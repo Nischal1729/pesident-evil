@@ -15,7 +15,7 @@ const E = Math.PI / 2, W = -Math.PI / 2, N = Math.PI, S = 0;
 export const CAMPAIGN_SPOTS = {
   lounge: LOUNGE,
   loungeSpots: {
-    workbench: s(66, L2, -76.9, N), ammo: s(76.5, L2, -76.9, N), lostFound: s(70, L2, -76.9, N), med: s(62.5, L2, -76.9, N), armoury: s(73.4, L2, -76.9, N),
+    workbench: s(66, L2, -76.9, N), ammo: s(76.5, L2, -76.9, N), lostFound: s(70, L2, -76.9, N), med: s(62.5, L2, -76.9, N), armoury: s(68, L2, -76.9, N),
     perks: [s(61, L2, -92.4, S), s(63.6, L2, -92.4, S), s(66.2, L2, -92.4, S), s(74, L2, -92.4, S), s(77, L2, -92.4, S)],
   },
   /** endless mode: the same shops, spread over the campus */
@@ -29,19 +29,20 @@ export const CAMPAIGN_SPOTS = {
   beCard: at(bePt(13, 22), 0.45),
   samples: [[at(bePt(-13, 14), 0.45), at(bePt(15, 28), 0.45)], [at(bePt(-15, 27), 3.95), at(bePt(12, 13.5), 3.95)], [at(bePt(-14, 14), 7.45), at(bePt(15, 27), 7.45)]],
   centrifuge: at(bePt(-13, 26), 7.45),
-  mrdDoor: at(mrdAt(0, -4), 0),
+  mrdDoor: s(73, 0, -147),
   breakers: [at(mrdAt(-7, 9), MRD_LV.f0), at(mrdAt(6, 24), MRD_LV.f1), at(mrdAt(-3, 31), MRD_LV.f0)],
   avDesk: at(mrdAt(-9, 60), 1),
   store: s(-13.6, 0, 33, E),
-  battery: [s(126, 0, 26, S), s(98, 0, 62, S), s(144, 0, 12, S)],
+  battery: [s(126, 0, 26, S), s(96.5, 0, 59.5, S), s(144, 0, 12, S)],
   busBay: s(96, 0, -108),
-  busFit: [s(92.9, 0, -112.6, W), s(97.4, 0, -106, E), s(95.6, 0, -100.6, S)],
+  busFit: [s(98, 0, -103.4, N), s(99.8, 0, -98, E), s(98, 0, -90.8, S)],
   quadIn: s(37, 6, -90),
   quadBoss: s(37, 6, -52),
+  quadCrates: [s(24, 6, -96, E), s(50, 6, -28, W)],
   sirens: [s(104, 0, -60, S), s(2, 0, -106.5, S), s(40, 0, 45, S)],
   rescues: [s(43, 0, -81.4, S), s(84, 0, 12, W), s(-33, 0, 60, S), at(bePt(-15, 20), 3.95)],
   lostFound: [s(60.5, 6, -30, E), s(-30, 0, -106, S), s(112, 0, -34, S)],
-  drops: [s(110, 0, -40), s(37, 6, -30), s(10, 0, -135), s(-20, 0, 50), s(60, 0, 55), s(120, H, -150)],
+  drops: [s(110, 0, -40), s(37, 6, -30), s(9.5, 0.43, -132), s(-20, 0, 53), s(60, 0, 55), s(120, H, -150)],
   notes: {
     n01: s(148, H, -141, S), n02: s(157.6, H, -138.6, W), n03: at(mrdAt(-4, 46), 1), n04: at(bePt(-15, 25), 7.45), n05: at(bePt(-15, 28), 7.45),
     n06: s(125, PARKING.low, -70, E), n07: s(131.5, 0, -24.2, S), n08: s(68, L2, -92.3, S), n09: s(30.5, 0, -85, E), n10: s(124, PARKING.road, -40, S),
@@ -55,6 +56,6 @@ export const CAMPAIGN_SPOTS = {
     at(mrdAt(-10, 6), MRD_LV.f0, 0, 'Search the desk'), at(mrdAt(5, 11), MRD_LV.f0, 0, 'Search the office'), at(mrdAt(5, 30), MRD_LV.f0, 0, 'Search the bags'), at(mrdAt(-12, 18), MRD_LV.f1, 0, 'Search the desk'),
     at(bePt(-12, 12), 0.45, 0, 'Search the desk'), at(bePt(12, 30), 0.45, 0, 'Search the desk'), at(bePt(-12, 30), 3.95, 0, 'Search the desk'), at(bePt(12, 24), 3.95, 0, 'Search the locker'), at(bePt(12, 12), 7.45, 0, 'Search the desk'), at(bePt(-12, 20), 7.45, 0, 'Search the locker'),
     s(-12.5, 0, 46, E, 'Search the counter'), s(-20, 0, 18, S, 'Search the bins'), s(127, 0, -14, S, 'Search the table'), s(125, 0, -8, S, 'Search the table'), s(-68, 0, -95, E, 'Search the cabin'), s(60, 0, 50, S, 'Search the bags'),
-    s(10, 0, 70, S, 'Search the bags'), s(100, 0, 40, S, 'Search the bags'), s(108, H, -160, S, 'Search the pavilion'), s(20, 0, -128, S, 'Search the steps'),
+    s(14, 0, 70, S, 'Search the bags'), s(100, 0, 40, S, 'Search the bags'), s(108, H, -160, S, 'Search the pavilion'), s(14.5, 0, -125, S, 'Search the steps'),
   ] as SpotDef[],
 };

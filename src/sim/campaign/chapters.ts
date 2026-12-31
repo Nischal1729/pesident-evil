@@ -3,7 +3,7 @@ import { GATES, orrPoint, SPAWN_ZONES } from '../../world/layout';
 import { terrainY } from '../../world/terrain';
 import type { Survivor, Zombie, ZombieType } from '../actors';
 import type { Area } from '../director';
-import { PERK_IDS } from '../progress';
+import { PERK_IDS, slotDef } from '../progress';
 import type { Objective, V3 } from '../shared';
 import type { World } from '../World';
 import { CAMPAIGN_SPOTS as S } from './spots';
@@ -50,11 +50,11 @@ function fromRoad(w: World, type: ZombieType): Zombie | null {
   return null;
 }
 
-/** A counted attack on the gate: the objective shows how many are left. */
-function* gateWave(c: Ctx, o: Objective, total: number, every: number, types: Partial<Record<ZombieType, number>>): Gen {
+/** A counted attack on the gate: the objective shows how many are left; it moves on with `leave` stragglers alive. */
+function* gateWave(c: Ctx, o: Objective, total: number, every: number, types: Partial<Record<ZombieType, number>>, leave = 0): Gen {
   const w = c.w, mine = new Set<Zombie>();
   let sent = 0, killed = 0;
-  while (sent < total || mine.size) {
+  while (sent < total || mine.size > leave) {
     if (sent < total && mine.size < 26) { const z = fromRoad(w, w.director.pick(types)); if (z) { mine.add(z); sent++; } }
     for (const z of mine) if (!z.alive || !w.zombies.includes(z)) { mine.delete(z); killed++; }
     c.update(o, { count: [killed, total] });
@@ -81,7 +81,7 @@ export function setupWorld(c: Ctx): void {
     w.addThing({ id: `note_${id}`, prop: 'note', pos: at.pos, yaw: at.yaw, label: `Read: ${NOTES[id].title}`, r: 1.7, glow: true }, (p) => {
       if (!w.shared.notes.includes(id)) { w.shared.notes.push(id); for (const q of w.players) w.addPoints(q, 100, 'File found'); }
       w.events.emit('note', { id, playerId: p.id });
-      c.spawn((function* () { yield 0.05; w.removeThing(`note_${id}`); })());
+      w.removeThing(`note_${id}`);
       return true;
     });
   }
@@ -119,16 +119,16 @@ function* lastBell(c: Ctx): Gen {
   c.tip('Right mouse aims, left fires. Headshots pay more. Bullets pass through the gate bars.');
   yield 9;
   c.mood('horde');
-  yield* gateWave(c, o1, Math.round(9 * n(c)), 1.1, OPENING);
+  yield* gateWave(c, o1, Math.round(10 * n(c)), 0.8, OPENING, 1);
   c.finish(o1, 200);
   c.mood('tension');
   c.say('c1_more', 'c1_repair');
   c.tip('Hold E at the gate to repair it. Press E at a green ring to buy a weapon.');
-  const o2 = c.objective({ id: 'gate2', title: 'Get ready: a bigger group is coming', until: w.time + 24, markers: [P.gate] });
-  yield 24;
+  const o2 = c.objective({ id: 'gate2', title: 'Get ready: a bigger group is coming', until: w.time + 18, markers: [P.gate] });
+  yield 18;
   c.update(o2, { title: 'Hold the main gate', until: undefined });
   c.mood('horde');
-  yield* gateWave(c, o2, Math.round(17 * n(c)), 0.7, { walker: 10, runner: 2.6, crawler: 0.6 });
+  yield* gateWave(c, o2, Math.round(17 * n(c)), 0.55, { walker: 10, runner: 2.6, crawler: 0.6 }, 2);
   c.finish(o2, 300);
   // nothing holds what comes next
   yield 2.5;
@@ -144,7 +144,7 @@ function* lastBell(c: Ctx): Gen {
   if (b?.alive) b.speed = 1.7;
   c.shout('c1_fall');
   c.say('c1_run');
-  const o3 = c.objective({ id: 'fallback', title: 'Fall back to the GJB lobby', markers: [P.lobbyDoor] });
+  const o3 = c.objective({ id: 'fallback', title: 'Fall back to the GJB lobby', markers: [P.lobby] });
   c.warn('Sprint with Shift. Space while stepping sideways or back dodges.');
   const chase = c.spawn((function* (): Gen { for (let i = 0; i < 26 * n(c); i++) { if (c.hunters() < 24) fromRoad(w, w.director.pick({ walker: 6, runner: 3 })); yield 1.3; } })());
   void chase;
@@ -188,7 +188,7 @@ function* loadShedding(c: Ctx): Gen {
     c.update(o, { count: [cans, 2] });
     c.say(cans === 1 ? 'c2_can1' : 'c2_can2');
     for (const p of w.players) w.addPoints(p, 150, 'Diesel');
-    c.spawn((function* () { yield 0.05; w.removeThing(`fuel${i}`); if (cans >= 2) for (let k = 0; k < 4; k++) w.removeThing(`fuel${k}`); })());
+    w.removeThing(`fuel${i}`); if (cans >= 2) for (let k = 0; k < 4; k++) w.removeThing(`fuel${k}`);
     return true;
   }));
   // no luck for a while: show where one is
@@ -231,7 +231,7 @@ function* bioLab(c: Ctx): Gen {
   const a = S.beCard.pos;
   const z = w.spawnAt('spitter', a[0], a[1], a[2], { dormant: true, act: 'eat', area: 'be_assistant' });
   z.maxHealth *= 2; z.health = z.maxHealth;
-  const drop = (at: V3) => w.addThing({ id: 'id_card', prop: 'id_card', pos: at, label: 'Take the ID card', glow: true, marker: true }, () => { card = true; c.spawn((function* () { yield 0.05; w.removeThing('id_card'); })()); return true; });
+  const drop = (at: V3) => w.addThing({ id: 'id_card', prop: 'id_card', pos: at, label: 'Take the ID card', glow: true, marker: true }, () => { card = true; w.removeThing('id_card'); return true; });
   yield () => !z.alive || !w.zombies.includes(z);
   drop(z.pos.y > -1 && w.zombies.includes(z) ? [z.pos.x, z.pos.y, z.pos.z] : a);
   yield () => card;
@@ -246,7 +246,7 @@ function* bioLab(c: Ctx): Gen {
       c.update(o, { count: [got, 3] });
       w.noise(p.pos, 20);
       w.director.horde(Math.round((3 + got * 2) * n(c)), p.pos);
-      c.spawn((function* () { yield 0.05; w.removeThing(`sample${i}`); })());
+      w.removeThing(`sample${i}`);
       return true;
     });
   });
@@ -332,7 +332,7 @@ function* busPass(c: Ctx): Gen {
   c.update(o, { title: 'Bus Pass: find the bus battery', detail: 'Behind F-Block, or by the computing lab', markers: S.battery.map((b) => b.pos) });
   c.spawn((function* (): Gen { yield () => !c.near(S.store.pos, 26, 30); w.removeSurvivor(d.id); w.events.emit('civil', { id: d.id, gone: true, name: d.name, look: d.look, voice: d.voice }); })());
   let got = false;
-  w.addThing({ id: 'battery', prop: 'battery', ...spots[0], label: 'Take the battery', hold: 1, glow: true }, () => { got = true; c.spawn((function* () { yield 0.05; w.removeThing('battery'); })()); return true; });
+  w.addThing({ id: 'battery', prop: 'battery', ...spots[0], label: 'Take the battery', hold: 1, glow: true }, () => { got = true; w.removeThing('battery'); return true; });
   yield () => got;
   c.say('bus_got');
   w.director.horde(Math.round(9 * n(c)), new THREE.Vector3(...spots[0].pos));
@@ -381,9 +381,7 @@ function supplyDrop(c: Ctx): void {
   w.addThing({ id, prop: 'supply_drop', ...s, label: 'Open the supply crate', hold: 1.5, glow: true }, () => {
     for (const p of w.players) {
       p.grenades = 4; p.heals = 3; p.scrap += 4;
-      for (const q of p.weapons) { const d = p.def; void d; }
-      p.weapons.forEach((q) => { if (q.id !== 'bat') q.reserve = Math.max(q.reserve, 999); });
-      clampAmmo(p);
+      fillGuns(p);
       w.addPoints(p, 400, 'Supplies');
     }
     c.finish(o);
@@ -391,7 +389,7 @@ function supplyDrop(c: Ctx): void {
     return true;
   });
 }
-function clampAmmo(p: Survivor): void { const cur = p.current; p.weapons.forEach((q, i) => { p.current = i; const d = p.def; if (d.kind === 'gun') { q.reserve = Math.min(q.reserve, d.reserve); q.mag = d.mag; } }); p.current = cur; }
+function fillGuns(p: Survivor): void { for (const q of p.weapons) { const d = slotDef(q); if (d.kind === 'gun') { q.reserve = d.reserve; q.mag = d.mag; } } }
 
 // ------------------------------------------------------------------------------------------------ 4
 function* reEvaluation(c: Ctx): Gen {
@@ -410,7 +408,14 @@ function* reEvaluation(c: Ctx): Gen {
   c.shout('c4_bags');
   c.mood('boss');
   const b = w.boss.startFight(...S.quadBoss.pos);
-  c.update(o, { title: 'Bring down the Proctor', markers: [] });
+  c.update(o, { title: 'Bring down the Proctor', detail: 'His coat stops most of it. Make him charge into a wall, then hit him while he reels', markers: [] });
+  S.quadCrates.forEach((s, i) => w.addThing({ id: `quad_crate${i}`, prop: 'supply_drop', ...s, label: 'Open the crate', hold: 1, glow: true }, (p) => {
+    p.grenades = Math.max(p.grenades, 3); p.heals = Math.max(p.heals, 2);
+    for (const q of w.players) fillGuns(q);
+    w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'crate' });
+    w.removeThing(`quad_crate${i}`);
+    return true;
+  }));
   let dead = false, half = false;
   w.boss.onDefeated = () => { dead = true; };
   c.spawn((function* (): Gen {
@@ -421,6 +426,7 @@ function* reEvaluation(c: Ctx): Gen {
   c.mood('tension');
   for (const z of w.zombies) if (z.alive && z.type !== 'proctor') z.stunT = 6;
   w.director.clearHordes();
+  S.quadCrates.forEach((_, i) => w.removeThing(`quad_crate${i}`));
   c.finish(o, 2500);
   c.regroup();
   yield* c.speak('c4_dead', 'c4_rahul');

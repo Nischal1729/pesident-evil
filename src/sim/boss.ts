@@ -53,7 +53,7 @@ export class Boss {
     this.phase = 0;
     this.leaving = false;
     const b = w.spawnAt('proctor', x, y, z);
-    b.maxHealth = b.health = 6200 * this.strength() * (this.weakened ? 0.85 : 1);
+    b.maxHealth = b.health = 12000 * this.strength();
     this.body = b;
     w.shared.boss = { name: PROCTOR_NAME, hp: b.health, max: b.maxHealth };
     w.touch();
@@ -90,7 +90,7 @@ export class Boss {
         f?.();
         return;
       }
-      const ph = b.health < b.maxHealth * 0.33 ? 2 : b.health < b.maxHealth * 0.68 ? 1 : 0;
+      const ph = b.health <= b.maxHealth * 0.33 ? 2 : b.health <= b.maxHealth * 0.68 ? 1 : 0;
       if (ph > this.phase) {
         this.phase = ph;
         this.act(b, 'scream', 2.0);
@@ -142,7 +142,14 @@ export class Boss {
   /** Hunting: nothing kills him, but enough pain makes him stagger and go. */
   modifyDamage(z: Zombie, dmg: number, _dir: THREE.Vector3, head: boolean): number {
     const k = this.weakened ? 1.5 : 1;
-    if (this.fight) return dmg * k * (z.anim.act === 'stagger' ? 1.6 : 1) * (head ? 1 : 0.8);
+    if (this.fight) {
+      // the coat takes most of it; reeling (ran into a wall, a grenade at his feet) he is wide open
+      if (z.anim.act === 'scream') return 0;
+      const d = dmg * k * (z.anim.act === 'stagger' ? 1.7 : head ? 0.42 : 0.5);
+      // each phase is played: no single burst skips one
+      const floor = z.maxHealth * [0.68, 0.33, 0][this.phase];
+      return Math.min(d, Math.max(0, z.health - floor) + (this.phase < 2 ? 1 : 1e9));
+    }
     this.poise += dmg * k;
     if (this.poise > 1500 * this.strength() && !this.leaving) {
       for (const p of this.w.players) this.w.addPoints(p, 300, 'Drove him off');

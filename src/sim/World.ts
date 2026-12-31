@@ -1606,7 +1606,7 @@ export class World {
       return { kind: 'station', station: st, prompt: { text, progress: 0, cost, canAfford: pts >= cost } };
     }
     for (const g of this.gates) {
-      if (distToSegment(p.pos.x, p.pos.z, g.a[0], g.a[1], g.b[0], g.b[1]) > 3.2 || p.pos.y > 1.5) continue;
+      if (distToSegment(p.pos.x, p.pos.z, g.a[0], g.a[1], g.b[0], g.b[1]) > 3.2 || Math.abs(p.pos.y - terrainY(g.a[0], g.a[1])) > 1.5) continue;
       if (!g.broken && g.hp >= g.maxHp) continue;
       // gates are rebuilt from the campus side only (so nobody locks themselves out)
       if ((p.pos.x - g.a[0]) * g.inward[0] + (p.pos.z - g.a[1]) * g.inward[1] < 0) {
