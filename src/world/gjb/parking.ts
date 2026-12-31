@@ -4,7 +4,7 @@ import { col, type WorldKit } from '../kit';
 import { creepers, hedgeBox } from '../landscape';
 import { chairAt } from '../dressing/furniture';
 import { PARKING, type V2 } from '../layout';
-import { GroupKit, rect, segPoly } from './util';
+import { gridCover, GroupKit, rect, segPoly } from './util';
 
 /**
  * The 2-wheeler parking (the user's description of 2026-09-25; GJB tour 0:26–0:47, 1:04–1:10, 2:02, 3:16; the user's
@@ -104,6 +104,8 @@ export function buildParking(kit: WorldKit): void {
   kit.buf('concrete', MID_X, -64).flatPoly(covered, ROOF, col('#a3a09a'), 3);
   kit.buf('concrete', MID_X, -64).flatPoly(covered, ROOF - T, slabUnder, 3, true);
   c.addPolygon(covered, T, 'concrete', 'roof', ROOF - T);
+  gridCover(kit, rect(X0, P.yardZ, X1 + 1.6, Z1), ROOF + 0.6); gridCover(kit, rect(X0, P.yardZ, X1, Z1), ROAD + 0.55);
+  gridCover(kit, rect(X0, Z0 - 0.8, P.laneX, Z0 + 1.8), ROAD + 0.55); gridCover(kit, rect(P.laneX - 1.8, Z0 + 1.8, P.laneX + 0.3, P.yardZ), ROAD + 0.55); // under the open yard only along the walls
   // white fascia across the covered floor's north edge (the white "covered bay" read from the yard, 0:40 / 0:47)
   kit.box('paint', MID_X, (ROAD + 2.35 + scrTop) / 2, P.yardZ + 0.15, X1 - X0, scrTop - ROAD - 2.35, 0.3, 0, white, 0.5);
   c.addPolygon(rect(X0, P.yardZ, X1, P.yardZ + 0.3), scrTop - ROAD - 2.35, 'concrete', 'fascia', ROAD + 2.35);

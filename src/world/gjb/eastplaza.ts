@@ -194,7 +194,7 @@ function globeBlock(kit: WorldKit): void {
   const back = 96.7, zn = nw[1] + 0.3, zs = sw[1] - 0.36, in0 = at(0.36 / 0.883, 0.36), room: V2[] = [at(0.4, 0.3), [back, zs], [back, zn], at(L - 0.35, 0.3)], conc = col('#8f8c86');
   kit.segBox('concrete', [back, zs], [back, zn], 0, door, 0.2, conc, 0, 0, 0.5); kit.segBox('concrete', [in0[0], zs - 0.03], [back, zs - 0.03], 0, door, 0.06, conc); kit.segBox('concrete', [nw[0], zn + 0.03], [back, zn + 0.03], 0, door, 0.06, conc);
   kit.buf('concrete', 94, -160).flatPoly(room, door, col('#77756f'), 2, true);
-  kit.box('emissive', 94.6, door - 0.05, -159.6, 0.16, 0.06, 1.3, 0, col('#ffffff')); kit.lampPoints.push(new THREE.Vector3(94.2, door - 0.7, -159.6));
+  kit.box('emissive', 94.6, door - 0.05, -159.6, 0.16, 0.06, 1.3, 0, col('#ffffff')); // (the light grid finds the panel itself)
   C.addPolygon([sw, se, ne, nw], top - door, 'concrete', 'wall', door);
   C.addPolygon(rect(back - 0.1, ne[1], se[0], se[1]), door, 'concrete', 'wall');
   C.addSegment([sw[0], sw[1] - 0.2], [se[0], se[1] - 0.2], 0.4, door, 'concrete', 'wall'); C.addSegment([nw[0], nw[1] + 0.15], [ne[0], ne[1] + 0.15], 0.3, door, 'concrete', 'wall');
