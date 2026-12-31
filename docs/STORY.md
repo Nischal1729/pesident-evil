@@ -8,7 +8,9 @@ rest to make room. The infected are not random: each is stuck in one routine, pl
 | They repeat, they can't answer | Gate choice: two people at the bars, one answers, one repeats |
 | They still follow the college bell | **The bell**: power back (ch 2) → every period the bell rings, hunters lose interest, the crowd walks to its next class. HUD shows where class is and when the next bell is, so a player plans the route |
 | They mutter their last habit | Quiet infected whisper ("Sir... one doubt...") |
-| An exam was on in the MRD hall and nobody told them to stop | **Exam hall**: cross rows of seated infected without running or shooting |
+| An exam was on in the GJB Assessment Centre and nobody told them to stop | **Exam hall**: the keys to the broadcast desk are on the front table. Walk between the rows without running or shooting. When a hand goes up, bring that desk an extra sheet before the room loses patience |
+| Nobody sleeps through one word | **Roll call** (T): shout "Attendance!" and everything in earshot stops and puts a hand up. Shorter every time |
+| They want one more can | **Cans** (B, G): throw one and they go for it. A car alarm does the same, for free, once per car |
 | The Proctor is still invigilating | **His rules**: walk, don't shoot, hold still and show an ID card: he checks it, keeps it and leaves. Run or shoot and he hunts. In the fight he calls rules: obey and he drops his guard, break one and he charges (bait him into a wall) |
 | The exam never ended | He cannot be killed. Ring the long bell; he finally sits down (note n03: "He never sat down once") |
 | Meera did a radio show every day for four years | She drank one at 8:10. She is still herself only while on air. Clues: "you can leave", never "we"; repeats a joke; "the lock's jammed, I'm fine"; in ch 4 the *same recordings* from ch 1 play again |
@@ -16,7 +18,7 @@ rest to make room. The infected are not random: each is stuck in one routine, pl
 ## Chapters
 1. **No ID, No Entry** – the crowd was walking to college when it took hold, so it comes to the gate. Choice `gate`: open for both / only for Divya / nobody.
 2. **Load Shedding** – diesel, generator, and then the bell rings and they all go to class.
-3. **Open Electives** – lab, broadcast, driver, in any order, planned around the timetable. The lab makes small doses for the team and **one** full dose.
+3. **Open Electives** – lab (BE Block), broadcast (keys from the exam in GJB, then the breakers and the fest stage in MRD), driver (food court), in any order, planned around the timetable. The lab makes small doses for the team and **one** full dose.
 4. **The Last Bell** – Meera repeats herself. Choice `dose`: bring her back (the Proctor keeps his coat) or load it into the bullets (she stays on air). Quad. End the exam.
 5. **Attendance** – bus. Choice `wait`: hold the open gate for six people running from the hostel, or go. Ending: Manjunath reads the gate register; whoever you saved answers, the rest is silence.
 

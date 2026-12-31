@@ -57,7 +57,7 @@ function* gateWave(c: Ctx, o: Objective, total: number, every: number, types: Pa
   const w = c.w, mine = new Set<Zombie>();
   let sent = 0, killed = 0;
   while (sent < total || mine.size > leave) {
-    if (sent < total && mine.size < 26) { const z = fromRoad(w, w.director.pick(types)); if (z) { mine.add(z); sent++; } }
+    if (sent < total && mine.size < 26) { const z = fromRoad(w, w.director.pick(types)); if (z) { z.siege = true; mine.add(z); sent++; } }
     for (const z of mine) if (!z.alive || !w.zombies.includes(z)) { mine.delete(z); killed++; }
     c.update(o, { count: [killed, total] });
     yield every * (0.6 + w.rand() * 0.8);
@@ -424,7 +424,7 @@ function* bioLab(c: Ctx): Gen {
  */
 function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), boolean> {
   const w = c.w, A = GJB_AC.hall;
-  const inside = (p: Survivor) => p.alive && Math.abs(p.pos.y - S.hallY) < 2 && p.pos.x > A[0] && p.pos.x < A[2] && p.pos.z > A[1] && p.pos.z < A[3];
+  const inside = (p: Survivor) => p.alive && Math.abs(p.pos.y - S.hallY) < 2 && p.pos.x > A[0] + 1.4 && p.pos.x < A[2] && p.pos.z > A[1] + 1.4 && p.pos.z < A[3]; // (a doorway is out)
   yield () => !!c.near(S.hallBags.pos, 34, 3);
   const sat = seatExam(w, S.hallSeats, S.hallFace, S.hallY);
   c.spawn((function* (): Gen { yield 60; yield () => !w.players.some((p) => p.alive && Math.hypot(p.pos.x - 74, p.pos.z + 46) < 75); for (let i = w.zombies.length - 1; i >= 0; i--) if (w.zombies[i].exam && w.zombies[i].dormant) w.zombies.splice(i, 1); })());
@@ -440,9 +440,10 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
   w.addThing({ id: 'mrd_keys', prop: 'id_card', ...S.hallDesk, pos: [S.hallDesk.pos[0], S.hallDesk.pos[1] + 0.78, S.hallDesk.pos[2]], label: 'Take the keys and a pad of answer sheets', hold: 1.4, r: 1.9, glow: true }, () => { keys = true; w.removeThing('mrd_keys'); return true; });
   const look = () => { if (!woke && sat.some((z) => z.alive && !z.dormant)) woke = true; return woke; };
   w.hush = true;
+  if (w.boss.body) w.boss.driveOff();
   yield () => keys || look();
   if (!woke) {
-    c.say('air_keys');
+    c.say(w.boss.hunting ? 'air_keys2' : 'air_keys');
     c.update(o, { title: 'On Air: walk out again', detail: 'Quietly. You have a pad of answer sheets now', markers: [S.hallDoorBack.pos, S.hallDoorFront.pos] });
     yield 1.6;
     for (let k = 0; k < 3 && !look(); k++) {

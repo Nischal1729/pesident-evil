@@ -12,7 +12,7 @@ import type { World } from '../../src/sim/World';
 import type { Zombie } from '../../src/sim/actors';
 
 interface Opts { skill: number; god?: boolean; maxTime: number; until?: string; /** which option to vote for */ choice?: number; /** watch the cutscenes to the end */ watch?: boolean }
-const STORY = /^(fuel|generator|id_card|sample|centrifuge|breaker|av_desk|store|battery|fit|block|booth|hand_bell)/;
+const STORY = /^(fuel|generator|id_card|sample|centrifuge|breaker|av_desk|store|battery|fit|block|booth|hand_bell|mrd_keys|sheet\d)/;
 
 const _o = new THREE.Vector3(), _d = new THREE.Vector3();
 
@@ -182,7 +182,7 @@ export class Bot {
         const ar = w.bus.around(p.pos.x, p.pos.z, p.radius, g.x, g.z);
         if (ar) { mx = ar[0]; mz = ar[1]; }
         if (r === -2) { const a = Math.floor(s.time / 1.5) * 2.4; mx = Math.cos(a); mz = Math.sin(a); if (!this.visited.has(g.key)) { this.visited.set(g.key, 1); this.say(`NO ROUTE to ${g.key} (${g.x.toFixed(1)},${g.y.toFixed(1)},${g.z.toFixed(1)}) from (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)})`); } }
-        else if (out.y - p.pos.y > 0.55 && p.grounded) i.jump = true;
+        else if (out.y - p.pos.y > 0.42 && p.grounded) i.jump = true;
       } else if (g.use) { const th = w.shared.things[g.use]; if (close < 2 || th.hold < 1.5) { i.interact = true; i.interactPressed = !this.useEdge; this.useEdge = !this.useEdge; } }
     }
     // kite: back off from what is close unless standing at a job

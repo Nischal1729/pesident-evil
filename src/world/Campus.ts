@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, SOUTH_WALL, WALLS, YARD_LAMPS, BACK_WALL_N,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
@@ -29,6 +29,7 @@ import { buildHostel } from './hostel';
 import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
+import { buildGBlock } from './gblock';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
 
@@ -42,7 +43,7 @@ interface OsmData {
 const GX = MAIN_GATE_X;
 /** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−145.7). */
 export const CAMPUS_GROUND: V2[] = [
-  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -121.5], [-75.8, -121.5], [-75.8, -118.6], [-84.6, -118.6], [-84.6, -110.2], [-88.5, -110.2], ...BACK_WALL_N, [-183, -112.6], [-183, -101.4], [-172, -101.4], [-150, -101.2], [-135, -100.6], [-120, -99.8], [-100, -98.6], [-84, -96.6], [-76, -95.6], [-76, -20], [-78, 20], ...SOUTH_WALL,
+  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -121.5], [-75.8, -121.5], [-75.8, -118.6], [-84.6, -118.6], [-84.6, -110.2], [-88.5, -110.2], ...BACK_WALL_N, [-183, -112.6], [-183, -101.4], [-172, -101.4], [-150, -101.2], [-135, -100.6], [-120, -99.8], [-100, -98.6], ...WEST_SHEETS, ...DRAIN_RAIL.slice(1), ...SOUTH_WALL.slice(1),
   // east side: around the HPC lab / food point, then along the 2-wheeler parking's back wall (layout.ts PARKING.backX) to the gate building
   [127.8, 62], [154, 12], [154, -30.3], [137.72, -30.3], [137.72, -110.8], [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
 ];
@@ -173,6 +174,7 @@ export class CampusBuilder {
     const barcodeMat = off(groundMaterial('plaza'), -3);
     const greyMat = off(groundMaterial('grey'), -3);
     const buffMat = off(groundMaterial('grey', { color: new THREE.Color(1.5, 1.42, 1.28) }), -3);
+    const dugMat = off(groundMaterial('soil', { color: 0xd8c8b8, soil: t.soil }), -2);
     const marbleMat = off(groundMaterial('marble'), -2);
     const bufs = new Map<string, { buf: GeoBuffer; mat: THREE.Material }>();
     const get = (k: string, mat: THREE.Material) => { let e = bufs.get(k); if (!e) bufs.set(k, (e = { buf: new GeoBuffer(), mat })); return e.buf; };
@@ -180,13 +182,14 @@ export class CampusBuilder {
     for (const a of AREAS) {
       if (a.id && pathIds.has(a.id)) continue;
       switch (a.kind) {
-        case 'lawn': get('lawn', grassMat).flatPoly(a.poly, 0.045, undefined, 3.5); this.lawnPolys.push(a.poly); break;
+        case 'lawn': get('lawn', grassMat).flatPoly(a.poly, a.y ?? 0.045, undefined, 3.5); this.lawnPolys.push(a.poly); break;
         case 'concrete': get('conc', concMat).flatPoly(a.poly, 0.04, undefined, 4); break;
         case 'granite': this.kit.buf('polished', polyCentroid(a.poly)[0], polyCentroid(a.poly)[1]).flatPoly(a.poly, 0.045, col('#aeafab'), 2); break;
         case 'plaza': get('barcode', barcodeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'greypaver': get('grey', greyMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
+        case 'soil': get('soil', dugMat).flatPoly(a.poly, 0.04, undefined, 4); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
         default: get('paver', paver2).flatPoly(a.poly, 0.04, undefined, 2.2); break;
       }
@@ -219,8 +222,8 @@ export class CampusBuilder {
       if (base < 12) roofs.push(b.poly); // under roofs and inside: no litter, no weeds
     }
     for (const a of AREAS) edges.push({ pts: a.poly, closed: true, half: 0.25, k: 0.6 });
-    const B = CAMPUS_BOUNDS;
-    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: liftY });
+    const B = CAMPUS_BOUNDS, raised = AREAS.filter((a) => a.y);
+    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: (x, z) => liftY(x, z) + (raised.find((a) => pointInPoly(x, z, a.poly))?.y ?? 0) });
     for (const m of buildGroundCover()) this.group.add(m);
   }
 
@@ -255,7 +258,7 @@ export class CampusBuilder {
         let bare = false;
         const flush = () => { if (run.length > 1) this.kerbStrip(run, bare ? 'concrete' : 'kerb'); run = []; };
         for (const s of samples) {
-          if (inOther(s.p[0], s.p[1], ri)) { flush(); continue; }
+          if (inOther(s.p[0], s.p[1], ri) || KERB_GAPS.some((g) => pointInPoly(s.p[0], s.p[1], g))) { flush(); continue; }
           const b = !!r.plainKerb && pointInPoly(s.p[0], s.p[1], r.plainKerb);
           if (b !== bare) { const last = run[run.length - 1]; flush(); bare = b; if (last) run.push(last); }
           run.push(s.p);
@@ -429,6 +432,7 @@ export class CampusBuilder {
     buildBEShell(shell, this.signs);
     buildTransformerYard(this.kit, this.signs);
     buildFBlock(shell, this.signs);
+    buildGBlock(shell, this.signs);
     buildBackGate(shell, this.signs);
     buildHostel(shell, this.signs);
     buildSouthBlocks(shell, this.signs);
@@ -546,7 +550,7 @@ export class CampusBuilder {
           this.collision.addSegment(a, b, 0.4, w.height + 0.2, 'metal', 'wall');
           continue;
         }
-        if (w.kind === 'fence') { // chain-link, drawn by its owner (backGate.ts)
+        if (w.kind === 'fence' || w.kind === 'railing') { // see-through, drawn by their owners (backGate.ts, gblock.ts)
           for (let k = 0, n = Math.max(1, Math.ceil(len / 3)); k < n; k++) this.collision.addSegment([a[0] + (dx * k) / n, a[1] + (dz * k) / n], [a[0] + (dx * (k + 1)) / n, a[1] + (dz * (k + 1)) / n], 0.3, w.height + 0.2, 'metal', 'wall');
           continue;
         }

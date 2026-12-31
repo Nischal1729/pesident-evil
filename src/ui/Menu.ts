@@ -36,9 +36,9 @@ export interface LobbyView {
 export interface BoardRow { name: string; score: number; kills: number; you: boolean; color: string }
 
 const CONTROLS: [string, string][] = [
-  ['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump, climb'], ['Space + A / S / D', 'Dodge'], ['Left / right mouse', 'Fire / aim'], ['R', 'Reload'],
-  ['V', 'Bat shove'], ['G', 'Throw'], ['B', 'Swap grenade / Molotov'], ['H', 'Heal'], ['E', 'Use, revive, repair, search'], ['F', 'Torch'],
-  ['1 – 4, wheel', 'Weapons'], ['X', 'Squad: hold / follow (solo)'], ['C', 'Swap shoulder'], ['T', 'Camera distance'], ['N', 'Start the next wave (Night Shift)'], ['Esc', 'Menu'],
+  ['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump, climb'], ['Space + A / S / D', 'Dodge'], ['Left / right mouse', 'Fire / aim'], ['R', 'Reload (again in the marked band: faster)'],
+  ['V', 'Bat shove'], ['G', 'Throw'], ['B', 'Swap grenade / Molotov / can'], ['H', 'Heal'], ['E', 'Use, revive, repair, search'], ['F', 'Torch'],
+  ['1 – 4, wheel', 'Weapons'], ['X', 'Squad: hold / follow (solo)'], ['C', 'Swap shoulder'], ['T', 'Shout "Attendance!"'], ['Z', 'Camera distance'], ['N', 'Start the next wave (Night Shift)'], ['Esc', 'Menu'],
 ];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -57,6 +57,11 @@ const TIPS = [
   'Someone may be knocking behind a barricade. They remember who opened it.',
   'The Proctor cannot turn while he charges. Stand in front of a wall, then step aside.',
   'Leave your bags at the library entrance. Search everyone else\'s.',
+  'Shout "Attendance!" (T) and every hand in earshot goes up. Each time a little shorter.',
+  'They cannot walk past a free can. Throw it where you do not want to be.',
+  'Press R again when the marker is in the band. The first rounds hit harder.',
+  'Do not shoot near a parked car. Or do, from far away.',
+  'When the bell rings they all go to class. Check whose class is where you are going.',
   'Attendance is counted per chapter. The grade sheet at the end forgets nothing.',
   'There is a ten minute grace period in the first hour. The infected have not heard of it.',
 ];

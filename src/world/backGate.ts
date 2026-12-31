@@ -69,7 +69,7 @@ function portal(kit: WorldKit, signs: SignUVs): void {
 }
 
 /** Chain-link between posts with top, middle and bottom rails. */
-function chainLink(kit: WorldKit, a: V2, b: V2, y0: number, y1: number, c: THREE.Color, step = 3): void {
+export function chainLink(kit: WorldKit, a: V2, b: V2, y0: number, y1: number, c: THREE.Color, step = 3): void {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / step));
   for (let k = 0; k < n; k++) {
     const p: V2 = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], q: V2 = [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n];
@@ -176,15 +176,17 @@ function labComplex(kit: WorldKit): void {
   kit.collision.addPolygon([[x0, zf], [x1, zf], [x1, zb], [x0, zb]], 7.2, 'concrete', 'house');
 }
 
-/** Low heap of rubble or sand. */
-function heap(kit: WorldKit, x: number, z: number, rad: number, h: number, c: THREE.Color, seed: number): void {
-  const r = rng(seed), n = 9, b = kit.buf('stone', x, z), ring = (k: number, y: number): P3[] => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2, q = rad * k * (0.8 + r() * 0.35); return [x + Math.cos(t) * q, y * (0.85 + r() * 0.3), z + Math.sin(t) * q] as P3; });
-  const lo = ring(1, 0).map(([a, , e]) => [a, 0.01, e] as P3), mid = ring(0.55, h * 0.65), top: P3 = [x, h, z];
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n, t = ((i + 0.5) / n) * Math.PI * 2, s = c.clone().multiplyScalar(0.88 + r() * 0.2);
-    quad3(b, [lo[i], lo[j], mid[j], mid[i]], [Math.cos(t) * 0.6, 0.8, Math.sin(t) * 0.6], s);
-    quad3(b, [mid[i], mid[j], top, top], [Math.cos(t) * 0.35, 0.93, Math.sin(t) * 0.35], s);
+/** Low uneven heap of rubble or earth, with loose lumps round its foot. */
+export function heap(kit: WorldKit, x: number, z: number, rad: number, h: number, c: THREE.Color, seed: number): void {
+  const r = rng(seed), n = 14, b = kit.buf('stone', x, z), K = [1, 0.8, 0.58, 0.34, 0.12], Y = [0, 0.3, 0.62, 0.88, 1];
+  const lobe = Array.from({ length: n }, (_, i) => 0.8 + 0.22 * Math.sin(i * 1.35 + seed) + r() * 0.16), ox = (r() - 0.5) * rad * 0.35, oz = (r() - 0.5) * rad * 0.35;
+  const P = K.map((k, q) => Array.from({ length: n }, (_, i): P3 => { const t = (i / n) * Math.PI * 2, e = rad * k * (lobe[i] * k + (1 - k)) * (0.92 + r() * 0.16); return [x + ox * (1 - k) + Math.cos(t) * e, q ? h * Y[q] * (0.8 + r() * 0.3) : 0.01, z + oz * (1 - k) + Math.sin(t) * e]; }));
+  const top: P3 = [x + ox, h * 0.98, z + oz];
+  for (let q = 0; q < K.length; q++) for (let i = 0; i < n; i++) {
+    const m = (i + 1) % n, t = ((i + 0.5) / n) * Math.PI * 2, s = c.clone().multiplyScalar(0.84 + r() * 0.1 + q * 0.03), up = 0.75 + q * 0.05;
+    quad3(b, q < K.length - 1 ? [P[q][i], P[q][m], P[q + 1][m], P[q + 1][i]] : [P[q][i], P[q][m], top, top], [Math.cos(t) * (1 - up) * 2, up, Math.sin(t) * (1 - up) * 2], s);
   }
+  for (let k = 0; k < 12; k++) { const t = r() * 6.283, e = rad * (0.75 + r() * 0.45), w = 0.1 + r() * 0.22; kit.box('stone', x + Math.cos(t) * e, w * 0.3, z + Math.sin(t) * e, w, w * 0.7, w * 0.8, r() * 3, c.clone().multiplyScalar(0.75 + r() * 0.4), 0.5); }
 }
 
 function behindLibrary(kit: WorldKit): void {

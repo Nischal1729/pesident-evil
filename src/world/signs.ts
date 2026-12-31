@@ -39,7 +39,7 @@ export interface SignUVs {
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; pinkGranite: UV; oatMural: UV;
   /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–06. */
-  acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV;
+  acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV; /** footpath, lift, no entry: over the library's parking mouth */ parkIcon: UV[];
   /** West half of the campus (signsWest.ts). */
   west: Record<WestSign, UV>;
 }
@@ -249,6 +249,13 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     }));
   }
   const west = drawWestSigns(A);
+  const parkIcon = [0, 1, 2].map((k) => A.add(96, 96, (g, w, h) => {
+    g.fillStyle = k === 2 ? '#c4322c' : '#2355a8'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = g.fillStyle = '#ffffff'; g.lineWidth = 9; g.lineCap = 'round';
+    if (k === 0) { g.beginPath(); g.arc(50, 18, 8, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(50, 32); g.lineTo(46, 56); g.lineTo(32, 82); g.moveTo(46, 56); g.lineTo(62, 82); g.moveTo(49, 36); g.lineTo(30, 50); g.moveTo(49, 36); g.lineTo(66, 50); g.stroke(); }
+    else if (k === 1) { g.lineWidth = 5; g.strokeRect(26, 20, 44, 56); g.beginPath(); g.moveTo(48, 28); g.lineTo(38, 42); g.lineTo(58, 42); g.closePath(); g.moveTo(48, 68); g.lineTo(38, 54); g.lineTo(58, 54); g.closePath(); g.fill(); }
+    else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
+  }));
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesPanel, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, acPanel, acPlate, acSign, acNum, acBoard, west };
+  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesPanel, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
 }
