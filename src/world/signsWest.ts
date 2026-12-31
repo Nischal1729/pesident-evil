@@ -1,0 +1,67 @@
+import type { SignAtlas } from './kit';
+
+type UV = [number, number, number, number];
+const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif';
+const KN = '"Noto Sans Kannada", "Kannada Sangam MN", "Tunga", "Nirmala UI", sans-serif';
+
+/** Signs of the west half of the campus (BE block, hostels, food court, courts). No real brands: the bank is generic. */
+export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches';
+
+export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
+  const fit = (g: CanvasRenderingContext2D, text: string, maxW: number, size: number, weight: string, family = SANS) => {
+    g.font = `${weight} ${size}px ${family}`;
+    while (g.measureText(text).width > maxW && size > 8) { size -= 2; g.font = `${weight} ${size}px ${family}`; }
+  };
+  const plate = (w: number, h: number, bg: string, fg: string, lines: [string, number, number, string?][]) => A.add(w, h, (g, W, H) => {
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const [t, y, s, fam] of lines) { fit(g, t, W * 0.92, H * s, '700', fam ?? SANS); g.fillText(t, W / 2, H * y); }
+  });
+  return {
+    bank: A.add(900, 80, (g, w, h) => {
+      g.fillStyle = '#1d3f7c'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2b32c'; g.fillRect(0, h - 9, w, 9);
+      g.fillStyle = '#f4f5f7'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      fit(g, 'ಕ್ಯಾಂಪಸ್ ಬ್ಯಾಂಕ್', w * 0.27, 40, '700', KN); g.fillText('ಕ್ಯಾಂಪಸ್ ಬ್ಯಾಂಕ್', w * 0.17, h * 0.47); g.fillText('ಕ್ಯಾಂಪಸ್ ಬ್ಯಾಂಕ್', w * 0.83, h * 0.47);
+      fit(g, 'CAMPUS BANK', w * 0.32, 40, '700'); g.fillText('CAMPUS BANK', w * 0.5, h * 0.47);
+    }),
+    atm: A.add(120, 140, (g, w, h) => {
+      g.fillStyle = '#1b63b4'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.fillRect(8, h * 0.66, w - 16, 3);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 48px ${SANS}`; g.fillText('ATM', w / 2, h * 0.38); g.font = `700 17px ${SANS}`; g.fillText('24 HOURS', w / 2, h * 0.82);
+    }),
+    danger: A.add(150, 90, (g, w, h) => {
+      g.fillStyle = '#f3f2ee'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b3261e'; g.lineWidth = 5; g.strokeRect(3, 3, w - 6, h - 6);
+      g.fillStyle = '#b3261e'; g.fillRect(6, 6, w - 12, 30); g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#ffffff'; g.font = `800 24px ${SANS}`; g.fillText('DANGER', w / 2, 22);
+      g.fillStyle = '#22252a'; g.font = `700 16px ${SANS}`; g.fillText('TRANSFORMER', w / 2, 52); g.fillText('SUB STATION', w / 2, 72);
+    }),
+    stores: plate(300, 60, '#8e2430', '#f3ece0', [['GENERAL STORES', 0.52, 0.6]]),
+    foodCourt: A.add(900, 110, (g, w, h) => { // the cartoon band over the food court's counters
+      g.fillStyle = '#f7c531'; g.fillRect(0, 0, w, h);
+      let s = 5; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), pal = ['#e2482f', '#2f8f4e', '#ffffff', '#3d6fc4', '#8b3fa0'];
+      for (let i = 0; i < 26; i++) {
+        const x = r() * w, y = 14 + r() * (h - 28), q = 9 + r() * 13; if (x > w * 0.3 && x < w * 0.7) continue;
+        g.fillStyle = pal[Math.floor(r() * pal.length)];
+        if (i % 3 === 0) { g.beginPath(); g.arc(x, y, q, Math.PI, 0); g.fill(); g.fillStyle = '#7a4a22'; g.fillRect(x - q, y, q * 2, q * 0.35); g.fillStyle = '#2f8f4e'; g.fillRect(x - q, y + q * 0.35, q * 2, 3); }
+        else if (i % 3 === 1) { g.fillRect(x - q * 0.5, y - q, q, q * 1.9); g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - q * 1.5, 3, q * 0.6); }
+        else { g.beginPath(); g.arc(x, y, q * 0.8, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, q * 0.3, 0, 7); g.fill(); }
+      }
+      g.fillStyle = '#b3261e'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'FOOD COURT', w * 0.36, 70, '900'); g.fillText('FOOD COURT', w / 2, h / 2 + 3);
+    }),
+    hostel: plate(420, 90, '#23529b', '#f4f5f7', [['BOYS HOSTEL', 0.36, 0.46], ['ಬಾಲಕರ ವಿದ್ಯಾರ್ಥಿ ನಿಲಯ', 0.76, 0.28, KN]]),
+    pie: plate(300, 70, '#23272b', '#e9b52c', [['PIE R CUBE', 0.53, 0.62]]),
+    gblock: plate(260, 80, '#f1ede4', '#7c2c1e', [['G BLOCK', 0.54, 0.66]]),
+    // teardrop arches painted along the low walls of the open-air theatre (2026 walk-through 3:30): eight, repeated
+    arches: A.add(1024, 128, (g, w, h) => {
+      g.fillStyle = '#e8e6df'; g.fillRect(0, 0, w, h);
+      const pal = ['#c0392b', '#e5a823', '#3f9b5c', '#1f7a78', '#7b3f8c', '#cf5a4a', '#dd8a2a', '#2c6f9b'], n = 8, p = w / n;
+      for (let i = 0; i < n; i++) {
+        const x = p * (i + 0.5), a = p * 0.36, y0 = h * 0.98, yt = h * 0.12;
+        const drop = (k: number) => { g.beginPath(); g.moveTo(x, yt + (y0 - yt) * (1 - k) * 0.45); g.bezierCurveTo(x + a * k * 0.55, h * 0.36, x + a * k, h * 0.5, x + a * k, h * 0.74); g.lineTo(x + a * k * 0.82, y0); g.lineTo(x - a * k * 0.82, y0); g.lineTo(x - a * k, h * 0.74); g.bezierCurveTo(x - a * k, h * 0.5, x - a * k * 0.55, h * 0.36, x, yt + (y0 - yt) * (1 - k) * 0.45); g.closePath(); };
+        g.fillStyle = pal[i]; drop(1); g.fill();
+        g.strokeStyle = '#f1efe8'; g.lineWidth = 3; drop(0.74); g.stroke();
+        g.lineWidth = 2.5; for (const dy of [0.42, 0.52]) { g.beginPath(); g.moveTo(x - 9, h * dy + 6); g.lineTo(x, h * dy); g.lineTo(x + 9, h * dy + 6); g.stroke(); }
+        g.beginPath(); g.arc(x, h * 0.72, 7, 0, 7); g.stroke();
+      }
+    }),
+  };
+}

@@ -1,3 +1,4 @@
+import { drawWestSigns, type WestSign } from './signsWest';
 import { rng } from './geom';
 import type { SignAtlas } from './kit';
 
@@ -37,6 +38,8 @@ export interface SignUVs {
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; foodPoint: UV; oatMural: UV;
+  /** West half of the campus (signsWest.ts). */
+  west: Record<WestSign, UV>;
 }
 
 /** Draw every sign / mural into the atlas. */
@@ -86,10 +89,12 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   // B-Block crest-tower roof sign
   const bblockCrest = A.add(512, 170, (g, w, h) => {
     g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, w, h);
-    drawPesLogo(g, 90, h / 2, 52);
-    g.fillStyle = '#c8261e'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    fitText(g, 'ಪಿಇಎಸ್', 330, 96, '800', KN);
-    g.fillText('ಪಿಇಎಸ್', 160, h / 2 + 4);
+    // (2026 tour 19:28: orange compass logo, the name in navy, a line of small capitals under it)
+    drawPesLogo(g, 92, h / 2, 62);
+    g.fillStyle = '#1f2b45'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    fitText(g, 'ಪಿಇಎಸ್', 320, 100, '800', KN);
+    g.fillText('ಪಿಇಎಸ್', 172, h / 2 - 12);
+    g.font = `700 26px ${SANS}`; g.fillText('UNIVERSITY', 174, h / 2 + 56);
   });
   // MRD navy canopy fascia
   const mrdCanopy = A.add(1536, 72, (g, w, h) => {
@@ -268,6 +273,7 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
       if (s.sub) { fitText(g, s.sub, w * 0.95, 40, '600', SANS); g.fillText(s.sub, w / 2, h * 0.78); }
     }));
   }
+  const west = drawWestSigns(A);
   A.pack();
-  return { gateBeamEast, gateBeamWest, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, fBlockRoof, muralOuter, muralInner, guardBooth, building, beLogo, foodPoint, oatMural };
+  return { gateBeamEast, gateBeamWest, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, fBlockRoof, muralOuter, muralInner, guardBooth, building, beLogo, foodPoint, oatMural, west };
 }

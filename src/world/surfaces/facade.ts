@@ -82,10 +82,13 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   // MRD refurb stone wings (SE tower, NE block): mostly blank buff sandstone blocks with sparse black-framed openings, navy
   // cornice (tour 2026 key frames 0230 / 0316 / 0332: no glass curtain groups on the stone towers)
   mrd: S({ wall: C('#bfae93'), band: C('#bdae94'), frame: C('#23272b'), glass: C('#34414b'), bayW: 4.2, winW: 0.3, sill: 0.9, winH: 1.6, bandH: 0, mullions: 1, curtain: 0, topBand: 1.6, topColor: C('#1f2b45'), panel: [1.0, 0.5], baseH: 0, baseMode: 0, glassRough: 0.06, glassMetal: 0.55, litChance: 0.35, dirt: 0.55, reveal: 0.22, centre: 1 }),
-  // B-Block: beige plaster, pilaster strips, near-square windows, louvre vents, pink-grey stone base (2 floors)
-  bblock: S({ wall: C('#d6c4aa'), band: C('#d4c4ad'), frame: C('#2f3a40'), glass: C('#7f93a0'), bayW: 3.5, winW: 0.37, sill: 1.0, winH: 1.4, bandH: 0, mullions: 1, topBand: 1.0, topColor: C('#ccbba3'), pilaster: 1, pilasterW: 0.55, louvre: 0.28, baseH: 7.0, baseMode: 2, baseColor: C('#a89484'), glassRough: 0.05, glassMetal: 0.7, dirt: 0.6, reveal: 0.22, centre: 1 }),
-  // B-Block crest tower: buff stone panels, small paired windows in a grid (key frames 0002 / 1928)
-  bblockTower: S({ wall: C('#c4b095'), band: C('#bba88c'), frame: C('#3a3a36'), glass: C('#3a434a'), bayW: 3.6, winW: 0.3, sill: 1.2, winH: 1.25, bandH: 0, mullions: 1, topBand: 0.9, topColor: C('#b8a386'), panel: [1.2, 0.6], litChance: 0.25, reveal: 0.3, centre: 1, dirt: 0.6 }),
+  // B-Block: cream render over a three-storey pink-grey stone base. The bays are geometry (beShell.ts): every window
+  // strip is one bay whose window (white two-pane slider) fills it; everything else is plain wall
+  bblock: S({ wall: C('#ded1bd'), band: C('#d9ccb8'), frame: C('#cfccc4'), glass: C('#6f838f'), bayW: 2.35, winW: 1, sill: 1.26, winH: 1.45, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d8cab4'), baseH: 11.4, baseMode: 2, baseColor: C('#b3a192'), glassRough: 0.05, glassMetal: 0.7, dirt: 0.5, reveal: 0.1, centre: 1 }),
+  // the top three storeys: tall windows with a transom, dark frames
+  bblockTop: S({ wall: C('#ded1bd'), band: C('#d9ccb8'), frame: C('#4c5257'), glass: C('#7d93a0'), bayW: 2.35, winW: 1, sill: 0.84, winH: 2.44, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d8cab4'), glassRough: 0.05, glassMetal: 0.8, dirt: 0.45, reveal: 0.1, centre: 1 }),
+  // B-Block entrance tower: buff stone panels, no windows (the small paired ones under the coping are geometry)
+  bblockTower: S({ wall: C('#c2ad97'), band: C('#bba88c'), frame: C('#3a3a36'), glass: C('#3a434a'), bayW: 3.6, winW: 0.3, sill: 1.2, winH: 1.25, bandH: 0, mullions: 1, topBand: 0, topColor: C('#b8a386'), panel: [1.2, 0.6], litChance: 0.25, reveal: 0.3, centre: 1, dirt: 0.55 }),
   // F-Block tower: terracotta render, deep windows paired with beige vertical panels, heavy cornice
   fTower: S({ wall: C('#91584a'), band: C('#d5c29c'), frame: C('#3b2f2a'), glass: C('#2c2a2a'), bayW: 2.4, recess: 1, bandH: 0, topBand: 1.5, topColor: C('#7f4a3c'), litChance: 0.35, centre: 1, dirt: 0.85 }),
   // F-Block wings: cream with continuous open-corridor balcony bands
@@ -255,7 +258,7 @@ fGlass = 0.0; fFrame = 0.0; fPane = 0.0; fInterior = vec3(0.0); fSun = 1.0; fNt 
 float fEmit = 0.0; vec3 fEmitCol = vec3(0.0);
 bool parapet = y > topY - 0.02;
 bool inTop = !parapet && y > topY - uTopBand;
-bool inBase = y < uBase.x;
+bool inBase = y < uBase.x && seed >= 0.0; // a negative seed leaves the base zone out (bayfacade.ts)
 bool isGround = fl < 0.5;
 bool plain = true; // bare wall that takes the weathering
 float lit = step(1.0 - uGlassRM.z, fh2(vec2(bayId * 3.1 + fl * 17.0, seed)));
@@ -325,8 +328,9 @@ if (inBase && uBase.y > 0.5) {
       col = uBaseCol * mix(0.9, 1.06, tl);
       vec2 pj = vec2(x / 1.2 + mod(floor(y / 0.6), 2.0) * 0.5, y / 0.6);
       vec2 f = (0.5 - abs(fract(pj) - 0.5)) * vec2(1.2, 0.6);
-      col *= 0.92 + 0.16 * fh2(floor(pj) + seed);
-      col = mix(col, col * 0.45, max(sfLine(f.x, 0.005, pxs.x), sfLine(f.y, 0.005, pxs.y)));
+      float ps = fh2(floor(pj) + seed);
+      col *= mix(vec3(0.9, 0.9, 0.91), vec3(1.07, 1.03, 0.99), ps); // slabs vary from grey-buff to pink-buff
+      col = mix(col, col * 0.62, max(sfLine(f.x, 0.005, pxs.x), sfLine(f.y, 0.005, pxs.y)));
     }
   }
 }

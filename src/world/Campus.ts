@@ -23,6 +23,8 @@ import { liftY } from './terrain';
 import { drawSigns, type SignUVs } from './signs';
 import { TreeSystem, type TreeSpecies } from './trees';
 import { buildAdmissionHall } from './admissionHall';
+import type { ShellCtx } from './bayfacade';
+import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildBlockDetails } from './blocks';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
 
@@ -373,6 +375,11 @@ export class CampusBuilder {
       const height = top - base;
       const parapet = b.roof?.parapet ?? (b.style === 'service' ? 0.6 : base > 0 && base < 10 && b.style !== 'gjbc' && b.style !== 'gjbcQuad' ? 0.6 : 1.1);
       const c = polyCentroid(b.poly);
+      if (b.custom) { // outside built by its own module below
+        if (b.collide !== false) this.collision.addPolygon(b.poly, height + (b.roof?.parapet ?? 1.1), 'concrete', `bld:${b.id}`, base);
+        if (b.sign) this.buildingSign(b, top);
+        return;
+      }
       // shells: walls only, minus the listed (internal) edges, matched by their midpoints whatever the winding
       const skipMids = (b.shell?.skip ?? []).map((i) => { const a = b.poly[i], q = b.poly[(i + 1) % b.poly.length]; return [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2]; });
       const skipEdge = skipMids.length ? (a: V2, q: V2) => skipMids.some(([mx, mz]) => Math.hypot((a[0] + q[0]) / 2 - mx, (a[1] + q[1]) / 2 - mz) < 0.02) : undefined;
@@ -406,6 +413,9 @@ export class CampusBuilder {
       if (b.sign) this.buildingSign(b, top);
     };
     BUILDINGS.forEach((b, i) => buildOne(b, i * 17 + 3));
+    const shell: ShellCtx = { kit: this.kit, facades, roofs, soffits, solar, tanks };
+    buildBEShell(shell, this.signs);
+    buildTransformerYard(this.kit, this.signs);
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)
     buildBlockDetails(this.kit); // IT-Block parapet merlons, food court colonnade
     // (the MRD atrium skylight lantern, MRD_DRUM, sits on the atrium roof and is built with the interior in mrd.ts)
@@ -762,7 +772,7 @@ export class CampusBuilder {
     }
     // avenue trees along the service / loop roads
     for (const rd of ROADS) {
-      if (!['mrd_loop', 'south_service', 'west_service', 'b_mrd_link'].includes(rd.id ?? '')) continue;
+      if (!['mrd_loop', 'south_service', 'west_service', 'b_mrd_link', 'b_mrd_link_s'].includes(rd.id ?? '')) continue;
       for (const side of [-1, 1]) {
         for (const s of samplePolyline(rd.pts, 15, side * (rd.width / 2 + 2.6), 7 + (side > 0 ? 7 : 0))) {
           if (!pointInPoly(s.p[0], s.p[1], CAMPUS_GROUND)) continue;
