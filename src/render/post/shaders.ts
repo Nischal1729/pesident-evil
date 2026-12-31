@@ -562,7 +562,8 @@ uniform sampler2D tSrc; uniform sampler2D tBloom; uniform sampler2D tDirt; unifo
 uniform vec2 uPx; uniform float uAspect; uniform float uTime;
 uniform vec4 uLens;   // bloom, dirt, sharpen, chroma
 uniform vec4 uFeel;   // hit, low health, vignette, grain
-uniform float uExposure;
+uniform float uExposure; uniform vec4 uEye; // camera position, exposure under a roof
+${GRID_GLSL}
 uniform vec3 uSlope; uniform vec3 uOffset; uniform vec3 uPower; uniform float uSat; uniform vec3 uShadow; uniform vec3 uHigh;
 uniform vec3 uFade;   // screen fade colour × amount (unused = 0)
 ${DEC_GLSL}
@@ -619,7 +620,10 @@ void main() {
       c = mix( c, vec3( 1.6, 0.42, 0.18 ), clamp( e, 0.0, 1.0 ) * 0.85 ); }
   #endif
   float vig = 1.0 - uFeel.z * smoothstep( 0.18, 1.0, r2 );
-  c *= uExposure * vig;
+  // the eye adapts under a roof: how much sky does the camera see?
+  vec3 gq = abs( ( uEye.xyz - uGridMin.xyz ) * uGridInv.xyz - 0.5 );
+  float roof = uGridMin.w > 0.5 && max( gq.x, max( gq.y, gq.z ) ) < 0.49 ? smoothstep( 0.34, 0.03, gridTap( uEye.xyz, 0.0 ).a ) : 0.0;
+  c *= uExposure * vig * mix( 1.0, uEye.w, roof );
   c = agx( c );
   float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
   c *= mix( uShadow, uHigh, smoothstep( 0.12, 0.72, l ) );

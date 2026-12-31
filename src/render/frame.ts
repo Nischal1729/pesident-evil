@@ -49,8 +49,6 @@ export const frame = {
     exposure: 1, slope: new THREE.Vector3(1, 1, 1), offset: new THREE.Vector3(), power: new THREE.Vector3(1, 1, 1), saturation: 1,
     shadow: new THREE.Vector3(1, 1, 1), high: new THREE.Vector3(1, 1, 1), bloom: 1, vignette: 0.4,
   } as Grade,
-  /** Sky visibility at the camera, 0 deep indoors … 1 open air (smoothed). */
-  open: 1,
   /** 0 dry … 1 raining (screen-space reflections and lens drops). */
   rain: 0,
   night: 0,

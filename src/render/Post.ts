@@ -76,7 +76,6 @@ export class Post {
   private reset = true;
   private hitPulse = 0;
   private expo = 1;
-  private adapt = 1;
   private prevVP = new THREE.Matrix4();
   private prevPos = new THREE.Vector3();
   private prevDir = new THREE.Vector3();
@@ -161,7 +160,7 @@ export class Post {
     }
     this.pFinal = new Pass('final', FINAL_FRAG, {
       tSrc: u<THREE.Texture | null>(null), tBloom: u<THREE.Texture | null>(null), tDirt: u<THREE.Texture | null>(q.bloom ? lensDirt() : null), tOutline: u<THREE.Texture | null>(null),
-      uPx: u(new THREE.Vector2()), uAspect: u(1), uTime: u(0), uLens: u(new THREE.Vector4()), uFeel: u(new THREE.Vector4()), uExposure: u(1),
+      uPx: u(new THREE.Vector2()), uAspect: u(1), uTime: u(0), uLens: u(new THREE.Vector4()), uFeel: u(new THREE.Vector4()), uExposure: u(1), uEye: u(new THREE.Vector4()), uGrid: u<THREE.Texture | null>(null), uGridMin: u(new THREE.Vector4()), uGridInv: u(new THREE.Vector4()),
       uSlope: u(frame.grade.slope), uOffset: u(frame.grade.offset), uPower: u(frame.grade.power), uSat: u(1), uShadow: u(frame.grade.shadow), uHigh: u(frame.grade.high),
       uFade: u(new THREE.Vector3()),
     }, { ...enc, ...(q.bloom ? { BLOOM: 1 } : {}) });
@@ -320,13 +319,17 @@ export class Post {
 
     // ---- lens and film
     const g = frame.grade;
-    this.adapt += ((1 + (1 - frame.open) * (1 - frame.night) * 0.9) - this.adapt) * Math.min(1, dt * 1.6);
+    const gr = frame.grid, ce = this.camera.matrixWorld.elements;
+    (f.uEye.value as THREE.Vector4).set(ce[12], ce[13], ce[14], 1 + 1.15 * (1 - frame.night));
+    f.uGrid.value = gr.tex;
+    (f.uGridMin.value as THREE.Vector4).set(gr.min.x, gr.min.y, gr.min.z, gr.on);
+    (f.uGridInv.value as THREE.Vector4).set(gr.inv.x, gr.inv.y, gr.inv.z, gr.tex ? 0.5 / (gr.tex.image.depth / 2) : 0);
     f.tSrc.value = src;
     const W = this.hist ? this.W : this.w, H = this.hist ? this.H : this.h;
     (f.uPx.value as THREE.Vector2).set(1 / W, 1 / H);
     f.uAspect.value = W / H;
     f.uTime.value = frame.time % 600;
-    f.uExposure.value = g.exposure * this.expo * this.adapt;
+    f.uExposure.value = g.exposure * this.expo;
     f.uSat.value = g.saturation;
     (f.uLens.value as THREE.Vector4).set(g.bloom * 0.16, 1.4, this.hist ? q.sharpen : 0, this.hitPulse * 0.03 + lowHealth * 0.012);
     (f.uFeel.value as THREE.Vector4).set(this.hitPulse, lowHealth, g.vignette, q.taa ? 0.022 : 0.016);
