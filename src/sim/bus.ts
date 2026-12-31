@@ -1,0 +1,102 @@
+import type { V2 } from '../world/layout';
+import { terrainY } from '../world/terrain';
+import type { World } from './World';
+
+/** From the bay, up the entry road and out of the main gate's exit lane onto the Ring Road. */
+export const BUS_ROUTE: V2[] = [[95, -107], [93.6, -114], [95.5, -120.5], [102, -124], [112, -126], [130, -128.6], [146, -132], [156, -136], [165, -137], [176, -135.5], [190, -131], [206, -124]];
+export const BUS_HALF = { l: 5.2, w: 1.3 };
+
+/**
+ * The last bus: a slow, solid thing on a fixed route that only rolls while someone is near it and nothing blocks the
+ * road. Infected in front of it are run over; people are pushed aside.
+ */
+export class Bus {
+  active = false;
+  moving = false;
+  /** engine on (sound, lights, shaking) */
+  running = false;
+  /** metres along the route */
+  s = 0;
+  x = BUS_ROUTE[0][0];
+  y = 0;
+  z = BUS_ROUTE[0][1];
+  yaw = 0;
+  speed = 0;
+  topSpeed = 1.75;
+  /** route distances where something is in the way */
+  blocks: number[] = [];
+  private len: number[] = [];
+  readonly length: number;
+
+  constructor(private w: World) {
+    let l = 0;
+    this.len.push(0);
+    for (let i = 1; i < BUS_ROUTE.length; i++) { l += Math.hypot(BUS_ROUTE[i][0] - BUS_ROUTE[i - 1][0], BUS_ROUTE[i][1] - BUS_ROUTE[i - 1][1]); this.len.push(l); }
+    this.length = l;
+    this.place(0);
+  }
+
+  at(s: number): [number, number] {
+    const q = Math.max(0, Math.min(this.length, s));
+    let i = 1;
+    while (i < this.len.length - 1 && this.len[i] < q) i++;
+    const f = (q - this.len[i - 1]) / (this.len[i] - this.len[i - 1] || 1), a = BUS_ROUTE[i - 1], b = BUS_ROUTE[i];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  }
+
+  /** Pose from two points under the axles, so it turns like a long vehicle. */
+  place(s: number): void {
+    this.s = s;
+    const f = this.at(s + 3), r = this.at(s - 3);
+    // before the route starts the bay's own direction holds
+    const dx = f[0] - r[0], dz = f[1] - r[1];
+    this.x = (f[0] + r[0]) / 2; this.z = (f[1] + r[1]) / 2;
+    this.yaw = Math.atan2(-dx, -dz);
+    this.y = (terrainY(f[0], f[1]) + terrainY(r[0], r[1])) / 2;
+  }
+
+  update(dt: number): void {
+    if (!this.active) return;
+    const w = this.w;
+    let near = false;
+    for (const p of w.players) if (p.active && Math.hypot(p.pos.x - this.x, p.pos.z - this.z) < 11) near = true;
+    const ahead = this.blocks.find((b) => b > this.s && b - this.s < BUS_HALF.l + 2.2);
+    const want = this.running && near && ahead === undefined ? this.topSpeed : 0;
+    this.speed += Math.max(-dt * 3, Math.min(dt * 0.9, want - this.speed));
+    this.moving = this.speed > 0.05;
+    if (this.speed > 0.01) this.place(Math.min(this.length, this.s + this.speed * dt));
+    this.collide();
+  }
+
+  /** Keep a body out of the bus (also run by a co-op client for its own player). */
+  pushOut(p: { pos: { x: number; y: number; z: number }; radius: number }): void {
+    if (!this.active || p.pos.y - this.y > 2.6 || p.pos.y - this.y < -1.5) return;
+    const o = this.overlap(p.pos.x, p.pos.z, p.radius);
+    if (o) { p.pos.x += o[0]; p.pos.z += o[1]; }
+  }
+
+  /** Shortest way out of the oriented box, and whether it leads out of the front. */
+  private overlap(px: number, pz: number, r: number): [number, number, boolean] | null {
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+      const dx = px - this.x, dz = pz - this.z;
+      const fwd = -dx * s - dz * c, side = dx * c - dz * s;
+      const ol = BUS_HALF.l + r - Math.abs(fwd), ow = BUS_HALF.w + r - Math.abs(side);
+      if (ol <= 0 || ow <= 0) return null;
+      if (ow < ol) { const k = Math.sign(side) * ow; return [c * k, -s * k, false]; }
+      const k = Math.sign(fwd) * ol;
+      return [-s * k, -c * k, fwd > 0];
+  }
+
+  /** Push bodies out of the oriented box; run infected over when it moves. */
+  private collide(): void {
+    const w = this.w, c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+    for (const p of w.survivors) if (p.alive) this.pushOut(p);
+    for (const z of w.zombies) {
+      if (!z.alive || Math.hypot(z.pos.x - this.x, z.pos.z - this.z) > 7.5) continue;
+      const o = this.overlap(z.pos.x, z.pos.z, z.radius);
+      if (!o) continue;
+      if (o[2] && this.speed > 0.8 && z.type !== 'proctor') { w.runOver(z, -s, -c); continue; }
+      z.pos.x += o[0]; z.pos.z += o[1];
+    }
+  }
+}

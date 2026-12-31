@@ -1,0 +1,266 @@
+import * as THREE from 'three';
+import type { Survivor, ZombieType } from '../actors';
+import type { Objective, Thing, V3 } from '../shared';
+import type { ThingHandler, World } from '../World';
+import { lineSeconds, SCRIPT } from './script';
+
+/**
+ * Chapters are generator functions run on the host: they read like a script. What a step may yield:
+ *   nothing → next tick, a number → that many seconds, a function → until it returns true, a generator → run it.
+ */
+export type Step = void | number | (() => boolean) | Gen;
+export type Gen = Generator<Step, any, unknown>;
+
+class Task {
+  private stack: Gen[];
+  private wait = 0;
+  private until: (() => boolean) | null = null;
+  done = false;
+  constructor(g: Gen) { this.stack = [g]; }
+  tick(dt: number): boolean {
+    if (this.done) return true;
+    if (this.wait > 0) { this.wait -= dt; if (this.wait > 0) return false; }
+    if (this.until) { if (!this.until()) return false; this.until = null; }
+    // run on until something has to be waited for (bounded, so a script bug can't hang the game)
+    for (let n = 0; n < 64; n++) {
+      const top = this.stack[this.stack.length - 1];
+      if (!top) { this.done = true; return true; }
+      const r = top.next();
+      if (r.done) { this.stack.pop(); continue; }
+      const v = r.value;
+      if (v === undefined) return false;
+      if (typeof v === 'number') { this.wait = v; return false; }
+      if (typeof v === 'function') { if (v()) continue; this.until = v; return false; }
+      this.stack.push(v as Gen);
+    }
+    return false;
+  }
+}
+
+export interface VoDurations { [id: string]: number }
+
+/** What chapters use to talk to the world. */
+export class Ctx {
+  private bg: Task[] = [];
+  private voiceQ: string[] = [];
+  private voiceT = 0;
+  durations: VoDurations = {};
+  /** facts that persist between chapters (saved at checkpoints) */
+  flags: Record<string, number> = {};
+
+  constructor(public w: World) {}
+
+  tick(dt: number): void {
+    this.voiceT -= dt;
+    if (this.voiceT <= 0 && this.voiceQ.length) {
+      const id = this.voiceQ.shift()!;
+      this.voiceT = lineSeconds(id, this.durations[id]) + 0.35;
+      this.w.events.emit('voice', { id });
+    }
+    for (let i = this.bg.length - 1; i >= 0; i--) if (this.bg[i].tick(dt)) this.bg.splice(i, 1);
+  }
+  reset(): void { this.bg.length = 0; this.voiceQ.length = 0; this.voiceT = 0; }
+
+  // ---- time
+  /** Run beside the main script (ambient events, trackers). */
+  spawn(g: Gen): Task { const t = new Task(g); this.bg.push(t); return t; }
+  *all(...gs: Gen[]): Gen { const ts = gs.map((g) => new Task(g)); let last = this.w.time; yield () => { const dt = this.w.time - last; last = this.w.time; let ok = true; for (const t of ts) if (!t.tick(dt)) ok = false; return ok; }; }
+
+  // ---- voice
+  /** Queue lines without waiting. */
+  say(...ids: string[]): void { for (const id of ids) if (SCRIPT[id]) this.voiceQ.push(id); }
+  /** Queue lines and wait until the last has been spoken. */
+  *speak(...ids: string[]): Gen { this.say(...ids); yield () => !this.voiceQ.length && this.voiceT <= 0; }
+  /** Cut to a line now. */
+  shout(id: string): void { this.voiceQ.unshift(id); this.voiceT = Math.min(this.voiceT, 0.05); }
+  tip(text: string): void { this.w.events.emit('message', { text, kind: 'info' }); }
+  warn(text: string): void { this.w.events.emit('message', { text, kind: 'warn' }); }
+
+  // ---- objectives
+  objective(o: Objective): Objective {
+    this.w.shared.objectives.push(o);
+    this.w.events.emit('objective', { id: o.id, title: o.title, state: 'new' });
+    this.w.touch();
+    return o;
+  }
+  update(o: Objective, p: Partial<Objective>): void { Object.assign(o, p); this.w.touch(); }
+  finish(o: Objective, points = 0): void {
+    if (o.done) return;
+    o.done = true;
+    o.markers = [];
+    o.until = undefined;
+    o.progress = undefined;
+    this.w.events.emit('objective', { id: o.id, title: o.title, state: 'done' });
+    if (points) for (const p of this.w.players) this.w.addPoints(p, points, 'Objective');
+    this.w.touch();
+    const w = this.w;
+    this.spawn((function* () { yield 6; w.shared.objectives = w.shared.objectives.filter((q) => q !== o); w.touch(); })());
+  }
+
+  // ---- things
+  thing(t: Partial<Thing> & Pick<Thing, 'id' | 'pos'>, fn?: ThingHandler): Thing { return this.w.addThing(t, fn); }
+  setState(id: string, state: Thing['state'], p = 0): void { const t = this.w.shared.things[id]; if (t) { t.state = state; t.p = p; this.w.touch(); } }
+  /** Something to pick up or use once; the generator ends when somebody has. */
+  *use(t: Partial<Thing> & Pick<Thing, 'id' | 'pos'>, after: 'remove' | 'done' = 'done'): Gen {
+    let used: Survivor | null = null;
+    this.thing(t, (p) => { used = p; });
+    yield () => used !== null;
+    if (after === 'remove') this.w.removeThing(t.id);
+    else { const th = this.w.shared.things[t.id]; if (th) { th.state = 'done'; th.label = ''; th.marker = false; th.glow = false; this.w.touch(); } }
+    return used;
+  }
+
+  // ---- people and places
+  near(pos: V3, r: number, dy = 2): Survivor | undefined {
+    return this.w.players.find((p) => p.active && Math.hypot(p.pos.x - pos[0], p.pos.z - pos[2]) < r && Math.abs(p.pos.y - pos[1]) < dy);
+  }
+  /** Everyone still standing is within r. */
+  together(pos: V3, r: number, dy = 2.5): boolean {
+    const a = this.w.players.filter((p) => p.active);
+    return a.length > 0 && a.every((p) => Math.hypot(p.pos.x - pos[0], p.pos.z - pos[2]) < r && Math.abs(p.pos.y - pos[1]) < dy);
+  }
+  goto(o: Objective, pos: V3, r = 5): () => boolean { this.update(o, { markers: [pos] }); return () => !!this.near(pos, r); }
+  hunters(): number { return this.w.director.hunters(); }
+
+  // ---- fights
+  /**
+   * Hold a place for `seconds`: hordes keep coming at `perWave` infected every `gap` seconds; the clock only runs while
+   * someone is within `r` of it. `beat` fires once per second with the share done.
+   */
+  *hold(o: Objective, at: V3, seconds: number, h: { r: number; perWave: number; gap: number; types?: Partial<Record<ZombieType, number>>; beat?: (f: number) => void }): Gen {
+    const w = this.w, c = new THREE.Vector3(...at);
+    let t = 0, waveT = 1, last = w.time, beat = 0;
+    const n = w.players.length;
+    w.shared.music = 'horde';
+    yield () => {
+      const dt = w.time - last;
+      last = w.time;
+      const present = !!this.near(at, h.r, 3.2);
+      if (present) t += dt;
+      waveT -= dt;
+      if (waveT <= 0 && this.hunters() < w.opts.maxZombies * 0.75) {
+        waveT = h.gap;
+        w.director.horde(Math.round(h.perWave * (0.55 + 0.45 * n) * w.opts.difficulty), c, { types: h.types, every: 0.4 });
+      }
+      beat += dt;
+      if (beat >= 0.5) {
+        beat = 0;
+        const f = Math.min(1, t / seconds);
+        this.update(o, { progress: f, detail: present ? undefined : 'Get back in there: it stops while nobody is close' });
+        h.beat?.(f);
+      }
+      return t >= seconds;
+    };
+    w.director.clearHordes();
+  }
+
+  /** People who are out come back when something is achieved; the squad catches up. */
+  regroup(): void {
+    for (const s of this.w.survivors) {
+      if (s.alive && s.downed) this.w.revive(s, 0);
+      else if (!s.alive) this.w.respawnPlayer(s);
+    }
+  }
+  mood(m: World['shared']['music']): void { if (this.w.shared.music !== m) { this.w.shared.music = m; this.w.touch(); } }
+
+  /** Ease the clock to a time of day over some seconds. */
+  *dayTo(t: number, seconds: number): Gen {
+    const w = this.w, from = w.timeOfDay, t0 = w.time;
+    yield () => { const f = Math.min(1, (w.time - t0) / seconds); w.timeOfDay = from + (t - from) * f; return f >= 1; };
+  }
+  *weatherTo(fog: number, rain: number, seconds: number): Gen {
+    const w = this.w, f0 = w.env.fog, r0 = w.env.rain, t0 = w.time;
+    yield () => { const f = Math.min(1, (w.time - t0) / seconds); w.env.fog = f0 + (fog - f0) * f; w.env.rain = r0 + (rain - r0) * f; return f >= 1; };
+  }
+  pickOne<T>(a: T[]): T { return a[Math.floor(this.w.rand() * a.length)]; }
+  shuffle<T>(a: T[]): T[] { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(this.w.rand() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+}
+
+export interface Chapter { n: number; title: string; sub: string; start: V3; run: (c: Ctx) => Gen; setup?: (c: Ctx) => void }
+
+export interface Checkpoint {
+  chapter: number;
+  flags: Record<string, number>;
+  points: number;
+  score: number;
+  kills: number;
+  scrap: number;
+  perks: Survivor['perks'];
+  weapons: Survivor['weapons'];
+  grenades: number;
+  molotovs: number;
+  heals: number;
+  selfRevive: boolean;
+  rescued: string[];
+  notes: string[];
+  time: number;
+  difficulty?: string;
+}
+
+/** Runs the chapters one after another; the host's World ticks it. */
+export class Campaign {
+  readonly ctx: Ctx;
+  private main: Task | null = null;
+  private index = -1;
+  playTime = 0;
+  onCheckpoint: ((c: Checkpoint) => void) | null = null;
+  onEnd: (() => void) | null = null;
+
+  constructor(private w: World, private chapters: Chapter[], private world: (c: Ctx) => void) { this.ctx = new Ctx(w); }
+
+  /** Start at a chapter (0-based), optionally from a saved state. */
+  start(i: number, save?: Checkpoint): void {
+    if (save) {
+      this.ctx.flags = { ...save.flags };
+      this.playTime = save.time;
+      this.w.shared.rescued = [...save.rescued];
+      this.w.shared.notes = [...save.notes];
+      const p = this.w.player;
+      if (p) {
+        this.w.points.set(p.id, save.points); this.w.score.set(p.id, save.score);
+        p.kills = save.kills; p.scrap = save.scrap; p.perks = [...save.perks]; p.weapons = save.weapons.map((q) => ({ ...q })); p.current = 0;
+        p.grenades = save.grenades; p.molotovs = save.molotovs; p.heals = save.heals; p.selfRevive = save.selfRevive;
+        if (p.perks.includes('dosa')) p.health = p.maxHealth = 150;
+      }
+    }
+    this.world(this.ctx);
+    this.enter(i, true);
+  }
+
+  private enter(i: number, place: boolean): void {
+    const c = this.chapters[i], w = this.w;
+    this.index = i;
+    w.shared.chapter = c.n;
+    w.shared.chapterTitle = c.title;
+    if (place) {
+      let k = 0;
+      for (const s of w.survivors) { const a = k * 2.4, r = k ? 1.6 : 0; s.pos.set(c.start[0] + Math.cos(a) * r, c.start[1], c.start[2] + Math.sin(a) * r); s.vel.set(0, 0, 0); s.teleportSeq++; s.snapshotPrev(); k++; }
+    }
+    c.setup?.(this.ctx);
+    w.events.emit('chapter', { n: c.n, title: c.title, sub: c.sub });
+    w.touch();
+    this.save();
+    this.main = new Task(c.run(this.ctx));
+  }
+
+  private save(): void {
+    const w = this.w, p = w.player;
+    if (!p) return;
+    this.onCheckpoint?.({
+      chapter: this.index, flags: { ...this.ctx.flags }, points: w.points.get(p.id) ?? 0, score: w.score.get(p.id) ?? 0, kills: p.kills, scrap: p.scrap,
+      perks: [...p.perks], weapons: p.weapons.map((q) => ({ ...q })), grenades: p.grenades, molotovs: p.molotovs, heals: p.heals, selfRevive: p.selfRevive,
+      rescued: [...w.shared.rescued], notes: [...w.shared.notes], time: this.playTime,
+    });
+  }
+
+  update(dt: number): void {
+    if (this.w.state === 'gameover') return;
+    this.playTime += dt;
+    this.ctx.tick(dt);
+    if (this.main?.tick(dt)) {
+      this.main = null;
+      if (this.index + 1 < this.chapters.length) { this.ctx.regroup(); this.enter(this.index + 1, false); }
+      else this.onEnd?.();
+    }
+  }
+}

@@ -52,11 +52,11 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
       await page.waitForFunction(() => window.game?.menu?.current === 'main', { polling: 200, timeout: 180000 });
     },
     /** Start a solo game and take over the frame loop (deterministic 60 Hz clock). */
-    async start({ tod = 0.05, hud = false, freeze = true } = {}) {
+    async start({ tod = 0.05, hud = false, freeze = true, game = { mode: 'endless' } } = {}) {
       await t.ready();
-      await page.evaluate(async ({ tod, hud, freeze }) => {
+      await page.evaluate(async ({ tod, hud, freeze, game }) => {
         const g = window.game;
-        await g.startGame();
+        await g.startGame(game);
         await new Promise((r) => setTimeout(r, 200));
         window.requestAnimationFrame = () => 0;
         g.input.locked = true;
@@ -83,7 +83,7 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
           if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); }
         };
         document.getElementById('ui').style.visibility = hud ? '' : 'hidden';
-      }, { tod, hud, freeze });
+      }, { tod, hud, freeze, game });
     },
     step: (n = 1) => page.evaluate((k) => { window.T.step(k); }, n),
     cam: (c) => page.evaluate((v) => { window.T.cam = v; }, c),

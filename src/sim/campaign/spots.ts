@@ -1,0 +1,60 @@
+import { bePt, GJB_L2, mrdAt, MRD_LV, PARKING, TERRAIN } from '../../world/layout';
+import type { V3 } from '../shared';
+import { LOUNGE } from './places';
+
+/**
+ * Named positions the campaign uses, on walkable floor next to reachable ground (tools/test/spots.mjs checks every one).
+ * `yaw` turns the prop: its front faces (sin yaw, cos yaw).
+ */
+export interface SpotDef { pos: V3; yaw: number; what?: string }
+const H = TERRAIN.h, L2 = GJB_L2;
+const s = (x: number, y: number, z: number, yaw = 0, what?: string): SpotDef => ({ pos: [x, y, z], yaw, what });
+const at = (p: readonly [number, number], y: number, yaw = 0, what?: string): SpotDef => s(p[0], y, p[1], yaw, what);
+const E = Math.PI / 2, W = -Math.PI / 2, N = Math.PI, S = 0;
+
+export const CAMPAIGN_SPOTS = {
+  lounge: LOUNGE,
+  loungeSpots: {
+    workbench: s(66, L2, -76.9, N), ammo: s(76.5, L2, -76.9, N), lostFound: s(70, L2, -76.9, N), med: s(62.5, L2, -76.9, N), armoury: s(73.4, L2, -76.9, N),
+    perks: [s(61, L2, -92.4, S), s(63.6, L2, -92.4, S), s(66.2, L2, -92.4, S), s(74, L2, -92.4, S), s(77, L2, -92.4, S)],
+  },
+  /** endless mode: the same shops, spread over the campus */
+  night: {
+    workbench: s(127, PARKING.road, -31.6, N), ammo: s(88.5, 0, -92, W),
+    perks: [s(133, 0, -15, W), s(-12.6, 0, 50, E), s(150, H, -141.5, S), s(72, GJB_L2, -92.4, S), s(99, 0, -48, E)],
+  },
+  fuel: [s(97.5, 0, -99, W), s(122.2, PARKING.road, -90, E), s(128, 0, -21, S), s(146, H, -120.6, N), s(117, 0, -50, W), s(75.5, 0, -137, E)],
+  generator: s(131, PARKING.low, -52.5, N),
+  beDoor: at(bePt(0, -2.5), 0.45),
+  beCard: at(bePt(13, 22), 0.45),
+  samples: [[at(bePt(-13, 14), 0.45), at(bePt(15, 28), 0.45)], [at(bePt(-15, 27), 3.95), at(bePt(12, 13.5), 3.95)], [at(bePt(-14, 14), 7.45), at(bePt(15, 27), 7.45)]],
+  centrifuge: at(bePt(-13, 26), 7.45),
+  mrdDoor: at(mrdAt(0, -4), 0),
+  breakers: [at(mrdAt(-7, 9), MRD_LV.f0), at(mrdAt(6, 24), MRD_LV.f1), at(mrdAt(-3, 31), MRD_LV.f0)],
+  avDesk: at(mrdAt(-9, 60), 1),
+  store: s(-13.6, 0, 33, E),
+  battery: [s(126, 0, 26, S), s(98, 0, 62, S), s(144, 0, 12, S)],
+  busBay: s(96, 0, -108),
+  busFit: [s(92.9, 0, -112.6, W), s(97.4, 0, -106, E), s(95.6, 0, -100.6, S)],
+  quadIn: s(37, 6, -90),
+  quadBoss: s(37, 6, -52),
+  sirens: [s(104, 0, -60, S), s(2, 0, -106.5, S), s(40, 0, 45, S)],
+  rescues: [s(43, 0, -81.4, S), s(84, 0, 12, W), s(-33, 0, 60, S), at(bePt(-15, 20), 3.95)],
+  lostFound: [s(60.5, 6, -30, E), s(-30, 0, -106, S), s(112, 0, -34, S)],
+  drops: [s(110, 0, -40), s(37, 6, -30), s(10, 0, -135), s(-20, 0, 50), s(60, 0, 55), s(120, H, -150)],
+  notes: {
+    n01: s(148, H, -141, S), n02: s(157.6, H, -138.6, W), n03: at(mrdAt(-4, 46), 1), n04: at(bePt(-15, 25), 7.45), n05: at(bePt(-15, 28), 7.45),
+    n06: s(125, PARKING.low, -70, E), n07: s(131.5, 0, -24.2, S), n08: s(68, L2, -92.3, S), n09: s(30.5, 0, -85, E), n10: s(124, PARKING.road, -40, S),
+    n11: s(24, 6, -48, E), n12: s(170, H, -134, W), n13: s(99.5, 0, -96, W), n14: s(100.5, 0, -61, S),
+  } as Record<string, SpotDef>,
+  search: [
+    s(154, H, -121.6, N, 'Search the bags'), s(122.5, PARKING.road, -84, E, 'Search the scooter'), s(127, PARKING.road, -66, E, 'Search the scooter'), s(123, PARKING.low, -76, E, 'Search the scooter'),
+    s(131, PARKING.low, -92, W, 'Search the locker'), s(124.6, PARKING.road, -45, S, 'Search the desk'), s(131, PARKING.road, -36, S, 'Search the desk'), s(61, 0, -78, E, 'Search the reception desk'),
+    s(45, 0, -92, S, 'Search the desk'), s(44, 0, -104, S, 'Search the bench'), s(56.5, 0, -90, W, 'Search the cupboard'), s(33, 0, -90, S, 'Search the lab bench'), s(50, 0, -74, S, 'Search the bags'),
+    s(23, 6, -72, E, 'Search the bags'), s(52, 6, -40, W, 'Search the bags'), s(30, 6, -104, S, 'Search the counter'), s(76, 0, 2, E, 'Search the counter'), s(92, 0, 16, W, 'Search the table'),
+    at(mrdAt(-10, 6), MRD_LV.f0, 0, 'Search the desk'), at(mrdAt(5, 11), MRD_LV.f0, 0, 'Search the office'), at(mrdAt(5, 30), MRD_LV.f0, 0, 'Search the bags'), at(mrdAt(-12, 18), MRD_LV.f1, 0, 'Search the desk'),
+    at(bePt(-12, 12), 0.45, 0, 'Search the desk'), at(bePt(12, 30), 0.45, 0, 'Search the desk'), at(bePt(-12, 30), 3.95, 0, 'Search the desk'), at(bePt(12, 24), 3.95, 0, 'Search the locker'), at(bePt(12, 12), 7.45, 0, 'Search the desk'), at(bePt(-12, 20), 7.45, 0, 'Search the locker'),
+    s(-12.5, 0, 46, E, 'Search the counter'), s(-20, 0, 18, S, 'Search the bins'), s(127, 0, -14, S, 'Search the table'), s(125, 0, -8, S, 'Search the table'), s(-68, 0, -95, E, 'Search the cabin'), s(60, 0, 50, S, 'Search the bags'),
+    s(10, 0, 70, S, 'Search the bags'), s(100, 0, 40, S, 'Search the bags'), s(108, H, -160, S, 'Search the pavilion'), s(20, 0, -128, S, 'Search the steps'),
+  ] as SpotDef[],
+};

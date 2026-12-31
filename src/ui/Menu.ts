@@ -1,11 +1,15 @@
 import { HAIR_COLORS, PANTS_COLORS, SHIRT_COLORS, SHOE_COLORS, SKIN_TONES } from '../core/Profile';
 import { loadHighScore, type Quality, type Settings } from '../core/Settings';
+import { DIFFICULTIES, loadCampaign, type Difficulty } from '../core/Save';
+import type { StartOptions } from '../core/Game';
+import { CHAPTER_LIST, RESCUE_NAMES } from '../sim/campaign/list';
+import type { GradeSheet } from '../sim/campaign/grades';
 import { MAX_PLAYERS, type Profile, type RosterEntry } from '../net/protocol';
 
-export type MenuScreen = 'loading' | 'main' | 'pause' | 'settings' | 'controls' | 'gameover' | 'character' | 'coop' | 'lobby' | 'none';
+export type MenuScreen = 'loading' | 'main' | 'pause' | 'settings' | 'controls' | 'gameover' | 'character' | 'coop' | 'lobby' | 'campaign' | 'ending' | 'none';
 
 export interface MenuCallbacks {
-  onPlay: () => void;
+  onPlay: (o: StartOptions) => void;
   onResume: () => void;
   onQuitToMenu: () => void;
   onRestart: () => void;
@@ -14,7 +18,8 @@ export interface MenuCallbacks {
   onScreen: (s: MenuScreen) => void;
   onHost: () => void;
   onJoin: (code: string) => void;
-  onStartCoop: () => void;
+  onStartCoop: (o: StartOptions) => void;
+  onCloseNote: () => void;
   onLeaveRoom: () => void;
 }
 
@@ -31,24 +36,25 @@ export interface LobbyView {
 export interface BoardRow { name: string; score: number; kills: number; you: boolean; color: string }
 
 const CONTROLS: [string, string][] = [
-  ['W A S D', 'Move'], ['Mouse', 'Look / aim'], ['Left click', 'Shoot / swing bat'], ['Right click', 'Aim down sights'],
-  ['Shift', 'Sprint'], ['Space', 'Jump'], ['R', 'Reload'], ['E (hold)', 'Interact · buy · revive · repair gate'],
-  ['1-4 / wheel', 'Switch weapon'], ['V / Q', 'Quick bat swing'], ['G', 'Throw grenade (lands at the crosshair)'], ['F', 'Squad: hold position / follow me (solo)'], ['C', 'Swap shoulder'],
-  ['T', 'Camera: near / far / high'], ['N', 'Start next wave now (solo / co-op host)'], ['Esc / P', 'Pause (co-op: menu, the game keeps running)'],
+  ['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump, climb'], ['Space + A / S / D', 'Dodge'], ['Left / right mouse', 'Fire / aim'], ['R', 'Reload'],
+  ['V', 'Bat shove'], ['G', 'Throw'], ['B', 'Swap grenade / Molotov'], ['H', 'Heal'], ['E', 'Use, revive, repair, search'], ['F', 'Torch'],
+  ['1 – 4, wheel', 'Weapons'], ['X', 'Squad: hold / follow (solo)'], ['C', 'Swap shoulder'], ['T', 'Camera distance'], ['N', 'Start the next wave (Night Shift)'], ['Esc', 'Menu'],
 ];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 const TIPS = [
-  'Bullets pass through the steel gate bars — shoot them while they bash it.',
-  'Headshots are worth extra points. The cricket bat is worth even more.',
-  'Hold E at the gate between waves to rebuild it.',
-  'Press F to tell your friends to hold a spot — or to follow you again.',
-  'Downed friends can be revived. Stand close and hold E.',
-  'The canteen stash near South Thindies has an SMG. The NCC armoury by the MRD block has a rifle.',
-  'More weapon lockers hide indoors: the admissions hall, the Innovation Lab, GJB, the BE labs, the MRD lobby and the food court.',
-  'Later waves come round to the west gate on PES University Road.',
-  'Press G to throw a grenade where you aim. Ammo crates restock them — up to four.',
+  'The ones standing about in the dark have not noticed you. Walk past, or make the first shot count.',
+  'Bullets pass through the bars of the main gate.',
+  'A Screamer calls everyone within earshot. Shoot it first.',
+  'Never let a Bloater reach you. Always let it reach them.',
+  'Riot helmets come off. Then aim for the head.',
+  'Your health closes up to the next quarter by itself. Tulsi does the rest.',
+  'Kills close together multiply points: ×1.5, ×2, ×3.',
+  'Scrap comes from searching and from the special ones. The workbench turns it into better guns.',
+  'Space while stepping sideways dodges anything, for half a second.',
+  'The sirens on campus pull every infected in earshot. They take two minutes to charge.',
+  'Someone may be knocking behind a barricade. They remember who opened it.',
 ];
 
 export class Menu {
@@ -62,6 +68,11 @@ export class Menu {
   private lobby: LobbyView | null = null;
   private joinCode = '';
   private coopError = '';
+  private diff: Difficulty = loadCampaign().difficulty;
+  /** co-op host: which game the Start button starts */
+  private coopMode: 'campaign' | 'endless' = 'campaign';
+  private sheet: GradeSheet | null = null;
+  private fell: string | null = null;
   /** co-op game running: pause and game-over offer leaving instead of restarting */
   coopRole: 'host' | 'client' | null = null;
 
@@ -110,15 +121,30 @@ export class Menu {
     }
   }
 
-  gameOver(wave: number, kills: number, points: number, board: BoardRow[] | null = null): void {
+  ending(sheet: GradeSheet): void { this.sheet = sheet; this.show('ending'); }
+
+  /** `chapter`: the campaign chapter it ended in (null: endless waves). */
+  gameOver(wave: number, kills: number, points: number, board: BoardRow[] | null = null, chapter: string | null = null): void {
     this.goStats = { wave, kills, points };
+    this.fell = chapter;
     this.board = board;
     this.show('gameover');
   }
 
   private title(): string {
-    return `<div class="m-title"><div class="m-kicker">PES UNIVERSITY · RING ROAD CAMPUS · BENGALURU</div><h1><span>PES</span>IDENT EVIL</h1></div>`;
+    return `<div class="m-title"><h1><span>Pes</span>ident<br>Evil</h1></div>`;
   }
+
+  private diffRow(): string {
+    return `<div class="m-row"><span>Difficulty</span><div class="m-seg">${(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => `<button data-diff="${d}" class="${d === this.diff ? 'on' : ''}">${DIFFICULTIES[d].name}</button>`).join('')}</div></div><div class="m-note">${DIFFICULTIES[this.diff].text}</div>`;
+  }
+
+  /** Host's lobby: which game to start. */
+  private coopModeRows(): string {
+    const cp = loadCampaign().checkpoint;
+    return `<div class="m-row"><span>Game</span><div class="m-seg"><button data-mode="campaign" class="${this.coopMode === 'campaign' ? 'on' : ''}">Campaign</button><button data-mode="endless" class="${this.coopMode === 'endless' ? 'on' : ''}">Night Shift</button></div></div>${this.diffRow()}${this.coopMode === 'campaign' && cp ? `<label class="m-check"><input type="checkbox" data-p="cont" ${this.coopContinue ? 'checked' : ''}> Continue from chapter ${cp.chapter + 1}: ${CHAPTER_LIST[cp.chapter]?.title ?? ''}</label>` : ''}`;
+  }
+  private coopContinue = true;
 
   private render(): void {
     const s = this.settings;
@@ -132,20 +158,44 @@ export class Menu {
           <div class="m-progress-label">${this.progressLabel}</div>
           <div class="m-tip">${TIPS[Math.floor(Math.random() * TIPS.length)]}</div></div>`;
         break;
-      case 'main':
-        html = `<div class="m-panel m-left">${this.title()}
-          <p class="m-blurb">The evening bell never rang. Something came down the Outer Ring Road, and now it wants in.
-          Hold the campus with your friends until dawn — or until the attendance shortage is the least of your problems.</p>
-          <div class="m-buttons">
-            <button data-a="play" class="primary">Play solo</button>
-            <button data-a="coop">Co-op (up to ${MAX_PLAYERS})</button>
-            <button data-a="character">Character · ${esc(this.profile.name)}</button>
-            <button data-a="settings">Settings</button>
-            <button data-a="controls">Controls</button>
-          </div>
-          ${hs ? `<div class="m-hs">Best: wave ${hs.wave} · ${hs.kills} kills · ${hs.points.toLocaleString('en-IN')} pts</div>` : ''}
-          <div class="m-foot">Solo with an AI squad, or co-op with friends (one hosts, peer to peer) · Map data © OpenStreetMap contributors · Textures CC0 Poly Haven</div></div>`;
+      case 'main': {
+        const c = loadCampaign();
+        const cp = c.checkpoint;
+        html = `<div class="m-panel m-left m-main">${this.title()}
+          <p class="m-blurb">Ring Road campus, Bengaluru. The free energy drink was a mistake. One college bus still runs, and it leaves before sunrise.</p>
+          <nav>
+            ${cp ? `<button data-a="continue" class="primary">Continue<small>Chapter ${cp.chapter + 1}: ${CHAPTER_LIST[cp.chapter]?.title ?? ''}</small></button>` : ''}
+            <button data-a="campaign" class="${cp ? '' : 'primary'}">Campaign<small>${cp ? 'New run, or pick a chapter' : 'The Last Bus, about 45 minutes'}</small></button>
+            <button data-a="endless">Night Shift<small>${hs ? `Endless. Best: wave ${hs.wave}, ${hs.kills} kills` : 'Endless waves at the main gate'}</small></button>
+            <button data-a="coop">Play with friends<small>Either mode, up to ${MAX_PLAYERS}, no account</small></button>
+          </nav>
+          <div class="m-row2"><button data-a="character">Character</button><button data-a="settings">Settings</button><button data-a="controls">Controls</button></div>
+          ${c.best ? `<div class="m-hs">Campaign best: SGPA ${c.best.sgpa.toFixed(2)}</div>` : ''}
+          <div class="m-foot">A fan game, not affiliated with PES University. Map data © OpenStreetMap contributors.</div></div>`;
         break;
+      }
+      case 'campaign': {
+        const c = loadCampaign();
+        html = `<div class="m-panel m-left"><h2>The Last Bus</h2>
+          ${this.diffRow()}
+          <div class="m-chapters">${CHAPTER_LIST.map((ch, i) => `<button data-ch="${i}" ${i <= c.unlocked ? '' : 'disabled'}><b>${i + 1}</b><span>${ch.title}<small>${i <= c.unlocked ? ch.text : 'Not reached yet'}</small></span></button>`).join('')}</div>
+          <div class="m-row2"><button data-a="back-main">Back</button></div></div>`;
+        break;
+      }
+      case 'ending': {
+        const g = this.sheet;
+        if (!g) break;
+        const t = `${Math.floor(g.time / 60)} min ${Math.round(g.time % 60)} s`;
+        html = `<div class="m-panel m-center m-sheet"><div class="sheet">
+          <header><b>End Semester Survival Assessment</b><span>Provisional grade sheet · December session</span></header>
+          <dl><dt>Name</dt><dd>${esc(g.name)}</dd><dt>Duration</dt><dd>${t}</dd><dt>Rescued</dt><dd>${g.rescued.length ? g.rescued.map((r) => RESCUE_NAMES[r] ?? r).join(', ') : 'nobody'}</dd></dl>
+          <table><tr><th>Code</th><th>Course</th><th>Credits</th><th>Grade</th></tr>${g.rows.map((r) => `<tr><td>${r.code}</td><td>${r.title}<small>${r.detail}</small></td><td>${r.credits}</td><td><b>${r.grade}</b></td></tr>`).join('')}</table>
+          <div class="sg"><span>SGPA</span><b>${g.sgpa.toFixed(2)}</b></div><p>${g.line}</p>
+          ${g.team.length > 1 ? `<div class="tm">${g.team.map((q) => `<span class="${q.you ? 'you' : ''}">${esc(q.name)}: ${q.kills} kills, down ${q.downs}×</span>`).join('')}</div>` : ''}
+          <footer>${g.sgpa >= 5 ? 'PASS' : 'NC'}</footer></div>
+          <div class="m-buttons"><button data-a="quit" class="primary">${this.coopRole ? 'Leave the room' : 'Main menu'}</button></div></div>`;
+        break;
+      }
       case 'pause':
         html = `<div class="m-panel m-center"><h2>${this.coopRole ? 'Menu' : 'Paused'}</h2>${this.coopRole ? '<div class="m-note">Co-op: the game keeps running while this menu is open.</div>' : ''}<div class="m-buttons">
           <button data-a="resume" class="primary">Resume</button><button data-a="settings">Settings</button>
@@ -154,13 +204,13 @@ export class Menu {
       case 'gameover': {
         const g = this.goStats;
         const board = this.board ? `<table class="m-board">${this.board.map((r, i) => `<tr class="${r.you ? 'you' : ''}"><td>${i + 1}</td><td><i style="background:${r.color}"></i>${esc(r.name)}</td><td>${r.score.toLocaleString('en-IN')}</td><td>${r.kills} kills</td></tr>`).join('')}</table>` : '';
-        const buttons = this.coopRole === 'host' ? '<button data-a="restart" class="primary">Play again (same room)</button><button data-a="quit">Close room</button>'
+        const buttons = this.coopRole === 'host' ? `<button data-a="restart" class="primary">${this.fell ? 'Restart the chapter' : 'Play again'}</button><button data-a="quit">Close room</button>`
           : this.coopRole === 'client' ? '<div class="m-note">Waiting for the host to start another game…</div><button data-a="quit">Leave room</button>'
-            : '<button data-a="restart" class="primary">Try again</button><button data-a="quit">Main menu</button>';
-        html = `<div class="m-panel m-center m-go"><h2>${this.coopRole ? 'The campus fell' : "You didn't make it"}</h2>
-          <div class="m-stats"><div><b>${g.wave}</b><span>waves</span></div><div><b>${g.kills}</b><span>kills</span></div><div><b>${g.points.toLocaleString('en-IN')}</b><span>${this.coopRole ? 'score' : 'points'}</span></div></div>
+            : `<button data-a="restart" class="primary">${this.fell ? 'Restart the chapter' : 'Try again'}</button><button data-a="quit">Main menu</button>`;
+        html = `<div class="m-panel m-center m-go"><h2>${this.coopRole ? 'The campus fell' : this.fell ? 'Back exam' : "You didn't make it"}</h2>${this.fell ? `<p>Chapter ${g.wave}: ${this.fell}. You keep everything you had when it began.</p>` : ''}
+          <div class="m-stats">${this.fell ? '' : `<div><b>${g.wave}</b><span>waves</span></div>`}<div><b>${g.kills}</b><span>kills</span></div><div><b>${g.points.toLocaleString('en-IN')}</b><span>${this.coopRole ? 'score' : 'points'}</span></div></div>
           ${board}
-          ${hs && !this.coopRole ? `<div class="m-hs">Best: wave ${hs.wave} · ${hs.kills} kills</div>` : ''}
+          ${hs && !this.coopRole && !this.fell ? `<div class="m-hs">Best: wave ${hs.wave} · ${hs.kills} kills</div>` : ''}
           <div class="m-buttons">${buttons}</div></div>`;
         break;
       }
@@ -203,6 +253,7 @@ export class Menu {
           <div class="m-players">${v.players.map((pl) => `<div><i style="background:${pl.look.shirt}"></i>${esc(pl.name)}${pl.host ? ' <em>host</em>' : ''}${pl.route === 'relay' ? ' <small>via relay</small>' : pl.route === 'direct' ? ' <small>direct</small>' : ''}</div>`).join('')}</div>
           <div class="m-note">${n} / ${MAX_PLAYERS} players · no AI squad in co-op · zombies ×${Math.pow(f, 0.6).toFixed(2)}, health ×${Math.pow(f, 0.4).toFixed(2)} of solo</div>
           ${v.status ? `<div class="m-note">${esc(v.status)}</div>` : ''}
+          ${v.role === 'host' ? this.coopModeRows() : ''}
           <div class="m-buttons">
             ${v.role === 'host' ? `<button data-a="start-coop" class="primary" ${v.code ? '' : 'disabled'}>Start game</button>` : `<div class="m-note">${v.inGame ? 'Game in progress — joining…' : 'Waiting for the host to start…'}</div>`}
             <button data-a="leave-room">${v.role === 'host' ? 'Close room' : 'Leave'}</button>
@@ -232,7 +283,7 @@ export class Menu {
     }
     this.root.innerHTML = html;
     this.root.style.display = this.screen === 'none' ? 'none' : '';
-    this.root.classList.toggle('dim', !['main', 'loading', 'character', 'coop', 'lobby'].includes(this.screen));
+    this.root.classList.toggle('dim', !['main', 'loading', 'character', 'coop', 'lobby', 'campaign'].includes(this.screen));
   }
 
   private onClick(e: Event): void {
@@ -250,8 +301,13 @@ export class Menu {
       this.render();
       return;
     }
+    if (b.dataset.diff) { this.diff = b.dataset.diff as Difficulty; this.render(); return; }
+    if (b.dataset.mode) { this.coopMode = b.dataset.mode as 'campaign' | 'endless'; this.render(); return; }
+    if (b.dataset.ch) { this.cb.onPlay({ mode: 'campaign', difficulty: this.diff, chapter: Number(b.dataset.ch) }); return; }
     switch (b.dataset.a) {
-      case 'play': this.cb.onPlay(); break;
+      case 'continue': { const c = loadCampaign(); if (c.checkpoint) this.cb.onPlay({ mode: 'campaign', difficulty: c.difficulty, save: c.checkpoint }); break; }
+      case 'campaign': this.show('campaign'); break;
+      case 'endless': this.cb.onPlay({ mode: 'endless' }); break;
       case 'character': this.show('character'); break;
       case 'coop': this.coopError = ''; this.show('coop'); break;
       case 'back-main': this.show('main'); break;
@@ -262,7 +318,7 @@ export class Menu {
         this.coopError = ''; this.lobby = null; this.show('lobby'); this.cb.onJoin(code);
         break;
       }
-      case 'start-coop': this.cb.onStartCoop(); break;
+      case 'start-coop': this.cb.onStartCoop({ mode: this.coopMode, difficulty: this.diff, save: this.coopMode === 'campaign' && this.coopContinue ? loadCampaign().checkpoint ?? undefined : undefined }); break;
       case 'leave-room': this.cb.onLeaveRoom(); break;
       case 'copy': if (this.lobby?.code) navigator.clipboard?.writeText(this.lobby.code).catch(() => {}); b.textContent = 'Copied'; break;
       case 'resume': this.cb.onResume(); break;
@@ -282,6 +338,7 @@ export class Menu {
       this.cb.onProfile(this.profile);
       return;
     }
+    if (t.dataset.p === 'cont') { this.coopContinue = (t as HTMLInputElement).checked; return; }
     if (t.dataset.p === 'code') {
       this.joinCode = t.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
       t.value = this.joinCode;
