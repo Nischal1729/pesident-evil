@@ -739,7 +739,7 @@ function* finalBell(c: Ctx): Gen {
 
 // ------------------------------------------------------------------------------------------------ 5
 /** The register: whoever was saved answers. */
-function* register(c: Ctx): Gen {
+export function* register(c: Ctx): Gen {
   const w = c.w, have = (id: string) => w.shared.rescued.includes(id);
   yield 3.4;
   c.cue('reg');
