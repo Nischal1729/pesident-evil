@@ -354,6 +354,7 @@ export class Sky {
   private world: StaticScene | null = null;
   private far: FarShadow | null = null;
   private grid: LightGrid | null = null;
+  private gridFrames = 0; // the first frames belong to the menu: work faster there
   private rainFx: Rain | null = null;
   private readonly farSize: number;
   private readonly tmp = new THREE.Vector3();
@@ -369,7 +370,7 @@ export class Sky {
       }
     }
     this.far?.update(this.lightDir);
-    if (this.grid && !this.grid.done) this.grid.update(frame.grid.on ? 2.5 : 60);
+    if (this.grid && !this.grid.done) this.grid.update(frame.grid.on ? 2.5 : 60, ++this.gridFrames < 90 ? 16 : 6, this.camera?.position);
     syncWorldLight();
   }
 

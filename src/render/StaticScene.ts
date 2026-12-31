@@ -98,6 +98,14 @@ export class StaticScene {
     if (!inner) this.box.expandByObject(p);
   }
 
+  /** World box of a depth proxy. */
+  static bounds(m: THREE.Mesh): THREE.Box3 {
+    const im = m as THREE.InstancedMesh, b = new THREE.Box3();
+    if (im.isInstancedMesh) { if (!im.boundingBox) im.computeBoundingBox(); b.copy(im.boundingBox!); }
+    else { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox!); }
+    return b.applyMatrix4(m.matrixWorld);
+  }
+
   /** Every tree at its middle level of detail, instanced per species variant (the game's own batch follows the camera). */
   private trees(group: THREE.Object3D, mat: THREE.Material): void {
     group.updateWorldMatrix(true, false);

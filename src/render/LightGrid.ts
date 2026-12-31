@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { frame } from './frame';
 import { Pass, target, u } from './post/pass';
-import type { StaticScene } from './StaticScene';
+import { StaticScene } from './StaticScene';
 
 /**
  * Indirect light: a 1 m grid over the campus, computed on the GPU at load time from the real geometry (nothing to bake
@@ -173,6 +173,7 @@ export class LightGrid {
     const poles = this.jobs.map((j) => j.pos);
     for (const e of world.emitters) if (inBox(e.pos.x, e.pos.y, e.pos.z) && !(e.street && poles.some((p) => p.distanceToSquared(e.pos) < 9))) this.jobs.push({ pos: e.pos.clone(), k: Math.min(1.6, Math.sqrt(e.area / 0.6)), room: true, warm: e.street });
     for (const l of rooms) this.jobs.push({ pos: new THREE.Vector3(l.x, l.y, l.z), k: l.k, room: true, warm: false });
+    for (const m of [...world.outer, ...world.inner]) this.boxes.push(m, StaticScene.bounds(m));
     for (let i = 0; i < DIRS; i++) this.order.push((i * 31) % DIRS); // any prefix covers the hemisphere evenly
     const gr = frame.grid;
     gr.tex = t as unknown as THREE.Data3DTexture;
@@ -184,9 +185,18 @@ export class LightGrid {
     r.setRenderTarget(prev);
   }
 
-  /** Works for about `budget` ms of CPU time. Returns true when a usable grid exists. */
-  update(budget: number): void {
+  /**
+   * Works for about `budget` ms of CPU time and at most `lamps` lights, the ones nearest to `eye` first, so neither the
+   * main thread nor a small GPU notices.
+   */
+  update(budget: number, lamps = 6, eye?: THREE.Vector3): void {
     if (this.done) return;
+    if (eye && this.lampI < this.jobs.length && (this.sinceSort = (this.sinceSort + 1) % 30) === 1) {
+      const rest = this.jobs.splice(this.lampI); // (runs a few times in all, only while the grid is being filled)
+      rest.sort((a, b) => a.pos.distanceToSquared(eye) - b.pos.distanceToSquared(eye));
+      this.jobs.push(...rest);
+    }
+    const stop = this.lampI + lamps;
     const t0 = performance.now(), r = this.renderer;
     const prev = r.getRenderTarget(), auto = r.autoClear;
     r.autoClear = false;
@@ -194,7 +204,7 @@ export class LightGrid {
     let resolve = first;
     do {
       if (this.dirI < DIRS && (first || this.dirI < 40 || this.lampI >= this.jobs.length)) this.sky(this.order[this.dirI++]);
-      else if (this.lampI < this.jobs.length) this.lamp(this.jobs[this.lampI++]);
+      else if (this.lampI < this.jobs.length) { if (this.lampI >= stop) break; this.lamp(this.jobs[this.lampI++]); }
       if (this.dirI >= DIRS && this.lampI >= this.jobs.length) { this.done = resolve = true; break; }
     } while (performance.now() - t0 < budget);
     if (resolve || (this.sinceResolve += 1) > 20) { this.sinceResolve = 0; this.resolve(); }
@@ -204,10 +214,13 @@ export class LightGrid {
     if (this.done) { // free the work buffers
       for (const t of [this.skyA, this.lampA, this.depth, this.small]) { t?.depthTexture?.dispose(); t?.dispose(); }
       this.skyA = this.lampA = this.depth = this.small = null;
+      this.boxes.length = 0;
       this.pSky.dispose(); this.pCopy.dispose(); this.lampMat.dispose();
     }
   }
   private sinceResolve = 0;
+  private sinceSort = 0;
+  private readonly boxes: (THREE.Mesh | THREE.Box3)[] = [];
 
   private readonly d = new THREE.Vector3();
   private readonly c = new THREE.Vector3();
@@ -245,7 +258,7 @@ export class LightGrid {
     c.far = (j.room ? HALL_R : LAMP_R) + 2;
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
-    this.draw(this.small!, c);
+    this.draw(this.small!, c, j.room ? HALL_R : LAMP_R);
     const p = this.lampMat.uniforms;
     (p.uM.value as THREE.Matrix4).multiplyMatrices(this.bias, c.projectionMatrix).multiply(c.matrixWorldInverse);
     (p.uL.value as THREE.Vector4).set(j.pos.x, j.pos.y, j.pos.z, j.room ? HALL_R : LAMP_R);
@@ -255,10 +268,12 @@ export class LightGrid {
     r.render(this.lampScene, c);
   }
 
-  private draw(rt: THREE.WebGLRenderTarget, cam: THREE.Camera): void {
+  private draw(rt: THREE.WebGLRenderTarget, cam: THREE.Camera, reach = 0): void {
     const w = this.world, r = this.renderer;
-    for (const m of w.outer) m.visible = true;
-    for (const m of w.inner) m.visible = true;
+    for (let i = 0; i < this.boxes.length; i += 2) {
+      const b = this.boxes[i + 1] as THREE.Box3;
+      (this.boxes[i] as THREE.Mesh).visible = !reach || (b.min.y < cam.position.y && b.distanceToPoint(cam.position) < reach);
+    }
     r.setRenderTarget(rt);
     r.clear(false, true, false);
     r.render(w.scene, cam);
