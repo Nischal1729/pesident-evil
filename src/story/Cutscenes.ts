@@ -59,15 +59,15 @@ export class ActorView extends CharView {
     } else {
       const c = this.clip(d.to ? `idle${F}` : d.clip ?? `idle${F}`), b = this.clip(d.before ?? `idle${F}`);
       if (d.clip === 'desk') deskPose(p, this.rig, t + t0, t0 * 1.7, 0, 0, 0);
-      else if (c?.loop || !d.clip || d.to) { if (c) sample(p, c, t + t0, 1, 0.895); }
-      else { // a clip that plays once, starting at t0, blended in from what came before
-        const k = clamp01((t - t0) / 0.35);
+      else if (!d.before && (c?.loop || !d.clip || d.to)) { if (c) sample(p, c, t + t0, 1, 0.895); }
+      else { // a clip that starts at t0, blended in from what came before
+        const k = clamp01((t - t0) / (c?.loop ? 0.6 : 0.35));
         if (b && k < 1) sample(p, b, t, 1, 0.895);
         if (c && k > 0) sample(p, c, t - t0, k, 0.895);
       }
     }
     // a drink held at the chest
-    if (d.can && !walking) { p.turn(B.RArm, -0.35, 0, 0.1); p.turn(B.RFore, -1.25, 0.2, 0); }
+    if (d.can && !walking && d.clip !== 'drink') { p.turn(B.RArm, -0.35, 0, 0.1); p.turn(B.RFore, -1.25, 0.2, 0); }
     this.fk();
     this.write();
     if (d.can) {

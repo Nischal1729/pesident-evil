@@ -167,6 +167,8 @@ function led(g: GroupKit, x: number, y: number, z: number, len: number, rot: num
   g.light(x, y - 0.07, z, len, 0.02, 0.06, rot);
 }
 
+/** Light panels of the exam hall that still work: rows from the back (the bag lobby) to the dais, files from the corridor to the outer wall. */
+const LIT = [[0, 0, 1, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 1, 1, 0]];
 /** White false ceiling with shadow gaps along its sides and fine panel joints. */
 function panelCeiling(kit: WorldKit, g: GroupKit, r: [number, number, number, number], y: number, gaps: boolean): void {
   const [x0, z0, x1, z1] = r;
@@ -336,7 +338,8 @@ function hall(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) {
     const x = x0 + (W * (i + 0.5)) / 4, z = z0 + (Z * (j + 0.5)) / 6;
     g.box('metal', x, HALL - 0.015, z, 1.24, 0.02, 0.64, 0, C.white);
-    g.light(x, HALL - 0.03, z, 1.18, 0.015, 0.58);
+    // half of the panels have died: pools of light over the dais, the doors and a few desks
+    if (LIT[j][i]) g.light(x, HALL - 0.03, z, 1.18, 0.015, 0.58); else g.box('metal', x, HALL - 0.03, z, 1.18, 0.015, 0.58, 0, col('#8d9294'));
   }
   for (let i = 1; i < 4; i++) for (let j = 1; j < 6; j += 1) if ((i + j) % 2 === 0) fan(g, x0 + (W * i) / 4, HALL, z0 + (Z * j) / 6, i * 1.3 + j);
 }

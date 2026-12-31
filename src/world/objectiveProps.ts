@@ -25,15 +25,16 @@ export interface ObjectiveProp {
 export const OBJECTIVE_KINDS = [
   'generator', 'fuel_can', 'battery', 'breaker', 'centrifuge', 'sample_case', 'id_card', 'av_desk', 'radio', 'workbench',
   'perk_coffee', 'perk_dosa', 'perk_chai', 'perk_noodles', 'perk_bajji', 'lost_found', 'note', 'scrap_box', 'ammo_box', 'tulsi',
-  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop', 'bell', 'booth_door',
+  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop', 'bell', 'booth_door', 'can_crate',
 ] as const;
 export type ObjectiveKind = (typeof OBJECTIVE_KINDS)[number];
 
 let ready: { kit: Kit; mats: SharedMats } | null = null;
+let dress: Kit | null = null;
 let loading: Promise<void> | null = null;
 /** Load the models (buildProps does this during the loading screen). */
 export function initObjectiveProps(assets: Assets): Promise<void> {
-  loading ??= Promise.all([loadKit(assets, 'obj'), sharedMaterials(assets)]).then(([kit, mats]) => { if (kit) ready = { kit, mats }; });
+  loading ??= Promise.all([loadKit(assets, 'obj'), sharedMaterials(assets), loadKit(assets, 'dress')]).then(([kit, mats, d]) => { if (kit) ready = { kit, mats }; dress = d; });
   return loading;
 }
 
@@ -391,6 +392,23 @@ function glowQuad(): THREE.BufferGeometry {
 import DECALS from './dressing/decals.json';
 const GLOW_UV = (DECALS.glow as number[]).map((v) => v / 1024);
 
+/** Cartons of Smriti Plus, the top one open: made of the festival stall's own pieces. */
+function canCrateProp(): ObjectiveProp {
+  const object = new THREE.Group(), cans = new THREE.Group();
+  const put = (item: string, to: THREE.Group, x: number, y: number, z: number, yaw: number, roll = 0) => {
+    const it = dress?.items.get(item);
+    if (!it || !ready) return;
+    const g = new THREE.Group();
+    for (const q of it.parts) { const m = new THREE.Mesh(q.geo, q.kind === 'label' ? ready.mats.label : dress!.plain); m.castShadow = m.receiveShadow = true; g.add(m); }
+    g.position.set(x, y, z); g.rotation.set(0, yaw, roll, 'YXZ'); to.add(g);
+  };
+  put('carton', object, 0, 0, 0, 0.05); put('carton', object, 0.44, 0, 0.03, -0.12); put('carton_open', object, 0.05, 0.26, 0, -0.06);
+  put('can', cans, -0.36, 0, 0.16, 0.4); put('can', cans, -0.3, 0, 0.3, 2); put('can', cans, 0.46, 0.26, 0.05, 1.1); put('can', cans, -0.2, 0.034, 0.42, 0.8, Math.PI / 2);
+  object.add(cans);
+  return { object, setState: (st) => { cans.visible = st !== 'done'; } };
+}
+
 export function createObjectiveProp(kind: ObjectiveKind | string): ObjectiveProp {
+  if (kind === 'can_crate') return canCrateProp();
   return new PropRig(kind as ObjectiveKind);
 }
