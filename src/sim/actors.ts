@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { WEAPONS, type WeaponDef, type WeaponId, type WeaponSlot } from './weapons';
+import { slotDef, type PerkId } from './progress';
+import type { WeaponDef, WeaponId, WeaponSlot } from './weapons';
 
 export type ActorKind = 'player' | 'npc' | 'zombie';
 export type ZombieType = 'walker' | 'runner' | 'brute' | 'crawler' | 'spitter' | 'screamer' | 'bloater' | 'riot' | 'proctor';
@@ -120,6 +121,36 @@ export class Survivor extends Actor {
   infiniteReserve = false;
   /** torch on (drawn by the renderer) */
   flashlight = false;
+  stamina = 100;
+  /** seconds since stamina was last spent */
+  sinceStamina = 9;
+  /** sprint is refused until some stamina is back */
+  winded = false;
+  /** dodge progress 0..1 (-1 none) and its world direction */
+  dodgeT = -1;
+  dodgeWX = 0;
+  dodgeWZ = 0;
+  /** shove from a blow or blast, decays quickly (m/s) */
+  shoveX = 0;
+  shoveZ = 0;
+  perks: PerkId[] = [];
+  scrap = 0;
+  /** healing items and Molotovs carried; which throwable G uses */
+  heals = 0;
+  molotovs = 0;
+  throwKind: 'grenade' | 'molotov' = 'grenade';
+  healT = -1;
+  /** one self-revive (the antiserum) */
+  selfRevive = false;
+  /** using something that takes time (E held): thing id and progress 0..1 */
+  useId = '';
+  useP = 0;
+  /** kill chain: kills in the current chain and seconds since the last one */
+  chain = 0;
+  chainT = 99;
+  downs = 0;
+  revives = 0;
+  headshots = 0;
   stepAcc = 0;
   /** Co-op: bumped when the host moves this player (spawn, respawn), so the owning client snaps to it. */
   teleportSeq = 0;
@@ -127,6 +158,9 @@ export class Survivor extends Actor {
   pendingFall = 0;
   netJumped = false;
   netLanded = false;
+  netDodged = false;
+  /** someone the story rescued: stands about, never fights, is never hunted */
+  civil = false;
 
   constructor(kind: 'player' | 'npc', name: string, voice: 'male' | 'female', look: Look) {
     super(kind);
@@ -136,10 +170,13 @@ export class Survivor extends Actor {
   }
 
   get slot(): WeaponSlot { return this.weapons[this.current]; }
-  get def(): WeaponDef { return WEAPONS[this.slot.id]; }
+  /** numbers of the weapon in hand, upgrades included */
+  get def(): WeaponDef { return slotDef(this.slot); }
   has(id: WeaponId): WeaponSlot | undefined { return this.weapons.find((w) => w.id === id); }
   get busy(): boolean { return this.reloadT >= 0 || this.switchT >= 0 || this.meleeT >= 0 || this.throwT >= 0; }
   get active(): boolean { return this.alive && !this.downed; }
+  /** untouchable part of a dodge */
+  get dodging(): boolean { return this.dodgeT >= 0 && this.dodgeT < 0.7; }
 }
 
 export type ZombieState = 'chase' | 'attack' | 'gate' | 'dead' | 'stagger';
@@ -172,7 +209,40 @@ export class Zombie extends Actor {
   /** multi-level vertical state */
   vy = 0;
   grounded = true;
+  /** standing about until something wakes it (enemies.ts updateDormant) */
+  dormant = false;
+  senseT = 0;
+  wakeT = 0;
+  wanderT = 0;
+  wanderYaw = 0;
+  homeX = 0;
+  homeZ = 0;
+  /** special action in progress: 0..1 over actDur seconds (-1 none), its mark done, and the cooldown to the next */
+  actT = -1;
+  actDur = 1;
+  actDone = false;
+  actCd = 2;
+  chargeX = 0;
+  chargeZ = 0;
+  chargeHit = 0;
+  helmet = 0;
+  burnT = 0;
+  farLos = false;
+  farLosT = 0;
+  /** seconds without any route to a survivor */
+  lostT = 0;
+  /** came from the ambient population of this area ('' = a hunter) */
+  area = '';
   constructor() {
     super('zombie');
+  }
+
+  /** Clear line to the target at any range, checked a few times a second. */
+  hasLosFar(w: { time: number; collision: { los(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean } }, t: Actor): boolean {
+    if (w.time - this.farLosT > 0.4) {
+      this.farLosT = w.time + (this.id % 7) * 0.02;
+      this.farLos = w.collision.los(this.pos.x, this.pos.y + 1.6, this.pos.z, t.pos.x, t.pos.y + 1.2, t.pos.z);
+    }
+    return this.farLos;
   }
 }

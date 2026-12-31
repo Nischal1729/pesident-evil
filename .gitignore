@@ -26,3 +26,10 @@ media/
 # local relay credentials (src/net/ice.ts)
 .env.local
 .env.*.local
+
+# prop tool downloads (Poly Haven sources, CC0)
+tools/props/_downloads/
+tools/props/_work/
+# character tool downloads (Microsoft Rocketbox sources, textures) and build scratch
+tools/characters/_downloads/
+tools/characters/_build/

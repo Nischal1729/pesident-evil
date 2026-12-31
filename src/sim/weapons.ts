@@ -52,11 +52,13 @@ export interface WeaponSlot {
   id: WeaponId;
   mag: number;
   reserve: number;
+  /** workbench upgrade level 1..3 (progress.ts) */
+  tier: number;
 }
 
 export function newSlot(id: WeaponId, full = true): WeaponSlot {
   const d = WEAPONS[id];
-  return { id, mag: full ? d.mag : 0, reserve: full ? d.reserve : 0 };
+  return { id, mag: full ? d.mag : 0, reserve: full ? d.reserve : 0, tier: 1 };
 }
 
 /**

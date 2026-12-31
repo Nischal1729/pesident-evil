@@ -1,0 +1,401 @@
+import * as THREE from 'three';
+import { type Zombie, type ZombieType, CORPSE_FADE_DUR, CORPSE_FADE_START } from '../../sim/actors';
+import type { Body } from './bodies';
+import { sample, type Clip } from './clips';
+import { B, Pose } from './rig';
+import { CharView, clamp01, damp, lerp, smooth, track, type CharContext, type Skin, type Track, wrap } from './view';
+
+/** How one infected moves: its gait clips and its bad habits. */
+export interface Style {
+  idle: string;
+  walk: string;
+  run: string;
+  /** body speed (m/s) between which walk turns into run */
+  from: number;
+  to: number;
+  /** constant posture on top of the clips (radians) */
+  lean: number; twist: number; tilt: number; headTilt: number; headYaw: number;
+  /** 0..1: how far each arm is held out towards the prey */
+  reachL: number; reachR: number;
+  jaw: number;
+  /** size of the slow sway */
+  sway: number;
+  tempo: number;
+}
+
+const WALKS = ['zWalkA', 'zWalkB', 'zWalkC', 'zWalkD', 'zWalkE', 'zWalkF'];
+const IDLES = ['zIdleA', 'zIdleB', 'zIdleC'];
+
+export function styleFor(type: ZombieType, v: number): Style {
+  const r = (k: number): number => { const x = Math.sin(v * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const pick = <T>(a: T[], k: number): T => a[Math.floor(r(k) * a.length) % a.length];
+  const st: Style = {
+    idle: pick(IDLES, 1), walk: pick(WALKS, 2), run: pick(['zRunA', 'zRunB', 'zRunD'], 3), from: 1.9, to: 2.7,
+    lean: 0.04 + r(4) * 0.14, twist: (r(5) - 0.5) * 0.35, tilt: (r(6) - 0.5) * 0.16, headTilt: (r(7) - 0.5) * 0.7, headYaw: (r(8) - 0.5) * 0.4,
+    reachL: r(9) < 0.45 ? 0.35 + r(10) * 0.65 : 0, reachR: r(11) < 0.45 ? 0.35 + r(12) * 0.65 : 0, jaw: 0.08 + r(13) * 0.3, sway: 0.5 + r(14), tempo: 0.88 + r(15) * 0.26,
+  };
+  switch (type) {
+    case 'runner':
+      st.run = pick(['zRunC', 'zRunC', 'zRunA', 'zRunD'], 3); st.walk = pick(['zWalkA', 'zWalkC'], 2);
+      st.lean = 0.16 + r(4) * 0.16; st.reachL *= 0.5; st.reachR *= 0.5; st.jaw = 0.25 + r(13) * 0.25;
+      break;
+    case 'brute': st.walk = 'zWalkF'; st.run = 'zRunD'; st.lean = 0.2; st.reachL = st.reachR = 0; st.headTilt *= 0.3; st.from = 2.6; st.to = 3.6; break;
+    case 'spitter': st.walk = 'zWalkC'; st.lean = 0.1; st.reachL = st.reachR = 0; st.jaw = 0.4; st.headTilt *= 0.4; break;
+    case 'screamer': st.walk = 'zWalkE'; st.run = 'zRunC'; st.lean = 0.34; st.reachL = st.reachR = 0; st.headTilt = 0.35; st.jaw = 0.1; break;
+    case 'bloater': st.walk = 'zWalkF'; st.run = 'zRunB'; st.lean = -0.1; st.reachL = st.reachR = 0.12; st.sway = 1.5; st.headTilt *= 0.3; break;
+    case 'riot': st.walk = 'zWalkF'; st.lean = 0.1; st.reachL = 0.7; st.reachR = 0; st.headTilt *= 0.4; break;
+    case 'proctor': st.idle = 'idleM'; st.walk = 'walkM'; st.run = 'runM'; st.from = 3.4; st.to = 4.4; st.lean = 0.02; st.twist = 0; st.tilt = 0; st.headTilt = 0.12; st.headYaw = 0; st.reachL = st.reachR = 0; st.jaw = 0; st.sway = 0.15; st.tempo = 1; break;
+    default: break;
+  }
+  return st;
+}
+
+/** Keys: time, right hand x y z, left hand x y z (from the point between the shoulders; x left, z ahead), chest pitch, chest yaw, step forward, jaw. */
+const ATTACKS: Track[] = [
+  [ // both hands grab
+    [0, -0.22, -0.35, 0.25, 0.22, -0.35, 0.25, 0.05, 0, 0, 0.3], [0.3, -0.34, 0.12, 0.22, 0.34, 0.16, 0.2, -0.18, 0, -0.04, 0.6], [0.5, -0.1, 0.0, 0.62, 0.1, 0.02, 0.62, 0.38, 0, 0.16, 0.8],
+    [0.66, -0.09, -0.14, 0.42, 0.09, -0.12, 0.42, 0.5, 0, 0.18, 0.15], [1, -0.22, -0.35, 0.25, 0.22, -0.35, 0.25, 0.08, 0, 0, 0.3]],
+  [ // right claw across
+    [0, -0.24, -0.35, 0.2, 0.24, -0.4, 0.15, 0.05, 0, 0, 0.3], [0.32, -0.5, 0.22, -0.02, 0.2, -0.3, 0.3, -0.06, -0.55, -0.02, 0.45], [0.5, -0.02, 0.0, 0.6, 0.3, -0.35, 0.05, 0.28, 0.3, 0.12, 0.7],
+    [0.68, 0.36, -0.28, 0.32, 0.34, -0.42, -0.05, 0.38, 0.6, 0.1, 0.4], [1, -0.24, -0.35, 0.2, 0.24, -0.4, 0.15, 0.05, 0, 0, 0.3]],
+  [ // left claw across
+    [0, -0.24, -0.4, 0.15, 0.24, -0.35, 0.2, 0.05, 0, 0, 0.3], [0.32, -0.2, -0.3, 0.3, 0.5, 0.24, -0.02, -0.06, 0.55, -0.02, 0.45], [0.5, -0.3, -0.35, 0.05, 0.02, 0.0, 0.6, 0.28, -0.3, 0.12, 0.7],
+    [0.68, -0.34, -0.42, -0.05, -0.36, -0.28, 0.32, 0.38, -0.6, 0.1, 0.4], [1, -0.24, -0.4, 0.15, 0.24, -0.35, 0.2, 0.05, 0, 0, 0.3]],
+  [ // both arms down from above
+    [0, -0.24, -0.35, 0.2, 0.24, -0.35, 0.2, 0.05, 0, 0, 0.3], [0.34, -0.18, 0.5, 0.02, 0.2, 0.46, 0.05, -0.28, 0.1, -0.05, 0.75], [0.5, -0.12, 0.05, 0.6, 0.14, 0.08, 0.58, 0.34, 0, 0.14, 0.8],
+    [0.7, -0.16, -0.45, 0.42, 0.16, -0.42, 0.42, 0.62, -0.05, 0.14, 0.4], [1, -0.24, -0.35, 0.2, 0.24, -0.35, 0.2, 0.08, 0, 0, 0.3]],
+  [ // lunging bite, arms pulling in
+    [0, -0.24, -0.35, 0.2, 0.24, -0.35, 0.2, 0.05, 0, 0, 0.3], [0.3, -0.36, -0.02, 0.4, 0.36, 0.0, 0.42, -0.2, 0.15, -0.05, 0.9], [0.5, -0.24, -0.02, 0.5, 0.22, 0, 0.5, 0.5, -0.1, 0.24, 1.0],
+    [0.62, -0.14, -0.1, 0.3, 0.14, -0.1, 0.3, 0.62, -0.25, 0.26, 0.0], [0.8, -0.16, -0.14, 0.3, 0.16, -0.14, 0.3, 0.4, 0.25, 0.1, 0.1], [1, -0.24, -0.35, 0.2, 0.24, -0.35, 0.2, 0.08, 0, 0, 0.3]],
+];
+/** the big ones: a haymaker with the heavy (left) arm, and an overhead slam */
+const HAYMAKER: Track = [
+  [0, -0.25, -0.45, 0.1, 0.32, -0.42, 0.12, 0.1, 0, 0, 0.2], [0.36, -0.15, -0.25, 0.32, 0.62, 0.1, -0.22, -0.02, 0.8, -0.08, 0.4], [0.5, -0.35, -0.35, 0.05, 0.05, -0.05, 0.66, 0.3, -0.35, 0.16, 0.8],
+  [0.7, -0.38, -0.45, -0.1, -0.42, -0.3, 0.28, 0.42, -0.85, 0.14, 0.5], [1, -0.25, -0.45, 0.1, 0.32, -0.42, 0.12, 0.1, 0, 0, 0.2]];
+const SLAM: Track = [
+  [0, -0.25, -0.45, 0.1, 0.32, -0.42, 0.12, 0.1, 0, 0, 0.2], [0.2, -0.2, 0.1, 0.1, 0.3, 0.2, 0.1, -0.1, 0.1, -0.02, 0.5], [0.42, -0.14, 0.58, -0.02, 0.18, 0.62, -0.04, -0.42, 0.1, -0.1, 0.9], [0.52, -0.14, -0.35, 0.5, 0.14, -0.5, 0.52, 0.95, 0, 0.2, 0.9],
+  [0.74, -0.14, -0.42, 0.46, 0.14, -0.55, 0.48, 1.0, 0, 0.2, 0.5], [1, -0.25, -0.45, 0.1, 0.32, -0.42, 0.12, 0.1, 0, 0, 0.2]];
+const _k = new Float32Array(12);
+const _tmp = new Pose();
+const NEUTRAL: Skin | null = null;
+void NEUTRAL;
+
+export class ZombieView extends CharView {
+  private style: Style;
+  private idle: Clip;
+  private walk: Clip;
+  private run: Clip;
+  private phase: number;
+  private speed = 0;
+  private move = 0;
+  private atk = 0;
+  private atkOn = false;
+  private atkW = 0;
+  private reach = 0;
+  private hx = 0; private hz = 0; private hv = 0; private hp = 0; // flinch: direction, velocity, position of a damped spring
+  private lastHit = 99;
+  private twitch = 0; private twitchT = 0; private twitchX = 0; private twitchY = 0;
+  private act = 'none';
+  private actT = 0;
+  private actW = 0;
+  private z: Zombie;
+  private v: number;
+  private deathAt = -1;
+
+  constructor(z: Zombie, body: Body, ctx: CharContext, height: number, skin: Skin) {
+    super(z, body, ctx, height, skin);
+    this.z = z;
+    this.v = z.variant;
+    this.style = styleFor(z.type, z.variant + 0.5);
+    const c = ctx.clips;
+    this.idle = c.get(this.style.idle);
+    this.walk = c.get(this.style.walk);
+    this.run = c.get(this.style.run);
+    this.phase = (z.variant * 0.618) % 1;
+    this.t = (z.variant * 7.31) % 97;
+  }
+
+  update(dt: number, alpha: number, camPos: THREE.Vector3, near: number): void {
+    this.place(alpha, camPos);
+    this.t += dt;
+    this.pending += dt;
+    const an = this.z.anim;
+    this.armor = an.armor ? 1 : 0;
+    this.stump = an.gib ? 1 : 0;
+    this.flash = an.hitT < 0.07 ? 1 - an.hitT / 0.07 : 0;
+    if (an.dead) {
+      if (!this.doll) {
+        if (this.deathAt < 0) { this.deathAt = 1; this.animate(Math.max(this.pending, 1 / 60)); }
+        const blast = Math.hypot(an.hitDirX, an.hitDirZ);
+        const heavy = this.z.type === 'brute' || this.z.type === 'proctor' || this.z.type === 'bloater';
+        const k = blast ? (heavy ? 1.4 : 2.6) : 0.5;
+        this.collapse(this.z.vel.x, this.z.vel.z, blast ? an.hitDirX / blast : 0, blast ? an.hitDirZ / blast : 0, k, !!an.gib || an.hitT < 0.05);
+      }
+      this.doll!.step(dt);
+      if (!this.doll!.asleep || this.pending > 0.5) { const p = this.root.position; this.doll!.write(this.pose, p.x, p.y, p.z); this.pending = 0; }
+      this.dissolve = clamp01((an.deadT - CORPSE_FADE_START) / CORPSE_FADE_DUR);
+      this.write();
+      return;
+    }
+    if (this.doll) { this.doll = null; this.dissolve = 0; }
+    // far bodies are posed less often; they still move every frame
+    this.frame++;
+    const every = this.dist < near ? 1 : this.dist < near * 2 ? 2 : 3;
+    if (this.frame % every === 0 || this.pending > 0.12) { this.animate(this.pending); this.pending = 0; }
+    this.write();
+  }
+
+  protected animate(dt: number): void {
+    const z = this.z, an = z.anim, st = this.style, p = this.pose, bind = 0.895;
+    if (dt > 0.2) dt = 0.2;
+    // ---- what it is up to (fade between acts)
+    if (an.act !== this.act && !(this.actW > 0.05 && an.act === 'none')) { this.act = an.act; this.actT = 0; }
+    this.actT += dt;
+    const calm = an.act === 'idle' || an.act === 'wander' || an.act === 'eat' || an.act === 'sit'; // has not noticed anyone
+    const acting = an.act !== 'none' && an.act !== 'wander' && an.act !== 'idle';
+    this.actW = damp(this.actW, acting ? 1 : 0, an.act === 'stagger' || an.act === 'slam' ? 14 : 8, dt);
+    // ---- gait: phase follows the distance covered, so planted feet stay planted
+    const raw = Math.hypot(z.vel.x, z.vel.z) > 0.01 ? an.speed : an.speed;
+    this.speed = damp(this.speed, raw, 9, dt);
+    const s = this.scale, v = this.speed / s;
+    this.move = damp(this.move, v > 0.12 ? 1 : 0, 7, dt);
+    const r = smooth(v, st.from, st.to);
+    const strideW = Math.max(0.35, this.walk.speed) * this.walk.dur, strideR = Math.max(0.5, this.run.speed) * this.run.dur;
+    const stride = lerp(strideW, strideR, r);
+    this.phase = (this.phase + (Math.max(v, 0.05) / stride) * dt) % 1;
+    p.reset();
+    if (this.move < 0.98) sample(p, this.idle, this.t * st.tempo * 0.9, 1, bind, 0, 23);
+    if (this.move > 0.02) {
+      _tmp.reset();
+      if (r < 0.99) sample(_tmp, this.walk, (this.phase + this.walk.phase) * this.walk.dur, 1, bind, 0, 23);
+      if (r > 0.01) sample(_tmp, this.run, (this.phase + this.run.phase) * this.run.dur, r < 0.99 ? r : 1, bind, 0, 23);
+      p.mix(_tmp, this.move, 0, 23);
+    }
+    // ---- posture
+    const sw = Math.sin(this.t * 1.1 * st.tempo + this.v) * 0.05 * st.sway, sw2 = Math.sin(this.t * 0.63 + this.v * 2.1) * 0.07 * st.sway;
+    p.turn(B.Spine, st.lean * 0.4, st.twist * 0.4, st.tilt + sw);
+    p.turn(B.Spine1, st.lean * 0.35, st.twist * 0.3 + sw2, 0);
+    p.turn(B.Spine2, st.lean * 0.35, st.twist * 0.3, -st.tilt * 0.6);
+    // the head hangs, then snaps about: a tick every few seconds
+    this.twitchT -= dt;
+    if (this.twitchT <= 0) { this.twitchT = 0.6 + Math.random() * (z.type === 'proctor' ? 9 : 4); this.twitch = 1; this.twitchX = (Math.random() - 0.5) * 0.5; this.twitchY = (Math.random() - 0.5) * 0.7; }
+    this.twitch = damp(this.twitch, 0, 5, dt);
+    const lift = -st.lean * 0.75 * (calm ? 0 : 1); // hunting eyes stay on you
+    p.turn(B.Neck, lift * 0.5 + (calm ? 0.25 : 0), st.headYaw * 0.4 - st.twist * 0.5, st.headTilt * 0.4);
+    p.turn(B.Head, lift * 0.5 + this.twitchX * this.twitch, st.headYaw * 0.4 - st.twist * 0.5 + this.twitchY * this.twitch + sw2, st.headTilt * 0.6 + sw);
+    p.set(B.Jaw, st.jaw * (0.75 + 0.25 * Math.sin(this.t * 2.3 + this.v)), 0, 0);
+    // ---- special ways of being
+    if (this.actW > 0.01) this.special(this.act, an.actP >= 0 ? an.actP : 0.5, this.actW, dt);
+    if (z.type === 'crawler') this.crawl(dt);
+    // ---- flinch: a spring kicked in the direction of the shot
+    if (an.hitT < this.lastHit) {
+      const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), l = Math.hypot(an.hitDirX, an.hitDirZ) || 1;
+      this.hx = (an.hitDirX * c - an.hitDirZ * sn) / l; this.hz = (an.hitDirX * sn + an.hitDirZ * c) / l;
+      this.hv += z.type === 'brute' || z.type === 'proctor' || z.type === 'riot' ? 3.2 : 8.5;
+    }
+    this.lastHit = an.hitT;
+    this.hv += (-this.hp * 190 - this.hv * 17) * dt;
+    this.hp = Math.max(-0.5, Math.min(0.75, this.hp + this.hv * dt));
+    if (Math.abs(this.hp) > 0.004) {
+      const f = this.hp, x = this.hz * f, y = this.hx * f;
+      p.turn(B.Spine1, x * 0.5, y * 0.5, -y * 0.4);
+      p.turn(B.Spine2, x * 0.4, y * 0.7, -y * 0.3);
+      p.turn(B.Neck, x * 0.5, 0, -y * 0.4);
+      p.turn(B.LArm, -x * 0.5, 0, Math.abs(f) * 0.5);
+      p.turn(B.RArm, -x * 0.5, 0, -Math.abs(f) * 0.5);
+    }
+    // ---- blows
+    if (an.attackP >= 0 && !this.atkOn) this.atk = Math.floor(Math.random() * 97);
+    this.atkOn = an.attackP >= 0;
+    this.atkW = damp(this.atkW, this.atkOn ? 1 : 0, this.atkOn ? 18 : 8, dt);
+    const crawling = z.type === 'crawler';
+    if (this.atkW > 0.02 && !crawling && !z.mantle) {
+      const big = z.type === 'brute' || z.type === 'proctor';
+      const k = big ? (this.atk % 3 === 0 ? SLAM : HAYMAKER) : z.type === 'riot' ? ATTACKS[[1, 3][this.atk % 2]] : ATTACKS[this.atk % ATTACKS.length];
+      track(_k, k, this.atkOn ? an.attackP : 1);
+      this.strike(_k, this.atkW);
+    } else {
+      this.fk();
+      const want = !crawling && this.actW < 0.3 && !calm && !z.mantle && (st.reachL || st.reachR) ? 1 : 0;
+      this.reach = damp(this.reach, want, 3, dt);
+      if (this.reach > 0.02) this.reachOut();
+    }
+    if (z.mantle) this.climb(z.mantle.t);
+  }
+
+  private shoulders(): void {
+    const P = this.pose.P;
+    _c[0] = (P[B.LArm * 3] + P[B.RArm * 3]) / 2; _c[1] = (P[B.LArm * 3 + 1] + P[B.RArm * 3 + 1]) / 2; _c[2] = (P[B.LArm * 3 + 2] + P[B.RArm * 3 + 2]) / 2;
+  }
+
+  private strike(k: Float32Array, w: number): void {
+    const p = this.pose;
+    p.turn(B.Spine, k[6] * 0.3 * w, k[7] * 0.3 * w);
+    p.turn(B.Spine1, k[6] * 0.35 * w, k[7] * 0.35 * w);
+    p.turn(B.Spine2, k[6] * 0.35 * w, k[7] * 0.35 * w);
+    p.turn(B.Neck, -k[6] * 0.45 * w, -k[7] * 0.5 * w);
+    p.turn(B.Head, -k[6] * 0.3 * w, -k[7] * 0.3 * w);
+    p.set(B.Jaw, k[9] * 0.55, 0, 0, w);
+    p.hip[2] += k[8] * w; p.hip[1] -= Math.abs(k[8]) * 0.25 * w;
+    const lf = B.LFoot * 3, rf = B.RFoot * 3;
+    this.fk();
+    void lf; void rf;
+    this.shoulders();
+    p.ik(this.rig, 1, _c[0] + k[0], _c[1] + k[1], _c[2] + k[2], -0.7, -0.6, -0.4, w);
+    p.ik(this.rig, 0, _c[0] + k[3], _c[1] + k[4], _c[2] + k[5], 0.7, -0.6, -0.4, w);
+  }
+
+  /** Arms out towards whoever it is after. */
+  private reachOut(): void {
+    const st = this.style, p = this.pose, w = this.reach * (0.4 + 0.6 * (1 - smooth(this.speed, 3, 5)));
+    this.shoulders();
+    const a = Math.sin(this.t * 1.7 + this.v) * 0.05, b = Math.sin(this.t * 1.3 + this.v * 1.7) * 0.05;
+    if (st.reachL) p.ik(this.rig, 0, _c[0] + 0.15 + a, _c[1] - 0.12 + b, _c[2] + 0.5, 0.6, -0.7, -0.1, w * st.reachL);
+    if (st.reachR) p.ik(this.rig, 1, _c[0] - 0.15 + b, _c[1] - 0.1 + a, _c[2] + 0.5, -0.6, -0.7, -0.1, w * st.reachR);
+  }
+
+  private special(act: string, q: number, w: number, dt: number): void {
+    const p = this.pose, c = this.ctx.clips, t = this.t;
+    void dt;
+    _tmp.reset();
+    switch (act) {
+      case 'eat': { // on its haunches over something, tearing at it
+        sample(_tmp, c.get('zEatBase'), t, 1, 0.895, 0, 23);
+        const g = Math.sin(t * 5.2 + this.v), h = Math.sin(t * 1.3 + this.v), up = smooth(Math.sin(t * 0.37 + this.v), 0.8, 0.95);
+        _tmp.turn(B.Spine, 0.35 - 0.2 * up, 0, 0.05 * h); _tmp.turn(B.Spine1, 0.3 - 0.15 * up, 0.08 * g); _tmp.turn(B.Spine2, 0.25);
+        _tmp.turn(B.Neck, 0.15 - 0.4 * up + 0.05 * g, 0.12 * h); _tmp.turn(B.Head, 0.2 - 0.4 * up + 0.07 * g, 0.2 * h * up, 0.1 * h);
+        _tmp.set(B.Jaw, 0.22 + 0.22 * Math.sin(t * 8.3), 0, 0);
+        _tmp.fk(this.rig, 23);
+        const P = _tmp.P, hx = P[B.Head * 3], hz = P[B.Head * 3 + 2], y = lerp(0.2 + 0.1 * Math.max(0, g), P[B.Head * 3 + 1] - 0.12, 0.35 + 0.35 * Math.max(0, h));
+        _tmp.ik(this.rig, 0, hx + 0.1, y, hz + 0.24, 0.8, -0.2, -0.4);
+        _tmp.ik(this.rig, 1, hx - 0.1, y + 0.05 * g, hz + 0.22, -0.8, -0.2, -0.4);
+        break;
+      }
+      case 'sit': { // sitting on the floor, folded over itself, rocking
+        const k = Math.sin(t * 1.15 + this.v), sob = Math.max(0, Math.sin(t * 6)) * smooth(Math.sin(t * 0.5 + this.v), 0.1, 0.6);
+        _tmp.hip[1] = -0.79; _tmp.hip[2] = -0.1 + k * 0.012;
+        _tmp.turn(B.Hips, -0.22 + k * 0.05);
+        _tmp.turn(B.Spine, 0.42 + k * 0.03); _tmp.turn(B.Spine1, 0.4 + sob * 0.03); _tmp.turn(B.Spine2, 0.3 + sob * 0.04); _tmp.turn(B.Neck, 0.35); _tmp.turn(B.Head, 0.3 + sob * 0.05, 0, 0.1);
+        _tmp.fk(this.rig, 23);
+        const P = _tmp.P;
+        _tmp.ik(this.rig, 2, 0.13, 0.1, 0.34, 0.15, 1, 0.35); _tmp.ik(this.rig, 3, -0.13, 0.1, 0.36, -0.15, 1, 0.35);
+        _tmp.ik(this.rig, 0, 0.02, P[B.LLeg * 3 + 1] - 0.12, P[B.LLeg * 3 + 2] + 0.02, 0.9, -0.3, 0); _tmp.ik(this.rig, 1, -0.02, P[B.RLeg * 3 + 1] - 0.08, P[B.RLeg * 3 + 2] + 0.04, -0.9, -0.3, 0);
+        break;
+      }
+      case 'rise': { // from the floor to its feet
+        const g = c.get('getUp');
+        sample(_tmp, g, q * g.dur, 1, 0.895, 0, 23);
+        _tmp.set(B.Jaw, 0.25, 0, 0);
+        _tmp.fk(this.rig, 23);
+        break;
+      }
+      case 'scream': { // folds up, then throws everything open
+        const inh = smooth(q, 0, 0.3) * (1 - smooth(q, 0.3, 0.4)), out = smooth(q, 0.3, 0.4) * (1 - smooth(q, 0.84, 1)), sh = out * Math.sin(t * 47) * 0.035;
+        const calm = this.z.type === 'proctor' ? 0.55 : 1;
+        _tmp.copy(p);
+        _tmp.hip[1] -= 0.1 * inh + 0.03 * out;
+        _tmp.turn(B.Spine, (0.35 * inh - 0.2 * out) * calm, sh); _tmp.turn(B.Spine1, (0.35 * inh - 0.24 * out) * calm + sh, 0); _tmp.turn(B.Spine2, (0.3 * inh - 0.22 * out) * calm, -sh);
+        _tmp.turn(B.Neck, 0.3 * inh - 0.05 * out); _tmp.turn(B.Head, 0.3 * inh - 0.3 * out * calm + sh, sh * 2, sh);
+        _tmp.set(B.Jaw, 0.1 + 0.62 * out, 0, 0);
+        _tmp.fk(this.rig, 23);
+        const P = _tmp.P, y = (P[B.LArm * 3 + 1] + P[B.RArm * 3 + 1]) / 2, zz = (P[B.LArm * 3 + 2] + P[B.RArm * 3 + 2]) / 2, o = smooth(q, 0.3, 0.42) * (1 - smooth(q, 0.84, 1));
+        _tmp.ik(this.rig, 0, lerp(0.12, 0.44, o), y + lerp(-0.1, -0.36, o) + sh, zz + lerp(0.22, -0.02, o), 0.9, -0.3, -0.4, Math.max(inh, o));
+        _tmp.ik(this.rig, 1, lerp(-0.12, -0.44, o), y + lerp(-0.1, -0.36, o) - sh, zz + lerp(0.22, -0.02, o), -0.9, -0.3, -0.4, Math.max(inh, o));
+        break;
+      }
+      case 'spit': { // heaves, rears back, snaps forward at 0.55
+        const back = smooth(q, 0.05, 0.42) * (1 - smooth(q, 0.48, 0.56)), fwd = smooth(q, 0.48, 0.57) * (1 - smooth(q, 0.75, 1)), gag = back * Math.sin(t * 21) * 0.05;
+        this.pulse = Math.max(back, fwd * 0.5);
+        _tmp.copy(p);
+        _tmp.turn(B.Spine, -0.2 * back + 0.25 * fwd); _tmp.turn(B.Spine1, -0.25 * back + 0.3 * fwd + gag); _tmp.turn(B.Spine2, -0.2 * back + 0.3 * fwd);
+        _tmp.turn(B.Neck, -0.35 * back + 0.1 * fwd + gag); _tmp.turn(B.Head, -0.3 * back - 0.25 * fwd);
+        _tmp.set(B.Jaw, 0.25 + 0.5 * fwd, 0, 0);
+        _tmp.turn(B.LArm, 0.5 * back - 0.2 * fwd, 0, 0.3 * back + 0.35 * fwd); _tmp.turn(B.RArm, 0.5 * back - 0.2 * fwd, 0, -0.3 * back - 0.35 * fwd);
+        _tmp.fk(this.rig, 23);
+        break;
+      }
+      case 'slam': {
+        track(_k, SLAM, q);
+        _tmp.copy(p);
+        const k = _k;
+        _tmp.turn(B.Spine, k[6] * 0.35, k[7] * 0.3); _tmp.turn(B.Spine1, k[6] * 0.35); _tmp.turn(B.Spine2, k[6] * 0.3); _tmp.turn(B.Neck, -k[6] * 0.4); _tmp.set(B.Jaw, k[9] * 0.5);
+        const dip = smooth(q, 0.42, 0.52) * (1 - smooth(q, 0.76, 1));
+        _tmp.fk(this.rig, 23);
+        const fl = [_tmp.P[B.LFoot * 3], _tmp.P[B.LFoot * 3 + 1], _tmp.P[B.LFoot * 3 + 2]], fr = [_tmp.P[B.RFoot * 3], _tmp.P[B.RFoot * 3 + 1], _tmp.P[B.RFoot * 3 + 2]];
+        _tmp.hip[1] -= 0.26 * dip; _tmp.hip[2] += k[8] * 0.6;
+        _tmp.fk(this.rig, 23);
+        _tmp.ik(this.rig, 2, fl[0] + 0.05, fl[1], fl[2] + 0.12 * dip, 0.2, 0, 1); _tmp.ik(this.rig, 3, fr[0] - 0.05, fr[1], fr[2] - 0.1 * dip, -0.2, 0, 1);
+        const P = _tmp.P, cx = (P[B.LArm * 3] + P[B.RArm * 3]) / 2, cy = (P[B.LArm * 3 + 1] + P[B.RArm * 3 + 1]) / 2, cz = (P[B.LArm * 3 + 2] + P[B.RArm * 3 + 2]) / 2;
+        const hit = Math.max(0.12, cy + k[1]), hitL = Math.max(0.12, cy + k[4]);
+        _tmp.ik(this.rig, 1, cx + k[0], hit, cz + k[2], -0.7, -0.2, -0.5); _tmp.ik(this.rig, 0, cx + k[3], hitL, cz + k[5], 0.7, -0.2, -0.5);
+        break;
+      }
+      case 'charge': { // coils, then runs shoulder first
+        const coil = 1 - smooth(q, 0.16, 0.26), go = smooth(q, 0.16, 0.26);
+        _tmp.copy(p);
+        _tmp.hip[1] -= 0.12 * coil + 0.05 * go; _tmp.hip[2] -= 0.08 * coil;
+        _tmp.turn(B.Spine, 0.25 * coil + 0.35 * go, 0.15 * go); _tmp.turn(B.Spine1, 0.2 * coil + 0.25 * go, 0.2 * go); _tmp.turn(B.Spine2, 0.15, 0.2 * go);
+        _tmp.turn(B.Neck, -0.4 * go - 0.3 * coil, -0.3 * go); _tmp.turn(B.Head, -0.25, -0.2 * go); _tmp.set(B.Jaw, 0.45);
+        _tmp.fk(this.rig, 23);
+        break;
+      }
+      case 'stagger': { // reeling, one hand to the head
+        const k = c.get('knockback');
+        _tmp.copy(p);
+        const inn = 1 - smooth(q, 0.7, 1), kick = 1 - smooth(q, 0.1, 0.35), wob = Math.sin(t * 3.1) * inn;
+        void k;
+        _tmp.hip[1] -= 0.09 * inn; _tmp.hip[2] -= 0.12 * kick;
+        _tmp.turn(B.Spine, (0.3 - 0.75 * kick) * inn, 0.15 * wob, 0.1 * wob); _tmp.turn(B.Spine1, (0.3 - 0.5 * kick) * inn, 0, 0.12 * wob); _tmp.turn(B.Neck, 0.35 * inn, 0.2 * wob); _tmp.turn(B.Head, 0.2 * inn, 0.2 * wob, 0.15);
+        _tmp.fk(this.rig, 23);
+        const P = _tmp.P;
+        _tmp.ik(this.rig, 1, P[B.Head * 3] - 0.11, P[B.Head * 3 + 1] + 0.05, P[B.Head * 3 + 2] + 0.1, -0.9, -0.3, 0.2, inn * (1 - kick));
+        break;
+      }
+      default: return;
+    }
+    if (act !== 'spit') this.pulse = 0;
+    p.mix(_tmp, w, 0, 23);
+  }
+
+  /** Dragging itself along on its elbows; the legs trail. */
+  private crawl(dt: number): void {
+    void dt;
+    const p = this.pose, r = this.rig, still = 1 - this.move, f = this.phase * Math.PI * 2 * 1, s1 = Math.sin(f), c1 = Math.cos(f);
+    p.reset();
+    const breathe = Math.sin(this.t * 1.6) * 0.012;
+    p.hip[1] = -0.895 + 0.13; p.hip[2] = -0.55 + 0.035 * Math.sin(f * 2) * this.move;
+    p.turn(B.Hips, 1.52, 0.14 * s1 * this.move, 0);
+    p.turn(B.Spine, -0.1, 0, 0.08 * s1); p.turn(B.Spine1, -0.24 + breathe, 0, 0.1 * s1); p.turn(B.Spine2, -0.28, 0, 0.12 * s1);
+    p.turn(B.Neck, -0.45); p.turn(B.Head, -0.42 + 0.05 * Math.sin(this.t * 2.2), 0.15 * Math.sin(this.t * 0.8), 0.2 * Math.sin(this.t * 0.5 + this.v));
+    p.set(B.Jaw, 0.3 + 0.12 * Math.sin(this.t * 3));
+    p.turn(B.LUpLeg, 0.05, 0, 0.12); p.turn(B.RUpLeg, 0.12, 0.1, -0.2 - 0.05 * s1); p.turn(B.RLeg, 0.25); p.turn(B.LLeg, 0.08); p.turn(B.LFoot, 0.9); p.turn(B.RFoot, 0.8, 0.5);
+    this.fk();
+    this.shoulders();
+    // each hand: reaches ahead, plants, and is drawn past the shoulder while the body moves over it
+    const hand = (l: number, side: number, ph: number): void => {
+      const u = ((ph % 1) + 1) % 1, plant = 0.62; // share of the cycle on the ground
+      const reach = 0.46, back = 0.02;
+      let zz: number, yy: number;
+      if (u < plant) { zz = lerp(reach, back, u / plant); yy = 0.05; } else { const k = (u - plant) / (1 - plant), e = k * k * (3 - 2 * k); zz = lerp(back, reach, e); yy = 0.05 + 0.16 * Math.sin(k * Math.PI); }
+      p.ik(r, l, _c[0] + side * 0.24, lerp(yy, 0.05, still), _c[2] + lerp(zz, 0.3, still), side * 0.9, 0.55, -0.3);
+    };
+    const an = this.z.anim;
+    hand(0, 1, this.phase); hand(1, -1, this.phase + 0.5);
+    void c1;
+    if (an.attackP >= 0) { // snatches at the ankles
+      const q = an.attackP, k = smooth(q, 0, 0.3) * (1 - smooth(q, 0.6, 1)), j = smooth(q, 0.3, 0.5);
+      p.ik(r, this.v % 2, _c[0], lerp(0.45, 0.14, j), _c[2] + lerp(0.2, 0.62, j), this.v % 2 ? -0.8 : 0.8, 0.6, 0, k);
+    }
+  }
+
+  /** Over a ledge: hands on the edge, then a knee, then standing (root moves with the simulation). */
+  private climb(q: number): void {
+    const p = this.pose, r = this.rig, w = smooth(q, 0, 0.12) * (1 - smooth(q, 0.85, 1));
+    this.shoulders();
+    p.ik(r, 0, 0.24, lerp(1.55, 0.75, q), 0.32, 0.8, 0, -0.5, w); p.ik(r, 1, -0.24, lerp(1.6, 0.8, q), 0.32, -0.8, 0, -0.5, w);
+    const k = smooth(q, 0.25, 0.55) * (1 - smooth(q, 0.8, 1));
+    p.ik(r, 2, 0.12, 0.5, 0.3, 0.2, 0.3, 1, k);
+  }
+}
+const _c = new Float32Array(3);
+void wrap;

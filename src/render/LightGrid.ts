@@ -1,0 +1,256 @@
+import * as THREE from 'three';
+import { frame } from './frame';
+import { Pass, target, u } from './post/pass';
+import type { StaticScene } from './StaticScene';
+
+/**
+ * Indirect light: a 1 m grid over the campus, computed on the GPU at load time from the real geometry (nothing to bake
+ * or ship, and it can never be out of date).
+ *
+ *  layer 0  sky visibility as a first-order function of direction: rgb = B·0.5+0.5, a = A.
+ *           Light from a uniform sky on a surface with normal n is 0.5·(A + B·n): 1 on open ground, 0.5 on an open
+ *           wall, near 0 deep inside a room, and directional at doors, windows and under arcades.
+ *  layer 1  lamps: r = √irradiance, g/b = horizontal direction to the light, a = 0 street lamp … 1 ceiling light.
+ *
+ * The sky part accumulates one shadow map per direction, the lamp part one small shadow map per lamp or light cluster,
+ * so walls and floors block light properly. A coarse version exists before the first frame; the rest is spread over
+ * the following frames.
+ */
+export const GRID_MIN = new THREE.Vector3(-75, -4.5, -220);
+const NX = 280, NY = 29, NZ = 340, COLS = 6, ROWS = 5;
+const AW = NX * COLS, AH = NZ * ROWS;
+const DIRS = 80;
+const LAMP_R = 17, ROOM_R = 9;
+
+const VOX = /* glsl */ `
+const ivec3 N = ivec3( ${NX}, ${NY}, ${NZ} );
+const vec3 GMIN = vec3( ${GRID_MIN.x.toFixed(1)}, ${GRID_MIN.y.toFixed(1)}, ${GRID_MIN.z.toFixed(1)} );
+/** World position of the voxel drawn at this atlas pixel; w = 0 on unused tiles. */
+vec4 voxel( vec2 frag ) {
+  ivec2 p = ivec2( frag ), t = p / N.xz, q = p - t * N.xz;
+  int y = t.y * ${COLS} + t.x;
+  return vec4( GMIN + vec3( q.x, y, q.y ) + 0.5, y < N.y ? 1.0 : 0.0 );
+}`;
+
+const SKY_FRAG = /* glsl */ `
+uniform highp sampler2DShadow tD; uniform mat4 uM; uniform vec3 uDir; uniform vec3 uJ; uniform float uW;
+out vec4 o;
+${VOX}
+void main() {
+  vec4 v = voxel( gl_FragCoord.xy );
+  vec3 s = ( uM * vec4( v.xyz + uJ, 1.0 ) ).xyz;
+  o = vec4( uDir * 2.0, 1.0 ) * ( textureLod( tD, vec3( s.xy, s.z - 0.0004 ), 0.0 ) * uW * v.w );
+}`;
+
+/** One lamp: a quad per grid slice it can reach, additive. */
+const LAMP_VERT = /* glsl */ `
+uniform vec4 uL; // position, radius
+in vec3 position;
+void main() {
+  float y = position.z, cy = ${GRID_MIN.y.toFixed(1)} + y + 0.5;
+  bool on = y < ${NY}.0 && cy < uL.y + 1.5 && cy > uL.y - uL.w;
+  vec2 c = uL.xz - vec2( ${GRID_MIN.x.toFixed(1)}, ${GRID_MIN.z.toFixed(1)} );
+  vec2 lo = clamp( c - uL.w, vec2( 0.0 ), vec2( ${NX}.0, ${NZ}.0 ) ), hi = clamp( c + uL.w, vec2( 0.0 ), vec2( ${NX}.0, ${NZ}.0 ) );
+  vec2 q = floor( mix( lo, hi, position.xy ) ) + vec2( mod( y, ${COLS}.0 ), floor( y / ${COLS}.0 ) ) * vec2( ${NX}.0, ${NZ}.0 );
+  gl_Position = on ? vec4( q / vec2( ${AW}.0, ${AH}.0 ) * 2.0 - 1.0, 0.0, 1.0 ) : vec4( 2.0, 2.0, 2.0, 1.0 );
+}`;
+const LAMP_FRAG = /* glsl */ `
+precision highp float; precision highp int; precision highp sampler2DShadow;
+uniform sampler2DShadow tD; uniform mat4 uM; uniform vec4 uL; uniform vec4 uP; // strength, peak distance², wide panel, ceiling light
+out vec4 o;
+${VOX}
+void main() {
+  vec4 v = voxel( gl_FragCoord.xy );
+  vec3 d = uL.xyz - v.xyz;
+  float d2 = dot( d, d ), l = sqrt( d2 );
+  vec3 n = d / max( l, 0.01 );
+  float vis = 0.0;
+  for ( int i = 0; i < 4; i++ ) { // four sub-positions: soft edges, less aliasing on the 1 m grid
+    vec3 p = v.xyz + vec3( i == 0 || i == 3 ? 0.28 : -0.28, i < 2 ? 0.2 : -0.2, i == 1 || i == 3 ? 0.28 : -0.28 );
+    vec4 s = uM * vec4( p, 1.0 );
+    vis += s.w > 0.05 ? textureLod( tD, vec3( s.xy / s.w, s.z / s.w - 0.0006 ), 0.0 ) : ( uP.z > 0.5 && d2 < 4.0 ? 1.0 : 0.0 );
+  }
+  float cut = clamp( 1.0 - d2 / ( uL.w * uL.w ), 0.0, 1.0 );
+  float cone = uP.z > 0.5 ? 0.35 + 0.65 * clamp( n.y, 0.0, 1.0 ) : pow( clamp( n.y, 0.0, 1.0 ), 1.1 );
+  float e = uP.x * uP.y / ( d2 + 0.6 ) * cone * cut * cut * vis * 0.25;
+  o = vec4( e, n.x * e, n.z * e, uP.w * e );
+}`;
+
+const COPY_FRAG = /* glsl */ `
+uniform highp sampler2D tA; uniform int uY; uniform int uLamp; uniform float uScale;
+out vec4 o;
+void main() {
+  ivec2 p = ivec2( gl_FragCoord.xy ) + ivec2( uY % ${COLS}, uY / ${COLS} ) * ivec2( ${NX}, ${NZ} );
+  vec4 c = texelFetch( tA, p, 0 );
+  if ( uLamp == 0 ) { c *= uScale; o = vec4( c.rgb * 0.5 + 0.5, c.a ); }
+  else o = c.r > 1e-4 ? vec4( sqrt( min( c.r / 4.0, 1.0 ) ), c.gb / c.r * 0.5 + 0.5, c.a / c.r ) : vec4( 0.0, 0.5, 0.5, 0.0 );
+}`;
+
+const fib = (i: number, n: number, out: THREE.Vector3): THREE.Vector3 => {
+  // stratified over the upper hemisphere, a hair above the horizon
+  const y = (i + 0.5) / n * 0.97 + 0.02, a = i * 2.399963, r = Math.sqrt(1 - y * y);
+  return out.set(Math.cos(a) * r, y, Math.sin(a) * r);
+};
+
+export class LightGrid {
+  private tex: THREE.WebGL3DRenderTarget;
+  private skyA: THREE.WebGLRenderTarget | null;
+  private lampA: THREE.WebGLRenderTarget | null;
+  private depth: THREE.WebGLRenderTarget | null;
+  private small: THREE.WebGLRenderTarget | null;
+  private pSky = new Pass('gridSky', SKY_FRAG, { tD: u<THREE.Texture | null>(null), uM: u(new THREE.Matrix4()), uDir: u(new THREE.Vector3()), uJ: u(new THREE.Vector3()), uW: u(1 / 64) }, {}, THREE.CustomBlending);
+  private pCopy = new Pass('gridCopy', COPY_FRAG, { tA: u<THREE.Texture | null>(null), uY: u(0), uLamp: u(0), uScale: u(1) });
+  private lampMat: THREE.RawShaderMaterial;
+  private lampScene = new THREE.Scene();
+  private ortho = new THREE.OrthographicCamera();
+  private persp = new THREE.PerspectiveCamera(156, 1, 0.12, LAMP_R + 1);
+  private readonly bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+  private jobs: { pos: THREE.Vector3; k: number; room: boolean; warm: boolean }[];
+  private dirI = 0;
+  private lampI = 0;
+  private order: number[] = [];
+  done = false;
+  /** Total CPU time spent (ms), for profiling. */
+  cpuMs = 0;
+
+  constructor(private renderer: THREE.WebGLRenderer, private world: StaticScene, lamps: { x: number; y: number; z: number }[]) {
+    this.tex = new THREE.WebGL3DRenderTarget(NX, NZ, NY * 2, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: false });
+    const t = this.tex.texture;
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    this.skyA = target(AW, AH, { name: 'gridSky', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    this.lampA = target(AW, AH, { name: 'gridLamp', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    const mk = (s: number) => {
+      const r = target(s, s, { type: THREE.UnsignedByteType, format: THREE.RedFormat, depthBuffer: true, name: 'gridDepth' });
+      const d = new THREE.DepthTexture(s, s, THREE.UnsignedIntType);
+      d.compareFunction = THREE.LessEqualCompare;
+      d.minFilter = d.magFilter = THREE.LinearFilter;
+      r.depthTexture = d;
+      return r;
+    };
+    this.depth = mk(1536);
+    this.small = mk(512);
+    const b = this.pSky.mat;
+    b.blendSrc = b.blendDst = b.blendSrcAlpha = b.blendDstAlpha = THREE.OneFactor;
+    this.lampMat = new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3, vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
+      uniforms: { tD: { value: this.small.depthTexture }, uM: { value: new THREE.Matrix4() }, uL: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() } },
+    });
+    const g = new THREE.BufferGeometry(), v: number[] = [];
+    for (let y = 0; y < NY; y++) for (const [a, c] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) v.push(a, c, y);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    const q = new THREE.Mesh(g, this.lampMat);
+    q.frustumCulled = false;
+    this.lampScene.add(q);
+
+    const inBox = (x: number, y: number, z: number) => x > GRID_MIN.x - 8 && x < GRID_MIN.x + NX + 8 && z > GRID_MIN.z - 8 && z < GRID_MIN.z + NZ + 8 && y > GRID_MIN.y && y < GRID_MIN.y + NY + 6;
+    this.jobs = lamps.filter((p) => inBox(p.x, p.y, p.z)).map((p) => ({ pos: new THREE.Vector3(p.x, p.y, p.z), k: 1, room: false, warm: true }));
+    const poles = this.jobs.map((j) => j.pos);
+    for (const e of world.emitters) if (inBox(e.pos.x, e.pos.y, e.pos.z) && !(e.street && poles.some((p) => p.distanceToSquared(e.pos) < 9))) this.jobs.push({ pos: e.pos.clone(), k: Math.min(1.6, Math.sqrt(e.area / 0.6)), room: true, warm: e.street });
+    for (let i = 0; i < DIRS; i++) this.order.push((i * 31) % DIRS); // any prefix covers the hemisphere evenly
+    const gr = frame.grid;
+    gr.tex = t as unknown as THREE.Data3DTexture;
+    gr.min.copy(GRID_MIN);
+    gr.inv.set(1 / NX, 1 / NY, 1 / NZ);
+    const r = renderer, prev = r.getRenderTarget();
+    r.setRenderTarget(this.skyA); r.setClearColor(0, 0); r.clear();
+    r.setRenderTarget(this.lampA); r.clear();
+    r.setRenderTarget(prev);
+  }
+
+  /** Works for about `budget` ms of CPU time. Returns true when a usable grid exists. */
+  update(budget: number): void {
+    if (this.done) return;
+    const t0 = performance.now(), r = this.renderer;
+    const prev = r.getRenderTarget(), auto = r.autoClear;
+    r.autoClear = false;
+    const first = this.dirI === 0;
+    let resolve = first;
+    do {
+      if (this.dirI < DIRS && (first || this.dirI < 40 || this.lampI >= this.jobs.length)) this.sky(this.order[this.dirI++]);
+      else if (this.lampI < this.jobs.length) this.lamp(this.jobs[this.lampI++]);
+      if (this.dirI >= DIRS && this.lampI >= this.jobs.length) { this.done = resolve = true; break; }
+    } while (performance.now() - t0 < budget);
+    if (resolve || (this.sinceResolve += 1) > 20) { this.sinceResolve = 0; this.resolve(); }
+    r.setRenderTarget(prev);
+    r.autoClear = auto;
+    this.cpuMs += performance.now() - t0;
+    if (this.done) { // free the work buffers
+      for (const t of [this.skyA, this.lampA, this.depth, this.small]) { t?.depthTexture?.dispose(); t?.dispose(); }
+      this.skyA = this.lampA = this.depth = this.small = null;
+      this.pSky.dispose(); this.pCopy.dispose(); this.lampMat.dispose();
+    }
+  }
+  private sinceResolve = 0;
+
+  private readonly d = new THREE.Vector3();
+  private readonly c = new THREE.Vector3();
+  private sky(i: number): void {
+    const { renderer: r, ortho: c, d } = this;
+    fib(i, DIRS, d);
+    // fit the box of the grid (and 60 m of buildings towards the light) as seen from this direction
+    c.position.set(GRID_MIN.x + NX / 2, GRID_MIN.y + NY / 2, GRID_MIN.z + NZ / 2).addScaledVector(d, 700);
+    c.up.set(0, 1, 0);
+    if (d.y > 0.99) c.up.set(0, 0, 1);
+    c.lookAt(this.c.copy(c.position).addScaledVector(d, -700));
+    c.updateMatrixWorld();
+    let hx = 0, hy = 0;
+    for (let k = 0; k < 8; k++) {
+      this.c.set(GRID_MIN.x + (k & 1 ? NX : 0), GRID_MIN.y + (k & 2 ? NY : 0), GRID_MIN.z + (k & 4 ? NZ : 0)).applyMatrix4(c.matrixWorldInverse);
+      hx = Math.max(hx, Math.abs(this.c.x)); hy = Math.max(hy, Math.abs(this.c.y));
+    }
+    c.left = -hx; c.right = hx; c.top = hy; c.bottom = -hy; c.near = 1; c.far = 1400;
+    c.updateProjectionMatrix();
+    this.draw(this.depth!, c);
+    const p = this.pSky.u;
+    p.tD.value = this.depth!.depthTexture;
+    (p.uM.value as THREE.Matrix4).multiplyMatrices(this.bias, c.projectionMatrix).multiply(c.matrixWorldInverse);
+    (p.uDir.value as THREE.Vector3).copy(d);
+    (p.uJ.value as THREE.Vector3).set(((i * 0.7549) % 1) - 0.5, ((i * 0.5698) % 1) - 0.5, ((i * 0.3472) % 1) - 0.5).multiplyScalar(0.6);
+    this.pSky.render(r, this.skyA);
+  }
+
+  private lamp(j: LightGrid['jobs'][number]): void {
+    const c = this.persp, r = this.renderer;
+    c.position.copy(j.pos);
+    c.position.y -= j.room ? 0.12 : 0.35;
+    c.up.set(0, 0, 1);
+    c.lookAt(this.c.copy(c.position).setY(c.position.y - 1));
+    c.far = (j.room ? ROOM_R : LAMP_R) + 1;
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld();
+    this.draw(this.small!, c);
+    const p = this.lampMat.uniforms;
+    (p.uM.value as THREE.Matrix4).multiplyMatrices(this.bias, c.projectionMatrix).multiply(c.matrixWorldInverse);
+    (p.uL.value as THREE.Vector4).set(j.pos.x, j.pos.y, j.pos.z, j.room ? ROOM_R : LAMP_R);
+    const hh = Math.max(2.6, Math.min(j.pos.y - 1, 6)); // a street lamp gives irradiance 1 a metre above the ground below it
+    (p.uP.value as THREE.Vector4).set(j.k * (j.room ? 0.55 : 1), j.room ? 2.2 : hh * hh, j.room ? 1 : 0, j.warm ? 0 : 1);
+    r.setRenderTarget(this.lampA);
+    r.render(this.lampScene, c);
+  }
+
+  private draw(rt: THREE.WebGLRenderTarget, cam: THREE.Camera): void {
+    const w = this.world, r = this.renderer;
+    for (const m of w.outer) m.visible = true;
+    for (const m of w.inner) m.visible = true;
+    r.setRenderTarget(rt);
+    r.clear(false, true, false);
+    r.render(w.scene, cam);
+  }
+
+  /** Copies the accumulation atlases into the 3D texture the shaders sample. */
+  private resolve(): void {
+    const r = this.renderer, p = this.pCopy.u;
+    for (let l = 0; l < 2; l++) {
+      p.tA.value = (l ? this.lampA! : this.skyA!).texture;
+      p.uLamp.value = l;
+      p.uScale.value = 64 / Math.max(1, this.dirI);
+      for (let y = 0; y < NY; y++) {
+        p.uY.value = y;
+        r.setRenderTarget(this.tex, y + l * NY);
+        this.pCopy.draw(r);
+      }
+    }
+    frame.grid.on = 1;
+  }
+}

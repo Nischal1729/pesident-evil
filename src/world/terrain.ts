@@ -249,6 +249,48 @@ function liftGeometry(g: THREE.BufferGeometry, f: (x: number, z: number) => numb
   return count - n0;
 }
 
+/** Flat ground sheets (roads, paths, lawns, paint): every normal up, all within a few cm of the ground. */
+function isGroundSheet(g: THREE.BufferGeometry): boolean {
+  const n = g.attributes.normal as THREE.BufferAttribute | undefined, b = g.boundingBox!;
+  if (!n || b.max.y > 0.3 || b.min.y < -0.05) return false;
+  for (let i = 0; i < n.count; i++) if (n.getY(i) < 0.99) return false;
+  return true;
+}
+/**
+ * Ground sheets are cut exactly along the raised polygons and each piece laid on its plane, so they keep their few-cm
+ * offset over the raised paving and step cleanly at a retaining edge. The flat original stays underneath.
+ */
+function liftSheet(g: THREE.BufferGeometry): number {
+  const names = Object.keys(g.attributes), src = names.map((k) => g.attributes[k] as THREE.BufferAttribute);
+  const P = g.attributes.position as THREE.BufferAttribute;
+  const data = src.map((a) => Array.from(a.array as ArrayLike<number>)), pi = names.indexOf('position');
+  const idx = g.index ? Array.from(g.index.array as ArrayLike<number>) : Array.from({ length: P.count }, (_, i) => i);
+  let count = P.count;
+  const n0 = idx.length;
+  const clips = RAISED.flatMap((r) => triangulate(r.poly).map((t) => ({ t, y: r.t })));
+  for (let i = 0; i < n0; i += 3) {
+    const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]];
+    const A: V2 = [P.getX(a), P.getZ(a)], B: V2 = [P.getX(b), P.getZ(b)], C: V2 = [P.getX(c), P.getZ(c)];
+    const den = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]);
+    if (Math.abs(den) < 1e-7 || Math.max(A[0], B[0], C[0]) < REGION_X0 || Math.min(A[1], B[1], C[1]) > REGION_Z1) continue;
+    for (const { t, y } of clips) {
+      const pts = clipConvex([A, B, C], t);
+      if (pts.length < 3) continue;
+      const first = count;
+      for (const [x, z] of pts) {
+        const wa = ((B[1] - C[1]) * (x - C[0]) + (C[0] - B[0]) * (z - C[1])) / den, wb = ((C[1] - A[1]) * (x - C[0]) + (A[0] - C[0]) * (z - C[1])) / den, wc = 1 - wa - wb;
+        for (let j = 0; j < data.length; j++) { const k = src[j].itemSize, d = data[j]; for (let q = 0; q < k; q++) d.push(d[a * k + q] * wa + d[b * k + q] * wb + d[c * k + q] * wc + (j === pi && q === 1 ? y(x) : 0)); }
+        count++;
+      }
+      for (let k = 1; k + 1 < pts.length; k++) idx.push(first, first + k, first + k + 1);
+    }
+  }
+  if (count === P.count) return 0;
+  names.forEach((nm, j) => g.setAttribute(nm, new THREE.BufferAttribute(new Float32Array(data[j]), src[j].itemSize)));
+  g.setIndex(count > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  return count - P.count;
+}
+
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _inv = new THREE.Matrix4(), _box = new THREE.Box3();
 function translationOnly(m: THREE.Matrix4): boolean {
   const e = m.elements;
@@ -302,7 +344,7 @@ function liftObject(root: THREE.Object3D): { meshes: number; verts: number; adde
           if (translationOnly(mesh.matrixWorld) && (g.index || n0 % 3 === 0)) {
             const tx = e[12], tz = e[14];
             const before = g.attributes.position;
-            const added = liftGeometry(g, (x, z) => liftY(x + tx, z + tz));
+            const added = !tx && !tz && !g.groups.length && isGroundSheet(g) ? liftSheet(g) : liftGeometry(g, (x, z) => liftY(x + tx, z + tz));
             if (g.attributes.position !== before) {
               g.computeBoundingBox(); g.computeBoundingSphere();
               stats.meshes++; stats.verts += g.attributes.position.count; stats.added += added;

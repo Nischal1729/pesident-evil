@@ -10,16 +10,29 @@ export interface Settings {
   sfxVolume: number;
   npcVoices: boolean;
   showFps: boolean;
+  /** Orange outline around live zombies (off by default: it breaks the horror look). */
+  outlines: boolean;
 }
 
 export interface QualityProfile {
+  /** Output pixels per CSS pixel (canvas size). */
   pixelRatio: number;
+  /** Internal render size relative to the output; the temporal (or EASU) upscaler fills the gap. */
+  renderScale: number;
   shadowMapSize: number;
   shadowDistance: number;
-  ao: boolean;
-  aoHalfRes: boolean;
+  /** Cached shadow map of the whole static campus (0 = none). */
+  farShadowSize: number;
+  /** Temporal anti-aliasing + upscaling; otherwise FXAA + edge-adaptive upscaling. */
+  taa: boolean;
+  sharpen: number;
+  /** Ambient occlusion slices × steps per side (0 = off; baked sky visibility still applies). */
+  aoSlices: number;
+  aoSteps: number;
+  /** Ray-marched light shaft steps (0 = analytic fog only). */
+  volSteps: number;
   bloom: boolean;
-  smaa: boolean;
+  /** Tree / prop level-of-detail distance (the camera sees further, see Engine). */
   viewDistance: number;
   maxZombies: number;
   treeDensity: number;
@@ -30,11 +43,18 @@ export interface QualityProfile {
   materialDetail?: number;
 }
 
+const DPR = window.devicePixelRatio || 1;
+/** Output ratio `out` (capped by the display), internal size `inner` CSS-relative pixels per CSS pixel. */
+const res = (out: number, inner: number): { pixelRatio: number; renderScale: number } => {
+  const pixelRatio = Math.min(DPR, out);
+  return { pixelRatio, renderScale: Math.min(1, inner / pixelRatio) };
+};
+
 export const QUALITY: Record<Quality, QualityProfile> = {
-  low: { pixelRatio: 0.75, shadowMapSize: 1024, shadowDistance: 45, ao: false, aoHalfRes: true, bloom: false, smaa: false, viewDistance: 260, maxZombies: 35, treeDensity: 0.5, characterShadowDistance: 0, animLodNear: 15, dynamicLights: 2, materialDetail: 0 },
-  medium: { pixelRatio: 1, shadowMapSize: 2048, shadowDistance: 60, ao: true, aoHalfRes: true, bloom: true, smaa: true, viewDistance: 380, maxZombies: 50, treeDensity: 0.8, characterShadowDistance: 18, animLodNear: 25, dynamicLights: 4, materialDetail: 1 },
-  high: { pixelRatio: Math.min(window.devicePixelRatio, 1.5), shadowMapSize: 4096, shadowDistance: 75, ao: true, aoHalfRes: true, bloom: true, smaa: true, viewDistance: 500, maxZombies: 70, treeDensity: 1, characterShadowDistance: 30, animLodNear: 35, dynamicLights: 6, materialDetail: 2 },
-  ultra: { pixelRatio: Math.min(window.devicePixelRatio, 2), shadowMapSize: 4096, shadowDistance: 95, ao: true, aoHalfRes: false, bloom: true, smaa: true, viewDistance: 650, maxZombies: 90, treeDensity: 1, characterShadowDistance: 45, animLodNear: 50, dynamicLights: 8, materialDetail: 2 },
+  low: { ...res(1.25, 0.75), shadowMapSize: 1024, shadowDistance: 40, farShadowSize: 1024, taa: false, sharpen: 0, aoSlices: 0, aoSteps: 0, volSteps: 0, bloom: true, viewDistance: 260, maxZombies: 35, treeDensity: 0.5, characterShadowDistance: 0, animLodNear: 15, dynamicLights: 2, materialDetail: 0 },
+  medium: { ...res(1.25, 0.9), shadowMapSize: 2048, shadowDistance: 50, farShadowSize: 2048, taa: true, sharpen: 0.7, aoSlices: 1, aoSteps: 4, volSteps: 8, bloom: true, viewDistance: 380, maxZombies: 50, treeDensity: 0.8, characterShadowDistance: 18, animLodNear: 25, dynamicLights: 4, materialDetail: 1 },
+  high: { ...res(1.5, Math.max(1, Math.min(DPR, 1.5) * 0.8)), shadowMapSize: 3072, shadowDistance: 60, farShadowSize: 4096, taa: true, sharpen: 0.7, aoSlices: 2, aoSteps: 4, volSteps: 12, bloom: true, viewDistance: 500, maxZombies: 70, treeDensity: 1, characterShadowDistance: 30, animLodNear: 35, dynamicLights: 6, materialDetail: 2 },
+  ultra: { ...res(2, Math.max(1, Math.min(DPR, 2) * 0.85)), shadowMapSize: 4096, shadowDistance: 75, farShadowSize: 4096, taa: true, sharpen: 0.6, aoSlices: 3, aoSteps: 5, volSteps: 16, bloom: true, viewDistance: 650, maxZombies: 90, treeDensity: 1, characterShadowDistance: 45, animLodNear: 50, dynamicLights: 8, materialDetail: 2 },
 };
 
 const DEFAULTS: Settings = {
@@ -47,6 +67,7 @@ const DEFAULTS: Settings = {
   sfxVolume: 0.9,
   npcVoices: true,
   showFps: false,
+  outlines: false,
 };
 
 const KEY = 'pesident-evil.settings.v1';

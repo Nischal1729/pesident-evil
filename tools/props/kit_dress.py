@@ -1,0 +1,714 @@
+"""Kit "dress": what people dropped, wrecked and left behind (used all over the campus). See kit.py."""
+import math, random
+from mathutils import Vector, Matrix, noise
+import lib
+from kit import *
+
+ITEMS = {}
+
+
+def item(w=1.0):
+    def deco(fn):
+        ITEMS[fn.__name__] = (fn, w)
+        return fn
+    return deco
+
+
+def build(only=None):
+    K = Kit('dress')
+    for name, (fn, w) in ITEMS.items():
+        if only and name not in only:
+            continue
+        fn(K.item(name, w))
+    K.finish()
+
+
+def n3(x, y, z=0.0, s=1.0):
+    return noise.noise(Vector((x * s, y * s, z * s)))
+
+
+# ------------------------------------------------------------------------------------------------ bags and clothes
+def fabric(name, c, **k):
+    return M(name, c, 0.88, var=0.12, scale=7, dirt=0.5, weave=0.35, bevel=0.006, **k)
+
+
+@item(1.9)
+def backpack(it):
+    f = fabric('bp_fabric', '#c9c9c9', tint=1.0, stain=0.25)
+    d = fabric('bp_dark', '#1b1c20')
+    z = M('bp_zip', '#8d9094', 0.35, 0.8, dirt=0.2)
+
+    def ring(z0, w, dp, y=0.0):
+        return [Vector((x, yy + y, z0)) for x, yy in lib.superellipse(w / 2, dp / 2, 14, 3.4)]
+    P = [lib.loft('body', [ring(0.0, 0.27, 0.13), ring(0.02, 0.31, 0.17), ring(0.2, 0.33, 0.185, -0.004), ring(0.34, 0.31, 0.16, 0.0), ring(0.42, 0.25, 0.11, 0.008), ring(0.455, 0.12, 0.05, 0.015)], f, cap0=True, cap1=True, smooth_angle=60)]
+    P.append(lib.loft('pocket', [ring(0.03, 0.22, 0.05, -0.1), ring(0.05, 0.25, 0.075, -0.1), ring(0.19, 0.245, 0.07, -0.098), ring(0.225, 0.2, 0.03, -0.09)], f, cap0=True, cap1=True, smooth_angle=60))
+    P.append(box((0.21, 0.008, 0.012), (0, -0.137, 0.19), z, 0.002))
+    arc = []
+    for k in range(9):                  # main zip: an arch hugging the front
+        a = (k / 8 - 0.5) * 2.7
+        zz = 0.30 + 0.095 * math.cos(a)
+        f2 = (zz - 0.30) / 0.12
+        w2, d2 = 0.157 * (1 - 0.13 * f2), 0.088 - 0.026 * f2
+        c, sn = math.cos(a), math.sin(a)
+        r = (abs(c) ** 3.4 + abs(sn) ** 3.4) ** (-1 / 3.4)
+        arc.append((sn * r * w2 * 1.005, -c * r * d2 * 1.02, zz))
+    P.append(tube(arc, 0.0045, z, 4))
+    for s in (-1, 1):
+        P.append(sheet(1, 7, lambda u, v, s=s: (s * (0.075 + 0.03 * math.sin(v * pi)) + (u - 0.5) * 0.055, 0.08 + 0.075 * math.sin(v * pi) ** 0.7, 0.42 - v * 0.38), d, 0.012))
+    P.append(tube([(-0.04, 0.05, 0.44), (-0.03, 0.05, 0.485), (0.03, 0.05, 0.485), (0.04, 0.05, 0.44)], 0.009, d, 5))
+    it.add(*P)
+
+
+@item(1.5)
+def duffel(it):
+    f = fabric('duf_fabric', '#c4c4c4', tint=1.0, stain=0.3)
+    d = fabric('duf_dark', '#1d1e22')
+    secs = []
+    for x, k in ((-0.30, 0.55), (-0.285, 0.9), (-0.15, 1.0), (0.0, 0.93), (0.15, 1.0), (0.285, 0.9), (0.30, 0.55)):
+        secs.append([Vector((x, 0.135 * k * c, 0.13 + 0.125 * k * s - 0.006 * (1 - k))) for c, s in [(math.cos(a * pi / 6), math.sin(a * pi / 6)) for a in range(12)]])
+    P = [lib.loft('body', secs, f, cap0=True, cap1=True, smooth_angle=65)]
+    for x in (-0.15, 0.15):
+        P.append(lathe([(0.139, -0.018), (0.142, 0), (0.139, 0.018)], 12, d, (x, 0, 0.13), axis='X', cap=False))
+    for s in (-1, 1):
+        P.append(tube([(-0.15, s * 0.12, 0.21), (-0.1, s * 0.09, 0.31), (0.1, s * 0.05, 0.30), (0.15, s * 0.12, 0.21)], 0.011, d, 5, fil=0.05))
+    P.append(box((0.46, 0.014, 0.006), (0, 0, 0.256), d))
+    it.add(*P)
+
+
+@item(1.2)
+def trolley(it):
+    m = M('tr_shell', '#c8c8c8', 0.38, tint=1.0, var=0.06, wear=0.35, wear_col='#d0d0cc', wear_metal=0.0, dirt=0.4, bevel=0.008)
+    d = M('tr_dark', '#17181b', 0.55, bevel=0.003)
+    s = M('tr_steel', '#a9adb1', 0.28, 0.95, dirt=0.2)
+    P = [box((0.42, 0.24, 0.58), (0, 0, 0.35), m, 0.045, seg=2)]
+    for k in range(6):
+        P.append(box((0.022, 0.25, 0.46), (-0.15 + k * 0.06, 0, 0.35), m, 0.006))
+    P.append(box((0.43, 0.012, 0.59), (0, 0, 0.35), d, 0.004))
+    for sx in (-1, 1):
+        P.append(tube([(sx * 0.11, 0.09, 0.6), (sx * 0.11, 0.09, 0.97)], 0.009, s, 6))
+        for sy in (-1, 1):
+            P.append(cyl(0.028, 0.022, (sx * 0.17, sy * 0.08, 0.028), d, 'X', 10))
+    P.append(box((0.25, 0.03, 0.028), (0, 0.09, 0.98), d, 0.008))
+    P.append(tube([(-0.07, -0.0, 0.645), (-0.05, 0, 0.675), (0.05, 0, 0.675), (0.07, 0, 0.645)], 0.008, d, 5))
+    it.add(*P)
+
+
+@item(2.2)
+def helmet(it):
+    m = M('hm_shell', '#cfcfcf', 0.22, tint=1.0, var=0.04, wear=0.3, wear_col='#e8e6e0', wear_metal=0.0, dirt=0.35, bevel=0.002)
+    d = M('hm_in', '#141416', 0.9)
+    v = M('hm_visor', '#0b0d11', 0.08, 0.0, var=0.02, dirt=0.15)
+
+    def pt(u, w, r=1.0):
+        th, ph_ = (u - 0.5) * 2 * pi, (0.02 + w * 0.76) * pi
+        return (0.125 * r * math.sin(ph_) * math.sin(th), -0.15 * r * math.sin(ph_) * math.cos(th), 0.135 + 0.135 * r * math.cos(ph_))
+    sh = sheet(20, 11, lambda u, w: pt(u, w), m)
+    lib.delete_faces(sh, lambda c, n: c.y < -0.03 and abs(c.x) < 0.1 and 0.045 < c.z < 0.165)
+    inn = sheet(14, 8, lambda u, w: pt(1 - u, w, 0.93), d)
+    lib.delete_faces(inn, lambda c, n: c.y < -0.04 and abs(c.x) < 0.09 and 0.05 < c.z < 0.16)
+    vis = sheet(10, 3, lambda u, w: ((lambda a, zz: (0.131 * math.sin(a) * (1 - 0.2 * (zz - 0.13) ** 2 * 40), -0.158 * math.cos(a), zz))((u - 0.5) * 2.1, 0.125 + w * 0.075)), v, 0.003)
+    rim = lathe([(0.122, 0.024), (0.128, 0.03), (0.122, 0.04)], 16, d, cap=False)
+    rim.data.transform(Matrix.Diagonal((1, 1.17, 1, 1)))
+    it.add(sh, inn, vis, rim)
+
+
+@item(2.6)
+def slippers(it):
+    s = M('sl_sole', '#c9c9c9', 0.8, tint=1.0, dirt=0.5, stain=0.4, bevel=0.002)
+    t = M('sl_strap', '#1b2a55', 0.55, bevel=0.002)
+    P = []
+    for i, (x, y, r) in enumerate(((-0.08, 0.02, 0.25), (0.1, -0.05, -0.7))):
+        out = [(0.037 * math.sin(a) * (1 + 0.22 * math.cos(a)), 0.127 * math.cos(a)) for a in [k * pi / 8 for k in range(16)]]
+        o = [lib.prism('sole', out, 'Z', 0, 0.02, s, 0.004)]
+        for sx in (-1, 1):
+            o.append(tube([(0, 0.065, 0.021), (sx * 0.018, 0.03, 0.045), (sx * 0.036, -0.035, 0.02)], 0.0065, t, 4, fil=0.03))
+        P.append(move(lib.join(o, 's'), (x, y, 0), (0, 0, r)))
+    it.add(*P)
+
+
+@item(2.4)
+def shoe(it):
+    m = M('sh_upper', '#d8d8d8', 0.75, tint=1.0, dirt=0.5, stain=0.3, bevel=0.004)
+    w = M('sh_sole', '#e6e2d8', 0.7, dirt=0.6)
+    d = M('sh_in', '#18181a', 0.95)
+    secs = []
+    for y, wd, h in ((0.138, 0.034, 0.07), (0.125, 0.066, 0.092), (0.06, 0.072, 0.098), (0.005, 0.078, 0.082), (-0.05, 0.092, 0.058), (-0.1, 0.094, 0.047), (-0.13, 0.076, 0.038), (-0.148, 0.04, 0.02)):
+        secs.append([Vector((wd / 2 * (abs(math.cos(a)) ** 0.75) * (1 if math.cos(a) >= 0 else -1), y, 0.02 + max(0.0, math.sin(a)) ** 0.8 * h)) for a in [k * pi / 9 for k in range(10)]])
+    up = lib.loft('u', secs, m, closed=False, smooth_angle=70)
+    lib.delete_faces(up, lambda c, n: 0.02 < c.y < 0.115 and n.z > 0.75)
+    so = lib.prism('so', [(0.049 * math.sin(a) * (1 - 0.10 * math.cos(a)), 0.15 * math.cos(a)) for a in [k * pi / 8 for k in range(16)]], 'Z', 0, 0.026, w, 0.005)
+    op = box((0.06, 0.12, 0.004), (0, 0.065, 0.075), d)
+    it.add(up, so, op, *[box((0.045, 0.007, 0.004), (0, 0.0 - k * 0.018, 0.098 - k * 0.0085), w, rot=(0.45, 0, 0)) for k in range(4)])
+
+
+@item(1.5)
+def clothes(it):
+    f = fabric('cl_fabric', '#cccccc', tint=1.0, stain=0.35)
+
+    def fn(u, v):
+        x, y = (u - 0.5) * 0.62, (v - 0.5) * 0.5
+        a = math.atan2(y, x)
+        r = math.hypot(x, y) * (0.85 + 0.3 * n3(math.cos(a) * 2, math.sin(a) * 2, 3.1))
+        e = max(0.0, 1 - max(abs(u - 0.5), abs(v - 0.5)) * 2)
+        z = 0.004 + min(1, e * 4) * (0.045 + 0.05 * n3(x, y, 1.0, 9) + 0.035 * abs(n3(x, y, 5.0, 17)))
+        return (math.cos(a) * r, math.sin(a) * r, max(0.004, z))
+    it.add(sheet(14, 12, fn, f, smooth=80))
+
+
+# ------------------------------------------------------------------------------------------------ Smriti+
+def can_parts(al, r=0.033, h=0.115):
+    return [lathe([(0.024, 0.0), (0.029, 0.004), (r, 0.010), (r, h - 0.014), (0.0275, h - 0.004), (0.0275, h), (0.025, h - 0.003), (0.0, h - 0.004)], 14, al, cap=False),
+            label_wrap('can', r + 0.0006, h - 0.024, 14, (0, 0, h / 2 - 0.002))]
+
+
+def alu():
+    return M('can_alu', '#c9ccd0', 0.28, 0.95, var=0.04, dirt=0.25, w=2.2)
+
+
+@item(1.6)
+def can(it):
+    it.add(*can_parts(alu()))
+
+
+@item(1.4)
+def cans(it):
+    a = alu()
+    R = random.Random(4)
+    for k in range(6):
+        c = can_parts(a)
+        ya, yb, px, py = R.random() * 6.28, R.random() * 6.28, (R.random() - 0.5) * 0.75, (R.random() - 0.5) * 0.6
+        for o in c:
+            if k in (3, 5):      # crushed
+                for v in o.data.vertices:
+                    v.co.y *= 0.5
+                    v.co.x += 0.010 * math.sin(v.co.z * 70)
+            if k > 0:            # lying
+                move(o, (0, 0.057, 0.0335 if k not in (3, 5) else 0.018), (pi / 2, 0, 0))
+            move(o, (px, py, 0), (0, 0, ya))
+        it.add(*c)
+
+
+@item(0.8)
+def carton(it):
+    c = M('ct_card', '#b98f5b', 0.9, var=0.07, dirt=0.4, bevel=0.002, stain=0.2, stain_col='#8a6539')
+    t = M('ct_tape', '#d9c9a0', 0.35, dirt=0.2)
+    it.add(box((0.40, 0.27, 0.26), (0, 0, 0.13), c, 0.003), box((0.402, 0.05, 0.262), (0, 0, 0.131), t))
+    it.add(label('carton', 0.36, 0.235, (0, -0.1365, 0.13)), label('carton', 0.36, 0.235, (0, 0.1365, 0.13), (0, 0, pi)),
+           label('logo', 0.2, 0.2, (0.2012, 0, 0.13), (0, 0, pi / 2)), label('logo', 0.2, 0.2, (-0.2012, 0, 0.13), (0, 0, -pi / 2)))
+
+
+@item(0.7)
+def carton_open(it):
+    c = M('ct_card', '#b98f5b', 0.9)
+    d = M('ct_in', '#8d6c43', 0.95)
+    P = [box((0.40, 0.008, 0.25), (0, sy * 0.131, 0.125), c) for sy in (-1, 1)] + [box((0.008, 0.27, 0.25), (sx * 0.196, 0, 0.125), c) for sx in (-1, 1)]
+    P.append(box((0.39, 0.26, 0.01), (0, 0, 0.006), d))
+    for sy, a in ((-1, 0.5), (1, -0.25)):
+        P.append(box((0.40, 0.13, 0.005), (0, sy * (0.135 + 0.06 * math.cos(a)), 0.25 - abs(math.sin(a)) * 0.062), c, rot=(sy * -a * -1, 0, 0)))
+    for sx, a in ((-1, 0.8), (1, 0.3)):
+        P.append(box((0.10, 0.26, 0.005), (sx * (0.198 + 0.05 * math.cos(a)), 0, 0.25 - math.sin(a) * 0.05), c, rot=(0, sx * a, 0)))
+    it.add(*P)
+    it.add(label('carton', 0.36, 0.225, (0, -0.1365, 0.125)), label('carton', 0.36, 0.225, (0, 0.1365, 0.125), (0, 0, pi)))
+    al = alu()
+    for i in range(5):
+        for j in range(3):
+            if (i * 3 + j) % 4 == 1:
+                continue
+            for o in can_parts(al):
+                move(o, (-0.145 + i * 0.072, -0.08 + j * 0.08, 0.012))
+                it.add(o)
+
+
+@item(0.9)
+def umbrella(it):
+    a = M('um_teal', '#0f8f8a', 0.6, var=0.05, stain=0.2)
+    b = M('um_white', '#e9efec', 0.6, var=0.05, stain=0.35)
+    s = M('um_steel', '#8f9397', 0.35, 0.9)
+    k = M('um_handle', '#5b3418', 0.5)
+    P = []
+    for i in range(8):
+        def fn(u, v, i=i):
+            t = (i + u) / 8 * 2 * pi
+            r = v * 0.56 * (1 - 0.06 * math.sin(u * pi) * v)
+            return (r * math.cos(t), r * math.sin(t), 0.62 + 0.24 * (1 - (v * 0.98) ** 2) - 0.02 * math.sin(u * pi) * v + 0.02 * n3(r * math.cos(t), r * math.sin(t), 2, 4))
+        P.append(sheet(3, 4, fn, a if i % 2 else b, 0.004))
+    P.append(tube([(0, 0, 0.9), (0, 0, 0.1), (0.0, 0, 0.03), (0.04, 0, 0.0), (0.08, 0, 0.03), (0.08, 0, 0.07)], 0.007, s, 6, fil=0.03))
+    P.append(tube([(0, 0, 0.12), (0.0, 0, 0.03), (0.04, 0, 0.0), (0.08, 0, 0.03), (0.08, 0, 0.07)], 0.012, k, 6, fil=0.03))
+    o = lib.join(P, 'u')       # lying on its side
+    move(o, (0, 0, 0), (1.95, 0, 0))
+    mn = min(v.co.z for v in o.data.vertices)
+    it.add(move(o, (0, -0.2, -mn)))
+
+
+def pole(p0, p1, r, m, segs=8):
+    return tube([p0, p1], r, m, segs)
+
+
+@item(0.34)
+def stall_up(it):
+    st = M('st_pole', '#c3c7ca', 0.35, 0.85, wear=0.2, dirt=0.4)
+    a = M('st_teal', '#118d88', 0.75, var=0.08, stain=0.25, weave=0.2)
+    b = M('st_white', '#e8ebe6', 0.75, var=0.08, stain=0.35, weave=0.2)
+    w = M('st_board', '#eef1ee', 0.5, stain=0.4, wear=0.3, wear_col='#7a6a50', wear_metal=0)
+    P = []
+    W, D, H = 1.5, 1.1, 2.15
+    for x in (-W, W):
+        for y in (-D, D):
+            P.append(pole((x, y, 0), (x, y, H), 0.02, st))
+            P.append(box((0.12, 0.12, 0.01), (x, y, 0.005), st))
+    for y in (-D, D):
+        P.append(pole((-W, y, H), (W, y, H), 0.016, st, 6))
+    for x in (-W, W):
+        P.append(pole((x, -D, H), (x, D, H), 0.016, st, 6))
+    for k in range(8):            # striped canopy, pyramid roof with sag
+        def fn(u, v, k=k):
+            x = -W - 0.06 + (k + u) / 8 * (2 * W + 0.12)
+            y = (v - 0.5) * (2 * D + 0.12)
+            t = min(1 - abs(x) / (W + 0.06), 1 - abs(y) / (D + 0.06))
+            return (x, y, H + 0.03 + t * 0.55 - 0.10 * math.sin(max(0, t) * pi) + 0.012 * n3(x, y, 0, 3))
+        P.append(sheet(1, 8, fn, a if k % 2 else b, 0.006, 40))
+    for sy in (-1, 1):
+        for k in range(12):
+            P.append(box((0.252, 0.006, 0.2), (-W + (k + 0.5) * 0.25 - 0.0, sy * (D + 0.055), H - 0.07), a if k % 2 else b))
+    P.append(box((2.7, 0.04, 0.86), (0, -D + 0.12, 0.43), w, 0.004))
+    P.append(box((2.8, 0.6, 0.04), (0, -D + 0.38, 0.88), w, 0.006))
+    it.add(*P)
+    it.add(label('banner_smriti', 2.6, 0.65, (0, -D + 0.095, 0.44)), label('stall_sign', 2.4, 0.36, (0, -D - 0.07, H + 0.02)))
+
+
+@item(0.34)
+def stall_fallen(it):
+    st = M('st_pole', '#c3c7ca', 0.35, 0.85)
+    a = M('st_teal', '#118d88', 0.75)
+    b = M('st_white', '#e8ebe6', 0.75)
+    w = M('st_board', '#eef1ee', 0.5)
+    P = []
+    # canopy frame down on one side: the back edge still leans on two bent poles, the front lies over the counter
+    P += [tube([(-1.5, 1.1, 0), (-1.52, 1.05, 0.9), (-1.35, 0.8, 1.5)], 0.02, st, 6, fil=0.2), tube([(1.5, 1.1, 0), (1.56, 0.98, 0.8), (1.6, 0.7, 1.25)], 0.02, st, 6, fil=0.2)]
+    P += [pole((-1.7, -0.3, 0.05), (0.4, -1.3, 0.03), 0.02, st, 6), pole((0.9, -1.55, 0.03), (1.9, 0.1, 0.05), 0.02, st, 6)]
+    for k in range(8):
+        def fn(u, v, k=k):
+            x = -1.6 + (k + u) / 8 * 3.2
+            y = -1.45 + v * 2.35
+            back = 1.5 - 0.1 * (x + 1.5)
+            z = max(0.0, back * (v ** 1.35)) + 0.03
+            ridge = 0.92 * math.exp(-((y + 0.42) / 0.36) ** 2) * (1 if abs(x) < 1.35 else 0.35)
+            z = max(z, ridge) + 0.10 * n3(x, y, 1.0, 2.2) + 0.05 * n3(x, y, 4.0, 5.0)
+            return (x + 0.08 * n3(y, x, 2, 1.5), y, max(0.02, z))
+        P.append(sheet(2, 16, fn, a if k % 2 else b, 0.006, 60))
+    P.append(box((2.7, 0.04, 0.8), (0.05, -0.62, 0.4), w, 0.004, (0.12, 0, 0.04)))
+    it.add(*P)
+    it.add(label('banner_smriti', 2.6, 0.65, (0.05, -0.655, 0.42), (0.12, 0, 0.04)))
+    it.add(label('stall_sign', 2.4, 0.36, (-0.4, -1.75, 0.03), (-pi / 2 + 0.04, 0, 0.3), nx=8, fn=lambda x, z: (0, -0.03 * math.sin(x * 3), 0)))
+
+
+@item(1.0)
+def banner(it):        # hangs between two points 3.4 m apart; origin = middle of its top edge, y = 0 is the rope height
+    r = M('bn_rope', '#cfc7b2', 0.9)
+    sag = lambda x: -0.10 * (1 - (x / 1.7) ** 2)
+    it.add(label('banner_smriti', 3.2, 0.8, (0, 0, -0.45), nx=12, ny=3, fn=lambda x, z: (0, -0.05 * math.sin(x * 2.3) * (0.4 - z), sag(x))))
+    back = label('swatch', 3.2, 0.8, (0, 0.006, -0.45), (0, 0, 0), nx=12, ny=1, fn=lambda x, z: (0, -0.05 * math.sin(x * 2.3) * (0.4 - z), sag(x)))
+    back.data.flip_normals()
+    it.add(back)
+    it.add(tube([(-1.85, 0, 0.0), (-1.6, 0, sag(1.6) - 0.04)], 0.006, r, 4), tube([(1.85, 0, 0.0), (1.6, 0, sag(1.6) - 0.04)], 0.006, r, 4))
+
+
+@item(1.0)
+def banner_torn(it):   # one corner has let go
+    r = M('bn_rope', '#cfc7b2', 0.9)
+
+    def fn(x, z):
+        t = max(0.0, (x + 0.2) / 1.8)
+        a = -1.05 * t ** 1.3
+        px = x if x < -0.2 else -0.2 + (x + 0.2) * math.cos(a)
+        return (px - x + math.sin(a) * z * -0.6, -0.10 * math.sin(x * 2.6 + z * 2), -0.05 * (1 - ((x + 1.7) / 1.7 - 1) ** 2) + math.sin(a) * (x + 0.2 if x > -0.2 else 0))
+    for sgn in (0, 1):
+        o = label('banner_smriti' if sgn == 0 else 'swatch', 3.2, 0.8, (0, 0.006 * sgn, -0.45), nx=16, ny=4, fn=fn)
+        lib.delete_faces(o, lambda c, n: c.x + c.z * 0.1 > 1.16 + 0.11 * math.sin(c.z * 37) or (c.x > 0.35 and abs(c.z + 0.80 + (c.x - 0.35) * 1.0) < 0.05))
+        if sgn:
+            o.data.flip_normals()
+        it.add(o)
+    it.add(tube([(-1.85, 0, 0.0), (-1.6, 0, -0.06)], 0.006, r, 4))
+
+
+@item(1.0)
+def standee(it):
+    s = M('sd_alu', '#aeb2b5', 0.35, 0.85, dirt=0.3)
+    it.add(box((0.72, 0.16, 0.07), (0, 0.02, 0.035), s, 0.01), tube([(0, 0.06, 0.05), (0, 0.06, 1.72)], 0.008, s, 5), box((0.66, 0.02, 0.025), (0, 0.045, 1.72), s))
+    it.add(label('poster_smriti', 0.64, 1.62, (0, 0.03, 0.89), sub=(0, 0, 1, 1), ny=4, fn=lambda x, z: (0, 0.02 * math.cos(z * 1.9), 0)))
+    b = label('swatch', 0.64, 1.62, (0, 0.034, 0.89), ny=4, fn=lambda x, z: (0, 0.02 * math.cos(z * 1.9), 0))
+    b.data.flip_normals()
+    it.add(b)
+
+
+# ------------------------------------------------------------------------------------------------ papers
+def paper_sheet(key, x, y, a, seed, z=0.004, w=0.21, h=0.297):
+    R = random.Random(seed)
+    c, k = R.random() * 6.28, 0.35 + R.random() * 0.9
+    return label(key, w, h, (x, y, z), (-pi / 2, 0, a), nx=3, ny=3, fn=lambda px, pz: (0, -0.055 * k * max(0.0, (px * math.cos(c) + pz * math.sin(c)) * 6) ** 2 - 0.004 * abs(n3(px, pz, seed, 14)), 0))
+
+
+@item(1.0)
+def papers_a(it):
+    R = random.Random(21)
+    for k in range(11):
+        it.add(paper_sheet(('sheet_a', 'sheet_b', 'sheet_c')[k % 3], R.gauss(0, 0.62), R.gauss(0, 0.5), R.random() * 6.28, k, 0.004 + k * 0.0012))
+
+
+@item(1.0)
+def papers_b(it):
+    R = random.Random(35)
+    for k in range(6):
+        it.add(paper_sheet(('sheet_b', 'sheet_c', 'poster_missing', 'sheet_a')[k % 4], R.gauss(0, 0.42), R.gauss(0, 0.42), R.random() * 6.28, 40 + k, 0.004 + k * 0.0012))
+    it.add(paper_sheet('notebook', 0.3, -0.2, 0.6, 3, 0.014, 0.17, 0.24))
+
+
+@item(1.0)
+def newspaper(it):
+    it.add(paper_sheet('news', 0, 0, 0.3, 61, 0.006, 0.3, 0.4), paper_sheet('news', 0.16, 0.22, -0.5, 62, 0.004, 0.3, 0.4))
+
+
+@item(1.5)
+def books(it):
+    cs = ['#7a2422', '#254a78', '#2d5e3a', '#a88428', '#3a3a42']
+    pg = M('bk_pages', '#ddd2b4', 0.9, stain=0.3)
+    P = []
+    z = 0.0
+    R = random.Random(5)
+    for k in range(5):
+        h = 0.022 + R.random() * 0.025
+        m = M(f'bk_{k}', cs[k], 0.6, wear=0.4, wear_col='#cdbf9c', wear_metal=0)
+        b = [box((0.18, 0.245, 0.004), (0, 0, 0.002), m), box((0.18, 0.245, 0.004), (0, 0, h - 0.002), m), box((0.005, 0.245, h), (-0.089, 0, h / 2), m), box((0.17, 0.232, h - 0.007), (0.003, 0, h / 2), pg)]
+        P.append(move(lib.join(b, 'bk'), (R.uniform(-0.02, 0.02), R.uniform(-0.02, 0.02), z), (0, 0, R.uniform(-0.35, 0.35))))
+        z += h
+    it.add(*P)
+
+
+# ------------------------------------------------------------------------------------------------ police, medical
+@item(0.75)
+def police_barrier(it):
+    y = M('pb_yellow', '#e9b800', 0.5, stripes=((0, 2), 0.32, 0.5, '#16181b'), wear=0.5, dirt=0.5)
+    s = M('pb_steel', '#caa21a', 0.5, 0.2, wear=0.6, dirt=0.5)
+    P = [box((2.0, 0.03, 0.2), (0, 0, 0.38), y, 0.004)]
+    for x in (-0.9, 0.9):
+        for sy in (-1, 1):
+            P.append(tube([(x, sy * 0.3, 0.02), (x, 0, 1.08)], 0.018, s, 6))
+        P.append(tube([(x, -0.17, 0.47), (x, 0.17, 0.47)], 0.012, s, 5))
+        P.append(tube([(x, -0.31, 0.02), (x, -0.27, 0.02)], 0.024, s, 6))
+    P.append(tube([(-0.95, 0, 1.08), (0.95, 0, 1.08)], 0.02, s, 6))
+    P.append(box((1.9, 0.02, 0.44), (0, 0, 0.82), s, 0.004))
+    it.add(*P)
+    it.add(label('police', 1.86, 0.42, (0, -0.0115, 0.82)), label('police', 1.86, 0.42, (0, 0.0115, 0.82), (0, 0, pi)))
+
+
+@item(1.2)
+def cone(it):
+    o = M('cn_orange', '#e8480c', 0.6, stain=0.3, dirt=0.5)
+    w = M('cn_white', '#e8e8e2', 0.45, dirt=0.4)
+    it.add(box((0.36, 0.36, 0.03), (0, 0, 0.015), o, 0.01), lathe([(0.135, 0.03), (0.105, 0.2)], 14, o, cap=False), lathe([(0.105, 0.2), (0.079, 0.35)], 14, w, cap=False),
+           lathe([(0.079, 0.35), (0.053, 0.5)], 14, o, cap=False), lathe([(0.053, 0.5), (0.036, 0.6)], 14, w, cap=False), lathe([(0.036, 0.6), (0.022, 0.68), (0.0, 0.68)], 14, o, cap=False))
+
+
+def body_height(x, y, s=1.0):
+    """Height field of a person lying on the back: head at +y, feet at -y (1.72 m)."""
+    def blob(cx, cy, rx, ry, h):
+        q = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+        return h * max(0.0, 1 - q) ** 0.6
+    h = blob(0, 0.74, 0.10, 0.13, 0.21)
+    h = max(h, blob(0, 0.36, 0.23, 0.34, 0.235), blob(0, 0.02, 0.20, 0.26, 0.2))
+    for sx in (-1, 1):
+        h = max(h, blob(sx * 0.10, -0.36, 0.10, 0.48, 0.16), blob(sx * 0.12, -0.80, 0.055, 0.10, 0.235), blob(sx * 0.27, 0.18, 0.075, 0.42, 0.11))
+    return h * s
+
+
+def draped(mat, W, L, seed, nx=16, ny=34, slack=0.03, foot=0.0):
+    def fn(u, v):
+        x, y = (u - 0.5) * W, (v - 0.5) * L + foot
+        e = min(u, 1 - u, v, 1 - v)
+        # cloth hangs over the body: max filter of the body field, then fold noise
+        h = 0.0
+        for dx in (-0.07, 0, 0.07):
+            for dy in (-0.07, 0, 0.07):
+                h = max(h, body_height(x + dx, y + dy) - 0.25 * math.hypot(dx, dy))
+        h += slack * (0.5 + n3(x, y, seed, 7)) * (1 if h > 0.02 else 0.55) + 0.014 * n3(x, y, seed + 9, 19)
+        px = x + 0.05 * n3(y, 0, seed, 3.2) * (1 if u < 0.5 else -1) * abs(u - 0.5) * 2
+        return (px, y + 0.04 * n3(x, 0, seed + 3, 3), max(0.006, h if e > 0.001 else 0.006))
+    return sheet(nx, ny, fn, mat, smooth=85)
+
+
+@item(0.95)
+def body_sheet(it):
+    f = M('bs_sheet', '#d9d6cc', 0.92, var=0.07, dirt=0.45, stain=0.85, stain_col='#3a0906', weave=0.25, bevel=0.0)
+    s = M('bs_shoe', '#1c1c20', 0.7, dirt=0.5)
+    it.add(draped(f, 0.95, 1.75, 3.0, foot=0.10))
+    for sx in (-1, 1):
+        it.add(move(lathe([(0.0, 0.0), (0.045, 0.01), (0.043, 0.1), (0.032, 0.2), (0.0, 0.235)], 8, s, cap=False), (sx * 0.12, -0.84, 0.05), (0.2, sx * 0.3, 0), (1, 1.1, 1)))
+    it.add(label('bodytag', 0.05, 0.075, (0.165, -0.90, 0.12), (-0.6, 0, 0.3)))
+
+
+@item(0.9)
+def body_blanket(it):
+    f = M('bb_wool', '#6d2430', 0.95, color2='#3e4a63', var=0.12, scale=4, dirt=0.5, stripes=(1, 0.42, 0.16, '#c0a874'), weave=0.4, bevel=0.0)
+    it.add(draped(f, 1.0, 1.9, 8.0, foot=0.02, slack=0.045))
+
+
+@item(0.9)
+def body_bag(it):
+    f = M('bg_vinyl', '#2b3440', 0.36, var=0.05, dirt=0.3, dust=0.12, bevel=0.0, bump=0.12, bump_scale=16)
+    z = M('bg_zip', '#a7a9aa', 0.35, 0.8)
+    s = M('bg_strap', '#3b4149', 0.8)
+
+    def fn(u, v):
+        t = (u - 0.5) * 2
+        y = (v - 0.5) * 2.05
+        end = min(1.0, (1 - abs(v - 0.5) * 2) * 6)
+        prof = 0.16 + 0.07 * math.exp(-((y - 0.36) / 0.3) ** 2) + 0.04 * math.exp(-((y - 0.78) / 0.12) ** 2) + 0.035 * math.exp(-((y + 0.82) / 0.1) ** 2)
+        a = t * pi * 0.62
+        wd = 0.29 * (0.35 + 0.65 * end) * (1.1 if y > 0 else 0.92)
+        return (math.sin(a) * wd, y, max(0.0, (math.cos(a) + 0.37) / 1.37) * prof * end + 0.012 * n3(t * 2, y, 2, 6) + 0.004)
+    it.add(sheet(12, 26, fn, f, smooth=80))
+    it.add(tube([(0.012 * math.sin(k), -0.93 + k * 0.186, 0.0 + fn(0.5, 0.045 + k * 0.091)[2] + 0.004) for k in range(11)], 0.008, z, 4))
+    for y in (-0.55, 0.45):
+        for sx in (-1, 1):
+            it.add(tube([(sx * 0.27, y - 0.12, 0.05), (sx * 0.38, y - 0.08, 0.02), (sx * 0.38, y + 0.08, 0.02), (sx * 0.27, y + 0.12, 0.05)], 0.011, s, 4, fil=0.05))
+    it.add(label('bodytag', 0.05, 0.075, (0.1, -0.80, 0.215), (-1.1, 0, 0.2)))
+
+
+@item(0.8)
+def stretcher(it):
+    c = M('sr_canvas', '#c2601c', 0.85, stain=0.7, stain_col='#4a0d08', dirt=0.4, weave=0.35)
+    s = M('sr_alu', '#a8acb0', 0.35, 0.9, dirt=0.4)
+    P = [sheet(4, 12, lambda u, v: ((u - 0.5) * 0.5, (v - 0.5) * 1.85, 0.14 - 0.035 * math.sin(u * pi)), c, 0.006)]
+    for sx in (-1, 1):
+        P.append(tube([(sx * 0.25, -1.1, 0.145), (sx * 0.25, 1.1, 0.145)], 0.017, s, 7))
+        for y in (-0.6, 0.6):
+            P.append(tube([(sx * 0.25, y - 0.09, 0.14), (sx * 0.25, y - 0.07, 0.01), (sx * 0.25, y + 0.07, 0.01), (sx * 0.25, y + 0.09, 0.14)], 0.009, s, 5))
+    it.add(*P)
+
+
+@item(0.8)
+def cot(it):
+    s = M('ct_green', '#3c5a44', 0.5, 0.3, wear=0.5, dirt=0.4)
+    c = M('ct_canvas', '#77805f', 0.9, dirt=0.45, stain=0.45, weave=0.35)
+    p = M('ct_pillow', '#d5d1c5', 0.9, stain=0.4, stain_col='#4b140d')
+    P = [sheet(4, 12, lambda u, v: ((u - 0.5) * 0.72, (v - 0.5) * 1.9, 0.42 - 0.04 * math.sin(u * pi) * (0.6 + 0.4 * math.sin(v * pi))), c, 0.01)]
+    for sx in (-1, 1):
+        P.append(tube([(sx * 0.36, -0.96, 0.42), (sx * 0.36, 0.96, 0.42)], 0.016, s, 6))
+    for y in (-0.7, 0.0, 0.7):
+        P.append(tube([(-0.34, y - 0.12, 0.0), (0.36, y + 0.0, 0.41)], 0.012, s, 5))
+        P.append(tube([(0.34, y - 0.12, 0.0), (-0.36, y + 0.0, 0.41)], 0.012, s, 5))
+    pl = box((0.46, 0.3, 0.10), (0, 0.74, 0.46), p, 0.045, (0.05, 0, 0.08), 3)
+    it.add(*P, pl)
+
+
+@item(0.8)
+def iv_stand(it):
+    s = M('iv_steel', '#c5c9cc', 0.25, 0.95, dirt=0.2)
+    b = M('iv_bag', '#cfe0dc', 0.25, var=0.05, dirt=0.1)
+    r = M('iv_red', '#7a0f0c', 0.3)
+    P = [tube([(0, 0, 0.08), (0, 0, 1.85)], 0.011, s, 6), tube([(-0.12, 0, 1.79), (-0.12, 0, 1.85), (0.12, 0, 1.85), (0.12, 0, 1.79)], 0.006, s, 5)]
+    for k in range(5):
+        a = k * 2 * pi / 5
+        P.append(tube([(0, 0, 0.1), (0.27 * math.cos(a), 0.27 * math.sin(a), 0.045)], 0.012, s, 5))
+        P.append(cyl(0.022, 0.018, (0.27 * math.cos(a), 0.27 * math.sin(a), 0.022), M('iv_wheel', '#1a1a1c', 0.6), 'X', 8))
+    P.append(box((0.10, 0.028, 0.2), (-0.12, 0, 1.68), b, 0.012))
+    P.append(box((0.10, 0.028, 0.17), (0.12, 0, 1.69), r, 0.012))
+    P.append(tube([(-0.12, 0, 1.58), (-0.1, -0.03, 1.2), (-0.02, -0.06, 0.7), (0.1, -0.1, 0.35), (0.25, -0.2, 0.02)], 0.0035, b, 4))
+    it.add(*P)
+
+
+@item(0.2)
+def tent(it):          # triage tent 3.6 x 3.6 m, open front (-Y), walls on three sides
+    s = M('tn_pole', '#c9cdcf', 0.35, 0.85, dirt=0.3)
+    c = M('tn_cloth', '#dfe0d6', 0.85, var=0.06, dirt=0.4, stain=0.4, stain_col='#8b7a5a', weave=0.25, bevel=0.0)
+    W, H = 1.8, 2.1
+    P = []
+    for x in (-W, W):
+        for y in (-W, W):
+            P.append(tube([(x, y, 0), (x, y, H)], 0.022, s, 6))
+    P.append(tube([(0, -W, H + 0.62), (0, W, H + 0.62)], 0.018, s, 6))
+    for y in (-W, W):
+        P.append(tube([(-W, y, H), (0, y, H + 0.62), (W, y, H)], 0.018, s, 6))
+    P.append(sheet(12, 8, lambda u, v: ((lambda x, y: (x, y, H + 0.03 + 0.62 * (1 - abs(x) / (W + 0.1)) - 0.05 * math.sin(v * pi) * math.sin(min(1, abs(x) / W) * pi) + 0.01 * n3(x, y, 0, 4)))((u - 0.5) * 2 * (W + 0.1), (v - 0.5) * 2 * (W + 0.1))), c, 0.006, 50))
+
+    def wall(x0, y0, x1, y1, seed, rip=False):
+        L = math.hypot(x1 - x0, y1 - y0)
+        nx, ny = -(y1 - y0) / L, (x1 - x0) / L
+        def fn(u, v):
+            d = 0.05 * math.sin(u * 26) * (1 - v) + 0.07 * n3(u * 3, v * 2, seed, 1.0) * (1 - v)
+            lift = 0.5 * max(0.0, u - 0.6) * (1 - v) if rip else 0
+            return (x0 + (x1 - x0) * u + nx * (d + lift), y0 + (y1 - y0) * u + ny * (d + lift), 0.02 + lift * 0.8 + v * (H - 0.02))
+        return sheet(18, 5, fn, c, 0.005, 70)
+    P += [wall(-W, W, W, W, 1.0), wall(-W, -W, -W, W, 2.0), wall(W, W, W, -W, 3.0, True)]
+    P.append(sheet(16, 1, lambda u, v: ((u - 0.5) * 2 * (W + 0.1), -W - 0.1 + 0.01 * math.sin(u * 60), H - 0.22 * (1 - v) + 0.02 * abs(math.sin(u * 25)) * (1 - v)), c, 0.004))
+    it.add(*P)
+    it.add(label('triage', 1.5, 0.34, (0, -W - 0.13, H + 0.12)))
+
+
+@item(0.7)
+def speaker(it):
+    b = M('sp_black', '#17181a', 0.6, wear=0.5, wear_col='#8a7a62', wear_metal=0, dirt=0.4, dust=0.4)
+    g = M('sp_grille', '#26282b', 0.5, 0.6, bump=0.6, bump_scale=420)
+    c = M('sp_cone', '#0d0d0e', 0.75)
+    it.add(box((0.46, 0.42, 0.78), (0, 0, 0.39), b, 0.015), box((0.40, 0.02, 0.70), (0, -0.212, 0.39), g, 0.006), lathe([(0.17, 0), (0.15, 0.012), (0.05, -0.02), (0.0, -0.01)], 18, c, (0, -0.222, 0.26), axis='Y', cap=False),
+           *[box((0.02, 0.12, 0.04), (sx * 0.232, 0, 0.6), M('sp_h', '#3a3c40', 0.4, 0.7), 0.006) for sx in (-1, 1)])
+
+
+@item(0.7)
+def bunting(it):       # 5 m of festival flags, origin at the middle of the rope line (y = 0)
+    cs = ['#d8341c', '#f0b21a', '#1f8a4c', '#2360a8', '#e8e4d6', '#c2308a']
+    r = M('bu_rope', '#d8d0bc', 0.9)
+    P = [tube([(-2.5 + k * 0.5, 0, -0.32 * (1 - ((k - 5) / 5) ** 2)) for k in range(11)], 0.005, r, 3)]
+    for k in range(18):
+        x = -2.37 + k * 0.279
+        z = -0.32 * (1 - (x / 2.5) ** 2)
+        m = M(f'bu_{k % 6}', cs[k % 6], 0.8, var=0.08, bevel=0.0)
+        s = math.sin(k * 2.1) * 0.05
+        o = lib.new_obj('f', [(x - 0.1, 0, z), (x + 0.1, 0, z), (x + 0.02, s, z - 0.24), (x - 0.1, 0.004, z), (x + 0.1, 0.004, z), (x + 0.02, s + 0.004, z - 0.24)], [(0, 1, 2), (5, 4, 3)], m)
+        P.append(o)
+    it.add(*P)
+
+
+@item(0.8)
+def tape(it):          # 4 m of police tape, sagging, twisted; ends at x = ±2, origin at the ends' height
+    for k in range(2):
+        fn = lambda x, z: (0, 0.03 * math.sin(x * 3.1 + 0.6) + z * 0.5 * math.sin(x * 2.2), -0.16 * (1 - (x / 2) ** 2))
+        o = label('tape', 4.0, 0.075, (0, 0.002 * k, 0), nx=20, fn=fn)
+        if k:
+            o.data.flip_normals()
+        it.add(o)
+
+
+@item(0.7)
+def pallet(it):
+    w = M('pl_wood', '#a07c50', 0.9, color2='#7a6244', var=0.14, scale=5, dirt=0.5, stain=0.3, bevel=0.003)
+    P = [box((1.1, 0.1, 0.022), (0, -0.45 + k * 0.15, 0.125), w, 0.003) for k in range(7)] + [box((0.09, 1.0, 0.09), (x, 0, 0.065), w, 0.003) for x in (-0.5, 0, 0.5)] + [box((1.1, 0.1, 0.02), (0, y, 0.01), w) for y in (-0.45, 0, 0.45)]
+    it.add(*P)
+
+
+@item(0.6)
+def planks(it):
+    w = M('pl_wood', '#a07c50', 0.9)
+    R = random.Random(3)
+    it.add(*[move(box((1.4 + R.random() * 0.8, 0.14, 0.025), (0, 0, 0), w, 0.003), (R.uniform(-0.2, 0.2), R.uniform(-0.3, 0.3), 0.013 + k * 0.024), (0, 0, R.uniform(-0.6, 0.6))) for k in range(5)])
+
+
+@item(1.2)
+def bottle(it):
+    b = M('bo_pet', '#a9c9d6', 0.12, var=0.05, dirt=0.15)
+    c = M('bo_cap', '#1c5fae', 0.4)
+    o = lib.join([lathe([(0.0, 0.0), (0.033, 0.002), (0.035, 0.03), (0.032, 0.09), (0.035, 0.12), (0.034, 0.17), (0.014, 0.215), (0.013, 0.228)], 12, b, cap=False), cyl(0.016, 0.02, (0, 0, 0.236), c, segs=10)], 'b')
+    it.add(move(o, (0, 0.12, 0.035), (pi / 2, 0, 0)))
+
+
+@item(1.0)
+def lathi(it):
+    it.add(tube([(-0.75, 0, 0.018), (0.75, 0.04, 0.018)], 0.016, M('la_cane', '#b98a4a', 0.55, var=0.12), 8))
+
+
+# ------------------------------------------------------------------------------------------------ Poly Haven scans
+@item(0.9)
+def cardbox(it):
+    it.add(ph('cardboard_box_01', 260, size=(0.52, 0.44, 0.38)))
+
+
+@item(0.9)
+def trashbag(it):
+    it.add(ph('trashbag', 420, height=0.62))
+
+
+@item(0.75)
+def jersey(it):
+    it.add(ph('concrete_road_barrier', 260, size=(1.9, 0.52, 0.86)))
+
+
+@item(0.7)
+def jersey_plain(it):
+    it.add(ph('concrete_road_barrier_02', 240, size=(1.9, 0.5, 0.88)))
+
+
+@item(1.0)
+def tyre(it):
+    o = ph('old_tyre', 600, centre=True)
+    d = o.dimensions
+    if d.z > d.x * 0.6 or d.z > d.y * 0.6:
+        ax = 'X' if d.y < d.x else 'Y'
+        o.data.transform(Matrix.Rotation(pi / 2, 4, ax))
+    s = 0.64 / max(o.dimensions)
+    mn = min(v.co.z for v in o.data.vertices)
+    it.add(move(o, (0, 0, -mn), scale=0.64 / max(max(v.co.x for v in o.data.vertices) - min(v.co.x for v in o.data.vertices), 0.01)))
+
+
+@item(0.8)
+def barrel_red(it):
+    it.add(ph('Barrel_01', 640, height=0.88))
+
+
+@item(0.8)
+def barrel_blue(it):
+    it.add(ph('barrel_03', 640, height=0.88))
+
+
+@item(0.9)
+def lpg(it):
+    it.add(ph('small_lpg_tank', 700, height=0.68))
+
+
+@item(0.7)
+def wheelchair(it):
+    it.add(ph('wheelchair_01', 1500))
+
+
+@item(1.0)
+def wetfloor(it):
+    it.add(ph('WetFloorSign_01', 160))
+
+
+@item(1.0)
+def small_gen(it):
+    it.add(ph('portable_generator', 1500, height=0.52))
+
+
+@item(0.8)
+def handtruck(it):
+    it.add(ph('hand_truck', 600))
+
+
+@item(1.1)
+def extinguisher(it):
+    o = ph('korean_fire_extinguisher_01', 900)      # without its plinth
+    lib.delete_faces(o, lambda c, n: c.z < 0.112 or (c.z < 0.2 and math.hypot(c.x, c.y) > 0.1))
+    it.add(move(o, (0, 0, -0.105)))
+
+
+@item(0.7)
+def crutches(it):
+    it.add(ph('vintage_crutches_01', 260))
+
+
+@item(0.36)
+def coveredcar(it):
+    it.add(ph('covered_car', 1400, recolor=('grey', '#8d99a3', 5.0)))
+
+
+@item(0.8)
+def trashcan(it):
+    it.add(ph('metal_trash_can', 800, keep=lambda o: 'rust' not in o.name and 'lid' not in o.name, height=0.8))
+    it.add(move(ph('metal_trash_can', 260, keep=lambda o: 'rust' not in o.name and 'lid' in o.name), (0.55, -0.25, 0.0), (0.12, 0, 0.6)))
+
+
+@item(0.8)
+def floodlight(it):
+
+    s = M('fl_yellow', '#e0b000', 0.45, wear=0.4, dirt=0.4)
+    d = M('fl_dark', '#1b1c1e', 0.5, 0.4)
+    g = M('fl_glass', '#dfe4e6', 0.1, var=0.02, dirt=0.1)
+    P = [tube([(0, 0, 0.45), (0, 0, 1.75)], 0.018, s, 7), tube([(-0.42, 0, 1.75), (0.42, 0, 1.75)], 0.016, s, 6), cyl(0.03, 0.06, (0, 0, 1.0), d, segs=8), cyl(0.034, 0.07, (0, 0, 0.5), d, segs=8)]
+    for k in range(3):
+        a = pi / 2 + k * 2 * pi / 3
+        P.append(tube([(0, 0, 0.62), (0.42 * math.cos(a), 0.42 * math.sin(a), 0.015)], 0.013, s, 6))
+        P.append(tube([(0, 0, 0.3), (0.24 * math.cos(a), 0.24 * math.sin(a), 0.27)], 0.008, s, 5))
+    for x in (-0.28, 0.28):
+        P.append(move(lib.join([box((0.32, 0.1, 0.24), (0, 0, 0), d, 0.012), box((0.28, 0.012, 0.2), (0, -0.052, 0), g), *[box((0.012, 0.03, 0.22), (-0.13 + k * 0.052, 0.062, 0), d) for k in range(6)], box((0.36, 0.02, 0.02), (0, -0.05, 0.125), s)], 'h'), (x, -0.02, 1.86), (0.22, 0, 0)))
+    P.append(tube([(0.02, 0.03, 1.7), (0.05, 0.05, 1.1), (0.03, 0.05, 0.5), (0.25, 0.25, 0.012), (0.6, 0.4, 0.012), (0.85, 0.25, 0.012)], 0.007, d, 4))
+    it.add(*P)
