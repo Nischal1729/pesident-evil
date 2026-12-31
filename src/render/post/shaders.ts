@@ -573,8 +573,7 @@ uniform sampler2D tSrc; uniform sampler2D tBloom; uniform sampler2D tDirt;
 uniform vec2 uPx; uniform float uAspect; uniform float uTime;
 uniform vec4 uLens;   // bloom, dirt, sharpen, chroma
 uniform vec4 uFeel;   // hit, low health, vignette, grain
-uniform float uExposure; uniform vec4 uEye; // camera position, exposure under a roof
-${GRID_GLSL}
+uniform float uExposure; uniform sampler2D tEye; // adapted exposure (EYE_FRAG)
 uniform vec3 uSlope; uniform vec3 uOffset; uniform vec3 uPower; uniform float uSat; uniform vec3 uShadow; uniform vec3 uHigh;
 uniform vec3 uFade;   // screen fade colour × amount (unused = 0)
 ${DEC_GLSL}
@@ -624,10 +623,7 @@ void main() {
     c += b * uLens.x * ( 1.0 + uLens.y * textureLod( tDirt, vUv, 0.0 ).r );
   #endif
   float vig = 1.0 - uFeel.z * smoothstep( 0.18, 1.0, r2 );
-  // the eye adapts under a roof: how much sky does the camera see?
-  vec3 gq = abs( ( uEye.xyz - uGridMin.xyz ) * uGridInv.xyz - 0.5 );
-  float roof = uGridMin.w > 0.5 && max( gq.x, max( gq.y, gq.z ) ) < 0.49 ? smoothstep( 0.34, 0.03, gridTap( uEye.xyz, 0.0 ).a ) : 0.0;
-  c *= uExposure * vig * mix( 1.0, uEye.w, roof );
+  c *= uExposure * vig * texelFetch( tEye, ivec2( 0 ), 0 ).r;
   c = agx( c );
   float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
   c *= mix( uShadow, uHigh, smoothstep( 0.12, 0.72, l ) );
@@ -645,6 +641,31 @@ void main() {
   #else
     o = vec4( c, dot( c, vec3( 0.299, 0.587, 0.114 ) ) ); // luma for FXAA
   #endif
+}`;
+
+/**
+ * The eye: one texel holding the exposure it has settled on. 48 taps of the picture (moved every frame) give its mean log
+ * brightness, the middle counts more; blending with the texel's old value makes it take its time.
+ */
+export const EYE_FRAG = /* glsl */ `
+uniform sampler2D tSrc;
+uniform vec4 uEye;  // share of the new value, brightness that needs no correction (log2), lowest and highest correction (log2)
+uniform vec2 uJit;
+${DEC_GLSL}
+out vec4 o;
+void main() {
+  float s = 0.0, n = 0.0;
+  for ( int y = 0; y < 6; y ++ ) for ( int x = 0; x < 8; x ++ ) {
+    vec2 uv = ( vec2( x, y ) + uJit ) / vec2( 8.0, 6.0 ), q = uv - 0.5;
+    vec3 c = textureLod( tSrc, uv, 0.0 ).rgb;
+    #ifdef ENCODED
+      c = decT( c );
+    #endif
+    float w = exp( -3.5 * dot( q, q ) );
+    s += w * log2( clamp( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ), 5e-4, 6.0 ) ); n += w;
+  }
+  s /= n;
+  o = vec4( exp2( clamp( 0.65 * ( uEye.y - s ), uEye.z, uEye.w ) ), s, 0.0, uEye.x );
 }`;
 
 /** FXAA (4 + 5 taps) on the display-encoded image with luma in alpha: the cheap path without temporal AA. */

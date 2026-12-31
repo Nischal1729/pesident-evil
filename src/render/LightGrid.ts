@@ -104,7 +104,11 @@ out vec4 o;
 void main() {
   ivec2 p = ivec2( gl_FragCoord.xy ) + ivec2( uY % ${COLS}, uY / ${COLS} ) * ivec2( ${NX}, ${NZ} );
   vec4 c = texelFetch( tA, p, 0 );
-  if ( uLamp == 0 ) { c *= uScale; o = vec4( c.rgb * 0.5 + 0.5, c.a ); }
+  if ( uLamp == 0 ) {
+    c *= uScale;
+    // light that has bounced: what enters a half-closed place meets walls again and again (sum of 0.55^n of the closed share)
+    o = vec4( c.rgb * 0.5 + 0.5, c.a / ( 1.0 - 0.55 * ( 1.0 - min( c.a, 1.0 ) ) ) );
+  }
   else o = c.r > 1e-4 ? vec4( sqrt( min( c.r / 4.0, 1.0 ) ), c.gb / c.r * 0.5 + 0.5, c.a / c.r ) : vec4( 0.0, 0.5, 0.5, 0.0 );
 }`;
 
