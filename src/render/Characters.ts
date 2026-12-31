@@ -21,7 +21,7 @@ export class WeaponModels {
       const file = id === 'bat' ? 'cricket_bat' : id;
       const g = await assets.gltf(`${import.meta.env.BASE_URL}models/weapons/${file}.glb`);
       if (g) {
-        g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; } });
+        g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = o.receiveShadow = true; } });
         this.src.set(id, g.scene);
       }
     }));

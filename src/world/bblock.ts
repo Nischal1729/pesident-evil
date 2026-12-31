@@ -1141,7 +1141,7 @@ function buildBEInterior(kit: WorldKit): void {
   // see-through glazing (entrance wall + hall windows), always drawn: one transparent mesh
   if (glass.vertexCount && beGlassMat) {
     const gm = new THREE.Mesh(glass.toGeometry(), beGlassMat);
-    gm.name = 'be:glass'; gm.renderOrder = 1; gm.matrixAutoUpdate = false; gm.updateMatrix();
+    gm.name = 'be:glass'; gm.renderOrder = 1; gm.receiveShadow = true; gm.matrixAutoUpdate = false; gm.updateMatrix();
     kit.group.add(gm);
   }
 }

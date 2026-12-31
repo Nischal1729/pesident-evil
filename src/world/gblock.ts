@@ -123,7 +123,7 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
     { // clear glass: one see-through pane, so that the lobby reads through it
       const g = new GeoBuffer(); g.wallQuad(east.at(a, -D), east.at(b, -D), B, H - 0.05, undefined, 1, true);
       const gm = new THREE.Mesh(g.toGeometry(), new THREE.MeshStandardMaterial({ color: 0x51605e, transparent: true, opacity: 0.3, roughness: 0.05, metalness: 0.25, depthWrite: false, side: THREE.DoubleSide }));
-      gm.name = 'gblock:glass'; gm.matrixAutoUpdate = false; gm.updateMatrix(); kit.group.add(gm);
+      gm.name = 'gblock:glass'; gm.receiveShadow = true; gm.matrixAutoUpdate = false; gm.updateMatrix(); kit.group.add(gm);
     }
     for (const u of [a + 1.5, b - 1.5]) east.box('metal', u, -D + 0.03, B, H - 0.05, 0.05, 0.05, C.steel);
     east.box('paint', m, -D + 0.1, B + 2.45, B + 2.62, b - a - 0.3, 0.16, col('#cfc8b8')); // sliding door gear
