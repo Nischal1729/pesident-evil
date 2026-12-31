@@ -229,7 +229,7 @@ export class WorldKit {
       case 'kerb': m = new THREE.MeshStandardMaterial({ map: kerbTexture(), roughness: 0.82, vertexColors: true }); break;
       case 'emissive': {
         const em = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x333333, emissive: new THREE.Color(1.0, 0.86, 0.62), emissiveIntensity: 0 });
-        this.updatables.push(() => { em.emissiveIntensity = worldUniforms.uNight.value * 5; });
+        this.updatables.push(() => { em.emissiveIntensity = worldUniforms.uNight.value * 5 * worldUniforms.uPower.value; });
         m = em;
         break;
       }
@@ -261,7 +261,7 @@ export class WorldKit {
     tex.generateMipmaps = true;
     if (this.signGlow.vertexCount) {
       const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.35, roughness: 0.45, metalness: 0.05, emissive: new THREE.Color(0xffffff), emissiveMap: tex, emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      this.updatables.push(() => { mat.emissiveIntensity = worldUniforms.uNight.value * 0.75; });
+      this.updatables.push(() => { mat.emissiveIntensity = worldUniforms.uNight.value * 0.75 * worldUniforms.uPower.value; });
       const m = new THREE.Mesh(this.signGlow.toGeometry(), mat);
       m.name = 'signs:glow'; m.receiveShadow = true;
       this.group.add(m);

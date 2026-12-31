@@ -6,10 +6,12 @@ import { weatherMap } from '../render/sky/weather';
 import { DOME_FRAG, DOME_VERT } from '../render/sky/dome';
 import { FarShadow } from '../render/FarShadow';
 import { LightGrid } from '../render/LightGrid';
+import { Rain } from '../render/Rain';
 import { StaticScene } from '../render/StaticScene';
 import { syncWorldLight, wl, worldLightUniforms } from '../render/worldLight';
 import { LOOKS, newKey, sampleKeys, sunAt, type Key, type LookName } from '../render/sky/keys';
-import { lampLights, worldUniforms } from './materials';
+import { lampLights, syncPower, worldUniforms } from './materials';
+import { lightPool } from '../render/LightPool';
 import { liftY } from './terrain';
 
 const smooth = THREE.MathUtils.smoothstep;
@@ -187,6 +189,7 @@ export class Sky {
   /** Applies the colour script for the current time, weather and power. */
   private apply(): void {
     this.dirty = false;
+    syncPower();
     const L = this.look ? LOOKS[this.look] : null;
     const k = L ? L.key : sampleKeys(this.t, this.key);
     const [el, az] = L ? L.sun : sunAt(this.t);
@@ -336,13 +339,16 @@ export class Sky {
     wl[24] = frame.no % 16; wl[27] = frame.taa ? 1 : 0;
     wl[26] = 0.011 + 0.02 * Math.min(1, this.mist + this.rain) + 0.006 * frame.night; // hazier air, softer edge
     if (this.dirty || this.photoVersion !== this.photos.version) this.apply();
+    lightPool.commit(camera);
     this.worldLight();
+    this.rainFx?.update(camera as THREE.PerspectiveCamera, this.rain, this.hemi.color, this.sun.color);
     this.uniforms.uCamAlt.value = camera.position.y;
   }
 
   private world: StaticScene | null = null;
   private far: FarShadow | null = null;
   private grid: LightGrid | null = null;
+  private rainFx: Rain | null = null;
   private readonly farSize: number;
   private readonly tmp = new THREE.Vector3();
   /** Light volumes and the campus-wide shadow map. Built from the scene on first use: the world must be complete by then. */
@@ -352,6 +358,7 @@ export class Sky {
       if (this.world.outer.length) {
         this.far = new FarShadow(this.renderer, this.world, this.farSize);
         const lamps = lampLights().map((p) => ({ x: p.x, y: p.y + liftY(p.x, p.z), z: p.z }));
+        this.rainFx = new Rain(this.renderer, this.scene, this.world, this.farSize >= 4096 ? 2 : this.farSize >= 2048 ? 1 : 0);
         this.grid = new LightGrid(this.renderer, this.world, lamps);
       }
     }

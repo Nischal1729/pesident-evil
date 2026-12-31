@@ -21,6 +21,18 @@ export const worldUniforms = {
   uPower: { value: 1 },
 };
 
+const powered: { m: THREE.MeshBasicMaterial; c: THREE.Color }[] = [];
+/** Registers an unlit panel (ceiling light, screen) that goes dark when the campus loses power. */
+export function mainsPowered<T extends THREE.MeshBasicMaterial>(m: T): T { powered.push({ m, c: m.color.clone() }); return m; }
+let lastPower = 1;
+/** Sky calls this when the power has changed. */
+export function syncPower(): void {
+  const p = worldUniforms.uPower.value;
+  if (p === lastPower) return;
+  lastPower = p;
+  for (const { m, c } of powered) m.color.copy(c).multiplyScalar(0.02 + 0.98 * p);
+}
+
 export interface PBRSet { map: THREE.Texture | null; normalMap: THREE.Texture | null; arm: THREE.Texture | null }
 
 /** World material detail level (QualityProfile.materialDetail): 0 low, 1 medium, 2 high. Set by Engine. */

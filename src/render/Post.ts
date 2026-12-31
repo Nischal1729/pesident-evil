@@ -366,7 +366,7 @@ export class Post {
       const p = v.uFlPos.value as THREE.Vector4;
       this.flDir.set(this.flDir.x - p.x, this.flDir.y - p.y, this.flDir.z - p.z).normalize();
       (v.uFlDir.value as THREE.Vector4).set(this.flDir.x, this.flDir.y, this.flDir.z, Math.cos(fl.angle));
-      (v.uFlCol.value as THREE.Color).copy(fl.color).multiplyScalar(fl.intensity * 0.08);
+      (v.uFlCol.value as THREE.Color).copy(fl.color).multiplyScalar(fl.intensity * 0.04);
     }
     v.uDynN.value = frame.dynCount;
     v.uGrid.value = frame.grid.tex;

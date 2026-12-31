@@ -12,6 +12,7 @@ import type { CtrlMsg, StartSurvivor } from '../net/protocol';
 import { CampusBuilder, type CampusBuild } from '../world/Campus';
 import { loadWorldTextures, worldUniforms } from '../world/materials';
 import { Sky } from '../world/Sky';
+import { Flashlights } from '../render/Flashlights';
 import { TreeSystem } from '../world/trees';
 import { GATES, GLOBE_POS, MAIN_GATE_PORTAL, STATIONS } from '../world/layout';
 import { Post } from '../render/Post';
@@ -61,6 +62,7 @@ export class Game {
   q: QualityProfile = QUALITY[this.settings.quality];
   assets = new Assets();
   sky!: Sky;
+  private torches!: Flashlights;
   campus!: CampusBuild;
   post!: Post;
   rig!: CameraRig;
@@ -183,6 +185,7 @@ export class Game {
     this.menu.setProgress(0.85, 'Lighting…');
     this.sky = new Sky(this.engine.renderer, this.engine.scene, this.q.shadowMapSize, this.q.shadowDistance, { low: 4, medium: 6, high: 8, ultra: 10 }[this.settings.quality], { low: 0.35, medium: 0.42, high: 0.5, ultra: 0.6 }[this.settings.quality]);
     this.sky.setTime(0.02);
+    this.torches = new Flashlights(this.engine.scene, this.q);
     this.post = new Post(this.engine.renderer, this.engine.scene, this.engine.camera, this.q);
     this.engine.onResize = (w, h) => this.post.setSize(w, h);
     this.engine.resize();
@@ -733,6 +736,7 @@ export class Game {
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
       this.rig.update(dt, pp, this.input.yaw, this.input.pitch, p === me && p.aiming && !p.downed, sprinting, p.downed);
+      this.torches.update(w, e.camera, dt);
       this.updateGates(dt, w);
       this.updatePickups(dt, w);
       this.audio.update(dt, w, e.camera);
@@ -748,6 +752,7 @@ export class Game {
       if (this.preview) this.previewCamera(); else this.menuCamera(this.menuT);
       this.sky.follow(this.engine.camera.position);
       this.setTime(0.06);
+      this.torches.update(null, this.engine.camera, dt);
       this.fx?.update(dt);
       this.sky.prepare(this.engine.camera);
       this.post.render(dt, 0);

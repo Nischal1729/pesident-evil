@@ -148,10 +148,16 @@ if ( uWl[ 0 ].w > 0.001 ) {
   roughnessFactor = mix( roughnessFactor, min( roughnessFactor, 0.34 ), damp );
   roughnessFactor = mix( roughnessFactor, 0.05, pud );
   // rain rings on the puddles
-  vec2 rc = floor( wlP.xz * 3.0 ), rf = fract( wlP.xz * 3.0 ) - 0.5;
-  float rh = wlHash( rc ), rt = fract( uWl[ 1 ].w * ( 0.9 + rh * 0.7 ) + rh * 7.0 ), rd = length( rf ) - rt * 0.45;
-  float ring = sin( clamp( rd * 40.0, - 3.14, 3.14 ) ) * ( 1.0 - rt ) * smoothstep( 0.35, 0.7, wet ) * step( length( rf ), 0.5 );
-  vec3 upN = normalize( vec3( rf * ring * 0.55, 1.0 ).xzy );
+  vec2 rn = vec2( 0.0 );
+  float rk = smoothstep( 0.35, 0.7, wet ) * flat_ * smoothstep( 14.0, 5.0, vViewPosition.z );
+  if ( rk > 0.0 ) for ( int i = 0; i < 2; i ++ ) { // two layers of cells, each with one drop at a new place every cycle
+    vec2 q = wlP.xz * ( i == 0 ? 5.3 : 7.9 ) + float( i ) * 0.37, rc = floor( q );
+    float rh = wlHash( rc + float( i ) * 31.0 ), ph = uWl[ 1 ].w * ( 1.1 + rh * 0.8 ) + rh * 7.0, rt = fract( ph ), rs = wlHash( rc + floor( ph ) * 1.7 );
+    vec2 rf = q - rc - 0.35 - 0.3 * vec2( rs, fract( rs * 17.3 ) );
+    float rl = length( rf ), rd = ( rl - rt * 0.34 ) * 34.0;
+    rn += rf / max( rl, 1e-3 ) * ( sin( clamp( rd, - 3.14, 3.14 ) ) * ( 1.0 - rt ) * ( 1.0 - rt ) * step( 0.35, rs ) );
+  }
+  vec3 upN = normalize( vec3( rn * rk * 0.16, 1.0 ).xzy );
   normal = normalize( mix( normal, ( viewMatrix * vec4( upN, 0.0 ) ).xyz, max( pud, damp * flat_ * 0.35 ) ) );
 }
 `;
