@@ -171,7 +171,11 @@ export class Post {
   compileAsync(): Promise<unknown> {
     this.dofPasses();
     const all = [this.pDof, this.pDofMix, this.pSsr, this.pSsrBlur, this.pZ, this.pFx, this.pBlur, this.pComb, this.pTaa, this.pB0, this.pBd, this.pBu, this.pFinal, this.pFxaa, this.pEasu].filter((p): p is Pass => !!p);
-    return Promise.all(all.map((p) => p.compile(this.renderer)));
+    // the colour space of the target is part of the program: only the last pass draws to the canvas
+    const r = this.renderer, last = this.pEasu ?? this.pFxaa ?? this.pFinal, prev = r.getRenderTarget();
+    const jobs = all.map((p) => { r.setRenderTarget(p === last ? null : this.sceneRT); return p.compile(r); });
+    r.setRenderTarget(prev);
+    return Promise.all(jobs);
   }
 
   /** CSS pixels (as the engine reports them). */

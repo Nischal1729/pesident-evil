@@ -214,7 +214,7 @@ export class Game {
     // The outline's mask pass draws only the selection layer. Without the lights on it, the renderer's light state
     // changes twice a frame, and every lit material redoes its program lookup in the next main pass.
     this.engine.scene.traverse((o) => { if ((o as THREE.Light).isLight) o.layers.enable(this.post.outline.selection.layer); });
-    this.warmShaders();
+    await this.warmShaders();
     this.menu.setProgress(1, 'Ready');
     this.state = 'menu';
     this.menu.show('main');
@@ -251,7 +251,7 @@ export class Game {
    * only the selection layer, which holds no lights. The stand-in materials are never disposed: their programs stay
    * referenced after the last corpse's private material is disposed, so the next death does not recompile.
    */
-  private warmShaders(): void {
+  private async warmShaders(): Promise<void> {
     const { renderer, scene, camera } = this.engine;
     const warm = new THREE.Group();
     const outlined: THREE.Object3D[] = [];
@@ -275,8 +275,10 @@ export class Game {
     scene.add(warm);
     this.grenades.prewarm(true);
     renderer.setRenderTarget(this.post.composer.inputBuffer);
-    renderer.compile(scene, camera);
+    // hand every program to the driver at once, then wait without blocking the page (KHR_parallel_shader_compile)
+    const compiled = renderer.compileAsync(scene, camera);
     renderer.setRenderTarget(null);
+    await Promise.all([compiled, this.post.compileAsync()]);
     const culled: THREE.Object3D[] = [];
     scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
     for (const o of outlined) this.post.outline.selection.add(o);

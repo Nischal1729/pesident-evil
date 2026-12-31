@@ -110,6 +110,7 @@ export class Sky {
     scene.fog = this.fog;
     frame.sun = this.sun;
     this.pmrem = new THREE.PMREMGenerator(renderer);
+    this.updateEnv(); // whether a scene has reflections is part of every program: without this the warm-up compiled each one twice
   }
 
   setShadowDistance(d: number): void {
