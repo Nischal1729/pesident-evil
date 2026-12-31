@@ -4,7 +4,7 @@ import type { SurfaceKind } from '../core/Events';
 import type { QualityProfile } from '../core/Settings';
 import { StaticCollision } from '../sim/Collision';
 import { distToSegment, pointInPoly, polylineToStrip, rng, samplePolyline } from './geom';
-import { AREAS, BUILDINGS, BUS_ROUTE, BUS_WAY_OUT, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
+import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
 import { liftY } from './terrain';
@@ -1554,7 +1554,7 @@ class Dresser {
       const isAuto = R() < 0.6;
       const fw = this.footprint(isAuto ? 'auto' : 'car')!;
       const off = base + kerbSide * (sKerb - fw.w / 2);
-      { const [x, z] = at(t, off); if (BUS_WAY_OUT.some((q, i) => i > 0 && distToSegment(x, z, BUS_WAY_OUT[i - 1][0], BUS_WAY_OUT[i - 1][1], q[0], q[1]) < 4.2)) { R(); continue; } }
+      { const [x, z] = at(t, off); if (BUS_AWAY.some((q, i) => i > 0 && distToSegment(x, z, BUS_AWAY[i - 1][0], BUS_AWAY[i - 1][1], q[0], q[1]) < 4.2)) { R(); continue; } }
       const yaw = heading(far ? 1 : -1) + (R() - 0.5) * 0.25;
       if (isAuto) auto(t, off, yaw, { noClear: false, margin: 0.15 });
       else car(t, off, yaw, { noClear: false, margin: 0.15 });

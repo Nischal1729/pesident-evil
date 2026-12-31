@@ -61,7 +61,7 @@ export interface Shared {
   /** endless: the running pop quiz */
   quiz: { title: string; text: string } | null;
   /** the cutscene on screen (campaign/scenes.ts): t0 is the World.time it began, skips the players who want to move on */
-  scene: { id: string; t0: number; live: boolean; skips: number[]; /** World.time it closes, for scenes without a fixed end */ end?: number } | null;
+  scene: { id: string; t0: number; live: boolean; skips: number[]; /** the shot the script has called for, and when */ cue?: [string, number]; /** World.time it closes, for scenes without a fixed end */ end?: number } | null;
   /** a decision the players are making now: votes by player id */
   choice: Choice | null;
   /** decisions made so far: choice id → option */

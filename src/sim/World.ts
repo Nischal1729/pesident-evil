@@ -88,6 +88,8 @@ export interface NpcBrain {
   strafeT: number;
   strafeDir: number;
   trailing: boolean;
+  /** seconds without getting anywhere while the player is far off, and where that was */
+  lost: number; lostX: number; lostZ: number;
 }
 
 export interface InteractPrompt { text: string; progress: number; cost: number; canAfford: boolean }
@@ -281,7 +283,7 @@ export class World {
     this.brains.set(n.id, {
       mode: 'follow', holdPos: n.pos.clone(), formation: new THREE.Vector2(right, back),
       thinkT: this.rand() * 0.2, targetId: 0, reviveId: 0, accuracy, reaction: 0.25 + this.rand() * 0.2, burst: 0,
-      barkCd: {}, strafeT: 0, strafeDir: 1, trailing: false,
+      barkCd: {}, strafeT: 0, strafeDir: 1, trailing: false, lost: 0, lostX: 0, lostZ: 0,
     });
     return n;
   }
@@ -1652,6 +1654,18 @@ export class World {
   }
 
   /** Co-op: a dead player comes back at the end of the wave beside a living teammate, with the starting loadout. */
+  /** Put a squad mate who cannot get through on a clear spot behind the player, out of the picture. */
+  private catchUp(n: Survivor, p: Survivor): boolean {
+    for (const r of [7, 5, 9]) for (const da of [0, 0.5, -0.5, 1, -1]) {
+      const a = p.aimYaw + da, x = p.pos.x + Math.sin(a) * r, z = p.pos.z + Math.cos(a) * r; // the view goes to (-sin, -cos)
+      if (this.nav.isBlocked(x, z, p.pos.y) || Math.abs(this.collision.groundAt(x, z, p.pos.y + 1) - p.pos.y) > 1.2 || !this.collision.los(p.pos.x, p.pos.y + 1, p.pos.z, x, p.pos.y + 1, z)) continue;
+      n.pos.set(x, this.collision.groundAt(x, z, p.pos.y + 1), z);
+      n.vel.set(0, 0, 0); n.vy = 0; n.mantle = null; n.teleportSeq++; n.snapshotPrev();
+      return true;
+    }
+    return false;
+  }
+
   respawnPlayer(s: Survivor): void {
     const mate = this.survivors.find((o) => o !== s && o.kind === 'player' && o.active) ?? this.survivors.find((o) => o.active);
     let [x, z] = PLAYER_SPAWN, y = terrainY(x, z);
@@ -2455,6 +2469,8 @@ export class World {
       const cost = this.nav.cost('player', n.pos.x, n.pos.z, n.pos.y);
       const distP = cost === INF ? Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : cost / 10;
       if (!b.trailing && distP > TRAIL_REPATH) b.trailing = true;
+      // wedged somewhere far behind: they turn up again behind the player's back
+      if (distP < 24 || target || Math.hypot(n.pos.x - b.lostX, n.pos.z - b.lostZ) > 2) { b.lost = 0; b.lostX = n.pos.x; b.lostZ = n.pos.z; } else if ((b.lost += dt) > 9 && this.catchUp(n, p)) b.lost = 0;
       if (b.trailing) {
         const c = Math.cos(p.aimYaw), s = Math.sin(p.aimYaw);
         // formation offset rotated by camera yaw (x right, y back), so "behind" means behind the view

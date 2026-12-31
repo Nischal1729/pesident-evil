@@ -23,6 +23,10 @@ BODIES = {
     's_f3': dict(src='Female_Adult_17', kind=S, skin=['hand', 'forearm', 'arm', 'neck'], long=False, kurta=dict(top=0.985, hem=0.60, accent='#d9cdb8', print='')),
     's_f4': dict(src='Female_Adult_15', kind=S, skin=['hand', 'neck'], kurta=dict(skirt=True, accent='#cdb98a', gap=0.075, dot=0.0068), hairline=[68, 66, 55, 34, 6, 4, -500, -500, -500]),
     's_f5': dict(src='Female_Adult_07', kind=S, skin=['hand', 'neck']),
+    # ---- people with a job: the driver, the nurse, the aunty from the canteen, a lecturer
+    's_driver': dict(src='Male_Adult_14', kind=S, skin=['hand'], acc=()),
+    's_nurse': dict(src='Medical_Female_02', kind=S, skin=['hand'], drop=['stetoskop']),
+    's_aunty': dict(src='Female_Adult_02', kind=S, skin=['hand', 'foot'], kurta=dict(skirt=True, accent='#b9a06a', print=''), acc=()),
     # ---- the crowd
     'z_polo': dict(src='Male_Adult_01', kind=I, skin=['hand', 'forearm', 'arm', 'leg', 'upleg', 'foot'], long=False),
     'z_tee': dict(src='Male_Adult_09', kind=I, skin=['hand', 'forearm', 'arm'], long=False),

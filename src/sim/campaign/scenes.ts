@@ -9,6 +9,10 @@ import { CAMPAIGN_SPOTS } from './spots';
 export interface CamKey { p: V3; l: V3; f?: number }
 /** Somebody in a shot. `body` is a character body id, or a student ('m' / 'f'); they walk along `path` at `speed` or stand still. */
 export interface CastDef {
+  /** who they are when a cue calls them (they look up) */
+  id?: string;
+  /** aboard only when this person was brought in */
+  need?: string;
   body: string;
   at: V3;
   to?: V3;
@@ -54,7 +58,7 @@ export interface ShotDef {
   cast?: CastDef[];
   props?: PropDef[];
   /** a built room (src/story/booth.ts) and its lamps */
-  set?: 'booth';
+  set?: 'booth' | 'bus';
   lights?: LightDef[];
   title?: [string, string];
   news?: { head: string; sub: string; tag: string };
@@ -77,6 +81,8 @@ export interface SceneDef {
   shots: ShotDef[];
   /** [second, line id] */
   lines: [number, string][];
+  /** shots the script cuts to when it gets there (Ctx.cue), instead of the running order */
+  cues?: Record<string, ShotDef>;
 }
 
 const H = TERRAIN.h, Q = 6;
@@ -121,6 +127,9 @@ const BOOTH_LIGHTS: LightDef[] = [
   { at: bo(0.6, 1.16, 0.74), color: 0xffb46a, cd: 2.1, r: 3.6 }, { at: bo(-0.4, 1.06, 0.58), color: 0x9cc4ff, cd: 1.1, r: 2.6 },
   { at: bo(0, 1.96, 1.2), color: 0xff2a14, cd: 0.8, r: 3.4 }, { at: bo(-0.9, 2.1, -1.1), color: 0x9fb4dd, cd: 1.5, r: 3.8 },
 ];
+
+/** A shot inside the bus: camera and target in the bus's own space (x left, y above the floor, z ahead). */
+function inBus(p: V3, l: V3, f: number, p2: V3, l2: V3, f2: number): ShotDef { return { d: 7, set: 'bus', a: { p, l, f }, b: { p: p2, l: l2, f: f2 }, focus: Math.hypot(p[0] - l[0], p[1] - l[1], p[2] - l[2]), shake: 0.35 }; }
 
 export const SCENES: Record<string, SceneDef> = {
   intro: {
@@ -168,8 +177,8 @@ export const SCENES: Record<string, SceneDef> = {
   },
   gatefall: {
     live: true,
-    shots: [{ d: 2.4, a: { p: [150.5, H + 1.1, -137.5], l: [164, H + 1.8, -131.5], f: 46 }, b: { p: [152, H + 1.1, -136.8], l: [164, H + 1.9, -131.5], f: 40 }, world: true, shake: 0.5 },
-      { d: 3, a: { p: [170.5, H + 5.2, -131.8], l: [157, H + 0.7, -129.6], f: 50 }, b: { p: [167.5, H + 4.2, -131], l: [155, H + 0.7, -129.6], f: 50 }, world: true, shake: 0.7 }],
+    shots: [{ d: 2.4, a: { p: [150.8, H + 0.85, -129.4], l: [164, H + 1.75, -128], f: 48 }, b: { p: [152.4, H + 0.85, -129.3], l: [164, H + 1.8, -128], f: 42 }, world: true, shake: 0.5 },
+      { d: 3, a: { p: [175.5, H + 3.4, -130.5], l: [160, H + 0.9, -128.4], f: 46 }, b: { p: [172, H + 2.9, -130], l: [158, H + 0.9, -128.4], f: 46 }, world: true, shake: 0.7 }],
     lines: [[0.9, 'c1_fall']],
   },
   // the mains are back; at 3.4 s the college bell rings
@@ -210,12 +219,28 @@ export const SCENES: Record<string, SceneDef> = {
       { d: 6.2, a: { p: [-1.6, 1.5, 5.4], l: [0, 0.6, 0], f: 40 }, b: { p: [-3.4, 4.6, 9.5], l: [0, 0.4, 0], f: 40 }, rel: 'boss', world: true, key: 16 }],
     lines: [[0.9, 'pr_end'], [4.8, 'c4_sat'], [6.8, 'c4_told']],
   },
-  // open-ended: the register is read over it
+  // the register: read in the bus before it leaves, a face or an empty seat for every name (chapters.ts calls the cues)
   finale: {
     live: true,
-    shots: [{ d: 14, a: { p: [213, H + 1.7, -132], l: [201, H + 1.6, -126.4], f: 42 }, b: { p: [211.4, H + 1.9, -132.6], l: [200, H + 1.7, -126.6], f: 42 }, world: true, fade: [0.8, 0] },
-      { d: 60, a: { p: [212.6, H + 2.6, -132.4], l: [198, H + 2, -127], f: 46 }, b: { p: [216, 13, -134], l: [192, 5.5, -127], f: 46 }, world: true }],
+    shots: [{ d: 60, a: { p: [213, H + 1.7, -132], l: [201, H + 1.6, -126.4], f: 42 }, b: { p: [209, H + 1.9, -133.4], l: [200, H + 1.7, -126.6], f: 42 }, fade: [1.2, 0] }],
     lines: [],
+    cues: {
+      reg: inBus([0.16, 1.42, 0.75], [0.0, 1.27, 2.7], 39, [0.13, 1.42, 0.95], [0, 1.33, 2.7], 35),
+      guard: inBus([0.3, 1.36, 1.55], [-0.02, 1.46, 2.72], 34, [0.29, 1.37, 1.6], [-0.02, 1.47, 2.72], 32),
+      front: inBus([0.02, 1.27, 2.95], [0.69, 1.07, 1.88], 40, [0.05, 1.26, 2.88], [0.69, 1.08, 1.88], 37),
+      leela: inBus([0.12, 1.3, 2.75], [-0.88, 1.1, 1.85], 34, [0.1, 1.29, 2.7], [-0.88, 1.1, 1.85], 32),
+      shanthamma: inBus([0.18, 1.28, 2.05], [-0.5, 1.08, 1.1], 38, [0.16, 1.27, 2.0], [-0.5, 1.08, 1.1], 35),
+      zoya: inBus([-0.08, 1.28, 1.35], [0.88, 1.08, 0.32], 36, [-0.06, 1.27, 1.3], [0.88, 1.08, 0.32], 33),
+      kiran: inBus([0.12, 1.28, 1.35], [-0.88, 1.08, 0.32], 36, [0.1, 1.27, 1.3], [-0.88, 1.08, 0.32], 33),
+      divya: inBus([-0.2, 1.26, 0.6], [0.6, 1.04, -0.46], 40, [-0.16, 1.25, 0.5], [0.62, 1.03, -0.46], 35),
+      six: inBus([0.03, 1.5, -0.55], [0.0, 1.02, -2.3], 52, [0.02, 1.48, -0.7], [0, 1.03, -2.3], 50),
+      meera: inBus([0.0, 1.3, 2.1], [-0.88, 1.08, 1.1], 36, [-0.03, 1.29, 2.02], [-0.88, 1.09, 1.1], 31),
+      radio: inBus([0.2, 1.06, 3.75], [0.0, 0.92, 4.55], 38, [0.14, 0.98, 3.95], [0.02, 0.86, 4.55], 32),
+      window: { ...inBus([-0.02, 1.36, -2.7], [0.1, 1.36, -5], 34, [0.0, 1.36, -3.0], [0.1, 1.37, -5], 32), focus: 30 },
+      driver: { ...inBus([-0.02, 1.36, 4.5], [-0.6, 1.24, 3.5], 38, [-0.05, 1.35, 4.45], [-0.6, 1.25, 3.5], 35), lights: [{ at: [0.25, 1.5, 4.4], color: 0xffd3a0, cd: 1.6, r: 3 }] },
+      aisle: inBus([0.0, 1.55, -4.1], [0, 1.2, 3], 58, [0, 1.52, -3.3], [0, 1.2, 3], 54),
+      away: { d: 12.6, title: ['PESIDENT EVIL', ''], fade: [0, 2.2], a: { p: [187.6, H + 3.2, -131.2], l: [214, H + 1.4, -123.4], f: 44 }, b: { p: [187.2, H + 4.6, -131.4], l: [224, H + 1.6, -120.6], f: 40 } },
+    },
   },
 };
 export const sceneLength = (id: string): number => SCENES[id]?.shots.reduce((n, s) => n + s.d, 0) ?? 0;

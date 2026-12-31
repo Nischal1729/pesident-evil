@@ -32,6 +32,6 @@ export class Lips {
       if (v < 0.005 && !to) this.open.delete(n); else this.open.set(n, v);
     }
     for (const s of world.survivors) if (s.kind === 'npc') { const v = chars.view(s.id); if (v) v.mouth = this.open.get(first(s.name)) ?? 0; }
-    for (const v of chars.extras) if (v instanceof ActorView && v.def.says) v.mouth = this.open.get(v.def.body) ?? 0;
+    for (const v of chars.extras) if (v instanceof ActorView && v.def.says) v.mouth = this.open.get(v.def.id ?? v.def.body) ?? 0;
   }
 }

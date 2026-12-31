@@ -22,9 +22,9 @@ export const HEIGHT = { male: 1.75, female: 1.62 } as const;
 const PEOPLE = { male: ['s_m1', 's_m2', 's_m3', 's_m4'], female: ['s_f1', 's_f2', 's_f3', 's_f4', 's_f5'] } as const;
 const CROWD = ['z_polo', 'z_tee', 'z_track', 'z_shirt', 'z_denim', 'z_staff', 'z_office', 'z_lab_m', 'z_garden', 'z_cardi', 'z_blouse', 'z_top', 'z_teacher', 'z_lab_f', 'z_cook'];
 const SPECIAL = { spitter: 'z_spitter', screamer: 'z_screamer', bloater: 'z_bloater', riot: 'z_riot', brute: 'z_brute', crawler: 'z_crawler', proctor: 'z_proctor' } as const;
-const GUARD = 's_guard';
+const GUARD = 's_guard', ROLES = ['s_driver', 's_nurse', 's_aunty'];
 /** first names of the cast -> bodies in order of preference */
-const CAST: Record<string, string[]> = { Manjunath: [GUARD], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'] };
+const CAST: Record<string, string[]> = { Manjunath: [GUARD], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'], Meera: ['s_f4'], Sister: ['s_nurse'], Leela: ['s_nurse'], Shanthamma: ['s_aunty'], Zoya: ['s_f3'], Kiran: ['s_m2'], Divya: ['s_f1'], Basavaraj: ['s_driver'] };
 
 export function lookColors(look: Look, _zombie: boolean): LookColors {
   const c = (h: string): THREE.Color => new THREE.Color(h);
@@ -57,7 +57,7 @@ export class GlbCharacterLibrary {
 
   /** `shrink` 2 or 4: smaller textures for low-end machines. */
   async load(assets: Assets, shrink = 1): Promise<boolean> {
-    const ids = [...PEOPLE.male, ...PEOPLE.female, GUARD, ...CROWD, ...Object.values(SPECIAL)];
+    const ids = [...PEOPLE.male, ...PEOPLE.female, GUARD, ...ROLES, ...CROWD, ...Object.values(SPECIAL)];
     const [clips, ...bodies] = await Promise.all([ClipSet.load(`${import.meta.env.BASE_URL}models/characters/clips.bin?v=2`), ...ids.map((id) => loadBody(assets, id))]);
     this.clips = clips;
     for (const b of bodies) if (b) this.bodies.set(b.id, b);
