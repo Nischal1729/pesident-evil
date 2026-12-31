@@ -1,11 +1,11 @@
 /**
  * Finds surfaces that lie in the same plane and face the same way (they flicker against each other on screen): every
- * static triangle of the campus is sampled on a world grid, and two different surfaces in one spot within 6 mm are reported.
- *   node tools/test/run.mjs tools/test/zfight.mjs [--quality high]      STEP=0.4 grid in metres, TOP=20 places, FAMS=50 families
+ * static triangle of the campus is sampled on a world grid, and two different surfaces in one spot within TOL are reported.
+ *   node tools/test/run.mjs tools/test/zfight.mjs [--quality high]      STEP=0.4 grid in metres, TOL=0.0003 m, TOP=20 places, FAMS=50 families
  */
 export default async (t) => {
   await t.start({ hud: false, freeze: true });
-  const r = await t.evaluate(({ STEP, TOP }) => {
+  const r = await t.evaluate(({ STEP, TOP, TOL }) => {
     const g = window.game, V = g.engine.scene.position.constructor, M4 = g.engine.scene.matrixWorld.constructor;
     g.engine.scene.updateMatrixWorld(true);
     const SIZE = 1 << 25, k1 = new Int32Array(SIZE), who = new Int32Array(SIZE), dd = new Float32Array(SIZE), cc = new Int32Array(SIZE), names = [], hits = new Map();
@@ -31,7 +31,7 @@ export default async (t) => {
             const bin = Math.round(d / 0.012) + db; let h = Math.imul(nx + 61, 73856093) ^ Math.imul(ny + 61, 19349663) ^ Math.imul(nz + 61, 83492791) ^ Math.imul(iu, 2654435761 | 0) ^ Math.imul(iv, 1597334677) ^ Math.imul(bin, 805306457) ^ w; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; const key = h | 1;
             let s = (h >>> 0) % SIZE, tries = 0;
             while (who[s] !== 0 && tries++ < 24) {
-              if (k1[s] === key && Math.abs(dd[s] - d) < 0.006 && (who[s] !== id + 1 || (cc[s] !== tint && (Math.abs((cc[s] >> 16) - (tint >> 16)) > 1 || Math.abs(((cc[s] >> 8) & 255) - ((tint >> 8) & 255)) > 1)))) {
+              if (k1[s] === key && Math.abs(dd[s] - d) < TOL && (who[s] !== id + 1 || (cc[s] !== tint && (Math.abs((cc[s] >> 16) - (tint >> 16)) > 1 || Math.abs(((cc[s] >> 8) & 255) - ((tint >> 8) & 255)) > 1)))) {
                 const P = { x: 0, y: 0, z: 0 }; P[U] = u; P[W] = v; P[D] = d;
                 const pair = [names[who[s] - 1], names[id]].sort().join('  ~  '), cell = `${pair}|${nx},${ny},${nz}|${Math.round(P.x / 6)},${Math.round(P.y / 6)},${Math.round(P.z / 6)}`;
                 // room in front of it? otherwise nobody can see it
@@ -58,6 +58,6 @@ export default async (t) => {
     const fam = new Map(); for (const e of list) { const y = e.y / e.open, inner = Math.abs(e.x / e.open - 60) < 160 && Math.abs(e.z / e.open + 60) < 170 && !(e.N.split(',')[1] < -0.5 && y < 0.05); if (!inner) continue; const k = `${e.pair} ${Math.abs(e.N.split(',')[1]) > 0.7 ? (e.N.split(',')[1] > 0 ? 'top' : 'under') : 'side'}`; const q = fam.get(k) ?? { n: 0, a: 0, at: [] }; q.n++; q.a += e.open * area; if (q.at.length < 5) q.at.push(`(${(e.x / e.open).toFixed(1)}, ${y.toFixed(2)}, ${(e.z / e.open).toFixed(1)})`); fam.set(k, q); }
     const fams = [...fam].sort((a, b) => b[1].a - a[1].a).map(([k, q]) => `${q.a.toFixed(1).padStart(6)} m2 ${String(q.n).padStart(4)} places  ${k}  ${q.at.join(' ')}`);
     return { fams, samples, tris, found: list.length, area: Math.round(list.reduce((n, e) => n + e.open, 0) * area), lines: list.slice(0, TOP).map((e) => `${(e.open * area).toFixed(1).padStart(6)} m2 at (${(e.x / e.open).toFixed(1)}, ${(e.y / e.open).toFixed(2)}, ${(e.z / e.open).toFixed(1)}) n ${e.N}  ${e.pair}`) };
-  }, { STEP: +(process.env.STEP ?? 0.4), TOP: +(process.env.TOP ?? 20) });
+  }, { TOL: +(process.env.TOL ?? 0.0003), STEP: +(process.env.STEP ?? 0.4), TOP: +(process.env.TOP ?? 20) });
   t.log(`triangles ${r.tris}, samples ${r.samples}, places ${r.found}, open area ${r.area} m2`); t.log('-- on the campus, by pair of surfaces'); r.fams.slice(0, +(process.env.FAMS ?? 50)).forEach((l) => t.log(l)); t.log('-- largest places'); r.lines.forEach((l) => t.log(l));
 };
