@@ -103,7 +103,7 @@ const EXCLUDE: [number, number, number, number][] = [
   [FRONT_RAMP.landing.x0 - 3, -137.19, FRONT_RAMP.xTop + 0.2, -124], // the L1 landing at its top
   [EP.steps.x0 - 0.1, EP.path.z0 - 0.05, EP.steps.x1 + 0.02, EP.path.z1 + 0.45], // garden steps
   [89.8, -164.7, EP.block.se[0] + 0.1, EP.path.z0 + 0.02], // globe block
-  [EP.pool.x0 - 0.5, EP.pool.z0 - 0.3, EP.pool.x1 + 0.3, EP.pool.z1 + 0.3], // pool
+  [EP.pool.x0 - 0.62, EP.pool.z0 - 0.3, EP.pool.x1 + 0.3, EP.pool.z1 + 0.3], // pool
   [EP.stair.x0 - 0.7, EP.stair.zEnd - 0.4, EP.stair.x1 + 0.7, EP.stair.zFoot + 0.02], // the granite stair and its portal
 ];
 const REGION_X0 = Math.min(TERRAIN.slopeX0, TERRAIN.orrX0, GLOW(EP.slope.zS)) - 0.1, REGION_Z1 = -100;
