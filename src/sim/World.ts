@@ -1,3 +1,4 @@
+import type { Timetable } from './campaign/timetable';
 import * as THREE from 'three';
 import { EventBus, type GameEvents, type SurfaceKind } from '../core/Events';
 import type { PlayerInput } from '../core/Input';
@@ -120,6 +121,8 @@ export interface WorldOptions {
   mode?: 'endless' | 'campaign';
   /** multiplies damage to survivors and special spawns (difficulty choice) */
   danger?: number;
+  /** skip cutscenes (automatic play tests) */
+  noScenes?: boolean;
 }
 
 /** A place infected never enter (the safe room). */
@@ -174,6 +177,8 @@ export class World {
   director = new Director(this);
   bus = new Bus(this);
   /** the running campaign or endless extras (set by Game): ticked by the host */
+  /** the college bell, once the campaign has started it */
+  timetable: Timetable | null = null;
   script: { update(dt: number): void; onPlayerDead?(p: Survivor): void } | null = null;
   safeZones: SafeZone[] = [];
   /** how bad the night has become (0..6): horde sizes, special odds, health */
@@ -330,6 +335,27 @@ export class World {
     return s;
   }
 
+  /** Somebody who isn't fighting walks along points (straight lines, floor height followed). */
+  walkCivil(s: Survivor, path: V3[], speed = 1.5): void { s.route = path.map((p) => [...p] as V3); s.routeSpeed = speed; }
+  private updateCivil(s: Survivor, dt: number): void {
+    const p = s.route[0];
+    let v = 0;
+    if (p) {
+      const dx = p[0] - s.pos.x, dz = p[2] - s.pos.z, d = Math.hypot(dx, dz), step = s.routeSpeed * dt;
+      if (d <= step + 0.02) { s.route.shift(); }
+      else {
+        s.pos.x += (dx / d) * step; s.pos.z += (dz / d) * step;
+        s.yaw = turnToward(s.yaw, Math.atan2(-dx, -dz), 7 * dt);
+        v = s.routeSpeed;
+      }
+      const g = this.collision.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.6);
+      if (Number.isFinite(g)) s.pos.y += (g - s.pos.y) * Math.min(1, dt * 14);
+    }
+    s.vel.set(-Math.sin(s.yaw) * v, 0, -Math.cos(s.yaw) * v);
+    s.anim.speed += (v - s.anim.speed) * Math.min(1, dt * 8);
+    s.anim.localZ = 1; s.anim.localX = 0;
+  }
+
   /** The bus (or anything heavy) rolls over an infected. */
   runOver(z: Zombie, dx: number, dz: number): void {
     const by = this.players.find((p) => p.active) ?? null;
@@ -377,10 +403,14 @@ export class World {
     this.time += dt;
     for (const s of this.survivors) s.snapshotPrev();
     for (const z of this.zombies) z.snapshotPrev();
+    const scene = this.shared.scene;
+    if (scene) this.updateSkips(scene, inputs, dt);
+    if (scene && !scene.live) { this.script?.update(dt); return; } // time stands still behind a cutscene
 
     if (this.mode === 'endless') this.updateDirector(dt);
     else this.updateCampaignState(dt);
     this.script?.update(dt);
+    this.timetable?.update(dt);
     this.director.update(dt);
     this.boss.update(dt);
     this.bus.update(dt);
@@ -392,7 +422,8 @@ export class World {
     const first = ns ? this.tickN++ % ns : 0;
     for (let k = 0; k < ns; k++) {
       const s = this.survivors[(first + k) % ns];
-      if (!s.alive || s.civil) continue;
+      if (s.civil) { this.updateCivil(s, dt); continue; }
+      if (!s.alive) continue;
       if (s.kind === 'player') this.updatePlayer(s, inputs.get(s.id), dt);
       else this.updateNpc(s, dt);
       this.updateSurvivorCommon(s, dt);
@@ -406,6 +437,18 @@ export class World {
     this.cleanupCorpses(dt);
     this.updateTimeOfDay(dt);
   }
+
+  private skipHold = new Map<number, number>();
+  /** Holding E asks to skip; the scene ends when every living player has asked. */
+  private updateSkips(scene: NonNullable<World['shared']['scene']>, inputs: Map<number, PlayerInput>, dt: number): void {
+    if (this.time - scene.t0 < dt * 1.5) this.skipHold.clear();
+    for (const p of this.players) {
+      const h = inputs.get(p.id)?.interact ? (this.skipHold.get(p.id) ?? 0) + dt : 0;
+      this.skipHold.set(p.id, h);
+      if (h > 0.6 && !scene.skips.includes(p.id)) { scene.skips.push(p.id); this.touch(); }
+    }
+  }
+  sceneSkipped(): boolean { const s = this.shared.scene; return !!s && this.players.length > 0 && this.players.every((p) => !p.alive || s.skips.includes(p.id)); }
 
   // ---------------------------------------------------------------------------------------------
   // Director (waves)
@@ -712,7 +755,7 @@ export class World {
    * AI climb: a grounded body whose next step (nav node or chase target) is more than STEP_UP above its feet starts a
    * timed climb when ledgeAt finds a climbable top ahead along (dx, dz). The caller ignores its steering while it runs.
    */
-  private tryClimb(a: Survivor | Zombie, dx: number, dz: number, nextY: number, dur: number): boolean {
+  tryClimb(a: Survivor | Zombie, dx: number, dz: number, nextY: number, dur: number): boolean {
     if (!this.levels || !a.grounded || nextY <= a.pos.y + STEP_UP + 0.02) return false;
     const l = this.collision.ledgeAt(a.pos.x, a.pos.z, dx, dz, a.pos.y, a.radius);
     if (!l) return false;
@@ -867,7 +910,7 @@ export class World {
     a.throwP = s.throwT;
     // downed / bleed-out
     if (s.downed) {
-      s.bleedout -= dt;
+      if (!this.shared.scene) s.bleedout -= dt;
       if (s.bleedout <= 0) this.killSurvivor(s);
     }
     // footsteps
@@ -947,7 +990,9 @@ export class World {
       return;
     }
     // weapon switching
-    if (input.weaponSlot >= 0) this.switchWeapon(p, input.weaponSlot);
+    const ch = this.shared.choice;
+    if (ch && input.weaponSlot >= 0 && input.weaponSlot < ch.options.length) { ch.votes[p.id] = input.weaponSlot; this.touch(); }
+    else if (input.weaponSlot >= 0) this.switchWeapon(p, input.weaponSlot);
     else if (input.weaponScroll) this.switchWeapon(p, (p.current + input.weaponScroll + p.weapons.length) % p.weapons.length);
     if (input.reload) this.startReload(p);
     if (input.torch) p.flashlight = !p.flashlight;
@@ -1394,7 +1439,7 @@ export class World {
   }
 
   damageZombie(z: Zombie, dmg: number, by: Survivor | null, point: THREE.Vector3, dir: THREE.Vector3, head: boolean, d: WeaponDef | null, cause: DamageCause = 'weapon'): void {
-    if (!z.alive) return;
+    if (!z.alive || (z.type === 'proctor' && this.boss.over)) return;
     const def = ENEMIES[z.type];
     if (z.dormant) {
       // an unaware one takes a clean hit hard, and the rest of the room hears it
@@ -1476,6 +1521,11 @@ export class World {
     if (r < 0.06) this.spawnPickup('ammo', z.pos);
     else if (r < 0.085) this.spawnPickup('health', z.pos);
     else if (r < 0.125) this.spawnPickup('scrap', z.pos);
+    else if (r < 0.16 && this.mode === 'campaign' && z.type === 'walker' && by?.kind === 'player' && (this.shared.cards[by.id] ?? 0) < 3) {
+      this.shared.cards[by.id] = (this.shared.cards[by.id] ?? 0) + 1;
+      this.touch();
+      this.events.emit('message', { text: 'An ID card. Not yours, but he only looks at the lanyard', kind: 'good', to: by.id });
+    }
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1490,6 +1540,7 @@ export class World {
 
   /** `quiet`: damage over time from standing in something (no hit direction, no flinch). */
   damageSurvivor(s: Survivor, amount: number, from: THREE.Vector3 | null, quiet = false): void {
+    if (this.shared.scene) return; // nobody is hurt during a cutscene
     if (!s.alive || s.downed || s.civil || (s.dodging && !quiet) || amount <= 0) return;
     if (s.kind === 'npc') amount *= 0.55; // the squad should be company, not a burden
     else if (this.mode === 'campaign') this.director.hurt(amount);

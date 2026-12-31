@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GeoBuffer, InteriorKit, PlanFrame } from './buildings';
 import { col, type DetailKey, type WorldKit } from './kit';
+import { chairAt } from './dressing/furniture';
 import { BUILDINGS, MRD_DRUM, MRD_FRAME, MRD_LV, mrdOctagon, type V2 } from './layout';
 
 /**
@@ -608,14 +609,13 @@ function bench(k: InteriorKit, C: WorldKit['collision'], s: number, t: number, y
   C.addPolygon(R(s - 1.0, t - 0.3, s + 1.0, t + 0.3), 0.8, 'metal', 'prop', y);
 }
 
-/** Office desk + chair (grey laminate, black chair). */
+/** Office desk + chair (grey laminate). */
 function desk(k: InteriorKit, C: WorldKit['collision'], s: number, t: number, y: number): void {
   k.fbox('wood', s - 0.8, y + 0.72, t - 0.4, s + 0.8, y + 0.76, t + 0.4, col('#8a7a66'), 0.5);
   k.fbox('wood', s - 0.78, y, t + 0.3, s + 0.78, y + 0.72, t + 0.36, col('#6f6252'), 0.5);
   for (const ds of [-0.74, 0.74]) k.fbox('wood', s + ds - 0.03, y, t - 0.38, s + ds + 0.03, y + 0.72, t + 0.38, col('#6f6252'), 0.5);
   k.fbox('dark', s - 0.25, y + 0.9, t + 0.2, s + 0.25, y + 1.25, t + 0.24, col('#15171a')); // monitor
-  k.fbox('metal', s - 0.24, y + 0.44, t - 0.95, s + 0.24, y + 0.5, t - 0.5, col('#1e2124'));
-  k.fbox('metal', s - 0.24, y + 0.5, t - 1.0, s + 0.24, y + 1.0, t - 0.95, col('#1e2124'));
+  { const p = F.at(s, t - 0.75), q = F.at(s, t); chairAt('chair', p[0], y, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), 0.6); }
   C.addPolygon(R(s - 0.82, t - 0.42, s + 0.82, t + 0.42), 0.8, 'wood', 'desk', y);
 }
 

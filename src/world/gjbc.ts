@@ -257,7 +257,7 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
   const lamps = kit.instSet('coneLamp', () => {
     const g = new THREE.ConeGeometry(0.26, 0.5, 9, 1, true).translate(0, -0.25, 0);
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, emissive: new THREE.Color(1, 0.85, 0.62), emissiveIntensity: 0 });
-    kit.updatables.push(() => { m.emissiveIntensity = 0.1 + worldUniforms.uNight.value * 1.4; });
+    kit.updatables.push(() => { m.emissiveIntensity = (0.1 + worldUniforms.uNight.value * 1.4) * worldUniforms.uPower.value; });
     return { geo: g, mat: m, cast: false, colored: true };
   });
   const white = col('#f2eee6'), tan = col('#b07a45');
@@ -394,7 +394,7 @@ function eastFacade(kit: WorldKit, signs: SignUVs): void {
     const a: V2 = [x, z - 2.6], b: V2 = [E(z + 2.6) + 2.6, z + 2.6];
     kit.segBox('polished', a, b, 0, 0.62, 1.2, col('#1f2022'), 0, 0, 0.5);
     kit.collision.addSegment(a, b, 1.2, 0.62, 'concrete', 'planter');
-    sapling(kit, x + 0.05, z, 'sapling', 0.85, false);
+    sapling(kit, x + 0.05, z, 'champa', 0.9, false);
   }
   // east entrance: cream portal frame projecting from the colonnade round the ground-floor lobby and the two-storey
   // glazing of the L1 admission hall + L2 above it (key_0105), speckled granite steps; the lobby and the block above

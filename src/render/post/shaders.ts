@@ -23,17 +23,14 @@ const NOISE = /* glsl */ `
 float ign( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
 `;
 
-/** Half-resolution linear depth: nearest and farthest of each 2×2 block in a checkerboard (keeps both sides of edges). */
+/** Half-resolution linear depth: one texel of each 2×2 block, so every value has an exact position (see vpos). */
 export const HALFZ_FRAG = /* glsl */ `
 uniform highp sampler2D tDepth;
 uniform vec2 uNF; // near, far
 uniform ivec2 uMax;
 out vec4 o;
 void main() {
-  ivec2 c = ivec2( gl_FragCoord.xy ), p = c * 2;
-  float a = texelFetch( tDepth, min( p, uMax ), 0 ).r, b = texelFetch( tDepth, min( p + ivec2( 1, 0 ), uMax ), 0 ).r;
-  float d = texelFetch( tDepth, min( p + ivec2( 0, 1 ), uMax ), 0 ).r, e = texelFetch( tDepth, min( p + ivec2( 1, 1 ), uMax ), 0 ).r;
-  float z = ( ( c.x + c.y ) & 1 ) == 0 ? min( min( a, b ), min( d, e ) ) : max( max( a, b ), max( d, e ) );
+  float z = texelFetch( tDepth, min( ivec2( gl_FragCoord.xy ) * 2, uMax ), 0 ).r;
   o = vec4( uNF.x * uNF.y / ( uNF.y - z * ( uNF.y - uNF.x ) ), 0.0, 0.0, 1.0 );
 }`;
 
@@ -65,7 +62,8 @@ ${NOISE}
 in vec2 vUv;
 out vec4 o;
 
-vec3 vpos( vec2 uv, float z ) { return vec3( ( uv * 2.0 - 1.0 + uProj.zw ) * uProj.xy * z, -z ); }
+/** View position of the half-res pixel centred at uv; its depth was read a quarter of a pixel towards the origin. */
+vec3 vpos( vec2 uv, float z ) { return vec3( ( ( uv - 0.25 * uRes.zw ) * 2.0 - 1.0 + uProj.zw ) * uProj.xy * z, -z ); }
 float zAt( vec2 uv ) { return textureLod( tZ, uv, 0.0 ).r; }
 
 float acosF( float x ) { float a = abs( x ); float r = ( -0.156583 * a + PI * 0.5 ) * sqrt( max( 1.0 - a, 0.0 ) ); return x >= 0.0 ? r : PI - r; }
@@ -99,7 +97,7 @@ float ambientOcclusion( float z, vec2 uv, vec3 P ) {
     for ( int k = 0; k < AO_STEPS; k++ ) {
       float f = ( float( k ) + n2 ) / float( AO_STEPS );
       vec2 off = dir * ( f * f * rad + 1.2 ) * uRes.zw;
-      vec2 ua = uv + off, ub = uv - off;
+      vec2 ua = ( floor( ( uv + off ) * uRes.xy ) + 0.5 ) * uRes.zw, ub = ( floor( ( uv - off ) * uRes.xy ) + 0.5 ) * uRes.zw; // exact texels
       vec3 da = vpos( ua, zAt( ua ) ) - P, db = vpos( ub, zAt( ub ) ) - P;
       float la = length( da ), lb = length( db );
       float wa = clamp( 1.6 - 1.6 * la / radM, 0.0, 1.0 ), wb = clamp( 1.6 - 1.6 * lb / radM, 0.0, 1.0 );
@@ -259,7 +257,7 @@ void main() {
   vec4 c = texelFetch( tScene, ip, 0 );
   float d = texelFetch( tDepth, ip, 0 ).r;
   float z = uNF.x * uNF.y / ( uNF.y - d * ( uNF.y - uNF.x ) );
-  vec2 p = vUv * uHalf.xy - 0.5; vec2 f = fract( p ); ivec2 b = ivec2( floor( p ) ); ivec2 m = ivec2( uHalf.xy ) - 1;
+  vec2 p = vUv * uHalf.xy - 0.25; vec2 f = fract( p ); ivec2 b = ivec2( floor( p ) ); ivec2 m = ivec2( uHalf.xy ) - 1;
   vec4 s = vec4( 0.0 ); float w = 0.0;
   for ( int i = 0; i < 4; i++ ) {
     ivec2 k = ivec2( i & 1, i >> 1 ); ivec2 q = clamp( b + k, ivec2( 0 ), m );
@@ -404,6 +402,50 @@ void main() {
   s += 2.0 * ( textureLod( tSrc, vUv + uPx, 0.0 ).rgb + textureLod( tSrc, vUv - uPx, 0.0 ).rgb
     + textureLod( tSrc, vUv + vec2( uPx.x, -uPx.y ), 0.0 ).rgb + textureLod( tSrc, vUv + vec2( -uPx.x, uPx.y ), 0.0 ).rgb );
   o = vec4( s / 12.0 * uW, 1.0 );
+}`;
+
+/** Depth of field, half resolution: spiral gather where a tap counts only if its own blur reaches this pixel. a = blur radius. */
+export const DOF_FRAG = /* glsl */ `
+uniform sampler2D tSrc; uniform highp sampler2D tDepth;
+uniform vec2 uNF; uniform vec4 uDof; // focus m, blur scale, max radius, aspect (radii in screen heights)
+${DEC_GLSL}
+in vec2 vUv; out vec4 o;
+float coc( vec2 uv, out float z ) {
+  float d = textureLod( tDepth, uv, 0.0 ).r; z = uNF.x * uNF.y / ( uNF.y - d * ( uNF.y - uNF.x ) );
+  return min( abs( 1.0 - uDof.x / z ) * uDof.y, uDof.z );
+}
+vec3 rd( vec2 uv ) {
+  vec3 c = textureLod( tSrc, uv, 0.0 ).rgb;
+  #ifdef ENCODED
+    c = decT( c );
+  #endif
+  return min( c, vec3( 30.0 ) );
+}
+void main() {
+  float z0, r0 = coc( vUv, z0 );
+  vec3 s = rd( vUv ); float w = 1.0, rs = r0;
+  float a = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
+  for ( int i = 1; i < 44; i++ ) {
+    float r = sqrt( float( i ) / 43.0 ) * uDof.z, t = a + float( i ) * 2.399963, z;
+    vec2 uv = vUv + vec2( cos( t ) / uDof.w, sin( t ) ) * r;
+    float c = coc( uv, z );
+    if ( z > z0 ) c = min( c, r0 * 2.0 ); // what is behind does not spill over what is in focus
+    float k = smoothstep( r - 0.0012, r + 0.0012, c );
+    s += mix( s / w, rd( uv ), k ); w += 1.0; rs = max( rs, k * c );
+  }
+  o = vec4( s / w, rs );
+}`;
+export const DOF_MIX_FRAG = /* glsl */ `
+uniform sampler2D tSrc; uniform sampler2D tBlur; uniform vec2 uPx;
+in vec2 vUv; out vec4 o;
+void main() {
+  vec4 c = textureLod( tSrc, vUv, 0.0 );
+  vec4 b = 0.25 * ( textureLod( tBlur, vUv + uPx, 0.0 ) + textureLod( tBlur, vUv - uPx, 0.0 ) + textureLod( tBlur, vUv + vec2( uPx.x, -uPx.y ), 0.0 ) + textureLod( tBlur, vUv + vec2( -uPx.x, uPx.y ), 0.0 ) );
+  vec3 e = b.rgb;
+  #ifdef ENCODED
+    e /= 1.0 + max( e.r, max( e.g, e.b ) ); e = vec3( dot( e, vec3( 0.25, 0.5, 0.25 ) ), 0.5 * ( e.r - e.b ), dot( e, vec3( -0.25, 0.5, -0.25 ) ) );
+  #endif
+  o = vec4( mix( c.rgb, e, smoothstep( 0.0008, 0.003, b.a ) ), c.a );
 }`;
 
 /**

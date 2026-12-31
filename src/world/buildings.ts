@@ -1,3 +1,4 @@
+import { mainsPowered } from './materials';
 import * as THREE from 'three';
 import { normalizeWinding, polyBounds, rng } from './geom';
 import type { DetailKey, WorldKit } from './kit';
@@ -237,7 +238,7 @@ export function extrudeBuilding(poly: V2[], o: ExtrudeOpts, walls: GeoBuffer, ro
   const contour = p.map(([x, z]) => new THREE.Vector2(x, z));
   const tris = THREE.ShapeUtils.triangulateShape(contour, []);
   const rbase = roof.vertexCount;
-  for (const [x, z] of p) roof.vert(x, top, z, 0, 1, 0, x / 4, z / 4);
+  for (const [x, z] of p) roof.vert(x, top, z, 0, 1, 0, o.seed % 997, 0);
   for (const t of tris) {
     const [a, b, c] = t;
     const ax = p[a][0], az = p[a][1], bx = p[b][0], bz = p[b][1], cx = p[c][0], cz = p[c][1];
@@ -267,15 +268,16 @@ export function extrudeBuilding(poly: V2[], o: ExtrudeOpts, walls: GeoBuffer, ro
       if (len < 0.01) continue;
       const nx = -dz / len, nz = dx / len; // outward
       const ix = -nx * inset, iz = -nz * inset;
-      const v0 = roof.vert(bx + ix, top, bz + iz, -nx, 0, -nz, 0, 0);
-      const v1 = roof.vert(ax + ix, top, az + iz, -nx, 0, -nz, len / 4, 0);
-      const v2 = roof.vert(ax + ix, wallTop, az + iz, -nx, 0, -nz, len / 4, o.parapet / 4);
-      const v3 = roof.vert(bx + ix, wallTop, bz + iz, -nx, 0, -nz, 0, o.parapet / 4);
+      const sd = o.seed % 997, P = 0.02 + o.parapet; // uv = (seed, height above the terrace), see surfaces/roof.ts
+      const v0 = roof.vert(bx + ix, top, bz + iz, -nx, 0, -nz, sd, 0.02);
+      const v1 = roof.vert(ax + ix, top, az + iz, -nx, 0, -nz, sd, 0.02);
+      const v2 = roof.vert(ax + ix, wallTop, az + iz, -nx, 0, -nz, sd, P);
+      const v3 = roof.vert(bx + ix, wallTop, bz + iz, -nx, 0, -nz, sd, P);
       roof.quad(v0, v1, v2, v3);
-      const c0 = roof.vert(ax, wallTop, az, 0, 1, 0, 0, 0);
-      const c1 = roof.vert(bx, wallTop, bz, 0, 1, 0, len / 4, 0);
-      const c2 = roof.vert(bx + ix, wallTop, bz + iz, 0, 1, 0, len / 4, 0.06);
-      const c3 = roof.vert(ax + ix, wallTop, az + iz, 0, 1, 0, 0, 0.06);
+      const c0 = roof.vert(ax, wallTop, az, 0, 1, 0, sd, P);
+      const c1 = roof.vert(bx, wallTop, bz, 0, 1, 0, sd, P);
+      const c2 = roof.vert(bx + ix, wallTop, bz + iz, 0, 1, 0, sd, P);
+      const c3 = roof.vert(ax + ix, wallTop, az + iz, 0, 1, 0, sd, P);
       roof.quad(c0, c1, c2, c3);
     }
   }
@@ -379,7 +381,7 @@ export function roofClutter(poly: V2[], top: number, seed: number, opts: { tanks
 /** Always-on ceiling light panels (unlit, a touch over-bright so they read as lamps by day and bloom at night). */
 let panelMat: THREE.MeshBasicMaterial | null = null;
 export function lightPanelMaterial(): THREE.MeshBasicMaterial {
-  return (panelMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.44, 1.32), toneMapped: true }));
+  return (panelMat ??= mainsPowered(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.44, 1.32), toneMapped: true })));
 }
 /** See-through glazing for real openings (the kit's 'glass' key is opaque, facade-style). */
 let seeThrough: THREE.MeshStandardMaterial | null = null;

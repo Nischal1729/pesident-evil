@@ -10,6 +10,11 @@ import { injectWorldLighting } from './materials';
 import { liftY } from './terrain';
 import { grenadeAssets } from '../render/Grenades';
 
+import { dressCampus } from './dressing/dress';
+import { createHeroBus, HERO_BUS, type HeroBus } from './dressing/heroBus';
+import { sharedMaterials } from './dressing/kit';
+import { initObjectiveProps } from './objectiveProps';
+
 /**
  * Prop dressing for the campus and the Outer Ring Road.
  *
@@ -25,6 +30,8 @@ import { grenadeAssets } from '../render/Grenades';
 export interface PropsBuild {
   group: THREE.Group;
   stationAnchors: Map<string, THREE.Object3D>;
+  /** the last college bus, parked in the bus bay with its engine flap open (drivable: move `object`) */
+  heroBus: HeroBus | null;
 }
 
 const MODEL_DIR = `${import.meta.env.BASE_URL}models/`;
@@ -35,13 +42,13 @@ const MODEL_DIR = `${import.meta.env.BASE_URL}models/`;
  * stretches the shadow frustum ~400 m, so this keeps the shadow pass to props near the camera.
  */
 /** distance (m, camera to instance) at which protos with a low-poly `_lod` model switch to it */
-const LOD_DIST: Record<string, number> = { car: 38, car_sedan: 38, auto: 32, bike: 13, motorbike: 13, college_bus: 60, bus: 60, barricade: 30 };
+const LOD_DIST: Record<string, number> = { car: 38, car_sedan: 38, car_open: 38, car_burnt: 38, bus_burnt: 60, auto: 32, bike: 13, motorbike: 13, college_bus: 60, bus: 60, barricade: 30 };
 const CHUNK: Record<string, [number, number, number]> = {
   // [cell m (unused), shadow-casting distance m, draw distance m]; LOD'd types cast shadows only from the full model
   // (shadow distance = LOD distance), so each costs two bands (≤ 2 draw calls + 1 shadow draw) when in view
   bike: [32, 13, 120], motorbike: [32, 13, 120], bench: [48, 35, 120], bin: [40, 25, 95], chair: [40, 0, 80], cooler: [40, 25, 95], ammo: [40, 25, 110],
   medkit: [40, 0, 80], table: [48, 35, 120], sandbags: [48, 50, 170], stackbags: [48, 30, 60], barricade: [48, 30, 170], metro: [64, 55, 240],
-  car: [64, 38, 280], car_sedan: [64, 38, 280], auto: [64, 32, 240], bus: [96, 60, 420], college_bus: [96, 60, 380], globe: [128, 120, 420],
+  car: [64, 38, 280], car_sedan: [64, 38, 280], car_open: [64, 38, 280], car_burnt: [64, 38, 280], bus_burnt: [96, 60, 420], auto: [64, 32, 240], bus: [96, 60, 420], college_bus: [96, 60, 380], globe: [128, 120, 420],
 };
 const CHUNK_DEFAULT: [number, number, number] = [96, 70, 250];
 const HALF_PI = Math.PI / 2;
@@ -181,6 +188,35 @@ function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean):
     };
     m.customProgramCacheKey = () => 'prop_tex_tint_v2';
   }
+  return m;
+}
+
+/** Fire-gutted version of a vehicle material: soot, bare rust where the paint went, dead glass. */
+function burntMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ map: src.map, aoMap: src.aoMap, normalMap: src.normalMap, roughness: 0.95, metalness: 0 });
+  m.name = `${src.name}:burnt`;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBurn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBurn = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vBurn;
+float bh( vec3 p ) { return fract( sin( dot( p, vec3( 127.1, 311.7, 74.7 ) ) ) * 43758.5453 ); }
+float bn( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( bh( i ), bh( i + vec3( 1, 0, 0 ) ), f.x ), mix( bh( i + vec3( 0, 1, 0 ) ), bh( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+    mix( mix( bh( i + vec3( 0, 0, 1 ) ), bh( i + vec3( 1, 0, 1 ) ), f.x ), mix( bh( i + vec3( 0, 1, 1 ) ), bh( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
+      .replace('#include <color_fragment>', `
+  float bA = bn( vBurn * 1.7 ) * 0.6 + bn( vBurn * 5.3 ) * 0.28 + bn( vBurn * 17.0 ) * 0.12;
+  float bL = dot( diffuseColor.rgb, vec3( 0.33 ) );
+  vec3 rust = mix( vec3( 0.16, 0.062, 0.028 ), vec3( 0.30, 0.15, 0.085 ), bn( vBurn * 9.0 ) );
+  vec3 ash = vec3( 0.20, 0.19, 0.18 );
+  vec3 soot = vec3( 0.018, 0.017, 0.016 );
+  float paint = smoothstep( 0.05, 0.16, bL );
+  vec3 burnt = mix( soot, mix( rust, ash, smoothstep( 0.52, 0.66, bn( vBurn * 2.9 + 7.0 ) ) ), paint * smoothstep( 0.30, 0.52, bA ) );
+  float left = paint * smoothstep( 0.64, 0.74, bA ) * smoothstep( 1.5, 0.6, vBurn.y );
+  diffuseColor = vec4( mix( burnt, diffuseColor.rgb * 0.5, left ), 1.0 );`);
+    injectWorldLighting(sh);
+  };
+  m.customProgramCacheKey = () => 'prop_burnt_v1';
   return m;
 }
 
@@ -1431,13 +1467,21 @@ class Dresser {
     const fb = this.footprint('college_bus');
     if (!fb) return;
     let n = 0;
+    // the hero bus stands in the bay with its engine flap open (dressing/heroBus.ts); only its collision is made here
+    {
+      const { x, z, yaw } = HERO_BUS;
+      this.col.addPolygon(rectPoly(x, z, yaw, 2.7, 10.9), 3.1, 'metal', 'hero_bus');
+      const bi = ROADS.findIndex((r) => r.id === 'bus_bay');
+      if (bi >= 0) this.roadVehicles.push({ road: bi, s: this.alongRoad(bi, [x, z]), side: 1 });
+      n++;
+    }
     // parked on the forecourt pavers, parallel to the colonnade (long axis N–S), nose toward the exit
     const fc = AREAS.find((a) => a.id === 'gjbc_east_forecourt');
     if (fc) {
       const xs = fc.poly.map((p) => p[0]), zs = fc.poly.map((p) => p[1]);
       const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
       const cz = (minZ + maxZ) / 2;
-      for (let x = maxX - fb.w / 2 - 0.8; x > minX + fb.w / 2 && n < 2; x -= 0.6) {
+      for (let x = maxX - fb.w / 2 - 0.8; x > minX + fb.w / 2 && n < 3; x -= 0.6) {
         if (this.place('college_bus', x, cz + (R() - 0.5) * 2, Math.PI + (R() - 0.5) * 0.05, { margin: 0.25, offRoad: true, solid: { shape: 'rect', surface: 'metal' } })) { n++; x -= fb.w + 1.4; }
       }
     }
@@ -1507,12 +1551,12 @@ class Dresser {
     for (const t of [88, 84, 92, 80, 96, 76, 100, 72, 104, 108]) {
       const yaw = heading(-1) + 0.72;
       const [x, z] = at(t, busOff);
-      const bus = this.place('bus', x, z, yaw, { margin: 0.3, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
+      const bus = this.place('bus_burnt', x, z, yaw, { margin: 0.3, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
       if (!bus) continue;
       // car T-boned into its flank, another spun into its tail, an auto on its side by the nose
       const side = local(x, z, yaw, -(bus.w / 2 + 2.0), 1.6);
       const cyaw = yaw + HALF_PI + 0.25;
-      this.place('car', side[0], side[1], cyaw, { color: CAR_PAINT[1], margin: 0.05, laneOk: true, force: false, solid: { shape: 'rect', surface: 'metal' } });
+      this.place('car_burnt', side[0], side[1], cyaw, { color: CAR_PAINT[1], margin: 0.05, laneOk: true, force: false, solid: { shape: 'rect', surface: 'metal' } });
       const tail = local(x, z, yaw, 0.9, -(bus.l / 2 + 2.3));
       this.place('car', tail[0], tail[1], yaw + 0.5, { color: CAR_PAINT[2], margin: 0.05, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
       for (const [lx, lz, yo] of [[2.8, bus.l / 2 + 1.2, -1.1], [-3.2, bus.l / 2 - 1.0, 1.9], [bus.w / 2 + 1.6, -1.5, 0.4], [-(bus.w / 2 + 1.6), -3.5, 2.6]] as [number, number, number][]) {
@@ -1843,6 +1887,10 @@ const PROP_DEFS: Record<string, [string, LoadOpts]> = {
   auto: [P('auto_rickshaw'), { lod: P('auto_rickshaw_lod') }],
   bus: [P('bmtc_bus'), { lod: P('bmtc_bus_lod') }],
   college_bus: [P('college_bus'), { lod: P('college_bus_lod') }],
+  // variants that borrow the textures of another prop (see getProto)
+  car_open: [P('car_open'), { tint: true, lod: P('car_hatchback_lod') }],
+  bus_burnt: [P('bmtc_bus'), { lod: P('bmtc_bus_lod') }],
+  car_burnt: [P('car_hatchback'), { lod: P('car_hatchback_lod') }],
   bench: [P('bench'), {}],
   table: [P('cafe_table_set'), {}],
   chair: [P('plastic_chair'), { shadow: 1 }],
@@ -1868,6 +1916,13 @@ function getProto(assets: Assets, name: string): Promise<Proto | null> {
     const def = PROP_DEFS[name];
     sharedFlat ??= makeFlatMaterial();
     p = def ? loadProto(assets, def[0], name, sharedFlat, def[1]) : Promise.resolve(null);
+    if (name === 'car_open') p = p.then(async (q) => { // geometry only: the hatchback's texture
+      const src = (await getProto(assets, 'car'))?.parts.find((x) => x.name === 'tex');
+      if (!q || !src) return null;
+      for (const x of q.parts) { x.mat = src.mat; x.tinted = true; x.name = 'tex'; }
+      return q;
+    });
+    if (name.endsWith('_burnt')) p = p.then((q) => { if (q) for (const x of [...q.parts, ...(q.lodParts ?? [])]) x.mat = burntMaterial(x.mat as THREE.MeshStandardMaterial); return q; });
     protoCache.set(name, p);
   }
   return p;
@@ -1954,8 +2009,17 @@ export async function buildProps(assets: Assets, collision: StaticCollision, opt
   d.entrances();
   d.lawns();
   d.bikeClusters();
+  // aftermath dressing (dressing/*.ts): merged kit props, decals, wrecks
+  const set = await dressCampus(assets, collision, opts.quality, (name, x, z, yaw, o = {}) =>
+    !!d.place(name, x, z, yaw, { margin: 0.1, laneOk: true, solid: { shape: 'rect', surface: 'metal' }, ...o }));
   d.finish();
+  if (set) d.group.add(set);
+  const busMat = protos.get('college_bus')?.parts[0]?.mat as THREE.MeshStandardMaterial | undefined;
+  const heroBus = busMat ? await createHeroBus(assets, busMat, await sharedMaterials(assets)) : null;
+  if (heroBus) d.group.add(heroBus.object);
+  await initObjectiveProps(assets);
   const st = d.group.userData.stats as { meshes: number; instances: number; rejected: number; counts: Record<string, number> };
   console.log(`[props] ${st.instances} instances in ${st.meshes} meshes, ${d.anchors.size} stations, ${st.rejected} spots rejected, ${(performance.now() - t0).toFixed(0)} ms`, st.counts);
-  return { group: d.group, stationAnchors: d.anchors };
+  d.group.userData.heroBus = heroBus;
+  return { group: d.group, stationAnchors: d.anchors, heroBus };
 }

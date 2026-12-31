@@ -5,7 +5,7 @@ import { loadSettings } from '../core/Settings';
 import { DynamicResolution } from './DynamicResolution';
 import { blankShadow, frame } from './frame';
 import { Pass, target, u } from './post/pass';
-import {
+import { DOF_FRAG, DOF_MIX_FRAG,
   BLOOM_DOWN0_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, COMBINE_FRAG, EASU_FRAG, FINAL_FRAG, FX_FRAG, FXAA_FRAG, FXBLUR_FRAG, HALFZ_FRAG, TAA_FRAG,
 } from './post/shaders';
 
@@ -160,7 +160,8 @@ export class Post {
 
   /** Start compiling every post program in parallel (call early; the first render waits for whatever is left). */
   compileAsync(): Promise<unknown> {
-    const all = [this.pZ, this.pFx, this.pBlur, this.pComb, this.pTaa, this.pB0, this.pBd, this.pBu, this.pFinal, this.pFxaa, this.pEasu].filter((p): p is Pass => !!p);
+    this.dofPasses();
+    const all = [this.pDof, this.pDofMix, this.pZ, this.pFx, this.pBlur, this.pComb, this.pTaa, this.pB0, this.pBd, this.pBu, this.pFinal, this.pFxaa, this.pEasu].filter((p): p is Pass => !!p);
     return Promise.all(all.map((p) => p.compile(this.renderer)));
   }
 
@@ -206,6 +207,8 @@ export class Post {
     this.drs.begin();
     this.hitPulse = Math.max(0, this.hitPulse - dt * 2.5);
     this.frameNo++;
+    frame.no = this.frameNo;
+    frame.taa = !!this.pTaa;
     const j = this.pTaa ? (this.frameNo % this.jitterN) + 1 : 0;
     const jx = j ? halton(j, 2) - 0.5 : 0, jy = j ? halton(j, 3) - 0.5 : 0;
 
@@ -277,6 +280,8 @@ export class Post {
       this.hist.reverse();
       src = this.hist[0].texture;
     }
+
+    if (this.dofFocus > 0) src = this.renderDof(src);
 
     // ---- bloom pyramid
     const f = this.pFinal.u;
@@ -361,13 +366,46 @@ export class Post {
       const p = v.uFlPos.value as THREE.Vector4;
       this.flDir.set(this.flDir.x - p.x, this.flDir.y - p.y, this.flDir.z - p.z).normalize();
       (v.uFlDir.value as THREE.Vector4).set(this.flDir.x, this.flDir.y, this.flDir.z, Math.cos(fl.angle));
-      (v.uFlCol.value as THREE.Color).copy(fl.color).multiplyScalar(fl.intensity * 0.08);
+      (v.uFlCol.value as THREE.Color).copy(fl.color).multiplyScalar(fl.intensity * 0.04);
     }
     v.uDynN.value = frame.dynCount;
     v.uGrid.value = frame.grid.tex;
     const gr = frame.grid;
     (v.uGridMin.value as THREE.Vector4).set(gr.min.x, gr.min.y, gr.min.z, gr.on);
     (v.uGridInv.value as THREE.Vector4).set(gr.inv.x, gr.inv.y, gr.inv.z, gr.tex ? 0.5 / (gr.tex.image.depth / 2) : 0);
+  }
+
+  private dofFocus = 0;
+  private dofAmount = 1;
+  private pDof: Pass | null = null;
+  private pDofMix: Pass | null = null;
+  private dofRT: THREE.WebGLRenderTarget[] = [];
+  /**
+   * Depth of field for cutscenes. `focus`: distance in metres along the view direction, null = off (then it costs
+   * nothing). `amount`: 1 = a normal lens, 2 = strong. Cheap to call every frame, e.g. to pull focus.
+   */
+  setDof(focus: number | null, amount = 1): void { this.dofFocus = focus ?? 0; this.dofAmount = amount; }
+
+  private dofPasses(): void {
+    if (this.pDof) return;
+    const enc: Record<string, number> = this.pTaa ? { ENCODED: 1 } : {}, t = () => u<THREE.Texture | null>(null);
+    this.pDof = new Pass('dof', DOF_FRAG, { tSrc: t(), tDepth: t(), uNF: u(new THREE.Vector2()), uDof: u(new THREE.Vector4()) }, enc);
+    this.pDofMix = new Pass('dofMix', DOF_MIX_FRAG, { tSrc: t(), tBlur: t(), uPx: u(new THREE.Vector2()) }, enc);
+  }
+  private renderDof(src: THREE.Texture): THREE.Texture {
+    this.dofPasses();
+    const r = this.renderer, W = this.hist ? this.W : this.w, H = this.hist ? this.H : this.h;
+    const hw = Math.ceil(W / 2), hh = Math.ceil(H / 2);
+    if (!this.dofRT.length) this.dofRT = [target(hw, hh, { name: 'dof' }), target(W, H, { name: 'dofMix' })];
+    this.dofRT[0].setSize(hw, hh); this.dofRT[1].setSize(W, H);
+    const d = this.pDof!.u, m = this.pDofMix!.u, foc = this.dofFocus;
+    d.tSrc.value = src; d.tDepth.value = this.sceneRT.depthTexture;
+    (d.uNF.value as THREE.Vector2).set(this.camera.near, this.camera.far);
+    (d.uDof.value as THREE.Vector4).set(foc, 0.011 * this.dofAmount * Math.min(1.6, 5 / Math.max(foc, 1.5)), 0.014 * this.dofAmount, W / H);
+    this.pDof!.render(r, this.dofRT[0]);
+    m.tSrc.value = src; m.tBlur.value = this.dofRT[0].texture; (m.uPx.value as THREE.Vector2).set(0.5 / hw, 0.5 / hh);
+    this.pDofMix!.render(r, this.dofRT[1]);
+    return this.dofRT[1].texture;
   }
 
   /** Visible pixels of the selected zombies, as a mask the final pass finds edges in. */

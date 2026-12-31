@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { hash2 } from '../geom';
 import { col, type WorldKit } from '../kit';
-import { hedgeBox } from '../landscape';
+import { creepers, hedgeBox } from '../landscape';
+import { chairAt } from '../dressing/furniture';
 import { PARKING, type V2 } from '../layout';
 import { GroupKit, rect, segPoly } from './util';
 
@@ -14,7 +15,7 @@ import { GroupKit, rect, segPoly } from './util';
  *    open south end by the food court;
  *  - the ground floor (PARKING.road) is at the level of the entry walkway: an open-air yard at the north end straight
  *    off the walkway, then the covered floor under a white fascia; the PES Innovation Lab block fills its south end
- *    (the user's sketch: PIL along the west half, Huawei lab south-east, a lobby between them opening onto the parking,
+ *    (the user's sketch: PIL along the west half, Robotics lab south-east, a lobby between them opening onto the parking,
  *    and east of the lobby a straight stair down to the -1 level, where a corridor runs west under the labs to an exit
  *    in the lawn-side screen);
  *  - vehicles for the -1 floor turn left (east) off the yard into a lane that runs down along the back wall between a
@@ -31,9 +32,9 @@ const MID_X = (X0 + X1) / 2; // = L.xMid: the middle column line doubles as the 
 const COLS_Z = [-104, -97.3, -90.6, -83.9, -77.2, -70.5, -63.8, -57.1, -50.4, -43.7, -37];
 /** bike-row centre lines (x); yaw π/2 = nose east, −π/2 = nose west */
 const ROW_W = X0 + 1.25, ROW_MW = MID_X - 0.95, ROW_ME = MID_X + 0.95, ROW_LANE = P.laneX - 1.25, ROW_E = X1 - 1.25;
-/** PIL door (lobby → PIL, z range in the dividing wall) and Huawei lab door (lobby → Huawei, x range in its north wall) */
+/** PIL door (lobby → PIL, z range in the dividing wall) and Robotics lab door (lobby → Robotics, x range in its north wall) */
 const PIL_DOOR: V2 = [-48.9, -47.1];
-const HUAWEI_DOOR: V2 = [130.1, 131.9];
+const ROBOTICS_DOOR: V2 = [130.1, 131.9];
 /**
  * Straight stair east of the lobby (the user: "walking straight down the stairs, there is an exit towards west ... below
  * PIL"): a landing at road level off the lobby (z0 … zLand), one flight south down to the -1 level (zLand … z1), then a
@@ -142,6 +143,15 @@ export function buildParking(kit: WorldKit): void {
   }
   kit.segBox('corten', [X0, P.yardZ], [X0, Z1], yardTop, scrTop, 0.24, col('#ffffff'), 0, 0, uv);
   c.addPolygon(rect(X0 - 0.15, P.yardZ, X0 + 0.15, Z1), scrTop - yardTop, 'metal', 'wall', yardTop);
+  // creepers stand out of the green panels on the lawn face (the texture's second half, 6 / uv m per repeat from r0) and
+  // steel angles frame every panel
+  const per = 6 / uv, green2 = (s: number) => { const f = (s / per) % 1; return f > 0.54 && f < 0.97; };
+  const screen = (z0: number, z1: number, y0: number, y1: number) => {
+    creepers(kit, [X0, z0], [X0, z1], y0, y1, 1, 0.12, green2);
+    for (let s = 0; s < z1 - z0; s += per / 2) kit.box('dark', X0 - 0.145, (y0 + y1) / 2, z0 + s, 0.06, y1 - y0, 0.07, 0, col('#241a15'), 0.5);
+  };
+  for (const [r0, r1] of runs) screen(r0, r1, 0, yardTop);
+  screen(P.yardZ, Z1, yardTop, scrTop);
   kit.segBox('metal', [X0, Z0], [X0, P.yardZ], yardTop, yardTop + 0.08, 0.36, col('#2a211b'));
   kit.segBox('metal', [X0, P.yardZ], [X0, Z1], scrTop, scrTop + 0.08, 0.36, col('#2a211b'));
 
@@ -238,7 +248,7 @@ export function buildParking(kit: WorldKit): void {
 /**
  * The PES Innovation Lab block across the ground floor's south end, laid out from the user's sketch:
  *  - the PIL along the west half (x0 … xMid, z0 … z1), entered through a door in its east wall from the lobby;
- *  - the Huawei innovation lab in the south-east (xMid … x1, huaZ0 … z1), entered from the lobby through its north wall;
+ *  - the Robotics innovation lab in the south-east (xMid … x1, huaZ0 … z1), entered from the lobby through its north wall;
  *  - the lobby between them (xMid … lobbyX1, z0 … huaZ0), open on its north side to the parking;
  *  - east of the lobby a straight stair: a landing off the lobby, one flight south down to the -1 level, and a corridor
  *    running west under the labs to an exit door in the lawn-side screen. The rest of the level under the labs is
@@ -273,12 +283,12 @@ function buildLabs(kit: WorldKit): void {
       s = g1;
     }
   };
-  // --- ground floor: PIL north wall (facing the parking), PIL / lobby + Huawei wall with the PIL door, Huawei north
+  // --- ground floor: PIL north wall (facing the parking), PIL / lobby + Robotics wall with the PIL door, Robotics north
   // wall with its door (the part east of the lobby is the stairwell's south wall), lobby / stairwell wall open at the
   // landing, stairwell north wall
   wall([X0 + 0.15, L.z0], [L.xMid, L.z0]);
   wall([L.xMid, L.z0], [L.xMid, Z1], [PIL_DOOR]);
-  wall([L.xMid, L.huaZ0], [X1, L.huaZ0], [HUAWEI_DOOR]);
+  wall([L.xMid, L.huaZ0], [X1, L.huaZ0], [ROBOTICS_DOOR]);
   wall([L.lobbyX1, L.z0], [L.lobbyX1, L.huaZ0], [[ST.z0 + 0.1, ST.zLand - 0.1]]);
   wall([L.lobbyX1, L.z0], [X1, L.z0], [], LOW, ceil);
   // lobby opening onto the parking: a lintel band over the full width
@@ -318,13 +328,13 @@ function buildLabs(kit: WorldKit): void {
 
   // ------------------------------------------------------------------ culled interior detail
   const g = new GroupKit(kit);
-  const floorPIL = col('#d8d0bf'), floorLobby = col('#d8d2c6'), floorHuawei = col('#6f7479');
+  const floorPIL = col('#d8d0bf'), floorLobby = col('#d8d2c6'), floorRobotics = col('#6f7479');
   const pil = rect(X0 + 0.15, L.z0 + 0.1, L.xMid - 0.1, Z1);
   const lobby = rect(L.xMid + 0.1, L.z0 + 0.1, L.lobbyX1 - 0.1, L.huaZ0 - 0.1);
   const hua = rect(L.xMid + 0.1, L.huaZ0 + 0.1, X1, Z1);
   g.b('polished').flatPoly(pil, ROAD + 0.012, floorPIL, 1.6); // pale terrazzo
   g.b('polished').flatPoly(lobby, ROAD + 0.012, floorLobby, 1.2);
-  g.b('concrete').flatPoly(hua, ROAD + 0.012, floorHuawei, 1);
+  g.b('concrete').flatPoly(hua, ROAD + 0.012, floorRobotics, 1);
   // false ceilings with light panels
   for (const r of [pil, lobby, hua]) g.b('plaster').flatPoly(r, ceil - 0.25, white, 2, true);
   for (let z = L.z0 + 2; z < Z1 - 1; z += 2.6) {
@@ -332,13 +342,13 @@ function buildLabs(kit: WorldKit): void {
     if (z > L.huaZ0 + 0.5) for (const x of [L.xMid + 2.5, L.xMid + 6.2]) g.light(x, ceil - 0.27, z, 1.2, 0.03, 0.3);
   }
   g.light((L.xMid + L.lobbyX1) / 2, ceil - 0.27, (L.z0 + L.huaZ0) / 2, 2.0, 0.03, 0.6);
-  // inner linings over the corten screen (PIL) and the back wall (Huawei)
+  // inner linings over the corten screen (PIL) and the back wall (Robotics)
   g.box('plaster', X0 + 0.14, (ROAD + ceil) / 2, (L.z0 + Z1) / 2, 0.04, wallH, Z1 - L.z0, 0, cream, 0.5);
   g.box('plaster', X1 - 0.02, (ROAD + ceil) / 2, (L.huaZ0 + Z1) / 2, 0.04, wallH, Z1 - L.huaZ0, 0, white, 0.5);
 
   // PES Innovation Lab: two rows of black desks with desktop PCs and dual monitors and orange chairs, a drone build on
   // a workbench by the north wall, a component rack along the screen, whiteboard + project posters
-  const black = col('#1e1f21'), dark = col('#1c1f22'), orange = col('#e2701f'), tower = col('#2a2c30');
+  const black = col('#1e1f21'), dark = col('#1c1f22'), tower = col('#2a2c30');
   const deskRow = (bz: number, bw: number) => {
     const bx0 = X0 + 2.4, bx1 = L.xMid - 2.2; // ≥ 1.5 m aisles at both ends (1 m nav grid, radius 0.38)
     g.box('wood', (bx0 + bx1) / 2, ROAD + 0.75, bz, bx1 - bx0, 0.04, bw, 0, black);
@@ -348,9 +358,7 @@ function buildLabs(kit: WorldKit): void {
       const fz = bz + sd * (bw / 2 - 0.3); // monitors along the desk's centre, users either side
       for (const o of [-0.26, 0.26]) g.box('dark', x + o, ROAD + 0.98, fz - sd * 0.12, 0.48, 0.3, 0.03, 0, dark);
       g.box('metal', x + 0.55, ROAD + 0.98, fz - sd * 0.05, 0.18, 0.42, 0.4, 0, tower);
-      g.box('paint', x, ROAD + 0.47, bz + sd * (bw / 2 + 0.45), 0.44, 0.07, 0.44, 0, orange); // chair seat
-      g.box('paint', x, ROAD + 0.8, bz + sd * (bw / 2 + 0.66), 0.42, 0.55, 0.05, 0, orange); // chair back
-      g.box('metal', x, ROAD + 0.23, bz + sd * (bw / 2 + 0.45), 0.05, 0.45, 0.05, 0, dark);
+      chairAt('chair_orange', x, ROAD + 0.012, bz + sd * (bw / 2 + 0.5), sd > 0 ? Math.PI : 0, 0.7);
     }
   };
   deskRow(L.z0 + 7.0, 1.4);
@@ -383,8 +391,8 @@ function buildLabs(kit: WorldKit): void {
   c.addPolygon(rect(lbx - 0.25, lbz - 1.2, lbx + 0.25, lbz + 1.2), 0.46, 'wood', 'prop', ROAD);
   g.box('wood', L.lobbyX1 - 0.13, ROAD + 1.55, lbz, 0.03, 0.9, 1.6, 0, col('#9c7a52'));
 
-  // Huawei innovation lab: rows of desks with PCs facing a red accent wall and a screen on the back wall
-  const red = col('#cf0a2c');
+  // Robotics innovation lab: rows of desks with PCs facing a teal accent wall and a screen on the back wall
+  const accent = col('#0f7f8a');
   for (let r = 0; r < 4; r++) {
     const dz = L.huaZ0 + 2.2 + r * 2.2;
     const dx0 = L.xMid + 1.7, dx1 = X1 - 1.6; // walkable aisles at both ends of every row
@@ -393,14 +401,14 @@ function buildLabs(kit: WorldKit): void {
     c.addPolygon(rect(dx0, dz - 0.38, dx1, dz + 0.38), 0.78, 'wood', 'prop', ROAD);
     for (let x = dx0 + 0.6; x < dx1 - 0.3; x += 1.15) {
       g.box('dark', x, ROAD + 0.98, dz - 0.18, 0.5, 0.32, 0.03, 0, dark);
-      g.box('metal', x, ROAD + 0.47, dz + 0.65, 0.42, 0.06, 0.42, 0, dark); // chair
+      chairAt('chair', x, ROAD + 0.012, dz + 0.7, Math.PI, 0.7);
     }
   }
-  g.box('paint', X1 - 0.06, ROAD + 1.4, (L.huaZ0 + Z1) / 2, 0.02, 2.8, Z1 - L.huaZ0 - 0.4, 0, red); // clear of the lining (X1 − 0.04)
+  g.box('paint', X1 - 0.06, ROAD + 1.4, (L.huaZ0 + Z1) / 2, 0.02, 2.8, Z1 - L.huaZ0 - 0.4, 0, accent); // clear of the lining (X1 − 0.04)
   g.box('dark', X1 - 0.09, ROAD + 1.55, (L.huaZ0 + Z1) / 2, 0.03, 1.1, 2.0, 0, dark);
 
   const lod = g.build('interior:parking_labs', [(X0 + X1) / 2, (L.z0 + Z1) / 2], LAB_CULL);
-  // lab signs (a small canvas texture): over the PIL door in the lobby and over the Huawei door
+  // lab signs (a small canvas texture): over the PIL door in the lobby and over the Robotics door
   const near = lod.levels[0].object;
   near.add(labSigns());
 }
@@ -410,7 +418,7 @@ function labSigns(): THREE.Mesh {
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 256;
   const x = cv.getContext('2d')!;
-  // top half: PES Innovation Lab (navy with an orange mark); bottom half: Huawei (white with a red mark)
+  // top half: PES Innovation Lab (navy with an orange mark); bottom half: Robotics (white with a teal robot)
   x.fillStyle = '#12284b'; x.fillRect(0, 0, 512, 128);
   x.fillStyle = '#f28c28'; x.fillRect(24, 34, 60, 60);
   x.textBaseline = 'middle';
@@ -421,9 +429,10 @@ function labSigns(): THREE.Mesh {
   };
   x.fillStyle = '#ffffff'; fit('PES INNOVATION LAB', 100, 66, 44);
   x.fillStyle = '#ffffff'; x.fillRect(0, 128, 512, 128);
-  x.fillStyle = '#cf0a2c';
-  for (let k = 0; k < 8; k++) { x.save(); x.translate(70, 196); x.rotate((k / 8) * Math.PI * 2); x.beginPath(); x.ellipse(0, -22, 7, 20, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
-  x.fillStyle = '#1b1b1b'; fit('HUAWEI INNOVATION LAB', 112, 194, 40);
+  // a robot head: square jaw, two eyes, an aerial
+  x.fillStyle = '#0f7f8a'; x.fillRect(40, 172, 60, 48); x.fillRect(67, 154, 6, 18); x.beginPath(); x.arc(70, 152, 7, 0, 7); x.fill(); x.fillRect(32, 188, 6, 18); x.fillRect(102, 188, 6, 18);
+  x.fillStyle = '#ffffff'; for (const ex of [56, 84]) { x.beginPath(); x.arc(ex, 190, 7, 0, 7); x.fill(); } x.fillRect(54, 206, 32, 5);
+  x.fillStyle = '#1b1b1b'; fit('ROBOTICS INNOVATION LAB', 112, 194, 40);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -440,8 +449,8 @@ function labSigns(): THREE.Mesh {
   // PIL sign on the lobby face of the dividing wall, above the PIL door (facing +x)
   const pz = (PIL_DOOR[0] + PIL_DOOR[1]) / 2, sx = L.xMid + 0.11;
   quad([[sx, y0, pz + hw], [sx, y0, pz - hw], [sx, y1, pz - hw], [sx, y1, pz + hw]], 0.5, 1);
-  // Huawei sign on the lobby face of the lobby's south wall, above the Huawei door (facing −z)
-  const hx = (HUAWEI_DOOR[0] + HUAWEI_DOOR[1]) / 2, sz = L.huaZ0 - 0.11;
+  // Robotics sign on the lobby face of the lobby's south wall, above the Robotics door (facing −z)
+  const hx = (ROBOTICS_DOOR[0] + ROBOTICS_DOOR[1]) / 2, sz = L.huaZ0 - 0.11;
   quad([[hx + hw, y0, sz], [hx - hw, y0, sz], [hx - hw, y1, sz], [hx + hw, y1, sz]], 0, 0.5);
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));

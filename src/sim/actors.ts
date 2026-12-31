@@ -121,6 +121,9 @@ export class Survivor extends Actor {
   infiniteReserve = false;
   /** torch on (drawn by the renderer) */
   flashlight = false;
+  /** points a civilian still has to walk to (World.walkCivil) */
+  route: [number, number, number][] = [];
+  routeSpeed = 1.5;
   stamina = 100;
   /** seconds since stamina was last spent */
   sinceStamina = 9;
@@ -231,6 +234,11 @@ export class Zombie extends Actor {
   farLosT = 0;
   /** seconds without any route to a survivor */
   lostT = 0;
+  /** walking to its next class after the bell: seconds left, and the pause before it sets off (campaign/timetable.ts) */
+  commute = 0;
+  commuteWait = 0;
+  /** sitting the exam in the MRD hall: only running feet and shots disturb it */
+  exam = false;
   /** came from the ambient population of this area ('' = a hunter) */
   area = '';
   constructor() {

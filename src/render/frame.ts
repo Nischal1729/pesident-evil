@@ -25,6 +25,9 @@ export interface Grade {
 
 export const frame = {
   time: 0,
+  /** Frame counter and whether temporal AA averages per-frame noise (set by Post). */
+  no: 0,
+  taa: false,
   /** Directional light (sun or moon) with its near shadow map. */
   sun: null as THREE.DirectionalLight | null,
   /** Cached whole-campus shadow map of the static world (depth compare texture) and world → uv matrix. */

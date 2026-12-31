@@ -129,7 +129,7 @@ export function facadeOpenings(style: FacadeStyle | 'house', len: number, uStart
 
 /** GLSL: helpers + interior-mapped rooms behind the glazing. */
 const FACADE_PARS = /* glsl */ `
-uniform float uNight; uniform vec3 uWall; uniform vec3 uBand; uniform vec3 uFrame; uniform vec3 uGlass; uniform vec3 uTop;
+uniform float uNight; uniform float uPower; uniform vec3 uWall; uniform vec3 uBand; uniform vec3 uFrame; uniform vec3 uGlass; uniform vec3 uTop;
 uniform vec3 uBaseCol; uniform vec3 uFasciaCol;
 uniform vec4 uBay; uniform float uBandH; uniform float uMull; uniform float uCurtain; uniform float uTopBand; uniform float uGroundGlass; uniform float uJali;
 uniform vec2 uRibbon; uniform vec2 uPanel; uniform vec2 uBase; uniform vec2 uFascia; uniform vec2 uPil; uniform vec4 uModes; uniform vec3 uGlassRM; uniform float uDirt;
@@ -459,7 +459,7 @@ if (glazed) {
     float trans = clamp(gLum * 2.2 + 0.1, 0.16, 0.8);
     vec3 lightCol = warm * (0.8 + 0.45 * fh2(vec2(gRid, 3.1)));
     float day = clamp(1.0 - uNight * 1.25, 0.0, 1.0);
-    float art = lit * max(smoothstep(0.15, 0.6, uNight), 0.3 * step(0.72, fract(gRid * 5.7)));
+    float art = uPower * lit * max(smoothstep(0.15, 0.6, uNight), 0.3 * step(0.72, fract(gRid * 5.7)));
 #if FACADE_DETAIL > 0
     vec3 room = fRoom(gP, vt, gRoom, gRid, gDepth, art, lightCol, day * 0.3);
 #else
@@ -576,7 +576,7 @@ export function facadeMaterial(style: FacadeStyle | 'house', plaster: PBRSet, en
   const texMean = textureMean(tex.map, 0.45);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, surfUniforms, {
-      uNight: worldUniforms.uNight,
+      uNight: worldUniforms.uNight, uPower: worldUniforms.uPower,
       uWall: { value: P.wall }, uBand: { value: P.band }, uFrame: { value: P.frame }, uGlass: { value: P.glass },
       uTop: { value: P.topColor }, uBaseCol: { value: P.baseColor }, uFasciaCol: { value: P.fasciaColor },
       uBay: { value: new THREE.Vector4(P.bayW, P.winW, P.sill, P.winH) },

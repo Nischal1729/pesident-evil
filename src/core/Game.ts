@@ -12,6 +12,7 @@ import type { CtrlMsg, StartSurvivor } from '../net/protocol';
 import { CampusBuilder, type CampusBuild } from '../world/Campus';
 import { loadWorldTextures, worldUniforms } from '../world/materials';
 import { Sky } from '../world/Sky';
+import { Flashlights } from '../render/Flashlights';
 import { TreeSystem } from '../world/trees';
 import { GATES, GLOBE_POS, MAIN_GATE_PORTAL, STATIONS } from '../world/layout';
 import { Post } from '../render/Post';
@@ -33,6 +34,8 @@ import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
 import { NightShift } from '../sim/campaign/night';
 import { Campaign, type Checkpoint } from '../sim/campaign/run';
 import { gradeSheet } from '../sim/campaign/grades';
+import { Cutscenes } from '../story/Cutscenes';
+import { StoryOverlay } from '../story/overlay';
 import { Hud } from '../ui/Hud';
 import { Menu, type BoardRow, type MenuScreen } from '../ui/Menu';
 
@@ -61,6 +64,7 @@ export class Game {
   q: QualityProfile = QUALITY[this.settings.quality];
   assets = new Assets();
   sky!: Sky;
+  private torches!: Flashlights;
   campus!: CampusBuild;
   post!: Post;
   rig!: CameraRig;
@@ -132,6 +136,7 @@ export class Game {
     }, this.profile);
     this.menu.show('loading');
     this.hud = new Hud(ui);
+    this.overlay = new StoryOverlay(ui, this.hud.element);
     this.input = new Input(this.engine.renderer.domElement);
     this.input.onPause = () => { if (this.state === 'playing') this.pause(); else if (this.state === 'paused' && this.menu.current === 'pause') this.resume(); };
     this.input.onLockChange = (locked) => {
@@ -183,6 +188,7 @@ export class Game {
     this.menu.setProgress(0.85, 'Lighting…');
     this.sky = new Sky(this.engine.renderer, this.engine.scene, this.q.shadowMapSize, this.q.shadowDistance, { low: 4, medium: 6, high: 8, ultra: 10 }[this.settings.quality], { low: 0.35, medium: 0.42, high: 0.5, ultra: 0.6 }[this.settings.quality]);
     this.sky.setTime(0.02);
+    this.torches = new Flashlights(this.engine.scene, this.q);
     this.post = new Post(this.engine.renderer, this.engine.scene, this.engine.camera, this.q);
     this.engine.onResize = (w, h) => this.post.setSize(w, h);
     this.engine.resize();
@@ -193,6 +199,8 @@ export class Game {
     this.grenades = new GrenadeView(this.engine.scene);
     this.story = new StoryView(this.engine.scene);
     await this.story.load(this.assets);
+    this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay });
+    void this.scenes.preload();
     const fxLoader = Object.values(fxModules)[0];
     if (fxLoader) {
       try {
@@ -217,6 +225,8 @@ export class Game {
     document.addEventListener('visibilitychange', () => this.updateHiddenTicker());
   }
 
+  private scenes: Cutscenes | null = null;
+  private overlay!: StoryOverlay;
   private frame = (t: number): void => { this.rafId = 0; this.loop(t); };
 
   private updateHiddenTicker(): void {
@@ -514,6 +524,7 @@ export class Game {
   }
 
   private attachFx(world: World): void {
+    if (this.fx) this.fx.probe = world.collision;
     const ev = world.events;
     const off: (() => void)[] = [];
     const muzzleWorld = new THREE.Vector3();
@@ -555,12 +566,12 @@ export class Game {
     off.push(ev.on('special', (e) => {
       const near = e.position.distanceTo(this.engine.camera.position);
       if (e.act === 'slam') { this.fx?.shockwave?.(e.position, e.type === 'proctor' ? 6 : 4.5); this.rig.addShake(THREE.MathUtils.clamp(0.9 - near / 22, 0, 0.8)); }
-      else if (e.act === 'burst') { this.fx?.explosion?.(e.position.clone().setY(e.position.y + 0.8), e.position.y); this.rig.addShake(THREE.MathUtils.clamp(0.8 - near / 20, 0, 0.7)); }
+      else if (e.act === 'burst') { this.fx?.burst?.(e.position.clone().setY(e.position.y + 0.8), e.position.y); this.rig.addShake(THREE.MathUtils.clamp(0.8 - near / 20, 0, 0.7)); }
       else if (e.act === 'scream') this.rig.addShake(THREE.MathUtils.clamp(0.35 - near / 60, 0, 0.3));
       else if (e.act === 'helmet' || e.act === 'trip') this.fx?.sparks?.(e.position.clone().setY(e.position.y + 1.6), new THREE.Vector3(0, 1, 0));
       else if (e.act === 'appear') this.rig.addShake(THREE.MathUtils.clamp(0.5 - near / 80, 0.1, 0.4));
     }));
-    off.push(ev.on('gateHit', (e) => this.fx?.gateHit?.(e.position.clone().setY(1.2))));
+    off.push(ev.on('gateHit', (e) => this.fx?.gateHit?.(e.position.clone().setY(e.position.y + 1.2))));
     off.push(ev.on('grenadeExplode', (e) => {
       this.fx?.explosion?.(e.position, e.floorY);
       // shake by distance from the camera: a jolt up close, a rumble across the quad
@@ -651,6 +662,8 @@ export class Game {
     this.chars.sync({ survivors: [], zombies: [] } as unknown as World, 1, 0, this.engine.camera.position);
     this.grenades.update(null, 1, 0);
     this.story.reset(this.fx);
+    this.scenes?.end(this.engine.camera);
+    this.overlay.off();
     this.campaign = null;
     // restore gates visually
     for (const [id] of this.campus.gates) {
@@ -727,18 +740,23 @@ export class Game {
       const me = w.player!;
       // co-op: while dead, watch a living teammate until the wave ends
       const p = me.alive || !this.coop ? me : (w.survivors.find((s) => s.kind === 'player' && s.alive) ?? me);
+      this.scenes?.prepare(w, dt, e.camera.position);
+      this.overlay.decide(w);
       this.chars.sync(w, alpha, dt, e.camera.position);
       this.grenades.update(w, alpha, dt);
       this.story.update(dt, w, e.camera, this.fx);
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
       this.rig.update(dt, pp, this.input.yaw, this.input.pitch, p === me && p.aiming && !p.downed, sprinting, p.downed);
+      const film = this.scenes?.active ? this.scenes : null;
+      if (film) film.camera(e.camera, w); else this.scenes?.restore(e.camera);
+      this.torches.update(w, e.camera, dt);
       this.updateGates(dt, w);
       this.updatePickups(dt, w);
       this.audio.update(dt, w, e.camera);
       this.hud.update(dt, w, e.camera, this.input.yaw);
-      this.sky.follow(pp);
-      this.setTime(w.timeOfDay);
+      this.sky.follow(film ? film.target : pp);
+      this.setTime(film ? film.tod(w.timeOfDay) : w.timeOfDay);
       this.sky.setEnvironment(w.env, dt);
       this.fx?.update(dt);
       this.sky.prepare(this.engine.camera);
@@ -748,6 +766,7 @@ export class Game {
       if (this.preview) this.previewCamera(); else this.menuCamera(this.menuT);
       this.sky.follow(this.engine.camera.position);
       this.setTime(0.06);
+      this.torches.update(null, this.engine.camera, dt);
       this.fx?.update(dt);
       this.sky.prepare(this.engine.camera);
       this.post.render(dt, 0);

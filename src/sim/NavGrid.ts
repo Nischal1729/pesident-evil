@@ -3,7 +3,7 @@ import { computeFlowField, INF } from './flowfield';
 import type { DoorDef, GateDef } from '../world/layout';
 import { distToSegment } from '../world/geom';
 
-export type FieldKind = 'zombie' | 'player';
+export type FieldKind = 'zombie' | 'player' | 'class';
 
 /** What the simulation needs from a navigation backend (flat NavGrid or multi-level LayeredNav). */
 export interface Nav {
@@ -38,7 +38,7 @@ export class NavGrid {
     this.h = Math.ceil(maxZ - minZ);
     this.grid = new Uint8Array(this.w * this.h);
     this.gateIdx = new Int8Array(this.w * this.h).fill(-1);
-    for (const k of ['zombie', 'player'] as FieldKind[]) {
+    for (const k of ['zombie', 'player', 'class'] as FieldKind[]) {
       this.fields.set(k, new Uint32Array(this.w * this.h).fill(INF));
       this.spare.set(k, new ArrayBuffer(this.w * this.h * 4));
       this.busy.set(k, false);

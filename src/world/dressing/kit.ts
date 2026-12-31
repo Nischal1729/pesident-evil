@@ -182,6 +182,8 @@ export interface PutOpts {
   big?: boolean;
   /** contact shadow under it (default: every item wider than 0.3 m) */
   shadow?: boolean | number;
+  /** place it even where something solid is */
+  force?: boolean;
   /** lamps, flames and screens out */
   unlit?: boolean;
   /** lie flat on sloping ground (default true) */
@@ -247,6 +249,11 @@ export class SetDresser {
   readonly missing = new Set<string>();
   count = 0;
   R = rng(20260);
+  private seeds = 0;
+  /** placements dropped because they were inside something solid */
+  blocked: string[] = [];
+  /** Fresh random sequence, so that editing one zone does not reshuffle the others. */
+  reseed(): () => number { return rng(20260 + 977 * ++this.seeds); }
 
   constructor(private kitList: Kit[], private mats: SharedMats, private col: StaticCollision | null, private quality: QualityProfile, private o: { lift?: boolean } = {}) {
     this.group.name = 'dressing';
@@ -284,6 +291,10 @@ export class SetDresser {
     const it = this.item(name);
     if (!it) { this.missing.add(name); return; }
     const y = o.y ?? 0, s = o.scale ?? 1;
+    if (this.col && !o.force) { // not inside walls, planters, parked bikes (thin floor things and things on tables pass)
+      const cx = ((it.box.min.x + it.box.max.x) / 2) * s, cz = ((it.box.min.z + it.box.max.z) / 2) * s, cs = Math.cos(yaw), sn = Math.sin(yaw);
+      if (this.col.blockedBand(x + cx * cs + cz * sn, z - cx * sn + cz * cs, 0.12, y + 0.14, y + 0.5, (t) => t !== 'terrain')) { this.blocked.push(`${name}@${x.toFixed(1)},${z.toFixed(1)}`); return; }
+    }
     const size = it.box.getSize(_s.clone());
     const big = o.big ?? Math.max(size.x, size.y, size.z) * s > 0.95;
     const m = this.matrix(x, y, z, yaw, o.pitch ?? 0, o.roll ?? 0, s, o.tilt ?? true).clone();
@@ -403,6 +414,7 @@ export class SetDresser {
     };
     this.group.add(hook);
     this.group.userData.stats = { items: this.count, meshes: this.meshes.length, tris: Math.round(tris) };
+    if (import.meta.env.DEV && this.blocked.length) console.log(`[dressing] ${this.blocked.length} blocked:`, this.blocked.join(' '));
     if (this.missing.size) console.warn('[dressing] missing items:', [...this.missing].join(' '));
     return this.group;
   }

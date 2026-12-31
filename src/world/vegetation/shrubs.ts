@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rng } from '../geom';
 import { CELL, cellUV, foliageTextures } from './atlas';
+import { getMaterialDetail } from '../materials';
 import { patchVegetation } from './shaders';
 
 /**
@@ -130,7 +131,7 @@ export function foliageMaterial(key: 'grass' | 'shrub' | 'hedge'): THREE.MeshSta
   let m = mats.get(key);
   if (m) return m;
   const tex = foliageTextures();
-  m = new THREE.MeshStandardMaterial({ map: tex.leaves, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, roughness: key === 'grass' ? 0.88 : 0.75, metalness: 0 });
+  m = new THREE.MeshStandardMaterial({ map: tex.leaves, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, roughness: key === 'grass' ? 0.88 : 0.66, metalness: 0, normalMap: key !== 'grass' && getMaterialDetail() > 0 ? tex.leavesN : null });
   patchVegetation(m, { wind: true, leaf: true, trans: key === 'grass' ? 0.35 : 0.25 });
   m.visible = tex.leavesLoaded;
   const mm = m;

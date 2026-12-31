@@ -54,14 +54,27 @@ export interface Shared {
   things: Record<string, Thing>;
   /** door id → locked */
   locked: Record<string, boolean>;
-  boss: { name: string; hp: number; max: number } | null;
+  boss: { name: string; hp: number; max: number; /** the exam rule he has just called: break it and he comes for you */ rule?: { id: 'silence' | 'still'; text: string; from: number; until: number } | null } | null;
   music: MusicMood;
   rescued: string[];
   notes: string[];
   /** endless: the running pop quiz */
   quiz: { title: string; text: string } | null;
+  /** the cutscene on screen (campaign/scenes.ts): t0 is the World.time it began, skips the players who want to move on */
+  scene: { id: string; t0: number; live: boolean; skips: number[]; /** World.time it closes, for scenes without a fixed end */ end?: number } | null;
+  /** a decision the players are making now: votes by player id */
+  choice: Choice | null;
+  /** decisions made so far: choice id → option */
+  choices: Record<string, number>;
+  /** the college timetable (campaign/timetable.ts): where the infected have class and when the next bell rings */
+  bell: { n: number; zone: string; next: string; until: number; len: number; rang: number } | null;
+  /** the register at the end: present, of everybody who could have been */
+  attendance: [number, number] | null;
+  /** student ID cards by player id: the Proctor takes one instead of you */
+  cards: Record<string, number>;
 }
+export interface Choice { id: string; title: string; options: { label: string; text: string }[]; votes: Record<string, number>; t0: number; until: number }
 
 export function newShared(mode: Shared['mode']): Shared {
-  return { v: 1, mode, chapter: 0, chapterTitle: '', objectives: [], things: {}, locked: {}, boss: null, music: 'explore', rescued: [], notes: [], quiz: null };
+  return { v: 1, mode, chapter: 0, chapterTitle: '', objectives: [], things: {}, locked: {}, boss: null, music: 'explore', rescued: [], notes: [], quiz: null, scene: null, choice: null, choices: {}, bell: null, attendance: null, cards: {} };
 }
