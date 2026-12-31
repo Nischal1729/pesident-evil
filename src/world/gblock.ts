@@ -103,6 +103,7 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
     for (const [u, s] of [[a, 1], [b, -1]] as [number, 1 | -1][]) {
       east.side(u, 0, -0.62, 0, H, s);
       east.box('plaster', u - s * 0.06, -(0.62 + D + 0.12) / 2, 0, H, 0.12, D - 0.5, C.lobby);
+      east.box('plaster', u - s * 0.06, -0.075, 0, H, 0.1, 0.13, C.terra); // backs the corner: no light through the seam
       east.box('polished', u - s * 0.02, -0.29, 0, B + 0.03, 0.08, 0.66, C.step); // the plinth turns the corner in dark granite
     }
     east.box('plaster', m, -(D + 0.1) / 2, H, H + 0.1, b - a, D + 0.2, C.lobby);
