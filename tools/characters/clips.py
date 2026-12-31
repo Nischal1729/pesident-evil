@@ -4,7 +4,7 @@
 
 Motion capture from Rocketbox and clips from the Quaternius libraries are turned into model-space rotations relative to our
 bind pose, resampled to 30 fps, made seamless, and written to public/models/characters/clips.bin (header JSON + int16).
-Hand-keyed clips (crawl, downed, rise ...) are made in author.py with the same IK as the game.
+The story clips (talking, phone, collapse, rise, kneel ...) are made in author.py on top of them, with the same IK as the game.
 """
 import json
 import os
@@ -102,7 +102,8 @@ def raw(name):
     return {k: d[k] for k in d.files}
 
 
-def rocket(name):
+def rocket(name, keep=False):
+    """A Rocketbox take; its travel is taken out unless `keep` (then speed is 0 and the hips move)."""
     d = raw(name)
     b = list(d['bones'])
     ix = [b.index(rig.BIP[n]) if rig.BIP[n] in b else -1 for n in rig.NAMES[:NCORE]]
@@ -112,11 +113,11 @@ def rocket(name):
     for i, k in enumerate(ix):
         D[:, i] = rig.rot(M[:, k]) @ rig.REST[i].T if k >= 0 else D[:, IDX['Head']]
     root = d['root'] - d['root'][0]
-    hips = M[:, ix[0], :3, 3] - root * [1, 0, 1]
+    hips = M[:, ix[0], :3, 3] - (0 if keep else root * [1, 0, 1])
     if name.startswith('f_'):  # hips height of the female rig -> ours
         hips = hips * [1, rig.HIP / rig._bf[0][1], 1]
     dur = (n - 1) / float(d['fps'])
-    return Clip(D, hips, float(d['fps']), False, float(np.hypot(*(root[-1] - root[0])[[0, 2]]) / dur))
+    return Clip(D, hips, float(d['fps']), False, 0.0 if keep else float(np.hypot(*(root[-1] - root[0])[[0, 2]]) / dur))
 
 
 _corr = {}
@@ -223,6 +224,8 @@ def write(C):
         a = np.round(q * 32767).astype('<i2').reshape(len(q), -1)
         h = np.round(np.clip(c.hips / 2, -1, 1) * 32767).astype('<i2')
         head['clips'][k] = dict(o=len(blob) // 2, n=len(q), b=q.shape[1], fps=c.fps, loop=int(c.loop), speed=round(c.speed, 3), phase=round(step_phase(c), 3) if c.speed else 0)
+        if getattr(c, 'grip', None):
+            head['clips'][k]['grip'] = list(c.grip)
         blob += np.concatenate([a, h], 1).astype('<i2').tobytes()
     js = json.dumps(head, separators=(',', ':')).encode()
     js += b' ' * (-len(js) % 4)

@@ -356,6 +356,23 @@ export class ZombieView extends CharView {
         _tmp.ik(this.rig, 1, P[B.Head * 3] - 0.11, P[B.Head * 3 + 1] + 0.05, P[B.Head * 3 + 2] + 0.1, -0.9, -0.3, 0.2, inn * (1 - kick));
         break;
       }
+      case 'kneel': { // beaten down on one knee, one hand on the ground, labouring for breath (lasts as long as it is asked for)
+        const k = this.rig.hip / 0.895, h = _tmp.hip, r = this.rig, P = _tmp.P;
+        sample(_tmp, c.get('kneel'), t, 1, 0.895, 0, 23);
+        _tmp.set(B.Jaw, 0.2 + 0.1 * Math.sin(t * Math.PI), 0, 0);
+        for (let i = 0; i < 3; i++) h[i] *= k;
+        _tmp.fk(r, 23);
+        const drop = P[B.RLeg * 3 + 1] - 0.075 * k; // long shins and short ones: the knee rests on the ground
+        h[1] -= drop;
+        const fx = P[B.LFoot * 3], fz = P[B.LFoot * 3 + 2];
+        _tmp.fk(r, 23);
+        _tmp.ik(r, 2, fx, r.J[B.LFoot * 3 + 1], fz, 0.25, 0.4, 1);
+        _tmp.ik(r, 3, P[B.RFoot * 3], 0.07, P[B.RFoot * 3 + 2], -0.1, -1, 0.3);
+        _tmp.ik(r, 0, P[B.LLeg * 3] - 0.06, P[B.LLeg * 3 + 1] + 0.1, P[B.LLeg * 3 + 2] + 0.06, 1, 0.1, -0.2);
+        _tmp.ik(r, 1, P[B.RArm * 3] - 0.1, 0.13, P[B.RArm * 3 + 2] + 0.12, -1, 0.1, -0.5);
+        for (let i = 0; i < 3; i++) h[i] /= k;
+        break;
+      }
       default: return;
     }
     if (act !== 'spit') this.pulse = 0;

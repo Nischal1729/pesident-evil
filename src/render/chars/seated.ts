@@ -10,6 +10,7 @@ const DROP = -0.41;
 export function deskPose(p: Pose, rig: RigDef, t: number, seed: number, heed: number, turn: number, dead: number): void {
   const k = Math.sin(t * 0.9 + seed), slow = Math.sin(t * 0.31 + seed * 2.3), nod = dead * Math.max(0, Math.sin(t * 0.23 + seed * 5)) ** 6;
   const h = heed * heed * (3 - 2 * heed), yaw = Math.max(-1.35, Math.min(1.35, turn)) * h, slump = 0.62 + 0.38 * dead;
+  p.grip[0] = 0.2; p.grip[1] = 0.95; // the pen
   p.hip[1] += DROP; p.hip[2] -= 0.06;
   p.turn(B.Hips, 0.06, yaw * 0.06);
   p.turn(B.Spine, (0.2 + 0.015 * k) * slump, yaw * 0.12); p.turn(B.Spine1, (0.2 + 0.1 * nod) * slump * (1 - 0.35 * h), yaw * 0.16, 0.03 * slow); p.turn(B.Spine2, 0.16 * slump * (1 - 0.6 * h), yaw * 0.16);

@@ -94,6 +94,7 @@ export class SurvivorView extends CharView {
 
   constructor(s: Survivor, body: Body, ctx: CharContext, height: number, skin: Skin, private weapons: WeaponModels) {
     super(s, body, ctx, height, skin);
+    this.looseHands = false;
     this.s = s;
     const f = body.female, c = ctx.clips;
     this.idle = c.get(f ? 'idleF' : 'idleM');
