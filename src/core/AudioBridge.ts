@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import { AudioManager, type SfxName } from '../audio/AudioManager';
 import { BARKS, type BarkCategory } from '../audio/barks';
+import { lineOptions } from '../audio/speakers';
 import type { World } from '../sim/World';
 
 /** Maps gameplay events to sounds, music intensity, ambience and NPC barks. */
 export class AudioBridge {
   audio = new AudioManager();
   ready = false;
-  /** lengths of the recorded story lines (seconds), filled in when their manifest has loaded */
+  /** lengths of the recorded lines (seconds), filled in when their manifest has loaded: the HUD and the script pace themselves with it */
   voDurations: Record<string, number> = {};
+  private manifest = this.audio.voices2.load(this.voDurations);
   private lastImpact = 0;
   private lastGateHit = 0;
   private zombieVoices = 0;
@@ -19,6 +21,7 @@ export class AudioBridge {
   };
 
   async init(onProgress?: (f: number, label: string) => void): Promise<void> {
+    void this.manifest.then(() => this.audio.voices2.prefetchFrom('in_morning', 8, true));
     await this.audio.init(onProgress);
     this.ready = true;
   }
@@ -110,7 +113,15 @@ export class AudioBridge {
       const n = world.survivors.find((s) => s.kind === 'npc' && s.active);
       if (n && this.ready && 'waveClear' in BARKS) setTimeout(() => a.bark('waveClear' as BarkCategory, { voice: n.voice, character: n.name, position: n.pos }), 1800);
     }));
-    return () => offs.forEach((o) => o());
+    // recorded speech: one story channel; the mutters of the infected run beside it and never push a line aside
+    const V = this.audio.voices2;
+    offs.push(ev.on('voice', (e) => {
+      const o = lineOptions(world, e.id);
+      if (o.treat === 'mutter') { if (o.follow) void V.call(e.id, o); }
+      else void V.line(e.id, o);
+    }));
+    offs.push(ev.on('chapter', (e) => V.prefetchFrom(['', 'c1_hello', 'c2_dark', 'c3_plan', 'c4_ready', 'c5_grey_m'][e.n] ?? '', 14, true)));
+    return () => { offs.forEach((o) => o()); V.stopAll(); };
   }
 
   /** Per-frame: listener, music intensity, ambience by time of day, low-health heartbeat. */
