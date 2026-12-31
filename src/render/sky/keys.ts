@@ -85,6 +85,19 @@ export const KEYS: Key[] = [
     look: [1.25, 1.06, 0.9, 0.26], slope: [1.02, 1, 0.98], offset: [0.001, 0, 0.003], power: [1.15, 1.16, 1.17], lo: [0.97, 1, 1.03], hi: [1.04, 1, 0.95] },
 ];
 
+/** Looks outside the story's clock (Sky.setLook). `morning`: an ordinary bright campus morning, clean air, neutral grade. */
+export const LOOKS: Record<'morning', { key: Key; sun: [number, number] }> = {
+  morning: {
+    sun: [33, 112],
+    key: { t: 0,
+      sun: [7.4, 6.5, 5.2], moon: [0, 0, 0], sky: [1.3, 1.5, 1.86], bounce: [0.85, 0.76, 0.62], glow: [0.3, 0.27, 0.22],
+      fog: [0.72, 0.82, 0.97], fogUp: [0.5, 0.64, 0.88], fogSun: [0.35, 0.3, 0.2], haze: [0.0003, 0.02, 0.0002, 0], shafts: [0.35, 0],
+      night: 0, cover: 0.3, env: 1,
+      look: [1.22, 1.2, 0.45, 0.06], slope: [1.02, 1.01, 1], offset: [0, 0, 0], power: [1.12, 1.12, 1.12], lo: [1, 1, 1.01], hi: [1.01, 1, 0.985] },
+  },
+};
+export type LookName = keyof typeof LOOKS;
+
 const mix = (x: number, y: number, f: number) => x + (y - x) * f;
 
 /** Interpolates the script at time t into `out` (no allocations). */

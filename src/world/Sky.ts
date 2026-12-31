@@ -8,7 +8,7 @@ import { FarShadow } from '../render/FarShadow';
 import { LightGrid } from '../render/LightGrid';
 import { StaticScene } from '../render/StaticScene';
 import { syncWorldLight, wl, worldLightUniforms } from '../render/worldLight';
-import { newKey, sampleKeys, sunAt, type Key } from '../render/sky/keys';
+import { LOOKS, newKey, sampleKeys, sunAt, type Key, type LookName } from '../render/sky/keys';
 import { lampLights, worldUniforms } from './materials';
 import { liftY } from './terrain';
 
@@ -120,8 +120,24 @@ export class Sky {
     this.dirty = true;
   }
 
+  /**
+   * A fixed look outside the story's clock, for cutscenes: 'morning' = bright, dry, clean air, no horror grade.
+   * null returns to the time of day and weather of the game. Switch it on a cut or under a fade: it applies at once.
+   */
+  setLook(look: LookName | null): void {
+    if (look === this.look) return;
+    this.look = look;
+    this.envKey = -9;
+    this.dirty = true;
+    if (look) { this.rain = 0; this.mist = 0; this.power = 1; frame.flashSky = 0; worldUniforms.uPower.value = 1; }
+    worldUniforms.uWet.value = look ? 0 : this.lastWet;
+  }
+  look: LookName | null = null;
+  private lastWet = 0;
+
   /** Campus power and weather (docs/DESIGN.md contracts); changes are eased here. */
   setEnvironment(env: { power: number; fog: number; rain: number }, dt: number): void {
+    if (this.look) { this.lastWet = Math.max(this.lastWet, env.rain > 0.3 ? 1 : 0); this.dirty = true; return; }
     const ease = (v: number, goal: number, s: number) => v + (goal - v) * (dt > 0.05 ? Math.min(1, dt * s * 3) : Math.min(1, dt * s));
     this.rain = ease(this.rain, env.rain, 0.35);
     this.mist = ease(this.mist, env.fog, 0.4);
@@ -131,6 +147,7 @@ export class Sky {
     worldUniforms.uPower.value = this.power;
     const w = worldUniforms.uWet; // ground soaks quickly and dries slowly
     w.value += (env.rain - w.value) * Math.min(1, dt * (env.rain > w.value ? 0.22 : 0.03));
+    this.lastWet = w.value;
     this.lightning(dt);
     this.dirty = true;
   }
@@ -170,8 +187,9 @@ export class Sky {
   /** Applies the colour script for the current time, weather and power. */
   private apply(): void {
     this.dirty = false;
-    const k = sampleKeys(this.t, this.key);
-    const [el, az] = sunAt(this.t);
+    const L = this.look ? LOOKS[this.look] : null;
+    const k = L ? L.key : sampleKeys(this.t, this.key);
+    const [el, az] = L ? L.sun : sunAt(this.t);
     const a = rad(az), e = rad(el);
     this.sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     const over = smooth(this.rain, 0.02, 0.7); // overcast
@@ -186,8 +204,8 @@ export class Sky {
     const src = useSun ? k.sun : k.moon;
     const dim = (1 - 0.93 * over) * (1 - 0.6 * mist);
     this.sun.color.setRGB(src[0], src[1], src[2]).multiplyScalar(dim);
-    this.lightDir.copy(useSun || (moonL === 0 && this.t < 1.1) ? this.sunDir : this.moonDir);
-    if (!useSun && moonL === 0 && this.t >= 1.1) this.lightDir.copy(this.sunDir);
+    this.lightDir.copy(useSun || (moonL === 0 && (L || this.t < 1.1)) ? this.sunDir : this.moonDir);
+    if (!L && !useSun && moonL === 0 && this.t >= 1.1) this.lightDir.copy(this.sunDir);
     if (flash > 0.02) { // lightning takes over the shadow light for a few frames
       const f = flash * 3.2;
       this.sun.color.setRGB(src[0] * dim + 0.75 * f, src[1] * dim + 0.85 * f, src[2] * dim + f);
@@ -235,7 +253,7 @@ export class Sky {
     v.lampCool.setRGB(0.78, 0.9, 1.0).multiplyScalar(this.power * 0.12 * (0.35 + 0.65 * night));
 
     // ---- sky dome
-    this.photos.update(this.t, this.sunDir, this.moonDir, this.rain);
+    this.photos.update(this.t, this.sunDir, this.moonDir, this.rain, this.look);
     U.uOver.value = over;
     const cover = (this.cloudOverride ?? k.cover) * (1 - over) + over * 0.95;
     const low = smooth(-el, -20, -4) * smooth(el, -3, 0.5) * (1 - over); // a low sun shows through the haze
@@ -258,7 +276,7 @@ export class Sky {
     g.slope.fromArray(k.slope); g.offset.fromArray(k.offset); g.power.fromArray(k.power); g.shadow.fromArray(k.lo); g.high.fromArray(k.hi);
 
     // ---- reflections
-    const envId = this.t + over * 0.3;
+    const envId = this.t + over * 0.3 + (L ? 10 : 0);
     this.scene.environmentIntensity = k.env;
     if (Math.abs(envId - this.envKey) > 0.05 || this.photoVersion !== this.photos.version) { this.envKey = envId; this.photoVersion = this.photos.version; this.updateEnv(); }
   }

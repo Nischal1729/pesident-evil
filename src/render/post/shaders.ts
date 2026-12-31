@@ -404,6 +404,50 @@ void main() {
   o = vec4( s / 12.0 * uW, 1.0 );
 }`;
 
+/** Depth of field, half resolution: spiral gather where a tap counts only if its own blur reaches this pixel. a = blur radius. */
+export const DOF_FRAG = /* glsl */ `
+uniform sampler2D tSrc; uniform highp sampler2D tDepth;
+uniform vec2 uNF; uniform vec4 uDof; // focus m, blur scale, max radius, aspect (radii in screen heights)
+${DEC_GLSL}
+in vec2 vUv; out vec4 o;
+float coc( vec2 uv, out float z ) {
+  float d = textureLod( tDepth, uv, 0.0 ).r; z = uNF.x * uNF.y / ( uNF.y - d * ( uNF.y - uNF.x ) );
+  return min( abs( 1.0 - uDof.x / z ) * uDof.y, uDof.z );
+}
+vec3 rd( vec2 uv ) {
+  vec3 c = textureLod( tSrc, uv, 0.0 ).rgb;
+  #ifdef ENCODED
+    c = decT( c );
+  #endif
+  return min( c, vec3( 30.0 ) );
+}
+void main() {
+  float z0, r0 = coc( vUv, z0 );
+  vec3 s = rd( vUv ); float w = 1.0, rs = r0;
+  float a = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
+  for ( int i = 1; i < 44; i++ ) {
+    float r = sqrt( float( i ) / 43.0 ) * uDof.z, t = a + float( i ) * 2.399963, z;
+    vec2 uv = vUv + vec2( cos( t ) / uDof.w, sin( t ) ) * r;
+    float c = coc( uv, z );
+    if ( z > z0 ) c = min( c, r0 * 2.0 ); // what is behind does not spill over what is in focus
+    float k = smoothstep( r - 0.0012, r + 0.0012, c );
+    s += mix( s / w, rd( uv ), k ); w += 1.0; rs = max( rs, k * c );
+  }
+  o = vec4( s / w, rs );
+}`;
+export const DOF_MIX_FRAG = /* glsl */ `
+uniform sampler2D tSrc; uniform sampler2D tBlur; uniform vec2 uPx;
+in vec2 vUv; out vec4 o;
+void main() {
+  vec4 c = textureLod( tSrc, vUv, 0.0 );
+  vec4 b = 0.25 * ( textureLod( tBlur, vUv + uPx, 0.0 ) + textureLod( tBlur, vUv - uPx, 0.0 ) + textureLod( tBlur, vUv + vec2( uPx.x, -uPx.y ), 0.0 ) + textureLod( tBlur, vUv + vec2( -uPx.x, uPx.y ), 0.0 ) );
+  vec3 e = b.rgb;
+  #ifdef ENCODED
+    e /= 1.0 + max( e.r, max( e.g, e.b ) ); e = vec3( dot( e, vec3( 0.25, 0.5, 0.25 ) ), 0.5 * ( e.r - e.b ), dot( e, vec3( -0.25, 0.5, -0.25 ) ) );
+  #endif
+  o = vec4( mix( c.rgb, e, smoothstep( 0.0008, 0.003, b.a ) ), c.a );
+}`;
+
 /**
  * Lens + film: contrast-adaptive sharpening, bloom with lens dirt, exposure, AgX tone curve with a per-time-of-day
  * look, split toning, damage feedback, vignette, grain. Output is display-encoded.
