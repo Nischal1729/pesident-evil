@@ -323,7 +323,11 @@ export function buildTransformerYard(kit: ShellCtx['kit'], signs: SignUVs): void
   for (let k = 0; k <= n; k++) { const x = x0 + 0.1 + ((x1 - x0 - 0.2) * k) / n; kit.box('metal', x, y + h / 2, z1 - 0.1, 0.07, h, 0.07, 0, post); }
   for (const [a, b] of [[[x0 + 0.1, z1 - 0.1], [x1 - 0.1, z1 - 0.1]], [[x1 - 0.1, z1 - 0.1], [x1 - 0.1, z0 + 0.1]], [[x0 + 0.1, z0 + 0.1], [x0 + 0.1, z1 - 0.1]]] as [V2, V2][]) {
     kit.buf('mesh', xm, zm).wallQuad(a, b, y + 0.05, y + h, col('#7d8386'), 1, true);
-    kit.segBox('dark', a, b, y + 0.1, y + h - 0.25, 0.02, col('#33373a'), 0.06);
+    // dark ribbed sheet behind the mesh, posts every two metres
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], on = (t: number, o: number): V2 => { const p: V2 = [a[0] + u[0] * t, a[1] + u[1] * t], s = Math.sign((xm - p[0]) * -u[1] + (zm - p[1]) * u[0]); return [p[0] - u[1] * s * o, p[1] + u[0] * s * o]; }, rot = Math.atan2(-u[1], u[0]);
+    { const p = on(0.05, 0.07), q = on(L - 0.05, 0.07); kit.segBox('dark', p, q, y + 0.1, y + h - 0.25, 0.02, col('#3a3f42')); }
+    for (let t = 0.2; t < L - 0.1; t += 0.2) { const p = on(t, 0.05); kit.box('metal', p[0], y + (h - 0.15) / 2, p[1], 0.07, h - 0.36, 0.03, rot, col('#41474a').multiplyScalar(0.92 + 0.16 * ((t * 7.3) % 1))); }
+    for (let t = 2; t < L - 1; t += 2) { const p = on(t, 0); kit.box('metal', p[0], y + h / 2, p[1], 0.06, h, 0.06, rot, post); }
     for (const yy of [y + 0.08, y + h * 0.5, y + h]) kit.segBox('metal', a, b, yy - 0.025, yy + 0.025, 0.05, post);
   }
   for (const [x, c] of [[-82.4, '#4b5a52'], [-78.4, '#54605a']] as [number, string][]) { // tank, cooling fins, bushings

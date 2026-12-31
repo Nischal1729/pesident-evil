@@ -201,6 +201,14 @@ function beyond(kit: WorldKit, signs: SignUVs): void {
   // the house beside the portal: open shop on the ground floor, a brown-framed glass front over it
   { const hx = -182.35, z0 = -126.4, z1 = -115.2, zm = (z0 + z1) / 2, w = z1 - z0, brown = col('#52301f');
     kit.box('dark', hx, 1.6, zm, 0.12, 3.0, w, 0, col('#23282a'));
+    // the bays are shut: ribbed steel curtains between guides, a hood over each, a bottom rail with its two lock hasps
+    for (const [a, b, c, top] of [[z0 + 0.2, zm - 1.8, '#7d858a', 0], [zm - 1.4, zm + 1.8, '#5c7f8c', 0.32], [zm + 2.2, z1 - 0.2, '#868a86', 0]] as [number, number, string, number][]) {
+      const m = (a + b) / 2, wd = b - a, k0 = col(c), at = (x: number, y0: number, y1: number, zz: number, d: number, ww: number, sh: number) => kit.box('metal', x, (y0 + y1) / 2, zz, d, y1 - y0, ww, 0, k0.clone().multiplyScalar(sh));
+      at(hx - 0.075, top, 2.8, m, 0.04, wd, 0.6); const n = Math.round((2.8 - top) / 0.115);
+      for (let k = 0; k < n; k++) { const y = top + ((2.8 - top) * k) / n; at(hx - 0.105, y + 0.015, y + 0.085, m, 0.03, wd - 0.04, k % 5 === 3 ? 0.8 : 0.92); }
+      for (const z of [a + 0.03, b - 0.03]) at(hx - 0.11, 0, 2.8, z, 0.1, 0.07, 0.55); at(hx - 0.16, 2.78, 3.08, m, 0.24, wd, 0.72); at(hx - 0.125, top, top + 0.07, m, 0.06, wd - 0.04, 0.5);
+      for (const z of [a + 0.35, b - 0.35]) at(hx - 0.17, top + 0.01, top + 0.09, z, 0.04, 0.1, 0.35);
+    }
     for (const z of [z0, zm - 1.6, zm + 2, z1]) kit.box('plaster', hx - 0.06, 1.6, z, 0.25, 3.2, 0.4, 0, col('#c4c0a4'), 0.5);
     kit.box('paint', hx - 0.35, 4.3, zm, 0.9, 1.2, w + 0.5, 0, brown); kit.box('paint', hx - 0.35, 8.3, zm, 0.9, 0.5, w + 0.5, 0, brown);
     for (const z of [z0 - 0.05, z1 + 0.05]) kit.box('paint', hx - 0.35, 6.4, z, 0.9, 3.4, 0.4, 0, brown);
