@@ -1,5 +1,6 @@
 import { emptyInput, type PlayerInput } from '../core/Input';
 import type { Survivor } from '../sim/actors';
+import type { Shared, Thing } from '../sim/shared';
 import type { World } from '../sim/World';
 import { Link, NetClient, NetHost } from './Net';
 import {
@@ -57,6 +58,7 @@ export class CoopHost {
   private seq = 0;
   private pingT = 0;
   private start: Omit<Extract<CtrlMsg, { t: 'start' }>, 'yourId'> | null = null;
+  private shared = new SharedDiff();
 
   constructor(public profile: Profile, private hooks: HostHooks) {
     this.net.onReady = (code) => { this.code = code; hooks.onReady(code); };
@@ -89,6 +91,7 @@ export class CoopHost {
             m.survivorId = ss.id;
             this.start.survivors.push(ss);
             this.post(link, { ...this.start, yourId: ss.id });
+            if (this.world) this.post(link, this.shared.full(this.world.shared));
             for (const o of this.members.values()) if (o !== m) this.post(o.link, { t: 'join', survivor: ss });
           }
         }
@@ -127,11 +130,20 @@ export class CoopHost {
 
   /** The game begins: `survivors` lists everyone (humans + squad); each member already has its survivorId. */
   beginGame(world: World, survivors: StartSurvivor[], difficulty: number, maxZombies: number): void {
+    this.shared = new SharedDiff();
     this.world = world;
     this.inGame = true;
     this.pending = new EventBatch();
-    this.start = { t: 'start', difficulty, maxZombies, survivors };
-    world.events.tap = (type, payload) => { if (this.members.size) this.pending.add(type as string, payload as object); };
+    this.start = { t: 'start', difficulty, maxZombies, mode: world.mode, survivors };
+    world.events.tap = (type, payload) => {
+      if (type === 'civil' && this.start) {
+        // someone rescued: players who join later must know them too
+        const c = payload as unknown as { id: number; gone: boolean; name: string; look: StartSurvivor['look']; voice: 'male' | 'female' };
+        this.start.survivors = this.start.survivors.filter((s) => s.id !== c.id);
+        if (!c.gone) this.start.survivors.push({ id: c.id, kind: 'npc', name: c.name, look: c.look, voice: c.voice });
+      }
+      if (this.members.size) this.pending.add(type as string, payload as object);
+    };
     for (const m of this.members.values()) {
       m.last = null;
       m.primed = false;
@@ -171,6 +183,10 @@ export class CoopHost {
       pin.melee = d('melee') > 0;
       pin.command = d('command') > 0;
       pin.grenade = d('grenade') > 0;
+      pin.torch = (d('torch') & 1) > 0;
+      pin.heal = d('heal') > 0;
+      pin.swapThrow = (d('swap') & 1) > 0;
+      pin.dodge = d('dodge') > 0;
       pin.weaponSlot = d('slot') > 0 ? p.slot : -1;
       const sc = ((p.scrollSum - m.scroll + 128) & 255) - 128;
       pin.weaponScroll = sc > 0 ? 1 : sc < 0 ? -1 : 0;
@@ -193,6 +209,7 @@ export class CoopHost {
     const ev = this.pending.size ? JSON.stringify(this.pending.message()) : null;
     this.pending = new EventBatch();
     const targets = [...this.members.values()].filter((m) => m.survivorId).map((m) => m.link);
+    if (this.tick % 12 === 0) { const d = this.shared.diff(world.shared); if (d) for (const l of targets) this.post(l, d); }
     if (canCompress) {
       pack(MSG_SNAPSHOT_Z, snap).then((z) => { for (const l of targets) l.sendFast(z); }).catch(() => { for (const l of targets) l.sendFast(snap); });
       if (ev) {
@@ -223,6 +240,46 @@ export class CoopHost {
     setTimeout(() => net.destroy(), 300);
     if (this.world) this.world.events.tap = null;
   }
+}
+
+/** What changed in World.shared since the last send (compared as JSON, only when its version moved). */
+class SharedDiff {
+  private v = -1;
+  private keys = new Map<string, string>();
+  private things = new Map<string, string>();
+
+  diff(s: Shared): Extract<CtrlMsg, { t: 'sh' }> | null {
+    if (s.v === this.v) return null;
+    this.v = s.v;
+    const k: Record<string, unknown> = {}, th: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(s)) {
+      if (key === 'things' || key === 'v') continue;
+      const j = JSON.stringify(val);
+      if (this.keys.get(key) !== j) { this.keys.set(key, j); k[key] = val; }
+    }
+    for (const [id, t] of Object.entries(s.things)) {
+      const j = JSON.stringify(t);
+      if (this.things.get(id) !== j) { this.things.set(id, j); th[id] = t; }
+    }
+    for (const id of [...this.things.keys()]) if (!s.things[id]) { this.things.delete(id); th[id] = null; }
+    return Object.keys(k).length || Object.keys(th).length ? { t: 'sh', k, th } : null;
+  }
+
+  full(s: Shared): Extract<CtrlMsg, { t: 'sh' }> {
+    const { things, v: _v, ...k } = s;
+    void _v;
+    return { t: 'sh', k, th: things, full: true };
+  }
+}
+
+/** Client: merge the host's change into the mirror (doors also change what we can walk through). */
+function applyShared(w: World, m: Extract<CtrlMsg, { t: 'sh' }>): void {
+  const { locked, ...rest } = m.k as Partial<Shared>;
+  Object.assign(w.shared, rest);
+  if (m.full) w.shared.things = {};
+  for (const [id, t] of Object.entries(m.th)) { if (t) w.shared.things[id] = t as Thing; else delete w.shared.things[id]; }
+  for (const [id, l] of Object.entries(locked ?? {})) w.setDoor(id, l);
+  w.touch();
 }
 
 export interface ClientHooks {
@@ -291,12 +348,13 @@ export class CoopClient {
       case 'ping': this.link?.send({ t: 'pong', c: m.c }); break;
       case 'rtt': this.rtt = new Map(Object.entries(m.ms).map(([k, v]) => [Number(k), v])); break;
       case 'end': this.end(m.reason); break;
+      case 'sh': if (this.world) applyShared(this.world, m); break;
       case 'ev': {
         const w = this.world;
         if (!w) break;
         for (const [type, payload] of decodeEvents(m)) {
           // our own jumps and landings already played here (World.movePlayer)
-          if ((type === 'jump' || type === 'land') && (payload as { actorId: number }).actorId === w.localPlayerId) continue;
+          if ((type === 'jump' || type === 'land' || type === 'dodge') && (payload as { actorId: number }).actorId === w.localPlayerId) continue;
           w.events.emit(type, payload as never);
         }
         break;
@@ -352,6 +410,10 @@ export class CoopClient {
     if (pin.melee) c.melee++;
     if (pin.command) c.command++;
     if (pin.grenade) c.grenade++;
+    if (pin.torch) c.torch++;
+    if (pin.heal) c.heal++;
+    if (pin.swapThrow) c.swap++;
+    if (p.netDodged) { c.dodge++; p.netDodged = false; }
     if (pin.weaponSlot >= 0) { c.slot++; this.slot = pin.weaponSlot; }
     if (pin.weaponScroll) this.scrollSum += pin.weaponScroll;
     if (p.netJumped) { c.jump++; p.netJumped = false; }

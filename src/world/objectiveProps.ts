@@ -1,0 +1,353 @@
+import * as THREE from 'three';
+import type { Assets } from '../core/Assets';
+import { loadKit, sharedMaterials, type Kit, type KitPart, type SharedMats } from './dressing/kit';
+
+/**
+ * Interactive props of the campaign (docs/DESIGN.md "Objective props"): real size, origin on the floor, front +Z.
+ * The models come from public/models/props/kit_obj.glb (tools/props/kit_obj.py). No real lights: lamps, signs and screens
+ * are self-lit faces, plus an additive pool of light on the floor.
+ *
+ *     const gen = createObjectiveProp('generator');     // usable at once; the model appears when the kit has loaded
+ *     scene.add(gen.object); gen.object.position.set(x, floorY, z);
+ *     gen.setState?.('busy', 0.4);                      // on every change (p = progress of 'busy', 0…1)
+ *     gen.update?.(dt);                                 // every frame while it is near
+ *
+ * The first setState() snaps (late joiners see an opened door open); later ones animate in update().
+ * States: off = no power / not available, ready = can be used, busy = in progress, done = finished (doors: open).
+ * Doors are 2.2 m wide and 2.4 m tall: set `object.scale.x = opening / 2.2`.
+ */
+export type ObjectiveState = 'off' | 'ready' | 'busy' | 'done';
+export interface ObjectiveProp {
+  object: THREE.Object3D;
+  setState?(s: ObjectiveState, p: number): void;
+  update?(dt: number): void;
+}
+export const OBJECTIVE_KINDS = [
+  'generator', 'fuel_can', 'battery', 'breaker', 'centrifuge', 'sample_case', 'id_card', 'av_desk', 'radio', 'workbench',
+  'perk_coffee', 'perk_dosa', 'perk_chai', 'perk_noodles', 'perk_bajji', 'lost_found', 'note', 'scrap_box', 'ammo_box', 'tulsi',
+  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop',
+] as const;
+export type ObjectiveKind = (typeof OBJECTIVE_KINDS)[number];
+
+let ready: { kit: Kit; mats: SharedMats } | null = null;
+let loading: Promise<void> | null = null;
+/** Load the models (buildProps does this during the loading screen). */
+export function initObjectiveProps(assets: Assets): Promise<void> {
+  loading ??= Promise.all([loadKit(assets, 'obj'), sharedMaterials(assets)]).then(([kit, mats]) => { if (kit) ready = { kit, mats }; });
+  return loading;
+}
+
+interface Lamp { set(v: number): void; color(c: number): void }
+interface Rig {
+  t: number; dt: number; state: ObjectiveState; p: number;
+  /** 0…1, eased towards 1 while `state` is done (or towards the given target with ease()) */
+  ease(key: string, target: number, speed: number): number;
+  part(name: string): THREE.Object3D;
+  lamp(name: string): Lamp;
+  /** floor pool of light and light falling on the prop itself, 0…1 */
+  glow(v: number): void;
+  /** the whole model, for shaking */
+  body: THREE.Object3D;
+}
+type Behaviour = (r: Rig) => void;
+
+const RED = 0xff2a14, AMBER = 0xffa21a, GREEN = 0x37ff5a, TEAL = 0x2bffd8, WARM = 0xffc070;
+const NO = new THREE.Object3D();
+const NOLAMP: Lamp = { set() {}, color() {} };
+const wave = (t: number, hz: number) => 0.5 + 0.5 * Math.sin(t * hz * Math.PI * 2);
+const blink = (t: number, hz: number) => (wave(t, hz) > 0.5 ? 1 : 0);
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const smooth = (v: number) => { const x = clamp01(v); return x * x * (3 - 2 * x); };
+const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const shake = (r: Rig, a: number, hz = 31) => { r.body.position.set(Math.sin(r.t * hz * 6.1) * a, Math.abs(Math.sin(r.t * hz * 4.7)) * a, Math.sin(r.t * hz * 5.3 + 1) * a); };
+
+const lid = (name: string, angle: number): Behaviour => (r) => {
+  const o = r.ease('lid', r.state === 'done' ? 1 : r.state === 'busy' ? r.p : 0, 3.5);
+  r.part(name).rotation.x = angle * smooth(o);
+};
+const perk = (front?: string): Behaviour => (r) => {
+  const on = r.ease('on', r.state === 'off' ? 0 : 1, 2.5);
+  // a tube that is just catching stutters
+  const fl = on > 0.02 && on < 0.98 ? (hash(Math.floor(r.t * 22)) > 0.45 ? 1 : 0.15) : 1;
+  const b = on * fl * (r.state === 'busy' ? 0.85 + 0.3 * wave(r.t, 5) : 1);
+  r.lamp('sign').set(0.03 + 1.15 * b);
+  r.lamp('bulbs').set(0.05 + 2.6 * b);
+  if (front) r.lamp(front).set(0.03 + 1.0 * b);
+  r.glow(0.55 * b);
+  if (r.state === 'busy') shake(r, 0.0022, 17); else r.body.position.set(0, 0, 0);
+};
+
+const BEHAVE: Partial<Record<ObjectiveKind, Behaviour>> = {
+  generator(r) {
+    const run = r.ease('run', r.state === 'done' ? 1 : r.state === 'busy' ? 0.15 + 0.6 * r.p : 0, r.state === 'done' ? 0.6 : 0.9);
+    r.part('fan').rotation.x += r.dt * run * 34;
+    const cough = r.state === 'busy' ? (hash(Math.floor(r.t * 9)) > 0.4 ? 1 : 0.25) : 1;
+    shake(r, run * cough * (r.state === 'busy' ? 0.0045 : 0.0016), 29);
+    r.lamp('red').set(r.state === 'off' ? 2.4 : 0.04);
+    r.lamp('amber').set(r.state === 'ready' ? 2.4 * wave(r.t, 0.8) : r.state === 'busy' ? 2.4 * blink(r.t, 4) : 0.04);
+    r.lamp('green').set(r.state === 'done' ? 2.4 : 0.04);
+    r.lamp('beacon').set(r.state === 'done' ? 0.4 + 3.2 * wave(r.t, 1.1) ** 3 : 0.05);
+    r.lamp('screen_panel').set(r.state === 'off' ? 0.10 : r.state === 'busy' ? 0.35 + 0.5 * cough : 0.9);
+    r.part('needle').rotation.z = 2.1 - 3.4 * clamp01(run * 0.8 + (r.state === 'busy' ? 0.05 * Math.sin(r.t * 13) : 0));
+    r.glow(run * 0.35);
+  },
+  breaker(r) {
+    const up = r.ease('up', r.state === 'done' ? 1 : r.state === 'busy' ? r.p : 0, 5);
+    r.part('lever').rotation.z = 2.5 * (1 - smooth(up));
+    const c = r.state === 'done' ? GREEN : r.state === 'busy' ? AMBER : RED;
+    for (const [i, n] of ['p1', 'p2', 'p3'].entries()) {
+      const l = r.lamp(n);
+      l.color(c);
+      l.set(r.state === 'off' ? 0.7 : r.state === 'busy' ? 2.6 * blink(r.t + i * 0.09, 4) : r.state === 'ready' ? 2.4 * (0.4 + 0.6 * wave(r.t, 0.9)) : 2.4);
+    }
+    r.glow(r.state === 'done' ? 0.18 : 0.1);
+  },
+  siren(r) {
+    const s = r.ease('spin', r.state === 'done' ? 1 : r.state === 'busy' ? 0.2 + 0.6 * r.p : 0, 0.5);
+    r.part('head').rotation.y += r.dt * s * 5.5;
+    r.part('button').position.z = r.state === 'busy' || r.state === 'done' ? -0.012 : 0;
+    r.lamp('beacon').set(s > 0.02 ? 0.3 + 5 * wave(r.t, 1.6) ** 4 : 0.04);
+    r.lamp('green').set(r.state === 'off' ? 0.03 : r.state === 'ready' ? 2.2 * wave(r.t, 0.9) : 2.2);
+    r.glow(s * 0.5 * wave(r.t, 1.6) ** 4);
+  },
+  centrifuge(r) {
+    const open = r.ease('open', r.state === 'ready' || r.state === 'done' ? 1 : 0, 1.3);
+    r.part('lid').rotation.x = -1.25 * smooth(open);
+    const want = r.state === 'busy' ? clamp01(Math.min(r.p * 7, (1 - r.p) * 9 + 0.15)) : 0;
+    const spin = r.ease('spin', want, 0.7);
+    r.part('rotor').rotation.y += r.dt * spin * 60;
+    shake(r, spin * 0.0011, 37);
+    const st = r.lamp('status');
+    st.color(r.state === 'done' ? GREEN : r.state === 'busy' ? AMBER : r.state === 'ready' ? TEAL : RED);
+    st.set(r.state === 'off' ? 0.15 : r.state === 'busy' ? 2.4 * blink(r.t, 2) : 2.4);
+    r.lamp('ring').set(r.state === 'done' ? 2.2 + 0.8 * wave(r.t, 0.7) : r.state === 'busy' ? 1.2 * wave(r.t, 2 + spin * 3) : r.state === 'ready' ? 0.9 : 0.02);
+    r.lamp('screen_fuge').set(r.state === 'off' ? 0.02 : 1.1);
+    r.glow(r.state === 'off' ? 0 : 0.14);
+  },
+  sample_case(r) {
+    const o = r.ease('lid', r.state === 'ready' || r.state === 'busy' ? 1 : 0, 3);
+    r.part('lid').rotation.x = -1.9 * smooth(o);
+    r.lamp('vials').set(r.state === 'off' ? 0.1 : 0.7 + 1.1 * wave(r.t, 0.6));
+    r.glow(o * 0.2);
+  },
+  lost_found(r) {
+    const o = r.ease('lid', r.state === 'busy' ? 1 : r.state === 'done' ? 1 : 0, 2.4);
+    r.part('lid').rotation.x = -1.75 * smooth(o);
+    const on = r.state === 'off' ? 0 : 1;
+    r.lamp('sign').set(0.04 + on * (1.05 + (r.state === 'busy' ? 0.5 * wave(r.t, 6) : 0)));
+    r.lamp('bulbs').set(on ? 0.6 + 2.2 * wave(r.t, r.state === 'busy' ? 5 : 1.1) : 0.04);
+    r.lamp('seam').set(on * (0.8 + 2.4 * wave(r.t, 0.55)) * (1 - smooth(o)));
+    r.lamp('glow').set(on * (0.25 + o * (2.2 + 1.2 * wave(r.t, r.state === 'busy' ? 7 : 0.8))));
+    if (r.state === 'busy') shake(r, 0.003, 13); else r.body.position.set(0, 0, 0);
+    r.glow(on * (0.35 + 0.65 * o));
+  },
+  av_desk(r) {
+    const on = r.ease('on', r.state === 'off' ? 0 : r.state === 'ready' ? 0.55 : 1, 2);
+    const beat = r.state === 'off' ? 0 : 0.7 + 0.3 * hash(Math.floor(r.t * 14));
+    r.lamp('screen_mix').set(0.02 + on * beat * 1.0);
+    r.lamp('screen_wave').set(0.02 + on * 1.0);
+    r.lamp('meter').set(0.03 + on * beat * 2.2);
+    r.lamp('strip').set(0.02 + on * 1.4);
+    r.lamp('sign_onair').set(r.state === 'done' ? 1.5 : r.state === 'busy' ? 0.1 + 1.4 * blink(r.t, 1.5) : 0.05);
+    r.glow(on * 0.22);
+  },
+  radio(r) {
+    const d = r.lamp('dial');
+    d.color(r.state === 'done' ? GREEN : AMBER);
+    d.set(r.state === 'off' ? 0.03 : r.state === 'busy' ? 0.4 + 2.4 * hash(Math.floor(r.t * 12)) : 1.8);
+    r.glow(r.state === 'off' ? 0 : 0.12);
+  },
+  workbench(r) {
+    const on = r.ease('on', r.state === 'off' ? 0 : 1, 4);
+    r.lamp('bulb').set(0.05 + on * 4);
+    r.glow(on * 0.4);
+  },
+  battery(r) { r.lamp('eye').set(r.state === 'off' ? 0.05 : r.state === 'ready' ? 0.6 + 2 * wave(r.t, 0.9) : 2.4); },
+  tulsi(r) {
+    const on = r.state === 'off' ? 0 : 1, f = 0.75 + 0.25 * Math.sin(r.t * 11) * Math.sin(r.t * 7.3);
+    const l = r.lamp('flame');
+    l.set(on * 5 * f);
+    r.glow(on * 0.3 * f);
+  },
+  perk_coffee: perk(), perk_dosa: perk(), perk_chai: perk(), perk_bajji: perk(), perk_noodles: perk('screen_front'),
+  ammo_box: lid('lid', -1.9), medkit: lid('lid', -1.85),
+  supply_drop(r) {
+    const o = r.ease('flap', r.state === 'done' ? 1 : 0, 2.2);
+    const f = smooth(o) * 1.5;
+    r.part('flap').rotation.x = f + (r.state === 'busy' ? 0.03 * r.p * Math.sin(r.t * 40) : 0) + (o > 0.9 && o < 1 ? -0.05 * Math.sin((o - 0.9) * 31) : 0);
+    const flash = (r.t * 0.9) % 1 < 0.12 ? 1 : 0;
+    r.lamp('strobe').set(r.state === 'ready' || r.state === 'busy' ? 0.2 + 9 * flash : 0.03);
+    r.glow(r.state === 'ready' || r.state === 'busy' ? 0.7 * flash : 0);
+  },
+  door_metal(r) {
+    const o = smooth(r.ease('open', r.state === 'done' ? 1 : 0, 0.9));
+    const rat = r.state === 'busy' ? 0.02 * Math.sin(r.t * 47) * r.p : 0;
+    r.part('left').rotation.y = 1.75 * o + Math.abs(rat);
+    r.part('right').rotation.y = -1.75 * o - Math.abs(rat);
+    r.lamp('red').set(r.state === 'done' ? 0.04 : r.state === 'busy' ? 2.6 * blink(r.t, 4) : 2.0);
+    r.lamp('green').set(r.state === 'done' ? 2.2 : 0.04);
+  },
+  door_chained(r) {
+    const f = r.ease('fall', r.state === 'done' ? 1 : 0, 2.4), o = smooth(r.ease('open', r.state === 'done' && f >= 1 ? 1 : 0, 0.85));
+    const c = r.part('chain');
+    c.position.set(0, 1.12 - 1.09 * f * f, 0.05 + 0.18 * f);
+    c.rotation.set(-1.45 * f, 0.4 * f, 0.1 * f + (r.state === 'busy' ? 0.12 * Math.sin(r.t * 33) * r.p : 0));
+    const k = 1 - 0.76 * o;
+    for (const n of ['left', 'right']) { const g = r.part(n); g.scale.x = k; g.position.z = r.state === 'busy' ? 0.006 * Math.sin(r.t * 41) * r.p : 0; }
+  },
+  door_barricade(r) {
+    const o = r.ease('open', r.state === 'done' ? 1 : 0, 0.75);
+    PIECES.forEach((n, i) => {
+      const g = r.part(n), b = (g.userData.base ??= g.position.clone()) as THREE.Vector3;
+      const h1 = hash(i + 1), h2 = hash(i + 17), h3 = hash(i + 31), side = b.x === 0 ? (h1 > 0.5 ? 1 : -1) : Math.sign(b.x);
+      // thrown out ballistically, comes to rest beside the opening
+      const t = clamp01(o * 1.25 - h1 * 0.25), y0 = b.y, rest = 0.16 + h2 * 0.1;
+      const y = Math.max(rest, y0 + (1.1 + h2) * t * 1.6 - 5.2 * t * t);
+      const jig = r.state === 'busy' ? r.p * 0.02 : 0;
+      g.position.set(b.x + side * (0.45 + 0.55 * h3) * smooth(t) + jig * Math.sin(r.t * 37 + i), y + jig * Math.abs(Math.sin(r.t * 29 + i * 2)), b.z + (h2 - 0.35) * 2.6 * smooth(t));
+      const s = smooth(t);
+      g.rotation.set((h1 - 0.5) * 2.4 * s, (h3 - 0.5) * 3 * s, side * -(0.6 + h2) * s);
+    });
+  },
+};
+const PIECES = ['d1', 'd2', 'd3', 'd4', 'c1', 'c2', 'c3', 'c4', 'p1', 'p2', 'p3', 'p4'];
+const LAMP_COLOR: Record<string, number> = { red: RED, amber: AMBER, green: GREEN, beacon: 0xff3a1a, eye: GREEN, vials: TEAL, ring: TEAL, bulbs: WARM, bulb: WARM, flame: 0xffa040, glow: 0xffd27a, seam: 0xffd27a, dial: AMBER, meter: GREEN, strip: 0x3aa0ff, strobe: 0xff5a2a, status: RED, p1: RED, p2: RED, p3: RED };
+/** Floor glow per kind: colour, size [x, z] m, offset towards the front. */
+const GLOW: Partial<Record<ObjectiveKind, [number, number, number, number]>> = {
+  generator: [0xffc27a, 3.4, 2.4, 0.9], breaker: [0xff8a5a, 1.8, 1.4, 0.7], siren: [0xff4a2a, 4.5, 4.5, 0], centrifuge: [0x4af0d8, 2.0, 1.6, 0.6], sample_case: [0x3affdc, 1.2, 1.0, 0.1],
+  av_desk: [0x5aa8ff, 3.2, 2.2, 0.2], radio: [0xffb050, 1.6, 1.3, 0.4], workbench: [0xffc890, 3.0, 2.2, 0.4], tulsi: [0xffa860, 1.6, 1.4, 0.35], supply_drop: [0xff6a3a, 5, 5, 0.3], lost_found: [0xffcf7a, 3.4, 2.8, 0.7],
+  perk_coffee: [0xffc080, 3.0, 2.6, 0.7], perk_dosa: [0xffc850, 3.0, 2.6, 0.7], perk_chai: [0x90e8a0, 3.0, 2.6, 0.7], perk_noodles: [0x9a7aff, 2.8, 2.6, 0.8], perk_bajji: [0xff8a5a, 3.0, 2.6, 0.7],
+};
+
+class PropRig implements ObjectiveProp, Rig {
+  object = new THREE.Group();
+  body = new THREE.Group();
+  t = Math.random() * 7;
+  dt = 0;
+  state: ObjectiveState = 'off';
+  p = 0;
+  private vals = new Map<string, number>();
+  private parts = new Map<string, THREE.Object3D>();
+  private lamps = new Map<string, Lamp>();
+  private glowMat: THREE.MeshBasicMaterial | null = null;
+  private litMat: THREE.MeshStandardMaterial | null = null;
+  private snap = true;
+  private touched = false;
+  private built = false;
+  private readonly behave: Behaviour | undefined;
+
+  constructor(private kind: ObjectiveKind) {
+    this.object.name = `objective:${kind}`;
+    this.object.add(this.body);
+    this.behave = BEHAVE[kind];
+    if (ready) this.build(); else void loading?.then(() => { if (ready) this.build(); });
+  }
+
+  private build(): void {
+    const { kit, mats } = ready!;
+    const it = kit.items.get(this.kind);
+    if (!it || this.built) return;
+    this.built = true;
+    const gl = GLOW[this.kind];
+    if (gl) { // its own lamps also light the prop: albedo × lamp colour as emission
+      this.litMat = kit.plain.clone();
+      this.litMat.emissiveMap = this.litMat.map;
+      this.litMat.emissive.set(gl[0]);
+      this.litMat.emissiveIntensity = 0;
+    }
+    const mesh = (p: KitPart, parent: THREE.Object3D) => {
+      const m = new THREE.Mesh(p.geo, p.kind === 'label' ? mats.label : this.litMat ?? kit.plain);
+      m.castShadow = p.kind === 'atlas';
+      m.receiveShadow = true;
+      parent.add(m);
+    };
+    for (const p of it.parts) mesh(p, this.body);
+    for (const mv of it.movers) {
+      const g = new THREE.Group();
+      g.name = mv.name;
+      mv.pivot.decompose(g.position, g.quaternion, g.scale);
+      for (const p of mv.parts) mesh(p, g);
+      // rotations are written on an inner group, so the pivot stays put
+      const inner = new THREE.Group();
+      while (g.children.length) inner.add(g.children[0]);
+      g.add(inner);
+      if (this.kind.startsWith('door_') && this.kind !== 'door_metal') { inner.position.copy(g.position); g.position.set(0, 0, 0); }
+      this.body.add(g);
+      this.parts.set(mv.name, inner);
+    }
+    if (this.kind === 'door_metal') { const s = this.parts.get('sign'), l = this.parts.get('left'); if (s?.parent && l) { s.parent.position.sub(l.parent!.position); l.add(s.parent); } }
+    for (const l of it.lamps) {
+      const printed = /^(sign|screen)/.test(l.name);
+      const c = new THREE.Color(LAMP_COLOR[l.name] ?? 0xffffff);
+      if (printed) {
+        const m = mats.lit.clone();
+        this.body.add(new THREE.Mesh(l.geo, m));
+        this.lamps.set(l.name, { set: (v) => { m.emissiveIntensity = v; }, color: () => {} });
+      } else {
+        const m = new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+        let v = 1;
+        this.body.add(new THREE.Mesh(l.geo, m));
+        this.lamps.set(l.name, { set: (x) => { v = x; m.color.copy(c).multiplyScalar(Math.max(0.02, x)); }, color: (h) => { c.set(h); m.color.copy(c).multiplyScalar(Math.max(0.02, v)); } });
+      }
+    }
+    const g = gl;
+    if (g) {
+      this.glowMat = mats.glow.clone();
+      this.glowMat.vertexColors = false;
+      this.glowMat.color.set(g[0]);
+      const q = new THREE.Mesh(glowQuad(), this.glowMat);
+      q.scale.set(g[1], 1, g[2]);
+      q.position.set(0, 0.03, g[3]);
+      q.renderOrder = 2;
+      this.object.add(q);
+    }
+    this.object.userData.box = it.box.clone();
+    this.behave?.(this);
+  }
+
+  ease(key: string, target: number, speed: number): number {
+    let v = this.vals.get(key);
+    if (v === undefined || this.snap) v = target;
+    else v = v < target ? Math.min(target, v + speed * this.dt) : Math.max(target, v - speed * this.dt);
+    this.vals.set(key, v);
+    return v;
+  }
+  part(name: string): THREE.Object3D { return this.parts.get(name) ?? NO; }
+  lamp(name: string): Lamp { return this.lamps.get(name) ?? NOLAMP; }
+  glow(v: number): void { if (this.glowMat) this.glowMat.opacity = Math.min(1, v); if (this.litMat) this.litMat.emissiveIntensity = Math.min(1, v) * 0.28; }
+
+  setState(s: ObjectiveState, p: number): void {
+    this.snap = !this.touched;
+    this.touched = true;
+    this.state = s;
+    this.p = clamp01(p);
+    if (this.built) { this.dt = 0; this.behave?.(this); }
+    this.snap = false;
+  }
+  update(dt: number): void {
+    if (!this.built || !this.behave) return;
+    this.dt = Math.min(dt, 0.1);
+    this.t += this.dt;
+    this.snap = false;
+    this.behave(this);
+  }
+}
+
+let quad: THREE.BufferGeometry | null = null;
+function glowQuad(): THREE.BufferGeometry {
+  if (!quad) {
+    const [x, y, w, h] = GLOW_UV;
+    quad = new THREE.BufferGeometry();
+    quad.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5], 3));
+    quad.setAttribute('uv', new THREE.Float32BufferAttribute([x, y + h, x + w, y + h, x + w, y, x, y], 2));
+    quad.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    quad.setIndex([0, 1, 2, 0, 2, 3]);
+  }
+  return quad;
+}
+import DECALS from './dressing/decals.json';
+const GLOW_UV = (DECALS.glow as number[]).map((v) => v / 1024);
+
+export function createObjectiveProp(kind: ObjectiveKind | string): ObjectiveProp {
+  return new PropRig(kind as ObjectiveKind);
+}

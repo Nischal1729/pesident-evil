@@ -1,0 +1,188 @@
+import * as THREE from 'three';
+import type { Look, Survivor } from '../actors';
+import { AMMO_PRICE, HEAL, MAX_PERKS, MOLOTOV_MAX, PERK_IDS, PERKS, slotDef, TIER_COST } from '../progress';
+import type { V3 } from '../shared';
+import { GRENADE, WEAPONS, type WeaponId } from '../weapons';
+import type { World } from '../World';
+import type { Ctx } from './run';
+
+const tell = (w: World, p: Survivor, text: string, kind: 'info' | 'warn' | 'good' = 'warn') => w.events.emit('message', { text, kind, to: p.id });
+
+export interface Spot { pos: V3; yaw: number }
+
+/** Upgrade the weapon in hand for scrap. */
+export function workbench(c: Ctx, id: string, at: Spot): void {
+  const w = c.w;
+  w.addThing({ id, prop: 'workbench', ...at, label: 'Workbench: upgrade the weapon in your hands (scrap)', hold: 1.1, r: 2.2 }, (p) => {
+    const s = p.slot;
+    if (s.tier >= 3) { tell(w, p, `${slotDef(s).name} can't get any better`, 'info'); return false; }
+    const kiran = w.shared.rescued.includes('kiran');
+    const cost = Math.max(1, Math.round(TIER_COST[s.tier] * (kiran ? 0.6 : 1)));
+    if (p.scrap < cost) { tell(w, p, `Needs ${cost} scrap (you have ${p.scrap}). Search the campus, hunt the special ones`); return false; }
+    p.scrap -= cost;
+    s.tier++;
+    const d = slotDef(s);
+    s.mag = d.mag; s.reserve = d.reserve;
+    w.events.emit('upgrade', { playerId: p.id, weapon: s.id, tier: s.tier });
+    tell(w, p, `Upgraded: ${d.name}`, 'good');
+    return true;
+  });
+}
+
+export function perkCounter(c: Ctx, perk: (typeof PERK_IDS)[number], at: Spot): void {
+  const w = c.w, d = PERKS[perk];
+  const half = w.shared.rescued.includes('shanthamma');
+  w.addThing({ id: `perk_${perk}`, prop: `perk_${perk}`, ...at, label: `${d.name}: ${d.text}`, cost: Math.round(d.cost * (half ? 0.5 : 1)), hold: 0.8, r: 2 }, (p) => {
+    if (p.perks.includes(perk)) { tell(w, p, 'You already had one of those', 'info'); return false; }
+    if (p.perks.length >= MAX_PERKS) { tell(w, p, `You're full: ${MAX_PERKS} is the limit`); return false; }
+    p.perks.push(perk);
+    if (perk === 'dosa') { p.maxHealth = 150; p.health = 150; }
+    w.events.emit('perk', { playerId: p.id, perk });
+    tell(w, p, `${d.name}. ${d.text}`, 'good');
+    return true;
+  });
+}
+
+export function ammoBox(c: Ctx, id: string, at: Spot): void {
+  const w = c.w;
+  w.addThing({ id, prop: 'ammo_box', ...at, label: 'Refill the gun in your hands', hold: 0.4 }, (p) => {
+    const s = p.slot, d = slotDef(s);
+    if (d.kind !== 'gun') { tell(w, p, 'Take the gun you want to refill in hand', 'info'); return false; }
+    if (s.reserve >= d.reserve) { tell(w, p, 'Already full', 'info'); return false; }
+    const cost = Math.max(20, Math.round(AMMO_PRICE[s.id] * 0.7 * (1 - s.reserve / d.reserve)));
+    if ((w.points.get(p.id) ?? 0) < cost) { tell(w, p, `Costs ${cost} points`); return false; }
+    w.addPoints(p, -cost, '');
+    s.reserve = d.reserve;
+    w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'crate' });
+    return true;
+  });
+}
+
+export function medPoint(c: Ctx, id: string, at: Spot): void {
+  const w = c.w;
+  w.addThing({ id, prop: 'medkit', ...at, label: 'Patch up and take a medkit', cost: 200, hold: 1 }, (p) => {
+    if (p.health >= p.maxHealth && p.heals >= HEAL.max) { tell(w, p, 'You have all you can carry', 'info'); return false; }
+    p.health = p.maxHealth;
+    p.heals = Math.min(HEAL.max, p.heals + 1);
+    w.events.emit('heal', { playerId: p.id, position: p.pos.clone() });
+    return true;
+  });
+}
+
+export function armoury(c: Ctx, id: string, at: Spot): void {
+  const w = c.w;
+  w.addThing({ id, prop: 'supply_drop', ...at, label: "Zoya's crate: grenades and bottles", cost: 150, hold: 0.6 }, (p) => {
+    if (p.grenades >= GRENADE.max && p.molotovs >= MOLOTOV_MAX) { tell(w, p, 'Your pockets are full', 'info'); return false; }
+    p.grenades = GRENADE.max;
+    p.molotovs = MOLOTOV_MAX;
+    w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'grenades' });
+    return true;
+  });
+}
+
+const BOX: [WeaponId, number][] = [['revolver', 18], ['lmg', 12], ['crossbow', 14], ['arcgun', 9], ['rifle', 14], ['shotgun', 13], ['smg', 13]];
+/** Points for a random weapon; the cupboard rattles for a moment first. */
+export function lostFound(c: Ctx, id: string, at: Spot): void {
+  const w = c.w;
+  w.addThing({ id, prop: 'lost_found', ...at, label: 'Lost & Found: something, for', cost: 950, hold: 0, r: 2.2 }, (p, t) => {
+    t.state = 'busy';
+    c.spawn((function* () {
+      yield 2.4;
+      const pool = BOX.filter(([k]) => !p.has(k));
+      let r = w.rand() * pool.reduce((a, b) => a + b[1], 0), got: WeaponId = 'revolver';
+      for (const [k, n] of pool) { r -= n; if (r <= 0) { got = k; break; } }
+      if (p.alive) { w.giveWeapon(p, got); tell(w, p, `Somebody lost a ${WEAPONS[got].name}`, 'good'); }
+      t.state = 'done';
+      w.touch();
+      yield 2;
+      t.state = 'ready';
+      w.touch();
+    })());
+    return true;
+  });
+}
+
+/** Search spots: desks, lockers, bikes. What they hold depends a little on what the searcher lacks. */
+export function searchSpot(c: Ctx, id: string, at: Spot, what = 'Search'): void {
+  const w = c.w;
+  w.addThing({ id, prop: null, ...at, label: what, hold: 0.9, r: 1.6, glow: true }, (p, t) => {
+    const r = w.rand();
+    if (p.heals === 0 && p.health < p.maxHealth * 0.6 && r < 0.45) give('heal');
+    else if (r < 0.3) give('scrap');
+    else if (r < 0.52) give('ammo');
+    else if (r < 0.68) give('heal');
+    else if (r < 0.8) give('grenade');
+    else if (r < 0.9) give('molotov');
+    else give('points');
+    t.state = 'done'; t.label = ''; t.glow = false;
+    function give(k: string): void {
+      if (k === 'scrap') { const n = 1 + Math.floor(w.rand() * 3); for (const q of w.players) q.scrap += n; tell(w, p, `+${n} scrap`, 'good'); w.events.emit('pickup', { playerId: p.id, kind: 'scrap', item: 'search' }); }
+      else if (k === 'heal') { if (p.heals < HEAL.max) { p.heals++; tell(w, p, 'Tulsi leaves (H to use)', 'good'); w.events.emit('pickup', { playerId: p.id, kind: 'health', item: 'search' }); } else give('scrap'); }
+      else if (k === 'grenade') { if (p.grenades < GRENADE.max) { p.grenades++; tell(w, p, 'A grenade', 'good'); w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'grenades' }); } else give('ammo'); }
+      else if (k === 'molotov') { if (p.molotovs < MOLOTOV_MAX) { p.molotovs++; tell(w, p, 'A Molotov (B swaps throwables)', 'good'); w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'grenades' }); } else give('scrap'); }
+      else if (k === 'points') { w.addPoints(p, 150, 'Loose change'); }
+      else { for (const s of p.weapons) { const d = slotDef(s); if (d.kind === 'gun') s.reserve = Math.min(d.reserve, s.reserve + Math.ceil(d.mag * 1.2)); } tell(w, p, 'Ammunition', 'good'); w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'search' }); }
+    }
+    return true;
+  });
+}
+
+/** Roof sirens: every hunter within earshot goes to look at it, the Proctor leaves. */
+export function siren(c: Ctx, id: string, at: Spot): void {
+  const w = c.w;
+  w.addThing({ id, prop: 'siren', ...at, label: 'Set off the siren (they all go and look)', hold: 0.8, r: 2.2 }, (_p, t) => {
+    t.state = 'busy';
+    c.spawn((function* () {
+      const at3 = new THREE.Vector3(...t.pos);
+      w.boss.driveOff();
+      for (let k = 0; k < 10; k++) {
+        for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && z.pos.distanceTo(at3) < 75) { w.loseInterest(z); z.homeX = at3.x; z.homeZ = at3.z; z.senseT = 4; }
+        yield 2;
+      }
+      t.state = 'off';
+      w.touch();
+      yield 120;
+      t.state = 'ready';
+      w.touch();
+    })());
+    return true;
+  });
+}
+
+export interface Rescue { id: 'leela' | 'shanthamma' | 'zoya' | 'kiran'; name: string; voice: 'male' | 'female'; look: Look; service: string }
+export const RESCUES: Rescue[] = [
+  { id: 'leela', name: 'Sister Leela', voice: 'female', look: { body: 'female', skin: '#a36a45', hair: '#0e0c0b', shirt: '#e8e6e0', pants: '#e8e6e0', shoes: '#f2f2f2', seed: 71 }, service: 'a med point in the lounge' },
+  { id: 'shanthamma', name: 'Shanthamma', voice: 'female', look: { body: 'female', skin: '#8d5a3b', hair: '#2a1d14', shirt: '#7a1f2b', pants: '#5b3a8c', shoes: '#6b4a2e', seed: 72 }, service: 'the food counters at half price' },
+  { id: 'zoya', name: 'Zoya (NCC)', voice: 'female', look: { body: 'female', skin: '#c68e62', hair: '#161210', shirt: '#4c5a35', pants: '#4c5a35', shoes: '#111111', seed: 73 }, service: 'grenades and Molotovs in the lounge' },
+  { id: 'kiran', name: 'Kiran (robotics)', voice: 'male', look: { body: 'male', skin: '#8d5a3b', hair: '#161210', shirt: '#e2701f', pants: '#2b3a55', shoes: '#f2f2f2', seed: 74 }, service: 'cheaper weapon upgrades' },
+];
+
+/** Someone behind a barricade: break it down, fight off what the noise brings, and they make their own way to the lounge. */
+export function* rescue(c: Ctx, r: Rescue, at: Spot, onSafe: () => void): Generator<any, any, unknown> {
+  const w = c.w, id = `rescue_${r.id}`;
+  let opened = false;
+  w.addThing({ id, prop: 'door_barricade', ...at, label: `Someone is knocking: clear the barricade`, hold: 3, r: 2.4, w: 2.2 }, () => { opened = true; return true; });
+  // they call out when somebody comes near
+  yield () => opened || !!c.near(at.pos, 11);
+  c.say(`${r.id === 'shanthamma' ? 'shanta' : r.id}_hi`);
+  yield () => opened;
+  c.setState(id, 'done');
+  w.shared.things[id].label = '';
+  const c3 = new THREE.Vector3(...at.pos);
+  const inX = -Math.sin(at.yaw), inZ = -Math.cos(at.yaw);
+  const who = w.addCivil(r.name, r.voice, r.look, [at.pos[0] + inX * 1.2, at.pos[1], at.pos[2] + inZ * 1.2], at.yaw);
+  w.noise(c3, 40);
+  w.director.horde(Math.round((6 + w.heat * 1.5) * (0.6 + 0.4 * w.players.length)), c3);
+  yield 3;
+  yield () => w.director.hordeLeft === 0 && c.hunters() < 3;
+  c.say(`${r.id === 'shanthamma' ? 'shanta' : r.id}_ok`);
+  w.shared.rescued.push(r.id);
+  for (const p of w.players) w.addPoints(p, 500, 'Rescue');
+  c.tip(`${r.name} is safe: ${r.service}`);
+  w.touch();
+  onSafe();
+  // off to the lounge once nobody is looking
+  yield () => !c.near(at.pos, 26, 30);
+  w.removeSurvivor(who.id);
+  w.events.emit('civil', { id: who.id, gone: true, name: r.name, look: r.look, voice: r.voice });
+}

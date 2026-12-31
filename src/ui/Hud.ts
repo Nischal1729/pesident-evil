@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import type { GameEvents } from '../core/Events';
 import type { Survivor } from '../sim/actors';
+import { NOTES, SCRIPT, SPEAKERS, lineSeconds } from '../sim/campaign/script';
+import { CHAIN, chainMult, defOf, HEAL, MOLOTOV_MAX, PERKS, slotDef, staminaMax } from '../sim/progress';
+import type { Objective, V3 } from '../sim/shared';
 import { SPREAD_MAX, type World } from '../sim/World';
-import { GRENADE, WEAPONS } from '../sim/weapons';
+import { GRENADE, WEAPONS, type WeaponId } from '../sim/weapons';
 import { BUILDINGS, GATES, ROADS, STATIONS, WALLS, WORLD_BOUNDS, type V2 } from '../world/layout';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string): HTMLElementTagNameMap[K] => {
@@ -11,54 +14,76 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: 
   if (html !== undefined) e.innerHTML = html;
   return e;
 };
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+/** Set only what changed: the HUD runs every frame, the DOM should not. */
+const set = (e: HTMLElement, html: string): void => { const q = e as HTMLElement & { _h?: string }; if (q._h !== html) { q._h = html; e.innerHTML = html; } };
+const show = (e: HTMLElement, on: boolean): void => { const v = on ? '' : 'none'; if (e.style.display !== v) e.style.display = v; };
 
 const _plate = new THREE.Vector3();
-/** Frag grenade silhouette for the HUD count (body, fuse head, lever, pull ring). */
+const _mk = new THREE.Vector3();
 const NADE_SVG = '<svg viewBox="0 0 12 17" aria-hidden="true"><ellipse cx="6" cy="11" rx="4.3" ry="5.2" fill="currentColor"/>'
   + '<rect x="4.3" y="3.2" width="3.4" height="2.8" rx="0.6" fill="currentColor"/><path d="M7.6 3.6 L10.4 10.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>'
   + '<circle cx="3.1" cy="3" r="1.7" fill="none" stroke="currentColor" stroke-width="0.9"/></svg>';
+const BOTTLE_SVG = '<svg viewBox="0 0 12 17" aria-hidden="true"><path d="M4.4 5.4h3.2v2.2l1.6 2v5.6a1.2 1.2 0 0 1-1.2 1.2H4a1.2 1.2 0 0 1-1.2-1.2V9.6l1.6-2z" fill="currentColor"/><path d="M6 4.6C4.6 3.6 6.2 2.6 5.4 0.8 7.6 1.6 7.9 3.4 6.6 4.6z" fill="currentColor"/></svg>';
+const LEAF_SVG = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5.3 1h3.4v4.3H13v3.4H8.7V13H5.3V8.7H1V5.3h4.3z" fill="currentColor"/></svg>';
+
+interface Marker { root: HTMLElement; dist: HTMLElement; arrow: HTMLElement; last: string }
 
 export class Hud {
   root = el('div', 'hud');
-  private waveEl = el('div', 'hud-wave');
-  private waveSub = el('div', 'hud-wave-sub');
-  private banner = el('div', 'hud-banner');
+  private tracker = el('div', 'hud-track');
   private msgs = el('div', 'hud-msgs');
+  private banner = el('div', 'hud-banner');
+  private card = el('div', 'hud-card-chapter');
   private cross = el('div', 'hud-cross');
   private hitmark = el('div', 'hud-hitmark');
+  private chain = el('div', 'hud-chain');
   private prompt = el('div', 'hud-prompt');
-  private promptBar = el('div', 'hud-prompt-bar');
+  private promptKey = el('i');
+  private promptTxt = el('span');
   private weaponName = el('div', 'hud-weapon-name');
+  private others = el('div', 'hud-weapon-others');
   private ammo = el('div', 'hud-ammo');
-  private nades = el('div', 'hud-nades');
+  private throws = el('div', 'hud-throws');
   private points = el('div', 'hud-points');
   private popups = el('div', 'hud-popups');
   private health = el('div', 'hud-health');
   private healthFill = el('div', 'hud-health-fill');
+  private healthLag = el('div', 'hud-health-lag');
   private healthTxt = el('div', 'hud-health-txt');
+  private stamina = el('div', 'hud-stamina');
+  private kit = el('div', 'hud-kit');
   private squad = el('div', 'hud-squad');
   private board = el('div', 'hud-board');
   private nameEl = el('div', 'hud-name');
   private plates = el('div', 'hud-plates');
   private plateEls = new Map<number, HTMLElement>();
+  private markers = el('div', 'hud-markers');
+  private markerEls: Marker[] = [];
   private lastBoard = '';
   /** co-op: set by Game (null in solo); ping in ms per survivor id when known */
   coop: { rtt: (id: number) => number | undefined } | null = null;
   private damageLayer = el('div', 'hud-damage');
   private vignette = el('div', 'hud-vignette');
-  private gateBar = el('div', 'hud-gate');
+  private bossBar = el('div', 'hud-boss');
+  private bossLag = 1;
   private down = el('div', 'hud-down');
   private reload = el('div', 'hud-reload');
   private fps = el('div', 'hud-fps');
+  private sub = el('div', 'hud-sub');
+  private subT = 0;
+  /** recorded line lengths (seconds), when the audio build has them */
+  voDurations: Record<string, number> = {};
+  private paper = el('div', 'hud-note');
+  noteOpen = false;
+  private noteAt = new THREE.Vector3();
   private minimap = el('canvas', 'hud-minimap') as HTMLCanvasElement;
   private mapBase: HTMLCanvasElement;
   private mctx: CanvasRenderingContext2D;
   private squadCards = new Map<number, HTMLElement>();
   private hitT = 0;
   private hitHead = false;
-  private lastPoints = -1;
-  private lastAmmo = '';
-  private lastNades = -1;
+  private lag = 1;
   private fpsAcc = 0;
   private fpsN = 0;
   showFps = false;
@@ -66,18 +91,23 @@ export class Hud {
 
   constructor(parent: HTMLElement) {
     this.root.append(
-      this.vignette, this.damageLayer, this.waveEl, this.waveSub, this.banner, this.msgs, this.cross, this.hitmark, this.reload,
-      this.prompt, this.gateBar, this.down, this.popups, this.squad, this.fps, this.plates, this.nameEl,
+      this.vignette, this.damageLayer, this.markers, this.plates, this.tracker, this.msgs, this.banner, this.cross, this.hitmark, this.reload, this.chain,
+      this.prompt, this.bossBar, this.down, this.popups, this.squad, this.fps, this.sub, this.paper, this.card,
     );
     this.squad.append(this.board);
-    this.prompt.append(el('span'), this.promptBar);
+    this.prompt.append(this.promptKey, this.promptTxt);
     const wbox = el('div', 'hud-weapon');
-    const ammoRow = el('div', 'hud-ammo-row');
-    ammoRow.append(this.nades, this.ammo);
-    wbox.append(this.weaponName, ammoRow, this.points);
+    const row = el('div', 'hud-ammo-row');
+    row.append(this.throws, this.ammo);
+    wbox.append(this.others, this.weaponName, row, this.points);
     this.root.append(wbox);
-    this.health.append(this.healthFill, this.healthTxt);
-    this.root.append(this.health);
+    const vit = el('div', 'hud-vitals');
+    this.health.append(this.healthLag, this.healthFill, el('div', 'hud-health-seg'));
+    this.stamina.append(el('div'));
+    const top = el('div', 'hud-vit-top');
+    top.append(this.nameEl, this.healthTxt);
+    vit.append(top, this.health, this.stamina, this.kit);
+    this.root.append(vit);
     this.cross.innerHTML = '<i></i><i></i><i></i><i></i><b></b>';
     this.minimap.width = this.minimap.height = 220;
     this.root.append(this.minimap);
@@ -87,25 +117,35 @@ export class Hud {
     this.root.style.display = 'none';
   }
 
-  show(v: boolean): void { this.root.style.display = v ? '' : 'none'; }
+  show(v: boolean): void { this.root.style.display = v ? '' : 'none'; if (!v) this.closeNote(); }
 
   attach(world: World): void {
     this.offs.forEach((o) => o());
     this.offs = [];
     const ev = world.events;
+    const mine = (id: number) => id === world.localPlayerId;
     const on = <K extends keyof GameEvents>(k: K, fn: (e: GameEvents[K]) => void) => this.offs.push(ev.on(k, fn));
-    on('message', (e) => { if (!e.to || e.to === world.localPlayerId) this.message(e.text, e.kind); });
-    on('hit', (e) => { if (e.attackerId === world.localPlayerId) { this.hitT = 0.18; this.hitHead = e.headshot; } });
-    on('death', (e) => { if (e.kind === 'zombie' && e.killerId === world.localPlayerId) { this.hitT = 0.3; this.hitmark.classList.add('kill'); setTimeout(() => this.hitmark.classList.remove('kill'), 300); } });
-    on('points', (e) => { if (e.playerId === world.localPlayerId && e.reason) this.popup(`${e.amount > 0 ? '+' : ''}${e.amount} ${e.reason}`, e.amount > 0); });
-    on('playerDamaged', (e) => { if (e.playerId === world.localPlayerId) this.damageFrom(e.fromDir); });
-    on('waveStart', (e) => this.bannerShow(`WAVE ${e.wave}`, e.wave === 1 ? 'They broke through the Ring Road. Hold the main gate!' : `${e.count} of them. Stay together.`));
-    on('waveEnd', (e) => this.bannerShow(`WAVE ${e.wave} SURVIVED`, 'Restock at the ammo crates. Repair the gate (hold E).', 'good'));
-    on('gateBroken', () => this.bannerShow('GATE BREACHED', 'Fall back and regroup!', 'bad'));
-    on('grenadeExplode', (e) => { if (e.ownerId === world.localPlayerId && e.kills >= 2) this.popup(`${e.kills}× grenade multi-kill`, true); });
-    on('pickup', (e) => { if (e.kind === 'weapon' && e.playerId === world.localPlayerId) this.message(`Picked up ${WEAPONS[e.item as keyof typeof WEAPONS]?.name ?? e.item}`, 'good'); });
-    on('downed', (e) => { const s = world.survivors.find((x) => x.id === e.id); if (s && s.id !== world.localPlayerId) this.message(`${s.name} is down! Hold E near them to revive.`, 'warn'); });
+    on('message', (e) => { if (!e.to || mine(e.to)) this.message(e.text, e.kind); });
+    on('hit', (e) => { if (mine(e.attackerId) && e.damage >= 4) { this.hitT = 0.18; this.hitHead = e.headshot; } });
+    on('death', (e) => { if (e.kind === 'zombie' && mine(e.killerId)) { this.hitT = 0.3; this.hitmark.classList.add('kill'); setTimeout(() => this.hitmark.classList.remove('kill'), 300); } });
+    on('points', (e) => { if (mine(e.playerId) && e.reason) this.popup(`${e.amount > 0 ? '+' : ''}${e.amount} ${e.reason}`, e.amount > 0); });
+    on('playerDamaged', (e) => { if (mine(e.playerId) && e.fromDir) this.damageFrom(e.fromDir); });
+    on('waveStart', (e) => this.bannerShow(`Wave ${e.wave}`, e.wave === 1 ? 'Down the Ring Road, all at once. Hold the main gate.' : `${e.count} of them`));
+    on('waveEnd', (e) => this.bannerShow(`Wave ${e.wave} survived`, 'Search, restock, repair the gate', 'good'));
+    on('gateBroken', () => { if (world.mode === 'endless') this.bannerShow('The gate is down', 'Fall back and regroup', 'bad'); });
+    on('grenadeExplode', (e) => { if (mine(e.ownerId) && e.kills >= 2) this.popup(`${e.kills} in one grenade`, true); });
+    on('pickup', (e) => { if (e.kind === 'weapon' && mine(e.playerId)) this.message(`${WEAPONS[e.item as WeaponId]?.name ?? e.item}`, 'good'); });
+    on('downed', (e) => { const s = world.survivors.find((x) => x.id === e.id); if (s && !mine(s.id)) this.message(`${s.name} is down. Hold E beside them.`, 'warn'); });
+    on('objective', (e) => { if (e.state === 'done') this.bannerShow(e.title, 'Done', 'done'); });
+    on('chapter', (e) => this.chapterCard(e.n, e.title, e.sub));
+    on('voice', (e) => this.subtitle(e.id));
     this.lastBoard = '';
+    this.sub.classList.remove('on');
+    this.card.classList.remove('on');
+    this.banner.classList.remove('show');
+    this.msgs.innerHTML = '';
+    this.closeNote();
+    this.lag = 1;
     for (const [, pe] of this.plateEls) pe.remove();
     this.plateEls.clear();
     for (const [, c] of this.squadCards) c.remove();
@@ -113,35 +153,66 @@ export class Hud {
   }
 
   message(text: string, kind: 'info' | 'warn' | 'good'): void {
-    const m = el('div', `hud-msg ${kind}`, text);
+    const top = this.msgs.firstElementChild as HTMLElement | null;
+    if (top && top.dataset.t === text && !top.classList.contains('fade')) return; // the same thing twice in a row
+    const m = el('div', `hud-msg ${kind}`);
+    m.textContent = text;
+    m.dataset.t = text;
     this.msgs.prepend(m);
-    while (this.msgs.children.length > 5) this.msgs.lastChild?.remove();
-    setTimeout(() => m.classList.add('fade'), 5000);
+    while (this.msgs.children.length > 4) this.msgs.lastChild?.remove();
+    setTimeout(() => m.classList.add('fade'), 5200);
     setTimeout(() => m.remove(), 6000);
   }
 
   private popup(text: string, good: boolean): void {
-    const p = el('div', `hud-popup ${good ? 'good' : 'bad'}`, text);
+    const p = el('div', `hud-popup ${good ? 'good' : 'bad'}`);
+    p.textContent = text;
     this.popups.prepend(p);
-    while (this.popups.children.length > 6) this.popups.lastChild?.remove();
+    while (this.popups.children.length > 5) this.popups.lastChild?.remove();
     setTimeout(() => p.remove(), 1600);
   }
 
-  private bannerShow(title: string, sub: string, kind: 'normal' | 'good' | 'bad' = 'normal'): void {
+  private bannerShow(title: string, sub: string, kind: 'normal' | 'good' | 'bad' | 'done' = 'normal'): void {
     this.banner.className = `hud-banner show ${kind}`;
-    this.banner.innerHTML = `<div class="t">${title}</div><div class="s">${sub}</div>`;
+    this.banner.innerHTML = `<div class="t">${esc(title)}</div><div class="s">${esc(sub)}</div>`;
     clearTimeout((this.banner as any)._t);
-    (this.banner as any)._t = setTimeout(() => this.banner.classList.remove('show'), 3800);
+    (this.banner as any)._t = setTimeout(() => this.banner.classList.remove('show'), kind === 'done' ? 2600 : 3800);
   }
 
+  private chapterCard(n: number, title: string, sub: string): void {
+    this.card.innerHTML = `<div class="bar top"></div><div class="bar bot"></div><div class="in"><small>Chapter ${n} of 5</small><h1>${esc(title)}</h1><p>${esc(sub)}</p></div>`;
+    this.card.classList.remove('on');
+    void this.card.offsetWidth; // restart the animation
+    this.card.classList.add('on');
+    clearTimeout((this.card as any)._t);
+    (this.card as any)._t = setTimeout(() => this.card.classList.remove('on'), 6500);
+  }
+
+  /** The line being spoken, with who says it. */
+  subtitle(id: string): void {
+    const l = SCRIPT[id];
+    if (!l) return;
+    const sp = SPEAKERS[l.who];
+    this.sub.innerHTML = `<b style="color:${sp.color}">${esc(sp.name)}</b>${esc(l.text)}`;
+    this.sub.classList.add('on');
+    this.subT = lineSeconds(id, this.voDurations[id]) + 0.5;
+  }
+
+  openNote(id: string): void {
+    const n = NOTES[id];
+    if (!n) return;
+    this.paper.innerHTML = `<div class="sheet"><h3>${esc(n.title)}</h3><small>${esc(n.from)}</small><p>${esc(n.text).replace(/\n/g, '<br>')}</p><footer><kbd>E</kbd> put it away</footer></div>`;
+    this.paper.classList.add('on');
+    this.noteOpen = true;
+    this.noteAt.set(NaN, 0, 0);
+  }
+  closeNote(): void { if (this.noteOpen) { this.noteOpen = false; this.paper.classList.remove('on'); } }
+
   private camYaw = 0;
-  private damageFrom(dir: THREE.Vector3 | null): void {
+  private damageFrom(dir: THREE.Vector3): void {
     const d = el('div', 'hud-dmg-arc');
-    if (dir) {
-      // angle relative to camera: 0 = in front
-      const a = Math.atan2(-dir.x, -dir.z) - this.camYaw;
-      d.style.transform = `translate(-50%, -50%) rotate(${-a}rad)`;
-    } else d.classList.add('all');
+    const a = Math.atan2(-dir.x, -dir.z) - this.camYaw; // relative to the camera: 0 = in front
+    d.style.transform = `translate(-50%, -50%) rotate(${-a}rad)`;
     this.damageLayer.append(d);
     setTimeout(() => d.remove(), 900);
   }
@@ -150,95 +221,176 @@ export class Hud {
     this.camYaw = camYaw;
     const p = world.player;
     if (!p) return;
-    // wave / prep
-    if (world.state === 'prep') {
-      this.waveEl.textContent = world.wave === 0 ? 'GET READY' : `WAVE ${world.wave + 1} INCOMING`;
-      this.waveSub.innerHTML = `Next wave in <b>${Math.max(0, Math.ceil(world.stateT))}s</b>${world.role === 'client' ? '' : ' · press <kbd>N</kbd> to start now'}`;
-    } else if (world.state === 'active') {
-      const alive = world.zombies.reduce((n, z) => n + (z.alive ? 1 : 0), 0);
-      this.waveEl.textContent = `WAVE ${world.wave}`;
-      this.waveSub.innerHTML = `<b>${alive + world.toSpawn}</b> zombies left`;
-    } else if (world.state === 'gameover') {
-      this.waveEl.textContent = '';
-      this.waveSub.textContent = '';
-    }
-    // weapon / ammo / points
-    const slot = p.slot;
-    const def = WEAPONS[slot.id];
-    const ammoTxt = def.kind === 'gun' ? `<b>${slot.mag}</b><span>/ ${slot.reserve}</span>` : '<b>∞</b>';
-    if (ammoTxt !== this.lastAmmo) {
-      this.ammo.innerHTML = ammoTxt;
-      this.ammo.classList.toggle('low', def.kind === 'gun' && slot.mag <= Math.ceil(def.mag * 0.25));
-      this.lastAmmo = ammoTxt;
-    }
-    if (p.grenades !== this.lastNades) {
-      this.lastNades = p.grenades;
-      let icons = '<kbd>G</kbd>';
-      for (let i = 0; i < GRENADE.max; i++) icons += `<i class="${i < p.grenades ? 'on' : ''}">${NADE_SVG}</i>`;
-      this.nades.innerHTML = icons;
-      this.nades.title = `${p.grenades} grenade${p.grenades === 1 ? '' : 's'}`;
-    }
-    this.weaponName.innerHTML = p.weapons.map((w, i) => `<span class="${i === p.current ? 'on' : ''}">${i + 1} ${WEAPONS[w.id].name}</span>`).join('');
-    const pts = world.points.get(p.id) ?? 0;
-    if (pts !== this.lastPoints) { this.points.innerHTML = `<span>POINTS</span> ${pts.toLocaleString('en-IN')}`; this.lastPoints = pts; }
-    // health
-    const hp = Math.max(0, p.health / p.maxHealth);
-    this.healthFill.style.width = `${hp * 100}%`;
-    this.healthFill.classList.toggle('low', hp < 0.35);
-    this.healthTxt.textContent = `${Math.ceil(p.health)}`;
-    this.vignette.style.opacity = `${Math.max(0, (0.5 - hp) * 1.6) + (p.downed ? 0.6 : 0)}`;
+    this.updateTracker(world);
+    this.updateWeapon(world, p);
+    this.updateVitals(dt, p);
     // crosshair & hitmarker: the gap blooms with the sim's next-shot spread (world.playerSpread()), but it is an
     // indicator, not the cone: SPREAD_MAX is divided back out and the old 420 px/rad scale kept, since the
     // worst-case bound drew the ring about 2.6x wider than where shots cluster
     const px = Math.round(6 + (world.playerSpread() / SPREAD_MAX) * 420);
     this.cross.style.setProperty('--gap', `${px}px`);
-    this.cross.style.opacity = p.downed || def.kind !== 'gun' ? '0.25' : '1';
+    this.cross.style.opacity = p.downed || p.def.kind !== 'gun' ? '0.25' : '1';
     this.hitT = Math.max(0, this.hitT - dt);
     this.hitmark.style.opacity = `${Math.min(1, this.hitT * 8)}`;
     this.hitmark.classList.toggle('head', this.hitHead);
-    // reload ring
     if (p.reloadT >= 0 && p.reloadDur > 0) {
-      this.reload.style.display = 'block';
+      show(this.reload, true);
       this.reload.style.setProperty('--p', `${Math.min(1, p.reloadT / p.reloadDur) * 360}deg`);
-    } else this.reload.style.display = 'none';
-    // interaction prompt
+    } else if (p.healT >= 0) { show(this.reload, true); this.reload.style.setProperty('--p', `${p.healT * 360}deg`); }
+    else show(this.reload, false);
+    // kill chain
+    const mult = chainMult(p.chain);
+    if (mult > 1 && p.chainT < CHAIN.window) {
+      show(this.chain, true);
+      set(this.chain, `<b>×${mult}</b><i></i>`);
+      (this.chain.lastChild as HTMLElement).style.transform = `scaleX(${Math.max(0, 1 - p.chainT / CHAIN.window)})`;
+    } else show(this.chain, false);
+    // interaction prompt: the key, what it does, what it costs
     const it = world.getInteract(p);
-    if (it.prompt) {
-      this.prompt.style.display = 'block';
-      (this.prompt.firstChild as HTMLElement).textContent = it.prompt.text;
+    if (it.prompt && !this.noteOpen) {
+      show(this.prompt, true);
+      set(this.promptTxt, esc(it.prompt.text.replace(/^(Hold E to |E · |Hold E · |Hold E )/, '')) + (/^Hold/.test(it.prompt.text) ? '<small>hold</small>' : ''));
       this.prompt.classList.toggle('cant', !it.prompt.canAfford);
-      this.promptBar.style.width = it.kind === 'revive' || it.kind === 'repair' ? `${it.prompt.progress * 100}%` : '0';
-    } else this.prompt.style.display = 'none';
-    // gate status
-    const g = world.gates.find((gg) => gg.id === 'main');
-    const nearGate = g && (world.time - g.lastHitT < 4 || Math.hypot(p.pos.x - (g.a[0] + g.b[0]) / 2, p.pos.z - (g.a[1] + g.b[1]) / 2) < 25);
-    if (g && nearGate) {
-      this.gateBar.style.display = 'block';
-      this.gateBar.innerHTML = `<span>MAIN GATE</span><div class="bar"><div style="width:${(g.hp / g.maxHp) * 100}%"></div></div>${g.broken ? '<em>BREACHED</em>' : ''}`;
-    } else this.gateBar.style.display = 'none';
-    // downed overlay
+      this.prompt.style.setProperty('--p', `${Math.max(0, Math.min(1, it.prompt.progress)) * 360}deg`);
+    } else show(this.prompt, false);
+    // the big one
+    const b = world.shared.boss;
+    show(this.bossBar, !!b);
+    if (b) {
+      const f = Math.max(0, b.hp / b.max);
+      this.bossLag += (f - this.bossLag) * Math.min(1, dt * (f < this.bossLag ? 1.2 : 20));
+      set(this.bossBar, `<span>${esc(b.name)}</span><div><u></u><em></em></div>`);
+      const bar = this.bossBar.lastChild as HTMLElement;
+      (bar.firstChild as HTMLElement).style.transform = `scaleX(${this.bossLag})`;
+      (bar.lastChild as HTMLElement).style.transform = `scaleX(${f})`;
+    }
     if (p.downed) {
-      this.down.style.display = 'block';
-      const reviving = p.reviveProgress > 0.01;
-      this.down.innerHTML = `<div class="t">YOU'RE DOWN</div><div class="s">${reviving ? `Being revived… ${Math.round(p.reviveProgress * 100)}%` : `Bleeding out in ${Math.ceil(p.bleedout)}s — your squad is coming`}</div>`;
-    } else this.down.style.display = 'none';
+      show(this.down, true);
+      const helped = p.reviveProgress > 0.01;
+      const s = Math.ceil(p.bleedout);
+      set(this.down, `<div class="t">You're down</div><div class="s">${helped ? `Someone has you: ${Math.round(p.reviveProgress * 100)}%` : p.selfRevive ? 'The antiserum is working…' : `Hold on. ${s} s`}</div>`);
+    } else show(this.down, false);
+    if (this.subT > 0) { this.subT -= dt; if (this.subT <= 0) this.sub.classList.remove('on'); }
+    if (this.noteOpen) {
+      if (Number.isNaN(this.noteAt.x)) this.noteAt.copy(p.pos);
+      else if (this.noteAt.distanceTo(p.pos) > 4 || p.sinceDamage < 0.1) this.closeNote();
+    }
+    this.updateMarkers(world, p, cam);
     this.updateSquad(world);
     this.updateBoard(world, p);
     this.updatePlates(world, cam);
     this.drawMinimap(world, p, camYaw);
-    // fps
     this.fpsAcc += dt; this.fpsN++;
     if (this.fpsAcc > 0.5) {
-      this.fps.style.display = this.showFps ? 'block' : 'none';
+      show(this.fps, this.showFps);
       this.fps.textContent = `${Math.round(this.fpsN / this.fpsAcc)} fps`;
       this.fpsAcc = 0; this.fpsN = 0;
     }
-    void cam;
+  }
+
+  /** Top left: what to do now. Objectives in the campaign; the wave and any pop quiz in the Night Shift. */
+  private updateTracker(world: World): void {
+    const s = world.shared;
+    let html = '';
+    if (world.mode === 'endless') {
+      if (world.state === 'prep') {
+        html = `<h2>${world.wave === 0 ? 'Get ready' : `Wave ${world.wave + 1} is coming`}</h2><p>${Math.max(0, Math.ceil(world.stateT))} s${world.role === 'client' ? '' : ' · <kbd>N</kbd> start now'}</p>`;
+      } else if (world.state === 'active') {
+        let alive = 0;
+        for (const z of world.zombies) if (z.alive) alive++;
+        html = `<h2>Wave ${world.wave}</h2><p>${alive + world.toSpawn} left</p>`;
+      }
+      if (s.quiz) html += `<div class="ob"><b>${esc(s.quiz.title)}</b><p>${esc(s.quiz.text)}</p></div>`;
+      const g = world.gates.find((q) => q.id === 'main');
+      if (g && world.time - g.lastHitT < 5) html += `<div class="ob"><b>Main gate</b><div class="pr bad"><i style="width:${Math.round((g.hp / g.maxHp) * 100)}%"></i></div></div>`;
+    } else {
+      const ob = (o: Objective, main: boolean) => {
+        const left = o.until !== undefined ? Math.max(0, Math.ceil(o.until - world.time)) : -1;
+        const tail = o.count ? `<em>${o.count[0]}/${o.count[1]}</em>` : left >= 0 ? `<em>${left} s</em>` : '';
+        return `<div class="ob${main ? ' main' : ''}${o.optional ? ' opt' : ''}${o.done ? ' done' : ''}"><b>${esc(o.title)}${tail}</b>${o.detail && !o.done ? `<p>${esc(o.detail)}</p>` : ''}${o.progress !== undefined && !o.done ? `<div class="pr"><i style="width:${Math.round(o.progress * 100)}%"></i></div>` : ''}</div>`;
+      };
+      const g = world.gates.find((q) => q.id === 'main');
+      const gate = g && s.chapter === 1 && !g.broken && world.time - g.lastHitT < 6 ? `<div class="ob"><b>Main gate</b><div class="pr bad"><i style="width:${Math.round((g.hp / g.maxHp) * 100)}%"></i></div></div>` : '';
+      html = s.objectives.map((o, i) => ob(o, i === 0 && !o.optional)).join('') + gate;
+    }
+    set(this.tracker, html);
+  }
+
+  private updateWeapon(world: World, p: Survivor): void {
+    const slot = p.slot, def = p.def;
+    const low = def.kind === 'gun' && slot.mag <= Math.ceil(def.mag * 0.25);
+    set(this.ammo, def.kind === 'gun' ? `<b class="${low ? 'low' : ''}">${slot.mag}</b><span>${slot.reserve}</span>` : '');
+    set(this.weaponName, `${esc(def.name)}${slot.tier > 1 ? `<i>${'<u></u>'.repeat(slot.tier - 1)}</i>` : ''}`);
+    set(this.others, p.weapons.map((w, i) => (i === p.current ? '' : `<span><kbd>${i + 1}</kbd>${esc(defOf(w.id, w.tier).name)}</span>`)).join(''));
+    const mol = p.throwKind === 'molotov';
+    const icons = (n: number, max: number, svg: string) => { let h = ''; for (let i = 0; i < max; i++) h += `<i class="${i < n ? 'on' : ''}">${svg}</i>`; return h; };
+    set(this.throws, `<div class="${mol ? '' : 'sel'}">${icons(p.grenades, GRENADE.max, NADE_SVG)}</div>${p.molotovs || mol ? `<div class="fire ${mol ? 'sel' : ''}">${icons(p.molotovs, MOLOTOV_MAX, BOTTLE_SVG)}</div>` : ''}`);
+    set(this.points, `${(world.points.get(p.id) ?? 0).toLocaleString('en-IN')}<small>points</small>${p.scrap ? `<b>${p.scrap}<small>scrap</small></b>` : ''}`);
+  }
+
+  private updateVitals(dt: number, p: Survivor): void {
+    const hp = Math.max(0, p.health / p.maxHealth);
+    this.lag = hp > this.lag ? hp : Math.max(hp, this.lag - dt * 0.45);
+    this.healthFill.style.transform = `scaleX(${hp.toFixed(3)})`;
+    this.healthLag.style.transform = `scaleX(${this.lag.toFixed(3)})`;
+    this.healthFill.classList.toggle('low', hp < 0.35);
+    set(this.healthTxt, `${Math.ceil(p.health)}`);
+    this.vignette.style.opacity = `${(Math.max(0, (0.45 - hp) * 1.5) + (p.downed ? 0.6 : 0)).toFixed(2)}`;
+    const st = p.stamina / staminaMax(p);
+    (this.stamina.firstChild as HTMLElement).style.transform = `scaleX(${Math.max(0, Math.min(1, st)).toFixed(3)})`;
+    this.stamina.classList.toggle('tired', p.winded);
+    this.stamina.style.opacity = st > 0.99 ? '0.25' : '1';
+    let kit = '';
+    for (let i = 0; i < HEAL.max; i++) kit += `<i class="heal${i < p.heals ? ' on' : ''}">${LEAF_SVG}</i>`;
+    if (p.selfRevive) kit += '<b class="serum" title="Antiserum: one self-revive">AS</b>';
+    for (const k of p.perks) kit += `<b style="--c:${PERKS[k].color}" title="${esc(PERKS[k].name)}: ${esc(PERKS[k].text)}">${PERKS[k].short}</b>`;
+    set(this.kit, kit);
+  }
+
+  /** Objective markers: over the place when in view, on the edge of the screen when not. */
+  private updateMarkers(world: World, p: Survivor, cam: THREE.PerspectiveCamera): void {
+    const list: { at: V3; kind: string; label: string }[] = [];
+    for (const o of world.shared.objectives) if (!o.done) for (const m of o.markers ?? []) list.push({ at: m, kind: o.optional ? 'opt' : 'main', label: '' });
+    for (const id in world.shared.things) { const t = world.shared.things[id]; if (t.marker && t.state === 'ready') list.push({ at: t.pos, kind: 'item', label: '' }); }
+    for (const s of world.survivors) if (s !== p && s.alive && s.downed) list.push({ at: [s.pos.x, s.pos.y - 0.6, s.pos.z], kind: 'down', label: s.name.split(' ')[0] });
+    if (p.downed) list.length = 0;
+    const W = this.root.clientWidth || innerWidth, H = this.root.clientHeight || innerHeight;
+    let n = 0;
+    for (const { at, kind, label } of list) {
+      const d = Math.hypot(at[0] - p.pos.x, at[1] - p.pos.y, at[2] - p.pos.z);
+      if (d < 2.2 || n >= 12) continue;
+      let m = this.markerEls[n];
+      if (!m) {
+        const root = el('div', 'hud-mk', '<i></i><span></span><u></u>');
+        this.markers.append(root);
+        m = { root, arrow: root.children[0] as HTMLElement, dist: root.children[1] as HTMLElement, last: '' };
+        this.markerEls.push(m);
+      }
+      n++;
+      _mk.set(at[0], at[1] + 1.5, at[2]).applyMatrix4(cam.matrixWorldInverse);
+      const behind = _mk.z > -0.1;
+      if (behind) _mk.z = -0.1;
+      _mk.applyMatrix4(cam.projectionMatrix);
+      let x = _mk.x, y = _mk.y;
+      if (behind) { const l = Math.hypot(x, y) || 1; x = (x / l) * 9; y = (y / l) * 9; }
+      const ex = 0.86, ey = 0.74, k = Math.max(Math.abs(x) / ex, Math.abs(y) / ey);
+      const off = k > 1;
+      if (off) { x /= k; y /= k; }
+      const up = at[1] - p.pos.y;
+      const floor = Math.abs(up) > 2.4 ? (up > 0 ? ' ↑' : ' ↓') : '';
+      const txt = `${label ? `${label} ` : ''}${Math.round(d)} m${floor}`;
+      const sig = `${kind}${off ? ' off' : ''}`;
+      if (m.last !== sig) { m.last = sig; m.root.className = `hud-mk ${sig}`; }
+      if (m.dist.textContent !== txt) m.dist.textContent = txt;
+      m.root.style.transform = `translate(${(((x + 1) / 2) * W).toFixed(1)}px, ${(((1 - y) / 2) * H).toFixed(1)}px)`;
+      m.root.style.opacity = `${!off && Math.hypot(x, y) < 0.12 ? 0.35 : 1}`; // never over the crosshair
+      show(m.root, true);
+    }
+    for (let i = n; i < this.markerEls.length; i++) show(this.markerEls[i].root, false);
   }
 
   /** Your name over the health bar; in co-op, the players ranked by score (points earned, spending doesn't count). */
   private updateBoard(world: World, me: Survivor): void {
-    const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
     const nm = esc(me.name);
     if (this.nameEl.dataset.n !== nm) { this.nameEl.dataset.n = nm; this.nameEl.innerHTML = `<i style="background:${me.look.shirt}"></i>${nm}`; }
     if (!this.coop) { if (this.lastBoard) { this.board.innerHTML = ''; this.lastBoard = ''; } return; }
@@ -281,23 +433,23 @@ export class Hud {
   }
 
   private updateSquad(world: World): void {
+    const seen = new Set<number>();
     for (const s of world.survivors) {
-      if (s.kind !== 'npc') continue;
+      if (s.kind !== 'npc' || s.civil) continue;
+      seen.add(s.id);
       let card = this.squadCards.get(s.id);
       if (!card) {
-        card = el('div', 'hud-card', `<div class="n">${s.name}</div><div class="b"><div></div></div><div class="st"></div>`);
+        card = el('div', 'hud-mate', `<span>${esc(s.name.split(' (')[0])}</span><em></em><div><i></i></div>`);
         this.squad.append(card);
         this.squadCards.set(s.id, card);
       }
-      const bar = card.querySelector('.b > div') as HTMLElement;
-      bar.style.width = `${Math.max(0, s.health / s.maxHealth) * 100}%`;
-      const st = card.querySelector('.st') as HTMLElement;
-      const brain = world.brains.get(s.id);
-      const status = !s.alive ? 'KIA' : s.downed ? `DOWN ${Math.ceil(s.bleedout)}s` : s.anim.reviving ? 'REVIVING' : brain?.mode === 'hold' ? 'HOLDING' : 'FOLLOWING';
-      st.textContent = `${WEAPONS[s.slot.id].name.split(' ').pop()} · ${status}`;
+      (card.lastChild!.firstChild as HTMLElement).style.transform = `scaleX(${Math.max(0, s.health / s.maxHealth).toFixed(3)})`;
+      const st = !s.alive ? (world.mode === 'campaign' ? 'out cold' : 'gone') : s.downed ? `down, ${Math.ceil(s.bleedout)} s` : s.anim.reviving ? 'reviving' : world.brains.get(s.id)?.mode === 'hold' ? 'holding' : '';
+      set(card.children[1] as HTMLElement, st);
       card.classList.toggle('down', s.downed);
       card.classList.toggle('dead', !s.alive);
     }
+    for (const [id, c] of this.squadCards) if (!seen.has(id)) { c.remove(); this.squadCards.delete(id); }
   }
 
   // -------------------------------------------------------------------------------------------
@@ -355,7 +507,7 @@ export class Hud {
     g.drawImage(this.mapBase, 0, 0);
     const tx = (x: number) => (x - b.minX) * S, tz = (z: number) => (z - b.minZ) * S;
     for (const z of world.zombies) {
-      if (!z.alive) continue;
+      if (!z.alive || z.dormant) continue; // what hasn't noticed you isn't on the map either
       if (Math.abs(z.pos.x - p.pos.x) > 90 || Math.abs(z.pos.z - p.pos.z) > 90) continue;
       g.fillStyle = z.type === 'brute' ? '#ff3b3b' : '#e0443f';
       g.beginPath(); g.arc(tx(z.pos.x), tz(z.pos.z), z.type === 'brute' ? 5 : 3, 0, Math.PI * 2); g.fill();
@@ -365,8 +517,25 @@ export class Hud {
       g.fillStyle = s.downed ? '#ffb020' : '#4fa3ff';
       g.beginPath(); g.arc(tx(s.pos.x), tz(s.pos.z), 4, 0, Math.PI * 2); g.fill();
     }
+    for (const id in world.shared.things) {
+      const t = world.shared.things[id];
+      if (!t.prop || t.state !== 'ready' || t.prop === 'note' || Math.hypot(t.pos[0] - p.pos.x, t.pos[2] - p.pos.z) > 40) continue;
+      g.fillStyle = '#8fd0c4';
+      g.fillRect(tx(t.pos[0]) - 3, tz(t.pos[2]) - 3, 6, 6);
+    }
+    if (world.bus.active) {
+      const b2 = world.bus;
+      g.save(); g.translate(tx(b2.x), tz(b2.z)); g.rotate(-b2.yaw); g.fillStyle = '#f0c93a'; g.fillRect(-3, -10, 6, 20); g.restore();
+    }
+    for (const o of world.shared.objectives) if (!o.done) for (const m of o.markers ?? []) {
+      // off the map: pinned to its rim
+      let mx = tx(m[0]) - tx(p.pos.x), mz = tz(m[2]) - tz(p.pos.z);
+      const r = Math.hypot(mx, mz), R = (W / 2 - 12) / zoom;
+      if (r > R) { mx *= R / r; mz *= R / r; }
+      g.save(); g.translate(tx(p.pos.x) + mx, tz(p.pos.z) + mz); g.rotate(Math.PI / 4); g.fillStyle = o.optional ? '#8fd0c4' : '#ffc247'; g.fillRect(-5, -5, 10, 10); g.restore();
+    }
     for (const pk of world.pickups) {
-      g.fillStyle = pk.kind === 'ammo' ? '#f2b233' : '#ff6b6b';
+      g.fillStyle = pk.kind === 'ammo' ? '#f2b233' : pk.kind === 'scrap' ? '#b9c0c6' : '#ff6b6b';
       g.fillRect(tx(pk.pos.x) - 2, tz(pk.pos.z) - 2, 4, 4);
     }
     g.restore();
@@ -378,7 +547,7 @@ export class Hud {
     g.translate(W / 2, H / 2);
     g.rotate(camYaw);
     g.fillStyle = '#f2b233';
-    g.font = '700 13px Inter, sans-serif';
+    g.font = "600 14px 'Barlow Condensed', sans-serif";
     g.textAlign = 'center';
     g.fillText('N', 0, -H / 2 + 16);
     g.restore();

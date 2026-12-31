@@ -13,6 +13,12 @@ export class GeoBuffer {
   uv: number[] = [];
   col: number[] = [];
   fac: number[] = [];
+  edge: number[] = [];
+  /** u range of the wall being written (facade buffers: attribute aFEdge). */
+  curEdge: [number, number] = [0, 1];
+  /** Per vertex (vertex-coloured buffers): 1 + metres below the top edge of its box / wall, 0 = unknown (surfaces/detail.ts). */
+  ft: number[] = [];
+  private top = NaN;
   idx: number[] = [];
   withColor: boolean;
   withFacade: boolean;
@@ -28,8 +34,8 @@ export class GeoBuffer {
     this.pos.push(x, y, z);
     this.nrm.push(nx, ny, nz);
     this.uv.push(u, v);
-    if (this.withColor) this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1);
-    if (this.withFacade) { const ff = f ?? [3.5, 3.5, 0, 0]; this.fac.push(ff[0], ff[1], ff[2], ff[3]); }
+    if (this.withColor) { this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1); this.ft.push(this.top === this.top ? 1 + this.top - y : 0); }
+    if (this.withFacade) { const ff = f ?? [3.5, 3.5, 0, 0]; this.fac.push(ff[0], ff[1], ff[2], ff[3]); this.edge.push(this.curEdge[0], this.curEdge[1]); }
     return this.pos.length / 3 - 1;
   }
 
@@ -54,6 +60,7 @@ export class GeoBuffer {
       { n: [0, 0, 1], v: [[-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]], w: sx, h: sy },
       { n: [0, 0, -1], v: [[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]], w: sx, h: sy },
     ];
+    this.top = cy + hy;
     for (let fi = 0; fi < 6; fi++) {
       if (skipBottom && fi === 3) continue;
       const f = faces[fi];
@@ -66,6 +73,7 @@ export class GeoBuffer {
       });
       this.quad(ids[0], ids[1], ids[2], ids[3]);
     }
+    this.top = NaN;
   }
 
   /** Box spanning segment a→b (plan), from y0 to y1, `thick` wide, centred on the segment (offset shifts it sideways). */
@@ -110,6 +118,7 @@ export class GeoBuffer {
 
   cylinder(cx: number, y0: number, cz: number, r: number, h: number, seg: number, c?: THREE.Color, capTop = true): void {
     const base = this.vertexCount;
+    this.top = y0 + h;
     for (let i = 0; i <= seg; i++) {
       const a = (i / seg) * Math.PI * 2;
       const x = Math.cos(a), z = Math.sin(a);
@@ -120,6 +129,7 @@ export class GeoBuffer {
       const a = base + i * 2;
       this.quad(a, a + 1, a + 3, a + 2);
     }
+    this.top = NaN;
     if (capTop) {
       const center = this.vert(cx, y0 + h, cz, 0, 1, 0, 0, 0, c);
       const ring: number[] = [];
@@ -157,8 +167,10 @@ export class GeoBuffer {
       const i3 = this.vert(a[0], y1, a[1], nx * sgn, 0, nz * sgn, u0 * uvScale, y1 * uvScale, c);
       if (sgn > 0) this.quad(i0, i1, i2, i3); else this.quad(i0, i3, i2, i1);
     };
+    this.top = y1;
     put(1);
     if (doubleSided) put(-1);
+    this.top = NaN;
   }
 
   toGeometry(): THREE.BufferGeometry {
@@ -166,8 +178,8 @@ export class GeoBuffer {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    if (this.withColor) g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    if (this.withFacade) g.setAttribute('aFacade', new THREE.Float32BufferAttribute(this.fac, 4));
+    if (this.withColor) { g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); g.setAttribute('aFT', new THREE.Float32BufferAttribute(this.ft, 1)); }
+    if (this.withFacade) { g.setAttribute('aFacade', new THREE.Float32BufferAttribute(this.fac, 4)); g.setAttribute('aFEdge', new THREE.Float32BufferAttribute(this.edge, 2)); }
     const idx = this.vertexCount > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1);
     g.setIndex(idx);
     g.computeBoundingSphere();
@@ -211,6 +223,7 @@ export function extrudeBuilding(poly: V2[], o: ExtrudeOpts, walls: GeoBuffer, ro
     if (o.skipEdge && o.skipEdge(p[i], p[(i + 1) % n])) { u = Math.ceil((u + len) / 0.6) * 0.6; continue; }
     const nx = -dz / len, nz = dx / len;
     const h = wallTop - o.base;
+    walls.curEdge = [u, u + len];
     const a0 = walls.vert(ax, o.base, az, nx, 0, nz, u, 0, o.color, fac);
     const b0 = walls.vert(bx, o.base, bz, nx, 0, nz, u + len, 0, o.color, fac);
     const b1 = walls.vert(bx, wallTop, bz, nx, 0, nz, u + len, h, o.color, fac);

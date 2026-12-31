@@ -24,7 +24,7 @@ import { worldUniforms } from './materials';
 const WHITE_GRANITE = col('#d9d9d5');
 const DARK_GRANITE = col('#3a3c3e');
 const CREAM = col('#ede7da');
-const YELLOW_WOOD = col('#d9a441');
+const YELLOW_WOOD = col('#c8964a'), SEAM = col('#4a3418');
 const SLATE = col('#6e7f8e');
 const CHARCOAL = col('#44484e');
 const TERRACOTTA = col('#7f4432');
@@ -228,6 +228,7 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
     if (z < plazaParapetZ(x) + P.pergolaDepth + 0.8) continue;
     kit.box('stone', x, y0 + 0.55, z, 1.34, 1.1, 1.34, 0, col('#4a4f55'));
     kit.box('wood', x, (y0 + 1.1 + roofY) / 2, z, 1.2, roofY - y0 - 1.1, 1.2, 0, YELLOW_WOOD, 0.4);
+    for (const [dx, dz] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) kit.box('dark', x + dx, (y0 + 1.1 + roofY) / 2, z + dz, dx ? 0.006 : 0.014, roofY - y0 - 1.1, dz ? 0.006 : 0.014, 0, SEAM, 0); // veneer panel seams
     kit.collision.addCircle(x, z, 0.8, roofY - y0, 'wood', 'column', y0);
   }
   // slate-grey steel beams under the roof slab

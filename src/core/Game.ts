@@ -25,28 +25,24 @@ import { applyTerrain, setTerrainEnabled, terrainY } from '../world/terrain';
 import type { Look, Survivor } from '../sim/actors';
 import { CAM_VIEWS } from '../sim/aim';
 import { WEAPONS, type WeaponId } from '../sim/weapons';
+import { DIFFICULTIES, loadCampaign, saveCampaign, type Difficulty } from './Save';
+import type { FxLike } from '../render/fxTypes';
+import { StoryView } from '../render/StoryView';
+import { addDoorPrisms } from '../sim/doors';
+import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
+import { NightShift } from '../sim/campaign/night';
+import { Campaign, type Checkpoint } from '../sim/campaign/run';
+import { gradeSheet } from '../sim/campaign/grades';
 import { Hud } from '../ui/Hud';
 import { Menu, type BoardRow, type MenuScreen } from '../ui/Menu';
 
 type GameState = 'loading' | 'menu' | 'playing' | 'paused' | 'gameover';
 
+export interface StartOptions { mode: 'endless' | 'campaign'; difficulty?: Difficulty; chapter?: number; save?: Checkpoint }
+
 // Optional modules produced by parallel work streams (loaded if present)
 const fxModules = import.meta.glob('../render/Fx.ts');
 const propModules = import.meta.glob('../world/Props.ts');
-
-interface FxLike {
-  muzzleFlash(pos: THREE.Vector3, dir: THREE.Vector3, weapon: string): void;
-  tracer(from: THREE.Vector3, to: THREE.Vector3, strength?: number): void;
-  impact(point: THREE.Vector3, normal: THREE.Vector3, surface: string): void;
-  blood(point: THREE.Vector3, dir: THREE.Vector3, amount?: number, headshot?: boolean): void;
-  bloodPool?(pos: THREE.Vector3, scale?: number): void;
-  melee?(point: THREE.Vector3, dir: THREE.Vector3): void;
-  gateHit?(point: THREE.Vector3): void;
-  explosion?(pos: THREE.Vector3, floorY?: number): void;
-  shellEject?(pos: THREE.Vector3, right: THREE.Vector3, weapon: string): void;
-  update(dt: number): void;
-  setNight?(n: number): void;
-}
 
 const SQUAD: { name: string; voice: 'male' | 'female'; weapon: 'rifle' | 'smg' | 'shotgun' | 'pistol'; acc: number; look: Look }[] = [
   { name: 'Rahul (CSE, 3rd yr)', voice: 'male', weapon: 'rifle', acc: 0.82, look: { body: 'male', skin: '#8d5a3b', hair: '#1f1712', shirt: '#2f5d9b', pants: '#2b3a55', shoes: '#222222', accessory: '#2d59a8', seed: 21 } },
@@ -70,6 +66,11 @@ export class Game {
   rig!: CameraRig;
   chars!: CharacterManager;
   grenades!: GrenadeView;
+  story!: StoryView;
+  private doorPrisms = new Map<string, number[]>();
+  private campaign: Campaign | null = null;
+  /** what the running (or last) game was started with, for "try again" */
+  private lastStart: StartOptions = { mode: 'endless' };
   weapons = new WeaponModels();
   charLib = new GlbCharacterLibrary();
   hud!: Hud;
@@ -87,8 +88,8 @@ export class Game {
   private menuT = 0;
   private detach: (() => void)[] = [];
   private pickupMeshes = new Map<number, THREE.Object3D>();
-  private pickupGeo = { ammo: new THREE.BoxGeometry(0.5, 0.3, 0.3), health: new THREE.BoxGeometry(0.4, 0.3, 0.2) };
-  private pickupMat = { ammo: new THREE.MeshStandardMaterial({ color: 0x556b2f, emissive: 0x3a4a10, emissiveIntensity: 0.6 }), health: new THREE.MeshStandardMaterial({ color: 0xf2f2f2, emissive: 0xaa2020, emissiveIntensity: 0.5 }) };
+  private pickupGeo = { ammo: new THREE.BoxGeometry(0.5, 0.3, 0.3), health: new THREE.BoxGeometry(0.4, 0.3, 0.2), scrap: new THREE.CylinderGeometry(0.13, 0.13, 0.1, 6).rotateX(Math.PI / 2) };
+  private pickupMat = { ammo: new THREE.MeshStandardMaterial({ color: 0x556b2f, emissive: 0x3a4a10, emissiveIntensity: 0.6 }), health: new THREE.MeshStandardMaterial({ color: 0xf2f2f2, emissive: 0xaa2020, emissiveIntensity: 0.5 }), scrap: new THREE.MeshStandardMaterial({ color: 0xb9c0c6, metalness: 0.9, roughness: 0.35, emissive: 0x30485a, emissiveIntensity: 0.5 }) };
   private gateAnim = new Map<string, number>();
   /** Walkable ramps/stairs/podiums/decks with layered navigation (see World.levels). ?flat falls back to the old flat sim. */
   readonly multiLevel = !new URLSearchParams(location.search).has('flat');
@@ -112,19 +113,21 @@ export class Game {
     this.engine = new Engine(document.getElementById('app')!, this.q, this.settings.fov);
     this.assets.maxAnisotropy = Math.min(8, this.engine.renderer.capabilities.getMaxAnisotropy());
     this.menu = new Menu(ui, this.settings, {
-      onPlay: () => this.startGame(),
+      onPlay: (o) => this.startGame(o),
       onResume: () => this.resume(),
       onQuitToMenu: () => this.quitToMenu(),
       onRestart: () => {
-        if (this.coop?.role === 'host') { this.teardownWorld(); this.startCoopGame(); return; }
-        this.quitToMenu(); this.startGame();
+        if (this.coop?.role === 'host') { const again = this.retryOptions(); this.teardownWorld(); this.startCoopGame(again); return; }
+        const again = this.retryOptions();
+        this.quitToMenu(); this.startGame(again);
       },
       onSettings: (s) => this.applySettings(s),
       onProfile: (p) => { saveProfile(p); this.updatePreview(); },
       onScreen: (sc) => this.onMenuScreen(sc),
       onHost: () => this.hostRoom(),
       onJoin: (code) => this.joinRoom(code),
-      onStartCoop: () => this.startCoopGame(),
+      onStartCoop: (o) => this.startCoopGame(o),
+      onCloseNote: () => this.closeNote(),
       onLeaveRoom: () => this.leaveRoom(),
     }, this.profile);
     this.menu.show('loading');
@@ -176,6 +179,7 @@ export class Game {
     const ts = applyTerrain({ roots: [this.campus.group, ...(propsGroup ? [propsGroup] : [])], collision: this.campus.collision, hooks: [trees], edgeGroup: this.campus.group });
     if (ts.ms) console.info(`[terrain] lifted ${ts.meshes} meshes (${ts.verts} verts, +${ts.added} from subdivision) in ${ts.ms} ms`);
     for (const [, g] of this.campus.gates) g.panels.forEach((p, i) => g.closedPos[i].copy(p.position)); // gates slide from where they now stand
+    this.doorPrisms = addDoorPrisms(this.campus.collision);
     this.menu.setProgress(0.85, 'Lighting…');
     this.sky = new Sky(this.engine.renderer, this.engine.scene, this.q.shadowMapSize, this.q.shadowDistance, { low: 4, medium: 6, high: 8, ultra: 10 }[this.settings.quality], { low: 0.35, medium: 0.42, high: 0.5, ultra: 0.6 }[this.settings.quality]);
     this.sky.setTime(0.02);
@@ -187,6 +191,8 @@ export class Game {
     this.chars = new CharacterManager(this.engine.scene, this.weapons, this.q, this.charLib);
     this.chars.outline = this.post.outline.selection;
     this.grenades = new GrenadeView(this.engine.scene);
+    this.story = new StoryView(this.engine.scene);
+    await this.story.load(this.assets);
     const fxLoader = Object.values(fxModules)[0];
     if (fxLoader) {
       try {
@@ -252,7 +258,7 @@ export class Game {
       }
     }
     for (const id of Object.keys(WEAPONS) as WeaponId[]) warm.add(this.weapons.create(id));
-    for (const k of ['ammo', 'health'] as const) warm.add(new THREE.Mesh(this.pickupGeo[k], this.pickupMat[k]));
+    for (const k of ['ammo', 'health', 'scrap'] as const) warm.add(new THREE.Mesh(this.pickupGeo[k], this.pickupMat[k]));
     // far below the ground, so the warm-up frame shows nothing extra
     warm.position.y = -1000;
     warm.traverse((o) => { o.castShadow = true; });
@@ -291,17 +297,17 @@ export class Game {
   }
 
   /** A fresh World for solo, co-op host or co-op client (a client only mirrors the host's). */
-  private prepareWorld(role: 'solo' | 'host' | 'client', difficulty: number): World {
+  private prepareWorld(role: 'solo' | 'host' | 'client', difficulty: number, mode: 'endless' | 'campaign' = 'endless', danger = 1): World {
     if (!this.audio.ready) {
       this.audio.init().then(() => this.applySettings(this.settings, false)).catch((e) => console.warn('[audio] init failed', e));
     }
     this.clearPreview();
     // reset collision state of gates (in case of restart)
     for (const [, g] of this.campus.gates) g.prismIds.forEach((id) => this.campus.collision.setPrismEnabled(id, true));
-    const world = new World(this.campus.collision, { maxZombies: this.q.maxZombies, difficulty, multiLevel: this.multiLevel, role });
+    const world = new World(this.campus.collision, { maxZombies: this.q.maxZombies, difficulty, multiLevel: this.multiLevel, role, mode, danger });
     const gp = new Map<string, number[]>();
     for (const [id, g] of this.campus.gates) gp.set(id, g.prismIds);
-    world.init(gp);
+    world.init(gp, this.doorPrisms);
     return world;
   }
 
@@ -318,6 +324,13 @@ export class Game {
     this.hud.attach(world);
     this.attachFx(world);
     world.events.on('gameOver', (e) => this.onGameOver(e.wave));
+    world.events.on('ending', () => this.onEnding());
+    world.events.on('note', (e) => { if (e.playerId === world.localPlayerId) this.hud.openNote(e.id); });
+    if (world.role === 'client') {
+      world.events.on('civil', (e) => { if (e.gone) world.removeSurvivor(e.id); else if (!world.survivors.some((q) => q.id === e.id)) world.addMirrorSurvivor(e.id, 'npc', e.name, e.voice, e.look).civil = true; });
+      world.events.on('shove', (e) => { const p = world.player; if (p && e.playerId === p.id) { p.shoveX += e.x; p.shoveZ += e.z; } });
+    }
+    world.events.on('rattle', (e) => { if (e.playerId === world.localPlayerId) this.rig.addShake(e.strength); });
     world.events.on('playerDamaged', (e) => {
       if (e.playerId !== world.localPlayerId) return;
       this.rig.addShake(Math.min(0.6, e.amount / 40));
@@ -337,14 +350,40 @@ export class Game {
     this.updateHiddenTicker();
   }
 
-  private async startGame(): Promise<void> {
-    const world = this.prepareWorld('solo', 1);
+  /** Solo: the campaign (from a chapter or the saved checkpoint) or the endless Night Shift. */
+  private async startGame(o: StartOptions = { mode: 'endless' }): Promise<void> {
+    this.lastStart = o;
+    const diff = DIFFICULTIES[o.difficulty ?? 'core'];
+    const world = this.prepareWorld('solo', diff.count, o.mode, diff.danger);
     world.addPlayer(this.profile.name, this.profile.look);
     SQUAD.forEach((m, i) => world.addNpc(m.name, m.voice, m.look, m.weapon, i, m.acc));
     this.menu.coopRole = null;
     this.enterWorld(world);
     world.startGame();
+    this.startScript(world, o);
   }
+
+  /** Give the World its script: the campaign or the Night Shift extras (host and solo only). */
+  private startScript(world: World, o: StartOptions): void {
+    this.campaign = null;
+    if (o.mode === 'endless') { world.script = new NightShift(world); return; }
+    const c = new Campaign(world, CHAPTERS, setupWorld);
+    c.ctx.durations = this.audio.voDurations;
+    c.onCheckpoint = (cp) => saveCampaign({ checkpoint: cp, difficulty: o.difficulty ?? 'core', unlocked: Math.max(loadCampaign().unlocked, cp.chapter) });
+    c.onEnd = () => saveCampaign({ checkpoint: null });
+    world.script = c;
+    this.campaign = c;
+    c.start(o.chapter ?? o.save?.chapter ?? 0, o.save);
+  }
+
+  /** "Try again" goes back to the last checkpoint of the same campaign, or a fresh endless night. */
+  private retryOptions(): StartOptions {
+    if (this.lastStart.mode === 'endless') return this.lastStart;
+    const s = loadCampaign();
+    return { mode: 'campaign', difficulty: this.lastStart.difficulty, save: s.checkpoint ?? undefined };
+  }
+
+  private closeNote(): void { this.hud.closeNote(); }
 
   // -----------------------------------------------------------------------------------------------
   // Co-op
@@ -410,16 +449,18 @@ export class Game {
     const w = this.world;
     if (!w || this.coop?.role !== 'host') return;
     const d = coopDifficulty(w.survivors.filter((q) => q.kind === 'player').length);
-    w.opts.difficulty = d.count;
+    w.opts.difficulty = d.count * DIFFICULTIES[this.lastStart.difficulty ?? 'core'].count;
     w.opts.hpDifficulty = d.hp;
   }
 
-  private startCoopGame(): void {
+  private startCoopGame(o: StartOptions = { mode: 'endless' }): void {
+    this.lastStart = o;
+    const diff = DIFFICULTIES[o.difficulty ?? 'core'];
     const host = this.coop;
     if (!host || host.role !== 'host' || !host.code) return;
     const n = 1 + host.members.size;
     const d = coopDifficulty(n);
-    const world = this.prepareWorld('host', d.count);
+    const world = this.prepareWorld('host', d.count * diff.count, o.mode, diff.danger);
     world.opts.hpDifficulty = d.hp;
     const entry = (s: Survivor, peer?: string): StartSurvivor => ({ id: s.id, kind: s.kind === 'npc' ? 'npc' : 'player', name: s.name, look: s.look, voice: s.voice, peer });
     const list: StartSurvivor[] = [entry(world.addPlayer(this.profile.name, this.profile.look), 'host')];
@@ -432,6 +473,7 @@ export class Game {
     this.menu.coopRole = 'host';
     this.enterWorld(world);
     world.startGame();
+    this.startScript(world, o);
   }
 
   private hostAddMember(m: Member): StartSurvivor | null {
@@ -439,6 +481,8 @@ export class Game {
     if (!w) return null;
     const s = w.addPlayer(m.profile.name, m.profile.look);
     w.placeNearTeam(s);
+    // someone joining late shouldn't start with a pistol against a night this far along
+    if (w.heat > 1.2) { w.giveWeapon(s, 'smg'); w.points.set(s.id, 500 + Math.round(w.heat * 500)); }
     this.retuneDifficulty();
     this.hud.message(`${s.name} joined the game.`, 'info');
     return { id: s.id, kind: 'player', name: s.name, look: s.look, voice: s.voice, peer: m.peer };
@@ -448,8 +492,8 @@ export class Game {
     const client = this.coop;
     if (!client || client.role !== 'client') return;
     if (this.world) this.teardownWorld();
-    const world = this.prepareWorld('client', msg.difficulty);
-    for (const ss of msg.survivors) world.addMirrorSurvivor(ss.id, ss.kind, ss.name, ss.voice, ss.look);
+    const world = this.prepareWorld('client', msg.difficulty, msg.mode);
+    for (const ss of msg.survivors) world.addMirrorSurvivor(ss.id, ss.kind, ss.name, ss.voice, ss.look).civil = ss.kind === 'npc';
     world.localPlayerId = msg.yourId;
     client.beginGame(world);
     this.menu.coopRole = 'client';
@@ -499,10 +543,23 @@ export class Game {
       if (!this.fx || e.surface !== 'flesh') return;
       const d = e.normal.clone().negate();
       const shooter = world.survivors.find((s) => s.id === e.attackerId);
+      if (e.damage < 4) return; // fire and gas ticks
       if (shooter?.def.kind === 'melee') this.fx.melee?.(e.point, d) ?? this.fx.blood(e.point, d, 1.5, false);
       else this.fx.blood(e.point, d, e.headshot ? 1.6 : 1, e.headshot);
     }));
     off.push(ev.on('death', (e) => { if (e.kind === 'zombie') setTimeout(() => this.fx?.bloodPool?.(e.position, 0.8 + Math.random() * 0.5), 700); }));
+    off.push(ev.on('death', (e) => { if (e.gib) this.fx?.gib?.(e.position.clone().setY(e.position.y + 1.6), new THREE.Vector3(Math.random() - 0.5, 0.6, Math.random() - 0.5).normalize()); }));
+    off.push(ev.on('lob', (e) => { if (e.kind === 'acid') this.fx?.acidSpit?.(e.from, e.to, e.dur); else (this.fx?.molotov ?? this.fx?.acidSpit)?.call(this.fx, e.from, e.to, e.dur); }));
+    off.push(ev.on('arc', (e) => this.fx?.arc?.(e.points)));
+    off.push(ev.on('heal', (e) => this.fx?.heal?.(e.position)));
+    off.push(ev.on('special', (e) => {
+      const near = e.position.distanceTo(this.engine.camera.position);
+      if (e.act === 'slam') { this.fx?.shockwave?.(e.position, e.type === 'proctor' ? 6 : 4.5); this.rig.addShake(THREE.MathUtils.clamp(0.9 - near / 22, 0, 0.8)); }
+      else if (e.act === 'burst') { this.fx?.explosion?.(e.position.clone().setY(e.position.y + 0.8), e.position.y); this.rig.addShake(THREE.MathUtils.clamp(0.8 - near / 20, 0, 0.7)); }
+      else if (e.act === 'scream') this.rig.addShake(THREE.MathUtils.clamp(0.35 - near / 60, 0, 0.3));
+      else if (e.act === 'helmet' || e.act === 'trip') this.fx?.sparks?.(e.position.clone().setY(e.position.y + 1.6), new THREE.Vector3(0, 1, 0));
+      else if (e.act === 'appear') this.rig.addShake(THREE.MathUtils.clamp(0.5 - near / 80, 0.1, 0.4));
+    }));
     off.push(ev.on('gateHit', (e) => this.fx?.gateHit?.(e.position.clone().setY(1.2))));
     off.push(ev.on('grenadeExplode', (e) => {
       this.fx?.explosion?.(e.position, e.floorY);
@@ -511,6 +568,25 @@ export class Game {
       this.rig.addShake(THREE.MathUtils.clamp(1.15 - d / 28, 0, 1.1));
     }));
     this.detach.push(() => off.forEach((o) => o()));
+  }
+
+  /** The bus is through the gate: let the last lines play, then hand out the grades. */
+  private onEnding(): void {
+    const w = this.world;
+    const me = w?.player;
+    if (!w || !me) return;
+    const sheet = gradeSheet(w, me, this.campaign?.playTime ?? w.time);
+    if (this.coop?.role !== 'client') {
+      const best = loadCampaign().best;
+      saveCampaign({ checkpoint: null, best: !best || sheet.sgpa > best.sgpa ? { sgpa: sheet.sgpa, time: sheet.time, grade: sheet.grade } : best });
+    }
+    setTimeout(() => {
+      if (this.world !== w) return;
+      this.state = 'gameover';
+      this.input.exitLock();
+      this.hud.show(false);
+      this.menu.ending(sheet);
+    }, 13000);
   }
 
   private onGameOver(wave: number): void {
@@ -525,7 +601,7 @@ export class Game {
       board = w.survivors.filter((s) => s.kind === 'player')
         .map((s) => ({ name: s.name, score: w.score.get(s.id) ?? 0, kills: s.kills, you: s.id === me.id, color: s.look.shirt }))
         .sort((a, b) => b.score - a.score || b.kills - a.kills);
-    } else {
+    } else if (w.mode === 'endless') {
       const hs = loadHighScore();
       if (!hs || wave > hs.wave || (wave === hs.wave && points > hs.points)) saveHighScore({ wave, kills, points });
     }
@@ -534,7 +610,7 @@ export class Game {
       this.state = 'gameover';
       this.input.exitLock();
       this.hud.show(false);
-      this.menu.gameOver(wave, kills, points, board);
+      this.menu.gameOver(wave, kills, points, board, w.mode === 'campaign' ? w.shared.chapterTitle : null);
     }, 2500);
   }
 
@@ -574,6 +650,8 @@ export class Game {
     this.world = null;
     this.chars.sync({ survivors: [], zombies: [] } as unknown as World, 1, 0, this.engine.camera.position);
     this.grenades.update(null, 1, 0);
+    this.story.reset(this.fx);
+    this.campaign = null;
     // restore gates visually
     for (const [id] of this.campus.gates) {
       this.poseGate(id, 0);
@@ -609,6 +687,7 @@ export class Game {
         while (this.acc >= this.fixed && steps < 5) {
           this.input.sample(this.pin, first);
           if (!this.input.locked || this.state !== 'playing') { this.pin.fire = false; this.pin.aim = false; this.pin.moveX = this.pin.moveZ = 0; }
+          if (this.pin.interactPressed && this.hud.noteOpen) { this.hud.closeNote(); this.pin.interactPressed = this.pin.interact = false; }
           if (this.pin.command && !this.coop) w.toggleNpcMode(); // co-op has no AI squad
           // aim from where this frame's render camera will be: the last frame's rig offset moved to the player's
           // position at the start of this tick, plus the share of the tick's movement the interpolated render shows
@@ -650,6 +729,7 @@ export class Game {
       const p = me.alive || !this.coop ? me : (w.survivors.find((s) => s.kind === 'player' && s.alive) ?? me);
       this.chars.sync(w, alpha, dt, e.camera.position);
       this.grenades.update(w, alpha, dt);
+      this.story.update(dt, w, e.camera, this.fx);
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
       this.rig.update(dt, pp, this.input.yaw, this.input.pitch, p === me && p.aiming && !p.downed, sprinting, p.downed);

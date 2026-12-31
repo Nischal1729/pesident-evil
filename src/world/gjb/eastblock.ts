@@ -322,7 +322,7 @@ function mergeInto(dst: GeoBuffer, src: GeoBuffer): void {
     dst.pos.push(src.pos[i * 3], src.pos[i * 3 + 1], src.pos[i * 3 + 2]);
     dst.nrm.push(src.nrm[i * 3], src.nrm[i * 3 + 1], src.nrm[i * 3 + 2]);
     dst.uv.push(src.uv[i * 2], src.uv[i * 2 + 1]);
-    if (dst.withColor) dst.col.push(src.col[i * 3] ?? 1, src.col[i * 3 + 1] ?? 1, src.col[i * 3 + 2] ?? 1);
+    if (dst.withColor) { dst.col.push(src.col[i * 3] ?? 1, src.col[i * 3 + 1] ?? 1, src.col[i * 3 + 2] ?? 1); dst.ft.push(src.ft[i] ?? 0); }
     if (dst.withFacade) dst.fac.push(3.5, 3.5, 0, 0);
   }
   for (const k of src.idx) dst.idx.push(base + k);
