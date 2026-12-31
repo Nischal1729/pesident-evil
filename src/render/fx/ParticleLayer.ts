@@ -478,11 +478,8 @@ export class ParticleLayer {
       this.buffer.needsUpdate = true;
       this.dirtyCount = 0;
       this.mesh.geometry.instanceCount = this.highWater;
-    } else if (this.fullUpload) {
-      this.buffer.clearUpdateRanges();
-      this.buffer.needsUpdate = true;
+      this.fullUpload = false; // after clear() nothing is drawn, so the wipe goes up with the next spawn
     }
-    this.fullUpload = false;
     this.mesh.visible = time < this.maxEnd;
     // after a quiet spell start over at slot 0, so the next small effect does not draw a full ring of dead quads
     if (!this.mesh.visible && this.highWater > 0) { this.head = 0; this.highWater = 0; }

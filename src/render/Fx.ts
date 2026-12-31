@@ -50,10 +50,10 @@ const DECAL_LIFE = [25, 35, 50, 70];
 /** road and ground meshes sit up to ~6 cm above the collision floor the sim reports: decals stay above them */
 const LIFT = 0.06;
 
-const BLOOD = [0.2, 0.0085, 0.0065] as const;
-const BLOOD_MIST = [0.24, 0.022, 0.018] as const;
-const BLOOD_DECAL = [0.2, 0.007, 0.0055] as const;
-const BLOOD_POOL = [0.15, 0.0045, 0.0035] as const;
+const BLOOD = [0.085, 0.0042, 0.0034] as const;
+const BLOOD_MIST = [0.13, 0.014, 0.012] as const;
+const BLOOD_DECAL = [0.075, 0.0032, 0.0026] as const;
+const BLOOD_POOL = [0.046, 0.002, 0.0017] as const;
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 const chance = (p: number): boolean => Math.random() < p;
@@ -67,6 +67,7 @@ const _t2 = new THREE.Vector3();
 const _cam = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const _c = new THREE.Color();
+const _px = new THREE.Vector2();
 
 type EmitterKind = 'fire' | 'gas' | 'acid' | 'column' | 'embers';
 interface Emitter { on: boolean; id: number; kind: EmitterKind; x: number; y: number; z: number; r: number; h: number; t: number; a0: number; a1: number; a2: number; sun: number }
@@ -157,6 +158,9 @@ export class Fx {
       const ok = this.depth.grab(r, c);
       this.shared.uSoft.value = ok ? 1 : 0;
       this.shared.uDepth.value = this.depth.texture;
+      // size of a pixel at 1 m: keeps sparks, drops and tracers from falling between pixels
+      r.getDrawingBufferSize(_px);
+      this.shared.uPixel.value = 2 / ((c as THREE.PerspectiveCamera).projectionMatrix.elements[5] * Math.max(1, _px.y));
     };
     this.vol = new ParticleLayer(VOLUMES[tier], this.mat, 'fx-volumes', 9, before);
     this.alpha = new ParticleLayer(LIT[tier], this.mat, 'fx-lit', 10, before);
@@ -456,7 +460,7 @@ export class Fx {
     d.tile = chance(0.5) ? DT.POOL_A : DT.POOL_B;
     d.life = this.decalLife * 1.6;
     d.r = BLOOD_POOL[0]; d.g = BLOOD_POOL[1]; d.b = BLOOD_POOL[2];
-    d.rough = 0.1; d.bump = 1.4;
+    d.rough = 0.2; d.bump = 1.4;
     d.delay = 0.2; d.grow = 7; d.start = 0.05; d.fade = 6;
     this.decals.emit(d);
     for (let i = 0; i < 2; i++) this.stain(pos.x + rand(-0.6, 0.6), d.py, pos.z + rand(-0.6, 0.6), DT.DROPS, rand(0.3, 0.55), rand(0, 0.5));
@@ -580,10 +584,10 @@ export class Fx {
       this.puff(this.vol, x + Math.cos(a) * r, y + rand(0.8, 2.6), z + Math.sin(a) * r, Math.cos(a) * 0.9, rand(0.5, 1.6), Math.sin(a) * 0.9, 1.7, rand(3.4, 4.8), rand(3.6, 6), c, c * 0.96, c * 0.92, rand(0.4, 0.6), 0.9, -0.22, fl, sun, rand(0.25, 0.6), 0.2);
     }
     // dust ring
-    const nr = this.count(16, lod);
+    const nr = this.count(22, lod);
     for (let i = 0; i < nr; i++) {
-      const a = (i / nr) * TAU + rand(-0.2, 0.2), sp = rand(9, 15), k = rand(0.85, 1.1);
-      this.puff(this.alpha, x + Math.cos(a) * 0.6, fl + 0.3, z + Math.sin(a) * 0.6, Math.cos(a) * sp, rand(0.2, 1.4), Math.sin(a) * sp, 0.6, rand(1.7, 2.6), rand(1.5, 2.8), 0.4 * k, 0.35 * k, 0.28 * k, 0.5, 3.4, -0.1, fl, sun, 0, 0.03);
+      const a = (i / nr) * TAU + rand(-0.3, 0.3), sp = rand(5, 15), k = rand(0.85, 1.1);
+      this.puff(this.alpha, x + Math.cos(a) * 0.6, fl + 0.3, z + Math.sin(a) * 0.6, Math.cos(a) * sp, rand(0.2, 1.4), Math.sin(a) * sp, 1.1, rand(2.3, 3.5), rand(1.5, 2.8), 0.4 * k, 0.35 * k, 0.28 * k, 0.36, 3.4, -0.1, fl, sun, 0, 0.03);
     }
     // columns of dirt thrown up through the fireball
     const nj = this.count(6, lod);
@@ -604,7 +608,7 @@ export class Fx {
     }
     this.glow(x, y + 0.6, z, 9, 2.6, 1, 0.66, 0.36, 0.13);
     this.glow(x, y + 0.3, z, 2.6, 9, 1, 0.92, 0.8, 0.05);
-    this.sparkBurst(x, y + 0.3, z, _up, this.count(34, lod), 6, 19, 1.5, fl, 0.022);
+    this.sparkBurst(x, y + 0.3, z, _up, this.count(34, lod), 6, 19, 1.5, fl, 0.028);
     this.bits(Chunk.ROCK, x, y, z, _up, this.count(20, lod), 0.03, 0.1, 0.17, 0.14, 0.11, 0.95, 0, 5, 14, 1.25, fl, 6);
     this.bits(Chunk.SCRAP, x, y, z, _up, this.count(6, lod), 0.03, 0.08, 0.1, 0.1, 0.1, 0.5, 0.8, 6, 16, 1.3, fl, 6);
     // burning bits arcing out with a trail of smoke each
@@ -628,10 +632,10 @@ export class Fx {
     const lod = Math.max(0.4, this.lod(pos));
     const x = pos.x, y = pos.y, z = pos.z, fl = y + LIFT;
     const sun = this.sunAt(x, y + 1, z);
-    const n = this.count(10 + radius * 3.2, lod);
+    const n = this.count(12 + radius * 4, lod);
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + rand(-0.12, 0.12), sp = radius * rand(2.6, 3.6), k = rand(0.85, 1.1);
-      this.puff(this.alpha, x + Math.cos(a) * 0.5, fl + 0.15, z + Math.sin(a) * 0.5, Math.cos(a) * sp, rand(0.3, 1.6), Math.sin(a) * sp, 0.35, rand(1.2, 2), rand(0.9, 1.8), 0.44 * k, 0.4 * k, 0.34 * k, 0.5, 3.3, 0.3, fl, sun);
+      const a = (i / n) * TAU + rand(-0.12, 0.12), sp = radius * rand(1.6, 3.6), k = rand(0.85, 1.1);
+      this.puff(this.alpha, x + Math.cos(a) * 0.5, fl + 0.15, z + Math.sin(a) * 0.5, Math.cos(a) * sp, rand(0.3, 1.6), Math.sin(a) * sp, 0.8, rand(1.8, 2.8), rand(0.9, 1.8), 0.44 * k, 0.4 * k, 0.34 * k, 0.34, 3.3, 0.3, fl, sun);
     }
     this.bits(Chunk.ROCK, x, y + 0.1, z, _up, this.count(18, lod), 0.03, 0.09, 0.32, 0.31, 0.29, 0.95, 0, 2.5, 7.5, 1.3, fl, 6);
     this.areas.add(Area.SHOCK, x, y, z, radius, 0.5);
@@ -651,7 +655,7 @@ export class Fx {
       p.reset(); p.emissive = true;
       p.px = pos.x + Math.cos(a) * r; p.py = pos.y + rand(0.1, 1); p.pz = pos.z + Math.sin(a) * r;
       p.vx = -Math.sin(a) * 0.5; p.vy = rand(0.6, 1.3); p.vz = Math.cos(a) * 0.5; p.drag = 0.8;
-      p.life = rand(0.7, 1.3); p.size0 = 0.05; p.size1 = 0.02; p.r = 0.5; p.g = 2.4; p.b = 0.9; p.tile = PT.SOFT; p.fadeIn = 0.15; p.fadeOut = 0.5; p.delay = rand(0, 0.25);
+      p.life = rand(0.7, 1.3); p.size0 = 0.05; p.size1 = 0.02; p.r = 1.2; p.g = 6; p.b = 2.2; p.tile = PT.SOFT; p.fadeIn = 0.15; p.fadeOut = 0.5; p.delay = rand(0, 0.25);
       this.add.emit(p);
     }
     this.lights.pulse(pos.x, pos.y + 1, pos.z, 3.5, 1.6, 0.4, 1, 0.5, 0.8);
@@ -870,7 +874,7 @@ export class Fx {
 
   private flame(e: Emitter, first: boolean): void {
     const a = rand(0, TAU), u = Math.sqrt(Math.random()), r = u * e.r * 0.86;
-    const h = (0.8 + 1.15 * (1 - u * 0.65)) * rand(0.75, 1.2) * Math.min(1.25, 0.55 + e.r * 0.25);
+    const h = (1.05 + 1.5 * (1 - u * 0.65)) * rand(0.75, 1.2) * Math.min(1.25, 0.55 + e.r * 0.25);
     const p = this.p.reset(); p.emissive = true;
     p.px = e.x + Math.cos(a) * r; p.py = e.y + 0.02 - h * 0.03; p.pz = e.z + Math.sin(a) * r;
     p.vx = this.wind.x * 0.25 * h + rand(-0.08, 0.08); p.vy = h; p.vz = this.wind.z * 0.25 * h + rand(-0.08, 0.08);
@@ -908,7 +912,7 @@ export class Fx {
     p.px = x + Math.cos(a) * q; p.py = y + rand(0.1, 0.8); p.pz = z + Math.sin(a) * q;
     p.vx = rand(-0.7, 0.7); p.vy = rand(1.2, 3); p.vz = rand(-0.7, 0.7); p.drag = 0.5; p.gravity = -0.9;
     p.mode = PMode.STRETCH; p.stretch = 0.02; p.life = rand(0.9, 2.4); p.size0 = rand(0.01, 0.02); p.size1 = 0.006;
-    p.r = 7; p.g = 2.8; p.b = 0.6; p.heat = 0.8; p.tile = PT.SOFT; p.fadeOut = 0.4;
+    p.r = 16; p.g = 6; p.b = 1.2; p.heat = 0.8; p.tile = PT.SOFT; p.fadeOut = 0.4;
     this.add.emit(p);
   }
 
@@ -993,6 +997,7 @@ export class Fx {
     this.time += dt;
     const t = this.time;
     this.shared.uTime.value = t;
+    this.depth.invalidate();
     _cam.setFromMatrixPosition(this.camera.matrixWorld);
     this.readLight();
     for (const l of this.later) {
@@ -1226,7 +1231,7 @@ export class Fx {
     const hit = this.probe?.raycast(x + dx * 0.3, y + dy * 0.3, z + dz * 0.3, dx, dy, dz, 3.6, undefined, true);
     const d = this.d.reset();
     const c = rand(0.85, 1.15);
-    d.r = BLOOD_DECAL[0] * c; d.g = BLOOD_DECAL[1] * c; d.b = BLOOD_DECAL[2] * c; d.rough = 0.2; d.bump = 1.1; d.life = this.decalLife; d.fade = 4; d.grow = 0.09; d.start = 0.35;
+    d.r = BLOOD_DECAL[0] * c; d.g = BLOOD_DECAL[1] * c; d.b = BLOOD_DECAL[2] * c; d.rough = 0.27; d.bump = 1.1; d.life = this.decalLife; d.fade = 4; d.grow = 0.09; d.start = 0.35;
     if (hit && hit.ny < 0.6) {
       d.px = hit.x + hit.nx * 0.012; d.py = hit.y; d.pz = hit.z + hit.nz * 0.012; d.nx = hit.nx; d.ny = hit.ny; d.nz = hit.nz;
       d.tile = hit.dist < 1.4 ? DT.SPLAT_BIG : DT.DROPS; d.size = size * (0.75 + hit.dist * 0.22); d.rot = rand(0, TAU); d.delay = hit.dist / 11;
@@ -1251,7 +1256,7 @@ export class Fx {
     d.px = x; d.py = y; d.pz = z; d.rot = Math.random() * TAU; d.size = size; d.tile = tile; d.life = this.decalLife; d.fade = 4;
     const c = rand(0.8, 1.15);
     if (bile) { d.r = 0.2 * c; d.g = 0.19 * c; d.b = 0.02; } else { d.r = BLOOD_DECAL[0] * c; d.g = BLOOD_DECAL[1] * c; d.b = BLOOD_DECAL[2] * c; }
-    d.rough = 0.16; d.bump = 1.2; d.delay = delay; d.grow = 0.1; d.start = 0.35;
+    d.rough = 0.27; d.bump = 1.2; d.delay = delay; d.grow = 0.1; d.start = 0.35;
     this.decals.emit(d);
   }
 
@@ -1293,7 +1298,7 @@ export class Fx {
     this.add.emit(p);
   }
 
-  private sparkBurst(x: number, y: number, z: number, n: THREE.Vector3, count: number, vmin: number, vmax: number, spread: number, floor: number, width = 0.014, blue = false): void {
+  private sparkBurst(x: number, y: number, z: number, n: THREE.Vector3, count: number, vmin: number, vmax: number, spread: number, floor: number, width = 0.02, blue = false): void {
     const p = this.p;
     for (let i = 0; i < count; i++) {
       this.cone(_v1, n, spread);
@@ -1302,7 +1307,7 @@ export class Fx {
       p.px = x; p.py = y; p.pz = z; p.vx = _v1.x * sp; p.vy = _v1.y * sp + rand(0, 1.5); p.vz = _v1.z * sp;
       p.gravity = 9.8; p.drag = 1.3; p.mode = PMode.STRETCH; p.stretch = 0.035;
       p.life = rand(0.2, 0.85); p.size0 = width * rand(0.6, 1.2); p.size1 = p.size0 * 0.5;
-      const I = rand(7, 14);
+      const I = rand(16, 34);
       if (blue) { p.r = I * 0.5; p.g = I * 0.8; p.b = I * 1.3; } else { p.r = I; p.g = I * 0.62; p.b = I * 0.24; p.heat = 1; }
       p.tile = PT.SOFT; p.fadeOut = 0.5; p.floor = floor;
       this.add.emit(p);

@@ -135,7 +135,8 @@ varying float vDRough;
 varying float vDFade;
 varying vec3 vDTan;
 varying vec3 vDBit;
-varying vec2 vDBumpAge;
+varying vec2 vDBumpAge;`)
+        .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
 float dHeight(vec2 uv) {
   vec4 t = texture2D(map, uv);
   return vDBumpAge.x > 0.0 ? smoothstep(0.15, 1.0, t.a) : -mix(0.22, dot(t.rgb, vec3(0.3333)), t.a);
@@ -151,9 +152,11 @@ if (vDBumpAge.x != 0.0) {
   vec2 g = vec2(dHeight(vMapUv + vec2(E, 0.0)) - h0, dHeight(vMapUv + vec2(0.0, E)) - h0);
   normal = normalize(normal - (vDTan * g.x + vDBit * g.y) * abs(vDBumpAge.x));
 }`)
+        // wet blood mirrors its surroundings only faintly, or it turns the colour of the sky
+        .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nif (vDRough < 0.4) reflectedLight.indirectSpecular *= 0.3;')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vDRough + 0.34 * dDry;');
     };
-    mat.customProgramCacheKey = () => 'fx-decal-v2';
+    mat.customProgramCacheKey = () => 'fx-decal-v4';
 
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.name = 'fx-decals';
@@ -208,11 +211,8 @@ if (vDBumpAge.x != 0.0) {
       this.buffer.needsUpdate = true;
       this.dirtyCount = 0;
       this.mesh.geometry.instanceCount = this.highWater;
-    } else if (this.fullUpload) {
-      this.buffer.clearUpdateRanges();
-      this.buffer.needsUpdate = true;
+      this.fullUpload = false; // after clear() nothing is drawn, so the wipe goes up with the next spawn
     }
-    this.fullUpload = false;
     this.mesh.visible = time < this.maxEnd;
   }
 

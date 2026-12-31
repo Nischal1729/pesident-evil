@@ -22,7 +22,7 @@ void main() {
   vP = position.xy * 1.22;
   vR = pA.w;
   vI = vec4(age, left, pB.zw);
-  vW = pA.xyz + vec3(vP.x * pA.w, 0.055, vP.y * pA.w);
+  vW = pA.xyz + vec3(vP.x * pA.w, 0.08, vP.y * pA.w);
   vec4 mvPosition = viewMatrix * vec4(vW, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -85,7 +85,7 @@ void main() {
     float edge = 1.0 - smoothstep(0.0, 0.14, d);
     alb = mix(alb, vec3(0.52, 0.56, 0.20), edge * 0.55 + rim * 0.6);
     rgb = alb * (uSunCol * max(uSunW.y, 0.0) * 0.6 + uSky);
-    rgb += alb * vec3(0.55, 1.0, 0.25) * (0.35 + 0.9 * smoothstep(0.45, 0.75, h) + rim * 0.5);   // it glows a little by itself
+    rgb += alb * vec3(0.55, 1.0, 0.25) * (0.16 + 0.4 * smoothstep(0.45, 0.75, h) + rim * 0.3);   // it glows a little by itself
     rgb += uSunCol * spec + uSky * fr * 1.4;
     a = m * endFade * mix(0.97, 0.75, edge);
   } else if (vI.z < 1.5) {
@@ -94,13 +94,12 @@ void main() {
     float d = grown - r + (e - 0.5) * 0.7;
     float m = smoothstep(0.0, 0.25, d) * endFade;
     if (m <= 0.0) discard;
-    vec2 dir = vP / max(r, 1e-3);
     float t = uTime;
-    float f1 = ns(w * 0.42 - dir * t * 0.16 + vec2(0.0, t * 0.11)).r;
-    float f2 = ns(w * 1.05 - dir * t * 0.33 - vec2(t * 0.21, 0.0)).g;
-    float f = f1 * 0.6 + f2 * 0.55;
-    float hot = smoothstep(0.44, 0.86, f) * m;
-    rgb = vec3(2.9, 0.95, 0.16) * hot + vec3(1.4, 0.18, 0.02) * smoothstep(0.30, 0.62, f) * m * 0.8;
+    float f1 = ns(w * 0.55 + vec2(t * 0.05, t * 0.11)).r;
+    float f2 = ns(w * 1.35 - vec2(t * 0.17, t * 0.06)).g;
+    float f = f1 * 0.55 + f2 * 0.55;
+    float hot = smoothstep(0.52, 0.90, f) * m;
+    rgb = vec3(1.25, 0.36, 0.05) * hot + vec3(0.34, 0.045, 0.006) * smoothstep(0.36, 0.66, f) * m;   // a thin film: the flames standing on it do the talking
     a = m * 0.55 * (1.0 - hot);
     rgb += vec3(0.02, 0.017, 0.014) * uSky * a;
   } else if (vI.z < 2.5) {
