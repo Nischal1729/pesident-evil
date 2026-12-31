@@ -53,17 +53,16 @@ export function cycad(kit: WorldKit, x: number, y: number, z: number, scale = 1,
  * the top and both sides, so the silhouette is leafy rather than boxy. key: 'hedge' green, 'lime' golden-lime,
  * 'murraya' dark green with white flowers.
  */
-export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number, y1: number, thick: number, dye?: THREE.Color): void {
-  const tint = (dye?.clone() ?? col('#ffffff')).multiplyScalar(0.92 + hash2(a[0], a[1]) * 0.12);
-  // the core is only the shade between the leaves (a dyed hedge is a clipped block and keeps its colour)
-  const core: DetailKey = dye ? key : 'hedge', shade = dye ? tint : tint.multiply(key === 'lime' ? col('#8f9a4c') : col('#6d7d5c'));
-  kit.segBox(core, a, b, y0, y1 - 0.06, thick * 0.8, shade, 0, dye ? 0.02 : -0.06, 0.5);
-  kit.segBox(core, a, b, y1 - 0.12, y1 + 0.04, thick * 0.6, shade, 0, -0.3, 0.5);
+export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number, y1: number, thick: number): void {
+  // the core is only the shade between the leaves
+  const shade = col(key === 'lime' ? '#8f9a4c' : '#6d7d5c').multiplyScalar(0.92 + hash2(a[0], a[1]) * 0.12);
+  kit.segBox('hedge', a, b, y0, y1 - 0.06, thick * 0.8, shade, 0, -0.06, 0.5);
+  kit.segBox('hedge', a, b, y1 - 0.12, y1 + 0.04, thick * 0.6, shade, 0, -0.3, 0.5);
   const set = kit.instSet('hedgeFluff', () => ({ geo: hedgeCardGeometry(), mat: foliageMaterial('hedge'), cast: false, colored: true }));
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (L < 0.05) return;
   const dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L;
-  const base = dye ? dye.clone() : key === 'lime' ? new THREE.Color(0.98, 1.02, 0.5) : key === 'murraya' ? new THREE.Color(0.95, 1.02, 0.95) : new THREE.Color(0.8, 0.92, 0.8);
+  const base = key === 'lime' ? new THREE.Color(0.98, 1.02, 0.5) : key === 'murraya' ? new THREE.Color(0.95, 1.02, 0.95) : new THREE.Color(0.8, 0.92, 0.8);
   const r = rng(Math.floor(a[0] * 131 + a[1] * 17 + y0 * 7) >>> 0);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), zAxis = new THREE.Vector3(), xAxis = new THREE.Vector3(), yAxis = new THREE.Vector3();
   const card = (px: number, py: number, pz: number, nx: number, ny: number, nz: number, size: number) => {
@@ -77,12 +76,12 @@ export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number
     m.compose(new THREE.Vector3(px, py, pz), q, new THREE.Vector3(size, size, size));
     kit.addInstMatrix(set, m.clone(), base.clone().multiplyScalar(0.88 + r() * 0.24));
   };
-  const rows = Math.max(1, Math.round(thick / 0.45)), fluff = dye ? 0.62 : 1; // a dyed hedge is a clipped block
+  const rows = Math.max(1, Math.round(thick / 0.45));
   for (let s = 0.15; s <= L - 0.1; s += 0.36) {
     for (let k = 0; k < rows; k++) {
       const o = ((k + 0.5) / rows - 0.5) * thick * 0.8 + (r() - 0.5) * 0.12;
       const t = s + (r() - 0.5) * 0.15;
-      card(a[0] + dx * t - dz * o, y1 + (0.06 + r() * 0.1) * (dye ? 0.2 : 1), a[1] + dz * t + dx * o, 0, 1, 0, (0.5 + r() * 0.2) * fluff);
+      card(a[0] + dx * t - dz * o, y1 + 0.06 + r() * 0.1, a[1] + dz * t + dx * o, 0, 1, 0, 0.5 + r() * 0.2);
     }
   }
   const vr = Math.max(1, Math.round((y1 - y0) / 0.42));
@@ -91,8 +90,8 @@ export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number
       for (let k = 0; k < vr; k++) {
         const y = y0 + ((k + 0.65) / vr) * (y1 - y0) + (r() - 0.5) * 0.08;
         const t = s + (r() - 0.5) * 0.15;
-        const o = side * (thick * 0.42 + (dye ? 0 : 0.06) + r() * 0.08);
-        card(a[0] + dx * t - dz * o, y, a[1] + dz * t + dx * o, -dz * side, 0.55, dx * side, (0.5 + r() * 0.18) * fluff);
+        const o = side * (thick * 0.42 + 0.06 + r() * 0.08);
+        card(a[0] + dx * t - dz * o, y, a[1] + dz * t + dx * o, -dz * side, 0.55, dx * side, 0.5 + r() * 0.18);
       }
     }
   }
@@ -100,7 +99,7 @@ export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number
   for (const [p, s] of [[a, -1], [b, 1]] as [V2, number][]) { // the two ends
     for (let i = 0; i < er; i++) for (let k = 0; k < vr; k++) {
       const o = ((i + 0.5) / er - 0.5) * thick * 0.85 + (r() - 0.5) * 0.08, y = y0 + ((k + 0.65) / vr) * (y1 - y0) + (r() - 0.5) * 0.08, e = s * (0.02 + r() * 0.06);
-      card(p[0] + dx * e - dz * o, y, p[1] + dz * e + dx * o, dx * s, 0.55, dz * s, (0.46 + r() * 0.16) * fluff);
+      card(p[0] + dx * e - dz * o, y, p[1] + dz * e + dx * o, dx * s, 0.55, dz * s, 0.46 + r() * 0.16);
     }
   }
 }
@@ -268,8 +267,32 @@ function bedToRoad(kit: WorldKit, pts: V2[], side: 1 | -1, inner: number, max: n
 
 /** Blades grey-green, plumes cream (the tint multiplies both). */
 export const GRASS_TINT = new THREE.Color(0.84, 0.84, 1.15);
-/** Clipped dark-maroon hedge blocks (Alternanthera / Loropetalum) in the entry road's south bed. */
-const MAROON_HEDGE = new THREE.Color(0.55, 0.16, 0.72);
+/**
+ * Clipped dark-maroon hedge block (Loropetalum) as in the entry road's south bed (March 2026 walk 0:44): dense small leaves
+ * over a nearly black core, edges rounded, a few shoots standing out of the top.
+ */
+function maroonHedge(kit: WorldKit, a: V2, b: V2, y0: number, y1: number, thick: number): void {
+  const set = kit.instSet('maroonFluff', () => ({ geo: hedgeCardGeometry(), mat: foliageMaterial('maroon'), cast: false, colored: true }));
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, H = y1 - y0, r = rng(Math.floor(a[0] * 131 + a[1] * 17) >>> 0), core = col('#1d1019');
+  kit.segBox('paint', a, b, y0, y1 - 0.16, thick - 0.24, core, 0, -0.12); kit.segBox('paint', a, b, y1 - 0.2, y1 - 0.07, thick - 0.4, core, 0, -0.2);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), roll = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1);
+  /** a card at (s along, o across, h up) facing (ns, no, nh), pulled in where the block's edges are rounded */
+  const card = (s: number, o: number, h: number, ns: number, no: number, nh: number, size: number) => {
+    const es = Math.max(0, Math.abs(s / L - 0.5) * 2 * L - (L - 0.36)) / 0.36, eo = Math.max(0, Math.abs(o) * 2 - (thick - 0.36)) / 0.36, eh = Math.max(0, h - (H - 0.2)) / 0.2, k = Math.min(1, Math.max(es * eo, es * eh, eo * eh)) * 0.09;
+    s += s < L / 2 ? k * es : -k * es; o -= Math.sign(o) * k * eo; h -= k * eh;
+    Z.set(ns + (r() - 0.5) * 1.2, nh + (r() - 0.2) * 0.9, no + (r() - 0.5) * 1.2).normalize(); Z.set(dx * Z.x - dz * Z.z, Z.y, dz * Z.x + dx * Z.z);
+    X.set(0, 1, 0).cross(Z); if (X.lengthSq() < 1e-3) X.set(dx, 0, dz); X.normalize(); Y.crossVectors(Z, X);
+    q.setFromRotationMatrix(m.makeBasis(X, Y, Z)).multiply(roll.setFromAxisAngle(zAxis, r() * Math.PI * 2));
+    const deep = 0.62 + 0.38 * Math.min(1, h / (H * 0.7)), v = (0.8 + r() * 0.45) * deep, red = r();
+    kit.addInstMatrix(set, m.compose(new THREE.Vector3(a[0] + dx * s - dz * o, y0 + h, a[1] + dz * s + dx * o), q, new THREE.Vector3(size, size, size)).clone(), new THREE.Color(0.34 + red * 0.16, 0.12 + red * 0.03, 0.36 - red * 0.06).multiplyScalar(v));
+  };
+  const step = 0.17, half = thick / 2 - 0.06, size = () => 0.25 + r() * 0.1, j = () => (r() - 0.5) * 0.1;
+  for (let h = 0.08; h < H - 0.03; h += step) {
+    for (let s = 0.05; s < L; s += step) for (const e of [-1, 1]) card(s + j(), e * (half + r() * 0.05), h + j() * 0.6, 0, e, 0.25, size());
+    for (let o = -half; o <= half; o += step) for (const e of [0, 1]) card(e ? L - 0.06 + r() * 0.05 : 0.06 - r() * 0.05, o + j(), h + j() * 0.6, e ? 1 : -1, 0, 0.25, size());
+  }
+  for (let s = 0.05; s < L; s += step) for (let o = -half; o <= half; o += step) card(s + j(), o + j(), H - 0.05 + r() * 0.05 + (r() < 0.06 ? 0.07 : 0), 0, 0, 1, size());
+}
 
 /**
  * South bed of the entry road (2026 tour 0:30–0:45): separate round mounds of green fountain grass every metre or so on bare
@@ -289,7 +312,7 @@ function entrySouthBed(kit: WorldKit, pts: V2[], half: number): void {
   for (const [x0, x1] of hedges) {
     const a = at(x0), b = at(x1), w = Math.min(1.1, a.z1 - a.z0 - 0.5);
     if (w < 0.4) continue;
-    hedgeBox(kit, 'hedge', [x0, (a.z0 + a.z1) / 2], [x1, (b.z0 + b.z1) / 2], 0.05, 0.85, w, MAROON_HEDGE);
+    maroonHedge(kit, [x0, (a.z0 + a.z1) / 2], [x1, (b.z0 + b.z1) / 2], 0.05, 0.95, w);
   }
   for (let x = 105.4; x < 156.8; x += 1.0 + r() * 0.65) {
     const b = at(x), w = b.z1 - b.z0;

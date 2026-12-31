@@ -207,7 +207,7 @@ function leafVeins(): THREE.CanvasTexture {
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 
 /** Shared alpha-tested foliage material (leaf atlas, wind, translucency). */
-export function foliageMaterial(key: 'grass' | 'shrub' | 'hedge' | 'broad'): THREE.MeshStandardMaterial {
+export function foliageMaterial(key: 'grass' | 'shrub' | 'hedge' | 'maroon' | 'broad'): THREE.MeshStandardMaterial {
   let m = mats.get(key);
   if (m) return m;
   if (key === 'broad') { // solid leaves (heliconia): colour from the instance
@@ -219,6 +219,11 @@ export function foliageMaterial(key: 'grass' | 'shrub' | 'hedge' | 'broad'): THR
   const tex = foliageTextures();
   m = new THREE.MeshStandardMaterial({ map: tex.leaves, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, roughness: key === 'grass' ? 0.88 : 0.66, metalness: 0, normalMap: key !== 'grass' && getMaterialDetail() > 0 ? tex.leavesN : null });
   patchVegetation(m, { wind: true, leaf: true, trans: key === 'grass' ? 0.35 : 0.25 });
+  if (key === 'maroon') { // red-leaved plants: only the light and dark of the green leaves, the colour comes from the instance
+    const compile = m.onBeforeCompile, cacheKey = m.customProgramCacheKey;
+    m.onBeforeCompile = function (sh, r) { compile.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('  diffuseColor *= sampledDiffuseColor;', '  sampledDiffuseColor.rgb = vec3( dot( sampledDiffuseColor.rgb, vec3( 0.4, 0.5, 0.1 ) ) );\n  diffuseColor *= sampledDiffuseColor;'); };
+    m.customProgramCacheKey = function () { return `${cacheKey.call(this)}|maroon`; };
+  }
   m.visible = tex.leavesLoaded;
   const mm = m;
   tex.ready.then(() => { mm.visible = true; });
