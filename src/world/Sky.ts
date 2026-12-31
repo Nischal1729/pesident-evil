@@ -10,6 +10,7 @@ import { Rain } from '../render/Rain';
 import { StaticScene } from '../render/StaticScene';
 import { syncWorldLight, wl, worldLightUniforms } from '../render/worldLight';
 import { LOOKS, newKey, sampleKeys, sunAt, type Key, type LookName } from '../render/sky/keys';
+import { MRD_LV, mrdAt } from './layout';
 import { lampLights, syncPower, worldUniforms } from './materials';
 import { lightPool } from '../render/LightPool';
 import { liftY } from './terrain';
@@ -26,6 +27,9 @@ const rad = THREE.MathUtils.degToRad;
  *  - The fog colours are part of the script, and the dome fades into the same fog, so the horizon is seamless.
  *  - `render/frame.ts` carries the values the post pipeline needs (volumetrics, grade).
  */
+/** Indoor lights without a visible panel: floods over the auditorium stage (behind the proscenium header), the lantern over the MRD atrium. */
+const ROOM_LIGHTS = [[-11.5, 61.5, 9.2, 4.2], [-7.5, 61.5, 9.2, 4.2], [-3.5, 61.5, 9.2, 4.2], [-3.6, 24.4, MRD_LV.f2 + 0.8, 3.4]].map(([s, t, y, k]) => { const p = mrdAt(s, t); return { x: p[0], y, z: p[1], k }; });
+
 export class Sky {
   readonly mesh: THREE.Mesh;
   readonly sun: THREE.DirectionalLight;
@@ -50,6 +54,7 @@ export class Sky {
   private readonly pmrem: THREE.PMREMGenerator;
   private envRT: THREE.WebGLRenderTarget | null = null;
   private envKey = -9;
+  private envLum = 0;
   private readonly envGround = new THREE.MeshBasicMaterial({ color: 0x3a3028, fog: false });
   private readonly envCity = new THREE.MeshBasicMaterial({ color: 0x20242a, vertexColors: true, fog: false });
   private readonly envTree = new THREE.MeshBasicMaterial({ color: 0x1c2a18, fog: false });
@@ -105,6 +110,7 @@ export class Sky {
     scene.fog = this.fog;
     frame.sun = this.sun;
     this.pmrem = new THREE.PMREMGenerator(renderer);
+    this.updateEnv(); // whether a scene has reflections is part of every program: without this the warm-up compiled each one twice
   }
 
   setShadowDistance(d: number): void {
@@ -205,7 +211,7 @@ export class Sky {
     const sunL = k.sun[0] + k.sun[1] + k.sun[2], moonL = k.moon[0] + k.moon[1] + k.moon[2];
     const useSun = sunL > moonL;
     const src = useSun ? k.sun : k.moon;
-    const dim = (1 - 0.93 * over) * (1 - 0.6 * mist);
+    const dim = (1 - 0.985 * over) * (1 - 0.6 * mist);
     this.sun.color.setRGB(src[0], src[1], src[2]).multiplyScalar(dim);
     this.lightDir.copy(useSun || (moonL === 0 && (L || this.t < 1.1)) ? this.sunDir : this.moonDir);
     if (!L && !useSun && moonL === 0 && this.t >= 1.1) this.lightDir.copy(this.sunDir);
@@ -220,7 +226,7 @@ export class Sky {
     // ---- ambient: open sky, ground bounce, glow on the sun's side
     const grey = over * 0.75;
     const lum = (v: readonly number[]) => v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722;
-    const skyL = lum(k.sky) * (1 - 0.25 * over);
+    const skyL = lum(k.sky) * (1 - 0.25 * over + 0.7 * over * night); // a lit city keeps low cloud from going black
     const mixG = (v: number, tint: number) => v * (1 - grey) + (skyL + lum(k.sun) * 0.025) * tint * grey;
     const fA = flash * 0.55;
     this.hemi.color.setRGB(mixG(k.sky[0], 0.92) + fA * 0.8, mixG(k.sky[1], 1.0) + fA * 0.9, mixG(k.sky[2], 1.14) + fA);
@@ -231,17 +237,18 @@ export class Sky {
     wl[8] = k.glow[0] * gk; wl[9] = k.glow[1] * gk; wl[10] = k.glow[2] * gk;
     this.tmp.set(this.sunDir.x, 0.25, this.sunDir.z).normalize();
     wl[12] = this.tmp.x; wl[13] = this.tmp.y; wl[14] = this.tmp.z;
+    wl[28] = 0.018 + night * (0.06 + 0.22 * (1 - this.power)); // indoor floor
 
     // ---- fog. Mist and rain thicken it and pull its colour towards the ambient grey
     const fogL = lum(k.fog) * 0.8 + skyL * 0.25, w = Math.min(1, over * 0.75 + mist * 0.55);
     const fc = (v: number, tint: number) => (v * (1 - w) + fogL * tint * w) + flash * 0.12;
-    atm[0] = k.haze[0] * (1 + 1.6 * over + 1.5 * mist); atm[1] = k.haze[1] * (1 - 0.35 * mist); atm[2] = 3; atm[3] = 1;
+    atm[0] = k.haze[0] * (1 + 0.8 * over + 1.5 * mist); atm[1] = k.haze[1] * (1 - 0.35 * mist); atm[2] = 3; atm[3] = 1;
     atm[4] = fc(k.fog[0], 0.94); atm[5] = fc(k.fog[1], 1.0); atm[6] = fc(k.fog[2], 1.1); atm[7] = 0.985;
     const gl = (1 - 0.9 * over) * (1 - 0.45 * mist);
     atm[8] = k.fogSun[0] * gl; atm[9] = k.fogSun[1] * gl; atm[10] = k.fogSun[2] * gl; atm[11] = this.shaftsOn ? 60 : 4;
     const gd = moonL > 0 && !useSun ? this.moonDir : this.sunDir;
     atm[12] = gd.x; atm[13] = gd.y; atm[14] = gd.z; atm[15] = 14;
-    atm[16] = k.haze[3] * 1.0 + mist * 0.03 + over * 0.002; atm[17] = 0.34 - 0.2 * mist; atm[18] = k.haze[2] * (1 + 1.2 * over + 2 * mist); atm[19] = 0;
+    atm[16] = k.haze[3] * 1.0 + mist * (0.009 + 0.012 * night) + over * 0.0012; atm[17] = 0.34 - 0.24 * mist; atm[18] = k.haze[2] * (1 + 1.2 * over + 2 * mist); atm[19] = 0;
     atm[20] = fc(k.fogUp[0], 0.8); atm[21] = fc(k.fogUp[1], 0.88); atm[22] = fc(k.fogUp[2], 1.0); atm[23] = 0;
     this.fog.color.setRGB(atm[4], atm[5], atm[6]); // sprites and custom shaders still read the plain fog
     this.fog.density = Math.sqrt(0.7) / Math.max(40, 1.1 / (atm[0] + atm[16] * 0.5 + atm[18]));
@@ -270,18 +277,24 @@ export class Sky {
     wl[20] = night * 0.16 + flash * 0.6; wl[21] = night * 0.21 + flash * 0.7; wl[22] = night * 0.31 + flash * 0.8;
     const lamps = smooth(night, 0.3, 0.75) * this.power * 9, lc = W.uLampColor.value;
     wl[0] = lc.r * lamps; wl[1] = lc.g * lamps; wl[2] = lc.b * lamps; wl[3] = W.uWet.value;
-    const room = this.power * (1.5 - 0.35 * night);
-    wl[4] = 0.93 * room; wl[5] = 1.0 * room; wl[6] = 0.96 * room;
+    const room = this.power * 2;
+    wl[4] = 1.0 * room; wl[5] = 1.0 * room; wl[6] = 0.9 * room;
 
     // ---- grade
     const g = frame.grade;
-    g.exposure = k.look[0] * (1 + 0.25 * over * (1 - night)); g.saturation = k.look[1] * (1 - 0.22 * over - 0.12 * mist); g.bloom = k.look[2]; g.vignette = k.look[3];
+    g.exposure = k.look[0] * (1 - 0.2 * over * (1 - night) + 0.25 * over * night) * (1 + 0.35 * night * (1 - this.power)); g.saturation = k.look[1] * (1 - 0.22 * over - 0.12 * mist); g.bloom = k.look[2]; g.vignette = k.look[3];
     g.slope.fromArray(k.slope); g.offset.fromArray(k.offset); g.power.fromArray(k.power); g.shadow.fromArray(k.lo); g.high.fromArray(k.hi);
 
     // ---- reflections
     const envId = this.t + over * 0.3 + (L ? 10 : 0);
     this.scene.environmentIntensity = k.env;
-    if (Math.abs(envId - this.envKey) > 0.05 || this.photoVersion !== this.photos.version) { this.envKey = envId; this.photoVersion = this.photos.version; this.updateEnv(); }
+    frame.sky.copy(this.hemi.color).multiplyScalar(0.62 * k.env);
+    // refiltered only when the sky has really changed; in between the old reflections follow its brightness
+    const el2 = this.hemi.color, envL = Math.max(1e-4, el2.r * 0.3 + el2.g * 0.5 + el2.b * 0.2), ratio = envL / this.envLum;
+    if (!(ratio > 0.84 && ratio < 1.19) || Math.abs(envId - this.envKey) > 0.2 || this.photoVersion !== this.photos.version) {
+      this.envKey = envId; this.envLum = envL; this.photoVersion = this.photos.version;
+      if (flash < 0.02 || !this.scene.environment) this.updateEnv(); else this.envLum = 0;
+    } else this.scene.environmentIntensity *= ratio;
   }
   private readonly shaftsOn = true;
 
@@ -290,7 +303,7 @@ export class Sky {
     this.envGround.color.copy(amb).multiplyScalar(0.5).add(this.sun.color.clone().multiplyScalar(Math.max(this.lightDir.y, 0) * 0.08)).multiplyScalar(s);
     this.envCity.color.copy(H.color).multiplyScalar(0.3 * s);
     this.envTree.color.setRGB(0.05, 0.075, 0.04).multiplyScalar(s).multiply(H.color);
-    const rt = this.pmrem.fromScene(this.envScene, 0.02, 0.1, 500);
+    const rt = this.pmrem.fromScene(this.envScene, 0, 0.1, 500, { size: this.farSize >= 4096 ? 256 : 128 });
     this.envRT?.dispose();
     this.envRT = rt;
     this.scene.environment = rt.texture;
@@ -348,6 +361,7 @@ export class Sky {
   private world: StaticScene | null = null;
   private far: FarShadow | null = null;
   private grid: LightGrid | null = null;
+  private gridFrames = 0; // the first frames belong to the menu: work faster there
   private rainFx: Rain | null = null;
   private readonly farSize: number;
   private readonly tmp = new THREE.Vector3();
@@ -359,11 +373,11 @@ export class Sky {
         this.far = new FarShadow(this.renderer, this.world, this.farSize);
         const lamps = lampLights().map((p) => ({ x: p.x, y: p.y + liftY(p.x, p.z), z: p.z }));
         this.rainFx = new Rain(this.renderer, this.scene, this.world, this.farSize >= 4096 ? 2 : this.farSize >= 2048 ? 1 : 0);
-        this.grid = new LightGrid(this.renderer, this.world, lamps);
+        this.grid = new LightGrid(this.renderer, this.world, lamps, ROOM_LIGHTS);
       }
     }
     this.far?.update(this.lightDir);
-    if (this.grid && !this.grid.done) this.grid.update(frame.grid.on ? 2.5 : 60);
+    if (this.grid && !this.grid.done) this.grid.update(frame.grid.on ? 2.5 : 60, ++this.gridFrames < 90 ? 16 : 6, this.camera?.position);
     syncWorldLight();
   }
 

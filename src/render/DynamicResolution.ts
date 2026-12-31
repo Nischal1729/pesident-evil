@@ -30,6 +30,10 @@ export class DynamicResolution {
   private probing = false;
   private sorted: number[] = [];
 
+  /** Called once when even the smallest scale can't hold the frame rate. */
+  onStuck: (() => void) | null = null;
+  private stuck = 0;
+
   constructor(renderer: THREE.WebGLRenderer, public targetMs = 1000 / 60) {
     this.gl = renderer.getContext() as WebGL2RenderingContext;
     this.ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2') as TimerExt | null;
@@ -80,6 +84,8 @@ export class DynamicResolution {
     const T = this.targetMs;
     const slow = ext ? med > T * 0.92 : med > T * 1.12;
     const before = this.step;
+    this.stuck = slow && this.step === SCALE_STEPS.length - 1 && med > T * 1.25 ? this.stuck + 1 : 0;
+    if (this.stuck === 12) this.onStuck?.(); // some ten seconds in a row
     if (slow) {
       if (this.probing) this.upWait = Math.min(60, this.upWait * 2.5); // the last step up was too much
       const want = SCALE_STEPS[this.step] * Math.sqrt((T * (ext ? 0.8 : 0.95)) / med);
