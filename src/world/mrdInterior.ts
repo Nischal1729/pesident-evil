@@ -495,7 +495,7 @@ export function buildMrdInterior(kit: WorldKit): void {
 export function mrdGlazing(kit: WorldKit): { doors: V2[] } {
   const { f0: F0, u1: U1 } = L;
   const tg = -0.12, PW = MRD_FRONT.portal - 0.3; // glass plane just outside the façade line; half width inside the frame
-  const doors: V2[] = [[-1.2, 1.2], [5.2, 7.6]];
+  const doors: V2[] = [[-1.2, 1.2], [3.7, 6.1]];
   const frame = col('#1e2226');
   const runs: V2[] = [];
   let a = -PW;

@@ -16,7 +16,7 @@ export function mrd(s: Stage): void {
   const drop = (kind: 'belongings' | 'papers' | 'cans', a: number, t: number, r: number, n: number, yy = y) => { const [x, z] = W(a, t); s[kind](x, z, r, n, yy); };
   // forecourt and doors
   drop('belongings', 1.5, -4.0, 3, 8, 1.806); drop('papers', -5, -3.4, 2.6, 4, 1.806);
-  p('police_barrier', 7.8, -3.2, 0.25); p('police_barrier', 5.6, -3.6, -0.2); p('police_barrier', -8.4, -3.4, 0.35, { pitch: H - 0.12, y: y + 0.17, solid: false });
+  p('police_barrier', 8.3, -3.3, 0.25); p('police_barrier', -5.6, -3.3, -0.12); p('police_barrier', -8.4, -3.4, 0.35, { pitch: H - 0.12, y: y + 0.17, solid: false });
   s.trail([W(3.2, -2.6), W(3.4, 2.2), W(2.2, 5.4), W(0.2, 9.8), W(-1.4, 13.4), W(-2.6, 17.6)], 0.75, y);
   // lobby
   p('barricade_pile', -2.6, 1.1, PI, { solid: { h: 1.2, pad: -0.1 } }); drop('papers', 4.4, 5, 3.4, 7); drop('belongings', -6, 5, 3.4, 9); drop('cans', 9, 7, 2.2, 4);
@@ -41,17 +41,17 @@ export function mrd(s: Stage): void {
  * stage front to the steps at both ends. The two blocks of chairs and the stacks are cover that can be walked round.
  */
 function festHall(s: Stage, p: (n: string, a: number, t: number, yaw?: number, o?: PutOpts) => void, W: (a: number, t: number) => [number, number]): void {
-  const c = 0.068, st = 1.006, face = PI, color = 0x2b2c30; // seats look at the stage (+t); black stacking chairs
+  const c = 0.068, st = 1.006, face = PI, black: PutOpts = { color: 0xb0b1b5, repaint: true }; // seats look at the stage (+t); black stacking chairs
   const block = (a0: number, a1: number, t0: number, t1: number, h: number) => { s.col.addPolygon([W(a0, t0), W(a1, t0), W(a1, t1), W(a0, t1)], h, 'wood', 'prop', 0); };
   // two blocks of chairs, two rows deep each; the third row never got finished
   for (const [a0, n] of [[-15.0, 14], [-3.0, 10]] as const) {
-    for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) p('chair', a0 + k * 0.57, 52.4 + r * 1.05, face + s.span(-0.07, 0.07), { y: c, color, solid: false, force: true, shadow: false });
+    for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) p('chair', a0 + k * 0.57, 52.4 + r * 1.05, face + s.span(-0.07, 0.07), { y: c, ...black, solid: false, force: true, shadow: false });
     block(a0 - 0.3, a0 + (n - 1) * 0.57 + 0.3, 52.1, 53.75, 0.8);
   }
-  for (const [a, t, y] of [[-15.0, 51.2, 0.04], [-14.4, 51.25, -0.1], [-13.8, 51.15, 0.3], [-1.2, 51.2, -0.05], [-0.6, 51.3, 0.12]]) p('chair', a, t, face + y, { y: c, color, solid: false });
+  for (const [a, t, y] of [[-15.0, 51.2, 0.04], [-14.4, 51.25, -0.1], [-13.8, 51.15, 0.3], [-1.2, 51.2, -0.05], [-0.6, 51.3, 0.12]]) p('chair', a, t, face + y, { y: c, ...black, solid: false });
   // stacks still waiting along the wall
-  for (const [a, t, y, n] of [[-20.6, 55.9, 0.2, 7], [-21.4, 55.2, 0.3, 6], [-20.2, 55.0, 0.1, 5], [6.9, 55.7, -0.3, 7], [6.2, 56.2, -0.5, 4]]) for (let k = 0; k < n; k++) p('chair', a, t + k * 0.012, H + y + s.span(-0.03, 0.03), { y: c + k * 0.105, color, solid: k ? false : { h: 0.85 + n * 0.1 }, force: true, shadow: !k });
-  for (const [a, t, r, n] of [[-5.4, 49.8, 2.2, 5], [2.6, 50.3, 1.8, 3], [-11.4, 55.4, 1.5, 3]]) { const [x, z] = W(a, t); s.fallenChairs('chair', x, z, r, n, c); }
+  for (const [a, t, y, n] of [[-20.6, 55.9, 0.2, 7], [-21.4, 55.2, 0.3, 6], [-20.2, 55.0, 0.1, 5], [6.9, 55.7, -0.3, 7], [6.2, 56.2, -0.5, 4]]) for (let k = 0; k < n; k++) p('chair', a, t + k * 0.012, H + y + s.span(-0.03, 0.03), { y: c + k * 0.105, ...black, solid: k ? false : { h: 0.85 + n * 0.1 }, force: true, shadow: !k });
+  for (const [a, t, r, n] of [[-5.4, 49.8, 2.2, 5], [2.6, 50.3, 1.8, 3], [-11.4, 55.4, 1.5, 3]]) { const [x, z] = W(a, t); s.fallenChairs('chair', x, z, r, n, c, black); }
   // registration tables along the south wall, the sponsor's standees between them
   for (const [t, y] of [[48.0, 0.03], [49.9, -0.04], [51.8, 0.05]]) p('table', -22.7, t, H + y, { y: c, solid: { h: 0.75 } });
   p('laptop', -22.7, 48.1, H, { y: c + 0.75 }); p('clipboard', -22.6, 48.6, H + 0.2, { y: c + 0.75 }); p('phones', -22.7, 49.8, H, { y: c + 0.75 }); p('booklets', -22.65, 51.6, H + 0.3, { y: c + 0.75 }); p('toolbox', -22.7, 52.2, 0.4, { y: c + 0.75 });

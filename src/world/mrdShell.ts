@@ -27,7 +27,28 @@ const K = {
   marble: col('#e6e4e0'), tread: col('#8f9395'), granite: col('#8d9294'), graniteDark: col('#4d5358'), kiosk: col('#262b2c'), kioskGreen: col('#2f4a40'), store: col('#7b6a5b'), soil: col('#3a2f25'), steel: col('#8b8f92'), rubble: col('#a39c90'),
 };
 /** Solar-control glass: blue in the panel over the entrance, dark at the tower corners. */
-const MIRROR = coated(col('#dbe6ee')), MIRROR_DARK = coated(col('#4c5a62')), PANE = coated(col('#4a5454'));
+const MIRROR = coated(col('#bcd6ee')), MIRROR_DARK = coated(col('#4c5a62')), PANE = coated(col('#4a5454'));
+/** The campus leaf atlas is about half as light against a white wall as in the 2026 footage; made up for on the trees at this block. */
+const LEAF = new THREE.Color(1.9, 1.85, 1.9);
+/** White marble with grey veins and foot stains (upper half), grey tread granite (lower quarter); 2.4 m a side. */
+function marbleTexture(): THREE.CanvasTexture {
+  const S = 1024, c = document.createElement('canvas'), g = c.getContext('2d')!, r = rng(1905);
+  c.width = c.height = S;
+  g.fillStyle = '#f5f2ec'; g.fillRect(0, 0, S, S / 2);
+  g.fillStyle = '#9b9e9e'; g.fillRect(0, S / 2, S, S / 2);
+  g.save(); g.beginPath(); g.rect(0, 0, S, S / 2); g.clip();
+  for (let i = 0; i < 90; i++) { const x = r() * S, y = (r() * S) / 2, q = 20 + r() * 90, f = g.createRadialGradient(x, y, 0, x, y, q), a = 0.05 + r() * 0.1; f.addColorStop(0, r() < 0.6 ? `rgba(150,146,138,${a})` : `rgba(255,252,246,${a * 2})`); f.addColorStop(1, 'rgba(200,196,190,0)'); g.fillStyle = f; g.fillRect(x - q, y - q, q * 2, q * 2); }
+  for (let i = 0; i < 70; i++) { // veins: broken lines leaning one way, some forked
+    let x = r() * S, y = (r() * S) / 2, a = -0.9 + r() * 0.7; const w = 0.6 + r() * r() * 4.5, l = 5 + r() * 12;
+    g.strokeStyle = `rgba(${88 + r() * 40},${86 + r() * 36},${80 + r() * 34},${0.16 + r() * 0.4})`; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < l; k++) { a += (r() - 0.5) * 0.7; x += Math.cos(a) * 14; y += Math.sin(a) * 14; g.lineTo(x, y); } g.stroke();
+  }
+  g.restore();
+  for (let i = 0; i < 26000; i++) { const y = S / 2 + (r() * S) / 2, v = r() < 0.5 ? 60 : 200; g.fillStyle = `rgba(${v},${v},${v + 4},${0.08 + r() * 0.16})`; g.fillRect(r() * S, y, 1 + r() * 2, 1 + r() * 2); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  return t;
+}
 const SEED = 61, FH = 4, fac = { floorH: FH, top: 60, seed: -SEED, dy: 2.2 - FH };
 const O = (s: number, o: number): V2 => mrdAt(s, -o);
 /** Window zones, one per storey over the forecourt level (floor lines 2.2, 6.2, 10.2, 14.2). */
@@ -141,55 +162,79 @@ function entrance(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
   const w = wall(ctx, O(-R, 0), O(R, 0)), U = (s: number) => s + R; // u of a point s on the façade line
   const mid = O(0, 0), rot = w.rot, n = w.n;
 
-  // ---------------------------------------------------------------- steps: 12 marble risers with grey treads up to the forecourt
-  const FO = 4.0, risers = 12, rise = 0.15, tread = 0.38, run = risers * tread;
-  { const c = O(0, FO / 2); kit.box('polished', c[0], F0 / 2, c[1], S0 * 2, F0, FO, rot, K.marble.clone().multiplyScalar(0.9), 0.5); kit.box('polished', c[0], F0 + 0.008, c[1], S0 * 2 - 0.5, 0.016, FO - 0.4, rot, col('#b9b7b2'), 0.5); }
+  // ---------------------------------------------------------------- steps: 13 marble risers with grey treads (counted at 3:10) up to the marble forecourt
+  const FO = 4.0, risers = 13, rise = F0 / risers, tread = 0.351, run = risers * tread;
   const r = rng(77);
-  for (let i = 0; i < risers; i++) {
-    const c = O(0, FO + (risers - 0.5 - i) * tread), y = (i + 1) * rise;
-    kit.box('white', c[0], y / 2, c[1], S0 * 2, y, tread + 0.012, rot, K.marble.clone().multiplyScalar(1.62 + r() * 0.16), 0.5);
-    const g = O(0, FO + (risers - 0.5 - i) * tread + 0.03);
-    kit.box('stone', g[0], y + 0.003, g[1], S0 * 2 - 0.04, 0.008, tread - 0.1, rot, K.tread.clone().multiplyScalar(1.3 + r() * 0.12), 0.5);
+  {
+    const g = new GeoBuffer({ color: true }), one = new THREE.Color(1, 1, 1);
+    /** Slab of the atlas: white marble in the upper half, grey tread granite in the lower quarter; every slab its own cut. */
+    const slab = (pts: P3[], nr: P3, long: number, deep: number, marble: boolean): void => {
+      const u0 = r() * 0.6, v0 = marble ? 0.5 + r() * Math.max(0, 0.49 - deep / 2.4) : 0.01 + r() * Math.max(0, 0.23 - deep / 2.4), u1 = u0 + long / 2.4, v1 = v0 + deep / 2.4;
+      const cc = one.clone().multiplyScalar(0.93 + r() * 0.1), uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+      const q = pts.map((p, i) => g.vert(p[0], p[1], p[2], nr[0], nr[1], nr[2], uv[i][0], uv[i][1], cc));
+      const v3 = (p: P3) => new THREE.Vector3(...p), up = v3(pts[1]).sub(v3(pts[0])).cross(v3(pts[2]).sub(v3(pts[0]))).dot(v3(nr)) > 0;
+      if (up) g.quad(q[0], q[1], q[2], q[3]); else g.quad(q[0], q[3], q[2], q[1]);
+    };
+    const split = (o: number): number[] => { const c = [-S0]; let s = -S0 + 0.7 + ((o * 7.3) % 1) * 0.9; while (s < S0 - 0.5) { c.push(s); s += 1.35 + r() * 0.35; } c.push(S0); return c; };
+    for (let i = 0; i < risers; i++) {
+      const y0 = i * rise, y1 = y0 + rise, o = FO + (risers - i) * tread, c = split(i + 1);
+      for (let k = 0; k + 1 < c.length; k++) {
+        const [a, q] = [c[k], c[k + 1] - 0.006];
+        slab([y3(O(q, o), y0), y3(O(a, o), y0), y3(O(a, o), y1), y3(O(q, o), y1)], [n[0], 0, n[1]], q - a, rise, true);
+        if (i < risers - 1) slab([y3(O(q, o + 0.02), y1), y3(O(a, o + 0.02), y1), y3(O(a, o - tread), y1), y3(O(q, o - tread), y1)], [0, 1, 0], q - a, tread, false);
+      }
+    }
+    for (let j = 0; j < 6; j++) for (let k = 0, c = split(j + 20); k + 1 < c.length; k++) { const o1 = FO + 0.02 - j * 0.67, o0 = o1 - 0.664, [a, q] = [c[k], c[k + 1] - 0.006]; slab([y3(O(q, o1), F0 + 0.004), y3(O(a, o1), F0 + 0.004), y3(O(a, o0), F0 + 0.004), y3(O(q, o0), F0 + 0.004)], [0, 1, 0], q - a, 0.664, true); }
+    const m = new THREE.Mesh(g.toGeometry(), new THREE.MeshStandardMaterial({ map: marbleTexture(), vertexColors: true, roughness: 0.46, metalness: 0, envMapIntensity: 0.8 }));
+    m.name = 'mrd:steps'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix();
+    kit.group.add(m);
+    // body under the slabs (joints, ends, shadow)
+    const body = (o0: number, o1: number, y: number): void => { const c = O(0, (o0 + o1) / 2); kit.box('concrete', c[0], y / 2, c[1], S0 * 2 - 0.01, y, o1 - o0, rot, K.shade, 0.5); };
+    body(0, FO, F0 - 0.006);
+    for (let i = 0; i < risers - 1; i++) body(FO + (risers - 2 - i) * tread + 0.001, FO + (risers - 1 - i) * tread - 0.012, (i + 1) * rise - 0.006);
   }
   C.addPolygon([O(-S0, 0), O(S0, 0), O(S0, FO), O(-S0, FO)], F0, 'concrete', 'mrd:forecourt');
   C.addRamp([O(-S0, FO), O(S0, FO), O(S0, FO + run), O(-S0, FO + run)], O(0, FO + run), O(0, FO), 0, F0, 'concrete', 'mrd:steps');
   for (const e of [-1, 1]) { // black rail down each end, then the planted wedge between the steps and the tower
     rails.slope(y3(O(e * (S0 - 0.12), FO - 0.1), F0), y3(O(e * (S0 - 0.12), FO + run - 0.1), 0.12));
-    const bed: V2[] = [O(e * S0, 3.85), O(e * 14.2, 8.0), O(e * 13.2, FO + run), O(e * S0, FO + run)];
+    const bed: V2[] = [O(e * S0, 2.72), O(e * 14.2, 7.9), O(e * 13.2, FO + run), O(e * S0, FO + run)];
     for (let i = 0; i < 4; i++) kit.segBox('stone', bed[i], bed[(i + 1) % 4], 0, 0.55, 0.22, K.granite, 0, 0.1, 0.5);
     kit.buf('stone', bed[0][0], bed[0][1]).flatPoly(bed, 0.5, K.soil, 2);
     C.addPolygon(bed, 0.55, 'concrete', 'mrd:planter');
-    for (const [ts, to, k] of [[11.4, 7.3, 0.92], [13.0, 8.35, 0.7]]) { const t = O(e * ts, to); kit.addTree('ficus', t[0], t[1], k); }
-    for (let i = 0; i < 18; i++) { const o = 5 + r() * 3.2, lim = Math.min(3.6, (o - MRD_FRONT.splay) * 1.05 - 0.9); if (lim < 0.5) continue; const q = O(e * (S0 + 0.45 + r() * lim), o); cycad(kit, q[0], 0.5, q[1], 0.8 + r() * 0.7); }
+    for (const [ts, to, k] of [[12.0, 7.0, 0.8], [10.9, 5.0, 0.5], [11.0, 8.1, 0.52], [13.1, 8.5, 0.6]]) { const t = O(e * ts, to); kit.addTree('ficus', t[0], t[1], k, true, LEAF); } // full down to the bed
+    for (let i = 0; i < 18; i++) { const o = 5 + r() * 3.2, lim = Math.min(3.6, R + o * 0.89 - S0 - 1.1); if (lim < 0.5) continue; const q = O(e * (S0 + 0.45 + r() * lim), o); cycad(kit, q[0], 0.5, q[1], 0.8 + r() * 0.7); }
   }
 
   // ---------------------------------------------------------------- portal: dark frame round the frameless panes (panes and doors: mrdInterior.ts mrdGlazing)
-  const PW = MRD_FRONT.portal, PT = 6.0;
+  const PW = MRD_FRONT.portal, PT = 5.65;
   w.plain(0, U(-PW), 0, 7.8); w.plain(U(PW), w.len, 0, 7.8); w.plain(U(-PW), U(PW), PT, 7.8);
   for (const e of [-1, 1]) w.box('metal', U(e * (PW - 0.17)), 0.08, F0, PT, 0.34, 0.5, K.dark);
   w.box('metal', U(0), 0.08, PT - 0.62, PT, PW * 2, 0.5, K.dark);
   for (let k = 0; k < 40; k++) w.box('metal', U(-PW + 0.55 + (k * (PW * 2 - 1.1)) / 39), 0.345, PT - 0.54, PT - 0.1, 0.05, 0.03, K.slate);
 
   // ---------------------------------------------------------------- canopy: soffit rises to a leaning fascia
-  blade(kit, O, [{ o: 0, y: PT, a: -R, b: R }, { o: 3.2, y: 6.7, a: -R, b: R }, { o: 4.6, y: 7.55, a: -R - 0.4, b: R + 0.4 }, { o: 0, y: 7.8, a: -R, b: R }], [K.soffit, K.white, K.white, K.white]);
-  C.addPolygon([O(-R, 0), O(R, 0), O(R + 0.4, 4.6), O(-R - 0.4, 4.6)], 1.75, 'concrete', 'mrd:canopy', 6.05);
-  for (const s of [-3.4, 3.4]) { const p = O(s, 2.2); kit.box('metal', p[0], 6.3, p[1], 0.12, 0.3, 0.12, rot, K.black); }
-  for (const s of [-6, -2, 2, 6]) { const p = O(s, 1.2); kit.box('emissive', p[0], 6.24, p[1], 0.26, 0.03, 0.26, rot, col('#ffffff')); }
+  blade(kit, O, [{ o: 0, y: PT, a: -R, b: R }, { o: 2.5, y: 6.0, a: -R - 2.2, b: R + 2.2 }, { o: 3.3, y: 6.85, a: -R - 2.9, b: R + 2.9 }, { o: 0, y: 7.0, a: -R, b: R }], [K.soffit, K.white, K.white, K.white]);
+  C.addPolygon([O(-R, 0), O(R, 0), O(R + 2.9, 3.3), O(-R - 2.9, 3.3)], 1.3, 'concrete', 'mrd:canopy', 5.7);
+  for (const s of [-3.4, 3.4]) { const p = O(s, 1.9); kit.box('metal', p[0], 5.78, p[1], 0.12, 0.3, 0.12, rot, K.black); }
+  for (const s of [-6, -2, 2, 6]) { const p = O(s, 1.2); kit.box('emissive', p[0], 5.8, p[1], 0.26, 0.03, 0.26, rot, col('#ffffff')); }
 
   // ---------------------------------------------------------------- mirror glass between perforated fins, then the deck
-  const GW = 6.9, GT = 12.1;
-  kit.buf('glass', mid[0], mid[1]).wallQuad(O(-GW, 0.12), O(GW, 0.12), 7.7, GT, MIRROR, 0.5, true);
-  for (let k = 0; k <= 12; k++) w.box('metal', U(-GW + (GW * 2 * k) / 12), 0.13, 7.7, GT, 0.025, 0.03, K.slate);
-  for (const y of [9.1, 10.6]) w.box('metal', U(0), 0.13, y, y + 0.025, GW * 2, 0.03, K.slate);
+  // the glass stands 0.8 m back, its fins splay out to the portal's width; the slab over it is thin and shallow
+  const GW = 5.95, GT = 12.3, GO = -0.75, DK = 6.95;
+  kit.buf('glass', mid[0], mid[1]).wallQuad(O(-GW, GO), O(GW, GO), DK, GT, MIRROR, 0.5, true);
+  for (let k = 0; k <= 12; k++) w.box('metal', U(-GW + (GW * 2 * k) / 12), GO + 0.01, DK, GT, 0.025, 0.03, K.slate);
+  for (const y of [8.25, 9.6, 10.95]) w.box('metal', U(0), GO + 0.01, y, y + 0.025, GW * 2, 0.03, K.slate);
+  w.box('metal', U(0), GO + 0.06, GT - 0.16, GT, GW * 2, 0.12, K.dark);
   for (const e of [-1, 1]) {
-    const f = e > 0 ? wall(ctx, O(GW, 0.12), O(R - 0.15, 1.7)) : wall(ctx, O(-R + 0.15, 1.7), O(-GW, 0.12));
-    f.box('metal', f.len / 2, -0.03, 7.7, GT, f.len, 0.06, K.slate);
-    for (let k = 0; k < 9; k++) for (let j = 0; j < 14; j++) if ((k + j) % 2) f.box('metal', (f.len * (k + 0.5)) / 9, 0.015, 7.8 + j * 0.3, 8.02 + j * 0.3, f.len / 9 - 0.05, 0.02, K.grey);
+    const f = e > 0 ? wall(ctx, O(GW, GO), O(PW, 0.02)) : wall(ctx, O(-PW, 0.02), O(-GW, GO));
+    f.box('metal', f.len / 2, -0.03, DK, GT, f.len, 0.06, K.slate);
+    for (let k = 0; k < 6; k++) for (let j = 0; j < 17; j++) if ((k + j) % 2) f.box('metal', (f.len * (k + 0.5)) / 6, 0.015, DK + 0.1 + j * 0.3, DK + 0.32 + j * 0.3, f.len / 6 - 0.05, 0.02, K.grey);
   }
-  w.plain(0, w.len, 7.8, GT + 0.1);
-  blade(kit, O, [{ o: 0, y: 11.95, a: -R, b: R }, { o: 2.7, y: 12.15, a: -R, b: R }, { o: 3.5, y: 12.4, a: -R - 0.3, b: R + 0.3 }, { o: 4.3, y: FR + 0.02, a: -R - 0.9, b: R + 0.9 }, { o: 0, y: FR + 0.02, a: -R, b: R }], [K.soffit, K.white, K.white, col('#a5a49f'), K.white], false);
-  C.addPolygon([O(-R, 0), O(R, 0), O(R, 3.2), O(R + 0.9, 4.3), O(-R - 0.9, 4.3), O(-R, 3.2)], FR - 11.95, 'concrete', 'mrd:bridge', 11.95);
-  rails.run([O(-R - 0.75, 4.15), O(R + 0.75, 4.15)], FR);
+  w.plain(0, U(-PW), DK - 0.1, GT + 0.1); w.plain(U(PW), w.len, DK - 0.1, GT + 0.1);
+  w.flat(U(-PW), U(PW), GO, 0.02, DK, true); w.flat(U(-PW), U(PW), GO, 0.02, GT, false);
+  blade(kit, O, [{ o: 0, y: GT - 0.02, a: -R, b: R }, { o: 1.3, y: 12.5, a: -R - 1.1, b: R + 1.1 }, { o: 1.8, y: FR + 0.02, a: -R - 1.6, b: R + 1.6 }, { o: 0, y: FR + 0.02, a: -R, b: R }], [K.soffit, K.white, col('#a5a49f'), K.white], false);
+  C.addPolygon([O(-R, 0), O(R, 0), O(R + 1.6, 1.8), O(-R - 1.6, 1.8)], FR - GT, 'concrete', 'mrd:bridge', GT);
+  rails.run([O(-R - 1.35, 1.66), O(R + 1.35, 1.66)], FR);
   roofPiece(ctx, [O(-13.1, 0), O(13.1, 0), O(12.9, -2.1), O(-14.1, -2.1)], FR, SEED);
   { // the PES panel on the terrace beside the north tower (178–182 s)
     const p = O(5.4, 1.2), q = O(5.4, 1.27);
@@ -202,9 +247,8 @@ function entrance(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
 /** Entrance tower: north (e = 1) or south (e = −1), mirrored about the entrance axis. */
 function tower(ctx: ShellCtx, rails: Rails, e: 1 | -1): void {
   const { kit } = ctx, P = e > 0 ? MRD_NE : MRD_SE, C = kit.collision;
-  const [ret0, inner, tip, road] = e > 0 ? [P[0], P[1], P[2], P[3]] : [P[7], P[6], P[5], P[4]];
+  const [inner, tip, road] = e > 0 ? [P[0], P[1], P[2]] : [P[6], P[5], P[4]];
   const edge = (a: V2, b: V2) => (e > 0 ? wall(ctx, a, b) : wall(ctx, b, a));
-  edge(ret0, inner).plain(0, MRD_FRONT.splay, 0, FR); // return beside the portal
   // ---------------------------------------------------------------- splayed face: rounded window, dark glass corner, notch over it. m() maps metres from its inner end
   const w = edge(inner, tip), L = w.len, m = (a: number, b: number): [number, number] => (e > 0 ? [a, b] : [L - b, L - a]);
   const CY = 6.5, [n0, n1] = m(L - 3.0, L - 0.35), N0 = 8.1, N1 = 10.5, ND = 1.5;
@@ -213,7 +257,7 @@ function tower(ctx: ShellCtx, rails: Rails, e: 1 | -1): void {
   w.box('glass', (n0 + n1) / 2, -ND + 0.04, N0, N1 - 0.1, (n1 - n0) * 0.6, 0.05, PANE);
   rails.run([w.at(n0 + 0.04, -0.06), w.at(n1 - 0.04, -0.06)], N0, 1.0);
   { // window with rounded corners
-    const [a, b] = m(0.35, Math.min(3.3, L - 2.95)), y0 = F0 + 0.1, y1 = F0 + 3.3, rr = 0.3, u = (a + b) / 2, cb = kit.buf('metal', w.at(u)[0], w.at(u)[1]);
+    const [a, b] = m(0.45, 2.7), y0 = F0 + 0.1, y1 = F0 + 3.3, rr = 0.3, u = (a + b) / 2, cb = kit.buf('metal', w.at(u)[0], w.at(u)[1]);
     w.box('metal', u, 0.03, y0, y1, b - a - rr * 2, 0.12, K.dark); w.box('metal', u, 0.03, y0 + rr, y1 - rr, b - a, 0.12, K.dark);
     for (const [cu, cy, a0] of [[b - rr, y1 - rr, 0], [a + rr, y1 - rr, 1], [a + rr, y0 + rr, 2], [b - rr, y0 + rr, 3]] as number[][]) for (let k = 0; k < 4; k++) {
       const q = (t: number): P3 => y3(w.at(cu + Math.cos(t) * rr, 0.09), cy + Math.sin(t) * rr), t0 = ((a0 + k / 4) * Math.PI) / 2, t1 = ((a0 + (k + 1) / 4) * Math.PI) / 2;
@@ -253,11 +297,11 @@ function tower(ctx: ShellCtx, rails: Rails, e: 1 | -1): void {
   };
   const Z0 = zone(0), Z1 = zone(1), Z2 = zone(2, 0.7);
   if (e > 0) {
-    const short = wall(ctx, P[3], P[4]); short.plain(0, short.len, 0, FR);
-    const east = wall(ctx, P[4], P[5]), st = row(4, 1, east.len - 0.6, 1.5);
+    const short = wall(ctx, P[2], P[3]); short.plain(0, short.len, 0, FR);
+    const east = wall(ctx, P[3], P[4]), st = row(4, 1, east.len - 0.6, 1.5);
     east.field(0, east.len, 0, FR, st, [Z0]); for (const [a, b] of st) east.strip(a, b, Z0, 0.25, null);
     big(east, 1.3, 10.4, 6.4, 12.2, K.slate, 0.75); east.pipe(east.len - 0.8, 0, FR);
-    for (const [a, b, k] of [[P[5], P[6], 4], [P[6], P[7], 2]] as [V2, V2, number][]) {
+    for (const [a, b, k] of [[P[4], P[5], 4], [P[5], P[6], 2]] as [V2, V2, number][]) {
       const q = wall(ctx, a, b), s = row(k, 0.4, q.len - 0.4, 1.6);
       q.field(0, q.len, 0, FR, s, [Z0, Z1, Z2]); for (const [c, d] of s) for (const z of [Z0, Z1, Z2]) q.strip(c, d, z, 0.25, null);
       q.pipe(0.5, 0, FR);
@@ -278,7 +322,7 @@ function tower(ctx: ShellCtx, rails: Rails, e: 1 | -1): void {
   }
   // ---------------------------------------------------------------- roof: patterned rail round the edge, condensers behind the splayed face
   roofWithHoles(ctx, P.slice(), [], FR, SEED + 1);
-  const ring = e > 0 ? P.slice(1, 8) : P.slice(1, 7), ctr = polyCentroid(P);
+  const ring = e > 0 ? P.slice(0, 7) : P.slice(1, 7), ctr = polyCentroid(P);
   rails.run(ring.map(([x, z]) => { const l = Math.hypot(ctr[0] - x, ctr[1] - z); return [x + ((ctr[0] - x) / l) * 0.28, z + ((ctr[1] - z) / l) * 0.28] as V2; }), FR + 0.12);
   for (let i = 0; i + 1 < ring.length; i++) { const q = wall(ctx, ring[i], ring[i + 1]); q.box('white', q.len / 2, -0.12, FR - 0.02, FR + 0.12, q.len + 0.1, 0.36, K.white); }
   for (let k = 0; k < 5; k++) { const p = w.at((L * (k + 0.5)) / 5, -1.6), f = w.at((L * (k + 0.5)) / 5, -1.425); kit.box('white', p[0], FR + 0.42, p[1], 0.86, 0.72, 0.34, w.rot, K.shade, 0.5); kit.box('dark', f[0], FR + 0.44, f[1], 0.5, 0.5, 0.01, w.rot, K.black); }
@@ -416,7 +460,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
   }
   // flower bed and a young tree in front of the steps, by the kerb
   box('stone', X0 - 0.9, -197.4, X0 + 0.7, -192.6, 0, 0.16, K.soil); for (let k = 0; k < 16; k++) cycad(kit, X0 - 0.7 + r() * 1.2, 0.12, -197.2 + r() * 4.4, 0.32 + r() * 0.2, col('#6b3a56').multiplyScalar(1.6));
-  kit.addTree('sapling', X0, -195, 0.8);
+  kit.addTree('sapling', X0, -195, 0.8, true, LEAF);
   // ---------------------------------------------------------------- pavilion: dark steel and glass on the top terrace, a flat roof reaching out over its front
   const Y = 3 * h, px0 = 12.4, px1 = 18.6, pz0 = -194.4, pz1 = -189.4;
   box('dark', px0, pz0, px1, pz1, Y, Y + 0.12, K.graniteDark); box('dark', px0 + 0.15, pz0 + 0.15, px1 - 0.15, pz1 - 0.15, Y + 0.1, Y + 2.9, K.kiosk);
@@ -431,7 +475,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
   // ---------------------------------------------------------------- dark planter wall south of the steps, then the stores
   box('stone', 1.9, -186.5, 3.5, -181.3, 0, 1.25, K.graniteDark); box('stone', 2.1, -186.3, 3.3, -181.5, 1.2, 1.27, K.soil); C.addPolygon(rect(1.9, -186.5, 3.5, -181.3), 1.25, 'concrete', 'mrd:planter');
   for (let k = 0; k < 9; k++) cycad(kit, 2.7 + (r() - 0.5) * 0.5, 1.22, -186 + k * 0.55, 0.9 + r() * 0.5);
-  kit.addTree('ficus', 23.4, -198.2, 0.95); kit.addTree('rain', 2.8, -185.6, 0.6); // the big ones stand behind the pavilion and in the dark planter
+  kit.addTree('ficus', 23.4, -198.2, 0.95, true, LEAF); kit.addTree('rain', 2.8, -185.6, 0.6, true, LEAF); // the big ones stand behind the pavilion and in the dark planter
   const s = new Lean([2.0, -180.4], [2.75, -169.4]), D = 1.7;
   s.put(kit, 'plaster', s.len / 2, D / 2, 0, 2.7, s.len, D, K.store); s.put(kit, 'metal', s.len / 2, D / 2 + 0.2, 2.7, 2.78, s.len + 0.4, D + 0.6, K.steel);
   for (let k = 0; k < 6; k++) {
