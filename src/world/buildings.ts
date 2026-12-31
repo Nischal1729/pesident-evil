@@ -1,3 +1,4 @@
+import { mainsPowered } from './materials';
 import * as THREE from 'three';
 import { normalizeWinding, polyBounds, rng } from './geom';
 import type { DetailKey, WorldKit } from './kit';
@@ -380,7 +381,7 @@ export function roofClutter(poly: V2[], top: number, seed: number, opts: { tanks
 /** Always-on ceiling light panels (unlit, a touch over-bright so they read as lamps by day and bloom at night). */
 let panelMat: THREE.MeshBasicMaterial | null = null;
 export function lightPanelMaterial(): THREE.MeshBasicMaterial {
-  return (panelMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.44, 1.32), toneMapped: true }));
+  return (panelMat ??= mainsPowered(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.44, 1.32), toneMapped: true })));
 }
 /** See-through glazing for real openings (the kit's 'glass' key is opaque, facade-style). */
 let seeThrough: THREE.MeshStandardMaterial | null = null;

@@ -6,10 +6,12 @@ import { weatherMap } from '../render/sky/weather';
 import { DOME_FRAG, DOME_VERT } from '../render/sky/dome';
 import { FarShadow } from '../render/FarShadow';
 import { LightGrid } from '../render/LightGrid';
+import { Rain } from '../render/Rain';
 import { StaticScene } from '../render/StaticScene';
 import { syncWorldLight, wl, worldLightUniforms } from '../render/worldLight';
-import { newKey, sampleKeys, sunAt, type Key } from '../render/sky/keys';
-import { lampLights, worldUniforms } from './materials';
+import { LOOKS, newKey, sampleKeys, sunAt, type Key, type LookName } from '../render/sky/keys';
+import { lampLights, syncPower, worldUniforms } from './materials';
+import { lightPool } from '../render/LightPool';
 import { liftY } from './terrain';
 
 const smooth = THREE.MathUtils.smoothstep;
@@ -94,8 +96,8 @@ export class Sky {
     this.sun = new THREE.DirectionalLight(0xffffff, 1);
     this.sun.castShadow = shadowMapSize > 0;
     this.sun.shadow.mapSize.set(shadowMapSize || 1024, shadowMapSize || 1024);
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.04;
+    this.sun.shadow.bias = 0; // see wlNearShadow: the bias follows the receiver's plane
+    this.sun.shadow.normalBias = 0.02;
     this.setShadowDistance(shadowDistance);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
     this.fog = new THREE.FogExp2(0x999999, 0.002);
@@ -110,6 +112,7 @@ export class Sky {
     const c = this.sun.shadow.camera;
     c.left = c.bottom = -d / 2; c.right = c.top = d / 2; c.near = 1; c.far = 400;
     c.updateProjectionMatrix();
+    wl[25] = 1 / d;
   }
 
   /** Time of day. Cheap to call every frame. */
@@ -119,8 +122,24 @@ export class Sky {
     this.dirty = true;
   }
 
+  /**
+   * A fixed look outside the story's clock, for cutscenes: 'morning' = bright, dry, clean air, no horror grade.
+   * null returns to the time of day and weather of the game. Switch it on a cut or under a fade: it applies at once.
+   */
+  setLook(look: LookName | null): void {
+    if (look === this.look) return;
+    this.look = look;
+    this.envKey = -9;
+    this.dirty = true;
+    if (look) { this.rain = 0; this.mist = 0; this.power = 1; frame.flashSky = 0; worldUniforms.uPower.value = 1; }
+    worldUniforms.uWet.value = look ? 0 : this.lastWet;
+  }
+  look: LookName | null = null;
+  private lastWet = 0;
+
   /** Campus power and weather (docs/DESIGN.md contracts); changes are eased here. */
   setEnvironment(env: { power: number; fog: number; rain: number }, dt: number): void {
+    if (this.look) { this.lastWet = Math.max(this.lastWet, env.rain > 0.3 ? 1 : 0); this.dirty = true; return; }
     const ease = (v: number, goal: number, s: number) => v + (goal - v) * (dt > 0.05 ? Math.min(1, dt * s * 3) : Math.min(1, dt * s));
     this.rain = ease(this.rain, env.rain, 0.35);
     this.mist = ease(this.mist, env.fog, 0.4);
@@ -130,6 +149,7 @@ export class Sky {
     worldUniforms.uPower.value = this.power;
     const w = worldUniforms.uWet; // ground soaks quickly and dries slowly
     w.value += (env.rain - w.value) * Math.min(1, dt * (env.rain > w.value ? 0.22 : 0.03));
+    this.lastWet = w.value;
     this.lightning(dt);
     this.dirty = true;
   }
@@ -169,8 +189,10 @@ export class Sky {
   /** Applies the colour script for the current time, weather and power. */
   private apply(): void {
     this.dirty = false;
-    const k = sampleKeys(this.t, this.key);
-    const [el, az] = sunAt(this.t);
+    syncPower();
+    const L = this.look ? LOOKS[this.look] : null;
+    const k = L ? L.key : sampleKeys(this.t, this.key);
+    const [el, az] = L ? L.sun : sunAt(this.t);
     const a = rad(az), e = rad(el);
     this.sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     const over = smooth(this.rain, 0.02, 0.7); // overcast
@@ -185,8 +207,8 @@ export class Sky {
     const src = useSun ? k.sun : k.moon;
     const dim = (1 - 0.93 * over) * (1 - 0.6 * mist);
     this.sun.color.setRGB(src[0], src[1], src[2]).multiplyScalar(dim);
-    this.lightDir.copy(useSun || (moonL === 0 && this.t < 1.1) ? this.sunDir : this.moonDir);
-    if (!useSun && moonL === 0 && this.t >= 1.1) this.lightDir.copy(this.sunDir);
+    this.lightDir.copy(useSun || (moonL === 0 && (L || this.t < 1.1)) ? this.sunDir : this.moonDir);
+    if (!L && !useSun && moonL === 0 && this.t >= 1.1) this.lightDir.copy(this.sunDir);
     if (flash > 0.02) { // lightning takes over the shadow light for a few frames
       const f = flash * 3.2;
       this.sun.color.setRGB(src[0] * dim + 0.75 * f, src[1] * dim + 0.85 * f, src[2] * dim + f);
@@ -234,7 +256,7 @@ export class Sky {
     v.lampCool.setRGB(0.78, 0.9, 1.0).multiplyScalar(this.power * 0.12 * (0.35 + 0.65 * night));
 
     // ---- sky dome
-    this.photos.update(this.t, this.sunDir, this.moonDir, this.rain);
+    this.photos.update(this.t, this.sunDir, this.moonDir, this.rain, this.look);
     U.uOver.value = over;
     const cover = (this.cloudOverride ?? k.cover) * (1 - over) + over * 0.95;
     const low = smooth(-el, -20, -4) * smooth(el, -3, 0.5) * (1 - over); // a low sun shows through the haze
@@ -257,7 +279,7 @@ export class Sky {
     g.slope.fromArray(k.slope); g.offset.fromArray(k.offset); g.power.fromArray(k.power); g.shadow.fromArray(k.lo); g.high.fromArray(k.hi);
 
     // ---- reflections
-    const envId = this.t + over * 0.3;
+    const envId = this.t + over * 0.3 + (L ? 10 : 0);
     this.scene.environmentIntensity = k.env;
     if (Math.abs(envId - this.envKey) > 0.05 || this.photoVersion !== this.photos.version) { this.envKey = envId; this.photoVersion = this.photos.version; this.updateEnv(); }
   }
@@ -311,16 +333,22 @@ export class Sky {
 
   /** Once per frame after the camera has moved, before the scene is drawn. */
   prepare(camera: THREE.Camera): void {
+    this.camera = camera;
     frame.time = worldUniforms.uTime.value;
     wl[7] = frame.time % 3600;
+    wl[24] = frame.no % 16; wl[27] = frame.taa ? 1 : 0;
+    wl[26] = 0.011 + 0.02 * Math.min(1, this.mist + this.rain) + 0.006 * frame.night; // hazier air, softer edge
     if (this.dirty || this.photoVersion !== this.photos.version) this.apply();
+    lightPool.commit(camera);
     this.worldLight();
+    this.rainFx?.update(camera as THREE.PerspectiveCamera, this.rain, this.hemi.color, this.sun.color);
     this.uniforms.uCamAlt.value = camera.position.y;
   }
 
   private world: StaticScene | null = null;
   private far: FarShadow | null = null;
   private grid: LightGrid | null = null;
+  private rainFx: Rain | null = null;
   private readonly farSize: number;
   private readonly tmp = new THREE.Vector3();
   /** Light volumes and the campus-wide shadow map. Built from the scene on first use: the world must be complete by then. */
@@ -330,6 +358,7 @@ export class Sky {
       if (this.world.outer.length) {
         this.far = new FarShadow(this.renderer, this.world, this.farSize);
         const lamps = lampLights().map((p) => ({ x: p.x, y: p.y + liftY(p.x, p.z), z: p.z }));
+        this.rainFx = new Rain(this.renderer, this.scene, this.world, this.farSize >= 4096 ? 2 : this.farSize >= 2048 ? 1 : 0);
         this.grid = new LightGrid(this.renderer, this.world, lamps);
       }
     }
@@ -341,14 +370,19 @@ export class Sky {
   private readonly right = new THREE.Vector3();
   private readonly up = new THREE.Vector3();
   private readonly center = new THREE.Vector3();
+  private readonly focus = new THREE.Vector3();
+  private camera: THREE.Camera | null = null;
 
   /** Keep the shadow frustum centred on the focus point, snapped to texels to avoid shimmering. */
   follow(focus: THREE.Vector3): void {
     if (this.dirty) this.apply();
+    this.camera?.getWorldDirection(this.tmp); // most of what the map covers should be in front of the camera
+    const lead = this.camera ? this.shadowDistance * 0.3 : 0;
+    this.focus.set(focus.x + this.tmp.x * lead, focus.y, focus.z + this.tmp.z * lead);
     const texel = this.shadowDistance / this.sun.shadow.mapSize.x, dir = this.lightDir, { right, up, center } = this;
     right.set(0, 1, 0).cross(dir).normalize();
     up.crossVectors(dir, right).normalize();
-    center.set(0, 0, 0).addScaledVector(right, Math.round(focus.dot(right) / texel) * texel).addScaledVector(up, Math.round(focus.dot(up) / texel) * texel).addScaledVector(dir, focus.dot(dir));
+    center.set(0, 0, 0).addScaledVector(right, Math.round(this.focus.dot(right) / texel) * texel).addScaledVector(up, Math.round(this.focus.dot(up) / texel) * texel).addScaledVector(dir, this.focus.dot(dir));
     this.sun.target.position.copy(center);
     this.sun.position.copy(center).addScaledVector(dir, 180);
     this.sun.target.updateMatrixWorld();

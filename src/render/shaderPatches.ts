@@ -41,7 +41,10 @@ vec3 atmColor( vec3 rd, float d ) {
 /** Fog at the world-space offset v from the camera: rgb = fog colour, a = opacity. */
 vec4 atmFog( vec3 v, float camY ) {
   float d = length( v );
-  return vec4( atmColor( v / max( d, 1e-3 ), d ), ( 1.0 - exp( - atmTau( v, camY ) - uAtm[ 4 ].z * d ) ) * uAtm[ 1 ].w );
+  float far = smoothstep( 330.0, 1050.0, d ); // the world ends in the haze of the horizon, never at an edge
+  vec3 rd = v / max( d, 1e-3 );
+  rd.y *= 1.0 - far; // looking down on it from the air, it still meets the sky at the horizon's colour
+  return vec4( atmColor( rd, d ), max( ( 1.0 - exp( - atmTau( v, camY ) - uAtm[ 4 ].z * d ) ) * uAtm[ 1 ].w, far * ( 2.0 - far ) ) );
 }
 `;
 

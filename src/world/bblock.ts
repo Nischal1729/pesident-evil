@@ -1,3 +1,4 @@
+import { mainsPowered } from './materials';
 import * as THREE from 'three';
 import type { SurfaceKind } from '../core/Events';
 import type { StaticCollision } from '../sim/Collision';
@@ -357,7 +358,7 @@ let beGlassMat: THREE.Material | null = null;
 // ================================================================================================ interior
 /** Always-on panels (tube lights, skylight diffusers, TV screens): unlit and slightly over-bright, vertex-tinted. */
 function lampMaterial(): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.45, 1.36), toneMapped: true });
+  return mainsPowered(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.45, 1.36), toneMapped: true }));
 }
 
 /** Set the largest bold font (≤ size) at which `text` fits in maxW. */

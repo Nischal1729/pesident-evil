@@ -29,6 +29,10 @@ export const STAGES: SkyStage[] = [
   { t: 1.5, img: 'dawn', follow: 'sun', mirror: -1, gain: [0.5, 0.45, 0.42], saturation: 1.1, contrast: 1.05 },
 ];
 
+export const LOOK_STAGE: Record<string, SkyStage> = {
+  morning: { t: 0, img: 'morning', follow: 'sun', mirror: 1, gain: [0.74, 0.72, 0.68], saturation: 1.05, contrast: 1.1 },
+};
+
 const blank = new THREE.DataTexture(new Uint8Array([176, 180, 186, 255]), 1, 1); // ≈ average radiance until a picture arrives
 blank.needsUpdate = true;
 
@@ -70,12 +74,13 @@ export class SkyPhotos {
     return null;
   }
 
-  /** Chooses and weights the pictures for time t. */
-  update(t: number, sun: THREE.Vector3, moon: THREE.Vector3, storm: number): void {
+  /** Chooses and weights the pictures for time t (or shows the picture of a fixed look). */
+  update(t: number, sun: THREE.Vector3, moon: THREE.Vector3, storm: number, look: string | null = null): void {
     let i = 0;
     while (i < STAGES.length - 2 && t > STAGES[i + 1].t) i++;
-    const a = STAGES[i], b = STAGES[i + 1], next = STAGES[Math.min(i + 2, STAGES.length - 1)];
-    const x = Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))), f = x * x * (3 - 2 * x), U = this.uniforms;
+    const L = look ? LOOK_STAGE[look] : null;
+    const a = L ?? STAGES[i], b = L ?? STAGES[i + 1], next = STAGES[Math.min(i + 2, STAGES.length - 1)];
+    const x = L ? 0 : Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))), f = x * x * (3 - 2 * x), U = this.uniforms;
     const ta = this.need(a.img), tb = this.need(b.img), ts = storm > 0 ? this.need('storm') : null;
     this.need(next.img);
     U.uSkyA.value = ta ?? tb ?? blank; U.uSkyB.value = tb ?? ta ?? blank; U.uSkyS.value = ts ?? blank;

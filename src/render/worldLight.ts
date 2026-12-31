@@ -13,8 +13,9 @@ import { GRID_GLSL } from './post/shaders';
  * All parameters live in one array uniform, so the programs never change and one write updates every material.
  */
 /** [0] warm lamp colour, wetness · [1] ceiling light colour, time · [2] sky glow colour, cloud cover (< 0 = off) ·
- *  [3] sky glow direction, far shadow on · [4] direction to the light, night · [5] rim light colour, dynamic light count */
-export const wl = new Float32Array(6 * 4);
+ *  [3] sky glow direction, far shadow on · [4] direction to the light, night · [5] rim light colour, dynamic light count ·
+ *  [6] noise phase, 1 / near shadow width (1/m), tangent of the light's angular radius, temporal AA on */
+export const wl = new Float32Array(7 * 4);
 
 const gridMin = new THREE.Vector4();
 const gridInv = new THREE.Vector4();
@@ -49,7 +50,7 @@ export function syncWorldLight(): void {
 
 const PARS = /* glsl */ `
 #define WL 1
-uniform vec4 uWl[ 6 ];
+uniform vec4 uWl[ 7 ];
 ${GRID_GLSL}
 uniform highp sampler2DShadow uFarSh; uniform mat4 uFarM;
 uniform sampler2D uCloudTex;
@@ -68,15 +69,56 @@ float wlSkyTo( vec3 d ) { return clamp( ( 0.5 * wlV.a + 0.75 * dot( wlV.xyz, d )
 float wlHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 float wlNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( wlHash( i ), wlHash( i + vec2( 1, 0 ) ), f.x ), mix( wlHash( i + vec2( 0, 1 ) ), wlHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }
-/** Sun / moon light arriving at p beyond the near shadow map: campus-wide shadow map and moving cloud shadows. */
+float wlIgn( float o ) { return fract( 52.9829189 * fract( dot( gl_FragCoord.xy + 5.588238 * o, vec2( 0.06711056, 0.00583715 ) ) ) ); }
+/** Light space basis of the shadow maps (three's lookAt with y up). */
+void wlBasis( out vec3 X, out vec3 Y ) { vec3 L = uWl[ 4 ].xyz; X = normalize( vec3( L.z, 0.0, - L.x ) ); Y = cross( L, X ); }
+/**
+ * Sun / moon light through the near shadow map. Every tap follows the receiver's plane, so a low sun gives no acne at a
+ * small bias. With temporal AA the taps turn every frame and the penumbra widens with the distance to what casts it:
+ * tap i only sees casters farther than d and lies at d × (angular radius), so a hit means "penumbra at least this wide".
+ */
+float wlNearShadow( sampler2DShadow map, vec3 c, vec3 n ) {
+  if ( c.z >= 1.0 ) return 1.0;
+  vec3 X, Y; wlBasis( X, Y );
+  float nl = dot( n, uWl[ 4 ].xyz ), px = uWl[ 6 ].y;
+  vec2 slope = vec2( dot( n, X ), dot( n, Y ) ) / max( abs( nl ), 0.16 ) * sign( nl );
+  const float DR = 1.0 / 399.0;
+  float texel = 1.0 / ( float( textureSize( map, 0 ).x ) * px );
+  c.z -= ( 0.012 + texel * ( 0.7 + 1.1 * min( length( slope ), 6.0 ) ) ) * DR;
+  float s = 0.0;
+  if ( uWl[ 6 ].w > 0.5 ) {
+    float phi = wlIgn( uWl[ 6 ].x ) * 6.2831853, rad = texel * 1.1;
+    vec4 sc = vec4( cos( phi ), sin( phi ), 0.0, 0.0 );
+    for ( int i = 0; i < 4; i ++ ) { // search
+      float d = 1.6 * exp2( float( i ) * 1.35 ), q = d * uWl[ 6 ].z, a = float( i ) * 2.4;
+      vec2 o = vec2( cos( a ) * sc.x - sin( a ) * sc.y, sin( a ) * sc.x + cos( a ) * sc.y ) * q;
+      if ( textureLod( map, vec3( c.xy + o * px, c.z + ( dot( o, slope ) - d ) * DR ), 0.0 ) < 0.5 ) rad = max( rad, q );
+    }
+    for ( int i = 0; i < 6; i ++ ) {
+      float a = float( i ) * 2.399963, q = sqrt( ( float( i ) + 0.5 ) / 6.0 ) * rad;
+      vec2 o = vec2( cos( a ) * sc.x - sin( a ) * sc.y, sin( a ) * sc.x + cos( a ) * sc.y ) * q;
+      s += textureLod( map, vec3( c.xy + o * px, c.z + dot( o, slope ) * DR ), 0.0 );
+    }
+    return s / 6.0;
+  }
+  for ( int i = 0; i < 4; i ++ ) {
+    vec2 o = vec2( i < 2 ? - 0.6 : 0.6, ( i & 1 ) == 0 ? - 0.6 : 0.6 ) * texel;
+    s += textureLod( map, vec3( c.xy + o * px, c.z + dot( o, slope ) * DR ), 0.0 );
+  }
+  return s * 0.25;
+}
+/** Sun / moon light arriving at p beyond the near shadow map: the campus-wide static map. */
 float wlFarShadow( vec3 p, vec3 n ) {
   if ( uWl[ 3 ].w < 0.5 ) return 1.0;
   vec3 q = ( uFarM * vec4( p + n * 0.22, 1.0 ) ).xyz;
   vec2 e = abs( q.xy - 0.5 );
   if ( max( e.x, e.y ) > 0.497 || q.z > 1.0 ) return 1.0;
-  float t = 0.75 / float( textureSize( uFarSh, 0 ).x );
-  return 0.25 * ( textureLod( uFarSh, vec3( q.xy + vec2( t, t * 0.4 ), q.z - 0.0005 ), 0.0 ) + textureLod( uFarSh, vec3( q.xy + vec2( - t * 0.4, t ), q.z - 0.0005 ), 0.0 )
-    + textureLod( uFarSh, vec3( q.xy + vec2( - t, - t * 0.4 ), q.z - 0.0005 ), 0.0 ) + textureLod( uFarSh, vec3( q.xy + vec2( t * 0.4, - t ), q.z - 0.0005 ), 0.0 ) );
+  float t = 1.0 / float( textureSize( uFarSh, 0 ).x ), phi = uWl[ 6 ].w > 0.5 ? wlIgn( uWl[ 6 ].x ) * 6.2831853 : 0.4, s = 0.0;
+  for ( int i = 0; i < 4; i ++ ) {
+    float a = phi + float( i ) * 2.399963, k = sqrt( ( float( i ) + 0.5 ) * 0.25 ) * 1.3 * t;
+    s += textureLod( uFarSh, vec3( q.xy + vec2( cos( a ), sin( a ) ) * k, q.z - 0.00045 ), 0.0 );
+  }
+  return s * 0.25;
 }
 float wlClouds( vec3 p ) {
   if ( uWl[ 2 ].w < 0.0 ) return 1.0;
@@ -106,10 +148,16 @@ if ( uWl[ 0 ].w > 0.001 ) {
   roughnessFactor = mix( roughnessFactor, min( roughnessFactor, 0.34 ), damp );
   roughnessFactor = mix( roughnessFactor, 0.05, pud );
   // rain rings on the puddles
-  vec2 rc = floor( wlP.xz * 3.0 ), rf = fract( wlP.xz * 3.0 ) - 0.5;
-  float rh = wlHash( rc ), rt = fract( uWl[ 1 ].w * ( 0.9 + rh * 0.7 ) + rh * 7.0 ), rd = length( rf ) - rt * 0.45;
-  float ring = sin( clamp( rd * 40.0, - 3.14, 3.14 ) ) * ( 1.0 - rt ) * smoothstep( 0.35, 0.7, wet ) * step( length( rf ), 0.5 );
-  vec3 upN = normalize( vec3( rf * ring * 0.55, 1.0 ).xzy );
+  vec2 rn = vec2( 0.0 );
+  float rk = smoothstep( 0.35, 0.7, wet ) * flat_ * smoothstep( 14.0, 5.0, vViewPosition.z );
+  if ( rk > 0.0 ) for ( int i = 0; i < 2; i ++ ) { // two layers of cells, each with one drop at a new place every cycle
+    vec2 q = wlP.xz * ( i == 0 ? 5.3 : 7.9 ) + float( i ) * 0.37, rc = floor( q );
+    float rh = wlHash( rc + float( i ) * 31.0 ), ph = uWl[ 1 ].w * ( 1.1 + rh * 0.8 ) + rh * 7.0, rt = fract( ph ), rs = wlHash( rc + floor( ph ) * 1.7 );
+    vec2 rf = q - rc - 0.35 - 0.3 * vec2( rs, fract( rs * 17.3 ) );
+    float rl = length( rf ), rd = ( rl - rt * 0.34 ) * 34.0;
+    rn += rf / max( rl, 1e-3 ) * ( sin( clamp( rd, - 3.14, 3.14 ) ) * ( 1.0 - rt ) * ( 1.0 - rt ) * step( 0.35, rs ) );
+  }
+  vec3 upN = normalize( vec3( rn * rk * 0.16, 1.0 ).xzy );
   normal = normalize( mix( normal, ( viewMatrix * vec4( upN, 0.0 ) ).xyz, max( pud, damp * flat_ * 0.35 ) ) );
 }
 `;
@@ -186,7 +234,7 @@ const SHADOWS = /* glsl */ `
 {
   vec2 e = abs( vDirectionalShadowCoord[ i ].xy - 0.5 );
   float m = smoothstep( 0.44, 0.495, max( e.x, e.y ) ), s = 1.0;
-  if ( m < 1.0 && receiveShadow ) s = getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] );
+  if ( m < 1.0 && receiveShadow ) s = wlNearShadow( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ].xyz, wlGN );
   if ( m > 0.0 ) s = mix( s, wlFarShadow( wlP, wlGN ), m );
   if ( s > 0.0 ) s *= wlClouds( wlP );
   directLight.color *= s;
