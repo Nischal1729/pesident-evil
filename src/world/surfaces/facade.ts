@@ -515,7 +515,7 @@ if (glazed) {
       vec2 bc = pC - pH * (vec2(fract(fPane * 91.0), fract(fPane * 37.0)) - 0.5) * 0.7;
       float an = atan(bc.y, bc.x) * 3.5014, ai = floor(an), af = an - ai, r0 = length(bc);
       float ra = mix(fh2(vec2(mod(ai, 22.0), fPane * 77.0)), fh2(vec2(mod(ai + 1.0, 22.0), fPane * 77.0)), af);
-      float R = min(pH.x, pH.y) * (0.3 + 1.25 * ra * ra);
+      float R = min(pH.x, pH.y) * (0.42 + 0.55 * ra);
       brk = step(r0, R);
       float ck = (1.0 - smoothstep(0.004, 0.01 + fpx, abs(af - 0.5 + 0.2 * sin(r0 * 14.0 + ai)) * r0 / 3.5)) * step(R, r0) * exp(-(r0 - R) * 2.2) * step(0.35, fh2(vec2(ai, fPane)));
       fFilm = max(fFilm, max(ck * 0.8, smoothstep(0.012 + fpx, 0.0, abs(r0 - R)) * 0.7));

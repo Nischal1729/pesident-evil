@@ -14,7 +14,7 @@ import path from 'node:path';
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 
-export async function launch({ size = '1600x900', quality = 'high', out = 'media/shots/test', query = '', dpr = 1, url = null, pageName = '' } = {}) {
+export async function launch({ size = '1600x900', quality = 'high', out = 'media/shots/test', query = '', dpr = 1, url = null, pageName = '', chromeArgs = [] } = {}) {
   const [width, height] = size.split('x').map(Number);
   const outDir = path.resolve(ROOT, out);
   mkdirSync(outDir, { recursive: true });
@@ -31,7 +31,7 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
     pipe: true,
     defaultViewport: { width, height, deviceScaleFactor: dpr },
     args: ['--mute-audio', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-      '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--hide-scrollbars', '--js-flags=--max-old-space-size=8192'],
+      '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--hide-scrollbars', '--js-flags=--max-old-space-size=8192', ...chromeArgs],
   });
   const page = await browser.newPage();
   page.setDefaultTimeout(180000);
