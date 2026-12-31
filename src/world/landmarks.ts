@@ -6,15 +6,9 @@ import type { SignUVs } from './signs';
 import { buildBBlockBits } from './bblock';
 import { buildMRD } from './mrd';
 import { buildOAT } from './oat';
-import { buildFrontRamp } from './gjb/ramp';
+import { buildEastPlaza } from './gjb/eastplaza';
 
 export type { GateVisual };
-
-// =================================================================================================== PES sign bridge, ramp, landing
-/** The GJBC front ramp to L1 + the PES signboard over its landing (GJB agent; implementation in gjb/ramp.ts). */
-export function buildPesBridge(kit: WorldKit, signs: SignUVs): void {
-  buildFrontRamp(kit, signs);
-}
 
 // =================================================================================================== B-Block (BE block), MRD, Open Air Theatre
 // Moved to their own files (MRD/BE agent): bblock.ts (skybridges, crest, BE entrance + lobby), mrd.ts (entrance steps,
@@ -39,7 +33,7 @@ export function buildFountains(kit: WorldKit): void {
 export function buildLandmarksAll(kit: WorldKit, signs: SignUVs, gates: Map<string, GateVisual>): void {
   buildGate(kit, signs, gates);
   buildMurals(kit);
-  buildPesBridge(kit, signs);
+  buildEastPlaza(kit);
   buildBBlockBits(kit, signs);
   buildMRD(kit);
   buildOAT(kit, signs);

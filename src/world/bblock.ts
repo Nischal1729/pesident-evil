@@ -790,7 +790,7 @@ function buildBEInterior(kit: WorldKit): void {
       }
       // sloped soffit plate under the flight
       const pA = P3at(a0s, (c0 + c1) / 2, y0 - 0.2), pB = P3at(a1s, (c0 + c1) / 2, y1 - 0.2);
-      B('plaster').beam(pA, pB, c1 - c0, 0.12, C.ceiling); // faces down like a ceiling: same cool tint, else it reads tan
+      B('plaster').beam(pA, pB, c1 - c0, 0.12, C.ceiling); // the flight from below
     };
     const mid1 = (L.G + L.F1) / 2, mid2 = (L.F1 + L.F2) / 2;
     stepsAlong(ST.a, ST.b, a0, a1, L.G, mid1);

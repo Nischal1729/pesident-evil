@@ -20,7 +20,7 @@ export interface DetailOpts { key: string; kind: 'render' | 'chips' | 'wood'; ro
 
 const PARS = /* glsl */ `
 varying float vKT; varying vec3 vKW; varying vec2 vKUv;
-uniform vec4 uKit; // roughness variation, dirt, texture grain, joints (chips: metres per texture repeat, 0 = 1.7)
+uniform vec4 uKit; // roughness variation, dirt, texture grain, joints (chips: metres per texture repeat, 0 = 0.82: crystals of about 6 mm)
 uniform float uKitChips, uKitDull;
 uniform sampler2D uSfWall; uniform sampler2D uSfPlace; uniform sampler2D uSfChips;
 ${SURF_PARS}
@@ -45,7 +45,7 @@ const MAIN = /* glsl */ `
     // speckled granite: chip texture in the plane of the face; slabs with thin joints on the floors
     vec2 cp = hz > 0.5 ? P.xz : vec2(along, P.y);
     vec2 cx = dFdx(cp), cy = dFdy(cp);
-    float cs = uKit.w > 0.0 ? uKit.w : 1.7;
+    float cs = uKit.w > 0.0 ? uKit.w : 0.82;
     vec3 ch = texture2D(uSfChips, cp / cs).rgb;
     #if KIT_DETAIL > 0
     ch = mix(ch, texture2D(uSfChips, vec2(0.8 * cp.x - 0.6 * cp.y, 0.6 * cp.x + 0.8 * cp.y) / (cs * 0.806) + 0.31).rgb, step(0.5, n1.b));

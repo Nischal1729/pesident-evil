@@ -79,8 +79,8 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   gjbcCurtain: S({ wall: C('#e6e0d3'), band: C('#3c444c'), frame: C('#2b3138'), glass: C('#2c3843'), bayW: 1.5, curtain: 1, bandH: 0.28, mullions: 0, topBand: 1.0, topColor: C('#e9e3d6'), baseH: 0, litChance: 0.55, dirt: 0.3, glassRough: 0.04, glassMetal: 0.9, reveal: 0.08 }),
   // GJBC NW library tower: white plaster, punched strip windows, granite plinth
   library: S({ wall: C('#dddad1'), band: C('#e8e5de'), frame: C('#2f3a44'), glass: C('#2f3b46'), bayW: 4.2, winW: 0.82, sill: 1.0, winH: 1.55, bandH: 0, mullions: 3, curtain: 0.14, topBand: 1.2, topColor: C('#dad7ce'), panel: [1.4, 4.2], baseH: 4.2, baseMode: 2, baseColor: C('#9c9c9a'), dirt: 0.5, reveal: 0.2, centre: 1 }),
-  // MRD (2026): smooth light warm-grey render, large dark-framed glazing; windows only where mrdShell.ts puts strips
-  mrd: S({ wall: C('#d9dce0'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.42, reveal: 0.06, centre: 1 }),
+  // MRD (2026): white render: the paint is slightly blue here because our sun and sky are warmer than the white of the March 2026 frames, large dark-framed glazing; windows only where mrdShell.ts puts strips
+  mrd: S({ wall: C('#cdd8e7'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.42, reveal: 0.06, centre: 1 }),
   // B-Block: cream render over a three-storey pink-grey stone base. The bays are geometry (beShell.ts): every window
   // strip is one bay whose window (white two-pane slider) fills it; everything else is plain wall
   bblock: S({ wall: C('#ded1bd'), band: C('#d9ccb8'), frame: C('#e9e8e3'), glass: C('#6f838f'), bayW: 2.35, winW: 1, sill: 1.26, winH: 1.45, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d8cab4'), baseH: 11.4, baseMode: 2, baseColor: C('#9d9187'), glassRough: 0.05, glassMetal: 0.7, dirt: 0.5, reveal: 0.1, centre: 1 }),
@@ -94,7 +94,7 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   gTower: S({ wall: C('#905e58'), band: C('#cfc6b6'), frame: C('#1f2833'), glass: C('#1c3350'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#905e58'), litChance: 0.3, centre: 1, dirt: 0.45, reveal: 0.06 }),
   fWing: S({ wall: C('#dcc8a8'), band: C('#cdb891'), frame: C('#3a302a'), glass: C('#2c3440'), bayW: 1.8, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d0bf9d'), litChance: 0.35, centre: 1, dirt: 0.7, reveal: 0.06 }),
   // Boys Hostel (hostel.ts): smooth white render, pairs of dark sliders in deep reveals (one bay per strip)
-  hWhite: S({ wall: C('#e9e7e2'), band: C('#dcdad4'), frame: C('#4a4744'), glass: C('#24282b'), bayW: 1.0, winW: 1, sill: 0.93, winH: 1.2, bandH: 0, mullions: 1, topBand: 0, topColor: C('#f0eee9'), litChance: 0.4, centre: 1, dirt: 0.34, reveal: 0.05 }),
+  hWhite: S({ wall: C('#e9e7e2'), band: C('#dcdad4'), frame: C('#4a4744'), glass: C('#24282b'), bayW: 1.0, winW: 1, sill: 0.93, winH: 1.2, bandH: 0, mullions: 1, topBand: 0, topColor: C('#f0eee9'), litChance: 0.4, centre: 1, dirt: 0.52, reveal: 0.05 }),
   // hostel annexe (NB / NBX): cream render over terracotta, small white-framed sliders
   hCream: S({ wall: C('#e2d5bd'), band: C('#d6c7ab'), frame: C('#cfcabd'), glass: C('#262a2c'), bayW: 1.1, winW: 1, sill: 0.95, winH: 1.2, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d9cbb0'), litChance: 0.4, centre: 1, dirt: 0.6, reveal: 0.05 }),
   // food court: ochre render, dark sliders
@@ -106,7 +106,7 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   hostel: S({ wall: C('#dcc8a2'), band: C('#a95c3b'), frame: C('#4a3f38'), glass: C('#2c3440'), bayW: 3.2, winW: 0.55, sill: 0.9, winH: 1.4, bandH: 0.9, topBand: 0.8, topColor: C('#a95c3b'), reveal: 0.18, centre: 1, ledge: 1 }),
   service: S({ wall: C('#dad9d3'), band: C('#e4e4e0'), frame: C('#3a3a3a'), glass: C('#2b3036'), bayW: 3.6, winW: 0.55, sill: 1.0, winH: 1.3, bandH: 0, topBand: 0.7, topColor: C('#9a9c9e'), reveal: 0.12, centre: 1 }),
   // MRD entrance block: frosted white glass curtain wall on a light grey grid, navy top cornice (key frames 0316 / 0332)
-  mrdHall: S({ wall: C('#c9cccd'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.7, reveal: 0.06, centre: 1 }),
+  mrdHall: S({ wall: C('#c1ccd9'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.7, reveal: 0.06, centre: 1 }),
   house: S({ wall: C('#ffffff'), band: C('#e8e2d6'), frame: C('#51473f'), glass: C('#2a2f36'), bayW: 2.9, winW: 0.45, sill: 1.0, winH: 1.25, bandH: 0.25, topBand: 0.35, topColor: C('#ffffff'), reveal: 0.12, litChance: 0.5, centre: 1, ledge: 0.6 }),
 };
 
@@ -515,7 +515,7 @@ if (glazed) {
       vec2 bc = pC - pH * (vec2(fract(fPane * 91.0), fract(fPane * 37.0)) - 0.5) * 0.7;
       float an = atan(bc.y, bc.x) * 3.5014, ai = floor(an), af = an - ai, r0 = length(bc);
       float ra = mix(fh2(vec2(mod(ai, 22.0), fPane * 77.0)), fh2(vec2(mod(ai + 1.0, 22.0), fPane * 77.0)), af);
-      float R = min(pH.x, pH.y) * (0.3 + 1.25 * ra * ra);
+      float R = min(pH.x, pH.y) * (0.42 + 0.55 * ra);
       brk = step(r0, R);
       float ck = (1.0 - smoothstep(0.004, 0.01 + fpx, abs(af - 0.5 + 0.2 * sin(r0 * 14.0 + ai)) * r0 / 3.5)) * step(R, r0) * exp(-(r0 - R) * 2.2) * step(0.35, fh2(vec2(ai, fPane)));
       fFilm = max(fFilm, max(ck * 0.8, smoothstep(0.012 + fpx, 0.0, abs(r0 - R)) * 0.7));
@@ -571,6 +571,9 @@ if (plain && fFrame < 0.5) {
   col *= 1.0 - 0.3 * K * nF.b * exp(-fromTop * 0.5);
   col *= 1.0 - 0.3 * K * smoothstep(0.7, 0.0, y);
 #endif
+  // outdoor whites are dusty: nothing comes near 1 (as in detail.ts); hand-floated render is never one even tone
+  { float l = dot(col, vec3(0.2126, 0.7152, 0.0722)), t = 0.44 + max(l - 0.44, 0.0) * 0.45; col *= min(1.0, t / max(l, 1e-3)); }
+  col *= 0.9 + 0.13 * nW.g + 0.09 * nF.r;
   // broad discolouration: sun-bleached and grimy stretches
   col *= 1.0 - 0.16 * K * smoothstep(0.45, 0.95, nW.r * 0.6 + nF.b * 0.4);
   col = mix(col, col * vec3(1.04, 0.98, 0.88), K * 0.6 * nW.a);
