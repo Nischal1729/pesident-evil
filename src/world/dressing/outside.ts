@@ -68,8 +68,8 @@ export function gateAndRoad(s: Stage): void {
   s.put('banner', 106.6, -139.05, 0, { y: 1.62 }); s.put('banner_torn', 111.1, -139.05, 0, { y: 1.62 });
   // --- last line inside the gate
   s.put('jersey', 151.6, -133.6, 1.35, { solid: 'box' }); s.put('jersey_plain', 151.9, -123.2, 1.75, { solid: 'box' });
-  s.scatter(['bottle', 'can', 'cardbox', 'newspaper'], 153.6, -137.8, 2.6, 6); s.put('floodlight', 157.4, -141.4, PI / 2 + 0.25); s.put('small_gen', 156.4, -141.3, 0.2);
-  s.put('chair', 154.2, -136.6, 1.9); s.put('watercan', 156.0, -146.0, 1); s.put('stretcher', 157.6, -138.0, 0.25); s.decal('blood_pool', 157.6, -138.0, 1, 1.4, 1.1, { alpha: 0.7 });
+  s.scatter(['bottle', 'can', 'cardbox', 'newspaper'], 153.6, -137.8, 2.6, 6); s.put('floodlight', 161.4, -139.9, PI / 2 + 0.25); s.put('small_gen', 160.6, -141.0, 0.2);
+  s.put('chair', 154.2, -136.6, 1.9); s.put('watercan', 162.4, -143.6, 1); s.put('stretcher', 157.6, -138.0, 0.25); s.decal('blood_pool', 157.6, -138.0, 1, 1.4, 1.1, { alpha: 0.7 });
 
   // --- bus bay: the last bus (98, -98.5) and the people who waited for it on the pavement west of it
   {
@@ -109,5 +109,5 @@ export function ringRoad(s: Stage): void {
   // what they left between the cars
   for (const dt of [-46, -38, -18, -8, 9, 20, 38, 50]) { const [x, z] = at(gt + dt, -lane[1] + s.span(-2, 2)); s.belongings(x, z, 3.2, 5); if (s.R() < 0.4) s.body('sheet', x + 1.2, z - 1, s.turn()); }
   // the forecourt mouth
-  s.papers(171, -134, 4, 4); s.belongings(170.5, -126, 3.2, 7); s.belongings(173, -138.5, 3, 5); s.body('blanket', 171.8, -124.2, 1.2); s.trail([[176, -122.6], [172.6, -124]], 0.6);
+  s.papers(173, -130.6, 3.2, 4); s.belongings(171.5, -127, 2.8, 7); s.belongings(181, -131, 3.4, 5); s.put('chair', 169.7, -132.7, 1.3); s.put('chair', 170.9, -132.9, 1.9, { roll: PI / 2, y: 0.28 }); s.body('blanket', 171.8, -124.2, 1.2); s.trail([[176, -122.6], [172.6, -124]], 0.6);
 }

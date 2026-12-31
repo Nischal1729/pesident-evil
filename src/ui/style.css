@@ -136,6 +136,7 @@ kbd { font: 600 0.8em var(--cond); padding: 1px 6px 2px; border-radius: 3px; bac
 
 .hud-sub { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); width: min(700px, 50vw); text-align: center; font-size: 20px; line-height: 1.4; opacity: 0; transition: opacity 0.25s; text-wrap: balance; }
 .hud-sub.on { opacity: 1; }
+.hud-sub i { color: #b9c4a6; }
 .hud-sub b { display: block; font: 600 15px/1.5 var(--cond); }
 
 .hud-markers { position: absolute; inset: 0; overflow: hidden; }
@@ -310,6 +311,8 @@ kbd { font: 600 0.8em var(--cond); padding: 1px 6px 2px; border-radius: 3px; bac
 .story.lost .story-fade { opacity: 0.86 !important; background: repeating-linear-gradient(8deg, #14171b 0 3px, #5b6066 3px 4px, #22262b 4px 9px); animation: lost 0.12s steps(2) infinite; }
 @keyframes lost { 50% { transform: translateY(-14px) scaleY(1.04); } }
 .story-skip { position: absolute; right: 4vw; bottom: 4vh; font-size: 14px; color: var(--dim); }
+.hud.carded > *:not(.hud-card-chapter):not(.hud-sub) { opacity: 0 !important; }
+.hud.carded > .hud-sub { bottom: 3vh; left: 62%; width: min(760px, 56vw); font-size: 17px; }
 .hud.cine > * { visibility: hidden; }
 .hud.cine > .hud-sub { visibility: visible; bottom: 3.2vh; width: min(980px, 70vw); }
 .story-choice { position: absolute; left: 50%; bottom: 23vh; transform: translateX(-50%); width: min(620px, 60vw); display: none; pointer-events: none; }

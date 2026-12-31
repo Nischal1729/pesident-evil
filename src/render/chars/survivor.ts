@@ -163,7 +163,8 @@ export class SurvivorView extends CharView {
   protected animate(dt: number): void {
     const s = this.s, an = s.anim, p = this.pose, bind = 0.895, r = this.rig, n = this.pool.bones;
     if (dt > 0.2) dt = 0.2;
-    this.setWeapon(an.dead ? null : an.weapon, s.weapons?.[s.current]?.tier ?? 1);
+    const civil = (s as { civil?: boolean }).civil === true; // walks about unarmed
+    this.setWeapon(an.dead || civil ? null : an.weapon, s.weapons?.[s.current]?.tier ?? 1);
     const H = this.hold;
     // ---- smoothed inputs
     if (an.fireT < this.lastFire) this.recoil = 1;

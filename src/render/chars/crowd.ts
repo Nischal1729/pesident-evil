@@ -4,7 +4,7 @@ import { NCORE } from './rig';
 import { characterMaterial, characterDepth, type CharacterUniforms } from './material';
 
 /** Texels per character after its bone matrices: colours and effect parameters (see material.ts). */
-export const PARAMS = 8;
+export const PARAMS = 10;
 
 /**
  * The poses of many characters in one float texture: one row per character, three texels (a 3x4 world matrix) per bone,
@@ -108,7 +108,7 @@ export class Crowd {
   /** the camera that last drew the characters */
   camera: THREE.Camera | null = null;
 
-  constructor(uniforms: CharacterUniforms, peopleBones: number, peopleRows = 24) {
+  constructor(uniforms: CharacterUniforms, peopleBones: number, peopleRows = 64) {
     this.uniforms = uniforms;
     this.people = new PosePool(peopleBones, peopleRows);
     this.group.name = 'characters';

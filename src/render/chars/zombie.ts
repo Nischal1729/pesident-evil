@@ -1,3 +1,4 @@
+import { deskPose } from './seated';
 import * as THREE from 'three';
 import { type Zombie, type ZombieType, CORPSE_FADE_DUR, CORPSE_FADE_START } from '../../sim/actors';
 import type { Body } from './bodies';
@@ -98,6 +99,8 @@ export class ZombieView extends CharView {
   private act = 'none';
   private actT = 0;
   private actW = 0;
+  private heed = 0;
+  private heedYaw = 0;
   private z: Zombie;
   private v: number;
   private deathAt = -1;
@@ -151,7 +154,7 @@ export class ZombieView extends CharView {
     // ---- what it is up to (fade between acts)
     if (an.act !== this.act && !(this.actW > 0.05 && an.act === 'none')) { this.act = an.act; this.actT = 0; }
     this.actT += dt;
-    const calm = an.act === 'idle' || an.act === 'wander' || an.act === 'eat' || an.act === 'sit'; // has not noticed anyone
+    const calm = an.act === 'idle' || an.act === 'wander' || an.act === 'eat' || an.act === 'sit' || an.act === 'write'; // has not noticed anyone
     const acting = an.act !== 'none' && an.act !== 'wander' && an.act !== 'idle';
     this.actW = damp(this.actW, acting ? 1 : 0, an.act === 'stagger' || an.act === 'slam' ? 14 : 8, dt);
     // ---- gait: phase follows the distance covered, so planted feet stay planted
@@ -185,6 +188,7 @@ export class ZombieView extends CharView {
     p.turn(B.Head, lift * 0.5 + this.twitchX * this.twitch, st.headYaw * 0.4 - st.twist * 0.5 + this.twitchY * this.twitch + sw2, st.headTilt * 0.6 + sw);
     p.set(B.Jaw, st.jaw * (0.75 + 0.25 * Math.sin(this.t * 2.3 + this.v)), 0, 0);
     // ---- special ways of being
+    if (this.act === 'write' && an.act === 'write') { this.heed = damp(this.heed, Math.max(0, an.actP), 6, dt); this.heedYaw = damp(this.heedYaw, an.localX * Math.PI, 5, dt); }
     if (this.actW > 0.01) this.special(this.act, an.actP >= 0 ? an.actP : 0.5, this.actW, dt);
     if (z.type === 'crawler') this.crawl(dt);
     // ---- flinch: a spring kicked in the direction of the shot
@@ -282,6 +286,7 @@ export class ZombieView extends CharView {
         _tmp.ik(this.rig, 0, 0.02, P[B.LLeg * 3 + 1] - 0.12, P[B.LLeg * 3 + 2] + 0.02, 0.9, -0.3, 0); _tmp.ik(this.rig, 1, -0.02, P[B.RLeg * 3 + 1] - 0.08, P[B.RLeg * 3 + 2] + 0.04, -0.9, -0.3, 0);
         break;
       }
+      case 'write': deskPose(_tmp, this.rig, t, this.v * 0.37, this.heed, this.heedYaw, 1); break;
       case 'rise': { // from the floor to its feet
         const g = c.get('getUp');
         sample(_tmp, g, q * g.dur, 1, 0.895, 0, 23);

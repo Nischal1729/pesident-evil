@@ -40,16 +40,17 @@ export class Chunked {
 }
 
 /**
- * Detail material keys. stone = cream stone / render cladding, plaster = rough painted render, metal = steel,
+ * Detail material keys. stone = cream stone / render cladding, plaster = rough painted render, white = well-kept smooth render (gate portal, GJB frames), metal = steel,
  * glass = tinted glazing (dielectric, reflective), wood = fine-grain timber / veneer, polished = polished granite
  * (floors, columns), granite = honed / flamed granite (steps, plinths, copings), concrete = exposed concrete,
  * paint = smooth satin paint (fascias, canopies, railings), dark = untextured matte (markings, voids).
+ * mesh = galvanised chain-link netting (uv in metres, cut-out, both sides).
  * Vertex colours are the albedo for every key; textures only add grain.
  */
-export type DetailKey = 'stone' | 'plaster' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive';
+export type DetailKey = 'stone' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh';
 
 /** Keys whose texture needs real UVs: triangles with zero UV area get a world-space box projection in flush(). */
-const PROJECT_KEYS = new Set(['stone', 'plaster', 'wood', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
+const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
 
 /** Replace degenerate (zero-area) UVs with a world-space projection (1 UV unit per metre), leaving good UVs alone. */
 function fixDegenerateUVs(b: GeoBuffer): void {
@@ -88,6 +89,8 @@ export class SignAtlas {
   canvas: HTMLCanvasElement;
   g: CanvasRenderingContext2D;
   private queue: { w: number; h: number; draw: (g: CanvasRenderingContext2D, w: number, h: number) => void; uv: [number, number, number, number] }[] = [];
+  /** Rows of the canvas in use after pack(). */
+  used = 0;
   constructor() {
     this.canvas = document.createElement('canvas');
     this.canvas.width = this.W; this.canvas.height = this.H;
@@ -120,6 +123,7 @@ export class SignAtlas {
       r.uv[0] = x / this.W + hx; r.uv[1] = 1 - (y + r.h) / this.H + hy; r.uv[2] = (x + r.w) / this.W - hx; r.uv[3] = 1 - y / this.H - hy;
     }
     this.queue = [];
+    this.used = cy + rowH;
   }
 }
 
@@ -202,6 +206,7 @@ export class WorldKit {
       // textured keys: vertex colour = albedo (textures are normalised per channel and only add grain)
       case 'stone': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.8, normalScale: 0.35, dirt: 0.85, joints: 1 }); break;
       case 'plaster': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.9, chips: 1 }); break;
+      case 'white': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.78, normalScale: 0.3, dirt: 0.42 }); break;
       case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.5, dirt: 0.25 }); break;
       case 'polished': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.35, grain: 0.75, dirt: 0.5, env: 0.42 }); break;
       case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.7, dirt: 0.8 }); break;
@@ -227,6 +232,7 @@ export class WorldKit {
       }
       case 'corten': m = new THREE.MeshStandardMaterial({ map: cortenTexture(), vertexColors: true, roughness: 0.85, metalness: 0.15 }); break;
       case 'kerb': m = kerbMaterial(); break;
+      case 'mesh': m = new THREE.MeshStandardMaterial({ map: nettingTexture(), alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true, metalness: 0.4, roughness: 0.55 }); break;
       case 'emissive': {
         const em = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x333333, emissive: new THREE.Color(1.0, 0.86, 0.62), emissiveIntensity: 0 });
         this.updatables.push(() => { em.emissiveIntensity = worldUniforms.uNight.value * 5 * worldUniforms.uPower.value; });
@@ -273,6 +279,17 @@ export class WorldKit {
       this.group.add(m);
     }
   }
+}
+
+/** Chain-link netting, 0.5 m of 50 mm diamonds per tile. */
+function nettingTexture(): THREE.CanvasTexture {
+  const S = 128, c = document.createElement('canvas'), g = c.getContext('2d')!;
+  c.width = c.height = S;
+  g.strokeStyle = '#ffffff'; g.lineWidth = 2.2;
+  for (let k = -S; k < S * 2; k += S / 8) for (const d of [S, -S]) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + d, S); g.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 4;
+  return t;
 }
 
 /** Colour helper */

@@ -47,8 +47,8 @@ const _v = new THREE.Vector3();
 export function updateDormant(w: World, z: Zombie, dt: number): boolean {
   if (!z.dormant) return false;
   const a = z.anim;
-  z.senseT -= dt;
-  if (z.senseT <= 0) {
+  if (z.exam) { if (z.type !== 'proctor' && z.wakeT <= 0) invigilate(w, z, dt); }
+  else if ((z.senseT -= dt) <= 0) {
     z.senseT = 0.3 + w.rand() * 0.25;
     const cover = z.commute > 0 && crowdCover(w);
     for (const s of w.survivors) {
@@ -58,7 +58,7 @@ export function updateDormant(w: World, z: Zombie, dt: number): boolean {
       // hearing: running feet carry further than walking ones; a torch in the face counts as being seen
       const sp = Math.hypot(s.vel.x, s.vel.z);
       let range = sp > 5 ? 10 : sp > 0.5 ? 4.2 : 2.2;
-      if (z.exam || cover) {
+      if (cover) {
         // busy with something else: only running, a torch in the face at arm's length, or being walked into
         if (d < (sp > 5 ? 11 : 0.75) && w.collision.los(z.pos.x, z.pos.y + 1.2, z.pos.z, s.pos.x, s.pos.y + 1.2, s.pos.z)) { wake(w, z, 0.15 + w.rand() * 0.5); break; }
         continue;
@@ -91,15 +91,38 @@ export function updateDormant(w: World, z: Zombie, dt: number): boolean {
   w.collideWalker(z, dt);
   a.speed = Math.hypot(z.vel.x, z.vel.z);
   a.localZ = 1;
-  a.localX = 0;
+  if (!z.exam) a.localX = 0;
   return true;
+}
+
+/**
+ * Sitting the exam: hurrying past makes a head come up and follow you, slowing down lets it sink back to the paper.
+ * Running wakes them all quickly. anim.actP carries how far it has looked up, anim.localX (in half turns) where to.
+ */
+function invigilate(w: World, z: Zombie, dt: number): void {
+  let up = 0;
+  for (const s of w.players) { // (the squad knows how to behave)
+    if (!s.alive) continue;
+    const dx = s.pos.x - z.pos.x, dz = s.pos.z - z.pos.z, d = Math.hypot(dx, dz);
+    if (d > 13 || Math.abs(s.pos.y - z.pos.y) > 2.2) continue;
+    const sp = Math.hypot(s.vel.x, s.vel.z);
+    const r = d < 0.75 ? 1 : sp > 5 ? 1.15 - d * 0.07 : sp > 2.8 && d < 2.8 ? 0.62 : 0;
+    if (r > up) {
+      up = r;
+      const rel = Math.atan2(-dx, -dz) - z.yaw;
+      z.anim.localX = Math.atan2(Math.sin(rel), Math.cos(rel)) / Math.PI;
+    }
+  }
+  z.heed = Math.max(0, Math.min(1, z.heed + (up || -0.45) * dt));
+  z.anim.actP = z.heed;
+  if (z.heed >= 1) wake(w, z, 0.1);
 }
 
 /** Start waking (a short, varied delay so a room doesn't turn as one). */
 export function wake(w: World, z: Zombie, delay: number): void {
   if (!z.dormant || z.wakeT > 0) return;
   z.commute = 0;
-  z.wakeT = Math.max(0.05, delay + (z.anim.act === 'eat' || z.anim.act === 'sit' ? 0.5 : 0));
+  z.wakeT = Math.max(0.05, delay + (z.anim.act === 'eat' || z.anim.act === 'sit' || z.anim.act === 'write' ? 0.5 : 0));
   if (w.rand() < 0.5) w.events.emit('zombieGroan', { id: z.id, position: z.pos, kind: 'near' });
 }
 

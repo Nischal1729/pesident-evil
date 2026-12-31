@@ -19,16 +19,19 @@ export type LookColors = Partial<Record<Region, THREE.Color>> & { look?: Look };
 
 export const HEIGHT = { male: 1.75, female: 1.62 } as const;
 
-const PEOPLE = { male: ['s_m1', 's_m2', 's_m3'], female: ['s_f1', 's_f2'] } as const;
-const CROWD = ['z_polo', 'z_tee', 'z_track', 'z_shirt', 'z_denim', 'z_staff', 'z_office', 'z_lab_m', 'z_garden', 'z_cardi', 'z_sport', 'z_teacher', 'z_lab_f', 'z_cook'];
+const PEOPLE = { male: ['s_m1', 's_m2', 's_m3', 's_m4'], female: ['s_f1', 's_f2', 's_f3', 's_f4', 's_f5'] } as const;
+const CROWD = ['z_polo', 'z_tee', 'z_track', 'z_shirt', 'z_denim', 'z_staff', 'z_office', 'z_lab_m', 'z_garden', 'z_cardi', 'z_blouse', 'z_top', 'z_teacher', 'z_lab_f', 'z_cook'];
 const SPECIAL = { spitter: 'z_spitter', screamer: 'z_screamer', bloater: 'z_bloater', riot: 'z_riot', brute: 'z_brute', crawler: 'z_crawler', proctor: 'z_proctor' } as const;
 const GUARD = 's_guard';
+/** first names of the cast -> bodies in order of preference */
+const CAST: Record<string, string[]> = { Manjunath: [GUARD], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'] };
 
 export function lookColors(look: Look, _zombie: boolean): LookColors {
   const c = (h: string): THREE.Color => new THREE.Color(h);
   return { skin: c(look.skin), hair: c(look.hair), shirt: c(look.shirt), pants: c(look.pants), shoes: c(look.shoes), accessory: look.accessory ? c(look.accessory) : undefined, look };
 }
 
+const _grey = new THREE.Color();
 const rnd = (seed: number, k: number): number => { const x = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
 
 /** Clothes of the crowd: what students and staff wear, faded and dulled. */
@@ -36,6 +39,8 @@ const SHIRTS = ['#3d5f8f', '#8f3a34', '#b9b6a8', '#4a6b4e', '#a88540', '#5d4874'
 const PANTS = ['#2c3850', '#20252f', '#3f4854', '#5a5142', '#74664e', '#2a2a2b', '#475264', '#8a7d64'];
 const SHOES = ['#c9c6bd', '#1f1f20', '#5a4230', '#3c4a63', '#77706a'];
 const SKINS = ['#8d5a3b', '#a36a45', '#b77b52', '#7a4a2f', '#c68c62', '#6b3f28'];
+const PACKS = ['#23262b', '#2c3a52', '#4a4d50', '#5b2f2c', '#39492f', '#1f4a54', '#6b5a3e'];
+const LANYARDS = ['#c4571c', '#23407a', '#8c1f24', '#1d5a45', '#2a2a2c'];
 const HAIRS = ['#0d0b0a', '#14100d', '#1b1410', '#2b2320'];
 /** bodies whose clothes say who they were: these stay close to their own colours */
 const UNIFORM = new Set(['z_lab_m', 'z_lab_f', 'z_cook', 'z_spitter', 'z_riot', 'z_proctor', 'z_garden']);
@@ -64,20 +69,31 @@ export class GlbCharacterLibrary {
 
   has(key: string): boolean { return key === 'male' || key === 'female' || this.bodies.has(key); }
 
-  /** The body for a look: `seed` picks among the outfits of that sex; campus security wears the guard's uniform. */
-  bodyForLook(look: Look, name = ''): Body {
-    if (name.startsWith('Manjunath') && this.bodies.has(GUARD)) return this.bodies.get(GUARD)!;
-    const l = [...PEOPLE[look.body], ...PEOPLE.male].filter((id) => this.bodies.has(id));
-    const own = l.filter((id) => (PEOPLE[look.body] as readonly string[]).includes(id));
-    const pick = own.length ? own : l;
-    return this.bodies.get(pick[Math.abs(Math.floor(look.seed ?? 0)) % pick.length])!;
+  /**
+   * The body for a look: `seed` picks among the outfits of that sex, the named cast keep their own (campus security wears
+   * the guard's uniform). Bodies in `taken` are avoided while there is another, so that a squad never shares one.
+   */
+  bodyForLook(look: Look, name = '', taken?: Set<string>): Body {
+    const has = (id: string): boolean => this.bodies.has(id), free = (id: string): boolean => !taken?.has(id);
+    const cast = CAST[name.split(' ')[0]]?.filter(has);
+    if (cast?.length) return this.bodies.get(cast.find(free) ?? cast[0])!;
+    const own = (PEOPLE[look.body] as readonly string[]).filter(has), l = own.length ? own : [...this.bodies.keys()].filter((id) => id.startsWith('s_'));
+    const at = Math.abs(Math.floor(look.seed ?? 0)) % l.length;
+    for (let i = 0; i < l.length; i++) { const id = l[(at + i) % l.length]; if (free(id)) return this.bodies.get(id)!; }
+    return this.bodies.get(l[at])!;
   }
 
   skinForLook(look: Look, guard = false): Skin {
     const s = newSkin();
     s.skin.set(look.skin); s.hair.set(look.hair); s.shirt.set(look.shirt); s.pants.set(look.pants); s.shoes.set(look.shoes);
+    s.skin.multiplyScalar(0.74); // the swatches are sRGB colours of a lit face
+    for (const c of [s.shirt, s.pants, s.shoes]) { const l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07; c.lerp(_grey.setRGB(l, l, l), 0.12).multiplyScalar(0.85); }
     s.hat.set(guard ? look.shirt : (look.accessory ?? look.pants));
     s.seed = ((look.seed ?? 0) * 0.137) % 1;
+    if (!guard) {
+      if (look.accessory) s.lanyard = new THREE.Color(look.accessory);
+      if (rnd(look.seed ?? 0, 3) < 0.6) s.pack = new THREE.Color(PACKS[Math.floor(rnd(look.seed ?? 0, 4) * PACKS.length)]);
+    }
     return s;
   }
 
@@ -109,6 +125,10 @@ export class GlbCharacterLibrary {
     s.wound = 0.35 + 0.65 * rnd(v, 94);
     s.infection = 0.78 + 0.22 * rnd(v, 95);
     s.eyes = 1;
+    if (z.type === 'walker' || z.type === 'runner') {
+      if (rnd(v, 96) < (own ? 0.05 : 0.3)) s.pack = new THREE.Color(pick(PACKS, 97)).multiplyScalar(0.7);
+      if (rnd(v, 98) < 0.45) s.lanyard = new THREE.Color(pick(LANYARDS, 99)).multiplyScalar(0.7);
+    } else if (z.type === 'proctor') s.lanyard = new THREE.Color('#8c1f24');
     switch (z.type) {
       case 'runner': s.blood += 0.12; s.infection *= 0.9; break;
       case 'spitter': s.eyes = 0.8; break;

@@ -4,7 +4,7 @@ import type { SurfaceKind } from '../core/Events';
 import type { QualityProfile } from '../core/Settings';
 import { StaticCollision } from '../sim/Collision';
 import { distToSegment, pointInPoly, polylineToStrip, rng, samplePolyline } from './geom';
-import { AREAS, BUILDINGS, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2 } from './layout';
+import { AREAS, BUILDINGS, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2 } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
 import { liftY } from './terrain';
@@ -1294,30 +1294,37 @@ class Dresser {
     const P = (s: number, d: number): V2 => [f.mid[0] + f.u[0] * s + f.n[0] * d, f.mid[1] + f.u[1] * s + f.n[1] * d];
     const inYaw = yawTo(f.n[0], f.n[1]);
     const acrossYaw = inYaw + HALF_PI; // barricade length across the approach
-    // scissor barricades in a loose, broken line ~11 m outside the gate
+    // the bus's way out stays open: `need` metres from its line (more on the footway side, where people walk beside it)
+    const clear = (x: number, z: number, need: number) => BUS_ROUTE.every((q, i) => !i || distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) > need);
+    // scissor barricades in a loose, broken line ~11 m outside the gate, dragged apart in the middle
     for (let s = -f.len / 2 - 2; s <= f.len / 2 + 3; s += 2.7) {
       const d = -10.5 - R() * 1.6;
       const [x, z] = P(s + (R() - 0.5) * 0.5, d);
       const fallen = R() < 0.4;
       const yaw = acrossYaw + (R() - 0.5) * (fallen ? 1.6 : 0.3);
+      if (!clear(x, z, 3.2)) continue;
       this.place('barricade', x, z, yaw, fallen
         ? { pitch: (R() < 0.5 ? -1 : 1) * (HALF_PI - 0.06), margin: 0.05, solid: { shape: 'rect', surface: 'metal', h: 0.4 } }
         : { margin: 0.05, solid: { shape: 'seg', surface: 'metal', h: 1.1, pad: 0.05 } });
     }
-    // a couple more knocked around by the horde, further out
-    for (let i = 0; i < 4; i++) {
-      const [x, z] = P((R() - 0.5) * 18, -16 - R() * 12);
+    // more of them along the kerb of the mural walkway (2026 videos), and a few knocked around by the horde further out
+    for (let i = 0; i < 5; i++) if (R() < 0.75) {
+      const x = g.a[0] + 13 + i * 3.1;
+      this.place('barricade', x, -124.0 - (x - 170) * 0.03 + 0.45, (R() - 0.5) * 0.12, { margin: 0.0, solid: { shape: 'seg', surface: 'metal', h: 1.1, pad: 0.05 } });
+    }
+    for (let i = 0; i < 9; i++) {
+      const [x, z] = P((R() - 0.5) * 18, -16 - R() * 18);
+      if (!clear(x, z, 3.4)) continue;
       this.place('barricade', x, z, R() * Math.PI * 2, { pitch: -HALF_PI + 0.06, margin: 0.1, solid: { shape: 'rect', surface: 'metal', h: 0.4 } });
     }
-    // autos waiting outside the gate (auto stand along the admission block) + one abandoned askew
-    const standYaw = inYaw; // nose toward the gate
-    for (let i = 0, n = 0; i < 8 && n < 3; i++) {
-      const [x, z] = P(f.len / 2 - 2.0 + (R() - 0.5) * 0.3, -19 - i * 3.6);
-      if (this.place('auto', x, z, standYaw + (R() - 0.5) * 0.18, { margin: 0.15, solid: { shape: 'rect', surface: 'metal' } })) n++;
+    // autos waiting on the paver strip along the service road, nose to tail, and one abandoned askew by the planter
+    for (let i = 0, n = 0; i < 7 && n < 3; i++) {
+      const x = 186.2 + i * 3.1, z = -138.2 + i * 2.1 + (R() - 0.5) * 0.3;
+      if (clear(x, z, 3.0) && this.place('auto', x, z, yawTo(-0.83, -0.56) + (R() - 0.5) * 0.18, { margin: 0.15, solid: { shape: 'rect', surface: 'metal' } })) n++;
     }
-    for (let i = 0; i < 8; i++) {
-      const [x, z] = P(-f.len / 2 - 4 - R() * 6, -14 - R() * 16);
-      if (this.place('auto', x, z, R() * Math.PI * 2, { margin: 0.2, solid: { shape: 'rect', surface: 'metal' } })) break;
+    for (let i = 0; i < 12; i++) {
+      const [x, z] = P(-f.len / 2 - 1.5 - R() * 5, -14 - R() * 9);
+      if (clear(x, z, 3.6) && this.place('auto', x, z, R() * Math.PI * 2, { margin: 0.2, solid: { shape: 'rect', surface: 'metal' } })) break;
     }
     // proper Namma Metro barrier panels on the ORR verge either side of the forecourt mouth (mouth left open)
     const gt = (f.mid[0] - ORR.origin[0]) * ORR.dir[0] + (f.mid[1] - ORR.origin[1]) * ORR.dir[1];

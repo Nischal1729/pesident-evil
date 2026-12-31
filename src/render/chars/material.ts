@@ -100,7 +100,7 @@ const VMAIN = /* glsl */ `
 {
   int reg = int(aRegion.x + 0.5);
   vec4 p6 = chParam(6), p7 = chParam(7);
-  vec4 tc = chParam(reg == 4 ? 5 : reg < 4 ? reg : 0);
+  vec4 tc = chParam(reg < 4 ? reg : reg == 4 ? 5 : reg == 8 ? 8 : reg == 9 ? 9 : 0);
   vec4 sk = chParam(4);
   vChTint = tc.rgb;
   vChSkin = sk.rgb;
@@ -113,8 +113,11 @@ const VMAIN = /* glsl */ `
 }
 `;
 
-/** Riot helmets are part of the mesh and folded away when they have been shot off. */
-const VHIDE = /* glsl */ `if (aRegion.x > 6.5 && chParam(6).z < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`;
+/** Riot helmets, backpacks and lanyards are part of the mesh and folded away when not worn. */
+const VHIDE = /* glsl */ `if (aRegion.x > 6.5) {
+  float worn = aRegion.x < 7.5 ? chParam(6).z : aRegion.x < 8.5 ? chParam(8).a : chParam(9).a;
+  if (worn < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`;
 
 const FPARS = /* glsl */ `
 uniform sampler2D uChMask;
@@ -144,7 +147,12 @@ chSkinM = chM.g;
 chWetBlood = 0.0;
 chEmit = vec3(0.0);
 chBump = vec3(0.0);
-vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + max(0.0, 1.0 - chM.r - chM.g));
+// what is neither cloth nor skin keeps its own colour (prints, buttons, badges); the small error of the packed mask must
+// not leak grey into black cloth or hair
+float chRest = smoothstep(0.10, 0.55, 1.0 - chM.r - chM.g);
+if (abs(vChFx3.x - 3.0) < 0.5) chRest = 0.0;
+chM.rg *= (1.0 - chRest) / max(0.02, chM.r + chM.g);
+vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + chRest);
 #ifdef CH_INFECTED
 {
   vec2 so = vChFx.x * vec2(0.373, 0.711);
@@ -167,13 +175,13 @@ vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + max(0.0, 1.0 -
   // ---- dirt: heavier low on the legs, on knees and hems, never uniform
   float low = smoothstep(0.75, 0.0, vChRest.y);
   float g = vChFx.y;
-  float dirt = smoothstep(0.95 - g * 0.75, 1.45 - g * 0.55, n1.r * 0.75 + n2.r * 0.45 + low * 0.45);
+  float dirt = smoothstep(0.95 - g * 0.75, 1.45 - g * 0.55, n1.r * 0.75 + n2.r * 0.45 + low * 0.45) * smoothstep(0.0, 0.12, g);
   chC = mix(chC, chC * vec3(0.40, 0.33, 0.25) + vec3(0.010, 0.0075, 0.0045), dirt * (eye ? 0.0 : 0.85));
   // ---- blood: a baked field (mouth, hands, bites, spatter) opened up by the amount, broken by noise.
   // It soaks: a wide brown stain, dark dried blood inside it, wet only where it is thickest
   vec4 n3 = texture2D( uChNoise, vMapUv * 15.0 + so );
   float f = chM.b + (n1.r - 0.5) * 0.36 + (n2.b - 0.35) * 0.22 + (n3.r - 0.5) * 0.20 + (n3.b - 0.3) * 0.10;
-  float th = 1.04 - vChFx.z, nb = eye ? 0.0 : 1.0;
+  float th = 1.04 - vChFx.z, nb = eye || vChFx.z <= 0.0 ? 0.0 : 1.0;
   float stain = smoothstep(th - 0.16, th + 0.10, f) * nb;
   float bl = smoothstep(th - 0.01, th + 0.16, f) * nb;
   float thick = smoothstep(th + 0.16, th + 0.50, f + (n3.g - 0.4) * 0.12) * nb;
@@ -188,14 +196,14 @@ vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + max(0.0, 1.0 -
   vec3 flesh = mix(vec3(0.10, 0.008, 0.009), vec3(0.30, 0.055, 0.045), n3.g * 0.7 + n2.g * 0.3) * (0.5 + 0.9 * n3.r);
   chC = mix(chC, flesh, w);
   chRough = mix(chRough, 0.27, w);
-  float h = (chM.b * 0.6 + n2.r * 0.35 + n3.r * 0.3) * w * 1.5 + bl * n3.r * 0.12 - vein * chM.g * 0.08;
+  float h = (chM.b * 0.6 + n2.r * 0.35 + n3.r * 0.3) * w * 1.5 + bl * n3.r * 0.12 - vein * chM.g * inf * 0.08;
   chBump = vec3(dFdx(h), dFdy(h), 0.0);
   // ---- clouded eyes that throw light back
   if (eye) {
     float iris = 1.0 - smoothstep(0.02, 0.20, dot(chT.rgb, vec3(0.333)));
-    chC = mix(vec3(0.42, 0.40, 0.32), vec3(0.20, 0.20, 0.17), iris * 0.8);
+    chC = mix(chC, mix(vec3(0.42, 0.40, 0.32), vec3(0.20, 0.20, 0.17), iris * 0.8), inf);
     chRough = 0.12;
-    chEmit += uChGlow * vChFx2.y * (0.10 + 0.90 * uChNight) * (0.55 + 0.45 * iris);
+    chEmit += uChGlow * inf * vChFx2.y * (0.10 + 0.90 * uChNight) * (0.55 + 0.45 * iris);
   }
   // ---- a shot-off head leaves a raw stump
   float st = smoothstep(0.25, 0.7, vChRest.w);
@@ -244,7 +252,7 @@ const FRIM = /* glsl */ `
   vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
   float sky = 0.45 + 0.55 * dot(normal, up);
   vec3 amb = irradiance * RECIPROCAL_PI;
-  reflectedLight.indirectDiffuse += amb * rim * (0.35 + 0.65 * sky) * (0.16 + diffuseColor.rgb * 1.3);
+  reflectedLight.indirectDiffuse += amb * rim * (0.35 + 0.65 * sky) * ((abs(vChFx3.x - 3.0) < 0.5 ? 0.012 : 0.05) + diffuseColor.rgb * 1.4);
   reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.10, 0.97, 0.92), chSkinM);
   #ifdef CH_INFECTED
   totalEmissiveRadiance += vec3(1.0, 0.28, 0.12) * vChFx2.w * uChHighlight * pow(1.0 - nv, 2.0);
@@ -272,7 +280,7 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
   if (b.alpha) m.side = THREE.DoubleSide;
   m.defines = { ...m.defines, CH_BONES: pool.bones };
   const glows = !!GLOW[b.id];
-  if (b.infected) m.defines.CH_INFECTED = 1;
+  m.defines.CH_INFECTED = 1; // everyone: people can be hurt and can turn
   if (glows) m.defines.CH_GLOW = 1;
   else if (b.alpha) m.defines.CH_ALPHA = 1;
   const own = { uPose: { value: pool.tex }, uChMask: { value: b.mask }, uChGlow: { value: new THREE.Color(GLOW[b.id] ?? '#d9c98a') } };
@@ -285,11 +293,12 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
     fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(chRough, 0.05, 1.0);');
     fs = fs.replace('#include <normal_fragment_maps>', FNORMAL);
     fs = fs.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += chEmit;\n#include <emissivemap_fragment>');
+    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (abs(vChFx3.x - 3.0) < 0.5 && chSkinM < 0.5) { material.specularColorBlended *= 0.45; material.specularF90 = 0.35; } // hair: dull at grazing angles\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= 0.4; material.specularF90 = 0.15; } // eyes: the lids keep most of the sky out`);
     fs = fs.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRIM}`);
     shader.fragmentShader = fs;
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => `character|${b.infected ? 'i' : 's'}|${b.alpha && !glows ? 'a' : ''}${glows ? 'g' : ''}|${pool.bones}`;
+  m.customProgramCacheKey = () => `character|${b.alpha && !glows ? 'a' : ''}${glows ? 'g' : ''}|${pool.bones}`;
   return m;
 }
 

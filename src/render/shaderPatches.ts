@@ -88,13 +88,11 @@ export function installShaderPatches(): void {
   if (parts.length >= 5) C.lights_fragment_begin = parts[0] + `if ( directLight.visible ) ${re}` + parts[1] + `if ( directLight.visible ) ${re}` + parts.slice(2).join(re);
   else console.warn('[shaders] lights_fragment_begin changed: light early-out not applied');
 
-  // ---- torch beam: bright core, soft body, a dim spill ring at the edge of the reflector
+  // ---- torch beam: bright core, wide body that fades out softly
   C.lights_pars_begin = C.lights_pars_begin.replace('return smoothstep( coneCosine, penumbraCosine, angleCosine );', `
 	float t = clamp( ( angleCosine - coneCosine ) / ( 1.0 - coneCosine ), 0.0, 1.0 );
-	float body = smoothstep( 0.0, 0.55, t );
-	float core = t * t * t; core *= core;
-	float ring = smoothstep( 0.02, 0.1, t ) * ( 1.0 - smoothstep( 0.1, 0.2, t ) );
-	return body * 0.3 + core * 0.9 + ring * 0.05;`);
+	float t2 = t * t, core = t2 * t2 * t2;
+	return t2 * ( 0.12 + 0.3 * t ) + core * 0.7;`);
 
   // ---- ambient: no diffuse PMREM lookup (one cube-UV fetch less per pixel)
   C.lights_fragment_maps = C.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '');

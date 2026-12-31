@@ -15,6 +15,7 @@ export type FacadeStyle =
   | 'library' // GJBC NW library tower: white plaster, punched strip windows
   | 'mrd' // MRD refurb: buff sandstone + frosted glass curtain + navy cornice
   | 'bblock' // B-Block: beige plaster, pilasters, near-square windows, pink-grey stone base
+  | 'bblockTop' // B-Block top storeys: the same walls with taller windows
   | 'bblockTower' // B-Block crest tower: buff stone, tiny square windows
   | 'fTower' // F-Block tower: terracotta render, deep windows paired with beige panels
   | 'fWing' // F-Block wings: cream with continuous balcony bands
@@ -46,6 +47,13 @@ export interface BuildingDef {
    * `skip` lists edge indices (edge i = poly[i] → poly[i+1]) whose wall is left out (internal party walls, openings).
    */
   shell?: { skip?: number[] };
+  /** Edges (see shell.skip) without sills, grilles, pipes and AC units: painted or hand-built faces. */
+  plain?: number[];
+  /**
+   * Hand-built outside (src/world/beShell.ts, fblock.ts, …): only the collision, the sign and the plan outline come from
+   * this entry; walls, bands and roof are drawn by the block's own builder (Campus.buildBuildings).
+   */
+  custom?: boolean;
 }
 
 export interface RoadDef { pts: V2[]; width: number; kind: 'asphalt' | 'paver'; kerb?: boolean; center?: boolean; median?: number; id?: string }
@@ -292,6 +300,20 @@ export const BE_LEVELS = { G: 0.45, F1: 3.95, F2: 7.45, top: 10.65 };
  * benches and two ≥ 2 m aisles; the footprint notch of `bblock` and the `bblock_core` cap use it.
  */
 export const BE_WING = 18.5;
+/**
+ * The outside of the BE block in its own frame (src/world/beShell.ts; reference/BE_NOTES.md §7: the 11th-floor plan
+ * board, the satellite roof and a camera fit of three 2026 frames). Outline: s0…s1 along the straight east face; the west
+ * side steps from depth dN (north part, up to sm0) to dM (middle, up to sm1) to dS (south wing). Storeys are `fh` tall:
+ * three in stone up to 3·fh, the balcony band at the 9th floor (band0…band1), roof slab `top`, parapet `par` with the
+ * cornice from `corn0`. The entrance tower projects to d = d0 above the portico deck (y0) with a portal `slot` wide.
+ */
+export const BE_SHELL = {
+  s0: -40, s1: 44.5, sm0: -10.1, sm1: 31.8, dN: 35.9, dM: 47.7, dS: 50.5,
+  fh: 3.8, band0: 33.25, band1: 35.0, corn0: 45.1, top: 46, par: 47.6,
+  tower: { s: 10.35, d0: -2.4, d1: 5.2, slot: 3.2, slotD: 3.6, y0: 11.0, head: 41.6, top: 54 },
+  /** Portico deck over the link road: underside, top, and its far edge (world x). */
+  deck: { y: 11.0, t: 1.0, x1: 2.6, z0: -149.4, z1: -169.6 },
+};
 
 // ---------------------------------------------------------------------------------------------
 // Buildings
@@ -396,42 +418,40 @@ export const BUILDINGS: BuildingDef[] = [
     poly: [[59.9, -139.3], [59.3, -136.4], [62.9, -136.1], [68.4, -135.7], [66.8, -131.8], [45.0, -126.0], [40.9, -137.6], [43.6, -141.0]],
     roof: { solar: true },
   },
-  // B-Block = "BE block" (reference/BE_NOTES.md). It has ONE centre: the buff-stone crest tower (deep slot, roof sign)
-  // stands over the main entrance on the east face, entrance axis z ≈ −159.5 (satellite + 2021/2026 tours). The
+  // B-Block = "BE block" (reference/BE_NOTES.md). Outline from the block's 11th-floor plan board and the satellite roof
+  // (BE_SHELL). The buff-stone entrance tower stands over the main door on the east face, entrance axis z ≈ −159.5. The
   // footprint is notched for the enterable core behind the entrance (lobby, atrium, G/1st/2nd-floor rooms, built in
-  // src/world/bblock.ts); bblock_tower and bblock_core cover the notch from BE_LEVELS.top up. The portico deck over the
-  // link road is a low slab on four columns (bblock.ts), not a full-height block.
+  // src/world/bblock.ts); bblock_core and bblock_tower cover the notch from BE_LEVELS.top up. Walls, bands and roof are
+  // hand-built (src/world/beShell.ts), so these entries only carry the collision and the plan.
   {
-    id: 'bblock', name: 'B-Block (BE block)', style: 'bblock', floors: 14, floorH: 3.5,
-    poly: [[-54.8, -177.2], [-41.0, -178.0], [-42.1, -195.0], [-12.8, -196.8], [-11.2, -171.4],
-      bePt(-9, 0), bePt(-9, 10), bePt(-BE_WING, 10), bePt(-BE_WING, 32), bePt(BE_WING, 32), bePt(BE_WING, 10), bePt(9, 10), bePt(9, 0),
-      [-7.6, -113.9], [-50.6, -111.2]],
-    roof: { solar: true, tanks: 4 },
-    sign: { text: 'BE BLOCK', sub: 'COMPUTER SCIENCE & ENGG', edge: 14, offset: 0.5, color: '#2f3a40' },
-  },
-  // the tower's deep portal-like recess runs up its east face to a solid stone head ~2 floors above the 10th-floor
-  // balcony band (key frames 1406 / 1928 / 0002), so the tower is a notched shaft plus a solid head
-  {
-    id: 'bblock_tower', name: 'B-Block crest tower (over the entrance)', style: 'bblockTower', floors: 9, floorH: 3.5, base: BE_LEVELS.top, top: 42, soffit: 'grey', roof: { parapet: 0 },
-    poly: [bePt(-9, -0.8), bePt(-2.5, -0.8), bePt(-2.5, 4), bePt(2.5, 4), bePt(2.5, -0.8), bePt(9, -0.8), bePt(9, 18), bePt(-9, 18)],
+    id: 'bblock', name: 'B-Block (BE block)', style: 'bblock', floors: 12, floorH: BE_SHELL.fh, top: BE_SHELL.top, custom: true, roof: { parapet: 1.6 },
+    poly: [bePt(BE_SHELL.s0, 0), bePt(-9, 0), bePt(-9, 10), bePt(-BE_WING, 10), bePt(-BE_WING, 32), bePt(BE_WING, 32), bePt(BE_WING, 10), bePt(9, 10), bePt(9, 0), bePt(BE_SHELL.s1, 0),
+      bePt(BE_SHELL.s1, BE_SHELL.dS), bePt(BE_SHELL.sm1, BE_SHELL.dS), bePt(BE_SHELL.sm1, BE_SHELL.dM), bePt(BE_SHELL.sm0, BE_SHELL.dM), bePt(BE_SHELL.sm0, BE_SHELL.dN), bePt(BE_SHELL.s0, BE_SHELL.dN)],
+    sign: { text: 'BE BLOCK', sub: 'COMPUTER SCIENCE & ENGG', edge: 9, offset: 0.5, color: '#2f3a40' },
   },
   {
-    id: 'bblock_tower_head', name: 'B-Block crest tower (solid head)', style: 'bblockTower', floors: 4, floorH: 3.5, base: 42, top: 57, soffit: 'grey',
-    poly: [bePt(-9, -0.8), bePt(9, -0.8), bePt(9, 18), bePt(-9, 18)],
+    id: 'bblock_tower', name: 'B-Block entrance tower', style: 'bblockTower', floors: 11, floorH: BE_SHELL.fh, base: BE_SHELL.top, top: BE_SHELL.tower.top, custom: true, roof: { parapet: 0 },
+    poly: [bePt(-BE_SHELL.tower.s, 0), bePt(BE_SHELL.tower.s, 0), bePt(BE_SHELL.tower.s, BE_SHELL.tower.d1), bePt(-BE_SHELL.tower.s, BE_SHELL.tower.d1)],
   },
   {
-    id: 'bblock_core', name: 'BE block (over the enterable core)', style: 'bblock', floors: 11, floorH: 3.5, base: BE_LEVELS.top, top: 50.15, soffit: 'grey', roof: { parapet: 0 },
-    poly: [bePt(-BE_WING, 10), bePt(-9, 10), bePt(-9, 18), bePt(9, 18), bePt(9, 10), bePt(BE_WING, 10), bePt(BE_WING, 32), bePt(-BE_WING, 32)],
+    id: 'bblock_core', name: 'BE block (over the enterable core)', style: 'bblock', floors: 9, floorH: BE_SHELL.fh, base: BE_LEVELS.top, top: BE_SHELL.top, custom: true, roof: { parapet: 0 },
+    poly: [bePt(-BE_WING, 10), bePt(-9, 10), bePt(-9, 0), bePt(9, 0), bePt(9, 10), bePt(BE_WING, 10), bePt(BE_WING, 32), bePt(-BE_WING, 32)],
   },
   // OSM "Admission Enquiry" (way 347418529), the white mural building the main gate's south pillar is built into. Its
   // ground floor is an enterable enquiry hall facing the entry walkway (src/world/admissionHall.ts): a walls-only shell
-  // whose front between x 158.2 and 170.2 is hand-built glazing; the three upper floors are a solid block on top.
+  // whose front between x 158.2 and 170.2 is hand-built glazing; solid blocks on top. Two heights (2026 videos): the
+  // tower with the blue mural stands about a storey above the gate portal, the long relief-mural wing outside the gate
+  // ends level with the portal's top.
   {
-    id: 'admission', name: 'Admission Enquiry (gate mural building)', style: 'admin', floors: 3, floorH: 3.5, base: 3.5, top: 14,
-    poly: admissionPoly(),
+    id: 'admission', name: 'Admission Enquiry (gate mural tower)', style: 'admin', floors: 2, floorH: 3.5, base: 3.5, top: 10.5, roof: { parapet: 0.6 }, plain: [0, 1, 4],
+    poly: [[156.2, -120.5], [158.2, -120.51], [170, -120.54], [170, -106.95], [156.2, -106.6]],
+  },
+  {
+    id: 'admission_e', name: 'Admission Enquiry (relief mural wing)', style: 'admin', floors: 1, floorH: 4.7, base: 3.5, top: 8.2, roof: { parapet: 0.4 }, plain: [0],
+    poly: [[170, -120.54], [184, -120.6], [184.1, -107.3], [170, -106.95]],
   },
   { id: 'admission_g', name: 'Admission Enquiry (ground floor)', style: 'admin', floors: 1, floorH: 3.5, top: 3.5, roof: { parapet: 0 }, shell: { skip: [1] }, poly: admissionPoly() },
-  { id: 'gate_annex', name: 'Gate mural wing (outside)', style: 'admin', floors: 3, floorH: 3.6, poly: [[184, -120.6], [200, -121.2], [200.1, -116.4], [184, -116.0]] },
+  { id: 'gate_annex', name: 'Gate mural wing (outside)', style: 'admin', floors: 2, floorH: 4.1, roof: { parapet: 0.4 }, plain: [0], poly: [[184, -120.6], [200, -121.2], [200.1, -116.4], [184, -116.0]] },
   { id: 'gate_annex2', name: 'Gate annex strip', style: 'admin', floors: 1, floorH: 4, poly: [[200, -121.2], [213.7, -121.8], [213.9, -116.7], [200.1, -116.4]] },
   // F-Block (Panini Block, OSM way 199315793): an L of beige open-corridor wings with terracotta blocks at the north end
   // (the 10-storey tower with the PES roof sign, a 3-storey terracotta podium in front of it) and at the elbow (an
@@ -483,12 +503,6 @@ export const BUILDINGS: BuildingDef[] = [
   {
     id: 'hostel_s', name: 'PES Boys Hostel — south block', style: 'hostel', floors: 3, floorH: 3.5, roof: { tanks: 2 },
     poly: [[44.8, 132.4], [53.9, 141.2], [66.3, 129.8], [57.2, 120.5]],
-  },
-  {
-    // just inside the main gate, west of the north pillar (MAIN_GATE_X − 9.5 … − 6), blue door facing the gate apron
-    id: 'cabin_gate', name: 'Security Cabin', style: 'admin', floors: 1, floorH: 2.8,
-    poly: [[154.5, -145.4], [158, -145.4], [158, -142], [154.5, -142]],
-    sign: { text: 'SECURITY', edge: 2, offset: 0.2, color: '#2d59a8' },
   },
   {
     id: 'cabin_west', name: 'West Gate Cabin', style: 'admin', floors: 1, floorH: 3,
@@ -560,44 +574,42 @@ export const MRD_DRUM = { center: mrdAt(-3.2, 24.4), radius: 5.0, base: 22.0, he
 
 // ---------------------------------------------------------------------------------------------
 // Gates (breakable). Zombies must break them; players can repair.
-// The main gate has two sliding leaves (IN = south lane, OUT = north lane) with a solid median island.
+// The main gate is one opening with two leaves under the portal: no island, booth or barrier in the middle.
 // ---------------------------------------------------------------------------------------------
 /**
  * x of the main-gate line. Google satellite (z20/z21 tiles, reference/frames/campus/gsat_gate*.jpg), the user's Google
  * Maps screenshot and the GJB tour (0:00–0:30: the pedestrian door in the south pillar opens onto the walkway along the
  * mural tower's north face) put the portal at the WEST end of the "Admission Enquiry" block, its south pillar merged
- * with the NE corner of the 4-storey mural tower (x ≈ 155–168). It was at x = 176 before (the OSM carriageway ends).
+ * with the mural building. The leaves close the portal's campus-side edge, 6 m behind its front.
  */
 export const MAIN_GATE_X = 164;
 const GX = MAIN_GATE_X;
 export const GATES: GateDef[] = [
-  { id: 'main', a: [GX, -141.25], b: [GX, -122.5], hp: 1500, activeFromWave: 1 },
+  { id: 'main', a: [GX, -133.6], b: [GX, -124.0], hp: 1500, activeFromWave: 1 },
   { id: 'west', a: [-72, -110.5], b: [-72, -96.5], hp: 900, activeFromWave: 4 },
 ];
 
 /**
- * The white portal of the main gate (§3.6): beam ≈26 m span, underside 8 m, top 10.6 m, 4 m thick (E–W).
- * Legacy fields (x, zN, zS, pillarW, pillarD, height, beamH) are kept for older callers.
+ * The white portal (gate walk of March 2026, monsoon tour 2026 0:19–0:24 / 19:10–19:52, GJB tour 0:06–0:33): a folded
+ * plate 6.2 m deep and only 0.8 m thick, top 8.6 m, from the mural building to a thin leg that stands on a low white
+ * building. The south pillar is a walk-through gate house (`pillar`), the opening for vehicles follows it (`opening`),
+ * then a guard room with a planter roof (`guard`) and the low building (`low`). Built by gate.ts.
  */
 export const MAIN_GATE_PORTAL = {
-  x: GX, zN: -143, zS: -120.5, pillarW: 3.5, pillarD: 4, height: 10.6, beamH: 2.6,
-  beamBottom: 8.0, beamThick: 4,
-  northPillar: { cx: GX, cz: -143, size: 3.5 },
-  southPillar: { cx: GX, cz: -120.5, size: 4 },
-  lanes: [
-    { id: 'in', z0: -130.75, z1: -122.5 },
-    { id: 'out', z0: -141.25, z1: -132.25 },
-  ],
-  median: { x0: GX - 5, x1: GX + 5, z0: -132.25, z1: -130.75 },
+  x: GX, x0: GX - 0.4, x1: GX + 5.8, zN: -144.6, zS: -120.5, height: 8.6, under: 7.8, leg: 0.8,
+  pillar: { z0: -124.0, z1: -120.5, boxX: GX + 6.15, boxZ: -123.72, boxH: 4.5 },
+  opening: { z0: -133.6, z1: -124.0 },
+  guard: { x0: GX + 0.1, x1: GX + 5.0, z0: -137.3, z1: -133.62, h: 2.6 },
+  low: { x0: GX - 1, x1: GX + 14, z0: -145.8, z1: -139.4, h: 3.6 },
 };
 
 // ---------------------------------------------------------------------------------------------
 // Compound walls (the play boundary). Gaps = gates.
 // ---------------------------------------------------------------------------------------------
 export const WALLS: WallDef[] = [
-  // along the Outer Ring Road: white plaster next to the gate (a short return from the north pillar to the ring-road
-  // line, which runs along the service road's inner edge), then rough-dressed granite blocks
-  { kind: 'plaster', height: 2.6, pts: [[GX, -144.6], [GX - 1, -151.61], [150, -158.8]] },
+  // along the Outer Ring Road: white plaster next to the gate (a short return from the low gate building to the
+  // ring-road line, which runs along the service road's inner edge), then rough-dressed granite blocks
+  { kind: 'plaster', height: 2.6, pts: [[GX, -145.7], [GX - 1, -151.61], [150, -158.8]] },
   { kind: 'stone', height: 2.5, pts: [[150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205]] },
   // west boundary (construction hoarding beyond), with the west gate gap on PES University Rd
   { kind: 'stone', height: 2.5, pts: [[-72, -205], [-72, -110.5]] },
@@ -622,21 +634,30 @@ export const LOW_WALLS: { a: V2; b: V2; height: number }[] = [
 // ---------------------------------------------------------------------------------------------
 export const ROADS: RoadDef[] = [
   // Entry road from the main gate, ~12 m, one undivided carriageway with black & white kerbs (2026 tour 0022 / 0530 /
-  // 1952 and the GJB tour show no lane divider or scooter rows inside the gate; buses park along the south kerb)
-  { id: 'entry', kind: 'asphalt', width: 12, kerb: true, pts: [[GX + 3, -131.9], [GX - 8, -131.6], [152, -131], [130, -128], [110, -125.4], [96, -124.2], [86, -123.6]] },
+  // 1952 and the GJB tour show no lane divider or scooter rows inside the gate; buses park along the south kerb). Its
+  // south kerb runs straight out of the gate pillar.
+  { id: 'entry', kind: 'asphalt', width: 12, kerb: true, pts: [[GX, -130.0], [GX - 5, -130.9], [150, -131], [130, -128], [110, -125.4], [96, -124.2], [86, -123.6]] },
   // PES University Rd: through the GJBC drive-through, along the covered plaza, between GJBC and B-Block, to the west gate
   { id: 'pes_univ_rd', kind: 'asphalt', width: 8, kerb: true, pts: PES_RD },
   // Loop road: MRD east entrance → round MRD and B-Block → back to PES University Rd
-  { id: 'mrd_loop', kind: 'asphalt', width: 6, kerb: true, pts: [[72, -121.7], [72, -133], [77.5, -144.7], [80, -149], [92.1, -171.8], [80.4, -179.1], [67.3, -186.3], [39.5, -199.5], [25, -204.4], [9.3, -206.1], [-3.5, -203.7], [-38.4, -198.8], [-49.3, -196.6], [-56.9, -177.8], [-61, -153.1], [-61, -116.2], [-60.2, -104.6]] },
+  { id: 'mrd_loop', kind: 'asphalt', width: 6, kerb: true, pts: [[72, -121.7], [72, -133], [77.5, -144.7], [80, -149], [92.1, -171.8], [80.4, -179.1], [67.3, -186.3], [39.5, -199.5], [25, -205], [9.3, -207.6], [-3.5, -207.6], [-38.4, -205.6], [-54, -202.6], [-62.6, -193], [-65.4, -177.8], [-65.4, -116.2], [-64.8, -104.6]] },
   // Link road between B-Block and MRD
-  { id: 'b_mrd_link', kind: 'asphalt', width: 6, kerb: true, pts: [[-3.5, -203.7], [-2, -160], [0.1, -111]] },
+  // (interrupted by the brick-paved drop-off under the BE block's portico, area be_dropoff)
+  { id: 'b_mrd_link', kind: 'asphalt', width: 6, kerb: true, pts: [[-3.5, -207.6], [-2.33, -170.3]] },
+  { id: 'b_mrd_link_s', kind: 'asphalt', width: 6, kerb: true, pts: [[-1.55, -148.9], [0.1, -111]] },
   // Bus drop-off lane into the GJBC east forecourt (buses park on the pavers by the colonnade)
-  { id: 'bus_bay', kind: 'asphalt', width: 7, pts: [[92, -119], [94.5, -106], [96, -94]] },
+  { id: 'bus_bay', kind: 'asphalt', width: 8, pts: [[98.4, -120], [97.2, -111], [96.6, -104], [96.8, -94]] },
   // Service road south of GJBC (F-Block, terraced garden, Pie R Cube)
   { id: 'south_service', kind: 'asphalt', width: 6, kerb: true, pts: [[103, 44], [98, 48], [88, 54], [74, 61], [67, 53], [57, 47], [45, 44], [30, 43], [21, 44]] },
   // Service road along the GJBC south-west edge (Tech Park, G-Block)
   { id: 'west_service', kind: 'asphalt', width: 6, kerb: true, pts: [[-71, 26.5], [-56, 24.8], [-43, 23.8], [-14, 21.8], [-6, 21.4]] },
 ];
+
+/**
+ * Way of the last bus: from the bay up the entry road and out through the middle of the main gate onto the Ring Road.
+ * Everything placed in the world keeps off it (tools/test/busroute.mjs checks ground and clearance).
+ */
+export const BUS_ROUTE: V2[] = [[98, -97], [98, -113], [98.4, -117.5], [100.6, -122], [105, -125.2], [112, -127], [128, -128.7], [140, -129.4], [152, -129.2], [160, -128.25], [168, -128.15], [178, -128.4], [190, -128.4], [204, -124.5]];
 
 /** Pedestrian paths (strips are also exported as paved AREAS). */
 export const PATHS: PathDef[] = [
@@ -673,8 +694,13 @@ export const AREAS: AreaDef[] = [
   // Open Air Theatre lawn
   // Open Air Theatre ground (paved; tiers, stage, terrace are geometry in src/world/oat.ts). Kind is not lawn any more.
   { id: 'oat_lawn', kind: 'concrete', poly: [[4.0, -120.5], [3.7, -149.7], [12.5, -150.2], [21.4, -146.4], [27.6, -138.6], [31.5, -123.6], [10.4, -121.3]] },
-  // lawn around B-block front
-  { id: 'bblock_lawn', kind: 'lawn', poly: [[-58, -150], [-54, -176], [-51, -113.5], [-58, -114]] },
+  // planted corner between the BE block's north part and the west road (its middle and south wing stand further out)
+  { id: 'bblock_lawn', kind: 'lawn', poly: [[-61.8, -171.5], [-60.4, -190], [-51.4, -199.2], [-48.9, -196.6], [-47.2, -168.6], [-59, -167.8]] },
+  // stone-paved strip along the BE block's west face (footpath) and round its north end
+  { id: 'bblock_west_walk', kind: 'paver', poly: [[-61.9, -168.6], [-59, -167.8], [-56.3, -111.6], [-61.9, -111.6]] },
+  { id: 'bblock_north_walk', kind: 'concrete', poly: [[-49.5, -199.6], [-48.9, -197.0], [-12.9, -199.2], [-6.9, -199.4], [-6.9, -203.6], [-38, -201.8]] },
+  // brick-paved drop-off between the BE entrance steps and the far kerb (2026 walk-through 3:49)
+  { id: 'be_dropoff', kind: 'greypaver', poly: [[-6.9, -170.4], [2.3, -170.4], [2.3, -148.8], [-5.4, -148.8]] },
   // drive apron east of B-Block along the link road (a raised walkway runs along the facade, bblock.ts; 2021 tour)
   { id: 'bblock_east_lawn', kind: 'concrete', poly: [[-6.5, -118], [-5.8, -148], [-8.5, -148], [-7.4, -118]] },
   { id: 'bblock_east_lawn_n', kind: 'concrete', poly: [[-5.9, -172], [-6.8, -195], [-10.4, -195], [-9.35, -172]] },
@@ -690,7 +716,7 @@ export const AREAS: AreaDef[] = [
   // food point apron
   { id: 'food_apron', kind: 'concrete', poly: [[121.5, -30], [133.4, -30], [133.4, -3], [121.5, -3]] },
   // outside forecourt (grey interlocking pavers) between the gate and the ORR service road
-  { id: 'gate_forecourt', kind: 'concrete', poly: [[GX, -150.6], [GX, -120.6], [184, -120.8], [214, -122], [216, -122.4], [216, -128.4], [196, -139], [182, -146.6], [172, -148.8]] },
+  { id: 'gate_forecourt', kind: 'concrete', poly: [[GX - 1, -151.4], [GX, -145.7], [GX, -120.6], [184, -120.8], [214, -122], [216, -122.4], [216, -128.4], [196, -139], [182, -146.6], [172, -148.8]] },
   // pedestrian path strips
   ...PATHS.map((p): AreaDef => ({ id: p.id, kind: p.surface === 'greypaver' ? 'greypaver' : p.surface === 'plaza' ? 'plaza' : 'paver', poly: pathPoly(p) })),
 ];
@@ -714,8 +740,8 @@ export const FOUNTAIN_POS: V2 = [13.5, 26.5];
  * pitch on a 0.69 m bag: 2 layers = 1.26 m, 4 layers = 2.40 m under the 2.62 / 2.72 m wall copings).
  */
 export const STEP_STACKS: { id: string; at: V2; in: V2; gap: number; layers: number[] }[] = [
-  { id: 'main_out', at: [GX, -137.9], in: [-1, 0], gap: 0.27, layers: [2] },
-  { id: 'main_in', at: [GX, -126.2], in: [-1, 0], gap: 0.27, layers: [2] },
+  { id: 'main_out', at: [GX, -132.6], in: [-1, 0], gap: 0.27, layers: [2] },
+  { id: 'main_in', at: [GX, -125.15], in: [-1, 0], gap: 0.27, layers: [2] },
   { id: 'west', at: [-72, -107.7], in: [1, 0], gap: 0.27, layers: [2] },
   { id: 'orr_plaster', at: [159.55, -153.89], in: [-0.4569, 0.8896], gap: 0.23, layers: [4, 2] },
   { id: 'orr_stone', at: [126.74, -170.43], in: [-0.4472, 0.8944], gap: 0.23, layers: [4, 2] },
@@ -752,7 +778,7 @@ export const STATIONS: StationDef[] = [
   { id: 'med_admission', kind: 'health', pos: [GX - 6.5, -122.3], cost: 400, label: 'First-aid kit' },
   // moved from the Quad (45.5, −78) into the enterable G-floor cafeteria; belongs back in the Quad's east arcade on L1 once levels land
   { id: 'med_court', kind: 'health', pos: [74.8, 4], cost: 400, label: 'First-aid kit' },
-  { id: 'buy_shotgun', kind: 'weapon', item: 'shotgun', pos: [GX - 4.5, -140.2], cost: 1200, label: 'Security locker — Shotgun' },
+  { id: 'buy_shotgun', kind: 'weapon', item: 'shotgun', pos: [GX - 1.9, -138.4], face: -Math.PI / 2, cost: 1200, label: 'Security locker — Shotgun' },
   { id: 'buy_smg', kind: 'weapon', item: 'smg', pos: [133, -24.5], cost: 1500, label: 'Canteen stash — SMG' },
   { id: 'buy_rifle', kind: 'weapon', item: 'rifle', pos: [50, -124.2], cost: 2500, label: 'NCC armoury — Rifle' },
   // inside the enterable interiors (`y` = the floor the player stands on; Props fits the prop within that storey)

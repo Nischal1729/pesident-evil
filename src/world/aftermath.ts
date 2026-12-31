@@ -6,12 +6,12 @@ import { addGroundDecal as floor, addWallDecal as wall } from './surfaces/stains
  * caught, dragged, or got away. Keep it sparse; loose props are placed elsewhere.
  */
 export function placeAftermath(): void {
-  // main gate: the barricade fire outside, a body dragged in past the booth, prints on the booth glass
-  floor('scorch', 173.4, -133.6, 4.2, 0.6);
+  // main gate: the barricade fire outside, a body dragged in through the leaves, prints on the gate house's steel door
+  floor('scorch', 176.4, -130.2, 4.2, 0.6);
   floor('drag', 164.2, -128.6, 4.6, Math.PI + 0.12); floor('pool', 166.9, -128.4, 1.3, 0.8);
   floor('steps', 157.2, -133.6, 3.1, Math.PI - 0.2);
-  wall('hand', 160.53, 1.42, -131.55, -1, 0, 0.23, 0.25); wall('handsmear', 160.53, 1.18, -131.12, -1, 0, 0.5, -0.12);
-  wall('drips', 163.1, 1.45, -122.5, 0, -1, 1.5);
+  wall('hand', 170.17, 1.42, -123.55, 1, 0, 0.23, 0.25); wall('handsmear', 170.17, 1.18, -121.78, 1, 0, 0.5, -0.12);
+  wall('drips', 166.0, 0.75, -124.02, 0, -1, 1.2);
   // entry road: a bus braked hard, a burnt patch, one more trail that stops at the kerb
   floor('tyre', 143.5, -128.4, 7.5, Math.PI + 0.09, { aspect: 0.16, alpha: 0.75 }); floor('tyre', 143.7, -130.5, 7.5, Math.PI + 0.09, { aspect: 0.16, alpha: 0.75 });
   floor('scorch', 129.5, -130.6, 3.4, 2.1);

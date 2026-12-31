@@ -1,5 +1,6 @@
 import type { V3 } from '../shared';
 import { TERRAIN, mrdAt } from '../../world/layout';
+import { CAMPAIGN_SPOTS } from './spots';
 
 /**
  * Cutscenes as plain data: shots, who is in them and when lines are spoken. The simulation keeps the clock (so everybody
@@ -39,12 +40,16 @@ export interface ShotDef {
   fog?: number;
   /** clean bright air: the campus before anything went wrong */
   morning?: boolean;
+  /** none of the wreckage of the day after is there yet */
+  tidy?: boolean;
   cast?: CastDef[];
   props?: PropDef[];
   title?: [string, string];
   news?: { head: string; sub: string; tag: string };
   /** hand-held shake, 0..1 */
   shake?: number;
+  /** film light on whoever the camera looks at: a warm one from the side and a cold one from behind (candela) */
+  key?: number;
   /** focus distance in metres */
   focus?: number;
   /** fade from / to black in seconds */
@@ -90,6 +95,15 @@ const stall: PropDef[] = [
   { kit: 'dress', item: 'carton', at: [104.2, 0, -65.1], yaw: 0.1 },
 ];
 
+/** The hall before anybody forgot anything: every candidate at a desk, a free can on most of them. */
+const files = (): { at: V3; i: number }[] => CAMPAIGN_SPOTS.exam.map(([x, z], i) => ({ at: [x, 0.08, z] as V3, i })).filter(({ i }) => i % 7 > 0 && i % 7 < 6);
+const FX = -Math.sin(CAMPAIGN_SPOTS.examFace), FZ = -Math.cos(CAMPAIGN_SPOTS.examFace);
+const sitters = (): CastDef[] => files().map(({ at, i }): CastDef => ({ body: i % 5 === 1 || i % 7 === 3 ? 'f' : 'm', at, yaw: CAMPAIGN_SPOTS.examFace + Math.PI, clip: 'desk', t0: i * 1.37, shirt: SHIRTS[(i * 3) % SHIRTS.length] }));
+const desks = (): PropDef[] => files().flatMap(({ at, i }): PropDef[] => {
+  const yaw = CAMPAIGN_SPOTS.examFace + Math.PI, x = at[0] + FX * 0.52, z = at[2] + FZ * 0.52;
+  return [{ kit: 'room', item: 'chair', at, yaw: yaw + 0.04 * Math.sin(i * 7) }, { kit: 'room', item: 'desk_exam', at: [x, 0.08, z], yaw: yaw + Math.PI }, ...(i % 3 ? [{ kit: 'dress', item: 'can', at: [x + FZ * 0.42, 0.85, z - FX * 0.42] as V3, yaw: i } as PropDef] : [])];
+});
+
 export const SCENES: Record<string, SceneDef> = {
   intro: {
     shots: [
@@ -105,19 +119,19 @@ export const SCENES: Record<string, SceneDef> = {
           ...[0, 1, 2, 3, 4].map((i): CastDef => ({ body: i % 2 ? 'f' : 'm', at: [107.8 + i * 0.95, 0, -62.2 - i * 0.35], yaw: -Math.PI / 2 + (i % 3 - 1) * 0.3, shirt: SHIRTS[i + 2], t0: i * 2.1, can: i === 0 })),
           ...group(3, [109.4, 0, -58.8], 0.75, 0.9, { can: true }), ...walkers(5, [117, 0, -78], [115, 0, -44], 3, 7),
         ] },
-      { d: 8.6, a: { p: [112.1, 1.62, -69.6], l: [110, 1.5, -66.9], f: 30 }, b: { p: [111.8, 1.6, -69.2], l: [109.9, 1.5, -66.9], f: 30 }, tod: 0, morning: true, focus: 3.3, props: stall,
+      { d: 9.6, a: { p: [112.1, 1.62, -69.6], l: [110, 1.5, -66.9], f: 30 }, b: { p: [111.8, 1.6, -69.2], l: [109.9, 1.5, -66.9], f: 30 }, tod: 0, morning: true, focus: 3.3, props: stall,
         cast: [{ body: 'rahul', at: [109.5, 0, -67.1], yaw: 2.2 }, { body: 'ananya', at: [110.5, 0, -66.6], yaw: 2.9, can: true }, ...walkers(5, [104, 0, -60], [114, 0, -44], 5, 31), ...group(3, [106, 0, -57], 0.8, 0.3, { can: true })] },
-      { d: 7, a: { p: aud(-4.5, 54.4, 1.35), l: aud(-8.4, 61, 2.35), f: 40 }, b: { p: aud(-5.2, 54.8, 1.35), l: aud(-8.2, 61, 2.4), f: 34 }, tod: 0.05, focus: 7, title: ['11:20 AM', 'MRD auditorium. Internal assessment.'],
-        cast: [{ body: 'z_proctor', at: aud(-11.4, 60.8), to: aud(-7.2, 60.6), speed: 0.6, infected: 0, clip: 'walkM', can: true }],
-        props: [{ kit: 'dress', item: 'carton_open', at: aud(-6.6, 60), yaw: 0.4 }, { kit: 'dress', item: 'can', at: aud(-6.2, 59.2), yaw: 1 }, { kit: 'dress', item: 'can', at: aud(-6.9, 59.1), yaw: 2, tilt: 1.57 }, { kit: 'dress', item: 'carton', at: aud(-6.1, 60.7), yaw: 0.2 }] },
-      { d: 8.4, a: { p: [33, Q + 1.65, -47], l: [37, Q + 0.9, -52], f: 48 }, b: { p: [34, Q + 1.4, -48.4], l: [37.4, Q + 0.6, -52.4], f: 42 }, tod: 0.03, shake: 0.55, title: ['11:52 AM', ''],
+      { d: 7, a: { p: aud(-5.7, 43.4, 1.75), l: aud(-5.1, 58, 1.3), f: 42 }, b: { p: aud(-5.6, 45, 1.6), l: aud(-5.2, 58, 1.35), f: 40 }, tod: 0.05, power: 1, tidy: true, key: 26, focus: 7.5, title: ['11:20 AM', 'MRD auditorium. Internal assessment.'],
+        cast: [{ body: 'z_proctor', at: aud(-5.2, 58.6, 0.1), to: aud(-5.2, 50.6, 0.1), speed: 0.75, infected: 0, clip: 'walkM' }, ...sitters()],
+        props: desks() },
+      { d: 8.4, a: { p: [33, Q + 1.65, -47], l: [37, Q + 0.9, -52], f: 48 }, b: { p: [34, Q + 1.4, -48.4], l: [37.4, Q + 0.6, -52.4], f: 42 }, tod: 0.03, tidy: true, shake: 0.55, title: ['11:52 AM', ''],
         cast: [
           { body: 'm', at: [37.4, Q, -52.4], yaw: -2.4, shirt: '#d9b04a', clip: 'deathBack', t0: 1.5, before: 'zIdleB', can: true }, { body: 'f', at: [39.6, Q, -54.4], yaw: -1.9, shirt: '#3d6ea8', clip: 'deathBack', t0: 5.6, before: 'zIdleA' },
           ...group(4, [37.4, Q, -52.4], 2.4, 0.55), ...walkers(6, [46, Q, -70], [38.6, Q, -54], 5, 44, { speed: 2.4, clip: 'runM' }),
         ] },
-      { d: 10.5, a: { p: [120, 44, -186], l: [170, 3, -136], f: 36 }, b: { p: [128, 41, -186], l: [172, 3, -138], f: 32 }, tod: 0.06, shake: 0.12,
+      { d: 10.5, a: { p: [138, 33, -118], l: [178, 3, -143], f: 40 }, b: { p: [143, 31, -121], l: [181, 3, -145], f: 36 }, tod: 0.06, shake: 0.12,
         news: { tag: 'LIVE', head: 'Students collapse at colleges across the city', sub: 'Police link cases to free drink "Smriti Plus". 41 campuses affected.' },
-        cast: [...walkers(12, [172, H, -131], [196, H, -160], 14, 61, { speed: 3.1, clip: 'runM' }), ...walkers(9, [166, H, -131], [192, H, -152], 12, 83, { speed: 2.6, clip: 'zRunB', infected: 0.8, body: 'z_tee' })] },
+        cast: [...walkers(18, [180, H, -134], [206, H, -160], 16, 61, { speed: 3.1, clip: 'runM' }), ...walkers(14, [174, H, -128], [202, H, -152], 14, 83, { speed: 2.6, clip: 'zRunB', infected: 0.8, body: 'z_tee' })] },
       { d: 7.4, a: { p: [181, H + 1.6, -140], l: [167, H + 1.4, -131], f: 58 }, b: { p: [184.5, H + 1.3, -143], l: [168, H + 1.3, -131], f: 62 }, tod: 0.07, shake: 1, cut: true,
         news: { tag: 'VIEWER VIDEO', head: '"They got up again"', sub: 'Stay indoors. Do not approach anyone who is confused or thirsty.' },
         cast: [...walkers(4, [170, H, -132], [188, H, -147], 3, 101, { speed: 3.4, clip: 'runM' }),
@@ -129,7 +143,8 @@ export const SCENES: Record<string, SceneDef> = {
           { kit: 'dress', item: 'shoe', at: [110, 0, -54.6], yaw: 0.8 }, { kit: 'dress', item: 'cans', at: [107.8, 0, -59.4] }, { kit: 'dress', item: 'can', at: [110.4, 0, -53.4], yaw: 0.5, tilt: 1.57 }, { kit: 'dress', item: 'carton_open', at: [108.2, 0, -61.6], yaw: 1.1 }, { kit: 'dress', item: 'standee', at: [107.6, 0.1, -58.6], yaw: 1.2, tilt: 1.5 }] },
       { d: 5.5, a: { p: [116, H + 9, -121], l: [160, H + 2, -131], f: 50 }, b: { p: [122, H + 3.4, -124], l: [160, H + 2.4, -131], f: 58 }, tod: 0.05, world: true, fade: [0, 0.7] },
     ],
-    lines: [[1, 'in_morning'], [9.6, 'in_fest'], [16.6, 'pa_jingle'], [24, 'in_free'], [25.3, 'in_exactly'], [28, 'in_label'], [33, 'in_exam'], [40.6, 'in_faint'], [48.4, 'in_news1'], [58.8, 'in_news2'], [67, 'in_lock'], [74, 'in_six']],
+    lines: [[1, 'in_morning'], [9.9, 'in_fest'], [16.6, 'pa_jingle'], [24.6, 'in_free'], [26.6, 'in_label'], [29.6, 'in_sip'], [34.4, 'in_exam'], [41, 'in_late'], [44.8, 'in_ten'],
+      [48.9, 'in_news1'], [59.7, 'in_news2'], [67.2, 'in_lock'], [70.2, 'in_sense'], [75, 'in_new']],
   },
   gatefall: {
     live: true,
@@ -137,33 +152,44 @@ export const SCENES: Record<string, SceneDef> = {
       { d: 3, a: { p: [172, H + 5.5, -142], l: [160, H + 0.8, -131], f: 50 }, b: { p: [169, H + 4.6, -140], l: [158, H + 0.8, -130.5], f: 50 }, world: true, shake: 0.7 }],
     lines: [[0.9, 'c1_fall']],
   },
-  power: {
+  // the mains are back; at 3.4 s the college bell rings
+  bell: {
     live: true,
-    shots: [{ d: 7, a: { p: [150, 44, -4], l: [66, 8, -70], f: 45 }, b: { p: [143, 40, -14], l: [62, 8, -78], f: 45 }, world: true }],
-    lines: [[3, 'c2_on']],
+    shots: [{ d: 4.6, a: { p: [121.5, 9.5, -88], l: [105, 0.4, -54], f: 44 }, b: { p: [120.5, 8.4, -85], l: [105, 0.6, -54], f: 42 }, world: true },
+      { d: 6.4, a: { p: [112, 1.5, -46], l: [104, 1.3, -62], f: 46 }, b: { p: [111, 1.6, -44], l: [101, 1.5, -64], f: 46 }, world: true, focus: 12 }],
+    lines: [[5, 'bell_why'], [7.2, 'bell_class']],
+  },
+  booth: {
+    shots: [{ d: 6.2, a: { p: aud(-5.6, 62.6, 2.55), l: aud(-3.6, 65.2, 2.35), f: 42 }, b: { p: aud(-5.3, 62.9, 2.55), l: aud(-3.6, 65.2, 2.38), f: 38 }, tod: 0.95, power: 1, key: 7, focus: 3.2, fade: [0.5, 0], cast: [{ body: 'meera', at: aud(-3.6, 65.2), yaw: 0.4 }] },
+      { d: 6.4, a: { p: aud(-4.4, 63.9, 2.5), l: aud(-3.6, 65.2, 2.48), f: 30 }, b: { p: aud(-4.3, 64, 2.5), l: aud(-3.6, 65.2, 2.5), f: 27 }, tod: 0.95, power: 1, key: 3.2, focus: 1.5, cast: [{ body: 'meera', at: aud(-3.6, 65.2), yaw: 0.4 }] },
+      { d: 3, a: { p: aud(-5, 62, 2.4), l: aud(-3.6, 65.2, 2.4) }, black: true, tod: 0.95 },
+      { d: 6.6, a: { p: aud(-4.5, 63.5, 2.3), l: aud(-3.6, 65.2, 2.4), f: 34 }, b: { p: aud(-4.8, 63.2, 2.4), l: aud(-3.6, 65.2, 2.42), f: 34 }, tod: 0.95, power: 1, key: 4.5, focus: 1.9, fade: [1.2, 0.6], cast: [{ body: 'meera', at: aud(-3.6, 65.2), yaw: 0.4 }] }],
+    lines: [[0.9, 'booth_who'], [6.8, 'booth_show'], [17.2, 'booth_back']],
   },
   proctor: {
     live: true,
-    shots: [{ d: 2.6, a: { p: [1.4, 0.4, 3.6], l: [0, 1.4, 0], f: 40 }, b: { p: [1.1, 0.45, 3.2], l: [0, 1.6, 0], f: 36 }, rel: 'boss', world: true, shake: 0.25 },
-      { d: 3, a: { p: [-0.9, 2.15, 2], l: [0, 2.05, 0], f: 32 }, b: { p: [-0.7, 2.1, 1.7], l: [0, 2.08, 0], f: 30 }, rel: 'boss', world: true, shake: 0.2 }],
-    lines: [[0.4, 'air_proctor'], [3.2, 'air_who']],
+    shots: [{ d: 2.6, a: { p: [1.4, 0.4, 3.6], l: [0, 1.4, 0], f: 40 }, b: { p: [1.1, 0.45, 3.2], l: [0, 1.6, 0], f: 36 }, rel: 'boss', world: true, key: 9, shake: 0.25 },
+      { d: 3, a: { p: [-0.9, 2.15, 2], l: [0, 2.05, 0], f: 32 }, b: { p: [-0.7, 2.1, 1.7], l: [0, 2.08, 0], f: 30 }, rel: 'boss', world: true, key: 4.5, shake: 0.2 }],
+    lines: [[0.4, 'air_proctor']],
   },
   showdown: {
     live: true,
     shots: [{ d: 3.6, a: { p: [37, Q + 9, -20], l: [37, Q + 1, -56], f: 46 }, b: { p: [37, Q + 5, -28], l: [37, Q + 1.4, -56], f: 40 }, world: true },
-      { d: 3, a: { p: [1.6, 0.5, 3], l: [0, 1.7, 0], f: 38 }, b: { p: [1.2, 0.5, 2.5], l: [0, 1.8, 0], f: 34 }, rel: 'boss', world: true, shake: 0.2 }],
+      { d: 3, a: { p: [1.6, 0.5, 3], l: [0, 1.7, 0], f: 38 }, b: { p: [1.2, 0.5, 2.5], l: [0, 1.8, 0], f: 34 }, rel: 'boss', world: true, key: 8, shake: 0.2 }],
     lines: [[0.6, 'c4_bags']],
   },
   bossdown: {
     live: true,
-    shots: [{ d: 5.5, a: { p: [3.2, 1.2, 4], l: [0, 0.7, 0], f: 44 }, b: { p: [-1.4, 2.6, 4.6], l: [0, 0.4, 0], f: 40 }, rel: 'boss', world: true }],
-    lines: [[1.2, 'c4_dead'], [4.2, 'c4_rahul']],
+    shots: [{ d: 4.2, a: { p: [2.6, 1.0, 3.4], l: [0, 0.95, 0], f: 40 }, b: { p: [2.2, 1.0, 3.0], l: [0, 0.85, 0], f: 36 }, rel: 'boss', world: true, key: 10 },
+      { d: 6.2, a: { p: [-1.6, 1.5, 5.4], l: [0, 0.6, 0], f: 40 }, b: { p: [-3.4, 4.6, 9.5], l: [0, 0.4, 0], f: 40 }, rel: 'boss', world: true, key: 16 }],
+    lines: [[0.9, 'pr_end'], [4.8, 'c4_sat'], [6.8, 'c4_told']],
   },
+  // open-ended: the register is read over it
   finale: {
     live: true,
-    shots: [{ d: 5.5, a: { p: [186, H + 3, -146], l: [160, H + 2.2, -132], f: 44 }, b: { p: [190, H + 3.4, -143], l: [172, H + 2, -134], f: 44 }, world: true },
-      { d: 10, a: { p: [150, 30, -150], l: [196, 6, -136], f: 44 }, b: { p: [128, 46, -158], l: [190, 10, -140], f: 44 }, world: true, fade: [0, 1.6] }],
-    lines: [[1, 'end_meera'], [10.4, 'end_rahul'], [13, 'end_bus']],
+    shots: [{ d: 7, a: { p: [186, H + 2.4, -147], l: [172, H + 1.8, -136], f: 40 }, b: { p: [188, H + 2.6, -145], l: [173, H + 1.8, -136.5], f: 38 }, world: true, fade: [0.8, 0] },
+      { d: 60, a: { p: [150, 30, -150], l: [196, 6, -136], f: 44 }, b: { p: [122, 52, -162], l: [190, 12, -140], f: 44 }, world: true }],
+    lines: [],
   },
 };
 export const sceneLength = (id: string): number => SCENES[id]?.shots.reduce((n, s) => n + s.d, 0) ?? 0;

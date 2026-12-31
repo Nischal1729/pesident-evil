@@ -6,7 +6,8 @@ import { GeoBuffer } from './buildings';
 import { normalizeWinding } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { chairAt, paperAt } from './dressing/furniture';
-import { BE_FRAME, BE_LEVELS, BE_WING, bePt, type V2 } from './layout';
+import { buildBEBridge } from './beShell';
+import { BE_FRAME, BE_LEVELS, BE_SHELL, BE_WING, bePt, type V2 } from './layout';
 import { pottedPlant, quad3, type P3 } from './shapes';
 import type { SignUVs } from './signs';
 
@@ -29,9 +30,6 @@ import type { SignUVs } from './signs';
  *    way it physically is (floors and slabs as prisms, flights as segmented ramps), so the nav graph links it all.
  *    The interior renders as one distance-culled LOD group (one mesh per shared material, no shadow casting).
  */
-
-/** The un-notched OSM outline (cornice / balcony bands run round it). */
-const BBLOCK_OSM: V2[] = [[-54.8, -177.2], [-41.0, -178.0], [-42.1, -195.0], [-12.8, -196.8], [-11.2, -171.4], [-7.6, -113.9], [-50.6, -111.2]];
 
 // ------------------------------------------------------------------------------------------------ frame helpers
 const S = BE_FRAME.s, D = BE_FRAME.d;
@@ -94,7 +92,8 @@ const SLAB = 0.3;
 /** Visual ceiling per floor (the 2nd floor has a false ceiling under the solid block above). */
 const CEIL = [L.F1 - SLAB, L.F2 - SLAB, L.top - 0.2];
 const HEAD = 2.4; // doorway head height above the floor
-const TOWER = { s: 9, d0: -0.8, slot: 2.5, slotD: 4, head: 42 };
+/** The entrance bay under the tower: half-width and the plane of its stone (slightly behind the facade, 2026 frame 3:52). */
+const TOWER = { s: BE_SHELL.tower.s, d0: 0.25 };
 const LOBBY = { s: 6, glass: 0.6, d1: 10 };
 const MEZZ = 7.2; // front edge of the 1st/2nd-floor galleries over the lobby (they run back to d = 10)
 const LC = { s: 3.4, d0: 10, d1: 12.6 }; // lift core behind the lobby
@@ -120,79 +119,20 @@ const C = {
 };
 
 export function buildBBlockBits(kit: WorldKit, signs: SignUVs): void {
-  const dark = col('#3b3f44');
-  // two dark steel Warren-truss skybridges to the GJBC library, stacked at one x (+14 m and +32 m; key frames 1352 /
-  // 1406 show both at the same distance and span)
-  const bridge = (x: number, zS: number, zN: number, y: number) => {
-    const w = 3, h = 3.5;
-    const b = kit.buf('metal', x, (zS + zN) / 2);
-    kit.box('glass', x, y + h / 2, (zS + zN) / 2, w - 0.3, h - 0.4, zS - zN, 0, col('#46525c'));
-    kit.box('metal', x, y + 0.15, (zS + zN) / 2, w, 0.3, zS - zN, 0, dark);
-    kit.box('metal', x, y + h - 0.1, (zS + zN) / 2, w, 0.2, zS - zN, 0, dark);
-    for (const s of [-1, 1]) {
-      const xs = x + (s * w) / 2;
-      b.beam([xs, y + 0.2, zS], [xs, y + 0.2, zN], 0.22, 0.3, dark);
-      b.beam([xs, y + h - 0.15, zS], [xs, y + h - 0.15, zN], 0.22, 0.3, dark);
-      const n = 5;
-      for (let k = 0; k < n; k++) {
-        const za = zS + ((zN - zS) * k) / n, zb = zS + ((zN - zS) * (k + 1)) / n;
-        const up = k % 2 === 0;
-        b.beam([xs, up ? y + 0.2 : y + h - 0.15, za], [xs, up ? y + h - 0.15 : y + 0.2, zb], 0.16, 0.16, dark);
-        b.beam([xs, y + 0.2, za], [xs, y + h - 0.15, za], 0.14, 0.14, dark);
-      }
-    }
-    kit.collision.addPolygon([[x - w / 2, zN], [x + w / 2, zN], [x + w / 2, zS], [x - w / 2, zS]], h, 'metal', 'bridge', y);
-  };
-  bridge(-42, -101.0, -112.0, 14);
-  bridge(-42, -101.0, -112.0, 32);
+  // two open steel truss footbridges to the GJBC library: at the head of the stone base and at the 9th-floor balcony
+  // (camera fit of the 14:02 frame: both land about 33 m along the south face)
+  const bx0 = P(BE_SHELL.s1, 32.5), zN = bx0[1] + 0.1;
+  buildBEBridge(kit, bx0[0], -101.0, zN, 2 * BE_SHELL.fh + 0.7);
+  buildBEBridge(kit, bx0[0], -101.0, zN, 9 * BE_SHELL.fh + 0.4);
 
-  // crest sign on the tower roof: white box, orange PES logo + red Kannada on both long faces, bridging the slot
+  // crest sign on the tower roof: a long white box standing behind the coping, orange logo + red Kannada on both faces
   {
-    const q = P(0, 1.3), top = 57 + 1.1;
-    const b = kit.buf('plaster', q[0], q[1]);
-    bx(b, -4.7, 4.7, 0.2, 2.4, top, top + 3.4, col('#fbfbf8'), 0.5);
-    const f = P(0, 0.18), r = P(0, 2.42);
-    kit.signQuad(signs.bblockCrest, f[0], top + 1.7, f[1], 9.2, 3.1, -D[0], -D[1], true);
-    kit.signQuad(signs.bblockCrest, r[0], top + 1.7, r[1], 9.2, 3.1, D[0], D[1], true);
-    for (const s of [-3.8, 3.8]) bx(kit.buf('metal', q[0], q[1]), s - 0.15, s + 0.15, 0.9, 1.7, 57, top, col('#555a60'));
-  }
-
-  // projecting cornice at the top, balcony band + railing at the 10th floor, stone band over the 2-storey base.
-  // On the east face they stop at the tower (it rises through them) and the base band stops at the entrance piers.
-  const p = normalizeWinding(BBLOCK_OSM);
-  const n = p.length;
-  const dirOf = (i: number): V2 => { const a = p[i], c = p[(i + 1) % n], l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [(c[0] - a[0]) / l, (c[1] - a[1]) / l]; };
-  const corner = (i: number, j: number) => { const u = dirOf(i), v = dirOf(j); return Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.02; }; // a real corner between edges i and j
-  for (let i = 0; i < n; i++) {
-    const a = p[i], c = p[(i + 1) % n];
-    const dx = c[0] - a[0], dz = c[1] - a[1], len = Math.hypot(dx, dz);
-    const ux = dx / len, uz = dz / len;
-    const nx = -dz / len, nz = dx / len;
-    const rot = Math.atan2(-dz, dx);
-    // on the east facade the bands stop at the tower's sides (s = ±TOWER.s)
-    const sa = (a[0] - BE_FRAME.origin[0]) * S[0] + (a[1] - BE_FRAME.origin[1]) * S[1];
-    const sc = (c[0] - BE_FRAME.origin[0]) * S[0] + (c[1] - BE_FRAME.origin[1]) * S[1];
-    const east = Math.abs(ux * S[0] + uz * S[1]) > 0.999 && Math.abs((a[0] - BE_FRAME.origin[0]) * D[0] + (a[1] - BE_FRAME.origin[1]) * D[1]) < 0.3;
-    const runs: [number, number][] = [];
-    if (east) {
-      const dir = sc > sa ? 1 : -1;
-      const toT = (s: number) => (s - sa) * dir; // metres along the edge from a
-      const cut0 = toT(dir > 0 ? -TOWER.s : TOWER.s), cut1 = toT(dir > 0 ? TOWER.s : -TOWER.s);
-      if (cut0 > 0) runs.push([0, Math.min(len, cut0)]);
-      if (cut1 < len) runs.push([Math.max(0, cut1), len]);
-    } else runs.push([0, len]);
-    const extA = corner((i + n - 1) % n, i), extC = corner(i, (i + 1) % n);
-    for (const [t0, t1] of runs) {
-      if (t1 - t0 < 0.2) continue;
-      for (const [y, d, t, colr] of [[49.1, 0.9, 0.5, col('#e2d6c4')], [35.2, 1.3, 0.3, col('#dccfbc')], [7.1, 0.4, 0.3, col('#9e8b7c')]] as [number, number, number, THREE.Color][]) {
-        // overlap the neighbouring band only round real corners (a collinear joint would z-fight)
-        const e0 = t0 - (t0 === 0 && extA ? d / 2 : 0), e1 = t1 + (t1 === len && extC ? d / 2 : 0);
-        const m = (e0 + e1) / 2;
-        kit.box('stone', a[0] + ux * m + nx * d / 2, y, a[1] + uz * m + nz * d / 2, e1 - e0, t, d, rot, colr);
-      }
-      const m = (t0 + t1) / 2;
-      kit.box('metal', a[0] + ux * m + nx * 1.25, 36.0, a[1] + uz * m + nz * 1.25, t1 - t0, 1.0, 0.05, rot, col('#5d6166'));
-    }
+    const top = BE_SHELL.tower.top - 0.2, sc = 1.2;
+    const q = P(sc, 0), b = kit.buf('plaster', q[0], q[1]);
+    bx(b, sc - 7.2, sc + 7.2, -0.6, 0.9, top, top + 3.9, col('#ece4d2'), 0.5);
+    const f = P(sc, -0.62), r = P(sc, 0.92);
+    kit.signQuad(signs.bblockCrest, f[0], top + 2.0, f[1], 10.8, 3.6, -D[0], -D[1], true);
+    kit.signQuad(signs.bblockCrest, r[0], top + 2.0, r[1], 10.8, 3.6, D[0], D[1], true);
   }
   buildBEEntrance(kit, signs);
   buildBEInterior(kit);
@@ -202,14 +142,14 @@ export function buildBBlockBits(kit: WorldKit, signs: SignUVs): void {
 function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
   const G = L.G;
   const stone = C.stone, granite = C.granite;
-  const PL = { s0: -10.5, s1: 9.5, d0: -2.8 }; // granite plinth in front of the facade (d < 0 is outside)
+  const PL = { s0: -TOWER.s, s1: TOWER.s, d0: -2.8 }; // granite plinth in front of the facade (d < 0 is outside)
   const STEPS = { n: 3, tread: 0.4 };
   const dSteps = PL.d0 - STEPS.n * STEPS.tread;
 
   // ---------------------------------------------------------------- plinth (granite paving) + 3 steps down to the drive + apron
   const pb = kit.buf('polished', P(0, -2)[0], P(0, -2)[1]);
   hq(pb, PL.s0, PL.s1, PL.d0, 0, G, true, granite, 0.5);
-  hq(pb, -LOBBY.s, LOBBY.s, 0, LOBBY.glass, G, true, granite, 0.5);
+  hq(pb, PL.s0, PL.s1, 0, LOBBY.glass, G, true, granite, 0.5);
   vqD(pb, PL.s0, PL.d0, 0, 0, G, -1, granite.clone().multiplyScalar(0.9));
   vqD(pb, PL.s1, PL.d0, 0, 0, G, 1, granite.clone().multiplyScalar(0.9));
   for (let i = 0; i < STEPS.n; i++) {
@@ -221,15 +161,13 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
   }
   kit.collision.addPolygon(rect(PL.s0, PL.s1, PL.d0, 0), G, 'concrete', 'be:plinth');
   kit.collision.addRamp(rect(PL.s0, PL.s1, dSteps, PL.d0), P(0, dSteps), P(0, PL.d0), 0, G, 'concrete', 'be:steps');
-  // paved drop-off apron between the steps and the link road
-  kit.buf('stone', P(0, -6)[0], P(0, -6)[1]).flatPoly([P(PL.s0, dSteps + 0.4), P(PL.s1, dSteps + 0.4), [-4.55, -150.0], [-5.3, -170.0]], 0.066, col('#a9a69f'), 1.5);
   // raised paved walkway along the rest of the east face (2021 tour be21_0180 / 0190 / 0194): 0.3 m granite kerb,
   // potted palms against the wall, white ventilation boxes, a red hose cabinet. No trees against the facade.
   {
     const WH = 0.3, WD = -2.4;
     const wb = kit.buf('granite', P(0, -1)[0], P(0, -1)[1]);
     const stoneB = kit.buf('stone', P(0, -1)[0], P(0, -1)[1]);
-    for (const [s0, s1] of [[-37.35, PL.s0], [PL.s1, 45.6]] as V2[]) {
+    for (const [s0, s1] of [[BE_SHELL.s0 + 0.2, PL.s0], [PL.s1, BE_SHELL.s1 - 0.1]] as V2[]) {
       hq(wb, s0, s1, WD, 0, WH, true, col('#a5a39d'), 0.5);
       vqS(wb, WD, s0, s1, 0, WH, -1, col('#6f6d69'));
       vqD(wb, s0, WD, 0, 0, WH, -1, col('#6f6d69'));
@@ -240,7 +178,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
         const s = start + dir * (1.1 + k * 2.2);
         if ((dir > 0 && s > s1 - 0.8) || (dir < 0 && s < s0 + 0.8)) break;
         const q = P(s, -0.45);
-        pottedPlant(kit, q[0], WH, q[1], 1.05);
+        if (k < 2) pottedPlant(kit, q[0], WH, q[1], 1.05); // (2026: a few pots by the entrance, none further along)
         if (k % 4 === 2) { // ventilation box between the pots (the low white boxes with grilles)
           bx(stoneB, s - 0.7, s + 0.7, -1.75, -0.95, WH, WH + 0.5, col('#f1efea'), 0.5);
           bx(stoneB, s - 0.55, s + 0.55, -1.77, -1.74, WH + 0.1, WH + 0.35, col('#55585c'), 0.5);
@@ -255,49 +193,42 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
   }
   // potted palms along the plinth edge, clear of the doors and the piers' fronts
   for (let s = PL.s0 + 0.8; s < PL.s1 - 0.5; s += 1.3) {
-    if (Math.abs(s) < 2.6) continue;
-    const q = P(s, PL.d0 + 0.45);
+    if (Math.abs(s) < 8) continue;
+    const q = P(s, -0.35);
     pottedPlant(kit, q[0], G, q[1], 1.15);
   }
 
-  // ---------------------------------------------------------------- stone piers either side of the glass (carry the tower), louvres, lintel, louvred glazing
+  // ---------------------------------------------------------------- stone piers either side of the glass, louvres, lintel, high windows
+  // (2026 walk-through 3:46–3:52: a stone wall set just behind the facade; beside the glass two tall louvre panels one
+  // over the other, a deep stone band over the glass and a second row of dark glazing between short piers above it)
   const TOP = L.top;
   const sb = kit.buf('stone', P(0, 0)[0], P(0, 0)[1]);
   const mb = kit.buf('metal', P(0, 0)[0], P(0, 0)[1]);
+  const dkb = kit.buf('dark', P(0, 0)[0], P(0, 0)[1]);
+  const stoneP = col('#cbb7a3');
   for (const sg of [-1, 1]) {
-    const s0 = sg * LOBBY.s, s1 = sg * TOWER.s;
-    bx(sb, s0, s1, TOWER.d0, LOBBY.glass, 0, TOP, stone, 0.5);
-    bx(sb, s0, s1, TOWER.d0 - 0.02, TOWER.d0 + 0.3, 0, 0.9, C.pink, 0.5); // pink stone skirting
-    // two tall white louvre panels set into the pier face
-    const sc = sg * (LOBBY.s + TOWER.s) / 2;
-    for (const [y0, y1] of [[1.4, 5.8], [7.6, 10.0]]) {
-      bx(mb, sc - 0.7, sc + 0.7, TOWER.d0 - 0.03, TOWER.d0 + 0.02, y0, y1, col('#e8e6e0'));
-      for (let k = 0; k < 8; k++) bx(mb, sc - 0.62 + k * 0.175, sc - 0.6 + k * 0.175, TOWER.d0 - 0.12, TOWER.d0 - 0.02, y0 + 0.1, y1 - 0.1, col('#cfccc4'));
+    const s0 = sg * LOBBY.s, s1 = sg * (TOWER.s - 0.02);
+    bx(sb, s0, s1, TOWER.d0, LOBBY.glass, 0, TOP + 0.4, stoneP, 0.5);
+    const sc = sg * (LOBBY.s + TOWER.s) / 2 + sg * 0.25, hw = 1.45;
+    for (const [y0, y1] of [[0.75, 5.0], [5.8, 10.2]]) {
+      bx(dkb, sc - hw, sc + hw, TOWER.d0 - 0.015, TOWER.d0 + 0.02, y0, y1, col('#4b4844'));
+      for (const x of [-hw, 0, hw]) bx(mb, sc + x - 0.045, sc + x + 0.045, TOWER.d0 - 0.08, TOWER.d0, y0, y1, col('#d9d6cf'));
+      for (const y of [y0, y1]) bx(mb, sc - hw - 0.045, sc + hw + 0.045, TOWER.d0 - 0.08, TOWER.d0, y - 0.045, y + 0.045, col('#d9d6cf'));
+      const n = Math.round((y1 - y0) / 0.17);
+      for (let k = 1; k < n; k++) { // blades: one sloping face each
+        const y = y0 + ((y1 - y0) * k) / n;
+        quad3(mb, [P3at(sc - hw, TOWER.d0 - 0.06, y - 0.045), P3at(sc + hw, TOWER.d0 - 0.06, y - 0.045), P3at(sc + hw, TOWER.d0 - 0.015, y + 0.05), P3at(sc - hw, TOWER.d0 - 0.015, y + 0.05)], [-D[0] * 0.75, 0.66, -D[1] * 0.75], col('#d3d0c8'), 0.5);
+      }
     }
   }
   kit.collision.addPolygon(rect(-TOWER.s, -LOBBY.s, TOWER.d0, LOBBY.d1), TOP, 'concrete', 'be:pier');
   kit.collision.addPolygon(rect(LOBBY.s, TOWER.s, TOWER.d0, LOBBY.d1), TOP, 'concrete', 'be:pier');
-  // stone lintel band over the glass, recessed louvred glazing above it up to the tower's underside
-  bx(sb, -LOBBY.s, LOBBY.s, TOWER.d0, LOBBY.glass, 7.0, 8.3, stone, 0.5);
-  bx(sb, -LOBBY.s, LOBBY.s, TOWER.d0, LOBBY.glass, TOP - 0.25, TOP, stone, 0.5);
-  bx(kit.buf('glass', P(0, 0)[0], P(0, 0)[1]), -LOBBY.s, LOBBY.s, 0.25, 0.35, 8.3, TOP - 0.25, col('#56636c'));
-  for (let s = -LOBBY.s + 0.4; s < LOBBY.s - 0.2; s += 0.6) bx(mb, s - 0.03, s + 0.03, -0.25, 0.25, 8.3, TOP - 0.25, col('#e3e1db'));
-  for (const y of [8.9, 9.6]) bx(mb, -LOBBY.s, LOBBY.s, -0.2, -0.1, y, y + 0.06, col('#d8d6d0'));
+  bx(sb, -LOBBY.s, LOBBY.s, TOWER.d0, LOBBY.glass, 7.0, 8.1, stoneP, 0.5);
+  bx(sb, -LOBBY.s, LOBBY.s, TOWER.d0, LOBBY.glass, TOP - 0.25, TOP + 0.4, stoneP, 0.5);
+  bx(kit.buf('glass', P(0, 0)[0], P(0, 0)[1]), -LOBBY.s, LOBBY.s, TOWER.d0 + 0.22, TOWER.d0 + 0.3, 8.1, TOP - 0.25, col('#56636c'));
+  for (const s of [-3.6, -1.2, 1.2, 3.6]) bx(sb, s - 0.28, s + 0.28, TOWER.d0, LOBBY.glass, 8.1, TOP - 0.25, stoneP, 0.5);
+  for (let s = -LOBBY.s + 0.6; s < LOBBY.s; s += 1.2) bx(mb, s - 0.03, s + 0.03, TOWER.d0 + 0.14, TOWER.d0 + 0.24, 8.1, TOP - 0.25, col('#3b3f43'));
   kit.collision.addPolygon(rect(-LOBBY.s, LOBBY.s, TOWER.d0, LOBBY.glass), TOP - 7.0, 'concrete', 'be:lintel', 7.0);
-  // the recess reads as a deep shadowed portal (key frames 1406 / 1928): darker cheeks and head, a glazed wall at its
-  // back with a stone spandrel at every floor
-  {
-    const yb = TOP + 0.3, yt = TOWER.head;
-    const kb = kit.buf('stone', P(0, 2)[0], P(0, 2)[1]);
-    for (const sg of [-1, 1]) bx(kb, sg * (TOWER.slot - 0.05), sg * TOWER.slot, TOWER.d0 + 0.3, TOWER.slotD, yb, yt, col('#9c8d78'), 0.5);
-    const gl = kit.buf('glass', P(0, 2)[0], P(0, 2)[1]);
-    bx(gl, -TOWER.slot + 0.05, TOWER.slot - 0.05, TOWER.slotD - 0.06, TOWER.slotD - 0.01, yb, yt - 0.3, col('#3e4a52'));
-    for (let y = 14.0; y < yt - 1; y += 3.5) bx(kb, -TOWER.slot + 0.05, TOWER.slot - 0.05, TOWER.slotD - 0.12, TOWER.slotD - 0.05, y - 0.35, y + 0.35, col('#a89883'), 0.5);
-    for (const s of [-1.2, 0, 1.2]) bx(kit.buf('metal', P(0, 2)[0], P(0, 2)[1]), s - 0.04, s + 0.04, TOWER.slotD - 0.1, TOWER.slotD - 0.05, yb, yt - 0.3, col('#3a3d41'));
-  }
-  // floor of the tower's recess (open above the lintel up to the tower head)
-  bx(kit.buf('concrete', P(0, 0)[0], P(0, 0)[1]), -TOWER.slot, TOWER.slot, TOWER.d0, TOWER.slotD, TOP, TOP + 0.3, col('#a8a49c'), 0.5);
-  kit.collision.addPolygon(rect(-TOWER.slot, TOWER.slot, TOWER.d0, TOWER.slotD), 0.3, 'concrete', 'be:slot', TOP);
 
   // ---------------------------------------------------------------- frameless spider-glass wall with the auto-door opening + logo
   {
@@ -327,28 +258,40 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
     for (const sg of [-1, 1]) bx(sb, sg * (LOBBY.s - 0.4), sg * LOBBY.s, g0 - 0.3, g0 + 0.9, G, gTop, stone, 0.5);
   }
 
-  // ---------------------------------------------------------------- portico deck over the link road (four pink-granite columns)
-  // The deck hangs off the tower at +14 m and reaches the far kerb, north-biased like the tour frames be21_0192…0198.
-  const deck: V2[] = [P(-10, -0.8), P(3, -0.8), [2.6, -156.3], [2.6, -169.3]];
-  const deckY = 14.0, deckT = 2.2;
+  // ---------------------------------------------------------------- portico deck over the link road (four columns)
+  // A thin slab level with the head of the stone base, the full width of the entrance bay, out to the far kerb; on it a
+  // terrace with a steel lattice balustrade (2026 walk-through 3:32–3:40).
+  const DK = BE_SHELL.deck, deckY = DK.y, deckT = DK.t;
+  const deck: V2[] = [P(-TOWER.s, 0.2), P(TOWER.s, 0.2), [DK.x1, DK.z0], [DK.x1, DK.z1]];
   {
-    const db = kit.buf('stone', P(-3.5, -6)[0], P(-3.5, -6)[1]);
-    const dp = normalizeWinding(deck);
-    for (let i = 0; i < dp.length; i++) {
-      const a = dp[i], c = dp[(i + 1) % dp.length];
-      db.wallQuad(a, c, deckY, deckY + deckT, col('#d9ccb8'), 0.5);
-    }
-    db.flatPoly(deck, deckY, col('#bdb9b1'), 2, true);
+    const db = kit.buf('stone', P(-3.5, -6)[0], P(-3.5, -6)[1]), lat = kit.buf('metal', P(-3.5, -6)[0], P(-3.5, -6)[1]);
+    const white = col('#dfdcd4'), steel = col('#6d6f70');
+    const edges: [V2, V2][] = [[deck[1], deck[2]], [deck[2], deck[3]], [deck[3], deck[0]]];
+    for (const [a, c] of edges) db.segBox(a, c, deckY - 0.02, deckY + deckT, 0.3, white, 0, 0.1, 0.5);
+    db.flatPoly(deck, deckY, col('#cfcbc3'), 2, true);
     db.flatPoly(deck, deckY + deckT, col('#a9a59d'), 3);
+    // lattice: posts, rails and a square mesh at the real 0.3 m grid (thin flat bars, one quad each way)
+    for (const [a, c] of edges) {
+      const len = Math.hypot(c[0] - a[0], c[1] - a[1]), ux = (c[0] - a[0]) / len, uz = (c[1] - a[1]) / len, y0 = deckY + deckT + 0.08, y1 = y0 + 1.1;
+      const q = (u: number): V2 => [a[0] + ux * u, a[1] + uz * u];
+      for (const y of [y0, (y0 + y1) / 2, y1]) lat.segBox(a, c, y - 0.02, y + 0.02, 0.05, steel);
+      const n = Math.max(1, Math.round(len / 2.2));
+      for (let k = 0; k <= n; k++) { const p = q((len * k) / n); lat.box(p[0], (y0 + y1) / 2 - 0.05, p[1], 0.06, 1.25, 0.06, Math.atan2(-uz, ux), steel); }
+      const m = Math.round(len / 0.32);
+      for (let k = 0; k < m; k++) { const u = (len * (k + 0.5)) / m; lat.wallQuad(q(u - 0.016), q(u + 0.016), y0, y1, steel, 1, true); }
+      for (let y = y0 + 0.27; y < y1; y += 0.27) lat.wallQuad(a, c, y - 0.014, y + 0.014, steel, 1, true);
+      kit.collision.addSegment(a, c, 0.2, 1.2, 'metal', 'wall', deckY + deckT);
+    }
     kit.collision.addPolygon(deck, deckT, 'concrete', 'be:portico', deckY);
   }
-  const colAt: V2[] = [P(-8.9, -3.4), P(2.2, -3.4), [1.95, -168.3], [1.95, -157.2]];
+  const colAt: V2[] = [P(-8.9, -3.4), P(7.3, -3.4), [1.95, -168.3], [1.95, -151.2]];
   for (const cp of colAt) {
-    kit.box('stone', cp[0], 2.9, cp[1], 1.36, 5.8, 1.36, ROT, C.pink, 0.5);
-    kit.box('stone', cp[0], 5.8 + (deckY - 5.8) / 2, cp[1], 1.3, deckY - 5.8, 1.3, ROT, stone, 0.5);
+    // veined pink granite up to the lintel line, plain white above it, a touch slimmer
+    kit.box('stone', cp[0], 2.55, cp[1], 1.36, 5.1, 1.1, ROT, C.pink, 0.5);
+    kit.box('plaster', cp[0], 5.1 + (deckY - 5.1) / 2, cp[1], 1.3, deckY - 5.1, 1.04, ROT, col('#e6e4de'), 0.5);
     const cs = Math.cos(ROT), sn = Math.sin(ROT);
     const k = (x: number, z: number): V2 => [cp[0] + x * cs + z * sn, cp[1] - x * sn + z * cs];
-    kit.collision.addPolygon([k(-0.68, -0.68), k(0.68, -0.68), k(0.68, 0.68), k(-0.68, 0.68)], deckY, 'concrete', 'be:column');
+    kit.collision.addPolygon([k(-0.68, -0.55), k(0.68, -0.55), k(0.68, 0.55), k(-0.68, 0.55)], deckY, 'concrete', 'be:column');
   }
 }
 
