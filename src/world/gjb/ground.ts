@@ -38,7 +38,7 @@ export function buildGround(kit: WorldKit, signs: SignUVs): void {
   const gc = new GroupKit(kit), gr = new GroupKit(kit);
   walls(kit, gc);
   corridors(kit, gc);
-  rooms(kit, gr);
+  rooms(kit, gr, signs);
   stairCore(kit, gc, signs);
   const b = G.bounds, ctr: V2 = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
   // (also near stair core S1 at any height: its L1 door, upper wall lights and lit ceiling are in this group, and they
@@ -107,7 +107,7 @@ function corridors(kit: WorldKit, g: GroupKit): void {
 }
 
 // ------------------------------------------------------------------------------------------------ rooms
-function rooms(kit: WorldKit, g: GroupKit): void {
+function rooms(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const R = G.rooms, t = WALL_T / 2;
   for (const [id, r] of Object.entries(R) as [keyof typeof R, R4][]) {
     const inner: R4 = [r[0] + t, r[1] + t, r[2] - t, r[3] - t];
@@ -121,15 +121,15 @@ function rooms(kit: WorldKit, g: GroupKit): void {
       case 'g05': electronicsLab(kit, g, inner, 'n', 0, CEIL); break;
     }
   }
-  // wayfinding plates beside the doors (navy with a white strip)
+  // room plates beside the doors
   const A = G.corridorA, B = G.corridorB, D = G.doors;
-  const plate = (x: number, z: number, nx: number, nz: number) => {
-    g.box('plaster', x + nx * 0.12, 1.75, z + nz * 0.12, nz ? 0.32 : 0.02, 0.22, nx ? 0.32 : 0.02, 0, col('#1f2b45'));
-    g.box('plaster', x + nx * 0.135, 1.75, z + nz * 0.135, nz ? 0.24 : 0.01, 0.05, nx ? 0.24 : 0.01, 0, C.white);
+  const plate = (n: string, x: number, z: number, nx: number, nz: number) => {
+    g.box('paint', x + nx * 0.12, 1.75, z + nz * 0.12, nz ? 0.34 : 0.02, 0.24, nx ? 0.34 : 0.02, 0, col('#1f2b45'));
+    kit.signQuad(signs.gjbRooms[n], x + nx * 0.134, 1.75, z + nz * 0.134, 0.32, 0.22, nx, nz, false);
   };
-  plate(D.g01 + 1.35, A[1], 0, 1); plate(D.g05 + 1.35, A[1], 0, 1);
-  plate(D.g04a + 1.35, A[3], 0, -1); plate(D.g04b + 1.35, A[3], 0, -1);
-  plate(B[0], D.g02 + 1.35, 1, 0); plate(B[2], D.g03 - 1.35, -1, 0);
+  plate('G-01', D.g01 + 1.35, A[1], 0, 1); plate('G-05', D.g05 + 1.35, A[1], 0, 1);
+  plate('G-04', D.g04a + 1.35, A[3], 0, -1); plate('G-04', D.g04b + 1.35, A[3], 0, -1);
+  plate('G-02', B[0], D.g02 + 1.35, 1, 0); plate('G-03', B[2], D.g03 - 1.35, -1, 0);
 }
 
 // ------------------------------------------------------------------------------------------------ stair core S1 (G → L1)
@@ -171,7 +171,7 @@ function stairCore(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   c.addPolygon(rect(x0, zLand, x1, z1), G.slab, 'concrete', 'slab', SOFFIT);
   floor(g, rect(B[2], zLand, x1, z1), 0.03, C.corridor); // from corridor B's floor edge: no 10 cm gap in the doorway
   // centre wall between the flights (up to a rail height over the upper flight), rails on the open landing edges
-  kit.box('plaster', mid, (L1 + 1.1) / 2, (zMid + zLand) / 2, cw, L1 + 1.1, zLand - zMid, 0, C.wall);
+  kit.box('white', mid, (L1 + 1.1) / 2, (zMid + zLand) / 2, cw, L1 + 1.1, zLand - zMid, 0, C.wall);
   c.addPolygon(rect(mid - cw / 2, zMid, mid + cw / 2, zLand), L1 + 1.1, 'concrete', 'wall');
   const rail = (a: V2, b: V2, y: number) => {
     kit.segBox('metal', a, b, y + 1.0, y + 1.06, 0.06, C.steel);

@@ -25,7 +25,7 @@ const CULL = 85;
 
 export function buildGjbInteriors(kit: WorldKit, signs: SignUVs): void {
   lobby(kit, signs);
-  buildEastBlock(kit);
+  buildEastBlock(kit, signs);
   cafeteria(kit);
 }
 
@@ -99,8 +99,8 @@ function lobby(kit: WorldKit, signs: SignUVs): void {
   kit.box('polished', x0 + 0.1, (2.5 + h) / 2, (dA[0] + dA[1]) / 2, 0.2, h - 2.5, dA[1] - dA[0], 0, granite, 0.5);
   kit.collision.addPolygon(rect(x0, dA[0], x0 + 0.2, dA[1]), h - 2.5, 'concrete', 'wall', 2.5);
   doorFrame(g, [x0 + 0.1, dA[0]], [x0 + 0.1, dA[1]], 0, 2.5, 0.2, -1); // leaves on the lobby side (west, they were buried in the G-03 / G-04 walls)
-  g.box('plaster', x0 + 0.24, 2.85, (dA[0] + dA[1]) / 2, 0.03, 0.26, 1.4, 0, col('#1f2b45'));
-  g.box('plaster', x0 + 0.255, 2.85, (dA[0] + dA[1]) / 2, 0.01, 0.06, 1.0, 0, col('#f4f4f1'));
+  g.box('paint', x0 + 0.24, 2.87, (dA[0] + dA[1]) / 2, 0.03, 0.32, 1.72, 0, col('#1f2b45'));
+  kit.signQuad(signs.gjbWay, x0 + 0.258, 2.87, (dA[0] + dA[1]) / 2, 1.7, 0.3, 1, 0, false);
   // lift doors in the north wall's west end (steel frames, brushed leaves, call-button lights)
   for (const x of [60.4, 62.8]) {
     g.box('metal', x, 1.25, z0 + 0.24, 1.6, 2.5, 0.06, 0, col('#3a3d40'));
@@ -168,7 +168,7 @@ function lobby(kit: WorldKit, signs: SignUVs): void {
     const w2 = bal.vert(sxT, yAt(sxT) + 1.0, sz0 + 0.02, -1, 0, 0, 1, 1, c), w3 = bal.vert(sxT, yAt(sxT) + 1.0, sz0 - 0.18, -1, 0, 0, 0, 1, c);
     bal.quad(w0, w1, w2, w3);
   }
-  mergeBuf(kit.buf('plaster', 67, sz0), bal);
+  mergeBuf(kit.buf('white', 67, sz0), bal);
   kit.buf('metal', 67, sz0).beam([sxF, 1.15, sz0 - 0.08], [sxT, GJB_L1 + 1.15, sz0 - 0.08], 0.05, 0.05, col('#2e3236'));
   // one sloped block that follows the drawn balustrade (the old flat quarters stood up to 1.6 m above it: nobody on the
   // stair could shoot or see over it)

@@ -34,7 +34,7 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 export interface SignUVs {
   gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; /** hump, 15 km/h, keep left, speed board */ roadSigns: UV[];
   pesPanel: UV; festBanner: UV; hallPlate: UV; mcaSign: UV; wheel: UV; bblockCrest: UV; pesSociety: UV; porteBanner: UV;
-  quadBanner: UV[]; /** the event backdrop on the Quad's covered stage; the stair sign beside it */ quadStage: UV; stairSign: UV; lawSign: UV; guardBooth: UV;
+  quadBanner: UV[]; /** the event backdrop on the Quad's covered stage; the stair sign beside it */ quadStage: UV; stairSign: UV; /** plates over the eight admission counters; GJB room plates by number */ counters: UV[]; gjbRooms: Record<string, UV>; /** over the corridor from the lobby */ gjbWay: UV; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; pinkGranite: UV; oatMural: UV; generalStores: UV; acFan: UV;
@@ -274,6 +274,22 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 32px ${SANS}`; g.fillText('STAIRS', 186, 54); g.font = `700 29px ${KN}`; g.fillText('ಮೆಟ್ಟಿಲು', 186, 94);
   });
 
+  const counters = ['APPLICATIONS', 'DOCUMENTS', 'FEES', 'SCHOLARSHIPS', 'ID CARDS', 'HOSTEL', 'TRANSPORT', 'ENQUIRY'].map((t, i) => A.add(240, 64, (g, w, h) => {
+    g.fillStyle = '#2a3f8f'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2c230'; g.fillRect(8, 10, 44, 44);
+    g.fillStyle = '#1d2a5c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 36px ${SANS}`; g.fillText(`${i + 1}`, 30, 34);
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; fitText(g, t, w - 74, 26, '700', SANS); g.fillText(t, 62, 34);
+  }));
+  const gjbRooms: Record<string, UV> = {};
+  for (const [n, t] of [['G-01', 'Computer Lab'], ['G-02', 'Classroom'], ['G-03', 'Faculty'], ['G-04', 'Seminar Hall'], ['G-05', 'Electronics Lab'], ['201', 'Classroom'], ['202', 'Classroom']]) gjbRooms[n] = A.add(128, 88, (g, w, h) => {
+    g.fillStyle = '#1f2b45'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f2ee'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 40px ${SANS}`; g.fillText(n, w / 2, 34); fitText(g, t, w - 14, 18, '600', SANS); g.fillText(t, w / 2, 68);
+  });
+  const gjbWay = A.add(408, 72, (g, w, h) => {
+    g.fillStyle = '#1f2b45'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f2ee'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.lineWidth = 7; g.strokeStyle = '#f2c230'; g.beginPath(); g.moveTo(36, 56); g.lineTo(36, 18); g.moveTo(20, 34); g.lineTo(36, 17); g.lineTo(52, 34); g.stroke();
+    g.font = `800 30px ${SANS}`; g.fillText('G-01 to G-05', 74, 26); g.font = `600 17px ${SANS}`; g.fillText('Labs  ·  Seminar Hall  ·  Faculty', 74, 54);
+  });
+
   const building = new Map<string, UV>();
   for (const s of buildingSigns) {
     building.set(s.id, A.add(640, s.sub ? 160 : 110, (g, w, h) => {
@@ -304,5 +320,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, west };
+  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, counters, gjbRooms, gjbWay, west };
 }

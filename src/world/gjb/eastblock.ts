@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, type WorldKit } from '../kit';
 import { BUILDINGS, GJB_ARCADE_TOP, GJB_INTERIORS, GJB_L1, GJB_L2, gjbcEastX, type V2 } from '../layout';
+import type { SignUVs } from '../signs';
 import { C, ceiling, classroom, cooler, facultyRoom, floor, lounge, noticeBoard, tube, wall } from './rooms';
 import { GroupKit, rect, segPoly } from './util';
 
@@ -35,11 +36,11 @@ const NORTH_WALL = Z0 + 0.1; // (−84.0 … −83.8)
 const ROOMS = I.l2Rooms; // [59, −93.2, 80.6, −84]
 const DOOR_201 = 67.5, DOOR_202 = 73.0;
 
-export function buildEastBlock(kit: WorldKit): void {
+export function buildEastBlock(kit: WorldKit, signs: SignUVs): void {
   const g = new GroupKit(kit);
   eastWingCollision(kit);
-  hall(kit, g);
-  upper(kit, g);
+  hall(kit, g, signs);
+  upper(kit, g, signs);
   fronts(kit, g);
   l2Rooms(kit, g);
   const far = new THREE.Group();
@@ -85,7 +86,7 @@ function slabPoly(notch: [number, number, number, number]): V2[] {
   return [[X0, Z0], [fx(Z0), Z0], [fx(Z1), Z1], [notch[2], Z1], [notch[2], notch[1]], [notch[0], notch[1]], [notch[0], Z1], [X0, Z1]];
 }
 
-function hall(kit: WorldKit, g: GroupKit): void {
+function hall(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const c = kit.collision;
   const l1 = slabPoly(VOID);
   c.addPolygon(l1, L1 - S1, 'concrete', 'slab', S1);
@@ -94,10 +95,10 @@ function hall(kit: WorldKit, g: GroupKit): void {
   for (let z = Z0 + 1.1; z < VOID[1] - 0.3; z += 1.3) floor(g, rect(X0 + 0.2, z, fx(z) - 0.2, z + 0.06), L1 + 0.034, col('#ecebe7'), 'polished', 1);
   // the void's slab edges (seen from the lobby) and the white parapet with a dark steel rail round it
   const white = C.wall;
-  kit.box('plaster', (VOID[0] + VOID[2]) / 2, (S1 + L1) / 2, VOID[1] - 0.02, VOID[2] - VOID[0] + 0.04, L1 - S1 + 0.02, 0.06, 0, white);
-  kit.box('plaster', VOID[2] + 0.02, (S1 + L1) / 2, (VOID[1] + VOID[3]) / 2, 0.06, L1 - S1 + 0.02, VOID[3] - VOID[1], 0, white);
+  kit.box('white', (VOID[0] + VOID[2]) / 2, (S1 + L1) / 2, VOID[1] - 0.02, VOID[2] - VOID[0] + 0.04, L1 - S1 + 0.02, 0.06, 0, white);
+  kit.box('white', VOID[2] + 0.02, (S1 + L1) / 2, (VOID[1] + VOID[3]) / 2, 0.06, L1 - S1 + 0.02, VOID[3] - VOID[1], 0, white);
   const parapet = (a: V2, b: V2) => {
-    kit.segBox('plaster', a, b, L1, L1 + 1.0, 0.2, white);
+    kit.segBox('white', a, b, L1, L1 + 1.0, 0.2, white);
     kit.segBox('polished', a, b, L1 + 1.0, L1 + 1.05, 0.26, col('#8f8e8a'), 0, 0, 0.5);
     for (const y of [L1 + 1.18, L1 + 1.3]) kit.segBox('metal', a, b, y, y + 0.05, 0.05, C.steel);
     const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5));
@@ -134,8 +135,8 @@ function hall(kit: WorldKit, g: GroupKit): void {
     const xm = x + (cx1 - cx0) / nCtr / 2;
     g.pane([x + 0.15, cz + 0.12], [x + (cx1 - cx0) / nCtr - 0.15, cz + 0.12], L1 + 1.12, L1 + 2.8);
     g.box('dark', xm, L1 + 1.9, cz + 0.02, (cx1 - cx0) / nCtr - 0.3, 1.6, 0.02, 0, col('#39424a'));
-    g.box('plaster', xm, L1 + 2.62, cz + 0.42, 0.9, 0.24, 0.03, 0, col('#2a3f8f'));
-    g.box('plaster', xm - 0.3, L1 + 2.62, cz + 0.435, 0.18, 0.16, 0.01, 0, col('#f2c230'));
+    g.box('paint', xm, L1 + 2.62, cz + 0.42, 0.92, 0.26, 0.03, 0, col('#2a3f8f'));
+    kit.signQuad(signs.counters[k], xm, L1 + 2.62, cz + 0.438, 0.9, 0.24, 0, 1, false);
   }
   // waiting benches facing the counters, a standee
   for (const x of [73.5, 77.5]) {
@@ -144,9 +145,10 @@ function hall(kit: WorldKit, g: GroupKit): void {
     for (const lx of [-0.85, 0.85]) g.box('metal', x + lx, L1 + 0.22, -80.4, 0.05, 0.44, 0.5, 0, col('#1e2124'));
     c.addPolygon(rect(x - 1.0, -80.72, x + 1.0, -80.08), 0.8, 'metal', 'prop', L1);
   }
-  g.box('plaster', 60.4, L1 + 1.05, -82.8, 0.8, 1.9, 0.04, 0, col('#1f2b45'));
+  g.box('paint', 60.4, L1 + 1.05, -82.8, 0.8, 1.9, 0.04, 0, col('#22418f')); g.box('metal', 60.4, L1 + 0.06, -82.8, 0.84, 0.06, 0.4, 0, col('#1e2124'));
+  for (const n of [1, -1]) kit.signQuad(signs.quadBanner[2 % signs.quadBanner.length], 60.4, L1 + 1.05, -82.8 + n * 0.024, 0.56, 1.8, 0, n, false);
   // red feature wall on the south wall behind the void (from the lobby floor up to the L2 slab), white beyond
-  kit.box('plaster', (X0 + FL[0]) / 2, (0.02 + S2) / 2, SOUTH_WALL - 0.105, FL[0] - X0 - 0.2, S2 - 0.02, 0.01, 0, col('#b4432c'));
+  kit.box('white', (X0 + FL[0]) / 2, (0.02 + S2) / 2, SOUTH_WALL - 0.105, FL[0] - X0 - 0.2, S2 - 0.02, 0.01, 0, col('#b4432c'));
   // timber-slat ceiling with linear LEDs (the L2 slab soffit above is dark)
   const l2 = slabPoly(FL);
   ceiling(kit, l2, S2 - 0.02, col('#1a1b1d'));
@@ -158,7 +160,7 @@ function hall(kit: WorldKit, g: GroupKit): void {
 }
 
 // ------------------------------------------------------------------------------------------------ flight + L2 lounge
-function upper(kit: WorldKit, g: GroupKit): void {
+function upper(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const c = kit.collision;
   const [x0, z0, x1, z1] = FL;
   const zc = (z0 + z1) / 2, w = z1 - z0;
@@ -192,7 +194,7 @@ function upper(kit: WorldKit, g: GroupKit): void {
   const f0 = side.vert(x1, L1, zs - 0.1, 1, 0, 0, 0, 0, C.wall), f1 = side.vert(x1, L1, zs + 0.1, 1, 0, 0, 1, 0, C.wall);
   const f2 = side.vert(x1, topAt(x1), zs + 0.1, 1, 0, 0, 1, 1, C.wall), f3 = side.vert(x1, topAt(x1), zs - 0.1, 1, 0, 0, 0, 1, C.wall);
   side.quad(f0, f3, f2, f1);
-  mergeInto(kit.buf('plaster', x0, z0), side);
+  mergeInto(kit.buf('white', x0, z0), side);
   kit.buf('metal', x0, z0).beam([x0, q(x0) + 1.1, zs + 0.13], [xk, S2 + 0.1, zs + 0.13], 0.05, 0.05, C.steel);
   // collision follows the drawn top: a sloped block up to where it meets the L2 slab, then a wall to the soffit (the old
   // flat quarters stood up to 1.2 m above the balustrade and blocked shots and sight lines from the flight)
@@ -202,8 +204,8 @@ function upper(kit: WorldKit, g: GroupKit): void {
   const l2 = slabPoly(FL);
   c.addPolygon(l2, L2 - S2, 'concrete', 'slab', S2);
   floor(g, l2, L2 + 0.03, col('#b7b6b1'));
-  kit.box('plaster', (x0 + x1) / 2, (S2 + L2) / 2, z0 - 0.03, x1 - x0, L2 - S2, 0.06, 0, C.wall);
-  kit.box('plaster', x0 - 0.03, (S2 + L2) / 2, zc, 0.06, L2 - S2, w + 0.2, 0, C.wall);
+  kit.box('white', (x0 + x1) / 2, (S2 + L2) / 2, z0 - 0.03, x1 - x0, L2 - S2, 0.06, 0, C.wall);
+  kit.box('white', x0 - 0.03, (S2 + L2) / 2, zc, 0.06, L2 - S2, w + 0.2, 0, C.wall);
   ceiling(kit, [[X0, Z0], [fx(Z0), Z0], [fx(Z1), Z1], [X0, Z1]], ARC - 0.05, C.ceiling, g);
   for (let x = X0 + 1.6; x < fx(Z0) - 1; x += 3.2) for (const z of [-82.2, -79.4, -77.0]) {
     if (x > FL[0] - 0.5 && x < FL[2] + 0.5 && z > FL[1]) continue;
@@ -231,9 +233,9 @@ function upper(kit: WorldKit, g: GroupKit): void {
   ] });
   wall(kit, [X0, SOUTH_WALL], [fx(Z1), SOUTH_WALL], { y0: S1 - 0.05, top: ARC, color: C.wall });
   // room plates beside the L2 doors
-  for (const x of [DOOR_201 + 1.35, DOOR_202 + 1.35]) {
-    g.box('plaster', x, L2 + 1.75, NORTH_WALL + 0.12, 0.32, 0.22, 0.02, 0, col('#1f2b45'));
-    g.box('plaster', x, L2 + 1.75, NORTH_WALL + 0.135, 0.24, 0.05, 0.01, 0, C.white);
+  for (const [x, n] of [[DOOR_201 + 1.35, '201'], [DOOR_202 + 1.35, '202']] as [number, string][]) {
+    g.box('paint', x, L2 + 1.75, NORTH_WALL + 0.12, 0.34, 0.24, 0.02, 0, col('#1f2b45'));
+    kit.signQuad(signs.gjbRooms[n], x, L2 + 1.75, NORTH_WALL + 0.134, 0.32, 0.22, 0, 1, false);
   }
 }
 
