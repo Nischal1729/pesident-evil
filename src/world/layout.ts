@@ -733,7 +733,7 @@ export const MAIN_GATE_PORTAL = {
 // Compound walls (the play boundary). Gaps = gates.
 // ---------------------------------------------------------------------------------------------
 /** Campus boundary south of z = 45: along the drain, behind the hostels, back up to F-Block's south corner. */
-export const SOUTH_WALL: V2[] = [[-70, 45], [-66, 62], [-62, 75], [-55, 92], [-44, 106], [-37, 112], [-33, 125], [-30.5, 138.5], [26, 138.5], [72.9, 101], [83.4, 92.4], [83.4, 84.2]];
+export const SOUTH_WALL: V2[] = [[-74.3, 45], [-71.5, 54.5], [-68.6, 66], [-65.6, 77], [-61, 88.5], [-55, 95.5], [-47, 105.5], [-37, 112.5], [-33, 125], [-30.5, 138.5], [26, 138.5], [72.9, 101], [83.4, 92.4], [83.4, 84.2]];
 export const WALLS: WallDef[] = [
   // along the Outer Ring Road: white plaster next to the gate (a short return from the low gate building to the
   // ring-road line, which runs along the service road's inner edge), then rough-dressed granite blocks
@@ -750,8 +750,8 @@ export const WALLS: WallDef[] = [
   { kind: 'hoarding', height: 3.2, pts: [[-84, -96.6], [-76, -95.6], [-76, -20], [-78, 20], [-70, 45]] },
   // south-west: old concrete wall along the drain, from its bend at (-70, 45) to the hostel annexe (satellite; 2021 tour
   // 5bxHqmfj7bE 10:20), then behind the hostels and along the apartments' grove to F-Block (OSM 687921106)
-  { kind: 'plaster', tint: '#b3aea2', height: 2.6, pts: SOUTH_WALL.slice(0, 8) },
-  { kind: 'stone', height: 2.5, pts: SOUTH_WALL.slice(7) },
+  { kind: 'plaster', tint: '#b3aea2', height: 2.6, pts: SOUTH_WALL.slice(0, 10) },
+  { kind: 'stone', height: 2.5, pts: SOUTH_WALL.slice(9) },
   // east: from just inside F-Block's east corner (no gap to squeeze through) around the HPC lab / food point (granite),
   // then the 2-wheeler parking's back wall (the parking's lawn-facing corten + green-mesh screen is built with the
   // parking, src/world/gjb/parking.ts), then to the gate building
@@ -802,7 +802,7 @@ export const BIKE_ROWS: [number, number, number, number, number, number][] = [
   [63.5, 65.2, 0.75, 0.8, 7, -2.36], [75.2, 84.6, 0.95, 0.5, 5, 2.68], [16.4, 58.6, 0.02, 1.05, 5, Math.PI / 2], [-28.6, 22.4, 1.05, -0.04, 9, Math.PI], [-34.6, 9.3, 1.0, 0, 5, 0.12], [-18.8, 9.4, 0.95, 0, 3, -0.1], [-31.6, 57.6, 1.05, -0.02, 5, 0], [-39.6, 47.2, 0.05, 1.05, 6, Math.PI / 2],
 ];
 /** Lamp posts of the south yards: position, direction of the arm. */
-export const YARD_LAMPS: [number, number, number, number][] = [[-66, 23, 0, 1], [-44, 22.5, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 42.5, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
+export const YARD_LAMPS: [number, number, number, number][] = [[-66, 23, 0, 1], [-61, 14, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 42.5, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
 
 /**
  * Way of the last bus: from the bay up the entry road and out through the middle of the main gate onto the Ring Road.
@@ -876,7 +876,7 @@ export const AREAS: AreaDef[] = [
   // east plaza (striped pavers) — the ramp rises west from here
   { id: 'east_plaza', kind: 'plaza', poly: [[84, -150.5], [PLAZA_TERRACE.x0, -150.5], [PLAZA_TERRACE.x0, PLAZA_TERRACE.zS], [PLAZA_TERRACE.x1, PLAZA_TERRACE.zS], [114, -130.2], [104, -129.8], [88, -129.8], [84, -137]] },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
-  { id: 'south_yard', kind: 'concrete', poly: [[-70, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [18, 38.5], [58.3, 40], [77.8, 51.5], [86.3, 47], [95, 40], [104, 44], [107.2, 55.5], [75.3, 69.8], [82.7, 84.5], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  { id: 'south_yard', kind: 'concrete', poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [18, 38.5], [58.3, 40], [77.8, 51.5], [86.3, 47], [95, 40], [104, 44], [107.2, 55.5], [75.3, 69.8], [82.7, 84.5], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
   // food point apron
   { id: 'food_apron', kind: 'concrete', poly: [[121.5, -30], [133.4, -30], [133.4, -3], [121.5, -3]] },
   // outside forecourt (grey interlocking pavers) between the gate and the ORR service road
