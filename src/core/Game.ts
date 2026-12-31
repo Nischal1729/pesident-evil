@@ -150,7 +150,7 @@ export class Game {
       if (this.state !== 'playing' || !this.world) return;
       if (e.code === 'KeyN' && this.coop?.role !== 'client') this.world.skipPrep();
       if (e.code === 'KeyC') this.rig.shoulderSide *= -1;
-      if (e.code === 'KeyT') this.rig.view = (this.rig.view + 1) % CAM_VIEWS.length;
+      if (e.code === 'KeyZ') this.rig.view = (this.rig.view + 1) % CAM_VIEWS.length;
     });
     this.applySettings(this.settings, false);
 
