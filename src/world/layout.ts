@@ -625,7 +625,7 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'mrd_fan_w', name: 'Prof. MRD Block — central wings (OAT side)', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
     poly: [mrdAt(-6.6, 33.5), mrdAt(-16, 33.5), mrdAt(-16, 22), mrdAt(-20.95, 22), [15.0, -154.0], [28.0, -158.0], mrdAt(-6.6, 38.407)] },
   { id: 'mrd_fan_pass', name: 'Prof. MRD Block — over the auditorium passage', style: 'mrd', floors: 3, floorH: 4, base: 5.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, plain: [0, 1, 2, 3], poly: [mrdAt(-6.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), mrdAt(-6.6, 38.407)] },
-  { id: 'mrd_fan_s', name: 'Prof. MRD Block — central wings (south-east corner)', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 }, poly: [mrdAt(-20.176, 15.3), mrdAt(-16, 15.3), mrdAt(-16, 19), mrdAt(-20.602, 19)] },
+  { id: 'mrd_fan_s', name: 'Prof. MRD Block — over the window bay of the atrium', style: 'mrd', floors: 2, floorH: 4, base: 9.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 }, poly: [mrdAt(-20.176, 15.3), mrdAt(-16, 15.3), mrdAt(-16, 19), mrdAt(-20.602, 19)] },
   ...mrdUpperPieces(),
   { id: 'mrd_east', name: 'Prof. MRD Block — east entrance block (Silver Jubilee Complex)', style: 'mrd', floors: 3, floorH: 4.0, base: 5.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
     poly: [mrdAt(12.512, 15.3), MRD_DECK[3], MRD_DECK[2], [43.6, -141.0], mrdAt(-20.176, 15.3)] },
@@ -745,12 +745,12 @@ function mrdUpperPieces(): BuildingDef[] {
 }
 /**
  * Plan footprints of the enterable interiors (walls, floors, ceilings hand-built): the MRD lobby block, atrium, OAT-side
- * corridor and auditorium passage. Facade ledges are not drawn on building faces that front one of these.
+ * corridor with the window bay beside it and auditorium passage. Facade ledges are not drawn on building faces that front one of these.
  */
 export const INTERIOR_ZONES: V2[][] = [
   [mrdAt(-12.7, 0), mrdAt(12.5, 0), mrdAt(12.5, 15.3), mrdAt(-12.7, 15.3)],
   [mrdAt(-16, 15.3), mrdAt(9.6, 15.3), mrdAt(9.6, 33.5), mrdAt(-16, 33.5)],
-  [mrdAt(-16, 19), mrdAt(-16, 22), mrdAt(-20.95, 22), mrdAt(-20.602, 19)],
+  [mrdAt(-16, 15.3), mrdAt(-16, 22), mrdAt(-20.95, 22), mrdAt(-20.176, 15.3)],
   [mrdAt(-6.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), mrdAt(-6.6, 38.407)],
 ];
 /** Admission Enquiry building outline (OSM), with extra vertices on the walkway face round the enquiry hall's glazed front. */

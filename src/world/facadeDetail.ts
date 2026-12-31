@@ -40,7 +40,7 @@ const KITS: Partial<Record<FacadeStyle | 'house', Kit>> = {
 };
 
 /** Split-AC condenser on two brackets; the wall is at z = 0, the unit faces +z. */
-function condenser(): THREE.BufferGeometry {
+export function condenser(): THREE.BufferGeometry {
   const g = new GeoBuffer({ color: true });
   const body = col('#cbc8be'), dark = col('#16181a'), steel = col('#5b5a57'), grey = col('#8d8b85');
   g.box(0, 0.3, 0.27, 0.82, 0.56, 0.3, 0, body);

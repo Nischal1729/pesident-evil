@@ -453,8 +453,9 @@ function mainWing(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
   for (const z of Zg.slice(2)) pane(door, 0.5, dl - 0.5, z, false);
   { const p = door.at(dl / 2, 0.08); door.box('dark', dl / 2, 0.03, T + 3.0, T + 4.0, 2.4, 0.08, col('#33262d')); kit.signQuad(signs.mcaSign, p[0], T + 3.5, p[1], 2.3, 0.94, door.n[0], door.n[1], true); }
   for (const [a, b] of [[D1, mrdAt(-20.176, 15.3)], [mrdAt(-20.176, 15.3), [43.6, -141]]] as [V2, V2][]) {
-    const q = wall(ctx, a, b); q.plain(0, q.len, 0, par); cope(ctx, q, MN, par);
-    if (q.len > 2) Zg.forEach((z, f) => pane(q, 0.35, q.len - 0.35, f ? z : zone(0, 0, 2.9), f === 0));
+    // (the window bay of the atrium stands behind the longer one: its wall up to the 2nd floor belongs to the interior)
+    const q = wall(ctx, a, b), bay = q.len > 2; q.plain(0, q.len, bay ? MRD_LV.u2 : 0, par); cope(ctx, q, MN, par);
+    if (bay) for (const z of Zg.slice(2)) pane(q, 0.35, q.len - 0.35, z, false);
   }
 
   // ---------------------------------------------------------------- roof: open over the atrium, two long upstands with angular slabs at their ends (satellite 2026)

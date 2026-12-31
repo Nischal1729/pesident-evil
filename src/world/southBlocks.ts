@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
+import { condenser } from './facadeDetail';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { arecaClump, norfolkPine } from './landscape';
 import { GJB_L1, SOUTH, type FacadeStyle, type V2 } from './layout';
@@ -258,6 +259,29 @@ function foodPoint(ctx: ShellCtx): void {
 
 // ============================================================================================== yards
 // ============================================================================================== tech park
+/** Double steel door on a step, under a thin concrete canopy with a bulkhead lamp. */
+function serviceDoor(ctx: ShellCtx, w: BayWall, u: number): void {
+  const { kit } = ctx, y = 0.12, h = 2.3;
+  w.box('concrete', u, 0.55, 0, y, 2.6, 1.1, K.conc); kit.collision.addPolygon([w.at(u - 1.3, 0), w.at(u + 1.3, 0), w.at(u + 1.3, 1.1), w.at(u - 1.3, 1.1)], y, 'concrete', 'landing');
+  w.box('metal', u, 0.08, y, y + h, 1.9, 0.08, K.steel); w.box('metal', u, 0.125, y + 0.03, y + h - 0.03, 0.025, 0.02, K.rail);
+  for (const s of [-1, 1]) { w.box('metal', u + s * 0.99, 0.1, y, y + h + 0.08, 0.09, 0.14, K.metal); w.box('metal', u + s * 0.14, 0.15, y + 0.95, y + 1.2, 0.03, 0.05, K.rail); w.box('dark', u + s * 0.48, 0.123, y + 1.5, y + 1.95, 0.5, 0.01, K.glass); }
+  w.box('metal', u, 0.1, y + h, y + h + 0.08, 2.07, 0.14, K.metal);
+  w.box('plaster', u, 0.5, 2.85, 2.96, 2.7, 1.0, K.creamDark);
+  w.box('emissive', u, 0.13, 2.6, 2.72, 0.26, 0.14, col('#ffffff')); w.box('metal', u, 0.13, 2.72, 2.76, 0.32, 0.18, K.rail); const q = w.at(u, 0.6); kit.lampPoints.push(new THREE.Vector3(q[0], 2.6, q[1]));
+}
+/** Service court between the library and the north wing: slab drain, water tanks on a plinth with their pump. Made up; the aerial shows only a dark gap. */
+function serviceCourt(ctx: ShellCtx): void {
+  const { kit } = ctx, z = -38.95;
+  kit.box('concrete', -20.5, 0.025, z, 24.6, 0.05, 0.5, 0, K.conc, 0.5); for (let x = -32.4; x < -8.4; x += 0.9) kit.box('dark', x, 0.052, z, 0.03, 0.006, 0.42, 0, K.dark);
+  const x0 = -31.6, x1 = -28.0, z0 = -41.2, z1 = -39.4, h = 0.55, m = kit.buf('metal', x0, z0), pipe = col('#8e9294');
+  kit.box('plaster', (x0 + x1) / 2, h / 2, (z0 + z1) / 2, x1 - x0, h, z1 - z0, 0, K.concDark, 0.5); kit.box('concrete', (x0 + x1) / 2, h + 0.03, (z0 + z1) / 2, x1 - x0 + 0.1, 0.06, z1 - z0 + 0.1, 0, K.conc, 0.5);
+  for (const x of [-30.75, -28.95]) { tank(ctx, x, h - 0.19, (z0 + z1) / 2, 0.75, 1.5); m.beam([x, h + 0.2, z1 - 0.2], [x, h + 0.2, z1 + 0.18], 0.05, 0.05, pipe); }
+  m.beam([-30.75, h + 0.2, z1 + 0.18], [-27.1, h + 0.2, z1 + 0.18], 0.05, 0.05, pipe); m.beam([-27.1, h + 0.2, z1 + 0.18], [-27.1, 0.34, z1 + 0.18], 0.05, 0.05, pipe); m.beam([-27.1, 0.34, z1 + 0.18], [-27.1, 0.34, -40.0], 0.05, 0.05, pipe);
+  // pump on its block, riser up the wall between two windows
+  kit.box('concrete', -27.1, 0.09, -40.2, 0.9, 0.18, 0.5, 0, K.conc, 0.5); kit.buf('paint', -27, -40).beam([-27.45, 0.34, -40.2], [-26.95, 0.34, -40.2], 0.26, 0.26, K.blue); kit.box('metal', -26.8, 0.34, -40.2, 0.16, 0.32, 0.3, 0, K.rail, 0.5);
+  m.beam([-26.8, 0.45, -40.2], [-26.8, 0.7, -40.2], 0.05, 0.05, pipe); m.beam([-26.8, 0.7, -40.2], [-26.8, 0.7, -38.12], 0.05, 0.05, pipe); m.beam([-26.8, 0.7, -38.12], [-28.4, 0.7, -38.12], 0.05, 0.05, pipe); m.beam([-28.4, 0.7, -38.12], [-28.4, 4 * SOUTH.tech.fh + 0.9, -38.12], 0.05, 0.05, pipe);
+  kit.collision.addPolygon([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 2.2, 'concrete', 'planter'); kit.collision.addPolygon([[-27.6, -40.5], [-26.6, -40.5], [-26.6, -39.9], [-27.6, -39.9]], 0.6, 'metal', 'planter');
+}
 /** Cream render, square piers in front of the wall, a dark strip window under every slab; railed sunk front and a steel stair on the south. */
 function techPark(ctx: ShellCtx): void {
   const { kit } = ctx, T = SOUTH.tech, FH = T.fh;
@@ -267,18 +291,25 @@ function techPark(ctx: ShellCtx): void {
       const b = p[(i + 1) % p.length]; if (skip(a, b)) return;
       const w = new BayWall(ctx, a, b, style, fac), n = Math.max(1, Math.round(w.len / 4.5)), bay = w.len / n, south = w.n[1] > 0.9 && a[1] > 0;
       const st = w.len < 3 ? [] : row(n, 0, w.len, bay - 1.15), zones: Zone[] = Array.from({ length: floors }, (_, f) => ({ y0: f * FH + 1.95, y1: f * FH + 3.3 }));
-      w.field(0, w.len, 0, par, st, zones); for (const [s, e] of st) for (const z of zones) w.strip(s, e, z, 0.18, null);
+      // one steel door on the long west and north faces (no source shows them): that bay has no window on the ground floor
+      const door = w.len > 20 && w.n[0] < -0.9 ? 2 : w.len > 20 && w.n[1] < -0.9 ? 2 : -1;
+      if (door < 0) w.field(0, w.len, 0, par, st, zones);
+      else { w.field(0, w.len, 0, FH, st.filter((_, k) => k !== door), zones.slice(0, 1)); w.field(0, w.len, FH, par, st, zones.slice(1)); serviceDoor(ctx, w, (door + 0.5) * bay); }
+      st.forEach(([s, e], k) => zones.forEach((z, f) => { if (f || k !== door) w.strip(s, e, z, 0.18, null); }));
       if (w.len > 6) for (let k = 0; k <= n; k++) { const u = Math.min(w.len - 0.3, Math.max(0.3, k * bay)); w.box('plaster', u, 0.24, 0, top - 0.5, 0.55, 0.5, wall); }
       w.box('plaster', w.len / 2, 0.02, 0, 0.7, w.len, 0.06, south ? K.concDark : K.creamDark);
       coping(ctx, w, top, par, K.creamDark, 57);
       if (w.len > 8) for (let k = 0; k < n; k += 2) w.pipe((k + 1) * bay - 0.75, 0, par);
       // outdoor units under some of the strips
-      if (w.len > 8) for (let k = 0; k < n; k++) for (let f = 0; f < floors; f++) if ((k * 7 + f * 5 + i * 3) % 4 === 0) w.box('paint', (k + 0.5) * bay + 0.6, 0.22, f * FH + 1.0, f * FH + 1.6, 0.85, 0.34, K.white);
+      if (w.len > 8) for (let k = 0; k < n; k++) for (let f = 0; f < floors; f++) if ((k * 7 + f * 5 + i * 3) % 4 === 0 && (f || k !== door)) {
+        const q = w.at((k + 0.5) * bay + 0.6); kit.addInst(kit.instSet('ac', () => ({ geo: condenser(), mat: kit.material('paint') })), new THREE.Vector3(q[0], f * FH + 1.0, q[1]), Math.atan2(w.n[0], w.n[1]), 1);
+      }
     });
     roofPiece(ctx, poly.length === 6 && poly === T.main ? [[-36, -24], [-8, -24], [-8, 4], [-36, 4]] : [[-33, -38], [-8, -38], [-8, -30], [-33, -30]], top, 57);
     roofPiece(ctx, poly === T.main ? [[-27, -26], [-8, -26], [-8, -24], [-27, -24]] : [[-27, -30], [-8, -30], [-8, -26], [-27, -26]], top, 57);
   };
   const eastShared = (a: V2, b: V2) => a[0] === -8 && b[0] === -8;
+  serviceCourt(ctx);
   shell(T.main, 5, 'tech', K.tech, eastShared);
   shell(T.north, 4, 'tech', K.tech, (a, b) => eastShared(a, b) || (a[1] === -26 && b[1] === -26));
   // the side towards GJB's west terrace (L1): below it the podium stands against the block; from there up the same wall goes on (no source shows it)

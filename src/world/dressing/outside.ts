@@ -22,7 +22,7 @@ export function gateAndRoad(s: Stage): void {
     for (let i = 0; i < 4; i++) s.body(i === 2 ? 'blanket' : 'bag', 130.1 - i * 1.18, -137.9 + s.span(-0.15, 0.15), s.span(-0.1, 0.1), undefined, 0.6);
     s.put('stretcher', 125.0, -137.4, 0.9); s.trail([[133.6, -138.6], [131.0, -138.2]], 0.6);
     s.put('slippers', 131.8, -136.1, 0.8); s.put('backpack', 126.6, -139.6, 2);
-    s.put('wheelchair', 140.9, -138.6, 2.4); s.put('wheelchair', 134.0, -135.4, 0.6, { roll: 1.5, y: 0.4, solid: false });
+    s.put('wheelchair', 140.9, -138.6, 2.4); s.put('wheelchair', 134.0, -135.4, 0.6, { roll: 1.5, y: 0.325, solid: false });
   }
   // --- by the admission hall: people who queued for help
   for (const [x, z, y, k] of [[147.6, -121.2, 1.62, 'sheet'], [145.4, -121.0, 1.5, 'sheet'], [143.0, -120.4, 1.75, 'blanket'], [140.6, -119.9, 1.5, 'bag'], [152.9, -124.9, 0.5, 'sheet']] as const) s.body(k, x, z, y);

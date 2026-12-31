@@ -8,6 +8,7 @@ import { BLOCK_VEHICLES, LANE_BAGS, POCKET_T, RING_BAGS } from './city/plan';
 import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
+import { platesFor } from './plates';
 import { liftY } from './terrain';
 import { isGlass, UNDER, underOf, underShade, underShadeMaterial, vehicleGlass } from './vehicleParts';
 import { AUTOS, CARS, clearHot, hotKey } from './hot';
@@ -382,6 +383,8 @@ async function loadProto(assets: Assets, url: string, name: string, flatMat: THR
   }
   const midGeo = cm && [...cm.tex.values()].flatMap((t) => t.geos);
   const midParts = midGeo?.length ? parts.map((p) => p.name === 'tex' ? { ...p, geo: mergeTextured(midGeo) } : p) : undefined;
+  const pl = platesFor(name); // before the far version, which keeps the baked number
+  if (pl) for (const q of [parts, midParts]) q?.push({ name: 'plates', ...pl, tinted: false });
   return { name, parts, hull, box, shadow: o.shadow ?? 2, lodParts, midParts };
 }
 
@@ -503,7 +506,7 @@ export class InstancedProp extends THREE.Group {
       const meshes = def.parts.map((p) => {
         const im = new THREE.InstancedMesh(p.geo, p.mat, n);
         im.count = 0;
-        im.castShadow = def.shadow && p.name !== 'glass';
+        im.castShadow = def.shadow && p.name !== 'glass' && p.name !== 'plates';
         if (p.name === 'glass') im.renderOrder = 1;
         im.receiveShadow = true;
         im.matrixAutoUpdate = false;
@@ -1751,7 +1754,7 @@ class Dresser {
         const wob = (R() - 0.5) * 0.05, free = x > cx || (z > -82 && z < -53) || z > -28;
         if (free) this.place('bench', x, z, yaw + wob, { ...deco, solid: { shape: 'rect', surface: 'concrete' } });
         if (R() < 0.45) {
-          const [bx, bz] = local(x, z, yaw, (R() < 0.5 ? -1 : 1) * 1.35, 0.1);
+          const [bx, bz] = local(x, z, yaw, (R() < 0.5 ? -1 : 1) * 1.6, 0.1);
           const a = R() * 6; if (free) this.place('bin', bx, bz, a, { ...deco, solid: { shape: 'circle', surface: 'metal' } });
         }
       }
@@ -1778,11 +1781,11 @@ class Dresser {
         if (!pointInPoly(smp.p[0] + nx * 1.5, smp.p[1] + nz * 1.5, a.poly)) continue;
         const x = smp.p[0] + nx * 1.05, z = smp.p[1] + nz * 1.05;
         const yaw = yawTo(-nx, -nz) + (R() - 0.5) * 0.06; // sit facing the path
-        const p = this.place('bench', x, z, yaw, { margin: 0.25, offRoad: true, solid: { shape: 'rect', surface: 'wood' } });
+        const p = this.place('bench', x, z, yaw, { margin: 0.25, offRoad: true, solid: { shape: 'rect', surface: 'concrete' } });
         if (!p) continue;
         placed++;
         if (R() < 0.55) {
-          const [bx, bz] = local(x, z, yaw, (R() < 0.5 ? -1 : 1) * 1.4, 0.05);
+          const [bx, bz] = local(x, z, yaw, (R() < 0.5 ? -1 : 1) * 1.6, 0.05);
           const tipped = R() < 0.15;
           this.place('bin', bx, bz, R() * 6, tipped ? { roll: HALF_PI, margin: 0.05, offRoad: true } : { margin: 0.05, offRoad: true, solid: { shape: 'circle', surface: 'metal' } });
         }
