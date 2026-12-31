@@ -283,8 +283,8 @@ export class Menu {
           <label>Master volume <input type="range" min="0" max="1" step="0.01" data-s="masterVolume" value="${s.masterVolume}"><output>${Math.round(s.masterVolume * 100)}</output></label>
           <label>Music volume <input type="range" min="0" max="1" step="0.01" data-s="musicVolume" value="${s.musicVolume}"><output>${Math.round(s.musicVolume * 100)}</output></label>
           <label>Effects volume <input type="range" min="0" max="1" step="0.01" data-s="sfxVolume" value="${s.sfxVolume}"><output>${Math.round(s.sfxVolume * 100)}</output></label>
-          <label>Voices (subtitles stay) <input type="checkbox" data-s="npcVoices" ${s.npcVoices ? 'checked' : ''}></label>
-          <label>Outline the infected (easier to see) <input type="checkbox" data-s="outlines" ${s.outlines ? 'checked' : ''}></label>
+          <label>Squad calls during fights <input type="checkbox" data-s="npcVoices" ${s.npcVoices ? 'checked' : ''}></label>
+          <label>Glowing edge on the infected (easier to see) <input type="checkbox" data-s="outlines" ${s.outlines ? 'checked' : ''}></label>
           <label>Show FPS <input type="checkbox" data-s="showFps" ${s.showFps ? 'checked' : ''}></label>
           <div class="m-note">Quality changes to shadows/AO apply on next load.</div>
           </div><div class="m-buttons"><button data-a="back" class="primary">Back</button></div></div>`;
