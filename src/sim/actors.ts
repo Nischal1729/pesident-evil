@@ -150,6 +150,8 @@ export class Survivor extends Actor {
   throwKind: ThrowKind = 'grenade';
   /** seconds since the last "Attendance!" */
   sinceShout = 99;
+  /** seconds nobody can hurt them: just pulled back onto their feet */
+  grace = 0;
   /** R during a reload: 0 not tried, 1 on time, -1 fumbled; rounds left that hit harder after a clean one */
   reloadTry = 0;
   hot = 0;
