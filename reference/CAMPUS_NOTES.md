@@ -123,7 +123,7 @@ Hex colours are estimates from overcast footage; lighten them ~10% for a sunny s
 
 **Overall massing (M):** a ring of 5–6 storey wings (≈22–26 m) around the Quad. The north-west part (Central
 Library block) is a **tall ≈10-storey (≈42 m) white block** linked to B-Block by skybridges. The south part
-(Tech Park = SW, Electrical = SE, with the big skylit hall roof) is lower (≈16–18 m). The Faculty of Law sits
+(Tech Park = SW, Electrical = SE, with the big skylit hall roof) was read as lower (≈16–18 m); corrected in GJB_NOTES: the Electrical side is as tall as the east wing. The Faculty of Law sits
 on the SE upper levels with an **east-facing terrace at ≈ +8 m**.
 
 **External facade ("gjbc_modern"), north and east faces:**

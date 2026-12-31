@@ -21,7 +21,7 @@ const C = {
   white: col('#e9e4d8'), wood: col('#4a2c1d'), dark: col('#1d1b1a'), slab: col('#c9b896'), soffit: col('#b8a684'), pipe: col('#6d4a3c'),
   // the corridors' insides in their own shade (the photos show them two to three times darker than the parapets)
   back: col('#8d7d66'), ceil: col('#7d7060'), well: col('#4a4038'), flight: col('#7a6d5b'), pane: col('#2b2927'),
-  roof: col('#8d6f62'), sheet: col('#8b8d8c'), step: col('#a99c88'), nosing: col('#c6bdac'), stone: col('#a5a39d'), court: col('#cbc5b8'), soil: col('#6b4632'),
+  roof: col('#8d6f62'), sheet: col('#8b8d8c'), step: col('#a99c88'), nosing: col('#c6bdac'), stone: col('#a5a39d'), soil: col('#6b4632'),
 };
 const fl = (f: number) => Y + f * FH;
 const punched = (f0: number, f1: number): Zone[] => Array.from({ length: f1 - f0 }, (_, i) => ({ y0: fl(f0 + i) + SILL, y1: fl(f0 + i) + HEAD }));
@@ -242,14 +242,17 @@ function lobby(ctx: ShellCtx, w: BayWall, signs: SignUVs, a: number, b: number, 
   for (const [y, h] of [[1.75, 0.5], [2.4, 0.42], [2.95, 0.42]]) w.box('dark', b + 0.5, 0.02, y, y + h, 0.36, 0.05, C.dark); // framed notices on the first column
 }
 
-/** Parapet over the lower yard, turning along the ramp at its south end, with the old boards that lean on it (2024 walk 19:18). */
+/** White parapet over the lower yard (painted since 2025), on along the ramp at its south end, with old boards leaning on it (2024 walk 19:18). */
 function court(ctx: ShellCtx): void {
-  const { kit } = ctx, P = F_COURT.parapet;
-  for (let i = 1; i < P.length; i++) {
-    const a = P[i - 1], b = P[i];
-    kit.segBox('plaster', a, b, 0, 1.0, 0.24, C.court, 0, 0.1, 0.5); kit.segBox('plaster', a, b, 1.0, 1.07, 0.32, C.coping, 0, 0.14, 0.5);
-    kit.collision.addSegment(a, b, 0.28, 1.07, 'concrete', 'wall');
-  }
+  const { kit } = ctx, P = F_COURT.parapet, R = [P[P.length - 1], ...F_COURT.ramp], paint = col('#e6e3da'), cope = col('#d2cdc2');
+  const run = (Q: V2[], h: number) => {
+    for (let i = 1; i < Q.length; i++) {
+      const a = Q[i - 1], b = Q[i];
+      kit.segBox('white', a, b, 0, h, 0.24, paint, 0, 0.1, 0.5); kit.segBox('white', a, b, h, h + 0.07, 0.32, cope, 0, 0.14, 0.5);
+      kit.collision.addSegment(a, b, 0.28, h + 0.07, 'concrete', 'wall');
+    }
+  };
+  run(P, 1.0); run(R, 0.85);
   const [a, b] = P, l = Math.hypot(b[0] - a[0], b[1] - a[1]), t: V2 = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], rot = Math.atan2(-t[1], t[0]);
   for (const [s, w, h, c] of [[21.2, 1.5, 0.95, '#9a7c4e'], [19.6, 1.3, 1.05, '#b9a888'], [17.7, 1.7, 0.9, '#c8bca4']] as [number, number, number, string][]) kit.box('wood', a[0] + t[0] * s - t[1] * -0.3, h / 2 + 0.05, a[1] + t[1] * s + t[0] * -0.3, w, h, 0.05, rot, col(c), 0.5);
 }
