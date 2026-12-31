@@ -39,11 +39,11 @@ BODIES = {
     'z_lab_f': dict(src='Medical_Female_02', kind=I, skin=['hand'], drop=['stetoskop']),
     'z_cook': dict(src='Chef_Female_01', kind=I, skin=['hand', 'forearm'], hat=True, acc=()),
     # ---- specials (deform.py)
-    'z_spitter': dict(src='Chef_Female_01', kind=I, skin=['hand', 'forearm'], hat=True, deform='spitter', atlas_of=None),
-    'z_screamer': dict(src='Female_Adult_12', kind=I, skin=['hand', 'leg', 'upleg'], deform='screamer'),
-    'z_bloater': dict(src='Sports_Male_01', kind=I, skin=['hand', 'forearm', 'arm', 'torso', 'neck', 'upleg', 'leg', 'foot'], long=False, deform='bloater'),
+    'z_spitter': dict(src='Chef_Female_01', kind=I, skin=['hand', 'forearm'], hat=True, deform='spitter'),
+    'z_screamer': dict(src='Female_Adult_12', kind=I, skin=['hand', 'leg', 'upleg'], deform='screamer', strands=True),
+    'z_bloater': dict(src='Male_Adult_02', kind=I, skin=['hand', 'forearm', 'arm'], long=False, deform='bloater', cut='crop', dens=dict(torso=1.5)),
     'z_riot': dict(src='Police_Female_01', kind=I, skin=[], drop=WEAPONS, deform='riot', clean=[]),
-    'z_brute': dict(src='Sports_Male_04', kind=I, skin=['hand', 'forearm', 'arm', 'torso', 'neck', 'upleg', 'leg'], long=False, deform='brute'),
+    'z_brute': dict(src='Sports_Male_04', kind=I, skin=['hand', 'forearm', 'arm', 'torso', 'neck', 'upleg', 'leg'], long=False, deform='brute', dens=dict(arm=1.3, forearm=1.3)),
     'z_crawler': dict(src='Male_Adult_16', kind=I, skin=['hand', 'forearm', 'arm'], long=False, deform='crawler'),
-    'z_proctor': dict(src='Medical_Male_03', kind=I, skin=['hand'], drop=['stetoskop'], deform='proctor'),
+    'z_proctor': dict(src='Medical_Male_03', kind=I, skin=['hand'], drop=['stetoskop'], deform='proctor', acc=('lanyard',)),
 }

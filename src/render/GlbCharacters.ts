@@ -98,7 +98,7 @@ export class GlbCharacterLibrary {
   }
 
   /** Standing height before the actor's own scale. */
-  heightForZombie(z: Zombie, b: Body): number { return z.type === 'proctor' ? 2.33 : b.female ? 1.66 : HEIGHT.male; }
+  heightForZombie(z: Zombie, b: Body): number { return z.type === 'proctor' ? 2.33 : z.type === 'riot' ? 1.84 : b.female ? 1.66 : HEIGHT.male; }
 
   bodyForZombie(z: Zombie): Body {
     const sp = SPECIAL[z.type as keyof typeof SPECIAL];
@@ -131,10 +131,11 @@ export class GlbCharacterLibrary {
     } else if (z.type === 'proctor') s.lanyard = new THREE.Color('#8c1f24');
     switch (z.type) {
       case 'runner': s.blood += 0.12; s.infection *= 0.9; break;
-      case 'spitter': s.eyes = 0.8; break;
+      case 'spitter': s.eyes = 0.8; s.skin.set('#b98a62'); break;
+      case 'screamer': s.skin.set('#c29a78'); s.infection = 1; s.blood = 0.34; break;
       case 'brute': s.wound = 0.9; s.blood = 0.5; break;
-      case 'proctor': s.grime = 0.2; s.blood = 0.36; s.wound = 0.5; s.eyes = 1.6; break;
-      case 'bloater': s.wound = 0.8; s.blood = 0.4; break;
+      case 'proctor': s.shirt.set('#4a4c50'); s.pants.set('#1c1d20'); s.grime = 0.2; s.blood = 0.36; s.wound = 0.5; s.eyes = 1.6; break;
+      case 'bloater': s.skin.set('#b08a68'); s.wound = 0.8; s.blood = 0.4; break;
       case 'crawler': s.blood = 0.72; s.wound = 0.95; s.grime = 0.8; break;
       default: break;
     }
