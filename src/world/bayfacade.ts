@@ -75,7 +75,7 @@ export class BayWall {
    */
   strip(u0: number, u1: number, z: Zone, depth: number, lintel: THREE.Color | null, lt = 0.09, cheek: THREE.Color | null = null): void {
     const style = z.style ?? this.style, P = FACADE_STYLES[style], d = z.depth ?? depth;
-    const W = P.bayW, w = u1 - u0 - 0.04, k = (W * P.winW) / w, c = 40 + (stripId++ % 400) * 7.0, h = (u1 - u0) / 2 * k;
+    const W = P.bayW, w = u1 - u0 + (cheek ? 0.05 : -0.04), k = (W * P.winW) / w, c = 40 + (stripId++ % 400) * 7.0, h = (u1 - u0) / 2 * k;
     const e: [number, number] = [c - W / 2 - 0.26, c + W / 2 + 0.26];
     this.face(this.at(u0, -d), this.at(u1, -d), [this.n[0], 0, this.n[1]], z.y0, z.y1, c - h, c + h, e, style);
     if (cheek) { // reveals of a dark render: in their own, darker shade, as they look in every photo

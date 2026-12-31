@@ -163,6 +163,7 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
   outer(step, [[0, step.len, 'w', 0]]);
   outer(east2, [[0, east2.len, 't', 7]]);
   towerFace(north, [2.45, 5.15, 7.9, 11.0], 3, fl(3));
+  north.plain(0, 1.5, 0, fl(3)); // the podium is 1.4 m narrower than the tower behind it
 
   // ---------------------------------------------------------------- podium: three storeys flush with the north tower's court face
   {

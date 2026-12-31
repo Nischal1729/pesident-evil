@@ -61,6 +61,11 @@ function condenser(): THREE.BufferGeometry {
   return g.toGeometry();
 }
 
+/** One condenser on a wall: foot of the brackets at (x, y, z), facing (nx, nz). */
+export function acUnit(kit: WorldKit, x: number, y: number, z: number, nx: number, nz: number, scale = 1): void {
+  kit.addInst(kit.instSet('ac', () => ({ geo: condenser(), mat: kit.material('paint') })), new THREE.Vector3(x, y, z), Math.atan2(nx, nz), scale);
+}
+
 /** Front and side faces of a slim upright or level bar standing off a wall (cheaper than a box). */
 function bar(g: GeoBuffer, at: (d: number, o: number) => V2, n: V2, d0: number, d1: number, y0: number, y1: number, o0: number, o1: number, c: THREE.Color): void {
   const A = at(d0, o1), B = at(d1, o1), C = at(d0, o0), D = at(d1, o0), tx = -n[1], tz = n[0];

@@ -521,14 +521,21 @@ export const SOUTH = {
   /** one flat roof from the parking's south end over the food point's open hall; the rooms stand under and beside it */
   point: { slab: [121.9, -29.8, 134.3, -1.4] as [number, number, number, number], y: 6.1, bay: 5.2 },
   tech: {
-    fh: 3.6, /** corners agreed with the library block: x -36 ... -8, z -38 ... 8 with the railed front */
-    main: [[-36, -24], [-27, -24], [-27, -26], [-8, -26], [-8, 4], [-36, 4]] as V2[],
+    fh: 3.6, /** a half basement carries four storeys: height of the first floor's storey line, roofs */ dy: 1.25, top: 16.5, topN: 13.0,
+    /** the front stands 17.5 m from G-Block (camera fit of the 2021 walk, satellite); a covered notch court lies between it and the seating hall */
+    main: [[-36, -24], [-27, -24], [-27, -26], [-8, -26], [-8, 12.5], [-30, 12.5], [-30, 4.5], [-36, 4.5]] as V2[],
     north: [[-33, -38], [-8, -38], [-8, -26], [-27, -26], [-27, -30], [-33, -30]] as V2[],
     sheet: [-25.5, -25.6, -8.4, -9] as [number, number, number, number],
-    /** low kerb wall and rail along the sunk front; steel stair at its east end */
-    front: [[-36, 7.6], [-15.6, 7.6]] as [V2, V2], bed: [-27, 12.6, 1.9, 1.5] as [number, number, number, number], blocks: [-9.6, 12.4] as V2,
-    trees: [['rain', -27, 12.6, 0.85], ['rain', -56, -11, 0.8], ['neem', -48.5, -9.5, 0.8], ['neem', -62, -4, 0.75]] as [TreeKind, number, number, number][], stair: [-15.2, 4.1, -8.6, 7.9] as [number, number, number, number],
+    /** railed path along the front: from between the stair's west columns it rises on a stone kerb to the notch court (x0, x1, z kerb face, height) */
+    path: [-17.1, -32.4, 15.4, 0.5] as [number, number, number, number], bed: [-23.6, 18.5, 1.95, 1.5] as [number, number, number, number], blocks: [-9.9, 17.6] as V2,
+    trees: [['rain', -23.6, 18.5, 1.35], ['rain', -58.5, -13.5, 0.8], ['neem', -47.5, -13.4, 0.8], ['rain', -37.6, 32.5, 0.72], ['neem', -36.6, 41.5, 0.75]] as [TreeKind, number, number, number][], /** steel stair: x of the two west columns and the east one, z of the front columns */ stair: [-17.2, -15.5, -10.4, 15.5] as [number, number, number, number],
   },
+  /**
+   * "Seating Area in front of G-Block": open hall under a hipped steel roof with a louvred lantern, red chairs in rows.
+   * Plan in its own frame (u east, v north from the outer south-west corner), measured with a joint camera fit of the 2021
+   * walk (cWKYL 8:32–8:41); it still stands in March 2024 (ZyeL 20:59).
+   */
+  hall: { o: [-55.76, 15.86] as V2, th: -0.0293, w: 20.45, d: 22.3, eave: 3.62, lantern: [8.0, 7.05, 14.85, 14.1, 4.45, 6.15] as [number, number, number, number, number, number] },
   yard: {
     shed: [[74.42, 85.2], [77.9, 85.1], [78.2, 94.1], [74.7, 94.2]] as V2[], shedPosts: [[77.75, 85.3], [77.85, 88.2], [77.95, 91.1], [78.05, 93.95]] as V2[],
     kerbs: [[[43.8, 55.7], [46, 48.7], 8], [[24.6, 47.6], [33.5, 46.8], 9]] as [V2, V2, number][],
@@ -558,6 +565,10 @@ export const MRD_DECK: V2[] = [mrdAt(13.145, 0), mrdAt(-13.145, 0), [57.59, -139
 export const MRD_FRONT = { recess: 7.15, steps: 9.6, portal: 6.85 };
 export const MRD_NE: V2[] = [mrdAt(MRD_FRONT.recess, 0), mrdAt(14.3, -8), [80.8, -163.9], [79.4, -167.0], [74.4, -180.3], [62.8, -176.0], [59.3, -169.6], mrdAt(13.145, 0)];
 export const MRD_SE: V2[] = [mrdAt(-13.145, 0), [43.6, -141.0], [40.9, -137.6], [45.0, -126.0], [66.4, -131.7], [67.0, -135.9], mrdAt(-MRD_FRONT.recess, 0)];
+
+/** Plan point of the seating hall's own frame (SOUTH.hall). */
+export function hallAt(u: number, v: number): V2 { const { o, th } = SOUTH.hall, c = Math.cos(th), s = Math.sin(th); return [o[0] + u * c + v * s, o[1] + u * s - v * c]; }
+export function hallPoly(u0: number, v0: number, u1: number, v1: number): V2[] { return [hallAt(u0, v0), hallAt(u1, v0), hallAt(u1, v1), hallAt(u0, v1)]; }
 
 /**
  * GJB's south block (gjb/southhall.ts): the tall halls between the Quad and the hostel yard. Camera fits of the March 2024
@@ -607,8 +618,11 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'gjb_cafe_top', name: 'GJBC East Wing (over the cafeteria)', style: 'gjbc', floors: 4, floorH: 4.0, base: 4.5, top: GJB_EAST.beam1, soffit: 'grey', plain: [1], roof: { parapet: 0 }, poly: [[72, -10], [E(-10) + 0.35, -10], [E(22) + 0.35, 22], [72, 22]] },
   // tech park / computing lab: five floors round a sheet-roofed atrium, a lower ochre terrace to the north with a notch
   // court beside it (both satellites, de-leaned; March 2024 walk ZyeL 20:53); walls in southBlocks.ts techPark()
-  { id: 'gjb_techpark', name: 'GJBC Tech Park', style: 'tech', floors: 5, floorH: SOUTH.tech.fh, custom: true, roof: { parapet: 0.9 }, poly: SOUTH.tech.main },
-  { id: 'gjb_techpark_n', name: 'GJBC Tech Park (north terrace)', style: 'tech', floors: 4, floorH: SOUTH.tech.fh, custom: true, roof: { parapet: 0.9 }, poly: SOUTH.tech.north },
+  { id: 'gjb_techpark', name: 'GJBC Tech Park', style: 'tech', floors: 5, floorH: SOUTH.tech.fh, top: SOUTH.tech.top, custom: true, roof: { parapet: 0.9 }, poly: SOUTH.tech.main },
+  { id: 'gjb_techpark_n', name: 'GJBC Tech Park (north terrace)', style: 'tech', floors: 4, floorH: SOUTH.tech.fh, top: SOUTH.tech.topN, custom: true, roof: { parapet: 0.9 }, poly: SOUTH.tech.north },
+  // open seating hall west of it: walls, tables and roof in seatingHall.ts; this entry is its roof (collision, plan)
+  { id: 'g_hall', name: 'Seating hall', style: 'service', floors: 1, base: 3.4, top: 3.7, custom: true, roof: { parapet: 0 }, poly: hallPoly(-0.5, -0.55, SOUTH.hall.w, SOUTH.hall.d + 0.4) },
+  { id: 'g_hall_porch', name: 'Seating hall (porch)', style: 'service', floors: 1, base: 3.45, top: 3.75, custom: true, roof: { parapet: 0 }, poly: [[-35.7, 15.9], [-30, 15.7], [-30, 4.5], [-35.9, 4.5]] },
   // --- North of PES University Rd ---
   // Prof. MRD Block (Dr. M.R. Doreswamy Silver Jubilee Complex, OSM way 199316438), split into its wings. State of March
   // 2026 (tour cFQAKKwyeWY 2:55–3:20, 5:55–6:20): white render all round, two low towers with splayed inner faces either
@@ -886,12 +900,12 @@ export function southFloorY(x: number, z: number): number {
 }
 /** Parked two-wheelers in the south yards: first bike, step to the next one, count, heading. */
 export const BIKE_ROWS: [number, number, number, number, number, number][] = [
-  [63.5, 65.2, 0.75, 0.8, 7, -2.36], [75.2, 84.6, 0.95, 0.5, 5, 2.68], [16.4, 58.6, 0.02, 1.05, 5, Math.PI / 2], [-28.6, 22.4, 1.05, -0.04, 9, Math.PI], [-34.6, 9.3, 1.0, 0, 5, 0.12], [-18.8, 9.4, 0.95, 0, 3, -0.1], [-31.6, 57.6, 1.05, -0.02, 5, 0], [-39.6, 47.2, 0.05, 1.05, 6, Math.PI / 2],
+  [63.5, 65.2, 0.75, 0.8, 7, -2.36], [75.2, 84.6, 0.95, 0.5, 5, 2.68], [16.4, 58.6, 0.02, 1.05, 5, Math.PI / 2], [-27.6, 18.0, -1.25, 0.2, 5, 1.9], [-21.0, 16.9, 0.95, 0, 4, 0.2], [-31.6, 57.6, 1.05, -0.02, 5, 0], [-39.6, 47.2, 0.05, 1.05, 6, Math.PI / 2],
 ];
 /** Lamp posts of the south yards: position, direction of the arm. */
 /** Cars that ran into the grass bed beside the entry road (x, z, yaw): dressing puts them there, the planting keeps clear of them. */
 export const BED_WRECKS: [number, number, number][] = [[137.3, -134.6, -Math.PI / 2 - 0.35], [126.3, -134.8, -Math.PI / 2 + 0.5]];
-export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0], GJB_LIB.lamp[1], -0.095, -0.995], [-66, 23, 0, 1], [-61, 14, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 45.2, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
+export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0], GJB_LIB.lamp[1], -0.095, -0.995], [-66, 23, 0, 1], [-61, 14, 0, 1], [-29.9, 27.2, 0, -1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 45.2, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
 
 /**
  * Lights for ground that lay far from every lamp post: a flood lamp on the wall behind the spot where that wall is tall
@@ -900,7 +914,7 @@ export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0],
  */
 export const NIGHT_LIGHTS: [number, number, number, number, number?][] = [
   [247.5, -137.5, -0.71, -0.71], [-57.5, -16.5, -0.71, 0.71], [199.5, -160.5, 0, 1], [134.5, 22.5, 0, -1], [172.5, -174.5, -0.71, 0.71], [-184.5, -111.5, -0.71, 0.71],
-  [147.5, -188.5, -1, 0], [-33, -38.5, 0, -1], [-70.5, -48.5, 1, 0], [-36.5, 3.5, -1, 0], [18.5, 29.5, -1, 0], [44.5, -181.5, 0.71, -0.71],
+  [147.5, -188.5, -1, 0], [-33, -38.5, 0, -1], [-70.5, -48.5, 1, 0], [-45.5, -8.6, 0, -1], [18.5, 29.5, -1, 0], [44.5, -181.5, 0.71, -0.71],
   [-14.5, 47.5, 1, 0], [223.5, -147.5, 0, 1], [-0.5, -208.5, 0, 1], [97.5, 22.5, 0.71, 0.71], [-38.5, 82.5, -0.71, 0.71], [202.5, -122.5, 0, -1],
   [-79.5, 1.5, 0, 1], [-70.5, -76.5, 1, 0], [99.5, 61.5, -0.71, -0.71], [261.5, -114.5, -1, 0], [175.5, -146.5, 0.71, -0.71], [-6.5, -1.5, 1, 0, 6],
   [14.5, 76.5, 0.71, 0.71], [130.5, -167.5, -0.71, 0.71], [24.5, 126, 1, 0], [40.5, -135.5, -1, 0], [-149.5, -109.5, 0, 1], [-111.5, -100.5, 0, -1],

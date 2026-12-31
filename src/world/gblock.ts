@@ -247,7 +247,7 @@ function yard(ctx: ShellCtx): void {
   kit.box('metal', -80.6, 1.2, -2.6, 4.0, 2.4, 6.6, 0.12, col('#a3a8a8'), 0.5); kit.box('metal', -80.6, 2.48, -2.6, 4.6, 0.08, 7.2, 0.12, col('#d5d8d6'), 0.5);
   kit.collision.addPolygon([[-82.2, -6.1], [-78.2, -5.6], [-79.0, 0.9], [-83.0, 0.4]], 2.5, 'metal', 'g:hut');
   ([[-65.5, -8, 3.4, 1.1, '#6e4a37'], [-70.5, 2.5, 4.0, 1.2, '#7a5540'], [-72.6, -12.5, 2.8, 0.8, '#7d766b']] as [number, number, number, number, string][]).forEach(([x, z, q, h, c], i) => heap(kit, x, z, q, h, col(c), 910 + i));
-  for (const [x, z, q] of [[-77.5, 15.6, 0.62], [-70.2, 15.4, 0.6], [-77.5, 5.5, 0.7]]) kit.addTree('rain', x, z, q);
+  for (const [x, z, q] of [[-77.5, 15.6, 0.62], [-77.5, 5.5, 0.7]]) kit.addTree('rain', x, z, q);
 }
 
 /** The stepped pink house beyond the drain that closes the lane's view (8:40); missing in OSM, placed from the aerial tile. */
