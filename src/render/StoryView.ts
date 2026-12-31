@@ -27,6 +27,9 @@ interface View { prop: ObjectiveProp | null; key: string; sent: string }
  * Draws the story layer of a World from its shared state: usable things, lockable doors, the bus, hazard pools, and a
  * faint glint on small pickups so they can be found in the dark. Knows nothing about rules; safe on a co-op client.
  */
+/** between them these use every material of the story's objects */
+const SAMPLE_KINDS = ['generator', 'radio', 'workbench', 'perk_chai', 'perk_noodles', 'lost_found', 'note', 'scrap_box', 'medkit', 'door_metal', 'siren', 'supply_drop', 'can_crate', 'vest_rail', 'squad_locker'];
+
 export class StoryView {
   private create: ((kind: string) => ObjectiveProp) | null = null;
   private things = new Map<string, View>();
@@ -74,6 +77,17 @@ export class StoryView {
         this.create = m.createObjectiveProp ?? null;
       } catch (e) { console.warn('[story] objective props unavailable', e); }
     }
+  }
+
+  /** One of everything the story may put down or the infected may drop, for the shader warm-up (Game.warmShaders). */
+  samples(): THREE.Object3D[] {
+    const out: THREE.Object3D[] = [];
+    for (const k of ['ammo', 'health'] as const) { const o = this.dropProps.make(k); if (o) out.push(o); }
+    for (const k of SAMPLE_KINDS) try {
+      const p = this.create?.(k);
+      if (p) { p.setState?.('ready', 0); out.push(p.object); }
+    } catch { /* that one is made when it is needed */ }
+    return out;
   }
 
   reset(fx: FxLike | null): void {

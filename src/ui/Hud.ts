@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GameEvents } from '../core/Events';
 import type { Survivor } from '../sim/actors';
 import { NOTES, SCRIPT, SPEAKERS, lineSeconds } from '../sim/campaign/script';
-import { CHAIN, chainMult, defOf, HEAL, MOLOTOV_MAX, PERKS, slotDef, staminaMax, reloadZone } from '../sim/progress';
+import { CHAIN, chainMult, defOf, HEAL, MOLOTOV_MAX, PERKS, slotDef, staminaMax, reloadZone, VEST } from '../sim/progress';
 import { CAN, ROLL } from '../sim/tricks';
 import type { Objective, V3 } from '../sim/shared';
 import { SPREAD_MAX, type World } from '../sim/World';
@@ -56,6 +56,7 @@ export class Hud {
   private healthLag = el('div', 'hud-health-lag');
   private healthTxt = el('div', 'hud-health-txt');
   private stamina = el('div', 'hud-stamina');
+  private vest = el('div', 'hud-vest');
   private kit = el('div', 'hud-kit');
   private squad = el('div', 'hud-squad');
   private board = el('div', 'hud-board');
@@ -116,9 +117,10 @@ export class Hud {
     const vit = el('div', 'hud-vitals');
     this.health.append(this.healthLag, this.healthFill, el('div', 'hud-health-seg'));
     this.stamina.append(el('div'));
+    this.vest.append(el('div'));
     const top = el('div', 'hud-vit-top');
     top.append(this.nameEl, this.healthTxt);
-    vit.append(top, this.health, this.stamina, this.kit);
+    vit.append(top, this.vest, this.health, this.stamina, this.kit);
     this.root.append(vit);
     this.cross.innerHTML = '<i></i><i></i><i></i><i></i><b></b>';
     this.minimap.width = this.minimap.height = 220;
@@ -392,6 +394,8 @@ export class Hud {
     this.healthFill.classList.toggle('low', hp < 0.35);
     set(this.healthTxt, `${Math.ceil(p.health)}`);
     this.vignette.style.opacity = `${(Math.max(0, (0.45 - hp) * 1.5) + (p.downed ? 0.6 : 0)).toFixed(2)}`;
+    this.vest.style.display = p.vest > 0 ? '' : 'none';
+    (this.vest.firstChild as HTMLElement).style.transform = `scaleX(${(p.vest / VEST.max).toFixed(3)})`;
     const st = p.stamina / staminaMax(p);
     (this.stamina.firstChild as HTMLElement).style.transform = `scaleX(${Math.max(0, Math.min(1, st)).toFixed(3)})`;
     this.stamina.classList.toggle('tired', p.winded);

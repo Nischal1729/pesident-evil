@@ -141,6 +141,8 @@ export class Survivor extends Actor {
   shoveX = 0;
   shoveZ = 0;
   perks: PerkId[] = [];
+  /** what is left of a security vest (0..100) */
+  vest = 0;
   scrap = 0;
   /** healing items and Molotovs carried; which throwable G uses */
   heals = 0;
@@ -211,6 +213,8 @@ export class Zombie extends Actor {
   retargetT = 0;
   losT = 0;
   hasLos = false;
+  /** the target is in sight over something too high to step on */
+  lowWall = false;
   attackT = -1;
   attackCd = 0;
   stunT = 0;

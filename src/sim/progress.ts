@@ -55,6 +55,11 @@ export const DODGE = { dur: 0.5, speed: 7.4, iframes: 0.7 };
 
 export function staminaMax(s: Survivor): number { return STAMINA.max * (s.perks.includes('chai') ? 1.6 : 1); }
 
+/** A security vest takes its share of every blow until it is worn through (it does nothing against acid, gas and fire). */
+export const VEST = { max: 100, share: 0.55, cost: 1800 };
+/** Points for the squad's next set of weapons. */
+export const SQUAD_KIT = [1500, 3200];
+
 /** Healing items a survivor can carry. */
 export const HEAL = { max: 3, dur: 1.5, amount: 55 };
 export const MOLOTOV_MAX = 3;

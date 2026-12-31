@@ -1,6 +1,7 @@
 import { Color, Vector3 } from 'three';
 import type * as THREE from 'three';
 import type { ShellCtx } from './bayfacade';
+import { FURNITURE } from './dressing/furniture';
 import { quad3 } from './shapes';
 import { rng } from './geom';
 import { col } from './kit';
@@ -118,10 +119,7 @@ export function buildBENorth(ctx: ShellCtx): void {
     const c = bePt(sO + 0.62, -east + 0.72);
     kit.box('concrete', c[0], h + 0.02, c[1], 1.5, 0.06, 1.3, 0.05, C.lid); kit.box('dark', c[0], h + 0.052, c[1], 0.02, 0.006, 1.3, 0.05, C.dark);
     // red hose box on two legs
-    const p = N.post, m = kit.buf('metal', p[0], p[1]);
-    for (const o of [-0.13, 0.13]) m.box(p[0] + o, h + 0.42, p[1], 0.05, 0.84, 0.05, 0, C.red);
-    kit.box('paint', p[0], h + 1.05, p[1], 0.36, 0.5, 0.26, 0, C.red); m.box(p[0], h + 1.33, p[1], 0.44, 0.06, 0.34, 0, C.red); m.box(p[0], h + 1.39, p[1], 0.24, 0.06, 0.2, 0, C.red);
-    K.addCircle(p[0], p[1], 0.2, h + 1.4, 'metal', 'prop');
+    const p = N.post; FURNITURE.push({ name: 'hosebox', x: p[0], y: h, z: p[1], yaw: Math.PI, pitch: 0, roll: 0, shadow: true }); K.addPolygon([[p[0] - 0.46, p[1] - 0.18], [p[0] + 0.46, p[1] - 0.18], [p[0] + 0.46, p[1] + 0.18], [p[0] - 0.46, p[1] + 0.18]], h + 1, 'metal', 'prop');
   }
   // ---------------------------------------------------------------- white footway on the terrace side of the link road; the drain ledge along the ramp
   {

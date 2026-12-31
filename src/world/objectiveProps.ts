@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Assets } from '../core/Assets';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadKit, sharedMaterials, type Kit, type KitPart, type SharedMats } from './dressing/kit';
 
 /**
@@ -25,16 +26,16 @@ export interface ObjectiveProp {
 export const OBJECTIVE_KINDS = [
   'generator', 'fuel_can', 'battery', 'breaker', 'centrifuge', 'sample_case', 'id_card', 'av_desk', 'radio', 'workbench',
   'perk_coffee', 'perk_dosa', 'perk_chai', 'perk_noodles', 'perk_bajji', 'lost_found', 'note', 'scrap_box', 'ammo_box', 'tulsi',
-  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop', 'bell', 'booth_door', 'can_crate',
+  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop', 'bell', 'booth_door', 'can_crate', 'vest_rail', 'squad_locker',
 ] as const;
 export type ObjectiveKind = (typeof OBJECTIVE_KINDS)[number];
 
 let ready: { kit: Kit; mats: SharedMats } | null = null;
-let dress: Kit | null = null;
+let dress: Kit | null = null, room: Kit | null = null;
 let loading: Promise<void> | null = null;
 /** Load the models (buildProps does this during the loading screen). */
 export function initObjectiveProps(assets: Assets): Promise<void> {
-  loading ??= Promise.all([loadKit(assets, 'obj'), sharedMaterials(assets), loadKit(assets, 'dress')]).then(([kit, mats, d]) => { if (kit) ready = { kit, mats }; dress = d; });
+  loading ??= Promise.all([loadKit(assets, 'obj'), sharedMaterials(assets), loadKit(assets, 'dress'), loadKit(assets, 'room')]).then(([kit, mats, d, r]) => { if (kit) ready = { kit, mats }; dress = d; room = r; });
   return loading;
 }
 
@@ -392,6 +393,27 @@ function glowQuad(): THREE.BufferGeometry {
 import DECALS from './dressing/decals.json';
 const GLOW_UV = (DECALS.glow as number[]).map((v) => v / 1024);
 
+/** Everything under `g` that never moves on its own, as one mesh per material. */
+function collapse(g: THREE.Group): THREE.Group {
+  g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(), by = new Map<THREE.Material, THREE.BufferGeometry[]>(), m4 = new THREE.Matrix4();
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || Array.isArray(m.material)) return;
+    const q = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m4.multiplyMatrices(inv, m.matrixWorld));
+    if (m4.determinant() < 0) for (const a of Object.values(q.attributes)) for (let i = 0; i < a.count; i += 3) for (let k = 0; k < a.itemSize; k++) { const t = a.getComponent(i + 1, k); a.setComponent(i + 1, k, a.getComponent(i + 2, k)); a.setComponent(i + 2, k, t); }
+    by.set(m.material, [...(by.get(m.material) ?? []), q]);
+  });
+  const out = new THREE.Group();
+  for (const [mat, list] of by) {
+    const keep = Object.keys(list[0].attributes).filter((k) => list.every((q) => q.attributes[k]));
+    for (const q of list) for (const k of Object.keys(q.attributes)) if (!keep.includes(k)) q.deleteAttribute(k);
+    const geo = list.length > 1 ? mergeGeometries(list) : list[0];
+    if (!geo) return g;
+    const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; out.add(m);
+  }
+  return out;
+}
 /** Cartons of Smriti Plus, the top one open: made of the festival stall's own pieces. */
 function canCrateProp(): ObjectiveProp {
   const object = new THREE.Group(), cans = new THREE.Group();
@@ -404,11 +426,60 @@ function canCrateProp(): ObjectiveProp {
   };
   put('carton', object, 0, 0, 0, 0.05); put('carton', object, 0.44, 0, 0.03, -0.12); put('carton_open', object, 0.05, 0.26, 0, -0.06);
   put('can', cans, -0.36, 0, 0.16, 0.4); put('can', cans, -0.3, 0, 0.3, 2); put('can', cans, 0.46, 0.26, 0.05, 1.1); put('can', cans, -0.2, 0.034, 0.42, 0.8, Math.PI / 2);
-  object.add(cans);
-  return { object, setState: (st) => { cans.visible = st !== 'done'; } };
+  const all = new THREE.Group(), loose = collapse(cans);
+  all.add(collapse(object), loose);
+  return { object: all, setState: (st) => { loose.visible = st !== 'done'; } };
+}
+
+/** One security vest on a hanger: two padded panels, shoulder straps, pouches, a name patch. Origin at the hanger's hook. */
+let vestParts: { geo: THREE.BufferGeometry; mat: THREE.Material }[] | null = null;
+function vestModel(): THREE.Group {
+  if (!vestParts) {
+    const cloth = new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.92 }), web = new THREE.MeshStandardMaterial({ color: 0x0f1319, roughness: 0.85 }), wire = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.35, metalness: 0.9 });
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const g = c.getContext('2d')!; g.fillStyle = '#10151d'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#d8dce0'; g.font = '700 44px Barlow Condensed, Arial Narrow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SECURITY', 128, 35);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const patch = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 });
+    const o = new THREE.Shape(); // half a metre wide, neck and arm holes cut out of the outline
+    o.moveTo(-0.24, -0.72); o.lineTo(0.24, -0.72); o.quadraticCurveTo(0.262, -0.55, 0.25, -0.42); o.quadraticCurveTo(0.17, -0.36, 0.175, -0.13); o.lineTo(0.085, -0.10); o.quadraticCurveTo(0.075, -0.24, 0, -0.245);
+    o.quadraticCurveTo(-0.075, -0.24, -0.085, -0.10); o.lineTo(-0.175, -0.13); o.quadraticCurveTo(-0.17, -0.36, -0.25, -0.42); o.quadraticCurveTo(-0.262, -0.55, -0.24, -0.72);
+    const panel = new THREE.ExtrudeGeometry(o, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.012, bevelSegments: 3, curveSegments: 8 });
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => { const b = new THREE.BoxGeometry(w, h, d, 2, 2, 1); b.rotateY(ry); b.translate(x, y, z); return b; };
+    const list: [THREE.BufferGeometry, THREE.Material][] = [[panel.clone().translate(0, 0, 0.045), cloth], [panel.clone().translate(0, 0, -0.075), cloth]];
+    for (const x of [-0.13, 0.13]) list.push([box(0.085, 0.012, 0.15, x, -0.105, 0), web]);
+    for (const x of [-0.245, 0.245]) for (const y of [-0.5, -0.62]) list.push([box(0.012, 0.045, 0.12, x, y, 0), web]);
+    for (const [x, w] of [[-0.155, 0.1], [-0.04, 0.1], [0.11, 0.15]]) list.push([box(w, 0.13, 0.036, x, -0.61, 0.105), cloth], [box(w + 0.006, 0.05, 0.006, x, -0.565, 0.126), web]);
+    for (const y of [-0.44, -0.48, -0.52]) list.push([box(0.42, 0.018, 0.006, 0, y, 0.084), web]);
+    list.push([new THREE.PlaneGeometry(0.2, 0.05).translate(0, -0.33, 0.0845), patch]);
+    list.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.16, -0.115], [-0.05, -0.06], [0, -0.045], [0.05, -0.06], [0.16, -0.115]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 20, 0.004, 6), wire], [new THREE.TorusGeometry(0.02, 0.0035, 6, 14, Math.PI * 1.4).rotateZ(-0.6).translate(0, -0.022, 0), wire]);
+    vestParts = list.map(([geo, mat]) => ({ geo, mat }));
+  }
+  const g = new THREE.Group();
+  for (const q of vestParts) { const m = new THREE.Mesh(q.geo, q.mat); m.castShadow = m.receiveShadow = true; g.add(m); }
+  return g;
+}
+/** A clothes rail on castors with the security office's vests. */
+function vestRailProp(): ObjectiveProp {
+  const object = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xa9afb5, roughness: 0.32, metalness: 0.9 }), rubber = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.8 });
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; object.add(m); };
+  const W = 0.52, H = 1.52, up = new THREE.CylinderGeometry(0.013, 0.013, H - 0.08, 10), foot = new THREE.CylinderGeometry(0.013, 0.013, 0.5, 10).rotateX(Math.PI / 2), wheel = new THREE.CylinderGeometry(0.028, 0.028, 0.02, 14).rotateZ(Math.PI / 2);
+  for (const x of [-W, W]) { add(up, steel, x, 0.06 + (H - 0.08) / 2, 0); add(foot, steel, x, 0.07, 0); for (const z of [-0.23, 0.23]) add(wheel, rubber, x, 0.028, z); }
+  add(new THREE.CylinderGeometry(0.013, 0.013, W * 2 + 0.08, 10).rotateZ(Math.PI / 2), steel, 0, H, 0); add(new THREE.CylinderGeometry(0.009, 0.009, W * 2, 8).rotateZ(Math.PI / 2), steel, 0, 0.2, 0);
+  // most hang sideways as on any rail, one is turned to the room
+  for (const [x, yaw, tilt] of [[-0.40, 1.42, 0.02], [-0.27, 1.62, -0.03], [-0.13, 1.36, 0.02], [0.22, 0.16, 0]]) { const v = vestModel(); v.position.set(x, H + 0.012, 0); v.rotation.set(tilt, yaw, 0); object.add(v); }
+  return { object: collapse(object) };
+}
+/** The security office's lockers, brought up here: riot kit in the open one. */
+function squadLockerProp(): ObjectiveProp {
+  const object = new THREE.Group(), it = room?.items.get('lockers');
+  if (it && ready) for (const q of it.parts) { const m = new THREE.Mesh(q.geo, q.kind === 'label' ? ready.mats.label : room!.plain); m.castShadow = m.receiveShadow = true; object.add(m); }
+  const v = vestModel(); v.position.set(0.305, 1.79, -0.02); v.scale.set(0.5, 0.9, 0.7); object.add(v);
+  return { object: collapse(object) };
 }
 
 export function createObjectiveProp(kind: ObjectiveKind | string): ObjectiveProp {
+  if (kind === 'vest_rail') return vestRailProp();
+  if (kind === 'squad_locker') return squadLockerProp();
   if (kind === 'can_crate') return canCrateProp();
   return new PropRig(kind as ObjectiveKind);
 }

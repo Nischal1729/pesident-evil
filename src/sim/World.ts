@@ -19,7 +19,7 @@ import { ENEMIES, HELMET_HP, isSpecial, modifyDamage, onSpecialDeath, startScrea
 import { Assignments } from './assignments';
 import { Hazards } from './hazards';
 import { CAN, Tricks } from './tricks';
-import { AMMO_PRICE, CHAIN, chainMult, defOf, DODGE, HEAL, reloadZone, slotDef, STAMINA, staminaMax } from './progress';
+import { AMMO_PRICE, CHAIN, chainMult, defOf, DODGE, HEAL, reloadZone, slotDef, STAMINA, staminaMax, VEST } from './progress';
 import { Bus } from './bus';
 import { newShared, type Objective, type Shared, type Thing, type V3 } from './shared';
 
@@ -1622,6 +1622,11 @@ export class World {
     if (!s.alive || s.downed || s.civil || s.grace > 0 || (s.dodging && !quiet) || amount <= 0) return;
     if (s.kind === 'npc') amount *= 0.55; // the squad should be company, not a burden
     else if (this.mode === 'campaign') this.director.hurt(amount);
+    if (s.vest > 0 && !quiet) {
+      const soak = Math.min(s.vest, amount * VEST.share);
+      s.vest -= soak; amount -= soak;
+      if (s.vest < 1) { s.vest = 0; this.events.emit('message', { text: 'Your vest is torn through', kind: 'warn', to: s.id }); }
+    }
     // a real blow knocks the bandage out of your hand, a scratch sets you back a little, standing in acid does neither
     if (s.healT >= 0 && !quiet) s.healT = amount >= 9 ? -1 : Math.max(0, s.healT - 0.25);
     s.health -= amount;
@@ -2332,12 +2337,16 @@ export class World {
         z.losT = 0.35 + this.rand() * 0.2;
         // steering LOS: gate bars are see-through but not walk-through, so a closed gate sends it to the field (bash)
         z.hasLos = dist < 14 && this.collision.los(z.pos.x, z.pos.y + 1.2, z.pos.z, target.pos.x, target.pos.y + 1.2, target.pos.z, true);
+        // seen over a parapet or a bench: the way there is not a straight line
+        z.lowWall = z.hasLos && !this.collision.los(z.pos.x, z.pos.y + STEP_UP + 0.1, z.pos.z, target.pos.x, target.pos.y + STEP_UP + 0.1, target.pos.z, true);
       }
       // a straight line to the target that walks off an edge (a wall or gate top, a stack tier) follows the graph instead;
       // the probe runs 1.2 m ahead, since steering lags the heading by ~0.3 s
       const ledge = z.hasLos && dist > 0.1 && this.levels && ((this.nav as LayeredNav).thinAt(z.pos.x, z.pos.z, z.pos.y)
         || z.pos.y - this.collision.groundAt(z.pos.x + (dx / dist) * 1.2, z.pos.z + (dz / dist) * 1.2, z.pos.y + STEP_UP) > STEP_UP);
-      if (z.hasLos && dist > 0.1 && !ledge) {
+      const straight = z.hasLos && dist > 0.1 && !ledge;
+      if (straight && z.lowWall && this.tryClimb(z, dx / dist, dz / dist, target.pos.y, CLIMB_DUR[z.type])) return;
+      if (straight && !z.lowWall) {
         desiredX = dx / dist; desiredZ = dz / dist;
         z.state = 'chase';
         if (this.tryClimb(z, desiredX, desiredZ, target.pos.y, CLIMB_DUR[z.type])) return;

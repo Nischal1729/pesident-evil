@@ -91,7 +91,7 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   // F-Block: terracotta render / cream render. Every window sits in a recess built by fblock.ts (bayfacade.ts), one bay
   // of the style fills it: dark aluminium sliders
   nbRed: S({ wall: C('#75504f'), band: C('#cdb891'), frame: C('#3a3d42'), glass: C('#1f262d'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#603f40'), litChance: 0.4, centre: 1, dirt: 0.5, reveal: 0.06 }),
-  fTower: S({ wall: C('#724239'), band: C('#cdb891'), frame: C('#211d1c'), glass: C('#1b1f22'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#69392f'), litChance: 0.3, centre: 1, dirt: 0.75, reveal: 0.06 }),
+  fTower: S({ wall: C('#794839'), band: C('#cdb891'), frame: C('#211d1c'), glass: C('#1b1f22'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#6f3f31'), glassRough: 0.14, glassMetal: 0.2, litChance: 0.3, centre: 1, dirt: 0.5, reveal: 0.06 }),
   gTower: S({ wall: C('#905e58'), band: C('#cfc6b6'), frame: C('#1f2833'), glass: C('#1c3350'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#905e58'), litChance: 0.3, centre: 1, dirt: 0.45, reveal: 0.06 }),
   fWing: S({ wall: C('#dcc8a8'), band: C('#cdb891'), frame: C('#3a302a'), glass: C('#2c3440'), bayW: 1.8, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d0bf9d'), litChance: 0.35, centre: 1, dirt: 0.7, reveal: 0.06 }),
   // Boys Hostel (hostel.ts): smooth white render, pairs of dark sliders in deep reveals (one bay per strip)
@@ -565,11 +565,12 @@ if (plain && fFrame < 0.5) {
   float damp = smoothstep(1.6, 0.0, y) * 0.35 + smoothstep(2.0, 0.0, fromTop) * 0.2 + run * 0.2;
   float peel = smoothstep(0.0, 0.05, (nF.r * 0.6 + gx3.g * 0.4) + damp * 0.55 - 1.02 + 0.16 * (K - 0.6)) * step(0.45, K) * step(uPanel.x, 0.01);
   col = mix(col, vec3(0.37, 0.345, 0.31) * (0.8 + 0.4 * tl) * (0.85 + 0.3 * gx3.g), peel * 0.9);
-  // damp, algae and splashed mud at the foot
-  if (y < 3.0 && baseY < 0.6) {
-    float bs = textureGrad(uSfWall, vec2((x + seed) / 4.4, clamp(y / 1.9, 0.01, 0.99)), fDx / vec2(4.4, 1.9), fDy / vec2(4.4, 1.9)).g;
+  // damp, algae and splashed mud at the foot: measured from the ground (some walls count y from their own storey line)
+  float gy = max(vFWorld.y, 0.0);
+  if (gy < 3.0 && baseY < 0.6) {
+    float bs = textureGrad(uSfWall, vec2((x + seed) / 4.4, clamp(gy / 1.9, 0.01, 0.99)), fDx / vec2(4.4, 1.9), fDy / vec2(4.4, 1.9)).g;
     col *= mix(vec3(1.0), vec3(0.4, 0.42, 0.33), clamp(bs * (0.35 + 0.9 * K) * (0.45 + 0.9 * nW.r), 0.0, 0.85));
-    float mud = smoothstep(0.55, 0.0, y - 0.25 * nF.b) * (0.35 + 0.5 * bs);
+    float mud = smoothstep(0.55, 0.0, gy - 0.25 * nF.b) * (0.35 + 0.5 * bs);
     col = mix(col, vec3(0.235, 0.165, 0.11), mud * 0.7);
   }
 #else

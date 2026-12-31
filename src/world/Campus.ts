@@ -235,8 +235,19 @@ export class CampusBuilder {
       if (base < 12) roofs.push(b.poly); // under roofs and inside: no litter, no weeds
     }
     for (const a of AREAS) edges.push({ pts: a.poly, closed: true, half: 0.25, k: 0.6 });
-    const B = CAMPUS_BOUNDS, raised = AREAS.filter((a) => a.y);
-    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: (x, z) => liftY(x, z) + (raised.find((a) => pointInPoly(x, z, a.poly))?.y ?? 0) + moundAt(raised.find((a) => a.mound && pointInPoly(x, z, a.poly)), x, z) });
+    const B = CAMPUS_BOUNDS;
+    // asked a million times: look at the outline only inside its box
+    const raised = AREAS.filter((a) => a.y).map((a) => ({ a, b: polyBounds(a.poly) }));
+    const height = (x: number, z: number): number => {
+      let y = 0, found = false, mound: (typeof AREAS)[number] | undefined;
+      for (const { a, b } of raised) {
+        if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ || (found && !a.mound) || !pointInPoly(x, z, a.poly)) continue;
+        if (!found) { y = a.y ?? 0; found = true; }
+        if (a.mound) { mound = a; break; }
+      }
+      return liftY(x, z) + y + moundAt(mound, x, z);
+    };
+    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height });
     for (const m of buildGroundCover()) this.group.add(m);
   }
 
