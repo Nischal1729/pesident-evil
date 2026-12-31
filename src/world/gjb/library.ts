@@ -26,7 +26,7 @@ import { curtain, dist, FACE, lid, skin, type Rhythm } from './faceKit';
  */
 const B = GJB_LIB, O = B.outline, L1 = GJB_L1;
 const WALL = col('#f0eee9'), JOINT = col('#c9c6be'), CREAM = col('#e8e2d4'), TAN = col('#94887a'), SLOT = col('#4d4943');
-const GRILLE = col('#e3dfd7'), GRILLE_TOP = col('#a9a398'), STEEL = col('#3c434f'), GRANITE = col('#b4b3ae');
+const GRILLE = col('#e3dfd7'), GRILLE_TOP = col('#a9a398'), STEEL = col('#6a7789'), GRANITE = col('#b4b3ae');
 const DARK_PANE = coated(col('#5b6a76')), BLIND = col('#6b6e70'), BROWN = col('#3d342d');
 const T = 0.3;
 /** window rows 1…7: sill and head */
@@ -72,8 +72,8 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
   const small: V2 = [6.7, 9.1], rib: V2[] = [[11.5, 18.5], [21, 28], [30.8, 37.8], [40.5, 47.5], [50.2, 57.2], [59.8, 66.8], [69.3, 76.6]];
   for (const w of [small, ...rib]) for (let k = 1; k <= 7; k++) if (!hit(w, row(k), BOXN)) road.push({ w, y: row(k), kind: 'win' });
   for (const w of rib) { road.push({ w, y: ROAD_GRILLES[1], kind: 'grille' }); if (w[0] > 29) road.push({ w, y: ROAD_GRILLES[0], kind: 'grille' }); }
-  road.push({ w: [14.4, 18.5], y: ROAD_GRILLES[0], kind: 'grille' });
-  const ac: Opening = { s0: 6.15, s1: 14.1, y0: 0.75, y1: 1.85 }, lattice: Opening = { s0: 0.7, s1: 5.35, y0: 0, y1: 8.6 }, mouth: Opening = { s0: M.s0, s1: M.s1, y0: 0, y1: M.h };
+  road.push({ w: [14.4, 18.5], y: [0.2, 1.4], kind: 'grille' });
+  const ac: Opening = { s0: 6.15, s1: 14.1, y0: 0.14, y1: 1.4 }, lattice: Opening = { s0: 0.7, s1: 5.35, y0: 0, y1: 8.6 }, mouth: Opening = { s0: M.s0, s1: M.s1, y0: 0, y1: M.h };
   face(kit, F.road, 0, road, [ac, lattice, mouth]);
   glassBox(kit, F.road, BOXN, 'gg');
   // fluted panel between the fourth and fifth window rows, plaza end
@@ -149,8 +149,8 @@ function grille(kit: WorldKit, f: Face, o: Opening, near: boolean): void {
 }
 
 /** Upright web of a screen: its front, and both sides back to `back` (0 = front only, for screens nobody can walk up to). */
-function fin(kit: WorldKit, f: Face, s: number, w: number, y0: number, y1: number, front: number, back: number, c: THREE.Color): void {
-  const l = dist(f[0], f[1]), nx = -(f[1][1] - f[0][1]) / l, nz = (f[1][0] - f[0][0]) / l, p = at(f, s - w, front), q = at(f, s + w, front), G = kit.buf('plaster', p[0], p[1]);
+function fin(kit: WorldKit, f: Face, s: number, w: number, y0: number, y1: number, front: number, back: number, c: THREE.Color, key: 'plaster' | 'metal' = 'plaster'): void {
+  const l = dist(f[0], f[1]), nx = -(f[1][1] - f[0][1]) / l, nz = (f[1][0] - f[0][0]) / l, p = at(f, s - w, front), q = at(f, s + w, front), G = kit.buf(key, p[0], p[1]);
   const put = (m: V2, r: V2, x: number, z: number) => { const v = ([[m, y0], [r, y0], [r, y1], [m, y1]] as [V2, number][]).map(([e, y]) => G.vert(e[0], y, e[1], x, 0, z, (e[0] + e[1]) * 0.5, y * 0.5, c)); G.quad(v[0], v[1], v[2], v[3]); };
   put(p, q, nx, nz);
   if (back) { put(at(f, s - w, back), p, -nz, nx); put(q, at(f, s + w, back), nz, -nx); }
@@ -215,8 +215,8 @@ function condensers(kit: WorldKit, o: Opening): void {
   bar(kit, 'concrete', f, o.s0, o.s1, o.y0 - 0.12, o.y0, -d, -T, col('#8f8c86')); bar(kit, 'dark', f, o.s0, o.s1, o.y1, o.y1 + 0.1, -d, -T, col('#25272a'));
   for (const s of [o.s0, o.s1]) bar(kit, 'dark', f, s - 0.05, s + 0.05, o.y0, o.y1, -d, -T, col('#25272a'));
   for (const s of [7.0, 9.6, 12.1]) {
-    bar(kit, 'metal', f, s, s + 1.55, o.y0, o.y0 + 0.86, -1.05, -0.42, col('#dcdad3'));
-    bar(kit, 'metal', f, s + 0.02, s + 1.53, o.y0 + 0.86, o.y0 + 0.9, -1.07, -0.4, col('#c4c2bb'));
+    bar(kit, 'metal', f, s, s + 1.55, o.y0, o.y0 + 0.98, -1.05, -0.42, col('#dcdad3'));
+    bar(kit, 'metal', f, s + 0.02, s + 1.53, o.y0 + 0.98, o.y0 + 1.02, -1.07, -0.4, col('#c4c2bb'));
     for (const e of [0.2, 0.42]) bar(kit, 'dark', f, s + e, s + e + 0.12, o.y0 + 0.3, o.y0 + 0.42, -0.42, -0.4, col('#4d5054'));
     bar(kit, 'dark', f, s + 0.95, s + 1.4, o.y0 + 0.2, o.y0 + 0.66, -0.42, -0.41, col('#a9a7a1'));
   }
@@ -225,24 +225,25 @@ function condensers(kit: WorldKit, o: Opening): void {
 
 /** Dark steel gate of rectangles between two granite piers: five tiers, big fans dim behind it. */
 function latticeBay(kit: WorldKit, o: Opening): void {
-  const f = F.road, y0 = 0.32, tiers = 5, th = (o.y1 - y0) / tiers, w = (o.s1 - o.s0) / 2;
+  const f = F.road, y0 = 0.32, tiers = 5, th = (o.y1 - y0) / tiers, w = (o.s1 - o.s0) / 4;
   bar(kit, 'dark', f, o.s0 - 0.1, o.s1 + 0.1, -0.3, o.y1 + 1, -2.6, -1.5, col('#22252a')); bar(kit, 'concrete', f, o.s0, o.s1, 0, 0.04, -1.5, 0, col('#8f8c86'));
   for (const s of [o.s0, o.s1]) { const e = s === o.s0 ? -1 : 1; bar(kit, 'dark', f, Math.min(s, s + e), Math.max(s, s + e), -0.3, o.y1 + 1, -2.4, -T + 0.02, col('#2c2f34')); }
   bar(kit, 'dark', f, o.s0, o.s1, o.y1, o.y1 + 1, -1.6, -T, col('#22252a'));
-  for (const [s0, s1] of [[0, o.s0], [o.s1, o.s1 + 0.75]] as V2[]) bar(kit, 'flamed', f, s0, s1, 0, o.y1 + 0.5, -0.05, 0.28, GRANITE, 1);
-  for (let j = 0; j < 2; j++) {
+  for (const [s0, s1] of [[0, o.s0], [o.s1, o.s1 + 0.75]] as V2[]) bar(kit, 'flamed', f, s0, s1, 0, o.y1 + 0.5, -0.05, 0.28, col('#c9c7c1'), 1);
+  for (const [s0, s1] of [[0, o.s0], [o.s1, o.s1 + 0.75]] as V2[]) for (const y of [1.95, 4.4, 6.85]) bar(kit, 'dark', f, s0, s1, y, y + 0.014, 0.27, 0.284, col('#6f6d69'));
+  for (let j = 0; j < 4; j++) {
     const s0 = o.s0 + j * w + 0.01, s1 = s0 + w - 0.02;
     for (let i = 0; i < tiers; i++) {
       const a = y0 + i * th + 0.03, b = a + th - 0.06;
       for (const [p, q, r, t] of [[s0, s1, a, a + 0.07], [s0, s1, b - 0.07, b], [s0, s0 + 0.07, a, b], [s1 - 0.07, s1, a, b]]) bar(kit, 'metal', f, p, q, r, t, -0.12, -0.05, STEEL);
       // basket weave: blocks of three bars, lying and standing in turn
-      const nx = 7, ny = 5, cw = (s1 - s0 - 0.14) / nx, ch = (b - a - 0.14) / ny;
+      const nx = 6, ny = 7, cw = (s1 - s0 - 0.14) / nx, ch = (b - a - 0.14) / ny;
       for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) {
         const p = s0 + 0.07 + x * cw, r = a + 0.07 + y * ch, lying = (x + y + j + i) % 2 === 0;
-        if (lying) for (const k of [0, 1]) bar(kit, 'metal', f, p, p + cw, r + (ch * (k + 0.5)) / 2 - 0.013, r + (ch * (k + 0.5)) / 2 + 0.013, -0.1, -0.07, STEEL);
-        else for (const k of [0, 1, 2]) bar(kit, 'metal', f, p + (cw * k) / 2 - 0.013, p + (cw * k) / 2 + 0.013, r, r + ch, -0.1, -0.07, STEEL);
+        if (lying) for (const k of [0.2, 0.7]) fin(kit, f, p + cw / 2, cw / 2, r + ch * k - 0.015, r + ch * k + 0.015, -0.07, 0, STEEL, 'metal');
+        else for (const k of [0.12, 0.62]) fin(kit, f, p + cw * k, 0.015, r, r + ch, -0.07, 0, STEEL, 'metal');
       }
-      if (i < 3) { const c = at(f, (s0 + s1) / 2, -0.9); kit.box('dark', c[0], (a + b) / 2, c[1], 1.5, 1.4, 0.5, 0.09, col('#33363b')); bar(kit, 'dark', f, (s0 + s1) / 2 - 0.45, (s0 + s1) / 2 + 0.45, (a + b) / 2 - 0.45, (a + b) / 2 + 0.45, -0.65, -0.6, col('#15171a')); }
+      if (i < 3 && j % 2 === 0) { const m = s1, c = at(f, m, -0.9); kit.box('dark', c[0], (a + b) / 2, c[1], 1.5, 1.4, 0.5, 0.09, col('#33363b')); bar(kit, 'dark', f, m - 0.45, m + 0.45, (a + b) / 2 - 0.45, (a + b) / 2 + 0.45, -0.65, -0.6, col('#15171a')); }
     }
   }
 }

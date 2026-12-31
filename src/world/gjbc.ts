@@ -132,8 +132,8 @@ function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' 
       heliconiaRow(kit, [a[0], a[1] + 0.65], [b[0], b[1] + 0.65], L1 + 1.0, 1.1);
       kit.collision.addPolygon(segPoly(a, b, 1.3, 0.65), 1.1, 'concrete', 'parapet', L1);
     } else if (kind === 'stub') {
-      kit.segBox('plaster', a, b, L1 + 0.08, L1 + 1.1, 0.3, wall, 0.15, 0.3);
-      kit.segBox('stone', a, b, L1 + 1.1, L1 + 1.18, 0.4, col('#2c2e30'), 0.15, 0.3);
+      kit.segBox('stone', a, b, L1 + 0.08, L1 + 0.95, 0.3, PLANTER_GREY, 0.15);
+      kit.segBox('stone', a, b, L1 + 0.95, L1 + 1.05, 0.4, col('#2c2e30'), 0.15);
       kit.collision.addPolygon(segPoly(a, b, 0.3, 0.15), 1.1, 'concrete', 'parapet', L1);
     } else {
       kit.segBox('glass', a, b, L1 + 0.1, L1 + 1.1, 0.04, col('#6f8290'), 0.4);
