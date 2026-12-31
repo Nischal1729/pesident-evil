@@ -10,10 +10,14 @@ import {
   AREAS, BUILDINGS, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, WALLS,
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
-import { asphaltMaterial, barcodePaverTexture, facadeMaterial, FACADE_STYLES, greyPaverTexture, pbrMaterial, radialTexture, setLampLights, worldUniforms, type WorldTextures } from './materials';
+import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
+import { facadeMaterial, FACADE_STYLES } from './surfaces/facade';
+import { groundMaterial } from './surfaces/ground';
+import { buildGroundCover } from './surfaces/scatter';
+import { bakeSiteMap } from './surfaces/site';
+import { liftY } from './terrain';
 import { drawSigns, type SignUVs } from './signs';
 import { TreeSystem, type TreeSpecies } from './trees';
-import { lawnBlades, lawnMaterial } from './vegetation/lawn';
 import { buildAdmissionHall } from './admissionHall';
 import { buildBlockDetails } from './blocks';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
@@ -116,6 +120,7 @@ export class CampusBuilder {
     buildLandscape(this.kit); lap('landscape');
     this.buildLamps(); lap('lamps');
     this.placeTrees(); lap('treePlacement');
+    this.bakeSite(); lap('site');
     this.kit.flush(); lap('flush');
     this.group.add(this.trees.build({ viewDistance: this.quality.viewDistance })); lap('trees');
     return { group: this.group, collision: this.collision, lamps: this.lamps, gates: this.gates, roadPolys: this.roadPolys, lawnPolys: this.lawnPolys, updatables: this.kit.updatables };
@@ -125,7 +130,7 @@ export class CampusBuilder {
   private buildGround(): void {
     const t = this.tex;
     // outside: red Bengaluru earth
-    const soilMat = pbrMaterial(t.soil, { color: 0xc8b8a8, macro: 0.8, macroScale: 0.03, macroTint: new THREE.Color(0.7, 0.6, 0.5) });
+    const soilMat = groundMaterial('soil', { color: 0xd8c8b8, soil: t.soil });
     const size = 1600;
     const soilGeo = new THREE.PlaneGeometry(size, size, 1, 1).rotateX(-Math.PI / 2);
     const uv = soilGeo.attributes.uv as THREE.BufferAttribute;
@@ -139,7 +144,7 @@ export class CampusBuilder {
     this.group.add(soil);
 
     // campus paved ground (interlocking pavers)
-    const paverMat = pbrMaterial(t.pavers, { color: 0xd9d4cc, macro: 0.6, macroScale: 0.04, normalScale: 0.8 });
+    const paverMat = groundMaterial('interlock');
     paverMat.polygonOffset = true; paverMat.polygonOffsetFactor = -1; paverMat.polygonOffsetUnits = -1;
     const campus = new THREE.Mesh(flatPolyGeometry(CAMPUS_GROUND, 0.02, 2.2), paverMat);
     campus.receiveShadow = true;
@@ -148,14 +153,12 @@ export class CampusBuilder {
     this.group.add(campus);
 
     const off = (m: THREE.Material, f: number) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
-    const grassMat = off(lawnMaterial(t.grass), -2); // NATURE: turf texture + anti-tiling (vegetation/lawn.ts)
-    const concMat = off(pbrMaterial(t.concrete, { color: 0xcfc9c0, macro: 0.5, macroScale: 0.05 }), -2);
-    const paver2 = off(pbrMaterial(t.pavers, { color: 0xd4cec4, macro: 0.5, macroScale: 0.05 }), -2);
-    const barcodeMap = barcodePaverTexture();
-    const barcodeMat = off(new THREE.MeshStandardMaterial({ map: barcodeMap, roughness: 0.7, normalMap: t.pavers.normalMap, normalScale: new THREE.Vector2(0.3, 0.3) }), -3);
-    const greyMap = greyPaverTexture();
-    const greyMat = off(new THREE.MeshStandardMaterial({ map: greyMap, roughness: 0.78 }), -3);
-    const marbleMat = off(new THREE.MeshStandardMaterial({ color: 0x5f7468, roughness: 0.18, metalness: 0.05 }), -2);
+    const grassMat = off(groundMaterial('lawn'), -2);
+    const concMat = off(groundMaterial('slab'), -2);
+    const paver2 = off(groundMaterial('interlock', { color: 0xf2e6d6 }), -2);
+    const barcodeMat = off(groundMaterial('plaza'), -3);
+    const greyMat = off(groundMaterial('grey'), -3);
+    const marbleMat = off(groundMaterial('marble'), -2);
     const bufs = new Map<string, { buf: GeoBuffer; mat: THREE.Material }>();
     const get = (k: string, mat: THREE.Material) => { let e = bufs.get(k); if (!e) bufs.set(k, (e = { buf: new GeoBuffer(), mat })); return e.buf; };
     const pathIds = new Set(PATHS.map((p) => p.id));
@@ -183,18 +186,31 @@ export class CampusBuilder {
       m.matrixAutoUpdate = false; m.updateMatrix();
       this.group.add(m);
     }
-    // NATURE: short grass tufts around the camera on the lawns (high / ultra)
-    if (this.quality.viewDistance >= 500) {
-      const blades = lawnBlades(this.lawnPolys, { paths: PATHS });
-      if (blades) this.group.add(blades);
+  }
+
+  /** Surface map for the weathered ground: dirt along kerbs / walls / building feet, litter under trees, lawns, roofs. */
+  private bakeSite(): void {
+    const edges: Parameters<typeof bakeSiteMap>[0]['edges'] = [];
+    for (const r of ROADS) for (const s of [-1, 1]) edges.push({ pts: samplePolyline(r.pts, 2, s * (r.width / 2), 0).map((q) => q.p), half: 0.55, k: 1 });
+    for (const p of PATHS) for (const s of [-1, 1]) edges.push({ pts: samplePolyline(p.pts, 2, s * (p.width / 2), 0).map((q) => q.p), half: 0.3, k: 0.75 });
+    for (const w of WALLS) edges.push({ pts: w.pts, half: 1.0, k: 1 });
+    const roofs: V2[][] = [];
+    for (const b of BUILDINGS) {
+      const base = b.base ?? 0;
+      if (base < 0.5 || b.shell) edges.push({ pts: b.poly, closed: true, half: 0.7, k: 0.95 });
+      if (base < 12) roofs.push(b.poly); // under roofs and inside: no litter, no weeds
     }
+    for (const a of AREAS) edges.push({ pts: a.poly, closed: true, half: 0.25, k: 0.6 });
+    const B = CAMPUS_BOUNDS;
+    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: liftY });
+    for (const m of buildGroundCover()) this.group.add(m);
   }
 
   // -----------------------------------------------------------------------------------------------
   private buildRoads(): void {
     const t = this.tex;
     // weathered pale asphalt; strips use along-road UVs (u = s / width, v = 0..1 across) for lane-aware wear
-    const asphaltMat = asphaltMaterial(t.asphaltFine, t.asphaltMacro, { lanes: 2 });
+    const asphaltMat = groundMaterial('asphalt', { lanes: 2 });
     asphaltMat.polygonOffset = true; asphaltMat.polygonOffsetFactor = -4; asphaltMat.polygonOffsetUnits = -4;
     const asphalt = new Chunked({}, 256);
     const strips: V2[][] = [];
@@ -273,7 +289,7 @@ export class CampusBuilder {
 
   // -----------------------------------------------------------------------------------------------
   private buildORR(): void {
-    const asphaltMat = asphaltMaterial(this.tex.asphaltFine, this.tex.asphaltMacro, { lanes: 3, color: new THREE.Color(0.12, 0.117, 0.112) });
+    const asphaltMat = groundMaterial('asphalt', { lanes: 3, color: 0xe8e8ea });
     asphaltMat.polygonOffset = true; asphaltMat.polygonOffsetFactor = -4; asphaltMat.polygonOffsetUnits = -4;
     const t0 = -430, t1 = 330;
     const line = (off: number): V2[] => { const pts: V2[] = []; for (let t = t0; t <= t1; t += 40) pts.push(orrPoint(t, off)); return pts; };
@@ -417,7 +433,7 @@ export class CampusBuilder {
     const styleMats = new Map<string, THREE.Material>();
     const matFor = (key: string): THREE.Material => {
       let m = styleMats.get(key);
-      if (!m) styleMats.set(key, (m = facadeMaterial(key as FacadeStyle | 'house', t.plaster, t.brick)));
+      if (!m) styleMats.set(key, (m = facadeMaterial(key as FacadeStyle | 'house', t.plaster)));
       return m;
     };
     facades.build(this.group, matFor, { cast: true, receive: true });
