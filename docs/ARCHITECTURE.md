@@ -20,7 +20,7 @@ src/
   ui/                HUD, menus (HTML/CSS overlay)
   net/               co-op: PeerJS transport (Net), wire format (protocol, snapshot), session logic (Coop)
 public/
-  models/characters/ GLBs from tools/blender/characters.py
+  models/characters/ GLBs from tools/characters
   models/weapons/    GLBs from tools/weapons (Blender, headless)
   models/props/      GLBs from tools/props/build.py (baked atlases, `_lod` variants)
   textures/          CC0 PBR sets from Poly Haven (1k jpg: diff.jpg, nor.jpg (OpenGL), arm.jpg (AO/Rough/Metal))
@@ -155,27 +155,34 @@ Materials: Principled BSDF with base colour, roughness, metallic only (maps allo
 
 ### Characters — `public/models/characters/`
 
-* `male.glb`, `female.glb`: one armature each, **identical bone names and rest proportions close enough that
-  animation clips are interchangeable** (three.js binds clips by bone name).
-* Mesh: one skinned mesh per file, ≤ 5k triangles, height ≈ 1.75 m (male) / 1.62 m (female), feet at y = 0,
-  facing **+Z** in glTF (i.e. Blender −Y), T-pose or A-pose rest.
-* Body split into **material slots named exactly**: `skin`, `hair`, `shirt`, `pants`, `shoes`, plus optional
-  `accessory` (belt, cap, glasses, ID-card lanyard) and `eyes`. three.js merges them and recolours per instance
-  (students, security guard, zombies all reuse these two bodies).
-* Bones (Mixamo-like names, no prefix): `Hips, Spine, Spine1, Spine2, Neck, Head, LeftShoulder, LeftArm,
-  LeftForeArm, LeftHand, RightShoulder, RightArm, RightForeArm, RightHand, LeftUpLeg, LeftLeg, LeftFoot,
-  LeftToeBase, RightUpLeg, RightLeg, RightFoot, RightToeBase`. Also an empty/bone `RightHandWeapon` socket
-  (child of RightHand) where a rifle/pistol grip attaches (weapon forward along the hand's aim direction).
-* Animation clips (names exact, in-place — no root motion, loops seamless where marked ⟳):
-  `Idle⟳, Walk⟳, Run⟳, RifleIdle⟳, RifleWalk⟳, RifleRun⟳, RifleFire (short, 0.15 s recoil), PistolIdle⟳,
-  HitReact, Death, ZombieIdle⟳, ZombieWalk⟳ (shamble, arms forward), ZombieRun⟳ (sprinter),
-  ZombieAttack (swipe/lunge ~0.8 s), ZombieDeath, ZombieDeathForward, ZombieCrawl⟳, Wave (friendly NPC gesture)`.
-  Third-person player extras: `RifleWalkBack⟳, RifleStrafeLeft⟳, RifleStrafeRight⟳, RifleReload (~2.0 s),
-  PistolWalk⟳, PistolFire, PistolReload (~1.5 s), BatIdle⟳, BatSwing (~0.7 s, big horizontal cricket-bat swing),
-  Jump (takeoff→air→land, ~0.9 s), Revive (kneeling, hands forward, loop⟳), Downed⟳ (sitting/lying, one arm up)`.
-  In three.js the game splits clips by bone: legs/hips from locomotion clips, spine/arms/head from weapon clips,
-  and adds procedural spine pitch for aiming — so weapon clips should keep the upper body stable and legs neutral.
-  Walk ≈ 1.4 m/s stride, Run ≈ 4.5 m/s, ZombieWalk ≈ 0.9 m/s, ZombieRun ≈ 4.8 m/s — note actual speeds in the report.
+Ten survivors (`s_*`), the crowd and the specials (`z_*`), one `clips.bin`; sources and licences in `CREDITS.md` next to them. About 10 MB.
+
+**Pipeline** (`tools/characters/`, raw files in the gitignored `_downloads/`, intermediates in `_build/`):
+
+1. `dump_bodies.py`, `dump_anims.py` (Blender, `-b`): avatars and motion → plain arrays.
+2. `build_bodies.py [id]` (numpy): `bodies.py` says which avatar becomes which body and what happens to it: `hair.py` (cuts), `cloth.py`
+   (kurtas: panels slit at the sides that move with the legs), `accessory.py` (backpack, lanyard, ID card), `paint.py` (skin, dirt, wounds),
+   `deform.py` (the specials' shapes). Out comes one 1024 px atlas per body: detail + tint, normal + roughness, and a mask.
+3. `pack.mjs [id]` → GLB, meshopt + WebP, 270–420 KB: nodes `lod0..2`: survivors about 9000 / 3600 / 1300 triangles, infected 6500 / 2600 / 900.
+   No glTF skin: `JOINTS_0` indexes the shared bone list of `rig.py` / `src/render/chars/rig.ts`.
+4. `clips.py` (with `author.py` for the story clips) → `clips.bin`. After a rebuild raise `VER` in `chars/bodies.ts` or `?v=` in `GlbCharacters.ts`.
+
+**At run time** (`src/render/GlbCharacters.ts`, `src/render/chars/`):
+
+* Rotations are relative to the bind pose, in the body's own axes (Y up, facing +Z, its left is +X). 23 bones, and 18 finger bones on
+  survivors. Any clip plays on any body; `Pose.grip` closes the hands.
+* `PosePool` holds all poses in one float texture, a row per character; `Crowd` draws one instanced mesh per (body, level of detail). Nothing is
+  allocated per frame.
+* `survivor.ts`: gait from the distance covered, aim, hands on the weapon's own grips by two-bone IK, reload, throw, heal, dodge, down, revive.
+  `zombie.ts`: a style per type and variant, blows, and an act for every `ZombieAct` (+ `kneel`: beaten down on one knee, lasts as long as it is
+  set). `ragdoll.ts`: sixteen points and sticks, asleep after about two seconds.
+* `lib.bodyForLook(look, name, taken)` picks a survivor's body (`CAST` fixes Manjunath, Ananya and Rahul); `bodyForZombie` the infected's.
+  Colours, hair, bag and lanyard are per instance (`Skin`).
+* Colour regions: shirt, pants, shoes, hair, hat, eye, fixed, armour (hidden when shot off), backpack, lanyard, ID card.
+
+**Clips for scenes** (seconds; `loop` unless noted): `talkM` 9.0, `talkF` 10.6, `listen` 11.0, `phone` 9.8, `drink` 8.8 (can at the mouth 2.5–7),
+`kneel` 4.0, `sitChair` 12.0 (at a desk: writes, looks up at 7.2–10); once: `collapse` 6.4 (ends in the first pose of `rise`), `rise` 5.0,
+`sitDown` 9.0 (onto a 40 cm step behind it, then stays seated), `wave` 2.8, `deathBack` 2.4.
 
 ### Weapons — `public/models/weapons/`
 

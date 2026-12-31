@@ -1,4 +1,5 @@
 import { warmLight } from './warm';
+import { GJB_EAST } from '../layout';
 import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2;
@@ -8,8 +9,8 @@ const G = 0.03, L1 = 6.03, Q = 6.045, L2 = 10.33;
 /** GJB ground floor: the exam was still on when the doors burst. */
 export function gjbGround(s: Stage): void {
   // lobby: the reception as a last stand, the way to the stairs drawn in red
-  s.trail([[82.4, -80.4], [79.0, -80.9], [75.6, -80.2], [73.6, -78.0]], 0.75, G); s.decal('blood_pool', 78.6, -80.9, 0.5, 1.7, 1.5, { y: G, alpha: 0.85 });
-  s.fallenChairs('chair', 69.5, -80.6, 2.2, 5, G); s.papers(70.5, -80.4, 2.8, 5, G); s.belongings(77.5, -79.2, 2.2, 6, G); s.cans(66.8, -82.4, 1.4, 3, G);
+  s.trail([[82.3, -80.4], [81.3, -80.5]], 0.75, GJB_EAST.floor + 0.01); s.trail([[78.7, -80.8], [77.0, -80.9], [75.6, -80.2], [73.6, -78.0]], 0.75, G); s.decal('blood_pool', 77.6, -80.9, 0.5, 1.7, 1.5, { y: G, alpha: 0.85 });
+  s.fallenChairs('chair', 69.5, -80.6, 2.2, 5, G); s.papers(70.5, -80.4, 2.8, 5, G); s.belongings(76.4, -79.2, 2.0, 6, G); s.cans(66.8, -82.4, 1.4, 3, G);
   s.put('barricade_pile', 60.75, -79.45, PI + 0.12, { y: G, solid: { h: 1.2, pad: -0.1 } });
   s.put('standee', 67.3, -83.1, 0.35, { y: G }); s.put('standee', 74.9, -82.7, -0.5, { y: G, pitch: -H + 0.05 });
   s.put('balloons', 68.7, -82.3, 0.4, { y: 1.75 }); s.put('balloons', 73.3, -82.3, 1.4, { y: 1.7 });

@@ -47,7 +47,7 @@ export class Chunked {
  * mesh = galvanised chain-link netting (uv in metres, cut-out, both sides).
  * Vertex colours are the albedo for every key; textures only add grain.
  */
-export type DetailKey = 'stone' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh';
+export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh';
 
 /** Keys whose texture needs real UVs: triangles with zero UV area get a world-space box projection in flush(). */
 const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
@@ -205,6 +205,7 @@ export class WorldKit {
     switch (key) {
       // textured keys: vertex colour = albedo (textures are normalised per channel and only add grain)
       case 'stone': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.8, normalScale: 0.35, dirt: 0.85, joints: 1 }); break;
+      case 'clad': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.72, normalScale: 0.2, dirt: 0.16, joints: 1, dull: 0.45 }); break; // new cladding, hardly weathered (GJB's outside)
       case 'plaster': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.9, chips: 1 }); break;
       case 'white': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.78, normalScale: 0.3, dirt: 0.42 }); break;
       case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.5, dirt: 0.25 }); break;

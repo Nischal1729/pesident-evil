@@ -17,8 +17,8 @@ export function placeAftermath(): void {
   floor('scorch', 129.5, -130.6, 3.4, 2.1);
   floor('pool2', 117.2, -124.2, 1.25, 2.4); floor('drag2', 114.9, -123.9, 3.7, Math.PI - 0.1); floor('splat', 118.6, -125.6, 1.1, 1.1, { alpha: 0.75 });
   // GJBC east lobby: hands on the glass, dragged back inside, one set of prints running for the lawn
-  wall('handsmear', 82.93, 1.12, -77.15, 1, -0.07, 0.52, 0.1); wall('hand', 82.9, 1.5, -77.62, 1, -0.07, 0.23, -0.3); wall('hand2', 82.58, 1.38, -81.7, 1, -0.07, 0.22, 0.2);
-  floor('pool', 85.4, -78.9, 1.35, 1.9); floor('drag', 82.9, -79.6, 4.2, Math.PI + 0.15); floor('steps', 88.6, -80.5, 3.2, -0.12);
+  wall('handsmear', 82.93, 2.02, -77.15, 1, -0.07, 0.52, 0.1); wall('hand', 82.9, 2.4, -77.62, 1, -0.07, 0.23, -0.3); wall('hand2', 82.58, 2.28, -81.7, 1, -0.07, 0.22, 0.2);
+  floor('pool', 85.3, -78.9, 1.35, 1.9, { y: 0.91 }); floor('drag', 83.2, -79.6, 3.6, Math.PI + 0.1, { y: 0.91 }); floor('steps', 92.4, -80.5, 3.2, -0.12);
   // MRD forecourt (floor at 1.8 m)
   const M = 1.824;
   floor('pool2', 68.6, -150.2, 1.2, 0.4, { y: M }); floor('drag2', 67.3, -149.9, 2.6, Math.PI + 0.35, { y: M });

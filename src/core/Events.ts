@@ -21,7 +21,7 @@ export interface GameEvents {
   prepTick: { wave: number; secondsLeft: number };
   points: { playerId: number; amount: number; total: number; reason: string };
   pickup: { playerId: number; kind: 'ammo' | 'health' | 'weapon' | 'scrap'; item: string };
-  reload: { actorId: number; weapon: string; stage: 'start' | 'magOut' | 'magIn' | 'rack' | 'end'; position: Vector3 };
+  reload: { actorId: number; weapon: string; stage: 'start' | 'magOut' | 'magIn' | 'rack' | 'end' | /** R at the right moment, or not */ 'clean' | 'fumble'; position: Vector3 };
   weaponSwitch: { actorId: number; weapon: string };
   meleeSwing: { actorId: number; position: Vector3 };
   footstep: { actorId: number; position: Vector3; surface: 'concrete' | 'grass'; loud: boolean };
@@ -31,6 +31,13 @@ export interface GameEvents {
   gameOver: { wave: number; kills: number; points: number };
   /** a special infected did something worth hearing and seeing: scream, spit, slam, charge, burst, helmet, molotov, stagger, retreat, appear */
   special: { id: number; type: string; act: string; position: Vector3 };
+  /** "Attendance!": `answered` infected put a hand up, `hall` of them sitting an exam */
+  shout: { playerId: number; position: Vector3; voice: 'male' | 'female'; answered: number; hall: number };
+  /** something started or stopped drawing the infected */
+  lure: { id: number; kind: 'can' | 'alarm' | 'siren'; position: Vector3; secs: number };
+  lureEnd: { id: number; kind: 'can' | 'alarm' | 'siren' };
+  /** a small task was set, handed in or missed */
+  assignment: { id: string; title: string; state: 'new' | 'done' | 'late' };
   /** something in the air that lands as a hazard */
   lob: { kind: 'acid' | 'molotov'; from: Vector3; to: Vector3; dur: number };
   /** a blow threw this player back (a co-op client applies it to its own body) */
@@ -63,7 +70,7 @@ export interface GameEvents {
   /** a flying grenade hits something hard enough to clatter */
   grenadeBounce: { id: number; position: Vector3; speed: number; surface: SurfaceKind };
   /** blast at `position` (the grenade's centre); `floorY` is the surface it lay on / over, `kills` zombies it killed */
-  grenadeExplode: { id: number; ownerId: number; position: Vector3; floorY: number; radius: number; kills: number };
+  grenadeExplode: { id: number; ownerId: number; position: Vector3; floorY: number; radius: number; kills: number; cause?: 'grenade' | 'lpg' };
 }
 
 type Handler<T> = (payload: T) => void;

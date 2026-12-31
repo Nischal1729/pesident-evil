@@ -38,7 +38,7 @@ export class Timetable {
     this.n = 1;
     this.publish(first);
   }
-  stop(): void { this.running = false; if (this.w.shared.bell) { this.w.shared.bell = null; this.w.touch(); } }
+  stop(): void { this.running = false; this.w.assignments.close(false); if (this.w.shared.bell) { this.w.shared.bell = null; this.w.touch(); } }
 
   private publish(len: number): void {
     const w = this.w;
@@ -66,6 +66,7 @@ export class Timetable {
     this.publish(PERIOD);
     this.fieldT = 0;
     w.events.emit('bell', { n: this.n, zone: this.zone.name });
+    w.assignments.next();
     for (const z of w.zombies) this.dismiss(z);
   }
 
@@ -121,11 +122,11 @@ function arrive(z: Zombie, zone: ClassZone | undefined): void {
 export function crowdCover(w: World): boolean { const b = w.shared.bell; return !!b && b.n > 1 && w.time - b.rang < WALK; }
 
 /** Everybody sitting the exam that nobody ended: files of desks in the hall, deaf to anything but hurry and shots. */
-export function seatExam(w: World, seats: readonly (readonly [number, number])[], face: number): Zombie[] {
+export function seatExam(w: World, seats: readonly (readonly [number, number])[], face: number, y = 0.1): Zombie[] {
   const nav = w.nav as LayeredNav, out: Zombie[] = [];
   for (const [sx, sz] of seats) {
     const x = sx + (w.rand() - 0.5) * 0.25, z = sz + (w.rand() - 0.5) * 0.25;
-    const sy = nav.surfaceY(x, z, 0.1);
+    const sy = nav.surfaceY(x, z, y);
     if (sy === null || w.rand() < 0.08) continue;
     const q = w.spawnAt(w.rand() < 0.12 ? 'runner' : 'walker', x, sy, z, { dormant: true, act: 'write', area: 'exam', yaw: face + (w.rand() - 0.5) * 0.3 });
     q.exam = true;

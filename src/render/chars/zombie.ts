@@ -152,7 +152,7 @@ export class ZombieView extends CharView {
     const z = this.z, an = z.anim, st = this.style, p = this.pose, bind = 0.895;
     if (dt > 0.2) dt = 0.2;
     // ---- what it is up to (fade between acts)
-    if (an.act !== this.act && !(this.actW > 0.05 && an.act === 'none')) { this.act = an.act; this.actT = 0; }
+    if (an.act !== this.act && !(this.actW > 0.05 && an.act === 'none')) { if (an.act === 'answer') this.atDesk = this.act === 'write' && this.actW > 0.5; this.act = an.act; this.actT = 0; }
     this.actT += dt;
     const calm = an.act === 'idle' || an.act === 'wander' || an.act === 'eat' || an.act === 'sit' || an.act === 'write'; // has not noticed anyone
     const acting = an.act !== 'none' && an.act !== 'wander' && an.act !== 'idle';
@@ -258,6 +258,9 @@ export class ZombieView extends CharView {
     if (st.reachR) p.ik(this.rig, 1, _c[0] - 0.15 + b, _c[1] - 0.1 + a, _c[2] + 0.5, -0.6, -0.7, -0.1, w * st.reachR);
   }
 
+  /** answering the roll from an exam desk */
+  private atDesk = false;
+
   private special(act: string, q: number, w: number, dt: number): void {
     const p = this.pose, c = this.ctx.clips, t = this.t;
     void dt;
@@ -287,6 +290,20 @@ export class ZombieView extends CharView {
         break;
       }
       case 'write': deskPose(_tmp, this.rig, t, this.v * 0.37, this.heed, this.heedYaw, 1); break;
+      case 'answer': { // the roll is called: it stands up straight, puts a hand up, and for a moment is a student again
+        const up = smooth(q, 0.02, 0.16) * (1 - smooth(q, 0.8, 0.97)), say = smooth(q, 0.2, 0.24) * (1 - smooth(q, 0.5, 0.56)), seat = this.atDesk, sh = Math.sin(t * 2.1 + this.v), k = Math.sin(t * 9 + this.v) * 0.006;
+        if (seat) deskPose(_tmp, this.rig, t, this.v * 0.37, 1, 0, 1);
+        else {
+          sample(_tmp, c.get('idleM'), t * 0.8 + this.v, 1, 0.895, 0, 23);
+          _tmp.turn(B.Spine1, -0.05 * up, 0, 0.03 * sh); _tmp.turn(B.Spine2, -0.05 * up, 0, 0.05 * up);
+          _tmp.turn(B.Neck, 0.05 - 0.08 * up, 0, 0.04 * sh); _tmp.turn(B.Head, 0.1 - 0.16 * up, 0, 0.16 + 0.05 * sh);
+        }
+        _tmp.set(B.Jaw, 0.07 + 0.3 * say * Math.abs(Math.sin(q * 34)), 0, 0); // "Pre-sent, sir"
+        _tmp.fk(this.rig, 23);
+        const l = this.v % 5 === 0 ? 0 : 1, s = l ? -1 : 1, a = (l ? B.RArm : B.LArm) * 3, P = _tmp.P, lazy = (this.v * 0.37) % 1; // some only manage half way
+        _tmp.ik(this.rig, l, P[a] + s * (0.1 + 0.1 * lazy) + k, P[a + 1] + lerp(0.5, 0.3, lazy) + k, P[a + 2] + 0.12 + 0.08 * lazy, s, 0.1, 0.35, up);
+        break;
+      }
       case 'rise': { // from the floor to its feet
         const g = c.get('getUp');
         sample(_tmp, g, q * g.dur, 1, 0.895, 0, 23);
@@ -304,8 +321,8 @@ export class ZombieView extends CharView {
         _tmp.set(B.Jaw, 0.1 + 0.62 * out, 0, 0);
         _tmp.fk(this.rig, 23);
         const P = _tmp.P, y = (P[B.LArm * 3 + 1] + P[B.RArm * 3 + 1]) / 2, zz = (P[B.LArm * 3 + 2] + P[B.RArm * 3 + 2]) / 2, o = smooth(q, 0.3, 0.42) * (1 - smooth(q, 0.84, 1));
-        _tmp.ik(this.rig, 0, lerp(0.12, 0.44, o), y + lerp(-0.1, -0.36, o) + sh, zz + lerp(0.22, -0.02, o), 0.9, -0.3, -0.4, Math.max(inh, o));
-        _tmp.ik(this.rig, 1, lerp(-0.12, -0.44, o), y + lerp(-0.1, -0.36, o) - sh, zz + lerp(0.22, -0.02, o), -0.9, -0.3, -0.4, Math.max(inh, o));
+        _tmp.ik(this.rig, 0, lerp(0.12, 0.6, o), y + lerp(-0.1, -0.3, o) + sh, zz + lerp(0.22, -0.16, o), 0.9 * (1 - 0.75 * o), -0.3 - 0.4 * o, -0.4 - 0.4 * o, Math.max(inh, o));
+        _tmp.ik(this.rig, 1, lerp(-0.12, -0.6, o), y + lerp(-0.1, -0.3, o) - sh, zz + lerp(0.22, -0.16, o), -0.9 * (1 - 0.75 * o), -0.3 - 0.4 * o, -0.4 - 0.4 * o, Math.max(inh, o));
         break;
       }
       case 'spit': { // heaves, rears back, snaps forward at 0.55
@@ -356,6 +373,23 @@ export class ZombieView extends CharView {
         _tmp.ik(this.rig, 1, P[B.Head * 3] - 0.11, P[B.Head * 3 + 1] + 0.05, P[B.Head * 3 + 2] + 0.1, -0.9, -0.3, 0.2, inn * (1 - kick));
         break;
       }
+      case 'kneel': { // beaten down on one knee, one hand on the ground, labouring for breath (lasts as long as it is asked for)
+        const k = this.rig.hip / 0.895, h = _tmp.hip, r = this.rig, P = _tmp.P;
+        sample(_tmp, c.get('kneel'), t, 1, 0.895, 0, 23);
+        _tmp.set(B.Jaw, 0.2 + 0.1 * Math.sin(t * Math.PI), 0, 0);
+        for (let i = 0; i < 3; i++) h[i] *= k;
+        _tmp.fk(r, 23);
+        const drop = P[B.RLeg * 3 + 1] - 0.075 * k; // long shins and short ones: the knee rests on the ground
+        h[1] -= drop;
+        const fx = P[B.LFoot * 3], fz = P[B.LFoot * 3 + 2];
+        _tmp.fk(r, 23);
+        _tmp.ik(r, 2, fx, r.J[B.LFoot * 3 + 1], fz, 0.25, 0.4, 1);
+        _tmp.ik(r, 3, P[B.RFoot * 3], 0.07, P[B.RFoot * 3 + 2], -0.1, -1, 0.3);
+        _tmp.ik(r, 0, P[B.LLeg * 3] - 0.06, P[B.LLeg * 3 + 1] + 0.1, P[B.LLeg * 3 + 2] + 0.06, 1, 0.1, -0.2);
+        _tmp.ik(r, 1, P[B.RArm * 3] - 0.1, 0.13, P[B.RArm * 3 + 2] + 0.12, -1, 0.1, -0.5);
+        for (let i = 0; i < 3; i++) h[i] /= k;
+        break;
+      }
       default: return;
     }
     if (act !== 'spit') this.pulse = 0;
@@ -387,6 +421,10 @@ export class ZombieView extends CharView {
     const an = this.z.anim;
     hand(0, 1, this.phase); hand(1, -1, this.phase + 0.5);
     void c1;
+    if (an.act === 'answer') { // even down here a hand goes up
+      const k = smooth(an.actP, 0.02, 0.16) * (1 - smooth(an.actP, 0.8, 0.97));
+      p.ik(r, 1, _c[0] - 0.3, 0.62, _c[2] + 0.18, -0.9, 0.2, -0.3, k);
+    }
     if (an.attackP >= 0) { // snatches at the ankles
       const q = an.attackP, k = smooth(q, 0, 0.3) * (1 - smooth(q, 0.6, 1)), j = smooth(q, 0.3, 0.5);
       p.ik(r, this.v % 2, _c[0], lerp(0.45, 0.14, j), _c[2] + lerp(0.2, 0.62, j), this.v % 2 ? -0.8 : 0.8, 0.6, 0, k);

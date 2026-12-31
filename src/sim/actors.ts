@@ -5,7 +5,7 @@ import type { WeaponDef, WeaponId, WeaponSlot } from './weapons';
 export type ActorKind = 'player' | 'npc' | 'zombie';
 export type ZombieType = 'walker' | 'runner' | 'brute' | 'crawler' | 'spitter' | 'screamer' | 'bloater' | 'riot' | 'proctor';
 /** What a zombie is doing besides walking and hitting (drives its body and its sounds). */
-export type ZombieAct = 'none' | 'idle' | 'wander' | 'eat' | 'sit' | 'rise' | 'scream' | 'spit' | 'slam' | 'charge' | 'stagger' | 'write';
+export type ZombieAct = 'none' | 'idle' | 'wander' | 'eat' | 'sit' | 'rise' | 'scream' | 'spit' | 'slam' | 'charge' | 'stagger' | 'write' | 'answer' | 'kneel';
 
 /** What the render layer needs to animate an actor. Plain data (networkable). */
 export interface AnimHints {
@@ -77,6 +77,8 @@ export class Actor {
   }
 }
 
+export type ThrowKind = 'grenade' | 'molotov' | 'can';
+
 export interface Look {
   body: 'male' | 'female';
   skin: string;
@@ -143,7 +145,16 @@ export class Survivor extends Actor {
   /** healing items and Molotovs carried; which throwable G uses */
   heals = 0;
   molotovs = 0;
-  throwKind: 'grenade' | 'molotov' = 'grenade';
+  /** cans of Smriti Plus, thrown as bait */
+  cans = 0;
+  throwKind: ThrowKind = 'grenade';
+  /** seconds since the last "Attendance!" */
+  sinceShout = 99;
+  /** R during a reload: 0 not tried, 1 on time, -1 fumbled; rounds left that hit harder after a clean one */
+  reloadTry = 0;
+  hot = 0;
+  /** the shot being fired is one of them */
+  hotShot = false;
   healT = -1;
   /** one self-revive (the antiserum) */
   selfRevive = false;
@@ -243,6 +254,15 @@ export class Zombie extends Actor {
   exam = false;
   /** how far it has looked up from the paper: at 1 it gets up */
   heed = 0;
+  /** sitting the exam with a hand up: it wants another sheet */
+  hand = false;
+  /** drawn to something (tricks.ts): 1 from standing about, 2 from hunting; and its hammering on it */
+  lured = 0;
+  bang = 0;
+  /** answering the roll: seconds left (more than ROLL.hold: has not sunk in yet), when it last did, which way it looks */
+  answerT = 0;
+  answeredAt = -99;
+  callYaw = 0;
   /** came from the ambient population of this area ('' = a hunter) */
   area = '';
   constructor() {

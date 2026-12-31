@@ -7,7 +7,6 @@
  *   audio.play('rifle_fire', { position: muzzle });
  *   audio.setAmbience('dusk', 1);
  *   audio.setMusicIntensity(0.6);
- *   audio.say(randomBark('reloading'), { voice: 'male', position: npc.position });
  *
  * Everything is synthesised: one-shots are pre-rendered into AudioBuffers with
  * OfflineAudioContext at init (several variants each), then played through a voice
@@ -24,16 +23,15 @@
  */
 import type { Vector3 } from 'three';
 import { Ambience, type AmbienceEvent, type AmbienceKind, setPannerPos } from './ambience';
-import { BARKS, Barker, type BarkCategory, type SayOptions, type VoiceGender, randomBark } from './barks';
 import { type BufferStats, Rng, clamp, dbToGain, impulseResponse } from './dsp';
 import { Music } from './music';
 import { pool, postProcess, renderOffline, toBuffer } from './render';
+import { type VoiceHost, Voices } from './voices';
 import { RECIPES, SFX_NAMES, type SfxCategory, type SfxName, type SfxRecipe } from './sfx';
 
 export type { SfxName, SfxCategory } from './sfx';
 export type { AmbienceKind, AmbienceEvent } from './ambience';
-export type { BarkCategory, VoiceGender } from './barks';
-export { SFX_NAMES, RECIPES, BARKS, randomBark };
+export { SFX_NAMES, RECIPES };
 
 export interface PlayOptions {
   /** World position (metres). Omit for a 2D (non-positional) sound. */
@@ -125,6 +123,12 @@ export class AudioManager {
   private uiVol!: GainNode;
   private ambVol!: GainNode;
   private musicVol!: GainNode;
+  private duckSfx!: GainNode;
+  private duckAmb!: GainNode;
+  private duckMusic!: GainNode;
+  private voiceIn!: GainNode;
+  /** recorded speech: story lines, mutters, squad calls */
+  readonly voices2 = new Voices();
   private worldFilter!: BiquadFilterNode;
   private musicFilter!: BiquadFilterNode;
   private reverbIn!: GainNode;
@@ -139,7 +143,6 @@ export class AudioManager {
 
   private ambience: Ambience | null = null;
   private music: Music | null = null;
-  private readonly barker: Barker;
 
   private lx = 0; private ly = 1.6; private lz = 0;
   private volumes = { master: 0.9, sfx: 1, music: 0.6, ambience: 0.8 };
@@ -160,10 +163,6 @@ export class AudioManager {
 
   /** Suspend the AudioContext while the tab is hidden (default true). */
   autoSuspendOnHidden = true;
-
-  constructor() {
-    this.barker = new Barker(() => ({ x: this.lx, y: this.ly, z: this.lz }));
-  }
 
   /* ================================================================ init == */
 
@@ -238,17 +237,20 @@ export class AudioManager {
 
     this.sfxIn = g(1);
     this.sfxVol = g(this.volumes.sfx);
-    this.sfxIn.connect(this.sfxVol).connect(this.worldFilter);
+    this.duckSfx = g(1); this.duckAmb = g(1); this.duckMusic = g(1);
+    this.sfxIn.connect(this.duckSfx).connect(this.sfxVol).connect(this.worldFilter);
     this.uiIn = g(1);
     this.uiVol = g(this.volumes.sfx);
     this.uiIn.connect(this.uiVol).connect(this.master);
     this.ambVol = g(this.volumes.ambience);
-    this.ambVol.connect(this.worldFilter);
+    this.ambVol.connect(this.duckAmb).connect(this.worldFilter);
     this.musicFilter = ctx.createBiquadFilter();
     this.musicFilter.type = 'lowpass';
     this.musicFilter.frequency.value = 20000;
     this.musicVol = g(this.volumes.music);
-    this.musicVol.connect(this.musicFilter).connect(this.master);
+    this.musicVol.connect(this.duckMusic).connect(this.musicFilter).connect(this.master);
+    this.voiceIn = g(1);
+    this.voiceIn.connect(this.master);
 
     // campus courtyard reverb: concrete blocks all round
     this.reverbIn = g(1);
@@ -264,6 +266,20 @@ export class AudioManager {
     cv.buffer = toBuffer(ctx, ir, ctx.sampleRate);
     const ret = g(0.7);
     this.reverbIn.connect(cv).connect(ret).connect(this.sfxVol);
+    const host: VoiceHost = {
+      ctx, voiceIn: this.voiceIn,
+      reverb: { out: this.reverbIn, room: this.reverbIn, hall: this.reverbIn },
+      listener: () => ({ x: this.lx, y: this.ly, z: this.lz }),
+      indoor: () => 0,
+      duck: (k) => {
+        const now = ctx.currentTime, tc = k > 0 ? 0.08 : 0.35;
+        this.duckMusic.gain.setTargetAtTime(1 - 0.62 * k, now, tc);
+        this.duckAmb.gain.setTargetAtTime(1 - 0.5 * k, now, tc);
+        this.duckSfx.gain.setTargetAtTime(1 - 0.28 * k, now, tc);
+      },
+      noise: () => null,
+    };
+    this.voices2.attach(host);
   }
 
   private async prepare(ctx: AudioContext, onProgress?: (f: number, label: string) => void): Promise<void> {
@@ -600,26 +616,6 @@ export class AudioManager {
     this.music?.setIntensity(this.musicTarget);
   }
 
-  /* ============================================================= barks == */
-
-  say(line: string, opts: { voice?: 'male' | 'female'; character?: string; position?: Vector3; priority?: number; volume?: number } = {}): void {
-    const o: SayOptions = { voice: opts.voice, character: opts.character, priority: opts.priority, volume: opts.volume };
-    if (opts.position) o.position = { x: opts.position.x, y: opts.position.y, z: opts.position.z };
-    this.barker.volume = this.volumes.master * (this.voiceVolume ?? 1);
-    this.barker.say(line, o);
-  }
-
-  /** Convenience: speak a random line from a BARKS category. */
-  bark(category: BarkCategory, opts: { voice?: VoiceGender; character?: string; position?: Vector3; priority?: number } = {}): void {
-    this.say(randomBark(category), opts);
-  }
-
-  get voiceInfo(): Barker['voiceInfo'] {
-    return this.barker.voiceInfo;
-  }
-
-  private voiceVolume = 1;
-
   /* ========================================================== low health == */
 
   /**
@@ -657,15 +653,16 @@ export class AudioManager {
     this.volumes.ambience = clamp(v, 0, 1.5);
     if (this.ctx) this.ambVol.gain.setTargetAtTime(this.volumes.ambience, this.ctx.currentTime, 0.03);
   }
-  /** Volume of speechSynthesis barks (multiplied by master). */
+  /** Volume of the squad's calls; the story's lines are not affected. */
   setVoiceVolume(v: number): void {
-    this.voiceVolume = clamp(v, 0, 1);
+    this.voices2.callVolume = clamp(v, 0, 1);
   }
 
   /* ========================================================= per-frame == */
 
   /** Optional per-frame hook. Scheduling also runs on an internal 40 ms timer. */
   update(_dt: number): void {
+    this.voices2.update();
     this.tick();
   }
 
@@ -739,7 +736,7 @@ export class AudioManager {
     this.stopAll(0.02);
     this.ambience?.stop();
     this.music?.stop(0.1);
-    this.barker.cancel();
+    this.voices2.stopAll();
     if (this.unlockHandler) {
       window.removeEventListener('pointerdown', this.unlockHandler, true);
       window.removeEventListener('keydown', this.unlockHandler, true);

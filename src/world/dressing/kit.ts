@@ -7,6 +7,7 @@ import { rng } from '../geom';
 import type { V2 } from '../layout';
 import { injectWorldLighting } from '../materials';
 import { liftY } from '../terrain';
+import { GAS, GAS_MODEL, hotKey } from '../hot';
 import { inTheWay } from './clear';
 import { EYE, WarmLights } from './warm';
 import LABELS from './labels.json';
@@ -314,7 +315,10 @@ export class SetDresser {
     const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
     const cell = this.cell(big ? 'big' : 'small', x, y, z);
     const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3) => { for (const p of parts) this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name).add(p.geo, mm, nn, c); };
-    add(it.parts, m, nm);
+    // gas cylinders can go up, so each one is its own object (render/TrickView.ts)
+    const hot = name === 'lpg' && !!this.col;
+    if (hot) { if (!GAS_MODEL.parts.length) GAS_MODEL.parts = it.parts.map((p) => ({ geo: p.geo, mat: p.kind === 'label' ? this.mats.label : it.kit.plain })); }
+    else add(it.parts, m, nm);
     for (const mv of it.movers) { const mm = m.clone().multiply(mv.pivot); add(mv.parts, mm, new THREE.Matrix3().getNormalMatrix(mm)); }
     if (it.lamps.length && !o.unlit) for (const l of it.lamps) {
       const screen = l.name.startsWith('screen');
@@ -328,7 +332,12 @@ export class SetDresser {
       this.decal('shadow_rect', x + cx * cs + cz * sn, z - cx * sn + cz * cs, yaw, size.x * s * 1.35 + 0.12, size.z * s * 1.35 + 0.12, { y, alpha: k, big });
     }
     const solid = o.solid ?? SOLID[name] ?? false;
-    if (solid !== false && this.col) this.solid(it, x, z, yaw, y, s, solid);
+    const n0 = this.col?.cyls.length ?? 0;
+    if (solid !== false && this.col) this.solid(it, x, z, yaw, y, s, hot ? 'round' : solid);
+    if (hot) {
+      const mid = it.box.getCenter(_v).applyMatrix4(m);
+      GAS.push({ key: hotKey(x, z), x: mid.x, y: mid.y, z: mid.z, m, cyl: this.col!.cyls.length > n0 ? n0 : -1 });
+    }
   }
 
   private solid(it: KitItem, x: number, z: number, yaw: number, y: number, s: number, spec: Exclude<SolidSpec, false>): void {

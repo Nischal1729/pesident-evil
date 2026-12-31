@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { GeoBuffer } from './buildings';
+import { pointInPoly, rng } from './geom';
 import { col } from './kit';
-import { G_BLOCK, gbPt, type V2 } from './layout';
+import { DRAIN_RAIL, G_BED, G_BLOCK, gbPt, type V2 } from './layout';
+import { chainLink, heap } from './backGate';
+import { type P3 } from './shapes';
 import type { SignUVs } from './signs';
 
 /**
@@ -13,12 +16,12 @@ import type { SignUVs } from './signs';
  */
 const G = G_BLOCK, B = G.base, FH = G.fh, TOP = B + 5 * FH, PAR = G.top, R = 0.34; // R = depth of the window recesses
 const C = {
-  terra: col('#90524a'), cream: col('#cdbfa6'), granite: col('#7f8683'), blue: col('#8fa5c4'), ochre: col('#d99a34'), louvre: col('#8c3b46'),
-  louvreD: col('#5e2730'), coping: col('#d3b6a4'), white: col('#e6e0d2'), lobby: new THREE.Color(1.7, 1.68, 1.6), step: col('#4a2f30'), nosing: col('#a7a6a4'), dark: col('#1d1f21'), sheet: col('#8d9aa5'), steel: col('#6c7276'),
+  terra: col('#905e58'), cream: col('#cfc6b6'), granite: col('#878f90'), blue: col('#a9bcd8'), ochre: col('#d8a24a'), louvre: col('#8c3b46'),
+  louvreD: col('#5e2730'), coping: col('#d3b6a4'), white: col('#e6e0d2'), lobby: new THREE.Color(1.7, 1.68, 1.6), step: col('#4a2f30'), nosing: col('#c3c2bf'), dark: col('#1d1f21'), sheet: col('#8d9aa5'), under: col('#23282c'), rust: col('#a8602c'), steel: col('#6c7276'),
 };
 
 export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
-  const { kit } = ctx, fac = { floorH: FH, top: PAR + 5, seed: 640, y0: B };
+  const { kit } = ctx, fac = { floorH: FH, top: PAR + 5, seed: 640, dy: B };
   const wall = (a: V2, b: V2) => new BayWall(ctx, a, b, 'gTower', fac);
   const north = wall(G.ne, G.nw), west = wall(G.nw, G.sw), south = wall(G.sw, G.se), east = wall(G.se, G.ne), L = east.len;
   const zone: Zone[] = [{ y0: B, y1: TOP - 0.2 }];
@@ -35,8 +38,8 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
     }
   };
   const plinth = (w: BayWall, a: number, b: number): void => {
-    w.box('granite', (a + b) / 2, 0.02, 0, B - 0.04, b - a + 0.1, 0.16, C.granite);
-    w.box('granite', (a + b) / 2, 0.03, B - 0.04, B, b - a + 0.12, 0.2, C.nosing);
+    w.box('paint', (a + b) / 2, 0.02, 0, B - 0.04, b - a + 0.1, 0.16, C.granite);
+    w.box('paint', (a + b) / 2, 0.03, B - 0.04, B, b - a + 0.12, 0.2, C.nosing);
   };
   const face = (w: BayWall, cols: [number, number][], u0 = 0, u1 = w.len): void => {
     w.field(u0, u1, 0, PAR, cols, zone);
@@ -140,8 +143,8 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
     }
   }
   { // camera on a long arm by the north-east corner
-    const u = L - 1.9, g = kit.buf('metal', east.at(u)[0], east.at(u)[1]), p = east.at(u - 0.6, 0.05), q = east.at(u + 1.2, 0.75);
-    g.beam([p[0], 3.35, p[1]], [q[0], 3.45, q[1]], 0.03, 0.03, C.white); g.box(q[0], 3.5, q[1], 0.42, 0.13, 0.13, east.rot + 0.5, C.white);
+    const u = L - 1.9, g = kit.buf('metal', east.at(u)[0], east.at(u)[1]), p = east.at(u - 0.4, 0.05), q = east.at(u + 1.4, 0.75);
+    g.beam([p[0], 2.95, p[1]], [q[0], 3.05, q[1]], 0.03, 0.03, C.white); g.box(q[0], 3.1, q[1], 0.42, 0.13, 0.13, east.rot + 0.5, C.white);
   }
 
   // ---------------------------------------------------------------- roof: coping, solar fields, stair and tank room
@@ -169,37 +172,98 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
     for (const [s, d] of [[20.2, W - 6.4], [21.8, W - 6.4]]) { const t = at(s, d); ctx.tanks.push(new THREE.Matrix4().compose(new THREE.Vector3(t[0], TOP + 0.3, t[1]), new THREE.Quaternion(), new THREE.Vector3(0.75, 1.5, 0.75))); }
   }
 
-  // ---------------------------------------------------------------- lean-to on the west side
-  // high sheet roof on trusses over a one-storey room with a railed terrace, blue sheets closing the passage (8:41)
-  {
-    const w = west, D = 8.6, u0 = 0.2, u1 = 9.4, yA = 9.3, yB = 8.2, m = (u0 + u1) / 2;
-    const g = kit.buf('metal', w.at(m, 4)[0], w.at(m, 4)[1]);
-    const Q = (u: number, out: number, y: number): [number, number, number] => { const p = w.at(u, out); return [p[0], y, p[1]]; };
-    for (let k = 0; k < 3; k++) { const a = Q(u0 - 0.4, k * 3 - 0.1, yA - k * 0.38), b = Q(u1 + 0.4, k * 3 - 0.1, yA - k * 0.38); g.beam(a, b, 0.08, 0.12, C.steel); }
-    { // corrugated sheet, both sides
-      const n = 24, sb = kit.buf('metal', w.at(m, 4)[0], w.at(m, 4)[1]);
-      for (let k = 0; k < n; k++) {
-        const a = u0 - 0.6 + ((u1 - u0 + 1.2) * k) / n, b = u0 - 0.6 + ((u1 - u0 + 1.2) * (k + 1)) / n, up = k % 2 ? 0.05 : 0;
-        const P = [Q(a, 0, yA + 0.12 + up), Q(b, 0, yA + 0.12 + (0.05 - up)), Q(b, D, yB + 0.12 + (0.05 - up)), Q(a, D, yB + 0.12 + up)];
-        for (const ny of [1, -1]) { const i = P.map((p) => sb.vert(p[0], p[1], p[2], 0, ny, 0, p[0], p[2], ny > 0 ? C.sheet : C.sheet.clone().multiplyScalar(0.55))); if (ny > 0) sb.quad(i[0], i[1], i[2], i[3]); else sb.quad(i[0], i[3], i[2], i[1]); }
-      }
+  leanTo(ctx, west, north);
+  yard(ctx);
+  pinkHouse(ctx);
+}
+
+/** High sheet roof on trusses over a one-storey room with a railed terrace; blue sheets close the way behind it (8:41). */
+function leanTo(ctx: ShellCtx, w: BayWall, north: BayWall): void {
+  const { kit } = ctx, D = 12.6, u0 = 0.6, u1 = 10.2, yA = 9.4, yB = 7.8, m = (u0 + u1) / 2, fall = (yA - yB) / D, room = 4.9;
+  const g = kit.buf('metal', w.at(m, 5)[0], w.at(m, 5)[1]);
+  const Q = (u: number, out: number, y: number): P3 => { const p = w.at(u, out); return [p[0], y, p[1]]; };
+  for (let k = 0; k <= 4; k++) g.beam(Q(u0 - 0.4, 0.4 + k * 2.95, yA - k * 2.95 * fall), Q(u1 + 0.4, 0.4 + k * 2.95, yA - k * 2.95 * fall), 0.08, 0.12, C.steel);
+  for (let k = 0, n = 30; k < n; k++) { // corrugated sheet, both sides
+    const a = u0 - 0.6 + ((u1 - u0 + 1.2) * k) / n, b = u0 - 0.6 + ((u1 - u0 + 1.2) * (k + 1)) / n, y0 = k % 2 ? 0.17 : 0.12, y1 = 0.29 - y0;
+    const P = [Q(a, 0.3, yA + y0), Q(b, 0.3, yA + y1), Q(b, D + 0.3, yB + y1), Q(a, D + 0.3, yB + y0)];
+    for (const ny of [1, -1]) {
+      const i = P.map((p) => g.vert(p[0], p[1], p[2], 0, ny, 0, p[0], p[2], ny > 0 ? C.sheet : C.under));
+      if (ny > 0) g.quad(i[0], i[1], i[2], i[3]); else g.quad(i[0], i[3], i[2], i[1]);
     }
-    for (const u of [u0 + 0.3, m, u1 - 0.3]) { // trusses and posts
-      g.beam(Q(u, 0, yA), Q(u, D, yB), 0.07, 0.07, C.steel); g.beam(Q(u, 0, yA - 0.7), Q(u, D - 0.2, yB - 0.1), 0.06, 0.06, C.steel);
-      for (let k = 0; k < 7; k++) g.beam(Q(u, k * 1.2, yA - 0.7 + k * 0.085), Q(u, k * 1.2 + 0.6, yA - (k * 1.2 + 0.6) * 0.128), 0.035, 0.035, C.steel);
-      const p = w.at(u, D - 0.4); kit.buf('paint', p[0], p[1]).cylinder(p[0], 0, p[1], 0.09, yB, 8, C.steel, false);
+  }
+  for (const u of [u0 + 0.3, m, u1 - 0.3]) { // trusses; posts part-way out and at the drain
+    g.beam(Q(u, 0, yA), Q(u, D, yB), 0.07, 0.07, C.steel); g.beam(Q(u, 0, yA - 0.7), Q(u, D - 0.2, yB - 0.1), 0.06, 0.06, C.steel);
+    for (let k = 0; k < 9; k++) g.beam(Q(u, k * 1.3, yA - 0.7 + k * 1.3 * (0.6 / D - fall)), Q(u, k * 1.3 + 0.65, yA - (k * 1.3 + 0.65) * fall), 0.035, 0.035, C.steel);
+    for (const o of [9.4, D - 0.3]) {
+      const p = w.at(u, o); kit.buf('paint', p[0], p[1]).cylinder(p[0], 0, p[1], 0.08, yA - o * fall, 8, C.steel, false);
       kit.collision.addCircle(p[0], p[1], 0.12, yB, 'metal', 'g:post');
     }
-    // the room, its barred window and door, ochre piers, the terrace rail
-    w.box('plaster', m, 1.9, 0, 3.55, u1 - u0, 3.8, col('#dcd3bd'));
-    w.box('concrete', m, 2.0, 3.55, 3.7, u1 - u0 + 0.2, 4.2, col('#b9ab97'));
-    kit.collision.addPolygon([w.at(u0, 0), w.at(u1, 0), w.at(u1, 3.8), w.at(u0, 3.8)], 3.7, 'concrete', 'g:room');
-    for (const u of [u0 + 0.25, m, u1 - 0.25]) w.box('paint', u, 3.95, 0, 5.9, 0.42, 0.42, C.ochre);
-    for (const [u, k] of [[2.3, 0], [7.0, 1]]) { w.box('dark', u, 3.82, k ? 1.05 : 0, 2.2, k ? 1.5 : 1.0, 0.05, C.dark); }
-    { const p = north.at(north.len + 1.9, 0.0), n = north.n; for (let k = 0; k < 7; k++) kit.box('metal', p[0] + n[0] * -0.18, 1.2 + k * 0.17, p[1] + n[1] * -0.18, 1.2, 0.02, 0.03, north.rot, C.dark); kit.box('dark', p[0] - n[0] * 0.17, 1.75, p[1] - n[1] * 0.17, 1.2, 1.15, 0.05, north.rot, C.dark); }
-    for (const y of [4.05, 4.4, 4.75]) { g.beam(Q(u0, 3.95, y), Q(u1, 3.95, y), 0.04, 0.04, C.dark); g.beam(Q(u0, 0.1, y), Q(u0, 3.95, y), 0.04, 0.04, C.dark); }
-    const c0 = w.at(0.1, 4.4), c1 = w.at(0.6, D + 0.3);
-    kit.segBox('metal', c0, c1, 0.1, 1.95, 0.05, col('#2f74b8'));
-    kit.collision.addSegment(c0, c1, 0.15, 1.95, 'metal', 'g:sheet');
   }
+  // the room with its barred window, two burnt-orange piers in front of the terrace rail
+  w.box('plaster', m, room / 2, 0, 3.55, u1 - u0, room, col('#dcd3bd'));
+  w.box('concrete', m, room / 2, 3.55, 3.7, u1 - u0 + 0.2, room + 0.2, col('#b9ab97'));
+  kit.collision.addPolygon([w.at(u0, 0), w.at(u1, 0), w.at(u1, room), w.at(u0, room)], 3.7, 'concrete', 'g:room');
+  for (const [u, o] of [[u0 + 0.1, room + 0.2], [u0 + 0.7, room + 1.5], [m, room + 0.2], [u1 - 0.3, room + 0.2]]) {
+    w.box('paint', u, o, 0, 5.9, 0.45, 0.55, C.rust); const p = w.at(u, o); kit.collision.addCircle(p[0], p[1], 0.3, 5.9, 'concrete', 'g:pier');
+  }
+  for (const [u, door] of [[2.4, 1], [6.2, 0]]) w.box('dark', u, room + 0.02, door ? 0 : 1.05, 2.2, door ? 1.0 : 1.5, 0.05, C.dark);
+  { // window towards the lane
+    const p = north.at(north.len + 2.6, -u0 + 0.02), n = north.n;
+    kit.box('dark', p[0], 1.75, p[1], 1.1, 1.3, 0.04, north.rot, C.dark);
+    for (let k = 0; k < 8; k++) kit.box('metal', p[0] + n[0] * 0.05, 1.16 + k * 0.17, p[1] + n[1] * 0.05, 1.1, 0.02, 0.03, north.rot, C.steel);
+  }
+  for (const y of [4.05, 4.4, 4.75]) { g.beam(Q(u0, room, y), Q(u1, room, y), 0.04, 0.04, C.steel); g.beam(Q(u0, 0.1, y), Q(u0, room, y), 0.04, 0.04, C.steel); }
+  // sheets from the pier to the boundary
+  const c0 = w.at(0.35, room + 0.3), c1 = DRAIN_RAIL[5];
+  kit.segBox('metal', c0, c1, 0.12, 2.1, 0.05, col('#2f74b8'));
+  const len = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]), n = Math.round(len / 0.2);
+  for (let k = 1; k < n; k++) kit.box('metal', c0[0] + ((c1[0] - c0[0]) * k) / n, 1.11, c0[1] + ((c1[1] - c0[1]) * k) / n, 0.05, 1.96, 0.08, Math.atan2(-(c1[1] - c0[1]), c1[0] - c0[0]), col('#2b6cad'));
+  kit.collision.addSegment(c0, c1, 0.15, 2.1, 'metal', 'g:sheet');
+}
+
+/** The lane beside the drain: boundary railing, raised bed of long grass, dug earth behind the tech park. */
+function yard(ctx: ShellCtx): void {
+  const { kit } = ctx, dark = col('#33312f');
+  for (let i = 1; i < DRAIN_RAIL.length; i++) {
+    const a = DRAIN_RAIL[i - 1], b = DRAIN_RAIL[i];
+    kit.segBox('concrete', a, b, 0, 0.55, 0.28, col('#8f897e'), 0, 0, 0.5);
+    chainLink(kit, a, b, 0.6, 1.95, dark, 2.4);
+  }
+  // bed: brown kerb, earth and long grass
+  const kerb = col('#7d6458'), r = rng(8411);
+  for (let i = 0; i < G_BED.length; i++) kit.segBox('concrete', G_BED[i], G_BED[(i + 1) % G_BED.length], 0, 0.3, 0.16, kerb, 0, 0, 0.5);
+  kit.collision.addPolygon(G_BED, 0.27, 'ground', 'g:bed');
+  const g = kit.buf('dark', -69, 19), base = col('#4d6a26'), tip = col('#93b04a');
+  for (let k = 0; k < 1500; k++) {
+    const x = -79 + r() * 17.2, z = 14.6 + r() * 10; if (!pointInPoly(x, z, G_BED)) continue;
+    const h = 0.18 + r() * r() * 0.5, t = 0.8 + r() * 0.4;
+    for (let j = 0; j < 4; j++) {
+      const an = r() * 6.283, c = Math.cos(an), s = Math.sin(an), e = 0.06 + r() * 0.14, p = [x + c * 0.05, z + s * 0.05], q = [x + c * e, z + s * e], cb = base.clone().multiplyScalar(t), ct = tip.clone().multiplyScalar(t);
+      const v = [g.vert(p[0] - s * 0.018, 0.27, p[1] + c * 0.018, c * 0.3, 0.95, s * 0.3, 0, 0, cb), g.vert(p[0] + s * 0.018, 0.27, p[1] - c * 0.018, c * 0.3, 0.95, s * 0.3, 1, 0, cb), g.vert(q[0], 0.27 + h, q[1], c * 0.3, 0.95, s * 0.3, 0.5, 1, ct)];
+      g.tri(v[0], v[1], v[2]); g.tri(v[0], v[2], v[1]);
+    }
+  }
+  // contractors' shed at the lane's end, heaps of dug earth and rubble, trees (aerial tile)
+  kit.box('metal', -80.6, 1.2, -2.6, 4.0, 2.4, 6.6, 0.12, col('#a3a8a8'), 0.5); kit.box('metal', -80.6, 2.48, -2.6, 4.6, 0.08, 7.2, 0.12, col('#d5d8d6'), 0.5);
+  kit.collision.addPolygon([[-82.2, -6.1], [-78.2, -5.6], [-79.0, 0.9], [-83.0, 0.4]], 2.5, 'metal', 'g:hut');
+  ([[-65.5, -8, 3.4, 1.1, '#6e4a37'], [-70.5, 2.5, 4.0, 1.2, '#7a5540'], [-72.6, -12.5, 2.8, 0.8, '#7d766b']] as [number, number, number, number, string][]).forEach(([x, z, q, h, c], i) => heap(kit, x, z, q, h, col(c), 910 + i));
+  for (const [x, z, q] of [[-77.5, 15.6, 0.62], [-70.2, 15.4, 0.6], [-77.5, 5.5, 0.7]]) kit.addTree('rain', x, z, q);
+}
+
+/** The stepped pink house beyond the drain that closes the lane's view (8:40); missing in OSM, placed from the aerial tile. */
+function pinkHouse(ctx: ShellCtx): void {
+  const { kit } = ctx, X = -108.6, W = 10.4, S = 38.4, pink = col('#c39aa4'), pale = col('#cfaab2'), salmon = col('#b0645a'), dark = col('#4b4247'), cream = col('#d8cdb8');
+  /** Box on the east face: u metres from its south end, y range, depth behind (−) / in front of the face. */
+  const f = (u0: number, u1: number, y0: number, y1: number, c: THREE.Color, out = 0, d = 0.3, key: 'plaster' | 'dark' = 'plaster'): void => kit.box(key, X + out - d / 2, (y0 + y1) / 2, S - (u0 + u1) / 2, d, y1 - y0, u1 - u0, 0, c, 0.5);
+  f(0, 11, 0, 9.4, pink, -0.9, W - 0.9); f(0, 7, 9.4, 12.2, pink, -0.9, 7); f(7, 11, 9.4, 12.9, salmon, -1.6, 6); f(1.2, 5.6, 12.2, 14.8, cream, -2.2, 4);
+  // front layer: balcony fronts and piers; the gaps between them are the dark balconies
+  f(7.2, 10.8, 0, 9.9, pale, 0, 0.9); f(0, 0.45, 0, 11.6, pale, 0, 0.9); f(3.1, 5.6, 0, 8.7, pale, 0, 0.9);
+  for (const [y0, y1] of [[0, 3.1], [5.1, 6.4], [8.3, 9.6]]) f(0, 7.2, y0, y1, pale, 0, 0.9);
+  f(0, 7.2, 11.2, 12.5, pale, 0, 0.9);
+  for (const [a, b, y0, y1] of [[0.45, 3.1, 3.1, 5.1], [5.6, 7.2, 3.1, 5.1], [0.45, 3.1, 6.4, 8.3], [5.6, 7.2, 6.4, 8.7], [1.4, 7.2, 9.6, 11.2], [7.6, 10.6, 9.9, 11.8]]) f(a, b, y0, y1, dark, -0.85, 0.1, 'dark');
+  { // sloping parapet of the outside stair
+    const n = 8; for (let k = 0; k < n; k++) f(0.4 + (k * 3.6) / n, 0.4 + ((k + 1) * 3.6) / n + 0.02, 10.6 - (k * 2.6) / n, 11.9 - (k * 2.6) / n, pale, 0.02, 0.2);
+  }
+  kit.buf('dark', X, S).cylinder(X - 4, 14.8, S - 3.4, 0.6, 1.3, 10, col('#1d1e20'));
+  kit.collision.addPolygon([[X - W, S - 11], [X, S - 11], [X, S], [X - W, S]], 13, 'concrete', 'house');
 }

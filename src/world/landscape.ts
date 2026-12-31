@@ -572,45 +572,7 @@ function shelters(kit: WorldKit): void {
     }
     kit.collision.addPolygon([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], h, 'metal', 'shelter');
   }
-  // South Thindies food point: curved (arched) white metal roof + grey frieze
-  {
-    const x0 = 133.2, x1 = 151.2, z0 = -22.2, z1 = -5.3, y0 = 3.6, rise = 1.5;
-    const b = kit.buf('metal', (x0 + x1) / 2, (z0 + z1) / 2);
-    const seg = 10;
-    const roofCol = col('#e4e6e6');
-    for (let i = 0; i < seg; i++) {
-      const t0 = i / seg, t1 = (i + 1) / seg;
-      const za = z0 + (z1 - z0) * t0, zb = z0 + (z1 - z0) * t1;
-      const ya = y0 + Math.sin(t0 * Math.PI) * rise, yb = y0 + Math.sin(t1 * Math.PI) * rise;
-      b.beam([x0 - 0.3, ya, za], [x0 - 0.3, yb, zb], 0.02, 0.02, roofCol);
-      const n = new THREE.Vector3(0, zb - za, -(yb - ya)).normalize();
-      if (n.y < 0) n.negate();
-      const i0 = b.vert(x0 - 0.4, ya, za, n.x, n.y, n.z, 0, 0, roofCol), i1 = b.vert(x1 + 0.4, ya, za, n.x, n.y, n.z, 1, 0, roofCol);
-      const i2 = b.vert(x1 + 0.4, yb, zb, n.x, n.y, n.z, 1, 1, roofCol), i3 = b.vert(x0 - 0.4, yb, zb, n.x, n.y, n.z, 0, 1, roofCol);
-      b.quad(i0, i3, i2, i1);
-      b.quad(i0, i1, i2, i3);
-    }
-  }
-  // food court: steel posts + white tensile canopy (tables are props)
-  {
-    const r = kit.buf('metal', 127.5, -16.5);
-    for (let x = 122.5; x <= 132.5; x += 5) for (let z = -28.5; z <= -4.5; z += 6) {
-      r.cylinder(x, 0, z, 0.1, 3.6, 8, col('#9aa0a6'));
-      kit.collision.addCircle(x, z, 0.12, 3.6, 'metal', 'post');
-    }
-    const sail = new THREE.PlaneGeometry(12, 26, 6, 12).rotateX(-Math.PI / 2);
-    const sp = sail.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < sp.count; i++) {
-      const x = sp.getX(i), z = sp.getZ(i);
-      sp.setY(i, 3.9 + Math.cos((x / 6) * Math.PI) * 0.35 + Math.cos((z / 6) * Math.PI * 1.5) * 0.3);
-    }
-    sail.computeVertexNormals();
-    const sailMesh = new THREE.Mesh(sail, new THREE.MeshStandardMaterial({ color: 0xf6f5f0, roughness: 0.7, side: THREE.DoubleSide }));
-    sailMesh.position.set(127.5, 0, -16.5);
-    sailMesh.castShadow = true;
-    sailMesh.matrixAutoUpdate = false; sailMesh.updateMatrix();
-    kit.group.add(sailMesh);
-  }
+  // (the food point's hall and its flat roof: southBlocks.ts)
 }
 
 function chainLinkTexture(): THREE.CanvasTexture {
