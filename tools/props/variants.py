@@ -4,8 +4,6 @@ Cut-open variants of the baked vehicles (no new bake: they reuse the texture of 
     blender -b --factory-startup -P tools/props/variants.py
 
   car_open.glb          the hatchback with both front doors open, seats, dashboard and wheel inside
-  college_bus_hero.glb  the last college bus: nodes `body`, `hatch` (front engine flap, origin on its hinge, closed at rest),
-                        `engine` (bay behind it), `wheels_f`, `wheels_r` (origin on the axle)
 """
 import bpy, bmesh, math, os, subprocess, sys
 from mathutils import Vector, Matrix
@@ -183,58 +181,4 @@ def car():
     export('car_open', [o])
 
 
-def bus():
-    ob = load('college_bus')
-    black = uv_near(ob, (0, -5.45, 0.52)); chassis = uv_near(ob, (0.4, -3.0, 0.24)); yellow = uv_near(ob, (0.5, 0.6, 3.15)); alu = uv_near(ob, (1.25, -3.3, 0.55)); white = uv_near(ob, (0.3, -5.4, 2.80)); amber = uv_near(ob, (1.02, -5.3, 0.94)); green = uv_near(ob, (1.25, 0, 1.38))
-    X, z0, z1 = 0.66, 0.73, 1.395
-    bm = bm_of(ob); bm.faces.index_update()
-    # wheels: loose parts around the axles
-    seen = set(); wh = {'f': [], 'r': []}
-    for f in bm.faces:
-        if f in seen: continue
-        st = [f]; isl = []; seen.add(f)
-        while st:
-            g = st.pop(); isl.append(g)
-            for e in g.edges:
-                for n in e.link_faces:
-                    if n not in seen: seen.add(n); st.append(n)
-        vs = {v for g in isl for v in g.verts}; mn = Vector([min(v.co[i] for v in vs) for i in range(3)]); mx = Vector([max(v.co[i] for v in vs) for i in range(3)])
-        c = (mn + mx) / 2; d = mx - mn
-        for k, uy in (('f', -3.30), ('r', 2.10)):
-            if abs(c.y - uy) < 0.12 and abs(c.z - 0.49) < 0.12 and d.y < 1.05 and d.y > 0.02 and abs(c.x) > 0.6: wh[k] += isl
-    F = split(bm, wh['f']); R = split(bm, wh['r'])
-    front = lambda c, f: c.y < -5.1 and f.normal.y < -0.5 and c.z < 1.9
-    cut(bm, [(Vector((X, 0, 0)), Vector((1, 0, 0))), (Vector((-X, 0, 0)), Vector((1, 0, 0))), (Vector((0, 0, z0)), Vector((0, 0, 1))), (Vector((0, 0, z1)), Vector((0, 0, 1)))], front)
-    bm.faces.index_update()
-    H = split(bm, [f for f in bm.faces if front(f.calc_center_median(), f) and abs(f.calc_center_median().x) < X and z0 < f.calc_center_median().z < z1 and f.calc_center_median().y > -5.42])
-    body = obj('body', bm)
-    hy = min(v.co.y for v in H.verts)
-    hatch = obj('hatch', H)
-    fy = max(v.co.y for v in hatch.data.vertices)
-    inner = box((2 * X - 0.02, 0.015, z1 - z0 - 0.02), (0, fy + 0.02, (z0 + z1) / 2), black)
-    hatch = join([hatch, inner, box((0.05, 0.02, 0.62), (0.3, fy + 0.035, 1.06), chassis), box((0.05, 0.02, 0.62), (-0.3, fy + 0.035, 1.06), chassis)], 'hatch')
-    piv = Vector((0, fy, z1)); hatch.data.transform(Matrix.Translation(-piv)); hatch.location = piv
-    wheels = []
-    for n, b, y in (('wheels_f', F, -3.30), ('wheels_r', R, 2.10)):
-        o = obj(n, b); o.data.materials.clear(); o.data.transform(Matrix.Translation((0, -y, -0.49))); o.location = (0, y, 0.49); wheels.append(o)
-    yb = fy + 0.02
-    P = []
-    dp = 0.95
-    # bay lining (faces seen from the front)
-    P += [box((0.02, dp, 0.7), (sx * (X + 0.01), yb + dp / 2, 1.06), chassis) for sx in (-1, 1)]
-    P += [box((1.36, dp, 0.02), (0, yb + dp / 2, z1 + 0.012), black), box((1.36, dp, 0.02), (0, yb + dp / 2, z0 - 0.012), chassis), box((1.36, 0.02, 0.7), (0, yb + dp, 1.06), black)]
-    # radiator with fan, block, head cover, manifold, air filter, belt, hoses, empty battery tray, filler
-    P += [box((0.62, 0.07, 0.44), (-0.12, yb + 0.14, 0.99), alu, bev=0.01), box((0.68, 0.09, 0.05), (-0.12, yb + 0.14, 1.225), black, bev=0.01), cyl(0.035, 0.05, (0.08, yb + 0.14, 1.27), alu)]
-    for i in range(11): P.append(box((0.006, 0.012, 0.4), (-0.4 + i * 0.056, yb + 0.1, 0.99), black))
-    P += [box((0.6, 0.55, 0.3), (-0.1, yb + 0.55, 0.92), chassis, bev=0.03), box((0.46, 0.5, 0.13), (-0.1, yb + 0.52, 1.2), green, bev=0.03), box((0.3, 0.36, 0.05), (-0.1, yb + 0.5, 1.285), alu, bev=0.01)]
-    P += [cyl(0.13, 0.3, (0.44, yb + 0.42, 1.2), black, (0, pi / 2, 0), 16), cyl(0.05, 0.04, (0.27, yb + 0.42, 1.2), alu, (0, pi / 2, 0), 12)]
-    P += [box((0.34, 0.24, 0.03), (0.46, yb + 0.2, 0.86), alu), box((0.34, 0.015, 0.06), (0.46, yb + 0.08, 0.885), alu), box((0.03, 0.24, 0.14), (0.63, yb + 0.2, 0.92), chassis)]
-    P += [tube([(-0.42, yb + 0.14, 1.2), (-0.5, yb + 0.2, 1.28), (-0.45, yb + 0.45, 1.27), (-0.3, yb + 0.5, 1.22)], 0.028, black), tube([(0.2, yb + 0.12, 0.85), (0.32, yb + 0.1, 0.78), (0.3, yb + 0.35, 0.8)], 0.024, black)]
-    P += [tube([(0.36, yb + 0.16, 0.92), (0.3, yb + 0.02, 1.02), (0.42, yb - 0.03, 0.94), (0.5, yb + 0.02, 0.9)], 0.009, amber), tube([(0.6, yb + 0.16, 0.98), (0.55, yb + 0.0, 1.08), (0.48, yb - 0.04, 1.0)], 0.009, black)]
-    P += [cyl(0.07, 0.03, (-0.32, yb + 0.24, 0.86), alu, (pi / 2, 0, 0), 14), cyl(0.05, 0.03, (0.12, yb + 0.24, 0.8), alu, (pi / 2, 0, 0), 14), box((0.16, 0.14, 0.2), (-0.56, yb + 0.16, 0.86), white, bev=0.02), cyl(0.03, 0.03, (-0.56, yb + 0.16, 0.975), amber)]
-    eng = smooth(join(P, 'engine'))
-    for o in (body, hatch, *wheels): o.data.materials.clear(); smooth(o)
-    export('college_bus_hero', [body, hatch, eng, *wheels])
-
-
-car(); bus()
+car()

@@ -28,7 +28,8 @@ import DECALS from './decals.json';
  * pivot of a moving part with children `…__A` / `…__L`; `<item>__<lamp>__E` an emissive face set.
  */
 const DIR = import.meta.env.BASE_URL;
-export type KitName = 'dress' | 'room' | 'obj';
+/** `more`: items made again later; it stands before the others in the dresser's list, so its version of a name wins. */
+export type KitName = 'dress' | 'room' | 'obj' | 'more';
 export type LabelKey = keyof typeof LABELS;
 export type DecalKey = keyof typeof DECALS;
 const LABEL_SIZE = 2048, DECAL_SIZE = 1024;
