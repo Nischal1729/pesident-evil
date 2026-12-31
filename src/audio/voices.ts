@@ -181,7 +181,7 @@ export class Voices {
     const h = this.host!, ctx = h.ctx, t = Math.max(ctx.currentTime, when), treat = o.treat ?? 'dry';
     const src = ctx.createBufferSource(), out = ctx.createGain(), nodes: AudioNode[] = [];
     src.buffer = buf;
-    src.playbackRate.value = pitch * (treat === 'proctor' ? 0.95 : 1);
+    src.playbackRate.value = pitch;
     const lvl = ctx.createGain();
     lvl.gain.value = TARGET_RMS / loudRms(buf);
     const keep = <T extends AudioNode>(n: T): T => { nodes.push(n); return n; };
@@ -190,10 +190,11 @@ export class Voices {
     let end: AudioNode = lvl;
     const filt = (type: BiquadFilterType, f: number, q = 0.7, g = 0): void => { const b = keep(ctx.createBiquadFilter()); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = g; end = end.connect(b); };
     const gain = (v: number): GainNode => { const g = keep(ctx.createGain()); g.gain.value = v; end = end.connect(g); return g; };
-    const squash = (thr: number, ratio: number, drive: number): void => {
+    const squash = (thr: number, ratio: number, drive = 0): void => {
       const c = keep(ctx.createDynamicsCompressor());
       c.threshold.value = thr; c.ratio.value = ratio; c.knee.value = 8; c.attack.value = 0.004; c.release.value = 0.12;
       end = end.connect(c);
+      if (!drive) return;
       const s = keep(ctx.createWaveShaper());
       s.curve = tanhCurve(drive); s.oversample = '2x';
       end = end.connect(s);
@@ -201,20 +202,21 @@ export class Voices {
     const send = (bus: AudioNode, amount: number): void => { const g = keep(ctx.createGain()); g.gain.value = amount; end.connect(g).connect(bus); };
     let noise = 0;
     switch (treat) {
-      case 'radio': filt('highpass', 170); filt('highpass', 170); filt('lowpass', 5600); filt('peaking', 1900, 0.8, 2.5); squash(-26, 4, 1.7); gain(0.34); noise = 0.02; break;
-      case 'walkie': filt('highpass', 380); filt('highpass', 380); filt('lowpass', 3100); filt('lowpass', 3100); filt('peaking', 1500, 0.9, 4); squash(-30, 6, 2.6); gain(0.27); noise = 0.05; break;
-      case 'phone': filt('highpass', 320); filt('highpass', 320); filt('lowpass', 3500); filt('lowpass', 3500); squash(-28, 5, 2); gain(0.31); noise = 0.025; break;
-      case 'tv': filt('highpass', 170); filt('lowpass', 6200); squash(-24, 3, 1.3); gain(0.4); send(h.reverb.room, 0.18); break;
+      // FM: nearly the full range, a station compressor, no distortion. She must sound like a person in a good microphone
+      case 'radio': filt('highpass', 90); filt('peaking', 220, 0.8, 1.5); filt('lowpass', 9500, 0.6); squash(-22, 2.5); gain(0.62); noise = 0.012; break;
+      case 'walkie': filt('highpass', 240); filt('lowpass', 4200); filt('lowpass', 5200); filt('peaking', 420, 0.8, 2); filt('peaking', 1700, 0.8, 2); squash(-25, 3.5, 1.1); gain(0.42); noise = 0.035; break;
+      case 'phone': filt('highpass', 220); filt('lowpass', 4600); filt('lowpass', 5600); filt('peaking', 380, 0.8, 2); squash(-24, 3); gain(0.5); noise = 0.015; break;
+      case 'tv': filt('highpass', 170); filt('lowpass', 6200); squash(-24, 3); gain(0.5); send(h.reverb.room, 0.18); break;
       case 'horn': {
         // a tin horn loudspeaker on a pole: slaps back from the blocks around it
-        filt('highpass', 420); filt('highpass', 420); filt('lowpass', 3600); filt('peaking', 1250, 1.4, 5); squash(-28, 5, 2.6); gain(0.26);
+        filt('highpass', 420); filt('highpass', 420); filt('lowpass', 3600); filt('peaking', 1250, 1.4, 5); squash(-26, 4, 1.8); gain(0.33);
         const dry = end;
         for (const [d, g] of [[0.17, 0.24], [0.31, 0.13], [0.52, 0.07]] as const) { const dl = keep(ctx.createDelay(1)), dg = keep(ctx.createGain()); dl.delayTime.value = d; dg.gain.value = g; dry.connect(dl).connect(dg).connect(out); }
         send(h.reverb.out, 0.2); break;
       }
       case 'hall': gain(0.62); send(h.reverb.hall, 0.42); break;
       case 'door': filt('lowpass', 1500); filt('lowpass', 2400); filt('peaking', 260, 0.8, 3); gain(0.72); send(h.reverb.room, 0.25); break;
-      case 'proctor': filt('lowshelf', 190, 0.7, 5); filt('highshelf', 5200, 0.7, -5); gain(0.68); send(h.reverb.hall, 0.3); break;
+      case 'proctor': gain(0.75); send(h.reverb.hall, 0.3); break;
       case 'mutter': filt('highpass', 180); filt('highshelf', 3000, 0.7, 3); gain(0.5); send(h.indoor() > 0.5 ? h.reverb.room : h.reverb.out, 0.16); break;
       case 'film': send(h.reverb.room, 0.05); break;
       default: { const k = h.indoor(); send(k > 0.5 ? h.reverb.room : h.reverb.out, k > 0.5 ? 0.16 : 0.07); }
