@@ -21,7 +21,7 @@ src/
   net/               co-op: PeerJS transport (Net), wire format (protocol, snapshot), session logic (Coop)
 public/
   models/characters/ GLBs from tools/blender/characters.py
-  models/weapons/    GLBs from tools/blender/weapons.py
+  models/weapons/    GLBs from tools/weapons (Blender, headless)
   models/props/      GLBs from tools/props/build.py (baked atlases, `_lod` variants)
   textures/          CC0 PBR sets from Poly Haven (1k jpg: diff.jpg, nor.jpg (OpenGL), arm.jpg (AO/Rough/Metal))
 tools/blender/       Blender Python generators (run headless), each writes GLBs + preview PNGs

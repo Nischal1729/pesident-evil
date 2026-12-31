@@ -108,7 +108,7 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
 
 ## Asset pipeline
 
-- `tools/blender/weapons.py` is a headless Blender generator that writes `public/models/weapons/*`.
+- `tools/weapons/` builds `public/models/weapons/*` headless (fetch.py, build.py in Blender, pack.mjs).
 - `tools/props/build.py` (Blender 5.2, `blender -b --factory-startup -P tools/props/build.py -- all [--preview]`) builds
   the realistic props in `public/models/props/`: vehicles, street furniture and pickups are modelled in code, textured
   with projected elevation drawings (ImageMagick; shaped Kannada text via `tools/props/render_text.swift`) and procedural

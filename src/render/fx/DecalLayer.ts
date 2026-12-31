@@ -28,11 +28,13 @@ export class DSpec {
   /** fade-out duration at end of life */
   fade = 3;
   opacity = 1;
+  /** relief from the tile: > 0 raised liquid (from its alpha), < 0 a crater (from its shading) */
+  bump = 0;
 
   reset(): this {
     this.px = this.py = this.pz = 0; this.nx = 0; this.ny = 1; this.nz = 0;
     this.rot = 0; this.size = 0.1; this.tile = 0; this.life = 30;
-    this.r = this.g = this.b = 1; this.rough = 0.9; this.delay = 0; this.grow = 0.05; this.start = 0.5; this.fade = 3; this.opacity = 1;
+    this.r = this.g = this.b = 1; this.rough = 0.9; this.delay = 0; this.grow = 0.05; this.start = 0.5; this.fade = 3; this.opacity = 1; this.bump = 0;
     return this;
   }
 }
@@ -92,11 +94,14 @@ attribute vec4 dA; // pos, t0
 attribute vec4 dB; // normal, rotation
 attribute vec4 dC; // size, grow, tile, life
 attribute vec4 dD; // tint rgb, roughness
-attribute vec4 dE; // start scale, fade dur, opacity, -
+attribute vec4 dE; // start scale, fade dur, opacity, relief
 uniform float uFxTime;
 varying vec3 vDTint;
 varying float vDRough;
-varying float vDFade;`)
+varying float vDFade;
+varying vec3 vDTan;
+varying vec3 vDBit;
+varying vec2 vDBumpAge;`)
         .replace('#include <uv_vertex>', `#include <uv_vertex>
 float dAge = uFxTime - dA.w;
 float dAlive = step(0.0, dAge) * step(dAge, dC.w);
@@ -117,20 +122,38 @@ vMapUv = (dCell + uv) / ${GRID.toFixed(1)};
 #endif
 vDTint = dD.rgb;
 vDRough = dD.w;
+vDTan = (viewMatrix * vec4(dX, 0.0)).xyz;
+vDBit = (viewMatrix * vec4(dY, 0.0)).xyz;
+vDBumpAge = vec2(dE.w, dAge);
 vDFade = (1.0 - smoothstep(dC.w - dE.y, dC.w, dAge)) * dE.z;`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = dN;')
-        .replace('#include <begin_vertex>', 'vec3 transformed = dA.xyz + (dX * position.x + dY * position.y) * dScale + dN * 0.005;');
+        .replace('#include <begin_vertex>', 'vec3 transformed = dA.xyz + (dX * position.x + dY * position.y) * dScale + dN * 0.006;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
 varying vec3 vDTint;
 varying float vDRough;
-varying float vDFade;`)
+varying float vDFade;
+varying vec3 vDTan;
+varying vec3 vDBit;
+varying vec2 vDBumpAge;
+float dHeight(vec2 uv) {
+  vec4 t = texture2D(map, uv);
+  return vDBumpAge.x > 0.0 ? smoothstep(0.15, 1.0, t.a) : -mix(0.22, dot(t.rgb, vec3(0.3333)), t.a);
+}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
-diffuseColor.rgb *= vDTint;
+float dDry = vDRough < 0.4 ? smoothstep(5.0, 32.0, vDBumpAge.y) : 0.0;   // blood: wet and glossy, then dull and brown
+diffuseColor.rgb *= vDTint * mix(vec3(1.0), vec3(0.62, 0.55, 0.45), dDry);
 diffuseColor.a *= vDFade;`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vDRough;');
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if (vDBumpAge.x != 0.0) {
+  const float E = ${(1 / 768).toFixed(6)};
+  float h0 = dHeight(vMapUv);
+  vec2 g = vec2(dHeight(vMapUv + vec2(E, 0.0)) - h0, dHeight(vMapUv + vec2(0.0, E)) - h0);
+  normal = normalize(normal - (vDTan * g.x + vDBit * g.y) * abs(vDBumpAge.x));
+}`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vDRough + 0.34 * dDry;');
     };
-    mat.customProgramCacheKey = () => 'fx-decal-v1';
+    mat.customProgramCacheKey = () => 'fx-decal-v2';
 
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.name = 'fx-decals';
@@ -154,7 +177,7 @@ diffuseColor.a *= vDFade;`)
     d[o + 4] = s.nx; d[o + 5] = s.ny; d[o + 6] = s.nz; d[o + 7] = s.rot;
     d[o + 8] = s.size; d[o + 9] = s.grow; d[o + 10] = s.tile; d[o + 11] = s.life;
     d[o + 12] = s.r; d[o + 13] = s.g; d[o + 14] = s.b; d[o + 15] = s.rough;
-    d[o + 16] = s.start; d[o + 17] = Math.min(s.fade, s.life); d[o + 18] = s.opacity; d[o + 19] = 0;
+    d[o + 16] = s.start; d[o + 17] = Math.min(s.fade, s.life); d[o + 18] = s.opacity; d[o + 19] = s.bump;
   }
 
   flush(time: number): void {
