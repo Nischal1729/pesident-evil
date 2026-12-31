@@ -524,6 +524,7 @@ export class Game {
   }
 
   private attachFx(world: World): void {
+    if (this.fx) this.fx.probe = world.collision;
     const ev = world.events;
     const off: (() => void)[] = [];
     const muzzleWorld = new THREE.Vector3();
@@ -565,12 +566,12 @@ export class Game {
     off.push(ev.on('special', (e) => {
       const near = e.position.distanceTo(this.engine.camera.position);
       if (e.act === 'slam') { this.fx?.shockwave?.(e.position, e.type === 'proctor' ? 6 : 4.5); this.rig.addShake(THREE.MathUtils.clamp(0.9 - near / 22, 0, 0.8)); }
-      else if (e.act === 'burst') { this.fx?.explosion?.(e.position.clone().setY(e.position.y + 0.8), e.position.y); this.rig.addShake(THREE.MathUtils.clamp(0.8 - near / 20, 0, 0.7)); }
+      else if (e.act === 'burst') { this.fx?.burst?.(e.position.clone().setY(e.position.y + 0.8), e.position.y); this.rig.addShake(THREE.MathUtils.clamp(0.8 - near / 20, 0, 0.7)); }
       else if (e.act === 'scream') this.rig.addShake(THREE.MathUtils.clamp(0.35 - near / 60, 0, 0.3));
       else if (e.act === 'helmet' || e.act === 'trip') this.fx?.sparks?.(e.position.clone().setY(e.position.y + 1.6), new THREE.Vector3(0, 1, 0));
       else if (e.act === 'appear') this.rig.addShake(THREE.MathUtils.clamp(0.5 - near / 80, 0.1, 0.4));
     }));
-    off.push(ev.on('gateHit', (e) => this.fx?.gateHit?.(e.position.clone().setY(1.2))));
+    off.push(ev.on('gateHit', (e) => this.fx?.gateHit?.(e.position.clone().setY(e.position.y + 1.2))));
     off.push(ev.on('grenadeExplode', (e) => {
       this.fx?.explosion?.(e.position, e.floorY);
       // shake by distance from the camera: a jolt up close, a rumble across the quad

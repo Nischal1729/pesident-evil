@@ -34,8 +34,9 @@ export const CAMPAIGN_SPOTS = {
   avDesk: at(mrdAt(-9, 60), 1),
   /** Meera's radio booth: the door at the side of the stage */
   booth: at(mrdAt(-3.4, 60.5), 1),
-  /** the unended exam: rows between the doors and the stage (floor sampled inside this box) */
-  exam: { x0: 12, z0: -181, x1: 30, z1: -160, y: 1, rows: 7, cols: 6, face: 1.95 },
+  /** the unended exam: seven files of five on the hall floor, all facing the stage */
+  exam: Array.from({ length: 35 }, (_, i) => mrdAt(-13 + (i % 7) * 3.1, 45.6 + Math.floor(i / 7) * 2.5)),
+  examFace: 1.027,
   /** where people from the hostel come running from */
   hostelRoad: [[104, 0, -84], [100, 0, -80]] as V3[],
   /** the brass bell by the Quad steps */

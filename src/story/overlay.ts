@@ -18,7 +18,8 @@ export class StoryOverlay {
 
   constructor(parent: HTMLElement, private hud: HTMLElement) {
     this.root.append(el('story-bar top'), el('story-bar bot'), this.news, this.title, this.fade, this.skip);
-    parent.append(this.root, this.choice);
+    parent.insertBefore(this.root, hud); // subtitles stay on top of the film bars
+    parent.append(this.choice);
   }
 
   shot(sh: ShotDef, t: number, s: NonNullable<Shared['scene']>, w: World, _dt: number): void {

@@ -93,9 +93,9 @@ const stall: PropDef[] = [
 export const SCENES: Record<string, SceneDef> = {
   intro: {
     shots: [
-      { d: 9, a: { p: [186, 17, -156], l: [128, 6, -127], f: 42 }, b: { p: [158, 11, -143], l: [96, 8, -114], f: 42 }, tod: 0, morning: true, fade: [1.4, 0],
+      { d: 9, a: { p: [152, 36, -2], l: [92, 7, -74], f: 42 }, b: { p: [140, 25, -22], l: [88, 7, -84], f: 42 }, tod: 0, morning: true, fade: [1.4, 0],
         title: ['PES University', 'Ring Road campus, 8:02 AM. Fest, day two.'],
-        cast: [...walkers(9, [160, H, -127], [112, H, -119], 6, 3), ...walkers(5, [150, H, -139], [118, H, -131], 3, 11)] },
+        cast: [...walkers(12, [98, 0, -30], [95, 0, -84], 5, 3), ...walkers(6, [116, 0, -70], [103, 0, -44], 6, 11), ...group(4, [108, 0, -56], 1, 0.7), ...group(3, [112, 0, -40], 0.8, 2.1)] },
       { d: 7, a: { p: [41, Q + 1.7, -26], l: [36, Q + 2.6, -70], f: 46 }, b: { p: [39, Q + 1.6, -34], l: [35, Q + 2.4, -78], f: 46 }, tod: 0, morning: true, focus: 14,
         cast: [...walkers(10, [30, Q, -44], [44, Q, -84], 16, 21), ...group(3, [34.5, Q, -44.5], 0.85, 1.1), ...group(4, [44.5, Q, -52], 1, 2.3), ...group(2, [29, Q, -57], 0.6, 0.4)],
         props: [{ kit: 'dress', item: 'bunting', at: [37, Q + 3.6, -56] }] },
@@ -107,15 +107,15 @@ export const SCENES: Record<string, SceneDef> = {
         ] },
       { d: 8.6, a: { p: [112.1, 1.62, -69.6], l: [110, 1.5, -66.9], f: 30 }, b: { p: [111.8, 1.6, -69.2], l: [109.9, 1.5, -66.9], f: 30 }, tod: 0, morning: true, focus: 3.3, props: stall,
         cast: [{ body: 'rahul', at: [109.5, 0, -67.1], yaw: 2.2 }, { body: 'ananya', at: [110.5, 0, -66.6], yaw: 2.9, can: true }, ...walkers(5, [104, 0, -60], [114, 0, -44], 5, 31), ...group(3, [106, 0, -57], 0.8, 0.3, { can: true })] },
-      { d: 7, a: { p: aud(-1.5, 55.2, 1.5), l: aud(-4.5, 58.4, 2.5), f: 38 }, b: { p: aud(-2, 55, 1.45), l: aud(-4.7, 58.4, 2.6), f: 34 }, tod: 0.05, focus: 4.5, title: ['11:20 AM', 'MRD auditorium. Internal assessment.'],
-        cast: [{ body: 'z_proctor', at: aud(-6.4, 58.4), to: aud(-3.4, 58.2), speed: 0.55, infected: 0, clip: 'walkM', can: true }],
-        props: [{ kit: 'dress', item: 'carton_open', at: aud(-2.6, 56.4), yaw: 0.4 }, { kit: 'dress', item: 'can', at: aud(-2.1, 56), yaw: 1 }, { kit: 'dress', item: 'can', at: aud(-2.3, 55.8), yaw: 2, tilt: 1.57 }, { kit: 'dress', item: 'carton', at: aud(-2.9, 57.1), yaw: 0.2 }] },
+      { d: 7, a: { p: aud(-4.5, 54.4, 1.35), l: aud(-8.4, 61, 2.35), f: 40 }, b: { p: aud(-5.2, 54.8, 1.35), l: aud(-8.2, 61, 2.4), f: 34 }, tod: 0.05, focus: 7, title: ['11:20 AM', 'MRD auditorium. Internal assessment.'],
+        cast: [{ body: 'z_proctor', at: aud(-11.4, 60.8), to: aud(-7.2, 60.6), speed: 0.6, infected: 0, clip: 'walkM', can: true }],
+        props: [{ kit: 'dress', item: 'carton_open', at: aud(-6.6, 60), yaw: 0.4 }, { kit: 'dress', item: 'can', at: aud(-6.2, 59.2), yaw: 1 }, { kit: 'dress', item: 'can', at: aud(-6.9, 59.1), yaw: 2, tilt: 1.57 }, { kit: 'dress', item: 'carton', at: aud(-6.1, 60.7), yaw: 0.2 }] },
       { d: 8.4, a: { p: [33, Q + 1.65, -47], l: [37, Q + 0.9, -52], f: 48 }, b: { p: [34, Q + 1.4, -48.4], l: [37.4, Q + 0.6, -52.4], f: 42 }, tod: 0.03, shake: 0.55, title: ['11:52 AM', ''],
         cast: [
           { body: 'm', at: [37.4, Q, -52.4], yaw: -2.4, shirt: '#d9b04a', clip: 'deathBack', t0: 1.5, before: 'zIdleB', can: true }, { body: 'f', at: [39.6, Q, -54.4], yaw: -1.9, shirt: '#3d6ea8', clip: 'deathBack', t0: 5.6, before: 'zIdleA' },
           ...group(4, [37.4, Q, -52.4], 2.4, 0.55), ...walkers(6, [46, Q, -70], [38.6, Q, -54], 5, 44, { speed: 2.4, clip: 'runM' }),
         ] },
-      { d: 10.5, a: { p: [214, 34, -196], l: [176, 2, -146], f: 38 }, b: { p: [204, 31, -190], l: [172, 2, -140], f: 34 }, tod: 0.06, shake: 0.12,
+      { d: 10.5, a: { p: [120, 44, -186], l: [170, 3, -136], f: 36 }, b: { p: [128, 41, -186], l: [172, 3, -138], f: 32 }, tod: 0.06, shake: 0.12,
         news: { tag: 'LIVE', head: 'Students collapse at colleges across the city', sub: 'Police link cases to free drink "Smriti Plus". 41 campuses affected.' },
         cast: [...walkers(12, [172, H, -131], [196, H, -160], 14, 61, { speed: 3.1, clip: 'runM' }), ...walkers(9, [166, H, -131], [192, H, -152], 12, 83, { speed: 2.6, clip: 'zRunB', infected: 0.8, body: 'z_tee' })] },
       { d: 7.4, a: { p: [181, H + 1.6, -140], l: [167, H + 1.4, -131], f: 58 }, b: { p: [184.5, H + 1.3, -143], l: [168, H + 1.3, -131], f: 62 }, tod: 0.07, shake: 1, cut: true,
