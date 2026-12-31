@@ -61,14 +61,14 @@ const MAIN = /* glsl */ `
         c = mix( c, mix( sg, hb < 0.8 ? vec3( 0.8 ) : vec3( 0.3, 0.02, 0.02 ), tx * 0.8 ), b );
       } else if ( balc ) { // balcony: a dark opening behind a parapet in the second colour
         float o = cov( x, -bw * 0.42, bw * 0.42, wx ); c = mix( c, wall * 0.34, o * cov( y, 0.0, 2.45, wy ) );
-        c = mix( c, glass, cov( x, -0.9, 0.75, wx ) * cov( y, 0.1, 2.15, wy ) );
+        float d = cov( x, -0.9, 0.75, wx ) * cov( y, 0.1, 2.15, wy ); c = mix( c, glass, d ); night = d * step( 0.92, y );
         c = mix( c, h < 0.35 ? vec3( 0.07 ) : vHa * 0.9, o * cov( y, -0.02, 0.92, wy ) * ( h < 0.35 ? 0.45 : 1.0 ) );
       } else {
         float on = face > 1.5 ? step( 0.62, h ) : 1.0, hw = h > 0.8 ? 0.42 : 0.68, ybot = h > 0.8 ? 1.5 : 0.95;
         float win = cov( x, -hw, hw, wx ) * cov( y, ybot, 2.2, wy ) * on; c = mix( c, vec3( 0.42, 0.40, 0.37 ), cov( x, -hw - 0.07, hw + 0.07, wx ) * cov( y, ybot - 0.07, 2.27, wy ) * on );
         c = mix( c, glass, win * ( 0.72 + 0.28 * far ) );
         c *= 1.0 - 0.42 * on * cov( x, -hw - 0.25, hw + 0.25, wx ) * cov( y, 1.85, 2.3, wy ) * ( 1.0 - win ); c = mix( c, wall * 0.98, on * cov( x, -hw - 0.25, hw + 0.25, wx ) * cov( y, 2.3, 2.4, wy ) );
-        night = win * step( 0.965, hh( vec2( h * 91.0, seed ) ) );
+        night = win;
       }
       // slab edges, rain streaks below them
       c = mix( c, mix( vHa, wall, 0.5 ), ( 1.0 - cov( y, 0.12, 3.02, wy ) ) * ( face < 0.5 ? 0.8 : 0.25 ) );
@@ -77,7 +77,10 @@ const MAIN = /* glsl */ `
     // little sky reaches the foot of a narrow lane
     c *= mix( face < 0.5 ? 0.72 : 0.5, 1.0, smoothstep( 0.0, face < 0.5 ? 3.5 : 7.5, q.y ) );
   }
-  diffuseColor.rgb = c; hLit = night;
+  // the evening: a third of the houses are dark, in the rest up to a third of the rooms are lit, by bulbs or by tubes
+  float hn = hh( vec2( floor( seed * 7.0 ), 17.0 ) ), room = hh( vec2( floor( q.y / 3.1 ) * 3.7 + face, floor( q.x / 3.0 ) + seed ) );
+  night *= step( 1.0 - 0.34 * smoothstep( 0.3, 1.0, hn ), room );
+  diffuseColor.rgb = c; hLit = night * mix( vec3( 1.0, 0.56, 0.24 ), vec3( 0.72, 0.86, 1.0 ), step( 0.66, fract( room * 57.0 ) ) ) * ( 0.5 + fract( room * 31.0 ) );
 }`;
 
 function material(): THREE.MeshStandardMaterial {
@@ -90,8 +93,8 @@ function material(): THREE.MeshStandardMaterial {
   float face = normal.y > 0.5 ? 3.0 : ( normal.z > 0.5 ? 0.0 : ( normal.z < -0.5 ? 1.0 : 2.0 ) );
   vHu = vec3( face > 2.5 ? position.xz * sz.xz : vec2( ( face < 1.5 ? position.x * sz.x : position.z * sz.z ), position.y * sz.y - aHouse.w ), 0.0 );
   vHs = vec2( sz.x, sz.z ); if ( aHouse.x > 7.5 ) vHs.y = sz.y; vHk = vec4( aHouse.xyz, face ); vHa = aAccent; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uNight; float hLit = 0.0;\n${PARS}`).replace('#include <color_fragment>', MAIN)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( 1.0, 0.62, 0.3 ) * hLit * uNight * 0.5;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uNight; vec3 hLit = vec3( 0.0 );\n${PARS}`).replace('#include <color_fragment>', MAIN)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += hLit * uNight * 0.9;');
   };
   m.customProgramCacheKey = () => 'city_house';
   return m;

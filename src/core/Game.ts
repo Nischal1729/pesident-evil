@@ -14,7 +14,8 @@ import { loadWorldTextures, worldUniforms } from '../world/materials';
 import { Sky } from '../world/Sky';
 import { Flashlights } from '../render/Flashlights';
 import { TreeSystem } from '../world/trees';
-import { GATES, GLOBE_POS, MAIN_GATE_PORTAL, STATIONS } from '../world/layout';
+import { GATES, STATIONS } from '../world/layout';
+import type { V3 } from '../sim/shared';
 import { Post } from '../render/Post';
 import { CameraRig } from '../render/CameraRig';
 import { CharacterManager, WeaponModels } from '../render/Characters';
@@ -60,6 +61,15 @@ const _gateX = new THREE.Vector3(1, 0, 0);
 const _gateZ = new THREE.Vector3();
 const _gateQ = new THREE.Quaternion();
 const _camO = new THREE.Vector3();
+const _menuTo = new THREE.Vector3();
+const MENU_ENV = { power: 1, fog: 0, rain: 0 };
+/** Title shots: from, to, looking at, field of view, hour. */
+const MENU_SHOTS: { a: V3; b: V3; at: V3; fov: number; tod: number }[] = [
+  { a: [205, 5.1, -134], b: [197, 5.3, -131.5], at: [150, 8.8, -117], fov: 50, tod: 0.35 },
+  { a: [41, 7.8, -61.5], b: [45.5, 7.9, -64], at: [64, 9.4, -82], fov: 58, tod: 0.42 },
+  { a: [133, 4.9, -125.4], b: [126, 5.1, -126], at: [90, 9.2, -117], fov: 56, tod: 0.32 },
+  { a: [101, 43, -22], b: [95, 39, -31], at: [200, 6, -120], fov: 52, tod: 0.5 },
+];
 
 export class Game {
   engine!: Engine;
@@ -754,6 +764,8 @@ export class Game {
       const me = w.player!;
       // co-op: while dead, watch a living teammate until the wave ends
       const p = me.alive || !this.coop ? me : (w.survivors.find((s) => s.kind === 'player' && s.alive) ?? me);
+      const cs = e.renderer.domElement.style;
+      if (cs.opacity !== '1') cs.opacity = '1'; // the title fades between its shots
       this.lips.update(dt, w, this.chars);
       this.scenes?.prepare(w, dt, e.camera.position);
       this.overlay.decide(w);
@@ -783,9 +795,10 @@ export class Game {
       this.post.render(dt, me.alive ? THREE.MathUtils.clamp(1 - me.health / 40, 0, 1) : p !== me ? 0.35 : 1);
     } else {
       this.menuT += dt;
-      if (this.preview) this.previewCamera(); else this.menuCamera(this.menuT);
+      if (this.preview) { this.previewCamera(); this.engine.renderer.domElement.style.opacity = '1'; } else this.menuCamera(this.menuT);
       this.sky.follow(this.engine.camera.position);
-      this.setTime(0.06);
+      this.setTime(this.preview ? 0.06 : this.menuTod);
+      this.sky.setEnvironment(MENU_ENV, dt);
       this.torches.update(null, this.engine.camera, dt);
       this.fx?.update(dt);
       this.sky.prepare(this.engine.camera);
@@ -876,18 +889,17 @@ export class Game {
     cam.lookAt(at.x - off, at.y + 1.0, at.z);
   }
 
+  /** Behind the title: four slow moves over the campus at the hour the story starts, with a dip to black between them. */
   private menuCamera(t: number): void {
-    // slow cinematic drift along the entry road toward the gate and globe
-    const cam = this.engine.camera;
-    // high sweep over the entry road: gate + mural on one side, globe plaza + MRD on the other
-    const a = t * 0.03;
-    const cx = 132 + Math.sin(a) * 22, cz = -104 + Math.cos(a * 0.8) * 8;
-    cam.position.set(cx, 19 + Math.sin(a * 1.3) * 2.5, cz);
-    const gate = new THREE.Vector3(MAIN_GATE_PORTAL.x, 5, -128);
-    const globe = new THREE.Vector3(GLOBE_POS[0], 4, GLOBE_POS[1]);
-    cam.lookAt(gate.lerp(globe, 0.5 + Math.sin(a * 0.7) * 0.45));
-    if (Math.abs(cam.fov - 55) > 0.1) { cam.fov = 55; cam.updateProjectionMatrix(); }
+    const cam = this.engine.camera, T = 17, k = Math.floor(t / T) % MENU_SHOTS.length, f = (t % T) / T, m = MENU_SHOTS[k];
+    cam.position.set(m.a[0], m.a[1], m.a[2]).lerp(_menuTo.set(m.b[0], m.b[1], m.b[2]), f);
+    cam.lookAt(m.at[0], m.at[1], m.at[2]);
+    if (Math.abs(cam.fov - m.fov) > 0.1) { cam.fov = m.fov; cam.updateProjectionMatrix(); }
+    this.menuTod = m.tod + f * 0.02;
+    const e = Math.min(1, Math.min(f * T, T - f * T) / 0.9);
+    this.engine.renderer.domElement.style.opacity = String(Math.round(Math.max(t < 1 ? 1 : 0.02, e) * 50) / 50);
   }
+  private menuTod = 0.36;
 
   /** Base (closed) orientation of every gate leaf, captured once at boot: the animation always starts from it. */
   private gateBaseQuat = new Map<string, THREE.Quaternion[]>();
