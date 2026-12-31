@@ -913,7 +913,8 @@ export const AREAS: AreaDef[] = [
   { id: 'pes_lawn', kind: 'lawn', poly: [[96, -164.4], [103, -164.4], [103, -158], [114, -158], [114, -142.5], [130, -145], [150, -148], [GX - 3, -149.2], [GX - 3.5, -151.9], [150, -158.4], [107.2, -179.6], [96, -173.5]] },
   // the garden between the MRD loop road and the east plaza (gjb/eastplaza.ts), its tan path along the road's kerb, the
   // path past the globe with the apron below its steps, the garage's apron and the verge north of it
-  { id: 'frangipani_garden', kind: 'lawn', poly: [[loopKerbX(-137.2) + 2.5, -137.2], [103.3, -137.2], [103.3, -152.4], [loopKerbX(-152.4) + 2.5, -152.4]] },
+  // (four pieces round the pool: one sheet would lie over its water)
+  { id: 'frangipani_garden', kind: 'lawn', poly: [[loopKerbX(-137.2) + 2.5, -137.2], [103.3, -137.2], [103.3, EAST_PLAZA.pool.z1], [loopKerbX(EAST_PLAZA.pool.z1) + 2.5, EAST_PLAZA.pool.z1]] },
   { id: 'garden_kerb_path', kind: 'paver', poly: [[loopKerbX(-137.2) + 1.1, -137.2], [loopKerbX(-137.2) + 2.5, -137.2], [loopKerbX(-152.4) + 2.5, -152.4], [loopKerbX(-152.4) + 1.1, -152.4]] },
   { id: 'garden_apron', kind: 'buffpaver', poly: [[loopKerbX(-152.4) + 0.2, -152.4], [EAST_PLAZA.steps.x0, -152.4], [EAST_PLAZA.steps.x0, -155.2], [loopKerbX(-155.2) + 0.2, -155.2]] },
   { id: 'garden_path', kind: 'buffpaver', poly: [[EAST_PLAZA.steps.x1, -152.4], [103.3, -152.4], [103.3, -155.2], [EAST_PLAZA.steps.x1, -155.2]] },
@@ -981,6 +982,10 @@ export const AREAS: AreaDef[] = [
   { id: 'gate_forecourt', kind: 'concrete', poly: [[GX - 1, -151.4], [GX, -145.7], [GX, -120.6], [184, -120.8], [214, -122], [216, -122.4], [216, -128.4], [196, -139], [182, -146.6], [172, -148.8]] },
   // pedestrian path strips
   ...PATHS.map((p): AreaDef => ({ id: p.id, kind: p.surface === 'greypaver' ? 'greypaver' : p.surface === 'plaza' ? 'plaza' : 'paver', poly: pathPoly(p) })),
+  // the rest of the frangipani garden round the pool (last, so that the seeds of the other areas stay the same)
+  { id: 'frangipani_garden_n', kind: 'lawn', poly: [[loopKerbX(EAST_PLAZA.pool.z0) + 2.5, EAST_PLAZA.pool.z0], [103.3, EAST_PLAZA.pool.z0], [103.3, -152.4], [loopKerbX(-152.4) + 2.5, -152.4]] },
+  { id: 'frangipani_garden_w', kind: 'lawn', poly: [[loopKerbX(EAST_PLAZA.pool.z1) + 2.5, EAST_PLAZA.pool.z1], [EAST_PLAZA.pool.x0, EAST_PLAZA.pool.z1], [EAST_PLAZA.pool.x0, EAST_PLAZA.pool.z0], [loopKerbX(EAST_PLAZA.pool.z0) + 2.5, EAST_PLAZA.pool.z0]] },
+  { id: 'frangipani_garden_e', kind: 'lawn', poly: [[EAST_PLAZA.pool.x1, EAST_PLAZA.pool.z1], [103.3, EAST_PLAZA.pool.z1], [103.3, EAST_PLAZA.pool.z0], [EAST_PLAZA.pool.x1, EAST_PLAZA.pool.z0]] },
 ];
 
 // ---------------------------------------------------------------------------------------------

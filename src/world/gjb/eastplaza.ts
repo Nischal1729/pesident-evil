@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { rng } from '../geom';
 import { col, type DetailKey, type WorldKit } from '../kit';
-import { cycad, GRASS_TINT, hangingPlants, hedgeBox, heliconiaRow, MAROON_LEAF, tuftSet } from '../landscape';
+import { cycad, GRASS_TINT, hangingPlants, hedgeBox, heliconiaRow, tuftSet } from '../landscape';
 import { driveNorthZ, EAST_PLAZA, FRONT_RAMP, GJB_L1, loopKerbX, slopeY, TERRAIN, type V2 } from '../layout';
 import { quad3, type P3 } from '../shapes';
 import { groundMaterial } from '../surfaces/ground';
@@ -169,7 +169,7 @@ function westStair(kit: WorldKit): void {
 }
 const wallX = 69.75;
 /** Purple heart along the kerb: the leaf texture is green, so the tint has to push blue hard. */
-const PURPLE = new THREE.Color(1.5, 0.3, 4.2);
+const PURPLE = new THREE.Color(1.5, 0.3, 4.2), MAROON = new THREE.Color(1.05, 0.2, 1.0);
 
 // ------------------------------------------------------------------------------------------------ globe block + garden steps
 function globeBlock(kit: WorldKit): void {
@@ -241,19 +241,19 @@ function graniteStair(kit: WorldKit): void {
 
 // ------------------------------------------------------------------------------------------------ pool
 function pool(kit: WorldKit): void {
-  const { x0, x1, z0, z1 } = EP.pool, C = kit.collision, black = col('#26282a'), y = H + 0.14;
+  const { x0, x1, z0, z1 } = EP.pool, C = kit.collision, black = col('#26282a'), y = H + 0.3;
   for (const [a, b] of [[[x0, z0], [x1, z0]], [[x0, z1], [x1, z1]], [[x1, z0], [x1, z1]]] as [V2, V2][]) kit.segBox('polished', a, b, 0, y, 0.34, black, 0, 0.17, 0.5);
   // the end towards the road stands clear of the falling garden: the rim over a longer lower wall (tour 4:01)
   kit.segBox('polished', [x0, z0], [x0, z1], 0, y, 0.34, black, 0, 0.17, 0.5);
-  kit.segBox('polished', [x0 - 0.42, z0 - 1.1], [x0 - 0.42, z1 + 0.9], 0, H - 0.34, 0.34, col('#33363a'), 0, 0, 0.5);
+  kit.segBox('polished', [x0 - 0.42, z0 - 0.2], [x0 - 0.42, z1 + 0.2], 0, H - 0.34, 0.34, col('#33363a'), 0, 0, 0.5);
   kit.segBox('flamed', [x0 - 0.1, z0 + 0.3], [x0 - 0.1, z1 - 0.5], y, y + 0.05, 0.62, col('#8b8f8c'), 0, 0, 1);
-  kit.box('polished', (x0 + x1) / 2, H - 0.3, (z0 + z1) / 2, x1 - x0, 0.1, z1 - z0, 0, col('#141516'));
-  kit.box('polished', x1 - 1.7, H + 0.02, (z0 + z1) / 2 + 0.6, 0.5, 0.36, 4.6, 0, black, 0.5); // the slab standing in the water
+  kit.box('polished', (x0 + x1) / 2, H + 0.08, (z0 + z1) / 2, x1 - x0, 0.1, z1 - z0, 0, col('#141516'));
+  kit.box('polished', x1 - 1.7, H + 0.16, (z0 + z1) / 2 + 0.6, 0.5, 0.36, 4.6, 0, black, 0.5); // the slab standing in the water
   const water = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 - 0.3, z1 - z0 - 0.3).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b2f36, roughness: 0.04, metalness: 0.85 }));
-  water.position.set((x0 + x1) / 2, H + 0.05, (z0 + z1) / 2);
+  water.position.set((x0 + x1) / 2, H + 0.21, (z0 + z1) / 2);
   water.receiveShadow = true; water.userData.noTerrain = true; water.name = 'plaza:pool'; water.matrixAutoUpdate = false; water.updateMatrix();
   kit.group.add(water);
-  C.addPolygon(rect(x0 - 0.17, z0 - 0.17, x1 + 0.17, z1 + 0.17), y, 'concrete', 'fountain'); C.addPolygon(rect(x0 - 0.59, z0 - 1.1, x0 - 0.17, z1 + 0.9), H - 0.34, 'concrete', 'wall');
+  C.addPolygon(rect(x0 - 0.17, z0 - 0.17, x1 + 0.17, z1 + 0.17), y, 'concrete', 'fountain'); C.addPolygon(rect(x0 - 0.59, z0 - 0.2, x0 - 0.17, z1 + 0.2), H - 0.34, 'concrete', 'wall');
 }
 
 // ------------------------------------------------------------------------------------------------ beds (authored on flat ground)
@@ -273,7 +273,7 @@ function beds(kit: WorldKit): void {
   soil([[99.3, -151.6], [102.2, -151.6], [102.2, -137.2], [99.3, -137.2]]);
   for (const [x, z, s] of [[100.6, -150.2, 0.95], [100.2, -147.2, 1.05], [100.9, -144.2, 0.9], [99.8, -141.6, 1.0]] as [number, number, number][]) kit.addTree('frangipani', x, z, s, false);
   heliconiaRow(kit, [101.5, -149.4], [101.5, -141.2], 0.08, 0.9, 1.0);
-  fill(99.5, -151.3, 101, -137.6, 0.9, (x, z) => cycad(kit, x, 0.05, z, 0.9 + r() * 0.7, r() < 0.15 ? MAROON_LEAF : undefined));
+  fill(99.5, -151.3, 101, -137.6, 0.9, (x, z) => cycad(kit, x, 0.05, z, 0.9 + r() * 0.7, r() < 0.15 ? MAROON : undefined));
   // the band north of the ramp: shrubs and trees as high as the landing, a grass corner towards the plaza
   soil([[88.6, -139.4], [106.6, -139.4], [106.6, -136.7], [88.6, -136.7]]);
   for (const [sp, x, z, s] of [['champa', 90.6, -138.2, 1.5], ['gulmohar', 94.6, -138.3, 0.55], ['copperpod', 99.2, -138.4, 0.62], ['champa', 103.2, -138.2, 1.25]] as ['champa' | 'gulmohar' | 'copperpod', number, number, number][]) kit.addTree(sp, x, z, s, false);
@@ -307,7 +307,7 @@ function beds(kit: WorldKit): void {
     for (const o of [0.45, 0.85]) on(k + o + j() * 0.4, (x, zz) => cycad(kit, x, 0.05, zz, 0.42 + r() * 0.15, PURPLE));
     on(k + s.low + 0.3, (x, zz) => cycad(kit, x, 0.05, zz, 0.5 + r() * 0.2, r() < 0.5 ? new THREE.Color(1.3, 1.35, 0.6) : undefined));
     for (const o of [1.1, 1.9, 2.7]) on(k + s.low + o + j(), (x, zz) => cycad(kit, x, 0.05, zz, 0.75 + r() * 0.3, new THREE.Color(1.05, 1.2, 0.62)));
-    on(k + s.low + 3.7 + j(), (x, zz) => cycad(kit, x, 0.05, zz, 0.7 + r() * 0.25, MAROON_LEAF));
+    on(k + s.low + 3.7 + j(), (x, zz) => cycad(kit, x, 0.05, zz, 0.7 + r() * 0.25, MAROON));
     for (const o of [4.8, 6.0, 7.2]) on(k + s.low + o + j(), (x, zz) => (r() < 0.35 ? grass(x, zz, false) : cycad(kit, x, 0.05, zz, 0.9 + r() * 0.5)));
   }
   for (const o of [s.low + 0.05, s.low + 3.2, s.low + 5.4]) { const a: V2 = [loopKerbX(-152) + o, -152], b: V2 = [loopKerbX(-137.6) + o, -137.6]; kit.segBox('stone', a, b, 0, 0.16, 0.18, KERB); }
