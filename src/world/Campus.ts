@@ -11,6 +11,7 @@ import {
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
+import { buildFacadeDetail } from './facadeDetail';
 import { facadeMaterial, FACADE_STYLES } from './surfaces/facade';
 import { groundMaterial } from './surfaces/ground';
 import { buildGroundCover } from './surfaces/scatter';
@@ -393,6 +394,8 @@ export class CampusBuilder {
       // corners z-fought)
       if (b.style === 'fTower' || b.style === 'fPodium' || b.style === 'fWing') addLedgesAt(b.poly, [top + (b.style === 'fWing' ? 0.21 : 0.2)], 0.8, 0.7, ledge, b.style === 'fWing' ? col('#b8604a') : col('#9e4a38'), 2, exposed);
       if (b.style === 'mrd') addLedgesAt(b.poly, [top + 0.1], 1.0, 0.45, ledge, col('#1f2b45'), 3, exposed);
+      const clear = (x: number, z: number, y: number) => !(b.id === 'food_court' && y < 3.5 && x > -17.5) && !INTERIOR_ZONES.some((q) => pointInPoly(x, z, q)) && !BUILDINGS.some((q) => q !== b && (q.base ?? 0) < y && (q.top ?? (q.floorH ?? 3.7) * q.floors) > y && pointInPoly(x, z, q.poly));
+      buildFacadeDetail(this.kit, b.poly, { style: b.style, base, top, floorH, seed, parapet, coping: b.id !== 'hostel_it' && b.style !== 'glass' && b.style !== 'mrd', exposed, clear });
       if (b.roof && (base === 0 || b.roof.tanks)) roofClutter(b.poly, top, seed, b.roof, tanks, solar, cabins.get('cabin', c[0], c[1]), col('#e2ddd2'));
       if (b.roof?.skylights) {
         for (const [sx, sz, sw, sd] of b.roof.skylights) {

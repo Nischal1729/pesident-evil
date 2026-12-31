@@ -1,0 +1,155 @@
+import * as THREE from 'three';
+import { getMaterialDetail, injectWorldLighting, textureMeanRGB, type PBRSet } from '../materials';
+import { SURF_PARS, surfUniforms } from './common';
+
+/**
+ * Weathered detail materials for vertex-coloured kit geometry (kit.ts). The vertex colour is the albedo; textures only
+ * add grain. Weathering is evaluated in world space and works on any geometry:
+ *   - run-off streaks below the top edge of every box / wall quad (GeoBuffer writes the attribute aFT = 1 + metres below
+ *     the top edge; geometry without it, 0, gets none), drip marks elsewhere,
+ *   - damp, algae and mud rising from the ground (ground height from the site map),
+ *   - grime and scuffs on horizontal faces,
+ *   - sheltered or indoor places (site map A) stay cleaner.
+ *   render    plaster / stone cladding / satin paint: normalised texture grain
+ *   chips     speckled granite, honed or polished: slabs with slight tone steps and thin joints on floors
+ *   wood      veneer and timber: long grain along the length, satin
+ */
+export interface DetailOpts { key: string; kind: 'render' | 'chips' | 'wood'; roughness: number; normalScale?: number; roughVar?: number; dirt: number; grain?: number; env?: number }
+
+const PARS = /* glsl */ `
+varying float vKT; varying vec3 vKW; varying vec2 vKUv;
+uniform vec4 uKit; // roughness variation, dirt, texture grain, -
+uniform sampler2D uSfWall; uniform sampler2D uSfPlace; uniform sampler2D uSfChips;
+${SURF_PARS}
+float kRough; vec3 kN;
+`;
+
+const MAIN = /* glsl */ `
+{
+  kN = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz) * (gl_FrontFacing ? 1.0 : -1.0);
+  vec3 P = vKW;
+  float hz = smoothstep(0.55, 0.8, abs(kN.y));
+  vec2 kT = normalize(vec2(kN.z, -kN.x) + vec2(1e-4, 0.0));
+  float along = dot(P.xz, kT);
+  vec2 sUv = (P.xz - uSfSiteB.xy) * uSfSiteB.zw;
+  vec4 pl = texture2D(uSfPlace, sUv);
+  if (sUv.x < 0.0 || sUv.y < 0.0 || sUv.x > 1.0 || sUv.y > 1.0) pl = vec4(0.0);
+  float yg = P.y - pl.g * 3.4, outd = 1.0 - pl.a * 0.85;
+  vec4 n1 = texture2D(uSfNoise, P.xz / 13.0 + P.y * 0.043), n2 = texture2D(uSfNoise, mix(vec2(along, P.y), P.zx, step(0.5, hz)) / 3.7);
+  float K = uKit.y;
+  kRough = 1.0;
+  #if KIT_KIND == 1
+    // speckled granite: chip texture in the plane of the face; slabs with thin joints on the floors
+    vec2 cp = hz > 0.5 ? P.xz : vec2(along, P.y);
+    vec2 cx = dFdx(cp), cy = dFdy(cp);
+    vec3 ch = texture2D(uSfChips, cp / 1.7).rgb;
+    #if KIT_DETAIL > 0
+    ch = mix(ch, texture2D(uSfChips, vec2(0.8 * cp.x - 0.6 * cp.y, 0.6 * cp.x + 0.8 * cp.y) / 1.37 + 0.31).rgb, step(0.5, n1.b));
+    #endif
+    diffuseColor.rgb *= mix(1.0, ch.r * 2.0, uKit.z * (hz > 0.5 ? 0.62 : 0.8));
+    if (hz > 0.5) { diffuseColor.rgb *= vec3(0.76, 0.74, 0.7); kRough *= 1.7; }
+    kRough *= 0.85 + 0.4 * (1.0 - ch.b);
+    if (hz > 0.5) {
+      vec2 sz = vec2(1.2, 0.6); vec2 c = cp / sz; c.x += 0.5 * mod(floor(c.y), 2.0);
+      vec2 e = (0.5 - abs(fract(c) - 0.5)) * sz, fw = abs(cx) + abs(cy);
+      float h = sfHash(floor(c));
+      diffuseColor.rgb *= 0.94 + 0.12 * h;
+      float j = max(mix(sfLine(e.x, 0.0015, fw.x), 0.0025, smoothstep(0.4, 1.0, fw.x)), mix(sfLine(e.y, 0.0015, fw.y), 0.005, smoothstep(0.3, 0.6, fw.y)));
+      diffuseColor.rgb *= 1.0 - 0.55 * j; kRough *= 0.9 + 0.35 * h; kRough = mix(kRough, 4.0, j);
+    }
+  #elif KIT_KIND == 2
+    // timber: grain runs up vertical faces and along u on horizontal ones
+    vec2 wp = hz > 0.5 ? vKUv.yx : vec2(along, P.y);
+    float g1 = texture2D(uSfNoise, wp / vec2(0.42, 5.5)).r, g2 = texture2D(uSfNoise, wp / vec2(1.7, 9.0) + 0.3).g;
+    float fig = 0.5 + 0.5 * sin(wp.x * 46.0 + g2 * 17.0);
+    float gr = g1 * 0.66 + fig * 0.1 + g2 * 0.24;
+    diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.86, 0.82, 0.76), diffuseColor.rgb * vec3(1.06, 1.05, 1.04), smoothstep(0.1, 0.9, gr));
+    kRough *= 0.85 + 0.35 * g1;
+  #else
+    diffuseColor.rgb *= 0.955 + 0.09 * (n1.a * 0.6 + n2.a * 0.4);
+  #endif
+  kRough *= 1.0 + (n2.r - 0.5) * 2.0 * uKit.x;
+  #if KIT_DETAIL > 0
+  if (K > 0.0) {
+    if (hz < 0.5) {
+      float ft = vKT > 0.5 ? vKT - 1.0 : 50.0;
+      vec2 dp = vec2(dFdx(along), dFdy(along)), dq = vec2(dFdx(P.y), dFdy(P.y));
+      float L = 1.5 + 1.8 * n1.r;
+      float run = ft < L ? textureGrad(uSfWall, vec2(along / 4.7 + n1.b * 0.02, clamp(1.0 - ft / L, 0.01, 0.99)), vec2(dp.x / 4.7, -dq.x / L), vec2(dp.y / 4.7, -dq.y / L)).r : 0.0;
+      run *= 0.35 + 0.85 * smoothstep(0.2, 0.75, n1.g);
+      float drip = smoothstep(0.55, 0.95, textureGrad(uSfWall, vec2(along / 3.1, P.y / 4.3), vec2(dp.x / 3.1, dq.x / 4.3), vec2(dp.y / 3.1, dq.y / 4.3)).b) * smoothstep(0.4, 0.85, n1.a);
+      float st = clamp((run * 1.1 + drip * 0.35) * outd * K, 0.0, 0.8);
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(0.37, 0.38, 0.34), st);
+      if (yg > -0.2 && yg < 2.0) {
+        float bs = textureGrad(uSfWall, vec2(along / 4.1 + 0.37, clamp(yg / 1.5, 0.01, 0.99)), vec2(dp.x / 4.1, dq.x / 1.5), vec2(dp.y / 4.1, dq.y / 1.5)).g;
+        float kb = K * mix(1.0, 0.5, pl.a);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.42, 0.42, 0.34), clamp(bs * kb * (0.4 + 0.9 * n1.r), 0.0, 0.8));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.225, 0.16, 0.11), smoothstep(0.35, 0.0, yg - 0.18 * n2.b) * 0.55 * kb);
+      }
+      kRough = mix(kRough, 1.6, st);
+    } else if (kN.y > 0.0) {
+      // tops and floors: trodden-in grime, puddle marks, scuffs
+      vec3 gr = texture2D(uSfGrunge, P.xz / 6.3).rgb;
+      float gm = smoothstep(0.45, 0.9, gr.g * 0.55 + n1.g * 0.45) * (0.4 + 0.6 * outd);
+      diffuseColor.rgb *= 1.0 - 0.34 * K * gm;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.17, 0.125), K * 0.3 * smoothstep(0.35, 0.8, texture2D(uSfSite, sUv).r * 0.8 + n2.r * 0.35) * outd);
+      kRough *= 1.0 + K * (0.9 * gm + 0.5 * gr.b);
+    } else diffuseColor.rgb *= 1.0 - 0.2 * K * smoothstep(0.5, 0.9, n1.r);
+  }
+  #endif
+}`;
+
+export function detailMaterial(set: PBRSet, o: DetailOpts): THREE.MeshStandardMaterial {
+  const useMap = o.kind === 'render' && !!set.map;
+  const [r, g, b] = useMap ? textureMeanRGB(set.map, 0.45) : [1, 1, 1];
+  const m = new THREE.MeshStandardMaterial({
+    map: useMap ? set.map : null, normalMap: useMap ? set.normalMap : null, vertexColors: true,
+    color: new THREE.Color(1 / Math.max(r, 0.02), 1 / Math.max(g, 0.02), 1 / Math.max(b, 0.02)).multiplyScalar(o.kind === 'chips' ? 0.84 : 1),
+    roughness: o.roughness, metalness: 0, envMapIntensity: o.env ?? 1,
+  });
+  if (useMap && set.normalMap) m.normalScale.setScalar(o.normalScale ?? 0.5);
+  const detail = getMaterialDetail(), kind = { render: 0, chips: 1, wood: 2 }[o.kind];
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, surfUniforms, { uKit: { value: new THREE.Vector4(o.roughVar ?? 0.15, o.dirt, o.grain ?? 1, 0) } });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aFT; varying float vKT; varying vec3 vKW; varying vec2 vKUv;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvKT = aFT; vKUv = uv;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+{ vec4 kw = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  kw = instanceMatrix * kw;
+#endif
+  vKW = (modelMatrix * kw).xyz; }`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n#define KIT_KIND ${kind}\n#define KIT_DETAIL ${detail}\n${PARS}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${MAIN}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * kRough, 0.04, 1.0);');
+    injectWorldLighting(shader);
+  };
+  m.customProgramCacheKey = () => `kit2_${kind}_${detail}_${useMap ? 1 : 0}`;
+  return m;
+}
+
+/** Kit glazing: tinted dielectric with run-off dust; the sky reflection fades out under roofs (site map A). */
+export function kitGlassMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.05 });
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, surfUniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvKW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKW; uniform sampler2D uSfWall; uniform sampler2D uSfPlace;\n' + SURF_PARS + '\nfloat kDust, kIn;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec2 gu = (vKW.xz - uSfSiteB.xy) * uSfSiteB.zw; vec4 gp = texture2D(uSfPlace, gu); kIn = gp.a;
+  vec2 gw = vec2((vKW.x + vKW.z) * 0.7071, vKW.y);
+  float dr = texture2D(uSfWall, gw / vec2(1.7, 2.6)).b, dn = texture2D(uSfNoise, gw / 3.1).g;
+  kDust = clamp(smoothstep(0.3, 1.0, dr) * 0.16 + smoothstep(0.9, 0.0, vKW.y - gp.g * 3.4) * 0.25 * dn + dn * 0.05, 0.0, 0.5);
+  diffuseColor.rgb = mix(diffuseColor.rgb * 0.28, vec3(0.3, 0.27, 0.22), kDust * 0.7); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor += kDust * 0.5;')
+      .replace('#include <lights_fragment_end>', '#if defined( RE_IndirectSpecular )\n  radiance *= mix(2.2, 0.55, kIn) * (1.0 - kDust);\n#endif\n#include <lights_fragment_end>');
+    injectWorldLighting(shader);
+  };
+  m.customProgramCacheKey = () => 'kit_glass2';
+  return m;
+}
