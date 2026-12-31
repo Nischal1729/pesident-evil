@@ -72,7 +72,10 @@ function itBlock(ctx: ShellCtx, signs: SignUVs): void {
     // pebble-dash: plinth and a band at every floor, a little proud of the render
     const pb = (y0: number, y1: number) => { const pc = y0 < 0.9 ? K.pebble : PEBBLE; if (w.len > 0.5) { if (door >= 0 && y0 < 0.9) { const d = st[door]; for (const [s, e] of [[0, d[0] - 0.9], [d[1] + 0.9, w.len]]) w.box('plaster', (s + e) / 2, 0.02, y0, y1, e - s, 0.06, pc); } else w.box(y0 < 0.9 ? 'plaster' : 'white', w.len / 2, 0.02, y0, y1, w.len + 0.05, 0.06, pc); } };
     pb(0, 0.85); pb(FH - 0.42, FH + 0.62); pb(2 * FH - 0.42, 2 * FH + 0.62);
-    if (w.len > 6) for (let u = 3.4; u < w.len - 1; u += 13) w.pipe(u - 1.55, 0, par);
+    if (w.len > 6) { // rain pipes between two windows, never in front of one
+      const gaps = [0.35, ...st.slice(1).map((s, k) => (st[k][1] + s[0]) / 2).filter((_, k) => st[k + 1][0] - st[k][1] > 0.6), w.len - 0.35]; let last = -9;
+      for (const g of gaps) if (g - last > 12 && !(ent && g < 6)) { w.pipe(g, 0, par); last = g; }
+    }
     coping(ctx, w, top, par, K.creamDark, 41);
   });
   // roof with the two long light courts, white crenellated upstands round them
@@ -186,6 +189,17 @@ function foodCourt(ctx: ShellCtx, signs: SignUVs): void {
   { // one-storey service strip along the back, its chimney and the blue sheet shed
     const q = outward(B.low); q.forEach((a, i) => { const w = new BayWall(ctx, a, q[(i + 1) % q.length], 'fcOchre', fac), st = w.len > 8 ? row(5, 0.5, w.len - 0.5, 1.3) : []; w.field(0, w.len, 0, 4.5, st, [lo]); for (const [s, e] of st) w.strip(s, e, lo, 0.2, null); coping(ctx, w, 4.1, 4.5, K.creamDark, 54); }); roofPiece(ctx, q, 4.1, 54);
     const [x0, z0, x1, z1] = B.shed; kit.box('metal', (x0 + x1) / 2, 2.75, (z0 + z1) / 2, x1 - x0 + 0.5, 0.08, z1 - z0 + 0.5, 0, K.roofBlue, 0.5); kit.box('metal', (x0 + x1) / 2, 1.35, (z0 + z1) / 2, x1 - x0, 2.7, z1 - z0, 0, K.steel, 0.5);
+    { // ribbed sheet walls on a brick base, a sheet door with a padlock bar and louvred vents on both long sides
+      const g = kit.buf('metal', x0, z0), rib = K.steel.clone().multiplyScalar(0.86), door = col('#5f7480'), W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      for (let k = 0; k <= Math.round(W / 0.42); k++) { const x = x0 + (W * k) / Math.round(W / 0.42); for (const z of [z0 - 0.015, z1 + 0.015]) g.box(x, 1.35, z, 0.07, 2.7, 0.04, 0, rib); }
+      for (let k = 0; k <= Math.round(D / 0.42); k++) { const z = z0 + (D * k) / Math.round(D / 0.42); for (const x of [x0 - 0.015, x1 + 0.015]) g.box(x, 1.35, z, 0.04, 2.7, 0.07, 0, rib); }
+      kit.box('plaster', cx, 0.2, cz, W + 0.12, 0.4, D + 0.12, 0, K.concDark, 0.5);
+      for (const s of [-1, 1]) {
+        const x = s < 0 ? x0 : x1, z = s < 0 ? z0 : z1, dx = cx - s * W * 0.24, dz = cz + s * D * 0.22;
+        kit.box('metal', dx, 1.08, z + s * 0.06, 0.98, 2.1, 0.06, 0, door, 0.5); for (const e of [-0.52, 0.52]) kit.box('metal', dx + e, 1.1, z + s * 0.06, 0.06, 2.2, 0.1, 0, K.metal, 0.5); kit.box('metal', dx, 2.18, z + s * 0.06, 1.1, 0.06, 0.1, 0, K.metal, 0.5); kit.box('dark', dx + 0.3, 1.1, z + s * 0.1, 0.3, 0.05, 0.03, 0, K.dark); kit.box('metal', dx + 0.36, 1.02, z + s * 0.115, 0.07, 0.09, 0.03, 0, K.ochre);
+        kit.box('dark', x + s * 0.04, 2.1, dz, 0.03, 0.5, 0.9, 0, K.dark); for (let k = 0; k < 5; k++) g.box(x + s * 0.07, 1.9 + k * 0.1, dz, 0.05, 0.05, 0.9, 0, K.metal); kit.box('dark', cx + s * W * 0.22, 2.1, z + s * 0.04, 0.9, 0.5, 0.03, 0, K.dark); for (let k = 0; k < 5; k++) g.box(cx + s * W * 0.22, 1.9 + k * 0.1, z + s * 0.07, 0.9, 0.05, 0.05, 0, K.metal);
+      }
+    }
     for (const z of [38, 41]) kit.buf('metal', -26.5, z).cylinder(-26.5, 4.1, z, 0.28, 4.6, 10, K.metal);
   }
 }
@@ -297,10 +311,37 @@ function techPark(ctx: ShellCtx): void {
   kit.box('plaster', -8.3, 9, 4.03, 0.9, 18, 0.12, 0, K.terra, 0.5);
 }
 
+/** Silenced generator set on a rust-stained plinth (2024 walk 20:06): green canopy with a pale roof, doors with louvres, a rounded window over the panel in the end door, silencer on top. */
+function generator(kit: WorldKit, x: number, z: number): void {
+  const b = (k: DetailKey, dx: number, y0: number, y1: number, dz: number, w: number, d: number, c: THREE.Color) => kit.box(k, x + dx, (y0 + y1) / 2, z + dz, w, y1 - y0, d, 0, c, 0.5), G = K.green, seam = col('#173f2f'), L = 1.35, D = 0.62, y0 = 0.52, y1 = 2.05, m = kit.buf('metal', x, z);
+  b('plaster', 0, 0, 0.44, 0, 3.1, 1.62, col('#7a5e4c')); b('concrete', 0, 0.44, 0.48, 0, 3.14, 1.66, K.conc); b('dark', 0, 0.48, y0, 0, 2.6, 1.1, K.dark);
+  b('white', 0, y0, y1, 0, L * 2, D * 2, G); b('white', 0, y0, y0 + 0.1, 0, L * 2 + 0.02, D * 2 + 0.02, G.clone().multiplyScalar(0.8)); b('metal', 0, y1, y1 + 0.06, 0, L * 2 + 0.12, D * 2 + 0.12, K.steel);
+  for (const s of [-1, 1]) {
+    for (const c of [-0.68, 0.68]) { // long sides: two doors each with louvre rows, handle and hinges
+      for (const e of [-0.6, 0.6]) b('dark', c + e, y0 + 0.14, y1 - 0.06, s * D, 0.012, 0.012, seam); for (const y of [y0 + 0.14, y1 - 0.07]) b('dark', c, y, y + 0.012, s * D, 1.2, 0.012, seam);
+      b('dark', c, y0 + 0.24, y0 + 0.86, s * (D + 0.002), 0.86, 0.012, K.dark); for (let k = 0; k < 8; k++) m.beam([x + c - 0.43, y0 + 0.28 + k * 0.077, z + s * (D + 0.012)], [x + c + 0.43, y0 + 0.28 + k * 0.077, z + s * (D + 0.012)], 0.045, 0.02, G.clone().multiplyScalar(1.15));
+      b('dark', c + 0.5, 1.5, 1.62, s * (D + 0.015), 0.07, 0.03, K.dark); for (const h of [0.8, 1.75]) b('metal', c - 0.6, h, h + 0.1, s * (D + 0.012), 0.05, 0.025, K.steel);
+    }
+    const f = s * (L + 0.002), q = (y: number, h: number, dz: number, w: number, c: THREE.Color, o = 0, k: DetailKey = 'dark') => b(k, f + s * o, y, y + h, dz, 0.012, w, c); // ends: door
+    for (const e of [-0.46, 0.46]) q(y0 + 0.14, 1.3, e, 0.012, seam); for (const y of [y0 + 0.14, y0 + 1.43]) q(y, 0.012, 0, 0.92, seam);
+    if (s > 0) { q(1.42, 0.42, 0, 0.5, col('#2b3a36'), 0.003, 'glass'); for (const [y, dz, h, w] of [[1.4, 0, 0.02, 0.5], [1.84, 0, 0.02, 0.5], [1.42, -0.26, 0.42, 0.02], [1.42, 0.26, 0.42, 0.02]]) q(y, h, dz, w, K.dark, 0.008); q(1.18, 0.15, 0.02, 0.22, K.steel, 0.004, 'white'); q(1.26, 0.09, -0.4, 0.13, K.dark, 0.012); q(1.0, 0.05, 0.24, 0.24, K.white, 0.004, 'white'); q(0.78, 0.07, 0.36, 0.07, K.dark, 0.006); }
+    else { q(0.78, 1.0, 0, 0.8, K.dark, 0.002); for (let k = 0; k < 11; k++) q(0.8 + k * 0.09, 0.05, 0, 0.8, G.clone().multiplyScalar(1.1), 0.02, 'metal'); }
+  }
+  // silencer lying on the roof with its tail pipe, cable tray and earth lead
+  m.beam([x + 0.2, y1 + 0.24, z - 0.1], [x + 1.15, y1 + 0.24, z - 0.1], 0.26, 0.26, col('#6d4a3a')); m.beam([x + 1.15, y1 + 0.24, z - 0.1], [x + 1.24, y1 + 0.24, z - 0.1], 0.2, 0.2, K.steel); m.cylinder(x + 0.3, y1 + 0.3, z - 0.1, 0.055, 1.1, 10, col('#5a463b')); for (const e of [0.4, 0.95]) b('metal', e, y1 + 0.06, y1 + 0.12, -0.1, 0.06, 0.4, K.metal);
+  for (const p of [[[x - L, 0.7, z + 0.4], [x - L - 0.3, 0.05, z + 0.55]], [[x - L - 0.3, 0.05, z + 0.55], [x - L - 0.9, 0.03, z + 0.9]]] as [number, number, number][][]) kit.buf('dark', x, z).beam(p[0], p[1], 0.05, 0.05, K.dark);
+}
+
 function yard(kit: WorldKit): void {
   const Y = SOUTH.yard, seg = (k: DetailKey, pts: V2[], y0: number, y1: number, t: number, c: THREE.Color, cope?: THREE.Color, tag = 'wall') => { for (let i = 1; i < pts.length; i++) { kit.segBox(k, pts[i - 1], pts[i], y0, y1, t, c, 0, t / 2, 0.5); if (cope) kit.segBox('concrete', pts[i - 1], pts[i], y1, y1 + 0.08, t + 0.1, cope, 0, t / 2, 0.5); kit.collision.addSegment(pts[i - 1], pts[i], t / 2, y1, 'concrete', tag); } };
   // blue-edged shed at the mess's east wing: sheet roof on steel posts and trusses
-  { const S = Y.shed, g = kit.buf('metal', S[0][0], S[0][1]); g.flatPoly(S, 3.62, K.steel, 0.5); g.flatPoly(S, 3.56, K.metal, 0.5, true); S.forEach((a, i) => { const b = S[(i + 1) % S.length]; kit.segBox('paint', a, b, 3.5, 3.72, 0.08, col('#3d7fb5'), 0, 0.04, 0.5); }); for (const [x, z] of Y.shedPosts) { g.cylinder(x, 0, z, 0.06, 3.55, 8, K.white); kit.collision.addCircle(x, z, 0.09, 3.5, 'metal', 'post'); } }
+  { const S = Y.shed, g = kit.buf('metal', S[0][0], S[0][1]); // lean-to over the two-wheelers along the hostel's east end: sheet with ribs falling away from the wall, purlins on raking beams
+    const [A, B2, D, E] = S, yi = 3.85, yo = 3.35, at = (u: number, v: number): V2 => { const p: V2 = [A[0] + (E[0] - A[0]) * v, A[1] + (E[1] - A[1]) * v], q: V2 = [B2[0] + (D[0] - B2[0]) * v, B2[1] + (D[1] - B2[1]) * v]; return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; }, y = (u: number) => yi + (yo - yi) * u, sheet = col('#a8adae').multiplyScalar(1.3);
+    const c4 = ([[0, 0], [1, 0], [1, 1], [0, 1]] as V2[]).map(([u, v]) => { const p = at(u, v); return [p[0], y(u), p[1]] as [number, number, number]; }); quad3(g, c4, [0, 1, 0], K.steel); quad3(g, c4.map((p) => [p[0], p[1] - 0.03, p[2]] as [number, number, number]), [0, -1, 0], sheet);
+    for (let k = 0; k <= 36; k++) { const a = at(0, k / 36), b = at(1, k / 36); g.beam([a[0], yi - 0.045, a[1]], [b[0], yo - 0.045, b[1]], 0.05, 0.03, sheet.clone().multiplyScalar(k % 11 === 6 ? 0.7 : 0.88)); g.beam([a[0], yi + 0.02, a[1]], [b[0], yo + 0.02, b[1]], 0.05, 0.03, K.steel); }
+    for (const u of [0.04, 0.35, 0.67, 0.97]) { const a = at(u, 0), b = at(u, 1); g.beam([a[0], y(u) - 0.1, a[1]], [b[0], y(u) - 0.1, b[1]], 0.05, 0.08, u === 0.67 ? K.ochre.clone().multiplyScalar(0.7) : K.metal); }
+    for (const [p, q] of [[at(1, 0), at(1, 1)], [at(0, 0), at(1, 0)], [at(0, 1), at(1, 1)]] as [V2, V2][]) { const e = p === undefined ? 0 : 1, y0 = p[0] === at(1, 0)[0] ? yo : yi; g.beam([p[0], y0, p[1]], [q[0], yo, q[1]], 0.05 * e, 0.2, col('#3d7fb5')); }
+    for (const [x, z] of Y.shedPosts) { const v = Math.max(0, Math.min(1, (z - B2[1]) / (D[1] - B2[1]))), w = at(0, v); g.beam([w[0], yi - 0.2, w[1]], [x, yo - 0.18, z], 0.07, 0.12, K.metal); g.beam([x, 2.6, z], [x - 0.7, yo - 0.05, z], 0.05, 0.05, K.metal); kit.box('concrete', x, 0.12, z, 0.3, 0.24, 0.3, 0, K.conc, 0.5); g.cylinder(x, 0, z, 0.06, yo - 0.12, 8, K.white); kit.collision.addCircle(x, z, 0.09, 3.5, 'metal', 'post'); } }
   // painted kerb stones that mark the lane's edge
   for (const [a, b, n] of Y.kerbs) for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; kit.box('paint', a[0] + (b[0] - a[0]) * t, 0.11, a[1] + (b[1] - a[1]) * t, 0.55, 0.22, 0.2, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), k % 2 ? K.white : K.dark, 0.5); }
   // wrought-iron double gate between the porch and the terracotta wall, its west leaf standing open
@@ -313,7 +354,7 @@ function yard(kit: WorldKit): void {
   };
   for (const [h, d, l] of Y.gate) { leaf(h, d, l); kit.box('metal', h[0], 1.15, h[1], 0.16, 2.3, 0.16, 0, K.rail, 0.5); kit.collision.addCircle(h[0], h[1], 0.1, 2.3, 'metal', 'post'); }
   // standby generator on its plinth, the kerbed bed of the pollarded tree, grating over the drain
-  { const [x, z, r] = Y.gen; kit.box('concrete', x, 0.2, z, 3.2, 0.4, 1.7, r, K.conc, 0.5); kit.box('paint', x, 1.35, z, 2.8, 1.9, 1.3, r, K.green, 0.5); for (const s of [-1, 1]) kit.box('dark', x + Math.cos(r) * 0.7 * s, 1.4, z - Math.sin(r) * 0.7 * s, 0.8, 1.0, 1.34, r, K.dark, 0.5); kit.buf('metal', x, z).cylinder(x + 1, 2.3, z, 0.07, 0.9, 8, K.metal); kit.collision.addPolygon([[x - 1.6, z - 0.85], [x + 1.6, z - 0.85], [x + 1.6, z + 0.85], [x - 1.6, z + 0.85]], 2.3, 'metal', 'prop'); }
+  { const [x, z, r] = Y.gen; void r; generator(kit, x, z); kit.collision.addPolygon([[x - 1.6, z - 0.85], [x + 1.6, z - 0.85], [x + 1.6, z + 0.85], [x - 1.6, z + 0.85]], 2.3, 'metal', 'prop'); }
   for (const [x, z, a, b] of Y.beds) { const q: V2[] = [[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b], [x - a, z - b]]; for (let i = 1; i < 5; i++) kit.segBox('granite', q[i - 1], q[i], 0, 0.26, 0.2, K.conc, 0, 0.1, 0.5); kit.box('dark', x, 0.12, z, a * 2, 0.1, b * 2, 0, col('#4a3a2c'), 0.5); kit.collision.addPolygon(q.slice(0, 4), 0.24, 'concrete', 'planter'); }
   for (const [sp, x, z, s] of Y.trees) kit.addTree(sp, x, z, s);
   // water-treatment tanks west of the lane: open concrete basins with white walls

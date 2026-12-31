@@ -176,17 +176,23 @@ function labComplex(kit: WorldKit): void {
   kit.collision.addPolygon([[x0, zf], [x1, zf], [x1, zb], [x0, zb]], 7.2, 'concrete', 'house');
 }
 
-/** Low uneven heap of rubble or earth, with loose lumps round its foot. */
+/** Low uneven heap of gravel, rubble or earth: smooth slopes at the angle of repose that run out over the ground, loose lumps round the foot. */
 export function heap(kit: WorldKit, x: number, z: number, rad: number, h: number, c: THREE.Color, seed: number): void {
-  const r = rng(seed), n = 14, b = kit.buf('stone', x, z), K = [1, 0.8, 0.58, 0.34, 0.12], Y = [0, 0.3, 0.62, 0.88, 1];
-  const lobe = Array.from({ length: n }, (_, i) => 0.8 + 0.22 * Math.sin(i * 1.35 + seed) + r() * 0.16), ox = (r() - 0.5) * rad * 0.35, oz = (r() - 0.5) * rad * 0.35;
-  const P = K.map((k, q) => Array.from({ length: n }, (_, i): P3 => { const t = (i / n) * Math.PI * 2, e = rad * k * (lobe[i] * k + (1 - k)) * (0.92 + r() * 0.16); return [x + ox * (1 - k) + Math.cos(t) * e, q ? h * Y[q] * (0.8 + r() * 0.3) : 0.01, z + oz * (1 - k) + Math.sin(t) * e]; }));
-  const top: P3 = [x + ox, h * 0.98, z + oz];
-  for (let q = 0; q < K.length; q++) for (let i = 0; i < n; i++) {
-    const m = (i + 1) % n, t = ((i + 0.5) / n) * Math.PI * 2, s = c.clone().multiplyScalar(0.84 + r() * 0.1 + q * 0.03), up = 0.75 + q * 0.05;
-    quad3(b, q < K.length - 1 ? [P[q][i], P[q][m], P[q + 1][m], P[q + 1][i]] : [P[q][i], P[q][m], top, top], [Math.cos(t) * (1 - up) * 2, up, Math.sin(t) * (1 - up) * 2], s);
-  }
-  for (let k = 0; k < 12; k++) { const t = r() * 6.283, e = rad * (0.75 + r() * 0.45), w = 0.1 + r() * 0.22; kit.box('stone', x + Math.cos(t) * e, w * 0.3, z + Math.sin(t) * e, w, w * 0.7, w * 0.8, r() * 3, c.clone().multiplyScalar(0.75 + r() * 0.4), 0.5); }
+  const r = rng(seed), n = 44, m = 15, b = kit.buf('concrete', x, z), ph = [r() * 6, r() * 6, r() * 6, r() * 6], ox = (r() - 0.5) * rad * 0.4, oz = (r() - 0.5) * rad * 0.4;
+  const at = (q: number, i: number): P3 => { // q: 0 foot … 1 top
+    const t = (i / n) * Math.PI * 2, lobe = 0.88 + 0.11 * Math.sin(t * 2 + ph[0]) + 0.06 * Math.sin(t * 5 + ph[1]), e = rad * (1 - q) * lobe, foot = Math.min(1, q * 3.2), bump = 0.05 * Math.sin(t * 7 + q * 9 + ph[2]) + 0.04 * Math.sin(t * 3 - q * 13 + ph[3]);
+    return [x + ox * q + Math.cos(t) * e, Math.max(0.01, h * (Math.pow(q, 1.12) * (1.12 - 0.12 * q) + bump * foot * (1 - q * q))), z + oz * q + Math.sin(t) * e];
+  };
+  const qs = Array.from({ length: m + 1 }, (_, k) => Math.pow(k / m, 0.85)), id: number[][] = [];
+  qs.forEach((q, k) => id.push(Array.from({ length: n }, (_, i) => {
+    const p = at(q, i), a1 = at(q, i + 0.5), a0 = at(q, i - 0.5), u1 = at(Math.min(1, q + 0.04), i), u0 = at(Math.max(0, q - 0.04), i), A = [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]], U = [u1[0] - u0[0], u1[1] - u0[1], u1[2] - u0[2]];
+    let nx = A[2] * U[1] - A[1] * U[2], ny = A[0] * U[2] - A[2] * U[0], nz = A[1] * U[0] - A[0] * U[1]; if (ny < 0 || k === m) { nx = k === m ? 0 : -nx; ny = k === m ? 1 : -ny; nz = k === m ? 0 : -nz; } const l = Math.hypot(nx, ny, nz) || 1;
+    return b.vert(p[0], p[1], p[2], nx / l, ny / l, nz / l, p[0] * 1.1, -p[2] * 1.1, c.clone().multiplyScalar(0.62 + q * 0.16 + r() * r() * 0.5));
+  })));
+  for (let k = 0; k < m; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; b.quad(id[k][i], id[k + 1][i], id[k + 1][j], id[k][j]); }
+  const chip = (px: number, py: number, pz: number, w: number) => { const a = r() * 3, e = r() * 0.9; b.beam([px - Math.cos(a) * w * 0.5, py + e * w * 0.3, pz - Math.sin(a) * w * 0.5], [px + Math.cos(a) * w * 0.5, py - e * w * 0.3, pz + Math.sin(a) * w * 0.5], w * 0.75, w * 0.6, c.clone().multiplyScalar(0.7 + r() * 0.5)); };
+  for (let k = 0; k < 90; k++) { const p = at(Math.pow(r(), 1.4) * 0.9, r() * n), w = 0.035 + r() * r() * 0.12; chip(p[0], p[1] + w * 0.12, p[2], w); } // coarser stones on the slope
+  for (let k = 0; k < 40; k++) { const t = r() * 6.283, e = rad * (0.86 + r() * r() * 0.5), w = 0.04 + r() * r() * 0.16; chip(x + Math.cos(t) * e, w * 0.22, z + Math.sin(t) * e, w); }
 }
 
 function behindLibrary(kit: WorldKit): void {
