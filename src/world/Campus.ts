@@ -742,8 +742,8 @@ export class CampusBuilder {
     for (const s of samplePolyline([[104, -176.5], [150, -154], [GX - 4, -149.6]], 9, 0, 4)) tryTree(r() < 0.75 ? 'copperpod' : 'rain', s.p[0] + (r() - 0.5), s.p[1] + (r() - 0.5), 0.85 + r() * 0.3);
     // big dense ficus at the gate (south side, over the shelter) and a rain tree by the north pillar
     this.addTree('ficus', 152, -113.5, 0.8);
-    this.addTree('rain', GX - 9.4, -139.2, 1.12); // the big old one right of the opening, crown over the guard room (March 2026 walk 0:21-0:27)
-    this.addTree('rain', GX - 8.5, -151.6, 0.8);
+    this.addTree('rain', GX - 6.6, -142.6, 0.85); // over the guard room (2026 videos, seen through the portal)
+    this.addTree('rain', GX - 8.5, -151.6, 1.3); // the big old one right of the opening (crossed bearings, March 2026 walk 0:20, 0:21 and 0:24)
     // frangipani garden + east plaza planters
     cluster(87, -153, 7, 9, () => 'frangipani', 0.8, 1.15, 3.2, 81);
     for (const [x, z] of [[99, -147.8], [110.8, -147.8], [108.2, -141.5]] as V2[]) this.addTree('frangipani', x, z, 1.0, false);
