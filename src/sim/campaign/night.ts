@@ -64,6 +64,7 @@ export class NightShift {
         w.shared.quiz = { title: this.quiz.title, text: this.quiz.text };
         w.events.emit('message', { text: this.quiz.text, kind: 'warn' });
       }
+      else w.assignments.next();
       w.quizRule = this.quiz?.id ?? '';
       w.touch();
     } else if (w.quizRule === 'grace' && w.time - this.startT > 40) {
@@ -71,6 +72,7 @@ export class NightShift {
       w.events.emit('message', { text: 'Grace period over. Attendance closed.', kind: 'info' });
     } else if (w.state === 'prep' && w.shared.music === 'horde') {
       w.shared.music = 'explore';
+      w.assignments.close(true);
       const q = this.quiz;
       if (q) {
         q.end?.(w);

@@ -71,7 +71,7 @@ export class LayeredNav {
     }
     this.g = g;
     const n = g.nodeY.length;
-    for (const k of ['zombie', 'player', 'class'] as FieldKind[]) {
+    for (const k of ['zombie', 'player', 'class', 'lure'] as FieldKind[]) {
       this.fields.set(k, new Uint32Array(n).fill(INF));
       this.spare.set(k, new ArrayBuffer(n * 4));
       this.busy.set(k, false);

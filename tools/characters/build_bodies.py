@@ -19,6 +19,7 @@ from scipy import signal
 from scipy.spatial import cKDTree
 
 import accessory
+import cloth
 import hair as haircut
 import rig
 from bodies import BODIES
@@ -316,7 +317,9 @@ def build(bid):
         ext = np.ptp(P0[vs], axis=0)
         if 'opacity' in mt and cfg.get('cut'):
             continue  # loose hair cards: a grown haircut takes their place
-        if mt == 'opacity' or 'opacity' in mt:
+        if 'opacity' in mt and cfg.get('deform') == 'riot':
+            reg, dens = 'armor', 0.7  # the visor
+        elif 'opacity' in mt:
             reg, dens = 'hair', 0.55
             if ext.max() < 0.05 and min(np.linalg.norm(cen - eyeL), np.linalg.norm(cen - eyeR)) < 0.04:
                 continue  # eyelashes
@@ -334,9 +337,11 @@ def build(bid):
             reg = {'hand': 'shirt', 'forearm': 'shirt', 'arm': 'shirt', 'torso': 'shirt', 'upleg': 'pants', 'leg': 'pants', 'foot': 'shoes', 'head': 'hat'}[dom]
             if g[PARTS.index('upleg')] + g[PARTS.index('leg')] > 0.45 and reg == 'shirt':
                 reg = 'pants'
-            dens = {'hand': 1.25, 'foot': 0.75, 'leg': 0.85, 'upleg': 0.9}.get(dom, 1.0)
+            dens = {'hand': 1.25, 'foot': 0.75, 'leg': 0.85, 'upleg': 0.9}.get(dom, 1.0) * cfg.get('dens', {}).get(dom, 1.0)
         else:
             reg, dens = ('armor' if 'helmet' in mt else 'fixed'), 0.8
+        if (cfg.get('kurta') or {}).get('skirt') and reg == 'pants' and P0[vs][:, 1].min() > 0.40:
+            reg = 'shirt'
         # interior faces of hems and collars point at the body and are nearly unseen
         isl[c] = dict(m=m, vs=vs, reg=reg, dom=dom, mat=mt, scale=np.sqrt(area3[m].sum() / max(areau[m].sum(), 1e-12)), dens=dens, cen=cen, ext=ext)
     ids = list(isl)
@@ -370,7 +375,11 @@ def build(bid):
 
     acc = cfg.get('acc', () if cfg.get('deform') else ('backpack', 'lanyard'))
     cut = cfg.get('cut')
-    k, pos = pack(sizes, mask_of, taken=[(0, 0, accessory.TW, accessory.TH)] * bool(acc) + [haircut.RECT] * bool(cut))
+    strands = cut or cfg.get('strands')  # the painted hair tile
+    exam = cfg.get('deform') == 'proctor'
+    kurta = cfg.get('kurta')
+    hang = kurta and not kurta.get('skirt')  # panels of its own
+    k, pos = pack(sizes, mask_of, taken=[(0, 0, accessory.TW, accessory.TH)] * bool(acc) + [haircut.RECT] * bool(strands or hang))
     # ---- new vertex list (only what is kept), new uvs (v down)
     UV = np.zeros_like(UV0)
     regv = np.full(len(P0), REG['fixed'], np.uint8)
@@ -390,6 +399,8 @@ def build(bid):
         card[vs] = 'opacity' in isl[c]['mat']
         used[vs] = True
         tri_sel |= isl[c]['m']
+    if (cfg.get('kurta') or {}).get('skirt'):  # what shows of the tights above the skirt
+        regv[used & (regv == REG['pants']) & (P0[:, 1] > 0.80)] = REG['shirt']
     tris = T[tri_sel]
     tmat = tm[tri_sel]
     print(f'{bid}: {tri_sel.sum()} tris, {used.sum()} verts, {len(reps)} islands, texel density {k * 1024:.0f}/m')
@@ -524,6 +535,9 @@ def build(bid):
     ctx.update(col=col, skin=skin, tint=tint, spec=spec, nrm=nrm, alpha=alpha, faceisl=faceisl, L=L)
     import paint
     paint.before(ctx)
+    paint.special(ctx)
+    if kurta:
+        cloth.paint(ctx, kurta)
     col, skin, tint, spec, nrm, alpha = (ctx[q] for q in ('col', 'skin', 'tint', 'spec', 'nrm', 'alpha'))
     lin = srgb2lin(col)
     avg = {}
@@ -592,17 +606,25 @@ def build(bid):
     B = 1024 if cfg['kind'] == 'survivor' else 512
     cimg = down(out, A)
     if acc:
-        cimg[:accessory.TH, :accessory.TW] = accessory.tile(A)['color']
-    if cut:
+        cimg[:accessory.TH, :accessory.TW] = accessory.tile(A, exam)['color']
+    if strands:
         cimg[haircut.slot(A)] = haircut.tile(A)['shade']
+    if hang:
+        cimg[cloth.slot(A)] = cloth.tile(A, kurta)['color']
     c8 = (lin2srgb(cimg) * 255 + 0.5).astype(np.uint8)
-    has_alpha = bool((alpha < 0.5).any()) or bool(cut)
-    if has_alpha:
+    has_alpha = bool((alpha < 0.5).any()) or bool(strands)
+    # special infected: opacity above one half also says how strongly a texel glows (1 = not at all)
+    glows = ctx['glow'].max() > 0
+    if glows:
+        alpha = np.where((alpha > 0.5) & ((rt != REG['hair']) | (skin > 0.5)), 1 - 0.5 * np.clip(ctx['glow'], 0, 1), alpha)
+    if has_alpha or glows:
         a8 = (np.clip(down(alpha, A), 0, 1) * 255 + 0.5).astype(np.uint8)
         if acc:
             a8[:accessory.TH, :accessory.TW] = 255
-        if cut:
+        if strands:
             a8[haircut.slot(A)] = (haircut.tile(A)['alpha'] * 255 + 0.5).astype(np.uint8)
+        if hang:
+            a8[cloth.slot(A)] = 255
         Image.fromarray(np.concatenate([c8, a8], -1)).save(os.path.join(o, 'color.png'))
     else:
         Image.fromarray(c8).save(os.path.join(o, 'color.png'))
@@ -612,14 +634,19 @@ def build(bid):
     nr = np.concatenate([n[..., :2] * 0.5 + 0.5, r], -1)
     m = np.concatenate([down(tint, 512), down(skin, 512), down(third, 512)], -1)
     if acc:
-        t = accessory.tile(B)
+        t = accessory.tile(B, exam)
         nr[:t['rough'].shape[0], :t['rough'].shape[1]] = np.concatenate([t['nrm'], t['rough']], -1)
-        t = accessory.tile(512)
+        t = accessory.tile(512, exam)
         m[:t['tint'].shape[0], :t['tint'].shape[1]] = np.concatenate([t['tint'], t['tint'] * 0, t['gore']], -1)
-    if cut:
+    if strands:
         t = haircut.tile(B)
         nr[haircut.slot(B)] = np.concatenate([t['nrm'], t['rough']], -1)
         m[haircut.slot(512)] = [1, 0, 0.1]
+    if hang:
+        t = cloth.tile(B, kurta)
+        nr[cloth.slot(B)] = np.concatenate([t['nrm'], t['rough']], -1)
+        t = cloth.tile(512, kurta)
+        m[cloth.slot(512)] = np.concatenate([t['tint'], t['tint'] * 0, t['gore']], -1)
     Image.fromarray((np.clip(nr, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(o, 'nrm.png'))
     Image.fromarray((np.clip(m, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(o, 'mask.png'))
     # ---- geometry
@@ -630,9 +657,6 @@ def build(bid):
     bind = rig.BIND_F if female else rig.BIND_M
     geo = dict(pos=P1[used], nrm=N1[used], uv=UV[used], reg=regv[used], joints=order[used].astype(np.uint8), weights=wt[used].astype(np.float32), tris=remap[tris], grp=grp[used],
                src=P0[used], bind=bind[:W.shape[1]])
-    if cfg.get('deform'):
-        import deform
-        geo = deform.apply(cfg['deform'], geo, dict(J=J, W=W[used], rng=rng, female=female))
     if cfg.get('nape'):  # shoulder-length hair modelled into the skull goes, down to the neck
         q = (regv[used] == REG['hair']) & ~card[used]
         v = geo['pos']
@@ -650,8 +674,14 @@ def build(bid):
     if cut:
         hm = np.array(['head' in m for m in mats])[tmat] & (regv[tris] == REG['hair']).all(1)
         geo = haircut.add(geo, J, zm, cut, HAIR_AZ, hairline, remap[tris[hm]], J['LEye'][1])
+    if cfg.get('deform'):
+        import deform
+        m_ = len(geo['pos']) - int(used.sum())  # the haircut
+        geo = deform.apply(cfg['deform'], geo, dict(J=J, W=np.r_[W[used], np.tile(np.eye(W.shape[1])[rig.IDX['Head']], (m_, 1))], rng=rng, female=female, rawW=np.r_[Wr[used], np.zeros((m_, Wr.shape[1]))], names=names))
+    if hang:
+        geo = cloth.add(geo, PARTS, kurta)
     if acc:
-        geo = accessory.add(geo, bind, PARTS, acc, np.r_[card[used], np.zeros(len(geo['pos']) - used.sum(), bool)])
+        geo = accessory.add(geo, geo['bind'], PARTS, acc, np.r_[card[used], np.zeros(len(geo['pos']) - used.sum(), bool)])
     np.savez_compressed(os.path.join(o, 'geo.npz'), **geo)
     hexs = {k_: '#%02x%02x%02x' % tuple((lin2srgb(v) * 255 + 0.5).astype(int)) for k_, v in avg.items()}
     meta = dict(id=bid, kind=cfg['kind'], female=bool(female), height=float(geo['pos'][:, 1].max()), alpha=has_alpha, avg=hexs, tris=len(geo['tris']))

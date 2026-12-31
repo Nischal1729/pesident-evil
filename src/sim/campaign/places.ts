@@ -9,7 +9,7 @@ export const LOUNGE: SafeZone = { x0: 59.3, x1: 80.4, z0: -93, z1: -76.2, y0: 9.
 export const P = {
   gate: [156, H, -131] as V3,
   spawn: [128, H, -126] as V3,
-  lobbyDoor: [86, 0, -80] as V3,
+  lobbyDoor: [91.5, 0, -80] as V3,
   lobby: [70, 0.1, -80] as V3,
   lounge: [72, GJB_L2, -80.5] as V3,
   quadIn: [37, 6, -88] as V3,

@@ -51,6 +51,27 @@ export function grenadeAssets(): { geometry: THREE.BufferGeometry; material: THR
   return shared;
 }
 
+let tin: { geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial } | null = null;
+/** A can of Smriti Plus (12 cm tall, origin at its middle): bait. */
+export function canAssets(): { geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial } {
+  if (!tin) {
+    const geometry = new THREE.LatheGeometry([[0, -0.058], [0.024, -0.058], [0.0325, -0.05], [0.0325, -0.016], [0.0325, -0.0155], [0.0325, 0.018], [0.0325, 0.0185], [0.0325, 0.046], [0.0265, 0.057], [0.0265, 0.06], [0.025, 0.057], [0, 0.056]].map(([x, y]) => new THREE.Vector2(x, y)), 14);
+    const pos = geometry.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i), wall = Math.hypot(pos.getX(i), pos.getZ(i)) > 0.032;
+      c.set(!wall ? 0xb9bec2 : y > -0.0158 && y < 0.0182 ? 0xf2f4ef : 0x0f8f8a).toArray(col, i * 3);
+    }
+    geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.45 });
+    material.name = 'can';
+    tin = { geometry, material };
+  }
+  return tin;
+}
+
+/** The bottle's mesh once it has loaded (for the thrower's hand). */
+export let molotovAssets: { geometry: THREE.BufferGeometry; material: THREE.Material } | null = null;
+
 /** One mesh of a throwable's GLB (public/models/weapons), its node transform baked into the geometry. */
 async function loadThrowable(id: 'grenade' | 'molotov'): Promise<{ geometry: THREE.BufferGeometry; material: THREE.Material } | null> {
   try {
@@ -160,6 +181,7 @@ export class ThrownBottles {
     for (let i = 0; i < n; i++) this.pool.push({ mesh: null, t: 1, dur: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
     void loadThrowable('molotov').then((a) => {
       if (!a || this.gone) return;
+      molotovAssets = a;
       for (const b of this.pool) {
         b.mesh = new THREE.Mesh(a.geometry, a.material);
         b.mesh.name = 'molotov';

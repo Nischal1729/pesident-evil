@@ -70,6 +70,8 @@ export abstract class CharView {
   armor = 0;
   pulse = 0;
   stump = 0;
+  /** fingers follow the clip's grip; a view that poses them itself turns this off */
+  protected looseHands = true;
   radius: number;
 
   constructor(readonly actor: Actor, readonly body: Body, protected ctx: CharContext, height: number, readonly skin: Skin) {
@@ -153,6 +155,10 @@ export abstract class CharView {
   protected fk(): void {
     const k = this.rig.hip / 0.895, h = this.pose.hip;
     if (k !== 1) { h[0] *= k; h[1] *= k; h[2] *= k; }
+    if (this.looseHands && this.pool.bones > NCORE) {
+      const g = this.pose.grip;
+      for (let i = 0; i < 2; i++) this.pose.fingers(this.rig, i === 1, 0.15 + g[i] * 0.55, g[i] * 0.95, 0.08 + g[i] * 1.05);
+    }
     this.pose.fk(this.rig, this.pool.bones);
   }
 
@@ -163,4 +169,4 @@ export abstract class CharView {
 
   get distance(): number { return this.dist; }
 }
-void NALL; void NCORE;
+void NALL;

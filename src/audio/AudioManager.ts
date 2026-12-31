@@ -28,6 +28,7 @@ import { BARKS, Barker, type BarkCategory, type SayOptions, type VoiceGender, ra
 import { type BufferStats, Rng, clamp, dbToGain, impulseResponse } from './dsp';
 import { Music } from './music';
 import { pool, postProcess, renderOffline, toBuffer } from './render';
+import { type VoiceHost, Voices } from './voices';
 import { RECIPES, SFX_NAMES, type SfxCategory, type SfxName, type SfxRecipe } from './sfx';
 
 export type { SfxName, SfxCategory } from './sfx';
@@ -125,6 +126,12 @@ export class AudioManager {
   private uiVol!: GainNode;
   private ambVol!: GainNode;
   private musicVol!: GainNode;
+  private duckSfx!: GainNode;
+  private duckAmb!: GainNode;
+  private duckMusic!: GainNode;
+  private voiceIn!: GainNode;
+  /** recorded speech: story lines, mutters, squad calls */
+  readonly voices2 = new Voices();
   private worldFilter!: BiquadFilterNode;
   private musicFilter!: BiquadFilterNode;
   private reverbIn!: GainNode;
@@ -238,17 +245,20 @@ export class AudioManager {
 
     this.sfxIn = g(1);
     this.sfxVol = g(this.volumes.sfx);
-    this.sfxIn.connect(this.sfxVol).connect(this.worldFilter);
+    this.duckSfx = g(1); this.duckAmb = g(1); this.duckMusic = g(1);
+    this.sfxIn.connect(this.duckSfx).connect(this.sfxVol).connect(this.worldFilter);
     this.uiIn = g(1);
     this.uiVol = g(this.volumes.sfx);
     this.uiIn.connect(this.uiVol).connect(this.master);
     this.ambVol = g(this.volumes.ambience);
-    this.ambVol.connect(this.worldFilter);
+    this.ambVol.connect(this.duckAmb).connect(this.worldFilter);
     this.musicFilter = ctx.createBiquadFilter();
     this.musicFilter.type = 'lowpass';
     this.musicFilter.frequency.value = 20000;
     this.musicVol = g(this.volumes.music);
-    this.musicVol.connect(this.musicFilter).connect(this.master);
+    this.musicVol.connect(this.duckMusic).connect(this.musicFilter).connect(this.master);
+    this.voiceIn = g(1);
+    this.voiceIn.connect(this.master);
 
     // campus courtyard reverb: concrete blocks all round
     this.reverbIn = g(1);
@@ -264,6 +274,20 @@ export class AudioManager {
     cv.buffer = toBuffer(ctx, ir, ctx.sampleRate);
     const ret = g(0.7);
     this.reverbIn.connect(cv).connect(ret).connect(this.sfxVol);
+    const host: VoiceHost = {
+      ctx, voiceIn: this.voiceIn,
+      reverb: { out: this.reverbIn, room: this.reverbIn, hall: this.reverbIn },
+      listener: () => ({ x: this.lx, y: this.ly, z: this.lz }),
+      indoor: () => 0,
+      duck: (k) => {
+        const now = ctx.currentTime, tc = k > 0 ? 0.08 : 0.35;
+        this.duckMusic.gain.setTargetAtTime(1 - 0.62 * k, now, tc);
+        this.duckAmb.gain.setTargetAtTime(1 - 0.5 * k, now, tc);
+        this.duckSfx.gain.setTargetAtTime(1 - 0.28 * k, now, tc);
+      },
+      noise: () => null,
+    };
+    this.voices2.attach(host);
   }
 
   private async prepare(ctx: AudioContext, onProgress?: (f: number, label: string) => void): Promise<void> {
@@ -660,12 +684,14 @@ export class AudioManager {
   /** Volume of speechSynthesis barks (multiplied by master). */
   setVoiceVolume(v: number): void {
     this.voiceVolume = clamp(v, 0, 1);
+    this.voices2.callVolume = this.voiceVolume;
   }
 
   /* ========================================================= per-frame == */
 
   /** Optional per-frame hook. Scheduling also runs on an internal 40 ms timer. */
   update(_dt: number): void {
+    this.voices2.update();
     this.tick();
   }
 

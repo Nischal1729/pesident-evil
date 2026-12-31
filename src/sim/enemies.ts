@@ -159,7 +159,7 @@ export function updateSpecial(w: World, z: Zombie, target: Survivor | undefined,
     a.actP = Math.min(1, z.actT);
     z.vel.x *= Math.max(0, 1 - dt * 8);
     z.vel.z *= Math.max(0, 1 - dt * 8);
-    if (target && a.act !== 'stagger' && a.act !== 'charge') {
+    if (target && a.act !== 'stagger' && a.act !== 'kneel' && a.act !== 'charge') {
       const want = Math.atan2(-(target.pos.x - z.pos.x), -(target.pos.z - z.pos.z));
       const d = Math.atan2(Math.sin(want - z.yaw), Math.cos(want - z.yaw));
       z.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * (z.type === 'proctor' ? 2.4 : 4));
