@@ -1461,13 +1461,13 @@ class Dresser {
     return at;
   }
 
-  /** Yellow PES college buses: in the GJBC east forecourt (bus drop-off) and at the bus-bay kerb. */
+  /** Yellow PES college buses: in the GJBC east forecourt (bus drop-off), and the last one in the bus bay. */
   collegeBuses(): void {
     const R = rng(1301);
     const fb = this.footprint('college_bus');
     if (!fb) return;
     let n = 0;
-    // the hero bus stands in the bay with its engine flap open (dressing/heroBus.ts); only its collision is made here
+    // the last bus stands alone in the bay with its engine flap open (dressing/heroBus.ts); only its collision is made here
     {
       const { x, z, yaw } = HERO_BUS;
       this.col.addPolygon(rectPoly(x, z, yaw, 2.7, 10.9), 3.1, 'metal', 'hero_bus');
@@ -1485,27 +1485,6 @@ class Dresser {
         if (this.place('college_bus', x, cz + (R() - 0.5) * 2, Math.PI + (R() - 0.5) * 0.05, { margin: 0.25, offRoad: true, solid: { shape: 'rect', surface: 'metal' } })) { n++; x -= fb.w + 1.4; }
       }
     }
-    ROADS.forEach((rd, ri) => {
-      if (n >= 3 || rd.kind !== 'asphalt' || rd.id === 'entry' || rd.width < 7) return;
-      if (rd.id !== undefined && rd.id !== 'bus_bay') return;
-      for (const smp of samplePolyline(rd.pts, 3, 0, 6)) {
-        if (n >= 3) return;
-        if (fc && distToPoly(smp.p[0], smp.p[1], fc.poly) > 25) continue;
-        for (const side of [-1, 1]) {
-          const sLen = this.alongRoad(ri, smp.p);
-          if (this.roadVehicles.some((v) => v.road === ri && Math.abs(v.s - sLen) < 14)) continue;
-          const nx = -smp.dir[1] * side, nz = smp.dir[0] * side;
-          const off = rd.width / 2 - 0.25 - fb.w / 2;
-          const x = smp.p[0] + nx * off, z = smp.p[1] + nz * off;
-          const yaw = yawTo(smp.dir[0], smp.dir[1]) + (R() - 0.5) * 0.04;
-          if (this.place('college_bus', x, z, yaw, { margin: 0.1, laneOk: true, solid: { shape: 'rect', surface: 'metal' } })) {
-            this.roadVehicles.push({ road: ri, s: sLen, side });
-            n++;
-            break;
-          }
-        }
-      }
-    });
     // one waiting at the entry road's south (walkway-side) kerb, nose toward the gate (2026 tour 0530), just west of the
     // player spawn
     const ei = ROADS.findIndex((r) => r.id === 'entry');
@@ -2015,7 +1994,7 @@ export async function buildProps(assets: Assets, collision: StaticCollision, opt
   d.finish();
   if (set) d.group.add(set);
   const busMat = protos.get('college_bus')?.parts[0]?.mat as THREE.MeshStandardMaterial | undefined;
-  const heroBus = busMat ? await createHeroBus(assets, busMat, await sharedMaterials(assets)) : null;
+  const heroBus = busMat ? await createHeroBus(assets, busMat, await sharedMaterials(assets), collision) : null;
   if (heroBus) d.group.add(heroBus.object);
   await initObjectiveProps(assets);
   const st = d.group.userData.stats as { meshes: number; instances: number; rejected: number; counts: Record<string, number> };

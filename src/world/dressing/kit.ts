@@ -7,6 +7,7 @@ import { rng } from '../geom';
 import type { V2 } from '../layout';
 import { injectWorldLighting } from '../materials';
 import { liftY } from '../terrain';
+import { inTheWay } from './clear';
 import LABELS from './labels.json';
 import DECALS from './decals.json';
 
@@ -184,6 +185,8 @@ export interface PutOpts {
   shadow?: boolean | number;
   /** place it even where something solid is */
   force?: boolean;
+  /** may stand on the campaign's spots and on the bus route (clear.ts) */
+  anywhere?: boolean;
   /** lamps, flames and screens out */
   unlit?: boolean;
   /** lie flat on sloping ground (default true) */
@@ -252,6 +255,8 @@ export class SetDresser {
   private seeds = 0;
   /** placements dropped because they were inside something solid */
   blocked: string[] = [];
+  /** placements dropped because the campaign needs the room */
+  kept: string[] = [];
   /** Fresh random sequence, so that editing one zone does not reshuffle the others. */
   reseed(): () => number { return rng(20260 + 977 * ++this.seeds); }
 
@@ -293,6 +298,8 @@ export class SetDresser {
     const y = o.y ?? 0, s = o.scale ?? 1;
     if (this.col && !o.force) { // not inside walls, planters, parked bikes (thin floor things and things on tables pass)
       const cx = ((it.box.min.x + it.box.max.x) / 2) * s, cz = ((it.box.min.z + it.box.max.z) / 2) * s, cs = Math.cos(yaw), sn = Math.sin(yaw);
+      const flat = (it.box.max.y - it.box.min.y) * s < 0.07;
+      if (!flat && !o.anywhere && inTheWay(x + cx * cs + cz * sn, y + (this.o.lift === false ? 0 : liftY(x, z)), z - cx * sn + cz * cs, Math.min(it.box.max.x - it.box.min.x, it.box.max.z - it.box.min.z) * s * 0.5)) { this.kept.push(`${name}@${x.toFixed(1)},${z.toFixed(1)}`); return; }
       if (this.col.blockedBand(x + cx * cs + cz * sn, z - cx * sn + cz * cs, 0.12, y + 0.14, y + 0.5, (t) => t !== 'terrain')) { this.blocked.push(`${name}@${x.toFixed(1)},${z.toFixed(1)}`); return; }
     }
     const size = it.box.getSize(_s.clone());
@@ -414,6 +421,7 @@ export class SetDresser {
     };
     this.group.add(hook);
     this.group.userData.stats = { items: this.count, meshes: this.meshes.length, tris: Math.round(tris) };
+    if (import.meta.env.DEV && this.kept.length) console.log(`[dressing] ${this.kept.length} kept off campaign ground:`, this.kept.join(' '));
     if (import.meta.env.DEV && this.blocked.length) console.log(`[dressing] ${this.blocked.length} blocked:`, this.blocked.join(' '));
     if (this.missing.size) console.warn('[dressing] missing items:', [...this.missing].join(' '));
     return this.group;

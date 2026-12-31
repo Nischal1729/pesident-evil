@@ -82,7 +82,7 @@ export function safeRoom(s: Stage): void {
   put('sacks', 72.6, -78.95, PI); put('rack_loaded', 73.85, -78.92, PI, { solid: 'box' }); put('crate', 74.75, -78.95, 0.1); put('crate', 74.78, -78.95, -0.12, { y: y + 0.26 }); put('stove', 75.5, -78.95, PI, {}); put('vessel', 75.4, -78.95, 0.5, { y: y + 0.31 }); put('lpg', 76.2, -78.85, 0.3);
   s.d.decal('glow', 75.5, -79.3, 0, 2.2, 2.2, { y, alpha: 0.35, color: 0xff8a3a });
   // planning corner
-  put('whiteboard', 69.45, -77.35, PI - 0.55, { solid: { h: 1.9, l: 0.3 } }); put('stool', 68.5, -78.1, 0.4); put('cardbox', 70.1, -76.7, 0.3);
+  put('whiteboard', 70.3, -83.35, 0.04, { solid: { h: 1.9, l: 0.3 } }); put('stool', 69.35, -82.6, 0.4); put('cardbox', 71.45, -83.45, 0.3); put('stool', 71.1, -82.3, 2.1);
   // posters, notices
   s.d.poster('notice_safe', 69.0 - 6.2, y + 1.62, -76.225, PI, 0.95); for (const [x, h] of [[64.1, 1.5], [64.6, 1.62], [65.08, 1.48]]) s.d.poster('poster_missing', x, y + h, -76.225, PI, 0.4);
   s.d.poster('notice_safe', 79.9, y + 1.7, -83.68, 0, 0.9);
@@ -92,7 +92,7 @@ export function safeRoom(s: Stage): void {
   // by the stair: what they push across it at night
   put('barricade_pile', 81.35, -80.4, -H - 0.1, { solid: { h: 1.2, pad: -0.15 } }); put('cricket', 81.9, -82.0, 0.3); put('lathi', 81.6, -78.9, 1.4);
   // classroom A: a small ward on the dais; B: the studio they cannibalise for parts
-  put('cot', 65.4, -92.0, H, { y: y + 0.2 }); put('iv_stand', 64.1, -91.7, 0.4, { y: y + 0.2 }); put('cot', 68.3, -91.6, 0.1, { y: y + 0.03 }); s.d.poster('relief_cross', 66.8, y + 1.75, -92.86, 0, 0.55); put('cardbox', 60.4, -91.2, 0.4); s.lantern(62.6, -91.8, y + 1.0, y);
+  put('cot', 68.9, -91.4, 0.04, { y: y + 0.03 }); put('iv_stand', 68.2, -90.6, 0.4, { y: y + 0.03 }); put('cot', 68.9, -89.0, -0.05, { y: y + 0.03 }); s.d.poster('relief_cross', 69.93, y + 1.75, -90.2, -H, 0.55);
   put('bed_b', 60.4, -85.3, H + 0.05); put('bed_a', 62.6, -85.25, H - 0.04); put('clothes', 63.9, -84.7, 0.4); put('suitcase', 65.1, -84.5, 0.1);
-  put('pc_on', 74.8, -88.5, 0.3, { y: y + 0.78 }); put('cable', 75.9, -88.4, 0.7, { y: y + 0.78 }); put('microscope', 76.3, -88.6, 0.4, { y: y + 0.78 }); put('flightcase', 73.2, -91.3, 0.2, { solid: 'box' }); put('cable', 73.8, -86.4, 1); put('toolbox', 75.4, -88.2, 1.2, { y: y + 0.78 });
+  put('pc_on', 74.8, -88.5, 0.3, { y: y + 0.78 }); put('cable', 75.9, -88.4, 0.7, { y: y + 0.78 }); put('microscope', 76.3, -88.6, 0.4, { y: y + 0.78 }); put('flightcase', 71.6, -90.9, 0.2, { solid: 'box' }); put('cable', 73.8, -86.4, 1); put('toolbox', 75.4, -88.2, 1.2, { y: y + 0.78 });
 }

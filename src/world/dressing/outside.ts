@@ -71,13 +71,12 @@ export function gateAndRoad(s: Stage): void {
   s.scatter(['bottle', 'can', 'cardbox', 'newspaper'], 153.6, -137.8, 2.6, 6); s.put('floodlight', 157.4, -141.4, PI / 2 + 0.25); s.put('small_gen', 156.4, -141.3, 0.2);
   s.put('chair', 154.2, -136.6, 1.9); s.put('watercan', 156.0, -146.0, 1); s.put('stretcher', 157.6, -138.0, 0.25); s.decal('blood_pool', 157.6, -138.0, 1, 1.4, 1.1, { alpha: 0.7 });
 
-  // --- bus bay: the hero bus and the people who waited for it
+  // --- bus bay: the last bus (98, -98.5) and the people who waited for it on the pavement west of it
   {
-    s.put('toolbox', 92.6, -119.6, 0.5); s.decal('oil', 93.2, -119.2, 0.5, 2.4, 1.7, { alpha: 0.9 }); s.put('tyre', 91.4, -117.2, 0.3); s.put('tyre', 91.35, -117.1, 1.1, { y: 0.24, solid: false });
-    s.put('handtruck', 97.2, -117.4, 1.1); s.put('bucket', 92.0, -118.8, 0.4);
-    for (const [x, z, y] of [[98.6, -113.4, -1.6], [98.7, -112.3, -1.5], [98.6, -110.0, -1.7]]) s.put('trolley', x, z, y);
-    s.put('suitcase', 98.7, -111.2, -1.4); s.belongings(98.8, -109.0, 1.6, 5); s.put('crutches', 98.9, -114.5, 0.3, { pitch: PI / 2, y: 0.1 });
-    s.papers(92.4, -106.0, 3, 4); s.body('sheet', 91.6, -103.6, 0.2); s.trail([[91.7, -109.5], [91.6, -104.6]], 0.6);
+    s.decal('oil', 98.2, -103.9, 0.5, 2.4, 1.7, { alpha: 0.9 }); s.put('tyre', 95.4, -103.4, 0.3); s.put('tyre', 95.45, -103.3, 1.1, { y: 0.24, solid: false }); s.put('handtruck', 95.6, -101.6, 1.1); s.put('bucket', 95.9, -104.6, 0.4); s.put('cable', 96.0, -102.9, 1.2);
+    for (const [x, z, y] of [[94.9, -96.4, 1.6], [94.8, -95.2, 1.5], [95.0, -92.6, 1.7]]) s.put('trolley', x, z, y);
+    s.put('suitcase', 95.0, -94.0, 1.4); s.belongings(94.4, -91.2, 1.8, 6); s.put('crutches', 94.8, -97.8, 0.3, { pitch: PI / 2, y: 0.1 }); s.put('standee', 93.4, -99.6, 1.2);
+    s.papers(93.6, -106.0, 3, 4); s.body('sheet', 93.0, -110.6, 0.2); s.trail([[95.8, -104.2], [94.0, -107.6], [93.2, -110.0]], 0.6); s.put('police_barrier', 95.0, -112.6, 0.4); s.cans(92.8, -93.6, 2.2, 5);
   }
   // --- in front of the GJB lobby: where the crowd split
   s.belongings(85.6, -82.0, 2.6, 8); s.belongings(85.0, -97.0, 3.0, 6); s.trail([[88.5, -96.5], [86.2, -90.5], [85.2, -84.5], [83.0, -80.6]], 0.7); s.papers(86.0, -78.5, 2.6, 4);

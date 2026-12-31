@@ -714,7 +714,7 @@ export const FOUNTAIN_POS: V2 = [13.5, 26.5];
  * pitch on a 0.69 m bag: 2 layers = 1.26 m, 4 layers = 2.40 m under the 2.62 / 2.72 m wall copings).
  */
 export const STEP_STACKS: { id: string; at: V2; in: V2; gap: number; layers: number[] }[] = [
-  { id: 'main_out', at: [GX, -136.5], in: [-1, 0], gap: 0.27, layers: [2] },
+  { id: 'main_out', at: [GX, -137.9], in: [-1, 0], gap: 0.27, layers: [2] },
   { id: 'main_in', at: [GX, -126.2], in: [-1, 0], gap: 0.27, layers: [2] },
   { id: 'west', at: [-72, -107.7], in: [1, 0], gap: 0.27, layers: [2] },
   { id: 'orr_plaster', at: [159.55, -153.89], in: [-0.4569, 0.8896], gap: 0.23, layers: [4, 2] },
