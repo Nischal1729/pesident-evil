@@ -123,7 +123,7 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
       float d = min(e.x, e.y), in_ = clamp(d / max(sfPx, 0.01) + 0.5, 0.0, 1.0);
       sfC = mix(sfC, vec3(0.062, 0.061, 0.06) * (0.5 + gl) * (0.9 + 0.3 * nM.r), in_ * 0.82);
       float seal = sfLine(abs(d), 0.035 + 0.02 * nS.b, sfPx);
-      sfC = mix(sfC, vec3(0.022), seal * 0.85); sfR = mix(sfR, 0.5, seal);
+      sfC = mix(sfC, vec3(0.022), seal * 0.85); sfR = mix(sfR, 0.88, seal);
     } }
   #endif
 #elif SF_KIND <= 5
