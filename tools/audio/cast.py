@@ -21,6 +21,7 @@ ACT = {
     'in_news2': 'If somebody near you keeps repeating themselves, do not go to them. Lock the doors.',  # pick.py cuts the last word
     'c1_fall': 'Leave it! Leave the gate! GJB lobby! Go, go, go!',
     'pr_mal': 'Malpractice!',
+    'pr_talk': 'No talking.',
     'rc_shout': 'Attendance!!',
 }
 # the only tags the voice acts on (measured): a real whisper, a slower and heavier reading, a breath before it starts
@@ -28,6 +29,9 @@ TAG = {i: '[whispers]' for i in 'dv_new bell_walk sq_proctor b_rahul_spotted_0 b
 TAG |= {i: '[sad]' for i in 'dv_card dv_alone c4_ten c4_hard booth_show ar_name dv_lost c4_told c4_sat end_radio sq_you lab_truth c4_kamath end_know b_ananya_kill_1 mu_notes mu_nine in_late ar_late'.split()}
 TAG |= {i: '[sighs]' for i in 'c1_shut c1_lounge c2_dark lab_sip2 c4_ready c5_grey_m b_manjunath_downed_1 sq_blue'.split()}
 TAG |= {i: '[laughs]' for i in 'bus_free c2_on air_done'.split()}
+
+# here the voice read the pause mark aloud: the full stop is pause enough
+PLAIN = {'b_manjunath_hurt_0', 'air_keys', 'air_keys2', 'b_infected_present_3', 'end_short'}
 
 def script():
     """Story lines (dump.mjs) and the short calls (calls.txt)."""
@@ -44,4 +48,5 @@ def say(t):
 def job(l):
     i, c = l['id'], CAST[l['who']]
     t = ACT.get(i, l['text'])
+    if i in PLAIN: t = t.replace(' ... ', ' ')
     return VOICE.get(i, c['v']), (TAG.get(i, '') + ' ' + say(t)).strip(), .9

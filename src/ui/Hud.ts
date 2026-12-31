@@ -211,8 +211,8 @@ export class Hud {
   subtitle(id: string): void {
     const l = SCRIPT[id];
     if (!l) return;
-    const sp = SPEAKERS[l.who];
-    this.sub.innerHTML = sp.name ? `<b style="color:${sp.color}">${esc(sp.name)}</b>${esc(l.text)}` : `<i>${esc(l.text)}</i>`;
+    const sp = SPEAKERS[l.who], text = esc(l.text.replace(/\b(?:[A-Z] )+[A-Z]\b/g, (m) => m.replace(/ /g, ''))); // the script spells letters out for the voices: "I D card"
+    this.sub.innerHTML = sp.name ? `<b style="color:${sp.color}">${esc(sp.name)}</b>${text}` : `<i>${text}</i>`;
     this.sub.classList.add('on');
     this.subT = lineSeconds(id, this.voDurations[id]) + 0.5;
   }
