@@ -806,14 +806,52 @@ def barrel_blue(it):
     it.add(ph('barrel_03', 640, height=0.88))
 
 
-@item(0.9)
-def lpg(it):
-    it.add(ph('small_lpg_tank', 700, height=0.68))
+@item(1.1)
+def lpg(it):           # 14.2 kg household cylinder: foot ring, two welded halves, valve inside the cut-out collar
+    r = M('lp_red', '#a3211c', 0.5, var=0.10, scale=5, wear=0.35, wear_col='#6b625c', wear_metal=0.4, dirt=0.55, stain=0.3)
+    b, k = M('lp_brass', '#a07c36', 0.35, 0.85, dirt=0.3), M('lp_black', '#1c1c1e', 0.6)
+    R, S = 0.160, 22
+    it.add(lathe([(0.128, 0.0), (0.134, 0.0), (0.134, 0.052), (0.118, 0.060)], S, r, cap=False), lathe([(0.0, 0.030), (0.070, 0.036), (0.120, 0.056), (0.143, 0.080), (0.155, 0.108), (R, 0.145), (R, 0.268), (R + 0.004, 0.271), (R + 0.004, 0.281), (R, 0.284), (R, 0.398), (0.155, 0.432), (0.143, 0.461), (0.120, 0.485), (0.075, 0.505), (0.0, 0.512)], S, r, cap=False))
+    ring = lambda a, z, q: (math.cos(a) * q, math.sin(a) * q, z)
+    for j in range(3):   # collar: three curved plates under a rolled rim
+        a0 = j * 2 * pi / 3 + 0.35
+        it.add(sheet(6, 1, lambda u, v, a0=a0: ring(a0 + u * 1.32, 0.478 + v * 0.150, 0.104), r, 0.004))
+    it.add(tube([ring(q * 2 * pi / 18, 0.628, 0.104) for q in range(18)], 0.0075, r, 5, closed=True))
+    it.add(cyl(0.017, 0.062, (0, 0, 0.535), b, segs=10), cyl(0.012, 0.05, (0.024, 0, 0.545), b, 'X', 8), cyl(0.021, 0.026, (0, 0, 0.576), k, segs=10))
 
 
-@item(0.7)
-def wheelchair(it):
-    it.add(ph('wheelchair_01', 1500))
+@item(2.2)
+def wheelchair(it):    # folding hospital chair: chromed tube, rexine seat and back, spoked wheels with push rims, castors, foot plates
+    c, r = M('wc_chrome', '#c3c7ca', 0.22, 0.6, var=0.05, wear=0.1, dirt=0.4), M('wc_rexine', '#1f4f5c', 0.5, var=0.08, dirt=0.4, stain=0.25, bevel=0.0)
+    k, t = M('wc_black', '#17181a', 0.55, dirt=0.3), M('wc_tyre', '#2a2a2b', 0.85, dirt=0.45, dust=0.3)
+    g = M('wc_grey', '#8a8d8f', 0.45, 0.2, dirt=0.4)
+    X, AY = 0.232, 0.20
+    circ = lambda x, y, z, q, n: [(x, y + math.cos(a) * q, z + math.sin(a) * q) for a in [2 * pi * i / n for i in range(n)]]
+    for s in (-1, 1):
+        x, w = s * X, s * 0.283
+        # side frame: back post into the push handle, arm rest hoop, seat and lower rails
+        it.add(tube([(x, AY, 0.115), (x, AY, 0.905), (x, AY + 0.125, 0.925)], 0.011, c, 7, fil=0.04), tube([(x, AY + 0.03, 0.910), (x, AY + 0.135, 0.927)], 0.0165, k, 8))
+        it.add(tube([(x, AY, 0.700), (x, -0.235, 0.700), (x, -0.235, 0.115)], 0.011, c, 7, fil=0.05), tube([(x, AY, 0.125), (x, -0.235, 0.125)], 0.010, c, 6), tube([(x, AY, 0.478), (x, -0.245, 0.478)], 0.012, c, 6))
+        it.add(box((0.050, 0.30, 0.028), (x, 0.0, 0.722), k, 0.008), box((0.005, 0.395, 0.185), (x - s * 0.004, -0.02, 0.590), r))
+        # drive wheel
+        it.add(tube(circ(w, AY, 0.30, 0.284, 26), 0.0155, t, 5, closed=True), tube(circ(w, AY, 0.30, 0.266, 20), 0.0065, c, 3, closed=True), tube(circ(w + s * 0.036, AY, 0.30, 0.247, 22), 0.0075, c, 4, closed=True))
+        it.add(cyl(0.021, 0.056, (w, AY, 0.30), c, 'X', 10), cyl(0.0095, 0.07, (w - s * 0.030, AY, 0.30), c, 'X', 6))
+        for q in range(14):
+            a = 2 * pi * q / 14 + 0.1
+            b = a + (0.32 if q % 2 else -0.32)
+            it.add(tube([(w + (0.018 if q % 4 < 2 else -0.018), AY + math.cos(b) * 0.018, 0.30 + math.sin(b) * 0.018), (w, AY + math.cos(a) * 0.263, 0.30 + math.sin(a) * 0.263)], 0.0017, c, 3))
+        for q in range(6):
+            a = 2 * pi * q / 6
+            it.add(tube([(w, AY + math.cos(a) * 0.264, 0.30 + math.sin(a) * 0.264), (w + s * 0.036, AY + math.cos(a) * 0.247, 0.30 + math.sin(a) * 0.247)], 0.004, c, 3))
+        # castor in its fork, turned a little
+        o = lib.join([cyl(0.086, 0.028, (0, 0.028, 0.087), t, 'X', 16), cyl(0.052, 0.031, (0, 0.028, 0.087), g, 'X', 12), box((0.005, 0.030, 0.105), (0.021, 0.018, 0.125), c), box((0.005, 0.030, 0.105), (-0.021, 0.018, 0.125), c), box((0.047, 0.036, 0.006), (0, 0.010, 0.178), c), cyl(0.012, 0.070, (0, 0, 0.205), c, segs=8)], 'castor')
+        it.add(move(o, (x + s * 0.026, -0.235, 0), (0, 0, s * 0.35 + 0.2)), box((0.045, 0.030, 0.040), (x + s * 0.014, -0.235, 0.215), c, 0.004))
+        # leg rest, foot plate, brake
+        it.add(tube([(x, -0.235, 0.440), (x, -0.300, 0.420), (x, -0.420, 0.110)], 0.0105, c, 6, fil=0.05), box((0.165, 0.135, 0.010), (x - s * 0.080, -0.470, 0.112), k, 0.004, (0.22, 0, 0)))
+        it.add(tube([(x + s * 0.02, -0.085, 0.478), (x + s * 0.03, -0.130, 0.560)], 0.006, c, 5), cyl(0.009, 0.036, (x + s * 0.03, -0.138, 0.574), k, segs=6, rot=(0.5, 0, 0)))
+    it.add(tube([(-X, 0.045, 0.125), (X, 0.045, 0.470)], 0.010, c, 6), tube([(X, 0.018, 0.125), (-X, 0.018, 0.470)], 0.010, c, 6), cyl(0.010, 0.05, (0, 0.03, 0.2975), k, 'Y', 8))
+    it.add(sheet(6, 4, lambda u, v: ((u - 0.5) * 2 * X, -0.235 + v * 0.42, 0.494 - 0.030 * math.sin(pi * u)), r, 0.008), sheet(6, 3, lambda u, v: ((u - 0.5) * 2 * (X + 0.004), AY - 0.013 + 0.032 * math.sin(pi * u), 0.520 + v * 0.350), r, 0.008))
+    it.add(sheet(4, 1, lambda u, v: ((u - 0.5) * 2 * (X - 0.01), -0.335 + 0.020 * math.sin(pi * u), 0.285 + v * 0.075), r, 0.005))
 
 
 @item(0.9)
@@ -833,21 +871,85 @@ def wetfloor(it):      # folding caution board
     it.add(cyl(0.010, 0.20, (0, 0, 0.612), d, axis='X', segs=8))
 
 
+@item(1.7)
+def small_gen(it):     # 3 kVA petrol set in its tube frame: tank on top, engine with the recoil starter, alternator, socket panel
+    f, y = M('sg_frame', '#1d1e20', 0.45, 0.2, wear=0.35, dirt=0.45), M('sg_yellow', '#d59a12', 0.38, var=0.06, wear=0.2, wear_col='#8b8371', wear_metal=0.3, dirt=0.45, dust=0.35)
+    e, k = M('sg_alloy', '#94979a', 0.5, 0.5, var=0.10, dirt=0.7), M('sg_black', '#19191b', 0.6, dirt=0.3)
+    h, w = M('sg_hot', '#7d6a58', 0.55, 0.6, var=0.15, dirt=0.5), M('sg_white', '#dcdcd4', 0.5)
+    for x in (-0.325, 0.325):
+        it.add(tube([(x, 0.0, 0.028), (x, 0.215, 0.028), (x, 0.215, 0.505), (x, -0.215, 0.505), (x, -0.215, 0.028), (x, 0.0, 0.028)], 0.0135, f, 7, fil=0.05))
+        it.add(*[box((0.05, 0.06, 0.026), (x * 0.93, sy * 0.15, 0.013), k, 0.006) for sy in (-1, 1)])
+    for yy, z in ((-0.150, 0.040), (0.150, 0.040), (-0.170, 0.505), (0.170, 0.505)):
+        it.add(tube([(-0.325, yy, z), (0.325, yy, z)], 0.011, f, 6))
+    # tank: pressed halves with a seam, cap, gauge, tap
+    rr = lambda z, a, b: [Vector((px, py, z)) for px, py in lib.superellipse(a, b, 20, 5.0)]
+    it.add(lib.loft('tank', [rr(0.372, 0.225, 0.115), rr(0.386, 0.262, 0.150), rr(0.428, 0.270, 0.156), rr(0.430, 0.278, 0.163), rr(0.436, 0.278, 0.163), rr(0.438, 0.270, 0.156), rr(0.486, 0.262, 0.150), rr(0.503, 0.225, 0.115)], y, cap0=True, cap1=True, smooth_angle=40))
+    it.add(cyl(0.036, 0.024, (-0.09, 0, 0.514), k, segs=14), cyl(0.022, 0.008, (-0.09, 0, 0.530), k, segs=10), cyl(0.020, 0.006, (0.12, 0.0, 0.505), w, segs=12))
+    it.add(box((0.17, 0.0015, 0.046), (0.03, -0.1575, 0.462), k, rot=(0.10, 0, 0)), box((0.13, 0.0015, 0.012), (0.03, -0.1590, 0.462), y, rot=(0.10, 0, 0)))
+    # engine: crankcase, finned barrel leaning back, starter housing with its slots and pull grip, air filter, plug lead
+    it.add(box((0.170, 0.210, 0.150), (-0.150, 0.0, 0.135), e, 0.012), box((0.215, 0.255, 0.018), (-0.145, 0, 0.062), f))
+    for q in range(7):
+        it.add(box((0.150, 0.165 - 0.004 * q, 0.007), (-0.150, 0.045, 0.222 + q * 0.018), e))
+    it.add(box((0.115, 0.125, 0.125), (-0.150, 0.045, 0.285), e, 0.006))
+    it.add(lathe([(0.112, 0.0), (0.112, 0.030), (0.098, 0.047), (0.045, 0.054), (0.0, 0.054)], 20, y, (-0.235, 0, 0.165), (0, -pi / 2, 0), cap=False), cyl(0.040, 0.010, (-0.2925, 0, 0.165), k, 'X', 14))
+    for q in range(10):
+        a = 2 * pi * q / 10
+        it.add(box((0.003, 0.010, 0.038), (-0.2872, -math.sin(a) * 0.070, 0.165 + math.cos(a) * 0.070), k, rot=(a, 0, 0)))
+    it.add(box((0.022, 0.060, 0.016), (-0.290, -0.060, 0.268), k, 0.005), tube([(-0.283, -0.060, 0.262), (-0.272, -0.060, 0.235)], 0.003, w, 4))
+    it.add(box((0.125, 0.070, 0.105), (-0.150, -0.135, 0.265), k, 0.012), tube([(-0.150, 0.045, 0.350), (-0.110, -0.060, 0.352), (-0.080, -0.100, 0.215)], 0.004, k, 5, fil=0.03))
+    # silencer with its shield at the back
+    it.add(box((0.190, 0.080, 0.130), (-0.145, 0.178, 0.255), h, 0.018), *[box((0.150, 0.003, 0.007), (-0.145, 0.2195, 0.215 + q * 0.020), k) for q in range(5)], tube([(-0.050, 0.180, 0.225), (-0.020, 0.180, 0.225), (-0.010, 0.205, 0.222)], 0.011, h, 8))
+    # alternator: ribbed shell between two end bells, slots in the outer one
+    it.add(cyl(0.098, 0.150, (0.050, 0, 0.165), e, 'X', 20), cyl(0.108, 0.040, (-0.040, 0, 0.165), e, 'X', 20), lathe([(0.108, 0.0), (0.108, 0.045), (0.094, 0.070), (0.0, 0.074)], 20, e, (0.125, 0, 0.165), (0, pi / 2, 0), cap=False))
+    for q in range(12):
+        a = 2 * pi * q / 12
+        it.add(box((0.003, 0.012, 0.030), (0.1985, -math.sin(a) * 0.066, 0.165 + math.cos(a) * 0.066), k, rot=(a, 0, 0)))
+        if q % 2 == 0:
+            it.add(box((0.148, 0.006, 0.010), (0.050, -math.sin(a) * 0.101, 0.165 + math.cos(a) * 0.101), e, rot=(a, 0, 0)))
+    it.add(box((0.060, 0.170, 0.030), (0.100, 0, 0.060), f))
+    # panel
+    it.add(box((0.250, 0.060, 0.170), (0.115, -0.178, 0.262), k, 0.008), box((0.232, 0.002, 0.152), (0.115, -0.2092, 0.262), M('sg_panel', '#c9cbc8', 0.45, dirt=0.35)))
+    for px, pz in ((0.060, 0.225), (0.130, 0.225)):
+        it.add(cyl(0.026, 0.010, (px, -0.213, pz), k, 'Y', 14), *[cyl(0.0035, 0.003, (px + dx, -0.2192, pz + dz), w, 'Y', 6) for dx, dz in ((0, 0.011), (-0.010, -0.007), (0.010, -0.007))])
+    it.add(cyl(0.025, 0.006, (0.060, -0.212, 0.298), k, 'Y', 14), cyl(0.021, 0.002, (0.060, -0.2155, 0.298), w, 'Y', 14), box((0.002, 0.001, 0.016), (0.056, -0.2170, 0.302), M('sg_red', '#b3211a', 0.4), rot=(0, 0.5, 0)))
+    it.add(box((0.034, 0.012, 0.046), (0.130, -0.215, 0.298), k, 0.003), box((0.018, 0.010, 0.022), (0.130, -0.223, 0.303), M('sg_red', '#b3211a', 0.4), 0.003), cyl(0.010, 0.014, (0.198, -0.215, 0.235), M('sg_brass', '#a5823b', 0.35, 0.85), 'Y', 6), box((0.040, 0.0015, 0.030), (0.198, -0.2105, 0.300), y))
+
+
 @item(1.0)
-def small_gen(it):
-    it.add(ph('portable_generator', 1500, height=0.52))
+def handtruck(it):     # sack barrow: bent tube frame, toe plate, rubber wheels on an axle behind it
+    r = M('ht_red', '#9d2a1d', 0.5, var=0.10, wear=0.45, wear_col='#5a4a40', wear_metal=0.4, dirt=0.5, stain=0.35)
+    t, s, k = M('ht_tyre', '#232325', 0.85, dirt=0.5, dust=0.35), M('ht_plate', '#6f6a63', 0.5, 0.6, var=0.15, wear=0.3, dirt=0.5, stain=0.4), M('ht_grip', '#161718', 0.7)
+    lean = 0.12                                              # it stands leaning back a little on toe plate and wheels
+    P = lambda x, u, z: (x, u + z * lean, z)
+    for q in (-1, 1):
+        x = q * 0.165
+        it.add(tube([P(x, 0.0, 0.014), P(x, 0.0, 1.02), P(x, 0.10, 1.17), P(x, 0.23, 1.20)], 0.0135, r, 8, fil=0.06), tube([P(x, 0.13, 1.177), P(x, 0.245, 1.203)], 0.0185, k, 8))
+        it.add(tube([P(x, 0.0, 0.52), P(x, 0.088, 0.40), (x, 0.150, 0.125), P(x, 0.0, 0.055)], 0.010, r, 6, fil=0.03))
+        it.add(lathe([(0.060, -0.022), (0.105, -0.025), (0.125, -0.016), (0.125, 0.016), (0.105, 0.025), (0.060, 0.022)], 20, t, (q * 0.225, 0.150, 0.125), (0, pi / 2, 0), cap=False), cyl(0.062, 0.030, (q * 0.225, 0.150, 0.125), r, 'X', 14), cyl(0.020, 0.062, (q * 0.225, 0.150, 0.125), s, 'X', 8))
+    it.add(cyl(0.010, 0.50, (0, 0.150, 0.125), s, 'X', 8))
+    for z in (0.20, 0.47, 0.74, 1.00):
+        it.add(tube([P(-0.165, 0.0, z), P(-0.09, 0.020, z), P(0.09, 0.020, z), P(0.165, 0.0, z)], 0.010, r, 6, fil=0.03))
+    it.add(box((0.44, 0.235, 0.006), (0, -0.110, 0.005), s, 0.002), box((0.40, 0.006, 0.075), (0, 0.004, 0.040), s, 0.002, (-lean, 0, 0)))
 
 
-@item(0.8)
-def handtruck(it):
-    it.add(ph('hand_truck', 600))
-
-
-@item(1.1)
-def extinguisher(it):
-    o = ph('korean_fire_extinguisher_01', 900)      # without its plinth
-    lib.delete_faces(o, lambda c, n: c.z < 0.112 or (c.z < 0.2 and math.hypot(c.x, c.y) > 0.1))
-    it.add(move(o, (0, 0, -0.105)))
+@item(1.3)
+def extinguisher(it):  # 6 kg dry powder: seamless red cylinder on a black foot, brass valve, squeeze grip, gauge, hose with its nozzle in the clip
+    r = M('ex_red', '#a91712', 0.35, var=0.05, wear=0.25, wear_col='#d2b3a8', wear_metal=0, dirt=0.4, dust=0.25)
+    k, b, w = M('ex_black', '#18181a', 0.6, dirt=0.3), M('ex_brass', '#a5823b', 0.35, 0.85, dirt=0.3), M('ex_white', '#e2dfd4', 0.55, dirt=0.3)
+    s = M('ex_steel', '#b3b7ba', 0.32, 0.6, dirt=0.3)
+    R = 0.080
+    it.add(lathe([(0.0, 0.004), (R + 0.003, 0.0), (R + 0.005, 0.010), (R + 0.004, 0.032), (R, 0.034)], 20, k, cap=False), lathe([(R - 0.002, 0.034), (R, 0.040), (R, 0.385), (0.076, 0.412), (0.062, 0.438), (0.040, 0.455), (0.024, 0.462), (0.021, 0.482), (0.0, 0.482)], 20, r, cap=False))
+    it.add(label_wrap('fire_ext', R + 0.0012, 0.070, 10, (0, 0, 0.330), arc=2.08), lathe([(R + 0.0011, 0.150), (R + 0.0011, 0.262)], 20, w, cap=False), lathe([(R + 0.0014, 0.234), (R + 0.0014, 0.248)], 20, k, cap=False))
+    for q in range(3):                                       # pictures of how it is used
+        a = -pi / 2 + (q - 1) * 0.55
+        it.add(box((0.030, 0.0012, 0.040), (math.cos(a) * (R + 0.0015), math.sin(a) * (R + 0.0015), 0.200), M('ex_blue', '#29509a', 0.5), rot=(0, 0, a + pi / 2)))
+    it.add(cyl(0.019, 0.034, (0, 0, 0.497), b, segs=12), box((0.026, 0.034, 0.030), (0, -0.002, 0.524), b, 0.004))
+    # gauge towards the reader, carrying handle and lever to the back, pin
+    it.add(cyl(0.017, 0.012, (0, -0.026, 0.503), s, 'Y', 12), cyl(0.0145, 0.002, (0, -0.033, 0.503), w, 'Y', 12), box((0.006, 0.001, 0.010), (0, -0.0345, 0.506), M('ex_green', '#2f8a3d', 0.4)))
+    it.add(lib.loft('grip', [[Vector((sx * wd, y, z + sz * th)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, z, wd, th in ((-0.020, 0.536, 0.011, 0.004), (0.020, 0.538, 0.012, 0.004), (0.075, 0.530, 0.012, 0.004), (0.118, 0.514, 0.010, 0.004))], k, cap0=True, cap1=True, smooth_angle=40))
+    it.add(lib.loft('lever', [[Vector((sx * wd, y, z + sz * th)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, z, wd, th in ((-0.028, 0.552, 0.010, 0.004), (0.010, 0.562, 0.012, 0.004), (0.070, 0.576, 0.012, 0.004), (0.112, 0.572, 0.010, 0.004))], k, cap0=True, cap1=True, smooth_angle=40))
+    it.add(tube([(-0.020, 0.012, 0.549), (0.022, 0.012, 0.549)], 0.002, s, 4), tube([(0.030 + math.cos(a) * 0.010, 0.012, 0.549 + math.sin(a) * 0.010) for a in [2 * pi * q / 8 for q in range(8)]], 0.0015, s, 3, closed=True))
+    it.add(tube([(0.012, 0.0, 0.522), (0.052, 0.0, 0.522), (0.106, 0.004, 0.470), (0.102, 0.008, 0.330), (0.096, 0.008, 0.170)], 0.0085, k, 7, fil=0.05), cyl(0.0135, 0.075, (0.0955, 0.008, 0.135), k, segs=8, r2=0.010), box((0.022, 0.030, 0.014), (0.088, 0.008, 0.215), s))
 
 
 @item(0.7)

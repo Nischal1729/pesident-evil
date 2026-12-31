@@ -29,6 +29,14 @@ def steel():
     return M('rm_steel', '#b3b7ba', 0.32, 0.9, wear=0.1, dirt=0.35)
 
 
+def kitchen():  # bright stainless steel of plates and tumblers: half diffuse, or it mirrors the dark ground and looks black
+    return M('rm_kitchen', '#d2d5d6', 0.26, 0.5, var=0.04, wear=0.05, dirt=0.25)
+
+
+def tumbler(loc):
+    return lathe([(0.0, 0.0), (0.0262, 0.0), (0.0335, 0.0830), (0.0348, 0.0860), (0.0338, 0.0868), (0.0322, 0.0830), (0.0250, 0.0040), (0.0, 0.0040)], 18, kitchen(), loc, cap=False)
+
+
 def dark():
     return M('rm_dark', '#1c1d20', 0.6, dirt=0.3)
 
@@ -277,11 +285,28 @@ def blankets(it):      # folded stack
     it.add(*P)
 
 
-@item(1.4)
-def lantern(it):
-    o = ph('Lantern_01', 1500, keep=lambda o: 'glass' not in o.name.lower(), height=0.36)
-    it.add(o)
-    it.lamp('flame', lathe([(0.0, 0.0), (0.011, 0.012), (0.013, 0.025), (0.006, 0.05), (0.0, 0.066)], 8, None, (0, 0, 0.13), cap=False))
+@item(1.6)
+def lantern(it):       # hurricane lantern: oil tank, burner, side tubes that carry the air, hood, wire guard, bail (its clear glass is not drawn)
+    g = M('ln_green', '#2c4a3c', 0.45, 0.2, var=0.10, wear=0.5, wear_col='#8a7f70', wear_metal=0.6, dirt=0.5, stain=0.3)
+    w, b = M('ln_wire', '#8b8d8c', 0.4, 0.6, dirt=0.4), M('ln_brass', '#9a783a', 0.4, 0.8, dirt=0.4)
+    it.add(lathe([(0.0, 0.003), (0.050, 0.003), (0.054, 0.0), (0.059, 0.006), (0.060, 0.030), (0.054, 0.047), (0.036, 0.056), (0.030, 0.060), (0.030, 0.068), (0.0, 0.070)], 18, g, cap=False))
+    it.add(lathe([(0.016, 0.066), (0.024, 0.074), (0.036, 0.080), (0.037, 0.086), (0.024, 0.092), (0.012, 0.106), (0.007, 0.128)], 14, b, cap=False), cyl(0.0035, 0.045, (0.028, -0.018, 0.076), w, 'X', 5, rot=(0, 0, -0.5)), cyl(0.0085, 0.004, (0.049, -0.029, 0.076), w, 'X', 8, rot=(0, 0, -0.5)), cyl(0.010, 0.010, (-0.024, -0.030, 0.056), b, segs=8))
+    # hood: glass holder, slotted chimney, cap with its ring
+    it.add(lathe([(0.030, 0.196), (0.037, 0.198), (0.037, 0.206), (0.028, 0.214), (0.028, 0.226), (0.047, 0.234), (0.049, 0.239), (0.030, 0.252), (0.026, 0.264), (0.036, 0.270), (0.034, 0.277), (0.012, 0.285), (0.0, 0.286)], 16, g, cap=False), lathe([(0.0, 0.215), (0.028, 0.213)], 10, g, cap=False))
+    for q in range(6):
+        a = 2 * pi * q / 6 + 0.3
+        it.add(box((0.008, 0.002, 0.008), (math.cos(a) * 0.0283, math.sin(a) * 0.0283, 0.220), M('ln_dark', '#141413', 0.9), rot=(0, 0, a + pi / 2)))
+    it.add(tube([(math.cos(a) * 0.010, 0, 0.293 + math.sin(a) * 0.010) for a in [2 * pi * q / 10 for q in range(10)]], 0.0016, w, 4, closed=True))
+    for s in (-1, 1):
+        it.add(tube([(s * 0.047, 0, 0.040), (s * 0.066, 0, 0.056), (s * 0.068, 0, 0.190), (s * 0.052, 0, 0.226), (s * 0.026, 0, 0.243)], 0.0075, g, 7, fil=0.018), cyl(0.0045, 0.008, (s * 0.077, 0, 0.176), w, 'X', 6))
+    # guard: two hoops and four wires round the glass
+    for z, q in ((0.122, 0.043), (0.160, 0.043)):
+        it.add(tube([(math.cos(a) * q, math.sin(a) * q, z) for a in [2 * pi * i / 14 for i in range(14)]], 0.0011, w, 3, closed=True))
+    for q in range(4):
+        a = pi / 4 + q * pi / 2
+        it.add(tube([(math.cos(a) * u, math.sin(a) * u, z) for u, z in ((0.036, 0.086), (0.043, 0.122), (0.043, 0.160), (0.036, 0.198))], 0.0011, w, 3))
+    it.add(tube([(math.cos(a) * 0.080, 0, 0.176 + math.sin(a) * 0.170) for a in [pi * i / 14 for i in range(15)]], 0.0019, w, 4))
+    it.lamp('flame', lathe([(0.0, 0.0), (0.009, 0.010), (0.011, 0.020), (0.005, 0.042), (0.0, 0.055)], 8, None, (0, 0, 0.126), cap=False))
 
 
 @item(1.4)
@@ -329,10 +354,10 @@ def booklets(it):      # two stacks of answer booklets, string round one of them
 
 @item(1.3)
 def jug(it):           # bell-shaped steel water jug with its tumbler upside down on top
-    s = steel()
-    it.add(lathe([(0.0, 0.0), (0.088, 0.0), (0.094, 0.010), (0.092, 0.03), (0.082, 0.09), (0.064, 0.15), (0.040, 0.185), (0.033, 0.21), (0.036, 0.235), (0.042, 0.245), (0.0, 0.245)], 20, s, cap=False))
-    it.add(lathe([(0.044, 0.225), (0.045, 0.226), (0.034, 0.318), (0.0, 0.32)], 16, s, cap=False))
-    it.add(lathe([(0.0, 0.0), (0.024, 0.0), (0.032, 0.08), (0.030, 0.08), (0.022, 0.005)], 12, s, (0.14, -0.05, 0), cap=False))
+    s = kitchen()
+    it.add(lathe([(0.0, 0.0), (0.086, 0.0), (0.093, 0.008), (0.093, 0.020), (0.090, 0.024), (0.090, 0.040), (0.080, 0.096), (0.064, 0.146), (0.042, 0.184), (0.033, 0.208), (0.035, 0.232), (0.042, 0.245), (0.0, 0.245)], 26, s, cap=False))
+    it.add(lathe([(0.0455, 0.224), (0.0465, 0.226), (0.0455, 0.230), (0.035, 0.316), (0.031, 0.320), (0.0, 0.319)], 20, s, cap=False))
+    it.add(tumbler((0.14, -0.05, 0)))
 
 
 @item(1.0)
@@ -474,33 +499,62 @@ def sacks(it):         # rice / onion sacks
     it.add(sack(w, -0.24, 0, 0, 0.1), sack(j, 0.24, 0.03, 0, -0.12), sack(w, 0.0, 0.0, 0.205, 1.45, 0.98))
 
 
-@item(1.0)
-def stove(it):         # two-burner gas stove with a big vessel and a kettle
-    s = steel()
-    d = dark()
-    it.add(box((0.74, 0.40, 0.075), (0, 0, 0.055), s, 0.012), *[cyl(0.017, 0.03, (x, -0.205, 0.055), d, 'Y', 10) for x in (-0.2, 0.2)])
+@item(1.5)
+def stove(it):         # two-burner gas stove, a pressure cooker on one ring and a kettle on the other
+    s, d = kitchen(), dark()
+    al = M('sv_alu', '#c0c2c3', 0.36, 0.5, var=0.08, dirt=0.5, stain=0.25, stain_col='#3a332d')
+    br, k = M('sv_brass', '#8a6a2c', 0.45, 0.8, dirt=0.5), M('sv_bakelite', '#1a1a1c', 0.45, dirt=0.25)
+    it.add(box((0.70, 0.36, 0.012), (0, 0, 0.089), s, 0.004), box((0.68, 0.34, 0.056), (0, 0, 0.055), s, 0.006), *[cyl(0.013, 0.028, (x, y, 0.014), k, segs=8) for x in (-0.31, 0.31) for y in (-0.14, 0.14)])
     for x in (-0.19, 0.19):
-        it.add(cyl(0.05, 0.02, (x, 0, 0.1), M('sv_brass', '#8a6a2c', 0.45, 0.9), segs=14))
-        for k in range(4):
-            a = k * pi / 2 + 0.6
-            it.add(box((0.11, 0.008, 0.02), (x + 0.07 * math.cos(a), 0.07 * math.sin(a), 0.108), d, rot=(0, 0, a)))
-    it.add(move(ph('pot_enamel_01', 500, height=0.2), (-0.19, 0, 0.12)), move(ph('vintage_electric_kettle', 500, height=0.2), (0.19, 0.0, 0.12), (0, 0, 0.7)))
+        it.add(cyl(0.023, 0.018, (x, -0.178, 0.055), k, 'Y', 14), box((0.008, 0.014, 0.040), (x, -0.192, 0.055), k, 0.002, (0, 0.4, 0)))
+        it.add(lathe([(0.0, 0.112), (0.030, 0.112), (0.036, 0.106), (0.036, 0.096), (0.056, 0.094)], 16, br, (x, 0, 0), cap=False), lathe([(0.105, 0.0955), (0.090, 0.0975), (0.056, 0.0965)], 20, d, (x, 0, 0), cap=False))
+        for q in range(4):
+            a = q * pi / 2 + 0.6
+            it.add(box((0.075, 0.006, 0.024), (x + 0.078 * math.cos(a), 0.078 * math.sin(a), 0.109), d, rot=(0, 0, a)))
+    # pressure cooker: straight body, lid with its weight, long handles over each other
+    c, z = (-0.19, 0, 0), 0.121
+    it.add(lathe([(0.0, z), (0.085, z), (0.098, z + 0.010), (0.100, z + 0.030), (0.100, z + 0.128), (0.108, z + 0.131), (0.108, z + 0.140), (0.098, z + 0.146), (0.070, z + 0.158), (0.026, z + 0.163), (0.0, z + 0.163)], 26, al, c, cap=False))
+    it.add(cyl(0.006, 0.022, (-0.19, 0, z + 0.172), br, segs=8), lathe([(0.0, 0.0), (0.012, 0.002), (0.013, 0.020), (0.008, 0.026), (0.0, 0.026)], 10, al, (-0.19, 0, z + 0.180), cap=False), cyl(0.007, 0.010, (-0.225, 0.02, z + 0.163), k, segs=8))
+    for dz, ln in ((0.108, 0.150), (0.148, 0.155)):
+        it.add(move(lib.loft('hd', [[Vector((x, sy * w, sz * h)) for sy, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for x, w, h in ((0.096, 0.010, 0.006), (0.115, 0.014, 0.009), (0.10 + ln * 0.8, 0.015, 0.010), (0.10 + ln, 0.010, 0.006))], k, cap0=True, cap1=True, smooth_angle=40), (-0.19, 0, z + dz), (0, 0, -2.2)))
+    # kettle: round body, spout, lid, bail with a grip
+    p = lathe([(0.0, 0.0), (0.075, 0.0), (0.088, 0.012), (0.090, 0.030), (0.078, 0.074), (0.054, 0.102), (0.038, 0.108), (0.036, 0.113), (0.018, 0.120), (0.0, 0.121)], 24, al, cap=False)
+    sp = tube([(0.070, 0, 0.040), (0.110, 0, 0.062), (0.130, 0, 0.106), (0.144, 0, 0.112)], 0.010, al, 8, fil=0.03)
+    it.add(move(lib.join([p, sp, cyl(0.009, 0.014, (0, 0, 0.127), k, segs=8), tube([(math.cos(a) * 0.066, 0, 0.088 + math.sin(a) * 0.092) for a in [pi * i / 10 for i in range(11)]], 0.0035, al, 5), tube([(math.cos(a) * 0.066, 0, 0.088 + math.sin(a) * 0.092) for a in [pi * i / 10 for i in range(3, 8)]], 0.009, k, 7)], 'kettle'), (0.19, 0, z), (0, 0, 0.7)))
 
 
-@item(1.0)
-def vessel(it):        # aluminium degchi, 0.5 m
-    a = M('vs_alu', '#a9abad', 0.42, 0.9, var=0.06, wear=0.1, dirt=0.5, stain=0.3, stain_col='#2c2723')
-    it.add(lathe([(0.0, 0.0), (0.2, 0.0), (0.245, 0.05), (0.25, 0.24), (0.23, 0.29), (0.265, 0.305), (0.262, 0.312), (0.225, 0.295), (0.235, 0.23), (0.23, 0.06), (0.19, 0.02), (0.0, 0.015)], 26, a, cap=False), cyl(0.20, 0.004, (0, 0, 0.16), M('vs_sambar', '#7a3e14', 0.35, var=0.2), segs=20))
-    it.add(tube([(0.15, 0.05, 0.17), (0.27, 0.1, 0.36), (0.36, 0.14, 0.48)], 0.007, a, 5))
+def degchi():
+    a = M('vs_alu', '#c4c6c7', 0.38, 0.5, var=0.06, wear=0.1, dirt=0.4, stain=0.2, stain_col='#4a433d')
+    return a, [(0.0, 0.0), (0.19, 0.0), (0.225, 0.016), (0.245, 0.055), (0.250, 0.120), (0.250, 0.235), (0.242, 0.268), (0.234, 0.284), (0.262, 0.300), (0.265, 0.306), (0.260, 0.309), (0.226, 0.290), (0.236, 0.240)]
+
+
+@item(1.1)
+def vessel(it):        # aluminium degchi, 0.5 m, with sambar left in it and a ladle
+    a, p = degchi()
+    it.add(lathe(p + [(0.236, 0.158)], 30, a, cap=False))
+    it.add(sheet(20, 3, lambda u, v: (math.cos(u * 2 * pi) * 0.237 * v, math.sin(u * 2 * pi) * 0.237 * v, 0.160 + 0.004 * v ** 6), M('vs_sambar', '#7a3e14', 0.28, var=0.25, color2='#94591d')))
+    it.add(tube([(0.10, 0.03, 0.150), (0.20, 0.075, 0.262), (0.262, 0.100, 0.330), (0.35, 0.137, 0.450)], 0.006, a, 6, fil=0.03), tube([(0.35, 0.137, 0.450), (0.366, 0.144, 0.452), (0.374, 0.147, 0.436)], 0.005, a, 5))
+
+
+@item(1.1)
+def vessel_tipped(it): # the same, knocked over: it lies on its rim and belly, mouth towards -Y, what was left in it has run out
+    a, p = degchi()
+    o = move(lathe(p + [(0.238, 0.060), (0.215, 0.022), (0.0, 0.010)], 30, a, cap=False), (0, 0.15, 0), (pi / 2 - 0.080, 0, 0))
+    it.add(move(o, (0, 0, -min(v.co.z for v in o.data.vertices))))
+    R = random.Random(4)
+    w = [0.55 + 0.95 * R.random() for _ in range(11)]
+    ed = lambda t: (lambda k, f: w[k % 11] * (1 - f) + w[(k + 1) % 11] * f)(int(t * 11), 0.5 - 0.5 * math.cos(pi * (t * 11 - int(t * 11))))
+    it.add(sheet(44, 2, lambda u, v: (0.03 + math.cos(u * 2 * pi) * 0.23 * v * ed(u % 1.0), -0.33 + math.sin(u * 2 * pi) * 0.25 * v * ed(u % 1.0), 0.004 * (1 - v ** 3) + 0.0008), M('vs_spill', '#5f2f10', 0.30, var=0.25, color2='#7c4817')))
 
 
 @item(1.3)
 def plates(it):        # steel thalis and tumblers
-    s = steel()
+    s = kitchen()
     for k in range(6):
-        it.add(lathe([(0.0, 0.003), (0.13, 0.003), (0.143, 0.018), (0.147, 0.018), (0.133, 0.0), (0.0, 0.0)], 20, s, (0.003 * (k % 3), 0.003 * (k % 2), k * 0.009), cap=False))
-    for k, (x, y) in enumerate(((0.21, 0.02), (0.25, -0.07), (0.17, -0.1))):
-        it.add(lathe([(0.0, 0.0), (0.026, 0.0), (0.033, 0.085), (0.031, 0.085), (0.025, 0.004)], 12, s, (x, y, 0), cap=False))
+        p = [(0.0, 0.0035), (0.126, 0.0035), (0.134, 0.007), (0.141, 0.021), (0.147, 0.0215), (0.147, 0.0195), (0.134, 0.0)]
+        it.add(lathe(p if k == 5 else p[3:], 26 if k == 5 else 22, s, (0.003 * (k % 3), 0.003 * (k % 2), k * 0.0085), cap=False))
+    for x, y in ((0.21, 0.02), (0.25, -0.07), (0.17, -0.1)):
+        it.add(tumbler((x, y, 0)))
 
 
 @item(1.2)
@@ -776,12 +830,13 @@ def truss(it):         # 4 m of square lighting truss, lying; two par cans still
     it.add(*P)
 
 
-@item(0.9)
+@item(1.0)
 def parcan(it):        # stage light on its yoke, lying where it fell
-    d = M('pcn_black', '#1b1c1f', 0.5, 0.3, wear=0.35, dirt=0.35)
-    g = M('pcn_lens', '#7b838a', 0.08, 0.6)
-    c = lib.join([lathe([(0.075, 0.24), (0.1, 0.2), (0.105, 0.0), (0.112, -0.01), (0.112, -0.03), (0.095, -0.03)], 16, d, cap=False), lathe([(0.0, 0.0), (0.05, -0.006), (0.098, -0.01)], 16, g, cap=False), cyl(0.075, 0.01, (0, 0, 0.243), d, segs=16),
-                  tube([(-0.125, 0, 0.08), (-0.125, 0.12, 0.10), (0, 0.17, 0.11), (0.125, 0.12, 0.10), (0.125, 0, 0.08)], 0.008, d, 5, fil=0.04)], 'p')
+    d = M('pcn_black', '#222327', 0.5, 0.3, wear=0.35, dirt=0.35)
+    g, h, s = M('pcn_lens', '#9ba7ad', 0.10, 0.3, var=0.25, scale=60, dirt=0.3), M('pcn_ring', '#3a3c40', 0.4, 0.5), M('pcn_steel', '#a9adb0', 0.35, 0.7)
+    c = lib.join([lathe([(0.0, 0.246), (0.060, 0.244), (0.076, 0.232), (0.080, 0.200), (0.100, 0.180), (0.105, 0.170), (0.105, 0.0), (0.114, -0.004), (0.114, -0.030), (0.104, -0.034), (0.100, -0.010)], 24, d, cap=False), sheet(18, 3, lambda u, v: (math.cos(u * 2 * pi) * 0.101 * v, math.sin(u * 2 * pi) * 0.101 * v, -0.022 + 0.012 * v * v), g),
+                  lathe([(0.106, 0.060), (0.109, 0.063), (0.109, 0.072), (0.106, 0.075)], 24, h, cap=False), cyl(0.013, 0.045, (-0.118, 0, 0.09), s, 'X', 8), cyl(0.013, 0.045, (0.118, 0, 0.09), s, 'X', 8), cyl(0.020, 0.016, (0.146, 0, 0.09), d, 'X', 8),
+                  tube([(-0.130, 0, 0.09), (-0.130, 0.135, 0.11), (-0.085, 0.190, 0.115), (0.085, 0.190, 0.115), (0.130, 0.135, 0.11), (0.130, 0, 0.09)], 0.0085, d, 6, fil=0.04), box((0.030, 0.045, 0.060), (0, 0.212, 0.115), s, 0.005), tube([(0.0, 0.03, 0.240), (0.02, 0.10, 0.262), (0.10, 0.16, 0.225), (0.16, 0.10, 0.250)], 0.005, d, 5, fil=0.04)], 'p')
     o = move(c, (0, 0, 0.115), (1.45, 0.2, 0.4))
     mn = min(v.co.z for v in o.data.vertices)
     it.add(move(o, (0, 0, -mn)))
@@ -892,12 +947,13 @@ def toran(it):         # marigold and mango-leaf garland over a door, 2.4 m; ori
 
 
 @item(0.9)
-def balloons(it):
+def balloons(it):      # a bunch, tied at the necks
     cs = ['#0f8f8a', '#e8ebe6', '#d8341c', '#e0a41a']
     P = []
     for k, (x, y, z, r) in enumerate(((0, 0, 0.0, 0.15), (0.2, 0.05, -0.08, 0.14), (-0.18, 0.04, -0.06, 0.15), (0.05, -0.12, -0.2, 0.13), (-0.1, 0.05, 0.2, 0.14), (0.14, 0.0, 0.18, 0.13))):
         m = M(f'bl_{k % 4}', cs[k % 4], 0.22, var=0.02, dirt=0.1)
-        P.append(lathe([(0.0, -1.18 * r), (0.35 * r, -1.0 * r), (0.8 * r, -0.5 * r), (r, 0.1 * r), (0.85 * r, 0.6 * r), (0.45 * r, 0.93 * r), (0.0, 1.02 * r)], 12, m, (x, y, z), cap=False))
+        b = lathe([(0.10 * r, -1.30 * r), (0.055 * r, -1.20 * r), (0.30 * r, -1.02 * r), (0.70 * r, -0.62 * r), (0.95 * r, -0.12 * r), (r, 0.18 * r), (0.88 * r, 0.58 * r), (0.52 * r, 0.90 * r), (0.0, 1.03 * r)], 18, m, cap=False)
+        P.append(move(b, (x, y, z), (y * 1.6, -x * 1.6, 0)))
     it.add(*P)
 
 
