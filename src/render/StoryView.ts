@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lightPool } from './LightPool';
+import { DropProps } from './dropProps';
 import type { HeroBus } from '../world/dressing/heroBus';
 import type { Assets } from '../core/Assets';
 import { DOORS } from '../sim/doors';
@@ -37,6 +38,9 @@ export class StoryView {
   private glints: THREE.InstancedMesh;
   private glintMat: THREE.MeshBasicMaterial;
   private t = 0;
+  /** what the infected drop: real things on the floor, each with a spark over it */
+  private dropProps = new DropProps();
+  private drops = new Map<number, { o: THREE.Object3D; born: number; y: number }>();
   private group = new THREE.Group();
   /** headlights on while the engine runs (two spots' worth in one) */
 
@@ -61,6 +65,7 @@ export class StoryView {
   }
 
   async load(assets: Assets): Promise<void> {
+    await this.dropProps.load(assets);
     const loader = Object.values(propModules)[0];
     if (loader) {
       try {
@@ -74,6 +79,8 @@ export class StoryView {
   reset(fx: FxLike | null): void {
     for (const v of this.things.values()) v.prop?.object.removeFromParent();
     this.things.clear();
+    for (const v of this.drops.values()) v.o.removeFromParent();
+    this.drops.clear();
     for (const d of this.doors.values()) d.object.removeFromParent();
     this.doors.clear();
     for (const id of this.hazards.keys()) fx?.clearArea?.(id);
@@ -130,6 +137,29 @@ export class StoryView {
         this.glints.setMatrixAt(n++, m4);
       }
     }
+    for (const pk of w.pickups) {
+      let v = this.drops.get(pk.id);
+      if (!v) {
+        const own = pk.kind === 'scrap' ? null : this.dropProps.make(pk.kind), o = own ?? this.make(pk.kind === 'scrap' ? 'bus_toolbox' : 'medkit').object;
+        if (own) this.group.add(own);
+        o.scale.setScalar(pk.kind === 'scrap' ? 0.6 : 1.15);
+        o.rotation.order = 'YXZ';
+        o.rotation.y = pk.id * 2.4;
+        v = { o, born: this.t, y: pk.pos.y };
+        this.drops.set(pk.id, v);
+      }
+      const a = Math.min(1, (this.t - v.born) / 0.45), d = Math.hypot(pk.pos.x - cam.position.x, pk.pos.z - cam.position.z);
+      v.o.position.set(pk.pos.x, pk.pos.y + Math.sin(a * Math.PI) * 0.55 + (pk.kind === 'health' ? 0.09 : 0), pk.pos.z); // tossed up as the body falls
+      v.o.rotation.x = (1 - a) * 2.2 - (pk.kind === 'health' ? Math.PI / 2 : 0); // (the case lies on its back, cross up)
+      v.o.visible = d < 45 && (pk.ttl > 6 || Math.sin(this.t * 11) > -0.2);
+      if (v.o.visible && a >= 1 && n < 64) {
+        ps.set(pk.pos.x, pk.pos.y + 0.42, pk.pos.z);
+        sc.setScalar((0.3 + 0.22 * Math.sin(this.t * 3.4 + pk.id)) * Math.min(1, 0.2 + d / 7));
+        m4.compose(ps, q, sc);
+        this.glints.setMatrixAt(n++, m4);
+      }
+    }
+    for (const [id, v] of this.drops) if (!w.pickups.some((p) => p.id === id)) { v.o.removeFromParent(); this.drops.delete(id); }
     this.glints.count = n;
     this.glints.instanceMatrix.needsUpdate = true;
     for (const [id, v] of this.things) if (!s.things[id]) { v.prop?.object.removeFromParent(); this.things.delete(id); }

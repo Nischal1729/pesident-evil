@@ -4,6 +4,7 @@ import { col, type WorldKit } from '../kit';
 import { chairAt } from '../dressing/furniture';
 import { GJB_EAST, GJB_G, GJB_INTERIORS, GJB_L1, gjbcEastX, type V2 } from '../layout';
 import { buildEastBlock } from './eastblock';
+import { buildEntranceHall } from './entrancehall';
 import type { SignUVs } from '../signs';
 import { doorFrame } from './rooms';
 import { GroupKit, raisedPlanter, rect, segPoly } from './util';
@@ -26,6 +27,7 @@ const CULL = 85;
 export function buildGjbInteriors(kit: WorldKit, signs: SignUVs): void {
   lobby(kit, signs);
   buildEastBlock(kit, signs);
+  buildEntranceHall(kit);
   cafeteria(kit);
 }
 

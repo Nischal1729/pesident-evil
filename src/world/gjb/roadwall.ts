@@ -10,7 +10,7 @@ import type { WorldKit } from '../kit';
 import { heliconiaRow, tuftSet } from '../landscape';
 import { rng } from '../geom';
 import type { SignUVs } from '../signs';
-import { DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_EAST, GJB_L1, pesRdZ, plazaParapetZ, type V2 } from '../layout';
+import { DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_L1, pesRdZ, plazaParapetZ, type V2 } from '../layout';
 import { curtain, dist, FACE, skin } from './faceKit';
 
 const col = (c: string) => new THREE.Color(c);
@@ -26,8 +26,6 @@ export function roadWall(kit: WorldKit, signs: SignUVs): void {
   curtain(kit, a, b, band, 0.16, [['g', 1.6]], [], { glass: FACE.GLASS_DK });
   for (const s of slots) curtain(kit, a, b, s, 0.24, [['g', 1.7]], [], { glass: FACE.GLASS_DK });
   for (let k = 0; k < 3; k++) kit.segBox('metal', at(16.4, 0.01), at(17.1, 0.01), 1.0 + k * 0.42, 1.26 + k * 0.42, 0.04, col('#4b4037'));
-  // what stood behind the deck's own walls was the wing's facade: a plain wall up to the beam closes it
-  kit.segBox('white', [xW, S(xW)], [72.2, S(72.2)], GJB_L1 - 0.4, GJB_EAST.beam1, 0.3, col('#5f6c79'), 0.17, 0, 0.5);
 
   // planted strip at the foot of the wall, and the bed with the hydrant near the kerb
   const tufts = tuftSet(kit, false), r = rng(77), soil = col('#3d3226'), KERB = col('#b9b7b1');

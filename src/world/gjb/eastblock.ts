@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, type WorldKit } from '../kit';
-import { BUILDINGS, GJB_ARCADE_TOP, GJB_INTERIORS, GJB_L1, GJB_L2, gjbcEastX, type V2 } from '../layout';
+import { BUILDINGS, driveFootpathZ, GJB_ARCADE_TOP, GJB_HALL, GJB_INTERIORS, GJB_L1, GJB_L2, gjbcEastX, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
 import { C, ceiling, classroom, cooler, facultyRoom, floor, lounge, noticeBoard, tube, wall } from './rooms';
 import { GroupKit, raisedPlanter, rect, segPoly } from './util';
@@ -57,6 +57,10 @@ function eastWingCollision(kit: WorldKit): void {
   const top = (b.top ?? (b.floorH ?? 4.4) * b.floors) + 1.1;
   c.addPolygon(b.poly, L2, 'concrete', tag);
   c.addPolygon(b.poly, top - ARC, 'concrete', tag, ARC);
+  // its north end holds the entrance hall on L1 (entrancehall.ts): solid below and above that
+  const hz = GJB_HALL.back, end: V2[] = [[59, driveFootpathZ(59)], [80, driveFootpathZ(80)], [fx(hz), hz], [59, hz]];
+  c.addPolygon(end, L1, 'concrete', tag);
+  c.addPolygon(end, top - GJB_HALL.top, 'concrete', tag, GJB_HALL.top);
   // the L2 band: the wing's outline minus the rooms rect (the rooms touch its west and south edges)
   const [, rz0, rx1] = ROOMS;
   const north = clipPoly(b.poly, (p) => p[1] <= rz0, (a, q) => lerpAt(a, q, 1, rz0));
@@ -305,7 +309,7 @@ function l2Rooms(kit: WorldKit, g: GroupKit): void {
   wall(kit, [rx0 + 0.15, rz0], [rx0 + 0.15, rz1 + 0.1], { ...opts, dadoR: C.dadoOak, openings: [
     { at: 1.6, w: 2.2, kind: 'window', sill: 0.9, h: 2.9 }, { at: 4.5, w: 2.2, kind: 'window', sill: 0.9, h: 2.9 }, { at: 7.4, w: 1.8, kind: 'window', sill: 0.9, h: 2.9 },
   ] });
-  wall(kit, [rx0, rz0 + 0.1], [rx1, rz0 + 0.1], { ...opts, dadoL: C.dadoOak });
+  wall(kit, [rx0 + 0.08, rz0 + 0.1], [rx1, rz0 + 0.1], { ...opts, dadoL: C.dadoOak }); // its end stays behind the facade
   wall(kit, [rx1 - 0.1, rz0], [rx1 - 0.1, rz1 + 0.1], { ...opts, dadoL: C.dadoOak });
   wall(kit, [mid, rz0 + 0.2], [mid, rz1 + 0.1], { ...opts, dadoL: C.dadoOak, dadoR: C.dadoOak });
   for (const r of [[rx0 + 0.25, rz0 + 0.2, mid - 0.1, rz1 - 0.1], [mid + 0.1, rz0 + 0.2, rx1 - 0.2, rz1 - 0.1]] as [number, number, number, number][]) {

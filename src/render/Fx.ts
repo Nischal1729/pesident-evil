@@ -623,7 +623,9 @@ export class Fx {
     d.rot = rand(0, TAU); d.size = rand(3.4, 4.4); d.tile = DT.SCORCH;
     d.life = this.decalLife * 2; d.rough = 1; d.grow = 0.12; d.start = 0.3; d.fade = 6;
     this.decals.emit(d);
-    this.lights.pulse(x, y + 1.3, z, 24, 260, 1, 0.55, 0.24, 0.55);
+    // close by the flash is held back: it should light the place up, not blank the screen
+    const near = Math.hypot(x - _cam.x, y - _cam.y, z - _cam.z);
+    this.lights.pulse(x, y + 1.3, z, 24, 210 * THREE.MathUtils.clamp(0.22 + (near - 3) / 14, 0.22, 1), 1, 0.55, 0.24, 0.45);
     this.lights.pulse(x, y + 1.6, z, 9, 26, 1, 0.4, 0.12, 1.3);
   }
 
