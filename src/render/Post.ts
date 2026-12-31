@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BlendFunction, Selection } from 'postprocessing';
 import type { QualityProfile } from '../core/Settings';
 import { loadSettings } from '../core/Settings';
+import { noteTooSlow } from '../core/autoQuality';
 import { DynamicResolution } from './DynamicResolution';
 import { blankShadow, frame } from './frame';
 import { Pass, target, u } from './post/pass';
@@ -105,6 +106,7 @@ export class Post {
     this.outline = { selection: new Selection() };
     this.outlines = !!loadSettings().outlines;
     this.drs = new DynamicResolution(renderer);
+    this.drs.onStuck = () => noteTooSlow(q.name);
     this.fxOn = q.aoSlices > 0 || q.volSteps > 0;
     const type = q.taa ? THREE.HalfFloatType : THREE.UnsignedInt101111Type;
     this.sceneRT = target(4, 4, { name: 'scene', type, format: q.taa ? THREE.RGBAFormat : THREE.RGBFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
