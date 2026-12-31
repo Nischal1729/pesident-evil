@@ -177,8 +177,8 @@ export const SCENES: Record<string, SceneDef> = {
   },
   gatefall: {
     live: true,
-    shots: [{ d: 2.4, a: { p: [150.5, H + 1.1, -137.5], l: [164, H + 1.8, -131.5], f: 46 }, b: { p: [152, H + 1.1, -136.8], l: [164, H + 1.9, -131.5], f: 40 }, world: true, shake: 0.5 },
-      { d: 3, a: { p: [170.5, H + 5.2, -131.8], l: [157, H + 0.7, -129.6], f: 50 }, b: { p: [167.5, H + 4.2, -131], l: [155, H + 0.7, -129.6], f: 50 }, world: true, shake: 0.7 }],
+    shots: [{ d: 2.4, a: { p: [150.8, H + 0.85, -129.4], l: [164, H + 1.75, -128], f: 48 }, b: { p: [152.4, H + 0.85, -129.3], l: [164, H + 1.8, -128], f: 42 }, world: true, shake: 0.5 },
+      { d: 3, a: { p: [175.5, H + 3.4, -130.5], l: [160, H + 0.9, -128.4], f: 46 }, b: { p: [172, H + 2.9, -130], l: [158, H + 0.9, -128.4], f: 46 }, world: true, shake: 0.7 }],
     lines: [[0.9, 'c1_fall']],
   },
   // the mains are back; at 3.4 s the college bell rings
