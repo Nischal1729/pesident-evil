@@ -264,7 +264,6 @@ export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorReprese
   initSurfaceInputs();
   const detail = getMaterialDetail();
   const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0xffffff, roughness: 1, metalness: 0 });
-  m.defines = { ...m.defines, SF_KIND: KIND[kind], SF_DETAIL: detail };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, surfUniforms, {
       uSfTile: { value: kind === 'asphalt' || kind === 'soil' ? null : tileMap(kind) }, uSfLanes: { value: o.lanes ?? 2 }, uSfSoil: { value: o.soil ?? null }, uSfBlades,
@@ -274,7 +273,7 @@ export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorReprese
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvSfUv = uv;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSfW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${PARS}`)
+      .replace('#include <common>', `#include <common>\n#define SF_KIND ${KIND[kind]}\n#define SF_DETAIL ${detail}\n${PARS}`)
       .replace('#include <map_fragment>', MAIN)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(sfR, 0.04, 1.0);')
       .replace('#include <normal_fragment_maps>', `

@@ -100,36 +100,6 @@ export function textureMean(tex: THREE.Texture | null, fallback = 0.45): number 
 }
 
 /**
- * Textured detail material for vertex-coloured kit geometry: the texture is normalised per channel so the vertex
- * colour is the real albedo and the texture only adds grain, plus a subtle world-space tone variation and lamp light.
- */
-export function detailMaterial(set: PBRSet, o: { roughness: number; normalScale?: number; metalness?: number; macro?: number; roughVar?: number; key: string }): THREE.MeshStandardMaterial {
-  const [r, g, b] = textureMeanRGB(set.map, 0.45);
-  const m = new THREE.MeshStandardMaterial({
-    map: set.map, normalMap: set.normalMap, vertexColors: true,
-    color: new THREE.Color(1 / Math.max(r, 0.02), 1 / Math.max(g, 0.02), 1 / Math.max(b, 0.02)),
-    roughness: o.roughness, metalness: o.metalness ?? 0,
-  });
-  if (set.normalMap) m.normalScale.setScalar(o.normalScale ?? 0.5);
-  const macro = o.macro ?? 0.08, roughVar = o.roughVar ?? 0.15;
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms.uDetMacro = { value: macro };
-    shader.uniforms.uDetRough = { value: roughVar };
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uDetMacro; uniform float uDetRough; float detN;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-{ vec3 dp = wlWorldPos();
-  detN = wlNoise(dp.xz * 0.37 + dp.y * 0.21) * 0.6 + wlNoise(dp.xz * 1.9 - dp.y * 1.3) * 0.4;
-  diffuseColor.rgb *= 1.0 + (detN - 0.5) * 2.0 * uDetMacro; }`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = clamp(roughnessFactor * (1.0 + (detN - 0.5) * 2.0 * uDetRough), 0.02, 1.0);`);
-    injectWorldLighting(shader);
-  };
-  m.customProgramCacheKey = () => `detail_${o.key}`;
-  return m;
-}
-
-/**
  * Injects world-space macro variation to break texture tiling on large surfaces.
  */
 function addMacroVariation(mat: THREE.MeshStandardMaterial, strength: number, scale: number, tintB?: THREE.Color): void {
@@ -310,33 +280,41 @@ export function kerbTexture(): THREE.CanvasTexture {
 
 /** Corten panels (3 m) alternating with dark-green mesh panels with creepers. 6 m x 3.2 m tile (u, v in metres/6, /3.2). */
 export function cortenTexture(): THREE.CanvasTexture {
-  const W = 512, H = 256;
+  const W = 1024, H = 512, w = W / 2;
   const [c, g] = canvas(W, H);
   const r = rng(818);
-  // corten panel
-  const rust = g.createLinearGradient(0, 0, 0, H);
-  rust.addColorStop(0, '#83432a'); rust.addColorStop(1, '#6d3420');
-  g.fillStyle = rust; g.fillRect(0, 0, W / 2, H);
-  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '40,18,10' : '160,90,50'},${r() * 0.12})`; g.fillRect(r() * W / 2, r() * H, 1 + r() * 3, 1 + r() * 6); }
-  // leaf-shaped perforations
-  g.fillStyle = '#231a14';
-  for (let k = 0; k < 7; k++) {
-    const cx = W / 4, cy = 40 + k * 28;
-    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 10, cy, 14, 4, s * 0.5, 0, Math.PI * 2); g.fill(); }
+  // weathering-steel panel: near-black brown with orange bloom, run-off and laser-cut leaf sprays
+  g.fillStyle = '#4b2a20'; g.fillRect(0, 0, w, H);
+  for (let i = 0; i < 260; i++) {
+    const x = r() * w, y = r() * H, R = 20 + r() * 70, q = g.createRadialGradient(x, y, 0, x, y, R);
+    const k = r() < 0.55 ? '34,17,13' : '112,62,40';
+    q.addColorStop(0, `rgba(${k},${0.05 + r() * 0.12})`); q.addColorStop(1, `rgba(${k},0)`);
+    g.fillStyle = q; g.fillRect(Math.max(0, x - R), y - R, Math.min(w, x + R) - Math.max(0, x - R), R * 2);
   }
-  g.fillRect(W / 4 - 1, 30, 2, 200);
-  // green mesh panel + creepers
-  g.fillStyle = '#26382a'; g.fillRect(W / 2, 0, W / 2, H);
-  g.strokeStyle = 'rgba(90,110,90,0.5)'; g.lineWidth = 1;
-  for (let x = W / 2; x < W; x += 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
-  for (let y = 0; y < H; y += 6) { g.beginPath(); g.moveTo(W / 2, y); g.lineTo(W, y); g.stroke(); }
-  for (let i = 0; i < 900; i++) {
-    const x = W / 2 + r() * W / 2, y = H * (0.25 + 0.75 * Math.sqrt(r()));
-    g.fillStyle = ['#2f5a28', '#3f7030', '#4f8036', '#26461f'][Math.floor(r() * 4)];
-    g.beginPath(); g.ellipse(x, y, 3 + r() * 4, 2 + r() * 2, r() * 3, 0, Math.PI * 2); g.fill();
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${r() < 0.55 ? '24,12,9' : '140,84,54'},${r() * 0.16})`; g.fillRect(r() * w, r() * H, 1 + r() * 2, 1 + r() * 3); }
+  for (let i = 0; i < 46; i++) { const x = r() * w, L = 60 + r() * 300, q = g.createLinearGradient(0, 0, 0, L); q.addColorStop(0, `rgba(18,9,7,${0.1 + r() * 0.25})`); q.addColorStop(1, 'rgba(18,9,7,0)'); g.fillStyle = q; g.fillRect(x, 0, 2 + r() * 9, L); }
+  g.fillStyle = '#0f0b09'; g.strokeStyle = '#0f0b09'; g.lineWidth = 3;
+  for (const [sx, sy, n, len] of [[w * 0.32, 440, 9, 38], [w * 0.68, 300, 7, 30]] as const) {
+    g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + 14, sy - n * 14, sx + 4, sy - n * 30); g.stroke();
+    for (let k = 0; k < n; k++) for (const s of [-1, 1]) {
+      const t = k / n, y = sy - 14 - k * 29, x = sx + 14 * Math.sin(t * 3), l = len * (1 - t * 0.55);
+      g.save(); g.translate(x, y); g.rotate(s > 0 ? -0.6 : Math.PI + 0.6);
+      g.beginPath(); g.moveTo(3, 0); g.quadraticCurveTo(l * 0.5, -l * 0.3, l, 0); g.quadraticCurveTo(l * 0.5, l * 0.3, 3, 0); g.fill(); g.restore();
+    }
   }
-  // frame lines
-  g.fillStyle = '#2a211b'; g.fillRect(0, 0, 3, H); g.fillRect(W / 2 - 2, 0, 4, H); g.fillRect(0, 0, W, 3);
+  // green welded-mesh panel with creepers: dark behind, leaves layered from shade to light, thinning towards the top
+  g.fillStyle = '#121a14'; g.fillRect(w, 0, w, H);
+  g.strokeStyle = 'rgba(58,84,66,0.75)'; g.lineWidth = 1.5;
+  for (let x = w; x < W; x += 11) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y < H; y += 22) { g.beginPath(); g.moveTo(w, y); g.lineTo(W, y); g.stroke(); }
+  const greens = [['#141f10', '#19270f', '#1d2d14'], ['#26391a', '#2c421c', '#22371b'], ['#3b5524', '#46602a', '#56702f']];
+  for (let layer = 0; layer < 3; layer++) for (let i = 0; i < [1500, 1500, 900][layer]; i++) {
+    const x = w + r() * w, y = H * (1 - Math.pow(r(), 1.25) * (0.86 + 0.14 * Math.sin(x * 0.021) + 0.1 * Math.sin(x * 0.057))), R = 4 + r() * 5;
+    g.fillStyle = greens[layer][Math.floor(r() * 3)];
+    g.save(); g.beginPath(); g.rect(w, 0, w, H); g.clip(); g.translate(x, y); g.rotate(r() * 6.28);
+    g.beginPath(); g.moveTo(-R, 0); g.quadraticCurveTo(0, -R * 0.8, R, 0); g.quadraticCurveTo(0, R * 0.8, -R, 0); g.fill(); g.restore();
+  }
+  g.fillStyle = '#1b1512'; g.fillRect(0, 0, 5, H); g.fillRect(w - 4, 0, 8, H); g.fillRect(0, 0, W, 5);
   return toTex(c);
 }
 
@@ -407,28 +385,27 @@ export function radialTexture(inner: string, outer: string, size = 128): THREE.C
 
 export async function loadWorldTextures(assets: Assets) {
   const base = `${import.meta.env.BASE_URL}textures/`;
-  const [stone, plaster, concrete, bark, stucco, granite, wood, concreteWall] = await Promise.all([
+  const [stone, plaster, concrete, bark, stucco, concreteWall] = await Promise.all([
     assets.pbr('stone_wall_04'),
     assets.pbr('painted_plaster_wall'),
     assets.pbr('concrete_floor_02'),
     assets.pbr('bark_brown_02'),
     assets.pbr('white_stucco'), // fine painted render: facades, plaster / stone detail
-    assets.pbr('granite_tile_03'), // speckled grey granite tiles: polished floors, honed steps / cladding
-    assets.pbr('fine_grained_wood'), // soffits, column cladding, benches
     assets.pbr('concrete_wall_008'), // exposed concrete (metro piers, service structures)
   ]);
   // packed inputs of the weathered surfaces (src/world/surfaces/common.ts, tools/surfaces/build_ground.py)
-  const [grain, conc, grunge, turf, wall, leafy, soil] = await Promise.all([
-    ...['asphalt', 'concrete', 'grunge', 'turf', 'wall'].map((f) => assets.texture(`${base}surf/${f}.jpg`, { srgb: f === 'turf' })),
+  const [grain, conc, grunge, turf, wall, chips, leafy, soil] = await Promise.all([
+    ...['asphalt', 'concrete', 'grunge', 'turf', 'wall', 'chips'].map((f) => assets.texture(`${base}surf/${f}.jpg`, { srgb: f === 'turf' })),
     assets.texture(`${base}leafy_grass/diff.jpg`, { srgb: true }), assets.texture(`${base}red_dirt_mud_01/diff.jpg`, { srgb: true }),
   ]);
   if (grain) surfUniforms.uSfGrain.value = grain;
   if (conc) surfUniforms.uSfConc.value = conc;
   if (grunge) surfUniforms.uSfGrunge.value = grunge;
   if (turf) surfUniforms.uSfTurf.value = turf;
+  if (chips) surfUniforms.uSfChips.value = chips;
   if (wall) surfUniforms.uSfWall.value = wall;
   if (leafy) surfUniforms.uSfLeafy.value = leafy;
   setFacadeRender(stucco);
-  return { soil, stone, plaster, concrete, bark, stucco, granite, wood, concreteWall };
+  return { soil, stone, plaster, concrete, bark, stucco, concreteWall };
 }
 export type WorldTextures = Awaited<ReturnType<typeof loadWorldTextures>>;

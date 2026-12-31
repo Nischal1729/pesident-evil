@@ -62,7 +62,22 @@ function foodCourtColonnade(kit: WorldKit): void {
     kit.buf('stone', q[0], q[1]).cylinder(q[0], 0, q[1], 0.3, 0.35, 12, col('#3a3c3e'), false);
     kit.collision.addCircle(q[0], q[1], 0.28, y, 'concrete', 'column');
   }
-  // a glazed canteen front behind the colonnade (opaque glass: not enterable)
-  const g0 = at(1.2, 0.04), g1 = at(len - 1.2, 0.04);
-  kit.segBox('glass', g0, g1, 0.4, 3.3, 0.06, col('#34424e'), 0, 0, 1);
+  // Canteen front behind the colonnade: shop bays between plastered piers, most rolling shutters down, two left half
+  // open over a dark kitchen with a steel counter. Visual only and at most 0.3 m proud of the wall (inside its margin).
+  const bays = 6, D0 = 1.3, bw = (len - 2 * D0) / bays;
+  const part = (key: 'plaster' | 'metal' | 'dark' | 'paint' | 'concrete', d: number, off: number, y0: number, y1: number, w: number, dep: number, c: string) => { const q = at(d, off); kit.box(key, q[0], (y0 + y1) / 2, q[1], w, y1 - y0, dep, rot, col(c), 0.5); };
+  part('concrete', len / 2, 0.16, 0, 0.14, len - 2 * D0 + 0.5, 0.32, '#a39c8e'); // threshold
+  part('plaster', len / 2, 0.1, 3.02, 3.5, len - 2 * D0 + 0.4, 0.2, '#c9b995'); // lintel
+  const boards = ['#a3303a', '#c9a227', '#31587a', '#c9a227', '#a3303a', '#4c7a4a'], open = [0.42, 1, 0.58, 1, 1, 1];
+  for (let k = 0; k <= bays; k++) part('plaster', D0 + k * bw, 0.11, 0.14, 3.02, 0.42, 0.22, '#c2b18c');
+  for (let k = 0; k < bays; k++) {
+    const d = D0 + (k + 0.5) * bw, w = bw - 0.42, top = 2.52, foot = 0.14 + (top - 0.14) * (1 - open[k]);
+    part('dark', d, 0.012, 0.14, 2.6, w, 0.02, '#0d0c0b');
+    part('paint', d, 0.13, 2.6, 2.98, w, 0.06, boards[k]);
+    part('metal', d, 0.12, top - 0.02, 2.62, w, 0.2, '#6d6b64'); // shutter box
+    part('paint', d, 0.04, foot, top, w, 0.03, k % 2 ? '#86847c' : '#8d8778'); // rolling shutter and its slat joints
+    for (let y = foot + 0.09; y < top - 0.03; y += 0.09) part('dark', d, 0.0555, y, y + 0.014, w, 0.003, '#4c4a45');
+    part('metal', d, 0.06, foot - 0.04, foot + 0.02, w, 0.05, '#55534d');
+    if (open[k] < 1) { part('metal', d, 0.17, 0.14, 1.0, w - 0.1, 0.24, '#9a9a96'); part('metal', d, 0.17, 1.0, 1.05, w, 0.3, '#b4b3ae'); }
+  }
 }

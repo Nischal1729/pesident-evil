@@ -66,7 +66,7 @@ const BASE: FacadeParams = {
   bayW: 3.2, winW: 0.5, sill: 0.9, winH: 1.5, bandH: 0.3, mullions: 1, curtain: 0, topBand: 0.8, topColor: C('#e6e1d8'),
   brick: 0, groundGlass: 0, jali: 0, ribbon: 0, mullSp: 1.5, panel: [0, 0], baseH: 0, baseMode: 0, baseColor: C('#2f3a44'),
   fasciaEvery: 0, fasciaH: 0.8, fasciaColor: C('#44484e'), pilaster: 0, pilasterW: 0.5, balcony: 0, recess: 0, louvre: 0,
-  topGlass: 0, glassRough: 0.05, glassMetal: 0.6, litChance: 0.42, dirt: 1, reveal: 0.16, roomW: 3.0, centre: 0, ledge: 0,
+  topGlass: 0, glassRough: 0.05, glassMetal: 0.6, litChance: 0.42, dirt: 0.72, reveal: 0.16, roomW: 3.0, centre: 0, ledge: 0,
 };
 const S = (o: Partial<FacadeParams>): FacadeParams => ({ ...BASE, ...o });
 
@@ -87,11 +87,11 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   // B-Block crest tower: buff stone panels, small paired windows in a grid (key frames 0002 / 1928)
   bblockTower: S({ wall: C('#c4b095'), band: C('#bba88c'), frame: C('#3a3a36'), glass: C('#3a434a'), bayW: 3.6, winW: 0.3, sill: 1.2, winH: 1.25, bandH: 0, mullions: 1, topBand: 0.9, topColor: C('#b8a386'), panel: [1.2, 0.6], litChance: 0.25, reveal: 0.3, centre: 1, dirt: 0.6 }),
   // F-Block tower: terracotta render, deep windows paired with beige vertical panels, heavy cornice
-  fTower: S({ wall: C('#a5553f'), band: C('#d5c29c'), frame: C('#3b2f2a'), glass: C('#2c2a2a'), bayW: 2.4, recess: 1, bandH: 0, topBand: 1.5, topColor: C('#8f4837'), litChance: 0.35, centre: 1, dirt: 0.85 }),
+  fTower: S({ wall: C('#91584a'), band: C('#d5c29c'), frame: C('#3b2f2a'), glass: C('#2c2a2a'), bayW: 2.4, recess: 1, bandH: 0, topBand: 1.5, topColor: C('#7f4a3c'), litChance: 0.35, centre: 1, dirt: 0.85 }),
   // F-Block wings: cream with continuous open-corridor balcony bands
-  fWing: S({ wall: C('#dbcaa8'), band: C('#3b3531'), frame: C('#4a3f38'), glass: C('#2c3440'), bayW: 3.4, balcony: 1, bandH: 0, topBand: 1.0, topColor: C('#a5553f'), litChance: 0.35, centre: 1, dirt: 0.8, ledge: 1 }),
+  fWing: S({ wall: C('#dbcaa8'), band: C('#3b3531'), frame: C('#4a3f38'), glass: C('#2c3440'), bayW: 3.4, balcony: 1, bandH: 0, topBand: 1.0, topColor: C('#91584a'), litChance: 0.35, centre: 1, dirt: 0.8, ledge: 1 }),
   // F-Block podium: terracotta with small punched windows
-  fPodium: S({ wall: C('#a5553f'), band: C('#a95442'), frame: C('#2a2624'), glass: C('#22262a'), bayW: 2.4, winW: 0.42, sill: 1.2, winH: 1.0, bandH: 0, mullions: 0, topBand: 0.9, topColor: C('#8f4837'), reveal: 0.2, centre: 1, dirt: 0.85 }),
+  fPodium: S({ wall: C('#91584a'), band: C('#a95442'), frame: C('#2a2624'), glass: C('#22262a'), bayW: 2.4, winW: 0.42, sill: 1.2, winH: 1.0, bandH: 0, mullions: 0, topBand: 0.9, topColor: C('#7f4a3c'), reveal: 0.2, centre: 1, dirt: 0.85 }),
   // white plaster (gate / mural building, cabins)
   admin: S({ wall: C('#dfded8'), band: C('#ecebe6'), frame: C('#2d3440'), glass: C('#2a3c4f'), bayW: 5.0, winW: 0.3, sill: 1.2, winH: 1.3, bandH: 0, topBand: 0.6, topColor: C('#dbd9d2'), reveal: 0.15, centre: 1, dirt: 0.7 }),
   oldCream: S({ wall: C('#dccfb6'), band: C('#e2d9c6'), frame: C('#394249'), glass: C('#2c3440'), bayW: 3.2, winW: 0.45, sill: 0.9, winH: 1.4, bandH: 0.3, topBand: 0.7, topColor: C('#cfc2aa'), reveal: 0.18, centre: 1, ledge: 1 }),
@@ -407,7 +407,7 @@ if (glazed) {
   bool out_ = (sideF && (pF.x < 0.0 || pF.x > S.x)) || pF.y < 0.0 || pF.y > S.y;
   if (out_) {
     // jamb, head or sill of the recess
-    float tx = sideF ? (vt.x > 0.0 ? S.x - q.x : -q.x) / (abs(vt.x) < 1e-4 ? 1e-4 : vt.x) : 1e4, tyy = (vt.y > 0.0 ? S.y - q.y : -q.y) / (abs(vt.y) < 1e-4 ? 1e-4 : vt.y);
+    float tx = sideF ? (vt.x > 0.0 ? S.x - q.x : q.x) / max(abs(vt.x), 1e-4) : 1e4, tyy = (vt.y > 0.0 ? S.y - q.y : q.y) / max(abs(vt.y), 1e-4);
     float t = min(tx, tyy), d = t * -vt.z; vec2 hq = q + vt.xy * t;
     vec3 rc = (inBase && uBase.y > 1.5) ? uBaseCol : wallCol;
     col = rc * mix(0.95, 1.04, tl) * (0.95 - 0.3 * d / max(rev, 0.01));
@@ -487,27 +487,27 @@ if (glazed) {
     // dust film: drip marks, thicker in the corners and at the foot of the pane
     vec2 eP = pH - abs(pC);
 #if FACADE_DETAIL > 0
-    float dg = fTex(vec2(x + fPane * 7.0, y + fPane * 3.0), vec2(2.3)).b;
+    float dg = fTex(vec2(x + fPane * 7.0, y + fPane * 3.0), vec2(1.7, 2.6)).b;
 #else
     float dg = nF.g;
 #endif
     float corner = exp(-min(eP.x, eP.y) * 16.0) * 0.5 + exp(-(pC.y + pH.y) * 7.0) * 0.7;
-    fFilm = clamp((smoothstep(0.35, 0.95, dg) * 0.3 + corner * (0.35 + 0.9 * dg)) * (0.35 + 0.9 * fract(fPane * 7.7)) * (0.35 + uDirt), 0.0, 0.75) * (1.0 - frost);
+    fFilm = clamp((smoothstep(0.3, 1.0, dg) * 0.13 + corner * (0.3 + 0.7 * dg)) * (0.3 + 0.95 * fract(fPane * 7.7)) * (0.35 + uDirt), 0.0, 0.7) * (1.0 - frost);
     float brk = 0.0;
 #if FACADE_DETAIL > 1
     // broken panes: a jagged hole with splinters left in the frame, cracks running from it
     float bh = fract(fPane * 53.7);
-    if (bh > 0.945 && frost < 0.5 && y < 26.0) {
+    if (bh > 0.955 && frost < 0.5 && y < 26.0) {
       vec2 bc = pC - pH * (vec2(fract(fPane * 91.0), fract(fPane * 37.0)) - 0.5) * 0.7;
-      float an = atan(bc.y, bc.x) * 2.2282, ai = floor(an), af = an - ai, r0 = length(bc);
-      float ra = mix(fh2(vec2(mod(ai, 14.0), fPane * 77.0)), fh2(vec2(mod(ai + 1.0, 14.0), fPane * 77.0)), af);
-      float R = min(pH.x, pH.y) * (0.35 + 1.0 * ra);
+      float an = atan(bc.y, bc.x) * 3.5014, ai = floor(an), af = an - ai, r0 = length(bc);
+      float ra = mix(fh2(vec2(mod(ai, 22.0), fPane * 77.0)), fh2(vec2(mod(ai + 1.0, 22.0), fPane * 77.0)), af);
+      float R = min(pH.x, pH.y) * (0.3 + 1.25 * ra * ra);
       brk = step(r0, R);
-      float ck = (1.0 - smoothstep(0.004, 0.01 + fpx, abs(af - 0.5 + 0.2 * sin(r0 * 14.0 + ai)) * r0 / 2.2)) * step(R, r0) * exp(-(r0 - R) * 2.2) * step(0.35, fh2(vec2(ai, fPane)));
+      float ck = (1.0 - smoothstep(0.004, 0.01 + fpx, abs(af - 0.5 + 0.2 * sin(r0 * 14.0 + ai)) * r0 / 3.5)) * step(R, r0) * exp(-(r0 - R) * 2.2) * step(0.35, fh2(vec2(ai, fPane)));
       fFilm = max(fFilm, max(ck * 0.8, smoothstep(0.012 + fpx, 0.0, abs(r0 - R)) * 0.7));
     }
 #endif
-    vec3 inC = (room * mix(tint * trans * (1.0 - frost), vec3(0.85), brk) + frost * uGlass * (day * 0.1 + art * 0.9 * lightCol));
+    vec3 inC = (room * mix(tint * trans * (1.0 - frost), vec3(0.5), brk) + frost * uGlass * (day * 0.1 + art * 0.9 * lightCol));
     fInterior = inC * fGlass * (1.0 - fFilm);
     vec3 gc = mix(uGlass * 0.05, uGlass * 0.45, frost);
     gc = mix(gc, vec3(0.31, 0.285, 0.24), fFilm);
@@ -573,7 +573,6 @@ export function facadeMaterial(style: FacadeStyle | 'house', plaster: PBRSet, en
     color: 0xffffff, roughness: 0.9, metalness: 0, map: tex.map, normalMap: tex.normalMap, vertexColors: style === 'house', envMapIntensity: envIntensity,
   });
   mat.normalScale.setScalar(0.55);
-  mat.defines = { ...mat.defines, FACADE_DETAIL: detail };
   const texMean = textureMean(tex.map, 0.45);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, surfUniforms, {
@@ -605,7 +604,7 @@ vFacade = aFacade; vFUV = uv; vFEdge = aFEdge;`)
 vFWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vFNormalW = normalize(mat3(modelMatrix) * objectNormal);`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${FACADE_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define FACADE_DETAIL ${detail}\n${FACADE_PARS}`)
       .replace('#include <map_fragment>', FACADE_MAIN)
       // the facade applies the vertex colour (house tint) to the walls only
       .replace('#include <color_fragment>', '')
