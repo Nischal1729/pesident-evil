@@ -1,9 +1,11 @@
 # Pesident Evil
 
-A third-person zombie-survival shooter set on the **PES University Ring Road campus** (100 Feet Ring Road,
-BSK III Stage, Bengaluru). Hold the campus while hordes pour in from the Outer Ring Road through the main gate:
-solo with three AI squad-mates (Rahul, Ananya and Manjunath the security guard), or in peer-to-peer co-op with up to
-10 friends. Built with three.js for the browser.
+A third-person survival horror game set on the **PES University Ring Road campus** (100 Feet Ring Road, BSK III Stage,
+Bengaluru), in the browser. A free energy drink has frozen a few thousand people in their strongest habit, and what is left of
+the night is five chapters long. Play it alone with a squad of three (Rahul, Ananya and Manjunath the security guard), or
+peer to peer with up to 10 friends. Built with three.js.
+
+Play: https://nischal1729.github.io/pesident-evil/
 
 ## Run it
 
@@ -15,50 +17,51 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:5173 and click **Play solo**, or **Co-op** to host or join a room. Set your name and look
-under **Character**. For a production build:
+Open http://127.0.0.1:5173. For a production build:
 
 ```bash
 npm run build
 ```
+
+## Two ways to play
+
+- **The Last Bus** (campaign): five chapters across the whole campus, from the gate at sunset to the bus at sunrise, with
+  cutscenes, choices that change who gets out, and a grade sheet at the end. Progress is saved at every chapter.
+- **Night Shift** (endless): hold the campus against waves that grow, with a second front at the back gate from wave 4 and a
+  pop quiz that changes the rules every third wave.
 
 ## Controls
 
 | Key | Action |
 | --- | --- |
 | W A S D / mouse | Move / look |
-| Left click | Shoot (or swing the cricket bat) |
-| Right click | Aim down sights |
-| Shift / Space | Sprint / jump |
-| R | Reload |
-| E (hold) | Interact: buy at stations, revive squad-mates or teammates, repair the gate |
-| 1–4 / wheel | Switch weapon |
-| V or Q | Quick bat swing |
-| F | Squad: hold position / follow me (solo) |
-| C | Swap shoulder |
-| T | Camera: near / far / high |
-| N | Start the next wave now (solo, or the co-op host) |
-| Esc / P | Pause (in co-op a menu; the game keeps running) |
+| Shift | Sprint |
+| Space | Jump, climb; with A, S or D: dodge |
+| Left / right mouse | Fire / aim |
+| R | Reload; press it again inside the marked band for a faster one |
+| V or Q | Bat shove |
+| G / B | Throw / swap grenade, Molotov, drink can |
+| H | Heal with what you carry |
+| E | Use, search, revive, repair |
+| F | Torch |
+| T | Shout "Attendance!" |
+| 1–4 / wheel | Weapons |
+| X | Squad: hold / follow (solo) |
+| C / Z | Swap shoulder / camera distance |
+| N | Start the next wave (Night Shift) |
+| Esc | Menu (in co-op the game keeps running) |
 
-## Gameplay
+## How it plays
 
-- Waves spawn on the Outer Ring Road and bash the steel main gate. Bullets pass through the gate bars, so shoot them
-  while they bash. Hold **E** at the gate between waves to repair or rebuild it.
-- Later waves bring runners (wave 3+), crawlers, brutes (wave 5+), and a second front at the **west gate** on PES
-  University Road (wave 4+).
-- Points come from damage dealt (1 per 5 HP, no overkill), kills, headshots and bat kills, reviving, repairing the
-  gate and surviving waves. Spend them at stations: ammo crates, first-aid kits, the
-  security locker (shotgun), the canteen stash (SMG) and the NCC armoury (INSAS rifle).
-- Downed survivors bleed out unless someone revives them. Your squad will come and revive you.
-- The day runs from late afternoon to night as the waves go on: a physically based sky with drifting cumulus (and their
-  shadows), a pink twilight, then stars, the moon and Bengaluru's orange skyglow. Street lamps and window lights come on.
-- The campus is multi-level: walk up the front ramp to GJB's first floor and the Quad, climb the amphitheatre tiers,
-  take the stair onto the two-wheeler parking deck, or duck into the GJB lobby and cafeteria. Zombies follow you up,
-  and falls over 4 m hurt. The ground slopes from the main gate down to GJB: the 2-wheeler parking's ground floor is at
-  road level, its -1 floor at lawn level, with the PES Innovation Lab at its south end. Add `?flat` to the URL for the
-  old flat movement.
-- Jump climbs onto anything up to 1.3 m: scooters, sandbags, barricades, benches. Sandbag step stacks lead up onto the
-  gates and the Outer Ring Road wall, whose tops you can walk. Zombies climb the same steps, so no perch is safe.
+- **They are stuck in a routine.** They still go to class when the bell rings, still put a hand up at roll call, still want one
+  more can. Every one of those can be used against them. [docs/STORY.md](docs/STORY.md) has the rule and spoils everything.
+- **Quiet works.** Most of them have not noticed you. Gunfire, sprinting and car alarms change that.
+- **Each special breaks a habit of yours**: the Screamer calls a crowd, the Bloater bursts, the riot guard wears a helmet, the
+  Spitter punishes standing still, and the Proctor has rules.
+- **Points** come from damage, kills, revives and repairs and pay for doors, ammo, guns and perks; **scrap** upgrades guns.
+- The campus has real levels: walk up the ramp to the Quad, climb onto cars and walls, fall and get hurt. They follow.
+
+The design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Co-op
 
@@ -100,8 +103,9 @@ See `docs/ARCHITECTURE.md` for the full contracts. In short:
   half-resolution raymarched cumulus layer, cirrus, stars, a phased moon and city skyglow; it also drives cloud shadows.
 - `src/render/` holds the post chain (N8AO, bloom, ACES, SMAA), the third-person camera rig, characters (`chars/`:
   instanced bodies posed from one texture, IK hands, ragdolls) and FX.
-- `src/audio/` is fully procedural WebAudio: gunshots, zombie voices, Bengaluru ambience, an adaptive score, and NPC
-  barks via speechSynthesis.
+- `src/story/` plays the cutscenes (shots, actors, sets, lights, lip movement from the recorded lines); `src/sim/campaign/`
+  holds the script, the chapters as generators, and the scenes.
+- `src/audio/` plays the recorded voices, effects, ambience and music, placed in space with WebAudio.
 - `src/ui/` holds the HUD, minimap and menus.
 
 Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zombie cap and animation LOD.

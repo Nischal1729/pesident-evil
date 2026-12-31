@@ -13,6 +13,7 @@ were made for this game.
 | s_m1, s_m2, s_m3, s_m4 | Male_Adult_06, 20, 17, 07 |
 | s_f1, s_f2, s_f3, s_f4, s_f5 | Female_Adult_08, 01, 17, 15, 07 |
 | s_guard | Police_Male_01 |
+| s_driver, s_nurse, s_aunty | Male_Adult_14, Medical_Female_02, Female_Adult_02 |
 | z_polo, z_tee, z_track, z_shirt, z_denim, z_staff | Male_Adult_01, 09, 10, 11, 12, 14 |
 | z_office, z_lab_m, z_garden | Business_Male_06, Medical_Male_01, Gardener_Male_01 |
 | z_cardi, z_blouse, z_top, z_teacher | Female_Adult_09, 01, 17, 02 |

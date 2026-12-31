@@ -309,6 +309,7 @@ export class Game {
     this.input.invertY = s.invertY;
     if (this.rig) this.rig.baseFov = s.fov;
     this.hud.showFps = s.showFps;
+    if (this.post) this.post.outlines = s.outlines;
     if (this.audio.ready) {
       this.audio.audio.setMasterVolume(s.masterVolume);
       this.audio.audio.setMusicVolume(s.musicVolume);
