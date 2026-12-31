@@ -1,3 +1,4 @@
+import { mainsPowered } from '../materials';
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import type { DetailKey, WorldKit } from '../kit';
@@ -40,7 +41,7 @@ class ZoneLOD extends THREE.LOD {
 /** Always-on light panels (unlit, slightly over-bright so they read as lamps in daylight and bloom at night). */
 let lightMat: THREE.MeshBasicMaterial | null = null;
 export function interiorLightMaterial(): THREE.MeshBasicMaterial {
-  return (lightMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.44, 1.32), toneMapped: true }));
+  return (lightMat ??= mainsPowered(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.44, 1.32), toneMapped: true })));
 }
 /**
  * White panel false ceilings in lit rooms. A down-facing surface only gets the brownish ground bounce of the sky light,

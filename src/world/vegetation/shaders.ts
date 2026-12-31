@@ -110,9 +110,18 @@ void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryP
   float thru = saturate( dot( - geometryNormal, directLight.direction ) * 0.75 + 0.25 );
   reflectedLight.directDiffuse += directLight.color * material.diffuseColor * vec3( 1.3, 1.45, 0.5 ) * ( uLeafTrans * vegTransMask ) * ( back * 0.42 + thru * 0.4 );
 }
+vec3 leafSky( const in vec3 irr ) {
+  return mix( irr, mix( irr * vec3( 1.1, 1.2, 0.6 ), dot( irr, vec3( 0.3, 0.55, 0.15 ) ) * vec3( 1.06, 1.12, 0.62 ), 0.7 ), vegTransMask );
+}
+void RE_IndirectSpecular_Leaf( const in vec3 radiance, const in vec3 irradiance, const in vec3 clearcoatRadiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
+  // the environment's diffuse part comes through here too; its mirror part on crown normals would grey the leaves
+  RE_IndirectSpecular_Physical( radiance * mix( 1.0, 0.3, vegTransMask ), leafSky( irradiance ), clearcoatRadiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+}
+#undef RE_IndirectSpecular
+#define RE_IndirectSpecular RE_IndirectSpecular_Leaf
 void RE_IndirectDiffuse_Leaf( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
   // sky light through the blades: greens the shaded side instead of leaving it sky blue
-  RE_IndirectDiffuse_Physical( irradiance * mix( vec3( 1.0 ), vec3( 1.16, 1.24, 0.62 ), vegTransMask ), geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+  RE_IndirectDiffuse_Physical( leafSky( irradiance ), geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 }
 #undef RE_IndirectDiffuse
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Leaf

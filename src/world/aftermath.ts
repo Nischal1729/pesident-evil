@@ -1,0 +1,35 @@
+import { addGroundDecal as floor, addWallDecal as wall } from './surfaces/stains';
+
+/**
+ * What the outbreak left on the surfaces: a small, deliberate set at the places every run passes (main gate, entry
+ * road, GJBC lobby doors, MRD forecourt, B-Block entrance, food court). Each group reads as one event: someone was
+ * caught, dragged, or got away. Keep it sparse; loose props are placed elsewhere.
+ */
+export function placeAftermath(): void {
+  // main gate: the barricade fire outside, a body dragged in past the booth, prints on the booth glass
+  floor('scorch', 173.4, -133.6, 4.2, 0.6);
+  floor('drag', 164.2, -128.6, 4.6, Math.PI + 0.12); floor('pool', 166.9, -128.4, 1.3, 0.8);
+  floor('steps', 157.2, -133.6, 3.1, Math.PI - 0.2);
+  wall('hand', 160.53, 1.42, -131.55, -1, 0, 0.23, 0.25); wall('handsmear', 160.53, 1.18, -131.12, -1, 0, 0.5, -0.12);
+  wall('drips', 163.1, 1.45, -122.5, 0, -1, 1.5);
+  // entry road: a bus braked hard, a burnt patch, one more trail that stops at the kerb
+  floor('tyre', 143.5, -128.4, 7.5, Math.PI + 0.09, { aspect: 0.16, alpha: 0.75 }); floor('tyre', 143.7, -130.5, 7.5, Math.PI + 0.09, { aspect: 0.16, alpha: 0.75 });
+  floor('scorch', 129.5, -130.6, 3.4, 2.1);
+  floor('pool2', 117.2, -124.2, 1.25, 2.4); floor('drag2', 114.9, -123.9, 3.7, Math.PI - 0.1); floor('splat', 118.6, -125.6, 1.1, 1.1, { alpha: 0.75 });
+  // GJBC east lobby: hands on the glass, dragged back inside, one set of prints running for the lawn
+  wall('handsmear', 82.93, 1.12, -77.15, 1, -0.07, 0.52, 0.1); wall('hand', 82.9, 1.5, -77.62, 1, -0.07, 0.23, -0.3); wall('hand2', 82.58, 1.38, -81.7, 1, -0.07, 0.22, 0.2);
+  floor('pool', 85.4, -78.9, 1.35, 1.9); floor('drag', 82.9, -79.6, 4.2, Math.PI + 0.15); floor('steps', 88.6, -80.5, 3.2, -0.12);
+  // MRD forecourt (floor at 1.8 m)
+  const M = 1.824;
+  floor('pool2', 68.6, -150.2, 1.2, 0.4, { y: M }); floor('drag2', 67.3, -149.9, 2.6, Math.PI + 0.35, { y: M });
+  wall('handsmear', 65.79, 3.0, -148.77, 0.856, 0.517, 0.5, 0.15); wall('hand2', 65.44, 3.3, -148.2, 0.856, 0.517, 0.22, -0.2);
+  wall('splat', 69.77, 3.2, -154.55, 0.856, 0.517, 1.0, 0.7);
+  // B-Block entrance
+  wall('hand', -11.2, 1.85, -162.1, 1, -0.0625, 0.23, 0.2); wall('handsmear', -10.83, 1.55, -156.2, 1, -0.0625, 0.5, -0.1);
+  wall('drips', -6.2, 1.75, -157.3, 1, -0.0625, 1.4);
+  floor('pool', -8.6, -160.6, 1.2, 1.2, { y: 0.45 }); floor('steps', -5.0, -160.1, 2.8, 0.1);
+  // food court: a cooking fire at the counters, a fight between the tables
+  wall('soot', -15.22, 1.42, 45.6, 1, -0.06, 2.9, 0, { alpha: 0.95 }); floor('scorch', -13.9, 45.6, 3.0, 0.9);
+  wall('splat', -15.68, 1.5, 36.2, 1, -0.06, 1.0, 2.0);
+  floor('pool2', -12.6, 35.2, 1.2, 2.9); floor('drag', -10.2, 34.4, 3.8, -0.35); floor('mud', -8.6, 41.5, 2.4, 0.5, { alpha: 0.7 });
+}

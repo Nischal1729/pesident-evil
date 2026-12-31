@@ -3,8 +3,8 @@ import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import type { V2 } from './layout';
 import type { TreeSpecies } from './trees';
-import { cortenTexture, hedgeTexture, injectWorldLighting, kerbTexture, worldUniforms, type WorldTextures } from './materials';
-import { detailMaterial, kitGlassMaterial } from './surfaces/detail';
+import { cortenTexture, hedgeTexture, injectWorldLighting, worldUniforms, type WorldTextures } from './materials';
+import { detailMaterial, kerbMaterial, kitGlassMaterial } from './surfaces/detail';
 
 export const CHUNK = 128;
 /** Larger chunks for small, scattered detail (kerbs, lamps, fixtures) to keep draw calls down. */
@@ -200,12 +200,12 @@ export class WorldKit {
     const t = this.tex;
     switch (key) {
       // textured keys: vertex colour = albedo (textures are normalised per channel and only add grain)
-      case 'stone': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.8, normalScale: 0.35, dirt: 0.75 }); break;
-      case 'plaster': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.75 }); break;
+      case 'stone': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.8, normalScale: 0.35, dirt: 0.85, joints: 1 }); break;
+      case 'plaster': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.9, chips: 1 }); break;
       case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.5, dirt: 0.25 }); break;
       case 'polished': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.35, grain: 0.75, dirt: 0.5, env: 0.42 }); break;
       case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.7, dirt: 0.8 }); break;
-      case 'concrete': m = detailMaterial(t.concreteWall, { key, kind: 'render', roughness: 0.85, normalScale: 0.6, dirt: 0.9 }); break;
+      case 'concrete': m = detailMaterial(t.concreteWall, { key, kind: 'render', roughness: 0.85, normalScale: 0.6, dirt: 0.9, chips: 0.4 }); break;
       case 'metal': {
         const mm = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.48 });
         mm.onBeforeCompile = (shader) => {
@@ -226,10 +226,10 @@ export class WorldKit {
         break;
       }
       case 'corten': m = new THREE.MeshStandardMaterial({ map: cortenTexture(), vertexColors: true, roughness: 0.85, metalness: 0.15 }); break;
-      case 'kerb': m = new THREE.MeshStandardMaterial({ map: kerbTexture(), roughness: 0.82, vertexColors: true }); break;
+      case 'kerb': m = kerbMaterial(); break;
       case 'emissive': {
         const em = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x333333, emissive: new THREE.Color(1.0, 0.86, 0.62), emissiveIntensity: 0 });
-        this.updatables.push(() => { em.emissiveIntensity = worldUniforms.uNight.value * 5; });
+        this.updatables.push(() => { em.emissiveIntensity = worldUniforms.uNight.value * 5 * worldUniforms.uPower.value; });
         m = em;
         break;
       }
@@ -261,7 +261,7 @@ export class WorldKit {
     tex.generateMipmaps = true;
     if (this.signGlow.vertexCount) {
       const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.35, roughness: 0.45, metalness: 0.05, emissive: new THREE.Color(0xffffff), emissiveMap: tex, emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      this.updatables.push(() => { mat.emissiveIntensity = worldUniforms.uNight.value * 0.75; });
+      this.updatables.push(() => { mat.emissiveIntensity = worldUniforms.uNight.value * 0.75 * worldUniforms.uPower.value; });
       const m = new THREE.Mesh(this.signGlow.toGeometry(), mat);
       m.name = 'signs:glow'; m.receiveShadow = true;
       this.group.add(m);

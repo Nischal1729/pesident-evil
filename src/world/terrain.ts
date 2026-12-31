@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import { pointInPoly } from './geom';
+import { renderWallMaterial } from './surfaces/detail';
 import { slopeY, TERRAIN, WALLS, WORLD_BOUNDS, type V2 } from './layout';
 
 /**
@@ -438,8 +439,7 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
     }
     col.addRamp([[x0, za], [x1, za], [x1, zb], [x0, zb]], [x1, (za + zb) / 2], [x0, (za + zb) / 2], top, 0, 'concrete', 'stair');
   }
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
-  const mesh = new THREE.Mesh(face.toGeometry(), mat);
+  const mesh = new THREE.Mesh(face.toGeometry(), renderWallMaterial());
   mesh.name = 'terrain:edges';
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.matrixAutoUpdate = false;
