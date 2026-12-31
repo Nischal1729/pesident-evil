@@ -4,6 +4,7 @@ import type { SurfaceKind } from '../core/Events';
 import type { QualityProfile } from '../core/Settings';
 import { StaticCollision } from '../sim/Collision';
 import { distToSegment, pointInPoly, polylineToStrip, rng, samplePolyline } from './geom';
+import { BLOCK_VEHICLES, LANE_BAGS, POCKET_T, RING_BAGS } from './city/plan';
 import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
@@ -1478,15 +1479,23 @@ class Dresser {
     const halfMain = (ORR.width - ORR.median) / 2;
     const lanes = [0.5, 1.5, 2.5].map((k) => ORR.median / 2 + (halfMain / 3) * k);
     const at = (t: number, off: number) => orrPoint(t, off);
+    const ends = [POCKET_T.west, POCKET_T.east], shutAt = (t: number, l = 4.5) => ends.some((e) => Math.abs(t - e) < l + 2.2);
     const heading = (off: number) => dirYaw + (off < 0 ? Math.PI : 0); // drive on the left: campus side heads WNW
     const car = (t: number, off: number, yaw: number, extra: PlaceOpts = {}) => {
-      const [x, z] = at(t, off);
+      const [x, z] = at(t, off); if (shutAt(t)) return null;
       return this.place('car', x, z, yaw, { color: CAR_PAINT[Math.floor(R() * CAR_PAINT.length)], margin: 0.25, laneOk: true, solid: { shape: 'rect', surface: 'metal' }, ...extra });
     };
     const auto = (t: number, off: number, yaw: number, extra: PlaceOpts = {}) => {
-      const [x, z] = at(t, off);
+      const [x, z] = at(t, off); if (shutAt(t, 3)) return null;
       return this.place('auto', x, z, yaw, { margin: 0.25, laneOk: true, solid: { shape: 'rect', surface: 'metal' }, ...extra });
     };
+
+    // --- what closes the street at both ends and the back lane (city/pocket.ts has the solid part); first, so traffic keeps off it
+    for (const v of BLOCK_VEHICLES) { const [x, z] = v.ring ? at(...v.ring) : v.at!; this.place(v.name, x, z, v.ring ? dirYaw + v.yaw : v.yaw, { force: true, color: v.color }); }
+    for (const [a, b] of [...RING_BAGS.map(([p, q]): [V2, V2] => [at(...p), at(...q)]), ...LANE_BAGS]) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(len / 2.42), yaw = yawTo(b[0] - a[0], b[1] - a[1]) + HALF_PI;
+      for (let c = 0; c < 3; c++) for (let k = 0; k < n; k++) { const f = Math.min(1, (k + 0.5 + (c % 2 ? 0.24 : 0)) / n - (c % 2 && k === n - 1 ? 0.3 / n : 0)); this.place('sandbags', a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, yaw + ((k * 7 + c * 3) % 5 - 2) * 0.012, { force: true, y: c * 0.632 }); }
+    }
 
     // --- Namma Metro works: a barricaded pit around the pier nearest the main gate (first, so it gets that pier)
     this.metroPit();
@@ -1526,7 +1535,7 @@ class Dresser {
         else auto(t0 + k * 3.2 + R(), off, yaw, R() < 0.4 ? { roll: HALF_PI } : {});
       }
     }
-    for (let t = -70; t < 225; t += t > 25 && t < 190 ? 5 + R() * 6 : 10 + R() * 10) {
+    for (let t = -70; t < 290; t += t > 25 && t < 190 ? 5 + R() * 6 : 7 + R() * 8) {
       if (R() < 0.2) continue;
       const side = R() < 0.55 ? -1 : 1;
       const off = side * (lanes[Math.floor(R() * 3)] + (R() - 0.5) * 1.0);
@@ -1546,7 +1555,7 @@ class Dresser {
 
     // --- service roads: autos and cars left at the kerb
     const sKerb = ORR.serviceWidth / 2 - 0.25;
-    for (let t = -40; t < 220; t += 10 + R() * 12) {
+    for (let t = -40; t < 280; t += 8 + R() * 11) {
       if (R() < 0.35) continue;
       const far = R() < 0.35;
       const base = far ? -ORR.serviceOffset : ORR.serviceOffset; // campus side is negative

@@ -22,11 +22,22 @@ export const CAMPUS_HULL: V2[] = [
 ];
 
 /** Everything a player can walk to outside the walls: the street in front of the main gate and the lane at the back gate. */
-export const POCKET_T = { west: 47, east: 192, north: 13.4 };
+export const POCKET_T = { west: 40, east: 192, north: 13.4 };
 /** Forecourt and mural walkway of the main gate, down to the first row of houses. */
 export const FORECOURT: V2[] = [[163, -153], [244, -110], [237.4, -113.8], [214.5, -114.2], [214.5, -106], [164, -106]];
 /** Ends of the back lane (z) and of the cricket ground's drive (x). */
 export const LANE = { x0: -198, x1: -183, north: -142.5, south: -77.5, drive: -210 };
+
+/**
+ * What closes the two pockets. Vehicles: prop, distance along the Ring Road / offset (or x, z at the back gate), yaw against
+ * the road. Sandbag walls: from, to; three courses of the bag prop (Props.ts orr) under a coil of razor wire (pocket.ts).
+ */
+export const BLOCK_VEHICLES: { name: string; ring?: V2; at?: V2; yaw: number; color?: number }[] = [
+  { name: 'bus', ring: [40.6, -7.9], yaw: Math.PI / 2 + 0.09 }, { name: 'bus_burnt', ring: [39.6, 7.9], yaw: -Math.PI / 2 + 0.12 },
+  { name: 'car', ring: [37.4, 0.4], yaw: 0.3, color: 0x5d6166 },
+];
+export const RING_BAGS: [V2, V2][] = [[[40.2, -27.2], [40.2, -17.9]], [[192, -17.6], [192, -13]]];
+export const LANE_BAGS: [V2, V2][] = [[[-197.6, -78.2], [-186.4, -77.4]]];
 
 /** Buildings whose size or look is known from the videos (OSM ids): storeys, colour, position. */
 export const HOUSE_FIX: Record<number, { levels?: number; color?: string; move?: V2; skip?: boolean }> = {

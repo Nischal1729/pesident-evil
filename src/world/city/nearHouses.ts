@@ -1,13 +1,12 @@
 import * as THREE from 'three';
-import { GeoBuffer } from '../buildings';
 import { rng } from '../geom';
-import { Chunked, col, SignAtlas, type DetailKey, type WorldKit } from '../kit';
+import { Chunked, col, type DetailKey, type WorldKit } from '../kit';
 import { ORR, type V2 } from '../layout';
 import { terrainY } from '../terrain';
 import { FLOOR_H as FH, HOUSE, houseColours, houseTop, type House } from './farHouses';
 import { LANE } from './plan';
+import type { CitySigns } from './pocket';
 
-const KN = '"Noto Sans Kannada", "Kannada Sangam MN", "Tunga", "Nirmala UI", sans-serif', EN = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 /** Invented shops: Kannada line, English line, board colour, letter colour. */
 const SHOPS: [string, string, string, string][] = [
   ['ಹೊಸ ಬೆಳಕು ಸ್ಟೋರ್ಸ್', 'HOSA BELAKU STORES', '#b3161b', '#fff3d0'], ['ಮಲ್ಲಿಗೆ ಟಿಫಿನ್ ರೂಮ್', 'MALLIGE TIFFIN ROOM', '#f2c21a', '#7c1010'],
@@ -31,16 +30,8 @@ export function isNear(h: House): boolean {
 }
 
 /** Real geometry for the first rows: shops with shutters and boards, balconies, grilles, sunshades, stair heads, tanks, solar heaters. */
-export function buildNearHouses(group: THREE.Group, kit: WorldKit, list: House[]): void {
-  const B = new Chunked({ color: true }, 400), atlas = new SignAtlas(1024, 1024), signs = new GeoBuffer();
-  const boards = SHOPS.map(([kn, en, bg, fg], i) => atlas.add(500, 104, (g, w, h) => {
-    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.globalAlpha = 0.6; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); g.globalAlpha = 1;
-    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const put = (s: string, y: number, size: number, f: string) => { let z = size; do g.font = `700 ${z}px ${f}`; while (g.measureText(s).width > w - 34 && --z > 10); g.fillText(s, w / 2, y); };
-    put(kn, h * 0.38, 46, KN); put(en, h * 0.76, 28, EN);
-    g.globalAlpha = 0.1; g.fillStyle = '#3a2c1c'; for (let k = 0; k < 26; k++) g.fillRect(((k * 97 + i * 31) % w), 0, 1 + (k % 4), h * (0.3 + ((k * 37) % 60) / 100)); g.globalAlpha = 1;
-  }));
-  atlas.pack();
+export function buildNearHouses(group: THREE.Group, kit: WorldKit, S: CitySigns, list: House[]): void {
+  const B = new Chunked({ color: true }, 400), boards = SHOPS.map(([kn, en, bg, fg]) => S.plate(500, 104, bg, fg, [[kn, 0.36, 0.44, 'kn'], [en, 0.78, 0.28]]));
   const conc = col('#a5a097'), white = col('#e8e4da'), dark = col('#1b1d20'), glass = col('#2b363d'), steel = col('#8f9498'), brown = col('#5a3825'), black = col('#17181a');
   const SHUT = ['#3f5d86', '#6f767a', '#2f6b52', '#8a8f92', '#7a3126', '#4a6f8c'].map(col), CLOTH = ['#b4323a', '#e7e3d7', '#2f5fa0', '#d79a2a', '#4b8a57', '#7a3f8a', '#c96f8f'].map(col);
   for (const h of list) {
@@ -49,6 +40,7 @@ export function buildNearHouses(group: THREE.Group, kit: WorldKit, list: House[]
     const ys = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => terrainY(...at((a * W) / 2, (b * D) / 2))), g = Math.max(...ys), lo = Math.min(...ys);
     const box = (k: DetailKey, u: number, y: number, v: number, su: number, sy: number, sv: number, c: THREE.Color) => { const [x, z] = at(u, v); B.get(k, h.x, h.z).box(x, g + y, z, su, sy, sv, h.rot, c, 0.5); };
     const shop = h.kind === HOUSE.shop, vf = D / 2, rec = shop ? 1.0 : 0, bays = Math.max(1, Math.floor((W - 0.4) / 3.1)), bw = W / bays, trim = r() < 0.5 ? accent : white;
+    kit.collision.addPolygon([at(-W / 2, -D / 2), at(W / 2, -D / 2), at(W / 2, D / 2), at(-W / 2, D / 2)], top + 1, 'concrete', 'wall');
     if (h.kind === HOUSE.shed) { // workshop under a tin roof
       box('plaster', 0, (top - 1.2 + lo - g) / 2, 0, W, top - 1.2 - lo + g, D, wall); box('metal', 0, top - 1.1, 0, W + 0.8, 0.12, D + 0.8, steel); box('metal', 0, 1.7, vf + 0.04, Math.min(4, W - 1), 3.2, 0.08, SHUT[h.seed % 6]);
       continue;
@@ -105,7 +97,7 @@ export function buildNearHouses(group: THREE.Group, kit: WorldKit, list: House[]
         if (last < b) {
           let k = Math.floor(r() * SHOPS.length); if (r() < 0.06) k = -1;
           box('metal', su, FH - 0.02, vf + 0.12, sw, 0.86, 0.2, k < 0 ? steel : col(SHOPS[k][2]).multiplyScalar(0.8));
-          if (k >= 0) { const a = at(su - sw / 2, vf + 0.225), e = at(su + sw / 2, vf + 0.225), q = boards[k], H = Math.min(0.8, sw * 0.208), y = g + FH - 0.02 - H / 2, i0 = signs.vert(a[0], y, a[1], sn, 0, cs, q[0], q[1]); signs.vert(e[0], y, e[1], sn, 0, cs, q[2], q[1]); signs.vert(e[0], y + H, e[1], sn, 0, cs, q[2], q[3]); signs.vert(a[0], y + H, a[1], sn, 0, cs, q[0], q[3]); signs.quad(i0, i0 + 1, i0 + 2, i0 + 3); }
+          if (k >= 0) { const [x, z] = at(su, vf + 0.225), H = Math.min(0.8, sw * 0.208); S.put(boards[k], x, g + FH - 0.02, z, sw, H, sn, cs); }
           last = two ? b + 1 : b;
         }
         if (r() < 0.22) { const [x0, z0] = at(u - w / 2, vf + 0.15), [x1, z1] = at(u + w / 2, vf + 0.15), [x2, z2] = at(u + w / 2, vf + 1.7), [x3, z3] = at(u - w / 2, vf + 1.7), q = B.get('paint', h.x, h.z), cc = CLOTH[Math.floor(r() * 5)], n0: [number, number, number] = [sn * 0.4, 0.9, cs * 0.4]; const id = [[x0, 2.62, z0], [x1, 2.62, z1], [x2, 2.15, z2], [x3, 2.15, z3]].map(([x, y, z], i) => q.vert(x, g + y, z, ...n0, i === 1 || i === 2 ? w : 0, i > 1 ? 1.6 : 0, cc)); q.quad(id[0], id[3], id[2], id[1]); const jd = [[x0, 2.61, z0], [x1, 2.61, z1], [x2, 2.14, z2], [x3, 2.14, z3]].map(([x, y, z]) => q.vert(x, g + y, z, -n0[0], -n0[1], -n0[2], 0, 0, cc)); q.quad(jd[0], jd[1], jd[2], jd[3]); }
@@ -126,6 +118,4 @@ export function buildNearHouses(group: THREE.Group, kit: WorldKit, list: House[]
     { const u = (r() < 0.5 ? -1 : 1) * (W / 2 - 0.25); box('paint', u, FH + (top - FH) / 2, vf + 0.09, 0.1, top - FH, 0.1, r() < 0.5 ? white : steel); }
   }
   B.build(group, (k) => kit.material(k), (k) => ({ cast: k === 'plaster' || k === 'concrete', receive: true }));
-  const tex = new THREE.CanvasTexture(atlas.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const m = new THREE.Mesh(signs.toGeometry(), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })); m.name = 'signs:city'; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m);
 }

@@ -14,13 +14,6 @@ import type { SignUVs } from './signs';
 const WHITE = col('#eceae4'), DARK = col('#34373b'), NAVY = col('#1f2533'), GREEN = col('#1e3f3a'), KERB = col('#2f6a50'), CONC = col('#aaa59b');
 const G = BACK_GATE;
 
-/** Houses along the back road (OSM ids): storeys and colours from the 2024 walk 23:49–24:06; OSM has no heights here. */
-export const BACK_HOUSES: Record<number, { levels: number; color: string; move?: V2 }> = {
-  1361731053: { levels: 5, color: '#cdd0b4' }, 1361731054: { levels: 5, color: '#e9e2cf' }, 347078391: { levels: 5, color: '#d9dcc6' },
-  // the last one stands 11 m further west than OSM has it (newest aerial; nothing is built beside the bank)
-  347077442: { levels: 4, color: '#efebdf' }, 347078196: { levels: 4, color: '#e8dcb4', move: [-2.4, 0] }, 348866013: { levels: 3, color: '#e6cfa8', move: [-11.5, 2.4] },
-};
-
 export function buildBackGate(ctx: ShellCtx, signs: SignUVs): void {
   const { kit } = ctx;
   portal(kit, signs);
@@ -208,7 +201,7 @@ function behindLibrary(kit: WorldKit): void {
 function beyond(kit: WorldKit, signs: SignUVs): void {
   const X = -198, zN = -109.2, zS = -104.2, grey = col('#6d6a64');
   // grey compound wall opposite, its dark slatted leaves slid open behind it (2024 walk 23:51, 24:05)
-  for (const [a, b] of [[[X, -150], [X, zN]], [[X, zS], [X, -98.5]]] as [V2, V2][]) { kit.segBox('plaster', a, b, 0, 2.05, 0.3, grey, 0, 0, 0.5); kit.collision.addSegment(a, b, 0.4, 2.2, 'concrete', 'house'); }
+  for (const [a, b] of [[[X, -150], [X, zN]], [[X, zS], [X, -98.5]]] as [V2, V2][]) { kit.segBox('plaster', a, b, 0, 2.05, 0.3, grey, 0, 0, 0.5); kit.collision.addSegment(a, b, 0.4, 3.8, 'concrete', 'wall'); }
   for (const [z0, z1] of [[zN - 3.6, zN + 0.1], [zS - 0.1, zS + 3.9]]) {
     for (let k = 0; k < 8; k++) kit.box('metal', X - 0.36, 0.2 + k * 0.215, (z0 + z1) / 2, 0.05, 0.17, z1 - z0, 0, NAVY);
     for (const z of [z0, (z0 + z1) / 2, z1]) kit.box('metal', X - 0.33, 0.9, z, 0.09, 1.8, 0.09, 0, NAVY);
@@ -216,7 +209,7 @@ function beyond(kit: WorldKit, signs: SignUVs): void {
   for (const z of [zN - 1.4, zS + 0.9]) kit.box('dark', X + 0.17, 1.9, z, 0.03, 0.57, 1.02, 0, col('#4a4c4e'));
   for (const z of [zN - 1.4, zS + 0.9]) kit.signQuad(signs.west.noEntry, X + 0.2, 1.9, z, 1.0, 0.55, 1, 0, false);
   chainLink(kit, [X, -98.5], [X, -20], 0.3, 5.0, col('#23272a'), 4.5);
-  kit.collision.addSegment([X, -98.5], [X, -20], 0.3, 5, 'metal', 'house');
+  kit.collision.addSegment([X, -98.5], [X, -20], 0.3, 5, 'metal', 'wall');
   // the house beside the portal: open shop on the ground floor, a brown-framed glass front over it
   { const hx = -182.35, z0 = -126.4, z1 = -115.2, zm = (z0 + z1) / 2, w = z1 - z0, brown = col('#52301f');
     kit.box('dark', hx, 1.6, zm, 0.12, 3.0, w, 0, col('#23282a'));

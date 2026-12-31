@@ -1072,5 +1072,5 @@ export const STATIONS: StationDef[] = [
 ];
 
 /** Play-area bounds (for nav grid & culling). */
-export const WORLD_BOUNDS = { minX: -216, maxX: 272, minZ: -300, maxZ: 160 };
+export const WORLD_BOUNDS = { minX: -212, maxX: 278, minZ: -228, maxZ: 146 };
 export const CAMPUS_BOUNDS = { minX: -184, maxX: 214, minZ: -222, maxZ: 142 };

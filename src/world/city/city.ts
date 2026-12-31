@@ -3,6 +3,7 @@ import type { WorldKit } from '../kit';
 import { buildFarHouses, houses } from './farHouses';
 import { buildCityGround, CITY } from './ground';
 import { buildNearHouses, isNear } from './nearHouses';
+import { buildPocket, CitySigns } from './pocket';
 import type { TreeSpecies } from '../trees';
 
 const SPECIES: TreeSpecies[] = ['rain', 'gulmohar', 'copperpod', 'neem', 'ashoka', 'palm'];
@@ -17,7 +18,10 @@ export function buildCity(kit: WorldKit): THREE.Group {
   group.name = 'city'; group.userData.noTerrain = true;
   buildCityGround(group, kit);
   const all = houses();
-  buildNearHouses(group, kit, all.filter(isNear));
+  const signs = new CitySigns();
+  buildNearHouses(group, kit, signs, all.filter(isNear));
+  for (const o of buildPocket(kit, signs)) group.add(o);
+  signs.finish(group);
   buildFarHouses(group, all.filter((h) => !isNear(h)));
   return group;
 }

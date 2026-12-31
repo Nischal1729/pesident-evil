@@ -27,6 +27,7 @@ import type { ShellCtx } from './bayfacade';
 import { buildBackGate } from './backGate';
 import { buildCity, cityTrees } from './city/city';
 import { CITY, citySoil } from './city/ground';
+import { POCKET_T } from './city/plan';
 import { buildHostel } from './hostel';
 import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
@@ -728,7 +729,9 @@ export class CampusBuilder {
       }
     }
     // the neighbourhood's trees stand where the packer put them; no trunks to run into out there
-    this.trees.addMany(cityTrees().filter(([, x, z]) => hash2(x * 3.1, z * 2.7) <= this.quality.treeDensity).map(([sp, x, z, scale]) => ({ sp, x, z, scale, rot: hash2(x, z) * Math.PI * 2, y: 0 })));
+    // (but in front of the gate, where people walk between them)
+    const verge = (x: number, z: number) => { const t = (x - ORR.origin[0]) * ORR.dir[0] + (z - ORR.origin[1]) * ORR.dir[1], o = (x - ORR.origin[0]) * ORR.dir[1] - (z - ORR.origin[1]) * ORR.dir[0]; return t > POCKET_T.west && t < POCKET_T.east && o > -28 && o < POCKET_T.north; };
+    this.trees.addMany(cityTrees().filter(([sp, x, z, scale]) => { const v = verge(x, z); if (v) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree'); return v || hash2(x * 3.1, z * 2.7) <= this.quality.treeDensity; }).map(([sp, x, z, scale]) => ({ sp, x, z, scale, rot: hash2(x, z) * Math.PI * 2, y: 0 })));
     void polyBounds; void CAMPUS_BOUNDS;
   }
 }
