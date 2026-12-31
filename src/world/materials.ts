@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Assets } from '../core/Assets';
 import type { FacadeStyle } from './layout';
 import { rng } from './geom';
+import { surfUniforms } from './surfaces/common';
 
 const blackTex = new THREE.DataTexture(new Uint8Array([0, 128, 128, 255]), 1, 1);
 blackTex.needsUpdate = true;
@@ -32,6 +33,7 @@ export interface PBRSet { map: THREE.Texture | null; normalMap: THREE.Texture | 
 /** World material detail level (QualityProfile.materialDetail): 0 low, 1 medium, 2 high. Set by Engine. */
 let materialDetail = 2;
 export function setMaterialDetail(level: number): void { materialDetail = Math.max(0, Math.min(2, Math.round(level))); }
+export function getMaterialDetail(): number { return materialDetail; }
 
 // optional monsoon look for testing / screenshots: ?wet=1 (or 0..1)
 try {
@@ -1122,6 +1124,11 @@ export async function loadWorldTextures(assets: Assets) {
     assets.pbr('asphalt_04'), // weathered pale asphalt (roads)
     assets.texture(base + 'aerial_asphalt_01/diff.jpg', { srgb: true }), // 30 m macro variation for roads
   ]);
+  // packed inputs of the weathered surfaces (src/world/surfaces/common.ts, tools/surfaces/build_ground.py)
+  const [grain, conc, grunge] = await Promise.all(['asphalt', 'concrete', 'grunge'].map((f) => assets.texture(`${base}surf/${f}.jpg`)));
+  if (grain) surfUniforms.uSfGrain.value = grain;
+  if (conc) surfUniforms.uSfConc.value = conc;
+  if (grunge) surfUniforms.uSfGrunge.value = grunge;
   facadeRender = stucco;
   const asphalt: PBRSet = asphaltFine;
   const brick: PBRSet = { map: null, normalMap: null, arm: null };
