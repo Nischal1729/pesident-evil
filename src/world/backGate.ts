@@ -1,10 +1,13 @@
 import type * as THREE from 'three';
 import type { ShellCtx } from './bayfacade';
 import { rng } from './geom';
+import { heap } from './heaps';
 import { col, type WorldKit } from './kit';
 import { BACK_GATE, BACK_WALL_N, BUILDINGS, WALLS, type V2 } from './layout';
 import { quad3, type P3 } from './shapes';
 import type { SignUVs } from './signs';
+
+export { heap };
 
 /**
  * The back of the campus: the portal on M Srinivas Road, the road to it with its walls and fences, the lab complex, the
@@ -174,19 +177,6 @@ function labComplex(kit: WorldKit): void {
   for (let k = 1; k < 9; k++) kit.box('metal', x0 + ((x1 - x0) * k) / 9, 6.45, zf - 0.37, 0.04, 1.6, 0.03, 0, col('#9a9fa1'));
   kit.box('metal', -182.6, 3.0, zf - 0.03, 1.5, 1.0, 0.05, 0, frame); kit.box('glass', -182.6, 3.0, zf - 0.06, 1.3, 0.8, 0.04, 0, glass);
   kit.collision.addPolygon([[x0, zf], [x1, zf], [x1, zb], [x0, zb]], 7.2, 'concrete', 'house');
-}
-
-/** Low uneven heap of rubble or earth, with loose lumps round its foot. */
-export function heap(kit: WorldKit, x: number, z: number, rad: number, h: number, c: THREE.Color, seed: number): void {
-  const r = rng(seed), n = 14, b = kit.buf('stone', x, z), K = [1, 0.8, 0.58, 0.34, 0.12], Y = [0, 0.3, 0.62, 0.88, 1];
-  const lobe = Array.from({ length: n }, (_, i) => 0.8 + 0.22 * Math.sin(i * 1.35 + seed) + r() * 0.16), ox = (r() - 0.5) * rad * 0.35, oz = (r() - 0.5) * rad * 0.35;
-  const P = K.map((k, q) => Array.from({ length: n }, (_, i): P3 => { const t = (i / n) * Math.PI * 2, e = rad * k * (lobe[i] * k + (1 - k)) * (0.92 + r() * 0.16); return [x + ox * (1 - k) + Math.cos(t) * e, q ? h * Y[q] * (0.8 + r() * 0.3) : 0.01, z + oz * (1 - k) + Math.sin(t) * e]; }));
-  const top: P3 = [x + ox, h * 0.98, z + oz];
-  for (let q = 0; q < K.length; q++) for (let i = 0; i < n; i++) {
-    const m = (i + 1) % n, t = ((i + 0.5) / n) * Math.PI * 2, s = c.clone().multiplyScalar(0.84 + r() * 0.1 + q * 0.03), up = 0.75 + q * 0.05;
-    quad3(b, q < K.length - 1 ? [P[q][i], P[q][m], P[q + 1][m], P[q + 1][i]] : [P[q][i], P[q][m], top, top], [Math.cos(t) * (1 - up) * 2, up, Math.sin(t) * (1 - up) * 2], s);
-  }
-  for (let k = 0; k < 12; k++) { const t = r() * 6.283, e = rad * (0.75 + r() * 0.45), w = 0.1 + r() * 0.22; kit.box('stone', x + Math.cos(t) * e, w * 0.3, z + Math.sin(t) * e, w, w * 0.7, w * 0.8, r() * 3, c.clone().multiplyScalar(0.75 + r() * 0.4), 0.5); }
 }
 
 function behindLibrary(kit: WorldKit): void {
