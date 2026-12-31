@@ -101,7 +101,7 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
   fins(south, 14); bands(south, 0, south.len, false, true);
   fins(north, 13, 1.13, 1.2); bands(north, 0, north.len, true, true);
   // low ventilators to the basement stores along the pavement
-  for (let k = 0; k < 14; k++) south.box('dark', 3.3 + k * 3.55, 0.005, 0.55, 1.0, 0.55, 0.03, C.dark);
+  for (let k = 0; k < 14; k++) { const u = 3.3 + k * 3.55; south.vent(u - 0.29, u + 0.29, 0.54, 0.47, 0, 5); for (const [v, y0, y1, w] of [[u, 0.5, 0.54, 0.66], [u, 1.01, 1.05, 0.66], [u - 0.31, 0.54, 1.01, 0.04], [u + 0.31, 0.54, 1.01, 0.04]]) south.box('metal', v, 0.015, y0, y1, w, 0.05, C.rail); }
 
   // ---------------------------------------------------------------- west side, north to south
   { // north part: regular strips, the balcony band returns round its corner
@@ -145,8 +145,12 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
     }
     for (const s of [13.0, 28.5]) w.pipe(U(s), 0.2, 12 * FH);
     // ground-floor openings beside the bank: two square service windows and a tall glazed screen
-    for (const s of [18.5, 21.9]) { w.box('dark', U(s), 0.005, 0.9, 2.3, 1.5, 0.03, C.dark); w.box('stone', U(s), 0.06, 2.3, 2.4, 1.7, 0.12, C.lintel); }
-    w.box('dark', U(26), 0.01, 0.1, 3.3, 3.6, 0.04, C.dark);
+    for (const s of [18.5, 21.9]) { // frosted panes in a steel frame behind a grille
+      const u = U(s), wd = 1.5; w.box('glass', u, 0.005, 0.9, 2.3, wd, 0.03, col('#56636a')); w.box('stone', u, 0.06, 2.3, 2.4, 1.7, 0.12, C.lintel); w.box('stone', u, 0.05, 0.82, 0.9, 1.66, 0.12, C.lintel);
+      for (const o of [-0.73, 0, 0.73]) w.box('metal', u + o, 0.03, 0.9, 2.3, 0.05, 0.05, C.rail); for (const y of [0.9, 1.78, 2.25]) w.box('metal', u, 0.03, y, y + 0.05, wd, 0.05, C.rail);
+      for (let k = 1; k < 10; k++) w.box('metal', u - 0.75 + k * 0.15, 0.075, 0.92, 2.28, 0.014, 0.014, C.rail); for (const y of [1.2, 1.95]) w.box('metal', u, 0.075, y, y + 0.025, wd, 0.012, C.rail);
+    }
+    w.box('glass', U(26), 0.01, 0.1, 3.3, 3.6, 0.04, col('#4d5a61')); for (const [y0, y1] of [[0.1, 0.42], [2.28, 2.34], [3.24, 3.32]]) w.box('metal', U(26), 0.04, y0, y1, 3.6, 0.05, C.rail);
     for (let k = 0; k < 4; k++) w.box('metal', U(24.6) + k * 0.95, 0.04, 0.1, 3.3, 0.06, 0.05, C.rail);
   }
   { // south-west wing: steps 2.8 m out, two window columns over the bank

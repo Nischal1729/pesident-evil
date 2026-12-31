@@ -158,17 +158,21 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     g.font = `700 27px ${SANS}`; g.fillText('B L O C', w / 2, 214);
   });
-  // veined pink granite of the BE portico columns: plum streaks running up a pale pink ground
+  // veined pink granite of the BE portico columns (2026 walk 3:49): soft brown veins drifting upwards over a grey-pink ground
   const pinkGranite = A.add(192, 336, (g, w, h) => {
     let q = 77; const R = () => ((q = (q * 16807) % 2147483647) / 2147483647);
-    g.fillStyle = '#b9a096'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 260; i++) { g.fillStyle = ['rgba(214,192,182,.35)', 'rgba(150,126,118,.3)', 'rgba(196,178,160,.35)'][i % 3]; g.beginPath(); g.ellipse(R() * w, R() * h, 4 + R() * 14, 8 + R() * 30, R() * 0.4 - 0.2, 0, 7); g.fill(); }
-    const bands = [0.12, 0.34, 0.47, 0.72, 0.9];
-    for (let i = 0; i < 520; i++) {
-      const x = (bands[i % 5] + (R() + R() - 1) * 0.13) * w, y = R() * h, l = 5 + R() * 18, k = (R() - 0.5) * 8;
-      g.strokeStyle = `rgba(${84 + R() * 30},${62 + R() * 20},${64 + R() * 20},${0.35 + R() * 0.4})`; g.lineWidth = 0.8 + R() * 2.6;
-      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + k, y + l / 2, x + k * 0.3, y + l); g.stroke();
+    g.fillStyle = '#b3a096'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 420; i++) { g.fillStyle = ['rgba(203,187,176,.3)', 'rgba(158,138,128,.26)', 'rgba(188,172,156,.3)'][i % 3]; g.beginPath(); g.ellipse(R() * w, R() * h, 2 + R() * 9, 5 + R() * 22, 0.25 + R() * 0.3, 0, 7); g.fill(); }
+    // wandering veins, each a run of short faint strokes of changing width; most lean the same way
+    for (let v = 0; v < 15; v++) {
+      let x = R() * w * 1.3 - w * 0.25, y = h * (0.75 + R() * 0.4); const lean = 0.16 + R() * 0.24, dark = 0.16 + R() * 0.34, n = 26 + R() * 40;
+      for (let k = 0; k < n; k++) {
+        const nx = x + lean * 9 + (R() - 0.5) * 7, ny = y - 5 - R() * 5;
+        g.strokeStyle = `rgba(${112 + R() * 22},${84 + R() * 16},${76 + R() * 16},${dark * (0.45 + R())})`; g.lineWidth = 0.7 + R() * R() * 6;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny;
+      }
     }
+    for (let i = 0; i < 900; i++) { g.fillStyle = i % 2 ? 'rgba(96,78,72,.22)' : 'rgba(226,214,204,.22)'; g.fillRect(R() * w, R() * h, 1, 1 + R() * 2); }
   });
   // PES food point plate (red with white text) in front of the BE block
   // Open Air Theatre stage mural: bold abstract fish / leaf shapes in hot colours on navy

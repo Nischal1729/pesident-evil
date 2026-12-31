@@ -198,7 +198,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
         const s = start + dir * (1.0 + k * 1.5);
         if ((dir > 0 && s > s1 - 0.8) || (dir < 0 && s < s0 + 0.8)) break;
         const q = P(s, -0.45);
-        if (k < (dir > 0 ? 2 : 1)) pottedPlant(kit, q[0], WH, q[1], 1.05); // (2026: a few pots by the entrance, none further along)
+        if (k < (dir > 0 ? 2 : 1)) pottedPlant(kit, q[0], WH, q[1], 1.0, true); // (2026: a few pots by the entrance, none further along)
         if (dir > 0 && k % 6 === 4) { // ventilation box between the pots (the low white boxes with grilles)
           bx(stoneB, s - 0.7, s + 0.7, -1.75, -0.95, WH, WH + 0.5, col('#f1efea'), 0.5);
           bx(stoneB, s - 0.55, s + 0.55, -1.77, -1.74, WH + 0.1, WH + 0.35, col('#55585c'), 0.5);
@@ -550,6 +550,12 @@ function buildBEInterior(kit: WorldKit): void {
     const o0 = Math.min(at, at + face * 0.03), o1 = Math.max(at, at + face * 0.03);
     if (axis === 's') bx(pt, a, b, o0, o1, fy + 1.0, fy + 1.045, C.dado); else bx(pt, o0, o1, a, b, fy + 1.0, fy + 1.045, C.dado);
   };
+  /** Slim frame, lower lip and a dull sheen on a switched-off screen; the panel's front lies at `at` along s ('s': across d) or d. */
+  const bezel = (axis: 's' | 'd', at: number, face: number, a: number, b: number, y0: number, y1: number) => {
+    const m = B('metal'), fr = col('#3c4044'), lip = col('#24272a'), put = (u0: number, u1: number, v0: number, v1: number, out: number, c: THREE.Color) => { const p0 = Math.min(at, at + face * out), p1 = Math.max(at, at + face * out); if (axis === 's') bx(m, u0, u1, p0, p1, v0, v1, c); else bx(m, p0, p1, u0, u1, v0, v1, c); };
+    put(a - 0.012, a + 0.014, y0, y1, 0.008, fr); put(b - 0.014, b + 0.012, y0, y1, 0.008, fr); put(a - 0.012, b + 0.012, y1 - 0.014, y1 + 0.012, 0.008, fr); put(a - 0.012, b + 0.012, y0 - 0.012, y0 + 0.035, 0.01, fr);
+    put((a + b) / 2 - 0.05, (a + b) / 2 + 0.05, y0 + 0.006, y0 + 0.018, 0.012, lip); put(a + 0.03, a + 0.036, y0 + 0.012, y0 + 0.018, 0.0125, col('#c0392b'));
+  };
   /** Pin board in a white steel frame on castors, `half` wide each way along s or d; felt on both sides. */
   const boardStand = (axis: 's' | 'd', s: number, d: number, fy: number, a: string, b: string, half = 1.2) => {
     const fr = B('paint'), wh = col('#ebeae4'), h = half / 2;
@@ -817,12 +823,21 @@ function buildBEInterior(kit: WorldKit): void {
     vqS(pl, HALL.d1 - 0.01, ST.wc, HALL.s, L.G, CEIL[2], -1, C.white);
     vqD(pl, ST.wc - 0.01, a0, b1, L.G, CEIL[2], -1, C.white);
     for (const fy of FLOORS) { trim('s', HALL.d1 - 0.01, ST.wc, 4.95, -1, fy); trim('s', HALL.d1 - 0.01, 6.15, HALL.s, -1, fy); trim('d', -HALL.s + 0.1, HALL.d1, ROOM.d1, 1, fy); trim('s', ROOM.d1 - 0.02, -HALL.s, ST.a, -1, fy); trim('d', ST.a, a1, b0, -1, fy, false); }
+    for (const m of [(L.G + L.F1) / 2, (L.F1 + L.F2) / 2]) {
+      const a = ST.b + 0.35, b = ST.wc - 0.35, d = ROOM.d1 - 0.03, y0 = m + 1.75, y1 = m + 2.2, day = B('day'), u = 0.06 + m * 0.03;
+      const c = ([[a, y0, 0, 0.45], [b, y0, 0.1, 0.45], [b, y1, 0.1, 0.55], [a, y1, 0, 0.55]] as const).map(([s, y, uu, vv]) => { const q = P(s, d); return day.vert(q[0], y, q[1], -D[0], 0, -D[1], u + uu, vv, C.white); });
+      day.quad(c[1], c[0], c[3], c[2]);
+      for (const [s0, s1, v0, v1] of [[a - 0.06, b + 0.06, y0 - 0.06, y0], [a - 0.06, b + 0.06, y1, y1 + 0.06], [a - 0.06, a, y0, y1], [b, b + 0.06, y0, y1]]) bx(B('paint'), s0, s1, d - 0.05, d, v0, v1, C.pvc);
+      for (let k = 0; k < 4; k++) bx(B('metal'), a, b, d - 0.045, d - 0.01, y0 + 0.06 + k * 0.11, y0 + 0.075 + k * 0.11, C.pvc);
+      decal('plate14', (ST.b + ST.wc) / 2, HALL.d1 + 0.012, m + 1.9, 0.5, 0.25, ND);
+    }
+    for (const [n, s, d, yaw] of [['cardbox', 2.9, 28.1, 0.2], ['carton', 2.85, 28.75, 1.1], ['cardbox', 2.95, 29.5, -0.3], ['bucket', 2.2, 28.0, 0.4], ['stool', 2.6, 30.5, 0.9], ['chair', 2.75, 31.2, 2.6]] as [string, number, number, number][]) { const q = P(s, d); FURNITURE.push({ name: n, x: q[0], y: L.G, z: q[1], yaw: ROT + yaw, pitch: 0, roll: 0, shadow: true }); }
     // the wall under the department signs hides the stair: a black TV, a white sliding window, a notice board (2026 walk 4:02–4:10)
     bx(pl, ST.a, ST.wc + 0.05, HALL.d1 - 0.12, HALL.d1, L.G, CEIL[2], C.white);
     for (let f = 0; f < 3; f++) {
       const fy = FLOORS[f], d = HALL.d1 - 0.12, pb = B('paint'), mt2 = B('metal');
       trim('s', d - 0.01, ST.a, ST.wc + 0.05, -1, fy); trim('d', ST.a - 0.01, d, HALL.d1, -1, fy);
-      bx(mt2, 1.75, 2.95, d - 0.07, d, fy + 1.5, fy + 2.2, C.black);
+      bx(mt2, 1.75, 2.95, d - 0.07, d, fy + 1.5, fy + 2.2, C.black); bezel('s', d - 0.07, -1, 1.75, 2.95, fy + 1.5, fy + 2.2);
       bx(mt2, -0.62, 1.12, d - 0.012, d, fy + 1.12, fy + 2.28, col(f === 1 ? '#6a6c68' : '#33393e')); bx(mt2, 0.25, 1.12, d - 0.016, d, fy + 1.12, fy + 2.28, col('#4b5054'));
       for (const [e0, e1, y0, y1] of [[-0.68, 1.18, 1.06, 1.12], [-0.68, 1.18, 2.28, 2.34], [-0.68, -0.62, 1.06, 2.34], [1.12, 1.18, 1.06, 2.34], [0.22, 0.28, 1.06, 2.34]]) bx(pb, e0, e1, d - 0.05, d, fy + y0, fy + y1, C.pvc);
       decal('plate14', -2.15, d - 0.002, fy + 2.52, 0.5, 0.25, NEG(ND));
@@ -879,7 +894,7 @@ function buildBEInterior(kit: WorldKit): void {
     for (const s of [-4.5, -1.5, 1.5, 4.5]) for (const fy of [L.F1, L.F2]) bx(B('lamp'), s - 0.12, s + 0.12, 8.5, 8.74, fy - SLAB - 0.02, fy - SLAB, C.white);
     // pin board + departmental notice on the lobby side walls
     kit.lampPoints.push(new THREE.Vector3(P(0, 4.5)[0], CEIL[2] - 0.6, P(0, 4.5)[1]));
-    for (const [s, d] of [[-6.2, 9.3], [2.9, 9.3]] as V2[]) { const q = P(s, d); pottedPlant(kit, q[0], G, q[1], 1.3); }
+    for (const [s, d] of [[-6.2, 9.3], [2.9, 9.3]] as V2[]) { const q = P(s, d); pottedPlant(kit, q[0], G, q[1], 1.15, true); }
     for (const sg of [-1, 1]) trim('d', sg * LOBBY.s, sg < 0 ? 9.4 : LOBBY.glass + 0.9, LOBBY.d1, -sg, G);
     for (const fy of [L.F1, L.F2]) for (const sg of [-1, 1]) trim('d', sg * LOBBY.s, MEZZ, LOBBY.d1, -sg, fy);
     // mezzanine / 2nd-floor gallery railings over the lobby
@@ -922,7 +937,7 @@ function buildBEInterior(kit: WorldKit): void {
       for (let s = -3.6; s <= 3.6; s += 2.4) { tube(s, 13.8, cy, true); tube(s, 26.3, cy, true); }
       tube(-5, 29.6, cy, true); // stair landing
     }
-    tube(2.4, 29.8, (L.F1 + L.F2) / 2 - SLAB, false); tube(2.4, 29.8, CEIL[2], false); // over the half landings
+    tube(2.4, 29.8, (L.G + L.F1) / 2 - SLAB, false); tube(2.4, 29.8, (L.F1 + L.F2) / 2 - SLAB, false); tube(2.4, 29.8, CEIL[2], false); // over the half landings
     // white stacked-block sculpture on the ground floor (key frame map11_297), a hanging TV over the void
     const sc = B('plaster');
     let y = L.G;
@@ -936,9 +951,9 @@ function buildBEInterior(kit: WorldKit): void {
     bx(B('granite'), 0.7, 1.7, 19.5, 20.5, L.G, L.G + 0.25, col('#8d8a85'));
     col_.addCircle(P(1.2, 20)[0], P(1.2, 20)[1], 0.75, 3.8, 'concrete', 'be:sculpture', L.G);
     bx(B('metal'), -0.02, 0.02, 19.98, 20.02, 9.0, CEIL[2], C.black);
-    bx(B('dark'), -1.1, 1.1, 19.9, 20.1, 8.2, 9.1, C.screen);
+    bx(B('dark'), -1.1, 1.1, 19.9, 20.1, 8.2, 9.1, C.screen); bezel('s', 19.9, -1, -1.1, 1.1, 8.2, 9.1); bezel('s', 20.1, 1, -1.1, 1.1, 8.2, 9.1);
     // (dark: nobody has switched them on; more of them hang beside the windows)
-    for (const [fy, sg] of [[L.G, -1], [L.F1, -1], [L.F1, 1], [L.F2, 1]] as V2[]) bx(B('dark'), sg * (HALL.s - 0.15), sg * (HALL.s - 0.1), 20.0, 21.3, fy + 1.45, fy + 2.2, C.screen);
+    for (const [fy, sg] of [[L.G, -1], [L.F1, -1], [L.F1, 1], [L.F2, 1]] as V2[]) { bx(B('dark'), sg * (HALL.s - 0.15), sg * (HALL.s - 0.1), 20.0, 21.3, fy + 1.45, fy + 2.2, C.screen); bezel('d', sg * (HALL.s - 0.15), -sg, 20.0, 21.3, fy + 1.45, fy + 2.2); }
     // pin boards on castors with student work: against the walls between windows and doors, two more across the hall with a
     // table of white card models between them (2021 tour 4:24)
     boardStand('d', -7.08, 18.3, L.G, 'pin0', 'pin1'); boardStand('d', 7.08, 18.3, L.G, 'pin2', 'pin2');

@@ -39,9 +39,9 @@ const isLeafy = (x: number, z: number): boolean => hash2(x * 5.3 + 1, z * 3.1) <
  * Shrub clump (instanced): cycad / fern / dracaena fronds, or (about a third, by position hash) a rounded leafy
  * shrub, so planted beds read as mixed planting. `tint` multiplies the leaf colour (e.g. PURPLE_HEART).
  */
-export function cycad(kit: WorldKit, x: number, y: number, z: number, scale = 1, tint?: THREE.Color): void {
+export function cycad(kit: WorldKit, x: number, y: number, z: number, scale = 1, tint?: THREE.Color, fronds = false): void {
   const h = hash2(x * 11, z * 5);
-  const leafy = isLeafy(x, z);
+  const leafy = !fronds && isLeafy(x, z);
   const s = leafy
     ? kit.instSet('shrubLeafy', () => ({ geo: leafyShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }))
     : kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
