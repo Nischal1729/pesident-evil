@@ -32,7 +32,7 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 }
 
 export interface SignUVs {
-  gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; gateBanner: UV;
+  gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; /** hump, 15 km/h, keep left, speed board */ roadSigns: UV[];
   pesBridge: UV; bblockCrest: UV; mrdCanopy: UV; pesSociety: UV; porteBanner: UV;
   quadBanner: UV[]; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
@@ -68,16 +68,15 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.fillStyle = '#39406f'; g.fillText('PES', x, h / 2 + 4);
     g.fillStyle = '#9c2434'; g.fillText('UNIVERSITY', x + g.measureText('PES ').width, h / 2 + 4);
   });
-  const gateBanner = A.add(256, 320, (g, w, h) => {
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#8c1d2c'; g.fillRect(0, 0, 18, h); g.fillRect(0, 0, w, 16);
-    drawPesLogo(g, w - 34, 44, 20);
-    g.fillStyle = '#1f2b45'; g.textAlign = 'center';
-    g.font = `700 15px ${SANS}`; g.fillText('1st INTERNATIONAL', w / 2, 58); g.fillText('STAFF TOURNAMENT', w / 2, 78);
-    g.fillStyle = '#b3261e'; g.font = `800 20px ${SANS}`;
-    ['CRICKET', 'BADMINTON', 'VOLLEYBALL', 'THROWBALL', 'TABLE TENNIS', 'SQUASH'].forEach((s, i) => g.fillText(s, w / 2, 118 + i * 28));
-    g.fillStyle = '#1f2b45'; g.font = `700 14px ${SANS}`; g.fillText('ALL ARE CORDIALLY INVITED', w / 2, h - 16);
-  });
+  // entry road (March 2026 walk 0:28): hump ahead, 15 km/h and keep left on one post; the speed board at the barrier
+  const roadSigns = [0, 1, 2, 3].map((k) => A.add(k < 3 ? 128 : 256, 128, (g, w, h) => {
+    const c = w / 2, blue = '#2a62ab'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (k === 0) { const tri = (o: number, f: string) => { g.fillStyle = f; g.beginPath(); g.moveTo(c, 4 + o * 2); g.lineTo(w - 3 - o * 1.7, h - 8 - o); g.lineTo(3 + o * 1.7, h - 8 - o); g.closePath(); g.fill(); }; tri(0, '#f2f2ee'); tri(6, blue); tri(11, '#eceae4'); g.fillStyle = '#1b1d22'; g.beginPath(); g.moveTo(38, 100); g.quadraticCurveTo(c, 62, w - 38, 100); g.closePath(); g.fill(); return; }
+    if (k < 3) { g.fillStyle = '#f2f2ee'; g.beginPath(); g.arc(c, h / 2, 62, 0, 7); g.fill(); g.fillStyle = blue; g.beginPath(); g.arc(c, h / 2, 57, 0, 7); g.fill(); g.fillStyle = g.strokeStyle = '#ffffff'; }
+    if (k === 1) { g.font = `800 52px ${SANS}`; g.fillText('15', c, 54); g.font = `700 23px ${SANS}`; g.fillText('Kmph', c, 91); }
+    if (k === 2) { g.font = `700 14px ${SANS}`; g.fillText('KEEP LEFT', c, 30); g.lineWidth = 15; g.lineCap = 'butt'; g.beginPath(); g.moveTo(90, 48); g.lineTo(52, 86); g.stroke(); g.beginPath(); g.moveTo(36, 102); g.lineTo(42, 62); g.lineTo(76, 96); g.closePath(); g.fill(); }
+    if (k === 3) { g.fillStyle = '#23659f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2f2ee'; g.lineWidth = 3; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#ffffff'; g.font = `800 25px ${SANS}`; g.fillText('SPEED LIMIT', 98, 36); g.fillText('SPEED', 98, 72); g.font = `700 19px ${SANS}`; g.fillText('CAMERA AHEAD', 98, 100); g.beginPath(); g.arc(214, 38, 25, 0, 7); g.fill(); g.fillStyle = '#1d2433'; g.font = `800 26px ${SANS}`; g.fillText('15', 214, 40); g.fillStyle = '#fff'; g.fillRect(196, 82, 32, 20); g.fillRect(226, 87, 12, 10); }
+  }));
   // PES signboard skybridge (east face)
   const pesBridge = A.add(1024, 200, (g, w, h) => {
     g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, w, h);
@@ -263,5 +262,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, foodPoint, oatMural, acPanel, acPlate, acSign, acNum, acBoard, parkIcon, west };
+  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, foodPoint, oatMural, acPanel, acPlate, acSign, acNum, acBoard, parkIcon, west };
 }

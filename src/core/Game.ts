@@ -900,6 +900,7 @@ export class Game {
     const base = this.gateBase(id, vis.panels);
     const [ix, iz] = gateInward(def.a, def.b);
     vis.panels.forEach((panel, i) => {
+      if (vis.pose) { vis.pose(panel, i, cur, base[i], vis.closedPos[i]); panel.position.x += shake; return; }
       const fall = cur * (Math.PI / 2 - 0.05) * (i % 2 ? 1 : 0.92);
       // the leaf's local +Z after its base yaw decides which way a +X tilt topples it; always topple inward
       _gateZ.set(0, 0, 1).applyQuaternion(base[i]);

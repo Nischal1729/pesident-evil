@@ -607,8 +607,7 @@ export const BUILDINGS: BuildingDef[] = [
     poly: [[170, -120.54], [184, -120.6], [184.1, -107.3], [170, -106.95]],
   },
   { id: 'admission_g', name: 'Admission Enquiry (ground floor)', style: 'admin', floors: 1, floorH: 3.5, top: 3.5, roof: { parapet: 0 }, shell: { skip: [1] }, poly: admissionPoly() },
-  { id: 'gate_annex', name: 'Gate mural wing (outside)', style: 'admin', floors: 2, floorH: 4.1, roof: { parapet: 0.4 }, plain: [0], poly: [[184, -120.6], [200, -121.2], [200.1, -116.4], [184, -116.0]] },
-  { id: 'gate_annex2', name: 'Gate annex strip', style: 'admin', floors: 1, floorH: 4, poly: [[200, -121.2], [213.7, -121.8], [213.9, -116.7], [200.1, -116.4]] },
+  { id: 'gate_annex', name: 'Gate mural wing (outside)', style: 'admin', floors: 2, floorH: 4.1, roof: { parapet: 0.4 }, plain: [0], poly: [[184, -120.6], [212.6, -121.67], [212.8, -116.7], [200.1, -116.4], [184, -116.0]] },
   // F-Block (Panini Block, OSM way 199315793): an L round a paved court east of the Law terrace, eight storeys, with a
   // three-storey podium in front of its north tower (campus tour, April 2025 or older, 15:11–15:37; the 2011 Wikimedia photo is out of date).
   // Outside: src/world/fblock.ts (F_BLOCK below); these entries carry the collision and the sign.
@@ -736,10 +735,10 @@ export const GATES: GateDef[] = [
  */
 export const MAIN_GATE_PORTAL = {
   x: GX, x0: GX - 0.4, x1: GX + 5.8, zN: -144.6, zS: -120.5, height: 8.6, under: 7.8, leg: 0.8,
-  pillar: { z0: -124.0, z1: -120.5, boxX: GX + 6.15, boxZ: -123.72, boxH: 4.5 },
+  pillar: { z0: -124.0, z1: -120.5, boxX: GX + 6.15, boxZ: -123.72, boxH: 3.95 },
   opening: { z0: -133.6, z1: -124.0 },
   guard: { x0: GX + 0.1, x1: GX + 5.0, z0: -137.3, z1: -133.62, h: 2.6 },
-  low: { x0: GX - 1, x1: GX + 14, z0: -145.8, z1: -139.4, h: 3.6 },
+  low: { x0: GX - 1, x1: GX + 10.6, z0: -145.8, z1: -139.4, h: 3.6 },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -835,6 +834,16 @@ export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0],
  * Everything placed in the world keeps off it (tools/test/busroute.mjs checks ground and clearance).
  */
 export const BUS_ROUTE: V2[] = [[98, -97], [98, -113], [98.4, -117.5], [100.6, -122], [105, -125.2], [112, -127], [128, -128.7], [140, -129.4], [152, -129.2], [160, -128.25], [168, -128.15], [178, -128.4], [190, -128.4], [204, -124.5]];
+
+/** The bus's way on from BUS_ROUTE's last point, eastwards along the service road (closing shot): nothing stands within 2 m of it. */
+export const BUS_WAY_OUT: V2[] = [[204, -124.5], [214, -123.6], [226, -121.2], [240, -115.6], [262, -104], [300, -83.8], [350, -57.2], [400, -30.7]];
+/** Paver strip that closes the gate's forecourt off from the service road (satellite 2026): planter tip to the painted wall. */
+export const FORECOURT_STRIP: [V2, V2] = [[181.4, -137.3], [206.4, -124.2]];
+
+/** Sign post on the divider line of the entry road; the row of cones runs west from it, parallel to BUS_ROUTE. */
+export const ENTRY_POST: V2 = [149.9, -132.55];
+/** The cones; the first eight stand with a chain between them. */
+export const ENTRY_CONES: V2[] = Array.from({ length: 13 }, (_, i) => { const x = 148.6 - i * 1.75; return [x, -132.6 + Math.max(0, 140 - x) * 0.055]; });
 
 /** Pedestrian paths (strips are also exported as paved AREAS). */
 export const PATHS: PathDef[] = [
