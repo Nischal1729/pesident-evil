@@ -56,10 +56,56 @@ reference/           tour-video frames, CAMPUS_NOTES.md (layout + look reference
   `polished` / `granite` (granite_tile_03, polished vs honed), `concrete` (concrete_wall_008), `metal`, `glass`
   (tinted reflective glazing), `dark` (untextured). Boxes built with uv scale 0 get a world-space projection in
   `flush()`.
-* Street lamps are baked into a 2D light map (`setLampLights` / `addLampLights`, 0.5 m texels) that every lit world
-  material samples at night. `injectWorldLighting(shader)` adds it (plus the optional wet look, `worldUniforms.uWet`,
+* Street lamps (`setLampLights` / `addLampLights`) light the world through the light grid (next section).
+  `injectWorldLighting(shader)` adds the campus lighting (and the wet look, `worldUniforms.uWet`,
   or `?wet=1` in the URL) inside an `onBeforeCompile` hook. It is the default hook of every MeshStandardMaterial;
   a material with its own hook must call it at the end of that hook.
+
+## Light, sky and image (`src/render/`, `src/world/Sky.ts`)
+
+`Sky` turns the story clock (0 late afternoon, 0.3 sunset, 0.6 dusk, 1 night, 1.25 blue hour, 1.5 sunrise) into light:
+`render/sky/keys.ts` is the colour script (key, fill, bounce, fog, grade), `render/sky/SkyPhotos.ts` cross-fades the
+photographed skies. `sky.setEnvironment({ power, fog, rain }, dt)` drives mains power, mist, rain, wet ground and
+lightning (`sky.onLightning(delay, strength)` for the thunder). `sky.setLook('morning' | null)` is a fixed look for
+cutscenes; `post.setDof(metres | null, amount)` adds depth of field (costs nothing when off).
+
+- **Indirect light**: `LightGrid` computes, on the GPU at load, a 1 m grid of sky visibility (with direction) and of all
+  lamps and ceiling lights with their shadows. Nothing is baked to disk, so it follows any change of the map. It sees the
+  root groups `campus`, `city*` and any with `userData.staticWorld`. A mesh whose name ends in `lights` / `:lamp` or
+  starts with `emissive` is a light. Ceiling lights scale to the height of the room; lights without a visible panel are
+  listed in `Sky.ts` (`ROOM_LIGHTS`).
+- **Sun and moon**: a sharp map around the action (`wlNearShadow`: the penumbra grows with distance, the bias follows the
+  surface) and `FarShadow`, one map of the whole campus, redrawn in slices when the light has moved.
+- **Short-lived lights**: `lightPool.request(pos, color, candela, radius, priority?, dir?, angle?, haze?)` every frame for
+  as long as the light burns (fires, explosions, a boss). The number of shader slots never changes, so nothing recompiles.
+- **Torches**: `Flashlights.update(world, camera, dt)`: a shadowed spot light for the local player, cones from the pool for
+  the others, plus the light that bounces off whatever the beam hits.
+- **Mains power**: a material that must go dark in a power cut is wrapped in `mainsPowered()` or multiplies `uPower`.
+- **Frame**: scene → half-res depth → ambient occlusion and light shafts → floor reflections → combine → temporal
+  anti-aliasing and upscaling → (depth of field) → bloom → lens and film (sharpening, AgX, grade, damage, grain).
+  The alpha of the scene target is a message to these passes: 0.5 … 1 = how polished a level floor is, 0 = a moving
+  body, above 1 = additive effects. A new opaque material must leave it at 1.
+
+## Rendering performance
+
+Presets are in `core/Settings.ts`. Throughput at 1920×1080, 40 zombies on screen, M4 Pro: Low 1.7 ms, Medium 3.7 ms, High 5.5 ms.
+
+- **First run** (`core/autoQuality.ts`): GPU name (integrated parts start at Medium at most, Intel HD/UHD at Low), a 0.1 s
+  benchmark and the number of pixels choose the preset. A choice made in the menu always wins. If the frame rate can't be
+  held at the smallest render scale, the next start uses one preset less.
+- **Dynamic resolution** (`render/DynamicResolution.ts`): GPU timer queries (frame intervals where they are missing) move
+  the internal scale through 1 … 0.6. The upscaler is temporal, or EASU on Low. `?drs=0` turns it off.
+- **Direct3D compile time** (Chrome on Windows turns GLSL into HLSL, and its compiler is slow): the environment map exists
+  before the warm-up, otherwise every material compiles twice; all programs go to the driver at once and the page waits
+  without blocking (`compileAsync`). In shaders use constant loop bounds, no texture reads that need gradients inside
+  dynamic branches (`textureLod`), and at most 16 samplers per program (now 14).
+- **No program changes in play**: rain, torch, lightning and depth of field are compiled at load; lights change intensity,
+  never their number.
+- **Spread work**: the light grid bakes a few lamps per frame, nearest first; the far shadow map is drawn in 6 slices;
+  reflections of the sky are refiltered only when its brightness has changed by a sixth.
+- **Measuring**: `node tools/test/run.mjs tools/test/perf.mjs` waits for the GPU after every frame, which adds latency:
+  good for A/B, too high as an absolute number. For throughput, draw many frames per wait. Repeat when other programs use
+  the GPU.
 
 ## Simulation and co-op
 

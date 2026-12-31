@@ -128,6 +128,12 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
 - Firearm base models: bumstrum, timothyhsu, frankestudios71, gluma, Artem.Goyko (Sketchfab, CC BY 4.0), modified; full list in `public/models/weapons/CREDITS.md`.
 - PBR textures from Poly Haven (CC0, https://polyhaven.com): aerial_asphalt_01, leafy_grass, red_dirt_mud_01,
   stone_wall_04, painted_plaster_wall, white_stucco, concrete_floor_02, concrete_wall_008 (1K JPG).
+- Skies (`public/textures/sky/`, prepared by `tools/assets/sky.mjs`): Poly Haven "puresky" HDRIs (CC0,
+  https://polyhaven.com): farm_field (Dimitrios Savva, Jarod Guest), kloppenheim_06 (Greg Zaal, Jarod Guest),
+  belfast_sunset (Greg Zaal, Dimitrios Savva, Jarod Guest), qwantani_dusk_2 (Greg Zaal, Jarod Guest), overcast_soil
+  (Jarod Guest, Sergej Majboroda), drackenstein_quarry (Andreas Mischok, Jarod Guest) and
+  kloofendal_48d_partly_cloudy (Greg Zaal, Jarod Guest).
+- The low preset's upscaler follows AMD FidelityFX Super Resolution 1 (EASU, MIT, https://github.com/GPUOpen-Effects/FidelityFX-FSR).
 - Weathered surfaces (`public/textures/surf/`, packed by `tools/surfaces/build_*.py`): ambientCG by Lennart Demes (CC0,
   https://ambientcg.com) Asphalt031, Asphalt026C, Concrete034, Grass004, Leaking003 / 004 / 007 / 009 and
   SurfaceImperfections017; Poly Haven concrete_floor_02 and aerial_asphalt_01. `chips.jpg` and `stains.webp` are generated.

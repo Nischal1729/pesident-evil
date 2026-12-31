@@ -28,7 +28,7 @@ const rad = THREE.MathUtils.degToRad;
  *  - `render/frame.ts` carries the values the post pipeline needs (volumetrics, grade).
  */
 /** Indoor lights without a visible panel: floods over the auditorium stage (behind the proscenium header), the lantern over the MRD atrium. */
-const STAGE = [[-11.5, 61.5, 9.2, 4.2], [-7.5, 61.5, 9.2, 4.2], [-3.5, 61.5, 9.2, 4.2], [-3.6, 24.4, MRD_LV.f2 + 0.8, 3.4]].map(([s, t, y, k]) => { const p = mrdAt(s, t); return { x: p[0], y, z: p[1], k }; });
+const ROOM_LIGHTS = [[-11.5, 61.5, 9.2, 4.2], [-7.5, 61.5, 9.2, 4.2], [-3.5, 61.5, 9.2, 4.2], [-3.6, 24.4, MRD_LV.f2 + 0.8, 3.4]].map(([s, t, y, k]) => { const p = mrdAt(s, t); return { x: p[0], y, z: p[1], k }; });
 
 export class Sky {
   readonly mesh: THREE.Mesh;
@@ -248,7 +248,7 @@ export class Sky {
     atm[8] = k.fogSun[0] * gl; atm[9] = k.fogSun[1] * gl; atm[10] = k.fogSun[2] * gl; atm[11] = this.shaftsOn ? 60 : 4;
     const gd = moonL > 0 && !useSun ? this.moonDir : this.sunDir;
     atm[12] = gd.x; atm[13] = gd.y; atm[14] = gd.z; atm[15] = 14;
-    atm[16] = k.haze[3] * 1.0 + mist * 0.03 + over * 0.0012; atm[17] = 0.34 - 0.2 * mist; atm[18] = k.haze[2] * (1 + 1.2 * over + 2 * mist); atm[19] = 0;
+    atm[16] = k.haze[3] * 1.0 + mist * (0.009 + 0.012 * night) + over * 0.0012; atm[17] = 0.34 - 0.24 * mist; atm[18] = k.haze[2] * (1 + 1.2 * over + 2 * mist); atm[19] = 0;
     atm[20] = fc(k.fogUp[0], 0.8); atm[21] = fc(k.fogUp[1], 0.88); atm[22] = fc(k.fogUp[2], 1.0); atm[23] = 0;
     this.fog.color.setRGB(atm[4], atm[5], atm[6]); // sprites and custom shaders still read the plain fog
     this.fog.density = Math.sqrt(0.7) / Math.max(40, 1.1 / (atm[0] + atm[16] * 0.5 + atm[18]));
@@ -373,7 +373,7 @@ export class Sky {
         this.far = new FarShadow(this.renderer, this.world, this.farSize);
         const lamps = lampLights().map((p) => ({ x: p.x, y: p.y + liftY(p.x, p.z), z: p.z }));
         this.rainFx = new Rain(this.renderer, this.scene, this.world, this.farSize >= 4096 ? 2 : this.farSize >= 2048 ? 1 : 0);
-        this.grid = new LightGrid(this.renderer, this.world, lamps, STAGE);
+        this.grid = new LightGrid(this.renderer, this.world, lamps, ROOM_LIGHTS);
       }
     }
     this.far?.update(this.lightDir);
