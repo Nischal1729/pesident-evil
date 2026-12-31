@@ -223,7 +223,7 @@ box: the L1 floors only face up, so the colonnades and the covered plaza stood o
 | id | video | GJB content used |
 |---|---|---|
 | `TbxCjSdhUVk` | PES University campus tour 2022, part 2 (new block, 7:26) | construction shell of the Quad (0:48, 4:54), classrooms with boards + TV (6:48), woodwork door frames (6:30) |
-| `uxqjCJBCP_g` | PES University campus tour 2026, blocks (20:07) | **admission atrium: orange-red wall, gold tree, white parapet + dark steel rail, stair down (7:03)**, admission counters (7:30), the Quad with black cone pendants (11:33, 11:57) |
+| `uxqjCJBCP_g` | PES University campus tour titled 2026, blocks (20:07); April 2025 or older, same video as `tour.mp4` | **admission atrium: orange-red wall, gold tree, white parapet + dark steel rail, stair down (7:03)**, admission counters (7:30), the Quad with black cone pendants (11:33, 11:57) |
 | `cFQAKKwyeWY` | PES University Bangalore campus tour 2026 (12:11) | ramp landing, founders' statue, terracotta porte-cochère canopy (2:39, 2:51), L1 plaza with timber columns (9:15) |
 | `ZyeLAVjgiYk` | PES University 2024 full campus tour (27:52) | porte-cochère + planter band + drive-through from the ramp (10:39), PES Society entrance (11:00), **Quad checkerboard floor and single planter row (12:27)**, gallery corridor (17:27) |
 | `HH4ZEc_M1dE` | PES University library walkthrough (6:30) | library floors (not modelled) |

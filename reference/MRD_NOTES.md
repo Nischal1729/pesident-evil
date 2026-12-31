@@ -8,7 +8,7 @@ Code: `src/world/mrd.ts`, `src/world/oat.ts`, MRD wings in `src/world/layout.ts`
 
 | Video (reference/video/) | Date | What it shows |
 |---|---|---|
-| `tour.mp4` ("PES University – Campus Tour 2026", uxqjCJBCP_g) | 2026 | MRD east entrance 3:12–4:10, atrium 4:10–5:28, OAT from the GJBC north colonnade 6:24–6:56 |
+| `tour.mp4` ("PES University – Campus Tour 2026", uxqjCJBCP_g) | April 2025 or older (encoded 2025-04-05) | MRD east entrance 3:12–4:10, atrium 4:10–5:28, OAT from the GJBC north colonnade 6:24–6:56 |
 | `mrdbe_cWKYL-ruQ_E.mp4` ("Full Campus Tour, Ring Road, in 10 mins", Alemari Ganesha) | 2021-09 | "Block A (MRD Block)" 0:57, "The Amphitheatre" 2:24, "Block BE" 3:00, the 13th floor 5:12 |
 | `mrdbe_SmHnHHxbpaE.mp4` (Nikhil Malankar campus tour) | 2025-09 | starts in the MRD atrium, exits to a road; mostly GJBC interiors |
 | `gjb_tour.mp4` (GJB agent's download, UcDUlC0mBY4) | 2024/25 | 11:56–12:10: the OAT stage, tiers, rainbow rim, terrace and MRD plinth stair |

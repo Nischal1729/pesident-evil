@@ -24,6 +24,7 @@ import { drawSigns, type SignUVs } from './signs';
 import { TreeSystem, type TreeSpecies } from './trees';
 import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
+import { BACK_HOUSES, buildBackGate } from './backGate';
 import { buildFBlock } from './fblock';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildBlockDetails } from './blocks';
@@ -39,7 +40,7 @@ interface OsmData {
 const GX = MAIN_GATE_X;
 /** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−145.7). */
 export const CAMPUS_GROUND: V2[] = [
-  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205],
+  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -112.9], [-82, -112.9], [-82, -110.3], [-95, -110.4], [-133, -110.9], [-181.5, -112.6], [-183, -112.6], [-183, -101.4], [-172, -101.4], [-139, -101.7], [-100, -100.4], [-76, -97.6], [-76, -20], [-72, -16],
   // east side: around the HPC lab / food point, then along the 2-wheeler parking's back wall (layout.ts PARKING.backX) to the gate building
   [-72, 142], [80, 142], [80, 86], [127.8, 62], [154, 12], [154, -30.3], [137.72, -30.3], [137.72, -110.8], [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
 ];
@@ -418,6 +419,7 @@ export class CampusBuilder {
     buildBEShell(shell, this.signs);
     buildTransformerYard(this.kit, this.signs);
     buildFBlock(shell, this.signs);
+    buildBackGate(shell, this.signs);
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)
     buildBlockDetails(this.kit); // IT-Block parapet merlons, food court colonnade
     // (the MRD atrium skylight lantern, MRD_DRUM, sits on the atrium roof and is built with the interior in mrd.ts)
@@ -426,6 +428,7 @@ export class CampusBuilder {
     const palette = ['#f2f2ee', '#e9d38c', '#5fc18e', '#9ccfe0', '#e39a7e', '#f4c7c3', '#fbfaf5', '#f5e3bd', '#dccbe9', '#f4efe2', '#e4e4e4', '#b9dcc4'].map((h) => new THREE.Color(h));
     const orrDist = (x: number, z: number) => Math.abs((x - ORR.origin[0]) * ORR_NORMAL[0] + (z - ORR.origin[1]) * ORR_NORMAL[1]);
     for (const h of (osm as OsmData).buildings) {
+      if (h.id === 199314274) continue; // the lab complex by the back gate: backGate.ts
       const c = polyCentroid(h.pts);
       if (pointInPoly(c[0], c[1], CAMPUS_GROUND)) continue;
       if (h.pts.some(([x, z]) => orrDist(x, z) < Math.abs(ORR.serviceOffset) + ORR.serviceWidth / 2 + 2)) continue;
@@ -433,13 +436,13 @@ export class CampusBuilder {
       // keep the gate forecourt clear
       if (c[0] > GX - 2 && c[0] < 222 && c[1] > -152 && c[1] < -118) continue;
       const floorH = 3.1;
-      const levels = h.levels;
+      const fix = BACK_HOUSES[h.id], levels = fix?.levels ?? h.levels;
       // collision for every house (quality-independent sim); visuals only within the view distance
       this.collision.addPolygon(h.pts, floorH * levels + 0.9, 'concrete', 'house');
       const dist = Math.hypot(c[0] - 50, c[1] + 40);
       if (dist > this.quality.viewDistance * 0.9) continue;
       const r = rng(h.seed);
-      const color = palette[Math.floor(r() * palette.length)];
+      const pick = palette[Math.floor(r() * palette.length)], color = fix ? new THREE.Color(fix.color) : pick;
       extrudeBuilding(h.pts, { base: 0, height: floorH * levels, floorH, floors: levels, seed: h.seed % 997, parapet: 0.9, color }, houseFacades.get('house', c[0], c[1]), houseRoofs.get('roofHouse', c[0], c[1]));
       if (levels >= 2 && r() < 0.8) roofClutter(h.pts, floorH * levels, h.seed, { tanks: 1 + Math.floor(r() * 2) }, tanks, solar, cabins.get('cabin', c[0], c[1]), color.clone().multiplyScalar(0.95));
     }
@@ -530,9 +533,14 @@ export class CampusBuilder {
           this.collision.addSegment(a, b, 0.4, w.height + 0.2, 'metal', 'wall');
           continue;
         }
+        if (w.kind === 'fence') { // chain-link, drawn by its owner (backGate.ts)
+          for (let k = 0, n = Math.max(1, Math.ceil(len / 3)); k < n; k++) this.collision.addSegment([a[0] + (dx * k) / n, a[1] + (dz * k) / n], [a[0] + (dx * (k + 1)) / n, a[1] + (dz * (k + 1)) / n], 0.3, w.height + 0.2, 'metal', 'wall');
+          continue;
+        }
         const buf = w.kind === 'stone' ? stone : w.kind === 'hoarding' ? hoard : plaster;
         const th = w.kind === 'hoarding' ? 0.12 : 0.45;
-        buf.box(cx, w.height / 2, cz, len + th, w.height, th, rot, undefined, w.kind === 'stone' ? 0.5 : 0.33);
+        if (w.tint) this.kit.segBox('white', a, b, 0, w.height, th, col(w.tint), 0, 0, 0.33);
+        else buf.box(cx, w.height / 2, cz, len + th, w.height, th, rot, undefined, w.kind === 'stone' ? 0.5 : 0.33);
         if (w.kind !== 'hoarding') coping.box(cx, w.height + 0.06, cz, len + 0.6, 0.12, 0.6, rot, undefined, 0.5);
         // collision in ≤ 3 m pieces, so each piece stands at the ground height where it is (src/world/terrain.ts lifts
         // prisms by their centre, and the Ring Road wall steps down where the raised PES Lawn ends)

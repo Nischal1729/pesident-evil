@@ -37,7 +37,7 @@ columns, not a full-height block; the 10th-floor balcony band and the top cornic
 |---|---|---|
 | `mrdbe_cWKYL-ruQ_E.mp4` | 2021-09 | 2:50–3:30 east face, walkway, drive under the portico, entrance, food point; 3:30–6:00 lobby, atrium with floating timber stairs, CSE classrooms, design floors, 11th-floor map (4:58), mechanical horse, 13th floor |
 | `mrdbe_rYvZomXiFkI.mp4` ("PES UNIVERSITY BE BLOCK TOUR") | 2023-08 | 0:41–2:40 entrance crowd, glass wall + logo, food point; lobby (frieze, orange wall, lifts + TV); CSE corridors (orange room plates, red department sign, TVs), lift lobbies (granite), atrium stairs, wave relief wall, hanging TVs, Formula-student cars |
-| `tour.mp4` | 2026 | tower + skybridges from GJBC (1332–1406), skyline from the east (0002, 1928) |
+| `tour.mp4` | April 2025 or older (encoded 2025-04-05) | tower + skybridges from GJBC (1332–1406), skyline from the east (0002, 1928) |
 | `mrdbe_SmHnHHxbpaE.mp4` | 2025 | GJBC tour (no BE block content) |
 | `be_UOVuw2QUp6g.mp4` ("ECE Branch Tour", Vaibhaw Siddharth) | 2023-06 | 0:52–5:40 food point, portico, entrance, lobby (frieze, lifts + TV), the ECE department sign, a gallery with a "Carpe Diem" quote wall |
 | `gjbx_ZyeLAVjgiYk.mp4` ("PES University 2024 full campus tour") | 2024-03 | 8:08–8:44 lobby lift bank under the frieze, entrance at dusk, stalls under the portico; 11:44–11:48 both skybridges |
