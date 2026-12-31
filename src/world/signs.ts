@@ -33,11 +33,11 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 
 export interface SignUVs {
   gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; gateBanner: UV;
-  pesBridge: UV; bblockCrest: UV; mrdCanopy: UV; pesSociety: UV; porteBanner: UV;
+  pesPanel: UV; mcaSign: UV; wheel: UV; bblockCrest: UV; pesSociety: UV; porteBanner: UV;
   quadBanner: UV[]; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
-  beLogo: UV; pinkGranite: UV; foodPoint: UV; oatMural: UV;
+  beLogo: UV; pinkGranite: UV; oatMural: UV;
   /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–06. */
   acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV;
   /** West half of the campus (signsWest.ts). */
@@ -79,12 +79,22 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.fillStyle = '#1f2b45'; g.font = `700 14px ${SANS}`; g.fillText('ALL ARE CORDIALLY INVITED', w / 2, h - 16);
   });
   // PES signboard skybridge (east face)
-  const pesBridge = A.add(1024, 200, (g, w, h) => {
-    g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, w, h);
-    drawPesLogo(g, w * 0.36, h / 2, 64);
-    g.fillStyle = '#1f2b45'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.font = `800 104px ${SANS}`; g.fillText('PES', w * 0.36 + 84, h / 2 - 12);
-    g.font = `600 30px ${SANS}`; g.fillText('UNIVERSITY', w * 0.36 + 90, h / 2 + 52);
+  const pesPanel = A.add(420, 142, (g, w, h) => {
+    g.fillStyle = '#eceae5'; g.fillRect(0, 0, w, h);
+    drawPesLogo(g, 78, h / 2, 60);
+    g.fillStyle = '#1f2b45'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `800 118px ${SANS}`; g.fillText('PES', 156, h / 2 + 5);
+  });
+  // theatre side: plate over the ground-floor door
+  const mcaSign = A.add(300, 122, (g, w, h) => {
+    g.fillStyle = '#33262d'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d9d3d0'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `600 27px ${SANS}`;
+    ['MASTER OF', 'COMPUTER', 'APPLICATIONS'].forEach((t, k) => g.fillText(t, 18, 28 + k * 33));
+  });
+  // twenty-four spoke wheel cut into the stone at the corner of the terraces
+  const wheel = A.add(128, 128, (g, w, h) => {
+    g.fillStyle = '#6f7576'; g.fillRect(0, 0, w, h); g.strokeStyle = '#aeb3b3'; g.translate(w / 2, h / 2);
+    g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 54, 0, Math.PI * 2); g.stroke(); g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 2; for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * 11, Math.sin(a) * 11); g.lineTo(Math.cos(a) * 52, Math.sin(a) * 52); g.stroke(); }
   });
   // B-Block crest-tower roof sign
   const bblockCrest = A.add(512, 170, (g, w, h) => {
@@ -97,14 +107,6 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.font = `700 26px ${SANS}`; g.fillText('UNIVERSITY', 174, h / 2 + 56);
   });
   // MRD navy canopy fascia
-  const mrdCanopy = A.add(1536, 72, (g, w, h) => {
-    g.fillStyle = '#1f2b45'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#c9ced6'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `600 22px ${KN}`; g.fillText('ಡಾ. ಎಂ.ಆರ್. ದೊರೆಸ್ವಾಮಿ', w * 0.12, h / 2);
-    fitText(g, 'DR. M.R. DORESWAMY   SILVER JUBILEE COMPLEX', w * 0.62, 40, '700', SANS);
-    g.fillText('DR. M.R. DORESWAMY   SILVER JUBILEE COMPLEX', w * 0.55, h / 2 + 2);
-    g.font = `600 22px ${KN}`; g.fillText('ರಜತ ಮಹೋತ್ಸವ ಸಂಕೀರ್ಣ', w * 0.92, h / 2);
-  });
   // covered plaza: PEOPLES EDUCATION SOCIETY (red letters on white fascia)
   const pesSociety = A.add(1024, 96, (g, w, h) => {
     g.fillStyle = '#f6f5f1'; g.fillRect(0, 0, w, h);
@@ -170,14 +172,6 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     }
   });
   // PES food point plate (red with white text) in front of the BE block
-  const foodPoint = A.add(512, 96, (g, w, h) => {
-    g.fillStyle = '#c1261c'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ffffff'; g.fillRect(0, 6, w, 3); g.fillRect(0, h - 9, w, 3);
-    drawPesLogo(g, 52, h / 2, 30, '#ffffff');
-    g.textAlign = 'left'; g.textBaseline = 'middle';
-    fitText(g, 'PES FOOD POINT', w - 110, 52, '800', SANS);
-    g.fillText('PES FOOD POINT', 96, h / 2 + 2);
-  });
   // Open Air Theatre stage mural: bold abstract fish / leaf shapes in hot colours on navy
   const oatMural = A.add(512, 256, (g, w, h) => {
     g.fillStyle = '#23305a'; g.fillRect(0, 0, w, h);
@@ -256,5 +250,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   }
   const west = drawWestSigns(A);
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, foodPoint, oatMural, acPanel, acPlate, acSign, acNum, acBoard, west };
+  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesPanel, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, acPanel, acPlate, acSign, acNum, acBoard, west };
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GeoBuffer, InteriorKit, PlanFrame } from './buildings';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { chairAt } from './dressing/furniture';
-import { BUILDINGS, MRD_DRUM, MRD_FRAME, MRD_LV, mrdOctagon, type V2 } from './layout';
+import { BUILDINGS, MRD_DRUM, MRD_FRAME, MRD_FRONT, MRD_LV, mrdOctagon, type V2 } from './layout';
 
 /**
  * Enterable interior of the Prof. MRD Block (reference/MRD_NOTES.md §5; campus tour 2026 4:10–5:28, 2021 tour 0:57,
@@ -185,6 +185,9 @@ export function buildMrdInterior(kit: WorldKit): void {
   // end walls with the photo mosaics (north: PES UNIVERSITY letters, south: the compass emblem)
   fwall(k, 'plaster', 12.3, 0, 12.5, 8.8, F0, U1, CREAM);
   fwall(k, 'plaster', -12.7, 0, -12.5, 8.8, F0, U1, CREAM);
+  // the towers stand in front of the lobby's ends: solid wall either side of the portal
+  fwall(k, 'plaster', MRD_FRONT.portal - 0.3, 0.02, 12.3, 0.2, F0, U1, CREAM);
+  fwall(k, 'plaster', -12.5, 0.02, -MRD_FRONT.portal + 0.3, 0.2, F0, U1, CREAM);
   const nL: V2 = [-F.u[0], -F.u[1]], nR: V2 = [F.u[0], F.u[1]];
   {
     const pn = F.at(12.28, 4.4), ps = F.at(-12.48, 4.4);
@@ -325,10 +328,10 @@ export function buildMrdInterior(kit: WorldKit): void {
   edgeRun([[sw.s1, sw.t0], [sw.s1, sw.t1]], U1, F1, false);
   edgeRun([[sw.s0, sw.t0], [sw.s1, sw.t0]], U1, F1, false);
   // parapets round the void (1st floor walkable; upper floors visual) + the round white columns at the void corners
-  for (const y of [F1, L.f2, L.f3, L.f4]) parapetRun(k, C, oct5, y, true, y === F1);
+  for (const y of [F1, L.f2, L.f3]) parapetRun(k, C, oct5, y, true, y === F1);
   for (const p of oct5) column(k, p[0], p[1], F0, L.roofU, 0.34, true);
-  // upper galleries (2nd–4th floor): ring minus void slabs, visual + ceilings (not reachable)
-  for (const [top, und] of [[L.f2, L.u2], [L.f3, L.u3], [L.f4, L.u4]] as V2[]) {
+  // upper galleries (2nd and 3rd floor): ring minus void slabs, visual + ceilings (not reachable)
+  for (const [top, und] of [[L.f2, L.u2], [L.f3, L.u3]] as V2[]) {
     for (let i = 0; i < 8; i++) {
       const p = [ring[i], ring[(i + 1) % 8], oct5[(i + 1) % 8], oct5[i]];
       C.addPolygon(F.poly(p), top - und, 'concrete', 'mrd:gallery', und);
@@ -442,14 +445,14 @@ export function buildMrdInterior(kit: WorldKit): void {
     k.flight(-18.4, U2 - 0.03, 20.5, 1.2, 0.6);
     // the façade round the door + the 1st-floor window (outer face flush with the extruded wings either side)
     const doorA: [number, number, number, number] = [0.42, 2.62, 0, 2.75], win: [number, number, number, number] = [0.6, 2.4, F1 + 0.9, F1 + 2.5];
-    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], 0, F0 + 1.2, 0.3, col('#efe7d6'), [doorA], 'mrd:wall', 1);
-    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], F0 + 1.2, U2, 0.3, col('#efe7d6'), [win], 'mrd:wall', 1);
+    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], 0, F0 + 1.2, 0.3, col('#dedbd5').multiplyScalar(1.3), [doorA], 'mrd:wall', 1);
+    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], F0 + 1.2, U2, 0.3, col('#dedbd5').multiplyScalar(1.3), [win], 'mrd:wall', 1);
     // door frame, glass leaves parked open, navy canopy on the outside, window frame + glass
     const along = (d: number, o: number): V2 => { const a = F.at(...fa), b = F.at(...fb), l = Math.hypot(b[0] - a[0], b[1] - a[1]); const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; return [a[0] + ux * d + uz * o, a[1] + uz * d - ux * o]; };
     const fr = Math.atan2(-(F.at(...fb)[1] - F.at(...fa)[1]), F.at(...fb)[0] - F.at(...fa)[0]);
     for (const d of [doorA[0], doorA[1]]) { const p = along(d, 0.05); k.box('metal', p[0], 1.4, p[1], 0.1, 2.8, 0.2, fr, col('#2b2f33')); }
     { const p = along((doorA[0] + doorA[1]) / 2, 0.05); k.box('metal', p[0], 2.8, p[1], 2.3, 0.12, 0.2, fr, col('#2b2f33')); }
-    { const p = along((doorA[0] + doorA[1]) / 2, 0.7); kit.box('stone', p[0], 3.05, p[1], 3.0, 0.22, 1.4, fr, NAVY, 0.5); }
+    { const p = along((doorA[0] + doorA[1]) / 2, 0.7); kit.box('stone', p[0], 3.05, p[1], 3.0, 0.22, 1.4, fr, col('#b9bcc2'), 0.5); }
     for (const d of [win[0], (win[0] + win[1]) / 2, win[1]]) { const p = along(d, 0.02); k.box('metal', p[0], (win[2] + win[3]) / 2, p[1], 0.07, win[3] - win[2], 0.1, fr, BLACK); }
     { const p = along((win[0] + win[1]) / 2, 0.02); k.box('metal', p[0], win[2] + 1.0, p[1], win[1] - win[0], 0.07, 0.1, fr, BLACK); }
     const pa = along(win[0], -0.12), pb = along(win[1], -0.12);
@@ -462,10 +465,10 @@ export function buildMrdInterior(kit: WorldKit): void {
   const far = new THREE.Group();
   {
     const g = new GeoBuffer({ color: true }), pl = new GeoBuffer({ color: true });
-    g.wallQuad(F.at(12.5, -0.12), F.at(-12.7, -0.12), F0, U1, col('#2a343d'), 1, true);
+    g.wallQuad(F.at(MRD_FRONT.portal, -0.12), F.at(-MRD_FRONT.portal, -0.12), F0, U1, col('#2a343d'), 1, true);
     const a = F.at(-20.602, 19.0), b = F.at(-20.95, 22.0), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const at = (d: number): V2 => [a[0] + ((b[0] - a[0]) * d) / len, a[1] + ((b[1] - a[1]) * d) / len];
-    const plaster = col('#efe7d6'), door = col('#1c2024'), glass = col('#2a343d');
+    const plaster = col('#dedbd5').multiplyScalar(1.3), door = col('#1c2024'), glass = col('#2a343d');
     const [d0, d1, dTop] = [0.42, 2.62, 2.75], [w0, w1, wy0, wy1] = [0.6, 2.4, F1 + 0.9, F1 + 2.5]; // as the near wall
     const rect = (buf: GeoBuffer, x0: number, x1: number, y0: number, y1: number, c: THREE.Color) => buf.wallQuad(at(x0), at(x1), y0, y1, c, 1, true);
     rect(pl, 0, d0, 0, dTop, plaster); rect(g, d0, d1, 0, dTop, door); rect(pl, d1, len, 0, dTop, plaster);
@@ -487,34 +490,21 @@ export function buildMrdInterior(kit: WorldKit): void {
   buildMrdAuditorium(kit);
 }
 
-/** The east entrance glazing: see-through panes (interior LOD) between black mullions, with two open doorways. */
+/** The east portal (tour March 2026, 3:10): frameless panes between thin dark mullions, with two open doorways. */
 export function mrdGlazing(kit: WorldKit): { doors: V2[] } {
   const { f0: F0, u1: U1 } = L;
-  const tg = -0.12; // glass plane just outside the curtain-wall face
+  const tg = -0.12, PW = MRD_FRONT.portal - 0.3; // glass plane just outside the façade line; half width inside the frame
   const doors: V2[] = [[-1.2, 1.2], [5.2, 7.6]];
-  const frame = col('#1e2226'), blue = col('#4f6d8c');
-  // blue-grey columns every 3.2 m (key 0332) and stone end piers closing the face under the extruded block
-  // (both solid: the columns stand on the forecourt in front of the glazing line, the piers straddle the face)
-  for (const s of [-11.2, -8.0, -4.8, -1.6, 1.6, 4.8, 8.0, 11.2]) {
-    const p = F.at(s, tg - 0.2);
-    kit.box('stone', p[0], (F0 + U1) / 2, p[1], 0.52, U1 - F0, 0.46, F.rot, blue, 0.5);
-    kit.collision.addPolygon(R(s - 0.26, tg - 0.43, s + 0.26, tg + 0.03), U1 - F0, 'concrete', 'column', F0);
-  }
-  for (const [s0, s1] of [[-13.2, -12.7], [12.5, 13.2]] as V2[]) {
-    const p = F.at((s0 + s1) / 2, -0.1);
-    kit.box('stone', p[0], (U1 + 0.4) / 2, p[1], s1 - s0, U1 + 0.4, 0.4, F.rot, col('#c8b89e'), 0.5);
-    kit.collision.addPolygon(R(s0, -0.3, s1, 0.1), U1 + 0.4, 'concrete', 'column');
-  }
-  // mullions, transoms and the navy spandrel over the glazing
+  const frame = col('#1e2226');
   const runs: V2[] = [];
-  let a = -12.7;
+  let a = -PW;
   for (const [d0, d1] of doors) { runs.push([a, d0]); a = d1; }
-  runs.push([a, 12.5]);
+  runs.push([a, PW]);
   const mb = kit.buf('metal', F.origin[0], F.origin[1]);
   for (const [r0, r1] of runs) {
-    const n = Math.max(1, Math.round((r1 - r0) / 1.07));
-    for (let i = 0; i <= n; i++) { const s = r0 + ((r1 - r0) * i) / n, p = F.at(s, tg); mb.box(p[0], (F0 + U1) / 2, p[1], 0.07, U1 - F0, 0.12, F.rot, frame); }
-    for (const y of [F0 + 0.06, F0 + 2.55, F0 + 3.3]) { const p = F.at((r0 + r1) / 2, tg); mb.box(p[0], y, p[1], r1 - r0, 0.08, 0.12, F.rot, frame); }
+    const n = Math.max(1, Math.round((r1 - r0) / 1.35));
+    for (let i = 0; i <= n; i++) { const s = r0 + ((r1 - r0) * i) / n, p = F.at(s, tg); mb.box(p[0], (F0 + U1) / 2, p[1], 0.045, U1 - F0, 0.09, F.rot, frame); }
+    for (const y of [F0 + 0.05]) { const p = F.at((r0 + r1) / 2, tg); mb.box(p[0], y, p[1], r1 - r0, 0.1, 0.1, F.rot, frame); }
     kit.collision.addPolygon(R(r0, tg - 0.08, r1, tg + 0.08), U1 - F0, 'metal', 'glazing', F0);
   }
   for (const [d0, d1] of doors) {
@@ -529,8 +519,6 @@ export function mrdGlazing(kit: WorldKit): { doors: V2[] } {
       for (const y of [F0 + 0.09, F0 + 2.31]) { const q = F.at(sl, 0.55); mb.box(q[0], y, q[1], 0.06, 0.08, 1.1, F.rot, frame); }
     }
   }
-  const sp = F.at(-0.1, tg - 0.05);
-  kit.box('stone', sp[0], U1 + 0.25, sp[1], 25.4, 0.5, 0.3, F.rot, col('#1f2b45'), 0.5);
   return { doors };
 }
 
@@ -538,10 +526,10 @@ export function mrdGlazing(kit: WorldKit): { doors: V2[] } {
 export function mrdGlazingPanes(k: InteriorKit, doors: V2[]): void {
   const { f0: F0, u1: U1 } = L;
   const tg = -0.12;
-  let a = -12.7;
+  let a = -MRD_FRONT.portal + 0.3;
   const runs: V2[] = [];
   for (const [d0, d1] of doors) { runs.push([a, d0]); a = d1; }
-  runs.push([a, 12.5]);
+  runs.push([a, MRD_FRONT.portal - 0.3]);
   for (const [r0, r1] of runs) k.fpane(r0, tg, r1, tg, F0, U1);
   for (const [d0, d1] of doors) {
     k.fpane(d0, tg, d1, tg, F0 + 2.6, U1);

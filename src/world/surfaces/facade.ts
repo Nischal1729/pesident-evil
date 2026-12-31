@@ -79,9 +79,8 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   gjbcCurtain: S({ wall: C('#e6e0d3'), band: C('#3c444c'), frame: C('#2b3138'), glass: C('#2c3843'), bayW: 1.5, curtain: 1, bandH: 0.28, mullions: 0, topBand: 1.0, topColor: C('#e9e3d6'), baseH: 0, litChance: 0.55, dirt: 0.3, glassRough: 0.04, glassMetal: 0.9, reveal: 0.08 }),
   // GJBC NW library tower: white plaster, punched strip windows, granite plinth
   library: S({ wall: C('#dddad1'), band: C('#e8e5de'), frame: C('#2f3a44'), glass: C('#2f3b46'), bayW: 4.2, winW: 0.82, sill: 1.0, winH: 1.55, bandH: 0, mullions: 3, curtain: 0.14, topBand: 1.2, topColor: C('#dad7ce'), panel: [1.4, 4.2], baseH: 4.2, baseMode: 2, baseColor: C('#9c9c9a'), dirt: 0.5, reveal: 0.2, centre: 1 }),
-  // MRD refurb stone wings (SE tower, NE block): mostly blank buff sandstone blocks with sparse black-framed openings, navy
-  // cornice (tour 2026 key frames 0230 / 0316 / 0332: no glass curtain groups on the stone towers)
-  mrd: S({ wall: C('#bfae93'), band: C('#bdae94'), frame: C('#23272b'), glass: C('#34414b'), bayW: 4.2, winW: 0.3, sill: 0.9, winH: 1.6, bandH: 0, mullions: 1, curtain: 0, topBand: 1.6, topColor: C('#1f2b45'), panel: [1.0, 0.5], baseH: 0, baseMode: 0, glassRough: 0.06, glassMetal: 0.55, litChance: 0.35, dirt: 0.55, reveal: 0.22, centre: 1 }),
+  // MRD (2026): smooth light warm-grey render, large dark-framed glazing; windows only where mrdShell.ts puts strips
+  mrd: S({ wall: C('#dedbd5'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.42, reveal: 0.06, centre: 1 }),
   // B-Block: cream render over a three-storey pink-grey stone base. The bays are geometry (beShell.ts): every window
   // strip is one bay whose window (white two-pane slider) fills it; everything else is plain wall
   bblock: S({ wall: C('#ded1bd'), band: C('#d9ccb8'), frame: C('#cfccc4'), glass: C('#6f838f'), bayW: 2.35, winW: 1, sill: 1.26, winH: 1.45, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d8cab4'), baseH: 11.4, baseMode: 2, baseColor: C('#9a8c80'), glassRough: 0.05, glassMetal: 0.7, dirt: 0.5, reveal: 0.1, centre: 1 }),
