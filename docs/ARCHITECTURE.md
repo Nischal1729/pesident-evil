@@ -21,7 +21,7 @@ src/
   net/               co-op: PeerJS transport (Net), wire format (protocol, snapshot), session logic (Coop)
 public/
   models/characters/ GLBs from tools/blender/characters.py
-  models/weapons/    GLBs from tools/blender/weapons.py
+  models/weapons/    GLBs from tools/weapons (Blender, headless)
   models/props/      GLBs from tools/props/build.py (baked atlases, `_lod` variants)
   textures/          CC0 PBR sets from Poly Haven (1k jpg: diff.jpg, nor.jpg (OpenGL), arm.jpg (AO/Rough/Metal))
 tools/blender/       Blender Python generators (run headless), each writes GLBs + preview PNGs
@@ -210,3 +210,24 @@ audio.say(line: string, opts?: { voice?: 'male'|'female'; position?: Vector3 }) 
   with `base` = the ceiling, or a walls-only `shell`. The rooms are one distance-culled LOD per building (shared kit
   materials, no lights), and walls and slabs cast shadows so sunlight doesn't leak in. Floors, slabs and walls are
   prisms with a `base`, stairs are `addRamp`. Examples: `mrdInterior.ts`, `admissionHall.ts`, `gjb/interiors.ts`.
+
+## Combat effects (`src/render/Fx.ts`, `src/render/fx/`)
+
+Everything is spawned into preallocated ring buffers and moves in vertex shaders; `Fx.update` uploads only new slots. At most
+7 draw calls, each hidden while empty:
+
+| layer | what |
+|---|---|
+| `DecalLayer` | bullet marks, blood, scorch (relief and drying in the shader) |
+| `AreaLayer` | floor patches: acid, burning fuel, shock and heal rings |
+| `LightLayer` | light of flashes, fires and blasts, drawn as volumes over the depth buffer. No THREE lights are used, so idle effects cost nothing |
+| `ParticleLayer` x3 | long-lived volumes, lit particles, glowing particles; one shader, soft against the scene depth (`DepthGrab`) |
+| `ChunkLayer` | solid bits: cases, chips, glass, gore, bolts; bounces solved on the GPU |
+
+- Flipbooks (explosion, fire, smoke, blood) are simulated by `tools/fx/sim.py` and `blood.py` (numpy / scipy) and packed by
+  `tools/fx/atlas.py` into `public/textures/fx/flip.webp` (`flip_low.webp` on low and medium).
+- `fx.probe = world.collision` lets blood, cases and drops find the real floor and the wall behind a target. Without it heights
+  are estimated from the hit point.
+- `fire`, `gas`, `acidPool`, `embers` and `smokeColumn(id, pos, height)` run until `clearArea(id)`.
+- Check: `node tools/test/run.mjs tools/test/fx.mjs --size 1600x900 --out media/shots/fx [--tod 1] [--only fire,gas] [--perf 1]`,
+  or `fx-test.html` by hand.

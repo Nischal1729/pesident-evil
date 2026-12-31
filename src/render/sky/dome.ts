@@ -102,7 +102,7 @@ void main() {
   // the haze layer the geometry sits in, out to the horizon
   vec3 h = vec3( d.x, e, d.z );
   float tau = atmTau( h * 9000.0, uCamAlt ) + uAtm[ 4 ].z * 3000.0 * exp( -e * 16.0 );
-  float a = max( 1.0 - exp( -tau ), smoothstep( 0.0, -0.02, d.y ) );
+  float a = max( 1.0 - exp( -tau ), d.y > 0.0 ? exp( -d.y * 45.0 ) : 1.0 ); // the far ground has the same colour at the horizon
   col = mix( col, atmColor( h, 9000.0 ), a );
   o = vec4( col, 1.0 );
 }`;

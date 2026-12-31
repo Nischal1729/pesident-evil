@@ -67,6 +67,7 @@ export class Hud {
   private vignette = el('div', 'hud-vignette');
   private bossBar = el('div', 'hud-boss');
   private bossLag = 1;
+  private rule = el('div', 'hud-rule');
   private down = el('div', 'hud-down');
   private reload = el('div', 'hud-reload');
   private fps = el('div', 'hud-fps');
@@ -92,7 +93,7 @@ export class Hud {
   constructor(parent: HTMLElement) {
     this.root.append(
       this.vignette, this.damageLayer, this.markers, this.plates, this.tracker, this.msgs, this.banner, this.cross, this.hitmark, this.reload, this.chain,
-      this.prompt, this.bossBar, this.down, this.popups, this.squad, this.fps, this.sub, this.paper, this.card,
+      this.prompt, this.bossBar, this.rule, this.down, this.popups, this.squad, this.fps, this.sub, this.paper, this.card,
     );
     this.squad.append(this.board);
     this.prompt.append(this.promptKey, this.promptTxt);
@@ -117,6 +118,8 @@ export class Hud {
     this.root.style.display = 'none';
   }
 
+  /** the element cutscenes blank out */
+  get element(): HTMLElement { return this.root; }
   show(v: boolean): void { this.root.style.display = v ? '' : 'none'; if (!v) this.closeNote(); }
 
   attach(world: World): void {
@@ -264,6 +267,12 @@ export class Hud {
       (bar.firstChild as HTMLElement).style.transform = `scaleX(${this.bossLag})`;
       (bar.lastChild as HTMLElement).style.transform = `scaleX(${f})`;
     }
+    const rule = b?.rule;
+    this.rule.classList.toggle('on', !!rule);
+    if (rule) {
+      set(this.rule, `<b>${esc(rule.text)}</b><i></i>`);
+      (this.rule.lastChild as HTMLElement).style.transform = `scaleX(${Math.max(0, Math.min(1, (rule.until - world.time) / (rule.until - rule.from))).toFixed(3)})`;
+    }
     if (p.downed) {
       show(this.down, true);
       const helped = p.reviveProgress > 0.01;
@@ -312,6 +321,12 @@ export class Hud {
       const g = world.gates.find((q) => q.id === 'main');
       const gate = g && s.chapter === 1 && !g.broken && world.time - g.lastHitT < 6 ? `<div class="ob"><b>Main gate</b><div class="pr bad"><i style="width:${Math.round((g.hp / g.maxHp) * 100)}%"></i></div></div>` : '';
       html = s.objectives.map((o, i) => ob(o, i === 0 && !o.optional)).join('') + gate;
+    }
+    // where class is, and when the bell sends them to the next one
+    const bell = s.bell;
+    if (bell) {
+      const left = Math.max(0, bell.until - world.time), since = world.time - bell.rang;
+      html += `<div class="hud-bell ${since < 6 && bell.n > 1 ? 'rang' : left < 12 ? 'soon' : ''}"><b>Period ${bell.n}: they are in ${esc(bell.zone)}</b><span>${left > 900 ? 'The bell is off' : `Bell in ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}, then ${esc(bell.next)}`}</span></div>`;
     }
     set(this.tracker, html);
   }

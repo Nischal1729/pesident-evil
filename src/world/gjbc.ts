@@ -257,7 +257,7 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
   const lamps = kit.instSet('coneLamp', () => {
     const g = new THREE.ConeGeometry(0.26, 0.5, 9, 1, true).translate(0, -0.25, 0);
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, emissive: new THREE.Color(1, 0.85, 0.62), emissiveIntensity: 0 });
-    kit.updatables.push(() => { m.emissiveIntensity = 0.1 + worldUniforms.uNight.value * 1.4; });
+    kit.updatables.push(() => { m.emissiveIntensity = (0.1 + worldUniforms.uNight.value * 1.4) * worldUniforms.uPower.value; });
     return { geo: g, mat: m, cast: false, colored: true };
   });
   const white = col('#f2eee6'), tan = col('#b07a45');

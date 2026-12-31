@@ -39,6 +39,8 @@ export interface GameEvents {
   rattle: { playerId: number; strength: number };
   /** play a story line and show its subtitle (campaign/script.ts) */
   voice: { id: string };
+  /** the college bell: the infected walk to `zone` (n counts the periods; 0 = the long bell that ends an exam) */
+  bell: { n: number; zone: string };
   chapter: { n: number; title: string; sub: string };
   objective: { id: string; title: string; state: 'new' | 'done' };
   /** a thing was used, opened or collected */

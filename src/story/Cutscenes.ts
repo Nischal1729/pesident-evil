@@ -1,0 +1,231 @@
+import * as THREE from 'three';
+import type { Assets } from '../core/Assets';
+import type { CharacterManager } from '../render/Characters';
+import type { GlbCharacterLibrary } from '../render/GlbCharacters';
+import type { Post } from '../render/Post';
+import type { Body } from '../render/chars/bodies';
+import { sample, type Clip } from '../render/chars/clips';
+import { B } from '../render/chars/rig';
+import { CharView, type CharContext, type Skin } from '../render/chars/view';
+import type { Actor, Look, Zombie } from '../sim/actors';
+import { SCENES, type CastDef, type PropDef, type SceneDef, type ShotDef } from '../sim/campaign/scenes';
+import type { World } from '../sim/World';
+import type { Sky } from '../world/Sky';
+import { loadKit, sharedMaterials, type Kit, type SharedMats } from '../world/dressing/kit';
+import type { StoryOverlay } from './overlay';
+
+const LOOKS: Record<string, Look> = {
+  rahul: { body: 'male', skin: '#8d5a3b', hair: '#1f1712', shirt: '#2f5d9b', pants: '#2b3a55', shoes: '#222222', accessory: '#2d59a8', seed: 21 } as Look,
+  ananya: { body: 'female', skin: '#b77b52', hair: '#0e0c0b', shirt: '#b3261e', pants: '#f0e6d2', shoes: '#6b4a2e', accessory: '#2d59a8', seed: 33 } as Look,
+  meera: { body: 'female', skin: '#a36a45', hair: '#0e0c0b', shirt: '#d9b04a', pants: '#2d2d30', shoes: '#222222', seed: 83 } as Look,
+};
+const SKINS = ['#8d5a3b', '#a36a45', '#c68e62', '#6b3f28', '#b77b52'];
+const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
+const ease = (u: number): number => u * 0.45 + u * u * (3 - 2 * u) * 0.55; // a dolly: starts and stops softly
+
+/** A body that plays clips and walks a line: nobody home, no AI. */
+export class ActorView extends CharView {
+  hand = new THREE.Vector3();
+  constructor(readonly def: CastDef, body: Body, ctx: CharContext, height: number, skin: Skin, id: number) {
+    const v = (): THREE.Vector3 => new THREE.Vector3();
+    super({ id, pos: v(), prev: v(), vel: v(), yaw: 0, prevYaw: 0, scale: 1 } as unknown as Actor, body, ctx, height, skin);
+  }
+
+  private clip(name: string): Clip | undefined { return this.ctx.clips.map.get(name) ?? this.ctx.clips.map.get(this.body.female ? 'idleF' : 'idleM'); }
+
+  /** Pose `t` seconds into the shot. */
+  at(t: number, camPos: THREE.Vector3): void {
+    const d = this.def, a = this.actor, F = this.body.female ? 'F' : 'M';
+    let x = d.at[0], z = d.at[2], yaw = d.yaw ?? 0, went = 0, walking = false;
+    if (d.to) {
+      const dx = d.to[0] - x, dz = d.to[2] - z, len = Math.hypot(dx, dz) || 1, s = Math.min(len, (d.speed ?? 1.3) * t);
+      x += (dx / len) * s; z += (dz / len) * s;
+      yaw = Math.atan2(dx, dz); went = s; walking = s < len;
+    }
+    const y = this.ctx.ground(x, z, d.at[1] + 0.9);
+    a.pos.set(x, Number.isFinite(y) ? y : d.at[1], z);
+    a.prev.copy(a.pos);
+    a.yaw = a.prevYaw = yaw - Math.PI;
+    this.place(1, camPos);
+    const p = this.pose, t0 = d.t0 ?? 0;
+    p.reset();
+    if (walking) {
+      const c = this.clip(d.clip ?? `walk${F}`);
+      if (c) sample(p, c, (went / (Math.max(0.3, c.speed) * this.scale)) + t0, 1, 0.895);
+    } else {
+      const c = this.clip(d.to ? `idle${F}` : d.clip ?? `idle${F}`), b = this.clip(d.before ?? `idle${F}`);
+      if (c?.loop || !d.clip || d.to) { if (c) sample(p, c, t + t0, 1, 0.895); }
+      else { // a clip that plays once, starting at t0, blended in from what came before
+        const k = clamp01((t - t0) / 0.35);
+        if (b && k < 1) sample(p, b, t, 1, 0.895);
+        if (c && k > 0) sample(p, c, t - t0, k, 0.895);
+      }
+    }
+    // a drink held at the chest
+    if (d.can && !walking) { p.turn(B.RArm, -0.35, 0, 0.1); p.turn(B.RFore, -1.25, 0.2, 0); }
+    this.fk();
+    this.write();
+    if (d.can) {
+      const j = B.RHand * 3, P = p.P, s = this.scale, c = Math.cos(yaw), sn = Math.sin(yaw);
+      this.hand.set(a.pos.x + (c * P[j] + sn * P[j + 2]) * s, a.pos.y + P[j + 1] * s, a.pos.z + (-sn * P[j] + c * P[j + 2]) * s);
+    }
+  }
+  protected animate(): void { /* posed by at() */ }
+}
+
+/** Draws the scene the simulation says is on (World.shared.scene): camera, extra cast, props, time of day, overlay. */
+export class Cutscenes {
+  private id = '';
+  private t0 = 0;
+  private def: SceneDef | null = null;
+  private index = -1;
+  private cast: ActorView[] = [];
+  private cans: THREE.Object3D[] = [];
+  private props = new THREE.Group();
+  private kits = new Map<string, Kit>();
+  private mats: SharedMats | null = null;
+  private fov = 0;
+  private ids = -1000;
+  private look = new THREE.Vector3();
+  shot: ShotDef | null = null;
+  private u = 0;
+  private shotT = 0;
+
+  constructor(private d: { scene: THREE.Scene; assets: Assets; lib: GlbCharacterLibrary | null; chars: CharacterManager; sky: Sky; post: Post; overlay: StoryOverlay }) {
+    this.props.name = 'cutscene';
+    d.scene.add(this.props);
+  }
+
+  /** Have the props ready before the first scene. */
+  async preload(): Promise<void> {
+    this.mats = await sharedMaterials(this.d.assets);
+    for (const k of ['dress', 'room', 'obj'] as const) { const kit = await loadKit(this.d.assets, k); if (kit) this.kits.set(k, kit); }
+  }
+
+  get active(): boolean { return !!this.shot; }
+  /** Where the picture is about (shadows and lights follow it). */
+  get target(): THREE.Vector3 { return this.look; }
+  tod(t: number): number { return this.shot?.tod ?? t; }
+
+  /** Before the characters are drawn: which shot, who is in it, where they are. */
+  prepare(w: World, dt: number, camPos: THREE.Vector3): void {
+    const s = w.shared.scene;
+    if (!s || !SCENES[s.id]) { if (this.def) this.end(); return; }
+    if (this.id !== s.id || this.t0 !== s.t0) { this.end(); this.id = s.id; this.t0 = s.t0; this.def = SCENES[s.id]; }
+    let t = Math.max(0, w.time - s.t0), i = 0;
+    const shots = this.def!.shots;
+    while (i < shots.length - 1 && t >= shots[i].d) t -= shots[i++].d;
+    if (i !== this.index) this.cut(i, w);
+    const sh = this.shot!;
+    this.shotT = t;
+    this.u = clamp01(t / sh.d);
+    for (const a of this.cast) a.at(t, camPos);
+    this.cans.forEach((c, k) => { const a = this.cast.filter((q) => q.def.can)[k]; if (a) c.position.copy(a.hand).y -= 0.03; });
+    this.d.overlay.shot(sh, t, s, w, dt);
+  }
+
+  private cut(i: number, w: World): void {
+    this.clear();
+    this.index = i;
+    const sh = (this.shot = this.def!.shots[i]), { lib, chars } = this.d;
+    chars.hideWorld = !sh.world;
+    this.d.sky.setLook(sh.morning ? 'morning' : null);
+    if (lib?.ready && chars.context) {
+      const ctx: CharContext = { ...chars.context, ground: (x, z, y) => w.collision.groundAt(x, z, y) };
+      (sh.cast ?? []).forEach((c, k) => { const v = this.actor(c, k, ctx); if (v) this.cast.push(v); });
+    }
+    chars.extras = this.cast;
+    for (const p of sh.props ?? []) this.put(p);
+    for (const a of this.cast) if (a.def.can) { const c = this.put({ kit: 'dress', item: 'can', at: [0, 0, 0] }); if (c) this.cans.push(c); }
+  }
+
+  private actor(c: CastDef, k: number, ctx: CharContext): ActorView | null {
+    const lib = this.d.lib!;
+    let body: Body | undefined, skin: Skin, height = 1.75;
+    if (c.body.startsWith('z_')) {
+      body = lib.bodies.get(c.body);
+      if (!body) return null;
+      const z = { type: 'walker', variant: 37 + k * 13 } as Zombie;
+      skin = lib.skinForZombie(z, body);
+      height = body.female ? 1.64 : 1.75;
+      const inf = c.infected ?? 0;
+      skin.infection = inf;
+      if (inf < 0.3) { skin.blood = skin.wound = skin.eyes = skin.grime = 0; skin.skin.set(SKINS[k % SKINS.length]); }
+    } else {
+      const look = LOOKS[c.body] ?? ({ body: c.body === 'f' ? 'female' : 'male', skin: SKINS[(k * 7) % SKINS.length], hair: '#14100e', shirt: c.shirt ?? '#7d8fa3', pants: ['#2b3a55', '#3a3a3a', '#6b6250', '#1f2430'][k % 4], shoes: k % 2 ? '#f2f2f2' : '#222222', seed: k + 1 } as Look);
+      body = lib.bodyForLook(look);
+      skin = lib.skinForLook(look);
+      height = body.female ? 1.62 : 1.75;
+    }
+    return new ActorView(c, body, ctx, height * (0.96 + ((k * 37) % 9) / 100), skin, this.ids--);
+  }
+
+  private put(p: PropDef): THREE.Object3D | null {
+    const kit = this.kits.get(p.kit), it = kit?.items.get(p.item);
+    if (!kit || !it || !this.mats) return null;
+    const g = new THREE.Group();
+    for (const q of it.parts) { const m = new THREE.Mesh(q.geo, q.kind === 'label' ? this.mats.label : kit.plain); m.castShadow = m.receiveShadow = true; g.add(m); }
+    g.position.set(...p.at);
+    g.rotation.set(p.tilt ?? 0, p.yaw ?? 0, 0, 'YXZ');
+    if (p.s) g.scale.setScalar(p.s);
+    this.props.add(g);
+    return g;
+  }
+
+  /** After the player's camera has been worked out: replace it. */
+  camera(cam: THREE.PerspectiveCamera, w: World): void {
+    const sh = this.shot;
+    if (!sh) return;
+    if (!this.fov) this.fov = cam.fov;
+    const a = sh.a, b = sh.b ?? sh.a, k = ease(this.u);
+    const P = (q: [number, number, number], r: [number, number, number], out: THREE.Vector3): THREE.Vector3 => out.set(q[0] + (r[0] - q[0]) * k, q[1] + (r[1] - q[1]) * k, q[2] + (r[2] - q[2]) * k);
+    P(a.p, b.p, cam.position);
+    P(a.l, b.l, this.look);
+    if (sh.rel) { this.relative(sh.rel, w, cam.position); this.relative(sh.rel, w, this.look); }
+    cam.up.set(0, 1, 0);
+    cam.lookAt(this.look);
+    if (sh.shake) {
+      const t = this.shotT, n = (f: number, o: number): number => Math.sin(t * f + o) * 0.6 + Math.sin(t * f * 2.3 + o * 1.7) * 0.4;
+      cam.rotateX(n(2.9, 1) * 0.012 * sh.shake); cam.rotateY(n(2.3, 4) * 0.014 * sh.shake); cam.rotateZ(n(1.7, 2) * 0.01 * sh.shake);
+    }
+    const f = (a.f ?? 45) + ((b.f ?? a.f ?? 45) - (a.f ?? 45)) * k;
+    if (Math.abs(cam.fov - f) > 1e-3) { cam.fov = f; cam.updateProjectionMatrix(); }
+    this.d.post.setDof(sh.focus ?? null, 1.2);
+  }
+
+  private relative(to: 'boss' | 'bus' | 'player', w: World, v: THREE.Vector3): void {
+    let x = 0, y = 0, z = 0, yaw = 0;
+    if (to === 'bus') { x = w.bus.x; y = w.bus.y; z = w.bus.z; yaw = w.bus.yaw; }
+    else {
+      const b = to === 'boss' ? w.zombies.find((q) => q.type === 'proctor') : w.player;
+      if (b) { x = b.pos.x; y = b.pos.y; z = b.pos.z; yaw = b.yaw; }
+    }
+    // x right, y up, z ahead of a body that faces (-sin yaw, -cos yaw)
+    const s = Math.sin(yaw), c = Math.cos(yaw), r = v.x, f = v.z;
+    v.set(x + r * c - f * s, y + v.y, z - r * s - f * c);
+  }
+
+  private clear(): void {
+    for (const a of this.cast) a.dispose();
+    this.cast = [];
+    this.cans = [];
+    this.d.chars.extras = [];
+    this.props.clear();
+  }
+
+  /** Scene over (or the game left): everything back as it was. */
+  end(cam?: THREE.PerspectiveCamera): void {
+    this.clear();
+    this.def = null;
+    this.shot = null;
+    this.index = -1;
+    this.id = '';
+    this.d.chars.hideWorld = false;
+    this.d.sky.setLook(null);
+    this.d.post.setDof(null);
+    this.d.overlay.sceneOff();
+    if (cam) this.restore(cam);
+  }
+  /** The lens the game had before the scene. */
+  restore(cam: THREE.PerspectiveCamera): void { if (this.fov) { cam.fov = this.fov; cam.updateProjectionMatrix(); this.fov = 0; } }
+}

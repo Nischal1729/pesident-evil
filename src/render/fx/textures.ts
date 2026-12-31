@@ -14,7 +14,7 @@ export const PT = {
   SOFT: 0, DROP: 1, STAR_A: 2, STAR_B: 3,
   FLAME_A: 4, FLAME_B: 5, SMOKE_A: 6, SMOKE_B: 7,
   SMOKE_C: 8, CLUMP: 9, CHIP: 10, SPLINTER: 11,
-  CASING: 12, FIRE: 13, MIST: 14, BURST: 15,
+  BEAM: 12, FIRE: 13, MIST: 14, BURST: 15,
 } as const;
 
 export const DT = {
@@ -240,17 +240,11 @@ function splinterFn(seed: number): Px {
   };
 }
 
-const casingFn: Px = (u, v, o) => {
-  const x0 = -0.62, x1 = 0.62, R = 0.2;
-  const cx = Math.max(x0, Math.min(x1, u));
-  const d = hyp(u - cx, v);
-  const a = smooth(R + 0.03, R - 0.01, d);
-  const s = clamp01(v / R);
-  let c = 0.42 + 0.58 * Math.pow(clamp01(1 - Math.abs(s - 0.35) * 1.4), 2.2) + 0.25 * Math.exp(-((s - 0.45) ** 2) * 60);
-  if (u > x1 - 0.06) c *= 0.45; // open mouth
-  if (u < x0 + 0.1 && u > x0 + 0.04) c *= 0.7; // extractor groove
-  o[0] = o[1] = o[2] = clamp01(c);
-  o[3] = a;
+/** A soft ribbon along u (lightning, air streaks): full length, no caps, so segments join. */
+const beamFn: Px = (u, v, o) => {
+  const e = smooth(1.0, 0.86, Math.abs(u));
+  o[0] = o[1] = o[2] = 1;
+  o[3] = e * (0.55 * Math.exp(-v * v * 26) + 0.45 * Math.exp(-v * v * 5)) * smooth(0.98, 0.7, Math.abs(v));
 };
 
 function fireFn(seed: number): Px {
@@ -341,7 +335,7 @@ export function makeParticleAtlas(size = 1024): THREE.DataTexture {
   paintTile(data, size, PT.CLUMP, clumpFn(4));
   paintTile(data, size, PT.CHIP, chipFn(9));
   paintTile(data, size, PT.SPLINTER, splinterFn(6));
-  paintTile(data, size, PT.CASING, casingFn);
+  paintTile(data, size, PT.BEAM, beamFn);
   paintTile(data, size, PT.FIRE, fireFn(8));
   paintTile(data, size, PT.MIST, mistFn(12));
   paintTile(data, size, PT.BURST, burstFn(13));

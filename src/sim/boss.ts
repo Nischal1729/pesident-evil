@@ -7,9 +7,21 @@ import type { World } from './World';
 export const PROCTOR_NAME = 'THE PROCTOR';
 const _spot = { x: 0, y: 0, z: 0 };
 
+/** Hand in an ID card and he moves on. */
+const CARD_RANGE = 3, CHECK_TIME = 2.6;
+/** The rules he calls out in the fight. */
+export const RULES = {
+  silence: { line: 'pr_talk', text: 'NO TALKING: whoever fires is charged', broke: (p: Survivor, since: number) => p.anim.fireT < since },
+  still: { line: 'pr_sit', text: 'REMAIN SEATED: nobody runs', broke: (p: Survivor, _since: number) => Math.hypot(p.vel.x, p.vel.z) > 5.2 },
+} as const;
+type RuleId = keyof typeof RULES;
+
 /**
- * The Proctor. Before the fight he hunts: he turns up out of sight, walks after someone, can be hurt until he staggers
- * and leaves, and comes back later. In the fight he has a real health bar and three phases.
+ * The Proctor. He is still invigilating. Before the fight he hunts: he turns up out of sight and walks after someone; who
+ * runs or shoots near him is guilty, who holds still and has an ID card is checked and left alone. Enough pain sends him off
+ * too. In the fight he has a health bar, three phases, and calls exam rules: keep one and he looks down to write (wide open),
+ * break one and he charges whoever did (straight into a wall, if they are clever). Nothing kills him: he kneels and gets up
+ * again until the exam is ended.
  */
 export class Boss {
   body: Zombie | null = null;
@@ -28,10 +40,20 @@ export class Boss {
   /** the antiserum makes him vulnerable */
   weakened = false;
   onDefeated: (() => void) | null = null;
+  /** he is on his knees: the moment to end the exam */
+  onKneel: ((again: boolean) => void) | null = null;
+  kneeling = false;
+  private kneelT = 0;
+  private checkT = -1;
+  private ruleT = 9;
+  private ruleOk = true;
+  private lastRule: RuleId = 'still';
+  /** what he says (a script line id) */
+  say: ((id: string) => void) | null = null;
 
   constructor(private w: World) {}
 
-  reset(): void { this.despawn(); this.hunting = this.fight = this.weakened = false; this.nextT = 60; this.onDefeated = null; }
+  reset(): void { this.despawn(); this.hunting = this.fight = this.weakened = false; this.nextT = 60; this.onDefeated = null; this.onKneel = null; this.kneeling = false; }
 
   private strength(): number { const n = this.w.players.length; return (0.55 + 0.45 * n) * (0.7 + 0.3 * (this.w.opts.danger ?? 1)); }
 
@@ -53,6 +75,8 @@ export class Boss {
     this.hunting = false;
     this.phase = 0;
     this.leaving = false;
+    this.kneeling = false;
+    this.ruleT = 9;
     const b = w.spawnAt('proctor', x, y, z);
     b.maxHealth = b.health = 15000 * this.strength();
     this.body = b;
@@ -91,6 +115,27 @@ export class Boss {
         f?.();
         return;
       }
+      if (this.kneeling) {
+        this.kneelT -= dt;
+        if (this.kneelT <= 0) { // nobody ended it: he gets up and carries on
+          this.kneeling = false;
+          b.health = b.maxHealth * 0.14;
+          this.act(b, 'scream', 1.6); b.actDone = true;
+          this.say?.('pr_sheet');
+          w.director.horde(Math.round(6 * (0.6 + 0.4 * w.players.length)), b.pos);
+        }
+        return;
+      }
+      if (b.health <= 1.5 && this.phase === 2) {
+        this.kneeling = true;
+        this.kneelT = 22;
+        this.setRule(null);
+        this.act(b, 'stagger', 24);
+        w.events.emit('special', { id: b.id, type: 'proctor', act: 'kneel', position: b.pos.clone() });
+        this.onKneel?.(false);
+        return;
+      }
+      this.updateRule(b, dt);
       const ph = b.health <= b.maxHealth * 0.33 ? 2 : b.health <= b.maxHealth * 0.68 ? 1 : 0;
       if (ph > this.phase) {
         this.phase = ph;
@@ -119,6 +164,81 @@ export class Boss {
     }
   }
 
+  private setRule(r: NonNullable<NonNullable<World['shared']['boss']>['rule']> | null): void { const s = this.w.shared.boss; if (s) { s.rule = r; this.w.touch(); } }
+
+  /** Calls a rule every so often; keeping it is rewarded, breaking it brings him to whoever did. */
+  private updateRule(b: Zombie, dt: number): void {
+    const w = this.w, rule = w.shared.boss?.rule;
+    if (!rule) {
+      this.ruleT -= dt;
+      if (this.ruleT > 0 || b.actT >= 0) return;
+      const id: RuleId = this.lastRule === 'still' ? 'silence' : 'still';
+      this.lastRule = id;
+      this.ruleOk = true;
+      this.say?.(RULES[id].line);
+      this.setRule({ id, text: RULES[id].text, from: w.time + 1.6, until: w.time + 6.4 });
+      return;
+    }
+    if (w.time < rule.from) return;
+    const since = w.time - rule.from;
+    const guilty = w.players.find((p) => p.active && RULES[rule.id].broke(p, since));
+    if (guilty && this.ruleOk && b.actT < 0) {
+      this.ruleOk = false;
+      this.ruleT = 11 - this.phase * 1.5;
+      this.setRule(null);
+      this.say?.('pr_mal');
+      const dx = guilty.pos.x - b.pos.x, dz = guilty.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1;
+      b.targetId = guilty.id; b.retargetT = 3;
+      b.chargeX = dx / d; b.chargeZ = dz / d; b.chargeHit = 0;
+      this.act(b, 'charge', 2.1);
+      w.events.emit('special', { id: b.id, type: 'proctor', act: 'charge', position: b.pos.clone() });
+      return;
+    }
+    if (w.time < rule.until) return;
+    this.ruleT = 12 - this.phase * 1.5;
+    this.setRule(null);
+    if (!this.ruleOk || !w.players.some((p) => p.active)) return;
+    this.say?.('pr_good');
+    this.act(b, 'stagger', 4);
+    for (const p of w.players) if (p.active) w.addPoints(p, 150, 'Rule kept');
+  }
+
+  /** Who holds still and doesn't shoot is a good candidate: he only wants to see a card. */
+  private behaving(p: Survivor): boolean { return p.kind === 'player' && !p.downed && Math.hypot(p.vel.x, p.vel.z) < 4.6 && p.anim.fireT > 3 && p.meleeT < 0; }
+
+  /** Hunting: walk up to somebody who behaves, look at the card, keep it, go. True while he does so. */
+  private inspect(z: Zombie, target: Survivor, dt: number, d: number, level: boolean): boolean {
+    const w = this.w;
+    if (!this.behaving(target)) {
+      if (this.checkT >= 0) { this.checkT = -1; this.slamCd = 0; this.say?.('pr_mal'); }
+      return false;
+    }
+    if (d > CARD_RANGE || !level) { this.slamCd = Math.max(this.slamCd, 0.4); this.chargeCd = Math.max(this.chargeCd, 1); if (this.checkT >= 0 && d > CARD_RANGE + 1.5) this.checkT = -1; return false; }
+    if (this.checkT < 0) { this.checkT = 0; this.say?.('pr_card'); w.events.emit('special', { id: z.id, type: 'proctor', act: 'check', position: z.pos.clone() }); }
+    if (Math.hypot(target.vel.x, target.vel.z) < 0.6) this.checkT += dt;
+    z.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
+    z.yaw = Math.atan2(-(target.pos.x - z.pos.x), -(target.pos.z - z.pos.z));
+    z.anim.speed = 0;
+    if (this.checkT < CHECK_TIME) return true;
+    this.checkT = -1;
+    const n = w.shared.cards[target.id] ?? 0;
+    if (n > 0) {
+      w.shared.cards[target.id] = n - 1;
+      w.touch();
+      this.say?.('pr_ok');
+      this.leaving = true;
+      w.addPoints(target, 250, 'ID checked');
+      w.events.emit('message', { text: `He kept your ID card (${n - 1} left)`, kind: 'good', to: target.id });
+      w.events.emit('special', { id: z.id, type: 'proctor', act: 'retreat', position: z.pos.clone() });
+    } else {
+      this.say?.('pr_nocard');
+      w.events.emit('message', { text: 'No ID card on you. Run!', kind: 'warn', to: target.id });
+      this.act(z, 'slam', 1.55);
+      this.slamCd = 6;
+    }
+    return true;
+  }
+
   private appear(): void {
     const w = this.w;
     const ps = w.players.filter((p) => p.alive);
@@ -142,15 +262,17 @@ export class Boss {
 
   /** Hunting: nothing kills him, but enough pain makes him stagger and go. */
   modifyDamage(z: Zombie, dmg: number, _dir: THREE.Vector3, head: boolean): number {
+    if (this.over) return 0;
     const k = this.weakened ? 1.5 : 1;
     if (this.fight) {
       // the coat takes most of it; reeling (ran into a wall, a grenade at his feet) he is wide open
-      if (z.anim.act === 'scream') return 0;
+      if (z.anim.act === 'scream' || this.kneeling) return 0;
       const d = dmg * k * (z.anim.act === 'stagger' ? 1.7 : head ? 0.42 : 0.5);
       // each phase is played: no single burst skips one
-      const floor = z.maxHealth * [0.68, 0.33, 0][this.phase];
-      return Math.min(d, Math.max(0, z.health - floor) + (this.phase < 2 ? 1 : 1e9));
+      const floor = this.phase < 2 ? z.maxHealth * [0.68, 0.33][this.phase] - 1 : 1;
+      return Math.min(d, Math.max(0, z.health - floor));
     }
+    this.checkT = -1;
     this.poise += dmg * k;
     if (this.poise > 1500 * this.strength() && !this.leaving) {
       for (const p of this.w.players) this.w.addPoints(p, 300, 'Drove him off');
@@ -158,6 +280,25 @@ export class Boss {
     }
     return 0;
   }
+
+  /** The long bell has rung. He lets the papers go and, at last, sits down. */
+  endExam(): void {
+    const b = this.body, w = this.w;
+    if (!b) return;
+    this.fight = this.kneeling = this.hunting = false;
+    b.dormant = true; b.exam = true; b.area = 'exam'; b.actT = -1;
+    b.anim.act = 'sit'; b.anim.actP = -1;
+    b.health = b.maxHealth;
+    this.over = true;
+    this.body = null;
+    w.shared.boss = null;
+    w.touch();
+    const f = this.onDefeated;
+    this.onDefeated = null;
+    f?.();
+  }
+  /** the exam has ended: the seated body is scenery nothing can hurt */
+  over = false;
 
   /** His movement and attacks; true when handled here (else the common chase and swipe run). */
   updateBody(z: Zombie, target: Survivor | undefined, dt: number): boolean {
@@ -177,6 +318,7 @@ export class Boss {
     if (!target) return false;
     const dx = target.pos.x - z.pos.x, dz = target.pos.z - z.pos.z, d = Math.hypot(dx, dz);
     const level = Math.abs(target.pos.y - z.pos.y) < 1.2;
+    if (!this.fight && this.inspect(z, target, dt, d, level)) return true;
     // a patient walk, a little faster when he's lost sight or the end is near
     z.speed = (this.fight ? 2.9 + this.phase * 0.6 : 2.1) + (d > 14 ? 1.6 : 0);
     if (level && this.slamCd <= 0 && d < 4.4 && z.attackT < 0) {

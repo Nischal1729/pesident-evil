@@ -10,6 +10,7 @@ import { CAMPAIGN_SPOTS as S } from './spots';
 import { P } from './places';
 import type { Chapter, Ctx, Gen } from './run';
 import { NOTES, SCRIPT, SPEAKERS } from './script';
+import { seatExam, Timetable, wakeAll } from './timetable';
 import { ammoBox, armoury, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
@@ -90,43 +91,72 @@ export function setupWorld(c: Ctx): void {
   lostFound(c, 'lf_out', c.pickOne(S.lostFound));
   const spots = c.shuffle(S.rescues);
   RESCUES.forEach((r, i) => { if (!w.shared.rescued.includes(r.id) && spots[i]) c.spawn(rescue(c, r, spots[i], () => openServices(c)) as Gen); });
+  for (const p of w.players) w.shared.cards[p.id] ??= 1;
   if (c.flags.power) openServices(c);
   c.spawn(banter(c));
 }
 
-/** The squad talks: warnings when something special turns up, and small talk when it is quiet. Solo only (they stay home in co-op). */
+/** The squad talks (solo only: they stay home in co-op), and the infected mutter the last thing they were doing. */
 function* banter(c: Ctx): Gen {
   const w = c.w, seen = new Set<string>();
-  const small = c.shuffle(['sq_quiet', 'sq_lift', 'sq_blue', 'sq_gully']);
+  const loops = ['sq_loop1', 'sq_loop2', 'sq_loop3'], small = c.shuffle(['sq_blue', 'sq_gully']);
   const horde = c.shuffle(['sq_horde1', 'sq_horde2', 'sq_horde3']);
+  let mutters = c.shuffle(MUTTERS);
   const calls: Partial<Record<ZombieType, string>> = { screamer: 'sq_scream', bloater: 'sq_bloat', spitter: 'sq_spit', riot: 'sq_riot' };
-  let next = 0, quiet = 0, hordes = 0;
+  let next = 0, quiet = 0, hordes = 0, mutterAt = 0;
   /** the speaker must be standing near somebody who can hear it */
-  const say = (id: string, gap: number): boolean => {
+  const say = (id: string, gap: number, ...more: string[]): boolean => {
     const who = SPEAKERS[SCRIPT[id].who].name;
-    const s = w.survivors.find((q) => q.kind === 'npc' && q.name === who);
+    const s = w.survivors.find((q) => q.kind === 'npc' && q.name.startsWith(who));
     if (!s?.active || !c.silent || !c.near([s.pos.x, s.pos.y, s.pos.z], 30, 8)) return false;
-    c.say(id);
+    c.say(id, ...more);
     next = w.time + gap;
     return true;
   };
   w.events.on('special', (e) => {
-    if (w.time < next) return;
-    if (e.act === 'horde' && hordes < horde.length && say(horde[hordes], 25)) hordes++;
-    if (e.type === 'proctor' && e.act === 'appear' && !seen.has('proctor') && say('sq_proctor', 30)) seen.add('proctor');
+    if (e.type === 'proctor' && e.act === 'appear' && !w.boss.fight && w.time > next - 15 && say('sq_proctor', 30)) return;
+    if (w.time >= next && e.act === 'horde' && hordes < horde.length && say(horde[hordes], 25)) hordes++;
   });
   for (;;) {
     yield 1;
+    const b = w.shared.bell;
+    if (b && b.until - w.time < 10.5 && b.until - w.time > 8 && c.hunters() > 9 && !seen.has('bell') && say('sq_bell', 15)) seen.add('bell');
+    if (w.time > mutterAt && c.silent && c.hunters() < 2) {
+      const z = w.zombies.find((q) => q.alive && q.dormant && q.type === 'walker' && !!c.near([q.pos.x, q.pos.y, q.pos.z], 8, 1.5));
+      if (z) { if (!mutters.length) mutters = c.shuffle(MUTTERS); c.say(mutters.pop()!); mutterAt = w.time + 28 + w.rand() * 20; continue; }
+    }
     if (w.time < next) continue;
     for (const z of w.zombies) {
       const id = calls[z.type];
       if (id && !seen.has(z.type) && z.alive && !z.dormant && z.farLos && c.near([z.pos.x, z.pos.y, z.pos.z], 20, 3) && say(id, 20)) seen.add(z.type);
     }
     const p = w.player;
-    quiet = c.hunters() === 0 && w.director.phase === 'relax' && p && !w.inSafeZone(p.pos.x, p.pos.y, p.pos.z) ? quiet + 1 : 0;
-    if (quiet > 9 && small.length && say(small[0], 100)) { small.shift(); quiet = 0; }
+    quiet = c.hunters() === 0 && w.shared.chapter > 1 && p && !w.inSafeZone(p.pos.x, p.pos.y, p.pos.z) ? quiet + 1 : 0;
+    if (quiet < 8) continue;
+    if (loops.length && say(loops[0], 90, ...loops.slice(1))) { loops.length = 0; quiet = 0; }
+    else if (!loops.length && small.length && say(small[0], 110)) { small.shift(); quiet = 0; }
   }
 }
+const MUTTERS = Object.keys(SCRIPT).filter((k) => k.startsWith('mu_'));
+/** Is somebody of the squad here to say it? (Conversations between them are skipped in co-op.) */
+const squad = (c: Ctx): boolean => c.w.survivors.some((s) => s.kind === 'npc' && !s.civil && s.alive);
+
+const L_DIVYA = { body: 'female' as const, skin: '#8d5a3b', hair: '#161210', shirt: '#c98a9b', pants: '#2b3a55', shoes: '#f2f2f2', seed: 81 };
+const L_ARJUN = { body: 'male' as const, skin: '#a36a45', hair: '#161210', shirt: '#7d8fa3', pants: '#3a3a3a', shoes: '#222222', seed: 82 };
+const L_MEERA = { body: 'female' as const, skin: '#a36a45', hair: '#0e0c0b', shirt: '#d9b04a', pants: '#2d2d30', shoes: '#222222', seed: 83 };
+/** People who made it, sitting about in the lounge: more of them as the night goes on. */
+function lounge(c: Ctx, n: number): void {
+  const w = c.w, L = S.lounge;
+  const have = w.survivors.filter((q) => q.civil && q.name === 'Student').length;
+  const at: [number, number, number][] = [[62, -88.6, 0.6], [63.4, -87.4, 3.6], [69.4, -88.8, 1.2], [70.8, -88, 4.2], [77.8, -86, 2.2], [78.6, -84.4, 4.6], [61.2, -82.4, 5], [73.6, -84.6, 0.2]];
+  const shirts = ['#3d6ea8', '#a33b32', '#2f6b52', '#d9b04a', '#5a4b7c', '#e8e4da', '#c98a9b', '#1f2937'];
+  for (let i = have; i < Math.min(n, at.length); i++) {
+    const [x, z, yaw] = at[i];
+    w.addCivil('Student', i % 2 ? 'female' : 'male', { body: i % 2 ? 'female' : 'male', skin: ['#8d5a3b', '#a36a45', '#c68e62', '#6b3f28'][i % 4], hair: '#161210', shirt: shirts[i], pants: '#2b3a55', shoes: '#222222', seed: 90 + i }, [x, S.loungeSpots.ammo.pos[1], z], yaw);
+  }
+  void L;
+}
+function gone(c: Ctx, s: Survivor): void { c.w.removeSurvivor(s.id); c.w.events.emit('civil', { id: s.id, gone: true, name: s.name, look: s.look, voice: s.voice }); }
 
 /** What works in the lounge, given power and who has been rescued. */
 function openServices(c: Ctx): void {
@@ -142,47 +172,108 @@ function openServices(c: Ctx): void {
 }
 
 // ------------------------------------------------------------------------------------------------ 1
-function* lastBell(c: Ctx): Gen {
+/** Two people at the bars: one can answer, one can only repeat. */
+function* stragglers(c: Ctx): Gen {
+  const w = c.w, g = w.gates[mainGate], cx = (g.a[0] + g.b[0]) / 2, cz = (g.a[1] + g.b[1]) / 2, [ix, iz] = g.inward;
+  const P3 = (along: number, side: number): V3 => { const x = cx + ix * along - iz * side, z = cz + iz * along + ix * side; return [x, terrainY(x, z), z]; };
+  const yawIn = Math.atan2(-ix, -iz);
+  const d = w.addCivil('Divya', 'female', L_DIVYA, P3(-24, 9), yawIn), a = w.addCivil('Arjun', 'male', L_ARJUN, P3(-26.5, 10), yawIn);
+  w.walkCivil(d, [P3(-1.5, 0.7)], 3.6);
+  w.walkCivil(a, [P3(-1.7, -0.8)], 3.3);
+  c.say('c1_more');
+  yield () => !d.route.length && !a.route.length;
+  d.yaw = a.yaw = yawIn;
+  yield* c.speak('c1_srn', 'dv_srn', 'ar_late', 'c1_ask');
+  const r = yield* c.choose('gate', 'Two people at the gate', [
+    { label: 'Open it for both', text: 'She trusts him. You have heard him.' },
+    { label: 'Open it only for Divya', text: 'She will have to leave him there.' },
+    { label: 'Keep it shut', text: 'Nobody else gets hurt tonight. Nobody in here.' },
+  ], 20, 1);
+  if (r === 2) {
+    c.say('c1_shut');
+    w.walkCivil(d, [P3(-9, 6), P3(-30, 13)], 3); w.walkCivil(a, [P3(-4, 0)], 0.6);
+    yield 9;
+    const at = a.pos.clone();
+    gone(c, d); gone(c, a);
+    w.spawnAt('walker', at.x, at.y, at.z);
+    return;
+  }
+  c.flags.divya = 1;
+  w.shared.rescued.push('divya');
+  w.touch();
+  w.walkCivil(d, [P3(1.6, 0.7), P3(9, 2.5)], 1.7);
+  if (r === 0) {
+    w.walkCivil(a, [P3(1.4, -0.6), P3(7.6, 1)], 1.3);
+    yield 4;
+    yield* c.speak('dv_thanks', 'ar_name');
+    const at = a.pos.clone();
+    gone(c, a);
+    const z = w.spawnAt('runner', at.x, at.y, at.z, { yaw: a.yaw });
+    z.maxHealth *= 3; z.health = z.maxHealth;
+    for (const p of w.players) w.addPoints(p, 200, 'Opened the gate');
+    yield () => !z.alive || !w.zombies.includes(z);
+    yield 0.8;
+    yield* c.speak('dv_new', 'dv_card');
+  } else {
+    yield 3;
+    const at = a.pos.clone();
+    gone(c, a);
+    w.spawnAt('walker', at.x, at.y, at.z);
+    yield* c.speak('dv_alone', 'dv_card');
+  }
+  for (const p of w.players) w.shared.cards[p.id] = (w.shared.cards[p.id] ?? 0) + 1;
+  c.tip('You got an ID card. Somebody on this campus will want to see it.');
+  w.touch();
+  w.walkCivil(d, [P3(30, 5), P3(60, 12)], 2.6);
+  c.spawn((function* (): Gen { yield () => !d.route.length || !c.near([d.pos.x, d.pos.y, d.pos.z], 32, 9); gone(c, d); })());
+}
+
+function* noEntry(c: Ctx): Gen {
   const w = c.w;
+  yield* c.cutscene('intro');
   c.mood('tension');
   w.timeOfDay = 0.04;
   w.env.power = 1; w.env.fog = 0.05; w.env.rain = 0;
-  c.spawn(c.dayTo(0.3, 260));
-  yield 2;
-  c.say('pa_jingle', 'c1_hello', 'c1_brief', 'c1_rahul', 'c1_gate', 'c1_id');
+  c.spawn(c.dayTo(0.3, 300));
+  yield 1;
+  c.say('c1_hello', 'c1_rule', 'c1_walk', 'c1_rahul', 'c1_gate');
   const o1 = c.objective({ id: 'gate1', title: 'Hold the main gate', markers: [P.gate] });
   c.tip('Right mouse aims, left fires. Headshots pay more. Bullets pass through the gate bars.');
-  yield 9;
+  yield 14;
   c.mood('horde');
-  yield* gateWave(c, o1, Math.round(14 * n(c)), 0.6, OPENING, 1);
+  yield* gateWave(c, o1, Math.round(16 * n(c)), 0.6, OPENING, 0);
   c.finish(o1, 200);
   c.mood('tension');
-  c.say('c1_more', 'c1_repair');
+  yield* stragglers(c);
+  c.say('c1_repair');
   c.tip('Hold E at the gate to repair it. Press E at a green ring to buy a weapon.');
-  const o2 = c.objective({ id: 'gate2', title: 'Get ready: a bigger group is coming', until: w.time + 18, markers: [P.gate] });
-  yield 18;
+  const o2 = c.objective({ id: 'gate2', title: 'Get ready: a bigger group is coming', until: w.time + 16, markers: [P.gate] });
+  yield 16;
   c.update(o2, { title: 'Hold the main gate', until: undefined });
   c.mood('horde');
-  yield* gateWave(c, o2, Math.round(26 * n(c)), 0.4, { walker: 9, runner: 3.4, crawler: 0.8 }, 2);
+  yield* gateWave(c, o2, Math.round(32 * n(c)), 0.36, { walker: 8, runner: 4.4, crawler: 0.8 }, 2);
   c.finish(o2, 300);
   // nothing holds what comes next
-  yield 2.5;
+  yield 2;
   c.say('c1_brute');
-  yield 5;
+  yield 4.5;
   const b = fromRoad(w, 'brute');
-  for (let i = 0; i < 9; i++) fromRoad(w, i % 3 ? 'walker' : 'runner');
-  const g = w.gates[mainGate];
-  if (b) { b.pos.set(172, terrainY(172, -131), -131); b.snapshotPrev(); b.speed = 3.2; }
+  for (let i = 0; i < 12; i++) fromRoad(w, i % 3 ? 'walker' : 'runner');
+  const g = w.gates[mainGate], gx = (g.a[0] + g.b[0]) / 2, gz = (g.a[1] + g.b[1]) / 2;
+  if (b) { const x = gx - g.inward[0] * 9, z = gz - g.inward[1] * 9; b.pos.set(x, terrainY(x, z), z); b.snapshotPrev(); b.speed = 3.2; }
   const t0 = w.time;
-  yield () => g.broken || !b || !b.alive || Math.hypot(b.pos.x - 164, b.pos.z + 131) < 5 || w.time - t0 > 14;
+  yield () => g.broken || !b || !b.alive || Math.hypot(b.pos.x - gx, b.pos.z - gz) < 5.5 || w.time - t0 > 12;
+  const fall = c.spawn(c.cutscene('gatefall'));
+  yield 1.1;
   breakGate(w);
+  yield () => fall.done;
   if (b?.alive) b.speed = 1.7;
-  c.shout('c1_fall');
   c.say('c1_run');
   const o3 = c.objective({ id: 'fallback', title: 'Fall back to the GJB lobby', markers: [P.lobby] });
   c.warn('Sprint with Shift. Space while stepping sideways or back dodges.');
-  const chase = c.spawn((function* (): Gen { for (let i = 0; i < 26 * n(c); i++) { if (c.hunters() < 24) fromRoad(w, w.director.pick({ walker: 6, runner: 3 })); yield 1.3; } })());
-  void chase;
+  c.spawn((function* (): Gen { for (let i = 0; i < 34 * n(c); i++) { if (c.hunters() < 28) fromRoad(w, w.director.pick({ walker: 5, runner: 4 })); yield 1; } })());
+  // some have cut the corner across the plaza
+  c.spawn((function* (): Gen { yield () => !!c.near([104, 0, -112], 22, 6); w.director.horde(Math.round(9 * n(c)), new THREE.Vector3(98, 0, -84), { types: { walker: 6, runner: 3, bloater: 0.6 } }); })());
   yield () => !!c.near(P.lobby, 9);
   c.finish(o3, 200);
   c.say('c1_lobby');
@@ -208,7 +299,8 @@ function* loadShedding(c: Ctx): Gen {
   w.touch();
   yield 1.2;
   yield* c.speak('c2_dark', 'c2_plan');
-  c.say('c2_rahul', 'c2_torch');
+  if (squad(c)) c.say('c2_hum', 'c2_since', 'c2_sip');
+  c.say('c2_torch');
   for (const s of w.survivors) if (s.kind === 'npc' && !s.civil) s.flashlight = true;
   c.tip('F: torch. Infected standing about in the dark have not noticed you: walk, or put one down with a clean headshot.');
   const o = c.objective({ id: 'fuel', title: 'Find two cans of diesel', detail: 'The drivers hide them near the buses, the lawn wall, the parking and the food point', count: [0, 2] });
@@ -245,8 +337,21 @@ function* loadShedding(c: Ctx): Gen {
   w.touch();
   c.mood('explore');
   c.regroup();
-  c.say('c2_on', 'c2_back');
   openServices(c);
+  // the mains are back, and so is the college bell
+  const tt = (w.timetable = new Timetable(w));
+  tt.start(4, 999);
+  for (let i = 0; i < 26; i++) {
+    const x = 97 + w.rand() * 20, z = -76 + w.rand() * 44;
+    if (!w.nav.isBlocked(x, z, 0)) w.spawnAt(w.rand() < 0.15 ? 'crawler' : 'walker', x, terrainY(x, z), z, { dormant: true, act: 'idle', area: 'lawn' });
+  }
+  const scene = c.spawn(c.cutscene('bell'));
+  yield 3.4;
+  tt.ring(0);
+  yield () => scene.done;
+  c.say('bell_meera', 'bell_walk');
+  c.tip('The bell clears the chase: when it rings, hunters forget you and walk to their next class. Top left shows where, and when.');
+  c.say('c2_back');
   w.director.running = true;
   w.director.relax(50);
   const o3 = c.objective({ id: 'back', title: 'Back to the lounge', detail: 'The workbench, the food counters and the Lost & Found have power now', markers: [P.lounge] });
@@ -293,12 +398,12 @@ function* bioLab(c: Ctx): Gen {
   yield* c.hold(o, S.centrifuge.pos, 60, { r: 15, perWave: 8, gap: 12, types: { walker: 6, runner: 4, spitter: 0.6, crawler: 0.8 }, beat: (f) => c.setState('centrifuge', 'busy', f) });
   c.setState('centrifuge', 'done');
   c.say('lab_done');
-  w.boss.weakened = true;
   c.flags.serum = 1;
   for (const p of w.players) p.selfRevive = true;
   c.finish(o, 1000);
-  c.tip('Antiserum: one free self-revive each, and your bullets hurt the Proctor.');
-  c.spawn((function* (): Gen { yield 45; c.say('lab_truth'); })());
+  c.say('lab_one');
+  c.tip('Everyone has one free self-revive. The full dose is in your bag.');
+  c.spawn((function* (): Gen { yield 45; c.say('lab_truth'); if (squad(c)) { yield 30; c.say('lab_sip', 'lab_sip2'); } })());
 }
 
 function* onAir(c: Ctx): Gen {
@@ -325,9 +430,21 @@ function* onAir(c: Ctx): Gen {
     return true;
   }));
   yield () => next >= 3;
-  c.say('air_ready');
-  c.update(o, { title: 'On Air: start the broadcast', detail: 'The desk on the auditorium stage', count: undefined, markers: [S.avDesk.pos] });
+  // the exam nobody ended: rows of them between the doors and the stage
+  const E = S.exam, sat = seatExam(w, E.x0, E.z0, E.x1, E.z1, E.y, E.rows, E.cols, E.face);
+  w.director.clearHordes();
+  w.director.relax(60);
+  c.mood('tension');
+  c.say('air_exam');
+  c.update(o, { title: 'On Air: cross the exam hall', detail: 'Walk. No running, no shooting', count: undefined, markers: [S.avDesk.pos] });
+  c.thing({ id: 'av_desk', prop: 'av_desk', ...S.avDesk, state: 'off', label: '' });
+  let woke = false;
+  yield () => { if (sat.some((z) => z.alive && !z.dormant)) woke = true; return woke || !!c.near(S.avDesk.pos, 4.5, 1.6); };
+  if (woke) { c.shout('air_look'); c.mood('horde'); wakeAll(w, sat); }
+  else { c.say('air_quiet'); for (const p of w.players) w.addPoints(p, 750, 'Exam hall crossed'); }
+  c.update(o, { title: 'On Air: start the broadcast', detail: 'The desk on the auditorium stage' });
   yield* c.use({ id: 'av_desk', prop: 'av_desk', ...S.avDesk, label: 'Go live', hold: 2.5, r: 2.3 });
+  wakeAll(w, sat);
   c.setState('av_desk', 'busy');
   c.say('air_live', 'air_hold');
   let came = false;
@@ -335,7 +452,7 @@ function* onAir(c: Ctx): Gen {
     r: 22, perWave: 10, gap: 12, types: { walker: 7, runner: 4, bloater: 0.8, spitter: 0.6 },
     beat: (f) => {
       c.setState('av_desk', 'busy', f);
-      if (!came && f > 0.5) { came = true; c.shout('air_proctor'); c.say('air_who'); w.boss.startHunt(0.2); c.flags.met = 1; }
+      if (!came && f > 0.5) { came = true; w.boss.startHunt(0.2); c.flags.met = 1; c.spawn((function* (): Gen { const t0 = w.time; yield () => !!w.boss.body || w.time - t0 > 6; if (w.boss.body) yield* c.cutscene('proctor'); else c.shout('air_proctor'); c.say('air_who'); })()); }
     },
   });
   c.setState('av_desk', 'done');
@@ -386,8 +503,10 @@ function* electives(c: Ctx): Gen {
   w.director.running = true;
   w.director.relax(40);
   c.spawn(c.weatherTo(0.45, 0, 90));
+  w.boss.say = (id) => c.shout(id);
+  if (!w.timetable) { w.timetable = new Timetable(w); w.timetable.start(1); }
+  lounge(c, 4);
   yield* c.speak('c3_plan', 'c3_bus', 'c3_lab', 'c3_air');
-  c.say('c3_any');
   c.mood('explore');
   let done = 0;
   const after = function* (g: Gen): Gen {
@@ -399,8 +518,8 @@ function* electives(c: Ctx): Gen {
     w.director.running = true;
     w.director.relax(45);
     c.mood('explore');
-    if (done === 1) { c.say('c3_two', 'hunt_first'); w.boss.startHunt(70); }
-    if (done === 2) c.say('c3_one');
+    if (done === 1) { lounge(c, 6); c.say('c3_two', 'hunt_first'); w.boss.startHunt(70); }
+    if (done === 2) { lounge(c, 8); c.say('c3_one'); if (squad(c)) c.say('sq_you'); }
     supplyDrop(c);
   };
   yield c.all(after(bioLab(c)), after(onAir(c)), after(busPass(c)));
@@ -427,23 +546,58 @@ function supplyDrop(c: Ctx): void {
 function fillGuns(p: Survivor): void { for (const q of p.weapons) { const d = slotDef(q); if (d.kind === 'gun') { q.reserve = d.reserve; q.mag = d.mag; } } }
 
 // ------------------------------------------------------------------------------------------------ 4
-function* reEvaluation(c: Ctx): Gen {
+function* finalBell(c: Ctx): Gen {
   const w = c.w;
   c.mood('safe');
   w.heat = Math.max(w.heat, 3.6);
   w.boss.reset();
-  w.boss.weakened = !!c.flags.serum;
+  w.boss.say = (id) => c.shout(id);
   w.timeOfDay = 1.0;
+  w.timetable?.stop();
+  w.timetable = null;
+  lounge(c, 8);
   c.spawn(c.weatherTo(0.55, 1, 25));
-  yield* c.speak('c4_ready', 'c4_quad');
-  c.say('c4_kamath');
-  const o = c.objective({ id: 'quad', title: 'Face the Proctor in the Quad', markers: [S.quadIn.pos] });
   w.director.running = false;
+  // she has started to repeat herself: the same recordings as in the first chapter
+  yield* c.speak('c4_ready');
+  yield 1.2;
+  yield* c.speak('c1_lobby', 'c4_there');
+  yield 0.8;
+  yield* c.speak('c1_hello');
+  yield 1.2;
+  yield* c.speak('c4_new');
+  c.mood('none');
+  yield 3.2;
+  yield* c.speak('c4_ten', 'c4_show', 'c4_hard', 'c4_kamath');
+  const pick = yield* c.choose('dose', 'One dose', [
+    { label: 'Take it to Meera', text: 'She comes with you. The Proctor keeps his coat: he will take twice the punishment.' },
+    { label: 'Load it into your bullets', text: 'The Proctor can be hurt. Meera stays on air.' },
+  ], 30, 1);
+  c.mood('tension');
+  if (pick === 0) {
+    yield* c.speak('c4_mee');
+    const o = c.objective({ id: 'booth', title: 'Take the dose to the radio booth', detail: 'Above the stage of the MRD auditorium', markers: [S.booth.pos] });
+    w.director.running = true;
+    w.director.relax(35);
+    yield* c.use({ id: 'booth', prop: 'booth_door', ...S.booth, label: 'Knock: three, then two', hold: 1.6, r: 2.2 });
+    yield* c.cutscene('booth');
+    c.flags.meera = 1;
+    w.shared.rescued.push('meera');
+    c.finish(o, 1500);
+    for (const p of w.players) { p.heals = 3; fillGuns(p); }
+    c.tip('Meera is walking back to the lounge with the others. Ammunition and tulsi from the booth are yours.');
+    w.director.running = false;
+  } else {
+    w.boss.weakened = true;
+    yield* c.speak('c4_bul', 'c4_go');
+  }
+  const o = c.objective({ id: 'quad', title: 'Face the Proctor in the Quad', markers: [S.quadIn.pos] });
   yield () => !!c.near(S.quadIn.pos, 16, 2.5);
-  c.shout('c4_bags');
   c.mood('boss');
   const b = w.boss.startFight(...S.quadBoss.pos);
-  c.update(o, { title: 'Bring down the Proctor', detail: 'His coat stops most of it. Make him charge into a wall, then hit him while he reels', markers: [] });
+  yield* c.cutscene('showdown');
+  if (squad(c)) c.say('c4_quad');
+  c.update(o, { title: 'Bring down the Proctor', detail: 'He calls exam rules. Keep one and he looks down to write. Break one and he charges: let him hit a wall', markers: [] });
   S.quadCrates.forEach((s, i) => w.addThing({ id: `quad_crate${i}`, prop: 'supply_drop', ...s, label: 'Open the crate', hold: 1, glow: true }, (p) => {
     p.grenades = Math.max(p.grenades, 3); p.heals = Math.max(p.heals, 2);
     for (const q of w.players) fillGuns(q);
@@ -451,39 +605,91 @@ function* reEvaluation(c: Ctx): Gen {
     w.removeThing(`quad_crate${i}`);
     return true;
   }));
-  let dead = false, half = false;
-  w.boss.onDefeated = () => { dead = true; };
+  let over = false, half = false, told = false;
+  w.boss.onDefeated = () => { over = true; };
+  const bell = c.thing({ id: 'hand_bell', prop: 'bell', ...S.handBell, label: '', state: 'ready', hold: 2.4, r: 2.4 }, () => {
+    if (!w.boss.kneeling) return false;
+    bell.state = 'busy'; bell.label = ''; bell.marker = false;
+    w.events.emit('bell', { n: 0, zone: '' });
+    w.boss.endExam();
+    return true;
+  });
+  w.boss.onKneel = () => {
+    if (!told) { told = true; c.shout('c4_kneel'); c.say('c4_ring'); }
+    c.update(o, { title: 'End the exam: ring the brass bell', detail: 'Before he gets up again', until: w.time + 22, markers: [S.handBell.pos] });
+    bell.label = 'One long ring'; bell.marker = true; w.touch();
+  };
   c.spawn((function* (): Gen {
-    const lines = ['pr_talk', 'pr_time', 'pr_card', 'pr_late', 'pr_leave', 'pr_sheet', 'pr_srn'];
+    const order = c.shuffle(['pr_time', 'pr_late', 'pr_leave', 'pr_srn']);
     let k = 0;
-    const order = c.shuffle(lines);
-    while (!dead) { yield 14; if (!dead) c.shout(half && k % 3 === 1 ? 'pr_ten' : order[k % order.length]); k++; }
+    while (!over) {
+      yield 17;
+      if (over) return;
+      if (!w.boss.kneeling) {
+        if (bell.label) { bell.label = ''; bell.marker = false; c.update(o, { title: 'Bring down the Proctor', detail: 'He gets up as long as the exam goes on', until: undefined, markers: [] }); }
+        if (!w.shared.boss?.rule && c.silent) c.shout(half && k % 3 === 1 ? 'pr_ten' : order[k % order.length]);
+        k++;
+      }
+    }
   })());
-  yield () => { if (!half && b.health < b.maxHealth * 0.6) { half = true; c.say('c4_half'); } return dead; };
-  c.mood('tension');
-  for (const z of w.zombies) if (z.alive && z.type !== 'proctor') z.stunT = 6;
+  yield () => { if (!half && b.health < b.maxHealth * 0.6) { half = true; c.say('c4_half'); } return over; };
+  for (const z of w.zombies) if (z.alive && z !== b) w.loseInterest(z);
   w.director.clearHordes();
   S.quadCrates.forEach((_, i) => w.removeThing(`quad_crate${i}`));
+  c.mood('none');
+  w.shared.objectives.forEach((q) => { if (q === o) q.until = undefined; });
+  yield* c.cutscene('bossdown');
+  bell.state = 'done';
   c.finish(o, 2500);
   c.regroup();
-  yield* c.speak('c4_dead', 'c4_rahul');
+  yield 2;
 }
 
 // ------------------------------------------------------------------------------------------------ 5
-function* lastBus(c: Ctx): Gen {
+/** The register: whoever was saved answers. */
+function* register(c: Ctx): Gen {
+  const w = c.w, have = (id: string) => w.shared.rescued.includes(id);
+  yield* c.speak('end_reg');
+  yield 0.6;
+  let all = 2, here = 2;
+  yield* c.speak('roll_ananya', 'yes_ananya', 'roll_rahul', 'yes_rahul');
+  for (const id of ['leela', 'shanthamma', 'zoya', 'kiran', 'divya']) {
+    all++;
+    yield* c.speak(`roll_${id}`);
+    if (have(id)) { here++; yield* c.speak(`yes_${id}`); } else yield 1.9; // nobody answers
+  }
+  all += 6;
+  if (have('six')) { here += 6; yield* c.speak('roll_six', 'yes_six'); }
+  yield* c.speak('roll_meera');
+  all++;
+  if (have('meera')) { here++; yield* c.speak('yes_meera', 'end_know'); }
+  else { yield 1.8; yield* c.speak('air_live'); yield 0.8; yield* c.speak('end_radio'); }
+  yield 0.8;
+  yield* c.speak('end_sent', 'end_full');
+  w.shared.attendance = [here, all];
+  w.touch();
+  yield* c.speak(here === all ? 'end_yes' : here / all >= 0.85 ? 'end_most' : 'end_short');
+  yield 0.8;
+  yield* c.speak('end_bus');
+}
+
+function* attendance(c: Ctx): Gen {
   const w = c.w, bus = w.bus;
   w.heat = Math.max(w.heat, 4.2);
   breakGate(w);
   w.env.power = 1;
+  w.timetable?.stop();
+  w.timetable = null;
   w.timeOfDay = Math.max(1.05, w.timeOfDay);
   c.spawn(c.dayTo(1.5, 400));
   c.spawn(c.weatherTo(0.4, 0, 45));
   c.mood('tension');
+  w.director.running = true;
   w.director.relax(20);
   bus.active = true;
   bus.running = false;
   bus.place(0);
-  c.say('c5_grey');
+  c.say(w.shared.rescued.includes('meera') ? 'c5_grey_a' : 'c5_grey_m');
   const o = c.objective({ id: 'bay', title: 'Get to the bus bay', markers: [S.busBay.pos] });
   yield () => !!c.near(S.busBay.pos, 12);
   c.say('c5_parts');
@@ -502,6 +708,7 @@ function* lastBus(c: Ctx): Gen {
   yield () => fitted >= 3;
   for (let i = 0; i < 3; i++) w.removeThing(`fit${i}`);
   bus.running = true;
+  bus.hold = false;
   c.finish(o, 800);
   c.say('c5_alive', 'c5_near');
   const o2 = c.objective({ id: 'escort', title: 'Escort the bus out of the main gate', progress: 0 });
@@ -520,6 +727,24 @@ function* lastBus(c: Ctx): Gen {
     if (near !== undefined && warned < 3 - bus.blocks.length) { warned++; c.shout('c5_block'); }
     return f > 0.72;
   };
+  // the register is six names short
+  const g = w.gates[mainGate], gx = (g.a[0] + g.b[0]) / 2, gz = (g.a[1] + g.b[1]) / 2;
+  bus.hold = true;
+  yield* c.speak('c5_short');
+  const wait = (yield* c.choose('wait', 'Six people are running for the bus', [
+    { label: 'Hold the gate for them', text: 'One minute with the gate wide open.' },
+    { label: 'Go now', text: 'Twenty-three people are already sitting down.' },
+  ], 14, 1)) === 0;
+  if (wait) {
+    c.say('c5_wait');
+    c.update(o2, { title: 'Hold the open gate: six are coming', progress: 0, markers: [[gx, bus.y, gz]] });
+    yield* runners(c, o2, bus);
+    w.shared.rescued.push('six');
+    c.say('c5_in');
+  } else c.say('c5_go');
+  bus.hold = false;
+  c.update(o2, { title: 'Escort the bus out of the main gate' });
+  if (!c.flags.divya) lostNumber(c, gx + g.inward[0] * -7, gz + g.inward[1] * -7);
   c.say('c5_gate');
   yield () => {
     const f = bus.s / bus.length;
@@ -532,17 +757,47 @@ function* lastBus(c: Ctx): Gen {
   c.finish(o2, 3000);
   c.regroup();
   w.timeOfDay = Math.max(w.timeOfDay, 1.42);
-  c.mood('none');
+  c.mood('finale');
+  yield* c.cutscene('finale', register(c));
   w.events.emit('ending', { won: true, time: 0, rescued: w.shared.rescued.length, notes: w.shared.notes.length });
-  c.say('end_meera', 'end_rahul', 'end_bus');
-  yield 14;
+  yield 3;
+}
+
+/** Six people on the campus road with everything behind them. */
+function* runners(c: Ctx, o: Objective, bus: World['bus']): Gen {
+  const w = c.w, start = c.pickOne(S.hostelRoad), kids: Survivor[] = [];
+  let t = 0, last = w.time, k = 0, hordeT = 0;
+  const LEN = 62;
+  yield () => {
+    const dt = w.time - last;
+    last = w.time;
+    t += dt;
+    hordeT -= dt;
+    if (hordeT <= 0 && c.hunters() < w.opts.maxZombies * 0.7) { hordeT = 9; w.director.horde(Math.round(11 * n(c)), new THREE.Vector3(bus.x, bus.y, bus.z), { types: { walker: 6, runner: 5, spitter: 0.7, riot: 0.6, brute: 0.25 }, every: 0.35 }); }
+    if (k < 6 && t > 4 + k * 8.5) {
+      const s = w.addCivil('Student', k % 2 ? 'female' : 'male', { body: k % 2 ? 'female' : 'male', skin: '#a36a45', hair: '#161210', shirt: ['#3d6ea8', '#a33b32', '#2f6b52', '#d9b04a', '#5a4b7c', '#e8e4da'][k], pants: '#2b3a55', shoes: '#f2f2f2', seed: 110 + k }, [start[0] + (k % 3), terrainY(start[0], start[2]), start[2]], 0);
+      w.walkCivil(s, [[bus.x - Math.sin(bus.yaw) * -5 + 1.6, bus.y, bus.z - Math.cos(bus.yaw) * -5 + 1.6]], 4.4);
+      kids.push(s);
+      k++;
+    }
+    for (let i = kids.length - 1; i >= 0; i--) if (!kids[i].route.length) { gone(c, kids[i]); kids.splice(i, 1); }
+    c.update(o, { progress: Math.min(1, t / LEN), count: [k - kids.length, 6] });
+    return t >= LEN && !kids.length && k >= 6;
+  };
+  c.update(o, { count: undefined });
+}
+
+/** Whoever was left outside the gate is still there, saying her number. */
+function lostNumber(c: Ctx, x: number, z: number): void {
+  const w = c.w, y = terrainY(x, z), q = w.spawnAt('walker', x, y, z, { dormant: true, act: 'idle', area: 'divya' });
+  c.spawn((function* (): Gen { yield () => !!c.near([q.pos.x, q.pos.y, q.pos.z], 16, 4) || w.bus.s / w.bus.length > 0.8; c.shout('dv_lost'); c.say('dv_know'); })());
 }
 
 export const CHAPTERS: Chapter[] = [
-  { n: 1, title: 'Last Bell', sub: '5:48 PM · Main gate', start: P.spawn, run: lastBell },
+  { n: 1, title: 'No ID, No Entry', sub: '5:48 PM · Main gate', start: P.spawn, run: noEntry },
   { n: 2, title: 'Load Shedding', sub: '7:20 PM · No power', start: P.lounge, run: loadShedding },
   { n: 3, title: 'Open Electives', sub: '9:05 PM · The whole campus', start: P.lounge, run: electives },
-  { n: 4, title: 'Re-evaluation', sub: '1:30 AM · The Quad', start: P.lounge, run: reEvaluation },
-  { n: 5, title: 'Last Bus', sub: '5:10 AM · Bus bay', start: P.quadIn, run: lastBus },
+  { n: 4, title: 'The Last Bell', sub: '1:30 AM · The Quad', start: P.lounge, run: finalBell },
+  { n: 5, title: 'Attendance', sub: '5:10 AM · Bus bay', start: P.quadIn, run: attendance },
 ];
-void SCRIPT; void orrPoint;
+void orrPoint;

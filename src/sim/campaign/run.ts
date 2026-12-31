@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Survivor, ZombieType } from '../actors';
 import type { Objective, Thing, V3 } from '../shared';
 import type { ThingHandler, World } from '../World';
+import { sceneLength, SCENES } from './scenes';
 import { lineSeconds, SCRIPT } from './script';
 
 /**
@@ -75,6 +76,43 @@ export class Ctx {
   get silent(): boolean { return !this.voiceQ.length && this.voiceT <= 0; }
   /** Cut to a line now. */
   shout(id: string): void { this.voiceQ.unshift(id); this.voiceT = Math.min(this.voiceT, 0.05); }
+  // ---- cutscenes and choices
+  /** Play a cutscene and wait for its end (or until everyone skips it). With `script`, the last shot lasts until that is done. */
+  *cutscene(id: string, script?: Gen): Gen {
+    const w = this.w, def = SCENES[id];
+    if (!def || w.opts.noScenes) { if (def) for (const [, l] of def.lines) if (def.live) this.voiceQ.push(l); if (script) yield script; return; }
+    const t0 = w.time, len = sceneLength(id), lines = [...def.lines];
+    this.voiceQ.length = 0; this.voiceT = 0;
+    w.shared.scene = { id, t0, live: !!def.live, skips: [] };
+    w.touch();
+    const task = script ? new Task(script) : null;
+    let last = w.time;
+    yield () => {
+      const t = w.time - t0;
+      if (task) { task.tick(w.time - last); last = w.time; }
+      while (lines.length && lines[0][0] <= t) w.events.emit('voice', { id: lines.shift()![1] });
+      return task ? task.done || w.sceneSkipped() : t >= len || w.sceneSkipped();
+    };
+    w.shared.scene = null;
+    w.touch();
+  }
+  /** Put a decision to the players; returns the option (majority, then the host's vote, then `def` when nobody chose). */
+  *choose(id: string, title: string, options: { label: string; text: string }[], secs = 16, def = 0): Generator<Step, number, unknown> {
+    const w = this.w, ch = { id, title, options, votes: {} as Record<string, number>, t0: w.time, until: w.time + secs };
+    w.shared.choice = ch;
+    w.touch();
+    yield () => w.time >= ch.until || w.players.filter((p) => p.alive).every((p) => ch.votes[p.id] !== undefined);
+    const tally = options.map((_, i) => Object.values(ch.votes).filter((v) => v === i).length), top = Math.max(...tally);
+    const lead = tally.map((n, i) => (n === top ? i : -1)).filter((i) => i >= 0), mine = w.player ? ch.votes[w.player.id] : undefined;
+    const r = !top ? def : lead.length === 1 ? lead[0] : mine !== undefined && lead.includes(mine) ? mine : lead[0];
+    w.shared.choice = null;
+    w.shared.choices[id] = r;
+    this.flags[`ch_${id}`] = r + 1;
+    w.touch();
+    return r;
+  }
+  /** What was decided earlier (saved with the checkpoint); -1 when it never came up. */
+  chose(id: string): number { return (this.flags[`ch_${id}`] ?? 0) - 1; }
   tip(text: string): void { this.w.events.emit('message', { text, kind: 'info' }); }
   warn(text: string): void { this.w.events.emit('message', { text, kind: 'warn' }); }
 
@@ -217,6 +255,7 @@ export class Campaign {
       this.playTime = save.time;
       this.w.shared.rescued = [...save.rescued];
       this.w.shared.notes = [...save.notes];
+      for (const [k, v] of Object.entries(save.flags)) if (k.startsWith('ch_') && v) this.w.shared.choices[k.slice(3)] = v - 1;
       const p = this.w.player;
       if (p) {
         this.w.points.set(p.id, save.points); this.w.score.set(p.id, save.score);
