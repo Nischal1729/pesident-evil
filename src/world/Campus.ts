@@ -167,6 +167,7 @@ export class CampusBuilder {
     const grassMat = off(groundMaterial('lawn'), -2);
     const concMat = off(groundMaterial('slab'), -2);
     const paver2 = off(groundMaterial('interlock', { color: 0xf2e6d6 }), -2);
+    const blockMat = off(groundMaterial('interlock', { color: new THREE.Color(1.5, 1.72, 1.98) }), -4); // grey concrete blocks
     const barcodeMat = off(groundMaterial('plaza'), -3);
     const greyMat = off(groundMaterial('grey'), -3);
     const marbleMat = off(groundMaterial('marble'), -2);
@@ -181,6 +182,7 @@ export class CampusBuilder {
         case 'granite': this.kit.buf('polished', polyCentroid(a.poly)[0], polyCentroid(a.poly)[1]).flatPoly(a.poly, 0.045, col('#aeafab'), 2); break;
         case 'plaza': get('barcode', barcodeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'greypaver': get('grey', greyMat).flatPoly(a.poly, 0.05, undefined, 6); break;
+        case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
         default: get('paver', paver2).flatPoly(a.poly, 0.04, undefined, 2.2); break;
       }
@@ -767,8 +769,9 @@ export class CampusBuilder {
         this.treePit(jx, jz, 1.3);
       }
     }
-    // mature trees along the B-Block east strip and around the Open Air Theatre
-    for (let z = -190; z <= -122; z += 11) tryTree('rain', -7.8 + (r() - 0.5), z, 0.75 + r() * 0.2, 0.5);
+    // no trees along the B-Block's east face (2025/2026 walks); one big rain tree leans over the link road north of the portico
+    for (let z = -190; z <= -122; z += 11) { r(); r(); }
+    this.addTree('rain', 1.6, -189, 1.15);
     // (the Open Air Theatre plants its own terrace / planter rain trees in oat.ts; its tiers stay clear)
     // palms in the terraced garden near F-Block
     cluster(80, 54, 11, 7, () => 'palm', 0.85, 1.1, 3.5, 61);
@@ -794,6 +797,7 @@ export class CampusBuilder {
       for (const side of [-1, 1]) {
         for (const s of samplePolyline(rd.pts, 15, side * (rd.width / 2 + 2.6), 7 + (side > 0 ? 7 : 0))) {
           if (!pointInPoly(s.p[0], s.p[1], CAMPUS_GROUND)) continue;
+          if (rd.id?.startsWith('b_mrd') && s.p[0] < -4) { r(); r(); r(); continue; } // nothing against the BE block
           tryTree(r() < 0.35 ? 'ashoka' : r() < 0.5 ? 'rain' : 'copperpod', s.p[0], s.p[1], 0.7 + r() * 0.35, 1.6);
         }
       }

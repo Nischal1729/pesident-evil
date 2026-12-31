@@ -4,7 +4,7 @@ import type { SurfaceKind } from '../core/Events';
 import type { QualityProfile } from '../core/Settings';
 import { StaticCollision } from '../sim/Collision';
 import { distToSegment, pointInPoly, polylineToStrip, rng, samplePolyline } from './geom';
-import { AREAS, BUILDINGS, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2 } from './layout';
+import { AREAS, BUILDINGS, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, NO_CARS, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2 } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
 import { liftY } from './terrain';
@@ -1416,11 +1416,14 @@ class Dresser {
             if (R() < 0.18) continue; // empty bays
             const nose = R() < 0.8 ? 1 : -1; // mostly nose-in
             const yaw = yawTo(nx * nose, nz * nose) + (R() - 0.5) * (R() < 0.2 ? 0.5 : 0.08);
+            if (NO_CARS.some((q) => pointInPoly(x, z, q))) { R(); continue; }
             if (this.place('car', x, z, yaw, { color: CAR_PAINT[Math.floor(R() * CAR_PAINT.length)], margin: 0.12, solid: { shape: 'rect', surface: 'metal' } })) row++;
           }
         }
       });
     }
+    // college buses standing along the BE block's east side and at the head of the link road, nose south (2025/2026 walks)
+    for (const [x, z, yo] of [[-3.7, -125.6, 0], [-4.1, -138.2, 0.02], [-4.6, -190.5, 0]] as [number, number, number][]) this.place('college_bus', x, z, yawTo(0.04, 1) + yo, { margin: 0.1, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
     // parallel-parked / abandoned cars along the kerbs near the two blocks (never both sides at once)
     let n = 0;
     ROADS.forEach((rd, ri) => {
@@ -1442,7 +1445,9 @@ class Dresser {
           const x = smp.p[0] + nx * off, z = smp.p[1] + nz * off;
           const heading = R() < 0.5 ? 0 : Math.PI;
           const yaw = yawTo(smp.dir[0], smp.dir[1]) + heading + (askew ? (R() - 0.5) * 0.7 : (R() - 0.5) * 0.06);
-          const p = this.place('car', x, z, yaw, { color: CAR_PAINT[Math.floor(R() * CAR_PAINT.length)], margin: 0.1, solid: { shape: 'rect', surface: 'metal' } });
+          const paint = CAR_PAINT[Math.floor(R() * CAR_PAINT.length)];
+          if (NO_CARS.some((q) => pointInPoly(x, z, q))) continue;
+          const p = this.place('car', x, z, yaw, { color: paint, margin: 0.1, solid: { shape: 'rect', surface: 'metal' } });
           if (p) { this.roadVehicles.push({ road: ri, s: sLen, side }); n++; prev = true; break; }
         }
       }

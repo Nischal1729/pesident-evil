@@ -135,3 +135,20 @@ Pairs: `media/pairs/be/` (not in git). Cameras were fitted to window edges, not 
   a black surround 1–3 m from the corner; roller shutter between yellow-white panels 8–12 m from it; hose cabinet and
   hydrant on the pavement. West face beyond: separate deep window openings, not continuous strips.
 * Kerbs and pavements round the block are bare concrete; the painted black and white kerb is on GJB's side only.
+
+## Main entrance and link road against the March 2026 walk (this pass)
+
+Source: `gjbx_cFQAKKwyeWY.mp4` 3:38–3:56 (March 2026). Four frames (227.2, 228.8, 230.2, 231.6 s) were fitted together
+(column edges, recess corner, glass edges): 0.8 px RMS at 1280 wide, vertical field of view 57.7°. The scale comes from
+the tower's half-width (10.35 m) and gives a camera height of 1.58 m, which is what a hand-held phone should give.
+
+* Portico columns at (s, d) = (−6.1, −2.45) (7.55, −2.45) (−4.45, −11.8) (8.4, −12.4); 1.26 × 1.08 m, veined pink granite to
+  4.4 m, white above. The two northern ones were 3–4 m too far north before. Deck underside about 10.8 m.
+* The entrance wall stands 1.3–1.6 m behind the facade line. Glass to 7.7 m, stone band, then one dark window band up to the
+  deck with louvres at both ends. White louvre panels 2.2 m wide: 0.65–3.8 m and 4.7–8.0 m.
+* Three steps between the columns only, black matting at their foot, dark handrail at the north end, a few potted palms.
+* Paving under the deck: grey interlocking concrete blocks, z −166 … −151. Road south of it with two worn dashed lines.
+* Theatre side: small coursed stone wall about 2.8–3.2 m high from (3.5, −146.5) to (2.65, −160.5), then plaster.
+* Head of the link road: pale yellow wall about 4 m high with brown sheet panels (distance estimated, ± 8 m).
+* No trees stand against the east face; one large tree leans over the road north of the portico.
+* College buses stand along the east side in the September 2025 frame and at the head of the road in the 2026 one.

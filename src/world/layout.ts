@@ -56,7 +56,7 @@ export interface BuildingDef {
 }
 
 export interface RoadDef { pts: V2[]; width: number; kind: 'asphalt' | 'paver'; kerb?: boolean; /** kerb samples inside this polygon are bare concrete, not painted */ plainKerb?: V2[]; center?: boolean; median?: number; id?: string }
-export type AreaKind = 'lawn' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'marble' | 'bed';
+export type AreaKind = 'lawn' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'marble' | 'bed' | 'blocks';
 export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string }
 export interface WallDef { pts: V2[]; height: number; kind: 'stone' | 'plaster' | 'hoarding' | 'railing' | 'corten' | 'lowwhite' | 'fence'; /** drawn in this colour on smooth plaster (back road) */ tint?: string }
 export interface GateDef { id: string; a: V2; b: V2; hp: number; activeFromWave: number }
@@ -274,6 +274,11 @@ export const PLAZA_TERRACE = {
  * Centre, unit long axis (parallel to the road), length, width.
  */
 export const MRD_POOL = { c: [91.0, -148.0] as V2, u: [0.469, -0.884] as V2, len: 11, wid: 4 };
+/** Kerbs and pavements where the footage shows no parked cars: the link road past the BE entrance, the bank corner. */
+export const NO_CARS: V2[][] = [
+  [[-14, -206], [5, -206], [5, -114], [-9, -114]], [[-76, -114], [-52, -114], [-52, -104.5], [-76, -103.4]],
+  [[3, -113], [17, -113], [17, -102], [3, -102]],
+];
 /** Areas where the campus tree scatter must not put trees (the parking floor is walkable, so collision alone won't stop it). */
 export const NO_TREE_ZONES: V2[][] = [
   // the parking (and the paved strip along its corten face) + its north entry strip
@@ -310,8 +315,10 @@ export const BE_SHELL = {
   s0: -40, s1: 44.5, sm0: -10.1, sm1: 31.8, dN: 35.9, dM: 47.7, dS: 50.5,
   fh: 3.8, band0: 33.25, band1: 35.0, corn0: 45.1, top: 46, par: 47.6,
   tower: { s: 10.35, d0: -2.4, d1: 5.2, slot: 3.2, slotD: 3.6, y0: 11.0, head: 41.6, top: 54 },
-  /** Portico deck over the link road: underside, top, and its far edge (world x). */
-  deck: { y: 11.0, t: 1.0, x1: 2.6, z0: -149.4, z1: -169.6 },
+  /** Portico deck over the link road: underside, thickness, its north side (s) and its far edge (d). */
+  deck: { y: 10.8, t: 1.0, sN: -7.8, dE: -13.6 },
+  /** The entrance wall stands this far behind the facade line, between the tower's sides. */
+  entryD: 1.3,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -435,7 +442,7 @@ export const BUILDINGS: BuildingDef[] = [
   // hand-built (src/world/beShell.ts), so these entries only carry the collision and the plan.
   {
     id: 'bblock', name: 'B-Block (BE block)', style: 'bblock', floors: 12, floorH: BE_SHELL.fh, top: BE_SHELL.top, custom: true, roof: { parapet: 1.6 },
-    poly: [bePt(BE_SHELL.s0, 0), bePt(-9, 0), bePt(-9, 10), bePt(-BE_WING, 10), bePt(-BE_WING, 32), bePt(BE_WING, 32), bePt(BE_WING, 10), bePt(9, 10), bePt(9, 0), bePt(BE_SHELL.s1, 0),
+    poly: [bePt(BE_SHELL.s0, 0), bePt(-BE_SHELL.tower.s, 0), bePt(-BE_SHELL.tower.s, BE_SHELL.entryD), bePt(-9, BE_SHELL.entryD), bePt(-9, 10), bePt(-BE_WING, 10), bePt(-BE_WING, 32), bePt(BE_WING, 32), bePt(BE_WING, 10), bePt(9, 10), bePt(9, BE_SHELL.entryD), bePt(BE_SHELL.tower.s, BE_SHELL.entryD), bePt(BE_SHELL.tower.s, 0), bePt(BE_SHELL.s1, 0),
       bePt(BE_SHELL.s1, BE_SHELL.dS), bePt(BE_SHELL.sm1, BE_SHELL.dS), bePt(BE_SHELL.sm1, BE_SHELL.dM), bePt(BE_SHELL.sm0, BE_SHELL.dM), bePt(BE_SHELL.sm0, BE_SHELL.dN), bePt(BE_SHELL.s0, BE_SHELL.dN)],
     sign: { text: 'BE BLOCK', sub: 'COMPUTER SCIENCE & ENGG', edge: 9, offset: 0.5, color: '#2f3a40' },
   },
@@ -655,7 +662,7 @@ export const LOW_WALLS: { a: V2; b: V2; height: number }[] = [
 // Roads (inside campus) and paved/lawn areas
 // ---------------------------------------------------------------------------------------------
 /** Round the BE block the kerbs are unpainted stone (2024 and 2025 footage). */
-const BE_KERBS: V2[] = [[-70, -212], [-2.5, -212], [-2.5, -112.2], [-62, -106.6], [-70, -106.6]];
+const BE_KERBS: V2[] = [[-70, -212], [4, -212], [4, -112.2], [-2.5, -112.2], [-62, -106.6], [-70, -106.6]];
 export const ROADS: RoadDef[] = [
   // Entry road from the main gate, ~12 m, one undivided carriageway with black & white kerbs (2026 tour 0022 / 0530 /
   // 1952 and the GJB tour show no lane divider or scooter rows inside the gate; buses park along the south kerb). Its
@@ -669,8 +676,8 @@ export const ROADS: RoadDef[] = [
   { id: 'mrd_loop', kind: 'asphalt', width: 6, kerb: true, plainKerb: BE_KERBS, pts: [[72, -121.7], [72, -133], [77.5, -144.7], [80, -149], [92.1, -171.8], [80.4, -179.1], [67.3, -186.3], [39.5, -199.5], [25, -205], [9.3, -207.6], [-3.5, -207.6], [-38.4, -205.6], [-54, -202.6], [-62.6, -193], [-65.4, -177.8], [-65.4, -116.2], [-64.8, -104.6]] },
   // Link road between B-Block and MRD
   // (interrupted by the brick-paved drop-off under the BE block's portico, area be_dropoff)
-  { id: 'b_mrd_link', kind: 'asphalt', width: 6, kerb: true, pts: [[-3.5, -207.6], [-2.33, -170.3]] },
-  { id: 'b_mrd_link_s', kind: 'asphalt', width: 6, kerb: true, plainKerb: BE_KERBS, pts: [[-1.55, -148.9], [0.1, -111]] },
+  { id: 'b_mrd_link', kind: 'asphalt', width: 7, kerb: true, plainKerb: BE_KERBS, pts: [[-3.5, -207.6], [-2.5, -166.4]] },
+  { id: 'b_mrd_link_s', kind: 'asphalt', width: 8.6, kerb: true, plainKerb: BE_KERBS, pts: [[-2.0, -150.8], [-0.4, -111]] },
   // Bus drop-off lane into the GJBC east forecourt (buses park on the pavers by the colonnade)
   { id: 'bus_bay', kind: 'asphalt', width: 8, pts: [[98.4, -120], [97.2, -111], [96.6, -104], [96.8, -94]] },
   // Service road south of GJBC (F-Block, terraced garden, Pie R Cube)
@@ -741,7 +748,7 @@ export const AREAS: AreaDef[] = [
   { id: 'library_rear', kind: 'concrete', poly: [[-75.8, -99.3], [-60.4, -100.7], [-60.2, -96], [-57.6, -20], [-75.8, -20]] },
   { id: 'bblock_north_walk', kind: 'concrete', poly: [[-49.5, -199.6], [-48.9, -197.0], [-12.9, -199.2], [-6.9, -199.4], [-6.9, -203.6], [-38, -201.8]] },
   // brick-paved drop-off between the BE entrance steps and the far kerb (2026 walk-through 3:49)
-  { id: 'be_dropoff', kind: 'greypaver', poly: [[-6.9, -170.4], [2.3, -170.4], [2.3, -148.8], [-5.4, -148.8]] },
+  { id: 'be_dropoff', kind: 'blocks', poly: [[-7.2, -166.6], [2.7, -166.0], [3.3, -150.6], [-6.4, -151.2]] },
   // drive apron east of B-Block along the link road (a raised walkway runs along the facade, bblock.ts; 2021 tour)
   { id: 'bblock_east_lawn', kind: 'concrete', poly: [[-6.5, -118], [-5.8, -148], [-8.5, -148], [-7.4, -118]] },
   { id: 'bblock_east_lawn_n', kind: 'concrete', poly: [[-5.9, -172], [-6.8, -195], [-10.4, -195], [-9.35, -172]] },

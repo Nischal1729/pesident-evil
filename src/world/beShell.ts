@@ -342,8 +342,7 @@ export function buildBEBridge(kit: ShellCtx['kit'], x: number, zS: number, zN: n
       b.beam([xs, y + 0.5, za], [xs, y + h - 0.45, zm], 0.14, 0.16, dark);
       b.beam([xs, y + h - 0.45, zm], [xs, y + 0.5, zb], 0.14, 0.16, dark);
     }
-    // chain-link infill and guard rails inside the truss (2025 walk 19:40)
-    kit.buf('mesh', xs, zc).wallQuad([xs - s * 0.1, zS], [xs - s * 0.1, zN], y + 0.5, y + h - 0.45, col('#c9ced6'), 1, true);
+    // guard rails inside the truss
     for (const dy of [0.85, 1.2, 1.55]) b.beam([xs - s * 0.14, y + dy, zS], [xs - s * 0.14, y + dy, zN], 0.03, 0.04, col('#55595d'));
   }
   kit.collision.addPolygon([[x - w / 2, zN], [x + w / 2, zN], [x + w / 2, zS], [x - w / 2, zS]], h, 'metal', 'bridge', y);
