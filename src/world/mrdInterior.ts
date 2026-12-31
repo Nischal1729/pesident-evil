@@ -499,6 +499,9 @@ export function buildMrdInterior(kit: WorldKit): void {
     C.addPolygon(R(6.4, t1 - 0.95, 8.4, t1 - 0.2), 0.8, 'wood', 'desk', F1);
     for (let t = t0 + 0.95; t < t1 - 3.2; t += 1.45) deskBench(k, C, 7.9, t, F1);
     for (const t of [21.5, 25.5, 29.0]) k.flight(6.9, U2 - 0.03, t, 1.2, 0.6);
+    // pin boards on the long wall and at the back
+    for (const [t, v] of [[21.4, 1], [26.6, 0]] as V2[]) { k.fbox('wood', s1 - 0.03, F1 + 1.05, t - 0.8, s1, F1 + 2.05, t + 0.8, col('#7b5a3a'), 0.5); const p = F.at(s1 - 0.037, t); signQuad(sb, SG.notes[v], p[0], F1 + 1.55, p[1], 1.46, 0.88, -F.u[0], -F.u[1]); }
+    { const q = 7.4; k.fbox('wood', q - 0.72, F1 + 1.1, t0 + 0.2, q + 0.72, F1 + 2.06, t0 + 0.23, col('#7b5a3a'), 0.5); const p = F.at(q, t0 + 0.237); signQuad(sb, SG.notes[0], p[0], F1 + 1.58, p[1], 1.32, 0.86, F.n[0], F.n[1]); }
   }
   // 1st floor gallery details: benches along the walls, a water dispenser, ceiling lights over the walkways
   bench(k, C, -8.5, at1 - 0.65, F1, 0);

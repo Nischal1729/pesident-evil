@@ -505,6 +505,7 @@ export class InteriorKit {
     add(this.lights, lightPanelMaterial(), 'ik:lights', false);
     if (this.glass.vertexCount) {
       const m = new THREE.Mesh(this.glass.toGeometry(), seeThroughGlassMaterial());
+      m.receiveShadow = true; // else the sun shines on panes deep inside and turns them milky
       m.name = 'ik:glass'; m.renderOrder = 3; m.matrixAutoUpdate = false; m.updateMatrix();
       out.push(m);
     }
