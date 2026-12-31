@@ -21,6 +21,7 @@ export type FacadeStyle =
   | 'fTower' // F-Block (and G-Block): terracotta render, small dark sliders in recesses built by fblock.ts
   | 'fWing' // F-Block wings: the same in cream
   | 'hWhite' // Boys Hostel: smooth white render, deep paired sliders (hostel.ts)
+  | 'tech' // tech park: cream render, strip windows under the slabs
   | 'fcOchre' // food court: ochre render, dark sliders
   | 'hCream' // hostel annexes, IT block, food court: cream render, single windows in recesses
   | 'admin' // white plaster (gate / mural building, cabins)
@@ -439,6 +440,15 @@ export const SOUTH = {
   },
   /** one flat roof from the parking's south end over the food point's open hall; the rooms stand under and beside it */
   point: { slab: [121.9, -29.8, 134.3, -1.4] as [number, number, number, number], y: 6.1, bay: 5.2 },
+  tech: {
+    fh: 3.6, /** corners agreed with the library block: x -36 ... -8, z -38 ... 8 with the railed front */
+    main: [[-36, -24], [-27, -24], [-27, -26], [-8, -26], [-8, 4], [-36, 4]] as V2[],
+    north: [[-33, -38], [-8, -38], [-8, -26], [-27, -26], [-27, -30], [-33, -30]] as V2[],
+    sheet: [-25.5, -25.6, -8.4, -9] as [number, number, number, number],
+    /** low kerb wall and rail along the sunk front; steel stair at its east end */
+    front: [[-36, 7.6], [-15.6, 7.6]] as [V2, V2], bed: [-27, 12.6, 1.9, 1.5] as [number, number, number, number], blocks: [-9.6, 12.4] as V2,
+    trees: [['rain', -27, 12.6, 0.85], ['rain', -56, -11, 0.8], ['neem', -48.5, -9.5, 0.8], ['neem', -62, -4, 0.75]] as [TreeKind, number, number, number][], stair: [-15.2, 4.1, -8.6, 7.9] as [number, number, number, number],
+  },
   yard: {
     bedWall: [[78.8, 74.3], [76.4, 72.8], [74.3, 70.5], [73, 67.8], [72.4, 64.8]] as V2[],
     shed: [[71.8, 81.4], [80.2, 85.6], [80.6, 95.6], [76.2, 95.2]] as V2[], shedPosts: [[72.2, 82.2], [73.9, 87.3], [75.6, 91.4], [80, 86.4], [80.2, 95]] as V2[],
@@ -497,11 +507,10 @@ export const BUILDINGS: BuildingDef[] = [
   },
   // the enterable G-floor cafeteria (gjb/interiors.ts, GJB_INTERIORS.cafe) sits under these two (base = its ceiling)
   { id: 'gjb_cafe_top', name: 'GJBC East Wing (over the cafeteria)', style: 'gjbc', floors: 4, floorH: 4.0, base: 4.5, top: GJB_EAST.beam1, soffit: 'grey', plain: [1], roof: { parapet: 0 }, poly: [[72, -10], [E(-10) + 0.35, -10], [E(22) + 0.35, 22], [72, 22]] },
-  {
-    id: 'gjb_techpark', name: 'GJBC Tech Park', style: 'gjbc', floors: 4, floorH: 4.4,
-    poly: [[-57.9, -50], [-8, -50], [-8, 17.5], [-13, 18], [-43, 20], [-55, 20], [-56, 17], [-56, -5]],
-    roof: { tanks: 2 },
-  },
+  // tech park / computing lab: five floors round a sheet-roofed atrium, a lower ochre terrace to the north with a notch
+  // court beside it (both satellites, de-leaned; March 2024 walk ZyeL 20:53); walls in southBlocks.ts techPark()
+  { id: 'gjb_techpark', name: 'GJBC Tech Park', style: 'tech', floors: 5, floorH: SOUTH.tech.fh, custom: true, roof: { parapet: 0.9 }, poly: SOUTH.tech.main },
+  { id: 'gjb_techpark_n', name: 'GJBC Tech Park (north terrace)', style: 'tech', floors: 4, floorH: SOUTH.tech.fh, custom: true, roof: { parapet: 0.9 }, poly: SOUTH.tech.north },
   // --- North of PES University Rd ---
   // Prof. MRD Block (Dr. M.R. Doreswamy Silver Jubilee Complex, OSM way 199316438, 6 levels), split into its wings
   // (satellite + 2021/2026 tours, reference/MRD_NOTES.md). Refurbished 2025-26 parts use 'mrd' (buff stone, frosted
@@ -790,7 +799,7 @@ export function southFloorY(x: number, z: number): number {
 }
 /** Parked two-wheelers in the south yards: first bike, step to the next one, count, heading. */
 export const BIKE_ROWS: [number, number, number, number, number, number][] = [
-  [63.5, 65.2, 0.75, 0.8, 7, -2.36], [75.2, 84.6, 0.95, 0.5, 5, 2.68], [16.4, 58.6, 0.02, 1.05, 5, Math.PI / 2], [-28.6, 22.4, 1.05, -0.04, 9, Math.PI], [-31.6, 57.6, 1.05, -0.02, 5, 0], [-39.6, 47.2, 0.05, 1.05, 6, Math.PI / 2],
+  [63.5, 65.2, 0.75, 0.8, 7, -2.36], [75.2, 84.6, 0.95, 0.5, 5, 2.68], [16.4, 58.6, 0.02, 1.05, 5, Math.PI / 2], [-28.6, 22.4, 1.05, -0.04, 9, Math.PI], [-34.6, 9.3, 1.0, 0, 5, 0.12], [-18.8, 9.4, 0.95, 0, 3, -0.1], [-31.6, 57.6, 1.05, -0.02, 5, 0], [-39.6, 47.2, 0.05, 1.05, 6, Math.PI / 2],
 ];
 /** Lamp posts of the south yards: position, direction of the arm. */
 export const YARD_LAMPS: [number, number, number, number][] = [[-66, 23, 0, 1], [-44, 22.5, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 42.5, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
@@ -867,7 +876,7 @@ export const AREAS: AreaDef[] = [
   // east plaza (striped pavers) — the ramp rises west from here
   { id: 'east_plaza', kind: 'plaza', poly: [[84, -150.5], [PLAZA_TERRACE.x0, -150.5], [PLAZA_TERRACE.x0, PLAZA_TERRACE.zS], [PLAZA_TERRACE.x1, PLAZA_TERRACE.zS], [114, -130.2], [104, -129.8], [88, -129.8], [84, -137]] },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
-  { id: 'south_yard', kind: 'concrete', poly: [[-69.6, 45.2], [-77.4, 20], [-76.6, 13], [-58, 13], [-58, 20.5], [-13.4, 19], [18, 16.5], [18, 38.5], [58.3, 40], [77.8, 51.5], [86.3, 47], [95, 40], [104, 44], [107.2, 55.5], [75.3, 69.8], [82.7, 84.5], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  { id: 'south_yard', kind: 'concrete', poly: [[-70, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [18, 38.5], [58.3, 40], [77.8, 51.5], [86.3, 47], [95, 40], [104, 44], [107.2, 55.5], [75.3, 69.8], [82.7, 84.5], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
   // food point apron
   { id: 'food_apron', kind: 'concrete', poly: [[121.5, -30], [133.4, -30], [133.4, -3], [121.5, -3]] },
   // outside forecourt (grey interlocking pavers) between the gate and the ORR service road
