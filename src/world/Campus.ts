@@ -22,7 +22,7 @@ import { buildGroundCover } from './surfaces/scatter';
 import { bakeSiteMap } from './surfaces/site';
 import { liftY } from './terrain';
 import { drawSigns, type SignUVs } from './signs';
-import { TreeSystem, type TreeSpecies } from './trees';
+import { CROWN, TreeSystem, type TreeSpecies } from './trees';
 import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
 import { buildBackGate } from './backGate';
@@ -117,7 +117,7 @@ export class CampusBuilder {
     let t = performance.now();
     const lap = (k: string) => { const n = performance.now(); this.timings[k] = Math.round(n - t); t = n; };
     this.kit = new WorldKit(this.group, this.collision, this.tex);
-    this.kit.addTree = (sp, x, z, s, collide = true, tint) => this.addTree(sp, x, z, s, collide, tint);
+    this.kit.addTree = (sp, x, z, s, collide = true, tint) => this.addTree(sp, x, z, s, collide, tint, true);
     const bSigns = BUILDINGS.filter((b) => b.sign).map((b) => ({ id: b.id, text: b.sign!.text, sub: b.sign!.sub, color: b.sign!.color ?? '#1f2b45' }));
     this.signs = drawSigns(this.kit.atlas, bSigns);
     lap('signs');
@@ -560,8 +560,9 @@ export class CampusBuilder {
    * Tree: collision is always added (identical sim / nav at every quality level); only the visual instance is
    * thinned by `quality.treeDensity` (deterministic).
    */
-  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true, tint?: THREE.Color): void { // collision and thinning follow `sp`
+  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true, tint?: THREE.Color, planted = false): void { // collision and thinning follow `sp`
     if (this.crownInBe(x, z, scale)) return;
+    scale = this.fitCrown(sp, x, z, scale, planted); if (!scale) return;
     if (collide) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree');
     const keep = sp === 'palm' || sp === 'cloud' || sp === 'frangipani' || sp === 'sapling' || sp === 'maroon' || sp === 'ficus';
     if (!keep && hash2(x * 3.1, z * 2.7) > this.quality.treeDensity) return; // visual thinning only
@@ -569,6 +570,18 @@ export class CampusBuilder {
     const h = hash2(z * 1.9, x * 5.3);
     const look: TreeSpecies = sp === 'copperpod' && h < 0.5 ? 'neem' : sp === 'rain' && h < 0.14 ? 'neem' : sp === 'sapling' && h < 0.4 ? 'champa' : sp === 'palm' && h < 0.3 ? 'royalpalm' : sp;
     this.trees.add(look, x, z, look === 'champa' ? scale * 1.1 : scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z), tint);
+  }
+
+  /** A crown grows no more than 0.9 m into a building: smaller beside a wall, and none where less than half would be left (0). */
+  private fitCrown(sp: TreeSpecies, x: number, z: number, scale: number, planted: boolean): number {
+    let d = Infinity;
+    for (const b of BUILDINGS) {
+      if ((b.top ?? b.floors * (b.floorH ?? 3.2)) < 4) continue;
+      const P = b.poly, e = Math.min(...P.map((p, i) => { const q = P[(i + 1) % P.length]; return distToSegment(x, z, p[0], p[1], q[0], q[1]); }));
+      d = Math.min(d, pointInPoly(x, z, P) ? -e : e);
+    }
+    const fit = (d + 0.9) / (CROWN[sp][0] * 1.05);
+    return fit >= scale ? scale : fit >= scale * 0.5 ? fit : planted && d > 0 ? scale * 0.5 : 0;
   }
 
   /** BE is the one block with rooms behind its outer walls on every floor: no crown may reach through them. */
