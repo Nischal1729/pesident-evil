@@ -51,6 +51,9 @@ export function grenadeAssets(): { geometry: THREE.BufferGeometry; material: THR
   return shared;
 }
 
+/** The bottle's mesh once it has loaded (for the thrower's hand). */
+export let molotovAssets: { geometry: THREE.BufferGeometry; material: THREE.Material } | null = null;
+
 /** One mesh of a throwable's GLB (public/models/weapons), its node transform baked into the geometry. */
 async function loadThrowable(id: 'grenade' | 'molotov'): Promise<{ geometry: THREE.BufferGeometry; material: THREE.Material } | null> {
   try {
@@ -160,6 +163,7 @@ export class ThrownBottles {
     for (let i = 0; i < n; i++) this.pool.push({ mesh: null, t: 1, dur: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
     void loadThrowable('molotov').then((a) => {
       if (!a || this.gone) return;
+      molotovAssets = a;
       for (const b of this.pool) {
         b.mesh = new THREE.Mesh(a.geometry, a.material);
         b.mesh.name = 'molotov';
