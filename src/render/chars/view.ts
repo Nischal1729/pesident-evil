@@ -20,11 +20,13 @@ export interface Skin {
   /** 0 healthy .. 1 long dead */
   infection: number;
   eyes: number;
+  /** worn accessories (null = none) */
+  pack: THREE.Color | null; lanyard: THREE.Color | null;
 }
 
 export const newSkin = (): Skin => ({
   shirt: new THREE.Color(1, 1, 1), pants: new THREE.Color(1, 1, 1), shoes: new THREE.Color(1, 1, 1), hair: new THREE.Color(1, 1, 1), skin: new THREE.Color(1, 1, 1), hat: new THREE.Color(1, 1, 1),
-  seed: 0, grime: 0, blood: 0, wound: 0, infection: 0, eyes: 0,
+  seed: 0, grime: 0, blood: 0, wound: 0, infection: 0, eyes: 0, pack: null, lanyard: null,
 });
 
 export const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -88,6 +90,8 @@ export abstract class CharView {
     for (const [c, a] of [[s.shirt, s.seed], [s.pants, s.grime], [s.shoes, s.blood], [s.hair, s.wound], [s.skin, s.infection], [s.hat, s.eyes]] as [THREE.Color, number][]) {
       d[o++] = c.r; d[o++] = c.g; d[o++] = c.b; d[o++] = a;
     }
+    o += 8; // effects, written every frame
+    for (const c of [s.pack, s.lanyard]) { d[o++] = c?.r ?? 0; d[o++] = c?.g ?? 0; d[o++] = c?.b ?? 0; d[o++] = c ? 1 : 0; }
   }
 
   protected place(alpha: number, camPos: THREE.Vector3): void {

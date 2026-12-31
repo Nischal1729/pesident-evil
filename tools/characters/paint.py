@@ -26,7 +26,14 @@ def seg(pt, a, b):
 
 
 def clean(col, c):
-    pass
+    """Badges, flags, prints: `clean=[(x, y, z, r), ...]` (bind pose, metres) are painted over with the cloth around them."""
+    pt = c['pt']
+    for x, y, z, r in c['cfg']['clean']:
+        d = near(pt, (x, y, z))
+        ring = (d > r) & (d < r * 1.5)
+        k = np.clip((r - d) / (0.1 * r) + 0.5, 0, 1)[:, None]
+        if ring.sum() > 20:
+            col[:] = col * (1 - k) + np.median(col[ring], 0) * k
 
 
 def before(c):
