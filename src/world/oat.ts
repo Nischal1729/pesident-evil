@@ -241,6 +241,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
   painted(bedL, 'planter');
   painted(arcPts(gate - gw - pw, (13 * Math.PI) / 180), 'planter', 2);
   painted([[4.82, -137.3], [4.82, -139.3], [3.72, -146.5], [3.1, -151.8]], 'oat:parapet', 1);
+  kit.segBox('plaster', [4.69, -137.28], [4.69, -138.3], T - riser - 0.05, T, 0.24, white, 0, 0, 0.5); // (the last but one step is a riser lower than the parapet's foot)
   {
     const m = new THREE.Mesh(art.toGeometry(), new THREE.MeshStandardMaterial({ map: archTexture(), vertexColors: true, roughness: 0.86, metalness: 0 }));
     m.name = 'oat:arches'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix();
@@ -306,6 +307,14 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     for (const [rr, h, k] of [[0.2, 0.05, 0], [0.165, 0.06, 1], [0.185, 0.07, 0], [0.135, 0.08, 1], [0.125, 0.2, 0], [0.155, 0.035, 1], [0.135, 0.15, 0], [0.16, 0.035, 1], [0.12, 0.12, 0], [0.145, 0.12, 0], [0.12, 0.035, 1], [0.105, 0.2, 0], [0.14, 0.04, 1], [0.165, 0.045, 0], [0.18, 0.03, 0]]) { g.cylinder(p[0], y, p[1], rr, h, 16, k ? dk : gold); y += h; }
     g.cylinder(p[0], y, p[1], 0.12, 0.3, 14, green); g.cylinder(p[0], y + 0.3, p[1], 0.14, 0.04, 14, green); g.cylinder(p[0], y + 0.34, p[1], 0.095, 5.4, 12, green); g.cylinder(p[0], y + 5.74, p[1], 0.14, 0.06, 12, green); g.cylinder(p[0], y + 5.8, p[1], 0.07, 0.2, 10, green);
     K.addCircle(p[0], p[1], 0.5, 0.2, 'concrete', 'planter', T); K.addCircle(p[0], p[1], 0.24, 7, 'metal', 'lamp', T);
+    // its top is cut off in every frame: three opal globes with white shades on short arms, in keeping with the gilt column
+    const h = y + 5.95, e = kit.buf('emissive', p[0], p[1]), w3 = kit.buf('white', p[0], p[1]);
+    for (let i = 0; i < 3; i++) {
+      const w = 0.4 + (i * Math.PI * 2) / 3, q = (o: number, yy: number): P3 => [p[0] + Math.cos(w) * o, yy, p[1] + Math.sin(w) * o];
+      g.beam(q(0.05, h - 0.35), q(0.42, h - 0.2), 0.05, 0.05, green); g.beam(q(0.42, h - 0.22), q(0.5, h), 0.045, 0.045, green); const f = q(0.5, 0); g.cylinder(f[0], h, f[2], 0.09, 0.07, 10, gold);
+      for (let k = 0; k < 6; k++) { const a0 = -1.2 + (k * 2.5) / 6, a1 = -1.2 + ((k + 1) * 2.5) / 6, R = 0.19, rr = (Math.cos(a0) + Math.cos(a1)) / 2 * R; (k < 3 ? e : w3).cylinder(f[0], h + 0.25 + Math.sin(a0) * R, f[2], rr, (Math.sin(a1) - Math.sin(a0)) * R + 0.002, 14, col('#f3efe4')); }
+    }
+    kit.lampPoints.push(new THREE.Vector3(p[0], h + 0.1, p[1]));
   }
 
   // ---------------------------------------------------------------- General Stores: dark green kiosk with rolled-down shutters under a wide flat roof (March 2026)
