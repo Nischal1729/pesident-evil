@@ -188,6 +188,7 @@ export class Game {
     this.menu.setProgress(0.85, 'Lighting…');
     this.sky = new Sky(this.engine.renderer, this.engine.scene, this.q.shadowMapSize, this.q.shadowDistance, { low: 4, medium: 6, high: 8, ultra: 10 }[this.settings.quality], { low: 0.35, medium: 0.42, high: 0.5, ultra: 0.6 }[this.settings.quality]);
     this.sky.setTime(0.02);
+    this.sky.onLightning = (delay, strength) => this.audio.place.lightning(delay, strength);
     this.torches = new Flashlights(this.engine.scene, this.q);
     this.post = new Post(this.engine.renderer, this.engine.scene, this.engine.camera, this.q);
     this.engine.onResize = (w, h) => this.post.setSize(w, h);
