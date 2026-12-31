@@ -20,8 +20,9 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
   mkdirSync(outDir, { recursive: true });
   let server = null;
   if (!url) {
-    // no file watching or HMR: other work in the tree must not reload a running test
-    server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null, fs: { allow: [ROOT, realpathSync(path.join(ROOT, 'node_modules'))] } }, cacheDir: path.join(ROOT, 'node_modules/.vite-test') });
+    // no file watching or HMR: other work in the tree must not reload a running test. Checkouts that share node_modules by a link should
+    // each set VITE_TEST_CACHE to a folder of their own: a run that rebuilds a shared cache breaks the others while they load (504)
+    server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null, fs: { allow: [ROOT, realpathSync(path.join(ROOT, 'node_modules'))] } }, cacheDir: process.env.VITE_TEST_CACHE ? path.resolve(ROOT, process.env.VITE_TEST_CACHE) : path.join(ROOT, 'node_modules/.vite-test') });
     await server.listen();
     url = `http://127.0.0.1:${server.httpServer.address().port}/`;
   }
