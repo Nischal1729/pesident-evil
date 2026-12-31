@@ -56,7 +56,7 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
     const S = cols(centres), low = punched(f0, 3), tall: Zone = { y0: fl(3) + SILL, y1: fl(6) + 2.8 }, top: Zone = { y0: fl(7) + 1.78, y1: fl(7) + 3.04 };
     const t = new BayWall(ctx, w.a, w.b, 'fTower', facTop), L = w.len, m = w.at(L / 2, -0.3), g = kit.buf('plaster', m[0], m[1]), pan = (a: number, b: number, p: number, q: number, c: THREE.Color) => g.wallQuad(w.at(a, -0.32), w.at(b, -0.32), p, q, c, 0.5);
     // the south tower stands on a mauve base as high as the wings' plinth (2026); two of its top windows are closed with panels
-    if (base) { y0 = fl(0) + RAIL - 0.02; kit.buf('concrete', m[0], m[1]).wallQuad(w.at(0), w.at(L), 0, y0, C.mauve, 0.5); }
+    if (base) { y0 = fl(0) + RAIL - 0.02; kit.buf('white', m[0], m[1]).wallQuad(w.at(0), w.at(L), 0, y0, C.mauve, 0.5); }
     w.field(0, L, y0, tall.y1, S, [...low, tall]);
     t.field(0, L, tall.y1, PAR - 0.2, S, [top]);
     for (const [i, [a, b]] of S.entries()) {
@@ -87,7 +87,7 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
     const v0 = lobby ? u0 - MITRE : u0, v1 = lobby ? u1 : u1 + MITRE; // the corridors run on round the inside corner
     const piers: [number, number][] = []; { let u = u0; for (const [a, b] of open) { piers.push([u, a]); u = b; } piers.push([u, u1]); }
     const p0 = lobby ? open[0][1] : u0, um = (u0 + u1) / 2;
-    { const m = w.at((p0 + u1) / 2, -0.3); kit.buf('concrete', m[0], m[1]).wallQuad(w.at(p0), w.at(u1), 0, fl(0) + RAIL, C.mauve, 0.5); }
+    { const m = w.at((p0 + u1) / 2, -0.3); kit.buf('white', m[0], m[1]).wallQuad(w.at(p0), w.at(u1), 0, fl(0) + RAIL, C.mauve, 0.5); }
     for (let f = 0; f < N; f++) {
       const a = fl(f) + RAIL, b = fl(f) + BEAM, g0 = f === 0 && lobby;
       for (const [p, q] of piers) w.plain(p, q, g0 && q <= p0 ? 0 : a, b);
@@ -295,7 +295,7 @@ function court(ctx: ShellCtx): void {
   run(P, 1.0); run(R, 0.85);
   { // expansion joints of the concrete along the wings, every 4.2 m square to the wall, and its edge against the pavers
     const [, , nw, el, sw, s1, mid] = F_COURT.slab, n0 = F_COURT.slab[0], jc = col('#4a453f'), g = kit.buf('concrete', el[0] - 6, el[1] - 12);
-    const strip = (p: V2, q: V2, wd: number) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (-(q[1] - p[1]) / L) * wd, nz = ((q[0] - p[0]) / L) * wd; g.flatPoly([[p[0] + nx, p[1] + nz], [q[0] + nx, q[1] + nz], [q[0] - nx, q[1] - nz], [p[0] - nx, p[1] - nz]], 0.105, jc, 0.5); };
+    const strip = (p: V2, q: V2, wd: number) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (-(q[1] - p[1]) / L) * wd, nz = ((q[0] - p[0]) / L) * wd; g.flatPoly([[p[0] + nx, p[1] + nz], [q[0] + nx, q[1] + nz], [q[0] - nx, q[1] - nz], [p[0] - nx, p[1] - nz]], 0.075, jc, 0.5); };
     for (const [p, q, side] of [[nw, el, 1], [el, sw, 1]] as [V2, V2, number][]) {
       const L = Math.hypot(q[0] - p[0], q[1] - p[1]), dx = (q[0] - p[0]) / L, dz = (q[1] - p[1]) / L;
       for (let u = p === nw ? 1.2 : 5.4; u < L - (p === nw ? 4.4 : 1); u += 4.2) { const a: V2 = [p[0] + dx * u, p[1] + dz * u]; strip(a, [a[0] - dz * 5.95 * side, a[1] + dx * 5.95 * side], 0.018); }
