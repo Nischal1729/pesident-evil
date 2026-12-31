@@ -94,7 +94,10 @@ export class CharacterManager {
   get highlight(): number { return this.lib?.uniforms.uChHighlight.value ?? 0; }
 
   private makeSurvivor(s: Survivor): SurvivorView {
-    const lib = this.lib!, b = lib.bodyForLook(s.look, s.name);
+    const lib = this.lib!, taken = new Set<string>();
+    // players look as they chose; the rest of the squad takes a body nobody else has
+    if (s.kind !== 'player') for (const v of this.views.values()) if (v instanceof SurvivorView) taken.add(v.body.id);
+    const b = lib.bodyForLook(s.look, s.name, taken);
     return new SurvivorView(s, b, this.ctx!, b.female ? HEIGHT.female : HEIGHT.male, lib.skinForLook(s.look, b.id === 's_guard'), this.weapons);
   }
 
