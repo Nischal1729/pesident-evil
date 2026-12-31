@@ -71,7 +71,12 @@ export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
       const st = g.createLinearGradient(0, 0, 0, h); st.addColorStop(0, 'rgba(90,80,66,.22)'); st.addColorStop(0.3, 'rgba(90,80,66,0)'); g.fillStyle = st; g.fillRect(0, 0, w, h);
     }),
     pie: plate(300, 70, '#23272b', '#e9b52c', [['PIE R CUBE', 0.53, 0.62]]),
-    gblock: plate(260, 190, '#eef0f2', '#23262b', [['G - Block', 0.3, 0.26], ['Dept. of S & H', 0.55, 0.2], ['←', 0.8, 0.3]]),
+    gblock: A.add(260, 190, (g, w, h) => { // laminated sheet: blue border, black type, long red arrow (2021 walk)
+      g.fillStyle = '#eef0f2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2c4796'; g.lineWidth = 7; g.strokeRect(9, 9, w - 18, h - 18);
+      g.fillStyle = '#23262b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      fit(g, 'G - Block', w * 0.6, h * 0.25, '700'); g.fillText('G - Block', w * 0.5, h * 0.27); fit(g, 'Dept. of S & H', w * 0.84, h * 0.22, '700'); g.fillText('Dept. of S & H', w * 0.5, h * 0.53);
+      g.fillStyle = '#c33a4a'; g.beginPath(); for (const [x, y] of [[0.09, 0.79], [0.27, 0.69], [0.24, 0.755], [0.9, 0.74], [0.9, 0.84], [0.24, 0.825], [0.27, 0.89]]) g.lineTo(w * x, h * y); g.closePath(); g.fill();
+    }),
     fblock: plate(220, 102, '#1f3f7a', '#f4f5f7', [['ಎಫ್ - ಬ್ಲಾಕ್', 0.3, 0.33, KN], ['F - BLOCK', 0.72, 0.36]]),
     gateOut: A.add(110, 90, (g, w, h) => { g.fillStyle = '#eceae3'; g.fillRect(0, 0, w, h); g.fillStyle = '#22262b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 24px ${KN}`; g.fillText('ಹೊರಗೆ', w / 2, 26); g.font = `800 34px ${SANS}`; g.fillText('OUT', w / 2, 63); }),
     noEntry: plate(200, 110, '#efece6', '#b3261e', [['STRICTLY', 0.2, 0.2], ['NO ENTRY FOR', 0.46, 0.2], ['VISITORS', 0.74, 0.24]]),

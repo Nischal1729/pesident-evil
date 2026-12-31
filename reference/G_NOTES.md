@@ -23,5 +23,12 @@ Ground on the south tile is offset by about (+2.2, -2.6) m against OSM; roofs le
 * Three storeys and 12.65 m to the coping: roof edge to base is 3.5 storey steps on the tile (plinth, three storeys, parapet). No frame shows the top.
 * The glazed bays above 8 m repeat the pattern seen below it.
 * West face: no picture; it repeats the window rhythm of the north face. South face: only its eastern windows show on the tile.
-* The lobby is a shallow room behind the glass; the real hall is deeper, with a stair on the right.
+* Entrance hall: seen through the glass, not entered. Its side walls (7.6 m either side of the middle), the doors on the left side wall and
+  the high ceiling in front of the piers are guesses; everything else is measured (next section).
 * The bed of long grass is from 2021; on the newer tile that ground is bare earth with a few trees.
+
+## Entrance hall (joint fit of 8:44.8, 8:45.5 and 8:48.0 in the 2021 walk, 4.6 px RMS at 1280 px, scaled to the 5.9 m bay)
+* Metres right of the bay's middle, seen from outside, and behind the front face: glass 1.4 back (built 1.5), joints at -1.34, 0 and 1.32;
+  terracotta return 0.64 deep; white piers 1.1 wide at -3.2 and +3.35, 7.3 back; back wall 13.1 back; soffit 3.11 above the landing.
+* Beam over the openings 3.15 m up. Stair -3.0 to -1.24, first landing about 1.8 m up; doors at -3.7 and +2.55; blackboard -7.15 to -5.95.
+* The bright upright strips in the 8:48 frame are reflections in the glass (they end in leaves), not windows.

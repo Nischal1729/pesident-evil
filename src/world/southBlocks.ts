@@ -454,6 +454,10 @@ function yard(kit: WorldKit): void {
   for (const [poly, h] of Y.tanks) {
     const q = outward(poly); q.forEach((a, i) => { const b = q[(i + 1) % q.length]; kit.segBox('plaster', a, b, 0, h, 0.3, K.white, -0.15, 0, 0.5); }); kit.buf('dark', poly[0][0], poly[0][1]).flatPoly(poly, h - 0.7, col(poly === Y.tanks[0][0] ? '#4a6b3c' : '#1c2a2e'), 0.5); kit.collision.addPolygon(poly, h, 'concrete', 'tank');
   }
+  { // the narrow gaps between the cells are closed by a joint set back a little
+    const [t0, t1, t2, t3, t4, t5] = Y.tanks.map((t) => t[0]), mid = (p: V2, q: V2): V2 => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    for (const [a, b, h] of [[mid(t0[1], t1[0]), mid(t0[2], t1[3]), 2.93], [mid(t2[1], t3[0]), mid(t2[2], t5[0]), 2.63], [mid(t0[3], t2[0]), mid(t0[2], t2[1]), 2.63], [mid(t1[3], t3[0]), mid(t1[2], t3[1]), 2.93], [mid(t3[3], t4[0]), mid(t3[2], t4[1]), 2.93], [mid(t4[3], t5[0]), mid(t4[2], t5[1]), 2.93]] as [V2, V2, number][]) kit.segBox('concrete', a, b, 0, h, 0.34, K.conc, 0, -0.06, 0.5);
+  }
   for (const [a, b] of Y.gratings) { const g = kit.buf('metal', a[0], a[1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.14), r = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); kit.segBox('dark', a, b, 0.05, 0.058, 0.62, K.dark); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; g.box(a[0] + (b[0] - a[0]) * t, 0.07, a[1] + (b[1] - a[1]) * t, 0.05, 0.03, 0.6, r, K.concDark); } }
 }
 export type { FacadeStyle };
