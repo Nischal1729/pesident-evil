@@ -6,7 +6,7 @@ import { patchVegetation } from './shaders';
 
 /**
  * Shrubs and ground cover built from the shared leaf atlas (one texture for all vegetation):
- *   fountainGrassGeometry  Pennisetum mound: arching blade strips + straw plumes
+ *   fountainGrassGeometry  Pennisetum mound: arching blade strips + pale plumes
  *   frondShrubGeometry     cycad / fern / dracaena clump of arching fronds
  *   leafyShrubGeometry     rounded leafy shrub (murraya / ixora style)
  *   hedgeCardGeometry      one leaf-cluster card used to fluff hedge boxes
@@ -15,8 +15,10 @@ import { patchVegetation } from './shaders';
 
 class G {
   pos: number[] = []; nrm: number[] = []; uv: number[] = []; col: number[] = []; wnd: number[] = []; idx: number[] = [];
+  /** Colour factor of the vertices added next. */
+  dye: [number, number, number] = [1, 1, 1];
   v(p: THREE.Vector3, n: THREE.Vector3, u: number, w: number, c: number, fl: number, ph: number): number {
-    this.pos.push(p.x, p.y, p.z); this.nrm.push(n.x, n.y, n.z); this.uv.push(u, w); this.col.push(c, c, c); this.wnd.push(0, 0, fl, ph);
+    this.pos.push(p.x, p.y, p.z); this.nrm.push(n.x, n.y, n.z); this.uv.push(u, w); this.col.push(c * this.dye[0], c * this.dye[1], c * this.dye[2]); this.wnd.push(0, 0, fl, ph);
     return this.pos.length / 3 - 1;
   }
   quad(a: number, b: number, c: number, d: number): void { this.idx.push(a, b, c, a, c, d); }
@@ -62,21 +64,40 @@ function arch(g: G, cell: number, base: THREE.Vector3, az: number, elev: number,
   }
 }
 
-/** Fountain grass (Pennisetum) mound, unit height ≈ 1 m, radius ≈ 0.55 m. */
-export function fountainGrassGeometry(): THREE.BufferGeometry {
+/**
+ * Fountain grass (Pennisetum setaceum) mound, unit height ≈ 1 m, radius ≈ 0.55 m: arching blades and, with `plumes`, a haze of
+ * thin pale plumes on straight stems well above them (2026 tour 0:34–0:45: the beds along the entry road).
+ */
+export function fountainGrassGeometry(plumes = true): THREE.BufferGeometry {
   const g = new G();
   const r = rng(515);
-  const n = 9;
+  const n = plumes ? 7 : 10;
   for (let i = 0; i < n; i++) {
     const az = (i / n) * Math.PI * 2 + r() * 0.4;
     const base = new THREE.Vector3(Math.cos(az) * 0.06, 0, Math.sin(az) * 0.06);
-    arch(g, CELL.fountainGrass, base, az, 0.25 + r() * 0.45, 0.95 + r() * 0.25, 0.62 + r() * 0.2, 0.28 + r() * 0.12, 3, r(), 0.45);
+    arch(g, CELL.fountainGrass, base, az, 0.16 + r() * 0.42, 1.0 + r() * 0.3, 0.62 + r() * 0.2, 0.22 + r() * 0.12, plumes ? 2 : 3, r(), 0.45);
   }
-  // straw plumes: two tall crossed cards, slightly arching
-  for (let k = 0; k < 1; k++) {
-    const az = k * Math.PI * 0.5 + r();
-    arch(g, CELL.plume, new THREE.Vector3(0, 0.1, 0), az, 0.18, 1.2, 0.7, 0.1, 2, r(), 0.8);
-    arch(g, CELL.plume, new THREE.Vector3(0, 0.1, 0), az + Math.PI, 0.18, 1.15, 0.7, 0.1, 2, r(), 0.8);
+  if (!plumes) return g.geometry(1.1);
+  // the rosy flower head of the plume cell (atlas pixels, from its foot to its tip) laid along a narrow card
+  const [cu, cv, cu1] = cellUV(CELL.plume), S = (cu1 - cu) / 512, px = (x: number, y: number): [number, number] => [cu + x * S, cv + (512 - y) * S];
+  // (foot, bend, tip: centre and half width across the head) and one solid spot for the stems
+  const HEAD = [[297, 284, 9, 7], [354, 216, 13, 13], [456, 162, 5, 9]], stemUV = px(380, 198);
+  g.dye = [1.04, 1.02, 1.5]; // the leaf shader's sky and through-light are yellow-green; plumes are pale straw to rose
+  for (let k = 0; k < 17; k++) {
+    const az = k * 2.4 + r() * 0.6, el = 0.06 + 0.42 * Math.sqrt(k / 17) + r() * 0.08, H = 0.86 + r() * 0.28, ph = r();
+    const d = new THREE.Vector3(Math.sin(el) * Math.cos(az), Math.cos(el), Math.sin(el) * Math.sin(az)), f = az + 1.57 + r(), side = new THREE.Vector3(Math.cos(f), 0, Math.sin(f));
+    const foot = new THREE.Vector3(Math.cos(az) * 0.05, 0.25, Math.sin(az) * 0.05), neck = foot.clone().addScaledVector(d, H - 0.25), tip = neck.clone().addScaledVector(d, 0.2).add(new THREE.Vector3(Math.cos(az) * 0.07, -0.03, Math.sin(az) * 0.07));
+    const nn = new THREE.Vector3(Math.cos(az) * 0.3, 1, Math.sin(az) * 0.3).normalize();
+    const v = (p: THREE.Vector3, s: number, w: number, uv: [number, number], c: number, fl: number) => g.v(p.clone().addScaledVector(side, s * w), nn, uv[0], uv[1], c, fl, ph);
+    const a0 = v(foot, -1, 0.0045, stemUV, 0.62, 0.2), a1 = v(foot, 1, 0.0045, stemUV, 0.62, 0.2), b1 = v(neck, 1, 0.0035, stemUV, 0.8, 0.8), b0 = v(neck, -1, 0.0035, stemUV, 0.8, 0.8);
+    g.quad(a0, a1, b1, b0);
+    let prev = -1;
+    HEAD.forEach(([x, y, hx, hy], i) => {
+      const p = i === 0 ? neck : i === 2 ? tip : neck.clone().lerp(tip, 0.5).addScaledVector(d, 0.012), w = [0.012, 0.019, 0.01][i], c = 1.25 + i * 0.12;
+      const l = v(p, -1, w, px(x - hx, y - hy), c, 0.8 + i * 0.1), m = v(p, 1, w, px(x + hx, y + hy), c, 0.8 + i * 0.1);
+      if (prev >= 0) g.quad(prev, prev + 1, m, l);
+      prev = l;
+    });
   }
   return g.geometry(1.1);
 }

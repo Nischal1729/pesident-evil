@@ -159,6 +159,8 @@ export const GJB_LIB = {
   outline: [[-60, -99], [20, -106.6], [20, -95], [13, -95], [13, -50], [-43, -50], [-43, -17], [-56.5, -17]] as V2[],
   row1: 9.6, storey: 3.8, win: 1.26, parapet: 35.0, band: 37.9, roof: 45.8, setback: 2.4,
   mouth: { s0: 20.6, s1: 27, h: 2.9, d: 8 },
+  /** street lamp with a sign on the walk west of the mouth */
+  lamp: [-13.0, -105.0] as V2,
   skylight: [-26, -85, 5, -64] as [number, number, number, number],
   houses: [[-51, -88, 8, 5, 3.2], [-50, -66, 8, 5, 3.2], [2, -99, 8, 9, 3.4], [6, -57, 8, 7, 3.4]] as [number, number, number, number, number][],
 };
@@ -824,7 +826,7 @@ export const BIKE_ROWS: [number, number, number, number, number, number][] = [
   [63.5, 65.2, 0.75, 0.8, 7, -2.36], [75.2, 84.6, 0.95, 0.5, 5, 2.68], [16.4, 58.6, 0.02, 1.05, 5, Math.PI / 2], [-28.6, 22.4, 1.05, -0.04, 9, Math.PI], [-34.6, 9.3, 1.0, 0, 5, 0.12], [-18.8, 9.4, 0.95, 0, 3, -0.1], [-31.6, 57.6, 1.05, -0.02, 5, 0], [-39.6, 47.2, 0.05, 1.05, 6, Math.PI / 2],
 ];
 /** Lamp posts of the south yards: position, direction of the arm. */
-export const YARD_LAMPS: [number, number, number, number][] = [[-66, 23, 0, 1], [-44, 22.5, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 42.5, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
+export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0], GJB_LIB.lamp[1], -0.095, -0.995], [-66, 23, 0, 1], [-44, 22.5, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 42.5, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
 
 /**
  * Way of the last bus: from the bay up the entry road and out through the middle of the main gate onto the Ring Road.
