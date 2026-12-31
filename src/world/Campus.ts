@@ -168,6 +168,7 @@ export class CampusBuilder {
     const paver2 = off(groundMaterial('interlock', { color: 0xf2e6d6 }), -2);
     const barcodeMat = off(groundMaterial('plaza'), -3);
     const greyMat = off(groundMaterial('grey'), -3);
+    const buffMat = off(groundMaterial('grey', { color: new THREE.Color(1.5, 1.42, 1.28) }), -3);
     const marbleMat = off(groundMaterial('marble'), -2);
     const bufs = new Map<string, { buf: GeoBuffer; mat: THREE.Material }>();
     const get = (k: string, mat: THREE.Material) => { let e = bufs.get(k); if (!e) bufs.set(k, (e = { buf: new GeoBuffer(), mat })); return e.buf; };
@@ -180,6 +181,7 @@ export class CampusBuilder {
         case 'granite': this.kit.buf('polished', polyCentroid(a.poly)[0], polyCentroid(a.poly)[1]).flatPoly(a.poly, 0.045, col('#aeafab'), 2); break;
         case 'plaza': get('barcode', barcodeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'greypaver': get('grey', greyMat).flatPoly(a.poly, 0.05, undefined, 6); break;
+        case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
         default: get('paver', paver2).flatPoly(a.poly, 0.04, undefined, 2.2); break;
       }
@@ -188,6 +190,7 @@ export class CampusBuilder {
     for (const p of PATHS) {
       if (p.surface === 'plaza') addStrip(get('barcodePath', barcodeMat), p.pts, p.width, 0.055, 6, true);
       else if (p.surface === 'greypaver') addStrip(get('greyPath', greyMat), p.pts, p.width, 0.055, 6, true);
+      else if (p.surface === 'buffpaver') addStrip(get('buff', buffMat), p.pts, p.width, 0.055, 6, true);
       else addStrip(get('paverPath', paver2), p.pts, p.width, 0.05, 2.2);
     }
     for (const [k, e] of bufs) {
@@ -226,7 +229,8 @@ export class CampusBuilder {
     const strips: V2[][] = [];
     for (const r of ROADS) {
       const c = polyCentroid(r.pts);
-      const strip = addStrip(asphalt.get('road', c[0], c[1]), r.pts, r.width, 0.06, r.width, true);
+      // 'paver' roads run over an area's paving: only their outline counts
+      const strip = addStrip(r.kind === 'paver' ? new GeoBuffer() : asphalt.get('road', c[0], c[1]), r.pts, r.width, 0.06, r.width, true);
       strips.push(strip);
       this.roadPolys.push(strip);
     }

@@ -1,4 +1,4 @@
-import { ORR, orrPoint } from '../layout';
+import { GJB_EAST, ORR, orrPoint } from '../layout';
 import type { Stage } from './stage';
 
 const PI = Math.PI;
@@ -79,8 +79,8 @@ export function gateAndRoad(s: Stage): void {
     s.papers(93.6, -106.0, 3, 4); s.body('sheet', 93.0, -110.6, 0.2); s.trail([[95.8, -104.2], [94.0, -107.6], [93.2, -110.0]], 0.6); s.put('police_barrier', 95.0, -112.6, 0.4); s.cans(92.8, -93.6, 2.2, 5);
   }
   // --- in front of the GJB lobby: where the crowd split
-  s.belongings(85.6, -82.0, 2.6, 8); s.belongings(85.0, -97.0, 3.0, 6); s.trail([[88.5, -96.5], [86.2, -90.5], [85.2, -84.5], [83.0, -80.6]], 0.7); s.papers(86.0, -78.5, 2.6, 4);
-  s.put('stretcher', 87.4, -80.2, 0.9); s.body('bag', 86.9, -92.6, 0.2); s.put('police_barrier', 85.3, -84.4, 0.5); s.put('police_barrier', 85.9, -75.9, 2.4, { pitch: PI / 2 - 0.12, y: 0.22, solid: false });
+  s.belongings(92.6, -82.0, 2.2, 8); s.belongings(92.3, -90.5, 1.8, 5); s.trail([[93.4, -95.5], [92.4, -90.5], [91.4, -84.5], [90.5, -81.2]], 0.7); s.trail([[86.1, -80.5], [83.2, -80.3]], 0.7, GJB_EAST.floor + 0.01); s.papers(92.6, -77.5, 2.4, 4);
+  s.put('stretcher', 92.6, -79.4, 0.9); s.body('bag', 92.6, -93.4, 0.2); s.put('police_barrier', 91.6, -85.4, 0.5); s.put('police_barrier', 92.2, -74.6, 2.4, { pitch: PI / 2 - 0.12, y: 0.22, solid: false });
 }
 
 /** Outer Ring Road outside the gate: traffic that will never move again. */

@@ -56,14 +56,14 @@ export interface BuildingDef {
 }
 
 export interface RoadDef { pts: V2[]; width: number; kind: 'asphalt' | 'paver'; kerb?: boolean; center?: boolean; median?: number; id?: string }
-export type AreaKind = 'lawn' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'marble' | 'bed';
+export type AreaKind = 'lawn' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'buffpaver' | 'marble' | 'bed';
 export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string }
 export interface WallDef { pts: V2[]; height: number; kind: 'stone' | 'plaster' | 'hoarding' | 'railing' | 'corten' | 'lowwhite' }
 export interface GateDef { id: string; a: V2; b: V2; hp: number; activeFromWave: number }
 /** A doorway the campaign can lock (src/sim/doors.ts): the opening's end points on its floor at height y. */
 export interface DoorDef { id: string; a: V2; b: V2; y: number; h?: number; look: 'metal' | 'barricade' | 'chained'; name: string }
-/** Pedestrian paths (not driveable). `surface`: 'plaza' = striped "barcode" pavers, 'greypaver' = two-tone grey. */
-export interface PathDef { id: string; pts: V2[]; width: number; surface: 'plaza' | 'greypaver' | 'paver' }
+/** Pedestrian paths (not driveable). `surface`: 'plaza' = striped "barcode" pavers, 'greypaver' = two-tone grey, 'buffpaver' = the same units in pale buff (GJB's promenade). */
+export interface PathDef { id: string; pts: V2[]; width: number; surface: 'plaza' | 'greypaver' | 'buffpaver' | 'paver' }
 
 // ---------------------------------------------------------------------------------------------
 // Outer Ring Road geometry (diagonal along the north-east)
@@ -123,6 +123,21 @@ export function driveFootpathZ(x: number): number { return pesRdZ(x) + 4 + DRIVE
 export function driveNorthZ(x: number): number { return pesRdZ(x) - 5.4; }
 /** Arcade soffit on L1 (the Quad colonnade strips start here). */
 export const GJB_ARCADE_TOP = GJB_L1 + 8.5;
+/**
+ * The east colonnade (gjb/eastface.ts), all offsets from the building line gjbcEastX. Piers every `pitch` m from the
+ * corner pier at the drive-through (pierN…pierS) to `end`; the glass stands at glassO, the walkway floor at `floor`. The
+ * porch fills the first bays (porchN…porchS, front at porchO). At the south end the stair runs from the promenade to the L1
+ * terrace, a second flight to the landing at upperY; `upper0` is where the solid wall with the tall windows starts.
+ * `arcade`: the covered way under that landing, in front of the cafeteria, and its openings to the promenade (centres).
+ */
+export const GJB_EAST = {
+  pitch: 5.35, colZ: (k: number): number => -113.5 + 5.35 * k,
+  pierN: -116.6, pierS: -113.3, end: 22,
+  glassO: -2.5, floor: 0.9, soffit: 13.8, beam0: 13.45, beam1: 14.6,
+  porchN: -114.4, porchS: -101.8, porchO: 4.2, porchTop: 6.0,
+  stairFoot: -33.1, stairTop: -18.3, upperFoot: -15.6, upperTop: -9.8, upper0: -10.8, upperY: 8.25,
+  arcade: { soffit: 5.3, w: 2.3, doors: [-6, 0, 6, 12, 18] },
+};
 /** Depth of the open gallery on top of the Quad colonnades (the upper floors stand back this far from the column line). */
 export const GJB_GALLERY = 1.8;
 
@@ -352,21 +367,19 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'gjb_west_s', name: 'GJBC West Wing (over the L1 inner court)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: GJ_H, soffit: 'red', poly: [[-8, -24], [16, -24], [16, -15], [-8, -15]] },
   { id: 'gjb_plaza_roof', name: 'GJBC Covered Plaza (upper floors)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: COVERED_PLAZA.roofY, top: GJ_H, soffit: 'wood', poly: [[20, -104.3], [38, -106.7], [55, -109.4], [55, -95], [20, -95]] },
   // (the north-east porch over the drive-through — L1 deck, roof and porte-cochère — is custom geometry in gjbc.ts)
-  // east wing (inset ground blocks + arcade / colonnade strips at +9 m)
+  // east wing: solid cores behind the glass of the east colonnade; colonnade, porch, stair and every volume above
+  // GJB_EAST.beam1 are hand-built (gjb/eastface.ts, eastupper.ts), the Quad side keeps the strips over its colonnade
   // collision is registered by gjb/eastblock.ts (solid except the L2 classrooms carved out of its south end)
-  { id: 'gjb_e1', name: 'GJBC East Wing (north)', style: 'gjbc', floors: 6, floorH: 4.4, collide: false, poly: [[59, FS(59)], [80, FS(80)], [E(-84) - 2.5, -84], [59, -84]], roof: { tanks: 2 } },
-  { id: 'gjb_e1_col', name: 'GJBC East Colonnade (north)', style: 'gjbc', floors: 6, floorH: 4.4, base: 9, top: GJ_H, soffit: 'wood', poly: [[80, FS(80)], [E(FS(80)) + 0.5, FS(80)], [E(-84), -84], [E(-84) - 2.5, -84]] },
-  { id: 'gjb_e1_arc', name: 'GJBC Quad East Arcade (north)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: GJ_H, soffit: 'red', poly: [[55, FS(55)], [59, FS(59)], [59, -84], [55 + GJB_GALLERY, -84], [55 + GJB_GALLERY, -95], [55, -95]] },
+  { id: 'gjb_e1', name: 'GJBC East Wing (north)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, collide: false, plain: [1], poly: [[59, FS(59)], [80, FS(80)], [E(-84) - 2.5, -84], [59, -84]], roof: { parapet: 0 } },
+  { id: 'gjb_e1_arc', name: 'GJBC Quad East Arcade (north)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 25.4, soffit: 'red', poly: [[55, FS(55)], [59, FS(59)], [59, -84], [55 + GJB_GALLERY, -84], [55 + GJB_GALLERY, -95], [55, -95]] },
   // over the east entrance block: the G lobby (gjb/interiors.ts), the L1 admission hall and the L2 floor (gjb/eastblock.ts)
   // are hand-built below ARC, and the Quad's east colonnade runs on through under it
-  { id: 'gjb_breezeway', name: 'GJBC East Entrance Block (upper floors)', style: 'gjbc', floors: 6, floorH: 4.4, base: ARC, top: GJ_H, soffit: 'grey', poly: [[55 + GJB_GALLERY, -84], [E(-84), -84], [E(-76), -76], [55 + GJB_GALLERY, -76]] },
-  { id: 'gjb_e2', name: 'GJBC East Wing (middle)', style: 'gjbc', floors: 6, floorH: 4.4, poly: [[59, -76], [E(-76) - 2.5, -76], [E(-60) - 2.5, -60], [59, -60]] },
-  { id: 'gjb_e2_col', name: 'GJBC East Colonnade (middle)', style: 'gjbc', floors: 6, floorH: 4.4, base: 9, top: GJ_H, soffit: 'wood', poly: [[E(-76) - 2.5, -76], [E(-76), -76], [E(-60), -60], [E(-60) - 2.5, -60]] },
-  {
-    id: 'gjb_e3', name: 'GJBC East Wing (south, curtain wall)', style: 'gjbcCurtain', floors: 6, floorH: 4.4,
-    poly: [[59, -60], [E(-60), -60], [E(-10), -10], [59, -10]],
-  },
-  { id: 'gjb_e_arc', name: 'GJBC Quad East Arcade (south)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: GJ_H, soffit: 'red', poly: [[55 + GJB_GALLERY, -76], [59, -76], [59, -15], [55 + GJB_GALLERY, -15]] },
+  { id: 'gjb_breezeway', name: 'GJBC Quad East Arcade (over the lobby block)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 25.4, soffit: 'red', poly: [[55 + GJB_GALLERY, -84], [59, -84], [59, -76], [55 + GJB_GALLERY, -76]] },
+  { id: 'gjb_east_top', name: 'GJBC East Entrance Block (roof of L2)', style: 'gjbc', floors: 1, base: ARC, top: GJB_EAST.beam1, soffit: 'grey', custom: true, roof: { parapet: 0 }, poly: [[59, -84], [E(-84) - 2.5, -84], [E(-76) - 2.5, -76], [59, -76]] },
+  { id: 'gjb_e2', name: 'GJBC East Wing (middle)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, plain: [1], roof: { parapet: 0 }, poly: [[59, -76], [E(-76) - 2.5, -76], [E(-60) - 2.5, -60], [59, -60]] },
+  { id: 'gjb_e3', name: 'GJBC East Wing (south)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, plain: [1], roof: { parapet: 0 }, poly: [[59, -60], [E(-60) - 2.5, -60], [E(-10) - 2.5, -10], [59, -10]] },
+  { id: 'gjb_e_arc_n', name: 'GJBC Quad East Arcade (middle)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 25.4, soffit: 'red', poly: [[55 + GJB_GALLERY, -76], [59, -76], [59, -62.4], [55 + GJB_GALLERY, -62.4]] },
+  { id: 'gjb_e_arc', name: 'GJBC Quad East Arcade (south)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 27.8, soffit: 'red', poly: [[55 + GJB_GALLERY, -62.4], [59, -62.4], [59, -15], [55 + GJB_GALLERY, -15]] },
   { id: 'gjb_quad_s', name: 'GJBC Quad South Gallery', style: 'gjbcCurtain', floors: 2, floorH: 4.5, top: L1 + 9, poly: [[20, -15], [59, -15], [59, -10], [20, -10]] },
   {
     id: 'gjb_south', name: 'GJBC Electrical Block (south hall)', style: 'gjbc', floors: 4, floorH: 4.0,
@@ -374,10 +387,7 @@ export const BUILDINGS: BuildingDef[] = [
     roof: { skylights: [[24, 8, 8, 28], [36, 8, 8, 28], [48, 8, 8, 28], [60, 8, 8, 28]], tanks: 2 },
   },
   // the enterable G-floor cafeteria (gjb/interiors.ts, GJB_INTERIORS.cafe) sits under these two (base = its ceiling)
-  { id: 'gjb_cafe_top', name: 'GJBC Electrical Block (over the cafeteria)', style: 'gjbc', floors: 4, floorH: 4.0, base: 4.5, top: 16, soffit: 'grey', poly: [[72, -10], [86.5, -10], [87.5, 22], [72, 22]] },
-  { id: 'gjb_law_cafe', name: 'Faculty of Law terrace (over the cafeteria)', style: 'gjbcCurtain', floors: 2, floorH: 4.0, base: 4.5, top: 8, soffit: 'grey', poly: [[86.5, -10], [E(-10), -10], [E(22), 22], [87.5, 22]], roof: { parapet: 1.1 }, sign: { text: 'CAFETERIA', edge: 1, offset: 0.4, color: '#1f2b45' } },
-  { id: 'gjb_law_base', name: 'Faculty of Law terrace (south part)', style: 'gjbcCurtain', floors: 2, floorH: 4.0, poly: [[87.5, 22], [E(22), 22], [E(38), 38], [88, 38]], roof: { parapet: 1.1 } },
-  { id: 'gjb_law_roof', name: 'Faculty of Law terrace canopy', style: 'gjbc', floors: 1, floorH: 4.0, base: 15.2, top: 16.4, soffit: 'grey', poly: [[86.5, -10], [E(-10), -10], [E(38), 38], [88, 38]], roof: { parapet: 0.4 } },
+  { id: 'gjb_cafe_top', name: 'GJBC East Wing (over the cafeteria)', style: 'gjbc', floors: 4, floorH: 4.0, base: 4.5, top: GJB_EAST.beam1, soffit: 'grey', plain: [1], roof: { parapet: 0 }, poly: [[72, -10], [E(-10) + 0.35, -10], [E(22) + 0.35, 22], [72, 22]] },
   {
     id: 'gjb_techpark', name: 'GJBC Tech Park', style: 'gjbc', floors: 4, floorH: 4.4,
     poly: [[-57.9, -50], [-8, -50], [-8, 17.5], [-13, 18], [-43, 20], [-55, 20], [-56, 17], [-56, -5]],
@@ -649,7 +659,7 @@ export const ROADS: RoadDef[] = [
   { id: 'b_mrd_link', kind: 'asphalt', width: 6, kerb: true, pts: [[-3.5, -207.6], [-2.33, -170.3]] },
   { id: 'b_mrd_link_s', kind: 'asphalt', width: 6, kerb: true, pts: [[-1.55, -148.9], [0.1, -111]] },
   // Bus drop-off lane into the GJBC east forecourt (buses park on the pavers by the colonnade)
-  { id: 'bus_bay', kind: 'asphalt', width: 8, pts: [[98.4, -120], [97.2, -111], [96.6, -104], [96.8, -94]] },
+  { id: 'bus_bay', kind: 'paver', width: 8, pts: [[98.4, -120], [97.2, -111], [96.6, -104], [96.8, -94]] },
   // Service road south of GJBC (F-Block, terraced garden, Pie R Cube)
   { id: 'south_service', kind: 'asphalt', width: 6, kerb: true, pts: [[103, 44], [98, 48], [88, 54], [74, 61], [67, 53], [57, 47], [45, 44], [30, 43], [21, 44]] },
   // Service road along the GJBC south-west edge (Tech Park, G-Block)
@@ -670,7 +680,7 @@ export const PATHS: PathDef[] = [
   // the south pillar
   { id: 'entry_south_walkway', surface: 'plaza', width: 3.5, pts: [[GX - 2, -122.2], [156, -122.2], [150, -121.3], [140, -119.3], [120, -117.1], [104, -115.6]] },
   // GJBC east promenade (grey two-tone pavers), forecourt → Law terrace stair → F-Block
-  { id: 'east_promenade', surface: 'greypaver', width: 9, pts: [[90.5, -113], [92, -95], [95, -60], [98.5, -10], [101, 20], [102.5, 44]] },
+  { id: 'east_promenade', surface: 'buffpaver', width: 9, pts: [[90.5, -113], [92, -95], [95, -60], [98.5, -10], [101, 20], [102.5, 44]] },
   // diagonal path across the east lawn
   // diagonal path across the east lawn to the parking's middle door
   { id: 'lawn_diagonal', surface: 'greypaver', width: 3, pts: [[100.6, -50], [118.4, -64]] },
@@ -709,7 +719,7 @@ export const AREAS: AreaDef[] = [
   { id: 'bblock_east_lawn_n', kind: 'concrete', poly: [[-5.9, -172], [-6.8, -195], [-10.4, -195], [-9.35, -172]] },
   // (the Quad, the covered plaza and the inner court are granite floors on the L1 podium, drawn by gjbc.ts — see GJB_L1_FLOORS)
   // GJBC east forecourt (bus drop-off)
-  { id: 'gjbc_east_forecourt', kind: 'greypaver', poly: [[86.2, -117.2], [104, -115.3], [104, -94], [86.8, -94]] },
+  { id: 'gjbc_east_forecourt', kind: 'buffpaver', poly: [[86.2, -117.2], [104, -115.3], [104, -94], [86.8, -94]] },
   // east plaza (striped pavers) — the ramp rises west from here
   { id: 'east_plaza', kind: 'plaza', poly: [[84, -150.5], [PLAZA_TERRACE.x0, -150.5], [PLAZA_TERRACE.x0, PLAZA_TERRACE.zS], [PLAZA_TERRACE.x1, PLAZA_TERRACE.zS], [114, -130.2], [104, -129.8], [88, -129.8], [84, -137]] },
   // Pie R Cube plaza
