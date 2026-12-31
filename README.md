@@ -118,20 +118,23 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
 - `tools/blender/characters.py` imports the Quaternius CC0 characters and animations from `tools/blender/_downloads/`
   and writes `public/models/characters/*`.
 - `tools/osm/extract.py` converts raw OSM data into `src/world/data/osm.json`.
-- `tools/trees/download.sh` + `tools/trees/build_atlas.py` build the vegetation atlases in `public/textures/foliage/`
-  (leaf/grass cards, bark columns, lawn) from CC0 Poly Haven / ambientCG sources.
+- `tools/trees/build_leaves.py` (helpers in `build_atlas.py`, sources by `download.sh`) builds the leaf and bark atlases
+  in `public/textures/foliage/`; `tools/surfaces/build_*.py` pack the ground, wall, granite and stain textures in
+  `public/textures/surf/`, all from CC0 Poly Haven / ambientCG sources.
 
 ## Credits and licences
 
 - Map data © OpenStreetMap contributors, licensed under ODbL.
 - Firearm base models: bumstrum, timothyhsu, frankestudios71, gluma, Artem.Goyko (Sketchfab, CC BY 4.0), modified; full list in `public/models/weapons/CREDITS.md`.
-- PBR textures from Poly Haven (CC0, https://polyhaven.com): asphalt_02, asphalt_04, aerial_asphalt_01,
-  patterned_concrete_pavers, leafy_grass, red_dirt_mud_01, stone_wall_04, painted_plaster_wall, white_stucco,
-  concrete_floor_02, concrete_wall_008, granite_tile_03, fine_grained_wood, bark_brown_02, brick_wall_02 (1K JPG).
-- Vegetation textures (`public/textures/foliage/`, composited by `tools/trees/build_atlas.py`), all CC0:
-  Poly Haven (https://polyhaven.com) leaf / blade textures from the jacaranda_tree, tree_small_02, island_tree_01,
-  pachira_aquatica_01, grass_bermuda_01, grass_medium_02, shrub_04 and fern_02 models, and the chinese_hackberry_bark,
-  palm_tree_bark and japanese_sycamore bark sets; ambientCG (https://ambientcg.com) Grass005 lawn.
+- PBR textures from Poly Haven (CC0, https://polyhaven.com): aerial_asphalt_01, leafy_grass, red_dirt_mud_01,
+  stone_wall_04, painted_plaster_wall, white_stucco, concrete_floor_02, concrete_wall_008 (1K JPG).
+- Weathered surfaces (`public/textures/surf/`, packed by `tools/surfaces/build_*.py`): ambientCG by Lennart Demes (CC0,
+  https://ambientcg.com) Asphalt031, Asphalt026C, Concrete034, Grass004, Leaking003 / 004 / 007 / 009 and
+  SurfaceImperfections017; Poly Haven concrete_floor_02 and aerial_asphalt_01. `chips.jpg` and `stains.webp` are generated.
+- Vegetation textures (`public/textures/foliage/`, composited by `tools/trees/build_leaves.py`), all CC0: ambientCG
+  LeafSet001 / 002 / 004 / 013 / 018 / 020 / 022 / 023 / 024, Foliage006 / 008 and Bark001 / 006 / 007; Poly Haven
+  leaf / blade textures from the jacaranda_tree, pachira_aquatica_01, grass_medium_02 and fern_02 models and the
+  palm_tree_bark set.
 - The tree generator's branching model is inspired by EZ-Tree by Dan Greenheck (MIT, https://github.com/dgreenheck/ez-tree);
   no EZ-Tree code or textures are shipped.
 - Characters and animations: Quaternius, Universal Base Characters and Universal Animation Library 1 & 2 (CC0).

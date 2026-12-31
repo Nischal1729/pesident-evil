@@ -189,70 +189,6 @@ export function signTexture(text: string, sub: string | undefined, color: string
   return toTex(c, { repeat: false });
 }
 
-/** Striped "barcode" pavers (600 x 300 mm, buff/grey, random charcoal runs). u runs along the path, v across. 6 m tile. */
-export function barcodePaverTexture(): THREE.CanvasTexture {
-  const S = 512, courses = 20, per = 10; // 20 courses of 0.3 m along u, 10 pavers of 0.6 m across v
-  const [c, g] = canvas(S, S);
-  const r = rng(515);
-  const cw = S / courses, ph = S / per;
-  const cols = ['#d9c4a4', '#d3bd9c', '#cdc9c1', '#c6c2ba', '#dcd0bc', '#a4a19c', '#b7b3ab'];
-  g.fillStyle = '#8b877f'; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < courses; i++) {
-    const off = (i % 2) * ph * 0.5;
-    const dark = r() < 0.22; // charcoal run a few pavers long
-    const d0 = Math.floor(r() * per), dl = 2 + Math.floor(r() * 5);
-    for (let k = -1; k < per; k++) {
-      const y0 = k * ph + off;
-      let col = cols[Math.floor(r() * cols.length)];
-      const kk = (k + per) % per;
-      if (dark && ((kk - d0 + per) % per) < dl) col = r() < 0.5 ? '#6e6e6c' : '#77756f';
-      g.fillStyle = col;
-      g.fillRect(i * cw + 1, y0 + 1, cw - 2, ph - 2);
-      // subtle speckle
-      for (let s = 0; s < 14; s++) { g.fillStyle = `rgba(0,0,0,${r() * 0.07})`; g.fillRect(i * cw + r() * cw, y0 + r() * ph, 2, 2); }
-    }
-  }
-  return toTex(c);
-}
-
-/** Grey two-tone rectangular concrete pavers (300 x 150) with a darker border band. 6 m tile, laid along the path. */
-export function greyPaverTexture(): THREE.CanvasTexture {
-  const S = 512;
-  const [c, g] = canvas(S, S);
-  const r = rng(616);
-  g.fillStyle = '#8a8883'; g.fillRect(0, 0, S, S);
-  const rows = 40, cols = 20; // 0.15 x 0.3 m over 6 m
-  const rh = S / rows, cw = S / cols;
-  for (let j = 0; j < rows; j++) {
-    const off = (j % 2) * cw * 0.5;
-    for (let i = -1; i < cols; i++) {
-      const band = j === 19 || j === 20;
-      const v = band ? 150 + r() * 10 : (r() < 0.5 ? 178 : 188) + r() * 10;
-      g.fillStyle = `rgb(${v},${v - 1},${v - 4})`;
-      g.fillRect(i * cw + off + 0.8, j * rh + 0.8, cw - 1.6, rh - 1.6);
-    }
-  }
-  return toTex(c);
-}
-
-/** Polished speckled granite (light grey, black + white specks), 2 m tile. Used with vertex colours for bands. */
-export function speckleTexture(): THREE.CanvasTexture {
-  const S = 512;
-  const [c, g] = canvas(S, S);
-  const r = rng(717);
-  g.fillStyle = '#c9cac7'; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 26000; i++) {
-    const v = r();
-    g.fillStyle = v < 0.45 ? `rgba(40,40,42,${0.35 + r() * 0.5})` : v < 0.8 ? `rgba(245,245,242,${0.4 + r() * 0.5})` : `rgba(150,140,130,${0.4 + r() * 0.4})`;
-    const s = 1 + r() * 2.2;
-    g.fillRect(r() * S, r() * S, s, s);
-  }
-  // slab joints (1 m)
-  g.fillStyle = 'rgba(60,60,60,0.35)';
-  for (let k = 0; k < 2; k++) { g.fillRect(k * S / 2, 0, 1.5, S); g.fillRect(0, k * S / 2, S, 1.5); }
-  return toTex(c);
-}
-
 /** Corten panels (3 m) alternating with dark-green mesh panels with creepers. 6 m x 3.2 m tile (u, v in metres/6, /3.2). */
 export function cortenTexture(): THREE.CanvasTexture {
   const W = 1024, H = 512, w = W / 2;
@@ -307,32 +243,6 @@ export function netTexture(): THREE.CanvasTexture {
   return toTex(c, { aniso: 4 });
 }
 
-/** Ornamental fountain-grass tuft card (alpha). */
-export function grassTuftTexture(): THREE.CanvasTexture {
-  const W = 256, H = 256;
-  const [c, g] = canvas(W, H);
-  const r = rng(919);
-  g.clearRect(0, 0, W, H);
-  g.lineCap = 'round';
-  for (let i = 0; i < 140; i++) {
-    const bx = W / 2 + (r() - 0.5) * 60;
-    const ang = (r() - 0.5) * 1.5;
-    const len = H * (0.55 + r() * 0.42);
-    const tx = bx + Math.sin(ang) * len, ty = H - Math.cos(ang) * len;
-    g.strokeStyle = ['#8f9a45', '#a7b25a', '#b6bd6c', '#7d8a3c', '#c2c07a'][Math.floor(r() * 5)];
-    g.lineWidth = 2 + r() * 2;
-    g.beginPath(); g.moveTo(bx, H); g.quadraticCurveTo(bx + Math.sin(ang) * len * 0.3, H - len * 0.6, tx, ty); g.stroke();
-  }
-  // feathery plumes
-  for (let i = 0; i < 26; i++) {
-    const x = W / 2 + (r() - 0.5) * 170, y = H * (0.05 + r() * 0.3);
-    g.strokeStyle = `rgba(${200 + r() * 30},${190 + r() * 30},${150 + r() * 30},0.9)`;
-    g.lineWidth = 4;
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 16, y + 30 + r() * 20); g.stroke();
-  }
-  return toTex(c, { repeat: false, aniso: 4 });
-}
-
 /** Dense leafy hedge / shrub texture (tiling). Variant: 'green' | 'lime' | 'white' (murraya flowers). */
 export function hedgeTexture(kind: 'green' | 'lime' | 'white' = 'green'): THREE.CanvasTexture {
   const S = 256;
@@ -348,23 +258,12 @@ export function hedgeTexture(kind: 'green' | 'lime' | 'white' = 'green'): THREE.
   return toTex(c, { aniso: 4 });
 }
 
-export function radialTexture(inner: string, outer: string, size = 128): THREE.CanvasTexture {
-  const [c, g] = canvas(size, size);
-  const grd = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grd.addColorStop(0, inner);
-  grd.addColorStop(1, outer);
-  g.fillStyle = grd;
-  g.fillRect(0, 0, size, size);
-  return toTex(c, { repeat: false });
-}
-
 export async function loadWorldTextures(assets: Assets) {
   const base = `${import.meta.env.BASE_URL}textures/`;
-  const [stone, plaster, concrete, bark, stucco, concreteWall] = await Promise.all([
+  const [stone, plaster, concrete, stucco, concreteWall] = await Promise.all([
     assets.pbr('stone_wall_04'),
     assets.pbr('painted_plaster_wall'),
     assets.pbr('concrete_floor_02'),
-    assets.pbr('bark_brown_02'),
     assets.pbr('white_stucco'), // fine painted render: facades, plaster / stone detail
     assets.pbr('concrete_wall_008'), // exposed concrete (metro piers, service structures)
   ]);
@@ -382,6 +281,6 @@ export async function loadWorldTextures(assets: Assets) {
   if (wall) surfUniforms.uSfWall.value = wall;
   if (leafy) surfUniforms.uSfLeafy.value = leafy;
   setFacadeRender(stucco); setDetailRender(stucco);
-  return { stains, soil, stone, plaster, concrete, bark, stucco, concreteWall };
+  return { stains, soil, stone, plaster, concrete, bark: undefined as PBRSet | undefined, stucco, concreteWall };
 }
 export type WorldTextures = Awaited<ReturnType<typeof loadWorldTextures>>;
