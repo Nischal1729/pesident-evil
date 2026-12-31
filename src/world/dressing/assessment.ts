@@ -34,6 +34,7 @@ export function assessment(s: Stage): void {
   put('table', 80.4, -56.2, 0.04, { solid: { h: 0.75 } }); put('clipboard', 80.1, -56.2, 0.2, { y: Y + 0.75 }); put('booklets', 80.7, -56.25, 0.1, { y: Y + 0.75 }); put('chair', 80.4, -56.95, 0.1, { solid: false });
   for (const x of [66.5, 67.1, 67.7]) for (let k = 0; k < 4; k++) put('chair', x, -57.35 + k * 0.03, 0.03 * k, { y: Y + k * 0.11, solid: k ? false : { h: 1.1 }, force: true, shadow: k === 0 });
   put('dispenser', 82.7, -56.6, -H, { solid: 'box' });
+  put('extbox', A.corridor[2] - 0.105, A.hall[3] + 3.2, -H, { y: GJB_L1 + 1.0, solid: false, force: true, tilt: false, shadow: false }); // by the south exit
   // racks in the bag lobby: 35 bags on three shelves, a table for the phones, the notice over it
   const [bx0, bz0, bx1] = A.bags, zr = bz0 + 0.12 + RACK.depth / 2;
   let n = 0;

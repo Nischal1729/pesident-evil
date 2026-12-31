@@ -14,7 +14,10 @@ export function planterCube(kit: WorldKit, x: number, z: number, size = 0.8, y =
     mat: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.35, metalness: 0.15 }),
   }));
   kit.addInst(s, new THREE.Vector3(x, y, z), 0, size);
-  cycad(kit, x, y + size, z, 0.9 + hash2(x * 3, z * 7) * 0.3);
+  kit.box('dark', x, y + size + 0.005, z, size - 0.1, 0.02, size - 0.1, 0, col('#372b22')); // soil
+  const bush = isLeafy(x, z);
+  if (bush) for (const [a, b, h] of [[0.05, 0.03, 0.42], [-0.07, 0.05, 0.36], [0.01, -0.08, 0.39]]) kit.box('wood', x + a, y + size + h / 2, z + b, 0.035, h, 0.035, a * 9, col('#8a7a66')); // its stems
+  cycad(kit, x, y + size - (bush ? 0.12 : 0.02), z, 0.9 + hash2(x * 3, z * 7) * 0.3);
   kit.collision.addCircle(x, z, size * 0.66, y + size, 'concrete', 'planter');
 }
 
@@ -29,13 +32,16 @@ export const PURPLE_HEART = new THREE.Color(1.9, 0.5, 1.6);
 /** Maroon Iresine / Acalypha ground-cover tint. */
 export const MAROON_LEAF = new THREE.Color(1.8, 0.42, 0.45);
 
+/** Whether the shrub at a spot is the rounded leafy one rather than fronds. */
+const isLeafy = (x: number, z: number): boolean => hash2(x * 5.3 + 1, z * 3.1) < 0.35;
+
 /**
  * Shrub clump (instanced): cycad / fern / dracaena fronds, or (about a third, by position hash) a rounded leafy
  * shrub, so planted beds read as mixed planting. `tint` multiplies the leaf colour (e.g. PURPLE_HEART).
  */
 export function cycad(kit: WorldKit, x: number, y: number, z: number, scale = 1, tint?: THREE.Color): void {
   const h = hash2(x * 11, z * 5);
-  const leafy = hash2(x * 5.3 + 1, z * 3.1) < 0.35;
+  const leafy = isLeafy(x, z);
   const s = leafy
     ? kit.instSet('shrubLeafy', () => ({ geo: leafyShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }))
     : kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));

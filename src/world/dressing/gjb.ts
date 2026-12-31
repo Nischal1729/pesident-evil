@@ -1,5 +1,5 @@
 import { warmLight } from './warm';
-import { DRIVE_THROUGH, driveFootpathZ, GJB_EAST, gjbcEastX } from '../layout';
+import { DRIVE_THROUGH, driveFootpathZ, GJB_EAST, gjbcEastX, GJB_G } from '../layout';
 import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2;
@@ -10,6 +10,8 @@ const G = 0.03, L1 = 6.03, Q = 6.045, L2 = 10.33;
 function fireCabinets(s: Stage): void {
   for (const z of [GJB_EAST.colZ(14) + 1.7, GJB_EAST.colZ(9) + 1.6, GJB_EAST.colZ(4) + 1.6]) s.put('hosebox', gjbcEastX(z) + 0.75, z, H, { y: GJB_EAST.floor, solid: false, force: true, tilt: false });
   for (let x = DRIVE_THROUGH.x0 + 6; x < DRIVE_THROUGH.x1 - 2; x += 9) s.put('extbox', x, driveFootpathZ(x) + 0.005, PI, { y: 1.0, solid: false, force: true, tilt: false, shadow: false });
+  const { corridorA: A, corridorB: B } = GJB_G; // indoors, on the ground floor's corridor walls
+  for (const [x, z, r] of [[A[0] + 0.105, (A[1] + A[3]) / 2, H], [B[2] - 0.105, -109.5, -H], [58.2, A[3] - 0.105, PI]]) s.put('extbox', x, z, r, { y: 1.0, solid: false, force: true, tilt: false, shadow: false });
 }
 
 /** GJB ground floor: the exam was still on when the doors burst. */

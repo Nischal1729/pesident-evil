@@ -267,6 +267,7 @@ function southStair(kit: WorldKit, signs: SignUVs): void {
   // black portal over the foot of the second flight
   const zp = u0 + 2.9, yp = 10.5;
   kit.box('polished', E(zp) + oc, (top(zp) + yp) / 2, zp, 0.46, yp - top(zp), 0.85, 0, col('#2e3338'), 0.5);
+  kit.box('polished', E(zp) + oc - 0.115 - wt / 4, top(zp) - 0.45, zp, 0.23 - wt / 2, 1.3, 0.85, 0, col('#2e3338'), 0.5); // down the wall's inner face to the steps
   kit.box('polished', E(zp) + (oc + 0.7) / 2, yp - 0.32, zp, oc - 0.7, 0.64, 0.6, 0, col('#2e3338'), 0.5);
   // cream wall with tall windows behind the landing: a wide pier first, the third bay is an open niche
   const w0 = P(end, 0.85), w1 = P(upper0, 0.85), S = (z: number) => (end - z) * (dist(w0, w1) / (end - upper0));

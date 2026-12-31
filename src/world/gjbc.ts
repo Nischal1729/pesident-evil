@@ -218,6 +218,21 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
   kit.box('dark', P.minX + 0.5, y0 + 1.62, -99.9, 0.1, 2.72, 8.5, 0, col('#15181d'));
   kit.signQuad(signs.quadStage, P.minX + 0.565, y0 + 1.62, -99.9, 8.46, 2.68, 1, 0, false);
   kit.collision.addPolygon([[P.minX, -104.2], [P.minX + 0.88, -104.2], [P.minX + 0.88, -95.6], [P.minX, -95.6]], 3.0, 'metal', 'prop', y0);
+  // the west arcade's north end, past the stage wall: closed by the same charcoal wall with a shut steel double door (not seen
+  // in any source; it stood open to the hollow behind the road face)
+  { const zE = -95.12, xm = 18, w = 4.1, dw = 1.9, dh = 2.3, G = col('#8b9296'), F = col('#2c3135');
+    kit.box('white', xm, (y0 + GJB_ARCADE_TOP) / 2, zE, w, GJB_ARCADE_TOP - y0, 0.2, 0, col('#41464c'));
+    kit.box('stone', xm, y0 + 0.5, zE + 0.03, w, 1.0, 0.24, 0, CHARCOAL);
+    for (const e of [-1, 1]) {
+      const x = xm + e * dw / 4;
+      kit.box('metal', xm + e * (dw / 2 + 0.05), y0 + dh / 2, zE + 0.13, 0.1, dh, 0.14, 0, F);
+      kit.box('metal', x, y0 + dh / 2, zE + 0.13, dw / 2 - 0.012, dh, 0.1, 0, G);
+      kit.box('dark', x, y0 + 1.6, zE + 0.184, 0.2, 0.55, 0.01, 0, col('#14171a'));
+      kit.box('metal', x, y0 + 0.15, zE + 0.184, dw / 2 - 0.1, 0.26, 0.01, 0, col('#b4b9bb'));
+      kit.box('metal', xm + e * 0.1, y0 + 1.05, zE + 0.21, 0.035, 0.36, 0.035, 0, col('#d2d5d6'));
+    }
+    kit.box('metal', xm, y0 + dh + 0.05, zE + 0.13, dw + 0.2, 0.1, 0.14, 0, F);
+  }
   // (the east side is the front of stair core S1: gjb/ground.ts, gjb/plazahall.ts)
 }
 
@@ -274,6 +289,7 @@ function nePorch(kit: WorldKit, signs: SignUVs): void {
   const zc = (zNo + zSo) / 2, span = zSo - zNo, bY = D.clear - 0.6, bT = L1 + 0.95;
   kit.box('white', x + 0.8, (bY + bT) / 2, zc, 1.6, bT - bY, span, 0, col('#5c5b58'));
   kit.box('polished', x + 0.8, bT + 0.03, zc, 1.72, 0.06, span, 0, CHARCOAL);
+  kit.box('dark', x + 0.8, bT + 0.062, zc, 1.36, 0.02, span - 0.3, 0, col('#3a2f25')); // soil inside the coping
   for (let z = zNo + 2.4; z < zSo - 0.4; z += 2.4) kit.box('dark', x + 1.603, (bY + bT) / 2, z, 0.008, bT - bY, 0.008, 0, col('#3e3d3b'));
   heliconiaRow(kit, [x + 0.8, zNo + 0.35], [x + 0.8, zSo - 0.3], bT + 0.05, 1.2, 0.85);
   kit.collision.addPolygon([[x, zNo], [x + 1.6, zNo], [x + 1.6, zSo], [x, zSo]], bT - bY, 'concrete', 'parapet', bY);
