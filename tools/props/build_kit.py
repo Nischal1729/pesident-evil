@@ -1,4 +1,4 @@
-"""blender -b --factory-startup -P tools/props/build_kit.py -- <kit> [<kit>...] [--only item,item]  (kits: dress room obja objb)"""
+"""blender -b --factory-startup -P tools/props/build_kit.py -- <kit> [<kit>...] [--only item,item]  (kits: dress room obj more)"""
 import os, sys, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, kit
