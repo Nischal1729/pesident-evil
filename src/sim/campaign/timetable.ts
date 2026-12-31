@@ -38,7 +38,7 @@ export class Timetable {
     this.n = 1;
     this.publish(first);
   }
-  stop(): void { this.running = false; if (this.w.shared.bell) { this.w.shared.bell = null; this.w.touch(); } }
+  stop(): void { this.running = false; this.w.assignments.close(false); if (this.w.shared.bell) { this.w.shared.bell = null; this.w.touch(); } }
 
   private publish(len: number): void {
     const w = this.w;
@@ -66,6 +66,7 @@ export class Timetable {
     this.publish(PERIOD);
     this.fieldT = 0;
     w.events.emit('bell', { n: this.n, zone: this.zone.name });
+    w.assignments.next();
     for (const z of w.zombies) this.dismiss(z);
   }
 

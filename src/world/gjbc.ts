@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { addLedgesAt } from './buildings';
 import { hash2, normalizeWinding } from './geom';
+import { buildEastFace } from './gjb/eastface';
 import { buildGround } from './gjb/ground';
+import { buildAssessment } from './gjb/assessment';
 import { buildGjbInteriors } from './gjb/interiors';
 import { buildParking } from './gjb/parking';
 import { raisedPlanter, segPoly } from './gjb/util';
@@ -38,12 +40,12 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
   coveredPlaza(kit, signs);
   nePorch(kit, signs);
   driveThrough(kit);
-  eastFacade(kit, signs);
+  buildEastFace(kit, signs);
   northArcade(kit);
-  lawTerrace(kit, signs);
   fascia(kit);
   libraryDetails(kit);
   buildGjbInteriors(kit);
+  buildAssessment(kit, signs);
   buildParking(kit);
 }
 
@@ -64,7 +66,7 @@ function podium(kit: WorldKit): void {
   // service face with louvres: 2021 tour SmHnHHxbpaE 19:36). The glass door at corridor B leads into the wing.
   groundFace(kit, [[20, nf(20)], [38, nf(38)], [55, nf(55)]], 'north', [B[0], B[2]]);
   // under the NE porch, where the podium meets the east wing across the drive-through: the same wall up to the deck
-  groundFace(kit, [[55, nf(55)], [59, driveFootpathZ(59)]], 'porch');
+  groundFace(kit, [[55, nf(55)], [59, driveFootpathZ(59)], [78.2, driveFootpathZ(78.2)]], 'porch');
   // the short west face under the north arcade, between the north wing's corner and the plaza's north-west corner
   groundFace(kit, [[20, -106.6], [20, nf(20)]], 'stub');
   // south face of the L1 inner court, towards Pie R Cube: glazed ground floor + glass balustrade on L1
@@ -304,45 +306,45 @@ function nePorch(kit: WorldKit, signs: SignUVs): void {
   kit.segBox('stone', [x0, NO(x0)], [x1, NO(x1)], D.clear, L1 + 0.05, 0.35, CHARCOAL, -0.17);
   kit.segBox('stone', [x0, NO(x0)], [x0, plazaParapetZ(x0)], D.clear, L1 + 0.05, 0.35, CHARCOAL, 0.17);
   kit.collision.addPolygon(deck, L1 - D.clear, 'concrete', 'deck', D.clear);
-  // porch roof slab at L1 + 5.2 (wood soffit, cream fascia)
-  const rY = L1 + 5.2, rT = 0.7;
-  const roof: V2[] = [[x0, NO(x0) - 0.3], [x1 + 0.6, NO(x1) - 0.3], [x1 + 0.6, FS(x1)], [59, FS(59)], [x0, plazaParapetZ(x0)]];
-  kit.buf('stone', cx, cz).flatPoly(roof, rY + rT, col('#d9d4c8'), 4);
-  kit.buf('wood', cx, cz).flatPoly(roof, rY, col('#6b4a36'), 2, true);
-  kit.segBox('stone', roof[0], roof[1], rY, rY + rT, 0.3, col('#e8e2d5'), -0.15, 0.3);
-  kit.segBox('stone', roof[0], roof[4], rY, rY + rT, 0.3, col('#e8e2d5'), 0.15, 0.3);
+  // porch roof: it covers the deck west of xR only (the deck's east end is open, the front ramp lands there); white-grey
+  // soffit, a flat grey slab over a terracotta picture frame that is as high as the colonnade's beam (cFQA 0:37)
+  const xR = 77.4, rY = 12.4, rT = 1.7;
+  const roof: V2[] = [[x0, NO(x0) - 0.3], [xR, NO(xR) - 0.3], [xR, FS(xR)], [59, FS(59)], [x0, plazaParapetZ(x0)]];
+  kit.buf('concrete', cx, cz).flatPoly(roof, rY + rT, col('#a39f96'), 2);
+  kit.buf('white', cx, cz).flatPoly(roof, rY, col('#c9c6bf'), 2, true);
+  kit.segBox('white', roof[0], roof[1], rY, rY + rT, 0.3, col('#8d9093'), 0.15, 0.3);
+  kit.segBox('white', roof[0], roof[4], rY, rY + rT, 0.3, col('#8d9093'), 0.15, 0.3);
   kit.collision.addPolygon(roof, rT, 'concrete', 'porch_roof', rY);
-  // granite-clad columns along the north kerb: ground (drive-through) + porch level, skipping the MRD loop-road mouth
-  for (const x of [56.5, 63.5, 78.6, 83.2]) {
-    const z = NO(x) + 0.65;
+  // granite-clad columns along the north kerb: ground (drive-through) + porch level, skipping the MRD loop-road mouth; the
+  // last one only carries the open deck
+  for (const x of [56.5, 63.5, 76.2, 83.2]) {
+    const z = NO(x) + 0.65, roofed = x < xR;
     kit.box('polished', x, D.clear / 2, z, 1.05, D.clear, 1.05, 0, col('#b9b7b1'), 0.5);
-    kit.box('polished', x, (L1 + rY) / 2, z, 0.8, rY - L1, 0.8, 0, col('#b9b7b1'), 0.5);
-    kit.collision.addCircle(x, z, 0.65, rY, 'concrete', 'column');
+    if (roofed) kit.box('polished', x, (L1 + rY) / 2, z, 0.8, rY - L1, 0.8, 0, col('#b9b7b1'), 0.5);
+    kit.collision.addCircle(x, z, 0.65, roofed ? rY : D.clear, 'concrete', 'column');
   }
   // planter parapet + lime shrubs along the north edge (open where the ramp landing joins, x ≥ 78.9) and the west edge
   const pa: V2 = [x0, NO(x0) + 0.6], pbN: V2 = [78.9, NO(78.9) + 0.6];
   kit.segBox('stone', pa, pbN, D.clear - 0.6, L1 + 1.1, 1.2, PLANTER_GREY);
-  hedgeBox(kit, 'lime', pa, pbN, L1 + 1.1, L1 + 1.8, 1.0);
+  hedgeBox(kit, 'hedge', pa, pbN, L1 + 1.1, L1 + 1.8, 1.0);
   kit.collision.addPolygon(segPoly(pa, pbN, 1.2), L1 + 1.1 - (D.clear - 0.6), 'concrete', 'parapet', D.clear - 0.6);
   const wa: V2 = [x0 + 0.6, NO(x0) + 1.2], wb: V2 = [x0 + 0.6, plazaParapetZ(x0) - 0.4];
   kit.segBox('stone', wa, wb, L1, L1 + 1.1, 1.0, PLANTER_GREY);
-  hedgeBox(kit, 'lime', wa, wb, L1 + 1.1, L1 + 1.8, 0.8);
+  hedgeBox(kit, 'hedge', wa, wb, L1 + 1.1, L1 + 1.8, 0.8);
   kit.collision.addPolygon(segPoly(wa, wb, 1.0), 1.1, 'concrete', 'parapet', L1);
-  // porte-cochère on the east face: terracotta picture frame around the L1 porch opening + grey planter band (the
-  // L1 parapet, with the lime shrubs and the PES banner) spanning the drive-through mouth
+  // terracotta picture frame on the roof's east edge, and the grey slab that sails over it
+  const fz0 = NO(xR) - 0.4, fz1 = FS(xR) - 0.05, fzc = (fz0 + fz1) / 2, fl = fz1 - fz0;
+  kit.box('white', xR + 0.35, rY + rT - 0.85, fzc, 1.3, 1.7, fl, 0, TERRACOTTA);
+  for (const z of [fz0 + 0.6, fz1 - 0.6]) kit.box('white', xR + 0.35, (L1 + rY) / 2, z, 1.3, rY - L1, 1.2, 0, TERRACOTTA);
+  kit.box('white', xR - 0.2, rY + rT + 0.17, fzc - 0.3, 3.4, 0.34, fl + 1.2, 0, col('#8d9093'));
+  for (const z of [fz0 + 0.6, fz1 - 0.6]) kit.collision.addPolygon([[xR - 0.3, z - 0.6], [xR + 1, z - 0.6], [xR + 1, z + 0.6], [xR - 0.3, z + 0.6]], rY - L1, 'concrete', 'frame', L1);
+  // slate planter band across the drive-through's east mouth (the L1 parapet, planted; no banner on it in cFQA)
   const x = x1;
-  const zNo = NO(x) - 0.4, zSo = FS(x) + 1.0;
+  const zNo = NO(x) - 0.4, zSo = FS(x) - 0.05;
   const zc = (zNo + zSo) / 2, span = zSo - zNo;
-  const fTop = rY + 1.6;
-  kit.box('stone', x + 0.6, (rY + fTop) / 2, zc, 1.3, fTop - rY, span + 2.4, 0, TERRACOTTA);
-  kit.box('stone', x + 0.6, (D.clear - 0.6 + fTop) / 2, zNo - 0.6, 1.3, fTop - D.clear + 0.6, 1.2, 0, TERRACOTTA);
-  kit.box('stone', x + 0.6, (D.clear - 0.6 + fTop) / 2, zSo + 0.6, 1.3, fTop - D.clear + 0.6, 1.2, 0, TERRACOTTA);
-  kit.box('stone', x + 0.8, (D.clear - 0.6 + L1 + 1.1) / 2, zc, 1.6, L1 + 1.1 - D.clear + 0.6, span, 0, PLANTER_GREY);
-  kit.box('stone', x + 0.8, D.clear - 0.62, zc, 1.62, 0.06, span, 0, col('#3a3d40'));
-  hedgeBox(kit, 'lime', [x + 0.8, zNo + 0.3], [x + 0.8, zSo - 0.3], L1 + 1.1, L1 + 1.9, 1.3);
-  kit.signQuad(signs.porteBanner, x + 1.62, L1 - 0.1, zSo - 3.5, 5.6, 1.4, 1, 0, false);
+  kit.box('white', x + 0.8, (D.clear - 0.6 + L1 + 1.1) / 2, zc, 1.6, L1 + 1.1 - D.clear + 0.6, span, 0, col('#3b4048'));
+  hedgeBox(kit, 'hedge', [x + 0.8, zNo + 0.3], [x + 0.8, zSo - 0.3], L1 + 1.1, L1 + 1.9, 1.3);
   kit.collision.addPolygon([[x, zNo], [x + 1.6, zNo], [x + 1.6, zSo], [x, zSo]], L1 + 1.1 - (D.clear - 0.6), 'concrete', 'parapet', D.clear - 0.6);
-  kit.collision.addPolygon([[x - 0.05, zNo - 1.2], [x + 1.25, zNo - 1.2], [x + 1.25, zNo], [x - 0.05, zNo]], fTop - D.clear + 0.6, 'concrete', 'frame', D.clear - 0.6);
   // a couple of black steel benches and planters on the porch
   for (const px of [62, 70]) raisedPlanter(kit, px, FS(px) - 1.6, 0.85, L1);
 }
@@ -365,54 +367,6 @@ function driveThrough(kit: WorldKit): void {
   kit.segBox('stone', [D.x0, pesRdZ(D.x0) + 4.1], [D.x1, pesRdZ(D.x1) + 4.1], 0, 0.16, 0.3, col('#9c9c9a'));
 }
 
-// ------------------------------------------------------------------------------------------------ east facade (ground floor)
-function eastFacade(kit: WorldKit, signs: SignUVs): void {
-  const E = gjbcEastX;
-  // slender 2-storey cream columns in front of the recessed dark glazing (z −116 … −60, not at the entrance)
-  for (let z = -115.6; z <= -60.5; z += 4) {
-    if (z > -87 && z < -73) continue;
-    const x = E(z) - 0.32;
-    kit.box('stone', x, 4.5, z, 0.62, 9, 0.62, 0, CREAM, 0.5);
-    kit.collision.addCircle(x, z, 0.4, 9, 'concrete', 'column');
-  }
-  // tall fins in front of the dark curtain wall (z −60 … −10)
-  for (let z = -58.5; z <= -11; z += 3) {
-    const x = E(z) + 0.6;
-    kit.box('stone', x, 13.2, z, 1.2, 26.4, 0.42, Math.atan2(-12, 161), CREAM, 0.5);
-    kit.collision.addCircle(x, z, 0.5, 26, 'concrete', 'fin');
-  }
-  // plinth steps along the east face (visual only) + long black-granite planters with young trees
-  for (let z0 = -116; z0 < -10; z0 += 10) {
-    const z1 = Math.min(-10, z0 + 10);
-    if (z0 >= -87 && z1 <= -73) continue;
-    const a: V2 = [E(z0) + 0.9, z0], b: V2 = [E(z1) + 0.9, z1];
-    kit.segBox('polished', a, b, 0, 0.15, 1.8, col('#a3a3a0'), 0, 0, 0.5);
-    kit.segBox('polished', a, b, 0.15, 0.3, 1.0, col('#b0b0ad'), -0.4, 0, 0.5);
-  }
-  for (let z = -70; z <= -14; z += 12) {
-    const x = E(z) + 2.6;
-    const a: V2 = [x, z - 2.6], b: V2 = [E(z + 2.6) + 2.6, z + 2.6];
-    kit.segBox('polished', a, b, 0, 0.62, 1.2, col('#1f2022'), 0, 0, 0.5);
-    kit.collision.addSegment(a, b, 1.2, 0.62, 'concrete', 'planter');
-    sapling(kit, x + 0.05, z, 'champa', 0.9, false);
-  }
-  // east entrance: cream portal frame projecting from the colonnade round the ground-floor lobby and the two-storey
-  // glazing of the L1 admission hall + L2 above it (key_0105), speckled granite steps; the lobby and the block above
-  // it are enterable (gjb/interiors.ts, gjb/eastblock.ts)
-  const zA = -86, zB = -74, pTop = GJB_ARCADE_TOP + 1.5;
-  const xa = E(zA), xb = E(zB);
-  for (const z of [zA, zB]) {
-    const xx = E(z);
-    kit.box('stone', xx + 1.2, pTop / 2, z, 3.6, pTop, 0.8, 0, CREAM);
-    kit.collision.addPolygon([[xx - 0.6, z - 0.4], [xx + 3.0, z - 0.4], [xx + 3.0, z + 0.4], [xx - 0.6, z + 0.4]], pTop, 'concrete', 'portal');
-  }
-  kit.box('stone', (xa + xb) / 2 + 1.3, pTop - 0.75, (zA + zB) / 2, 3.4, 1.5, zB - zA + 0.8, Math.atan2(-12, 161), CREAM);
-  for (let k = 0; k < 4; k++) kit.box('polished', (xa + xb) / 2 + 3.4 + k * 0.4, 0.07, (zA + zB) / 2, 0.4, 0.14 - k * 0.03, 11, Math.atan2(-12, 161), col('#9c9c9a'), 0.5);
-  // hanging creeper at the entrance cheek walls
-  hedgeBox(kit, 'hedge', [xa + 2.6, zA + 0.5], [xa + 2.6, zA + 1.2], 6, 9.5, 0.4);
-  void signs;
-}
-
 // ------------------------------------------------------------------------------------------------ north arcade (road side)
 function northArcade(kit: WorldKit): void {
   const line: V2[] = [[-8, -105.3], [9, -108], [20, -109.6]];
@@ -431,38 +385,10 @@ function northArcade(kit: WorldKit): void {
   }
 }
 
-// ------------------------------------------------------------------------------------------------ Faculty of Law terrace
-function lawTerrace(kit: WorldKit, signs: SignUVs): void {
-  const E = gjbcEastX;
-  // big cream stone columns on the terrace edge (8 → 15.2 m) and a dark granite skirting band
-  for (let z = -7; z <= 36; z += 6) {
-    const x = E(z) - 0.7;
-    kit.box('stone', x, 11.6, z, 1.0, 7.2, 1.0, 0, CREAM, 0.5);
-    kit.box('polished', x, 8.25, z, 1.1, 0.5, 1.1, 0, DARK_GRANITE, 0.5);
-  }
-  kit.segBox('polished', [E(-10) + 0.02, -10], [E(38) + 0.02, 38], 7.6, 8.0, 0.1, DARK_GRANITE, 0.05);
-  kit.segBox('polished', [E(-10), -10], [E(38), 38], 9.08, 9.2, 0.5, col('#1d1e20'), 0);
-  // granite stair down to the promenade (runs north along the facade), between cream walls
-  const x0 = E(-13) + 0.35, w = 3.2;
-  const zTop = -10, zBot = -17.4, steps = 22;
-  for (let k = 0; k < steps; k++) {
-    const f = k / steps;
-    const z = zTop - (zTop - zBot) * f - (zTop - zBot) / steps / 2;
-    const h = 8 * (1 - f);
-    kit.box('polished', x0 + w / 2, h / 2, z, w, h, (zTop - zBot) / steps + 0.01, 0, col('#9d9d9a'), 0.5);
-  }
-  for (const xs of [x0 - 0.2, x0 + w + 0.2]) {
-    kit.segBox('stone', [xs, zBot], [xs, zTop], 0, 1.2, 0.4, CREAM);
-    kit.buf('stone', xs, -13).beam([xs, 9.2, zTop], [xs, 1.2, zBot], 0.4, 0.4, CREAM);
-  }
-  kit.collision.addRamp([[x0 - 0.4, zBot], [x0 + w + 0.4, zBot], [x0 + w + 0.4, zTop], [x0 - 0.4, zTop]], [x0 + w / 2, zBot], [x0 + w / 2, zTop], 0, 8, 'concrete', 'stair');
-  kit.signQuad(signs.lawSign, E(-10) - 1.2, 10.6, -10.05, 2.4, 0.68, 0, -1, true);
-}
-
 // ------------------------------------------------------------------------------------------------ charcoal fascia bands
 function fascia(kit: WorldKit): void {
   for (const b of BUILDINGS) {
-    if (b.style !== 'gjbc' || !b.id.startsWith('gjb')) continue;
+    if (b.style !== 'gjbc' || !b.id.startsWith('gjb') || b.id.startsWith('gjb_e') || b.id === 'gjb_cafe_top') continue; // (east wing: gjb/eastface.ts)
     const base = b.base ?? 0;
     const top = b.top ?? (b.floorH ?? 4.4) * b.floors;
     const ys = [9.0, 17.8].filter((y) => y > base + 0.5 && y < top - 0.5);

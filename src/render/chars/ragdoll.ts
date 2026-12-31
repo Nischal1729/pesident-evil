@@ -15,7 +15,9 @@ const LINKS: [number, number, number][] = [
   [P.la, P.lf, 1], [P.lf, P.lh, 1], [P.ra, P.rf, 1], [P.rf, P.rh, 1], [P.lu, P.ll, 1], [P.ll, P.lt, 1], [P.ru, P.rl, 1], [P.rl, P.rt, 1],
 ];
 /** pairs that may not come closer than a share of their standing distance (folding limits) */
-const APART: [number, number, number][] = [[P.lu, P.lt, 0.42], [P.ru, P.rt, 0.42], [P.la, P.lh, 0.3], [P.ra, P.rh, 0.3], [P.ll, P.chest, 0.5], [P.rl, P.chest, 0.5]];
+const APART: [number, number, number][] = [[P.lu, P.lt, 0.42], [P.ru, P.rt, 0.42], [P.la, P.lh, 0.3], [P.ra, P.rh, 0.3], [P.ll, P.chest, 0.55], [P.rl, P.chest, 0.55]];
+/** a body does not stay folded where it crumpled: on the ground these pairs slide apart along the floor to about this share */
+const SPRAWL: [number, number, number][] = [[P.lt, P.chest, 0.94], [P.rt, P.chest, 0.94], [P.ll, P.chest, 0.93], [P.rl, P.chest, 0.93], [P.lt, P.hips, 0.9], [P.rt, P.hips, 0.9], [P.la, P.lh, 0.8], [P.ra, P.rh, 0.8], [P.lt, P.rt, 1.6], [P.head, P.hips, 0.97]];
 const _q = new Float32Array(24);
 
 /**
@@ -27,6 +29,7 @@ export class Ragdoll {
   private o = new Float32Array(N * 3);
   private rest = new Float32Array(LINKS.length);
   private min = new Float32Array(APART.length);
+  private wide = new Float32Array(SPRAWL.length);
   private floor = new Float32Array(N);
   private t = 0;
   private acc = 0;
@@ -53,10 +56,10 @@ export class Ragdoll {
       // the blow lands on the upper body (or the head) and the legs lag behind
       const lvl = high ? (i === P.head || i === P.top ? 1.5 : i === P.chest || i === P.la || i === P.ra ? 0.9 : 0.35) : i <= P.rh ? 1 : 0.4;
       const j = (((i * 7919 + rnd * 104729) % 97) / 97 - 0.5) * 0.5;
-      const imp = k * lvl * (1 + j);
-      o[i * 3] = p[i * 3] - (vx * 0.9 + dx * imp) * dt;
+      const imp = k * lvl * (1 + j), tip = i <= P.rh || i === P.top ? 0.55 * s : 0; // nobody drops straight down
+      o[i * 3] = p[i * 3] - (vx * 0.9 + dx * imp + Math.sin(rnd * 6.283) * tip) * dt;
       o[i * 3 + 1] = p[i * 3 + 1] - (k > 5 ? k * 0.35 * lvl : -0.2) * dt;
-      o[i * 3 + 2] = p[i * 3 + 2] - (vz * 0.9 + dz * imp) * dt;
+      o[i * 3 + 2] = p[i * 3 + 2] - (vz * 0.9 + dz * imp + Math.cos(rnd * 6.283) * tip) * dt;
       this.floor[i] = y;
     }
     // sticks keep the skeleton's own lengths, not the animated distances
@@ -64,6 +67,7 @@ export class Ragdoll {
     const dist = (a: number, b: number): number => Math.hypot(bind(a, 0) - bind(b, 0), bind(a, 1) - bind(b, 1), bind(a, 2) - bind(b, 2));
     LINKS.forEach(([a, b], i) => { this.rest[i] = dist(a, b); });
     APART.forEach(([a, b, k2], i) => { this.min[i] = dist(a, b) * k2; });
+    SPRAWL.forEach(([a, b, k2], i) => { this.wide[i] = dist(a, b) * k2 * (1 - 0.3 * ((rnd * 37.7 + i * 0.37) % 1) ** 2); }); // one knee drawn up, one arm under: each a little differently
     // each limb remembers which way it bends
     rig.limb.forEach((l, i) => {
       const a = l.a * 3, b = l.b * 3, e = l.c * 3, Q = pose.P;
@@ -94,7 +98,7 @@ export class Ragdoll {
   }
 
   private tick(h: number): void {
-    const { p, o, floor, rest, min } = this;
+    const { p, o, floor, rest, min, wide } = this, open = Math.min(1, Math.max(0, (this.t - 0.4) / 0.5)) * 0.1 * (this.t > 2.2 ? 0 : 1);
     let motion = 0;
     const damp = this.t > 1.4 ? 0.95 : 0.992;
     for (let i = 0; i < N * 3; i += 3) {
@@ -118,6 +122,15 @@ export class Ragdoll {
         if (d >= min[l]) continue;
         const f = ((d - min[l]) / d) * 0.5;
         p[a] += dx * f; p[a + 1] += dy * f; p[a + 2] += dz * f; p[b] -= dx * f; p[b + 1] -= dy * f; p[b + 2] -= dz * f;
+      }
+      if (open > 0) for (let l = 0; l < SPRAWL.length; l++) {
+        const a = SPRAWL[l][0] * 3, b = SPRAWL[l][1] * 3;
+        const dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2];
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
+        if (d >= wide[l]) continue;
+        const f = ((d - wide[l]) / d) * open;
+        p[a] += dx * f; p[a + 2] += dz * f; p[b] -= dx * f; p[b + 2] -= dz * f;
+        o[a] += dx * f * 0.8; o[a + 2] += dz * f * 0.8; o[b] -= dx * f * 0.8; o[b + 2] -= dz * f * 0.8; // moved, not thrown
       }
       for (let i = 0; i < N; i++) {
         const y = floor[i] + R[i] * this.s;

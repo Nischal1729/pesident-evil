@@ -98,8 +98,8 @@ See `docs/ARCHITECTURE.md` for the full contracts. In short:
   two mesh LODs and runtime-baked impostors in 3 batched draw calls (`src/world/vegetation/`).
 - `src/world/Sky.ts` is a physically based atmosphere (transmittance / multiple-scattering / sky-view LUTs) with a
   half-resolution raymarched cumulus layer, cirrus, stars, a phased moon and city skyglow; it also drives cloud shadows.
-- `src/render/` holds the post chain (N8AO, bloom, ACES, SMAA), the third-person camera rig, characters (GLB or
-  procedural fallback, walk/run speed-matched to their measured foot speed) and FX.
+- `src/render/` holds the post chain (N8AO, bloom, ACES, SMAA), the third-person camera rig, characters (`chars/`:
+  instanced bodies posed from one texture, IK hands, ragdolls) and FX.
 - `src/audio/` is fully procedural WebAudio: gunshots, zombie voices, Bengaluru ambience, an adaptive score, and NPC
   barks via speechSynthesis.
 - `src/ui/` holds the HUD, minimap and menus.
@@ -115,8 +115,9 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
   materials, then baked by Cycles into one WebP atlas per prop (albedo + paint mask, AO/roughness/metalness) with
   `_lod` variants for dense props. It needs ImageMagick and cwebp (Homebrew) and the Poly Haven sources below in
   `tools/blender/_downloads/polyhaven/`. The old flat-colour `tools/blender/props.py` is kept for reference only.
-- `tools/blender/characters.py` imports the Quaternius CC0 characters and animations from `tools/blender/_downloads/`
-  and writes `public/models/characters/*`.
+- `tools/characters/` builds `public/models/characters/*` headless: Blender dumps the source avatars and motion, numpy scripts
+  rebuild bodies, clothes, wounds and clips, `pack.mjs` writes the GLBs (docs/ARCHITECTURE.md, "Characters"). The old
+  `tools/blender/characters.py` is kept for reference only.
 - `tools/osm/extract.py` converts raw OSM data into `src/world/data/osm.json`.
 - `tools/trees/build_leaves.py` (helpers in `build_atlas.py`, sources by `download.sh`) builds the leaf and bark atlases
   in `public/textures/foliage/`; `tools/surfaces/build_*.py` pack the ground, wall, granite and stain textures in
@@ -143,7 +144,9 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
   palm_tree_bark set.
 - The tree generator's branching model is inspired by EZ-Tree by Dan Greenheck (MIT, https://github.com/dgreenheck/ez-tree);
   no EZ-Tree code or textures are shipped.
-- Characters and animations: Quaternius, Universal Base Characters and Universal Animation Library 1 & 2 (CC0).
+- Characters: Microsoft Rocketbox avatars and motion capture (MIT, https://github.com/microsoft/Microsoft-Rocketbox), rebuilt by
+  `tools/characters`; more motion from Quaternius, Universal Animation Library 1 & 2 (CC0). Licence text and the list of avatars:
+  `public/models/characters/CREDITS.md`.
 - Props from Poly Haven models (CC0, https://polyhaven.com), recoloured / decimated / re-baked by `tools/props`:
   Plastic Monobloc Chair 01 by Kuutti Siitonen (`plastic_chair.glb`, the chairs of `cafe_table_set.glb`) and
   Old Military Crate by Jack Mava (`ammo_crate.glb`). The granite bench and the stone of the globe plinth are procedural.

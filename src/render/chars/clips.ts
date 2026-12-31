@@ -14,6 +14,8 @@ export interface Clip {
   speed: number;
   /** phase (0..1) at which the left foot lands: gaits are blended in step */
   phase: number;
+  /** how closed the left and right hand are (Pose.grip) */
+  grip: number[] | null;
 }
 
 /** public/models/characters/clips.bin, written by tools/characters/clips.py. */
@@ -33,9 +35,9 @@ export class ClipSet {
       const s = new ClipSet();
       s.bind = head.bind;
       const base = 8 + len;
-      for (const [name, c] of Object.entries(head.clips as Record<string, { o: number; n: number; b: number; fps: number; loop: number; speed: number; phase?: number }>)) {
+      for (const [name, c] of Object.entries(head.clips as Record<string, { o: number; n: number; b: number; fps: number; loop: number; speed: number; phase?: number; grip?: number[] }>)) {
         const stride = c.b * 4 + 3;
-        s.map.set(name, { name, data: new Int16Array(buf, base + c.o * 2, c.n * stride), n: c.n, b: c.b, fps: c.fps, loop: !!c.loop, dur: (c.n - 1) / c.fps, speed: c.speed, phase: c.phase ?? 0 });
+        s.map.set(name, { name, data: new Int16Array(buf, base + c.o * 2, c.n * stride), n: c.n, b: c.b, fps: c.fps, loop: !!c.loop, dur: (c.n - 1) / c.fps, speed: c.speed, phase: c.phase ?? 0, grip: c.grip ?? null });
       }
       return s;
     } catch (e) {
@@ -76,6 +78,7 @@ export function sample(p: Pose, c: Clip, t: number, w: number, bindHip: number, 
     L[j] = x * l; L[j + 1] = y * l; L[j + 2] = z * l; L[j + 3] = v * l;
   }
   if (a === 0) {
+    if (c.grip) { const G = p.grip; G[0] += (c.grip[0] - G[0]) * w; G[1] += (c.grip[1] - G[1]) * w; }
     const q = o + c.b * 4, r = q + s, H = p.hip;
     H[0] += ((d[q] * k0 + d[r] * k1) * 2 - H[0]) * w;
     H[1] += ((d[q + 1] * k0 + d[r + 1] * k1) * 2 - bindHip - H[1]) * w;

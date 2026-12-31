@@ -63,13 +63,13 @@ function eastWingCollision(kit: WorldKit): void {
   for (const p of [north, east]) if (p.length >= 3) c.addPolygon(p, ARC - L2, 'concrete', tag, L2);
 }
 
-function lerpAt(a: V2, b: V2, axis: 0 | 1, v: number): V2 {
+export function lerpAt(a: V2, b: V2, axis: 0 | 1, v: number): V2 {
   const t = (v - a[axis]) / (b[axis] - a[axis]);
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
 
 /** Sutherland–Hodgman clip of a polygon against one half-plane. */
-function clipPoly(poly: V2[], inside: (p: V2) => boolean, cut: (a: V2, b: V2) => V2): V2[] {
+export function clipPoly(poly: V2[], inside: (p: V2) => boolean, cut: (a: V2, b: V2) => V2): V2[] {
   const out: V2[] = [];
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i], b = poly[(i + 1) % poly.length];

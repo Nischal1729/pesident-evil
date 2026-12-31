@@ -1463,47 +1463,14 @@ class Dresser {
     return at;
   }
 
-  /** Yellow PES college buses: in the GJBC east forecourt (bus drop-off), and the last one in the bus bay. */
+  /** The last college bus, in the bay in front of GJB. */
   collegeBuses(): void {
-    const R = rng(1301);
-    const fb = this.footprint('college_bus');
-    if (!fb) return;
-    let n = 0;
-    // the last bus stands alone in the bay with its engine flap open (dressing/heroBus.ts); only its collision is made here
+    // it stands alone in the bay with its engine flap open (dressing/heroBus.ts); only its collision is made here
     {
       const { x, z, yaw } = HERO_BUS;
       this.col.addPolygon(rectPoly(x, z, yaw, 2.7, 10.9), 3.1, 'metal', 'hero_bus');
       const bi = ROADS.findIndex((r) => r.id === 'bus_bay');
       if (bi >= 0) this.roadVehicles.push({ road: bi, s: this.alongRoad(bi, [x, z]), side: 1 });
-      n++;
-    }
-    // parked on the forecourt pavers, parallel to the colonnade (long axis N–S), nose toward the exit
-    const fc = AREAS.find((a) => a.id === 'gjbc_east_forecourt');
-    if (fc) {
-      const xs = fc.poly.map((p) => p[0]), zs = fc.poly.map((p) => p[1]);
-      const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
-      const cz = (minZ + maxZ) / 2;
-      for (let x = maxX - fb.w / 2 - 0.8; x > minX + fb.w / 2 && n < 3; x -= 0.6) {
-        if (this.place('college_bus', x, cz + (R() - 0.5) * 2, Math.PI + (R() - 0.5) * 0.05, { margin: 0.25, offRoad: true, solid: { shape: 'rect', surface: 'metal' } })) { n++; x -= fb.w + 1.4; }
-      }
-    }
-    // one waiting at the entry road's south (walkway-side) kerb, nose toward the gate (2026 tour 0530), just west of the
-    // player spawn
-    const ei = ROADS.findIndex((r) => r.id === 'entry');
-    const walk = AREAS.find((a) => a.id === 'entry_south_walkway');
-    if (ei >= 0 && walk) {
-      const rd = ROADS[ei];
-      for (const smp of samplePolyline(rd.pts, 1.5, 0, 0.75)) {
-        if (smp.p[0] > 111.8 || smp.p[0] < 104) continue; // all of it on the slope: astride the crest at x 118 its tail hung in the air
-        let nx = -smp.dir[1], nz = smp.dir[0];
-        if (distToPoly(smp.p[0] + nx * 8, smp.p[1] + nz * 8, walk.poly) > distToPoly(smp.p[0] - nx * 8, smp.p[1] - nz * 8, walk.poly)) { nx = -nx; nz = -nz; }
-        const off = rd.width / 2 - 0.3 - fb.w / 2;
-        const yaw = yawTo(-smp.dir[0], -smp.dir[1]) + (R() - 0.5) * 0.03; // the polyline runs from the gate westward
-        if (this.place('college_bus', smp.p[0] + nx * off, smp.p[1] + nz * off, yaw, { margin: 0.1, laneOk: true, solid: { shape: 'rect', surface: 'metal' } })) {
-          this.roadVehicles.push({ road: ei, s: this.alongRoad(ei, smp.p), side: 1 });
-          break;
-        }
-      }
     }
   }
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Survivor } from '../../sim/actors';
 import type { WeaponId } from '../../sim/weapons';
 import type { WeaponModels } from '../Characters';
-import { grenadeAssets } from '../Grenades';
+import { canAssets, grenadeAssets, molotovAssets } from '../Grenades';
 import { setWeaponTier } from '../weaponTiers';
 import type { Body } from './bodies';
 import { sample, type Clip } from './clips';
@@ -94,6 +94,7 @@ export class SurvivorView extends CharView {
 
   constructor(s: Survivor, body: Body, ctx: CharContext, height: number, skin: Skin, private weapons: WeaponModels) {
     super(s, body, ctx, height, skin);
+    this.looseHands = false;
     this.s = s;
     const f = body.female, c = ctx.clips;
     this.idle = c.get(f ? 'idleF' : 'idleM');
@@ -372,9 +373,9 @@ export class SurvivorView extends CharView {
 
   /**
    * Bring a hand to a point with its fingers along (fx, fy, fz) and its palm facing (nx, ny, nz), all in the weapon's
-   * axes; `deep` is how far the wrist sits behind the point.
+   * axes; `deep` is how far the wrist sits behind the point, `pl` how far the bones of the palm are off it.
    */
-  private grab(right: boolean, x: number, y: number, z: number, fx: number, fy: number, fz: number, nx: number, ny: number, nz: number, w: number, px: number, py: number, pz: number, deep = 0.085): void {
+  private grab(right: boolean, x: number, y: number, z: number, fx: number, fy: number, fz: number, nx: number, ny: number, nz: number, w: number, px: number, py: number, pz: number, deep = 0.085, pl = 0.028): void {
     const r = this.rig, wp = this.wp, hand = right ? B.RHand : B.LHand, m = (right ? B.RMiddle1 : B.LMiddle1) * 3, J = r.J, h = hand * 3;
     qrot(_v, 0, wp, 3, fx, fy, fz);
     qrot(_v, 3, wp, 3, nx, ny, nz);
@@ -386,7 +387,6 @@ export class SurvivorView extends CharView {
     // unit axes of the frame: fingers and palm normal
     qrot(_v, 6, _q, 0, 1, 0, 0);
     qrot(_v, 9, _q, 0, 0, 1, 0);
-    const pl = 0.028;
     this.on(0, x, y, z);
     this.pose.ik(r, right ? 1 : 0, _v[0] - _v[6] * deep - _v[9] * pl, _v[1] - _v[7] * deep - _v[10] * pl, _v[2] - _v[8] * deep - _v[11] * pl, px, py, pz, w, _q, 16);
   }
@@ -400,7 +400,7 @@ export class SurvivorView extends CharView {
       return;
     }
     // right hand: round the pistol grip from the right, finger on the trigger
-    this.grab(true, 0.006, -0.035, 0.012, 0, -0.34, -1, -1, 0, 0, w, -0.55, -1, -0.25);
+    this.grab(true, 0, -0.004, 0.004, 0, -0.34, -1, -1, 0, 0, w, -0.55, -1, -0.25, 0.078, H.kind === 'pistol' ? 0.026 : 0.022);
     const trig = this.s.anim.fireT < 0.12 ? 1.0 : 0.72;
     p.fingers(r, true, 0.55, trig, 1.25);
     const lw = w * (an.throwP >= 0 || an.healP >= 0 ? 0 : 1);
@@ -410,7 +410,7 @@ export class SurvivorView extends CharView {
     const carry = this.spr * (1 - Math.max(this.aim, this.hot));
     if (H.kind === 'pistol') {
       // support hand over the firing hand; let go of at a run
-      this.grab(false, -0.012, -0.05, -0.012, 0.55, -0.35, -0.75, 1, 0, 0, lw * (1 - carry), 0.5, -1, -0.15);
+      this.grab(false, -0.012, -0.022, -0.02, 0.55, -0.35, -0.75, 1, 0, 0, lw * (1 - carry), 0.5, -1, -0.15);
       p.fingers(r, false, 0.5, 1.0, 1.05, 1 - carry);
     } else {
       this.reachBarrel(g[0], g[1], g[2] + (this.weaponId === 'shotgun' ? this.pump : 0), lw);
@@ -496,7 +496,7 @@ export class SurvivorView extends CharView {
   private kneelPose(): void {
     const w = this.kneel, t = this.t;
     _tmp.reset();
-    sample(_tmp, this.ctx.clips.get('fix'), t, 1, 0.895, 0, 23);
+    sample(_tmp, this.ctx.clips.get('fix'), 2.5 - 1.6 * Math.cos(t * 0.95), 1, 0.895, 0, 23); // the working part of the clip, back and forth
     _tmp.fk(this.rig, 23);
     this.pose.mix(_tmp, w, 0, 23);
   }
@@ -538,12 +538,12 @@ export class SurvivorView extends CharView {
     const x = lerp(lerp(0.34, 0.16, a), -0.02, b), y = lerp(lerp(0.2, 0.42, a), -0.25, b), z = lerp(lerp(-0.22, 0.28, a), 0.5, b);
     p.ik(this.rig, 0, _c[0] + x, _c[1] + y, _c[2] + z, 0.9, -0.1 + 0.6 * (1 - a), -0.4, w);
     p.fingers(this.rig, false, 0.6, lerp(1.1, 0.15, smooth(q, 0.4, 0.46)), lerp(1.1, 0.15, smooth(q, 0.4, 0.46)));
-    if (!this.grenade) {
-      const g = grenadeAssets();
-      this.grenade = new THREE.Mesh(g.geometry, g.material);
-      this.grenade.castShadow = true;
-      this.root.add(this.grenade);
+    if (!this.grenade?.visible && q < 0.42) { // which one is decided as the arm goes up
+      const s = this.s, g = s.throwKind === 'can' && s.cans > 0 ? canAssets() : s.throwKind === 'molotov' && s.molotovs > 0 && molotovAssets ? molotovAssets : grenadeAssets();
+      if (!this.grenade) { this.grenade = new THREE.Mesh(g.geometry, g.material); this.grenade.castShadow = true; this.root.add(this.grenade); }
+      this.grenade.geometry = g.geometry; this.grenade.material = g.material;
     }
+    if (!this.grenade) return;
     this.grenade.visible = q > 0.05 && q < 0.42;
     const P = p.P, h = B.LHand * 3, m = B.LMiddle1 * 3;
     p.fkFingers(this.rig, this.pool.bones, false);

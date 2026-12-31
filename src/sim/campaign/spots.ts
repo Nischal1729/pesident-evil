@@ -1,4 +1,4 @@
-import { bePt, GJB_L2, mrdAt, MRD_LV, PARKING, TERRAIN } from '../../world/layout';
+import { bePt, GJB_AC, GJB_L1, GJB_L2, mrdAt, MRD_LV, PARKING, TERRAIN } from '../../world/layout';
 import type { V3 } from '../shared';
 import { LOUNGE } from './places';
 
@@ -37,6 +37,20 @@ export const CAMPAIGN_SPOTS = {
   /** the unended exam: seven files of five on the hall floor, all facing the stage */
   exam: Array.from({ length: 35 }, (_, i) => mrdAt(-13 + (i % 7) * 3.1, 45.6 + Math.floor(i / 7) * 2.5)),
   examFace: 1.027,
+  /**
+   * The exam hall of the GJB Assessment Centre (L1, off the Quad's east colonnade): seats as in `exam`, 35 of the 48 desks,
+   * front row first, all facing the dais in the south; the invigilator's table (its front to the seats); the doorways
+   * (yaw = out of the hall): back to the bag lobby and the foyer, front to the corridor and the second way out; the racks.
+   */
+  hallSeats: Array.from({ length: GJB_AC.seats.files * GJB_AC.seats.taken }, (_, i): [number, number] => {
+    const q = GJB_AC.seats;
+    return [q.x0 + (i % q.files) * q.dx, q.z0 + Math.floor(i / q.files) * q.dz];
+  }),
+  hallY: GJB_L1, hallFace: Math.PI,
+  hallDesk: s(76.2, GJB_L1 + GJB_AC.dais[4], -35.35, N),
+  hallDoorBack: s(GJB_AC.back[0], GJB_L1, GJB_AC.hall[1], N),
+  hallDoorFront: s(GJB_AC.hall[0], GJB_L1, GJB_AC.front[0], W),
+  hallBags: s(71.5, GJB_L1, GJB_AC.bags[1] + 0.36, S),
   /** where people from the hostel come running from */
   hostelRoad: [[104, 0, -84], [100, 0, -80]] as V3[],
   /** the brass bell by the Quad steps */

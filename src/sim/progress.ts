@@ -46,6 +46,10 @@ export const slotDef = (s: WeaponSlot): WeaponDef => defOf(s.id, s.tier);
 export const AMMO_PRICE: Record<WeaponId, number> = { pistol: 80, smg: 250, rifle: 350, shotgun: 250, bat: 0, revolver: 300, lmg: 600, crossbow: 300, arcgun: 700 };
 
 // ------------------------------------------------------------------------------------------------ stamina
+/** The part of a reload (0..1) in which a second press of R seats the magazine at once: narrower on the heavier guns. */
+const RELOAD_ZONE: Partial<Record<WeaponId, [number, number]>> = { pistol: [0.5, 0.67], smg: [0.44, 0.59], rifle: [0.52, 0.66], revolver: [0.58, 0.73], lmg: [0.64, 0.75], crossbow: [0.4, 0.56], arcgun: [0.46, 0.6] };
+export const reloadZone = (id: WeaponId): [number, number] => RELOAD_ZONE[id] ?? [0.5, 0.64];
+
 export const STAMINA = { max: 100, sprint: 11, dodge: 26, shove: 14, regen: 24, delay: 0.7 };
 export const DODGE = { dur: 0.5, speed: 7.4, iframes: 0.7 };
 

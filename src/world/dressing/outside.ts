@@ -1,4 +1,4 @@
-import { ORR, orrPoint } from '../layout';
+import { GJB_EAST, ORR, orrPoint } from '../layout';
 import type { Stage } from './stage';
 
 const PI = Math.PI;
@@ -55,7 +55,7 @@ export function gateAndRoad(s: Stage): void {
     for (const [x, z, h] of [[136.6, -114.6, 0], [136.6, -114.6, 0.26], [136.2, -114.55, 0], [136.95, -114.4, 0], [133.2, -114.4, 0], [133.25, -114.4, 0.26]]) s.put('carton', x, z, PI + s.span(-0.2, 0.2), { y: 0.05 + h });
     s.cans(132.4, -119.2, 3.4, 15); s.cans(128.4, -118.4, 3.0, 9); s.scatter(['can', 'cans'], 127, -121.0, 5.5, 9);
     s.put('table', 126.3, -114.8, 0.3, { roll: PI / 2, y: 0.4, solid: { h: 0.75 } }); s.fallenChairs('chair', 125.6, -116.2, 1.7, 3);
-    s.put('umbrella', 124.0, -118.7, 0.7); s.put('speaker', 137.4, -117.3, PI + 0.3); s.put('balloons', 135.9, -117.75, 0.4, { y: 2.4 }); s.put('balloons', 133.2, -117.75, 1.4, { y: 2.45 });
+    s.put('umbrella', 121.4, -116.4, 0.7); s.put('speaker', 137.4, -117.3, PI + 0.3); s.put('balloons', 135.9, -117.75, 0.4, { y: 2.4 }); s.put('balloons', 133.2, -117.75, 1.4, { y: 2.45 });
     s.put('banner_torn', 122.6, -113.2, PI, { y: 2.75 }); for (const x of [120.7, 124.45]) s.pole(x, -113.2, 2.85);
     s.put('banner', 129.7, -112.0, PI, { y: 3.05 }); for (const x of [127.8, 131.6]) s.pole(x, -112.0, 3.15);
     for (const [x, z] of [[122.2, -121.8], [120.4, -119.2]]) s.put('jersey_plain', x, z, 0.3, { solid: 'box' });
@@ -79,8 +79,8 @@ export function gateAndRoad(s: Stage): void {
     s.papers(93.6, -106.0, 3, 4); s.body('sheet', 93.0, -110.6, 0.2); s.trail([[95.8, -104.2], [94.0, -107.6], [93.2, -110.0]], 0.6); s.put('police_barrier', 95.0, -112.6, 0.4); s.cans(92.8, -93.6, 2.2, 5);
   }
   // --- in front of the GJB lobby: where the crowd split
-  s.belongings(85.6, -82.0, 2.6, 8); s.belongings(85.0, -97.0, 3.0, 6); s.trail([[88.5, -96.5], [86.2, -90.5], [85.2, -84.5], [83.0, -80.6]], 0.7); s.papers(86.0, -78.5, 2.6, 4);
-  s.put('stretcher', 87.4, -80.2, 0.9); s.body('bag', 86.9, -92.6, 0.2); s.put('police_barrier', 85.3, -84.4, 0.5); s.put('police_barrier', 85.9, -75.9, 2.4, { pitch: PI / 2 - 0.12, y: 0.22, solid: false });
+  s.belongings(92.6, -82.0, 2.2, 8); s.belongings(92.3, -90.5, 1.8, 5); s.trail([[93.4, -95.5], [92.4, -90.5], [91.4, -84.5], [90.5, -81.2]], 0.7); s.trail([[86.1, -80.5], [83.2, -80.3]], 0.7, GJB_EAST.floor + 0.01); s.papers(92.6, -77.5, 2.4, 4);
+  s.put('stretcher', 92.6, -79.4, 0.9); s.body('bag', 92.6, -93.4, 0.2); s.put('police_barrier', 91.6, -85.4, 0.5); s.put('police_barrier', 92.2, -74.6, 2.4, { pitch: PI / 2 - 0.12, y: 0.22, solid: false });
 }
 
 /** Outer Ring Road outside the gate: traffic that will never move again. */

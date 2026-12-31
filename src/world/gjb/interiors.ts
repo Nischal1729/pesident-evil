@@ -1,16 +1,15 @@
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, type WorldKit } from '../kit';
-import { planterCube } from '../landscape';
 import { chairAt } from '../dressing/furniture';
-import { GJB_G, GJB_INTERIORS, GJB_L1, gjbcEastX, type V2 } from '../layout';
+import { GJB_EAST, GJB_G, GJB_INTERIORS, GJB_L1, gjbcEastX, type V2 } from '../layout';
 import { buildEastBlock } from './eastblock';
 import { doorFrame } from './rooms';
-import { GroupKit, rect, segPoly } from './util';
+import { GroupKit, raisedPlanter, rect, segPoly } from './util';
 
 /**
  * Enterable GJBC interiors on the east side (reference/GJB_NOTES.md §5):
- *  - the east entrance lobby behind the cream portal (G: walnut slat wall + reception desk, lift doors, a door west
+ *  - the east entrance lobby behind the colonnade (G: walnut slat wall + reception desk, lift doors, a door west
  *    into the ground-floor wing, and the grand stair up into the L1 admission hall through the atrium void);
  *  - the east entrance block above it (L1 admission hall, L2 lounge and classrooms: eastblock.ts);
  *  - the cafeteria under the Faculty of Law terrace (glass front to the promenade, long oak tables, LED ring lights).
@@ -40,7 +39,7 @@ function farFront(kit: WorldKit, pts: V2[], h: number): THREE.Mesh {
 }
 
 /** Glazed front along x = fx(z) from z0 to z1 with door gaps; panes, mullions, transom and collision. */
-function glazedFront(g: GroupKit, fx: (z: number) => number, z0: number, z1: number, h: number, doors: [number, number][], mullSp = 1.5): void {
+function glazedFront(g: GroupKit, fx: (z: number) => number, z0: number, z1: number, h: number, doors: [number, number][], mullSp = 1.5, y0 = 0): void {
   const kit = g.kit;
   const frame = col('#2b2f33');
   const runs: [number, number][] = [];
@@ -49,20 +48,20 @@ function glazedFront(g: GroupKit, fx: (z: number) => number, z0: number, z1: num
   runs.push([a, z1]);
   for (const [r0, r1] of runs) {
     if (r1 - r0 < 0.05) continue;
-    g.pane([fx(r0), r0], [fx(r1), r1], 0.12, h);
+    g.pane([fx(r0), r0], [fx(r1), r1], y0 + 0.12, h);
     const n = Math.max(1, Math.round((r1 - r0) / mullSp));
     for (let k = 0; k <= n; k++) {
       const z = r0 + ((r1 - r0) * k) / n;
-      g.box('metal', fx(z), h / 2, z, 0.12, h, 0.08, 0, frame);
+      g.box('metal', fx(z), (y0 + h) / 2, z, 0.12, h - y0, 0.08, 0, frame);
     }
-    g.seg('metal', [fx(r0), r0], [fx(r1), r1], 0, 0.12, 0.14, frame);
+    g.seg('metal', [fx(r0), r0], [fx(r1), r1], y0, y0 + 0.12, 0.14, frame);
     kit.collision.addPolygon(segPoly([fx(r0), r0], [fx(r1), r1], 0.2), h, 'metal', 'glazing');
   }
   // head rail over the whole front + transoms over the doors
   g.seg('metal', [fx(z0), z0], [fx(z1), z1], h - 0.1, h, 0.16, frame);
   for (const [d0, d1] of doors) {
-    g.seg('metal', [fx(d0), d0], [fx(d1), d1], 2.6, 2.72, 0.16, frame);
-    g.pane([fx(d0), d0], [fx(d1), d1], 2.72, h - 0.1);
+    g.seg('metal', [fx(d0), d0], [fx(d1), d1], y0 + 2.6, y0 + 2.72, 0.16, frame);
+    g.pane([fx(d0), d0], [fx(d1), d1], y0 + 2.72, h - 0.1);
   }
 }
 
@@ -71,7 +70,7 @@ function lobby(kit: WorldKit): void {
   const I = GJB_INTERIORS.lobby;
   const g = new GroupKit(kit);
   const fx = (z: number) => E(z) - 2.5;
-  const z0 = I.z0, z1 = I.z1, x0 = I.x0, h = I.ceil;
+  const z0 = I.z0, z1 = I.z1, x0 = I.x0, h = I.ceil, FL = GJB_EAST.floor;
   const floor: V2[] = [[x0, z0], [fx(z0), z0], [fx(z1), z1], [x0, z1]];
   // floor: light polished granite, charcoal border band + a compass inlay on the axis
   g.fb('polished').flatPoly(floor, 0.03, col('#d6d3cc'), 2);
@@ -126,15 +125,15 @@ function lobby(kit: WorldKit): void {
   kit.collision.addPolygon(rect(68.45, dz - 1.05, 73.55, dz + 0.48), 1.1, 'concrete', 'desk');
   // black steel 3-seat waiting benches by the glass front
   for (const z of [z0 + 1.2, z1 - 1.0]) {
-    g.box('metal', 79.2, 0.45, z, 1.9, 0.06, 0.55, 0, col('#1e2124'));
-    g.box('metal', 79.2, 0.75, z + (z < cz ? -0.25 : 0.25), 1.9, 0.55, 0.05, 0, col('#1e2124'));
-    for (const lx of [-0.85, 0.85]) g.box('metal', 79.2 + lx, 0.22, z, 0.05, 0.44, 0.5, 0, col('#1e2124'));
-    kit.collision.addPolygon(rect(78.2, z - 0.35, 80.2, z + 0.35), 0.8, 'metal', 'prop');
+    g.box('metal', 77.6, 0.45, z, 1.9, 0.06, 0.55, 0, col('#1e2124'));
+    g.box('metal', 77.6, 0.75, z + (z < cz ? -0.25 : 0.25), 1.9, 0.55, 0.05, 0, col('#1e2124'));
+    for (const lx of [-0.85, 0.85]) g.box('metal', 77.6 + lx, 0.22, z, 0.05, 0.44, 0.5, 0, col('#1e2124'));
+    kit.collision.addPolygon(rect(76.6, z - 0.35, 78.6, z + 0.35), 0.8, 'metal', 'prop');
   }
   // standee banners (navy / orange) near the entrance
-  for (const [z, c] of [[-82.2, '#1f2b45'], [-77.3, '#e8622a']] as [number, string][]) { // (the navy one stood in the planter)
-    g.box('plaster', 81.2, 1.05, z, 0.8, 1.9, 0.04, 0, col(c));
-    g.box('metal', 81.2, 0.03, z, 0.6, 0.06, 0.35, 0, col('#2b2f33'));
+  for (const [z, c] of [[-82.3, '#1f2b45'], [-77.3, '#e8622a']] as [number, string][]) { // (the navy one stood in the planter)
+    g.box('plaster', 81.9, FL + 1.05, z, 0.8, 1.9, 0.04, 0, col(c));
+    g.box('metal', 81.9, FL + 0.03, z, 0.6, 0.06, 0.35, 0, col('#2b2f33'));
   }
   // the grand stair up to the L1 admission hall along the south wall, rising west; the atrium void over its upper part
   // is cut in the L1 slab (eastblock.ts), and it lands on the granite block at the west end (L1)
@@ -187,10 +186,21 @@ function lobby(kit: WorldKit): void {
     const inVoid = x > vx0 - 0.5 && x < vx1 + 0.5;
     g.light(x, h - 0.4, inVoid ? (z0 + sz0) / 2 : cz, 0.1, 0.03, inVoid ? sz0 - z0 - 1.2 : z1 - z0 - 1.4);
   }
+  // the colonnade outside stands on a plinth (GJB_EAST.floor): a landing behind the doors and six granite steps down
+  const sx1 = fx(z0) - 1.3, sx0 = sx1 - 2.1, nS = 6;
+  const land: V2[] = [[sx1, z0 + 0.2], [fx(z0), z0 + 0.2], [fx(z1), z1 - 0.2], [sx1, z1 - 0.2]];
+  g.b('granite').flatPoly(land, FL, col('#cbc9c3'), 1);
+  for (let k = 0; k < nS; k++) {
+    const y = (FL * (k + 1)) / nS, x = sx0 + ((sx1 - sx0) * k) / nS;
+    g.box('granite', (x + sx1) / 2 + 0.01, y - FL / nS / 2, cz, sx1 - x, FL / nS, z1 - z0 - 0.4, 0, col('#b9b8b4'));
+    g.box('granite', x + 0.03, y - 0.012, cz, 0.07, 0.034, z1 - z0 - 0.4, 0, col('#7f7e7a'));
+  }
+  kit.collision.addRamp(rect(sx0, z0, sx1, z1), [sx0, cz], [sx1, cz], 0, FL, 'concrete', 'stair');
+  kit.collision.addPolygon(land, FL, 'concrete', 'landing');
   // glazed front with a 3.6 m open door (sliding leaves parked open)
-  glazedFront(g, fx, z0, z1, h, [[-81.8, -78.2]]);
+  glazedFront(g, fx, z0, z1, h, [[-81.8, -78.2]], 1.5, FL);
   kit.lampPoints.push(new THREE.Vector3(70, h - 0.5, cz), new THREE.Vector3(79, h - 0.5, cz));
-  planterCube(kit, fx(z0) - 0.9, z0 + 0.8, 0.8);
+  raisedPlanter(kit, fx(z0) - 0.7, z0 + 0.7, 0.8, FL);
   const far = new THREE.Group();
   far.add(farFront(kit, [[fx(z0), z0], [fx(z1), z1]], h));
   g.build('interior:gjb_lobby', [71, cz], CULL, far);
