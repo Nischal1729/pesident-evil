@@ -71,16 +71,16 @@ function archTexture(): THREE.CanvasTexture {
   return t;
 }
 
-/** Cast concrete floor: slabs of 2.4 m with dark joints, damp patches, rust and cracks; 7.2 m a side. */
+/** Cast concrete floor (3:31–3:36): slabs of 1.2 m with thin joints, warm grey, damp and worn patches, cracks; 7.2 m a side. */
 function slabTexture(): THREE.CanvasTexture {
-  const S = 1024, c = document.createElement('canvas'), g = c.getContext('2d')!, r = rng(4711), k = S / 3;
+  const S = 1024, c = document.createElement('canvas'), g = c.getContext('2d')!, r = rng(4711), k = S / 6;
   c.width = c.height = S;
-  for (let i = 0; i < 9; i++) { const v = 172 + r() * 14; g.fillStyle = `rgb(${v},${v - 4},${v - 13})`; g.fillRect((i % 3) * k, Math.floor(i / 3) * k, k, k); }
+  for (let i = 0; i < 36; i++) { const v = 172 + r() * 12; g.fillStyle = `rgb(${v},${v - 6},${v - 17})`; g.fillRect((i % 6) * k, Math.floor(i / 6) * k, k + 1, k + 1); }
   const blot = (n: number, q0: number, q1: number, rgb: string, a0: number, a1: number) => { for (let i = 0; i < n; i++) { const x = r() * S, y = r() * S, q = q0 + r() * r() * (q1 - q0), a = a0 + r() * (a1 - a0); for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { if (x + dx + q < 0 || x + dx - q > S || y + dy + q < 0 || y + dy - q > S) continue; const f = g.createRadialGradient(x + dx, y + dy, q * 0.2, x + dx, y + dy, q); f.addColorStop(0, `rgba(${rgb},${a})`); f.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = f; g.fillRect(x + dx - q, y + dy - q, 2 * q, 2 * q); } } };
-  blot(80, 30, 190, '92,86,75', 0.08, 0.3); for (let i = 0; i < 26; i++) { let x = r() * S, y = r() * S; for (let j = 0; j < 26; j++) { x = (x + (r() - 0.5) * 54 + S) % S; y = (y + (r() - 0.5) * 40 + S) % S; const q = 4 + r() * 15; g.fillStyle = `rgba(78,73,63,${0.05 + r() * 0.13})`; g.beginPath(); g.ellipse(x, y, q * (1 + r()), q * 0.7, r() * 3, 0, 6.3); g.fill(); } } blot(60, 20, 150, '205,200,188', 0.06, 0.2); blot(7, 18, 60, '140,100,66', 0.05, 0.16);
+  blot(80, 30, 190, '92,86,75', 0.08, 0.3); for (let i = 0; i < 16; i++) { let x = r() * S, y = r() * S; for (let j = 0; j < 26; j++) { x = (x + (r() - 0.5) * 54 + S) % S; y = (y + (r() - 0.5) * 40 + S) % S; const q = 4 + r() * 15; g.fillStyle = `rgba(78,73,63,${0.05 + r() * 0.13})`; g.beginPath(); g.ellipse(x, y, q * (1 + r()), q * 0.7, r() * 3, 0, 6.3); g.fill(); } } blot(60, 20, 150, '205,200,188', 0.06, 0.2); blot(7, 18, 60, '140,100,66', 0.05, 0.16);
   for (let i = 0; i < 24000; i++) { const v = r() < 0.6 ? 90 : 215; g.fillStyle = `rgba(${v},${v - 4},${v - 10},${0.05 + r() * 0.12})`; g.fillRect(r() * S, r() * S, 1 + r() * 2, 1 + r() * 2); }
   g.lineCap = 'round';
-  for (let i = 0; i < 3; i++) for (const v of [0, 1]) { g.strokeStyle = 'rgba(58,54,47,0.62)'; g.lineWidth = 3.4; g.beginPath(); if (v) { g.moveTo(i * k + 2, 0); g.lineTo(i * k + 2, S); } else { g.moveTo(0, i * k + 2); g.lineTo(S, i * k + 2); } g.stroke(); }
+  for (let i = 0; i < 6; i++) for (const v of [0, 1]) { g.strokeStyle = 'rgba(84,77,66,0.5)'; g.lineWidth = 2; g.beginPath(); if (v) { g.moveTo(i * k + 2, 0); g.lineTo(i * k + 2, S); } else { g.moveTo(0, i * k + 2); g.lineTo(S, i * k + 2); } g.stroke(); }
   g.strokeStyle = 'rgba(50,46,40,0.5)';
   for (let i = 0; i < 5; i++) { let x = 120 + r() * 780, y = 120 + r() * 780, a = r() * 6.3; g.lineWidth = 1 + r() * 1.4; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 16; j++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * 13; y += Math.sin(a) * 13; g.lineTo(x, y); } g.stroke(); }
   const t = new THREE.CanvasTexture(c);
@@ -196,7 +196,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     const g = new GeoBuffer({ color: true }), one = new THREE.Color(1, 1, 1);
     g.flatPoly(terr, T + 0.004, one, 1);
     for (let i = 0; i < 18; i++) { const a = (i / 18) * Q, b = ((i + 1) / 18) * Q, m = (a + b) / 2; quad3(g, [P(R_OUT, a, T - 0.06), P(R_OUT, b, T - 0.06), P(R_OUT, b, T + 0.004), P(R_OUT, a, T + 0.004)], [-Math.cos(m), 0, Math.sin(m)], one); }
-    const geo = g.toGeometry(), pos = geo.getAttribute('position'), uv = geo.getAttribute('uv'), q = Math.cos(0.5) / 7.2, w = Math.sin(0.5) / 7.2;
+    const geo = g.toGeometry(), pos = geo.getAttribute('position'), uv = geo.getAttribute('uv'), q = Math.cos(0.5) / 7.2, w = Math.sin(0.5) / 7.2; // 7.2 m a side
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); uv.setXY(i, x * q - z * w, x * w + z * q); }
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: slabTexture(), vertexColors: true, roughness: 0.9, metalness: 0 }));
     m.name = 'oat:plaza'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix();
@@ -236,7 +236,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     }
   };
   const arcPts = (t0: number, t1: number, rr = wallR): V2[] => { const n = Math.ceil((Math.abs(t1 - t0) * rr) / 1.5); return Array.from({ length: n + 1 }, (_, i) => arcPt(c, rr, t0 + ((t1 - t0) * i) / n)); };
-  const gw = gateHalf / wallR, pw = 1.9 / wallR, west = (76 * Math.PI) / 180, bedL = arcPts(west, gate + gw + pw);
+  const gw = gateHalf / wallR, pw = 1.9 / wallR, west = (63 * Math.PI) / 180, bedL = arcPts(west, gate + gw + pw);
   painted(bedL, 'planter');
   painted(arcPts(gate - gw - pw, (13 * Math.PI) / 180), 'planter', 2);
   painted([[4.82, -137.3], [4.82, -139.3], [3.72, -146.5], [3.1, -151.8]], 'oat:parapet', 1);
@@ -245,27 +245,14 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     m.name = 'oat:arches'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix();
     kit.group.add(m);
   }
-  // the bed behind it, up to MRD's plinth and the outside stair; tanks in a wire cage, potted palms. (u, o) as in mrdShell.ts, theatre side
+  // the bed behind it, up to MRD's plinth and the outside stair; potted palms. (u, o) as in mrdShell.ts, theatre side
   {
-    const uo = (u: number, o: number): V2 => [15 + 0.9104 * u - 0.4138 * o, -154 + 0.4138 * u + 0.9104 * o], rot = Math.atan2(-0.4138, 0.9104);
-    const t1 = (53 * Math.PI) / 180, bed: V2[] = [...arcPts(west, t1, wallR + 0.2), uo(9.2, 1.5), uo(4.2, 0.4), uo(0.2, 0.4), [12.9, -154.3]], e = bed.findIndex((p) => p[0] === uo(9.2, 1.5)[0]);
+    const uo = (u: number, o: number): V2 => [15 + 0.9104 * u - 0.4138 * o, -154 + 0.4138 * u + 0.9104 * o];
+    const t1 = (53 * Math.PI) / 180, bed: V2[] = [...arcPts(west, t1, wallR + 0.2), uo(9.9, 3.9), uo(5.9, 3.9)], n = bed.length;
     kit.buf('dark', 18, -148).flatPoly(bed, T + 0.8, soil, 1);
     K.addPolygon(bed, 0.8, 'concrete', 'planter', T);
-    kit.segBox('plaster', bed[bed.length - 1], bedL[0], T, T + 0.9, 0.24, white, 0, 0.05, 0.5);
-    kit.segBox('stone', bed[e - 1], bed[e], T, T + 0.86, 0.3, col('#8c877d'), 0, 0.05, 0.5);
-    const cage = (x: number, z: number) => { const u = (x - 15) * 0.9104 + (z + 154) * 0.4138, o = -(x - 15) * 0.4138 + (z + 154) * 0.9104; return u > 5.6 && u < 9.3 && o > 2.1 && o < 4.7; };
-    for (const [x, z] of scatterInPolygon(bed, 46, 1.05, 17, cage)) (r() < 0.55 ? pottedPlant(kit, x, T + 0.8, z, 0.75 + r() * 0.35) : cycad(kit, x, T + 0.76, z, 0.9 + r() * 0.6));
-    const y0 = T + 0.8, h = 1.75, m = kit.buf('metal', 20, -148), bk = col('#26292b'), cs: V2[] = [uo(5.9, 2.4), uo(9.0, 2.4), uo(9.0, 4.4), uo(5.9, 4.4)];
-    cs.forEach((p, i) => {
-      const q = cs[(i + 1) % 4], mid: V2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-      m.box(p[0], y0 + h / 2, p[1], 0.06, h, 0.06, rot, bk); if (i % 2 === 0) m.box(mid[0], y0 + h / 2, mid[1], 0.05, h, 0.05, rot, bk);
-      for (const y of [0.05, h * 0.55, h]) m.beam([p[0], y0 + y, p[1]], [q[0], y0 + y, q[1]], 0.05, 0.05, bk);
-    });
-    for (const u of [6.75, 8.15]) { // blue-grey sectional tanks with a ribbed lid
-      const p = uo(u, 3.4); kit.box('paint', p[0], y0 + 0.62, p[1], 1.3, 1.24, 1.5, rot, col('#9db4bd'), 0.5); kit.box('paint', p[0], y0 + 1.28, p[1], 1.36, 0.08, 1.56, rot, col('#b3c6cc'), 0.5);
-      for (const f of [-0.42, 0, 0.42]) { const q = uo(u + f, 4.17); kit.box('paint', q[0], y0 + 0.62, q[1], 0.06, 1.2, 0.05, rot, col('#8aa2ac')); }
-    }
-    K.addPolygon(cs, 2.55, 'metal', 'mrd:solid', T);
+    for (const [a, b] of [[bed[n - 1], bed[0]], [bed[n - 3], bed[n - 2]], [bed[n - 2], bed[n - 1]]] as [V2, V2][]) kit.segBox('plaster', a, b, T, T + 0.86, 0.2, white, 0, 0.05, 0.5);
+    for (const [x, z] of scatterInPolygon(bed, 26, 0.85, 17)) (r() < 0.6 ? pottedPlant(kit, x, T + 0.8, z, 0.7 + r() * 0.3) : cycad(kit, x, T + 0.76, z, 0.7 + r() * 0.5));
   }
 
   // ---------------------------------------------------------------- gate: two stone planters with rows of pots, then the garden
@@ -321,13 +308,13 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
 
   // ---------------------------------------------------------------- General Stores: dark green kiosk with rolled-down shutters under a wide flat roof (March 2026)
   {
-    const a: V2 = [3.7, -152.3], b: V2 = [9.2, -153.1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), u: V2 = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], o: V2 = [-u[1], u[0]], rot = Math.atan2(-u[1], u[0]), D = 3.6, m: V2 = [(a[0] + b[0]) / 2 - o[0] * D / 2, (a[1] + b[1]) / 2 - o[1] * D / 2];
+    const a: V2 = [12.6, -148.9], b: V2 = [19.0, -150.45], len = Math.hypot(b[0] - a[0], b[1] - a[1]), u: V2 = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], o: V2 = [-u[1], u[0]], rot = Math.atan2(-u[1], u[0]), D = 3.9, m: V2 = [(a[0] + b[0]) / 2 - o[0] * D / 2, (a[1] + b[1]) / 2 - o[1] * D / 2];
     const green = col('#26372f'), dark = col('#141a18'), f = (s: number, q: number): V2 => [a[0] + u[0] * s + o[0] * q, a[1] + u[1] * s + o[1] * q];
     kit.box('paint', m[0], T + 1.4, m[1], len, 2.8, D, rot, dark);
-    kit.box('paint', m[0] + o[0] * 0.45, T + 3.0, m[1] + o[1] * 0.45, len + 1.6, 0.46, D + 1.5, rot, green); kit.box('paint', m[0] + o[0] * 0.45, T + 2.74, m[1] + o[1] * 0.45, len + 0.9, 0.1, D + 0.8, rot, col('#3a4d44'));
+    { const q = f(len / 2 - 0.75, -D / 2 + 0.4); kit.box('paint', q[0], T + 3.0, q[1], len + 1.5, 0.46, D + 0.8, rot, green); kit.box('paint', q[0], T + 2.74, q[1], len + 0.9, 0.1, D + 0.3, rot, col('#3a4d44')); }
     for (let k = 0; k < 2; k++) for (let j = 0; j < 17; j++) { const p = f(len * (0.27 + k * 0.46), 0.02); kit.box('metal', p[0], T + 0.1 + j * 0.15, p[1], len * 0.42, 0.115, 0.06, rot, col('#1c2a25')); }
     for (const s of [0.05, len * 0.5, len - 0.05]) { const p = f(s, 0.03); kit.box('paint', p[0], T + 1.35, p[1], 0.24, 2.7, 0.12, rot, col('#1a211e')); }
-    if (signs) { const p = f(len * 0.42, 1.24); kit.signQuad(signs.generalStores, p[0], T + 3.0, p[1], 1.9, 0.36, o[0], o[1], false); }
+    if (signs) { const p = f(0.6, 0.83); kit.signQuad(signs.generalStores, p[0], T + 3.0, p[1], 1.9, 0.36, o[0], o[1], false); }
     K.addPolygon([f(0, 0), f(len, 0), f(len, -D), f(0, -D)], 3.2, 'metal', 'building', T);
   }
 }

@@ -101,3 +101,16 @@ export function beBlock(s: Stage): void {
   f2('bed_c', -30.9, -140.9, 0.1); f2('stove', -30.6, -142.6, 0.4); f2('watercan', -30.9, -143.4, 0.4); s.lantern(-30.0, -141.6, F2);
   void bePt;
 }
+
+/** Open Air Theatre: people sat here between two shows. Cones and bins at the low wall as in March 2026, dry almond leaves on the plaza. */
+export function theatre(s: Stage): void {
+  const y = 1.8, put = (n: string, x: number, z: number, yaw = 0, o = {}) => s.put(n, x, z, yaw, { y, ...o });
+  for (const [x, z] of [[5.7, -139.2], [5.1, -143.6], [4.5, -146.4], [4.9, -147.0], [4.4, -147.7]]) put('cone', x, z, x * 7, { solid: false, scale: 1.1 });
+  put('trashcan', 4.9, -145.4, 0.3, { solid: false }); put('trashcan', 4.4, -148.6, 1.3, { solid: false }); put('trashbag', 5.3, -149.4, 0.6); put('bucket', 5.5, -141.0, 0.4, { solid: false });
+  for (const [x, z, a, w] of [[19.5, -139.8, 0.4, 3.4], [12.5, -143.2, 1.7, 3.0], [23.2, -133.6, 2.6, 3.2], [27.8, -141.0, 0.9, 2.6], [8.2, -147.6, 0.2, 2.6]]) s.decal('leaves', x, z, a, w, w * 0.8, { y, alpha: 0.9 });
+  // left on the steps: step number, angle from east
+  for (const [n, k, t] of [['backpack', 3, 0.95], ['bottle', 3, 1.0], ['papers_a', 5, 0.72], ['plates', 4, 1.12], ['can', 4, 1.09], ['backpack', 1, 0.55], ['books', 1, 0.6], ['slippers', 6, 1.02], ['bottle', 6, 0.62]] as [string, number, number][]) { const r = 10 + 0.95 * (k + 0.55); s.put(n, 4.6 + r * Math.cos(t), -121.6 - r * Math.sin(t), t * 9, { y: 0.225 * (k + 1), solid: false }); }
+  s.belongings(17.4, -141.2, 3.0, 7, y); s.papers(21, -137.4, 2.6, 4, y); s.scatter(['bottle', 'can', 'papers_a', 'slippers'], 14.5, -142.8, 3.0, 7, { y });
+  s.body('sheet', 20.2, -143.0, 0.5, y); s.trail([[16.6, -138.6], [18.2, -140.6], [19.8, -142.4]], 0.7, y); s.decal('blood_splat0', 10.6, -124.6, 0.7, 1.5, 1.4, { y: 0.2, alpha: 0.85 });
+  s.put('police_barrier', 9.0, -127.4, 0.6, { y: 0.2 }); s.beacon(8.4, -124.4, 0.2); s.beacon(27.2, -137.2, y);
+}

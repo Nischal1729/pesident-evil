@@ -16,14 +16,14 @@ import { coated } from './surfaces/detail';
  *                    deck with the PES panel; two towers with splayed inner faces, each with an angular canopy over a
  *                    dark glass corner and a railed notch above it; white marble steps, light-green trees at both ends
  *  south  2:58       terracotta window frame towards PES University Rd
- *  theatre 3:16–3:32 (and August 2021, cWKYL-ruQ_E 2:25): rubble plinth, ribbon grilles, outside stair to a balcony,
+ *  theatre 3:16–3:32 (and August 2021, cWKYL-ruQ_E 2:25): stone plinth and bay, ribbon grilles, two outside stairs,
  *                    MCA door, large dark glazing, condensers
  *  west   5:55–6:20  tall plain auditorium wall, brown stores, dark pavilion on grey granite terraces at the corner
  * The north side has no recent source: plain wall with strip windows.
  * Heights are fitted (layout.ts MRD_TOP); (s, o) = metres along the front (north +) and out from it.
  */
 const K = {
-  white: col('#e4e1db'), soffit: col('#b9bcc2'), shade: col('#cfccc6'), grey: col('#5c6167'), dark: col('#23272b'), black: col('#17191b'), glass: col('#1b2328'), slate: col('#474e56'), terra: col('#8a4a3a'),
+  white: col('#dfe1e2'), soffit: col('#b9bcc2'), shade: col('#cfccc6'), grey: col('#5c6167'), dark: col('#23272b'), black: col('#17191b'), glass: col('#1b2328'), slate: col('#474e56'), terra: col('#8a4a3a'),
   marble: col('#e6e4e0'), tread: col('#8f9395'), granite: col('#8d9294'), graniteDark: col('#4d5358'), kiosk: col('#262b2c'), kioskGreen: col('#2f4a40'), store: col('#7b6a5b'), soil: col('#3a2f25'), steel: col('#8b8f92'), rubble: col('#a39c90'),
 };
 /** Solar-control glass: blue in the panel over the entrance, dark at the tower corners. */
@@ -371,7 +371,7 @@ function mainWing(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
   // u along the wall from its west corner, o out from it. Positions from the angles in cWKYL-ruQ_E 2:32 (stage, August 2021)
   // on the wall line; what is new or changed since from gjb_tour 11:56–12:02 (2024/25) and cFQAKKwyeWY 3:14–3:20 (March 2026)
   const D0 = mrdAt(-20.95, 22), D1 = mrdAt(-20.602, 19), w = wall(ctx, [15, -154], D0), L = w.len, C = kit.collision, at = (u: number, o: number) => w.at(u, o);
-  const TR = T + 3.2, V0 = 12.4, V1 = 20.2, VD = 2.5, BD = 2.2, WB = T + 2.65; // terrace on the projecting bay, the bay, its depth, the depth of the door landing, foot of the white band
+  const TR = T + 3.2, V0 = 12.4, V1 = 20.2, VD = 2.5, SD = 2.15, ML0 = 10.1, WB = T + 2.65; // terrace on the projecting bay, the bay, its depth, the stair's, start of its half landing, foot of the white band
   w.plain(0, L, 0, par); cope(ctx, w, MN, par);
   const bars = (q: BayWall, u0: number, u1: number, y0: number, y1: number, curtain = 0) => {
     q.box('dark', (u0 + u1) / 2, 0.02, y0, y1, u1 - u0, 0.06, K.black); if (curtain) q.box('plaster', u0 + curtain / 2 + 0.1, 0.055, y0 + 0.05, y1 - 0.05, curtain, 0.01, col('#b9ad93'));
@@ -379,32 +379,31 @@ function mainWing(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
   };
   const sg = new GeoBuffer({ color: true });
   const stone = (a: V2, b: V2, n: number[], y0: number, y1: number, seed: number) => quad3(sg, [y3(a, y0), y3(b, y0), y3(b, y1), y3(a, y1)], [n[0], 0, n[1]], new THREE.Color(1, 1, 1).multiplyScalar(0.95 + (seed % 5) * 0.02), 1 / 2.4);
-  const guard = (pts: V2[], y: number) => { rails.run(pts, y); C.addPolyline(pts, 0.08, 1.0, 'metal', 'mrd:rail', y); };
   // west corner: dark recess under the overhanging wall, then stone with grilles under the balcony
   w.box('dark', 1.75, 0.02, T, T + 2.25, 3.1, 0.05, K.black); w.pipe(3.5, T + 2.2, par);
   stone(w.at(3.6, 0.1), w.at(V0, 0.1), w.n, T, T + 2.65, 811); bars(w, 4.2, 4.95, T + 1.0, T + 2.5); w.box('dark', 6.75, 0.2, T + 0.9, T + 2.65, 2.1, 0.06, K.black);
-  { // balcony on a round column, three steps down to the door landing, a flight from there to the plaza
-    const A = TR + 0.54, slab = (u0: number, u1: number, o1: number, y: number, h: number) => w.box('concrete', (u0 + u1) / 2, o1 / 2, y - h, y, u1 - u0, o1, K.shade);
-    slab(4.2, 6.6, 2.0, A, 0.26); slab(6.6, 6.9, 2.0, A - 0.18, 0.26); slab(6.9, 7.2, 2.0, TR + 0.18, 0.26); slab(7.2, V0, BD, TR, 0.28);
-    const cp = w.at(5.6, 1.55); kit.buf('white', cp[0], cp[1]).cylinder(cp[0], T, cp[1], 0.17, A - T - 0.25, 14, K.white);
-    const box = (u0: number, u1: number, o1: number, y: number) => C.addPolygon([w.at(u0, 0), w.at(u1, 0), w.at(u1, o1), w.at(u0, o1)], y - T, 'concrete', 'landing', T);
-    box(7.2, V0, BD, TR);
-    C.addPolygon([w.at(4.2, 0), w.at(7.2, 0), w.at(7.2, 2), w.at(4.2, 2)], A - T + 1.1, 'concrete', 'mrd:solid', T); // full of pots: closed
-    const c0 = w.at(10.45, BD), th = 0.26, d: V2 = [w.n[0] * Math.cos(th) + w.t[0] * Math.sin(th), w.n[1] * Math.cos(th) + w.t[1] * Math.sin(th)], e: V2 = [-d[1], d[0]], hw = 1.05, n = 19, run = 0.235, rs = (TR - T) / n;
-    const q = (f: number, k: number): V2 => [c0[0] + d[0] * f + e[0] * k, c0[1] + d[1] * f + e[1] * k], rot = Math.atan2(-e[1], e[0]);
-    for (let k = 0; k < n - 1; k++) { const y = TR - (k + 1) * rs, m = q((k + 0.5) * run, 0), h = Math.min(0.42, y - T); kit.box('concrete', m[0], y - h / 2, m[1], hw * 2, h, run + 0.01, rot, k % 2 ? K.shade : col('#c2beb6'), 0.5); }
-    const F = (n - 1) * run;
-    C.addRamp([q(-0.02, -hw), q(-0.02, hw), q(F, hw), q(F, -hw)], q(F, 0), q(0, 0), T, TR, 'concrete', 'stair');
-    for (const s of [-1, 1]) { rails.slope(y3(q(0, s * (hw - 0.05)), TR), y3(q(F, s * (hw - 0.05)), T + 0.05)); }
-    C.addSegment(q(0, -hw), q(F * 0.72, -hw), 0.08, TR - T + 1, 'metal', 'mrd:rail', T); C.addSegment(q(0, hw), q(F * 0.72, hw), 0.08, TR - T + 1, 'metal', 'mrd:rail', T);
-    const l = [q(0, -hw), q(0, hw)].map((p) => (p[0] - w.at(0)[0]) * w.t[0] + (p[1] - w.at(0)[1]) * w.t[1]).sort((a, b) => a - b); // the flight's edges, in u
-    rails.run([w.at(4.25, 0.1), w.at(4.25, 1.94), w.at(6.6, 1.94)], A); guard([w.at(7.2, 1.94), w.at(l[0], 1.94)], TR); rails.slope(y3(w.at(6.6, 1.94), A), y3(w.at(7.2, 1.94), TR));
-    kit.segBox('white', w.at(l[1] + 0.08, BD - 0.08), w.at(V0, BD - 0.08), WB, TR + 0.85, 0.16, K.white); C.addSegment(w.at(l[1] + 0.08, BD - 0.08), w.at(V0, BD - 0.08), 0.16, 0.95, 'concrete', 'mrd:rail', TR);
+  { // balcony on a round column, level with the door and the terrace; nine steps down in front of the door to a half landing, then a broad flight to the plaza (3:33–3:36)
+    const A = TR, ML = T + 1.76, slab = (u0: number, u1: number, o0: number, o1: number, y: number, h: number) => w.box('concrete', (u0 + u1) / 2, (o0 + o1) / 2, y - h, y, u1 - u0, o1 - o0, K.white);
+    slab(4.2, 6.6, 0, SD, A, 0.26); slab(6.6, V0, 0, 0.95, A, 0.26); slab(ML0, V0, 0.95, SD, ML, 0.24);
+    const cp = w.at(5.6, 1.7); kit.buf('white', cp[0], cp[1]).cylinder(cp[0], T, cp[1], 0.17, A - T - 0.25, 14, K.white);
+    const n = 9, run = (ML0 - 6.6) / n, rs = (A - ML) / n, tread = col('#5d6266');
+    for (let k = 0; k < n; k++) { const y = A - (k + 1) * rs, u = 6.6 + run * (k + 0.5); w.box('concrete', u, (0.95 + SD) / 2, y - 0.3, y - 0.025, run + 0.01, SD - 0.95, K.white); w.box('granite', u - 0.01, (0.95 + SD) / 2, y - 0.03, y, run + 0.03, SD - 0.93, tread); }
+    const n2 = 11, run2 = 0.29, rs2 = (ML - T) / n2, F = (n2 - 1) * run2;
+    for (let k = 0; k < n2 - 1; k++) { const y = ML - (k + 1) * rs2, o = SD + run2 * (k + 0.5); w.box('concrete', (ML0 + V0) / 2 + 0.05, o, Math.max(T, y - 0.5), y - 0.025, V0 - ML0 - 0.1, run2 + 0.01, K.white); w.box('granite', (ML0 + V0) / 2 + 0.05, o + 0.015, y - 0.03, y, V0 - ML0 - 0.06, run2 + 0.03, tread); }
+    const e0 = ML0 + 0.05, e1 = V0 - 0.03;
+    C.addRamp([w.at(e0, SD - 0.02), w.at(e1, SD - 0.02), w.at(e1, SD + F), w.at(e0, SD + F)], w.at((e0 + e1) / 2, SD + F), w.at((e0 + e1) / 2, SD), T, ML, 'concrete', 'stair');
+    C.addPolygon([w.at(ML0, 0.95), w.at(V0, 0.95), w.at(V0, SD), w.at(ML0, SD)], ML - T, 'concrete', 'landing', T);
+    C.addPolygon([w.at(4.2, 0), w.at(V0, 0), w.at(V0, 0.95), w.at(4.2, 0.95)], A - T + 1.1, 'concrete', 'mrd:solid', T); C.addPolygon([w.at(4.2, 0.95), w.at(ML0, 0.95), w.at(ML0, SD), w.at(4.2, SD)], A - T + 1.1, 'concrete', 'mrd:solid', T); // the upper flight is chained off
+    for (const u of [e0 + 0.02, e1 - 0.02]) { rails.slope(y3(w.at(u, SD), ML), y3(w.at(u, SD + F), T + 0.05)); C.addSegment(w.at(u, SD), w.at(u, SD + F * 0.7), 0.08, ML - T + 1, 'metal', 'mrd:rail', T); }
+    rails.run([w.at(4.25, 0.1), w.at(4.25, SD - 0.06), w.at(6.6, SD - 0.06)], A); rails.slope(y3(w.at(6.6, SD - 0.06), A), y3(w.at(ML0, SD - 0.06), ML)); rails.run([w.at(6.7, 0.98), w.at(V0, 0.98)], A);
+    { const m = kit.buf('metal', w.at(ML0)[0], w.at(ML0)[1]), a = w.at(ML0 + 0.03, 1.0), b = w.at(ML0 + 0.03, SD - 0.06); for (let k = 0; k < 6; k++) { const g = (t: number): P3 => [a[0] + (b[0] - a[0]) * t, ML + 0.95 - 0.5 * t * (1 - t), a[1] + (b[1] - a[1]) * t]; m.beam(g(k / 6), g((k + 1) / 6), 0.035, 0.035, K.steel); } }
     // double door under a sloping sheet canopy
     w.box('metal', 8.65, 0.04, TR, TR + 2.35, 1.95, 0.12, K.dark); for (const u of [8.18, 9.12]) w.box('metal', u, 0.1, TR + 0.06, TR + 2.25, 0.88, 0.04, col('#1f2a38')); for (const u of [8.56, 8.74]) w.box('metal', u, 0.16, TR + 0.7, TR + 1.7, 0.035, 0.05, K.steel);
-    blade(kit, at, [{ o: 0, y: TR + 2.95, a: 7.2, b: 10.1 }, { o: 1.15, y: TR + 2.55, a: 7.2, b: 10.1 }, { o: 1.15, y: TR + 2.62, a: 7.2, b: 10.1 }, { o: 0, y: TR + 3.03, a: 7.2, b: 10.1 }], [col('#8e7a55'), col('#5b4a33'), col('#c5b48e'), K.white]);
-    for (const [u, o, y] of [[4.7, 1.5, A], [6.1, 1.6, A], [7.6, 1.0, TR]]) { const p = w.at(u, o); kit.buf('stone', p[0], p[1]).cylinder(p[0], y, p[1], 0.17, 0.3, 9, col('#9a4f2e')); cycad(kit, p[0], y + 0.3, p[1], 1.05); }
-    for (let k = 3; k < n - 2; k += 2) { const p = q((k + 0.5) * run, hw - 0.25); pottedPlant(kit, p[0], TR - (k + 1) * rs, p[1], 0.55); }
+    blade(kit, at, [{ o: 0, y: TR + 2.95, a: 7.2, b: 10.1 }, { o: 1.15, y: TR + 2.55, a: 7.2, b: 10.1 }, { o: 1.15, y: TR + 2.62, a: 7.2, b: 10.1 }, { o: 0, y: TR + 3.03, a: 7.2, b: 10.1 }], [col('#8e7a55'), col('#5b4a33'), K.white, K.white]);
+    for (const [u, o] of [[4.7, 1.7], [6.1, 1.8]]) { const p = w.at(u, o); kit.buf('stone', p[0], p[1]).cylinder(p[0], A, p[1], 0.17, 0.3, 9, col('#7c4b38')); cycad(kit, p[0], A + 0.3, p[1], 1.05); }
+    // three large condensers under the balcony
+    for (const u of [6.6, 8.1, 9.6]) { const o = SD + 0.75; w.box('white', u, o, T + 0.08, T + 1.5, 1.05, 0.42, col('#dfe1e1')); for (const f of [0.43, 1.1]) { w.box('dark', u - 0.12, o + 0.215, T + f - 0.28, T + f + 0.28, 0.56, 0.01, col('#6b7175')); w.box('dark', u - 0.12, o + 0.222, T + f - 0.08, T + f + 0.08, 0.16, 0.01, col('#d2d4d4')); } w.box('paint', u + 0.42, o + 0.215, T + 1.24, T + 1.36, 0.13, 0.01, col('#2f63a8')); }
+    C.addPolygon([w.at(6.0, SD), w.at(10.0, SD), w.at(10.0, SD + 1), w.at(6.0, SD + 1)], 1.5, 'metal', 'mrd:solid', T);
   }
   { // projecting bay: stone foot, ribbon window behind bars, white band, railed terrace level with the door
     const f = wall(ctx, w.at(V0, VD), w.at(V1, VD)), wl = wall(ctx, w.at(V0, 0), w.at(V0, VD)), er = wall(ctx, w.at(V1, VD), w.at(V1, 0)), W = f.len;
@@ -413,8 +412,8 @@ function mainWing(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
     stone(wl.at(0, 0.08), wl.at(VD, 0.08), wl.n, T, T + 1.2, 823); stone(wl.at(0, 0.08), wl.at(0.7, 0.08), wl.n, T + 1.2, WB, 824); stone(wl.at(1.6, 0.08), wl.at(VD, 0.08), wl.n, T + 1.2, WB, 825); stone(er.at(0, 0.08), er.at(VD, 0.08), er.n, T, WB, 826);
     bars(f, 0.6, W - 2.1, T + 1.2, WB, 0.95); bars(wl, 0.7, 1.6, T + 1.2, WB);
     w.flat(V0, V1, 0, VD, TR, true);
-    C.addPolygon([w.at(V0, 0), w.at(V1, 0), w.at(V1, VD), w.at(V0, VD)], TR - T, 'concrete', 'mrd:solid', T);
-    const edge = [w.at(V0, BD), w.at(V0, VD - 0.1), w.at(V1 - 0.1, VD - 0.1), w.at(V1 - 0.1, 0.05)]; rails.run(edge.map((p) => p), TR + 0.9, 0.5); C.addPolyline(edge, 0.2, 1.35, 'concrete', 'mrd:rail', TR);
+    C.addPolygon([w.at(V0, 0), w.at(V1, 0), w.at(V1, VD), w.at(V0, VD)], TR - T + 1.35, 'concrete', 'mrd:solid', T);
+    rails.run([w.at(V0 + 0.05, 1.0), w.at(V0 + 0.05, VD - 0.1), w.at(V1 - 0.1, VD - 0.1), w.at(V1 - 0.1, 0.05)], TR + 0.9, 0.5);
     // over it: a thin folded roof on pipes, a white box, a brown hood and a bent beam, no windows
     for (const [a, b, y] of [[10.4, 12.7, 9.35], [12.7, 15.9, 9.2], [15.9, 19.8, 9.3]]) { w.box('white', (a + b) / 2, 0.6, y, y + 0.1, b - a, 1.2, K.white); w.box('dark', (a + b) / 2, 1.18, y - 0.07, y + 0.03, b - a, 0.05, col('#4b4238')); }
     for (const u of [10.5, 12.7, 15.9, 19.5]) w.box('metal', u, 1.1, u < V0 ? TR + 0.85 : TR + 0.9, 9.3, 0.05, 0.05, K.grey);
@@ -460,7 +459,7 @@ function mainWing(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
 // ============================================================================================== auditorium
 /** Tall plain hall: vertical ribs, a few louvres high up, pipes; low faceted roof (satellite). */
 function auditorium(ctx: ShellCtx): void {
-  const { kit } = ctx, P = BUILDINGS.find((b) => b.id === 'mrd')!.poly, H = MRD_TOP.aud, beige = col('#a89f90'), RIB = col('#b9b1a3');
+  const { kit } = ctx, P = BUILDINGS.find((b) => b.id === 'mrd')!.poly, H = MRD_TOP.aud, beige = col('#b3b4b2'), RIB = col('#c3c5c5');
   P.forEach((a, i) => {
     if (i === 5 || i === 6) return; // against the central wings
     const b = P[(i + 1) % P.length], n = outwardNormal(P, a, b), w0 = wall(ctx, a, b, 'mrdHall'), w = w0.n[0] * n[0] + w0.n[1] * n[1] > 0 ? w0 : wall(ctx, b, a, 'mrdHall');
@@ -540,7 +539,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
   // ---------------------------------------------------------------- dark planter wall south of the steps, then the stores
   box('stone', 1.9, -186.5, 3.5, -181.3, 0, 1.25, K.graniteDark); box('stone', 2.1, -186.3, 3.3, -181.5, 1.2, 1.27, K.soil); C.addPolygon(rect(1.9, -186.5, 3.5, -181.3), 1.25, 'concrete', 'mrd:planter');
   for (let k = 0; k < 9; k++) cycad(kit, 2.7 + (r() - 0.5) * 0.5, 1.22, -186 + k * 0.55, 0.9 + r() * 0.5);
-  kit.addTree('ficus', 23.4, -198.2, 0.95); kit.addTree('rain', 2.8, -185.6, 0.6); // the big ones stand behind the pavilion and in the dark planter
+  kit.addTree('ficus', 22.6, -197.8, 1.5); kit.addTree('rain', 2.8, -185.6, 1.0); // the big ones stand behind the pavilion and in the dark planter
   const s = new Lean([2.0, -180.4], [2.75, -169.4]), D = 1.7;
   s.put(kit, 'plaster', s.len / 2, D / 2, 0, 2.7, s.len, D, K.store); s.put(kit, 'metal', s.len / 2, D / 2 + 0.2, 2.7, 2.78, s.len + 0.4, D + 0.6, K.steel);
   for (let k = 0; k < 6; k++) {
