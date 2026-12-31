@@ -16,6 +16,9 @@ export interface SiteInput {
   lawns: V2[][];
   roofs: V2[][];
   trees: { x: number; z: number; r: number; k: number }[];
+  /** Paths cut out of the lawns, and the ground height (for the instanced ground cover). */
+  paths: { pts: V2[]; width: number }[];
+  height: (x: number, z: number) => number;
 }
 
 type F32 = Float32Array<ArrayBuffer>;
@@ -73,6 +76,12 @@ export function bakeSiteMap(o: SiteInput): void {
   g.fillStyle = '#fff';
   for (const p of o.roofs) { path(p, true); g.fill(); }
   const roof = grab(0);
+  clear();
+  g.fillStyle = '#fff';
+  for (const p of o.lawns) { path(p, true); g.fill(); }
+  g.strokeStyle = '#000';
+  for (const p of o.paths) { g.lineWidth = Math.max(1, (p.width - 0.55) / TEXEL); path(p.pts, false); g.stroke(); }
+  const cover = blur(grab(0), w, h, 1, 1);
   const lit = new Float32Array(w * h);
   for (const t of o.trees) {
     const r = t.r * 1.25;
@@ -91,6 +100,19 @@ export function bakeSiteMap(o: SiteInput): void {
     out[i * 4 + 2] = Math.min(255, lawn[i] * 255);
     out[i * 4 + 3] = roof[i] * 255;
   }
+  // vertex-shader map: lawn cover, ground height, weeds along walls and kerbs, roofed
+  const pl = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    pl[i * 4] = cover[i] * 255;
+    pl[i * 4 + 1] = Math.min(255, (o.height(B.minX + (x + 0.5) * TEXEL, B.minZ + (y + 0.5) * TEXEL) / 3.4) * 255 + 0.5);
+    pl[i * 4 + 2] = Math.min(255, dirt[i] * 255);
+    pl[i * 4 + 3] = roof[i] * 255;
+  }
+  const pt = new THREE.DataTexture(pl, w, h, THREE.RGBAFormat);
+  pt.magFilter = pt.minFilter = THREE.LinearFilter; pt.needsUpdate = true;
+  surfUniforms.uSfPlace.value.dispose();
+  surfUniforms.uSfPlace.value = pt;
   const t = new THREE.DataTexture(out, w, h, THREE.RGBAFormat);
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
   t.needsUpdate = true;

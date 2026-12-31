@@ -12,10 +12,11 @@ import {
 } from './layout';
 import { facadeMaterial, FACADE_STYLES, pbrMaterial, setLampLights, type WorldTextures } from './materials';
 import { groundMaterial } from './surfaces/ground';
+import { buildGroundCover } from './surfaces/scatter';
 import { bakeSiteMap } from './surfaces/site';
+import { liftY } from './terrain';
 import { drawSigns, type SignUVs } from './signs';
 import { TreeSystem, type TreeSpecies } from './trees';
-import { lawnBlades, lawnMaterial } from './vegetation/lawn';
 import { buildAdmissionHall } from './admissionHall';
 import { buildBlockDetails } from './blocks';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
@@ -128,7 +129,7 @@ export class CampusBuilder {
   private buildGround(): void {
     const t = this.tex;
     // outside: red Bengaluru earth
-    const soilMat = groundMaterial('soil', { color: 0xd8c8b8, soil: t.soil.map });
+    const soilMat = groundMaterial('soil', { color: 0xd8c8b8, soil: t.soil });
     const size = 1600;
     const soilGeo = new THREE.PlaneGeometry(size, size, 1, 1).rotateX(-Math.PI / 2);
     const uv = soilGeo.attributes.uv as THREE.BufferAttribute;
@@ -151,7 +152,7 @@ export class CampusBuilder {
     this.group.add(campus);
 
     const off = (m: THREE.Material, f: number) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
-    const grassMat = off(lawnMaterial(t.grass), -2); // NATURE: turf texture + anti-tiling (vegetation/lawn.ts)
+    const grassMat = off(groundMaterial('lawn'), -2);
     const concMat = off(groundMaterial('slab'), -2);
     const paver2 = off(groundMaterial('interlock', { color: 0xf2e6d6 }), -2);
     const barcodeMat = off(groundMaterial('plaza'), -3);
@@ -184,11 +185,6 @@ export class CampusBuilder {
       m.matrixAutoUpdate = false; m.updateMatrix();
       this.group.add(m);
     }
-    // NATURE: short grass tufts around the camera on the lawns (high / ultra)
-    if (this.quality.viewDistance >= 500) {
-      const blades = lawnBlades(this.lawnPolys, { paths: PATHS });
-      if (blades) this.group.add(blades);
-    }
   }
 
   /** Surface map for the weathered ground: dirt along kerbs / walls / building feet, litter under trees, lawns, roofs. */
@@ -201,11 +197,12 @@ export class CampusBuilder {
     for (const b of BUILDINGS) {
       const base = b.base ?? 0;
       if (base < 0.5 || b.shell) edges.push({ pts: b.poly, closed: true, half: 0.7, k: 0.95 });
-      if (base > 0.5 && base < 12) roofs.push(b.poly);
+      if (base < 12) roofs.push(b.poly); // under roofs and inside: no litter, no weeds
     }
     for (const a of AREAS) edges.push({ pts: a.poly, closed: true, half: 0.25, k: 0.6 });
     const B = CAMPUS_BOUNDS;
-    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns() });
+    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: liftY });
+    for (const m of buildGroundCover()) this.group.add(m);
   }
 
   // -----------------------------------------------------------------------------------------------

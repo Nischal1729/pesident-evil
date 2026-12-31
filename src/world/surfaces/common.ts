@@ -24,6 +24,11 @@ export const surfUniforms = {
   uSfSite: { value: flat(0, 0, 0, 0) as THREE.Texture },
   /** minX, minZ, 1 / sizeX, 1 / sizeZ of the site map in world metres. */
   uSfSiteB: { value: new THREE.Vector4(0, 0, 1, 1) },
+  /** Same area for vertex shaders: R lawn cover (paths cut out), G ground height (0 … 3.4 m), B weeds along edges, A roofed. */
+  uSfPlace: { value: flat(0, 0, 0, 0) as THREE.Texture },
+  /** Turf and leafy ground under trees. */
+  uSfTurf: { value: flat(108, 113, 53) as THREE.Texture },
+  uSfLeafy: { value: flat(141, 122, 92) as THREE.Texture },
   /** Random per-tile tilt (xy) and value (z); mips fade to flat. */
   uSfTilt: { value: null as THREE.Texture | null },
 };
@@ -131,5 +136,21 @@ vec4 sfLeaf(vec2 p, float s, float dens, float px, inout vec2 g) {
   col *= 0.75 + 0.5 * smoothstep(0.0, 0.03, abs(f.y));
   g += vec2(cs, sn) * f.y * 2.2 * cov * (1.0 - smoothstep(0.1, 0.4, w));
   return vec4(col, cov);
+}
+`;
+
+/** Shared by the lawn ground and the instanced blades, so both carry the same colour at the same spot. */
+export const GRASS_TONE = /* glsl */ `
+// rgb: turf colour at world xz; a: how thin the turf is (0 dense … 1 bare)
+vec4 sfGrass(vec2 w, float litter, float edge) {
+  vec4 a = textureLod(uSfNoise, w / 47.0, 0.0), b = textureLod(uSfNoise, w.yx / 11.3 + 0.21, 1.0);
+  float dry = smoothstep(0.45, 0.95, a.r * 0.5 + b.g * 0.35 + b.b * 0.15);
+  float lush = smoothstep(0.55, 0.95, a.b * 0.6 + b.a * 0.4);
+  vec3 c = mix(vec3(0.108, 0.158, 0.036), vec3(0.235, 0.205, 0.08), dry * 0.7);
+  c = mix(c, vec3(0.062, 0.125, 0.024), lush * 0.75);
+  float thin = smoothstep(0.72, 0.98, b.r * 0.55 + a.g * 0.45) * 0.8;
+  thin = max(thin, clamp(litter * 1.15 - 0.3 + (b.b - 0.5) * 0.7, 0.0, 0.85));
+  thin = max(thin, edge * smoothstep(0.3, 0.8, b.r) * 0.8);
+  return vec4(c * (0.85 + 0.3 * b.a), thin);
 }
 `;

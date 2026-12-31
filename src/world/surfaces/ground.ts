@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { getMaterialDetail, injectWorldLighting } from '../materials';
-import { initSurfaceInputs, SURF_PARS, surfUniforms, tileColourMap } from './common';
+import { GRASS_TONE, initSurfaceInputs, SURF_PARS, surfUniforms, tileColourMap } from './common';
 
 /**
  * Weathered ground surfaces. One shader, one variant per kind, all laid out in world space (or along the path for
@@ -12,13 +12,15 @@ import { initSurfaceInputs, SURF_PARS, surfUniforms, tileColourMap } from './com
  *   interlock  zig-zag interlocking pavers (world space): the default campus ground
  *   slab       cast concrete with tarred expansion joints (world space)
  *   marble     green marble slabs (world space)
+ *   lawn       uneven turf: dry and lush patches, bare spots, leafy ground under trees; darkens to thatch under the
+ *              instanced blades (scatter.ts), which share its colour through sfGrass()
  *   soil       red Bengaluru earth with gravel, dry grass and weeds
  * Pavers: the colour of each unit comes from a one-texel-per-paver map sampled at the unit centre with the continuous
  * coordinate's gradients (sharp up close, mip + anisotropic filtering far away); joints are box-filtered per axis.
  * Every kind reads the site map: silt and moss near kerbs and walls, fallen leaves under trees, grass near lawns.
  */
-export type GroundKind = 'asphalt' | 'plaza' | 'grey' | 'interlock' | 'slab' | 'marble' | 'soil';
-const KIND: Record<GroundKind, number> = { asphalt: 0, plaza: 1, grey: 2, interlock: 3, slab: 4, marble: 5, soil: 6 };
+export type GroundKind = 'asphalt' | 'plaza' | 'grey' | 'interlock' | 'slab' | 'marble' | 'soil' | 'lawn';
+const KIND: Record<GroundKind, number> = { asphalt: 0, plaza: 1, grey: 2, interlock: 3, slab: 4, marble: 5, soil: 6, lawn: 7 };
 
 const H = (hex: string) => new THREE.Color(hex);
 const TILE_N = 64;
@@ -56,10 +58,15 @@ function tileMap(kind: GroundKind): THREE.Texture {
   return t;
 }
 
+/** Radius of the instanced blades around the camera (0: none); set by scatter.ts. */
+export const uSfBlades = { value: 0.01 };
+
 const PARS = /* glsl */ `
 varying vec3 vSfW; varying vec2 vSfUv;
 uniform sampler2D uSfTile; uniform sampler2D uSfSoil; uniform float uSfLanes;
 ${SURF_PARS}
+uniform sampler2D uSfTurf; uniform sampler2D uSfLeafy; uniform float uSfBlades;
+${GRASS_TONE}
 vec3 sfC; float sfR; vec2 sfN2; float sfOcc;
 `;
 
@@ -181,8 +188,10 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
   sfC = mix(sfC, sfC * vec3(0.62, 0.55, 0.45), skirt * 0.6);
   #if SF_DETAIL > 0 && SF_KIND != 5
     // grass and moss swell out of some joints
-    float tuft = smoothstep(0.55, 0.9, grow) * smoothstep(0.55, 0.8, nS.g + (gl - 0.5) * 0.6);
-    jj = max(jj, tuft * (1.0 - smoothstep(0.006, 0.03, ed)) * bev);
+    float tuft = smoothstep(0.5, 0.95, grow) * smoothstep(0.35, 0.8, nS.g);
+    float gz = texture2D(uSfGrain, sfP / 0.55).r * 0.6 + texture2D(uSfGrain, sfP.yx / 1.3).r * 0.4;
+    float tf = smoothstep(0.0, 0.25, tuft * (gz * 1.5 - 0.15) - ed / 0.045) * bev;
+    jj = max(jj, tf); jc = mix(jc, vec3(0.07, 0.1, 0.028) * (0.4 + 1.3 * gz), tf); sl *= 1.0 - tf;
     // chipped corners and lost arrises filled with grit
     float chip = step(0.86, tilt.b) * (1.0 - smoothstep(0.02, 0.05, length(e2) + (gl - 0.5) * 0.05)) * bev;
     sfC = mix(sfC, vec3(0.13, 0.112, 0.088) * (0.6 + 0.8 * gl), chip);
@@ -196,6 +205,26 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
     sfC *= 1.0 - 0.65 * ck; sfC *= 1.0 - 0.22 * texture2D(uSfGrunge, sfP.yx / 23.0).b;
     sfN2.x += sin(sfP.y * 210.0) * 0.05 * (1.0 - smoothstep(0.004, 0.012, sfPx));
   #endif
+#elif SF_KIND == 7
+  // ---------------------------------------------------------------- lawn
+  vec2 rp = vec2(0.8 * sfP.x - 0.6 * sfP.y, 0.6 * sfP.x + 0.8 * sfP.y);
+  vec3 ta = texture2D(uSfTurf, sfP / 1.9).rgb;
+  #if SF_DETAIL > 0
+  ta = mix(ta, texture2D(uSfTurf, rp / 2.7 + 0.3).rgb, smoothstep(0.35, 0.65, nM.b));
+  #endif
+  vec4 gt = sfGrass(sfP, sfLit, site.r);
+  vec3 trel = ta / vec3(0.1283, 0.1627, 0.0349);
+  float gl = clamp(dot(trel, vec3(0.3, 0.6, 0.1)) * 0.5, 0.0, 1.0);
+  sfC = gt.rgb * mix(vec3(dot(trel, vec3(0.333))), trel, 0.55);
+  vec3 lf = mix(texture2D(uSfLeafy, sfP / 2.6).rgb, texture2D(uSfLeafy, rp / 3.7 + 0.6).rgb, smoothstep(0.35, 0.65, nM.r));
+  float bare = clamp(gt.a * 1.5 - 0.35 + (gl - 0.5) * 0.9, 0.0, 1.0);
+  sfC = mix(sfC, lf * vec3(0.72, 0.62, 0.52), bare);
+  // darker thatch between the blades close to the camera
+  float bd = distance(vSfW, cameraPosition);
+  sfC *= mix(mix(0.62, 0.95, bare), 1.0, smoothstep(uSfBlades * 0.45, uSfBlades, bd));
+  sfC *= 0.88 + 0.24 * nS.r;
+  sfR = 0.97; vec3 gn = texture2D(uSfGrain, sfP / 1.3).rgb; sfN2 = (gn.gb - 0.5) * 1.4 + (nS.rg - 0.5) * 0.25;
+  sfN2 *= sfNear;
 #else
   // ---------------------------------------------------------------- soil
   vec3 sa = texture2D(uSfSoil, sfP / 3.1).rgb, sb = texture2D(uSfSoil, vec2(0.8 * sfP.x - 0.6 * sfP.y, 0.6 * sfP.x + 0.8 * sfP.y) / 5.3 + 0.4).rgb;
@@ -207,7 +236,7 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
   float gv = smoothstep(0.42, 0.62, nL.g * 0.5 + nM.g * 0.35 + nS.r * 0.15 + (gl - 0.5) * 0.4);
   sfC = mix(sfC, mix(vec3(0.17, 0.155, 0.062), vec3(0.085, 0.12, 0.034), nM.a) * (0.4 + 1.2 * gl), gv * 0.85);
 #endif
-#if SF_KIND != 6
+#if SF_KIND < 6
 // ---- red silt washed against kerbs and walls, thin films elsewhere
 float silt = clamp((site.r * 1.35 + (nM.b - 0.5) * 0.55 + (nS.r - 0.5) * 0.45 - 0.42) * 2.2, 0.0, 1.0) * smoothstep(0.02, 0.2, site.r);
 silt = max(silt, 0.35 * smoothstep(0.7, 0.95, nL.b * 0.6 + nM.r * 0.4));
@@ -238,7 +267,7 @@ export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorReprese
   m.defines = { ...m.defines, SF_KIND: KIND[kind], SF_DETAIL: detail };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, surfUniforms, {
-      uSfTile: { value: kind === 'asphalt' || kind === 'soil' ? null : tileMap(kind) }, uSfLanes: { value: o.lanes ?? 2 }, uSfSoil: { value: o.soil ?? null },
+      uSfTile: { value: kind === 'asphalt' || kind === 'soil' ? null : tileMap(kind) }, uSfLanes: { value: o.lanes ?? 2 }, uSfSoil: { value: o.soil ?? null }, uSfBlades,
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSfW; varying vec2 vSfUv;')

@@ -1107,12 +1107,7 @@ export function radialTexture(inner: string, outer: string, size = 128): THREE.C
 
 export async function loadWorldTextures(assets: Assets) {
   const base = `${import.meta.env.BASE_URL}textures/`;
-  // asphalt_02 and brick_wall_02 are no longer loaded (roads use asphalt_04, no facade style uses brick); their keys
-  // stay in WorldTextures for compatibility.
-  const [pavers, grass, soil, stone, plaster, concrete, bark, stucco, granite, wood, concreteWall, asphaltFine, asphaltMacro] = await Promise.all([
-    assets.pbr('patterned_concrete_pavers'),
-    assets.pbr('leafy_grass'),
-    assets.pbr('red_dirt_mud_01'),
+  const [stone, plaster, concrete, bark, stucco, granite, wood, concreteWall] = await Promise.all([
     assets.pbr('stone_wall_04'),
     assets.pbr('painted_plaster_wall'),
     assets.pbr('concrete_floor_02'),
@@ -1121,17 +1116,19 @@ export async function loadWorldTextures(assets: Assets) {
     assets.pbr('granite_tile_03'), // speckled grey granite tiles: polished floors, honed steps / cladding
     assets.pbr('fine_grained_wood'), // soffits, column cladding, benches
     assets.pbr('concrete_wall_008'), // exposed concrete (metro piers, service structures)
-    assets.pbr('asphalt_04'), // weathered pale asphalt (roads)
-    assets.texture(base + 'aerial_asphalt_01/diff.jpg', { srgb: true }), // 30 m macro variation for roads
   ]);
   // packed inputs of the weathered surfaces (src/world/surfaces/common.ts, tools/surfaces/build_ground.py)
-  const [grain, conc, grunge] = await Promise.all(['asphalt', 'concrete', 'grunge'].map((f) => assets.texture(`${base}surf/${f}.jpg`)));
+  const [grain, conc, grunge, turf, leafy, soil] = await Promise.all([
+    ...['asphalt', 'concrete', 'grunge', 'turf'].map((f) => assets.texture(`${base}surf/${f}.jpg`, { srgb: f === 'turf' })),
+    assets.texture(`${base}leafy_grass/diff.jpg`, { srgb: true }), assets.texture(`${base}red_dirt_mud_01/diff.jpg`, { srgb: true }),
+  ]);
   if (grain) surfUniforms.uSfGrain.value = grain;
   if (conc) surfUniforms.uSfConc.value = conc;
   if (grunge) surfUniforms.uSfGrunge.value = grunge;
+  if (turf) surfUniforms.uSfTurf.value = turf;
+  if (leafy) surfUniforms.uSfLeafy.value = leafy;
   facadeRender = stucco;
-  const asphalt: PBRSet = asphaltFine;
   const brick: PBRSet = { map: null, normalMap: null, arm: null };
-  return { asphalt, pavers, grass, soil, stone, plaster, concrete, bark, brick, stucco, granite, wood, concreteWall, asphaltFine, asphaltMacro };
+  return { soil, stone, plaster, concrete, bark, brick, stucco, granite, wood, concreteWall };
 }
 export type WorldTextures = Awaited<ReturnType<typeof loadWorldTextures>>;
