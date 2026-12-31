@@ -30,6 +30,7 @@ import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
 import { buildGBlock } from './gblock';
+import { buildSouthHall } from './gjb/southhall';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
 
@@ -174,7 +175,7 @@ export class CampusBuilder {
     const barcodeMat = off(groundMaterial('plaza'), -3);
     const greyMat = off(groundMaterial('grey'), -3);
     const buffMat = off(groundMaterial('grey', { color: new THREE.Color(1.5, 1.42, 1.28) }), -3);
-    const dugMat = off(groundMaterial('soil', { color: 0xd8c8b8, soil: t.soil }), -2);
+    const dugMat = off(groundMaterial('soil', { color: new THREE.Color(1.5, 1.72, 1.9), soil: t.soil, bare: 0.8 }), -2);
     const marbleMat = off(groundMaterial('marble'), -2);
     const bufs = new Map<string, { buf: GeoBuffer; mat: THREE.Material }>();
     const get = (k: string, mat: THREE.Material) => { let e = bufs.get(k); if (!e) bufs.set(k, (e = { buf: new GeoBuffer(), mat })); return e.buf; };
@@ -433,6 +434,7 @@ export class CampusBuilder {
     buildTransformerYard(this.kit, this.signs);
     buildFBlock(shell, this.signs);
     buildGBlock(shell, this.signs);
+    buildSouthHall(shell);
     buildBackGate(shell, this.signs);
     buildHostel(shell, this.signs);
     buildSouthBlocks(shell, this.signs);

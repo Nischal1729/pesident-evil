@@ -63,7 +63,7 @@ export const uSfBlades = { value: 0.01 };
 
 const PARS = /* glsl */ `
 varying vec3 vSfW; varying vec2 vSfUv;
-uniform sampler2D uSfTile; uniform sampler2D uSfSoil; uniform float uSfLanes;
+uniform sampler2D uSfTile; uniform sampler2D uSfSoil; uniform float uSfLanes; uniform float uSfBare;
 ${SURF_PARS}
 uniform sampler2D uSfTurf; uniform sampler2D uSfLeafy; uniform float uSfBlades;
 ${GRASS_TONE}
@@ -234,7 +234,7 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
   sfC *= 0.7 + 0.5 * nL.r; sfC = mix(sfC, vec3(dot(sfC, vec3(0.33))) * vec3(1.1, 0.98, 0.82), 0.35);
   sfR = 0.97;
   float gv = smoothstep(0.42, 0.62, nL.g * 0.5 + nM.g * 0.35 + nS.r * 0.15 + (gl - 0.5) * 0.4);
-  sfC = mix(sfC, mix(vec3(0.17, 0.155, 0.062), vec3(0.085, 0.12, 0.034), nM.a) * (0.4 + 1.2 * gl), gv * 0.85);
+  sfC = mix(sfC, mix(vec3(0.17, 0.155, 0.062), vec3(0.085, 0.12, 0.034), nM.a) * (0.4 + 1.2 * gl), gv * 0.85 * (1.0 - uSfBare));
 #endif
 #if SF_KIND < 6
 // ---- red silt washed against kerbs and walls, thin films elsewhere
@@ -260,13 +260,13 @@ sfR = mix(sfR, 0.97, silt); sfN2 *= 1.0 - 0.4 * silt;
 #endif
 diffuseColor.rgb = max(sfC, vec3(0.0));`;
 
-export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorRepresentation; lanes?: number; soil?: THREE.Texture | null } = {}): THREE.MeshStandardMaterial {
+export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorRepresentation; lanes?: number; soil?: THREE.Texture | null; /** soil: 0 = weeds and dry grass in patches, 1 = bare earth */ bare?: number } = {}): THREE.MeshStandardMaterial {
   initSurfaceInputs();
   const detail = getMaterialDetail();
   const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0xffffff, roughness: 1, metalness: 0 });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, surfUniforms, {
-      uSfTile: { value: kind === 'asphalt' || kind === 'soil' ? null : tileMap(kind) }, uSfLanes: { value: o.lanes ?? 2 }, uSfSoil: { value: o.soil ?? null }, uSfBlades,
+      uSfTile: { value: kind === 'asphalt' || kind === 'soil' ? null : tileMap(kind) }, uSfLanes: { value: o.lanes ?? 2 }, uSfSoil: { value: o.soil ?? null }, uSfBare: { value: o.bare ?? 0 }, uSfBlades,
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSfW; varying vec2 vSfUv;')

@@ -1,6 +1,6 @@
 import type { Checkpoint } from '../sim/campaign/run';
 
-/** Campaign progress: one checkpoint per browser, written at the start of every chapter. */
+/** Campaign progress: one checkpoint per browser, written at the start of every chapter and at the marks inside the long ones (Ctx.mark). */
 const KEY = 'pesident-evil.campaign.v1';
 
 export type Difficulty = 'elective' | 'core' | 'honours';
