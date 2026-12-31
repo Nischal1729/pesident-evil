@@ -90,13 +90,13 @@ export class Stage {
     }
   }
   /** Chairs left where they fell. */
-  fallenChairs(name: string, x: number, z: number, r: number, n: number, y?: number): void {
+  fallenChairs(name: string, x: number, z: number, r: number, n: number, y?: number, o: PutOpts = {}): void {
     for (let i = 0; i < n; i++) {
       const a = this.turn(), q = r * Math.sqrt(this.R()), px = x + Math.cos(a) * q, pz = z + Math.sin(a) * q, k = this.R();
       const fy = y ?? this.ground(px, pz);
-      if (k < 0.45) this.put(name, px, pz, this.turn(), { y: fy + 0.22, pitch: -Math.PI / 2 - 0.12, shadow: false });
-      else if (k < 0.8) this.put(name, px, pz, this.turn(), { y: fy + 0.215, roll: Math.PI / 2, shadow: false });
-      else this.put(name, px, pz, this.turn(), { y: fy });
+      if (k < 0.45) this.put(name, px, pz, this.turn(), { ...o, y: fy + 0.22, pitch: -Math.PI / 2 - 0.12, shadow: false });
+      else if (k < 0.8) this.put(name, px, pz, this.turn(), { ...o, y: fy + 0.215, roll: Math.PI / 2, shadow: false });
+      else this.put(name, px, pz, this.turn(), { ...o, y: fy });
     }
   }
   /** Candles on the floor or a table, with their glow. */

@@ -529,10 +529,10 @@ const MRD_AUD: V2[] = [[2.0, -179.8], [9.2, -182.4], [21.2, -187.0], [25.8, -185
 export const MRD_EXIT = { wall: 4, half: 1.2, h: 2.5 };
 /** Terrace over the entrance: front corners on the façade line (north, south), then the back ones at t = 2.1. */
 export const MRD_DECK: V2[] = [mrdAt(13.145, 0), mrdAt(-13.145, 0), [57.59, -139.54], [71.66, -162.81]];
-/** Entrance towers: the inner face runs out from the façade line, then splays 42° to the prow (satellite 2026, de-leaned). */
-export const MRD_FRONT = { recess: 8.9, splay: 3.2, steps: 9.6, portal: 8.2 };
-export const MRD_NE: V2[] = [mrdAt(MRD_FRONT.recess, 0), mrdAt(MRD_FRONT.recess, -MRD_FRONT.splay), mrdAt(14.3, -8), [80.8, -163.9], [79.4, -167.0], [74.4, -180.3], [62.8, -176.0], [59.3, -169.6], mrdAt(13.145, 0)];
-export const MRD_SE: V2[] = [mrdAt(-13.145, 0), [43.6, -141.0], [40.9, -137.6], [45.0, -126.0], [66.4, -131.7], [67.0, -135.9], mrdAt(-MRD_FRONT.recess, -MRD_FRONT.splay), mrdAt(-MRD_FRONT.recess, 0)];
+/** Entrance towers: the inner face splays from beside the doors to the prow. Prows from the satellite tile of 2026, the inner corner from a camera solved on the stair risers (gjbx_cFQAKKwyeWY 3:10). */
+export const MRD_FRONT = { recess: 7.15, steps: 9.6, portal: 6.85 };
+export const MRD_NE: V2[] = [mrdAt(MRD_FRONT.recess, 0), mrdAt(14.3, -8), [80.8, -163.9], [79.4, -167.0], [74.4, -180.3], [62.8, -176.0], [59.3, -169.6], mrdAt(13.145, 0)];
+export const MRD_SE: V2[] = [mrdAt(-13.145, 0), [43.6, -141.0], [40.9, -137.6], [45.0, -126.0], [66.4, -131.7], [67.0, -135.9], mrdAt(-MRD_FRONT.recess, 0)];
 
 /**
  * GJB's south block (gjb/southhall.ts): the tall halls between the Quad and the hostel yard. Camera fits of the March 2024
@@ -897,7 +897,7 @@ export const PATHS: PathDef[] = [
   // PES Lawn path: from the plaza terrace's north ramp through the garden towards the ring-road wall (satellite)
   { id: 'pes_lawn_north', surface: 'paver', width: 4, pts: [[105.5, -172.6], [105.5, -179]] },
   // footway round the Open Air Theatre
-  { id: 'oat_footway', surface: 'paver', width: 2.5, pts: [[38, -117.5], [37, -123], [34.5, -131], [34, -138], [36, -143]] },
+  { id: 'oat_footway', surface: 'paver', width: 2.5, pts: [[37.6, -117.5], [37.3, -120.6]] },
 ];
 
 const pathPoly = (p: PathDef): V2[] => { const s = polylineToStrip(p.pts, p.width); return [...s.left, ...s.right.slice().reverse()]; };

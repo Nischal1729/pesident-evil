@@ -194,7 +194,7 @@ export class Ctx {
       const present = !!this.near(at, h.r, 3.2);
       if (present) t += dt;
       waveT -= dt;
-      if (waveT <= 0 && this.hunters() < w.opts.maxZombies * 0.75) {
+      if (waveT <= 0 && this.hunters() < w.director.crowd(26)) {
         waveT = h.gap;
         w.director.horde(Math.round(h.perWave * (0.55 + 0.45 * n) * w.opts.difficulty), c, { types: h.types, every: 0.4 });
       }
