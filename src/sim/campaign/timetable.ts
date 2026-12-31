@@ -121,12 +121,12 @@ function arrive(z: Zombie, zone: ClassZone | undefined): void {
 export function crowdCover(w: World): boolean { const b = w.shared.bell; return !!b && b.n > 1 && w.time - b.rang < WALK; }
 
 /** Everybody sitting the exam that nobody ended: rows of them on the floor of the hall, deaf to anything but running and shots. */
-export function seatExam(w: World, x0: number, z0: number, x1: number, z1: number, y: number, rows: number, cols: number, face: number): Zombie[] {
+export function seatExam(w: World, seats: readonly (readonly [number, number])[], face: number): Zombie[] {
   const nav = w.nav as LayeredNav, out: Zombie[] = [];
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const x = x0 + ((x1 - x0) * (c + 0.5)) / cols + (w.rand() - 0.5) * 0.25, z = z0 + ((z1 - z0) * (r + 0.5)) / rows + (w.rand() - 0.5) * 0.25;
-    const sy = nav.surfaceY(x, z, y);
-    if (sy === null || w.rand() < 0.12) continue;
+  for (const [sx, sz] of seats) {
+    const x = sx + (w.rand() - 0.5) * 0.25, z = sz + (w.rand() - 0.5) * 0.25;
+    const sy = nav.surfaceY(x, z, 0.1);
+    if (sy === null || w.rand() < 0.08) continue;
     const q = w.spawnAt(w.rand() < 0.12 ? 'runner' : 'walker', x, sy, z, { dormant: true, act: 'sit', area: 'exam', yaw: face + (w.rand() - 0.5) * 0.3 });
     q.exam = true;
     out.push(q);

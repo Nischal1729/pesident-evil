@@ -431,7 +431,7 @@ function* onAir(c: Ctx): Gen {
   }));
   yield () => next >= 3;
   // the exam nobody ended: rows of them between the doors and the stage
-  const E = S.exam, sat = seatExam(w, E.x0, E.z0, E.x1, E.z1, E.y, E.rows, E.cols, E.face);
+  const sat = seatExam(w, S.exam, S.examFace);
   w.director.clearHordes();
   w.director.relax(60);
   c.mood('tension');
