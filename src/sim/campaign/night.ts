@@ -13,6 +13,7 @@ const QUIZZES: Quiz[] = [
   { id: 'heads', title: 'Pop quiz: Anatomy', text: 'Body shots do half damage. Aim for the head.', from: 2 },
   { id: 'dark', title: 'Pop quiz: Load shedding', text: 'The power is out for this wave. Torches on.', from: 2, begin: (w) => { w.env.power = 0; }, end: (w) => { w.env.power = 1; } },
   { id: 'fog', title: 'Pop quiz: Visibility study', text: 'Fog from the lake. You will hear them first.', from: 3, begin: (w) => { w.env.fog = 0.85; }, end: (w) => { w.env.fog = 0.15; } },
+  { id: 'grace', title: 'Pop quiz: Grace period', text: 'First hour rules: double points for 40 seconds, nothing extra after.', from: 2 },
   { id: 'sprint', title: 'Pop quiz: Sports day', text: 'They all run. Points are doubled.', from: 4 },
   { id: 'nodown', title: 'Pop quiz: Full attendance', text: 'Nobody goes down this wave: 800 points each.', from: 3 },
   { id: 'fire', title: 'Pop quiz: Fire drill', text: 'Everyone gets three Molotovs. Use them.', from: 4, begin: (w) => { for (const p of w.players) p.molotovs = 3; } },
@@ -24,6 +25,7 @@ export class NightShift {
   private quiz: Quiz | null = null;
   private lastWave = 0;
   private downs = 0;
+  private startT = 0;
   private recent: string[] = [];
 
   constructor(private w: World) {
@@ -46,13 +48,12 @@ export class NightShift {
     this.ctx.shuffle(S.search).slice(0, 14).forEach((s, i) => searchSpot(this.ctx, `search${w.wave}_${i}`, s, s.what));
   }
 
-  get doublePoints(): boolean { return this.quiz?.id === 'sprint'; }
-
   update(dt: number): void {
     const w = this.w;
     this.ctx.tick(dt);
     if (w.state === 'active' && w.wave !== this.lastWave) {
       this.lastWave = w.wave;
+      this.startT = w.time;
       w.shared.music = 'horde';
       this.downs = w.players.reduce((n, p) => n + p.downs, 0);
       if (w.wave >= 2 && w.wave % 2 === 0) {
@@ -65,6 +66,9 @@ export class NightShift {
       }
       w.quizRule = this.quiz?.id ?? '';
       w.touch();
+    } else if (w.quizRule === 'grace' && w.time - this.startT > 40) {
+      w.quizRule = '';
+      w.events.emit('message', { text: 'Grace period over. Attendance closed.', kind: 'info' });
     } else if (w.state === 'prep' && w.shared.music === 'horde') {
       w.shared.music = 'explore';
       const q = this.quiz;

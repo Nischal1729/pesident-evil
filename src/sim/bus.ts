@@ -65,7 +65,7 @@ export class Bus {
     this.speed += Math.max(-dt * 3, Math.min(dt * 0.9, want - this.speed));
     this.moving = this.speed > 0.05;
     if (this.speed > 0.01) this.place(Math.min(this.length, this.s + this.speed * dt));
-    this.collide();
+    this.collide(dt);
   }
 
   /** Keep a body out of the bus (also run by a co-op client for its own player). */
@@ -87,8 +87,27 @@ export class Bus {
       return [-s * k, -c * k, fwd > 0];
   }
 
+  /** Along the side of the bus towards the corner that is the shorter way round to (tx, tz); null when not against it. */
+  around(px: number, pz: number, r: number, tx: number, tz: number): [number, number] | null {
+    if (!this.active || !this.overlap(px, pz, r + 0.12)) return null;
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+    const loc = (x: number, z: number): [number, number] => { const dx = x - this.x, dz = z - this.z; return [-dx * s - dz * c, dx * c - dz * s]; };
+    const [pf, ps] = loc(px, pz), [tf, ts] = loc(tx, tz);
+    const L = BUS_HALF.l + r + 0.2, W = BUS_HALF.w + r + 0.2;
+    // clear line already (target on the same side)?
+    const onSide = Math.abs(ps) / W > Math.abs(pf) / L;
+    if (onSide ? Math.sign(ts) === Math.sign(ps) && Math.abs(ts) > W - 0.3 : Math.sign(tf) === Math.sign(pf) && Math.abs(tf) > L - 0.3) return null;
+    let best = Infinity, df = 0, ds = 0;
+    for (const e of [-1, 1]) {
+      const cf = onSide ? e * L : Math.sign(pf) * L, cs = onSide ? Math.sign(ps) * W : e * W;
+      const cost = Math.hypot(cf - pf, cs - ps) + Math.hypot(tf - cf, ts - cs);
+      if (cost < best) { best = cost; df = onSide ? e : 0; ds = onSide ? 0 : e; }
+    }
+    return [-s * df + c * ds, -c * df - s * ds];
+  }
+
   /** Push bodies out of the oriented box; run infected over when it moves. */
-  private collide(): void {
+  private collide(dt: number): void {
     const w = this.w, c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     for (const p of w.survivors) if (p.alive) this.pushOut(p);
     for (const z of w.zombies) {
@@ -97,6 +116,10 @@ export class Bus {
       if (!o) continue;
       if (o[2] && this.speed > 0.8 && z.type !== 'proctor') { w.runOver(z, -s, -c); continue; }
       z.pos.x += o[0]; z.pos.z += o[1];
+      // the flow field does not know the bus: walk round it
+      const t = w.survivors.find((q) => q.id === z.targetId);
+      const a = t && this.around(z.pos.x, z.pos.z, z.radius, t.pos.x, t.pos.z);
+      if (a) { const v = Math.max(1.2, z.speed) * dt; z.pos.x += a[0] * v; z.pos.z += a[1] * v; }
     }
   }
 }

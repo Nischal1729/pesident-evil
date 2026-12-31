@@ -23,6 +23,7 @@ export class Boss {
   private phase = 0;
   private slamCd = 4;
   private chargeCd = 6;
+  private throwCd = 7;
   private summonT = 0;
   /** the antiserum makes him vulnerable */
   weakened = false;
@@ -53,7 +54,7 @@ export class Boss {
     this.phase = 0;
     this.leaving = false;
     const b = w.spawnAt('proctor', x, y, z);
-    b.maxHealth = b.health = 12000 * this.strength();
+    b.maxHealth = b.health = 15000 * this.strength();
     this.body = b;
     w.shared.boss = { name: PROCTOR_NAME, hp: b.health, max: b.maxHealth };
     w.touch();
@@ -163,6 +164,7 @@ export class Boss {
     const w = this.w;
     this.slamCd -= dt;
     this.chargeCd -= dt;
+    this.throwCd -= dt;
     if (z.actT >= 0) return updateSpecial(w, z, target, dt);
     if (this.leaving && !this.fight) {
       // walk away from everyone, unhurried
@@ -176,17 +178,22 @@ export class Boss {
     const dx = target.pos.x - z.pos.x, dz = target.pos.z - z.pos.z, d = Math.hypot(dx, dz);
     const level = Math.abs(target.pos.y - z.pos.y) < 1.2;
     // a patient walk, a little faster when he's lost sight or the end is near
-    z.speed = (this.fight ? 2.3 + this.phase * 0.55 : 2.1) + (d > 18 ? 1.5 : 0);
+    z.speed = (this.fight ? 2.9 + this.phase * 0.6 : 2.1) + (d > 14 ? 1.6 : 0);
     if (level && this.slamCd <= 0 && d < 4.4 && z.attackT < 0) {
-      this.slamCd = (this.fight ? 6.5 - this.phase * 1.3 : 9) + w.rand() * 2;
+      this.slamCd = (this.fight ? 5.2 - this.phase * 1.1 : 9) + w.rand() * 2;
       this.act(z, 'slam', 1.55);
       return true;
     }
     if (level && this.chargeCd <= 0 && d > 7 && d < 22 && z.attackT < 0 && z.hasLosFar(w, target)) {
-      this.chargeCd = (this.fight ? 9 - this.phase * 2 : 14) + w.rand() * 3;
+      this.chargeCd = (this.fight ? 7 - this.phase * 1.4 : 14) + w.rand() * 2.5;
       z.chargeX = dx / d; z.chargeZ = dz / d; z.chargeHit = 0;
       this.act(z, 'charge', 1.9);
       w.events.emit('special', { id: z.id, type: 'proctor', act: 'charge', position: z.pos.clone() });
+      return true;
+    }
+    if (this.fight && this.phase > 0 && this.throwCd <= 0 && d > 5 && d < 24 && z.attackT < 0 && z.hasLosFar(w, target)) {
+      this.throwCd = 8 - this.phase * 1.5 + w.rand() * 2;
+      this.act(z, 'spit', 1.2);
       return true;
     }
     return false;

@@ -135,7 +135,7 @@ export function updateSpecial(w: World, z: Zombie, target: Survivor | undefined,
     const mark = a.act === 'spit' ? 0.55 : a.act === 'scream' ? 0.35 : a.act === 'slam' ? 0.52 : 2;
     if (!z.actDone && z.actT >= mark) {
       z.actDone = true;
-      if (a.act === 'spit' && target) spit(w, z, target);
+      if (a.act === 'spit' && target) { if (z.type === 'proctor') volley(w, z, target); else spit(w, z, target); }
       else if (a.act === 'scream') scream(w, z);
       else if (a.act === 'slam') slam(w, z);
     }
@@ -178,6 +178,16 @@ function spit(w: World, z: Zombie, t: Survivor): void {
   const d = Math.hypot(tx - from.x, tz - from.z);
   const dur = 0.45 + d * 0.045;
   w.hazards.lob(from, new THREE.Vector3(tx, w.collision.groundAt(tx, tz, t.pos.y + 0.8), tz), dur);
+}
+
+/** The Proctor's throw: a fan of three, so stepping sideways is not enough. */
+function volley(w: World, z: Zombie, t: Survivor): void {
+  const from = new THREE.Vector3(z.pos.x - Math.sin(z.yaw) * 0.5, z.pos.y + 1.9, z.pos.z - Math.cos(z.yaw) * 0.5);
+  const dx = t.pos.x - from.x, dz = t.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
+  for (const k of [-1, 0, 1]) {
+    const tx = t.pos.x + t.vel.x * 0.4 - (dz / d) * k * 2.9, tz = t.pos.z + t.vel.z * 0.4 + (dx / d) * k * 2.9;
+    w.hazards.lob(from, new THREE.Vector3(tx, w.collision.groundAt(tx, tz, t.pos.y + 0.8), tz), 0.5 + d * 0.04);
+  }
 }
 
 function scream(w: World, z: Zombie): void {

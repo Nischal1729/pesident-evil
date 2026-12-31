@@ -71,6 +71,8 @@ export class Ctx {
   say(...ids: string[]): void { for (const id of ids) if (SCRIPT[id]) this.voiceQ.push(id); }
   /** Queue lines and wait until the last has been spoken. */
   *speak(...ids: string[]): Gen { this.say(...ids); yield () => !this.voiceQ.length && this.voiceT <= 0; }
+  /** Nobody is talking or about to. */
+  get silent(): boolean { return !this.voiceQ.length && this.voiceT <= 0; }
   /** Cut to a line now. */
   shout(id: string): void { this.voiceQ.unshift(id); this.voiceT = Math.min(this.voiceT, 0.05); }
   tip(text: string): void { this.w.events.emit('message', { text, kind: 'info' }); }

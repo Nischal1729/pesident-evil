@@ -47,6 +47,7 @@ export const CAMPAIGN_SPOTS = {
     n01: s(148, H, -141, S), n02: s(157.6, H, -138.6, W), n03: at(mrdAt(-4, 46), 1), n04: at(bePt(-15, 25), 7.45), n05: at(bePt(-15, 28), 7.45),
     n06: s(125, PARKING.low, -70, E), n07: s(131.5, 0, -24.2, S), n08: s(68, L2, -92.3, S), n09: s(30.5, 0, -85, E), n10: s(124, PARKING.road, -40, S),
     n11: s(24, 6, -48, E), n12: s(170, H, -134, W), n13: s(99.5, 0, -96, W), n14: s(100.5, 0, -61, S),
+    n15: at(bePt(12, 14), 3.95), n16: s(99, 0, 58, S), n17: at(bePt(-12, 20), 7.45), n18: s(-28, 0, 58, S),
   } as Record<string, SpotDef>,
   search: [
     s(154, H, -121.6, N, 'Search the bags'), s(122.5, PARKING.road, -84, E, 'Search the scooter'), s(127, PARKING.road, -66, E, 'Search the scooter'), s(123, PARKING.low, -76, E, 'Search the scooter'),

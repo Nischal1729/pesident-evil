@@ -26,6 +26,7 @@ export const SCRIPT: Record<string, Line> = {
   c1_brief: { who: 'meera', text: "Okay. Good. Short version: everyone who drank those free Smriti cans this morning has stopped being a person, and about fifty of them are walking down the Ring Road towards you." },
   c1_rahul: { who: 'rahul', text: 'I told you those cans tasted like a lab accident.' },
   c1_gate: { who: 'manjunath', text: 'Main gate is still standing. Keep them off the bars and it will stand longer. You can shoot through.' },
+  c1_id: { who: 'manjunath', text: 'Twenty years I have said it. No I D card, no entry. Today also.' },
   c1_more: { who: 'ananya', text: 'That was the easy batch. Look at the road.' },
   c1_repair: { who: 'meera', text: "There's a bigger group right behind them. Fix the gate while you can." },
   c1_brute: { who: 'meera', text: "Wait. What is that? Something very big is coming, and it's not slowing down for the gate." },
@@ -47,7 +48,7 @@ export const SCRIPT: Record<string, Line> = {
   // ---------------------------------------------------------------- 3 Open Electives
   c3_plan: { who: 'meera', text: "Here's the plan. The college buses are still in the bay. One of them is going to drive out of here with everyone who can still walk. For that, we need three things." },
   c3_bus: { who: 'meera', text: "One. Basavaraj, the driver, locked himself in the food court store. And the bus needs a battery." },
-  c3_lab: { who: 'meera', text: "Two. Doctor Kamath is stuck in the B E block labs. He says he can make something that hurts them. He also says please hurry." },
+  c3_lab: { who: 'meera', text: "Two. Doctor Kamath is stuck in the B E block labs. Thirteen floors, six lifts, and tonight not one of them works. He says he can make something that hurts them. He also says please hurry." },
   c3_air: { who: 'meera', text: "Three. Get me on air. If I can broadcast from the M R D auditorium, every survivor on campus will know where the bus is. So will everything else, but one problem at a time." },
   c3_any: { who: 'meera', text: 'Any order you like. Think of it as open electives.' },
   c3_two: { who: 'meera', text: "One down, two to go. I'm counting nine people in the lounge now. They keep asking if you're real." },
@@ -83,6 +84,10 @@ export const SCRIPT: Record<string, Line> = {
   pr_card: { who: 'proctor', text: 'Show me... your I D card.' },
   pr_talk: { who: 'proctor', text: 'No... talking.' },
   pr_late: { who: 'proctor', text: 'You... are late.' },
+  pr_leave: { who: 'proctor', text: 'Nobody leaves... for forty-five minutes.' },
+  pr_ten: { who: 'proctor', text: 'Last... ten minutes.' },
+  pr_sheet: { who: 'proctor', text: 'No... extra sheets.' },
+  pr_srn: { who: 'proctor', text: 'Name... and S R N... on every page.' },
   // ---------------------------------------------------------------- 4 Re-evaluation
   c4_ready: { who: 'meera', text: "That's everything. Driver, serum, broadcast. There are twenty-three people in this lounge and one bathroom. We move before sunrise." },
   c4_quad: { who: 'meera', text: "One problem. He's in the middle of the Quad. Just standing there in the rain, facing the bus bay. We can't take people past him." },
@@ -99,6 +104,7 @@ export const SCRIPT: Record<string, Line> = {
   c5_block: { who: 'basavaraj', text: 'Road is blocked! Somebody move that thing!' },
   c5_gate: { who: 'meera', text: "That's the main gate. That's the Ring Road. Go, go, go!" },
   end_meera: { who: 'meera', text: 'This is Meera, ninety point four, broadcasting from a moving bus. The time is two minutes past six. Attendance: everyone who made it.' },
+  end_rahul: { who: 'rahul', text: 'So is that above eighty-five percent or not?' },
   end_bus: { who: 'basavaraj', text: 'Next stop, anywhere.' },
   // ---------------------------------------------------------------- rescues
   leela_hi: { who: 'leela', text: "I have bandages, antiseptic and no patience. Get me out and I'll set up in your lounge." },
@@ -118,6 +124,9 @@ export const SCRIPT: Record<string, Line> = {
   sq_spit: { who: 'manjunath', text: 'That one is spitting. Keep moving!' },
   sq_riot: { who: 'manjunath', text: 'Helmet on that one. Take it off him.' },
   sq_proctor: { who: 'rahul', text: "It's him. It's him. Walk away. Walk away fast." },
+  sq_lift: { who: 'rahul', text: 'If we survive this I am still not waiting for the F block lift.' },
+  sq_blue: { who: 'ananya', text: 'I had an assignment due today. I even bought the blue book.' },
+  sq_gully: { who: 'rahul', text: 'Ninety-nine kinds of dosa outside that gate, and I am in here.' },
   sq_quiet: { who: 'ananya', text: 'I liked it better when it was loud.' },
 };
 
@@ -140,5 +149,9 @@ export const NOTES: Record<string, Note> = {
   n11: { title: 'Voice note transcript', from: 'A phone in the Quad', text: 'Amma, I am okay. College is a little... there is some problem. I am with friends. I did not drink it. I will call when I get signal. I have eaten. I have eaten, amma.' },
   n12: { title: 'Riot unit log', from: 'Ring Road', text: 'Unit 4 at campus gate. Crowd not responding to instructions.\nThey don\'t feel the front. Helmets come off if you hit them hard enough, same as ours. Go for the head after that.' },
   n13: { title: 'Bus duty roster', from: 'Bus bay', text: 'Route 11, Basavaraj. Remark: refuses to leave without full attendance.\nIn red: "Every bus, every day, every student. That is the job."' },
+  n15: { title: 'Blue book, 16 pages', from: 'BE block', text: 'Name: ________   SRN: ________\nQ1. Define a finite automaton.\n\n"It moves from state to state and accepts whatever it is given. See: everyone who drank the free can."\n\nBought at 8:50. Assignment was at 9:00. Nobody came to collect it.' },
+  n16: { title: 'Notice by the lifts', from: 'F Block', text: 'TWO LIFTS. EIGHT FLOORS. ONE OF YOU IS ALWAYS LATE.\nPlease use the stairs before the first hour.\n\nUnder it, in pen: "They wait for the lift too. Same as us. They don\'t press the button." ' },
+  n17: { title: 'Page from the silent room', from: '13th floor study hall', text: 'It is so quiet up here that you can hear the big fan turn.\nFour of us left. We push the books against the door in order of how much we hate them. Discrete Maths is holding very well.' },
+  n18: { title: 'Court booking sheet', from: 'Indoor courts', text: 'Badminton, court 2. Book ONE DAY before, no exceptions.\n5 pm: Kiran + robot (crossed out)\n6 pm: Zoya, "clearing practice"\n7 pm: whoever is still here' },
   n14: { title: 'Siren maintenance card', from: 'Campus works', text: 'Tested monthly. Dogs, birds and first-years all run TOWARDS it, please study this.\nWill keep ringing about twenty seconds, then needs two minutes to charge.' },
 };

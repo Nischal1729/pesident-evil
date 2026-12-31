@@ -1461,7 +1461,7 @@ export class World {
         by.chain = by.chainT < CHAIN.window ? by.chain + 1 : 1;
         by.chainT = 0;
         if (head) by.headshots++;
-        const mult = chainMult(by.chain) * (this.quizRule === 'sprint' ? 2 : 1);
+        const mult = chainMult(by.chain) * (this.quizRule === 'sprint' || this.quizRule === 'grace' ? 2 : 1);
         const base = def.bounty + (head ? 40 : 0) + (d?.kind === 'melee' ? 30 : 0);
         const label = isSpecial(z.type) ? SPECIAL_NAMES[z.type] ?? 'Kill' : head ? 'Headshot' : d?.kind === 'melee' ? 'Sixer!' : cause === 'grenade' ? 'Grenade kill' : cause === 'fire' ? 'Roasted' : 'Kill';
         this.addPoints(by, Math.round(base * mult), mult > 1 ? `${label} ×${mult}` : label);

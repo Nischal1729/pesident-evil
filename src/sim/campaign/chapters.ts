@@ -9,7 +9,7 @@ import type { World } from '../World';
 import { CAMPAIGN_SPOTS as S } from './spots';
 import { P } from './places';
 import type { Chapter, Ctx, Gen } from './run';
-import { NOTES, SCRIPT } from './script';
+import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { ammoBox, armoury, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
@@ -91,6 +91,41 @@ export function setupWorld(c: Ctx): void {
   const spots = c.shuffle(S.rescues);
   RESCUES.forEach((r, i) => { if (!w.shared.rescued.includes(r.id) && spots[i]) c.spawn(rescue(c, r, spots[i], () => openServices(c)) as Gen); });
   if (c.flags.power) openServices(c);
+  c.spawn(banter(c));
+}
+
+/** The squad talks: warnings when something special turns up, and small talk when it is quiet. Solo only (they stay home in co-op). */
+function* banter(c: Ctx): Gen {
+  const w = c.w, seen = new Set<string>();
+  const small = c.shuffle(['sq_quiet', 'sq_lift', 'sq_blue', 'sq_gully']);
+  const horde = c.shuffle(['sq_horde1', 'sq_horde2', 'sq_horde3']);
+  const calls: Partial<Record<ZombieType, string>> = { screamer: 'sq_scream', bloater: 'sq_bloat', spitter: 'sq_spit', riot: 'sq_riot' };
+  let next = 0, quiet = 0, hordes = 0;
+  /** the speaker must be standing near somebody who can hear it */
+  const say = (id: string, gap: number): boolean => {
+    const who = SPEAKERS[SCRIPT[id].who].name;
+    const s = w.survivors.find((q) => q.kind === 'npc' && q.name === who);
+    if (!s?.active || !c.silent || !c.near([s.pos.x, s.pos.y, s.pos.z], 30, 8)) return false;
+    c.say(id);
+    next = w.time + gap;
+    return true;
+  };
+  w.events.on('special', (e) => {
+    if (w.time < next) return;
+    if (e.act === 'horde' && hordes < horde.length && say(horde[hordes], 25)) hordes++;
+    if (e.type === 'proctor' && e.act === 'appear' && !seen.has('proctor') && say('sq_proctor', 30)) seen.add('proctor');
+  });
+  for (;;) {
+    yield 1;
+    if (w.time < next) continue;
+    for (const z of w.zombies) {
+      const id = calls[z.type];
+      if (id && !seen.has(z.type) && z.alive && !z.dormant && z.farLos && c.near([z.pos.x, z.pos.y, z.pos.z], 20, 3) && say(id, 20)) seen.add(z.type);
+    }
+    const p = w.player;
+    quiet = c.hunters() === 0 && w.director.phase === 'relax' && p && !w.inSafeZone(p.pos.x, p.pos.y, p.pos.z) ? quiet + 1 : 0;
+    if (quiet > 9 && small.length && say(small[0], 100)) { small.shift(); quiet = 0; }
+  }
 }
 
 /** What works in the lounge, given power and who has been rescued. */
@@ -114,12 +149,12 @@ function* lastBell(c: Ctx): Gen {
   w.env.power = 1; w.env.fog = 0.05; w.env.rain = 0;
   c.spawn(c.dayTo(0.3, 260));
   yield 2;
-  c.say('pa_jingle', 'c1_hello', 'c1_brief', 'c1_rahul', 'c1_gate');
+  c.say('pa_jingle', 'c1_hello', 'c1_brief', 'c1_rahul', 'c1_gate', 'c1_id');
   const o1 = c.objective({ id: 'gate1', title: 'Hold the main gate', markers: [P.gate] });
   c.tip('Right mouse aims, left fires. Headshots pay more. Bullets pass through the gate bars.');
   yield 9;
   c.mood('horde');
-  yield* gateWave(c, o1, Math.round(10 * n(c)), 0.8, OPENING, 1);
+  yield* gateWave(c, o1, Math.round(14 * n(c)), 0.6, OPENING, 1);
   c.finish(o1, 200);
   c.mood('tension');
   c.say('c1_more', 'c1_repair');
@@ -128,14 +163,14 @@ function* lastBell(c: Ctx): Gen {
   yield 18;
   c.update(o2, { title: 'Hold the main gate', until: undefined });
   c.mood('horde');
-  yield* gateWave(c, o2, Math.round(17 * n(c)), 0.55, { walker: 10, runner: 2.6, crawler: 0.6 }, 2);
+  yield* gateWave(c, o2, Math.round(26 * n(c)), 0.4, { walker: 9, runner: 3.4, crawler: 0.8 }, 2);
   c.finish(o2, 300);
   // nothing holds what comes next
   yield 2.5;
   c.say('c1_brute');
   yield 5;
   const b = fromRoad(w, 'brute');
-  for (let i = 0; i < 6; i++) fromRoad(w, 'walker');
+  for (let i = 0; i < 9; i++) fromRoad(w, i % 3 ? 'walker' : 'runner');
   const g = w.gates[mainGate];
   if (b) { b.pos.set(172, terrainY(172, -131), -131); b.snapshotPrev(); b.speed = 3.2; }
   const t0 = w.time;
@@ -202,7 +237,7 @@ function* loadShedding(c: Ctx): Gen {
   c.update(o2, { title: 'Keep the generator running up', detail: undefined, markers: [S.generator.pos] });
   w.director.running = false;
   yield 3;
-  yield* c.hold(o2, S.generator.pos, 70, { r: 17, perWave: 7, gap: 13, types: { walker: 8, runner: 3, bloater: 0.8, crawler: 0.6 }, beat: (f) => c.setState('generator', 'busy', f) });
+  yield* c.hold(o2, S.generator.pos, 70, { r: 17, perWave: 11, gap: 11, types: { walker: 8, runner: 4, bloater: 0.8, crawler: 0.6 }, beat: (f) => c.setState('generator', 'busy', f) });
   c.setState('generator', 'done');
   c.finish(o2, 600);
   w.env.power = 1;
@@ -255,7 +290,7 @@ function* bioLab(c: Ctx): Gen {
   yield* c.use({ id: 'centrifuge', prop: 'centrifuge', ...S.centrifuge, label: 'Load the samples and start it', hold: 2.5 });
   c.setState('centrifuge', 'busy');
   c.say('lab_spin');
-  yield* c.hold(o, S.centrifuge.pos, 60, { r: 15, perWave: 6, gap: 12, types: { walker: 6, runner: 4, spitter: 0.6, crawler: 0.8 }, beat: (f) => c.setState('centrifuge', 'busy', f) });
+  yield* c.hold(o, S.centrifuge.pos, 60, { r: 15, perWave: 8, gap: 12, types: { walker: 6, runner: 4, spitter: 0.6, crawler: 0.8 }, beat: (f) => c.setState('centrifuge', 'busy', f) });
   c.setState('centrifuge', 'done');
   c.say('lab_done');
   w.boss.weakened = true;
@@ -297,7 +332,7 @@ function* onAir(c: Ctx): Gen {
   c.say('air_live', 'air_hold');
   let came = false;
   yield* c.hold(o, S.avDesk.pos, 65, {
-    r: 22, perWave: 7, gap: 12, types: { walker: 7, runner: 4, bloater: 0.8, spitter: 0.6 },
+    r: 22, perWave: 10, gap: 12, types: { walker: 7, runner: 4, bloater: 0.8, spitter: 0.6 },
     beat: (f) => {
       c.setState('av_desk', 'busy', f);
       if (!came && f > 0.5) { came = true; c.shout('air_proctor'); c.say('air_who'); w.boss.startHunt(0.2); c.flags.met = 1; }
@@ -419,8 +454,10 @@ function* reEvaluation(c: Ctx): Gen {
   let dead = false, half = false;
   w.boss.onDefeated = () => { dead = true; };
   c.spawn((function* (): Gen {
-    const lines = ['pr_talk', 'pr_time', 'pr_card', 'pr_late'];
-    while (!dead) { yield 16; if (!dead) c.shout(c.pickOne(lines)); }
+    const lines = ['pr_talk', 'pr_time', 'pr_card', 'pr_late', 'pr_leave', 'pr_sheet', 'pr_srn'];
+    let k = 0;
+    const order = c.shuffle(lines);
+    while (!dead) { yield 14; if (!dead) c.shout(half && k % 3 === 1 ? 'pr_ten' : order[k % order.length]); k++; }
   })());
   yield () => { if (!half && b.health < b.maxHealth * 0.6) { half = true; c.say('c4_half'); } return dead; };
   c.mood('tension');
@@ -458,8 +495,8 @@ function* lastBus(c: Ctx): Gen {
   const siege = { on: true };
   c.spawn((function* (): Gen {
     while (siege.on) {
-      if (c.hunters() < w.opts.maxZombies * 0.6) w.director.horde(Math.round(7 * n(c)), new THREE.Vector3(bus.x, bus.y, bus.z), { types: { walker: 7, runner: 4, spitter: 0.7, bloater: 0.9, riot: 0.8, brute: 0.35 }, every: 0.4 });
-      yield 13;
+      if (c.hunters() < w.opts.maxZombies * 0.6) w.director.horde(Math.round(10 * n(c)), new THREE.Vector3(bus.x, bus.y, bus.z), { types: { walker: 7, runner: 4, spitter: 0.7, bloater: 0.9, riot: 0.8, brute: 0.35 }, every: 0.4 });
+      yield 10;
     }
   })());
   yield () => fitted >= 3;
@@ -497,7 +534,7 @@ function* lastBus(c: Ctx): Gen {
   w.timeOfDay = Math.max(w.timeOfDay, 1.42);
   c.mood('none');
   w.events.emit('ending', { won: true, time: 0, rescued: w.shared.rescued.length, notes: w.shared.notes.length });
-  c.say('end_meera', 'end_bus');
+  c.say('end_meera', 'end_rahul', 'end_bus');
   yield 14;
 }
 

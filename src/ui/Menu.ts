@@ -55,6 +55,10 @@ const TIPS = [
   'Space while stepping sideways dodges anything, for half a second.',
   'The sirens on campus pull every infected in earshot. They take two minutes to charge.',
   'Someone may be knocking behind a barricade. They remember who opened it.',
+  'The Proctor cannot turn while he charges. Stand in front of a wall, then step aside.',
+  'Leave your bags at the library entrance. Search everyone else\'s.',
+  'Attendance is counted per chapter. The grade sheet at the end forgets nothing.',
+  'There is a ten minute grace period in the first hour. The infected have not heard of it.',
 ];
 
 export class Menu {

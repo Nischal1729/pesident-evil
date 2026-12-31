@@ -46,6 +46,7 @@ export class Bot {
     w.events.on('shot', (e) => { if (e.shooterId === w.localPlayerId) s.shots++; });
     w.events.on('objective', (e) => { this.say(`${e.state === 'done' ? 'done' : 'NEW '} ${e.title}`); if (e.state === 'done') s.objectives.push([e.title, Math.round(w.time)]); });
     w.events.on('chapter', (e) => this.say(`=== chapter ${e.n} ${e.title}`));
+    w.events.on('voice' as never, ((e: { id: string }) => { if (e.id?.startsWith('sq_') || e.id?.startsWith('pr_')) this.say(`"${e.id}"`); }) as never);
     w.events.on('gameOver', () => this.say('GAME OVER'));
     w.events.on('used', (e) => this.say(`used ${e.thing}`));
     w.events.on('special', (e) => { if (!/^(spit|scream|slam|helmet)$/.test(e.act)) this.say(`${e.type} ${e.act}`); });
@@ -68,7 +69,7 @@ export class Bot {
     if (w.boss.fight && w.boss.body) { const b = w.boss.body.pos; const d = Math.hypot(b.x - p.pos.x, b.z - p.pos.z); if (d > 14) return { x: b.x, y: b.y, z: b.z, r: 10, key: `boss${Math.round(b.x / 4)},${Math.round(b.z / 4)}` }; return null; }
     const main = sh.objectives.find((o) => !o.done && !o.optional);
     const m = main?.markers?.[0];
-    if (best && !(m && main!.progress !== undefined)) return best;
+    if (best && (best.key.startsWith('block') || !(m && main!.progress !== undefined))) return best;
     if (m) return { x: m[0], y: m[1], z: m[2], r: main!.progress !== undefined ? 4 : 1.2, key: `${main!.id}${m.map((q) => Math.round(q / 3))}` };
     return best;
   }
@@ -99,7 +100,7 @@ export class Bot {
       const pr = d - (z.type === 'screamer' ? 8 : z.type === 'spitter' ? 5 : 0);
       if (pr < td && this.canSee(z)) { td = pr; t = z; }
     }
-    if (t && t.id !== this.targetId) { this.targetId = t.id; this.react = 0.28 / this.o.skill; this.aimErr = { x: (Math.random() - 0.5) * 0.09 / this.o.skill, y: (Math.random() - 0.5) * 0.07 / this.o.skill }; }
+    if (t && t.id !== this.targetId) { this.targetId = t.id; this.react = (0.35 + Math.random() * 0.25) / this.o.skill; this.aimErr = { x: (Math.random() - 0.5) * 0.16 / this.o.skill, y: (Math.random() - 0.5) * 0.1 / this.o.skill }; }
     this.react -= dt;
     let faceYaw = i.yaw;
     if (t) {
@@ -115,8 +116,8 @@ export class Bot {
       }
       faceYaw = yaw + this.aimErr.x;
       i.pitch = pitch + this.aimErr.y;
-      const g = 1 - Math.min(1, dt * 3);
-      this.aimErr.x *= g; this.aimErr.y *= g;
+      const g = 1 - Math.min(1, dt * 2.2), j = 0.075 / this.o.skill * Math.sqrt(dt) * (close ? 1.6 : 1);
+      this.aimErr.x = this.aimErr.x * g + (Math.random() - 0.5) * j; this.aimErr.y = this.aimErr.y * g + (Math.random() - 0.5) * j * 0.7;
       i.aim = d > 6;
       if (this.react <= 0) {
         if (p.def.auto) i.fire = true; else { this.semi -= dt; if (this.semi <= 0) { i.fire = true; this.semi = 0.2; } }
@@ -154,6 +155,8 @@ export class Bot {
         const r = this.nav.descend('zombie' as never, p.pos.x, p.pos.z, out, p.pos.y);
         mx = out.x; mz = out.z;
         if (r !== -2 && !mx && !mz) { mx = g.x - p.pos.x; mz = g.z - p.pos.z; }
+        const ar = w.bus.around(p.pos.x, p.pos.z, p.radius, g.x, g.z);
+        if (ar) { mx = ar[0]; mz = ar[1]; }
         if (r === -2) { if (!this.visited.has(g.key)) { this.visited.set(g.key, 1); this.say(`NO ROUTE to ${g.key} (${g.x.toFixed(1)},${g.y.toFixed(1)},${g.z.toFixed(1)}) from (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)})`); } }
         else if (out.y - p.pos.y > 0.55 && p.grounded) i.jump = true;
       } else if (g.use) { const th = w.shared.things[g.use]; if (close < 2 || th.hold < 1.5) { i.interact = true; i.interactPressed = !this.useEdge; this.useEdge = !this.useEdge; } }
