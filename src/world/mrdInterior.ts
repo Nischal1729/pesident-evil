@@ -408,7 +408,7 @@ export function buildMrdInterior(kit: WorldKit): void {
     else { bx('metal', len * 0.5, 2.7, y + 0.95, y + 2.35, 0.035, 0.05, INK); for (let q = 0; q < 4; q++) bx('dark', len * 0.5 - 0.98 + q * 0.655, 0.58, y + 1.0, y + 2.3, 0.065, 0.02, col('#2c353c')); }
   }
   {
-    const mat = new THREE.MeshStandardMaterial({ map: treesBlur(), emissiveMap: treesBlur(), emissive: 0xffffff, color: 0x30343a, roughness: 0.25, metalness: 0 }), m = new THREE.Mesh(view.toGeometry(), mat);
+    const mat = new THREE.MeshStandardMaterial({ map: treesBlur(), emissiveMap: treesBlur(), emissive: 0xffffff, color: 0x30343a, roughness: 0.25, metalness: 0, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 3 }), m = new THREE.Mesh(view.toGeometry(), mat);
     m.name = 'mrd:glassView'; m.matrixAutoUpdate = false; m.updateMatrix(); k.extras.push(m); kit.updatables.push(() => { mat.emissiveIntensity = 0.02 + 0.6 * (1 - worldUniforms.uNight.value) ** 2; });
   }
   { // the navy lift shaft that climbs the void (tour 5:00, 2025 video 0:03): two fins, steel doors at the foot, the glass car stuck between the floors

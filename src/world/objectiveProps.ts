@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Assets } from '../core/Assets';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadKit, sharedMaterials, type Kit, type KitPart, type SharedMats } from './dressing/kit';
 
 /**
@@ -392,6 +393,27 @@ function glowQuad(): THREE.BufferGeometry {
 import DECALS from './dressing/decals.json';
 const GLOW_UV = (DECALS.glow as number[]).map((v) => v / 1024);
 
+/** Everything under `g` that never moves on its own, as one mesh per material. */
+function collapse(g: THREE.Group): THREE.Group {
+  g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(), by = new Map<THREE.Material, THREE.BufferGeometry[]>(), m4 = new THREE.Matrix4();
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || Array.isArray(m.material)) return;
+    const q = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m4.multiplyMatrices(inv, m.matrixWorld));
+    if (m4.determinant() < 0) for (const a of Object.values(q.attributes)) for (let i = 0; i < a.count; i += 3) for (let k = 0; k < a.itemSize; k++) { const t = a.getComponent(i + 1, k); a.setComponent(i + 1, k, a.getComponent(i + 2, k)); a.setComponent(i + 2, k, t); }
+    by.set(m.material, [...(by.get(m.material) ?? []), q]);
+  });
+  const out = new THREE.Group();
+  for (const [mat, list] of by) {
+    const keep = Object.keys(list[0].attributes).filter((k) => list.every((q) => q.attributes[k]));
+    for (const q of list) for (const k of Object.keys(q.attributes)) if (!keep.includes(k)) q.deleteAttribute(k);
+    const geo = list.length > 1 ? mergeGeometries(list) : list[0];
+    if (!geo) return g;
+    const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; out.add(m);
+  }
+  return out;
+}
 /** Cartons of Smriti Plus, the top one open: made of the festival stall's own pieces. */
 function canCrateProp(): ObjectiveProp {
   const object = new THREE.Group(), cans = new THREE.Group();
@@ -404,8 +426,9 @@ function canCrateProp(): ObjectiveProp {
   };
   put('carton', object, 0, 0, 0, 0.05); put('carton', object, 0.44, 0, 0.03, -0.12); put('carton_open', object, 0.05, 0.26, 0, -0.06);
   put('can', cans, -0.36, 0, 0.16, 0.4); put('can', cans, -0.3, 0, 0.3, 2); put('can', cans, 0.46, 0.26, 0.05, 1.1); put('can', cans, -0.2, 0.034, 0.42, 0.8, Math.PI / 2);
-  object.add(cans);
-  return { object, setState: (st) => { cans.visible = st !== 'done'; } };
+  const all = new THREE.Group(), loose = collapse(cans);
+  all.add(collapse(object), loose);
+  return { object: all, setState: (st) => { loose.visible = st !== 'done'; } };
 }
 
 /** One security vest on a hanger: two padded panels, shoulder straps, pouches, a name patch. Origin at the hanger's hook. */
@@ -444,14 +467,14 @@ function vestRailProp(): ObjectiveProp {
   add(new THREE.CylinderGeometry(0.013, 0.013, W * 2 + 0.08, 10).rotateZ(Math.PI / 2), steel, 0, H, 0); add(new THREE.CylinderGeometry(0.009, 0.009, W * 2, 8).rotateZ(Math.PI / 2), steel, 0, 0.2, 0);
   // most hang sideways as on any rail, one is turned to the room
   for (const [x, yaw, tilt] of [[-0.40, 1.42, 0.02], [-0.27, 1.62, -0.03], [-0.13, 1.36, 0.02], [0.22, 0.16, 0]]) { const v = vestModel(); v.position.set(x, H + 0.012, 0); v.rotation.set(tilt, yaw, 0); object.add(v); }
-  return { object };
+  return { object: collapse(object) };
 }
 /** The security office's lockers, brought up here: riot kit in the open one. */
 function squadLockerProp(): ObjectiveProp {
   const object = new THREE.Group(), it = room?.items.get('lockers');
   if (it && ready) for (const q of it.parts) { const m = new THREE.Mesh(q.geo, q.kind === 'label' ? ready.mats.label : room!.plain); m.castShadow = m.receiveShadow = true; object.add(m); }
   const v = vestModel(); v.position.set(0.305, 1.79, -0.02); v.scale.set(0.5, 0.9, 0.7); object.add(v);
-  return { object };
+  return { object: collapse(object) };
 }
 
 export function createObjectiveProp(kind: ObjectiveKind | string): ObjectiveProp {

@@ -5,6 +5,17 @@ import type { DetailKey, WorldKit } from './kit';
 import type { V2 } from './layout';
 
 /**
+ * Two faces in exactly the same plane flicker against each other, and hand-built walls, bands and slabs share planes all
+ * the time. So every piece is a hair larger than asked (0 to 6 mm): the smaller it is the more, since a band on a wall
+ * must win over the wall, and never quite the same twice in a row.
+ */
+let pieces = 0;
+function hair(area: number, thin = 1): number {
+  const r = area > 30 ? 0 : area > 3 ? 1 : area > 0.3 ? 2 : 3;
+  return Math.min(r * 0.0015 + (pieces++ % 5) * 0.00035, thin * 0.08);
+}
+
+/**
  * Accumulates geometry into big merged buffers (one per material + spatial chunk)
  * so the entire campus renders in a handful of draw calls.
  */
@@ -57,7 +68,7 @@ export class GeoBuffer {
 
   /** Axis-aligned or rotated box. center (x,y,z) is the box centre; rotY radians. UVs in metres * uvScale. */
   box(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rotY = 0, c?: THREE.Color, uvScale = 1, skipBottom = false): void {
-    const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+    const e = hair(Math.max(sx * sy, sy * sz, sx * sz), Math.min(sx, sy, sz)), hx = sx / 2 + e, hy = sy / 2 + e, hz = sz / 2 + e;
     const cs = Math.cos(rotY), sn = Math.sin(rotY);
     const tr = (x: number, z: number): [number, number] => [cx + x * cs + z * sn, cz - x * sn + z * cs];
     const faces: { n: [number, number, number]; v: [number, number, number][]; w: number; h: number }[] = [
@@ -153,7 +164,8 @@ export class GeoBuffer {
   flatPoly(poly: V2[], y: number, c?: THREE.Color, uvScale = 1, down = false): void {
     const p = normalizeWinding(poly);
     const tris = THREE.ShapeUtils.triangulateShape(p.map(([x, z]) => new THREE.Vector2(x, z)), []);
-    const base = this.vertexCount;
+    const base = this.vertexCount, bb = polyBounds(poly);
+    y += hair((bb.maxX - bb.minX) * (bb.maxZ - bb.minZ)) * (down ? -1 : 1);
     for (const [x, z] of p) this.vert(x, y, z, 0, down ? -1 : 1, 0, x / uvScale, -z / uvScale, c);
     for (const [a, b, cc] of tris) {
       const cross = (p[b][0] - p[a][0]) * (p[cc][1] - p[a][1]) - (p[b][1] - p[a][1]) * (p[cc][0] - p[a][0]);
@@ -168,11 +180,13 @@ export class GeoBuffer {
     const len = Math.hypot(dx, dz);
     if (len < 1e-5) return;
     const nx = -dz / len, nz = dx / len;
+    const e = hair(len * (y1 - y0));
     const put = (sgn: number) => {
-      const i0 = this.vert(a[0], y0, a[1], nx * sgn, 0, nz * sgn, u0 * uvScale, y0 * uvScale, c);
-      const i1 = this.vert(b[0], y0, b[1], nx * sgn, 0, nz * sgn, (u0 + len) * uvScale, y0 * uvScale, c);
-      const i2 = this.vert(b[0], y1, b[1], nx * sgn, 0, nz * sgn, (u0 + len) * uvScale, y1 * uvScale, c);
-      const i3 = this.vert(a[0], y1, a[1], nx * sgn, 0, nz * sgn, u0 * uvScale, y1 * uvScale, c);
+      const ex = nx * sgn * e, ez = nz * sgn * e;
+      const i0 = this.vert(a[0] + ex, y0, a[1] + ez, nx * sgn, 0, nz * sgn, u0 * uvScale, y0 * uvScale, c);
+      const i1 = this.vert(b[0] + ex, y0, b[1] + ez, nx * sgn, 0, nz * sgn, (u0 + len) * uvScale, y0 * uvScale, c);
+      const i2 = this.vert(b[0] + ex, y1, b[1] + ez, nx * sgn, 0, nz * sgn, (u0 + len) * uvScale, y1 * uvScale, c);
+      const i3 = this.vert(a[0] + ex, y1, a[1] + ez, nx * sgn, 0, nz * sgn, u0 * uvScale, y1 * uvScale, c);
       if (sgn > 0) this.quad(i0, i1, i2, i3); else this.quad(i0, i3, i2, i1);
     };
     this.top = y1;

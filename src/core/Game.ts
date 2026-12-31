@@ -281,6 +281,7 @@ export class Game {
       }
     }
     for (const id of Object.keys(WEAPONS) as WeaponId[]) warm.add(this.weapons.create(id));
+    for (const o of this.story.samples()) warm.add(o);
     // far below the ground, so the warm-up frame shows nothing extra
     warm.position.y = -1000;
     warm.traverse((o) => { o.castShadow = true; });
