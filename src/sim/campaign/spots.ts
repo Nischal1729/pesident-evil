@@ -1,4 +1,5 @@
 import { bePt, GJB_AC, GJB_L1, GJB_L2, mrdAt, MRD_LV, PARKING, TERRAIN } from '../../world/layout';
+import { DRESSING_ANCHORS as D, type Anchor } from '../../world/dressing/anchors';
 import type { V3 } from '../shared';
 import { LOUNGE } from './places';
 
@@ -10,13 +11,24 @@ export interface SpotDef { pos: V3; yaw: number; what?: string }
 const H = TERRAIN.h, L2 = GJB_L2;
 const s = (x: number, y: number, z: number, yaw = 0, what?: string): SpotDef => ({ pos: [x, y, z], yaw, what });
 const at = (p: readonly [number, number], y: number, yaw = 0, what?: string): SpotDef => s(p[0], y, p[1], yaw, what);
+/** a place the set dressers prepared for it (world/dressing/anchors.ts) */
+const a = (q: Anchor, what?: string): SpotDef => ({ pos: q.pos, yaw: q.yaw, what });
+const by = (l: Anchor[], id: string): Anchor => l.find((q) => q.id === id)!;
+const R = D.safeRoom;
+const SEARCH: Record<string, string> = {
+  s_cabin: 'the cabin', s_tent: 'the stretcher', s_car_blue: 'the car', s_car_white: 'the car', s_stall: 'the stall', s_admission: 'the admission desk', s_bus_luggage: 'the luggage', s_lobby_desk: 'the reception desk',
+  s_g01: 'the lab desk', s_g02: 'the bench', s_g03: 'the cupboard', s_g04: 'the bags', s_g05: 'the lab bench', s_corr_b: 'the bench', s_hall_l1: 'the counter', s_quad_stall: 'the stall', s_quad_exam: 'the bags', s_quad_arcade: 'the bags',
+  s_quad_west: 'the table', s_plaza: 'the counter', s_l2_lockers: 'the lockers', s_park_low: 'the scooter', s_park_store: 'the store shelf', s_park_deck: 'the scooter', s_pil: 'the desk', s_robotics: 'the workbench', s_mrd_lobby: 'the desk',
+  s_mrd_atrium: 'the bags', s_mrd_office: 'the office', s_audi_seats: 'the bags', s_audi_stage: 'the flight case', s_mrd_gallery: 'the desk', s_be_hall: 'the desk', s_be_f1: 'the locker', s_be_f2_fridge: 'the fridge', s_thindies: 'the counter',
+  s_food_court: 'the counter', s_yard: 'the scrap', s_hostel_alley: 'the bags', s_hostel_east: 'the bags',
+};
 const E = Math.PI / 2, W = -Math.PI / 2, N = Math.PI, S = 0;
 
 export const CAMPAIGN_SPOTS = {
   lounge: LOUNGE,
   loungeSpots: {
-    workbench: s(66, L2, -76.9, N), ammo: s(76.5, L2, -76.9, N), lostFound: s(70, L2, -76.9, N), med: s(62.5, L2, -76.9, N), armoury: s(68, L2, -76.9, N),
-    perks: [s(61, L2, -92.4, S), s(63.6, L2, -92.4, S), s(66.2, L2, -92.4, S), s(74, L2, -92.4, S), s(77, L2, -92.4, S)],
+    workbench: a(R.workbench), ammo: a(R.ammo), lostFound: a(R.lostFound), med: a(R.medkit), armoury: s(73.4, L2, -83.2, S),
+    perks: [a(R.coffee), a(R.dosa), a(R.chai), a(R.noodles), a(R.bajji)],
   },
   /** endless mode: the same shops, spread over the campus */
   night: {
@@ -25,15 +37,16 @@ export const CAMPAIGN_SPOTS = {
   },
   /** what is left of the free cans: by the gate's stalls, on the lawn, in the Quad, in the MRD plaza */
   cans: [s(131.6, H, -119.6, N), s(107.6, 0, -59.6, E), s(25.6, 6, -83.2, E), s(94, 0, -129.4, S)],
-  fuel: [s(97.5, 0, -99, W), s(122.2, PARKING.road, -90, E), s(128, 0, -21, S), s(146, H, -120.6, N), s(117, 0, -50, W), s(75.5, 0, -137, E)],
-  generator: s(131, PARKING.low, -52.5, N),
+  fuel: D.fuel.map((q) => a(q)),
+  generator: a(D.generator),
   beDoor: at(bePt(0, -2.5), 0.45),
-  beCard: at(bePt(13, 22), 0.45),
-  samples: [[at(bePt(-13, 14), 0.45), at(bePt(15, 28), 0.45)], [at(bePt(-15, 27), 3.95), at(bePt(12, 13.5), 3.95)], [at(bePt(-14, 14), 7.45), at(bePt(15, 27), 7.45)]],
-  centrifuge: at(bePt(-13, 26), 7.45),
+  beCard: a(D.idCard),
+  samples: [[0, 1], [2, 3], [4, 5]].map((f) => f.map((i) => a(D.samples[i]))),
+  centrifuge: a(D.centrifuge),
   mrdDoor: s(73, 0, -147),
-  breakers: [at(mrdAt(-7, 9), MRD_LV.f0), at(mrdAt(6, 24), MRD_LV.f1), at(mrdAt(-3, 31), MRD_LV.f0)],
-  avDesk: at(mrdAt(-9, 60), 1),
+  /** lobby, first floor, atrium: the order they want */
+  breakers: [a(D.breakers[0]), a(D.breakers[2]), a(D.breakers[1])],
+  avDesk: a(D.avDesk),
   /** Meera's radio booth: the door in the east wall of the stage, up the right-hand steps */
   booth: at(mrdAt(0.83, 62.62), 1, 0.366),
   /** the unended exam: seven files of five on the hall floor, all facing the stage */
@@ -58,30 +71,25 @@ export const CAMPAIGN_SPOTS = {
   /** the brass bell by the Quad steps */
   handBell: s(46, 6, -84, S),
   store: s(-15.1, 0, 37.2, E),
-  battery: [s(126, 0, 26, S), s(96.5, 0, 59.5, S), s(144, 0, 12, S)],
+  battery: D.batteries.map((q) => a(q)),
   busBay: s(96, 0, -108),
-  busFit: [s(98, 0, -103.4, N), s(99.8, 0, -98, E), s(98, 0, -90.8, S)],
+  /** battery box, fuse box by the front wheel, air line behind the engine flap */
+  busFit: [a(D.busPoints[1]), a(D.busPoints[2]), a(D.busPoints[0])],
   quadIn: s(37, 6, -90),
   quadBoss: s(37, 6, -52),
   quadCrates: [s(24, 6, -96, E), s(50, 6, -28, W)],
   sirens: [s(104, 0, -60, S), s(2, 0, -106.5, S), s(40, 0, 45, S)],
-  rescues: [s(43, 0, -81.4, S), s(84, 0, 12, W), s(-33, 0, 60, S), at(bePt(-15, 20), 3.95)],
-  lostFound: [s(60.5, 6, -30, E), s(-30, 0, -106, S), s(112, 0, -34, S)],
-  drops: [s(110, 0, -40), s(37, 6, -30), s(9.5, 0.43, -132), s(-20, 0, 56), s(68, 0, 50.5), s(120, H, -150)],
+  rescues: D.rescues.map((q) => a(q)),
+  lostFound: ['lf_quad', 'lf_mrd', 'lf_be', 'lf_food'].map((i) => a(by(D.lostFound, i))),
+  drops: D.drops.map((q) => a(q)),
   notes: {
-    n01: s(148, H, -141, S), n02: s(168.1, H, -122.7, N), n03: s(79.2, GJB_L1, -58.7, N), n04: at(bePt(-15, 25), 7.45), n05: at(bePt(-15, 28), 7.45),
-    n06: s(125, PARKING.low, -70, E), n07: s(131.5, 0, -24.2, S), n08: s(68, L2, -92.3, S), n09: s(30.5, 0, -85, E), n10: s(124, PARKING.road, -40, S),
-    n11: s(24, 6, -48, E), n12: s(171.4, H, -131.8, W), n13: s(99.5, 0, -96, W), n14: s(100.5, 0, -61, S),
-    n19: s(48.2, 6, -84.6, S), n15: at(bePt(12, 14), 3.95), n16: s(99, 0, 58, S), n17: at(bePt(-12, 20), 7.45), n18: s(-28, 0, 58, S),
+    n01: a(by(D.notes, 'note_03')), n02: a(by(D.notes, 'note_01')), n03: s(79.2, GJB_L1, -58.7, N), n04: a(by(D.notes, 'note_12')),
+    n05: at(bePt(-15, 28), 7.45), n06: a(by(D.notes, 'note_09')), n07: s(131.5, 0, -24.2, S), n08: a(by(D.notes, 'note_08')),
+    n09: a(by(D.notes, 'note_14')), n10: s(124, PARKING.road, -40, S), n11: a(by(D.notes, 'note_07')), n12: s(171.4, H, -131.8, W),
+    n13: s(101.2, 0, -96, W), n14: s(100.5, 0, -61, S), n15: at(bePt(12, 14), 3.95), n16: s(99, 0, 58, S),
+    n17: at(bePt(-12, 20), 7.45), n18: s(-28, 0, 58, S), n19: s(48.2, 6, -84.6, S), n20: a(by(D.notes, 'note_02')),
+    n21: a(by(D.notes, 'note_04')), n22: a(by(D.notes, 'note_05')), n23: a(by(D.notes, 'note_10')), n24: a(by(D.notes, 'note_13')),
+    n25: a(by(D.notes, 'note_11')),
   } as Record<string, SpotDef>,
-  search: [
-    s(154, H, -121.6, N, 'Search the bags'), s(122.5, PARKING.road, -84, E, 'Search the scooter'), s(127, PARKING.road, -66, E, 'Search the scooter'), s(123, PARKING.low, -76, E, 'Search the scooter'),
-    s(131, PARKING.low, -92, W, 'Search the locker'), s(124.6, PARKING.road, -45, S, 'Search the desk'), s(131, PARKING.road, -36, S, 'Search the desk'), s(61, 0, -78, E, 'Search the reception desk'),
-    s(45, 0, -92, S, 'Search the desk'), s(44, 0, -104, S, 'Search the bench'), s(56.5, 0, -90, W, 'Search the cupboard'), s(33, 0, -90, S, 'Search the lab bench'), s(50, 0, -74, S, 'Search the bags'),
-    s(23, 6, -72, E, 'Search the bags'), s(52, 6, -40, W, 'Search the bags'), s(30, 6, -104, S, 'Search the counter'), s(76, 0, 2, E, 'Search the counter'), s(92, 0, 16, W, 'Search the table'),
-    at(mrdAt(-10, 6), MRD_LV.f0, 0, 'Search the desk'), at(mrdAt(5, 11), MRD_LV.f0, 0, 'Search the office'), at(mrdAt(5, 30), MRD_LV.f0, 0, 'Search the bags'), at(mrdAt(-12, 18), MRD_LV.f1, 0, 'Search the desk'),
-    at(bePt(-12, 12), 0.45, 0, 'Search the desk'), at(bePt(12, 30), 0.45, 0, 'Search the desk'), at(bePt(-12, 30), 3.95, 0, 'Search the desk'), at(bePt(12, 24), 3.95, 0, 'Search the locker'), at(bePt(12, 12), 7.45, 0, 'Search the desk'), at(bePt(-12, 20), 7.45, 0, 'Search the locker'),
-    s(-13.9, 0, 43.2, E, 'Search the counter'), s(-20, 0, 18, S, 'Search the bins'), s(127, 0, -14, S, 'Search the table'), s(125, 0, -8, S, 'Search the table'), s(-68, 0, -95, E, 'Search the cabin'), s(53, 0, 53.4, S, 'Search the bags'),
-    s(22, 0, 70, S, 'Search the bags'), s(100, 0, 40, S, 'Search the bags'), s(108, H, -160, S, 'Search the pavilion'), s(14.5, 0, -125, S, 'Search the steps'),
-  ] as SpotDef[],
+  search: D.search.map((q) => a(q, `Search ${SEARCH[q.id] ?? 'here'}`)),
 };
