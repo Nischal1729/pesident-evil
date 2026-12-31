@@ -81,6 +81,31 @@ export function armoury(c: Ctx, id: string, at: Spot): void {
   });
 }
 
+/**
+ * Something that burns, laid where they have to come through. Points light it: `spots` are x, y, z and radius. It can be
+ * lit again after `cool` seconds, for a third more each time. Returns a function that clears it away.
+ */
+export function fireTrap(c: Ctx, id: string, at: Spot, label: string, cost: number, spots: [number, number, number, number][], cool = 24): () => void {
+  const w = c.w;
+  let price = cost;
+  w.addThing({ id, prop: 'fuel_can', ...at, label, cost, hold: 0.5, r: 2, glow: true }, (p, t) => {
+    t.state = 'busy'; t.label = '';
+    for (const [x, y, z, r] of spots) w.hazards.add('fire', x, y, z, r, 10, p.id);
+    const at0 = new THREE.Vector3(spots[0][0], spots[0][1], spots[0][2]);
+    w.noise(at0, 22, 1);
+    w.events.emit('special', { id: 0, type: 'walker', act: 'molotov', position: at0 });
+    price = Math.round(price * 1.34 / 50) * 50;
+    c.spawn((function* () {
+      yield cool;
+      if (w.shared.things[id] !== t) return;
+      t.state = 'ready'; t.label = label; t.cost = price;
+      w.touch();
+    })());
+    return true;
+  });
+  return () => w.removeThing(id);
+}
+
 const BOX: [WeaponId, number][] = [['revolver', 18], ['lmg', 12], ['crossbow', 14], ['arcgun', 9], ['rifle', 14], ['shotgun', 13], ['smg', 13]];
 /** Points for a random weapon; the cupboard rattles for a moment first. */
 export function lostFound(c: Ctx, id: string, at: Spot): void {

@@ -18,6 +18,7 @@ export type FacadeStyle =
   | 'bblock' // B-Block: beige plaster, pilasters, near-square windows, pink-grey stone base
   | 'bblockTop' // B-Block top storeys: the same walls with taller windows
   | 'bblockTower' // B-Block crest tower: buff stone, tiny square windows
+  | 'nbRed' // hostel NB / NBX: rose-red render of the two lower storeys (southBlocks.ts)
   | 'fTower' // F-Block: terracotta render, small dark sliders in recesses built by fblock.ts
   | 'gTower' // G-Block: the same in its rosier terracotta (gblock.ts)
   | 'fWing' // F-Block wings: the same in cream
@@ -62,8 +63,8 @@ export interface BuildingDef {
 }
 
 export interface RoadDef { pts: V2[]; width: number; kind: 'asphalt' | 'paver'; kerb?: boolean; /** kerb samples inside this polygon are bare concrete, not painted */ plainKerb?: V2[]; center?: boolean; median?: number; id?: string }
-export type AreaKind = 'lawn' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'buffpaver' | 'marble' | 'bed' | 'blocks' | 'pinkpaver';
-export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height of a raised lawn or pavement (its kerb is drawn by the owner) */ y?: number; /** concrete poured over a road */ over?: boolean }
+export type AreaKind = 'lawn' | 'redsoil' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'buffpaver' | 'marble' | 'bed' | 'blocks' | 'pinkpaver';
+export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height of a raised lawn or pavement (its kerb is drawn by the owner) */ y?: number; /** concrete poured over a road */ over?: boolean; /** heaped earth: height of the mounds (m) */ mound?: number; /** concrete cast in one go: pale, dusty, no joints */ bare?: boolean }
 export interface WallDef { pts: V2[]; height: number; kind: 'stone' | 'plaster' | 'hoarding' | 'railing' | 'corten' | 'lowwhite' | 'fence'; /** drawn in this colour on smooth plaster (back road) */ tint?: string }
 export interface GateDef { id: string; a: V2; b: V2; hp: number; activeFromWave: number }
 /** A doorway the campaign can lock (src/sim/doors.ts): the opening's end points on its floor at height y. */
@@ -417,7 +418,9 @@ export const BE_SHELL = {
  * along its foot, BE's footpath (width with the drain ledge), the white footway opposite, the drain ledge along the ramp.
  */
 export const BE_NORTH = {
-  wall: [[-37.5, -205.9, 2.0], [-17, -209.4, 4.7], [6, -211.7, 6.4], [21.4, -213.4, 6.5], [44, -203.5, 6.0], [66, -193.7, 5.0]] as [number, number, number][],
+  wall: [[-37.5, -205.9, 2.0], [-17, -209.4, 4.7], [6, -211.7, 6.4], [21.4, -213.4, 6.5], [44, -202.0, 6.0], [70.4, -189.1, 5.0], [77.9, -195.2, 3.2]] as [number, number, number][], // the east end and its return: satellite 2025
+  /** the ring road's side of the earth heaped behind it (inner face of the boundary wall) */
+  bank: [[-42, -215.0], [-17, -217.2], [6, -219.9], [21.4, -220.2], [42.6, -213.1], [69.5, -198.6], [77.0, -194.9]] as [number, number][],
   lime: [-17, 5], stalls: [-15.5, 26.5],
   walk: { h: 0.2, east: 3.6, north: 2.35, ledge: 0.8 }, post: [-13.3, -201.25] as V2,
   footway: [[-1.2, -200.8], [-0.8, -197], [0.1, -190], [1.2, -184], [1.5, -181.2]] as V2[],
@@ -484,13 +487,15 @@ export const HOSTEL = {
 export const SOUTH = {
   it: {
     fh: 3.3,
-    poly: [[-39.0, 68.9], [-38.3, 68.9], [-38.0, 82.0], [-9.5, 81.4], [-9.6, 76.5], [13.6, 76.0], [13.3, 64.0], [14.9, 63.9], [14.8, 58.3], [6.4, 58.5], [6.4, 56.6], [3.0, 56.7], [3.0, 58.6], [-18.4, 59.0], [-18.3, 62.2], [-19.6, 62.3], [-19.7, 59.0], [-23.1, 59.1], [-23.1, 60.7], [-27.5, 60.8], [-27.5, 59.2], [-31.2, 59.3], [-31.1, 63.4], [-32.5, 63.4], [-32.5, 62.6], [-39.1, 62.7]] as V2[],
+    poly: [[-39.0, 68.9], [-38.3, 68.9], [-38.0, 82.0], [-9.5, 81.4], [-9.6, 76.5], [-4.2, 76.4], [-4.2, 79.4], [2.4, 79.3], [2.4, 76.25], [13.6, 76.0], [13.3, 64.0], [14.9, 63.9], [14.8, 58.3], [6.4, 58.5], [6.4, 56.6], [3.0, 56.7], [3.0, 58.6], [-18.4, 59.0], [-18.3, 62.2], [-19.6, 62.3], [-19.7, 59.0], [-23.1, 59.1], [-23.1, 60.7], [-27.5, 60.8], [-27.5, 59.2], [-31.2, 59.3], [-31.1, 63.4], [-32.5, 63.4], [-32.5, 62.6], [-39.1, 62.7]] as V2[],
     courts: [[[-28.6, 66.6], [-11.6, 66.2], [-11.5, 72.2], [-28.5, 72.6]], [[-9.0, 66.1], [8.2, 65.7], [8.3, 71.7], [-8.9, 72.1]]] as V2[][],
   },
   cream: {
     fh: 3.25, floors: 4,
     poly: [[-2.1, 90.7], [14.7, 90.2], [14.6, 85.8], [27.5, 85.4], [28.5, 104.2], [40.4, 103.8], [40.8, 119.3], [-3.6, 120], [-4, 104.9], [-1.7, 104.8]] as V2[],
     low: [[[[20.2, 78.6], [27, 78.4], [27.4, 85.3], [20.4, 85.5]], 3.6], [[[31.4, 98.2], [40.2, 98], [40.4, 103.7], [31.6, 104]], 3.8]] as [V2[], number][],
+    /** entrance room of the second mess under its tiled awning, and the pump house at the block's west corner (hostelGarden.ts) */
+    mess: [[8.6, 86.1], [14.65, 85.9], [14.8, 90.1], [8.7, 90.4]] as V2[], pump: [[-4.9, 91.4], [-2.0, 91.4], [-2.0, 94.2], [-4.9, 94.2]] as V2[],
   },
   nb: { fh: 3.25, floors: 8, poly: [[-26.5, 86], [-16.5, 86], [-16.5, 122.5], [23.6, 122.5], [23.6, 133], [-26.5, 133]] as V2[] },
   food: { // SE, NE, NW, SW
@@ -523,14 +528,15 @@ export const SOUTH = {
     trees: [['rain', -27, 12.6, 0.85], ['rain', -56, -11, 0.8], ['neem', -48.5, -9.5, 0.8], ['neem', -62, -4, 0.75]] as [TreeKind, number, number, number][], stair: [-15.2, 4.1, -8.6, 7.9] as [number, number, number, number],
   },
   yard: {
-    shed: [[71.8, 81.4], [80.2, 85.6], [80.6, 95.6], [76.2, 95.2]] as V2[], shedPosts: [[72.2, 82.2], [73.9, 87.3], [75.6, 91.4], [80, 86.4], [80.2, 95]] as V2[],
+    shed: [[74.42, 85.2], [77.9, 85.1], [78.2, 94.1], [74.7, 94.2]] as V2[], shedPosts: [[77.75, 85.3], [77.85, 88.2], [77.95, 91.1], [78.05, 93.95]] as V2[],
     kerbs: [[[43.8, 55.7], [46, 48.7], 8], [[24.6, 47.6], [33.5, 46.8], 9]] as [V2, V2, number][],
     terraWall: [[14.9, 57.9], [20.6, 57.7]] as V2[],
     gate: [[[20.75, 57.7], [-0.35, 0.94], 3], [[26.9, 57.4], [-1, 0.04], 3]] as [V2, V2, number][],
     gen: [11.4, 50.9, 0] as [number, number, number],
-    beds: [[4.2, 53.2, 1.5, 1.2], [17.6, 72.5, 1.5, 6], [3, 84.2, 9, 1.6], [-11, 96, 1.6, 6]] as [number, number, number, number][],
-    trees: [['ficus', 4.2, 53.2, 0.5], ['palm', 15.6, 48.6, 0.85], ['palm', 17.4, 68, 0.9], ['palm', 17.8, 76, 0.75], ['neem', -4, 84.2, 0.62], ['palm', 1.5, 84.3, 0.8], ['palm', 5.5, 84.0, 0.7], ['neem', 10, 84.4, 0.6], ['ficus', 78.4, 85.6, 0.95], ['rain', 68, 100.4, 0.8], ['neem', -34, 88, 0.8], ['rain', -35.6, 97, 0.85], ['rain', -36, 46, 0.8], ['neem', -36.4, 38, 0.75], ['neem', -33.6, 54.5, 0.7], ['neem', -23, 56, 0.6], ['rain', -9.4, 55.2, 0.62], ['rain', -58.5, 57, 0.95], ['copperpod', 48, 113, 0.9], ['rain', 34, 126, 0.9], ['neem', -11, 100, 0.6]] as [TreeKind, number, number, number][],
-    tanks: [[[[-56.5, 65], [-51.6, 64.8], [-51.4, 71.4], [-56.3, 71.6]], 3.0], [[[-51.4, 64.8], [-44.6, 64.5], [-44.4, 71.2], [-51.2, 71.4]], 3.0], [[[-51.2, 71.6], [-44.4, 71.4], [-44, 86.2], [-50.8, 86.5]], 2.6]] as [V2[], number][],
+    beds: [[4.2, 53.2, 1.5, 1.2], [17.6, 72.5, 1.5, 6]] as [number, number, number, number][],
+    trees: [['ficus', 4.2, 53.2, 0.5], ['palm', 15.6, 48.6, 0.85], ['palm', 17.4, 68, 0.9], ['palm', 17.8, 76, 0.75], ['neem', -2.6, 84.0, 0.6], ['palm', 6.4, 78.4, 0.95], ['palm', 11.2, 78.0, 0.85], ['palm', -1.6, 80.3, 0.8], ['palm', 9.6, 83.6, 0.8], ['palm', 5.2, 88.6, 0.7], ['palm', -17.6, 82.9, 1.0], ['palm', -15.0, 82.9, 0.9], ['palm', -11.4, 83.2, 0.95], ['ficus', 82.2, 88.2, 1.2], ['rain', 61.5, 102.4, 0.72], ['neem', -34, 88, 0.8], ['rain', -35.6, 97, 0.85], ['rain', -36, 46, 0.8], ['neem', -36.4, 38, 0.75], ['neem', -33.6, 54.5, 0.7], ['neem', -23, 56, 0.6], ['rain', -9.4, 55.2, 0.62], ['rain', -63.6, 70.5, 0.72], ['neem', -60.4, 78.6, 0.8], ['rain', -61.4, 85.2, 0.6], ['neem', -66.2, 65.4, 0.7], ['rain', 34, 126, 0.9], ['neem', -40, 97, 0.8], ['copperpod', -47.5, 96.5, 0.8], ['rain', -37.5, 104.6, 0.7], ['neem', 53, 111, 0.8], ['copperpod', 47.5, 117, 0.8], ['neem', 38.6, 125.2, 0.75]] as [TreeKind, number, number, number][],
+/** treatment tanks behind G-Block (satellite 2025): six open cells; the first holds green water */
+    tanks: [[[[-56.5, 64.6], [-51.6, 64.5], [-51.5, 68.3], [-56.4, 68.4]], 3.0], [[[-51.4, 64.5], [-44.6, 64.3], [-44.5, 68.1], [-51.3, 68.3]], 3.0], [[[-56.4, 68.6], [-51.5, 68.5], [-51.3, 77.6], [-56.2, 77.8]], 2.7], [[[-51.3, 68.5], [-44.5, 68.3], [-44.4, 71.9], [-51.2, 72.1]], 3.0], [[[-51.2, 72.3], [-44.4, 72.1], [-44.3, 75.5], [-51.1, 75.7]], 3.0], [[[-51.1, 75.9], [-44.3, 75.7], [-44.1, 81.8], [-51.0, 82.0]], 3.0]] as [V2[], number][],
     gratings: [[[-6, 57.4], [6, 57.2]], [[-41.8, 62], [-39.6, 62]]] as [V2, V2][],
   },
 };
@@ -688,6 +694,8 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'hostel2', name: 'PES Boys Hostel (NB / NBX)', style: 'hCream', floors: 8, top: SOUTH.nb.floors * SOUTH.nb.fh, custom: true, roof: { parapet: 1 }, poly: SOUTH.nb.poly },
   { id: 'hostel3', name: 'PES Boys Hostel (cream block)', style: 'hCream', floors: 4, top: SOUTH.cream.floors * SOUTH.cream.fh, custom: true, roof: { parapet: 0.8 }, poly: SOUTH.cream.poly },
   ...SOUTH.cream.low.map(([poly, h], i): BuildingDef => ({ id: `hostel3_l${i}`, name: 'PES Boys Hostel (link)', style: 'hCream', floors: 1, top: h, custom: true, roof: { parapet: 0.4 }, poly })),
+  { id: 'hostel3_mess', name: 'PES Boys Hostel (second mess)', style: 'hCream', floors: 1, top: 3.3, custom: true, roof: { parapet: 0.2 }, poly: SOUTH.cream.mess },
+  { id: 'hostel3_pump', name: 'PES Boys Hostel (pump house)', style: 'hCream', floors: 1, top: 2.3, custom: true, roof: { parapet: 0.1 }, poly: SOUTH.cream.pump },
   // two-storey lab complex between the back road and the public road (OSM 199314274): drawn by backGate.ts
   { id: 'lab_complex', name: 'Mechanical Lab Complex', style: 'service', floors: 2, floorH: 3.4, custom: true, poly: [[-184.2, -87.4], [-175.4, -88.2], [-166.6, -88.9], [-162.2, -40.1], [-161.9, -32.4], [-134.3, -33.0], [-134.1, -25.0], [-183.9, -18.7]], roof: { parapet: 0 } },
   { id: 'hostel_it', name: 'PES Boys Hostel — IT Block', style: 'hCream', floors: 3, top: 3 * SOUTH.it.fh, custom: true, roof: { parapet: 0.95 }, poly: SOUTH.it.poly },
@@ -884,6 +892,23 @@ export const BED_WRECKS: [number, number, number][] = [[137.3, -134.6, -Math.PI 
 export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0], GJB_LIB.lamp[1], -0.095, -0.995], [-66, 23, 0, 1], [-61, 14, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 45.2, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
 
 /**
+ * Lights for ground that lay far from every lamp post: a flood lamp on the wall behind the spot where that wall is tall
+ * enough, else a post (x, z, direction away from the wall, floor above the ground). Found with a greedy cover over all
+ * walkable open ground, 16 m a lamp; some corners stay dark on purpose.
+ */
+export const NIGHT_LIGHTS: [number, number, number, number, number?][] = [
+  [247.5, -137.5, -0.71, -0.71], [-57.5, -16.5, -0.71, 0.71], [199.5, -160.5, 0, 1], [134.5, 22.5, 0, -1], [172.5, -174.5, -0.71, 0.71], [-184.5, -111.5, -0.71, 0.71],
+  [147.5, -188.5, -1, 0], [-33, -38.5, 0, -1], [-70.5, -48.5, 1, 0], [-36.5, 3.5, -1, 0], [18.5, 29.5, -1, 0], [44.5, -181.5, 0.71, -0.71],
+  [-14.5, 47.5, 1, 0], [223.5, -147.5, 0, 1], [-0.5, -208.5, 0, 1], [97.5, 22.5, 0.71, 0.71], [-38.5, 82.5, -0.71, 0.71], [202.5, -122.5, 0, -1],
+  [-79.5, 1.5, 0, 1], [-70.5, -76.5, 1, 0], [99.5, 61.5, -0.71, -0.71], [261.5, -114.5, -1, 0], [175.5, -146.5, 0.71, -0.71], [-6.5, -1.5, 1, 0, 6],
+  [14.5, 76.5, 0.71, 0.71], [130.5, -167.5, -0.71, 0.71], [24.5, 126, 1, 0], [40.5, -135.5, -1, 0], [-149.5, -109.5, 0, 1], [-111.5, -100.5, 0, -1],
+  [75.5, 39.5, 0.71, 0.71], [-64.5, 76.5, 1, 0], [-11.5, -183.5, 1, 0], [118.5, -92.5, -1, 0], [-186.5, -88.5, -0.71, -0.71], [-7.71, -137.33, 1, 0],
+  [-196.5, -133.5, 1, 0], [-79.5, 34.5, 1, 0], [17.5, 10.5, -1, 0, 6], [-35.5, -102.5, 0, -1], [127.5, 44.5, 1, 0], [148.5, -1.5, 1, 0],
+  [-19.5, 133.5, 0, 1], [-48.5, 29.5, 0, -1], [122.5, 3, -1, 0], [119.5, -29.5, -0.71, 0.71], [-48.5, -177, -1, 0], [266.5, -140.5, -0.71, 0.71],
+  [32.5, 89.5, -0.71, 0.71], [109.5, 41.5, -1, 0], [-2.5, 120.5, 0, 1], [-17.5, -49.5, 0, 1], [103.5, -157.5, 0.71, 0.71],
+];
+
+/**
  * Way of the last bus: from the bay up the entry road and out through the middle of the main gate onto the Ring Road.
  * Everything placed in the world keeps off it (tools/test/busroute.mjs checks ground and clearance).
  */
@@ -969,7 +994,7 @@ export const AREAS: AreaDef[] = [
   // the concrete ramp behind the block, from the corner up to the MRD side (beNorth.ts)
   { id: 'be_walk_ne', kind: 'pinkpaver', y: BE_NORTH.walk.h, poly: [bePt(BE_SHELL.s0 - 1.55, -2.8), bePt(-7.6, -2.8), bePt(-7.6, 0), bePt(BE_SHELL.s0, 0), bePt(BE_SHELL.s0, BE_SHELL.dN), bePt(BE_SHELL.s0 - 1.55, BE_SHELL.dN)] },
   { id: 'be_walk_se', kind: 'pinkpaver', y: BE_NORTH.walk.h, poly: [bePt(7, -2.3), bePt(BE_SHELL.s1 - 0.1, -2.3), bePt(BE_SHELL.s1 - 0.1, 0), bePt(7, 0)] },
-  { id: 'be_ramp', kind: 'concrete', over: true, poly: [[-9, -210.3], [6, -211.5], [21.4, -213.1], [44, -203.2], [52, -199.6], [48, -192.6], [24, -202.6], [-1.5, -202.4], [-1.9, -200.9], [-5.6, -199.6], [-9, -201.4]] },
+  { id: 'be_ramp', kind: 'concrete', over: true, poly: [[-9, -210.3], [6, -211.5], [21.4, -213.1], [44, -201.7], [52, -197.8], [48, -192.6], [24, -202.6], [-1.5, -202.4], [-1.9, -200.9], [-5.6, -199.6], [-9, -201.4]] },
   // (the Quad, the covered plaza and the inner court are granite floors on the L1 podium, drawn by gjbc.ts — see GJB_L1_FLOORS)
   // GJBC east forecourt (bus drop-off)
   { id: 'gjbc_east_forecourt', kind: 'buffpaver', poly: [[86.2, -117.2], [104, -115.3], [104, -94], [86.8, -94]] },
@@ -980,7 +1005,7 @@ export const AREAS: AreaDef[] = [
   { id: 'west_dug', kind: 'soil', poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
   { id: 'g_bed', kind: 'lawn', poly: G_BED, y: 0.27 },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
-  { id: 'south_yard', kind: 'concrete', poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  { id: 'south_yard', kind: 'concrete', bare: true, poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
   // the unpaved yard between GJB's south block, the Law terrace and the wall round F-Block's court (2025 tour, 2026 walk)
   { id: 'gjb_yard', kind: 'soil', poly: [[57.5, 38.8], [74.6, 38.8], [74.6, 21.8], [96.75, 21.8], ...F_COURT.parapet, ...F_COURT.ramp, [75.4, 58.2], [73.2, 55.2], [69.5, 50.6], [62.4, 48.2], [57.5, 44.6]] },
   // F-Block's court: the same large grey slabs with darker bands as the promenade (2024 walk 19:16–19:22)
@@ -993,6 +1018,23 @@ export const AREAS: AreaDef[] = [
   ...PATHS.map((p): AreaDef => ({ id: p.id, kind: p.surface === 'greypaver' ? 'greypaver' : p.surface === 'plaza' ? 'plaza' : 'paver', poly: pathPoly(p) })),
   // the rest of the frangipani garden round the pool (last, so that the seeds of the other areas stay the same)
   { id: 'frangipani_garden_n', kind: 'lawn', poly: [[loopKerbX(EAST_PLAZA.pool.z0) + 2.5, EAST_PLAZA.pool.z0], [103.3, EAST_PLAZA.pool.z0], [103.3, -152.4], [loopKerbX(-152.4) + 2.5, -152.4]] },
+  // the hostel's garden between the IT block and the mess, the court in front of NB (2021 hostel tour 2:06–2:36 and 4:43), the
+  // tree belts along the south wall (satellite); appended last for the same reason
+  { id: 'hy_bed_it', kind: 'redsoil', y: 0.06, mound: 0.16, poly: [[2.5, 76.3], [13.4, 76.1], [13.4, 80.9], [-4.1, 81.2], [-4.1, 79.5], [2.5, 79.4]] },
+  { id: 'hy_trees', kind: 'redsoil', y: 0.05, mound: 0.07, poly: [[-4.4, 83.2], [13.2, 82.8], [13.2, 84.3], [8, 84.6], [2, 85.0], [-4.4, 85.0]] },
+  { id: 'hy_mess', kind: 'redsoil', y: 0.05, mound: 0.08, poly: [[-2.0, 87.1], [8.3, 86.9], [8.3, 89.8], [-1.9, 90.05], [-2.0, 91.35], [-7.5, 91.35], [-7.45, 90.7], [-6.35, 89.0], [-4.35, 87.5]] },
+  { id: 'hy_arecas', kind: 'redsoil', y: 0.05, mound: 0.08, poly: [[-8.6, 91.4], [-7.5, 92.2], [-7.1, 98], [-6.9, 105.2], [-7.9, 105.2], [-8.3, 98]] },
+  { id: 'hy_pavers', kind: 'paver', y: 0.06, poly: [[-7.5, 94.5], [-2.2, 94.5], [-1.9, 104.7], [-6.9, 104.7], [-7.1, 98]] },
+  { id: 'hy_lawn_w', kind: 'lawn', y: 0.07, poly: [[-15.3, 88.2], [-12.6, 88.0], [-11.2, 90.5], [-10.5, 98], [-10.2, 110], [-10.2, 121.2], [-15.3, 121.2]] },
+  { id: 'hy_lawn_e', kind: 'lawn', y: 0.07, poly: [[-7.9, 105.6], [-4.4, 105.6], [-4.1, 119.4], [-8.0, 121]] },
+  { id: 'hy_lane', kind: 'lawn', y: 0.07, poly: [[-21.6, 82.2], [-13.4, 82.0], [-13.4, 83.6], [-21.6, 83.8]] },
+  // the worn, dusty concrete of the garden's paths and of the junction before the IT block
+  { id: 'hy_path_n', kind: 'concrete', over: true, poly: [[-4.3, 81.35], [13.6, 81.1], [20.1, 81.1], [20.1, 82.6], [13.2, 82.78], [-4.4, 83.18]] },
+  { id: 'hy_path_s', kind: 'concrete', over: true, poly: [[-4.4, 85.08], [2, 85.08], [8, 84.68], [13.3, 84.38], [14.8, 84.38], [14.65, 85.9], [8.5, 86.1], [8.35, 86.85], [-2.05, 87.05], [-4.4, 87.42]] },
+  { id: 'hy_junction', kind: 'concrete', over: true, poly: [[-4.35, 81.35], [-4.4, 87.42], [-6.4, 88.9], [-7.5, 90.6], [-8.65, 91.35], [-8.3, 98], [-7.95, 105.4], [-8.05, 121.1], [-10.15, 121.1], [-10.15, 110], [-10.45, 98], [-11.15, 90.5], [-12.55, 87.95], [-15.3, 88.1], [-16.4, 88.1], [-16.4, 86.0], [-21.6, 85.9], [-21.6, 83.85], [-13.35, 83.65], [-13.35, 81.6], [-9.5, 81.5], [-9.4, 77.8], [-4.3, 77.8]] },
+  { id: 'hy_scrub', kind: 'lawn', y: 0.05, poly: [[-69.3, 63.6], [-57.3, 63.2], [-57.0, 78.4], [-56.0, 82.4], [-55.8, 87.6], [-60.6, 88.2], [-64.9, 77.2]] },
+  { id: 'hy_west', kind: 'lawn', y: 0.05, poly: [[-58.6, 88.6], [-54.0, 87.8], [-50.6, 91.0], [-43.5, 91.0], [-37.5, 96], [-31.4, 105], [-30.4, 121], [-32.4, 121], [-36.0, 111.8], [-46.4, 104.6], [-54.4, 94.8]] },
+  { id: 'hy_back', kind: 'lawn', y: 0.05, poly: [[45.0, 99.6], [73.0, 99.0], [71.6, 101.0], [27.5, 136.4], [26.6, 134.8], [44.6, 121.6]] },
   { id: 'frangipani_garden_w', kind: 'lawn', poly: [[loopKerbX(EAST_PLAZA.pool.z1) + 2.5, EAST_PLAZA.pool.z1], [EAST_PLAZA.pool.x0, EAST_PLAZA.pool.z1], [EAST_PLAZA.pool.x0, EAST_PLAZA.pool.z0], [loopKerbX(EAST_PLAZA.pool.z0) + 2.5, EAST_PLAZA.pool.z0]] },
   { id: 'frangipani_garden_e', kind: 'lawn', poly: [[EAST_PLAZA.pool.x1, EAST_PLAZA.pool.z1], [103.3, EAST_PLAZA.pool.z1], [103.3, EAST_PLAZA.pool.z0], [EAST_PLAZA.pool.x1, EAST_PLAZA.pool.z0]] },
 ];
@@ -1080,5 +1122,5 @@ export const STATIONS: StationDef[] = [
 ];
 
 /** Play-area bounds (for nav grid & culling). */
-export const WORLD_BOUNDS = { minX: -216, maxX: 272, minZ: -300, maxZ: 160 };
+export const WORLD_BOUNDS = { minX: -212, maxX: 278, minZ: -228, maxZ: 146 };
 export const CAMPUS_BOUNDS = { minX: -184, maxX: 214, minZ: -222, maxZ: 142 };

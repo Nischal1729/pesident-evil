@@ -50,7 +50,8 @@ void main() {
   o = vec4( mix( uSky, uSky * 0.05, uNight ) * vTone, a );
 }`;
 
-class Ribbons {
+/** Lines that always face the camera; `tone` darkens the sky colour. */
+export class Ribbons {
   pos: number[] = []; dir: number[] = []; s: number[] = []; idx: number[] = [];
   seg(a: THREE.Vector3, b: THREE.Vector3, r: number, tone: number): void {
     const d = b.clone().sub(a).normalize(), n = this.pos.length / 3;
@@ -89,8 +90,10 @@ function pylon(R: Ribbons, p: Pylon, ax: V2): THREE.Vector3[] {
   return ends;
 }
 
-export function buildPowerLines(kit: WorldKit): THREE.Mesh {
+/** `more` adds the street wires and masts of the neighbourhood (city/pocket.ts) to the same draw call. */
+export function buildPowerLines(kit: WorldKit, more?: (R: Ribbons) => void): THREE.Mesh {
   const R = new Ribbons();
+  more?.(R);
   for (const L of LINES) {
     const P = L.pylons, ends = P.map((p, i) => {
       const a = P[Math.max(0, i - 1)].at, b = P[Math.min(P.length - 1, i + 1)].at, l = Math.hypot(b[0] - a[0], b[1] - a[1]);

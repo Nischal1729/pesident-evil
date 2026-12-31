@@ -32,6 +32,16 @@ export function mrd(s: Stage): void {
   // gallery on the 1st floor
   { const [x, z] = W(-13.4, 24); s.belongings(x, z, 2.4, 5, 6.21); s.papers(...W(-1, 17.2), 3, 4, 6.21); s.body('sheet', ...W(-10.4, 30.6), MRD_YAW.sp, 6.21); s.put('bucket', ...W(6.4, 18), 1, { y: 6.21 }); }
   festHall(s, p, W);
+  mrdYard(s);
+}
+
+/** Outside the fire exit: what the fest's crew was carrying in or out, and the staff's vehicles along the wall. */
+function mrdYard(s: Stage): void {
+  const f = s.frame(33.6, -186.6, 0.35);
+  f.put('flightcase', 0.4, 3.6, 0.3); f.put('flightcase', 0.42, 3.6, 0.38, { y: 0.64, solid: false, force: true, shadow: false }); f.put('flightcase', 1.7, 3.2, 0.9); f.put('truss', 4.4, 2.6, 0.25, { solid: { h: 0.34 } }); f.put('truss', 4.5, 3.0, 0.2, { solid: false, force: true });
+  f.put('handtruck', 2.6, 4.2, 2.2); f.put('cable', 1.1, 2.2, 1); f.put('barrel_blue', -0.2, 4.7, 0); f.put('cardbox', 2.4, 2.2, 0.6); f.put('trashbag', -0.4, 3.0, 1); s.papers(34, -188.5, 2.4, 5);
+  s.put('coveredcar', 57.6, -178.2, 1.1); s.veh('car', 63.0, -184.0, 1.15, { color: 0x8a8f96 }); for (let k = 0; k < 5; k++) s.veh('bike', 54.6 - k * 0.95, -175.0 - k * 0.44, 2.72 + s.span(-0.08, 0.08));
+  s.belongings(46, -187, 3.4, 5);
 }
 
 /**
@@ -86,6 +96,7 @@ export function beBlock(s: Stage): void {
   s.trail([[-12.2, -159.4], [-17.2, -161.2], [-20.0, -163.8], [-26.4, -163.9]], 0.75, G); s.trail([[-28.2, -158.6], [-31.4, -157.8], [-36.6, -156.6]], 0.7, G, 0.7, true); s.body('sheet', -33.0, -154.6, 1.2, G); s.body('sheet', -34.2, -154.3, 1.3, G);
   p('biobin', -25.82, -165.67, 0.05, { solid: 'box' }); p('biobin', -25.17, -165.71, -0.04, { solid: 'box' }); p('police_barrier', -21.4, -157.8, H + 0.2); p('wheelchair', -15.6, -163.3, 0.8); p('stretcher', -36.4, -162.6, 0.6); s.decal('blood_pool', -36.4, -162.6, 0.3, 1.6, 1.3, { y: G, alpha: 0.8 });
   s.papers(-38, -170, 3.6, 6, G); s.belongings(-34, -147, 3, 5, G); s.belongings(-22.2, -172, 2, 3, G);
+  classRooms(s);
   // 1st floor
   const f1 = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => p(n, x, z, yaw, { y: F1, ...o });
   s.papers(-30, -164.2, 4, 6, F1); s.belongings(-39, -163, 2.4, 5, F1); s.trail([[-37.4, -155.4], [-39.0, -160.4], [-34.8, -163.8]], 0.7, F1, 0.75, true); f1('cardbox', -26.8, -164.2, 0.3); f1('biobin', -36.05, -165.03, 0.06, { solid: 'box' }); f1('extinguisher', -22.3, -164.0, 0, { roll: 1.5, y: F1 + 0.13 }); s.fallenChairs('chair', -28.5, -152.2, 1.8, 3, F1); f1('barricade_pile', -36.9, -151.7, PI + 0.1, { solid: { h: 1.2, pad: -0.2 } });
@@ -99,6 +110,31 @@ export function beBlock(s: Stage): void {
   s.decal('spill', -25.2, -173.2, 0.8, 2.2, 1.7, { y: F2, alpha: 0.95 }); s.decal('glass', -25.6, -172.6, 0.2, 1.3, 1, { y: F2 }); s.trail([[-22.4, -166.8], [-22.2, -170.8], [-24.6, -172.6]], 0.7, F2); s.body('sheet', -21.9, -174.6, 0.1, F2);
   f2('floodlight', -30.8, -166.8, 0.6, { scale: 0.9 }); f2('cable', -29.9, -167.0, 0.4); s.d.decal('glow', -28.2, -172.0, 0, 7, 5, { y: F2, alpha: 0.18, color: 0x7dffe0 });
   f2('bed_c', -30.9, -140.9, 0.1); f2('stove', -30.6, -142.6, 0.4); f2('watercan', -30.9, -143.4, 0.4); s.lantern(-30.0, -141.6, F2);
+}
+
+/**
+ * Class rooms: the rows stand as bblock.ts draws them; a few more benches were dragged into the dead corner between the
+ * first row and the dais (window side, so both aisles and the way from the door stay free) or thrown over a row.
+ * Room frame: x metres in from the outer wall, k metres from the board (bblock.ts buildRoom).
+ */
+function classRooms(s: Stage): void {
+  const o = bePt(0, 0), e = bePt(0, 1), yaw0 = Math.atan2(e[0] - o[0], e[1] - o[1]);
+  const FY = [0.454, 3.954, 7.454];
+  for (const [f, sg, half, how] of [[0, -1, 1, 0], [0, 1, 1, 1], [1, -1, 0, 2], [1, 1, 0, 0], [1, 1, 1, 3], [2, -1, 1, 2], [2, 1, 1, 0]] as const) {
+    const at = (x: number, k: number) => bePt(sg * (18.48 - x), (half ? 21.1 : 10.02) + k), y = FY[f];
+    const bench = (x: number, k: number, turn: number, how: 'stands' | 'fell' | 'over', lift = 0) => {
+      const p = at(x, k), yaw = yaw0 + turn;
+      if (how === 'fell') { // on the edge of its desk top; the item's height now runs along the floor, so its origin moves half of that
+        const c = 0.385; s.put('be_bench', p[0] - Math.sin(yaw) * c, p[1] - Math.cos(yaw) * c, yaw, { y: y + 0.427 + lift, pitch: H, solid: false, shadow: false, force: true });
+        if (!lift) { const cs = Math.cos(yaw), sn = Math.sin(yaw), q = (a: number, b: number): [number, number] => [p[0] + a * cs + b * sn, p[1] - a * sn + b * cs]; s.col.addPolygon([q(-1, -0.385), q(1, -0.385), q(1, 0.385), q(-1, 0.385)], 0.85, 'wood', 'prop', y); }
+      } else s.put('be_bench', p[0], p[1], yaw, how === 'over' ? { y: y + 1.545 + lift, roll: PI, solid: false, shadow: false, force: true } : { y, solid: { h: 0.77 } });
+    };
+    if (how === 0) { bench(1.45, 2.42, 0.16, 'stands'); bench(1.36, 5.85, -0.07, 'over'); }
+    else if (how === 1) { bench(1.42, 2.36, -0.12, 'fell'); bench(9.45, 8.72, 0.09, 'over'); }
+    else if (how === 3) { bench(1.5, 6.9, 0.08, 'over'); bench(9.4, 4.86, -0.1, 'over'); } // (sample_f1_class of the campaign is on this floor: nothing on it)
+    else { bench(1.4, 2.4, -0.1, 'stands'); bench(1.5, 2.36, 0.1, 'over'); bench(5.4, 6.86, 0.12, 'over'); }
+    const [px, pz] = at(2.6, 2.5); s.papers(px, pz, 1.4, 3, y); // thin things, no collision
+  }
 }
 
 /** Open Air Theatre: people sat here between two shows. Cones and bins at the low wall as in March 2026, dry almond leaves on the plaza. */

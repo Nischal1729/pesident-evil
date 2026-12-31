@@ -4,6 +4,7 @@ import type { SurfaceKind } from '../core/Events';
 import type { QualityProfile } from '../core/Settings';
 import { StaticCollision } from '../sim/Collision';
 import { distToSegment, pointInPoly, polylineToStrip, rng, samplePolyline } from './geom';
+import { BLOCK_VEHICLES, LANE_BAGS, POCKET_T, RING_BAGS } from './city/plan';
 import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
@@ -47,6 +48,8 @@ const MODEL_DIR = `${import.meta.env.BASE_URL}models/`;
  */
 /** distance (m, camera to instance) at which protos with a low-poly `_lod` model switch to it */
 const LOD_DIST: Record<string, number> = { car: 38, car_sedan: 38, car_open: 38, car_burnt: 38, bus_burnt: 42, auto: 24, bike: 13, motorbike: 13, college_bus: 45, bus: 45, barricade: 30 };
+/** distance at which protos with a `_mid` model (the same without small parts, simplified) switch to that one */
+const MID_DIST: Record<string, number> = { car: 11, car_sedan: 11, car_open: 11, car_burnt: 11, bus_burnt: 19, auto: 10, college_bus: 19, bus: 19, bike: 5, motorbike: 5 };
 const CHUNK: Record<string, [number, number, number]> = {
   // [cell m (unused), shadow-casting distance m, draw distance m]; LOD'd types cast shadows only from the full model
   // (shadow distance = LOD distance), so each costs two bands (≤ 2 draw calls + 1 shadow draw) when in view
@@ -57,6 +60,8 @@ const CHUNK: Record<string, [number, number, number]> = {
 };
 const CHUNK_DEFAULT: [number, number, number] = [96, 70, 250];
 const HALF_PI = Math.PI / 2;
+/** car_open: which side, how far the front doors stand open (tools/props/car.py, `variants`) */
+const CAR_DOORS: [number, number][] = [[1, 62], [-1, 46]];
 const DEG = Math.PI / 180;
 
 /**
@@ -196,32 +201,39 @@ function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean):
   return m;
 }
 
-/** Fire-gutted version of a vehicle material: soot, bare rust where the paint went, dead glass. */
+/**
+ * Fire-gutted version of a vehicle material: matt grey-black all over, the steel bare and rusting where it got hottest
+ * (middle of the roof, bonnet and door skins), a little pale ash on what faces up. Soft transitions, no spots.
+ */
 function burntMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ map: src.map, aoMap: src.aoMap, normalMap: src.normalMap, roughness: 0.95, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ map: src.map, aoMap: src.aoMap, normalMap: src.normalMap, roughness: 0.96, metalness: 0 });
   m.name = `${src.name}:burnt`;
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBurn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBurn = position;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBurn, vBurnN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBurn = position; vBurnN = normal;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec3 vBurn;
+varying vec3 vBurn, vBurnN;
 float bh( vec3 p ) { return fract( sin( dot( p, vec3( 127.1, 311.7, 74.7 ) ) ) * 43758.5453 ); }
 float bn( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( mix( bh( i ), bh( i + vec3( 1, 0, 0 ) ), f.x ), mix( bh( i + vec3( 0, 1, 0 ) ), bh( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
     mix( mix( bh( i + vec3( 0, 0, 1 ) ), bh( i + vec3( 1, 0, 1 ) ), f.x ), mix( bh( i + vec3( 0, 1, 1 ) ), bh( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
       .replace('#include <color_fragment>', `
-  float bA = bn( vBurn * 1.7 ) * 0.6 + bn( vBurn * 5.3 ) * 0.28 + bn( vBurn * 17.0 ) * 0.12;
-  float bL = dot( diffuseColor.rgb, vec3( 0.33 ) );
-  vec3 rust = mix( vec3( 0.16, 0.062, 0.028 ), vec3( 0.30, 0.15, 0.085 ), bn( vBurn * 9.0 ) );
-  vec3 ash = vec3( 0.20, 0.19, 0.18 );
-  vec3 soot = vec3( 0.018, 0.017, 0.016 );
-  float paint = smoothstep( 0.05, 0.16, bL );
-  vec3 burnt = mix( soot, mix( rust, ash, smoothstep( 0.52, 0.66, bn( vBurn * 2.9 + 7.0 ) ) ), paint * smoothstep( 0.30, 0.52, bA ) );
-  float left = paint * smoothstep( 0.64, 0.74, bA ) * smoothstep( 1.5, 0.6, vBurn.y );
-  diffuseColor = vec4( mix( burnt, diffuseColor.rgb * 0.5, left ), 1.0 );`);
+  vec3 bN = normalize( vBurnN );
+  float bCloud = bn( vBurn * 1.3 + 3.0 ) * 0.55 + bn( vBurn * 3.1 ) * 0.27 + bn( vBurn * 8.0 ) * 0.18;
+  float bGrain = bn( vBurn * 37.0 ) * 0.6 + bn( vBurn * 90.0 ) * 0.4;
+  float bPaint = smoothstep( 0.10, 0.30, dot( diffuseColor.rgb, vec3( 0.33 ) ) );
+  float bUp = smoothstep( 0.55, 0.9, bN.y ) * smoothstep( 0.95, 0.35, abs( vBurn.x ) );
+  float bSide = smoothstep( 0.6, 0.9, abs( bN.x ) ) * smoothstep( 0.30, 0.52, vBurn.y ) * smoothstep( 0.98, 0.74, vBurn.y );
+  float bRust = bPaint * smoothstep( 0.24, 0.86, max( bUp, bSide * 0.8 ) * 0.58 + ( bCloud - 0.5 ) * 1.2 );
+  vec3 bSoot = mix( vec3( 0.022, 0.021, 0.021 ), vec3( 0.066, 0.063, 0.061 ), bCloud ) * ( 0.7 + 0.6 * bGrain );
+  vec3 bOxide = mix( vec3( 0.075, 0.044, 0.031 ), vec3( 0.165, 0.088, 0.054 ), bn( vBurn * 6.0 + 11.0 ) ) * ( 0.65 + 0.7 * bGrain );
+  vec3 bAsh = vec3( 0.21, 0.205, 0.20 ) * ( 0.7 + 0.6 * bGrain );
+  vec3 burnt = mix( bSoot, bOxide, bRust * 0.88 );
+  burnt = mix( burnt, bAsh, smoothstep( 0.4, 0.9, bN.y ) * smoothstep( 0.52, 0.72, bn( vBurn * 2.1 + 23.0 ) ) * 0.55 );
+  diffuseColor = vec4( burnt * ( 0.6 + 0.4 * bPaint ), 1.0 );`);
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => 'prop_burnt_v1';
+  m.customProgramCacheKey = () => 'prop_burnt_v2';
   return m;
 }
 
@@ -265,6 +277,7 @@ interface Proto {
   box: THREE.Box3;
   shadow: 0 | 1 | 2; // 0 never, 1 only on high-res shadow maps, 2 always
   lodParts: Part[] | null; // low-poly version for distant instances (`<name>_lod.glb`, or a flat material subset)
+  midParts?: Part[]; // simplified version for 10-40 m (`<name>_mid.glb`), same materials
 }
 
 interface LoadOpts {
@@ -277,6 +290,8 @@ interface LoadOpts {
   shadow?: 0 | 1 | 2;
   far?: string[]; // flat GLBs: materials kept in the distant low-poly LOD
   lod?: string; // textured GLBs: URL of the `_lod.glb`
+  mid?: string; // URL of the `_mid.glb`: geometry only, drawn with the full model's materials
+  like?: string; // geometry-only GLB that wears the textures of this prop type
 }
 
 interface Collected { flat: FlatSrc[]; glass: THREE.BufferGeometry[]; tex: Map<THREE.Texture, { mat: THREE.MeshStandardMaterial; geos: THREE.BufferGeometry[] }> }
@@ -309,8 +324,8 @@ async function collectGltf(assets: Assets, url: string, o: LoadOpts): Promise<Co
     geo.applyMatrix4(mesh.matrixWorld); // bake the node transform
     if (o.keep) geo = filterTris(geo, (x, y, z) => o.keep!(mat.name, x, y, z));
     if (!geo) return;
-    if (isGlass(mat)) { glass.push(geo); return; }
-    if (mat.map || (o.tint === true && geo.attributes.uv)) { // a painted body without a texture of its own borrows one (car_open)
+    if (isGlass(mat) || mesh.name.endsWith('_glass')) { glass.push(geo); return; }
+    if (mat.map || (o.like && geo.attributes.uv)) {
       const key = mat.map as THREE.Texture, e = tex.get(key) ?? { mat, geos: [] };
       e.geos.push(geo);
       tex.set(key, e);
@@ -338,7 +353,7 @@ function partsOf(c: Collected, o: LoadOpts, flatMat: THREE.Material): Part[] {
 }
 
 async function loadProto(assets: Assets, url: string, name: string, flatMat: THREE.Material, o: LoadOpts = {}): Promise<Proto | null> {
-  const [c, cl] = await Promise.all([collectGltf(assets, url, o), o.lod ? collectGltf(assets, o.lod, { ...o, keep: undefined }) : Promise.resolve(null)]);
+  const [c, cl, cm] = await Promise.all([collectGltf(assets, url, o), o.lod ? collectGltf(assets, o.lod, { ...o, keep: undefined }) : null, o.mid ? collectGltf(assets, o.mid, { ...o, like: name }) : null]);
   if (!c) return null;
   const geos = [...c.flat.map((f) => f.geo), ...[...c.tex.values()].flatMap((t) => t.geos)];
   if (o.recentre) {
@@ -365,7 +380,9 @@ async function loadProto(assets: Assets, url: string, name: string, flatMat: THR
     const farSrc = c.flat.filter((f) => o.far!.includes(f.mat ?? ''));
     if (farSrc.length) lodParts = [{ name: 'flat', geo: mergeFlat(farSrc), mat: flatMat, tinted: o.tint !== undefined }];
   }
-  return { name, parts, hull, box, shadow: o.shadow ?? 2, lodParts };
+  const midGeo = cm && [...cm.tex.values()].flatMap((t) => t.geos);
+  const midParts = midGeo?.length ? parts.map((p) => p.name === 'tex' ? { ...p, geo: mergeTextured(midGeo) } : p) : undefined;
+  return { name, parts, hull, box, shadow: o.shadow ?? 2, lodParts, midParts };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -374,12 +391,14 @@ async function loadProto(assets: Assets, url: string, name: string, flatMat: THR
 /** One LOD band: instances whose distance to the camera is ≤ maxDist (and > the previous band's) draw with `parts`. */
 export interface LodLevel { parts: Part[]; maxDist: number; shadow: boolean; cull: boolean }
 
-/** Bands for a proto: full model (shadowed / unshadowed) up to lodDist, then the low-poly model, nothing past drawDist. */
+/** Bands for a proto: full model (shadowed / unshadowed), the `_mid` one if it has one, from lodDist the low-poly model, nothing past drawDist. */
 function lodLevels(p: Proto, shadowDist: number, drawDist: number, lodDist: number): LodLevel[] {
   const out: LodLevel[] = [];
   const lod = p.lodParts ? Math.min(lodDist, drawDist) : drawDist;
-  if (shadowDist > 0) out.push({ parts: p.parts, maxDist: Math.min(shadowDist, lod), shadow: true, cull: false });
-  if (lod > shadowDist) out.push({ parts: p.parts, maxDist: lod, shadow: false, cull: true });
+  const mid = p.midParts ? Math.min(MID_DIST[p.name] ?? lod, lod) : lod, near = p.midParts ?? p.parts;
+  if (mid < lod) out.push({ parts: p.parts, maxDist: mid, shadow: shadowDist > 0, cull: !shadowDist });
+  if (shadowDist > 0) out.push({ parts: near, maxDist: Math.min(shadowDist, lod), shadow: true, cull: false });
+  if (lod > shadowDist) out.push({ parts: near, maxDist: lod, shadow: false, cull: true });
   if (p.lodParts && drawDist > lod) {
     if (shadowDist > lod) out.push({ parts: p.lodParts, maxDist: shadowDist, shadow: true, cull: false });
     out.push({ parts: p.lodParts, maxDist: drawDist, shadow: false, cull: true });
@@ -646,20 +665,27 @@ class VBuilder {
     for (let i = 0; i < seg; i++) { const a = base + i * 2; this.idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
   }
 
-  /** Lumpy mound (sand/soil pile). */
-  mound(cx: number, cz: number, r: number, h: number, seed: number, seg = 12): void {
-    const R = rng(seed);
-    const top = this.vert(cx, h, cz, 0, 1, 0);
-    const ring: number[] = [];
-    const rr: number[] = [];
-    for (let i = 0; i < seg; i++) rr.push(r * (0.75 + R() * 0.45));
-    for (let i = 0; i <= seg; i++) {
-      const a = (i / seg) * Math.PI * 2, k = rr[i % seg];
-      const x = Math.cos(a), z = Math.sin(a);
-      const s = Math.hypot(h, k);
-      ring.push(this.vert(cx + x * k, 0.02, cz + z * k, (x * h) / s, k / s, (z * h) / s));
+  /** Lumpy mound (dug soil): rings of a smooth height field with a slumped foot. */
+  mound(cx: number, cz: number, r: number, h: number, seed: number, seg = 28): void {
+    const R = rng(seed), p = [R() * 6.283, R() * 6.283, R() * 6.283], T = [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1, 1.15];
+    const rim = (a: number) => r * (1 + 0.1 * Math.sin(2 * a + p[0]) + 0.07 * Math.sin(3 * a + p[1]) + 0.04 * Math.sin(7 * a + p[2]));
+    const H = (x: number, z: number) => {
+      const d = Math.hypot(x, z), v = 1.06 - Math.sqrt(d * d + 0.02 * r * r) / rim(Math.atan2(z, x));
+      return h * Math.max(0, 0.12 * Math.log(1 + Math.exp(v / 0.12)) - 0.02) + 0.03 * Math.sin(x * 4.1 + p[1]) * Math.sin(z * 4.7 + p[2]) * Math.min(1, Math.max(0, v * 4));
+    };
+    const id: number[][] = [], e = 0.06 * r;
+    T.forEach((t, q) => {
+      id.push([]);
+      for (let i = 0; i < (q ? seg : 1); i++) {
+        const a = (i / seg) * Math.PI * 2, k = rim(a) * t, x = Math.cos(a) * k, z = Math.sin(a) * k;
+        const nx = (H(x - e, z) - H(x + e, z)) / (2 * e), nz = (H(x, z - e) - H(x, z + e)) / (2 * e), l = Math.hypot(nx, 1, nz);
+        id[q].push(this.vert(cx + x, q === T.length - 1 ? 0.02 : 0.02 + H(x, z), cz + z, nx / l, 1 / l, nz / l));
+      }
+    });
+    for (let q = 1; q < T.length; q++) for (let i = 0; i < seg; i++) {
+      const m = (i + 1) % seg, A = id[q - 1], B = id[q];
+      if (q === 1) this.idx.push(A[0], B[m], B[i]); else this.idx.push(A[i], B[m], B[i], A[i], A[m], B[m]);
     }
-    for (let i = 0; i < seg; i++) this.idx.push(top, ring[i + 1], ring[i]);
   }
 
   /** Flat horizontal quad (decal-ish patch). */
@@ -918,6 +944,10 @@ class Dresser {
     if (sol) {
       const h = sol.h ?? f.h, base = o.y ?? 0; // on an upper floor the shape starts at that floor
       const pad = sol.pad ?? 0;
+      if (name === 'car_open') for (const [sd, deg] of CAR_DOORS) {
+        const r = deg * DEG, w = 0.86;
+        this.col.addSegment(local(x, z, yaw, sd * w, 0.735), local(x, z, yaw, sd * (w + 0.84 * Math.sin(r)), 0.735 - 0.84 * Math.cos(r)), 0.08, h, sol.surface, 'prop');
+      }
       if (sol.shape === 'circle') this.col.addCircle(cx, cz, Math.max(f.w, f.l) / 2 + pad, h, sol.surface, 'prop', base);
       else if (sol.shape === 'rect') this.col.addPolygon(rectPoly(cx, cz, yaw, f.w + pad * 2, f.l + pad * 2), h, sol.surface, 'prop', base);
       else {
@@ -1488,15 +1518,23 @@ class Dresser {
     const halfMain = (ORR.width - ORR.median) / 2;
     const lanes = [0.5, 1.5, 2.5].map((k) => ORR.median / 2 + (halfMain / 3) * k);
     const at = (t: number, off: number) => orrPoint(t, off);
+    const ends = [POCKET_T.west, POCKET_T.east], shutAt = (t: number, l = 4.5) => ends.some((e) => Math.abs(t - e) < l + 2.2);
     const heading = (off: number) => dirYaw + (off < 0 ? Math.PI : 0); // drive on the left: campus side heads WNW
     const car = (t: number, off: number, yaw: number, extra: PlaceOpts = {}) => {
-      const [x, z] = at(t, off);
+      const [x, z] = at(t, off); if (shutAt(t)) return null;
       return this.place('car', x, z, yaw, { color: CAR_PAINT[Math.floor(R() * CAR_PAINT.length)], margin: 0.25, laneOk: true, solid: { shape: 'rect', surface: 'metal' }, ...extra });
     };
     const auto = (t: number, off: number, yaw: number, extra: PlaceOpts = {}) => {
-      const [x, z] = at(t, off);
+      const [x, z] = at(t, off); if (shutAt(t, 3)) return null;
       return this.place('auto', x, z, yaw, { margin: 0.25, laneOk: true, solid: { shape: 'rect', surface: 'metal' }, ...extra });
     };
+
+    // --- what closes the street at both ends and the back lane (city/pocket.ts has the solid part); first, so traffic keeps off it
+    for (const v of BLOCK_VEHICLES) { const [x, z] = v.ring ? at(...v.ring) : v.at!; this.place(v.name, x, z, v.ring ? dirYaw + v.yaw : v.yaw, { force: true, color: v.color }); }
+    for (const [a, b] of [...RING_BAGS.map(([p, q]): [V2, V2] => [at(...p), at(...q)]), ...LANE_BAGS]) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(len / 2.42), yaw = yawTo(b[0] - a[0], b[1] - a[1]) + HALF_PI;
+      for (let c = 0; c < 3; c++) for (let k = 0; k < n; k++) { const f = Math.min(1, (k + 0.5 + (c % 2 ? 0.24 : 0)) / n - (c % 2 && k === n - 1 ? 0.3 / n : 0)); this.place('sandbags', a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, yaw + ((k * 7 + c * 3) % 5 - 2) * 0.012, { force: true, y: c * 0.632 }); }
+    }
 
     // --- Namma Metro works: a barricaded pit around the pier nearest the main gate (first, so it gets that pier)
     this.metroPit();
@@ -1536,7 +1574,7 @@ class Dresser {
         else auto(t0 + k * 3.2 + R(), off, yaw, R() < 0.4 ? { roll: HALF_PI } : {});
       }
     }
-    for (let t = -70; t < 225; t += t > 25 && t < 190 ? 5 + R() * 6 : 10 + R() * 10) {
+    for (let t = -70; t < 290; t += t > 25 && t < 190 ? 5 + R() * 6 : 7 + R() * 8) {
       if (R() < 0.2) continue;
       const side = R() < 0.55 ? -1 : 1;
       const off = side * (lanes[Math.floor(R() * 3)] + (R() - 0.5) * 1.0);
@@ -1554,9 +1592,17 @@ class Dresser {
       }
     }
 
+    // --- two-wheelers and autos in front of the shops across the road: seen through the netting, out of reach
+    for (let t = 22; t < 250; t += 1.05 + R() * 0.5) {
+      if (R() < 0.12) { t += 3 + R() * 9; continue; }
+      const [x, z] = at(t, 27.2 + (R() - 0.5) * 0.3); if (((t + 96.5) % 28.5) < 1) continue;
+      if (R() < 0.05) { const [ax, az] = at(t + 1, 24.6); this.place('auto', ax, az, heading(1) + (R() - 0.5) * 0.1, { force: true }); }
+      this.place('bike', x, z, heading(1) - HALF_PI + (R() < 0.85 ? 0.35 : -0.3) + (R() - 0.5) * 0.16, { force: true, color: SCOOTER_PAINT[Math.floor(R() * SCOOTER_PAINT.length)] });
+    }
+
     // --- service roads: autos and cars left at the kerb
     const sKerb = ORR.serviceWidth / 2 - 0.25;
-    for (let t = -40; t < 220; t += 10 + R() * 12) {
+    for (let t = -40; t < 280; t += 8 + R() * 11) {
       if (R() < 0.35) continue;
       const far = R() < 0.35;
       const base = far ? -ORR.serviceOffset : ORR.serviceOffset; // campus side is negative
@@ -1720,7 +1766,7 @@ class Dresser {
   // ------------------------------------------------------------------ lawns: benches + bins
   lawns(): void {
     AREAS.forEach((a, ai) => {
-      if (a.kind !== 'lawn' || /^(frangipani_garden|garden_bed)/.test(a.id ?? '')) return; // planted beds: no benches or bins among the shrubs
+      if (a.kind !== 'lawn' || /^(frangipani_garden|garden_bed|hy_)/.test(a.id ?? '')) return; // planted beds: no benches or bins among the shrubs
       const R = rng(300 + ai * 7);
       const ring = [...a.poly, a.poly[0]];
       let placed = 0;
@@ -1820,17 +1866,16 @@ const P = (f: string) => `${MODEL_DIR}props/${f}.glb`;
 const W = (f: string) => `${MODEL_DIR}weapons/${f}.glb`;
 /** Prop types: name → [GLB url, load options]. Textured GLBs come from tools/props (see docs/ARCHITECTURE.md §Props). */
 const PROP_DEFS: Record<string, [string, LoadOpts]> = {
-  bike: [P('bike'), { tint: true, shadow: 1, lod: P('bike_lod') }],
-  motorbike: [P('motorbike'), { tint: true, shadow: 1, lod: P('motorbike_lod') }],
-  car: [P('car_hatchback'), { tint: true, lod: P('car_hatchback_lod') }],
-  car_sedan: [P('car_sedan'), { tint: true, lod: P('car_sedan_lod') }],
-  auto: [P('auto_rickshaw'), { lod: P('auto_rickshaw_lod') }],
-  bus: [P('bmtc_bus'), { lod: P('bmtc_bus_lod') }],
-  college_bus: [P('college_bus'), { lod: P('college_bus_lod') }],
-  // variants that borrow the textures of another prop (see getProto)
-  car_open: [P('car_open'), { tint: true, lod: P('car_hatchback_lod') }],
-  bus_burnt: [P('bmtc_bus'), { lod: P('bmtc_bus_lod') }],
-  car_burnt: [P('car_hatchback'), { lod: P('car_hatchback_lod') }],
+  bike: [P('bike'), { tint: true, shadow: 1, lod: P('bike_lod'), mid: P('bike_mid') }],
+  motorbike: [P('motorbike'), { tint: true, shadow: 1, lod: P('motorbike_lod'), mid: P('motorbike_mid') }],
+  car: [P('car_hatchback'), { tint: true, lod: P('car_hatchback_lod'), mid: P('car_hatchback_mid') }],
+  car_sedan: [P('car_sedan'), { tint: true, lod: P('car_sedan_lod'), mid: P('car_sedan_mid') }],
+  auto: [P('auto_rickshaw'), { lod: P('auto_rickshaw_lod'), mid: P('auto_rickshaw_mid') }],
+  bus: [P('bmtc_bus'), { lod: P('bmtc_bus_lod'), mid: P('bmtc_bus_mid') }],
+  college_bus: [P('college_bus'), { lod: P('college_bus_lod'), mid: P('college_bus_mid') }],
+  car_open: [P('car_open'), { tint: true, like: 'car', lod: P('car_hatchback_lod'), mid: P('car_open_mid') }],
+  bus_burnt: [P('bmtc_bus'), { lod: P('bmtc_bus_lod'), mid: P('bmtc_bus_mid') }],
+  car_burnt: [P('car_burnt'), { like: 'car', lod: P('car_hatchback_lod'), mid: P('car_burnt_mid') }],
   bench: [P('bench'), {}],
   table: [P('cafe_table_set'), {}],
   chair: [P('plastic_chair'), { shadow: 1 }],
@@ -1888,13 +1933,22 @@ function getProto(assets: Assets, name: string): Promise<Proto | null> {
     const def = PROP_DEFS[name];
     sharedFlat ??= makeFlatMaterial();
     p = KIT_PROPS[name] ? kitProto(assets, name) : def ? loadProto(assets, def[0], name, sharedFlat, def[1]) : Promise.resolve(null);
-    if (name === 'car_open') p = p.then(async (q) => { // geometry only: the hatchback's texture
-      const src = (await getProto(assets, 'car'))?.parts.find((x) => x.name === 'tex');
+    const like = def?.[1].like;
+    if (like) p = p.then(async (q) => { // geometry only, on another prop's texture
+      const src = (await getProto(assets, like))?.parts.find((x) => x.name === 'tex');
       if (!q || !src) return null;
-      for (const x of q.parts) if (x.name !== 'glass') { x.mat = src.mat; x.tinted = true; x.name = 'tex'; }
+      q.box = (await getProto(assets, like))!.box.clone(); // same footprint; open doors: see place()
+      for (const x of [...q.parts, ...(q.midParts ?? [])]) if (x.name === 'tex') { x.mat = src.mat; x.tinted = src.tinted; }
       return q;
     });
-    if (name.endsWith('_burnt')) p = p.then((q) => { if (!q) return q; q.parts = q.parts.filter((x) => x.name !== 'glass'); for (const x of [...q.parts, ...(q.lodParts ?? [])]) x.mat = burntMaterial(x.mat as THREE.MeshStandardMaterial); return q; }); // the panes burst
+    if (name.endsWith('_burnt')) p = p.then((q) => {
+      if (!q) return q;
+      const all = [q.parts, q.midParts ?? [], q.lodParts ?? []].map((l) => l.filter((x) => x.name !== 'glass')); // the panes burst
+      const mats = new Map<THREE.Material, THREE.Material>();
+      for (const x of all.flat()) { x.tinted = false; if (!mats.has(x.mat)) mats.set(x.mat, burntMaterial(x.mat as THREE.MeshStandardMaterial)); x.mat = mats.get(x.mat)!; }
+      if (name === 'car_burnt') for (const x of all[2]) x.geo.translate(0, -0.1, 0); // it lies on its rims
+      return { ...q, parts: all[0], midParts: q.midParts && all[1], lodParts: q.lodParts && all[2] };
+    });
     protoCache.set(name, p);
   }
   return p;

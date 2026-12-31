@@ -3,13 +3,15 @@
 written down in their own kit's module: once the Poly Haven sources (fetch.py) are at hand, a full build of that kit takes
 them in and the name can go from this list. See kit.py."""
 import kit_dress
+import kit_room
 from kit import Kit
 
-AGAIN = {'body_sheet': kit_dress, 'body_blanket': kit_dress}
+AGAIN = {n: kit_dress for n in ('body_sheet', 'body_blanket', 'body_bag', 'banner', 'banner_torn', 'helmet', 'shoe', 'speaker', 'bottle', 'duffel', 'tyre', 'wetfloor')}
+AGAIN |= {n: kit_room for n in ('fridge', 'visicooler', 'clipboard', 'megaphone', 'microscope', 'pc', 'pc_on', 'laptop', 'hosebox', 'extbox', 'be_bench')}
 
 
 def build(only=None):
-    K = Kit('more', tex=1024, orm=512, nrm=1024)
+    K = Kit('more', tex=2048, orm=1024, nrm=1024)
     for name, mod in AGAIN.items():
         if not only or name in only:
             fn, w = mod.ITEMS[name]

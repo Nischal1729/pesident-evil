@@ -227,6 +227,67 @@ def seal(name, f, outline, r, mat, *, segs=5, ref=V(0, 0, 1.0), out=0.0, step=0.
     return lib.tube(name, [g(a, b) for a, b in dense(outline, step)], r, segs, mat, closed=True, cap=False)
 
 
+def ribbon(name, f, pts, w, mat, *, out=0.0014, ref=V(0, 0, 1.0), step=0.08, closed=False):
+    """Thin flat strip lying on a surface along a line (shut lines, joints, decal stripes): crisp at any distance."""
+    P = dense(pts, step) if closed else [p for i in range(len(pts) - 1) for p in dense([pts[i], pts[i + 1]], step)[:max(1, math.ceil(max(abs(pts[i + 1][0] - pts[i][0]), abs(pts[i + 1][1] - pts[i][1])) / step - 1e-6))]] + [pts[-1]]
+    n = len(P)
+    C, N = [f(*p) for p in P], []
+    for p, c in zip(P, C):
+        q = normal(f, *p)
+        d = ref[1] if isinstance(ref, tuple) else c - ref
+        N.append(q if q.dot(d) > 0 else -q)
+    vs = []
+    for i in range(n):
+        a, b = C[(i - 1) % n if closed else max(0, i - 1)], C[(i + 1) % n if closed else min(n - 1, i + 1)]
+        t = (b - a).cross(N[i])
+        t = t.normalized() * w / 2 if t.length > 1e-9 else V(0, 0, 0)
+        vs += [C[i] + t + N[i] * out, C[i] - t + N[i] * out]
+    fs = [(2 * i, 2 * i + 1, 2 * ((i + 1) % n) + 1, 2 * ((i + 1) % n)) for i in range(n if closed else n - 1)]
+    ob = lib.new_obj(name, vs, fs, mat)
+    bm = bmesh.new()                       # each quad faces the way its surface does
+    bm.from_mesh(ob.data)
+    bm.faces.ensure_lookup_table()
+    bm.normal_update()
+    flip = [fc for i, fc in enumerate(bm.faces) if fc.normal.dot(N[i]) < 0]
+    bmesh.ops.reverse_faces(bm, faces=flip)
+    bm.to_mesh(ob.data)
+    bm.free()
+    lib.smooth(ob, 60)
+    return ob
+
+
+def tunnel(name, f, outline, d0, d1, mat, *, ref=V(0, 0, 1.0), step=0.08, shrink_in=0.0):
+    """Walls of a recess: from the surface moved by d0 to the surface moved by d1, along an outline; they face inwards."""
+    a = dense(outline, step)
+    b = shrink(a, shrink_in) if shrink_in else a
+    g0, g1 = offset(f, d0, ref), offset(f, d1, ref)
+    n = len(a)
+    vs = [g0(*p) for p in a] + [g1(*p) for p in b]
+    c = sum(vs, Vector((0, 0, 0))) / len(vs)
+    ob = lib.new_obj(name, vs, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], mat)
+    orient(ob, c)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+    lib.smooth(ob, 50)
+    return ob
+
+
+def weld(obs, name, dist=0.002, smooth=50):
+    """Join open sheets and merge the points they share, so that the shading runs over the joint."""
+    ob = lib.join(obs, name) if len(obs) > 1 else obs[0]
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=dist)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5)
+    bm.to_mesh(ob.data)
+    bm.free()
+    lib.smooth(ob, smooth)
+    return ob
+
+
 def grid(name, f, a_vals, b_vals, mat, *, ref=V(0, 0, 1.0), smooth=40, thick=0.0, lining=None, rim=None, even=True):
     """Regular quad sheet (no holes): cheaper and smoother than `panel`."""
     na, nb = len(a_vals), len(b_vals)

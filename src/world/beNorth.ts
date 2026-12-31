@@ -1,9 +1,13 @@
+import { Color, Vector3 } from 'three';
 import type * as THREE from 'three';
 import type { ShellCtx } from './bayfacade';
 import { quad3 } from './shapes';
+import { rng } from './geom';
 import { col } from './kit';
+import { tuftSet } from './landscape';
 import { BE_NORTH, BE_SHELL, bePt, type V2 } from './layout';
 import { addGroundDecal } from './surfaces/stains';
+import { foliageMaterial, leafyShrubGeometry } from './vegetation/shrubs';
 
 /**
  * BE's north-east corner and the drive behind the block, after the pan at 5:35–5:55 of the March 2026 walk (six frames
@@ -59,6 +63,22 @@ export function buildBENorth(ctx: ShellCtx): void {
     // a concrete strip with a low kerb along the foot of the bare stretch
     if (i === 0) kit.segBox('concrete', at(0, 0.35), at(len, 0.35), 0, 0.14, 0.7, C.strip);
     else if (ax >= N.stalls[1] - 1) kit.segBox('concrete', at(0, 0.1), at(len, 0.1), 0, 1.0, 0.2, C.foot);
+  }
+  // earth heaped between it and the ring road's wall: a rough bank with grass and bushes, no way in behind the wall
+  {
+    const B = N.bank, g = kit.buf('concrete', 20, -212), y1 = 2.1, soil = [col('#6b5b3c'), col('#5c5a34'), col('#74603f')], r = rng(4711), tufts = tuftSet(kit, false), bush = kit.instSet('shrubLeafy', () => ({ geo: leafyShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b = pts[i + 1], c = B[i], d = B[i + 1], n = Math.max(1, Math.round((pos[i + 1] - pos[i]) / 2)), P = (t: number, s: number): [number, number, number] => {
+        const w = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], e = [c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t], h = a[2] + (b[2] - a[2]) * t - 0.45, k = Math.sin(t * n * 2.1 + s * 5 + i) * 0.18 * (s > 0 && s < 1 ? 1 : 0);
+        return [w[0] + (e[0] - w[0]) * s, Math.max(0.3, h + (Math.min(h, y1) - h) * s ** 0.8 + k), w[1] + (e[1] - w[1]) * s];
+      };
+      for (let k = 0; k < n; k++) for (const [s0, s1] of [[0.02, 0.35], [0.35, 0.7], [0.7, 1]]) quad3(g, [P(k / n, s0), P((k + 1) / n, s0), P((k + 1) / n, s1), P(k / n, s1)], [0, 1, 0], soil[(k * 3 + Math.round(s0 * 10)) % 3], 0.5);
+      for (let k = 0; k < (pos[i + 1] - pos[i]) * 1.6; k++) { const p = P(r(), 0.06 + r() * 0.9), q = r(), v = new Vector3(p[0], p[1] - 0.05, p[2]); if (q < 0.16) { const h = 0.7 + r() * 0.9; kit.addInst(bush, v, r() * 6.28, new Vector3(h, h * 1.1, h), new Color(0.75, 0.95, 0.6).multiplyScalar(0.7 + r() * 0.4)); } else { const w = 0.7 + r() * 0.6; kit.addInst(tufts, v, r() * 6.28, new Vector3(w, 0.5 + r() * 0.5, w), new Color(1.35, 1.2, 0.7).multiplyScalar(0.7 + r() * 0.4)); } }
+      K.addPolygon([[a[0], a[1]], [b[0], b[1]], d, c], Math.min(y1, Math.max(a[2], b[2]) - 0.45), 'ground', 'bank');
+    }
+    // its west end runs out in a slope
+    const [a, c] = [pts[0], B[0]]; quad3(g, [[a[0], a[2] - 0.45, a[1]], [c[0], y1 - 0.4, c[1]], [c[0] - 3.4, 0.03, c[1] - 0.2], [a[0] - 3.2, 0.03, a[1] - 0.6]], [-0.5, 0.85, 0], soil[1], 0.5); K.addPolygon([[a[0], a[1]], [c[0], c[1]], [c[0] - 1.6, c[1]], [a[0] - 1.5, a[1] - 0.3]], 1.2, 'ground', 'bank');
+    for (let k = 0; k < 26; k++) { const t = r(), s = r(); kit.addInst(tufts, new Vector3(a[0] + (c[0] - a[0]) * t - s * 3, (1 - s) * 1.45, a[1] + (c[1] - a[1]) * t), r() * 6.28, new Vector3(1, 0.7, 1), new Color(1.3, 1.2, 0.7).multiplyScalar(0.7 + r() * 0.4)); }
   }
   for (const [x, z, size, rot, a] of [[1.5, -206.2, 5.5, 0.4, 0.4], [6.5, -207.8, 4.2, 1.7, 0.45], [12, -205.6, 6.5, 2.6, 0.36], [-3.4, -207.4, 4.4, 3.4, 0.4], [18.5, -207.6, 5.5, 0.9, 0.36], [-5.8, -204.4, 3.6, 5.1, 0.28]]) addGroundDecal('mud', x, z, size, rot, { y: 0.08, alpha: a, tint: 'rust' });
   // ---------------------------------------------------------------- dark glazed stalls along the wall's foot

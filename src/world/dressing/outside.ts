@@ -1,3 +1,4 @@
+import { POCKET_T } from '../city/plan';
 import { BED_WRECKS, ENTRY_CONES, GJB_EAST, ORR, orrPoint } from '../layout';
 import type { Stage } from './stage';
 
@@ -112,6 +113,10 @@ export function ringRoad(s: Stage): void {
   jam(gt - 14, gt + 34, -1, 0.95); jam(gt - 62, gt - 30, -1, 0.92); jam(gt + 34, gt + 58, -1, 0.92); jam(gt - 50, gt + 50, 1, 0.6);
   // what they left between the cars
   for (const dt of [-46, -38, -18, -8, 9, 20, 38, 50]) { const [x, z] = at(gt + dt, -lane[1] + s.span(-2, 2)); s.belongings(x, z, 3.2, 5); if (s.R() < 0.4) s.body('sheet', x + 1.2, z - 1, s.turn()); }
+  // the police lines at both ends of the closed stretch (what stops people is in city/pocket.ts)
+  for (const [t, o, y] of [[POCKET_T.west + 2.6, -24.6, 0.1], [POCKET_T.west + 2.9, -22.3, -0.14], [POCKET_T.west + 3.4, -19.6, 0.3], [POCKET_T.west + 9.2, -4.4, 0.2], [POCKET_T.west + 9.6, -7.4, -0.1], [POCKET_T.west + 4.4, 1.2, 0.05], [POCKET_T.east - 3.6, -24.9, 0.06], [POCKET_T.east - 3.9, -19.4, -0.2], [POCKET_T.east - 7.4, -9.6, 0.12], [POCKET_T.east - 7.8, -5.2, -0.1], [POCKET_T.east - 3.0, 4.6, 0.1], [POCKET_T.east - 3.2, 8.4, -0.12]]) { const [x, z] = at(t, o); s.put('police_barrier', x, z, dy + y); }
+  for (const [t, o] of [[POCKET_T.west + 4.2, -15.6], [POCKET_T.east - 2.4, -15.2]]) { const [x, z] = at(t, o); s.put('tyre', x, z, s.turn()); s.put('tyre', x + 0.05, z, s.turn(), { y: 0.2, solid: false }); s.belongings(x, z, 2.6, 5); }
+  for (const [x, z, y] of [[-195.4, -80.6, 0.08], [-192.2, -80.9, -0.06], [-188.6, -80.4, 0.12], [-194.8, -138.9, -0.1], [-188.4, -138.4, 0.14]]) s.put('police_barrier', x, z, y);
   // a white car left on the verge across the service road (satellite 2026)
   { const [x, z] = at(134, -16.3); s.veh('car', x, z, dy, { color: 0xe9e9e6, margin: 0.02 }); }
   // the forecourt mouth

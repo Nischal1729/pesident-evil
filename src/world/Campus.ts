@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import osmJson from './data/osm.json';
 import { buildPowerLines } from './powerline';
 import { StaticCollision } from '../sim/Collision';
 import { addLedges, addLedgesAt, extrudeBuilding, GeoBuffer, roofClutter } from './buildings';
@@ -8,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
   BE_WING, bePt,
 } from './layout';
@@ -23,11 +22,16 @@ import { buildGroundCover } from './surfaces/scatter';
 import { bakeSiteMap } from './surfaces/site';
 import { liftY } from './terrain';
 import { drawSigns, type SignUVs } from './signs';
-import { TreeSystem, type TreeSpecies } from './trees';
+import { CROWN, TreeSystem, type TreeSpecies } from './trees';
 import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
-import { BACK_HOUSES, buildBackGate } from './backGate';
+import { buildBackGate } from './backGate';
+import { buildCity, cityTrees } from './city/city';
+import { streetWires } from './city/wires';
+import { CITY, citySoil } from './city/ground';
+import { POCKET_T } from './city/plan';
 import { buildHostel } from './hostel';
+import { moundAt, moundPoly } from './hostelGarden';
 import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
@@ -36,13 +40,6 @@ import { buildSouthHall } from './gjb/southhall';
 import { buildBENorth } from './beNorth';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
-
-const osm = osmJson as unknown;
-
-interface OsmData {
-  buildings: { id: number; levels: number; seed: number; pts: V2[] }[];
-  roads: { kind: string; name: string; width: number; pts: V2[]; layer: number; bridge: boolean }[];
-}
 
 const GX = MAIN_GATE_X;
 /** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−145.7). */
@@ -121,25 +118,25 @@ export class CampusBuilder {
     let t = performance.now();
     const lap = (k: string) => { const n = performance.now(); this.timings[k] = Math.round(n - t); t = n; };
     this.kit = new WorldKit(this.group, this.collision, this.tex);
-    this.kit.addTree = (sp, x, z, s, collide = true, tint) => this.addTree(sp, x, z, s, collide, tint);
+    this.kit.addTree = (sp, x, z, s, collide = true, tint) => this.addTree(sp, x, z, s, collide, tint, true);
     const bSigns = BUILDINGS.filter((b) => b.sign).map((b) => ({ id: b.id, text: b.sign!.text, sub: b.sign!.sub, color: b.sign!.color ?? '#1f2b45' }));
     this.signs = drawSigns(this.kit.atlas, bSigns);
     lap('signs');
     this.buildGround(); lap('ground');
     this.buildRoads(); lap('roads');
-    this.buildORR(); lap('orr');
     this.buildBuildings(); lap('buildings');
     this.buildWalls(); lap('walls');
     buildLandmarksAll(this.kit, this.signs, this.gates); lap('landmarks');
     buildGJBC(this.kit, this.signs); lap('gjbc');
     buildLandscape(this.kit); lap('landscape');
+    this.group.add(buildCity(this.kit)); lap('city');
     this.buildLamps(); lap('lamps');
     this.placeTrees(); lap('treePlacement');
     this.bakeSite(); lap('site');
     placeAftermath();
     const stains = this.tex.stains && buildStains(this.tex.stains);
     if (stains) this.group.add(stains);
-    this.group.add(buildPowerLines(this.kit));
+    this.group.add(buildPowerLines(this.kit, streetWires));
     this.kit.flush(); lap('flush');
     if (import.meta.env.DEV) this.group.userData.crowns = this.trees.crowns(); // tools/test/treewall.mjs
     this.group.add(this.trees.build({ viewDistance: this.quality.viewDistance })); lap('trees');
@@ -150,8 +147,8 @@ export class CampusBuilder {
   private buildGround(): void {
     const t = this.tex;
     // outside: red Bengaluru earth
-    const soilMat = groundMaterial('soil', { color: 0xd8c8b8, soil: t.soil });
-    const size = 1600;
+    const soilMat = groundMaterial('soil', { color: 0xd8c8b8, soil: t.soil, city: citySoil() });
+    const size = 2400;
     const soilGeo = new THREE.PlaneGeometry(size, size, 1, 1).rotateX(-Math.PI / 2);
     const uv = soilGeo.attributes.uv as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * size / 5, uv.getY(i) * size / 5);
@@ -176,6 +173,7 @@ export class CampusBuilder {
     const grassMat = off(groundMaterial('lawn'), -2);
     const concMat = off(groundMaterial('slab'), -2);
     const concOver = off(groundMaterial('slab', { color: new THREE.Color(1.22, 1.13, 0.99), bare: 0.85 }), -6); // poured over the road: sandy, unwashed
+    const concBare = off(groundMaterial('slab', { color: new THREE.Color(1.16, 1.15, 1.12), bare: 0.95 }), -2); // yards of the hostels (2026): one grey surface, dusty
     const paver2 = off(groundMaterial('interlock', { color: 0xf2e6d6 }), -2);
     const pinkMat = off(groundMaterial('interlock', { color: new THREE.Color(1.75, 1.5, 1.42) }), -2); // small pinkish pavers, dusty
     const blockMat = off(groundMaterial('interlock', { color: new THREE.Color(1.5, 1.72, 1.98) }), -4); // grey concrete blocks
@@ -183,6 +181,7 @@ export class CampusBuilder {
     const greyMat = off(groundMaterial('grey'), -3);
     const buffMat = off(groundMaterial('grey', { color: new THREE.Color(1.5, 1.42, 1.28) }), -3);
     const dugMat = off(groundMaterial('soil', { color: new THREE.Color(1.5, 1.72, 1.9), soil: t.soil, bare: 0.8 }), -2);
+    const redMat = off(groundMaterial('soil', { color: new THREE.Color(1.22, 0.98, 0.86), soil: t.soil, bare: 0.62 }), -2); // the hostel's flower beds
     const marbleMat = off(groundMaterial('marble'), -2);
     const bufs = new Map<string, { buf: GeoBuffer; mat: THREE.Material }>();
     const get = (k: string, mat: THREE.Material) => { let e = bufs.get(k); if (!e) bufs.set(k, (e = { buf: new GeoBuffer(), mat })); return e.buf; };
@@ -193,6 +192,7 @@ export class CampusBuilder {
         case 'lawn': get('lawn', grassMat).flatPoly(a.poly, a.y ?? 0.045, undefined, 3.5); this.lawnPolys.push(a.poly); break;
         case 'concrete':
           if (a.over) get('concOver', concOver).flatPoly(a.poly, 0.075, undefined, 4);
+          else if (a.bare) get('concBare', concBare).flatPoly(a.poly, 0.04, undefined, 4);
           else get('conc', concMat).flatPoly(a.poly, 0.04, undefined, 4);
           break;
         case 'granite': this.kit.buf('polished', polyCentroid(a.poly)[0], polyCentroid(a.poly)[1]).flatPoly(a.poly, 0.045, col('#aeafab'), 2); break;
@@ -201,6 +201,7 @@ export class CampusBuilder {
         case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
         case 'soil': get('soil', dugMat).flatPoly(a.poly, 0.04, undefined, 4); break;
+        case 'redsoil': moundPoly(get('redsoil', redMat), a, 4); break;
         case 'pinkpaver': get('pink', pinkMat).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
         default: get('paver', paver2).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
@@ -235,7 +236,7 @@ export class CampusBuilder {
     }
     for (const a of AREAS) edges.push({ pts: a.poly, closed: true, half: 0.25, k: 0.6 });
     const B = CAMPUS_BOUNDS, raised = AREAS.filter((a) => a.y);
-    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: (x, z) => liftY(x, z) + (raised.find((a) => pointInPoly(x, z, a.poly))?.y ?? 0) });
+    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: (x, z) => liftY(x, z) + (raised.find((a) => pointInPoly(x, z, a.poly))?.y ?? 0) + moundAt(raised.find((a) => a.mound && pointInPoly(x, z, a.poly)), x, z) });
     for (const m of buildGroundCover()) this.group.add(m);
   }
 
@@ -281,17 +282,6 @@ export class CampusBuilder {
         flush();
       }
     });
-    // OSM neighbourhood roads (context), excluding those inside campus and the ORR (authored separately)
-    for (const r of (osm as OsmData).roads) {
-      if (r.kind === 'trunk' || r.kind === 'trunk_link' || r.bridge) continue;
-      const inside = r.pts.filter(([x, z]) => pointInPoly(x, z, CAMPUS_GROUND)).length;
-      if (inside > r.pts.length * 0.3) continue;
-      const nearOrr = r.pts.every(([x, z]) => Math.abs((x - ORR.origin[0]) * ORR_NORMAL[0] + (z - ORR.origin[1]) * ORR_NORMAL[1]) < 30);
-      if (nearOrr) continue;
-      const c = polyCentroid(r.pts);
-      const strip = addStrip(asphalt.get('road', c[0], c[1]), r.pts, r.width, 0.05, r.width, true);
-      this.roadPolys.push(strip);
-    }
     asphalt.build(this.group, () => asphaltMat, { cast: false, receive: true });
   }
 
@@ -321,78 +311,9 @@ export class CampusBuilder {
   }
 
   // -----------------------------------------------------------------------------------------------
-  private buildORR(): void {
-    const asphaltMat = groundMaterial('asphalt', { lanes: 3, color: 0xe8e8ea });
-    asphaltMat.polygonOffset = true; asphaltMat.polygonOffsetFactor = -4; asphaltMat.polygonOffsetUnits = -4;
-    const t0 = -430, t1 = 330;
-    const line = (off: number): V2[] => { const pts: V2[] = []; for (let t = t0; t <= t1; t += 40) pts.push(orrPoint(t, off)); return pts; };
-    const buf = new GeoBuffer();
-    const halfMain = (ORR.width - ORR.median) / 2;
-    const off1 = ORR.median / 2 + halfMain / 2;
-    for (const off of [off1, -off1]) this.roadPolys.push(addStrip(buf, line(off), halfMain, 0.06, halfMain, true));
-    for (const off of [ORR.serviceOffset, -ORR.serviceOffset]) this.roadPolys.push(addStrip(buf, line(off), ORR.serviceWidth, 0.06, ORR.serviceWidth, true));
-    const road = new THREE.Mesh(buf.toGeometry(), asphaltMat);
-    road.receiveShadow = true;
-    road.matrixAutoUpdate = false; road.updateMatrix();
-    this.group.add(road);
-
-    const white = col('#eeeeea'), yellow = col('#e0b020'), conc = col('#b8b4ac');
-    const marks = this.kit;
-    const rot = Math.atan2(-ORR.dir[1], ORR.dir[0]);
-    for (let t = t0; t < t1; t += 9) {
-      for (const lane of [1, 2]) for (const s of [1, -1]) {
-        const off = s * (ORR.median / 2 + (halfMain / 3) * lane);
-        const p = orrPoint(t, off);
-        marks.box('dark', p[0], 0.075, p[1], 3, 0.01, 0.15, rot, white, 0);
-      }
-    }
-    for (const s of [1, -1]) {
-      for (let t = t0; t < t1; t += 95) {
-        const a = orrPoint(t, s * (ORR.median / 2 + 0.3)), b = orrPoint(Math.min(t1, t + 95), s * (ORR.median / 2 + 0.3));
-        marks.segBox('dark', a, b, 0.07, 0.08, 0.15, yellow, 0, 0, 0);
-      }
-    }
-    const metro = this.kit;
-    for (let t = t0; t < t1; t += 20) {
-      const p = orrPoint(t + 10, 0);
-      metro.box('concrete', p[0], 0.5, p[1], 20, 1.0, 0.6, rot, conc, 0.5);
-    }
-    const r = rng(77);
-    for (let t = t0 + 10; t < t1; t += 28) {
-      const p = orrPoint(t, 0);
-      metro.buf('concrete', p[0], p[1]).cylinder(p[0], 0, p[1], 0.95, 10.5, 12, conc, false);
-      metro.box('concrete', p[0], 11.2, p[1], 2.4, 1.5, 7.5, rot + Math.PI / 2, conc, 0.5);
-      this.collision.addCircle(p[0], p[1], 1.0, 12, 'concrete', 'pier');
-      if (t < 150 && r() > 0.25) {
-        const q = orrPoint(t + 14, 0);
-        metro.box('concrete', q[0], 12.9, q[1], 27.4, 1.9, 8.5, rot, conc, 0.5);
-      }
-    }
-    // green construction mesh barriers along the service road (Namma Metro works)
-    const green = col('#2f8a4a'), steel = col('#777777');
-    for (let t = -150; t < 260; t += 3) {
-      if (r() < 0.12 || (t > 52 && t < 178)) continue; // none by the main gate any more (March 2026 walk 0:20-0:27)
-      const p = orrPoint(t, ORR.serviceOffset + ORR.serviceWidth / 2 + 1.2);
-      metro.box('dark', p[0], 1.0, p[1], 2.8, 1.8, 0.04, rot, green, 0.5);
-      metro.box('metal', p[0], 0.95, p[1], 0.06, 1.9, 0.06, rot, steel, 0.5);
-    }
-    for (let t = -300; t < 280; t += 13) {
-      for (const s of [1, -1]) {
-        if (r() < 0.25) continue;
-        const off = s * (ORR.width / 2 + (Math.abs(ORR.serviceOffset) - ORR.width / 2) / 2 + (r() - 0.5));
-        const p = orrPoint(t + r() * 5, off);
-        const sp: TreeSpecies = r() < 0.6 ? 'rain' : r() < 0.5 ? 'gulmohar' : 'copperpod';
-        this.addTree(sp, p[0], p[1], 0.85 + r() * 0.35);
-      }
-    }
-  }
-
-  // -----------------------------------------------------------------------------------------------
   private buildBuildings(): void {
     const t = this.tex;
     const facades = new Chunked({ facade: true });
-    const houseFacades = new Chunked({ facade: true, color: true }, 256);
-    const houseRoofs = new Chunked({}, 256);
     const roofs = new Chunked({});
     const soffits = new Chunked({});
     const cabins = new Chunked({ color: true }, 256);
@@ -457,30 +378,6 @@ export class CampusBuilder {
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)
     // (the MRD atrium skylight lantern, MRD_DRUM, sits on the atrium roof and is built with the interior in mrd.ts)
 
-    // OSM neighbourhood houses (colourful apartment blocks beyond the walls)
-    const palette = ['#f2f2ee', '#e9d38c', '#5fc18e', '#9ccfe0', '#e39a7e', '#f4c7c3', '#fbfaf5', '#f5e3bd', '#dccbe9', '#f4efe2', '#e4e4e4', '#b9dcc4'].map((h) => new THREE.Color(h));
-    const orrDist = (x: number, z: number) => Math.abs((x - ORR.origin[0]) * ORR_NORMAL[0] + (z - ORR.origin[1]) * ORR_NORMAL[1]);
-    for (const h0 of (osm as OsmData).buildings) {
-      if (h0.id === 199314274) continue; // the lab complex by the back gate: backGate.ts
-      const fix = BACK_HOUSES[h0.id], h = fix?.move ? { ...h0, pts: h0.pts.map(([x, z]): V2 => [x + fix.move![0], z + fix.move![1]]) } : h0;
-      const c = polyCentroid(h.pts);
-      if (pointInPoly(c[0], c[1], CAMPUS_GROUND)) continue;
-      if (h.pts.some(([x, z]) => orrDist(x, z) < Math.abs(ORR.serviceOffset) + ORR.serviceWidth / 2 + 2)) continue;
-      if (h.pts.some(([x, z]) => pointInPoly(x, z, CAMPUS_GROUND))) continue;
-      // keep the gate forecourt clear
-      if (c[0] > GX - 2 && c[0] < 222 && c[1] > -152 && c[1] < -118) continue;
-      const floorH = 3.1;
-      const levels = fix?.levels ?? h.levels;
-      // collision for every house (quality-independent sim); visuals only within the view distance
-      this.collision.addPolygon(h.pts, floorH * levels + 0.9, 'concrete', 'house');
-      const dist = Math.hypot(c[0] - 50, c[1] + 40);
-      if (dist > this.quality.viewDistance * 0.9) continue;
-      const r = rng(h.seed);
-      const pick = palette[Math.floor(r() * palette.length)], color = fix ? new THREE.Color(fix.color) : pick;
-      extrudeBuilding(h.pts, { base: 0, height: floorH * levels, floorH, floors: levels, seed: h.seed % 997, parapet: 0.9, color }, houseFacades.get('house', c[0], c[1]), houseRoofs.get('roofHouse', c[0], c[1]));
-      if (levels >= 2 && r() < 0.8) roofClutter(h.pts, floorH * levels, h.seed, { tanks: 1 + Math.floor(r() * 2) }, tanks, solar, cabins.get('cabin', c[0], c[1]), color.clone().multiplyScalar(0.95));
-    }
-
     const styleMats = new Map<string, THREE.Material>();
     const matFor = (key: string): THREE.Material => {
       let m = styleMats.get(key);
@@ -488,11 +385,9 @@ export class CampusBuilder {
       return m;
     };
     facades.build(this.group, matFor, { cast: true, receive: true });
-    houseFacades.build(this.group, matFor, { cast: true, receive: true });
     const roofMat = roofMaterial(t.concrete);
     const skylightMat = new THREE.MeshStandardMaterial({ color: 0x2a3d4f, roughness: 0.1, metalness: 0.8 });
     roofs.build(this.group, (k) => (k === 'skylight' ? skylightMat : roofMat), { cast: true, receive: true });
-    houseRoofs.build(this.group, () => roofMat, { cast: true, receive: true });
     const soffitMats: Record<string, THREE.Material> = {
       wood: pbrMaterial(t.plaster, { color: 0x6b4a36, roughness: 0.6, normalScale: 0.2 }),
       red: pbrMaterial(t.plaster, { color: 0x7e4a34, roughness: 0.6, normalScale: 0.2 }),
@@ -658,6 +553,19 @@ export class CampusBuilder {
       place(p[0], p[1], ORR_NORMAL[0], ORR_NORMAL[1]);
     }
     for (const [x, z, dx, dz] of YARD_LAMPS) place(x, z, dx, dz);
+    for (const [x, z, dx, dz, floor = 0] of NIGHT_LIGHTS) {
+      const y = floor + 4.7, hit = this.collision.raycast(x, y, z, -dx, 0, -dz, 2.6);
+      if (!hit) { if (!floor) place(x, z, dx, dz); continue; }
+      // a flood lamp on a short bracket, turned with the wall it hangs on
+      const n = Math.hypot(hit.nx, hit.nz) || 1, nx = hit.nx / n, nz = hit.nz / n, wx = hit.x, wz = hit.z, yaw = Math.atan2(-nz, nx);
+      const b = this.kit.buf('metal', wx, wz), at = (d: number): [number, number] => [wx + nx * d, wz + nz * d];
+      b.box(at(0.03)[0], y, at(0.03)[1], 0.06, 0.26, 0.18, yaw, pole);
+      b.beam([at(0.05)[0], y + 0.04, at(0.05)[1]], [at(0.5)[0], y + 0.16, at(0.5)[1]], 0.045, 0.045, pole);
+      b.box(at(0.62)[0], y + 0.15, at(0.62)[1], 0.34, 0.09, 0.42, yaw, pole);
+      this.kit.box('emissive', at(0.62)[0], y + 0.095, at(0.62)[1], 0.28, 0.02, 0.34, yaw, col('#ffffff'));
+      const p = new THREE.Vector3(at(0.75)[0], y, at(0.75)[1]);
+      this.lamps.push({ pos: p }); pools.push(p);
+    }
     for (const p of this.kit.lampPoints) { this.lamps.push({ pos: p.clone() }); pools.push(p.clone()); }
     // lamp pools: baked into a world light map that every lit world material samples at night (materials.ts)
     setLampLights(pools);
@@ -668,8 +576,9 @@ export class CampusBuilder {
    * Tree: collision is always added (identical sim / nav at every quality level); only the visual instance is
    * thinned by `quality.treeDensity` (deterministic).
    */
-  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true, tint?: THREE.Color): void { // collision and thinning follow `sp`
+  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true, tint?: THREE.Color, planted = false): void { // collision and thinning follow `sp`
     if (this.crownInBe(x, z, scale)) return;
+    scale = this.fitCrown(sp, x, z, scale, planted); if (!scale) return;
     if (collide) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree');
     const keep = sp === 'palm' || sp === 'cloud' || sp === 'frangipani' || sp === 'sapling' || sp === 'maroon' || sp === 'ficus';
     if (!keep && hash2(x * 3.1, z * 2.7) > this.quality.treeDensity) return; // visual thinning only
@@ -677,6 +586,18 @@ export class CampusBuilder {
     const h = hash2(z * 1.9, x * 5.3);
     const look: TreeSpecies = sp === 'copperpod' && h < 0.5 ? 'neem' : sp === 'rain' && h < 0.14 ? 'neem' : sp === 'sapling' && h < 0.4 ? 'champa' : sp === 'palm' && h < 0.3 ? 'royalpalm' : sp;
     this.trees.add(look, x, z, look === 'champa' ? scale * 1.1 : scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z), tint);
+  }
+
+  /** A crown grows no more than 0.9 m into a building: smaller beside a wall, and none where less than half would be left (0). */
+  private fitCrown(sp: TreeSpecies, x: number, z: number, scale: number, planted: boolean): number {
+    let d = Infinity;
+    for (const b of BUILDINGS) {
+      if ((b.top ?? b.floors * (b.floorH ?? 3.2)) < 4) continue;
+      const P = b.poly, e = Math.min(...P.map((p, i) => { const q = P[(i + 1) % P.length]; return distToSegment(x, z, p[0], p[1], q[0], q[1]); }));
+      d = Math.min(d, pointInPoly(x, z, P) ? -e : e);
+    }
+    const fit = (d + 0.9) / (CROWN[sp][0] * 1.05);
+    return fit >= scale ? scale : fit >= scale * 0.5 ? fit : planted && d > 0 ? scale * 0.5 : 0;
   }
 
   /** BE is the one block with rooms behind its outer walls on every floor: no crown may reach through them. */
@@ -734,7 +655,7 @@ export class CampusBuilder {
       };
       for (const r2 of ROADS) mark(r2.pts, r2.width / 2 + 1.2);
       for (const p of PATHS) mark(p.pts, p.width / 2 + 0.6);
-      for (const r of (osm as OsmData).roads) if (!(r.kind === 'trunk' || r.kind === 'trunk_link' || r.bridge)) mark(r.pts, r.width / 2 + 0.5);
+      for (const r of CITY.roads) if (Math.abs(r[2]) < 4500) mark(Array.from({ length: (r.length - 2) / 2 }, (_, i): V2 => [r[2 + i * 2] / 10, r[3 + i * 2] / 10]), r[0] / 20 + 0.5);
       for (const off of [ORR.serviceOffset, -ORR.serviceOffset]) mark([orrPoint(-430, off), orrPoint(330, off)], ORR.serviceWidth / 2 + 0.5);
       for (const s of [1, -1]) mark([orrPoint(-430, s * (ORR.median / 2 + (ORR.width - ORR.median) / 4)), orrPoint(330, s * (ORR.median / 2 + (ORR.width - ORR.median) / 4))], (ORR.width - ORR.median) / 4 + 0.5);
       this.clearRaster = { minX, minZ, w, h, d };
@@ -827,7 +748,7 @@ export class CampusBuilder {
     // (the Open Air Theatre plants its own terrace / planter rain trees in oat.ts; its tiers stay clear)
     // remaining lawns
     for (const a of AREAS) {
-      if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'frangipani_garden_n', 'frangipani_garden_w', 'frangipani_garden_e', 'garden_bed_n', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '')) continue;
+      if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'frangipani_garden_n', 'frangipani_garden_w', 'frangipani_garden_e', 'garden_bed_n', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '') || a.id?.startsWith('hy_')) continue;
       for (const [x, z] of scatterInPolygon(a.poly, 6, 7, 100 + (a.id?.length ?? 3), (x, z) => !this.clearForTree(x, z, 1.5) || Math.hypot(x - GLOBE_POS[0], z - GLOBE_POS[1]) < 9)) this.addTree(r() < 0.5 ? 'rain' : 'copperpod', x, z, 0.75 + r() * 0.35);
     }
     // campus edges: trees inside the stone boundary walls (not along the ORR stretch by the gate)
@@ -852,16 +773,10 @@ export class CampusBuilder {
         }
       }
     }
-    // neighbourhood greenery: sparse trees in gaps outside the campus
-    const species: TreeSpecies[] = ['rain', 'rain', 'gulmohar', 'copperpod', 'ashoka'];
-    for (let i = 0; i < 200; i++) {
-      const x = -220 + r() * 520, z = -330 + r() * 560;
-      if (pointInPoly(x, z, CAMPUS_GROUND)) continue;
-      if (!this.clearForTree(x, z, 2.5)) continue;
-      const nearOrr = Math.abs((x - ORR.origin[0]) * ORR_NORMAL[0] + (z - ORR.origin[1]) * ORR_NORMAL[1]);
-      if (nearOrr < Math.abs(ORR.serviceOffset) + 6) continue;
-      this.addTree(species[Math.floor(r() * 5)], x, z, 0.7 + r() * 0.5);
-    }
+    // the neighbourhood's trees stand where the packer put them; no trunks to run into out there
+    // (but in front of the gate, where people walk between them)
+    const verge = (x: number, z: number) => { const t = (x - ORR.origin[0]) * ORR.dir[0] + (z - ORR.origin[1]) * ORR.dir[1], o = (x - ORR.origin[0]) * ORR.dir[1] - (z - ORR.origin[1]) * ORR.dir[0]; return t > POCKET_T.west && t < POCKET_T.east && o > -28 && o < POCKET_T.north; };
+    this.trees.addMany(cityTrees().filter(([sp, x, z, scale]) => { const v = verge(x, z); if (v) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree'); return v || hash2(x * 3.1, z * 2.7) <= this.quality.treeDensity; }).map(([sp, x, z, scale]) => ({ sp, x, z, scale, rot: hash2(x, z) * Math.PI * 2, y: 0 })));
     void polyBounds; void CAMPUS_BOUNDS;
   }
 }

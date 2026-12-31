@@ -90,7 +90,7 @@ void main() {
   for ( int i = 0; i < 4; i++ ) { // four sub-positions: soft edges, less aliasing on the 1 m grid
     vec3 p = v.xyz + vec3( i == 0 || i == 3 ? 0.28 : -0.28, i < 2 ? 0.2 : -0.2, i == 1 || i == 3 ? 0.28 : -0.28 );
     vec4 s = uM * vec4( p, 1.0 );
-    vis += s.w > 0.05 ? textureLod( tD, vec3( s.xy / s.w, s.z / s.w - 0.0006 ), 0.0 ) : ( uP.z > 0.5 && d2 < 4.0 ? 1.0 : 0.0 );
+    vis += s.w > 0.05 ? textureLod( tD, vec3( s.xy / s.w, s.z / s.w - 0.0006 ), 0.0 ) : ( uP.z > 0.5 && d2 < 4.0 && d.y > -0.35 ? 1.0 : 0.0 ); // nothing through the slab above it
   }
   float cut = clamp( 1.0 - d2 / ( vA.x * vA.x ), 0.0, 1.0 ), up = clamp( n.y, 0.0, 1.0 );
   float cone = uP.z > 0.5 ? mix( 0.35, 0.06, vA.w ) + mix( 0.65, 0.94, vA.w ) * pow( up, vA.z ) : pow( up, 1.1 );

@@ -15,7 +15,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: 
   if (html !== undefined) e.innerHTML = html;
   return e;
 };
-const MK_ORDER: Record<string, number> = { down: 0, main: 1, item: 2, opt: 3 };
+const MK_ORDER: Record<string, number> = { down: 0, main: 1, 'main more': 1.5, item: 2, opt: 3 };
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Set only what changed: the HUD runs every frame, the DOM should not. */
 const set = (e: HTMLElement, html: string): void => { const q = e as HTMLElement & { _h?: string }; if (q._h !== html) { q._h = html; e.innerHTML = html; } };
@@ -97,6 +97,11 @@ export class Hud {
   private offs: (() => void)[] = [];
 
   constructor(parent: HTMLElement) {
+    // drawn for a window of 1440 x 860: smaller in a small one, so that nothing runs into anything, larger on a big screen
+    const fit = () => { this.root.style.setProperty('zoom', String(Math.round(Math.max(0.66, Math.min(1.5, innerWidth / 1440, innerHeight / 860)) * 100) / 100)); };
+    fit();
+    addEventListener('resize', fit);
+    this.offs.push(() => removeEventListener('resize', fit));
     this.root.append(
       this.vignette, this.damageLayer, this.markers, this.plates, this.tracker, this.msgs, this.banner, this.cross, this.hitmark, this.reload, this.chain,
       this.prompt, this.bossBar, this.rule, this.down, this.popups, this.squad, this.fps, this.sub, this.paper, this.card,
@@ -404,7 +409,11 @@ export class Hud {
   /** Objective markers: over the place when in view, on the edge of the screen when not. */
   private updateMarkers(world: World, p: Survivor, cam: THREE.PerspectiveCamera): void {
     const list: { at: V3; kind: string; label: string }[] = [];
-    for (const o of world.shared.objectives) if (!o.done) for (const m of o.markers ?? []) list.push({ at: m, kind: o.optional ? 'opt' : 'main', label: '' });
+    let first = true;
+    for (const o of world.shared.objectives) if (!o.done) {
+      for (const m of o.markers ?? []) list.push({ at: m, kind: o.optional ? 'opt' : first ? 'main' : 'main more', label: '' });
+      if (!o.optional && o.markers?.length) first = false;
+    }
     for (const id in world.shared.things) { const t = world.shared.things[id]; if (t.marker && t.state === 'ready') list.push({ at: t.pos, kind: 'item', label: '' }); }
     for (const s of world.survivors) if (s !== p && s.alive && s.downed) list.push({ at: [s.pos.x, s.pos.y - 0.6, s.pos.z], kind: 'down', label: s.name.split(' ')[0] });
     if (p.downed) list.length = 0;
@@ -441,14 +450,14 @@ export class Hud {
       if (m.dist.textContent !== txt) m.dist.textContent = txt;
       let px = ((x + 1) / 2) * W, py = ((1 - y) / 2) * H;
       // not over the task list, and those on the edge of the screen stand one under the other
-      const inPanel = px < this.panel[0] && py < this.panel[1];
+      const inPanel = px < this.panel[0] && py < this.panel[1], low = py > H - 272 && (px < 350 || px > W - 250), map = px > W - 250 && py < 250;
       if (off) {
-        if (inPanel) py = this.panel[1];
+        if (inPanel) py = this.panel[1]; else if (low) py = H - 290; else if (map) py = 262;
         for (let i = 0; i < placed.length; i += 2) if (Math.abs(placed[i] - px) < 56 && Math.abs(placed[i + 1] - py) < 36) { py = placed[i + 1] + 38; i = -2; }
         placed.push(px, py);
       }
       m.root.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
-      m.root.style.opacity = `${!off && (inPanel || Math.hypot(x, y) < 0.12) ? 0.35 : 1}`; // never over the crosshair
+      m.root.style.opacity = `${!off && (inPanel || low || map || Math.hypot(x, y) < 0.12) ? 0.35 : 1}`; // never over the crosshair
       show(m.root, true);
     }
     for (let i = n; i < this.markerEls.length; i++) show(this.markerEls[i].root, false);
