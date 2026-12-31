@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
   BE_WING, bePt,
 } from './layout';
@@ -553,6 +553,19 @@ export class CampusBuilder {
       place(p[0], p[1], ORR_NORMAL[0], ORR_NORMAL[1]);
     }
     for (const [x, z, dx, dz] of YARD_LAMPS) place(x, z, dx, dz);
+    for (const [x, z, dx, dz, floor = 0] of NIGHT_LIGHTS) {
+      const y = floor + 4.7, hit = this.collision.raycast(x, y, z, -dx, 0, -dz, 2.6);
+      if (!hit) { if (!floor) place(x, z, dx, dz); continue; }
+      // a flood lamp on a short bracket, turned with the wall it hangs on
+      const n = Math.hypot(hit.nx, hit.nz) || 1, nx = hit.nx / n, nz = hit.nz / n, wx = hit.x, wz = hit.z, yaw = Math.atan2(-nz, nx);
+      const b = this.kit.buf('metal', wx, wz), at = (d: number): [number, number] => [wx + nx * d, wz + nz * d];
+      b.box(at(0.03)[0], y, at(0.03)[1], 0.06, 0.26, 0.18, yaw, pole);
+      b.beam([at(0.05)[0], y + 0.04, at(0.05)[1]], [at(0.5)[0], y + 0.16, at(0.5)[1]], 0.045, 0.045, pole);
+      b.box(at(0.62)[0], y + 0.15, at(0.62)[1], 0.34, 0.09, 0.42, yaw, pole);
+      this.kit.box('emissive', at(0.62)[0], y + 0.095, at(0.62)[1], 0.28, 0.02, 0.34, yaw, col('#ffffff'));
+      const p = new THREE.Vector3(at(0.75)[0], y, at(0.75)[1]);
+      this.lamps.push({ pos: p }); pools.push(p);
+    }
     for (const p of this.kit.lampPoints) { this.lamps.push({ pos: p.clone() }); pools.push(p.clone()); }
     // lamp pools: baked into a world light map that every lit world material samples at night (materials.ts)
     setLampLights(pools);
