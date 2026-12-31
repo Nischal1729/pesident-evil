@@ -145,7 +145,7 @@ export class Boss {
         this.kneeling = true;
         this.kneelT = 22;
         this.setRule(null);
-        this.act(b, 'stagger', 24);
+        this.act(b, 'kneel', 24);
         w.events.emit('special', { id: b.id, type: 'proctor', act: 'kneel', position: b.pos.clone() });
         this.onKneel?.(false);
         return;

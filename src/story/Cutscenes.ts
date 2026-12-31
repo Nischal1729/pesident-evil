@@ -161,7 +161,7 @@ export class Cutscenes {
       if (!body) return null;
       const z = { type: 'walker', variant: 37 + k * 13 } as Zombie;
       skin = lib.skinForZombie(z, body);
-      height = body.female ? 1.64 : 1.75;
+      height = c.body === 'z_proctor' ? 2.33 : c.body === 'z_riot' ? 1.84 : body.female ? 1.64 : 1.75;
       const inf = c.infected ?? 0;
       skin.infection = inf;
       if (inf < 0.3) { skin.blood = skin.wound = skin.eyes = skin.grime = 0; skin.skin.set(SKINS[k % SKINS.length]); }

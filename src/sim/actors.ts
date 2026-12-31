@@ -5,7 +5,7 @@ import type { WeaponDef, WeaponId, WeaponSlot } from './weapons';
 export type ActorKind = 'player' | 'npc' | 'zombie';
 export type ZombieType = 'walker' | 'runner' | 'brute' | 'crawler' | 'spitter' | 'screamer' | 'bloater' | 'riot' | 'proctor';
 /** What a zombie is doing besides walking and hitting (drives its body and its sounds). */
-export type ZombieAct = 'none' | 'idle' | 'wander' | 'eat' | 'sit' | 'rise' | 'scream' | 'spit' | 'slam' | 'charge' | 'stagger' | 'write' | 'answer';
+export type ZombieAct = 'none' | 'idle' | 'wander' | 'eat' | 'sit' | 'rise' | 'scream' | 'spit' | 'slam' | 'charge' | 'stagger' | 'write' | 'answer' | 'kneel';
 
 /** What the render layer needs to animate an actor. Plain data (networkable). */
 export interface AnimHints {
