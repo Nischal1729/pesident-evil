@@ -8,6 +8,7 @@ import type { V2 } from '../layout';
 import { injectWorldLighting } from '../materials';
 import { liftY } from '../terrain';
 import { inTheWay } from './clear';
+import { EYE, WarmLights } from './warm';
 import LABELS from './labels.json';
 import DECALS from './decals.json';
 
@@ -415,11 +416,12 @@ export class SetDresser {
     hook.onBeforeRender = (_r, _sc, cam) => {
       if (!(cam as THREE.PerspectiveCamera).isPerspectiveCamera) return;
       p.setFromMatrixPosition(cam.matrixWorld);
+      EYE.copy(p);
       if (p.distanceToSquared(last) < 1) return;
       last.copy(p);
       this.cull(p);
     };
-    this.group.add(hook);
+    this.group.add(hook, new WarmLights());
     this.group.userData.stats = { items: this.count, meshes: this.meshes.length, tris: Math.round(tris) };
     if (import.meta.env.DEV && this.kept.length) console.log(`[dressing] ${this.kept.length} kept off campaign ground:`, this.kept.join(' '));
     if (import.meta.env.DEV && this.blocked.length) console.log(`[dressing] ${this.blocked.length} blocked:`, this.blocked.join(' '));

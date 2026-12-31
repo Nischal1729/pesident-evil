@@ -1,3 +1,4 @@
+import { warmLight } from './warm';
 import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2;
@@ -75,12 +76,12 @@ export function safeRoom(s: Stage): void {
   put('bed_a', 61.9, -80.0, 0.04, { solid: false }); put('bed_b', 63.15, -80.05, -0.05, { solid: false }); put('bed_c', 64.4, -79.95, 0.03, { solid: false }); put('mat_roll', 65.4, -80.5, 1.5); put('blankets', 65.35, -79.4, 0.3);
   put('backpack', 61.15, -80.7, 0.5); put('backpack', 65.3, -81.0, 2.0); put('slippers', 62.4, -78.7, 0.2); put('slippers', 64.2, -78.75, 0.5); put('laptop', 63.7, -78.85, 0.3); put('books', 61.4, -78.75, 0.7); s.lantern(63.8, -81.2, y); s.candles(65.25, -78.65, y);
   // the table everybody eats at
-  s.lantern(67.35, -79.95, y + 0.76, y); put('plates', 67.1, -79.6, 0.2, { y: y + 0.76 }); put('carrom', 67.55, -80.05, 0.3, { y: y + 0.761, scale: 0.01, shadow: false }); put('gallon', 67.7, -80.25, 0.6, { y: y + 0.76 }); put('phones', 67.2, -80.3, 1.3, { y: y + 0.76 });
+  s.lantern(67.35, -79.95, y + 0.76, y); put('plates', 67.1, -79.6, 0.2, { y: y + 0.76 }); put('gallon', 67.7, -80.25, 0.6, { y: y + 0.76 }); put('phones', 67.2, -80.3, 1.3, { y: y + 0.76 });
   put('carrom', 60.6, -78.9, 0.2, {}); put('stool', 60.05, -78.6, 0.4);
   // stores along the stair railing
   for (const [x, z] of [[71.15, -79.0], [71.45, -78.85], [71.2, -78.72], [71.75, -79.02]]) put('watercan', x, z, s.turn(), { solid: 'round' });
   put('sacks', 72.6, -78.95, PI); put('rack_loaded', 73.85, -78.92, PI, { solid: 'box' }); put('crate', 74.75, -78.95, 0.1); put('crate', 74.78, -78.95, -0.12, { y: y + 0.26 }); put('stove', 75.5, -78.95, PI, {}); put('vessel', 75.4, -78.95, 0.5, { y: y + 0.31 }); put('lpg', 76.2, -78.85, 0.3);
-  s.d.decal('glow', 75.5, -79.3, 0, 2.2, 2.2, { y, alpha: 0.35, color: 0xff8a3a });
+  s.d.decal('glow', 75.5, -79.3, 0, 2.2, 2.2, { y, alpha: 0.2, color: 0xff8a3a }); warmLight(75.5, y + 0.6, -79.3, 2.2, 3.8, 0xff7a30, 1);
   // planning corner
   put('whiteboard', 70.3, -83.35, 0.04, { solid: { h: 1.9, l: 0.3 } }); put('stool', 69.35, -82.6, 0.4); put('cardbox', 71.45, -83.45, 0.3); put('stool', 71.1, -82.3, 2.1);
   // posters, notices
@@ -88,7 +89,8 @@ export function safeRoom(s: Stage): void {
   s.d.poster('notice_safe', 79.9, y + 1.7, -83.68, 0, 0.9);
   // light: strings from wall to wall
   for (const [x, z, a] of [[62.3, -81.9, 0.06], [68.2, -81.6, -0.08], [74.1, -81.5, 0.08], [79.6, -80.2, -0.75], [62.4, -78.3, -0.06], [68.0, -78.2, 0.06]]) s.put('stringlights', x, z, a, { y: y + 2.72 });
-  for (const [x, z] of [[62.5, -82.2], [66.4, -82.0], [70.3, -81.9], [74.4, -81.6], [78.6, -80.4]]) s.d.decal('glow', x, z, 0, 5, 3.6, { y, alpha: 0.22, color: 0xffb766 });
+  for (const [x, z] of [[62.5, -82.2], [66.4, -82.0], [70.3, -81.9], [74.4, -81.6], [78.6, -80.4]]) s.d.decal('glow', x, z, 0, 5, 3.6, { y, alpha: 0.08, color: 0xffb766 });
+  for (const [x, z] of [[62.6, -80.6], [69.4, -80.4], [76.6, -80.2]]) warmLight(x, y + 2.35, z, 15, 9.5, 0xffb070);
   // by the stair: what they push across it at night
   put('barricade_pile', 81.35, -80.4, -H - 0.1, { solid: { h: 1.2, pad: -0.15 } }); put('cricket', 81.9, -82.0, 0.3); put('lathi', 81.6, -78.9, 1.4);
   // classroom A: a small ward on the dais; B: the studio they cannibalise for parts

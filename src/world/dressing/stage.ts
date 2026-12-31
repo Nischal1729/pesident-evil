@@ -5,6 +5,7 @@ import { AREAS, ORR, ROADS, type V2 } from '../layout';
 import { liftY } from '../terrain';
 import { inTheWay } from './clear';
 import { CLOTH, type PutOpts, type SetDresser } from './kit';
+import { warmLight } from './warm';
 
 /** Places a vehicle through Props.ts (LOD, collision, overlap checks). False when there is no room. */
 export type PlaceVehicle = (name: string, x: number, z: number, yaw: number, o?: { color?: THREE.ColorRepresentation; roll?: number; pitch?: number; force?: boolean; margin?: number; y?: number }) => boolean;
@@ -101,10 +102,12 @@ export class Stage {
   /** Candles on the floor or a table, with their glow. */
   candles(x: number, z: number, y: number, floorY = y): void {
     this.put('candles', x, z, this.turn(), { y });
-    this.d.decal('glow', x, z, 0, 2.4, 2.4, { y: floorY, alpha: 0.5, color: 0xffa24d });
+    this.d.decal('glow', x, z, 0, 2.0, 2.0, { y: floorY, alpha: 0.3, color: 0xffa24d });
+    warmLight(x, y + 0.4, z, 2.6, 4.5, 0xff9a48, 1);
   }
   lantern(x: number, z: number, y: number, floorY = y): void {
     this.put('lantern', x, z, this.turn(), { y });
-    this.d.decal('glow', x, z, 0, 3.2, 3.2, { y: floorY, alpha: 0.5, color: 0xffb060 });
+    this.d.decal('glow', x, z, 0, 2.6, 2.6, { y: floorY, alpha: 0.25, color: 0xffb060 });
+    warmLight(x, y + 0.55, z, 5, 6.5, 0xffae62, 0.35);
   }
 }
