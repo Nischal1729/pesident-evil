@@ -28,6 +28,7 @@ import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
 import { BACK_HOUSES, buildBackGate } from './backGate';
 import { buildHostel } from './hostel';
+import { moundAt, moundPoly } from './hostelGarden';
 import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
@@ -183,6 +184,7 @@ export class CampusBuilder {
     const greyMat = off(groundMaterial('grey'), -3);
     const buffMat = off(groundMaterial('grey', { color: new THREE.Color(1.5, 1.42, 1.28) }), -3);
     const dugMat = off(groundMaterial('soil', { color: new THREE.Color(1.5, 1.72, 1.9), soil: t.soil, bare: 0.8 }), -2);
+    const redMat = off(groundMaterial('soil', { color: new THREE.Color(1.22, 0.98, 0.86), soil: t.soil, bare: 0.62 }), -2); // the hostel's flower beds
     const marbleMat = off(groundMaterial('marble'), -2);
     const bufs = new Map<string, { buf: GeoBuffer; mat: THREE.Material }>();
     const get = (k: string, mat: THREE.Material) => { let e = bufs.get(k); if (!e) bufs.set(k, (e = { buf: new GeoBuffer(), mat })); return e.buf; };
@@ -201,6 +203,7 @@ export class CampusBuilder {
         case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
         case 'soil': get('soil', dugMat).flatPoly(a.poly, 0.04, undefined, 4); break;
+        case 'redsoil': moundPoly(get('redsoil', redMat), a, 4); break;
         case 'pinkpaver': get('pink', pinkMat).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
         default: get('paver', paver2).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
@@ -235,7 +238,7 @@ export class CampusBuilder {
     }
     for (const a of AREAS) edges.push({ pts: a.poly, closed: true, half: 0.25, k: 0.6 });
     const B = CAMPUS_BOUNDS, raised = AREAS.filter((a) => a.y);
-    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: (x, z) => liftY(x, z) + (raised.find((a) => pointInPoly(x, z, a.poly))?.y ?? 0) });
+    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: (x, z) => liftY(x, z) + (raised.find((a) => pointInPoly(x, z, a.poly))?.y ?? 0) + moundAt(raised.find((a) => a.mound && pointInPoly(x, z, a.poly)), x, z) });
     for (const m of buildGroundCover()) this.group.add(m);
   }
 
@@ -670,6 +673,7 @@ export class CampusBuilder {
    */
   private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true, tint?: THREE.Color): void { // collision and thinning follow `sp`
     if (this.crownInBe(x, z, scale)) return;
+    scale = this.fitCrown(sp, x, z, scale); if (!scale) return;
     if (collide) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree');
     const keep = sp === 'palm' || sp === 'cloud' || sp === 'frangipani' || sp === 'sapling' || sp === 'maroon' || sp === 'ficus';
     if (!keep && hash2(x * 3.1, z * 2.7) > this.quality.treeDensity) return; // visual thinning only
@@ -677,6 +681,18 @@ export class CampusBuilder {
     const h = hash2(z * 1.9, x * 5.3);
     const look: TreeSpecies = sp === 'copperpod' && h < 0.5 ? 'neem' : sp === 'rain' && h < 0.14 ? 'neem' : sp === 'sapling' && h < 0.4 ? 'champa' : sp === 'palm' && h < 0.3 ? 'royalpalm' : sp;
     this.trees.add(look, x, z, look === 'champa' ? scale * 1.1 : scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z), tint);
+  }
+
+  /** Scale at which a broad crown just touches the walls next to it (0: no room for the tree). The MRD corner plants to measure. */
+  private fitCrown(sp: TreeSpecies, x: number, z: number, scale: number): number {
+    const R = sp === 'rain' ? 9.0 : sp === 'gulmohar' ? 6.9 : sp === 'ficus' ? 6.7 : sp === 'copperpod' || sp === 'neem' ? 4.4 : 0; if (!R) return scale;
+    let d = 1e9;
+    for (const b of BUILDINGS) {
+      if ((b.top ?? 9) < 4 || b.id.startsWith('mrd')) continue;
+      let e = 1e9; for (let i = 0; i < b.poly.length; i++) { const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length]; e = Math.min(e, distToSegment(x, z, p[0], p[1], q[0], q[1])); if (e < 0.5) break; }
+      if (e < R * scale && pointInPoly(x, z, b.poly)) return 0; d = Math.min(d, e);
+    }
+    const s = (d + 0.7) / R; return s >= scale ? scale : s < Math.min(0.34, scale * 0.5) ? 0 : s;
   }
 
   /** BE is the one block with rooms behind its outer walls on every floor: no crown may reach through them. */
@@ -820,7 +836,7 @@ export class CampusBuilder {
     // (the Open Air Theatre plants its own terrace / planter rain trees in oat.ts; its tiers stay clear)
     // remaining lawns
     for (const a of AREAS) {
-      if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'frangipani_garden_n', 'frangipani_garden_w', 'frangipani_garden_e', 'garden_bed_n', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '')) continue;
+      if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'frangipani_garden_n', 'frangipani_garden_w', 'frangipani_garden_e', 'garden_bed_n', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '') || a.id?.startsWith('hy_')) continue;
       for (const [x, z] of scatterInPolygon(a.poly, 6, 7, 100 + (a.id?.length ?? 3), (x, z) => !this.clearForTree(x, z, 1.5) || Math.hypot(x - GLOBE_POS[0], z - GLOBE_POS[1]) < 9)) this.addTree(r() < 0.5 ? 'rain' : 'copperpod', x, z, 0.75 + r() * 0.35);
     }
     // campus edges: trees inside the stone boundary walls (not along the ORR stretch by the gate)

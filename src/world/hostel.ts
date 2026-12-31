@@ -15,7 +15,7 @@ const H = HOSTEL, FH = H.fh, F1 = H.f1, PAR = H.par, C = H.c, SEED = 77;
 const DY = F1 - 2 * FH; // shader storeys: level 1 of the building is line 2 of the style
 const K = {
   white: col('#e9e7e2'), frame: col('#f4f3ef'), shade: col('#d3d1cb'), navy: col('#4c5359'), navyDark: col('#3c4349'), rail: col('#6f7173'), dark: col('#15181b'), glass: col('#0f1214'),
-  sheet: col('#dcdad4'), floor: col('#6d716f'), step: col('#4b4e50'), cab: col('#b9b7ab'), brick: col('#8a3f35'), terra: col('#a65b47'), red: col('#7a4038'), pipe: col('#c9c8c2'),
+  sheet: col('#dcdad4'), floor: col('#6d716f'), step: col('#4b4e50'), cab: col('#b9b7ab'), brick: col('#8a3f35'), rust: col('#7d5a45').multiplyScalar(1.3), purlin: col('#59626a').multiplyScalar(1.4), beam: col('#4c5359').multiplyScalar(1.4), terra: col('#a65b47'), red: col('#7a4038'), pipe: col('#c9c8c2'),
   /** undersides and columns in the shade of the galleries: bright paint, the light there is only what bounces off the terrace */
   soffit: col('#e9e7e2').multiplyScalar(1.75), inner: col('#e9e7e2').multiplyScalar(1.5),
 };
@@ -203,6 +203,7 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
 
 /** The mess: one storey on a quarter circle round the drum, blue-grey, a white sheet canopy along the whole curve. */
 function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: number, w: number, d: number, rot: number, c: THREE.Color) => void, rail: (pts: V2[], y: number, h?: number, post?: number, bars?: number, c?: THREE.Color) => void): void {
+  const pane = col('#56616a'), under = col('#a3a8ab').multiplyScalar(1.25), shadeWall = K.navyDark.clone().multiplyScalar(1.7);
   const { kit } = ctx, R = H.wallR, E = H.eaveR, PR = H.plinthR, G = 0.16;
   const at = (r: number, a: number): V2 => hostelArc(r, a, a, 0)[0], rot = (a: number) => (-a * Math.PI) / 180; // a = degrees east of north
   const nv = kit.buf('paint', C[0] + 18, C[1] - 18), wh = kit.buf('white', C[0] + 18, C[1] - 18), A0 = 5.5, A1 = 88, cols = [11, 23.75, 36.5, 49.25, 62, 74.75, 87.4];
@@ -223,14 +224,24 @@ function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: num
   for (let i = 0; i < 28; i++) { const a = at(R - 0.24, (i * 90) / 28), b = at(R - 0.24, ((i + 1) * 90) / 28); kit.buf('paint', a[0], a[1]).wallQuad(a, b, 5.4, 7.1, K.navyDark, 0.5); }
   kit.buf('granite', C[0] + 14, C[1] - 14).flatPoly([...hostelArc(R - 0.2, -1, 91, 24), H.j2, ...H.drum.slice().reverse(), H.j1].filter((_, i, l) => i === 0 || Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]) > 0.01), 5.4, K.terra, 0.5);
   // canopy: white sheet with ribs, blue-grey fascia, tie beams, dark underside
-  band(wh, R, E, A0, A1, 5.2, 4.55, K.sheet); band(nv, R, E, A0, A1, 5.08, 4.42, K.navyDark, true);
+  band(wh, R, E, A0, A1, 5.2, 4.55, K.sheet); band(kit.buf('metal', C[0] + 18, C[1] - 18), R, E, A0, A1, 5.12, 4.47, under, true);
+  { // from below: the sheet's ribs, three purlins on the steel beams, tube lights and fans between them, rust and dust
+    const g = kit.buf('metal', C[0] + 20, C[1] - 20), ys = (r: number) => 5.12 - ((r - R) / (E - R)) * 0.65; let i = 0;
+    for (let a = A0 + 0.2; a < A1; a += 0.57, i++) { const p = at(R + 0.02, a), q = at(E - 0.2, a); g.beam([p[0], ys(R) - 0.02, p[1]], [q[0], ys(E - 0.2) - 0.02, q[1]], 0.07, 0.03, under.clone().multiplyScalar(i % 9 === 4 ? 0.72 : 0.9)); }
+    for (const r of [R + 0.7, R + 1.85, R + 3.0]) for (let k = 0; k < 28; k++) { const p = at(r, A0 + ((A1 - A0) * k) / 28), q = at(r, A0 + ((A1 - A0) * (k + 1)) / 28); g.beam([p[0], ys(r) - 0.08, p[1]], [q[0], ys(r) - 0.08, q[1]], 0.06, 0.1, k % 5 === 2 ? K.rust : K.purlin); }
+    for (let k = 0; k + 1 < cols.length; k++) {
+      const m = (cols[k] + cols[k + 1]) / 2;
+      for (const a of [m - 3.6, m + 3.6]) { const p = at(R + 1.2, a); box('metal', p, 4.62, 4.68, 1.26, 0.09, rot(a), K.cab); box('emissive', p, 4.585, 4.62, 1.2, 0.045, rot(a), col('#f4f6ff')); g.cylinder(p[0], 4.68, p[1], 0.012, 0.18, 5, K.dark); }
+      const f = at(R + 2.0, m), y = 3.95; g.cylinder(f[0], y, f[1], 0.018, ys(R + 2) - y, 6, K.cab); g.cylinder(f[0], y - 0.1, f[1], 0.12, 0.13, 12, K.cab); for (let j = 0; j < 3; j++) { const b = j * 2.094 + k; g.beam([f[0] + Math.cos(b) * 0.12, y - 0.05, f[1] + Math.sin(b) * 0.12], [f[0] + Math.cos(b) * 0.66, y - 0.05, f[1] + Math.sin(b) * 0.66], 0.13, 0.015, K.cab); }
+    }
+  }
   arcQuad(nv, E, A0, A1, 3.62, 4.52, K.navy); arcQuad(nv, E - 0.18, A0, A1, 3.62, 4.4, K.navyDark); band(nv, E - 0.18, E, A0, A1, 3.62, 3.62, K.navyDark, true);
   { const g = kit.buf('white', C[0] + 18, C[1] - 18); for (let a = A0 + 0.4; a < A1; a += 0.85) { const p = at(R + 0.05, a), q = at(E + 0.12, a); g.beam([p[0], 5.215, p[1]], [q[0], 4.565, q[1]], 0.05, 0.035, a % 5 < 0.85 ? K.shade : K.sheet); } }
-  { const g = kit.buf('paint', C[0] + 18, C[1] - 18); for (const a of cols) { const p = at(R, a), q = at(E - 0.15, a); g.beam([p[0], 4.3, p[1]], [q[0], 4.0, q[1]], 0.25, 0.45, K.navyDark); } }
+  { const g = kit.buf('paint', C[0] + 18, C[1] - 18); for (const a of cols) { const p = at(R, a), q = at(E - 0.15, a); g.beam([p[0], 4.3, p[1]], [q[0], 4.0, q[1]], 0.25, 0.45, K.beam); } }
   // front: sill wall and dark glazing between the pilasters, the double door in the fourth bay
-  arcQuad(nv, R, 0, 90, 0, 1.28, K.navyDark); arcQuad(kit.buf('dark', C[0] + 18, C[1] - 18), R - 0.12, 11, 88, 1.28, 3.5, K.glass); arcQuad(nv, R, 0, 90, 3.5, 5.12, K.navyDark); arcQuad(nv, R, 0, 11, 1.28, 3.5, K.navyDark);
+  arcQuad(kit.buf('dark', C[0] + 18, C[1] - 18), R - 0.35, 0, 90, 0, 5.3, K.glass); /* no daylight through the joints of the faces */ arcQuad(nv, R, 0, 90, 0, 1.28, shadeWall); arcQuad(kit.buf('glass', C[0] + 18, C[1] - 18), R - 0.12, 11, 88, 1.28, 3.5, pane); arcQuad(nv, R, 0, 90, 3.5, 5.12, shadeWall); arcQuad(nv, R, 0, 11, 1.28, 3.5, shadeWall);
   for (let i = 0; i < cols.length - 1; i++) for (const t of [0.25, 0.5, 0.75]) { const a = cols[i] + (cols[i + 1] - cols[i]) * t, p = at(R - 0.08, a); box('dark', p, 1.28, 3.5, 0.06, 0.08, rot(a), K.dark); }
-  { const a = 52.3, p = at(R + 0.03, a); box('dark', p, G, 2.9, 2.5, 0.16, rot(a), K.dark); box('glass', at(R + 0.12, a), G + 0.1, 2.75, 2.2, 0.03, rot(a), K.glass); box('polished', at(R + 0.75, a), 0, 0.3, 3.2, 1.5, rot(a), K.step); }
+  { const a = 52.3, p = at(R + 0.03, a); box('dark', p, G, 2.9, 2.5, 0.16, rot(a), K.dark); box('glass', at(R + 0.12, a), G + 0.1, 2.75, 2.2, 0.03, rot(a), pane); box('polished', at(R + 0.75, a), 0, 0.3, 3.2, 1.5, rot(a), K.step); }
   // plinth: granite floor with a dark band at every column, curb, drain grating round it
   band(kit.buf('polished', C[0] + 20, C[1] - 20), R, PR, 0, 92, G, G, K.floor); for (const a of cols) { const p = at((R + PR) / 2, a); box('polished', p, G - 0.02, G + 0.006, 0.35, PR - R, rot(a), K.step); }
   { const g = kit.buf('concrete', C[0] + 22, C[1] - 22); arcQuad(g, PR, 0, 92, 0, G, K.shade); band(g, PR - 0.3, PR, 0, 92, G + 0.005, G + 0.005, K.shade); band(kit.buf('dark', C[0] + 22, C[1] - 22), PR + 0.05, PR + 0.6, 2, 92, 0.065, 0.065, K.dark); }

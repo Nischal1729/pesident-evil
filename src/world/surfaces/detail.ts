@@ -226,7 +226,8 @@ export function kitGlassMaterial(): THREE.MeshStandardMaterial {
 kCoat = step(1.0, min(vColor.r, min(vColor.g, vColor.b)));
 if (kCoat > 0.5) diffuseColor.rgb -= 1.0;
 { vec2 gu = (vKW.xz - uSfSiteB.xy) * uSfSiteB.zw; vec4 gp = texture2D(uSfPlace, gu); kIn = gp.a;
-  vec2 gw = vec2((vKW.x + vKW.z) * 0.7071, vKW.y);
+  vec2 gt = vec2(dFdx(vKW.x), dFdx(vKW.z)); vec2 gq = vec2(dFdy(vKW.x), dFdy(vKW.z)); gt = dot(gt, gt) > dot(gq, gq) ? gt : gq; gt = abs(gt.x) > abs(gt.y) ? gt * sign(gt.x) : gt * sign(gt.y);
+  vec2 gw = vec2(dot(vKW.xz, normalize(gt + vec2(1e-6))), vKW.y); // along the pane, whichever way it faces
   float dr = texture2D(uSfWall, gw / vec2(1.7, 2.6)).b, dn = texture2D(uSfNoise, gw / 3.1).g;
   kDust = clamp(smoothstep(0.3, 1.0, dr) * 0.16 + smoothstep(0.9, 0.0, vKW.y - gp.g * 3.4) * 0.25 * dn + dn * 0.05, 0.0, 0.5);
   diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.28, 1.0, kCoat), vec3(0.3, 0.27, 0.22), kDust * mix(0.7, 0.35, kCoat)); }`)
@@ -235,6 +236,6 @@ if (kCoat > 0.5) diffuseColor.rgb -= 1.0;
       .replace('#include <lights_fragment_end>', '#if defined( RE_IndirectSpecular )\n  radiance *= mix(mix(2.2, 0.55, kIn), 1.4, kCoat) * (1.0 - kDust);\n  if (kCoat > 0.5) radiance *= mix(kSkyline(vKW, reflect(normalize(vKW - cameraPosition), inverseTransformDirection(normal, viewMatrix))), vec3(1.0), kIn * 0.5);\n#endif\n#include <lights_fragment_end>');
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => 'kit_glass5';
+  m.customProgramCacheKey = () => 'kit_glass6';
   return m;
 }

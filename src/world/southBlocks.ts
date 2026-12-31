@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { GJB_L1, SOUTH, type FacadeStyle, type V2 } from './layout';
+import { buildHostelGarden } from './hostelGarden';
 import { quad3 } from './shapes';
 import type { SignUVs } from './signs';
 
@@ -17,6 +18,7 @@ const K = {
   ochre: col('#d3ba9b'), granite: col('#7e6a60'), graniteDark: col('#594a44'), coping: col('#a9aaa5'), paveA: col('#a7a89f'), paveB: col('#b7a59a'), metal: col('#8f9396'), rail: col('#1d1e20'), wood: col('#4a2f22'),
   roofBlue: col('#6f8fae'), green: col('#2c6e50'), sheet: col('#8d8f8d'), sail: col('#cfc3ab'), conc: col('#a3a097'), concDark: col('#827f77'), blue: col('#2b62a8'), steel: col('#b9bbb8'),
 };
+const PEBBLE = col('#c9baa0');
 type Cols = [number, number][];
 /** Evenly spaced window strips of width `w`. */
 const row = (n: number, u0: number, u1: number, w: number): Cols => Array.from({ length: n }, (_, k) => { const c = u0 + ((u1 - u0) * (k + 0.5)) / n; return [c - w / 2, c + w / 2] as [number, number]; });
@@ -25,7 +27,7 @@ const twins = (n: number, u0: number, u1: number, w: number, gap: number): Cols 
 const outward = (p: V2[]): V2[] => { let a = 0; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; }); return a > 0 ? p.slice().reverse() : p; };
 
 export function buildSouthBlocks(ctx: ShellCtx, signs: SignUVs): void {
-  itBlock(ctx, signs); creamBlock(ctx); annexe(ctx); foodCourt(ctx, signs); pieRCube(ctx.kit); foodPoint(ctx); techPark(ctx); yard(ctx.kit);
+  itBlock(ctx, signs); creamBlock(ctx); annexe(ctx); foodCourt(ctx, signs); pieRCube(ctx.kit); foodPoint(ctx); techPark(ctx); yard(ctx.kit); buildHostelGarden(ctx, signs);
 }
 
 /** Roof with rectangular openings (light courts). */
@@ -45,8 +47,9 @@ function itBlock(ctx: ShellCtx, signs: SignUVs): void {
   const { kit } = ctx, B = SOUTH.it, FH = B.fh, top = 3 * FH, par = top + 0.95, fac = { floorH: FH, top: 60, seed: 41 }, p = outward(B.poly);
   const zones: Zone[] = [0, 1, 2].map((f) => ({ y0: f * FH + 0.95, y1: f * FH + 2.86 }));
   p.forEach((a, i) => {
-    const b = p[(i + 1) % p.length], w = new BayWall(ctx, a, b, 'hCream', fac), east = w.n[0] > 0.9 && a[0] > 12 && w.len > 8;
-    const n = w.len < 2.2 ? 0 : Math.max(1, Math.round(w.len / 3.3)), st = n ? (w.len < 4 ? row(n, 0, w.len, 1.05) : row(n, 0.2, w.len - 0.2, 1.15)) : [], door = east ? Math.floor(n / 2) : -1;
+    const b = p[(i + 1) % p.length], w = new BayWall(ctx, a, b, 'hCream', fac), ent = w.n[1] > 0.9 && a[0] < -4 && b[0] < -4 && a[1] < 77, bath = w.n[1] > 0.9 && w.len > 10 && Math.min(a[0], b[0]) > 2; // the way in lies in the recess on the south side, the washrooms east of it (2021 tour 2:12, 2:36)
+    const n = w.len < 2.2 || (Math.abs(w.n[0]) > 0.9 && a[1] > 76 && Math.min(a[0], b[0]) > -10 && Math.max(a[0], b[0]) < -4) ? 0 : /* plain walls either side of the entrance recess */ Math.max(1, Math.round(w.len / 3.3)), st = ent ? [[1.15, 2.3], [3.55, 4.7]] as Cols : n ? (w.len < 4 ? row(n, 0, w.len, 1.05) : row(n, 0.2, w.len - 0.2, 1.15)) : [], door = ent ? 0 : -1;
+    if (bath) return washrooms(ctx, w, top, par);
     const use = st.filter((_, k) => k !== door);
     if (door < 0) w.field(0, w.len, 0, par, st, zones);
     else { // entrance bay: a dark lobby door up six steps, the name board over it
@@ -56,14 +59,18 @@ function itBlock(ctx: ShellCtx, signs: SignUVs): void {
       const u = (d0 + d1) / 2; w.side(d0, 0, -1.2, 0, 2.95, 1); w.side(d1, 0, -1.2, 0, 2.95, -1); w.flat(d0, d1, -1.2, 0, 2.95, false); w.box('dark', u, -1.2, 0.9, 2.95, d1 - d0, 0.08, K.dark); w.box('wood', u - 0.7, -1.12, 0.9, 2.9, 0.1, 0.1, K.wood); w.box('wood', u + 0.7, -1.12, 0.9, 2.9, 0.1, 0.1, K.wood);
       for (let s = 0; s < 6; s++) w.box('granite', u, (1.8 - s * 0.32) / 2 - 0.6, s * 0.15, (s + 1) * 0.15, d1 - d0 + 0.5, 1.8 - s * 0.32 + 1.2, s % 2 ? K.coping : K.conc);
       kit.collision.addRamp([w.at(d0 - 0.2, 1.85), w.at(d1 + 0.2, 1.85), w.at(d1 + 0.2, 0.05), w.at(d0 - 0.2, 0.05)], w.at(u, 1.85), w.at(u, 0.05), 0, 0.9, 'concrete', 'it:steps');
-      const q = w.at(u, 0.06); kit.signQuad(signs.west.itBlock, q[0], 3.35, q[1], 1.7, 0.5, w.n[0], w.n[1], true);
+      // slab and open beams across the recess with the name board, planter under the window
+      w.box('white', w.len / 2, 2.5, 3.2, 3.85, w.len, 0.24, K.cream); w.box('white', 1.35, 1.2, 3.3, 3.46, 2.7, 2.4, K.cream); for (const v of [2.75, 4.0, w.len - 0.12]) w.box('white', v, 1.2, 3.3, 3.72, 0.2, 2.5, K.creamDark);
+      w.box('plaster', 4.35, 0.5, 0, 1.0, w.len - 3.5, 0.95, K.pebble); w.box('plaster', 4.35, 0.5, 1.0, 1.1, w.len - 3.4, 1.05, K.cream); kit.collision.addPolygon([w.at(3.45, 0), w.at(w.len, 0), w.at(w.len, 1), w.at(3.45, 1)], 1.1, 'concrete', 'planter');
+      for (let k = 0; k < 6; k++) w.box('metal', d0 + 0.12 + k * 0.05, -0.5 + (k % 2) * 0.14, 0.9, 2.9, 0.03, 0.16, K.green); // folding shutter pushed aside
+      const q = w.at(w.len / 2, 2.63); kit.signQuad(signs.west.itBlock, q[0], 3.52, q[1], 1.7, 0.5, w.n[0], w.n[1], true);
     }
     for (const [s, e] of use) for (const z of zones) {
       w.strip(s, e, z, 0.4, null);
       w.box('glass', (s + e) / 2, -0.36, z.y0 + 1.46, z.y1 - 0.02, e - s, 0.05, K.glass); w.box('plaster', (s + e) / 2, -0.2, z.y0 + 1.2, z.y0 + 1.44, e - s, 0.4, K.cream);
     }
     // pebble-dash: plinth and a band at every floor, a little proud of the render
-    const pb = (y0: number, y1: number) => { if (w.len > 0.5) { if (door >= 0 && y0 < 0.9) { const d = st[door]; for (const [s, e] of [[0, d[0] - 0.9], [d[1] + 0.9, w.len]]) w.box('plaster', (s + e) / 2, 0.02, y0, y1, e - s, 0.06, K.pebble); } else w.box('plaster', w.len / 2, 0.02, y0, y1, w.len + 0.05, 0.06, K.pebble); } };
+    const pb = (y0: number, y1: number) => { const pc = y0 < 0.9 ? K.pebble : PEBBLE; if (w.len > 0.5) { if (door >= 0 && y0 < 0.9) { const d = st[door]; for (const [s, e] of [[0, d[0] - 0.9], [d[1] + 0.9, w.len]]) w.box('plaster', (s + e) / 2, 0.02, y0, y1, e - s, 0.06, pc); } else w.box(y0 < 0.9 ? 'plaster' : 'white', w.len / 2, 0.02, y0, y1, w.len + 0.05, 0.06, pc); } };
     pb(0, 0.85); pb(FH - 0.42, FH + 0.62); pb(2 * FH - 0.42, 2 * FH + 0.62);
     if (w.len > 6) for (let u = 3.4; u < w.len - 1; u += 13) w.pipe(u - 1.55, 0, par);
     coping(ctx, w, top, par, K.creamDark, 41);
@@ -81,6 +88,15 @@ function itBlock(ctx: ShellCtx, signs: SignUVs): void {
     });
   }
   for (const [x, z] of [[-33, 72], [-31, 72.6], [11, 73.4], [-5, 62.4]] as V2[]) tank(ctx, x, top, z);
+}
+/** Washroom side of the IT block: small louvred openings in pairs, waste pipes on the outside. */
+function washrooms(ctx: ShellCtx, w: BayWall, top: number, par: number): void {
+  const st = Array.from({ length: 5 }, (_, k) => (w.len * (k + 0.5)) / 5).flatMap((u) => [[u - 0.72, u - 0.08], [u + 0.08, u + 0.72]] as Cols), zones: Zone[] = [0, 1, 2].map((f) => ({ y0: f * 3.3 + 1.75, y1: f * 3.3 + 2.35 }));
+  w.field(0, w.len, 0, par, st, zones);
+  for (const [s, e] of st) for (const z of zones) { const u = (s + e) / 2; w.side(s, 0, -0.14, z.y0, z.y1, 1); w.side(e, 0, -0.14, z.y0, z.y1, -1); w.flat(s, e, -0.14, 0, z.y0, true); w.box('dark', u, -0.13, z.y0, z.y1, e - s, 0.03, K.dark); for (let k = 0; k < 5; k++) w.box('metal', u, -0.08, z.y0 + 0.05 + k * 0.115, z.y0 + 0.12 + k * 0.115, e - s, 0.05, K.steel); }
+  for (const u of [2.3, 6.7, 9.0]) w.pipe(u, 0, par); // waste pipes with a branch at every floor
+  for (const f of [0, 1, 2]) for (const [a, b] of [[0.8, 2.3], [4.6, 6.7], [9.0, 10.6]]) { w.box('paint', (a + b) / 2, 0.12, f * 3.3 + 2.62, f * 3.3 + 2.72, b - a, 0.1, K.frame); for (const v of [a, (a + b) / 2]) w.box('paint', v + 0.05, 0.12, f * 3.3 + 2.62, f * 3.3 + 2.9, 0.09, 0.09, K.frame); }
+  w.box('plaster', w.len / 2, 0.02, 0, 0.5, w.len, 0.05, K.terra.clone().lerp(K.pebble, 0.6)); coping(ctx, w, top, par, K.creamDark, 41);
 }
 const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion();
 const tank = (ctx: ShellCtx, x: number, y: number, z: number, r = 0.75, h = 1.4) => { ctx.tanks.push(M4.compose(new THREE.Vector3(x, y + 0.25, z), Q0, new THREE.Vector3(r, h, r)).clone()); };
@@ -110,28 +126,27 @@ function creamBlock(ctx: ShellCtx): void {
 }
 
 // ============================================================================================== NB / NBX annexe
+const NB_RED = col('#8b5454'), NB_DARK = col('#6c4041');
 /** L-shaped annexe of eight storeys: rough terracotta below, cream above a stepped line, stair windows as glazed strips. */
 function annexe(ctx: ShellCtx): void {
   const { kit } = ctx, B = SOUTH.nb, FH = B.fh, top = B.floors * FH, par = top + 1.0, fac = { floorH: FH, top: 60, seed: 47 }, p = outward(B.poly), y2 = 2 * FH + 0.25;
   const zones = (f0: number, f1: number): Zone[] => Array.from({ length: f1 - f0 }, (_, i) => ({ y0: (f0 + i) * FH + 1.05, y1: (f0 + i) * FH + 2.27 }));
   p.forEach((a, i) => {
-    const w = new BayWall(ctx, a, p[(i + 1) % p.length], 'fTower', fac), up = new BayWall(ctx, w.a, w.b, 'hCream', { ...fac, dy: 0.1 });
+    const w = new BayWall(ctx, a, p[(i + 1) % p.length], 'nbRed', fac), up = new BayWall(ctx, w.a, w.b, 'hCream', { ...fac, dy: 0.1 });
     if (w.len < 1) return;
     // glazed stair strips split long faces into bays of windows
     const nS = w.len > 30 ? 2 : 0, cuts = nS ? [0.3, 0.7].map((t) => w.len * t) : [], ends = [0, ...cuts, w.len];
     const st = ends.slice(0, -1).flatMap((s, k) => { const u0 = s + (k ? 1.3 : 0.4), u1 = ends[k + 1] - (k < nS ? 1.3 : 0.4); return row(Math.max(1, Math.round((u1 - u0) / 2.9)), u0, u1, 1.1); });
     w.field(0, w.len, 0, y2, st, zones(0, 2)); up.field(0, w.len, y2, par - 0.9, st, zones(2, B.floors));
     for (const [s, e] of st) { for (const z of zones(0, 2)) w.strip(s, e, z, 0.14, null); for (const z of zones(2, B.floors)) up.strip(s, e, z, 0.14, null); }
-    w.box('plaster', w.len / 2, 0.03, y2 - 0.16, y2 + 0.1, w.len + 0.1, 0.16, K.terraDark);
-    w.plain(0, w.len, par - 0.9, par, 0.04); w.box('plaster', w.len / 2, 0.06, par - 0.96, par - 0.86, w.len + 0.2, 0.24, K.terraDark);
-    for (const u of cuts) { w.box('plaster', u, 0.1, 0, top - 0.6, 2.0, 0.24, K.terra); w.box('glass', u, 0.21, 2.6, top - 1.2, 1.15, 0.06, K.blue.clone().lerp(K.glass, 0.72)); for (let f = 1; f < B.floors; f++) w.box('dark', u, 0.24, f * FH - 0.1, f * FH + 0.12, 1.2, 0.06, K.dark); }
+    w.box('plaster', w.len / 2, 0.03, y2 - 0.16, y2 + 0.1, w.len + 0.1, 0.16, NB_DARK);
+    w.plain(0, w.len, par - 0.9, par, 0.04); w.box('plaster', w.len / 2, 0.06, par - 0.96, par - 0.86, w.len + 0.2, 0.24, NB_DARK);
+    for (const u of cuts) { w.box('plaster', u, 0.1, 0, top - 0.6, 2.0, 0.24, NB_RED); w.box('glass', u, 0.21, 2.6, top - 1.2, 1.15, 0.06, K.blue.clone().lerp(K.glass, 0.72)); for (let f = 1; f < B.floors; f++) w.box('dark', u, 0.24, f * FH - 0.1, f * FH + 0.12, 1.2, 0.06, K.dark); }
     if (w.len > 8) for (const u of [0.25, w.len - 0.25]) w.pipe(u, 0, par);
-    coping(ctx, w, top, par, K.terra, 47);
+    coping(ctx, w, top, par, NB_RED, 47);
   });
   roofWithHoles(ctx, p, [], top, 47); solarField(ctx, -25.5, 88, -17.5, 116, top); solarField(ctx, -12, 124, 7, 131, top);
-  kit.box('plaster', 14, top + 1.6, 128, 7.5, 3.2, 8, 0, K.terra, 0.5); kit.box('plaster', 14, top + 3.3, 128, 8, 0.2, 8.6, 0, K.terraDark, 0.5); for (const [x, z] of [[-22, 119], [-20, 119.4], [-14, 129]] as V2[]) tank(ctx, x, top, z, 0.9, 1.7);
-  // way into the court side: name plate, a dark door under a slab
-  const e = new BayWall(ctx, [-16.5, 104], [-16.5, 98], 'fTower', fac); e.box('dark', 3, 0.03, 0, 2.4, 1.8, 0.08, K.dark); e.box('concrete', 3, 0.6, 2.55, 2.7, 3, 1.2, K.creamDark);
+  kit.box('plaster', 14, top + 1.6, 128, 7.5, 3.2, 8, 0, NB_RED, 0.5); kit.box('plaster', 14, top + 3.3, 128, 8, 0.2, 8.6, 0, NB_DARK, 0.5); for (const [x, z] of [[-22, 119], [-20, 119.4], [-14, 129]] as V2[]) tank(ctx, x, top, z, 0.9, 1.7);
 }
 
 // ============================================================================================== food court
@@ -303,7 +318,7 @@ function yard(kit: WorldKit): void {
   for (const [sp, x, z, s] of Y.trees) kit.addTree(sp, x, z, s);
   // water-treatment tanks west of the lane: open concrete basins with white walls
   for (const [poly, h] of Y.tanks) {
-    const q = outward(poly); q.forEach((a, i) => { const b = q[(i + 1) % q.length]; kit.segBox('plaster', a, b, 0, h, 0.3, K.white, -0.15, 0, 0.5); }); kit.buf('dark', poly[0][0], poly[0][1]).flatPoly(poly, h - 0.7, col('#1c2a2e'), 0.5); kit.collision.addPolygon(poly, h, 'concrete', 'tank');
+    const q = outward(poly); q.forEach((a, i) => { const b = q[(i + 1) % q.length]; kit.segBox('plaster', a, b, 0, h, 0.3, K.white, -0.15, 0, 0.5); }); kit.buf('dark', poly[0][0], poly[0][1]).flatPoly(poly, h - 0.7, col(poly === Y.tanks[0][0] ? '#4a6b3c' : '#1c2a2e'), 0.5); kit.collision.addPolygon(poly, h, 'concrete', 'tank');
   }
   for (const [a, b] of Y.gratings) { const g = kit.buf('metal', a[0], a[1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.14), r = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); kit.segBox('dark', a, b, 0.05, 0.058, 0.62, K.dark); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; g.box(a[0] + (b[0] - a[0]) * t, 0.07, a[1] + (b[1] - a[1]) * t, 0.05, 0.03, 0.6, r, K.concDark); } }
 }

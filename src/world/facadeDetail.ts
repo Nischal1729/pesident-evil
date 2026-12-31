@@ -29,6 +29,7 @@ const KITS: Partial<Record<FacadeStyle | 'house', Kit>> = {
   mrd: { sill: 1, chajja: 0, grille: 0, ac: 0, pipes: 0, cable: 0 },
   bblock: { sill: 1, chajja: 0, grille: 0, ac: 0.045, pipes: 5, cable: 0 },
   bblockTower: { sill: 1, chajja: 0, grille: 0, ac: 0, pipes: 0, cable: 0 },
+  nbRed: { sill: 0, chajja: 0, grille: 0, ac: 0, pipes: 4, cable: 0 },
   fTower: { sill: 0, chajja: 0, grille: 0, ac: 0, pipes: 4, cable: 0 },
   gTower: { sill: 0, chajja: 0, grille: 0, ac: 0, pipes: 4, cable: 0 },
   fWing: { sill: 0, chajja: 0, grille: 0, ac: 0, pipes: 3, cable: 0 },
