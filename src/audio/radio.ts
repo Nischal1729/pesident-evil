@@ -55,7 +55,7 @@ export class Radio {
     this.hush += (aim - this.hush) * (aim < this.hush ? 0.25 : 0.06);
     if (this.hush < 0.01 && !aim) this.hush = 0;
     // the stage has current once the breakers of the block are in, until Meera takes the desk; after that the monitor by her booth plays
-    const stage = sh.mode !== 'campaign' || (sh.chapter === 3 && sh.things.breaker2?.state === 'done');
+    const stage = sh.mode !== 'campaign' || (sh.chapter === 3 && sh.things.breaker2?.state === 'done' && (sh.things.av_desk?.state ?? 'ready') === 'ready');
     const live = (s: Set): boolean => (!s.mains || w.env.power > 0.5) && (s.id === 'stage' ? stage : s.id === 'booth' ? !stage : true);
     this.heard = 0;
     for (const st of [this.air, this.stage]) {
@@ -112,7 +112,7 @@ export class Radio {
   }
 
   /** the song on the air, if one is heard (tests) */
-  get playing(): string | null { return this.air.stream?.started && this.heard > 0.01 ? this.air.song : this.stage.stream?.started && this.heard > 0.01 ? this.stage.song : null; }
+  get playing(): string | null { const s = [this.air, this.stage].find((q) => q.stream?.started && this.sets.some((p) => p.st === q && p.now > 0.01)); return s ? s.song : null; }
   get where(): { id: string; at: P3; now: number }[] { return this.sets.map((s) => ({ id: s.id, at: s.at, now: s.now })); }
   stop(): void {
     for (const st of [this.air, this.stage]) { st.stream?.stop(0.3); st.stream = null; st.until = 0; }

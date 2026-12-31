@@ -100,11 +100,13 @@ export default async (t, opt) => {
     const L = { x: 0, y: 500, z: 0 }, stand = async (p, secs, quiet = false) => { A.setListener(p); for (let k = 0; k < secs * 20; k++) { up(0.05, W, quiet); await window.wait(0.05); } };
     await stand(L, 0.3);
     for (const s of R.where) {
+      W.shared.mode = s.id === 'stage' ? 'endless' : 'campaign';
       const near = { x: s.at.x + 2.5, y: s.at.y + 0.4, z: s.at.z + 0.5 };
       await stand(near, 2.5); const a = R.heard, song = R.playing; await stand({ ...near, x: s.at.x + 12 }, 1.5); const b = R.heard; await stand(near, 1, true); await stand(near, 1.2, true); const c = R.heard;
       W.env.power = 0; await stand(near, 2); const d = R.heard; W.env.power = 1; await stand(L, 3.4);
       lines.push(`  ${s.id} (${[s.at.x, s.at.y, s.at.z].map((v) => v.toFixed(0)).join(', ')}): ${song}, level ${a.toFixed(2)} at 2.5 m, ${b.toFixed(2)} at 12 m, ${c.toFixed(2)} in a fight, ${d.toFixed(2)} without mains; gone after leaving: ${R.playing ?? 'yes'}`);
     }
+    W.shared.mode = 'campaign';
     return lines;
   }));
   out.push('music fetched ' + await t.evaluate(() => (window.game.audio.score.lib.fetched / 1e6).toFixed(1)) + ' MB; ' + JSON.stringify(await t.evaluate(() => window.game.audio.audio.stats)));

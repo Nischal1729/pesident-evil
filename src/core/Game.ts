@@ -223,6 +223,7 @@ export class Game {
     this.state = 'menu';
     this.menu.show('main');
     for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, this.startAudio, { once: true, capture: true });
+    if (navigator.userActivation?.hasBeenActive) this.startAudio(); // somebody clicked while it loaded
     (window as unknown as { game: Game }).game = this;
     this.last = performance.now();
     this.rafId = requestAnimationFrame(this.frame);
