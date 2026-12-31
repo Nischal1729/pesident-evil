@@ -155,6 +155,9 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
   vec2 id = floor(cell), lp = (fract(cell) - 0.5) * sz;
   vec2 e2 = sz * 0.5 - abs(lp);
   float jj = max(mix(sfLine(e2.x, jw * 0.5, fw.x), jw / sz.x, smoothstep(0.35, 1.0, fw.x / sz.x)), mix(sfLine(e2.y, jw * 0.5, fw.y), jw / sz.y, smoothstep(0.35, 1.0, fw.y / sz.y)));
+  #if SF_KIND == 4
+    jj *= 1.0 - uSfBare; // cast in one go, no tarred joints
+  #endif
   vec2 tuv = (id + 0.5) / ${TILE_N.toFixed(1)};
   vec2 tdx = qx / sz / ${TILE_N.toFixed(1)}, tdy = qy / sz / ${TILE_N.toFixed(1)};
   vec3 tile = textureGrad(uSfTile, tuv, tdx, tdy).rgb;
@@ -264,7 +267,7 @@ sfR = mix(sfR, 0.97, silt); sfN2 *= 1.0 - 0.4 * silt;
 #endif
 diffuseColor.rgb = max(sfC, vec3(0.0));`;
 
-export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorRepresentation; lanes?: number; soil?: THREE.Texture | null; /** soil: 0 = weeds and dry grass in patches, 1 = bare earth */ bare?: number } = {}): THREE.MeshStandardMaterial {
+export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorRepresentation; lanes?: number; soil?: THREE.Texture | null; /** slab: how far the joints are gone; soil: 0 = weeds and dry grass in patches, 1 = bare earth */ bare?: number } = {}): THREE.MeshStandardMaterial {
   initSurfaceInputs();
   const detail = getMaterialDetail();
   const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0xffffff, roughness: 1, metalness: 0 });
