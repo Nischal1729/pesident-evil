@@ -160,6 +160,7 @@ vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + chRest);
   vec4 n2 = texture2D( uChNoise, vMapUv * 6.3 + so.yx );
   float inf = vChFx2.x;
   bool eye = abs(vChFx3.x - 5.0) < 0.5;
+  chC = mix(chC, max(chC, vChSkin * 0.66), chM.g * (1.0 - smoothstep(0.05, 0.25, inf))); // before it all: no bruised sockets, no dark lips
   // ---- dead skin: the warmth drains to an ashen, waxy grey, lividity pools, veins darken
   float l = dot(chC, vec3(0.2126, 0.7152, 0.0722));
   vec3 dead = mix(vec3(l) * vec3(1.06, 1.04, 0.90), chC, 0.42);

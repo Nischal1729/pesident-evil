@@ -142,7 +142,7 @@ export class WorldKit {
   /** Extra light positions (wall / column lights) that the campus exposes as LampInfo. */
   lampPoints: THREE.Vector3[] = [];
   /** Tree placement hook (set by the campus builder): species, x, z, scale, collide. */
-  addTree: (sp: TreeSpecies, x: number, z: number, scale: number, collide?: boolean) => void = () => {};
+  addTree: (sp: TreeSpecies, x: number, z: number, scale: number, collide?: boolean, tint?: THREE.Color) => void = () => {};
 
   constructor(public group: THREE.Group, public collision: StaticCollision, public tex: WorldTextures) {}
 
@@ -211,7 +211,7 @@ export class WorldKit {
       case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.68, dirt: 0.25 }); break;
       case 'polished': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.35, grain: 0.75, dirt: 0.5, env: 0.42 }); break;
       case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.7, dirt: 0.8 }); break;
-      case 'flamed': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.7, roughVar: 0.12, grain: 0.85, dirt: 0.12 }); break; // new granite wall cladding
+      case 'flamed': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.7, roughVar: 0.12, grain: 0.85, dirt: 0.12, joints: 0.72 }); break; // new granite wall cladding
       case 'concrete': m = detailMaterial(t.concreteWall, { key, kind: 'render', roughness: 0.85, normalScale: 0.6, dirt: 0.9, chips: 0.4 }); break;
       case 'metal': {
         const mm = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.48 });

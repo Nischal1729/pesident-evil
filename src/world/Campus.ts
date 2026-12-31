@@ -117,7 +117,7 @@ export class CampusBuilder {
     let t = performance.now();
     const lap = (k: string) => { const n = performance.now(); this.timings[k] = Math.round(n - t); t = n; };
     this.kit = new WorldKit(this.group, this.collision, this.tex);
-    this.kit.addTree = (sp, x, z, s, collide = true) => this.addTree(sp, x, z, s, collide);
+    this.kit.addTree = (sp, x, z, s, collide = true, tint) => this.addTree(sp, x, z, s, collide, tint);
     const bSigns = BUILDINGS.filter((b) => b.sign).map((b) => ({ id: b.id, text: b.sign!.text, sub: b.sign!.sub, color: b.sign!.color ?? '#1f2b45' }));
     this.signs = drawSigns(this.kit.atlas, bSigns);
     lap('signs');
@@ -650,14 +650,14 @@ export class CampusBuilder {
    * Tree: collision is always added (identical sim / nav at every quality level); only the visual instance is
    * thinned by `quality.treeDensity` (deterministic).
    */
-  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true): void { // collision and thinning follow `sp`
+  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true, tint?: THREE.Color): void { // collision and thinning follow `sp`
     if (collide) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree');
     const keep = sp === 'palm' || sp === 'cloud' || sp === 'frangipani' || sp === 'sapling' || sp === 'maroon' || sp === 'ficus';
     if (!keep && hash2(x * 3.1, z * 2.7) > this.quality.treeDensity) return; // visual thinning only
     // the drawn species adds variety the layout does not name: neem among the copperpods, champa on the lawn, royal palms
     const h = hash2(z * 1.9, x * 5.3);
     const look: TreeSpecies = sp === 'copperpod' && h < 0.5 ? 'neem' : sp === 'rain' && h < 0.14 ? 'neem' : sp === 'sapling' && h < 0.4 ? 'champa' : sp === 'palm' && h < 0.3 ? 'royalpalm' : sp;
-    this.trees.add(look, x, z, look === 'champa' ? scale * 1.1 : scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z));
+    this.trees.add(look, x, z, look === 'champa' ? scale * 1.1 : scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z), tint);
   }
 
   /** Square soil pit with a thin concrete edge under a lawn tree (drawn just above the turf). */
@@ -765,7 +765,7 @@ export class CampusBuilder {
     const tryAround = (sp: TreeSpecies, x: number, z: number, sc: number, clear: number, dz: number[]) => {
       for (const o of dz) if (this.clearForTree(x, z + o, clear)) { this.addTree(sp, x, z + o, sc); return; }
     };
-    for (const s of samplePolyline([[108, -113.2], [144, -116.5]], 9, 0, 3)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.25, 0.8, [0, 1.6, 2.6, -4.3]);
+    for (const s of samplePolyline([[122, -114.5], [144, -116.5]], 9, 0, 3)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.25, 0.8, [0, 1.6, 2.6, -4.3]);
     for (const s of samplePolyline([[112, -141.8], [160, -147]], 12, 0, 4)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.2, 0.8, [0, -1.2, 1.2, -2.2]);
     // east lawn: young saplings on a loose grid, a quarter with maroon leaves. Follows the east_lawn AREA polygon
     // (inset ~2 m from its edges) and the campus ground, so it adapts when the lawn outline changes.

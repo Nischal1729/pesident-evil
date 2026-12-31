@@ -9,6 +9,10 @@ import { CAMPAIGN_SPOTS } from './spots';
 export interface CamKey { p: V3; l: V3; f?: number }
 /** Somebody in a shot. `body` is a character body id, or a student ('m' / 'f'); they walk along `path` at `speed` or stand still. */
 export interface CastDef {
+  /** who they are when a cue calls them (they look up) */
+  id?: string;
+  /** aboard only when this person was brought in */
+  need?: string;
   body: string;
   at: V3;
   to?: V3;
@@ -24,8 +28,17 @@ export interface CastDef {
   shirt?: string;
   /** a can of Smriti in the right hand */
   can?: boolean;
+  /** stands at the given height, not on the campus's ground */
+  float?: boolean;
+  /** clip 'desk': [second, 0 writing … 1 head up, head turned (radians)] */
+  gaze?: [number, number, number][];
+  wear?: 'headphones';
+  /** speaks the lines of the character with this body's name: the mouth follows the recording */
+  says?: boolean;
 }
 export interface PropDef { kit: 'dress' | 'room' | 'obj'; item: string; at: V3; yaw?: number; s?: number; tilt?: number }
+/** a lamp of the set, in candela */
+export interface LightDef { at: V3; color: number; cd: number; r: number }
 export interface ShotDef {
   /** seconds */
   d: number;
@@ -44,6 +57,9 @@ export interface ShotDef {
   tidy?: boolean;
   cast?: CastDef[];
   props?: PropDef[];
+  /** a built room (src/story/booth.ts) and its lamps */
+  set?: 'booth' | 'bus';
+  lights?: LightDef[];
   title?: [string, string];
   news?: { head: string; sub: string; tag: string };
   /** hand-held shake, 0..1 */
@@ -65,6 +81,8 @@ export interface SceneDef {
   shots: ShotDef[];
   /** [second, line id] */
   lines: [number, string][];
+  /** shots the script cuts to when it gets there (Ctx.cue), instead of the running order */
+  cues?: Record<string, ShotDef>;
 }
 
 const H = TERRAIN.h, Q = 6;
@@ -99,6 +117,19 @@ const stall: PropDef[] = [
 /** The exam hall before anybody forgot anything: every candidate at a desk, a free can on most of them (desks and chairs are the hall's own). */
 const sitters = (): CastDef[] => CAMPAIGN_SPOTS.hallSeats.map(([x, z], i): CastDef => ({ body: i % 5 === 1 || i % 7 === 3 ? 'f' : 'm', at: [x, CAMPAIGN_SPOTS.hallY + 0.05, z], yaw: CAMPAIGN_SPOTS.hallFace + Math.PI, clip: 'desk', t0: i * 1.37, shirt: SHIRTS[(i * 3) % SHIRTS.length] }));
 const deskCans = (): PropDef[] => CAMPAIGN_SPOTS.hallSeats.filter((_, i) => i % 3).map(([x, z], i): PropDef => ({ kit: 'dress', item: 'can', at: [x + 0.4, CAMPAIGN_SPOTS.hallY + 0.82, z + 0.5], yaw: i }));
+
+/** Where the booth set stands: far below the campus, where no daylight comes. */
+export const SCENES_BOOTH: V3 = [0, -60, -150];
+const bo = (x: number, y: number, z: number): V3 => [SCENES_BOOTH[0] + x, SCENES_BOOTH[1] + y, SCENES_BOOTH[2] + z];
+const MEERA: CastDef = { body: 'meera', at: bo(0, 0, -0.02), yaw: 0, clip: 'desk', t0: 4.2, float: true, wear: 'headphones' };
+/** desk lamp, computer screen, the red sign, a little light from the corridor */
+const BOOTH_LIGHTS: LightDef[] = [
+  { at: bo(0.6, 1.16, 0.74), color: 0xffb46a, cd: 2.1, r: 3.6 }, { at: bo(-0.4, 1.06, 0.58), color: 0x9cc4ff, cd: 1.1, r: 2.6 },
+  { at: bo(0, 1.96, 1.2), color: 0xff2a14, cd: 0.8, r: 3.4 }, { at: bo(-0.9, 2.1, -1.1), color: 0x9fb4dd, cd: 1.5, r: 3.8 },
+];
+
+/** A shot inside the bus: camera and target in the bus's own space (x left, y above the floor, z ahead). */
+function inBus(p: V3, l: V3, f: number, p2: V3, l2: V3, f2: number): ShotDef { return { d: 7, set: 'bus', a: { p, l, f }, b: { p: p2, l: l2, f: f2 }, focus: Math.hypot(p[0] - l[0], p[1] - l[1], p[2] - l[2]), shake: 0.35 }; }
 
 export const SCENES: Record<string, SceneDef> = {
   intro: {
@@ -146,8 +177,8 @@ export const SCENES: Record<string, SceneDef> = {
   },
   gatefall: {
     live: true,
-    shots: [{ d: 2.4, a: { p: [150.5, H + 1.1, -137.5], l: [164, H + 1.8, -131.5], f: 46 }, b: { p: [152, H + 1.1, -136.8], l: [164, H + 1.9, -131.5], f: 40 }, world: true, shake: 0.5 },
-      { d: 3, a: { p: [170.5, H + 5.2, -131.8], l: [157, H + 0.7, -129.6], f: 50 }, b: { p: [167.5, H + 4.2, -131], l: [155, H + 0.7, -129.6], f: 50 }, world: true, shake: 0.7 }],
+    shots: [{ d: 2.4, a: { p: [150.8, H + 0.85, -129.4], l: [164, H + 1.75, -128], f: 48 }, b: { p: [152.4, H + 0.85, -129.3], l: [164, H + 1.8, -128], f: 42 }, world: true, shake: 0.5 },
+      { d: 3, a: { p: [175.5, H + 3.4, -130.5], l: [160, H + 0.9, -128.4], f: 46 }, b: { p: [172, H + 2.9, -130], l: [158, H + 0.9, -128.4], f: 46 }, world: true, shake: 0.7 }],
     lines: [[0.9, 'c1_fall']],
   },
   // the mains are back; at 3.4 s the college bell rings
@@ -157,12 +188,18 @@ export const SCENES: Record<string, SceneDef> = {
       { d: 6.4, a: { p: [112, 1.5, -46], l: [104, 1.3, -62], f: 46 }, b: { p: [111, 1.6, -44], l: [101, 1.5, -64], f: 46 }, world: true, focus: 12 }],
     lines: [[5, 'bell_why'], [7.2, 'bell_class']],
   },
+  // the set of src/story/booth.ts: she faces +Z, the notes to herself are on the wall in front of her
   booth: {
-    shots: [{ d: 6.2, a: { p: aud(-5.6, 62.6, 2.55), l: aud(-3.6, 65.2, 2.35), f: 42 }, b: { p: aud(-5.3, 62.9, 2.55), l: aud(-3.6, 65.2, 2.38), f: 38 }, tod: 0.95, power: 1, key: 7, focus: 3.2, fade: [0.5, 0], cast: [{ body: 'meera', at: aud(-3.6, 65.2), yaw: 0.4 }] },
-      { d: 6.4, a: { p: aud(-4.4, 63.9, 2.5), l: aud(-3.6, 65.2, 2.48), f: 30 }, b: { p: aud(-4.3, 64, 2.5), l: aud(-3.6, 65.2, 2.5), f: 27 }, tod: 0.95, power: 1, key: 3.2, focus: 1.5, cast: [{ body: 'meera', at: aud(-3.6, 65.2), yaw: 0.4 }] },
-      { d: 3, a: { p: aud(-5, 62, 2.4), l: aud(-3.6, 65.2, 2.4) }, black: true, tod: 0.95 },
-      { d: 6.6, a: { p: aud(-4.5, 63.5, 2.3), l: aud(-3.6, 65.2, 2.4), f: 34 }, b: { p: aud(-4.8, 63.2, 2.4), l: aud(-3.6, 65.2, 2.42), f: 34 }, tod: 0.95, power: 1, key: 4.5, focus: 1.9, fade: [1.2, 0.6], cast: [{ body: 'meera', at: aud(-3.6, 65.2), yaw: 0.4 }] }],
-    lines: [[0.9, 'booth_who'], [6.8, 'booth_show'], [17.2, 'booth_back']],
+    shots: [
+      // from the door: the red light, somebody with her back to us, writing
+      { d: 6.2, set: 'booth', a: { p: bo(0.92, 1.66, -1.45), l: bo(-0.02, 1.36, 0.9), f: 50 }, b: { p: bo(0.72, 1.46, -1.2), l: bo(-0.02, 1.16, 0.7), f: 45 }, tod: 1, power: 1, focus: 2.7, fade: [0.7, 0], lights: BOOTH_LIGHTS, cast: [{ ...MEERA, says: true, gaze: [[0, 0, 0], [2.6, 0, 0], [3.6, 0.55, -0.5], [6.2, 0.6, -0.55]] }] },
+      // her face, and what she has to be told every time she looks up
+      { d: 2.9, set: 'booth', a: { p: bo(-0.05, 1.44, 0.72), l: bo(0.0, 1.45, 1.44), f: 46 }, b: { p: bo(0.24, 1.45, 0.76), l: bo(0.27, 1.45, 1.44), f: 44 }, tod: 1, power: 1, focus: 0.7, lights: BOOTH_LIGHTS },
+      { d: 5.2, set: 'booth', a: { p: bo(0.66, 1.12, 0.86), l: bo(-0.03, 1.04, 0.1), f: 36 }, b: { p: bo(0.54, 1.12, 0.9), l: bo(-0.04, 1.05, 0.1), f: 31 }, tod: 1, power: 1, focus: 1.0, lights: BOOTH_LIGHTS, cast: [{ ...MEERA, says: true, gaze: [[0, 0.75, 0.1], [2.4, 0.9, 0.35], [4.2, 0.7, 0.05]] }] },
+      { d: 2.6, a: { p: bo(0, 1, -1), l: bo(0, 1, 0) }, black: true, tod: 1 },
+      // afterwards: the light is off, and she looks at the wall as if somebody else had written it
+      { d: 7, set: 'booth', a: { p: bo(0.2, 1.3, 1.36), l: bo(0.0, 1.0, 0.05), f: 44 }, b: { p: bo(0.17, 1.26, 1.22), l: bo(0.0, 1.03, 0.05), f: 38 }, tod: 1, power: 1, focus: 1.25, fade: [1.4, 0.7], lights: [BOOTH_LIGHTS[0], BOOTH_LIGHTS[1]].map((l) => ({ ...l, cd: l.cd * 1.7 })), cast: [{ ...MEERA, says: true, gaze: [[0, 0.1, 0], [1.6, 0.35, 0.2], [2.8, 1, 0.45], [4.6, 1, -0.4], [6, 1, 0]] }] }],
+    lines: [[1.2, 'booth_who'], [7.4, 'booth_show'], [18.4, 'booth_back']],
   },
   proctor: {
     live: true,
@@ -182,12 +219,28 @@ export const SCENES: Record<string, SceneDef> = {
       { d: 6.2, a: { p: [-1.6, 1.5, 5.4], l: [0, 0.6, 0], f: 40 }, b: { p: [-3.4, 4.6, 9.5], l: [0, 0.4, 0], f: 40 }, rel: 'boss', world: true, key: 16 }],
     lines: [[0.9, 'pr_end'], [4.8, 'c4_sat'], [6.8, 'c4_told']],
   },
-  // open-ended: the register is read over it
+  // the register: read in the bus before it leaves, a face or an empty seat for every name (chapters.ts calls the cues)
   finale: {
     live: true,
-    shots: [{ d: 14, a: { p: [213, H + 1.7, -132], l: [201, H + 1.6, -126.4], f: 42 }, b: { p: [211.4, H + 1.9, -132.6], l: [200, H + 1.7, -126.6], f: 42 }, world: true, fade: [0.8, 0] },
-      { d: 60, a: { p: [212.6, H + 2.6, -132.4], l: [198, H + 2, -127], f: 46 }, b: { p: [216, 13, -134], l: [192, 5.5, -127], f: 46 }, world: true }],
+    shots: [{ d: 60, a: { p: [213, H + 1.7, -132], l: [201, H + 1.6, -126.4], f: 42 }, b: { p: [209, H + 1.9, -133.4], l: [200, H + 1.7, -126.6], f: 42 }, fade: [1.2, 0] }],
     lines: [],
+    cues: {
+      reg: inBus([0.16, 1.42, 0.75], [0.0, 1.27, 2.7], 39, [0.13, 1.42, 0.95], [0, 1.33, 2.7], 35),
+      guard: inBus([0.3, 1.36, 1.55], [-0.02, 1.46, 2.72], 34, [0.29, 1.37, 1.6], [-0.02, 1.47, 2.72], 32),
+      front: inBus([0.02, 1.27, 2.95], [0.69, 1.07, 1.88], 40, [0.05, 1.26, 2.88], [0.69, 1.08, 1.88], 37),
+      leela: inBus([0.12, 1.3, 2.75], [-0.88, 1.1, 1.85], 34, [0.1, 1.29, 2.7], [-0.88, 1.1, 1.85], 32),
+      shanthamma: inBus([0.18, 1.28, 2.05], [-0.5, 1.08, 1.1], 38, [0.16, 1.27, 2.0], [-0.5, 1.08, 1.1], 35),
+      zoya: inBus([-0.08, 1.28, 1.35], [0.88, 1.08, 0.32], 36, [-0.06, 1.27, 1.3], [0.88, 1.08, 0.32], 33),
+      kiran: inBus([0.12, 1.28, 1.35], [-0.88, 1.08, 0.32], 36, [0.1, 1.27, 1.3], [-0.88, 1.08, 0.32], 33),
+      divya: inBus([-0.2, 1.26, 0.6], [0.6, 1.04, -0.46], 40, [-0.16, 1.25, 0.5], [0.62, 1.03, -0.46], 35),
+      six: inBus([0.03, 1.5, -0.55], [0.0, 1.02, -2.3], 52, [0.02, 1.48, -0.7], [0, 1.03, -2.3], 50),
+      meera: inBus([0.0, 1.3, 2.1], [-0.88, 1.08, 1.1], 36, [-0.03, 1.29, 2.02], [-0.88, 1.09, 1.1], 31),
+      radio: inBus([0.2, 1.06, 3.75], [0.0, 0.92, 4.55], 38, [0.14, 0.98, 3.95], [0.02, 0.86, 4.55], 32),
+      window: { ...inBus([-0.02, 1.36, -2.7], [0.1, 1.36, -5], 34, [0.0, 1.36, -3.0], [0.1, 1.37, -5], 32), focus: 30 },
+      driver: { ...inBus([-0.02, 1.36, 4.5], [-0.6, 1.24, 3.5], 38, [-0.05, 1.35, 4.45], [-0.6, 1.25, 3.5], 35), lights: [{ at: [0.25, 1.5, 4.4], color: 0xffd3a0, cd: 1.6, r: 3 }] },
+      aisle: inBus([0.0, 1.55, -4.1], [0, 1.2, 3], 58, [0, 1.52, -3.3], [0, 1.2, 3], 54),
+      away: { d: 12.6, title: ['PESIDENT EVIL', ''], fade: [0, 2.2], a: { p: [187.6, H + 3.2, -131.2], l: [214, H + 1.4, -123.4], f: 44 }, b: { p: [187.2, H + 4.6, -131.4], l: [224, H + 1.6, -120.6], f: 40 } },
+    },
   },
 };
 export const sceneLength = (id: string): number => SCENES[id]?.shots.reduce((n, s) => n + s.d, 0) ?? 0;

@@ -159,6 +159,8 @@ export const GJB_LIB = {
   outline: [[-60, -99], [20, -106.6], [20, -95], [13, -95], [13, -50], [-43, -50], [-43, -17], [-56.5, -17]] as V2[],
   row1: 9.6, storey: 3.8, win: 1.26, parapet: 35.0, band: 37.9, roof: 45.8, setback: 2.4,
   mouth: { s0: 20.6, s1: 27, h: 2.9, d: 8 },
+  /** street lamp with a sign on the walk west of the mouth */
+  lamp: [-13.0, -105.0] as V2,
   skylight: [-26, -85, 5, -64] as [number, number, number, number],
   houses: [[-51, -88, 8, 5, 3.2], [-50, -66, 8, 5, 3.2], [2, -99, 8, 9, 3.4], [6, -57, 8, 7, 3.4]] as [number, number, number, number, number][],
 };
@@ -399,15 +401,25 @@ export const G_BLOCK = { nw: [-66.6, 31.6] as V2, ne: [-47.7, 30.8] as V2, se: [
 /** Plan point s metres south of G-Block's north-east corner along the east face, `out` metres in front of it. */
 export function gbPt(s: number, out = 0): V2 { return [G_BLOCK.ne[0] + 0.0584 * s + 0.9983 * out, G_BLOCK.ne[1] + 0.9983 * s - 0.0584 * out]; }
 /**
- * F-Block's outside (src/world/fblock.ts): plan corners anticlockwise from the north-west (NW, inside corner of the court,
- * west end, south-west, south-east, NE), storeys, the length of the terracotta towers along the court faces, and the
- * podium north of the north tower (the plan's north edge is the tower's; the podium stands 6 m in front of it).
+ * F-Block's outside (src/world/fblock.ts; reference/F_NOTES.md): plan and heights from a joint fit of four frames (2024 walk
+ * 19:18 and 19:54, 2025 tour 15:34 and 15:35, 2026 walk 10:30; about 1 px) laid on the newest aerial tile. Corners
+ * anticlockwise: NW, inside corner of the court, west end, SW, SE, the step in the east face, NE. `y0` is where the storey
+ * lines start (0.48 m under the floors), `f0` the ground floor; `towerL` / `towerS` the terracotta towers' lengths along
+ * the court; `lobby` the open bay under the landing (from, to, depth along the south wing). The podium stands 6.3 m in
+ * front of the north tower, flush with it on the court side.
  */
 export const F_BLOCK = {
-  fh: 3.5, floors: 8, towerL: 15.4, towerS: 10.8,
-  outline: [[101.6, 9.5], [107.2, 55.5], [75.2, 69.8], [82.7, 84.5], [127.2, 60.9], [118.1, 7.1]] as V2[],
-  podium: [[117.1, 1.15], [100.38, 3.6], [102.95, 24.85], [103.45, 24.79], [101.6, 9.5], [118.1, 7.1]] as V2[],
+  y0: 0.5, fh: 3.9, floors: 8, f0: 0.98, towerL: 16.3, towerS: 13.75, roof: 32.2, par: 33.4, lobby: [0.9, 8.08, 2.6] as [number, number, number],
+  outline: [[105.36, 14.48], [113.15, 55.18], [78.44, 74.62], [84.9, 86.2], [129.9, 62.9], [124.7, 34.8], [122.1, 35.15], [118.25, 12.64]] as V2[],
+  podium: [[115.65, 6.62], [104.17, 8.26], [105.36, 14.48], [116.85, 12.84]] as V2[],
 };
+/** Paved court in front of F-Block: the parapet over the lower yard (its south end turns along the ramp) and the pavers. */
+export const F_COURT = {
+  parapet: [[96.75, 22.2], [99.6, 47.4], [98.7, 49.9], [96.4, 51.6], [92.6, 53.4]] as V2[],
+  paving: [[96.75, 11.5], [104.8, 11.5], [105.36, 14.48], [113.15, 55.18], [90.6, 67.9], [88.4, 61.5], [92.6, 53.4], [96.4, 51.6], [98.7, 49.9], [99.6, 47.4], [96.75, 22.2]] as V2[],
+};
+/** Point s metres along F-Block's south wing from the court's inside corner, `out` metres into the court. */
+export function fbPt(s: number, out = 0): V2 { const [a, b] = [F_BLOCK.outline[1], F_BLOCK.outline[2]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (b[0] - a[0]) / l, z = (b[1] - a[1]) / l; return [a[0] + x * s - z * out, a[1] + z * s + x * out]; }
 
 /** Points on the hostel's circle: `n` steps from a0 to a1 (degrees east of north) at radius r. */
 export function hostelArc(r: number, a0: number, a1: number, n: number): V2[] {
@@ -607,8 +619,10 @@ export const BUILDINGS: BuildingDef[] = [
   // F-Block (Panini Block, OSM way 199315793): an L round a paved court east of the Law terrace, eight storeys, with a
   // three-storey podium in front of its north tower (campus tour, April 2025 or older, 15:11–15:37; the 2011 Wikimedia photo is out of date).
   // Outside: src/world/fblock.ts (F_BLOCK below); these entries carry the collision and the sign.
-  { id: 'fblock', name: 'F-Block (Panini Block)', style: 'fTower', floors: 8, floorH: F_BLOCK.fh, custom: true, poly: F_BLOCK.outline },
-  { id: 'f_podium', name: 'F-Block (podium)', style: 'fTower', floors: 3, floorH: F_BLOCK.fh, custom: true, poly: F_BLOCK.podium, roof: { parapet: 0.6 } },
+  { id: 'fblock', name: 'F-Block (Panini Block)', style: 'fTower', floors: 8, floorH: F_BLOCK.fh, top: F_BLOCK.roof, custom: true, roof: { parapet: 1.2 },
+    // the lobby under the landing is a notch in the south wing's court face
+    poly: [...F_BLOCK.outline.slice(0, 2), fbPt(F_BLOCK.lobby[0]), fbPt(F_BLOCK.lobby[0], -F_BLOCK.lobby[2]), fbPt(F_BLOCK.lobby[1], -F_BLOCK.lobby[2]), fbPt(F_BLOCK.lobby[1]), ...F_BLOCK.outline.slice(2)] },
+  { id: 'f_podium', name: 'F-Block (podium)', style: 'fTower', floors: 3, floorH: F_BLOCK.fh, top: F_BLOCK.y0 + 3 * F_BLOCK.fh + 0.48, custom: true, poly: F_BLOCK.podium, roof: { parapet: 0.9 } },
   {
     // outside: src/world/gblock.ts (the notch is the entrance recess in the middle of the east face)
     id: 'gblock', name: 'G-Block', style: 'gTower', floors: G_BLOCK.floors, floorH: G_BLOCK.fh, top: G_BLOCK.top, custom: true, roof: { parapet: 0 },
@@ -774,7 +788,7 @@ export const WALLS: WallDef[] = [
   // east: from just inside F-Block's east corner (no gap to squeeze through) around the HPC lab / food point (granite),
   // then the 2-wheeler parking's back wall (the parking's lawn-facing corten + green-mesh screen is built with the
   // parking, src/world/gjb/parking.ts), then to the gate building
-  { kind: 'stone', height: 2.5, pts: [[126.0, 60.8], [154, 12], [154, PARKING.backZ1], [PARKING.backX, PARKING.backZ1]] },
+  { kind: 'stone', height: 2.5, pts: [[128.6, 62.2], [154, 12], [154, PARKING.backZ1], [PARKING.backX, PARKING.backZ1]] },
   { kind: 'plaster', height: PARKING.roof + 1.0, pts: [[PARKING.backX, PARKING.backZ1], [PARKING.backX, PARKING.backZ0]] },
   { kind: 'plaster', height: 2.6, pts: [[PARKING.backX, PARKING.backZ0], [156.2, PARKING.backZ0]] },
 ];
@@ -821,13 +835,18 @@ export const BIKE_ROWS: [number, number, number, number, number, number][] = [
   [63.5, 65.2, 0.75, 0.8, 7, -2.36], [75.2, 84.6, 0.95, 0.5, 5, 2.68], [16.4, 58.6, 0.02, 1.05, 5, Math.PI / 2], [-28.6, 22.4, 1.05, -0.04, 9, Math.PI], [-34.6, 9.3, 1.0, 0, 5, 0.12], [-18.8, 9.4, 0.95, 0, 3, -0.1], [-31.6, 57.6, 1.05, -0.02, 5, 0], [-39.6, 47.2, 0.05, 1.05, 6, Math.PI / 2],
 ];
 /** Lamp posts of the south yards: position, direction of the arm. */
-export const YARD_LAMPS: [number, number, number, number][] = [[-66, 23, 0, 1], [-61, 14, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 42.5, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
+/** Cars that ran into the grass bed beside the entry road (x, z, yaw): dressing puts them there, the planting keeps clear of them. */
+export const BED_WRECKS: [number, number, number][] = [[137.3, -134.6, -Math.PI / 2 - 0.35], [126.3, -134.8, -Math.PI / 2 + 0.5]];
+export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0], GJB_LIB.lamp[1], -0.095, -0.995], [-66, 23, 0, 1], [-61, 14, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 42.5, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
 
 /**
  * Way of the last bus: from the bay up the entry road and out through the middle of the main gate onto the Ring Road.
  * Everything placed in the world keeps off it (tools/test/busroute.mjs checks ground and clearance).
  */
 export const BUS_ROUTE: V2[] = [[98, -97], [98, -113], [98.4, -117.5], [100.6, -122], [105, -125.2], [112, -127], [128, -128.7], [140, -129.4], [152, -129.2], [160, -128.25], [168, -128.15], [178, -128.4], [190, -128.4], [204, -124.5]];
+
+/** Where the last bus goes when it is out: along the service road, into the sunrise. */
+export const BUS_AWAY: V2[] = [[214, -123.6], [226, -121.2], [240, -115.6], [262, -104], [300, -83.8], [350, -57.2], [400, -30.7]];
 
 /** Pedestrian paths (strips are also exported as paved AREAS). */
 export const PATHS: PathDef[] = [
@@ -837,7 +856,7 @@ export const PATHS: PathDef[] = [
   // the south pillar
   { id: 'entry_south_walkway', surface: 'plaza', width: 3.5, pts: [[GX - 2, -122.2], [156, -122.2], [150, -121.3], [140, -119.3], [120, -117.1], [104, -115.6]] },
   // GJBC east promenade (grey two-tone pavers), forecourt → Law terrace stair → F-Block
-  { id: 'east_promenade', surface: 'buffpaver', width: 9, pts: [[90.5, -113], [92, -95], [95, -60], [98.5, -10], [101, 20], [102.5, 44]] },
+  { id: 'east_promenade', surface: 'buffpaver', width: 9, pts: [[90.5, -113], [92, -95], [95, -60], [98.5, -10], [100.2, 11.6]] },
   // diagonal path across the east lawn
   // diagonal path across the east lawn to the parking's middle door
   { id: 'lawn_diagonal', surface: 'greypaver', width: 3, pts: [[100.6, -50], [118.4, -64]] },
@@ -901,7 +920,9 @@ export const AREAS: AreaDef[] = [
   { id: 'west_dug', kind: 'soil', poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
   { id: 'g_bed', kind: 'lawn', poly: G_BED, y: 0.27 },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
-  { id: 'south_yard', kind: 'concrete', poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [18, 38.5], [58.3, 40], [77.8, 51.5], [86.3, 47], [95, 40], [104, 44], [107.2, 55.5], [75.3, 69.8], [82.7, 84.5], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  { id: 'south_yard', kind: 'concrete', poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [18, 38.5], [58.3, 40], [77.8, 51.5], [86.3, 47], [95, 40], [104, 44], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  // F-Block's court: the same large grey slabs with darker bands as the promenade (2024 walk 19:16–19:22)
+  { id: 'f_court', kind: 'greypaver', poly: F_COURT.paving },
   // food point apron
   { id: 'food_apron', kind: 'concrete', poly: [[121.5, -30], [133.4, -30], [133.4, -3], [121.5, -3]] },
   // outside forecourt (grey interlocking pavers) between the gate and the ORR service road

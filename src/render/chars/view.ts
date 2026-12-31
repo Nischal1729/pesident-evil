@@ -151,8 +151,12 @@ export abstract class CharView {
     }
   }
 
+  /** 0..1: how far a speaker's mouth is open right now (src/story/lips.ts) */
+  mouth = 0;
+
   /** hips displacement of the clips is in male proportions */
   protected fk(): void {
+    if (this.mouth > 0.01) { this.pose.turn(B.Jaw, this.mouth * 0.13); this.pose.turn(B.Head, -this.mouth * 0.035); }
     const k = this.rig.hip / 0.895, h = this.pose.hip;
     if (k !== 1) { h[0] *= k; h[1] *= k; h[2] *= k; }
     if (this.looseHands && this.pool.bones > NCORE) {
