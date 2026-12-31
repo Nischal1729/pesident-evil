@@ -100,8 +100,16 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
   vec2 rp = asLanes ? vSfUv * vec2(0.42, 1.15) + sfP / 900.0 : sfP / 9.0;
   vec4 nF = texture2D(uSfNoise, rp);
   float wv = nF.g * 0.42 + nL.g * 0.3 + nS.g * 0.16 + (gr.g - 0.42) * 0.42 + (0.5 - gl) * 0.22;
-  float film = smoothstep(0.46, 0.66, wv);
-  sfC = mix(sfC, vec3(0.318, 0.308, 0.288) * diffuse * (0.78 + 0.44 * gl), film * 0.58);
+  // the first 60 m behind the main gate (tour 2025): thick pale dust along both sides with soft edges, the middle of the first
+  // 18 m scrubbed dark by turning wheels as far as a joint straight across the road
+  float gz = asLanes && sfP.y > -139.0 && sfP.y < -118.0 ? smoothstep(98.0, 110.0, sfP.x) : 0.0;
+  if (gz > 0.0) {
+    float mid = 1.0 - smoothstep(0.2, 0.42, abs(across - 0.5) + (nS.g - 0.5) * 0.22 + (nM.r - 0.5) * 0.16), scrub = mid * step(vSfUv.x, 1.5);
+    wv += gz * (0.07 - 0.07 * mid) - 0.11 * scrub;
+    sfC *= 1.0 - 0.14 * gz - 0.2 * scrub;
+  }
+  float film = smoothstep(0.46 - 0.03 * gz, 0.66 + 0.03 * gz, wv);
+  sfC = mix(sfC, vec3(0.318, 0.308, 0.288) * (1.0 + 0.24 * gz) * diffuse * (0.78 + 0.44 * gl), film * (0.58 + 0.24 * gz));
   // wheel tracks are swept a little cleaner; a few small drips of oil between them
   float lane = fract(across * uSfLanes);
   float track = asLanes ? exp(-pow((lane - 0.28) / 0.1, 2.0)) + exp(-pow((lane - 0.74) / 0.1, 2.0)) : 0.0;
