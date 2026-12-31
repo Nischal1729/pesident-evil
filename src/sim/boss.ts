@@ -45,6 +45,8 @@ export class Boss {
   kneeling = false;
   private kneelT = 0;
   private checkT = -1;
+  /** somebody cheated during a check: no more asking nicely until this runs out */
+  private anger = 0;
   private ruleT = 9;
   private ruleOk = true;
   private lastRule: RuleId = 'still';
@@ -209,8 +211,10 @@ export class Boss {
   /** Hunting: walk up to somebody who behaves, look at the card, keep it, go. True while he does so. */
   private inspect(z: Zombie, target: Survivor, dt: number, d: number, level: boolean): boolean {
     const w = this.w;
+    this.anger -= dt;
+    if (this.anger > 0) return false;
     if (!this.behaving(target)) {
-      if (this.checkT >= 0) { this.checkT = -1; this.slamCd = 0; this.say?.('pr_mal'); }
+      if (this.checkT >= 0) { this.checkT = -1; this.slamCd = 0; this.anger = 16; this.say?.('pr_mal'); }
       return false;
     }
     if (d > CARD_RANGE || !level) { this.slamCd = Math.max(this.slamCd, 0.4); this.chargeCd = Math.max(this.chargeCd, 1); if (this.checkT >= 0 && d > CARD_RANGE + 1.5) this.checkT = -1; return false; }
@@ -235,6 +239,7 @@ export class Boss {
       w.events.emit('message', { text: 'No ID card on you. Run!', kind: 'warn', to: target.id });
       this.act(z, 'slam', 1.55);
       this.slamCd = 6;
+      this.anger = 25;
     }
     return true;
   }

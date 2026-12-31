@@ -90,21 +90,36 @@ export class Bus {
 
   /** Along the side of the bus towards the corner that is the shorter way round to (tx, tz); null when not against it. */
   around(px: number, pz: number, r: number, tx: number, tz: number): [number, number] | null {
-    if (!this.active || !this.overlap(px, pz, r + 0.12)) return null;
+    if (!this.active || !this.overlap(px, pz, r + 0.3)) return null;
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     const loc = (x: number, z: number): [number, number] => { const dx = x - this.x, dz = z - this.z; return [-dx * s - dz * c, dx * c - dz * s]; };
     const [pf, ps] = loc(px, pz), [tf, ts] = loc(tx, tz);
     const L = BUS_HALF.l + r + 0.2, W = BUS_HALF.w + r + 0.2;
     // clear line already (target on the same side)?
-    const onSide = Math.abs(ps) / W > Math.abs(pf) / L;
+    // (a body that has come round the corner counts as being on the side, or it would step in and out of the corner for ever)
+    const onSide = Math.abs(ps) / W > Math.abs(pf) / L || Math.abs(ps) > BUS_HALF.w + r - 0.06;
     if (onSide ? Math.sign(ts) === Math.sign(ps) && Math.abs(ts) > W - 0.3 : Math.sign(tf) === Math.sign(pf) && Math.abs(tf) > L - 0.3) return null;
     let best = Infinity, df = 0, ds = 0;
     for (const e of [-1, 1]) {
       const cf = onSide ? e * L : Math.sign(pf) * L, cs = onSide ? Math.sign(ps) * W : e * W;
-      const cost = Math.hypot(cf - pf, cs - ps) + Math.hypot(tf - cf, ts - cs);
+      const cost = Math.hypot(cf - pf, cs - ps) + Math.hypot(tf - cf, ts - cs) + (onSide ? 0 : this.sideBlocked(e, r));
       if (cost < best) { best = cost; df = onSide ? e : 0; ds = onSide ? 0 : e; }
     }
-    return [-s * df + c * ds, -c * df - s * ds];
+    // keep clear of the paint while walking along it
+    const out = onSide ? Math.sign(ps) * Math.max(0, Math.min(0.6, (W - Math.abs(ps)) * 3)) : 0;
+    return [-s * df + c * (ds + out), -c * df - s * (ds + out)];
+  }
+
+  /** Things standing close to one side of the bus make that way round longer (checked again every second). */
+  private sides: Record<number, [number, number]> = {};
+  private sideBlocked(e: number, r: number): number {
+    const k = this.sides[e], w = this.w;
+    if (k && w.time - k[0] < 1) return k[1];
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw), W = (BUS_HALF.w + r + 0.15) * e;
+    let n = 0;
+    for (let f = -BUS_HALF.l; f <= BUS_HALF.l; f += 0.7) if (w.nav.isBlocked(this.x - s * f + c * W, this.z - c * f - s * W, this.y + 0.2)) n++;
+    this.sides[e] = [w.time, n * 6];
+    return n * 6;
   }
 
   /** Push bodies out of the oriented box; run infected over when it moves. */
