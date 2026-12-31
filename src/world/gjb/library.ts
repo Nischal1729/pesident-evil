@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { col, type WorldKit } from '../kit';
+import { heliconiaRow } from '../landscape';
 import { GJB_L1, GJB_LIB, type V2 } from '../layout';
 import type { Opening } from '../openings';
 import type { SignUVs } from '../signs';
@@ -24,9 +25,9 @@ import { curtain, dist, FACE, lid, skin, type Rhythm } from './faceKit';
  * the rear and 4.4 m on the road instead of 3.8.
  */
 const B = GJB_LIB, O = B.outline, L1 = GJB_L1;
-const WALL = col('#f0eee9'), JOINT = col('#c9c6be'), CREAM = col('#e8e2d4'), TAN = col('#94887a'), SLOT = col('#3a3733');
+const WALL = col('#f0eee9'), JOINT = col('#c9c6be'), CREAM = col('#e8e2d4'), TAN = col('#94887a'), SLOT = col('#4d4943');
 const GRILLE = col('#e3dfd7'), GRILLE_TOP = col('#a9a398'), STEEL = col('#3c434f'), GRANITE = col('#b4b3ae');
-const DARK_PANE = coated(col('#5b6a76')), BLIND = col('#8f8a80'), BROWN = col('#6d5c4e');
+const DARK_PANE = coated(col('#5b6a76')), BLIND = col('#6b6e70'), BROWN = col('#3d342d');
 const T = 0.3;
 /** window rows 1…7: sill and head */
 const row = (k: number): V2 => [B.row1 + (k - 1) * B.storey, B.row1 + (k - 1) * B.storey + B.win];
@@ -138,7 +139,7 @@ function ribbon(kit: WorldKit, f: Face, o: Opening, seed: number): void {
 
 /** Brick-slot screen: nine courses, the uprights staggered from course to course. `near`: at eye level, half the spacing. */
 function grille(kit: WorldKit, f: Face, o: Opening, near: boolean): void {
-  const n = 8, h = (o.y1 - o.y0) / n, step = near ? 0.27 : 0.42;
+  const n = 8, h = (o.y1 - o.y0) / n, step = near ? 0.25 : 0.36;
   bar(kit, 'dark', f, o.s0, o.s1, o.y0, o.y1, -0.24, -0.18, SLOT);
   for (let k = 1; k < n; k++) bar(kit, 'plaster', f, o.s0, o.s1, o.y0 + k * h - 0.035, o.y0 + k * h + 0.035, -0.18, -0.02, GRILLE);
   const G = kit.buf('plaster', ...at(f, (o.s0 + o.s1) / 2)), l = dist(f[0], f[1]), nx = -(f[1][1] - f[0][1]) / l, nz = (f[1][0] - f[0][0]) / l, w = 0.035;
@@ -159,7 +160,7 @@ function glassBox(kit: WorldKit, f: Face, o: Opening, kind: 'gg' | 'ggp'): void 
   for (const s of [o.s0, o.s1 - t]) bar(kit, 'clad', f, s, s + t, o.y0 + t, o.y1 - top, 0, d, WALL);
   const p: [('g' | 'p'), number] = ['p', 1.05], g: [('g' | 'p'), number] = ['g', 1.24];
   const a = at(f, 0, d), b = at(f, dist(f[0], f[1]), d), w: Opening = { s0: o.s0 + t, s1: o.s1 - t, y0: o.y0 + t, y1: o.y1 - top };
-  curtain(kit, a, b, w, 0.35, kind === 'gg' ? [g, g, p, g, g, p, g, g, g, g, p, g, g, p, g, g, g, g, p, g, g, g, p, g, g, g, g, p] : [g, g, g, g, p, g, g, p, g, g, g, g, p, g, g, g, g, p], [(w.y0 + w.y1) / 2], { glass: coated(col('#7f9db8')), panel: col('#4d4640'), deep: 0.09 });
+  curtain(kit, a, b, w, 0.35, kind === 'gg' ? [g, g, p, g, g, p, g, g, g, g, p, g, g, p, g, g, g, g, p, g, g, g, p, g, g, g, g, p] : [g, g, g, g, p, g, g, p, g, g, g, g, p, g, g, g, g, p], [(w.y0 + w.y1) / 2], { glass: coated(col('#6d8fa8')), panel: col('#352e28'), deep: 0.09 });
   bar(kit, 'polished', f, o.s0 - 0.02, o.s1 + 0.02, o.y1, o.y1 + 0.04, 0, d + 0.03, FACE.COPING);
 }
 
@@ -253,6 +254,9 @@ function parkingMouth(kit: WorldKit, signs: SignUVs, o: Opening): void {
   bar(kit, 'concrete', f, o.s0, o.s1, o.y1 + 0.25, o.y1 + 1.7, -d - 0.2, -T, col('#6d6b66')); bar(kit, 'concrete', f, o.s0, o.s1, 0, 0.03, -d, 0.3, col('#8b8882'));
   for (const s of [o.s0 + 2.1, o.s1 - 1.7]) { bar(kit, 'plaster', f, s, s + 0.5, 0, o.y1 + 0.3, -5.2, -4.7, col('#c9c5bb')); bar(kit, 'paint', f, s - 0.01, s + 0.51, 0, 1.1, -5.21, -4.69, col('#d6b21f')); }
   for (const [s, k] of [[o.s0 + 1.6, 2.2], [o.s1 - 2.4, 3.4]]) bar(kit, 'emissive', f, s, s + 1.2, o.y1 + 0.17, o.y1 + 0.22, -k - 0.1, -k, col('#ffffff'));
+  // planter at the plaza-side jamb
+  bar(kit, 'concrete', f, o.s0 - 2.7, o.s0 - 1.35, 0, 0.32, 0.1, 0.75, col('#a5a29b')); heliconiaRow(kit, at(f, o.s0 - 2.6, 0.42), at(f, o.s0 - 1.45, 0.42), 0.33, 0.5, 1.0);
+  kit.collision.addPolygon([at(f, o.s0 - 2.7, 0.1), at(f, o.s0 - 1.35, 0.1), at(f, o.s0 - 1.35, 0.75), at(f, o.s0 - 2.7, 0.75)], 0.32, 'concrete', 'planter');
   // back wall: two closed shutters
   for (const s of [o.s0 + 0.5, o.s0 + 3.4]) for (let y = 0.05; y < 2.6; y += 0.13) bar(kit, 'metal', f, s, s + 2.5, y, y + 0.1, -d, -d + 0.05, col('#62656a'));
   const n = [at(f, 0, 1)[0] - at(f, 0)[0], at(f, 0, 1)[1] - at(f, 0)[1]];

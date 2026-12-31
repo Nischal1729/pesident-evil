@@ -9,7 +9,7 @@ import { buildGjbInteriors } from './gjb/interiors';
 import { buildParking } from './gjb/parking';
 import { raisedPlanter, segPoly } from './gjb/util';
 import { col, type WorldKit } from './kit';
-import { hedgeBox, sapling } from './landscape';
+import { hedgeBox, heliconiaRow, sapling } from './landscape';
 import {
   BUILDINGS, COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_ARCADE_TOP, GJB_G, GJB_GALLERY, GJB_L1, GJB_L1_FLOORS, gjbcEastX, pesRdZ,
   plazaParapetZ, QUAD, type V2,
@@ -31,7 +31,7 @@ const YELLOW_WOOD = col('#c8964a'), SEAM = col('#4a3418');
 const SLATE = col('#6e7f8e');
 const CHARCOAL = col('#44484e');
 const TERRACOTTA = col('#7f4432');
-const PLANTER_GREY = col('#55595e');
+const PLANTER_GREY = col('#41454a');
 const BAND = col('#3e4143');
 const L1 = GJB_L1;
 
@@ -117,7 +117,7 @@ function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' 
     }
     if (dA && dB) {
       // road door into the ground-floor wing: wall over the opening, a small canopy, a navy name plate
-      kit.segBox('plaster', dA, dB, 2.6, wallTop, 0.3, wall, 0.15, 0, 0.5);
+      kit.segBox('flamed', dA, dB, 2.6, wallTop, 0.3, col('#b4b3ae'), 0.15, 0, 1);
       kit.segBox('stone', dA, dB, 2.72, 2.86, 1.3, col('#e8e2d5'), -0.5, 0.6);
       const m = lerp(dA, dB, 0.5);
       kit.box('plaster', m[0], 3.35, m[1] - 0.03, 1.6, 0.36, 0.06, Math.atan2(-(dB[1] - dA[1]), dB[0] - dA[0]), col('#1f2b45'));
@@ -126,14 +126,10 @@ function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' 
     if (kind === 'porch') continue;
     kit.segBox('stone', a, b, L1 - 0.65, L1 + 0.08, 0.5, CHARCOAL, 0.22);
     if (kind === 'north') {
-      // L1 planter parapet + dense hedge (Heliconia / peace lily) on the covered-plaza edge
+      // L1 planter parapet with a dense row of heliconia on the covered-plaza edge
       kit.segBox('stone', a, b, L1, L1 + 0.95, 1.3, PLANTER_GREY, 0.65, 0.02);
       kit.segBox('stone', a, b, L1 + 0.95, L1 + 1.05, 1.45, col('#2c2e30'), 0.65, 0.02);
-      const segN = Math.max(1, Math.round(len / 2));
-      for (let k = 0; k < segN; k++) {
-        const pa = lerp(a, b, k / segN), pb = lerp(a, b, (k + 1) / segN);
-        hedgeBox(kit, 'hedge', [pa[0], pa[1] + 0.65], [pb[0], pb[1] + 0.65], L1 + 1.0, L1 + 1.85, 1.1);
-      }
+      heliconiaRow(kit, [a[0], a[1] + 0.65], [b[0], b[1] + 0.65], L1 + 1.0, 1.1);
       kit.collision.addPolygon(segPoly(a, b, 1.3, 0.65), 1.1, 'concrete', 'parapet', L1);
     } else if (kind === 'stub') {
       kit.segBox('plaster', a, b, L1 + 0.08, L1 + 1.1, 0.3, wall, 0.15, 0.3);

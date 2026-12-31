@@ -145,6 +145,9 @@ export const GJB_EAST = {
 /** Depth of the open gallery on top of the Quad colonnades (the upper floors stand back this far from the column line). */
 export const GJB_GALLERY = 1.8;
 
+/** Dropped kerbs: no kerb stones inside these. (The parking mouth of the library block.) */
+export const KERB_GAPS: V2[][] = [[[-9, -112], [1.4, -113], [1.4, -103], [-9, -103]]];
+
 /**
  * The tall library block (gjb/library.ts): outline from the back road's corner along PES University Rd; sill of the first
  * window row, storey and window height, parapet of the open storey, underside of the top, roof; the parking mouth on the
