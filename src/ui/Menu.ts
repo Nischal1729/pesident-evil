@@ -183,7 +183,9 @@ export class Menu {
           </nav>
           <div class="m-row2"><button data-a="character">Character</button><button data-a="settings">Settings</button><button data-a="controls">Controls</button></div>
           ${c.best ? `<div class="m-hs">Campaign best: SGPA ${c.best.sgpa.toFixed(2)}</div>` : ''}
-          <div class="m-foot">A fan game, not affiliated with PES University. Map data © OpenStreetMap contributors.</div></div>`;
+          <div class="m-foot">A fan game, not affiliated with PES University. Map data © OpenStreetMap contributors.
+            Music by Scott Buckley, Abhishek Chaudhary, Kevin MacLeod, Josh Woodward and Broke For Free.
+            <a href="https://github.com/Nischal1729/pesident-evil#credits-and-licences" target="_blank" rel="noopener">All credits and licences</a></div></div>`;
         break;
       }
       case 'campaign': {

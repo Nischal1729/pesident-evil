@@ -58,7 +58,7 @@ npm run build
 - **Quiet works.** Most of them have not noticed you. Gunfire, sprinting and car alarms change that.
 - **Each special breaks a habit of yours**: the Screamer calls a crowd, the Bloater bursts, the riot guard wears a helmet, the
   Spitter punishes standing still, and the Proctor has rules.
-- **Points** come from damage, kills, revives and repairs and pay for doors, ammo, guns and perks; **scrap** upgrades guns.
+- **Points** come from damage, kills, revives and repairs and pay for doors, ammo, guns, perks, a security vest and gear for the squad; **scrap** upgrades guns.
 - The campus has real levels: walk up the ramp to the Quad, climb onto cars and walls, fall and get hurt. They follow.
 
 The design is in [docs/DESIGN.md](docs/DESIGN.md).

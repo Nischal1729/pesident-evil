@@ -211,6 +211,8 @@ kbd { font: 600 0.8em var(--cond); padding: 1px 6px 2px; border-radius: 3px; bac
 .m-center .m-buttons button { text-align: center; }
 .m-hs { margin-top: 16px; font-size: 14px; color: var(--dim); }
 .m-foot { margin-top: 26px; font-size: 12px; line-height: 1.5; color: rgba(243, 239, 230, 0.45); max-width: 400px; }
+.m-foot a { color: rgba(243, 239, 230, 0.75); text-decoration: underline; text-underline-offset: 2px; }
+.m-foot a:hover { color: #ffc247; }
 .m-progress { width: 380px; max-width: 80vw; height: 3px; background: rgba(243, 239, 230, 0.18); margin: 44px auto 12px; }
 .m-progress > div { height: 100%; background: var(--accent); transition: width 0.2s; }
 .m-progress-label { font-size: 13px; color: var(--dim); }
