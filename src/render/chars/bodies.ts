@@ -20,6 +20,8 @@ export interface Body {
   map: THREE.Texture;
   nrm: THREE.Texture;
   mask: THREE.Texture;
+  /** middle of the left eyeball in the bind pose metres: iris, pupil and lashes go there */
+  eye: THREE.Vector3;
   alpha: boolean;
   /** haircuts its mesh carries */
   cuts: number;
@@ -40,7 +42,13 @@ function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, size
   return new THREE.BufferAttribute(out, pad, norm);
 }
 
-const VER = 8;
+const VER = 9;
+
+function eyeOf(g: THREE.BufferGeometry): THREE.Vector3 {
+  const p = g.getAttribute('position'), r = g.getAttribute('aRegion'), b = new THREE.Box3(), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) if (r.getX(i) === 5 && p.getX(i) > 0) b.expandByPoint(v.set(p.getX(i), p.getY(i), p.getZ(i)));
+  return b.isEmpty() ? new THREE.Vector3(0.032, 9, 0) : b.getCenter(v);
+}
 
 export async function loadBody(assets: Assets, id: string): Promise<Body | null> {
   const g: GLTF | null = await assets.gltf(`${import.meta.env.BASE_URL}models/characters/${id}.glb?v=${VER}`);
@@ -72,7 +80,7 @@ export async function loadBody(assets: Assets, id: string): Promise<Body | null>
   for (const t of [map, nrm, mask]) { t.anisotropy = t === mask ? 1 : 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.channel = 0; }
   const avg: Body['avg'] = {};
   for (const [r, h] of Object.entries(meta.avg)) avg[r as keyof Body['avg']] = new THREE.Color(h);
-  const b: Body = { id, cuts: 1, infected: meta.kind === 'infected', female: meta.female, height: meta.height, rig: new RigDef(meta.bind), lods, tris: meta.tris, map, nrm, mask, alpha: meta.alpha, avg };
+  const b: Body = { id, cuts: 1, infected: meta.kind === 'infected', female: meta.female, height: meta.height, rig: new RigDef(meta.bind), lods, tris: meta.tris, map, nrm, mask, eye: eyeOf(lods[0]), alpha: meta.alpha, avg };
   growHair(b);
   return b;
 }

@@ -479,7 +479,33 @@ export function growHair(b: Body): void {
       });
     });
   }
+  if (!b.infected) lashes(outs[0], b.lods[0].getAttribute('position').count, b);
   b.lods.forEach((g, l) => { if (f) edges(g, f, names.length ? CUTS[names[0]] : undefined); append(g, outs[l]); });
+}
+
+/** edge of the upper lid, millimetres from the middle of the eyeball: outwards, up, forwards (men and women share a head each) */
+const LID: Record<'m' | 'f', V3[]> = {
+  m: [[-9.6, -0.6, 5.7], [-8, 1.0, 6.3], [-5.5, 2.0, 7.3], [-3.1, 2.7, 7.9], [-0.6, 3.0, 7.9], [1.9, 3.1, 7.7], [4.3, 2.9, 7.3], [6.8, 2.5, 6.7], [9.2, 1.6, 5.3], [11.7, 0, 3.5], [13.6, -1.8, 1.2]],
+  f: [[-9.2, -0.8, 4.1], [-7.9, 0.4, 5.0], [-5.6, 1.9, 6.1], [-3.3, 2.7, 6.6], [-1, 3.2, 6.7], [1.4, 3.4, 6.5], [3.7, 3.3, 6.1], [6, 2.9, 5.6], [8.3, 1.9, 4.4], [10.6, 0.7, 2.6], [12.6, -1.0, 0]],
+};
+/** Upper lashes: a fringe of single hairs that bends down and then up, longer towards the outer corner. */
+function lashes(out: Out, base: number, b: Body): void {
+  const lid = LID[b.female ? 'f' : 'm'], n = lid.length, long = b.female ? 7.4 : 5.6;
+  for (const s of [1, -1]) {
+    const first = base + out.pos.length / 3;
+    lid.forEach(([x, y, z], i) => {
+      const t = i / (n - 1), len = long * (0.55 + 0.45 * Math.sin(Math.min(1, t * 1.25) * 1.9)), fan = (t - 0.35) * 0.55;
+      for (const [v, fwd, up] of [[0, 0, 0], [0.45, 0.46, -0.04], [0.95, 0.86, 0.36]]) {
+        out.pos.push(s * (b.eye.x + (x + fan * fwd * len) / 1000), b.eye.y + (y + 0.25 + up * len) / 1000, b.eye.z + (z + 1.1 + fwd * len) / 1000);
+        out.nrm.push(0, 60, 112, 0);
+        out.uv.push(Math.round(((2.04 + 2.92 * t) / COLS) * 65535), Math.round((0.012 + 0.93 * v) * 65535));
+        out.jt.push(B.Head, 0, 0, 0); out.wt.push(255, 0, 0, 0);
+        out.reg.push(3, 255, 0, 60); // worn with every cut, no shadow
+        out.tan.push(Math.round(s * fan * 100), 20, 120, 0);
+      }
+    });
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < 2; k++) { const a = first + i * 3 + k; out.ix.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
+  }
 }
 
 /**

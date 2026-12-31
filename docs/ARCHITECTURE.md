@@ -174,6 +174,8 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
    cloth underneath; the ribbon stays under hoods and collars): straps that came from one shape for everybody sank into thicker tops.
    The folds of the normal map are shaded into the colour map (`relief.py`; numpy, scipy and Pillow: `PYTHON=…`), and every point of the clothes
    carries how much hood, collar and arms shade it (`_REGION.z`) and how much bag and straps do (`.w`, counted when a bag is worn).
+   `relief.py` also works on the faces, in millimetres from the eyes: brows, moustaches and beards go into the mask as hair (they were pale paint and
+   came out light brown), lips, lids, jaw shadow, moles (different for every body) and where skin is oily (roughness, blue of the normal map).
    Pictures to check people with: `tools/test/people.mjs` (rows of bodies, any side, any hour), `tools/test/hands.mjs` (hands on every weapon).
    Worktrees that link to one `node_modules` set `VITE_TEST_CACHE` to a folder of their own, or their runs break each other while loading.
 4. `clips.py` (with `author.py` for the story clips) → `clips.bin`. After a rebuild raise `VER` in `chars/bodies.ts` or `?v=` in `GlbCharacters.ts`.
@@ -189,6 +191,9 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
   set). `ragdoll.ts`: sixteen points and sticks, asleep after about two seconds.
 * Clothes (`material.ts`): where bones pull a point two ways the blended matrix shrinks; that is how the shader knows a bent elbow, knee or
   waist, and puts folds there. The weave shows from close by only, and not where the atlas is stretched.
+* Faces (`material.ts`): iris, pupil, whites and the shade of the lids are drawn round the axis of the eyeball (`Body.eye`); the texture has six
+  texels for an iris. Pores and an oily sheen on skin, light that goes a little way round into the shade, and no reflections in painted hollows
+  (line of the mouth, nostrils). Survivors have lashes (`lashes` in `hair.ts`, first level of detail only).
 * `lib.bodyForLook(look, name, taken)` picks a survivor's body (`CAST` fixes the people with a name); `bodyForZombie` the infected's.
   Colours, hair, bag and lanyard are per instance (`Skin`).
 * **Hair** (`chars/hair.ts`) is grown on the bare scalps when the bodies load (about half a second for all): `CUTS` describes a cut (parting, length and lift

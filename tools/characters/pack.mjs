@@ -83,8 +83,8 @@ async function packBody(id) {
   const mat = doc.createMaterial(id);
   for (const k of ['color', 'nrm', 'mask']) {
     const out = path.join(dir, `${k}.webp`), late = (f) => !existsSync(out) || statSync(out).mtimeMs < statSync(f).mtimeMs, src = path.join(dir, `${k}.png`), relief = path.join(HERE, 'relief.py');
-    if (k === 'color' && (late(src) || late(relief))) console.log(String(execFileSync(PY, [relief, dir, path.join(dir, 'folds.png')])).trim());
-    if (late(src) || (k === 'color' && late(relief))) execFileSync(PY, ['-c', `import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nim.save(sys.argv[2],'WEBP',quality=int(sys.argv[3]),method=6,alpha_quality=60,exact=False)`, k === 'color' ? path.join(dir, 'folds.png') : src, out, String(Q[k])]);
+    if (k === 'color' && (late(src) || late(relief))) console.log(String(execFileSync(PY, [relief, dir, path.join(dir, 'folds.png'), path.join(dir, 'mask2.png'), path.join(dir, 'nrm2.png')])).trim());
+    if (late(src) || late(relief)) execFileSync(PY, ['-c', `import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nim.save(sys.argv[2],'WEBP',quality=int(sys.argv[3]),method=6,alpha_quality=60,exact=False)`, path.join(dir, { color: 'folds.png', nrm: 'nrm2.png', mask: 'mask2.png' }[k]), out, String(Q[k])]);
     const t = doc.createTexture(k).setMimeType('image/webp').setImage(new Uint8Array(readFileSync(out)));
     if (k === 'color') mat.setBaseColorTexture(t);
     else if (k === 'nrm') mat.setNormalTexture(t);
