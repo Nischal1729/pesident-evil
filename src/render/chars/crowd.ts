@@ -39,8 +39,7 @@ export class PosePool {
 
   commit(): void {
     if (!this.top) return;
-    this.tex.clearUpdateRanges();
-    this.tex.addUpdateRange(0, this.top * this.width * 4);
+    // the whole texture in one call (~150 KB): three.js would upload partial ranges row by row
     this.tex.needsUpdate = true;
   }
 }
@@ -106,6 +105,8 @@ export class Crowd {
   private batches = new Map<string, CharBatch[]>();
   private mats = new Map<string, { mat: THREE.Material; depth: THREE.Material }>();
   readonly uniforms: CharacterUniforms;
+  /** the camera that last drew the characters */
+  camera: THREE.Camera | null = null;
 
   constructor(uniforms: CharacterUniforms, peopleBones: number, peopleRows = 24) {
     this.uniforms = uniforms;
@@ -131,7 +132,7 @@ export class Crowd {
       const { mat, depth } = this.materials(b);
       l = b.lods.map((_, i) => new CharBatch(b, i, mat, depth));
       this.batches.set(b.id, l);
-      for (const x of l) this.group.add(x.mesh);
+      for (const x of l) { this.group.add(x.mesh); x.mesh.onBeforeRender = (_r, _s, cam) => { this.camera = cam; }; }
     }
     return l[Math.min(lod, l.length - 1)];
   }
