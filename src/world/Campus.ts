@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import osmJson from './data/osm.json';
+import { buildPowerLines } from './powerline';
 import { StaticCollision } from '../sim/Collision';
 import { addLedges, addLedgesAt, extrudeBuilding, GeoBuffer, roofClutter } from './buildings';
 import { distToSegment, hash2, normalizeWinding, pointInPoly, polyBounds, polyCentroid, polylineToStrip, rng, samplePolyline, scatterInPolygon } from './geom';
@@ -136,6 +137,7 @@ export class CampusBuilder {
     placeAftermath();
     const stains = this.tex.stains && buildStains(this.tex.stains);
     if (stains) this.group.add(stains);
+    this.group.add(buildPowerLines(this.kit));
     this.kit.flush(); lap('flush');
     this.group.add(this.trees.build({ viewDistance: this.quality.viewDistance })); lap('trees');
     return { group: this.group, collision: this.collision, lamps: this.lamps, gates: this.gates, roadPolys: this.roadPolys, lawnPolys: this.lawnPolys, updatables: this.kit.updatables };
