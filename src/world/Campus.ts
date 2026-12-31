@@ -24,6 +24,7 @@ import { drawSigns, type SignUVs } from './signs';
 import { TreeSystem, type TreeSpecies } from './trees';
 import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
+import { buildFBlock } from './fblock';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildBlockDetails } from './blocks';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
@@ -398,11 +399,7 @@ export class CampusBuilder {
       };
       const floorYs = (n: number) => Array.from({ length: Math.max(0, n) }, (_, f) => base + (f + 1) * floorH);
       if (b.style === 'hostel') addLedgesAt(b.poly, floorYs(b.floors - 1), 0.45, 0.22, ledge, FACADE_STYLES.hostel.band, 2, exposed);
-      else if (b.style === 'fWing') addLedgesAt(b.poly, floorYs(b.floors - 1), 0.55, 0.18, ledge, col('#e2d4b8'), 2, exposed);
       else if (b.style === 'oldCream') addLedgesAt(b.poly, floorYs(b.floors - 1), 0.5, 0.15, ledge, col('#e6e1d8'), 2, exposed);
-      // (the wings' band 1 cm higher: where it meets a terracotta block's band at the same roof height, the overlapping
-      // corners z-fought)
-      if (b.style === 'fTower' || b.style === 'fPodium' || b.style === 'fWing') addLedgesAt(b.poly, [top + (b.style === 'fWing' ? 0.21 : 0.2)], 0.8, 0.7, ledge, b.style === 'fWing' ? col('#b8604a') : col('#9e4a38'), 2, exposed);
       if (b.style === 'mrd') addLedgesAt(b.poly, [top + 0.1], 1.0, 0.45, ledge, col('#1f2b45'), 3, exposed);
       const clear = (x: number, z: number, y: number) => !(b.id === 'food_court' && y < 3.5 && x > -17.5) && !INTERIOR_ZONES.some((q) => pointInPoly(x, z, q)) && !BUILDINGS.some((q) => q !== b && (q.base ?? 0) < y && (q.top ?? (q.floorH ?? 3.7) * q.floors) > y && pointInPoly(x, z, q.poly));
       buildFacadeDetail(this.kit, b.poly, { style: b.style, base, top, floorH, seed, parapet, coping: b.id !== 'hostel_it' && b.style !== 'glass' && b.style !== 'mrd', exposed, clear });
@@ -420,6 +417,7 @@ export class CampusBuilder {
     const shell: ShellCtx = { kit: this.kit, facades, roofs, soffits, solar, tanks };
     buildBEShell(shell, this.signs);
     buildTransformerYard(this.kit, this.signs);
+    buildFBlock(shell, this.signs);
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)
     buildBlockDetails(this.kit); // IT-Block parapet merlons, food court colonnade
     // (the MRD atrium skylight lantern, MRD_DRUM, sits on the atrium roof and is built with the interior in mrd.ts)

@@ -5,7 +5,7 @@ const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif';
 const KN = '"Noto Sans Kannada", "Kannada Sangam MN", "Tunga", "Nirmala UI", sans-serif';
 
 /** Signs of the west half of the campus (BE block, hostels, food court, courts). No real brands: the bank is generic. */
-export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches';
+export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches' | 'fblock';
 
 export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
   const fit = (g: CanvasRenderingContext2D, text: string, maxW: number, size: number, weight: string, family = SANS) => {
@@ -50,6 +50,7 @@ export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
     hostel: plate(420, 90, '#23529b', '#f4f5f7', [['BOYS HOSTEL', 0.36, 0.46], ['ಬಾಲಕರ ವಿದ್ಯಾರ್ಥಿ ನಿಲಯ', 0.76, 0.28, KN]]),
     pie: plate(300, 70, '#23272b', '#e9b52c', [['PIE R CUBE', 0.53, 0.62]]),
     gblock: plate(260, 80, '#f1ede4', '#7c2c1e', [['G BLOCK', 0.54, 0.66]]),
+    fblock: plate(200, 64, '#1f3f7a', '#f4f5f7', [['F BLOCK', 0.54, 0.66]]),
     // teardrop arches painted along the low walls of the open-air theatre (2026 walk-through 3:30): eight, repeated
     arches: A.add(1024, 128, (g, w, h) => {
       g.fillStyle = '#e8e6df'; g.fillRect(0, 0, w, h);

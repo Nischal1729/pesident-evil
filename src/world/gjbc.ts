@@ -483,18 +483,24 @@ function fascia(kit: WorldKit): void {
 function libraryDetails(kit: WorldKit): void {
   const lib = BUILDINGS.find((b) => b.id === 'gjb_library');
   if (!lib) return;
-  // projecting glass bays on the north (road) face and the west face
-  const p = normalizeWinding(lib.poly);
-  const glass = col('#2e3a44');
+  // white-framed glass boxes that stand a metre out of the wall (2024 walk 24:18–24:24): two on the west face, a large
+  // one over three storeys and a smaller one further south under the top storey; one on the road face by the corner
+  const p = normalizeWinding(lib.poly), white = col('#e6e3dc'), glass = col('#33485a'), bar = col('#4a5560');
   for (let i = 0; i < p.length; i++) {
-    const a = p[i], b = p[(i + 1) % p.length];
-    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
-    const nx = -dz / len, nz = dx / len;
-    if (nz > -0.5 && nx > -0.5) continue; // only north- and west-facing edges
-    for (const f of [0.28, 0.72]) {
-      const cx = a[0] + dx * f + nx * 0.6, cz = a[1] + dz * f + nz * 0.6;
-      kit.box('glass', cx, 24, cz, 5, 30, 1.2, Math.atan2(-dz, dx), glass);
-      kit.box('stone', cx, 39.2, cz, 5.4, 0.4, 1.6, Math.atan2(-dz, dx), col('#eeece6'));
+    const a = p[i], b = p[(i + 1) % p.length], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), rot = Math.atan2(-dz, dx);
+    const nx = -dz / len, nz = dx / len, west = nx < -0.7, north = nz < -0.7;
+    if (!west && !north) continue;
+    // u = metres from the north-west corner
+    const nwAtA = west ? a[1] < b[1] : a[0] < b[0];
+    const at = (u: number, o: number): V2 => { const t = (nwAtA ? u : len - u) / len; return [a[0] + dx * t + nx * o, a[1] + dz * t + nz * o]; };
+    for (const [u0, u1, y0, y1] of (west ? [[21.5, 40, 16.6, 28.4], [34.5, 47, 29.6, 37.6]] : [[1.5, 9.5, 16.6, 25.2]]) as [number, number, number, number][]) {
+      const m = (u0 + u1) / 2, w = u1 - u0, ym = (y0 + y1) / 2, put = (key: 'plaster' | 'glass' | 'metal', u: number, o: number, y: number, sw: number, sh: number, sd: number, c: THREE.Color) => { const q = at(u, o); kit.box(key, q[0], y, q[1], sw, sh, sd, rot, c, 0.5); };
+      put('plaster', m, 0.55, y0 - 0.2, w + 0.8, 0.4, 1.1, white); put('plaster', m, 0.55, y1 + 0.2, w + 0.8, 0.4, 1.1, white);
+      for (const u of [u0 - 0.2, u1 + 0.2]) put('plaster', u, 0.55, ym, 0.4, y1 - y0, 1.1, white);
+      put('glass', m, 0.55, ym, w, y1 - y0, 0.06, glass);
+      const n = Math.round(w / 1.5);
+      for (let k = 1; k < n; k++) put('metal', u0 + (w * k) / n, 0.62, ym, 0.07, y1 - y0, 0.1, bar);
+      for (let y = y0 + 1.4; y < y1 - 0.4; y += 2.1) put('metal', m, 0.62, y, w, 0.07, 0.1, bar);
     }
   }
   // rooftop plant room
