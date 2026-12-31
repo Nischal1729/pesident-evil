@@ -317,9 +317,9 @@ function entrySouthBed(kit: WorldKit, pts: V2[], half: number): void {
   for (let x = 105.4; x < 156.8; x += 1.0 + r() * 0.65) {
     const b = at(x), w = b.z1 - b.z0;
     if (w < 0.6 || hedges.some((h) => x > h[0] - 0.5 && x < h[1] + 0.5)) continue;
-    const zc = b.z0 + 0.45 + r() * Math.max(0, w - 0.9), size = 0.8 + r() * 0.4;
+    const zc = b.z0 + 0.45 + r() * Math.max(0, w - 0.9), size = 0.98 + r() * 0.4;
     if (kit.collision.blocked(x, zc, 0.2)) continue;
-    kit.addInst(set, new THREE.Vector3(x, 0.05, zc), r() * 6.28, new THREE.Vector3(size * 1.1, size * (0.85 + r() * 0.25), size * 1.1), new THREE.Color(0.86, 0.8, 1.2).multiplyScalar(0.66 + r() * 0.24));
+    kit.addInst(set, new THREE.Vector3(x, 0.05, zc), r() * 6.28, new THREE.Vector3(size, size * (0.85 + r() * 0.25), size), new THREE.Color(0.86, 0.8, 1.2).multiplyScalar(0.66 + r() * 0.24));
   }
 }
 
