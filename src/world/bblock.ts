@@ -111,7 +111,7 @@ const LSTAIR = { s0: 4.5, s1: 6.9, d0: 2.05, d1: MEZZ }; // lobby stair G → me
 
 // palette (vertex colours = albedo)
 const C = {
-  white: col('#eeece6'), ceiling: new THREE.Color(1.02, 1.1, 1.3), floor: col('#dcd8d0'), floorRoom: col('#d2cdc3'), skirting: col('#5a5d61'),
+  white: col('#eeece6'), ceiling: col('#f1f0ec'), floor: col('#dcd8d0'), floorRoom: col('#d2cdc3'), skirting: col('#5a5d61'),
   dado: col('#8d9095'), stone: col('#d8c9b1'), buff: col('#c9b394'), pink: col('#b49b8b'), granite: col('#8f8d88'),
   black: col('#1d1f22'), steel: col('#a9aeb3'), timber: col('#c08a4e'), timberDark: col('#8e5f33'), orange: col('#e08a1e'),
   door: col('#a8743f'), frame: col('#6b4a2c'), board: col('#27463a'), wood: col('#9a6a3e'), desk: col('#b98d5f'),
@@ -686,7 +686,7 @@ function buildBEInterior(kit: WorldKit): void {
       }
       // sloped soffit plate under the flight
       const pA = P3at(a0s, (c0 + c1) / 2, y0 - 0.2), pB = P3at(a1s, (c0 + c1) / 2, y1 - 0.2);
-      B('plaster').beam(pA, pB, c1 - c0, 0.12, C.ceiling); // faces down like a ceiling: same cool tint, else it reads tan
+      B('plaster').beam(pA, pB, c1 - c0, 0.12, C.ceiling); // the flight from below
     };
     const mid1 = (L.G + L.F1) / 2, mid2 = (L.F1 + L.F2) / 2;
     stepsAlong(ST.a, ST.b, a0, a1, L.G, mid1);

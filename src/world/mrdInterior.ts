@@ -30,9 +30,7 @@ type UV = [number, number, number, number];
 // palette (2026 tour frames): white marble floor with charcoal bands, cream walls and columns, yellow panels, navy cores
 const MARBLE = col('#dddbd4'), BAND = col('#3a3c3e'), CREAM = col('#ece4d2'), COLUMN = col('#efe6cf'), YELLOW = col('#e0b22c');
 const NAVY = col('#1f2b45'), BLACK = col('#1b1c1e'), DOOR = col('#2e2522'), WHITE = col('#f1efe9'), SKIRT = col('#2a2b2d');
-/** Down-facing ceilings: the cool boost offsets the warm ground half of the hemisphere light, which turned the white
- * ceilings tan (bblock.ts does the same). */
-const CEIL = new THREE.Color(1.1, 1.1, 1.14);
+const CEIL = col('#f3f1ec');
 
 /**
  * The interior's signs on one small canvas (the shared sign atlas is full): the lobby's "education for the real world"

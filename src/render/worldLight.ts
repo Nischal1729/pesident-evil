@@ -192,7 +192,8 @@ const LIGHTS = /* glsl */ `
       e *= wlInside( wlP );
       vec2 h = g.gb * 2.0 - 1.0;
       vec3 l = normalize( vec3( h.x, sqrt( max( 1.0 - dot( h, h ), 0.02 ) ), h.y ) );
-      vec3 c = mix( uWl[ 0 ].rgb, uWl[ 1 ].rgb, g.a ) * e;
+      // garage and porch tubes (g.a = 0.25) burn by day too, when the street lamps are off ([4].w: night)
+      vec3 c = ( uWl[ 0 ].rgb * ( 1.0 - g.a ) + uWl[ 1 ].rgb * min( g.a * ( 3.4 - 2.4 * uWl[ 4 ].w ), 1.0 ) ) * e;
       float nl = dot( n, l );
       // rooms pass light around between walls, floor and ceiling; street lamps have only the ground
       irradiance += c * ( max( nl, 0.0 ) * 0.84 + mix( 0.14 * ( 0.6 - 0.4 * n.y ), 0.34 - 0.06 * n.y, min( g.a * 4.0, 1.0 ) ) );

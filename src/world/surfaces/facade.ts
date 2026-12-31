@@ -94,7 +94,7 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   gTower: S({ wall: C('#905e58'), band: C('#cfc6b6'), frame: C('#1f2833'), glass: C('#1c3350'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#905e58'), litChance: 0.3, centre: 1, dirt: 0.45, reveal: 0.06 }),
   fWing: S({ wall: C('#dcc8a8'), band: C('#cdb891'), frame: C('#3a302a'), glass: C('#2c3440'), bayW: 1.8, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d0bf9d'), litChance: 0.35, centre: 1, dirt: 0.7, reveal: 0.06 }),
   // Boys Hostel (hostel.ts): smooth white render, pairs of dark sliders in deep reveals (one bay per strip)
-  hWhite: S({ wall: C('#e9e7e2'), band: C('#dcdad4'), frame: C('#4a4744'), glass: C('#24282b'), bayW: 1.0, winW: 1, sill: 0.93, winH: 1.2, bandH: 0, mullions: 1, topBand: 0, topColor: C('#f0eee9'), litChance: 0.4, centre: 1, dirt: 0.34, reveal: 0.05 }),
+  hWhite: S({ wall: C('#e9e7e2'), band: C('#dcdad4'), frame: C('#4a4744'), glass: C('#24282b'), bayW: 1.0, winW: 1, sill: 0.93, winH: 1.2, bandH: 0, mullions: 1, topBand: 0, topColor: C('#f0eee9'), litChance: 0.4, centre: 1, dirt: 0.52, reveal: 0.05 }),
   // hostel annexe (NB / NBX): cream render over terracotta, small white-framed sliders
   hCream: S({ wall: C('#e2d5bd'), band: C('#d6c7ab'), frame: C('#cfcabd'), glass: C('#262a2c'), bayW: 1.1, winW: 1, sill: 0.95, winH: 1.2, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d9cbb0'), litChance: 0.4, centre: 1, dirt: 0.6, reveal: 0.05 }),
   // food court: ochre render, dark sliders
@@ -571,6 +571,9 @@ if (plain && fFrame < 0.5) {
   col *= 1.0 - 0.3 * K * nF.b * exp(-fromTop * 0.5);
   col *= 1.0 - 0.3 * K * smoothstep(0.7, 0.0, y);
 #endif
+  // outdoor whites are dusty: nothing comes near 1 (as in detail.ts); hand-floated render is never one even tone
+  { float l = dot(col, vec3(0.2126, 0.7152, 0.0722)), t = 0.44 + max(l - 0.44, 0.0) * 0.45; col *= min(1.0, t / max(l, 1e-3)); }
+  col *= 0.9 + 0.13 * nW.g + 0.09 * nF.r;
   // broad discolouration: sun-bleached and grimy stretches
   col *= 1.0 - 0.16 * K * smoothstep(0.45, 0.95, nW.r * 0.6 + nF.b * 0.4);
   col = mix(col, col * vec3(1.04, 0.98, 0.88), K * 0.6 * nW.a);
