@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Survivor } from '../../sim/actors';
 import type { WeaponId } from '../../sim/weapons';
 import type { WeaponModels } from '../Characters';
-import { grenadeAssets, molotovAssets } from '../Grenades';
+import { canAssets, grenadeAssets, molotovAssets } from '../Grenades';
 import { setWeaponTier } from '../weaponTiers';
 import type { Body } from './bodies';
 import { sample, type Clip } from './clips';
@@ -538,8 +538,8 @@ export class SurvivorView extends CharView {
     const x = lerp(lerp(0.34, 0.16, a), -0.02, b), y = lerp(lerp(0.2, 0.42, a), -0.25, b), z = lerp(lerp(-0.22, 0.28, a), 0.5, b);
     p.ik(this.rig, 0, _c[0] + x, _c[1] + y, _c[2] + z, 0.9, -0.1 + 0.6 * (1 - a), -0.4, w);
     p.fingers(this.rig, false, 0.6, lerp(1.1, 0.15, smooth(q, 0.4, 0.46)), lerp(1.1, 0.15, smooth(q, 0.4, 0.46)));
-    if (!this.grenade?.visible && q < 0.42) { // which of the two is decided as the arm goes up
-      const g = this.s.throwKind === 'molotov' && this.s.molotovs > 0 && molotovAssets ? molotovAssets : grenadeAssets();
+    if (!this.grenade?.visible && q < 0.42) { // which one is decided as the arm goes up
+      const s = this.s, g = s.throwKind === 'can' && s.cans > 0 ? canAssets() : s.throwKind === 'molotov' && s.molotovs > 0 && molotovAssets ? molotovAssets : grenadeAssets();
       if (!this.grenade) { this.grenade = new THREE.Mesh(g.geometry, g.material); this.grenade.castShadow = true; this.root.add(this.grenade); }
       this.grenade.geometry = g.geometry; this.grenade.material = g.material;
     }
