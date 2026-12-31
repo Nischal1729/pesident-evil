@@ -10,8 +10,9 @@
  */
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { finish } from './finish.mjs';
 
 const HERE = import.meta.dirname;
 const ROOT = path.resolve(HERE, '../..');
@@ -70,6 +71,7 @@ async function packBody(id) {
   const bin = readFileSync(path.join(dir, 'geo.bin'));
   const view = (k, C) => { const [o, l] = meta.geo[k]; return new C(bin.buffer.slice(bin.byteOffset + o, bin.byteOffset + o + l)); };
   const g = { pos: view('pos', Float32Array), nrm: view('nrm', Float32Array), uv: view('uv', Float32Array), weights: view('weights', Float32Array), tris: view('tris', Uint32Array), joints: view('joints', Uint8Array), reg: view('reg', Uint8Array) };
+  const shaved = finish(id, g, meta, dir);
   const doc = new Document();
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   doc.createExtension(KHRMeshQuantization).setRequired(true);
@@ -81,7 +83,7 @@ async function packBody(id) {
   const mat = doc.createMaterial(id);
   for (const k of ['color', 'nrm', 'mask']) {
     const out = path.join(dir, `${k}.webp`);
-    execFileSync(PY, ['-c', `import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nim.save(sys.argv[2],'WEBP',quality=int(sys.argv[3]),method=6,alpha_quality=60,exact=False)`, path.join(dir, `${k}.png`), out, String(Q[k])]);
+    if (!existsSync(out) || statSync(out).mtimeMs < statSync(path.join(dir, `${k}.png`)).mtimeMs) execFileSync(PY, ['-c', `import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nim.save(sys.argv[2],'WEBP',quality=int(sys.argv[3]),method=6,alpha_quality=60,exact=False)`, path.join(dir, `${k}.png`), out, String(Q[k])]);
     const t = doc.createTexture(k).setMimeType('image/webp').setImage(new Uint8Array(readFileSync(out)));
     if (k === 'color') mat.setBaseColorTexture(t);
     else if (k === 'nrm') mat.setNormalTexture(t);
@@ -132,7 +134,7 @@ async function packBody(id) {
   mkdirSync(OUT, { recursive: true });
   writeFileSync(path.join(OUT, `${id}.glb`), glb);
   const kb = (k) => Math.round(readFileSync(path.join(dir, `${k}.webp`)).length / 1024);
-  console.log(`${id}: ${tris.join(' / ')} tris, ${Math.round(glb.length / 1024)} KB (color ${kb('color')}, nrm ${kb('nrm')}, mask ${kb('mask')})`);
+  console.log(`${id}: ${tris.join(' / ')} tris (${shaved}), ${Math.round(glb.length / 1024)} KB (color ${kb('color')}, nrm ${kb('nrm')}, mask ${kb('mask')})`);
   return glb.length;
 }
 void compact;

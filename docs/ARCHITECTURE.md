@@ -168,7 +168,8 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
    (kurtas: panels slit at the sides that move with the legs), `accessory.py` (backpack, lanyard, ID card), `paint.py` (skin, dirt, wounds),
    `deform.py` (the specials' shapes). Out comes one 1024 px atlas per body: detail + tint, normal + roughness, and a mask.
 3. `pack.mjs [id]` → GLB, meshopt + WebP, 270–420 KB: nodes `lod0..2`: survivors about 9000 / 3600 / 1300 triangles, infected 6500 / 2600 / 900.
-   No glTF skin: `JOINTS_0` indexes the shared bone list of `rig.py` / `src/render/chars/rig.ts`.
+   No glTF skin: `JOINTS_0` indexes the shared bone list of `rig.py` / `src/render/chars/rig.ts`. It calls `finish.mjs` first, which takes
+   the avatars' own hair off, closes the holes that leaves and presses heads modelled as a bell of hair back to a skull.
 4. `clips.py` (with `author.py` for the story clips) → `clips.bin`. After a rebuild raise `VER` in `chars/bodies.ts` or `?v=` in `GlbCharacters.ts`.
 
 **At run time** (`src/render/GlbCharacters.ts`, `src/render/chars/`):
@@ -182,6 +183,13 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
   set). `ragdoll.ts`: sixteen points and sticks, asleep after about two seconds.
 * `lib.bodyForLook(look, name, taken)` picks a survivor's body (`CAST` fixes the people with a name); `bodyForZombie` the infected's.
   Colours, hair, bag and lanyard are per instance (`Skin`).
+* **Hair** (`chars/hair.ts`) is grown on the bare scalps when the bodies load (about half a second for all): `CUTS` describes a cut (parting, length and lift
+  by zone, curl, clipped sides, tie and tail), `WEAR` says which cuts a body carries, `Skin.cut` / `Skin.trim` pick one and shorten it. Locks are
+  strand cards appended to the body's own mesh at every level of detail, so they cost triangles but no draw call; the vertex shader folds away the
+  cuts that are not worn. `material.ts`: strands from one small atlas (`uChHair`), two highlights across the strands, edges dithered under
+  temporal AA and hard on Low (`uChTaa`), clipped hair as stubble on the scalp (`aRegion.zw` on region 3: how far above the hairline).
+  `CharView.trailHair` lets long hair and tails lag behind the head (parameter texel 10). For cards `aRegion` = 3, cut + 1 (+ 128: stray
+  hair, throws no shadow), random, light that gets down to it; `aTan` = strand direction, sway.
 * Colour regions: shirt, pants, shoes, hair, hat, eye, fixed, armour (hidden when shot off), backpack, lanyard, ID card.
 
 **Clips for scenes** (seconds; `loop` unless noted): `talkM` 9.0, `talkF` 10.6, `listen` 11.0, `phone` 9.8, `drink` 8.8 (can at the mouth 2.5–7),

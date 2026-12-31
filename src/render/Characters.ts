@@ -6,6 +6,7 @@ import type { Look, Survivor, Zombie } from '../sim/actors';
 import type { World } from '../sim/World';
 import { WEAPONS, type WeaponId } from '../sim/weapons';
 import { worldUniforms } from '../world/materials';
+import { frame } from './frame';
 import { HEIGHT, type GlbCharacterLibrary } from './GlbCharacters';
 import { SurvivorView } from './chars/survivor';
 import { ZombieView } from './chars/zombie';
@@ -117,6 +118,7 @@ export class CharacterManager {
     if (world.collision) { const c = world.collision; ctx.ground = (x, z, y) => c.groundAt(x, z, y); }
     lib.uniforms.uChTime.value = (lib.uniforms.uChTime.value + dt) % 1000;
     lib.uniforms.uChNight.value = worldUniforms.uNight.value;
+    lib.uniforms.uChTaa.value = frame.taa ? 1 + (frame.no % 16) : 0;
     seen.clear();
     crowd.begin();
     const cam = crowd.camera;
@@ -126,30 +128,30 @@ export class CharacterManager {
       let v = this.views.get(s.id) as SurvivorView | undefined;
       if (!v) { v = this.makeSurvivor(s); this.views.set(s.id, v); this.group.add(v.root); }
       v.update(dt, alpha, camPos, near);
-      if (!this.hideWorld) this.draw(v, camPos);
+      if (!this.hideWorld) this.draw(v, dt);
     }
     for (const z of world.zombies) {
       seen.add(z.id);
       let v = this.views.get(z.id) as ZombieView | undefined;
       if (!v) { v = this.makeZombie(z); this.views.set(z.id, v); this.group.add(v.root); }
       v.update(dt, alpha, camPos, near);
-      if (!this.hideWorld) this.draw(v, camPos);
+      if (!this.hideWorld) this.draw(v, dt);
     }
     if (this.views.size > seen.size) for (const [id, v] of this.views) if (!seen.has(id)) { v.dispose(); this.views.delete(id); }
-    for (const v of this.extras) this.draw(v, camPos);
+    for (const v of this.extras) this.draw(v, dt);
     crowd.end();
   }
 
   /** Put a character into the batch for its distance, and into the shadow pass when it is close. */
-  private draw(v: CharView, camPos: THREE.Vector3): void {
+  private draw(v: CharView, dt: number): void {
     if (v.row < 0 || v.dissolve >= 1) return;
+    v.trailHair(dt);
     const crowd = this.lib!.crowd, d = v.distance, q = this.q, far = v.body.infected ? 1 : 1.5, k = (q.animLodNear / 30) * far;
     // the camera is the last frame's: allow for a fast turn
     const p = v.root.position;
     _s.center.set(p.x, p.y + 0.9 * v.scale, p.z);
     _s.radius = v.radius + d * 0.14;
     const seen = !crowd.camera || this.frustum.intersectsSphere(_s);
-    void camPos;
     const lod = d < 8 * k ? 0 : d < 21 * k ? 1 : 2;
     if (seen) crowd.batch(v.body, lod).add(v.row);
     if (d < q.characterShadowDistance) crowd.batch(v.body, d < 6 * k ? 1 : 2).addShadow(v.row);

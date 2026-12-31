@@ -4,7 +4,7 @@ import { NCORE } from './rig';
 import { characterMaterial, characterDepth, type CharacterUniforms } from './material';
 
 /** Texels per character after its bone matrices: colours and effect parameters (see material.ts). */
-export const PARAMS = 10;
+export const PARAMS = 11;
 
 /**
  * The poses of many characters in one float texture: one row per character, three texels (a 3x4 world matrix) per bone,
