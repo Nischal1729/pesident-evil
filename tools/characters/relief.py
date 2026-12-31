@@ -16,8 +16,76 @@ import sys
 import zlib
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as ndi
+
+
+# prints that must not be in the game (a known arcade character, a foreign flag and police seal, a lettered tattoo): box in a 1024 atlas, what comes instead
+EMBLEMS = {
+    'z_tee': [((244, 444, 378, 576), 'chai'), ((338, 668, 414, 724), None), ((60, 358, 92, 430), 'skin')],
+    's_guard': [((646, 530, 704, 589), 'tag'), ((863, 688, 922, 729), 'tag')],
+}
+
+
+def emblems(c, m, id):
+    """Takes prints off (the cloth beside them goes on underneath) and puts our own there."""
+    R = c.shape[0]
+    k = R / 1024
+    for box, new in EMBLEMS.get(id, []):
+        x0, y0, x1, y1 = (int(round(q * k)) for q in box)
+        hole = np.zeros((R, R), np.float32)
+        hole[y0:y1, x0:x1] = 1
+        near = np.zeros((R, R), np.float32)
+        near[max(0, y0 - 14):y1 + 14, max(0, x0 - 14):x1 + 14] = 1
+        near -= hole
+        l = c[..., :3].mean(2)
+        near *= np.abs(l - np.median(l[near > 0.5])) < 0.11 # not what lies beyond the hem
+        w = np.maximum(ndi.gaussian_filter(near, 22), 1e-5)
+        fill = np.stack([ndi.gaussian_filter(near * c[..., q], 22) / w for q in range(3)], -1)
+        g = np.random.default_rng(3).standard_normal((R, R))
+        fill = fill * (1 + 0.022 * ndi.gaussian_filter(g, 0.7) / 0.4)[..., None]
+        soft = np.clip(ndi.gaussian_filter(ndi.maximum_filter(hole, 3), 1.2), 0, 1)[..., None]
+        c[..., :3] = c[..., :3] * (1 - soft) + np.clip(fill, 0, 1) * soft
+        if new != 'skin':
+            m[..., 0] = np.maximum(m[..., 0], soft[..., 0])
+        if new in (None, 'skin'):
+            continue
+        S, w_, h_ = 6, x1 - x0, y1 - y0
+        ink, bg = Image.new('L', (w_ * S, h_ * S), 0), Image.new('L', (w_ * S, h_ * S), 0)
+        d, b = ImageDraw.Draw(ink), ImageDraw.Draw(bg)
+        W, H = w_ * S, h_ * S
+
+        def text(t, y, size, bold=0):
+            f = ImageFont.load_default(size)
+            a = d.textbbox((0, 0), t, font=f)
+            d.text(((W - a[2] + a[0]) / 2 - a[0], y), t, font=f, fill=255, stroke_width=bold)
+        if new == 'chai': # a glass of tea
+            t = int(W * 0.022)
+            gx, gy, gw, gh = W * 0.36, H * 0.24, W * 0.28, H * 0.38
+            d.polygon([(gx, gy), (gx + gw, gy), (gx + gw * 0.84, gy + gh), (gx + gw * 0.16, gy + gh)], outline=255, width=t)
+            d.polygon([(gx + gw * 0.05, gy + gh * 0.22), (gx + gw * 0.95, gy + gh * 0.22), (gx + gw * 0.83, gy + gh * 0.95), (gx + gw * 0.17, gy + gh * 0.95)], fill=205)
+            for i in range(1, 5): # the flutes of the glass
+                q = i / 5
+                d.line([(gx + gw * (0.10 + 0.80 * q), gy + gh * 0.45), (gx + gw * (0.19 + 0.62 * q), gy + gh * 0.93)], fill=0, width=t // 2)
+            for i in range(3):
+                x = gx + gw * (0.24 + 0.26 * i)
+                d.line([(x + np.sin(a * 5 + i) * W * 0.018, gy - H * (0.03 + 0.16 * a)) for a in np.linspace(0, 1, 24)], fill=255, width=int(t * 0.8), joint='curve')
+            text('CUTTING CHAI', H * 0.66, int(W * 0.125), 3)
+            text('4 AM, HOSTEL GATE', H * 0.80, int(W * 0.085), 2)
+            colour = np.array([0.93, 0.91, 0.86])
+        else: # a woven tag
+            b.rounded_rectangle([W * 0.04, H * 0.30, W * 0.96, H * 0.70], radius=int(H * 0.05), fill=255)
+            d.rounded_rectangle([W * 0.07, H * 0.335, W * 0.93, H * 0.665], radius=int(H * 0.04), outline=255, width=int(W * 0.018))
+            text('SECURITY', H * 0.5 - W * 0.085, int(W * 0.145))
+            colour = np.array([0.88, 0.86, 0.78])
+        for lay, col in ((bg, np.array([0.10, 0.13, 0.22])), (ink, colour)):
+            a = np.zeros((R, R), np.float32)
+            a[y0:y1, x0:x1] = np.asarray(lay.resize((w_, h_), Image.LANCZOS), np.float32) / 255
+            if new == 'chai':
+                a *= np.clip(0.93 + 0.10 * g, 0.55, 1) # worn by the wash
+            shade = np.clip(fill.mean(2) / max(float(fill[y0:y1, x0:x1].mean()), 0.05), 0.7, 1.2)
+            c[..., :3] = c[..., :3] * (1 - a[..., None]) + np.clip(col * shade[..., None], 0, 1) * a[..., None]
+            m[..., 0] *= 1 - a
 
 
 def smooth(a, b, x):
@@ -146,6 +214,7 @@ def main(d, out, mout, nout):
     isl = np.asarray(isl) > 0
     mask = Image.open(os.path.join(d, 'mask.png')).convert('RGB')
     full = m.copy()
+    emblems(c, full, meta['id'])
     oil = face(c, full, P, uv, tris, reg, meta)
     nr = np.asarray(nim, np.float32).copy()
     oil = np.asarray(Image.fromarray(oil.astype(np.float32)).resize(nim.size, Image.BILINEAR))

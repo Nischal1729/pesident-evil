@@ -101,7 +101,7 @@ flat varying vec4 vChFx2;  // infection, eye glow, dissolve, highlight
 flat varying vec4 vChFx3;  // region, see-through, pulse, flash
 varying vec4 vChRest;      // bind-pose position, stump
 varying vec4 vChTan;       // hair: strand (view space), light that gets down to it. Scalp: say of the hairline, height above it.
-                           // Cloth: shade of what lies close on it, how far the joint under it is bent
+                           // Cloth: shade of what lies close on it, woven pattern (shirts), how far the joint under it is bent
 flat varying vec3 vChCard; // hair: 0 = not a card, random number of the lock, cut off beyond
 `;
 
@@ -122,7 +122,7 @@ const VMAIN = /* glsl */ `
   vec3 st = vec3(dot(chB0.xyz, aTan.xyz), dot(chB1.xyz, aTan.xyz), dot(chB2.xyz, aTan.xyz));
   if (reg != 3) { // clothes: bones that disagree shrink the matrix between them, which tells where a sleeve or a waist is folded, and how much
     float s2 = dot(texelFetch(uPose, ivec2(0, int(aRow + 0.5)), 0).xyz, texelFetch(uPose, ivec2(0, int(aRow + 0.5)), 0).xyz);
-    vChTan = vec4(1.0 - (1.0 - aRegion.z / 255.0) * (1.0 - aRegion.w / 255.0 * chParam(8).a), 0.0, 0.0, clamp(1.0 - (dot(chB0.xyz, chB0.xyz) + dot(chB1.xyz, chB1.xyz) + dot(chB2.xyz, chB2.xyz)) / (3.0 * s2), 0.0, 0.5));
+    vChTan = vec4(1.0 - (1.0 - aRegion.z / 255.0) * (1.0 - aRegion.w / 255.0 * chParam(8).a), p7.w, 0.0, clamp(1.0 - (dot(chB0.xyz, chB0.xyz) + dot(chB1.xyz, chB1.xyz) + dot(chB2.xyz, chB2.xyz)) / (3.0 * s2), 0.0, 0.5));
   } else vChTan = vec4(aRegion.y > 0.5 ? (viewMatrix * vec4(st, 0.0)).xyz : vec3(aRegion.z / 255.0, 0.0, 0.0), aRegion.w / 255.0);
   vChCard = vec3(aRegion.y, aRegion.z / 255.0, fract(chParam(10).w));
 }
@@ -239,6 +239,20 @@ if (vChFx3.x < 2.5 || abs(vChFx3.x - 6.0) < 0.5) { // ---- clothes
     chC *= 1.0 + nearby * (wv - 0.5) * 0.11 * (0.5 + n2.a);
     chH += nearby * wv * 0.016;
   }
+  // checks and stripes woven into shirts (a unit of the atlas is some 2 m)
+  vec2 pc = vMapUv * 27.0, pw = max(fwidth(pc), vec2(1e-4));
+  float pat = vChFx3.x < 0.5 ? vChTan.y : 0.0;
+  if (pat > 0.5) {
+    vec2 k = pat < 1.5 ? pc : pat < 2.5 ? pc * 2.7 : pc * 2.2, kw = pat < 1.5 ? pw : pat < 2.5 ? pw * 2.7 : pw * 2.2;
+    vec2 tri = abs(fract(k) - 0.5), fade = smoothstep(vec2(0.7), vec2(0.25), kw);
+    vec2 wide = mix(vec2(0.5), smoothstep(0.25 - kw, 0.25 + kw, tri), fade), thin = mix(vec2(0.08), smoothstep(0.045 + kw, 0.045 - kw * 0.3, tri), fade);
+    vec3 other = mix(vec3(dot(vChTint, vec3(0.33))), vec3(0.42, 0.41, 0.38), 0.65) / max(vChTint, vec3(0.03)); // the second yarn: whitish
+    vec3 cl = pat < 1.5 ? mix(vec3(1.0), vec3(0.42), (wide.x + wide.y) * 0.5) * (1.0 + 0.9 * max(thin.x, thin.y)) // plaid
+      : pat < 2.5 ? mix(vec3(0.95), min(other, vec3(4.0)), (wide.x + wide.y) * 0.35) // small checks
+      : pat < 3.5 ? mix(vec3(1.0), min(other, vec3(4.0)), thin.x * 0.75) // pin stripes
+      : mix(vec3(1.0), vec3(0.40), smoothstep(0.30 - pw.y, 0.30 + pw.y, abs(fract(pc.y * 0.85) - 0.5))); // broad stripes
+    chC *= mix(vec3(1.0), cl, cloth);
+  }
   // what lies close keeps the light off: hood, collar, belt, straps, the arm at the side
   chC *= mix(vec3(1.0), vec3(0.34, 0.32, 0.31), smoothstep(0.05, 0.80, vChTan.x));
 }
@@ -293,23 +307,28 @@ if (chHair > 0.5) { // black hair is dark brown where the light gets into it
   // ---- blood: a baked field (mouth, hands, bites, spatter) opened up by the amount, broken by noise.
   // It soaks: a wide brown stain, dark dried blood inside it, wet only where it is thickest
   vec4 n3 = texture2D( uChNoise, vMapUv * 15.0 + so );
-  float f = chM.b + (n1.r - 0.5) * 0.36 + (n2.b - 0.35) * 0.22 + (n3.r - 0.5) * 0.20 + (n3.b - 0.3) * 0.10;
+  // where this one was hurt and how it ran: large areas differ from person to person, streaks follow gravity (down the body, along the arms)
+  float ar = step(0.17, abs(vChRest.x)) * step(1.0, vChRest.y);
+  float area = texture2D( uChNoise, vec2(vChRest.x + vChRest.z * 0.5, vChRest.y) * 0.45 + so * 3.0 ).r;
+  float run = texture2D( uChNoise, vec2((mix(vChRest.x, vChRest.y, ar) + vChRest.z * 0.6) * 5.5, mix(vChRest.y, abs(vChRest.x), ar) * 0.55) + so.yx ).r;
+  float f = chM.b * (0.62 + 0.80 * area) + (n2.b - 0.35) * 0.20 + (n3.r - 0.5) * 0.20 + (n3.b - 0.3) * 0.10 + (run - 0.5) * 0.42 * smoothstep(0.05, 0.35, chM.b);
   float th = 1.04 - vChFx.z, nb = eye || vChFx.z <= 0.0 ? 0.0 : 1.0;
   float stain = smoothstep(th - 0.16, th + 0.10, f) * nb;
   float bl = smoothstep(th - 0.01, th + 0.16, f) * nb;
   float thick = smoothstep(th + 0.16, th + 0.50, f + (n3.g - 0.4) * 0.12) * nb;
   chC *= mix(vec3(1.0), vec3(0.62, 0.36, 0.28), stain * 0.8);
-  vec3 bc = mix(vec3(0.055, 0.0105, 0.007), vec3(0.135, 0.006, 0.005), thick * (0.3 + 0.7 * n3.r));
+  vec3 bc = mix(vec3(0.036, 0.0095, 0.0062), vec3(0.066, 0.0052, 0.0044), thick * (0.3 + 0.7 * n3.r));
   chC = mix(chC, bc, bl * (0.62 + 0.33 * thick));
   chRough = mix(chRough, mix(0.78, 0.24, thick), bl);
   chWetBlood = thick;
-  // ---- open wounds where the field peaks: torn edge, raw flesh inside
-  float wt = 1.66 - vChFx.w * 0.70;
-  float w = smoothstep(wt, wt + 0.12, chM.b * 1.25 + (n2.r - 0.5) * 0.45 + (n3.r - 0.5) * 0.35) * nb;
-  vec3 flesh = mix(vec3(0.10, 0.008, 0.009), vec3(0.30, 0.055, 0.045), n3.g * 0.7 + n2.g * 0.3) * (0.5 + 0.9 * n3.r);
+  // ---- open wounds where the field peaks: bruised skin or a frayed tear round it, a raw rim, and a hole that goes in
+  float wd = chM.b * 1.25 + (n2.r - 0.5) * 0.45 + (n3.r - 0.5) * 0.35 + (area - 0.5) * 0.8 - (1.66 - vChFx.w * 0.70) - (1.0 - nb) * 9.0 - 0.7 * smoothstep(0.62, 0.70, abs(vChRest.x)); // (hands are smeared, not flayed)
+  float w = smoothstep(0.0, 0.05, wd), deep = smoothstep(0.05, 0.36, wd), rim = smoothstep(-0.08, 0.0, wd) * smoothstep(0.12, 0.02, wd);
+  chC *= mix(vec3(1.0), mix(vec3(0.42), vec3(0.50, 0.30, 0.38), chM.g), smoothstep(-0.40, -0.02, wd) * (1.0 - w) * 0.75);
+  vec3 flesh = mix(vec3(0.105, 0.012, 0.009), vec3(0.013, 0.0015, 0.0018), deep) * (0.55 + 0.9 * n3.r) + vec3(0.075, 0.036, 0.022) * smoothstep(0.55, 0.95, n3.g) * (1.0 - deep) * 0.6;
   chC = mix(chC, flesh, w);
-  chRough = mix(chRough, 0.27, w);
-  float h = chH + (chM.b * 0.6 + n2.r * 0.35 + n3.r * 0.3) * w * 1.5 + bl * n3.r * 0.12 - vein * chM.g * inf * 0.08;
+  chRough = mix(chRough, mix(0.30, 0.50, deep), w);
+  float h = chH + rim * 0.28 - deep * 1.25 + (n3.r - 0.5) * w * 0.35 + bl * n3.r * 0.10 - vein * chM.g * inf * 0.08;
   chBump = vec3(dFdx(h), dFdy(h), 0.0);
   // ---- clouded eyes that throw light back
   if (eye) {

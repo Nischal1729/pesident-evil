@@ -176,6 +176,7 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
    carries how much hood, collar and arms shade it (`_REGION.z`) and how much bag and straps do (`.w`, counted when a bag is worn).
    `relief.py` also works on the faces, in millimetres from the eyes: brows, moustaches and beards go into the mask as hair (they were pale paint and
    came out light brown), lips, lids, jaw shadow, moles (different for every body) and where skin is oily (roughness, blue of the normal map).
+   `EMBLEMS` in it takes prints off that must not be in the game (an arcade character, a foreign flag and police seal, a lettered tattoo).
    Pictures to check people with: `tools/test/people.mjs` (rows of bodies, any side, any hour), `tools/test/hands.mjs` (hands on every weapon).
    Worktrees that link to one `node_modules` set `VITE_TEST_CACHE` to a folder of their own, or their runs break each other while loading.
 4. `clips.py` (with `author.py` for the story clips) → `clips.bin`. After a rebuild raise `VER` in `chars/bodies.ts` or `?v=` in `GlbCharacters.ts`.
@@ -194,6 +195,9 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
 * Faces (`material.ts`): iris, pupil, whites and the shade of the lids are drawn round the axis of the eyeball (`Body.eye`); the texture has six
   texels for an iris. Pores and an oily sheen on skin, light that goes a little way round into the shade, and no reflections in painted hollows
   (line of the mouth, nostrils). Survivors have lashes (`lashes` in `hair.ts`, first level of detail only).
+* The infected: body and shirt colour are taken in turn by `z.id` (no twins in a row), the rest comes from `z.variant`. `Skin.pattern` weaves plaid,
+  checks or stripes into a shirt. Blood follows a baked field, opened up per person by large patches of noise and streaked along gravity; where the
+  field peaks a wound is cut in, with a torn rim and a dark hole (relief from the same height as folds and pores).
 * `lib.bodyForLook(look, name, taken)` picks a survivor's body (`CAST` fixes the people with a name); `bodyForZombie` the infected's.
   Colours, hair, bag and lanyard are per instance (`Skin`).
 * **Hair** (`chars/hair.ts`) is grown on the bare scalps when the bodies load (about half a second for all): `CUTS` describes a cut (parting, length and lift
