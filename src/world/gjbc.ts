@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addLedgesAt } from './buildings';
+import { addLedgesAt, GeoBuffer } from './buildings';
 import { hash2, normalizeWinding } from './geom';
 import { buildEastFace } from './gjb/eastface';
 import { buildGround } from './gjb/ground';
@@ -45,8 +45,8 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
   buildEastFace(kit, signs);
   fascia(kit);
   buildLibrary(kit, signs);
-  buildGjbInteriors(kit);
-  buildAssessment(kit, signs);
+  GeoBuffer.indoors(() => buildGjbInteriors(kit, signs));
+  GeoBuffer.indoors(() => buildAssessment(kit, signs));
   buildParking(kit);
 }
 
@@ -56,7 +56,7 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
  * floors, and every face of it that shows at ground level.
  */
 function podium(kit: WorldKit): void {
-  buildGround(kit);
+  GeoBuffer.indoors(() => buildGround(kit));
   for (const f of GJB_L1_FLOORS) {
     const c = f.poly.reduce((s, p) => [s[0] + p[0] / f.poly.length, s[1] + p[1] / f.poly.length], [0, 0]);
     kit.buf('polished', c[0], c[1]).flatPoly(f.poly, L1 + 0.045, col('#aeafab'), 2);
@@ -284,7 +284,7 @@ function nePorch(kit: WorldKit, signs: SignUVs): void {
   }
   // red-brown wood frame on the roof's east edge, its legs on a charcoal granite foot, and the grey slab that sails over it
   const fz0 = NO(xR) - 0.4, fz1 = FS(xR) - 0.05, fzc = (fz0 + fz1) / 2, fl = fz1 - fz0;
-  const WOODRED = col('#6e3d32');
+  const WOODRED = col('#65463f');
   kit.box('wood', xR + 0.35, rY + rT - 0.85, fzc, 1.3, 1.7, fl, 0, WOODRED, 0.5);
   for (const z of [fz0 + 0.6, fz1 - 0.6]) {
     kit.box('wood', xR + 0.35, (L1 + 1.3 + rY) / 2, z, 1.3, rY - L1 - 1.3, 1.2, 0, WOODRED, 0.5);

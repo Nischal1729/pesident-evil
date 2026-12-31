@@ -4,6 +4,7 @@ import { col, type WorldKit } from '../kit';
 import { chairAt } from '../dressing/furniture';
 import { GJB_EAST, GJB_G, GJB_INTERIORS, GJB_L1, gjbcEastX, type V2 } from '../layout';
 import { buildEastBlock } from './eastblock';
+import type { SignUVs } from '../signs';
 import { doorFrame } from './rooms';
 import { GroupKit, raisedPlanter, rect, segPoly } from './util';
 
@@ -22,8 +23,8 @@ import { GroupKit, raisedPlanter, rect, segPoly } from './util';
 const E = gjbcEastX;
 const CULL = 85;
 
-export function buildGjbInteriors(kit: WorldKit): void {
-  lobby(kit);
+export function buildGjbInteriors(kit: WorldKit, signs: SignUVs): void {
+  lobby(kit, signs);
   buildEastBlock(kit);
   cafeteria(kit);
 }
@@ -66,7 +67,7 @@ function glazedFront(g: GroupKit, fx: (z: number) => number, z0: number, z1: num
 }
 
 // ------------------------------------------------------------------------------------------------ east entrance lobby
-function lobby(kit: WorldKit): void {
+function lobby(kit: WorldKit, signs: SignUVs): void {
   const I = GJB_INTERIORS.lobby;
   const g = new GroupKit(kit);
   const fx = (z: number) => E(z) - 2.5;
@@ -83,8 +84,8 @@ function lobby(kit: WorldKit): void {
   // behind the grand stair (eastblock.ts carries it up to L2)
   const wall = col('#e9e6df');
   const sxF = 73.0, sxT = 61.8; // grand stair: foot (east) and top (west)
-  kit.box('plaster', (x0 + fx(z0)) / 2, h / 2, z0 + 0.1, fx(z0) - x0, h, 0.2, 0, wall, 0.5);
-  kit.box('plaster', (x0 + fx(z1)) / 2, h / 2, z1 - 0.1, fx(z1) - x0, h, 0.2, 0, wall, 0.5);
+  kit.box('white', (x0 + fx(z0)) / 2, h / 2, z0 + 0.1, fx(z0) - x0, h, 0.2, 0, wall, 0.5);
+  kit.box('white', (x0 + fx(z1)) / 2, h / 2, z1 - 0.1, fx(z1) - x0, h, 0.2, 0, wall, 0.5);
   // the north wall had no collision of its own (only the east wing's edge at z0), so bodies sank 0.2-0.3 m into the lift
   // doors and the slat wall
   kit.collision.addPolygon(rect(x0, z0, 78.0, z0 + 0.3), h, 'concrete', 'wall');
@@ -132,7 +133,8 @@ function lobby(kit: WorldKit): void {
   }
   // standee banners (navy / orange) near the entrance
   for (const [z, c] of [[-82.3, '#1f2b45'], [-77.3, '#e8622a']] as [number, string][]) { // (the navy one stood in the planter)
-    g.box('plaster', 81.9, FL + 1.05, z, 0.8, 1.9, 0.04, 0, col(c));
+    g.box('paint', 81.9, FL + 1.05, z, 0.8, 1.9, 0.04, 0, col(c));
+    for (const n of [1, -1]) kit.signQuad(signs.quadBanner[z < -80 ? 0 : 1], 81.9, FL + 1.05, z + n * 0.024, 0.56, 1.8, 0, n, false);
     g.box('metal', 81.9, FL + 0.03, z, 0.6, 0.06, 0.35, 0, col('#2b2f33'));
   }
   // the grand stair up to the L1 admission hall along the south wall, rising west; the atrium void over its upper part
@@ -230,9 +232,9 @@ function cafeteria(kit: WorldKit): void {
   g.b('dark').flatPoly(floor, h - 0.05, col('#1b1c1e'), 2, true);
   // walls: plaster north + west, brick-red feature wall on the south
   const cz = (z0 + z1) / 2;
-  g.box('plaster', (x0 + fx(z0)) / 2, h / 2, z0 + 0.1, fx(z0) - x0, h, 0.2, 0, col('#e8e5de'), 0.5);
-  g.box('plaster', (x0 + fx(z1)) / 2, h / 2, z1 - 0.1, fx(z1) - x0, h, 0.2, 0, col('#9a3b2e'), 0.5);
-  g.box('plaster', x0 + 0.1, h / 2, cz, 0.2, h, z1 - z0, 0, col('#e8e5de'), 0.5);
+  g.box('white', (x0 + fx(z0)) / 2, h / 2, z0 + 0.1, fx(z0) - x0, h, 0.2, 0, col('#e8e5de'), 0.5);
+  g.box('white', (x0 + fx(z1)) / 2, h / 2, z1 - 0.1, fx(z1) - x0, h, 0.2, 0, col('#9a3b2e'), 0.5);
+  g.box('white', x0 + 0.1, h / 2, cz, 0.2, h, z1 - z0, 0, col('#e8e5de'), 0.5);
   // servery counter along the red wall
   g.box('polished', 80, 0.52, z1 - 1.4, 12, 1.04, 0.9, 0, col('#e3e1dc'), 0.5);
   g.box('wood', 80, 1.08, z1 - 1.4, 12.1, 0.08, 1.0, 0, col('#3a2a20'));

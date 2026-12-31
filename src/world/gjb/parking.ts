@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GeoBuffer } from '../buildings';
 import { hash2 } from '../geom';
 import { col, type WorldKit } from '../kit';
 import { creepers, hedgeBox } from '../landscape';
@@ -224,7 +225,7 @@ export function buildParking(kit: WorldKit): void {
     c.addPolygon(rect(cx - sx / 2, cz - sz / 2, cx + sx / 2, cz + sz / 2), h, 'metal', 'screen', y0);
   }
 
-  buildLabs(kit);
+  GeoBuffer.indoors(() => buildLabs(kit));
 
   // --- reflecting pool at the north end of the lawn, under the entry walkway's tall grey retaining wall (1:04–1:08).
   // The walkway above stands on the raised ground (src/world/terrain.ts draws the retaining face down to the pool); this
@@ -274,11 +275,11 @@ function buildLabs(kit: WorldKit): void {
     const lintel = y0 + 2.2;
     for (const [g0, g1] of [...gaps, [e, e] as V2]) {
       if (g0 > s + 0.01) {
-        kit.segBox('plaster', at(s), at(g0), y0, y1, 0.2, color, 0, 0, 0.5);
+        kit.segBox('white', at(s), at(g0), y0, y1, 0.2, color, 0, 0, 0.5);
         c.addPolygon(segPoly(at(s), at(g0), 0.2), y1 - y0, 'concrete', 'wall', y0);
       }
       if (g1 > g0) {
-        kit.segBox('plaster', at(g0), at(g1), lintel, y1, 0.2, color, 0, 0, 0.5);
+        kit.segBox('white', at(g0), at(g1), lintel, y1, 0.2, color, 0, 0, 0.5);
         c.addPolygon(segPoly(at(g0), at(g1), 0.2), y1 - lintel, 'concrete', 'lintel', lintel);
         for (const u of [g0, g1]) kit.box('metal', at(u)[0], y0 + 1.1, at(u)[1], alongZ ? 0.24 : 0.08, 2.2, alongZ ? 0.08 : 0.24, 0, frame);
       }
@@ -294,7 +295,7 @@ function buildLabs(kit: WorldKit): void {
   wall([L.lobbyX1, L.z0], [L.lobbyX1, L.huaZ0], [[ST.z0 + 0.1, ST.zLand - 0.1]]);
   wall([L.lobbyX1, L.z0], [X1, L.z0], [], LOW, ceil);
   // lobby opening onto the parking: a lintel band over the full width
-  kit.box('plaster', (L.xMid + L.lobbyX1) / 2, (ROAD + 2.6 + ceil) / 2, L.z0, L.lobbyX1 - L.xMid, ceil - ROAD - 2.6, 0.2, 0, cream, 0.5);
+  kit.box('white', (L.xMid + L.lobbyX1) / 2, (ROAD + 2.6 + ceil) / 2, L.z0, L.lobbyX1 - L.xMid, ceil - ROAD - 2.6, 0.2, 0, cream, 0.5);
   c.addPolygon(rect(L.xMid, L.z0 - 0.1, L.lobbyX1, L.z0 + 0.1), ceil - ROAD - 2.6, 'concrete', 'lintel', ROAD + 2.6);
   // south face of the building, up to the roof parapet, with a band of dark windows to each lab
   kit.segBox('plaster', [X0, Z1], [X1, Z1], ROAD - T, ROOF + 1.0, 0.3, white, 0.15, 0, 0.5);
@@ -338,15 +339,15 @@ function buildLabs(kit: WorldKit): void {
   g.b('polished').flatPoly(lobby, ROAD + 0.012, floorLobby, 1.2);
   g.b('concrete').flatPoly(hua, ROAD + 0.012, floorRobotics, 1);
   // false ceilings with light panels
-  for (const r of [pil, lobby, hua]) g.b('plaster').flatPoly(r, ceil - 0.25, white, 2, true);
+  for (const r of [pil, lobby, hua]) g.b('white').flatPoly(r, ceil - 0.25, white, 2, true);
   for (let z = L.z0 + 2; z < Z1 - 1; z += 2.6) {
     for (const x of [X0 + 2.5, X0 + 6]) g.light(x, ceil - 0.27, z, 1.2, 0.03, 0.3);
     if (z > L.huaZ0 + 0.5) for (const x of [L.xMid + 2.5, L.xMid + 6.2]) g.light(x, ceil - 0.27, z, 1.2, 0.03, 0.3);
   }
   g.light((L.xMid + L.lobbyX1) / 2, ceil - 0.27, (L.z0 + L.huaZ0) / 2, 2.0, 0.03, 0.6);
   // inner linings over the corten screen (PIL) and the back wall (Robotics)
-  g.box('plaster', X0 + 0.14, (ROAD + ceil) / 2, (L.z0 + Z1) / 2, 0.04, wallH, Z1 - L.z0, 0, cream, 0.5);
-  g.box('plaster', X1 - 0.02, (ROAD + ceil) / 2, (L.huaZ0 + Z1) / 2, 0.04, wallH, Z1 - L.huaZ0, 0, white, 0.5);
+  g.box('white', X0 + 0.14, (ROAD + ceil) / 2, (L.z0 + Z1) / 2, 0.04, wallH, Z1 - L.z0, 0, cream, 0.5);
+  g.box('white', X1 - 0.02, (ROAD + ceil) / 2, (L.huaZ0 + Z1) / 2, 0.04, wallH, Z1 - L.huaZ0, 0, white, 0.5);
 
   // PES Innovation Lab: two rows of black desks with desktop PCs and dual monitors and orange chairs, a drone build on
   // a workbench by the north wall, a component rack along the screen, whiteboard + project posters

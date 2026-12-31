@@ -83,7 +83,7 @@ export function wall(kit: WorldKit, a: V2, b: V2, o: WallOpts): void {
   const ux = dx / len, uz = dz / len, nx = -uz, nz = ux;
   const P = (s: number): V2 => [a[0] + ux * s, a[1] + uz * s];
   const t = o.thick ?? WALL_T;
-  const key = o.key ?? 'plaster';
+  const key = o.key ?? 'white'; // clean paint: the render of 'plaster' peels
   const c = o.color ?? C.wall;
   const colTop = o.colTop ?? o.top;
   const tag = o.tag ?? 'wall';
@@ -173,7 +173,7 @@ export function doorFrame(g: GroupKit, a: V2, b: V2, y0: number, h: number, t: n
  */
 export function ceiling(kit: WorldKit, poly: V2[], y: number, c = C.ceiling, g?: GroupKit): void {
   const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cz = poly.reduce((s, p) => s + p[1], 0) / poly.length;
-  kit.buf('plaster', cx, cz).flatPoly(poly, y, g ? col('#9a9a97') : c, 2, true);
+  kit.buf('white', cx, cz).flatPoly(poly, y, g ? col('#9a9a97') : c, 2, true);
   if (g) g.ceil.flatPoly(poly, y - 0.01, c, 2, true);
 }
 

@@ -12,9 +12,10 @@ import { GeoBuffer } from '../buildings';
 import { rng } from '../geom';
 import { col, type DetailKey, type WorldKit } from '../kit';
 import { cycad, GRASS_TINT, hangingPlants, hedgeBox, heliconiaRow, tuftSet } from '../landscape';
-import { driveNorthZ, EAST_PLAZA, FRONT_RAMP, GJB_L1, loopKerbX, slopeY, TERRAIN, type V2 } from '../layout';
+import { driveNorthZ, EAST_PLAZA, FRONT_RAMP, GJB_L1, GLOBE_POS, loopKerbX, slopeY, TERRAIN, type V2 } from '../layout';
 import { quad3, type P3 } from '../shapes';
 import { groundMaterial } from '../surfaces/ground';
+import { goldGlobe } from './globe';
 import { rect, segPoly } from './util';
 
 const L1 = GJB_L1, H = TERRAIN.h, EP = EAST_PLAZA;
@@ -188,6 +189,7 @@ function globeBlock(kit: WorldKit): void {
   for (const [a, b] of [[sw, se], [se, ne], [sw, nw]] as [V2, V2][]) { const c: V2 = [94.6, -159.8], m: V2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], k = 0.14 / Math.hypot(c[0] - m[0], c[1] - m[1]), d: V2 = [(c[0] - m[0]) * k, (c[1] - m[1]) * k]; kit.segBox('white', [a[0] + d[0], a[1] + d[1]], [b[0] + d[0], b[1] + d[1]], top, top + 0.12, 0.28, WHITE, 0, 0, 0.5); }
   hangingPlants(kit, [ne[0] + 0.03, ne[1]], [se[0] + 0.03, se[1] - 2.2], top + 0.1, 0.9, 31, (s) => Math.sin(s * 1.3) > -0.55);
   hedgeBox(kit, 'hedge', [ne[0] - 0.55, ne[1] + 0.6], [se[0] - 0.55, se[1] - 3.2], top, top + 0.55, 0.7);
+  { const [gx, gz] = GLOBE_POS; kit.box('flamed', gx, top + 0.38, gz, 2.2, 0.78, 2.2, Math.atan2(0.54, 0.84), col('#6d957c'), 1); kit.group.add(goldGlobe(gx, top + 0.77, gz)); }
   const r = rng(61);
   for (let i = 0; i < 9; i++) cycad(kit, 95.2 + r() * 1.2, top, -163.6 + r() * 3.6, 0.7 + r() * 0.5);
   // garage: a shallow dark room between the face and the plaza's fill

@@ -1009,10 +1009,7 @@ class Dresser {
 
   globe(): void {
     const [gx, gz] = GLOBE_POS;
-    const main = GATES.find((g) => g.id === 'main') ?? GATES[0];
-    const yaw = main ? yawTo((main.a[0] + main.b[0]) / 2 - gx, (main.a[1] + main.b[1]) / 2 - gz) : 0;
-    if (!this.place('globe', gx, gz, yaw, { force: true, y: GLOBE_Y })) return;
-    if (!this.col.blocked(gx, gz, 0.05, (t) => t === 'globe')) this.col.addCircle(gx, gz, 1.55, 3.2, 'metal', 'prop', GLOBE_Y);
+    this.col.addCircle(gx, gz, 1.55, 3.4, 'metal', 'prop', GLOBE_Y); // (drawn by gjb/globe.ts)
     this.reserved.push({ x: gx, z: gz, r: 2.6 });
   }
 
@@ -1809,7 +1806,6 @@ const P = (f: string) => `${MODEL_DIR}props/${f}.glb`;
 const W = (f: string) => `${MODEL_DIR}weapons/${f}.glb`;
 /** Prop types: name → [GLB url, load options]. Textured GLBs come from tools/props (see docs/ARCHITECTURE.md §Props). */
 const PROP_DEFS: Record<string, [string, LoadOpts]> = {
-  globe: [P('pes_globe'), {}],
   bike: [P('bike'), { tint: true, shadow: 1, lod: P('bike_lod') }],
   motorbike: [P('motorbike'), { tint: true, shadow: 1, lod: P('motorbike_lod') }],
   car: [P('car_hatchback'), { tint: true, lod: P('car_hatchback_lod') }],
