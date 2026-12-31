@@ -2,8 +2,12 @@
  * Loose furniture of the interiors. The room builders run long before the prop kits are loaded, so they only note where a
  * chair or a computer stands; dressCampus() places the kit models and empties the list.
  */
-export interface Furniture { name: string; x: number; y: number; z: number; yaw: number; pitch: number; roll: number; shadow: boolean }
+export interface Furniture { name: string; x: number; y: number; z: number; yaw: number; pitch: number; roll: number; shadow: boolean; color?: number; station?: boolean }
 export const FURNITURE: Furniture[] = [];
+/** Supply stations of Props.ts: big, seen from afar, casting shadows. */
+export function stationAt(name: string, x: number, y: number, z: number, yaw: number, color?: number): void {
+  FURNITURE.push({ name, x, y, z, yaw, pitch: 0, roll: 0, shadow: true, color, station: true });
+}
 const hash = (x: number, z: number, k: number) => { const s = Math.sin(x * 91.7 + z * 47.3 + k * 13.1) * 43758.5453; return s - Math.floor(s); };
 
 /**
