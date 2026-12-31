@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Assets } from '../core/Assets';
 import { rng } from './geom';
 import { surfUniforms } from './surfaces/common';
+import { setDetailRender } from './surfaces/detail';
 import { setFacadeRender } from './surfaces/facade';
 import { patchWorldLight } from '../render/worldLight';
 
@@ -380,7 +381,7 @@ export async function loadWorldTextures(assets: Assets) {
   if (chips) surfUniforms.uSfChips.value = chips;
   if (wall) surfUniforms.uSfWall.value = wall;
   if (leafy) surfUniforms.uSfLeafy.value = leafy;
-  setFacadeRender(stucco);
+  setFacadeRender(stucco); setDetailRender(stucco);
   return { stains, soil, stone, plaster, concrete, bark, stucco, concreteWall };
 }
 export type WorldTextures = Awaited<ReturnType<typeof loadWorldTextures>>;

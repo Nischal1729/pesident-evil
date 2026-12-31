@@ -122,6 +122,12 @@ const MAIN = /* glsl */ `
   #endif
 }`;
 
+let wallSet: PBRSet | null = null;
+export function setDetailRender(s: PBRSet | null): void { wallSet = s; }
+/** Weathered painted render for wall geometry built outside a WorldKit (GeoBuffers with vertex colours). */
+export function renderWallMaterial(): THREE.MeshStandardMaterial {
+  return wallSet ? detailMaterial(wallSet, { key: 'plaster', kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.9, chips: 1 }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+}
 export function detailMaterial(set: PBRSet, o: DetailOpts): THREE.MeshStandardMaterial {
   const useMap = o.kind === 'render' && !!set.map;
   const [r, g, b] = useMap ? textureMeanRGB(set.map, 0.45) : [1, 1, 1];
