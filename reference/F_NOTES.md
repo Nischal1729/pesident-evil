@@ -38,4 +38,3 @@ the south and east faces from the ground: their window rows and panels are read 
   separates two yards at the same height and the ramp is flat.
 * The Law terrace's parapet in the game stands about 1.5 m higher than the 2025 camera allows, so the pair for 15:35.5 is
   taken from (95.9, 8.6, 5.0).
-* The electrical block (gjb_south) stands in the court view of 19:18 where the footage shows sky and the hostel.

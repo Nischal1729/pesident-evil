@@ -254,7 +254,7 @@ function* twoSieges(c: Ctx): Gen {
   c.update(o2, { title: 'Hold the main gate', until: undefined });
   c.mood('horde');
   // the bars only stop the ones outside
-  c.spawn((function* (): Gen { yield 13; c.warn('Behind you! Some of them were already inside.'); w.director.horde(Math.round(7 * n(c)), new THREE.Vector3(P.gate[0], P.gate[1], P.gate[2]), { types: { walker: 5, runner: 3 }, every: 0.5 }); })());
+  c.spawn((function* (): Gen { yield 13; c.warn('Behind you! Some of them were already inside.'); w.director.horde(Math.round(9 * n(c)), new THREE.Vector3(P.gate[0], P.gate[1], P.gate[2]), { types: { walker: 5, runner: 3 }, every: 0.5 }); })());
   yield* gateWave(c, o2, Math.round(32 * n(c)), 0.36, { walker: 8, runner: 4.4, crawler: 0.8 }, 2);
   c.finish(o2, 300);
   c.mark('gate', P.spawn);
@@ -288,7 +288,7 @@ function* noEntry(c: Ctx): Gen {
   c.warn('Sprint with Shift. Space while stepping sideways or back dodges.');
   c.spawn((function* (): Gen { for (let i = 0; i < 34 * n(c); i++) { if (c.hunters() < 28) fromRoad(w, w.director.pick({ walker: 5, runner: 4 })); yield 1; } })());
   // some have cut the corner across the plaza
-  c.spawn((function* (): Gen { yield () => !!c.near([104, 0, -112], 22, 6); w.director.horde(Math.round(9 * n(c)), new THREE.Vector3(98, 0, -84), { types: { walker: 6, runner: 3, bloater: 0.6 } }); })());
+  c.spawn((function* (): Gen { yield () => !!c.near([104, 0, -112], 22, 6); w.director.horde(Math.round(14 * n(c)), new THREE.Vector3(98, 0, -84), { types: { walker: 6, runner: 3, bloater: 0.6 } }); })());
   yield () => !!c.near(P.lobby, 9);
   c.finish(o3, 200);
   c.say('c1_lobby');
