@@ -37,7 +37,7 @@ export interface SignUVs {
   quadBanner: UV[]; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
-  beLogo: UV; foodPoint: UV; oatMural: UV;
+  beLogo: UV; pinkGranite: UV; foodPoint: UV; oatMural: UV;
   /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–06. */
   acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV;
   /** West half of the campus (signsWest.ts). */
@@ -147,11 +147,27 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   });
 
 
-  // BE block: white "be" + "BLOCK" logo on the entrance spider-glass (transparent background)
-  const beLogo = A.add(256, 176, (g, w) => {
+  // BE block: white one-line "be" monogram with "BLOC" under it, on the entrance spider-glass (transparent background)
+  const beLogo = A.add(256, 256, (g, w) => {
+    g.strokeStyle = '#ffffff'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(38, 44); g.lineTo(62, 44); g.lineTo(62, 122); // stem of the b
+    g.stroke(); g.beginPath(); g.arc(94, 122, 32, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(134, 124); g.lineTo(204, 116); g.stroke(); // bar of the e, joined to the b
+    g.beginPath(); g.arc(168, 122, 35, -0.15, Math.PI * 0.28, true); g.stroke();
     g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.font = `300 118px ${SANS}`; g.fillText('be', w / 2, 118);
-    g.font = `600 30px ${SANS}`; g.fillText('B L O C K', w / 2, 160);
+    g.font = `700 27px ${SANS}`; g.fillText('B L O C', w / 2, 214);
+  });
+  // veined pink granite of the BE portico columns: plum streaks running up a pale pink ground
+  const pinkGranite = A.add(192, 336, (g, w, h) => {
+    let q = 77; const R = () => ((q = (q * 16807) % 2147483647) / 2147483647);
+    g.fillStyle = '#b9a096'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { g.fillStyle = ['rgba(214,192,182,.35)', 'rgba(150,126,118,.3)', 'rgba(196,178,160,.35)'][i % 3]; g.beginPath(); g.ellipse(R() * w, R() * h, 4 + R() * 14, 8 + R() * 30, R() * 0.4 - 0.2, 0, 7); g.fill(); }
+    const bands = [0.12, 0.34, 0.47, 0.72, 0.9];
+    for (let i = 0; i < 520; i++) {
+      const x = (bands[i % 5] + (R() + R() - 1) * 0.13) * w, y = R() * h, l = 5 + R() * 18, k = (R() - 0.5) * 8;
+      g.strokeStyle = `rgba(${84 + R() * 30},${62 + R() * 20},${64 + R() * 20},${0.35 + R() * 0.4})`; g.lineWidth = 0.8 + R() * 2.6;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + k, y + l / 2, x + k * 0.3, y + l); g.stroke();
+    }
   });
   // PES food point plate (red with white text) in front of the BE block
   const foodPoint = A.add(512, 96, (g, w, h) => {
@@ -240,5 +256,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   }
   const west = drawWestSigns(A);
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, foodPoint, oatMural, acPanel, acPlate, acSign, acNum, acBoard, west };
+  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, foodPoint, oatMural, acPanel, acPlate, acSign, acNum, acBoard, west };
 }

@@ -24,10 +24,11 @@ The road in between, its walls, the yard and everything beyond the gate were mis
 
 | Element | Position | Shape | Confidence |
 |---|---|---|---|
-| Road | centreline (−60, −104.6) (−75, −104.2) (−155, −106.6) (−191, −107.8), 7.6 m wide | worn concrete/asphalt, no centre line | H (OSM + tiles) |
+| Road | centreline (−75, −103.2) (−92, −101.9) (−103, −102.6) (−120, −104) (−135, −104.9) (−155, −106) (−182, −107.4) (−191, −107.8), 7.6 m wide | worn concrete/asphalt, no centre line. OSM draws it 1–3 m further north near the library; the edges on the newest tiles were used | H |
 | Portal gate | x −184.6 … −181.6; gate line x −182, opening z −111.2 … −103.6 (7.6 m), widening to 11 m at the public road | white plaster: flat beam 0.8 m deep, top 5.2 m, on two solid legs splayed 1.75 m; guard window and OUT on the south leg; dark slatted leaves, white post on the inside | position M, shape H |
-| North wall | (−172, −112.6) → (−95, −110.4), white plaster ≈2.8 m, mesh fence on top in the western half; granite blocks (−95 … −73) | raised slab footpath 1.6 m wide, 0.35 m high in front | H for shape, M for where plaster turns to granite |
-| Houses north of it | OSM footprints x −182 … −73, z −129 … −111 | 3–5 storeys, right behind the wall | H |
+| North wall | (−88.5, −107.9) (−97, −108.2) coursed pale granite 3 m with barbed wire; then smooth white plaster 2.8 m (−103, −108.7) (−120, −109.7) (−135, −110.4) (−181.5, −112.6), mesh fence on top west of x −121 | raised slab footpath 0.3 m high in front | H |
+| Steps, transformer yard | steps x −88.5 … −84.6; whitewashed slab with the cage x −84.4 … −76.2, z −118.3 … −109.9; open lane from there to the bank | seen in the walk at 24:14–24:30 and on the newest tiles | H / M |
+| Houses north of it | OSM footprints, but OSM 348866013 stands about 11 m further west (x −95 … −85) than OSM draws it: nothing is built beside the bank | 3–5 storeys, right behind the wall | H |
 | Lab complex | OSM L-shape (−184, −88) … (−134, −19) | pale green, two storeys, ≈7 m, grey metal roof with a deep fascia rising to the road; white annexe on the road side | H footprint, M height |
 | Yard behind GJB | x −139 … −76, z −97 … −42 | cleared grey pad, dirt track on its east side, rubble, sheds and trees along x −75 … −64 | H (tiles) |
 | Ground x −157 … −139 | former football court | built as part of the yard, court fence posts kept along the road | **L: no source after 2024** |

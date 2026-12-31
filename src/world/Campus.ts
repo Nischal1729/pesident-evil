@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, SOUTH_WALL, WALLS, YARD_LAMPS,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, SOUTH_WALL, WALLS, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
@@ -41,7 +41,7 @@ interface OsmData {
 const GX = MAIN_GATE_X;
 /** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−145.7). */
 export const CAMPUS_GROUND: V2[] = [
-  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -112.9], [-82, -112.9], [-82, -110.3], [-95, -110.4], [-133, -110.9], [-181.5, -112.6], [-183, -112.6], [-183, -101.4], [-172, -101.4], [-139, -101.7], [-100, -100.4], [-76, -97.6], [-76, -20], [-78, 20], ...SOUTH_WALL,
+  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -121.5], [-75.8, -121.5], [-75.8, -118.6], [-84.6, -118.6], [-84.6, -110.2], [-88.5, -110.2], ...BACK_WALL_N, [-183, -112.6], [-183, -101.4], [-172, -101.4], [-150, -101.2], [-135, -100.6], [-120, -99.8], [-100, -98.6], [-84, -96.6], [-76, -95.6], [-76, -20], [-78, 20], ...SOUTH_WALL,
   // east side: around the HPC lab / food point, then along the 2-wheeler parking's back wall (layout.ts PARKING.backX) to the gate building
   [127.8, 62], [154, 12], [154, -30.3], [137.72, -30.3], [137.72, -110.8], [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
 ];
@@ -168,6 +168,7 @@ export class CampusBuilder {
     const grassMat = off(groundMaterial('lawn'), -2);
     const concMat = off(groundMaterial('slab'), -2);
     const paver2 = off(groundMaterial('interlock', { color: 0xf2e6d6 }), -2);
+    const blockMat = off(groundMaterial('interlock', { color: new THREE.Color(1.5, 1.72, 1.98) }), -4); // grey concrete blocks
     const barcodeMat = off(groundMaterial('plaza'), -3);
     const greyMat = off(groundMaterial('grey'), -3);
     const buffMat = off(groundMaterial('grey', { color: new THREE.Color(1.5, 1.42, 1.28) }), -3);
@@ -184,6 +185,7 @@ export class CampusBuilder {
         case 'plaza': get('barcode', barcodeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'greypaver': get('grey', greyMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
+        case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
         default: get('paver', paver2).flatPoly(a.poly, 0.04, undefined, 2.2); break;
       }
@@ -249,9 +251,12 @@ export class CampusBuilder {
       for (const side of [-1, 1]) {
         const samples = samplePolyline(r.pts, 0.5, side * (r.width / 2 + 0.1), 0.25);
         let run: V2[] = [];
-        const flush = () => { if (run.length > 1) this.kerbStrip(run); run = []; };
+        let bare = false;
+        const flush = () => { if (run.length > 1) this.kerbStrip(run, bare ? 'concrete' : 'kerb'); run = []; };
         for (const s of samples) {
           if (inOther(s.p[0], s.p[1], ri)) { flush(); continue; }
+          const b = !!r.plainKerb && pointInPoly(s.p[0], s.p[1], r.plainKerb);
+          if (b !== bare) { const last = run[run.length - 1]; flush(); bare = b; if (last) run.push(last); }
           run.push(s.p);
         }
         flush();
@@ -276,8 +281,8 @@ export class CampusBuilder {
    * joints and a few millimetres of settlement each. uv = (block number + position in the block, height up the face);
    * paint, wear and chips come from kerbMaterial() (surfaces/detail.ts).
    */
-  private kerbStrip(pts: V2[], h = 0.18): void {
-    const buf = this.kit.buf('kerb', pts[0][0], pts[0][1]), white = col('#ffffff'), hw = 0.1, J = 0.012;
+  private kerbStrip(pts: V2[], key: 'kerb' | 'concrete' = 'kerb', h = 0.18): void {
+    const buf = this.kit.buf(key, pts[0][0], pts[0][1]), white = col(key === 'kerb' ? '#ffffff' : '#a39d92'), hw = 0.1, J = 0.012;
     // profile across the kerb: [offset, height, normal across, normal up, v]
     const prof: [number, number, number, number, number][] = [[-hw, 0, -1, 0, 0], [-hw + 0.008, h - 0.035, -0.96, 0.28, 0.8], [-hw + 0.035, h, -0.28, 0.96, 1], [hw - 0.035, h, 0.28, 0.96, 1], [hw - 0.008, h - 0.035, 0.96, 0.28, 0.8], [hw, 0, 1, 0, 0]];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -433,8 +438,9 @@ export class CampusBuilder {
     // OSM neighbourhood houses (colourful apartment blocks beyond the walls)
     const palette = ['#f2f2ee', '#e9d38c', '#5fc18e', '#9ccfe0', '#e39a7e', '#f4c7c3', '#fbfaf5', '#f5e3bd', '#dccbe9', '#f4efe2', '#e4e4e4', '#b9dcc4'].map((h) => new THREE.Color(h));
     const orrDist = (x: number, z: number) => Math.abs((x - ORR.origin[0]) * ORR_NORMAL[0] + (z - ORR.origin[1]) * ORR_NORMAL[1]);
-    for (const h of (osm as OsmData).buildings) {
-      if (h.id === 199314274) continue; // the lab complex by the back gate: backGate.ts
+    for (const h0 of (osm as OsmData).buildings) {
+      if (h0.id === 199314274) continue; // the lab complex by the back gate: backGate.ts
+      const fix = BACK_HOUSES[h0.id], h = fix?.move ? { ...h0, pts: h0.pts.map(([x, z]): V2 => [x + fix.move![0], z + fix.move![1]]) } : h0;
       const c = polyCentroid(h.pts);
       if (pointInPoly(c[0], c[1], CAMPUS_GROUND)) continue;
       if (h.pts.some(([x, z]) => orrDist(x, z) < Math.abs(ORR.serviceOffset) + ORR.serviceWidth / 2 + 2)) continue;
@@ -442,7 +448,7 @@ export class CampusBuilder {
       // keep the gate forecourt clear
       if (c[0] > GX - 2 && c[0] < 222 && c[1] > -152 && c[1] < -118) continue;
       const floorH = 3.1;
-      const fix = BACK_HOUSES[h.id], levels = fix?.levels ?? h.levels;
+      const levels = fix?.levels ?? h.levels;
       // collision for every house (quality-independent sim); visuals only within the view distance
       this.collision.addPolygon(h.pts, floorH * levels + 0.9, 'concrete', 'house');
       const dist = Math.hypot(c[0] - 50, c[1] + 40);
@@ -770,8 +776,9 @@ export class CampusBuilder {
         this.treePit(jx, jz, 1.3);
       }
     }
-    // mature trees along the B-Block east strip and around the Open Air Theatre
-    for (let z = -190; z <= -122; z += 11) tryTree('rain', -7.8 + (r() - 0.5), z, 0.75 + r() * 0.2, 0.5);
+    // no trees along the B-Block's east face (2025/2026 walks); one big rain tree leans over the link road north of the portico
+    for (let z = -190; z <= -122; z += 11) { r(); r(); }
+    this.addTree('rain', 1.6, -189, 1.15);
     // (the Open Air Theatre plants its own terrace / planter rain trees in oat.ts; its tiers stay clear)
     // remaining lawns
     for (const a of AREAS) {
@@ -795,6 +802,7 @@ export class CampusBuilder {
       for (const side of [-1, 1]) {
         for (const s of samplePolyline(rd.pts, 15, side * (rd.width / 2 + 2.6), 7 + (side > 0 ? 7 : 0))) {
           if (!pointInPoly(s.p[0], s.p[1], CAMPUS_GROUND)) continue;
+          if (rd.id?.startsWith('b_mrd') && s.p[0] < -4) { r(); r(); r(); continue; } // nothing against the BE block
           tryTree(r() < 0.35 ? 'ashoka' : r() < 0.5 ? 'rain' : 'copperpod', s.p[0], s.p[1], 0.7 + r() * 0.35, 1.6);
         }
       }

@@ -43,7 +43,7 @@ function terracePoly(): V2[] {
     [30.2, -123.4], [30.2, -124.8], [32.2, -124.8], // notch for the stair up from PES Univ Rd
     [32.2, -137.5], [34.0, -145.4], // west of the OAT footway, up to the MRD south face
     [15.0, -154.0], [9.2, -156.9], [2.8, -168.5], // along the MRD south + west faces
-    [1.9, -168.5], [1.9, -146.5], // MRD west plinth, facing the link road (the rubble wall opposite the BE entrance)
+    [2.6, -168.5], [2.65, -160.5], [3.5, -146.5], // MRD west plinth, facing the link road (coursed wall opposite the BE entrance, camera fit)
     arcPt(c, R_OUT, Math.PI / 2),
   ];
   const arc: V2[] = [];
@@ -174,8 +174,22 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
   // exposed faces: from the tier end (θ=0) round the east / stair notch, and the west faces along the link road
   const faces: [V2, V2][] = [
     [arcPt(c, R_OUT, 0), [30.2, -123.4]], [[32.2, -124.8], [32.2, -137.5]], [[32.2, -137.5], [34.0, -145.4]],
-    [[2.8, -168.5], [1.9, -168.5]], [[1.9, -168.5], [1.9, -146.5]], [[1.9, -146.5], arcPt(c, R_OUT, Math.PI / 2)],
+    [[3.5, -146.5], arcPt(c, R_OUT, Math.PI / 2)],
   ];
+  // along the link road: small coursed stone south of z −160.5, plain cream plaster north of it, dark lattice rail on top
+  {
+    const w0: V2 = [2.6, -168.5], w1: V2 = [2.65, -160.5], w2: V2 = [3.5, -146.5], n: V2 = [-1, 0.03];
+    rubbleWall(kit, w1, w2, [-0.998, 0.061], 0, OAT_TOP - 0.1, 468, 0.5, 0.52);
+    kit.segBox('plaster', w1, w2, OAT_TOP - 0.1, OAT_TOP + 0.06, 0.5, col('#a39d92'), -0.2, 0, 0.5);
+    kit.segBox('plaster', w0, w1, 0, OAT_TOP + 0.06, 0.3, col('#d8cfba'), -0.15, 0, 0.5);
+    const rb = kit.buf('metal', 3, -157), dk = col('#2d2f32');
+    for (const [a, b] of [[w0, w1], [w1, w2]] as [V2, V2][]) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), q = (u: number): V2 => [a[0] + ((b[0] - a[0]) * u) / len - n[0] * 0.15, a[1] + ((b[1] - a[1]) * u) / len];
+      for (const y of [0.15, 0.98]) rb.segBox(q(0), q(len), OAT_TOP + y, OAT_TOP + y + 0.04, 0.04, dk);
+      for (let u = 0; u <= len; u += 0.16) rb.wallQuad(q(Math.max(0, u - 0.01)), q(u + 0.01), OAT_TOP + 0.06, OAT_TOP + 1.0, dk, 1, true);
+      kit.collision.addSegment(q(0), q(len), 0.2, 0.95, 'metal', 'oat:parapet', OAT_TOP);
+    }
+  }
   faces.forEach(([a, b], i) => {
     const n = outwardNormal(terr, a, b);
     rubbleWall(kit, a, b, n, 0, OAT_TOP + 0.1, 400 + i * 17);
