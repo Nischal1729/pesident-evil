@@ -361,12 +361,14 @@ export class World {
 
   /** The squad leaves the shooting to a player who is doing fine, and hits hard when one is in trouble. */
   private squadK = 1;
+  /** how much of the work the squad takes on in this part of the story */
+  squadShare = 1;
   private pace(dt: number): void {
     const p = this.players[0];
     if (!p || this.mode !== 'campaign') { this.squadK = 1; return; }
     let near = 0;
     for (const z of this.zombies) if (z.alive && !z.dormant && Math.abs(z.pos.x - p.pos.x) < 4 && Math.abs(z.pos.z - p.pos.z) < 4 && Math.abs(z.pos.y - p.pos.y) < 2) near++;
-    const k = p.downed || !p.alive || p.health < p.maxHealth * 0.5 || near >= 3 ? 1.3 : p.sinceDamage < 4 || near ? 1 : 0.65;
+    const k = this.squadShare * (p.downed || !p.alive || p.health < p.maxHealth * 0.5 || near >= 3 ? 1.3 : p.sinceDamage < 4 || near ? 1 : 0.65);
     this.squadK += (k - this.squadK) * Math.min(1, dt * (k > this.squadK ? 4 : 0.5));
   }
   private updateCivil(s: Survivor, dt: number): void {

@@ -230,7 +230,7 @@ export class Bot {
       i.sprint = !t && i.moveZ > 0.6 && p.stamina > 15 && !exam && !(w.shared.bell && w.time - w.shared.bell.rang < 24);
       if (still || checked) { i.moveX = i.moveZ = 0; i.dodge = i.sprint = false; }
     }
-    if (Math.floor(s.time / 20) !== Math.floor((s.time - dt) / 20)) this.say(`  at (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)}) goal ${this.goalKey} awake ${awake.length} near ${close} target ${t ? `${t.type} ${td.toFixed(0)} m` : '-'} ${p.slot.id} ${p.slot.mag}/${p.slot.reserve} move ${mx.toFixed(1)},${mz.toFixed(1)}`);
+    if (Math.floor(s.time / 20) !== Math.floor((s.time - dt) / 20)) this.say(`  at (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)}) goal ${this.goalKey} awake ${awake.length} near ${close} gate ${Math.round(100 * w.gates[0].hp / w.gates[0].maxHp)}% target ${t ? `${t.type} ${td.toFixed(0)} m` : '-'} ${p.slot.id} ${p.slot.mag}/${p.slot.reserve} move ${mx.toFixed(1)},${mz.toFixed(1)}`);
     // nothing to do for a long time: who is the story waiting for?
     this.idle = awake.length || w.shared.talk ? 0 : this.idle + dt;
     if (this.idle > 45) { this.idle = -300; this.say('IDLE ' + JSON.stringify({ obj: w.shared.objectives, z: w.zombies.filter((z) => z.alive).slice(0, 12).map((z) => [z.type, z.state, !!z.dormant, ...z.pos.toArray().map((v) => +v.toFixed(1))]), civ: w.survivors.filter((q) => q.civil).map((q) => [q.name, q.route.length, ...q.pos.toArray().map((v) => +v.toFixed(1))]) })); }

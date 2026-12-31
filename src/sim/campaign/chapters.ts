@@ -265,7 +265,9 @@ function* twoSieges(c: Ctx): Gen {
   c.spawn((function* (): Gen { yield 26; c.tip('R reloads. Press R once more in the light part of the ring: a quick, clean reload that hits harder.'); })());
   yield 14;
   c.mood('horde');
-  yield* gateWave(c, o1, Math.round(16 * n(c)), 0.6, OPENING, 0);
+  w.squadShare = 0.5; // the first gate is yours to hold
+  yield* gateWave(c, o1, Math.round(20 * n(c)), 0.55, OPENING, 0);
+  w.squadShare = 1;
   c.finish(o1, 200);
   c.mood('tension');
   yield* stragglers(c);
@@ -281,7 +283,17 @@ function* twoSieges(c: Ctx): Gen {
   // the bars only stop the ones outside
   c.spawn((function* (): Gen { yield 13; c.warn('Behind you! Some of them were already inside.'); w.director.horde(Math.round(16 * n(c)), new THREE.Vector3(P.gate[0], P.gate[1], P.gate[2]), { types: { walker: 5, runner: 3 }, every: 0.5 }); })());
   c.spawn((function* (): Gen { yield 25; c.warn('Over the guard room roof!'); c.shout('c1_roof'); yield* overRoof(c, Math.round(8 * n(c)), 1.1); })());
+  // bars stop hands, not acid: whoever stands still behind them learns to move
+  c.spawn((function* (): Gen {
+    for (const [wait, k] of [[17, 2], [16, 2]]) {
+      yield wait;
+      for (let i = 0; i < Math.max(k, Math.round(k * n(c))); i++) { const z = fromRoad(w, 'spitter'); if (z) z.siege = true; }
+      if (k && wait === 17) { c.warn('Spitters in the road!'); c.tip('Spitters throw acid over the gate. It lies burning where you stood: keep moving, and shoot them first.'); }
+    }
+  })());
+  w.squadShare = 0.75;
   yield* gateWave(c, o2, Math.round(44 * n(c)), 0.3, { walker: 7, runner: 6, crawler: 1 }, 2);
+  w.squadShare = 1;
   c.finish(o2, 300);
   c.mark('gate', P.spawn);
 }
