@@ -46,7 +46,7 @@ const earth = (id: string, x: number, z: number) => { const a = area(id); return
 /** Purple-leaved graptophyllum / croton: upright canes with long pointed leaves (the heliconia set, dyed), a lower ring of broad leaves. */
 const croton = (kit: WorldKit, x: number, y: number, z: number, h: number) => {
   const cane = kit.instSet('heliconia', () => ({ geo: heliconiaGeometry(), mat: foliageMaterial('broad'), cast: false, colored: true })), low = kit.instSet('broadleaf', () => ({ geo: broadleafGeometry(), mat: foliageMaterial('broad'), cast: false, colored: true }));
-  const c = (k: number) => new THREE.Color(0.155, 0.088, 0.15).multiplyScalar(k);
+  const c = (k: number) => new THREE.Color(0.15, 0.092, 0.185).multiplyScalar(k);
   for (let k = 0; k < 5; k++) { const a = k * 1.9 + x, r = k ? 0.3 * h : 0; kit.addInst(cane, new THREE.Vector3(x + Math.cos(a) * r, y, z + Math.sin(a) * r), a * 2, new THREE.Vector3(0.85 * h, h * (1.25 - k * 0.12), 0.85 * h), c(0.8 + hash2(k, x) * 0.5)); }
   for (let k = 0; k < 3; k++) { const a = k * 2.1 + z; kit.addInst(low, new THREE.Vector3(x + Math.cos(a) * 0.24 * h, y, z + Math.sin(a) * 0.24 * h), a, new THREE.Vector3(1.0 * h, 1.0 * h, 1.0 * h), c(0.75 + hash2(x, k) * 0.45)); }
 };

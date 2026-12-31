@@ -3,6 +3,8 @@ import type { ShellCtx } from './bayfacade';
 import { rng } from './geom';
 import { heap } from './heaps';
 import { col, type WorldKit } from './kit';
+import { mixedBed } from './landscape';
+import type { TreeSpecies } from './trees';
 import { BACK_GATE, BACK_WALL_N, BUILDINGS, WALLS, type V2 } from './layout';
 import { quad3, type P3 } from './shapes';
 import type { SignUVs } from './signs';
@@ -173,15 +175,11 @@ function labComplex(kit: WorldKit): void {
 }
 
 function behindLibrary(kit: WorldKit): void {
-  // contractors' sheds, trees and rubble along the strip behind the library (aerial tiles)
-  const sheet = [col('#8f9ba3'), col('#7c8a94'), col('#a39a8c')];
-  ([[-72.4, -84.5, 5.2, 3.4, 0.06], [-73.2, -74.0, 3.6, 5.0, -0.04], [-72.6, -62.5, 4.6, 3.2, 0.1], [-73.0, -48.0, 3.8, 6.0, 0.0], [-72.8, -33.0, 4.4, 3.4, -0.08]] as number[][]).forEach(([x, z, w, d, rot], i) => {
-    kit.box('metal', x, 1.2, z, w, 2.4, d, rot, sheet[i % 3], 0.5);
-    kit.box('metal', x, 2.5, z, w + 0.6, 0.08, d + 0.6, rot, sheet[(i + 1) % 3].clone().multiplyScalar(0.85), 0.5);
-    kit.box('dark', x + w / 2 + 0.02, 1.0, z, 0.05, 1.9, 0.9, rot, col('#2a2d30'));
-    kit.collision.addPolygon([[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]], 2.5, 'metal', 'house');
-  });
-  for (const [x, z, s] of [[-74.4, -89.5, 0.4], [-74.2, -68.0, 0.6], [-74.3, -55.0, 0.75], [-74.0, -40.5, 0.6], [-74.2, -26.0, 0.9]]) kit.addTree('rain', x, z, s);
+  // the strip behind the library (aerial tiles): trees and scrub along the sheets, dug earth, what the builders left
+  for (const [sp, x, z, s] of [['rain', -73.6, -90.5, 0.55], ['neem', -72.2, -82.6, 0.8], ['copperpod', -73.4, -76.4, 0.8], ['rain', -71.6, -69.4, 0.75], ['neem', -73.9, -61.6, 0.75], ['rain', -73.4, -53.6, 0.7], ['neem', -72.8, -39.0, 0.8], ['rain', -72.4, -30.6, 0.8], ['copperpod', -74.0, -23.6, 0.7]] as [TreeSpecies, number, number, number][]) kit.addTree(sp, x, z, s);
+  for (const [p, seed] of [[[[-75.5, -95.6], [-74.2, -95.8], [-73.4, -88], [-74.4, -80.5], [-75.5, -80]], 61], [[[-75.5, -73.8], [-73.0, -73.2], [-71.8, -66.4], [-73.6, -57.2], [-75.5, -57]], 62], [[[-75.5, -42.8], [-73.4, -42.4], [-72.6, -34.6], [-73.8, -26.2], [-75.5, -26]], 63]] as [V2[], number][]) mixedBed(kit, p, 0.07, seed, 1.0, 0.62);
+  ([[-66.4, -86.4, 1.7, 0.55, '#8b5a42'], [-65.2, -56.2, 1.3, 0.4, '#8f8577'], [-66.0, -31.4, 1.6, 0.5, '#86593f']] as [number, number, number, number, string][]).forEach(([x, z, r, h, c], i) => heap(kit, x, z, r, h, col(c), 690 + i));
+  for (const [x, z, rot, n] of [[-64.0, -66.2, 0.1, 7], [-63.6, -37.4, -0.06, 6]]) for (let k = 0; k < n; k++) { const row = k < 4 ? 0 : 1, o = (row ? k - 4 + 0.5 : k) * 0.17 - 0.25; kit.buf('paint', x, z).beam([x + o, 0.14 + row * 0.15, z - 2.1 + (k % 3) * 0.12], [x + o + rot * 4, 0.14 + row * 0.15, z + 2.0 + (k % 2) * 0.16], 0.15, 0.15, col(k % 3 ? '#a9a69c' : '#8a877f')); } // pipes left over
   // the cleared yard beyond the sheets: heaps, stacked material
   ([[-96, -88, 4.2, 1.5, '#9a9187'], [-104, -82, 3.0, 1.0, '#b0a79a'], [-90, -70, 5.0, 1.7, '#8e6a52'], [-94, -52, 5.6, 1.6, '#9c9488'], [-118, -48, 4.0, 1.2, '#95602f'], [-131, -90, 3.4, 1.1, '#a59d91'], [-84, -58, 3.6, 1.4, '#a07a5e'], [-146, -60, 4.4, 1.3, '#9a9187']] as [number, number, number, number, string][]).forEach(([x, z, r, h, c], i) => heap(kit, x, z, r, h, col(c), 700 + i));
   for (let i = 0; i < 9; i++) { const x = -112 - (i % 3) * 5.2, z = -92 + Math.floor(i / 3) * 3.4; kit.box('concrete', x, 0.35 + (i % 2) * 0.12, z, 4.2, 0.7 + (i % 2) * 0.24, 1.2, 0.03 * (i - 4), CONC, 0.5); }

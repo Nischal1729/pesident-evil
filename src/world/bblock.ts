@@ -5,7 +5,7 @@ import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import { normalizeWinding } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
-import { chairAt, paperAt } from './dressing/furniture';
+import { chairAt, FURNITURE, paperAt } from './dressing/furniture';
 import { detailMaterial } from './surfaces/detail';
 import { buildBEBridge } from './beShell';
 import { BE_NORTH, BE_FRAME, BE_LEVELS, BE_SHELL, BE_WING, bePt, type V2 } from './layout';
@@ -208,8 +208,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
     }
     // red fire-hose cabinet on a post near the south end
     const hs = 30;
-    bx(kit.buf('paint', P(hs, -1)[0], P(hs, -1)[1]), hs - 0.35, hs + 0.35, -1.95, -1.65, WH + 0.9, WH + 1.5, col('#b3261e'));
-    bx(kit.buf('metal', P(hs, -1)[0], P(hs, -1)[1]), hs - 0.04, hs + 0.04, -1.84, -1.76, WH, WH + 0.9, col('#8a1c16'));
+    { const q = P(hs, -1.8); FURNITURE.push({ name: 'hosebox', x: q[0], y: WH, z: q[1], yaw: Math.atan2(-D[0], -D[1]), pitch: 0, roll: 0, shadow: true }); kit.collision.addPolygon(rect(hs - 0.45, hs + 0.45, -1.97, -1.63), WH + 1, 'metal', 'prop', 0); }
   }
   // ---------------------------------------------------------------- stone piers either side of the glass, louvres, lintel, high windows
   // (2026 walk-through 3:46–3:52: a stone wall set just behind the facade; beside the glass two tall louvre panels one
@@ -1037,20 +1036,26 @@ function buildBEInterior(kit: WorldKit): void {
       // first row, which links both aisles.
       const cw = 2.0, edge = 0.3, aisle = (W - 2 * edge - 3 * cw) / 2;
       const colS: [number, number][] = [0, 1, 2].map((i) => { const x = edge + i * (cw + aisle); return [u(x), u(x + cw)]; });
+      const room = Math.abs(d1 - d0) - 10.35, hs = (k: number) => { const q = Math.sin(k * 57.31 + fy * 11.7 + sg * 5.3 + front * 2.9) * 43758.5453; return q - Math.floor(q); };
       for (let r = 0; r < 7; r++) {
         const k0 = 3.2 + r * 1.02;
-        for (const [a, b] of colS) {
-          const w = B('wood'), l = B('metal');
-          bx(w, a, b, Math.min(at(k0), at(k0 + 0.45)), Math.max(at(k0), at(k0 + 0.45)), fy + 0.72, fy + 0.77, C.top); // desk top
-          bx(w, a, b, Math.min(at(k0 + 0.05), at(k0 + 0.1)), Math.max(at(k0 + 0.05), at(k0 + 0.1)), fy + 0.35, fy + 0.72, C.top); // modesty panel
-          bx(w, a, b, Math.min(at(k0 + 0.55), at(k0 + 0.85)), Math.max(at(k0 + 0.55), at(k0 + 0.85)), fy + 0.42, fy + 0.46, C.top); // bench seat
+        colS.forEach(([a, b], ci) => {
+          // nobody left them in line: small shifts between the rows; the front and back rows, with room beside them, were pushed away and turned
+          const q0 = hs(r * 3 + ci), q1 = hs(r * 3 + ci + 40), q2 = hs(r * 3 + ci + 80), free = r === 6 && q0 < 0.75 ? Math.min(0.55, Math.max(0, room - 0.12)) : r === 0 && q0 < 0.5 ? -0.38 : 0;
+          const push = free ? free * (0.35 + 0.65 * q1) : (q1 - 0.5) * 0.07, side = (q2 - 0.5) * 0.18, turn = free ? (q2 - 0.5) * 0.34 * Math.min(1, Math.abs(free) * 2) : (q0 - 0.5) * 0.05;
+          const o = P((a + b) / 2, at(k0 + 0.45)), c0 = P((a + b) / 2 + side, at(k0 + 0.45 + push)), cs = Math.cos(turn), sn = Math.sin(turn);
+          const place = (s: number, d: number): V2 => { const p = P(s, d), x = p[0] - o[0], z = p[1] - o[1]; return [c0[0] + x * cs + z * sn, c0[1] - x * sn + z * cs]; };
+          const w = B('wood'), l = B('metal'), part = (g: GeoBuffer, s2: number, s3: number, k1: number, k2: number, y0: number, y1: number, c: THREE.Color) => { const p = place((s2 + s3) / 2, at(k0 + (k1 + k2) / 2)); g.box(p[0], fy + (y0 + y1) / 2, p[1], Math.abs(s3 - s2), y1 - y0, k2 - k1, ROT + turn, c); };
+          part(w, a, b, 0, 0.45, 0.72, 0.77, C.top); // desk top
+          part(w, a, b, 0.05, 0.1, 0.35, 0.72, C.top); // modesty panel
+          part(w, a, b, 0.55, 0.85, 0.42, 0.46, C.top); // bench seat
           for (const s of [Math.min(a, b) + 0.18, Math.max(a, b) - 0.18]) { // white steel frames: a post under the desk, one under the seat, a foot
-            const st = col('#d5d6d4'), leg = (k1: number, k2: number, y0: number, y1: number) => bx(l, s - 0.025, s + 0.025, Math.min(at(k0 + k1), at(k0 + k2)), Math.max(at(k0 + k1), at(k0 + k2)), fy + y0, fy + y1, st);
+            const st = col('#d5d6d4'), leg = (k1: number, k2: number, y0: number, y1: number) => part(l, s - 0.025, s + 0.025, k1, k2, y0, y1, st);
             leg(0.18, 0.25, 0.04, 0.72); leg(0.66, 0.73, 0.04, 0.42); leg(0.02, 0.88, 0, 0.045); leg(0.25, 0.66, 0.36, 0.4);
           }
-          solid(col_, a, b, at(k0), at(k0 + 0.85), fy, fy + 0.77, 'prop', 'wood');
-          for (const f of [0.18, 0.5, 0.82]) { const p = P(a + (b - a) * f, at(k0 + 0.22)), q = P(a + (b - a) * f, at(k0 + 1)); paperAt(p[0], fy + 0.77, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), 0.35); }
-        }
+          col_.addPolygon([place(a, at(k0)), place(b, at(k0)), place(b, at(k0 + 0.85)), place(a, at(k0 + 0.85))], 0.77, 'wood', 'prop', fy);
+          for (const f of [0.18, 0.5, 0.82]) { const p = place(a + (b - a) * f, at(k0 + 0.22)), q = place(a + (b - a) * f, at(k0 + 1)); paperAt(p[0], fy + 0.77, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), 0.35); }
+        });
       }
     } else if (kind === 'lab') {
       // computer lab: two columns of benches (3 rows) with monitors and chairs, whiteboard at the front; a 2 m aisle
