@@ -58,7 +58,9 @@ export class Stage {
   scatter(names: readonly string[], x: number, z: number, r: number, n: number, o: PutOpts = {}): void {
     for (let i = 0; i < n; i++) {
       const a = this.turn(), q = r * this.R() ** 0.7;
-      this.put(this.pick(names), x + Math.cos(a) * q, z + Math.sin(a) * q, this.turn(), o);
+      const px = x + Math.cos(a) * q, pz = z + Math.sin(a) * q, name = this.pick(names), yaw = this.turn(), up = liftY(px, pz), y = o.y ?? this.ground(px, pz), g = this.col.groundAt(px, pz, up + y + 0.32) - up;
+      if (o.y !== undefined && o.y > 0.5 && g < y - 0.2) continue; // over a stairwell or past the edge of a floor
+      this.put(name, px, pz, yaw, g > y + 0.03 ? { ...o, y: g } : o); // on the footpath, not in it
     }
   }
   /** Bamboo pole of a banner. */
@@ -90,13 +92,13 @@ export class Stage {
     }
   }
   /** Chairs left where they fell. */
-  fallenChairs(name: string, x: number, z: number, r: number, n: number, y?: number): void {
+  fallenChairs(name: string, x: number, z: number, r: number, n: number, y?: number, o: PutOpts = {}): void {
     for (let i = 0; i < n; i++) {
       const a = this.turn(), q = r * Math.sqrt(this.R()), px = x + Math.cos(a) * q, pz = z + Math.sin(a) * q, k = this.R();
       const fy = y ?? this.ground(px, pz);
-      if (k < 0.45) this.put(name, px, pz, this.turn(), { y: fy + 0.22, pitch: -Math.PI / 2 - 0.12, shadow: false });
-      else if (k < 0.8) this.put(name, px, pz, this.turn(), { y: fy + 0.215, roll: Math.PI / 2, shadow: false });
-      else this.put(name, px, pz, this.turn(), { y: fy });
+      if (k < 0.45) this.put(name, px, pz, this.turn(), { ...o, y: fy + 0.22, pitch: -Math.PI / 2 - 0.12, shadow: false });
+      else if (k < 0.8) this.put(name, px, pz, this.turn(), { ...o, y: fy + 0.215, roll: Math.PI / 2, shadow: false });
+      else this.put(name, px, pz, this.turn(), { ...o, y: fy });
     }
   }
   /** Candles on the floor or a table, with their glow. */

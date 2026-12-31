@@ -141,6 +141,25 @@ export function heliconiaGeometry(): THREE.BufferGeometry {
   return g.geometry(1);
 }
 
+/** Big-leaved clump (dumb cane, philodendron, peace lily): eleven oval leaves folded along a pale midrib round one stem, height ≈ 0.8 m, radius ≈ 0.5 m. Solid leaves, no atlas. */
+export function broadleafGeometry(): THREE.BufferGeometry {
+  const g = new G(), r = rng(1301), PROFILE = [[0, 0.08], [0.18, 0.72], [0.42, 1], [0.7, 0.74], [1, 0.02]];
+  for (let i = 0; i < 11; i++) {
+    const az = i * 2.4 + r() * 0.5, f = i / 10, elev = 1.35 - f * 0.95 + (r() - 0.5) * 0.25, L = 0.36 + r() * 0.12 - f * 0.05, W = 0.056 + r() * 0.014, ph = r();
+    const dir = new THREE.Vector3(Math.cos(az), 0, Math.sin(az)), side = new THREE.Vector3(-dir.z, 0, dir.x), foot = new THREE.Vector3(dir.x * 0.02, 0.08 + f * 0.36, dir.z * 0.02);
+    const at = (t: number) => foot.clone().addScaledVector(dir, (0.12 + L * t) * Math.sin(elev)).addScaledVector(UP, (0.12 + L * t) * Math.cos(elev) + 0.07 * Math.sin(t * 2.2) - 0.2 * t * t);
+    let prev: number[] | null = null;
+    for (const [t, w] of PROFILE) {
+      const p = at(t), n = UP.clone().multiplyScalar(0.85).addScaledVector(dir, -0.2 + 0.5 * t), c = 0.6 + 0.35 * f + 0.15 * t;
+      const e = (k: number) => g.v(p.clone().addScaledVector(side, k * w * W).addScaledVector(UP, w * W * 0.4), n.clone().addScaledVector(side, -k * 0.42).normalize(), 0.5 + k * 0.5 * w, t, c, t, ph);
+      const row = [e(-1), g.v(p, n.clone().normalize(), 0.5, t, c, t, ph), e(1)];
+      if (prev) { g.quad(prev[0], prev[1], row[1], row[0]); g.quad(prev[1], prev[2], row[2], row[1]); }
+      prev = row;
+    }
+  }
+  return g.geometry(1);
+}
+
 /** Rounded leafy shrub: overlapping cluster cards on a dome, unit radius ≈ 0.5 m, height ≈ 0.7 m. */
 export function leafyShrubGeometry(): THREE.BufferGeometry {
   const g = new G();
@@ -171,6 +190,20 @@ export function hedgeCardGeometry(): THREE.BufferGeometry {
   return g.geometry(1e6);
 }
 
+/** Veins of one big leaf (u across, v from foot to tip): pale midrib, side veins running up and out, dark uneven blade. */
+function leafVeins(): THREE.CanvasTexture {
+  const cv = document.createElement('canvas'), r = rng(88); cv.width = 128; cv.height = 256;
+  const g = cv.getContext('2d')!; g.fillStyle = '#c4c8bc'; g.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 70; i++) { g.fillStyle = r() < 0.5 ? 'rgba(96,110,84,0.16)' : 'rgba(236,240,214,0.14)'; g.beginPath(); g.ellipse(r() * 128, r() * 256, 4 + r() * 14, 8 + r() * 26, 0, 0, 6.3); g.fill(); }
+  for (let y = 270; y > -10; y -= 17) for (const e of [-1, 1]) {
+    g.strokeStyle = 'rgba(74,88,62,0.34)'; g.lineWidth = 5; g.beginPath(); g.moveTo(64, y + 4); g.quadraticCurveTo(64 + e * 34, y - 10, 64 + e * 66, y - 40); g.stroke();
+    g.strokeStyle = 'rgba(246,250,226,0.42)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(64, y); g.quadraticCurveTo(64 + e * 34, y - 14, 64 + e * 66, y - 44); g.stroke();
+  }
+  g.fillStyle = '#ffffff'; g.fillRect(61, 0, 6, 256);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 
 /** Shared alpha-tested foliage material (leaf atlas, wind, translucency). */
@@ -178,7 +211,7 @@ export function foliageMaterial(key: 'grass' | 'shrub' | 'hedge' | 'broad'): THR
   let m = mats.get(key);
   if (m) return m;
   if (key === 'broad') { // solid leaves (heliconia): colour from the instance
-    m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, vertexColors: true, roughness: 0.5, metalness: 0 });
+    m = new THREE.MeshStandardMaterial({ map: leafVeins(), side: THREE.DoubleSide, vertexColors: true, roughness: 0.52, metalness: 0 });
     patchVegetation(m, { wind: true, leaf: true, trans: 0.4 });
     mats.set(key, m);
     return m;

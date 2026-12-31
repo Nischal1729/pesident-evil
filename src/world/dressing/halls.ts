@@ -16,7 +16,7 @@ export function mrd(s: Stage): void {
   const drop = (kind: 'belongings' | 'papers' | 'cans', a: number, t: number, r: number, n: number, yy = y) => { const [x, z] = W(a, t); s[kind](x, z, r, n, yy); };
   // forecourt and doors
   drop('belongings', 1.5, -4.0, 3, 8, 1.806); drop('papers', -5, -3.4, 2.6, 4, 1.806);
-  p('police_barrier', 7.8, -3.2, 0.25); p('police_barrier', 5.6, -3.6, -0.2); p('police_barrier', -8.4, -3.4, 0.35, { pitch: H - 0.12, y: y + 0.17, solid: false });
+  p('police_barrier', 8.3, -3.3, 0.25); p('police_barrier', -5.6, -3.3, -0.12); p('police_barrier', -8.4, -3.4, 0.35, { pitch: H - 0.12, y: y + 0.17, solid: false });
   s.trail([W(3.2, -2.6), W(3.4, 2.2), W(2.2, 5.4), W(0.2, 9.8), W(-1.4, 13.4), W(-2.6, 17.6)], 0.75, y);
   // lobby
   p('barricade_pile', -2.6, 1.1, PI, { solid: { h: 1.2, pad: -0.1 } }); drop('papers', 4.4, 5, 3.4, 7); drop('belongings', -6, 5, 3.4, 9); drop('cans', 9, 7, 2.2, 4);
@@ -30,7 +30,7 @@ export function mrd(s: Stage): void {
   { const [x, z] = W(-1.6, 24.4); s.decal('blood_pool', x, z, 0.4, 2.2, 1.9, { y, alpha: 0.9 }); } s.trail([W(-1.6, 24.4), W(-3.6, 28.6), W(-5.2, 33.2), W(-5.4, 37.6)], 0.8, y);
   p('extinguisher', 2.6, 20.1, 1, { roll: 1.5, y: y + 0.13 }); { const [x, z] = W(2.6, 24); s.fallenChairs('chair', x, z, 3.2, 5, y); }
   // gallery on the 1st floor
-  { const [x, z] = W(-13.4, 24); s.belongings(x, z, 2.4, 5, 6.21); s.papers(...W(-1, 17.2), 3, 4, 6.21); s.body('sheet', ...W(-13.8, 29.8), MRD_YAW.sp, 6.21); s.put('bucket', ...W(6.4, 18), 1, { y: 6.21 }); }
+  { const [x, z] = W(-13.4, 24); s.belongings(x, z, 2.4, 5, 6.21); s.papers(...W(-1, 17.2), 3, 4, 6.21); s.body('sheet', ...W(-10.4, 30.6), MRD_YAW.sp, 6.21); s.put('bucket', ...W(6.4, 18), 1, { y: 6.21 }); }
   festHall(s, p, W);
 }
 
@@ -41,17 +41,17 @@ export function mrd(s: Stage): void {
  * stage front to the steps at both ends. The two blocks of chairs and the stacks are cover that can be walked round.
  */
 function festHall(s: Stage, p: (n: string, a: number, t: number, yaw?: number, o?: PutOpts) => void, W: (a: number, t: number) => [number, number]): void {
-  const c = 0.068, st = 1.006, face = PI, color = 0x2b2c30; // seats look at the stage (+t); black stacking chairs
+  const c = 0.068, st = 1.006, face = PI, black: PutOpts = { color: 0xb0b1b5, repaint: true }; // seats look at the stage (+t); black stacking chairs
   const block = (a0: number, a1: number, t0: number, t1: number, h: number) => { s.col.addPolygon([W(a0, t0), W(a1, t0), W(a1, t1), W(a0, t1)], h, 'wood', 'prop', 0); };
   // two blocks of chairs, two rows deep each; the third row never got finished
   for (const [a0, n] of [[-15.0, 14], [-3.0, 10]] as const) {
-    for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) p('chair', a0 + k * 0.57, 52.4 + r * 1.05, face + s.span(-0.07, 0.07), { y: c, color, solid: false, force: true, shadow: false });
+    for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) p('chair', a0 + k * 0.57, 52.4 + r * 1.05, face + s.span(-0.07, 0.07), { y: c, ...black, solid: false, force: true, shadow: false });
     block(a0 - 0.3, a0 + (n - 1) * 0.57 + 0.3, 52.1, 53.75, 0.8);
   }
-  for (const [a, t, y] of [[-15.0, 51.2, 0.04], [-14.4, 51.25, -0.1], [-13.8, 51.15, 0.3], [-1.2, 51.2, -0.05], [-0.6, 51.3, 0.12]]) p('chair', a, t, face + y, { y: c, color, solid: false });
+  for (const [a, t, y] of [[-15.0, 51.2, 0.04], [-14.4, 51.25, -0.1], [-13.8, 51.15, 0.3], [-1.2, 51.2, -0.05], [-0.6, 51.3, 0.12]]) p('chair', a, t, face + y, { y: c, ...black, solid: false });
   // stacks still waiting along the wall
-  for (const [a, t, y, n] of [[-20.6, 55.9, 0.2, 7], [-21.4, 55.2, 0.3, 6], [-20.2, 55.0, 0.1, 5], [6.9, 55.7, -0.3, 7], [6.2, 56.2, -0.5, 4]]) for (let k = 0; k < n; k++) p('chair', a, t + k * 0.012, H + y + s.span(-0.03, 0.03), { y: c + k * 0.105, color, solid: k ? false : { h: 0.85 + n * 0.1 }, force: true, shadow: !k });
-  for (const [a, t, r, n] of [[-5.4, 49.8, 2.2, 5], [2.6, 50.3, 1.8, 3], [-11.4, 55.4, 1.5, 3]]) { const [x, z] = W(a, t); s.fallenChairs('chair', x, z, r, n, c); }
+  for (const [a, t, y, n] of [[-20.6, 55.9, 0.2, 7], [-21.4, 55.2, 0.3, 6], [-20.2, 55.0, 0.1, 5], [6.9, 55.7, -0.3, 7], [6.2, 56.2, -0.5, 4]]) for (let k = 0; k < n; k++) p('chair', a, t + k * 0.012, H + y + s.span(-0.03, 0.03), { y: c + k * 0.105, ...black, solid: k ? false : { h: 0.85 + n * 0.1 }, force: true, shadow: !k });
+  for (const [a, t, r, n] of [[-5.4, 49.8, 2.2, 5], [2.6, 50.3, 1.8, 3], [-11.4, 55.4, 1.5, 3]]) { const [x, z] = W(a, t); s.fallenChairs('chair', x, z, r, n, c, black); }
   // registration tables along the south wall, the sponsor's standees between them
   for (const [t, y] of [[48.0, 0.03], [49.9, -0.04], [51.8, 0.05]]) p('table', -22.7, t, H + y, { y: c, solid: { h: 0.75 } });
   p('laptop', -22.7, 48.1, H, { y: c + 0.75 }); p('clipboard', -22.6, 48.6, H + 0.2, { y: c + 0.75 }); p('phones', -22.7, 49.8, H, { y: c + 0.75 }); p('booklets', -22.65, 51.6, H + 0.3, { y: c + 0.75 }); p('toolbox', -22.7, 52.2, 0.4, { y: c + 0.75 });
@@ -100,4 +100,17 @@ export function beBlock(s: Stage): void {
   f2('floodlight', -30.8, -166.8, 0.6, { scale: 0.9 }); f2('cable', -29.9, -167.0, 0.4); s.d.decal('glow', -28.2, -172.0, 0, 7, 5, { y: F2, alpha: 0.18, color: 0x7dffe0 });
   f2('bed_c', -30.9, -140.9, 0.1); f2('stove', -30.6, -142.6, 0.4); f2('watercan', -30.9, -143.4, 0.4); s.lantern(-30.0, -141.6, F2);
   void bePt;
+}
+
+/** Open Air Theatre: people sat here between two shows. Cones and bins at the low wall as in March 2026, dry almond leaves on the plaza. */
+export function theatre(s: Stage): void {
+  const y = 1.8, put = (n: string, x: number, z: number, yaw = 0, o = {}) => s.put(n, x, z, yaw, { y, ...o });
+  for (const [x, z] of [[5.7, -139.2], [5.1, -143.6], [4.5, -146.4], [4.9, -147.0], [4.4, -147.7]]) put('cone', x, z, x * 7, { solid: false, scale: 1.1 });
+  put('trashcan', 4.9, -145.4, 0.3, { solid: false }); put('trashcan', 4.4, -148.6, 1.3, { solid: false }); put('trashbag', 5.3, -149.4, 0.6); put('bucket', 5.5, -141.0, 0.4, { solid: false });
+  for (const [x, z, a, w] of [[19.5, -139.8, 0.4, 3.4], [12.5, -143.2, 1.7, 3.0], [23.2, -133.6, 2.6, 3.2], [27.8, -141.0, 0.9, 2.6], [8.2, -147.6, 0.2, 2.6]]) s.decal('leaves', x, z, a, w, w * 0.8, { y, alpha: 0.9 });
+  // left on the steps: step number, angle from east
+  for (const [n, k, t] of [['backpack', 3, 0.95], ['bottle', 3, 1.0], ['papers_a', 5, 0.72], ['plates', 4, 1.12], ['can', 4, 1.09], ['backpack', 1, 0.55], ['books', 1, 0.6], ['slippers', 6, 1.02], ['bottle', 6, 0.62]] as [string, number, number][]) { const r = 10 + 0.95 * (k + 0.55); s.put(n, 4.6 + r * Math.cos(t), -121.6 - r * Math.sin(t), t * 9, { y: 0.225 * (k + 1), solid: false }); }
+  s.belongings(17.4, -141.2, 3.0, 7, y); s.papers(21, -137.4, 2.6, 4, y); s.scatter(['bottle', 'can', 'papers_a', 'slippers'], 14.5, -142.8, 3.0, 7, { y });
+  s.body('sheet', 20.2, -143.0, 0.5, y); s.trail([[16.6, -138.6], [18.2, -140.6], [19.8, -142.4]], 0.7, y); s.decal('blood_splat0', 10.6, -124.6, 0.7, 1.5, 1.4, { y: 0.2, alpha: 0.85 });
+  s.put('police_barrier', 9.0, -127.4, 0.6, { y: 0.2 }); s.beacon(8.4, -124.4, 0.2); s.beacon(27.2, -137.2, y);
 }

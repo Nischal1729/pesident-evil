@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { distToSegment, hash2, pointInPoly, polylineToStrip, rng, samplePolyline, scatterInPolygon } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
-import { AREAS, BED_WRECKS, BUILDINGS, GLOBE_POS, GLOBE_Y, LOW_WALLS, MRD_POOL, PARKING, PATHS, PLAZA_TERRACE, ROADS, type V2 } from './layout';
+import { AREAS, BED_WRECKS, BUILDINGS, EAST_PLAZA, LOW_WALLS, PARKING, PATHS, ROADS, type V2 } from './layout';
 import type { TreeSpecies } from './trees';
 import { foliageMaterial, fountainGrassGeometry, frondShrubGeometry, hedgeCardGeometry, heliconiaGeometry, leafyShrubGeometry } from './vegetation/shrubs';
 
@@ -49,8 +49,10 @@ export function cycad(kit: WorldKit, x: number, y: number, z: number, scale = 1,
  */
 export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number, y1: number, thick: number, dye?: THREE.Color): void {
   const tint = (dye?.clone() ?? col('#ffffff')).multiplyScalar(0.92 + hash2(a[0], a[1]) * 0.12);
-  kit.segBox(key, a, b, y0, y1 - 0.06, thick * 0.8, tint, 0, 0.02, 0.5);
-  kit.segBox(key, a, b, y1 - 0.12, y1 + 0.04, thick * 0.6, tint, 0, -0.3, 0.5);
+  // the core is only the shade between the leaves (a dyed hedge is a clipped block and keeps its colour)
+  const core: DetailKey = dye ? key : 'hedge', shade = dye ? tint : tint.multiply(key === 'lime' ? col('#8f9a4c') : col('#6d7d5c'));
+  kit.segBox(core, a, b, y0, y1 - 0.06, thick * 0.8, shade, 0, dye ? 0.02 : -0.06, 0.5);
+  kit.segBox(core, a, b, y1 - 0.12, y1 + 0.04, thick * 0.6, shade, 0, -0.3, 0.5);
   const set = kit.instSet('hedgeFluff', () => ({ geo: hedgeCardGeometry(), mat: foliageMaterial('hedge'), cast: false, colored: true }));
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (L < 0.05) return;
@@ -86,6 +88,13 @@ export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number
         const o = side * (thick * 0.42 + (dye ? 0 : 0.06) + r() * 0.08);
         card(a[0] + dx * t - dz * o, y, a[1] + dz * t + dx * o, -dz * side, 0.55, dx * side, (0.5 + r() * 0.18) * fluff);
       }
+    }
+  }
+  const er = Math.max(1, Math.round(thick / 0.34));
+  for (const [p, s] of [[a, -1], [b, 1]] as [V2, number][]) { // the two ends
+    for (let i = 0; i < er; i++) for (let k = 0; k < vr; k++) {
+      const o = ((i + 0.5) / er - 0.5) * thick * 0.85 + (r() - 0.5) * 0.08, y = y0 + ((k + 0.65) / vr) * (y1 - y0) + (r() - 0.5) * 0.08, e = s * (0.02 + r() * 0.06);
+      card(p[0] + dx * e - dz * o, y, p[1] + dz * e + dx * o, dx * s, 0.55, dz * s, (0.46 + r() * 0.16) * fluff);
     }
   }
 }
@@ -157,7 +166,7 @@ export function heliconiaRow(kit: WorldKit, a: V2, b: V2, y: number, thick: numb
 // ------------------------------------------------------------------------------------------------ fountain grass
 
 /** Fountain-grass mound (instanced; leaf atlas + wind), in flower or plain green. */
-function tuftSet(kit: WorldKit, plumes = true) {
+export function tuftSet(kit: WorldKit, plumes = true) {
   return kit.instSet(plumes ? 'grassTuft' : 'grassGreen', () => ({ geo: fountainGrassGeometry(plumes), mat: foliageMaterial('grass'), cast: false, colored: true }));
 }
 
@@ -223,7 +232,7 @@ function bedToRoad(kit: WorldKit, pts: V2[], side: 1 | -1, inner: number, max: n
 }
 
 /** Blades grey-green, plumes cream (the tint multiplies both). */
-const GRASS_TINT = new THREE.Color(0.84, 0.84, 1.15);
+export const GRASS_TINT = new THREE.Color(0.84, 0.84, 1.15);
 /** Clipped dark-maroon hedge blocks (Alternanthera / Loropetalum) in the entry road's south bed. */
 const MAROON_HEDGE = new THREE.Color(0.55, 0.16, 0.72);
 
@@ -345,86 +354,10 @@ export function buildLandscape(kit: WorldKit): void {
   // entry-road north verge: grass bed between the road and the promenade
   // (covered by the promenade's south bed)
 
-  // east plaza: open paving (2026 tour 0216) with raised planters of frangipani + mixed shrubs either side of the terrace stair's foot, and the
-  // steel trench drain running N–S across the promenade just east of the ramp foot (2026 tour 0208, sheet 2:08 tile 3)
-  for (const [x0, z0, x1, z1] of [[95, -149.5, PLAZA_TERRACE.stair.x0 - 0.6, -146], [PLAZA_TERRACE.stair.x1 + 0.6, -149.5, 112.5, -146]] as [number, number, number, number][]) {
-    kit.box('stone', (x0 + x1) / 2, 0.25, (z0 + z1) / 2, x1 - x0, 0.5, z1 - z0, 0, col('#a6a39c'));
-    kit.box('stone', (x0 + x1) / 2, 0.52, (z0 + z1) / 2, x1 - x0 + 0.1, 0.06, z1 - z0 + 0.1, 0, col('#3c3e40'));
-    kit.box('stone', (x0 + x1) / 2, 0.56, (z0 + z1) / 2, x1 - x0 - 0.4, 0.04, z1 - z0 - 0.4, 0, col('#3d3226'));
-    kit.collision.addPolygon([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.55, 'concrete', 'planter');
-    const r = rng(x0 * 7);
-    for (let i = 0; i < (x1 - x0) * (z1 - z0) / 1.6; i++) cycad(kit, x0 + 0.4 + r() * (x1 - x0 - 0.8), 0.56, z0 + 0.4 + r() * (z1 - z0 - 0.8), 1.0 + r() * 0.8);
-  }
-  kit.box('metal', 112.6, 0.075, -135, 0.35, 0.02, 9, 0, col('#2c2e30'));
-  plazaTerrace(kit);
-  reflectingPool(kit);
-  // a dense, colourful planting band behind the loop road's east kerb along the frangipani garden (2026 tour 4:00,
-  // mrd26_0240): mixed shrubs, maroon and lime clumps, purple-heart edging at the kerb
-  {
-    const loop = ROADS.find((r) => r.id === 'mrd_loop');
-    if (loop) {
-      const r = rng(4001);
-      for (const off of [4.0, 5.1]) {
-        for (const smp of samplePolyline(loop.pts, 0.7, off, 0.35)) {
-          const [x, z] = smp.p;
-          if (z > -141 || z < -168 || Math.hypot(x - GLOBE_POS[0], z - GLOBE_POS[1]) < 4.4 || kit.collision.blocked(x, z, 0.3)) continue;
-          const v = r();
-          const tint = off < 4.5 ? (v < 0.7 ? PURPLE_HEART : MAROON_LEAF) : v < 0.2 ? MAROON_LEAF : v < 0.35 ? new THREE.Color(1.3, 1.35, 0.6) : undefined;
-          cycad(kit, x + (r() - 0.5) * 0.3, 0.05, z + (r() - 0.5) * 0.3, off < 4.5 ? 0.55 + r() * 0.2 : 1.0 + r() * 0.6, tint);
-        }
-      }
-    }
-  }
+  // the steel trench drain running N–S across the promenade just east of the ramp foot (2025 tour 2:08); the plaza itself
+  // is in gjb/eastplaza.ts
+  kit.box('dark', 112.6, 0.072, -136.5, 0.34, 0.02, 6.2, 0, col('#2f3133')); for (let z = -139.4; z < -133.5; z += 0.16) kit.box('metal', 112.6, 0.084, z, 0.3, 0.006, 0.05, 0, col('#6b6e70'));
   pesLawnUnderstorey(kit);
-
-  // frangipani garden: purple Tradescantia beds + shrubs; the globe stands in a planted bed at its east end
-  const fg = AREAS.find((a) => a.id === 'frangipani_garden');
-  if (fg) {
-    const r = rng(256);
-    for (let i = 0; i < 9; i++) {
-      const x = 81 + r() * 12, z = -163 + r() * 21;
-      if (!pointInPoly(x, z, fg.poly) || Math.hypot(x - GLOBE_POS[0], z - GLOBE_POS[1]) < 5.2) continue;
-      const rr = 1.2 + r() * 1.4;
-      const ring: V2[] = [];
-      for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; ring.push([x + Math.cos(a) * rr * 1.3, z + Math.sin(a) * rr]); }
-      const purple = r() < 0.6;
-      // each bed 4 mm above the previous one: the random beds overlap, and at one height they z-fought
-      kit.buf('stone', x, z).flatPoly(ring, 0.07 + i * 0.004, col(purple ? '#3b2c27' : '#40291f'), 2);
-      // low purple-heart / maroon ground cover filling the bed
-      const pr = rng(i * 97 + 13);
-      for (let k = 0; k < rr * rr * 3.2; k++) {
-        const a = pr() * Math.PI * 2, d = Math.sqrt(pr()) * 0.85;
-        cycad(kit, x + Math.cos(a) * rr * 1.3 * d, 0.07, z + Math.sin(a) * rr * d, 0.4 + pr() * 0.2, purple ? PURPLE_HEART : MAROON_LEAF);
-      }
-    }
-  }
-  // globe bed (2026 tour 0216 / 0401, GJB tour 1:44): the gold globe on its green-grey plinth, lifted on a white drum with
-  // a dark granite coping, in a low granite ring planter beside the white stair tower of the GJBC front-ramp landing (the
-  // ring is open on the west, where the tower stands). The globe (its own plinth) is placed by Props at GLOBE_Y.
-  {
-    const [gx, gz] = GLOBE_POS;
-    const R = 3.6, seg = 20;
-    for (let k = 0; k < seg; k++) {
-      const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2;
-      if (a0 > Math.PI * 0.7 && a0 < Math.PI * 1.3) continue; // open towards the landing's stair tower (west)
-      const p0: V2 = [gx + Math.cos(a0) * R, gz + Math.sin(a0) * R], p1: V2 = [gx + Math.cos(a1) * R, gz + Math.sin(a1) * R];
-      kit.segBox('polished', p0, p1, 0, 0.45, 0.45, col('#4e5a55'), 0, 0.05, 0.5);
-    }
-    const ring: V2[] = [];
-    for (let k = 0; k < 20; k++) { const a = (k / 20) * Math.PI * 2; ring.push([gx + Math.cos(a) * (R - 0.2), gz + Math.sin(a) * (R - 0.2)]); }
-    kit.buf('stone', gx, gz).flatPoly(ring, 0.08, col('#3b2c27'), 2);
-    const r = rng(84);
-    for (let i = 0; i < 14; i++) {
-      const a = r() * Math.PI * 2, rr = 2.4 + r() * 0.9;
-      if (Math.cos(a) < -0.6) continue;
-      cycad(kit, gx + Math.cos(a) * rr, 0.08, gz + Math.sin(a) * rr, 1.1 + r() * 0.6);
-    }
-    // white drum under the plinth, dark granite coping
-    kit.buf('plaster', gx, gz).cylinder(gx, 0, gz, 1.85, GLOBE_Y, 20, col('#efeee9'));
-    kit.buf('polished', gx, gz).cylinder(gx, GLOBE_Y - 0.02, gz, 1.95, 0.08, 20, col('#2e3032'));
-    kit.collision.addCircle(gx, gz, 1.95, GLOBE_Y + 0.06, 'concrete', 'wall');
-    kit.collision.addCircle(gx, gz, 1.55, 3.2, 'metal', 'globe', GLOBE_Y);
-  }
 
   // east lawn: low grey concrete kerb along the promenade edge
   const east = path('east_promenade');
@@ -446,107 +379,6 @@ export function buildLandscape(kit: WorldKit): void {
   forecourtPlanters(kit);
 }
 
-// ------------------------------------------------------------------------------------------------ east plaza terrace
-/**
- * Terrace on the east plaza's north side (layout PLAZA_TERRACE): white-plastered retaining walls with a granite coping,
- * a 6 m granite stair up from the plaza between white cheek walls, a white pavilion with dark glazing on its north-east
- * corner and planting beds on top; its north edge opens onto the raised PES Lawn (layout.ts TERRAIN). Walkable.
- */
-function plazaTerrace(kit: WorldKit): void {
-  const T = PLAZA_TERRACE, y = T.y;
-  const white = col('#efeee9'), coping = col('#8e8c86'), granite = col('#b4b3ae'), riser = col('#9d9c97');
-  const rect = (x0: number, z0: number, x1: number, z1: number): V2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-  // podium: white walls + granite floor
-  const cx = (T.x0 + T.x1) / 2, cz = (T.zS + T.zN) / 2, w = T.x1 - T.x0, d = T.zS - T.zN;
-  kit.box('plaster', cx, y / 2, cz, w, y, d, 0, white, 0.5);
-  kit.buf('granite', cx, cz).flatPoly(rect(T.x0 + 0.15, T.zN + 0.15, T.x1 - 0.15, T.zS - 0.15), y + 0.01, granite, 1.2);
-  kit.collision.addPolygon(rect(T.x0, T.zN, T.x1, T.zS), y, 'concrete', 'landing');
-  // parapets on the terrace edges (openings at the stair head and the ramp head), granite coping
-  const P = T.pavilion;
-  const para: [V2, V2][] = [
-    [[T.x0, T.zS], [T.stair.x0, T.zS]], [[T.stair.x1, T.zS], [T.x1, T.zS]],
-    [[T.x0, T.zS], [T.x0, T.zN]], [[T.x1, T.zS], [T.x1, P.zS]], [[T.x0, T.zN], [T.ramp.x0, T.zN]],
-  ];
-  for (const [a, b] of para) {
-    kit.segBox('plaster', a, b, y, y + 0.9, 0.25, white, 0, 0.125, 0.5);
-    kit.segBox('granite', a, b, y + 0.9, y + 0.98, 0.34, coping, 0, 0.17);
-    kit.collision.addSegment(a, b, 0.25, 0.98, 'concrete', 'wall', y);
-  }
-  // stair (15 risers) between white cheek walls; collides as one sloped flight
-  {
-    const { x0, x1, zFoot } = T.stair, n = 15, run = T.zS - zFoot; // negative (rises northwards)
-    for (let k = 0; k < n; k++) {
-      const za = zFoot + (run * k) / n, zb = zFoot + (run * (k + 1)) / n, top = (y * (k + 1)) / n;
-      kit.box('granite', (x0 + x1) / 2, top / 2, (za + zb) / 2, x1 - x0, top, Math.abs(zb - za) + 0.005, 0, k % 2 ? granite : riser, 0.8);
-    }
-    kit.collision.addRamp(rect(x0, T.zS, x1, zFoot), [(x0 + x1) / 2, zFoot], [(x0 + x1) / 2, T.zS], 0, y, 'concrete', 'stair');
-    for (const xs of [x0 - 0.15, x1 + 0.15]) {
-      // cheek wall: stepped in three blocks so its top follows the flight (1 m above the nosing line)
-      for (let k = 0; k < 3; k++) {
-        const za = zFoot + (run * k) / 3, zb = zFoot + (run * (k + 1)) / 3, h = (y * (k + 1)) / 3 + 1.0;
-        kit.box('plaster', xs, h / 2, (za + zb) / 2, 0.3, h, Math.abs(zb - za), 0, white, 0.5);
-        kit.box('granite', xs, h + 0.04, (za + zb) / 2, 0.38, 0.08, Math.abs(zb - za), 0, coping);
-        kit.collision.addPolygon(rect(xs - 0.15, Math.min(za, zb), xs + 0.15, Math.max(za, zb)), h + 0.08, 'concrete', 'wall');
-      }
-    }
-  }
-  // (the terrace used to ramp down north onto the lawn path; the PES Lawn is raised to the terrace's level now,
-  // layout.ts TERRAIN, so its north edge opens straight onto the lawn)
-  // pavilion: white box with dark glazing on its south and west faces, thin roof slab
-  {
-    const px = (P.x0 + T.x1) / 2, pz = (P.zS + T.zN) / 2, pw = T.x1 - P.x0, pd = P.zS - T.zN;
-    kit.box('plaster', px + 0.3, y + P.h / 2, pz - 0.3, pw - 0.6, P.h, pd - 0.6, 0, white, 0.5);
-    kit.box('glass', px + 0.3, y + 1.45, P.zS - 0.28, pw - 1.6, 2.5, 0.06, 0, col('#2f3a44'));
-    kit.box('glass', P.x0 + 0.02, y + 1.45, pz - 0.3, 0.06, 2.5, pd - 1.8, 0, col('#2f3a44'));
-    kit.box('plaster', px, y + P.h + 0.12, pz, pw + 0.5, 0.24, pd + 0.5, 0, col('#f6f5f1'), 0.5);
-    kit.collision.addPolygon(rect(P.x0, T.zN, T.x1, P.zS), P.h + 0.36, 'concrete', 'wall', y);
-  }
-  // planting bed on the terrace (frangipani + shrubs) along its west half
-  {
-    const bx0 = T.x0 + 1.2, bx1 = T.stair.x0 - 1.0, bz0 = T.zN + 1.2, bz1 = T.zS - 1.2;
-    kit.box('stone', (bx0 + bx1) / 2, y + 0.2, (bz0 + bz1) / 2, bx1 - bx0, 0.4, bz1 - bz0, 0, col('#a6a39c'));
-    kit.box('stone', (bx0 + bx1) / 2, y + 0.42, (bz0 + bz1) / 2, bx1 - bx0 + 0.1, 0.05, bz1 - bz0 + 0.1, 0, col('#3c3e40'));
-    kit.collision.addPolygon(rect(bx0, bz0, bx1, bz1), 0.44, 'concrete', 'planter', y);
-    const r = rng(2161);
-    for (let i = 0; i < 16; i++) cycad(kit, bx0 + 0.4 + r() * (bx1 - bx0 - 0.8), y + 0.44, bz0 + 0.4 + r() * (bz1 - bz0 - 0.8), 1.0 + r() * 0.7);
-    kit.addTree('frangipani', bx0 + 1.6, (bz0 + bz1) / 2, 1.0, false);
-    kit.addTree('frangipani', bx1 - 1.4, bz0 + 1.3, 0.9, false);
-  }
-}
-
-// ------------------------------------------------------------------------------------------------ MRD reflecting pool
-/** Black-granite reflecting pool along the loop road's east kerb opposite MRD's steps (layout MRD_POOL). */
-function reflectingPool(kit: WorldKit): void {
-  const { c, u, len, wid } = MRD_POOL;
-  const n: V2 = [-u[1], u[0]];
-  const at = (a: number, b: number): V2 => [c[0] + u[0] * a + n[0] * b, c[1] + u[1] * a + n[1] * b];
-  const rot = Math.atan2(-u[1], u[0]);
-  const black = col('#26282a');
-  // rim (four granite kerbs) and the dark basin floor
-  const edges: [V2, V2][] = [
-    [at(-len / 2, -wid / 2), at(len / 2, -wid / 2)], [at(-len / 2, wid / 2), at(len / 2, wid / 2)],
-    [at(-len / 2, -wid / 2), at(-len / 2, wid / 2)], [at(len / 2, -wid / 2), at(len / 2, wid / 2)],
-  ];
-  for (const [a, b] of edges) kit.segBox('polished', a, b, 0, 0.5, 0.32, black, 0, 0.16, 0.5);
-  kit.box('polished', c[0], 0.1, c[1], len - 0.3, 0.2, wid - 0.3, rot, col('#141516'));
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.32, wid - 0.32).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b2f36, roughness: 0.04, metalness: 0.85 }));
-  water.position.set(c[0], 0.42, c[1]);
-  water.rotation.y = rot;
-  water.receiveShadow = true;
-  water.matrixAutoUpdate = false; water.updateMatrix();
-  kit.group.add(water);
-  kit.collision.addPolygon([at(-len / 2, -wid / 2), at(len / 2, -wid / 2), at(len / 2, wid / 2), at(-len / 2, wid / 2)], 0.5, 'concrete', 'fountain');
-  // the planted bed between the pool and the road kerb (seen beyond the pool from the plaza, GJB tour 1:48): shrubs
-  // with a purple-heart edge towards the road
-  const r = rng(1520);
-  for (let s = -len / 2 + 0.5; s < len / 2 - 0.3; s += 0.75) {
-    const p = at(s + (r() - 0.5) * 0.3, -(wid / 2 + 0.9 + r() * 0.3));
-    cycad(kit, p[0], 0.05, p[1], 1.1 + r() * 0.5);
-    const q = at(s + (r() - 0.5) * 0.3, -(wid / 2 + 2.1));
-    cycad(kit, q[0], 0.05, q[1], 0.55 + r() * 0.2, PURPLE_HEART);
-  }
-}
-
 // ------------------------------------------------------------------------------------------------ PES Lawn understorey
 /**
  * The PES Lawn is a planted garden grove under a dense tree canopy (Google satellite), not an open lawn: shrub clumps
@@ -556,10 +388,9 @@ function pesLawnUnderstorey(kit: WorldKit): void {
   const lawn = AREAS.find((a) => a.id === 'pes_lawn');
   const prom = PATHS.find((p) => p.id === 'pes_lawn_promenade');
   if (!lawn || !prom) return;
-  const T = PLAZA_TERRACE;
+  const T = EAST_PLAZA.stair;
   const skip = (x: number, z: number): boolean => {
-    if (x > T.x0 - 1.5 && x < T.x1 + 1.5 && z < T.zS + 1.5 && z > T.ramp.zEnd - 1) return true;
-    if (Math.abs(x - 105.5) < 3 && z < T.zN) return true;
+    if (x > T.x0 - 1.6 && x < T.x1 + 1.6 && z > T.zEnd - 1) return true;
     if (prom.pts.some((_, i) => i > 0 && distSeg(x, z, prom.pts[i - 1], prom.pts[i]) < 8.5)) return true;
     return kit.collision.blocked(x, z, 0.6);
   };

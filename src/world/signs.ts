@@ -37,7 +37,7 @@ export interface SignUVs {
   quadBanner: UV[]; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
-  beLogo: UV; pinkGranite: UV; oatMural: UV;
+  beLogo: UV; pinkGranite: UV; oatMural: UV; generalStores: UV; acFan: UV;
   /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–06. */
   acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV; /** footpath, lift, no entry: over the library's parking mouth */ parkIcon: UV[];
   /** West half of the campus (signsWest.ts). */
@@ -187,6 +187,22 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(r() * w, r() * h); g.bezierCurveTo(r() * w, r() * h, r() * w, r() * h, r() * w, r() * h); g.stroke(); }
   });
 
+  // kiosk on the theatre plaza (March 2026): white capitals on red
+  const generalStores = A.add(256, 48, (g, w, h) => {
+    g.fillStyle = '#a3201f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9e2d6'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#f4efe6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 25px ${SANS}`; g.fillText('GENERAL STORES', w / 2, h / 2 + 1);
+  });
+
+  // fan of a large condenser: bright wire guard over a dark drum, on the casing's white
+  const acFan = A.add(96, 96, (g, w, h) => {
+    g.fillStyle = '#dcdedd'; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2);
+    g.fillStyle = '#5b6165'; g.beginPath(); g.arc(0, 0, 42, 0, 6.3); g.fill();
+    for (let i = 0; i < 7; i++) { g.rotate(6.2832 / 7); g.fillStyle = i % 2 ? '#8d9498' : '#767d81'; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(12, -16, 26, -30, 34, -20); g.bezierCurveTo(36, -8, 22, -2, 0, 0); g.fill(); }
+    g.strokeStyle = 'rgba(222,226,226,0.75)'; g.lineWidth = 1.2; for (let q = 8; q < 42; q += 5) { g.beginPath(); g.arc(0, 0, q, 0, 6.3); g.stroke(); }
+    g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 42, 0, 6.3); g.stroke(); g.fillStyle = '#eceeee'; g.beginPath(); g.arc(0, 0, 7, 0, 6.3); g.fill();
+    g.restore();
+  });
+
   // GJB Assessment Centre (GJB tour 8:41–8:52): indigo glass panel with a white line plan of the floor, door plate
   const acPanel = A.add(768, 384, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#1b1236'); bg.addColorStop(1, '#2b1a4e');
@@ -268,5 +284,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
+  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
 }

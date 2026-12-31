@@ -118,6 +118,12 @@ export class Boss {
     b.attackT = -1; b.anim.attackP = -1;
   }
 
+  /** The class answers him, but never more of them than the team can still move between. */
+  private summon(b: Zombie, count: number): void {
+    const w = this.w, max = w.director.crowd(24);
+    if (w.director.hordeLeft < 8) w.director.horde(Math.round(count), b.pos, { max });
+  }
+
   update(dt: number): void {
     const w = this.w;
     if (w.role === 'client') return;
@@ -142,7 +148,7 @@ export class Boss {
           b.health = b.maxHealth * 0.14;
           this.act(b, 'scream', 1.6); b.actDone = true;
           this.say?.('pr_sheet');
-          w.director.horde(Math.round(6 * (0.6 + 0.4 * w.players.length)), b.pos);
+          this.summon(b, 6 * (0.6 + 0.4 * w.players.length));
         }
         return;
       }
@@ -162,10 +168,10 @@ export class Boss {
         this.act(b, 'scream', 2.0);
         b.actDone = true;
         w.events.emit('special', { id: b.id, type: 'proctor', act: 'scream', position: b.pos.clone() });
-        w.director.horde(Math.round((8 + ph * 4) * (0.6 + 0.4 * w.players.length)), b.pos);
+        this.summon(b, (8 + ph * 4) * (0.6 + 0.4 * w.players.length));
       }
       this.summonT += dt;
-      if (this.summonT > (ph === 2 ? 14 : 20)) { this.summonT = 0; w.director.horde(4 + ph * 2 + w.players.length, b.pos); }
+      if (this.summonT > (ph === 2 ? 14 : 20)) { this.summonT = 0; this.summon(b, 4 + ph * 2 + w.players.length); }
       return;
     }
     if (!this.hunting) return;

@@ -31,6 +31,10 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
   const strips = (w: BayWall, list: [number, number][], depth: number, zones = ZONES) => {
     for (const [u0, u1] of list) for (const z of zones) {
       w.strip(u0, u1, z, depth, null);
+      if (z === Z_BASE) { // the cheeks are rendered like the panels, only the piers are faced with stone (2026)
+        const a = u0 + 0.004, b = u1 - 0.004, g = kit.buf('plaster', w.at(a)[0], w.at(a)[1]);
+        g.wallQuad(w.at(a, 0), w.at(a, -depth), z.y0, z.y1, C.spandrel, 0.5); g.wallQuad(w.at(b, -depth), w.at(b, 0), z.y0, z.y1, C.spandrel, 0.5);
+      }
       // between the windows the recess is filled with a plain rendered panel standing well in front of the glass, with a
       // thin light lip over each window (2025 walk 19:40)
       const top = !!z.style, sill = top ? 0.84 : 1.26, head = top ? 3.28 : 2.71, front = -(depth > 0.6 ? 0.34 : 0.16);
@@ -50,8 +54,9 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
     const w = south ? wall(P(corner, 0), P(tower, 0)) : wall(P(tower, 0), P(corner, 0));
     const U = (t: number): number => (south ? t * k : len - t * k); // t = metres from the corner in the southern pattern
     const st = (t: number): [number, number] => { const c = U(t), h = 1.22 * (k > 0.95 ? 1 : 0.95); return [c - h, c + h]; };
-    const win = [2.95, 7.45, 16.75, 21.55, 26.35].map(st).sort((p, q) => p[0] - q[0]);
-    const vents = [[10.0, 15.0], [28.6, 34.15]].map(([a, b]) => [Math.min(U(a), U(b)), Math.max(U(a), U(b))] as [number, number]);
+    // the north half has its own spacing: four strips between the vent bay and the deck (2026 walk 5:43)
+    const win = south ? [2.95, 7.45, 16.75, 21.55, 26.35].map(st).sort((p, q) => p[0] - q[0]) : [2.87, 7.4, 16.5, 20.2, 24.0, 27.7].map((t): [number, number] => [len - t - 1.22, len - t + 1.22]).sort((p, q) => p[0] - q[0]);
+    const vents = !south ? [[len - 14.6, len - 9.4] as [number, number]] : [[10.0, 15.0], [28.6, 34.15]].map(([a, b]) => [Math.min(U(a), U(b)), Math.max(U(a), U(b))] as [number, number]);
     // field between the vent bays (they stand 0.25 m proud of it)
     const solid = vents.slice().sort((p, q) => p[0] - q[0]);
     let u = 0;
@@ -86,15 +91,15 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
   eastHalf(B.s0, -B.tower.s);
 
   // ---------------------------------------------------------------- south and north faces: narrow deep strips between fins
-  const fins = (w: BayWall, n: number, m = 1.3) => {
-    const pitch = (w.len - 2 * m - 1.65) / (n - 1), list: [number, number][] = [];
-    for (let k = 0; k < n; k++) list.push([m + k * pitch, m + k * pitch + 1.65]);
+  const fins = (w: BayWall, n: number, m = 1.3, sw = 1.65) => {
+    const pitch = (w.len - 2 * m - sw) / (n - 1), list: [number, number][] = [];
+    for (let k = 0; k < n; k++) list.push([m + k * pitch, m + k * pitch + sw]);
     w.field(0, w.len, 0, wallTop, list, ZONES);
     strips(w, list, 0.7);
   };
   const south = wall(P(B.s1, B.dS), P(B.s1, 0)), north = wall(P(B.s0, 0), P(B.s0, B.dN));
   fins(south, 14); bands(south, 0, south.len, false, true);
-  fins(north, 10); bands(north, 0, north.len, true, true);
+  fins(north, 13, 1.13, 1.2); bands(north, 0, north.len, true, true);
   // low ventilators to the basement stores along the pavement
   for (let k = 0; k < 14; k++) south.box('dark', 3.3 + k * 3.55, 0.005, 0.55, 1.0, 0.55, 0.03, C.dark);
 

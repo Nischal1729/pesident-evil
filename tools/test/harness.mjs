@@ -8,20 +8,20 @@
  */
 import { createServer } from 'vite';
 import puppeteer from 'puppeteer-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 
-export async function launch({ size = '1600x900', quality = 'high', out = 'media/shots/test', query = '', dpr = 1, url = null, pageName = '' } = {}) {
+export async function launch({ size = '1600x900', quality = 'high', out = 'media/shots/test', query = '', dpr = 1, url = null, pageName = '', chromeArgs = [] } = {}) {
   const [width, height] = size.split('x').map(Number);
   const outDir = path.resolve(ROOT, out);
   mkdirSync(outDir, { recursive: true });
   let server = null;
   if (!url) {
     // no file watching or HMR: other work in the tree must not reload a running test
-    server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir: path.join(ROOT, 'node_modules/.vite-test') });
+    server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null, fs: { allow: [ROOT, realpathSync(path.join(ROOT, 'node_modules'))] } }, cacheDir: path.join(ROOT, 'node_modules/.vite-test') });
     await server.listen();
     url = `http://127.0.0.1:${server.httpServer.address().port}/`;
   }
@@ -31,7 +31,7 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
     pipe: true,
     defaultViewport: { width, height, deviceScaleFactor: dpr },
     args: ['--mute-audio', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-      '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--hide-scrollbars', '--js-flags=--max-old-space-size=8192'],
+      '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--hide-scrollbars', '--js-flags=--max-old-space-size=8192', ...chromeArgs],
   });
   const page = await browser.newPage();
   page.setDefaultTimeout(180000);

@@ -254,8 +254,8 @@ function* twoSieges(c: Ctx): Gen {
   c.update(o2, { title: 'Hold the main gate', until: undefined });
   c.mood('horde');
   // the bars only stop the ones outside
-  c.spawn((function* (): Gen { yield 13; c.warn('Behind you! Some of them were already inside.'); w.director.horde(Math.round(9 * n(c)), new THREE.Vector3(P.gate[0], P.gate[1], P.gate[2]), { types: { walker: 5, runner: 3 }, every: 0.5 }); })());
-  yield* gateWave(c, o2, Math.round(32 * n(c)), 0.36, { walker: 8, runner: 4.4, crawler: 0.8 }, 2);
+  c.spawn((function* (): Gen { yield 13; c.warn('Behind you! Some of them were already inside.'); w.director.horde(Math.round(13 * n(c)), new THREE.Vector3(P.gate[0], P.gate[1], P.gate[2]), { types: { walker: 5, runner: 3 }, every: 0.5 }); })());
+  yield* gateWave(c, o2, Math.round(38 * n(c)), 0.32, { walker: 7, runner: 5.4, crawler: 1 }, 2);
   c.finish(o2, 300);
   c.mark('gate', P.spawn);
 }
@@ -313,7 +313,8 @@ function* loadShedding(c: Ctx): Gen {
   w.env.power = 0;
   w.touch();
   yield 1.2;
-  yield* c.speak('c2_dark', 'c2_plan');
+  yield* c.speak('c2_dark');
+  c.say('c2_plan');
   if (squad(c)) c.say('c2_hum', 'c2_since', 'c2_sip');
   c.say('c2_torch');
   for (const s of w.survivors) if (s.kind === 'npc' && !s.civil) s.flashlight = true;
@@ -607,7 +608,7 @@ function* electives(c: Ctx): Gen {
   if (!w.timetable) { w.timetable = new Timetable(w); w.timetable.start(1); }
   let done = ['lab', 'air', 'bus'].filter((k) => c.marked(k)).length;
   lounge(c, 4 + 2 * done);
-  if (!done) yield* c.speak('c3_plan', 'c3_bus', 'c3_lab', 'c3_air');
+  if (!done) { yield 2; c.say('c3_plan', 'c3_bus', 'c3_lab', 'c3_air'); } // the three jobs show up while they are explained
   else { w.heat += 0.9 * done; if (done < 3) w.boss.startHunt(70); }
   c.mood('explore');
   S.cans.forEach((s, i) => { if (!w.shared.things[`cans${i}`]) canCrate(c, `cans${i}`, s); });
@@ -655,6 +656,7 @@ function fillGuns(p: Survivor): void { for (const q of p.weapons) { const d = sl
 function* oneDose(c: Ctx): Gen {
   const w = c.w;
   // she has started to repeat herself: the same recordings as in the first chapter
+  const hear = c.objective({ id: 'hear', title: 'Get ready while Meera talks', detail: 'Buy, patch up and work on your guns now. The Proctor is next' });
   yield* c.speak('c4_ready');
   yield 1.2;
   yield* c.speak('c1_lobby', 'c4_there');
@@ -665,6 +667,7 @@ function* oneDose(c: Ctx): Gen {
   c.mood('none');
   yield 3.2;
   yield* c.speak('c4_ten', 'c4_show', 'c4_hard', 'c4_kamath');
+  c.finish(hear, 0);
   const pick = yield* c.choose('dose', 'One dose', [
     { label: 'Take it to Meera', text: 'She comes with you. The Proctor keeps his coat: he will take twice the punishment.' },
     { label: 'Load it into your bullets', text: 'The Proctor can be hurt. Meera stays on air.' },
@@ -760,32 +763,31 @@ function* finalBell(c: Ctx): Gen {
 // ------------------------------------------------------------------------------------------------ 5
 /** The register: whoever was saved answers. */
 export function* register(c: Ctx): Gen {
-  const w = c.w, have = (id: string) => w.shared.rescued.includes(id);
+  const w = c.w, have = (id: string) => w.shared.rescued.includes(id), names = ['leela', 'shanthamma', 'zoya', 'kiran', 'divya'];
+  const all = 2 + names.length + 6 + 1, here = 2 + names.filter(have).length + (have('six') ? 6 : 0) + (have('meera') ? 1 : 0);
+  w.shared.attendance = [here, all]; // before the first word: whoever skips the scene still gets the count
+  w.touch();
   yield 3.4;
   c.cue('reg');
   yield 0.8;
   yield* c.speak('end_reg');
   yield 0.5;
-  let all = 2, here = 2;
   yield* c.speak('roll_ananya');
   c.cue('front');
   yield* c.speak('yes_ananya', 'roll_rahul', 'yes_rahul');
-  for (const id of ['leela', 'shanthamma', 'zoya', 'kiran', 'divya']) {
-    all++;
+  for (const id of names) {
     c.cue(id); // their face, or the empty seat by the window
     yield 0.35;
     yield* c.speak(`roll_${id}`);
-    if (have(id)) { here++; yield* c.speak(`yes_${id}`); yield 0.35; } else yield 2.1; // nobody answers
+    if (have(id)) { yield* c.speak(`yes_${id}`); yield 0.35; } else yield 2.1; // nobody answers
     if (id === 'shanthamma') { c.cue('guard'); yield 0.9; }
   }
-  all += 6;
-  if (have('six')) { here += 6; c.cue('six'); yield 0.3; yield* c.speak('roll_six', 'yes_six'); }
+  if (have('six')) { c.cue('six'); yield 0.3; yield* c.speak('roll_six', 'yes_six'); }
   c.cue('guard');
   yield 0.5;
   yield* c.speak('roll_meera');
   c.cue('meera');
-  all++;
-  if (have('meera')) { here++; yield 0.6; yield* c.speak('yes_meera'); c.cue('front'); yield* c.speak('end_know'); }
+  if (have('meera')) { yield 0.6; yield* c.speak('yes_meera'); c.cue('front'); yield* c.speak('end_know'); }
   else { yield 1.8; c.cue('radio'); yield 0.6; yield* c.speak('air_live'); yield 0.8; c.cue('front'); yield 0.5; yield* c.speak('end_radio'); }
   yield 0.8;
   c.cue('window');
@@ -794,8 +796,6 @@ export function* register(c: Ctx): Gen {
   c.cue('front');
   yield* c.speak('end_full');
   c.cue('guard');
-  w.shared.attendance = [here, all];
-  w.touch();
   yield 0.7;
   yield* c.speak(here === all ? 'end_yes' : here / all >= 0.85 ? 'end_most' : 'end_short');
   c.cue('aisle');
@@ -835,11 +835,11 @@ function* attendance(c: Ctx): Gen {
   c.update(o, { title: 'Fit the bus parts', count: [0, 3], markers: S.busFit.map((s) => s.pos) });
   const names = ['Fit the battery', 'Replace the fuse box', 'Reconnect the air line'];
   if (!again) S.busFit.forEach((s, i) => w.addThing({ id: `fit${i}`, prop: 'bus_toolbox', ...s, label: names[i], hold: 5, r: 2 }, (_p, t) => { fitted++; t.state = 'done'; t.label = ''; c.update(o, { count: [fitted, 3], markers: S.busFit.filter((_, k) => w.shared.things[`fit${k}`]?.state !== 'done').map((q) => q.pos) }); return true; }));
-  const siege = { on: true };
+  const siege = { on: true, pause: false }; // paused while the six run for the gate: that stand brings its own
   c.spawn((function* (): Gen {
     while (siege.on) {
-      if (c.hunters() < w.opts.maxZombies * 0.6) w.director.horde(Math.round(10 * n(c)), new THREE.Vector3(bus.x, bus.y, bus.z), { types: { walker: 7, runner: 4, spitter: 0.7, bloater: 0.9, riot: 0.8, brute: 0.35 }, every: 0.4 });
-      yield 10;
+      if (!siege.pause && c.hunters() < w.director.crowd(18)) w.director.horde(Math.round(8 * n(c)), new THREE.Vector3(bus.x, bus.y, bus.z), { types: { walker: 7, runner: 4, spitter: 0.7, bloater: 0.9, riot: 0.8, brute: 0.35 }, every: 0.4 });
+      yield 11;
     }
   })());
   yield () => fitted >= 3;
@@ -877,7 +877,9 @@ function* attendance(c: Ctx): Gen {
   if (wait) {
     c.say('c5_wait');
     c.update(o2, { title: 'Hold the open gate: six are coming', progress: 0, markers: [[gx, bus.y, gz]] });
+    siege.pause = true;
     yield* runners(c, o2, bus);
+    siege.pause = false;
     w.shared.rescued.push('six');
     c.say('c5_in');
   } else c.say('c5_go');
@@ -914,7 +916,7 @@ function* runners(c: Ctx, o: Objective, bus: World['bus']): Gen {
     last = w.time;
     t += dt;
     hordeT -= dt;
-    if (hordeT <= 0 && c.hunters() < w.opts.maxZombies * 0.7) { hordeT = 9; w.director.horde(Math.round(11 * n(c)), new THREE.Vector3(bus.x, bus.y, bus.z), { types: { walker: 6, runner: 5, spitter: 0.7, riot: 0.6, brute: 0.25 }, every: 0.35 }); }
+    if (hordeT <= 0 && c.hunters() < w.director.crowd(20)) { hordeT = 9; w.director.horde(Math.round(9 * n(c)), new THREE.Vector3(bus.x, bus.y, bus.z), { types: { walker: 6, runner: 5, spitter: 0.7, riot: 0.6, brute: 0.25 }, every: 0.35 }); }
     if (k < 6 && t > 4 + k * 8.5) {
       const s = w.addCivil('Student', k % 2 ? 'female' : 'male', { body: k % 2 ? 'female' : 'male', skin: '#a36a45', hair: '#161210', shirt: ['#3d6ea8', '#a33b32', '#2f6b52', '#d9b04a', '#5a4b7c', '#e8e4da'][k], pants: '#2b3a55', shoes: '#f2f2f2', seed: 110 + k }, [start[0] + (k % 3), terrainY(start[0], start[2]), start[2]], 0);
       w.walkCivil(s, [[bus.x + Math.sin(bus.yaw) * 5.6 + Math.cos(bus.yaw) * 1.9, bus.y, bus.z + Math.cos(bus.yaw) * 5.6 - Math.sin(bus.yaw) * 1.9]], 4.4, true);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import osmJson from './data/osm.json';
+import { buildPowerLines } from './powerline';
 import { StaticCollision } from '../sim/Collision';
 import { addLedges, addLedgesAt, extrudeBuilding, GeoBuffer, roofClutter } from './buildings';
 import { distToSegment, hash2, normalizeWinding, pointInPoly, polyBounds, polyCentroid, polylineToStrip, rng, samplePolyline, scatterInPolygon } from './geom';
@@ -7,7 +8,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
@@ -31,6 +32,7 @@ import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
 import { buildGBlock } from './gblock';
 import { buildSouthHall } from './gjb/southhall';
+import { buildBENorth } from './beNorth';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
 
@@ -136,7 +138,9 @@ export class CampusBuilder {
     placeAftermath();
     const stains = this.tex.stains && buildStains(this.tex.stains);
     if (stains) this.group.add(stains);
+    this.group.add(buildPowerLines(this.kit));
     this.kit.flush(); lap('flush');
+    if (import.meta.env.DEV) this.group.userData.crowns = this.trees.crowns(); // tools/test/treewall.mjs
     this.group.add(this.trees.build({ viewDistance: this.quality.viewDistance })); lap('trees');
     return { group: this.group, collision: this.collision, lamps: this.lamps, gates: this.gates, roadPolys: this.roadPolys, lawnPolys: this.lawnPolys, updatables: this.kit.updatables };
   }
@@ -170,7 +174,9 @@ export class CampusBuilder {
     const off = (m: THREE.Material, f: number) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
     const grassMat = off(groundMaterial('lawn'), -2);
     const concMat = off(groundMaterial('slab'), -2);
+    const concOver = off(groundMaterial('slab', { color: new THREE.Color(1.22, 1.13, 0.99), bare: 0.85 }), -6); // poured over the road: sandy, unwashed
     const paver2 = off(groundMaterial('interlock', { color: 0xf2e6d6 }), -2);
+    const pinkMat = off(groundMaterial('interlock', { color: new THREE.Color(1.75, 1.5, 1.42) }), -2); // small pinkish pavers, dusty
     const blockMat = off(groundMaterial('interlock', { color: new THREE.Color(1.5, 1.72, 1.98) }), -4); // grey concrete blocks
     const barcodeMat = off(groundMaterial('plaza'), -3);
     const greyMat = off(groundMaterial('grey'), -3);
@@ -184,15 +190,19 @@ export class CampusBuilder {
       if (a.id && pathIds.has(a.id)) continue;
       switch (a.kind) {
         case 'lawn': get('lawn', grassMat).flatPoly(a.poly, a.y ?? 0.045, undefined, 3.5); this.lawnPolys.push(a.poly); break;
-        case 'concrete': get('conc', concMat).flatPoly(a.poly, 0.04, undefined, 4); break;
+        case 'concrete':
+          if (a.over) get('concOver', concOver).flatPoly(a.poly, 0.075, undefined, 4);
+          else get('conc', concMat).flatPoly(a.poly, 0.04, undefined, 4);
+          break;
         case 'granite': this.kit.buf('polished', polyCentroid(a.poly)[0], polyCentroid(a.poly)[1]).flatPoly(a.poly, 0.045, col('#aeafab'), 2); break;
         case 'plaza': get('barcode', barcodeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'greypaver': get('grey', greyMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
         case 'soil': get('soil', dugMat).flatPoly(a.poly, 0.04, undefined, 4); break;
+        case 'pinkpaver': get('pink', pinkMat).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
-        default: get('paver', paver2).flatPoly(a.poly, 0.04, undefined, 2.2); break;
+        default: get('paver', paver2).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
       }
     }
     // pedestrian paths: pavers laid across the path (u along)
@@ -236,30 +246,33 @@ export class CampusBuilder {
     asphaltMat.polygonOffset = true; asphaltMat.polygonOffsetFactor = -4; asphaltMat.polygonOffsetUnits = -4;
     const asphalt = new Chunked({}, 256);
     const strips: V2[][] = [];
-    for (const r of ROADS) {
+    ROADS.forEach((r, ri) => {
       const c = polyCentroid(r.pts);
       // 'paver' roads run over an area's paving: only their outline counts
-      const strip = addStrip(r.kind === 'paver' ? new GeoBuffer() : asphalt.get('road', c[0], c[1]), r.pts, r.width, 0.06, r.width, true);
+      const strip = addStrip(r.kind === 'paver' ? new GeoBuffer() : asphalt.get('road', c[0], c[1]), r.pts, r.width, 0.058 + ri * 0.0004, r.width, true); // where two meet, the later one lies on top
       strips.push(strip);
       this.roadPolys.push(strip);
-    }
+    });
     // gate apron outside: from the opening between the gate house and the guard room, along the mural walkway's kerb,
     // out to the ORR service road (the curved planter and the low gate building stand on its north part, gate.ts)
     const aprons: V2[][] = [
       [[GX, -133.6], [GX, -123.95], [170, -123.95], [186, -124.4], [196.5, -124.7], [205, -121.85], [212.7, -121.72], [216.2, -119.6], [216.2, -128.6], [196, -139.2], [184, -145.5], [181.5, -141.5], [178.2, -139], [170, -133.6]],
     ];
-    for (const ap of aprons) { asphalt.get('road', ap[0][0], ap[0][1]).flatPoly(ap, 0.061, undefined, 6); strips.push(ap); this.roadPolys.push(ap); }
+    // the drive behind BE runs from its drain ledge to the strip at the retaining wall's foot, wider than the loop road
+    aprons.push([[-6, -201.9], [-6, -210.3], [-17, -208.7], [-37.5, -205.3], [-50, -204], [-50, -199.5], [-12.4, -201.8]]);
+    for (const ap of aprons) { asphalt.get('road', ap[0][0], ap[0][1]).flatPoly(ap, 0.066, undefined, 6); strips.push(ap); this.roadPolys.push(ap); }
     // kerbs: alternating black & white 0.5 m blocks (textured strip), broken where another road crosses
     const inOther = (x: number, z: number, self: number) => strips.some((s, i) => i !== self && pointInPoly(x, z, s));
     ROADS.forEach((r, ri) => {
       if (!r.kerb) return;
+      const own = (x: number, z: number) => r.pts.some((p, i) => i > 0 && distToSegment(x, z, r.pts[i - 1][0], r.pts[i - 1][1], p[0], p[1]) < r.width / 2 + 0.04); // the inner kerb of a sharp bend crosses itself
       for (const side of [-1, 1]) {
         const samples = samplePolyline(r.pts, 0.5, side * (r.width / 2 + 0.1), 0.25);
         let run: V2[] = [];
         let bare = false;
         const flush = () => { if (run.length > 1) this.kerbStrip(run, bare ? 'concrete' : 'kerb'); run = []; };
         for (const s of samples) {
-          if (inOther(s.p[0], s.p[1], ri) || KERB_GAPS.some((g) => pointInPoly(s.p[0], s.p[1], g))) { flush(); continue; }
+          if (own(s.p[0], s.p[1]) || inOther(s.p[0], s.p[1], ri) || KERB_GAPS.some((g) => pointInPoly(s.p[0], s.p[1], g))) { flush(); continue; }
           const b = !!r.plainKerb && pointInPoly(s.p[0], s.p[1], r.plainKerb);
           if (b !== bare) { const last = run[run.length - 1]; flush(); bare = b; if (last) run.push(last); }
           run.push(s.p);
@@ -435,6 +448,7 @@ export class CampusBuilder {
     buildFBlock(shell, this.signs);
     buildGBlock(shell, this.signs);
     buildSouthHall(shell);
+    buildBENorth(shell);
     buildBackGate(shell, this.signs);
     buildHostel(shell, this.signs);
     buildSouthBlocks(shell, this.signs);
@@ -612,7 +626,7 @@ export class CampusBuilder {
     const pole = col('#3a3e43');
     const pools: THREE.Vector3[] = [];
     const place = (x: number, z: number, dirX: number, dirZ: number) => {
-      if (this.collision.blocked(x, z, 0.45) || BUS_ROUTE.some((q, i) => i > 0 && distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) < 2.6)) return;
+      if (this.collision.blocked(x, z, 0.45) || this.underDeck(x, z, 0.3) || BUS_ROUTE.some((q, i) => i > 0 && distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) < 2.6)) return;
       const b = this.kit.buf('metal', x, z);
       b.box(x, 3.2, z, 0.16, 6.4, 0.16, Math.atan2(-dirZ, dirX), pole);
       const hx = x + dirX * 1.0, hz = z + dirZ * 1.0;
@@ -732,9 +746,20 @@ export class CampusBuilder {
     return true;
   }
 
+  /** A deck, bridge or roof hangs between 2.5 and 9 m over (x, z) or within r of it. */
+  private underDeck(x: number, z: number, r: number): boolean {
+    return this.collision.prisms.some((P) => {
+      if (!(P.base > 2.5 && P.base < 9 && P.height < 4 && x > P.minX - r && x < P.maxX + r && z > P.minZ - r && z < P.maxZ + r)) return false;
+      const pts = Array.from({ length: P.n }, (_, i): V2 => [P.pts[i * 2], P.pts[i * 2 + 1]]);
+      return pointInPoly(x, z, pts) || pts.some((p, i) => { const q = pts[(i + 1) % P.n]; return distToSegment(x, z, p[0], p[1], q[0], q[1]) < r; });
+    });
+  }
+
   private placeTrees(): void {
     const r = rng(4242);
-    const tryTree = (sp: TreeSpecies, x: number, z: number, s: number, clear = 1.4) => { if (this.clearForTree(x, z, clear)) this.addTree(sp, x, z, s); };
+    // avenue and edge trees also stay clear of decks and bridges overhead: their crowns came up through the porch floor
+    const under = (x: number, z: number, r: number) => this.underDeck(x, z, r);
+    const tryTree = (sp: TreeSpecies, x: number, z: number, s: number, clear = 1.4) => { if (this.clearForTree(x, z, clear) && !under(x, z, 4.2 * s)) this.addTree(sp, x, z, s); };
     const cluster = (cx: number, cz: number, rad: number, n: number, pick: () => TreeSpecies, s0: number, s1: number, minD: number, seed: number) => {
       const poly: V2[] = [];
       for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; poly.push([cx + Math.cos(a) * rad, cz + Math.sin(a) * rad]); }
@@ -746,18 +771,14 @@ export class CampusBuilder {
     this.addTree('ficus', 152, -113.5, 0.8);
     this.addTree('rain', GX - 6.6, -142.6, 0.85); // over the guard room (2026 videos, seen through the portal)
     this.addTree('rain', GX - 8.5, -151.6, 1.3); // the big old one right of the opening (crossed bearings, March 2026 walk 0:20, 0:21 and 0:24)
-    // frangipani garden + east plaza planters
-    cluster(87, -153, 7, 9, () => 'frangipani', 0.8, 1.15, 3.2, 81);
-    for (const [x, z] of [[99, -147.8], [110.8, -147.8], [108.2, -141.5]] as V2[]) this.addTree('frangipani', x, z, 1.0, false);
     // PES Lawn: a garden grove under an almost closed canopy (Google satellite), not an open lawn: mature rain trees,
-    // copperpods, gulmohars and ashokas with a few frangipani and palms, kept off the plaza terrace, its ramp and path
+    // copperpods, gulmohars and ashokas with a few frangipani and palms, kept off the plaza's granite stair
     // and the young trees along the promenade's north bed
     const pes = AREAS.find((a) => a.id === 'pes_lawn');
     const prom = PATHS.find((p) => p.id === 'pes_lawn_promenade');
     if (pes && prom) {
-      const T = PLAZA_TERRACE;
-      const avoid = (x: number, z: number) => (x > T.x0 - 2 && x < T.x1 + 2 && z < T.zS + 2 && z > T.ramp.zEnd - 1.5)
-        || (Math.abs(x - 105.5) < 3.5 && z < T.zN)
+      const T = EAST_PLAZA.stair;
+      const avoid = (x: number, z: number) => (x > T.x0 - 6 && x < T.x1 + 6 && z > T.zEnd - 3) || (x < 103.5 && z > -166.5)
         || prom.pts.some((_, i) => i > 0 && distToSegment(x, z, prom.pts[i - 1][0], prom.pts[i - 1][1], prom.pts[i][0], prom.pts[i][1]) < 5.2)
         || !this.clearForTree(x, z, 1.4) || !pointInPoly(x, z, CAMPUS_GROUND);
       const pick = (): TreeSpecies => { const v = r(); return v < 0.28 ? 'rain' : v < 0.4 ? 'copperpod' : v < 0.55 ? 'gulmohar' : v < 0.8 ? 'ashoka' : v < 0.92 ? 'frangipani' : 'palm'; };
@@ -771,7 +792,7 @@ export class CampusBuilder {
       for (const o of dz) if (this.clearForTree(x, z + o, clear)) { this.addTree(sp, x, z + o, sc); return; }
     };
     for (const s of samplePolyline([[122, -114.5], [144, -116.5]], 9, 0, 3)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.25, 0.8, [0, 1.6, 2.6, -4.3]);
-    for (const s of samplePolyline([[112, -141.8], [160, -147]], 12, 0, 4)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.2, 0.8, [0, -1.2, 1.2, -2.2]);
+    for (const s of samplePolyline([[122, -142.7], [160, -147]], 12, 0, 4)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.2, 0.8, [0, -1.2, 1.2, -2.2]);
     // east lawn: young saplings on a loose grid, a quarter with maroon leaves. Follows the east_lawn AREA polygon
     // (inset ~2 m from its edges) and the campus ground, so it adapts when the lawn outline changes.
     const eastLawn = AREAS.find((a) => a.id === 'east_lawn');
@@ -791,7 +812,7 @@ export class CampusBuilder {
     // (the Open Air Theatre plants its own terrace / planter rain trees in oat.ts; its tiers stay clear)
     // remaining lawns
     for (const a of AREAS) {
-      if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '')) continue;
+      if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'frangipani_garden_n', 'frangipani_garden_w', 'frangipani_garden_e', 'garden_bed_n', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '')) continue;
       for (const [x, z] of scatterInPolygon(a.poly, 6, 7, 100 + (a.id?.length ?? 3), (x, z) => !this.clearForTree(x, z, 1.5) || Math.hypot(x - GLOBE_POS[0], z - GLOBE_POS[1]) < 9)) this.addTree(r() < 0.5 ? 'rain' : 'copperpod', x, z, 0.75 + r() * 0.35);
     }
     // campus edges: trees inside the stone boundary walls (not along the ORR stretch by the gate)
