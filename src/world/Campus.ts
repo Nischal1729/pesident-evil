@@ -26,6 +26,7 @@ import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
 import { BACK_HOUSES, buildBackGate } from './backGate';
 import { buildFBlock } from './fblock';
+import { buildGBlock } from './gblock';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildBlockDetails } from './blocks';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
@@ -424,6 +425,7 @@ export class CampusBuilder {
     buildBEShell(shell, this.signs);
     buildTransformerYard(this.kit, this.signs);
     buildFBlock(shell, this.signs);
+    buildGBlock(shell, this.signs);
     buildBackGate(shell, this.signs);
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)
     buildBlockDetails(this.kit); // IT-Block parapet merlons, food court colonnade

@@ -17,7 +17,8 @@ export type FacadeStyle =
   | 'bblock' // B-Block: beige plaster, pilasters, near-square windows, pink-grey stone base
   | 'bblockTop' // B-Block top storeys: the same walls with taller windows
   | 'bblockTower' // B-Block crest tower: buff stone, tiny square windows
-  | 'fTower' // F-Block (and G-Block): terracotta render, small dark sliders in recesses built by fblock.ts
+  | 'fTower' // F-Block: terracotta render, small dark sliders in recesses built by fblock.ts
+  | 'gTower' // G-Block: the same in its rosier terracotta (gblock.ts)
   | 'fWing' // F-Block wings: the same in cream
   | 'admin' // white plaster (gate / mural building, cabins)
   | 'oldCream' // generic old cream blocks (G-Block, HPC)
@@ -326,6 +327,13 @@ export const BE_SHELL = {
 // ---------------------------------------------------------------------------------------------
 const GJ_H = 26.4; // 6 floors x 4.4 m
 /**
+ * G-Block (Dept. of Science and Humanities), src/world/gblock.ts: roof corners from the newest aerial tile corrected by the
+ * offset of its low neighbours, within 2 m of OSM; bays from a joint fit of four 2021 frames (reference/G_NOTES.md).
+ */
+export const G_BLOCK = { nw: [-66.6, 31.6] as V2, ne: [-47.7, 30.8] as V2, se: [-45.89, 61.75] as V2, sw: [-64.79, 62.55] as V2, base: 0.65, fh: 3.6, top: 19.8 };
+/** Plan point s metres south of G-Block's north-east corner along the east face, `out` metres in front of it. */
+export function gbPt(s: number, out = 0): V2 { return [G_BLOCK.ne[0] + 0.0584 * s + 0.9983 * out, G_BLOCK.ne[1] + 0.9983 * s - 0.0584 * out]; }
+/**
  * F-Block's outside (src/world/fblock.ts): plan corners anticlockwise from the north-west (NW, inside corner of the court,
  * west end, south-west, south-east, NE), storeys, the length of the terracotta towers along the court faces, and the
  * podium north of the north tower (the plan's north edge is the tower's; the podium stands 6 m in front of it).
@@ -476,10 +484,9 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'fblock', name: 'F-Block (Panini Block)', style: 'fTower', floors: 8, floorH: F_BLOCK.fh, custom: true, poly: F_BLOCK.outline },
   { id: 'f_podium', name: 'F-Block (podium)', style: 'fTower', floors: 3, floorH: F_BLOCK.fh, custom: true, poly: F_BLOCK.podium, roof: { parapet: 0.6 } },
   {
-    id: 'gblock', name: 'G-Block', style: 'oldCream', floors: 5, floorH: 3.5,
-    poly: [[-67.2, 32.9], [-48.4, 31.7], [-47.4, 46.0], [-46.5, 60.8], [-65.3, 62.0]],
-    roof: { tanks: 2 },
-    sign: { text: 'G BLOCK', edge: 1, offset: 0.5 },
+    // outside: src/world/gblock.ts (the notch is the entrance recess in the middle of the east face)
+    id: 'gblock', name: 'G-Block', style: 'gTower', floors: 5, floorH: G_BLOCK.fh, top: G_BLOCK.top, custom: true, roof: { parapet: 0 },
+    poly: [G_BLOCK.nw, G_BLOCK.ne, gbPt(12.55), gbPt(12.55, -1.6), gbPt(18.45, -1.6), gbPt(18.45), G_BLOCK.se, G_BLOCK.sw],
   },
   {
     id: 'thindies', name: 'South Thindies (Food Point)', style: 'service', floors: 1, floorH: 3.6,
@@ -640,7 +647,7 @@ export const WALLS: WallDef[] = [
   // south side of the back road: the low guard annexe, chain-link along the yard, sheets behind the library
   { kind: 'plaster', tint: '#eceae4', height: 3.0, pts: [[-181.5, -101.4], [-172, -101.4]] },
   { kind: 'fence', height: 3.4, pts: [[-172, -101.4], [-150, -101.2], [-135, -100.6], [-120, -99.8], [-100, -98.6], [-84, -96.6]] },
-  { kind: 'hoarding', height: 3.2, pts: [[-84, -96.6], [-76, -95.6], [-76, -20], [-78, 20], [-70, 45]] },
+  { kind: 'hoarding', height: 3.2, pts: [[-84, -96.6], [-76, -95.6], [-76, -20], [-78, 20], [-77, 29.5], [-76.4, 41.5], [-70, 45]] },
   // south-west, from the drain's bend at (-70, 45)
   { kind: 'hoarding', height: 3.2, pts: [[-70, 45], [-72, 60], [-72, 142]] },
   // south boundary behind the hostels
@@ -745,7 +752,7 @@ export const AREAS: AreaDef[] = [
   { id: 'bblock_south_walk', kind: 'concrete', poly: [[-61.9, -111.7], [-7.6, -115.1], [-4.6, -115.4], [-4.6, -114.2], [-61.9, -108.6]] },
   // worn concrete from the west lane to the wall, round the transformer yard and in front of the library's rear
   { id: 'bblock_lane_w', kind: 'concrete', poly: [[-71.8, -204], [-68.3, -193], [-68.3, -107.4], [-76, -106.6], [-84.6, -105.8], [-84.6, -110], [-75.8, -110], [-75.8, -121.3], [-71.8, -121.3]] },
-  { id: 'library_rear', kind: 'concrete', poly: [[-75.8, -99.3], [-60.4, -100.7], [-60.2, -96], [-57.6, -20], [-75.8, -20]] },
+  { id: 'library_rear', kind: 'concrete', poly: [[-75.8, -99.3], [-60.4, -100.7], [-60.2, -96], [-56.4, -17], [-75.8, -20]] },
   { id: 'bblock_north_walk', kind: 'concrete', poly: [[-49.5, -199.6], [-48.9, -197.0], [-12.9, -199.2], [-6.9, -199.4], [-6.9, -203.6], [-38, -201.8]] },
   // brick-paved drop-off between the BE entrance steps and the far kerb (2026 walk-through 3:49)
   { id: 'be_dropoff', kind: 'blocks', poly: [[-7.2, -166.6], [2.7, -166.0], [3.3, -150.6], [-6.4, -151.2]] },

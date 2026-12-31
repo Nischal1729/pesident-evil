@@ -33,7 +33,7 @@ export class BayWall {
    * Wall line a → b with the outside on its left (outward normal (−dz, dx), the winding extrudeBuilding uses).
    * `fac` = (floorH, topY, seed, baseY): a negative seed leaves the style's stone base zone out.
    */
-  constructor(private ctx: ShellCtx, public a: V2, public b: V2, public style: FacadeStyle, public fac: { floorH: number; top: number; seed: number }) {
+  constructor(private ctx: ShellCtx, public a: V2, public b: V2, public style: FacadeStyle, public fac: { floorH: number; top: number; seed: number; /** height of the ground floor (plinth): the shader's storeys start here */ y0?: number }) {
     const dx = b[0] - a[0], dz = b[1] - a[1];
     this.len = Math.hypot(dx, dz);
     this.t = [dx / this.len, dz / this.len];
@@ -44,9 +44,9 @@ export class BayWall {
   at(u: number, out = 0): V2 { return [this.a[0] + this.t[0] * u + this.n[0] * out, this.a[1] + this.t[1] * u + this.n[1] * out]; }
   private buf(style: FacadeStyle): GeoBuffer { return this.ctx.facades.get(style, (this.a[0] + this.b[0]) / 2, (this.a[1] + this.b[1]) / 2); }
   private face(p: V2, q: V2, n: [number, number, number], y0: number, y1: number, u0: number, u1: number, edge: [number, number], style: FacadeStyle): void {
-    const g = this.buf(style), f: [number, number, number, number] = [this.fac.floorH, this.fac.top, this.fac.seed, 0];
+    const g = this.buf(style), o = this.fac.y0 ?? 0, f: [number, number, number, number] = [this.fac.floorH, this.fac.top - o, this.fac.seed, 0];
     g.curEdge = edge;
-    g.quad(g.vert(p[0], y0, p[1], n[0], n[1], n[2], u0, y0, undefined, f), g.vert(q[0], y0, q[1], n[0], n[1], n[2], u1, y0, undefined, f), g.vert(q[0], y1, q[1], n[0], n[1], n[2], u1, y1, undefined, f), g.vert(p[0], y1, p[1], n[0], n[1], n[2], u0, y1, undefined, f));
+    g.quad(g.vert(p[0], y0, p[1], n[0], n[1], n[2], u0, y0 - o, undefined, f), g.vert(q[0], y0, q[1], n[0], n[1], n[2], u1, y0 - o, undefined, f), g.vert(q[0], y1, q[1], n[0], n[1], n[2], u1, y1 - o, undefined, f), g.vert(p[0], y1, p[1], n[0], n[1], n[2], u0, y1 - o, undefined, f));
   }
   /** Plain (windowless) wall piece parallel to the wall line, `out` metres in front of it. */
   plain(u0: number, u1: number, y0: number, y1: number, out = 0, style = this.style): void {

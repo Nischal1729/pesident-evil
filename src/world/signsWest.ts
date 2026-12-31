@@ -49,7 +49,7 @@ export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
     }),
     hostel: plate(420, 90, '#23529b', '#f4f5f7', [['BOYS HOSTEL', 0.36, 0.46], ['ಬಾಲಕರ ವಿದ್ಯಾರ್ಥಿ ನಿಲಯ', 0.76, 0.28, KN]]),
     pie: plate(300, 70, '#23272b', '#e9b52c', [['PIE R CUBE', 0.53, 0.62]]),
-    gblock: plate(260, 80, '#f1ede4', '#7c2c1e', [['G BLOCK', 0.54, 0.66]]),
+    gblock: plate(260, 190, '#eef0f2', '#23262b', [['G - Block', 0.3, 0.26], ['Dept. of S & H', 0.55, 0.2], ['←', 0.8, 0.3]]),
     fblock: plate(200, 64, '#1f3f7a', '#f4f5f7', [['F BLOCK', 0.54, 0.66]]),
     gateOut: A.add(110, 90, (g, w, h) => { g.fillStyle = '#eceae3'; g.fillRect(0, 0, w, h); g.fillStyle = '#22262b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 24px ${KN}`; g.fillText('ಹೊರಗೆ', w / 2, 26); g.font = `800 34px ${SANS}`; g.fillText('OUT', w / 2, 63); }),
     noEntry: plate(200, 110, '#efece6', '#b3261e', [['STRICTLY', 0.2, 0.2], ['NO ENTRY FOR', 0.46, 0.2], ['VISITORS', 0.74, 0.24]]),

@@ -92,6 +92,7 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   // F-Block: terracotta render / cream render. Every window sits in a recess built by fblock.ts (bayfacade.ts), one bay
   // of the style fills it: dark aluminium sliders
   fTower: S({ wall: C('#955b49'), band: C('#cdb891'), frame: C('#211d1c'), glass: C('#1b1f22'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#8a4532'), litChance: 0.3, centre: 1, dirt: 0.75, reveal: 0.06 }),
+  gTower: S({ wall: C('#90524a'), band: C('#cdb891'), frame: C('#211d1c'), glass: C('#1b1f22'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#90524a'), litChance: 0.3, centre: 1, dirt: 0.45, reveal: 0.06 }),
   fWing: S({ wall: C('#dcc8a8'), band: C('#cdb891'), frame: C('#3a302a'), glass: C('#2c3440'), bayW: 1.8, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d0bf9d'), litChance: 0.35, centre: 1, dirt: 0.7, reveal: 0.06 }),
   // white plaster (gate / mural building, cabins)
   admin: S({ wall: C('#dfded8'), band: C('#ecebe6'), frame: C('#2d3440'), glass: C('#2a3c4f'), bayW: 5.0, winW: 0.3, sill: 1.2, winH: 1.3, bandH: 0, topBand: 0.6, topColor: C('#dbd9d2'), reveal: 0.15, centre: 1, dirt: 0.7 }),
