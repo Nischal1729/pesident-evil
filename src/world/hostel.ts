@@ -124,7 +124,7 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
     const n = 9, flight = (d: number) => P(4.2, d);
     kit.buf('polished', A[0], A[1]).flatPoly([P(-3.3, -1.2), P(end.len, -1.2), P(end.len, dS), P(-3.3, dS)], 0.16, K.floor, 0.5);
     box('granite', P(end.len / 2 - 1.65, -1.2), 0, 0.16, end.len + 3.3, 0.12, end.rot, K.step);
-    for (let i = 0; i < n; i++) { const y = 0.16 + ((G - 0.16) * (i + 1)) / n, d = dS + ((dL - dS) * i) / n; box('polished', flight(d + (dL - d) / 2 + 0.02), 0, y, 4.6, dL - d + 0.04, end.rot, i % 2 ? K.step : K.floor); }
+    for (let i = 0; i < n; i++) { const y = 0.16 + ((G - 0.16) * (i + 1)) / n, d = dS + ((dL - dS) * i) / n; const e = 0.04 - i * 0.006; box('polished', flight(d + (dL - d + e) / 2), i * 0.004, y, 4.6 - i * 0.004, dL - d + e, end.rot, i % 2 ? K.step : K.floor); } // (each a little shorter at the hidden back, so no two backs share a plane)
     kit.collision.addRamp([P(1.9, dS), P(6.5, dS), P(6.5, dL), P(1.9, dL)], P(4.2, dS), P(4.2, dL), 0.16, G, 'concrete', 'hostel:stair');
     kit.collision.addPolygon([P(-3.3, -1.2), P(end.len, -1.2), P(end.len, dS), P(-3.3, dS)], 0.16, 'concrete', 'hostel:apron');
     for (const [a, b] of [[-3.3, 1.9], [6.5, end.len]]) { const pl = [P(a, dS), P(b, dS), P(b, DP), P(a, DP)]; kit.collision.addPolygon(pl, G, 'concrete', 'hostel:floor'); box('white', P((a + b) / 2, dS + (DP - dS) / 2), 0, G - 0.03, b - a, DP - dS, end.rot, K.white); }
