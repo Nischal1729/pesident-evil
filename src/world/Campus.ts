@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, WALLS,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, SOUTH_WALL, WALLS, YARD_LAMPS,
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
@@ -25,9 +25,10 @@ import { TreeSystem, type TreeSpecies } from './trees';
 import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
 import { BACK_HOUSES, buildBackGate } from './backGate';
+import { buildHostel } from './hostel';
+import { buildSouthBlocks } from './southBlocks';
 import { buildFBlock } from './fblock';
 import { buildBEShell, buildTransformerYard } from './beShell';
-import { buildBlockDetails } from './blocks';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
 
 const osm = osmJson as unknown;
@@ -40,9 +41,9 @@ interface OsmData {
 const GX = MAIN_GATE_X;
 /** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−145.7). */
 export const CAMPUS_GROUND: V2[] = [
-  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -112.9], [-82, -112.9], [-82, -110.3], [-95, -110.4], [-133, -110.9], [-181.5, -112.6], [-183, -112.6], [-183, -101.4], [-172, -101.4], [-139, -101.7], [-100, -100.4], [-76, -97.6], [-76, -20], [-78, 20], [-70, 45], [-72, 60],
+  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -112.9], [-82, -112.9], [-82, -110.3], [-95, -110.4], [-133, -110.9], [-181.5, -112.6], [-183, -112.6], [-183, -101.4], [-172, -101.4], [-139, -101.7], [-100, -100.4], [-76, -97.6], [-76, -20], [-78, 20], ...SOUTH_WALL,
   // east side: around the HPC lab / food point, then along the 2-wheeler parking's back wall (layout.ts PARKING.backX) to the gate building
-  [-72, 142], [80, 142], [80, 86], [127.8, 62], [154, 12], [154, -30.3], [137.72, -30.3], [137.72, -110.8], [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
+  [127.8, 62], [154, 12], [154, -30.3], [137.72, -30.3], [137.72, -110.8], [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
 ];
 
 export interface LampInfo { pos: THREE.Vector3; }
@@ -406,8 +407,8 @@ export class CampusBuilder {
       if (b.style === 'hostel') addLedgesAt(b.poly, floorYs(b.floors - 1), 0.45, 0.22, ledge, FACADE_STYLES.hostel.band, 2, exposed);
       else if (b.style === 'oldCream') addLedgesAt(b.poly, floorYs(b.floors - 1), 0.5, 0.15, ledge, col('#e6e1d8'), 2, exposed);
       if (b.style === 'mrd') addLedgesAt(b.poly, [top + 0.1], 1.0, 0.45, ledge, col('#1f2b45'), 3, exposed);
-      const clear = (x: number, z: number, y: number) => !(b.id === 'food_court' && y < 3.5 && x > -17.5) && !INTERIOR_ZONES.some((q) => pointInPoly(x, z, q)) && !BUILDINGS.some((q) => q !== b && (q.base ?? 0) < y && (q.top ?? (q.floorH ?? 3.7) * q.floors) > y && pointInPoly(x, z, q.poly));
-      buildFacadeDetail(this.kit, b.poly, { style: b.style, base, top, floorH, seed, parapet, coping: b.id !== 'hostel_it' && b.style !== 'glass' && b.style !== 'mrd', exposed, clear });
+      const clear = (x: number, z: number, y: number) => !INTERIOR_ZONES.some((q) => pointInPoly(x, z, q)) && !BUILDINGS.some((q) => q !== b && (q.base ?? 0) < y && (q.top ?? (q.floorH ?? 3.7) * q.floors) > y && pointInPoly(x, z, q.poly));
+      buildFacadeDetail(this.kit, b.poly, { style: b.style, base, top, floorH, seed, parapet, coping: b.style !== 'glass' && b.style !== 'mrd', exposed, clear });
       if (b.roof && (base === 0 || b.roof.tanks)) roofClutter(b.poly, top, seed, b.roof, tanks, solar, cabins.get('cabin', c[0], c[1]), col('#e2ddd2'));
       if (b.roof?.skylights) {
         for (const [sx, sz, sw, sd] of b.roof.skylights) {
@@ -424,8 +425,9 @@ export class CampusBuilder {
     buildTransformerYard(this.kit, this.signs);
     buildFBlock(shell, this.signs);
     buildBackGate(shell, this.signs);
+    buildHostel(shell, this.signs);
+    buildSouthBlocks(shell, this.signs);
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)
-    buildBlockDetails(this.kit); // IT-Block parapet merlons, food court colonnade
     // (the MRD atrium skylight lantern, MRD_DRUM, sits on the atrium roof and is built with the interior in mrd.ts)
 
     // OSM neighbourhood houses (colourful apartment blocks beyond the walls)
@@ -507,9 +509,9 @@ export class CampusBuilder {
     const dx = c[0] - a[0], dz = c[1] - a[1];
     const len = Math.hypot(dx, dz);
     const nx = -dz / len, nz = dx / len;
-    const w = Math.min(len * 0.8, s.text.length * 1.0 + 2);
+    const w = s.w ?? Math.min(len * 0.8, s.text.length * 1.0 + 2);
     const h = s.sub ? w * 0.25 : w * 0.17;
-    const y = Math.max(top - h / 2 - 0.4, h / 2 + 2.6);
+    const y = s.y ?? Math.max(top - h / 2 - 0.4, h / 2 + 2.6);
     const o = 0.06 + (s.offset ?? 0) * 0.1;
     this.kit.signQuad(uv, (a[0] + c[0]) / 2 + nx * o, y, (a[1] + c[1]) / 2 + nz * o, w, h, nx, nz, true);
   }
@@ -626,6 +628,7 @@ export class CampusBuilder {
       const p = orrPoint(t, ORR.serviceOffset - ORR.serviceWidth / 2 - 1.2);
       place(p[0], p[1], ORR_NORMAL[0], ORR_NORMAL[1]);
     }
+    for (const [x, z, dx, dz] of YARD_LAMPS) place(x, z, dx, dz);
     for (const p of this.kit.lampPoints) { this.lamps.push({ pos: p.clone() }); pools.push(p.clone()); }
     // lamp pools: baked into a world light map that every lit world material samples at night (materials.ts)
     setLampLights(pools);
@@ -770,8 +773,6 @@ export class CampusBuilder {
     // mature trees along the B-Block east strip and around the Open Air Theatre
     for (let z = -190; z <= -122; z += 11) tryTree('rain', -7.8 + (r() - 0.5), z, 0.75 + r() * 0.2, 0.5);
     // (the Open Air Theatre plants its own terrace / planter rain trees in oat.ts; its tiers stay clear)
-    // palms in the terraced garden near F-Block
-    cluster(80, 54, 11, 7, () => 'palm', 0.85, 1.1, 3.5, 61);
     // remaining lawns
     for (const a of AREAS) {
       if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '')) continue;
@@ -790,7 +791,7 @@ export class CampusBuilder {
     }
     // avenue trees along the service / loop roads
     for (const rd of ROADS) {
-      if (!['mrd_loop', 'south_service', 'west_service', 'b_mrd_link', 'b_mrd_link_s'].includes(rd.id ?? '')) continue;
+      if (!['mrd_loop', 'b_mrd_link', 'b_mrd_link_s'].includes(rd.id ?? '')) continue;
       for (const side of [-1, 1]) {
         for (const s of samplePolyline(rd.pts, 15, side * (rd.width / 2 + 2.6), 7 + (side > 0 ? 7 : 0))) {
           if (!pointInPoly(s.p[0], s.p[1], CAMPUS_GROUND)) continue;

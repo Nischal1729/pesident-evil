@@ -5,7 +5,7 @@ const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif';
 const KN = '"Noto Sans Kannada", "Kannada Sangam MN", "Tunga", "Nirmala UI", sans-serif';
 
 /** Signs of the west half of the campus (BE block, hostels, food court, courts). No real brands: the bank is generic. */
-export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches' | 'fblock' | 'gateOut' | 'noEntry';
+export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches' | 'fblock' | 'boysHostel' | 'itBlock' | 'juice' | 'foodMural' | 'gateOut' | 'noEntry';
 
 export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
   const fit = (g: CanvasRenderingContext2D, text: string, maxW: number, size: number, weight: string, family = SANS) => {
@@ -48,6 +48,24 @@ export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
       g.fillStyle = '#b3261e'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'FOOD COURT', w * 0.36, 70, '900'); g.fillText('FOOD COURT', w / 2, h / 2 + 3);
     }),
     hostel: plate(420, 90, '#23529b', '#f4f5f7', [['BOYS HOSTEL', 0.36, 0.46], ['ಬಾಲಕರ ವಿದ್ಯಾರ್ಥಿ ನಿಲಯ', 0.76, 0.28, KN]]),
+    boysHostel: A.add(440, 172, (g, w, h) => { // the turquoise board over the hostel porch (2024, 2026)
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2f9fc0'); gr.addColorStop(1, '#1f7fa8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#f2f4f4'; g.fillRect(w / 2 - 25, 14, 50, 66); g.strokeStyle = '#2b6f9c'; g.lineWidth = 4; g.beginPath(); g.arc(w / 2, 40, 15, 0, 7); g.stroke(); g.fillStyle = '#d7a52e'; g.beginPath(); g.arc(w / 2, 40, 7, 0, 7); g.fill();
+      g.fillStyle = '#f6f7f5'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'PES BOYS HOSTEL', w * 0.9, 62, '800'); g.fillText('PES BOYS HOSTEL', w / 2, h * 0.72);
+    }),
+    itBlock: plate(180, 54, '#1d1e22', '#f1f1ee', [['IT - BLOCK', 0.54, 0.6]]),
+    juice: A.add(760, 64, (g, w, h) => { // fruit fascia of the counter (no real brand)
+      const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#e9c94a'); gr.addColorStop(0.4, '#e59a2c'); gr.addColorStop(1, '#8fa53a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      let s = 9; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), pal = ['#f0d35a', '#d9d86a', '#c94f2e', '#7a9a35', '#efe7c2', '#e07b2a'];
+      for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h, q = 7 + r() * 9; if (x > w * 0.14 && x < w * 0.4) continue; g.fillStyle = pal[Math.floor(r() * pal.length)]; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x - q * 0.3, y - q * 0.3, q * 0.3, 0, 7); g.fill(); }
+      g.fillStyle = '#f7f4e8'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'FRESH JUICE', w * 0.24, 44, '900'); g.fillText('FRESH JUICE', w * 0.27, h / 2 + 2);
+    }),
+    foodMural: A.add(1500, 124, (g, w, h) => { // white printed band over the counters: pencil sketches and lines of small print, long faded
+      g.fillStyle = '#e9e6de'; g.fillRect(0, 0, w, h); let s = 17; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      g.lineWidth = 1.5; for (let i = 0; i < 34; i++) { const x = (i + r()) * (w / 34), y = h * (0.45 + r() * 0.4), q = 8 + r() * 13; g.strokeStyle = `rgba(90,88,84,${0.16 + r() * 0.26})`; g.beginPath(); g.arc(x, y - q, q * 0.45, 0, 7); g.moveTo(x, y - q * 0.5); g.lineTo(x - q * 0.2, y + q * 0.7); g.moveTo(x, y - q * 0.5); g.lineTo(x + q * 0.7, y); g.moveTo(x, y); g.lineTo(x + q * 0.4, y + q * 0.8); g.stroke(); }
+      g.fillStyle = 'rgba(70,68,66,.5)'; for (const [x, y] of [[0.12, 0.2], [0.47, 0.16], [0.78, 0.24]]) for (let l = 0; l < 2; l++) { let u = w * x; for (let k = 0; k < 9; k++) { const q = 10 + r() * 34; g.fillRect(u, h * y + l * 14, q, 5); u += q + 7; } }
+      const st = g.createLinearGradient(0, 0, 0, h); st.addColorStop(0, 'rgba(90,80,66,.22)'); st.addColorStop(0.3, 'rgba(90,80,66,0)'); g.fillStyle = st; g.fillRect(0, 0, w, h);
+    }),
     pie: plate(300, 70, '#23272b', '#e9b52c', [['PIE R CUBE', 0.53, 0.62]]),
     gblock: plate(260, 80, '#f1ede4', '#7c2c1e', [['G BLOCK', 0.54, 0.66]]),
     fblock: plate(200, 64, '#1f3f7a', '#f4f5f7', [['F BLOCK', 0.54, 0.66]]),

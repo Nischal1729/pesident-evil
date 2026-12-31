@@ -4,7 +4,7 @@ import type { SurfaceKind } from '../core/Events';
 import type { QualityProfile } from '../core/Settings';
 import { StaticCollision } from '../sim/Collision';
 import { distToSegment, pointInPoly, polylineToStrip, rng, samplePolyline } from './geom';
-import { AREAS, BUILDINGS, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2 } from './layout';
+import { AREAS, BUILDINGS, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
 import { liftY } from './terrain';
@@ -1793,24 +1793,8 @@ class Dresser {
       if (sl.y > 0) this.place('bike', sl.x, sl.z, sl.yaw + (R() - 0.5) * 0.12, { color: paint(), y: sl.y, force: true });
       else this.place('bike', sl.x, sl.z, sl.yaw + (R() - 0.5) * 0.12, { color: paint(), margin: -0.05, laneOk: true, solid: { shape: 'seg', surface: 'metal', h: 1.1, pad: -0.2 } });
     }
-    // hostels: rows nosed against the walls facing a road
-    for (const b of BUILDINGS.filter((q) => q.style === 'hostel')) {
-      const ring = [...b.poly, b.poly[0]];
-      let rows = 0;
-      let run = 0;
-      for (const smp of samplePolyline(ring, 1.05, 0, 0.5)) {
-        if (rows >= 4) break;
-        let nx = -smp.dir[1], nz = smp.dir[0];
-        if (pointInPoly(smp.p[0] + nx * 0.4, smp.p[1] + nz * 0.4, b.poly)) { nx = -nx; nz = -nz; }
-        const x = smp.p[0] + nx * 1.3, z = smp.p[1] + nz * 1.3;
-        const nearRoad = ROADS.some((rd) => rd.pts.some((_, i) => i > 0 && distToSegment(x, z, rd.pts[i - 1][0], rd.pts[i - 1][1], rd.pts[i][0], rd.pts[i][1]) < rd.width / 2 + 14));
-        if (!nearRoad) { if (run) { rows++; run = 0; } continue; }
-        if (run === 0 && R() < 0.85) continue;
-        if (bike(x, z, yawTo(-nx, -nz))) run++;
-        else if (run) { rows++; run = 0; }
-        if (run >= 6 + Math.floor(R() * 5)) { rows++; run = 0; }
-      }
-    }
+    // south yards: rows on the mess plinth's edge, along the IT block, under the blue shed and by the tech park (2024 walk)
+    for (const [x, z, dx, dz, n, yaw] of BIKE_ROWS) for (let i = 0; i < n; i++) if (R() < 0.82) bike(x + dx * i, z + dz * i, yaw);
   }
 }
 

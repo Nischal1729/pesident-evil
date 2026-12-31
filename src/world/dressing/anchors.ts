@@ -36,8 +36,8 @@ export const DRESSING_ANCHORS = {
     A('sample_f2_class', -34.2, 7.6, -173.4, -H, undefined, '2nd floor, north-west classroom'), A('sample_f2_lab', -20.9, 7.45, -145.6, -H, undefined, '2nd floor, south-east lab'),
   ],
   // --- Bus Pass
-  storeDoor: A('store_door', -15.3, 0, 46.3, H - 0.05, undefined, "Basavaraj's store room: door_metal here, 2.2 m wide, against the food court wall"),
-  basavaraj: A('basavaraj', -13.9, 0, 46.3, H, undefined, 'where he steps out'),
+  storeDoor: A('store_door', -15.75, 0, 37.25, H - 0.055, undefined, "Basavaraj's store room: the dark granite-lined door in the food court's east wall"),
+  basavaraj: A('basavaraj', -14.3, 0, 37.2, H, undefined, 'where he steps out'),
   batteries: [A('battery_yard', 126.4, 0, 16.6, H, undefined, 'next to the burnt car'), A('battery_store', 143.2, 0, 14.0, PI, undefined, 'caged scrap corner behind the HPC block'), A('battery_fblock', 122.75, 0, 33.6, H, undefined, 'against F-Block')],
   // --- the bus (see heroBus.ts; stands at the start of sim/bus.ts BUS_ROUTE); fitting points: engine flap, battery box, front wheel
   bus: A('bus', 98, 0, -98.5, PI),
@@ -52,7 +52,7 @@ export const DRESSING_ANCHORS = {
     A('note_01', 156.6, 3.2, -139.4, 0.3, undefined, 'by the guard room'), A('note_02', 136.2, 3.2, -139.2, 0.4, undefined, 'triage tent'), A('note_03', 134.4, 3.2, -118.4, PI, undefined, 'the Chhatri stall'), A('note_04', 70.8, 0, -81.2, PI, undefined, 'lobby reception'),
     A('note_05', 42.7, 0, -88.4, 0.6, undefined, 'computer lab G-01'), A('note_06', 29.4, 6, -49.2, PI, undefined, "the invigilator's table"), A('note_07', 31.0, 6, -95.4, PI, undefined, 'the wall of the missing'), A('note_08', 70.3, 10.3, -82.4, 0, undefined, 'safe room whiteboard'),
     A('note_09', 124.2, 0, -54.2, 0.4, undefined, 'parking -1, the mattress'), M('note_10', 5.2, 4.6, 1.8, OUT, undefined, 'MRD lobby'), M('note_11', -12.0, 62.8, 1.0, IN, undefined, 'backstage'), A('note_12', -25.6, 7.45, -167.0, 0, undefined, 'bio lab'),
-    A('note_13', -11.6, 0, 40.8, H, undefined, 'food court'), A('note_14', -4.8, 0, 102.2, H, undefined, 'hostel yard'),
+    A('note_13', -13.4, 0, 44.6, H, undefined, 'food court'), A('note_14', -4.8, 0, 102.2, H, undefined, 'hostel yard'),
   ],
   // --- 40 places to search
   search: [
@@ -62,12 +62,12 @@ export const DRESSING_ANCHORS = {
     A('s_park_low', 131.0, 0, -96.0, H), A('s_park_store', 124.4, 0, -37.6, PI), A('s_park_deck', 124.6, 3.2, -98.0, -H), A('s_pil', 121.6, 3.2, -45.8, -H), A('s_robotics', 129.6, 3.2, -36.0, -H),
     A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.4, 57.55, 0.07, IN), M('s_audi_stage', 0.2, 62.6, 1.0, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
     A('s_be_hall', -24.4, 0.45, -163.4, PI), A('s_be_f1', -37.6, 3.95, -164.0, PI), A('s_be_f2_fridge', -29.9, 7.45, -172.4, H), A('s_thindies', 131.2, 0, -14.2, H),
-    A('s_food_court', -13.4, 0, 37.0, -H), A('s_yard', 134.2, 0, 14.6, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
+    A('s_food_court', -13.6, 0, 31.6, -H), A('s_yard', 134.2, 0, 14.6, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
   ],
   // --- 12 open places a crate can fall to
   drops: [
     A('drop_road', 122.0, 3.2, -129.8, 0), A('drop_forecourt', 184.0, 3.2, -130.5, 0), A('drop_bay', 89.4, 0, -122.6, 0), A('drop_quad_n', 33.0, 6, -66.0, 0), A('drop_quad_s', 37.0, 6, -24.0, 0), A('drop_lawn', 108.0, 0, -80.0, 0),
-    A('drop_lawn_s', 106.0, 0, -44.0, 0), A('drop_mrd', 80.0, 0, -148.0, 0), A('drop_be', -5.0, 0, -156.0, 0), A('drop_food', 2.0, 0, 38.0, 0), A('drop_yard', 130.0, 0, 38.0, 0), A('drop_hostel', 60.0, 0, 114.0, 0),
+    A('drop_lawn_s', 106.0, 0, -44.0, 0), A('drop_mrd', 80.0, 0, -148.0, 0), A('drop_be', -5.0, 0, -156.0, 0), A('drop_food', 2.0, 0.32, 38.0, 0), A('drop_yard', 130.0, 0, 38.0, 0), A('drop_hostel', 52.0, 0, 107.5, 0),
   ],
   // --- Lost & Found (1.6 m wide, back to a wall)
   lostFound: [
