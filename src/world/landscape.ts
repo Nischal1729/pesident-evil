@@ -148,7 +148,7 @@ export function heliconiaRow(kit: WorldKit, a: V2, b: V2, y: number, thick: numb
   const set = kit.instSet('heliconia', () => ({ geo: heliconiaGeometry(), mat: foliageMaterial('broad'), cast: false, colored: true }));
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, r = rng(Math.floor(a[0] * 97 + b[1] * 31) >>> 0), rows = Math.max(1, Math.round(thick / 0.34));
   kit.segBox('dark', a, b, y - 0.06, y, thick, col('#2c241c'));
-  for (let k = 0; k < rows; k++) for (let s = 0.2 + r() * 0.15; s < L - 0.1; s += 0.36) {
+  for (let k = 0; k < rows; k++) for (let s = 0.2 + r() * 0.15; s < L - 0.1; s += 0.4) {
     const o = ((k + 0.5) / rows - 0.5) * thick * 0.82 + (r() - 0.5) * 0.1, h = tall * (0.78 + r() * 0.5), w = 0.95 + r() * 0.5;
     kit.addInst(set, new THREE.Vector3(a[0] + dx * s - dz * o, y - 0.02, a[1] + dz * s + dx * o), r() * 6.28, new THREE.Vector3(w, h, w), new THREE.Color(0.17 + r() * 0.07, 0.27, 0.075).multiplyScalar(0.65 + r() * 0.65));
   }

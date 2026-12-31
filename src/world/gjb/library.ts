@@ -92,7 +92,7 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
 
   // ---- light court and south wing
   const long = (L: number, n: number, m = 7): V2[] => Array.from({ length: n }, (_, i) => { const p = L / n; return [p * (i + 0.5) - m / 2, p * (i + 0.5) + m / 2] as V2; });
-  const side = (f: Face, ws: V2[]) => face(kit, f, 0, ws.flatMap((w) => [...REAR_GRILLES.map((y) => ({ w, y, kind: 'grille' as const })), ...[1, 2, 3, 4, 5, 6, 7].map((k) => ({ w, y: row(k), kind: 'win' as const }))]), []);
+  const side = (f: Face, ws: V2[]) => face(kit, f, 0, ws.flatMap((w) => [...REAR_GRILLES.map((y) => ({ w, y, kind: 'grille' as const })), ...[1, 2, 3, 4, 5, 6, 7].map((k) => ({ w, y: row(k), kind: 'win' as const }))]), [], false);
   side(F.court, long(l(F.court), 6));
   side(F.wing, long(l(F.wing), 3));
   side(F.wingEnd, [[2.6, l(F.wingEnd) - 2.6]]);
@@ -103,11 +103,11 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
 }
 
 /** White wall from y0 up to the parapet with its windows and grilles, the storey joints, and the top band with its slots. */
-function face(kit: WorldKit, f: Face, y0: number, holes: Hole[], extra: Opening[]): void {
+function face(kit: WorldKit, f: Face, y0: number, holes: Hole[], extra: Opening[], near = true): void {
   const [a, b] = f, L = dist(a, b);
   const ops: Opening[] = holes.map((h) => ({ s0: h.w[0], s1: h.w[1], y0: h.y[0], y1: h.y[1] }));
   skin(kit, 'clad', a, b, y0, B.parapet, T, [...ops, ...extra], WALL);
-  holes.forEach((h, i) => (h.kind === 'win' ? ribbon(kit, f, ops[i], Math.round(h.w[0] * 7 + h.y[0] * 3)) : grille(kit, f, ops[i], h.y[0] < 3)));
+  holes.forEach((h, i) => (h.kind === 'win' ? ribbon(kit, f, ops[i], Math.round(h.w[0] * 7 + h.y[0] * 3)) : grille(kit, f, ops[i], near && h.y[0] < 3.5)));
   // fine double joints at the storeys
   for (let k = 0; k <= 7; k++) {
     const y = B.row1 + k * B.storey - 1.05;
@@ -121,7 +121,7 @@ function face(kit: WorldKit, f: Face, y0: number, holes: Hole[], extra: Opening[
   for (const o of slots) {
     bar(kit, 'dark', f, o.s0, o.s1, o.y0, o.y1, -0.22, -0.16, SLOT);
     for (let k = 0; k < 6; k++) bar(kit, 'plaster', f, o.s0, o.s1, o.y0 + 0.03 + k * 0.25, o.y0 + 0.11 + k * 0.25, -0.16, -0.05, GRILLE_TOP);
-    for (let s = o.s0 + 0.2; s < o.s1; s += 0.4) bar(kit, 'plaster', f, s, s + 0.09, o.y0, o.y1, -0.16, -0.06, GRILLE_TOP);
+    for (let s = o.s0 + 0.2; s < o.s1; s += 0.4) fin(kit, f, s, 0.045, o.y0, o.y1, -0.045, 0, GRILLE_TOP);
   }
 }
 
@@ -142,15 +142,18 @@ function grille(kit: WorldKit, f: Face, o: Opening, near: boolean): void {
   const n = 8, h = (o.y1 - o.y0) / n, step = near ? 0.25 : 0.36;
   bar(kit, 'dark', f, o.s0, o.s1, o.y0, o.y1, -0.24, -0.18, SLOT);
   for (let k = 1; k < n; k++) bar(kit, 'plaster', f, o.s0, o.s1, o.y0 + k * h - 0.035, o.y0 + k * h + 0.035, -0.18, -0.02, GRILLE);
-  const G = kit.buf('plaster', ...at(f, (o.s0 + o.s1) / 2)), l = dist(f[0], f[1]), nx = -(f[1][1] - f[0][1]) / l, nz = (f[1][0] - f[0][0]) / l, w = 0.035;
   for (let k = 0; k < n; k++) {
     const y0 = o.y0 + k * h + (k ? 0.035 : 0), y1 = o.y0 + (k + 1) * h - (k < n - 1 ? 0.035 : 0);
-    for (let s = o.s0 + (k % 2 ? step : step / 2); s < o.s1 - 0.05; s += step) {
-      const p = at(f, s - w, -0.02), q = at(f, s + w, -0.02), pb = at(f, s - w, -0.18), qb = at(f, s + w, -0.18);
-      const put = (m: V2, r: V2, x: number, z: number) => { const v = [[m, y0], [r, y0], [r, y1], [m, y1]].map(([c, y]) => G.vert((c as V2)[0], y as number, (c as V2)[1], x, 0, z, ((c as V2)[0] + (c as V2)[1]) * 0.5, (y as number) * 0.5, GRILLE)); G.quad(v[0], v[1], v[2], v[3]); };
-      put(p, q, nx, nz); put(pb, p, -nz, nx); put(q, qb, nz, -nx);
-    }
+    for (let s = o.s0 + (k % 2 ? step : step / 2); s < o.s1 - 0.05; s += step) fin(kit, f, s, 0.035, y0, y1, -0.02, near ? -0.18 : 0, GRILLE);
   }
+}
+
+/** Upright web of a screen: its front, and both sides back to `back` (0 = front only, for screens nobody can walk up to). */
+function fin(kit: WorldKit, f: Face, s: number, w: number, y0: number, y1: number, front: number, back: number, c: THREE.Color): void {
+  const l = dist(f[0], f[1]), nx = -(f[1][1] - f[0][1]) / l, nz = (f[1][0] - f[0][0]) / l, p = at(f, s - w, front), q = at(f, s + w, front), G = kit.buf('plaster', p[0], p[1]);
+  const put = (m: V2, r: V2, x: number, z: number) => { const v = ([[m, y0], [r, y0], [r, y1], [m, y1]] as [V2, number][]).map(([e, y]) => G.vert(e[0], y, e[1], x, 0, z, (e[0] + e[1]) * 0.5, y * 0.5, c)); G.quad(v[0], v[1], v[2], v[3]); };
+  put(p, q, nx, nz);
+  if (back) { put(at(f, s - w, back), p, -nz, nx); put(q, at(f, s + w, back), nz, -nx); }
 }
 
 /** White frame round a glass box standing 1.4 m out of the wall: blue glass in twos and fours between brown-grey panels. */
