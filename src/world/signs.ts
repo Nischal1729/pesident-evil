@@ -37,7 +37,7 @@ export interface SignUVs {
   quadBanner: UV[]; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
-  beLogo: UV; pinkGranite: UV; oatMural: UV;
+  beLogo: UV; pinkGranite: UV; oatMural: UV; generalStores: UV;
   /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–06. */
   acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV; /** footpath, lift, no entry: over the library's parking mouth */ parkIcon: UV[];
   /** West half of the campus (signsWest.ts). */
@@ -187,6 +187,12 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(r() * w, r() * h); g.bezierCurveTo(r() * w, r() * h, r() * w, r() * h, r() * w, r() * h); g.stroke(); }
   });
 
+  // kiosk on the theatre plaza (March 2026): white capitals on red
+  const generalStores = A.add(256, 48, (g, w, h) => {
+    g.fillStyle = '#a3201f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9e2d6'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#f4efe6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 25px ${SANS}`; g.fillText('GENERAL STORES', w / 2, h / 2 + 1);
+  });
+
   // GJB Assessment Centre (GJB tour 8:41–8:52): indigo glass panel with a white line plan of the floor, door plate
   const acPanel = A.add(768, 384, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#1b1236'); bg.addColorStop(1, '#2b1a4e');
@@ -268,5 +274,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
+  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
 }

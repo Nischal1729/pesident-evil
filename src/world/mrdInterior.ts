@@ -12,8 +12,8 @@ import { quad3 } from './shapes';
  *  - ground floor (MRD_LV.f0, the forecourt level): the lobby behind the east glazing ("education for the real world"
  *    wall between cream columns, PES photo-mosaic walls with black reception desks at both ends), a corridor with the
  *    administrative office, the passage into the atrium, the atrium hall (red chairs on black tables, yellow wall
- *    panels, navy lift core, white round columns round the void), and a corridor with a stair down to a door on the
- *    Open Air Theatre side (ground level, where the OAT footway meets MRD);
+ *    panels, navy lift core, white round columns round the void), and a level corridor to the door on
+ *    the Open Air Theatre plaza;
  *  - a straight stair up to the 1st floor (MRD_LV.f1): the gallery round the void and a classroom;
  *  - the upper galleries (not walkable) round the void up to the octagonal skylight lantern on the roof.
  * The shells above (mrd_east from u1, the mrd_up_* pieces from u2) are regular BUILDINGS; the walls, floors, stairs and
@@ -426,34 +426,28 @@ export function buildMrdInterior(kit: WorldKit): void {
   bench(k, C, 4.0, at0 + 0.65, F0, 1);
   for (const [s, t] of [[-15.3, 17.8], [8.9, 32.9]] as V2[]) { const p = F.at(s, t); k.box('plaster', p[0], F0 + 0.35, p[1], 0.45, 0.7, 0.45, F.rot, col('#2d59a8'), 0.5); C.addCircle(p[0], p[1], 0.26, 0.7, 'metal', 'prop', F0); }
 
-  // ================================================================ corridor to the Open Air Theatre side (ground level door)
+  // ================================================================ corridor to the Open Air Theatre plaza
   {
-    const cz0 = 19.0, cz1 = 22.0, sa = -16, sb = -19.4, fa: [number, number] = [-20.602, 19.0], fb: [number, number] = [-20.95, 22.0];
+    const cz0 = 19.0, cz1 = 22.0, sa = -16, fa: [number, number] = [-20.602, 19.0], fb: [number, number] = [-20.95, 22.0];
     const fs = (t: number) => fa[0] + (fb[0] - fa[0]) * ((t - fa[1]) / (fb[1] - fa[1])); // façade s at t
     // side walls from the ground to the upper floors
     k.wall('plaster', sa, cz0, fs(cz0), cz0, 0, U2, 0.2, CREAM, [], 'mrd:wall', 1);
     k.wall('plaster', sa, cz1, fs(cz1), cz1, 0, U2, 0.2, CREAM, [], 'mrd:wall', -1);
-    // stair down 12 risers along −s, then a granite landing at the ground
-    const n = 12, run = (sa - sb) / n, rise = F0 / n;
-    for (let i = 0; i < n; i++) {
-      const sHi = sa - i * run, y = F0 - i * rise;
-      k.fbox('granite', sHi - run - 0.005, 0, cz0 + 0.2, sHi, y, cz1 - 0.2, col('#b9b6ae').multiplyScalar(0.96 + (i % 2) * 0.04), 0.5);
-    }
-    C.addRamp(R(sb, cz0 + 0.2, sa, cz1 - 0.2), F.at(sa, 20.5), F.at(sb, 20.5), F0, 0, 'concrete', 'mrd:stair');
-    k.fflat('granite', [[sb, cz0 + 0.2], [sb, cz1 - 0.2], [fs(cz1 - 0.2), cz1 - 0.2], [fs(cz0 + 0.2), cz0 + 0.2]], 0.03, col('#a9a69f'), 2);
-    for (const t of [cz0 + 0.24, cz1 - 0.24]) { const a = F.at(sa, t), b = F.at(sb, t); k.b('metal').beam([a[0], F0 + 0.95, a[1]], [b[0], 0.95, b[1]], 0.05, 0.05, col('#8d9196')); }
+    // level floor: the theatre plaza outside is at the ground-floor level
+    const floor: [number, number][] = [[sa, cz0 + 0.2], [sa, cz1 - 0.2], [fs(cz1 - 0.2), cz1 - 0.2], [fs(cz0 + 0.2), cz0 + 0.2]];
+    C.addPolygon(F.poly(floor), F0, 'concrete', 'mrd:floor');
+    k.fflat('granite', floor, F0 + 0.006, col('#a9a69f'), 2);
     k.flight(-18.2, U1 - 0.03, 20.5, 1.4, 0.6);
     k.flight(-18.4, U2 - 0.03, 20.5, 1.2, 0.6);
     // the façade round the door + the 1st-floor window (outer face flush with the extruded wings either side)
-    const doorA: [number, number, number, number] = [0.42, 2.62, 0, 2.75], win: [number, number, number, number] = [0.6, 2.4, F1 + 0.9, F1 + 2.5];
-    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], 0, F0 + 1.2, 0.3, col('#dedbd5').multiplyScalar(1.3), [doorA], 'mrd:wall', 1);
-    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], F0 + 1.2, U2, 0.3, col('#dedbd5').multiplyScalar(1.3), [win], 'mrd:wall', 1);
+    const doorA: [number, number, number, number] = [0.42, 2.62, F0, F0 + 2.6], win: [number, number, number, number] = [0.6, 2.4, F1 + 0.9, F1 + 2.5];
+    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], 0, F1, 0.3, col('#dedbd5').multiplyScalar(1.3), [doorA], 'mrd:wall', 1);
+    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], F1, U2, 0.3, col('#dedbd5').multiplyScalar(1.3), [win], 'mrd:wall', 1);
     // door frame, glass leaves parked open, navy canopy on the outside, window frame + glass
     const along = (d: number, o: number): V2 => { const a = F.at(...fa), b = F.at(...fb), l = Math.hypot(b[0] - a[0], b[1] - a[1]); const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; return [a[0] + ux * d + uz * o, a[1] + uz * d - ux * o]; };
     const fr = Math.atan2(-(F.at(...fb)[1] - F.at(...fa)[1]), F.at(...fb)[0] - F.at(...fa)[0]);
-    for (const d of [doorA[0], doorA[1]]) { const p = along(d, 0.05); k.box('metal', p[0], 1.4, p[1], 0.1, 2.8, 0.2, fr, col('#2b2f33')); }
-    { const p = along((doorA[0] + doorA[1]) / 2, 0.05); k.box('metal', p[0], 2.8, p[1], 2.3, 0.12, 0.2, fr, col('#2b2f33')); }
-    { const p = along((doorA[0] + doorA[1]) / 2, 0.7); kit.box('stone', p[0], 3.05, p[1], 3.0, 0.22, 1.4, fr, col('#b9bcc2'), 0.5); }
+    for (const d of [doorA[0], doorA[1]]) { const p = along(d, 0.05); k.box('metal', p[0], F0 + 1.32, p[1], 0.1, 2.64, 0.2, fr, col('#2b2f33')); }
+    { const p = along((doorA[0] + doorA[1]) / 2, 0.05); k.box('metal', p[0], F0 + 2.64, p[1], 2.3, 0.12, 0.2, fr, col('#2b2f33')); }
     for (const d of [win[0], (win[0] + win[1]) / 2, win[1]]) { const p = along(d, 0.02); k.box('metal', p[0], (win[2] + win[3]) / 2, p[1], 0.07, win[3] - win[2], 0.1, fr, BLACK); }
     { const p = along((win[0] + win[1]) / 2, 0.02); k.box('metal', p[0], win[2] + 1.0, p[1], win[1] - win[0], 0.07, 0.1, fr, BLACK); }
     const pa = along(win[0], -0.12), pb = along(win[1], -0.12);
@@ -470,9 +464,9 @@ export function buildMrdInterior(kit: WorldKit): void {
     const a = F.at(-20.602, 19.0), b = F.at(-20.95, 22.0), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const at = (d: number): V2 => [a[0] + ((b[0] - a[0]) * d) / len, a[1] + ((b[1] - a[1]) * d) / len];
     const plaster = col('#dedbd5').multiplyScalar(1.3), door = col('#1c2024'), glass = col('#2a343d');
-    const [d0, d1, dTop] = [0.42, 2.62, 2.75], [w0, w1, wy0, wy1] = [0.6, 2.4, F1 + 0.9, F1 + 2.5]; // as the near wall
+    const [d0, d1, dTop] = [0.42, 2.62, F0 + 2.6], [w0, w1, wy0, wy1] = [0.6, 2.4, F1 + 0.9, F1 + 2.5]; // as the near wall
     const rect = (buf: GeoBuffer, x0: number, x1: number, y0: number, y1: number, c: THREE.Color) => buf.wallQuad(at(x0), at(x1), y0, y1, c, 1, true);
-    rect(pl, 0, d0, 0, dTop, plaster); rect(g, d0, d1, 0, dTop, door); rect(pl, d1, len, 0, dTop, plaster);
+    rect(pl, 0, d0, 0, dTop, plaster); rect(g, d0, d1, F0, dTop, door); rect(pl, d1, len, 0, dTop, plaster);
     rect(pl, 0, len, dTop, wy0, plaster);
     rect(pl, 0, w0, wy0, wy1, plaster); rect(g, w0, w1, wy0, wy1, glass); rect(pl, w1, len, wy0, wy1, plaster);
     rect(pl, 0, len, wy1, U2, plaster);
@@ -495,7 +489,7 @@ export function buildMrdInterior(kit: WorldKit): void {
 export function mrdGlazing(kit: WorldKit): { doors: V2[] } {
   const { f0: F0, u1: U1 } = L;
   const tg = -0.12, PW = MRD_FRONT.portal - 0.3; // glass plane just outside the façade line; half width inside the frame
-  const doors: V2[] = [[-1.2, 1.2], [5.2, 7.6]];
+  const doors: V2[] = [[-1.2, 1.2], [3.7, 6.1]];
   const frame = col('#1e2226');
   const runs: V2[] = [];
   let a = -PW;
