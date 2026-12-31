@@ -2,7 +2,10 @@ import type * as THREE from 'three';
 import type { StaticCollision } from '../../sim/Collision';
 import { distToSegment, pointInPoly } from '../geom';
 import { AREAS, ORR, ROADS, type V2 } from '../layout';
+import { liftY } from '../terrain';
+import { inTheWay } from './clear';
 import { CLOTH, type PutOpts, type SetDresser } from './kit';
+import { warmLight } from './warm';
 
 /** Places a vehicle through Props.ts (LOD, collision, overlap checks). False when there is no room. */
 export type PlaceVehicle = (name: string, x: number, z: number, yaw: number, o?: { color?: THREE.ColorRepresentation; roll?: number; pitch?: number; force?: boolean; margin?: number; y?: number }) => boolean;
@@ -18,7 +21,10 @@ export class Stage {
   /** vehicles that found no room (dev log) */
   noRoom: string[] = [];
   constructor(readonly d: SetDresser, private place: PlaceVehicle, readonly col: StaticCollision) {}
-  veh: PlaceVehicle = (name, x, z, yaw, o) => { const ok = this.place(name, x, z, yaw, o); if (!ok) this.noRoom.push(`${name}@${x.toFixed(1)},${z.toFixed(1)}`); return ok; };
+  veh: PlaceVehicle = (name, x, z, yaw, o) => {
+    const long = name.startsWith('bus') ? 5.6 : name === 'auto' ? 1.3 : 2.1;
+    const free = o?.force || [-1, -0.5, 0, 0.5, 1].every((f) => !inTheWay(x + Math.sin(yaw) * long * f, liftY(x, z), z + Math.cos(yaw) * long * f, name.startsWith('bus') ? 1.3 : 0.9));
+    const ok = free && this.place(name, x, z, yaw, o); if (!ok) this.noRoom.push(`${name}@${x.toFixed(1)},${z.toFixed(1)}`); return ok; };
   R = (): number => this.d.R();
   pick = <T>(a: readonly T[]): T => a[Math.floor(this.R() * a.length)];
   span = (a: number, b: number): number => a + (b - a) * this.R();
@@ -96,10 +102,12 @@ export class Stage {
   /** Candles on the floor or a table, with their glow. */
   candles(x: number, z: number, y: number, floorY = y): void {
     this.put('candles', x, z, this.turn(), { y });
-    this.d.decal('glow', x, z, 0, 2.4, 2.4, { y: floorY, alpha: 0.5, color: 0xffa24d });
+    this.d.decal('glow', x, z, 0, 2.0, 2.0, { y: floorY, alpha: 0.3, color: 0xffa24d });
+    warmLight(x, y + 0.4, z, 2.6, 4.5, 0xff9a48, 1);
   }
   lantern(x: number, z: number, y: number, floorY = y): void {
     this.put('lantern', x, z, this.turn(), { y });
-    this.d.decal('glow', x, z, 0, 3.2, 3.2, { y: floorY, alpha: 0.5, color: 0xffb060 });
+    this.d.decal('glow', x, z, 0, 2.6, 2.6, { y: floorY, alpha: 0.25, color: 0xffb060 });
+    warmLight(x, y + 0.55, z, 5, 6.5, 0xffae62, 0.35);
   }
 }

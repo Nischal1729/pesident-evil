@@ -32,8 +32,8 @@ export const CAMPAIGN_SPOTS = {
   mrdDoor: s(73, 0, -147),
   breakers: [at(mrdAt(-7, 9), MRD_LV.f0), at(mrdAt(6, 24), MRD_LV.f1), at(mrdAt(-3, 31), MRD_LV.f0)],
   avDesk: at(mrdAt(-9, 60), 1),
-  /** Meera's radio booth: the door at the side of the stage */
-  booth: at(mrdAt(-3.4, 60.5), 1),
+  /** Meera's radio booth: the door in the east wall of the stage, up the right-hand steps */
+  booth: at(mrdAt(0.83, 62.62), 1, 0.366),
   /** the unended exam: seven files of five on the hall floor, all facing the stage */
   exam: Array.from({ length: 35 }, (_, i) => mrdAt(-13 + (i % 7) * 3.1, 45.6 + Math.floor(i / 7) * 2.5)),
   examFace: 1.027,

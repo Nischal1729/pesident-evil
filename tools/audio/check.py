@@ -1,6 +1,7 @@
 """Listens to the voice files without playing them: a local speech recogniser writes down what it hears, compared with the script."""
 import json, os, re, sys
 import numpy as np, soundfile as sf
+from scipy import signal
 from faster_whisper import WhisperModel
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')); T = f'{ROOT}/media/tts'
 os.environ.setdefault('HF_HOME', f'{T}/hf')
@@ -17,8 +18,9 @@ only = set(sys.argv[1:]); rows = []
 for l in json.load(open(f'{T}/lines.json')):
     f = f'{ROOT}/public/audio/vo/{l["id"]}.mp3'
     if (only and l['id'] not in only) or not os.path.exists(f): continue
-    seg, _ = m.transcribe(f, beam_size=5, condition_on_previous_text=False)
-    h = ' '.join(s.text.strip() for s in seg); x, sr = sf.read(f); dur = len(x) / sr
+    x, sr = sf.read(f); dur = len(x) / sr
+    seg, _ = m.transcribe(signal.resample_poly(x, 16000 // 8000, sr // 8000).astype(np.float32), beam_size=5, condition_on_previous_text=False, vad_filter=False)
+    h = ' '.join(s.text.strip() for s in seg)
     rows.append((wer(words(l['text']), words(h)), l['id'], l['who'], dur, len(words(l['text'])) / dur, float(np.sqrt(np.mean(x * x))), float(np.abs(x).max()), l['text'], h))
 who = {}
 for r in rows: who.setdefault(r[2], []).append(r)

@@ -11,8 +11,10 @@ import { liftY } from './terrain';
 import { grenadeAssets } from '../render/Grenades';
 
 import { dressCampus } from './dressing/dress';
+import { stationAt } from './dressing/furniture';
+import { warmLight } from './dressing/warm';
 import { createHeroBus, HERO_BUS, type HeroBus } from './dressing/heroBus';
-import { sharedMaterials } from './dressing/kit';
+import { loadKit, sharedMaterials } from './dressing/kit';
 import { initObjectiveProps } from './objectiveProps';
 
 /**
@@ -46,7 +48,8 @@ const LOD_DIST: Record<string, number> = { car: 38, car_sedan: 38, car_open: 38,
 const CHUNK: Record<string, [number, number, number]> = {
   // [cell m (unused), shadow-casting distance m, draw distance m]; LOD'd types cast shadows only from the full model
   // (shadow distance = LOD distance), so each costs two bands (≤ 2 draw calls + 1 shadow draw) when in view
-  bike: [32, 13, 120], motorbike: [32, 13, 120], bench: [48, 35, 120], bin: [40, 25, 95], chair: [40, 0, 80], cooler: [40, 25, 95], ammo: [40, 25, 110],
+  bike: [32, 13, 120], motorbike: [32, 13, 120], bench: [48, 35, 120], bin: [40, 25, 95], bin_wet: [40, 25, 95], chair: [40, 0, 80], cooler: [40, 25, 95], ammo: [40, 25, 110],
+  w_shotgun: [40, 0, 45], w_smg: [40, 0, 45], w_rifle: [40, 0, 45],
   medkit: [40, 0, 80], table: [48, 35, 120], sandbags: [48, 50, 170], stackbags: [48, 30, 60], barricade: [48, 30, 170], metro: [64, 55, 240],
   car: [64, 38, 280], car_sedan: [64, 38, 280], car_open: [64, 38, 280], car_burnt: [64, 38, 280], bus_burnt: [96, 60, 420], auto: [64, 32, 240], bus: [96, 60, 420], college_bus: [96, 60, 380], globe: [128, 120, 420],
 };
@@ -266,6 +269,8 @@ interface LoadOpts {
   tint?: string | true; // flat GLBs: material recoloured per instance; textured GLBs: use the albedo-alpha paint mask
   palette?: Record<string, number>; // flat GLBs: material name → replacement base colour (sRGB hex)
   keep?: (mat: string, cx: number, cy: number, cz: number) => boolean;
+  /** Mesh names to leave out (workbench tiers of the weapons). */
+  skip?: RegExp;
   recentre?: boolean;
   shadow?: 0 | 1 | 2;
   far?: string[]; // flat GLBs: materials kept in the distant low-poly LOD
@@ -283,7 +288,7 @@ async function collectGltf(assets: Assets, url: string, o: LoadOpts): Promise<Co
   const tex: Collected['tex'] = new Map();
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || o.skip?.test(mesh.name)) return;
     const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
     let geo: THREE.BufferGeometry | null = mesh.geometry.clone();
     geo.applyMatrix4(mesh.matrixWorld); // bake the node transform
@@ -391,7 +396,7 @@ export class InstancedProp extends THREE.Group {
   private br = 1;
   drawCalls = 0;
 
-  constructor(name: string, private levels: LodLevel[], box: THREE.Box3, private tinted: boolean) {
+  constructor(name: string, private levels: LodLevel[], private box: THREE.Box3, private tinted: boolean) {
     super();
     this.name = name;
     box.getCenter(this.bc);
@@ -410,13 +415,36 @@ export class InstancedProp extends THREE.Group {
     this.cx.push(_cv.x); this.cy.push(_cv.y); this.cz.push(_cv.z); this.cr.push(this.br * s);
   }
 
-  /** Lift every instance by f(x, z) (the campus terrain, src/world/terrain.ts); the bands rebuild from these matrices. */
+  /**
+   * Lift every instance by f(x, z) (the campus terrain, src/world/terrain.ts) and lean it to the slope under its
+   * footprint; the bands rebuild from these matrices.
+   */
   applyTerrain(f: (x: number, z: number) => number): void {
+    const upright = /lamp|globe|metro|:w_/.test(this.name), half = _cv.clone().subVectors(this.box.max, this.box.min).multiplyScalar(0.36);
+    const M = new THREE.Matrix4(), R = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3();
     for (let i = 0; i < this.cx.length; i++) {
-      const dy = f(this.mats[i * 16 + 12], this.mats[i * 16 + 14]);
+      const o = i * 16, a = this.mats, x = a[o + 12], z = a[o + 14], c = f(x, z);
+      let dy = c;
+      if (!upright) {
+        // height differences along the two horizontal extents of the thing (steps and walls next to it do not count)
+        n.set(0, 1, 0);
+        for (const [e, h] of [[8, half.z], [0, half.x]] as const) {
+          const l = Math.hypot(a[o + e], a[o + e + 2]);
+          if (l < 0.3) continue; // stands on end
+          const ux = a[o + e] / l, uz = a[o + e + 2] / l, p = f(x + ux * h, z + uz * h), m = f(x - ux * h, z - uz * h);
+          const g = Math.abs(p - c) > 0.25 * h || Math.abs(m - c) > 0.25 * h ? 0 : (p - m) / (2 * h);
+          n.x -= g * ux; n.z -= g * uz;
+          if (g && e === 8) dy = Math.max((p + m) / 2, c - 0.02);
+        }
+        if (n.x || n.z) {
+          M.fromArray(a, o); M.elements[12] = M.elements[13] = M.elements[14] = 0;
+          M.premultiply(R.makeRotationFromQuaternion(q.setFromUnitVectors(up, n.normalize())));
+          for (let k = 0; k < 12; k++) { a[o + k] = M.elements[k]; if (this.matArr.length) this.matArr[o + k] = M.elements[k]; }
+        }
+      }
       if (!dy) continue;
-      this.mats[i * 16 + 13] += dy;
-      if (this.matArr.length) this.matArr[i * 16 + 13] += dy;
+      a[o + 13] += dy;
+      if (this.matArr.length) this.matArr[o + 13] += dy;
       this.cy[i] += dy;
     }
     this.last[0] = NaN;
@@ -895,15 +923,11 @@ class Dresser {
     const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
     if (name === 'bike' && h < 0.4 && this.protos.has('motorbike')) return 'motorbike';
     if (name === 'car' && h < 0.4 && this.protos.has('car_sedan')) return 'car_sedan';
+    if (name === 'bin' && h < 0.45 && this.protos.has('bin_wet')) return 'bin_wet';
     return name;
   }
 
   addStatic(geo: THREE.BufferGeometry): void { this.staticSrc.push({ geo }); }
-
-  protoGeo(name: string): THREE.BufferGeometry | null {
-    const p = this.protos.get(name);
-    return p?.parts.find((q) => q.name === 'flat')?.geo ?? null;
-  }
 
   // ------------------------------------------------------------------ finalize: instanced meshes
   finish(): void {
@@ -1018,9 +1042,9 @@ class Dresser {
       if (!found) console.warn(`[props] station ${s.id}: no room behind the standing spot; prop placed on it`);
       let top = 1;
       if (s.kind === 'ammo') top = this.ammoStation(px, pz, yaw, fy);
-      else if (s.kind === 'health') top = this.healthStation(staticB, px, pz, yaw, fy);
-      else if (s.kind === 'weapon') top = this.weaponStation(staticB, s, px, pz, yaw, fy);
-      else if (s.kind === 'grenade') top = this.grenadeStation(staticB, px, pz, yaw, fy);
+      else if (s.kind === 'health') top = this.healthStation(px, pz, yaw, fy);
+      else if (s.kind === 'weapon') top = this.weaponStation(s, px, pz, yaw, fy);
+      else if (s.kind === 'grenade') top = this.grenadeStation(px, pz, yaw, fy);
       else top = this.repairStation(staticB, px, pz, yaw, fy);
       this.col.addPolygon(rectPoly(px, pz, yaw, fw, fd), s.kind === 'weapon' ? 2.0 : top + 0.05, (s.kind === 'weapon' && s.item === 'smg') || s.kind === 'ammo' || s.kind === 'grenade' ? 'wood' : 'metal', 'prop', fy);
       const anchor = new THREE.Object3D();
@@ -1092,27 +1116,20 @@ class Dresser {
     this.place('ammo', a[0], a[1], yaw + 0.03, { force: true, y: fy });
     this.place('ammo', a[0] + 0.01, a[1] - 0.01, yaw - 0.1, { force: true, y: fy + 0.345 });
     this.place('ammo', c[0], c[1], yaw + 0.07, { force: true, y: fy });
+    this.stationLantern(x, z, yaw, 0.62, -0.02, fy + 0.345);
     return 0.7;
   }
 
-  private healthStation(b: VBuilder, x: number, z: number, yaw: number, fy = 0): number {
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, fy, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(1, 1, 1));
-    b.transform(m);
-    b.set(0xd9dcdf, 0.4, 0.6); // steel folding table
-    b.box(0, 0.74, 0, 0.95, 0.035, 0.58);
-    for (const [lx, lz] of [[-0.43, -0.25], [0.43, -0.25], [-0.43, 0.25], [0.43, 0.25]] as V2[]) b.box(lx, 0.36, lz, 0.035, 0.72, 0.035);
-    b.box(0, 0.2, 0, 0.86, 0.025, 0.5);
-    b.set(0xf2f2f0, 0.6, 0); // cloth
-    b.box(0, 0.762, 0, 0.9, 0.008, 0.54);
-    // red-cross sign on a pole behind
-    b.set(0x6b7079, 0.45, 0.6);
-    b.box(0.32, 0.8, -0.34, 0.04, 1.6, 0.04);
-    b.set(0xf4f4f2, 0.5, 0);
-    b.box(0.32, 1.45, -0.32, 0.46, 0.46, 0.025);
-    b.set(0xc8161d, 0.5, 0);
-    b.box(0.32, 1.45, -0.305, 0.34, 0.1, 0.012);
-    b.box(0.32, 1.45, -0.305, 0.1, 0.34, 0.012);
-    b.transform(null);
+  /** The stations are lit after dark: somebody has kept them going. */
+  private stationLantern(x: number, z: number, yaw: number, lx: number, lz: number, y: number): void {
+    const p = local(x, z, yaw, lx, lz);
+    stationAt('lantern', p[0], y, p[1], yaw + lx * 7);
+    warmLight(p[0] + Math.sin(yaw) * 0.12, y + 0.35, p[1] + Math.cos(yaw) * 0.12, 2.6, 5, 0xffb469);
+  }
+
+  private healthStation(x: number, z: number, yaw: number, fy = 0): number {
+    stationAt('medpost', x, fy, z, yaw);
+    this.stationLantern(x, z, yaw, -0.36, 0.16, fy + 0.757);
     const k1 = local(x, z, yaw, -0.12, 0.05);
     this.place('medkit', k1[0], k1[1], yaw + 0.1, { force: true, y: fy + 0.767 });
     const k2 = local(x, z, yaw, 0.26, 0.08);
@@ -1120,65 +1137,30 @@ class Dresser {
     return 1.9;
   }
 
-  private weaponStation(b: VBuilder, s: StationDef, x: number, z: number, yaw: number, fy = 0): number {
-    const tone = s.item === 'rifle' ? 0x4b5320 : s.item === 'smg' ? 0x7a5230 : 0x46525e;
-    const wood = s.item === 'smg';
+  private weaponStation(s: StationDef, x: number, z: number, yaw: number, fy = 0): number {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, fy, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(1, 1, 1));
-    b.transform(m);
-    b.set(tone, wood ? 0.75 : 0.5, wood ? 0 : 0.55);
-    b.box(0, 0.05, -0.02, 1.34, 0.1, 0.52); // plinth
-    b.box(-0.64, 1.0, -0.02, 0.06, 1.9, 0.5); // sides
-    b.box(0.64, 1.0, -0.02, 0.06, 1.9, 0.5);
-    b.box(0, 1.96, -0.02, 1.4, 0.07, 0.54); // top
-    b.box(0, 1.0, -0.25, 1.26, 1.86, 0.035); // back
-    b.box(0, 0.72, -0.03, 1.22, 0.035, 0.44); // shelf
-    b.set(0x2a2d31, 0.4, 0.8);
-    for (const lx of [-0.34, 0.34]) { b.box(lx, 1.2, -0.13, 0.035, 0.035, 0.22); b.box(lx, 1.23, -0.03, 0.035, 0.08, 0.035); }
-    b.set(0xefe9d8, 0.6, 0);
-    b.box(0, 1.78, -0.23, 0.9, 0.13, 0.01); // label strip
-    b.set(0x3b4a2a, 0.8, 0);
-    b.box(-0.3, 0.8, 0.02, 0.28, 0.13, 0.16); // ammo boxes on the shelf
-    b.box(-0.02, 0.8, 0.0, 0.26, 0.13, 0.15);
-    b.box(-0.17, 0.93, 0.01, 0.27, 0.13, 0.16);
-    b.set(0x9c1f1f, 0.6, 0);
-    b.box(0.32, 0.82, 0.02, 0.22, 0.18, 0.22);
-    b.transform(null);
+    stationAt('armoury', x, fy, z, yaw, s.item === 'rifle' ? 0x6f7a4c : s.item === 'smg' ? 0xb7ad97 : 0x74879a);
+    warmLight(x + Math.sin(yaw) * 0.45, fy + 1.75, z + Math.cos(yaw) * 0.45, 2.4, 3.6, 0xffd9a8);
     // the weapon, lying across the pegs, side profile toward the viewer
     const w = this.protos.get(`w_${s.item}`);
-    const g = this.protoGeo(`w_${s.item}`);
-    if (w && g) {
-      const c = new THREE.Vector3();
-      w.box.getCenter(c);
-      const mw = new THREE.Matrix4()
-        .multiply(m)
+    if (w) {
+      const c = w.box.getCenter(new THREE.Vector3());
+      const mw = m.clone()
         .multiply(new THREE.Matrix4().makeTranslation(0, 1.33, -0.09))
         .multiply(new THREE.Matrix4().makeRotationY(-HALF_PI))
         .multiply(new THREE.Matrix4().makeScale(1.15, 1.15, 1.15))
         .multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
-      const gg = g.clone();
-      gg.applyMatrix4(mw);
-      this.addStatic(gg);
+      const list = this.sets.get(w.name) ?? [];
+      list.push({ m: mw, x, z, color: null });
+      this.sets.set(w.name, list);
     }
     return 2.0;
   }
 
   /** Open olive crate with a tray of eight frags on top (the game's own grenade model, merged into the static mesh). */
-  private grenadeStation(b: VBuilder, x: number, z: number, yaw: number, fy = 0): number {
+  private grenadeStation(x: number, z: number, yaw: number, fy = 0): number {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, fy, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(1, 1, 1));
-    b.transform(m);
-    b.set(0x4d5a32, 0.85, 0); // crate
-    b.box(0, 0.2, 0, 0.84, 0.4, 0.52);
-    b.set(0x39432a, 0.8, 0.1); // end battens and rim
-    for (const lx of [-0.4, 0.4]) b.box(lx, 0.2, 0, 0.05, 0.42, 0.54);
-    b.box(0, 0.395, 0.25, 0.84, 0.03, 0.03);
-    b.box(0, 0.395, -0.25, 0.84, 0.03, 0.03);
-    b.set(0xd9d2ae, 0.7, 0); // stencilled label
-    b.box(0, 0.24, 0.262, 0.46, 0.09, 0.006);
-    b.set(0x7a3b1c, 0.7, 0);
-    b.box(0, 0.24, 0.263, 0.08, 0.05, 0.006);
-    b.set(0x26291f, 0.9, 0); // foam tray
-    b.box(0, 0.405, 0, 0.74, 0.02, 0.42);
-    b.transform(null);
+    stationAt('fragcrate', x, fy, z, yaw);
     const src = grenadeAssets().geometry;
     const q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
     let k = 0;
@@ -1280,8 +1262,8 @@ class Dresser {
         if (ok.length < angs.length - 1 || !ok.includes(0)) continue;
         for (const ang of ok) {
           const { x, z, face } = F.at(a0 - Math.cos(ang * DEG) * 2.3, o0 + Math.sin(ang * DEG) * 2.3);
-          const p = this.place('sandbags', x, z, face - ang * DEG, { force: true, solid: { ...bag, h: ang === 0 ? 1.65 : 0.85 } });
-          if (p && ang === 0) this.place('sandbags', p.x, p.z, p.yaw + 0.05, { y: 0.8, force: true });
+          const p = this.place('sandbags', x, z, face - ang * DEG, { force: true, solid: { ...bag, h: ang === 0 ? 1.6 : 0.7 } });
+          if (p && ang === 0) for (const [y, a] of [[0.632, 0.02], [0.948, -0.02]]) this.place('sandbags', p.x, p.z, p.yaw + a, { y, force: true });
         }
         return a0;
       }
@@ -1468,13 +1450,13 @@ class Dresser {
     return at;
   }
 
-  /** Yellow PES college buses: in the GJBC east forecourt (bus drop-off) and at the bus-bay kerb. */
+  /** Yellow PES college buses: in the GJBC east forecourt (bus drop-off), and the last one in the bus bay. */
   collegeBuses(): void {
     const R = rng(1301);
     const fb = this.footprint('college_bus');
     if (!fb) return;
     let n = 0;
-    // the hero bus stands in the bay with its engine flap open (dressing/heroBus.ts); only its collision is made here
+    // the last bus stands alone in the bay with its engine flap open (dressing/heroBus.ts); only its collision is made here
     {
       const { x, z, yaw } = HERO_BUS;
       this.col.addPolygon(rectPoly(x, z, yaw, 2.7, 10.9), 3.1, 'metal', 'hero_bus');
@@ -1492,27 +1474,6 @@ class Dresser {
         if (this.place('college_bus', x, cz + (R() - 0.5) * 2, Math.PI + (R() - 0.5) * 0.05, { margin: 0.25, offRoad: true, solid: { shape: 'rect', surface: 'metal' } })) { n++; x -= fb.w + 1.4; }
       }
     }
-    ROADS.forEach((rd, ri) => {
-      if (n >= 3 || rd.kind !== 'asphalt' || rd.id === 'entry' || rd.width < 7) return;
-      if (rd.id !== undefined && rd.id !== 'bus_bay') return;
-      for (const smp of samplePolyline(rd.pts, 3, 0, 6)) {
-        if (n >= 3) return;
-        if (fc && distToPoly(smp.p[0], smp.p[1], fc.poly) > 25) continue;
-        for (const side of [-1, 1]) {
-          const sLen = this.alongRoad(ri, smp.p);
-          if (this.roadVehicles.some((v) => v.road === ri && Math.abs(v.s - sLen) < 14)) continue;
-          const nx = -smp.dir[1] * side, nz = smp.dir[0] * side;
-          const off = rd.width / 2 - 0.25 - fb.w / 2;
-          const x = smp.p[0] + nx * off, z = smp.p[1] + nz * off;
-          const yaw = yawTo(smp.dir[0], smp.dir[1]) + (R() - 0.5) * 0.04;
-          if (this.place('college_bus', x, z, yaw, { margin: 0.1, laneOk: true, solid: { shape: 'rect', surface: 'metal' } })) {
-            this.roadVehicles.push({ road: ri, s: sLen, side });
-            n++;
-            break;
-          }
-        }
-      }
-    });
     // one waiting at the entry road's south (walkway-side) kerb, nose toward the gate (2026 tour 0530), just west of the
     // player spawn
     const ei = ROADS.findIndex((r) => r.id === 'entry');
@@ -1520,7 +1481,7 @@ class Dresser {
     if (ei >= 0 && walk) {
       const rd = ROADS[ei];
       for (const smp of samplePolyline(rd.pts, 1.5, 0, 0.75)) {
-        if (smp.p[0] > 118 || smp.p[0] < 108) continue;
+        if (smp.p[0] > 111.8 || smp.p[0] < 104) continue; // all of it on the slope: astride the crest at x 118 its tail hung in the air
         let nx = -smp.dir[1], nz = smp.dir[0];
         if (distToPoly(smp.p[0] + nx * 8, smp.p[1] + nz * 8, walk.poly) > distToPoly(smp.p[0] - nx * 8, smp.p[1] - nz * 8, walk.poly)) { nx = -nx; nz = -nz; }
         const off = rd.width / 2 - 0.3 - fb.w / 2;
@@ -1903,26 +1864,58 @@ const PROP_DEFS: Record<string, [string, LoadOpts]> = {
   chair: [P('plastic_chair'), { shadow: 1 }],
   barricade: [P('folding_barricade'), { lod: P('folding_barricade_lod') }],
   metro: [P('metro_barrier'), {}],
-  bin: [P('trash_bin'), { shadow: 1 }],
+  bin: ['kit', {}],
+  bin_wet: ['kit', {}],
   cooler: [P('water_cooler'), { shadow: 1 }],
   ammo: [P('ammo_crate'), { shadow: 1 }],
   medkit: [P('medkit'), { shadow: 0 }],
-  sandbags: [P('sandbags'), {}],
+  sandbags: ['kit', {}],
   // step-stack bags: the same model, own instancer with shorter shadow and draw distances (there is no `_lod`)
-  stackbags: [P('sandbags'), {}],
-  w_shotgun: [W('shotgun'), {}],
-  w_smg: [W('smg'), {}],
-  w_rifle: [W('rifle'), {}],
+  stackbags: ['kit', {}],
+  w_shotgun: [W('shotgun'), { skip: /^mk\d/ }],
+  w_smg: [W('smg'), { skip: /^mk\d/ }],
+  w_rifle: [W('rifle'), { skip: /^mk\d/ }],
 };
 
 let sharedFlat: THREE.MeshStandardMaterial | null = null;
 const protoCache = new Map<string, Promise<Proto | null>>();
+/** Props whose model comes from the dressing kit's atlas instead of a GLB of their own. */
+const KIT_PROPS: Record<string, string[]> = { sandbags: ['sandbag_a', 'sandbag_b', 'sandbag_c'], stackbags: ['sandbag_a', 'sandbag_b', 'sandbag_c'], bin: ['bin_blue'], bin_wet: ['bin_green'] };
+async function kitProto(assets: Assets, name: string): Promise<Proto | null> {
+  const kit = await loadKit(assets, 'dress');
+  const geos = KIT_PROPS[name].flatMap((n) => kit?.items.get(n)?.parts.filter((q) => q.kind === 'atlas').map((q) => q.geo) ?? []);
+  if (!kit || !geos.length) return null;
+  const wall = name.endsWith('bags'), geo = wall ? bagWall(geos) : geos.length === 1 ? geos[0] : mergeTextured(geos);
+  geo.computeBoundingBox(); geo.computeBoundingSphere();
+  return { name, parts: [{ name: 'tex', geo, mat: wall ? kit.mat : kit.plain, tinted: false }], hull: new Float32Array(geo.attributes.position.array), box: geo.boundingBox!.clone(), shadow: wall ? 2 : 1, lodParts: null };
+}
+/** Four courses of filled bags, stretchers and headers in turn; every bag its own shade, dark where bags touch. */
+function bagWall(src: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const R = rng(31), geos: THREE.BufferGeometry[] = [], cols: number[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), S = 0.158, one = new THREE.Vector3(1, 1, 1);
+  const shades = [0xfff6e2, 0xf2e6cb, 0xe2d6b6, 0xd2c8ac, 0xf7eed8, 0xc4bd9e];
+  for (let c = 0; c < 4; c++) for (let k = 0, across = c % 2 === 1, n = across ? 7 : 8; k < n; k++) {
+    const x = across ? (k - 3) * 0.358 : ((k >> 1) - 1.5) * 0.635 + (c ? 0.05 : -0.02), z = across ? 0 : k % 2 ? 0.168 : -0.168;
+    e.set((R() - 0.5) * 0.1, (across ? Math.PI / 2 : 0) + (R() < 0.5 ? Math.PI : 0) + (R() - 0.5) * 0.14, (R() - 0.5) * 0.07, 'YXZ');
+    m.compose(new THREE.Vector3(x + (R() - 0.5) * 0.03, c * S + (R() - 0.5) * 0.008, z + (R() - 0.5) * 0.03), q.setFromEuler(e), one);
+    const g = src[Math.floor(R() * src.length)].clone().applyMatrix4(m), P = g.attributes.position, N = g.attributes.normal, col = new THREE.Color(shades[Math.floor(R() * shades.length)]);
+    for (let i = 0; i < P.count; i++) {
+      const h = (P.getY(i) - c * S) / 0.17, inner = across ? 1 : Math.min(1, Math.abs(P.getZ(i)) / 0.2);
+      const a = Math.min(1, 0.45 + 0.6 * h + 0.25 * Math.max(0, N.getY(i))) * (0.55 + 0.45 * inner);
+      cols.push(Math.min(255, col.r * a * 255), Math.min(255, col.g * a * 255), Math.min(255, col.b * a * 255));
+    }
+    geos.push(g);
+  }
+  const g = mergeTextured(geos);
+  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(cols), 3, true));
+  return g;
+}
+
 function getProto(assets: Assets, name: string): Promise<Proto | null> {
   let p = protoCache.get(name);
   if (!p) {
     const def = PROP_DEFS[name];
     sharedFlat ??= makeFlatMaterial();
-    p = def ? loadProto(assets, def[0], name, sharedFlat, def[1]) : Promise.resolve(null);
+    p = KIT_PROPS[name] ? kitProto(assets, name) : def ? loadProto(assets, def[0], name, sharedFlat, def[1]) : Promise.resolve(null);
     if (name === 'car_open') p = p.then(async (q) => { // geometry only: the hatchback's texture
       const src = (await getProto(assets, 'car'))?.parts.find((x) => x.name === 'tex');
       if (!q || !src) return null;
@@ -2022,7 +2015,7 @@ export async function buildProps(assets: Assets, collision: StaticCollision, opt
   d.finish();
   if (set) d.group.add(set);
   const busMat = protos.get('college_bus')?.parts[0]?.mat as THREE.MeshStandardMaterial | undefined;
-  const heroBus = busMat ? await createHeroBus(assets, busMat, await sharedMaterials(assets)) : null;
+  const heroBus = busMat ? await createHeroBus(assets, busMat, await sharedMaterials(assets), collision) : null;
   if (heroBus) d.group.add(heroBus.object);
   await initObjectiveProps(assets);
   const st = d.group.userData.stats as { meshes: number; instances: number; rejected: number; counts: Record<string, number> };

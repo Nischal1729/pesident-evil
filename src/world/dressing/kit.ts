@@ -7,6 +7,8 @@ import { rng } from '../geom';
 import type { V2 } from '../layout';
 import { injectWorldLighting } from '../materials';
 import { liftY } from '../terrain';
+import { inTheWay } from './clear';
+import { EYE, WarmLights } from './warm';
 import LABELS from './labels.json';
 import DECALS from './decals.json';
 
@@ -184,6 +186,8 @@ export interface PutOpts {
   shadow?: boolean | number;
   /** place it even where something solid is */
   force?: boolean;
+  /** may stand on the campaign's spots and on the bus route (clear.ts) */
+  anywhere?: boolean;
   /** lamps, flames and screens out */
   unlit?: boolean;
   /** lie flat on sloping ground (default true) */
@@ -234,7 +238,9 @@ type Layer = 'small' | 'big';
 interface Cell { bufs: Map<string, Buf>; layer: Layer; indoor: boolean }
 interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; shadow: number; parked: boolean }
 
-const CELL: Record<Layer, number> = { small: 18, big: 30 };
+const CELL: Record<Layer, number> = { small: 26, big: 44 };
+/** Storeys: things on different floors must not share a mesh. */
+const storey = (y: number): number => (y < 3 ? 0 : y < 5.9 ? 1 : y < 10 ? 2 : 3);
 const _m = new THREE.Matrix4(), _nm = new THREE.Matrix3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 const sRGB8 = (c: THREE.Color): number[] => [c.r * 255, c.g * 255, c.b * 255, 255].map((v) => Math.max(0, Math.min(255, Math.round(v))));
 
@@ -249,9 +255,13 @@ export class SetDresser {
   readonly missing = new Set<string>();
   count = 0;
   R = rng(20260);
+  /** what is placed now stands inside a building: nobody sees it from far away */
+  indoor = false;
   private seeds = 0;
   /** placements dropped because they were inside something solid */
   blocked: string[] = [];
+  /** placements dropped because the campaign needs the room */
+  kept: string[] = [];
   /** Fresh random sequence, so that editing one zone does not reshuffle the others. */
   reseed(): () => number { return rng(20260 + 977 * ++this.seeds); }
 
@@ -266,8 +276,8 @@ export class SetDresser {
   }
 
   private cell(layer: Layer, x: number, y: number, z: number): Cell {
-    const s = CELL[layer], indoor = false;
-    const key = `${layer}|${Math.floor(x / s)}|${Math.floor(z / s)}|${Math.floor((y + 0.4) / 4)}`;
+    const s = CELL[layer], indoor = this.indoor;
+    const key = `${layer}${indoor ? 'i' : ''}|${Math.floor(x / s)}|${Math.floor(z / s)}|${storey(y)}`;
     let c = this.cells.get(key);
     if (!c) { c = { bufs: new Map(), layer, indoor }; this.cells.set(key, c); }
     return c;
@@ -293,6 +303,8 @@ export class SetDresser {
     const y = o.y ?? 0, s = o.scale ?? 1;
     if (this.col && !o.force) { // not inside walls, planters, parked bikes (thin floor things and things on tables pass)
       const cx = ((it.box.min.x + it.box.max.x) / 2) * s, cz = ((it.box.min.z + it.box.max.z) / 2) * s, cs = Math.cos(yaw), sn = Math.sin(yaw);
+      const flat = (it.box.max.y - it.box.min.y) * s < 0.07;
+      if (!flat && !o.anywhere && inTheWay(x + cx * cs + cz * sn, y + (this.o.lift === false ? 0 : liftY(x, z)), z - cx * sn + cz * cs, Math.min(it.box.max.x - it.box.min.x, it.box.max.z - it.box.min.z) * s * 0.5)) { this.kept.push(`${name}@${x.toFixed(1)},${z.toFixed(1)}`); return; }
       if (this.col.blockedBand(x + cx * cs + cz * sn, z - cx * sn + cz * cs, 0.12, y + 0.14, y + 0.5, (t) => t !== 'terrain')) { this.blocked.push(`${name}@${x.toFixed(1)},${z.toFixed(1)}`); return; }
     }
     const size = it.box.getSize(_s.clone());
@@ -392,7 +404,7 @@ export class SetDresser {
       mesh.geometry.boundingSphere = new THREE.Sphere(bs.center.clone(), bs.radius);
       this.meshes.push({
         mesh, box, centre: bs.center.clone(), radius: bs.radius, parked: false,
-        cull: (c.layer === 'big' ? (flat ? 70 : 170) : flat ? 38 : 46) * k,
+        cull: (c.indoor ? (c.layer === 'big' ? 40 : 24) : c.layer === 'big' ? (flat ? 70 : 170) : flat ? 34 : 42) * k,
         shadow: shadows && !flat && bk !== 'lamp' && c.layer === 'big' && !low ? (q.shadowMapSize >= 4096 ? 34 : 22) : 0,
       });
       this.group.add(mesh);
@@ -408,12 +420,14 @@ export class SetDresser {
     hook.onBeforeRender = (_r, _sc, cam) => {
       if (!(cam as THREE.PerspectiveCamera).isPerspectiveCamera) return;
       p.setFromMatrixPosition(cam.matrixWorld);
+      EYE.copy(p);
       if (p.distanceToSquared(last) < 1) return;
       last.copy(p);
       this.cull(p);
     };
-    this.group.add(hook);
+    this.group.add(hook, new WarmLights());
     this.group.userData.stats = { items: this.count, meshes: this.meshes.length, tris: Math.round(tris) };
+    if (import.meta.env.DEV && this.kept.length) console.log(`[dressing] ${this.kept.length} kept off campaign ground:`, this.kept.join(' '));
     if (import.meta.env.DEV && this.blocked.length) console.log(`[dressing] ${this.blocked.length} blocked:`, this.blocked.join(' '));
     if (this.missing.size) console.warn('[dressing] missing items:', [...this.missing].join(' '));
     return this.group;

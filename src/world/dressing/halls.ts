@@ -1,3 +1,4 @@
+import { CAMPAIGN_SPOTS } from '../../sim/campaign/spots';
 import { bePt, mrdAt } from '../layout';
 import type { PutOpts } from './kit';
 import type { Stage } from './stage';
@@ -31,14 +32,48 @@ export function mrd(s: Stage): void {
   p('extinguisher', 2.6, 20.1, 1, { roll: 1.5, y: y + 0.13 }); { const [x, z] = W(2.6, 24); s.fallenChairs('chair', x, z, 3.2, 5, y); }
   // gallery on the 1st floor
   { const [x, z] = W(-13.4, 24); s.belongings(x, z, 2.4, 5, 6.21); s.papers(...W(-1, 17.2), 3, 4, 6.21); s.body('sheet', ...W(-13.8, 29.8), MRD_YAW.sp, 6.21); s.put('bucket', ...W(6.4, 18), 1, { y: 6.21 }); }
-  // auditorium: a truss came down across the court; people sat here an hour ago
-  const c = 0.075, st = 1.006;
-  p('truss', -11.2, 52.4, 0.5, { y: c, solid: { h: 0.34 } }); p('truss', -7.4, 53.9, 0.82, { y: c + 0.02, roll: 0.06, solid: { h: 0.34 } }); p('truss', -4.6, 51.4, 2.2, { y: c, solid: { h: 0.34 } });
-  for (const [a, t] of [[-12.6, 52.0], [-10.4, 53.4], [-8.2, 53.0], [-6.2, 54.8], [-4.0, 50.6], [-9.2, 51.2]]) p('parcan', a, t, s.turn(), { y: c });
-  for (const [a, t] of [[-11, 52.6], [-7, 53.6], [-4.6, 51.6]]) { const [x, z] = W(a, t); s.decal('glass', x, z, s.turn(), 1.7, 1.4, { y: c }); } s.decal('blood_pool', ...W(-8.8, 52.6), 0.3, 2, 1.7, { y: c, alpha: 0.9 }); s.body('blanket', ...W(-8.9, 52.2), 0.3, c);
-  p('cable', -7.6, 55.8, 1, { y: c }); p('cable', -12.4, 56.4, 2, { y: c }); drop('belongings', -14, 48, 4, 9, c); drop('belongings', -1, 48, 3.6, 8, c); drop('papers', -8, 47.4, 5, 6, c); drop('cans', -6, 57, 4, 6, c);
-  p('screen_fallen', -9.0, 63.8, PI + 0.1, { y: st }); p('speaker', -13.4, 60.3, PI + 0.2, { y: st }); p('speaker', -3.6, 60.4, PI - 0.2, { y: st, pitch: -H, solid: false }); p('flightcase', -12.6, 61.9, 0.3, { y: st }); p('flightcase', -12.5, 61.9, 0.15, { y: st + 0.59, solid: false }); p('cable', -8.4, 61.6, 0.4, { y: st }); p('cable', -10.4, 60.8, 1.8, { y: st }); p('stool', -5.6, 61.8, 0.4, { y: st }); p('megaphone', -11.4, 60.0, 0.4, { y: st }); p('tv', -14.6, 61.6, PI + 0.5, { y: st }); p('jersey_plain', -14.9, 57.2, 0.1, { y: c, solid: 'box' }); p('jersey_plain', -3.4, 57.2, -0.1, { y: c, solid: 'box' }); p('banner', -9.2, 59.05, PI, { y: st - 0.02 }); p('banner', -5.4, 59.05, PI, { y: st - 0.02 }); p('banner', -13.0, 59.05, PI, { y: st - 0.02 });
-  for (let k = 0; k < 16; k++) { const [x, z] = W(s.span(-15, 5), 39.6 + Math.floor(s.R() * 5) + 0.55); const fy = s.col.groundAt(x, z, 2.3); if (fy > 0.15) s.put(s.pick(['backpack', 'bottle', 'helmet', 'papers_b', 'cans', 'slippers']), x, z, s.turn(), { y: fy + 0.01 }); }
+  examHall(s, p, W);
+}
+
+/**
+ * The auditorium: the exam that nobody ended. Everything is in its place, and that is what is wrong with it. The seats
+ * come from the simulation (CAMPAIGN_SPOTS.exam, seven files of five); the bodies on them are the campaign's.
+ */
+function examHall(s: Stage, p: (n: string, a: number, t: number, yaw?: number, o?: PutOpts) => void, W: (a: number, t: number) => [number, number]): void {
+  const c = 0.068, st = 1.006, S = CAMPAIGN_SPOTS;
+  // characters look along (−sin, −cos) of their yaw, props along (+sin, +cos)
+  const yaw = S.examFace + PI, fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const desk = (x: number, z: number, empty = false) => {
+    const j = s.span(-0.055, 0.055), side = s.span(-0.05, 0.05), d = 0.54 + s.span(-0.02, 0.03);
+    s.put('desk_exam', x + fx * d + fz * side, z + fz * d - fx * side, yaw + PI + j, { y: c, solid: { h: 0.77 }, force: true });
+    if (empty) s.put('chair', x - fx * 0.55 + fz * 0.3, z - fz * 0.55 - fx * 0.3, yaw + 0.5, { y: c + 0.22, pitch: -H - 0.1, solid: false, force: true, shadow: false });
+    else s.put('chair', x + fx * 0.05 + fz * side, z + fz * 0.05 - fx * side, yaw + j * 1.6, { y: c, solid: false, force: true });
+  };
+  for (const [x, z] of S.exam) desk(x, z);
+  for (const t of [48.1, 53.1]) desk(...W(-16.1, t), true); // two left early
+  // "all bags at the front": 35 of them, in rows against the stage
+  let n = 0;
+  const bag = (kind: string, a: number, t: number, y = c, o: PutOpts = {}) => { p(kind, a, t, s.span(-0.12, 0.12), { y, solid: false, force: true, ...o }); n++; };
+  for (let k = 0; k < 13; k++) bag('backpack', -10.6 + k * 0.38, 58.72);
+  for (let k = 0; k < 12; k++) bag('backpack', -10.4 + k * 0.38, 58.4);
+  for (let k = 0; k < 3; k++) bag('backpack', -9.6 + k * 1.1, 58.56, c + 0.45, { pitch: -H, shadow: false });
+  for (let k = 0; k < 4; k++) bag('duffel', -10.2 + k * 0.72, 58.08);
+  for (let k = 0; k < 3; k++) bag('trolley', -7.2 + k * 0.42, 58.06);
+  if (import.meta.env.DEV && n !== 35) console.warn('[dressing] bags at the front:', n);
+  s.col.addPolygon([W(-10.85, 57.92), W(-5.75, 57.92), W(-5.75, 58.95), W(-10.85, 58.95)], 0.5, 'wood', 'prop', 0);
+  p('desk', -4.7, 58.42, 0.03, { y: c, solid: { h: 0.77 } }); p('phones', -4.72, 58.42, 0.02, { y: c + 0.77 });
+  { const [x, z] = W(-11.75, 58.955); s.d.poster('bags_front', x, 0.66, z, MRD_YAW.out, 1.15, undefined, { big: true }); }
+  // the invigilator's table and the board; the clock over the stage stopped when the exam did
+  p('table', -3.6, 60.6, PI + 0.03, { y: st, solid: { h: 0.75 } }); p('chair', -3.5, 61.35, 0.12, { y: st, solid: false }); p('crate', -3.35, 60.72, 0.2, { y: st, solid: false });
+  p('booklets', -4.05, 60.55, 0.06, { y: st + 0.75 }); p('booklets', -3.55, 60.68, -0.1, { y: st + 0.75 }); p('jug', -3.05, 60.62, 0.4, { y: st + 0.75 }); p('clipboard', -3.45, 60.42, 0.2, { y: st + 0.75 });
+  p('examboard', -1.55, 62.2, -0.14, { y: st, solid: 'box' });
+  p('wallclock', -5.4, 58.69, 0, { y: 9.3, scale: 1.7, force: true, shadow: false, big: true });
+  for (const a of [-13.0, -9.2, -5.4]) p('banner', a, 59.05, PI, { y: st - 0.02 });
+  // backstage: what the festival crew left, and what the first hour left
+  p('screen_fallen', -9.0, 64.0, PI + 0.1, { y: st }); p('speaker', -13.4, 60.3, PI + 0.2, { y: st }); p('flightcase', -13.0, 62.2, 0.3, { y: st }); p('flightcase', -12.95, 62.2, 0.15, { y: st + 0.59, solid: false });
+  p('truss', -7.6, 65.6, 0.08, { y: st, solid: { h: 0.34 } }); p('parcan', -11.2, 63.4, 1, { y: st }); p('parcan', -5.8, 64.6, 2.2, { y: st }); p('cable', -10.6, 63.0, 0.4, { y: st }); p('cable', -5.2, 63.4, 1.8, { y: st }); p('tv', -14.6, 61.8, PI + 0.5, { y: st });
+  // the doors: here people did run
+  for (let k = 0; k < 9; k++) { const [x, z] = W(-5.4 + s.span(-4.6, 4.6), 39.4 + Math.floor(s.R() * 2.4) + 0.55); const fy = s.col.groundAt(x, z, 2.3); if (fy > 0.9) s.put(s.pick(['backpack', 'bottle', 'helmet', 'papers_b', 'cans', 'slippers', 'shoe']), x, z, s.turn(), { y: fy + 0.01 }); }
 }
 
 /** BE block: Dr. Kamath's floor is at the top; below it the building did not hold. */

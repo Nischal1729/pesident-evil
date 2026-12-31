@@ -71,13 +71,12 @@ export function gateAndRoad(s: Stage): void {
   s.scatter(['bottle', 'can', 'cardbox', 'newspaper'], 153.6, -137.8, 2.6, 6); s.put('floodlight', 161.4, -139.9, PI / 2 + 0.25); s.put('small_gen', 160.6, -141.0, 0.2);
   s.put('chair', 154.2, -136.6, 1.9); s.put('watercan', 162.4, -143.6, 1); s.put('stretcher', 157.6, -138.0, 0.25); s.decal('blood_pool', 157.6, -138.0, 1, 1.4, 1.1, { alpha: 0.7 });
 
-  // --- bus bay: the hero bus and the people who waited for it
+  // --- bus bay: the last bus (98, -98.5) and the people who waited for it on the pavement west of it
   {
-    s.put('toolbox', 91.3, -116.7, 0.5); s.decal('oil', 92.0, -116.3, 0.5, 2.4, 1.7, { alpha: 0.9 }); s.put('tyre', 90.0, -114.2, 0.3); s.put('tyre', 89.95, -114.1, 1.1, { y: 0.24, solid: false });
-    s.put('handtruck', 95.0, -113.6, 1.1); s.put('bucket', 90.7, -115.9, 0.4);
-    for (const [x, z, y] of [[95.2, -110.4, -1.6], [95.3, -109.3, -1.5], [95.2, -107.0, -1.7]]) s.put('trolley', x, z, y);
-    s.put('suitcase', 95.3, -108.2, -1.4); s.belongings(95.4, -106.0, 1.6, 5); s.put('crutches', 95.5, -111.5, 0.3, { pitch: PI / 2, y: 0.1 });
-    s.papers(92.4, -106.0, 3, 4); s.body('sheet', 91.6, -103.6, 0.2); s.trail([[91.7, -109.5], [91.6, -104.6]], 0.6);
+    s.decal('oil', 98.2, -103.9, 0.5, 2.4, 1.7, { alpha: 0.9 }); s.put('tyre', 95.4, -103.4, 0.3); s.put('tyre', 95.45, -103.3, 1.1, { y: 0.24, solid: false }); s.put('handtruck', 95.6, -101.6, 1.1); s.put('bucket', 95.9, -104.6, 0.4); s.put('cable', 96.0, -102.9, 1.2);
+    for (const [x, z, y] of [[94.9, -96.4, 1.6], [94.8, -95.2, 1.5], [95.0, -92.6, 1.7]]) s.put('trolley', x, z, y);
+    s.put('suitcase', 95.0, -94.0, 1.4); s.belongings(94.4, -91.2, 1.8, 6); s.put('crutches', 94.8, -97.8, 0.3, { pitch: PI / 2, y: 0.1 }); s.put('standee', 93.4, -99.6, 1.2);
+    s.papers(93.6, -106.0, 3, 4); s.body('sheet', 93.0, -110.6, 0.2); s.trail([[95.8, -104.2], [94.0, -107.6], [93.2, -110.0]], 0.6); s.put('police_barrier', 95.0, -112.6, 0.4); s.cans(92.8, -93.6, 2.2, 5);
   }
   // --- in front of the GJB lobby: where the crowd split
   s.belongings(85.6, -82.0, 2.6, 8); s.belongings(85.0, -97.0, 3.0, 6); s.trail([[88.5, -96.5], [86.2, -90.5], [85.2, -84.5], [83.0, -80.6]], 0.7); s.papers(86.0, -78.5, 2.6, 4);
@@ -104,8 +103,9 @@ export function ringRoad(s: Stage): void {
   // (the burnt-out city bus and its victims north of the gate are placed by Props.ts orr(); here is what is around them)
   s.decal('scorch', 173.4, -165.6, dy, 14, 7.5, { alpha: 0.9, big: true }); s.decal('scorch', 176.0, -162.0, dy + 1, 6.5, 5, { alpha: 0.7, big: true });
   s.decal('glass', 175.4, -162.4, 1, 2, 1.6); s.decal('glass', 170.6, -162.9, 2, 1.8, 1.4); s.body('blanket', 172.0, -160.6, 0.4); s.put('tyre', 177.8, -161.4, 0.4);
-  for (let dt = 22; dt < 52; dt += 2.5) { const [x, z] = at(gt + dt, -lane[1] - 0.4); if (s.veh('bus', x, z, dy + PI - 0.75, { margin: 0.1 })) break; }
-  jam(gt - 62, gt - 34, -1, 0.92); jam(gt + 34, gt + 58, -1, 0.92); jam(gt - 50, gt + 50, 1, 0.5);
+  // a second city bus that got as far as the gate, then nose to tail behind and around it
+  stuck: for (const off of [lane[0] + 0.3, lane[1], lane[2]]) for (const dt of [11, 14, 8, 17, 20, 5, 23, 27]) for (const a of [0.1, -0.08, 0]) { const [x, z] = at(gt + dt, -off); if (s.veh('bus', x, z, dy + PI + a, { margin: 0.02 })) break stuck; }
+  jam(gt - 14, gt + 34, -1, 0.95); jam(gt - 62, gt - 30, -1, 0.92); jam(gt + 34, gt + 58, -1, 0.92); jam(gt - 50, gt + 50, 1, 0.6);
   // what they left between the cars
   for (const dt of [-46, -38, -18, -8, 9, 20, 38, 50]) { const [x, z] = at(gt + dt, -lane[1] + s.span(-2, 2)); s.belongings(x, z, 3.2, 5); if (s.R() < 0.4) s.body('sheet', x + 1.2, z - 1, s.turn()); }
   // the forecourt mouth
