@@ -357,7 +357,7 @@ function* loadShedding(c: Ctx): Gen {
   c.update(o2, { title: 'Keep the generator running up', detail: undefined, markers: [S.generator.pos] });
   w.director.running = false;
   yield 3;
-  yield* c.hold(o2, S.generator.pos, 70, { r: 17, perWave: 11, gap: 11, types: { walker: 8, runner: 4, bloater: 0.8, crawler: 0.6 }, beat: (f) => c.setState('generator', 'busy', f), faults: [
+  yield* c.hold(o2, S.generator.pos, 70, { r: 17, perWave: 11, gap: 11, types: { walker: 8, runner: 4, bloater: 0.8, crawler: 0.6 }, beat: (f) => c.setState('generator', 'busy', f), last: ['brute'], faults: [
     { at: 0.3, id: 'generator', title: 'It has stalled: pull the cord', label: 'Pull the cord', hold: 1.4, say: 'c2_stall' },
     { at: 0.72, id: 'generator', title: 'Stalled again: pull the cord', label: 'Pull harder', hold: 2, say: 'c2_stall2' },
   ] });
@@ -426,7 +426,7 @@ function* bioLab(c: Ctx): Gen {
   yield* c.use({ id: 'centrifuge', prop: 'centrifuge', ...S.centrifuge, label: 'Load the samples and start it', hold: 2.5 });
   c.setState('centrifuge', 'busy');
   c.say('lab_spin');
-  yield* c.hold(o, S.centrifuge.pos, 60, { r: 15, perWave: 8, gap: 12, types: { walker: 6, runner: 4, spitter: 0.6, crawler: 0.8 }, beat: (f) => c.setState('centrifuge', 'busy', f), faults: [
+  yield* c.hold(o, S.centrifuge.pos, 60, { r: 15, perWave: 8, gap: 12, types: { walker: 6, runner: 4, spitter: 0.6, crawler: 0.8 }, beat: (f) => c.setState('centrifuge', 'busy', f), last: ['riot', 'spitter', 'riot'], faults: [
     { at: 0.45, id: 'centrifuge', title: 'Out of balance: seat the tube again', label: 'Open the lid and seat the tube', hold: 1.8, say: 'lab_shake', after: 'lab_shake2' },
   ] });
   c.setState('centrifuge', 'done');

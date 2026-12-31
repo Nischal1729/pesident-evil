@@ -94,7 +94,7 @@ export class Bot {
     if (w.boss.fight && w.boss.body) { const b = w.boss.body.pos; const d = Math.hypot(b.x - p.pos.x, b.z - p.pos.z); if (d > 14) return { x: b.x, y: b.y, z: b.z, r: 10, key: `boss${Math.round(b.x / 4)},${Math.round(b.z / 4)}` }; return null; }
     const main = sh.objectives.find((o) => !o.done && !o.optional);
     const m = main?.markers?.[0];
-    if (best && (best.key.startsWith('block') || !(m && main!.progress !== undefined))) return best;
+    if (best && (best.key.startsWith('block') || sh.things[best.key].marker || !(m && main!.progress !== undefined))) return best;
     if (m) return { x: m[0], y: m[1], z: m[2], r: main!.progress !== undefined ? 4 : 1.2, key: `${main!.id}${m.map((q) => Math.round(q / 3))}` };
     return best;
   }

@@ -182,11 +182,12 @@ export class Ctx {
   /**
    * Hold a place for `seconds`: hordes keep coming at `perWave` infected every `gap` seconds; the clock only runs while
    * someone is within `r` of it. `beat` fires once per second with the share done. `faults`: at a share of the way the
-   * machine stops, and the clock with it, until somebody goes to it and sets it right.
+   * machine stops, and the clock with it, until somebody goes to it and sets it right. Every wave is a little bigger and
+   * faster than the one before; `last` comes on top when three quarters are done.
    */
-  *hold(o: Objective, at: V3, seconds: number, h: { r: number; perWave: number; gap: number; types?: Partial<Record<ZombieType, number>>; beat?: (f: number) => void; faults?: Fault[] }): Gen {
+  *hold(o: Objective, at: V3, seconds: number, h: { r: number; perWave: number; gap: number; types?: Partial<Record<ZombieType, number>>; beat?: (f: number) => void; faults?: Fault[]; last?: ZombieType[] }): Gen {
     const w = this.w, c = new THREE.Vector3(...at), faults = [...(h.faults ?? [])];
-    let t = 0, waveT = 1, last = w.time, beat = 0, fault: Fault | null = null;
+    let t = 0, waveT = 1, last = w.time, beat = 0, k = 0, fault: Fault | null = null, big = h.last;
     const n = w.players.length;
     w.shared.music = 'horde';
     yield () => {
@@ -212,8 +213,11 @@ export class Ctx {
       waveT -= dt;
       if (waveT <= 0 && this.hunters() < w.director.crowd(26)) {
         waveT = h.gap;
-        w.director.horde(Math.round(h.perWave * (0.55 + 0.45 * n) * w.opts.difficulty), c, { types: h.types, every: 0.4 });
+        const types = { ...h.types, runner: (h.types?.runner ?? 0) + Math.min(k, 6) * 0.8 };
+        w.director.horde(Math.round(h.perWave * (1 + 0.12 * Math.min(k, 6)) * (0.55 + 0.45 * n) * w.opts.difficulty), c, { types, every: 0.4 });
+        k++;
       }
+      if (big && t > seconds * 0.74) { for (const type of big) w.director.horde(1, c, { types: { [type]: 1 } }); big = undefined; }
       beat += dt;
       if (beat >= 0.5) {
         beat = 0;

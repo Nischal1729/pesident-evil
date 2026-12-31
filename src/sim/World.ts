@@ -107,7 +107,7 @@ const TRAIL_REPATH = 10; // m: start walking to the slot once this far from the 
 const TRAIL_STOP = 6; // m: stop trailing once back within this range
 const TRAIL_ARRIVE = 1.5; // m: or once the slot itself is reached
 // Squad only engages what the player can plausibly see fighting near them (measured from the player).
-const NPC_ENGAGE_RANGE = 30;
+const NPC_ENGAGE_RANGE = 30, NPC_DARK_RANGE = 14; // (with the mains off at night they only shoot at what they can make out)
 const NPC_SELF_DEFENSE = 6; // m: always fight back against a zombie this close to the NPC itself (hold mode far from the player)
 // Keep NPCs out of the player's crosshair: push sideways out of a corridor along the camera's forward ray.
 const AIM_CLEAR_LEN = 30;
@@ -357,6 +357,8 @@ export class World {
     s.route = path.map((p) => [...p] as V3); s.routeSpeed = speed; s.routeField = find;
     if (find && path.length) { const [x, y, z] = path[path.length - 1]; this.nav.request('class', [{ x, y, z }]); }
   }
+  private get npcSight(): number { return this.mode === 'campaign' && this.env.power < 0.5 && this.timeOfDay > 0.45 && this.timeOfDay < 1.35 ? NPC_DARK_RANGE : NPC_ENGAGE_RANGE; }
+
   /** The squad leaves the shooting to a player who is doing fine, and hits hard when one is in trouble. */
   private squadK = 1;
   private pace(dt: number): void {
@@ -2435,14 +2437,14 @@ export class World {
       let best = Infinity;
       let found: Zombie | undefined;
       let checks = 0;
-      const cands: { z: Zombie; d: number }[] = [];
+      const cands: { z: Zombie; d: number }[] = [], sight = this.npcSight;
       for (const z of this.zombies) {
         if (!z.alive) continue;
         const d = Math.hypot(z.pos.x - n.pos.x, z.pos.z - n.pos.z);
         if (d > 75) continue;
         // the squad only engages what's near the player, not whatever an NPC can see 75 m off on its own
         const dp = p ? Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) : 0;
-        if (p && dp > NPC_ENGAGE_RANGE && d > NPC_SELF_DEFENSE) continue;
+        if (p && dp > sight && d > NPC_SELF_DEFENSE) continue;
         if ((z.exam && z.dormant) || (this.hush && (z.dormant || (dp > 3 && d > 2.5)))) continue; // nobody shoots at people sitting an exam
         let score = d;
         if (p && dp < 4) score *= 0.5;
@@ -2611,7 +2613,7 @@ export class World {
       // the player-radius cap is also applied at fire time: knockback can carry a target past it between thinks
       const tdist = Math.hypot(target.pos.x - n.pos.x, target.pos.z - n.pos.z);
       const inRange = tdist <= effectiveRange(d) + 4
-        && (!p || tdist <= NPC_SELF_DEFENSE || Math.hypot(target.pos.x - p.pos.x, target.pos.z - p.pos.z) <= NPC_ENGAGE_RANGE);
+        && (!p || tdist <= NPC_SELF_DEFENSE || Math.hypot(target.pos.x - p.pos.x, target.pos.z - p.pos.z) <= this.npcSight);
       if (d.kind === 'gun' && aligned && inRange && n.fireCd <= 0 && n.reloadT < 0 && n.switchT < 0) {
         if (n.slot.mag <= 0) this.startReload(n);
         else {
