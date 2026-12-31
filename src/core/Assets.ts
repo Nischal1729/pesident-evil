@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /** Small caching asset loader with progress reporting. Missing files resolve to null (placeholders are used). */
 export class Assets {
-  private gltfLoader = new GLTFLoader();
+  private gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // models may ship meshopt-compressed with WebP textures
   private texLoader = new THREE.TextureLoader();
   private gltfCache = new Map<string, Promise<GLTF | null>>();
   private texCache = new Map<string, Promise<THREE.Texture | null>>();
