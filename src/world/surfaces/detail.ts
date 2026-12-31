@@ -14,11 +14,14 @@ import { SURF_PARS, surfUniforms } from './common';
  *   chips     speckled granite, honed or polished: slabs with slight tone steps and thin joints on floors
  *   wood      veneer and timber: long grain along the length, satin
  */
-export interface DetailOpts { key: string; kind: 'render' | 'chips' | 'wood'; roughness: number; normalScale?: number; roughVar?: number; dirt: number; grain?: number; env?: number }
+export interface DetailOpts { key: string; kind: 'render' | 'chips' | 'wood'; roughness: number; normalScale?: number; roughVar?: number; dirt: number; grain?: number; env?: number;
+  /** render only: cladding joints (stone panels); flaked paint and hairline cracks over grey plaster. */
+  joints?: number; chips?: number }
 
 const PARS = /* glsl */ `
 varying float vKT; varying vec3 vKW; varying vec2 vKUv;
-uniform vec4 uKit; // roughness variation, dirt, texture grain, -
+uniform vec4 uKit; // roughness variation, dirt, texture grain, joints
+uniform float uKitChips;
 uniform sampler2D uSfWall; uniform sampler2D uSfPlace; uniform sampler2D uSfChips;
 ${SURF_PARS}
 float kRough; vec3 kN;
@@ -67,6 +70,26 @@ const MAIN = /* glsl */ `
     kRough *= 0.85 + 0.35 * g1;
   #else
     diffuseColor.rgb *= 0.955 + 0.09 * (n1.a * 0.6 + n2.a * 0.4);
+    // outdoor whites are dusty: compress albedo above 0.42 so nothing comes near 1
+    { float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), t = 0.42 + max(l - 0.42, 0.0) * 0.42; diffuseColor.rgb *= mix(1.0, min(1.0, t / max(l, 1e-3)), 0.35 + 0.65 * outd); }
+    #if KIT_DETAIL > 0
+    float wft = vKT > 0.5 ? vKT - 1.0 : 50.0;
+    if (hz < 0.5 && uKit.w > 0.0 && wft < 49.0) {
+      // stone cladding: 1.5 x 0.75 m panels in half bond, thin dark joints, a slight tone step per panel
+      vec2 jp = vec2(along / 1.5, wft / 0.75); float row = floor(jp.y); jp.x += 0.5 * mod(row, 2.0);
+      vec2 je = (0.5 - abs(fract(jp) - 0.5)) * vec2(1.5, 0.75), jw = vec2(fwidth(along), fwidth(P.y));
+      float jn = max(sfLine(je.x, 0.003, jw.x), wft > 0.2 ? sfLine(je.y, 0.003, jw.y) : 0.0);
+      diffuseColor.rgb *= (0.95 + 0.09 * sfHash(vec2(floor(jp.x), row))) * (1.0 - 0.5 * jn);
+    }
+    if (hz < 0.5 && uKitChips > 0.0) {
+      // paint flaking off near the ground and along top edges, hairline cracks
+      vec4 n3 = texture2D(uSfNoise, vec2(along, P.y) / 0.83);
+      float low = smoothstep(1.1, 0.0, yg), topE = smoothstep(0.12, 0.0, wft), fl = smoothstep(0.77, 0.8, n2.g * 0.42 + n3.r * 0.42 + 0.27 * max(low, topE)) * uKitChips * outd;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.255, 0.23) * (0.8 + 0.4 * n3.b), fl * 0.85);
+      diffuseColor.rgb *= 1.0 - 0.4 * uKitChips * outd * smoothstep(0.5, 0.8, texture2D(uSfGrunge, vec2(along, P.y) / 5.3).r) * step(0.45, n1.r);
+      kRough += fl * 0.4;
+    }
+    #endif
   #endif
   kRough *= 1.0 + (n2.r - 0.5) * 2.0 * uKit.x;
   #if KIT_DETAIL > 0
@@ -110,7 +133,7 @@ export function detailMaterial(set: PBRSet, o: DetailOpts): THREE.MeshStandardMa
   if (useMap && set.normalMap) m.normalScale.setScalar(o.normalScale ?? 0.5);
   const detail = getMaterialDetail(), kind = { render: 0, chips: 1, wood: 2 }[o.kind];
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, surfUniforms, { uKit: { value: new THREE.Vector4(o.roughVar ?? 0.15, o.dirt, o.grain ?? 1, 0) } });
+    Object.assign(shader.uniforms, surfUniforms, { uKit: { value: new THREE.Vector4(o.roughVar ?? 0.15, o.dirt, o.grain ?? 1, o.joints ?? 0) }, uKitChips: { value: o.chips ?? 0 } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aFT; varying float vKT; varying vec3 vKW; varying vec2 vKUv;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvKT = aFT; vKUv = uv;')
@@ -127,6 +150,40 @@ export function detailMaterial(set: PBRSet, o: DetailOpts): THREE.MeshStandardMa
     injectWorldLighting(shader);
   };
   m.customProgramCacheKey = () => `kit2_${kind}_${detail}_${useMap ? 1 : 0}`;
+  return m;
+}
+
+/** Painted kerb blocks (Campus.kerbStrip): black / white paint worn to concrete, chipped edges, tyre scuffs, mud at the foot. */
+export function kerbMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.86 });
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, surfUniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKW; varying vec2 vKUv;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvKW = (modelMatrix * vec4(transformed, 1.0)).xyz; vKUv = uv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKW; varying vec2 vKUv;\n' + SURF_PARS + '\nfloat kWear;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ float id = floor(vKUv.x), f = fract(vKUv.x), odd = mod(id, 2.0), h = sfHash(vec2(id, floor(vKW.x * 0.02))), fw = fwidth(vKUv.x);
+  float far = smoothstep(0.35, 1.0, fw);
+  vec2 q = vec2(vKW.x + vKW.z, vKW.y * 2.0 + vKW.x - vKW.z);
+  vec4 a = texture2D(uSfNoise, q / 0.71), b = texture2D(uSfNoise, q / 3.9), g = texture2D(uSfNoise, q / 0.17);
+  vec3 conc = vec3(0.33, 0.315, 0.285) * (0.75 + 0.5 * g.r);
+  float pt = mix(odd, 0.5, far);
+  vec3 paint = mix(vec3(0.035, 0.034, 0.033), vec3(0.56, 0.54, 0.49), pt) * (0.85 + 0.3 * b.r);
+  float je = min(f, 1.0 - f), top = smoothstep(0.7, 1.0, vKUv.y);
+  // wear on the arris and near joints, whole flakes elsewhere
+  kWear = smoothstep(0.56, 0.7, a.g * 0.5 + b.g * 0.3 + g.b * 0.12 + 0.16 * smoothstep(0.09, 0.0, je) + 0.16 * (1.0 - abs(vKUv.y - 0.88) * 8.0) * step(abs(vKUv.y - 0.88), 0.125) + (h - 0.5) * 0.22);
+  vec3 c = mix(paint, conc, kWear * 0.9);
+  c = mix(c, vec3(0.03), smoothstep(0.62, 0.8, texture2D(uSfNoise, vec2(q.x / 2.3, vKW.y * 3.1)).r) * (1.0 - top) * 0.55); // tyre rub
+  c = mix(c, vec3(0.17, 0.125, 0.085), smoothstep(0.62, 0.0, vKUv.y - 0.35 * a.r) * 0.72); // mud splash
+  c *= 1.0 - 0.3 * top * smoothstep(0.45, 0.8, b.b);
+  c *= 1.0 - 0.75 * smoothstep(0.03, 0.012, je) * (1.0 - far);
+  diffuseColor.rgb *= c; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.62, 0.95, kWear);');
+    injectWorldLighting(shader);
+  };
+  m.customProgramCacheKey = () => 'kit_kerb2';
   return m;
 }
 

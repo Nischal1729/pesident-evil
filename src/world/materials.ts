@@ -252,39 +252,13 @@ export function speckleTexture(): THREE.CanvasTexture {
   return toTex(c);
 }
 
-/** Alternating black & white kerb paint (0.5 m blocks): u = metres along kerb * 1 → one period per metre. */
-export function kerbTexture(): THREE.CanvasTexture {
-  // 1 m period along u (0.5 m black + 0.5 m white). v: 0 = foot of the road side, 0.5 = top face, 1 = foot of the far side
-  const W = 256, H = 64;
-  const [c, g] = canvas(W, H);
-  const r = rng(929);
-  g.fillStyle = '#1d1d1c'; g.fillRect(0, 0, W / 2, H);
-  g.fillStyle = '#e9e7e0'; g.fillRect(W / 2, 0, W / 2, H);
-  // paint wear, tyre scuffs and splashes
-  for (let i = 0; i < 700; i++) {
-    const x = r() * W, y = r() * H, white = x >= W / 2;
-    g.fillStyle = white ? `rgba(70,64,56,${r() * 0.12})` : `rgba(150,146,140,${r() * 0.1})`;
-    g.fillRect(x, y, 1 + r() * 5, 1 + r() * 2);
-  }
-  // grime creeping up from the road / soil at both feet, a little on the worn top face
-  for (const [y0, dir] of [[0, 1], [H, -1]] as [number, number][]) {
-    const grd = g.createLinearGradient(0, y0, 0, y0 + dir * H * 0.3);
-    grd.addColorStop(0, 'rgba(58,50,42,0.55)'); grd.addColorStop(1, 'rgba(58,50,42,0)');
-    g.fillStyle = grd; g.fillRect(0, dir > 0 ? 0 : H * 0.7, W, H * 0.3);
-  }
-  g.fillStyle = 'rgba(90,84,76,0.12)'; g.fillRect(0, H * 0.45, W, H * 0.1);
-  // block joints
-  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(W / 2 - 1, 0, 2, H); g.fillRect(W - 1, 0, 1, H); g.fillRect(0, 0, 1, H);
-  return toTex(c, { aniso: 8 });
-}
-
 /** Corten panels (3 m) alternating with dark-green mesh panels with creepers. 6 m x 3.2 m tile (u, v in metres/6, /3.2). */
 export function cortenTexture(): THREE.CanvasTexture {
   const W = 1024, H = 512, w = W / 2;
   const [c, g] = canvas(W, H);
   const r = rng(818);
   // weathering-steel panel: near-black brown with orange bloom, run-off and laser-cut leaf sprays
-  g.fillStyle = '#4b2a20'; g.fillRect(0, 0, w, H);
+  g.fillStyle = '#3f251d'; g.fillRect(0, 0, w, H);
   for (let i = 0; i < 260; i++) {
     const x = r() * w, y = r() * H, R = 20 + r() * 70, q = g.createRadialGradient(x, y, 0, x, y, R);
     const k = r() < 0.55 ? '34,17,13' : '112,62,40';

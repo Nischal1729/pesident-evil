@@ -55,7 +55,7 @@ export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (L < 0.05) return;
   const dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L;
-  const base = key === 'lime' ? new THREE.Color(1.3, 1.4, 0.55) : key === 'murraya' ? new THREE.Color(0.95, 1.02, 0.95) : new THREE.Color(0.8, 0.92, 0.8);
+  const base = key === 'lime' ? new THREE.Color(0.98, 1.02, 0.5) : key === 'murraya' ? new THREE.Color(0.95, 1.02, 0.95) : new THREE.Color(0.8, 0.92, 0.8);
   const r = rng(Math.floor(a[0] * 131 + a[1] * 17 + y0 * 7) >>> 0);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), zAxis = new THREE.Vector3(), xAxis = new THREE.Vector3(), yAxis = new THREE.Vector3();
   const card = (px: number, py: number, pz: number, nx: number, ny: number, nz: number, size: number) => {
@@ -90,6 +90,31 @@ export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number
   }
 }
 
+/**
+ * Creepers standing proud of a green-mesh screen: instanced leaf sprays on the `side` face (+1 = left of a → b), hung
+ * thickest at the foot and thinning upward. `on(s)` tells where the mesh panels are (s = metres from a).
+ */
+export function creepers(kit: WorldKit, a: V2, b: V2, y0: number, y1: number, side: number, off: number, on: (s: number) => boolean): void {
+  const set = kit.instSet('hedgeFluff', () => ({ geo: hedgeCardGeometry(), mat: foliageMaterial('hedge'), cast: false, colored: true }));
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, nx = -dz * side, nz = dx * side;
+  const r = rng(Math.floor(Math.abs(a[0] * 91 + a[1] * 37 + y0 * 11)) + 5), m = new THREE.Matrix4(), q = new THREE.Quaternion(), z = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
+  for (let s = 0.2; s < L - 0.1; s += 0.34) {
+    if (!on(s)) continue;
+    const reach = 0.5 + 0.32 * Math.sin(s * 0.9 + a[0]) + 0.22 * Math.sin(s * 2.3) + 0.35 * r(); // how high this strand climbs
+    for (let h = 0.15; h < y1 - y0 - 0.1; h += 0.34) {
+      const t = h / (y1 - y0);
+      if (r() < 0.12 + 0.75 * THREE.MathUtils.smoothstep(t, reach - 0.25, reach + 0.3)) continue;
+      const d = off + 0.04 + r() * 0.2 * (1.1 - t), sp = s + (r() - 0.5) * 0.3, size = 0.34 + r() * 0.3;
+      z.set(nx + (r() - 0.5) * 1.2, 0.15 + (r() - 0.4) * 0.9, nz + (r() - 0.5) * 1.2).normalize();
+      x.set(0, 1, 0).cross(z).normalize(); y.crossVectors(z, x);
+      m.makeBasis(x, y, z);
+      q.setFromRotationMatrix(m).multiply(new THREE.Quaternion().setFromAxisAngle(Z, r() * 6.28));
+      const k = (0.62 + r() * 0.5) * (0.75 + 0.35 * t);
+      kit.addInstMatrix(set, m.compose(new THREE.Vector3(a[0] + dx * sp + nx * d, y0 + h + (r() - 0.5) * 0.2, a[1] + dz * sp + nz * d), q, new THREE.Vector3(size, size, size)).clone(), new THREE.Color(k * (0.95 + r() * 0.3), k * 1.05, k * 0.8));
+    }
+  }
+}
+
 /** Tree through the campus tree hook. */
 export function sapling(kit: WorldKit, x: number, z: number, sp: TreeSpecies = 'sapling', scale = 1, collide = true): void {
   kit.addTree(sp, x, z, scale, collide);
@@ -108,7 +133,7 @@ function grassBed(kit: WorldKit, pts: V2[], offset: number, width: number, seed:
   if (shifted.length < 2) return;
   const { left, right } = polylineToStrip(shifted, width);
   const bedPoly: V2[] = [...left, ...right.slice().reverse()];
-  const mulch = opts.tint === 'purple' ? col('#4a2a3c') : col('#3d3226');
+  const mulch = opts.tint === 'purple' ? col('#3c2a2c') : col('#3d3226');
   kit.buf('stone', shifted[0][0], shifted[0][1]).flatPoly(bedPoly, 0.07, mulch, 2);
   if (opts.kerb !== false) {
     for (const side of [left, right]) for (let i = 1; i < side.length; i++) kit.segBox('stone', side[i - 1], side[i], 0, 0.28, 0.16, col('#9d9b96'), 0, 0.02);
@@ -174,7 +199,7 @@ export function buildLandscape(kit: WorldKit): void {
     const zc = walkPathZ(walkway.pts, x) - walkway.width / 2 - 1.0;
     if (inRoad(x, zc, 0.6)) continue;
     const maroon = hash2(x, 7) < 0.45;
-    kit.buf('stone', x, zc).flatPoly([[x - 0.9, zc - 0.5], [x + 0.9, zc - 0.5], [x + 0.9, zc + 0.5], [x - 0.9, zc + 0.5]], 0.075, maroon ? col('#4a1f28') : col('#4c2438'), 2);
+    kit.buf('stone', x, zc).flatPoly([[x - 0.9, zc - 0.5], [x + 0.9, zc - 0.5], [x + 0.9, zc + 0.5], [x - 0.9, zc + 0.5]], 0.075, col('#3a2c24'), 2);
     for (let k = 0; k < 4; k++) cycad(kit, x - 0.7 + k * 0.45, 0.05, zc + (k % 2 ? 0.18 : -0.18), maroon ? 0.85 : 0.65, maroon ? MAROON_LEAF : PURPLE_HEART);
   }
   const troughRuns: [number, number][] = [[107.6, 116.8], [138.6, 155.9]]; // gaps keep the pool court behind the west run reachable
@@ -316,7 +341,8 @@ export function buildLandscape(kit: WorldKit): void {
   // white low walls in front of the corten boundary
   for (const w of LOW_WALLS) {
     kit.segBox('plaster', w.a, w.b, 0, w.height, 0.35, col('#edede9'), 0, 0, 0.5);
-    kit.segBox('plaster', w.a, w.b, 0, 0.12, 0.4, col('#b9a38a'), 0, 0);
+    kit.segBox('plaster', w.a, w.b, 0, 0.12, 0.4, col('#8f7f6c'), 0, 0);
+    kit.segBox('concrete', w.a, w.b, w.height - 0.07, w.height, 0.43, col('#a8a49a'), 0, 0.04); // coping with an overhang
     kit.collision.addSegment(w.a, w.b, 0.4, w.height, 'concrete', 'wall');
   }
 
