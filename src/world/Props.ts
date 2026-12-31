@@ -1124,7 +1124,7 @@ class Dresser {
   private stationLantern(x: number, z: number, yaw: number, lx: number, lz: number, y: number): void {
     const p = local(x, z, yaw, lx, lz);
     stationAt('lantern', p[0], y, p[1], yaw + lx * 7);
-    warmLight(p[0] + Math.sin(yaw) * 0.12, y + 0.35, p[1] + Math.cos(yaw) * 0.12, 2.6, 5, 0xffb469);
+    warmLight(p[0] + Math.sin(yaw) * 0.12, y + 0.28, p[1] + Math.cos(yaw) * 0.12, 2.6, 5, 0xffb469);
   }
 
   private healthStation(x: number, z: number, yaw: number, fy = 0): number {
