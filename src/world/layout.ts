@@ -484,12 +484,13 @@ export const HOSTEL = {
 
 /**
  * Plans of the south blocks (src/world/southBlocks.ts). IT block and food court: OSM outlines; NB / NBX and the cream block:
- * satellite with the roofs' lean taken out (0.35 m west and 0.33 m north per metre of height); Pie R Cube: OSM way.
+ * satellite with the roofs' lean taken out (0.35 m west and 0.33 m north per metre of height). The IT block's north front stands
+ * 3 m south of the OSM outline and the food court's east wall 3.3 m east of it, both after the satellite and the March 2024 walk.
  */
 export const SOUTH = {
   it: {
     fh: 3.3,
-    poly: [[-39.0, 68.9], [-38.3, 68.9], [-38.0, 82.0], [-9.5, 81.4], [-9.6, 76.5], [-4.2, 76.4], [-4.2, 79.4], [2.4, 79.3], [2.4, 76.25], [13.6, 76.0], [13.3, 64.0], [14.9, 63.9], [14.8, 58.3], [6.4, 58.5], [6.4, 56.6], [3.0, 56.7], [3.0, 58.6], [-18.4, 59.0], [-18.3, 62.2], [-19.6, 62.3], [-19.7, 59.0], [-23.1, 59.1], [-23.1, 60.7], [-27.5, 60.8], [-27.5, 59.2], [-31.2, 59.3], [-31.1, 63.4], [-32.5, 63.4], [-32.5, 62.6], [-39.1, 62.7]] as V2[],
+    poly: [[-39.0, 68.9], [-38.3, 68.9], [-38.0, 82.0], [-9.5, 81.4], [-9.6, 76.5], [-4.2, 76.4], [-4.2, 79.4], [2.4, 79.3], [2.4, 76.25], [13.6, 76.0], [13.3, 64.0], [14.9, 63.9], [14.8, 61.3], [6.4, 61.5], [6.4, 59.6], [3.0, 59.7], [3.0, 61.6], [-18.4, 62.0], [-18.3, 64.6], [-19.6, 64.7], [-19.7, 62.0], [-23.1, 62.1], [-23.1, 63.7], [-27.5, 63.8], [-27.5, 62.2], [-31.2, 62.3], [-31.1, 65.4], [-32.5, 65.4], [-32.5, 64.6], [-39.1, 64.7]] as V2[],
     courts: [[[-28.6, 66.6], [-11.6, 66.2], [-11.5, 72.2], [-28.5, 72.6]], [[-9.0, 66.1], [8.2, 65.7], [8.3, 71.7], [-8.9, 72.1]]] as V2[][],
   },
   cream: {
@@ -501,23 +502,14 @@ export const SOUTH = {
   },
   nb: { fh: 3.25, floors: 8, poly: [[-26.5, 86], [-16.5, 86], [-16.5, 122.5], [23.6, 122.5], [23.6, 133], [-26.5, 133]] as V2[] },
   food: { // SE, NE, NW, SW
-    main: [[-15.0, 52.6], [-16.4, 27.2], [-24.4, 27.6], [-23.0, 53.0]] as V2[],
-    low: [[-23.0, 53.0], [-24.4, 27.6], [-29.3, 27.9], [-27.9, 53.3]] as V2[],
+    main: [[-11.45, 52.3], [-13.04, 28.2], [-24.33, 28.9], [-23.0, 53.0]] as V2[],
+    low: [[-23.0, 53.0], [-24.33, 28.9], [-29.23, 29.2], [-27.9, 53.3]] as V2[],
+    /** blank one-storey room that stands out at the south corner */
+    annexe: [[-10.16, 50.9], [-9.94, 54.3], [-15.0, 54.65], [-15.15, 52.4], [-11.46, 52.2], [-11.55, 51.0]] as V2[],
     shed: [-33.2, 32, -30, 40] as [number, number, number, number],
   },
-  pie: {
-    outline: [[18.4, 42.8], [17.4, 20.8], [-9.4, 21.1], [-8.1, 31.1], [-3.5, 31.3], [-3.4, 34.1], [-8.4, 34.4], [-7.9, 40.7], [-2.9, 40.6], [-3, 43.2], [-7.5, 43.5], [-5.7, 49.2], [2.8, 48.7], [2.6, 43.5], [14.1, 43], [14.7, 45.4], [17.8, 45.3]] as V2[],
-    main: [[17.6, 41.9], [16.8, 21.7], [-2.0, 21.9], [-2.0, 42.4], [-5.9, 44], [-4.9, 48.3], [1.9, 47.9], [1.7, 42.6]] as V2[],
-    /** raised deck round the mango at the north end, broad steps along the east side */
-    deck: [[-2.0, 21.9], [9.6, 21.75], [9.8, 28.6], [-2.0, 28.8]] as V2[], steps: [[11.2, 30.6], [17.2, 30.4], [17.6, 41.9], [11.8, 42.1]] as V2[],
-    /** [points, floor height, height above it] */
-    parapets: [[[[-2, 28.6], [-2, 21.9], [9.7, 21.75], [9.75, 24.6]], 0.5, 0.75], [[[-9.1, 21.4], [-8.0, 30.9]], 0.16, 0.85], [[[-8.2, 34.6], [-7.75, 40.5]], 0.16, 0.85], [[[-7.3, 43.7], [-5.6, 49.0], [2.6, 48.5], [2.45, 46]], 0.16, 0.9], [[[14.6, 45.2], [17.7, 45.1], [18.2, 42.9], [17.9, 36]], 0.3, 0.75]] as [V2[], number, number][],
-    tables: [[2.6, 23.4, 5.2, 0], [-1.0, 26.2, 2.4, Math.PI / 2]] as [number, number, number, number][],
-    diamond: [1.6, 36.6] as V2, roundel: [14.3, 33.4] as V2,
-    /** x, z, height of the head, lean of the head in x and z */
-    masts: [[-6.6, 36.0, 6.6, -0.7, -0.6], [-1.3, 34.9, 4.9, 0.6, -0.8], [-1.2, 42.2, 6.8, 0.8, 0.7], [-6.4, 41.6, 4.6, -0.8, 0.7]] as [number, number, number, number, number][],
-    trees: [['ficus', 6.8, 24.9, 0.78, 1.1], ['rain', 14.6, 37.6, 0.62, 0.9], ['copperpod', -6.2, 24.4, 0.75, 0], ['rain', -6.4, 28.6, 0.7, 0], ['neem', -10.8, 25.2, 0.75, 0], ['neem', 16.0, 24.0, 0.7, 0.9], ['royalpalm', 0.2, 30.6, 0.7, 0.7], ['copperpod', -5.0, 47, 0.7, 0.8]] as [TreeKind, number, number, number, number][],
-  },
+  /** the Pie R Cube: see PIE below */
+  store: [[4.55, 50.0], [14.2, 49.53], [14.36, 53.05], [4.72, 53.53]] as V2[],
   /** one flat roof from the parking's south end over the food point's open hall; the rooms stand under and beside it */
   point: { slab: [121.9, -29.8, 134.3, -1.4] as [number, number, number, number], y: 6.1, bay: 5.2 },
   tech: {
@@ -539,14 +531,14 @@ export const SOUTH = {
   yard: {
     shed: [[74.42, 85.2], [77.9, 85.1], [78.2, 94.1], [74.7, 94.2]] as V2[], shedPosts: [[77.75, 85.3], [77.85, 88.2], [77.95, 91.1], [78.05, 93.95]] as V2[],
     kerbs: [[[43.8, 55.7], [46, 48.7], 8], [[24.6, 47.6], [33.5, 46.8], 9]] as [V2, V2, number][],
-    terraWall: [[14.9, 57.9], [20.6, 57.7]] as V2[],
+    terraWall: [[14.9, 61.2], [14.9, 57.9], [20.6, 57.7]] as V2[],
     gate: [[[20.75, 57.7], [-0.35, 0.94], 3], [[26.9, 57.4], [-1, 0.04], 3]] as [V2, V2, number][],
-    gen: [11.4, 50.9, 0] as [number, number, number],
-    beds: [[4.2, 53.2, 1.5, 1.2], [17.6, 72.5, 1.5, 6]] as [number, number, number, number][],
-    trees: [['ficus', 4.2, 53.2, 0.5], ['palm', 15.6, 48.6, 0.85], ['palm', 17.4, 68, 0.9], ['palm', 17.8, 76, 0.75], ['neem', -2.6, 84.0, 0.6], ['palm', 6.4, 78.4, 0.95], ['palm', 11.2, 78.0, 0.85], ['palm', -1.6, 80.3, 0.8], ['palm', 9.6, 83.6, 0.8], ['palm', 5.2, 88.6, 0.7], ['palm', -17.6, 82.9, 1.0], ['palm', -15.0, 82.9, 0.9], ['palm', -11.4, 83.2, 0.95], ['ficus', 82.2, 88.2, 1.2], ['rain', 61.5, 102.4, 0.72], ['neem', -34, 88, 0.8], ['rain', -35.6, 97, 0.85], ['rain', -36, 46, 0.8], ['neem', -36.4, 38, 0.75], ['neem', -33.6, 54.5, 0.7], ['neem', -23, 56, 0.6], ['rain', -9.4, 55.2, 0.62], ['rain', -63.6, 70.5, 0.72], ['neem', -60.4, 78.6, 0.8], ['rain', -61.4, 85.2, 0.6], ['neem', -66.2, 65.4, 0.7], ['rain', 34, 126, 0.9], ['neem', -40, 97, 0.8], ['copperpod', -47.5, 96.5, 0.8], ['rain', -37.5, 104.6, 0.7], ['neem', 53, 111, 0.8], ['copperpod', 47.5, 117, 0.8], ['neem', 38.6, 125.2, 0.75]] as [TreeKind, number, number, number][],
+    gen: [11.9, 54.45, 0] as [number, number, number],
+    beds: [[9.6, 59.3, 1.5, 1.2], [17.6, 72.5, 1.5, 6]] as [number, number, number, number][],
+    trees: [['ficus', 9.6, 59.3, 0.5], ['palm', 14.9, 55.2, 0.85], ['palm', 17.4, 68, 0.9], ['palm', 17.8, 76, 0.75], ['neem', -2.6, 84.0, 0.6], ['palm', 6.4, 78.4, 0.95], ['palm', 11.2, 78.0, 0.85], ['palm', -1.6, 80.3, 0.8], ['palm', 9.6, 83.6, 0.8], ['palm', 5.2, 88.6, 0.7], ['palm', -17.6, 82.9, 1.0], ['palm', -15.0, 82.9, 0.9], ['palm', -11.4, 83.2, 0.95], ['ficus', 82.2, 88.2, 1.2], ['rain', 61.5, 102.4, 0.72], ['neem', -34, 88, 0.8], ['rain', -35.6, 97, 0.85], ['rain', -36, 46, 0.8], ['neem', -36.4, 38, 0.75], ['neem', -33.6, 54.5, 0.7], ['neem', -23, 57, 0.6], ['rain', -12.2, 57.6, 0.62], ['rain', -63.6, 70.5, 0.72], ['neem', -60.4, 78.6, 0.8], ['rain', -61.4, 85.2, 0.6], ['neem', -66.2, 65.4, 0.7], ['rain', 34, 126, 0.9], ['neem', -40, 97, 0.8], ['copperpod', -47.5, 96.5, 0.8], ['rain', -37.5, 104.6, 0.7], ['neem', 53, 111, 0.8], ['copperpod', 47.5, 117, 0.8], ['neem', 38.6, 125.2, 0.75]] as [TreeKind, number, number, number][],
 /** treatment tanks behind G-Block (satellite 2025): six open cells; the first holds green water */
     tanks: [[[[-56.5, 64.6], [-51.6, 64.5], [-51.5, 68.3], [-56.4, 68.4]], 3.0], [[[-51.4, 64.5], [-44.6, 64.3], [-44.5, 68.1], [-51.3, 68.3]], 3.0], [[[-56.4, 68.6], [-51.5, 68.5], [-51.3, 77.6], [-56.2, 77.8]], 2.7], [[[-51.3, 68.5], [-44.5, 68.3], [-44.4, 71.9], [-51.2, 72.1]], 3.0], [[[-51.2, 72.3], [-44.4, 72.1], [-44.3, 75.5], [-51.1, 75.7]], 3.0], [[[-51.1, 75.9], [-44.3, 75.7], [-44.1, 81.8], [-51.0, 82.0]], 3.0]] as [V2[], number][],
-    gratings: [[[-6, 57.4], [6, 57.2]], [[-41.8, 62], [-39.6, 62]]] as [V2, V2][],
+    gratings: [[[-6, 58.9], [2.6, 58.7]], [[-41.8, 62], [-39.6, 62]]] as [V2, V2][],
   },
 };
 /**
@@ -715,7 +707,9 @@ export const BUILDINGS: BuildingDef[] = [
   // two-storey lab complex between the back road and the public road (OSM 199314274): drawn by backGate.ts
   { id: 'lab_complex', name: 'Mechanical Lab Complex', style: 'service', floors: 2, floorH: 3.4, custom: true, poly: [[-184.2, -87.4], [-175.4, -88.2], [-166.6, -88.9], [-162.2, -40.1], [-161.9, -32.4], [-134.3, -33.0], [-134.1, -25.0], [-183.9, -18.7]], roof: { parapet: 0 } },
   { id: 'hostel_it', name: 'PES Boys Hostel — IT Block', style: 'hCream', floors: 3, top: 3 * SOUTH.it.fh, custom: true, roof: { parapet: 0.95 }, poly: SOUTH.it.poly },
-  { id: 'food_court', name: 'PES Food Court', style: 'fcOchre', floors: 2, top: 7.6, custom: true, roof: { parapet: 0.7 }, poly: SOUTH.food.main },
+  { id: 'food_court', name: 'PES Food Court', style: 'fcOchre', floors: 2, top: 7.1, custom: true, roof: { parapet: 0.6 }, poly: SOUTH.food.main },
+  { id: 'food_court_s', name: 'PES Food Court (store)', style: 'fcOchre', floors: 1, top: 3.4, custom: true, roof: { parapet: 0.1 }, poly: SOUTH.food.annexe },
+  { id: 'pie_store', name: 'Pie R Cube store', style: 'hCream', floors: 1, top: 4.7, custom: true, roof: { parapet: 0.3 }, poly: SOUTH.store },
   { id: 'food_court_w', name: 'PES Food Court (service)', style: 'fcOchre', floors: 1, top: 4.1, custom: true, roof: { parapet: 0.4 }, poly: SOUTH.food.low },
 ];
 
@@ -891,12 +885,39 @@ export const ROADS: RoadDef[] = [
   // (the lanes south of GJBC and round the hostels are plain concrete yards without kerbs: AREAS south_yard)
 ];
 
+/**
+ * The Pie R Cube, the granite terrace between the food court and the boys' hostel. Plan and heights come from a joint camera
+ * fit of eight frames of the March 2024 walk (ZyeLAVjgiYk 20:27–20:49), its place on the map from the satellite. All points
+ * are (u, v): metres east and north of the south-east corner of the main platform, in the terrace's own directions.
+ * The lane beside it lies about 1.2 m lower. South of v = -5 the plan is 1.2 m shorter than measured, so the lane keeps its width.
+ */
+const PIE_UV = {
+  base: [[-5.15, 7.05], [-5.15, 5.25], [-6.2, 5.25], [-6.35, -2.65], [-4.0, -2.65], [-4.0, -4.5], [-6.75, -4.5], [-6.45, -10.8], [0.5, -10.9], [0.5, -10.1], [2.3, -10.1], [2.3, -10.8], [3.7, -10.8], [3.7, -5.75], [15.4, -5.75], [15.4, 12.2], [4.75, 12.2], [4.75, 10.5], [3.05, 10.5], [3.05, 12.9], [2.0, 12.9], [2.0, 16.0], [-5.4, 16.0], [-5.4, 12.9]] as V2[],
+  s: [[-6.1, -2.6], [-4.08, -2.6], [-4.08, 0], [-6.1, 0]] as V2[],
+  main: [[-6.1, 0], [0, 0], [0, 5.55], [-3.3, 5.55], [-3.3, 3.7], [-6.0, 3.7]] as V2[],
+  deck: [[0, 5.55], [0, 6.2], [1.44, 6.2], [1.44, 8.2], [2.05, 8.2], [2.05, 12.7], [-5.3, 12.7], [-5.05, 7.05], [-2.8, 7.05], [-2.8, 5.55]] as V2[],
+  t1: [[1.44, -1.37], [2.0, -1.37], [2.5, -3.2], [2.92, -3.2], [2.92, 8.2], [1.44, 8.2]] as V2[],
+  t2: [[0.39, -10.2], [0.39, -1.37], [2.0, -1.37], [2.5, -3.2], [2.92, -3.2], [2.92, 9.17], [4.9, 9.17], [4.9, -5.75], [3.7, -5.75], [3.7, -10.2]] as V2[],
+  t3: [[4.9, -5.05], [4.9, -5.75], [13.2, -5.75], [13.2, 10.4], [4.72, 10.4], [4.72, 10.5], [3.05, 10.5], [3.05, 9.17], [4.9, 9.17]] as V2[],
+  top: [[13.1, -5.75], [15.4, -5.75], [15.4, 12.2], [13.1, 12.2]] as V2[],
+  /** soil behind the deck's back wall, where the old mango stands */
+  bed: [[-5.3, 12.9], [2.0, 12.9], [2.0, 16.0], [-5.3, 16.0]] as V2[],
+};
+export const PIE = {
+  /** heights of the floors; `bed`: soil behind the deck */
+  y: { base: 1.2, sunk: 1.26, s: 1.36, main: 1.5, deck: 1.5, t1: 1.32, t2: 1.45, t3: 1.61, top: 2.06 },
+  uv: PIE_UV,
+  at: (u: number, v: number): V2 => [0.7 + u - 0.049 * v, 44.45 - v - 0.049 * u],
+  /** flights down to the lane and the yard: [middle of the top step, middle of the foot, width, top height] */
+  flights: [[[-4.0, -3.575], [-6.4, -3.575], 1.85, 1.2], [[-5.15, 6.15], [-7.55, 6.15], 1.8, 1.26], [[3.9, 10.5], [3.9, 13.5], 1.7, 1.61]] as [V2, V2, number, number][],
+};
+const PIE_FLOORS: [V2[], number][] = (['top', 't3', 'main', 'deck', 't2', 's', 't1', 'base'] as const).map((k) => [PIE_UV[k].map((p) => PIE.at(p[0], p[1])), PIE.y[k]]);
 /** Height of the raised floors south of GJBC (Pie R Cube's granite steps, the mess plinth) above the yard. */
 export function southFloorY(x: number, z: number): number {
-  const P = SOUTH.pie, inside = (p: V2[]) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+  const inside = (p: V2[]) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
   if (x > 36 && z < 86 && Math.hypot(x - HOSTEL.c[0], z - HOSTEL.c[1]) < HOSTEL.plinthR) return 0.16;
-  if (x < -9.5 || x > 18.5 || z < 20.7 || z > 49.3) return 0;
-  return inside(P.deck) || inside(P.steps) ? 0.5 : inside(P.main) ? 0.32 : inside(P.outline) ? 0.16 : 0;
+  if (x < -9.5 || x > 18.5 || z < 27 || z > 56.5) return 0;
+  return PIE_FLOORS.find(([p]) => inside(p))?.[1] ?? 0;
 }
 /** Parked two-wheelers in the south yards: first bike, step to the next one, count, heading. */
 export const BIKE_ROWS: [number, number, number, number, number, number][] = [
@@ -916,14 +937,14 @@ export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0],
 export const NIGHT_LIGHTS: [number, number, number, number, number?][] = [
   [247.5, -137.5, -0.71, -0.71], [-57.5, -16.5, -0.71, 0.71], [199.5, -160.5, 0, 1], [134.5, 22.5, 0, -1], [172.5, -174.5, -0.71, 0.71], [-184.5, -111.5, -0.71, 0.71, -1],
   [147.5, -188.5, -1, 0], [-33, -38.5, 0, -1], [-59.3, -48.5, -1, 0], [-45.5, -8.6, 0, -1], [18.5, 29.5, -1, 0], [44.5, -181.5, 0.71, -0.71],
-  [-14.5, 47.5, 1, 0], [223.5, -147.5, 0, 1], [-0.5, -208.5, 0, 1], [97.5, 22.5, 0.71, 0.71], [-38.5, 82.5, -0.71, 0.71], [202.5, -122.5, 0, -1],
+  [-11.5, 39.1, 1, 0], [223.5, -147.5, 0, 1], [-0.5, -208.5, 0, 1], [97.5, 22.5, 0.71, 0.71], [-38.5, 82.5, -0.71, 0.71], [202.5, -122.5, 0, -1],
   [-79.5, 1.5, 0, 1], [-60.7, -76.5, -1, 0], [99.5, 61.5, -0.71, -0.71], [261.5, -114.5, -1, 0], [175.5, -146.5, 0.71, -0.71], [-6.5, -1.5, 1, 0, 6],
   [14.5, 76.5, 0.71, 0.71], [130.5, -167.2, -0.71, 0.71, -1], [24.5, 126, 1, 0], [40.5, -135.5, -1, 0], [-149.5, -109.5, 0, 1], [-111.5, -100.5, 0, -1],
   [75.5, 39.5, 0.71, 0.71], [-64.5, 76.5, 1, 0], [-11.5, -183.5, 1, 0], [118.5, -92.5, -1, 0], [-186.5, -88.5, -0.71, -0.71], [-7.71, -137.33, 1, 0],
   [-196.5, -133.5, 1, 0], [-79.5, 34.5, 1, 0], [17.5, 10.5, -1, 0, 6], [-35.5, -102.5, 0, -1], [127.5, 44.5, 1, 0], [148.5, -1.5, 1, 0],
   [-19.5, 133.5, 0, 1], [-48.5, 29.5, 0, -1], [122.5, 3, -1, 0], [119.5, -29.5, -0.71, 0.71], [-48.5, -177, -1, 0], [266.5, -140.5, -0.71, 0.71],
   [32.5, 89.5, -0.71, 0.71], [109.5, 41.5, -1, 0], [-2.5, 120.5, 0, 1], [-17.5, -49.5, 0, 1], [112.0, -156.6, -0.71, 0.71, -1],
-  [-20.5, 58.5, 1, 0],
+  [-20.5, 61.4, 0, -1],
 ];
 
 /**
@@ -1133,8 +1154,8 @@ export const STATIONS: StationDef[] = [
   { id: 'buy_smg_be', kind: 'weapon', item: 'smg', pos: bePt(-14.0, 30.1), y: BE_LEVELS.F1, face: propToward(bePt(-14.0, 30.1), bePt(-14.0, 32)), cost: 1500, label: 'BE lab store — SMG' },
   // MRD lobby: on the back wall just south of the passage into the atrium, facing the "real world" wall
   { id: 'buy_shotgun_mrd', kind: 'weapon', item: 'shotgun', pos: mrdAt(-3.3, 6.75), y: MRD_LV.f0, face: propToward(mrdAt(-3.3, 6.75), mrdAt(-3.3, 8.6)), cost: 1200, label: 'MRD lobby strongbox — Shotgun' },
-  // south / hostel side: under the PES Food Court colonnade, between two columns
-  { id: 'buy_rifle_food', kind: 'weapon', item: 'rifle', pos: [-13.7, 40.9], cost: 2500, label: 'Food court storeroom — Rifle' },
+  // south / hostel side: at the north end of the food court's east front
+  { id: 'buy_rifle_food', kind: 'weapon', item: 'rifle', pos: [-12.42, 29.2], face: propToward([-12.42, 29.2], [-10.5, 29.07]), cost: 2500, label: 'Food court storeroom — Rifle' },
   { id: 'ammo_be', kind: 'ammo', pos: bePt(13.98, 19.0), y: BE_LEVELS.F2, face: propToward(bePt(13.98, 19.0), bePt(13.98, 20.9)), cost: 250, label: 'Ammo crate' }, // BE 2nd floor lab, behind the benches
   { id: 'ammo_gjb_l2', kind: 'ammo', pos: [76.5, -82.0], y: GJB_L2, cost: 250, label: 'Ammo crate' }, // GJBC L2 lounge, east of the classroom doors
   { id: 'ammo_mrd', kind: 'ammo', pos: mrdAt(8.4, 6.9), y: MRD_LV.f0, face: propToward(mrdAt(8.4, 6.9), mrdAt(8.4, 8.6)), cost: 250, label: 'Ammo crate' }, // MRD lobby, back wall past the office door

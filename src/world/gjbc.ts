@@ -1,3 +1,4 @@
+import { podiumSouthFace } from './pieRCube';
 import * as THREE from 'three';
 import { addLedgesAt, GeoBuffer } from './buildings';
 import { buildEastFace } from './gjb/eastface';
@@ -67,8 +68,8 @@ function podium(kit: WorldKit, signs: SignUVs): void {
   roadWall(kit, signs);
   // the short west face where the plaza stands out in front of the library block
   groundFace(kit, [[20, -106.6], [20, nf(20)]], 'stub');
-  // south face of the L1 inner court, towards Pie R Cube: glazed ground floor + glass balustrade on L1
-  groundFace(kit, [[18.6, 17.25], [-8, 17.6]], 'south');
+  // south face of the L1 inner court, towards the Pie R Cube (pieRCube.ts)
+  podiumSouthFace(kit);
 }
 
 /**

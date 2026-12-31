@@ -35,7 +35,7 @@ export function placeAftermath(): void {
   wall('drips', -6.2, 1.75, -157.3, 1, -0.0625, 1.4);
   floor('pool', -8.6, -160.6, 1.2, 1.2, { y: 0.45 }); floor('steps', -5.0, -160.1, 2.8, 0.1);
   // food court: a cooking fire at the counters, a fight between the tables
-  wall('soot', -15.22, 1.42, 45.6, 1, -0.06, 2.9, 0, { alpha: 0.95 }); floor('scorch', -13.9, 45.6, 3.0, 0.9);
-  wall('splat', -15.68, 1.5, 36.2, 1, -0.06, 1.0, 2.0);
-  floor('pool2', -12.6, 35.2, 1.2, 2.9); floor('drag', -10.2, 34.4, 3.8, -0.35); floor('mud', -8.6, 41.5, 2.4, 0.5, { alpha: 0.7 });
+  wall('soot', -11.68, 1.42, 48.56, 1, -0.066, 2.6, 0, { alpha: 0.95 }); floor('scorch', -10.7, 48.6, 2.6, 0.9);
+  wall('splat', -12.31, 1.5, 39.13, 1, -0.066, 1.0, 2.0);
+  floor('pool2', -9.4, 35.2, 1.2, 2.9); floor('drag', -8.0, 34.4, 3.8, -0.35); floor('mud', -8.6, 41.5, 2.4, 0.5, { alpha: 0.7 });
 }

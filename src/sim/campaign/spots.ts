@@ -33,7 +33,7 @@ export const CAMPAIGN_SPOTS = {
   /** endless mode: the same shops, spread over the campus */
   night: {
     workbench: s(127, PARKING.road, -31.6, N), ammo: s(88.5, 0, -92, W), vest: s(74.95, L2, -83.25, S), lockers: s(69.15, L2, -76.5, N),
-    perks: [s(133, 0, -15, W), s(-12.6, 0, 50, E), s(150, H, -141.5, S), s(72, GJB_L2, -92.4, S), s(99, 0, -48, E)],
+    perks: [s(133, 0, -15, W), s(-5.85, 0, 35.2, W), s(150, H, -141.5, S), s(72, GJB_L2, -92.4, S), s(99, 0, -48, E)],
   },
   /** what is left of the free cans: by the gate's stalls, on the lawn, in the Quad, in the MRD plaza */
   cans: [s(131.6, H, -119.6, N), s(107.6, 0, -59.6, E), s(25.6, 6, -83.2, E), s(94, 0, -129.4, S)],
@@ -67,7 +67,7 @@ export const CAMPAIGN_SPOTS = {
   hostelRoad: [[104, 0, -84], [100, 0, -80]] as V3[],
   /** the brass bell by the Quad steps */
   handBell: s(46, 6, -84, S),
-  store: s(-15.1, 0, 37.2, E),
+  store: s(-11.3, 0, 45.27, E),
   battery: D.batteries.map((q) => a(q)),
   busBay: s(96, 0, -108),
   /** battery box, fuse box by the front wheel, air line behind the engine flap */

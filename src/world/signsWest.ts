@@ -5,7 +5,7 @@ const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif';
 const KN = '"Noto Sans Kannada", "Kannada Sangam MN", "Tunga", "Nirmala UI", sans-serif';
 
 /** Signs of the west half of the campus (BE block, hostels, food court, courts). No real brands: the bank is generic. */
-export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches' | 'fblock' | 'boysHostel' | 'itBlock' | 'itArrow' | 'nbArrow' | 'nbx' | 'messBlock' | 'juice' | 'foodMural' | 'gateOut' | 'noEntry';
+export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches' | 'fblock' | 'boysHostel' | 'itBlock' | 'itArrow' | 'nbArrow' | 'nbx' | 'messBlock' | 'juice' | 'foodMural' | 'pieAd' | 'gateOut' | 'noEntry';
 
 export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
   const fit = (g: CanvasRenderingContext2D, text: string, maxW: number, size: number, weight: string, family = SANS) => {
@@ -64,11 +64,33 @@ export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
       for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h, q = 7 + r() * 9; if (x > w * 0.14 && x < w * 0.4) continue; g.fillStyle = pal[Math.floor(r() * pal.length)]; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x - q * 0.3, y - q * 0.3, q * 0.3, 0, 7); g.fill(); }
       g.fillStyle = '#f7f4e8'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'FRESH JUICE', w * 0.24, 44, '900'); g.fillText('FRESH JUICE', w * 0.27, h / 2 + 2);
     }),
-    foodMural: A.add(1500, 124, (g, w, h) => { // white printed band over the counters: pencil sketches and lines of small print, long faded
-      g.fillStyle = '#e9e6de'; g.fillRect(0, 0, w, h); let s = 17; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-      g.lineWidth = 1.5; for (let i = 0; i < 34; i++) { const x = (i + r()) * (w / 34), y = h * (0.45 + r() * 0.4), q = 8 + r() * 13; g.strokeStyle = `rgba(90,88,84,${0.16 + r() * 0.26})`; g.beginPath(); g.arc(x, y - q, q * 0.45, 0, 7); g.moveTo(x, y - q * 0.5); g.lineTo(x - q * 0.2, y + q * 0.7); g.moveTo(x, y - q * 0.5); g.lineTo(x + q * 0.7, y); g.moveTo(x, y); g.lineTo(x + q * 0.4, y + q * 0.8); g.stroke(); }
-      g.fillStyle = 'rgba(70,68,66,.5)'; for (const [x, y] of [[0.12, 0.2], [0.47, 0.16], [0.78, 0.24]]) for (let l = 0; l < 2; l++) { let u = w * x; for (let k = 0; k < 9; k++) { const q = 10 + r() * 34; g.fillRect(u, h * y + l * 14, q, 5); u += q + 7; } }
-      const st = g.createLinearGradient(0, 0, 0, h); st.addColorStop(0, 'rgba(90,80,66,.22)'); st.addColorStop(0.3, 'rgba(90,80,66,0)'); g.fillStyle = st; g.fillRect(0, 0, w, h);
+    foodMural: A.add(1500, 124, (g, w, h) => { // white printed band over the counters: rows of pencil drawings and two sayings (invented), long faded, torn at the north end
+      g.fillStyle = '#e9e7e1'; g.fillRect(0, 0, w, h); let s = 17; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), ink = (a: number) => `rgba(92,90,88,${a})`; w = 2130; g.scale(1500 / 2130, 1); // the wall is longer than this strip of the atlas
+      g.lineCap = 'round'; for (let i = 0; i < 30; i++) { // a cup, a bun, a dosa, a book, a cloud ... drawn as loose strokes
+        const x = (i + 0.3 + r() * 0.5) * (w / 30), y = h * (0.5 + r() * 0.3), q = 9 + r() * 10, k = i % 6; g.strokeStyle = ink(0.13 + r() * 0.2); g.lineWidth = 1.3; if (x > w * 0.44 && x < w * 0.62 && y < h * 0.6) continue; g.beginPath();
+        if (k === 0) { g.rect(x - q * 0.5, y - q * 0.5, q, q); g.moveTo(x + q * 0.5, y - q * 0.25); g.arc(x + q * 0.6, y, q * 0.25, -1.4, 1.4); g.moveTo(x - q * 0.2, y - q * 0.8); g.quadraticCurveTo(x, y - q * 1.1, x - q * 0.1, y - q * 1.5); }
+        else if (k === 1) { g.arc(x, y, q * 0.8, Math.PI, 0); g.lineTo(x - q * 0.8, y); g.moveTo(x - q * 0.8, y + q * 0.25); g.lineTo(x + q * 0.8, y + q * 0.25); g.arc(x, y + q * 0.25, q * 0.8, 0.2, Math.PI - 0.2); }
+        else if (k === 2) { g.ellipse(x, y, q * 1.3, q * 0.45, -0.2, 0, 7); for (let l = 0; l < 4; l++) { g.moveTo(x - q + l * q * 0.55, y - q * 0.2); g.lineTo(x - q * 0.8 + l * q * 0.55, y + q * 0.25); } }
+        else if (k === 3) { for (const d of [-1, 1]) { g.moveTo(x, y - q * 0.4); g.lineTo(x + d * q, y - q * 0.6); g.lineTo(x + d * q, y + q * 0.4); g.lineTo(x, y + q * 0.6); } g.moveTo(x, y - q * 0.4); g.lineTo(x, y + q * 0.6); }
+        else if (k === 4) { g.arc(x - q * 0.6, y, q * 0.4, 1.6, 4.9); g.arc(x, y - q * 0.3, q * 0.55, 3.3, 6.1); g.arc(x + q * 0.7, y, q * 0.4, 4.6, 7.8); g.closePath(); }
+        else { g.rect(x - q * 1.3, y - q, q * 2.6, q * 1.9); for (let l = 0; l < 5; l++) { g.moveTo(x - q + r() * q * 2, y - q * 0.7 + r() * q); g.lineTo(x - q + r() * q * 2, y - q * 0.7 + r() * q * 1.4); } }
+        g.stroke();
+      }
+      g.fillStyle = ink(0.62); g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = 'italic 600 15px Georgia, serif'; for (const [x, y, l] of [[0.02, 0.7, ['Two idlis are a snack. Three idlis are a plan.', 'Bring your own chutney and your own opinions.']], [0.43, 0.16, ['The queue is where the real lectures happen,', 'and nobody has ever asked for attendance.']]] as [number, number, string[]][]) l.forEach((q, k) => g.fillText(q, w * x + k * 26, h * y + k * 17));
+      for (let i = 0; i < 6; i++) { // the last panels are still dark: framed pen drawings of a counter, steam, plates
+        const x = w * 0.845 + i * w * 0.0255, y = 4 + (i % 2) * 2, pw = w * 0.0235, ph = h - 10; g.strokeStyle = ink(0.75); g.lineWidth = 2; g.strokeRect(x, y, pw, ph); g.fillStyle = ink(0.16 + (i % 3) * 0.12); g.fillRect(x, y + ph * 0.62, pw, ph * 0.38);
+        g.lineWidth = 1.6; for (let k = 0; k < 16; k++) { const a = x + r() * pw * 0.8, b = y + r() * ph * 0.8; g.strokeStyle = ink(0.35 + r() * 0.45); g.beginPath(); if (k % 3) { g.moveTo(a, b); g.quadraticCurveTo(a + r() * 14, b - r() * 14, a + pw * 0.2 * r() + 3, b + r() * 16); } else g.ellipse(a + 5, b + 5, 3 + r() * 9, 2 + r() * 5, r(), 0, 7); g.stroke(); }
+      }
+      for (let i = 0; i < 18; i++) { const x = w * (0.72 + r() * 0.27), y = r() * h, q = 8 + r() * 22; g.fillStyle = `rgba(233,231,225,${0.5 + r() * 0.5})`; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 7; k++) g.lineTo(x + (r() - 0.5) * q, y + (r() - 0.2) * q * 1.4); g.fill(); }
+      for (let i = 0; i < 90; i++) { const x = r() * w, l = r() * h * 0.7; g.strokeStyle = `rgba(96,86,70,${0.04 + r() * 0.08})`; g.lineWidth = 1 + r() * 4; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (r() - 0.5) * 3, l); g.stroke(); }
+      const st = g.createLinearGradient(0, 0, 0, h); st.addColorStop(0, 'rgba(90,80,66,.2)'); st.addColorStop(0.25, 'rgba(90,80,66,0)'); g.fillStyle = st; g.fillRect(0, 0, w, h);
+    }),
+    pieAd: A.add(512, 256, (g, w, h) => { // poster of the food court (invented): a cold drink against the sky
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2f8fd0'); gr.addColorStop(1, '#4fb4e4'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.12)'; for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(w * 0.78, h * 0.5); const a = (k / 9) * 6.28; g.arc(w * 0.78, h * 0.5, w, a, a + 0.34); g.fill(); }
+      g.save(); g.translate(w * 0.8, h * 0.56); g.rotate(0.16); g.fillStyle = '#e07a1c'; g.beginPath(); g.moveTo(-44, -62); g.lineTo(44, -62); g.lineTo(32, 96); g.lineTo(-32, 96); g.fill(); g.fillStyle = 'rgba(255,244,214,.9)'; g.beginPath(); g.ellipse(0, -62, 46, 12, 0, 0, 7); g.fill(); g.strokeStyle = '#d2322d'; g.lineWidth = 8; g.beginPath(); g.moveTo(10, 40); g.lineTo(30, -112); g.lineTo(58, -120); g.stroke(); g.fillStyle = '#f4c53a'; g.beginPath(); g.arc(-40, -70, 25, 0, 7); g.fill(); g.fillStyle = '#fbeeb0'; g.beginPath(); g.arc(-40, -70, 19, 0, 7); g.fill(); g.strokeStyle = '#f4c53a'; g.lineWidth = 3; for (let k = 0; k < 4; k++) { const a = k * 0.785; g.beginPath(); g.moveTo(-40 - Math.cos(a) * 19, -70 - Math.sin(a) * 19); g.lineTo(-40 + Math.cos(a) * 19, -70 + Math.sin(a) * 19); g.stroke(); } g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-34, -44, 9, 118); g.restore();
+      g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '900 54px ' + SANS; g.fillText('CHILL,', 26, 54); g.fillText('MAGA!', 26, 108);
+      g.fillStyle = '#23408f'; g.fillRect(0, h * 0.66, w * 0.64, h * 0.34); g.fillStyle = '#ffffff'; fit(g, 'ಕ್ಯಾಂಪಸ್ ಫುಡ್ಸ್', w * 0.56, 46, '800', KN); g.fillText('ಕ್ಯಾಂಪಸ್ ಫುಡ್ಸ್', 22, h * 0.8); g.font = '600 17px ' + SANS; g.fillText('juice · chai · buns', 24, h * 0.94);
+      g.fillStyle = 'rgba(70,60,50,.1)'; for (let k = 0; k < 24; k++) g.fillRect((k * 97) % w, 0, 2 + (k % 4), h * (0.2 + ((k * 37) % 60) / 100));
     }),
     pie: plate(300, 70, '#23272b', '#e9b52c', [['PIE R CUBE', 0.53, 0.62]]),
     gblock: A.add(260, 190, (g, w, h) => { // laminated sheet: blue border, black type, long red arrow (2021 walk)

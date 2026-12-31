@@ -39,14 +39,14 @@ export function south(s: Stage): void {
 
   s.beacon(131.5, -12.6); s.beacon(126.1, -19.9);
 
-  // --- food court: Basavaraj behind the store shutter (door at anchors.storeDoor), the juice counter under its lean-to beside it
-  s.put('barricade_pile', -14.75, 48.6, H + 0.15, { solid: { h: 1.2, pad: -0.1 } }); s.put('table', -12.0, 44.6, H + 0.3, { solid: { h: 0.75 } }); s.put('table', -11.6, 36.4, 0.7, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); s.put('table', -9.6, 45.4, 2.2, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); s.put('table', -10.4, 30.4, 0.1, { solid: { h: 0.75 } });
-  s.fallenChairs('chair_orange', -9.8, 38, 5, 9); s.fallenChairs('chair_orange', -10.4, 47.6, 2.6, 4); s.scatter(['plates', 'plates', 'bottle', 'can', 'papers_b'], -10.6, 38, 4.6, 10);
-  s.put('lpg', -15.0, 45.6, 0.2); s.put('lpg', -14.95, 46.2, 1); s.put('lpg', -15.0, 46.8, 1.4); s.put('lpg', -13.4, 46.4, 0.5, { roll: H, y: 0.256, solid: false }); s.put('vessel', -14.6, 39.3, 0.4, { y: 0.09 }); s.put('vessel_tipped', -13.7, 39.0, 0.9, { y: 0.09 }); s.put('sacks', -15.2, 31.4, H); s.put('cart', -8.8, 51.0, -0.7, { solid: 'box' }); s.put('visicooler', -14.9, 33.3, H, { solid: { l: 0.62 } }); s.put('crate', -14.8, 34.7, 0.3);
-  s.trail([[-7.2, 41.2], [-10.6, 43.0], [-13.0, 39.4], [-15.0, 37.4]], 0.75); s.decal('blood_hand', -15.74, 36.0, 0, 0.5, 0.5, { y: 1.3, roll: -H, alpha: 0.9 }); s.body('sheet', -6.2, 40.4, 0.7); s.belongings(-6.6, 34, 4, 7);
-  s.put('police_barrier', -4.6, 50.6, 0.5); s.put('police_barrier', -2.4, 49.8, 0.1, { pitch: H - 0.12, y: 0.22, solid: false });
+  // --- food court: Basavaraj inside the open store door (anchors.storeDoor), the juice counter under its lean-to beside it, tables and chairs all over the lane
+  s.put('barricade_pile', -9.5, 52.4, H + 0.15, { solid: { h: 1.2, pad: -0.1 } }); s.put('table', -8.4, 43.4, H + 0.3, { solid: { h: 0.75 } }); s.put('table', -9.3, 36.6, 0.7, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); s.put('table', -10.4, 40.6, 2.2, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); s.put('table', -9.4, 30.6, 0.1, { solid: { h: 0.75 } });
+  s.fallenChairs('chair_orange', -9.2, 38.6, 3.0, 8); s.fallenChairs('chair_orange', -7.4, 46.2, 1.4, 3); s.fallenChairs('chair_orange', -9.6, 32.4, 2.0, 3); s.scatter(['plates', 'plates', 'bottle', 'can', 'papers_b'], -9.0, 38.4, 3.2, 10);
+  s.put('lpg', -11.46, 46.79, 0.2); s.put('lpg', -11.43, 47.24, 1); s.put('lpg', -11.22, 50.45, 1.4); s.put('lpg', -8.2, 49.4, 0.5, { roll: H, y: 0.206, solid: false }); s.put('vessel', -10.6, 48.7, 0.4, { y: 0.06 }); s.put('vessel_tipped', -10.0, 49.7, 0.9, { y: 0.06 }); s.put('sacks', -11.9, 39.35, H); s.put('cart', -8.8, 29.2, -0.7, { solid: 'box' }); s.put('visicooler', -12.1, 35.75, H, { solid: { l: 0.62 } }); s.put('crate', -11.85, 36.75, 0.3);
+  s.trail([[-6.9, 42.9], [-8.8, 44.4], [-10.0, 45.4], [-11.4, 45.35]], 0.75); s.decal('blood_hand', -11.97, 43.82, 0, 0.5, 0.5, { y: 1.3, roll: -H, alpha: 0.9 }); s.body('sheet', -8.3, 41.4, 0.7); s.belongings(-7.8, 34, 2.2, 7);
+  s.put('police_barrier', -8.4, 56.8, 0.5); s.put('police_barrier', -6.3, 57.3, 0.1, { pitch: H - 0.12, y: 0.22, solid: false });
 
-  s.beacon(-13.5, 48.6); s.beacon(-13.9, 35.4);
+  s.beacon(-8.7, 50.3); s.beacon(-11.3, 34.2);
 
   // --- HPC / F-Block yard: the maintenance yard, good for batteries
   s.veh('car_burnt', 128.6, 15.6, 0.7); s.decal('scorch', 128.6, 15.6, 0.7, 6, 4.4, { alpha: 0.85, big: true }); s.put('coveredcar', 134.2, 17.6, 0.12); s.put('coveredcar', 137.2, 17.9, 0.05); s.veh('car', 140.4, 17.4, 0.1, { color: 0x7a5a2c }); s.veh('auto', 124.4, 21.8, 2.6);
