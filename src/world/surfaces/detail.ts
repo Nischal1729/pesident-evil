@@ -14,14 +14,14 @@ import { SURF_PARS, surfUniforms } from './common';
  *   chips     speckled granite, honed or polished: slabs with slight tone steps and thin joints on floors
  *   wood      veneer and timber: long grain along the length, satin
  */
-export interface DetailOpts { key: string; kind: 'render' | 'chips' | 'wood'; roughness: number; normalScale?: number; roughVar?: number; dirt: number; grain?: number; env?: number;
+export interface DetailOpts { key: string; kind: 'render' | 'chips' | 'wood'; roughness: number; normalScale?: number; roughVar?: number; dirt: number; grain?: number; env?: number; /** render only: 0..1, how much whites are dulled outdoors (1 = dusty old paint) */ dull?: number;
   /** render only: cladding joints (stone panels); flaked paint and hairline cracks over grey plaster. */
   joints?: number; chips?: number }
 
 const PARS = /* glsl */ `
 varying float vKT; varying vec3 vKW; varying vec2 vKUv;
 uniform vec4 uKit; // roughness variation, dirt, texture grain, joints
-uniform float uKitChips;
+uniform float uKitChips, uKitDull;
 uniform sampler2D uSfWall; uniform sampler2D uSfPlace; uniform sampler2D uSfChips;
 ${SURF_PARS}
 float kRough; vec3 kN;
@@ -71,15 +71,16 @@ const MAIN = /* glsl */ `
   #else
     diffuseColor.rgb *= 0.955 + 0.09 * (n1.a * 0.6 + n2.a * 0.4);
     // outdoor whites are dusty: compress albedo above 0.42 so nothing comes near 1
-    { float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), t = 0.42 + max(l - 0.42, 0.0) * 0.42; diffuseColor.rgb *= mix(1.0, min(1.0, t / max(l, 1e-3)), 0.35 + 0.65 * outd); }
+    { float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), t = 0.42 + max(l - 0.42, 0.0) * 0.42; diffuseColor.rgb *= mix(1.0, min(1.0, t / max(l, 1e-3)), (0.35 + 0.65 * outd) * uKitDull); }
     #if KIT_DETAIL > 0
     float wft = vKT > 0.5 ? vKT - 1.0 : 50.0;
     if (hz < 0.5 && uKit.w > 0.0 && wft < 49.0) {
-      // stone cladding: 1.5 x 0.75 m panels in half bond, thin dark joints, a slight tone step per panel
+      // stone cladding: 1.5 x 0.75 m panels in half bond, thin dark joints, a slight tone step per panel (cream stone only:
+      // near-white walls in the same key are smooth render)
       vec2 jp = vec2(along / 1.5, wft / 0.75); float row = floor(jp.y); jp.x += 0.5 * mod(row, 2.0);
       vec2 je = (0.5 - abs(fract(jp) - 0.5)) * vec2(1.5, 0.75), jw = vec2(fwidth(along), fwidth(P.y));
       float jn = max(sfLine(je.x, 0.003, jw.x), wft > 0.2 ? sfLine(je.y, 0.003, jw.y) : 0.0);
-      diffuseColor.rgb *= (0.95 + 0.09 * sfHash(vec2(floor(jp.x), row))) * (1.0 - 0.5 * jn);
+      diffuseColor.rgb *= mix(1.0, (1.0 + (0.09 * sfHash(vec2(floor(jp.x), row)) - 0.05) * uKitDull) * (1.0 - 0.5 * jn), smoothstep(0.04, 0.09, vColor.r - vColor.b));
     }
     if (hz < 0.5 && uKitChips > 0.0) {
       // paint flaking off near the ground and along top edges, hairline cracks
@@ -139,7 +140,7 @@ export function detailMaterial(set: PBRSet, o: DetailOpts): THREE.MeshStandardMa
   if (useMap && set.normalMap) m.normalScale.setScalar(o.normalScale ?? 0.5);
   const detail = getMaterialDetail(), kind = { render: 0, chips: 1, wood: 2 }[o.kind];
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, surfUniforms, { uKit: { value: new THREE.Vector4(o.roughVar ?? 0.15, o.dirt, o.grain ?? 1, o.joints ?? 0) }, uKitChips: { value: o.chips ?? 0 } });
+    Object.assign(shader.uniforms, surfUniforms, { uKit: { value: new THREE.Vector4(o.roughVar ?? 0.15, o.dirt, o.grain ?? 1, o.joints ?? 0) }, uKitChips: { value: o.chips ?? 0 }, uKitDull: { value: o.dull ?? 1 } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aFT; varying float vKT; varying vec3 vKW; varying vec2 vKUv;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvKT = aFT; vKUv = uv;')
@@ -194,6 +195,8 @@ export function kerbMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** Kit glazing: tinted dielectric with run-off dust; the sky reflection fades out under roofs (site map A). */
+/** Vertex colour of solar-control glass for the kit's 'glass' key: `c` tints a strong mirror image instead of a dark pane (the shader reads values above 1 as "coated"). */
+export const coated = (c: THREE.Color): THREE.Color => new THREE.Color(c.r + 1, c.g + 1, c.b + 1);
 export function kitGlassMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.05 });
   m.onBeforeCompile = (shader) => {
@@ -202,17 +205,20 @@ export function kitGlassMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <common>', '#include <common>\nvarying vec3 vKW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvKW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vKW; uniform sampler2D uSfWall; uniform sampler2D uSfPlace;\n' + SURF_PARS + '\nfloat kDust, kIn;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKW; uniform sampler2D uSfWall; uniform sampler2D uSfPlace;\n' + SURF_PARS + '\nfloat kDust, kIn, kCoat;')
       .replace('#include <color_fragment>', `#include <color_fragment>
+kCoat = step(1.0, min(vColor.r, min(vColor.g, vColor.b)));
+if (kCoat > 0.5) diffuseColor.rgb -= 1.0;
 { vec2 gu = (vKW.xz - uSfSiteB.xy) * uSfSiteB.zw; vec4 gp = texture2D(uSfPlace, gu); kIn = gp.a;
   vec2 gw = vec2((vKW.x + vKW.z) * 0.7071, vKW.y);
   float dr = texture2D(uSfWall, gw / vec2(1.7, 2.6)).b, dn = texture2D(uSfNoise, gw / 3.1).g;
   kDust = clamp(smoothstep(0.3, 1.0, dr) * 0.16 + smoothstep(0.9, 0.0, vKW.y - gp.g * 3.4) * 0.25 * dn + dn * 0.05, 0.0, 0.5);
-  diffuseColor.rgb = mix(diffuseColor.rgb * 0.28, vec3(0.3, 0.27, 0.22), kDust * 0.7); }`)
+  diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.28, 1.0, kCoat), vec3(0.3, 0.27, 0.22), kDust * mix(0.7, 0.35, kCoat)); }`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.82, kCoat);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor += kDust * 0.5;')
-      .replace('#include <lights_fragment_end>', '#if defined( RE_IndirectSpecular )\n  radiance *= mix(2.2, 0.55, kIn) * (1.0 - kDust);\n#endif\n#include <lights_fragment_end>');
+      .replace('#include <lights_fragment_end>', '#if defined( RE_IndirectSpecular )\n  radiance *= mix(mix(2.2, 0.55, kIn), 1.15, kCoat) * (1.0 - kDust);\n#endif\n#include <lights_fragment_end>');
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => 'kit_glass2';
+  m.customProgramCacheKey = () => 'kit_glass3';
   return m;
 }

@@ -11,7 +11,7 @@ const _spot = { x: 0, y: 0, z: 0 };
 const CARD_RANGE = 3, CHECK_TIME = 2.6;
 /** The rules he calls out in the fight. */
 export const RULES = {
-  silence: { line: 'pr_talk', text: 'NO TALKING: whoever fires is charged', broke: (p: Survivor, since: number) => p.anim.fireT < since },
+  silence: { line: 'pr_talk', text: 'NO TALKING: whoever fires is charged', broke: (p: Survivor, since: number) => p.anim.fireT < since || p.sinceShout < since },
   still: { line: 'pr_sit', text: 'REMAIN SEATED: nobody runs', broke: (p: Survivor, _since: number) => Math.hypot(p.vel.x, p.vel.z) > 5.2 },
 } as const;
 type RuleId = keyof typeof RULES;
@@ -60,6 +60,19 @@ export class Boss {
   private strength(): number { const n = this.w.players.length; return (0.55 + 0.45 * n) * (0.7 + 0.3 * (this.w.opts.danger ?? 1)); }
 
   startHunt(delay: number): void { this.hunting = true; this.nextT = delay; }
+
+  /** Somebody calls the roll. In this college there is one person who does that, and it is not you. */
+  heard(p: Survivor): void {
+    const b = this.body, w = this.w;
+    if (this.over || this.fight || !this.hunting) return;
+    if (!b) { this.nextT = Math.min(this.nextT, 22 + w.rand() * 16); return; }
+    if (this.leaving || b.pos.distanceTo(p.pos) > 45) return;
+    this.anger = 14;
+    this.checkT = -1;
+    b.targetId = p.id;
+    b.retargetT = 9;
+    this.say?.('pr_roll');
+  }
 
   /** Send him away now (a siren, an objective finished). */
   driveOff(): void {

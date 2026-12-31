@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Look, Survivor } from '../actors';
 import { AMMO_PRICE, HEAL, MAX_PERKS, MOLOTOV_MAX, PERK_IDS, PERKS, slotDef, TIER_COST } from '../progress';
+import { CAN } from '../tricks';
 import type { V3 } from '../shared';
 import { GRENADE, WEAPONS, type WeaponId } from '../weapons';
 import type { World } from '../World';
@@ -102,6 +103,22 @@ export function lostFound(c: Ctx, id: string, at: Spot): void {
   });
 }
 
+/** An open carton of the stuff: free, as advertised. */
+export function canCrate(c: Ctx, id: string, at: Spot): void {
+  const w = c.w;
+  w.addThing({ id, prop: null, ...at, label: 'Take cans of Smriti Plus (do not drink)', hold: 0.5, r: 1.8, glow: true }, (p, t) => {
+    if (p.cans >= CAN.max) { tell(w, p, 'Four cans is all your pockets hold', 'info'); return false; }
+    p.cans = CAN.max;
+    if (!p.grenades && !p.molotovs) p.throwKind = 'can';
+    w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'can' });
+    tell(w, p, 'Four cans. They are thirsty: throw one and they crowd round it (B swaps, G throws)', 'good');
+    t.state = 'done'; t.label = ''; t.glow = false;
+    // the stall never runs dry for long
+    c.spawn((function* () { yield 75; t.state = 'ready'; t.label = 'Take cans of Smriti Plus (do not drink)'; t.glow = true; w.touch(); })());
+    return true;
+  });
+}
+
 /** Search spots: desks, lockers, bikes. What they hold depends a little on what the searcher lacks. */
 export function searchSpot(c: Ctx, id: string, at: Spot, what = 'Search'): void {
   const w = c.w;
@@ -112,7 +129,8 @@ export function searchSpot(c: Ctx, id: string, at: Spot, what = 'Search'): void 
     else if (r < 0.52) give('ammo');
     else if (r < 0.68) give('heal');
     else if (r < 0.8) give('grenade');
-    else if (r < 0.9) give('molotov');
+    else if (r < 0.88) give('molotov');
+    else if (r < 0.96) give('can');
     else give('points');
     t.state = 'done'; t.label = ''; t.glow = false;
     function give(k: string): void {
@@ -120,6 +138,7 @@ export function searchSpot(c: Ctx, id: string, at: Spot, what = 'Search'): void 
       else if (k === 'heal') { if (p.heals < HEAL.max) { p.heals++; tell(w, p, 'Tulsi leaves (H to use)', 'good'); w.events.emit('pickup', { playerId: p.id, kind: 'health', item: 'search' }); } else give('scrap'); }
       else if (k === 'grenade') { if (p.grenades < GRENADE.max) { p.grenades++; tell(w, p, 'A grenade', 'good'); w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'grenades' }); } else give('ammo'); }
       else if (k === 'molotov') { if (p.molotovs < MOLOTOV_MAX) { p.molotovs++; tell(w, p, 'A Molotov (B swaps throwables)', 'good'); w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'grenades' }); } else give('scrap'); }
+      else if (k === 'can') { if (p.cans < CAN.max) { p.cans = Math.min(CAN.max, p.cans + 2); tell(w, p, 'Two cans of Smriti Plus: throw one, they will all want it (B swaps)', 'good'); w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'can' }); } else give('scrap'); }
       else if (k === 'points') { w.addPoints(p, 150, 'Loose change'); }
       else { for (const s of p.weapons) { const d = slotDef(s); if (d.kind === 'gun') s.reserve = Math.min(d.reserve, s.reserve + Math.ceil(d.mag * 1.2)); } tell(w, p, 'Ammunition', 'good'); w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'search' }); }
     }
@@ -133,12 +152,9 @@ export function siren(c: Ctx, id: string, at: Spot): void {
   w.addThing({ id, prop: 'siren', ...at, label: 'Set off the siren (they all go and look)', hold: 0.8, r: 2.2 }, (_p, t) => {
     t.state = 'busy';
     c.spawn((function* () {
-      const at3 = new THREE.Vector3(...t.pos);
       w.boss.driveOff();
-      for (let k = 0; k < 10; k++) {
-        for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && z.pos.distanceTo(at3) < 75) { w.loseInterest(z); z.homeX = at3.x; z.homeZ = at3.z; z.senseT = 4; }
-        yield 2;
-      }
+      w.tricks.add('siren', t.pos[0], t.pos[1], t.pos[2], 75, 20);
+      yield 20;
       t.state = 'off';
       w.touch();
       yield 120;

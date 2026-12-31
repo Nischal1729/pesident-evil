@@ -185,7 +185,10 @@ export class CoopHost {
       pin.grenade = d('grenade') > 0;
       pin.torch = (d('torch') & 1) > 0;
       pin.heal = d('heal') > 0;
-      pin.swapThrow = (d('swap') & 1) > 0;
+      const sw = d('swap') % 3; // three kinds: a lost packet must not skip one
+      pin.swapThrow = sw > 0;
+      pin.shout = d('shout') > 0;
+      pin.reloadAt = p.reloadAt;
       pin.dodge = d('dodge') > 0;
       pin.weaponSlot = d('slot') > 0 ? p.slot : -1;
       const sc = ((p.scrollSum - m.scroll + 128) & 255) - 128;
@@ -309,6 +312,7 @@ export class CoopClient {
   private scrollSum = 0;
   private fallTotal = 0;
   private slot = -1;
+  private reloadAt = -1;
   private prevFire = false;
   private tele = { seq: -1 };
   private cache = new ApplyCache();
@@ -405,7 +409,7 @@ export class CoopClient {
     const c = this.c;
     if (pin.fire && !this.prevFire) c.fire++;
     this.prevFire = pin.fire;
-    if (pin.reload) c.reload++;
+    if (pin.reload) { c.reload++; this.reloadAt = p.reloadT >= 0 ? Math.min(1, p.reloadT / p.reloadDur) : -1; }
     if (pin.interactPressed) c.interact++;
     if (pin.melee) c.melee++;
     if (pin.command) c.command++;
@@ -413,6 +417,7 @@ export class CoopClient {
     if (pin.torch) c.torch++;
     if (pin.heal) c.heal++;
     if (pin.swapThrow) c.swap++;
+    if (pin.shout) c.shout++;
     if (p.netDodged) { c.dodge++; p.netDodged = false; }
     if (pin.weaponSlot >= 0) { c.slot++; this.slot = pin.weaponSlot; }
     if (pin.weaponScroll) this.scrollSum += pin.weaponScroll;
@@ -425,7 +430,7 @@ export class CoopClient {
       seq: ++this.seq, px: p.pos.x, py: p.pos.y, pz: p.pos.z, vx: p.vel.x, vy: p.vy, vz: p.vel.z, pyaw: p.yaw,
       yaw: pin.yaw, pitch: pin.pitch, camX: cam ? pin.camX : p.pos.x, camY: cam ? pin.camY : p.pos.y + 1.6, camZ: cam ? pin.camZ : p.pos.z,
       moveX: pin.moveX, moveZ: pin.moveZ, fire: pin.fire, aim: pin.aim, sprint: pin.sprint, interact: pin.interact,
-      grounded: p.grounded, climb: climbing, c, slot: this.slot, scrollSum: this.scrollSum, fallTotal: this.fallTotal,
+      grounded: p.grounded, climb: climbing, c, reloadAt: this.reloadAt, slot: this.slot, scrollSum: this.scrollSum, fallTotal: this.fallTotal,
       tele: Math.max(0, this.tele.seq),
     }));
   }

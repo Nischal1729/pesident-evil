@@ -89,12 +89,10 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   bblockTop: S({ wall: C('#ded1bd'), band: C('#d9ccb8'), frame: C('#4c5257'), glass: C('#7d93a0'), bayW: 2.35, winW: 1, sill: 0.84, winH: 2.44, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d8cab4'), glassRough: 0.05, glassMetal: 0.8, dirt: 0.45, reveal: 0.1, centre: 1 }),
   // B-Block entrance tower: buff stone panels, no windows (the small paired ones under the coping are geometry)
   bblockTower: S({ wall: C('#c2ad97'), band: C('#bba88c'), frame: C('#3a3a36'), glass: C('#3a434a'), bayW: 3.6, winW: 0.3, sill: 1.2, winH: 1.25, bandH: 0, mullions: 1, topBand: 0, topColor: C('#b8a386'), panel: [1.2, 0.6], litChance: 0.25, reveal: 0.3, centre: 1, dirt: 0.55 }),
-  // F-Block tower: terracotta render, deep windows paired with beige vertical panels, heavy cornice
-  fTower: S({ wall: C('#91584a'), band: C('#d5c29c'), frame: C('#3b2f2a'), glass: C('#2c2a2a'), bayW: 2.4, recess: 1, bandH: 0, topBand: 1.5, topColor: C('#7f4a3c'), litChance: 0.35, centre: 1, dirt: 0.85 }),
-  // F-Block wings: cream with continuous open-corridor balcony bands
-  fWing: S({ wall: C('#dbcaa8'), band: C('#3b3531'), frame: C('#4a3f38'), glass: C('#2c3440'), bayW: 3.4, balcony: 1, bandH: 0, topBand: 1.0, topColor: C('#91584a'), litChance: 0.35, centre: 1, dirt: 0.8, ledge: 1 }),
-  // F-Block podium: terracotta with small punched windows
-  fPodium: S({ wall: C('#91584a'), band: C('#a95442'), frame: C('#2a2624'), glass: C('#22262a'), bayW: 2.4, winW: 0.42, sill: 1.2, winH: 1.0, bandH: 0, mullions: 0, topBand: 0.9, topColor: C('#7f4a3c'), reveal: 0.2, centre: 1, dirt: 0.85 }),
+  // F-Block: terracotta render / cream render. Every window sits in a recess built by fblock.ts (bayfacade.ts), one bay
+  // of the style fills it: dark aluminium sliders
+  fTower: S({ wall: C('#955b49'), band: C('#cdb891'), frame: C('#211d1c'), glass: C('#1b1f22'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#8a4532'), litChance: 0.3, centre: 1, dirt: 0.75, reveal: 0.06 }),
+  fWing: S({ wall: C('#dcc8a8'), band: C('#cdb891'), frame: C('#3a302a'), glass: C('#2c3440'), bayW: 1.8, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d0bf9d'), litChance: 0.35, centre: 1, dirt: 0.7, reveal: 0.06 }),
   // white plaster (gate / mural building, cabins)
   admin: S({ wall: C('#dfded8'), band: C('#ecebe6'), frame: C('#2d3440'), glass: C('#2a3c4f'), bayW: 5.0, winW: 0.3, sill: 1.2, winH: 1.3, bandH: 0, topBand: 0.6, topColor: C('#dbd9d2'), reveal: 0.15, centre: 1, dirt: 0.7 }),
   oldCream: S({ wall: C('#dccfb6'), band: C('#e2d9c6'), frame: C('#394249'), glass: C('#2c3440'), bayW: 3.2, winW: 0.45, sill: 0.9, winH: 1.4, bandH: 0.3, topBand: 0.7, topColor: C('#cfc2aa'), reveal: 0.18, centre: 1, ledge: 1 }),

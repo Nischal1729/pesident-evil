@@ -279,6 +279,19 @@ interface LoadOpts {
 
 interface Collected { flat: FlatSrc[]; tex: Map<THREE.Texture, { mat: THREE.MeshStandardMaterial; geos: THREE.BufferGeometry[] }> }
 
+/** Copy with float positions and normals: baking a transform into quantised (16 bit, ±1) ones would clamp them to a cube. */
+function floatGeo(src: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = src.clone();
+  for (const k of ['position', 'normal']) {
+    const a = g.attributes[k] as THREE.BufferAttribute | undefined;
+    if (!a || a.array instanceof Float32Array) continue;
+    const f = new Float32Array(a.count * 3);
+    for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); }
+    g.setAttribute(k, new THREE.BufferAttribute(f, 3));
+  }
+  return g;
+}
+
 async function collectGltf(assets: Assets, url: string, o: LoadOpts): Promise<Collected | null> {
   const gltf = await assets.gltf(url);
   if (!gltf) return null;
@@ -290,14 +303,14 @@ async function collectGltf(assets: Assets, url: string, o: LoadOpts): Promise<Co
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh || o.skip?.test(mesh.name)) return;
     const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
-    let geo: THREE.BufferGeometry | null = mesh.geometry.clone();
+    let geo: THREE.BufferGeometry | null = floatGeo(mesh.geometry);
     geo.applyMatrix4(mesh.matrixWorld); // bake the node transform
     if (o.keep) geo = filterTris(geo, (x, y, z) => o.keep!(mat.name, x, y, z));
     if (!geo) return;
-    if (mat.map) {
-      const e = tex.get(mat.map) ?? { mat, geos: [] };
+    if (mat.map || (o.tint === true && geo.attributes.uv)) { // a painted body without a texture of its own borrows one (car_open)
+      const key = mat.map as THREE.Texture, e = tex.get(key) ?? { mat, geos: [] };
       e.geos.push(geo);
-      tex.set(mat.map, e);
+      tex.set(key, e);
       return;
     }
     const tint = typeof o.tint === 'string' && mat.name === o.tint;
@@ -1124,7 +1137,7 @@ class Dresser {
   private stationLantern(x: number, z: number, yaw: number, lx: number, lz: number, y: number): void {
     const p = local(x, z, yaw, lx, lz);
     stationAt('lantern', p[0], y, p[1], yaw + lx * 7);
-    warmLight(p[0] + Math.sin(yaw) * 0.12, y + 0.35, p[1] + Math.cos(yaw) * 0.12, 2.6, 5, 0xffb469);
+    warmLight(p[0] + Math.sin(yaw) * 0.12, y + 0.28, p[1] + Math.cos(yaw) * 0.12, 2.6, 5, 0xffb469);
   }
 
   private healthStation(x: number, z: number, yaw: number, fy = 0): number {
@@ -1450,47 +1463,14 @@ class Dresser {
     return at;
   }
 
-  /** Yellow PES college buses: in the GJBC east forecourt (bus drop-off), and the last one in the bus bay. */
+  /** The last college bus, in the bay in front of GJB. */
   collegeBuses(): void {
-    const R = rng(1301);
-    const fb = this.footprint('college_bus');
-    if (!fb) return;
-    let n = 0;
-    // the last bus stands alone in the bay with its engine flap open (dressing/heroBus.ts); only its collision is made here
+    // it stands alone in the bay with its engine flap open (dressing/heroBus.ts); only its collision is made here
     {
       const { x, z, yaw } = HERO_BUS;
       this.col.addPolygon(rectPoly(x, z, yaw, 2.7, 10.9), 3.1, 'metal', 'hero_bus');
       const bi = ROADS.findIndex((r) => r.id === 'bus_bay');
       if (bi >= 0) this.roadVehicles.push({ road: bi, s: this.alongRoad(bi, [x, z]), side: 1 });
-      n++;
-    }
-    // parked on the forecourt pavers, parallel to the colonnade (long axis N–S), nose toward the exit
-    const fc = AREAS.find((a) => a.id === 'gjbc_east_forecourt');
-    if (fc) {
-      const xs = fc.poly.map((p) => p[0]), zs = fc.poly.map((p) => p[1]);
-      const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
-      const cz = (minZ + maxZ) / 2;
-      for (let x = maxX - fb.w / 2 - 0.8; x > minX + fb.w / 2 && n < 3; x -= 0.6) {
-        if (this.place('college_bus', x, cz + (R() - 0.5) * 2, Math.PI + (R() - 0.5) * 0.05, { margin: 0.25, offRoad: true, solid: { shape: 'rect', surface: 'metal' } })) { n++; x -= fb.w + 1.4; }
-      }
-    }
-    // one waiting at the entry road's south (walkway-side) kerb, nose toward the gate (2026 tour 0530), just west of the
-    // player spawn
-    const ei = ROADS.findIndex((r) => r.id === 'entry');
-    const walk = AREAS.find((a) => a.id === 'entry_south_walkway');
-    if (ei >= 0 && walk) {
-      const rd = ROADS[ei];
-      for (const smp of samplePolyline(rd.pts, 1.5, 0, 0.75)) {
-        if (smp.p[0] > 111.8 || smp.p[0] < 104) continue; // all of it on the slope: astride the crest at x 118 its tail hung in the air
-        let nx = -smp.dir[1], nz = smp.dir[0];
-        if (distToPoly(smp.p[0] + nx * 8, smp.p[1] + nz * 8, walk.poly) > distToPoly(smp.p[0] - nx * 8, smp.p[1] - nz * 8, walk.poly)) { nx = -nx; nz = -nz; }
-        const off = rd.width / 2 - 0.3 - fb.w / 2;
-        const yaw = yawTo(-smp.dir[0], -smp.dir[1]) + (R() - 0.5) * 0.03; // the polyline runs from the gate westward
-        if (this.place('college_bus', smp.p[0] + nx * off, smp.p[1] + nz * off, yaw, { margin: 0.1, laneOk: true, solid: { shape: 'rect', surface: 'metal' } })) {
-          this.roadVehicles.push({ road: ei, s: this.alongRoad(ei, smp.p), side: 1 });
-          break;
-        }
-      }
     }
   }
 

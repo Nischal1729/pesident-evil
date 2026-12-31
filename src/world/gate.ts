@@ -241,11 +241,11 @@ function sheetLeaf(len: number): THREE.BufferGeometry {
   return g.toGeometry();
 }
 function barLeaf(len: number): THREE.BufferGeometry {
-  const pg = new GeoBuffer({ color: true });
-  pg.box(0, 0.12, 0, len, 0.12, 0.1, 0, STEEL); pg.box(0, 2.15, 0, len, 0.12, 0.1, 0, STEEL); pg.box(0, 1.15, 0, len, 0.08, 0.08, 0, STEEL);
-  for (const e of [-1, 1]) pg.box((e * len) / 2, 1.1, 0, 0.12, 2.2, 0.12, 0, STEEL);
-  for (let s = -len / 2 + 0.12; s <= len / 2 - 0.1; s += 0.32) pg.box(s, 1.15, 0, 0.05, 2.0, 0.035, 0, STEEL);
-  for (let s = -len / 2 + 0.2; s < len / 2; s += 1.8) pg.box(s, 0.05, 0, 0.18, 0.1, 0.18, 0, STEEL); // rollers
+  // the back gate's sliding leaf: dark horizontal slats on posts (2024 walk 23:49, 24:05)
+  const pg = new GeoBuffer({ color: true }), slat = col('#40382f'), post = col('#2a2723');
+  for (let k = 0; k < 11; k++) pg.box(0, 0.2 + k * 0.19, 0, len, 0.13, 0.035, 0, slat);
+  for (let k = 0, n = Math.max(1, Math.round(len / 1.9)); k <= n; k++) pg.box(-len / 2 + 0.05 + ((len - 0.1) * k) / n, 1.12, 0.04, 0.08, 2.2, 0.06, 0, post);
+  pg.box(0, 0.07, 0, len, 0.1, 0.09, 0, post);
   return pg.toGeometry();
 }
 

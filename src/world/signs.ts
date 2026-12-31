@@ -34,7 +34,7 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 export interface SignUVs {
   gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; gateBanner: UV;
   pesBridge: UV; bblockCrest: UV; mrdCanopy: UV; pesSociety: UV; porteBanner: UV;
-  quadBanner: UV[]; lawSign: UV; fBlockRoof: UV; guardBooth: UV;
+  quadBanner: UV[]; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; foodPoint: UV; oatMural: UV;
@@ -139,11 +139,6 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.font = `700 24px ${SANS}`; g.fillText('Faculty of Law', w / 2, 24);
     g.font = `600 18px ${KN}`; g.fillText('ಕಾನೂನು ವಿಭಾಗ', w / 2, 52);
   });
-  const fBlockRoof = A.add(256, 96, (g, w, h) => {
-    g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, w, h);
-    drawPesLogo(g, 52, h / 2, 34);
-    g.fillStyle = '#1f2b45'; g.font = `800 60px ${SANS}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('PES', 96, h / 2 + 2);
-  });
   const guardBooth = A.add(128, 48, (g, w, h) => {
     g.fillStyle = '#2d59a8'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#fff'; g.font = `700 20px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SECURITY', w / 2, h / 2);
@@ -192,5 +187,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   }
   const west = drawWestSigns(A);
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, fBlockRoof, guardBooth, building, beLogo, foodPoint, oatMural, west };
+  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, foodPoint, oatMural, west };
 }

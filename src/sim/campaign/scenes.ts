@@ -129,13 +129,13 @@ export const SCENES: Record<string, SceneDef> = {
           { body: 'm', at: [37.4, Q, -52.4], yaw: -2.4, shirt: '#d9b04a', clip: 'deathBack', t0: 1.5, before: 'zIdleB', can: true }, { body: 'f', at: [39.6, Q, -54.4], yaw: -1.9, shirt: '#3d6ea8', clip: 'deathBack', t0: 5.6, before: 'zIdleA' },
           ...group(4, [37.4, Q, -52.4], 2.4, 0.55), ...walkers(6, [46, Q, -70], [38.6, Q, -54], 5, 44, { speed: 2.4, clip: 'runM' }),
         ] },
-      { d: 10.5, a: { p: [138, 33, -118], l: [178, 3, -143], f: 40 }, b: { p: [143, 31, -121], l: [181, 3, -145], f: 36 }, tod: 0.06, shake: 0.12,
+      { d: 10.5, a: { p: [215, 36, -110], l: [189, 2, -139], f: 40 }, b: { p: [211, 32, -113], l: [188, 2, -139], f: 35 }, tod: 0.06, shake: 0.12,
         news: { tag: 'LIVE', head: 'Students collapse at colleges across the city', sub: 'Police link cases to free drink "Smriti Plus". 41 campuses affected.' },
-        cast: [...walkers(18, [180, H, -134], [206, H, -160], 16, 61, { speed: 3.1, clip: 'runM' }), ...walkers(14, [174, H, -128], [202, H, -152], 14, 83, { speed: 2.6, clip: 'zRunB', infected: 0.8, body: 'z_tee' })] },
-      { d: 7.4, a: { p: [181, H + 1.6, -140], l: [167, H + 1.4, -131], f: 58 }, b: { p: [184.5, H + 1.3, -143], l: [168, H + 1.3, -131], f: 62 }, tod: 0.07, shake: 1, cut: true,
+        cast: [...walkers(18, [184, H, -131], [208, H, -158], 10, 61, { speed: 3.1, clip: 'runM' }), ...walkers(14, [176, H, -128.5], [204, H, -150], 6, 83, { speed: 2.6, clip: 'zRunB', infected: 0.8, body: 'z_tee' })] },
+      { d: 7.4, a: { p: [186.5, H + 1.6, -134.2], l: [168, H + 1.4, -128.3], f: 58 }, b: { p: [188.5, H + 1.4, -131.8], l: [168, H + 1.4, -128.6], f: 62 }, tod: 0.07, shake: 1, cut: true,
         news: { tag: 'VIEWER VIDEO', head: '"They got up again"', sub: 'Stay indoors. Do not approach anyone who is confused or thirsty.' },
-        cast: [...walkers(4, [170, H, -132], [188, H, -147], 3, 101, { speed: 3.4, clip: 'runM' }),
-          ...['z_shirt', 'z_track', 'z_office', 'z_polo', 'z_denim', 'z_cardi'].map((b, i): CastDef => ({ body: b, at: [163 + (i % 3) * 1.6, H, -134 + i * 1.3], to: [187, H, -146 + i * 0.6], speed: 2.9 + (i % 3) * 0.4, clip: i % 2 ? 'zRunA' : 'zRunC', infected: 0.9 }))] },
+        cast: [...walkers(4, [170, H, -129.5], [191, H, -138.5], 2.4, 101, { speed: 3.4, clip: 'runM' }),
+          ...['z_shirt', 'z_track', 'z_office', 'z_polo', 'z_denim', 'z_cardi'].map((b, i): CastDef => ({ body: b, at: [163 + (i % 3) * 1.6, H, -131 + i], to: [190, H, -138 + i * 0.6], speed: 2.9 + (i % 3) * 0.4, clip: i % 2 ? 'zRunA' : 'zRunC', infected: 0.9 }))] },
       { d: 6.2, a: { p: [100, 2, -30], l: [100, 2, -60] }, black: true, tod: 0.04 },
       { d: 8.5, a: { p: [111, 0.75, -51], l: [105.5, 0.9, -64], f: 40 }, b: { p: [109.6, 1.25, -52.5], l: [103, 2.6, -74], f: 40 }, tod: 0.06, fade: [1.6, 0], title: ['5:41 PM', 'Six hours later'],
         cast: [{ body: 'z_tee', at: [102.5, 0, -82], to: [98.5, 0, -78], speed: 0.6, clip: 'zWalkB', infected: 0.9 }],
@@ -149,7 +149,7 @@ export const SCENES: Record<string, SceneDef> = {
   gatefall: {
     live: true,
     shots: [{ d: 2.4, a: { p: [150.5, H + 1.1, -137.5], l: [164, H + 1.8, -131.5], f: 46 }, b: { p: [152, H + 1.1, -136.8], l: [164, H + 1.9, -131.5], f: 40 }, world: true, shake: 0.5 },
-      { d: 3, a: { p: [172, H + 5.5, -142], l: [160, H + 0.8, -131], f: 50 }, b: { p: [169, H + 4.6, -140], l: [158, H + 0.8, -130.5], f: 50 }, world: true, shake: 0.7 }],
+      { d: 3, a: { p: [170.5, H + 5.2, -131.8], l: [157, H + 0.7, -129.6], f: 50 }, b: { p: [167.5, H + 4.2, -131], l: [155, H + 0.7, -129.6], f: 50 }, world: true, shake: 0.7 }],
     lines: [[0.9, 'c1_fall']],
   },
   // the mains are back; at 3.4 s the college bell rings
@@ -187,8 +187,8 @@ export const SCENES: Record<string, SceneDef> = {
   // open-ended: the register is read over it
   finale: {
     live: true,
-    shots: [{ d: 7, a: { p: [186, H + 2.4, -147], l: [172, H + 1.8, -136], f: 40 }, b: { p: [188, H + 2.6, -145], l: [173, H + 1.8, -136.5], f: 38 }, world: true, fade: [0.8, 0] },
-      { d: 60, a: { p: [150, 30, -150], l: [196, 6, -136], f: 44 }, b: { p: [122, 52, -162], l: [190, 12, -140], f: 44 }, world: true }],
+    shots: [{ d: 14, a: { p: [213, H + 1.7, -132], l: [201, H + 1.6, -126.4], f: 42 }, b: { p: [211.4, H + 1.9, -132.6], l: [200, H + 1.7, -126.6], f: 42 }, world: true, fade: [0.8, 0] },
+      { d: 60, a: { p: [212.6, H + 2.6, -132.4], l: [198, H + 2, -127], f: 46 }, b: { p: [216, 13, -134], l: [192, 5.5, -127], f: 46 }, world: true }],
     lines: [],
   },
 };

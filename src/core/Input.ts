@@ -22,7 +22,9 @@ export interface PlayerInput {
   grenade: boolean; // throw the selected throwable
   torch: boolean; // flashlight on/off (press)
   heal: boolean; // use a healing item (press)
-  swapThrow: boolean; // grenade / Molotov (press)
+  swapThrow: boolean; // grenade / Molotov / can (press)
+  shout: boolean; // "Attendance!" (press)
+  reloadAt: number; // co-op: how far the reload was (0..1) on the player's own screen when R was pressed again
   dodge: boolean; // dodge towards moveX/moveZ (press)
   weaponSlot: number; // -1 = none
   weaponScroll: number; // -1, 0, 1
@@ -40,7 +42,7 @@ export interface PlayerInput {
 export function emptyInput(): PlayerInput {
   return {
     moveX: 0, moveZ: 0, yaw: 0, pitch: 0, camX: NaN, camY: NaN, camZ: NaN, camAlpha: 0, fire: false, aim: false, sprint: false,
-    reload: false, interact: false, interactPressed: false, jump: false, melee: false, command: false, grenade: false, torch: false, heal: false, swapThrow: false, dodge: false,
+    reload: false, interact: false, interactPressed: false, jump: false, melee: false, command: false, grenade: false, torch: false, heal: false, swapThrow: false, shout: false, reloadAt: -1, dodge: false,
     weaponSlot: -1, weaponScroll: 0,
     remote: false, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, pyaw: 0, pGrounded: true, pClimb: false, fallDmg: 0, jumped: false, landed: false, poseTele: 0,
   };
@@ -49,7 +51,7 @@ export function emptyInput(): PlayerInput {
 export class Input {
   private keys = new Set<string>();
   private mouseButtons = new Set<number>();
-  private latched = { reload: false, interact: false, jump: false, melee: false, command: false, grenade: false, torch: false, heal: false, swapThrow: false, slot: -1, scroll: 0 };
+  private latched = { reload: false, interact: false, jump: false, melee: false, command: false, grenade: false, torch: false, heal: false, swapThrow: false, shout: false, slot: -1, scroll: 0 };
   private recoilDebt = 0;
   private sinceShot = 99;
   yaw = 0;
@@ -102,6 +104,7 @@ export class Input {
       case 'KeyH': this.latched.heal = true; break;
       case 'KeyB': this.latched.swapThrow = true; break;
       case 'KeyG': this.latched.grenade = true; break;
+      case 'KeyT': this.latched.shout = true; break;
       case 'Digit1': this.latched.slot = 0; break;
       case 'Digit2': this.latched.slot = 1; break;
       case 'Digit3': this.latched.slot = 2; break;
@@ -192,11 +195,12 @@ export class Input {
     out.torch = this.latched.torch;
     out.heal = this.latched.heal;
     out.swapThrow = this.latched.swapThrow;
+    out.shout = this.latched.shout;
     out.weaponSlot = this.latched.slot;
     out.weaponScroll = this.latched.scroll;
     if (consume) {
       this.latched.reload = this.latched.interact = this.latched.jump = this.latched.melee = this.latched.command = this.latched.grenade = false;
-      this.latched.torch = this.latched.heal = this.latched.swapThrow = false;
+      this.latched.torch = this.latched.heal = this.latched.swapThrow = this.latched.shout = false;
       this.latched.slot = -1;
       this.latched.scroll = 0;
     }

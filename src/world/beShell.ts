@@ -7,7 +7,7 @@ import { BE_FRAME, BE_LEVELS, BE_SHELL, BE_WING, bePt, type V2 } from './layout'
 
 /**
  * Outside of the BE block (B-Block): walls, bands, roof. Dimensions from the block's own 11th-floor plan board (outline,
- * light well, room widths), the satellite roof and a camera fit of three 2026 tour frames (13:37, 14:02, 19:28), see
+ * light well, room widths), the satellite roof and a camera fit of three tour frames (April 2025 or older) (13:37, 14:02, 19:28), see
  * reference/BE_NOTES.md §7: twelve storeys of 3.8 m = a pink-grey stone base of three storeys under a thin white ledge,
  * six cream storeys, the projecting balcony with its railing at the 9th floor, three storeys with taller windows under a
  * deep cornice. East and north / south faces are window strips set back between flat piers; the west side is plainer,
@@ -280,27 +280,25 @@ function buildRoof(ctx: ShellCtx): void {
 }
 
 /**
- * Transformer yard inside the west gate, across the road from the bank (2024 walk 24:27–24:34): a raised slab with three
- * steps, a chain-link cage on steel posts round two transformers, danger plates; the granite wall runs on behind it.
+ * Transformer yard on the back road, just past the bank corner (2024 walk 23:34, 24:27–24:30): a raised slab along the
+ * road with a chain-link cage on steel posts round two transformers, danger plates and three steps at its west end.
  */
 export function buildTransformerYard(kit: ShellCtx['kit'], signs: SignUVs): void {
-  const x0 = -71.4, x1 = -68.9, z0 = -123.5, z1 = -112.6, y = 0.55, h = 2.5, post = col('#8f9496'), xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
-  kit.box('granite', xm, y / 2, zm, x1 - x0, y, z1 - z0, 0, col('#98938a'), 0.5);
-  const n = 6;
-  for (let k = 0; k <= n; k++) { const z = z0 + 0.1 + ((z1 - z0 - 0.2) * k) / n; kit.box('metal', x1 - 0.1, y + h / 2, z, 0.07, h, 0.07, 0, post); }
-  for (const [a, b] of [[[x1 - 0.1, z1 - 0.1], [x1 - 0.1, z0 + 0.1]], [[x0 + 0.1, z1 - 0.1], [x1 - 0.1, z1 - 0.1]], [[x1 - 0.1, z0 + 0.1], [x0 + 0.1, z0 + 0.1]]] as [V2, V2][]) {
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), m = kit.buf('mesh', xm, zm);
-    m.wallQuad(a, b, y + 0.05, y + h, col('#7d8386'), 1, true);
+  const x0 = -80.2, x1 = -69.6, z0 = -112.6, z1 = -109.7, y = 0.6, h = 2.5, post = col('#8f9496'), xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
+  kit.box('concrete', xm, y / 2, zm, x1 - x0, y, z1 - z0, 0, col('#a7a299'), 0.5);
+  for (let k = 0; k < 3; k++) kit.box('concrete', x0 - 0.17 - 0.34 * (2 - k), (y * (k + 1)) / 8, zm + 0.5, 0.34, (y * (k + 1)) / 4, 1.7, 0, col('#9b968d'), 0.5);
+  const n = 7;
+  for (let k = 0; k <= n; k++) { const x = x0 + 0.1 + ((x1 - x0 - 0.2) * k) / n; kit.box('metal', x, y + h / 2, z1 - 0.1, 0.07, h, 0.07, 0, post); }
+  for (const [a, b] of [[[x0 + 0.1, z1 - 0.1], [x1 - 0.1, z1 - 0.1]], [[x1 - 0.1, z1 - 0.1], [x1 - 0.1, z0 + 0.1]], [[x0 + 0.1, z0 + 0.1], [x0 + 0.1, z1 - 0.1]]] as [V2, V2][]) {
+    kit.buf('mesh', xm, zm).wallQuad(a, b, y + 0.05, y + h, col('#7d8386'), 1, true);
     for (const yy of [y + 0.08, y + h * 0.5, y + h]) kit.segBox('metal', a, b, yy - 0.025, yy + 0.025, 0.05, post);
-    void len;
   }
-  for (const [z, c] of [[-120.4, '#4b5a52'], [-115.8, '#54605a']] as [number, string][]) { // tank, cooling fins, bushings
-    kit.box('paint', xm - 0.2, y + 0.85, z, 1.0, 1.5, 1.7, 0, col(c));
-    for (let k = 0; k < 7; k++) kit.box('paint', xm - 0.2, y + 0.85, z - 0.75 + k * 0.25, 1.4, 1.2, 0.05, 0, col(c));
-    for (const dz of [-0.5, 0, 0.5]) kit.buf('polished', xm, zm).cylinder(xm - 0.2, y + 1.6, z + dz, 0.07, 0.35, 6, col('#7a4a36'));
+  for (const [x, c] of [[-77.2, '#4b5a52'], [-72.6, '#54605a']] as [number, string][]) { // tank, cooling fins, bushings
+    kit.box('paint', x, y + 0.85, zm - 0.1, 1.9, 1.5, 1.1, 0, col(c));
+    for (let k = 0; k < 7; k++) kit.box('paint', x - 0.78 + k * 0.26, y + 0.85, zm - 0.1, 0.05, 1.2, 1.55, 0, col(c));
+    for (const dx of [-0.5, 0, 0.5]) kit.buf('polished', xm, zm).cylinder(x + dx, y + 1.6, zm - 0.1, 0.07, 0.35, 6, col('#7a4a36'));
   }
-  kit.signQuad(signs.west.danger, x1 - 0.05, y + 1.7, -114.5, 0.75, 0.45, 1, 0, false);
-  kit.signQuad(signs.west.danger, x1 - 0.05, y + 1.7, -119.6, 0.75, 0.45, 1, 0, false);
+  for (const x of [-78.4, -74.6, -71.2]) kit.signQuad(signs.west.danger, x, y + 1.8, z1 - 0.04, 0.75, 0.45, 0, 1, false);
   kit.collision.addPolygon([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y + h, 'metal', 'yard');
 }
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { col, type WorldKit } from './kit';
-import { F_BLOCK_SIGN, FOUNTAIN_POS } from './layout';
+import { FOUNTAIN_POS } from './layout';
 import { buildGate, buildMurals, type GateVisual } from './gate';
 import type { SignUVs } from './signs';
 import { buildBBlockBits } from './bblock';
@@ -21,7 +21,7 @@ export function buildPesBridge(kit: WorldKit, signs: SignUVs): void {
 // canopy, auditorium roof, scaffolding, food point), oat.ts (tiers, aisles, terrace, stage, bunting). Re-exported here.
 export { buildBBlockBits, buildMRD, buildOAT };
 
-// =================================================================================================== fountains + misc
+// =================================================================================================== fountains
 export function buildFountains(kit: WorldKit): void {
   const conc = col('#c9c3b8');
   for (const [fx, fz, rr] of [[FOUNTAIN_POS[0], FOUNTAIN_POS[1], 1.9]] as [number, number, number][]) {
@@ -35,15 +35,6 @@ export function buildFountains(kit: WorldKit): void {
   }
 }
 
-/** F-Block roof sign. */
-export function buildMisc(kit: WorldKit, signs: SignUVs): void {
-  // F-Block tower: "PES" roof sign facing north (towards GJBC's east colonnade)
-  const F = F_BLOCK_SIGN; // on the tower at the block's north end (layout.ts, MRD/buildings agent)
-  kit.box('plaster', F.x, F.y, F.z, 7.2, 2.6, 0.4, F.rot, col('#fbfbf8'));
-  kit.signQuad(signs.fBlockRoof, F.x + F.nx * 0.22, F.y, F.z + F.nz * 0.22, 6.8, 2.5, F.nx, F.nz, true);
-  kit.box('metal', F.x - F.nx * 0.2, F.y - 2.0, F.z - F.nz * 0.2, 6, 1.4, 0.2, F.rot, col('#555'));
-}
-
 /** All landmark builders in dependency order. */
 export function buildLandmarksAll(kit: WorldKit, signs: SignUVs, gates: Map<string, GateVisual>): void {
   buildGate(kit, signs, gates);
@@ -53,5 +44,4 @@ export function buildLandmarksAll(kit: WorldKit, signs: SignUVs, gates: Map<stri
   buildMRD(kit, signs);
   buildOAT(kit, signs);
   buildFountains(kit);
-  buildMisc(kit, signs);
 }

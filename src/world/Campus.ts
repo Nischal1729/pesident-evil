@@ -24,6 +24,8 @@ import { drawSigns, type SignUVs } from './signs';
 import { TreeSystem, type TreeSpecies } from './trees';
 import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
+import { BACK_HOUSES, buildBackGate } from './backGate';
+import { buildFBlock } from './fblock';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildBlockDetails } from './blocks';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
@@ -38,7 +40,7 @@ interface OsmData {
 const GX = MAIN_GATE_X;
 /** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−145.7). */
 export const CAMPUS_GROUND: V2[] = [
-  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205],
+  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -112.9], [-82, -112.9], [-82, -110.3], [-95, -110.4], [-133, -110.9], [-181.5, -112.6], [-183, -112.6], [-183, -101.4], [-172, -101.4], [-139, -101.7], [-100, -100.4], [-76, -97.6], [-76, -20], [-78, 20], [-70, 45], [-72, 60],
   // east side: around the HPC lab / food point, then along the 2-wheeler parking's back wall (layout.ts PARKING.backX) to the gate building
   [-72, 142], [80, 142], [80, 86], [127.8, 62], [154, 12], [154, -30.3], [137.72, -30.3], [137.72, -110.8], [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
 ];
@@ -167,6 +169,7 @@ export class CampusBuilder {
     const paver2 = off(groundMaterial('interlock', { color: 0xf2e6d6 }), -2);
     const barcodeMat = off(groundMaterial('plaza'), -3);
     const greyMat = off(groundMaterial('grey'), -3);
+    const buffMat = off(groundMaterial('grey', { color: new THREE.Color(1.5, 1.42, 1.28) }), -3);
     const marbleMat = off(groundMaterial('marble'), -2);
     const bufs = new Map<string, { buf: GeoBuffer; mat: THREE.Material }>();
     const get = (k: string, mat: THREE.Material) => { let e = bufs.get(k); if (!e) bufs.set(k, (e = { buf: new GeoBuffer(), mat })); return e.buf; };
@@ -179,6 +182,7 @@ export class CampusBuilder {
         case 'granite': this.kit.buf('polished', polyCentroid(a.poly)[0], polyCentroid(a.poly)[1]).flatPoly(a.poly, 0.045, col('#aeafab'), 2); break;
         case 'plaza': get('barcode', barcodeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'greypaver': get('grey', greyMat).flatPoly(a.poly, 0.05, undefined, 6); break;
+        case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
         default: get('paver', paver2).flatPoly(a.poly, 0.04, undefined, 2.2); break;
       }
@@ -187,6 +191,7 @@ export class CampusBuilder {
     for (const p of PATHS) {
       if (p.surface === 'plaza') addStrip(get('barcodePath', barcodeMat), p.pts, p.width, 0.055, 6, true);
       else if (p.surface === 'greypaver') addStrip(get('greyPath', greyMat), p.pts, p.width, 0.055, 6, true);
+      else if (p.surface === 'buffpaver') addStrip(get('buff', buffMat), p.pts, p.width, 0.055, 6, true);
       else addStrip(get('paverPath', paver2), p.pts, p.width, 0.05, 2.2);
     }
     for (const [k, e] of bufs) {
@@ -225,7 +230,8 @@ export class CampusBuilder {
     const strips: V2[][] = [];
     for (const r of ROADS) {
       const c = polyCentroid(r.pts);
-      const strip = addStrip(asphalt.get('road', c[0], c[1]), r.pts, r.width, 0.06, r.width, true);
+      // 'paver' roads run over an area's paving: only their outline counts
+      const strip = addStrip(r.kind === 'paver' ? new GeoBuffer() : asphalt.get('road', c[0], c[1]), r.pts, r.width, 0.06, r.width, true);
       strips.push(strip);
       this.roadPolys.push(strip);
     }
@@ -398,11 +404,7 @@ export class CampusBuilder {
       };
       const floorYs = (n: number) => Array.from({ length: Math.max(0, n) }, (_, f) => base + (f + 1) * floorH);
       if (b.style === 'hostel') addLedgesAt(b.poly, floorYs(b.floors - 1), 0.45, 0.22, ledge, FACADE_STYLES.hostel.band, 2, exposed);
-      else if (b.style === 'fWing') addLedgesAt(b.poly, floorYs(b.floors - 1), 0.55, 0.18, ledge, col('#e2d4b8'), 2, exposed);
       else if (b.style === 'oldCream') addLedgesAt(b.poly, floorYs(b.floors - 1), 0.5, 0.15, ledge, col('#e6e1d8'), 2, exposed);
-      // (the wings' band 1 cm higher: where it meets a terracotta block's band at the same roof height, the overlapping
-      // corners z-fought)
-      if (b.style === 'fTower' || b.style === 'fPodium' || b.style === 'fWing') addLedgesAt(b.poly, [top + (b.style === 'fWing' ? 0.21 : 0.2)], 0.8, 0.7, ledge, b.style === 'fWing' ? col('#b8604a') : col('#9e4a38'), 2, exposed);
       if (b.style === 'mrd') addLedgesAt(b.poly, [top + 0.1], 1.0, 0.45, ledge, col('#1f2b45'), 3, exposed);
       const clear = (x: number, z: number, y: number) => !(b.id === 'food_court' && y < 3.5 && x > -17.5) && !INTERIOR_ZONES.some((q) => pointInPoly(x, z, q)) && !BUILDINGS.some((q) => q !== b && (q.base ?? 0) < y && (q.top ?? (q.floorH ?? 3.7) * q.floors) > y && pointInPoly(x, z, q.poly));
       buildFacadeDetail(this.kit, b.poly, { style: b.style, base, top, floorH, seed, parapet, coping: b.id !== 'hostel_it' && b.style !== 'glass' && b.style !== 'mrd', exposed, clear });
@@ -420,6 +422,8 @@ export class CampusBuilder {
     const shell: ShellCtx = { kit: this.kit, facades, roofs, soffits, solar, tanks };
     buildBEShell(shell, this.signs);
     buildTransformerYard(this.kit, this.signs);
+    buildFBlock(shell, this.signs);
+    buildBackGate(shell, this.signs);
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)
     buildBlockDetails(this.kit); // IT-Block parapet merlons, food court colonnade
     // (the MRD atrium skylight lantern, MRD_DRUM, sits on the atrium roof and is built with the interior in mrd.ts)
@@ -428,6 +432,7 @@ export class CampusBuilder {
     const palette = ['#f2f2ee', '#e9d38c', '#5fc18e', '#9ccfe0', '#e39a7e', '#f4c7c3', '#fbfaf5', '#f5e3bd', '#dccbe9', '#f4efe2', '#e4e4e4', '#b9dcc4'].map((h) => new THREE.Color(h));
     const orrDist = (x: number, z: number) => Math.abs((x - ORR.origin[0]) * ORR_NORMAL[0] + (z - ORR.origin[1]) * ORR_NORMAL[1]);
     for (const h of (osm as OsmData).buildings) {
+      if (h.id === 199314274) continue; // the lab complex by the back gate: backGate.ts
       const c = polyCentroid(h.pts);
       if (pointInPoly(c[0], c[1], CAMPUS_GROUND)) continue;
       if (h.pts.some(([x, z]) => orrDist(x, z) < Math.abs(ORR.serviceOffset) + ORR.serviceWidth / 2 + 2)) continue;
@@ -435,13 +440,13 @@ export class CampusBuilder {
       // keep the gate forecourt clear
       if (c[0] > GX - 2 && c[0] < 222 && c[1] > -152 && c[1] < -118) continue;
       const floorH = 3.1;
-      const levels = h.levels;
+      const fix = BACK_HOUSES[h.id], levels = fix?.levels ?? h.levels;
       // collision for every house (quality-independent sim); visuals only within the view distance
       this.collision.addPolygon(h.pts, floorH * levels + 0.9, 'concrete', 'house');
       const dist = Math.hypot(c[0] - 50, c[1] + 40);
       if (dist > this.quality.viewDistance * 0.9) continue;
       const r = rng(h.seed);
-      const color = palette[Math.floor(r() * palette.length)];
+      const pick = palette[Math.floor(r() * palette.length)], color = fix ? new THREE.Color(fix.color) : pick;
       extrudeBuilding(h.pts, { base: 0, height: floorH * levels, floorH, floors: levels, seed: h.seed % 997, parapet: 0.9, color }, houseFacades.get('house', c[0], c[1]), houseRoofs.get('roofHouse', c[0], c[1]));
       if (levels >= 2 && r() < 0.8) roofClutter(h.pts, floorH * levels, h.seed, { tanks: 1 + Math.floor(r() * 2) }, tanks, solar, cabins.get('cabin', c[0], c[1]), color.clone().multiplyScalar(0.95));
     }
@@ -532,9 +537,14 @@ export class CampusBuilder {
           this.collision.addSegment(a, b, 0.4, w.height + 0.2, 'metal', 'wall');
           continue;
         }
+        if (w.kind === 'fence') { // chain-link, drawn by its owner (backGate.ts)
+          for (let k = 0, n = Math.max(1, Math.ceil(len / 3)); k < n; k++) this.collision.addSegment([a[0] + (dx * k) / n, a[1] + (dz * k) / n], [a[0] + (dx * (k + 1)) / n, a[1] + (dz * (k + 1)) / n], 0.3, w.height + 0.2, 'metal', 'wall');
+          continue;
+        }
         const buf = w.kind === 'stone' ? stone : w.kind === 'hoarding' ? hoard : plaster;
         const th = w.kind === 'hoarding' ? 0.12 : 0.45;
-        buf.box(cx, w.height / 2, cz, len + th, w.height, th, rot, undefined, w.kind === 'stone' ? 0.5 : 0.33);
+        if (w.tint) this.kit.segBox('white', a, b, 0, w.height, th, col(w.tint), 0, 0, 0.33);
+        else buf.box(cx, w.height / 2, cz, len + th, w.height, th, rot, undefined, w.kind === 'stone' ? 0.5 : 0.33);
         if (w.kind !== 'hoarding') coping.box(cx, w.height + 0.06, cz, len + 0.6, 0.12, 0.6, rot, undefined, 0.5);
         // collision in ≤ 3 m pieces, so each piece stands at the ground height where it is (src/world/terrain.ts lifts
         // prisms by their centre, and the Ring Road wall steps down where the raised PES Lawn ends)

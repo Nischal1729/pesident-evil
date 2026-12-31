@@ -31,7 +31,7 @@ CAST = {
     'divya': dict(v={'hf_alpha': .5, 'af_sarah': .5}, speed=1.04, st=.9, fx='dry'),
     'arjun': dict(v={'hm_omega': .4, 'am_echo': .6}, speed=.9, st=.3, fx='dry'),
     'invigilator': dict(v={'hm_omega': .5, 'bm_lewis': .5}, speed=.92, st=-1, fx='hall'),
-    'proctor': dict(v={'hm_omega': .5, 'bm_lewis': .5}, speed=.74, st=-3.6, fx='proctor'),
+    'proctor': dict(v={'hm_omega': .5, 'bm_lewis': .5}, speed=.76, st=-3, fx='proctor'),
     'student': dict(v={'hm_psi': .3, 'am_michael': .7}, speed=1.0, st=0, fx='dry'),
     'news': dict(v={'hf_alpha': .3, 'bf_alice': .7}, speed=1.06, st=0, fx='tv'),
     'pa': dict(v={'hf_beta': .3, 'af_sky': .7}, speed=1.0, st=.6, fx='horn'),
@@ -45,11 +45,26 @@ SPEED = {'in_late': 1.0, 'dv_srn': 1.16, 'c1_fall': 1.14, 'c5_gate': 1.12, 'in_l
 FEMALE = {'mu_seat', 'mu_notes', 'mu_dosa', 'mu_here'}
 
 
-def accent(p: str) -> str:
-    """espeak's American phonemes nudged towards the way English is spoken in Bengaluru."""
-    for a, b in (('oʊ', 'oː'), ('eɪ', 'eː'), ('ɾ', 'ʈ'), ('w', 'ʋ'), ('θ', 't'), ('ɚ', 'əɹ'), ('ɜː', 'əː'), ('t', 'ʈ'), ('d', 'ɖ'), ('ʈʃ', 'tʃ'), ('ɖʒ', 'dʒ'), ('sʈ', 'st')):
+# names the American phonemiser gets wrong
+SAY = {'Smriti': 'smɹˈɪtiː', 'Chhatri': 'tʃˈʌtɹiː', 'Meera': 'mˈiːɹaː', 'Kamath': 'kˈaːmət', 'Basavaraj': 'bˈʌsəʋəɹˌaːdʒ', 'Shanthamma': 'ʃˈaːntəmmaː', 'Manjunath': 'mˈʌndʒuːnˌaːt',
+       'Divya': 'dˈɪʋjaː', 'Arjun': 'ˈʌɹdʒun', 'Ananya': 'ənˈʌnjaː', 'Rahul': 'ɹˈaːhul', 'Zoya': 'zˈɔjaː', 'Kiran': 'kˈɪɹən', 'Leela': 'lˈiːlaː', 'dosa': 'dˈoːsaː'}
+
+
+def accent(p: str, old: bool) -> str:
+    """espeak's American phonemes nudged towards the way English is spoken in Bengaluru (more so by the older people)."""
+    for a, b in (('oʊ', 'oː'), ('eɪ', 'eː'), ('ɾ', 't'), ('ɚ', 'əɹ'), ('ɜː', 'əː')) + ((('t', 'ʈ'), ('d', 'ɖ'), ('ʈʃ', 'tʃ'), ('ɖʒ', 'dʒ'), ('sʈ', 'st')) if old else ()):
         p = p.replace(a, b)
     return p
+
+
+def phon(k, q: str) -> str:
+    parts = re.split(r'\b(' + '|'.join(SAY) + r')\b', q)
+    out = ''
+    for n, s in enumerate(parts):
+        if n % 2: out += (' ' if out and out[-1] not in ' ' else '') + SAY[s]
+        elif re.search(r'\w', s): out += (' ' if out and s[0] == ' ' else '') + k.tokenizer.phonemize(s, 'en-us') + (' ' if s[-1] == ' ' else '')
+        else: out += s
+    return re.sub(r'\s+', ' ', out).strip()
 
 
 def shift(x, st):
@@ -147,9 +162,10 @@ def effect(x, fx):
     if fx == 'proctor':
         y = norm(x)
         t = np.arange(len(y)) / SR
-        low = shift(y, -5); m = min(len(y), len(low)); y = y[:m] * .82 + low[:m] * .5 + whisper(np.pad(y, (0, 700)))[:m] * .5
-        return reverb(np.tanh(1.5 * y * (1 + .08 * np.sin(2 * np.pi * 27 * t[:m]))) / 1.5, 2.1, .5, hi=3000)
-    if fx == 'whisper': return whisper(np.pad(x, (0, 700)))
+        low = shift(y, -5); m = min(len(y), len(low)); y = y[:m] + low[:m] * .32 + whisper(np.pad(y, (0, 700)))[:m] * .4
+        return reverb(np.tanh(1.5 * y * (1 + .08 * np.sin(2 * np.pi * 27 * t[:m]))) / 1.5, 1.9, .34, hi=3000)
+    if fx == 'whisper':
+        w = whisper(np.pad(x, (0, 700)))[:len(x)]; return reverb(w / (np.abs(w).max() + 1e-6) + .5 * x / (np.abs(x).max() + 1e-6), .3, .12)
     return reverb(norm(x), .16, .07)
 
 
@@ -168,14 +184,14 @@ def main():
         style = sum(k.get_voice_style(v) * w for v, w in blend.items())
         speed = SPEED.get(i, c['speed'])
         text = l['text'].replace('I D', 'I-D').replace('C S', 'C-S').replace('G J B', 'G-J-B').replace('M R D', 'M-R-D').replace('B E', 'B-E')
-        key = hashlib.sha1(json.dumps([text, blend, speed, l['who'] != 'news', 4]).encode()).hexdigest()[:12]
+        key = hashlib.sha1(json.dumps([text, blend, speed, l['who'] != 'news', 5]).encode()).hexdigest()[:12]
         raw = f'{T}/raw/{i}_{key}.wav'
         if not os.path.exists(raw):
             parts = []
             for q in re.split(r'\s*\.\.\.\s*', text):
                 if not re.search(r'\w', q): parts.append(np.zeros(int(.32 * SR))); continue
-                p = k.tokenizer.phonemize(q, 'en-us')
-                if l['who'] != 'news': p = accent(p)
+                p = phon(k, q)
+                if l['who'] != 'news': p = accent(p, l['who'] in ('manjunath', 'basavaraj', 'shanthamma', 'kamath', 'proctor', 'invigilator'))
                 p = ''.join(ch for ch in p if ch in k.tokenizer.vocab)
                 x, _ = k.create(p, voice=style, speed=speed, is_phonemes=True, trim=True)
                 if parts: parts.append(np.zeros(int((.42 if l['who'] != 'proctor' else .3) * SR)))
