@@ -23,17 +23,14 @@ const NOISE = /* glsl */ `
 float ign( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
 `;
 
-/** Half-resolution linear depth: nearest and farthest of each 2×2 block in a checkerboard (keeps both sides of edges). */
+/** Half-resolution linear depth: one texel of each 2×2 block, so every value has an exact position (see vpos). */
 export const HALFZ_FRAG = /* glsl */ `
 uniform highp sampler2D tDepth;
 uniform vec2 uNF; // near, far
 uniform ivec2 uMax;
 out vec4 o;
 void main() {
-  ivec2 c = ivec2( gl_FragCoord.xy ), p = c * 2;
-  float a = texelFetch( tDepth, min( p, uMax ), 0 ).r, b = texelFetch( tDepth, min( p + ivec2( 1, 0 ), uMax ), 0 ).r;
-  float d = texelFetch( tDepth, min( p + ivec2( 0, 1 ), uMax ), 0 ).r, e = texelFetch( tDepth, min( p + ivec2( 1, 1 ), uMax ), 0 ).r;
-  float z = ( ( c.x + c.y ) & 1 ) == 0 ? min( min( a, b ), min( d, e ) ) : max( max( a, b ), max( d, e ) );
+  float z = texelFetch( tDepth, min( ivec2( gl_FragCoord.xy ) * 2, uMax ), 0 ).r;
   o = vec4( uNF.x * uNF.y / ( uNF.y - z * ( uNF.y - uNF.x ) ), 0.0, 0.0, 1.0 );
 }`;
 
@@ -65,7 +62,8 @@ ${NOISE}
 in vec2 vUv;
 out vec4 o;
 
-vec3 vpos( vec2 uv, float z ) { return vec3( ( uv * 2.0 - 1.0 + uProj.zw ) * uProj.xy * z, -z ); }
+/** View position of the half-res pixel centred at uv; its depth was read a quarter of a pixel towards the origin. */
+vec3 vpos( vec2 uv, float z ) { return vec3( ( ( uv - 0.25 * uRes.zw ) * 2.0 - 1.0 + uProj.zw ) * uProj.xy * z, -z ); }
 float zAt( vec2 uv ) { return textureLod( tZ, uv, 0.0 ).r; }
 
 float acosF( float x ) { float a = abs( x ); float r = ( -0.156583 * a + PI * 0.5 ) * sqrt( max( 1.0 - a, 0.0 ) ); return x >= 0.0 ? r : PI - r; }
@@ -99,7 +97,7 @@ float ambientOcclusion( float z, vec2 uv, vec3 P ) {
     for ( int k = 0; k < AO_STEPS; k++ ) {
       float f = ( float( k ) + n2 ) / float( AO_STEPS );
       vec2 off = dir * ( f * f * rad + 1.2 ) * uRes.zw;
-      vec2 ua = uv + off, ub = uv - off;
+      vec2 ua = ( floor( ( uv + off ) * uRes.xy ) + 0.5 ) * uRes.zw, ub = ( floor( ( uv - off ) * uRes.xy ) + 0.5 ) * uRes.zw; // exact texels
       vec3 da = vpos( ua, zAt( ua ) ) - P, db = vpos( ub, zAt( ub ) ) - P;
       float la = length( da ), lb = length( db );
       float wa = clamp( 1.6 - 1.6 * la / radM, 0.0, 1.0 ), wb = clamp( 1.6 - 1.6 * lb / radM, 0.0, 1.0 );
@@ -259,7 +257,7 @@ void main() {
   vec4 c = texelFetch( tScene, ip, 0 );
   float d = texelFetch( tDepth, ip, 0 ).r;
   float z = uNF.x * uNF.y / ( uNF.y - d * ( uNF.y - uNF.x ) );
-  vec2 p = vUv * uHalf.xy - 0.5; vec2 f = fract( p ); ivec2 b = ivec2( floor( p ) ); ivec2 m = ivec2( uHalf.xy ) - 1;
+  vec2 p = vUv * uHalf.xy - 0.25; vec2 f = fract( p ); ivec2 b = ivec2( floor( p ) ); ivec2 m = ivec2( uHalf.xy ) - 1;
   vec4 s = vec4( 0.0 ); float w = 0.0;
   for ( int i = 0; i < 4; i++ ) {
     ivec2 k = ivec2( i & 1, i >> 1 ); ivec2 q = clamp( b + k, ivec2( 0 ), m );

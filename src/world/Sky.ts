@@ -94,8 +94,8 @@ export class Sky {
     this.sun = new THREE.DirectionalLight(0xffffff, 1);
     this.sun.castShadow = shadowMapSize > 0;
     this.sun.shadow.mapSize.set(shadowMapSize || 1024, shadowMapSize || 1024);
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.04;
+    this.sun.shadow.bias = 0; // see wlNearShadow: the bias follows the receiver's plane
+    this.sun.shadow.normalBias = 0.02;
     this.setShadowDistance(shadowDistance);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
     this.fog = new THREE.FogExp2(0x999999, 0.002);
@@ -110,6 +110,7 @@ export class Sky {
     const c = this.sun.shadow.camera;
     c.left = c.bottom = -d / 2; c.right = c.top = d / 2; c.near = 1; c.far = 400;
     c.updateProjectionMatrix();
+    wl[25] = 1 / d;
   }
 
   /** Time of day. Cheap to call every frame. */
@@ -311,8 +312,11 @@ export class Sky {
 
   /** Once per frame after the camera has moved, before the scene is drawn. */
   prepare(camera: THREE.Camera): void {
+    this.camera = camera;
     frame.time = worldUniforms.uTime.value;
     wl[7] = frame.time % 3600;
+    wl[24] = frame.no % 16; wl[27] = frame.taa ? 1 : 0;
+    wl[26] = 0.011 + 0.02 * Math.min(1, this.mist + this.rain) + 0.006 * frame.night; // hazier air, softer edge
     if (this.dirty || this.photoVersion !== this.photos.version) this.apply();
     this.worldLight();
     this.uniforms.uCamAlt.value = camera.position.y;
@@ -341,14 +345,19 @@ export class Sky {
   private readonly right = new THREE.Vector3();
   private readonly up = new THREE.Vector3();
   private readonly center = new THREE.Vector3();
+  private readonly focus = new THREE.Vector3();
+  private camera: THREE.Camera | null = null;
 
   /** Keep the shadow frustum centred on the focus point, snapped to texels to avoid shimmering. */
   follow(focus: THREE.Vector3): void {
     if (this.dirty) this.apply();
+    this.camera?.getWorldDirection(this.tmp); // most of what the map covers should be in front of the camera
+    const lead = this.camera ? this.shadowDistance * 0.3 : 0;
+    this.focus.set(focus.x + this.tmp.x * lead, focus.y, focus.z + this.tmp.z * lead);
     const texel = this.shadowDistance / this.sun.shadow.mapSize.x, dir = this.lightDir, { right, up, center } = this;
     right.set(0, 1, 0).cross(dir).normalize();
     up.crossVectors(dir, right).normalize();
-    center.set(0, 0, 0).addScaledVector(right, Math.round(focus.dot(right) / texel) * texel).addScaledVector(up, Math.round(focus.dot(up) / texel) * texel).addScaledVector(dir, focus.dot(dir));
+    center.set(0, 0, 0).addScaledVector(right, Math.round(this.focus.dot(right) / texel) * texel).addScaledVector(up, Math.round(this.focus.dot(up) / texel) * texel).addScaledVector(dir, this.focus.dot(dir));
     this.sun.target.position.copy(center);
     this.sun.position.copy(center).addScaledVector(dir, 180);
     this.sun.target.updateMatrixWorld();

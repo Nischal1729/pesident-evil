@@ -206,6 +206,8 @@ export class Post {
     this.drs.begin();
     this.hitPulse = Math.max(0, this.hitPulse - dt * 2.5);
     this.frameNo++;
+    frame.no = this.frameNo;
+    frame.taa = !!this.pTaa;
     const j = this.pTaa ? (this.frameNo % this.jitterN) + 1 : 0;
     const jx = j ? halton(j, 2) - 0.5 : 0, jy = j ? halton(j, 3) - 0.5 : 0;
 
