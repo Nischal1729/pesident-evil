@@ -133,6 +133,7 @@ export const SCRIPT: Record<string, Line> = {
   pr_leave: { who: 'proctor', text: 'Nobody leaves... for forty-five minutes.' },
   pr_ten: { who: 'proctor', text: 'Last... ten minutes.' },
   pr_sheet: { who: 'proctor', text: 'You have... three hours.' },
+  pr_roll: { who: 'proctor', text: 'I... will take the attendance.' },
   pr_srn: { who: 'proctor', text: 'Name... and number... on every page.' },
   // ---------------------------------------------------------------- 4 The Last Bell
   c4_ready: { who: 'meera', text: "That's everything. Driver, medicine, broadcast. Twenty-three people in the lounge, and one bathroom. You move before sunrise." },
