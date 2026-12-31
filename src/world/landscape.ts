@@ -149,7 +149,7 @@ function grassBed(kit: WorldKit, pts: V2[], offset: number, width: number, seed:
     if (opts.avoid && opts.avoid(x, z)) continue;
     if (kit.collision.blocked(x, z, 0.2)) continue;
     const h = 0.7 + r() * 0.6;
-    const tint = opts.tint === 'purple' ? new THREE.Color(1.25, 0.62, 0.95) : opts.tint === 'green' ? new THREE.Color(0.8, 1.0, 0.75) : col('#ffffff').multiplyScalar(0.85 + r() * 0.25);
+    const tint = opts.tint === 'purple' ? new THREE.Color(1.25, 0.62, 0.95) : opts.tint === 'green' ? new THREE.Color(0.8, 1.0, 0.75) : new THREE.Color(0.86, 0.82, 0.74).multiplyScalar(0.85 + r() * 0.3);
     const w = 0.75 + r() * 0.35;
     kit.addInst(set, new THREE.Vector3(x, 0.05, z), r() * Math.PI * 2, new THREE.Vector3(w, h, w * (0.9 + r() * 0.2)), tint);
   }

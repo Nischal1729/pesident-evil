@@ -368,9 +368,10 @@ export async function loadWorldTextures(assets: Assets) {
     assets.pbr('concrete_wall_008'), // exposed concrete (metro piers, service structures)
   ]);
   // packed inputs of the weathered surfaces (src/world/surfaces/common.ts, tools/surfaces/build_ground.py)
-  const [grain, conc, grunge, turf, wall, chips, leafy, soil] = await Promise.all([
+  const [grain, conc, grunge, turf, wall, chips, leafy, soil, stains] = await Promise.all([
     ...['asphalt', 'concrete', 'grunge', 'turf', 'wall', 'chips'].map((f) => assets.texture(`${base}surf/${f}.jpg`, { srgb: f === 'turf' })),
     assets.texture(`${base}leafy_grass/diff.jpg`, { srgb: true }), assets.texture(`${base}red_dirt_mud_01/diff.jpg`, { srgb: true }),
+    assets.texture(`${base}surf/stains.webp`, { srgb: false, repeat: false }),
   ]);
   if (grain) surfUniforms.uSfGrain.value = grain;
   if (conc) surfUniforms.uSfConc.value = conc;
@@ -380,6 +381,6 @@ export async function loadWorldTextures(assets: Assets) {
   if (wall) surfUniforms.uSfWall.value = wall;
   if (leafy) surfUniforms.uSfLeafy.value = leafy;
   setFacadeRender(stucco);
-  return { soil, stone, plaster, concrete, bark, stucco, concreteWall };
+  return { stains, soil, stone, plaster, concrete, bark, stucco, concreteWall };
 }
 export type WorldTextures = Awaited<ReturnType<typeof loadWorldTextures>>;

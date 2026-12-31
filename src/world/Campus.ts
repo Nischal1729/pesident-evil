@@ -13,6 +13,8 @@ import {
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
 import { buildFacadeDetail } from './facadeDetail';
 import { roofMaterial } from './surfaces/roof';
+import { buildStains } from './surfaces/stains';
+import { placeAftermath } from './aftermath';
 import { facadeMaterial, FACADE_STYLES } from './surfaces/facade';
 import { groundMaterial } from './surfaces/ground';
 import { buildGroundCover } from './surfaces/scatter';
@@ -123,6 +125,9 @@ export class CampusBuilder {
     this.buildLamps(); lap('lamps');
     this.placeTrees(); lap('treePlacement');
     this.bakeSite(); lap('site');
+    placeAftermath();
+    const stains = this.tex.stains && buildStains(this.tex.stains);
+    if (stains) this.group.add(stains);
     this.kit.flush(); lap('flush');
     this.group.add(this.trees.build({ viewDistance: this.quality.viewDistance })); lap('trees');
     return { group: this.group, collision: this.collision, lamps: this.lamps, gates: this.gates, roadPolys: this.roadPolys, lawnPolys: this.lawnPolys, updatables: this.kit.updatables };
