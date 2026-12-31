@@ -116,6 +116,7 @@ export const SCRIPT: Record<string, Line> = {
   air_trip: { who: 'meera', text: 'It tripped. From the top: lobby, first floor, atrium.' },
   air_exam: { who: 'meera', text: "I can see you on the hall camera. There's an exam on. I mean it. They sat down at nine and nobody ever told them to stop writing. The keys are on the front table. No running, no shooting. Just walk." },
   air_keys: { who: 'ananya', text: "Got them. ... The table's empty. Where's the invigilator?" },
+  air_keys2: { who: 'ananya', text: "Got them. ... His chair has never been pulled back. He never sat down. Not once." },
   air_sheet: { who: 'infected', text: 'Sir... one extra sheet, sir...' },
   air_hand: { who: 'rahul', text: 'One of them has a hand up.' },
   air_give: { who: 'ananya', text: 'Then give them a sheet. ... Rahul. Give them a sheet.' },

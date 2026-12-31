@@ -12,7 +12,7 @@ import type { World } from '../../src/sim/World';
 import type { Zombie } from '../../src/sim/actors';
 
 interface Opts { skill: number; god?: boolean; maxTime: number; until?: string; /** which option to vote for */ choice?: number; /** watch the cutscenes to the end */ watch?: boolean }
-const STORY = /^(fuel|generator|id_card|sample|centrifuge|breaker|av_desk|store|battery|fit|block|booth|hand_bell)/;
+const STORY = /^(fuel|generator|id_card|sample|centrifuge|breaker|av_desk|store|battery|fit|block|booth|hand_bell|mrd_keys|sheet\d)/;
 
 const _o = new THREE.Vector3(), _d = new THREE.Vector3();
 

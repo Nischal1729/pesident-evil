@@ -357,7 +357,8 @@ export class LayeredNav {
       if (ni < 0 || nj < 0 || ni >= this.w || nj >= this.h) continue;
       const m = this.nodeInCell(nj * this.w + ni, y);
       if (m < 0) continue;
-      const dd = Math.abs(g.nodeY[m] - y) + (d >= 4 ? 0.4 : 0);
+      // the closest one: the next cell but one may lie behind the wall this body leans against
+      const dd = Math.abs(g.nodeY[m] - y) + Math.hypot(g.nodeX[m] - x, g.nodeZ[m] - z) * 0.7;
       if (dd < bd) { bd = dd; best = m; }
     }
     return best;

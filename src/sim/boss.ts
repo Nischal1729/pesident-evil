@@ -167,7 +167,7 @@ export class Boss {
     if (!b) {
       this.nextT -= dt;
       const calm = w.players.every((p) => !p.alive || w.inSafeZone(p.pos.x, p.pos.y, p.pos.z));
-      if (this.nextT <= 0 && !calm) this.appear();
+      if (this.nextT <= 0 && !calm && !w.hush) this.appear();
       return;
     }
     this.presentT += dt;
