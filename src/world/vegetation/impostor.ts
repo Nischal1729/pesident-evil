@@ -5,17 +5,20 @@ import type { TreeLOD } from './treeGen';
 /**
  * Far-LOD impostors, baked at runtime from the lod0 meshes so silhouettes and colours match exactly.
  *
- * Every tree variant is rendered from FRAMES azimuths into one 2048² atlas (128 px frames, 16×16 grid), as
+ * Every tree variant is rendered from FRAMES azimuths into one atlas (16×16 grid; 128 px frames, 192 px on high), as
  * albedo (sRGB, crown AO included) and object-space normals (alpha = leaf mask for translucency). The whole
  * atlas is rendered in one pass per target: each (variant, azimuth) is an instance rotated by −azimuth and
  * scaled into its grid cell under a single orthographic camera.
  *
  * At runtime the impostor is a camera-facing (Y-axis) quad that blends the two nearest azimuth frames and is lit
  * by the regular MeshStandardMaterial pipeline with the baked normals, so day/dusk/night lighting still applies.
+ * The instance buffers never change: the vertex shader fades each tree in beyond its LOD distance from uLodCam (the
+ * camera position the near-LOD pass used, trees.ts) and drops nearer ones, so thousands of trees cost no CPU time.
  */
-export const FRAMES = 8;
+export const FRAMES = 7;
 export const GRID = 16;
-const ATLAS = 2048;
+/** Tree variants that fit the atlas. */
+export const MAX_VARIANTS = Math.floor((GRID * GRID) / FRAMES);
 const PAD = 0.03;
 
 export interface ImpostorVariant { lod: TreeLOD }
@@ -74,7 +77,7 @@ export function impostorQuads(variants: ImpostorVariant[]): ImpostorQuad[] {
   });
 }
 
-export function bakeImpostors(renderer: THREE.WebGLRenderer, variants: ImpostorVariant[], leafTex: THREE.Texture, barkTex: THREE.Texture): BakedImpostors {
+export function bakeImpostors(renderer: THREE.WebGLRenderer, variants: ImpostorVariant[], leafTex: THREE.Texture, barkTex: THREE.Texture, size: number): BakedImpostors {
   const quads = impostorQuads(variants);
   const scene = new THREE.Scene();
   const mk = (map: THREE.Texture, bark: boolean) => new THREE.ShaderMaterial({
@@ -108,8 +111,8 @@ export function bakeImpostors(renderer: THREE.WebGLRenderer, variants: ImpostorV
   cam.lookAt(0, 0, 0);
   cam.updateMatrixWorld();
   const opts = { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, type: THREE.UnsignedByteType } as const;
-  const rtA = new THREE.WebGLRenderTarget(ATLAS, ATLAS, { ...opts, colorSpace: THREE.SRGBColorSpace });
-  const rtN = new THREE.WebGLRenderTarget(ATLAS, ATLAS, { ...opts });
+  const rtA = new THREE.WebGLRenderTarget(size, size, { ...opts, colorSpace: THREE.SRGBColorSpace });
+  const rtN = new THREE.WebGLRenderTarget(size, size, { ...opts });
   rtA.texture.anisotropy = 4;
   const prevRT = renderer.getRenderTarget();
   const prevClear = renderer.getClearColor(new THREE.Color());
@@ -140,14 +143,19 @@ export function bakeImpostors(renderer: THREE.WebGLRenderer, variants: ImpostorV
 }
 
 /** Impostor material: MeshStandardMaterial with a billboard vertex stage and two-frame atlas sampling. */
-export function impostorMaterial(albedo: THREE.Texture, normal: THREE.Texture): THREE.MeshStandardMaterial {
+/** Shared with trees.ts: camera position of the last LOD pass, and the impostor start distance (before the size factor). */
+export const impostorLod = { uLodCam: { value: new THREE.Vector3(1e9, 0, 0) }, uLodR: { value: 100 } };
+
+export function impostorMaterial(albedo: THREE.Texture, normal: THREE.Texture, size: number): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ map: albedo, alphaTest: 0.5, roughness: 0.82, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
     injectWorldLighting(shader);
     shader.uniforms.uImpNormal = { value: normal };
+    Object.assign(shader.uniforms, impostorLod);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-attribute vec4 aImp; attribute float aFade;
+attribute vec4 aImp; attribute vec2 aLod; // quad w, h, y0, variant; LOD size factor, height of the crown centre
+uniform vec3 uLodCam; uniform float uLodR;
 varying vec2 vImpUv0; varying vec2 vImpUv1; varying float vImpBlend; varying float vFadeI; varying vec2 vImpRot;`)
       .replace('#include <begin_vertex>', /* glsl */ `
 vec3 ip = instanceMatrix[3].xyz;
@@ -171,9 +179,10 @@ vImpUv0 = (vec2(mod(i0, ${GRID.toFixed(1)}), floor(i0 / ${GRID.toFixed(1)})) + q
 vImpUv1 = (vec2(mod(i1, ${GRID.toFixed(1)}), floor(i1 / ${GRID.toFixed(1)})) + qd) / ${GRID.toFixed(1)};
 vec3 right = vec3(dw.y, 0.0, -dw.x);
 vec3 transformed = ip + right * (position.x * aImp.x * isx) + vec3(0.0, (aImp.z + position.y * aImp.y) * isy, 0.0);
-vFadeI = aFade;
+float lr = uLodR * aLod.x, lt = clamp((distance(ip + vec3(0.0, aLod.y, 0.0), uLodCam) - lr * 0.96) / (lr * 0.08), 0.0, 1.0);
+vFadeI = -1.0 - floor((1.0 - lt) * 64.0 + 0.5) / 64.0;
 vImpRot = vec2(cr, sr);`)
-      .replace('#include <project_vertex>', 'vec4 mvPosition = viewMatrix * vec4( transformed, 1.0 );\ngl_Position = projectionMatrix * mvPosition;')
+      .replace('#include <project_vertex>', 'vec4 mvPosition = viewMatrix * vec4( transformed, 1.0 );\ngl_Position = projectionMatrix * mvPosition;\nif (lt <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);')
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4( transformed, 1.0 );');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -182,7 +191,7 @@ varying vec2 vImpUv0; varying vec2 vImpUv1; varying float vImpBlend; varying flo
 float impIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`)
       .replace('#include <map_fragment>', /* glsl */ `
 vec4 sampledDiffuseColor = mix( texture2D( map, vImpUv0 ), texture2D( map, vImpUv1 ), vImpBlend );
-{ vec2 dx = dFdx( vImpUv0 * ${ATLAS.toFixed(1)} ), dy = dFdy( vImpUv0 * ${ATLAS.toFixed(1)} );
+{ vec2 dx = dFdx( vImpUv0 * ${size.toFixed(1)} ), dy = dFdy( vImpUv0 * ${size.toFixed(1)} );
   float lod = 0.5 * log2( max( dot( dx, dx ), dot( dy, dy ) ) );
   sampledDiffuseColor.a *= 1.0 + max( lod, 0.0 ) * 0.25; }
 diffuseColor *= sampledDiffuseColor;`)
@@ -196,6 +205,6 @@ diffuseColor *= sampledDiffuseColor;`)
   normal = normalize( ( viewMatrix * vec4( nW, 0.0 ) ).xyz );
   vegTransMask = nS.a; }`);
   };
-  mat.customProgramCacheKey = () => 'veg_impostor';
+  mat.customProgramCacheKey = () => `veg_impostor2_${size}`;
   return mat;
 }

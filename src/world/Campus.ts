@@ -611,11 +611,14 @@ export class CampusBuilder {
    * Tree: collision is always added (identical sim / nav at every quality level); only the visual instance is
    * thinned by `quality.treeDensity` (deterministic).
    */
-  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true): void {
+  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true): void { // collision and thinning follow `sp`
     if (collide) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree');
     const keep = sp === 'palm' || sp === 'cloud' || sp === 'frangipani' || sp === 'sapling' || sp === 'maroon' || sp === 'ficus';
     if (!keep && hash2(x * 3.1, z * 2.7) > this.quality.treeDensity) return; // visual thinning only
-    this.trees.add(sp, x, z, scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z));
+    // the drawn species adds variety the layout does not name: neem among the copperpods, champa on the lawn, royal palms
+    const h = hash2(z * 1.9, x * 5.3);
+    const look: TreeSpecies = sp === 'copperpod' && h < 0.5 ? 'neem' : sp === 'rain' && h < 0.14 ? 'neem' : sp === 'sapling' && h < 0.4 ? 'champa' : sp === 'palm' && h < 0.3 ? 'royalpalm' : sp;
+    this.trees.add(look, x, z, look === 'champa' ? scale * 1.1 : scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z));
   }
 
   /** Square soil pit with a thin concrete edge under a lawn tree (drawn just above the turf). */

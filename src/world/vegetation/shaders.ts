@@ -101,11 +101,21 @@ export function patchVegetation(mat: THREE.MeshStandardMaterial | THREE.MeshDept
         fs = fs.replace('#include <lights_physical_pars_fragment>', /* glsl */ `#include <lights_physical_pars_fragment>
 float vegTransMask = 1.0;
 void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
+  vec3 spec0 = reflectedLight.directSpecular;
   RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-  float back = pow( saturate( dot( geometryViewDir, - directLight.direction ) ), 4.0 );
-  float thru = saturate( dot( - geometryNormal, directLight.direction ) );
-  reflectedLight.directDiffuse += directLight.color * material.diffuseColor * ( uLeafTrans * vegTransMask ) * ( back * 0.6 + thru * 0.3 );
+  // crown normals are not blade normals: a full highlight would light whole cards at grazing angles
+  reflectedLight.directSpecular = spec0 + ( reflectedLight.directSpecular - spec0 ) * 0.22;
+  // light coming through the blade: yellower than the reflected light, strongest looking toward the lamp or the sun
+  float back = pow( saturate( dot( geometryViewDir, - directLight.direction ) ), 3.0 );
+  float thru = saturate( dot( - geometryNormal, directLight.direction ) * 0.75 + 0.25 );
+  reflectedLight.directDiffuse += directLight.color * material.diffuseColor * vec3( 1.3, 1.45, 0.5 ) * ( uLeafTrans * vegTransMask ) * ( back * 0.42 + thru * 0.4 );
 }
+void RE_IndirectDiffuse_Leaf( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
+  // sky light through the blades: greens the shaded side instead of leaving it sky blue
+  RE_IndirectDiffuse_Physical( irradiance * mix( vec3( 1.0 ), vec3( 1.16, 1.24, 0.62 ), vegTransMask ), geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+}
+#undef RE_IndirectDiffuse
+#define RE_IndirectDiffuse RE_IndirectDiffuse_Leaf
 #undef RE_Direct
 #define RE_Direct RE_Direct_Leaf`);
       }
