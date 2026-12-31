@@ -75,7 +75,7 @@ function shell(kit: WorldKit, g: GroupKit): void {
   // the relief's wall, and the blue-grey wall of the block behind it towards the south
   kit.box('white', xR + 0.05, (L1 + TOP) / 2, (S(xR) - 109.4) / 2, 0.3, TOP - L1, -109.4 - S(xR), 0, IVORY, 0.5);
   kit.segBox('white', [xR, ZB - 0.15], [fx(ZB) + 0.1, ZB - 0.15], L1, TOP, 0.3, SLATE, 0, 0, 0.5);
-  g.seg('stone', [xR + 0.7, ZB + 0.02], [fx(ZB) - 0.1, ZB + 0.02], Y, Y + 0.2, 0.05, BASE);
+  kit.segBox('stone', [xR + 0.7, ZB + 0.02], [fx(ZB) - 0.1, ZB + 0.02], Y, Y + 0.2, 0.05, BASE, 0, 0, 0.5);
   C.addPolygon([[xR, S(xR)], [80, S(80)], [fx(ZB), ZB], [xR, ZB]], TOP - L1, 'concrete', 'wall', L1);
   // west side: clear glass to the plaza as far as the stair core, a wall in front of the core
   const zw = S(xW) + 0.1, n = 4;
@@ -89,7 +89,7 @@ function shell(kit: WorldKit, g: GroupKit): void {
   C.addPolygon(rect(59, -107.6, 59.2, H.back), TOP - L1, 'concrete', 'wall', L1);
   // two glass showcases between the stair and the screen
   for (const x of [63.6, 65.3]) {
-    g.box('white', x, Y + 0.3, -104.1, 1.2, 0.6, 0.6, 0, col('#d9d6cd')); g.box('wood', x, Y + 0.62, -104.1, 1.24, 0.05, 0.64, 0, BROWN); g.box('metal', x, Y + 1.26, -104.1, 1.24, 0.03, 0.64, 0, FACE.FRAME);
+    g.box('paint', x, Y + 0.3, -104.1, 1.2, 0.6, 0.6, 0, col('#d9d6cd')); g.box('wood', x, Y + 0.62, -104.1, 1.24, 0.05, 0.64, 0, BROWN); g.box('metal', x, Y + 1.26, -104.1, 1.24, 0.03, 0.64, 0, FACE.FRAME);
     for (const [a, b] of [[[x - 0.6, -104.4], [x + 0.6, -104.4]], [[x + 0.6, -103.8], [x - 0.6, -103.8]], [[x + 0.6, -104.4], [x + 0.6, -103.8]], [[x - 0.6, -103.8], [x - 0.6, -104.4]]] as [V2, V2][]) g.pane(a, b, Y + 0.64, Y + 1.25);
     g.box('metal', x - 0.25, Y + 0.76, -104.1, 0.18, 0.22, 0.12, 0.3, col('#b9954a')); g.box('paint', x + 0.25, Y + 0.72, -104.1, 0.3, 0.14, 0.24, -0.2, col('#7c2f2a'));
     C.addPolygon(rect(x - 0.6, -104.4, x + 0.6, -103.8), 1.3, 'metal', 'prop', Y);
@@ -111,7 +111,7 @@ function front(kit: WorldKit, g: GroupKit): void {
 /** Broad stair along the plaza side, dark cheeks, up to a shut door. It is barricaded (dressing/gjb.ts): nobody gets up there. */
 function stair(kit: WorldKit, g: GroupKit): void {
   const { x0, x1, foot, head } = STAIR, up = 2.72, y1 = Y + up, xm = (x0 + x1) / 2, n = 16;
-  for (let i = 0; i < n; i++) { const z = foot + ((head - foot) * i) / n, y = Y + (up * (i + 1)) / n; g.box('polished', xm, (Y + y) / 2, z + (head - foot) / n / 2, x1 - x0, y - Y, (head - foot) / n, 0, i % 2 ? MARBLE : col('#a19d95'), 0.5); }
+  for (let i = 0; i < n; i++) { const z = foot + ((head - foot) * i) / n, y = Y + (up * (i + 1)) / n; kit.box('polished', xm, (Y + y) / 2, z + (head - foot) / n / 2, x1 - x0, y - Y, (head - foot) / n, 0, i % 2 ? MARBLE : col('#a19d95'), 0.5); }
   for (const x of [x0 + 0.08, x1 + 0.06]) kit.buf('white', x, foot).beam([x, Y + 0.42, foot - 0.1], [x, y1 + 0.42, head], 0.16, 0.95, DARKST);
   g.b('metal').beam([x1 + 0.06, Y + 1.12, foot], [x1 + 0.06, y1 + 1.12, head], 0.06, 0.06, FACE.FRAME);
   kit.box('white', x1 + 0.06, (Y + y1 + 0.9) / 2, (head + H.screen) / 2, 0.16, up + 0.9, H.screen - head, 0, DARKST);
@@ -135,7 +135,7 @@ function readingRoom(kit: WorldKit, g: GroupKit): void {
   wall(x0, 71.4, col('#a85a50')); wall(71.4, fx(z1), SLATE);
   for (let k = 0; k < 12; k++) { const u = 66.4 + (k % 4) * 0.42 + (k > 5 ? 0.21 : 0), v = y + 2.0 + Math.floor(k / 4) * 0.42; g.b('paint').beam([u - 0.13, v - 0.13, z1 - 0.14], [u + 0.13, v + 0.13, z1 - 0.14], 0.03, 0.36, col('#8d463e')); }
   g.box('paint', 64.6, y + 2.1, z1 - 0.15, 1.7, 0.95, 0.06, 0, col('#17181b')); // screen on the wall
-  g.box('wood', 66.4, y + 0.56, z0 + 1.0, 6.4, 1.12, 0.6, 0, col('#5e4133'), 0.5); g.box('polished', 66.4, y + 1.14, z0 + 1.0, 6.5, 0.05, 0.7, 0, col('#2a2422'));
+  g.box('wood', 66.4, y + 0.56, z0 + 1.0, 6.4, 1.12, 0.6, 0, col('#5e4133'), 0.5); kit.box('polished', 66.4, y + 1.14, z0 + 1.0, 6.5, 0.05, 0.7, 0, col('#2a2422'));
   for (const [x, z] of [[72.2, zm + 0.5], [75.0, zm + 0.5], [77.8, zm + 0.5]] as V2[]) {
     g.box('wood', x, y + 0.74, z, 1.7, 0.05, 0.85, 0, col('#a9763f'), 0.5);
     for (const a of [-0.76, 0.76]) for (const b of [-0.34, 0.34]) g.box('wood', x + a, y + 0.36, z + b, 0.06, 0.72, 0.06, 0, col('#8a5c30'));
@@ -176,7 +176,7 @@ function relief(g: GroupKit, x: number, z0: number, z1: number): void {
   const rod = (a: P3, b: P3, w: number, c: THREE.Color) => M.beam(at(a), at(b), w, w, c);
   const lerp = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   // marble foot and the ground of raised lozenges
-  g.box('polished', x - 0.06, Y + 0.12, (z0 + z1) / 2, 0.14, 0.24, z1 - z0, 0, MARBLE);
+  g.kit.box('polished', x - 0.06, Y + 0.12, (z0 + z1) / 2, 0.14, 0.24, z1 - z0, 0, MARBLE);
   const loz = col('#d2c6a8');
   for (let i = 0; i < 90; i++) {
     const u = 0.25 + hash2(i * 3.1, 1.3) * 5.5, v = 0.6 + hash2(i * 1.7, 8.1) * 4.6, h = 0.09 + hash2(i, 4.4) * 0.05, e = at([u, v, 0.008]);
