@@ -258,7 +258,9 @@ function liftGeometry(g: THREE.BufferGeometry, f: (x: number, z: number) => numb
       const a = out[i], b = out[i + 1], c = out[i + 2];
       const lo = Math.min(lift[a], lift[b], lift[c]), hi = Math.max(lift[a], lift[b], lift[c]);
       if (hi > 0) moved = true;
-      if (hi - lo <= 0.3) tri.push(a, b, c);
+      // (a long triangle on a gentle slope also spans more than that: only a steep one crosses a step)
+      const run = Math.max(Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 2] - P[b * 3 + 2]), Math.hypot(P[b * 3] - P[c * 3], P[b * 3 + 2] - P[c * 3 + 2]), Math.hypot(P[c * 3] - P[a * 3], P[c * 3 + 2] - P[a * 3 + 2]));
+      if (hi - lo <= 0.3 || hi - lo < run * 0.8) tri.push(a, b, c);
     }
     newGroups.push({ start: s0, count: tri.length - s0, materialIndex: r.materialIndex });
   }

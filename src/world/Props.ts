@@ -1415,7 +1415,7 @@ class Dresser {
       });
     }
     // college buses standing along the BE block's east side and at the head of the link road, nose south (2025/2026 walks)
-    for (const [x, z, yo] of [[-3.7, -125.6, 0], [-4.1, -138.2, 0.02], [-4.6, -190.5, 0]] as [number, number, number][]) this.place('college_bus', x, z, yawTo(0.04, 1) + yo, { margin: 0.1, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
+    for (const [x, z, yo] of [[-3.3, -125.6, 0], [-4.1, -138.2, 0.02], [-6.95, -188, 0.02], [-21.2, -203.3, Math.PI / 2 + 0.022], [36, -204.6, -Math.PI / 2 - 0.42], [41, -198.9, -Math.PI / 2 - 0.42]] as [number, number, number][]) this.place('college_bus', x, z, yawTo(0.04, 1) + yo, { margin: 0.1, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
     // parallel-parked / abandoned cars along the kerbs near the two blocks (never both sides at once)
     let n = 0;
     ROADS.forEach((rd, ri) => {

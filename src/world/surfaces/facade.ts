@@ -80,10 +80,10 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   // GJBC NW library tower: white plaster, punched strip windows, granite plinth
   library: S({ wall: C('#dddad1'), band: C('#e8e5de'), frame: C('#2f3a44'), glass: C('#2f3b46'), bayW: 4.2, winW: 0.82, sill: 1.0, winH: 1.55, bandH: 0, mullions: 3, curtain: 0.14, topBand: 1.2, topColor: C('#dad7ce'), panel: [1.4, 4.2], baseH: 4.2, baseMode: 2, baseColor: C('#9c9c9a'), dirt: 0.5, reveal: 0.2, centre: 1 }),
   // MRD (2026): smooth light warm-grey render, large dark-framed glazing; windows only where mrdShell.ts puts strips
-  mrd: S({ wall: C('#dedbd5'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.42, reveal: 0.06, centre: 1 }),
+  mrd: S({ wall: C('#d9dce0'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.42, reveal: 0.06, centre: 1 }),
   // B-Block: cream render over a three-storey pink-grey stone base. The bays are geometry (beShell.ts): every window
   // strip is one bay whose window (white two-pane slider) fills it; everything else is plain wall
-  bblock: S({ wall: C('#ded1bd'), band: C('#d9ccb8'), frame: C('#cfccc4'), glass: C('#6f838f'), bayW: 2.35, winW: 1, sill: 1.26, winH: 1.45, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d8cab4'), baseH: 11.4, baseMode: 2, baseColor: C('#9a8c80'), glassRough: 0.05, glassMetal: 0.7, dirt: 0.5, reveal: 0.1, centre: 1 }),
+  bblock: S({ wall: C('#ded1bd'), band: C('#d9ccb8'), frame: C('#e9e8e3'), glass: C('#6f838f'), bayW: 2.35, winW: 1, sill: 1.26, winH: 1.45, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d8cab4'), baseH: 11.4, baseMode: 2, baseColor: C('#9d9187'), glassRough: 0.05, glassMetal: 0.7, dirt: 0.5, reveal: 0.1, centre: 1 }),
   // the top three storeys: tall windows with a transom, dark frames
   bblockTop: S({ wall: C('#ded1bd'), band: C('#d9ccb8'), frame: C('#4c5257'), glass: C('#7d93a0'), bayW: 2.35, winW: 1, sill: 0.84, winH: 2.44, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d8cab4'), glassRough: 0.05, glassMetal: 0.8, dirt: 0.45, reveal: 0.1, centre: 1 }),
   // B-Block entrance tower: buff stone panels, no windows (the small paired ones under the coping are geometry)
@@ -106,7 +106,7 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   hostel: S({ wall: C('#dcc8a2'), band: C('#a95c3b'), frame: C('#4a3f38'), glass: C('#2c3440'), bayW: 3.2, winW: 0.55, sill: 0.9, winH: 1.4, bandH: 0.9, topBand: 0.8, topColor: C('#a95c3b'), reveal: 0.18, centre: 1, ledge: 1 }),
   service: S({ wall: C('#dad9d3'), band: C('#e4e4e0'), frame: C('#3a3a3a'), glass: C('#2b3036'), bayW: 3.6, winW: 0.55, sill: 1.0, winH: 1.3, bandH: 0, topBand: 0.7, topColor: C('#9a9c9e'), reveal: 0.12, centre: 1 }),
   // MRD entrance block: frosted white glass curtain wall on a light grey grid, navy top cornice (key frames 0316 / 0332)
-  mrdHall: S({ wall: C('#b9af9e'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.7, reveal: 0.06, centre: 1 }),
+  mrdHall: S({ wall: C('#c9cccd'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.7, reveal: 0.06, centre: 1 }),
   house: S({ wall: C('#ffffff'), band: C('#e8e2d6'), frame: C('#51473f'), glass: C('#2a2f36'), bayW: 2.9, winW: 0.45, sill: 1.0, winH: 1.25, bandH: 0.25, topBand: 0.35, topColor: C('#ffffff'), reveal: 0.12, litChance: 0.5, centre: 1, ledge: 0.6 }),
 };
 
@@ -316,6 +316,7 @@ bool inWin = fx > x0 && fx < x1 && fy > sill && fy < sill + wh && !inTop && !par
 // ---- the opening under this fragment: origin o (m along the wall, m above the floor), size S, glazing grid ----
 vec2 q = vec2((fx - x0) * uBay.x, fy - sill), S = vec2((x1 - x0) * uBay.x, wh);
 float sp = S.x / (uMull + 1.0), spO = 0.0, ty = S.y * 0.76, fo = 0.045, fm = 0.024, rev = uFac2.x;
+if (uBase.y > 1.5) { ty = -1.0; fo = 0.075; fm = 0.05; } // BE block: two sliding panes in broad white frames, no transom (2026)
 bool sideF = true, glazed = false;
 vec3 frameCol = uFrame;
 float paneSeed = bayId;
@@ -331,15 +332,15 @@ if (inBase && uBase.y > 0.5) {
   } else {
     if (!inWin) {
       col = uBaseCol * mix(0.9, 1.06, tl);
-      // random slab lengths in 0.6 m courses; tone and hue change from slab to slab (grey-buff, pink-buff, a few brown)
-      float rw = floor(y / 0.6);
-      vec2 pj = vec2(x / 1.5 + fh2(vec2(rw, seed)), y / 0.6);
+      // random slab lengths in 0.76 m courses; tone and hue drift from slab to slab (mauve grey, pink, buff), hairline joints
+      float rw = floor(y / 0.76);
+      vec2 pj = vec2(x / 2.1 + fh2(vec2(rw, seed)), y / 0.76);
       float sl = fh2(floor(pj) + seed), cut = 0.3 + 0.4 * fract(sl * 7.3), px_ = fract(pj.x), hf = step(cut, px_) * step(0.35, sl);
-      float ex = min(min(px_, 1.0 - px_), sl > 0.35 ? abs(px_ - cut) : 1.0) * 1.5, ey = (0.5 - abs(fract(pj.y) - 0.5)) * 0.6;
+      float ex = min(min(px_, 1.0 - px_), sl > 0.35 ? abs(px_ - cut) : 1.0) * 2.1, ey = (0.5 - abs(fract(pj.y) - 0.5)) * 0.76;
       float ps = fh2(floor(pj) + vec2(hf * 17.0 + seed, 3.0)), pt = fh2(floor(pj) + vec2(hf * 11.0, seed + 9.0));
-      col *= 0.86 + 0.24 * ps;
-      col *= pt < 0.4 ? vec3(0.97, 1.0, 1.03) : pt < 0.82 ? vec3(1.05, 1.0, 0.96) : vec3(1.02, 0.94, 0.83);
-      col = mix(col, col * 0.66, max(sfLine(ex, 0.004, pxs.x), sfLine(ey, 0.004, pxs.y)));
+      col *= 0.91 + 0.16 * ps;
+      col *= pt < 0.45 ? vec3(0.98, 1.0, 1.01) : pt < 0.85 ? vec3(1.025, 0.998, 0.975) : vec3(1.02, 0.98, 0.9);
+      col = mix(col, col * 0.76, max(sfLine(ex, 0.004, pxs.x), sfLine(ey, 0.004, pxs.y)));
     }
   }
 }

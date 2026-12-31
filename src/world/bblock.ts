@@ -7,7 +7,7 @@ import { normalizeWinding } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { chairAt, paperAt } from './dressing/furniture';
 import { buildBEBridge } from './beShell';
-import { BE_FRAME, BE_LEVELS, BE_SHELL, BE_WING, bePt, type V2 } from './layout';
+import { BE_NORTH, BE_FRAME, BE_LEVELS, BE_SHELL, BE_WING, bePt, type V2 } from './layout';
 import { pottedPlant, quad3, type P3 } from './shapes';
 import type { SignUVs } from './signs';
 
@@ -175,19 +175,22 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
   // raised paved walkway along the rest of the east face (2021 tour be21_0180 / 0190 / 0194): 0.3 m granite kerb,
   // potted palms against the wall, white ventilation boxes, a red hose cabinet. No trees against the facade.
   {
-    const WH = 0.3, WD = -2.4;
+    const WH = BE_NORTH.walk.h, LG = BE_NORTH.walk.ledge, pink = col('#a58c80'), white = col('#d9d8d2'); void pink;
     const wb = kit.buf('granite', P(0, -1)[0], P(0, -1)[1]);
     const stoneB = kit.buf('stone', P(0, -1)[0], P(0, -1)[1]);
-    for (const [s0, s1] of [[BE_SHELL.s0 + 0.2, PL.s0], [PL.s1, BE_SHELL.s1 - 0.1]] as V2[]) {
-      hq(wb, s0, s1, WD, 0, WH, true, col('#a5a39d'), 0.5);
+    for (const [s0, s1] of [[BE_SHELL.s0, PL.s0], [PL.s1, BE_SHELL.s1 - 0.1]] as V2[]) {
+      // small pink pavers and a white drain ledge along the road (2026); round the north corner beNorth.ts goes on
+      const WD = s1 < 0 ? -BE_NORTH.walk.east : -3.1;
+      hq(kit.buf('white', P(s0, WD)[0], P(s0, WD)[1]), s0, s1, WD, WD + LG, WH + 0.012, true, white, 0.5); // the pavers: AREAS be_walk_*
+      for (let s = s0 + 1.4; s < s1; s += 3.1) bx(kit.buf('dark', P(s, WD)[0], P(s, WD)[1]), s, s + 0.16, WD - 0.012, WD, 0.02, WH - 0.05, col('#1b1a18'));
       { // inside the entrance recess, beside the plinth
         const a = s1 < 0 ? -TOWER.s : s0, b = s1 < 0 ? s1 : TOWER.s;
         hq(wb, a, b, 0, TOWER.d0, WH, true, col('#a5a39d'), 0.5);
         kit.collision.addPolygon(rect(a, b, 0, TOWER.d0), WH, 'concrete', 'be:walk');
       }
-      vqS(wb, WD, s0, s1, 0, WH, -1, col('#6f6d69'));
-      vqD(wb, s0, WD, 0, 0, WH, -1, col('#6f6d69'));
-      vqD(wb, s1, WD, 0, 0, WH, 1, col('#6f6d69'));
+      vqS(kit.buf('white', P(s0, WD)[0], P(s0, WD)[1]), WD, s0, s1, 0, WH + 0.012, -1, white);
+      vqD(wb, s0, WD, 0, 0, WH, -1, white);
+      vqD(wb, s1, WD, 0, 0, WH, 1, white);
       kit.collision.addPolygon(rect(s0, s1, WD, 0), WH, 'concrete', 'be:walk');
       const dir = s1 > 0 ? 1 : -1, start = dir > 0 ? s0 : s1;
       for (let k = 0; ; k++) {
@@ -195,7 +198,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
         if ((dir > 0 && s > s1 - 0.8) || (dir < 0 && s < s0 + 0.8)) break;
         const q = P(s, -0.45);
         if (k < (dir > 0 ? 2 : 1)) pottedPlant(kit, q[0], WH, q[1], 1.05); // (2026: a few pots by the entrance, none further along)
-        if (k % 6 === 4) { // ventilation box between the pots (the low white boxes with grilles)
+        if (dir > 0 && k % 6 === 4) { // ventilation box between the pots (the low white boxes with grilles)
           bx(stoneB, s - 0.7, s + 0.7, -1.75, -0.95, WH, WH + 0.5, col('#f1efea'), 0.5);
           bx(stoneB, s - 0.55, s + 0.55, -1.77, -1.74, WH + 0.1, WH + 0.35, col('#55585c'), 0.5);
           kit.collision.addPolygon(rect(s - 0.7, s + 0.7, -1.75, -0.95), WH + 0.5, 'concrete', 'prop', 0);
@@ -269,17 +272,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
     for (const sg of [-1, 1]) bx(sb, sg * (LOBBY.s - 0.4), sg * LOBBY.s, g0 - 0.3, g0 + 0.9, G, gTop, stone, 0.5);
   }
 
-  { // the pale yellow retaining wall across the head of the link road, brown sheet panels between its piers (3:50)
-    const a: V2 = [-27, -213.4], b: V2 = [22, -211.0], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, rot = Math.atan2(-uz, ux);
-    const yl = col('#d3cf9c'), wb = kit.buf('white', -2, -212), pn = kit.buf('metal', -2, -212);
-    wb.box((a[0] + b[0]) / 2, 2.0, (a[1] + b[1]) / 2, len, 4.0, 0.35, rot, yl, 0.5);
-    wb.box((a[0] + b[0]) / 2, 4.08, (a[1] + b[1]) / 2, len + 0.1, 0.22, 0.6, rot, col('#e9e6d8'), 0.5);
-    for (let u = 1.2; u < len - 4; u += 5.0) {
-      const c = u + 2.2, h = 2.1 + 0.5 * (u / len), x = a[0] + ux * c - uz * 0.19, z = a[1] + uz * c + ux * 0.19;
-      pn.box(x, h / 2 + 0.05, z, 4.4, h, 0.05, rot, col('#8d8069'), 0.5);
-      for (let k = 1; k < 4; k++) pn.box(x + ux * (k * 1.1 - 2.2), h / 2 + 0.05, z + uz * (k * 1.1 - 2.2), 0.05, h, 0.09, rot, col('#776b57'));
-    }
-    kit.collision.addSegment(a, b, 0.4, 4.2, 'concrete', 'wall');
+  {
     // litter bins by the kerb
     for (const [x, z, c] of [[0.35, -171.2, '#2c5a42'], [0.4, -172.1, '#2c5a42'], [0.5, -173.2, '#c9a61f']] as [number, number, string][]) {
       kit.box('paint', x, 0.5, z, 0.58, 0.95, 0.58, 0.1, col(c)); kit.box('paint', x, 1.0, z, 0.66, 0.08, 0.66, 0.1, col(c).multiplyScalar(0.8));

@@ -38,10 +38,16 @@ export class Director {
   /** Quiet for a while whatever happens (after an objective). */
   relax(seconds: number): void { if (this.phase !== 'off') { this.phase = 'relax'; this.phaseT = seconds; } }
 
+  /**
+   * How many may hunt the team at once: `solo` for one player, a third more for each further one. The quality setting's
+   * limit (maxZombies) only cuts it on the weakest machines, so the game is as hard at every setting.
+   */
+  crowd(solo: number): number { return Math.min(this.w.opts.maxZombies, Math.round(solo * (1 + 0.33 * (this.w.players.length - 1)))); }
+
   hurt(amount: number): void { this.intensity = Math.min(1, this.intensity + amount / 130); }
 
   horde(n: number, at: THREE.Vector3 | null, o: Partial<HordeOrder> = {}): HordeOrder {
-    const h: HordeOrder = { left: n, every: 0.35, t: 0.4, at: at ? at.clone() : null, max: this.w.opts.maxZombies, ...o };
+    const h: HordeOrder = { left: n, every: 0.35, t: 0.4, at: at ? at.clone() : null, max: this.w.mode === 'campaign' ? this.crowd(34) : this.w.opts.maxZombies, ...o };
     this.orders.push(h);
     return h;
   }

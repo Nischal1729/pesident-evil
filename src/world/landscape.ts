@@ -49,8 +49,10 @@ export function cycad(kit: WorldKit, x: number, y: number, z: number, scale = 1,
  */
 export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number, y1: number, thick: number, dye?: THREE.Color): void {
   const tint = (dye?.clone() ?? col('#ffffff')).multiplyScalar(0.92 + hash2(a[0], a[1]) * 0.12);
-  kit.segBox(key, a, b, y0, y1 - 0.06, thick * 0.8, tint, 0, 0.02, 0.5);
-  kit.segBox(key, a, b, y1 - 0.12, y1 + 0.04, thick * 0.6, tint, 0, -0.3, 0.5);
+  // the core is only the shade between the leaves (a dyed hedge is a clipped block and keeps its colour)
+  const core: DetailKey = dye ? key : 'hedge', shade = dye ? tint : tint.multiply(key === 'lime' ? col('#8f9a4c') : col('#6d7d5c'));
+  kit.segBox(core, a, b, y0, y1 - 0.06, thick * 0.8, shade, 0, dye ? 0.02 : -0.06, 0.5);
+  kit.segBox(core, a, b, y1 - 0.12, y1 + 0.04, thick * 0.6, shade, 0, -0.3, 0.5);
   const set = kit.instSet('hedgeFluff', () => ({ geo: hedgeCardGeometry(), mat: foliageMaterial('hedge'), cast: false, colored: true }));
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (L < 0.05) return;
@@ -86,6 +88,13 @@ export function hedgeBox(kit: WorldKit, key: DetailKey, a: V2, b: V2, y0: number
         const o = side * (thick * 0.42 + (dye ? 0 : 0.06) + r() * 0.08);
         card(a[0] + dx * t - dz * o, y, a[1] + dz * t + dx * o, -dz * side, 0.55, dx * side, (0.5 + r() * 0.18) * fluff);
       }
+    }
+  }
+  const er = Math.max(1, Math.round(thick / 0.34));
+  for (const [p, s] of [[a, -1], [b, 1]] as [V2, number][]) { // the two ends
+    for (let i = 0; i < er; i++) for (let k = 0; k < vr; k++) {
+      const o = ((i + 0.5) / er - 0.5) * thick * 0.85 + (r() - 0.5) * 0.08, y = y0 + ((k + 0.65) / vr) * (y1 - y0) + (r() - 0.5) * 0.08, e = s * (0.02 + r() * 0.06);
+      card(p[0] + dx * e - dz * o, y, p[1] + dz * e + dx * o, dx * s, 0.55, dz * s, (0.46 + r() * 0.16) * fluff);
     }
   }
 }

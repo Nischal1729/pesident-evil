@@ -32,6 +32,7 @@ import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
 import { buildGBlock } from './gblock';
 import { buildSouthHall } from './gjb/southhall';
+import { buildBENorth } from './beNorth';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
 
@@ -172,7 +173,9 @@ export class CampusBuilder {
     const off = (m: THREE.Material, f: number) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
     const grassMat = off(groundMaterial('lawn'), -2);
     const concMat = off(groundMaterial('slab'), -2);
+    const concOver = off(groundMaterial('slab', { color: new THREE.Color(1.22, 1.13, 0.99), bare: 0.85 }), -6); // poured over the road: sandy, unwashed
     const paver2 = off(groundMaterial('interlock', { color: 0xf2e6d6 }), -2);
+    const pinkMat = off(groundMaterial('interlock', { color: new THREE.Color(1.75, 1.5, 1.42) }), -2); // small pinkish pavers, dusty
     const blockMat = off(groundMaterial('interlock', { color: new THREE.Color(1.5, 1.72, 1.98) }), -4); // grey concrete blocks
     const barcodeMat = off(groundMaterial('plaza'), -3);
     const greyMat = off(groundMaterial('grey'), -3);
@@ -186,15 +189,19 @@ export class CampusBuilder {
       if (a.id && pathIds.has(a.id)) continue;
       switch (a.kind) {
         case 'lawn': get('lawn', grassMat).flatPoly(a.poly, a.y ?? 0.045, undefined, 3.5); this.lawnPolys.push(a.poly); break;
-        case 'concrete': get('conc', concMat).flatPoly(a.poly, 0.04, undefined, 4); break;
+        case 'concrete':
+          if (a.over) get('concOver', concOver).flatPoly(a.poly, 0.075, undefined, 4);
+          else get('conc', concMat).flatPoly(a.poly, 0.04, undefined, 4);
+          break;
         case 'granite': this.kit.buf('polished', polyCentroid(a.poly)[0], polyCentroid(a.poly)[1]).flatPoly(a.poly, 0.045, col('#aeafab'), 2); break;
         case 'plaza': get('barcode', barcodeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'greypaver': get('grey', greyMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
         case 'soil': get('soil', dugMat).flatPoly(a.poly, 0.04, undefined, 4); break;
+        case 'pinkpaver': get('pink', pinkMat).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
-        default: get('paver', paver2).flatPoly(a.poly, 0.04, undefined, 2.2); break;
+        default: get('paver', paver2).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
       }
     }
     // pedestrian paths: pavers laid across the path (u along)
@@ -238,19 +245,21 @@ export class CampusBuilder {
     asphaltMat.polygonOffset = true; asphaltMat.polygonOffsetFactor = -4; asphaltMat.polygonOffsetUnits = -4;
     const asphalt = new Chunked({}, 256);
     const strips: V2[][] = [];
-    for (const r of ROADS) {
+    ROADS.forEach((r, ri) => {
       const c = polyCentroid(r.pts);
       // 'paver' roads run over an area's paving: only their outline counts
-      const strip = addStrip(r.kind === 'paver' ? new GeoBuffer() : asphalt.get('road', c[0], c[1]), r.pts, r.width, 0.06, r.width, true);
+      const strip = addStrip(r.kind === 'paver' ? new GeoBuffer() : asphalt.get('road', c[0], c[1]), r.pts, r.width, 0.058 + ri * 0.0004, r.width, true); // where two meet, the later one lies on top
       strips.push(strip);
       this.roadPolys.push(strip);
-    }
+    });
     // gate apron outside: from the opening between the gate house and the guard room, along the mural walkway's kerb,
     // out to the ORR service road (the curved planter and the low gate building stand on its north part, gate.ts)
     const aprons: V2[][] = [
       [[GX, -133.6], [GX, -123.95], [170, -123.95], [186, -124.4], [196.5, -124.7], [205, -121.85], [212.7, -121.72], [216.2, -119.6], [216.2, -128.6], [196, -139.2], [184, -145.5], [181.5, -141.5], [178.2, -139], [170, -133.6]],
     ];
-    for (const ap of aprons) { asphalt.get('road', ap[0][0], ap[0][1]).flatPoly(ap, 0.061, undefined, 6); strips.push(ap); this.roadPolys.push(ap); }
+    // the drive behind BE runs from its drain ledge to the strip at the retaining wall's foot, wider than the loop road
+    aprons.push([[-6, -201.9], [-6, -210.3], [-17, -208.7], [-37.5, -205.3], [-50, -204], [-50, -199.5], [-12.4, -201.8]]);
+    for (const ap of aprons) { asphalt.get('road', ap[0][0], ap[0][1]).flatPoly(ap, 0.066, undefined, 6); strips.push(ap); this.roadPolys.push(ap); }
     // kerbs: alternating black & white 0.5 m blocks (textured strip), broken where another road crosses
     const inOther = (x: number, z: number, self: number) => strips.some((s, i) => i !== self && pointInPoly(x, z, s));
     ROADS.forEach((r, ri) => {
@@ -437,6 +446,7 @@ export class CampusBuilder {
     buildFBlock(shell, this.signs);
     buildGBlock(shell, this.signs);
     buildSouthHall(shell);
+    buildBENorth(shell);
     buildBackGate(shell, this.signs);
     buildHostel(shell, this.signs);
     buildSouthBlocks(shell, this.signs);

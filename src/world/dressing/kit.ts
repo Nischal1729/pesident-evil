@@ -68,7 +68,7 @@ function plain(src: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometr
   return g;
 }
 
-/** Atlas material: vertex or instance colour multiplies only where the albedo alpha (paint mask) is set. */
+/** Atlas material: vertex or instance colour multiplies only where the albedo alpha (paint mask) is set; vertex alpha 0 (PutOpts.repaint) recolours all of it by its lightness. */
 function atlasMaterial(src: THREE.MeshStandardMaterial, name: string, aniso: number): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     map: src.map, normalMap: src.normalMap, aoMap: src.aoMap, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap,
@@ -79,11 +79,11 @@ function atlasMaterial(src: THREE.MeshStandardMaterial, name: string, aniso: num
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <color_fragment>',
-      '#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
+      '#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n#endif\n#if defined( USE_COLOR_ALPHA )\n\tdiffuseColor.rgb = mix( vColor.rgb * dot( sampledDiffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), diffuseColor.rgb, vColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
     );
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => 'kit_atlas_v1';
+  m.customProgramCacheKey = () => 'kit_atlas_v2';
   return m;
 }
 
@@ -179,6 +179,8 @@ export function sharedMaterials(assets: Assets): Promise<SharedMats> {
 export type SolidSpec = 'box' | 'round' | { w?: number; l?: number; h?: number; pad?: number; round?: boolean; surface?: SurfaceKind } | false;
 export interface PutOpts {
   y?: number; pitch?: number; roll?: number; scale?: number; color?: THREE.ColorRepresentation;
+  /** `color` replaces the item's own colours, legs and all, instead of tinting its painted parts */
+  repaint?: boolean;
   /** collision; the default comes from SOLID */
   solid?: SolidSpec;
   /** drawn far away and casting shadows (default from the size) */
@@ -313,6 +315,7 @@ export class SetDresser {
     const m = this.matrix(x, y, z, yaw, o.pitch ?? 0, o.roll ?? 0, s, o.tilt ?? true).clone();
     const nm = _nm.getNormalMatrix(m).clone();
     const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
+    if (o.repaint) c[3] = 0;
     const cell = this.cell(big ? 'big' : 'small', x, y, z);
     const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3) => { for (const p of parts) this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name).add(p.geo, mm, nn, c); };
     // gas cylinders can go up, so each one is its own object (render/TrickView.ts)

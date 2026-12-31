@@ -245,7 +245,7 @@ function pool(kit: WorldKit): void {
   for (const [a, b] of [[[x0, z0], [x1, z0]], [[x0, z1], [x1, z1]], [[x1, z0], [x1, z1]]] as [V2, V2][]) kit.segBox('polished', a, b, 0, y, 0.34, black, 0, 0.17, 0.5);
   // the end towards the road stands clear of the falling garden: the rim over a longer lower wall (tour 4:01)
   kit.segBox('polished', [x0, z0], [x0, z1], 0, y, 0.34, black, 0, 0.17, 0.5);
-  kit.segBox('polished', [x0 - 0.42, z0 - 1.1], [x0 - 0.42, z1 + 0.9], 0, H - 0.72, 0.34, col('#33363a'), 0, 0, 0.5);
+  kit.segBox('polished', [x0 - 0.42, z0 - 1.1], [x0 - 0.42, z1 + 0.9], 0, H - 0.34, 0.34, col('#33363a'), 0, 0, 0.5);
   kit.segBox('flamed', [x0 - 0.1, z0 + 0.3], [x0 - 0.1, z1 - 0.5], y, y + 0.05, 0.62, col('#8b8f8c'), 0, 0, 1);
   kit.box('polished', (x0 + x1) / 2, H - 0.3, (z0 + z1) / 2, x1 - x0, 0.1, z1 - z0, 0, col('#141516'));
   kit.box('polished', x1 - 1.7, H + 0.02, (z0 + z1) / 2 + 0.6, 0.5, 0.36, 4.6, 0, black, 0.5); // the slab standing in the water
@@ -253,7 +253,7 @@ function pool(kit: WorldKit): void {
   water.position.set((x0 + x1) / 2, H + 0.05, (z0 + z1) / 2);
   water.receiveShadow = true; water.userData.noTerrain = true; water.name = 'plaza:pool'; water.matrixAutoUpdate = false; water.updateMatrix();
   kit.group.add(water);
-  C.addPolygon(rect(x0 - 0.17, z0 - 0.17, x1 + 0.17, z1 + 0.17), y, 'concrete', 'fountain'); C.addPolygon(rect(x0 - 0.59, z0 - 1.1, x0 - 0.17, z1 + 0.9), H - 0.72, 'concrete', 'wall');
+  C.addPolygon(rect(x0 - 0.17, z0 - 0.17, x1 + 0.17, z1 + 0.17), y, 'concrete', 'fountain'); C.addPolygon(rect(x0 - 0.59, z0 - 1.1, x0 - 0.17, z1 + 0.9), H - 0.34, 'concrete', 'wall');
 }
 
 // ------------------------------------------------------------------------------------------------ beds (authored on flat ground)
@@ -270,10 +270,10 @@ function beds(kit: WorldKit): void {
 
   // long low granite bench along the plaza's west side, frangipani and big leaves behind it
   { const x = 102.75; kit.box('flamed', x, 0.23, -145.9, 0.95, 0.46, 10.6, 0, col('#a5aaa5'), 1); kit.box('flamed', x, 0.475, -145.9, 1.02, 0.05, 10.66, 0, col('#b5b9b3'), 1); C.addPolygon(rect(x - 0.48, -151.2, x + 0.48, -140.6), 0.5, 'concrete', 'bench'); }
-  soil([[98.4, -151.6], [102.2, -151.6], [102.2, -137.2], [98.4, -137.2]]);
+  soil([[99.3, -151.6], [102.2, -151.6], [102.2, -137.2], [99.3, -137.2]]);
   for (const [x, z, s] of [[100.6, -150.2, 0.95], [100.2, -147.2, 1.05], [100.9, -144.2, 0.9], [99.8, -141.6, 1.0]] as [number, number, number][]) kit.addTree('frangipani', x, z, s, false);
   heliconiaRow(kit, [101.5, -149.4], [101.5, -141.2], 0.08, 0.9, 1.0);
-  fill(98.7, -151.3, 101, -137.6, 0.9, (x, z) => cycad(kit, x, 0.05, z, 0.9 + r() * 0.7, r() < 0.15 ? MAROON_LEAF : undefined));
+  fill(99.5, -151.3, 101, -137.6, 0.9, (x, z) => cycad(kit, x, 0.05, z, 0.9 + r() * 0.7, r() < 0.15 ? MAROON_LEAF : undefined));
   // the band north of the ramp: shrubs and trees as high as the landing, a grass corner towards the plaza
   soil([[88.6, -139.4], [106.6, -139.4], [106.6, -136.7], [88.6, -136.7]]);
   for (const [sp, x, z, s] of [['champa', 90.6, -138.2, 1.5], ['gulmohar', 94.6, -138.3, 0.55], ['copperpod', 99.2, -138.4, 0.62], ['champa', 103.2, -138.2, 1.25]] as ['champa' | 'gulmohar' | 'copperpod', number, number, number][]) kit.addTree(sp, x, z, s, false);
@@ -311,7 +311,7 @@ function beds(kit: WorldKit): void {
     for (const o of [4.8, 6.0, 7.2]) on(k + s.low + o + j(), (x, zz) => (r() < 0.35 ? grass(x, zz, false) : cycad(kit, x, 0.05, zz, 0.9 + r() * 0.5)));
   }
   for (const o of [s.low + 0.05, s.low + 3.2, s.low + 5.4]) { const a: V2 = [loopKerbX(-152) + o, -152], b: V2 = [loopKerbX(-137.6) + o, -137.6]; kit.segBox('stone', a, b, 0, 0.16, 0.18, KERB); }
-  for (const [x, z, t] of [[93.2, -149.6, 1.0], [95.8, -148.8, 0.9], [88.6, -139.4, 0.9]] as [number, number, number][]) kit.addTree('frangipani', x, z, t, false);
+  for (const [x, z, t] of [[93.6, -149.8, 0.95], [96.6, -149.0, 0.9], [88.6, -139.4, 0.9]] as [number, number, number][]) kit.addTree('frangipani', x, z, t, false);
   // grass between the ramp and the road
   for (let x = 88.6; x < 107; x += 0.55) grass(x + (r() - 0.5) * 0.3, -131.25 + (x - 88) * 0.004 - r() * 0.15, false, 0.8);
   edge([[88.2, -130.75], [98, -130.65], [107.4, -131.3]]);
