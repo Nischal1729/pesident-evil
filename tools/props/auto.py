@@ -432,7 +432,8 @@ def auto():
     bk.add(*parts)
     for g, a in panes:
         bk.glass(g, alpha=a)
-    return bk.finish(lod=lambda: build_auto(lod=True))
+    return bk.finish(lod=lambda: build_auto(lod=True), mid=dict(ratio=0.10, error=0.010, keep='lens|ind|headlamp|meterface|flag|mirror|rplate|fplate|extinguisher|lamp_base',
+                     drop='wheel_nut|wheel_hole|hinge|lock|clock|lever|batt|dleg|dframe|dbackpost|axle|arm|damper|silencer|boxrib|spring|faxle|stringer|mglass|headset|column|chassis|welt|shelf|wiperarm|pan'))
 
 
 PROPS = {'auto_rickshaw': auto}

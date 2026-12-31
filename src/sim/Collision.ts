@@ -546,6 +546,27 @@ export class StaticCollision {
     return hit;
   }
 
+  /** The one big thing that moves (the last bus): an upright box, `c`/`s` the cosine and sine of its yaw. Stops rays, not feet. */
+  mover: { x: number; y0: number; y1: number; z: number; c: number; s: number; l: number; w: number } | null = null;
+
+  private rayMover(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, bestT: number, res: RayHit): number {
+    const m = this.mover!, rx = ox - m.x, rz = oz - m.z;
+    // along the bus (f), across it (r) and up, as slabs
+    const o = [-rx * m.s - rz * m.c, rx * m.c - rz * m.s, oy - (m.y0 + m.y1) / 2], d = [-dx * m.s - dz * m.c, dx * m.c - dz * m.s, dy], h = [m.l, m.w, (m.y1 - m.y0) / 2];
+    let near = -Infinity, far = Infinity, ax = 0;
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(d[i]) < 1e-9) { if (Math.abs(o[i]) > h[i]) return bestT; continue; }
+      const k = Math.abs(h[i] / d[i]), t0 = -o[i] / d[i] - k, t1 = -o[i] / d[i] + k;
+      if (t0 > near) { near = t0; ax = i; }
+      if (t1 < far) far = t1;
+    }
+    if (near > far || near <= 1e-4 || near >= bestT) return bestT;
+    const g = d[ax] > 0 ? -1 : 1;
+    res.nx = ax === 0 ? -m.s * g : ax === 1 ? m.c * g : 0; res.ny = ax === 2 ? g : 0; res.nz = ax === 0 ? -m.c * g : ax === 1 ? -m.s * g : 0;
+    res.surface = 'metal'; res.tag = 'bus';
+    return near;
+  }
+
   /**
    * 3D ray vs prisms/cylinders/ground. dir must be normalized.
    * Traverses the grid with a DDA in XZ.
@@ -596,6 +617,10 @@ export class StaticCollision {
       if (hl < 1e-6) break;
       if (tMaxX < tMaxZ) { tCell = tMaxX; tMaxX += tDeltaX; cx += stepX; }
       else { tCell = tMaxZ; tMaxZ += tDeltaZ; cz += stepZ; }
+    }
+    if (this.mover) {
+      const t = this.rayMover(ox, oy, oz, dx, dy, dz, bestT, res);
+      if (t < bestT) { bestT = t; hit = res; }
     }
     if (hit) {
       hit.dist = bestT;

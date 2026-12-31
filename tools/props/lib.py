@@ -17,7 +17,7 @@ Pipeline per prop (see `Baker.finish`):
 Blender coordinates: +X = the prop's left (seen from its front), -Y = front, +Z = up (glTF: +Z front, Y up).
 Vehicle builders use (u, s, z) = (forward, left, up) through `V(u, s, z)`.
 """
-import bpy, bmesh, math, os, sys, subprocess, time, json, struct, shutil
+import bpy, bmesh, math, os, re, sys, subprocess, time, json, struct, shutil
 import numpy as np
 from mathutils import Vector, Matrix, Euler
 from mathutils.bvhtree import BVHTree
@@ -1410,13 +1410,20 @@ class Baker:
         po = _save_png(orm, os.path.join(WORK, f'{self.name}{tag}_orm.png'), alpha=False)
         return pa, po
 
-    def finish(self, lod=None, keep=False, variants=None, pose=None, without=()):
+    def finish(self, lod=None, keep=False, variants=None, pose=None, without=(), mid=None):
         """variants(target, panes): called with the finished, textured mesh and its glass before the LOD is made, to export
         other poses of the same model (they share its atlas). pose {group: matrix}: how those parts stand while the
-        ambient occlusion is baked (doors and flaps open). without: groups only the variants have."""
+        ambient occlusion is baked (doors and flaps open). without: groups only the variants have.
+        mid: `<name>_mid.glb` for 10-40 m as well, see export_mid(): dict(keep=, drop=, ratio=, error=), the first two are
+        patterns on the names of the parts."""
         self.pose = pose or {}
         t0 = time.time()
         # 1. target = joined copy of all parts (authoring materials kept for baking from itself)
+        if mid:
+            for p in self.parts:
+                n = p.name.split('.')[0]
+                face_int(p, 'mid', 1 if re.fullmatch(mid['keep'], n) else 2 if re.fullmatch(mid['drop'], n) else 0)
+        self.mid = mid
         target = join([dup(p) for p in self.parts], self.name)
         _drop_empty_slots(target)
         for p in self.parts:
@@ -1445,6 +1452,8 @@ class Baker:
             target = take_groups(full, {d.value for d in a} - set(without), self.name + '_main')
         tris = tri_count(target) + (tri_count(panes) if panes else 0)
         _export([target] + ([panes] if panes else []), os.path.join(OUT, f'{self.name}.glb'))
+        if mid:
+            export_mid(target, os.path.join(OUT, f'{self.name}_mid.glb'), mid)
         if variants is not None:
             variants(full, panes)
         if full is not target:
@@ -1486,11 +1495,40 @@ class Baker:
         return result
 
 
-def set_group(ob, grp):
-    a = ob.data.attributes.get('grp') or ob.data.attributes.new('grp', 'INT', 'FACE')
+def face_int(ob, name, value):
+    a = ob.data.attributes.get(name) or ob.data.attributes.new(name, 'INT', 'FACE')
     for d in a.data:
-        d.value = grp
+        d.value = value
     return ob
+
+
+def set_group(ob, grp):
+    return face_int(ob, 'grp', grp)
+
+
+def export_mid(ob, path, mid):
+    """Middle model for 10-40 m: parts marked 1 (lamps, spokes, plates: what the eye would miss) as they are, those marked 2
+    (nuts, wires, what is out of sight) left out, the rest simplified. Geometry only, on the full model's texture."""
+    kept, rest = take_groups(ob, {1}, 'mid', 'mid'), take_groups(ob, {0}, 'mid_rest', 'mid')
+    tmp = path.replace('.glb', '_tmp.glb')
+    kw = dict(export_format='GLB', use_selection=True, export_materials='NONE', export_yup=True, export_animations=False, export_normals=True, export_texcoords=True)
+    select_only([rest], rest)
+    bpy.ops.export_scene.gltf(filepath=tmp, **kw)
+    bpy.data.objects.remove(rest, do_unlink=True)
+    for a in (('weld', tmp, tmp), ('simplify', tmp, tmp, '--ratio', str(mid['ratio']), '--error', str(mid['error']))):
+        subprocess.run(['npx', '--yes', '@gltf-transform/cli@4.5.1', *a], check=True, stdout=subprocess.DEVNULL)
+    old = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=tmp)
+    os.remove(tmp)
+    new = [o for o in bpy.data.objects if o not in old]
+    simple = [o for o in new if o.type == 'MESH'][0]
+    simple.data.transform(simple.matrix_world)
+    simple.parent, simple.matrix_world = None, Matrix()
+    simple.data.uv_layers[0].name = 'atlas'
+    for o in new:
+        if o is not simple:
+            bpy.data.objects.remove(o, do_unlink=True)
+    export_nodes(path, [(join([simple, kept], os.path.basename(path)[:-4]), (0, 0, 0))])
 
 
 def pose_groups(ob, pose):
@@ -1519,13 +1557,13 @@ def export_nodes(path, nodes):
         bpy.data.objects.remove(o, do_unlink=True)
 
 
-def take_groups(ob, groups, name):
+def take_groups(ob, groups, name, layer='grp'):
     """Copy of the faces of `ob` whose group is in `groups`."""
     o = dup(ob, name)
     o.data.name = name
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    l = bm.faces.layers.int.get('grp')
+    l = bm.faces.layers.int.get(layer)
     dead = [f for f in bm.faces if (f[l] if l else 0) not in groups]
     bmesh.ops.delete(bm, geom=dead, context='FACES')
     bm.to_mesh(o.data)

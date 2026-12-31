@@ -768,6 +768,10 @@ def about(p, axis, deg):
     return Matrix.Translation(p) @ Matrix.Rotation(math.radians(deg), 4, axis) @ Matrix.Translation(-p)
 
 
+MID = dict(ratio=0.10, error=0.004, keep='lamp|tail|fog|marker|fplate|rplate|name_band|rband|mirror|mhead|mhead2|marm|marm2|capr|capf|board|sticker|slide|blink',
+           drop='bolt|nut|hubr|hubf|hub|gear|gearknob|gutter|hanger|silencer|spring|raxle|axle|exhaust|sump|tank|manifold|hose|fuse|bottle|dials|clock|column|console|pedal|bracket|grab|leg|lm|tassel|flower|garland|bar|bcap|mull|wiperarm|trunk|benchbox|cluster|handle|kick|ring')
+
+
 def college_bus():
     bk = lib.Baker('college_bus', tex=2048, orm=1024, ao_dist=0.9, tinted=False, lod_tex=1024, ao_samples=48)
     P, G = build_bus('pes', hero=True)
@@ -782,7 +786,7 @@ def college_bus():
         nodes += [(lib.take_groups(panes, {0}, 'glass'), V(0, 0, 0)), (lib.take_groups(panes, {DOOR_F}, 'glass_door_f'), HINGE['door_f']), (lib.take_groups(panes, {DOOR_R}, 'glass_door_r'), HINGE['door_r'])]
         lib.export_nodes(os.path.join(lib.OUT, 'college_bus_hero.glb'), nodes)
     pose = {HATCH: about(HINGE['hatch'], 'X', -98)}
-    return bk.finish(lod=lambda: build_bus('pes', lod=True), variants=hero, pose=pose, without=(ENGINE,))
+    return bk.finish(lod=lambda: build_bus('pes', lod=True), variants=hero, pose=pose, without=(ENGINE,), mid=MID)
 
 
 RIDE_ROWS = [1.9, 1.12, 0.34, -0.44, -1.22, -2.0, -2.78, -3.56]          # = ROWS in src/story/busride.ts
@@ -827,7 +831,7 @@ def bmtc_bus():
         bk.add(p)
     for g, a, k in G:
         bk.glass(g, alpha=a)
-    return bk.finish(lod=lambda: build_bus('city', lod=True))
+    return bk.finish(lod=lambda: build_bus('city', lod=True), mid=MID)
 
 
 PROPS = {'college_bus': college_bus, 'college_bus_ride': college_bus_ride, 'bmtc_bus': bmtc_bus}

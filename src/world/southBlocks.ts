@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { col, type DetailKey, type WorldKit } from './kit';
+import { arecaClump, norfolkPine } from './landscape';
 import { GJB_L1, SOUTH, type FacadeStyle, type V2 } from './layout';
 import { buildHostelGarden } from './hostelGarden';
 import { quad3 } from './shapes';
@@ -356,7 +357,9 @@ function yard(kit: WorldKit): void {
   // standby generator on its plinth, the kerbed bed of the pollarded tree, grating over the drain
   { const [x, z, r] = Y.gen; void r; generator(kit, x, z); kit.collision.addPolygon([[x - 1.6, z - 0.85], [x + 1.6, z - 0.85], [x + 1.6, z + 0.85], [x - 1.6, z + 0.85]], 2.3, 'metal', 'prop'); }
   for (const [x, z, a, b] of Y.beds) { const q: V2[] = [[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b], [x - a, z - b]]; for (let i = 1; i < 5; i++) kit.segBox('granite', q[i - 1], q[i], 0, 0.26, 0.2, K.conc, 0, 0.1, 0.5); kit.box('dark', x, 0.12, z, a * 2, 0.1, b * 2, 0, col('#4a3a2c'), 0.5); kit.collision.addPolygon(q.slice(0, 4), 0.24, 'concrete', 'planter'); }
+  for (const [x, z, h] of [[17.0, 68.6, 2.3], [18.2, 69.8, 1.9], [17.3, 74.6, 2.4], [18.3, 76.4, 2.0], [16.9, 77.4, 1.8]]) arecaClump(kit, x, 0.15, z, h); // IT block's entrance (2021)
   for (const [sp, x, z, s] of Y.trees) kit.addTree(sp, x, z, s);
+  norfolkPine(kit, 71.6, 98.6, 27); // stands over the hostel's roof line in the 2026 video
   // water-treatment tanks west of the lane: open concrete basins with white walls
   for (const [poly, h] of Y.tanks) {
     const q = outward(poly); q.forEach((a, i) => { const b = q[(i + 1) % q.length]; kit.segBox('plaster', a, b, 0, h, 0.3, K.white, -0.15, 0, 0.5); }); kit.buf('dark', poly[0][0], poly[0][1]).flatPoly(poly, h - 0.7, col(poly === Y.tanks[0][0] ? '#4a6b3c' : '#1c2a2e'), 0.5); kit.collision.addPolygon(poly, h, 'concrete', 'tank');

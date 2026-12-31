@@ -3,7 +3,9 @@ import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bay
 import { col, type DetailKey, type WorldKit } from './kit';
 import { HOSTEL, hostelArc, type FacadeStyle, type V2 } from './layout';
 import { quad3 } from './shapes';
+import { hash2 } from './geom';
 import type { SignUVs } from './signs';
+import { foliageMaterial, frondShrubGeometry } from './vegetation/shrubs';
 
 /**
  * PES Boys Hostel: the white five-storey bars either side of a quarter-round corner, with the mess in front of it.
@@ -15,8 +17,8 @@ import type { SignUVs } from './signs';
 const H = HOSTEL, FH = H.fh, F1 = H.f1, PAR = H.par, C = H.c, SEED = 77;
 const DY = F1 - 2 * FH; // shader storeys: level 1 of the building is line 2 of the style
 const K = {
-  white: col('#e9e7e2'), frame: col('#f4f3ef'), shade: col('#d3d1cb'), navy: col('#4c5359'), navyDark: col('#3c4349'), rail: col('#6f7173'), dark: col('#15181b'), glass: col('#0f1214'), pane: col('#4a555c'),
-  sheet: col('#dcdad4'), floor: col('#6d716f'), step: col('#4b4e50'), cab: col('#b9b7ab'), brick: col('#8a3f35'), rust: col('#7d5a45').multiplyScalar(1.3), purlin: col('#59626a').multiplyScalar(1.4), beam: col('#4c5359').multiplyScalar(1.4), terra: col('#a65b47'), red: col('#7a4038'), pipe: col('#c9c8c2'),
+  white: col('#e9e7e2'), frame: col('#f4f3ef'), shade: col('#d3d1cb'), navy: col('#4c5359'), navyDark: col('#3c4349'), rail: col('#6f7173'), dark: col('#15181b'), glass: col('#1b2429'), alu: col('#6a7278'),
+  sheet: col('#f0f0ee'), floor: col('#6d716f'), step: col('#4b4e50'), cab: col('#b9b7ab'), brick: col('#8a5043'), terra: col('#a65b47'), rust: col('#7d5a45').multiplyScalar(1.3), purlin: col('#59626a').multiplyScalar(1.4), beam: col('#4c5359').multiplyScalar(1.4), pane: col('#4a555c'), steel: col('#747c80'), red: col('#74483c'), pipe: col('#c9c8c2'),
   /** undersides and columns in the shade of the galleries: bright paint, the light there is only what bounces off the terrace */
   soffit: col('#e9e7e2').multiplyScalar(1.75), inner: col('#e9e7e2').multiplyScalar(1.5),
 };
@@ -30,16 +32,19 @@ const rollingShutter = (w: BayWall, u: number, y0: number, y1: number, wd: numbe
   w.box('metal', u, 0.06, y0, y0 + 0.07, wd - 0.04, 0.06, c.clone().multiplyScalar(0.55));
 };
 
-/** Areca palm in a terracotta pot (a small instanced palm). */
+/** Bushy areca palm in a terracotta pot, about 1.7 m tall (instanced fronds): `s` 0.16 … 0.26 as in the first plan. */
 export function areca(kit: WorldKit, x: number, y: number, z: number, s = 0.22): void {
-  const g = kit.buf('stone', x, z), c = col('#8f4a35');
-  g.cylinder(x, y, z, 0.2, 0.36, 10, c); g.cylinder(x, y + 0.36, z, 0.24, 0.07, 10, c);
-  kit.addTree('palm', x, z, s, false);
+  const g = kit.buf('stone', x, z), c = col('#7c4636'), k = s / 0.22, h = hash2(x * 7.7, z * 3.3);
+  g.cylinder(x, y, z, 0.19, 0.34, 10, c); g.cylinder(x, y + 0.34, z, 0.22, 0.06, 10, c);
+  const set = kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
+  for (let i = 0; i < 3; i++) { const a = h * 6 + i * 2.1, t = 0.8 + ((h * 7 + i * 0.37) % 1) * 0.45; kit.addInst(set, new THREE.Vector3(x + Math.cos(a) * 0.07, y + 0.36 + i * 0.16 * k, z + Math.sin(a) * 0.07), a, new THREE.Vector3((1.35 - i * 0.2) * k, (1.35 + i * 0.32) * k, (1.35 - i * 0.2) * k), new THREE.Color(1.05 * t, 1.12 * t, 0.62 * t)); }
 }
 
 export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
   const { kit } = ctx, fac = { floorH: FH, top: 60, seed: SEED, dy: DY };
   const wall = (a: V2, b: V2, style: FacadeStyle = 'hWhite') => new BayWall(ctx, a, b, style, fac);
+  /** Same wall with the shader's storey line moved so that its windows sit on a sill at `y0` (ground floor). */
+  const low = (a: V2, b: V2, y0: number) => new BayWall(ctx, a, b, 'hWhite', { ...fac, dy: y0 - 0.93 });
   const box = (k: DetailKey, p: V2, y0: number, y1: number, w: number, d: number, rot: number, c: THREE.Color) => kit.box(k, p[0], (y0 + y1) / 2, p[1], w, y1 - y0, d, rot, c, 0.5);
   /** Two sliders in one raised frame. */
   const PW = 1.1175, PG = 0.1175;
@@ -58,13 +63,6 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
     for (const u of uc) for (const z of rows) frame(w, u - PW, u + PW, z);
   };
   const cope = (w: BayWall, u0 = 0, u1 = w.len) => { w.box('white', (u0 + u1) / 2, -0.06, PAR - 0.02, PAR + 0.08, u1 - u0 + 0.12, 0.34, K.frame); parapetFace(ctx, w.at(u1, -0.22), w.at(u0, -0.22), H.top, PAR, SEED); };
-  /** Wide ground-floor window: curtains behind glass, two mullions, flat-bar grille. */
-  const ground = (w: BayWall, u: number, z: Zone) => {
-    w.box('glass', u, 0.02, z.y0, z.y1, 2.0, 0.04, K.pane); const cu = [col('#8d8676'), col('#6d7a80'), col('#8a6f62')][Math.abs(Math.round(u * 7)) % 3];
-    w.box('paint', u - 0.72, 0.042, z.y0 + 0.02, z.y1 - 0.02, 0.5, 0.01, cu); w.box('paint', u + 0.8, 0.042, z.y0 + 0.02, z.y1 - 0.02, 0.34, 0.01, cu.clone().multiplyScalar(0.9));
-    for (const v of [-0.34, 0.34]) w.box('white', u + v, 0.06, z.y0, z.y1, 0.055, 0.05, K.frame); w.box('white', u, 0.06, z.y1 - 0.36, z.y1 - 0.31, 2.0, 0.05, K.frame);
-    for (let k = 0; k < 7; k++) w.box('dark', u, 0.1, z.y0 + 0.08 + k * 0.175, z.y0 + 0.095 + k * 0.175, 2.0, 0.015, K.rail); for (const v of [-0.97, 0, 0.97]) w.box('dark', u + v, 0.105, z.y0, z.y1, 0.025, 0.012, K.rail); frame(w, u - 1, u + 1, z);
-  };
   const joint = (w: BayWall, u0: number, u1: number, y = 7.5) => w.box('plaster', (u0 + u1) / 2, 0.004, y, y + 0.03, u1 - u0, 0.02, K.shade);
   /** Rail of four thin bars on posts along a polyline. */
   const rail = (pts: V2[], y: number, h = 1.0, post = 1, bars = 4, c = K.rail) => {
@@ -94,8 +92,8 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
     const wu = [2.4, 7.3, 12.2, 17.1, 22].filter((u) => u < nw.len - 1.5);
     pairs(nw, 0, nw.len, 4.5, PAR, wu); joint(nw, 0, nw.len, 4.62); joint(nw, 0, nw.len, F1 + 2 * FH - 0.7);
     // ground floor behind the porch: shutter, small paired windows
-    nw.plain(7.0, nw.len, 0, 4.5); rollingShutter(nw, 8.6, 0, 2.3, 2.1);
-    for (const u of [12.2, 17.1, 22]) ground(nw, u, { y0: 1.3, y1: 2.5 });
+    nw.plain(7.0, 10.6, 0, 4.5); pairs(low(Aw, Bw, 1.3), 10.6, nw.len, 0, 4.5, [12.2, 17.1, 22], [{ y0: 1.3, y1: 2.5 }]);
+    rollingShutter(nw, 8.6, 0.02, 2.3, 2.1, K.steel);
     nw.pipe(9.9, 0, PAR);
   }
   // end face: two tall windows under the overhang, the porch below
@@ -155,10 +153,10 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
   const [E0, Es, Ew] = H.east, en = wall(E0, J2), ee = wall(Es, E0), es = wall(Ew, Es);
   pairs(en, 0, en.len, 4.6, PAR, [5.14, 10.0, 14.85, 19.68]); joint(en, 0, en.len); balcony(en, 10.0, F1 + 2 * FH + 0.03); balcony(en, 14.85, F1 + FH + 0.03);
   for (const z of ROWS) { en.box('glass', 0.95, 0.02, z.y0, z.y1, 1.0, 0.05, K.glass); frame(en, 0.45, 1.45, z); }
-  en.plain(0, en.len, 0, 4.6);
-  ee.plain(0, ee.len, 0, 4.6); pairs(ee, 0, ee.len, 4.6, PAR, [ee.len / 2], ROWS); for (const k of [1, 2, 3]) balcony(ee, ee.len / 2, F1 + k * FH + 0.03, 2.2, 2.0);
-  es.plain(0, es.len, 0, 4.6); pairs(es, 0, es.len, 4.6, PAR, [3.2, 8.1, 13.0, 17.9, 22.8]); joint(es, 0, es.len);
-  for (const u of [3.2, 8.1, 13.0, 17.9, 22.8]) ground(es, u, { y0: 1.4, y1: 2.6 });
+  { const e0 = low(E0, J2, 1.4); e0.plain(0, en.len, 0, 4.6); e0.box('paint', 1.6, 0.03, 0.04, 2.15, 1.0, 0.05, col('#5b6a74')); for (const v of [1.08, 2.12]) e0.box('metal', v, 0.05, 0, 2.2, 0.06, 0.09, K.pipe); e0.box('metal', 1.6, 0.05, 2.15, 2.22, 1.12, 0.09, K.pipe); e0.box('metal', 1.24, 0.08, 1.0, 1.12, 0.03, 0.05, K.dark); e0.vent(3.2, 4.4, 2.3, 0.5); }
+  pairs(low(Es, E0, 1.4), 0, ee.len, 0, 4.6, [2.0, ee.len - 2.0], [{ y0: 1.4, y1: 2.6 }]); ee.pipe(ee.len / 2, 0, F1 + FH - 0.4); pairs(ee, 0, ee.len, 4.6, PAR, [ee.len / 2], ROWS); for (const k of [1, 2, 3]) balcony(ee, ee.len / 2, F1 + k * FH + 0.03, 2.2, 2.0);
+  pairs(es, 0, es.len, 4.6, PAR, [3.2, 8.1, 13.0, 17.9, 22.8]); joint(es, 0, es.len);
+  pairs(low(Ew, Es, 1.4), 0, es.len, 0, 4.6, [3.2, 8.1, 13.0, 17.9, 22.8], [{ y0: 1.4, y1: 2.6 }]);
   for (const u of [5.6, 15.4]) es.pipe(u, 0, PAR);
 
   // ---------------------------------------------------------------- the round corner: galleries between the two bars
@@ -186,6 +184,12 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
       w.field(0, w.len, 5.3, 16.95, wins, ROWS); for (const [a, b] of wins) for (const z of ROWS) w.strip(a, b, z, 0.12, null);
       if (i === 1) for (const y of [5.2, 8.2, 11.3, 14.4]) for (const u of [w.len * 0.33, w.len * 0.72]) { w.box('dark', u, 0.03, y, y + 2.2, 1.1, 0.06, K.dark); }
     }
+    // the two upper galleries are narrow walkways (2026): a wall with a window pair to every room stands right behind the rail
+    { const n = 8, L0 = D.map((p) => inset(p, 1.5)), pts = Array.from({ length: n + 1 }, (_, i): V2 => { const f = (i / n) * (L0.length - 1), k = Math.min(L0.length - 2, Math.floor(f)), t = f - k; return [L0[k][0] + (L0[k + 1][0] - L0[k][0]) * t, L0[k][1] + (L0[k + 1][1] - L0[k][1]) * t]; });
+      for (let i = 0; i < n; i++) {
+        const w = wall(pts[i + 1], pts[i]), m = w.len / 2, wins: [number, number][] = [[m - 0.95, m - 0.1], [m + 0.1, m + 0.95]], rows = ROWS.slice(2).map((z) => ({ y0: z.y0 - 0.1, y1: z.y1 }));
+        w.field(0, w.len, 11.3, 16.95, wins, rows); for (const [a, b] of wins) for (const z of rows) w.strip(a, b, z, 0.1, null);
+      } }
     for (const u of [0.36, 0.7]) { const a = bk[1], b = bk[2], p: V2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; box('white', p, 5.3, 16.9, 0.5, 0.3, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), K.inner); }
   }
 
@@ -222,8 +226,8 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
   for (const w of [ne, nw, en, ee, es]) cope(w); { const dg = wall(Bw, Ew); cope(dg); }
   { // solar rows on both bars, tanks behind the drum's parapet, masts
     const nx = (u: number, d: number) => ne.at(ne.len - u, -d), m = new THREE.Matrix4();
-    for (let k = 0; k < 9; k++) for (const v of [2.6, 6.4]) { const p = en.at(1.4 + k * 2.15, -v); ctx.solar.push(m.compose(new THREE.Vector3(p[0], H.top + 0.75, p[1]), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0.03, 0)), new THREE.Vector3(2.05, 0.06, 3.1)).clone()); }
-    for (let k = 0; k < 4; k++) for (const d of [3, 6.6]) { const p = nx(-1.4 + k * 2.15, d); ctx.solar.push(m.compose(new THREE.Vector3(p[0], H.top + 0.75, p[1]), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0.03, 0)), new THREE.Vector3(2.05, 0.06, 3.1)).clone()); }
+    for (let k = 0; k < 9; k++) for (const v of [2.6, 6.4]) { const p = en.at(1.4 + k * 2.15, -v); ctx.solar.push(m.compose(new THREE.Vector3(p[0], H.top + 1.45, p[1]), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0.03, 0)), new THREE.Vector3(2.05, 0.06, 3.1)).clone()); }
+    for (let k = 0; k < 4; k++) for (const d of [3, 6.6]) { const p = nx(-1.4 + k * 2.15, d); ctx.solar.push(m.compose(new THREE.Vector3(p[0], H.top + 1.45, p[1]), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0.03, 0)), new THREE.Vector3(2.05, 0.06, 3.1)).clone()); }
     for (const [x, z] of [[49.5, 87], [51, 88], [31, 59], [32.4, 60.2]] as V2[]) ctx.tanks.push(m.compose(new THREE.Vector3(x, H.top + 0.2, z), new THREE.Quaternion(), new THREE.Vector3(0.75, 1.3, 0.75)).clone());
   }
 
@@ -253,7 +257,7 @@ function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: num
   for (let i = 0; i < 28; i++) { const a = at(R - 0.24, (i * 90) / 28), b = at(R - 0.24, ((i + 1) * 90) / 28); kit.buf('paint', a[0], a[1]).wallQuad(a, b, 5.4, 7.1, K.navyDark, 0.5); }
   kit.buf('granite', C[0] + 14, C[1] - 14).flatPoly([...hostelArc(R - 0.2, -1, 91, 24), H.j2, ...H.drum.slice().reverse(), H.j1].filter((_, i, l) => i === 0 || Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]) > 0.01), 5.4, K.terra, 0.5);
   // canopy: white sheet with ribs, blue-grey fascia, tie beams, dark underside
-  band(wh, R, E, A0, A1, 5.2, 4.55, K.sheet); band(kit.buf('metal', C[0] + 18, C[1] - 18), R, E, A0, A1, 5.12, 4.47, under, true);
+  band(wh, R, E + 0.14, A0, A1, 5.2, 4.55, K.sheet); band(kit.buf('metal', C[0] + 18, C[1] - 18), R, E + 0.14, A0, A1, 5.12, 4.47, under, true);
   { // from below: the sheet's ribs, three purlins on the steel beams, tube lights and fans between them, rust and dust
     const g = kit.buf('metal', C[0] + 20, C[1] - 20), ys = (r: number) => 5.12 - ((r - R) / (E - R)) * 0.65; let i = 0;
     for (let a = A0 + 0.2; a < A1; a += 0.57, i++) { const p = at(R + 0.02, a), q = at(E - 0.2, a); g.beam([p[0], ys(R) - 0.02, p[1]], [q[0], ys(E - 0.2) - 0.02, q[1]], 0.07, 0.03, under.clone().multiplyScalar(i % 9 === 4 ? 0.72 : 0.9)); }
@@ -269,7 +273,7 @@ function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: num
   { const g = kit.buf('paint', C[0] + 18, C[1] - 18); for (const a of cols) { const p = at(R, a), q = at(E - 0.15, a); g.beam([p[0], 4.3, p[1]], [q[0], 4.0, q[1]], 0.25, 0.45, K.beam); } }
   // front: sill wall and dark glazing between the pilasters, the double door in the fourth bay
   arcQuad(kit.buf('dark', C[0] + 18, C[1] - 18), R - 0.35, 0, 90, 0, 5.3, K.glass); /* no daylight through the joints of the faces */ arcQuad(nv, R, 0, 90, 0, 1.28, shadeWall); arcQuad(kit.buf('glass', C[0] + 18, C[1] - 18), R - 0.12, 11, 88, 1.28, 3.5, pane); arcQuad(nv, R, 0, 90, 3.5, 5.12, shadeWall); arcQuad(nv, R, 0, 11, 1.28, 3.5, shadeWall);
-  for (let i = 0; i < cols.length - 1; i++) for (const t of [0.25, 0.5, 0.75]) { const a = cols[i] + (cols[i + 1] - cols[i]) * t, p = at(R - 0.08, a); box('dark', p, 1.28, 3.5, 0.06, 0.08, rot(a), K.dark); }
+  for (let i = 0; i < cols.length - 1; i++) for (const t of [0.25, 0.5, 0.75]) { const a = cols[i] + (cols[i + 1] - cols[i]) * t, p = at(R - 0.08, a); box('metal', p, 1.28, 3.5, 0.05, 0.08, rot(a), K.alu); }
   { const a = 52.3, p = at(R + 0.03, a); box('dark', p, G, 2.9, 2.5, 0.16, rot(a), K.dark); box('glass', at(R + 0.12, a), G + 0.1, 2.75, 2.2, 0.03, rot(a), pane); box('polished', at(R + 0.75, a), 0, 0.3, 3.2, 1.5, rot(a), K.step); }
   // plinth: granite floor with a dark band at every column, curb, drain grating round it
   band(kit.buf('polished', C[0] + 20, C[1] - 20), R, PR, 0, 92, G, G, K.floor); for (const a of cols) { const p = at((R + PR) / 2, a); box('polished', p, G - 0.02, G + 0.006, 0.35, PR - R, rot(a), K.step); }
@@ -277,7 +281,7 @@ function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: num
   { const g = kit.buf('metal', C[0] + 22, C[1] - 22); for (let a = 2; a < 92; a += 0.42) { const p = at(PR + 0.32, a); g.box(p[0], 0.075, p[1], 0.06, 0.03, 0.56, rot(a), col('#4a4d4e')); } }
   kit.collision.addPolygon(hostelArc(PR, 0, 92, 20).concat([[C[0] + 20, C[1]], [C[0], C[1] - 20]]), G, 'concrete', 'hostel:plinth');
   // potted palms along the plinth edge in groups (2026)
-  for (const a of [33.5, 35, 36.5, 45, 46.5, 48, 49.2, 50.6, 63, 64.4, 65.8, 67.2, 68.6, 75, 76.5]) { const p = at(PR - 0.55, a + 0.4); areca(kit, p[0], G, p[1], 0.21 + ((a * 7) % 3) * 0.018); kit.collision.addCircle(p[0], p[1], 0.3, 0.8, 'concrete', 'planter', G); }
+  for (const a of [16, 17.5, 19, 20.4, 32.4, 33.8, 35.2, 36.6, 38, 46, 47.4, 48.8, 50.2, 58.4, 59.8, 61.2, 62.6, 64, 72, 73.4, 74.8, 76.2]) { const p = at(PR - 0.55, a + 0.4); areca(kit, p[0], G, p[1], 0.2 + ((a * 7) % 3) * 0.022); kit.collision.addCircle(p[0], p[1], 0.3, 0.8, 'concrete', 'planter', G); }
   // electrical cabinets in the recess next to the porch, on a brick kerb
   for (const [a, w] of [[7.6, 1.5], [3.4, 1.35]]) { const p = at(R + 1.5, a); box('metal', p, G + 0.25, G + 1.75, w, 0.6, rot(a), K.cab); box('metal', p, G + 1.75, G + 1.83, w + 0.14, 0.72, rot(a), K.cab); for (const s of [-w / 2 + 0.1, w / 2 - 0.1]) { const q = at(R + 1.5, a + (s / R) * 57.3); box('dark', q, G, G + 0.25, 0.08, 0.5, rot(a), K.dark); } const f = at(R + 1.81, a); box('dark', f, G + 0.35, G + 1.65, 0.02, 0.01, rot(a), K.dark); kit.collision.addPolygon([at(R + 1.2, a - 1.6), at(R + 1.2, a + 1.6), at(R + 1.8, a + 1.6), at(R + 1.8, a - 1.6)], 1.9, 'metal', 'prop'); }
   { const a = at(R + 0.3, 11), b = at(PR - 0.2, 11); kit.segBox('stone', a, b, G, G + 0.22, 0.3, K.red); kit.collision.addSegment(a, b, 0.15, 0.4, 'concrete', 'planter'); }

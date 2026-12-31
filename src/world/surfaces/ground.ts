@@ -66,6 +66,9 @@ varying vec3 vSfW; varying vec2 vSfUv;
 uniform sampler2D uSfTile; uniform sampler2D uSfSoil; uniform float uSfLanes; uniform float uSfBare;
 ${SURF_PARS}
 uniform sampler2D uSfTurf; uniform sampler2D uSfLeafy; uniform float uSfBlades;
+#ifdef SF_CITY
+uniform sampler2D uSfCity; uniform vec3 uSfCityB;
+#endif
 ${GRASS_TONE}
 vec3 sfC; float sfR; vec2 sfN2; float sfOcc;
 `;
@@ -99,7 +102,7 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
   // a film of cement dust, drawn out along the road, lies in the pores: the aggregate shows through its ragged edge
   vec2 rp = asLanes ? vSfUv * vec2(0.42, 1.15) + sfP / 900.0 : sfP / 9.0;
   vec4 nF = texture2D(uSfNoise, rp);
-  float wv = nF.g * 0.42 + nL.g * 0.3 + nS.g * 0.16 + (gr.g - 0.42) * 0.42 + (0.5 - gl) * 0.22;
+  float wv = nF.g * 0.42 + nL.g * 0.3 + nS.g * 0.16 + (gr.g - 0.42) * 0.3 + (0.5 - gl) * 0.1;
   // the first 60 m behind the main gate (tour 2025): thick pale dust along both sides with soft edges, the middle of the first
   // 18 m scrubbed dark by turning wheels as far as a joint straight across the road
   float gz = asLanes && sfP.y > -139.0 && sfP.y < -118.0 ? smoothstep(98.0, 110.0, sfP.x) : 0.0;
@@ -108,8 +111,8 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
     wv += gz * (0.07 - 0.07 * mid) - 0.11 * scrub;
     sfC *= 1.0 - 0.14 * gz - 0.2 * scrub;
   }
-  float film = smoothstep(0.46 - 0.03 * gz, 0.66 + 0.03 * gz, wv);
-  sfC = mix(sfC, vec3(0.318, 0.308, 0.288) * (1.0 + 0.24 * gz) * diffuse * (0.78 + 0.44 * gl), film * (0.58 + 0.24 * gz));
+  float film = smoothstep(0.42 - 0.02 * gz, 0.74 + 0.02 * gz, wv);
+  sfC = mix(sfC, vec3(0.318, 0.308, 0.288) * (1.0 + 0.24 * gz) * diffuse * (0.78 + 0.44 * gl), film * (0.5 + 0.3 * gz));
   // wheel tracks are swept a little cleaner; a few small drips of oil between them
   float lane = fract(across * uSfLanes);
   float track = asLanes ? exp(-pow((lane - 0.28) / 0.1, 2.0)) + exp(-pow((lane - 0.74) / 0.1, 2.0)) : 0.0;
@@ -249,6 +252,14 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
   sfC *= 0.7 + 0.5 * nL.r; sfC = mix(sfC, vec3(dot(sfC, vec3(0.33))) * vec3(1.1, 0.98, 0.82), 0.35);
   sfR = 0.97;
   float gv = smoothstep(0.42, 0.62, nL.g * 0.5 + nM.g * 0.35 + nS.r * 0.15 + (gl - 0.5) * 0.4);
+  #ifdef SF_CITY
+  // the neighbourhood: scrub where the map is green, trodden grey dust with cement and litter between the houses, silt in the drains
+  vec4 ct = texture2D(uSfCity, (sfP - uSfCityB.xy) * uSfCityB.z + 0.5);
+  sfC = mix(sfC, vec3(0.262, 0.238, 0.205) * (0.62 + 0.76 * gl) * (0.8 + 0.4 * nM.r), ct.g * (0.72 + 0.28 * nS.g));
+  gv = clamp(gv * 1.15 + ct.r * 0.75 - 0.35 + (nM.a - 0.5) * 0.5, 0.0, 1.0) * max(ct.r, 0.18 * (1.0 - ct.g));
+  sfC = mix(sfC, vec3(0.052, 0.062, 0.045) * (0.7 + 0.6 * nM.r), ct.b); gv *= 1.0 - ct.b;
+  sfR = mix(sfR, 0.35, ct.b); sfN2 *= 1.0 - 0.8 * ct.b;
+  #endif
   sfC = mix(sfC, mix(vec3(0.17, 0.155, 0.062), vec3(0.085, 0.12, 0.034), nM.a) * (0.4 + 1.2 * gl), gv * 0.85 * (1.0 - uSfBare));
 #endif
 #if SF_KIND < 6
@@ -275,20 +286,20 @@ sfR = mix(sfR, 0.97, silt); sfN2 *= 1.0 - 0.4 * silt;
 #endif
 diffuseColor.rgb = max(sfC, vec3(0.0));`;
 
-export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorRepresentation; lanes?: number; soil?: THREE.Texture | null; /** slab: how far the joints are gone; soil: 0 = weeds and dry grass in patches, 1 = bare earth */ bare?: number } = {}): THREE.MeshStandardMaterial {
+export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorRepresentation; lanes?: number; soil?: THREE.Texture | null; /** slab: how far the joints are gone; soil: 0 = weeds and dry grass in patches, 1 = bare earth */ bare?: number; /** soil: map of the neighbourhood (city/ground.ts): R scrub, G trodden dust, B water; b = centre x, z, 1 / size */ city?: { map: THREE.Texture; b: THREE.Vector3 } } = {}): THREE.MeshStandardMaterial {
   initSurfaceInputs();
   const detail = getMaterialDetail();
   const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0xffffff, roughness: 1, metalness: 0 });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, surfUniforms, {
-      uSfTile: { value: kind === 'asphalt' || kind === 'soil' ? null : tileMap(kind) }, uSfLanes: { value: o.lanes ?? 2 }, uSfSoil: { value: o.soil ?? null }, uSfBare: { value: o.bare ?? 0 }, uSfBlades,
+      uSfTile: { value: kind === 'asphalt' || kind === 'soil' ? null : tileMap(kind) }, uSfLanes: { value: o.lanes ?? 2 }, uSfSoil: { value: o.soil ?? null }, uSfBare: { value: o.bare ?? 0 }, uSfBlades, ...(o.city ? { uSfCity: { value: o.city.map }, uSfCityB: { value: o.city.b } } : {}),
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSfW; varying vec2 vSfUv;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvSfUv = uv;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSfW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define SF_KIND ${KIND[kind]}\n#define SF_DETAIL ${detail}\n${PARS}`)
+      .replace('#include <common>', `#include <common>\n#define SF_KIND ${KIND[kind]}\n#define SF_DETAIL ${detail}\n${o.city ? '#define SF_CITY\n' : ''}${PARS}`)
       .replace('#include <map_fragment>', MAIN)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(sfR, 0.04, 1.0);')
       .replace('#include <normal_fragment_maps>', `
@@ -298,6 +309,6 @@ export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorReprese
     if (kind === 'asphalt') shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.4; material.specularColorBlended *= 0.4; material.specularF90 *= 0.3;');
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => `ground_${kind}_${detail}`;
+  m.customProgramCacheKey = () => `ground_${kind}_${detail}${o.city ? '_city' : ''}`;
   return m;
 }
