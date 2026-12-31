@@ -20,6 +20,8 @@ export const surfUniforms = {
   uSfGrain: { value: flat(128, 128, 128) as THREE.Texture },
   uSfConc: { value: flat(128, 128, 128) as THREE.Texture },
   uSfGrunge: { value: flat(0, 128, 0) as THREE.Texture },
+  /** Walls: R run-off streaks from the top edge, G damp / splash from the bottom edge, B dust with drip marks. */
+  uSfWall: { value: flat(0, 0, 128) as THREE.Texture },
   uSfNoise: { value: null as THREE.Texture | null },
   uSfSite: { value: flat(0, 0, 0, 0) as THREE.Texture },
   /** minX, minZ, 1 / sizeX, 1 / sizeZ of the site map in world metres. */

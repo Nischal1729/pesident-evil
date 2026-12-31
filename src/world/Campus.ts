@@ -10,7 +10,8 @@ import {
   AREAS, BUILDINGS, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, WALLS,
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
-import { facadeMaterial, FACADE_STYLES, pbrMaterial, setLampLights, type WorldTextures } from './materials';
+import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
+import { facadeMaterial, FACADE_STYLES } from './surfaces/facade';
 import { groundMaterial } from './surfaces/ground';
 import { buildGroundCover } from './surfaces/scatter';
 import { bakeSiteMap } from './surfaces/site';
@@ -432,7 +433,7 @@ export class CampusBuilder {
     const styleMats = new Map<string, THREE.Material>();
     const matFor = (key: string): THREE.Material => {
       let m = styleMats.get(key);
-      if (!m) styleMats.set(key, (m = facadeMaterial(key as FacadeStyle | 'house', t.plaster, t.brick)));
+      if (!m) styleMats.set(key, (m = facadeMaterial(key as FacadeStyle | 'house', t.plaster)));
       return m;
     };
     facades.build(this.group, matFor, { cast: true, receive: true });
