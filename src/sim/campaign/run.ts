@@ -231,6 +231,7 @@ export interface Checkpoint {
   weapons: Survivor['weapons'];
   grenades: number;
   molotovs: number;
+  cans?: number;
   heals: number;
   selfRevive: boolean;
   rescued: string[];
@@ -262,12 +263,30 @@ export class Campaign {
       if (p) {
         this.w.points.set(p.id, save.points); this.w.score.set(p.id, save.score);
         p.kills = save.kills; p.scrap = save.scrap; p.perks = [...save.perks]; p.weapons = save.weapons.map((q) => ({ ...q })); p.current = 0;
-        p.grenades = save.grenades; p.molotovs = save.molotovs; p.heals = save.heals; p.selfRevive = save.selfRevive;
+        p.grenades = save.grenades; p.molotovs = save.molotovs; p.cans = save.cans ?? 0; p.heals = save.heals; p.selfRevive = save.selfRevive;
         if (p.perks.includes('dosa')) p.health = p.maxHealth = 150;
       }
     }
+    if (!save && i > 0) this.catchUp(i);
     this.world(this.ctx);
     this.enter(i, true);
+  }
+
+  /** A later chapter picked from the menu: what the night would have left everybody with by then. */
+  private catchUp(i: number): void {
+    const w = this.w, f = this.ctx.flags;
+    f.divya = 1;
+    if (i >= 2) f.power = 1;
+    if (i >= 3) f.serum = f.driver = f.sirens = f.met = 1;
+    for (const p of w.players) {
+      w.points.set(p.id, [0, 900, 1800, 3500, 4000][i] ?? 4000);
+      p.scrap = [0, 2, 4, 9, 10][i] ?? 10;
+      p.heals = Math.max(p.heals, i >= 3 ? 2 : 1);
+      p.cans = i >= 2 ? 2 : 0;
+      p.selfRevive = i >= 3;
+      w.giveWeapon(p, i >= 2 ? 'smg' : 'shotgun');
+      if (i >= 3) w.giveWeapon(p, 'rifle', 1);
+    }
   }
 
   private enter(i: number, place: boolean): void {
@@ -291,7 +310,7 @@ export class Campaign {
     if (!p) return;
     this.onCheckpoint?.({
       chapter: this.index, flags: { ...this.ctx.flags }, points: w.points.get(p.id) ?? 0, score: w.score.get(p.id) ?? 0, kills: p.kills, scrap: p.scrap,
-      perks: [...p.perks], weapons: p.weapons.map((q) => ({ ...q })), grenades: p.grenades, molotovs: p.molotovs, heals: p.heals, selfRevive: p.selfRevive,
+      perks: [...p.perks], weapons: p.weapons.map((q) => ({ ...q })), grenades: p.grenades, molotovs: p.molotovs, cans: p.cans, heals: p.heals, selfRevive: p.selfRevive,
       rescued: [...w.shared.rescued], notes: [...w.shared.notes], time: this.playTime,
     });
   }

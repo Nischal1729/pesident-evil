@@ -11,7 +11,8 @@ import { P } from './places';
 import type { Chapter, Ctx, Gen } from './run';
 import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
-import { ammoBox, armoury, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, workbench } from './services';
+import { CARS } from '../../world/hot';
+import { ammoBox, armoury, canCrate, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
 export const AREAS: Area[] = [
@@ -239,6 +240,7 @@ function* noEntry(c: Ctx): Gen {
   c.say('c1_hello', 'c1_rule', 'c1_walk', 'c1_rahul', 'c1_gate');
   const o1 = c.objective({ id: 'gate1', title: 'Hold the main gate', markers: [P.gate] });
   c.tip('Right mouse aims, left fires. Headshots pay more. Bullets pass through the gate bars.');
+  c.spawn((function* (): Gen { yield 26; c.tip('R reloads. Press R once more in the light part of the ring: a quick, clean reload that hits harder.'); })());
   yield 14;
   c.mood('horde');
   yield* gateWave(c, o1, Math.round(16 * n(c)), 0.6, OPENING, 0);
@@ -247,8 +249,11 @@ function* noEntry(c: Ctx): Gen {
   yield* stragglers(c);
   c.say('c1_repair');
   c.tip('Hold E at the gate to repair it. Press E at a green ring to buy a weapon.');
-  const o2 = c.objective({ id: 'gate2', title: 'Get ready: a bigger group is coming', until: w.time + 16, markers: [P.gate] });
-  yield 16;
+  canCrate(c, 'cans0', S.cans[0]);
+  c.say('c1_cans');
+  c.spawn((function* (): Gen { yield 9; c.tip('Take cans at the stall. B picks what you throw, G throws it: the thirsty ones crowd round a can.'); })());
+  const o2 = c.objective({ id: 'gate2', title: 'Get ready: a bigger group is coming', until: w.time + 24, markers: [P.gate] });
+  yield 24;
   c.update(o2, { title: 'Hold the main gate', until: undefined });
   c.mood('horde');
   yield* gateWave(c, o2, Math.round(32 * n(c)), 0.36, { walker: 8, runner: 4.4, crawler: 0.8 }, 2);
@@ -318,6 +323,12 @@ function* loadShedding(c: Ctx): Gen {
     w.removeThing(`fuel${i}`); if (cans >= 2) for (let k = 0; k < 4; k++) w.removeThing(`fuel${k}`);
     return true;
   }));
+  c.spawn((function* (): Gen {
+    yield () => c.silent && w.players.some((p) => p.active && CARS.some((k) => Math.abs(k.y - p.pos.y) < 2 && Math.hypot(k.x - p.pos.x, k.z - p.pos.z) < 7));
+    if (squad(c)) c.say('c2_cars', 'c2_cars2');
+    yield 7;
+    c.tip('A shot, a punch or a grenade sets a car alarm off. Everything in earshot goes there first.');
+  })());
   // no luck for a while: show where one is
   c.spawn((function* (): Gen { yield 150; while (cans < 2) { const left = spots.map((_, i) => w.shared.things[`fuel${i}`]).filter(Boolean); if (left.length) c.update(o, { markers: [left[0].pos] }); yield 5; } })());
   yield () => cans >= 2;
@@ -445,7 +456,7 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
       let given = false;
       const until = w.time + (k ? 15 : 22);
       const id = `sheet${k}`;
-      w.addThing({ id, prop: null, pos: [z.pos.x, z.pos.y + 0.9, z.pos.z], yaw: 0, label: 'Hand over an answer sheet', hold: 0.6, r: 1.7, marker: true }, (q) => { given = true; w.removeThing(id); w.addPoints(q, 150, 'Additional sheet'); return true; });
+      w.addThing({ id, prop: null, pos: [z.pos.x, z.pos.y + 0.9, z.pos.z], yaw: 0, label: 'Hand over an answer sheet', hold: 0.6, r: 1.7 }, (q) => { given = true; w.removeThing(id); w.addPoints(q, 150, 'Additional sheet'); return true; });
       c.shout(k ? 'air_sheet2' : 'air_sheet');
       if (!k) c.say('air_hand', 'air_give');
       const ask = c.objective({ id: 'sheet', title: 'Somebody wants another sheet', detail: 'Bring it before they ask louder', until, optional: true, markers: [[z.pos.x, z.pos.y, z.pos.z]] });
@@ -454,7 +465,8 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
       if (!given) w.removeThing(id);
       c.drop(ask);
       if (!given && !woke && w.players.some((q) => inside(q))) { woke = true; break; }
-      yield () => look() || !w.players.some((q) => inside(q)) || w.time > until;
+      const next = w.time + 3 + w.rand() * 2;
+      yield () => look() || !w.players.some((q) => inside(q)) || w.time > next;
     }
     yield () => look() || !w.players.some((q) => inside(q));
   }
@@ -534,7 +546,7 @@ function* busPass(c: Ctx): Gen {
   yield () => w.director.hordeLeft === 0 && c.hunters() < 4;
   c.mood('explore');
   const d = w.addCivil('Basavaraj', 'male', { body: 'male', skin: '#6b3f28', hair: '#4a4a4a', shirt: '#c9b48a', pants: '#8a7a52', shoes: '#222222', seed: 61 }, S.store.pos, S.store.yaw);
-  c.say('bus_free', 'bus_batt');
+  c.say('bus_free', 'bus_gas', 'bus_batt');
   const spots = c.shuffle(S.battery);
   c.update(o, { title: 'Bus Pass: find the bus battery', detail: 'Behind F-Block, or by the computing lab', markers: S.battery.map((b) => b.pos) });
   c.spawn((function* (): Gen { yield () => !c.near(S.store.pos, 26, 30); w.removeSurvivor(d.id); w.events.emit('civil', { id: d.id, gone: true, name: d.name, look: d.look, voice: d.voice }); })());
@@ -547,6 +559,28 @@ function* busPass(c: Ctx): Gen {
   yield () => !!c.near(S.busBay.pos, 7);
   c.finish(o, 1000);
   c.flags.driver = 1;
+}
+
+/** The first crowd of the third chapter: somebody remembers what everyone here answers to. */
+function* rollCall(c: Ctx): Gen {
+  const w = c.w;
+  let shouted = false;
+  const off = w.events.on('shout', (e) => { if (e.answered) shouted = true; });
+  const crowd = (p: Survivor) => w.zombies.filter((z) => z.alive && !z.exam && !z.lured && (z.type === 'walker' || z.type === 'runner' || z.type === 'crawler') && Math.abs(z.pos.y - p.pos.y) < 2.5 && z.pos.distanceTo(p.pos) < 13).length;
+  yield () => shouted || (!w.hush && c.silent && w.players.some((p) => p.active && !w.inSafeZone(p.pos.x, p.pos.y, p.pos.z) && crowd(p) >= 5));
+  if (!shouted) {
+    const r = w.survivors.find((s) => s.kind === 'npc' && s.name.startsWith('Rahul') && s.active);
+    if (r && squad(c)) {
+      yield* c.speak('rc_ask');
+      c.shout('rc_shout');
+      yield 0.25;
+      w.tricks.rollCall(r);
+      yield 1.6;
+      c.say('rc_wow', 'rc_end');
+    } else yield* c.speak('rc_radio');
+  }
+  off();
+  c.tip('T: shout "Attendance!" Whoever hears it stops, puts a hand up and answers. It takes a while before it works again.');
 }
 
 function* electives(c: Ctx): Gen {
@@ -563,6 +597,8 @@ function* electives(c: Ctx): Gen {
   lounge(c, 4);
   yield* c.speak('c3_plan', 'c3_bus', 'c3_lab', 'c3_air');
   c.mood('explore');
+  S.cans.forEach((s, i) => { if (!w.shared.things[`cans${i}`]) canCrate(c, `cans${i}`, s); });
+  c.spawn(rollCall(c));
   let done = 0;
   const after = function* (g: Gen): Gen {
     yield g;

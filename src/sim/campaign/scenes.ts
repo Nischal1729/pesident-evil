@@ -83,7 +83,8 @@ function walkers(n: number, a: V3, b: V3, spread: number, seed: number, o: Parti
 function group(n: number, c: V3, rad: number, seed: number, o: Partial<CastDef> = {}): CastDef[] {
   return Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2 + seed, x = c[0] + Math.sin(a) * rad, z = c[2] + Math.cos(a) * rad;
-    return { body: (i + Math.floor(seed)) % 2 ? 'f' : 'm', at: [x, c[1], z] as V3, yaw: a + Math.PI, shirt: SHIRTS[(i * 3 + Math.floor(seed * 7)) % SHIRTS.length], t0: i * 1.7 + seed, ...o };
+    const f = (i + Math.floor(seed)) % 2 > 0;
+    return { body: f ? 'f' : 'm', clip: i ? 'listen' : f ? 'talkF' : 'talkM', at: [x, c[1], z] as V3, yaw: a + Math.PI, shirt: SHIRTS[(i * 3 + Math.floor(seed * 7)) % SHIRTS.length], t0: i * 1.7 + seed, ...o };
   });
 }
 const aud = (x: number, z: number, y = 1): V3 => { const p = mrdAt(x, z); return [p[0], y, p[1]]; };
@@ -102,9 +103,11 @@ const deskCans = (): PropDef[] => CAMPAIGN_SPOTS.hallSeats.filter((_, i) => i % 
 export const SCENES: Record<string, SceneDef> = {
   intro: {
     shots: [
-      { d: 9, a: { p: [152, 36, -2], l: [92, 7, -74], f: 42 }, b: { p: [140, 25, -22], l: [88, 7, -84], f: 42 }, tod: 0, morning: true, fade: [1.4, 0],
+      { d: 5.2, a: { p: [131, 5.4, -142], l: [105.4, 6.6, -111.3], f: 36 }, b: { p: [128.4, 10, -139.2], l: [102, 8, -107], f: 39 }, tod: 0, morning: true, fade: [1.4, 0],
         title: ['PES University', 'Ring Road campus, 8:02 AM. Fest, day two.'],
-        cast: [...walkers(12, [98, 0, -30], [95, 0, -84], 5, 3), ...walkers(6, [116, 0, -70], [103, 0, -44], 6, 11), ...group(4, [108, 0, -56], 1, 0.7), ...group(3, [112, 0, -40], 0.8, 2.1)] },
+        cast: [...walkers(9, [128, 3.2, -131], [106, 1.6, -124], 5, 3), ...walkers(7, [118, 2.6, -124], [102, 0.6, -116], 5, 11), ...group(4, [117, 2.9, -132.5], 1, 0.7)] },
+      { d: 3.8, a: { p: [93.6, 9.4, -14], l: [98, 6.2, -60], f: 46 }, b: { p: [94.6, 8.4, -18], l: [97.7, 6, -66], f: 46 }, tod: 0, morning: true,
+        cast: [...walkers(12, [98, 0, -30], [95, 0, -84], 5, 3), ...walkers(6, [116, 0, -70], [103, 0, -44], 6, 11), ...group(4, [108, 0, -56], 1, 0.7), ...group(3, [106, 0, -36], 0.8, 2.1)] },
       { d: 7, a: { p: [41, Q + 1.7, -26], l: [36, Q + 2.6, -70], f: 46 }, b: { p: [39, Q + 1.6, -34], l: [35, Q + 2.4, -78], f: 46 }, tod: 0, morning: true, focus: 14,
         cast: [...walkers(10, [30, Q, -44], [44, Q, -84], 16, 21), ...group(3, [34.5, Q, -44.5], 0.85, 1.1), ...group(4, [44.5, Q, -52], 1, 2.3), ...group(2, [29, Q, -57], 0.6, 0.4)],
         props: [{ kit: 'dress', item: 'bunting', at: [37, Q + 3.6, -56] }] },
@@ -115,13 +118,13 @@ export const SCENES: Record<string, SceneDef> = {
           ...group(3, [109.4, 0, -58.8], 0.75, 0.9, { can: true }), ...walkers(5, [117, 0, -78], [115, 0, -44], 3, 7),
         ] },
       { d: 9.6, a: { p: [112.1, 1.62, -69.6], l: [110, 1.5, -66.9], f: 30 }, b: { p: [111.8, 1.6, -69.2], l: [109.9, 1.5, -66.9], f: 30 }, tod: 0, morning: true, focus: 3.3, props: stall,
-        cast: [{ body: 'rahul', at: [109.5, 0, -67.1], yaw: 2.2 }, { body: 'ananya', at: [110.5, 0, -66.6], yaw: 2.9, can: true }, ...walkers(5, [104, 0, -60], [114, 0, -44], 5, 31), ...group(3, [106, 0, -57], 0.8, 0.3, { can: true })] },
+        cast: [{ body: 'rahul', at: [109.5, 0, -67.1], yaw: 2.0, clip: 'drink', before: 'talkM', t0: 5.2, can: true }, { body: 'ananya', at: [110.5, 0, -66.6], yaw: -2.6, clip: 'talkF', before: 'listen', t0: 2.8, can: true }, ...walkers(5, [104, 0, -60], [114, 0, -44], 5, 31), ...group(3, [106, 0, -57], 0.8, 0.3, { can: true })] },
       { d: 7, a: { p: [73.3, Q + 1.75, -56.2], l: [73.9, Q + 1.25, -38], f: 42 }, b: { p: [73.4, Q + 1.6, -54.4], l: [73.8, Q + 1.3, -38], f: 40 }, tod: 0.05, power: 1, key: 26, focus: 8.5, title: ['11:20 AM', 'GJB Assessment Centre. Internal assessment.'],
         cast: [{ body: 'z_proctor', at: [73.5, Q + 0.05, -38.2], to: [73.5, Q + 0.05, -47], speed: 0.75, infected: 0, clip: 'walkM' }, ...sitters()],
         props: deskCans() },
       { d: 8.4, a: { p: [33, Q + 1.65, -47], l: [37, Q + 0.9, -52], f: 48 }, b: { p: [34, Q + 1.4, -48.4], l: [37.4, Q + 0.6, -52.4], f: 42 }, tod: 0.03, tidy: true, shake: 0.55, title: ['11:52 AM', ''],
         cast: [
-          { body: 'm', at: [37.4, Q, -52.4], yaw: -2.4, shirt: '#d9b04a', clip: 'deathBack', t0: 1.5, before: 'zIdleB', can: true }, { body: 'f', at: [39.6, Q, -54.4], yaw: -1.9, shirt: '#3d6ea8', clip: 'deathBack', t0: 5.6, before: 'zIdleA' },
+          { body: 'm', at: [37.4, Q, -52.4], yaw: -2.4, shirt: '#d9b04a', clip: 'collapse', t0: 1.2, before: 'zIdleB' }, { body: 'f', at: [39.6, Q, -54.4], yaw: -1.9, shirt: '#3d6ea8', clip: 'collapse', t0: 4.4, before: 'zIdleA' },
           ...group(4, [37.4, Q, -52.4], 2.4, 0.55), ...walkers(6, [46, Q, -70], [38.6, Q, -54], 5, 44, { speed: 2.4, clip: 'runM' }),
         ] },
       { d: 10.5, a: { p: [215, 36, -110], l: [189, 2, -139], f: 40 }, b: { p: [211, 32, -113], l: [188, 2, -139], f: 35 }, tod: 0.06, shake: 0.12,

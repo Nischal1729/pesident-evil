@@ -2406,7 +2406,7 @@ export class World {
         // the squad only engages what's near the player, not whatever an NPC can see 75 m off on its own
         const dp = p ? Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) : 0;
         if (p && dp > NPC_ENGAGE_RANGE && d > NPC_SELF_DEFENSE) continue;
-        if (this.hush && (z.dormant || (dp > 3 && d > 2.5))) continue;
+        if ((z.exam && z.dormant) || (this.hush && (z.dormant || (dp > 3 && d > 2.5)))) continue; // nobody shoots at people sitting an exam
         let score = d;
         if (p && dp < 4) score *= 0.5;
         cands.push({ z, d: score });
