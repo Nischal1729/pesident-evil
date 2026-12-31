@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { addLedgesAt, GeoBuffer } from './buildings';
-import { hash2, normalizeWinding } from './geom';
 import { buildEastFace } from './gjb/eastface';
 import { buildGround } from './gjb/ground';
 import { buildAssessment } from './gjb/assessment';
@@ -8,16 +7,16 @@ import { buildLibrary, graniteRoadWall } from './gjb/library';
 import { buildGjbInteriors } from './gjb/interiors';
 import { porchWalls, roadDeck } from './gjb/roaddeck';
 import { roadWall } from './gjb/roadwall';
+import { plazaBridge, plazaCeiling, plazaLamps } from './gjb/plazahall';
 import { buildParking } from './gjb/parking';
 import { raisedPlanter, segPoly } from './gjb/util';
 import { col, type WorldKit } from './kit';
-import { hedgeBox, heliconiaRow, sapling } from './landscape';
+import { heliconiaRow } from './landscape';
 import {
-  BUILDINGS, COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_ARCADE_TOP, GJB_EAST, GJB_G, GJB_GALLERY, GJB_L1, GJB_L1_FLOORS, gjbcEastX, pesRdZ,
+  BUILDINGS, COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_ARCADE_TOP, GJB_EAST, GJB_G, GJB_GALLERY, GJB_L1, GJB_L1_FLOORS, pesRdZ,
   plazaParapetZ, QUAD, type V2,
 } from './layout';
 import type { SignUVs } from './signs';
-import { worldUniforms } from './materials';
 
 /**
  * Golden Jubilee Block (GJBC) detail. Level structure (reference/GJB_NOTES.md §1): PES University Rd, the drive-through,
@@ -28,9 +27,7 @@ import { worldUniforms } from './materials';
  */
 const WHITE_GRANITE = col('#d9d9d5');
 const DARK_GRANITE = col('#3a3c3e');
-const CREAM = col('#ede7da');
-const YELLOW_WOOD = col('#c8964a'), SEAM = col('#4a3418');
-const SLATE = col('#6e7f8e');
+const YELLOW_WOOD = col('#dbb457'), SEAM = col('#4a3418');
 const CHARCOAL = col('#44484e');
 const PLANTER_GREY = col('#41454a');
 const BAND = col('#3e4143');
@@ -85,7 +82,6 @@ function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'stub' | 'south',
   const wallTop = L1 - 0.65;
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1], b = line[i];
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     // wall runs, split round the door if it falls in this segment
     const runs: [V2, V2][] = [];
     let dA: V2 | null = null, dB: V2 | null = null;
@@ -211,30 +207,10 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
   for (const h of [0.74, 2.02]) kit.box('wood', 30.85, y0 + h, -97.08, 3.8, 0.06, 0.08, 0, col('#6b4a30'));
   for (const x of [28.98, 30.85, 32.72]) { kit.box('metal', x, y0 + 1.04, -97.12, 0.05, 2.08, 0.05, 0, col('#3a3f45')); kit.box('metal', x, y0 + 0.03, -97.12, 0.06, 0.06, 0.62, 0, col('#3a3f45')); }
   kit.collision.addSegment([28.95, -97.1], [32.75, -97.1], 0.12, 2.05, 'wood', 'prop', y0);
-  // slate-grey steel beams under the roof slab
-  const zS = P.southZ, zN = (x: number) => plazaParapetZ(x) + P.pergolaDepth;
-  for (const x of [P.minX + 0.4, ...colsX, P.maxX - 0.4]) kit.buf('metal', x, -100).beam([x, roofY - 0.45, zN(x)], [x, roofY - 0.45, zS], 0.5, 0.9, SLATE);
-  for (const z of colsZ) kit.box('metal', (P.minX + P.maxX) / 2, roofY - 0.45, z, P.maxX - P.minX, 0.9, 0.5, 0, SLATE);
-  kit.buf('metal', 37, -95).beam([P.minX, roofY - 0.6, zS], [P.maxX, roofY - 0.6, zS], 0.6, 1.2, col('#3f454c'));
-  // (the open terrace north of it, with the pergola and the planters, lies over the road: gjb/roaddeck.ts)
-  // paper cone-lamp clusters hanging under the roof
-  const lamps = kit.instSet('coneLamp', () => {
-    const g = new THREE.ConeGeometry(0.26, 0.5, 9, 1, true).translate(0, -0.25, 0);
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, emissive: new THREE.Color(1, 0.85, 0.62), emissiveIntensity: 0 });
-    kit.updatables.push(() => { m.emissiveIntensity = (0.1 + worldUniforms.uNight.value * 1.4) * worldUniforms.uPower.value; });
-    return { geo: g, mat: m, cast: false, colored: true };
-  });
-  const white = col('#f2eee6'), tan = col('#b07a45');
-  for (const [cx, cz] of [[30, -99.5], [38, -101.5], [46, -99.5]] as V2[]) {
-    kit.lampPoints.push(new THREE.Vector3(cx, y0 + 6.5, cz));
-    for (let i = 0; i < 36; i++) {
-      const h1 = hash2(cx * 13 + i * 7.1, cz * 3 + i * 1.3), h2 = hash2(i * 3.7 + cx, cz * 1.9 - i);
-      const a = h1 * Math.PI * 2, rr = Math.sqrt(h2) * 3.2;
-      const y = y0 + 8.6 - h2 * 2.6 - (1 - rr / 3.2) * 0.8;
-      kit.addInst(lamps, new THREE.Vector3(cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr), a, 0.8 + h1 * 0.5, h2 > 0.62 ? tan : white);
-      kit.buf('metal', cx, cz).beam([cx + Math.cos(a) * rr, roofY - 0.9, cz + Math.sin(a) * rr], [cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr], 0.012, 0.012, col('#222'));
-    }
-  }
+  // ceiling, footbridge, lamps (gjb/plazahall.ts); the open terrace north of it with the pergola: gjb/roaddeck.ts
+  plazaCeiling(kit, colsX, colsZ);
+  plazaBridge(kit, 49);
+  plazaLamps(kit, colsX);
   // west wall under the roof: charcoal, and along it the long navy event backdrop on a low red stage (2025 tour 10:16, 10:36)
   kit.box('white', P.minX + 0.12, (y0 + roofY) / 2, -99.6, 0.24, roofY - y0, 9.2, 0, col('#41464c'));
   kit.box('stone', P.minX + 0.2, y0 + 0.5, -99.6, 0.3, 1.0, 9.2, 0, CHARCOAL);
@@ -242,7 +218,7 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
   kit.box('dark', P.minX + 0.5, y0 + 1.62, -99.9, 0.1, 2.72, 8.5, 0, col('#15181d'));
   kit.signQuad(signs.quadStage, P.minX + 0.565, y0 + 1.62, -99.9, 8.46, 2.68, 1, 0, false);
   kit.collision.addPolygon([[P.minX, -104.2], [P.minX + 0.88, -104.2], [P.minX + 0.88, -95.6], [P.minX, -95.6]], 3.0, 'metal', 'prop', y0);
-  // (the dark wall zone on the east side of the plaza is stair core S1, gjb/ground.ts)
+  // (the east side is the front of stair core S1: gjb/ground.ts, gjb/plazahall.ts)
 }
 
 // ------------------------------------------------------------------------------------------------ north-east porch (L1) over the drive-through

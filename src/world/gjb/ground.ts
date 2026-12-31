@@ -3,6 +3,7 @@ import type { SignUVs } from '../signs';
 import { col, type WorldKit } from '../kit';
 import { GJB_G, GJB_L1, GJB_PODIUM_PARTS, type V2 } from '../layout';
 import { C, ceiling, classroom, computerLab, cooler, electronicsLab, facultyRoom, flight, floor, noticeBoard, tube, wall, WALL_T, type Opening } from './rooms';
+import { plazaEastWall } from './plazahall';
 import { GroupKit, rect } from './util';
 
 /**
@@ -192,14 +193,16 @@ function stairCore(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
     g.light(x1 - 0.05, y, z, 0.03, 0.07, 1.2);
     g.light(x0 + 0.05, y + 0.3, z, 0.03, 0.07, 1.2);
   }
-  // dark granite cladding outside, above L1 (west face with the plaza door, south and north faces)
-  const dark = C.darkGranite, sk = 0.04, wx = B[2] - t - sk / 2;
-  kit.box('polished', wx, (L1 + 2.5 + top) / 2, dz[0] + doorW / 2, sk, top - L1 - 2.5, doorW, 0, dark, 0.5);
-  kit.box('polished', wx, (L1 + top) / 2, (S[1] + dz[0]) / 2, sk, top - L1, dz[0] - S[1], 0, dark, 0.5);
-  kit.box('polished', wx, (L1 + top) / 2, (dz[1] + S[3]) / 2 + 0.05, sk, top - L1, S[3] - dz[1] + 0.1, 0, dark, 0.5);
-  kit.box('polished', (S[0] + S[2]) / 2, (L1 + top) / 2, S[3] + t + sk / 2, S[2] - S[0] + 0.1, top - L1, sk, 0, dark, 0.5);
-  kit.box('polished', (S[0] + S[2]) / 2, (L1 + top) / 2, S[1] - t - sk / 2, S[2] - S[0] + 0.1, top - L1, sk, 0, dark, 0.5);
-  // stair sign beside the plaza door
-  kit.box('paint', wx - 0.03, L1 + 1.7, dz[0] - 0.8, 0.02, 0.5, 0.9, 0, col('#16763f'));
-  kit.signQuad(signs.stairSign, wx - 0.045, L1 + 1.7, dz[0] - 0.8, 0.88, 0.48, -1, 0);
+  // outside, above L1: glazing between pylons towards the plaza (gjb/plazahall.ts), pale granite on a dark base to the south,
+  // slate paint to the north
+  const sk = 0.04, wx = B[2] - t - 0.02;
+  plazaEastWall(kit, wx, [dz[0], dz[1]], 2.5, top);
+  const xm = (S[0] + S[2]) / 2, wl = S[2] - S[0] + 0.1;
+  kit.box('granite', xm, (L1 + 0.9 + top) / 2, S[3] + t + sk / 2, wl, top - L1 - 0.9, sk, 0, col('#dcd8cd'), 0.5);
+  kit.box('stone', xm, L1 + 0.45, S[3] + t + sk / 2 + 0.02, wl, 0.9, sk + 0.04, 0, col('#4a4f55'), 0.5);
+  kit.box('white', xm, (L1 + top) / 2, S[1] - t - sk / 2, wl, top - L1, sk, 0, col('#5f6c79'), 0.5);
+  // stair sign over the plaza door
+  const doorZ = (dz[0] + dz[1]) / 2;
+  kit.box('paint', wx - 0.2, L1 + 2.8, doorZ, 0.04, 0.5, 0.9, 0, col('#16763f'));
+  kit.signQuad(signs.stairSign, wx - 0.225, L1 + 2.8, doorZ, 0.88, 0.48, -1, 0);
 }
