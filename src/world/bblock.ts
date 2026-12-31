@@ -122,7 +122,7 @@ export function buildBBlockBits(kit: WorldKit, signs: SignUVs): void {
   // two open steel truss footbridges to the GJBC library: at the head of the stone base and at the 9th-floor balcony
   // (camera fit of the 14:02 frame: both land about 33 m along the south face)
   const bx0 = P(BE_SHELL.s1, 32.5), zN = bx0[1] + 0.1;
-  buildBEBridge(kit, bx0[0], -101.0, zN, 2 * BE_SHELL.fh + 0.7);
+  buildBEBridge(kit, bx0[0], -101.0, zN, 2 * BE_SHELL.fh + 1.1);
   buildBEBridge(kit, bx0[0], -101.0, zN, 9 * BE_SHELL.fh + 0.4);
 
   // crest sign on the tower roof: a long white box standing behind the coping, orange logo + red Kannada on both faces

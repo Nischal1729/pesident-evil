@@ -120,3 +120,18 @@ same apparent span and position, so they are stacked (they were at x −40 and �
 * The exact floor plan behind the lobby (the 11th-floor map shows a ring of rooms round an elongated central void with
   lift banks on the east side; the lower floors are modelled on that pattern).
 * Whether the portico carries anything above its slab (the satellite shows a lower weathered roof, modelled as a deck).
+
+## Street faces against the 2024 and 2025 walks (this pass)
+
+Pairs: `media/pairs/be/` (not in git). Cameras were fitted to window edges, not guessed.
+
+* **South-east corner**, `mrdbe_SmHnHHxbpaE.mp4` 19:40.5 (September 2025): camera (14.8, 1.7, −109.7), heading 292.8°, vertical
+  field of view 39°, fit error 4 px on 908 px. Nine recesses stand between the corner and the lower skybridge, so it lands
+  at x ≈ −41 (the layout's −42 is right). The bridge is navy with chain-link sides, about 7.5–12 m above the road.
+* Recesses hold a plain rendered panel between the windows, well in front of the glass, with a thin light lip over each
+  window. There are no projecting ledges.
+* Base stone: 0.6 m courses of random length; tone and hue change from slab to slab (grey-buff, pink-buff, some brown).
+* **Bank corner**, `gjbx_ZyeLAVjgiYk.mp4` 23:30 (March 2024): fascia 3.4–4.85 m high over nearly the whole wing; glass door in
+  a black surround 1–3 m from the corner; roller shutter between yellow-white panels 8–12 m from it; hose cabinet and
+  hydrant on the pavement. West face beyond: separate deep window openings, not continuous strips.
+* Kerbs and pavements round the block are bare concrete; the painted black and white kerb is on GJB's side only.
