@@ -16,6 +16,14 @@ const SCENES = {
   guns: { at: [104, 0, -60], tod: 0.3, rain: 0, secs: 34, range: 1 },
   talk: { at: [104, 0, -60], tod: 1, rain: 0, secs: 20, mob: 8, gun: 'smg', say: ['lab_hello', 'pr_card'] },
   boss: { at: [104, 0, -60], tod: 1, rain: 0, secs: 25, boss: 1 },
+  // with music: `mood` as the script would set it, or a scene
+  siege: { at: [104, 0, -60], tod: 1, rain: 0, secs: 34, mob: 12, gun: 'rifle', mood: 'horde', say: ['lab_hello', 'pr_card'] },
+  siege2: { at: [104, 0, -60], tod: 1, rain: 0, secs: 25, mob: 12, gun: 'smg', mood: 'horde', chapter: 2 },
+  siege3: { at: [104, 0, -60], tod: 1, rain: 0, secs: 25, mob: 12, gun: 'lmg', mood: 'horde', chapter: 3 },
+  showdown: { at: [104, 0, -60], tod: 1, rain: 0, secs: 34, boss: 1, gun: 'rifle', mood: 'boss', say: ['pr_card', 'pr_late'] },
+  opening: { at: [104, 0, -60], tod: 0.05, rain: 0, secs: 34, scene: 'intro', say: ['in_morning', 'in_exam'] },
+  lounge: { at: 'lounge', tod: 0.6, rain: 0, secs: 34, mood: 'safe', say: ['c3_plan', 'lab_hello'] },
+  auto: { at: 'auto', tod: 0.6, rain: 0, secs: 16, mood: 'none' },
 };
 
 export default async (t, opt) => {
@@ -37,7 +45,10 @@ export default async (t, opt) => {
     await t.evaluate((s) => {
       const G = window.game, W = G.world, A = G.audio.audio, p = W.player;
       A.stopAll(); W.zombies.length = 0;
-      p.pos.set(...s.at); p.prev?.copy(p.pos); p.pos.y = W.collision.groundAt(s.at[0], s.at[2], 6);
+      G.audio.score.stop(0.3); G.audio.radio.clock = 20;
+      W.shared.music = s.mood ?? 'none'; W.shared.chapter = s.chapter ?? 1; W.shared.scene = s.scene ? { id: s.scene, t0: W.time + 6, live: true, skips: [], end: W.time + 90 } : null;
+      if (typeof s.at === 'string') { if (!G.audio.radio.sets.length) G.audio.radio.place(W); const q = G.audio.radio.where.find((r) => r.id === s.at).at; s.at = [q.x + 2.2, q.y, q.z + 2.2]; }
+      p.pos.set(...s.at); p.prev?.copy(p.pos); p.pos.y = W.collision.groundAt(s.at[0], s.at[2], s.at[1] || 6);
       Object.defineProperty(W, 'timeOfDay', { configurable: true, get: () => s.tod, set: () => {} });
       W.env.rain = s.rain;
       clearInterval(window.SCENE);
@@ -63,9 +74,10 @@ export default async (t, opt) => {
         if (s.boss && k === 180) W.events.emit('special', { id: 1, type: 'proctor', act: 'slam', position: p.pos.clone() });
       }, 100);
     }, s);
+    if (opt.solo) await t.evaluate(() => { if (window.SOLO) return; window.SOLO = true; const A = window.game.audio.audio; for (const n of [A.sfxVol, A.uiVol, A.ambVol, A.voiceIn]) { n.gain.cancelScheduledValues(0); n.gain.value = 0; Object.defineProperty(n.gain, 'setTargetAtTime', { value: () => {} }); } }); // the music alone
     await wait(6); // beds settle, the last scene's tails die
     await t.evaluate(() => { window.LOG = {}; });
-    const f = await record(t, `scene_${name}`, () => wait(s.secs), 0);
+    const f = await record(t, `${opt.solo ? 'solo' : 'scene'}_${name}`, () => wait(s.secs), 0);
     out.push(`${f} ${JSON.stringify(await t.evaluate(() => window.LOG))}`);
   }
   out.push(JSON.stringify(await t.evaluate(() => window.game.audio.audio.stats)));

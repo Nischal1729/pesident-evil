@@ -20,6 +20,12 @@ RAW = os.path.join(ROOT, 'media', '_downloads', 'fs')
 SR = 44100
 
 
+def module(name):
+    sp = importlib.util.spec_from_file_location(name, os.path.join(ROOT, 'tools', 'audio', name + '.py'))
+    m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+    return m
+
+
 def source(i):
     d = os.path.join(RAW, str(i))
     f = [x for x in sorted(os.listdir(d)) if x != 'meta.json' and not x.startswith('.')]
@@ -163,8 +169,7 @@ def encode(x, kbps):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--only'); ap.add_argument('--wav'); ap.add_argument('--credits', action='store_true'); a = ap.parse_args()
-    sp = importlib.util.spec_from_file_location('recipe', os.path.join(ROOT, 'tools', 'audio', 'recipe.py'))
-    R = importlib.util.module_from_spec(sp); sp.loader.exec_module(R)
+    R = module('recipe')
     only = set(a.only.split(',')) if a.only else None
     R.PACKS = {p: {n: expand(S) for n, S in d.items() if not only or n in only} for p, d in R.PACKS.items()}
     if a.credits: return credits(R)
@@ -193,21 +198,7 @@ def main():
         open(os.path.join(ROOT, 'public', 'audio', f'{pack}.bin'), 'wb').write(blob)
         json.dump({'v': hashlib.sha1(blob).hexdigest()[:10], 'clips': idx}, open(os.path.join(ROOT, 'public', 'audio', f'{pack}.json'), 'w'), separators=(',', ':'))
         print(f'{pack}: {len(idx)} sounds, {len(out)} clips, {sum(o[1] for o in out):.0f} s, {len(blob) / 1e6:.2f} MB')
-    if not only: music(R); credits(R)
-
-
-def music(R):
-    """excerpts for the score: faded, one loudness, stereo"""
-    out = os.path.join(ROOT, 'public', 'audio', 'music'); os.makedirs(out, exist_ok=True); total = 0
-    for name, m in R.MUSIC.items():
-        src, d = os.path.join(ROOT, 'media', '_downloads', 'music', m['file']), m['b'] - m['a']
-        cut = f"afade=t=in:d={m.get('fi', .05)},afade=t=out:st={d - m.get('fo', 6)}:d={m.get('fo', 6)}"
-        r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-ss', str(m['a']), '-t', str(d), '-i', src, '-af', cut + ',ebur128', '-f', 'null', '-'], capture_output=True, text=True, check=True)
-        i = float(r.stderr.rsplit('I:', 1)[1].split('LUFS')[0])
-        f = os.path.join(out, f'{name}.mp3')
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', str(m['a']), '-t', str(d), '-i', src, '-af', f'{cut},volume={-20 - i}dB,alimiter=limit=0.9:level=0', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '64k', '-joint_stereo', '1', f], check=True)
-        total += os.path.getsize(f)
-    print(f'music: {len(R.MUSIC)} pieces, {total / 1e6:.2f} MB')
+    if not only: credits(R)
 
 
 def credits(R):
@@ -223,15 +214,16 @@ def credits(R):
     esc = lambda s: s.replace('|', '/').replace('\n', ' ').strip()
     rows.sort(key=lambda r: (r[0].startswith('CC0'), r[1].lower(), r[2].lower()))
     deed = lambda l: f"[{l}](https://creativecommons.org/{'publicdomain/zero/1.0' if l.startswith('CC0') else 'licenses/by/' + l.split()[-1]}/)"
-    tab = '\n'.join(f"| [{m['title']}]({m['page']}) | {m['by']} | {m['lic']} | {n} |" for n, m in R.MUSIC.items())
+    M = module('music')
     open(os.path.join(ROOT, 'docs', 'AUDIO_CREDITS.md'), 'w').write(
         R.CREDITS_HEAD + '\n## Recordings\n\n| Recording | Author | Licence | Used for |\n|---|---|---|---|\n'
         + '\n'.join(f'| [{esc(t)}]({pg}) | {esc(u)} | {deed(l)} | {n} |' for l, u, t, pg, n in rows)
-        + '\n\n## Music\n\n| Piece | Composer | Licence | Used as |\n|---|---|---|---|\n' + tab + '\n')
+        + '\n\n## Music\n\n' + M.table())
     # the names a CC BY licence asks for, in the README too
     by = sorted({esc(u) for l, u, *_ in rows if not l.startswith('CC0')}, key=str.lower)
     p = os.path.join(ROOT, 'README.md'); old = open(p).read(); x, y = '<!-- sound credits, written by tools/audio/build.py -->\n', '<!-- /sound credits -->'
-    if x in old: open(p, 'w').write(old.split(x)[0] + x + textwrap.fill(f"  CC BY recordings by {', '.join(by)}.", 118, subsequent_indent='  ', break_long_words=False, break_on_hyphens=False) + '\n' + y + old.split(y)[1])
+    if x in old: open(p, 'w').write(old.split(x)[0] + x + textwrap.fill(f"  CC BY recordings by {', '.join(by)}.", 118, subsequent_indent='  ', break_long_words=False, break_on_hyphens=False)
+                                + '\n- Music: excerpts, levelled, some looped; each with its page and why it was chosen in [`docs/AUDIO_CREDITS.md`](docs/AUDIO_CREDITS.md#music).\n' + M.readme() + '\n' + y + old.split(y)[1])
     print('credits:', len(rows), 'recordings')
 
 

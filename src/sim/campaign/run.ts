@@ -181,29 +181,49 @@ export class Ctx {
   // ---- fights
   /**
    * Hold a place for `seconds`: hordes keep coming at `perWave` infected every `gap` seconds; the clock only runs while
-   * someone is within `r` of it. `beat` fires once per second with the share done.
+   * someone is within `r` of it. `beat` fires once per second with the share done. `faults`: at a share of the way the
+   * machine stops, and the clock with it, until somebody goes to it and sets it right. Every wave is a little bigger and
+   * faster than the one before; `last` comes on top when three quarters are done.
    */
-  *hold(o: Objective, at: V3, seconds: number, h: { r: number; perWave: number; gap: number; types?: Partial<Record<ZombieType, number>>; beat?: (f: number) => void }): Gen {
-    const w = this.w, c = new THREE.Vector3(...at);
-    let t = 0, waveT = 1, last = w.time, beat = 0;
+  *hold(o: Objective, at: V3, seconds: number, h: { r: number; perWave: number; gap: number; types?: Partial<Record<ZombieType, number>>; beat?: (f: number) => void; faults?: Fault[]; last?: ZombieType[] }): Gen {
+    const w = this.w, c = new THREE.Vector3(...at), faults = [...(h.faults ?? [])];
+    let t = 0, waveT = 1, last = w.time, beat = 0, k = 0, fault: Fault | null = null, big = h.last;
     const n = w.players.length;
     w.shared.music = 'horde';
     yield () => {
       const dt = w.time - last;
       last = w.time;
       const present = !!this.near(at, h.r, 3.2);
-      if (present) t += dt;
+      if (present && !fault) t += dt;
+      if (faults.length && t >= faults[0].at * seconds) {
+        const q = fault = faults.shift()!, th = w.shared.things[q.id];
+        this.thing({ ...th, state: 'ready', label: q.label, hold: q.hold, marker: true, glow: true }, () => {
+          fault = null;
+          Object.assign(w.shared.things[q.id], { state: 'busy', label: '', marker: false, glow: false });
+          for (const p of w.players) w.addPoints(p, 100, 'Running again');
+          if (q.after) this.say(q.after);
+          beat = 1;
+          w.touch();
+          return true;
+        });
+        this.warn(q.title);
+        this.shout(q.say);
+        beat = 1;
+      }
       waveT -= dt;
       if (waveT <= 0 && this.hunters() < w.director.crowd(26)) {
         waveT = h.gap;
-        w.director.horde(Math.round(h.perWave * (0.55 + 0.45 * n) * w.opts.difficulty), c, { types: h.types, every: 0.4 });
+        const types = { ...h.types, runner: (h.types?.runner ?? 0) + Math.min(k, 6) * 0.8 };
+        w.director.horde(Math.round(h.perWave * (1 + 0.12 * Math.min(k, 6)) * (0.55 + 0.45 * n) * w.opts.difficulty), c, { types, every: 0.4 });
+        k++;
       }
+      if (big && t > seconds * 0.74) { for (const type of big) w.director.horde(1, c, { types: { [type]: 1 } }); big = undefined; }
       beat += dt;
       if (beat >= 0.5) {
         beat = 0;
         const f = Math.min(1, t / seconds);
-        this.update(o, { progress: f, detail: present ? undefined : 'Get back in there: it stops while nobody is close' });
-        h.beat?.(f);
+        this.update(o, { progress: f, detail: fault ? fault.title : present ? undefined : 'Get back in there: it stops while nobody is close' });
+        if (!fault) h.beat?.(f);
       }
       return t >= seconds;
     };
@@ -232,6 +252,8 @@ export class Ctx {
   shuffle<T>(a: T[]): T[] { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(this.w.rand() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
 }
 
+/** A machine that stops part way through a hold: what the warning says, what the prompt says, who says what. */
+export interface Fault { at: number; id: string; title: string; label: string; hold: number; say: string; after?: string }
 export interface Chapter { n: number; title: string; sub: string; start: V3; run: (c: Ctx) => Gen; setup?: (c: Ctx) => void }
 
 export interface Checkpoint {

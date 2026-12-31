@@ -16,7 +16,7 @@ import { loadKit, sharedMaterials, type Kit, type SharedMats } from '../world/dr
 import { lightPool } from '../render/LightPool';
 import { RESCUES } from '../sim/campaign/services';
 import { buildBooth, headphones } from './booth';
-import { buildBusInside, BUS_FLOOR, HEED, PASSENGERS } from './busride';
+import { buildBusInside, BUS_FLOOR, HEED, loadBusInside, PASSENGERS } from './busride';
 import type { StoryOverlay } from './overlay';
 
 const LOOKS: Record<string, Look> = {
@@ -162,6 +162,7 @@ export class Cutscenes {
 
   /** Before the characters are drawn: which shot, who is in it, where they are. */
   prepare(w: World, dt: number, camPos: THREE.Vector3): void {
+    if (w.bus.s > 1) void loadBusInside(this.d.assets); // on its way: the last scene plays inside it
     const s = w.shared.scene;
     if (!s || !SCENES[s.id]) { if (this.def) this.end(); return; }
     if (this.id !== s.id || this.t0 !== s.t0) { this.end(); this.id = s.id; this.t0 = s.t0; this.def = SCENES[s.id]; }
@@ -218,7 +219,7 @@ export class Cutscenes {
     if (sh.set === 'bus') {
       let g = this.sets.get('bus');
       if (!g) {
-        g = buildBusInside(); this.sets.set('bus', g);
+        g = buildBusInside(this.d.assets); this.sets.set('bus', g);
         const r = this.put({ kit: 'room', item: 'clipboard', at: [0, 1.1, 2.4], yaw: Math.PI, tilt: 0.55, s: 1.15 });
         if (r) { r.name = 'register'; g.add(r); }
       }

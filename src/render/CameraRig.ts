@@ -6,6 +6,7 @@ const _desired = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _pivot = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
+const _side = new THREE.Vector3();
 const _hit = { dist: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, surface: 'ground' as const, tag: '' };
 
 /** Something the camera must stay out of that isn't in the static world: an upright box, `len` along its yaw. */
@@ -82,6 +83,12 @@ export class CameraRig {
     else this.dist += (allowed - this.dist) * Math.min(1, dt * 5);
     this.dist = Math.min(this.dist, full);
     this.camera.position.copy(_pivot).addScaledVector(toCam, this.dist);
+    // a wall the view runs along is never hit head-on, yet cuts the near plane (its corners are 0.22 m out): keep clear of it
+    _side.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    for (const [v, m] of [[_side, 0.24], [_up, 0.16]] as const) for (const sg of [1, -1]) {
+      const c = this.camera.position, q = this.collision.raycast(c.x, c.y, c.z, v.x * sg, v.y * sg, v.z * sg, m, _hit as any, true);
+      if (q && q.tag !== 'ground') c.addScaledVector(v, -sg * (m - q.dist));
+    }
     if (this.camera.position.y < 0.3) this.camera.position.y = 0.3;
     // shake
     if (this.shake > 0.001) {

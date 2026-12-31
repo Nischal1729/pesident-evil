@@ -186,12 +186,3 @@ for d in (WEAPONS, STEPS, VOICES, THINGS, WORLD):
     for q in d.values(): q.setdefault('kbps', 56)
 
 PACKS = {'core': {**WEAPONS, **STEPS, **VOICES, **THINGS}, 'world': WORLD}
-
-CCBY4 = '[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)'
-MUSIC = {
-    'morning': dict(file='morning_shane-ivers_bombay-summer.mp3', a=0, b=46, fo=8, title='Bombay Summer', by='Shane Ivers', page='https://www.silvermansound.com', lic=CCBY4),
-    'night': dict(file='night_kevin-macleod_echoes-of-time-v2.mp3', a=8, b=92, fi=6, fo=16, title='Echoes of Time v2', by='Kevin MacLeod', page='https://incompetech.com', lic=CCBY4),
-    'invigilator': dict(file='invigilator_kevin-macleod_stay-the-course.mp3', a=0, b=81, fo=6, title='Stay the Course', by='Kevin MacLeod', page='https://incompetech.com', lic=CCBY4),
-    'booth': dict(file='booth_scott-buckley_in-this-moment.mp3', a=0, b=72, fo=14, title='In This Moment', by='Scott Buckley', page='https://www.scottbuckley.com.au', lic=CCBY4),
-    'dawn': dict(file='dawn_scott-buckley_first-snow.mp3', a=78, b=213, fi=5, fo=12, title='First Snow', by='Scott Buckley', page='https://www.scottbuckley.com.au', lic=CCBY4),
-}

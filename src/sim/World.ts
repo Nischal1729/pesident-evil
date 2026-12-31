@@ -107,7 +107,7 @@ const TRAIL_REPATH = 10; // m: start walking to the slot once this far from the 
 const TRAIL_STOP = 6; // m: stop trailing once back within this range
 const TRAIL_ARRIVE = 1.5; // m: or once the slot itself is reached
 // Squad only engages what the player can plausibly see fighting near them (measured from the player).
-const NPC_ENGAGE_RANGE = 30;
+const NPC_ENGAGE_RANGE = 30, NPC_DARK_RANGE = 14; // (with the mains off at night they only shoot at what they can make out)
 const NPC_SELF_DEFENSE = 6; // m: always fight back against a zombie this close to the NPC itself (hold mode far from the player)
 // Keep NPCs out of the player's crosshair: push sideways out of a corridor along the camera's forward ray.
 const AIM_CLEAR_LEN = 30;
@@ -357,6 +357,18 @@ export class World {
     s.route = path.map((p) => [...p] as V3); s.routeSpeed = speed; s.routeField = find;
     if (find && path.length) { const [x, y, z] = path[path.length - 1]; this.nav.request('class', [{ x, y, z }]); }
   }
+  private get npcSight(): number { return this.mode === 'campaign' && this.env.power < 0.5 && this.timeOfDay > 0.45 && this.timeOfDay < 1.35 ? NPC_DARK_RANGE : NPC_ENGAGE_RANGE; }
+
+  /** The squad leaves the shooting to a player who is doing fine, and hits hard when one is in trouble. */
+  private squadK = 1;
+  private pace(dt: number): void {
+    const p = this.players[0];
+    if (!p || this.mode !== 'campaign') { this.squadK = 1; return; }
+    let near = 0;
+    for (const z of this.zombies) if (z.alive && !z.dormant && Math.abs(z.pos.x - p.pos.x) < 4 && Math.abs(z.pos.z - p.pos.z) < 4 && Math.abs(z.pos.y - p.pos.y) < 2) near++;
+    const k = p.downed || !p.alive || p.health < p.maxHealth * 0.5 || near >= 3 ? 1.3 : p.sinceDamage < 4 || near ? 0.95 : 0.55;
+    this.squadK += (k - this.squadK) * Math.min(1, dt * (k > this.squadK ? 4 : 0.5));
+  }
   private updateCivil(s: Survivor, dt: number): void {
     const p = s.route[0];
     let v = 0;
@@ -438,6 +450,7 @@ export class World {
     else this.updateCampaignState(dt);
     this.script?.update(dt);
     this.timetable?.update(dt);
+    this.pace(dt);
     this.director.update(dt);
     this.boss.update(dt);
     this.bus.update(dt);
@@ -1420,7 +1433,7 @@ export class World {
     for (const h of _hits) {
       if (pen <= 0) break;
       const fall = h.t > d.falloffStart ? Math.max(0.45, 1 - (h.t - d.falloffStart) / (d.range - d.falloffStart)) : 1;
-      const dmg = d.damage * (h.head ? d.headMult : 1) * fall * (pen < d.penetration + 1 ? 0.7 : 1) * (s.kind === 'npc' ? npcSkill(this.skillWave).dmg : s.hotShot ? 1.25 : 1);
+      const dmg = d.damage * (h.head ? d.headMult : 1) * fall * (pen < d.penetration + 1 ? 0.7 : 1) * (s.kind === 'npc' ? npcSkill(this.skillWave).dmg * this.squadK : s.hotShot ? 1.25 : 1);
       const point = _hitPoint.copy(origin).addScaledVector(dir, h.t);
       this.damageZombie(h.z, dmg, s, point, dir, h.head, d);
       pen--;
@@ -1488,7 +1501,7 @@ export class World {
       hits++;
       const head = this.rand() < 0.3;
       const point = _v.set(z.pos.x, z.pos.y + 1.3 * z.scale, z.pos.z);
-      const dmg = d.damage * (spicy ? 2 : 1) * (z.stunT > 0.25 ? 1.7 : 1) * (head ? d.headMult : 1) * (s.kind === 'npc' ? npcSkill(this.skillWave).dmg : 1);
+      const dmg = d.damage * (spicy ? 2 : 1) * (z.stunT > 0.25 ? 1.7 : 1) * (head ? d.headMult : 1) * (s.kind === 'npc' ? npcSkill(this.skillWave).dmg * this.squadK : 1);
       if (spicy) { z.burnT = 3; z.lastHitBy = s.id; }
       this.damageZombie(z, dmg, s, point, _v3.set(dx / (dist || 1), 0, dz / (dist || 1)), head, d);
     });
@@ -1606,7 +1619,8 @@ export class World {
     if (!s.alive || s.downed || s.civil || (s.dodging && !quiet) || amount <= 0) return;
     if (s.kind === 'npc') amount *= 0.55; // the squad should be company, not a burden
     else if (this.mode === 'campaign') this.director.hurt(amount);
-    s.healT = -1;
+    // a real blow knocks the bandage out of your hand, a scratch sets you back a little, standing in acid does neither
+    if (s.healT >= 0 && !quiet) s.healT = amount >= 9 ? -1 : Math.max(0, s.healT - 0.25);
     s.health -= amount;
     s.sinceDamage = 0;
     if (!quiet) s.anim.hitT = 0;
@@ -2423,14 +2437,14 @@ export class World {
       let best = Infinity;
       let found: Zombie | undefined;
       let checks = 0;
-      const cands: { z: Zombie; d: number }[] = [];
+      const cands: { z: Zombie; d: number }[] = [], sight = this.npcSight;
       for (const z of this.zombies) {
         if (!z.alive) continue;
         const d = Math.hypot(z.pos.x - n.pos.x, z.pos.z - n.pos.z);
         if (d > 75) continue;
         // the squad only engages what's near the player, not whatever an NPC can see 75 m off on its own
         const dp = p ? Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) : 0;
-        if (p && dp > NPC_ENGAGE_RANGE && d > NPC_SELF_DEFENSE) continue;
+        if (p && dp > sight && d > NPC_SELF_DEFENSE) continue;
         if ((z.exam && z.dormant) || (this.hush && (z.dormant || (dp > 3 && d > 2.5)))) continue; // nobody shoots at people sitting an exam
         let score = d;
         if (p && dp < 4) score *= 0.5;
@@ -2599,7 +2613,7 @@ export class World {
       // the player-radius cap is also applied at fire time: knockback can carry a target past it between thinks
       const tdist = Math.hypot(target.pos.x - n.pos.x, target.pos.z - n.pos.z);
       const inRange = tdist <= effectiveRange(d) + 4
-        && (!p || tdist <= NPC_SELF_DEFENSE || Math.hypot(target.pos.x - p.pos.x, target.pos.z - p.pos.z) <= NPC_ENGAGE_RANGE);
+        && (!p || tdist <= NPC_SELF_DEFENSE || Math.hypot(target.pos.x - p.pos.x, target.pos.z - p.pos.z) <= this.npcSight);
       if (d.kind === 'gun' && aligned && inRange && n.fireCd <= 0 && n.reloadT < 0 && n.switchT < 0) {
         if (n.slot.mag <= 0) this.startReload(n);
         else {
