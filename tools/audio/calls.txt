@@ -1,0 +1,64 @@
+b_rahul_reloading_0 | rahul | Empty! Slower than hostel Wi-Fi, this thing. | urgent
+b_rahul_reloading_1 | rahul | Somebody stand in front of me. Anybody. | urgent
+b_ananya_reloading_0 | ananya | Changing mags. Talk among yourselves. | calm
+b_ananya_reloading_1 | ananya | I'm out. Watch my left. | urgent
+b_manjunath_reloading_0 | manjunath | One minute, please. Loading. | calm
+b_manjunath_reloading_1 | manjunath | Stand beside me. I am loading. | urgent
+b_rahul_kill_0 | rahul | Attendance shortage. Detained. | calm
+b_rahul_kill_1 | rahul | He'll need a medical certificate for that. | calm
+b_ananya_kill_0 | ananya | Down. Next. | calm
+b_ananya_kill_1 | ananya | That one was in my lab batch. | tired
+b_manjunath_kill_0 | manjunath | No entry. | calm
+b_manjunath_kill_1 | manjunath | I asked for his card. I asked nicely. | calm
+b_rahul_hurt_0 | rahul | Ow! That's my bowling arm! | shouted
+b_ananya_hurt_0 | ananya | I'm hurt. I'm fine. I'm hurt. | urgent
+b_manjunath_hurt_0 | manjunath | It is nothing. ... It is something. | tired
+b_rahul_downed_0 | rahul | I'm down! I'm down, come fast! | shouted
+b_rahul_downed_1 | rahul | Tell amma I was studying! | shouted
+b_ananya_downed_0 | ananya | I can't get up. Don't make a speech, just come. | urgent
+b_manjunath_downed_0 | manjunath | I am down. Finish them first, then come. | urgent
+b_manjunath_downed_1 | manjunath | My leg. Somebody, please. | tired
+b_rahul_revive_0 | rahul | Up, up. I'm not doing the group project alone. | urgent
+b_rahul_revive_1 | rahul | Don't die now. The bus is free. | urgent
+b_ananya_revive_0 | ananya | Look at me. Say something new. | urgent
+b_ananya_revive_1 | ananya | Slowly. Left foot first. | calm
+b_manjunath_revive_0 | manjunath | Give me your hand. Nobody sleeps on duty. | calm
+b_rahul_thanks_0 | rahul | I'll sign your attendance till graduation. | tired
+b_rahul_thanks_1 | rahul | One masala dosa. My treat. | tired
+b_ananya_thanks_0 | ananya | Thank you. We will never discuss this. | tired
+b_manjunath_thanks_0 | manjunath | Thank you. I will remember your number. | calm
+b_rahul_spotted_0 | rahul | Guys. Guys. They've seen us. | whispered
+b_rahul_spotted_1 | rahul | That's the whole of third sem. | urgent
+b_ananya_spotted_0 | ananya | More of them. Same lanyards. | calm
+b_ananya_spotted_1 | ananya | That's not a queue. Move. | urgent
+b_manjunath_spotted_0 | manjunath | Visitors. Without passes. | calm
+b_rahul_hold_0 | rahul | Okay, sitting here. Like a bag. | calm
+b_ananya_hold_0 | ananya | Staying. Come back for us. | calm
+b_manjunath_hold_0 | manjunath | I will stand here. I am good at standing. | calm
+b_rahul_follow_0 | rahul | Coming, coming. | calm
+b_ananya_follow_0 | ananya | Right behind you. | calm
+b_manjunath_follow_0 | manjunath | Walk. I am with you. | calm
+b_rahul_wavestart_0 | rahul | That's the next batch. | urgent
+b_ananya_wavestart_0 | ananya | Here comes the nine o'clock crowd. | urgent
+b_manjunath_wavestart_0 | manjunath | Gate duty again. Come. | calm
+b_rahul_waveclear_0 | rahul | Smriti Plus, never for... No. Stop it. | tired
+b_ananya_waveclear_0 | ananya | It's quiet. I don't trust it. | calm
+b_manjunath_waveclear_0 | manjunath | Drink some water. Tap water only. | calm
+b_shanthamma_perk_0 | shanthamma | Eat it while it's hot. | calm
+b_leela_heal_0 | leela | Hold still. It stings because it works. | calm
+b_kiran_upgrade_0 | kiran | Don't tell the lab in-charge. | whispered
+b_zoya_grenade_0 | zoya | Count to three. Then don't be there. | calm
+b_infected_present_0 | infected | Present, sir. | tired
+b_infected_present_1 | infected | Present, sir. | whispered
+b_infected_present_2 | infected | Yes, sir. Present. | tired
+b_infected_present_3 | infected | Here, sir. ... Here, sir. | tired
+b_infected_present_4 | infected | Present, ma'am. | whispered
+b_infected_present_5 | infected | Forty-two. Present. | tired
+b_infected_present_6 | infected | Proxy, sir. ... Present, sir. | whispered
+b_infected_present_7 | infected | Present, sir. | calm
+b_player_m_attendance_0 | player_m | Attendance! | shouted
+b_player_m_attendance_1 | player_m | Attendance! | shouted
+b_player_m_attendance_2 | player_m | Attendance, please! | shouted
+b_player_f_attendance_0 | player_f | Attendance! | shouted
+b_player_f_attendance_1 | player_f | Attendance! | shouted
+b_player_f_attendance_2 | player_f | Attendance, please! | shouted

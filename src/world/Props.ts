@@ -8,6 +8,7 @@ import { AREAS, BUILDINGS, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, 
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
 import { liftY } from './terrain';
+import { CARS, clearHot, hotKey } from './hot';
 import { grenadeAssets } from '../render/Grenades';
 
 import { dressCampus } from './dressing/dress';
@@ -908,6 +909,7 @@ class Dresser {
     this.sets.set(setName, list);
     const P: Placed = { x, z, yaw, cx, cz, w: f.w, l: f.l, h: f.h + (o.y ?? 0), y };
     const sol = o.solid;
+    if (sol && (name === 'car' || name === 'car_open') && !o.pitch && !o.roll) CARS.push({ key: hotKey(x, z), x: cx, z: cz, y: liftY(cx, cz) + y, yaw, hw: f.w / 2, hl: f.l / 2, h: f.h });
     if (sol) {
       const h = sol.h ?? P.h;
       const pad = sol.pad ?? 0;
@@ -1967,6 +1969,7 @@ export async function buildShowroom(assets: Assets): Promise<{ group: THREE.Grou
 
 export async function buildProps(assets: Assets, collision: StaticCollision, opts: { quality: QualityProfile; medianPts: V2[] }): Promise<PropsBuild> {
   const t0 = performance.now();
+  clearHot();
   const names = Object.keys(PROP_DEFS);
   const loaded = await Promise.all(names.map((n) => getProto(assets, n)));
   const protos = new Map<string, Proto>();

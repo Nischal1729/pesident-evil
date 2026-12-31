@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { GameEvents } from '../core/Events';
 import type { Survivor } from '../sim/actors';
 import { NOTES, SCRIPT, SPEAKERS, lineSeconds } from '../sim/campaign/script';
-import { CHAIN, chainMult, defOf, HEAL, MOLOTOV_MAX, PERKS, slotDef, staminaMax } from '../sim/progress';
+import { CHAIN, chainMult, defOf, HEAL, MOLOTOV_MAX, PERKS, slotDef, staminaMax, reloadZone } from '../sim/progress';
+import { CAN, ROLL } from '../sim/tricks';
 import type { Objective, V3 } from '../sim/shared';
 import { SPREAD_MAX, type World } from '../sim/World';
 import { GRENADE, WEAPONS, type WeaponId } from '../sim/weapons';
@@ -25,6 +26,8 @@ const NADE_SVG = '<svg viewBox="0 0 12 17" aria-hidden="true"><ellipse cx="6" cy
   + '<rect x="4.3" y="3.2" width="3.4" height="2.8" rx="0.6" fill="currentColor"/><path d="M7.6 3.6 L10.4 10.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>'
   + '<circle cx="3.1" cy="3" r="1.7" fill="none" stroke="currentColor" stroke-width="0.9"/></svg>';
 const BOTTLE_SVG = '<svg viewBox="0 0 12 17" aria-hidden="true"><path d="M4.4 5.4h3.2v2.2l1.6 2v5.6a1.2 1.2 0 0 1-1.2 1.2H4a1.2 1.2 0 0 1-1.2-1.2V9.6l1.6-2z" fill="currentColor"/><path d="M6 4.6C4.6 3.6 6.2 2.6 5.4 0.8 7.6 1.6 7.9 3.4 6.6 4.6z" fill="currentColor"/></svg>';
+const CAN_SVG = '<svg viewBox="0 0 12 17" aria-hidden="true"><path d="M3.2 2h5.6l.9 1.6v10.8L8.8 16H3.2l-.9-1.6V3.6z" fill="currentColor"/><path d="M2.3 6.4h7.4v4.2H2.3z" fill="#14110c" opacity=".45"/></svg>';
+const CARD_SVG = '<svg viewBox="0 0 17 12" aria-hidden="true"><path d="M1 1h15v10H1z" fill="currentColor"/><path d="M3 3h4v4H3zM8.5 3.4H14v1.2H8.5zM8.5 6H14v1.2H8.5zM3 8.4h8v1.1H3z" fill="#14110c" opacity=".6"/></svg>';
 const LEAF_SVG = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5.3 1h3.4v4.3H13v3.4H8.7V13H5.3V8.7H1V5.3h4.3z" fill="currentColor"/></svg>';
 
 interface Marker { root: HTMLElement; dist: HTMLElement; arrow: HTMLElement; last: string }
@@ -136,9 +139,15 @@ export class Hud {
     on('waveStart', (e) => this.bannerShow(`Wave ${e.wave}`, e.wave === 1 ? 'Down the Ring Road, all at once. Hold the main gate.' : `${e.count} of them`));
     on('waveEnd', (e) => this.bannerShow(`Wave ${e.wave} survived`, 'Search, restock, repair the gate', 'good'));
     on('gateBroken', () => { if (world.mode === 'endless') this.bannerShow('The gate is down', 'Fall back and regroup', 'bad'); });
-    on('grenadeExplode', (e) => { if (mine(e.ownerId) && e.kills >= 2) this.popup(`${e.kills} in one grenade`, true); });
+    on('grenadeExplode', (e) => { if (mine(e.ownerId) && e.kills >= 2) this.popup(`${e.kills} with one ${e.cause === 'lpg' ? 'cylinder' : 'grenade'}`, true); });
     on('pickup', (e) => { if (e.kind === 'weapon' && mine(e.playerId)) this.message(`${WEAPONS[e.item as WeaponId]?.name ?? e.item}`, 'good'); });
     on('downed', (e) => { const s = world.survivors.find((x) => x.id === e.id); if (s && !mine(s.id)) this.message(`${s.name} is down. Hold E beside them.`, 'warn'); });
+    on('assignment', (e) => {
+      if (e.state === 'done') this.bannerShow('Submitted', e.title, 'done');
+      else if (e.state === 'late') this.message('Late submission. Not accepted.', 'warn');
+    });
+    on('shout', (e) => { if (mine(e.playerId)) this.popup(e.hall ? `${e.answered} present. They go on writing.` : e.answered ? `${e.answered} present` : 'Nobody answered', !!e.answered); });
+    on('lure', (e) => { if (e.kind === 'alarm') this.popup('Car alarm: they all go and look', true); });
     on('objective', (e) => { if (e.state === 'done') this.bannerShow(e.title, 'Done', 'done'); });
     on('chapter', (e) => this.chapterCard(e.n, e.title, e.sub));
     on('voice', (e) => this.subtitle(e.id));
@@ -237,7 +246,7 @@ export class Hud {
     if (!p) return;
     this.updateTracker(world);
     this.updateWeapon(world, p);
-    this.updateVitals(dt, p);
+    this.updateVitals(dt, p, world.shared.cards[p.id] ?? 0);
     // crosshair & hitmarker: the gap blooms with the sim's next-shot spread (world.playerSpread()), but it is an
     // indicator, not the cone: SPREAD_MAX is divided back out and the old 420 px/rad scale kept, since the
     // worst-case bound drew the ring about 2.6x wider than where shots cluster
@@ -250,7 +259,13 @@ export class Hud {
     if (p.reloadT >= 0 && p.reloadDur > 0) {
       show(this.reload, true);
       this.reload.style.setProperty('--p', `${Math.min(1, p.reloadT / p.reloadDur) * 360}deg`);
-    } else if (p.healT >= 0) { show(this.reload, true); this.reload.style.setProperty('--p', `${p.healT * 360}deg`); }
+      // the part of the ring in which a second R seats the magazine at once
+      const z = p.def.perShell ? [0, 0] : reloadZone(p.def.id);
+      this.reload.style.setProperty('--a', `${z[0] * 360}deg`);
+      this.reload.style.setProperty('--b', `${z[1] * 360}deg`);
+      const cls = p.reloadTry > 0 ? 'hud-reload ok' : p.reloadTry < 0 ? 'hud-reload bad' : 'hud-reload';
+      if (this.reload.className !== cls) this.reload.className = cls;
+    } else if (p.healT >= 0) { show(this.reload, true); this.reload.className = 'hud-reload'; this.reload.style.setProperty('--b', '0deg'); this.reload.style.setProperty('--a', '0deg'); this.reload.style.setProperty('--p', `${p.healT * 360}deg`); }
     else show(this.reload, false);
     // kill chain
     const mult = chainMult(p.chain);
@@ -339,22 +354,24 @@ export class Hud {
       const left = Math.max(0, bell.until - world.time), since = world.time - bell.rang;
       html += `<div class="hud-bell ${since < 6 && bell.n > 1 ? 'rang' : left < 12 ? 'soon' : ''}"><b>Period ${bell.n}: they are in ${esc(bell.zone)}</b><span>${left > 900 ? 'The bell is off' : `Bell in ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}, then ${esc(bell.next)}`}</span></div>`;
     }
+    const task = s.task;
+    if (task) html += `<div class="ob task${task.done ? ' done' : ''}"><b>${esc(task.title)}<em>${task.done ? 'submitted' : `${task.n}/${task.of}`}</em></b>${task.done ? '' : `<p>${esc(task.text)}</p>`}</div>`;
     set(this.tracker, html);
   }
 
   private updateWeapon(world: World, p: Survivor): void {
     const slot = p.slot, def = p.def;
     const low = def.kind === 'gun' && slot.mag <= Math.ceil(def.mag * 0.25);
-    set(this.ammo, def.kind === 'gun' ? `<b class="${low ? 'low' : ''}">${slot.mag}</b><span>${slot.reserve}</span>` : '');
+    set(this.ammo, def.kind === 'gun' ? `<b class="${low ? 'low' : p.hot > 0 ? 'hot' : ''}">${slot.mag}</b><span>${slot.reserve}</span>` : '');
     set(this.weaponName, `${esc(def.name)}${slot.tier > 1 ? `<i>${'<u></u>'.repeat(slot.tier - 1)}</i>` : ''}`);
     set(this.others, p.weapons.map((w, i) => (i === p.current ? '' : `<span><kbd>${i + 1}</kbd>${esc(defOf(w.id, w.tier).name)}</span>`)).join(''));
-    const mol = p.throwKind === 'molotov';
+    const kind = p.throwKind;
     const icons = (n: number, max: number, svg: string) => { let h = ''; for (let i = 0; i < max; i++) h += `<i class="${i < n ? 'on' : ''}">${svg}</i>`; return h; };
-    set(this.throws, `<div class="${mol ? '' : 'sel'}">${icons(p.grenades, GRENADE.max, NADE_SVG)}</div>${p.molotovs || mol ? `<div class="fire ${mol ? 'sel' : ''}">${icons(p.molotovs, MOLOTOV_MAX, BOTTLE_SVG)}</div>` : ''}`);
+    set(this.throws, `<div class="${kind === 'grenade' ? 'sel' : ''}">${icons(p.grenades, GRENADE.max, NADE_SVG)}</div>${p.molotovs || kind === 'molotov' ? `<div class="fire ${kind === 'molotov' ? 'sel' : ''}">${icons(p.molotovs, MOLOTOV_MAX, BOTTLE_SVG)}</div>` : ''}${p.cans || kind === 'can' ? `<div class="tin ${kind === 'can' ? 'sel' : ''}">${icons(p.cans, CAN.max, CAN_SVG)}</div>` : ''}`);
     set(this.points, `${(world.points.get(p.id) ?? 0).toLocaleString('en-IN')}<small>points</small>${p.scrap ? `<b>${p.scrap}<small>scrap</small></b>` : ''}`);
   }
 
-  private updateVitals(dt: number, p: Survivor): void {
+  private updateVitals(dt: number, p: Survivor, cards: number): void {
     const hp = Math.max(0, p.health / p.maxHealth);
     this.lag = hp > this.lag ? hp : Math.max(hp, this.lag - dt * 0.45);
     this.healthFill.style.transform = `scaleX(${hp.toFixed(3)})`;
@@ -370,6 +387,9 @@ export class Hud {
     for (let i = 0; i < HEAL.max; i++) kit += `<i class="heal${i < p.heals ? ' on' : ''}">${LEAF_SVG}</i>`;
     if (p.selfRevive) kit += '<b class="serum" title="Antiserum: one self-revive">AS</b>';
     for (const k of p.perks) kit += `<b style="--c:${PERKS[k].color}" title="${esc(PERKS[k].name)}: ${esc(PERKS[k].text)}">${PERKS[k].short}</b>`;
+    const call = Math.min(1, p.sinceShout / ROLL.cooldown);
+    kit += `<b class="call${call >= 1 ? ' on' : ''}" style="--k:${Math.round(call * 30) * 12}deg" title="Roll call: whoever hears it stops and answers"><s>T</s></b>`;
+    if (cards) kit += `<span class="idc" title="ID cards: the Proctor takes one instead of you">${CARD_SVG}${cards > 1 ? cards : ''}</span>`;
     set(this.kit, kit);
   }
 
@@ -559,6 +579,11 @@ export class Hud {
       const r = Math.hypot(mx, mz), R = (W / 2 - 12) / zoom;
       if (r > R) { mx *= R / r; mz *= R / r; }
       g.save(); g.translate(tx(p.pos.x) + mx, tz(p.pos.z) + mz); g.rotate(Math.PI / 4); g.fillStyle = o.optional ? '#8fd0c4' : '#ffc247'; g.fillRect(-5, -5, 10, 10); g.restore();
+    }
+    for (const L of world.shared.lures) {
+      const k = (world.time * 1.4) % 1;
+      g.strokeStyle = `rgba(255,176,32,${(1 - k) * 0.9})`; g.lineWidth = 3;
+      g.beginPath(); g.arc(tx(L.x), tz(L.z), (3 + k * Math.min(L.r, 40)) * S, 0, Math.PI * 2); g.stroke();
     }
     for (const pk of world.pickups) {
       g.fillStyle = pk.kind === 'ammo' ? '#f2b233' : pk.kind === 'scrap' ? '#b9c0c6' : '#ff6b6b';
