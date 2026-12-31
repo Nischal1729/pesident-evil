@@ -147,6 +147,12 @@ function liftCollision(col: StaticCollision): void {
       continue;
     }
     const dy = terrainY(cx, cz);
+    if (P.tag === 'house' && P.base === 0) { // may stand across a step in the ground: closed down to its lowest corner
+      let lo = dy;
+      for (let i = 0; i < P.n; i++) lo = Math.min(lo, terrainY(P.pts[i * 2], P.pts[i * 2 + 1]));
+      P.base = lo; P.height += dy - lo;
+      continue;
+    }
     if (dy) P.base += dy;
   }
   for (const C of col.cyls) {

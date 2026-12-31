@@ -4,7 +4,7 @@ import { col, type WorldKit } from '../kit';
 import { BUILDINGS, GJB_ARCADE_TOP, GJB_INTERIORS, GJB_L1, GJB_L2, gjbcEastX, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
 import { C, ceiling, classroom, cooler, facultyRoom, floor, lounge, noticeBoard, tube, wall } from './rooms';
-import { GroupKit, rect, segPoly } from './util';
+import { GroupKit, raisedPlanter, rect, segPoly } from './util';
 
 /**
  * The GJBC east entrance block over the ground-floor lobby (reference/GJB_NOTES.md §3, §5; GJB tour 7:00–7:30; 2025 tour
@@ -224,8 +224,7 @@ function upper(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   lounge(kit, g, [[67.4, -79.95]], L2);
   noticeBoard(g, 67.2, L2 + 1.55, SOUTH_WALL - 0.12, 2.4, 1.1, 0, -1, 17);
   cooler(kit, g, 60.0, -77.0, L2);
-  kit.box('polished', fx(-78) - 0.6, L2 + 0.4, -77.0, 0.8, 0.8, 0.8, 0, col('#1f2022'), 0.5);
-  kit.collision.addPolygon(rect(fx(-78) - 1.0, -77.4, fx(-78) - 0.2, -76.6), 0.8, 'concrete', 'planter', L2);
+  raisedPlanter(kit, fx(-78) - 0.75, -77.0, 0.8, L2);
   // north wall (L1: behind the counters; L2: doors into the rooms), south wall, both up to the arcade soffit
   wall(kit, [X0, NORTH_WALL], [fx(Z0), NORTH_WALL], { y0: S1 - 0.05, top: L2, colTop: L2, collide: true, color: C.wall });
   wall(kit, [X0, NORTH_WALL], [fx(Z0), NORTH_WALL], { y0: L2, top: ARC, dadoL: C.dadoGrey, dadoR: C.dadoOak, gk: g, leafSide: -1, openings: [
