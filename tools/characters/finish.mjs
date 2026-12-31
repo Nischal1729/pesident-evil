@@ -3,6 +3,7 @@
  *
  * - `shave`: the avatars' own hair (sculpted tufts, loose cards, the old grown cap) goes and the holes it covered are closed. The game
  *   grows hair on the bare scalp (src/render/chars/hair.ts).
+ * - `refit`: straps and lanyards are laid on the cloth again, closely enough to follow its folds, and move with the cloth under them.
  * - `press`: heads that were modelled as a bell of hair get the skull of the other women; what the hair hid of neck and shirt is filled.
  */
 import { execFileSync } from 'node:child_process';
@@ -179,7 +180,116 @@ function mend(g, skull) {
   return holes;
 }
 
+const PACK = 8, RIBBON = 9, CARD = 10;
+/** head, jaw, and the arms from the elbow on (see rig.ts): straps never lie on them */
+const LIMB = (j) => j === 5 || j === 6 || j === 9 || j === 10 || j === 13 || j === 14 || j > 22;
+
+/** Nearest hit of a ray with triangles T (corner positions), or null: distance, triangle, weights of its corners. */
+function first(T, o, d, max) {
+  let best = max, at = -1, bu = 0, bv = 0;
+  for (let i = 0; i < T.length; i += 9) {
+    const ax = T[i], ay = T[i + 1], az = T[i + 2], e1x = T[i + 3] - ax, e1y = T[i + 4] - ay, e1z = T[i + 5] - az, e2x = T[i + 6] - ax, e2y = T[i + 7] - ay, e2z = T[i + 8] - az;
+    const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x, det = e1x * px + e1y * py + e1z * pz;
+    if (Math.abs(det) < 1e-13) continue;
+    const sx = o[0] - ax, sy = o[1] - ay, sz = o[2] - az, u = (sx * px + sy * py + sz * pz) / det;
+    if (u < -1e-3 || u > 1.001) continue;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
+    if (v < -1e-3 || u + v > 1.001) continue;
+    const t = (e2x * qx + e2y * qy + e2z * qz) / det;
+    if (t > 0 && t < best) { best = t; at = i / 9; bu = u; bv = v; }
+  }
+  return at < 0 ? null : { t: best, tri: at, w: [1 - bu - bv, bu, bv] };
+}
+
+function refit(g, coarse, spine, neck) {
+  const P = g.pos, root = pieces(g, false), by = new Map(), unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const T = [], id = [];
+  for (let i = 0; i < g.tris.length; i += 3) {
+    const t = [g.tris[i], g.tris[i + 1], g.tris[i + 2]], r = g.reg[t[0]];
+    if (r >= PACK) { const k = root(t[0]); if (!by.has(k)) by.set(k, { reg: r, v: new Set() }); for (const v of t) by.get(k).v.add(v); continue; }
+    if (![0, 1, 3, 6].includes(r)) continue;
+    if (t.some((v) => { let w = 0; for (let k = 0; k < 4; k++) if (LIMB(g.joints[v * 4 + k])) w += g.weights[v * 4 + k]; return w > 0.5; })) continue;
+    id.push(t); for (const v of t) T.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+  }
+  const body = new Float64Array(T), gone = new Set(), add = { pos: [], nrm: [], uv: [], weights: [], joints: [], reg: [], tris: [] };
+  /** weights of the cloth at a hit */
+  const skin = (h) => { const m = new Map(); id[h.tri].forEach((v, c) => { for (let k = 0; k < 4; k++) { const w = g.weights[v * 4 + k] * h.w[c]; if (w > 0) m.set(g.joints[v * 4 + k], (m.get(g.joints[v * 4 + k]) ?? 0) + w); } }); const l = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), s = l.reduce((q, x) => q + x[1], 0); while (l.length < 4) l.push([0, 0]); return l.map(([j, w]) => [j, w / s]); };
+  let sections = 0;
+  for (const pc of by.values()) {
+    const v = [...pc.v].sort((a, b) => a - b), n = v.length;
+    // a band made by accessory.py: rows of four, one after the other
+    if (pc.reg === CARD || n > 120 || n % 4 || v[n - 1] - v[0] !== n - 1) continue;
+    const at = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], mid = (a, b) => a.map((x, k) => (x + b[k]) / 2), rows = [];
+    for (let i = 0; i < n; i += 4) { const a = at(v[i]), b = at(v[i + 3]), c = mid(a, b), e = mid(at(v[i + 1]), at(v[i + 2])); rows.push({ c, s: unit(b.map((x, k) => x - a[k])), n: unit(e.map((x, k) => x - c[k])), v: g.uv[v[i] * 2 + 1] }); }
+    const band = pc.reg === RIBBON, half = band ? 0.0065 : 0.023, thick = band ? 0.0018 : 0.0055,  step = (band ? 0.012 : 0.015) * coarse, u0 = g.uv[v[0] * 2], u1 = g.uv[v[3] * 2];
+    // ---- the line, closer together
+    const line = [];
+    for (let i = 0; i < rows.length - 1; i++) {
+      const a = rows[Math.max(0, i - 1)], b = rows[i], c = rows[i + 1], d = rows[Math.min(rows.length - 1, i + 2)], len = Math.hypot(...c.c.map((x, k) => x - b.c[k])), m = Math.max(1, Math.round(len / step));
+      for (let q = 0; q < m; q++) { const t = q / m, cr = (k) => 0.5 * (2 * b.c[k] + (c.c[k] - a.c[k]) * t + (2 * a.c[k] - 5 * b.c[k] + 4 * c.c[k] - d.c[k]) * t * t + (3 * b.c[k] - a.c[k] - 3 * c.c[k] + d.c[k]) * t ** 3); line.push({ c: [cr(0), cr(1), cr(2)], s: unit(b.s.map((x, k) => x + (c.s[k] - x) * t)), n: unit(b.n.map((x, k) => x + (c.n[k] - x) * t)), v: b.v + (c.v - b.v) * t }); }
+    }
+    line.push(rows[rows.length - 1]);
+    // ---- how high the cloth stands under each of its columns, and the band pulled taut over that
+    const cols = band ? [-1, 1] : [-1, 0, 1], N = line.length;
+    // seen from close by round the neck, so that hoods and collars stay over the band; from further off on the chest, whose folds are deep
+    const from = (l) => (band && l.c[2] < neck + 0.055 ? 0.009 : 0.030);
+    const H = cols.map((k) => line.map((l) => { const reach = from(l), o = l.c.map((x, q) => x + l.s[q] * half * k + l.n[q] * reach), h = first(body, o, l.n.map((x) => -x), reach * 2); return h && { up: reach - h.t, h }; }));
+    const up = H.map((col) => { let a = col.map((x) => x?.up ?? null); a = a.map((x, i) => { if (x !== null) return x; for (let q = 1; q < N; q++) { const y = a[i - q] ?? a[i + q]; if (y !== undefined && y !== null) return y; } return 0; }); const most = a.map((_, i) => Math.max(a[Math.max(0, i - 1)], a[i], a[Math.min(N - 1, i + 1)])); return most.map((x, i) => Math.max(a[i], (most[Math.max(0, i - 1)] + 2 * x + most[Math.min(N - 1, i + 1)]) / 4)); });
+    if (H.flat().filter(Boolean).length < N) continue; // not on the body: left as it is
+    for (const x of pc.v) gone.add(x);
+    const base = g.reg.length + add.reg.length, C = cols.length + 2;
+    line.forEach((l, i) => {
+      const ends = i === 0 || i === N - 1; // tucked into the pack, or behind the card
+      for (let k = 0; k < C; k++) {
+        const c = Math.min(cols.length - 1, Math.max(0, k - 1)), skirt = k === 0 || k === C - 1, h = H[c][i] ?? H[cols.length >> 1][i], edge = cols[c] * half * (skirt ? 1.04 : 1);
+        const lift = ends && !band ? 0 : up[c][i] + (skirt ? -0.006 : 0.0012 + thick * (cols[c] ? 0.86 : 1));
+        for (let q = 0; q < 3; q++) add.pos.push(l.c[q] + l.s[q] * edge + l.n[q] * lift);
+        add.nrm.push(...unit(l.n.map((x, q) => x * (skirt ? 0.35 : 1) + l.s[q] * cols[c] * (skirt ? 1 : 0.28))));
+        add.uv.push(u0 + (u1 - u0) * (0.5 + 0.5 * cols[c] * (skirt ? 1 : 0.9)), l.v);
+        add.reg.push(pc.reg);
+        let w = h ? skin(h.h) : null;
+        const hold = band ? 0 : Math.max(0, 1 - Math.min(i, N - 1 - i) * step / 0.09); // towards its ends the strap goes with the pack
+        if (w && hold) {
+          const t = Math.min(1, Math.max(0, (l.c[1] - spine) / 0.25)), m = new Map(w.map(([j, q]) => [j, 0]));
+          for (const [j, q] of w) m.set(j, m.get(j) + q * (1 - hold));
+          m.set(3, (m.get(3) ?? 0) + hold * (0.55 + 0.45 * t)); m.set(2, (m.get(2) ?? 0) + hold * (0.45 - 0.45 * t));
+          const top = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((a, q) => a + q[1], 0);
+          while (top.length < 4) top.push([0, 0]);
+          w = top.map(([j, q]) => [j, q / sum]);
+        }
+        const near = v[Math.min(rows.length - 1, Math.round((i / (N - 1)) * (rows.length - 1))) * 4];
+        for (let q = 0; q < 4; q++) { add.joints.push(w ? w[q][0] : g.joints[near * 4 + q]); add.weights.push(w ? w[q][1] : g.weights[near * 4 + q]); }
+      }
+      if (i) for (let k = 0; k < C - 1; k++) { const a = base + (i - 1) * C + k, b = a + 1, c = a + C, d = c + 1; add.tris.push(a, b, c, b, d, c); }
+    });
+    // the way round that faces out
+    const i0 = add.tris.length - (N - 1) * (C - 1) * 6, q = (i) => add.pos.slice((i - g.reg.length) * 3, (i - g.reg.length) * 3 + 3), m = i0 + Math.floor((N - 1) / 2) * (C - 1) * 6 + 6, [a, b, c] = [q(add.tris[m]), q(add.tris[m + 1]), q(add.tris[m + 2])], f = cross(b.map((x, k) => x - a[k]), c.map((x, k) => x - a[k])), nn = line[Math.floor((N - 1) / 2)].n;
+    if (f[0] * nn[0] + f[1] * nn[1] + f[2] * nn[2] < 0) for (let i = i0; i < add.tris.length; i += 3) [add.tris[i], add.tris[i + 1]] = [add.tris[i + 1], add.tris[i]];
+    sections += N;
+  }
+  // ---- the card: clear of the cloth behind it
+  for (const pc of by.values()) {
+    if (pc.reg !== CARD) continue;
+    const v = [...pc.v], ys = v.map((i) => P[i * 3 + 1]), lo = Math.min(...ys), hi = Math.max(...ys), front = (y) => { let z = -9; for (const x of [-0.03, -0.015, 0, 0.015, 0.03]) { const h = first(body, [x, y, 0.40], [0, 0, -1], 0.6); if (h) z = Math.max(z, 0.40 - h.t); } return z; };
+    const F = [0, 0.25, 0.5, 0.75, 1].map((t) => front(lo + (hi - lo) * t)), plane = (t) => F[0] + (F[4] - F[0]) * t, over = Math.max(...F.map((z, i) => z - plane(i / 4)));
+    const back = by.size && v.every((i) => g.nrm[i * 3 + 2] < 0);
+    for (const i of v) P[i * 3 + 2] = plane((P[i * 3 + 1] - lo) / (hi - lo)) + over + (back ? 0.0025 : 0.0055);
+  }
+  g.tris = g.tris.filter((_, i) => !gone.has(g.tris[i - (i % 3)]));
+  if (add.reg.length) extend(g, add);
+  return sections;
+}
+
+/** The crown of this one's cap was filed under hair: everything above the line from the brim to the back of the ears is cap. */
+function cap(id, g) {
+  if (id !== 's_m3') return;
+  const eye = eyesOf(g);
+  for (let i = 0; i < g.reg.length; i++) if (g.reg[i] === HAIR && g.pos[i * 3 + 1] - eye[1] > 0.047 - 0.38 * (eye[2] + 0.045 - g.pos[i * 3 + 2])) g.reg[i] = 4;
+}
+
 export function finish(id, g, meta, dir) {
-  const gone = shave(id, g, meta, dir), pressed = PRESS.has(id) ? press(id, g, dir) : null, holes = WHOLE.has(id) ? 0 : mend(g, pressed?.skull), filled = fill(id, g, dir);
-  return `${gone} tris of hair gone, ${holes} holes closed${pressed ? `, ${pressed.moved} points pressed to the skull` : ''}${filled ? `, ${filled} tris filled in` : ''}`;
+  cap(id, g);
+  const gone = shave(id, g, meta, dir), pressed = PRESS.has(id) ? press(id, g, dir) : null, holes = WHOLE.has(id) ? 0 : mend(g, pressed?.skull), filled = fill(id, g, dir), was = g.tris.length / 3, laid = refit(g, meta.kind === 'survivor' ? 1 : 1.9, meta.bind[2][1], meta.bind[4][2]);
+  g.more = Math.max(0, g.tris.length / 3 - was); // on top of the budget of the body
+  return `${gone} tris of hair gone, ${holes} holes closed${pressed ? `, ${pressed.moved} points pressed to the skull` : ''}${filled ? `, ${filled} tris filled in` : ''}${laid ? `, straps laid anew (${laid} sections)` : ''}`;
 }

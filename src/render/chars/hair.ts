@@ -158,7 +158,7 @@ class Form {
     const arm = (v: number): number => { let w = 0; for (let k = 0; k < 4; k++) { const j = jt[v * 4 + k]; if (j === B.LArm || j === B.RArm || j === B.LFore || j === B.RFore || j === B.LHand || j === B.RHand || j > 22) w += wt[v * 4 + k]; } return w / 255; };
     for (let t = 0; t < ix.length; t += 3) {
       const r = reg[ix[t] * 4];
-      if (r > 2 && r !== 6 && r !== 3) continue;
+      if (r > 2 && r !== 6 && r !== 3 && r !== 9) continue; // (long hair falls over the ribbon of the ID card)
       if (arm(ix[t]) > 0.55) continue;
       const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
       for (const [u, v] of [[1, 0], [0, 1], [0, 0], [0.33, 0.33], [0.5, 0.5], [0.5, 0], [0, 0.5]]) {

@@ -40,7 +40,7 @@ function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, size
   return new THREE.BufferAttribute(out, pad, norm);
 }
 
-const VER = 6;
+const VER = 7;
 
 export async function loadBody(assets: Assets, id: string): Promise<Body | null> {
   const g: GLTF | null = await assets.gltf(`${import.meta.env.BASE_URL}models/characters/${id}.glb?v=${VER}`);
