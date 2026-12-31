@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { setWeaponTier } from './weaponTiers';
 import type { Assets } from '../core/Assets';
 import type { QualityProfile } from '../core/Settings';
 import { type Actor, type AnimHints, type Look, type Survivor, type Zombie, CORPSE_FADE_DUR, CORPSE_FADE_START } from '../sim/actors';
@@ -25,10 +26,11 @@ export class WeaponModels {
       }
     }));
   }
-  create(id: WeaponId): THREE.Object3D {
+  /** A weapon model showing the parts of its workbench tier (1..3); setWeaponTier() switches a live one. */
+  create(id: WeaponId, tier = 1): THREE.Object3D {
     // until a weapon has its own model it borrows its nearest relative's
     const s = this.src.get(id) ?? this.src.get(({ revolver: 'pistol', lmg: 'rifle', crossbow: 'shotgun', arcgun: 'smg' } as Partial<Record<WeaponId, WeaponId>>)[id] ?? id);
-    if (s) return s.clone(true);
+    if (s) return setWeaponTier(s.clone(true), tier);
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, id === 'pistol' ? 0.22 : 0.8), new THREE.MeshStandardMaterial({ color: 0x222222 }));
     m.position.z = id === 'pistol' ? -0.08 : -0.3;
     const g = new THREE.Group();
