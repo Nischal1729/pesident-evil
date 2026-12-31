@@ -26,3 +26,7 @@ media/
 # local relay credentials (src/net/ice.ts)
 .env.local
 .env.*.local
+
+# character tool downloads (Microsoft Rocketbox sources, textures) and build scratch
+tools/characters/_downloads/
+tools/characters/_build/
