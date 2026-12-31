@@ -13,7 +13,7 @@ import type { Chapter, Ctx, Gen } from './run';
 import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
 import { CARS } from '../../world/hot';
-import { fireTrap, ammoBox, armoury, canCrate, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, workbench } from './services';
+import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
 export const AREAS: Area[] = [
@@ -120,6 +120,7 @@ export function setupWorld(c: Ctx): void {
   for (const p of w.players) w.shared.cards[p.id] ??= 1;
   if (c.flags.power) openServices(c);
   if (c.flags.sirens) S.sirens.forEach((s, i) => siren(c, `siren${i}`, s));
+  kitSquad(c);
   c.spawn(banter(c));
 }
 
@@ -193,6 +194,8 @@ function openServices(c: Ctx): void {
   if (!have('bench')) workbench(c, 'bench', L.workbench);
   if (!have('ammo_l')) ammoBox(c, 'ammo_l', L.ammo);
   if (!have('lf_in')) lostFound(c, 'lf_in', L.lostFound);
+  if (!have('vest')) vestRail(c, 'vest', L.vest);
+  if (!have('squad_kit')) squadLocker(c, 'squad_kit', L.lockers);
   PERK_IDS.forEach((k, i) => perkCounter(c, k, L.perks[i])); // re-made so a rescued cook changes the price
   if (w.shared.rescued.includes('leela') && !have('med_l')) medPoint(c, 'med_l', L.med);
   if (w.shared.rescued.includes('zoya') && !have('arm_l')) armoury(c, 'arm_l', L.armoury);

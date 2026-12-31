@@ -18,7 +18,7 @@ export interface SurvSnap {
   aimPitch: number; fireT: number; reloadP: number; meleeP: number; switchP: number; hitT: number; hitDirX: number; hitDirZ: number;
   deadT: number; deathVariant: number; speed: number; localX: number; localZ: number; bloom: number;
   grenades: number; throwP: number;
-  flashlight: boolean; molotov: boolean; selfRevive: boolean; stamina: number; perks: number; scrap: number; heals: number; molotovs: number;
+  flashlight: boolean; molotov: boolean; selfRevive: boolean; vest: number; stamina: number; perks: number; scrap: number; heals: number; molotovs: number;
   healP: number; useP: number; dodgeP: number; dodgeX: number; dodgeZ: number; chain: number; chainT: number;
   can: boolean; cans: number; sinceShout: number; hot: number; reloadTry: number;
 }
@@ -90,7 +90,7 @@ export function writeSnapshot(w: Writer, world: World, seq: number): ArrayBuffer
     w.u8(s.stamina); w.u8(PERK_IDS.reduce((m, k, i) => m | (s.perks.includes(k) ? 1 << i : 0), 0));
     w.u8(Math.min(255, s.scrap)); w.u8(s.heals); w.u8(s.molotovs); w.frac(s.healT); w.frac(s.useP); w.frac(s.dodgeT); w.i8(a.dodgeX * 127); w.i8(a.dodgeZ * 127);
     w.u8(Math.min(255, s.chain)); w.secs(s.chainT);
-    w.u8(s.cans); w.u8(Math.min(255, s.sinceShout * 5)); w.u8(Math.min(255, s.hot));
+    w.u8(s.cans); w.u8(Math.min(255, s.sinceShout * 5)); w.u8(Math.min(255, s.hot)); w.u8(Math.ceil(s.vest));
   }
   w.u16(world.zombies.length);
   for (const z of world.zombies) {
@@ -140,13 +140,13 @@ export function readSnapshot(r: Reader, at: number): Snapshot {
     const hitDirX = r.i8() / 127, hitDirZ = r.i8() / 127, deadT = r.u8() / 10, deathVariant = r.u8(), speed = r.u8() / 20;
     const localX = r.i8() / 127, localZ = r.i8() / 127, bloom = r.u8() / 50, grenades = r.u8(), throwP = r.frac();
     const stamina = r.u8(), perks = r.u8(), scrap = r.u8(), heals = r.u8(), molotovs = r.u8(), healP = r.frac(), useP = Math.max(0, r.frac()), dodgeP = r.frac(), dodgeX = r.i8() / 127, dodgeZ = r.i8() / 127;
-    const chain = r.u8(), chainT = r.secs(), cans = r.u8(), sinceShout = r.u8() / 5, hot = r.u8();
+    const chain = r.u8(), chainT = r.secs(), cans = r.u8(), sinceShout = r.u8() / 5, hot = r.u8(), vest = r.u8();
     surv.push({
       id, x, y, z, yaw, health, maxHealth, alive: !!(fl & 1), downed: !!(fl & 2), aiming: !!(fl & 4), reloading: !!(fl & 8), airborne: !!(fl & 16),
       reviving: !!(fl & 32), waving: !!(fl & 64), hold: !!(fl & 128), bleedout, revive, points, score, kills, tele, current, weapons,
       aimPitch, fireT, reloadP, meleeP, switchP, hitT, hitDirX, hitDirZ, deadT, deathVariant, speed, localX, localZ, bloom, grenades, throwP,
       flashlight: !!(fl & 256), molotov: !!(fl & 512), selfRevive: !!(fl & 1024), stamina, perks, scrap, heals, molotovs, healP, useP, dodgeP, dodgeX, dodgeZ, chain, chainT,
-      can: !!(fl & 2048), cans, sinceShout, hot, reloadTry: fl & 4096 ? 1 : fl & 8192 ? -1 : 0,
+      can: !!(fl & 2048), cans, sinceShout, hot, vest, reloadTry: fl & 4096 ? 1 : fl & 8192 ? -1 : 0,
     });
   }
   const zomb: ZombSnap[] = [];
@@ -341,7 +341,7 @@ function applySurvivorState(world: World, s: Survivor, sn: SurvSnap, local: bool
   s.bloom = sn.bloom;
   s.grenades = sn.grenades;
   s.throwT = sn.throwP;
-  s.flashlight = sn.flashlight; s.throwKind = sn.can ? 'can' : sn.molotov ? 'molotov' : 'grenade'; s.cans = sn.cans; s.sinceShout = sn.sinceShout; s.hot = sn.hot; s.reloadTry = sn.reloadTry; s.selfRevive = sn.selfRevive;
+  s.flashlight = sn.flashlight; s.throwKind = sn.can ? 'can' : sn.molotov ? 'molotov' : 'grenade'; s.cans = sn.cans; s.sinceShout = sn.sinceShout; s.hot = sn.hot; s.vest = sn.vest; s.reloadTry = sn.reloadTry; s.selfRevive = sn.selfRevive;
   s.scrap = sn.scrap; s.heals = sn.heals; s.molotovs = sn.molotovs; s.healT = sn.healP; s.useP = sn.useP; s.chain = sn.chain; s.chainT = sn.chainT;
   if (s.perks.length !== bits(sn.perks)) s.perks = PERK_IDS.filter((_, i) => sn.perks & (1 << i));
   world.points.set(s.id, sn.points);

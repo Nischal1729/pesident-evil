@@ -19,7 +19,7 @@ import { ENEMIES, HELMET_HP, isSpecial, modifyDamage, onSpecialDeath, startScrea
 import { Assignments } from './assignments';
 import { Hazards } from './hazards';
 import { CAN, Tricks } from './tricks';
-import { AMMO_PRICE, CHAIN, chainMult, defOf, DODGE, HEAL, reloadZone, slotDef, STAMINA, staminaMax } from './progress';
+import { AMMO_PRICE, CHAIN, chainMult, defOf, DODGE, HEAL, reloadZone, slotDef, STAMINA, staminaMax, VEST } from './progress';
 import { Bus } from './bus';
 import { newShared, type Objective, type Shared, type Thing, type V3 } from './shared';
 
@@ -1622,6 +1622,11 @@ export class World {
     if (!s.alive || s.downed || s.civil || s.grace > 0 || (s.dodging && !quiet) || amount <= 0) return;
     if (s.kind === 'npc') amount *= 0.55; // the squad should be company, not a burden
     else if (this.mode === 'campaign') this.director.hurt(amount);
+    if (s.vest > 0 && !quiet) {
+      const soak = Math.min(s.vest, amount * VEST.share);
+      s.vest -= soak; amount -= soak;
+      if (s.vest < 1) { s.vest = 0; this.events.emit('message', { text: 'Your vest is torn through', kind: 'warn', to: s.id }); }
+    }
     // a real blow knocks the bandage out of your hand, a scratch sets you back a little, standing in acid does neither
     if (s.healT >= 0 && !quiet) s.healT = amount >= 9 ? -1 : Math.max(0, s.healT - 0.25);
     s.health -= amount;

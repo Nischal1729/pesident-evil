@@ -939,15 +939,20 @@ export class Game {
   }
 
   private buildStationMarkers(): void {
-    const geo = new THREE.RingGeometry(0.75, 0.95, 32).rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: false });
+    // a pool of light on the floor, not a painted ring: it says "here" and still belongs to the place
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d')!, gr = g.createRadialGradient(64, 64, 4, 64, 64, 63);
+    for (const [k, a] of [[0, 0.55], [0.35, 0.34], [0.62, 0.15], [0.84, 0.04], [1, 0]]) gr.addColorStop(k, `rgba(255,255,255,${a})`);
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const geo = new THREE.PlaneGeometry(2.9, 2.9).rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     const mesh = new THREE.InstancedMesh(geo, mat, STATIONS.length);
     const m4 = new THREE.Matrix4();
     const col = new THREE.Color();
     STATIONS.forEach((s, i) => {
-      m4.makeTranslation(s.pos[0], (this.multiLevel ? stationY(s) : 0) + 0.08, s.pos[1]);
+      m4.makeTranslation(s.pos[0], (this.multiLevel ? stationY(s) : 0) + 0.03, s.pos[1]);
       mesh.setMatrixAt(i, m4);
-      col.set(s.kind === 'ammo' ? 0xf2b233 : s.kind === 'health' ? 0xe5484d : s.kind === 'grenade' ? 0xb8c46a : 0x46c46e).multiplyScalar(2);
+      col.set(s.kind === 'ammo' ? 0xf2b233 : s.kind === 'health' ? 0xe5484d : s.kind === 'grenade' ? 0xb8c46a : 0xd8e6c0).multiplyScalar(0.8);
       mesh.setColorAt(i, col);
     });
     mesh.frustumCulled = false;
@@ -958,7 +963,7 @@ export class Game {
   private pulseStations(): void {
     if (!this.stationMarkers) return;
     const m = this.stationMarkers.material as THREE.MeshBasicMaterial;
-    m.opacity = 0.45 + Math.sin(performance.now() * 0.004) * 0.25;
+    m.opacity = 0.5 + Math.sin(performance.now() * 0.0025) * 0.12;
   }
 }
 

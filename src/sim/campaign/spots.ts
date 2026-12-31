@@ -27,12 +27,12 @@ const E = Math.PI / 2, W = -Math.PI / 2, N = Math.PI, S = 0;
 export const CAMPAIGN_SPOTS = {
   lounge: LOUNGE,
   loungeSpots: {
-    workbench: a(R.workbench), ammo: a(R.ammo), lostFound: a(R.lostFound), med: a(R.medkit), armoury: s(73.4, L2, -83.2, S),
+    workbench: a(R.workbench), ammo: a(R.ammo), lostFound: a(R.lostFound), med: a(R.medkit), armoury: s(71.75, L2, -83.2, S), vest: s(74.95, L2, -83.25, S), lockers: s(69.15, L2, -76.5, N),
     perks: [a(R.coffee), a(R.dosa), a(R.chai), a(R.noodles), a(R.bajji)],
   },
   /** endless mode: the same shops, spread over the campus */
   night: {
-    workbench: s(127, PARKING.road, -31.6, N), ammo: s(88.5, 0, -92, W),
+    workbench: s(127, PARKING.road, -31.6, N), ammo: s(88.5, 0, -92, W), vest: s(74.95, L2, -83.25, S), lockers: s(69.15, L2, -76.5, N),
     perks: [s(133, 0, -15, W), s(-12.6, 0, 50, E), s(150, H, -141.5, S), s(72, GJB_L2, -92.4, S), s(99, 0, -48, E)],
   },
   /** what is left of the free cans: by the gate's stalls, on the lawn, in the Quad, in the MRD plaza */

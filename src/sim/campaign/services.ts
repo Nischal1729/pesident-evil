@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Look, Survivor } from '../actors';
-import { AMMO_PRICE, HEAL, MAX_PERKS, MOLOTOV_MAX, PERK_IDS, PERKS, slotDef, TIER_COST } from '../progress';
+import { AMMO_PRICE, HEAL, MAX_PERKS, MOLOTOV_MAX, PERK_IDS, PERKS, slotDef, SQUAD_KIT, TIER_COST, VEST } from '../progress';
 import { CAN } from '../tricks';
 import type { V3 } from '../shared';
 import { GRENADE, WEAPONS, type WeaponId } from '../weapons';
@@ -66,6 +66,39 @@ export function medPoint(c: Ctx, id: string, at: Spot): void {
     p.health = p.maxHealth;
     p.heals = Math.min(HEAL.max, p.heals + 1);
     w.events.emit('heal', { playerId: p.id, position: p.pos.clone() });
+    return true;
+  });
+}
+
+/** A security vest off the rail. */
+export function vestRail(c: Ctx, id: string, at: Spot): void {
+  const w = c.w;
+  w.addThing({ id, prop: 'vest_rail', ...at, label: 'Security vest: takes half of every blow until it is worn through', cost: VEST.cost, hold: 1, r: 2 }, (p) => {
+    if (p.vest >= VEST.max * 0.9) { tell(w, p, 'Yours is still good', 'info'); return false; }
+    p.vest = VEST.max;
+    w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'vest' });
+    tell(w, p, 'It smells of naphthalene and duty.', 'good');
+    return true;
+  });
+}
+
+/** What the squad carries follows the level bought (flag `kit`). */
+export function kitSquad(c: Ctx): void {
+  for (const s of c.w.survivors) if (s.kind === 'npc' && !s.civil) { const q = s.weapons[0], d = slotDef(q); q.tier = Math.max(q.tier, 1 + (c.flags.kit ?? 0)); if (slotDef(q) !== d) q.mag = slotDef(q).mag; }
+}
+/** The security lockers: points buy the squad better weapons, twice. */
+export function squadLocker(c: Ctx, id: string, at: Spot): void {
+  const w = c.w, LABEL = 'Security lockers: better guns for the squad';
+  if (!w.survivors.some((s) => s.kind === 'npc' && !s.civil)) return; // co-op has no squad
+  const n = () => c.flags.kit ?? 0;
+  w.addThing({ id, prop: 'squad_locker', ...at, label: n() < SQUAD_KIT.length ? LABEL : '', state: n() < SQUAD_KIT.length ? 'ready' : 'done', cost: SQUAD_KIT[n()] ?? 0, hold: 1, r: 2 }, (p, t) => {
+    if (n() >= SQUAD_KIT.length) return false;
+    c.flags.kit = n() + 1;
+    kitSquad(c);
+    w.events.emit('upgrade', { playerId: p.id, weapon: 'rifle', tier: c.flags.kit + 1 });
+    tell(w, p, c.flags.kit === 1 ? 'The squad helps itself. Manjunath signs for everything.' : 'The good lockers. Even the padlock was upgraded.', 'good');
+    if (n() >= SQUAD_KIT.length) { t.state = 'done'; t.label = ''; }
+    t.cost = SQUAD_KIT[n()] ?? 0;
     return true;
   });
 }
