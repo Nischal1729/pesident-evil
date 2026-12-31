@@ -64,6 +64,8 @@ export class StaticScene {
       const m = o as THREE.Mesh;
       if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh) {
         const mm = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material & { alphaTest: number; emissive?: THREE.Color };
+        // both faces cast: with back faces alone (the default) light slips through thin slabs and under walls that end at a plinth
+        if (m.castShadow && mm.side === THREE.FrontSide && !mm.transparent && !(m as unknown as THREE.BatchedMesh).isBatchedMesh) mm.shadowSide = THREE.DoubleSide;
         if (/lights$|:lamp$|^emissive/.test(m.name) && !(m as THREE.InstancedMesh).isInstancedMesh) this.cluster(m, cells);
         else if (!mm.transparent && !mm.alphaTest && !SKIP.test(m.name) && !/^glass/.test(mm.name)) this.add(m, mat, inside || !m.castShadow && !/ground|terrain|road|kerb/.test(m.name));
       }

@@ -265,7 +265,9 @@ function* twoSieges(c: Ctx): Gen {
   c.spawn((function* (): Gen { yield 26; c.tip('R reloads. Press R once more in the light part of the ring: a quick, clean reload that hits harder.'); })());
   yield 14;
   c.mood('horde');
-  yield* gateWave(c, o1, Math.round(16 * n(c)), 0.6, OPENING, 0);
+  w.squadShare = 0.5; // the first gate is yours to hold
+  yield* gateWave(c, o1, Math.round(20 * n(c)), 0.55, OPENING, 0);
+  w.squadShare = 1;
   c.finish(o1, 200);
   c.mood('tension');
   yield* stragglers(c);
@@ -279,9 +281,19 @@ function* twoSieges(c: Ctx): Gen {
   c.update(o2, { title: 'Hold the main gate', until: undefined });
   c.mood('horde');
   // the bars only stop the ones outside
-  c.spawn((function* (): Gen { yield 13; c.warn('Behind you! Some of them were already inside.'); w.director.horde(Math.round(13 * n(c)), new THREE.Vector3(P.gate[0], P.gate[1], P.gate[2]), { types: { walker: 5, runner: 3 }, every: 0.5 }); })());
+  c.spawn((function* (): Gen { yield 13; c.warn('Behind you! Some of them were already inside.'); w.director.horde(Math.round(16 * n(c)), new THREE.Vector3(P.gate[0], P.gate[1], P.gate[2]), { types: { walker: 5, runner: 3 }, every: 0.5 }); })());
   c.spawn((function* (): Gen { yield 25; c.warn('Over the guard room roof!'); c.shout('c1_roof'); yield* overRoof(c, Math.round(8 * n(c)), 1.1); })());
-  yield* gateWave(c, o2, Math.round(38 * n(c)), 0.32, { walker: 7, runner: 5.4, crawler: 1 }, 2);
+  // bars stop hands, not acid: whoever stands still behind them learns to move
+  c.spawn((function* (): Gen {
+    for (const [wait, k] of [[17, 1], [17, 2]]) {
+      yield wait;
+      for (let i = 0; i < Math.max(k, Math.round(k * n(c))); i++) { const z = fromRoad(w, 'spitter'); if (z) z.siege = true; }
+      if (k && wait === 17) { c.warn('Spitters in the road!'); c.tip('Spitters throw acid over the gate. It lies burning where you stood: keep moving, and shoot them first.'); }
+    }
+  })());
+  w.squadShare = 0.85;
+  yield* gateWave(c, o2, Math.round(44 * n(c)), 0.3, { walker: 7, runner: 6, crawler: 1 }, 2);
+  w.squadShare = 1;
   c.finish(o2, 300);
   c.mark('gate', P.spawn);
 }
@@ -950,13 +962,13 @@ function* runners(c: Ctx, o: Objective, bus: World['bus']): Gen {
   const since = new Map<Survivor, number>();
   let t = 0, last = w.time, k = 0, hordeT = 0;
   const LEN = 62;
-  c.spawn((function* (): Gen { yield 24; yield* overRoof(c, Math.round(6 * n(c)), 1.6); })());
+  c.spawn((function* (): Gen { yield 24; yield* overRoof(c, Math.round(5 * n(c)), 1.8); })());
   yield () => {
     const dt = w.time - last;
     last = w.time;
     t += dt;
     hordeT -= dt;
-    if (hordeT <= 0 && c.hunters() < w.director.crowd(20)) { hordeT = 9; w.director.horde(Math.round(9 * n(c)), new THREE.Vector3(bus.x, bus.y, bus.z), { types: { walker: 6, runner: 5, spitter: 0.7, riot: 0.6, brute: 0.25 }, every: 0.35 }); }
+    if (hordeT <= 0 && c.hunters() < w.director.crowd(16)) { hordeT = 10; w.director.horde(Math.round(8 * n(c)), new THREE.Vector3(bus.x, bus.y, bus.z), { types: { walker: 6, runner: 5, spitter: 0.7, riot: 0.6, brute: 0.25 }, every: 0.35 }); }
     if (k < 6 && t > 4 + k * 8.5) {
       const s = w.addCivil('Student', k % 2 ? 'female' : 'male', { body: k % 2 ? 'female' : 'male', skin: '#a36a45', hair: '#161210', shirt: ['#3d6ea8', '#a33b32', '#2f6b52', '#d9b04a', '#5a4b7c', '#e8e4da'][k], pants: '#2b3a55', shoes: '#f2f2f2', seed: 110 + k }, [start[0] + (k % 3), terrainY(start[0], start[2]), start[2]], 0);
       w.walkCivil(s, [[bus.x + Math.sin(bus.yaw) * 5.6 + Math.cos(bus.yaw) * 1.9, bus.y, bus.z + Math.cos(bus.yaw) * 5.6 - Math.sin(bus.yaw) * 1.9]], 4.4, true);

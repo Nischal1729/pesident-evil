@@ -56,7 +56,7 @@ export function gjbQuad(s: Stage): void {
     if (f < 0.5) s.put('chair', x + s.span(-0.2, 0.2), z + 0.62, PI + s.span(-0.4, 0.4), { y: Q }); else if (f < 0.85) s.fallenChairs('chair', x, z + 0.9, 0.5, 1, Q);
   }
   s.put('table', 29.7, -50.4, 0.06, { y: Q, solid: { h: 0.75 } }); s.put('clipboard', 29.4, -50.4, 0.3, { y: Q + 0.75 }); s.put('books', 30.1, -50.3, 0.3, { y: Q + 0.75 }); s.put('megaphone', 29.9, -50.5, 2.6, { y: Q + 0.75 }); s.put('whiteboard', 33.4, -51.4, 0.35, { y: Q });
-  s.d.poster('poster_silence', 29.7, Q + 0.42, -50.0, 0, 0.7);
+  s.d.poster('poster_silence', 29.7, Q + 0.42, -50.0, 0, 0.7); s.d.poster('poster_silence', 29.7, Q + 0.42, -50.015, PI, 0.7); // printed on both sides: the table is open below
   s.papers(30, -38, 8, 14, Q); s.belongings(31.5, -39, 7.5, 10, Q);
   s.decal('blood_pool', 34.6, -41.6, 0.4, 2, 1.7, { y: Q, alpha: 0.85 }); s.trail([[34.8, -41.4], [39.0, -39.8], [46.5, -37.4], [52.4, -36.2], [56.4, -37.0]], 0.75, Q); s.body('sheet', 57.2, -38.6, 0.2, Q); s.body('bag', 57.3, -41.4, 0.1, Q); s.body('bag', 57.2, -43.8, 0.05, Q);
   // --- the fest at the north end: stalls against the west arcade, bunting between the columns and the planters
@@ -105,6 +105,15 @@ export function safeRoom(s: Stage): void {
   put('cot', 68.9, -91.4, 0.04, { y: y + 0.03 }); put('iv_stand', 68.2, -90.6, 0.4, { y: y + 0.03 }); put('cot', 68.9, -89.0, -0.05, { y: y + 0.03 }); s.d.poster('relief_cross', 69.93, y + 1.75, -90.2, -H, 0.55);
   put('bed_b', 60.4, -85.3, H + 0.05); put('bed_a', 62.6, -85.25, H - 0.04); put('clothes', 63.9, -84.7, 0.4); put('suitcase', 65.1, -84.5, 0.1);
   put('pc_on', 74.8, -88.5, 0.3, { y: y + 0.78 }); put('cable', 75.9, -88.4, 0.7, { y: y + 0.78 }); put('microscope', 76.3, -88.6, 0.4, { y: y + 0.78 }); put('flightcase', 71.6, -90.9, 0.2, { solid: 'box' }); put('cable', 73.8, -86.4, 1); put('toolbox', 75.4, -88.2, 1.2, { y: y + 0.78 });
+}
+
+/** The entrance hall behind the porch: the stair is blocked with desks, visitors' things lie where they were dropped. */
+export function gjbHall(s: Stage): void {
+  const y = 6.14;
+  s.put('barricade_pile', 60.8, -109.0, PI + 0.06, { y, solid: { h: 1.2, pad: -0.15 } });
+  s.papers(66.5, -106.8, 3.4, 6, y); s.belongings(72.5, -105.6, 3.6, 5, y); s.belongings(63.6, -111.2, 1.6, 3, y);
+  s.fallenChairs('chair', 77.0, -106.2, 1.4, 2, y); s.put('standee', 66.25, -112.5, -0.12, { y });
+  s.trail([[68.9, -107.0], [66.2, -108.6], [63.8, -111.4], [62.6, -113.4]], 0.7, y); s.body('sheet', 78.6, -106.9, 1.5, y);
 }
 
 /** The walk along the library block's road face (2025 walk 19:31–20:07: scooter by the parking mouth, carton by the planter, drip stains). */
