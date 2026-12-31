@@ -7,7 +7,6 @@
  *   audio.play('rifle_fire', { position: muzzle });
  *   audio.setAmbience('dusk', 1);
  *   audio.setMusicIntensity(0.6);
- *   audio.say(randomBark('reloading'), { voice: 'male', position: npc.position });
  *
  * Everything is synthesised: one-shots are pre-rendered into AudioBuffers with
  * OfflineAudioContext at init (several variants each), then played through a voice
@@ -24,7 +23,6 @@
  */
 import type { Vector3 } from 'three';
 import { Ambience, type AmbienceEvent, type AmbienceKind, setPannerPos } from './ambience';
-import { BARKS, Barker, type BarkCategory, type SayOptions, type VoiceGender, randomBark } from './barks';
 import { type BufferStats, Rng, clamp, dbToGain, impulseResponse } from './dsp';
 import { Music } from './music';
 import { pool, postProcess, renderOffline, toBuffer } from './render';
@@ -33,8 +31,7 @@ import { RECIPES, SFX_NAMES, type SfxCategory, type SfxName, type SfxRecipe } fr
 
 export type { SfxName, SfxCategory } from './sfx';
 export type { AmbienceKind, AmbienceEvent } from './ambience';
-export type { BarkCategory, VoiceGender } from './barks';
-export { SFX_NAMES, RECIPES, BARKS, randomBark };
+export { SFX_NAMES, RECIPES };
 
 export interface PlayOptions {
   /** World position (metres). Omit for a 2D (non-positional) sound. */
@@ -146,7 +143,6 @@ export class AudioManager {
 
   private ambience: Ambience | null = null;
   private music: Music | null = null;
-  private readonly barker: Barker;
 
   private lx = 0; private ly = 1.6; private lz = 0;
   private volumes = { master: 0.9, sfx: 1, music: 0.6, ambience: 0.8 };
@@ -167,10 +163,6 @@ export class AudioManager {
 
   /** Suspend the AudioContext while the tab is hidden (default true). */
   autoSuspendOnHidden = true;
-
-  constructor() {
-    this.barker = new Barker(() => ({ x: this.lx, y: this.ly, z: this.lz }));
-  }
 
   /* ================================================================ init == */
 
@@ -624,26 +616,6 @@ export class AudioManager {
     this.music?.setIntensity(this.musicTarget);
   }
 
-  /* ============================================================= barks == */
-
-  say(line: string, opts: { voice?: 'male' | 'female'; character?: string; position?: Vector3; priority?: number; volume?: number } = {}): void {
-    const o: SayOptions = { voice: opts.voice, character: opts.character, priority: opts.priority, volume: opts.volume };
-    if (opts.position) o.position = { x: opts.position.x, y: opts.position.y, z: opts.position.z };
-    this.barker.volume = this.volumes.master * (this.voiceVolume ?? 1);
-    this.barker.say(line, o);
-  }
-
-  /** Convenience: speak a random line from a BARKS category. */
-  bark(category: BarkCategory, opts: { voice?: VoiceGender; character?: string; position?: Vector3; priority?: number } = {}): void {
-    this.say(randomBark(category), opts);
-  }
-
-  get voiceInfo(): Barker['voiceInfo'] {
-    return this.barker.voiceInfo;
-  }
-
-  private voiceVolume = 1;
-
   /* ========================================================== low health == */
 
   /**
@@ -681,10 +653,9 @@ export class AudioManager {
     this.volumes.ambience = clamp(v, 0, 1.5);
     if (this.ctx) this.ambVol.gain.setTargetAtTime(this.volumes.ambience, this.ctx.currentTime, 0.03);
   }
-  /** Volume of speechSynthesis barks (multiplied by master). */
+  /** Volume of the squad's calls; the story's lines are not affected. */
   setVoiceVolume(v: number): void {
-    this.voiceVolume = clamp(v, 0, 1);
-    this.voices2.callVolume = this.voiceVolume;
+    this.voices2.callVolume = clamp(v, 0, 1);
   }
 
   /* ========================================================= per-frame == */
@@ -765,7 +736,7 @@ export class AudioManager {
     this.stopAll(0.02);
     this.ambience?.stop();
     this.music?.stop(0.1);
-    this.barker.cancel();
+    this.voices2.stopAll();
     if (this.unlockHandler) {
       window.removeEventListener('pointerdown', this.unlockHandler, true);
       window.removeEventListener('keydown', this.unlockHandler, true);
