@@ -54,6 +54,8 @@ export const frame = {
   /** 0 dry … 1 raining (screen-space reflections and lens drops). */
   rain: 0,
   night: 0,
+  /** Average radiance of the open sky as the reflections see it. */
+  sky: new THREE.Color(),
   /** Lightning flash brightness this frame. */
   flashSky: 0,
 };

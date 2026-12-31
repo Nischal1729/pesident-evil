@@ -205,7 +205,7 @@ export class Sky {
     const sunL = k.sun[0] + k.sun[1] + k.sun[2], moonL = k.moon[0] + k.moon[1] + k.moon[2];
     const useSun = sunL > moonL;
     const src = useSun ? k.sun : k.moon;
-    const dim = (1 - 0.93 * over) * (1 - 0.6 * mist);
+    const dim = (1 - 0.985 * over) * (1 - 0.6 * mist);
     this.sun.color.setRGB(src[0], src[1], src[2]).multiplyScalar(dim);
     this.lightDir.copy(useSun || (moonL === 0 && (L || this.t < 1.1)) ? this.sunDir : this.moonDir);
     if (!L && !useSun && moonL === 0 && this.t >= 1.1) this.lightDir.copy(this.sunDir);
@@ -220,7 +220,7 @@ export class Sky {
     // ---- ambient: open sky, ground bounce, glow on the sun's side
     const grey = over * 0.75;
     const lum = (v: readonly number[]) => v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722;
-    const skyL = lum(k.sky) * (1 - 0.25 * over);
+    const skyL = lum(k.sky) * (1 - 0.25 * over + 0.7 * over * night); // a lit city keeps low cloud from going black
     const mixG = (v: number, tint: number) => v * (1 - grey) + (skyL + lum(k.sun) * 0.025) * tint * grey;
     const fA = flash * 0.55;
     this.hemi.color.setRGB(mixG(k.sky[0], 0.92) + fA * 0.8, mixG(k.sky[1], 1.0) + fA * 0.9, mixG(k.sky[2], 1.14) + fA);
@@ -235,13 +235,13 @@ export class Sky {
     // ---- fog. Mist and rain thicken it and pull its colour towards the ambient grey
     const fogL = lum(k.fog) * 0.8 + skyL * 0.25, w = Math.min(1, over * 0.75 + mist * 0.55);
     const fc = (v: number, tint: number) => (v * (1 - w) + fogL * tint * w) + flash * 0.12;
-    atm[0] = k.haze[0] * (1 + 1.6 * over + 1.5 * mist); atm[1] = k.haze[1] * (1 - 0.35 * mist); atm[2] = 3; atm[3] = 1;
+    atm[0] = k.haze[0] * (1 + 0.8 * over + 1.5 * mist); atm[1] = k.haze[1] * (1 - 0.35 * mist); atm[2] = 3; atm[3] = 1;
     atm[4] = fc(k.fog[0], 0.94); atm[5] = fc(k.fog[1], 1.0); atm[6] = fc(k.fog[2], 1.1); atm[7] = 0.985;
     const gl = (1 - 0.9 * over) * (1 - 0.45 * mist);
     atm[8] = k.fogSun[0] * gl; atm[9] = k.fogSun[1] * gl; atm[10] = k.fogSun[2] * gl; atm[11] = this.shaftsOn ? 60 : 4;
     const gd = moonL > 0 && !useSun ? this.moonDir : this.sunDir;
     atm[12] = gd.x; atm[13] = gd.y; atm[14] = gd.z; atm[15] = 14;
-    atm[16] = k.haze[3] * 1.0 + mist * 0.03 + over * 0.002; atm[17] = 0.34 - 0.2 * mist; atm[18] = k.haze[2] * (1 + 1.2 * over + 2 * mist); atm[19] = 0;
+    atm[16] = k.haze[3] * 1.0 + mist * 0.03 + over * 0.0012; atm[17] = 0.34 - 0.2 * mist; atm[18] = k.haze[2] * (1 + 1.2 * over + 2 * mist); atm[19] = 0;
     atm[20] = fc(k.fogUp[0], 0.8); atm[21] = fc(k.fogUp[1], 0.88); atm[22] = fc(k.fogUp[2], 1.0); atm[23] = 0;
     this.fog.color.setRGB(atm[4], atm[5], atm[6]); // sprites and custom shaders still read the plain fog
     this.fog.density = Math.sqrt(0.7) / Math.max(40, 1.1 / (atm[0] + atm[16] * 0.5 + atm[18]));
@@ -275,12 +275,13 @@ export class Sky {
 
     // ---- grade
     const g = frame.grade;
-    g.exposure = k.look[0] * (1 + 0.25 * over * (1 - night)); g.saturation = k.look[1] * (1 - 0.22 * over - 0.12 * mist); g.bloom = k.look[2]; g.vignette = k.look[3];
+    g.exposure = k.look[0] * (1 - 0.2 * over * (1 - night) + 0.25 * over * night); g.saturation = k.look[1] * (1 - 0.22 * over - 0.12 * mist); g.bloom = k.look[2]; g.vignette = k.look[3];
     g.slope.fromArray(k.slope); g.offset.fromArray(k.offset); g.power.fromArray(k.power); g.shadow.fromArray(k.lo); g.high.fromArray(k.hi);
 
     // ---- reflections
     const envId = this.t + over * 0.3 + (L ? 10 : 0);
     this.scene.environmentIntensity = k.env;
+    frame.sky.copy(this.hemi.color).multiplyScalar(0.62 * k.env);
     if (Math.abs(envId - this.envKey) > 0.05 || this.photoVersion !== this.photos.version) { this.envKey = envId; this.photoVersion = this.photos.version; this.updateEnv(); }
   }
   private readonly shaftsOn = true;

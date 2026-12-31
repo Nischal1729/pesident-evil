@@ -138,6 +138,7 @@ const WET = /* glsl */ `
 vec3 wlP = wlWorldPos();
 vec3 wlGN = transformNormalByInverseViewMatrix( nonPerturbedNormal, viewMatrix );
 wlVisAt( wlP, wlGN );
+float wlFlat = smoothstep( 0.985, 0.998, wlGN.y ); // level floors can mirror the scene (screen-space reflections)
 if ( uWl[ 0 ].w > 0.001 ) {
   float wet = uWl[ 0 ].w * smoothstep( 0.3, 0.75, 0.5 * wlV.a + 0.75 * wlV.y );
   float flat_ = smoothstep( 0.75, 0.96, wlGN.y );
@@ -160,6 +161,7 @@ if ( uWl[ 0 ].w > 0.001 ) {
   vec3 upN = normalize( vec3( rn * rk * 0.16, 1.0 ).xzy );
   normal = normalize( mix( normal, ( viewMatrix * vec4( upN, 0.0 ) ).xyz, max( pud, damp * flat_ * 0.35 ) ) );
 }
+wlFlat *= smoothstep( 0.6, 0.06, roughnessFactor );
 `;
 
 /** Replaces three's hemisphere light: E = sky·visibility + bright side of the sky + ground bounce. */
@@ -257,6 +259,8 @@ export function patchWorldLight(shader: THREE.WebGLProgramParametersWithUniforms
   fs = fs.replace('#include <common>', `#include <common>\n${PARS}`);
   if (fs.includes('float roughnessFactor') || fs.includes('#include <roughnessmap_fragment>')) fs = fs.replace('#include <emissivemap_fragment>', `${WET}\n#include <emissivemap_fragment>`);
   fs = fs.replace('#include <lights_fragment_end>', `${LIGHTS}\n#include <lights_fragment_end>`);
+  // opaque floors tell the reflection pass how smooth they are: alpha 1 … 0.5
+  if (fs.includes('float wlFlat')) fs = fs.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n#ifdef OPAQUE\n  if ( gl_FragColor.a > 0.99 ) gl_FragColor.a = 1.0 - 0.5 * wlFlat;\n#endif');
   shader.fragmentShader = fs;
   return true;
 }

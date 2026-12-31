@@ -273,10 +273,86 @@ void main() {
   float ao = mix( s.a, 1.0, uAoSun * smoothstep( 0.25, 1.6, lum ) );
   col = col * ao + s.rgb;
   #ifdef SSR
-    vec4 r = textureLod( tSsr, vUv, 0.0 );
-    col = col * ( 1.0 - r.a ) + r.rgb;
+    if ( c.a < 0.995 && c.a > 0.49 ) {
+      vec4 r = vec4( 0.0 ); float rw = 0.0;
+      for ( int i = 0; i < 4; i++ ) { // nearest in depth again, and only from floor pixels
+        ivec2 k = ivec2( i & 1, i >> 1 ), q = clamp( b + k, ivec2( 0 ), m );
+        vec4 t = texelFetch( tSsr, q, 0 );
+        float g = ( k.x == 0 ? 1.0 - f.x : f.x ) * ( k.y == 0 ? 1.0 - f.y : f.y ) + 0.01;
+        g *= t.a / ( 0.01 + abs( texelFetch( tZ, q, 0 ).r - z ) / z );
+        r += t * g; rw += g;
+      }
+      if ( rw > 0.0 ) col = max( col + r.rgb / rw, col * 0.25 );
+    }
   #endif
   o = vec4( min( col, vec3( 400.0 ) ), c.a );
+}`;
+
+/**
+ * Screen-space reflections on level floors, half resolution. The scene's alpha says how smooth the floor is; the mirror
+ * plane is horizontal, so the ray is exact. What the ray hits replaces the sky the material has already reflected, so the
+ * result is a difference: + what is there, − the sky it hides. a = 1 where the pixel is a floor.
+ */
+export const SSR_FRAG = /* glsl */ `
+uniform sampler2D tScene; uniform highp sampler2D tZ;
+uniform vec4 uRes; uniform vec4 uProj; uniform mat4 uCamW; uniform mat4 uView; uniform vec4 uP; // P00, P11, P20, P21
+uniform vec2 uNoise; uniform vec3 uSky; uniform vec3 uCam;
+${GRID_GLSL}
+in vec2 vUv; out vec4 o;
+float ign( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
+void main() {
+  o = vec4( 0.0 );
+  ivec2 c = ivec2( gl_FragCoord.xy );
+  float a = texelFetch( tScene, c * 2, 0 ).a;
+  if ( a > 0.995 || a < 0.49 ) return;
+  float s = ( 1.0 - a ) * 2.0;
+  o.a = 1.0;
+  float z = texelFetch( tZ, c, 0 ).r;
+  if ( z > 70.0 || s < 0.03 ) return;
+  vec3 P = vec3( ( ( vUv - 0.25 * uRes.zw ) * 2.0 - 1.0 + uProj.zw ) * uProj.xy * z, -z );
+  vec3 wv = normalize( mat3( uCamW ) * P );
+  float n1 = ign( gl_FragCoord.xy + uNoise * 5.588 ), n2 = ign( gl_FragCoord.yx + uNoise.yx * 3.7 + 11.0 );
+  float rough = mix( 0.3, 0.004, sqrt( s ) );
+  float ph = n2 * 6.2831853, rr = rough * sqrt( n1 ) * 0.6;
+  vec3 N = normalize( vec3( cos( ph ) * rr, 1.0, sin( ph ) * rr ) ); // rough floors spread the reflection, mostly up and down
+  vec3 wr = reflect( wv, N );
+  if ( wr.y < 0.005 ) wr.y = 0.005;
+  float cosT = clamp( - wv.y, 0.0, 1.0 ), F = 0.05 + 0.95 * pow( 1.0 - cosT, 4.2 );
+  F *= smoothstep( 0.0, 0.4, s ) * mix( 1.0, 0.6, rough * 3.3 );
+  if ( F < 0.012 ) return;
+  vec3 R = mat3( uView ) * wr;
+  float L = min( 45.0, R.z > 0.0 ? ( z - 0.15 ) / R.z : 45.0 );
+  float hit = 0.0, prev = 0.0; vec2 huv = vec2( 0.0 );
+  vec3 rowY = vec3( uCamW[ 0 ].y, uCamW[ 1 ].y, uCamW[ 2 ].y ); float y0 = dot( rowY, P );
+  for ( int i = 0; i < SSR_STEPS; i++ ) {
+    float k = ( float( i ) + 0.3 + 0.7 * n1 ) / float( SSR_STEPS ), t = L * k * k * ( 0.35 + 0.65 * k );
+    vec3 q = P + R * t;
+    vec2 uv = ( vec2( uP.x * q.x, uP.y * q.y ) / - q.z - uP.zw ) * 0.5 + 0.5;
+    if ( min( uv.x, uv.y ) < 0.0 || max( uv.x, uv.y ) > 1.0 ) break;
+    float zs = textureLod( tZ, uv, 0.0 ).r, dz = - q.z - zs;
+    // height of what is seen there above the mirror: the floor itself never counts as a hit
+    float ys = dot( rowY, vec3( ( ( uv - 0.25 * uRes.zw ) * 2.0 - 1.0 + uProj.zw ) * uProj.xy * zs, -zs ) ) - y0;
+    if ( dz > 0.0 && dz < 0.3 + ( t - prev ) * 1.5 && ys > 0.03 + 0.004 * zs ) {
+      float lo = prev, hi = t;
+      for ( int j = 0; j < 4; j++ ) {
+        float m = 0.5 * ( lo + hi ); q = P + R * m;
+        uv = ( vec2( uP.x * q.x, uP.y * q.y ) / - q.z - uP.zw ) * 0.5 + 0.5;
+        if ( - q.z > textureLod( tZ, uv, 0.0 ).r ) hi = m; else lo = m;
+      }
+      huv = uv; hit = 1.0; break;
+    }
+    prev = t;
+  }
+  if ( hit < 0.5 ) return;
+  vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.08 ), huv ) * smoothstep( vec2( 0.0 ), vec2( 0.08 ), 1.0 - huv );
+  float conf = e.x * e.y;
+  vec3 p = ( uCamW * vec4( P, 1.0 ) ).xyz;
+  vec4 g = gridTap( p + vec3( 0.0, 1.05, 0.0 ), 0.0 );
+  float so = uGridMin.w > 0.5 ? clamp( ( 0.5 * g.a + 0.75 * dot( g.rgb * 2.0 - 1.0, wr ) ) * 1.15 - 0.05, 0.0, 1.0 ) : 1.0;
+  vec3 col = textureLod( tScene, huv, 0.0 ).rgb;
+  float cm = max( col.r, max( col.g, col.b ) ), lim = 0.6 + 8.0 * dot( uSky, vec3( 0.33 ) ); // small lamps would sparkle
+  col *= min( 1.0, ( lim + 0.15 * max( cm - lim, 0.0 ) ) / max( cm, 1e-3 ) );
+  o.rgb = ( col - uSky * ( so * so ) ) * ( F * conf );
 }`;
 
 /**
@@ -310,7 +386,8 @@ void main() {
     s += y * g; w += g; near = max( near, g );
     m1 += y; m2 += y * y;
     mn = min( mn, y ); mxc = max( mxc, y );
-    react = max( react, abs( t.a - 1.0 ) * ( ( k.x == 0 || k.y == 0 ) ? 1.0 : 0.6 ) );
+    float ra = t.a > 1.0 ? t.a - 1.0 : ( t.a < 0.49 ? 1.0 - t.a : 0.0 ); // 0.5 … 1 marks smooth floors
+    react = max( react, ra * ( ( k.x == 0 || k.y == 0 ) ? 1.0 : 0.6 ) );
     float z = texelFetch( tDepth, q, 0 ).r;
     if ( z < dz ) { dz = z; dp = vec2( k ); }
   }
