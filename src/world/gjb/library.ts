@@ -79,6 +79,7 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
   // fluted panel between the fourth and fifth window rows, plaza end
   for (let y = row(4)[1] + 0.3; y < row(5)[0] - 0.25; y += 0.17) bar(kit, 'metal', F.road, 6.7, 30, y, y + 0.09, 0, 0.05, col('#cfccc6'));
   condensers(kit, ac);
+  walkFittings(kit, signs);
   latticeBay(kit, lattice);
   parkingMouth(kit, signs, mouth);
 
@@ -208,6 +209,15 @@ function roof(kit: WorldKit): void {
 }
 
 // ------------------------------------------------------------------------------------------------ road level
+/** Flat ring (or disc, r1 = 0) standing out of a wall from a to b. */
+function ring(kit: WorldKit, a: V2, b: V2, y: number, r0: number, r1: number): void {
+  const G = kit.buf('metal', a[0], a[1]), l = dist(a, b), nx = (b[0] - a[0]) / l, nz = (b[1] - a[1]) / l, c = col(r1 ? '#77797b' : '#3f4245'), n = 14;
+  for (let i = 0; i < n; i++) {
+    const v = [[i, r0], [i + 1, r0], [i + 1, r1], [i, r1]].map(([k, r]) => { const t = (k / n) * Math.PI * 2; return G.vert(b[0] + nz * Math.cos(t) * r, y + Math.sin(t) * r, b[1] - nx * Math.cos(t) * r, nx, 0, nz, 0, 0, c); });
+    G.quad(v[0], v[1], v[2], v[3]);
+  }
+}
+
 /** Low recess behind the footpath with a row of outdoor units on a ledge. */
 function condensers(kit: WorldKit, o: Opening): void {
   const f = F.road, d = 1.3;
@@ -217,10 +227,27 @@ function condensers(kit: WorldKit, o: Opening): void {
   for (const s of [7.0, 9.6, 12.1]) {
     bar(kit, 'metal', f, s, s + 1.55, o.y0, o.y0 + 0.98, -1.05, -0.42, col('#dcdad3'));
     bar(kit, 'metal', f, s + 0.02, s + 1.53, o.y0 + 0.98, o.y0 + 1.02, -1.07, -0.4, col('#c4c2bb'));
-    for (const e of [0.2, 0.42]) bar(kit, 'dark', f, s + e, s + e + 0.12, o.y0 + 0.3, o.y0 + 0.42, -0.42, -0.4, col('#4d5054'));
-    bar(kit, 'dark', f, s + 0.95, s + 1.4, o.y0 + 0.2, o.y0 + 0.66, -0.42, -0.41, col('#a9a7a1'));
+    // service doors: seam, fan ring with a dark hub, valve covers, maker's label
+    for (const e of [0.02, 0.76, 1.51]) bar(kit, 'dark', f, s + e, s + e + 0.014, o.y0 + 0.05, o.y0 + 0.95, -0.42, -0.415, col('#8f8d87'));
+    ring(kit, at(f, s + 0.42, -0.415), at(f, s + 0.42, -0.385), o.y0 + 0.36, 0.17, 0.13); ring(kit, at(f, s + 0.42, -0.415), at(f, s + 0.42, -0.39), o.y0 + 0.36, 0.06, 0);
+    for (const e of [0.95, 1.12]) bar(kit, 'dark', f, s + e, s + e + 0.1, o.y0 + 0.18, o.y0 + 0.28, -0.42, -0.4, col('#4d5054'));
+    bar(kit, 'metal', f, s + 1.12, s + 1.3, o.y0 + 0.7, o.y0 + 0.77, -0.42, -0.412, col('#2f6fb0'));
   }
   for (const s of [8.95, 11.5]) bar(kit, 'concrete', f, s, s + 0.4, o.y0, o.y1, -0.9, -T, col('#b8b4ab'));
+}
+
+/** Small things on the road-side walk (2025 walk 19:34, 20:01, 20:04): lamp sign, hydrant post, loose cables on the wall. */
+function walkFittings(kit: WorldKit, signs: SignUVs): void {
+  const f = F.road, red = col('#b3261e'), n: V2 = [at(f, 0, 1)[0] - at(f, 0)[0], at(f, 0, 1)[1] - at(f, 0)[1]];
+  const [lx, lz] = GJB_LIB.lamp, d = 0.1; // the pole itself comes from Campus.buildLamps
+  kit.signQuad(signs.parkIcon[0], lx + n[0] * d, 2.75, lz + n[1] * d, 0.5, 0.5, n[0], n[1], false);
+  kit.box('paint', lx + n[0] * (d - 0.012), 2.75, lz + n[1] * (d - 0.012), 0.52, 0.52, 0.02, Math.atan2(-F.road[1][1] + F.road[0][1], F.road[1][0] - F.road[0][0]), col('#2b3a6b'));
+  const h = at(f, 35.4, 0.55), B = kit.buf('paint', h[0], h[1]), out: [number, number, number] = [h[0] + n[0] * 0.28, 0.88, h[1] + n[1] * 0.28];
+  B.beam([h[0], 0, h[1]], [h[0], 0.95, h[1]], 0.09, 0.09, red); B.beam([h[0], 0.88, h[1]], out, 0.08, 0.08, red); kit.box('metal', out[0], 0.88, out[2], 0.13, 0.13, 0.06, 0, col('#8a8d90')); kit.box('paint', h[0], 1.0, h[1], 0.2, 0.05, 0.2, 0, red);
+  kit.collision.addCircle(h[0], h[1], 0.1, 1, 'metal', 'prop');
+  // two thin cables pulled out of the upper vent
+  const D = kit.buf('dark', ...at(f, 12.6)), wire = (pts: [number, number][]) => { for (let i = 1; i < pts.length; i++) { const p = at(f, pts[i - 1][0], 0.03), q = at(f, pts[i][0], 0.03); D.beam([p[0], pts[i - 1][1], p[1]], [q[0], pts[i][1], q[1]], 0.014, 0.014, col('#5a5b5c')); } };
+  wire([[12.2, 5.1], [12.24, 4.3], [12.2, 3.6], [12.34, 3.1], [12.1, 2.85], [12.3, 2.75]]); wire([[12.3, 5.1], [12.42, 4.4], [12.38, 3.7], [12.52, 3.3]]);
 }
 
 /** Dark steel gate of rectangles between two granite piers: five tiers, big fans dim behind it. */

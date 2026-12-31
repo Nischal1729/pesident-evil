@@ -10,7 +10,7 @@ import { wallWith, type Opening } from '../openings';
  */
 export const FACE = {
   CREAM: col('#f3eee1'), WHITE: col('#f1f0ee'), SLATE: col('#484e59'), SLATE_DK: col('#2b3038'), DARK: col('#1c1e21'),
-  /** ribbon and curtain windows / the darker panes of the colonnade */ GLASS: coated(col('#a3b4c1')), GLASS_DK: coated(col('#858f95')), FRAME: col('#1f2327'), PANEL: col('#5d5f62'), PANEL_DK: col('#303337'),
+  /** ribbon and curtain windows / the darker panes of the colonnade */ GLASS: coated(col('#a3b4c1')), GLASS_DK: coated(col('#a7b1b6')), FRAME: col('#1f2327'), PANEL: col('#5d5f62'), PANEL_DK: col('#303337'),
   GRANITE: col('#b9b8b4'), GRANITE_LT: col('#cbc9c3'), BLACK: col('#26282b'), COPING: col('#202225'), NOSE: col('#7f7e7a'), ROOF: col('#a39f96'),
 };
 
