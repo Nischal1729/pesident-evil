@@ -58,7 +58,7 @@ export class GlbCharacterLibrary {
   /** `shrink` 2 or 4: smaller textures for low-end machines. */
   async load(assets: Assets, shrink = 1): Promise<boolean> {
     const ids = [...PEOPLE.male, ...PEOPLE.female, GUARD, ...CROWD, ...Object.values(SPECIAL)];
-    const [clips, ...bodies] = await Promise.all([ClipSet.load(`${import.meta.env.BASE_URL}models/characters/clips.bin?v=1`), ...ids.map((id) => loadBody(assets, id))]);
+    const [clips, ...bodies] = await Promise.all([ClipSet.load(`${import.meta.env.BASE_URL}models/characters/clips.bin?v=2`), ...ids.map((id) => loadBody(assets, id))]);
     this.clips = clips;
     for (const b of bodies) if (b) this.bodies.set(b.id, b);
     if (shrink > 1) await Promise.all([...this.bodies.values()].map((b) => shrinkTextures(b, shrink)));

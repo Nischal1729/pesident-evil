@@ -167,7 +167,7 @@ export class Cutscenes {
       if (inf < 0.3) { skin.blood = skin.wound = skin.eyes = skin.grime = 0; skin.skin.set(SKINS[k % SKINS.length]); }
     } else {
       const look = LOOKS[c.body] ?? ({ body: c.body === 'f' ? 'female' : 'male', skin: SKINS[(k * 7) % SKINS.length], hair: '#14100e', shirt: c.shirt ?? '#7d8fa3', pants: ['#2b3a55', '#3a3a3a', '#6b6250', '#1f2430'][k % 4], shoes: k % 2 ? '#f2f2f2' : '#222222', seed: k + 1 } as Look);
-      body = lib.bodyForLook(look);
+      body = lib.bodyForLook(look, c.body[0].toUpperCase() + c.body.slice(1)); // the named cast wear their own clothes
       skin = lib.skinForLook(look);
       height = body.female ? 1.62 : 1.75;
     }
