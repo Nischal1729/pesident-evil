@@ -4,7 +4,7 @@
  * on the wall beside the doors between granite pylons, a glazed front to the garden south of it, clear glass to the plaza,
  * a broad dark stair, and behind a glass screen the reading room with its brown counter and terracotta wall.
  * Source: 2025 tour gjbx_uxqjCJBCP_g 9:20–9:56 (inside), 10:16–10:24 (through the doors).
- * Not to scale: the real hall is about twice as deep, here stair core S1 and the wing's rooms are in the way. Not seen:
+ * Not to scale: the real hall is deeper, here stair core S1 and the wing's rooms are in the way. Not seen:
  * where the stair leads (here to a shut door) and how far the reading room goes.
  */
 import * as THREE from 'three';
@@ -21,7 +21,7 @@ const S = driveFootpathZ, L1 = GJB_L1, H = GJB_HALL, Y = L1 + H.step, TOP = H.to
 const fx = (z: number) => gjbcEastX(z) + GJB_EAST.glassO;
 const MARBLE = col('#aaa69e'), BLACKSQ = col('#1d1e20'), GRANITE = col('#cfccc3'), BASE = col('#4a4f55'), SLATE = col('#84888f'), BROWN = col('#5a4236'), DARKST = col('#2c2826'), IVORY = col('#ded3b9');
 /** where the relief's wall ends and the south-east part of the hall begins */
-const ZB = -108.3, STAIR = { x0: 59.2, x1: 62.4, foot: -108.4, head: -103.9 };
+const ZB = -106.07, STAIR = { x0: 59.2, x1: 62.4, foot: -108.4, head: -103.9 };
 
 export function buildEntranceHall(kit: WorldKit): void {
   const g = new GroupKit(kit);
@@ -29,7 +29,7 @@ export function buildEntranceHall(kit: WorldKit): void {
   front(kit, g);
   stair(kit, g);
   readingRoom(kit, g);
-  relief(g, H.relief - 0.1, S(H.relief) + 0.45, -109.55);
+  relief(g, H.relief - 0.1, S(H.relief) + 0.45, ZB - 1.25);
   const far = new THREE.Group(); far.add(standIn(kit));
   g.build('interior:gjb_hall', [66, -107], 58, far);
   gridCover(kit, [[H.x0, S(H.x0)], [80, S(80)], [fx(H.back), H.back], [H.x0, H.back]], TOP + 1.2);
@@ -40,7 +40,7 @@ function shell(kit: WorldKit, g: GroupKit): void {
   const C = kit.collision, xW = H.x0, xR = H.relief;
   const plan: V2[] = [[xW, S(xW) - 0.9], [xR, S(xR) - 0.05], [xR, ZB], [fx(ZB), ZB], [fx(H.screen), H.screen], [59, H.screen], [59, -107.5], [xW, -107.5]];
   g.fb('polished').flatPoly(plan, Y + 0.012, MARBLE, 0.4);
-  for (let r = 0; r < 3; r++) for (let k = 0; k < 9; k++) { // three rows of black squares from the doors towards the garden front
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 12; k++) { // three rows of black squares from the doors towards the garden front
     const z = -112.6 + k * 1.02, x = 64.3 + r * 1.02 + k * 0.12;
     if (z < H.screen - 0.8) g.fb('polished').flatPoly(rect(x, z, x + 0.72, z + 0.72), Y + 0.018, BLACKSQ, 1);
   }
@@ -52,8 +52,8 @@ function shell(kit: WorldKit, g: GroupKit): void {
     const x0 = z > -107.5 ? 59.2 : xW, x1 = z < ZB ? xR : fx(z);
     if (z > S(x1) + 0.1) g.box('wood', (x0 + x1) / 2, TOP - 0.11, z, x1 - x0, 0.2, 0.09, 0, BROWN, 0.5);
   }
-  for (const z of [-112.44, -109.8, -107.16, -104.52]) g.light(z < ZB ? 65 : 70, TOP - 0.03, z, z < ZB ? 9.5 : 17, 0.02, 0.1);
-  for (const p of [[64.6, -110.5], [66, -105.6], [75.5, -105.6]]) kit.lampPoints.push(new THREE.Vector3(p[0], TOP - 0.7, p[1]));
+  for (const z of [-112.44, -109.8, -107.16, -104.52, -101.88]) g.light(z < ZB ? 65 : 70, TOP - 0.03, z, z < ZB ? 9.5 : 17, 0.02, 0.1);
+  for (const p of [[64.6, -110.5], [66, -104.2], [75.5, -103.2]]) kit.lampPoints.push(new THREE.Vector3(p[0], TOP - 0.7, p[1]));
 
   // north side: over the doors, and from the doors to the relief
   const nw = (x0: number, x1: number, y0: number, y1: number) => kit.segBox('white', [x0, S(x0)], [x1, S(x1)], y0, y1, 0.3, SLATE, 0.17, 0, 0.5);
@@ -71,9 +71,9 @@ function shell(kit: WorldKit, g: GroupKit): void {
     C.addPolygon(rect(x0, z0, x1, z1), TOP - L1, 'concrete', 'wall', L1);
   };
   for (const [y0, y1, m, c, t] of [[Y + 1.1, TOP, 'granite', GRANITE, 0.3], [Y, Y + 1.1, 'stone', BASE, 0.34]] as [number, number, 'granite' | 'stone', THREE.Color, number][]) kit.segBox(m, [65.45, S(65.45)], [xR - 0.08, S(xR - 0.08)], y0, y1, t, c, 0.27, 0, 0.5);
-  pylon(65.45, S(65.6) - 0.35, 67.1, S(65.6) + 0.95); pylon(xR - 0.55, -109.5, xR + 0.7, ZB + 0.06);
+  pylon(65.45, S(65.6) - 0.35, 67.1, S(65.6) + 0.95); pylon(xR - 0.55, ZB - 1.2, xR + 0.7, ZB + 0.06);
   // the relief's wall, and the blue-grey wall of the block behind it towards the south
-  kit.box('white', xR + 0.05, (L1 + TOP) / 2, (S(xR) - 109.4) / 2, 0.3, TOP - L1, -109.4 - S(xR), 0, IVORY, 0.5);
+  kit.box('white', xR + 0.05, (L1 + TOP) / 2, (S(xR) + ZB - 1.1) / 2, 0.3, TOP - L1, ZB - 1.1 - S(xR), 0, IVORY, 0.5);
   kit.segBox('white', [xR, ZB - 0.15], [fx(ZB) + 0.1, ZB - 0.15], L1, TOP, 0.3, SLATE, 0, 0, 0.5);
   kit.segBox('stone', [xR + 0.7, ZB + 0.02], [fx(ZB) - 0.1, ZB + 0.02], Y, Y + 0.2, 0.05, BASE, 0, 0, 0.5);
   C.addPolygon([[xR, S(xR)], [80, S(80)], [fx(ZB), ZB], [xR, ZB]], TOP - L1, 'concrete', 'wall', L1);
@@ -89,10 +89,10 @@ function shell(kit: WorldKit, g: GroupKit): void {
   C.addPolygon(rect(59, -107.6, 59.2, H.back), TOP - L1, 'concrete', 'wall', L1);
   // two glass showcases between the stair and the screen
   for (const x of [63.6, 65.3]) {
-    g.box('paint', x, Y + 0.3, -104.1, 1.2, 0.6, 0.6, 0, col('#d9d6cd')); g.box('wood', x, Y + 0.62, -104.1, 1.24, 0.05, 0.64, 0, BROWN); g.box('metal', x, Y + 1.26, -104.1, 1.24, 0.03, 0.64, 0, FACE.FRAME);
-    for (const [a, b] of [[[x - 0.6, -104.4], [x + 0.6, -104.4]], [[x + 0.6, -103.8], [x - 0.6, -103.8]], [[x + 0.6, -104.4], [x + 0.6, -103.8]], [[x - 0.6, -103.8], [x - 0.6, -104.4]]] as [V2, V2][]) g.pane(a, b, Y + 0.64, Y + 1.25);
-    g.box('metal', x - 0.25, Y + 0.76, -104.1, 0.18, 0.22, 0.12, 0.3, col('#b9954a')); g.box('paint', x + 0.25, Y + 0.72, -104.1, 0.3, 0.14, 0.24, -0.2, col('#7c2f2a'));
-    C.addPolygon(rect(x - 0.6, -104.4, x + 0.6, -103.8), 1.3, 'metal', 'prop', Y);
+    g.box('paint', x, Y + 0.3, -101.4, 1.2, 0.6, 0.6, 0, col('#d9d6cd')); g.box('wood', x, Y + 0.62, -101.4, 1.24, 0.05, 0.64, 0, BROWN); g.box('metal', x, Y + 1.26, -101.4, 1.24, 0.03, 0.64, 0, FACE.FRAME);
+    for (const [a, b] of [[[x - 0.6, -101.7], [x + 0.6, -101.7]], [[x + 0.6, -101.1], [x - 0.6, -101.1]], [[x + 0.6, -101.7], [x + 0.6, -101.1]], [[x - 0.6, -101.1], [x - 0.6, -101.7]]] as [V2, V2][]) g.pane(a, b, Y + 0.64, Y + 1.25);
+    g.box('metal', x - 0.25, Y + 0.76, -101.4, 0.18, 0.22, 0.12, 0.3, col('#b9954a')); g.box('paint', x + 0.25, Y + 0.72, -101.4, 0.3, 0.14, 0.24, -0.2, col('#7c2f2a'));
+    C.addPolygon(rect(x - 0.6, -101.7, x + 0.6, -101.1), 1.3, 'metal', 'prop', Y);
   }
 }
 
@@ -160,7 +160,8 @@ function standIn(kit: WorldKit): THREE.Mesh {
 // ------------------------------------------------------------------------------------------------ the relief
 /**
  * Elephant relief, seen from the west: `u` runs to the right (south) from the doors, `v` up from the floor, `d` out of the
- * wall. Drawn on a 6 m wide sheet measured in the frame at 9:41 and fitted between z0 and z1.
+ * wall. Drawn on a 6 m wide sheet measured in the frame at 9:41 and fitted between z0 and z1 (7.2 m); ring and head keep
+ * their proportions.
  */
 function relief(g: GroupKit, x: number, z0: number, z1: number): void {
   const k = (z1 - z0) / 6, B = g.b('paint'), M = g.b('metal');
@@ -178,12 +179,12 @@ function relief(g: GroupKit, x: number, z0: number, z1: number): void {
   // marble foot and the ground of raised lozenges
   g.kit.box('polished', x - 0.06, Y + 0.12, (z0 + z1) / 2, 0.14, 0.24, z1 - z0, 0, MARBLE);
   const loz = col('#d2c6a8');
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 110; i++) {
     const u = 0.25 + hash2(i * 3.1, 1.3) * 5.5, v = 0.6 + hash2(i * 1.7, 8.1) * 4.6, h = 0.09 + hash2(i, 4.4) * 0.05, e = at([u, v, 0.008]);
     B.beam([e[0], e[1] - h, e[2] - h], [e[0], e[1] + h, e[2] + h], 0.02, 0.05 + hash2(i, 2.2) * 0.12, loz);
   }
   // the great ring with a web of rods
-  const RING = col('#4a3f33'), GOLD = col('#a97f3a'), cu = 3.35, cv = 3.35, R = 1.95, on = (t: number, r = R, d = 0.12): P3 => [cu + Math.cos(t) * r, cv + Math.sin(t) * r, d];
+  const RING = col('#4a3f33'), GOLD = col('#a97f3a'), cu = 3.35, cv = 3.3, R = 2.25, on = (t: number, r = R, d = 0.12): P3 => [cu + (Math.cos(t) * r) / k, cv + Math.sin(t) * r, d];
   for (let i = 0; i < 40; i++) rod(on((i / 40) * 6.283), on(((i + 1) / 40) * 6.283), 0.035, RING);
   for (let i = 0; i < 46; i++) { const a = -0.5 + hash2(i, 5.5) * 4.1, b = a + 0.35 + hash2(i, 9.7) * 1.1; rod(on(a, R * (0.75 + hash2(i, 3.3) * 0.25), 0.1 + hash2(i, 6.1) * 0.22), on(b, R * (0.45 + hash2(i, 7.9) * 0.55), 0.1 + hash2(i, 2.7) * 0.22), 0.014, i % 3 ? GOLD : RING); }
   // sprays of small golden triangles sweeping up to both sides
@@ -221,7 +222,7 @@ function relief(g: GroupKit, x: number, z0: number, z1: number): void {
     x0: [-0.42, 1.98, 0.56], x1: [-0.22, 1.9, 0.62], xz: [-0.62, 1.12, 0.86], y0: [0.42, 1.98, 0.56], y1: [0.22, 1.9, 0.62], yz: [0.6, 1.1, 0.86],
   };
   const SEAM = col('#e9e4d6');
-  const face = (list: string, tone: THREE.Color[]) => list.split(' ').forEach((s, i) => { const [a, b, c] = s.split(',').map((e): P3 => [hu + p[e][0], p[e][1], p[e][2]]); tri(a, b, c, tone[(i * 3 + (i >> 1)) % tone.length]); for (const [m, n] of [[a, b], [b, c], [c, a]]) rod(m, n, 0.012, SEAM); });
+  const face = (list: string, tone: THREE.Color[]) => list.split(' ').forEach((s, i) => { const [a, b, c] = s.split(',').map((e): P3 => [hu + p[e][0] / k, p[e][1], p[e][2]]); tri(a, b, c, tone[(i * 3 + (i >> 1)) % tone.length]); for (const [m, n] of [[a, b], [b, c], [c, a]]) rod(m, n, 0.012, SEAM); });
   face('t0,t1,f0 t1,f1,f0 t0,f0,e0 f0,f1,c f0,c,e0 e0,c,n0 c,m,n0 n0,m,k0 m,km,k0 k0,km,q0 km,qm,q0 q0,qm,z t0,a0,a4 a0,a1,a4 a1,a2,a4 a2,a3,a4 t0,a4,e0 e0,a4,a3 e0,a3,n0', T);
   face('t1,t2,f2 t1,f2,f1 t2,e2,f2 f2,c,f1 f2,e2,c e2,n1,c c,n1,m n1,k1,m m,k1,km k1,q1,km km,q1,qm q1,z,qm t2,b4,b0 b0,b4,b1 b1,b4,b2 b2,b4,b3 t2,e2,b4 e2,b3,b4 e2,n1,b3', K);
   face('x0,x1,xz y0,y1,yz', [col('#efece2')]);

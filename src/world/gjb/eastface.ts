@@ -83,8 +83,8 @@ function colonnade(kit: WorldKit): void {
     if (!gap) { part(0, L, y0, soffit, RH); block(z0, z1, y0, soffit); return; }
     // round the entrance hall's clear glazing (gjb/entrancehall.ts): the rhythm runs through
     const from = (i: number): Rhythm => [...RH.slice(i), ...RH.slice(0, i)], z = (s: number) => a[1] + ((b[1] - a[1]) * s) / L;
-    part(0, gap.s0, y0, soffit, RH); part(gap.s1, L, y0, soffit, from(3));
-    part(gap.s0, gap.s1, y0, gap.y0, from(5)); part(gap.s0, gap.s1, gap.y1, soffit, from(5));
+    part(0, gap.s0, y0, soffit, RH); part(gap.s1, L, y0, soffit, from(1));
+    part(gap.s0, gap.s1, y0, gap.y0, from(1)); part(gap.s0, gap.s1, gap.y1, soffit, from(1));
     block(z(gap.s0), z1, y0, soffit); block(z0, z(gap.s1), y0, soffit); block(z(gap.s1), z(gap.s0), y0, gap.y0 - 0.2); block(z(gap.s1), z(gap.s0), gap.y1, soffit);
   };
   wall(pierS, -84, floor, { ...GJB_HALL.front, y0: L1, y1: GJB_HALL.top });
@@ -95,6 +95,11 @@ function colonnade(kit: WorldKit): void {
   const pier: V2[] = [[xB, N(xB)], [xF, N(xF)], [E(pierS) + oF, pierS], [xB, pierS]];
   for (const [a, b] of [[pier[2], pier[1]], [pier[3], pier[2]], [pier[0], pier[3]]] as [V2, V2][]) skin(kit, 'clad', a, b, 0, beam1, 0.3, [], CREAM);
   kit.collision.addPolygon(pier, beam1, 'concrete', 'wall');
+  // the walkway under the porch ends against a cream wall between the glazing and the pier; solid behind it (one could step
+  // down into the hollow there and look up through the hall's floor)
+  const xG = E(pierS) + G.glassO;
+  skin(kit, 'clad', [xG - 0.1, pierS + 0.01], [xB + 0.05, pierS + 0.01], 0, beam1, 0.2, [], CREAM);
+  kit.collision.addPolygon([[79.9, N(79.9)], [xB, N(xB)], [xB, pierS], [xG, pierS]], beam1, 'concrete', 'wall');
   // north face west of it, over the drive-through's mouth: cream skin to the beam, a planted dark slot at ground level and
   // the glazed storey of the 1st floor behind the open deck
   const nA: V2 = [xF, N(xF)], nB: V2 = [xW, N(xW)], L = dist(nA, nB);
@@ -149,12 +154,7 @@ function plinth(kit: WorldKit): void {
   for (const y of [1.15, 1.5]) kit.box('paint', xf, y, zf, 0.13, 0.13, 1.7, 0, red);
   for (let i = 0; i < 4; i++) { const z = zf - 0.75 + i * 0.5; kit.box('paint', xf, 1.15, z, 0.12, 0.7, 0.12, 0, red); kit.box('paint', xf + 0.2, 1.5, z, 0.32, 0.17, 0.17, 0, red); }
   c.addPolygon(strip(zf - 1.1, zf + 1.1, 1.45, 2.35), 1.6, 'metal', 'prop');
-  // red fire-hose cabinets on their risers beside the piers
-  for (const z of [G.colZ(14) + 1.7, G.colZ(9) + 1.6, G.colZ(4) + 1.6]) {
-    kit.box('paint', E(z) + 0.75, floor + 0.62, z, 0.3, 0.62, 0.85, 0, col('#b8241c'));
-    kit.box('glass', E(z) + 0.905, floor + 0.64, z, 0.01, 0.34, 0.6, 0, GLASS_DK);
-    for (const d of [-0.3, 0.3]) kit.box('metal', E(z) + 0.75, floor + 0.16, z + d, 0.06, 0.32, 0.06, 0, col('#b8241c'));
-  }
+  // (the red hose cabinets beside the piers are props: dressing/gjb.ts)
 }
 
 // ------------------------------------------------------------------------------------------------ entrance porch
@@ -262,6 +262,7 @@ function southStair(kit: WorldKit, signs: SignUVs): void {
   // black portal over the foot of the second flight
   const zp = u0 + 2.9, yp = 10.5;
   kit.box('polished', E(zp) + oc, (top(zp) + yp) / 2, zp, 0.46, yp - top(zp), 0.85, 0, col('#2e3338'), 0.5);
+  kit.box('polished', E(zp) + oc - 0.115 - wt / 4, top(zp) - 0.45, zp, 0.23 - wt / 2, 1.3, 0.85, 0, col('#2e3338'), 0.5); // down the wall's inner face to the steps
   kit.box('polished', E(zp) + (oc + 0.7) / 2, yp - 0.32, zp, oc - 0.7, 0.64, 0.6, 0, col('#2e3338'), 0.5);
   // cream wall with tall windows behind the landing: a wide pier first, the third bay is an open niche
   const w0 = P(end, 0.85), w1 = P(upper0, 0.85), S = (z: number) => (end - z) * (dist(w0, w1) / (end - upper0));
