@@ -190,6 +190,7 @@ function tree(x, z, sp, s, gap) {
   for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) if (occ[(j + b) * N + i + a] & 3) return;
   if (inPoly(x, z, CAMPUS_HULL) || (x > LANE.drive - 3 && x < LANE.x1 + 1 && z > LANE.north - 8 && z < 0) || lineD(x, z, DRAIN.pts) < 4.6) return;
   const o = lineD(x, z, ORR_LINE); if (o < 27.5 && !(o > 14.6 && o < 16.8)) return;
+  if (o < 36 && x > 140 && x < 262 && z > -170 + (x - 140) * 0.531 + 7) return; // nothing on the forecourt and in front of the old wall but the verge's own trees
   const k = `${Math.floor(x / 12)}|${Math.floor(z / 12)}`;
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of cell.get(`${Math.floor(x / 12) + a}|${Math.floor(z / 12) + b}`) ?? []) if (Math.hypot(q[0] - x, q[1] - z) < gap) return;
   if (!cell.has(k)) cell.set(k, []); cell.get(k).push([x, z]); trees.push([x, z, SP.indexOf(sp), s]);
