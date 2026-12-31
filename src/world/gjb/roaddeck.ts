@@ -72,10 +72,17 @@ export function roadDeck(kit: WorldKit): void {
   for (let x = x0 + 3; x < x1 - 1; x += 5) kit.box('emissive', x, clear - 0.04, pesRdZ(x), 2.2, 0.06, 0.25, 0, col('#ffffff'));
 }
 
+/** The entrance's sliding doors along the south wall: [s, o] of the uprights, [s0, s1, o] of the panes, the open gap. */
+export const PORCH_DOORS = {
+  frames: [[0.04, 0.9], [1.25, 0.9], [2.45, 0.9], [2.5, 0.8], [1.3, 0.8], [4.95, 0.8], [6.15, 0.8], [5.0, 0.9], [6.2, 0.9], [7.4, 0.9]] as V2[],
+  panes: [[0, 2.45, 0.9], [1.3, 2.5, 0.8], [4.95, 6.15, 0.8], [5.0, 7.4, 0.9]] as [number, number, number][],
+  open: [2.5, 4.95] as V2,
+};
+
 /**
  * The porch over the drive-through from inside (tour 9:52–10:32): a blank blue-grey wall with a granite plinth on the north side,
  * red-brown panels on the inner faces of the big frame, and in the south wall the glazed entrance PEOPLES EDUCATION SOCIETY
- * between two granite pylons, a step in front of it and two help desks. The hall behind the doors is only a dark room.
+ * between two granite pylons, a step in front of it and two help desks. The hall behind the doors: gjb/entrancehall.ts.
  */
 export function porchWalls(kit: WorldKit, signs: SignUVs, xR: number, rY: number): void {
   const L1 = GJB_L1, C = kit.collision, x0 = ROAD_DECK.x1, N = (x: number) => driveNorthZ(x) + 0.3, S = driveFootpathZ;
@@ -98,16 +105,19 @@ export function porchWalls(kit: WorldKit, signs: SignUVs, xR: number, rY: number
   const H = 5.4, FR = col('#2a2d31');
   for (const s of [-1.95, l]) { put('polished', s, s + 1.95, 1.15, H + 1.0, 0, 1.45, PIER, 0.5); put('stone', s - 0.03, s + 1.98, 0, 1.15, 0, 1.49, FASCIA, 0.5); solid(s, s + 1.95, 0, 1.45, H); }
   put('white', -1.95, l + 1.95, H, rY - L1, 0, 1.75, WALL);
-  put('dark', 0, l, 0, H, 0.02, 0.06, col('#1a1c1e')); put('polished', 0, l, 0.12, 0.16, 0.06, 0.9, col('#8d8d89'));
-  put('wood', 1.5, l - 0.4, 2.5, 2.9, 0.06, 0.1, WOOD); put('emissive', 1.2, 3.4, 2.66, 2.7, 0.1, 0.12, col('#ffffff'));
-  put('glass', 0, l, 0.16, H, 0.86, 0.9, coated(col('#6a777c')));
-  for (const s of [0.04, 1.2, 2.9, l - 2.9, l - 1.2, l - 0.04]) put('metal', s - 0.03, s + 0.03, 0.14, 3.0, 0.84, 0.94, FR);
+  // sliding doors: fixed panes at both ends, the two leaves pushed back behind them (clear panes: gjb/entrancehall.ts)
+  for (const d of PORCH_DOORS.frames) put('metal', d[0] - 0.03, d[0] + 0.03, 0.14, 3.0, d[1] - 0.05, d[1] + 0.05, FR);
+  for (const [s0, s1, o] of PORCH_DOORS.panes) for (const y of [0.17, 2.92]) put('metal', s0, s1, y - 0.03, y + 0.03, o - 0.03, o + 0.03, FR);
   for (let k = 0; k < 5; k++) { const s = (l * (k + 0.5)) / 5; put('metal', s - 0.02, s + 0.02, 3.75, H, 0.84, 0.94, FR); }
+  // the film on the upper panes: a fine mural in ochre, violet, maroon and white, seen from both sides; granite beam inside
+  const FILM = ['#a8913f', '#b59a4c', '#77708f', '#c9c6c0', '#8a3a40', '#8d7b98', '#7d8a62', '#d6d2c8'].map(col), fw = (l - 0.2) / 34;
+  for (let i = 0; i < 34; i++) for (let j = 0; j < 4; j++) { const h = (i * 7 + j * 13 + ((i * i + j * 5) % 11)) % 10, s = 0.1 + i * fw; if (h < 8) put('paint', s, s + fw, 3.84 + j * 0.39, 3.84 + (j + 1) * 0.39, 0.8, 0.82, FILM[h]); }
+  put('granite', 0, l, 3.02, 3.8, 0.72, 0.84, col('#8d8c88'), 0.5);
   put('metal', 0, l, 2.94, 3.06, 0.82, 0.98, FR);
   put('white', -0.1, l + 0.1, 3.06, 3.76, 0.86, 1.12, col('#eceae4'));
   { const m = at(l / 2, 1.135); kit.signQuad(signs.pesSociety, m[0], L1 + 3.41, m[1], l - 0.3, 0.65, uz, -ux, true); }
   put('stone', -2.3, l + 2.3, 0, 0.14, 0, 2.6, CAP, 0.5); C.addPolygon([at(-2.3, 0), at(l + 2.3, 0), at(l + 2.3, 2.6), at(-2.3, 2.6)], 0.14, 'concrete', 'step', L1);
-  solid(0, l, 0, 0.94, H);
+  solid(0, PORCH_DOORS.open[0], 0.76, 0.98, H); solid(PORCH_DOORS.open[1], l, 0.76, 0.98, H); solid(PORCH_DOORS.open[0], PORCH_DOORS.open[1], 0.76, 1.12, H - 2.94, 2.94);
   // help desks: white panel in a red-brown frame
   for (const [x, z] of [[61.4, -119.2], [57.6, -121.0]] as V2[]) {
     kit.box('wood', x, L1 + 0.5, z, 3.2, 1.0, 0.78, 0.12, WOOD, 0.5); kit.box('white', x - 0.05, L1 + 0.5, z + 0.36, 2.7, 0.66, 0.1, 0.12, col('#e9e4d8')); kit.box('white', x + 0.05, L1 + 0.5, z - 0.36, 2.7, 0.66, 0.1, 0.12, col('#e9e4d8'));

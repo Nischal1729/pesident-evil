@@ -1948,7 +1948,10 @@ export class World {
   // Pickups
   // ---------------------------------------------------------------------------------------------
   spawnPickup(kind: Pickup['kind'], at: THREE.Vector3): void {
-    this.pickups.push({ id: this.pickupId++, kind, pos: new THREE.Vector3(at.x, this.levels ? at.y : 0, at.z), ttl: 30 });
+    // beside the body, not under it
+    const a = this.pickupId * 2.4, x = at.x + Math.cos(a) * 0.65, z = at.z + Math.sin(a) * 0.65, clear = !this.nav.isBlocked(x, z, at.y);
+    const px = clear ? x : at.x, pz = clear ? z : at.z;
+    this.pickups.push({ id: this.pickupId++, kind, pos: new THREE.Vector3(px, this.levels ? this.collision.groundAt(px, pz, at.y + 0.8) : 0, pz), ttl: 30 });
   }
 
   private updatePickups(dt: number): void {
