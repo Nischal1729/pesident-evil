@@ -143,7 +143,7 @@ function quadSide(kit: WorldKit): void {
  * with a steel trestle, a broken stub of rubble wall, stacked granite blocks by the turning bus, a strip of poured concrete.
  */
 function yard(kit: WorldKit): void {
-  for (const [x, z, r, h, c, s] of [[93.6, 33, 3.6, 1.2, '#8f8f8d', 41], [94.2, 41, 3.0, 0.95, '#9a9893', 42], [89.6, 29.2, 2.4, 0.7, '#a39f97', 43], [85.6, 50.6, 3.2, 0.75, '#3a3937', 44], [79.6, 52.4, 2.2, 0.5, '#454340', 45], [78.6, 27.4, 1.9, 0.6, '#a08c74', 46]] as [number, number, number, number, string, number][]) heap(kit, x, z, r, h, col(c), s);
+  for (const [x, z, r, h, c, s] of [[93.6, 33, 3.6, 1.2, '#8f8f8d', 41], [94.2, 41, 3.0, 0.95, '#9a9893', 42], [89.6, 29.2, 2.4, 0.7, '#a39f97', 43], [85.6, 50.6, 3.0, 1.15, '#56534e', 44], [79.6, 52.4, 2.1, 0.7, '#5e5b55', 45], [78.6, 27.4, 1.9, 0.8, '#a08c74', 46]] as [number, number, number, number, string, number][]) heap(kit, x, z, r, h, col(c), s);
   const m = kit.buf('metal', 83, 47), T = (x: number, z: number): [number, number, number][] => [[x, 0, z], [x + 0.5, 1.15, z + 0.2], [x + 1, 0, z + 0.4]]; // trestle
   { const p = T(82.4, 47.6), q = T(83.4, 45.8); for (const t of [p, q]) { m.beam(t[0], t[1], 0.05, 0.05, C.rust); m.beam(t[2], t[1], 0.05, 0.05, C.rust); } m.beam(p[1], q[1], 0.05, 0.05, C.rust); m.beam(p[0], q[0], 0.04, 0.04, C.rust); m.beam(p[2], q[1], 0.04, 0.04, C.rust); }
   const W: V2[] = [[76.3, 58.2], [75.2, 56.4], [74.9, 54.4]]; for (let i = 1; i < 3; i++) { kit.segBox('stone', W[i - 1], W[i], 0, 0.62 - i * 0.1, 0.45, col('#7c6a5c'), 0, 0.1, 0.5); kit.collision.addSegment(W[i - 1], W[i], 0.45, 0.55, 'concrete', 'wall'); }
