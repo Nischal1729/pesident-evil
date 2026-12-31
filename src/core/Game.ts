@@ -203,6 +203,7 @@ export class Game {
     this.tricks = new TrickView(this.engine.scene);
     this.tricks.build();
     await this.story.load(this.assets);
+    this.story.bus = propsGroup?.userData.heroBus ?? null; // the finale drives the bus that stands in the bay
     this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay });
     void this.scenes.preload();
     const fxLoader = Object.values(fxModules)[0];

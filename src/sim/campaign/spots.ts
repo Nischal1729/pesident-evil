@@ -23,6 +23,8 @@ export const CAMPAIGN_SPOTS = {
     workbench: s(127, PARKING.road, -31.6, N), ammo: s(88.5, 0, -92, W),
     perks: [s(133, 0, -15, W), s(-12.6, 0, 50, E), s(150, H, -141.5, S), s(72, GJB_L2, -92.4, S), s(99, 0, -48, E)],
   },
+  /** what is left of the free cans: by the gate's stalls, on the lawn, in the Quad, in the MRD plaza */
+  cans: [s(131.6, H, -119.6, N), s(107.6, 0, -59.6, E), s(25.6, 6, -83.2, E), s(94, 0, -129.4, S)],
   fuel: [s(97.5, 0, -99, W), s(122.2, PARKING.road, -90, E), s(128, 0, -21, S), s(146, H, -120.6, N), s(117, 0, -50, W), s(75.5, 0, -137, E)],
   generator: s(131, PARKING.low, -52.5, N),
   beDoor: at(bePt(0, -2.5), 0.45),

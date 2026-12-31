@@ -1,7 +1,7 @@
 import { PERK_IDS } from '../progress';
 import type { World } from '../World';
 import { Ctx } from './run';
-import { ammoBox, lostFound, perkCounter, searchSpot, siren, workbench } from './services';
+import { ammoBox, canCrate, lostFound, perkCounter, searchSpot, siren, workbench } from './services';
 import { CAMPAIGN_SPOTS as S } from './spots';
 
 /**
@@ -38,6 +38,7 @@ export class NightShift {
     lostFound(c, 'lf_a', boxes[0]);
     ammoBox(c, 'ammo_n', N.ammo);
     S.sirens.forEach((s, i) => siren(c, `siren${i}`, s));
+    S.cans.forEach((s, i) => canCrate(c, `cans${i}`, s));
     this.restock();
   }
 

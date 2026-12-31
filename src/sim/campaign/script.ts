@@ -59,6 +59,7 @@ export const SCRIPT: Record<string, Line> = {
   dv_alone: { who: 'divya', text: "He'd have opened it for me. He wouldn't even have asked." },
   c1_shut: { who: 'meera', text: 'Okay. ... Okay. It was your gate, so it was your call. I turned the camera away.' },
   c1_repair: { who: 'meera', text: "That was the eight o'clock crowd. The eight-thirty crowd is always worse. Fix the gate while you can." },
+  c1_cans: { who: 'meera', text: "There's a crate of free cans by the stall, next to the gate. They can't walk past one. Neither could anybody else this morning." },
   c1_brute: { who: 'meera', text: "Something very big is coming, and it's not slowing down to show a card." },
   c1_fall: { who: 'manjunath', text: 'Leave it! Leave the gate! G J B lobby, go, go!' },
   c1_run: { who: 'meera', text: "Golden Jubilee Block, east door. I'm opening it for you. Run!" },
@@ -73,6 +74,8 @@ export const SCRIPT: Record<string, Line> = {
   c2_torch: { who: 'ananya', text: "Torches on. Walk, don't run. Look at them. They're standing where they always stand." },
   c2_can1: { who: 'meera', text: 'One can. The drivers will be furious.' },
   c2_can2: { who: 'meera', text: 'Two. Now the lower parking. Go in from the lawn side.' },
+  c2_cars: { who: 'manjunath', text: 'Careful with the cars. In this parking the alarm goes off if you look at it.' },
+  c2_cars2: { who: 'rahul', text: 'And then everybody comes running. ... Oh. And then everybody comes running.' },
   c2_start: { who: 'manjunath', text: 'This generator is older than me. Give it one minute. It will wake up, and so will everybody else.' },
   c2_loud: { who: 'meera', text: 'They can hear that on the Ring Road. Hold on until it settles!' },
   c2_on: { who: 'meera', text: 'Lights! I have lights! I have a transmitter! I have a kettle!' },
@@ -89,6 +92,12 @@ export const SCRIPT: Record<string, Line> = {
   c3_two: { who: 'meera', text: 'One down. There are nine people in the lounge now. I told them about you. I told them twice, apparently.' },
   c3_one: { who: 'meera', text: "One left, and you're out of here." },
   sq_you: { who: 'ananya', text: "She keeps saying 'you'. 'You can leave.' She never says 'we'." },
+  // what still works on them
+  rc_ask: { who: 'ananya', text: 'Rahul. What is the one word nobody on this campus ever sleeps through?' },
+  rc_shout: { who: 'rahul', text: 'Attendance!' },
+  rc_wow: { who: 'rahul', text: 'Hands up. Every single one. ... Is this what teachers feel like?' },
+  rc_end: { who: 'ananya', text: "Don't get used to it. It lasts about as long as a real one." },
+  rc_radio: { who: 'meera', text: 'Try something for me. Shout "attendance", as loud as you can. Trust me. Nobody on this campus sleeps through it.' },
   // Bio Lab
   lab_hello: { who: 'kamath', text: 'Hello? Kamath, Biotechnology, second floor. The lab opens with a card, and my card is with my assistant. My assistant is no longer assisting.' },
   lab_card: { who: 'kamath', text: "He'll be on the ground floor in a white coat, filling the cold boxes. He has been filling them since noon. Please be quick with him." },
@@ -124,6 +133,7 @@ export const SCRIPT: Record<string, Line> = {
   bus_door: { who: 'basavaraj', text: 'The door is blocked from outside. Somebody put the whole canteen in front of it.' },
   bus_free: { who: 'basavaraj', text: 'Thank you, thank you! Basavaraj, Route Eleven, twenty-two years, not one accident. Today I reversed over six of them. Does that count?' },
   bus_batt: { who: 'basavaraj', text: 'The bus is fine, only the battery is dead. I kept a new one somewhere behind F Block. Or by the computing lab. One of those.' },
+  bus_gas: { who: 'basavaraj', text: 'And please, nobody shoots near the gas cylinders. ... Unless they are standing next to the gas cylinders. Then please shoot the gas cylinders.' },
   bus_got: { who: 'basavaraj', text: "That's the one! Careful, heavy. I will walk to the bay along the wall. They never look at the wall." },
   // the Proctor
   hunt_first: { who: 'meera', text: "He's left the hall. The invigilator. He's walking around campus as if it's all one exam. Keep a card on you." },
