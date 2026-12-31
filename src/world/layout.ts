@@ -836,6 +836,9 @@ export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0],
  */
 export const BUS_ROUTE: V2[] = [[98, -97], [98, -113], [98.4, -117.5], [100.6, -122], [105, -125.2], [112, -127], [128, -128.7], [140, -129.4], [152, -129.2], [160, -128.25], [168, -128.15], [178, -128.4], [190, -128.4], [204, -124.5]];
 
+/** Where the last bus goes when it is out: along the service road, into the sunrise. */
+export const BUS_AWAY: V2[] = [[214, -123.6], [226, -121.2], [240, -115.6], [262, -104], [300, -83.8], [350, -57.2], [400, -30.7]];
+
 /** Pedestrian paths (strips are also exported as paved AREAS). */
 export const PATHS: PathDef[] = [
   // PES Lawn promenade (striped "barcode" pavers, fountain-grass beds each side) → east plaza → ramp

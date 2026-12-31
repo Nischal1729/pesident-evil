@@ -77,6 +77,8 @@ export class Ctx {
   /** Cut to a line now. */
   shout(id: string): void { this.voiceQ.unshift(id); this.voiceT = Math.min(this.voiceT, 0.05); }
   // ---- cutscenes and choices
+  /** In a scene that plays to a script: cut to this shot. */
+  cue(id: string): void { const s = this.w.shared.scene; if (s && s.cue?.[0] !== id) { s.cue = [id, this.w.time]; this.w.touch(); } }
   /** Play a cutscene and wait for its end (or until everyone skips it). With `script`, the last shot lasts until that is done. */
   *cutscene(id: string, script?: Gen): Gen {
     const w = this.w, def = SCENES[id];

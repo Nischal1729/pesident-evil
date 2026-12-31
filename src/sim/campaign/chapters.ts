@@ -546,7 +546,7 @@ function* busPass(c: Ctx): Gen {
   yield 4;
   yield () => w.director.hordeLeft === 0 && c.hunters() < 4;
   c.mood('explore');
-  const d = w.addCivil('Basavaraj', 'male', { body: 'male', skin: '#6b3f28', hair: '#4a4a4a', shirt: '#c9b48a', pants: '#8a7a52', shoes: '#222222', seed: 61 }, S.store.pos, S.store.yaw);
+  const d = w.addCivil('Basavaraj', 'male', { body: 'male', skin: '#6b3f28', hair: '#4a4a4a', shirt: '#a48f5f', pants: '#8a764c', shoes: '#3a2a1c', seed: 61 }, S.store.pos, S.store.yaw);
   c.say('bus_free', 'bus_gas', 'bus_batt');
   const spots = c.shuffle(S.battery);
   c.update(o, { title: 'Bus Pass: find the bus battery', detail: 'Behind F-Block, or by the computing lab', markers: S.battery.map((b) => b.pos) });
@@ -741,28 +741,53 @@ function* finalBell(c: Ctx): Gen {
 /** The register: whoever was saved answers. */
 function* register(c: Ctx): Gen {
   const w = c.w, have = (id: string) => w.shared.rescued.includes(id);
+  yield 3.4;
+  c.cue('reg');
+  yield 0.8;
   yield* c.speak('end_reg');
-  yield 0.6;
+  yield 0.5;
   let all = 2, here = 2;
-  yield* c.speak('roll_ananya', 'yes_ananya', 'roll_rahul', 'yes_rahul');
+  yield* c.speak('roll_ananya');
+  c.cue('front');
+  yield* c.speak('yes_ananya', 'roll_rahul', 'yes_rahul');
   for (const id of ['leela', 'shanthamma', 'zoya', 'kiran', 'divya']) {
     all++;
+    c.cue(id); // their face, or the empty seat by the window
+    yield 0.35;
     yield* c.speak(`roll_${id}`);
-    if (have(id)) { here++; yield* c.speak(`yes_${id}`); } else yield 1.9; // nobody answers
+    if (have(id)) { here++; yield* c.speak(`yes_${id}`); yield 0.35; } else yield 2.1; // nobody answers
+    if (id === 'shanthamma') { c.cue('guard'); yield 0.9; }
   }
   all += 6;
-  if (have('six')) { here += 6; yield* c.speak('roll_six', 'yes_six'); }
+  if (have('six')) { here += 6; c.cue('six'); yield 0.3; yield* c.speak('roll_six', 'yes_six'); }
+  c.cue('guard');
+  yield 0.5;
   yield* c.speak('roll_meera');
+  c.cue('meera');
   all++;
-  if (have('meera')) { here++; yield* c.speak('yes_meera', 'end_know'); }
-  else { yield 1.8; yield* c.speak('air_live'); yield 0.8; yield* c.speak('end_radio'); }
+  if (have('meera')) { here++; yield 0.6; yield* c.speak('yes_meera'); c.cue('front'); yield* c.speak('end_know'); }
+  else { yield 1.8; c.cue('radio'); yield 0.6; yield* c.speak('air_live'); yield 0.8; c.cue('front'); yield 0.5; yield* c.speak('end_radio'); }
   yield 0.8;
-  yield* c.speak('end_sent', 'end_full');
+  c.cue('window');
+  yield 0.4;
+  yield* c.speak('end_sent');
+  c.cue('front');
+  yield* c.speak('end_full');
+  c.cue('guard');
   w.shared.attendance = [here, all];
   w.touch();
+  yield 0.7;
   yield* c.speak(here === all ? 'end_yes' : here / all >= 0.85 ? 'end_most' : 'end_short');
-  yield 0.8;
+  c.cue('aisle');
+  yield 1.6;
+  c.cue('driver');
+  yield 0.6;
   yield* c.speak('end_bus');
+  w.bus.hold = false;
+  w.bus.leaving = true;
+  yield 1.4;
+  c.cue('away');
+  yield 11;
 }
 
 function* attendance(c: Ctx): Gen {

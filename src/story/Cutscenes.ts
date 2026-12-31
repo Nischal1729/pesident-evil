@@ -6,7 +6,7 @@ import type { Post } from '../render/Post';
 import type { Body } from '../render/chars/bodies';
 import { sample, type Clip } from '../render/chars/clips';
 import { B } from '../render/chars/rig';
-import { deskPose } from '../render/chars/seated';
+import { deskPose, drivePose, registerPose, ridePose } from '../render/chars/seated';
 import { CharView, type CharContext, type Skin } from '../render/chars/view';
 import type { Actor, Look, Zombie } from '../sim/actors';
 import { SCENES, type CastDef, type PropDef, type SceneDef, type ShotDef } from '../sim/campaign/scenes';
@@ -14,13 +14,19 @@ import type { World } from '../sim/World';
 import type { Sky } from '../world/Sky';
 import { loadKit, sharedMaterials, type Kit, type SharedMats } from '../world/dressing/kit';
 import { lightPool } from '../render/LightPool';
+import { RESCUES } from '../sim/campaign/services';
 import { buildBooth, headphones } from './booth';
+import { buildBusInside, BUS_FLOOR, HEED, PASSENGERS } from './busride';
 import type { StoryOverlay } from './overlay';
 
 const LOOKS: Record<string, Look> = {
   rahul: { body: 'male', skin: '#8d5a3b', hair: '#1f1712', shirt: '#2f5d9b', pants: '#2b3a55', shoes: '#222222', accessory: '#2d59a8', seed: 21 } as Look,
   ananya: { body: 'female', skin: '#b77b52', hair: '#0e0c0b', shirt: '#b3261e', pants: '#f0e6d2', shoes: '#6b4a2e', accessory: '#2d59a8', seed: 33 } as Look,
   meera: { body: 'female', skin: '#86532f', hair: '#0e0c0b', shirt: '#d9b04a', pants: '#2d2d30', shoes: '#222222', seed: 83 } as Look,
+  manjunath: { body: 'male', skin: '#8d5a3b', hair: '#1f1712', shirt: '#6f7f95', pants: '#2b3345', shoes: '#1b1b1b', seed: 5 } as Look,
+  basavaraj: { body: 'male', skin: '#6b3f28', hair: '#4a4a4a', shirt: '#a48f5f', pants: '#8a764c', shoes: '#3a2a1c', seed: 6 } as Look,
+  divya: { body: 'female', skin: '#a36a45', hair: '#0e0c0b', shirt: '#4a7f78', pants: '#2b3a55', shoes: '#4a3a2e', accessory: '#2d59a8', seed: 44 } as Look,
+  ...Object.fromEntries(RESCUES.map((r) => [r.id, r.look])),
 };
 const SKINS = ['#8d5a3b', '#a36a45', '#c68e62', '#6b3f28', '#b77b52'];
 const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -32,6 +38,10 @@ const _l = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE
 export class ActorView extends CharView {
   hand = new THREE.Vector3();
   worn: THREE.Object3D | null = null;
+  /** the set they are part of */
+  set: { pos: THREE.Vector3; yaw: number } | null = null;
+  /** how much they listen, and which way they look then */
+  heed: [number, number] = [0, 0];
   constructor(readonly def: CastDef, body: Body, ctx: CharContext, height: number, skin: Skin, id: number) {
     const v = (): THREE.Vector3 => new THREE.Vector3();
     super({ id, pos: v(), prev: v(), vel: v(), yaw: 0, prevYaw: 0, scale: 1 } as unknown as Actor, body, ctx, height, skin);
@@ -48,8 +58,9 @@ export class ActorView extends CharView {
       x += (dx / len) * s; z += (dz / len) * s;
       yaw = Math.atan2(dx, dz); went = s; walking = s < len;
     }
-    const y = d.float ? NaN : this.ctx.ground(x, z, d.at[1] + 0.9);
+    const y = d.float || this.set ? NaN : this.ctx.ground(x, z, d.at[1] + 0.9);
     a.pos.set(x, Number.isFinite(y) ? y : d.at[1], z);
+    if (this.set) { const q = this.set, c = Math.cos(q.yaw), s = Math.sin(q.yaw); a.pos.set(q.pos.x + c * x + s * z, q.pos.y + d.at[1], q.pos.z - s * x + c * z); yaw += q.yaw; }
     a.prev.copy(a.pos);
     a.yaw = a.prevYaw = yaw - Math.PI;
     this.place(1, camPos);
@@ -60,7 +71,10 @@ export class ActorView extends CharView {
       if (c) sample(p, c, (went / (Math.max(0.3, c.speed) * this.scale)) + t0, 1, 0.895);
     } else {
       const c = this.clip(d.to ? `idle${F}` : d.clip ?? `idle${F}`), b = this.clip(d.before ?? `idle${F}`);
-      if (d.clip === 'desk') {
+      if (d.clip === 'seat') ridePose(p, this.rig, t, t0, this.heed[0], this.heed[1], Math.abs(d.at[0]) > 0.7 ? Math.sign(d.at[0]) * 0.7 : 0, d.at[2] < 1.5);
+      else if (d.clip === 'driver') drivePose(p, this.rig, t, this.heed[0], this.heed[1]);
+      else if (d.clip === 'register') { const q = this.clip('idleM'); if (q) sample(p, q, t, 1, 0.895); registerPose(p, this.rig, t, this.heed[0]); }
+      else if (d.clip === 'desk') {
         let heed = 0, turn = 0;
         const G = d.gaze;
         if (G) {
@@ -80,6 +94,7 @@ export class ActorView extends CharView {
     }
     // a drink held at the chest
     if (d.can && !walking && d.clip !== 'drink') { p.turn(B.RArm, -0.35, 0, 0.1); p.turn(B.RFore, -1.25, 0.2, 0); }
+    if (d.body.startsWith('z_') && !d.infected) p.turn(B.Jaw, -0.2); // these heads were cast with the mouth open
     this.fk();
     this.write();
     if (this.worn) {
@@ -117,6 +132,8 @@ export class Cutscenes {
   private mats: SharedMats | null = null;
   private fov = 0;
   private ids = -1000;
+  private frame: { pos: THREE.Vector3; yaw: number } | null = null;
+  private cue = '';
   private look = new THREE.Vector3();
   shot: ShotDef | null = null;
   private u = 0;
@@ -151,19 +168,39 @@ export class Cutscenes {
     let t = Math.max(0, w.time - s.t0), i = 0;
     const shots = this.def!.shots;
     while (i < shots.length - 1 && t >= shots[i].d) t -= shots[i++].d;
-    if (i !== this.index) this.cut(i, w);
+    const cue = s.cue && this.def!.cues?.[s.cue[0]] ? s.cue[0] : '';
+    if (cue) { t = w.time - s.cue![1]; i = -2; }
+    if (cue !== this.cue || i !== this.index) { this.cue = cue; this.cut(i, w, cue ? this.def!.cues![cue] : shots[i]); }
     const sh = this.shot!;
+    if (sh.set === 'bus') this.aboard(w, dt, cue, t);
     this.shotT = t;
     this.u = clamp01(t / sh.d);
-    for (const a of this.cast) a.at(t, camPos);
+    for (const a of this.cast) a.at(this.frame ? w.time : t, camPos);
     this.cans.forEach((c, k) => { const a = this.cast.filter((q) => q.def.can)[k]; if (a) c.position.copy(a.hand).y -= 0.03; });
     this.d.overlay.shot(sh, t, s, w, dt);
   }
 
-  private cut(i: number, w: World): void {
-    this.clear();
+  /** The inside of the bus goes where the bus is; whoever is called looks up. */
+  private aboard(w: World, dt: number, cue: string, t: number): void {
+    const f = this.frame!, b = w.bus, g = this.sets.get('bus')!;
+    f.pos.set(b.x, b.y + BUS_FLOOR + 0.0012 * Math.sin(w.time * 47) + 0.0016 * Math.sin(w.time * 5.3), b.z);
+    f.yaw = b.yaw + Math.PI;
+    g.position.copy(f.pos); g.rotation.y = f.yaw;
+    const who = HEED[cue] ?? {};
+    const off = cue === 'front' || cue === 'leela'; // the guard steps out of the picture
+    for (const a of this.cast) {
+      if (a.def.id === 'manjunath') { a.def.at[1] = off ? -60 : 0; const r = g.getObjectByName('register'); if (r) r.visible = !off; }
+      const h = a.def.id === 'manjunath' ? [cue === 'reg' || (cue === 'guard' && t > 0.5) ? 1 : 0.1, 0] : who[a.def.id ?? ''] && t > 0.25 ? who[a.def.id!] : [0, a.heed[1]], k = 1 - Math.exp(-dt * 5);
+      a.heed[0] += (h[0] - a.heed[0]) * k; a.heed[1] += (h[1] - a.heed[1]) * k;
+    }
+  }
+
+  private cut(i: number, w: World, next: ShotDef): void {
+    const stay = this.shot?.set === 'bus' && next.set === 'bus';
     this.index = i;
-    const sh = (this.shot = this.def!.shots[i]), { lib, chars } = this.d;
+    if (stay) { this.shot = next; return; } // the same people in the same seats
+    this.clear();
+    const sh = (this.shot = next), { lib, chars } = this.d;
     chars.hideWorld = !sh.world;
     this.swing = 0; this.flip = 1;
     if (sh.rel) this.clearView(sh, w);
@@ -172,11 +209,24 @@ export class Cutscenes {
     if (mess) mess.visible = !sh.morning && !sh.tidy; // nothing has happened yet
     if (lib?.ready && chars.context) {
       const ctx: CharContext = { ...chars.context, ground: (x, z, y) => w.collision.groundAt(x, z, y) };
-      (sh.cast ?? []).forEach((c, k) => { const v = this.actor(c, k, ctx); if (v) this.cast.push(v); });
+      (sh.set === 'bus' ? PASSENGERS.filter((c) => !c.need || w.shared.rescued.includes(c.need)) : sh.cast ?? []).forEach((c, k) => { const v = this.actor(c, k, ctx); if (v) this.cast.push(v); });
     }
     chars.extras = this.cast;
     for (const p of sh.props ?? []) this.put(p);
-    if (sh.set) {
+    const real = this.d.scene.getObjectByName('hero_bus');
+    if (real) real.visible = sh.set !== 'bus';
+    if (sh.set === 'bus') {
+      let g = this.sets.get('bus');
+      if (!g) {
+        g = buildBusInside(); this.sets.set('bus', g);
+        const r = this.put({ kit: 'room', item: 'clipboard', at: [0, 1.1, 2.4], yaw: Math.PI, tilt: 0.55, s: 1.15 });
+        if (r) { r.name = 'register'; g.add(r); }
+      }
+      this.frame = { pos: new THREE.Vector3(), yaw: 0 };
+      for (const a of this.cast) a.set = this.frame;
+      this.props.add(g);
+    }
+    if (sh.set === 'booth') {
       let g = this.sets.get(sh.set);
       if (!g) { g = buildBooth(); this.sets.set(sh.set, g); }
       this.props.add(g);
@@ -230,6 +280,7 @@ export class Cutscenes {
     const P = (q: [number, number, number], r: [number, number, number], out: THREE.Vector3): THREE.Vector3 => out.set(q[0] + (r[0] - q[0]) * k, q[1] + (r[1] - q[1]) * k, q[2] + (r[2] - q[2]) * k);
     P(a.p, b.p, cam.position);
     P(a.l, b.l, this.look);
+    if (this.frame) { this.inFrame(cam.position); this.inFrame(this.look); }
     if (sh.rel) { this.relative(sh.rel, w, cam.position); this.relative(sh.rel, w, this.look); }
     cam.up.set(0, 1, 0);
     cam.lookAt(this.look);
@@ -240,9 +291,11 @@ export class Cutscenes {
     const f = (a.f ?? 45) + ((b.f ?? a.f ?? 45) - (a.f ?? 45)) * k;
     if (Math.abs(cam.fov - f) > 1e-3) { cam.fov = f; cam.updateProjectionMatrix(); }
     if (sh.key) this.light(cam.position, sh.key);
-    for (const l of sh.lights ?? []) lightPool.request(_l.set(...l.at), l.color, l.cd, l.r, 4, undefined, undefined, 0);
+    for (const l of sh.lights ?? []) { _l.set(...l.at); if (this.frame) this.inFrame(_l); lightPool.request(_l, l.color, l.cd, l.r, 4, undefined, undefined, 0); }
     this.d.post.setDof(sh.focus ?? null, 1.2);
   }
+
+  private inFrame(v: THREE.Vector3): void { const f = this.frame!, c = Math.cos(f.yaw), s = Math.sin(f.yaw), { x, z } = v; v.set(f.pos.x + c * x + s * z, f.pos.y + v.y, f.pos.z - s * x + c * z); }
 
   /** Try the framing as written, mirrored, then swung round, and keep the first one with a clear view. */
   private clearView(sh: ShotDef, w: World): void {
@@ -278,6 +331,7 @@ export class Cutscenes {
     for (const a of this.cast) a.dispose();
     this.cast = [];
     this.cans = [];
+    this.frame = null;
     this.d.chars.extras = [];
     this.props.clear();
   }
@@ -289,6 +343,9 @@ export class Cutscenes {
     this.shot = null;
     this.index = -1;
     this.id = '';
+    this.cue = '';
+    const real = this.d.scene.getObjectByName('hero_bus');
+    if (real) real.visible = true;
     this.d.chars.hideWorld = false;
     this.d.sky.setLook(null);
     const mess = this.d.scene.getObjectByName('dressing');
