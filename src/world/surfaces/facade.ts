@@ -329,7 +329,9 @@ bool baseGlass = false, topGlass = false, deepWin = false;
 if (inBase && uBase.y > 0.5) {
   if (uBase.y < 1.5) {
     inWin = false; baseGlass = true; glazed = true; sideF = false;
-    q = vec2(x, y); S = vec2(1e4, uBase.x); sp = 1.5; ty = 4.5; fo = 0.12; fm = 0.035; rev = 0.09; frameCol = uFrame * 0.9; paneSeed = 0.0;
+    // two storeys, GJB's ground floor and its 1st floor deck (GJB_L1 = 6 m): each has its own frame, transom and room
+    float b0 = y > 5.9 ? 5.98 : 0.0;
+    q = vec2(x, y - b0); S = vec2(1e4, (b0 > 0.0 ? uBase.x : 6.0) - b0); sp = 1.5; ty = b0 > 0.0 ? 2.35 : 4.5; fo = 0.1; fm = 0.035; rev = 0.09; frameCol = uFrame * 0.9; paneSeed = b0 * 0.7;
   } else {
     if (!inWin) {
       col = uBaseCol * mix(0.9, 1.06, tl);
@@ -455,7 +457,7 @@ if (glazed) {
     // the room behind
     if (baseGlass) {
       float rx = floor(pG.x / 6.0);
-      gRoom = vec2(6.0, uBase.x - 0.3); gP = vec2(pG.x - rx * 6.0, pG.y); gRid = fh2(vec2(rx, seed * 2.3)); gDepth = 1.8; gBlind = 0.0;
+      gRoom = vec2(6.0, S.y - 0.05); gP = vec2(pG.x - rx * 6.0, pG.y); gRid = fh2(vec2(rx, seed * 2.3 + paneSeed)); gDepth = 1.8; gBlind = 0.0;
       lit = step(0.35, fh2(vec2(rx, seed))); warm = vec3(1.0, 0.86, 0.66);
     } else if (topGlass) {
       float rx = floor(pG.x / 3.6), fr2 = floor(pG.y / (floorH - 0.1));
@@ -473,7 +475,7 @@ if (glazed) {
     vec3 tint = mix(vec3(1.0), uGlass / max(gLum, 1e-3), 0.3);
     float trans = clamp(gLum * 2.2 + 0.1, 0.16, 0.8);
     vec3 lightCol = warm * (0.8 + 0.45 * fh2(vec2(gRid, 3.1)));
-    float day = clamp(1.0 - uNight * 1.25, 0.0, 1.0);
+    float day = max(clamp(1.0 - uNight * 1.25, 0.0, 1.0), 0.16); // at night a little light from outside keeps an unlit room from being a black hole
     float art = uPower * lit * max(smoothstep(0.15, 0.6, uNight), 0.3 * step(0.72, fract(gRid * 5.7)));
 #if FACADE_DETAIL > 0
     vec3 room = fRoom(gP, vt, gRoom, gRid, gDepth, art, lightCol, day * 0.3);

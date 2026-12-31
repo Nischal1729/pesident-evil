@@ -162,6 +162,8 @@ export class Boss {
         return;
       }
       this.updateRule(b, dt);
+      // time to get up again and find a corner
+      if (w.players.some((p) => p.downed || p.grace > 0)) { this.slamCd = Math.max(this.slamCd, 3.5); this.chargeCd = Math.max(this.chargeCd, 5); this.throwCd = Math.max(this.throwCd, 4); }
       const ph = b.health <= b.maxHealth * 0.33 ? 2 : b.health <= b.maxHealth * 0.68 ? 1 : 0;
       if (ph > this.phase) {
         this.phase = ph;
@@ -182,6 +184,8 @@ export class Boss {
       return;
     }
     this.presentT += dt;
+    // whoever goes down in front of him is marked absent, and he moves on to the next name
+    if (!this.leaving && w.players.some((p) => p.downed && p.pos.distanceTo(b.pos) < 14)) { this.leaving = true; w.events.emit('special', { id: b.id, type: 'proctor', act: 'retreat', position: b.pos.clone() }); }
     if (this.presentT > 95 && !this.leaving) { this.leaving = true; w.events.emit('special', { id: b.id, type: 'proctor', act: 'retreat', position: b.pos.clone() }); }
     if (!this.leaving) this.leaveT = 0; else this.leaveT += dt;
     if (this.leaving && this.presentT > 3 && b.actT < 0) {
@@ -275,6 +279,7 @@ export class Boss {
     const w = this.w;
     const ps = w.players.filter((p) => p.alive);
     if (!ps.length) return;
+    if (w.director.hordeLeft > 0 || ps.some((p) => p.downed)) { this.nextT = 7; return; } // one thing at a time
     const p = ps[Math.floor(w.rand() * ps.length)];
     const nav = w.nav as LayeredNav;
     for (let k = 0; k < 6; k++) {

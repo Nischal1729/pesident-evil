@@ -285,8 +285,6 @@ function corridor(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   g.box('wood', 59.19, L1 + 2.45, (d0 + d1) / 2, 0.46, 0.1, d1 - d0, 0, OAK);
   glassLeaf(kit, g, [59.44, d0 + 0.02], 0.1, 0.98, 2.38);
   glassLeaf(kit, g, [59.44, d1 - 0.02], -0.1, 0.98, 2.38);
-  g.box('white', x1 - T - 0.02, L1 + 1.35, H[3] + 3.2, 0.03, 0.9, 0.7, 0, col('#b8241c'));
-  g.box('glass', x1 - T - 0.04, L1 + 1.35, H[3] + 3.2, 0.01, 0.6, 0.5, 0, col('#5a6468'));
 }
 
 /** Slotted-angle racks for the bags along a wall facing +z, 0.45 deep (the bags: dressing/assessment.ts). */

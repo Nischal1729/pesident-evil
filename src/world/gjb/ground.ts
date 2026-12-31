@@ -93,12 +93,11 @@ function corridors(kit: WorldKit, g: GroupKit): void {
   for (let x = A[0] + 1.6; x < A[2] - 0.8; x += 3.1) tube(g, x, CEIL, (A[1] + A[3]) / 2, 1.2, true);
   const bx = (B[0] + B[2]) / 2;
   for (let z = A[1] - 1.8; z > nf(bx) + 1.2; z -= 3.1) tube(g, bx, CEIL, z, 1.2, false);
-  // notice boards, water cooler, red fire-extinguisher boxes
+  // notice boards, water cooler (the extinguisher cabinets are props: dressing/gjb.ts)
   noticeBoard(g, 50.0, 1.55, A[3] - WALL_T / 2 - 0.02, 2.2, 1.1, 0, -1, 3);
   noticeBoard(g, 32.0, 1.55, A[1] + WALL_T / 2 + 0.02, 2.0, 1.0, 0, 1, 11);
   noticeBoard(g, B[0] + WALL_T / 2 + 0.02, 1.55, -90.2, 1.8, 1.0, 1, 0, 5);
   cooler(kit, g, B[2] - 0.45, -94.4, 0);
-  for (const [x, z] of [[A[0] + 0.22, (A[1] + A[3]) / 2], [B[2] - 0.22, -109.5], [58.2, A[3] - 0.22]] as V2[]) g.box('metal', x, 1.25, z, 0.22, 0.5, 0.22, 0, col('#c1261c'));
   // road door (the opening is cut in the podium's north face, gjbc.ts): aluminium frame, glass transom, open leaves
   const nz = nf(bx) + 0.32;
   for (const x of [B[0] + 0.14, B[2] - 0.14]) g.box('metal', x, 1.3, nz, 0.08, 2.6, 0.12, 0, C.steelLight);

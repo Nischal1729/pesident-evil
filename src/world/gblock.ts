@@ -120,7 +120,7 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
       const g = new GeoBuffer(); g.wallQuad(east.at(a, -D), east.at(b, -D), B, H - 0.05, undefined, 1, true);
       for (const [p, q] of [GB, mir(GB)]) g.wallQuad(east.at(p, -0.1), east.at(q, -0.1), B, 4.15, undefined, 1, true);
       const gm = new THREE.Mesh(g.toGeometry(), new THREE.MeshStandardMaterial({ color: 0x4a504f, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.25, depthWrite: false, side: THREE.DoubleSide }));
-      gm.name = 'gblock:glass'; gm.matrixAutoUpdate = false; gm.updateMatrix(); kit.group.add(gm);
+      gm.name = 'gblock:glass'; gm.receiveShadow = true; gm.matrixAutoUpdate = false; gm.updateMatrix(); kit.group.add(gm);
     }
     for (const u of [a + 1.5, m, b - 1.5]) east.box('paint', u, -D + 0.01, B, H - 0.05, 0.012, 0.014, col('#a9b8b4')); // butt joints of the frameless panes
     for (const u of [a + 1.5, m, b - 1.5]) for (const y of [B, H - 0.1]) east.box('metal', u, -D + 0.01, y, y + 0.05, 0.1, 0.03, C.steel);

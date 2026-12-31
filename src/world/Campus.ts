@@ -569,10 +569,12 @@ export class CampusBuilder {
     }
     for (const [x, z, dx, dz] of YARD_LAMPS) place(x, z, dx, dz);
     for (const [x, z, dx, dz, floor = 0] of NIGHT_LIGHTS) {
-      const y = floor + 4.7, hit = this.collision.raycast(x, y, z, -dx, 0, -dz, 2.6);
-      if (!hit) { if (!floor) place(x, z, dx, dz); continue; }
+      const y = floor + 4.7, hit = floor < 0 ? null : this.collision.raycast(x, y, z, -dx, 0, -dz, 2.6);
+      if (!hit) { if (floor <= 0) place(x, z, dx, dz); continue; }
       // a flood lamp on a short bracket, turned with the wall it hangs on
-      const n = Math.hypot(hit.nx, hit.nz) || 1, nx = hit.nx / n, nz = hit.nz / n, wx = hit.x, wz = hit.z, yaw = Math.atan2(-nz, nx);
+      const n = Math.hypot(hit.nx, hit.nz) || 1, nx = hit.nx / n, nz = hit.nz / n, yaw = Math.atan2(-nz, nx);
+      // B-Block's drawn wall stands behind its collision, the tech park's lowest floors in front of it
+      const off = hit.tag === 'bld:bblock' ? -0.32 : !floor && hit.tag.startsWith('bld:gjb_techpark') ? 0.49 : 0, wx = hit.x + nx * off, wz = hit.z + nz * off;
       const b = this.kit.buf('metal', wx, wz), at = (d: number): [number, number] => [wx + nx * d, wz + nz * d];
       b.box(at(0.03)[0], y, at(0.03)[1], 0.06, 0.26, 0.18, yaw, pole);
       b.beam([at(0.05)[0], y + 0.04, at(0.05)[1]], [at(0.5)[0], y + 0.16, at(0.5)[1]], 0.045, 0.045, pole);
@@ -710,7 +712,8 @@ export class CampusBuilder {
     const r = rng(4242);
     // avenue and edge trees also stay clear of decks and bridges overhead: their crowns came up through the porch floor
     const under = (x: number, z: number, r: number) => this.underDeck(x, z, r);
-    const tryTree = (sp: TreeSpecies, x: number, z: number, s: number, clear = 1.4) => { if (this.clearForTree(x, z, clear) && !under(x, z, 4.2 * s)) this.addTree(sp, x, z, this.roomFor(x, z, s)); };
+    const old = (x: number, z: number) => Math.hypot(x - GX + 8.5, z + 151.6) < 2.5; // the big one right of the gate stands there
+    const tryTree = (sp: TreeSpecies, x: number, z: number, s: number, clear = 1.4) => { if (!old(x, z) && this.clearForTree(x, z, clear) && !under(x, z, 4.2 * s)) this.addTree(sp, x, z, this.roomFor(x, z, s)); };
     const cluster = (cx: number, cz: number, rad: number, n: number, pick: () => TreeSpecies, s0: number, s1: number, minD: number, seed: number) => {
       const poly: V2[] = [];
       for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; poly.push([cx + Math.cos(a) * rad, cz + Math.sin(a) * rad]); }
@@ -735,7 +738,7 @@ export class CampusBuilder {
       const pick = (): TreeSpecies => { const v = r(); return v < 0.28 ? 'rain' : v < 0.4 ? 'copperpod' : v < 0.55 ? 'gulmohar' : v < 0.8 ? 'ashoka' : v < 0.92 ? 'frangipani' : 'palm'; };
       // the south edge stays low: MRD's front with its sign is seen over it from the gate (March 2026 walk 0:28)
       const low = (x: number, z: number) => x > 98 && x < 134 && z > -131.4 - (161 - x) * 0.37;
-      for (const [x, z] of scatterInPolygon(pes.poly, 60, 4.8, 91, avoid)) { const sp = pick(), k = 0.72 + r() * 0.33; if (!low(x, z)) this.addTree(sp, x, z, k); }
+      for (const [x, z] of scatterInPolygon(pes.poly, 60, 4.8, 91, avoid)) { const sp = pick(), k = 0.72 + r() * 0.33; if (!low(x, z) && !old(x, z)) this.addTree(sp, x, z, k); }
     }
     // tiered "cloud" trees along the entry walkway (south side) and at the PES Lawn promenade
     // (try a few lateral offsets so planter walls / crossing paths don't knock whole stretches out)

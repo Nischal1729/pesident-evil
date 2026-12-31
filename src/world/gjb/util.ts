@@ -150,7 +150,8 @@ export class GroupKit {
     const glass = this.glass.vertexCount ? this.glass : null;
     if (glass) {
       const m = new THREE.Mesh(glass.toGeometry(), clearGlassMaterial());
-      m.name = 'gk:glass'; m.renderOrder = 3; m.matrixAutoUpdate = false; m.updateMatrix();
+      m.name = 'gk:glass'; m.renderOrder = 3; m.receiveShadow = true; // (else the sun lies on panes deep indoors as a white haze)
+      m.matrixAutoUpdate = false; m.updateMatrix();
       out.push(m);
     }
     return out;

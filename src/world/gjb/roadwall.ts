@@ -25,7 +25,7 @@ export function roadWall(kit: WorldKit, signs: SignUVs): void {
   skin(kit, 'clad', b, [DRIVE_THROUGH.x0, plazaParapetZ(DRIVE_THROUGH.x0)], 0, C + 0.05, 0.35, [], FACE.CREAM);
   curtain(kit, a, b, band, 0.16, [['g', 1.6]], [], { glass: FACE.GLASS_DK });
   for (const s of slots) curtain(kit, a, b, s, 0.24, [['g', 1.7]], [], { glass: FACE.GLASS_DK });
-  for (let k = 0; k < 3; k++) kit.segBox('metal', at(16.4, 0.01), at(17.1, 0.01), 1.0 + k * 0.42, 1.26 + k * 0.42, 0.04, col('#4b4037'));
+  for (let k = 0; k < 3; k++) kit.segBox('metal', at(15.45, 0.01), at(16.15, 0.01), 1.0 + k * 0.42, 1.26 + k * 0.42, 0.04, col('#4b4037'));
 
   // planted strip at the foot of the wall, and the bed with the hydrant near the kerb
   const tufts = tuftSet(kit, false), r = rng(77), soil = col('#3d3226'), KERB = col('#b9b7b1');
