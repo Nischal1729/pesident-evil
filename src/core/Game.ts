@@ -599,7 +599,7 @@ export class Game {
       this.input.exitLock();
       this.hud.show(false);
       this.menu.ending(sheet);
-    }, 13000);
+    }, 3500);
   }
 
   private onGameOver(wave: number): void {
