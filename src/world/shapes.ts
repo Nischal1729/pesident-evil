@@ -71,8 +71,8 @@ export function rubbleWall(kit: WorldKit, a: V2, b: V2, n: V2, y0: number, y1: n
 
 /** Terracotta pot with a leafy plant (instanced cycad clump). */
 export function pottedPlant(kit: WorldKit, x: number, y: number, z: number, s = 1): void {
-  kit.box('stone', x, y + 0.2 * s, z, 0.42 * s, 0.4 * s, 0.42 * s, 0, col('#9a4f2e'), 0.5);
-  kit.box('stone', x, y + 0.41 * s, z, 0.48 * s, 0.05 * s, 0.48 * s, 0, col('#8a4428'), 0.5);
+  kit.box('stone', x, y + 0.2 * s, z, 0.42 * s, 0.4 * s, 0.42 * s, 0, col('#7f5140'), 0.5);
+  kit.box('stone', x, y + 0.41 * s, z, 0.48 * s, 0.05 * s, 0.48 * s, 0, col('#75493a'), 0.5);
   cycad(kit, x, y + 0.42 * s, z, 0.75 * s);
 }
 

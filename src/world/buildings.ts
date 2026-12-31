@@ -24,9 +24,13 @@ export class GeoBuffer {
   withColor: boolean;
   withFacade: boolean;
 
-  constructor(opts: { color?: boolean; facade?: boolean } = {}) {
+  /** Indoors: no rain streaks under the top edges. */
+  private dry: boolean;
+
+  constructor(opts: { color?: boolean; facade?: boolean; dry?: boolean } = {}) {
     this.withColor = !!opts.color;
     this.withFacade = !!opts.facade;
+    this.dry = !!opts.dry;
   }
 
   get vertexCount(): number { return this.pos.length / 3; }
@@ -35,7 +39,7 @@ export class GeoBuffer {
     this.pos.push(x, y, z);
     this.nrm.push(nx, ny, nz);
     this.uv.push(u, v);
-    if (this.withColor) { this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1); this.ft.push(this.top === this.top ? 1 + this.top - y : 0); }
+    if (this.withColor) { this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1); this.ft.push(this.top === this.top && !this.dry ? 1 + this.top - y : 0); }
     if (this.withFacade) { const ff = f ?? [3.5, 3.5, 0, 0]; this.fac.push(ff[0], ff[1], ff[2], ff[3]); this.edge.push(this.curEdge[0], this.curEdge[1]); }
     return this.pos.length / 3 - 1;
   }
@@ -426,7 +430,7 @@ export class InteriorKit {
   b(key: DetailKey): GeoBuffer {
     const k = this.alias[key] ?? key;
     let g = this.bufs.get(k);
-    if (!g) this.bufs.set(k, (g = new GeoBuffer({ color: true })));
+    if (!g) this.bufs.set(k, (g = new GeoBuffer({ color: true, dry: true })));
     return g;
   }
   /** World-space box (rot about Y). */
