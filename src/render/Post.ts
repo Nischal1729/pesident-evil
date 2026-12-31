@@ -6,7 +6,7 @@ import { DynamicResolution } from './DynamicResolution';
 import { blankShadow, frame } from './frame';
 import { Pass, target, u } from './post/pass';
 import { DOF_FRAG, DOF_MIX_FRAG, SSR_FRAG, SSRBLUR_FRAG,
-  BLOOM_DOWN0_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, COMBINE_FRAG, EASU_FRAG, FINAL_FRAG, FX_FRAG, FXAA_FRAG, FXBLUR_FRAG, HALFZ_FRAG, TAA_FRAG,
+  BLOOM_DOWN0_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, COMBINE_FRAG, EASU_FRAG, EYE_FRAG, FINAL_FRAG, FX_FRAG, FXAA_FRAG, FXBLUR_FRAG, HALFZ_FRAG, TAA_FRAG,
 } from './post/shaders';
 
 const BLOOM_LEVELS = 6;
@@ -44,6 +44,9 @@ function lensDirt(): THREE.Texture {
   return t;
 }
 
+/** Mean brightness of the picture (log2) that needs no correction, by day and by night. */
+const EYE_DAY = -2.7, EYE_NIGHT = -5.6;
+
 /**
  * The frame after the scene is drawn: half-resolution ambient occlusion + light shafts, temporal anti-aliasing and
  * upscaling, bloom and the film-look pass. Low quality swaps the temporal part for FXAA + an edge-adaptive upscale.
@@ -62,6 +65,10 @@ export class Post {
   private hist: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget] | null = null;
   private ldr: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget] | null = null;
   private bloomRT: THREE.WebGLRenderTarget[] = [];
+  /** One texel: the exposure the eye has settled on (.r) and the brightness it saw (.g, log2). */
+  readonly eyeRT = target(1, 1, { name: 'eye', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  private pEye: Pass;
+  private readonly eyePos = new THREE.Vector3(1e6, 0, 0);
   private W = 0; private H = 0; // output pixels
   private w = 0; private h = 0; // render pixels
   private frameNo = 0;
@@ -151,10 +158,11 @@ export class Post {
     }
     this.pFinal = new Pass('final', FINAL_FRAG, {
       tSrc: u<THREE.Texture | null>(null), tBloom: u<THREE.Texture | null>(null), tDirt: u<THREE.Texture | null>(q.bloom ? lensDirt() : null),
-      uPx: u(new THREE.Vector2()), uAspect: u(1), uTime: u(0), uLens: u(new THREE.Vector4()), uFeel: u(new THREE.Vector4()), uExposure: u(1), uEye: u(new THREE.Vector4()), uGrid: u<THREE.Texture | null>(null), uGridMin: u(new THREE.Vector4()), uGridInv: u(new THREE.Vector4()),
+      uPx: u(new THREE.Vector2()), uAspect: u(1), uTime: u(0), uLens: u(new THREE.Vector4()), uFeel: u(new THREE.Vector4()), uExposure: u(1), tEye: u<THREE.Texture | null>(this.eyeRT.texture),
       uSlope: u(frame.grade.slope), uOffset: u(frame.grade.offset), uPower: u(frame.grade.power), uSat: u(1), uShadow: u(frame.grade.shadow), uHigh: u(frame.grade.high),
       uFade: u(new THREE.Vector3()),
     }, { ...enc, ...(q.bloom ? { BLOOM: 1 } : {}) });
+    this.pEye = new Pass('eye', EYE_FRAG, { tSrc: u<THREE.Texture | null>(null), uEye: u(new THREE.Vector4()), uJit: u(new THREE.Vector2()) }, enc, THREE.NormalBlending);
     const s = renderer.getDrawingBufferSize(new THREE.Vector2());
     this.resize(s.x, s.y);
   }
@@ -162,7 +170,7 @@ export class Post {
   /** Start compiling every post program in parallel (call early; the first render waits for whatever is left). */
   compileAsync(): Promise<unknown> {
     this.dofPasses();
-    const all = [this.pDof, this.pDofMix, this.pSsr, this.pSsrBlur, this.pZ, this.pFx, this.pBlur, this.pComb, this.pTaa, this.pB0, this.pBd, this.pBu, this.pFinal, this.pFxaa, this.pEasu].filter((p): p is Pass => !!p);
+    const all = [this.pDof, this.pDofMix, this.pSsr, this.pSsrBlur, this.pZ, this.pFx, this.pBlur, this.pComb, this.pTaa, this.pB0, this.pBd, this.pBu, this.pEye, this.pFinal, this.pFxaa, this.pEasu].filter((p): p is Pass => !!p);
     // the colour space of the target is part of the program: only the last pass draws to the canvas
     const r = this.renderer, last = this.pEasu ?? this.pFxaa ?? this.pFinal, prev = r.getRenderTarget();
     const jobs = all.map((p) => { r.setRenderTarget(p === last ? null : this.sceneRT); return p.compile(r); });
@@ -287,6 +295,16 @@ export class Post {
 
     if (this.dofFocus > 0) src = this.renderDof(src);
 
+    // ---- the eye adapts: rooms open up by day, sunlit walls keep their detail; at night it hardly moves
+    {
+      const e = this.pEye.u, n = frame.night, L = THREE.MathUtils.lerp, jump = this.eyePos.distanceToSquared(cam.position) > 9;
+      this.eyePos.copy(cam.position);
+      e.tSrc.value = src;
+      (e.uEye.value as THREE.Vector4).set(jump ? 1 : 1 - Math.exp(-dt * 1.7), L(EYE_DAY, EYE_NIGHT, n), L(-0.75, -0.2, n), L(1.75, 0.25, n));
+      (e.uJit.value as THREE.Vector2).set(halton(this.frameNo % 32 + 1, 2), halton(this.frameNo % 32 + 1, 3));
+      this.pEye.render(r, this.eyeRT);
+    }
+
     // ---- bloom pyramid
     const f = this.pFinal.u;
     if (this.pB0 && this.pBd && this.pBu) {
@@ -308,11 +326,6 @@ export class Post {
 
     // ---- lens and film
     const g = frame.grade;
-    const gr = frame.grid, ce = this.camera.matrixWorld.elements;
-    (f.uEye.value as THREE.Vector4).set(ce[12], ce[13], ce[14], 1 + 1.15 * (1 - frame.night));
-    f.uGrid.value = gr.tex;
-    (f.uGridMin.value as THREE.Vector4).set(gr.min.x, gr.min.y, gr.min.z, gr.on);
-    (f.uGridInv.value as THREE.Vector4).set(gr.inv.x, gr.inv.y, gr.inv.z, gr.tex ? 0.5 / (gr.tex.image.depth / 2) : 0);
     f.tSrc.value = src;
     const W = this.hist ? this.W : this.w, H = this.hist ? this.H : this.h;
     (f.uPx.value as THREE.Vector2).set(1 / W, 1 / H);
