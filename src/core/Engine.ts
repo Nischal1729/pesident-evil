@@ -1,6 +1,10 @@
 import * as THREE from 'three';
+import '../render/shaderPatches'; // edits three's shader chunks: before any material compiles
 import type { QualityProfile } from './Settings';
 import { setMaterialDetail } from '../world/materials';
+
+/** Far plane: past the city ring (1-1.5 km). `viewDistance` only drives levels of detail. */
+const FAR = 1800;
 
 /** Renderer + scene + camera + resize handling. */
 export class Engine {
@@ -22,7 +26,7 @@ export class Engine {
     this.renderer.info.autoReset = false; // reset once per frame in the game loop so stats cover all passes
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.tabIndex = 0;
-    this.camera = new THREE.PerspectiveCamera(fov, 1, 0.15, q.viewDistance);
+    this.camera = new THREE.PerspectiveCamera(fov, 1, 0.15, FAR);
     this.scene.add(this.camera);
     window.addEventListener('resize', () => this.resize());
     this.resize();
@@ -39,8 +43,6 @@ export class Engine {
 
   setQuality(q: QualityProfile): void {
     this.renderer.setPixelRatio(q.pixelRatio);
-    this.camera.far = q.viewDistance;
-    this.camera.updateProjectionMatrix();
     this.resize();
   }
 }

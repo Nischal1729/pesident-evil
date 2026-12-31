@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Assets } from '../core/Assets';
 import type { FacadeStyle } from './layout';
 import { rng } from './geom';
+import { patchWorldLight } from '../render/worldLight';
 
 const blackTex = new THREE.DataTexture(new Uint8Array([0, 128, 128, 255]), 1, 1);
 blackTex.needsUpdate = true;
@@ -11,20 +12,12 @@ export const worldUniforms = {
   uNight: { value: 0 }, // 0 day … 1 full night (window lights, lamps)
   uTime: { value: 0 },
   uWind: { value: 1 },
-  /** Street-lamp light map (R = sqrt irradiance, GB = direction to the lamps); see setLampLights(). */
-  uLampMap: { value: blackTex as THREE.Texture },
-  /** minX, minZ, 1/sizeX, 1/sizeZ of the lamp map in world metres. */
-  uLampBounds: { value: new THREE.Vector4(0, 0, 1, 1) },
-  /** Overall street-lamp strength (the night ramp is applied in the shader from uNight). */
-  uLampI: { value: 1 },
+  /** Colour of the street lamps (irradiance under a lamp at night). */
   uLampColor: { value: new THREE.Color(1.0, 0.83, 0.62) },
   /** 0 = dry (default, sunny) … 1 = soaked monsoon look (darker, glossy ground, puddles). */
   uWet: { value: 0 },
-  /** Cloud shadows (set by Sky): the sky's cloud noise, cumulus coverage, direction to the light, on/off. */
-  uCloudTex: { value: blackTex as THREE.Texture },
-  uCloudCov: { value: 0 },
-  uCloudDir: { value: new THREE.Vector3(0, 1, 0) },
-  uCloudOn: { value: 0 },
+  /** Campus mains power 0..1 (flickers when it returns): lamps, windows, signs, ceiling lights. */
+  uPower: { value: 1 },
 };
 
 export interface PBRSet { map: THREE.Texture | null; normalMap: THREE.Texture | null; arm: THREE.Texture | null }
@@ -40,89 +33,15 @@ try {
 } catch { /* no location (workers / tests) */ }
 
 // -------------------------------------------------------------------------------------------------
-// World lighting: street-lamp light map + optional wet ground, injected into every lit world material
+// World lighting (render/worldLight.ts), injected into every lit world material
 // -------------------------------------------------------------------------------------------------
 
-const WL_PARS = /* glsl */ `
-uniform sampler2D uLampMap; uniform vec4 uLampBounds; uniform float uLampI; uniform vec3 uLampColor;
-uniform float uWet; uniform float uWlNight;
-uniform sampler2D uCloudTex; uniform float uCloudCov; uniform vec3 uCloudDir; uniform float uCloudOn; uniform float uWlTime;
-// shadow of the sky's cumulus layer (same field as Sky.ts coverageAt(): km coordinates, wind drift, coverage threshold)
-float wlCloudShadow(vec3 p) {
-  if (uCloudOn < 0.5 || uCloudDir.y < 0.06) return 1.0;
-  float t = (2200.0 - p.y) / uCloudDir.y;
-  vec2 q = (p.xz + uCloudDir.xz * t) * 0.001 + vec2(0.016, 0.006) * uWlTime;
-  float shape = texture2D(uCloudTex, q * 0.055).r * 0.6 + texture2D(uCloudTex, q * 0.15 + 0.37).g * 0.4;
-  float thr = mix(0.78, 0.36, uCloudCov);
-  float d = clamp((shape - thr) / (1.0 - thr) * 1.6, 0.0, 1.0);
-  float ero = texture2D(uCloudTex, q * 0.42).b * 0.26;   // the clouds' eroded edges → dappled shadow borders
-  d = clamp((d - ero) / (1.0 - ero), 0.0, 1.0);
-  return 1.0 - smoothstep(0.02, 0.4, d) * 0.7;
-}
-float wlHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float wlNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(wlHash(i), wlHash(i + vec2(1, 0)), f.x), mix(wlHash(i + vec2(0, 1)), wlHash(i + vec2(1, 1)), f.x), f.y); }
-vec3 wlWorldPos() { return ((vec4(-vViewPosition, 1.0) - viewMatrix[3]) * viewMatrix).xyz; }
-// irradiance from the street lamps (pre-baked 2D light map; walls use the stored lamp direction)
-vec3 wlLamp(vec3 p, vec3 n) {
-  float ramp = smoothstep(0.3, 0.75, uWlNight) * uLampI;
-  if (ramp <= 0.0) return vec3(0.0);
-  vec4 s = texture2D(uLampMap, (p.xz - uLampBounds.xy) * uLampBounds.zw);
-  float e = s.r * s.r * 2.0;
-  vec2 dir = s.gb * 2.0 - 1.0;
-  float side = 1.0 - abs(n.y);
-  float facing = max(n.y, 0.0) + side * (0.15 + 0.6 * max(dot(n.xz, dir), 0.0));
-  float hf = 1.0 - smoothstep(2.5, 10.0, p.y);
-  return uLampColor * (ramp * 5.2 * e * facing * hf);
-}`;
-
-const WL_WET = /* glsl */ `
-if (uWet > 0.001) {
-  vec3 wlP = wlWorldPos();
-  vec3 wlN = transformNormalByInverseViewMatrix(normal, viewMatrix);
-  float wlFlat = smoothstep(0.6, 0.92, wlN.y) * (1.0 - smoothstep(0.35, 1.5, wlP.y));
-  float wlNz = wlNoise(wlP.xz * 0.33) * 0.65 + wlNoise(wlP.xz * 1.37) * 0.35;
-  float wlPud = smoothstep(0.6, 0.68, wlNz) * wlFlat * smoothstep(0.35, 0.85, uWet);
-  float wlDamp = uWet * (0.8 * wlFlat + 0.3 * (1.0 - wlFlat));
-  diffuseColor.rgb *= mix(1.0, 0.6, wlDamp) * mix(1.0, 0.85, wlPud);
-  roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.35, wlDamp * wlFlat);
-  roughnessFactor = mix(roughnessFactor, 0.02, wlPud);
-  normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, wlPud));
-}
-`;
-
-const WL_LAMP = /* glsl */ `
-#if defined( RE_IndirectDiffuse )
-  irradiance += wlLamp(wlWorldPos(), transformNormalByInverseViewMatrix(geometryNormal, viewMatrix));
-#endif
-`;
-
 /**
- * Adds street-lamp lighting (and the optional wet look) to a MeshStandard/Physical shader inside an
- * onBeforeCompile hook. Safe to call on shaders whose chunks were already edited: missing anchors are skipped.
- * Other modules with their own onBeforeCompile can call this at the end of their hook to get lamp light.
+ * Adds the campus lighting (sky visibility, lamps, pooled lights, far shadows, wet ground; see render/worldLight.ts)
+ * to a MeshStandard/Physical shader inside an onBeforeCompile hook. Safe to call on shaders whose chunks were already
+ * edited: missing anchors are skipped. Modules with their own onBeforeCompile call this at the end of their hook.
  */
-export function injectWorldLighting(shader: THREE.WebGLProgramParametersWithUniforms): void {
-  if (shader.fragmentShader.includes('wlLamp(')) return;
-  if (!shader.fragmentShader.includes('#include <lights_fragment_end>')) return;
-  Object.assign(shader.uniforms, {
-    uLampMap: worldUniforms.uLampMap, uLampBounds: worldUniforms.uLampBounds, uLampI: worldUniforms.uLampI,
-    uLampColor: worldUniforms.uLampColor, uWet: worldUniforms.uWet, uWlNight: worldUniforms.uNight,
-    uCloudTex: worldUniforms.uCloudTex, uCloudCov: worldUniforms.uCloudCov, uCloudDir: worldUniforms.uCloudDir,
-    uCloudOn: worldUniforms.uCloudOn, uWlTime: worldUniforms.uTime,
-  });
-  let fs = shader.fragmentShader;
-  // cloud shadows dim the sun (directional light) only
-  if (fs.includes('#include <lights_fragment_begin>')) {
-    fs = fs.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(
-      'getDirectionalLightInfo( directionalLight, directLight );',
-      'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= wlCloudShadow( wlWorldPos() );'));
-  }
-  fs = fs.replace('#include <common>', `#include <common>\n${WL_PARS}`);
-  if (fs.includes('float roughnessFactor') && fs.includes('#include <emissivemap_fragment>')) fs = fs.replace('#include <emissivemap_fragment>', `${WL_WET}\n#include <emissivemap_fragment>`);
-  fs = fs.replace('#include <lights_fragment_end>', `${WL_LAMP}\n#include <lights_fragment_end>`);
-  shader.fragmentShader = fs;
-}
+export function injectWorldLighting(shader: THREE.WebGLProgramParametersWithUniforms): void { patchWorldLight(shader); }
 
 let worldLightingInstalled = false;
 /**
@@ -139,67 +58,16 @@ export function installWorldLighting(): void {
 }
 installWorldLighting();
 
-/**
- * Street lamps → light map texture (0.5 m texels). `points` are the lamp heads (x, y = height, z).
- * Irradiance follows the cosine / inverse-square law of a point source at the head height, with a soft cutoff.
- */
 let lampList: { x: number; y: number; z: number }[] = [];
-/** Replace the street-lamp set (lamp heads: x, y = height, z) and rebuild the light map. */
+/** Street lamps and other downlights (lamp heads: x, y = height above the flat ground, z). LightGrid lights the world with them. */
 export function setLampLights(points: { x: number; y: number; z: number }[]): void {
   lampList = points.map((p) => ({ x: p.x, y: p.y, z: p.z }));
-  buildLampMap(lampList);
 }
-/** Add more light sources (e.g. prop lamps, wall lights) to the light map. */
+/** Add more light sources (e.g. prop lamps, wall lights) before the world is first drawn. */
 export function addLampLights(points: { x: number; y: number; z: number }[]): void {
   lampList = lampList.concat(points.map((p) => ({ x: p.x, y: p.y, z: p.z })));
-  buildLampMap(lampList);
 }
-
-function buildLampMap(points: { x: number; y: number; z: number }[], bounds = { minX: -140, minZ: -310, maxX: 280, maxZ: 170 }, texel = 0.5): void {
-  const w = Math.ceil((bounds.maxX - bounds.minX) / texel), h = Math.ceil((bounds.maxZ - bounds.minZ) / texel);
-  const E = new Float32Array(w * h), DX = new Float32Array(w * h), DZ = new Float32Array(w * h);
-  const R = 16;
-  for (const p of points) {
-    const hh = Math.max(2.5, p.y);
-    const s = hh * hh; // every lamp peaks at 1 under its head (a low wall light is as bright there as a pole light)
-    const i0 = Math.max(0, Math.floor((p.x - R - bounds.minX) / texel)), i1 = Math.min(w - 1, Math.ceil((p.x + R - bounds.minX) / texel));
-    const j0 = Math.max(0, Math.floor((p.z - R - bounds.minZ) / texel)), j1 = Math.min(h - 1, Math.ceil((p.z + R - bounds.minZ) / texel));
-    for (let j = j0; j <= j1; j++) {
-      const cz = bounds.minZ + (j + 0.5) * texel;
-      for (let i = i0; i <= i1; i++) {
-        const cx = bounds.minX + (i + 0.5) * texel;
-        const dx = p.x - cx, dz = p.z - cz;
-        const r2 = dx * dx + dz * dz;
-        if (r2 > R * R) continue;
-        const r = Math.sqrt(r2);
-        const cut = 1 - THREE.MathUtils.smoothstep(r, R * 0.55, R);
-        const e = Math.pow(s / (s + r2), 2.6) * cut; // ~cos^5 falloff (point source + cut-off optics), 1 at the foot
-        const k = j * w + i;
-        E[k] += e;
-        DX[k] += (dx / (r + 0.3)) * e;
-        DZ[k] += (dz / (r + 0.3)) * e;
-      }
-    }
-  }
-  const data = new Uint8Array(w * h * 4);
-  for (let k = 0; k < w * h; k++) {
-    const e = Math.min(1, E[k] * 0.5); // stores up to 2 overlapping lamps (decoded as r² * 2 in the shader)
-    const l = Math.hypot(DX[k], DZ[k]) || 1;
-    data[k * 4] = Math.round(Math.sqrt(e) * 255);
-    data[k * 4 + 1] = Math.round((DX[k] / l * 0.5 + 0.5) * 255);
-    data[k * 4 + 2] = Math.round((DZ[k] / l * 0.5 + 0.5) * 255);
-    data[k * 4 + 3] = 255;
-  }
-  const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
-  const old = worldUniforms.uLampMap.value;
-  worldUniforms.uLampMap.value = tex;
-  if (old !== blackTex) old.dispose();
-  worldUniforms.uLampBounds.value.set(bounds.minX, bounds.minZ, 1 / (w * texel), 1 / (h * texel));
-}
+export function lampLights(): readonly { x: number; y: number; z: number }[] { return lampList; }
 
 /** Mean linear RGB of a (loaded) sRGB colour texture, cached on userData. Used to normalise albedo. */
 export function textureMeanRGB(tex: THREE.Texture | null, fallback = 0.45): [number, number, number] {

@@ -1,139 +1,406 @@
 import * as THREE from 'three';
+import { BlendFunction, Selection } from 'postprocessing';
+import type { QualityProfile } from '../core/Settings';
+import { loadSettings } from '../core/Settings';
+import { DynamicResolution } from './DynamicResolution';
+import { blankShadow, frame } from './frame';
+import { Pass, target, u } from './post/pass';
 import {
-  BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect,
-  ChromaticAberrationEffect, BlendFunction, Effect, OutlineEffect,
-} from 'postprocessing';
+  BLOOM_DOWN0_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, COMBINE_FRAG, EASU_FRAG, FINAL_FRAG, FX_FRAG, FXAA_FRAG, FXBLUR_FRAG, HALFZ_FRAG, TAA_FRAG,
+} from './post/shaders';
+
+const BLOOM_LEVELS = 6;
+
+/** Low-discrepancy sub-pixel offsets for the temporal resolve. */
+function halton(i: number, b: number): number {
+  let f = 1, r = 0;
+  while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); }
+  return r;
+}
+
+/** Procedural lens dirt: soft smudges, dust and a few fine scratches (greyscale, only visible through bloom). */
+function lensDirt(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 288;
+  const g = c.getContext('2d')!;
+  let s = 7;
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'lighter';
+  const blob = (x: number, y: number, r: number, a: number, ring: boolean) => {
+    const k = g.createRadialGradient(x, y, 0, x, y, r);
+    k.addColorStop(0, `rgba(255,255,255,${ring ? a * 0.5 : a})`);
+    k.addColorStop(ring ? 0.82 : 0.5, `rgba(255,255,255,${ring ? a : a * 0.45})`);
+    k.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  for (let i = 0; i < 26; i++) blob(rnd() * 512, rnd() * 288, 30 + rnd() * 80, 0.03 + rnd() * 0.05, false);
+  for (let i = 0; i < 90; i++) blob(rnd() * 512, rnd() * 288, 2 + rnd() * rnd() * 14, 0.05 + rnd() * 0.16, true);
+  for (let i = 0; i < 260; i++) blob(rnd() * 512, rnd() * 288, 0.8 + rnd() * 1.4, 0.15 + rnd() * 0.35, false);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  return t;
+}
 
 /**
- * Safe colour grade: saturation, contrast and a subtle split tone, applied after tone mapping.
- * Contrast is a power curve around linear mid-grey (0.18), so it deepens shadows without crushing them to black
- * (the old linear "(c - 0.5) * k + 0.5" clipped everything below ~0.03 linear, i.e. every shaded wall at dusk).
- * Values are clamped non-negative (the stock HueSaturationEffect produced negative channels → NaN/black).
+ * The frame after the scene is drawn: half-resolution ambient occlusion + light shafts, temporal anti-aliasing and
+ * upscaling, bloom and the film-look pass. Low quality swaps the temporal part for FXAA + an edge-adaptive upscale.
+ *
+ *   scene (render scale, HDR + depth) → half depth → AO + volumetrics → blur → combine → TAAU → bloom → final
  */
-class GradeEffect extends Effect {
-  constructor() {
-    super('GradeEffect', /* glsl */ `
-uniform float saturation;
-uniform float contrast;
-uniform vec3 shadowTint;
-uniform vec3 highTint;
-void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-  vec3 c = max(inputColor.rgb, 0.0);
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c = max(mix(vec3(l), c, 1.0 + saturation), 0.0);
-  c = 0.18 * pow(c / 0.18, vec3(1.0 + contrast));
-  float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c *= mix(shadowTint, highTint, smoothstep(0.015, 0.45, l2));
-  outputColor = vec4(c, inputColor.a);
-}`, { uniforms: new Map<string, THREE.Uniform>([
-      ['saturation', new THREE.Uniform(0.08)], ['contrast', new THREE.Uniform(0.05)],
-      ['shadowTint', new THREE.Uniform(new THREE.Vector3(0.975, 1.0, 1.035))], ['highTint', new THREE.Uniform(new THREE.Vector3(1.02, 1.0, 0.975))],
-    ]) });
-  }
-  set saturation(v: number) { this.uniforms.get('saturation')!.value = v; }
-  set contrast(v: number) { this.uniforms.get('contrast')!.value = v; }
-}
-import { N8AOPostPass } from 'n8ao';
-import type { QualityProfile } from '../core/Settings';
-
-/** Post chain: N8AO (SSAO) → bloom + AGX tone mapping + grade + vignette + hit aberration + SMAA, merged into few passes. */
 export class Post {
-  composer: EffectComposer;
-  /** Edges of live zombies (CharacterManager fills the selection); visible edges only, never through walls. */
-  outline: OutlineEffect;
-  private ao: N8AOPostPass | null = null;
-  private bloom: BloomEffect | null = null;
-  private vignette: VignetteEffect;
-  private chroma: ChromaticAberrationEffect;
-  private tone: ToneMappingEffect;
-  private grade: GradeEffect;
+  /** Zombies to outline when `outlines` is on (CharacterManager fills the selection). */
+  readonly outline: { selection: Selection };
+  /** Thin orange outline around live zombies (accessibility option, Settings.outlines). */
+  outlines = false;
+  /** The target the scene is drawn into (Game compiles shader programs against it). */
+  readonly composer: { inputBuffer: THREE.WebGLRenderTarget };
+  readonly drs: DynamicResolution;
+  private sceneRT: THREE.WebGLRenderTarget;
+  private zRT: THREE.WebGLRenderTarget;
+  private fxA: THREE.WebGLRenderTarget;
+  private fxB: THREE.WebGLRenderTarget;
+  private colRT: THREE.WebGLRenderTarget;
+  private hist: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget] | null = null;
+  private ldr: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget] | null = null;
+  private bloomRT: THREE.WebGLRenderTarget[] = [];
+  private maskRT: THREE.WebGLRenderTarget | null = null;
+  private maskMat: THREE.Material | null = null;
+  private W = 0; private H = 0; // output pixels
+  private w = 0; private h = 0; // render pixels
+  private frameNo = 0;
+  private jitterN = 16;
+  private reset = true;
   private hitPulse = 0;
+  private expo = 1;
+  private adapt = 1;
+  private prevVP = new THREE.Matrix4();
+  private prevPos = new THREE.Vector3();
+  private prevDir = new THREE.Vector3();
+  private vp = new THREE.Matrix4();
+  private dir = new THREE.Vector3();
+  private proj = new THREE.Matrix4();
+  private flDir = new THREE.Vector3();
+  private savedColor = new THREE.Color();
+  private readonly fxOn: boolean;
 
-  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, q: QualityProfile) {
-    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
-    this.composer.addPass(new RenderPass(scene, camera));
-    if (q.ao) {
-      this.ao = new N8AOPostPass(scene, camera, size.x, size.y);
-      Object.assign(this.ao.configuration, {
-        aoRadius: 1.7, distanceFalloff: 1.0, intensity: 2.2, aoSamples: q.aoHalfRes ? 12 : 16, denoiseSamples: 6, denoiseRadius: 10,
-        halfRes: q.aoHalfRes, depthAwareUpsampling: true, gammaCorrection: false, screenSpaceRadius: false,
+  private pZ = new Pass('halfZ', HALFZ_FRAG, { tDepth: u<THREE.Texture | null>(null), uNF: u(new THREE.Vector2()), uMax: u(new THREE.Vector2()) });
+  private pFx: Pass;
+  private pBlur = new Pass('fxBlur', FXBLUR_FRAG, { tFx: u<THREE.Texture | null>(null), tZ: u<THREE.Texture | null>(null), uDir: u(new THREE.Vector2()) });
+  private pComb = new Pass('combine', COMBINE_FRAG, {
+    tScene: u<THREE.Texture | null>(null), tDepth: u<THREE.Texture | null>(null), tFx: u<THREE.Texture | null>(null), tZ: u<THREE.Texture | null>(null),
+    uHalf: u(new THREE.Vector4()), uNF: u(new THREE.Vector2()), uAoSun: u(0.55),
+  });
+  private pTaa: Pass | null = null;
+  private pB0: Pass | null = null;
+  private pBd: Pass | null = null;
+  private pBu: Pass | null = null;
+  private pFinal: Pass;
+  private pFxaa: Pass | null = null;
+  private pEasu: Pass | null = null;
+
+  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private q: QualityProfile) {
+    this.outline = { selection: new Selection() };
+    this.outlines = !!loadSettings().outlines;
+    this.drs = new DynamicResolution(renderer);
+    this.fxOn = q.aoSlices > 0 || q.volSteps > 0;
+    const type = q.taa ? THREE.HalfFloatType : THREE.UnsignedInt101111Type;
+    this.sceneRT = target(4, 4, { name: 'scene', type, format: q.taa ? THREE.RGBAFormat : THREE.RGBFormat, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    this.sceneRT.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+    this.composer = { inputBuffer: this.sceneRT };
+    this.zRT = target(4, 4, { name: 'halfZ', type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    this.fxA = target(4, 4, { name: 'fxA' });
+    this.fxB = target(4, 4, { name: 'fxB' });
+    this.colRT = target(4, 4, { name: 'combined', type, format: q.taa ? THREE.RGBAFormat : THREE.RGBFormat });
+    this.pFx = new Pass('fx', FX_FRAG, {
+      tZ: u<THREE.Texture | null>(null), uRes: u(new THREE.Vector4()), uProj: u(new THREE.Vector4()), uCamW: u(new THREE.Matrix4()), uCam: u(new THREE.Vector3()),
+      uNoise: u(new THREE.Vector2()), uAo: u(new THREE.Vector4(1.6, 64, 1.35, 90)), uPxPerM: u(1),
+      tSunSh: u<THREE.Texture | null>(null), uSunM: u(new THREE.Matrix4()), uSunOn: u(new THREE.Vector4()),
+      tFarSh: u<THREE.Texture | null>(null), uFarM: u(new THREE.Matrix4()),
+      uSunDir: u(new THREE.Vector3()), uSunCol: u(new THREE.Color()), uSunPhase: u(0.6),
+      uVol: u(new THREE.Vector4()), uMist: u(new THREE.Vector4()), uLampWarm: u(new THREE.Color()), uLampCool: u(new THREE.Color()),
+      tFlSh: u<THREE.Texture | null>(null), uFlM: u(new THREE.Matrix4()), uFlPos: u(new THREE.Vector4()), uFlDir: u(new THREE.Vector4()), uFlCol: u(new THREE.Color()),
+      uDyn: u(frame.dyn), uDynN: u(0),
+      uGrid: u<THREE.Texture | null>(null), uGridMin: u(new THREE.Vector4()), uGridInv: u(new THREE.Vector4()),
+    }, { AO_SLICES: q.aoSlices, AO_STEPS: Math.max(1, q.aoSteps), VOL_STEPS: q.volSteps, FL_STEPS: q.volSteps > 10 ? 6 : 4 });
+    if (q.taa) {
+      this.hist = [target(4, 4, { name: 'histA' }), target(4, 4, { name: 'histB' })];
+      this.pTaa = new Pass('taa', TAA_FRAG, {
+        tCur: u<THREE.Texture | null>(null), tDepth: u<THREE.Texture | null>(null), tHist: u<THREE.Texture | null>(null),
+        uRes: u(new THREE.Vector4()), uOut: u(new THREE.Vector4()), uJit: u(new THREE.Vector2()), uReproj: u(new THREE.Matrix4()),
+        uReset: u(1), uMinA: u(0.05), uKern: u(new THREE.Vector2(2.2, 0.25)),
       });
-      this.composer.addPass(this.ao);
+    } else {
+      this.ldr = [target(4, 4, { name: 'ldrA', type: THREE.UnsignedByteType }), target(4, 4, { name: 'ldrB', type: THREE.UnsignedByteType })];
+      this.pFxaa = new Pass('fxaa', FXAA_FRAG, { tSrc: u<THREE.Texture | null>(null), uPx: u(new THREE.Vector2()) });
+      this.pEasu = new Pass('easu', EASU_FRAG, { tSrc: u<THREE.Texture | null>(null), uIn: u(new THREE.Vector4()) });
     }
-    this.tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-    this.outline = new OutlineEffect(scene, camera, { blendFunction: BlendFunction.SCREEN, edgeStrength: 3, visibleEdgeColor: 0xff5a36, xRay: false, resolutionScale: 0.5 });
-    // Game puts the lights on the selection layer; the shadow map is already current when the mask pass runs
-    (this.outline as unknown as { maskPass: RenderPass }).maskPass.skipShadowMapUpdate = true;
-    this.vignette = new VignetteEffect({ offset: 0.35, darkness: 0.45 });
-    this.chroma = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.2 });
-    this.grade = new GradeEffect();
-    const effects: any[] = [];
+    const enc: Record<string, number> = q.taa ? { ENCODED: 1 } : {};
     if (q.bloom) {
-      this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.85, luminanceSmoothing: 0.25, intensity: 0.9, radius: 0.7 });
-      effects.push(this.bloom);
+      const t11 = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } as const;
+      for (let i = 0; i < BLOOM_LEVELS; i++) this.bloomRT.push(target(4, 4, { name: `bloom${i}`, ...t11 }));
+      this.pB0 = new Pass('bloom0', BLOOM_DOWN0_FRAG, { tSrc: u<THREE.Texture | null>(null), uPx: u(new THREE.Vector2()), uThr: u(new THREE.Vector3(1.1, 0.5, 0.06)) }, enc);
+      this.pBd = new Pass('bloomDown', BLOOM_DOWN_FRAG, { tSrc: u<THREE.Texture | null>(null), uPx: u(new THREE.Vector2()) });
+      this.pBu = new Pass('bloomUp', BLOOM_UP_FRAG, { tSrc: u<THREE.Texture | null>(null), uPx: u(new THREE.Vector2()), uW: u(1) }, {}, THREE.AdditiveBlending);
+      this.pBu.mat.blending = THREE.CustomBlending;
+      this.pBu.mat.blendSrc = THREE.OneFactor;
+      this.pBu.mat.blendDst = THREE.OneFactor;
     }
-    effects.push(this.tone, this.outline, this.grade, this.vignette, this.chroma);
-    this.composer.addPass(new EffectPass(camera, ...effects));
-    if (q.smaa) this.composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
-    this.shareOutlineDepth();
+    this.pFinal = new Pass('final', FINAL_FRAG, {
+      tSrc: u<THREE.Texture | null>(null), tBloom: u<THREE.Texture | null>(null), tDirt: u<THREE.Texture | null>(q.bloom ? lensDirt() : null), tOutline: u<THREE.Texture | null>(null),
+      uPx: u(new THREE.Vector2()), uAspect: u(1), uTime: u(0), uLens: u(new THREE.Vector4()), uFeel: u(new THREE.Vector4()), uExposure: u(1),
+      uSlope: u(frame.grade.slope), uOffset: u(frame.grade.offset), uPower: u(frame.grade.power), uSat: u(1), uShadow: u(frame.grade.shadow), uHigh: u(frame.grade.high),
+      uFade: u(new THREE.Vector3()),
+    }, { ...enc, ...(q.bloom ? { BLOOM: 1 } : {}) });
+    const s = renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.resize(s.x, s.y);
   }
 
-  /**
-   * The outline's own DepthPass redraws the whole scene on every frame with a live zombie selected (measured +42% draw
-   * calls and +48% triangles). The composer already copies the main pass's depth into a stable texture before the
-   * effect pass runs (N8AO needs it; created here when AO is off), and that depth holds the zombies themselves. So the
-   * mask compares against it instead: a visible zombie pixel lies at the depth it wrote, a small bias absorbing
-   * round-off, and a hidden one lies behind whatever covers it. Edges stay visible-only, as before.
-   */
-  private shareOutlineDepth(): void {
-    const composer = this.composer as unknown as { stableDepthTexture: THREE.DepthTexture | null; createDepthTexture(): void };
-    if (!composer.stableDepthTexture) composer.createDepthTexture();
-    const depth = composer.stableDepthTexture;
-    const o = this.outline as unknown as {
-      depthPass: { render(): void };
-      maskPass: { overrideMaterial: THREE.ShaderMaterial & { depthBuffer: THREE.Texture | null; depthPacking: number } };
-    };
-    const m = o.maskPass.overrideMaterial;
-    const test = '(-vViewZ>-viewZ)';
-    if (!depth || !m.fragmentShader.includes(test)) {
-      console.warn('[post] outline keeps its own depth pass (postprocessing internals changed)');
-      return;
+  /** Start compiling every post program in parallel (call early; the first render waits for whatever is left). */
+  compileAsync(): Promise<unknown> {
+    const all = [this.pZ, this.pFx, this.pBlur, this.pComb, this.pTaa, this.pB0, this.pBd, this.pBu, this.pFinal, this.pFxaa, this.pEasu].filter((p): p is Pass => !!p);
+    return Promise.all(all.map((p) => p.compile(this.renderer)));
+  }
+
+  /** CSS pixels (as the engine reports them). */
+  setSize(_w: number, _h: number): void {
+    const s = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.resize(s.x, s.y);
+  }
+
+  private resize(W: number, H: number): void {
+    const k = this.q.renderScale * this.drs.scale;
+    const w = Math.max(320, Math.round(W * k)), h = Math.max(180, Math.round(H * k));
+    const out = W !== this.W || H !== this.H;
+    if (!out && w === this.w && h === this.h) return;
+    this.W = W; this.H = H; this.w = w; this.h = h;
+    this.sceneRT.setSize(w, h);
+    const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2);
+    if (this.fxOn) {
+      this.colRT.setSize(w, h);
+      this.zRT.setSize(hw, hh);
+      this.fxA.setSize(hw, hh);
+      this.fxB.setSize(hw, hh);
     }
-    o.depthPass.render = () => { /* depth comes from the main pass */ };
-    m.depthBuffer = depth;
-    m.depthPacking = THREE.BasicDepthPacking;
-    m.fragmentShader = m.fragmentShader.replace(test, '(-vViewZ>-viewZ*1.002+0.03)');
-    m.needsUpdate = true;
+    if (this.hist && out) { this.hist[0].setSize(W, H); this.hist[1].setSize(W, H); this.reset = true; }
+    if (this.ldr) { this.ldr[0].setSize(w, h); this.ldr[1].setSize(w, h); }
+    const bw = this.hist ? W : w, bh = this.hist ? H : h;
+    this.bloomRT.forEach((t, i) => t.setSize(Math.max(2, bw >> (i + 1)), Math.max(2, bh >> (i + 1))));
+    if (this.maskRT) this.maskRT.setSize(hw, hh);
+    this.jitterN = Math.min(32, Math.max(8, Math.round(8 * (W / w) * (W / w))));
   }
 
-  setSize(w: number, h: number): void {
-    // The composer resizes every pass (incl. N8AO) in drawing-buffer pixels. Do NOT resize N8AO again with CSS
-    // pixels: a size mismatch with the depth buffer shifts the AO and leaves dark "ghost" silhouettes.
-    this.composer.setSize(w, h);
-  }
+  /** Extra exposure multiplier (1 = the time-of-day keyframe's own exposure). */
+  setExposure(e: number): void { this.expo = e; }
 
-  setExposure(e: number): void {
-    // AGX has no exposure param in postprocessing; drive renderer exposure instead
-    this.renderer.toneMappingExposure = e;
-  }
+  /** Red pulse and lens distortion when the player takes damage. */
+  hit(strength: number): void { this.hitPulse = Math.min(1, this.hitPulse + strength); }
 
-  /** Flash chromatic aberration / vignette when the player takes damage. */
-  hit(strength: number): void {
-    this.hitPulse = Math.min(1, this.hitPulse + strength);
-  }
-
-  setNight(n: number): void {
-    if (this.bloom) this.bloom.intensity = 0.8 + n * 0.9;
-    this.grade.saturation = 0.08 - n * 0.2;
-  }
+  /** Kept for callers of the old pipeline; the grade now follows Sky's keyframes (frame.grade). */
+  setNight(_n: number): void { /* see frame.night */ }
 
   render(dt: number, lowHealth: number): void {
+    const { renderer: r, camera: cam, q } = this;
+    this.drs.begin();
     this.hitPulse = Math.max(0, this.hitPulse - dt * 2.5);
-    const off = 0.0008 + this.hitPulse * 0.006 + lowHealth * 0.002;
-    this.chroma.offset.set(off, off * 0.6);
-    this.vignette.darkness = 0.45 + this.hitPulse * 0.3 + lowHealth * 0.3;
-    this.composer.render(dt);
+    this.frameNo++;
+    const j = this.pTaa ? (this.frameNo % this.jitterN) + 1 : 0;
+    const jx = j ? halton(j, 2) - 0.5 : 0, jy = j ? halton(j, 3) - 0.5 : 0;
+
+    // ---- scene, with a sub-pixel shift of the projection
+    cam.updateMatrixWorld();
+    this.proj.copy(cam.projectionMatrix);
+    const pe = cam.projectionMatrix.elements;
+    if (j) {
+      pe[8] -= (2 * jx) / this.w;
+      pe[9] -= (2 * jy) / this.h;
+      cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    }
+    const p20 = pe[8], p21 = pe[9];
+    r.setRenderTarget(this.sceneRT);
+    r.getClearColor(this.savedColor);
+    const ca = r.getClearAlpha();
+    r.setClearColor(0x000000, 1);
+    r.clear();
+    r.render(this.scene, cam);
+    if (this.outlines) this.renderMask();
+    r.setClearColor(this.savedColor, ca);
+    cam.projectionMatrix.copy(this.proj);
+    cam.projectionMatrixInverse.copy(this.proj).invert();
+
+    const auto = r.autoClear;
+    r.autoClear = false;
+    const nf = (o: THREE.IUniform) => (o.value as THREE.Vector2).set(cam.near, cam.far);
+    let src: THREE.Texture = this.sceneRT.texture;
+
+    // ---- half-resolution AO + light shafts
+    if (this.fxOn) {
+      const hw = this.zRT.width, hh = this.zRT.height;
+      const z = this.pZ.u;
+      z.tDepth.value = this.sceneRT.depthTexture; nf(z.uNF); (z.uMax.value as THREE.Vector2).set(this.w - 1, this.h - 1);
+      this.pZ.render(r, this.zRT);
+      this.fxUniforms(hw, hh, p20, p21);
+      this.pFx.render(r, this.fxA);
+      const b = this.pBlur.u;
+      b.tZ.value = this.zRT.texture;
+      b.tFx.value = this.fxA.texture; (b.uDir.value as THREE.Vector2).set(1 / hw, 0);
+      this.pBlur.render(r, this.fxB);
+      b.tFx.value = this.fxB.texture; (b.uDir.value as THREE.Vector2).set(0, 1 / hh);
+      this.pBlur.render(r, this.fxA);
+      const c = this.pComb.u;
+      c.tScene.value = this.sceneRT.texture; c.tDepth.value = this.sceneRT.depthTexture; c.tFx.value = this.fxA.texture; c.tZ.value = this.zRT.texture;
+      (c.uHalf.value as THREE.Vector4).set(hw, hh, 1 / hw, 1 / hh); nf(c.uNF);
+      this.pComb.render(r, this.colRT);
+      src = this.colRT.texture;
+    }
+
+    // ---- temporal resolve to output resolution
+    if (this.pTaa && this.hist) {
+      const t = this.pTaa.u;
+      this.vp.multiplyMatrices(this.proj, cam.matrixWorldInverse);
+      cam.getWorldDirection(this.dir);
+      const cut = this.reset || this.prevPos.distanceToSquared(cam.position) > 9 || this.prevDir.dot(this.dir) < 0.85;
+      this.prevPos.copy(cam.position); this.prevDir.copy(this.dir);
+      const m = t.uReproj.value as THREE.Matrix4;
+      m.copy(this.vp).invert();
+      m.premultiply(this.prevVP);
+      this.prevVP.copy(this.vp);
+      t.tCur.value = src; t.tDepth.value = this.sceneRT.depthTexture; t.tHist.value = this.hist[0].texture;
+      (t.uRes.value as THREE.Vector4).set(this.w, this.h, 1 / this.w, 1 / this.h);
+      (t.uOut.value as THREE.Vector4).set(this.W, this.H, 1 / this.W, 1 / this.H);
+      (t.uJit.value as THREE.Vector2).set(jx, jy);
+      t.uReset.value = cut ? 1 : 0;
+      this.reset = false;
+      this.pTaa.render(r, this.hist[1]);
+      this.hist.reverse();
+      src = this.hist[0].texture;
+    }
+
+    // ---- bloom pyramid
+    const f = this.pFinal.u;
+    if (this.pB0 && this.pBd && this.pBu) {
+      const B = this.bloomRT;
+      const px = (o: THREE.IUniform, t: THREE.WebGLRenderTarget, k = 1) => (o.value as THREE.Vector2).set(k / t.width, k / t.height);
+      this.pB0.u.tSrc.value = src;
+      (this.pB0.u.uPx.value as THREE.Vector2).set(0.5 / B[0].width, 0.5 / B[0].height);
+      this.pB0.render(r, B[0]);
+      for (let i = 1; i < B.length; i++) {
+        this.pBd.u.tSrc.value = B[i - 1].texture; px(this.pBd.u.uPx, B[i - 1]);
+        this.pBd.render(r, B[i]);
+      }
+      for (let i = B.length - 1; i > 0; i--) {
+        this.pBu.u.tSrc.value = B[i].texture; px(this.pBu.u.uPx, B[i], 0.5); this.pBu.u.uW.value = i > 3 ? 1.0 : 0.9;
+        this.pBu.render(r, B[i - 1]);
+      }
+      f.tBloom.value = B[0].texture;
+    }
+
+    // ---- lens and film
+    const g = frame.grade;
+    this.adapt += ((1 + (1 - frame.open) * (1 - frame.night) * 0.9) - this.adapt) * Math.min(1, dt * 1.6);
+    f.tSrc.value = src;
+    const W = this.hist ? this.W : this.w, H = this.hist ? this.H : this.h;
+    (f.uPx.value as THREE.Vector2).set(1 / W, 1 / H);
+    f.uAspect.value = W / H;
+    f.uTime.value = frame.time % 600;
+    f.uExposure.value = g.exposure * this.expo * this.adapt;
+    f.uSat.value = g.saturation;
+    (f.uLens.value as THREE.Vector4).set(g.bloom * 0.16, 1.4, this.hist ? q.sharpen : 0, this.hitPulse * 0.03 + lowHealth * 0.012);
+    (f.uFeel.value as THREE.Vector4).set(this.hitPulse, lowHealth, g.vignette, q.taa ? 0.022 : 0.016);
+    f.tOutline.value = this.maskRT?.texture ?? null;
+    if (this.hist) this.pFinal.render(r, null);
+    else if (this.ldr && this.pFxaa && this.pEasu) {
+      this.pFinal.render(r, this.ldr[0]);
+      this.pFxaa.u.tSrc.value = this.ldr[0].texture; (this.pFxaa.u.uPx.value as THREE.Vector2).set(1 / W, 1 / H);
+      const up = this.W !== this.w;
+      this.pFxaa.render(r, up ? this.ldr[1] : null);
+      if (up) {
+        this.pEasu.u.tSrc.value = this.ldr[1].texture; (this.pEasu.u.uIn.value as THREE.Vector4).set(W, H, 1 / W, 1 / H);
+        this.pEasu.render(r, null);
+      }
+    }
+    r.autoClear = auto;
+    if (this.drs.end()) this.resize(this.W, this.H);
+  }
+
+  private fxUniforms(hw: number, hh: number, p20: number, p21: number): void {
+    const v = this.pFx.u, cam = this.camera, e = this.proj.elements;
+    v.tZ.value = this.zRT.texture;
+    (v.uRes.value as THREE.Vector4).set(hw, hh, 1 / hw, 1 / hh);
+    (v.uProj.value as THREE.Vector4).set(1 / e[0], 1 / e[5], p20, p21);
+    (v.uCamW.value as THREE.Matrix4).copy(cam.matrixWorld);
+    (v.uCam.value as THREE.Vector3).copy(cam.position);
+    const n = this.pTaa ? this.frameNo % 16 : 0;
+    (v.uNoise.value as THREE.Vector2).set(n, n * 0.7);
+    v.uPxPerM.value = (hh * 0.5) * e[5];
+    (v.uAo.value as THREE.Vector4).y = hh * 0.11;
+    const sun = frame.sun, vol = frame.vol;
+    const sh = sun?.castShadow ? sun.shadow.map?.depthTexture ?? null : null;
+    v.tSunSh.value = sh ?? blankShadow;
+    if (sun && sh) (v.uSunM.value as THREE.Matrix4).copy(sun.shadow.matrix);
+    v.tFarSh.value = frame.farShadow.tex ?? blankShadow;
+    (v.uFarM.value as THREE.Matrix4).copy(frame.farShadow.matrix);
+    (v.uSunOn.value as THREE.Vector4).set(sh ? 1 : 0, frame.farShadow.on, 0, 0);
+    if (sun) (v.uSunDir.value as THREE.Vector3).copy(sun.position).sub(sun.target.position).normalize();
+    (v.uSunCol.value as THREE.Color).copy(vol.sun);
+    v.uSunPhase.value = vol.sunPhase;
+    (v.uVol.value as THREE.Vector4).set(vol.density, vol.falloff, vol.base, 75);
+    (v.uMist.value as THREE.Vector4).set(vol.mist, vol.mistFalloff, 0, 0);
+    (v.uLampWarm.value as THREE.Color).copy(vol.lampWarm);
+    (v.uLampCool.value as THREE.Color).copy(vol.lampCool);
+    const fl = frame.flash;
+    const fs = fl && fl.intensity > 0 ? fl.shadow.map?.depthTexture ?? null : null;
+    v.tFlSh.value = fs ?? blankShadow;
+    (v.uFlPos.value as THREE.Vector4).w = 0;
+    if (fl && fs) {
+      (v.uFlM.value as THREE.Matrix4).copy(fl.shadow.matrix);
+      (v.uFlPos.value as THREE.Vector4).set(fl.matrixWorld.elements[12], fl.matrixWorld.elements[13], fl.matrixWorld.elements[14], 1);
+      this.flDir.setFromMatrixPosition(fl.target.matrixWorld);
+      const p = v.uFlPos.value as THREE.Vector4;
+      this.flDir.set(this.flDir.x - p.x, this.flDir.y - p.y, this.flDir.z - p.z).normalize();
+      (v.uFlDir.value as THREE.Vector4).set(this.flDir.x, this.flDir.y, this.flDir.z, Math.cos(fl.angle));
+      (v.uFlCol.value as THREE.Color).copy(fl.color).multiplyScalar(fl.intensity * 0.08);
+    }
+    v.uDynN.value = frame.dynCount;
+    v.uGrid.value = frame.grid.tex;
+    const gr = frame.grid;
+    (v.uGridMin.value as THREE.Vector4).set(gr.min.x, gr.min.y, gr.min.z, gr.on);
+    (v.uGridInv.value as THREE.Vector4).set(gr.inv.x, gr.inv.y, gr.inv.z, gr.tex ? 0.5 / (gr.tex.image.depth / 2) : 0);
+  }
+
+  /** Visible pixels of the selected zombies, as a mask the final pass finds edges in. */
+  private renderMask(): void {
+    const r = this.renderer, cam = this.camera, scene = this.scene;
+    if (!this.maskRT) {
+      this.maskRT = target(Math.ceil(this.w / 2), Math.ceil(this.h / 2), { name: 'outlineMask', type: THREE.UnsignedByteType, format: THREE.RedFormat });
+      const m = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthTest: false, depthWrite: false });
+      m.onBeforeCompile = (s) => {
+        s.uniforms.tZ = this.pBlur.u.tZ; s.uniforms.uNF = this.pZ.u.uNF; s.uniforms.uMaskPx = { value: 2 };
+        s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform highp sampler2D tZ; uniform vec2 uNF;
+void main() {
+  float z = uNF.x * uNF.y / ( uNF.y - gl_FragCoord.z * ( uNF.y - uNF.x ) );
+  if ( z > texelFetch( tZ, ivec2( gl_FragCoord.xy ), 0 ).r * 1.01 + 0.1 ) discard;`);
+      };
+      this.maskMat = m;
+      this.pFinal.mat.defines.OUTLINE = 1;
+      this.pFinal.mat.needsUpdate = true;
+    }
+    r.setRenderTarget(this.maskRT);
+    r.setClearColor(0x000000, 0);
+    r.clear();
+    if (!this.outline.selection.size || !this.pBlur.u.tZ.value) return;
+    const layers = cam.layers.mask, sm = r.shadowMap.autoUpdate, bg = scene.background;
+    cam.layers.set(this.outline.selection.layer);
+    r.shadowMap.autoUpdate = false;
+    scene.background = null;
+    scene.overrideMaterial = this.maskMat;
+    r.render(scene, cam);
+    scene.overrideMaterial = null;
+    scene.background = bg;
+    r.shadowMap.autoUpdate = sm;
+    cam.layers.mask = layers;
   }
 }
 
