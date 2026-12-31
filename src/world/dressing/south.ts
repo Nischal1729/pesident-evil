@@ -51,6 +51,10 @@ export function south(s: Stage): void {
   s.beacon(102.9, 26.4); s.beacon(100.4, 51.2);
   s.belongings(101.5, 30, 4, 7); s.belongings(104, 47, 4, 5); s.papers(99, 18, 4, 4); s.veh('car_open', 102.4, 38.2, 0.4, { color: 0xb9bdc2 }); s.body('sheet', 103.4, 25.0, 0.5); s.veh('auto', 95.8, 58.4, 2.2, { roll: H }); s.put('police_barrier', 100.6, 11.4, 0.2); s.put('police_barrier', 98.2, 11.0, -0.1);
 
+  // --- service court behind the tech park: discarded lab furniture and rubbish
+  s.put('barricade_pile', -39.4, -46.6, 0.9, { solid: { h: 1.2, pad: -0.1 } }); s.put('almirah', -34.6, -49.68, 0.02, { solid: 'box' }); s.put('table', -32.5, -49.35, 0.06, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); s.fallenChairs('chair_orange', -35.4, -45.6, 1.8, 4);
+  s.put('trashcan', -14.6, -40.3, 0.3); s.put('trashbag', -13.8, -40.0, 1); s.put('trashbag', -13.6, -40.7, 2.3); s.put('barrel_blue', -24.6, -40.0, 0.4); s.put('pallet', -10.6, -48.7, 0.1); s.put('cardbox', -10.8, -48.6, 0.4, { y: 0.15 }); s.papers(-22, -44.5, 3, 4); s.body('sheet', -18.4, -47.6, 1.3);
+
   // --- hostel yard: people tried to live outside
   for (const [x, z, a] of [[-12.9, 97.4, 0.1], [-12.7, 102.6, -0.06], [-12.8, 107.6, 0.08]]) s.put('clothesline', x, z, a, { solid: false });
   for (const [x, z, a, n] of [[-4.0, 95.6, 0.2, 'bed_a'], [-5.2, 95.9, 0.05, 'bed_c'], [-4.4, 99.4, 1.4, 'mattress'], [-4.2, 104.8, 0.4, 'bed_b'], [-6.1, 105.2, 0.1, 'mattress']] as const) s.put(n, x, z, a);
