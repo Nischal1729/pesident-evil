@@ -279,6 +279,19 @@ interface LoadOpts {
 
 interface Collected { flat: FlatSrc[]; tex: Map<THREE.Texture, { mat: THREE.MeshStandardMaterial; geos: THREE.BufferGeometry[] }> }
 
+/** Copy with float positions and normals: baking a transform into quantised (16 bit, ±1) ones would clamp them to a cube. */
+function floatGeo(src: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = src.clone();
+  for (const k of ['position', 'normal']) {
+    const a = g.attributes[k] as THREE.BufferAttribute | undefined;
+    if (!a || a.array instanceof Float32Array) continue;
+    const f = new Float32Array(a.count * 3);
+    for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); }
+    g.setAttribute(k, new THREE.BufferAttribute(f, 3));
+  }
+  return g;
+}
+
 async function collectGltf(assets: Assets, url: string, o: LoadOpts): Promise<Collected | null> {
   const gltf = await assets.gltf(url);
   if (!gltf) return null;
@@ -290,14 +303,14 @@ async function collectGltf(assets: Assets, url: string, o: LoadOpts): Promise<Co
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh || o.skip?.test(mesh.name)) return;
     const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
-    let geo: THREE.BufferGeometry | null = mesh.geometry.clone();
+    let geo: THREE.BufferGeometry | null = floatGeo(mesh.geometry);
     geo.applyMatrix4(mesh.matrixWorld); // bake the node transform
     if (o.keep) geo = filterTris(geo, (x, y, z) => o.keep!(mat.name, x, y, z));
     if (!geo) return;
-    if (mat.map) {
-      const e = tex.get(mat.map) ?? { mat, geos: [] };
+    if (mat.map || (o.tint === true && geo.attributes.uv)) { // a painted body without a texture of its own borrows one (car_open)
+      const key = mat.map as THREE.Texture, e = tex.get(key) ?? { mat, geos: [] };
       e.geos.push(geo);
-      tex.set(mat.map, e);
+      tex.set(key, e);
       return;
     }
     const tint = typeof o.tint === 'string' && mat.name === o.tint;
@@ -1124,7 +1137,7 @@ class Dresser {
   private stationLantern(x: number, z: number, yaw: number, lx: number, lz: number, y: number): void {
     const p = local(x, z, yaw, lx, lz);
     stationAt('lantern', p[0], y, p[1], yaw + lx * 7);
-    warmLight(p[0] + Math.sin(yaw) * 0.12, y + 0.35, p[1] + Math.cos(yaw) * 0.12, 2.6, 5, 0xffb469);
+    warmLight(p[0] + Math.sin(yaw) * 0.12, y + 0.28, p[1] + Math.cos(yaw) * 0.12, 2.6, 5, 0xffb469);
   }
 
   private healthStation(x: number, z: number, yaw: number, fy = 0): number {

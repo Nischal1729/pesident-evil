@@ -105,9 +105,15 @@ export class Stage {
     this.d.decal('glow', x, z, 0, 2.0, 2.0, { y: floorY, alpha: 0.3, color: 0xffa24d });
     warmLight(x, y + 0.4, z, 2.6, 4.5, 0xff9a48, 1);
   }
+  /** A lamp somebody left burning outdoors: seen from afar after dark, it leads from one yard to the next. */
+  beacon(x: number, z: number, y = 0): void {
+    if (y < 0.3) { this.put('crate', x, z, this.turn(), { y }); y += 0.31; }
+    this.put('lantern', x, z, this.turn(), { y, scale: 1.2 });
+    warmLight(x, y + 0.3, z, 11, 10, 0xffae62, 0.25);
+  }
   lantern(x: number, z: number, y: number, floorY = y): void {
     this.put('lantern', x, z, this.turn(), { y });
     this.d.decal('glow', x, z, 0, 2.6, 2.6, { y: floorY, alpha: 0.25, color: 0xffb060 });
-    warmLight(x, y + 0.55, z, 5, 6.5, 0xffae62, 0.35);
+    warmLight(x, y + 0.34, z, 5, 6.5, 0xffae62, 0.35);
   }
 }

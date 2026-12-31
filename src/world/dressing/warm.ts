@@ -28,9 +28,10 @@ export class WarmLights extends THREE.Object3D {
     for (const l of LAMPS) {
       if (Math.abs(l.y - EYE.y) > 5) continue;
       const d = Math.hypot(l.x - EYE.x, l.z - EYE.z);
-      if (d > 26) continue;
+      const far = l.r >= 10 ? 48 : 26; // yard lamps lead the way, the rest only matters close by
+      if (d > far) continue;
       const f = l.flick ? 1 - l.flick * (0.13 + 0.1 * Math.sin(t * 9.1 + l.seed) + 0.09 * Math.sin(t * 23.7 + l.seed * 3.1) * Math.sin(t * 3.3 + l.seed)) : 1;
-      lightPool.request(l, l.color, l.cd * f * Math.min(1, (26 - d) / 5), l.r, 0.3);
+      lightPool.request(l, l.color, l.cd * f * Math.min(1, (far - d) / 5), l.r, 0.3);
     }
   }
 }
