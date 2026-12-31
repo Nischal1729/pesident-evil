@@ -139,6 +139,12 @@ export class TreeSystem {
 
   count(): number { return this.trees.length; }
 
+  /** Crown footprints with a leaf-litter weight (for the ground's site map). */
+  crowns(): { x: number; z: number; r: number; k: number }[] {
+    const R: Record<TreeSpecies, [number, number]> = { rain: [8.6, 0.85], gulmohar: [6.6, 0.75], copperpod: [4.4, 0.8], ficus: [6.6, 0.9], ashoka: [1.7, 0.5], cloud: [3.0, 0.45], sapling: [1.3, 0.35], maroon: [1.2, 0.45], frangipani: [2.4, 0.55], palm: [2.0, 0.2] };
+    return this.trees.filter((t) => t.pos.y < 1.5).map((t) => { const s = t.m.getMaxScaleOnAxis(); return { x: t.pos.x, z: t.pos.z, r: R[t.sp][0] * s, k: R[t.sp][1] }; });
+  }
+
   trunkRadius(species: TreeSpecies, scale: number): number {
     return Math.max(0.12, TRUNK_R[species] * scale * 1.1);
   }

@@ -1,0 +1,430 @@
+import * as THREE from 'three';
+import type { Assets } from '../../core/Assets';
+import type { SurfaceKind } from '../../core/Events';
+import type { QualityProfile } from '../../core/Settings';
+import type { StaticCollision } from '../../sim/Collision';
+import { rng } from '../geom';
+import type { V2 } from '../layout';
+import { injectWorldLighting } from '../materials';
+import { liftY } from '../terrain';
+import LABELS from './labels.json';
+import DECALS from './decals.json';
+
+/**
+ * Prop kits and the set dresser.
+ *
+ * A kit (tools/props/kit_*.py → public/models/props/kit_*.glb) is a few dozen props that share ONE texture atlas
+ * (albedo with a paint mask in alpha, ORM, normal). Printed things (signs, papers, screens) share a second atlas,
+ * public/textures/dressing/labels.webp, and blood, oil, glass, contact shadows a third with alpha (decals.webp).
+ *
+ * SetDresser takes thousands of placements and merges them into spatial cells, so a cell costs one draw per kit it
+ * uses, one for labels and one for decals, whatever its number of props. Cells beyond their draw distance are parked
+ * out of every frustum (never through `.visible`: N8AO saves and restores visibility around its own renders).
+ *
+ * Node names in a kit: `<item>` / `<item>__L` static faces on the atlas / label atlas; `<item>__<part>` an empty at the
+ * pivot of a moving part with children `…__A` / `…__L`; `<item>__<lamp>__E` an emissive face set.
+ */
+const DIR = import.meta.env.BASE_URL;
+export type KitName = 'dress' | 'room' | 'obj';
+export type LabelKey = keyof typeof LABELS;
+export type DecalKey = keyof typeof DECALS;
+const LABEL_SIZE = 2048, DECAL_SIZE = 1024;
+
+/** UV rect of a label, v down as in glTF (the atlases are not flipped): [u0, v bottom, u1, v top]. */
+export function labelUV(key: LabelKey): [number, number, number, number] {
+  const [x, y, w, h] = LABELS[key] as number[];
+  return [x / LABEL_SIZE, (y + h) / LABEL_SIZE, (x + w) / LABEL_SIZE, y / LABEL_SIZE];
+}
+
+export interface KitPart { geo: THREE.BufferGeometry; kind: 'atlas' | 'label' | 'lamp' }
+export interface KitMover { name: string; pivot: THREE.Matrix4; parts: KitPart[] }
+export interface KitItem { name: string; kit: Kit; parts: KitPart[]; movers: KitMover[]; lamps: { name: string; geo: THREE.BufferGeometry }[]; box: THREE.Box3; tris: number }
+/** `mat` reads paint from vertex colours (merged cells), `plain` is the same without them (single props). */
+export interface Kit { name: KitName; items: Map<string, KitItem>; mat: THREE.MeshStandardMaterial; plain: THREE.MeshStandardMaterial }
+
+/** Plain float copy of a (possibly quantised) mesh geometry in the frame of `m`. */
+function plain(src: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometry {
+  const P = src.attributes.position as THREE.BufferAttribute, N = src.attributes.normal as THREE.BufferAttribute, U = src.attributes.uv as THREE.BufferAttribute | undefined;
+  const n = P.count, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m);
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(P, i).applyMatrix4(m).toArray(pos, i * 3);
+    if (N) v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize().toArray(nrm, i * 3); else nrm[i * 3 + 1] = 1;
+    if (U) { uv[i * 2] = U.getX(i); uv[i * 2 + 1] = U.getY(i); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const I = src.index;
+  const idx = n > 65535 ? new Uint32Array(I ? I.count : n) : new Uint16Array(I ? I.count : n);
+  for (let i = 0; i < idx.length; i++) idx[i] = I ? I.getX(i) : i;
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** Atlas material: vertex or instance colour multiplies only where the albedo alpha (paint mask) is set. */
+function atlasMaterial(src: THREE.MeshStandardMaterial, name: string, aniso: number): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({
+    map: src.map, normalMap: src.normalMap, aoMap: src.aoMap, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap,
+    roughness: 1, metalness: 1, vertexColors: true, side: THREE.DoubleSide,
+  });
+  m.name = `kit:${name}`;
+  for (const t of [src.map, src.normalMap]) if (t) t.anisotropy = aniso;
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <color_fragment>',
+      '#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
+    );
+    injectWorldLighting(sh);
+  };
+  m.customProgramCacheKey = () => 'kit_atlas_v1';
+  return m;
+}
+
+const kits = new Map<string, Promise<Kit | null>>();
+export function loadKit(assets: Assets, name: KitName): Promise<Kit | null> {
+  let p = kits.get(name);
+  if (!p) { p = parseKit(assets, name); kits.set(name, p); }
+  return p;
+}
+async function parseKit(assets: Assets, name: KitName): Promise<Kit | null> {
+  const gltf = await assets.gltf(`${DIR}models/props/kit_${name}.glb`);
+  if (!gltf) return null;
+  const root = gltf.scene;
+  root.updateMatrixWorld(true);
+  let src: THREE.MeshStandardMaterial | null = null;
+  root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.map) src ??= m; });
+  if (!src) return null;
+  const mat = atlasMaterial(src, name, 4);
+  const plainMat = new THREE.MeshStandardMaterial({ map: mat.map, normalMap: mat.normalMap, aoMap: mat.aoMap, roughnessMap: mat.roughnessMap, metalnessMap: mat.metalnessMap, roughness: 1, metalness: 1, side: THREE.DoubleSide });
+  plainMat.name = `kit:${name}:plain`;
+  const kit: Kit = { name, items: new Map(), mat, plain: plainMat };
+  const item = (n: string): KitItem => {
+    let it = kit.items.get(n);
+    if (!it) { it = { name: n, kit, parts: [], movers: [], lamps: [], box: new THREE.Box3(), tris: 0 }; kit.items.set(n, it); }
+    return it;
+  };
+  // meshopt quantisation may push a mesh under an extra parent or give it a transform, so work from world matrices
+  const pivotOf = (o: THREE.Object3D, base: string): THREE.Object3D | null => {
+    for (let q: THREE.Object3D | null = o.parent; q && q !== root; q = q.parent) if (q.name === base) return q;
+    return null;
+  };
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    let nm = mesh.name;
+    if (!nm || !/^[a-z]/.test(nm)) nm = mesh.parent?.name ?? nm;
+    const seg = nm.split('__');
+    const it = item(seg[0]);
+    const last = seg[seg.length - 1];
+    if (last === 'E') {
+      const geo = plain(mesh.geometry, mesh.matrixWorld);
+      it.lamps.push({ name: seg[1], geo });
+      it.box.union(geo.boundingBox!);
+      return;
+    }
+    const kind: KitPart['kind'] = last === 'L' ? 'label' : 'atlas';
+    if (seg.length >= 3) {
+      const base = seg.slice(0, 2).join('__');
+      const pv = pivotOf(mesh, base);
+      const pivot = pv ? pv.matrixWorld.clone() : new THREE.Matrix4();
+      const geo = plain(mesh.geometry, new THREE.Matrix4().copy(pivot).invert().multiply(mesh.matrixWorld));
+      let mv = it.movers.find((q) => q.name === seg[1]);
+      if (!mv) it.movers.push((mv = { name: seg[1], pivot, parts: [] }));
+      mv.parts.push({ geo, kind });
+      it.box.union(geo.boundingBox!.clone().applyMatrix4(pivot));
+    } else {
+      const geo = plain(mesh.geometry, mesh.matrixWorld);
+      it.parts.push({ geo, kind });
+      it.box.union(geo.boundingBox!);
+    }
+    it.tris += (mesh.geometry.index ? mesh.geometry.index.count : mesh.geometry.attributes.position.count) / 3;
+  });
+  return kit;
+}
+
+export interface SharedMats { label: THREE.MeshStandardMaterial; lit: THREE.MeshStandardMaterial; decal: THREE.MeshStandardMaterial; glow: THREE.MeshBasicMaterial; lamp: THREE.MeshBasicMaterial }
+let shared: Promise<SharedMats> | null = null;
+/** Materials of the label and decal atlases: `label` printed matter, `lit` the same but self-lit (signs, screens). */
+export function sharedMaterials(assets: Assets): Promise<SharedMats> {
+  shared ??= (async () => {
+    const [lab, dec] = await Promise.all([
+      assets.texture(`${DIR}textures/dressing/labels.webp`, { srgb: true, repeat: false }),
+      assets.texture(`${DIR}textures/dressing/decals.webp`, { srgb: true, repeat: false }),
+    ]);
+    for (const t of [lab, dec]) if (t) { t.flipY = false; t.needsUpdate = true; }
+    const label = new THREE.MeshStandardMaterial({ map: lab, roughness: 0.72, metalness: 0, side: THREE.DoubleSide });
+    label.name = 'kit:labels';
+    const lit = new THREE.MeshStandardMaterial({ map: lab, emissiveMap: lab, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.4, side: THREE.DoubleSide });
+    lit.name = 'kit:labels_lit';
+    const decal = new THREE.MeshStandardMaterial({ map: dec, roughness: 0.62, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, vertexColors: true });
+    decal.name = 'kit:decals';
+    const glow = new THREE.MeshBasicMaterial({ map: dec, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexColors: true });
+    glow.name = 'kit:glow';
+    const lamp = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    lamp.color.setScalar(3.2);
+    lamp.name = 'kit:lamps';
+    return { label, lit, decal, glow, lamp };
+  })();
+  return shared;
+}
+
+// ------------------------------------------------------------------------------------------------ set dresser
+export type SolidSpec = 'box' | 'round' | { w?: number; l?: number; h?: number; pad?: number; round?: boolean; surface?: SurfaceKind } | false;
+export interface PutOpts {
+  y?: number; pitch?: number; roll?: number; scale?: number; color?: THREE.ColorRepresentation;
+  /** collision; the default comes from SOLID */
+  solid?: SolidSpec;
+  /** drawn far away and casting shadows (default from the size) */
+  big?: boolean;
+  /** contact shadow under it (default: every item wider than 0.3 m) */
+  shadow?: boolean | number;
+  /** lamps, flames and screens out */
+  unlit?: boolean;
+  /** lie flat on sloping ground (default true) */
+  tilt?: boolean;
+}
+export interface DecalOpts { y?: number; alpha?: number; color?: THREE.ColorRepresentation; pitch?: number; roll?: number; big?: boolean }
+
+class Buf {
+  pos: Float32Array[] = []; nrm: Int8Array[] = []; uv: Uint16Array[] = []; col: Uint8Array[] = []; idx: Uint32Array[] = [];
+  nv = 0; ni = 0;
+  add(g: THREE.BufferGeometry, m: THREE.Matrix4, nm: THREE.Matrix3, c: number[]): void {
+    const P = g.attributes.position.array as Float32Array, N = g.attributes.normal.array as Float32Array, U = g.attributes.uv.array as Float32Array, I = g.index!.array;
+    const n = P.length / 3, pos = new Float32Array(P.length), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2), col = new Uint8Array(n * 4);
+    const e = m.elements, q = nm.elements;
+    for (let i = 0; i < n; i++) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+      pos[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12];
+      pos[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+      pos[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const a = N[i * 3], b = N[i * 3 + 1], d = N[i * 3 + 2];
+      const nx = q[0] * a + q[3] * b + q[6] * d, ny = q[1] * a + q[4] * b + q[7] * d, nz = q[2] * a + q[5] * b + q[8] * d, l = 127 / (Math.hypot(nx, ny, nz) || 1);
+      nrm[i * 4] = Math.round(nx * l); nrm[i * 4 + 1] = Math.round(ny * l); nrm[i * 4 + 2] = Math.round(nz * l);
+      uv[i * 2] = Math.round(Math.min(1, Math.max(0, U[i * 2])) * 65535); uv[i * 2 + 1] = Math.round(Math.min(1, Math.max(0, U[i * 2 + 1])) * 65535);
+      col[i * 4] = c[0]; col[i * 4 + 1] = c[1]; col[i * 4 + 2] = c[2]; col[i * 4 + 3] = c[3];
+    }
+    const idx = new Uint32Array(I.length);
+    for (let i = 0; i < I.length; i++) idx[i] = I[i] + this.nv;
+    this.pos.push(pos); this.nrm.push(nrm); this.uv.push(uv); this.col.push(col); this.idx.push(idx);
+    this.nv += n; this.ni += I.length;
+  }
+  geometry(): THREE.BufferGeometry {
+    const join = <T extends Float32Array | Int8Array | Uint8Array | Uint16Array | Uint32Array>(a: T[], out: T): T => { let o = 0; for (const x of a) { out.set(x, o); o += x.length; } return out; };
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(join(this.pos, new Float32Array(this.nv * 3)), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(join(this.nrm, new Int8Array(this.nv * 4)), 4, true));
+    g.setAttribute('uv', new THREE.BufferAttribute(join(this.uv, new Uint16Array(this.nv * 2)), 2, true));
+    g.setAttribute('color', new THREE.BufferAttribute(join(this.col, new Uint8Array(this.nv * 4)), 4, true));
+    const I = join(this.idx, new Uint32Array(this.ni));
+    g.setIndex(new THREE.BufferAttribute(this.nv > 65535 ? I : new Uint16Array(I), 1));
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+const LAMP_RGB = [255, 186, 92, 255];
+type Layer = 'small' | 'big';
+interface Cell { bufs: Map<string, Buf>; layer: Layer; indoor: boolean }
+interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; shadow: number; parked: boolean }
+
+const CELL: Record<Layer, number> = { small: 18, big: 30 };
+const _m = new THREE.Matrix4(), _nm = new THREE.Matrix3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
+const sRGB8 = (c: THREE.Color): number[] => [c.r * 255, c.g * 255, c.b * 255, 255].map((v) => Math.max(0, Math.min(255, Math.round(v))));
+
+/** Colours for backpacks, clothes, shoes, helmets. */
+export const CLOTH = [0x1d2a44, 0x7a1f24, 0x2d2d30, 0x3f5a3a, 0xb58b2f, 0x6b7f94, 0x8a4a6a, 0xd8d2c4, 0x24616b, 0xa5502b];
+
+export class SetDresser {
+  group = new THREE.Group();
+  private cells = new Map<string, Cell>();
+  private quads = new Map<string, THREE.BufferGeometry>();
+  private meshes: CellMesh[] = [];
+  readonly missing = new Set<string>();
+  count = 0;
+  R = rng(20260);
+
+  constructor(private kitList: Kit[], private mats: SharedMats, private col: StaticCollision | null, private quality: QualityProfile, private o: { lift?: boolean } = {}) {
+    this.group.name = 'dressing';
+    this.group.userData.noTerrain = true; // lifted here, per item
+  }
+
+  item(name: string): KitItem | null {
+    for (const k of this.kitList) { const it = k.items.get(name); if (it) return it; }
+    return null;
+  }
+
+  private cell(layer: Layer, x: number, y: number, z: number): Cell {
+    const s = CELL[layer], indoor = false;
+    const key = `${layer}|${Math.floor(x / s)}|${Math.floor(z / s)}|${Math.floor((y + 0.4) / 4)}`;
+    let c = this.cells.get(key);
+    if (!c) { c = { bufs: new Map(), layer, indoor }; this.cells.set(key, c); }
+    return c;
+  }
+  private buf(c: Cell, key: string): Buf { let b = c.bufs.get(key); if (!b) c.bufs.set(key, (b = new Buf())); return b; }
+
+  /** World matrix of something authored on flat ground: lifted onto the terrain and tilted with it. */
+  private matrix(x: number, y: number, z: number, yaw: number, pitch: number, roll: number, scale: number, tilt: boolean): THREE.Matrix4 {
+    const h = this.o.lift === false ? 0 : liftY(x, z);
+    _e.set(pitch, yaw, roll, 'YXZ');
+    _q.setFromEuler(_e);
+    if (tilt && h > 0 && h < 3.19) {
+      const gx = (liftY(x + 0.3, z) - liftY(x - 0.3, z)) / 0.6, gz = (liftY(x, z + 0.3) - liftY(x, z - 0.3)) / 0.6;
+      if (Math.abs(gx) < 0.35 && Math.abs(gz) < 0.35) { _v.set(-gx, 1, -gz).normalize(); _q.premultiply(_q2.setFromUnitVectors(_up, _v)); }
+    }
+    return _m.compose(_v.set(x, y + h, z), _q, _s.set(scale, scale, scale));
+  }
+
+  /** Place an item: (x, z) metres, yaw about +Y (0 faces +Z). */
+  put(name: string, x: number, z: number, yaw = 0, o: PutOpts = {}): void {
+    const it = this.item(name);
+    if (!it) { this.missing.add(name); return; }
+    const y = o.y ?? 0, s = o.scale ?? 1;
+    const size = it.box.getSize(_s.clone());
+    const big = o.big ?? Math.max(size.x, size.y, size.z) * s > 0.95;
+    const m = this.matrix(x, y, z, yaw, o.pitch ?? 0, o.roll ?? 0, s, o.tilt ?? true).clone();
+    const nm = _nm.getNormalMatrix(m).clone();
+    const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
+    const cell = this.cell(big ? 'big' : 'small', x, y, z);
+    const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3) => { for (const p of parts) this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name).add(p.geo, mm, nn, c); };
+    add(it.parts, m, nm);
+    for (const mv of it.movers) { const mm = m.clone().multiply(mv.pivot); add(mv.parts, mm, new THREE.Matrix3().getNormalMatrix(mm)); }
+    if (it.lamps.length && !o.unlit) for (const l of it.lamps) {
+      const screen = l.name.startsWith('screen');
+      this.buf(cell, screen ? 'lit' : 'lamp').add(l.geo, m, nm, screen ? [255, 255, 255, 255] : LAMP_RGB);
+    }
+    this.count++;
+    const sh = o.shadow ?? (size.x * s > 0.3 && size.z * s > 0.3 && !o.pitch && !o.roll);
+    if (sh !== false) {
+      const k = typeof sh === 'number' ? sh : 0.55;
+      const cx = ((it.box.min.x + it.box.max.x) / 2) * s, cz = ((it.box.min.z + it.box.max.z) / 2) * s, cs = Math.cos(yaw), sn = Math.sin(yaw);
+      this.decal('shadow_rect', x + cx * cs + cz * sn, z - cx * sn + cz * cs, yaw, size.x * s * 1.35 + 0.12, size.z * s * 1.35 + 0.12, { y, alpha: k, big });
+    }
+    const solid = o.solid ?? SOLID[name] ?? false;
+    if (solid !== false && this.col) this.solid(it, x, z, yaw, y, s, solid);
+  }
+
+  private solid(it: KitItem, x: number, z: number, yaw: number, y: number, s: number, spec: Exclude<SolidSpec, false>): void {
+    const o = typeof spec === 'string' ? {} : spec;
+    const round = spec === 'round' || (typeof spec === 'object' && spec.round);
+    const b = it.box, w = (o.w ?? b.max.x - b.min.x) * s + (o.pad ?? 0) * 2, l = (o.l ?? b.max.z - b.min.z) * s + (o.pad ?? 0) * 2, h = (o.h ?? b.max.y) * s;
+    const cs = Math.cos(yaw), sn = Math.sin(yaw), ox = ((b.min.x + b.max.x) / 2) * s, oz = ((b.min.z + b.max.z) / 2) * s;
+    const at = (lx: number, lz: number): V2 => [x + lx * cs + lz * sn, z - lx * sn + lz * cs];
+    const surf = o.surface ?? 'metal';
+    if (round) { const [cx, cz] = at(ox, oz); this.col!.addCircle(cx, cz, Math.max(w, l) / 2, h, surf, 'prop', y); }
+    else this.col!.addPolygon([at(ox - w / 2, oz - l / 2), at(ox + w / 2, oz - l / 2), at(ox + w / 2, oz + l / 2), at(ox - w / 2, oz + l / 2)], h, surf, 'prop', y);
+  }
+
+  /** Raw geometry (label quads, custom shapes) in the frame of an authored position. */
+  raw(kind: 'label' | KitName, geo: THREE.BufferGeometry, x: number, z: number, yaw = 0, o: { y?: number; pitch?: number; roll?: number; big?: boolean } = {}): void {
+    const m = this.matrix(x, o.y ?? 0, z, yaw, o.pitch ?? 0, o.roll ?? 0, 1, false).clone();
+    this.buf(this.cell(o.big ? 'big' : 'small', x, o.y ?? 0, z), kind).add(geo, m, new THREE.Matrix3().getNormalMatrix(m), [255, 255, 255, 255]);
+  }
+
+  /** A flat printed sheet (poster, sign, paper) w × h m, standing upright and facing +Z before yaw. */
+  poster(key: LabelKey, x: number, y: number, z: number, yaw: number, w: number, h?: number, o: { pitch?: number; roll?: number; lit?: boolean; big?: boolean } = {}): void {
+    const r = LABELS[key] as number[];
+    const hh = h ?? (w * r[3]) / r[2];
+    const geo = this.quad(`${key}|${w}|${hh}`, labelUV(key), w, hh, false);
+    const m = this.matrix(x, y, z, yaw, o.pitch ?? 0, o.roll ?? 0, 1, false).clone();
+    this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), o.lit ? 'lit' : 'label').add(geo, m, new THREE.Matrix3().getNormalMatrix(m), [255, 255, 255, 255]);
+  }
+
+  /** Ground decal (sx along the decal's length) lying on the floor at y; pitch / roll turn it onto a wall. */
+  decal(key: DecalKey, x: number, z: number, yaw: number, sx: number, sz: number, o: DecalOpts = {}): void {
+    const [px, py, w, h] = DECALS[key] as number[];
+    const uv: [number, number, number, number] = [px / DECAL_SIZE, (py + h) / DECAL_SIZE, (px + w) / DECAL_SIZE, py / DECAL_SIZE];
+    const y = (o.y ?? 0) + 0.012;
+    const geo = this.quad(`d:${key}|${sx.toFixed(2)}|${sz.toFixed(2)}`, uv, sx, sz, true);
+    const m = this.matrix(x, y, z, yaw, o.pitch ?? 0, o.roll ?? 0, 1, true).clone();
+    const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
+    c[3] = Math.round((o.alpha ?? 1) * 255);
+    this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), key === 'glow' ? 'glow' : 'decal').add(geo, m, new THREE.Matrix3().getNormalMatrix(m), c);
+  }
+
+  private quad(key: string, uv: [number, number, number, number], w: number, h: number, flat: boolean): THREE.BufferGeometry {
+    let g = this.quads.get(key);
+    if (!g) {
+      g = new THREE.BufferGeometry();
+      const a = w / 2, b = h / 2;
+      g.setAttribute('position', new THREE.Float32BufferAttribute(flat ? [-a, 0, b, a, 0, b, a, 0, -b, -a, 0, -b] : [-a, -b, 0, a, -b, 0, a, b, 0, -a, b, 0], 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(flat ? [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0] : [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute([uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]], 2));
+      g.setIndex([0, 1, 2, 0, 2, 3]);
+      this.quads.set(key, g);
+    }
+    return g;
+  }
+
+  /** Build the cell meshes. Call once, after every put(). */
+  build(): THREE.Group {
+    const q = this.quality, low = q.materialDetail === 0, med = q.materialDetail === 1;
+    const k = low ? 0.55 : med ? 0.8 : 1;
+    const shadows = q.shadowMapSize > 0;
+    let tris = 0;
+    for (const [key, c] of this.cells) for (const [bk, b] of c.bufs) {
+      if (low && c.layer === 'small' && bk === 'decal') continue;
+      const mat = bk === 'label' ? this.mats.label : bk === 'lit' ? this.mats.lit : bk === 'decal' ? this.mats.decal : bk === 'glow' ? this.mats.glow : bk === 'lamp' ? this.mats.lamp : this.kitList.find((x) => x.name === bk)!.mat;
+      const flat = bk === 'decal' || bk === 'glow';
+      const geo = b.geometry();
+      tris += b.ni / 3;
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = `dress:${bk}:${key}`;
+      mesh.matrixAutoUpdate = false;
+      mesh.receiveShadow = !flat || bk === 'decal';
+      mesh.renderOrder = bk === 'decal' ? 1 : bk === 'glow' ? 2 : 0;
+      const box = geo.boundingBox!.clone(), bs = geo.boundingSphere!;
+      mesh.geometry.boundingSphere = new THREE.Sphere(bs.center.clone(), bs.radius);
+      this.meshes.push({
+        mesh, box, centre: bs.center.clone(), radius: bs.radius, parked: false,
+        cull: (c.layer === 'big' ? (flat ? 70 : 170) : flat ? 38 : 46) * k,
+        shadow: shadows && !flat && bk !== 'lamp' && c.layer === 'big' && !low ? (q.shadowMapSize >= 4096 ? 34 : 22) : 0,
+      });
+      this.group.add(mesh);
+    }
+    this.cells.clear();
+    this.quads.clear();
+    // cull by distance from the camera of the last perspective render (same trick as InstancedProp in Props.ts)
+    const hook = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    hook.geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Array(9).fill(0), 3));
+    hook.geometry.setDrawRange(0, 0);
+    hook.frustumCulled = false;
+    const last = new THREE.Vector3(NaN, 0, 0), p = new THREE.Vector3();
+    hook.onBeforeRender = (_r, _sc, cam) => {
+      if (!(cam as THREE.PerspectiveCamera).isPerspectiveCamera) return;
+      p.setFromMatrixPosition(cam.matrixWorld);
+      if (p.distanceToSquared(last) < 1) return;
+      last.copy(p);
+      this.cull(p);
+    };
+    this.group.add(hook);
+    this.group.userData.stats = { items: this.count, meshes: this.meshes.length, tris: Math.round(tris) };
+    if (this.missing.size) console.warn('[dressing] missing items:', [...this.missing].join(' '));
+    return this.group;
+  }
+
+  private cull(p: THREE.Vector3): void {
+    for (const c of this.meshes) {
+      const d = c.box.distanceToPoint(p);
+      const off = d > c.cull;
+      if (off !== c.parked) {
+        c.parked = off;
+        const s = c.mesh.geometry.boundingSphere!;
+        if (off) { s.center.set(0, -1e6, 0); s.radius = 0; } else { s.center.copy(c.centre); s.radius = c.radius; }
+      }
+      const sh = d < c.shadow;
+      if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh;
+    }
+  }
+}
+
+/** Default collision per item; anything not listed is walked over. */
+export const SOLID: Record<string, SolidSpec> = {
+  stall_up: false, stall_fallen: { h: 1.1, pad: -0.15 }, stretcher: { h: 0.9 }, cot: { h: 0.45 }, speaker: 'box', police_barrier: { h: 1.05 },
+  tyre: { round: true, surface: 'wood' }, barrel_red: 'round', barrel_blue: 'round', lpg: 'round', trashcan: 'round', wheelchair: { h: 0.9, pad: -0.1 }, small_gen: 'box',
+  coveredcar: { h: 1.45, pad: -0.1 }, pallet: { h: 0.15, surface: 'wood' },
+};

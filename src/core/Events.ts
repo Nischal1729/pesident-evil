@@ -1,4 +1,5 @@
 import type { Vector3 } from 'three';
+import type { Look } from '../sim/actors';
 
 export type SurfaceKind = 'flesh' | 'concrete' | 'metal' | 'wood' | 'ground';
 
@@ -7,7 +8,7 @@ export interface GameEvents {
   shot: { shooterId: number; weapon: string; origin: Vector3; end: Vector3; hitSurface: SurfaceKind | null; /** co-op client: drawn locally ahead of the host's */ predicted?: boolean };
   hit: { targetId: number; attackerId: number; damage: number; point: Vector3; normal: Vector3; headshot: boolean; surface: SurfaceKind };
   impact: { point: Vector3; normal: Vector3; surface: SurfaceKind };
-  death: { id: number; kind: 'zombie' | 'npc' | 'player'; killerId: number; headshot: boolean; position: Vector3 };
+  death: { id: number; kind: 'zombie' | 'npc' | 'player'; killerId: number; headshot: boolean; position: Vector3; gib?: boolean };
   downed: { id: number; kind: 'npc' | 'player'; position: Vector3 };
   revived: { id: number; byId: number };
   zombieAttack: { id: number; targetId: number; position: Vector3 };
@@ -19,7 +20,7 @@ export interface GameEvents {
   waveEnd: { wave: number };
   prepTick: { wave: number; secondsLeft: number };
   points: { playerId: number; amount: number; total: number; reason: string };
-  pickup: { playerId: number; kind: 'ammo' | 'health' | 'weapon'; item: string };
+  pickup: { playerId: number; kind: 'ammo' | 'health' | 'weapon' | 'scrap'; item: string };
   reload: { actorId: number; weapon: string; stage: 'start' | 'magOut' | 'magIn' | 'rack' | 'end'; position: Vector3 };
   weaponSwitch: { actorId: number; weapon: string };
   meleeSwing: { actorId: number; position: Vector3 };
@@ -28,6 +29,30 @@ export interface GameEvents {
   message: { text: string; kind: 'info' | 'warn' | 'good'; /** only for this player (co-op); everyone when absent */ to?: number };
   playerDamaged: { playerId: number; amount: number; fromDir: Vector3 | null; health: number };
   gameOver: { wave: number; kills: number; points: number };
+  /** a special infected did something worth hearing and seeing: scream, spit, slam, charge, burst, helmet, molotov, stagger, retreat, appear */
+  special: { id: number; type: string; act: string; position: Vector3 };
+  /** something in the air that lands as a hazard */
+  lob: { kind: 'acid' | 'molotov'; from: Vector3; to: Vector3; dur: number };
+  /** a blow threw this player back (a co-op client applies it to its own body) */
+  shove: { playerId: number; x: number; z: number };
+  /** shake this player's camera */
+  rattle: { playerId: number; strength: number };
+  /** play a story line and show its subtitle (campaign/script.ts) */
+  voice: { id: string };
+  chapter: { n: number; title: string; sub: string };
+  objective: { id: string; title: string; state: 'new' | 'done' };
+  /** a thing was used, opened or collected */
+  used: { thing: string; prop: string; playerId: number; position: Vector3 };
+  note: { id: string; playerId: number };
+  /** a rescued person appeared or left (co-op clients mirror them) */
+  civil: { id: number; gone: boolean; name: string; look: Look; voice: 'male' | 'female' };
+  perk: { playerId: number; perk: string };
+  upgrade: { playerId: number; weapon: string; tier: number };
+  heal: { playerId: number; position: Vector3 };
+  dodge: { actorId: number; position: Vector3 };
+  arc: { points: Vector3[] };
+  /** campaign finished: the numbers behind the grade sheet */
+  ending: { won: boolean; time: number; rescued: number; notes: number };
   jump: { actorId: number; position: Vector3 };
   dryFire: { actorId: number; position: Vector3 };
   land: { actorId: number; position: Vector3 };

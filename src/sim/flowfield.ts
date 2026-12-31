@@ -92,7 +92,7 @@ export function computeFlowField(
  * per 1 m cell where floors stack). Costs spread along REVERSED edges — rStart/rList/rCost is the CSR list of each
  * node's predecessors (m with an edge m→n, cost 10 straight / 14 diagonal) — so that a body at m always finds a
  * lower-cost node among its own forward edges (the graph is not symmetric where surfaces of different heights meet).
- * nodeGate[n] = gate index (−1): passing through a closed gate costs GATE_PENALTY.
+ * nodeGate[n] = gate index (−1): passing through a closed gate (1) costs GATE_PENALTY; a locked door (2) is impassable.
  */
 export function computeGraphField(
   n: number, rStart: Int32Array, rList: Int32Array, rCost: Uint8Array, nodeGate: Int8Array, gateClosed: ArrayLike<number>,
@@ -141,7 +141,10 @@ export function computeGraphField(
         const m = rList[e];
         let step = rCost[e];
         const gi = nodeGate[m];
-        if (gi >= 0 && gateClosed[gi]) step += GATE_PENALTY;
+        if (gi >= 0 && gateClosed[gi]) {
+          if (gateClosed[gi] === 2) continue; // a locked door: no way through
+          step += GATE_PENALTY;
+        }
         const nc = cost + step;
         if (nc < out[m]) {
           out[m] = nc;

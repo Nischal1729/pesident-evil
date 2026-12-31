@@ -7,6 +7,8 @@ import type { World } from '../sim/World';
 export class AudioBridge {
   audio = new AudioManager();
   ready = false;
+  /** lengths of the recorded story lines (seconds), filled in when their manifest has loaded */
+  voDurations: Record<string, number> = {};
   private lastImpact = 0;
   private lastGateHit = 0;
   private zombieVoices = 0;

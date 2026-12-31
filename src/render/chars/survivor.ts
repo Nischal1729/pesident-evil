@@ -3,6 +3,7 @@ import type { Survivor } from '../../sim/actors';
 import type { WeaponId } from '../../sim/weapons';
 import type { WeaponModels } from '../Characters';
 import { grenadeAssets } from '../Grenades';
+import { setWeaponTier } from '../weaponTiers';
 import type { Body } from './bodies';
 import { sample, type Clip } from './clips';
 import { B, Pose, qblend, qeuler, qframe, qmul, qrot } from './rig';
@@ -78,6 +79,10 @@ export class SurvivorView extends CharView {
   private leftGrip = new Float32Array(3);
   private mag: THREE.Object3D | null = null;
   private magAt = new THREE.Vector3();
+  private slide: THREE.Object3D | null = null;
+  private slideZ = 0;
+  private tier = 1;
+  private pump = 0;
   private grenade: THREE.Mesh | null = null;
   private pitch = 0;
   private idle: Clip; private walk: Clip; private run: Clip; private sprint: Clip;
@@ -101,15 +106,21 @@ export class SurvivorView extends CharView {
 
   get weaponObject(): THREE.Object3D | null { return this.weapon; }
 
-  setWeapon(id: WeaponId | null): void {
-    if (id === this.weaponId) return;
+  /** Put a weapon in hand, showing the parts of its workbench tier (1..3). */
+  setWeapon(id: WeaponId | null, tier = 1): void {
+    if (id === this.weaponId) {
+      if (tier !== this.tier && this.weapon) setWeaponTier(this.weapon, tier);
+      this.tier = tier;
+      return;
+    }
+    this.tier = tier;
     this.weapon?.removeFromParent();
     this.weapon = null;
     this.muzzle = null;
-    this.mag = null;
+    this.mag = this.slide = null;
     this.weaponId = id;
     if (!id) return;
-    const w = this.weapons.create(id);
+    const w = this.weapons.create(id, tier);
     this.weapon = w;
     this.hold = HOLDS[id] ?? HOLDS.rifle;
     this.muzzle = this.weapons.muzzleOf(w);
@@ -119,6 +130,8 @@ export class SurvivorView extends CharView {
     else this.leftGrip.set([0, 0.03, this.hold.kind === 'pistol' ? -0.01 : -0.3]);
     const m = w.getObjectByName('magazine');
     if (m && this.hold.kind !== 'bat') { this.mag = m; this.magAt.copy(m.position); }
+    this.slide = w.getObjectByName('slide') ?? w.getObjectByName('bolt') ?? null;
+    this.slideZ = this.slide?.position.z ?? 0;
   }
 
   update(dt: number, alpha: number, camPos: THREE.Vector3, near: number): void {
@@ -150,7 +163,7 @@ export class SurvivorView extends CharView {
   protected animate(dt: number): void {
     const s = this.s, an = s.anim, p = this.pose, bind = 0.895, r = this.rig, n = this.pool.bones;
     if (dt > 0.2) dt = 0.2;
-    this.setWeapon(an.dead ? null : an.weapon);
+    this.setWeapon(an.dead ? null : an.weapon, s.weapons?.[s.current]?.tier ?? 1);
     const H = this.hold;
     // ---- smoothed inputs
     if (an.fireT < this.lastFire) this.recoil = 1;
@@ -245,6 +258,11 @@ export class SurvivorView extends CharView {
     this.loose = damp(this.loose, free > 0.5 ? 1 : 0, 14, dt);
     this.holder.visible = !!this.weapon && !(an.downed && H.kind === 'long' && this.down > 0.6);
     if (this.weapon) {
+      if (this.slide) { // slides and bolts cycle with the shot; the shotgun is pumped after it
+        const f = an.fireT, pump = this.weaponId === 'shotgun' ? 0.1 * smooth(f, 0.16, 0.3) * (1 - smooth(f, 0.36, 0.5)) : 0.035 * (1 - smooth(f, 0.02, 0.09));
+        this.pump = pump;
+        this.slide.position.z = this.slideZ + pump;
+      }
       this.weaponPose(up, dt);
       if (this.loose < 0.98) this.hands(1 - this.loose);
       if (this.loose > 0.02) this.fromHand(this.loose);
@@ -394,7 +412,7 @@ export class SurvivorView extends CharView {
       this.grab(false, -0.012, -0.05, -0.012, 0.55, -0.35, -0.75, 1, 0, 0, lw * (1 - carry), 0.5, -1, -0.15);
       p.fingers(r, false, 0.5, 1.0, 1.05, 1 - carry);
     } else {
-      this.reachBarrel(g[0], g[1], g[2], lw);
+      this.reachBarrel(g[0], g[1], g[2] + (this.weaponId === 'shotgun' ? this.pump : 0), lw);
       p.fingers(r, false, 0.45, 1.05, 1.1);
     }
   }
@@ -407,7 +425,7 @@ export class SurvivorView extends CharView {
       if (Math.hypot(_v[0] - P[s], _v[1] - P[s + 1], _v[2] - P[s + 2]) < max || z > -0.12) break;
       z += 0.035;
     }
-    this.grab(false, x, y - 0.002, z, 0.72, 0.12, -0.62, -0.1, 1, 0, w, 0.55, -1, 0.05, 0.075);
+    this.grab(false, x, y + 0.01, z, 0.72, 0.12, -0.62, -0.1, 1, 0, w, 0.55, -1, 0.05, 0.075);
   }
 
   /** Magazine out, a fresh one from the belt, in, and the bolt. Shotgun shells go in one by one. */
