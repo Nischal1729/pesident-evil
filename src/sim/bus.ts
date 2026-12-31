@@ -131,6 +131,7 @@ export class Bus {
   private sideBlocked(e: number, r: number): number {
     const k = this.sides[e], w = this.w;
     if (k && w.time - k[0] < 1) return k[1];
+    if (w.role === 'client') return 0; // a client has no walking map
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), W = (BUS_HALF.w + r + 0.15) * e;
     let n = 0;
     for (let f = -BUS_HALF.l; f <= BUS_HALF.l; f += 0.7) if (w.nav.isBlocked(this.x - s * f + c * W, this.z - c * f - s * W, this.y + 0.2)) n++;
