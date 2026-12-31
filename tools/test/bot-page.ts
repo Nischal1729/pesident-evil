@@ -4,12 +4,13 @@
  */
 import { DOORS } from '../../src/sim/doors';
 import { LayeredNav } from '../../src/sim/LayeredNav';
-import { GATES, WORLD_BOUNDS } from '../../src/world/layout';
+import { GATES, STATIONS, WORLD_BOUNDS } from '../../src/world/layout';
+import { AMMO_PRICE, defOf } from '../../src/sim/progress';
 import * as THREE from 'three';
 import { emptyInput } from '../../src/core/Input';
 import { cameraPose } from '../../src/sim/aim';
 import type { World } from '../../src/sim/World';
-import type { Zombie } from '../../src/sim/actors';
+import type { Survivor, Zombie } from '../../src/sim/actors';
 
 interface Opts { skill: number; god?: boolean; maxTime: number; until?: string; /** which option to vote for */ choice?: number; /** watch the cutscenes to the end */ watch?: boolean }
 const STORY = /^(fuel|generator|id_card|sample|centrifuge|breaker|av_desk|store|battery|fit|block|booth|hand_bell|mrd_keys|sheet\d)/;
@@ -30,6 +31,23 @@ export class Bot {
   private useEdge = false;
   private sidestep = 0;
   private semi = 0;
+  private calm = 0;
+  private idle = 0;
+
+  /** In a quiet moment, buy what is on sale within a short walk (no walking back and forth: the detour costs the calm). */
+  private shop(p: Survivor, pts: number): void {
+    const w = this.w, spend = (cost: number, what: string) => { w.points.set(p.id, pts - cost); this.calm = -6; this.say(`(${what}, -${cost})`); };
+    const near = (kind: string, item?: string) => STATIONS.some((q) => q.kind === kind && (!item || q.item === item) && Math.hypot(q.pos[0] - p.pos.x, q.pos[1] - p.pos.z) < 32);
+    if (p.health < p.maxHealth * 0.6 && pts >= 400 && near('health')) { p.health = p.maxHealth; return spend(400, 'patched up'); }
+    if (near('ammo')) for (const q of p.weapons) {
+      if (q.id === 'bat') continue;
+      const d = defOf(q.id, q.tier), c = AMMO_PRICE[q.id];
+      if (q.reserve < d.reserve * 0.4 && pts >= c) { q.reserve = d.reserve; return spend(c, `${q.id} ammo`); }
+    }
+    for (const [id, c] of [['rifle', 2500], ['smg', 1500], ['shotgun', 1200]] as const) if (pts >= c && !p.has(id) && !(id !== 'rifle' && p.has('rifle')) && near('weapon', id)) { w.giveWeapon(p, id); return spend(c, `bought ${id}`); }
+    if (pts >= 3200 && !p.perks.includes('dosa') && p.perks.length < 3) { p.perks.push('dosa'); p.maxHealth += 50; p.health += 50; return spend(2500, 'dosa'); }
+    if (p.grenades < 2 && pts >= 700 && near('grenade')) { p.grenades = 4; return spend(200, 'grenades'); }
+  }
   private ruleAt = 0;
   private obeys = true;
   private sceneId = '';
@@ -93,10 +111,8 @@ export class Bot {
     if (this.o.god) { p.health = p.maxHealth; p.downed = false; }
     // spend like a player would at the first chance
     const pts = w.points.get(p.id) ?? 0;
-    if (w.role === 'client') { /* the host keeps the money and the guns */ }
-    else if (pts > 1500 && !p.has('smg') && !p.has('rifle')) { w.giveWeapon(p, 'smg'); w.points.set(p.id, pts - 1500); this.say('(bought SMG)'); }
-    else if (pts > 2700 && p.has('smg') && !p.has('rifle')) { w.giveWeapon(p, 'rifle'); w.points.set(p.id, pts - 2500); this.say('(bought rifle)'); }
-    else if (p.weapons.every((q) => q.id === 'bat' || q.reserve === 0) && pts > 250) { for (const q of p.weapons) { const d = q.id; if (d !== 'bat') q.reserve = 90; } w.points.set(p.id, pts - 250); this.say('(ammo)'); }
+    this.calm = awake.some((z) => Math.abs(z.pos.y - p.pos.y) < 4 && Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) < 14) ? 0 : this.calm + dt;
+    if (w.role !== 'client' && this.calm > 2.5 && !w.shared.scene && p.active) this.shop(p, pts); // (on a client the host keeps the money and the guns)
     // the story: skip or watch scenes, vote
     const sc = w.shared.scene;
     if (sc && sc.id !== this.sceneId) this.say(`[scene ${sc.id}]`);
@@ -186,6 +202,12 @@ export class Bot {
         else if (out.y - p.pos.y > 0.42 && p.grounded) i.jump = true;
       } else if (g.use) { const th = w.shared.things[g.use]; if (close < 2 || th.hold < 1.5) { i.interact = true; i.interactPressed = !this.useEdge; this.useEdge = !this.useEdge; } }
     }
+    // the boss: never stand in front of him; circle at 11-17 m, change direction now and then
+    if (g?.key.startsWith('boss') && w.boss.body && !still && !checked) {
+      const bx = p.pos.x - w.boss.body.pos.x, bz = p.pos.z - w.boss.body.pos.z, d = Math.hypot(bx, bz) || 1, turn = Math.floor(s.time / 7) % 2 ? 1 : -1;
+      const out = d < 11 ? 1.4 : d > 17 ? -0.9 : 0;
+      if (d < 26) { mx = bx / d * out - bz / d * turn; mz = bz / d * out + bx / d * turn; }
+    }
     // kite: back off from what is close unless standing at a job
     if (t && td < 4.5 && !(i.interact)) {
       const d = Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z) || 1;
@@ -203,6 +225,9 @@ export class Bot {
       if (still || checked) { i.moveX = i.moveZ = 0; i.dodge = i.sprint = false; }
     }
     if (Math.floor(s.time / 20) !== Math.floor((s.time - dt) / 20)) this.say(`  at (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)}) goal ${this.goalKey} awake ${awake.length} near ${close} target ${t ? `${t.type} ${td.toFixed(0)} m` : '-'} ${p.slot.id} ${p.slot.mag}/${p.slot.reserve} move ${mx.toFixed(1)},${mz.toFixed(1)}`);
+    // nothing to do for a long time: who is the story waiting for?
+    this.idle = awake.length || w.shared.talk ? 0 : this.idle + dt;
+    if (this.idle > 45) { this.idle = -300; this.say('IDLE ' + JSON.stringify({ obj: w.shared.objectives, z: w.zombies.filter((z) => z.alive).slice(0, 12).map((z) => [z.type, z.state, !!z.dormant, ...z.pos.toArray().map((v) => +v.toFixed(1))]), civ: w.survivors.filter((q) => q.civil).map((q) => [q.name, q.route.length, ...q.pos.toArray().map((v) => +v.toFixed(1))]) })); }
     // stuck?
     if (ml > 0.1 && !t) {
       if (Math.hypot(p.pos.x - this.lastPos.x, p.pos.z - this.lastPos.z) > 1) { this.lastPos = { x: p.pos.x, z: p.pos.z, t: s.time }; }

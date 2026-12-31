@@ -1606,7 +1606,8 @@ export class World {
     if (!s.alive || s.downed || s.civil || (s.dodging && !quiet) || amount <= 0) return;
     if (s.kind === 'npc') amount *= 0.55; // the squad should be company, not a burden
     else if (this.mode === 'campaign') this.director.hurt(amount);
-    s.healT = -1;
+    // a real blow knocks the bandage out of your hand, a scratch sets you back a little, standing in acid does neither
+    if (s.healT >= 0 && !quiet) s.healT = amount >= 9 ? -1 : Math.max(0, s.healT - 0.25);
     s.health -= amount;
     s.sinceDamage = 0;
     if (!quiet) s.anim.hitT = 0;
