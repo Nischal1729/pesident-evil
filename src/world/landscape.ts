@@ -33,9 +33,9 @@ export const MAROON_LEAF = new THREE.Color(1.8, 0.42, 0.45);
  * Shrub clump (instanced): cycad / fern / dracaena fronds, or (about a third, by position hash) a rounded leafy
  * shrub, so planted beds read as mixed planting. `tint` multiplies the leaf colour (e.g. PURPLE_HEART).
  */
-export function cycad(kit: WorldKit, x: number, y: number, z: number, scale = 1, tint?: THREE.Color): void {
+export function cycad(kit: WorldKit, x: number, y: number, z: number, scale = 1, tint?: THREE.Color, fronds = false): void {
   const h = hash2(x * 11, z * 5);
-  const leafy = hash2(x * 5.3 + 1, z * 3.1) < 0.35;
+  const leafy = !fronds && hash2(x * 5.3 + 1, z * 3.1) < 0.35;
   const s = leafy
     ? kit.instSet('shrubLeafy', () => ({ geo: leafyShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }))
     : kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
