@@ -109,7 +109,7 @@ export function buildAdmissionHall(kit: WorldKit): void {
   // ---------------------------------------------------------------- signs mesh, far stand-in, LOD
   {
     const m = new THREE.Mesh(sb.toGeometry(), new THREE.MeshStandardMaterial({ map: sign.tex, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    m.name = 'adm:signs'; m.matrixAutoUpdate = false; m.updateMatrix();
+    m.name = 'adm:signs'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix();
     k.extras.push(m);
   }
   const far = new THREE.Group();

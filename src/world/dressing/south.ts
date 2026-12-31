@@ -1,3 +1,4 @@
+import { labPCs } from '../gjb/parking';
 import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2;
@@ -20,6 +21,10 @@ export function parking(s: Stage): void {
   // ground deck
   const r = 3.215;
   s.belongings(125, -92, 3, 5, r); s.scatter(['helmet', 'backpack', 'slippers', 'cans', 'papers_a'], 125, -72, 9, 9, { y: r }); s.trail([[121.2, -90.2], [124.6, -88.4], [125.8, -82.4]], 0.7, r); s.body('blanket', 125.6, -80.8, 0.2, r);
+  // the labs: a PC at every seat, two still alight, steel racks, lockers and a cupboard along the PIL's west wall
+  labPCs().forEach(([x, z, w, dy], i) => s.put(i === 3 || i === 17 ? 'pc_on' : 'pc', x, z, w + s.span(-0.06, 0.06), { y: dy, solid: false, force: true, shadow: false }));
+  ['rack_loaded', 'rack_loaded', 'lockers', 'lockers', 'rack', 'rack_loaded', 'almirah', 'rack_loaded', 'rack', 'rack_loaded', 'lockers', 'almirah', 'rack_loaded'].forEach((n, i) => s.put(n, 120.52, -47.1 + i * 1.22, H, { y: r, solid: false, force: true }));
+  s.put('laptop', 125.9, -48.2, 0.25, { y: 4.11 }); s.put('toolbox', 126.35, -48.35, 0.3, { y: 4.11 }); s.put('cable', 125.42, -48.3, 1.4, { y: 4.11 }); s.put('cardbox', 123.8, -48.35, 0.2, { y: 4.11 });
   s.papers(131, -46, 1.4, 3, r); s.belongings(131, -44.4, 1.2, 3, r); s.papers(125, -39, 2.6, 4, r + 0.01); s.put('cable', 127.0, -41.4, 1, { y: r + 0.01 });
 }
 

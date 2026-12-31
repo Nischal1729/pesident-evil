@@ -360,51 +360,61 @@ function buildLabs(kit: WorldKit): void {
   // inner linings over the corten screen (PIL) and the back wall (Robotics)
   g.box('white', X0 + 0.14, (ROAD + ceil) / 2, (L.z0 + Z1) / 2, 0.04, wallH, Z1 - L.z0, 0, cream, 0.5);
   g.box('white', X1 - 0.02, (ROAD + ceil) / 2, (L.huaZ0 + Z1) / 2, 0.04, wallH, Z1 - L.huaZ0, 0, white, 0.5);
+  g.box('white', (X0 + X1) / 2, (ROAD + ceil) / 2, Z1 - 0.02, X1 - X0, wallH, 0.04, 0, cream, 0.5);
+  for (let x = X0 + 1.2; x < X1 - 1.4; x += 2.1) { // the windows from inside, their roller blinds down
+    if (Math.abs(x + 0.8 - L.xMid) < 0.9) continue;
+    g.box('metal', x + 0.8, ROAD + 1.6, Z1 - 0.05, 1.7, 1.6, 0.04, 0, frame); g.box('white', x + 0.8, ROAD + 1.64, Z1 - 0.08, 1.54, 1.4, 0.02, 0, col('#d9d6cb')); g.box('metal', x + 0.8, ROAD + 0.95, Z1 - 0.09, 1.54, 0.03, 0.04, 0, col('#9aa0a6'));
+  }
 
-  // PES Innovation Lab: two rows of black desks with desktop PCs and dual monitors and orange chairs, a drone build on
-  // a workbench by the north wall, a component rack along the screen, whiteboard + project posters
-  const black = col('#1e1f21'), dark = col('#1c1f22'), tower = col('#2a2c30');
+  // PES Innovation Lab: two rows of black desks with a low partition down the middle, sockets on the skirt, dual monitors
+  // (the PCs with their towers: dressing/south.ts) and orange chairs; a drone build on a workbench by the north wall
+  const black = col('#1e1f21'), dark = col('#1c1f22'), socket = col('#e4e2da');
   const deskRow = (bz: number, bw: number) => {
-    const bx0 = X0 + 2.4, bx1 = L.xMid - 2.2; // ≥ 1.5 m aisles at both ends (1 m nav grid, radius 0.38)
-    g.box('wood', (bx0 + bx1) / 2, ROAD + 0.75, bz, bx1 - bx0, 0.04, bw, 0, black);
-    g.box('metal', (bx0 + bx1) / 2, ROAD + 0.37, bz, bx1 - bx0 - 0.2, 0.72, 0.05, 0, col('#3a3c40'));
+    const bx0 = X0 + 2.4, bx1 = L.xMid - 2.2, xm = (bx0 + bx1) / 2, w = bx1 - bx0; // ≥ 1.5 m aisles at both ends (1 m nav grid, radius 0.38)
+    g.box('wood', xm, ROAD + 0.75, bz, w, 0.04, bw, 0, black);
+    g.box('wood', xm, ROAD + 0.6, bz, w + 0.04, 1.2, 0.05, 0, black);
+    for (const x of [bx0 + 0.02, xm, bx1 - 0.02]) g.box('wood', x, ROAD + 0.37, bz, 0.04, 0.72, bw - 0.12, 0, black);
     c.addPolygon(rect(bx0, bz - bw / 2, bx1, bz + bw / 2), 0.8, 'wood', 'prop', ROAD);
-    for (let x = bx0 + 0.65; x < bx1 - 0.4; x += 1.3) for (const sd of [-1, 1]) {
-      const fz = bz + sd * (bw / 2 - 0.3); // monitors along the desk's centre, users either side
-      for (const o of [-0.26, 0.26]) g.box('dark', x + o, ROAD + 0.98, fz - sd * 0.12, 0.48, 0.3, 0.03, 0, dark);
-      g.box('metal', x + 0.55, ROAD + 0.98, fz - sd * 0.05, 0.18, 0.42, 0.4, 0, tower);
+    for (const x of labSeats(bx0, bx1, 1.3)) for (const sd of [-1, 1]) {
+      const mx = x - sd * 0.54, mz = bz + sd * 0.2, a = sd * 0.16; // the second monitor, on its foot
+      g.box('dark', mx, ROAD + 1.07, mz, 0.48, 0.3, 0.03, a, dark); g.box('dark', mx, ROAD + 0.87, mz - sd * 0.02, 0.05, 0.2, 0.03, a, dark); g.box('dark', mx, ROAD + 0.78, mz, 0.24, 0.015, 0.17, a, dark);
+      g.box('dark', x, ROAD + 0.62, bz + sd * 0.2, 1.24, 0.22, 0.02, 0, black);
+      for (const o of [-0.3, 0.3]) { g.box('white', x + o, ROAD + 0.62, bz + sd * 0.216, 0.2, 0.09, 0.014, 0, socket); for (const q of [-0.045, 0.045]) g.box('dark', x + o + q, ROAD + 0.62, bz + sd * 0.224, 0.03, 0.03, 0.004, 0, dark); }
       chairAt('chair_orange', x, ROAD + 0.012, bz + sd * (bw / 2 + 0.5), sd > 0 ? Math.PI : 0, 0.7);
     }
   };
   deskRow(L.z0 + 7.0, 1.4);
   deskRow(L.z0 + 12.0, 1.4);
-  // drone workbench by the north wall
-  const dbx = (X0 + L.xMid) / 2 + 0.6, dbz = L.z0 + 1.2;
+  // drone workbench by the north wall: the six-armed frame half built, its battery and wires beside it
+  const dbx = (X0 + L.xMid) / 2 + 0.6, dbz = L.z0 + 1.2, dy = ROAD + 0.905;
   g.box('wood', dbx, ROAD + 0.88, dbz, 3.2, 0.05, 0.9, 0, black);
-  g.box('metal', dbx, ROAD + 0.43, dbz, 3.0, 0.82, 0.8, 0, col('#3a3c40'));
+  g.box('wood', dbx, ROAD + 0.43, dbz - 0.1, 3.1, 0.82, 0.04, 0, black);
+  for (const o of [-1.56, 0, 1.56]) g.box('wood', dbx + o, ROAD + 0.43, dbz, 0.04, 0.86, 0.84, 0, black);
+  for (const o of [-1.0, 0.5]) { g.box('white', dbx + o, ROAD + 0.74, dbz + 0.0, 0.26, 0.1, 0.014, 0, socket); for (const q of [-0.06, 0.06]) g.box('dark', dbx + o + q, ROAD + 0.74, dbz + 0.009, 0.035, 0.035, 0.004, 0, dark); }
   c.addPolygon(rect(dbx - 1.6, dbz - 0.45, dbx + 1.6, dbz + 0.45), 0.92, 'wood', 'prop', ROAD);
-  g.box('metal', dbx - 0.4, ROAD + 0.98, dbz, 0.3, 0.12, 0.3, 0, col('#d9d9d6')); // drone body
-  for (const [ox, oz] of [[-0.62, -0.22], [-0.18, -0.22], [-0.62, 0.22], [-0.18, 0.22]]) {
-    g.box('dark', dbx + ox, ROAD + 1.0, dbz + oz, 0.34, 0.01, 0.04, 0.3, dark); // rotors
+  const qx = dbx - 0.45, B = g.b('dark'), alu = col('#c9ccce');
+  g.box('metal', qx, dy + 0.13, dbz, 0.17, 0.012, 0.17, 0.2, alu); g.box('metal', qx, dy + 0.175, dbz, 0.15, 0.012, 0.15, 0.2, alu); g.box('paint', qx, dy + 0.15, dbz, 0.11, 0.035, 0.07, 0.2, col('#2c6b3f')); // plates and flight controller
+  for (let k = 0; k < 6; k++) {
+    const a = 0.2 + (k * Math.PI) / 3, ex = qx + Math.cos(a) * 0.31, ez = dbz + Math.sin(a) * 0.31, u = a * 1.7 + 0.4;
+    B.beam([qx + Math.cos(a) * 0.07, dy + 0.135, dbz + Math.sin(a) * 0.07], [ex, dy + 0.135, ez], 0.022, 0.016, dark);
+    B.beam([ex, dy + 0.12, ez], [ex, dy + 0.18, ez], 0.036, 0.036, col('#3a3d42'));
+    if (k !== 4) B.beam([ex - Math.cos(u) * 0.12, dy + 0.186, ez - Math.sin(u) * 0.12], [ex + Math.cos(u) * 0.12, dy + 0.19, ez + Math.sin(u) * 0.12], 0.024, 0.005, col(k % 3 ? '#dfe1e0' : '#17191b'));
+    if (k % 2 === 0) B.beam([qx + Math.cos(a) * 0.12, dy + 0.13, dbz + Math.sin(a) * 0.12], [qx + Math.cos(a) * 0.2, dy, dbz + Math.sin(a) * 0.2], 0.012, 0.012, dark);
   }
-  g.box('dark', dbx + 0.9, ROAD + 1.12, dbz, 0.55, 0.36, 0.04, 0, dark); // laptop screen
-  // component rack along the screen
-  for (let z = L.z0 + 2.6; z < Z1 - 1.5; z += 2.2) {
-    g.box('metal', X0 + 0.55, ROAD + 1.0, z, 0.6, 2.0, 2.0, 0, col('#5b6168'));
-    for (let k = 0; k < 4; k++) g.box('plaster', X0 + 0.62, ROAD + 0.35 + k * 0.45, z, 0.5, 0.04, 1.9, 0, col('#d9dde0'));
-  }
+  for (let k = 0; k < 10; k++) { const a = (k / 10) * 6.283, b = ((k + 1) / 10) * 6.283, zf = dbz + 0.2; g.b('paint').beam([qx + 0.02 + Math.cos(a) * 0.075, dy + 0.085 + Math.sin(a) * 0.075, zf], [qx + 0.02 + Math.cos(b) * 0.075, dy + 0.085 + Math.sin(b) * 0.075, zf], 0.03, 0.014, col('#3fae4c')); } // the green guard ring
+  g.box('paint', qx + 0.52, dy + 0.02, dbz + 0.12, 0.14, 0.04, 0.05, 0.5, col('#2b57a5')); g.box('paint', qx + 0.5, dy + 0.01, dbz - 0.16, 0.09, 0.02, 0.06, -0.3, col('#b5382c'));
+  // (steel racks, lockers and a cupboard along the screen: dressing/south.ts)
   c.addPolygon(rect(X0 + 0.2, L.z0 + 1.6, X0 + 0.9, Z1 - 0.4), 2.0, 'metal', 'shelf', ROAD);
-  // whiteboard + project posters on the PIL's east (lobby) wall, south of its door
-  g.box('plaster', L.xMid - 0.13, ROAD + 1.45, L.z0 + 7.5, 0.03, 1.2, 3.2, 0, col('#fbfbf8'));
-  g.box('metal', L.xMid - 0.17, ROAD + 0.83, L.z0 + 7.5, 0.08, 0.04, 3.2, 0, col('#9aa0a6'));
-  for (let k = 0; k < 4; k++) g.box('paint', L.xMid - 0.13, ROAD + 1.6, L.z0 + 10.6 + k * 0.7, 0.02, 0.78, 0.55, 0, col(['#f2b233', '#e5484d', '#3fa7d6', '#6cc070'][k]));
+  // whiteboard + project posters on the PIL's east (lobby) wall, south of its door (what is on them: labSigns)
+  const frameBox = (x: number, y: number, z: number, h: number, w: number, tone: THREE.Color) => { for (const d of [-1, 1]) { g.box('metal', x, y + (d * h) / 2, z, 0.035, 0.03, w + 0.03, 0, tone); g.box('metal', x, y, z + (d * w) / 2, 0.035, h + 0.03, 0.03, 0, tone); } };
+  g.box('metal', L.xMid - 0.16, ROAD + 0.83, L.z0 + 7.5, 0.09, 0.03, 3.2, 0, col('#9aa0a6')); frameBox(L.xMid - 0.115, ROAD + 1.45, L.z0 + 7.5, 1.2, 3.2, col('#9aa0a6'));
 
   // lobby: a bench and a notice board on its stairwell wall
   const lbx = L.lobbyX1 - 0.45, lbz = (ST.zLand + L.huaZ0) / 2;
   g.box('wood', lbx, ROAD + 0.42, lbz, 0.45, 0.06, 2.4, 0, col('#8a6a48'));
   g.box('metal', lbx, ROAD + 0.2, lbz, 0.35, 0.4, 2.2, 0, dark);
   c.addPolygon(rect(lbx - 0.25, lbz - 1.2, lbx + 0.25, lbz + 1.2), 0.46, 'wood', 'prop', ROAD);
-  g.box('wood', L.lobbyX1 - 0.13, ROAD + 1.55, lbz, 0.03, 0.9, 1.6, 0, col('#9c7a52'));
+  frameBox(L.lobbyX1 - 0.115, ROAD + 1.55, lbz, 0.9, 1.6, col('#6b4a30'));
 
   // Robotics innovation lab: rows of desks with PCs facing a teal accent wall and a screen on the back wall
   const accent = col('#0f7f8a');
@@ -414,13 +424,12 @@ function buildLabs(kit: WorldKit): void {
     g.box('wood', (dx0 + dx1) / 2, ROAD + 0.74, dz, dx1 - dx0, 0.04, 0.75, 0, col('#e9e6df'));
     g.box('metal', (dx0 + dx1) / 2, ROAD + 0.37, dz, dx1 - dx0 - 0.2, 0.7, 0.05, 0, col('#80868b'));
     c.addPolygon(rect(dx0, dz - 0.38, dx1, dz + 0.38), 0.78, 'wood', 'prop', ROAD);
-    for (let x = dx0 + 0.6; x < dx1 - 0.3; x += 1.15) {
-      g.box('dark', x, ROAD + 0.98, dz - 0.18, 0.5, 0.32, 0.03, 0, dark);
+    for (const x of labSeats(dx0, dx1, 1.15)) { // (a PC at every seat: dressing/south.ts)
       chairAt('chair', x, ROAD + 0.012, dz + 0.7, Math.PI, 0.7);
     }
   }
   g.box('paint', X1 - 0.06, ROAD + 1.4, (L.huaZ0 + Z1) / 2, 0.02, 2.8, Z1 - L.huaZ0 - 0.4, 0, accent); // clear of the lining (X1 − 0.04)
-  g.box('dark', X1 - 0.09, ROAD + 1.55, (L.huaZ0 + Z1) / 2, 0.03, 1.1, 2.0, 0, dark);
+  g.box('dark', X1 - 0.1, ROAD + 1.55, (L.huaZ0 + Z1) / 2, 0.05, 1.18, 2.08, 0, dark);
 
   const lod = g.build('interior:parking_labs', [(X0 + X1) / 2, (L.z0 + Z1) / 2], LAB_CULL);
   // lab signs (a small canvas texture): over the PIL door in the lobby and over the Robotics door
@@ -428,10 +437,24 @@ function buildLabs(kit: WorldKit): void {
   near.add(labSigns());
 }
 
-/** Two sign boards on one small canvas texture, parented to the culled interior group (whose meshes use world coordinates). */
+/** Seats along a desk from x0 to x1. */
+function labSeats(x0: number, x1: number, step: number): number[] {
+  const out: number[] = [];
+  for (let x = x0 + (step === 1.3 ? 0.75 : 0.6); x < x1 - 0.3; x += step) out.push(x);
+  return out;
+}
+/** The labs' PCs [x, z, yaw, desk height] for the set dressing: PIL desks from both sides, Robotics rows facing the screen wall. */
+export function labPCs(): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [];
+  for (const o of [7, 12]) for (const x of labSeats(X0 + 2.4, L.xMid - 2.2, 1.3)) for (const sd of [-1, 1]) out.push([x, L.z0 + o + sd * 0.24, sd > 0 ? 0 : Math.PI, ROAD + 0.77]);
+  for (let r = 0; r < 4; r++) for (const x of labSeats(L.xMid + 1.7, X1 - 1.6, 1.15)) out.push([x, L.huaZ0 + 2.2 + r * 2.2 - 0.1, 0, ROAD + 0.76]);
+  return out;
+}
+
+/** The labs' signs, whiteboard, posters, notice board and screen on one canvas texture, parented to the culled interior group (whose meshes use world coordinates). */
 function labSigns(): THREE.Mesh {
   const cv = document.createElement('canvas');
-  cv.width = 512; cv.height = 256;
+  cv.width = 1024; cv.height = 896;
   const x = cv.getContext('2d')!;
   // top half: PES Innovation Lab (navy with an orange mark); bottom half: Robotics (white with a teal robot)
   x.fillStyle = '#12284b'; x.fillRect(0, 0, 512, 128);
@@ -448,30 +471,81 @@ function labSigns(): THREE.Mesh {
   x.fillStyle = '#0f7f8a'; x.fillRect(40, 172, 60, 48); x.fillRect(67, 154, 6, 18); x.beginPath(); x.arc(70, 152, 7, 0, 7); x.fill(); x.fillRect(32, 188, 6, 18); x.fillRect(102, 188, 6, 18);
   x.fillStyle = '#ffffff'; for (const ex of [56, 84]) { x.beginPath(); x.arc(ex, 190, 7, 0, 7); x.fill(); } x.fillRect(54, 206, 32, 5);
   x.fillStyle = '#1b1b1b'; fit('ROBOTICS INNOVATION LAB', 112, 194, 40);
+  labBoards(x);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   const geo = new THREE.BufferGeometry();
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  const quad = (p: [number, number, number][], v0: number, v1: number) => {
+  const quad = (p: [number, number, number][], [u, v, w, h]: [number, number, number, number]) => { // the sheet's rectangle in pixels
     const b = pos.length / 3;
     for (const q of p) pos.push(q[0], q[1], q[2]);
-    uv.push(0, v0, 1, v0, 1, v1, 0, v1); // CanvasTexture flips Y: v0 (bottom of the band) at the bottom edge
+    const a = u / cv.width, e = (u + w) / cv.width, t = 1 - v / cv.height, o = 1 - (v + h) / cv.height; uv.push(a, o, e, o, e, t, a, t);
     idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   };
   // between the door lintels (ROAD + 2.2) and the false ceilings (ceil − 0.25 = ROAD + 2.6); 4:1 like the canvas bands
   const y0 = ROAD + 2.23, y1 = ROAD + 2.55, hw = 0.64;
   // PIL sign on the lobby face of the dividing wall, above the PIL door (facing +x)
   const pz = (PIL_DOOR[0] + PIL_DOOR[1]) / 2, sx = L.xMid + 0.11;
-  quad([[sx, y0, pz + hw], [sx, y0, pz - hw], [sx, y1, pz - hw], [sx, y1, pz + hw]], 0.5, 1);
+  quad([[sx, y0, pz + hw], [sx, y0, pz - hw], [sx, y1, pz - hw], [sx, y1, pz + hw]], [0, 0, 512, 128]);
   // Robotics sign on the lobby face of the lobby's south wall, above the Robotics door (facing −z)
   const hx = (ROBOTICS_DOOR[0] + ROBOTICS_DOOR[1]) / 2, sz = L.huaZ0 - 0.11;
-  quad([[hx + hw, y0, sz], [hx - hw, y0, sz], [hx - hw, y1, sz], [hx + hw, y1, sz]], 0, 0.5);
+  quad([[hx + hw, y0, sz], [hx - hw, y0, sz], [hx - hw, y1, sz], [hx + hw, y1, sz]], [0, 128, 512, 128]);
+  // facing west: the whiteboard and four posters in the PIL, the lobby's notice board, the Robotics lab's screen
+  const west = (bx: number, y: number, z: number, h: number, w: number, px: [number, number, number, number]) => quad([[bx, y - h / 2, z - w / 2], [bx, y - h / 2, z + w / 2], [bx, y + h / 2, z + w / 2], [bx, y + h / 2, z - w / 2]], px);
+  west(L.xMid - 0.11, ROAD + 1.45, L.z0 + 7.5, 1.2, 3.2, [0, 256, 1024, 384]);
+  for (let k = 0; k < 4; k++) west(L.xMid - 0.108, ROAD + 1.6 + (k % 2 ? 0.03 : 0), L.z0 + 10.6 + k * 0.7, 0.78, 0.55, [480 + k * 136, 640, 135, 191]);
+  west(L.lobbyX1 - 0.11, ROAD + 1.55, (ST.zLand + L.huaZ0) / 2, 0.9, 1.6, [512, 0, 455, 256]);
+  west(X1 - 0.128, ROAD + 1.55, (L.huaZ0 + Z1) / 2, 1.1, 2.0, [0, 640, 465, 256]);
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
-  m.name = 'parking:lab_signs';
+  m.name = 'parking:lab_signs'; m.receiveShadow = true;
   return m;
+}
+
+/** Whiteboard (1024 × 384 at y 256), notice board (455 × 256 at 512, 0), screen (465 × 256 at 0, 640), posters (135 × 191 from 480, 640). */
+function labBoards(x: CanvasRenderingContext2D): void {
+  const text = (t: string, px: number, py: number, font: string, c: string, a = 0) => { x.save(); x.translate(px, py); x.rotate(a); x.font = font; x.fillStyle = c; x.fillText(t, 0, 0); x.restore(); };
+  const line = (c: string, w: number, ...pts: number[]) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); for (let i = 0; i < pts.length; i += 2) x.lineTo(pts[i], pts[i + 1]); x.stroke(); };
+  x.lineJoin = x.lineCap = 'round'; x.textAlign = 'left'; x.textBaseline = 'middle';
+  const hand = (n: number) => `${n}px "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive`, BLUE = '#2747a0', RED = '#b8332c', GREEN = '#2f7a43', INK = '#25282c';
+  // the whiteboard: the hexacopter's wiring, a flight-time sum, a list of jobs
+  x.fillStyle = '#eef0ee'; x.fillRect(0, 256, 1024, 384);
+  x.globalAlpha = 0.1; for (let i = 0; i < 26; i++) line('#5a6b86', 10 + hash2(i, 1) * 16, hash2(i, 2) * 1024, 270 + hash2(i, 3) * 350, hash2(i, 2) * 1024 + 60 + hash2(i, 5) * 120, 270 + hash2(i, 3) * 350 + (hash2(i, 6) - 0.5) * 40); x.globalAlpha = 1;
+  text('HEXA v3', 40, 292, hand(38), BLUE); line(BLUE, 3, 38, 314, 196, 311);
+  const cx = 210, cy = 470;
+  for (let k = 0; k < 6; k++) { const a = 0.52 + (k * Math.PI) / 3, ex = cx + Math.cos(a) * 118, ey = cy + Math.sin(a) * 104; line(INK, 4, cx + Math.cos(a) * 34, cy + Math.sin(a) * 30, ex, ey); x.strokeStyle = k === 4 ? RED : INK; x.lineWidth = 3; x.beginPath(); x.ellipse(ex, ey, 34, 30, 0, 0, 7); x.stroke(); text(k === 4 ? 'M5 ?!' : `M${k + 1}`, ex - 15, ey, hand(20), k === 4 ? RED : INK); }
+  x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(cx - 34, cy - 24, 68, 48); text('FC', cx - 16, cy + 1, hand(26), GREEN);
+  text('11.1 V · 5200 mAh', 410, 300, hand(26), INK); text('22 A at hover', 410, 338, hand(26), INK); text('→ 14 min', 410, 380, hand(34), BLUE); line(BLUE, 3, 410, 402, 566, 399);
+  text('minus payload 400 g', 410, 432, hand(22), INK); text('→ 9 min (!)', 410, 466, hand(30), RED);
+  line(INK, 3, 420, 600, 420, 500); line(INK, 3, 420, 600, 610, 600); line(GREEN, 4, 424, 512, 460, 518, 500, 532, 540, 556, 580, 592); text('t', 616, 602, hand(20), INK); text('V', 404, 498, hand(20), INK);
+  text('TO DO', 700, 292, hand(32), RED); ['solder ESC 5', 'GPS mast', 'props: buy 6 more', 'demo video', 'return soldering iron!!'].forEach((t, i) => { x.strokeStyle = INK; x.lineWidth = 2.5; x.strokeRect(702, 326 + i * 40, 18, 18); if (i === 1 || i === 3) line(GREEN, 4, 704, 334 + i * 40, 711, 343 + i * 40, 726, 320 + i * 40); text(t, 734, 336 + i * 40, hand(25), INK); });
+  text('DO NOT RUB', 760, 582, hand(38), RED, -0.05); line(RED, 3, 752, 610, 990, 598); line(RED, 3, 752, 616, 990, 604);
+  // the notice board: cork with papers pinned on it
+  x.fillStyle = '#a37a4c'; x.fillRect(512, 0, 455, 256);
+  for (let i = 0; i < 700; i++) { x.fillStyle = i % 2 ? 'rgba(70,42,20,0.35)' : 'rgba(214,176,124,0.4)'; x.fillRect(512 + hash2(i, 11) * 453, hash2(i, 12) * 254, 2, 2); }
+  const paper = (px: number, py: number, w: number, h: number, bg: string, head: string, a: number, hc = INK) => {
+    x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = 'rgba(30,18,8,0.35)'; x.fillRect(3, 4, w, h); x.fillStyle = bg; x.fillRect(0, 0, w, h);
+    text(head, 8, 16, 'bold 14px sans-serif', hc); x.fillStyle = 'rgba(40,42,46,0.6)'; for (let i = 0; i * 9 + 34 < h - 8; i++) x.fillRect(8, 30 + i * 9, (w - 18) * (0.55 + hash2(i + px, py) * 0.45), 2.5);
+    x.fillStyle = '#c23a30'; x.beginPath(); x.arc(w / 2, 5, 4, 0, 7); x.fill(); x.restore();
+  };
+  paper(532, 20, 112, 148, '#f3f1e8', 'LAB TIMINGS', -0.02); paper(660, 14, 124, 92, '#f7e58e', 'LOST: PEN DRIVE', 0.03); paper(664, 122, 112, 118, '#f3f1e8', 'KEY REGISTER', -0.03);
+  paper(800, 18, 146, 104, '#dfeaf3', 'WORKSHOP: ROS 2', 0.015, BLUE); paper(812, 138, 124, 100, '#f3f1e8', 'NO FOOD INSIDE', 0.035, RED); paper(546, 180, 96, 62, '#f2c9c4', 'TEAM NEEDED', 0.04);
+  // the big screen: nothing is sent to it any more
+  x.fillStyle = '#0b0d10'; x.fillRect(0, 640, 465, 256); text('NO SIGNAL', 178, 770, 'bold 20px sans-serif', '#5d6a78');
+  // four posters
+  const heads: [string, string, string, string][] = [['#e9a92c', '#20242b', '36 HOURS', 'HACKATHON'], ['#c8413d', '#f6efe6', 'SEE LIKE', 'A MACHINE'], ['#2f86b3', '#f3f6f7', 'SENSORS', 'EVERYWHERE'], ['#4d9a57', '#f3f6ee', 'ROADSHOW', 'OPEN DAY']];
+  heads.forEach(([bg, fg, a, b], k) => {
+    const px = 480 + k * 136, py = 640; x.fillStyle = bg; x.fillRect(px, py, 135, 191);
+    text(a, px + 10, py + 24, 'bold 20px sans-serif', fg); text(b, px + 10, py + 46, 'bold 17px sans-serif', fg);
+    x.save(); x.beginPath(); x.rect(px, py, 135, 191); x.clip(); x.strokeStyle = x.fillStyle = fg; x.lineWidth = 4;
+    if (k === 0) { x.beginPath(); x.arc(px + 68, py + 112, 38, 0, 7); x.stroke(); line(fg, 5, px + 68, py + 112, px + 68, py + 84); line(fg, 5, px + 68, py + 112, px + 88, py + 122); }
+    if (k === 1) { x.beginPath(); x.ellipse(px + 68, py + 112, 48, 26, 0, 0, 7); x.stroke(); x.beginPath(); x.arc(px + 68, py + 112, 15, 0, 7); x.fill(); for (const [u, v] of [[14, 74], [121, 74], [14, 150], [121, 150]]) { const du = u < 60 ? 16 : -16, dv = v < 100 ? 16 : -16; line(fg, 3, px + u + du, py + v, px + u, py + v, px + u, py + v + dv); } }
+    if (k === 2) { const q = [[30, 86], [104, 80], [68, 112], [26, 142], [108, 140]]; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) if (i === 2 || j === 2) line(fg, 2, px + q[i][0], py + q[i][1], px + q[j][0], py + q[j][1]); for (const [u, v] of q) { x.beginPath(); x.arc(px + u, py + v, u === 68 ? 11 : 7, 0, 7); x.fill(); } }
+    if (k === 3) { x.fillRect(px + 40, py + 82, 56, 44); x.fillRect(px + 65, py + 68, 6, 14); x.fillStyle = bg; x.fillRect(px + 51, py + 96, 10, 10); x.fillRect(px + 75, py + 96, 10, 10); x.fillStyle = fg; x.fillRect(px + 48, py + 132, 40, 18); }
+    x.fillStyle = fg; x.globalAlpha = 0.8; x.fillRect(px + 10, py + 164, 92, 3); x.fillRect(px + 10, py + 172, 70, 3); x.globalAlpha = 1; x.restore();
+  });
 }

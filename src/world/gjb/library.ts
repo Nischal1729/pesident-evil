@@ -100,8 +100,8 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
 
   openStorey(kit);
   roof(kit);
-  // the block is hollow: a core keeps the sun from shining in through the open grilles and out into the court
-  for (const [x0, z0, x1, z1] of [[-58, -96.5, 11.5, -51.5], [-55, -51.5, -44.5, -18.5]]) kit.box('dark', (x0 + x1) / 2, 18.7, (z0 + z1) / 2, x1 - x0, 30.6, z1 - z0, 0, col('#1b1b1c'));
+  // the block is hollow (its rear wall runs askew): a core keeps the sun from shining in through the open grilles and out into the court
+  for (const [x0, z0, x1, z1] of [[-57.3, -96.5, 11.5, -51.5], [-55, -51.5, -44.5, -18.5]]) kit.box('dark', (x0 + x1) / 2, 18.7, (z0 + z1) / 2, x1 - x0, 30.6, z1 - z0, 0, col('#1b1b1c'));
   collision(kit);
 }
 
