@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GATES, GJB_AC, orrPoint, SPAWN_ZONES } from '../../world/layout';
 import { terrainY } from '../../world/terrain';
 import type { Survivor, Zombie, ZombieType } from '../actors';
+import { wake } from '../enemies';
 import type { Area } from '../director';
 import { PERK_IDS, slotDef } from '../progress';
 import type { Objective, V3 } from '../shared';
@@ -55,10 +56,15 @@ function fromRoad(w: World, type: ZombieType): Zombie | null {
 /** A counted attack on the gate: the objective shows how many are left; it moves on with `leave` stragglers alive. */
 function* gateWave(c: Ctx, o: Objective, total: number, every: number, types: Partial<Record<ZombieType, number>>, leave = 0): Gen {
   const w = c.w, mine = new Set<Zombie>();
-  let sent = 0, killed = 0;
+  let sent = 0, killed = 0, strays = 0, last = w.time;
   while (sent < total || mine.size > leave) {
     if (sent < total && mine.size < 26) { const z = fromRoad(w, w.director.pick(types)); if (z) { z.siege = true; mine.add(z); sent++; } }
-    for (const z of mine) if (!z.alive || !w.zombies.includes(z)) { mine.delete(z); killed++; }
+    for (const z of mine) if (!z.alive || !w.zombies.includes(z)) { mine.delete(z); killed++; last = w.time; }
+    // one that found no way and gave up would hold up the wave for ever: it picks the scent up again, or another comes in its place
+    for (const z of mine) if (z.dormant ? !z.lured && z.wakeT <= 0 : sent >= total && w.time - last > 40) {
+      if (strays < 12 && !c.near([z.pos.x, z.pos.y, z.pos.z], 24, 9)) { strays++; last = w.time; mine.delete(z); w.zombies.splice(w.zombies.indexOf(z), 1); sent--; }
+      else if (z.dormant) wake(w, z, 0.5 + w.rand());
+    }
     c.update(o, { count: [killed, total] });
     yield every * (0.6 + w.rand() * 0.8);
     if (sent >= total) yield 0.4;
