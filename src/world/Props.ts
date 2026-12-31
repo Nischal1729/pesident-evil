@@ -9,7 +9,7 @@ import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
 import { liftY } from './terrain';
 import { isGlass, UNDER, underOf, underShade, underShadeMaterial, vehicleGlass } from './vehicleParts';
-import { CARS, clearHot, hotKey } from './hot';
+import { AUTOS, CARS, clearHot, hotKey } from './hot';
 import { grenadeAssets } from '../render/Grenades';
 
 import { dressCampus } from './dressing/dress';
@@ -913,6 +913,7 @@ class Dresser {
     this.sets.set(setName, list);
     const P: Placed = { x, z, yaw, cx, cz, w: f.w, l: f.l, h: f.h + (o.y ?? 0), y };
     const sol = o.solid;
+    if (name === 'auto' && !o.roll) AUTOS.push({ x: cx, y: liftY(cx, cz) + y + 1, z: cz });
     if (sol && (name === 'car' || name === 'car_open') && !o.pitch && !o.roll) CARS.push({ key: hotKey(x, z), x: cx, z: cz, y: liftY(cx, cz) + y, yaw, hw: f.w / 2, hl: f.l / 2, h: f.h });
     if (sol) {
       const h = sol.h ?? P.h;

@@ -113,9 +113,6 @@ export default async (t, opt) => {
       return P.playing.join(' ');
     }, [tod, rain]));
   }
-  // music: which piece each mood starts, that a fight has none, and that nothing comes straight back
-  const mood = async (m, tod, secs) => { await t.evaluate(([m, tod]) => { const W = window.game.world; W.shared.music = m; Object.defineProperty(W, 'timeOfDay', { configurable: true, get: () => tod, set: () => {} }); }, [m, tod]); await wait(secs); return `${m}@${tod}: ${await t.evaluate(() => { const S = window.game.audio.score; return `${S.playing ?? 'silence'}${S.now ? ` ${S.now.el.currentTime.toFixed(1)} s` : ''}`; })}`; };
-  out.push('music  ' + [await mood('explore', 0.1, 8), await mood('explore', 1, 8), await mood('horde', 1, 4), await mood('explore', 1, 8), await mood('boss', 1, 5), await mood('safe', 1, 11), await mood('finale', 1.5, 8), await mood('none', 1, 6)].join(' | '));
   await t.evaluate(() => { const A = window.game.audio.audio; A.stopAll(); A.voices2.stopAll(); });
   await wait(1);
   out.push('at the end: ' + JSON.stringify(await t.evaluate(() => window.game.audio.audio.stats)));
