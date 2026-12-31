@@ -54,6 +54,7 @@ export class Sky {
   private readonly pmrem: THREE.PMREMGenerator;
   private envRT: THREE.WebGLRenderTarget | null = null;
   private envKey = -9;
+  private envLum = 0;
   private readonly envGround = new THREE.MeshBasicMaterial({ color: 0x3a3028, fog: false });
   private readonly envCity = new THREE.MeshBasicMaterial({ color: 0x20242a, vertexColors: true, fog: false });
   private readonly envTree = new THREE.MeshBasicMaterial({ color: 0x1c2a18, fog: false });
@@ -287,7 +288,12 @@ export class Sky {
     const envId = this.t + over * 0.3 + (L ? 10 : 0);
     this.scene.environmentIntensity = k.env;
     frame.sky.copy(this.hemi.color).multiplyScalar(0.62 * k.env);
-    if (Math.abs(envId - this.envKey) > 0.05 || this.photoVersion !== this.photos.version) { this.envKey = envId; this.photoVersion = this.photos.version; this.updateEnv(); }
+    // refiltered only when the sky has really changed; in between the old reflections follow its brightness
+    const el2 = this.hemi.color, envL = Math.max(1e-4, el2.r * 0.3 + el2.g * 0.5 + el2.b * 0.2), ratio = envL / this.envLum;
+    if (!(ratio > 0.84 && ratio < 1.19) || Math.abs(envId - this.envKey) > 0.2 || this.photoVersion !== this.photos.version) {
+      this.envKey = envId; this.envLum = envL; this.photoVersion = this.photos.version;
+      if (flash < 0.02 || !this.scene.environment) this.updateEnv(); else this.envLum = 0;
+    } else this.scene.environmentIntensity *= ratio;
   }
   private readonly shaftsOn = true;
 
@@ -296,7 +302,7 @@ export class Sky {
     this.envGround.color.copy(amb).multiplyScalar(0.5).add(this.sun.color.clone().multiplyScalar(Math.max(this.lightDir.y, 0) * 0.08)).multiplyScalar(s);
     this.envCity.color.copy(H.color).multiplyScalar(0.3 * s);
     this.envTree.color.setRGB(0.05, 0.075, 0.04).multiplyScalar(s).multiply(H.color);
-    const rt = this.pmrem.fromScene(this.envScene, 0.02, 0.1, 500);
+    const rt = this.pmrem.fromScene(this.envScene, 0, 0.1, 500, { size: this.farSize >= 4096 ? 256 : 128 });
     this.envRT?.dispose();
     this.envRT = rt;
     this.scene.environment = rt.texture;

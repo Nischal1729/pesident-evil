@@ -139,7 +139,7 @@ export class Rain {
 
   /** `sky`: irradiance of the open sky, what an unlit drop shows. */
   update(camera: THREE.PerspectiveCamera, amount: number, sky: THREE.Color, sun: THREE.Color): void {
-    const on = amount > 0.02;
+    const on = amount > 0.02 || this.warm-- > 0; // drawn once while loading (invisibly), so the first shower compiles nothing
     this.streaks.visible = on; this.splashes.visible = on;
     if (!on) return;
     const U = this.u, p = camera.position;
@@ -158,6 +158,7 @@ export class Rain {
       (U.uTorchD.value as THREE.Vector4).set(this.tmp.x, this.tmp.y, this.tmp.z, Math.cos(f.angle));
     }
   }
+  private warm = 2;
   private readonly c = new THREE.Color();
 
   private drawTop(p: THREE.Vector3): void {
