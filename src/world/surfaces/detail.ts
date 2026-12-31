@@ -119,7 +119,7 @@ const MAIN = /* glsl */ `
       diffuseColor.rgb *= 1.0 - 0.34 * K * gm;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.17, 0.125), K * 0.3 * smoothstep(0.35, 0.8, texture2D(uSfSite, sUv).r * 0.8 + n2.r * 0.35) * outd);
       kRough *= 1.0 + K * (0.9 * gm + 0.5 * gr.b);
-    } else diffuseColor.rgb *= 1.0 - 0.2 * K * smoothstep(0.5, 0.9, n1.r);
+    } else diffuseColor.rgb *= 1.0 - 0.2 * K * (0.2 + 0.8 * outd) * smoothstep(0.5, 0.9, n1.r); // damp patches on undersides, hardly any indoors
   }
   #endif
 }`;

@@ -1,4 +1,4 @@
-import { mainsPowered } from './materials';
+import { mainsPowered, worldUniforms } from './materials';
 import * as THREE from 'three';
 import type { SurfaceKind } from '../core/Events';
 import type { StaticCollision } from '../sim/Collision';
@@ -103,19 +103,19 @@ const ROOM = { s1: BE_WING, dm: 21, d1: 32 }; // room wings s ±7.6…±18.5 (la
 // doorways in the hall walls (s = ±7.6), every floor, 1 m from each room's front wall (the leaves fold back inside the
 // room, clear of the partition at d 21)
 const DOORS: [number, number][] = [[11, 13], [22.1, 24.1]];
-const WINDOWS: [number, number][] = [[14.2, 20.2], [25.3, 27.3]]; // glazed panels onto the hall
+const WINDOWS: [number, number][] = [[14.0, 16.2], [25.2, 27.2]]; // glazed panels onto the hall
 const ST = { a: -2.5, b: 1.0, laneA: [27.6, 29.6] as [number, number], laneB: [29.8, 32] as [number, number], wc: 3.4 }; // stair core
 const T1 = { s0: -4.8, s1: -2.4, d0: 16.7, d1: 25 }; // floating stair G → 1st (rises west), 2.4 m wide
 const T2 = { s0: 2.4, s1: 4.8, d0: 15, d1: 25 }; // floating stair 1st → 2nd (rises east), 2.4 m wide
-const LSTAIR = { s0: 4.5, s1: 6.9, d0: 2.05, d1: MEZZ }; // lobby stair G → mezzanine
+const LSTAIR = { s0: 4.5, s1: 6.9, d0: 3.0, d1: MEZZ }; // lobby stair G → mezzanine
 
 // palette (vertex colours = albedo)
 const C = {
-  white: col('#eeece6'), ceiling: new THREE.Color(1.02, 1.1, 1.3), floor: col('#dcd8d0'), floorRoom: col('#d2cdc3'), skirting: col('#5a5d61'),
-  dado: col('#8d9095'), stone: col('#d8c9b1'), buff: col('#c9b394'), pink: col('#b49b8b'), granite: col('#8f8d88'),
+  white: col('#eeece6'), ceiling: new THREE.Color(1.1, 1.09, 1.06), floor: col('#c4c5c4'), floorRoom: col('#c2c0bb'), skirting: col('#26272a'),
+  dado: col('#222326'), plum: col('#74544f'), top: col('#a48b75'), cream: col('#efe9dc'), trim: col('#c08a4c'), pvc: col('#eeeeea'), stone: col('#d8c9b1'), buff: col('#c9b394'), pink: col('#b49b8b'), granite: col('#8f8d88'),
   black: col('#1d1f22'), steel: col('#a9aeb3'), timber: col('#c08a4e'), timberDark: col('#8e5f33'), orange: col('#e08a1e'),
   door: col('#a8743f'), frame: col('#6b4a2c'), board: col('#27463a'), wood: col('#9a6a3e'), desk: col('#b98d5f'),
-  legs: col('#3a3d41'), chair: col('#2e3238'), screen: col('#15181c'), maroon: col('#6d1f2a'), wave: col('#d8c3b4'),
+  legs: col('#3a3d41'), chair: col('#2e3238'), screen: col('#15181c'), maroon: col('#6d1f2a'), wave: col('#ece8e0'),
 };
 
 export function buildBBlockBits(kit: WorldKit, signs: SignUVs): void {
@@ -252,7 +252,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
     pane(sA, -doorHalf, G, gTop);
     pane(doorHalf, sB, G, gTop);
     pane(-doorHalf, doorHalf, G + 2.9, gTop);
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x46524f, transparent: true, opacity: 0.44, roughness: 0.04, metalness: 0.25, depthWrite: false, side: THREE.DoubleSide });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x141a1b, transparent: true, opacity: 0.34, roughness: 0.04, metalness: 0, depthWrite: false, side: THREE.DoubleSide });
     // (interior glazing is added into the same buffer by buildBEInterior via beGlass)
     beGlass = gb;
     beGlassMat = glassMat;
@@ -295,10 +295,10 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
   const deck: V2[] = [P(DK.sN, TOWER.d0 + 0.1), P(DK.sS, TOWER.d0 + 0.1), P(DK.sS, DK.dE), P(DK.sN, DK.dE)];
   {
     const db = kit.buf('stone', P(0, -6)[0], P(0, -6)[1]), lat = kit.buf('metal', P(0, -6)[0], P(0, -6)[1]);
-    const white = col('#e4e1d9'), steel = col('#4d5358');
+    const white = col('#e4e1d9'), steel = col('#343a40');
     const edges: [V2, V2][] = [[deck[1], deck[2]], [deck[2], deck[3]], [deck[3], deck[0]]];
     for (const [a, c] of edges) db.segBox(a, c, deckY - 0.02, deckY + deckT, 0.3, white, 0, 0.1, 0.5);
-    kit.buf('white', P(0, -6)[0], P(0, -6)[1]).flatPoly(deck, deckY, col('#e9e7e2'), 2, true); // clean paint
+    kit.buf('white', P(0, -6)[0], P(0, -6)[1]).flatPoly(deck, deckY, new THREE.Color(2.1, 2.06, 1.98), 2, true); // clean paint, lit from the paving below
     db.flatPoly(deck, deckY + deckT, col('#a9a59d'), 3);
     // the balustrade: posts every ~4.3 m, rails, and between them a basket weave of thin flat bars (cells of three bars,
     // upright and level by turns)
@@ -322,7 +322,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
   for (const cp of colAt) {
     // veined pink granite up to the lintel line, plain white above it a touch slimmer, a shadow groove and a short head
     // under the slab
-    const wh = col('#f2f1ec');
+    const wh = new THREE.Color(1.45, 1.45, 1.42);
     kit.box('stone', cp[0], CS / 2, cp[1], 1.26, CS, 1.14, ROT, C.pink, 0.5);
     kit.box('white', cp[0], (CS + NECK) / 2, cp[1], 1.2, NECK - CS, 1.08, ROT, wh, 0.5);
     kit.box('dark', cp[0], NECK + 0.03, cp[1], 1.0, 0.06, 0.88, ROT, col('#3b3a38'), 0.5);
@@ -353,29 +353,58 @@ function fitFont(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
   while (g.measureText(text).width > maxW && size > 8) { size -= 2; g.font = `${weight} ${size}px ${family}`; }
 }
 
-/** Canvas decals for the interior (frieze, department sign, notice boards, room plates, floor numbers). */
+/** Canvas decals for the interior: frieze, department signs, pin boards, class boards, room plates, screens, the view outside. */
+/** Seen through BE's classroom windows, soft as through dusty glass. Left half: flats behind the back wall; right half: trees and the next block. */
+function outsideTexture(): THREE.CanvasTexture {
+  const W = 1024, H = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d')!; let seed = 91; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#dfe9f1'); sky.addColorStop(0.7, '#f3efe4'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.filter = 'blur(1.6px)';
+  const block = (x: number, w: number, h: number, wall: string, win: string) => {
+    g.fillStyle = wall; g.fillRect(x, H - h, w, h);
+    for (let y = H - h + 9; y < H - 20; y += 17) { g.fillStyle = 'rgba(70,72,74,0.28)'; g.fillRect(x, y + 11, w, 2); for (let k = x + 6; k < x + w - 9; k += 15) if (r() < 0.85) { g.fillStyle = win; g.fillRect(k, y, 8, 9); } }
+  };
+  for (let x = 0; x < 512;) { const w = 46 + r() * 58; block(x, w, 92 + r() * 92, ['#d9d2c3', '#cfc4ae', '#d8d9d6', '#c9b49b'][Math.floor(r() * 4)], '#7d8488'); x += w + r() * 34; }
+  block(560, 210, 150, '#dcdad3', '#6f7a80'); block(850, 190, 128, '#d6cfc2', '#6f7a80');
+  // tree tops in front, then the painted wall
+  const trees = (x0: number, x1: number, y0: number, n: number) => { for (let i = 0; i < n; i++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * r() * (H - y0), q = 7 + r() * 15; g.fillStyle = ['#5c7046', '#6d8150', '#4c5f3c', '#7f9160'][Math.floor(r() * 4)]; g.globalAlpha = 0.75; g.beginPath(); g.ellipse(x, y, q, q * 0.7, r(), 0, 7); g.fill(); } g.globalAlpha = 1; };
+  trees(0, 512, 176, 170); trees(512, 1024, 122, 420);
+  g.fillStyle = '#b9b0a2'; g.fillRect(0, H - 34, 512, 34); g.fillStyle = '#93705c'; g.fillRect(0, H - 34, 512, 4);
+  g.filter = 'none'; g.fillStyle = 'rgba(244,242,234,0.3)'; g.fillRect(0, 0, W, H);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
 function decalTexture(): { tex: THREE.CanvasTexture; uv: Record<string, [number, number, number, number]> } {
-  const W = 1024, H = 640;
+  const W = 1024, H = 1536;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d')!;
   const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif';
   const KN = '"Noto Sans Kannada", "Kannada Sangam MN", "Tunga", "Nirmala UI", sans-serif';
+  const HAND = '"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive';
   const uv: Record<string, [number, number, number, number]> = {};
   const reg = (k: string, x: number, y: number, w: number, h: number) => { uv[k] = [x / W + 0.5 / W, 1 - (y + h) / H + 0.5 / H, (x + w) / W - 0.5 / W, 1 - y / H - 0.5 / H]; };
+  let seed = 7;
+  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   // Mahatma Gandhi frieze (white, grey line sketches of the Dandi march, chakra + tricolour swoosh, "150")
   {
     g.fillStyle = '#f7f6f2'; g.fillRect(0, 0, W, 128);
-    let seed = 7;
-    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    seed = 7;
     g.strokeStyle = '#6d6d70'; g.lineWidth = 2; g.lineCap = 'round';
-    for (let i = 0; i < 24; i++) {
-      const x = 20 + i * 27 + r() * 8, base = 116, hh = 58 + r() * 26;
-      g.beginPath(); g.arc(x, base - hh, 6, 0, Math.PI * 2); g.stroke(); // head
-      g.beginPath(); g.moveTo(x, base - hh + 6); g.lineTo(x + (r() - 0.5) * 6, base - hh * 0.45); g.stroke(); // body
-      g.beginPath(); g.moveTo(x + (r() - 0.5) * 6, base - hh * 0.45); g.lineTo(x - 8 - r() * 4, base); g.moveTo(x, base - hh * 0.45); g.lineTo(x + 7 + r() * 5, base); g.stroke(); // legs
-      g.beginPath(); g.moveTo(x, base - hh * 0.8); g.lineTo(x + 10, base - hh * 0.55 - r() * 10); g.stroke(); // arm / staff
-      if (i % 4 === 1) { g.beginPath(); g.moveTo(x + 10, base - hh * 0.62); g.lineTo(x + 12, base); g.stroke(); }
+    // marchers in line, drawn with a pen: draped shawls and dhotis, bare shins, some with long staffs, a leader in front
+    for (let i = 0; i < 21; i++) {
+      const lead = i === 20, x = 26 + i * 31 + r() * 9 + (lead ? 12 : 0), base = 119, hh = (lead ? 96 : 74) + r() * 13, q = hh / 100, bow = 3 + r() * 5, st = (r() - 0.5) * 6;
+      const pt = (a: number, b: number): [number, number] => [x + a * q, base - b * q];
+      const line = (...p: [number, number][]) => { g.beginPath(); p.forEach(([a, b], k) => (k ? g.lineTo(a, b) : g.moveTo(a, b))); g.stroke(); };
+      g.lineWidth = lead ? 2.2 : 1.6; g.strokeStyle = '#5f5f63';
+      const shawl: [number, number][] = [pt(-4 + bow, 84), pt(-15, 70), pt(-17, 34 + st), pt(14, 31), pt(17, 60), pt(8 + bow, 83)];
+      g.fillStyle = ['#ecebe6', '#dddcd8', '#f7f6f2'][Math.floor(r() * 3)]; g.beginPath(); shawl.forEach(([a, b], k) => (k ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.fill(); g.stroke();
+      line(pt(-9, 62), pt(2, 34)); line(pt(-1, 70), pt(9, 36)); line(pt(8, 72), pt(-8, 48));
+      line(pt(-13, 34), pt(-15 - st, 14), pt(-20 - st, 1), pt(-14 - st, 0)); line(pt(-3, 33), pt(-8 - st, 15)); // back leg
+      line(pt(3, 32), pt(13 + st, 16), pt(12 + st, 1), pt(20 + st, 0)); line(pt(12, 32), pt(20 + st, 17)); // front leg
+      g.beginPath(); g.ellipse(x + (4 + bow) * q, base - 93 * q, 6.4 * q, 8 * q, 0.15, 0, 7); g.fillStyle = '#f7f6f2'; g.fill(); g.stroke();
+      if (r() < 0.35 && !lead) { g.fillStyle = '#8b8b8e'; g.beginPath(); g.ellipse(x + (3 + bow) * q, base - 99 * q, 8 * q, 4 * q, -0.1, 0, 7); g.fill(); } // cap or turban
+      if (lead || i % 4 === 1) { line(pt(12, 58), pt(24, 60)); line(pt(26, 88), pt(22, 0)); }
     }
     const cx = 752, cy = 64;
     g.strokeStyle = '#ff9933'; g.lineWidth = 9; g.beginPath(); g.arc(cx - 30, cy + 70, 95, -1.9, -0.9); g.stroke();
@@ -389,40 +418,22 @@ function decalTexture(): { tex: THREE.CanvasTexture; uv: Record<string, [number,
     g.font = `700 22px ${SANS}`; g.fillText('150', tx, 16);
     reg('frieze', 0, 0, W, 128);
   }
-  // Department of Computer Science and Engineering (red plate, white Kannada + English)
-  {
-    g.fillStyle = '#c8322a'; g.fillRect(0, 128, 512, 128);
-    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `600 24px ${KN}`; g.fillText('ಗಣಕ ವಿಜ್ಞಾನ ಮತ್ತು ಇಂಜಿನಿಯರಿಂಗ್ ವಿಭಾಗ', 256, 156);
-    g.font = `700 30px ${SANS}`; g.fillText('Department of', 256, 196);
-    fitFont(g, 'Computer Science and Engineering', 488, 30, '700', SANS); g.fillText('Computer Science and Engineering', 256, 232);
-    reg('cse', 0, 128, 512, 128);
-    // Electronics and Communication Engineering shares the block (2023 ECE tour, UOVu_0124)
-    g.fillStyle = '#c8322a'; g.fillRect(0, 512, 512, 128);
-    g.fillStyle = '#ffffff';
-    g.font = `600 24px ${KN}`; g.fillText('ಎಲೆಕ್ಟ್ರಾನಿಕ್ಸ್ ಮತ್ತು ಸಂವಹನ ಇಂಜಿನಿಯರಿಂಗ್ ವಿಭಾಗ', 256, 540);
-    g.font = `700 30px ${SANS}`; g.fillText('Department of', 256, 580);
-    fitFont(g, 'Electronics & Communication Engineering', 488, 30, '700', SANS); g.fillText('Electronics & Communication Engineering', 256, 616);
-    reg('ece', 0, 512, 512, 128);
-  }
-  // pin board: maroon felt with student posters
-  {
-    g.fillStyle = '#6d1f2a'; g.fillRect(512, 128, 512, 128);
-    let seed = 11;
-    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const pal = ['#f4f1e8', '#f2c94c', '#56ccf2', '#eb5757', '#ffffff', '#27ae60', '#e0e0e0', '#bb6bd9', '#222222'];
-    for (let i = 0; i < 22; i++) {
-      const w = 34 + r() * 40, h = 30 + r() * 44, x = 520 + r() * (496 - w), y = 134 + r() * (116 - h);
-      g.fillStyle = pal[Math.floor(r() * pal.length)]; g.fillRect(x, y, w, h);
-      g.fillStyle = 'rgba(0,0,0,0.35)'; for (let k = 0; k < 3; k++) g.fillRect(x + 4, y + 6 + k * 8, w * (0.4 + r() * 0.5), 2);
-    }
-    reg('pinboard', 512, 128, 512, 128);
-  }
-  // room plates (orange, white text), 16 slots of 128 x 64
+  // department signs: crimson plate with a thin white border, Kannada over English, set left (2026 walk 4:08)
+  const dept = (key: string, x: number, kn: string, en: string) => {
+    g.fillStyle = '#b81f2b'; g.fillRect(x, 128, 512, 128); g.strokeStyle = '#e9d9d6'; g.lineWidth = 3; g.strokeRect(x + 3, 131, 506, 122);
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    fitFont(g, kn, 470, 24, '600', KN); g.fillText(kn, x + 20, 162);
+    g.font = `700 25px ${SANS}`; g.fillText('Department of', x + 20, 202);
+    fitFont(g, en, 470, 27, '700', SANS); g.fillText(en, x + 20, 232);
+    reg(key, x, 128, 512, 128);
+  };
+  dept('cse', 0, 'ಗಣಕಯಂತ್ರ ಮತ್ತು ವಿಜ್ಞಾನ ಇಂಜಿನಿಯರಿಂಗ್ ವಿಭಾಗ', 'Computer Science and Engineering');
+  dept('ece', 512, 'ಎಲೆಕ್ಟ್ರಾನಿಕ್ಸ್ ಮತ್ತು ಸಂವಹನ ಇಂಜಿನಿಯರಿಂಗ್ ವಿಭಾಗ', 'Electronics & Communication Engineering');
+  // room plates (orange-red, white text), 16 slots of 128 x 64
   const plates = ['G01 CSE OFFICE', 'G02 CLASSROOM', 'G03 CSE LAB 1', 'G04 CLASSROOM', '101 CLASSROOM', '102 CSE LAB 2', '103 CLASSROOM', '104 CLASSROOM', '201 CSE LAB 3', '202 CLASSROOM', '203 CSE LAB 4', '204 CLASSROOM', 'WC', 'LIFT', 'STAIRS', 'EXIT'];
   plates.forEach((t, i) => {
     const x = (i % 8) * 128, y = 256 + Math.floor(i / 8) * 64;
-    g.fillStyle = i >= 12 ? '#2f3a40' : '#e3662b'; g.fillRect(x + 2, y + 2, 124, 60);
+    g.fillStyle = i >= 12 ? '#2f3a40' : '#d8472b'; g.fillRect(x + 2, y + 2, 124, 60);
     g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const [num, ...rest] = t.split(' ');
     if (rest.length) { g.font = `800 26px ${SANS}`; g.fillText(num, x + 64, y + 22); g.font = `600 14px ${SANS}`; g.fillText(rest.join(' '), x + 64, y + 46); }
@@ -433,20 +444,68 @@ function decalTexture(): { tex: THREE.CanvasTexture; uv: Record<string, [number,
   ['G', '1', '2'].forEach((t, i) => {
     const x = i * 128, y = 384;
     g.fillStyle = '#f2f1ec'; g.fillRect(x, y, 128, 128);
-    g.fillStyle = '#e3662b'; g.fillRect(x + 8, y + 8, 112, 112);
+    g.fillStyle = '#d8472b'; g.fillRect(x + 8, y + 8, 112, 112);
     g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 84px ${SANS}`; g.fillText(t, x + 64, y + 70);
     reg(`floor${i}`, x, y, 128, 128);
   });
-  // green chalk board with a few chalk lines
+  // monitors: a log-in page, a half-written program, an exam portal that never came back, a lost connection
   {
-    g.fillStyle = '#23443a'; g.fillRect(384, 384, 384, 128);
-    g.strokeStyle = 'rgba(240,240,230,0.7)'; g.lineWidth = 2;
-    let seed = 3;
-    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (let k = 0; k < 7; k++) { const y = 400 + k * 15; g.beginPath(); g.moveTo(400, y); for (let x = 400; x < 400 + 120 + r() * 180; x += 6) g.lineTo(x, y + (r() - 0.5) * 4); g.stroke(); }
-    g.beginPath(); g.arc(700, 440, 26, 0, Math.PI * 2); g.moveTo(660, 480); g.lineTo(740, 480); g.lineTo(700, 410); g.closePath(); g.stroke();
-    reg('chalk', 384, 384, 384, 128);
+    const scr = (k: number, bg: string) => { const x = 384 + k * 128; g.fillStyle = bg; g.fillRect(x, 384, 128, 72); reg(`screen${k}`, x, 384, 128, 72); g.textAlign = 'left'; g.textBaseline = 'middle'; return x; };
+    let x = scr(0, '#1c3b5e'); g.fillStyle = '#f2f4f6'; g.fillRect(x + 38, 398, 52, 44); g.fillStyle = '#c9ced4'; g.fillRect(x + 43, 412, 42, 6); g.fillRect(x + 43, 422, 42, 6); g.fillStyle = '#e06a2c'; g.fillRect(x + 43, 432, 42, 6); g.fillStyle = '#33414f'; g.font = `700 7px ${SANS}`; g.fillText('CSE LAB', x + 47, 405);
+    x = scr(1, '#1e2227'); ['#c586c0', '#9cdcfe', '#9cdcfe', '#ce9178', '#6a9955', '#dcdcaa', '#9cdcfe', '#c586c0', '#d4d4d4'].forEach((c, i) => { g.fillStyle = c; g.fillRect(x + 8 + ((i * 7) % 4) * 6, 390 + i * 7, 22 + ((i * 37) % 60), 2.4); }); g.fillStyle = '#2a2f36'; g.fillRect(x, 384, 6, 72);
+    x = scr(2, '#f3f4f2'); g.fillStyle = '#8a1d28'; g.fillRect(x, 384, 128, 11); g.fillStyle = '#ffffff'; g.font = `700 7px ${SANS}`; g.fillText('ISA-2  ·  UE23CS', x + 6, 390); g.fillStyle = '#333'; g.font = `600 8px ${SANS}`; g.fillText('Time left  00:00', x + 32, 418); g.fillStyle = '#777'; g.font = `500 7px ${SANS}`; g.fillText('Saving your answers…', x + 28, 432);
+    x = scr(3, '#0a1f7a'); g.fillStyle = '#ffffff'; g.font = `600 8px ${SANS}`; g.fillText('No connection to server', x + 20, 414); g.fillText('Retrying in 30 s', x + 34, 428);
+    // the television over the lifts
+    g.fillStyle = '#10131a'; g.fillRect(896, 384, 128, 72); g.fillStyle = '#d7dbe0'; g.font = `700 11px ${SANS}`; g.textAlign = 'center'; g.fillText('NO SIGNAL', 960, 420); reg('tv', 896, 384, 128, 72);
   }
+  // pin boards: maroon felt in a white frame with student work in rows (2021 tour 4:03, 4:24), four different ones
+  for (let v = 0; v < 4; v++) {
+    const x0 = (v % 2) * 512, y0 = 512 + (v >> 1) * 256;
+    seed = 31 + v * 977;
+    g.fillStyle = v === 3 ? '#d4572a' : '#6b1a2b'; g.fillRect(x0, y0, 512, 256);
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${0.05 + r() * 0.08})`; g.fillRect(x0 + r() * 510, y0 + r() * 254, 2, 1); }
+    const cols = [7, 5, 6, 4][v], rows = [3, 2, 3, 2][v], cw = 492 / cols, ch = 236 / rows;
+    for (let c = 0; c < cols; c++) for (let q = 0; q < rows; q++) {
+      if (r() < [0.12, 0.08, 0.2, 0.25][v]) continue;
+      const w = cw * (0.78 + r() * 0.1), h = ch * (0.78 + r() * 0.1), x = x0 + 10 + c * cw + (cw - w) / 2, y = y0 + 10 + q * ch + (ch - h) / 2;
+      g.save(); g.translate(x + w / 2, y + h / 2); g.rotate((r() - 0.5) * 0.05); g.translate(-w / 2, -h / 2);
+      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(2, 3, w, h);
+      if (v === 0) { // poster studies in black, white and red
+        const inv = r() < 0.5; g.fillStyle = inv ? '#17171a' : '#f4f2ec'; g.fillRect(0, 0, w, h); g.fillStyle = inv ? '#f4f2ec' : '#17171a';
+        const t = Math.floor(r() * 4);
+        if (t === 0) { g.beginPath(); g.arc(w / 2, h * 0.42, w * 0.3, 0, 7); g.fill(); g.fillStyle = '#b3272d'; g.fillRect(w * 0.2, h * 0.75, w * 0.6, h * 0.1); }
+        else if (t === 1) for (let k = 0; k < 6; k++) g.fillRect(w * 0.12, h * (0.1 + k * 0.14), w * (0.3 + r() * 0.5), h * 0.07);
+        else if (t === 2) { g.beginPath(); g.moveTo(w * 0.1, h * 0.9); g.lineTo(w * 0.5, h * 0.12); g.lineTo(w * 0.9, h * 0.9); g.fill(); }
+        else { g.beginPath(); g.arc(w * 0.5, h, w * 0.45, Math.PI, 0); g.fill(); g.beginPath(); g.arc(w * 0.5, h * 0.4, w * 0.16, 0, 7); g.fill(); }
+      } else if (v === 1) { // drawing sheets: elevations and sketch perspectives
+        g.fillStyle = '#efeadd'; g.fillRect(0, 0, w, h); g.strokeStyle = '#55524c'; g.lineWidth = 1;
+        const n = 3 + Math.floor(r() * 4); let bx0 = w * 0.1; for (let k = 0; k < n; k++) { const bw = (w * 0.8) / n, bh = h * (0.2 + r() * 0.45); g.strokeRect(bx0, h * 0.78 - bh, bw, bh); for (let m = 1; m < 4; m++) { g.beginPath(); g.moveTo(bx0, h * 0.78 - (bh * m) / 4); g.lineTo(bx0 + bw, h * 0.78 - (bh * m) / 4); g.stroke(); } bx0 += bw; }
+        g.beginPath(); g.moveTo(w * 0.05, h * 0.78); g.lineTo(w * 0.95, h * 0.78); g.stroke(); g.fillStyle = ['#8fae7e', '#c98f5a', '#7f9db3'][Math.floor(r() * 3)]; g.globalAlpha = 0.6; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(w * (0.1 + r() * 0.8), h * 0.74, h * 0.07, 0, 7); g.fill(); } g.globalAlpha = 1; g.fillStyle = '#77736a'; g.fillRect(w * 0.7, h * 0.88, w * 0.22, 2);
+      } else if (v === 2) { // colour photographs and collages
+        const p2 = [['#d9a13b', '#7c3f22'], ['#3f6f8f', '#c9d8e0'], ['#c44536', '#f0d9b5'], ['#4d7c57', '#e6e2c8'], ['#5b4a7a', '#d9b8d4']][Math.floor(r() * 5)];
+        g.fillStyle = '#f6f5f1'; g.fillRect(0, 0, w, h); g.fillStyle = p2[0]; g.fillRect(3, 3, w - 6, h * 0.62); g.fillStyle = p2[1]; g.beginPath(); g.arc(w * (0.3 + r() * 0.4), h * 0.4, h * 0.17, 0, 7); g.fill(); g.fillRect(3, h * 0.5, w - 6, h * 0.14); g.fillStyle = '#8b8b88'; for (let k = 0; k < 3; k++) g.fillRect(5, h * (0.72 + k * 0.09), w * (0.45 + r() * 0.4), 1.5);
+      } else { // notices by the entrance
+        g.fillStyle = ['#f7f5ee', '#f3e2a6', '#dfeaf2'][Math.floor(r() * 3)]; g.fillRect(0, 0, w, h); g.fillStyle = '#8a1d28'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 13px ${SANS}`; g.fillText(['TIMETABLE', 'HACKATHON', 'LOST & FOUND', 'ISA SEATING', 'BLOOD CAMP', 'BUS ROUTES', 'WORKSHOP', 'NOTICE'][(c * 2 + q) % 8], w / 2, h * 0.14);
+        g.fillStyle = '#6a6a6a'; for (let k = 0; k < 8; k++) g.fillRect(w * 0.1, h * (0.28 + k * 0.08), w * (0.45 + r() * 0.35), 2);
+      }
+      g.restore();
+      g.fillStyle = '#d8dce0'; g.beginPath(); g.arc(x + w / 2, y + 3, 2, 0, 7); g.fill();
+    }
+    reg(`pin${v}`, x0, y0, 512, 256);
+  }
+  // class boards: green, white, green in a timber frame, three lectures (2026 walk 4:22)
+  const board = (v: number, left: string[], mid: string[], right: string[]) => {
+    const y = 1024 + v * 170;
+    g.fillStyle = '#b9823f'; g.fillRect(0, y, 1024, 170);
+    for (const x of [8, 674]) { g.fillStyle = '#2d5e49'; g.fillRect(x, y + 8, 342, 154); g.fillStyle = 'rgba(255,255,255,0.05)'; seed = 5 + v + x; for (let k = 0; k < 26; k++) { g.beginPath(); g.ellipse(x + r() * 340, y + 10 + r() * 150, 30 + r() * 40, 5 + r() * 9, -0.25, 0, 7); g.fill(); } }
+    g.fillStyle = '#eceff0'; g.fillRect(358, y + 8, 308, 154);
+    const put = (x: number, lines: string[], c: string, sz: number, w: number) => { g.save(); g.beginPath(); g.rect(x - 6, y + 8, w, 154); g.clip(); g.fillStyle = c; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; lines.forEach((t, i) => { g.font = `${i ? 500 : 700} ${i ? sz : sz + 3}px ${HAND}`; g.fillText(t, x + (i % 3), y + 34 + i * (sz + 6)); }); g.restore(); };
+    put(24, left, 'rgba(240,241,232,0.86)', 18, 326); put(372, mid, '#27408b', 17, 294); put(690, right, 'rgba(240,241,232,0.86)', 18, 326);
+    reg(`board${v}`, 0, y, 1024, 170);
+  };
+  board(0, ['Unit 3 — Deadlock', '1. mutual exclusion', '2. hold and wait', '3. no pre-emption', '4. circular wait'], ['P1 → R1 → P2 → R2 → P1', 'break any ONE of the four', 'and the cycle is gone', '(this is on Monday)'], ['Ostrich algorithm:', 'pretend there is', 'no problem.', '— used by most systems']);
+  board(1, ['Graphs — BFS', 'queue ← start', 'while queue not empty:', '  u ← pop;  visit u', '  push unseen nbrs'], ['Spread from one node:', 'day 1: 1   day 2: 4', 'day 3: 16  day 4: 64', 'who is NOT reachable?'], ['H.W. 6.2, 6.4, 6.7', 'Quiz: Monday 8:45', '', 'pls clean the board']);
+  board(2, ['Signals — sampling', 'fs ≥ 2 fmax', 'else: aliasing', 'x(nT) = x(t)|t=nT'], ['STAIRS WEST = CLEAR', 'lifts are NOT safe', 'we went UP. 9 people.', 'Tue 6:10 pm'], ['Find the period:', 'x[n] = cos(0.4πn)', 'N = 5  ✓']);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -456,15 +515,15 @@ function decalTexture(): { tex: THREE.CanvasTexture; uv: Record<string, [number,
 function buildBEInterior(kit: WorldKit): void {
   const col_ = kit.collision;
   const bufs = new Map<string, GeoBuffer>();
-  const B = (k: DetailKey | 'lamp' | 'decal'): GeoBuffer => { let b = bufs.get(k); if (!b) bufs.set(k, (b = new GeoBuffer({ color: true }))); return b; };
+  const B = (k: DetailKey | 'lamp' | 'decal' | 'screen' | 'day'): GeoBuffer => { let b = bufs.get(k); if (!b) bufs.set(k, (b = new GeoBuffer({ color: true }))); return b; };
   const glass = beGlass ?? new GeoBuffer();
   const { tex, uv } = decalTexture();
 
   /** Decal quad facing direction n (world, horizontal) centred at (s, d, y). */
-  const decal = (key: string, s: number, d: number, y: number, w: number, h: number, n: P3) => {
+  const decal = (key: string, s: number, d: number, y: number, w: number, h: number, n: P3, into: 'decal' | 'screen' = 'decal') => {
     const r = uv[key];
     if (!r) return;
-    const b = B('decal');
+    const b = B(into);
     const rx = n[2], rz = -n[0]; // right vector for a viewer looking along −n
     const q = P(s, d);
     const x = q[0] + n[0] * 0.012, z = q[1] + n[2] * 0.012;
@@ -477,6 +536,34 @@ function buildBEInterior(kit: WorldKit): void {
   const tube = (s: number, d: number, y: number, alongS: boolean, len = 1.2) => {
     if (alongS) { bx(B('metal'), s - len / 2 - 0.03, s + len / 2 + 0.03, d - 0.07, d + 0.07, y - 0.05, y, C.white); bx(B('lamp'), s - len / 2, s + len / 2, d - 0.03, d + 0.03, y - 0.075, y - 0.045, C.white); }
     else { bx(B('metal'), s - 0.07, s + 0.07, d - len / 2 - 0.03, d + len / 2 + 0.03, y - 0.05, y, C.white); bx(B('lamp'), s - 0.03, s + 0.03, d - len / 2, d + len / 2, y - 0.075, y - 0.045, C.white); }
+  };
+
+  /**
+   * BE's wall finish towards halls and lobby: white with a black skirting 0.3 m high and a thin black rail at 1 m (2021 and
+   * 2026 walks). Along s at depth `at` (axis 's') or along d at position `at` (axis 'd'); `face` = side it shows to.
+   */
+  const trim = (axis: 's' | 'd', at: number, a: number, b: number, face: number, fy: number, rail2 = true) => {
+    if (b - a < 0.05) return;
+    const pt = B('paint');
+    if (axis === 's') vqS(pt, at + face * 0.012, a, b, fy, fy + 0.3, face, C.skirting); else vqD(pt, at + face * 0.012, a, b, fy, fy + 0.3, face, C.skirting);
+    if (!rail2) return;
+    const o0 = Math.min(at, at + face * 0.03), o1 = Math.max(at, at + face * 0.03);
+    if (axis === 's') bx(pt, a, b, o0, o1, fy + 1.0, fy + 1.045, C.dado); else bx(pt, o0, o1, a, b, fy + 1.0, fy + 1.045, C.dado);
+  };
+  /** Pin board in a white steel frame on castors, `half` wide each way along s or d; felt on both sides. */
+  const boardStand = (axis: 's' | 'd', s: number, d: number, fy: number, a: string, b: string, half = 1.2) => {
+    const fr = B('paint'), wh = col('#ebeae4'), h = half / 2;
+    const box = (u0: number, u1: number, v0: number, v1: number, y0: number, y1: number, c: THREE.Color) => axis === 's' ? bx(fr, s + u0, s + u1, d + v0, d + v1, y0, y1, c) : bx(fr, s + v0, s + v1, d + u0, d + u1, y0, y1, c);
+    const y0 = fy + 0.78, y1 = y0 + h * 2 + 0.06;
+    box(-half, half, -0.02, 0.02, y0, y1, wh);
+    for (const u of [-half, half]) {
+      box(u - 0.025, u + 0.025, -0.03, 0.03, fy + 0.1, y1 + 0.04, wh); box(u - 0.025, u + 0.025, -0.29, 0.29, fy + 0.08, fy + 0.13, wh);
+      for (const v of [-0.26, 0.26]) box(u - 0.02, u + 0.02, v - 0.035, v + 0.035, fy, fy + 0.08, C.black);
+    }
+    box(-half, half, -0.02, 0.02, fy + 0.3, fy + 0.34, wh);
+    const n = axis === 's' ? ND : NS, off = 0.022;
+    for (const [k, sg] of [[a, 1], [b, -1]] as [string, number][]) decal(k, s + (axis === 'd' ? sg * off : 0), d + (axis === 's' ? sg * off : 0), (y0 + y1) / 2, half * 2 - 0.08, h * 2, sg > 0 ? n : NEG(n));
+    if (axis === 's') solid(col_, s - half, s + half, d - 0.15, d + 0.15, fy, y1, 'be:board'); else solid(col_, s - 0.15, s + 0.15, d - half, d + half, fy, y1, 'be:board');
   };
 
   // ============================================================ collision: floors, slabs, cores, walls
@@ -518,9 +605,9 @@ function buildBEInterior(kit: WorldKit): void {
   flight(col_, 's', ST.b, ST.a, b0, b1, (L.F1 + L.F2) / 2, L.F2, 'stair');
   solid(col_, ST.b, ST.wc, a0, b1, (L.G + L.F1) / 2 - SLAB, (L.G + L.F1) / 2, 'landing');
   solid(col_, ST.b, ST.wc, a0, b1, (L.F1 + L.F2) / 2 - SLAB, (L.F1 + L.F2) / 2, 'landing');
-  solid(col_, ST.a, ST.b, a1, b0, L.G, L.top, 'be:wall');
-  rail(col_, [ST.b, HALL.d1], [ST.wc, HALL.d1], L.F1); // parapet over the lower mid landing
-  rail(col_, [ST.a, HALL.d1], [ST.wc, HALL.d1], L.F2); // 2nd floor: stair-well edge
+  solid(col_, ST.a, ST.b - 0.4, a1, b0, L.G, L.top, 'be:wall'); // (stops short of the half landings: walkers cut the turn)
+  for (const m of [(L.G + L.F1) / 2, (L.F1 + L.F2) / 2]) solid(col_, ST.b - 0.4, ST.b, a1, b0, m - SLAB, m, 'landing');
+  solid(col_, ST.a, ST.wc, HALL.d1 - 0.12, HALL.d1, L.G, L.top, 'be:wall'); // wall between hall and stair (2026 walk 4:02–4:10); the way in is the landing at its north end
   rail(col_, [ST.a, a0], [ST.a, a1], L.F2);
   // floating timber stairs in the atrium + the lobby stair
   flight(col_, 'd', T1.d0, T1.d1, T1.s0, T1.s1, L.G, L.F1, 'stair');
@@ -572,7 +659,9 @@ function buildBEInterior(kit: WorldKit): void {
   vqS(pl, MEZZ, -LOBBY.s, LOBBY.s, 6.1, L.F2 - SLAB - 0.15, -1, C.white); // bulkhead carrying the frieze
   hq(pl, -LOBBY.s, LOBBY.s, MEZZ, MEZZ + 0.25, 6.1, false, C.white);
   vqS(pl, MEZZ + 0.25, -LOBBY.s, LOBBY.s, 6.1, L.F2 - SLAB, 1, C.white);
-  decal('frieze', 0, MEZZ, 6.83, 11.2, 1.4, NEG(ND));
+  // the frieze hangs on the edge of the first gallery, over the way in to the orange wall (2023 tour 3:00, 2026 walk 4:02)
+  bx(pl, -LOBBY.s, LSTAIR.s0 - 0.1, MEZZ - 0.06, MEZZ, 3.05, 4.44, C.white);
+  decal('frieze', (LSTAIR.s0 - 0.1 - LOBBY.s) / 2, MEZZ - 0.06, 3.745, 10.9, 1.36, NEG(ND));
 
   // ============================================================ walls (visual): lobby sides, jogs, lift core, hall walls, rooms
   // lobby side walls (faces of the solid piers' back strips), full height
@@ -590,24 +679,30 @@ function buildBEInterior(kit: WorldKit): void {
   // block, they are never seen. (Dropping the global bias instead makes the double-sided tree foliage self-shadow.)
   {
     const q = P(0, ROOM.d1 + 0.6), hb = kit.buf('plaster', q[0], q[1]);
-    vqS(hb, ROOM.d1 + 0.6, -ROOM.s1, ROOM.s1, 0, L.top, -1);
-    vqD(hb, -(ROOM.s1 + 0.6), HALL.d0, ROOM.d1, 0, L.top, 1);
+    vqS(hb, ROOM.d1 + 0.6, -ROOM.s1 - 0.7, ROOM.s1 + 0.7, 0, L.top + 0.1, -1);
+    vqD(hb, -(ROOM.s1 + 0.6), HALL.d0 - 0.7, ROOM.d1 + 0.7, 0, L.top + 0.1, 1);
+    vqD(hb, ROOM.s1 + 0.6, HALL.d0 - 0.7, ROOM.d1 + 0.7, 0, L.top + 0.1, -1); // the evening sun also comes from west-south-west, the moon from the south-east
+    { const e = ROOM.s1 + 0.6, f = ROOM.d1 + 0.6, y = L.top + 0.05; // and a lid: the storeys above are drawn as single-sided faces, which let the sun down between wall and ceiling
+      hb.flatPoly([P(-e, HALL.d0 - 0.6), P(e, HALL.d0 - 0.6), P(e, f), P(-e, f)], y, undefined, 0.5, true);
+      hb.flatPoly([P(-8.9, 1.9), P(8.9, 1.9), P(8.9, HALL.d0 - 0.6), P(-8.9, HALL.d0 - 0.6)], y, undefined, 0.5, true); }
+    for (const sg of [-1, 1]) vqS(hb, HALL.d0 - 0.6, sg < 0 ? -ROOM.s1 : LOBBY.s + 0.3, sg < 0 ? -LOBBY.s - 0.3 : ROOM.s1, 0, L.top, 1);
   }
   // lift core: granite-clad lift wall to the lobby at G, the orange wall above the mezzanine, plaster elsewhere
   {
-    const gr = B('granite');
-    vqS(gr, LC.d0 - 0.01, -LC.s, LC.s, L.G, L.F1 - SLAB, -1, col('#6d6a66'));
+    vqS(pl, LC.d0 - 0.01, -LC.s, LC.s, L.G, L.F1 - SLAB, -1, C.orange);
+    for (const fy of FLOORS) { trim('s', LC.d0 - 0.01, -LC.s, LC.s, -1, fy, fy !== L.G); for (const sg of [-1, 1]) { trim('d', sg * (LC.s + 0.01), LC.d0, 10.55, sg, fy); trim('d', sg * (LC.s + 0.01), 12.05, LC.d1, sg, fy); } trim('s', LC.d1 + 0.01, -LC.s, LC.s, 1, fy); }
     vqS(pl, LC.d0 - 0.01, -LC.s, LC.s, L.F1, L.F2 - SLAB, -1, C.orange);
     vqS(pl, LC.d0 - 0.01, -LC.s, LC.s, L.F2, CEIL[2], -1, C.white);
     for (const sg of [-1, 1]) vqD(pl, sg * (LC.s + 0.01), LC.d0, LC.d1, L.G, CEIL[2], sg, C.white);
     // wave-pattern relief wall to the atrium (vertical wavy bronze ribs), full height
-    vqS(pl, LC.d1 + 0.01, -LC.s, LC.s, L.G, CEIL[2], 1, col('#e9e4dc'));
+    vqS(pl, LC.d1 + 0.01, -LC.s, LC.s, L.G, CEIL[2], 1, C.white);
+    bx(B('metal'), -LC.s + 0.2, LC.s - 0.2, LC.d1 + 0.01, LC.d1 + 0.05, L.G + 1.15, CEIL[2] - 0.5, col('#d6d2ca')); // crumpled silver ground of the relief
     // continuous wavy ribbons: sloped beams between points on a sine, the depth breathing with it (s23b_03)
     const wv = B('metal');
     for (let k = 0; k < 11; k++) {
       const s = -LC.s + 0.45 + k * ((2 * LC.s - 0.9) / 10);
-      const pt = (y: number): P3 => P3at(s + Math.sin(y * 1.35 + k * 0.9) * 0.22, LC.d1 + 0.09 + 0.05 * Math.sin(y * 2.1 + k * 1.7), y);
-      for (let y = L.G + 0.5; y < CEIL[2] - 0.8; y += 0.38) wv.beam(pt(y), pt(y + 0.4), 0.13, 0.05, C.wave);
+      const pt = (y: number): P3 => P3at(s + Math.sin(y * 1.35 + k * 0.9) * 0.22, LC.d1 + 0.11 + 0.05 * Math.sin(y * 2.1 + k * 1.7), y);
+      for (let y = L.G + 1.2; y < CEIL[2] - 1.0; y += 0.38) wv.beam(pt(y), pt(y + 0.4), 0.13, 0.05, C.wave);
     }
     // lift doors: two at G facing the lobby (TV between), two per upper floor in the passages beside the core
     const liftDoor = (s: number, d: number, fy: number, alongS: boolean) => {
@@ -615,10 +710,6 @@ function buildBEInterior(kit: WorldKit): void {
       if (alongS) { bx(mt, s - 0.7, s + 0.7, d - 0.04, d + 0.04, fy, fy + 2.3, col('#7b7f84')); bx(mt, s - 0.6, s + 0.6, d - 0.06, d + 0.06, fy, fy + 2.15, C.steel); bx(mt, s - 0.01, s + 0.01, d - 0.07, d + 0.07, fy, fy + 2.15, col('#6a6e73')); }
       else { bx(mt, s - 0.04, s + 0.04, d - 0.7, d + 0.7, fy, fy + 2.3, col('#7b7f84')); bx(mt, s - 0.06, s + 0.06, d - 0.6, d + 0.6, fy, fy + 2.15, C.steel); bx(mt, s - 0.07, s + 0.07, d - 0.01, d + 0.01, fy, fy + 2.15, col('#6a6e73')); }
     };
-    for (const s of [-1.75, 1.75]) liftDoor(s, LC.d0, L.G, true);
-    bx(B('dark'), -0.65, 0.65, LC.d0 - 0.06, LC.d0 - 0.01, L.G + 2.3, L.G + 3.05, C.screen);
-    bx(B('lamp'), -0.58, 0.58, LC.d0 - 0.07, LC.d0 - 0.06, L.G + 2.35, L.G + 3.0, col('#6f9fd6'));
-    decal('plate13', 0, LC.d0 - 0.01, L.G + 3.3, 0.6, 0.3, NEG(ND));
     for (const fy of [L.F1, L.F2]) for (const sg of [-1, 1]) liftDoor(sg * LC.s, (LC.d0 + LC.d1) / 2, fy, false);
   }
   // hall walls at s = ±7.6 with doorways (lintels), windows onto the hall between the doorways, door leaves
@@ -635,8 +726,7 @@ function buildBEInterior(kit: WorldKit): void {
           // skirting + dado rail on the hall side (the stair core / WC block side has its own finishes)
           const e = Math.min(o.a, HALL.d1);
           if (e - a > 0.05) {
-            vqD(pt, s - sg * 0.105, a, e, fy, fy + 0.12, hallN, C.skirting);
-            vqD(pt, s - sg * 0.105, a, e, fy + 1.0, fy + 1.04, hallN, C.dado);
+            trim('d', s - sg * 0.1, a, e, -sg, fy);
           }
         }
         if (o.b <= o.a) break;
@@ -651,19 +741,24 @@ function buildBEInterior(kit: WorldKit): void {
           const inS = sg * (HALL.s + 0.12);
           bx(fr, inS, inS + sg * 0.04, o.a - 0.95, o.a - 0.05, fy + 0.02, fy + HEAD - 0.05, C.door);
           bx(fr, inS, inS + sg * 0.04, o.b + 0.05, o.b + 0.95, fy + 0.02, fy + HEAD - 0.05, C.door);
+          // each with a tall narrow vision panel and a steel handle (2021 tour 4:10)
+          for (const [dd, hd] of [[o.a - 0.5, o.a - 0.85], [o.b + 0.5, o.b + 0.85]]) {
+            for (const x of [inS - sg * 0.004, inS + sg * 0.044]) vqD(B('dark'), x, dd - 0.07, dd + 0.07, fy + 0.75, fy + 1.95, x === inS - sg * 0.004 ? -sg : sg, col('#4f5a60'));
+            bx(B('metal'), inS + sg * 0.04, inS + sg * 0.085, hd - 0.02, hd + 0.02, fy + 0.95, fy + 1.15, C.steel);
+          }
           const room = f * 4 + (sg < 0 ? 0 : 2) + (o.a > ROOM.dm ? 1 : 0);
           decal(`plate${room}`, s - sg * 0.11, o.b + 0.55, fy + 1.6, 0.5, 0.25, sg < 0 ? NS : NEG(NS));
         } else {
-          // glazed panel with black frame and horizontal bars (2021 tour: labs seen from the galleries)
-          bx(pl, s - 0.1, s + 0.1, o.a, o.b, fy, fy + 1.0, C.white);
-          bx(pl, s - 0.1, s + 0.1, o.a, o.b, fy + 2.1, cy, C.white);
-          vqD(pt, s - sg * 0.105, o.a, o.b, fy, fy + 0.12, hallN, C.skirting);
-          glass.wallQuad(P(s, o.a), P(s, o.b), fy + 1.0, fy + 2.1, undefined, 1, true);
-          const mt = B('metal');
-          for (const y of [fy + 1.0, fy + 2.1]) bx(mt, s - 0.12, s + 0.12, o.a, o.b, y - 0.03, y + 0.03, C.black);
-          for (let k = 1; k < 4; k++) bx(mt, s - sg * 0.12, s - sg * 0.1, o.a, o.b, fy + 1.0 + k * 0.275 - 0.01, fy + 1.0 + k * 0.275 + 0.01, C.black);
-          const nm = Math.max(1, Math.round((o.b - o.a) / 1.5));
-          for (let k = 0; k <= nm; k++) { const dd = o.a + ((o.b - o.a) * k) / nm; bx(mt, s - 0.12, s + 0.12, dd - 0.03, dd + 0.03, fy + 1.0, fy + 2.1, C.black); }
+          // white sliding window of two panes behind level black bars, on a black sill in line with the rail (2026 walk 4:16)
+          const Y0 = fy + 1.0, Y1 = fy + 2.35;
+          bx(pl, s - 0.1, s + 0.1, o.a, o.b, fy, Y0, C.white);
+          bx(pl, s - 0.1, s + 0.1, o.a, o.b, Y1, cy, C.white);
+          vqD(pt, s - sg * 0.112, o.a, o.b, fy, fy + 0.3, hallN, C.skirting);
+          bx(pt, s - 0.14, s + 0.14, o.a, o.b, Y0, Y0 + 0.045, C.dado);
+          glass.wallQuad(P(s, o.a), P(s, o.b), Y0 + 0.05, Y1, undefined, 1, true);
+          const fw = 0.055;
+          for (const [a0, a1, y0, y1] of [[o.a, o.b, Y0 + 0.045, Y0 + 0.1], [o.a, o.b, Y1 - fw, Y1], [o.a, o.a + fw, Y0, Y1], [o.b - fw, o.b, Y0, Y1], [(o.a + o.b) / 2 - 0.045, (o.a + o.b) / 2 + 0.045, Y0, Y1]]) bx(pt, s - 0.06, s + 0.06, a0, a1, y0, y1, C.pvc);
+          for (let y = Y0 + 0.24; y < Y1 - 0.1; y += 0.16) bx(B('metal'), s + sg * 0.05, s + sg * 0.066, o.a, o.b, y - 0.008, y + 0.008, C.black);
         }
         a = o.b;
       }
@@ -671,9 +766,18 @@ function buildBEInterior(kit: WorldKit): void {
     // room partition
     for (let f = 0; f < 3; f++) bx(pl, sg * (HALL.s + 0.1), sg * ROOM.s1, ROOM.dm - 0.1, ROOM.dm + 0.1, FLOORS[f], CEIL[f], C.white);
   }
-  // CSE sign over the 1st-floor north window, pin boards in the hall
-  decal('cse', -HALL.s + 0.11, 19.75, L.F1 + 2.55, 2.9, 0.72, NS);
-  decal('ece', HALL.s - 0.11, 19.75, L.F2 + 2.55, 2.9, 0.72, NEG(NS));
+  // department signs hung on the edge of the galleries at the far side of the hall, facing the way in (2026 walk 4:04)
+  for (const [k, fy, sc] of [['cse', L.F1, 0.55], ['ece', L.F2, 0.55]] as [string, number, number][]) {
+    bx(pt, sc - 1.72, sc + 1.72, VOID.d1 - 0.05, VOID.d1 - 0.001, fy - 0.88, fy - 0.02, col('#b81f2b'));
+    decal(k, sc, VOID.d1 - 0.05, fy - 0.45, 3.4, 0.85, NEG(ND));
+  }
+  // square columns at the corners of the atrium, through all floors
+  for (const s of [-5.06, 5.06]) for (const d of [14.74, 25.26]) {
+    const h = 0.23;
+    bx(pl, s - h, s + h, d - h, d + h, L.G, CEIL[2], C.white);
+    for (const fy of FLOORS) { bx(pt, s - h - 0.012, s + h + 0.012, d - h - 0.012, d + h + 0.012, fy, fy + 0.3, C.skirting); bx(pt, s - h - 0.025, s + h + 0.025, d - h - 0.025, d + h + 0.025, fy + 1.0, fy + 1.045, C.dado); }
+    solid(col_, s - h, s + h, d - h, d + h, L.G, L.top, 'be:column');
+  }
 
   // ============================================================ stair core visuals
   {
@@ -699,7 +803,8 @@ function buildBEInterior(kit: WorldKit): void {
       vqS(pl, a0, ST.b, ST.wc, my - SLAB, my, -1, C.white);
     }
     // spine wall + handrails on the hall side of lane A
-    bx(pl, ST.a, ST.b, a1, b0, L.G, CEIL[2], C.white);
+    bx(pl, ST.a, ST.b - 0.4, a1, b0, L.G, CEIL[2], C.white);
+    for (const m of [mid1, mid2]) bx(pl, ST.b - 0.4, ST.b, a1, b0, m - SLAB, m + 0.002, C.white);
     const mt = B('metal');
     for (const [y0, y1] of [[L.G, mid1], [L.F1, mid2]]) {
       B('metal').beam(P3at(ST.a, a0 + 0.05, y0 + 1.0), P3at(ST.b, a0 + 0.05, y1 + 1.0), 0.05, 0.05, C.black);
@@ -707,12 +812,22 @@ function buildBEInterior(kit: WorldKit): void {
     }
     // 1st-floor parapet and 2nd-floor railings at the stair well
     const railLine = (sa: number, da: number, sb2: number, db: number, fy: number) => railVisual(B('metal'), sa, da, sb2, db, fy);
-    railLine(ST.b, HALL.d1, ST.wc, HALL.d1, L.F1);
-    railLine(ST.a, HALL.d1, ST.wc, HALL.d1, L.F2);
     railLine(ST.a, a0, ST.a, a1, L.F2);
     // WC block face with a closed door per floor, floor numbers on the landing wall
     vqS(pl, HALL.d1 - 0.01, ST.wc, HALL.s, L.G, CEIL[2], -1, C.white);
     vqD(pl, ST.wc - 0.01, a0, b1, L.G, CEIL[2], -1, C.white);
+    for (const fy of FLOORS) { trim('s', HALL.d1 - 0.01, ST.wc, 4.95, -1, fy); trim('s', HALL.d1 - 0.01, 6.15, HALL.s, -1, fy); trim('d', -HALL.s + 0.1, HALL.d1, ROOM.d1, 1, fy); trim('s', ROOM.d1 - 0.02, -HALL.s, ST.a, -1, fy); trim('d', ST.a, a1, b0, -1, fy, false); }
+    // the wall under the department signs hides the stair: a black TV, a white sliding window, a notice board (2026 walk 4:02–4:10)
+    bx(pl, ST.a, ST.wc + 0.05, HALL.d1 - 0.12, HALL.d1, L.G, CEIL[2], C.white);
+    for (let f = 0; f < 3; f++) {
+      const fy = FLOORS[f], d = HALL.d1 - 0.12, pb = B('paint'), mt2 = B('metal');
+      trim('s', d - 0.01, ST.a, ST.wc + 0.05, -1, fy); trim('d', ST.a - 0.01, d, HALL.d1, -1, fy);
+      bx(mt2, 1.75, 2.95, d - 0.07, d, fy + 1.5, fy + 2.2, C.black);
+      bx(mt2, -0.62, 1.12, d - 0.012, d, fy + 1.12, fy + 2.28, col(f === 1 ? '#6a6c68' : '#33393e')); bx(mt2, 0.25, 1.12, d - 0.016, d, fy + 1.12, fy + 2.28, col('#4b5054'));
+      for (const [e0, e1, y0, y1] of [[-0.68, 1.18, 1.06, 1.12], [-0.68, 1.18, 2.28, 2.34], [-0.68, -0.62, 1.06, 2.34], [1.12, 1.18, 1.06, 2.34], [0.22, 0.28, 1.06, 2.34]]) bx(pb, e0, e1, d - 0.05, d, fy + y0, fy + y1, C.pvc);
+      decal('plate14', -2.15, d - 0.002, fy + 2.52, 0.5, 0.25, NEG(ND));
+      bx(pb, -2.3, -0.85, d - 0.03, d, fy + 1.1, fy + 2.3, C.pvc); decal(`pin${[3, 0, 2][f]}`, -1.575, d - 0.032, fy + 1.7, 1.38, 1.13, NEG(ND));
+    }
     for (let f = 0; f < 3; f++) {
       const fy = FLOORS[f];
       bx(B('wood'), 5.0, 6.1, HALL.d1 - 0.05, HALL.d1, fy, fy + 2.2, C.door);
@@ -746,21 +861,27 @@ function buildBEInterior(kit: WorldKit): void {
         bx(mt, w, w + 0.08, d - 0.01, d + 0.01, G, G + 2.18, col('#6a6e73'));
         decal('plate13', w + 0.01, d, G + 2.5, 0.36, 0.18, NS);
       }
-      bx(B('dark'), w, w + 0.06, 4.75, 6.05, G + 2.75, G + 3.3, C.screen);
-      bx(B('lamp'), w + 0.061, w + 0.07, 4.8, 6.0, G + 2.8, G + 3.25, col('#6f9fd6'));
+      bx(B('dark'), w, w + 0.06, 4.75, 6.05, G + 2.6, G + 3.35, C.screen);
+      decal('tv', w + 0.055, 5.4, G + 2.975, 1.2, 0.67, NS, 'screen');
     }
     // security desk, black benches, potted plants, entrance mat
-    bx(B('plaster'), 1.0, 3.0, 5.8, 6.4, G, G + 1.0, col('#f3f2ee'));
+    bx(B('wood'), 1.0, 3.0, 5.8, 6.4, G, G + 1.0, col('#cfae7c'));
     bx(B('wood'), 0.95, 3.05, 5.75, 6.45, G + 1.0, G + 1.05, C.timberDark);
     solid(col_, 0.95, 3.05, 5.75, 6.45, G, G + 1.05, 'prop', 'wood');
-    for (const s of [-2.6, 2.2]) { bx(B('dark'), s - 0.8, s + 0.8, 1.9, 2.4, G + 0.38, G + 0.46, C.chair); bx(B('metal'), s - 0.75, s + 0.75, 1.95, 2.35, G, G + 0.38, C.legs); }
-    bx(B('dark'), -1.4, 1.4, 0.8, 2.6, G + 0.003, G + 0.012, col('#3a3530'));
+    // one long bench against the orange wall, a notice stand inside the doors (2026 walk 4:00)
+    bx(B('dark'), -2.2, 2.2, 9.35, 9.85, G + 0.38, G + 0.46, C.chair); bx(B('metal'), -2.1, 2.1, 9.42, 9.8, G + 0.32, G + 0.38, C.legs);
+    for (const x of [-2.0, -0.7, 0.7, 2.0]) bx(B('metal'), x - 0.03, x + 0.03, 9.42, 9.8, G, G + 0.32, C.legs);
+    solid(col_, -2.2, 2.2, 9.35, 9.95, G, G + 0.46, 'prop', 'metal');
+    boardStand('s', -2.4, 4.6, G, 'pin3', 'pin3', 1.0);
+    bx(B('dark'), -1.4, 1.4, 1.75, 3.4, G + 0.003, G + 0.012, col('#3a3530'));
     // TV on the south wall, lobby ceiling panels (square LEDs) + downlights under the mezzanine
     for (const s of [-3.5, 0, 3.5]) for (const d of [2.2, 4.6]) bx(B('lamp'), s - 0.5, s + 0.5, d - 0.5, d + 0.5, CEIL[2] - 0.03, CEIL[2], C.white);
     for (const s of [-4.5, -1.5, 1.5, 4.5]) for (const fy of [L.F1, L.F2]) bx(B('lamp'), s - 0.12, s + 0.12, 8.5, 8.74, fy - SLAB - 0.02, fy - SLAB, C.white);
     // pin board + departmental notice on the lobby side walls
     kit.lampPoints.push(new THREE.Vector3(P(0, 4.5)[0], CEIL[2] - 0.6, P(0, 4.5)[1]));
-    for (const [s, d] of [[-5.3, 1.2], [-5.3, 9.3], [2.9, 9.3]] as V2[]) { const q = P(s, d); pottedPlant(kit, q[0], G, q[1], 1.3); }
+    for (const [s, d] of [[-6.2, 9.3], [2.9, 9.3]] as V2[]) { const q = P(s, d); pottedPlant(kit, q[0], G, q[1], 1.3); }
+    for (const sg of [-1, 1]) trim('d', sg * LOBBY.s, sg < 0 ? 9.4 : LOBBY.glass + 0.9, LOBBY.d1, -sg, G);
+    for (const fy of [L.F1, L.F2]) for (const sg of [-1, 1]) trim('d', sg * LOBBY.s, MEZZ, LOBBY.d1, -sg, fy);
     // mezzanine / 2nd-floor gallery railings over the lobby
     railVisual(B('metal'), -LOBBY.s, MEZZ, LSTAIR.s0, MEZZ, L.F1);
     railVisual(B('metal'), -LOBBY.s, MEZZ, LOBBY.s, MEZZ, L.F2);
@@ -799,30 +920,45 @@ function buildBEInterior(kit: WorldKit): void {
       const cy = CEIL[f];
       for (let d = 11.2; d < 27; d += 2.8) { tube(-6.2, d, cy, false); tube(6.2, d, cy, false); }
       for (let s = -3.6; s <= 3.6; s += 2.4) { tube(s, 13.8, cy, true); tube(s, 26.3, cy, true); }
+      tube(-5, 29.6, cy, true); // stair landing
     }
+    tube(2.4, 29.8, (L.F1 + L.F2) / 2 - SLAB, false); tube(2.4, 29.8, CEIL[2], false); // over the half landings
     // white stacked-block sculpture on the ground floor (key frame map11_297), a hanging TV over the void
     const sc = B('plaster');
     let y = L.G;
     for (let k = 0; k < 9; k++) {
-      const w = 0.5 + ((k * 37) % 5) * 0.08, h = 0.35 + ((k * 13) % 4) * 0.06, off = ((k * 29) % 7 - 3) * 0.05;
-      bx(sc, 1.2 + off - w / 2, 1.2 + off + w / 2, 20 - w / 2, 20 + w / 2, y, y + h, col('#f5f4f0'));
+      // blocks of white card, each turned a little (2021 tour 4:18)
+      const w = 0.42 + ((k * 37) % 5) * 0.09, h = 0.3 + ((k * 13) % 4) * 0.08, off = ((k * 29) % 7 - 3) * 0.05, q = P(1.2 + off, 20 - off * 0.7), rot = ROT + ((k * 53) % 11 - 5) * 0.11;
+      sc.box(q[0], y + h / 2, q[1], w, h, w * (0.8 + ((k * 17) % 4) * 0.1), rot, col('#f5f4f0'), 0.5);
+      if (k % 2) { const q2 = P(1.2 + off + w * 0.45, 20 + w * 0.3); sc.box(q2[0], y + h * 0.7, q2[1], w * 0.4, h * 0.5, w * 0.45, rot + 0.5, col('#f0efea'), 0.5); }
       y += h;
     }
     bx(B('granite'), 0.7, 1.7, 19.5, 20.5, L.G, L.G + 0.25, col('#8d8a85'));
     col_.addCircle(P(1.2, 20)[0], P(1.2, 20)[1], 0.75, 3.8, 'concrete', 'be:sculpture', L.G);
     bx(B('metal'), -0.02, 0.02, 19.98, 20.02, 9.0, CEIL[2], C.black);
     bx(B('dark'), -1.1, 1.1, 19.9, 20.1, 8.2, 9.1, C.screen);
-    bx(B('lamp'), -1.02, 1.02, 19.88, 19.9, 8.25, 9.05, col('#6f9fd6'));
-    bx(B('lamp'), -1.02, 1.02, 20.1, 20.12, 8.25, 9.05, col('#6f9fd6'));
-    // free-standing pin boards with student work in the ground-floor hall
-    for (const [s, d] of [[-6.4, 16.3], [-6.4, 19.4], [6.4, 16.3], [6.4, 19.4]] as V2[]) {
-      const fr = B('paint');
-      bx(fr, s - 0.04, s + 0.04, d - 1.25, d + 1.25, L.G + 0.5, L.G + 2.0, col('#f1efe8'));
-      decal('pinboard', s + 0.05, d, L.G + 1.25, 2.3, 1.3, NS);
-      decal('pinboard', s - 0.05, d, L.G + 1.25, 2.3, 1.3, NEG(NS));
-      for (const dd of [d - 1.2, d + 1.2]) bx(fr, s - 0.25, s + 0.25, dd - 0.03, dd + 0.03, L.G, L.G + 2.05, col('#f1efe8'));
-      solid(col_, s - 0.15, s + 0.15, d - 1.25, d + 1.25, L.G, L.G + 2.05, 'be:board');
+    // (dark: nobody has switched them on; more of them hang beside the windows)
+    for (const [fy, sg] of [[L.G, -1], [L.F1, -1], [L.F1, 1], [L.F2, 1]] as V2[]) bx(B('dark'), sg * (HALL.s - 0.15), sg * (HALL.s - 0.1), 20.0, 21.3, fy + 1.45, fy + 2.2, C.screen);
+    // pin boards on castors with student work: against the walls between windows and doors, two more across the hall with a
+    // table of white card models between them (2021 tour 4:24)
+    boardStand('d', -7.08, 18.3, L.G, 'pin0', 'pin1'); boardStand('d', 7.08, 18.3, L.G, 'pin2', 'pin2');
+    boardStand('s', 3.35, 16.3, L.G, 'pin1', 'pin2'); boardStand('s', 3.35, 21.6, L.G, 'pin0', 'pin1');
+    boardStand('d', -7.08, 18.3, L.F1, 'pin1', 'pin2'); boardStand('d', 7.08, 18.3, L.F2, 'pin0', 'pin0');
+    {
+      const fr = B('paint'), wh = col('#efeee9'), [s0, s1, d0, d1] = [2.4, 4.2, 18.5, 19.4], ty = L.G + 0.76;
+      bx(fr, s0, s1, d0, d1, ty - 0.03, ty, wh);
+      for (const s of [s0 + 0.06, s1 - 0.06]) for (const d of [d0 + 0.06, d1 - 0.06]) bx(fr, s - 0.02, s + 0.02, d - 0.02, d + 0.02, L.G, ty - 0.03, wh);
+      solid(col_, s0, s1, d0, d1, L.G, ty, 'prop', 'wood');
+      for (const [s, d, w, l, h] of [[2.75, 18.8, 0.42, 0.3, 0.1], [2.7, 18.78, 0.2, 0.18, 0.26], [2.9, 18.95, 0.12, 0.2, 0.16], [3.35, 19.0, 0.36, 0.36, 0.05], [3.35, 19.0, 0.26, 0.26, 0.14], [3.35, 19.0, 0.15, 0.15, 0.24], [3.9, 18.85, 0.3, 0.42, 0.08], [3.85, 18.75, 0.08, 0.3, 0.2], [3.97, 18.95, 0.08, 0.2, 0.3]]) bx(fr, s - w / 2, s + w / 2, d - l / 2, d + l / 2, ty, ty + h, col('#f7f6f2'));
     }
+    // long curved bench with a timber back facing the hall (2026 walk 4:03)
+    for (let k = 0; k < 6; k++) {
+      const s = -1.75 + k * 0.7, d = 24.15 + 0.045 * (s * s), rot = ROT - Math.atan(0.09 * s), q = P(s, d), b = P(s, d + 0.24);
+      B('dark').box(q[0], L.G + 0.43, q[1], 0.72, 0.05, 0.46, rot, C.chair);
+      B('wood').box(b[0], L.G + 0.68, b[1], 0.72, 0.3, 0.04, rot, C.timber);
+      if (k % 2 === 0 || k === 5) { B('metal').box(q[0], L.G + 0.21, q[1], 0.05, 0.42, 0.4, rot, C.legs); B('metal').box(b[0], L.G + 0.5, b[1], 0.05, 0.4, 0.04, rot, C.legs); }
+    }
+    solid(col_, -2.1, 2.1, 23.92, 24.6, L.G, L.G + 0.84, 'prop', 'wood');
   }
 
   // ============================================================ rooms
@@ -860,17 +996,40 @@ function buildBEInterior(kit: WorldKit): void {
     const wallSide = sg < 0 ? s0 : s1; // outer wall
     const u = (x: number) => wallSide - sg * x; // x metres in from the outer wall towards the hall
     vqD(pt, wallSide - sg * 0.01, d0, d1, fy, fy + 0.1, -sg, C.skirting);
-    // notice board on the outer wall
-    decal('pinboard', wallSide - sg * 0.01, (d0 + d1) / 2, fy + 1.55, 2.2, 1.1, sg < 0 ? NS : NEG(NS));
     const n: P3 = dir > 0 ? ND : NEG(ND);
+    // windows in the outer wall: two sliding panes behind level bars in a timber surround (2021 tour 3:49, 2026 walk 4:20)
+    const winAt: V2[] = kind === 'office' ? [[1.0, 3.2]] : [[2.3, 4.6], [6.5, 8.8]];
+    for (const [k0, k1] of winAt) {
+      const a = Math.min(at(k0), at(k1)), b = Math.max(at(k0), at(k1)), Y0 = fy + 1.15, Y1 = fy + 2.55, w = wallSide, fr = B('paint');
+      const box = (key: GeoBuffer, x0: number, x1: number, e0: number, e1: number, y0: number, y1: number, c: THREE.Color) => bx(key, Math.min(w - sg * x0, w - sg * x1), Math.max(w - sg * x0, w - sg * x1), e0, e1, y0, y1, c);
+      { // what lies outside: the north rooms look over the back drive, the south rooms at trees and the next block
+        const day = B('day'), x = w - sg * 0.006, nn: P3 = sg > 0 ? NEG(NS) : NS, k = (Math.round(fy) * 0.37 + (d0 > 15 ? 0.21 : 0) + (k0 > 5 ? 0.115 : 0)) % 0.27, u0 = (sg < 0 ? 0 : 0.5) + 0.01 + k, v0 = 0.02 + fy * 0.026;
+        const c = ([[a, Y0, sg > 0 ? 0 : 1, 0], [b, Y0, sg > 0 ? 1 : 0, 0], [b, Y1, sg > 0 ? 1 : 0, 1], [a, Y1, sg > 0 ? 0 : 1, 1]] as const).map(([d, y, uu, vv]) => { const q = P(x, d); return day.vert(q[0], y, q[1], nn[0], 0, nn[2], u0 + uu * 0.21, v0 + vv * 0.7, C.white); });
+        if (sg < 0) day.quad(c[1], c[0], c[3], c[2]); else day.quad(c[0], c[1], c[2], c[3]);
+      }
+      for (const [e0, e1, y0, y1] of [[a - 0.07, b + 0.07, Y0 - 0.07, Y0], [a - 0.07, b + 0.07, Y1, Y1 + 0.07], [a - 0.07, a, Y0, Y1], [b, b + 0.07, Y0, Y1]]) box(B('wood'), 0, 0.05, e0, e1, y0, y1, C.trim);
+      for (const [e0, e1, y0, y1] of [[a, b, Y0, Y0 + 0.05], [a, b, Y1 - 0.05, Y1], [a, a + 0.05, Y0, Y1], [b - 0.05, b, Y0, Y1], [(a + b) / 2 - 0.045, (a + b) / 2 + 0.045, Y0, Y1]]) box(fr, 0.006, 0.03, e0, e1, y0, y1, C.pvc);
+      for (let y = Y0 + 0.16; y < Y1 - 0.08; y += 0.16) box(B('metal'), 0.034, 0.046, a, b, y - 0.006, y + 0.006, C.black);
+    }
+    if (kind === 'class') { // plum paint to 1.05 m under a timber line on all four walls
+      const w = wallSide - sg * 0.012, y1 = fy + 1.05, tr = B('wood');
+      vqD(pt, w, d0, d1, fy + 0.1, y1, -sg, C.plum); bx(tr, Math.min(w, w - sg * 0.02), Math.max(w, w - sg * 0.02), d0, d1, y1, y1 + 0.04, C.trim);
+      for (const [dd, f] of [[d0, 1], [d1, -1]] as V2[]) { vqS(pt, dd + f * 0.012, s0, s1, fy + 0.1, y1, f, C.plum); bx(tr, s0, s1, Math.min(dd, dd + f * 0.03), Math.max(dd, dd + f * 0.03), y1, y1 + 0.04, C.trim); }
+      const hw = sg * (HALL.s + 0.112); let e = d0;
+      for (const [a, b] of [...DOORS.filter(([a]) => a > d0 && a < d1), [d1, d1] as V2]) { if (a - e > 0.1) { vqD(pt, hw, e, a - 0.06, fy + 0.1, Math.min(y1, fy + 1.0), sg, C.plum); } e = b + 0.06; }
+    }
+    // a pin board on the back wall
+    { const bd = front === d0 ? d1 : d0, f = front === d0 ? -1 : 1, x = u(2.6);
+      bx(B('paint'), x - 1.17, x + 1.17, Math.min(bd, bd + f * 0.03), Math.max(bd, bd + f * 0.03), fy + 1.15, fy + 2.35, C.pvc);
+      decal(`pin${(Math.round(fy) + (sg < 0 ? 0 : 1) + (front === HALL.d0 + 0.02 ? 0 : 1)) % 3}`, x, bd + f * 0.032, fy + 1.75, 2.24, 1.1, f > 0 ? ND : NEG(ND)); }
     if (kind === 'class') {
       // green board with a wooden frame + chalk tray, teacher's desk and chair on a low dais
-      bx(B('wood'), sm - 2.0, sm + 2.0, front + dir * 0.01, front + dir * 0.05, fy + 0.85, fy + 2.15, C.frame);
-      decal('chalk', sm, front + dir * 0.05, fy + 1.5, 3.8, 1.2, n);
-      bx(B('wood'), sm - 1.9, sm + 1.9, front + dir * 0.05, front + dir * 0.12, fy + 0.85, fy + 0.88, C.frame);
+      bx(B('wood'), sm - 3.5, sm + 3.5, front + dir * 0.01, front + dir * 0.05, fy + 1.0, fy + 2.3, C.trim);
+      decal(`board${(Math.round(fy) + (sg < 0 ? 0 : 1) + (front === HALL.d0 + 0.02 ? 0 : 2)) % 3}`, sm, front + dir * 0.05, fy + 1.65, 6.9, 1.2, n);
+      bx(B('wood'), sm - 3.5, sm + 3.5, front + dir * 0.05, front + dir * 0.13, fy + 1.0, fy + 1.03, C.trim);
       bx(B('granite'), s0 + 0.2, s1 - 0.2, Math.min(front, at(1.6)), Math.max(front, at(1.6)), fy, fy + 0.15, col('#9c9a95'), 0.5);
       solid(col_, s0 + 0.2, s1 - 0.2, front, at(1.6), fy, fy + 0.15, 'be:dais');
-      bx(B('wood'), u(0.8), u(2.2), Math.min(at(0.7), at(1.4)), Math.max(at(0.7), at(1.4)), fy + 0.15, fy + 0.93, C.desk);
+      bx(B('wood'), u(0.8), u(2.2), Math.min(at(0.7), at(1.4)), Math.max(at(0.7), at(1.4)), fy + 0.15, fy + 0.93, col('#eceae4'));
       solid(col_, u(0.8), u(2.2), at(0.7), at(1.4), fy, fy + 0.93, 'prop', 'wood');
       // benches: three columns of 3-seater desk + bench units, 7 rows, the outer columns against the side walls and two
       // ~2.1 m aisles between them (BE classrooms). The doorway opens onto the clear strip between the dais and the
@@ -881,10 +1040,13 @@ function buildBEInterior(kit: WorldKit): void {
         const k0 = 3.2 + r * 1.02;
         for (const [a, b] of colS) {
           const w = B('wood'), l = B('metal');
-          bx(w, a, b, Math.min(at(k0), at(k0 + 0.45)), Math.max(at(k0), at(k0 + 0.45)), fy + 0.72, fy + 0.77, C.desk); // desk top
-          bx(w, a, b, Math.min(at(k0 + 0.05), at(k0 + 0.1)), Math.max(at(k0 + 0.05), at(k0 + 0.1)), fy + 0.35, fy + 0.72, C.wood); // modesty panel
-          bx(w, a, b, Math.min(at(k0 + 0.55), at(k0 + 0.85)), Math.max(at(k0 + 0.55), at(k0 + 0.85)), fy + 0.42, fy + 0.46, C.wood); // bench seat
-          for (const s of [Math.min(a, b) + 0.05, Math.max(a, b) - 0.05]) bx(l, s - 0.025, s + 0.025, Math.min(at(k0), at(k0 + 0.85)), Math.max(at(k0), at(k0 + 0.85)), fy, fy + 0.72, C.legs);
+          bx(w, a, b, Math.min(at(k0), at(k0 + 0.45)), Math.max(at(k0), at(k0 + 0.45)), fy + 0.72, fy + 0.77, C.top); // desk top
+          bx(w, a, b, Math.min(at(k0 + 0.05), at(k0 + 0.1)), Math.max(at(k0 + 0.05), at(k0 + 0.1)), fy + 0.35, fy + 0.72, C.top); // modesty panel
+          bx(w, a, b, Math.min(at(k0 + 0.55), at(k0 + 0.85)), Math.max(at(k0 + 0.55), at(k0 + 0.85)), fy + 0.42, fy + 0.46, C.top); // bench seat
+          for (const s of [Math.min(a, b) + 0.18, Math.max(a, b) - 0.18]) { // white steel frames: a post under the desk, one under the seat, a foot
+            const st = col('#d5d6d4'), leg = (k1: number, k2: number, y0: number, y1: number) => bx(l, s - 0.025, s + 0.025, Math.min(at(k0 + k1), at(k0 + k2)), Math.max(at(k0 + k1), at(k0 + k2)), fy + y0, fy + y1, st);
+            leg(0.18, 0.25, 0.04, 0.72); leg(0.66, 0.73, 0.04, 0.42); leg(0.02, 0.88, 0, 0.045); leg(0.25, 0.66, 0.36, 0.4);
+          }
           solid(col_, a, b, at(k0), at(k0 + 0.85), fy, fy + 0.77, 'prop', 'wood');
           for (const f of [0.18, 0.5, 0.82]) { const p = P(a + (b - a) * f, at(k0 + 0.22)), q = P(a + (b - a) * f, at(k0 + 1)); paperAt(p[0], fy + 0.77, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), 0.35); }
         }
@@ -905,7 +1067,8 @@ function buildBEInterior(kit: WorldKit): void {
         for (let i = 0; i < nMon; i++) {
           const s = a + ((i + 0.5) * len) / nMon;
           bx(B('dark'), s - 0.28, s + 0.28, Math.min(at(k0 + 0.2), at(k0 + 0.24)), Math.max(at(k0 + 0.2), at(k0 + 0.24)), fy + 0.86, fy + 1.2, C.screen);
-          bx(B('lamp'), s - 0.25, s + 0.25, Math.min(at(k0 + 0.245), at(k0 + 0.25)), Math.max(at(k0 + 0.245), at(k0 + 0.25)), fy + 0.89, fy + 1.17, col('#3a5f8a'));
+          const on = (r * 7 + i * 5 + Math.round(x) * 3 + Math.round(fy)) % 11; // most of them asleep
+          if (on < 4) decal(`screen${on}`, s, at(k0 + 0.24), fy + 1.03, 0.5, 0.28, n, 'screen');
           bx(B('dark'), s - 0.04, s + 0.04, Math.min(at(k0 + 0.15), at(k0 + 0.2)), Math.max(at(k0 + 0.15), at(k0 + 0.2)), fy + 0.76, fy + 0.86, C.screen);
           bx(B('dark'), s - 0.22, s + 0.22, Math.min(at(k0 + 0.35), at(k0 + 0.5)), Math.max(at(k0 + 0.35), at(k0 + 0.5)), fy + 0.76, fy + 0.78, C.screen);
           // chair
@@ -936,14 +1099,19 @@ function buildBEInterior(kit: WorldKit): void {
   // ============================================================ assemble: one mesh per material in a distance-culled LOD
   const lamp = lampMaterial();
   const decalMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const screenMat = mainsPowered(new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.1, 1.1, 1.1), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  // daylight behind the classroom windows (they give on the real building's outer walls, which stand further out here)
+  const dayMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: outsideTexture() });
+  let lastNight = -1;
+  kit.updatables.push(() => { const n = worldUniforms.uNight.value; if (n !== lastNight) { lastNight = n; const k = (1 - n) ** 2; dayMat.color.setRGB(0.018 + 1.15 * k, 0.024 + 1.13 * k, 0.04 + 1.08 * k); } });
   const group = new THREE.Group();
   group.name = 'be:interior';
   const CAST = new Set(['plaster', 'polished', 'wood']); // walls, slabs and stairs: the shell outside is one-sided and lets the low sun through
   for (const [k, b] of bufs) {
     if (!b.vertexCount) continue;
-    const mat = k === 'lamp' ? lamp : k === 'decal' ? decalMat : kit.material(k);
+    const mat = k === 'lamp' ? lamp : k === 'decal' ? decalMat : k === 'screen' ? screenMat : k === 'day' ? dayMat : kit.material(k);
     const m = new THREE.Mesh(b.toGeometry(), mat);
-    m.castShadow = CAST.has(k); m.receiveShadow = k !== 'lamp'; m.matrixAutoUpdate = false; m.updateMatrix();
+    m.castShadow = CAST.has(k); m.receiveShadow = !(m.material instanceof THREE.MeshBasicMaterial); m.matrixAutoUpdate = false; m.updateMatrix();
     m.name = `be:int:${k}`;
     group.add(m);
   }
