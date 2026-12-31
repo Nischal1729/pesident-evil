@@ -785,6 +785,19 @@ export function buildMrdAuditorium(kit: WorldKit): void {
     }
     for (let s = s0 + 2; s < s1 - 1; s += 4) k.flight(s, bot - 0.1, t, 0.9, 0.35);
   }
+  // twin-tube fittings on long wires, hung low for the exam: pools of light over the desks, one of them dead
+  for (const t of [47.2, 51.7, 56.2]) for (const s of [-11.45, -6.3, -1.1, 4.05]) pendant(s, t, 3.25, !(t === 51.7 && s === -11.45));
+  pendant(-3.6, 60.9, 3.9);
+  function pendant(s: number, t: number, y: number, lit = true): void {
+    const hood = col('#b9bdb8');
+    k.fbox('metal', s - 1.3, y + 0.05, t - 0.32, s + 1.3, y + 0.09, t + 0.32, hood, 0.5);
+    for (const e of [-1, 1]) {
+      k.fbox('metal', s - 1.3, y - 0.02, t + (e < 0 ? -0.33 : 0.315), s + 1.3, y + 0.06, t + (e < 0 ? -0.315 : 0.33), hood, 0.5);
+      const q = F.at(s + e * 1.1, t);
+      k.box('metal', q[0], (y + AUD.ceil - 0.3) / 2 + 0.05, q[1], 0.012, AUD.ceil - 0.3 - y, 0.012, 0, truss);
+    }
+    if (lit) k.flight(s, y + 0.03, t, 2.4, 0.56);
+  }
   const bannerC = ['#1f4aa8', '#e8622a', '#2d8c4a', '#c8342e', '#f2c200', '#6a3fa0'];
   for (let i = 0; i < 6; i++) {
     const s = -18 + i * 4.6, t = 48.5 + (i % 2) * 4.5;

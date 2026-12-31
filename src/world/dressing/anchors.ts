@@ -60,7 +60,7 @@ export const DRESSING_ANCHORS = {
     A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0, -81.4, -H), A('s_g01', 48.0, 0, -89.4, -H), A('s_g02', 42.6, 0, -99.4, -H), A('s_g03', 55.4, 0, -94.0, H), A('s_g04', 57.4, 0, -74.0, -H), A('s_g05', 33.9, 0, -88.2, PI),
     A('s_corr_b', 52.4, 0, -103.6, -H), A('s_hall_l1', 72.0, 6, -81.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -58.0, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
     A('s_park_low', 131.0, 0, -96.0, H), A('s_park_store', 124.4, 0, -37.6, PI), A('s_park_deck', 124.6, 3.2, -98.0, -H), A('s_pil', 121.6, 3.2, -45.8, -H), A('s_robotics', 129.6, 3.2, -36.0, -H),
-    A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.2, 46.2, 0.07, OUT), M('s_audi_stage', 0.2, 62.6, 1.0, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
+    A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.4, 57.55, 0.07, IN), M('s_audi_stage', 0.2, 62.6, 1.0, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
     A('s_be_hall', -24.4, 0.45, -163.4, PI), A('s_be_f1', -37.6, 3.95, -164.0, PI), A('s_be_f2_fridge', -29.9, 7.45, -172.4, H), A('s_thindies', 131.2, 0, -14.2, H),
     A('s_food_court', -13.4, 0, 37.0, -H), A('s_yard', 134.2, 0, 14.6, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
   ],
