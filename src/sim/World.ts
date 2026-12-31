@@ -119,7 +119,7 @@ const DAMAGE_PER_POINT = 5;
 /** Falls higher than this hurt survivors. */
 const SAFE_FALL = 4;
 /** Seconds one timed climb (a rise of at most CLIMB_MAX) takes. */
-const CLIMB_DUR = { player: 0.45, npc: 0.6, walker: 0.9, runner: 0.55, brute: 1.2, crawler: 1.4 };
+const CLIMB_DUR: Record<'player' | 'npc' | ZombieType, number> = { player: 0.45, npc: 0.6, walker: 0.9, runner: 0.55, brute: 1.2, crawler: 1.4, spitter: 0.9, screamer: 0.7, bloater: 1.3, riot: 1.1, proctor: 0.9 };
 
 /**
  * Authoritative game simulation. Rendering reads its state; audio/fx/UI listen to events.
@@ -141,7 +141,10 @@ export class World {
   score = new Map<number, number>();
   localPlayerId = 0;
   time = 0;
+  /** 0 late afternoon · 0.3 sunset · 0.6 dusk · 1 night · 1.25 blue hour · 1.5 sunrise */
   timeOfDay = 0.02;
+  /** campus power (0/1) and weather (0..1), read by the sky, lamps and materials */
+  env = { power: 1, fog: 0, rain: 0 };
   wave = 0;
   state: DirectorState = 'intro';
   stateT = 0;

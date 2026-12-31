@@ -10,7 +10,7 @@ import { WEAPONS, type WeaponId } from '../sim/weapons';
  *   and binary player inputs (client → host, 30 Hz). A lost packet is simply superseded by the next one, so every
  *   one-shot action in an input travels as a wrapping press counter rather than a flag.
  */
-export const PROTOCOL = 3;
+export const PROTOCOL = 4;
 export const MAX_PLAYERS = 10;
 
 export interface Profile { name: string; look: Look }
@@ -115,7 +115,7 @@ const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 export const weaponIndex = (id: WeaponId | null) => (id ? WEAPON_IDS.indexOf(id) : 255);
 export const weaponAt = (i: number): WeaponId | null => (i === 255 ? null : WEAPON_IDS[i] ?? null);
 
-export const ZTYPES = ['walker', 'runner', 'brute', 'crawler'] as const;
+export const ZTYPES = ['walker', 'runner', 'brute', 'crawler', 'spitter', 'screamer', 'bloater', 'riot', 'proctor'] as const;
 export const ZSTATES = ['chase', 'attack', 'gate', 'dead', 'stagger'] as const;
 export const DSTATES = ['intro', 'prep', 'active', 'gameover'] as const;
 

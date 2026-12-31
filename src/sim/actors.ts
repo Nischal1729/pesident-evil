@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { WEAPONS, type WeaponDef, type WeaponId, type WeaponSlot } from './weapons';
 
 export type ActorKind = 'player' | 'npc' | 'zombie';
-export type ZombieType = 'walker' | 'runner' | 'brute' | 'crawler';
+export type ZombieType = 'walker' | 'runner' | 'brute' | 'crawler' | 'spitter' | 'screamer' | 'bloater' | 'riot' | 'proctor';
+/** What a zombie is doing besides walking and hitting (drives its body and its sounds). */
+export type ZombieAct = 'none' | 'idle' | 'wander' | 'eat' | 'sit' | 'rise' | 'scream' | 'spit' | 'slam' | 'charge' | 'stagger';
 
 /** What the render layer needs to animate an actor. Plain data (networkable). */
 export interface AnimHints {
@@ -29,6 +31,14 @@ export interface AnimHints {
   throwP: number; // grenade throw progress 0..1, -1 none
   weapon: WeaponId | null;
   wave: boolean; // friendly wave gesture
+  act: ZombieAct;
+  actP: number; // progress of `act` 0..1, -1 when it has none
+  gib: number; // 0 intact, 1 the head is gone
+  armor: number; // 0 none, 1 helmet still on (riot guard)
+  dodgeP: number; // dodge progress 0..1, -1 none
+  dodgeX: number; // dodge direction relative to facing (right +)
+  dodgeZ: number; // (forward +)
+  healP: number; // using a healing item 0..1, -1 none
 }
 
 export function newAnim(): AnimHints {
@@ -36,6 +46,7 @@ export function newAnim(): AnimHints {
     speed: 0, localX: 0, localZ: 0, aiming: false, aimPitch: 0, fireT: 99, reloading: false, reloadP: 0, meleeP: -1, switchP: -1,
     airborne: false, hitT: 99, hitDirX: 0, hitDirZ: 0, dead: false, deadT: 0, deathVariant: 0, downed: false, reviving: false,
     attackP: -1, throwP: -1, weapon: null, wave: false,
+    act: 'none', actP: -1, gib: 0, armor: 0, dodgeP: -1, dodgeX: 0, dodgeZ: 0, healP: -1,
   };
 }
 
@@ -107,6 +118,8 @@ export class Survivor extends Actor {
   kills = 0;
   prevFire = false;
   infiniteReserve = false;
+  /** torch on (drawn by the renderer) */
+  flashlight = false;
   stepAcc = 0;
   /** Co-op: bumped when the host moves this player (spawn, respawn), so the owning client snaps to it. */
   teleportSeq = 0;

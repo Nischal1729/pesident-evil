@@ -83,7 +83,8 @@ export function writeSnapshot(w: Writer, world: World, seq: number): ArrayBuffer
     w.u32(z.id);
     w.i16(z.pos.x * 64); w.i16(z.pos.y * 256); w.i16(z.pos.z * 64);
     w.i16(wrapAngle(z.yaw) * 10000);
-    w.u8(ZTYPES.indexOf(z.type) | (ZSTATES.indexOf(z.state) << 2) | (z.alive ? 32 : 0) | (a.airborne ? 64 : 0));
+    w.u8(ZTYPES.indexOf(z.type));
+    w.u8(ZSTATES.indexOf(z.state) | (z.alive ? 32 : 0) | (a.airborne ? 64 : 0));
     w.u8(Math.min(255, a.speed * 20));
     w.i8(a.localX * 127); w.i8(a.localZ * 127);
     w.frac(a.attackP);
@@ -124,10 +125,10 @@ export function readSnapshot(r: Reader, at: number): Snapshot {
   }
   const zomb: ZombSnap[] = [];
   for (let i = 0, n = r.u16(); i < n; i++) {
-    const id = r.u32(), x = r.i16() / 64, y = r.i16() / 256, z = r.i16() / 64, yaw = r.i16() / 10000, fl = r.u8();
+    const id = r.u32(), x = r.i16() / 64, y = r.i16() / 256, z = r.i16() / 64, yaw = r.i16() / 10000, type = r.u8(), fl = r.u8();
     const speed = r.u8() / 20, localX = r.i8() / 127, localZ = r.i8() / 127, attackP = r.frac(), hitT = r.secs();
     const hitDirX = r.i8() / 127, hitDirZ = r.i8() / 127, deadT = r.u8() / 10, deathVariant = r.u8(), variant = r.u8(), scale = r.u8() / 100;
-    zomb.push({ id, x, y, z, yaw, type: fl & 3, state: (fl >> 2) & 7, alive: !!(fl & 32), airborne: !!(fl & 64), speed, localX, localZ, attackP, hitT, hitDirX, hitDirZ, deadT, deathVariant, variant, scale });
+    zomb.push({ id, x, y, z, yaw, type, state: fl & 31, alive: !!(fl & 32), airborne: !!(fl & 64), speed, localX, localZ, attackP, hitT, hitDirX, hitDirZ, deadT, deathVariant, variant, scale });
   }
   const gates: Snapshot['gates'] = [];
   for (let i = 0, n = r.u8(); i < n; i++) gates.push({ hp: r.u16(), broken: r.u8() === 1, hitAgo: r.u8() / 10 });

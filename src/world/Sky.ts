@@ -734,6 +734,9 @@ export class Sky {
   /** Aerosol override (debug / weather); null = time-of-day default. */
   hazeOverride: number | null = null;
 
+  /** Campus power and weather (docs/DESIGN.md contracts); changes are eased here. */
+  setEnvironment(_env: { power: number; fog: number; rain: number }, _dt: number): void { /* lighting workstream */ }
+
   setTime(t: number): void {
     const k = (this.key = lerpKey(t));
     const el = THREE.MathUtils.degToRad(k.sunElev);

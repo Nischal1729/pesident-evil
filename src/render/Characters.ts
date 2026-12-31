@@ -4,7 +4,7 @@ import type { Assets } from '../core/Assets';
 import type { QualityProfile } from '../core/Settings';
 import { type Actor, type AnimHints, type Look, type Survivor, type Zombie, CORPSE_FADE_DUR, CORPSE_FADE_START } from '../sim/actors';
 import type { World } from '../sim/World';
-import type { WeaponId } from '../sim/weapons';
+import { WEAPONS, type WeaponId } from '../sim/weapons';
 import type { Selection } from 'postprocessing';
 import { buildCharacterGeometry, buildSkeleton, type BodyColors, type BoneName } from './ProceduralCharacter';
 import { GlbCharacterView, lookColors, type GlbCharacterLibrary } from './GlbCharacters';
@@ -15,7 +15,7 @@ const _p = new THREE.Vector3();
 export class WeaponModels {
   private src = new Map<WeaponId, THREE.Object3D>();
   async load(assets: Assets): Promise<void> {
-    const ids: WeaponId[] = ['pistol', 'smg', 'rifle', 'shotgun', 'bat'];
+    const ids = Object.keys(WEAPONS) as WeaponId[];
     await Promise.all(ids.map(async (id) => {
       const file = id === 'bat' ? 'cricket_bat' : id;
       const g = await assets.gltf(`${import.meta.env.BASE_URL}models/weapons/${file}.glb`);
@@ -26,7 +26,8 @@ export class WeaponModels {
     }));
   }
   create(id: WeaponId): THREE.Object3D {
-    const s = this.src.get(id);
+    // until a weapon has its own model it borrows its nearest relative's
+    const s = this.src.get(id) ?? this.src.get(({ revolver: 'pistol', lmg: 'rifle', crossbow: 'shotgun', arcgun: 'smg' } as Partial<Record<WeaponId, WeaponId>>)[id] ?? id);
     if (s) return s.clone(true);
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, id === 'pistol' ? 0.22 : 0.8), new THREE.MeshStandardMaterial({ color: 0x222222 }));
     m.position.z = id === 'pistol' ? -0.08 : -0.3;

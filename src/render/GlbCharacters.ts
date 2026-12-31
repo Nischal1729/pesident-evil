@@ -637,6 +637,10 @@ export const WEAPON_GRIP: Record<WeaponId, (w: THREE.Object3D) => void> = {
   rifle: (w) => { w.position.set(0, 0, 0); w.rotation.set(0, 0, 0); },
   shotgun: (w) => { w.position.set(0, 0, 0); w.rotation.set(0, 0, 0); },
   bat: (w) => { w.position.set(0, 0, 0); w.rotation.set(0, 0, 0); },
+  revolver: (w) => { w.position.set(0, 0, 0); w.rotation.set(0, 0, 0); },
+  lmg: (w) => { w.position.set(0, 0, 0); w.rotation.set(0, 0, 0); },
+  crossbow: (w) => { w.position.set(0, 0, 0); w.rotation.set(0, 0, 0); },
+  arcgun: (w) => { w.position.set(0, 0, 0); w.rotation.set(0, 0, 0); },
 };
 
 export function lookColors(look: Look, zombie: boolean): Partial<Record<Region, THREE.Color>> {

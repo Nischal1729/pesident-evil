@@ -24,7 +24,7 @@ import { gateInward, stationY, World } from '../sim/World';
 import { applyTerrain, setTerrainEnabled, terrainY } from '../world/terrain';
 import type { Look, Survivor } from '../sim/actors';
 import { CAM_VIEWS } from '../sim/aim';
-import { WEAPONS } from '../sim/weapons';
+import { WEAPONS, type WeaponId } from '../sim/weapons';
 import { Hud } from '../ui/Hud';
 import { Menu, type BoardRow, type MenuScreen } from '../ui/Menu';
 
@@ -251,7 +251,7 @@ export class Game {
         warm.add(root);
       }
     }
-    for (const id of ['pistol', 'smg', 'rifle', 'shotgun', 'bat'] as const) warm.add(this.weapons.create(id));
+    for (const id of Object.keys(WEAPONS) as WeaponId[]) warm.add(this.weapons.create(id));
     for (const k of ['ammo', 'health'] as const) warm.add(new THREE.Mesh(this.pickupGeo[k], this.pickupMat[k]));
     // far below the ground, so the warm-up frame shows nothing extra
     warm.position.y = -1000;
@@ -659,6 +659,7 @@ export class Game {
       this.hud.update(dt, w, e.camera, this.input.yaw);
       this.sky.follow(pp);
       this.setTime(w.timeOfDay);
+      this.sky.setEnvironment(w.env, dt);
       this.fx?.update(dt);
       this.sky.prepare(this.engine.camera);
       this.post.render(dt, me.alive ? THREE.MathUtils.clamp(1 - me.health / 40, 0, 1) : p !== me ? 0.35 : 1);
