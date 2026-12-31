@@ -152,44 +152,48 @@ vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + max(0.0, 1.0 -
   vec4 n2 = texture2D( uChNoise, vMapUv * 6.3 + so.yx );
   float inf = vChFx2.x;
   bool eye = abs(vChFx3.x - 5.0) < 0.5;
-  // ---- dead skin: the warmth drains, lividity pools, veins darken
+  // ---- dead skin: the warmth drains to an ashen, waxy grey, lividity pools, veins darken
   float l = dot(chC, vec3(0.2126, 0.7152, 0.0722));
-  vec3 dead = mix(vec3(l) * vec3(1.03, 1.05, 0.93), chC, 0.28);
-  float liv = smoothstep(0.42, 0.78, n1.r), ash = smoothstep(0.52, 0.22, n1.r);
-  dead *= mix(vec3(1.0), vec3(0.60, 0.44, 0.56), liv * 0.8);
-  dead = mix(dead, dead * vec3(0.92, 1.0, 0.68), ash * 0.6);
-  float vein = smoothstep(0.30, 0.95, n2.g) * (0.35 + 0.65 * liv);
-  dead = mix(dead, vec3(0.045, 0.028, 0.05), vein * 0.55);
-  dead *= 0.86 + 0.28 * n2.a;
+  vec3 dead = mix(vec3(l) * vec3(1.06, 1.04, 0.90), chC, 0.42);
+  dead = mix(dead, vec3(0.30, 0.285, 0.235) * (0.35 + l * 3.2), 0.42); // never darker than a body that has lost its blood
+  float liv = smoothstep(0.48, 0.80, n1.r), ash = smoothstep(0.50, 0.22, n1.r);
+  dead *= mix(vec3(1.0), vec3(0.66, 0.47, 0.55), liv * 0.7);
+  dead = mix(dead, dead * vec3(0.94, 1.0, 0.70), ash * 0.6);
+  float vein = smoothstep(0.35, 0.95, n2.g) * (0.25 + 0.75 * liv);
+  dead = mix(dead, vec3(0.07, 0.045, 0.07), vein * 0.42);
+  dead *= 0.84 + 0.32 * n2.a;
   chC = mix(chC, dead, chM.g * inf);
-  chRough = mix(chRough, chRough * 0.86, chM.g * inf);
+  chRough = mix(chRough, chRough * 0.9, chM.g * inf);
   // ---- dirt: heavier low on the legs, on knees and hems, never uniform
   float low = smoothstep(0.75, 0.0, vChRest.y);
   float g = vChFx.y;
-  float dirt = smoothstep(0.95 - g * 0.75, 1.35 - g * 0.55, n1.r * 0.75 + n2.r * 0.45 + low * 0.45);
+  float dirt = smoothstep(0.95 - g * 0.75, 1.45 - g * 0.55, n1.r * 0.75 + n2.r * 0.45 + low * 0.45);
   chC = mix(chC, chC * vec3(0.40, 0.33, 0.25) + vec3(0.010, 0.0075, 0.0045), dirt * (eye ? 0.0 : 0.85));
-  // ---- blood: a baked field (mouth, hands, bites, spatter) opened up by the amount, broken by noise
-  float f = chM.b + (n1.r - 0.5) * 0.35 + (n2.b - 0.35) * 0.30;
-  float th = 1.02 - vChFx.z;
-  float bl = smoothstep(th, th + 0.10, f) * (eye ? 0.0 : 1.0);
-  float thick = smoothstep(th + 0.04, th + 0.42, f);
-  vec3 dried = vec3(0.075, 0.012, 0.008), fresh = vec3(0.23, 0.006, 0.005);
-  vec3 bc = mix(dried, fresh, thick * (0.35 + 0.65 * n1.g));
-  chC = mix(chC, mix(chC * vec3(0.55, 0.14, 0.11), bc, 0.35 + 0.65 * thick), bl * 0.94);
-  chRough = mix(chRough, mix(0.62, 0.20, thick), bl);
-  chWetBlood = bl * thick;
+  // ---- blood: a baked field (mouth, hands, bites, spatter) opened up by the amount, broken by noise.
+  // It soaks: a wide brown stain, dark dried blood inside it, wet only where it is thickest
+  vec4 n3 = texture2D( uChNoise, vMapUv * 15.0 + so );
+  float f = chM.b + (n1.r - 0.5) * 0.36 + (n2.b - 0.35) * 0.22 + (n3.r - 0.5) * 0.20 + (n3.b - 0.3) * 0.10;
+  float th = 1.04 - vChFx.z, nb = eye ? 0.0 : 1.0;
+  float stain = smoothstep(th - 0.16, th + 0.10, f) * nb;
+  float bl = smoothstep(th - 0.01, th + 0.16, f) * nb;
+  float thick = smoothstep(th + 0.16, th + 0.50, f + (n3.g - 0.4) * 0.12) * nb;
+  chC *= mix(vec3(1.0), vec3(0.62, 0.36, 0.28), stain * 0.8);
+  vec3 bc = mix(vec3(0.055, 0.0105, 0.007), vec3(0.135, 0.006, 0.005), thick * (0.3 + 0.7 * n3.r));
+  chC = mix(chC, bc, bl * (0.62 + 0.33 * thick));
+  chRough = mix(chRough, mix(0.78, 0.24, thick), bl);
+  chWetBlood = thick;
   // ---- open wounds where the field peaks: torn edge, raw flesh inside
-  float wt = 1.62 - vChFx.w * 0.75;
-  float w = smoothstep(wt, wt + 0.10, chM.b * 1.25 + (n2.r - 0.5) * 0.5) * (eye ? 0.0 : 1.0);
-  vec3 flesh = mix(vec3(0.17, 0.012, 0.012), vec3(0.42, 0.08, 0.06), n2.g * 0.8) * (0.55 + 0.9 * n2.r);
+  float wt = 1.66 - vChFx.w * 0.70;
+  float w = smoothstep(wt, wt + 0.12, chM.b * 1.25 + (n2.r - 0.5) * 0.45 + (n3.r - 0.5) * 0.35) * nb;
+  vec3 flesh = mix(vec3(0.10, 0.008, 0.009), vec3(0.30, 0.055, 0.045), n3.g * 0.7 + n2.g * 0.3) * (0.5 + 0.9 * n3.r);
   chC = mix(chC, flesh, w);
-  chRough = mix(chRough, 0.24, w);
-  float h = (chM.b * 0.6 + n2.r * 0.5) * (w * 1.6 + bl * 0.25) - n2.g * vein * chM.g * 0.10;
+  chRough = mix(chRough, 0.27, w);
+  float h = (chM.b * 0.6 + n2.r * 0.35 + n3.r * 0.3) * w * 1.5 + bl * n3.r * 0.12 - vein * chM.g * 0.08;
   chBump = vec3(dFdx(h), dFdy(h), 0.0);
   // ---- clouded eyes that throw light back
   if (eye) {
     float iris = 1.0 - smoothstep(0.02, 0.20, dot(chT.rgb, vec3(0.333)));
-    chC = mix(vec3(0.50, 0.50, 0.42), vec3(0.16, 0.15, 0.10), iris * 0.75);
+    chC = mix(vec3(0.42, 0.40, 0.32), vec3(0.20, 0.20, 0.17), iris * 0.8);
     chRough = 0.12;
     chEmit += uChGlow * vChFx2.y * (0.10 + 0.90 * uChNight) * (0.55 + 0.45 * iris);
   }

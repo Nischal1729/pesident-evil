@@ -175,6 +175,13 @@ def foot_speed(c):
     return float(np.median(v)) if len(v) > 3 else 0.0
 
 
+def step_phase(c):
+    """Phase (0..1) at which the left foot is furthest ahead: gaits are blended in step."""
+    z = [(lambda P: P[IDX['LeftToeBase'], 2] - P[IDX['RightToeBase'], 2])(posed(c, i)) for i in range(c.n - 1)]
+    f = np.fft.rfft(z)[1]
+    return float((-np.angle(f) / (2 * np.pi)) % 1)
+
+
 def ground(c, off=0.0):
     """Shift a clip so that its lowest foot joint touches the floor like in the bind pose."""
     P = np.array([posed(c, i) for i in range(c.n)])
@@ -215,7 +222,7 @@ def write(C):
             q[i] = np.where(s, -q[i], q[i])
         a = np.round(q * 32767).astype('<i2').reshape(len(q), -1)
         h = np.round(np.clip(c.hips / 2, -1, 1) * 32767).astype('<i2')
-        head['clips'][k] = dict(o=len(blob) // 2, n=len(q), b=q.shape[1], fps=c.fps, loop=int(c.loop), speed=round(c.speed, 3))
+        head['clips'][k] = dict(o=len(blob) // 2, n=len(q), b=q.shape[1], fps=c.fps, loop=int(c.loop), speed=round(c.speed, 3), phase=round(step_phase(c), 3) if c.speed else 0)
         blob += np.concatenate([a, h], 1).astype('<i2').tobytes()
     js = json.dumps(head, separators=(',', ':')).encode()
     js += b' ' * (-len(js) % 4)
