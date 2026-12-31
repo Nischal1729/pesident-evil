@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { col, type DetailKey, type WorldKit } from './kit';
+import { arecaClump, mixedBed, norfolkPine } from './landscape';
 import { GJB_L1, SOUTH, type FacadeStyle, type V2 } from './layout';
 import { quad3 } from './shapes';
 import type { SignUVs } from './signs';
@@ -13,7 +14,7 @@ import type { SignUVs } from './signs';
  * both satellite photos (one flat roof running on from the parking), its faces are plain.
  */
 const K = {
-  cream: col('#e2d5bd'), tech: col('#d5c8b2'), pebble: col('#d2bf9b').multiplyScalar(1.4), creamDark: col('#cbbb9e'), white: col('#e6e3db'), frame: col('#e3d7be').multiplyScalar(1.35), glass: col('#14181a'), dark: col('#1b1a19'), terra: col('#8f4438'), terraDark: col('#6f342b'),
+  cream: col('#e2d5bd'), tech: col('#d5c8b2'), pebble: col('#d2bf9b').multiplyScalar(1.4), creamDark: col('#cbbb9e'), white: col('#e6e3db'), frame: col('#e3d7be').multiplyScalar(1.35), glass: col('#14181a'), dark: col('#1b1a19'), terra: col('#8f4438'), terraDark: col('#6f342b'), nb: col('#8b524a'), nbDark: col('#713f39'),
   ochre: col('#d3ba9b'), granite: col('#7e6a60'), graniteDark: col('#594a44'), coping: col('#a9aaa5'), paveA: col('#a7a89f'), paveB: col('#b7a59a'), metal: col('#8f9396'), rail: col('#1d1e20'), wood: col('#4a2f22'),
   roofBlue: col('#6f8fae'), green: col('#2c6e50'), sheet: col('#8d8f8d'), sail: col('#cfc3ab'), conc: col('#a3a097'), concDark: col('#827f77'), blue: col('#2b62a8'), steel: col('#b9bbb8'),
 };
@@ -115,23 +116,23 @@ function annexe(ctx: ShellCtx): void {
   const { kit } = ctx, B = SOUTH.nb, FH = B.fh, top = B.floors * FH, par = top + 1.0, fac = { floorH: FH, top: 60, seed: 47 }, p = outward(B.poly), y2 = 2 * FH + 0.25;
   const zones = (f0: number, f1: number): Zone[] => Array.from({ length: f1 - f0 }, (_, i) => ({ y0: (f0 + i) * FH + 1.05, y1: (f0 + i) * FH + 2.27 }));
   p.forEach((a, i) => {
-    const w = new BayWall(ctx, a, p[(i + 1) % p.length], 'fTower', fac), up = new BayWall(ctx, w.a, w.b, 'hCream', { ...fac, dy: 0.1 });
+    const w = new BayWall(ctx, a, p[(i + 1) % p.length], 'nbTerra', fac), up = new BayWall(ctx, w.a, w.b, 'hCream', { ...fac, dy: 0.1 });
     if (w.len < 1) return;
     // glazed stair strips split long faces into bays of windows
     const nS = w.len > 30 ? 2 : 0, cuts = nS ? [0.3, 0.7].map((t) => w.len * t) : [], ends = [0, ...cuts, w.len];
     const st = ends.slice(0, -1).flatMap((s, k) => { const u0 = s + (k ? 1.3 : 0.4), u1 = ends[k + 1] - (k < nS ? 1.3 : 0.4); return row(Math.max(1, Math.round((u1 - u0) / 2.9)), u0, u1, 1.1); });
     w.field(0, w.len, 0, y2, st, zones(0, 2)); up.field(0, w.len, y2, par - 0.9, st, zones(2, B.floors));
     for (const [s, e] of st) { for (const z of zones(0, 2)) w.strip(s, e, z, 0.14, null); for (const z of zones(2, B.floors)) up.strip(s, e, z, 0.14, null); }
-    w.box('plaster', w.len / 2, 0.03, y2 - 0.16, y2 + 0.1, w.len + 0.1, 0.16, K.terraDark);
-    w.plain(0, w.len, par - 0.9, par, 0.04); w.box('plaster', w.len / 2, 0.06, par - 0.96, par - 0.86, w.len + 0.2, 0.24, K.terraDark);
-    for (const u of cuts) { w.box('plaster', u, 0.1, 0, top - 0.6, 2.0, 0.24, K.terra); w.box('glass', u, 0.21, 2.6, top - 1.2, 1.15, 0.06, K.blue.clone().lerp(K.glass, 0.72)); for (let f = 1; f < B.floors; f++) w.box('dark', u, 0.24, f * FH - 0.1, f * FH + 0.12, 1.2, 0.06, K.dark); }
+    w.box('plaster', w.len / 2, 0.03, y2 - 0.16, y2 + 0.1, w.len + 0.1, 0.16, K.nbDark);
+    w.plain(0, w.len, par - 0.9, par, 0.04); w.box('plaster', w.len / 2, 0.06, par - 0.96, par - 0.86, w.len + 0.2, 0.24, K.nbDark);
+    for (const u of cuts) { w.box('plaster', u, 0.1, 0, top - 0.6, 2.0, 0.24, K.nb); w.box('glass', u, 0.21, 2.6, top - 1.2, 1.15, 0.06, K.blue.clone().lerp(K.glass, 0.72)); for (let f = 1; f < B.floors; f++) w.box('dark', u, 0.24, f * FH - 0.1, f * FH + 0.12, 1.2, 0.06, K.dark); }
     if (w.len > 8) for (const u of [0.25, w.len - 0.25]) w.pipe(u, 0, par);
-    coping(ctx, w, top, par, K.terra, 47);
+    coping(ctx, w, top, par, K.nb, 47);
   });
   roofWithHoles(ctx, p, [], top, 47); solarField(ctx, -25.5, 88, -17.5, 116, top); solarField(ctx, -12, 124, 7, 131, top);
-  kit.box('plaster', 14, top + 1.6, 128, 7.5, 3.2, 8, 0, K.terra, 0.5); kit.box('plaster', 14, top + 3.3, 128, 8, 0.2, 8.6, 0, K.terraDark, 0.5); for (const [x, z] of [[-22, 119], [-20, 119.4], [-14, 129]] as V2[]) tank(ctx, x, top, z, 0.9, 1.7);
+  kit.box('plaster', 14, top + 1.6, 128, 7.5, 3.2, 8, 0, K.nb, 0.5); kit.box('plaster', 14, top + 3.3, 128, 8, 0.2, 8.6, 0, K.nbDark, 0.5); for (const [x, z] of [[-22, 119], [-20, 119.4], [-14, 129]] as V2[]) tank(ctx, x, top, z, 0.9, 1.7);
   // way into the court side: name plate, a dark door under a slab
-  const e = new BayWall(ctx, [-16.5, 104], [-16.5, 98], 'fTower', fac); e.box('dark', 3, 0.03, 0, 2.4, 1.8, 0.08, K.dark); e.box('concrete', 3, 0.6, 2.55, 2.7, 3, 1.2, K.creamDark);
+  const e = new BayWall(ctx, [-16.5, 104], [-16.5, 98], 'nbTerra', fac); e.box('dark', 3, 0.03, 0, 2.4, 1.8, 0.08, K.dark); e.box('concrete', 3, 0.6, 2.55, 2.7, 3, 1.2, K.creamDark);
 }
 
 // ============================================================================================== food court
@@ -299,8 +300,10 @@ function yard(kit: WorldKit): void {
   for (const [h, d, l] of Y.gate) { leaf(h, d, l); kit.box('metal', h[0], 1.15, h[1], 0.16, 2.3, 0.16, 0, K.rail, 0.5); kit.collision.addCircle(h[0], h[1], 0.1, 2.3, 'metal', 'post'); }
   // standby generator on its plinth, the kerbed bed of the pollarded tree, grating over the drain
   { const [x, z, r] = Y.gen; kit.box('concrete', x, 0.2, z, 3.2, 0.4, 1.7, r, K.conc, 0.5); kit.box('paint', x, 1.35, z, 2.8, 1.9, 1.3, r, K.green, 0.5); for (const s of [-1, 1]) kit.box('dark', x + Math.cos(r) * 0.7 * s, 1.4, z - Math.sin(r) * 0.7 * s, 0.8, 1.0, 1.34, r, K.dark, 0.5); kit.buf('metal', x, z).cylinder(x + 1, 2.3, z, 0.07, 0.9, 8, K.metal); kit.collision.addPolygon([[x - 1.6, z - 0.85], [x + 1.6, z - 0.85], [x + 1.6, z + 0.85], [x - 1.6, z + 0.85]], 2.3, 'metal', 'prop'); }
-  for (const [x, z, a, b] of Y.beds) { const q: V2[] = [[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b], [x - a, z - b]]; for (let i = 1; i < 5; i++) kit.segBox('granite', q[i - 1], q[i], 0, 0.26, 0.2, K.conc, 0, 0.1, 0.5); kit.box('dark', x, 0.12, z, a * 2, 0.1, b * 2, 0, col('#4a3a2c'), 0.5); kit.collision.addPolygon(q.slice(0, 4), 0.24, 'concrete', 'planter'); }
+  for (const [x, z, a, b] of Y.beds) { const q: V2[] = [[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b], [x - a, z - b]]; for (let i = 1; i < 5; i++) kit.segBox('granite', q[i - 1], q[i], 0, 0.26, 0.2, K.conc, 0, 0.1, 0.5); kit.box('dark', x, 0.12, z, a * 2, 0.1, b * 2, 0, col('#4a3a2c'), 0.5); kit.collision.addPolygon(q.slice(0, 4), 0.24, 'concrete', 'planter'); mixedBed(kit, q.slice(0, 4), 0.17, Math.round(x * 3 + z + 200), b > 5 ? 0.9 : 0.7); }
+  for (const [x, z, h] of [[17.0, 68.6, 2.3], [18.2, 69.8, 1.9], [17.3, 74.6, 2.4], [18.3, 76.4, 2.0], [16.9, 77.4, 1.8], [2.2, 84.4, 1.8], [8.0, 84.0, 1.6], [-11.4, 92.0, 1.9], [-10.6, 100.2, 1.7]]) arecaClump(kit, x, 0.15, z, h); // IT block's entrance (2021)
   for (const [sp, x, z, s] of Y.trees) kit.addTree(sp, x, z, s);
+  norfolkPine(kit, 71.6, 98.6, 27); // stands over the hostel's roof line in the 2026 video
   // water-treatment tanks west of the lane: open concrete basins with white walls
   for (const [poly, h] of Y.tanks) {
     const q = outward(poly); q.forEach((a, i) => { const b = q[(i + 1) % q.length]; kit.segBox('plaster', a, b, 0, h, 0.3, K.white, -0.15, 0, 0.5); }); kit.buf('dark', poly[0][0], poly[0][1]).flatPoly(poly, h - 0.7, col('#1c2a2e'), 0.5); kit.collision.addPolygon(poly, h, 'concrete', 'tank');

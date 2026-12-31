@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { distToSegment, hash2, pointInPoly, polylineToStrip, rng, samplePolyline, scatterInPolygon } from './geom';
+import { distToSegment, hash2, pointInPoly, polylineToStrip, rng, samplePolyline, scatterInPolygon, signedArea } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { AREAS, BED_WRECKS, BUILDINGS, GLOBE_POS, GLOBE_Y, LOW_WALLS, MRD_POOL, PARKING, PATHS, PLAZA_TERRACE, ROADS, type V2 } from './layout';
 import type { TreeSpecies } from './trees';
-import { foliageMaterial, fountainGrassGeometry, frondShrubGeometry, hedgeCardGeometry, heliconiaGeometry, leafyShrubGeometry } from './vegetation/shrubs';
+import { broadleafGeometry, foliageMaterial, fountainGrassGeometry, frondShrubGeometry, hedgeCardGeometry, heliconiaGeometry, leafyShrubGeometry } from './vegetation/shrubs';
 
 // ------------------------------------------------------------------------------------------------ small reusable pieces
 
@@ -150,6 +150,35 @@ export function hangingPlants(kit: WorldKit, a: V2, b: V2, y: number, drop: numb
 /** Tree through the campus tree hook. */
 export function sapling(kit: WorldKit, x: number, z: number, sp: TreeSpecies = 'sapling', scale = 1, collide = true): void {
   kit.addTree(sp, x, z, scale, collide);
+}
+
+/** Areca clump growing from the ground, `h` metres tall (instanced fronds). */
+export function arecaClump(kit: WorldKit, x: number, y: number, z: number, h: number): void {
+  const set = kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true })), q = hash2(x * 7.7, z * 3.3);
+  for (let i = 0; i < 5; i++) { const a = q * 6 + i * 2.4, t = 0.7 + ((q * 7 + i * 0.37) % 1) * 0.5, f = i / 4; kit.addInst(set, new THREE.Vector3(x + Math.cos(a) * 0.22, y + f * h * 0.36, z + Math.sin(a) * 0.22), a, new THREE.Vector3(h * (0.95 - f * 0.2), h * (0.62 + f * 0.24), h * (0.95 - f * 0.2)), new THREE.Color(1.05 * t, 1.12 * t, 0.62 * t)); }
+}
+
+/** Norfolk pine: straight stem with flat tiers of branches that get shorter to the top (instanced rosettes). */
+export function norfolkPine(kit: WorldKit, x: number, z: number, h: number): void {
+  const g = kit.buf('concrete', x, z), bark = col('#6a5d50'), n = Math.round(h * 1.15), set = kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
+  for (let i = 0; i < 4; i++) g.cylinder(x, (h * i) / 4, z, 0.24 - i * 0.055, h / 4, 7, bark, false);
+  for (let i = 0; i < n; i++) { const f = i / (n - 1), y = 3 + (h - 3) * f, r = 2.9 * Math.pow(1 - f, 0.8) + 0.35, t = 0.55 + hash2(i, h) * 0.2; kit.addInst(set, new THREE.Vector3(x, y - 0.05 * r, z), i * 2.4, new THREE.Vector3(r * 1.3, r * 0.42, r * 1.3), new THREE.Color(0.72 * t, 0.95 * t, 0.7 * t)); }
+  kit.collision.addCircle(x, z, 0.28, h, 'wood', 'tree');
+}
+
+/** Mixed planting that fills a bed: low at the edge, up to `tall` metres in the middle; ferns, broad leaves, canes, shrubs. Instanced, no collision. */
+export function mixedBed(kit: WorldKit, poly: V2[], y: number, seed: number, tall = 1.1, step = 0.44): void {
+  const leaf = (key: 'broad' | 'shrub', name: string, geo: () => THREE.BufferGeometry) => kit.instSet(name, () => ({ geo: geo(), mat: foliageMaterial(key), cast: false, colored: true }));
+  const big = leaf('broad', 'broadleaf', broadleafGeometry), cane = leaf('broad', 'heliconia', heliconiaGeometry), frond = leaf('shrub', 'cycad', frondShrubGeometry), bush = leaf('shrub', 'shrubLeafy', leafyShrubGeometry), r = rng(seed * 131 + 7), n = Math.ceil(Math.abs(signedArea(poly)) / (step * step) / 0.7);
+  for (const [x, z] of scatterInPolygon(poly, n, step, seed)) {
+    let d = 9; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; d = Math.min(d, distToSegment(x, z, a[0], a[1], b[0], b[1])); }
+    if (d < 0.14) continue;
+    const h = tall * Math.min(1, 0.45 + d * 0.6) * (0.75 + r() * 0.5), k = r(), t = 0.78 + r() * 0.44, g = (a: number, b: number, c: number) => new THREE.Color(a * t, b * t, c * t), at = new THREE.Vector3(x, y - 0.03, z), yaw = r() * 6.28;
+    if (k < 0.34) kit.addInst(big, at, yaw, new THREE.Vector3(h * 1.05, h * 1.15, h * 1.05), k < 0.12 ? g(0.05, 0.105, 0.04) : g(0.085, 0.18, 0.035));
+    else if (k < 0.46 && d > 0.5) kit.addInst(cane, at, yaw, new THREE.Vector3(0.9, h * 1.3, 0.9), g(0.1, 0.2, 0.05));
+    else if (k < 0.8) kit.addInst(frond, at, yaw, new THREE.Vector3(h * 1.05, h * 1.2, h * 1.05), k > 0.74 ? g(1.35, 1.3, 0.6) : g(1.05, 1.08, 0.78));
+    else kit.addInst(bush, at, yaw, new THREE.Vector3(0.75, h, 0.75), k > 0.93 ? g(1.5, 1.2, 0.45) : g(1, 1.05, 0.8));
+  }
 }
 
 /** Dense heliconia / ginger planting between a and b on dark soil at height y, 1.2–1.9 m tall (2026 tour 8:32, GJB plaza edge). */

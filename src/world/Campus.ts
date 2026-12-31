@@ -173,6 +173,7 @@ export class CampusBuilder {
     const grassMat = off(groundMaterial('lawn'), -2);
     const concMat = off(groundMaterial('slab'), -2);
     const concOver = off(groundMaterial('slab', { color: new THREE.Color(1.22, 1.13, 0.99), bare: 0.85 }), -6); // poured over the road: sandy, unwashed
+    const concBare = off(groundMaterial('slab', { color: new THREE.Color(1.16, 1.15, 1.12), bare: 0.95 }), -2); // yards of the hostels (2026): one grey surface, dusty
     const paver2 = off(groundMaterial('interlock', { color: 0xf2e6d6 }), -2);
     const pinkMat = off(groundMaterial('interlock', { color: new THREE.Color(1.75, 1.5, 1.42) }), -2); // small pinkish pavers, dusty
     const blockMat = off(groundMaterial('interlock', { color: new THREE.Color(1.5, 1.72, 1.98) }), -4); // grey concrete blocks
@@ -190,6 +191,7 @@ export class CampusBuilder {
         case 'lawn': get('lawn', grassMat).flatPoly(a.poly, a.y ?? 0.045, undefined, 3.5); this.lawnPolys.push(a.poly); break;
         case 'concrete':
           if (a.over) get('concOver', concOver).flatPoly(a.poly, 0.075, undefined, 4);
+          else if (a.bare) get('concBare', concBare).flatPoly(a.poly, 0.04, undefined, 4);
           else get('conc', concMat).flatPoly(a.poly, 0.04, undefined, 4);
           break;
         case 'granite': this.kit.buf('polished', polyCentroid(a.poly)[0], polyCentroid(a.poly)[1]).flatPoly(a.poly, 0.045, col('#aeafab'), 2); break;

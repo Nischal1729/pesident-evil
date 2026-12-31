@@ -96,6 +96,7 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   // Boys Hostel (hostel.ts): smooth white render, pairs of dark sliders in deep reveals (one bay per strip)
   hWhite: S({ wall: C('#e9e7e2'), band: C('#dcdad4'), frame: C('#4a4744'), glass: C('#24282b'), bayW: 1.0, winW: 1, sill: 0.93, winH: 1.2, bandH: 0, mullions: 1, topBand: 0, topColor: C('#f0eee9'), litChance: 0.4, centre: 1, dirt: 0.34, reveal: 0.05 }),
   // hostel annexe (NB / NBX): cream render over terracotta, small white-framed sliders
+  nbTerra: S({ wall: C('#744640'), band: C('#cdb891'), frame: C('#d9d6cf'), glass: C('#22282d'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#74443d'), litChance: 0.4, centre: 1, dirt: 0.5, reveal: 0.06 }),
   hCream: S({ wall: C('#e2d5bd'), band: C('#d6c7ab'), frame: C('#cfcabd'), glass: C('#262a2c'), bayW: 1.1, winW: 1, sill: 0.95, winH: 1.2, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d9cbb0'), litChance: 0.4, centre: 1, dirt: 0.6, reveal: 0.05 }),
   // food court: ochre render, dark sliders
   tech: S({ wall: C('#d5c8b2'), band: C('#c9bca6'), frame: C('#1f1f1f'), glass: C('#1c2226'), bayW: 1.15, winW: 1, sill: 1.95, winH: 1.35, bandH: 0, mullions: 1, topBand: 0, topColor: C('#c9bca6'), litChance: 0.25, centre: 1, dirt: 0.85, reveal: 0.05 }),
