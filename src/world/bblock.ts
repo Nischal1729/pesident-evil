@@ -6,6 +6,7 @@ import { GeoBuffer } from './buildings';
 import { normalizeWinding } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { chairAt, paperAt } from './dressing/furniture';
+import { detailMaterial } from './surfaces/detail';
 import { buildBEBridge } from './beShell';
 import { BE_NORTH, BE_FRAME, BE_LEVELS, BE_SHELL, BE_WING, bePt, type V2 } from './layout';
 import { pottedPlant, quad3, type P3 } from './shapes';
@@ -111,7 +112,7 @@ const LSTAIR = { s0: 4.5, s1: 6.9, d0: 3.0, d1: MEZZ }; // lobby stair G → mez
 
 // palette (vertex colours = albedo)
 const C = {
-  white: col('#eeece6'), ceiling: new THREE.Color(1.1, 1.09, 1.06), floor: col('#c4c5c4'), floorRoom: col('#c2c0bb'), skirting: col('#26272a'),
+  white: col('#eeece6'), ceiling: col('#f1f0ec'), floor: col('#90938e'), floorRoom: col('#a5a49f'), skirting: col('#26272a'),
   dado: col('#222326'), plum: col('#74544f'), top: col('#a48b75'), cream: col('#efe9dc'), trim: col('#c08a4c'), pvc: col('#eeeeea'), stone: col('#d8c9b1'), buff: col('#c9b394'), pink: col('#b49b8b'), granite: col('#8f8d88'),
   black: col('#1d1f22'), steel: col('#a9aeb3'), timber: col('#c08a4e'), timberDark: col('#8e5f33'), orange: col('#e08a1e'),
   door: col('#a8743f'), frame: col('#6b4a2c'), board: col('#27463a'), wood: col('#9a6a3e'), desk: col('#b98d5f'),
@@ -1101,6 +1102,14 @@ function buildBEInterior(kit: WorldKit): void {
   const decalMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const screenMat = mainsPowered(new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.1, 1.1, 1.1), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   // daylight behind the classroom windows (they give on the real building's outer walls, which stand further out here)
+  // hall and galleries are ground and polished: lights and bright doors stand in them as long streaks (2026 walk 4:02, 4:28); the rooms are more trodden
+  const floorMat = detailMaterial(kit.tex.stucco, { key: 'polished', kind: 'chips', roughness: 0.135, roughVar: 0.1, grain: 0.5, dirt: 0.2, env: 0.42 });
+  { const compile = floorMat.onBeforeCompile, o = P(0, 0), n = P(1, 0);
+    floorMat.onBeforeCompile = (sh, r) => {
+      compile.call(floorMat, sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('roughnessFactor = clamp(roughnessFactor * kRough', `roughnessFactor = clamp(roughnessFactor * kRough * (abs(dot(vKW.xz - vec2(${o[0].toFixed(3)}, ${o[1].toFixed(3)}), vec2(${(n[0] - o[0]).toFixed(4)}, ${(n[1] - o[1]).toFixed(4)}))) > ${HALL.s.toFixed(2)} ? 1.45 : 1.0)`);
+    };
+    const key = floorMat.customProgramCacheKey(); floorMat.customProgramCacheKey = () => key + '_be'; }
   const dayMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: outsideTexture() });
   let lastNight = -1;
   kit.updatables.push(() => { const n = worldUniforms.uNight.value; if (n !== lastNight) { lastNight = n; const k = (1 - n) ** 2; dayMat.color.setRGB(0.018 + 1.15 * k, 0.024 + 1.13 * k, 0.04 + 1.08 * k); } });
@@ -1109,7 +1118,7 @@ function buildBEInterior(kit: WorldKit): void {
   const CAST = new Set(['plaster', 'polished', 'wood']); // walls, slabs and stairs: the shell outside is one-sided and lets the low sun through
   for (const [k, b] of bufs) {
     if (!b.vertexCount) continue;
-    const mat = k === 'lamp' ? lamp : k === 'decal' ? decalMat : k === 'screen' ? screenMat : k === 'day' ? dayMat : kit.material(k);
+    const mat = k === 'lamp' ? lamp : k === 'decal' ? decalMat : k === 'screen' ? screenMat : k === 'day' ? dayMat : k === 'polished' ? floorMat : kit.material(k);
     const m = new THREE.Mesh(b.toGeometry(), mat);
     m.castShadow = CAST.has(k); m.receiveShadow = !(m.material instanceof THREE.MeshBasicMaterial); m.matrixAutoUpdate = false; m.updateMatrix();
     m.name = `be:int:${k}`;
