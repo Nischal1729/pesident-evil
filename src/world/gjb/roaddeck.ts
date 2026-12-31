@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import type { WorldKit } from '../kit';
 import { heliconiaRow } from '../landscape';
 import type { SignUVs } from '../signs';
+import { coated } from '../surfaces/detail';
 import { COVERED_PLAZA, driveFootpathZ, driveNorthZ, GJB_L1, plazaParapetZ, pesRdZ, ROAD_DECK, type V2 } from '../layout';
 
 const col = (c: string) => new THREE.Color(c);
@@ -79,9 +80,9 @@ export function roadDeck(kit: WorldKit): void {
 export function porchWalls(kit: WorldKit, signs: SignUVs, xR: number, rY: number): void {
   const L1 = GJB_L1, C = kit.collision, x0 = ROAD_DECK.x1, N = (x: number) => driveNorthZ(x) + 0.3, S = driveFootpathZ;
   const WALL = col('#5f6c79'), WOOD = col('#94624c'), a: V2 = [x0, N(x0)], b: V2 = [xR + 0.2, N(xR + 0.2)];
-  kit.segBox('plaster', a, b, L1, rY, 0.4, WALL, 0, 0.02, 0.5);
+  kit.segBox('white', a, b, L1, rY, 0.4, WALL, 0, 0.02, 0.5);
   kit.segBox('stone', a, b, L1, L1 + 0.95, 0.12, FASCIA, 0.25, 0, 0.5);
-  for (const x of [x0 + 0.3, 60.2, 65.6]) { kit.box('plaster', x, (L1 + 0.95 + rY) / 2, N(x) + 0.3, 0.8, rY - L1 - 0.95, 0.35, 0, WALL); kit.box('stone', x, L1 + 0.48, N(x) + 0.32, 0.86, 0.96, 0.42, 0, FASCIA); }
+  for (const x of [x0 + 0.3, 60.2, 65.6]) { kit.box('white', x, (L1 + 0.95 + rY) / 2, N(x) + 0.3, 0.8, rY - L1 - 0.95, 0.35, 0, WALL); kit.box('stone', x, L1 + 0.48, N(x) + 0.32, 0.86, 0.96, 0.42, 0, FASCIA); }
   C.addPolygon([a, b, [b[0], b[1] + 0.35], [a[0], a[1] + 0.35]], rY - L1, 'concrete', 'wall', L1);
   // panels beside the frame's legs
   const panel = (xa: number, xb: number, z: (x: number) => number, o: number) => { const p: V2 = [xa, z(xa)], q: V2 = [xb, z(xb)]; kit.segBox('wood', p, q, L1 + 0.95, rY, 0.3, WOOD, o, 0, 0.5); kit.segBox('stone', p, q, L1, L1 + 0.95, 0.34, FASCIA, o, 0, 0.5); for (let k = 1; k < 3; k++) { const x = xa + ((xb - xa) * k) / 3; kit.box('dark', x, (L1 + 0.95 + rY) / 2, z(x) + o * 1.42, 0.02, rY - L1 - 0.95, 0.02, 0, col('#4b2619')); } };
@@ -96,10 +97,10 @@ export function porchWalls(kit: WorldKit, signs: SignUVs, xR: number, rY: number
   const solid = (s0: number, s1: number, o0: number, o1: number, h: number, base = 0) => C.addPolygon([at(s0, o0), at(s1, o0), at(s1, o1), at(s0, o1)], h, 'concrete', 'wall', L1 + base);
   const H = 5.4, FR = col('#2a2d31');
   for (const s of [-1.95, l]) { put('polished', s, s + 1.95, 1.15, H + 1.0, 0, 1.45, PIER, 0.5); put('stone', s - 0.03, s + 1.98, 0, 1.15, 0, 1.49, FASCIA, 0.5); solid(s, s + 1.95, 0, 1.45, H); }
-  put('plaster', -1.95, l + 1.95, H, rY - L1, 0, 1.75, WALL);
+  put('white', -1.95, l + 1.95, H, rY - L1, 0, 1.75, WALL);
   put('dark', 0, l, 0, H, 0.02, 0.06, col('#1a1c1e')); put('polished', 0, l, 0.12, 0.16, 0.06, 0.9, col('#8d8d89'));
   put('wood', 1.5, l - 0.4, 2.5, 2.9, 0.06, 0.1, WOOD); put('emissive', 1.2, 3.4, 2.66, 2.7, 0.1, 0.12, col('#ffffff'));
-  put('glass', 0, l, 0.16, H, 0.86, 0.9, col('#5d6a70'));
+  put('glass', 0, l, 0.16, H, 0.86, 0.9, coated(col('#6a777c')));
   for (const s of [0.04, 1.2, 2.9, l - 2.9, l - 1.2, l - 0.04]) put('metal', s - 0.03, s + 0.03, 0.14, 3.0, 0.84, 0.94, FR);
   for (let k = 0; k < 5; k++) { const s = (l * (k + 0.5)) / 5; put('metal', s - 0.02, s + 0.02, 3.75, H, 0.84, 0.94, FR); }
   put('metal', 0, l, 2.94, 3.06, 0.82, 0.98, FR);

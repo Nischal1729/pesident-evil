@@ -16,6 +16,18 @@ export function segPoly(a: V2, b: V2, thick: number, offset = 0): V2[] {
 export const rect = (x0: number, z0: number, x1: number, z1: number): V2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
 /**
+ * Invisible cover for the light grid (render/LightGrid.ts) only: its sky test lets light 0.56 m into a surface, so under a
+ * thin slab the 1 m cell below the ceiling counts as open sky and draws a bright band along the tops of the walls. A
+ * cover well above the slab stops that. Never drawn, casts no sun shadow.
+ */
+export function gridCover(kit: WorldKit, poly: V2[], y: number): void {
+  const g = new GeoBuffer(); g.flatPoly(poly, y, new THREE.Color(1, 1, 1), 1);
+  const m = new THREE.Mesh(g.toGeometry(), new THREE.MeshBasicMaterial());
+  m.name = 'grid:cover'; m.visible = false; m.castShadow = false; m.userData.noTerrain = true;
+  kit.group.add(m);
+}
+
+/**
  * A planter cube standing on a raised floor (L1). landscape.ts `planterCube` registers its collision cylinder from the
  * ground up, which would plant a solid pillar through the enterable ground floor under the Quad; re-base it on `y`.
  */

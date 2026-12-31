@@ -252,6 +252,15 @@ function techPark(ctx: ShellCtx): void {
   const eastShared = (a: V2, b: V2) => a[0] === -8 && b[0] === -8;
   shell(T.main, 5, 'tech', K.tech, eastShared);
   shell(T.north, 4, 'tech', K.tech, (a, b) => eastShared(a, b) || (a[1] === -26 && b[1] === -26));
+  // the side towards GJB's west terrace (L1): below it the podium stands against the block; from there up the same wall goes on (no source shows it)
+  { const w = new BayWall(ctx, [-8, 4], [-8, -24], 'tech', { floorH: FH, top: 60, seed: 59 }), top = 5 * FH, par = top + 0.9, n = 6, bay = w.len / n, st = row(n, 0, w.len, bay - 1.15);
+    const zones: Zone[] = [2, 3, 4].map((f) => ({ y0: f * FH + 1.95, y1: f * FH + 3.3 }));
+    w.field(0, w.len, GJB_L1 - 0.1, par, st, zones); for (const [q, e] of st) for (const z of zones) w.strip(q, e, z, 0.18, null);
+    for (let k = 0; k <= n; k++) w.box('plaster', Math.min(w.len - 0.3, Math.max(0.3, k * bay)), 0.24, GJB_L1 - 0.1, top - 0.5, 0.55, 0.5, K.tech);
+    w.box('plaster', w.len / 2, 0.02, GJB_L1, GJB_L1 + 0.5, w.len, 0.06, K.creamDark); coping(ctx, w, top, par, K.creamDark, 59);
+    for (const k of [1, 4]) { w.box('metal', (k + 0.5) * bay, 0.04, GJB_L1, GJB_L1 + 2.3, 1.9, 0.08, K.steel); w.box('metal', (k + 0.5) * bay, 0.09, GJB_L1 + 0.04, GJB_L1 + 2.2, 0.03, 0.03, K.rail); }
+    for (const k of [0, 3]) w.pipe((k + 1) * bay - 0.75, GJB_L1, par);
+    kit.collision.addSegment([-7.75, 4], [-7.75, -24], 0.5, 3, 'concrete', 'wall', GJB_L1); }
   // brown trough-sheet roof over the atrium, one shallow pitch to the south
   { const [x0, z0, x1, z1] = T.sheet, y0 = 5 * FH + 1.9, y1 = y0 - 0.7, g = kit.buf('metal', x0, z0), c = col('#6f625b');
     quad3(g, [[x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1]], [0, 1, 0.04], c); for (let x = x0 + 0.5; x < x1; x += 1.1) g.beam([x, y0 + 0.05, z0], [x, y1 + 0.05, z1], 0.14, 0.08, c.clone().multiplyScalar(0.85));

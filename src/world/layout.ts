@@ -571,7 +571,7 @@ export const BUILDINGS: BuildingDef[] = [
   // east wing: solid cores behind the glass of the east colonnade; colonnade, porch, stair and every volume above
   // GJB_EAST.beam1 are hand-built (gjb/eastface.ts, eastupper.ts), the Quad side keeps the strips over its colonnade
   // collision is registered by gjb/eastblock.ts (solid except the L2 classrooms carved out of its south end)
-  { id: 'gjb_e1', name: 'GJBC East Wing (north)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, collide: false, plain: [1], poly: [[59, FS(59)], [80, FS(80)], [E(-84) - 2.5, -84], [59, -84]], roof: { parapet: 0 } },
+  { id: 'gjb_e1', name: 'GJBC East Wing (north)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, collide: false, plain: [1], shell: { skip: [0, 2] }, poly: [[59, FS(59)], [80, FS(80)], [E(-84) - 2.5, -84], [59, -84]], roof: { parapet: 0 } },
   { id: 'gjb_e1_arc', name: 'GJBC Quad East Arcade (north)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 25.4, soffit: 'red', poly: [[55, FS(55)], [59, FS(59)], [59, -84], [55 + GJB_GALLERY, -84], [55 + GJB_GALLERY, -95], [55, -95]] },
   // over the east entrance block: the G lobby (gjb/interiors.ts), the L1 admission hall and the L2 floor (gjb/eastblock.ts)
   // are hand-built below ARC, and the Quad's east colonnade runs on through under it
@@ -995,7 +995,7 @@ export const AREAS: AreaDef[] = [
 export const PLAYER_SPAWN: V2 = [128, -126];
 export const PLAYER_SPAWN_YAW = -Math.PI / 2 - 0.05; // facing east toward the gate
 export const NPC_SPAWNS: V2[] = [[122, -131], [124, -119.5], [116, -127]];
-/** The gold PES armillary globe (model placed by Props.ts; it brings its own plinth). */
+/** The gold PES armillary globe (drawn with its plinth by gjb/globe.ts, collision in Props.ts). */
 export const GLOBE_POS: V2 = [94.3, -157.5];
 /** Top of the granite block it stands on (EAST_PLAZA.block). */
 export const GLOBE_Y = EAST_PLAZA.block.top;
