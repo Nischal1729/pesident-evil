@@ -179,6 +179,8 @@ export class World {
   /** the running campaign or endless extras (set by Game): ticked by the host */
   /** the college bell, once the campaign has started it */
   timetable: Timetable | null = null;
+  /** the exam is on: the squad holds its fire */
+  hush = false;
   script: { update(dt: number): void; onPlayerDead?(p: Survivor): void } | null = null;
   safeZones: SafeZone[] = [];
   /** how bad the night has become (0..6): horde sizes, special odds, health */
@@ -309,6 +311,7 @@ export class World {
     for (const z of this.zombies) {
       if (!z.dormant || !z.alive) continue;
       const d = Math.hypot(z.pos.x - at.x, z.pos.z - at.z) + Math.abs(z.pos.y - at.y) * 4;
+      if (z.exam && d < radius && !this.collision.los(at.x, at.y + 1.4, at.z, z.pos.x, z.pos.y + 1.1, z.pos.z)) continue; // the hall doors are thick
       if (d < radius) wake(this, z, delay * (0.4 + this.rand()) + d * 0.02);
     }
   }
@@ -2316,6 +2319,7 @@ export class World {
     }
     if (n.mantle) { this.stepClimb(n, dt); return; }
     b.thinkT -= dt;
+    if (this.hush && b.thinkT > 0.05) b.targetId = 0;
     let target = b.targetId ? this.zombies.find((z) => z.id === b.targetId && z.alive) : undefined;
     if (b.thinkT <= 0) {
       b.thinkT = 0.15 + this.rand() * 0.08;
@@ -2331,6 +2335,7 @@ export class World {
         // the squad only engages what's near the player, not whatever an NPC can see 75 m off on its own
         const dp = p ? Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) : 0;
         if (p && dp > NPC_ENGAGE_RANGE && d > NPC_SELF_DEFENSE) continue;
+        if (this.hush && (z.dormant || (dp > 3 && d > 2.5))) continue;
         let score = d;
         if (p && dp < 4) score *= 0.5;
         cands.push({ z, d: score });

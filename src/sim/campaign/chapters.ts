@@ -434,12 +434,16 @@ function* onAir(c: Ctx): Gen {
   const sat = seatExam(w, S.exam, S.examFace);
   w.director.clearHordes();
   w.director.relax(60);
+  // whoever was still after the squad outside loses the scent: the hall is quiet
+  for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && !w.players.some((p) => p.pos.distanceTo(z.pos) < 14)) w.loseInterest(z);
   c.mood('tension');
   c.say('air_exam');
   c.update(o, { title: 'On Air: cross the exam hall', detail: 'No running, no shooting. When a head comes up, slow down (aim to walk)', count: undefined, markers: [S.avDesk.pos] });
   c.thing({ id: 'av_desk', prop: 'av_desk', ...S.avDesk, state: 'off', label: '' });
   let woke = false;
+  w.hush = true;
   yield () => { if (sat.some((z) => z.alive && !z.dormant)) woke = true; return woke || !!c.near(S.avDesk.pos, 4.5, 1.6); };
+  w.hush = false;
   if (woke) { c.shout('air_look'); c.mood('horde'); wakeAll(w, sat); }
   else { c.say('air_quiet'); for (const p of w.players) w.addPoints(p, 750, 'Exam hall crossed'); }
   c.update(o, { title: 'On Air: start the broadcast', detail: 'The desk on the auditorium stage' });

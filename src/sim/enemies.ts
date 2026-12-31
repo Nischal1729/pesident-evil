@@ -101,12 +101,12 @@ export function updateDormant(w: World, z: Zombie, dt: number): boolean {
  */
 function invigilate(w: World, z: Zombie, dt: number): void {
   let up = 0;
-  for (const s of w.survivors) {
-    if (!s.alive || s.civil) continue;
+  for (const s of w.players) { // (the squad knows how to behave)
+    if (!s.alive) continue;
     const dx = s.pos.x - z.pos.x, dz = s.pos.z - z.pos.z, d = Math.hypot(dx, dz);
     if (d > 13 || Math.abs(s.pos.y - z.pos.y) > 2.2) continue;
     const sp = Math.hypot(s.vel.x, s.vel.z);
-    const r = d < 0.75 ? 1.6 : sp > 5 ? 1.25 - d * 0.075 : sp > 2.8 && d < 2.6 ? 0.95 : 0;
+    const r = d < 0.75 ? 1 : sp > 5 ? 1.15 - d * 0.07 : sp > 2.8 && d < 2.8 ? 0.62 : 0;
     if (r > up) {
       up = r;
       const rel = Math.atan2(-dx, -dz) - z.yaw;

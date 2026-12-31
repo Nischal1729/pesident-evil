@@ -145,6 +145,8 @@ export class Hud {
     this.lastBoard = '';
     this.sub.classList.remove('on');
     this.card.classList.remove('on');
+    this.cardT = 0;
+    this.root.classList.remove('carded');
     this.banner.classList.remove('show');
     this.msgs.innerHTML = '';
     this.closeNote();
@@ -182,7 +184,12 @@ export class Hud {
     (this.banner as any)._t = setTimeout(() => this.banner.classList.remove('show'), kind === 'done' ? 2600 : 3800);
   }
 
+  private cardT = 0;
+  private cardArgs: [number, string, string] | null = null;
   private chapterCard(n: number, title: string, sub: string): void {
+    this.cardT = 6.2;
+    this.cardArgs = [n, title, sub];
+    this.root.classList.add('carded');
     this.card.innerHTML = `<div class="bar top"></div><div class="bar bot"></div><div class="in"><small>Chapter ${n} of 5</small><h1>${esc(title)}</h1><p>${esc(sub)}</p></div>`;
     this.card.classList.remove('on');
     void this.card.offsetWidth; // restart the animation
@@ -196,7 +203,7 @@ export class Hud {
     const l = SCRIPT[id];
     if (!l) return;
     const sp = SPEAKERS[l.who];
-    this.sub.innerHTML = `<b style="color:${sp.color}">${esc(sp.name)}</b>${esc(l.text)}`;
+    this.sub.innerHTML = sp.name ? `<b style="color:${sp.color}">${esc(sp.name)}</b>${esc(l.text)}` : `<i>${esc(l.text)}</i>`;
     this.sub.classList.add('on');
     this.subT = lineSeconds(id, this.voDurations[id]) + 0.5;
   }
@@ -221,6 +228,10 @@ export class Hud {
   }
 
   update(dt: number, world: World, cam: THREE.PerspectiveCamera, camYaw: number): void {
+    // the chapter title has the screen to itself, and waits until a scene is over
+    if (world.shared.scene) { if (this.cardT > 0) { this.cardT = -1; this.card.classList.remove('on'); this.root.classList.remove('carded'); } }
+    else if (this.cardT < 0 && this.cardArgs) this.chapterCard(...this.cardArgs);
+    else if (this.cardT > 0 && (this.cardT -= dt) <= 0) { this.cardT = 0; this.root.classList.remove('carded'); }
     this.camYaw = camYaw;
     const p = world.player;
     if (!p) return;

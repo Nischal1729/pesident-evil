@@ -33,6 +33,8 @@ export class Bot {
   private ruleAt = 0;
   private obeys = true;
   private sceneId = '';
+  private examUp = false;
+  private lastShot = '';
   private visited = new Map<string, number>();
 
   constructor(private w: World, private o: Opts) {
@@ -46,7 +48,7 @@ export class Bot {
     w.events.on('playerDamaged', (e) => { if (e.playerId === w.localPlayerId) s.dmg += e.amount; });
     w.events.on('downed', (e) => { if (e.id === w.localPlayerId) { s.downs++; this.say('DOWN'); } });
     w.events.on('death', (e) => { if (e.kind === 'zombie') { s.kills++; const z = w.zombies.find((q) => q.id === e.id); if (z) s.byType[z.type] = (s.byType[z.type] ?? 0) + 1; } else if (e.id === w.localPlayerId) { s.deaths++; this.say('DEAD'); } });
-    w.events.on('shot', (e) => { if (e.shooterId === w.localPlayerId) s.shots++; });
+    w.events.on('shot', (e) => { this.lastShot = `${w.time.toFixed(1)} by ${e.shooterId === w.localPlayerId ? 'me' : 'squad'}`; if (e.shooterId === w.localPlayerId) s.shots++; });
     w.events.on('objective', (e) => { this.say(`${e.state === 'done' ? 'done' : 'NEW '} ${e.title}`); if (e.state === 'done') s.objectives.push([e.title, Math.round(w.time)]); });
     w.events.on('chapter', (e) => this.say(`=== chapter ${e.n} ${e.title}`));
     w.events.on('voice' as never, ((e: { id: string }) => { if (/^(sq_|pr_|air_|c4_|bell_|end_|dv_|ar_)/.test(e.id ?? '')) this.say(`"${e.id}"`); }) as never);
@@ -145,6 +147,7 @@ export class Bot {
     // a hall full of candidates: no shot, no hurry when heads come up
     let exam = false, heed = 0;
     for (const z of w.zombies) if (z.exam && z.alive && z.dormant && z.type !== 'proctor' && Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) < 13) { exam = true; heed = Math.max(heed, z.heed); }
+    if (!this.examUp) { const u = w.zombies.find((z) => z.exam && z.type !== 'proctor' && !z.dormant); if (u) { this.examUp = true; this.say(`exam disturbed: ${u.type} heed ${u.heed.toFixed(2)} at ${Math.hypot(u.pos.x - p.pos.x, u.pos.z - p.pos.z).toFixed(1)} m, last shot ${this.lastShot}, me (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)}) v ${Math.hypot(p.vel.x, p.vel.z).toFixed(1)}`); } }
     const checked = !!w.boss.body && !w.boss.fight && Math.hypot(w.boss.body.pos.x - p.pos.x, w.boss.body.pos.z - p.pos.z) < 5;
     if (hush || exam || checked) { i.fire = i.grenade = false; if (exam) i.aim = heed > 0.3; }
     // gun management
@@ -178,7 +181,7 @@ export class Bot {
         if (r !== -2 && !mx && !mz) { mx = g.x - p.pos.x; mz = g.z - p.pos.z; }
         const ar = w.bus.around(p.pos.x, p.pos.z, p.radius, g.x, g.z);
         if (ar) { mx = ar[0]; mz = ar[1]; }
-        if (r === -2) { if (!this.visited.has(g.key)) { this.visited.set(g.key, 1); this.say(`NO ROUTE to ${g.key} (${g.x.toFixed(1)},${g.y.toFixed(1)},${g.z.toFixed(1)}) from (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)})`); } }
+        if (r === -2) { const a = Math.floor(s.time / 1.5) * 2.4; mx = Math.cos(a); mz = Math.sin(a); if (!this.visited.has(g.key)) { this.visited.set(g.key, 1); this.say(`NO ROUTE to ${g.key} (${g.x.toFixed(1)},${g.y.toFixed(1)},${g.z.toFixed(1)}) from (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)})`); } }
         else if (out.y - p.pos.y > 0.55 && p.grounded) i.jump = true;
       } else if (g.use) { const th = w.shared.things[g.use]; if (close < 2 || th.hold < 1.5) { i.interact = true; i.interactPressed = !this.useEdge; this.useEdge = !this.useEdge; } }
     }
