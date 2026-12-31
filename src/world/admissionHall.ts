@@ -31,7 +31,7 @@ export function buildAdmissionHall(kit: WorldKit): void {
   // ---------------------------------------------------------------- floor, walls, ceiling (the shell has no collision)
   C.addPolygon(R(0, 0, 27.9, 13.9), 0.05, 'concrete', 'adm:floor');
   k.fflat('polished', [[0.3, 0.12], [17.4, 0.12], [17.4, 13.2], [0.3, 13.2]], 0.06, col('#d3d0c8'), 2);
-  k.fflat('polished', [[0.3, 0.12], [17.4, 0.12], [17.4, 0.6], [0.3, 0.6]], 0.065, col('#3e4143'), 2);
+  k.fflat('polished', [[0.3, 0.12], [17.4, 0.12], [17.4, 0.6], [0.3, 0.6]], 0.075, col('#3e4143'), 2);
   const wallY = (s0: number, t0: number, s1: number, t1: number, c: THREE.Color) => { k.fbox('plaster', s0, 0, t0, s1, CEIL, t1, c, 0.5); C.addPolygon(R(s0, t0, s1, t1), H, 'concrete', 'adm:wall'); };
   // west (the blue mosaic mural is on its outside face); drawn from 3 cm inside the outline, whose face the ground-floor
   // shell already draws (the two coplanar faces flickered)

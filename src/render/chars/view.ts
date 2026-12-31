@@ -24,11 +24,13 @@ export interface Skin {
   eyes: number;
   /** worn accessories (null = none) */
   pack: THREE.Color | null; lanyard: THREE.Color | null;
+  /** which of the body's haircuts (hair.ts; any whole number, below 0: none), and how much of its length is cut off (0..0.6) */
+  cut: number; trim: number;
 }
 
 export const newSkin = (): Skin => ({
   shirt: new THREE.Color(1, 1, 1), pants: new THREE.Color(1, 1, 1), shoes: new THREE.Color(1, 1, 1), hair: new THREE.Color(1, 1, 1), skin: new THREE.Color(1, 1, 1), hat: new THREE.Color(1, 1, 1),
-  seed: 0, grime: 0, blood: 0, wound: 0, infection: 0, eyes: 0, pack: null, lanyard: null,
+  seed: 0, grime: 0, blood: 0, wound: 0, infection: 0, eyes: 0, pack: null, lanyard: null, cut: 0, trim: 0,
 });
 
 export const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -98,6 +100,25 @@ export abstract class CharView {
     }
     o += 8; // effects, written every frame
     for (const c of [s.pack, s.lanyard]) { d[o++] = c?.r ?? 0; d[o++] = c?.g ?? 0; d[o++] = c?.b ?? 0; d[o++] = c ? 1 : 0; }
+    d[o + 3] = (s.cut < 0 ? 99 : Math.floor(s.cut) % this.body.cuts) + Math.min(0.99, s.trim);
+  }
+
+  /** where the head was, how far its hair lags behind, how fast */
+  private lag = new Float32Array(9);
+  /** Hair and tails trail behind the head and swing after it. Called for those close to the camera. */
+  trailHair(dt: number): void {
+    if (this.row < 0 || !this.body.female) return;
+    const d = this.pool.data, o = this.pool.at(this.row) + B.Head * 12, J = this.rig.J, h = B.Head * 3, q = this.lag, f = this.pool.paramsAt(this.row) + 40, far = this.dist > 16;
+    const step = Math.min(0.034, Math.max(dt, 0.001));
+    for (let r = 0; r < 3; r++) {
+      const i = o + r * 4, x = d[i] * J[h] + d[i + 1] * (J[h + 1] + 0.08) + d[i + 2] * (J[h + 2] - 0.10) + d[i + 3], went = x - q[r];
+      q[r] = x;
+      if (far || Math.abs(went) > 0.6) { q[3 + r] = q[6 + r] = 0; d[f + r] = 0; continue; }
+      const e = q[3 + r] - went * 0.55, v = q[6 + r] + (-70 * e - 7.5 * q[6 + r]) * step;
+      q[6 + r] = v;
+      q[3 + r] = Math.max(-0.13, Math.min(0.13, e + v * step));
+      d[f + r] = q[3 + r] * (r === 1 ? 0.35 : 1) + (r === 1 ? 0 : Math.sin(this.t * (1.3 + r * 0.35) + this.skin.seed * 40) * 0.004); // a little air
+    }
   }
 
   protected place(alpha: number, camPos: THREE.Vector3): void {

@@ -90,6 +90,8 @@ export class GlbCharacterLibrary {
     for (const c of [s.shirt, s.pants, s.shoes]) { const l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07; c.lerp(_grey.setRGB(l, l, l), 0.12).multiplyScalar(0.85); }
     s.hat.set(guard ? look.shirt : (look.accessory ?? look.pants));
     s.seed = ((look.seed ?? 0) * 0.137) % 1;
+    s.cut = Math.floor(rnd(look.seed ?? 0, 5) * 12);
+    if (look.body === 'female') s.trim = 0.3 * rnd(look.seed ?? 0, 6);
     if (!guard) {
       if (look.accessory) s.lanyard = new THREE.Color(look.accessory);
       if (rnd(look.seed ?? 0, 3) < 0.6) s.pack = new THREE.Color(PACKS[Math.floor(rnd(look.seed ?? 0, 4) * PACKS.length)]);
@@ -120,6 +122,8 @@ export class GlbCharacterLibrary {
     s.skin.set(pick(SKINS, 71));
     s.hair.set(pick(HAIRS, 81));
     s.seed = rnd(v, 91);
+    s.cut = Math.floor(rnd(v, 82) * 12);
+    if (b.female) s.trim = 0.4 * rnd(v, 83);
     s.grime = 0.25 + 0.6 * rnd(v, 92);
     s.blood = 0.34 + 0.4 * rnd(v, 93) ** 1.4;
     s.wound = 0.35 + 0.65 * rnd(v, 94);
@@ -237,5 +241,6 @@ class PreviewView extends SurvivorView {
     this.actor.prev.copy(p);
     this.actor.yaw = this.actor.prevYaw = Math.atan2(m[8], m[10]) - Math.PI;
     this.update(dt, 1, p, 100);
+    this.trailHair(dt);
   }
 }

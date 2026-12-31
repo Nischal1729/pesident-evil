@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Assets } from '../../core/Assets';
 import { RigDef } from './rig';
+import { growHair } from './hair';
 
 /** Garment region of a vertex (tools/characters/build_bodies.py REG). */
 export const REGION = { shirt: 0, pants: 1, shoes: 2, hair: 3, hat: 4, eye: 5, fixed: 6, armor: 7 } as const;
@@ -20,6 +21,8 @@ export interface Body {
   nrm: THREE.Texture;
   mask: THREE.Texture;
   alpha: boolean;
+  /** haircuts its mesh carries */
+  cuts: number;
   /** average colours of the source clothing (what an untinted body looks like) */
   avg: Partial<Record<'shirt' | 'pants' | 'shoes' | 'hair' | 'hat' | 'skin', THREE.Color>>;
 }
@@ -37,7 +40,7 @@ function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, size
   return new THREE.BufferAttribute(out, pad, norm);
 }
 
-const VER = 5;
+const VER = 6;
 
 export async function loadBody(assets: Assets, id: string): Promise<Body | null> {
   const g: GLTF | null = await assets.gltf(`${import.meta.env.BASE_URL}models/characters/${id}.glb?v=${VER}`);
@@ -69,7 +72,9 @@ export async function loadBody(assets: Assets, id: string): Promise<Body | null>
   for (const t of [map, nrm, mask]) { t.anisotropy = t === mask ? 1 : 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.channel = 0; }
   const avg: Body['avg'] = {};
   for (const [r, h] of Object.entries(meta.avg)) avg[r as keyof Body['avg']] = new THREE.Color(h);
-  return { id, infected: meta.kind === 'infected', female: meta.female, height: meta.height, rig: new RigDef(meta.bind), lods, tris: meta.tris, map, nrm, mask, alpha: meta.alpha, avg };
+  const b: Body = { id, cuts: 1, infected: meta.kind === 'infected', female: meta.female, height: meta.height, rig: new RigDef(meta.bind), lods, tris: meta.tris, map, nrm, mask, alpha: meta.alpha, avg };
+  growHair(b);
+  return b;
 }
 
 /** Halve (or quarter) a body's textures before they are first uploaded (low / medium quality, small GPUs). */
