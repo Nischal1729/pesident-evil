@@ -49,14 +49,14 @@ export const DRESSING_ANCHORS = {
   ],
   // --- 14 notes
   notes: [
-    A('note_01', 156.6, 3.2, -139.4, 0.3, undefined, 'gate cabin'), A('note_02', 136.2, 3.2, -139.2, 0.4, undefined, 'triage tent'), A('note_03', 134.4, 3.2, -118.4, PI, undefined, 'the Chhatri stall'), A('note_04', 70.8, 0, -81.2, PI, undefined, 'lobby reception'),
+    A('note_01', 156.6, 3.2, -139.4, 0.3, undefined, 'by the guard room'), A('note_02', 136.2, 3.2, -139.2, 0.4, undefined, 'triage tent'), A('note_03', 134.4, 3.2, -118.4, PI, undefined, 'the Chhatri stall'), A('note_04', 70.8, 0, -81.2, PI, undefined, 'lobby reception'),
     A('note_05', 42.7, 0, -88.4, 0.6, undefined, 'computer lab G-01'), A('note_06', 29.4, 6, -49.2, PI, undefined, "the invigilator's table"), A('note_07', 31.0, 6, -95.4, PI, undefined, 'the wall of the missing'), A('note_08', 69.0, 10.3, -78.9, 0, undefined, 'safe room whiteboard'),
     A('note_09', 124.2, 0, -54.2, 0.4, undefined, 'parking -1, the mattress'), M('note_10', 5.2, 4.6, 1.8, OUT, undefined, 'MRD lobby'), M('note_11', -12.0, 62.8, 1.0, IN, undefined, 'backstage'), A('note_12', -25.6, 7.45, -167.0, 0, undefined, 'bio lab'),
     A('note_13', -11.6, 0, 40.8, H, undefined, 'food court'), A('note_14', -4.8, 0, 102.2, H, undefined, 'hostel yard'),
   ],
   // --- 40 places to search
   search: [
-    A('s_cabin', 158.6, 3.2, -143.4, H), A('s_tent', 139.3, 3.2, -142.2, -H), A('s_car_blue', 137.6, 3.2, -132.6, PI), A('s_car_white', 125.0, 3.2, -132.4, PI), A('s_stall', 130.4, 3.2, -118.0, PI), A('s_admission', 166.0, 3.25, -112.0, 0),
+    A('s_cabin', 162.2, 3.2, -141.6, -H), A('s_tent', 139.3, 3.2, -142.2, -H), A('s_car_blue', 137.6, 3.2, -132.6, PI), A('s_car_white', 125.0, 3.2, -132.4, PI), A('s_stall', 130.4, 3.2, -118.0, PI), A('s_admission', 166.0, 3.25, -112.0, 0),
     A('s_bus_luggage', 98.0, 0, -111.4, H), A('s_lobby_desk', 74.6, 0, -81.4, -H), A('s_g01', 48.0, 0, -89.4, -H), A('s_g02', 42.6, 0, -99.4, -H), A('s_g03', 55.4, 0, -94.0, H), A('s_g04', 57.4, 0, -74.0, -H), A('s_g05', 33.9, 0, -88.2, PI),
     A('s_corr_b', 52.4, 0, -103.6, -H), A('s_hall_l1', 72.0, 6, -81.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -58.0, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
     A('s_park_low', 131.0, 0, -96.0, H), A('s_park_store', 124.4, 0, -37.6, PI), A('s_park_deck', 124.6, 3.2, -98.0, -H), A('s_pil', 121.6, 3.2, -45.8, -H), A('s_robotics', 129.6, 3.2, -36.0, -H),
@@ -66,7 +66,7 @@ export const DRESSING_ANCHORS = {
   ],
   // --- 12 open places a crate can fall to
   drops: [
-    A('drop_road', 122.0, 3.2, -129.8, 0), A('drop_forecourt', 176.0, 3.2, -146.0, 0), A('drop_bay', 89.4, 0, -122.6, 0), A('drop_quad_n', 33.0, 6, -66.0, 0), A('drop_quad_s', 37.0, 6, -24.0, 0), A('drop_lawn', 108.0, 0, -80.0, 0),
+    A('drop_road', 122.0, 3.2, -129.8, 0), A('drop_forecourt', 184.0, 3.2, -130.5, 0), A('drop_bay', 89.4, 0, -122.6, 0), A('drop_quad_n', 33.0, 6, -66.0, 0), A('drop_quad_s', 37.0, 6, -24.0, 0), A('drop_lawn', 108.0, 0, -80.0, 0),
     A('drop_lawn_s', 106.0, 0, -44.0, 0), A('drop_mrd', 80.0, 0, -148.0, 0), A('drop_be', -5.0, 0, -156.0, 0), A('drop_food', 2.0, 0, 38.0, 0), A('drop_yard', 130.0, 0, 38.0, 0), A('drop_hostel', 60.0, 0, 114.0, 0),
   ],
   // --- Lost & Found (1.6 m wide, back to a wall)
@@ -88,8 +88,8 @@ export const DRESSING_ANCHORS = {
   smoke: [A('smoke_bus', 173.6, 3.2, -166.2, 0), A('smoke_car', 128.6, 0, 15.6, 0), A('smoke_far_n', 120, 3.2, -290, 0), A('smoke_far_e', 330, 3.2, -120, 0), A('smoke_far_s', 230, 0, 150, 0)],
 };
 
-/** The last bus's way out: bay → entry road → gate → Ring Road, (x, z) with ≥ 4.5 m free of dressing (the gate's step bags at (162.7, -126) stay left of it). */
-export const BUS_ROUTE: [number, number][] = [[94.4, -112.4], [93.2, -119], [94.6, -124.6], [100.5, -128.4], [112, -129.2], [140, -129.4], [156, -129.2], [164, -129], [171.5, -130], [177, -137], [180.4, -146], [181.6, -156]];
+/** The last bus's way out (layout.ts) stays free of dressing. */
+export { BUS_ROUTE } from '../layout';
 
 /** Openings that can be closed so that the area behind them is locked. */
 export const DOOR_ANCHORS: DoorAnchor[] = [

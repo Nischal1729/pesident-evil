@@ -40,16 +40,16 @@ export class Chunked {
 }
 
 /**
- * Detail material keys. stone = cream stone / render cladding, plaster = rough painted render, metal = steel,
+ * Detail material keys. stone = cream stone / render cladding, plaster = rough painted render, white = well-kept smooth render (gate portal, GJB frames), metal = steel,
  * glass = tinted glazing (dielectric, reflective), wood = fine-grain timber / veneer, polished = polished granite
  * (floors, columns), granite = honed / flamed granite (steps, plinths, copings), concrete = exposed concrete,
  * paint = smooth satin paint (fascias, canopies, railings), dark = untextured matte (markings, voids).
  * Vertex colours are the albedo for every key; textures only add grain.
  */
-export type DetailKey = 'stone' | 'plaster' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive';
+export type DetailKey = 'stone' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive';
 
 /** Keys whose texture needs real UVs: triangles with zero UV area get a world-space box projection in flush(). */
-const PROJECT_KEYS = new Set(['stone', 'plaster', 'wood', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
+const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
 
 /** Replace degenerate (zero-area) UVs with a world-space projection (1 UV unit per metre), leaving good UVs alone. */
 function fixDegenerateUVs(b: GeoBuffer): void {
@@ -202,6 +202,7 @@ export class WorldKit {
       // textured keys: vertex colour = albedo (textures are normalised per channel and only add grain)
       case 'stone': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.8, normalScale: 0.35, dirt: 0.85, joints: 1 }); break;
       case 'plaster': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.9, chips: 1 }); break;
+      case 'white': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.78, normalScale: 0.3, dirt: 0.42 }); break;
       case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.5, dirt: 0.25 }); break;
       case 'polished': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.35, grain: 0.75, dirt: 0.5, env: 0.42 }); break;
       case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.7, dirt: 0.8 }); break;

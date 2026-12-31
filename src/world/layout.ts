@@ -46,6 +46,8 @@ export interface BuildingDef {
    * `skip` lists edge indices (edge i = poly[i] → poly[i+1]) whose wall is left out (internal party walls, openings).
    */
   shell?: { skip?: number[] };
+  /** Edges (see shell.skip) without sills, grilles, pipes and AC units: painted or hand-built faces. */
+  plain?: number[];
 }
 
 export interface RoadDef { pts: V2[]; width: number; kind: 'asphalt' | 'paver'; kerb?: boolean; center?: boolean; median?: number; id?: string }
@@ -425,13 +427,19 @@ export const BUILDINGS: BuildingDef[] = [
   },
   // OSM "Admission Enquiry" (way 347418529), the white mural building the main gate's south pillar is built into. Its
   // ground floor is an enterable enquiry hall facing the entry walkway (src/world/admissionHall.ts): a walls-only shell
-  // whose front between x 158.2 and 170.2 is hand-built glazing; the three upper floors are a solid block on top.
+  // whose front between x 158.2 and 170.2 is hand-built glazing; solid blocks on top. Two heights (2026 videos): the
+  // tower with the blue mural stands about a storey above the gate portal, the long relief-mural wing outside the gate
+  // ends level with the portal's top.
   {
-    id: 'admission', name: 'Admission Enquiry (gate mural building)', style: 'admin', floors: 3, floorH: 3.5, base: 3.5, top: 14,
-    poly: admissionPoly(),
+    id: 'admission', name: 'Admission Enquiry (gate mural tower)', style: 'admin', floors: 2, floorH: 3.5, base: 3.5, top: 10.5, roof: { parapet: 0.6 }, plain: [0, 1, 4],
+    poly: [[156.2, -120.5], [158.2, -120.51], [170, -120.54], [170, -106.95], [156.2, -106.6]],
+  },
+  {
+    id: 'admission_e', name: 'Admission Enquiry (relief mural wing)', style: 'admin', floors: 1, floorH: 4.7, base: 3.5, top: 8.2, roof: { parapet: 0.4 }, plain: [0],
+    poly: [[170, -120.54], [184, -120.6], [184.1, -107.3], [170, -106.95]],
   },
   { id: 'admission_g', name: 'Admission Enquiry (ground floor)', style: 'admin', floors: 1, floorH: 3.5, top: 3.5, roof: { parapet: 0 }, shell: { skip: [1] }, poly: admissionPoly() },
-  { id: 'gate_annex', name: 'Gate mural wing (outside)', style: 'admin', floors: 3, floorH: 3.6, poly: [[184, -120.6], [200, -121.2], [200.1, -116.4], [184, -116.0]] },
+  { id: 'gate_annex', name: 'Gate mural wing (outside)', style: 'admin', floors: 2, floorH: 4.1, roof: { parapet: 0.4 }, plain: [0], poly: [[184, -120.6], [200, -121.2], [200.1, -116.4], [184, -116.0]] },
   { id: 'gate_annex2', name: 'Gate annex strip', style: 'admin', floors: 1, floorH: 4, poly: [[200, -121.2], [213.7, -121.8], [213.9, -116.7], [200.1, -116.4]] },
   // F-Block (Panini Block, OSM way 199315793): an L of beige open-corridor wings with terracotta blocks at the north end
   // (the 10-storey tower with the PES roof sign, a 3-storey terracotta podium in front of it) and at the elbow (an
@@ -483,12 +491,6 @@ export const BUILDINGS: BuildingDef[] = [
   {
     id: 'hostel_s', name: 'PES Boys Hostel — south block', style: 'hostel', floors: 3, floorH: 3.5, roof: { tanks: 2 },
     poly: [[44.8, 132.4], [53.9, 141.2], [66.3, 129.8], [57.2, 120.5]],
-  },
-  {
-    // just inside the main gate, west of the north pillar (MAIN_GATE_X − 9.5 … − 6), blue door facing the gate apron
-    id: 'cabin_gate', name: 'Security Cabin', style: 'admin', floors: 1, floorH: 2.8,
-    poly: [[154.5, -145.4], [158, -145.4], [158, -142], [154.5, -142]],
-    sign: { text: 'SECURITY', edge: 2, offset: 0.2, color: '#2d59a8' },
   },
   {
     id: 'cabin_west', name: 'West Gate Cabin', style: 'admin', floors: 1, floorH: 3,
@@ -560,44 +562,42 @@ export const MRD_DRUM = { center: mrdAt(-3.2, 24.4), radius: 5.0, base: 22.0, he
 
 // ---------------------------------------------------------------------------------------------
 // Gates (breakable). Zombies must break them; players can repair.
-// The main gate has two sliding leaves (IN = south lane, OUT = north lane) with a solid median island.
+// The main gate is one opening with two leaves under the portal: no island, booth or barrier in the middle.
 // ---------------------------------------------------------------------------------------------
 /**
  * x of the main-gate line. Google satellite (z20/z21 tiles, reference/frames/campus/gsat_gate*.jpg), the user's Google
  * Maps screenshot and the GJB tour (0:00–0:30: the pedestrian door in the south pillar opens onto the walkway along the
  * mural tower's north face) put the portal at the WEST end of the "Admission Enquiry" block, its south pillar merged
- * with the NE corner of the 4-storey mural tower (x ≈ 155–168). It was at x = 176 before (the OSM carriageway ends).
+ * with the mural building. The leaves close the portal's campus-side edge, 6 m behind its front.
  */
 export const MAIN_GATE_X = 164;
 const GX = MAIN_GATE_X;
 export const GATES: GateDef[] = [
-  { id: 'main', a: [GX, -141.25], b: [GX, -122.5], hp: 1500, activeFromWave: 1 },
+  { id: 'main', a: [GX, -133.6], b: [GX, -124.0], hp: 1500, activeFromWave: 1 },
   { id: 'west', a: [-72, -110.5], b: [-72, -96.5], hp: 900, activeFromWave: 4 },
 ];
 
 /**
- * The white portal of the main gate (§3.6): beam ≈26 m span, underside 8 m, top 10.6 m, 4 m thick (E–W).
- * Legacy fields (x, zN, zS, pillarW, pillarD, height, beamH) are kept for older callers.
+ * The white portal (gate walk of March 2026, monsoon tour 2026 0:19–0:24 / 19:10–19:52, GJB tour 0:06–0:33): a folded
+ * plate 6.2 m deep and only 0.8 m thick, top 8.6 m, from the mural building to a thin leg that stands on a low white
+ * building. The south pillar is a walk-through gate house (`pillar`), the opening for vehicles follows it (`opening`),
+ * then a guard room with a planter roof (`guard`) and the low building (`low`). Built by gate.ts.
  */
 export const MAIN_GATE_PORTAL = {
-  x: GX, zN: -143, zS: -120.5, pillarW: 3.5, pillarD: 4, height: 10.6, beamH: 2.6,
-  beamBottom: 8.0, beamThick: 4,
-  northPillar: { cx: GX, cz: -143, size: 3.5 },
-  southPillar: { cx: GX, cz: -120.5, size: 4 },
-  lanes: [
-    { id: 'in', z0: -130.75, z1: -122.5 },
-    { id: 'out', z0: -141.25, z1: -132.25 },
-  ],
-  median: { x0: GX - 5, x1: GX + 5, z0: -132.25, z1: -130.75 },
+  x: GX, x0: GX - 0.4, x1: GX + 5.8, zN: -144.6, zS: -120.5, height: 8.6, under: 7.8, leg: 0.8,
+  pillar: { z0: -124.0, z1: -120.5, boxX: GX + 6.15, boxZ: -123.72, boxH: 4.5 },
+  opening: { z0: -133.6, z1: -124.0 },
+  guard: { x0: GX + 0.1, x1: GX + 5.0, z0: -137.3, z1: -133.62, h: 2.6 },
+  low: { x0: GX - 1, x1: GX + 14, z0: -145.8, z1: -139.4, h: 3.6 },
 };
 
 // ---------------------------------------------------------------------------------------------
 // Compound walls (the play boundary). Gaps = gates.
 // ---------------------------------------------------------------------------------------------
 export const WALLS: WallDef[] = [
-  // along the Outer Ring Road: white plaster next to the gate (a short return from the north pillar to the ring-road
-  // line, which runs along the service road's inner edge), then rough-dressed granite blocks
-  { kind: 'plaster', height: 2.6, pts: [[GX, -144.6], [GX - 1, -151.61], [150, -158.8]] },
+  // along the Outer Ring Road: white plaster next to the gate (a short return from the low gate building to the
+  // ring-road line, which runs along the service road's inner edge), then rough-dressed granite blocks
+  { kind: 'plaster', height: 2.6, pts: [[GX, -145.7], [GX - 1, -151.61], [150, -158.8]] },
   { kind: 'stone', height: 2.5, pts: [[150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205]] },
   // west boundary (construction hoarding beyond), with the west gate gap on PES University Rd
   { kind: 'stone', height: 2.5, pts: [[-72, -205], [-72, -110.5]] },
@@ -622,8 +622,9 @@ export const LOW_WALLS: { a: V2; b: V2; height: number }[] = [
 // ---------------------------------------------------------------------------------------------
 export const ROADS: RoadDef[] = [
   // Entry road from the main gate, ~12 m, one undivided carriageway with black & white kerbs (2026 tour 0022 / 0530 /
-  // 1952 and the GJB tour show no lane divider or scooter rows inside the gate; buses park along the south kerb)
-  { id: 'entry', kind: 'asphalt', width: 12, kerb: true, pts: [[GX + 3, -131.9], [GX - 8, -131.6], [152, -131], [130, -128], [110, -125.4], [96, -124.2], [86, -123.6]] },
+  // 1952 and the GJB tour show no lane divider or scooter rows inside the gate; buses park along the south kerb). Its
+  // south kerb runs straight out of the gate pillar.
+  { id: 'entry', kind: 'asphalt', width: 12, kerb: true, pts: [[GX, -130.0], [GX - 5, -130.9], [150, -131], [130, -128], [110, -125.4], [96, -124.2], [86, -123.6]] },
   // PES University Rd: through the GJBC drive-through, along the covered plaza, between GJBC and B-Block, to the west gate
   { id: 'pes_univ_rd', kind: 'asphalt', width: 8, kerb: true, pts: PES_RD },
   // Loop road: MRD east entrance → round MRD and B-Block → back to PES University Rd
@@ -637,6 +638,12 @@ export const ROADS: RoadDef[] = [
   // Service road along the GJBC south-west edge (Tech Park, G-Block)
   { id: 'west_service', kind: 'asphalt', width: 6, kerb: true, pts: [[-71, 26.5], [-56, 24.8], [-43, 23.8], [-14, 21.8], [-6, 21.4]] },
 ];
+
+/**
+ * Way of the last bus: from the bay up the entry road and out through the middle of the main gate onto the Ring Road.
+ * Everything placed in the world keeps off it (tools/test/busroute.mjs checks ground and clearance).
+ */
+export const BUS_ROUTE: V2[] = [[98, -97], [98, -113], [98.4, -117.5], [100.6, -122], [105, -125.2], [112, -127], [128, -128.7], [140, -129.4], [152, -129.2], [160, -128.25], [168, -128.15], [178, -128.4], [190, -128.4], [204, -124.5]];
 
 /** Pedestrian paths (strips are also exported as paved AREAS). */
 export const PATHS: PathDef[] = [
@@ -690,7 +697,7 @@ export const AREAS: AreaDef[] = [
   // food point apron
   { id: 'food_apron', kind: 'concrete', poly: [[121.5, -30], [133.4, -30], [133.4, -3], [121.5, -3]] },
   // outside forecourt (grey interlocking pavers) between the gate and the ORR service road
-  { id: 'gate_forecourt', kind: 'concrete', poly: [[GX, -150.6], [GX, -120.6], [184, -120.8], [214, -122], [216, -122.4], [216, -128.4], [196, -139], [182, -146.6], [172, -148.8]] },
+  { id: 'gate_forecourt', kind: 'concrete', poly: [[GX - 1, -151.4], [GX, -145.7], [GX, -120.6], [184, -120.8], [214, -122], [216, -122.4], [216, -128.4], [196, -139], [182, -146.6], [172, -148.8]] },
   // pedestrian path strips
   ...PATHS.map((p): AreaDef => ({ id: p.id, kind: p.surface === 'greypaver' ? 'greypaver' : p.surface === 'plaza' ? 'plaza' : 'paver', poly: pathPoly(p) })),
 ];
@@ -714,8 +721,8 @@ export const FOUNTAIN_POS: V2 = [13.5, 26.5];
  * pitch on a 0.69 m bag: 2 layers = 1.26 m, 4 layers = 2.40 m under the 2.62 / 2.72 m wall copings).
  */
 export const STEP_STACKS: { id: string; at: V2; in: V2; gap: number; layers: number[] }[] = [
-  { id: 'main_out', at: [GX, -136.5], in: [-1, 0], gap: 0.27, layers: [2] },
-  { id: 'main_in', at: [GX, -126.2], in: [-1, 0], gap: 0.27, layers: [2] },
+  { id: 'main_out', at: [GX, -132.6], in: [-1, 0], gap: 0.27, layers: [2] },
+  { id: 'main_in', at: [GX, -125.15], in: [-1, 0], gap: 0.27, layers: [2] },
   { id: 'west', at: [-72, -107.7], in: [1, 0], gap: 0.27, layers: [2] },
   { id: 'orr_plaster', at: [159.55, -153.89], in: [-0.4569, 0.8896], gap: 0.23, layers: [4, 2] },
   { id: 'orr_stone', at: [126.74, -170.43], in: [-0.4472, 0.8944], gap: 0.23, layers: [4, 2] },
@@ -752,7 +759,7 @@ export const STATIONS: StationDef[] = [
   { id: 'med_admission', kind: 'health', pos: [GX - 6.5, -122.3], cost: 400, label: 'First-aid kit' },
   // moved from the Quad (45.5, −78) into the enterable G-floor cafeteria; belongs back in the Quad's east arcade on L1 once levels land
   { id: 'med_court', kind: 'health', pos: [74.8, 4], cost: 400, label: 'First-aid kit' },
-  { id: 'buy_shotgun', kind: 'weapon', item: 'shotgun', pos: [GX - 4.5, -140.2], cost: 1200, label: 'Security locker — Shotgun' },
+  { id: 'buy_shotgun', kind: 'weapon', item: 'shotgun', pos: [GX - 1.9, -138.4], face: -Math.PI / 2, cost: 1200, label: 'Security locker — Shotgun' },
   { id: 'buy_smg', kind: 'weapon', item: 'smg', pos: [133, -24.5], cost: 1500, label: 'Canteen stash — SMG' },
   { id: 'buy_rifle', kind: 'weapon', item: 'rifle', pos: [50, -124.2], cost: 2500, label: 'NCC armoury — Rifle' },
   // inside the enterable interiors (`y` = the floor the player stands on; Props fits the prop within that storey)
