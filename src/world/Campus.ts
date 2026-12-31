@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, WALLS,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, WALLS,
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
@@ -577,7 +577,7 @@ export class CampusBuilder {
     const pole = col('#3a3e43');
     const pools: THREE.Vector3[] = [];
     const place = (x: number, z: number, dirX: number, dirZ: number) => {
-      if (this.collision.blocked(x, z, 0.45)) return;
+      if (this.collision.blocked(x, z, 0.45) || BUS_ROUTE.some((q, i) => i > 0 && distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) < 2.6)) return;
       const b = this.kit.buf('metal', x, z);
       b.box(x, 3.2, z, 0.16, 6.4, 0.16, Math.atan2(-dirZ, dirX), pole);
       const hx = x + dirX * 1.0, hz = z + dirZ * 1.0;

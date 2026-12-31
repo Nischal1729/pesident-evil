@@ -23,7 +23,7 @@ export interface HeroBus {
   shake(t: number): void;
 }
 /** where it is parked (authored x, z) */
-export const HERO_BUS = { x: 94.4, z: -112.4, yaw: Math.PI + 0.18 };
+export const HERO_BUS = { x: 92.5, z: -109.4, yaw: Math.PI + 0.06 };
 const AXLE_R = 0.49;
 
 export async function createHeroBus(assets: Assets, busMat: THREE.MeshStandardMaterial, mats: SharedMats): Promise<HeroBus | null> {

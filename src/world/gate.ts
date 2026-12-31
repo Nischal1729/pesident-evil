@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GeoBuffer } from './buildings';
 import { rng } from './geom';
 import { col, type WorldKit } from './kit';
-import { cycad, hangingPlants, hedgeBox, sapling } from './landscape';
+import { cycad, hangingPlants, sapling } from './landscape';
 import { BUILDINGS, GATES, MAIN_GATE_PORTAL, PLAYER_SPAWN, type V2 } from './layout';
 import { INNER_H, INNER_W, MURAL_H, MURAL_W, muralTexture } from './murals';
 import { collideWallWith, wallWith, windowIn, type Opening } from './openings';
@@ -195,7 +195,7 @@ function lowBuilding(kit: WorldKit, signs: SignUVs): void {
   const id = C.addPolygon(rectP(B.x0, B.z0, B.x1, B.z1), B.h, 'concrete', 'wall'); C.setLip(id, 1, 0, B.x0 + 0.3);
   // stone trough with clipped bushes against the end wall, and the pale stone platform between it and the ring road
   bx(kit, 'granite', B.x1 + 0.05, 0, -145.4, B.x1 + 1.75, 0.6, -140.7, col('#a7a49c')); bx(kit, 'granite', B.x1 + 0.02, 0.6, -145.45, B.x1 + 1.8, 0.66, -140.65, col('#8b8983')); bx(kit, 'stone', B.x1 + 0.2, 0.66, -145.2, B.x1 + 1.6, 0.68, -140.9, col('#3d3226'));
-  for (const z of [-144.4, -142.9, -141.6]) hedgeBox(kit, 'hedge', [B.x1 + 0.55, z], [B.x1 + 1.3, z], 0.6, 1.5 + (z > -142 ? 0.2 : 0), 0.9);
+  { const r = rng(41); for (let z = -145; z < -140.8; z += 0.42) for (const dx of [0.5, 1.2]) cycad(kit, B.x1 + dx + (r() - 0.5) * 0.2, 0.66, z, 0.7 + r() * 0.35); }
   sapling(kit, B.x1 + 1.0, -143.6, 'frangipani', 0.7, false);
   C.addPolygon(rectP(B.x1 + 0.05, -145.4, B.x1 + 1.75, -140.7), 0.66, 'concrete', 'planter');
   kit.buf('granite', 183, -139).flatPoly([[180.2, -138.4], [184.6, -136.0], [186.8, -140.0], [182.4, -142.4]], 0.16, col('#c9c6bd'), 1);

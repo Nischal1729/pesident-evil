@@ -632,7 +632,7 @@ export const ROADS: RoadDef[] = [
   // Link road between B-Block and MRD
   { id: 'b_mrd_link', kind: 'asphalt', width: 6, kerb: true, pts: [[-3.5, -203.7], [-2, -160], [0.1, -111]] },
   // Bus drop-off lane into the GJBC east forecourt (buses park on the pavers by the colonnade)
-  { id: 'bus_bay', kind: 'asphalt', width: 7, pts: [[92, -119], [94.5, -106], [96, -94]] },
+  { id: 'bus_bay', kind: 'asphalt', width: 8, pts: [[98.4, -120], [97.2, -111], [96.6, -104], [96.8, -94]] },
   // Service road south of GJBC (F-Block, terraced garden, Pie R Cube)
   { id: 'south_service', kind: 'asphalt', width: 6, kerb: true, pts: [[103, 44], [98, 48], [88, 54], [74, 61], [67, 53], [57, 47], [45, 44], [30, 43], [21, 44]] },
   // Service road along the GJBC south-west edge (Tech Park, G-Block)

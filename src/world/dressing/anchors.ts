@@ -20,7 +20,7 @@ const IN = -2.114, OUT = 1.027, SP = 2.598, SM = -0.543;
 export const DRESSING_ANCHORS = {
   // --- chapter 2
   fuel: [
-    A('fuel_bay', 98.9, 0, -107.2, -H, undefined, 'bus bay, by the kerb'), A('fuel_deck', 131.9, 3.2, -74.6, -H, undefined, 'parking ground deck'), A('fuel_thindies', 131.6, 0, -6.2, -H, undefined, 'food point, behind the sacks'),
+    A('fuel_bay', 95.7, 0, -104.2, -H, undefined, 'bus bay, by the kerb'), A('fuel_deck', 131.9, 3.2, -74.6, -H, undefined, 'parking ground deck'), A('fuel_thindies', 131.6, 0, -6.2, -H, undefined, 'food point, behind the sacks'),
     A('fuel_entry', 124.2, 3.2, -115.8, PI, undefined, 'entry road, behind the fest stalls'), A('fuel_lawn', 111.6, 0, -62.4, H, undefined, 'east lawn'), A('fuel_mrd', 71.6, 0, -129.8, 0, undefined, 'MRD drive'),
   ],
   generator: A('generator', 130.95, 0, -50.15, PI, undefined, 'parking -1, caged bay; the hold is fought between z -50 and -62'),
@@ -40,8 +40,8 @@ export const DRESSING_ANCHORS = {
   basavaraj: A('basavaraj', -13.9, 0, 46.3, H, undefined, 'where he steps out'),
   batteries: [A('battery_yard', 126.4, 0, 16.6, H, undefined, 'next to the burnt car'), A('battery_store', 143.2, 0, 14.0, PI, undefined, 'caged scrap corner behind the HPC block'), A('battery_fblock', 122.75, 0, 33.6, H, undefined, 'against F-Block')],
   // --- the bus (see heroBus.ts); fitting points: engine flap, battery tray side, rear wheel
-  bus: A('bus', 94.4, 0, -112.4, PI + 0.18),
-  busPoints: [A('bus_engine', 93.05, 0.13, -119.0, 0.18, 1.0, 'engine flap'), A('bus_battery', 95.9, 0, -112.9, -H + 0.18, 0.5, 'battery box, driver side'), A('bus_door', 91.75, 0, -115.3, H + 0.18, 0.5, 'front wheel, door side')],
+  bus: A('bus', 92.5, 0, -109.4, PI + 0.06),
+  busPoints: [A('bus_engine', 91.95, 0, -116.1, 0.06, 1.0, 'engine flap'), A('bus_battery', 94.05, 0, -109.7, -H + 0.06, 0.5, 'battery box, driver side'), A('bus_door', 90.3, 0, -112.5, H + 0.06, 0.5, 'front wheel, door side')],
   // --- people
   rescues: [
     A('rescue_leela', 137.4, 3.2, -138.6, 0, undefined, 'triage tent'), A('rescue_shanthamma', 131.0, 0, -4.2, -2.4, undefined, 'food point kitchen side'),
@@ -57,7 +57,7 @@ export const DRESSING_ANCHORS = {
   // --- 40 places to search
   search: [
     A('s_cabin', 162.2, 3.2, -141.6, -H), A('s_tent', 139.3, 3.2, -142.2, -H), A('s_car_blue', 137.6, 3.2, -132.6, PI), A('s_car_white', 125.0, 3.2, -132.4, PI), A('s_stall', 130.4, 3.2, -118.0, PI), A('s_admission', 166.0, 3.25, -112.0, 0),
-    A('s_bus_luggage', 98.0, 0, -111.4, H), A('s_lobby_desk', 74.6, 0, -81.4, -H), A('s_g01', 48.0, 0, -89.4, -H), A('s_g02', 42.6, 0, -99.4, -H), A('s_g03', 55.4, 0, -94.0, H), A('s_g04', 57.4, 0, -74.0, -H), A('s_g05', 33.9, 0, -88.2, PI),
+    A('s_bus_luggage', 95.0, 0, -108.4, H), A('s_lobby_desk', 74.6, 0, -81.4, -H), A('s_g01', 48.0, 0, -89.4, -H), A('s_g02', 42.6, 0, -99.4, -H), A('s_g03', 55.4, 0, -94.0, H), A('s_g04', 57.4, 0, -74.0, -H), A('s_g05', 33.9, 0, -88.2, PI),
     A('s_corr_b', 52.4, 0, -103.6, -H), A('s_hall_l1', 72.0, 6, -81.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -58.0, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
     A('s_park_low', 131.0, 0, -96.0, H), A('s_park_store', 124.4, 0, -37.6, PI), A('s_park_deck', 124.6, 3.2, -98.0, -H), A('s_pil', 121.6, 3.2, -45.8, -H), A('s_robotics', 129.6, 3.2, -36.0, -H),
     A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.2, 46.2, 0.07, OUT), M('s_audi_stage', 0.2, 62.6, 1.0, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),

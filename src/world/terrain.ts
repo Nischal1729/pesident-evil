@@ -72,10 +72,20 @@ const PLATEAU: V2[] = [
 // The edge at z −110.48 / x 156.15 stands 2–5 cm proud of the boundary wall's coping (z −110.5) and the admission
 // building's west face (x 156.2): on the old line those faces were half lifted (vertices exactly on the edge are not
 // inside) and z-fought with the retaining face drawn along it (a flickering streak, a sheared coping and mural).
-/** The entry road with its walkways and the PES Lawn promenade, sloping down west to GJB level (slopeY). */
+/**
+ * The entry road with its walkways and the PES Lawn promenade, sloping down west to GJB level (slopeY). South of the line
+ * BAY_A → BAY_B the ground carries on down into the bus bay as a second plane (no step anywhere between road and bay).
+ */
+const BAY_A: V2 = [TERRAIN.slopeX0, -117.5], BAY_B: V2 = [104, -113.2];
 const SLOPE: V2[] = [
-  [TERRAIN.slopeX0, -139.5], [TERRAIN.slopeX1, -139.5], [TERRAIN.slopeX1, -110.2], [104, -110.2], [104, -117.5], [TERRAIN.slopeX0, -117.5],
+  [TERRAIN.slopeX0, -139.5], [TERRAIN.slopeX1, -139.5], [TERRAIN.slopeX1, -110.2], [104, -110.2], BAY_B, BAY_A,
 ];
+/** Fall of the bay's plane: `sx` per metre east of BAY_A, `sz` per metre south; level with the road slope on A → B. */
+const BAY = (() => {
+  const sz = 0.115, sx = (slopeY(BAY_B[0]) + sz * (BAY_B[1] - BAY_A[1])) / (BAY_B[0] - BAY_A[0]);
+  return { sx, sz, poly: [BAY_A, BAY_B, [BAY_B[0], BAY_A[1] + (sx * (BAY_B[0] - BAY_A[0])) / sz]] as V2[] };
+})();
+const bayY = (x: number, z: number) => Math.max(0, BAY.sx * (x - BAY_A[0]) - BAY.sz * (z - BAY_A[1]));
 /** The Ring Road outside the PES Lawn stretch of the wall, sloping down west from orrX1 to orrX0. */
 const ORR_SLOPE: V2[] = [...WALL_OUT, [TERRAIN.orrX0, ZM], [TERRAIN.orrX1, ZM]];
 const orrSlopeY = (x: number) => H * Math.min(1, Math.max(0, (x - TERRAIN.orrX0) / (TERRAIN.orrX1 - TERRAIN.orrX0)));
@@ -86,13 +96,14 @@ const EXCLUDE: [number, number, number, number][] = [
   [95.9, -162.2, 114.1, -153.3], // plaza terrace (podium at H)
   [102.1, -153.4, 108.9, -148.0], // its stair up from the plaza
 ];
-const REGION_X0 = Math.min(TERRAIN.slopeX0, TERRAIN.orrX0) - 0.1, REGION_Z1 = -106.3;
+const REGION_X0 = Math.min(TERRAIN.slopeX0, TERRAIN.orrX0) - 0.1, REGION_Z1 = -100;
 
 /** Ground height of the campus at (x, z): 0 at GJB level, H on the raised ground, in between on the slopes. */
 export function terrainY(x: number, z: number): number {
   if (!enabled || x < REGION_X0 || z > REGION_Z1) return 0;
   if (pointInPoly(x, z, PLATEAU)) return H;
   if (pointInPoly(x, z, SLOPE)) return slopeY(x);
+  if (pointInPoly(x, z, BAY.poly)) return bayY(x, z);
   if (pointInPoly(x, z, ORR_SLOPE)) return orrSlopeY(x);
   return 0;
 }
@@ -137,6 +148,7 @@ function addTerrainCollision(col: StaticCollision): void {
   col.addPolygon(PLATEAU, H, 'concrete', 'terrain');
   const zs = (SLOPE[0][1] + SLOPE[2][1]) / 2;
   col.addRamp(SLOPE, [TERRAIN.slopeX0, zs], [TERRAIN.slopeX1, zs], 0, H, 'concrete', 'terrain');
+  { const g = Math.hypot(BAY.sx, BAY.sz), L = 14; col.addRamp(BAY.poly, BAY_A, [BAY_A[0] + (BAY.sx / g) * L, BAY_A[1] - (BAY.sz / g) * L], 0, g * L, 'concrete', 'terrain'); }
   col.addRamp(ORR_SLOPE, [TERRAIN.orrX0, -230], [TERRAIN.orrX1, -230], 0, H, 'concrete', 'terrain');
 }
 
@@ -280,7 +292,7 @@ function liftSheet(g: THREE.BufferGeometry): number {
       const first = count;
       for (const [x, z] of pts) {
         const wa = ((B[1] - C[1]) * (x - C[0]) + (C[0] - B[0]) * (z - C[1])) / den, wb = ((C[1] - A[1]) * (x - C[0]) + (A[0] - C[0]) * (z - C[1])) / den, wc = 1 - wa - wb;
-        for (let j = 0; j < data.length; j++) { const k = src[j].itemSize, d = data[j]; for (let q = 0; q < k; q++) d.push(d[a * k + q] * wa + d[b * k + q] * wb + d[c * k + q] * wc + (j === pi && q === 1 ? y(x) : 0)); }
+        for (let j = 0; j < data.length; j++) { const k = src[j].itemSize, d = data[j]; for (let q = 0; q < k; q++) d.push(d[a * k + q] * wa + d[b * k + q] * wb + d[c * k + q] * wc + (j === pi && q === 1 ? y(x, z) : 0)); }
         count++;
       }
       for (let k = 1; k + 1 < pts.length; k++) idx.push(first, first + k, first + k + 1);
@@ -382,12 +394,12 @@ function signedArea(poly: V2[]): number {
   return a / 2;
 }
 
-/** Vertical faces where the ground steps down, parapets along the public drops, and the walkway's stair to the bus bay. */
+/** Vertical faces where the ground steps down, parapets along the public drops. */
 function buildEdges(group: THREE.Group, col: StaticCollision): void {
   const face = new GeoBuffer({ color: true });
   const wallCol = new THREE.Color('#7d7b76'), whiteCol = new THREE.Color('#efeee9'), copeCol = new THREE.Color('#8e8c86');
   const e = 0.06; // probe distance either side of an edge
-  for (const poly of [PLATEAU, SLOPE, ORR_SLOPE]) {
+  for (const poly of [PLATEAU, SLOPE, BAY.poly, ORR_SLOPE]) {
     const ccw = signedArea(poly) > 0; // x right, z down: outward normal of a→b is (dz, −dx) for ccw in this sense
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i], b = poly[(i + 1) % poly.length];
@@ -430,14 +442,12 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
       col.addSegment(p0, p1, 0.25, hi + 1.0 - lo, 'concrete', 'wall', lo - 0.02);
     }
   }
-  // stair from the walkway's west end (on the road slope) down to the bus bay
-  {
-    const x1 = 104, x0 = 100, za = -117.4, zb = -114.7, top = slopeY(x1), n = 9; // clear of the bus-bay planter north of it
-    for (let k = 0; k < n; k++) {
-      const xa = x1 - ((x1 - x0) * k) / n, xb = x1 - ((x1 - x0) * (k + 1)) / n, hgt = top * (1 - (k + 1) / n);
-      if (hgt > 0.01) face.box((xa + xb) / 2, hgt / 2, (za + zb) / 2, xa - xb + 0.01, hgt, zb - za, 0, new THREE.Color(k % 2 ? '#b3aea6' : '#a7a29a'), 0.8);
-    }
-    col.addRamp([[x0, za], [x1, za], [x1, zb], [x0, zb]], [x1, (za + zb) / 2], [x0, (za + zb) / 2], top, 0, 'concrete', 'stair');
+  // low stone kerb wall where the bay's ground stands above the pool court and the lawn
+  for (let z = -110.2; z < BAY.poly[2][1] - 1.5; z += 1.4) {
+    const z1 = Math.min(z + 1.4, BAY.poly[2][1] - 1.5), y0 = bayY(104, z), y1 = bayY(104, z1);
+    face.beam([104, (y0 + 0.4) / 2 - 0.05, z], [104, (y1 + 0.4) / 2 - 0.05, z1], 0.24, y0 + 0.5, wallCol);
+    face.beam([104, y0 + 0.44, z], [104, y1 + 0.44, z1], 0.32, 0.08, copeCol);
+    col.addSegment([104, z], [104, z1], 0.24, y0 + 0.48, 'concrete', 'wall');
   }
   const mesh = new THREE.Mesh(face.toGeometry(), renderWallMaterial());
   mesh.name = 'terrain:edges';
@@ -452,8 +462,8 @@ function hiSide(p: V2): number {
 }
 
 // ------------------------------------------------------------------------------------------------ raised ground surfaces
-const RAISED: { poly: V2[]; t: (x: number) => number }[] = [
-  { poly: PLATEAU, t: () => H }, { poly: SLOPE, t: slopeY }, { poly: ORR_SLOPE, t: orrSlopeY },
+const RAISED: { poly: V2[]; t: (x: number, z: number) => number }[] = [
+  { poly: PLATEAU, t: () => H }, { poly: SLOPE, t: slopeY }, { poly: BAY.poly, t: bayY }, { poly: ORR_SLOPE, t: orrSlopeY },
 ];
 function triangulate(poly: V2[]): V2[][] {
   const tris = THREE.ShapeUtils.triangulateShape(poly.map(([x, z]) => new THREE.Vector2(x, z)), []);
@@ -485,10 +495,10 @@ function buildOverlays(group: THREE.Group): void {
   for (const base of overlays) {
     const cfg = base.userData.terrainOverlay as { poly?: V2[]; y: number; uv: number };
     const buf = new GeoBuffer();
-    const emit = (pts: V2[], t: (x: number) => number) => {
+    const emit = (pts: V2[], t: (x: number, z: number) => number) => {
       if (pts.length < 3) return;
       const flip = signedArea(pts) > 0; // make every triangle face up (the kit's flatPoly convention)
-      const v = pts.map(([x, z]) => buf.vert(x, t(x) + cfg.y, z, 0, 1, 0, x / cfg.uv, -z / cfg.uv));
+      const v = pts.map(([x, z]) => buf.vert(x, t(x, z) + cfg.y, z, 0, 1, 0, x / cfg.uv, -z / cfg.uv));
       for (let i = 1; i + 1 < v.length; i++) flip ? buf.tri(v[0], v[i + 1], v[i]) : buf.tri(v[0], v[i], v[i + 1]);
     };
     const own = cfg.poly ? triangulate(cfg.poly) : null;

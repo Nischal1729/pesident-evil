@@ -73,10 +73,10 @@ export function gateAndRoad(s: Stage): void {
 
   // --- bus bay: the hero bus and the people who waited for it
   {
-    s.put('toolbox', 92.6, -119.6, 0.5); s.decal('oil', 93.2, -119.2, 0.5, 2.4, 1.7, { alpha: 0.9 }); s.put('tyre', 91.4, -117.2, 0.3); s.put('tyre', 91.35, -117.1, 1.1, { y: 0.24, solid: false });
-    s.put('handtruck', 97.2, -117.4, 1.1); s.put('bucket', 92.0, -118.8, 0.4);
-    for (const [x, z, y] of [[98.6, -113.4, -1.6], [98.7, -112.3, -1.5], [98.6, -110.0, -1.7]]) s.put('trolley', x, z, y);
-    s.put('suitcase', 98.7, -111.2, -1.4); s.belongings(98.8, -109.0, 1.6, 5); s.put('crutches', 98.9, -114.5, 0.3, { pitch: PI / 2, y: 0.1 });
+    s.put('toolbox', 91.3, -116.7, 0.5); s.decal('oil', 92.0, -116.3, 0.5, 2.4, 1.7, { alpha: 0.9 }); s.put('tyre', 90.0, -114.2, 0.3); s.put('tyre', 89.95, -114.1, 1.1, { y: 0.24, solid: false });
+    s.put('handtruck', 95.0, -113.6, 1.1); s.put('bucket', 90.7, -115.9, 0.4);
+    for (const [x, z, y] of [[95.2, -110.4, -1.6], [95.3, -109.3, -1.5], [95.2, -107.0, -1.7]]) s.put('trolley', x, z, y);
+    s.put('suitcase', 95.3, -108.2, -1.4); s.belongings(95.4, -106.0, 1.6, 5); s.put('crutches', 95.5, -111.5, 0.3, { pitch: PI / 2, y: 0.1 });
     s.papers(92.4, -106.0, 3, 4); s.body('sheet', 91.6, -103.6, 0.2); s.trail([[91.7, -109.5], [91.6, -104.6]], 0.6);
   }
   // --- in front of the GJB lobby: where the crowd split

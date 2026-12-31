@@ -387,6 +387,7 @@ export function buildLandscape(kit: WorldKit): void {
   const east = path('east_promenade');
   {
     const { right } = polylineToStrip(east.pts, east.width + 0.3);
+    { const [a, b] = right, f = (-93.8 - a[1]) / (b[1] - a[1]); if (f < 1) right[0] = [a[0] + (b[0] - a[0]) * f, -93.8]; else right.shift(); } // the bus bay (north of z -94) stays open
     for (let i = 1; i < right.length; i++) kit.segBox('stone', right[i - 1], right[i], 0, 0.14, 0.25, col('#9a9892'));
   }
 
