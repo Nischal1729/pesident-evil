@@ -391,7 +391,7 @@ export class InstancedProp extends THREE.Group {
   private br = 1;
   drawCalls = 0;
 
-  constructor(name: string, private levels: LodLevel[], box: THREE.Box3, private tinted: boolean) {
+  constructor(name: string, private levels: LodLevel[], private box: THREE.Box3, private tinted: boolean) {
     super();
     this.name = name;
     box.getCenter(this.bc);
@@ -410,13 +410,36 @@ export class InstancedProp extends THREE.Group {
     this.cx.push(_cv.x); this.cy.push(_cv.y); this.cz.push(_cv.z); this.cr.push(this.br * s);
   }
 
-  /** Lift every instance by f(x, z) (the campus terrain, src/world/terrain.ts); the bands rebuild from these matrices. */
+  /**
+   * Lift every instance by f(x, z) (the campus terrain, src/world/terrain.ts) and lean it to the slope under its
+   * footprint; the bands rebuild from these matrices.
+   */
   applyTerrain(f: (x: number, z: number) => number): void {
+    const upright = /lamp|globe|metro/.test(this.name), half = _cv.clone().subVectors(this.box.max, this.box.min).multiplyScalar(0.36);
+    const M = new THREE.Matrix4(), R = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3();
     for (let i = 0; i < this.cx.length; i++) {
-      const dy = f(this.mats[i * 16 + 12], this.mats[i * 16 + 14]);
+      const o = i * 16, a = this.mats, x = a[o + 12], z = a[o + 14], c = f(x, z);
+      let dy = c;
+      if (!upright) {
+        // height differences along the two horizontal extents of the thing (steps and walls next to it do not count)
+        n.set(0, 1, 0);
+        for (const [e, h] of [[8, half.z], [0, half.x]] as const) {
+          const l = Math.hypot(a[o + e], a[o + e + 2]);
+          if (l < 0.3) continue; // stands on end
+          const ux = a[o + e] / l, uz = a[o + e + 2] / l, p = f(x + ux * h, z + uz * h), m = f(x - ux * h, z - uz * h);
+          const g = Math.abs(p - c) > 0.25 * h || Math.abs(m - c) > 0.25 * h ? 0 : (p - m) / (2 * h);
+          n.x -= g * ux; n.z -= g * uz;
+          if (g && e === 8) dy = Math.max((p + m) / 2, c - 0.02);
+        }
+        if (n.x || n.z) {
+          M.fromArray(a, o); M.elements[12] = M.elements[13] = M.elements[14] = 0;
+          M.premultiply(R.makeRotationFromQuaternion(q.setFromUnitVectors(up, n.normalize())));
+          for (let k = 0; k < 12; k++) { a[o + k] = M.elements[k]; if (this.matArr.length) this.matArr[o + k] = M.elements[k]; }
+        }
+      }
       if (!dy) continue;
-      this.mats[i * 16 + 13] += dy;
-      if (this.matArr.length) this.matArr[i * 16 + 13] += dy;
+      a[o + 13] += dy;
+      if (this.matArr.length) this.matArr[o + 13] += dy;
       this.cy[i] += dy;
     }
     this.last[0] = NaN;
@@ -1492,7 +1515,7 @@ class Dresser {
     if (ei >= 0 && walk) {
       const rd = ROADS[ei];
       for (const smp of samplePolyline(rd.pts, 1.5, 0, 0.75)) {
-        if (smp.p[0] > 118 || smp.p[0] < 108) continue;
+        if (smp.p[0] > 111.8 || smp.p[0] < 104) continue; // all of it on the slope: astride the crest at x 118 its tail hung in the air
         let nx = -smp.dir[1], nz = smp.dir[0];
         if (distToPoly(smp.p[0] + nx * 8, smp.p[1] + nz * 8, walk.poly) > distToPoly(smp.p[0] - nx * 8, smp.p[1] - nz * 8, walk.poly)) { nx = -nx; nz = -nz; }
         const off = rd.width / 2 - 0.3 - fb.w / 2;

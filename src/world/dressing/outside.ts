@@ -103,8 +103,9 @@ export function ringRoad(s: Stage): void {
   // (the burnt-out city bus and its victims north of the gate are placed by Props.ts orr(); here is what is around them)
   s.decal('scorch', 173.4, -165.6, dy, 14, 7.5, { alpha: 0.9, big: true }); s.decal('scorch', 176.0, -162.0, dy + 1, 6.5, 5, { alpha: 0.7, big: true });
   s.decal('glass', 175.4, -162.4, 1, 2, 1.6); s.decal('glass', 170.6, -162.9, 2, 1.8, 1.4); s.body('blanket', 172.0, -160.6, 0.4); s.put('tyre', 177.8, -161.4, 0.4);
-  for (let dt = 22; dt < 52; dt += 2.5) { const [x, z] = at(gt + dt, -lane[1] - 0.4); if (s.veh('bus', x, z, dy + PI - 0.75, { margin: 0.1 })) break; }
-  jam(gt - 62, gt - 34, -1, 0.92); jam(gt + 34, gt + 58, -1, 0.92); jam(gt - 50, gt + 50, 1, 0.5);
+  // a second city bus that got as far as the gate, then nose to tail behind and around it
+  stuck: for (const off of [lane[0] + 0.3, lane[1], lane[2]]) for (const dt of [11, 14, 8, 17, 20, 5, 23, 27]) for (const a of [0.1, -0.08, 0]) { const [x, z] = at(gt + dt, -off); if (s.veh('bus', x, z, dy + PI + a, { margin: 0.02 })) break stuck; }
+  jam(gt - 14, gt + 34, -1, 0.95); jam(gt - 62, gt - 30, -1, 0.92); jam(gt + 34, gt + 58, -1, 0.92); jam(gt - 50, gt + 50, 1, 0.6);
   // what they left between the cars
   for (const dt of [-46, -38, -18, -8, 9, 20, 38, 50]) { const [x, z] = at(gt + dt, -lane[1] + s.span(-2, 2)); s.belongings(x, z, 3.2, 5); if (s.R() < 0.4) s.body('sheet', x + 1.2, z - 1, s.turn()); }
   // the forecourt mouth
