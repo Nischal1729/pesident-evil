@@ -630,7 +630,9 @@ export const WALLS: WallDef[] = [
   // south side of the back road: the low guard annexe, chain-link along the yard, sheets behind the library
   { kind: 'plaster', tint: '#eceae4', height: 3.0, pts: [[-181.5, -101.4], [-172, -101.4]] },
   { kind: 'fence', height: 3.4, pts: [[-172, -101.4], [-139, -101.7], [-100, -100.4], [-76, -97.6]] },
-  { kind: 'hoarding', height: 3.2, pts: [[-76, -97.6], [-76, -20], [-72, -16], [-72, 142]] },
+  { kind: 'hoarding', height: 3.2, pts: [[-76, -97.6], [-76, -20], [-78, 20], [-70, 45]] },
+  // south-west, from the drain's bend at (-70, 45)
+  { kind: 'hoarding', height: 3.2, pts: [[-70, 45], [-72, 60], [-72, 142]] },
   // south boundary behind the hostels
   { kind: 'stone', height: 2.5, pts: [[-72, 142], [80, 142], [80, 78]] },
   // east: from just inside F-Block's east corner (no gap to squeeze through) around the HPC lab / food point (granite),
