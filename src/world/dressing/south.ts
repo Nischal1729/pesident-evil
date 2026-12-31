@@ -48,8 +48,8 @@ export function south(s: Stage): void {
   for (const [x, z, h] of [[131.4, 13.0, 0], [131.45, 13.0, 0.17], [131.4, 13.05, 0.34], [130.4, 12.7, 0]]) s.put('tyre', x, z, s.turn(), { y: 0.05 + h, ...(h ? { solid: false } : {}) }); s.put('pallet', 133.8, 12.6, 0.1); s.put('pallet', 133.8, 12.6, 0.3, { y: 0.19 }); s.put('barrel_blue', 135.4, 12.2, 1); s.put('barrel_red', 136.1, 12.4, 1); s.put('barrel_blue', 136.0, 13.2, 1, { roll: H, y: 0.3, solid: false }); s.put('small_gen', 138.0, 12.3, 0.4); s.put('handtruck', 139.6, 12.2, 0.3); s.put('planks', 141.8, 13.2, 0.4); s.put('cage', 144.4, 12.3, 0.04, { solid: { h: 2.2, l: 0.08 } }); s.put('cage', 146.8, 12.35, 0.02, { solid: { h: 2.2, l: 0.08 } }); s.decal('oil', 127.0, 19.4, 0.5, 2.4, 1.8, { alpha: 0.9 }); s.belongings(127, 27, 4, 6); s.body('bag', 126.0, 31.2, 0.2); s.body('bag', 127.3, 31.4, 0.15); s.trail([[131.4, 24.6], [127.4, 29.6]], 0.65);
   s.beacon(133.6, 12.5, 0.34); s.beacon(126.0, 19.6);
   // passage between the GJB and F-Block
-  s.beacon(100.9, 26.4); s.beacon(97.4, 50.2);
-  s.belongings(98, 30, 4, 7); s.belongings(100, 47, 4, 5); s.papers(97, 18, 4, 4); s.veh('car_open', 98.4, 38.2, 0.4, { color: 0xb9bdc2 }); s.body('sheet', 101.4, 25.0, 0.5); s.veh('auto', 96.8, 55.4, 2.2, { roll: H }); s.put('police_barrier', 100.6, 11.4, 0.2); s.put('police_barrier', 98.2, 11.0, -0.1);
+  s.beacon(102.9, 26.4); s.beacon(100.4, 51.2);
+  s.belongings(101.5, 30, 4, 7); s.belongings(104, 47, 4, 5); s.papers(99, 18, 4, 4); s.veh('car_open', 102.4, 38.2, 0.4, { color: 0xb9bdc2 }); s.body('sheet', 103.4, 25.0, 0.5); s.veh('auto', 95.8, 58.4, 2.2, { roll: H }); s.put('police_barrier', 100.6, 11.4, 0.2); s.put('police_barrier', 98.2, 11.0, -0.1);
 
   // --- hostel yard: people tried to live outside
   for (const [x, z, a] of [[-9.2, 97.4, 0.1], [-9.0, 102.6, -0.06], [-8.8, 107.6, 0.08]]) s.put('clothesline', x, z, a, { solid: false });
