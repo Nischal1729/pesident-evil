@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { BlendFunction, Selection } from 'postprocessing';
+import { BlendFunction } from 'postprocessing';
 import type { QualityProfile } from '../core/Settings';
-import { loadSettings } from '../core/Settings';
 import { noteTooSlow } from '../core/autoQuality';
 import { DynamicResolution } from './DynamicResolution';
 import { blankShadow, frame } from './frame';
@@ -52,10 +51,6 @@ function lensDirt(): THREE.Texture {
  *   scene (render scale, HDR + depth) → half depth → AO + volumetrics → blur → combine → TAAU → bloom → final
  */
 export class Post {
-  /** Zombies to outline when `outlines` is on (CharacterManager fills the selection). */
-  readonly outline: { selection: Selection };
-  /** Thin orange outline around live zombies (accessibility option, Settings.outlines). */
-  outlines = false;
   /** The target the scene is drawn into (Game compiles shader programs against it). */
   readonly composer: { inputBuffer: THREE.WebGLRenderTarget };
   readonly drs: DynamicResolution;
@@ -67,8 +62,6 @@ export class Post {
   private hist: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget] | null = null;
   private ldr: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget] | null = null;
   private bloomRT: THREE.WebGLRenderTarget[] = [];
-  private maskRT: THREE.WebGLRenderTarget | null = null;
-  private maskMat: THREE.Material | null = null;
   private W = 0; private H = 0; // output pixels
   private w = 0; private h = 0; // render pixels
   private frameNo = 0;
@@ -102,8 +95,6 @@ export class Post {
   private pEasu: Pass | null = null;
 
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private q: QualityProfile) {
-    this.outline = { selection: new Selection() };
-    this.outlines = !!loadSettings().outlines;
     this.drs = new DynamicResolution(renderer);
     this.drs.onStuck = () => noteTooSlow(q.name);
     this.fxOn = q.aoSlices > 0 || q.volSteps > 0;
@@ -159,7 +150,7 @@ export class Post {
       this.pComb.mat.defines.SSR = 1;
     }
     this.pFinal = new Pass('final', FINAL_FRAG, {
-      tSrc: u<THREE.Texture | null>(null), tBloom: u<THREE.Texture | null>(null), tDirt: u<THREE.Texture | null>(q.bloom ? lensDirt() : null), tOutline: u<THREE.Texture | null>(null),
+      tSrc: u<THREE.Texture | null>(null), tBloom: u<THREE.Texture | null>(null), tDirt: u<THREE.Texture | null>(q.bloom ? lensDirt() : null),
       uPx: u(new THREE.Vector2()), uAspect: u(1), uTime: u(0), uLens: u(new THREE.Vector4()), uFeel: u(new THREE.Vector4()), uExposure: u(1), uEye: u(new THREE.Vector4()), uGrid: u<THREE.Texture | null>(null), uGridMin: u(new THREE.Vector4()), uGridInv: u(new THREE.Vector4()),
       uSlope: u(frame.grade.slope), uOffset: u(frame.grade.offset), uPower: u(frame.grade.power), uSat: u(1), uShadow: u(frame.grade.shadow), uHigh: u(frame.grade.high),
       uFade: u(new THREE.Vector3()),
@@ -203,7 +194,6 @@ export class Post {
     if (this.ldr) { this.ldr[0].setSize(w, h); this.ldr[1].setSize(w, h); }
     const bw = this.hist ? W : w, bh = this.hist ? H : h;
     this.bloomRT.forEach((t, i) => t.setSize(Math.max(2, bw >> (i + 1)), Math.max(2, bh >> (i + 1))));
-    if (this.maskRT) this.maskRT.setSize(hw, hh);
     this.jitterN = Math.min(32, Math.max(8, Math.round(8 * (W / w) * (W / w))));
   }
 
@@ -242,7 +232,6 @@ export class Post {
     r.setClearColor(0x000000, 1);
     r.clear();
     r.render(this.scene, cam);
-    if (this.outlines) this.renderMask();
     r.setClearColor(this.savedColor, ca);
     cam.projectionMatrix.copy(this.proj);
     cam.projectionMatrixInverse.copy(this.proj).invert();
@@ -333,7 +322,6 @@ export class Post {
     f.uSat.value = g.saturation;
     (f.uLens.value as THREE.Vector4).set(g.bloom * 0.16, 1.4, this.hist ? q.sharpen : 0, this.hitPulse * 0.03 + lowHealth * 0.012);
     (f.uFeel.value as THREE.Vector4).set(this.hitPulse, lowHealth, g.vignette, q.taa ? 0.022 : 0.016);
-    f.tOutline.value = this.maskRT?.texture ?? null;
     if (this.hist) this.pFinal.render(r, null);
     else if (this.ldr && this.pFxaa && this.pEasu) {
       this.pFinal.render(r, this.ldr[0]);
@@ -444,39 +432,6 @@ export class Post {
     m.tSrc.value = src; m.tBlur.value = this.dofRT[0].texture; (m.uPx.value as THREE.Vector2).set(0.5 / hw, 0.5 / hh);
     this.pDofMix!.render(r, this.dofRT[1]);
     return this.dofRT[1].texture;
-  }
-
-  /** Visible pixels of the selected zombies, as a mask the final pass finds edges in. */
-  private renderMask(): void {
-    const r = this.renderer, cam = this.camera, scene = this.scene;
-    if (!this.maskRT) {
-      this.maskRT = target(Math.ceil(this.w / 2), Math.ceil(this.h / 2), { name: 'outlineMask', type: THREE.UnsignedByteType, format: THREE.RedFormat });
-      const m = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthTest: false, depthWrite: false });
-      m.onBeforeCompile = (s) => {
-        s.uniforms.tZ = this.pBlur.u.tZ; s.uniforms.uNF = this.pZ.u.uNF; s.uniforms.uMaskPx = { value: 2 };
-        s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform highp sampler2D tZ; uniform vec2 uNF;
-void main() {
-  float z = uNF.x * uNF.y / ( uNF.y - gl_FragCoord.z * ( uNF.y - uNF.x ) );
-  if ( z > texelFetch( tZ, ivec2( gl_FragCoord.xy ), 0 ).r * 1.01 + 0.1 ) discard;`);
-      };
-      this.maskMat = m;
-      this.pFinal.mat.defines.OUTLINE = 1;
-      this.pFinal.mat.needsUpdate = true;
-    }
-    r.setRenderTarget(this.maskRT);
-    r.setClearColor(0x000000, 0);
-    r.clear();
-    if (!this.outline.selection.size || !this.pBlur.u.tZ.value) return;
-    const layers = cam.layers.mask, sm = r.shadowMap.autoUpdate, bg = scene.background;
-    cam.layers.set(this.outline.selection.layer);
-    r.shadowMap.autoUpdate = false;
-    scene.background = null;
-    scene.overrideMaterial = this.maskMat;
-    r.render(scene, cam);
-    scene.overrideMaterial = null;
-    scene.background = bg;
-    r.shadowMap.autoUpdate = sm;
-    cam.layers.mask = layers;
   }
 }
 

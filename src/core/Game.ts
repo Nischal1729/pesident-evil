@@ -198,7 +198,6 @@ export class Game {
     this.rig = new CameraRig(this.engine.camera, this.campus.collision);
     this.rig.baseFov = this.settings.fov;
     this.chars = new CharacterManager(this.engine.scene, this.weapons, this.q, this.charLib);
-    this.chars.outline = this.post.outline.selection;
     this.grenades = new GrenadeView(this.engine.scene);
     this.story = new StoryView(this.engine.scene);
     this.tricks = new TrickView(this.engine.scene);
@@ -217,9 +216,6 @@ export class Game {
     this.buildStationMarkers();
     this.menu.setProgress(0.95, 'Warming up shaders…');
     this.menuCamera(0);
-    // The outline's mask pass draws only the selection layer. Without the lights on it, the renderer's light state
-    // changes twice a frame, and every lit material redoes its program lookup in the next main pass.
-    this.engine.scene.traverse((o) => { if ((o as THREE.Light).isLight) o.layers.enable(this.post.outline.selection.layer); });
     await this.warmShaders();
     this.menu.setProgress(1, 'Ready');
     this.state = 'menu';
@@ -261,7 +257,6 @@ export class Game {
   private async warmShaders(): Promise<void> {
     const { renderer, scene, camera } = this.engine;
     const warm = new THREE.Group();
-    const outlined: THREE.Object3D[] = [];
     if (this.charLib.ready) {
       for (const corpse of [false, true]) {
         const { root, mesh } = this.charLib.instantiate('male', this.charLib.variant('male', {}));
@@ -270,7 +265,7 @@ export class Game {
           m.transparent = true;
           m.depthWrite = false;
           mesh.material = m;
-        } else outlined.push(mesh);
+        }
         warm.add(root);
       }
     }
@@ -289,12 +284,10 @@ export class Game {
     await Promise.all([compiled, this.post.compileAsync()]);
     const culled: THREE.Object3D[] = [];
     scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
-    for (const o of outlined) this.post.outline.selection.add(o);
     this.sky.follow(camera.position);
     this.sky.prepare(camera);
     this.post.render(0, 0);
     this.post.render(0, 0);
-    for (const o of outlined) this.post.outline.selection.delete(o);
     for (const o of culled) o.frustumCulled = true;
     warm.removeFromParent();
     this.grenades.prewarm(false);
@@ -309,7 +302,7 @@ export class Game {
     this.input.invertY = s.invertY;
     if (this.rig) this.rig.baseFov = s.fov;
     this.hud.showFps = s.showFps;
-    if (this.post) this.post.outlines = s.outlines;
+    if (this.chars) this.chars.highlight = s.outlines ? 1 : 0;
     if (this.audio.ready) {
       this.audio.audio.setMasterVolume(s.masterVolume);
       this.audio.audio.setMusicVolume(s.musicVolume);

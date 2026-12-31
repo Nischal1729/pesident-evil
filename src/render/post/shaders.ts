@@ -558,7 +558,7 @@ void main() {
  * look, split toning, damage feedback, vignette, grain. Output is display-encoded.
  */
 export const FINAL_FRAG = /* glsl */ `
-uniform sampler2D tSrc; uniform sampler2D tBloom; uniform sampler2D tDirt; uniform sampler2D tOutline;
+uniform sampler2D tSrc; uniform sampler2D tBloom; uniform sampler2D tDirt;
 uniform vec2 uPx; uniform float uAspect; uniform float uTime;
 uniform vec4 uLens;   // bloom, dirt, sharpen, chroma
 uniform vec4 uFeel;   // hit, low health, vignette, grain
@@ -611,13 +611,6 @@ void main() {
   #ifdef BLOOM
     vec3 b = textureLod( tBloom, vUv, 0.0 ).rgb;
     c += b * uLens.x * ( 1.0 + uLens.y * textureLod( tDirt, vUv, 0.0 ).r );
-  #endif
-  #ifdef OUTLINE
-    { vec2 k = uPx * 1.5;
-      float m = textureLod( tOutline, vUv, 0.0 ).r;
-      float e = abs( textureLod( tOutline, vUv + vec2( k.x, 0.0 ), 0.0 ).r - m ) + abs( textureLod( tOutline, vUv - vec2( k.x, 0.0 ), 0.0 ).r - m )
-        + abs( textureLod( tOutline, vUv + vec2( 0.0, k.y ), 0.0 ).r - m ) + abs( textureLod( tOutline, vUv - vec2( 0.0, k.y ), 0.0 ).r - m );
-      c = mix( c, vec3( 1.6, 0.42, 0.18 ), clamp( e, 0.0, 1.0 ) * 0.85 ); }
   #endif
   float vig = 1.0 - uFeel.z * smoothstep( 0.18, 1.0, r2 );
   // the eye adapts under a roof: how much sky does the camera see?
