@@ -1,0 +1,203 @@
+/**
+ * A tireless playtester: walks to whatever the game says to do next, shoots what comes at it with human-ish aim, uses
+ * things, heals, reloads. Runs the simulation without drawing, so a chapter takes seconds. Injected by tools/test/play.mjs.
+ */
+import { DOORS } from '../../src/sim/doors';
+import { LayeredNav } from '../../src/sim/LayeredNav';
+import { GATES, WORLD_BOUNDS } from '../../src/world/layout';
+import * as THREE from 'three';
+import { emptyInput } from '../../src/core/Input';
+import { cameraPose } from '../../src/sim/aim';
+import type { World } from '../../src/sim/World';
+import type { Zombie } from '../../src/sim/actors';
+
+interface Opts { skill: number; god?: boolean; maxTime: number; until?: string }
+const STORY = /^(fuel|generator|id_card|sample|centrifuge|breaker|av_desk|store|battery|fit|block)/;
+
+const _o = new THREE.Vector3(), _d = new THREE.Vector3();
+
+export class Bot {
+  nav: LayeredNav;
+  pin = emptyInput();
+  log: string[] = [];
+  stats = { time: 0, dmg: 0, downs: 0, shots: 0, kills: 0, byType: {} as Record<string, number>, minHp: 100, stuck: 0, objectives: [] as [string, number][], peak: 0, alive: 0, n: 0, dodges: 0, heals: 0, deaths: 0 };
+  private goalKey = '';
+  private navT = 0;
+  private aimErr = { x: 0, y: 0 };
+  private react = 0;
+  private targetId = 0;
+  private lastPos = { x: 0, z: 0, t: 0 };
+  private useEdge = false;
+  private sidestep = 0;
+  private semi = 0;
+  private visited = new Map<string, number>();
+
+  constructor(private w: World, private o: Opts) {
+    const b = WORLD_BOUNDS;
+    this.nav = new LayeredNav(b.minX, b.minZ, b.maxX, b.maxZ);
+    this.nav.build(w.collision, GATES, DOORS);
+    const kill = (n: unknown) => { const q = n as { worker: Worker | null }; q.worker?.terminate(); q.worker = null; };
+    kill(this.nav); kill(w.nav);
+    for (const k of ['npc', 'zombie']) { const f = (w.nav as unknown as { spare: Map<string, ArrayBuffer | null>; busy: Map<string, boolean> }); f.busy.set(k, false); }
+    const s = this.stats;
+    w.events.on('playerDamaged', (e) => { if (e.playerId === w.localPlayerId) s.dmg += e.amount; });
+    w.events.on('downed', (e) => { if (e.id === w.localPlayerId) { s.downs++; this.say('DOWN'); } });
+    w.events.on('death', (e) => { if (e.kind === 'zombie') { s.kills++; const z = w.zombies.find((q) => q.id === e.id); if (z) s.byType[z.type] = (s.byType[z.type] ?? 0) + 1; } else if (e.id === w.localPlayerId) { s.deaths++; this.say('DEAD'); } });
+    w.events.on('shot', (e) => { if (e.shooterId === w.localPlayerId) s.shots++; });
+    w.events.on('objective', (e) => { this.say(`${e.state === 'done' ? 'done' : 'NEW '} ${e.title}`); if (e.state === 'done') s.objectives.push([e.title, Math.round(w.time)]); });
+    w.events.on('chapter', (e) => this.say(`=== chapter ${e.n} ${e.title}`));
+    w.events.on('voice' as never, ((e: { id: string }) => { if (e.id?.startsWith('sq_') || e.id?.startsWith('pr_')) this.say(`"${e.id}"`); }) as never);
+    w.events.on('gameOver', () => this.say('GAME OVER'));
+    w.events.on('used', (e) => this.say(`used ${e.thing}`));
+    w.events.on('special', (e) => { if (!/^(spit|scream|slam|helmet)$/.test(e.act)) this.say(`${e.type} ${e.act}`); });
+  }
+
+  say(t: string): void { const p = this.w.player; this.log.push(`${this.w.time.toFixed(0).padStart(5)}s hp ${String(Math.round(p?.health ?? 0)).padStart(3)} pts ${this.w.points.get(p?.id ?? 0)} | ${t}`); }
+
+  private goal(): { x: number; y: number; z: number; r: number; key: string; use?: string } | null {
+    const w = this.w, p = w.player!, sh = w.shared;
+    // a story thing that can be used now
+    let best: { x: number; y: number; z: number; r: number; key: string; use?: string } | null = null, bd = Infinity;
+    for (const id in sh.things) {
+      const t = sh.things[id];
+      if (!STORY.test(id) || t.state !== 'ready' || !t.label) continue;
+      let d = Math.hypot(t.pos[0] - p.pos.x, t.pos[2] - p.pos.z) + Math.abs(t.pos[1] - p.pos.y) * 4;
+      if (id.startsWith('breaker')) d = Number(id.slice(7)) * 100; // in order
+      if (id.startsWith('block') && Math.hypot(w.bus.x - t.pos[0], w.bus.z - t.pos[2]) > 14) continue;
+      if (d < bd) { bd = d; best = { x: t.pos[0], y: t.pos[1], z: t.pos[2], r: t.r * 0.9 - 0.3, key: id, use: id }; }
+    }
+    if (w.boss.fight && w.boss.body) { const b = w.boss.body.pos; const d = Math.hypot(b.x - p.pos.x, b.z - p.pos.z); if (d > 14) return { x: b.x, y: b.y, z: b.z, r: 10, key: `boss${Math.round(b.x / 4)},${Math.round(b.z / 4)}` }; return null; }
+    const main = sh.objectives.find((o) => !o.done && !o.optional);
+    const m = main?.markers?.[0];
+    if (best && (best.key.startsWith('block') || !(m && main!.progress !== undefined))) return best;
+    if (m) return { x: m[0], y: m[1], z: m[2], r: main!.progress !== undefined ? 4 : 1.2, key: `${main!.id}${m.map((q) => Math.round(q / 3))}` };
+    return best;
+  }
+
+  private canSee(z: Zombie): boolean { const p = this.w.player!; return this.w.collision.los(p.pos.x, p.pos.y + 1.55, p.pos.z, z.pos.x, z.pos.y + 1.2, z.pos.z); }
+
+  tick(dt: number): boolean {
+    const w = this.w, p = w.player!, i = this.pin, s = this.stats;
+    i.fire = i.aim = i.sprint = i.interact = i.interactPressed = i.jump = i.reload = i.melee = i.heal = i.dodge = i.torch = i.grenade = false;
+    i.weaponSlot = -1; i.moveX = i.moveZ = 0;
+    s.time += dt; s.n++;
+    const awake = w.zombies.filter((z) => z.alive && !z.dormant);
+    s.alive += awake.length; s.peak = Math.max(s.peak, awake.length); s.minHp = Math.min(s.minHp, p.health);
+    if (this.o.god) { p.health = p.maxHealth; p.downed = false; }
+    // spend like a player would at the first chance
+    const pts = w.points.get(p.id) ?? 0;
+    if (pts > 1500 && !p.has('smg') && !p.has('rifle')) { w.giveWeapon(p, 'smg'); w.points.set(p.id, pts - 1500); this.say('(bought SMG)'); }
+    else if (pts > 2700 && p.has('smg') && !p.has('rifle')) { w.giveWeapon(p, 'rifle'); w.points.set(p.id, pts - 2500); this.say('(bought rifle)'); }
+    else if (p.weapons.every((q) => q.id === 'bat' || q.reserve === 0) && pts > 250) { for (const q of p.weapons) { const d = q.id; if (d !== 'bat') q.reserve = 90; } w.points.set(p.id, pts - 250); this.say('(ammo)'); }
+    if (!p.active) return true;
+
+    // ---- threat
+    let t: Zombie | null = null, td = Infinity, close = 0;
+    for (const z of awake) {
+      const d = Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z);
+      if (Math.abs(z.pos.y - p.pos.y) > 6 || d > 32) continue;
+      if (d < 4) close++;
+      const pr = d - (z.type === 'screamer' ? 8 : z.type === 'spitter' ? 5 : 0);
+      if (pr < td && this.canSee(z)) { td = pr; t = z; }
+    }
+    if (t && t.id !== this.targetId) { this.targetId = t.id; this.react = (0.35 + Math.random() * 0.25) / this.o.skill; this.aimErr = { x: (Math.random() - 0.5) * 0.16 / this.o.skill, y: (Math.random() - 0.5) * 0.1 / this.o.skill }; }
+    this.react -= dt;
+    let faceYaw = i.yaw;
+    if (t) {
+      const d = Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z);
+      const head = Math.random() < 0.4 * this.o.skill;
+      const ty = t.pos.y + (head || d < 8 ? 1.55 : 1.15) * t.scale * (t.type === 'crawler' ? 0.35 : 1);
+      // aim from the camera pose the sim uses when no render camera is given: over the shoulder; close enough at range
+      let yaw = Math.atan2(-(t.pos.x - p.pos.x), -(t.pos.z - p.pos.z)), pitch = 0;
+      for (let k = 0; k < 3; k++) {
+        cameraPose(p.pos, yaw, pitch, d > 6 && p.def.kind === 'gun' ? 1 : 0, _o, _d);
+        yaw = Math.atan2(-(t.pos.x - _o.x), -(t.pos.z - _o.z));
+        pitch = Math.atan2(ty - _o.y, Math.hypot(t.pos.x - _o.x, t.pos.z - _o.z));
+      }
+      faceYaw = yaw + this.aimErr.x;
+      i.pitch = pitch + this.aimErr.y;
+      const g = 1 - Math.min(1, dt * 2.2), j = 0.075 / this.o.skill * Math.sqrt(dt) * (close ? 1.6 : 1);
+      this.aimErr.x = this.aimErr.x * g + (Math.random() - 0.5) * j; this.aimErr.y = this.aimErr.y * g + (Math.random() - 0.5) * j * 0.7;
+      i.aim = d > 6;
+      if (this.react <= 0) {
+        if (p.def.auto) i.fire = true; else { this.semi -= dt; if (this.semi <= 0) { i.fire = true; this.semi = 0.2; } }
+      }
+      if (d < 1.9 && p.meleeT < 0 && Math.random() < 0.08) { i.melee = true; }
+      if (close >= 3 && p.dodgeT < 0 && p.stamina > 40 && Math.random() < 0.05) { i.dodge = true; s.dodges++; }
+      if (close >= 5 && p.grenades > 0 && Math.random() < 0.01) i.grenade = true;
+    }
+    // gun management
+    const slot = p.slot;
+    if (p.def.kind !== 'gun' || (slot.mag === 0 && slot.reserve === 0)) { const k = p.weapons.findIndex((q) => q.id !== 'bat' && q.mag + q.reserve > 0); if (k >= 0 && k !== p.current) i.weaponSlot = k; }
+    else if (slot.mag === 0 || (!t && slot.mag < p.def.mag * 0.5)) i.reload = true;
+    if (p.id && p.weapons.length > 2 && p.current === 0 && !t) { const k = p.weapons.findIndex((q) => q.id === 'rifle' || q.id === 'smg'); if (k > 0 && p.weapons[k].mag + p.weapons[k].reserve > 0) i.weaponSlot = k; }
+    if (p.health < 50 && p.heals > 0 && p.healT < 0 && close === 0) { i.heal = true; s.heals++; }
+
+    // ---- where to
+    const g = this.goal();
+    let mx = 0, mz = 0;
+    let arrived = false;
+    if (g) {
+      this.navT -= dt;
+      if (g.key !== this.goalKey || this.navT <= 0) {
+        this.goalKey = g.key; this.navT = 2.5;
+        for (const gg of w.gates) this.nav.setGateClosed(gg.index, !gg.broken);
+        DOORS.forEach((d, k) => this.nav.setDoorLocked(k, !!w.shared.locked[d.id]));
+        // around the thing (it may stand on a desk or against a wall)
+        const ts: { x: number; y: number; z: number }[] = [];
+        for (let a = 0; a < 12; a++) for (const r of [0.2, 0.8, g.r]) { const x = g.x + Math.cos(a * 0.524) * r, z = g.z + Math.sin(a * 0.524) * r; const y = this.nav.surfaceY(x, z, g.y); if (y !== null && Math.abs(y - g.y) < 1.2) ts.push({ x, y, z }); }
+        this.nav.request('zombie' as never, ts.length ? ts : [{ x: g.x, y: g.y, z: g.z }], 1e6);
+      }
+      const d = Math.hypot(g.x - p.pos.x, g.z - p.pos.z);
+      arrived = d < g.r + 0.3 && Math.abs(g.y - p.pos.y) < 1.7;
+      if (!arrived) {
+        const out = { x: 0, z: 0, y: 0, thin: false };
+        const r = this.nav.descend('zombie' as never, p.pos.x, p.pos.z, out, p.pos.y);
+        mx = out.x; mz = out.z;
+        if (r !== -2 && !mx && !mz) { mx = g.x - p.pos.x; mz = g.z - p.pos.z; }
+        const ar = w.bus.around(p.pos.x, p.pos.z, p.radius, g.x, g.z);
+        if (ar) { mx = ar[0]; mz = ar[1]; }
+        if (r === -2) { if (!this.visited.has(g.key)) { this.visited.set(g.key, 1); this.say(`NO ROUTE to ${g.key} (${g.x.toFixed(1)},${g.y.toFixed(1)},${g.z.toFixed(1)}) from (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)})`); } }
+        else if (out.y - p.pos.y > 0.55 && p.grounded) i.jump = true;
+      } else if (g.use) { const th = w.shared.things[g.use]; if (close < 2 || th.hold < 1.5) { i.interact = true; i.interactPressed = !this.useEdge; this.useEdge = !this.useEdge; } }
+    }
+    // kite: back off from what is close unless standing at a job
+    if (t && td < 4.5 && !(i.interact)) {
+      const d = Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z) || 1;
+      const bx = (p.pos.x - t.pos.x) / d, bz = (p.pos.z - t.pos.z) / d;
+      this.sidestep = this.sidestep || (Math.random() < 0.5 ? 1 : -1);
+      mx = mx * 0.7 + bx + bz * 0.5 * this.sidestep; mz = mz * 0.7 + bz - bx * 0.5 * this.sidestep;
+    } else this.sidestep = 0;
+    const ml = Math.hypot(mx, mz);
+    if (t && (i.fire || i.aim)) i.yaw = faceYaw; else if (ml > 0.1) i.yaw = Math.atan2(-mx, -mz);
+    if (ml > 0.1) {
+      const cy = Math.cos(i.yaw), sy = Math.sin(i.yaw);
+      const wx = mx / ml, wz = mz / ml;
+      i.moveX = wx * cy - wz * sy; i.moveZ = -wx * sy - wz * cy;
+      i.sprint = !t && i.moveZ > 0.6 && p.stamina > 15;
+    }
+    if (Math.floor(s.time / 20) !== Math.floor((s.time - dt) / 20)) this.say(`  at (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)}) goal ${this.goalKey} awake ${awake.length} near ${close} target ${t ? `${t.type} ${td.toFixed(0)} m` : '-'} ${p.slot.id} ${p.slot.mag}/${p.slot.reserve} move ${mx.toFixed(1)},${mz.toFixed(1)}`);
+    // stuck?
+    if (ml > 0.1 && !t) {
+      if (Math.hypot(p.pos.x - this.lastPos.x, p.pos.z - this.lastPos.z) > 1) { this.lastPos = { x: p.pos.x, z: p.pos.z, t: s.time }; }
+      else if (s.time - this.lastPos.t > 6) { s.stuck++; this.lastPos.t = s.time; this.say(`STUCK at (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(2)},${p.pos.z.toFixed(1)}) going to ${this.goalKey}`); i.jump = true; }
+    } else this.lastPos = { x: p.pos.x, z: p.pos.z, t: s.time };
+    return true;
+  }
+}
+
+/** Run until the campaign ends, the given chapter is left, the team dies, or the time runs out. */
+export async function play(w: World, o: Opts): Promise<{ log: string[]; stats: Bot['stats']; chapter: number; ms: number }> {
+  const b = new Bot(w, o);
+  const t0 = performance.now(), inputs = new Map();
+  let ended = false;
+  w.events.on('ending', () => { ended = true; });
+  const start = w.shared.chapter;
+  while (w.time < o.maxTime && !ended && w.state !== 'gameover') {
+    for (let k = 0; k < 60; k++) { b.tick(1 / 60); inputs.set(w.localPlayerId, b.pin); w.update(1 / 60, inputs); }
+    if (o.until === 'chapter' && w.shared.chapter !== start) break;
+    if (w.nav && Math.floor(w.time) % 20 === 0) await new Promise((r) => setTimeout(r, 0));
+  }
+  if (!ended && w.time >= o.maxTime) b.say('TIME OUT');
+  return { log: b.log, stats: b.stats, chapter: w.shared.chapter, ms: performance.now() - t0 };
+}

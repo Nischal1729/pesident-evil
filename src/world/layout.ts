@@ -53,6 +53,8 @@ export type AreaKind = 'lawn' | 'paver' | 'concrete' | 'soil' | 'court' | 'grani
 export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string }
 export interface WallDef { pts: V2[]; height: number; kind: 'stone' | 'plaster' | 'hoarding' | 'railing' | 'corten' | 'lowwhite' }
 export interface GateDef { id: string; a: V2; b: V2; hp: number; activeFromWave: number }
+/** A doorway the campaign can lock (src/sim/doors.ts): the opening's end points on its floor at height y. */
+export interface DoorDef { id: string; a: V2; b: V2; y: number; h?: number; look: 'metal' | 'barricade' | 'chained'; name: string }
 /** Pedestrian paths (not driveable). `surface`: 'plaza' = striped "barcode" pavers, 'greypaver' = two-tone grey. */
 export interface PathDef { id: string; pts: V2[]; width: number; surface: 'plaza' | 'greypaver' | 'paver' }
 

@@ -3,7 +3,8 @@ import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import type { V2 } from './layout';
 import type { TreeSpecies } from './trees';
-import { cortenTexture, detailMaterial, hedgeTexture, injectWorldLighting, kerbTexture, worldUniforms, type WorldTextures } from './materials';
+import { cortenTexture, hedgeTexture, injectWorldLighting, kerbTexture, worldUniforms, type WorldTextures } from './materials';
+import { detailMaterial, kitGlassMaterial } from './surfaces/detail';
 
 export const CHUNK = 128;
 /** Larger chunks for small, scattered detail (kerbs, lamps, fixtures) to keep draw calls down. */
@@ -199,12 +200,12 @@ export class WorldKit {
     const t = this.tex;
     switch (key) {
       // textured keys: vertex colour = albedo (textures are normalised per channel and only add grain)
-      case 'stone': m = detailMaterial(t.stucco, { key, roughness: 0.78, normalScale: 0.35, macro: 0.07 }); break;
-      case 'plaster': m = detailMaterial(t.stucco, { key, roughness: 0.9, normalScale: 0.7, macro: 0.1 }); break;
-      case 'wood': m = detailMaterial(t.wood, { key, roughness: 0.55, normalScale: 0.45, macro: 0.05, roughVar: 0.2 }); break;
-      case 'polished': m = detailMaterial(t.granite, { key, roughness: 0.13, normalScale: 0.12, macro: 0.04, roughVar: 0.45 }); break;
-      case 'granite': m = detailMaterial(t.granite, { key, roughness: 0.55, normalScale: 0.5, macro: 0.05 }); break;
-      case 'concrete': m = detailMaterial(t.concreteWall, { key, roughness: 0.85, normalScale: 0.6, macro: 0.08 }); break;
+      case 'stone': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.8, normalScale: 0.35, dirt: 0.75 }); break;
+      case 'plaster': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.75 }); break;
+      case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.5, dirt: 0.25 }); break;
+      case 'polished': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.35, grain: 0.75, dirt: 0.5, env: 0.42 }); break;
+      case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.7, dirt: 0.8 }); break;
+      case 'concrete': m = detailMaterial(t.concreteWall, { key, kind: 'render', roughness: 0.85, normalScale: 0.6, dirt: 0.9 }); break;
       case 'metal': {
         const mm = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.48 });
         mm.onBeforeCompile = (shader) => {
@@ -216,20 +217,8 @@ export class WorldKit {
         m = mm;
         break;
       }
-      case 'paint': m = detailMaterial(t.stucco, { key, roughness: 0.4, normalScale: 0.06, macro: 0.03, roughVar: 0.25 }); break;
-      case 'glass': {
-        // tinted dielectric glazing: dark body (the vertex colour tints it), strong Fresnel reflection of the sky
-        const gm = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.0, roughness: 0.05 });
-        gm.onBeforeCompile = (shader) => {
-          shader.fragmentShader = shader.fragmentShader
-            .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.28;')
-            .replace('#include <lights_fragment_end>', '#if defined( RE_IndirectSpecular )\n  radiance *= 2.2;\n#endif\n#include <lights_fragment_end>');
-          injectWorldLighting(shader);
-        };
-        gm.customProgramCacheKey = () => 'kit_glass';
-        m = gm;
-        break;
-      }
+      case 'paint': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.42, normalScale: 0.06, roughVar: 0.25, dirt: 0.4 }); break;
+      case 'glass': m = kitGlassMaterial(); break;
       case 'dark': m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.05, roughness: 0.85 }); break;
       case 'hedge': case 'lime': case 'murraya': {
         const map = hedgeTexture(key === 'hedge' ? 'green' : key === 'lime' ? 'lime' : 'white');

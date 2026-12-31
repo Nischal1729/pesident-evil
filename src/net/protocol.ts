@@ -10,7 +10,7 @@ import { WEAPONS, type WeaponId } from '../sim/weapons';
  *   and binary player inputs (client → host, 30 Hz). A lost packet is simply superseded by the next one, so every
  *   one-shot action in an input travels as a wrapping press counter rather than a flag.
  */
-export const PROTOCOL = 4;
+export const PROTOCOL = 5;
 export const MAX_PLAYERS = 10;
 
 export interface Profile { name: string; look: Look }
@@ -24,10 +24,12 @@ export type CtrlMsg =
   | { t: 'hello'; v: number; profile: Profile }
   | { t: 'roster'; players: RosterEntry[]; inGame: boolean }
   | { t: 'reject'; reason: string }
-  | { t: 'start'; yourId: number; difficulty: number; maxZombies: number; survivors: StartSurvivor[] }
+  | { t: 'start'; yourId: number; difficulty: number; maxZombies: number; mode: 'endless' | 'campaign'; survivors: StartSurvivor[] }
   | { t: 'join'; survivor: StartSurvivor }
   | { t: 'leave'; id: number }
   | { t: 'ev'; s: string[]; e: unknown[][] }
+  /** changed parts of World.shared (all of it for someone who just joined): plain keys, and things by id (null = gone) */
+  | { t: 'sh'; k: Record<string, unknown>; th: Record<string, unknown>; full?: boolean }
   | { t: 'ping'; c: number }
   | { t: 'pong'; c: number }
   | { t: 'rtt'; ms: Record<number, number> }
@@ -117,6 +119,9 @@ export const weaponAt = (i: number): WeaponId | null => (i === 255 ? null : WEAP
 
 export const ZTYPES = ['walker', 'runner', 'brute', 'crawler', 'spitter', 'screamer', 'bloater', 'riot', 'proctor'] as const;
 export const ZSTATES = ['chase', 'attack', 'gate', 'dead', 'stagger'] as const;
+export const ZACTS = ['none', 'idle', 'wander', 'eat', 'sit', 'rise', 'scream', 'spit', 'slam', 'charge', 'stagger'] as const;
+export const HAZARDS = ['acid', 'gas', 'fire'] as const;
+export const PICKUPS = ['ammo', 'health', 'scrap'] as const;
 export const DSTATES = ['intro', 'prep', 'active', 'gameover'] as const;
 
 /** Growable little-endian writer. */
@@ -166,8 +171,8 @@ export const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ------------------------------------------------------------------------------------------------ input packet
 /** Wrapping press counters: the host applies (new − old) & 255 presses, so a lost packet loses nothing. */
-export interface InputCounters { fire: number; reload: number; interact: number; melee: number; command: number; slot: number; scroll: number; jump: number; land: number; grenade: number }
-export const newCounters = (): InputCounters => ({ fire: 0, reload: 0, interact: 0, melee: 0, command: 0, slot: 0, scroll: 0, jump: 0, land: 0, grenade: 0 });
+export interface InputCounters { fire: number; reload: number; interact: number; melee: number; command: number; slot: number; scroll: number; jump: number; land: number; grenade: number; torch: number; heal: number; swap: number; dodge: number }
+export const newCounters = (): InputCounters => ({ fire: 0, reload: 0, interact: 0, melee: 0, command: 0, slot: 0, scroll: 0, jump: 0, land: 0, grenade: 0, torch: 0, heal: 0, swap: 0, dodge: 0 });
 
 export interface InputPacket {
   seq: number;
@@ -190,7 +195,7 @@ export function writeInput(w: Writer, p: InputPacket): ArrayBuffer {
   w.i8(p.moveX * 127); w.i8(p.moveZ * 127);
   w.u8((p.fire ? 1 : 0) | (p.aim ? 2 : 0) | (p.sprint ? 4 : 0) | (p.interact ? 8 : 0) | (p.grounded ? 16 : 0) | (p.climb ? 32 : 0));
   const c = p.c;
-  for (const v of [c.fire, c.reload, c.interact, c.melee, c.command, c.slot, c.scroll, c.jump, c.land, c.grenade]) w.u8(v & 255);
+  for (const v of [c.fire, c.reload, c.interact, c.melee, c.command, c.slot, c.scroll, c.jump, c.land, c.grenade, c.torch, c.heal, c.swap, c.dodge]) w.u8(v & 255);
   w.i8(p.slot);
   w.u8(p.scrollSum & 255);
   w.u16(p.fallTotal & 65535);
@@ -203,7 +208,7 @@ export function readInput(r: Reader): InputPacket {
   const f = Array.from({ length: 12 }, () => r.f32());
   const moveX = r.i8() / 127, moveZ = r.i8() / 127;
   const fl = r.u8();
-  const cs = Array.from({ length: 10 }, () => r.u8());
+  const cs = Array.from({ length: 14 }, () => r.u8());
   const slot = r.i8();
   const scrollSum = r.u8();
   const fallTotal = r.u16();
@@ -211,7 +216,7 @@ export function readInput(r: Reader): InputPacket {
   return {
     seq, px: f[0], py: f[1], pz: f[2], vx: f[3], vy: f[4], vz: f[5], pyaw: f[6], yaw: f[7], pitch: f[8], camX: f[9], camY: f[10], camZ: f[11],
     moveX, moveZ, fire: !!(fl & 1), aim: !!(fl & 2), sprint: !!(fl & 4), interact: !!(fl & 8), grounded: !!(fl & 16), climb: !!(fl & 32),
-    c: { fire: cs[0], reload: cs[1], interact: cs[2], melee: cs[3], command: cs[4], slot: cs[5], scroll: cs[6], jump: cs[7], land: cs[8], grenade: cs[9] },
+    c: { fire: cs[0], reload: cs[1], interact: cs[2], melee: cs[3], command: cs[4], slot: cs[5], scroll: cs[6], jump: cs[7], land: cs[8], grenade: cs[9], torch: cs[10], heal: cs[11], swap: cs[12], dodge: cs[13] },
     slot, scrollSum, fallTotal, tele,
   };
 }

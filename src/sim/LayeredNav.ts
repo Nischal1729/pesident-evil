@@ -1,7 +1,7 @@
 import { AGENT_HEIGHT, CLIMB_MAX, climbableTag, STEP_UP, type StaticCollision } from './Collision';
 import { computeGraphField, INF } from './flowfield';
 import type { FieldKind } from './NavGrid';
-import type { GateDef } from '../world/layout';
+import type { DoorDef, GateDef } from '../world/layout';
 import { distToSegment } from '../world/geom';
 
 /** Orthogonal directions first (cost 10), then diagonals (cost 14) — must match computeGraphField. */
@@ -43,7 +43,9 @@ export class LayeredNav {
   w: number;
   h: number;
   g!: Graph;
-  gateClosed = new Uint8Array(8);
+  /** per gate, then per door: 0 open, 1 closed gate (zombies come and bash it), 2 locked door (no way through) */
+  gateClosed = new Uint8Array(96);
+  private gateCount = 0;
   private fields = new Map<FieldKind, Uint32Array>();
   private spare = new Map<FieldKind, ArrayBuffer | null>();
   private busy = new Map<FieldKind, boolean>();
@@ -58,11 +60,12 @@ export class LayeredNav {
 
   get nodeCount(): number { return this.g.nodeY.length; }
 
-  build(col: StaticCollision, gates: GateDef[], agentR = 0.38): void {
+  build(col: StaticCollision, gates: GateDef[], doors: DoorDef[] = [], agentR = 0.38): void {
+    this.gateCount = gates.length;
     const t0 = performance.now();
     let g = graphCache.get(col);
     if (!g || g.w !== this.w || g.h !== this.h) {
-      g = this.buildGraph(col, gates, agentR);
+      g = this.buildGraph(col, gates, doors, agentR);
       graphCache.set(col, g);
       console.log(`[nav] layered graph ${this.w}x${this.h}: ${g.nodeY.length} nodes in ${(performance.now() - t0).toFixed(0)} ms`);
     }
@@ -85,9 +88,9 @@ export class LayeredNav {
     }
   }
 
-  private buildGraph(col: StaticCollision, gates: GateDef[], agentR: number): Graph {
+  private buildGraph(col: StaticCollision, gates: GateDef[], doors: DoorDef[], agentR: number): Graph {
     const { w, h, minX, minZ } = this;
-    const notGate = (tag: string) => !tag.startsWith('gate:');
+    const notGate = (tag: string) => !tag.startsWith('gate:') && !tag.startsWith('door:');
     // 0) thin climbable tops (compound walls, gate leaves, scooter and barricade strips) are narrower than a cell and
     // rarely contain a cell centre: sample each centreline and give every cell it crosses a candidate at the
     // centreline point nearest the cell centre
@@ -168,6 +171,17 @@ export class LayeredNav {
         // the ground under the gate (the lowest surface in the cell, which is raised where the campus is): gate leaves
         // stand on it, and walkways over the gate line are other nodes
         for (let k = cellStart[c]; k < cellStart[c + 1]; k++) if (nodeY[k] < nodeY[cellStart[c]] + 0.5) nodeGate[k] = gi;
+      }
+    });
+    // door nodes: the door's own floor only
+    doors.forEach((d, di) => {
+      const x0 = Math.floor(Math.min(d.a[0], d.b[0]) - 2 - minX), x1 = Math.ceil(Math.max(d.a[0], d.b[0]) + 2 - minX);
+      const z0 = Math.floor(Math.min(d.a[1], d.b[1]) - 2 - minZ), z1 = Math.ceil(Math.max(d.a[1], d.b[1]) + 2 - minZ);
+      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) {
+        if (i < 0 || j < 0 || i >= w || j >= h) continue;
+        if (distToSegment(minX + i + 0.5, minZ + j + 0.5, d.a[0], d.a[1], d.b[0], d.b[1]) >= 0.8) continue;
+        const c = j * w + i;
+        for (let k = cellStart[c]; k < cellStart[c + 1]; k++) if (Math.abs(nodeY[k] - d.y) < 0.9 && nodeGate[k] < 0) nodeGate[k] = gates.length + di;
       }
     });
     // 3) edges
@@ -268,6 +282,32 @@ export class LayeredNav {
   setGateClosed(gi: number, closed: boolean): void {
     this.gateClosed[gi] = closed ? 1 : 0;
     this.worker?.postMessage({ type: 'gates', closed: this.gateClosed.slice() });
+  }
+
+  /** Lock or open a door (index in the list given to build). */
+  setDoorLocked(di: number, locked: boolean): void {
+    this.gateClosed[this.gateCount + di] = locked ? 2 : 0;
+    this.worker?.postMessage({ type: 'gates', closed: this.gateClosed.slice() });
+  }
+
+  /**
+   * A random standing spot in a ring round (x, z): any floor, reachable by the zombie field at a path cost between
+   * minCost and maxCost (10 per metre), clear of gates, doors and thin tops. Returns null when a few tries find none.
+   */
+  randomSpot(rand: () => number, x: number, z: number, r0: number, r1: number, minCost: number, maxCost: number, out: { x: number; y: number; z: number }, tries = 12): boolean {
+    const g = this.g, f = this.fields.get('zombie')!;
+    for (let t = 0; t < tries; t++) {
+      const a = rand() * Math.PI * 2, r = r0 + (r1 - r0) * Math.sqrt(rand());
+      const i = Math.floor(x + Math.cos(a) * r - this.minX), j = Math.floor(z + Math.sin(a) * r - this.minZ);
+      if (i < 0 || j < 0 || i >= this.w || j >= this.h) continue;
+      const c = j * this.w + i, n = g.cellStart[c + 1] - g.cellStart[c];
+      if (!n) continue;
+      const k = g.cellStart[c] + Math.floor(rand() * n);
+      if (g.nodeThin[k] || g.nodeGate[k] >= 0 || f[k] < minCost || f[k] > maxCost) continue;
+      out.x = g.nodeX[k]; out.y = g.nodeY[k]; out.z = g.nodeZ[k];
+      return true;
+    }
+    return false;
   }
 
   private onWorker(m: { type: string; kind: FieldKind; buffer: ArrayBuffer }): void {
