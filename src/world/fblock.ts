@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
+import { FURNITURE } from './dressing/furniture';
 import { col } from './kit';
 import { quad3, type P3 } from './shapes';
 import { F_BLOCK, F_COURT, type V2 } from './layout';
@@ -98,7 +99,7 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
       const x0 = g0 ? p0 : u0, q = [w.at(x0, -0.3), w.at(u1, -0.3), w.at(v1, -D), w.at(g0 ? p0 : v0, -D)];
       kit.buf('plaster', q[0][0], q[0][1]).flatPoly(q, fl(f + 1) + 0.24, C.ceil, 0.4, true);
       kit.buf('concrete', q[0][0], q[0][1]).flatPoly(q, fl(f) + 0.48, C.flight, 0.4);
-      w.box('metal', (x0 + u1) / 2, -0.1, a + 0.12, a + 0.17, u1 - x0, 0.05, C.rail);
+      { const r0 = x0 + (g0 ? 0.08 : 0); w.box('metal', (r0 + u1) / 2, -0.1, a + 0.12, a + 0.17, u1 - r0, 0.05, C.rail); } // (ends inside the lobby's cheek)
       open.forEach(([p, q2], i) => { // doors in the back wall, one or two a bay
         if (i === stair || q2 - p < 2) return;
         const L = q2 - p, n = L > 7 ? 2 : 1;
@@ -277,10 +278,12 @@ function lobby(ctx: ShellCtx, w: BayWall, ww: BayWall, signs: SignUVs, a: number
   for (let k = 0; k <= nb; k++) bar.beam(V(s0 + k * gp, B + 0.02), V(s0 + k * gp, gt), 0.018, 0.022, iron);
   for (const y of [B + 0.15, B + 0.85, B + 1.55]) for (let k = 0; k < nb; k++) { bar.beam(V(s0 + k * gp, y), V(s0 + (k + 1) * gp, y + 0.6), 0.012, 0.01, iron); bar.beam(V(s0 + k * gp, y + 0.6), V(s0 + (k + 1) * gp, y), 0.012, 0.01, iron); }
   w.box('metal', sm, -d + 0.05, gt, gt + 0.05, sw, 0.05, iron); w.box('plaster', sm, -d + 0.02, gt + 0.05, H, sw, 0.1, C.back); w.box('metal', sm, -d + 0.09, B + 1.05, B + 1.13, 0.07, 0.03, col('#b08d3c'));
-  { const u = b - 0.42, o = -d + 0.5; w.box('paint', u, o, B + 0.42, B + 0.46, 0.44, 0.44, C.dark); w.box('paint', u + 0.2, o, B + 0.5, B + 0.86, 0.04, 0.42, C.dark); for (const x of [-0.19, 0.19]) for (const z of [-0.19, 0.19]) w.box('paint', u + x, o + z, B, B + 0.42, 0.035, 0.035, C.dark); }
+  { const v = w.at(b - 0.45, -d + 0.55); FURNITURE.push({ name: 'chair', x: v[0], y: B, z: v[1], yaw: Math.atan2(-w.t[0], -w.t[1]), pitch: 0, roll: 0, shadow: true }); } // the guard's chair, its back to the column
+  // a tube on the ceiling of either half, lit at night
+  for (const u of [(a + m) / 2 - 0.1, (m + b) / 2 + 0.1]) { w.box('metal', u, -1.5, H - 0.075, H - 0.02, 1.26, 0.09, C.white); w.box('emissive', u, -1.5, H - 0.105, H - 0.075, 1.2, 0.045, col('#f4f6ff')); const q = w.at(u, -1.3); kit.lampPoints.push(new THREE.Vector3(q[0], H - 0.3, q[1])); }
   { const v = w.at(m, 0.05); kit.signQuad(signs.west.fblock, v[0], H + 0.22, v[1], 1.2, 0.56, w.n[0], w.n[1], true); }
   for (const [v, u, y] of [[w, 2.0, H + 0.95], [ww, W - 0.45, H + 0.75]] as [BayWall, number, number][]) { v.box('metal', u, 0.06, y + 0.06, y + 0.12, 0.04, 0.14, C.rail); v.box('white', u, 0.2, y - 0.02, y + 0.07, 0.09, 0.24, C.white); } // cameras
-  for (const [y, h] of [[1.95, 0.5], [2.6, 0.42], [3.15, 0.42]]) w.box('dark', b + 0.5, 0.02, y, y + h, 0.36, 0.05, C.dark); // framed notices on the first column
+  for (const [y, h] of [[1.95, 0.5], [2.6, 0.42], [3.15, 0.42]]) { w.box('dark', b + 0.5, 0.02, y, y + h, 0.36, 0.05, C.dark); w.box('white', b + 0.5, 0.047, y + 0.045, y + h - 0.045, 0.27, 0.006, col('#8f8b80')); for (let k = 0; k < 4; k++) w.box('dark', b + 0.48 + (k % 2) * 0.02, 0.051, y + h - 0.1 - k * 0.06, y + h - 0.085 - k * 0.06, 0.2 - (k % 3) * 0.04, 0.004, C.pane); } // framed notices on the first column
 }
 
 /** White parapet over the lower yard (painted since 2025), on along the ramp at its south end, with old boards leaning on it (2024 walk 19:18). */

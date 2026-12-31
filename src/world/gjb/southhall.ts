@@ -1,5 +1,6 @@
 import { heap } from '../backGate';
 import { BayWall, parapetFace, roofPiece, type ShellCtx } from '../bayfacade';
+import { acUnit } from '../facadeDetail';
 import { col, type WorldKit } from '../kit';
 import { GJB_SOUTH, type V2 } from '../layout';
 import type { Opening } from '../openings';
@@ -42,7 +43,7 @@ export function buildSouthHall(ctx: ShellCtx): void {
   const inA = at(A[0] + 0.2, -3.1), inE: V2 = [S.split - 0.2, S.recess - 0.2];
   corridor(kit, inA, inE, [[S1, S1 + HEAD + 0.35], [S2, S.soffit - 0.02]], [at(A[0] + 0.3, -0.35), at(S.split - 0.3, -0.35)]);
   for (const o of [...mid, long]) rails(kit, A, B, o);
-  for (const [x, n] of [[22.2, 3], [27.2, 3], [33.2, 1]]) for (let k = 0; k < n; k++) unit(kit, at(x + k * 1.05, -1.2), S1, 0);
+  for (const [x, n] of [[22.2, 3], [27.2, 3], [33.2, 1]]) for (let k = 0; k < n; k++) { const p = at(x + k * 1.05, -1.4); acUnit(kit, p[0], S1 + 0.06, p[1], 0, 1); }
   // the side of that half, open on both corridors
   const side: Opening[] = [{ s0: 0.6, s1: dist(E, R) - 0.35, y0: S1, y1: S1 + HEAD }, { s0: 0.6, s1: dist(E, R) - 0.35, y0: S2, y1: S.soffit - 0.12 }];
   skin(kit, 'white', E, R, 0, S.soffit, 0.35, side, C.wall);
@@ -61,7 +62,7 @@ export function buildSouthHall(ctx: ShellCtx): void {
   }
   // steel rack with outdoor units
   { const m = kit.buf('metal', 72, 40), z0 = S.recess + 0.35, z1 = z0 + 1.0, X = [69.8, 71.4, 73.0, 74.6]; for (const x of X) for (const z of [z0, z1]) m.beam([x, 0, z], [x, 8.4, z], 0.07, 0.07, C.rust);
-    for (let k = 0; k < 6; k++) { const y = 0.5 + k * 1.35; for (const z of [z0, z1]) m.beam([X[0], y, z], [X[3], y, z], 0.06, 0.08, C.rust); if (k < 5) for (let i = 0; i < 3; i++) if (k < 2 || (k * 5 + i * 3) % 4 === 1) unit(kit, [X[i] + 0.8, z0 + 0.45], y + 0.04, 0); }
+    for (let k = 0; k < 6; k++) { const y = 0.5 + k * 1.35; for (const z of [z0, z1]) m.beam([X[0], y, z], [X[3], y, z], 0.06, 0.08, C.rust); if (k < 5) for (let i = 0; i < 3; i++) if (k < 2 || (k * 5 + i * 3) % 4 === 1) acUnit(kit, X[i] + 0.8, y + 0.07, z0 + 0.12, 0, 1, 1.12); }
     kit.collision.addPolygon([[X[0], z0], [X[3], z0], [X[3], z1], [X[0], z1]], 2.4, 'metal', 'rack'); }
 
   // ---- side walls: blank, with the same joint lines; pipes and a cable ladder on the east side (aerial: dark lines)
@@ -118,10 +119,6 @@ function corridor(kit: WorldKit, a: V2, b: V2, levels: [number, number][], front
 }
 
 /** Outdoor unit facing +z (rot 0). */
-function unit(kit: WorldKit, p: V2, y: number, rot: number): void {
-  kit.box('paint', p[0], y + 0.4, p[1], 0.92, 0.78, 0.36, rot, C.unit, 0.5); kit.box('dark', p[0] - 0.12, y + 0.4, p[1] + 0.185, 0.56, 0.56, 0.02, rot, C.hole);
-}
-
 /** The Quad's south side above the colonnade: white frame round three storeys of glass, dark ribbon storey, white top with two slots. */
 function quadSide(kit: WorldKit): void {
   const a: V2 = [59, S.north], b: V2 = [19, S.north], l = dist(a, b), z = S.north;
@@ -149,7 +146,11 @@ function yard(kit: WorldKit): void {
   const W: V2[] = [[76.3, 58.2], [75.2, 56.4], [74.9, 54.4]]; for (let i = 1; i < 3; i++) { kit.segBox('stone', W[i - 1], W[i], 0, 0.62 - i * 0.1, 0.45, col('#7c6a5c'), 0, 0.1, 0.5); kit.collision.addSegment(W[i - 1], W[i], 0.45, 0.55, 'concrete', 'wall'); }
   for (let r = 0; r < 4; r++) for (let k = 0; k < 4 - (r >> 1); k++) kit.box('granite', 51.2 + k * 0.62 + (r % 2) * 0.12, 0.16 + r * 0.27, 45.0 + ((k * 5 + r) % 3) * 0.05, 0.56, 0.25, 1.3, 0.35, col('#a7a6a2'), 0.5);
   kit.collision.addPolygon([[50.8, 44.3], [53.6, 44.3], [53.6, 45.8], [50.8, 45.8]], 1.1, 'concrete', 'blocks');
-  kit.segBox('concrete', [66.5, 49.4], [76.6, 41.6], 0.0, 0.07, 2.2, col('#b7b2a6'), 0, 0, 0.5);
+  // the strip of poured concrete: five bays with open joints, a ragged edge of spilt mix along both sides
+  { const a: V2 = [66.5, 49.4], b: V2 = [76.6, 41.6], L = dist(a, b), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, rot = Math.atan2(-uz, ux), n = 5, P = (t: number, o: number): V2 => [a[0] + ux * t - uz * o, a[1] + uz * t + ux * o];
+    for (let k = 0; k < n; k++) { const l = L / n, c = P(l * (k + 0.5), 0), h = 0.13 + ((k * 7) % 3) * 0.012; kit.box('concrete', c[0], h / 2 - 0.02, c[1], l - 0.05, h, 2.2 - ((k * 5) % 3) * 0.05, rot, col('#a8a295').multiplyScalar(0.94 + ((k * 3) % 4) * 0.03), 0.5); }
+    for (let k = 0; k < 14; k++) { const s = k % 2 ? 1 : -1, c = P(0.5 + (k * (L - 1)) / 13, s * (1.12 + ((k * 5) % 4) * 0.05)); kit.box('concrete', c[0], 0.03, c[1], 0.5 + ((k * 3) % 5) * 0.14, 0.06, 0.2 + ((k * 7) % 3) * 0.08, rot + ((k * 11) % 7) * 0.12 - 0.36, col('#8f897c'), 0.5); }
+    kit.collision.addPolygon([P(0, -1.08), P(L, -1.08), P(L, 1.08), P(0, 1.08)], 0.12, 'concrete', 'slab'); }
   kit.buf('concrete', 85, 24).box(82.5, 0.18, 25.6, 7, 0.36, 1.0, 0.02, col('#a9a498')); kit.collision.addPolygon([[79, 25.1], [86, 25.1], [86, 26.1], [79, 26.1]], 0.36, 'concrete', 'kerb');
   for (const [sp, x, z, s] of [['neem', 91.4, 45.4, 0.5], ['copperpod', 78.8, 34.6, 0.42]] as [Parameters<WorldKit['addTree']>[0], number, number, number][]) kit.addTree(sp, x, z, s);
 }
