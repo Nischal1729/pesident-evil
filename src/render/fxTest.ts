@@ -6,7 +6,9 @@ import type { SurfaceKind } from '../core/Events';
 import { Sky } from '../world/Sky';
 import { worldUniforms } from '../world/materials';
 import { Post } from './Post';
-import { Fx, type WeaponKind } from './Fx';
+import { Fx } from './Fx';
+
+type WeaponKind = string;
 
 /**
  * FX lab: a small test range with the game's sky + post chain. Buttons/keys trigger each effect,
@@ -131,7 +133,15 @@ for (const g of guns) {
 
 const t0 = performance.now();
 const fx = new Fx(scene, camera, q);
-fx.groundY = GROUND_Y;
+fx.probe = {
+  groundAt: () => GROUND_Y,
+  raycast: (ox, oy, oz, dx, dy, dz, max) => {
+    const h = cast(new THREE.Vector3(ox, oy, oz), new THREE.Vector3(dx, dy, dz));
+    if (!h || h.surface === 'flesh') return null;
+    const dist = h.point.distanceTo(new THREE.Vector3(ox, oy, oz));
+    return dist > max ? null : { dist, x: h.point.x, y: h.point.y, z: h.point.z, nx: h.normal.x, ny: h.normal.y, nz: h.normal.z, surface: h.surface };
+  },
+};
 console.log(`[fx] init ${(performance.now() - t0).toFixed(1)} ms`);
 const post = new Post(renderer, scene, camera, q);
 engine.onResize = (w, h) => post.setSize(w, h);
@@ -219,6 +229,12 @@ function fire(weapon: WeaponKind, gunIndex = 0, filter?: SurfaceKind): void {
   }
 }
 
+function arcOn(): void {
+  const a = guns[0].pos, z = zombies.map((m) => m.position.clone().setY(1.2));
+  fx.muzzleFlash(a, tmpDir.subVectors(z[0], a).normalize(), 'arcgun');
+  fx.arc([a.clone(), z[0], z[1], z[2]]);
+}
+
 function impactOn(kind: SurfaceKind): void {
   const target = pickTarget(kind);
   randomPointOn(target, tmpPt);
@@ -293,6 +309,10 @@ btn(sW, 'Pistol', '1', () => fire('pistol'));
 btn(sW, 'SMG', '2', () => fire('smg'));
 btn(sW, 'Rifle', '3', () => fire('rifle'));
 btn(sW, 'Shotgun', '4', () => fire('shotgun'));
+btn(sW, 'Revolver', '', () => fire('revolver'));
+btn(sW, 'LMG', '', () => fire('lmg'));
+btn(sW, 'Crossbow', '', () => fire('crossbow'));
+btn(sW, 'Arc gun', '', arcOn);
 const sI = section('Impacts');
 btn(sI, 'Concrete', 'Q', () => impactOn('concrete'));
 btn(sI, 'Metal', 'W', () => impactOn('metal'));
@@ -308,6 +328,18 @@ btn(sO, 'Gate hit', '9', gateOn);
 btn(sO, 'Explosion', '0', explosionOn);
 btn(sO, 'Shell', 'S', shellOn);
 btn(sO, 'Clear', 'C', () => fx.clear());
+const at = (x: number, z: number, y = GROUND_Y) => new THREE.Vector3(x, y, z);
+btn(sO, 'Gib', '', () => { const z = zombies[0]; fx.gib(z.position.clone().setY(1.6), new THREE.Vector3(0, 0.1, -1)); });
+btn(sO, 'Burst', '', () => fx.burst(at(0, -4, GROUND_Y + 0.8), GROUND_Y));
+btn(sO, 'Fire', '', () => fx.fire(1, at(-2, -4), 3.4));
+btn(sO, 'Molotov', '', () => fx.molotov(at(0.3, 5, 1.6), at(-2, -4), 0.9));
+btn(sO, 'Gas', '', () => fx.gas(2, at(2, -5), 3.6));
+btn(sO, 'Acid spit', '', () => fx.acidSpit(at(1, -9, 1.6), at(0, -1), 0.9));
+btn(sO, 'Acid pool', '', () => fx.acidPool(3, at(0, -1), 1.9));
+btn(sO, 'Slam', '', () => fx.shockwave(at(0, -4), 6));
+btn(sO, 'Heal', '', () => fx.heal(at(0, 0)));
+btn(sO, 'Column', '', () => fx.smokeColumn(4, at(-30, -70), 45));
+btn(sO, 'Clear areas', '', () => { for (let i = 1; i <= 4; i++) fx.clearArea(i); });
 const sM = section('Modes');
 const ffBtn = btn(sM, 'Firefight', 'F', () => toggleFirefight());
 const frBtn = btn(sM, 'Freeze', 'P', () => toggleFreeze());
