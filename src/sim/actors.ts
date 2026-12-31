@@ -254,6 +254,8 @@ export class Zombie extends Actor {
   exam = false;
   /** how far it has looked up from the paper: at 1 it gets up */
   heed = 0;
+  /** sitting the exam with a hand up: it wants another sheet */
+  hand = false;
   /** drawn to something (tricks.ts): 1 from standing about, 2 from hunting; and its hammering on it */
   lured = 0;
   bang = 0;

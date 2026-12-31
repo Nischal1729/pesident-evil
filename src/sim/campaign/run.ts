@@ -124,6 +124,8 @@ export class Ctx {
     return o;
   }
   update(o: Objective, p: Partial<Objective>): void { Object.assign(o, p); this.w.touch(); }
+  /** Take it off the list without ceremony. */
+  drop(o: Objective): void { this.w.shared.objectives = this.w.shared.objectives.filter((q) => q !== o); this.w.touch(); }
   finish(o: Objective, points = 0): void {
     if (o.done) return;
     o.done = true;
