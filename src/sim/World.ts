@@ -363,7 +363,7 @@ export class World {
     const p = this.players[0];
     if (!p || this.mode !== 'campaign') { this.squadK = 1; return; }
     let near = 0;
-    if (p.alive && !p.downed) this.forZombiesNear(p.pos.x, p.pos.z, 4.5, (z) => { if (z.alive && !z.dormant && Math.abs(z.pos.y - p.pos.y) < 2) near++; });
+    for (const z of this.zombies) if (z.alive && !z.dormant && Math.abs(z.pos.x - p.pos.x) < 4 && Math.abs(z.pos.z - p.pos.z) < 4 && Math.abs(z.pos.y - p.pos.y) < 2) near++;
     const k = p.downed || !p.alive || p.health < p.maxHealth * 0.5 || near >= 3 ? 1.3 : p.sinceDamage < 4 || near ? 0.95 : 0.55;
     this.squadK += (k - this.squadK) * Math.min(1, dt * (k > this.squadK ? 4 : 0.5));
   }
