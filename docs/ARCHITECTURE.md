@@ -268,7 +268,7 @@ Effects, ambience and music are recordings; nothing of them is synthesised at ru
 * **Packs.** `tools/audio/recipe.py` says which part of which recording becomes which sound (cuts, layers, loudness, takes);
   `media/_tools/venv/bin/python -I tools/audio/build.py [--only a,b --wav dir]` renders it to `public/audio/core.bin` (what a
   fight needs, decoded before play), `world.bin` (beds, birds, traffic, rain, thunder; loaded while playing, 60 MB of decoded
-  audio at most) and `music/`, and rewrites the credits. Every clip is levelled to the same loudness, so the table
+  audio at most), and rewrites the credits. Every clip is levelled to the same loudness, so the table
   `src/audio/sounds.ts` alone decides how loud a sound is, how far it carries, how many may overlap.
 * **Mixer.** `AudioManager.play(name, {position, volume, pitch, delay, loop})` returns a handle for loops. Takes come from a
   shuffled deck: none repeats before all were heard. At most 40 voices; the quietest gives way. `space.ts` probes walls and
@@ -279,14 +279,24 @@ Effects, ambience and music are recordings; nothing of them is synthesised at ru
 * **`crowd.ts`**: steps of the infected nearby and of the Proctor; `underfoot()` picks grass, smooth stone or concrete from
   `AREAS` in `layout.ts` and from the ceiling.
 * **`place.ts`**: Bangalore by the hour: beds, single birds, horns from the Ring Road, dogs, thunder (`Sky.onLightning`).
-* **`score.ts`**: five short pieces, streamed, each once and then a long silence; an ordinary fight has no music.
+* **Music.** `tools/audio/music.py` is the casting table (source, artist, licence, how well liked, why, cut, loop and bar
+  lines) and cuts `public/audio/music/*.mp3` (24 pieces, 25 MB, each fetched when it is first wanted or likely to be next).
+  `stream.ts` plays a piece in windows of six seconds laid end to end on the audio clock, so loops and changes fall on a bar
+  line and a piece takes 5 MB decoded. `situation.ts` turns moods, scenes and objectives into situations; `score.ts` says
+  which piece each one gets, how loud, how it enters and leaves: calm moods must last 7 s before the music follows, urgent
+  ones enter on the next bar line, an interrupted piece resumes, walking about is mostly silent. The boss fight climbs to its
+  second loop below 60 % health and plays its own ending when he falls. Speech lowers all music by 11 dB.
+* **`radio.ts`**: the campus radio, one broadcast that runs whether heard or not, on small loudspeakers (lounge, food counter,
+  an auto inside the gate, Meera's booth) and the fest stage. Silent in fights, scenes and while the score plays an urgent
+  piece; mains sets are silent in a power cut.
 * **Making the lines.** `tools/audio/cast.py` gives each role a voice persona and marks up its text; `voices.py` renders
   several takes per line with Maya 2 Native (local, nobody's voice cloned); `pick.py` transcribes and measures every take,
   drops those that miss words, mumble or drift from the role's voice, and writes the best to `public/audio/vo`.
 * **Speech.** `voices.ts` plays `public/audio/vo/<id>.mp3` listed in `vo.json`: one story line at a time (`line`), squad calls
   and roll-call answers beside it (`call`). `speakers.ts` says who speaks from where and through what; `barks.ts` holds the
   squad's lines. No recording means silence.
-* **Tests** (muted, headless): `sounds.mjs` fires every event, `soundscape.mjs` and `voices.mjs` record the mix for measuring.
+* **Tests** (muted, headless): `sounds.mjs` fires every event, `soundscape.mjs` and `voices.mjs` record the mix for measuring (`--solo 1`: the
+  music alone). `music.mjs` checks seams, loops, every situation and the radios.
 
 ## Multi-level movement (default on; `?flat` in the URL falls back to the old flat sim)
 

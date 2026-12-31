@@ -84,23 +84,26 @@ Frames: `reference/frames/be/` — `be21_*`, `be23_*`, `sheets23/` (2023, incl. 
 
 ## 3. Interior (enterable core, `buildBEInterior`) — content H, layout M
 
-Built from the 2021 / 2023 interior shots; plausible Indian-college fill where footage is missing.
-* **Lobby** (s −6…6, d 0.6…10, G): triple height; a bank of three steel lifts on the north wall — light-grey granite
-  panels with dark joints under a dark band with a TV (ZyeL_0500, UOVu_0094) — plus the lift core's granite wall with
-  two lifts and a TV facing the entrance (under the mezzanine); the **orange wall** above the mezzanine; the **"MAHATMA GANDHI" frieze** (sketched Dandi-march
-  figures, Ashoka chakra, tricolour swoosh, "150") on the bulkhead of the 2nd-floor gallery facing the doors; black
-  horizontal-bar railings; a granite stair to the mezzanine along the south wall; reception counter, benches, plants.
-* **Atrium** (void s ±4.8, d 15…25 through the 1st and 2nd floors) behind the lift core: two **floating golden-timber
-  stairs** (G→1st rising west, 1st→2nd rising east — an X in elevation), white gallery bands with black railings,
-  skylight diffusers, a hanging TV, the white stacked-block sculpture and pin boards of student work on the ground
-  floor, the **wave relief wall** on the lift core.
-* **Rooms** off the galleries (north and south wings s ±7.6…±18.5 = `BE_WING` in layout.ts, two per wing per floor,
-  10.8 × 10.9 m): G01 CSE office, classrooms (wooden 3-seater benches in **three columns** with two ≈ 2.1 m aisles —
-  BE classrooms generally have three columns of tables (user, 2026-09-25) — green board on a dais, ceiling fans, tube
-  lights, notice board), CSE labs (two columns of monitor benches, 2 m between rows),
-  glazed panels with black bars onto the galleries (2021 lab view), orange room plates, the red CSE department sign
-  (1st floor) and the ECE department sign (2nd floor; ECE shares the block, UOVu_0124).
-* **Stair core** (west end): dog-leg flights with mid landings, floor numbers, WC block.
+Built again in January 2027 from the walk of March 2026 (cFQA 3:56–4:44: lobby, west side of the hall, classroom through
+its window, corridor, lift), the 2021 tour (cWKYL 3:28–6:10) and the 2023 ones; plausible fill where nothing shows it.
+* **Lobby** (s −6.9…6.9, d 1.6…10, G): triple height; three steel lifts on the north wall under a dark band with a TV; the
+  **orange wall** on the lift core at ground level with a long black bench (2026 3:58); the **"MAHATMA GANDHI" frieze** on the
+  edge of the first gallery (y 3.05–4.44); an orange notice board on a stand and a timber desk behind the glass. No source
+  shows the stair along the south wall (ours; the way up to the first gallery).
+* **Atrium** (void s ±4.8, d 15…25): two floating golden-timber stairs, white gallery bands with black railings, square columns
+  at the corners, the CSE sign on the edge of the first gallery and the ECE sign on the second, both on the west side facing
+  the entrance; under them on every floor a white wall (s −2.5…3.4, d 27.5) with a black TV, a white sliding window and a
+  notice board (2026 4:02–4:10), which hides the concrete stair; a curved timber-backed bench in front of it; white
+  stacked-block sculpture, models on a table and felt boards on castors.
+* **Walls** everywhere: white, black skirting 0.3 m, thin black rail at 1 m. Classrooms: plum paint to 1.05 m under a timber
+  line, windows to the outside in timber surrounds behind level black bars, green–white–green board on a dais, white desk,
+  wooden 3-seater benches in **three columns** (user, 2026-09-25), fans, tube lights. The rooms lie inside the block's mass,
+  so what is seen through their windows is painted (`outsideTexture`), darker at night.
+* **Rooms**: north and south wings s ±7.6…±18.5 = `BE_WING` in layout.ts, two per wing per floor, 10.8 × 10.9 m; G01 CSE
+  office, CSE labs (two columns of monitor benches), orange room plates.
+* **Stair core** (west end): dog-leg flights with half landings behind the wall, entered from the landing at its north end;
+  the wall between the flights stops 0.4 m short of the half landings (walkers used to stick at its end); WC block.
+* Hidden casters stand 0.6 m outside the rooms and over them, since the block's faces are single-sided and let the sun in.
 
 Physical model: floors are prisms (G podium, 0.3 m slabs at 3.65 / 7.15), flights are segmented `addRamp`s (flat
 undersides per segment so flights stack), doorways 2 m, galleries ≥ 2.4 m, headroom 3.2 m, railings as 'wall' prisms.
@@ -143,8 +146,14 @@ Source: `gjbx_cFQAKKwyeWY.mp4` 3:38–3:56 (March 2026). Four frames (227.2, 228
 (column edges, recess corner, glass edges): 0.8 px RMS at 1280 wide, vertical field of view 57.7°. The scale comes from
 the tower's half-width (10.35 m) and gives a camera height of 1.58 m, which is what a hand-held phone should give.
 
-* Portico columns at (s, d) = (−6.1, −2.45) (7.55, −2.45) (−4.45, −11.8) (8.4, −12.4); 1.26 × 1.08 m, veined pink granite to
-  4.4 m, white above. The two northern ones were 3–4 m too far north before. Deck underside about 10.8 m.
+* Portico, measured again from the theatre plaza (216.0 s) and the road (229.0 s) together, 62 edges, 1.25 px: a thin flat
+  slab with its underside at 12.5 m, s −10.5 … 10.7, reaching out to d = −15.1; columns at (−7.3, −2.5) (7.55, −2.5)
+  (−7.5, −12.8) (7.8, −12.9), 1.24 × 1.12 m, pink granite to 4.6 m, white above, a groove 0.58 m under the slab. Balustrade
+  1.5 m high in a basket weave of thin bars, posts every 4.3 m. (The first fit used road frames only and had the deck at
+  10.8 m and the north side at the columns.) The plaza camera stands 4.2 m above the road: the plaza is about 2.6 m higher
+  than the drive.
+* Entrance wall: glass s ±6.9 up to 7.75 m; high window band 9.0–11.65 m with louvres at both ends (|s| 5.3–6.9); louvre
+  panels beside it 0.65–3.72, 4.65–7.75 and 9.0–11.65 m.
 * The entrance wall stands 1.3–1.6 m behind the facade line. Glass to 7.7 m, stone band, then one dark window band up to the
   deck with louvres at both ends. White louvre panels 2.2 m wide: 0.65–3.8 m and 4.7–8.0 m.
 * Three steps between the columns only, black matting at their foot, dark handrail at the north end, a few potted palms.
