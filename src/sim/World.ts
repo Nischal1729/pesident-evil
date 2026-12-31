@@ -156,6 +156,9 @@ const CLIMB_DUR: Record<'player' | 'npc' | ZombieType, number> = { player: 0.45,
  * Authoritative game simulation. Rendering reads its state; audio/fx/UI listen to events.
  * Co-op later: run this on a host and feed remote players' PlayerInput into update().
  */
+/** what people on campus call it */
+const gateName = (id: string) => (id === 'west' ? 'back' : id);
+
 export class World {
   events = new EventBus<GameEvents>();
   nav: Nav;
@@ -543,7 +546,7 @@ export class World {
     for (const g of this.gates) {
       if (g.activeFromWave === this.wave && g.id !== 'main' && !this.waveMessageShown.has(g.id)) {
         this.waveMessageShown.add(g.id);
-        this.events.emit('message', { text: `They're coming round to the ${g.id.toUpperCase()} GATE on PES University Road!`, kind: 'warn' });
+        this.events.emit('message', { text: `They're coming round to the BACK GATE!`, kind: 'warn' });
       }
     }
     if (this.wave === 3) this.events.emit('message', { text: 'Runners! Some of them are sprinting now.', kind: 'warn' });
@@ -569,7 +572,11 @@ export class World {
       const g = this.gates.find((gg) => gg.id === z.gate);
       return g && this.wave >= g.activeFromWave;
     });
-    const zone = zones[Math.floor(this.rand() * zones.length)] ?? SPAWN_ZONES[0];
+    // the campus is 360 m long: most come by the gate that is nearer to somebody, the rest take the long way round
+    const near = (z: (typeof SPAWN_ZONES)[number]) => Math.min(400, ...this.survivors.filter((p) => p.alive && p.kind === 'player').map((p) => Math.hypot(p.pos.x - z.pts[0][0], p.pos.z - z.pts[0][1])));
+    const wt = zones.map((z) => 1 / (40 + near(z)) ** 1.5);
+    let r = this.rand() * wt.reduce((q, v) => q + v, 0);
+    const zone = zones[wt.findIndex((v) => (r -= v) <= 0)] ?? SPAWN_ZONES[0];
     let pos: V2 | null = null;
     for (let tries = 0; tries < 12; tries++) {
       const base = zone.pts[Math.floor(this.rand() * zone.pts.length)];
@@ -1714,12 +1721,12 @@ export class World {
       if (!g.broken && g.hp >= g.maxHp) continue;
       // gates are rebuilt from the campus side only (so nobody locks themselves out)
       if ((p.pos.x - g.a[0]) * g.inward[0] + (p.pos.z - g.a[1]) * g.inward[1] < 0) {
-        return { kind: null, prompt: { text: `Get back inside to repair the ${g.id} gate`, progress: g.hp / g.maxHp, cost: 0, canAfford: false } };
+        return { kind: null, prompt: { text: `Get back inside to repair the ${gateName(g.id)} gate`, progress: g.hp / g.maxHp, cost: 0, canAfford: false } };
       }
       const pct = Math.round((g.hp / g.maxHp) * 100);
-      const text = !g.broken ? `Hold E to repair the ${g.id} gate (${pct}%)`
-        : g.hp >= g.maxHp * GATE_CLOSE_FRAC && this.gateBlocked(g) ? `Clear the gateway! Zombies are blocking the ${g.id} gate (${pct}%)`
-          : `Hold E to rebuild the ${g.id} gate (${pct}%)`;
+      const text = !g.broken ? `Hold E to repair the ${gateName(g.id)} gate (${pct}%)`
+        : g.hp >= g.maxHp * GATE_CLOSE_FRAC && this.gateBlocked(g) ? `Clear the gateway! Zombies are blocking the ${gateName(g.id)} gate (${pct}%)`
+          : `Hold E to rebuild the ${gateName(g.id)} gate (${pct}%)`;
       return { kind: 'repair', gate: g, prompt: { text, progress: g.hp / g.maxHp, cost: 0, canAfford: true } };
     }
     return { kind: null, prompt: null };
@@ -1846,7 +1853,7 @@ export class World {
       for (const id of g.prismIds) this.collision.setPrismEnabled(id, false);
       this.nav.setGateClosed(g.index, false);
       this.events.emit('gateBroken', { position: at.clone() });
-      this.events.emit('message', { text: `The ${g.id} gate is down! Fall back or rebuild it (hold E).`, kind: 'warn' });
+      this.events.emit('message', { text: `The ${gateName(g.id)} gate is down! Fall back or rebuild it (hold E).`, kind: 'warn' });
     }
   }
 
@@ -1898,7 +1905,7 @@ export class World {
       }
     }
     this.events.emit('gateRepaired', { hp: g.hp, maxHp: g.maxHp, position: new THREE.Vector3((g.a[0] + g.b[0]) / 2, 0, (g.a[1] + g.b[1]) / 2) });
-    this.events.emit('message', { text: `The ${g.id} gate is back up.`, kind: 'good' });
+    this.events.emit('message', { text: `The ${gateName(g.id)} gate is back up.`, kind: 'good' });
   }
 
   // ---------------------------------------------------------------------------------------------

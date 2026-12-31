@@ -395,9 +395,9 @@ export const BE_SHELL = {
 const GJ_H = 26.4; // 6 floors x 4.4 m
 /**
  * G-Block (Dept. of Science and Humanities), src/world/gblock.ts: roof corners from the newest aerial tile corrected by the
- * offset of its low neighbours, within 2 m of OSM; bays from a joint fit of four 2021 frames (reference/G_NOTES.md).
+ * offset of its low neighbours, within 2 m of OSM; three storeys, counted on the tile's south and east faces; bays from a joint fit of four 2021 frames (reference/G_NOTES.md).
  */
-export const G_BLOCK = { nw: [-66.6, 31.6] as V2, ne: [-47.7, 30.8] as V2, se: [-45.89, 61.75] as V2, sw: [-64.79, 62.55] as V2, base: 0.65, fh: 3.6, top: 19.8 };
+export const G_BLOCK = { nw: [-66.6, 31.6] as V2, ne: [-47.7, 30.8] as V2, se: [-45.89, 61.75] as V2, sw: [-64.79, 62.55] as V2, base: 0.65, fh: 3.6, floors: 3, top: 12.65 };
 /** Plan point s metres south of G-Block's north-east corner along the east face, `out` metres in front of it. */
 export function gbPt(s: number, out = 0): V2 { return [G_BLOCK.ne[0] + 0.0584 * s + 0.9983 * out, G_BLOCK.ne[1] + 0.9983 * s - 0.0584 * out]; }
 /**
@@ -616,7 +616,7 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'f_podium', name: 'F-Block (podium)', style: 'fTower', floors: 3, floorH: F_BLOCK.fh, custom: true, poly: F_BLOCK.podium, roof: { parapet: 0.6 } },
   {
     // outside: src/world/gblock.ts (the notch is the entrance recess in the middle of the east face)
-    id: 'gblock', name: 'G-Block', style: 'gTower', floors: 5, floorH: G_BLOCK.fh, top: G_BLOCK.top, custom: true, roof: { parapet: 0 },
+    id: 'gblock', name: 'G-Block', style: 'gTower', floors: G_BLOCK.floors, floorH: G_BLOCK.fh, top: G_BLOCK.top, custom: true, roof: { parapet: 0 },
     poly: [G_BLOCK.nw, G_BLOCK.ne, gbPt(12.55), gbPt(12.55, -1.6), gbPt(18.45, -1.6), gbPt(18.45), G_BLOCK.se, G_BLOCK.sw],
   },
   {

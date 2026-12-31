@@ -15,47 +15,14 @@ with threats that need different answers and choices that matter. Endless surviv
 5. **It is PES.** Real places, exam-season jokes, tulsi instead of green herbs. Horror played straight, humour in the
    writing. Everything about the outbreak is fictional; the university is never to blame.
 
-## Story
+## Story and campaign
 
-End-semester exam week. **Chhatri Life Sciences**, a (fictional) sponsor, hands out free cans of **Smriti+**, a "memory
-drink", at the campus fest. *Never forget again.* By the last bell the first drinkers can't remember anything except
-hunger. The Ring Road is cut off. The squad has one night to get the campus's survivors out on the last college bus.
-
-| Who | Role |
-|---|---|
-| You | A student (named in the character screen) |
-| Rahul (CSE), Ananya (ECE), Manjunath (campus security) | The squad in solo play |
-| **Meera** | Student radio host, barricaded in the MRD AV room. The voice in your ear |
-| **Dr. Kamath** | Biotech faculty, locked in the BE block lab. Knows what Smriti+ does |
-| **Basavaraj** | College bus driver, trapped in the food court store |
-| **Sister Leela** (nurse), **Shanthamma** (canteen cook), **Zoya** (NCC cadet), **Kiran** (robotics club) | Optional rescues; each opens a service in the safe room |
-| **The Proctor** | An exam invigilator who drank a whole crate. Enormous, patient, still enforcing silence. Hunts you from chapter 3 |
-
-## Campaign: "The Last Bus" (about 45 minutes)
-
-Time of day follows the story: golden hour → dusk → a powerless night → lit night → rain at midnight → blue hour → dawn.
-
-1. **Last Bell** (gate, golden hour). Hold the main gate for two short waves; learn to shoot, repair, buy. A brute breaks
-   the gate for good. Fall back through the entry road to the GJB lobby.
-2. **Load Shedding** (dusk, no power). The campus is dark; flashlights on. Find two fuel cans (random spots among several),
-   start the generator on the parking's -1 floor, hold the dark basement for 75 s. Power returns: lights, the safe room,
-   shops, electric doors.
-3. **Open Electives** (night). Three objectives in any order; each finished one raises the danger, and the Proctor starts
-   to hunt after the first.
-   - **Bio Lab** (BE block): an ID card, three culture samples over three floors, then hold while the centrifuge runs.
-     Reward: the antiserum (hurts the Proctor; one self-revive each).
-   - **On Air** (MRD): three breakers around the atrium in the right order, then broadcast from the auditorium while the
-     horde comes to the sound. Reward: the decoy siren.
-   - **Bus Pass** (south campus): free Basavaraj from the food court, find the battery at the HPC block / F-Block yard.
-     Reward: the driver, the bus parts, the south shortcut.
-4. **Re-evaluation** (midnight, rain, the Quad). The Proctor boss fight among the colonnades.
-5. **Last Bus** (blue hour → dawn). Fit the parts under pressure, then escort the bus from the bay up the entry road and
-   out of the main gate. It only rolls while someone is near it and the road is clear.
+See [STORY.md](STORY.md): the rule behind the infected, the people, the choices and the five chapters. Time of day follows
+the story: golden hour → dusk → a powerless night → lit night → rain at midnight → blue hour → dawn. Solo runs checkpoint at
+each chapter ("Continue"); a chapter picked from the menu starts with a fair kit.
 
 Ending: the bus on the Ring Road at sunrise, then a **grade sheet** (S, A, B, C…) for combat, survival, teamwork and
 exploration, an SGPA, and the leaderboard in co-op.
-
-Solo runs checkpoint at each chapter ("Continue").
 
 ### Safe room
 The GJB L2 lounge. Zombies never enter; its own music. Upgrade bench, perk counter, ammo, med point and Lost & Found
@@ -91,6 +58,10 @@ Spawns are never visible, never in the safe room, 25–60 m of walking away.
 - **Shove** (V): the quick bat swing, also frees a grabbed friend.
 - **Flashlight** (F). **Heal** (H): tulsi or a medkit you carry. **Throwable** (G), swap grenade / Molotov (B).
 - **Squad order** moves to X.
+- **Timed reload** (R again when the marker crosses the band): faster, and the first rounds hit harder. Missed: slower.
+- **Roll call** (T): everything in earshot stops with a hand up. Each call works for a shorter time; the Proctor hears it too.
+- **Smriti Plus can** (B to select, G to throw): a crowd goes for it. Crates of them stand around the campus.
+- **The campus as a weapon**: car alarms, LPG cylinders, the timetable bell.
 
 ## Economy
 - **Points** pay for doors, ammo, weapons, perks. Lifetime points are still the leaderboard score.
@@ -103,7 +74,7 @@ Spawns are never visible, never in the safe room, 25–60 m of walking away.
 
 ## Exploration
 - **Search spots** (desks, lockers, bikes, vending machines): ammo, scrap, tulsi, grenades.
-- **Files**: 14 short notes that tell what happened and hint at codes and shortcuts.
+- **Files**: 25 short notes that tell what happened and hint at codes and shortcuts.
 - **Rescues**: four optional survivors, each a small encounter, each a permanent service.
 
 ---
