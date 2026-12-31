@@ -48,7 +48,7 @@ const MODEL_DIR = `${import.meta.env.BASE_URL}models/`;
 /** distance (m, camera to instance) at which protos with a low-poly `_lod` model switch to it */
 const LOD_DIST: Record<string, number> = { car: 38, car_sedan: 38, car_open: 38, car_burnt: 38, bus_burnt: 42, auto: 24, bike: 13, motorbike: 13, college_bus: 45, bus: 45, barricade: 30 };
 /** distance at which protos with a `_mid` model (the same without small parts, simplified) switch to that one */
-const MID_DIST: Record<string, number> = { car: 11, car_sedan: 11, car_open: 11, car_burnt: 11, bus_burnt: 19, auto: 10, college_bus: 19, bus: 19 };
+const MID_DIST: Record<string, number> = { car: 11, car_sedan: 11, car_open: 11, car_burnt: 11, bus_burnt: 19, auto: 10, college_bus: 19, bus: 19, bike: 5, motorbike: 5 };
 const CHUNK: Record<string, [number, number, number]> = {
   // [cell m (unused), shadow-casting distance m, draw distance m]; LOD'd types cast shadows only from the full model
   // (shadow distance = LOD distance), so each costs two bands (≤ 2 draw calls + 1 shadow draw) when in view
@@ -1844,8 +1844,8 @@ const W = (f: string) => `${MODEL_DIR}weapons/${f}.glb`;
 /** Prop types: name → [GLB url, load options]. Textured GLBs come from tools/props (see docs/ARCHITECTURE.md §Props). */
 const PROP_DEFS: Record<string, [string, LoadOpts]> = {
   globe: [P('pes_globe'), {}],
-  bike: [P('bike'), { tint: true, shadow: 1, lod: P('bike_lod') }],
-  motorbike: [P('motorbike'), { tint: true, shadow: 1, lod: P('motorbike_lod') }],
+  bike: [P('bike'), { tint: true, shadow: 1, lod: P('bike_lod'), mid: P('bike_mid') }],
+  motorbike: [P('motorbike'), { tint: true, shadow: 1, lod: P('motorbike_lod'), mid: P('motorbike_mid') }],
   car: [P('car_hatchback'), { tint: true, lod: P('car_hatchback_lod'), mid: P('car_hatchback_mid') }],
   car_sedan: [P('car_sedan'), { tint: true, lod: P('car_sedan_lod'), mid: P('car_sedan_mid') }],
   auto: [P('auto_rickshaw'), { lod: P('auto_rickshaw_lod'), mid: P('auto_rickshaw_mid') }],
