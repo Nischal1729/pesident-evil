@@ -826,6 +826,8 @@ export const BIKE_ROWS: [number, number, number, number, number, number][] = [
   [63.5, 65.2, 0.75, 0.8, 7, -2.36], [75.2, 84.6, 0.95, 0.5, 5, 2.68], [16.4, 58.6, 0.02, 1.05, 5, Math.PI / 2], [-28.6, 22.4, 1.05, -0.04, 9, Math.PI], [-34.6, 9.3, 1.0, 0, 5, 0.12], [-18.8, 9.4, 0.95, 0, 3, -0.1], [-31.6, 57.6, 1.05, -0.02, 5, 0], [-39.6, 47.2, 0.05, 1.05, 6, Math.PI / 2],
 ];
 /** Lamp posts of the south yards: position, direction of the arm. */
+/** Cars that ran into the grass bed beside the entry road (x, z, yaw): dressing puts them there, the planting keeps clear of them. */
+export const BED_WRECKS: [number, number, number][] = [[137.3, -134.6, -Math.PI / 2 - 0.35], [126.3, -134.8, -Math.PI / 2 + 0.5]];
 export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0], GJB_LIB.lamp[1], -0.095, -0.995], [-66, 23, 0, 1], [-44, 22.5, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 42.5, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
 
 /**

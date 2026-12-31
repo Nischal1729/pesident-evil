@@ -1,4 +1,4 @@
-import { GJB_EAST, ORR, orrPoint } from '../layout';
+import { BED_WRECKS, GJB_EAST, ORR, orrPoint } from '../layout';
 import type { Stage } from './stage';
 
 const PI = Math.PI;
@@ -37,12 +37,12 @@ export function gateAndRoad(s: Stage): void {
   s.put('lathi', 140.1, -134.3, 0.7); s.put('helmet', 140.5, -124.4, 1, { color: 0x3a3226 }); s.put('megaphone', 139.8, -135.0, 2);
   s.decal('skid', 134.4, -133.6, 0.12, 5.2, 1.8, { alpha: 0.8, big: true }); s.decal('skid', 131.6, -124.0, -0.2, 5.0, 1.8, { alpha: 0.7, big: true });
   // cars that tried
-  s.veh('car_open', 137.3, -134.6, -PI / 2 - 0.35, { color: 0x1f4aa0 });
+  s.veh('car_open', ...BED_WRECKS[0], { color: 0x1f4aa0 });
   s.decal('glass', 139.4, -134.0, 0.4, 1.6, 1.3); s.decal('oil', 136.4, -133.9, 0.2, 1.8, 1.3, { alpha: 0.8 });
   s.put('trolley', 134.6, -132.6, 0.6, { pitch: -PI / 2, y: 0.18 }); s.put('trolley', 133.9, -133.8, 2.0); s.put('duffel', 135.3, -132.1, 1.1); s.put('clothes', 134.2, -132.0, 0.4); s.put('clothes', 133.3, -132.6, 2.4);
   s.veh('auto', 131.2, -123.2, 2.5);
   s.decal('glass', 129.9, -124.6, 1.2, 1.4, 1.1); s.belongings(128.6, -123.9, 1.8, 4);
-  s.veh('car_open', 126.3, -134.8, -PI / 2 + 0.5, { color: 0xe9e9e6 });
+  s.veh('car_open', ...BED_WRECKS[1], { color: 0xe9e9e6 });
   s.trail([[125.4, -132.9], [122.8, -132.2], [119.6, -133.4]], 0.65); s.body('sheet', 118.8, -133.9, 1.1);
   s.belongings(124.2, -132.8, 2.0, 5);
   s.put('suitcase', 122.0, -134.6, 0.5);

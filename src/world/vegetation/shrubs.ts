@@ -78,11 +78,11 @@ export function fountainGrassGeometry(plumes = true): THREE.BufferGeometry {
     arch(g, CELL.fountainGrass, base, az, 0.16 + r() * 0.42, 1.0 + r() * 0.3, 0.62 + r() * 0.2, 0.22 + r() * 0.12, plumes ? 2 : 3, r(), 0.45);
   }
   if (!plumes) return g.geometry(1.1);
-  // the rosy flower head of the plume cell (atlas pixels, from its foot to its tip) laid along a narrow card
+  // one flower head of the plume cell (atlas pixels, from its foot to its tip; tools/trees/plumes.py stalk 3) laid along a narrow card
   const [cu, cv, cu1] = cellUV(CELL.plume), S = (cu1 - cu) / 512, px = (x: number, y: number): [number, number] => [cu + x * S, cv + (512 - y) * S];
   // (foot, bend, tip: centre and half width across the head) and one solid spot for the stems
-  const HEAD = [[297, 284, 9, 7], [354, 216, 13, 13], [456, 162, 5, 9]], stemUV = px(380, 198);
-  g.dye = [1.04, 1.02, 1.5]; // the leaf shader's sky and through-light are yellow-green; plumes are pale straw to rose
+  const HEAD = [[315, 176, 8, 2], [334, 100, 14, 4], [357, 30, 6, 2]], stemUV = px(334, 102);
+  g.dye = [1.42, 1.72, 2.2]; // the leaf shader's sky and through-light are yellow-green; plumes are pale straw to rose
   for (let k = 0; k < 17; k++) {
     const az = k * 2.4 + r() * 0.6, el = 0.06 + 0.42 * Math.sqrt(k / 17) + r() * 0.08, H = 0.86 + r() * 0.28, ph = r();
     const d = new THREE.Vector3(Math.sin(el) * Math.cos(az), Math.cos(el), Math.sin(el) * Math.sin(az)), f = az + 1.57 + r(), side = new THREE.Vector3(Math.cos(f), 0, Math.sin(f));
@@ -93,7 +93,7 @@ export function fountainGrassGeometry(plumes = true): THREE.BufferGeometry {
     g.quad(a0, a1, b1, b0);
     let prev = -1;
     HEAD.forEach(([x, y, hx, hy], i) => {
-      const p = i === 0 ? neck : i === 2 ? tip : neck.clone().lerp(tip, 0.5).addScaledVector(d, 0.012), w = [0.012, 0.019, 0.01][i], c = 1.25 + i * 0.12;
+      const p = i === 0 ? neck : i === 2 ? tip : neck.clone().lerp(tip, 0.5).addScaledVector(d, 0.012), w = [0.008, 0.0135, 0.006][i], c = 1.25 + i * 0.06;
       const l = v(p, -1, w, px(x - hx, y - hy), c, 0.8 + i * 0.1), m = v(p, 1, w, px(x + hx, y + hy), c, 0.8 + i * 0.1);
       if (prev >= 0) g.quad(prev, prev + 1, m, l);
       prev = l;

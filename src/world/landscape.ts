@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { distToSegment, hash2, pointInPoly, polylineToStrip, rng, samplePolyline, scatterInPolygon } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
-import { AREAS, BUILDINGS, GLOBE_POS, GLOBE_Y, LOW_WALLS, MRD_POOL, PARKING, PATHS, PLAZA_TERRACE, ROADS, type V2 } from './layout';
+import { AREAS, BED_WRECKS, BUILDINGS, GLOBE_POS, GLOBE_Y, LOW_WALLS, MRD_POOL, PARKING, PATHS, PLAZA_TERRACE, ROADS, type V2 } from './layout';
 import type { TreeSpecies } from './trees';
 import { foliageMaterial, fountainGrassGeometry, frondShrubGeometry, hedgeCardGeometry, heliconiaGeometry, leafyShrubGeometry } from './vegetation/shrubs';
 
@@ -189,6 +189,9 @@ function grassBed(kit: WorldKit, pts: V2[], offset: number, width: number, seed:
   }
 }
 
+/** Under one of the cars that ran into the bed. */
+const underWreck = (x: number, z: number): boolean => BED_WRECKS.some(([cx, cz, a]) => { const dx = x - cx, dz = z - cz; return Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 2.35 && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 1.05; });
+
 /**
  * Planted strip between a path and a road: from the path's stone edge (`inner` metres off its centreline, on `side`) out
  * to the back of the road kerb or `max` metres, whichever comes first. Dense fountain grass, 2 rows and more.
@@ -211,6 +214,7 @@ function bedToRoad(kit: WorldKit, pts: V2[], side: 1 | -1, inner: number, max: n
     const w = (p.w + q.w) / 2, n = Math.max(2, Math.round(w / 0.5));
     for (let k = 0; k < n; k++) {
       const f = r(), o = inner + 0.32 + r() * Math.max(0.05, w - 0.55), a = p.at(o), b = q.at(o), x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f;
+      if (underWreck(x, z)) continue;
       if (kit.collision.blocked(x, z, 0.15)) continue;
       const h = 0.8 + r() * 0.65, ww = 0.8 + r() * 0.45;
       kit.addInst(set, new THREE.Vector3(x, 0.05, z), r() * Math.PI * 2, new THREE.Vector3(ww, h, ww * (0.9 + r() * 0.2)), GRASS_TINT.clone().multiplyScalar(0.85 + r() * 0.3));
