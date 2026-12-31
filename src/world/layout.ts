@@ -219,6 +219,35 @@ export const GJB_INTERIORS = {
   east: { x0: 59, z0: -84, z1: -76, l2Rooms: [59, -93.2, 80.6, -84] as [number, number, number, number] },
 };
 /**
+ * Assessment Centre on L1 behind the Quad's east colonnade (gjb/assessment.ts; look: GJB tour 8:32–9:10). Rects are
+ * [x0, z0, x1, z1] on wall centre lines. Foyer (open to the colonnade) → glazed double door → corridor running south past
+ * the bag lobby (racks, the exam hall's double back door) and the hall's side door at the front, then west to `exit`, the
+ * second door to the colonnade. `offices` (west of the corridor) and `test` are seen through glass only.
+ */
+export const GJB_AC = {
+  /** underside of the solid wing above */
+  top: GJB_L1 + 4.5,
+  hallCeil: 4.3, ceil: 3.05,
+  foyer: [59.1, -73, 65.6, -61.6] as [number, number, number, number],
+  test: [65.6, -73, 76.6, -61.6] as [number, number, number, number],
+  corridor: [62.4, -61.6, 65.6, -27.2] as [number, number, number, number],
+  offices: [59.1, -61.6, 62.4, -30.4] as [number, number, number, number],
+  exit: [59.1, -30.4, 62.4, -27.2] as [number, number, number, number],
+  bags: [65.6, -61.6, 80.4, -58] as [number, number, number, number],
+  hall: [65.6, -58, 83.3, -33.8] as [number, number, number, number],
+  /** openings in the colonnade's back wall (z ranges): the foyer and the exit door */
+  entry: [-69.75, -66.35] as V2, exitDoor: [-29.85, -27.75] as V2,
+  /** hall doors: centre + width, back (x, in the wall to the bag lobby) and front (z, in the wall to the corridor) */
+  back: [74.5, 2.4] as V2, front: [-37.5, 1.8] as V2,
+  /** front edge and height of the invigilator's dais (against the south wall) */
+  dais: [70.0, -36.3, 79.4, -33.9, 0.2] as [number, number, number, number, number],
+  /**
+   * seats: files (x of the first, pitch, count), rows (z of the front row, pitch going back, count), occupied rows. The
+   * nav grid has its nodes at .5 m: with these numbers one runs through the middle of every gap between two files.
+   */
+  seats: { x0: 68.5, dx: 2.0, files: 7, z0: -40.0, dz: -2.0, rows: 7, taken: 5 },
+};
+/**
  * 2-wheeler parking (reference/GJB_NOTES.md §4; user's Google Maps + reference/sat_east_grid.jpg): a long 2-level
  * N–S structure right opposite GJBC's east wing, with the east lawn between it and GJBC. Its lawn-facing (west) side is
  * the corten + green-mesh screen; its back (east) wall is the campus boundary. Ground floor at y = 0 (walkable now),
@@ -376,8 +405,9 @@ export const BUILDINGS: BuildingDef[] = [
   // are hand-built below ARC, and the Quad's east colonnade runs on through under it
   { id: 'gjb_breezeway', name: 'GJBC Quad East Arcade (over the lobby block)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 25.4, soffit: 'red', poly: [[55 + GJB_GALLERY, -84], [59, -84], [59, -76], [55 + GJB_GALLERY, -76]] },
   { id: 'gjb_east_top', name: 'GJBC East Entrance Block (roof of L2)', style: 'gjbc', floors: 1, base: ARC, top: GJB_EAST.beam1, soffit: 'grey', custom: true, roof: { parapet: 0 }, poly: [[59, -84], [E(-84) - 2.5, -84], [E(-76) - 2.5, -76], [59, -76]] },
-  { id: 'gjb_e2', name: 'GJBC East Wing (middle)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, plain: [1], roof: { parapet: 0 }, poly: [[59, -76], [E(-76) - 2.5, -76], [E(-60) - 2.5, -60], [59, -60]] },
-  { id: 'gjb_e3', name: 'GJBC East Wing (south)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, plain: [1], roof: { parapet: 0 }, poly: [[59, -60], [E(-60) - 2.5, -60], [E(-10) - 2.5, -10], [59, -10]] },
+  // (these two are hollow on L1: the Assessment Centre; walls, roof and collision in gjb/assessment.ts)
+  { id: 'gjb_e2', name: 'GJBC East Wing (middle)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, custom: true, collide: false, roof: { parapet: 0 }, poly: [[59, -76], [E(-76) - 2.5, -76], [E(-60) - 2.5, -60], [59, -60]] },
+  { id: 'gjb_e3', name: 'GJBC East Wing (south)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, custom: true, collide: false, roof: { parapet: 0 }, poly: [[59, -60], [E(-60) - 2.5, -60], [E(-10) - 2.5, -10], [59, -10]] },
   { id: 'gjb_e_arc_n', name: 'GJBC Quad East Arcade (middle)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 25.4, soffit: 'red', poly: [[55 + GJB_GALLERY, -76], [59, -76], [59, -62.4], [55 + GJB_GALLERY, -62.4]] },
   { id: 'gjb_e_arc', name: 'GJBC Quad East Arcade (south)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 27.8, soffit: 'red', poly: [[55 + GJB_GALLERY, -62.4], [59, -62.4], [59, -15], [55 + GJB_GALLERY, -15]] },
   { id: 'gjb_quad_s', name: 'GJBC Quad South Gallery', style: 'gjbcCurtain', floors: 2, floorH: 4.5, top: L1 + 9, poly: [[20, -15], [59, -15], [59, -10], [20, -10]] },

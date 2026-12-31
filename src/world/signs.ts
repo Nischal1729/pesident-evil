@@ -38,6 +38,8 @@ export interface SignUVs {
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; foodPoint: UV; oatMural: UV;
+  /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–06. */
+  acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV;
   /** West half of the campus (signsWest.ts). */
   west: Record<WestSign, UV>;
 }
@@ -176,6 +178,57 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(r() * w, r() * h); g.bezierCurveTo(r() * w, r() * h, r() * w, r() * h, r() * w, r() * h); g.stroke(); }
   });
 
+  // GJB Assessment Centre (GJB tour 8:41–8:52): indigo glass panel with a white line plan of the floor, door plate
+  const acPanel = A.add(768, 384, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#1b1236'); bg.addColorStop(1, '#2b1a4e');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    drawPesLogo(g, 60, 52, 26, '#e9e6f2');
+    g.fillStyle = '#f1eff7'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = `800 34px ${SANS}`; g.fillText('PES', 96, 44); g.font = `600 13px ${SANS}`; g.fillText('UNIVERSITY', 97, 70);
+    g.font = `700 24px ${SANS}`; g.fillText('ASSESSMENT CENTRE', 28, h - 36);
+    g.strokeStyle = '#f1eff7'; g.lineWidth = 2; g.textAlign = 'center'; g.font = `600 11px ${SANS}`;
+    const room = (x: number, y: number, rw: number, rh: number, t = ''): void => { g.strokeRect(x, y, rw, rh); if (t) g.fillText(t, x + rw / 2, y + rh / 2); };
+    const X = 306, Y = 40; // rooms round a corridor, the hall in the middle
+    g.lineWidth = 3; g.strokeRect(X - 5, Y - 5, 310, 312); g.lineWidth = 2;
+    room(X, Y, 70, 44, '01'); room(X + 78, Y, 70, 44, '02'); room(X + 156, Y, 70, 44, '03'); room(X + 234, Y, 66, 44, '04');
+    for (let i = 0; i < 5; i++) { room(X, Y + 58 + i * 48, 52, 42, `0${i + 5}`); room(X + 248, Y + 58 + i * 48, 52, 42, `${i + 10}`); }
+    room(X + 78, Y + 58, 144, 186, 'EXAM HALL');
+    for (let i = 0; i < 6; i++) room(X + 78 + i * 24, Y + 254, 20, 34);
+    // the compass star in outline
+    g.lineWidth = 4; g.beginPath(); g.arc(692, 168, 44, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, q = i % 2 ? 24 : 36; g.beginPath(); g.moveTo(692 + Math.cos(a) * 8, 168 + Math.sin(a) * 8); g.lineTo(692 + Math.cos(a) * q, 168 + Math.sin(a) * q); g.stroke(); }
+    g.font = `700 17px ${SANS}`; g.fillText('TEST CENTRE', 692, 236);
+  });
+  const acPlate = A.add(320, 56, (g, w, h) => {
+    g.fillStyle = '#26348c'; g.fillRect(0, 0, w * 0.66, h); g.fillStyle = '#f6f5f1'; g.fillRect(w * 0.66, 0, w * 0.34, h);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 25px ${SANS}`; g.fillText('TEST CENTRE', w * 0.33, h / 2 + 1);
+    drawPesLogo(g, w * 0.76, h / 2, 18); g.fillStyle = '#1f2b45'; g.font = `800 22px ${SANS}`; g.fillText('PES', w * 0.9, h / 2 + 1);
+  });
+  const acSign = A.add(512, 64, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    fitText(g, 'ASSESSMENT CENTRE', w * 0.94, 48, '700', SANS); g.fillText('ASSESSMENT CENTRE', w / 2, h / 2 + 2);
+  });
+  const acNum = Array.from({ length: 6 }, (_, i) => A.add(64, 64, (g, w, h) => {
+    g.beginPath(); g.arc(w / 2, h / 2, 30, 0, Math.PI * 2); g.fillStyle = '#17181a'; g.fill();
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 30px ${SANS}`; g.fillText(`0${i + 1}`, w / 2, h / 2 + 2);
+  }));
+
+  // the whiteboard of the exam hall, in marker: seats, times, rules
+  const acBoard = A.add(832, 208, (g, w, h) => {
+    const pen = '"Marker Felt", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive';
+    g.fillStyle = '#f4f6f5'; g.fillRect(0, 0, w, h);
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#25346e';
+    g.font = `600 27px ${pen}`; g.fillText('END SEM EXAM', 18, 26); g.fillText('HALL 05', 236, 26);
+    g.font = `500 21px ${pen}`;
+    ['Reporting  8:45', 'Start  9:00', 'No exit before  9:45', 'Warning bell  11:50', 'Pens down  12:00'].forEach((t, i) => g.fillText(t, 22, 66 + i * 29));
+    g.strokeStyle = '#25346e'; g.lineWidth = 2; g.beginPath(); g.moveTo(262, 50); g.lineTo(262, 196); g.moveTo(648, 14); g.lineTo(648, 196); g.stroke();
+    g.fillStyle = '#b3261e'; g.font = `600 22px ${pen}`; g.fillText('SEAT NOS', 392, 26);
+    g.font = `500 17px ${pen}`; g.textAlign = 'center';
+    for (let f = 0; f < 7; f++) for (let r = 0; r < 5; r++) { g.fillStyle = r ? '#25346e' : '#b3261e'; g.fillText(r ? `${f * 7 + r}${r === 4 ? ' ↓' : ''}` : 'ABCDEFG'[f], 292 + f * 54, 62 + r * 30); }
+    g.fillStyle = '#1c6b43'; g.textAlign = 'left'; g.font = `600 20px ${pen}`; g.fillText('RULES', 664, 26); g.font = `500 17px ${pen}`;
+    ['ID card on desk', 'Bags outside', 'No phones', 'No talking', 'Raise your hand'].forEach((t, i) => g.fillText(`${i + 1}. ${t}`, 664, 62 + i * 29));
+  });
+
   const building = new Map<string, UV>();
   for (const s of buildingSigns) {
     building.set(s.id, A.add(640, s.sub ? 160 : 110, (g, w, h) => {
@@ -187,5 +240,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   }
   const west = drawWestSigns(A);
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, foodPoint, oatMural, west };
+  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, foodPoint, oatMural, acPanel, acPlate, acSign, acNum, acBoard, west };
 }

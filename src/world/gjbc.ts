@@ -3,6 +3,7 @@ import { addLedgesAt } from './buildings';
 import { hash2, normalizeWinding } from './geom';
 import { buildEastFace } from './gjb/eastface';
 import { buildGround } from './gjb/ground';
+import { buildAssessment } from './gjb/assessment';
 import { buildGjbInteriors } from './gjb/interiors';
 import { buildParking } from './gjb/parking';
 import { raisedPlanter, segPoly } from './gjb/util';
@@ -44,6 +45,7 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
   fascia(kit);
   libraryDetails(kit);
   buildGjbInteriors(kit);
+  buildAssessment(kit, signs);
   buildParking(kit);
 }
 
