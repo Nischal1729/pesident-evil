@@ -49,6 +49,7 @@ const _tmp = new Pose();
 const _q = new Float32Array(48);
 const _v = new Float32Array(12);
 const _c = new Float32Array(3);
+const _f = new Float32Array(8);
 
 export class SurvivorView extends CharView {
   private s: Survivor;
@@ -235,7 +236,9 @@ export class SurvivorView extends CharView {
     if (H.kind !== 'bat' && an.meleeP >= 0) free = 0;
     if (n > 23) { this.pose.fingers(r, true, 0.45, 0.7, 0.95); this.pose.fingers(r, false, 0.4, 0.75, 0.9); }
     this.fk();
-    if (this.land > 0.01 || this.kneel > 0.01 || this.down > 0.01 || an.dodgeP >= 0) { /* feet handled by those poses */ }
+    // standing with a weapon: weight low, left foot ahead
+    const stance = armed * (1 - this.move) * (1 - this.air) * (1 - this.kneel) * (1 - this.down) * (an.dodgeP >= 0 || s.mantle ? 0 : 1) * (0.55 + 0.45 * up);
+    if (stance > 0.02) this.stand(stance);
     if (this.land > 0.02 && !an.airborne && this.kneel < 0.1 && this.down < 0.1) this.plant(this.land * 0.13);
 
     // ---- arms
@@ -263,7 +266,23 @@ export class SurvivorView extends CharView {
   /** Keep the feet on the floor while the hips drop by d. */
   private plant(d: number): void {
     const p = this.pose, P = p.P;
-    for (const [l, f, s] of [[2, B.LFoot, 1], [3, B.RFoot, -1]]) p.ik(this.rig, l, P[f * 3], P[f * 3 + 1] + d, P[f * 3 + 2], s * 0.15, 0, 1);
+    this.feet();
+    p.ik(this.rig, 2, P[B.LFoot * 3], P[B.LFoot * 3 + 1] + d, P[B.LFoot * 3 + 2], 0.15, 0, 1, 1, _f, 0);
+    p.ik(this.rig, 3, P[B.RFoot * 3], P[B.RFoot * 3 + 1] + d, P[B.RFoot * 3 + 2], -0.15, 0, 1, 1, _f, 4);
+  }
+
+  /** Remember how the feet stand (model space), for leg IK that keeps the soles flat. */
+  private feet(): void { const D = this.pose.D; for (let i = 0; i < 4; i++) { _f[i] = D[B.LFoot * 4 + i]; _f[4 + i] = D[B.RFoot * 4 + i]; } }
+
+  /** Fighting stance: knees soft, left foot forward, right foot back and turned out. */
+  private stand(w: number): void {
+    const p = this.pose, P = p.P, r = this.rig;
+    const l = [P[B.LFoot * 3], P[B.LFoot * 3 + 1], P[B.LFoot * 3 + 2]], q = [P[B.RFoot * 3], P[B.RFoot * 3 + 1], P[B.RFoot * 3 + 2]];
+    this.feet();
+    p.hip[1] -= 0.055 * w; p.hip[2] -= 0.01 * w;
+    p.fk(r, this.pool.bones);
+    p.ik(r, 2, l[0] + 0.045 * w, l[1], l[2] + 0.17 * w, 0.25, 0, 1, 1, _f, 0);
+    p.ik(r, 3, q[0] - 0.06 * w, q[1], q[2] - 0.13 * w, -0.45, 0, 1, 1, _f, 4);
   }
 
   /** Where the weapon wants to be: ready, aimed, carried at a run, reloading, swung. Into wp (model space). */
@@ -376,7 +395,7 @@ export class SurvivorView extends CharView {
       p.fingers(r, false, 0.5, 1.0, 1.05, 1 - carry);
     } else {
       this.reachBarrel(g[0], g[1], g[2], lw);
-      p.fingers(r, false, 0.35, 0.85, 0.85);
+      p.fingers(r, false, 0.45, 1.05, 1.1);
     }
   }
 
@@ -388,7 +407,7 @@ export class SurvivorView extends CharView {
       if (Math.hypot(_v[0] - P[s], _v[1] - P[s + 1], _v[2] - P[s + 2]) < max || z > -0.12) break;
       z += 0.035;
     }
-    this.grab(false, x, y - 0.012, z, 0.72, 0.12, -0.62, -0.1, 1, 0, w, 0.55, -1, 0.05, 0.075);
+    this.grab(false, x, y - 0.002, z, 0.72, 0.12, -0.62, -0.1, 1, 0, w, 0.55, -1, 0.05, 0.075);
   }
 
   /** Magazine out, a fresh one from the belt, in, and the bolt. Shotgun shells go in one by one. */
