@@ -138,6 +138,7 @@ export class CampusBuilder {
     const stains = this.tex.stains && buildStains(this.tex.stains);
     if (stains) this.group.add(stains);
     this.kit.flush(); lap('flush');
+    if (import.meta.env.DEV) this.group.userData.crowns = this.trees.crowns(); // tools/test/treewall.mjs
     this.group.add(this.trees.build({ viewDistance: this.quality.viewDistance })); lap('trees');
     return { group: this.group, collision: this.collision, lamps: this.lamps, gates: this.gates, roadPolys: this.roadPolys, lawnPolys: this.lawnPolys, updatables: this.kit.updatables };
   }
@@ -262,13 +263,14 @@ export class CampusBuilder {
     const inOther = (x: number, z: number, self: number) => strips.some((s, i) => i !== self && pointInPoly(x, z, s));
     ROADS.forEach((r, ri) => {
       if (!r.kerb) return;
+      const own = (x: number, z: number) => r.pts.some((p, i) => i > 0 && distToSegment(x, z, r.pts[i - 1][0], r.pts[i - 1][1], p[0], p[1]) < r.width / 2 + 0.04); // the inner kerb of a sharp bend crosses itself
       for (const side of [-1, 1]) {
         const samples = samplePolyline(r.pts, 0.5, side * (r.width / 2 + 0.1), 0.25);
         let run: V2[] = [];
         let bare = false;
         const flush = () => { if (run.length > 1) this.kerbStrip(run, bare ? 'concrete' : 'kerb'); run = []; };
         for (const s of samples) {
-          if (inOther(s.p[0], s.p[1], ri) || KERB_GAPS.some((g) => pointInPoly(s.p[0], s.p[1], g))) { flush(); continue; }
+          if (own(s.p[0], s.p[1]) || inOther(s.p[0], s.p[1], ri) || KERB_GAPS.some((g) => pointInPoly(s.p[0], s.p[1], g))) { flush(); continue; }
           const b = !!r.plainKerb && pointInPoly(s.p[0], s.p[1], r.plainKerb);
           if (b !== bare) { const last = run[run.length - 1]; flush(); bare = b; if (last) run.push(last); }
           run.push(s.p);

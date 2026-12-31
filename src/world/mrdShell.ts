@@ -130,6 +130,7 @@ export function buildMRDShell(ctx: ShellCtx, signs: SignUVs): void {
   westCorner(ctx.kit, signs);
   const face = (uv: SignUVs['wheel'], a: number, t: number, y: number, w: number, h: number): void => { const p = mrdAt(a, t); ctx.kit.signQuad(uv, p[0], y, p[1], w, h, 0.85581, 0.51729, false); };
   face(signs.festBanner, -7.05, 58.94, 6.02, 11, 1.1); face(signs.hallPlate, -5.4, 38.05, MRD_LV.f0 + 3.0, 1.2, 0.43); // auditorium: over the stage, over its doors
+  { const p = mrdAt(-7.05, 58.965); ctx.kit.box('plaster', p[0], 6.02, p[1], 11, 1.1, 0.012, Math.atan2(0.85581, 0.51729), col('#d9d6d0'), 0.5); } // plain back of the banner, else it reads mirrored from the stage
   rails.build();
 }
 
@@ -543,7 +544,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
   // ---------------------------------------------------------------- dark planter wall south of the steps, then the stores
   box('stone', 1.9, -186.5, 3.5, -181.3, 0, 1.25, K.graniteDark); box('stone', 2.1, -186.3, 3.3, -181.5, 1.2, 1.27, K.soil); C.addPolygon(rect(1.9, -186.5, 3.5, -181.3), 1.25, 'concrete', 'mrd:planter');
   for (let k = 0; k < 9; k++) cycad(kit, 2.7 + (r() - 0.5) * 0.5, 1.22, -186 + k * 0.55, 0.9 + r() * 0.5);
-  kit.addTree('ficus', 22.6, -197.8, 1.5); kit.addTree('rain', 2.8, -185.6, 1.0); // the big ones stand behind the pavilion and in the dark planter
+  kit.addTree('ficus', 22.6, -197.8, 1.5); kit.addTree('rain', 2.4, -186.3, 0.78); // the big ones stand behind the pavilion and in the dark planter
   const s = new Lean([2.0, -180.4], [2.75, -169.4]), D = 1.7;
   s.put(kit, 'plaster', s.len / 2, D / 2, 0, 2.7, s.len, D, K.store); s.put(kit, 'metal', s.len / 2, D / 2 + 0.2, 2.7, 2.78, s.len + 0.4, D + 0.6, K.steel);
   for (let k = 0; k < 6; k++) {
