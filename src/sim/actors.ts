@@ -141,6 +141,8 @@ export class Survivor extends Actor {
   shoveX = 0;
   shoveZ = 0;
   perks: PerkId[] = [];
+  /** what is left of a security vest (0..100) */
+  vest = 0;
   scrap = 0;
   /** healing items and Molotovs carried; which throwable G uses */
   heals = 0;

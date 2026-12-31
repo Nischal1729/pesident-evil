@@ -273,6 +273,7 @@ export interface Checkpoint {
   cans?: number;
   heals: number;
   selfRevive: boolean;
+  vest?: number;
   rescued: string[];
   notes: string[];
   time: number;
@@ -306,7 +307,7 @@ export class Campaign {
         p.kills = save.kills; p.scrap = save.scrap; p.perks = [...save.perks];
         // never back into a fight with empty guns
         p.weapons = save.weapons.map((q) => { const d = slotDef(q); return d.kind === 'gun' ? { ...q, mag: d.mag, reserve: Math.max(q.reserve, Math.round(d.reserve * 0.45)) } : { ...q }; }); p.current = 0;
-        p.grenades = save.grenades; p.molotovs = save.molotovs; p.cans = save.cans ?? 0; p.heals = save.heals; p.selfRevive = save.selfRevive;
+        p.grenades = save.grenades; p.molotovs = save.molotovs; p.cans = save.cans ?? 0; p.heals = save.heals; p.selfRevive = save.selfRevive; p.vest = save.vest ?? 0;
         if (p.perks.includes('dosa')) p.health = p.maxHealth = 150;
       }
     }
@@ -354,7 +355,7 @@ export class Campaign {
     if (!p) return;
     this.onCheckpoint?.({
       chapter: this.index, flags: { ...this.ctx.flags }, points: w.points.get(p.id) ?? 0, score: w.score.get(p.id) ?? 0, kills: p.kills, scrap: p.scrap,
-      perks: [...p.perks], weapons: p.weapons.map((q) => ({ ...q })), grenades: p.grenades, molotovs: p.molotovs, cans: p.cans, heals: p.heals, selfRevive: p.selfRevive,
+      perks: [...p.perks], weapons: p.weapons.map((q) => ({ ...q })), grenades: p.grenades, molotovs: p.molotovs, cans: p.cans, heals: p.heals, selfRevive: p.selfRevive, vest: p.vest,
       rescued: [...w.shared.rescued], notes: [...w.shared.notes], time: this.playTime, at,
     });
   }
