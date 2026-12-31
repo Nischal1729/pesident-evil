@@ -72,7 +72,7 @@ export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
     }),
     pie: plate(300, 70, '#23272b', '#e9b52c', [['PIE R CUBE', 0.53, 0.62]]),
     gblock: plate(260, 190, '#eef0f2', '#23262b', [['G - Block', 0.3, 0.26], ['Dept. of S & H', 0.55, 0.2], ['←', 0.8, 0.3]]),
-    fblock: plate(200, 64, '#1f3f7a', '#f4f5f7', [['F BLOCK', 0.54, 0.66]]),
+    fblock: plate(220, 102, '#1f3f7a', '#f4f5f7', [['ಎಫ್ - ಬ್ಲಾಕ್', 0.3, 0.33, KN], ['F - BLOCK', 0.72, 0.36]]),
     gateOut: A.add(110, 90, (g, w, h) => { g.fillStyle = '#eceae3'; g.fillRect(0, 0, w, h); g.fillStyle = '#22262b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 24px ${KN}`; g.fillText('ಹೊರಗೆ', w / 2, 26); g.font = `800 34px ${SANS}`; g.fillText('OUT', w / 2, 63); }),
     noEntry: plate(200, 110, '#efece6', '#b3261e', [['STRICTLY', 0.2, 0.2], ['NO ENTRY FOR', 0.46, 0.2], ['VISITORS', 0.74, 0.24]]),
     // teardrop arches painted along the low walls of the open-air theatre (2026 walk-through 3:30): eight, repeated

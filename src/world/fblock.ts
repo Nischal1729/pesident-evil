@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { col } from './kit';
+import { quad3, type P3 } from './shapes';
 import { F_BLOCK, F_COURT, type V2 } from './layout';
 import type { SignUVs } from './signs';
 
@@ -17,10 +18,10 @@ const F = F_BLOCK, FH = F.fh, N = F.floors, Y = F.y0, ROOF = F.roof, PAR = F.par
 const RAIL = 1.34, BEAM = 3.26, SILL = 1.38, HEAD = 2.64;
 const D = 2.3, MITRE = 1.66; // corridor depth, and how much further its back wall runs at the inside corner
 const C = {
-  terra: col('#724239'), terraDark: col('#58342c'), joint: col('#a06a5a'), coping: col('#ddd0b8'), panel: col('#d9c7a5'), cream: col('#dcc8a8'), rail: col('#2b2826'),
+  terra: col('#794839'), terraDark: col('#573227'), joint: col('#5b3529'), mauve: col('#6e453f'), coping: col('#ddd0b8'), panel: col('#c9b08f'), cream: col('#dcc8a8'), rail: col('#2b2826'),
   white: col('#e9e4d8'), wood: col('#4a2c1d'), dark: col('#1d1b1a'), slab: col('#c9b896'), soffit: col('#b8a684'), pipe: col('#6d4a3c'),
   // the corridors' insides in their own shade (the photos show them two to three times darker than the parapets)
-  back: col('#8d7d66'), ceil: col('#7d7060'), well: col('#4a4038'), flight: col('#7a6d5b'), pane: col('#2b2927'),
+  back: col('#97835f'), ceil: col('#7d7060'), well: col('#4a4038'), flight: col('#7a6d5b'), pane: col('#2b2927'), glass: col('#3a3f40'),
   roof: col('#8d6f62'), sheet: col('#8b8d8c'), step: col('#a99c88'), nosing: col('#c6bdac'), stone: col('#a5a39d'), soil: col('#6b4632'),
 };
 const fl = (f: number) => Y + f * FH;
@@ -35,8 +36,8 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
 
   /** Pairs of thin joint lines round the terracotta walls: above the windows and at the floor. */
   const grooves = (w: BayWall, parts: [number, number][], f0: number, f1: number) => {
-    const g = kit.buf('plaster', w.at(w.len / 2)[0], w.at(w.len / 2)[1]);
-    for (let f = f0; f < f1; f++) for (const y of f === f0 && f0 === 0 ? [2.78, 2.92] : [0.3, 0.42, 2.78, 2.92]) for (const [a, b] of parts) g.wallQuad(w.at(a, 0.006), w.at(b, 0.006), fl(f) + y, fl(f) + y + 0.02, C.joint, 0.5);
+    const g = kit.buf('concrete', w.at(w.len / 2)[0], w.at(w.len / 2)[1]);
+    for (let f = f0; f < f1; f++) for (const y of f === f0 && f0 === 0 ? [2.78, 2.92] : [0.3, 0.42, 2.78, 2.92]) for (const [a, b] of parts) g.wallQuad(w.at(a, 0.016), w.at(b, 0.016), fl(f) + y, fl(f) + y + 0.03, C.joint, 0.5);
   };
   /** Pale string course at the third floor's sill. */
   const course = (w: BayWall, u0 = 0, u1 = w.len, d = 0.1) => w.box('paint', (u0 + u1) / 2, d / 2 - 0.02, fl(3) + 1.12, fl(3) + 1.38, u1 - u0 + 0.06, d + 0.04, C.coping);
@@ -51,14 +52,17 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
    * 6th floor in one tall recess (shelf under each window, beige panel below it; a second shelf and a red band under the
    * top one), a row of small windows under the roof.
    */
-  const towerFace = (w: BayWall, centres: number[], f0 = 0, y0 = 0) => {
+  const towerFace = (w: BayWall, centres: number[], f0 = 0, y0 = 0, blank: number[] = [], base = false) => {
     const S = cols(centres), low = punched(f0, 3), tall: Zone = { y0: fl(3) + SILL, y1: fl(6) + 2.8 }, top: Zone = { y0: fl(7) + 1.78, y1: fl(7) + 3.04 };
     const t = new BayWall(ctx, w.a, w.b, 'fTower', facTop), L = w.len, m = w.at(L / 2, -0.3), g = kit.buf('plaster', m[0], m[1]), pan = (a: number, b: number, p: number, q: number, c: THREE.Color) => g.wallQuad(w.at(a, -0.32), w.at(b, -0.32), p, q, c, 0.5);
+    // the south tower stands on a mauve base as high as the wings' plinth (2026); two of its top windows are closed with panels
+    if (base) { y0 = fl(0) + RAIL - 0.02; kit.buf('concrete', m[0], m[1]).wallQuad(w.at(0), w.at(L), 0, y0, C.mauve, 0.5); }
     w.field(0, L, y0, tall.y1, S, [...low, tall]);
     t.field(0, L, tall.y1, PAR - 0.2, S, [top]);
-    for (const [a, b] of S) {
-      for (const z of low) w.strip(a, b, z, 0.45, null);
-      w.strip(a, b, tall, 0.48, null); t.strip(a, b, top, 0.4, null);
+    for (const [i, [a, b]] of S.entries()) {
+      for (const z of low) w.strip(a, b, z, 0.45, null, 0, C.terraDark);
+      w.strip(a, b, tall, 0.48, null, 0, C.terraDark); t.strip(a, b, top, 0.4, null, 0, C.terraDark);
+      if (blank.includes(i)) pan(a, b, top.y0, top.y1, C.panel);
       const shelf = (y: number, h: number, o = 0.04) => w.slab(a - 0.001, b + 0.001, -0.46, o, y, y + h, C.terraDark, 'plaster');
       for (let f = 4; f < 7; f++) {
         const y = fl(f), under = f === 6 ? y + 0.4 : y + 1.2;
@@ -83,7 +87,7 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
     const v0 = lobby ? u0 - MITRE : u0, v1 = lobby ? u1 : u1 + MITRE; // the corridors run on round the inside corner
     const piers: [number, number][] = []; { let u = u0; for (const [a, b] of open) { piers.push([u, a]); u = b; } piers.push([u, u1]); }
     const p0 = lobby ? open[0][1] : u0, um = (u0 + u1) / 2;
-    w.plain(p0, u1, 0, fl(0) + RAIL, 0, 'fTower');
+    { const m = w.at((p0 + u1) / 2, -0.3); kit.buf('concrete', m[0], m[1]).wallQuad(w.at(p0), w.at(u1), 0, fl(0) + RAIL, C.mauve, 0.5); }
     for (let f = 0; f < N; f++) {
       const a = fl(f) + RAIL, b = fl(f) + BEAM, g0 = f === 0 && lobby;
       for (const [p, q] of piers) w.plain(p, q, g0 && q <= p0 ? 0 : a, b);
@@ -105,7 +109,7 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
     const bg = kit.buf('plaster', w.at(um, -D)[0], w.at(um, -D)[1]), e = lobby ? u1 : u0, E1 = [w.at(e, 0), w.at(e, -D)];
     bg.wallQuad(w.at(v0, -D), w.at(v1, -D), lobby ? fl(1) - 0.2 : 0.3, ROOF, C.back, 0.5); if (lobby) { bg.wallQuad(w.at(p0, -D), w.at(v1, -D), 0.3, fl(1), C.back, 0.5); bg.wallQuad(w.at(v0, -D), w.at(F.lobby[0], -D), 0.3, fl(1), C.back, 0.5); }
     bg.wallQuad(lobby ? E1[1] : E1[0], lobby ? E1[0] : E1[1], 0.3, ROOF, C.back, 0.5); // the tower's side closes the corridor
-    open.forEach(([p, q], i) => { if (i !== stair && q - p > 2) for (const c of q - p > 7 ? [p + 3.1, p + 5.5] : [p + 1.7]) for (let f = 0; f < N; f++) w.box('dark', c, -D + 0.02, fl(f) + SILL, fl(f) + HEAD, 1.5, 0.05, C.pane); });
+    open.forEach(([p, q], i) => { if (i !== stair && q - p > 2) for (const c of q - p > 7 ? [p + 3.1, p + 5.5] : [p + 1.7]) for (let f = 0; f < N; f++) { w.box('dark', c, -D + 0.02, fl(f) + SILL, fl(f) + HEAD, 1.5, 0.05, C.pane); if (f < 3) for (const x of [-0.36, 0.36]) w.box('glass', c + x, -D + 0.045, fl(f) + SILL + 0.06, fl(f) + HEAD - 0.06, 0.64, 0.02, C.glass); } });
     if (stair >= 0) { // dark well with the flights behind the parapets, a pier in the middle of the bay
       const [s0, s1] = [open[stair][0] + 0.2, open[stair][1] - 0.2], sm = (s0 + s1) / 2, f0 = lobby ? 1 : 0, p = w.at(sm, -D + 0.1), g = kit.buf('concrete', p[0], p[1]);
       w.box('plaster', (sm + s1) / 2, -D + 0.05, fl(f0), ROOF - 0.5, s1 - sm, 0.08, C.well);
@@ -124,9 +128,9 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
   towerFace(wall(nw, west.at(Ltw)), [2.0, 5.0, 8.0, 11.0, 14.05]);
   course(west, 0, Ltw);
   const ts = wall(south.at(Lse), sw);
-  towerFace(ts, [2.49, 5.54, 8.67, 11.79]); course(ts);
+  towerFace(ts, [2.49, 5.54, 8.67, 11.79], 0, 0, [1, 2], true); course(ts);
   pipe(west, Ltw + 0.1); pipe(south, Lse - 0.1);
-  lobby(ctx, south, signs, q0, q1, qd);
+  lobby(ctx, south, west, signs, q0, q1, qd);
   { // wide landing over the way in: from the west wing's wall to the first column, 2.75 m out, no support under it
     const y0 = fl(2) - 0.55, y1 = fl(2) + RAIL, o = 2.75, e = 8.95, z = west.at(west.len - o / 0.949), a = south.at(e, o), b = south.at(e), m = south.at(4, 1.4), g = kit.buf('plaster', m[0], m[1]);
     const P: V2[] = [elbow, z, a, b];
@@ -140,7 +144,7 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
 
   // ---------------------------------------------------------------- outer faces: west end, south, east, north
   const end = wall(sw, ss), out = wall(ss, se), east1 = wall(se, st1), step = wall(st1, st2), east2 = wall(st2, ne), north = wall(ne, nw);
-  towerFace(end, [1.95, 5.05, 8.2, 11.3]); course(end);
+  towerFace(end, [1.95, 5.05, 8.2, 11.3], 0, 0, [], true); course(end);
   /** Outer face: rows of punched windows with white hoods between plain terracotta, white and grey panels. */
   const outer = (w: BayWall, panels: [number, number, 't' | 'w' | 'g', number][]) => {
     for (const [a, b, k, n] of panels) {
@@ -150,7 +154,7 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
       let y = 0;
       for (const zz of z) { g.plain(a, b, y, zz.y0, o); let u = a; for (const [p, q] of st) { g.plain(u, p, zz.y0, zz.y1, o); u = q; } g.plain(u, b, zz.y0, zz.y1, o); y = zz.y1; }
       g.plain(a, b, y, PAR - 0.2, o);
-      for (const [p, q] of st) for (const zz of z) { g.strip(p, q, zz, 0.2 - o, null); g.slab(p - 0.15, q + 0.15, o, o + 0.45, zz.y1, zz.y1 + 0.1, k === 'w' ? C.white : C.terraDark, 'plaster'); }
+      for (const [p, q] of st) for (const zz of z) { g.strip(p, q, zz, 0.2 - o, null, 0, k === 't' ? C.terraDark : null); g.slab(p - 0.15, q + 0.15, o, o + 0.45, zz.y1, zz.y1 + 0.1, k === 'w' ? C.white : C.terraDark, 'plaster'); }
     }
     cornice(w, 0, w.len, false);
   };
@@ -166,14 +170,14 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
     const pn = wall(en, p), pw = wall(p, nw), pe = wall(ee, en);
     for (const [w, S] of [[pn, cols([pn.len - 10.2, pn.len - 7.45, pn.len - 4.7, pn.len - 1.82], 1.6)], [pw, cols([2.31, 5.32])], [pe, cols([1.6, 4.6], 1.5)]] as [BayWall, [number, number][]][]) {
       w.field(0, w.len, 0, top, S, Z);
-      for (const [a, b] of S) for (const z of Z) w.strip(a, b, z, 0.45, null);
+      for (const [a, b] of S) for (const z of Z) w.strip(a, b, z, 0.45, null, 0, C.terraDark);
       grooves(w, [[0, w.len]], 0, 3); course(w);
       parapetFace(ctx, w.at(w.len, -0.22), w.at(0, -0.22), y, top + 0.26, SEED);
       w.box('metal', w.len / 2, -0.1, top + 0.62, top + 0.66, w.len, 0.04, C.rail);
       for (let u = 0.3; u < w.len; u += 2.2) w.box('metal', u, -0.1, top + 0.26, top + 0.62, 0.04, 0.04, C.rail);
     }
     roofPiece(ctx, F.podium, y, SEED);
-    { const q = pw.at(0.25, -0.25), g = kit.buf('metal', q[0], q[1]); g.cylinder(q[0], top + 0.26, q[1], 0.04, 0.75, 6, C.rail); kit.box('dark', q[0], top + 1.2, q[1], 0.75, 0.6, 0.35, pw.rot + 0.5, C.dark); } // floodlight on the corner
+    { const q = pw.at(0.25, -0.25), g = kit.buf('metal', q[0], q[1]); g.cylinder(q[0], top + 0.26, q[1], 0.03, 0.55, 6, C.rail); kit.box('dark', q[0], top + 0.95, q[1], 0.48, 0.38, 0.16, pw.rot + 0.5, C.dark); } // floodlight on the corner
     // rough granite edging along the court's paving; palm bed and AC units under the north wall (2025 tour 15:05)
     for (const [w, a, b] of [[pw, 0, pw.len], [west, 0, Ltw]] as [BayWall, number, number][]) w.box('stone', (a + b) / 2, 0.08, 0, 0.32, b - a, 0.18, C.stone);
     const bed = [pn.at(0.3), pn.at(pn.len - 1.6), pn.at(pn.len - 1.6, 2.4), pn.at(0.3, 2.4)];
@@ -215,31 +219,67 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
   court(ctx);
 }
 
-/** The way in: six granite steps up to the open bay under the landing, back wall with a door and notice boards, stair on the right. */
-function lobby(ctx: ShellCtx, w: BayWall, signs: SignUVs, a: number, b: number, d: number): void {
-  const { kit } = ctx, B = F.f0, H = fl(0) + BEAM, m = (a + b) / 2, n = 6;
+/**
+ * The way in (2026 walk 10:18): seven steps with pale treads up to a landing with a band of brown tiles, an access ramp beside
+ * them down along the west wing's plinth with a double rail on the wall; under the board a pier, to its left a recess with a
+ * door, bins and a table, to its right a dark door and the wide stair, which a collapsible gate closes in the game.
+ */
+function lobby(ctx: ShellCtx, w: BayWall, ww: BayWall, signs: SignUVs, a: number, b: number, d: number): void {
+  const { kit } = ctx, B = F.f0, H = fl(0) + BEAM, m = (a + b) / 2, n = 7, LAND = 0.9, TR = 0.29, W = ww.len, e = b + 0.25, rw = 1.5, rt = 0.95, rl = 8;
+  const L = { floor: col('#6c6358'), band: col('#c9bfa9'), tile: col('#6a4a3e'), riser: col('#5b5047'), wall: col('#a8905f'), door: col('#6f6e6a'), bin: col('#2f6b3a'), top: col('#d9d4c8') };
+  // the ramp's open edge in the south wing's coordinates: u = 1.58 − 0.333 · out
+  const edge = (o: number) => 1.58 - 0.333 * o, front = LAND + (n - 1) * TR;
   for (let i = 0; i < n; i++) {
-    const o = 1.85 - i * 0.32, y0 = (B * i) / n, y1 = (B * (i + 1)) / n, e = b + 0.25 + o * 0.7, back = i === n - 1 ? d : 0;
-    w.box('concrete', (a + e) / 2, (o - back) / 2, y0, y1 - 0.03, e - a, o + back, C.step); w.box('concrete', (a + e) / 2, (o + 0.02 - back) / 2, y1 - 0.03, y1, e - a + 0.02, o + back + 0.02, C.nosing);
+    const o = LAND + (n - 1 - i) * TR, y1 = (B * (i + 1)) / n, u0 = i === n - 1 ? 0.02 : edge(o) - 0.14, o0 = i === n - 1 ? -d : o - TR - 0.05;
+    w.box('concrete', (u0 + e) / 2, (o + o0) / 2, 0, y1 - 0.035, e - u0, o - o0, L.riser); w.box('concrete', (u0 + e) / 2, (o + o0) / 2 + 0.015, y1 - 0.035, y1, e - u0, o - o0 + 0.03, L.band);
   }
-  kit.collision.addRamp([w.at(a, 1.85), w.at(b + 0.25, 1.85), w.at(b + 0.25, 0), w.at(a, 0)], w.at(m, 1.85), w.at(m, 0), 0, B, 'concrete', 'f:steps');
+  const up = (key: 'polished' | 'concrete', u0: number, u1: number, o0: number, o1: number, y: number, c: THREE.Color) => { const q = [w.at(u0, o1), w.at(u1, o1), w.at(u1, o0), w.at(u0, o0)]; kit.buf(key, q[0][0], q[0][1]).flatPoly(q, y, c, 0.5); };
+  up('polished', a, b, -d, 0.12, B + 0.004, L.floor);
+  for (let u = 1.0; u < e - 0.7; u += 1.12) up('polished', u, u + 0.62, 0.3, 0.6, B + 0.006, L.tile);
+  { // access ramp along the plinth, its landing at the corner
+    const p = (t: number, o: number) => ww.at(W - t, o), g = kit.buf('concrete', p(4, 1)[0], p(4, 1)[1]), sl = Math.hypot(1, B / rl), t2 = rt + rl;
+    const P = (t: number, o: number, y: number): P3 => { const q = p(t, o); return [q[0], y, q[1]]; };
+    quad3(g, [P(rt, 0, B), P(rt, rw, B), P(t2, rw, 0.01), P(t2, 0, 0.01)], [-ww.t[0] * (B / rl) / sl, 1 / sl, -ww.t[1] * (B / rl) / sl], C.step);
+    quad3(g, [P(rt, rw, 0), P(t2, rw, 0), P(t2, rw, 0.01), P(rt, rw, B)], [ww.n[0], 0, ww.n[1]], C.nosing);
+    const top = [p(0, 0), p(rt, 0), p(rt, rw), w.at(edge(LAND), LAND), w.at(edge(LAND), 0)]; g.flatPoly(top, B + 0.002, L.band, 0.5);
+    for (const h of [0.62, 0.76]) kit.buf('metal', p(3, 0.1)[0], p(3, 0.1)[1]).beam(P(rt + 0.1, 0.09, B - 0.01 + h - 0.2), P(rt + 5.4, 0.09, B - (B * 5.4) / rl + h - 0.2), 0.035, 0.035, C.rail);
+    for (let t = 0.4; t < 5.4; t += 1.2) { const q = P(rt + t, 0.05, B - (B * t) / rl + 0.42); kit.box('metal', q[0], q[1] + 0.07, q[2], 0.03, 0.2, 0.08, ww.rot, C.rail); }
+    kit.collision.addPolygon([p(0, 0), p(rt, 0), p(rt, rw), w.at(edge(LAND), LAND), w.at(e, LAND), w.at(e, 0)], B, 'concrete', 'f:landing');
+    kit.collision.addRamp([p(rt, 0), p(rt, rw), p(t2, rw), p(t2, 0)], p(t2, rw / 2), p(rt, rw / 2), 0, B, 'concrete', 'f:ramp');
+  }
+  kit.collision.addRamp([w.at(edge(front), front), w.at(e, front), w.at(e, LAND), w.at(edge(LAND), LAND)], w.at(m, front), w.at(m, LAND), 0, B, 'concrete', 'f:steps');
   kit.collision.addPolygon([w.at(a, 0), w.at(b, 0), w.at(b, -d), w.at(a, -d)], B, 'concrete', 'f:lobby');
-  w.box('plaster', a - 0.42, 1.0, 0, B + 0.55, 0.8, 2.0, C.terra); // terracotta cheek with a rail beside the corner
-  w.box('metal', a - 0.1, 1.0, B + 0.95, B + 1.0, 0.05, 1.9, C.rail); for (const o of [0.15, 1.0, 1.85]) w.box('metal', a - 0.1, o, B + 0.5, B + 0.95, 0.04, 0.04, C.rail);
-  kit.collision.addPolygon([w.at(a - 0.82, 0), w.at(a, 0), w.at(a, 2), w.at(a - 0.82, 2)], B + 1, 'concrete', 'f:cheek');
-  const g = kit.buf('plaster', w.at(m, -d)[0], w.at(m, -d)[1]);
-  g.wallQuad(w.at(a, -d), w.at(b, -d), 0, H, C.soffit, 0.5);
+  const s0 = m + 1.35, g = kit.buf('plaster', w.at(m, -d)[0], w.at(m, -d)[1]);
+  g.wallQuad(w.at(a, -d), w.at(s0, -d), B, H, L.wall, 0.5);
   w.side(a, 0, -d, 0, H, 1); w.side(b, 0, -d, 0, H, -1); w.plain(0, a, 0, H);
   g.flatPoly([w.at(a), w.at(b), w.at(b, -d), w.at(a, -d)], H, C.ceil, 0.4, true);
-  w.box('plaster', m - 0.2, -d + 0.35, B, H, 0.5, 0.7, C.cream);
   for (const o of [-1, -2]) w.box('plaster', m, o, H - 0.02, H + 0.3, b - a, 0.25, C.ceil);
-  // left: door and a white board; right: the dark stair with its first flight
-  w.box('wood', a + 0.85, -d + 0.05, B, B + 2.1, 1.0, 0.08, C.wood); w.box('white', a + 2.3, -d + 0.05, B + 0.75, B + 2.0, 1.4, 0.06, C.white); w.box('dark', a + 2.3, -d + 0.09, B + 1.72, B + 1.86, 0.9, 0.02, C.dark);
-  w.box('dark', (m + b) / 2 + 0.05, -d + 0.03, B, H, b - m - 0.1, 0.06, C.dark);
-  for (let i = 0; i < 9; i++) w.box('concrete', b - 0.5 - i * 0.28, -d + 0.6, B, B + (i + 1) * 0.16, 0.3, 1.1, C.flight);
-  kit.collision.addPolygon([w.at(m, -d + 1.15), w.at(b, -d + 1.15), w.at(b, -d), w.at(m, -d)], 2, 'concrete', 'f:stair', B);
-  { const q = w.at(4.2, 0.07); kit.signQuad(signs.west.fblock, q[0], H + 0.2, q[1], 1.25, 0.4, w.n[0], w.n[1], true); }
-  for (const [y, h] of [[1.75, 0.5], [2.4, 0.42], [2.95, 0.42]]) w.box('dark', b + 0.5, 0.02, y, y + h, 0.36, 0.05, C.dark); // framed notices on the first column
+  // the pier under the board, 0.9 m deep
+  w.box('plaster', m, -0.55, B, H, 0.45, 0.9, C.cream); kit.collision.addPolygon([w.at(m - 0.23, -0.1), w.at(m + 0.23, -0.1), w.at(m + 0.23, -1), w.at(m - 0.23, -1)], H, 'concrete', 'f:pier', B);
+  // left: door with a dark frame, name plate, bins, a white table along the pier
+  w.box('dark', a + 0.95, -d + 0.03, B, B + 2.32, 1.45, 0.06, C.dark); w.box('paint', a + 0.95, -d + 0.07, B + 0.04, B + 2.24, 1.22, 0.05, L.door); w.box('metal', a + 1.42, -d + 0.11, B + 1.0, B + 1.14, 0.03, 0.05, C.rail);
+  w.box('dark', a + 2.45, -d + 0.02, B + 2.3, B + 2.48, 0.7, 0.03, C.dark);
+  w.box('paint', (a + m) / 2 + 0.9, -d + 0.01, B, B + 0.12, m - a - 1.75, 0.02, L.riser);
+  for (const u of [m - 1.45, m - 0.95]) { const q = w.at(u, -d + 0.34), k = kit.buf('paint', q[0], q[1]); k.cylinder(q[0], B, q[1], 0.2, 0.56, 12, L.bin, false); k.cylinder(q[0], B + 0.56, q[1], 0.215, 0.1, 12, C.dark); w.box('white', u, -d + 0.55, B + 0.2, B + 0.4, 0.2, 0.02, L.top); }
+  w.box('paint', m - 0.52, -1.35, B + 0.72, B + 0.76, 0.5, 1.6, L.top); for (const u of [m - 0.73, m - 0.31]) for (const o of [-0.6, -2.1]) w.box('paint', u, o, B, B + 0.72, 0.045, 0.045, L.top);
+  kit.collision.addPolygon([w.at(m - 1.7, -d + 0.6), w.at(m - 0.28, -d + 0.6), w.at(m - 0.28, -d), w.at(m - 1.7, -d)], 0.8, 'metal', 'f:bins', B); kit.collision.addPolygon([w.at(m - 0.77, -0.55), w.at(m - 0.27, -0.55), w.at(m - 0.27, -d), w.at(m - 0.77, -d)], 0.76, 'wood', 'f:table', B);
+  // right: a dark leaf, then the stair straight up into the dark behind a collapsible gate
+  w.box('dark', m + 0.72, -d + 0.04, B, H - 0.4, 0.95, 0.06, C.dark);
+  const nS = 13, r = 0.158, tr = 0.28, back = -d - nS * tr - 0.2, sm = (s0 + b) / 2, sw = b - s0, c = w.at(sm, -d - 2), q = kit.buf('plaster', c[0], c[1]), dim = L.wall.clone().multiplyScalar(0.5);
+  for (let i = 0; i < nS; i++) { const o = -d - i * tr; w.box('concrete', sm, o - tr / 2, B, B + (i + 1) * r - 0.03, sw, tr, C.well); w.box('concrete', sm, o - tr / 2 + 0.012, B + (i + 1) * r - 0.03, B + (i + 1) * r, sw, tr + 0.024, C.flight); }
+  q.wallQuad(w.at(s0, -d), w.at(s0, back), B, H + 1.6, dim, 0.5); q.wallQuad(w.at(b, back), w.at(b, -d), B, H + 1.6, dim, 0.5); q.wallQuad(w.at(s0, back), w.at(b, back), B, H + 1.6, C.well, 0.5);
+  q.wallQuad(w.at(b, -d - 0.02), w.at(s0, -d - 0.02), H, H + 1.6, C.well, 0.5); q.flatPoly([w.at(s0, -d), w.at(b, -d), w.at(b, back), w.at(s0, back)], H + 1.6, C.well, 0.5, true);
+  const bar = kit.buf('metal', c[0], c[1]), V = (u: number, y: number): P3 => { const v = w.at(u, -d + 0.05); return [v[0], y, v[1]]; }, gt = B + 2.45;
+  bar.beam(V(s0 + 0.12, B + 0.02), V(s0 + 0.12, H - 0.46), 0.035, 0.05, C.flight); // hand rail post of the stair
+  { const h0 = w.at(s0 + 0.12, -d - 0.1), h1 = w.at(s0 + 0.12, back + 0.3); bar.beam([h0[0], B + 0.95, h0[1]], [h1[0], B + 0.95 + (nS - 1) * r, h1[1]], 0.05, 0.05, C.flight); }
+  const iron = col('#4c4a46'), nb = 15, gp = sw / nb;
+  for (let k = 0; k <= nb; k++) bar.beam(V(s0 + k * gp, B + 0.02), V(s0 + k * gp, gt), 0.018, 0.022, iron);
+  for (const y of [B + 0.15, B + 0.85, B + 1.55]) for (let k = 0; k < nb; k++) { bar.beam(V(s0 + k * gp, y), V(s0 + (k + 1) * gp, y + 0.6), 0.012, 0.01, iron); bar.beam(V(s0 + k * gp, y + 0.6), V(s0 + (k + 1) * gp, y), 0.012, 0.01, iron); }
+  w.box('metal', sm, -d + 0.05, gt, gt + 0.05, sw, 0.05, iron); w.box('plaster', sm, -d + 0.02, gt + 0.05, H, sw, 0.1, C.back); w.box('metal', sm, -d + 0.09, B + 1.05, B + 1.13, 0.07, 0.03, col('#b08d3c'));
+  { const u = b - 0.42, o = -d + 0.5; w.box('paint', u, o, B + 0.42, B + 0.46, 0.44, 0.44, C.dark); w.box('paint', u + 0.2, o, B + 0.5, B + 0.86, 0.04, 0.42, C.dark); for (const x of [-0.19, 0.19]) for (const z of [-0.19, 0.19]) w.box('paint', u + x, o + z, B, B + 0.42, 0.035, 0.035, C.dark); }
+  { const v = w.at(m, 0.05); kit.signQuad(signs.west.fblock, v[0], H + 0.22, v[1], 1.2, 0.56, w.n[0], w.n[1], true); }
+  for (const [v, u, y] of [[w, 2.0, H + 0.95], [ww, W - 0.45, H + 0.75]] as [BayWall, number, number][]) { v.box('metal', u, 0.06, y + 0.06, y + 0.12, 0.04, 0.14, C.rail); v.box('white', u, 0.2, y - 0.02, y + 0.07, 0.09, 0.24, C.white); } // cameras
+  for (const [y, h] of [[1.95, 0.5], [2.6, 0.42], [3.15, 0.42]]) w.box('dark', b + 0.5, 0.02, y, y + h, 0.36, 0.05, C.dark); // framed notices on the first column
 }
 
 /** White parapet over the lower yard (painted since 2025), on along the ramp at its south end, with old boards leaning on it (2024 walk 19:18). */
@@ -253,6 +293,15 @@ function court(ctx: ShellCtx): void {
     }
   };
   run(P, 1.0); run(R, 0.85);
+  { // expansion joints of the concrete along the wings, every 4.2 m square to the wall, and its edge against the pavers
+    const [, , nw, el, sw, s1, mid] = F_COURT.slab, n0 = F_COURT.slab[0], jc = col('#4a453f'), g = kit.buf('concrete', el[0] - 6, el[1] - 12);
+    const strip = (p: V2, q: V2, wd: number) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (-(q[1] - p[1]) / L) * wd, nz = ((q[0] - p[0]) / L) * wd; g.flatPoly([[p[0] + nx, p[1] + nz], [q[0] + nx, q[1] + nz], [q[0] - nx, q[1] - nz], [p[0] - nx, p[1] - nz]], 0.105, jc, 0.5); };
+    for (const [p, q, side] of [[nw, el, 1], [el, sw, 1]] as [V2, V2, number][]) {
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]), dx = (q[0] - p[0]) / L, dz = (q[1] - p[1]) / L;
+      for (let u = p === nw ? 1.2 : 5.4; u < L - (p === nw ? 4.4 : 1); u += 4.2) { const a: V2 = [p[0] + dx * u, p[1] + dz * u]; strip(a, [a[0] - dz * 5.95 * side, a[1] + dx * 5.95 * side], 0.018); }
+    }
+    strip(n0, mid, 0.02); strip(mid, s1, 0.02); strip(el, mid, 0.018);
+  }
   const [a, b] = P, l = Math.hypot(b[0] - a[0], b[1] - a[1]), t: V2 = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], rot = Math.atan2(-t[1], t[0]);
   for (const [s, w, h, c] of [[21.2, 1.5, 0.95, '#9a7c4e'], [19.6, 1.3, 1.05, '#b9a888'], [17.7, 1.7, 0.9, '#c8bca4']] as [number, number, number, string][]) kit.box('wood', a[0] + t[0] * s - t[1] * -0.3, h / 2 + 0.05, a[1] + t[1] * s + t[0] * -0.3, w, h, 0.05, rot, col(c), 0.5);
 }

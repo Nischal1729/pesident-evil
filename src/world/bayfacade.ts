@@ -73,15 +73,21 @@ export class BayWall {
    * Window strip u0…u1 set back `depth`: one window per storey filling the strip, drawn by the shader (the style's
    * sill / winH give its height), cheeks, a sloping-free sill and head, and a thin lintel slab over every window.
    */
-  strip(u0: number, u1: number, z: Zone, depth: number, lintel: THREE.Color | null, lt = 0.09): void {
+  strip(u0: number, u1: number, z: Zone, depth: number, lintel: THREE.Color | null, lt = 0.09, cheek: THREE.Color | null = null): void {
     const style = z.style ?? this.style, P = FACADE_STYLES[style], d = z.depth ?? depth;
     const W = P.bayW, w = u1 - u0 - 0.04, k = (W * P.winW) / w, c = 40 + (stripId++ % 400) * 7.0, h = (u1 - u0) / 2 * k;
     const e: [number, number] = [c - W / 2 - 0.26, c + W / 2 + 0.26];
     this.face(this.at(u0, -d), this.at(u1, -d), [this.n[0], 0, this.n[1]], z.y0, z.y1, c - h, c + h, e, style);
-    this.side(u0, 0, -d, z.y0, z.y1, 1);
-    this.side(u1, 0, -d, z.y0, z.y1, -1);
-    this.flat(u0, u1, 0, -d, z.y0, true);
-    this.flat(u0, u1, 0, -d, z.y1, false);
+    if (cheek) { // reveals of a dark render: in their own, darker shade, as they look in every photo
+      const m = this.at((u0 + u1) / 2, -d / 2), g = this.ctx.kit.buf('plaster', m[0], m[1]), q = [this.at(u0), this.at(u1), this.at(u1, -d), this.at(u0, -d)];
+      g.wallQuad(q[0], q[3], z.y0, z.y1, cheek, 0.5); g.wallQuad(q[2], q[1], z.y0, z.y1, cheek, 0.5);
+      g.flatPoly(q, z.y0, cheek, 0.5); g.flatPoly(q, z.y1, cheek.clone().multiplyScalar(0.6), 0.5, true);
+    } else {
+      this.side(u0, 0, -d, z.y0, z.y1, 1);
+      this.side(u1, 0, -d, z.y0, z.y1, -1);
+      this.flat(u0, u1, 0, -d, z.y0, true);
+      this.flat(u0, u1, 0, -d, z.y1, false);
+    }
     if (!lintel) return;
     const dy = this.fac.dy ?? 0, f0 = Math.ceil((z.y0 - dy - P.sill) / this.fac.floorH - 0.02);
     for (let f = f0; ; f++) {

@@ -447,7 +447,9 @@ export const F_COURT = {
   parapet: [[96.75, 22.2], [99.6, 47.4], [98.7, 49.9], [96.4, 51.6], [92.6, 53.4]] as V2[],
   /** the wall goes on beside the ramp and ends in a curve (2026 walk 10:30) */
   ramp: [[88.4, 54.3], [84, 54.6], [80.6, 55.3], [78, 56.7], [76.4, 58.6]] as V2[],
-  paving: [[96.75, 11.5], [104.8, 11.5], [105.36, 14.48], [113.15, 55.18], [90.6, 67.9], [88.4, 61.5], [92.6, 53.4], [96.4, 51.6], [98.7, 49.9], [99.6, 47.4], [96.75, 22.2]] as V2[],
+  /** 6 m of poured concrete along the wings (2026 walk 10:16–10:24), small pavers between it and the parapet (2024 walk 19:18) */
+  slab: [[98.68, 11.5], [104.8, 11.5], [105.36, 14.48], [113.15, 55.18], [90.6, 67.9], [88.58, 62.01], [106.44, 52.01]] as V2[],
+  paving: [[96.75, 11.5], [98.68, 11.5], [106.44, 52.01], [88.58, 62.01], [88.4, 61.5], [92.6, 53.4], [96.4, 51.6], [98.7, 49.9], [99.6, 47.4], [96.75, 22.2]] as V2[],
 };
 /** Point s metres along F-Block's south wing from the court's inside corner, `out` metres into the court. */
 export function fbPt(s: number, out = 0): V2 { const [a, b] = [F_BLOCK.outline[1], F_BLOCK.outline[2]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (b[0] - a[0]) / l, z = (b[1] - a[1]) / l; return [a[0] + x * s - z * out, a[1] + z * s + x * out]; }
@@ -1000,7 +1002,8 @@ export const AREAS: AreaDef[] = [
   // the unpaved yard between GJB's south block, the Law terrace and the wall round F-Block's court (2025 tour, 2026 walk)
   { id: 'gjb_yard', kind: 'soil', poly: [[57.5, 38.8], [74.6, 38.8], [74.6, 21.8], [96.75, 21.8], ...F_COURT.parapet, ...F_COURT.ramp, [75.4, 58.2], [73.2, 55.2], [69.5, 50.6], [62.4, 48.2], [57.5, 44.6]] },
   // F-Block's court: the same large grey slabs with darker bands as the promenade (2024 walk 19:16–19:22)
-  { id: 'f_court', kind: 'greypaver', poly: F_COURT.paving },
+  { id: 'f_court', kind: 'buffpaver', poly: F_COURT.paving },
+  { id: 'f_court_slab', kind: 'concrete', bare: true, poly: F_COURT.slab },
   // food point apron
   { id: 'food_apron', kind: 'concrete', poly: [[121.5, -30], [133.4, -30], [133.4, -3], [121.5, -3]] },
   // outside forecourt (grey interlocking pavers) between the gate and the ORR service road
