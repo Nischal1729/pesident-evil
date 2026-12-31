@@ -22,7 +22,8 @@ export async function dressCampus(assets: Assets, col: StaticCollision, quality:
   if (!kits.length) return null;
   const d = new SetDresser(kits, mats, col, quality);
   const s = new Stage(d, veh, col);
-  for (const zone of ZONES) { d.R = d.reseed(); zone(s); }
+  for (const [zone, indoor] of ZONES) { d.R = d.reseed(); d.indoor = indoor; zone(s); }
+  d.indoor = true;
   for (const f of FURNITURE.splice(0)) if (f.name[0] === '#') d.poster(f.name.slice(1) as LabelKey, f.x, f.y, f.z, f.yaw, 0.21, 0.297, { pitch: f.pitch });
   else d.put(f.name, f.x, f.z, f.yaw, { y: f.y, pitch: f.pitch, roll: f.roll, shadow: f.shadow, force: true, solid: false, big: false });
   const g = d.build();
@@ -30,4 +31,4 @@ export async function dressCampus(assets: Assets, col: StaticCollision, quality:
   console.log('[dressing]', JSON.stringify(g.userData.stats));
   return g;
 }
-const ZONES = [gateAndRoad, ringRoad, gjbGround, gjbQuad, safeRoom, mrd, beBlock, parking, south];
+const ZONES: [(s: Stage) => void, boolean][] = [[gateAndRoad, false], [ringRoad, false], [gjbGround, true], [gjbQuad, false], [safeRoom, true], [mrd, true], [beBlock, true], [parking, true], [south, false]];

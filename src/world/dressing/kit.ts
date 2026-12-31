@@ -238,7 +238,9 @@ type Layer = 'small' | 'big';
 interface Cell { bufs: Map<string, Buf>; layer: Layer; indoor: boolean }
 interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; shadow: number; parked: boolean }
 
-const CELL: Record<Layer, number> = { small: 18, big: 30 };
+const CELL: Record<Layer, number> = { small: 26, big: 44 };
+/** Storeys: things on different floors must not share a mesh. */
+const storey = (y: number): number => (y < 3 ? 0 : y < 5.9 ? 1 : y < 10 ? 2 : 3);
 const _m = new THREE.Matrix4(), _nm = new THREE.Matrix3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 const sRGB8 = (c: THREE.Color): number[] => [c.r * 255, c.g * 255, c.b * 255, 255].map((v) => Math.max(0, Math.min(255, Math.round(v))));
 
@@ -253,6 +255,8 @@ export class SetDresser {
   readonly missing = new Set<string>();
   count = 0;
   R = rng(20260);
+  /** what is placed now stands inside a building: nobody sees it from far away */
+  indoor = false;
   private seeds = 0;
   /** placements dropped because they were inside something solid */
   blocked: string[] = [];
@@ -272,8 +276,8 @@ export class SetDresser {
   }
 
   private cell(layer: Layer, x: number, y: number, z: number): Cell {
-    const s = CELL[layer], indoor = false;
-    const key = `${layer}|${Math.floor(x / s)}|${Math.floor(z / s)}|${Math.floor((y + 0.4) / 4)}`;
+    const s = CELL[layer], indoor = this.indoor;
+    const key = `${layer}${indoor ? 'i' : ''}|${Math.floor(x / s)}|${Math.floor(z / s)}|${storey(y)}`;
     let c = this.cells.get(key);
     if (!c) { c = { bufs: new Map(), layer, indoor }; this.cells.set(key, c); }
     return c;
@@ -400,7 +404,7 @@ export class SetDresser {
       mesh.geometry.boundingSphere = new THREE.Sphere(bs.center.clone(), bs.radius);
       this.meshes.push({
         mesh, box, centre: bs.center.clone(), radius: bs.radius, parked: false,
-        cull: (c.layer === 'big' ? (flat ? 70 : 170) : flat ? 38 : 46) * k,
+        cull: (c.indoor ? (c.layer === 'big' ? 40 : 24) : c.layer === 'big' ? (flat ? 70 : 170) : flat ? 34 : 42) * k,
         shadow: shadows && !flat && bk !== 'lamp' && c.layer === 'big' && !low ? (q.shadowMapSize >= 4096 ? 34 : 22) : 0,
       });
       this.group.add(mesh);
