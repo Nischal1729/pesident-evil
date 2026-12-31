@@ -29,7 +29,7 @@ export function south(s: Stage): void {
   for (const [x, z, a] of [[123.4, -21.6, 0.4], [127.6, -16.0, 2.1], [123.2, -10.4, 1.2]]) { s.put('table', x, z, a, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); s.scatter(['plates', 'bottle', 'can', 'papers_b'], x + 0.8, z + 0.6, 1.4, 4); }
   s.fallenChairs('chair_orange', 126, -13, 5.5, 7); s.belongings(127.4, -8.6, 3.6, 7); s.belongings(125.6, -24.2, 2.6, 5); s.decal('blood_pool', 127.0, -18.8, 0.4, 2, 1.7, { alpha: 0.85 }); s.trail([[127, -18.8], [130.2, -20.6], [133.0, -24.0], [136.2, -26.2]], 0.7); s.body('sheet', 137.2, -26.8, 1.0);
   s.put('lpg', 132.6, -9.6, 0.2); s.put('lpg', 132.65, -9.05, 1.2); s.put('lpg', 132.1, -8.4, 1, { roll: H, y: 0.206, solid: false }); s.put('stove', 132.55, -10.6, -H); s.put('vessel', 131.9, -11.3, 0.3); s.put('vessel_tipped', 131.1, -10.4, 1, { y: 0.045 }); s.put('sacks', 132.4, -7.2, -H); s.put('crate', 132.5, -14.0, 0.2); s.put('crate', 132.5, -14.0, 0.4, { y: 0.31 }); s.put('watercan', 132.4, -14.7, 0.2, { solid: 'round' });
-  s.put('boards', 134.2, -8.2, -H - 0.03, { y: 0.05 }); s.put('cart', 122.4, -18.6, 0.5, { solid: 'box' }); s.put('umbrella', 129.4, -23.2, 1);
+  s.put('boards', 134.2, -8.2, -H - 0.03, { y: 0.05 }); s.put('cart', 124.3, -18.7, 0.5, { solid: 'box' }); s.put('umbrella', 129.4, -23.2, 1);
   s.put('trashcan', 143.2, -4.4, 0.2); s.put('trashbag', 142.4, -4.0, 1); s.put('trashbag', 141.7, -3.6, 2.1); s.put('cardbox', 139.6, -3.4, 0.2); s.put('cardbox', 140.2, -3.6, 0.8, { roll: H, y: 0.3 });
 
   s.beacon(131.5, -12.6); s.beacon(126.1, -19.9);

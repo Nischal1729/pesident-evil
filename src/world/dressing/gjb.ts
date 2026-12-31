@@ -6,7 +6,7 @@ const PI = Math.PI, H = PI / 2;
 /** drawn floors: ground rooms, L1 hall, Quad and covered plaza, L2 */
 const G = 0.03, L1 = 6.03, Q = 6.045, L2 = 10.33;
 
-/** Fire service: doors, glass, reels and signs round the plain red boxes the walls are drawn with (gjb/eastface.ts, gjbc.ts). */
+/** Fire service: hose cabinets beside the piers of the east face, extinguishers along the podium's road face and indoors. */
 function fireCabinets(s: Stage): void {
   for (const z of [GJB_EAST.colZ(14) + 1.7, GJB_EAST.colZ(9) + 1.6, GJB_EAST.colZ(4) + 1.6]) s.put('hosebox', gjbcEastX(z) + 0.75, z, H, { y: GJB_EAST.floor, solid: false, force: true, tilt: false });
   for (let x = DRIVE_THROUGH.x0 + 6; x < DRIVE_THROUGH.x1 - 2; x += 9) s.put('extbox', x, driveFootpathZ(x) + 0.005, PI, { y: 1.0, solid: false, force: true, tilt: false, shadow: false });
@@ -113,9 +113,9 @@ export function safeRoom(s: Stage): void {
 export function gjbHall(s: Stage): void {
   const y = 6.14;
   s.put('barricade_pile', 60.8, -109.0, PI + 0.06, { y, solid: { h: 1.2, pad: -0.15 } });
-  s.papers(66.5, -106.8, 3.4, 6, y); s.belongings(72.5, -105.6, 3.6, 5, y); s.belongings(63.6, -111.2, 1.6, 3, y);
-  s.fallenChairs('chair', 77.0, -106.2, 1.4, 2, y); s.put('standee', 66.25, -112.5, -0.12, { y });
-  s.trail([[68.9, -107.0], [66.2, -108.6], [63.8, -111.4], [62.6, -113.4]], 0.7, y); s.body('sheet', 78.6, -106.9, 1.5, y);
+  s.papers(66.5, -106.8, 3.4, 6, y); s.belongings(72.5, -103.3, 3.0, 5, y); s.belongings(63.6, -111.2, 1.6, 3, y);
+  s.fallenChairs('chair', 76.6, -103.4, 1.4, 2, y); s.put('standee', 66.25, -112.5, -0.12, { y });
+  s.trail([[68.9, -107.0], [66.2, -108.6], [63.8, -111.4], [62.6, -113.4]], 0.7, y); s.body('sheet', 78.4, -104.6, 1.5, y);
 }
 
 /** The walk along the library block's road face (2025 walk 19:31–20:07: scooter by the parking mouth, carton by the planter, drip stains). */

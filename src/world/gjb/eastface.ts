@@ -83,8 +83,8 @@ function colonnade(kit: WorldKit): void {
     if (!gap) { part(0, L, y0, soffit, RH); block(z0, z1, y0, soffit); return; }
     // round the entrance hall's clear glazing (gjb/entrancehall.ts): the rhythm runs through
     const from = (i: number): Rhythm => [...RH.slice(i), ...RH.slice(0, i)], z = (s: number) => a[1] + ((b[1] - a[1]) * s) / L;
-    part(0, gap.s0, y0, soffit, RH); part(gap.s1, L, y0, soffit, from(3));
-    part(gap.s0, gap.s1, y0, gap.y0, from(5)); part(gap.s0, gap.s1, gap.y1, soffit, from(5));
+    part(0, gap.s0, y0, soffit, RH); part(gap.s1, L, y0, soffit, from(1));
+    part(gap.s0, gap.s1, y0, gap.y0, from(1)); part(gap.s0, gap.s1, gap.y1, soffit, from(1));
     block(z(gap.s0), z1, y0, soffit); block(z0, z(gap.s1), y0, soffit); block(z(gap.s1), z(gap.s0), y0, gap.y0 - 0.2); block(z(gap.s1), z(gap.s0), gap.y1, soffit);
   };
   wall(pierS, -84, floor, { ...GJB_HALL.front, y0: L1, y1: GJB_HALL.top });
@@ -154,12 +154,7 @@ function plinth(kit: WorldKit): void {
   for (const y of [1.15, 1.5]) kit.box('paint', xf, y, zf, 0.13, 0.13, 1.7, 0, red);
   for (let i = 0; i < 4; i++) { const z = zf - 0.75 + i * 0.5; kit.box('paint', xf, 1.15, z, 0.12, 0.7, 0.12, 0, red); kit.box('paint', xf + 0.2, 1.5, z, 0.32, 0.17, 0.17, 0, red); }
   c.addPolygon(strip(zf - 1.1, zf + 1.1, 1.45, 2.35), 1.6, 'metal', 'prop');
-  // red fire-hose cabinets on their risers beside the piers
-  for (const z of [G.colZ(14) + 1.7, G.colZ(9) + 1.6, G.colZ(4) + 1.6]) {
-    kit.box('paint', E(z) + 0.75, floor + 0.62, z, 0.3, 0.62, 0.85, 0, col('#b8241c'));
-    kit.box('glass', E(z) + 0.905, floor + 0.64, z, 0.01, 0.34, 0.6, 0, GLASS_DK);
-    for (const d of [-0.3, 0.3]) kit.box('metal', E(z) + 0.75, floor + 0.16, z + d, 0.06, 0.32, 0.06, 0, col('#b8241c'));
-  }
+  // (the red hose cabinets beside the piers are props: dressing/gjb.ts)
 }
 
 // ------------------------------------------------------------------------------------------------ entrance porch

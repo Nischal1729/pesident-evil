@@ -156,8 +156,8 @@ export const GJB_EAST = {
  * measured along it northwards from z = −84 (mullions of the same rhythm).
  */
 export const GJB_HALL = {
-  x0: 58.3, relief: 70.6, screen: -103, back: -99, step: 0.14, top: GJB_L1 + 6,
-  front: { s0: 15.04, s1: 24.38, marks: [15.04, 16.14, 16.76, 17.88, 19.0, 19.3, 20.42, 21.52, 22.14, 23.26, 24.38], panels: [[16.14, 16.76], [19.0, 19.3], [21.52, 22.14]] as [number, number][] },
+  x0: 58.3, relief: 70.6, screen: -100.2, back: -95.35, step: 0.14, top: GJB_L1 + 6,
+  front: { s0: 11.38, s1: 22.14, marks: [11.38, 12.5, 13.62, 13.92, 15.04, 16.14, 16.76, 17.88, 19.0, 19.3, 20.42, 21.52, 22.14], panels: [[13.62, 13.92], [16.14, 16.76], [19.0, 19.3], [21.52, 22.14]] as [number, number][] },
 };
 /** Depth of the open gallery on top of the Quad colonnades (the upper floors stand back this far from the column line). */
 export const GJB_GALLERY = 1.8;
@@ -182,7 +182,7 @@ export const GJB_LIB = {
   mouth: { s0: 20.6, s1: 27, h: 2.9, d: 8 },
   /** street lamp with a sign on the walk west of the mouth */
   lamp: [-13.0, -105.0] as V2,
-  skylight: [-26, -85, 5, -64] as [number, number, number, number],
+  skylight: [-38, -85, -6.5, -64] as [number, number, number, number],
   houses: [[-51, -88, 8, 5, 3.2], [-50, -66, 8, 5, 3.2], [2, -99, 8, 9, 3.4], [6, -57, 8, 7, 3.4]] as [number, number, number, number, number][],
 };
 
