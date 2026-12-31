@@ -177,7 +177,7 @@ function* stragglers(c: Ctx): Gen {
   const w = c.w, g = w.gates[mainGate], cx = (g.a[0] + g.b[0]) / 2, cz = (g.a[1] + g.b[1]) / 2, [ix, iz] = g.inward;
   const P3 = (along: number, side: number): V3 => { const x = cx + ix * along - iz * side, z = cz + iz * along + ix * side; return [x, terrainY(x, z), z]; };
   const yawIn = Math.atan2(-ix, -iz);
-  const d = w.addCivil('Divya', 'female', L_DIVYA, P3(-24, 9), yawIn), a = w.addCivil('Arjun', 'male', L_ARJUN, P3(-26.5, 10), yawIn);
+  const d = w.addCivil('Divya', 'female', L_DIVYA, P3(-24, 3), yawIn), a = w.addCivil('Arjun', 'male', L_ARJUN, P3(-26.5, 2.4), yawIn);
   w.walkCivil(d, [P3(-1.5, 0.7)], 3.6);
   w.walkCivil(a, [P3(-1.7, -0.8)], 3.3);
   c.say('c1_more');
@@ -191,7 +191,7 @@ function* stragglers(c: Ctx): Gen {
   ], 20, 1);
   if (r === 2) {
     c.say('c1_shut');
-    w.walkCivil(d, [P3(-9, 6), P3(-30, 13)], 3); w.walkCivil(a, [P3(-4, 0)], 0.6);
+    w.walkCivil(d, [P3(-9, 3), P3(-30, 6)], 3); w.walkCivil(a, [P3(-4, 0)], 0.6);
     yield 9;
     const at = a.pos.clone();
     gone(c, d); gone(c, a);
@@ -726,6 +726,7 @@ function* attendance(c: Ctx): Gen {
   let warned = 0;
   yield () => {
     const f = bus.s / bus.length;
+    w.timeOfDay = Math.max(w.timeOfDay, 1.12 + 0.26 * f); // the sky goes grey behind the metro line
     if (!o2.progress || f - o2.progress > 0.01) c.update(o2, { progress: f, markers: [[bus.x, bus.y + 1, bus.z]] });
     const near = bus.blocks.find((q) => q > bus.s && q - bus.s < 8);
     if (near !== undefined && warned < 3 - bus.blocks.length) { warned++; c.shout('c5_block'); }
@@ -761,6 +762,7 @@ function* attendance(c: Ctx): Gen {
   c.finish(o2, 3000);
   c.regroup();
   w.timeOfDay = Math.max(w.timeOfDay, 1.42);
+  c.spawn(c.dayTo(1.54, 38)); // and the sun comes up while the register is read
   c.mood('finale');
   yield* c.cutscene('finale', register(c));
   w.events.emit('ending', { won: true, time: 0, rescued: w.shared.rescued.length, notes: w.shared.notes.length });
