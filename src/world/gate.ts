@@ -270,16 +270,16 @@ function lattices(kit: WorldKit): void {
 // =================================================================================================== leaves
 /**
  * Half a leaf of the main gate (2025 tour 0:09-0:14 shut, March 2026 walk 0:21 folded back): navy sheet steel in a grid of five rows
- * on castors. The real leaf is closed to the top; here the two upper rows are upright slats, so the people behind the gate can be seen.
+ * on castors. The real leaf is closed to the top; here the three upper rows are upright slats, so the people behind the gate can be seen.
  */
 function sheetLeaf(len: number, notes: number): THREE.BufferGeometry {
-  const g = new GeoBuffer({ color: true }), y0 = 0.12, rows = 5, dy = 0.452, h = y0 + rows * dy, n = 3, solid = 3, rail = col('#222a3a'), sheet = col('#2e384b');
+  const g = new GeoBuffer({ color: true }), y0 = 0.12, rows = 5, dy = 0.452, h = y0 + rows * dy, n = 3, solid = 2, rail = col('#222a3a'), sheet = col('#2e384b');
   for (let k = 0; k <= rows; k++) g.box(0, y0 + k * dy, 0, len, k % rows ? 0.045 : 0.08, 0.06, 0, rail);
   for (let i = 0; i <= n; i++) g.box(-len / 2 + 0.03 + ((len - 0.06) * i) / n, (y0 + h) / 2, 0, i % n ? 0.045 : 0.06, h - y0, 0.062, 0, rail);
   g.box(0, y0 + (solid * dy) / 2, 0, len - 0.06, solid * dy, 0.016, 0, sheet);
-  const bars = Math.round(len / 0.115); for (let i = 0; i < bars; i++) g.box(-len / 2 + ((i + 0.5) * len) / bars, y0 + ((solid + rows) / 2) * dy, 0, 0.026, (rows - solid) * dy, 0.03, 0, sheet);
+  const bars = Math.round(len / 0.15); for (let i = 0; i < bars; i++) g.box(-len / 2 + ((i + 0.5) * len) / bars, y0 + ((solid + rows) / 2) * dy, 0, 0.022, (rows - solid) * dy, 0.03, 0, sheet);
   for (let i = 0; i <= n; i++) g.box(-len / 2 + 0.1 + ((len - 0.2) * i) / n, 0.05, 0, 0.1, 0.1, 0.05, 0, col('#8d9296'));
-  if (notes) for (const [x, y] of [[-0.35, 1.28], [0.42, 1.12]]) for (const s of [-1, 1]) g.box(x, y, s * 0.014, 0.3, 0.21, 0.008, 0, col('#d9d7cf')); // notices
+  if (notes) for (const [x, y] of [[-0.35, 0.84], [0.42, 0.7]]) for (const s of [-1, 1]) g.box(x, y, s * 0.014, 0.3, 0.21, 0.008, 0, col('#d9d7cf')); // notices
   return g.toGeometry();
 }
 function barLeaf(len: number): THREE.BufferGeometry {
