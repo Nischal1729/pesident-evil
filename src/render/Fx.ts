@@ -870,10 +870,12 @@ export class Fx {
     return s;
   }
 
-  private flames(e: Emitter): number { return Math.max(2, Math.min([9, 14, 20, 26][this.tier], Math.round(e.r * e.r * 1.7 + 2))); }
+  private flameN = 0;
+  private flames(e: Emitter): number { return Math.max(3, Math.min([11, 18, 28, 36][this.tier], Math.round(e.r * e.r * 2.4 + 3))); }
 
   private flame(e: Emitter, first: boolean): void {
-    const a = rand(0, TAU), u = Math.sqrt(Math.random()), r = u * e.r * 0.86;
+    // golden-angle steps: the flames always cover the whole patch, never bunch up on one side
+    const i = ++this.flameN, a = i * 2.39996 + rand(-0.3, 0.3), u = Math.sqrt((i * 0.618034) % 1), r = u * e.r * 0.86;
     const h = (1.05 + 1.5 * (1 - u * 0.65)) * rand(0.75, 1.2) * Math.min(1.25, 0.55 + e.r * 0.25);
     const p = this.p.reset(); p.emissive = true;
     p.px = e.x + Math.cos(a) * r; p.py = e.y + 0.02 - h * 0.03; p.pz = e.z + Math.sin(a) * r;
@@ -901,7 +903,7 @@ export class Fx {
     p.px = e.x + rand(-0.6, 0.6); p.py = e.y + 1; p.pz = e.z + rand(-0.6, 0.6);
     // drag 0.5 with buoyancy tuned to a steady climb
     p.drag = 0.5; p.gravity = -v * 0.5; p.vy = v * 1.3; p.vx = rand(-0.5, 0.5); p.vz = rand(-0.5, 0.5);
-    p.life = life; p.size0 = Math.max(1.6, e.h * 0.05); p.size1 = s; p.rot = rand(0, TAU); p.spin = rand(-0.12, 0.12);
+    p.life = life; p.size0 = Math.max(2.2, e.h * 0.09); p.size1 = s; p.rot = rand(0, TAU); p.spin = rand(-0.12, 0.12);
     p.r = 0.13 * k; p.g = 0.125 * k; p.b = 0.12 * k; p.a = 0.85; p.sun = 1; p.tile = FLIP.SMOKE; p.fadeIn = 0.03; p.fadeOut = 0.35; p.delay = delay;
     this.vol.emit(p);
   }
@@ -1063,6 +1065,10 @@ export class Fx {
       s.uGnd.value.copy(this.hemi.groundColor).multiplyScalar(this.hemi.intensity / Math.PI);
     }
     if (fog) { _c.copy(fog.color).multiplyScalar(env); s.uSky.value.add(_c); _c.multiplyScalar(0.35); s.uGnd.value.add(_c); }
+    // the lamp posts are painted light, not THREE lights: let blood and dust near them catch a little of it
+    const lamp = 0.13 * (1 - Math.min(1, s.uSky.value.g / 0.4));
+    s.uSky.value.r += lamp; s.uSky.value.g += lamp * 0.88; s.uSky.value.b += lamp * 0.7;
+    s.uGnd.value.r += lamp * 0.6; s.uGnd.value.g += lamp * 0.52; s.uGnd.value.b += lamp * 0.42;
     const k = s.uSky.value, q = s.uSunCol.value;
     const amb = 0.3 * k.r + 0.6 * k.g + 0.1 * k.b, sl = 0.3 * q.r + 0.6 * q.g + 0.1 * q.b;
     this.day = Math.min(1, amb / 0.5);

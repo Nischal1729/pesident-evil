@@ -99,7 +99,8 @@ void main() {
     float f2 = ns(w * 1.35 - vec2(t * 0.17, t * 0.06)).g;
     float f = f1 * 0.55 + f2 * 0.55;
     float hot = smoothstep(0.52, 0.90, f) * m;
-    rgb = vec3(1.25, 0.36, 0.05) * hot + vec3(0.34, 0.045, 0.006) * smoothstep(0.36, 0.66, f) * m;   // a thin film: the flames standing on it do the talking
+    float dim = clamp(uSky.g * 1.6, 0.22, 0.75);
+    rgb = dim * vec3(1.25, 0.36, 0.05) * hot + dim * vec3(0.34, 0.045, 0.006) * smoothstep(0.36, 0.66, f) * m;   // a thin film: the flames standing on it do the talking
     a = m * 0.55 * (1.0 - hot);
     rgb += vec3(0.02, 0.017, 0.014) * uSky * a;
   } else if (vI.z < 2.5) {
