@@ -41,20 +41,20 @@ varying float vR;
 varying vec3 vW;
 #include <fog_pars_fragment>
 vec4 ns(vec2 p) { return texture2D(uNoise, p); }
-float bubbles(vec2 p, float t, out float rim) {
+/** Bubbles that swell and burst, one per cell at most: height of the dome (0 = none) and the lean of its skin. */
+float domes(vec2 p, float t, float few, out vec2 lean) {
   vec2 i = floor(p), f = fract(p);
-  float b = 0.0; rim = 0.0;
+  float best = 0.0; lean = vec2(0.0);
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 o = vec2(float(x), float(y));
-    vec4 h = ns((i + o + 0.5) / 64.0);
-    float ph = fract(t * (0.25 + 0.5 * h.a) + h.b * 7.0);
-    float r = 0.46 * smoothstep(0.0, 0.75, ph) * (0.35 + 0.65 * h.a);
-    float d = length(o + 0.2 + 0.6 * h.rg - f);
-    float on = step(ph, 0.93) * step(0.42, h.g);
-    b = max(b, on * smoothstep(r, r * 0.2, d));
-    rim = max(rim, on * smoothstep(0.075, 0.0, abs(d - r)) * step(0.05, r));
+    vec4 h = ns((i + o + 0.5) / 64.0), k = ns((i + o + 31.5) / 64.0);
+    float ph = fract(t * (0.12 + 0.3 * k.a) + h.b * 7.0);
+    float r = (0.10 + 0.36 * k.b * k.b) * smoothstep(0.0, 0.8, ph) * step(ph, 0.94) * step(few, h.a);
+    vec2 d = f - (o + 0.2 + 0.6 * vec2(h.b, k.a));
+    float q = r * r - dot(d, d);
+    if (q > 0.0 && q > best) { best = q; lean = d / r; }
   }
-  return b;
+  return sqrt(best);
 }
 void main() {
   float r = length(vP);
@@ -67,26 +67,33 @@ void main() {
     float e = ns(w * 0.16 + seed).r * 0.62 + ns(w * 0.45 - seed).g * 0.38;
     float grown = min(1.0, 0.35 + age * 1.6) * mix(0.72, 1.0, endFade);
     float d = grown - r + (e - 0.5) * 0.62;
-    float m = smoothstep(0.0, 0.035, d);
+    float m = smoothstep(0.0, 0.03, d);
     if (m <= 0.0) discard;
-    vec2 q = w * 0.55;
     float t = uTime;
-    float h1 = ns(q + vec2(t * 0.031, -t * 0.023)).r, h2 = ns(q * 2.1 - vec2(t * 0.043, t * 0.017)).g;
-    float h = h1 * 0.65 + h2 * 0.35;
-    float rim; float b = bubbles(w * 5.5, t, rim);
-    float hx = ns(q + vec2(t * 0.031 + 0.012, -t * 0.023)).r - h1, hy = ns(q + vec2(t * 0.031, -t * 0.023 + 0.012)).r - h1;
-    vec3 N = normalize(vec3(-hx * 5.0 + dFdx(b) * 0.0, 1.0, -hy * 5.0));
+    // thick, slowly turning: two currents fold a pale skin into the murk
+    vec2 warp = ns(w * 0.31 + vec2(t * 0.013, -t * 0.009)).rg - 0.5;
+    vec2 q = w * 0.62 + warp * 1.1 + seed;
+    float h1 = ns(q).r, h2 = ns(q * 2.7 + warp * 0.8 - vec2(t * 0.011, t * 0.007)).g;
+    float skin = smoothstep(0.30, 0.86, h1 * 0.6 + h2 * 0.4), vein = 1.0 - smoothstep(0.0, 0.07, abs(h2 - 0.5 + (h1 - 0.5) * 0.4));
+    float edge = 1.0 - smoothstep(0.0, 0.16, d);
+    vec2 l1, l2;
+    float b1 = domes(w * 2.6 + seed, t, 0.62, l1), b2 = domes(w * 9.0 - seed, t * 1.4, mix(0.72, 0.1, edge), l2); // a few fat ones, froth along the rim
+    float dome = max(step(0.001, b1), step(0.001, b2));
+    vec2 lean = b1 > 0.0 ? l1 : l2;
+    float hx = ns(q + vec2(0.02, 0.0)).r - h1, hy = ns(q + vec2(0.0, 0.02)).r - h1;
+    vec3 N = normalize(vec3(-hx * 1.3 + lean.x * 0.95 * dome, 1.0 - 0.45 * dome * dot(lean, lean), -hy * 1.3 + lean.y * 0.95 * dome));
     vec3 V = normalize(cameraPosition - vW);
     vec3 H = normalize(uSunW + V);
-    float spec = pow(max(dot(N, H), 0.0), 180.0) * 5.0 + pow(max(dot(N, H), 0.0), 24.0) * 0.12;
-    float fr = 0.03 + 0.5 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-    vec3 deep = vec3(0.045, 0.085, 0.004), light = vec3(0.34, 0.43, 0.035);
-    vec3 alb = mix(deep, light, smoothstep(0.30, 0.72, h) * 0.75 + b * 0.35);
-    float edge = 1.0 - smoothstep(0.0, 0.14, d);
-    alb = mix(alb, vec3(0.52, 0.56, 0.20), edge * 0.55 + rim * 0.6);
-    rgb = alb * (uSunCol * max(uSunW.y, 0.0) * 0.6 + uSky);
-    rgb += alb * vec3(0.55, 1.0, 0.25) * (0.16 + 0.4 * smoothstep(0.45, 0.75, h) + rim * 0.3);   // it glows a little by itself
-    rgb += uSunCol * spec + uSky * fr * 1.4;
+    float nh = max(dot(N, H), 0.0);
+    float spec = pow(nh, 220.0) * 4.0 + pow(nh, 30.0) * 0.10;
+    float fr = 0.03 + 0.6 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+    vec3 alb = mix(vec3(0.055, 0.062, 0.008), vec3(0.25, 0.27, 0.045), skin * 0.85);
+    alb = mix(alb, vec3(0.10, 0.055, 0.014), vein * 0.45 * (1.0 - skin));                  // brown threads
+    alb = mix(alb, vec3(0.44, 0.46, 0.20), edge * 0.4 + dome * (0.16 + 0.35 * dot(lean, lean))); // the film of a bubble is palest at its foot
+    rgb = alb * (uSunCol * max(dot(N, uSunW), 0.0) * 0.6 + uSky * (0.7 + 0.3 * N.y));
+    rgb += alb * vec3(0.62, 1.0, 0.22) * (0.10 + 0.24 * skin + 0.22 * edge + 0.10 * dome);  // a faint light of its own: it must be seen at night
+    float up = max(0.0, reflect(-V, N).y);
+    rgb += uSunCol * spec + mix(uGnd, uSky, smoothstep(0.0, 0.5, up)) * fr * 1.5;
     a = m * endFade * mix(0.97, 0.75, edge);
   } else if (vI.z < 1.5) {
     float grown = min(1.0, 0.35 + age * 1.6);
