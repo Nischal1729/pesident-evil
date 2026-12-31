@@ -14,7 +14,7 @@ import type { SignUVs } from './signs';
  * terracotta band over each head. In the middle of the east face the entrance: three dark granite steps into a recess
  * under a blue-grey slab, curtain glazing above it, and a narrower glazed bay on each side with boxed-out red louvres.
  */
-const G = G_BLOCK, B = G.base, FH = G.fh, TOP = B + 5 * FH, PAR = G.top, R = 0.34; // R = depth of the window recesses
+const G = G_BLOCK, B = G.base, FH = G.fh, N = G.floors, TOP = B + N * FH, PAR = G.top, R = 0.34; // R = depth of the window recesses
 const C = {
   terra: col('#905e58'), cream: col('#cfc6b6'), granite: col('#878f90'), blue: col('#a9bcd8'), ochre: col('#d8a24a'), louvre: col('#8c3b46'),
   louvreD: col('#5e2730'), coping: col('#d3b6a4'), white: col('#e6e0d2'), lobby: new THREE.Color(1.7, 1.68, 1.6), step: col('#4a2f30'), nosing: col('#c3c2bf'), dark: col('#1d1f21'), sheet: col('#8d9aa5'), under: col('#23282c'), rust: col('#a8602c'), steel: col('#6c7276'),
@@ -30,8 +30,8 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
   /** One window column: the recess, cream panels between the windows, a terracotta band over each head. */
   const column = (w: BayWall, a: number, b: number): void => {
     w.strip(a, b, zone[0], R, null);
-    for (let f = 0; f < 5; f++) {
-      const y = B + f * FH, head = y + 2.27, next = f < 4 ? y + FH + 1.05 : zone[0].y1;
+    for (let f = 0; f < N; f++) {
+      const y = B + f * FH, head = y + 2.27, next = f < N - 1 ? y + FH + 1.05 : zone[0].y1;
       if (f === 0) w.slab(a, b, -R, -R + 0.04, y, y + 1.05, C.cream, 'plaster');
       w.slab(a, b, -R, 0, head, head + 0.22, C.terra, 'plaster');
       w.slab(a, b, -R, -R + 0.04, head + 0.22, next, C.cream, 'plaster');
@@ -55,7 +55,7 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
   const mir = (r: [number, number]): [number, number] => [L - r[1], L - r[0]];
   face(east, e1, 0, GB[0]); face(east, e1.map(mir).reverse(), L - GB[0], L);
   for (const [a, b] of [[GB[1], EN[0]], [L - EN[0], L - GB[1]]]) { east.plain(a, b, 0, PAR); plinth(east, a, b); }
-  const TB = B + 5 * FH - 0.6; // top of the glazing
+  const TB = TOP - 0.6; // top of the glazing
   for (const [a, b] of [GB, mir(GB), EN]) { east.plain(a, b, TB, PAR); east.flat(a, b, 0, -0.3, TB, false); }
 
   // ---------------------------------------------------------------- glazed bays beside the entrance
@@ -87,7 +87,7 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
     // above: two lights side by side, the boxes stepping up from one to the other
     bar(m, 4.15, TB);
     for (let y = 5.25, i = 0; y < TB - 0.5; y += 1.2, i++) rail(i % 3 === 1 ? m : a, i % 3 === 2 ? m : b, y);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; 5.5 + i * 3.3 + 1.25 < TB; i++) {
       const y = 5.5 + i * 3.3, s = i % 2 === 0;
       const near: [number, number] = k ? [m, b - 0.02] : [a + 0.02, m], far: [number, number] = k ? [a + 0.02, m] : [m, b - 0.02]; // near the entrance first
       louvreBox(...near, y, y + 1.25);
@@ -134,7 +134,7 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
     glass(a, b, y0, TB);
     east.side(a, 0, -0.12, y0, TB, 1); east.side(b, 0, -0.12, y0, TB, -1);
     for (const u of [a + 0.05, b - 0.05]) bar(u, y0, TB, 0.12);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; y0 + i * S + 2.6 < TB; i++) {
       const y = y0 + i * S, t = Math.min(TB, y + S);
       for (const u of [x0, x1]) bar(u, y, t, 0.13, 0.02);
       rail(x0, x1, y + 0.07, 0.13, 0.02); rail(x0, x1, y + 2.35, 0.13, 0.02);
