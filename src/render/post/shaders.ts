@@ -528,7 +528,7 @@ vec3 rd( vec2 uv ) {
 }
 void main() {
   float z0, r0 = coc( vUv, z0 );
-  vec3 s = rd( vUv ); float w = 1.0, rs = r0;
+  vec3 s = rd( vUv ); float w = 1.0, fg = 0.0;
   float a = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
   for ( int i = 1; i < 44; i++ ) {
     float r = sqrt( float( i ) / 43.0 ) * uDof.z, t = a + float( i ) * 2.399963, z;
@@ -536,16 +536,21 @@ void main() {
     float c = coc( uv, z );
     if ( z > z0 ) c = min( c, r0 * 2.0 ); // what is behind does not spill over what is in focus
     float k = smoothstep( r - 0.0012, r + 0.0012, c );
-    s += mix( s / w, rd( uv ), k ); w += 1.0; rs = max( rs, k * c );
+    s += mix( s / w, rd( uv ), k ); w += 1.0; fg += z < z0 - 0.05 ? k : 0.0;
   }
-  o = vec4( s / w, rs );
+  o = vec4( s / w, max( r0, uDof.z * min( fg / 43.0 * 1.6, 1.0 ) ) ); // how much blurred foreground lies over this pixel, not just whether any does
 }`;
 export const DOF_MIX_FRAG = /* glsl */ `
 uniform sampler2D tSrc; uniform sampler2D tBlur; uniform vec2 uPx;
 in vec2 vUv; out vec4 o;
 void main() {
   vec4 c = textureLod( tSrc, vUv, 0.0 );
-  vec4 b = 0.25 * ( textureLod( tBlur, vUv + uPx, 0.0 ) + textureLod( tBlur, vUv - uPx, 0.0 ) + textureLod( tBlur, vUv + vec2( uPx.x, -uPx.y ), 0.0 ) + textureLod( tBlur, vUv + vec2( -uPx.x, uPx.y ), 0.0 ) );
+  // a 3×3 tent (bilinear taps between the texels) takes out the pattern of the sample rotation
+  vec4 b = 0.25 * textureLod( tBlur, vUv, 0.0 );
+  for ( int i = 0; i < 4; i++ ) {
+    vec2 k = vec2( i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0 ) * uPx;
+    b += 0.0625 * textureLod( tBlur, vUv + k * 3.0, 0.0 ) + 0.125 * textureLod( tBlur, vUv + ( i < 2 ? vec2( k.x, 0.0 ) : vec2( 0.0, k.y ) ) * 2.4, 0.0 );
+  }
   vec3 e = b.rgb;
   #ifdef ENCODED
     e /= 1.0 + max( e.r, max( e.g, e.b ) ); e = vec3( dot( e, vec3( 0.25, 0.5, 0.25 ) ), 0.5 * ( e.r - e.b ), dot( e, vec3( -0.25, 0.5, -0.25 ) ) );
@@ -558,7 +563,7 @@ void main() {
  * look, split toning, damage feedback, vignette, grain. Output is display-encoded.
  */
 export const FINAL_FRAG = /* glsl */ `
-uniform sampler2D tSrc; uniform sampler2D tBloom; uniform sampler2D tDirt; uniform sampler2D tOutline;
+uniform sampler2D tSrc; uniform sampler2D tBloom; uniform sampler2D tDirt;
 uniform vec2 uPx; uniform float uAspect; uniform float uTime;
 uniform vec4 uLens;   // bloom, dirt, sharpen, chroma
 uniform vec4 uFeel;   // hit, low health, vignette, grain
@@ -611,13 +616,6 @@ void main() {
   #ifdef BLOOM
     vec3 b = textureLod( tBloom, vUv, 0.0 ).rgb;
     c += b * uLens.x * ( 1.0 + uLens.y * textureLod( tDirt, vUv, 0.0 ).r );
-  #endif
-  #ifdef OUTLINE
-    { vec2 k = uPx * 1.5;
-      float m = textureLod( tOutline, vUv, 0.0 ).r;
-      float e = abs( textureLod( tOutline, vUv + vec2( k.x, 0.0 ), 0.0 ).r - m ) + abs( textureLod( tOutline, vUv - vec2( k.x, 0.0 ), 0.0 ).r - m )
-        + abs( textureLod( tOutline, vUv + vec2( 0.0, k.y ), 0.0 ).r - m ) + abs( textureLod( tOutline, vUv - vec2( 0.0, k.y ), 0.0 ).r - m );
-      c = mix( c, vec3( 1.6, 0.42, 0.18 ), clamp( e, 0.0, 1.0 ) * 0.85 ); }
   #endif
   float vig = 1.0 - uFeel.z * smoothstep( 0.18, 1.0, r2 );
   // the eye adapts under a roof: how much sky does the camera see?

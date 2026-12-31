@@ -3,12 +3,14 @@ import { GeoBuffer } from './buildings';
 import { rng } from './geom';
 import { col, type WorldKit } from './kit';
 import { cycad, hangingPlants, sapling } from './landscape';
-import { BUILDINGS, GATES, MAIN_GATE_PORTAL, PLAYER_SPAWN, type V2 } from './layout';
+import { BUILDINGS, ENTRY_CONES, ENTRY_POST, FORECOURT_STRIP, GATES, MAIN_GATE_PORTAL, ORR_NORMAL, orrPoint, PLAYER_SPAWN, type V2 } from './layout';
 import { INNER_H, INNER_W, MURAL_H, MURAL_W, muralTexture } from './murals';
 import { collideWallWith, wallWith, windowIn, type Opening } from './openings';
 import type { SignUVs } from './signs';
 
-export interface GateVisual { panels: THREE.Object3D[]; prismIds: number[]; closedPos: THREE.Vector3[]; openOffset: THREE.Vector3; openOffsets?: THREE.Vector3[] }
+export interface GateVisual { panels: THREE.Object3D[]; prismIds: number[]; closedPos: THREE.Vector3[]; openOffset: THREE.Vector3; openOffsets?: THREE.Vector3[];
+  /** Puts panel i where it stands at `cur` (0 = shut, 1 = open); without it the leaves are knocked flat. */
+  pose?: (panel: THREE.Object3D, i: number, cur: number, base: THREE.Quaternion, shut: THREE.Vector3) => void }
 
 /**
  * Main gate as it stands in the 2026 videos (sources in layout.ts MAIN_GATE_PORTAL). From the mural building northwards:
@@ -29,7 +31,8 @@ export function buildGate(kit: WorldKit, signs: SignUVs, gates: Map<string, Gate
   planter(kit);
   lowBuilding(kit, signs);
   forecourtWalk(kit);
-  booms(kit);
+  booms(kit, signs);
+  lattices(kit);
   leaves(kit, gates);
 }
 
@@ -59,10 +62,12 @@ function portal(kit: WorldKit, signs: SignUVs): void {
   kit.signQuad(signs.gateKannada, e, ys, S.z0 - 2.35, 4.4, 0.55, 1, 0);
   kit.signQuad(signs.gatePesu, e, ys, zN + 1.25, 1.5, 0.375, 1, 0);
   kit.signQuad(signs.gatePesu, w, ys, S.z0 - 1.3, 1.9, 0.475, -1, 0);
-  // screen on a steel truss between the leg and the opening, half way back under the beam; it still shows the last event
+  // LED screen on a steel truss between the leg and the opening, half way back under the beam: dark (March 2026 walk)
   const sx = 166.2, z0 = zN + leg + 0.05, z1 = -140.1, y0 = P.low.h + 0.25, y1 = under - 0.05;
   bx(kit, 'dark', sx - 0.1, y0, z0, sx + 0.1, y1, z1 - 0.32, BLACK);
-  kit.signQuad(signs.gateBanner, sx + 0.12, (y0 + y1) / 2, (z0 + z1 - 0.32) / 2, z1 - 0.32 - z0 - 0.1, y1 - y0 - 0.1, 1, 0, false);
+  { const za = z0 + 0.06, zb = z1 - 0.38, ya = y0 + 0.05, yb = y1 - 0.05, nz = 6, ny = 6, seam = col('#15181b'); // cabinets of the screen, hair-line seams between them
+    for (let i = 0; i < nz; i++) for (let k = 0; k < ny; k++) { const dz = (zb - za) / nz, dy = (yb - ya) / ny; bx(kit, 'dark', sx + 0.1, ya + k * dy + 0.006, za + i * dz + 0.006, sx + 0.125, ya + (k + 1) * dy - 0.006, za + (i + 1) * dz - 0.006, col('#2b3036').multiplyScalar(0.94 + ((i * 7 + k * 5) % 4) * 0.04)); }
+    bx(kit, 'dark', sx + 0.095, ya, za, sx + 0.102, yb, zb, seam); }
   const b = kit.buf('metal', sx, z1);
   for (const [dx, dz] of [[-0.22, 0], [0.22, 0], [-0.22, -0.3], [0.22, -0.3]] as V2[]) b.box(sx + dx, (P.low.h + under) / 2, z1 + dz, 0.06, under - P.low.h, 0.06, 0, BLACK);
   for (let k = 0; k < 9; k++) { const y = P.low.h + 0.15 + k * 0.46; for (const s of [-0.22, 0.22]) { b.beam([sx + s, y, z1], [sx + s, y + 0.46, z1 - 0.3], 0.035, 0.035, BLACK); b.box(sx + s, y, z1 - 0.15, 0.035, 0.035, 0.3, 0, BLACK); } b.box(sx, y, z1, 0.44, 0.035, 0.035, 0, BLACK); }
@@ -205,39 +210,76 @@ function lowBuilding(kit: WorldKit, signs: SignUVs): void {
 // =================================================================================================== forecourt
 /** Pale granite footway along the relief mural (big slabs with open joints, then one smooth run to the door), stone kerb. */
 function forecourtWalk(kit: WorldKit): void {
-  const r = rng(52), kerbZ = (x: number) => -123.95 - Math.max(0, x - 170) * 0.03, x0 = P.pillar.boxX, dark = col('#3b3a37');
-  kit.buf('granite', 178, -122).flatPoly([[x0, kerbZ(x0)], [x0, -120.6], [200, -121.2], [200, kerbZ(200)]], 0.075, dark, 1);
+  const r = rng(52), wall = (x: number) => -120.6 - Math.max(0, x - 184) * 0.0375, kerbZ = (x: number) => Math.min(wall(x) - 0.05, Math.max(-123.95 - Math.max(0, x - 170) * 0.03, -123.0 + (x - 200) * 0.24)), x0 = P.pillar.boxX, dark = col('#3b3a37');
+  kit.buf('granite', 178, -122).flatPoly([[x0, kerbZ(x0)], [x0, -120.6], [184, -120.6], [205, wall(205)], [205, kerbZ(205)], [200, kerbZ(200)], [196.5, kerbZ(196.5)]], 0.075, dark, 1);
   bx(kit, 'granite', x0, 0.05, -123.9, 175.4, 0.1, -120.62, col('#bdbab1')); for (const x of [171.6, 173.5]) bx(kit, 'dark', x - 0.008, 0.1, -123.9, x + 0.008, 0.102, -120.62, col('#77746c'));
-  for (let x = 175.55; x < 199; x += 0.86) { const c = col('#bdbab1').multiplyScalar(0.92 + r() * 0.12), z1 = -120.75 - Math.max(0, x - 184) * 0.0375 - r() * 0.12; bx(kit, 'granite', x, 0.05, kerbZ(x) + 0.12, x + 0.72, 0.1, z1, c); }
-  for (let x = x0; x < 199.5; x += 1.02) kit.segBox('granite', [x, kerbZ(x)], [Math.min(200, x + 1.0), kerbZ(x + 1)], 0, 0.17, 0.2, col('#a9a69e').multiplyScalar(0.93 + r() * 0.12));
+  for (let x = 175.55; x < 204; x += 0.86) { const c = col('#bdbab1').multiplyScalar(0.92 + r() * 0.12), z1 = -120.75 - Math.max(0, x - 184) * 0.0375 - r() * 0.12; bx(kit, 'granite', x, 0.05, kerbZ(x) + 0.12, x + 0.72, 0.1, z1, c); }
+  for (let x = x0; x < 204.5; x += 1.02) kit.segBox('granite', [x, kerbZ(x)], [Math.min(205, x + 1.0), kerbZ(Math.min(205, x + 1))], 0, 0.17, 0.2, col('#a9a69e').multiplyScalar(0.93 + r() * 0.12));
   // interlocking-paver strip between the forecourt and the service road
-  kit.buf('granite', 194, -133).flatPoly([[186.6, -139.6], [203.4, -128.2], [204.6, -130.0], [187.8, -141.4]], 0.07, col('#a8a69f'), 1);
+  { const [a, e] = FORECOURT_STRIP, L = Math.hypot(e[0] - a[0], e[1] - a[1]), d: V2 = [(e[0] - a[0]) / L, (e[1] - a[1]) / L], w = 0.72, b = kit.buf('granite', 194, -131);
+    const q = (s: number, o: number): V2 => [a[0] + d[0] * s - d[1] * o, a[1] + d[1] * s + d[0] * o];
+    b.flatPoly([q(-0.1, -w - 0.06), q(L, -w - 0.06), q(L, w + 0.06), q(-0.1, w + 0.06)], 0.066, dark, 1);
+    for (let s = 0; s < L - 0.5; s += 1.22) b.flatPoly([q(s, -w), q(s + 1.19, -w), q(s + 1.19, w), q(s, w)], 0.072, col('#b1aea5').multiplyScalar(0.88 + r() * 0.16), 1); }
+  // beyond the painting the wall swings back along the service road to the first lane (satellite 2026), plain and lower
+  { const pts: V2[] = [[212.7, -121.55], [215.0, -120.9], [216.9, -119.2], [219.6, -117.0]]; for (let i = 1; i < pts.length; i++) { kit.segBox('concrete', pts[i - 1], pts[i], 0, 3.1, 0.24, col('#c9c5ba')); kit.segBox('concrete', pts[i - 1], pts[i], 3.1, 3.2, 0.34, col('#dedbd2')); kit.collision.addSegment(pts[i - 1], pts[i], 0.24, 3.2, 'concrete', 'wall'); } }
+  // twin-arm street lamp on the verge across the service road (satellite 2026)
+  { const [x, z] = orrPoint(121, -16.2), n = ORR_NORMAL; kit.buf('metal', x, z).cylinder(x, 0, z, 0.11, 9.6, 8, col('#8b9094'), false); for (const s of [-1, 1]) { kit.buf('metal', x, z).beam([x, 9.4, z], [x + n[0] * s * 1.9, 9.95, z + n[1] * s * 1.9], 0.07, 0.07, col('#8b9094')); kit.box('metal', x + n[0] * s * 2.2, 9.98, z + n[1] * s * 2.2, 0.75, 0.09, 0.26, Math.atan2(-n[1], n[0]), col('#6d7277')); } kit.collision.addCircle(x, z, 0.14, 9, 'metal', 'prop'); }
   // steel channel the leaves run on, stop post in the middle
   bx(kit, 'metal', P.x - 0.07, 0.055, P.opening.z0, P.x + 0.07, 0.075, P.opening.z1, col('#5c6064'));
 }
 
-/** Two red and white barrier arms standing raised at the kerbs inside the gate (never lowered in any 2026 picture). */
-function booms(kit: WorldKit): void {
-  const red = col('#b8281e'), white = col('#eceae4');
-  for (const [x, z, h] of [[159.6, -123.55, 4.6], [150.6, -137.1, 4.8]]) {
+/**
+ * Where the entry road starts (March 2026 walk 0:28-0:30): red and white barrier arms standing raised at both kerbs, the blue
+ * speed board on its own post beside the south one, two rubber strips, and on the divider line the post with three signs that the
+ * row of cones starts from (cones: dressing/outside.ts). All of it keeps 2 m off the last bus.
+ */
+function booms(kit: WorldKit, signs: SignUVs): void {
+  const red = col('#b8281e'), white = col('#eceae4'), pole = col('#5b6268');
+  for (const [x, z, h] of [[150.4, -124.35, 4.6], [150.6, -137.1, 4.8]]) {
     kit.box('paint', x, 0.5, z, 0.32, 1.0, 0.28, 0, red); kit.box('dark', x, 1.02, z, 0.36, 0.06, 0.32, 0, BLACK);
     for (let k = 0; k < 7; k++) kit.box('paint', x + 0.05 + k * 0.012, 0.95 + ((k + 0.5) * h) / 7, z, 0.07, h / 7, 0.09, 0, k % 2 ? white : red);
     kit.collision.addCircle(x, z, 0.2, 1.1, 'metal', 'prop');
   }
+  { const [x, z] = [151.3, -123.95]; kit.box('metal', x, 1.55, z, 0.08, 3.1, 0.08, 0, pole); kit.box('metal', x + 0.05, 2.62, z, 0.03, 0.84, 1.64, 0, pole); kit.signQuad(signs.roadSigns[3], x + 0.07, 2.62, z, 1.6, 0.8, 1, 0, false); kit.collision.addCircle(x, z, 0.08, 3, 'metal', 'prop'); }
+  { const [x, z] = ENTRY_POST; kit.box('dark', x, 0.07, z, 0.7, 0.14, 0.7, 0, col('#2b2d30')); kit.box('metal', x, 1.35, z, 0.07, 2.6, 0.07, 0, pole);
+    for (const [k, y, s] of [[0, 2.72, 0.82], [1, 2.02, 0.68], [2, 1.32, 0.68]]) { kit.signQuad(signs.roadSigns[k], x + 0.05, y, z, s, s, 1, 0); kit.box('metal', x + 0.035, y, z, 0.012, 0.12, s * 0.5, 0, pole); }
+    kit.collision.addCircle(x, z, 0.2, 2.8, 'metal', 'prop'); }
+  { const pts = [ENTRY_POST, ...ENTRY_CONES.slice(0, 8)], b = kit.buf('paint', 142, -132); // plastic chain, red and white by turns, sagging
+    for (let i = 1; i < pts.length; i++) { const [p, q] = [pts[i - 1], pts[i]], at = (f: number): [number, number, number] => [p[0] + (q[0] - p[0]) * f, 0.74 - Math.sin(f * Math.PI) * 0.17, p[1] + (q[1] - p[1]) * f]; for (let k = 0; k < 8; k++) b.beam(at(k / 8), at((k + 1) / 8), 0.026, 0.026, k % 2 ? white : red); } }
+  for (const x of [148.9, 145.6]) for (let z = -136.6; z < -125.4; z += 0.5) kit.box('dark', x, 0.085, z + 0.25, 0.34, 0.035, 0.47, 0, col(Math.round((z + 136.6) * 2) % 2 ? '#2a2a29' : '#4b4534'));
+}
+
+/** Folding lattice barriers in orange and maroon: drawn out in a line on the paver strip between the forecourt and the service road (March 2026 walk 0:20), two packed ones by the planter. */
+function lattices(kit: WorldKit): void {
+  const orange = col('#d08a1e'), maroon = col('#8c2f2a'), foot = (a: V2, dir: V2) => {
+    const b = kit.buf('paint', a[0], a[1]), n: V2 = [-dir[1], dir[0]];
+    b.box(a[0], 0.62, a[1], 0.09, 0.98, 0.09, 0, orange); b.cylinder(a[0], 1.1, a[1], 0.085, 0.09, 8, orange);
+    for (const s of [-1, 1]) { const e: V2 = [a[0] + n[0] * s * 0.34, a[1] + n[1] * s * 0.34]; b.beam([a[0], 0.3, a[1]], [e[0], 0.09, e[1]], 0.06, 0.05, orange); b.box(e[0], 0.05, e[1], 0.08, 0.1, 0.08, 0, col('#2a2a29')); }
+  };
+  const drawn = (a: V2, e: V2) => {
+    const L = Math.hypot(e[0] - a[0], e[1] - a[1]), d: V2 = [(e[0] - a[0]) / L, (e[1] - a[1]) / L], n = Math.round(L / 0.29), b = kit.buf('paint', a[0], a[1]);
+    foot(a, d); foot(e, d);
+    for (let i = 0; i < n; i++) for (const up of [0, 1]) { const p = (f: number): V2 => [a[0] + d[0] * L * f, a[1] + d[1] * L * f], q0 = p(i / n), q1 = p((i + 1) / n), o = up ? 0.018 : -0.018; b.beam([q0[0] - d[1] * o, up ? 0.26 : 0.98, q0[1] + d[0] * o], [q1[0] - d[1] * o, up ? 0.98 : 0.26, q1[1] + d[0] * o], 0.036, 0.016, (i + up) % 3 ? maroon : orange); }
+    kit.collision.addSegment(a, e, 0.08, 1.05, 'metal', 'prop');
+  };
+  { const [a, e] = FORECOURT_STRIP, L = Math.hypot(e[0] - a[0], e[1] - a[1]), at = (s: number, o = 0): V2 => [a[0] + ((e[0] - a[0]) * s - (e[1] - a[1]) * o) / L, a[1] + ((e[1] - a[1]) * s + (e[0] - a[0]) * o) / L];
+    for (const [s0, s1, o] of [[1.4, 5.0, 0], [6.7, 10.3, 0], [12.0, 15.4, -0.7]]) drawn(at(s0), at(s1, o)); }
+  for (const [x, z] of [[171.9, -133.25], [180.6, -136.6]] as V2[]) { for (let k = 0; k < 5; k++) foot([x + k * 0.15, z - k * 0.07], [0.9, -0.43]); kit.collision.addSegment([x, z], [x + 0.62, z - 0.29], 0.5, 1.05, 'metal', 'prop'); }
 }
 
 // =================================================================================================== leaves
-/** Sheet-steel leaf of the main gate: framed panels to chest height, upright bars above them (the firing line). */
-function sheetLeaf(len: number): THREE.BufferGeometry {
-  const g = new GeoBuffer({ color: true }), h = 2.38, mid = 1.3, n = Math.round(len / 0.82), hub = col('#a7abae');
-  for (const [y, t] of [[0.17, 0.1], [0.74, 0.05], [mid, 0.08], [h - 0.05, 0.1]]) g.box(0, y, 0, len, t, 0.07, 0, STEEL);
-  for (let i = 0; i <= n; i++) g.box(-len / 2 + 0.04 + ((len - 0.08) * i) / n, h / 2 + 0.06, 0, i % n ? 0.05 : 0.08, h - 0.12, 0.07, 0, STEEL);
-  g.box(0, (0.2 + mid) / 2, 0, len - 0.06, mid - 0.2, 0.018, 0, SHEET);
-  const bars = Math.round(len / 0.135);
-  for (let i = 0; i < bars; i++) g.box(-len / 2 + ((i + 0.5) * len) / bars, (mid + h) / 2, 0, 0.02, h - mid, 0.02, 0, STEEL);
-  for (let i = 0; i <= n; i += 2) g.box(-len / 2 + 0.16 + ((len - 0.32) * i) / n, 0.08, 0, 0.16, 0.1, 0.05, 0, hub);
-  g.box(len / 2 - 0.2, 1.36, 0.05, 0.05, 0.22, 0.06, 0, hub);
-  for (const [x, y] of [[-len * 0.18, 1.05], [len * 0.32, 0.98]]) for (const s of [-1, 1]) g.box(x, y, s * 0.016, 0.3, 0.21, 0.008, 0, col('#d9d7cf')); // notices
+/**
+ * Half a leaf of the main gate (2025 tour 0:09-0:14 shut, March 2026 walk 0:21 folded back): navy sheet steel in a grid of five rows
+ * on castors. The real leaf is closed to the top; here the three upper rows are upright slats, so the people behind the gate can be seen.
+ */
+function sheetLeaf(len: number, notes: number): THREE.BufferGeometry {
+  const g = new GeoBuffer({ color: true }), y0 = 0.12, rows = 5, dy = 0.452, h = y0 + rows * dy, n = 3, solid = 2, rail = col('#222a3a'), sheet = col('#2e384b');
+  for (let k = 0; k <= rows; k++) g.box(0, y0 + k * dy, 0, len, k % rows ? 0.045 : 0.08, 0.06, 0, rail);
+  for (let i = 0; i <= n; i++) g.box(-len / 2 + 0.03 + ((len - 0.06) * i) / n, (y0 + h) / 2, 0, i % n ? 0.045 : 0.06, h - y0, 0.062, 0, rail);
+  g.box(0, y0 + (solid * dy) / 2, 0, len - 0.06, solid * dy, 0.016, 0, sheet);
+  const bars = Math.round(len / 0.15); for (let i = 0; i < bars; i++) g.box(-len / 2 + ((i + 0.5) * len) / bars, y0 + ((solid + rows) / 2) * dy, 0, 0.022, (rows - solid) * dy, 0.03, 0, sheet);
+  for (let i = 0; i <= n; i++) g.box(-len / 2 + 0.1 + ((len - 0.2) * i) / n, 0.05, 0, 0.1, 0.1, 0.05, 0, col('#8d9296'));
+  if (notes) for (const [x, y] of [[-0.35, 0.84], [0.42, 0.7]]) for (const s of [-1, 1]) g.box(x, y, s * 0.014, 0.3, 0.21, 0.008, 0, col('#d9d7cf')); // notices
   return g.toGeometry();
 }
 function barLeaf(len: number): THREE.BufferGeometry {
@@ -249,6 +291,17 @@ function barLeaf(len: number): THREE.BufferGeometry {
   return pg.toGeometry();
 }
 
+/** Leaves fold in the middle, outwards, and end as a flat pack against the side walls of the portal: nothing stands in the open way. */
+function foldLeaves(ux: number, uz: number, ox: number, oz: number, w: number): NonNullable<GateVisual['pose']> {
+  const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), side = Math.sign(uz * ox - ux * oz) || 1;
+  return (panel, i, cur, base, shut) => {
+    const s = i < 2 ? 1 : -1, inner = i === 1 || i === 2, t = cur * (Math.PI / 2 - 0.02), c = Math.cos(t), n = Math.sin(t) * (w / 2);
+    const jamb = inner ? -w * 1.5 : -w / 2, along = (inner ? 1.5 : 0.5) * w * c + cur * (inner ? 0.17 : 0.07);
+    panel.position.set(shut.x + ux * s * (jamb + along) + ox * n, shut.y, shut.z + uz * s * (jamb + along) + oz * n);
+    panel.quaternion.copy(base).premultiply(q.setFromAxisAngle(up, side * s * (inner ? -t : t)));
+  };
+}
+
 function leaves(kit: WorldKit, gates: Map<string, GateVisual>): void {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.4, roughness: 0.5 });
   for (const gate of GATES) {
@@ -258,15 +311,18 @@ function leaves(kit: WorldKit, gates: Map<string, GateVisual>): void {
     const flip = (PLAYER_SPAWN[0] - gate.a[0]) * -uz + (PLAYER_SPAWN[1] - gate.a[1]) * ux > 0 ? -1 : 1, outX = -uz * flip, outZ = ux * flip;
     ([[0, len / 2], [len / 2, len]] as V2[]).forEach(([t0, t1], k) => {
       const l = t1 - t0, tm = (t0 + t1) / 2;
-      const mesh = new THREE.Mesh(gate.id === 'main' ? sheetLeaf(l - 0.05) : barLeaf(l - 0.05), mat);
-      const pos = new THREE.Vector3(gate.a[0] + ux * tm, 0, gate.a[1] + uz * tm);
-      mesh.position.copy(pos);
-      mesh.rotation.y = rot;
-      mesh.castShadow = true; mesh.receiveShadow = true;
-      mesh.name = `gate:${gate.id}:${k}`;
-      kit.group.add(mesh);
-      panels.push(mesh);
-      closedPos.push(pos.clone());
+      // the main gate's leaves are two hinged halves each (order: a's outer, a's inner, b's inner, b's outer)
+      for (const c of gate.id === 'main' ? [tm - l / 4, tm + l / 4] : [tm]) {
+        const w = gate.id === 'main' ? l / 2 : l, mesh = new THREE.Mesh(gate.id === 'main' ? sheetLeaf(w - 0.03, panels.length % 3) : barLeaf(w - 0.05), mat);
+        const pos = new THREE.Vector3(gate.a[0] + ux * c, 0, gate.a[1] + uz * c);
+        mesh.position.copy(pos);
+        mesh.rotation.y = rot;
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        mesh.name = `gate:${gate.id}:${panels.length}`;
+        kit.group.add(mesh);
+        panels.push(mesh);
+        closedPos.push(pos.clone());
+      }
       const id = kit.collision.addSegment([gate.a[0] + ux * t0, gate.a[1] + uz * t0], [gate.a[0] + ux * t1, gate.a[1] + uz * t1], 0.5, 2.4, 'metal', `gate:${gate.id}`);
       kit.collision.setLip(id, outX, outZ);
       prismIds.push(id);
@@ -274,7 +330,7 @@ function leaves(kit: WorldKit, gates: Map<string, GateVisual>): void {
       const s = k === 0 ? -1 : 1;
       openOffsets.push(new THREE.Vector3(ux * s * l, 0, uz * s * l));
     });
-    gates.set(gate.id, { panels, prismIds, closedPos, openOffset: new THREE.Vector3(ux, 0, uz), openOffsets });
+    gates.set(gate.id, { panels, prismIds, closedPos, openOffset: new THREE.Vector3(ux, 0, uz), openOffsets, pose: gate.id === 'main' ? foldLeaves(ux, uz, outX, outZ, len / 4) : undefined });
   }
 }
 
@@ -309,16 +365,16 @@ export function buildMurals(kit: WorldKit): void {
     const [g, h] = off(0.045); kit.segBox('glass', g, h, y0, y1, 0.01, col('#222c33'));
     const [m0, m1] = off(0.07); const c: V2 = [(m0[0] + m1[0]) / 2, (m0[1] + m1[1]) / 2]; kit.box('metal', c[0], (y0 + y1) / 2, c[1], 0.06, y1 - y0, 0.06, Math.atan2(-uz, ux), dk);
   };
-  for (const x of [171.55, 173.35, 175.15, 176.95]) win([x + 0.6, zAt(x)], [x - 0.6, zAt(x)], 4.75, 6.15, 0, -1);
-  for (const x of [172.0, 174.7]) win([x + 0.62, zAt(x)], [x - 0.62, zAt(x)], 0.95, 2.2, 0, -1);
+  for (const d of [0.78, 2.9, 4.85, 6.8]) win([xg + d + 0.56, zAt(xg + d)], [xg + d - 0.56, zAt(xg + d)], 4.0, 5.0, 0, -1);
+  for (const d of [2.9, 4.85, 6.8]) win([xg + d + 0.56, zAt(xg + d)], [xg + d - 0.56, zAt(xg + d)], 0.5, 1.5, 0, -1);
   for (const z of [-118.45, -113.95]) for (const y of [3.75, 8.35]) win([156.17, z - 0.95], [156.17, z + 0.95], y, y + 1.3, -1, 0);
   // relief cubes: scattered boxes in the wall's own colour, thicker towards the far end
   const r = rng(1020), fm = (d: number) => xg + d;
-  for (let i = 0; i < 54; i++) {
-    const s = 0.2 + r() * 0.2, x = fm(10.9 + r() * 8.2), y = 0.35 + r() * (x > fm(14) ? 3.3 : 2.7);
+  for (let i = 0; i < 46; i++) {
+    const s = 0.17 + r() * 0.17, x = fm(11.6 + r() * 8.8), y = 0.35 + r() * 1.7;
     kit.box('white', x, y, zAt(x) - s / 2 + 0.02, s * (0.9 + r() * 0.7), s, s * 1.15, (r() - 0.5) * 0.7, col('#c69a80').multiplyScalar(0.82 + r() * 0.26), 0.5);
   }
   // steel bird cut-outs on stalks beside the upper windows
   const mb = kit.buf('metal', 175, -121);
-  for (let i = 0; i < 7; i++) { const x = 171 + r() * 8, y = 6.6 + r() * 1.4, z = zAt(x); mb.beam([x, y - 0.5, z], [x, y, z - 0.32], 0.025, 0.025, dk); for (const s of [-1, 1]) mb.beam([x, y, z - 0.32], [x + s * 0.34, y + 0.2, z - 0.4], 0.09, 0.015, dk); }
+  for (let i = 0; i < 7; i++) { const x = fm(1.9 + r() * 5.2), y = 5.35 + r() * 0.5, z = zAt(x); mb.beam([x, y - 0.5, z], [x, y, z - 0.32], 0.025, 0.025, dk); for (const s of [-1, 1]) mb.beam([x, y, z - 0.32], [x + s * 0.34, y + 0.2, z - 0.4], 0.09, 0.015, dk); }
 }

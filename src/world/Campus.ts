@@ -27,6 +27,7 @@ import type { ShellCtx } from './bayfacade';
 import { BACK_HOUSES, buildBackGate } from './backGate';
 import { buildHostel } from './hostel';
 import { buildSouthBlocks } from './southBlocks';
+import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
 import { buildGBlock } from './gblock';
 import { buildSouthHall } from './gjb/southhall';
@@ -245,7 +246,7 @@ export class CampusBuilder {
     // gate apron outside: from the opening between the gate house and the guard room, along the mural walkway's kerb,
     // out to the ORR service road (the curved planter and the low gate building stand on its north part, gate.ts)
     const aprons: V2[][] = [
-      [[GX, -133.6], [GX, -123.95], [170, -123.95], [186, -124.4], [200, -125.4], [206, -131.2], [192, -138.8], [184, -142.4], [178.2, -139], [170, -133.6]],
+      [[GX, -133.6], [GX, -123.95], [170, -123.95], [186, -124.4], [196.5, -124.7], [205, -121.85], [212.7, -121.72], [216.2, -119.6], [216.2, -128.6], [196, -139.2], [184, -145.5], [181.5, -141.5], [178.2, -139], [170, -133.6]],
     ];
     for (const ap of aprons) { asphalt.get('road', ap[0][0], ap[0][1]).flatPoly(ap, 0.061, undefined, 6); strips.push(ap); this.roadPolys.push(ap); }
     // kerbs: alternating black & white 0.5 m blocks (textured strip), broken where another road crosses
@@ -356,7 +357,7 @@ export class CampusBuilder {
     // green construction mesh barriers along the service road (Namma Metro works)
     const green = col('#2f8a4a'), steel = col('#777777');
     for (let t = -150; t < 260; t += 3) {
-      if (r() < 0.12) continue;
+      if (r() < 0.12 || (t > 52 && t < 178)) continue; // none by the main gate any more (March 2026 walk 0:20-0:27)
       const p = orrPoint(t, ORR.serviceOffset + ORR.serviceWidth / 2 + 1.2);
       metro.box('dark', p[0], 1.0, p[1], 2.8, 1.8, 0.04, rot, green, 0.5);
       metro.box('metal', p[0], 0.95, p[1], 0.06, 1.9, 0.06, rot, steel, 0.5);
@@ -415,9 +416,8 @@ export class CampusBuilder {
       const floorYs = (n: number) => Array.from({ length: Math.max(0, n) }, (_, f) => base + (f + 1) * floorH);
       if (b.style === 'hostel') addLedgesAt(b.poly, floorYs(b.floors - 1), 0.45, 0.22, ledge, FACADE_STYLES.hostel.band, 2, exposed);
       else if (b.style === 'oldCream') addLedgesAt(b.poly, floorYs(b.floors - 1), 0.5, 0.15, ledge, col('#e6e1d8'), 2, exposed);
-      if (b.style === 'mrd') addLedgesAt(b.poly, [top + 0.1], 1.0, 0.45, ledge, col('#1f2b45'), 3, exposed);
       const clear = (x: number, z: number, y: number) => !INTERIOR_ZONES.some((q) => pointInPoly(x, z, q)) && !BUILDINGS.some((q) => q !== b && (q.base ?? 0) < y && (q.top ?? (q.floorH ?? 3.7) * q.floors) > y && pointInPoly(x, z, q.poly));
-      buildFacadeDetail(this.kit, b.poly, { style: b.style, base, top, floorH, seed, parapet, coping: b.style !== 'glass' && b.style !== 'mrd', exposed, clear });
+      buildFacadeDetail(this.kit, b.poly, { style: b.style, base, top, floorH, seed, parapet, coping: true, exposed, clear });
       if (b.roof && (base === 0 || b.roof.tanks)) roofClutter(b.poly, top, seed, b.roof, tanks, solar, cabins.get('cabin', c[0], c[1]), col('#e2ddd2'));
       if (b.roof?.skylights) {
         for (const [sx, sz, sw, sd] of b.roof.skylights) {
@@ -438,6 +438,7 @@ export class CampusBuilder {
     buildBackGate(shell, this.signs);
     buildHostel(shell, this.signs);
     buildSouthBlocks(shell, this.signs);
+    buildMRDShell(shell, this.signs);
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)
     // (the MRD atrium skylight lantern, MRD_DRUM, sits on the atrium roof and is built with the interior in mrd.ts)
 
@@ -637,6 +638,7 @@ export class CampusBuilder {
       for (const s of samplePolyline(p.pts, step, side * (p.width / 2 + 0.6), step / 2)) place(s.p[0], s.p[1], side * s.dir[1], -side * s.dir[0]);
     }
     for (let t = -80; t < 220; t += 30) {
+      if (t === 130) continue; // the mouth of the gate's forecourt is open
       const p = orrPoint(t, ORR.serviceOffset - ORR.serviceWidth / 2 - 1.2);
       place(p[0], p[1], ORR_NORMAL[0], ORR_NORMAL[1]);
     }
@@ -743,7 +745,7 @@ export class CampusBuilder {
     // big dense ficus at the gate (south side, over the shelter) and a rain tree by the north pillar
     this.addTree('ficus', 152, -113.5, 0.8);
     this.addTree('rain', GX - 6.6, -142.6, 0.85); // over the guard room (2026 videos, seen through the portal)
-    this.addTree('rain', GX - 8.5, -151.6, 0.8);
+    this.addTree('rain', GX - 8.5, -151.6, 1.3); // the big old one right of the opening (crossed bearings, March 2026 walk 0:20, 0:21 and 0:24)
     // frangipani garden + east plaza planters
     cluster(87, -153, 7, 9, () => 'frangipani', 0.8, 1.15, 3.2, 81);
     for (const [x, z] of [[99, -147.8], [110.8, -147.8], [108.2, -141.5]] as V2[]) this.addTree('frangipani', x, z, 1.0, false);
@@ -759,7 +761,9 @@ export class CampusBuilder {
         || prom.pts.some((_, i) => i > 0 && distToSegment(x, z, prom.pts[i - 1][0], prom.pts[i - 1][1], prom.pts[i][0], prom.pts[i][1]) < 5.2)
         || !this.clearForTree(x, z, 1.4) || !pointInPoly(x, z, CAMPUS_GROUND);
       const pick = (): TreeSpecies => { const v = r(); return v < 0.28 ? 'rain' : v < 0.4 ? 'copperpod' : v < 0.55 ? 'gulmohar' : v < 0.8 ? 'ashoka' : v < 0.92 ? 'frangipani' : 'palm'; };
-      for (const [x, z] of scatterInPolygon(pes.poly, 60, 4.8, 91, avoid)) this.addTree(pick(), x, z, 0.72 + r() * 0.33);
+      // the south edge stays low: MRD's front with its sign is seen over it from the gate (March 2026 walk 0:28)
+      const low = (x: number, z: number) => x > 98 && x < 134 && z > -131.4 - (161 - x) * 0.37;
+      for (const [x, z] of scatterInPolygon(pes.poly, 60, 4.8, 91, avoid)) { const sp = pick(), k = 0.72 + r() * 0.33; if (!low(x, z)) this.addTree(sp, x, z, k); }
     }
     // tiered "cloud" trees along the entry walkway (south side) and at the PES Lawn promenade
     // (try a few lateral offsets so planter walls / crossing paths don't knock whole stretches out)
@@ -782,9 +786,8 @@ export class CampusBuilder {
         this.treePit(jx, jz, 1.3);
       }
     }
-    // no trees along the B-Block's east face (2025/2026 walks); one big rain tree leans over the link road north of the portico
+    // no trees along the B-Block's east face (2025/2026 walks); the MRD corner plants its own (mrdShell.ts)
     for (let z = -190; z <= -122; z += 11) { r(); r(); }
-    this.addTree('rain', 1.6, -189, 1.15);
     // (the Open Air Theatre plants its own terrace / planter rain trees in oat.ts; its tiers stay clear)
     // remaining lawns
     for (const a of AREAS) {
@@ -808,7 +811,7 @@ export class CampusBuilder {
       for (const side of [-1, 1]) {
         for (const s of samplePolyline(rd.pts, 15, side * (rd.width / 2 + 2.6), 7 + (side > 0 ? 7 : 0))) {
           if (!pointInPoly(s.p[0], s.p[1], CAMPUS_GROUND)) continue;
-          if (rd.id?.startsWith('b_mrd') && s.p[0] < -4) { r(); r(); r(); continue; } // nothing against the BE block
+          if ((rd.id?.startsWith('b_mrd') && s.p[0] < -4) || (s.p[0] < 22 && s.p[1] < -182 && s.p[0] > -4)) { r(); r(); r(); continue; } // nothing against the BE block, nor in front of the MRD corner's terraces
           tryTree(r() < 0.35 ? 'ashoka' : r() < 0.5 ? 'rain' : 'copperpod', s.p[0], s.p[1], 0.7 + r() * 0.35, 1.6);
         }
       }

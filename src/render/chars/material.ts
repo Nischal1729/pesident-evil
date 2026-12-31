@@ -256,7 +256,7 @@ const FRIM = /* glsl */ `
   reflectedLight.indirectDiffuse += amb * rim * (0.35 + 0.65 * sky) * ((abs(vChFx3.x - 3.0) < 0.5 ? 0.012 : 0.05) + diffuseColor.rgb * 1.4);
   reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.10, 0.97, 0.92), chSkinM);
   #ifdef CH_INFECTED
-  totalEmissiveRadiance += vec3(1.0, 0.28, 0.12) * vChFx2.w * uChHighlight * pow(1.0 - nv, 2.0);
+  totalEmissiveRadiance += vec3(1.0, 0.3, 0.1) * (0.55 * uChHighlight * smoothstep(0.2, 0.3, vChFx2.x) * (0.05 + pow(1.0 - nv, 1.6))); // "easier to see" option
   #endif
 }
 `;

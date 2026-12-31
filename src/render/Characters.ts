@@ -5,7 +5,6 @@ import type { QualityProfile } from '../core/Settings';
 import type { Look, Survivor, Zombie } from '../sim/actors';
 import type { World } from '../sim/World';
 import { WEAPONS, type WeaponId } from '../sim/weapons';
-import type { Selection } from 'postprocessing';
 import { worldUniforms } from '../world/materials';
 import { HEIGHT, type GlbCharacterLibrary } from './GlbCharacters';
 import { SurvivorView } from './chars/survivor';
@@ -71,8 +70,6 @@ const _s = new THREE.Sphere();
  */
 export class CharacterManager {
   views = new Map<number, SurvivorView | ZombieView>();
-  /** @deprecated infected are drawn in batches and can't be picked out for an outline; use `highlight`. */
-  outline: Selection | null = null;
   group = new THREE.Group();
   private ctx: CharContext | null = null;
   private frustum = new THREE.Frustum();
@@ -94,7 +91,7 @@ export class CharacterManager {
 
   setQuality(q: QualityProfile): void { this.q = q; }
 
-  /** 0..1: strength of the warm edge light on infected (an in-shader stand-in for the old outline). */
+  /** 0..1: strength of the warm edge light on infected (Settings.outlines). */
   set highlight(k: number) { if (this.lib) this.lib.uniforms.uChHighlight.value = k; }
   get highlight(): number { return this.lib?.uniforms.uChHighlight.value ?? 0; }
 

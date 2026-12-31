@@ -29,7 +29,7 @@ export function buildSouthBlocks(ctx: ShellCtx, signs: SignUVs): void {
 }
 
 /** Roof with rectangular openings (light courts). */
-function roofWithHoles(ctx: ShellCtx, poly: V2[], holes: V2[][], y: number, seed: number): void {
+export function roofWithHoles(ctx: ShellCtx, poly: V2[], holes: V2[][], y: number, seed: number): void {
   const v = (p: V2) => new THREE.Vector2(p[0], p[1]), all = [...poly, ...holes.flat()], g = ctx.roofs.get('roof', poly[0][0], poly[0][1]);
   const id = all.map((p) => g.vert(p[0], y, p[1], 0, 1, 0, seed % 997, 0));
   for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(poly.map(v), holes.map((h) => h.map(v)))) {

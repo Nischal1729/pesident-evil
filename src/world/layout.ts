@@ -14,7 +14,7 @@ export type FacadeStyle =
   | 'gjbcQuad' // GJBC courtyard faces: cream plaster, blue-grey ribbon glass, glass band at the top
   | 'gjbcCurtain' // GJBC south-east: dark glass curtain wall (fins added as geometry)
   | 'library' // GJBC NW library tower: white plaster, punched strip windows
-  | 'mrd' // MRD refurb: buff sandstone + frosted glass curtain + navy cornice
+  | 'mrd' // MRD block as finished in 2026: white-grey render, dark glass
   | 'bblock' // B-Block: beige plaster, pilasters, near-square windows, pink-grey stone base
   | 'bblockTop' // B-Block top storeys: the same walls with taller windows
   | 'bblockTower' // B-Block crest tower: buff stone, tiny square windows
@@ -29,7 +29,7 @@ export type FacadeStyle =
   | 'oldCream' // generic old cream blocks
   | 'hostel' // cream/terracotta residential
   | 'service' // plain single storey (food point, sheds)
-  | 'glass'; // MRD auditorium drum
+  | 'mrdHall'; // MRD auditorium: the same render, never repainted
 
 export interface BuildingDef {
   id: string;
@@ -500,6 +500,23 @@ export const SOUTH = {
   },
 };
 /**
+ * Prof. MRD Block, heights (m) of the finished building: a camera fit of the March 2026 tour (190 s and 193 s, against the
+ * steps' 0.15 m risers) puts the deck between the towers 11.2–11.6 m over the forecourt (1.8 m); the wings behind it stay
+ * hidden from the foot of the steps, so they are no higher than ≈18 m; the auditorium leans further on both satellites.
+ */
+export const MRD_TOP = { front: 13.4, main: 17.6, aud: 18.4 };
+/** Auditorium outline (OSM). */
+const MRD_AUD: V2[] = [[2.0, -179.8], [9.2, -182.4], [21.2, -187.0], [25.8, -185.8], [30.2, -187.9], [31.1, -183.2], [33.0, -172.0], [28.0, -158.0], [15.0, -154.0], [9.2, -156.9], [2.8, -168.5]];
+/** Fire exit of the auditorium at road level: a double door in the middle of edge `wall` of its outline (north-east; assumed, no source shows this wall). */
+export const MRD_EXIT = { wall: 4, half: 1.2, h: 2.5 };
+/** Terrace over the entrance: front corners on the façade line (north, south), then the back ones at t = 2.1. */
+export const MRD_DECK: V2[] = [mrdAt(13.145, 0), mrdAt(-13.145, 0), [57.59, -139.54], [71.66, -162.81]];
+/** Entrance towers: the inner face runs out from the façade line, then splays 42° to the prow (satellite 2026, de-leaned). */
+export const MRD_FRONT = { recess: 8.9, splay: 3.2, steps: 9.6, portal: 8.2 };
+export const MRD_NE: V2[] = [mrdAt(MRD_FRONT.recess, 0), mrdAt(MRD_FRONT.recess, -MRD_FRONT.splay), mrdAt(14.3, -8), [80.8, -163.9], [79.4, -167.0], [74.4, -180.3], [62.8, -176.0], [59.3, -169.6], mrdAt(13.145, 0)];
+export const MRD_SE: V2[] = [mrdAt(-13.145, 0), [43.6, -141.0], [40.9, -137.6], [45.0, -126.0], [66.4, -131.7], [67.0, -135.9], mrdAt(-MRD_FRONT.recess, -MRD_FRONT.splay), mrdAt(-MRD_FRONT.recess, 0)];
+
+/**
  * GJB's south block (gjb/southhall.ts): the tall halls between the Quad and the hostel yard. Camera fits of the March 2024
  * walk plus the aerial's roof lean (reference/GJB_NOTES.md §14). `foot`: walls at the ground; `face`: line of the south wall
  * and of the windowless box that hangs over the recess east of `split`; `soffit` underside of that box, `box` its roof.
@@ -550,50 +567,30 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'gjb_techpark', name: 'GJBC Tech Park', style: 'tech', floors: 5, floorH: SOUTH.tech.fh, custom: true, roof: { parapet: 0.9 }, poly: SOUTH.tech.main },
   { id: 'gjb_techpark_n', name: 'GJBC Tech Park (north terrace)', style: 'tech', floors: 4, floorH: SOUTH.tech.fh, custom: true, roof: { parapet: 0.9 }, poly: SOUTH.tech.north },
   // --- North of PES University Rd ---
-  // Prof. MRD Block (Dr. M.R. Doreswamy Silver Jubilee Complex, OSM way 199316438, 6 levels), split into its wings
-  // (satellite + 2021/2026 tours, reference/MRD_NOTES.md). Refurbished 2025-26 parts use 'mrd' (buff stone, frosted
-  // glass, navy cornices), the old wings facing the Open Air Theatre stay cream. Detail: src/world/mrd.ts.
-  // id 'mrd' is kept on the NW auditorium hall (Props looks it up); its metal hip roof is built in mrd.ts.
-  // the auditorium is an enterable hall (mrdInterior.ts buildMrdAuditorium): a walls-only shell, its party walls with the
-  // central wings (edges 5–7) left out; the hall walls, ceiling, collision and the metal hip roof are hand-built
-  {
-    id: 'mrd', name: 'Prof. MRD Block — auditorium', style: 'admin', floors: 4, floorH: 4.0,
-    poly: [[2.0, -179.8], [9.2, -182.4], [21.2, -187.0], [25.8, -185.8], [30.2, -187.9], [31.1, -183.2], [33.0, -172.0], [28.0, -158.0], [15.0, -154.0], [9.2, -156.9], [2.8, -168.5]],
-    roof: { parapet: 0.3 }, shell: { skip: [5, 6, 7] },
-  },
+  // Prof. MRD Block (Dr. M.R. Doreswamy Silver Jubilee Complex, OSM way 199316438), split into its wings. State of March
+  // 2026 (tour cFQAKKwyeWY 2:55–3:20, 5:55–6:20): white render all round, two low towers with splayed inner faces either
+  // side of the entrance, a railed terrace deck between them. Heights: MRD_TOP. All walls are drawn in mrdShell.ts from
+  // these outlines, so the wings here only carry collision, roofs and the plan.
+  // id 'mrd' is kept on the NW auditorium hall (Props looks it up): an enterable hall (mrdInterior.ts buildMrdAuditorium)
+  // whose walls, ceiling and collision are hand-built.
+  { id: 'mrd', name: 'Prof. MRD Block — auditorium', style: 'mrd', floors: 4, floorH: 4.5, custom: true, collide: false, roof: { parapet: 0.3 }, poly: MRD_AUD },
   // The entrance block and the central wings are hollowed out for the enterable interior (src/world/mrdInterior.ts,
-  // plan in the local frame of mrdAt(): lobby behind the east glazing, the 4-storey atrium under the octagonal skylight,
+  // plan in the local frame of mrdAt(): lobby behind the east glazing, the atrium under the octagonal skylight,
   // a corridor out to the Open Air Theatre side). mrd_fan keeps the outer wings full height (C-shape round the atrium);
   // the atrium's upper floors are the four mrd_up_* pieces around the gallery ring (base = 2nd-floor slab underside).
   // (split by the passage from the atrium into the auditorium: local s −6.6…−4.2 from the atrium's west wall)
-  {
-    id: 'mrd_fan', name: 'Prof. MRD Block — central wings', style: 'oldCream', floors: 6, floorH: 3.6, top: 22,
-    poly: [[31.1, -183.2], [34.8, -180.9], [59.3, -169.6], mrdAt(12.512, 15.3), mrdAt(9.6, 15.3), mrdAt(9.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), [33.0, -172.0]],
-    roof: { tanks: 3 },
-  },
-  {
-    id: 'mrd_fan_w', name: 'Prof. MRD Block — central wings (OAT side)', style: 'oldCream', floors: 6, floorH: 3.6, top: 22,
-    poly: [mrdAt(-6.6, 33.5), mrdAt(-16, 33.5), mrdAt(-16, 22), mrdAt(-20.95, 22), [15.0, -154.0], [28.0, -158.0], mrdAt(-6.6, 38.407)],
-    roof: { tanks: 1 },
-  },
-  { id: 'mrd_fan_pass', name: 'Prof. MRD Block — over the auditorium passage', style: 'oldCream', floors: 5, floorH: 3.6, base: 5.85, top: 22, soffit: 'grey', roof: { parapet: 0.4 }, poly: [mrdAt(-6.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), mrdAt(-6.6, 38.407)] },
-  { id: 'mrd_fan_s', name: 'Prof. MRD Block — central wings (south-east corner)', style: 'oldCream', floors: 6, floorH: 3.6, top: 22, poly: [mrdAt(-20.176, 15.3), mrdAt(-16, 15.3), mrdAt(-16, 19), mrdAt(-20.602, 19)] },
+  { id: 'mrd_fan', name: 'Prof. MRD Block — central wings', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
+    poly: [[31.1, -183.2], [34.8, -180.9], [59.3, -169.6], mrdAt(12.512, 15.3), mrdAt(9.6, 15.3), mrdAt(9.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), [33.0, -172.0]] },
+  { id: 'mrd_fan_w', name: 'Prof. MRD Block — central wings (OAT side)', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
+    poly: [mrdAt(-6.6, 33.5), mrdAt(-16, 33.5), mrdAt(-16, 22), mrdAt(-20.95, 22), [15.0, -154.0], [28.0, -158.0], mrdAt(-6.6, 38.407)] },
+  { id: 'mrd_fan_pass', name: 'Prof. MRD Block — over the auditorium passage', style: 'mrd', floors: 3, floorH: 4, base: 5.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, plain: [0, 1, 2, 3], poly: [mrdAt(-6.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), mrdAt(-6.6, 38.407)] },
+  { id: 'mrd_fan_s', name: 'Prof. MRD Block — central wings (south-east corner)', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 }, poly: [mrdAt(-20.176, 15.3), mrdAt(-16, 15.3), mrdAt(-16, 19), mrdAt(-20.602, 19)] },
   ...mrdUpperPieces(),
-  {
-    id: 'mrd_east', name: 'Prof. MRD Block — east entrance block (Silver Jubilee Complex)', style: 'glass', floors: 4, floorH: 4.0, base: 5.85, top: 20, soffit: 'grey',
-    poly: [mrdAt(12.512, 15.3), [73.5, -161.8], [66.7, -150.5], [59.9, -139.3], [43.6, -141.0], mrdAt(-20.176, 15.3)],
-    roof: { tanks: 2, parapet: 1.1 },
-  },
-  {
-    id: 'mrd_ne', name: 'Prof. MRD Block — north-east wing', style: 'mrd', floors: 5, floorH: 4.0,
-    poly: [[59.3, -169.6], [62.8, -176.0], [74.4, -180.3], [79.4, -167.0], [80.8, -163.9], [73.5, -161.8]],
-    roof: { tanks: 2, solar: true },
-  },
-  {
-    id: 'mrd_se', name: 'Prof. MRD Block — south-east wing', style: 'mrd', floors: 5, floorH: 4.0,
-    poly: [[59.9, -139.3], [59.3, -136.4], [62.9, -136.1], [68.4, -135.7], [66.8, -131.8], [45.0, -126.0], [40.9, -137.6], [43.6, -141.0]],
-    roof: { solar: true },
-  },
+  { id: 'mrd_east', name: 'Prof. MRD Block — east entrance block (Silver Jubilee Complex)', style: 'mrd', floors: 3, floorH: 4.0, base: 5.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
+    poly: [mrdAt(12.512, 15.3), MRD_DECK[3], MRD_DECK[2], [43.6, -141.0], mrdAt(-20.176, 15.3)] },
+  { id: 'mrd_deck', name: 'Prof. MRD Block — terrace over the entrance', style: 'mrd', floors: 2, floorH: 4.0, base: 5.85, top: MRD_TOP.front, custom: true, roof: { parapet: 0 }, poly: MRD_DECK },
+  { id: 'mrd_ne', name: 'Prof. MRD Block — north-east tower', style: 'mrd', floors: 3, floorH: 4.4, top: MRD_TOP.front, custom: true, roof: { parapet: 1 }, poly: MRD_NE },
+  { id: 'mrd_se', name: 'Prof. MRD Block — south-east tower', style: 'mrd', floors: 3, floorH: 4.4, top: MRD_TOP.front, custom: true, roof: { parapet: 1 }, poly: MRD_SE },
   // B-Block = "BE block" (reference/BE_NOTES.md). Outline from the block's 11th-floor plan board and the satellite roof
   // (BE_SHELL). The buff-stone entrance tower stands over the main door on the east face, entrance axis z ≈ −159.5. The
   // footprint is notched for the enterable core behind the entrance (lobby, atrium, G/1st/2nd-floor rooms, built in
@@ -627,8 +624,7 @@ export const BUILDINGS: BuildingDef[] = [
     poly: [[170, -120.54], [184, -120.6], [184.1, -107.3], [170, -106.95]],
   },
   { id: 'admission_g', name: 'Admission Enquiry (ground floor)', style: 'admin', floors: 1, floorH: 3.5, top: 3.5, roof: { parapet: 0 }, shell: { skip: [1] }, poly: admissionPoly() },
-  { id: 'gate_annex', name: 'Gate mural wing (outside)', style: 'admin', floors: 2, floorH: 4.1, roof: { parapet: 0.4 }, plain: [0], poly: [[184, -120.6], [200, -121.2], [200.1, -116.4], [184, -116.0]] },
-  { id: 'gate_annex2', name: 'Gate annex strip', style: 'admin', floors: 1, floorH: 4, poly: [[200, -121.2], [213.7, -121.8], [213.9, -116.7], [200.1, -116.4]] },
+  { id: 'gate_annex', name: 'Gate mural wing (outside)', style: 'admin', floors: 2, floorH: 4.1, roof: { parapet: 0.4 }, plain: [0], poly: [[184, -120.6], [212.6, -121.67], [212.8, -116.7], [200.1, -116.4], [184, -116.0]] },
   // F-Block (Panini Block, OSM way 199315793): an L round a paved court east of the Law terrace, eight storeys, with a
   // three-storey podium in front of its north tower (campus tour, April 2025 or older, 15:11–15:37; the 2011 Wikimedia photo is out of date).
   // Outside: src/world/fblock.ts (F_BLOCK below); these entries carry the collision and the sign.
@@ -679,7 +675,7 @@ export const MRD_FRAME = { origin: [66.7, -150.55] as V2, u: [0.51729, -0.85581]
  * `voidR`, gallery ring apothem `ringR`), mrdUpperPieces() fill the atrium footprint minus the ring from `u2` up.
  */
 export const MRD_LV = {
-  f0: 1.8, f1: 6.2, u1: 5.85, f2: 10.2, u2: 9.85, f3: 14.2, u3: 13.85, f4: 18.2, u4: 17.85, roof: 22.0, roofU: 21.6,
+  f0: 1.8, f1: 6.2, u1: 5.85, f2: 10.2, u2: 9.85, f3: 14.2, u3: 13.85, roof: MRD_TOP.main, roofU: MRD_TOP.main - 0.4,
   atrium: { s0: -16, s1: 9.6, t0: 15.3, t1: 33.5 }, c: [-3.2, 24.4] as [number, number], voidR: 5.0, ringR: 7.4,
 };
 /** Octagon (frame coordinates, sides parallel to s / t) with apothem r round the atrium centre, counter-clockwise from −t. */
@@ -692,7 +688,7 @@ function mrdUpperPieces(): BuildingDef[] {
   const [cs, ct] = [-3.2, 24.4], hs = 12.8, ht = 9.1, g = 7.4, h = g * Math.tan(Math.PI / 8);
   const P = (pts: [number, number][]): V2[] => pts.map(([a, b]) => mrdAt(cs + a, ct + b));
   const piece = (id: string, name: string, pts: [number, number][]): BuildingDef => ({
-    id, name, style: 'oldCream', floors: 4, floorH: 4.0, base: 9.85, top: 22, soffit: 'grey', roof: { parapet: 0.4 }, poly: P(pts),
+    id, name, style: 'oldCream', floors: 2, floorH: 4.0, base: 9.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, poly: P(pts),
   });
   return [
     piece('mrd_up_s', 'Prof. MRD Block — atrium upper floors (south)', [[-hs, -ht], [-hs, ht], [-h, g], [-g, h], [-g, -h], [-h, -g]]),
@@ -700,7 +696,7 @@ function mrdUpperPieces(): BuildingDef[] {
     piece('mrd_up_e', 'Prof. MRD Block — atrium upper floors (east)', [[-hs, -ht], [-h, -g], [h, -g], [hs, -ht]]),
     piece('mrd_up_w', 'Prof. MRD Block — atrium upper floors (west)', [[hs, ht], [h, g], [-h, g], [-hs, ht]]),
     // over the corridor to the Open Air Theatre side (its façade below is hand-built round the door)
-    { id: 'mrd_up_corr', name: 'Prof. MRD Block — over the OAT-side corridor', style: 'oldCream', floors: 4, floorH: 4.0, base: 9.85, top: 22, soffit: 'grey', roof: { parapet: 0.4 },
+    { id: 'mrd_up_corr', name: 'Prof. MRD Block — over the OAT-side corridor', style: 'mrd', floors: 2, floorH: 4.0, base: 9.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
       poly: [mrdAt(-16, 19), mrdAt(-16, 22), mrdAt(-20.95, 22), [37.7, -143.7], mrdAt(-20.602, 19)] },
   ];
 }
@@ -722,7 +718,7 @@ export function admissionPoly(): V2[] {
  * Octagonal skylight lantern over the MRD atrium void (tour 2026 4:40–5:00: pyramid glazing on a white frame). Built by
  * mrd.ts on the roof slab round the void (`base` = MRD_LV.roof); centre = the atrium void centre.
  */
-export const MRD_DRUM = { center: mrdAt(-3.2, 24.4), radius: 5.0, base: 22.0, height: 1.3, sides: 8 };
+export const MRD_DRUM = { center: mrdAt(-3.2, 24.4), radius: 5.0, base: MRD_TOP.main, height: 1.3, sides: 8 };
 
 // ---------------------------------------------------------------------------------------------
 // Gates (breakable). Zombies must break them; players can repair.
@@ -758,17 +754,17 @@ export const GATES: GateDef[] = [
  */
 export const MAIN_GATE_PORTAL = {
   x: GX, x0: GX - 0.4, x1: GX + 5.8, zN: -144.6, zS: -120.5, height: 8.6, under: 7.8, leg: 0.8,
-  pillar: { z0: -124.0, z1: -120.5, boxX: GX + 6.15, boxZ: -123.72, boxH: 4.5 },
+  pillar: { z0: -124.0, z1: -120.5, boxX: GX + 6.15, boxZ: -123.72, boxH: 3.95 },
   opening: { z0: -133.6, z1: -124.0 },
   guard: { x0: GX + 0.1, x1: GX + 5.0, z0: -137.3, z1: -133.62, h: 2.6 },
-  low: { x0: GX - 1, x1: GX + 14, z0: -145.8, z1: -139.4, h: 3.6 },
+  low: { x0: GX - 1, x1: GX + 10.6, z0: -145.8, z1: -139.4, h: 3.6 },
 };
 
 // ---------------------------------------------------------------------------------------------
 // Compound walls (the play boundary). Gaps = gates.
 // ---------------------------------------------------------------------------------------------
 /** Campus boundary south of z = 45: along the drain, behind the hostels, back up to F-Block's south corner. */
-export const SOUTH_WALL: V2[] = [[-70, 45], [-66, 62], [-62, 75], [-55, 92], [-44, 106], [-37, 112], [-33, 125], [-30.5, 138.5], [26, 138.5], [72.9, 101], [83.4, 92.4], [83.4, 84.2]];
+export const SOUTH_WALL: V2[] = [[-74.3, 45], [-71.5, 54.5], [-68.6, 66], [-65.6, 77], [-61, 88.5], [-55, 95.5], [-47, 105.5], [-37, 112.5], [-33, 125], [-30.5, 138.5], [26, 138.5], [72.9, 101], [83.4, 92.4], [83.4, 84.2]];
 /** Contractors' sheets behind the library, turning across the end of the lane beside the drain. */
 export const WEST_SHEETS: V2[] = [[-84, -96.6], [-76, -95.6], [-76, -14], [-89.5, -4.5]];
 /**
@@ -796,8 +792,8 @@ export const WALLS: WallDef[] = [
   { kind: 'railing', height: 2.0, pts: DRAIN_RAIL },
   // south-west: old concrete wall along the drain, from its bend at (-70, 45) to the hostel annexe (satellite; 2021 tour
   // 5bxHqmfj7bE 10:20), then behind the hostels and along the apartments' grove to F-Block (OSM 687921106)
-  { kind: 'plaster', tint: '#b3aea2', height: 2.6, pts: SOUTH_WALL.slice(0, 8) },
-  { kind: 'stone', height: 2.5, pts: SOUTH_WALL.slice(7) },
+  { kind: 'plaster', tint: '#b3aea2', height: 2.6, pts: SOUTH_WALL.slice(0, 10) },
+  { kind: 'stone', height: 2.5, pts: SOUTH_WALL.slice(9) },
   // east: from just inside F-Block's east corner (no gap to squeeze through) around the HPC lab / food point (granite),
   // then the 2-wheeler parking's back wall (the parking's lawn-facing corten + green-mesh screen is built with the
   // parking, src/world/gjb/parking.ts), then to the gate building
@@ -850,7 +846,7 @@ export const BIKE_ROWS: [number, number, number, number, number, number][] = [
 /** Lamp posts of the south yards: position, direction of the arm. */
 /** Cars that ran into the grass bed beside the entry road (x, z, yaw): dressing puts them there, the planting keeps clear of them. */
 export const BED_WRECKS: [number, number, number][] = [[137.3, -134.6, -Math.PI / 2 - 0.35], [126.3, -134.8, -Math.PI / 2 + 0.5]];
-export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0], GJB_LIB.lamp[1], -0.095, -0.995], [-66, 23, 0, 1], [-44, 22.5, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 45.2, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
+export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0], GJB_LIB.lamp[1], -0.095, -0.995], [-66, 23, 0, 1], [-61, 14, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 45.2, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
 
 /**
  * Way of the last bus: from the bay up the entry road and out through the middle of the main gate onto the Ring Road.
@@ -860,6 +856,13 @@ export const BUS_ROUTE: V2[] = [[98, -97], [98, -113], [98.4, -117.5], [100.6, -
 
 /** Where the last bus goes when it is out: along the service road, into the sunrise. */
 export const BUS_AWAY: V2[] = [[214, -123.6], [226, -121.2], [240, -115.6], [262, -104], [300, -83.8], [350, -57.2], [400, -30.7]];
+/** Paver strip that closes the gate's forecourt off from the service road (satellite 2026): planter tip to the painted wall. */
+export const FORECOURT_STRIP: [V2, V2] = [[181.4, -137.3], [206.4, -124.2]];
+
+/** Sign post on the divider line of the entry road; the row of cones runs west from it, parallel to BUS_ROUTE. */
+export const ENTRY_POST: V2 = [149.9, -132.55];
+/** The cones; the first eight stand with a chain between them. */
+export const ENTRY_CONES: V2[] = Array.from({ length: 13 }, (_, i) => { const x = 148.6 - i * 1.75; return [x, -132.6 + Math.max(0, 140 - x) * 0.055]; });
 
 /** Pedestrian paths (strips are also exported as paved AREAS). */
 export const PATHS: PathDef[] = [
@@ -933,7 +936,7 @@ export const AREAS: AreaDef[] = [
   { id: 'west_dug', kind: 'soil', poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
   { id: 'g_bed', kind: 'lawn', poly: G_BED, y: 0.27 },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
-  { id: 'south_yard', kind: 'concrete', poly: [[-70, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  { id: 'south_yard', kind: 'concrete', poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
   // the unpaved yard between GJB's south block, the Law terrace and the wall round F-Block's court (2025 tour, 2026 walk)
   { id: 'gjb_yard', kind: 'soil', poly: [[57.5, 38.8], [74.6, 38.8], [74.6, 21.8], [96.75, 21.8], ...F_COURT.parapet, ...F_COURT.ramp, [75.4, 58.2], [73.2, 55.2], [69.5, 50.6], [62.4, 48.2], [57.5, 44.6]] },
   // F-Block's court: the same large grey slabs with darker bands as the promenade (2024 walk 19:16–19:22)
