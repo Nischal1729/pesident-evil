@@ -14,14 +14,18 @@ import { hash2 } from '../geom';
 import { col, type WorldKit } from '../kit';
 import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, gjbcEastX, type V2 } from '../layout';
 import { FACE } from './faceKit';
+import { buildRelief } from './relief';
 import { PORCH_DOORS } from './roaddeck';
 import { gridCover, GroupKit, rect, segPoly } from './util';
 
 const S = driveFootpathZ, L1 = GJB_L1, H = GJB_HALL, Y = L1 + H.step, TOP = H.top;
 const fx = (z: number) => gjbcEastX(z) + GJB_EAST.glassO;
-const MARBLE = col('#aaa69e'), BLACKSQ = col('#1d1e20'), GRANITE = col('#cfccc3'), BASE = col('#4a4f55'), SLATE = col('#84888f'), BROWN = col('#5a4236'), DARKST = col('#2c2826'), IVORY = col('#ded3b9');
+const MARBLE = col('#98948d'), BLACKSQ = col('#1d1e20'), GRANITE = col('#cfccc3'), BASE = col('#4a4f55'), SLATE = col('#84888f'), BROWN = col('#5a4236'), DARKST = col('#2c2826'), IVORY = col('#ded3b9');
 /** where the relief's wall ends and the south-east part of the hall begins */
-const ZB = -106.07, STAIR = { x0: 59.2, x1: 62.4, foot: -108.4, head: -103.9 };
+const ZB = -106.07;
+/** the relief's wall stands between the pylon beside the doors and the one at its other end, turned about 110° to the doors (2025 tour 9:38, 9:54) */
+const RELIEF: [V2, V2] = [[67.0, S(67.0) + 0.3], [H.relief - 0.2, ZB - 1.0]];
+const STAIR = { x0: 59.2, x1: 62.4, foot: -108.4, head: -103.9 };
 
 export function buildEntranceHall(kit: WorldKit): void {
   const g = new GroupKit(kit);
@@ -29,7 +33,7 @@ export function buildEntranceHall(kit: WorldKit): void {
   front(kit, g);
   stair(kit, g);
   readingRoom(kit, g);
-  relief(g, H.relief - 0.1, S(H.relief) + 0.45, ZB - 1.25);
+  buildRelief(g, RELIEF[0], RELIEF[1], Y, TOP);
   const far = new THREE.Group(); far.add(standIn(kit));
   g.build('interior:gjb_hall', [66, -107], 58, far);
   gridCover(kit, [[H.x0, S(H.x0)], [80, S(80)], [fx(H.back), H.back], [H.x0, H.back]], TOP + 1.2);
@@ -68,15 +72,21 @@ function shell(kit: WorldKit, g: GroupKit): void {
   const pylon = (x0: number, z0: number, x1: number, z1: number) => {
     kit.box('granite', (x0 + x1) / 2, (Y + 1.1 + TOP) / 2, (z0 + z1) / 2, x1 - x0, TOP - Y - 1.1, z1 - z0, 0, GRANITE, 0.5);
     kit.box('stone', (x0 + x1) / 2, Y + 0.55, (z0 + z1) / 2, x1 - x0 + 0.05, 1.1, z1 - z0 + 0.05, 0, BASE, 0.5);
+    // joints of the granite slabs, the upright ones staggered
+    const joint = (jx: number, jy: number, jz: number, sx: number, sy: number, sz: number) => g.box('dark', jx, jy, jz, sx, sy, sz, 0, col('#8b8880'));
+    for (let r = 0, y = Y + 1.1; y < TOP - 0.1; r++, y += 0.94) {
+      const h = Math.min(0.94, TOP - y), q = r % 2 ? 0.34 : 0.72, w = x1 - x0, d = z1 - z0;
+      if (r) joint((x0 + x1) / 2, y, (z0 + z1) / 2, w + 0.008, 0.01, d + 0.008);
+      joint(x0 + w * q, y + h / 2, (z0 + z1) / 2, 0.01, h, d + 0.008); joint((x0 + x1) / 2, y + h / 2, z0 + d * (1 - q), w + 0.008, h, 0.01);
+    }
     C.addPolygon(rect(x0, z0, x1, z1), TOP - L1, 'concrete', 'wall', L1);
   };
-  for (const [y0, y1, m, c, t] of [[Y + 1.1, TOP, 'granite', GRANITE, 0.3], [Y, Y + 1.1, 'stone', BASE, 0.34]] as [number, number, 'granite' | 'stone', THREE.Color, number][]) kit.segBox(m, [65.45, S(65.45)], [xR - 0.08, S(xR - 0.08)], y0, y1, t, c, 0.27, 0, 0.5);
+  for (const [y0, y1, m, c, t] of [[Y + 1.1, TOP, 'granite', GRANITE, 0.3], [Y, Y + 1.1, 'stone', BASE, 0.34]] as [number, number, 'granite' | 'stone', THREE.Color, number][]) kit.segBox(m, [65.45, S(65.45)], [67.3, S(67.3)], y0, y1, t, c, 0.27, 0, 0.5);
   pylon(65.45, S(65.6) - 0.35, 67.1, S(65.6) + 0.95); pylon(xR - 0.55, ZB - 1.2, xR + 0.7, ZB + 0.06);
-  // the relief's wall, and the blue-grey wall of the block behind it towards the south
-  kit.box('white', xR + 0.05, (L1 + TOP) / 2, (S(xR) + ZB - 1.1) / 2, 0.3, TOP - L1, ZB - 1.1 - S(xR), 0, IVORY, 0.5);
+  // (the relief's wall: gjb/relief.ts) the blue-grey wall of the block behind it towards the south
   kit.segBox('white', [xR, ZB - 0.15], [fx(ZB) + 0.1, ZB - 0.15], L1, TOP, 0.3, SLATE, 0, 0, 0.5);
   kit.segBox('stone', [xR + 0.7, ZB + 0.02], [fx(ZB) - 0.1, ZB + 0.02], Y, Y + 0.2, 0.05, BASE, 0, 0, 0.5);
-  C.addPolygon([[xR, S(xR)], [80, S(80)], [fx(ZB), ZB], [xR, ZB]], TOP - L1, 'concrete', 'wall', L1);
+  C.addPolygon([RELIEF[0], [80, S(80)], [fx(ZB), ZB], [xR, ZB], RELIEF[1]], TOP - L1, 'concrete', 'wall', L1);
   // west side: clear glass to the plaza as far as the stair core, a wall in front of the core
   const zw = S(xW) + 0.1, n = 4;
   g.pane([xW, zw], [xW, -107.55], Y, L1 + 5.4);
@@ -155,75 +165,4 @@ function standIn(kit: WorldKit): THREE.Mesh {
   const m = new THREE.Mesh(g.toGeometry(), kit.material('glass'));
   m.name = 'gk:farHall'; m.matrixAutoUpdate = false; m.updateMatrix();
   return m;
-}
-
-// ------------------------------------------------------------------------------------------------ the relief
-/**
- * Elephant relief, seen from the west: `u` runs to the right (south) from the doors, `v` up from the floor, `d` out of the
- * wall. Drawn on a 6 m wide sheet measured in the frame at 9:41 and fitted between z0 and z1 (7.2 m); ring and head keep
- * their proportions.
- */
-function relief(g: GroupKit, x: number, z0: number, z1: number): void {
-  const k = (z1 - z0) / 6, B = g.b('paint'), M = g.b('metal');
-  type P3 = [number, number, number];
-  const at = ([u, v, d]: P3): P3 => [x - d, Y + 0.25 + v, z0 + u * k];
-  const tri = (a: P3, b: P3, c: P3, tone: THREE.Color) => {
-    const [p, q, r] = [at(a), at(b), at(c)];
-    let n = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).cross(new THREE.Vector3(r[0] - p[0], r[1] - p[1], r[2] - p[2])).normalize();
-    const flip = n.x > 0; if (flip) n = n.negate();
-    const id = [p, q, r].map((e) => B.vert(e[0], e[1], e[2], n.x, n.y, n.z, 0, 0, tone));
-    if (flip) B.tri(id[0], id[2], id[1]); else B.tri(id[0], id[1], id[2]);
-  };
-  const rod = (a: P3, b: P3, w: number, c: THREE.Color) => M.beam(at(a), at(b), w, w, c);
-  const lerp = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  // marble foot and the ground of raised lozenges
-  g.kit.box('polished', x - 0.06, Y + 0.12, (z0 + z1) / 2, 0.14, 0.24, z1 - z0, 0, MARBLE);
-  const loz = col('#d2c6a8');
-  for (let i = 0; i < 110; i++) {
-    const u = 0.25 + hash2(i * 3.1, 1.3) * 5.5, v = 0.6 + hash2(i * 1.7, 8.1) * 4.6, h = 0.09 + hash2(i, 4.4) * 0.05, e = at([u, v, 0.008]);
-    B.beam([e[0], e[1] - h, e[2] - h], [e[0], e[1] + h, e[2] + h], 0.02, 0.05 + hash2(i, 2.2) * 0.12, loz);
-  }
-  // the great ring with a web of rods
-  const RING = col('#4a3f33'), GOLD = col('#a97f3a'), cu = 3.35, cv = 3.3, R = 2.25, on = (t: number, r = R, d = 0.12): P3 => [cu + (Math.cos(t) * r) / k, cv + Math.sin(t) * r, d];
-  for (let i = 0; i < 40; i++) rod(on((i / 40) * 6.283), on(((i + 1) / 40) * 6.283), 0.035, RING);
-  for (let i = 0; i < 46; i++) { const a = -0.5 + hash2(i, 5.5) * 4.1, b = a + 0.35 + hash2(i, 9.7) * 1.1; rod(on(a, R * (0.75 + hash2(i, 3.3) * 0.25), 0.1 + hash2(i, 6.1) * 0.22), on(b, R * (0.45 + hash2(i, 7.9) * 0.55), 0.1 + hash2(i, 2.7) * 0.22), 0.014, i % 3 ? GOLD : RING); }
-  // sprays of small golden triangles sweeping up to both sides
-  const spray = (pts: P3[], n: number, seed: number) => {
-    for (let i = 0; i < n; i++) {
-      const t = (i / n) * (pts.length - 1), j = Math.min(pts.length - 2, Math.floor(t)), c = lerp(pts[j], pts[j + 1], t - j), r = 0.09 + hash2(i, seed) * 0.13, a = hash2(i, seed + 1) * 6.28;
-      const q = [0, 2.1, 4.0].map((e): P3 => [c[0] + Math.cos(a + e) * r, c[1] + Math.sin(a + e) * r, c[2] + (hash2(i + e, seed) - 0.5) * 0.14]);
-      if (i % 3 !== 2) tri(q[0], q[1], q[2], i % 2 ? GOLD : col('#c49a52'));
-      for (let e = 0; e < 3; e++) rod(q[e], q[(e + 1) % 3], 0.012, RING);
-      if (i) rod(c, lerp(pts[j], pts[j + 1], Math.max(0, t - j - 0.25)), 0.012, RING);
-    }
-  };
-  spray([[0.15, 2.5, 0.2], [0.8, 2.7, 0.25], [1.5, 2.6, 0.3], [2.1, 2.1, 0.3]], 26, 11);
-  spray([[0.45, 3.7, 0.2], [0.8, 3.2, 0.25], [1.6, 3.0, 0.3], [2.3, 3.3, 0.28]], 24, 23);
-  spray([[2.2, 4.6, 0.2], [2.6, 5.0, 0.24], [3.6, 5.1, 0.24], [4.7, 4.7, 0.2]], 24, 37);
-  spray([[4.6, 4.2, 0.2], [5.2, 3.6, 0.24], [5.5, 3.0, 0.22], [5.9, 2.7, 0.18]], 22, 51);
-  // mountains of white, brown and grey facets either side of the head
-  const tones = ['#e4e1da', '#d5d1c8', '#e9e7e1', '#b9b4aa', '#6a5143', '#cfcac0', '#b98a45', '#8f8a82'].map(col);
-  const range = (u0: number, u1: number, crest: (t: number) => number, n: number, seed: number) => {
-    const rows = 4, V: P3[][] = [];
-    for (let i = 0; i <= n; i++) V.push(Array.from({ length: rows }, (_, r): P3 => { const t = i / n, e = i * 9.1 + r; return [u0 + (u1 - u0) * t + (hash2(e, seed) - 0.5) * 0.2, 0.04 + (crest(t) * r) / (rows - 1) + (r ? (hash2(e, seed + 2) - 0.5) * 0.22 : 0), 0.07 + hash2(e, seed + 4) * 0.26]; }));
-    for (let i = 0; i < n; i++) for (let r = 0; r < rows - 1; r++) {
-      const [a, b, c, d] = [V[i][r], V[i + 1][r], V[i + 1][r + 1], V[i][r + 1]], h = hash2(i * 5.3 + r, seed + 6);
-      tri(a, b, c, tones[Math.floor(h * 8) % 8]); tri(a, c, d, tones[Math.floor(((h * 7.3) % 1) * 8) % 8]);
-    }
-  };
-  range(0.05, 3.15, (t) => 0.75 + 1.25 * Math.sin(Math.min(1, t * 1.15) * 1.7) + (t > 0.3 && t < 0.42 ? 0.45 : 0), 9, 61);
-  range(4.05, 5.95, (t) => 1.75 - 0.95 * t, 6, 83);
-  // the head: forehead, ears, eyes, trunk hanging to the foot
-  const hu = 3.62, T = ['#4f9ba3', '#7fbcc0', '#2f7d88', '#b9d6d4', '#e7ece9'].map(col), K = ['#d9826a', '#e7ab92', '#b5533f', '#f0cdb9', '#c96a4f'].map(col);
-  const p: Record<string, P3> = {
-    t0: [-0.4, 3.56, 0.3], t1: [0.03, 3.86, 0.4], t2: [0.42, 3.6, 0.3], f0: [-0.3, 2.95, 0.62], f1: [0.02, 3.05, 0.78], f2: [0.32, 2.95, 0.62], e0: [-0.52, 2.55, 0.46], e2: [0.52, 2.55, 0.46], c: [0, 2.5, 0.86],
-    n0: [-0.36, 2.0, 0.58], n1: [0.36, 2.0, 0.58], m: [0, 1.95, 0.84], k0: [-0.24, 1.35, 0.5], k1: [0.25, 1.35, 0.5], km: [0, 1.3, 0.72], q0: [-0.2, 0.7, 0.36], q1: [0.2, 0.68, 0.36], qm: [0.02, 0.66, 0.54], z: [0.1, 0.12, 0.26],
-    a0: [-0.86, 3.3, 0.2], a1: [-1.42, 3.34, 0.12], a2: [-1.36, 2.42, 0.14], a3: [-0.98, 1.62, 0.18], a4: [-0.86, 2.7, 0.4], b0: [0.88, 3.34, 0.2], b1: [1.46, 3.4, 0.12], b2: [1.34, 2.4, 0.14], b3: [0.96, 1.58, 0.18], b4: [0.88, 2.74, 0.4],
-    x0: [-0.42, 1.98, 0.56], x1: [-0.22, 1.9, 0.62], xz: [-0.62, 1.12, 0.86], y0: [0.42, 1.98, 0.56], y1: [0.22, 1.9, 0.62], yz: [0.6, 1.1, 0.86],
-  };
-  const SEAM = col('#e9e4d6');
-  const face = (list: string, tone: THREE.Color[]) => list.split(' ').forEach((s, i) => { const [a, b, c] = s.split(',').map((e): P3 => [hu + p[e][0] / k, p[e][1], p[e][2]]); tri(a, b, c, tone[(i * 3 + (i >> 1)) % tone.length]); for (const [m, n] of [[a, b], [b, c], [c, a]]) rod(m, n, 0.012, SEAM); });
-  face('t0,t1,f0 t1,f1,f0 t0,f0,e0 f0,f1,c f0,c,e0 e0,c,n0 c,m,n0 n0,m,k0 m,km,k0 k0,km,q0 km,qm,q0 q0,qm,z t0,a0,a4 a0,a1,a4 a1,a2,a4 a2,a3,a4 t0,a4,e0 e0,a4,a3 e0,a3,n0', T);
-  face('t1,t2,f2 t1,f2,f1 t2,e2,f2 f2,c,f1 f2,e2,c e2,n1,c c,n1,m n1,k1,m m,k1,km k1,q1,km km,q1,qm q1,z,qm t2,b4,b0 b0,b4,b1 b1,b4,b2 b2,b4,b3 t2,e2,b4 e2,b3,b4 e2,n1,b3', K);
-  face('x0,x1,xz y0,y1,yz', [col('#efece2')]);
 }
