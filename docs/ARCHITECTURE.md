@@ -172,6 +172,8 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
    the avatars' own hair off, closes the holes that leaves and presses heads modelled as a bell of hair back to a skull.
    It also lays bag straps and lanyard ribbons on the cloth of each body (a cross-section every centimetre or so, found by rays, moving with the
    cloth underneath; the ribbon stays under hoods and collars): straps that came from one shape for everybody sank into thicker tops.
+   The folds of the normal map are shaded into the colour map (`relief.py`; numpy, scipy and Pillow: `PYTHON=…`), and every point of the clothes
+   carries how much hood, collar and arms shade it (`_REGION.z`) and how much bag and straps do (`.w`, counted when a bag is worn).
    Pictures to check people with: `tools/test/people.mjs` (rows of bodies, any side, any hour), `tools/test/hands.mjs` (hands on every weapon).
    Worktrees that link to one `node_modules` set `VITE_TEST_CACHE` to a folder of their own, or their runs break each other while loading.
 4. `clips.py` (with `author.py` for the story clips) → `clips.bin`. After a rebuild raise `VER` in `chars/bodies.ts` or `?v=` in `GlbCharacters.ts`.
@@ -185,6 +187,8 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
 * `survivor.ts`: gait from the distance covered, aim, hands on the weapon's own grips by two-bone IK, reload, throw, heal, dodge, down, revive.
   `zombie.ts`: a style per type and variant, blows, and an act for every `ZombieAct` (+ `kneel`: beaten down on one knee, lasts as long as it is
   set). `ragdoll.ts`: sixteen points and sticks, asleep after about two seconds.
+* Clothes (`material.ts`): where bones pull a point two ways the blended matrix shrinks; that is how the shader knows a bent elbow, knee or
+  waist, and puts folds there. The weave shows from close by only, and not where the atlas is stretched.
 * `lib.bodyForLook(look, name, taken)` picks a survivor's body (`CAST` fixes the people with a name); `bodyForZombie` the infected's.
   Colours, hair, bag and lanyard are per instance (`Skin`).
 * **Hair** (`chars/hair.ts`) is grown on the bare scalps when the bodies load (about half a second for all): `CUTS` describes a cut (parting, length and lift

@@ -82,8 +82,9 @@ async function packBody(id) {
   // ---- textures
   const mat = doc.createMaterial(id);
   for (const k of ['color', 'nrm', 'mask']) {
-    const out = path.join(dir, `${k}.webp`);
-    if (!existsSync(out) || statSync(out).mtimeMs < statSync(path.join(dir, `${k}.png`)).mtimeMs) execFileSync(PY, ['-c', `import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nim.save(sys.argv[2],'WEBP',quality=int(sys.argv[3]),method=6,alpha_quality=60,exact=False)`, path.join(dir, `${k}.png`), out, String(Q[k])]);
+    const out = path.join(dir, `${k}.webp`), late = (f) => !existsSync(out) || statSync(out).mtimeMs < statSync(f).mtimeMs, src = path.join(dir, `${k}.png`), relief = path.join(HERE, 'relief.py');
+    if (k === 'color' && (late(src) || late(relief))) console.log(String(execFileSync(PY, [relief, dir, path.join(dir, 'folds.png')])).trim());
+    if (late(src) || (k === 'color' && late(relief))) execFileSync(PY, ['-c', `import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nim.save(sys.argv[2],'WEBP',quality=int(sys.argv[3]),method=6,alpha_quality=60,exact=False)`, k === 'color' ? path.join(dir, 'folds.png') : src, out, String(Q[k])]);
     const t = doc.createTexture(k).setMimeType('image/webp').setImage(new Uint8Array(readFileSync(out)));
     if (k === 'color') mat.setBaseColorTexture(t);
     else if (k === 'nrm') mat.setNormalTexture(t);
@@ -101,7 +102,7 @@ async function packBody(id) {
     const most = T[l] + Math.round((g.more ?? 0) * [1, 0.4, 0.1][l]); // straps that follow the cloth
     if (idx.length / 3 > most) [idx] = lod(g, most, l === 0 ? 0.01 : 0.2);
     const r = reorder(g, idx);
-    const pos = pick(g.pos, 3, r), nrm = pick(g.nrm, 3, r), uv = pick(g.uv, 2, r), w = pick(g.weights, 4, r), j = pick(g.joints, 4, r, Uint8Array), reg = pick(g.reg, 1, r, Uint8Array);
+    const pos = pick(g.pos, 3, r), nrm = pick(g.nrm, 3, r), uv = pick(g.uv, 2, r), w = pick(g.weights, 4, r), j = pick(g.joints, 4, r, Uint8Array), reg = pick(g.reg, 1, r, Uint8Array), occ = pick(g.occ, 2, r, Uint8Array);
     const n = r.unique;
     const qp = new Uint16Array(n * 4), qn = new Int8Array(n * 4), qu = new Uint16Array(n * 2), qw = new Uint8Array(n * 4), rg = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) {
@@ -114,6 +115,7 @@ async function packBody(id) {
       for (let c = 0; c < 4; c++) s += qw[i * 4 + c] = Math.round(w[i * 4 + c] * 255);
       qw[i * 4] += 255 - s;
       rg[i * 4] = reg[i];
+      rg[i * 4 + 2] = occ[i * 2]; rg[i * 4 + 3] = occ[i * 2 + 1]; // shade of the body / of the bag; on the scalp the game puts its own values there
     }
     const acc = (type, arr, norm) => doc.createAccessor().setType(type).setArray(arr).setNormalized(norm).setBuffer(buf);
     // 4-byte aligned attributes: position and normal are stored as vec4-strided vec3

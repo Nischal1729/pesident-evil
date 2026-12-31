@@ -21,8 +21,8 @@ export default async (t) => {
     for (const st of states) {
       const c = await t.evaluate((F) => { window.FORCE = { fireT: 9, speed: 0, aiming: false, reloading: false, ...F }; T.step(45); const v = window.wear(), o = v.weaponObject; o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return [e[12], e[13], e[14], game.world.player.pos.y]; }, S[st]);
       // the character looks along -Z: its left is -X
-      for (const [side, x, z] of [['l', -0.62, -0.62], ['r', 0.72, -0.35]]) {
-        await t.cam([c[0] + x, c[1] + 0.18, c[2] + z, c[0], c[1] - 0.01, c[2] - 0.10, +(env.FOV ?? 42)]);
+      for (const [side, x, z] of [['l', -0.62, -0.62], ['r', 0.72, -0.35], ...(env.WIDE ? [['w', -1.25, 0.10], ['v', 0.35, 1.45], ['h', -0.75, 0.85]] : [])]) {
+        await t.cam(side === 'h' ? [c[0] + x, c[1] + 0.55, c[2] + z, c[0] - 0.05, c[1] + 0.12, c[2] + 0.25, +(env.FOV ?? 42)] : [c[0] + x, c[1] + 0.18, c[2] + z, c[0], c[1] - 0.01, c[2] - 0.10, +(env.FOV ?? 42)]);
         await t.shot(`${g}_${st}_${side}`, 4);
       }
     }

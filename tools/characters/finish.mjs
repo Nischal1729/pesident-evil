@@ -4,6 +4,7 @@
  * - `shave`: the avatars' own hair (sculpted tufts, loose cards, the old grown cap) goes and the holes it covered are closed. The game
  *   grows hair on the bare scalp (src/render/chars/hair.ts).
  * - `refit`: straps and lanyards are laid on the cloth again, closely enough to follow its folds, and move with the cloth under them.
+ * - `occlude`: how much hood, collar, belt, bag and straps shade the cloth next to them.
  * - `press`: heads that were modelled as a bell of hair get the skull of the other women; what the hair hid of neck and shirt is filled.
  */
 import { execFileSync } from 'node:child_process';
@@ -243,7 +244,9 @@ function refit(g, coarse, spine, neck) {
       for (let k = 0; k < C; k++) {
         const c = Math.min(cols.length - 1, Math.max(0, k - 1)), skirt = k === 0 || k === C - 1, h = H[c][i] ?? H[cols.length >> 1][i], edge = cols[c] * half * (skirt ? 1.04 : 1);
         const lift = ends && !band ? 0 : up[c][i] + (skirt ? -0.006 : 0.0012 + thick * (cols[c] ? 0.86 : 1));
-        for (let q = 0; q < 3; q++) add.pos.push(l.c[q] + l.s[q] * edge + l.n[q] * lift);
+        // at the top it leaves the back and goes into the pack, which stands a little off it
+        const last = l.c[1] > spine + 0.1 ? Math.min(i, N - 1 - i) : 9, into = band ? 0 : [0.034, 0.022, 0.010, 0.003][last] ?? 0;
+        for (let q = 0; q < 3; q++) add.pos.push(l.c[q] + l.s[q] * edge + l.n[q] * lift - (q === 2 ? into : 0));
         add.nrm.push(...unit(l.n.map((x, q) => x * (skirt ? 0.35 : 1) + l.s[q] * cols[c] * (skirt ? 1 : 0.28))));
         add.uv.push(u0 + (u1 - u0) * (0.5 + 0.5 * cols[c] * (skirt ? 1 : 0.9)), l.v);
         add.reg.push(pc.reg);
@@ -280,6 +283,43 @@ function refit(g, coarse, spine, neck) {
   return sections;
 }
 
+/**
+ * How much of the light round every point of the clothes and arms is kept off by what lies close: g.occ, two bytes a point (0 = open):
+ * the body itself (hood, collar, hems, belt), and bag and straps (counted by the game when a bag is worn).
+ */
+function occlude(g) {
+  const P = g.pos, n = g.reg.length, out = (g.occ = new Uint8Array(n * 2)), R = 0.13, RAYS = 56, seen = new Map();
+  const tri = (keep) => { const T = [], C = []; for (let i = 0; i < g.tris.length; i += 3) { if (!keep(g.reg[g.tris[i]])) continue; const c = [0, 0, 0]; for (let k = 0; k < 3; k++) for (let q = 0; q < 3; q++) { const x = P[g.tris[i + k] * 3 + q]; T.push(x); c[q] += x / 3; } let r = 0; for (let k = 0; k < 3; k++) r = Math.max(r, Math.hypot(...c.map((x, q) => x - P[g.tris[i + k] * 3 + q]))); C.push(...c, r); } return { T: new Float64Array(T), C: new Float64Array(C) }; };
+  const own = tri((r) => r < 7), bag = tri((r) => r === PACK);
+  const flat = []; for (let i = 0; i < n; i++) if (g.reg[i] === PACK) flat.push(i);
+  // directions round +Z, more of them where the light counts more
+  const dirs = Array.from({ length: RAYS }, (_, i) => { const u = (i + 0.5) / RAYS, r = Math.sqrt(u), a = i * 2.399963; return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
+  const shut = (S, o, t, b, m) => {
+    const near = [];
+    for (let i = 0; i < S.C.length; i += 4) { const dx = S.C[i] - o[0], dy = S.C[i + 1] - o[1], dz = S.C[i + 2] - o[2], l = R + S.C[i + 3]; if (dx * dx + dy * dy + dz * dz < l * l) for (let k = 0; k < 9; k++) near.push(S.T[(i / 4) * 9 + k]); }
+    if (!near.length) return 0;
+    const T = new Float64Array(near);
+    let s = 0;
+    for (const d of dirs) { const h = first(T, o, [0, 1, 2].map((q) => t[q] * d[0] + b[q] * d[1] + m[q] * d[2]), R); if (h) s += 1 - (h.t / R) ** 2; }
+    return s / RAYS;
+  };
+  for (let i = 0; i < n; i++) {
+    const r = g.reg[i];
+    if (r === HAIR || r === 5 || r > 6) continue;
+    const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], m = [g.nrm[i * 3], g.nrm[i * 3 + 1], g.nrm[i * 3 + 2]], k = [...p, ...m].map((x) => Math.round(x * 2000)).join();
+    if (!seen.has(k)) {
+      const a = Math.abs(m[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0], l = (v) => { const q = Math.hypot(...v) || 1; return v.map((x) => x / q); };
+      const t = l([a[1] * m[2] - a[2] * m[1], a[2] * m[0] - a[0] * m[2], a[0] * m[1] - a[1] * m[0]]), b = [m[1] * t[2] - m[2] * t[1], m[2] * t[0] - m[0] * t[2], m[0] * t[1] - m[1] * t[0]], o = p.map((x, q) => x + m[q] * 0.004);
+      // a strap is too flat to keep much light off: what counts is how near it lies
+      let near = 1;
+      for (const j of flat) { const dx = P[j * 3] - p[0], dy = P[j * 3 + 1] - p[1], dz = P[j * 3 + 2] - p[2]; near = Math.min(near, dx * dx + dy * dy + dz * dz); }
+      seen.set(k, [shut(own, o, t, b, m), Math.max(shut(bag, o, t, b, m), 0.85 * Math.max(0, 1 - Math.sqrt(near) / 0.040))]);
+    }
+    const [x, y] = seen.get(k);
+    out[i * 2] = Math.round(Math.min(1, x) * 255); out[i * 2 + 1] = Math.round(Math.min(1, y) * 255);
+  }
+}
+
 /** The crown of this one's cap was filed under hair: everything above the line from the brim to the back of the ears is cap. */
 function cap(id, g) {
   if (id !== 's_m3') return;
@@ -291,5 +331,6 @@ export function finish(id, g, meta, dir) {
   cap(id, g);
   const gone = shave(id, g, meta, dir), pressed = PRESS.has(id) ? press(id, g, dir) : null, holes = WHOLE.has(id) ? 0 : mend(g, pressed?.skull), filled = fill(id, g, dir), was = g.tris.length / 3, laid = refit(g, meta.kind === 'survivor' ? 1 : 1.9, meta.bind[2][1], meta.bind[4][2]);
   g.more = Math.max(0, g.tris.length / 3 - was); // on top of the budget of the body
+  occlude(g);
   return `${gone} tris of hair gone, ${holes} holes closed${pressed ? `, ${pressed.moved} points pressed to the skull` : ''}${filled ? `, ${filled} tris filled in` : ''}${laid ? `, straps laid anew (${laid} sections)` : ''}`;
 }
