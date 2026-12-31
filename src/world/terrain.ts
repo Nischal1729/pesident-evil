@@ -70,7 +70,7 @@ const EP = EAST_PLAZA, GTOP = (z: number) => loopKerbX(z) + EP.slope.high, GLOW 
 const ROAD_EDGE: [V2, V2] = [[FRONT_RAMP.xFoot, -131.7], [TERRAIN.slopeX1, -133.2]];
 const PLATEAU: V2[] = [
   [TERRAIN.slopeX1, -110.2], [119.6, -110.2], [119.6, -111.35], [133.99, -111.35], [133.99, -111.0], [137.5, -111.0],
-  [137.5, -111.35], [137.95, -111.35], [137.95, -110.48], [156.15, -110.48], [156.15, -106.4], [XM, -106.4], [XM, ZM],
+  [137.5, -111.04], [137.95, -111.04], [137.95, -110.48], [156.15, -110.48], [156.15, -106.4], [XM, -106.4], [XM, ZM],
   [TERRAIN.orrX1, ZM], ...WALL_OUT, [TERRAIN.orrX0, EP.block.ne[1]], [97, EP.block.ne[1]], [97, EP.path.z0], [EP.steps.x1, EP.path.z0],
   [EP.steps.x1, EP.path.z1], [GTOP(EP.path.z1), EP.path.z1], [GTOP(EP.slope.zS), EP.slope.zS], [GTOP(EP.slope.zS), -136.4], [FRONT_RAMP.xFoot, -136.4], ...ROAD_EDGE,
 ];

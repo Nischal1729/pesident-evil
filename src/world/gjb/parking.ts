@@ -195,7 +195,19 @@ export function buildParking(kit: WorldKit): void {
     const door = Math.round((z - Z0) / 6) % 4 === 1;
     const y0 = laneY + (door ? 0.02 : 1.0), y1 = laneY + (door ? 2.1 : 2.0);
     if (y1 > (z < P.rampZ ? ROAD + 1.3 : ROAD - T - 0.2)) continue;
-    kit.box('dark', X1 - 0.07, (y0 + y1) / 2, z, 0.04, y1 - y0, door ? 1.0 : 1.4, 0, col('#1d2226'));
+    const w = door ? 1.0 : 1.4, yc = (y0 + y1) / 2, fx = X1 - 0.1, FR = col('#54595b');
+    for (const sd of [-1, 1]) kit.box('metal', fx, yc, z + sd * (w / 2 + 0.03), 0.1, y1 - y0 + 0.12, 0.06, 0, FR);
+    kit.box('metal', fx, y1 + 0.03, z, 0.1, 0.06, w, 0, FR);
+    if (door) { // flush steel door with a vision panel, kick plate and lever
+      kit.box('metal', X1 - 0.075, yc, z, 0.05, y1 - y0, w, 0, col('#7d8686'));
+      kit.box('dark', X1 - 0.102, y0 + 1.55, z, 0.01, 0.5, 0.22, 0, col('#1d2226'));
+      kit.box('metal', X1 - 0.102, y0 + 0.14, z, 0.01, 0.24, w - 0.08, 0, col('#a9aeae'));
+      kit.box('metal', X1 - 0.13, y0 + 1.02, z + w / 2 - 0.12, 0.05, 0.03, 0.16, 0, col('#c4c8c8'));
+    } else { // louvred opening
+      kit.box('dark', X1 - 0.065, yc, z, 0.03, y1 - y0, w, 0, col('#15181a'));
+      kit.box('metal', fx, y0 - 0.03, z, 0.14, 0.06, w + 0.12, 0, FR);
+      for (let k = 0; k < 8; k++) kit.box('metal', X1 - 0.095, y0 + 0.07 + k * 0.123, z, 0.045, 0.06, w, 0, col('#8d9493'));
+    }
   }
   // a "17" level post at the lane mouth
   kit.box('paint', lx1 - 0.35, ROAD + 1.0, Z0 + 1.0, 0.25, 2.0, 0.6, 0, white, 0.5);

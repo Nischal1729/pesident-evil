@@ -842,7 +842,7 @@ export const WALLS: WallDef[] = [
   // parking, src/world/gjb/parking.ts), then to the gate building
   { kind: 'stone', height: 2.5, pts: [[128.6, 62.2], [154, 12], [154, PARKING.backZ1], [PARKING.backX, PARKING.backZ1]] },
   { kind: 'plaster', height: PARKING.roof + 1.0, pts: [[PARKING.backX, PARKING.backZ1], [PARKING.backX, PARKING.backZ0]] },
-  { kind: 'plaster', height: 2.6, pts: [[PARKING.backX, PARKING.backZ0], [156.2, PARKING.backZ0]] },
+  { kind: 'plaster', height: 2.6, pts: [[PARKING.backX + 0.46, PARKING.backZ0], [156.2, PARKING.backZ0]] }, // starts clear of the parking's wall, on the raised ground
 ];
 /** White free-standing low walls on the east lawn, in front of the parking's corten face (not part of the boundary). */
 export const LOW_WALLS: { a: V2; b: V2; height: number }[] = [
@@ -893,19 +893,20 @@ export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0],
 
 /**
  * Lights for ground that lay far from every lamp post: a flood lamp on the wall behind the spot where that wall is tall
- * enough, else a post (x, z, direction away from the wall, floor above the ground). Found with a greedy cover over all
+ * enough, else a post (x, z, direction away from the wall, floor above the ground; -1 = always a post, for walls whose
+ * collision is taller than what is drawn). Found with a greedy cover over all
  * walkable open ground, 16 m a lamp; some corners stay dark on purpose.
  */
 export const NIGHT_LIGHTS: [number, number, number, number, number?][] = [
-  [247.5, -137.5, -0.71, -0.71], [-57.5, -16.5, -0.71, 0.71], [199.5, -160.5, 0, 1], [134.5, 22.5, 0, -1], [172.5, -174.5, -0.71, 0.71], [-184.5, -111.5, -0.71, 0.71],
+  [247.5, -137.5, -0.71, -0.71], [-57.5, -16.5, -0.71, 0.71], [199.5, -160.5, 0, 1], [134.5, 22.5, 0, -1], [172.5, -174.5, -0.71, 0.71], [-184.5, -111.5, -0.71, 0.71, -1],
   [147.5, -188.5, -1, 0], [-33, -38.5, 0, -1], [-70.5, -48.5, 1, 0], [-36.5, 3.5, -1, 0], [18.5, 29.5, -1, 0], [44.5, -181.5, 0.71, -0.71],
   [-14.5, 47.5, 1, 0], [223.5, -147.5, 0, 1], [-0.5, -208.5, 0, 1], [97.5, 22.5, 0.71, 0.71], [-38.5, 82.5, -0.71, 0.71], [202.5, -122.5, 0, -1],
   [-79.5, 1.5, 0, 1], [-70.5, -76.5, 1, 0], [99.5, 61.5, -0.71, -0.71], [261.5, -114.5, -1, 0], [175.5, -146.5, 0.71, -0.71], [-6.5, -1.5, 1, 0, 6],
-  [14.5, 76.5, 0.71, 0.71], [130.5, -167.5, -0.71, 0.71], [24.5, 126, 1, 0], [40.5, -135.5, -1, 0], [-149.5, -109.5, 0, 1], [-111.5, -100.5, 0, -1],
+  [14.5, 76.5, 0.71, 0.71], [130.5, -167.2, -0.71, 0.71, -1], [24.5, 126, 1, 0], [40.5, -135.5, -1, 0], [-149.5, -109.5, 0, 1], [-111.5, -100.5, 0, -1],
   [75.5, 39.5, 0.71, 0.71], [-64.5, 76.5, 1, 0], [-11.5, -183.5, 1, 0], [118.5, -92.5, -1, 0], [-186.5, -88.5, -0.71, -0.71], [-7.71, -137.33, 1, 0],
   [-196.5, -133.5, 1, 0], [-79.5, 34.5, 1, 0], [17.5, 10.5, -1, 0, 6], [-35.5, -102.5, 0, -1], [127.5, 44.5, 1, 0], [148.5, -1.5, 1, 0],
   [-19.5, 133.5, 0, 1], [-48.5, 29.5, 0, -1], [122.5, 3, -1, 0], [119.5, -29.5, -0.71, 0.71], [-48.5, -177, -1, 0], [266.5, -140.5, -0.71, 0.71],
-  [32.5, 89.5, -0.71, 0.71], [109.5, 41.5, -1, 0], [-2.5, 120.5, 0, 1], [-17.5, -49.5, 0, 1], [103.5, -157.5, 0.71, 0.71],
+  [32.5, 89.5, -0.71, 0.71], [109.5, 41.5, -1, 0], [-2.5, 120.5, 0, 1], [-17.5, -49.5, 0, 1], [112.0, -156.6, -0.71, 0.71, -1],
 ];
 
 /**

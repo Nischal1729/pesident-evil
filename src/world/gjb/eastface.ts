@@ -95,6 +95,11 @@ function colonnade(kit: WorldKit): void {
   const pier: V2[] = [[xB, N(xB)], [xF, N(xF)], [E(pierS) + oF, pierS], [xB, pierS]];
   for (const [a, b] of [[pier[2], pier[1]], [pier[3], pier[2]], [pier[0], pier[3]]] as [V2, V2][]) skin(kit, 'clad', a, b, 0, beam1, 0.3, [], CREAM);
   kit.collision.addPolygon(pier, beam1, 'concrete', 'wall');
+  // the walkway under the porch ends against a cream wall between the glazing and the pier; solid behind it (one could step
+  // down into the hollow there and look up through the hall's floor)
+  const xG = E(pierS) + G.glassO;
+  skin(kit, 'clad', [xG - 0.1, pierS + 0.01], [xB + 0.05, pierS + 0.01], 0, beam1, 0.2, [], CREAM);
+  kit.collision.addPolygon([[79.9, N(79.9)], [xB, N(xB)], [xB, pierS], [xG, pierS]], beam1, 'concrete', 'wall');
   // north face west of it, over the drive-through's mouth: cream skin to the beam, a planted dark slot at ground level and
   // the glazed storey of the 1st floor behind the open deck
   const nA: V2 = [xF, N(xF)], nB: V2 = [xW, N(xW)], L = dist(nA, nB);

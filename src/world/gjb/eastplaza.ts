@@ -295,11 +295,19 @@ function beds(kit: WorldKit): void {
     for (let i = 0; i < 46; i++) { e.set((r() - 0.5) * 1.2, r() * 6.28, r() * 6.28); q.setFromEuler(e); const s = 0.1 + r() * 0.07; kit.addInstMatrix(red, new THREE.Matrix4().compose(new THREE.Vector3(97.8 + r() * 4.7, 0.35 + r() * (h - 0.25), za + w * 0.52 + r() * 0.1), q, new THREE.Vector3(s, s, s)), RED); }
   }
   // raised bed west of the granite stair behind a low concrete wall, the long white wall at its back; the same wall on the east
-  kit.segBox('concrete', [97.33, -158.1], [102.87, -158.1], 0, 1.05, 0.24, col('#9c9a93'), 0, 0, 0.5); kit.box('stone', 100.1, 0.48, -161.3, 5.5, 0.96, 6.2, 0, SOIL);
+  { // the last half metre lies in the stair's zone, which is authored at its raised height (terrain.ts EXCLUDE)
+    const xz = EP.stair.x0 - 0.7, xe = EP.stair.x0 - 0.48;
+    for (const [x0, x1, y] of [[97.33, xz - 0.003, 0], [xz + 0.003, xe, TERRAIN.h]]) {
+      kit.segBox('concrete', [x0, -158.1], [x1, -158.1], y, y + 1.05, 0.24, col('#9c9a93'), 0, 0, 0.5);
+      kit.box('stone', (Math.max(x0, 97.35) + x1) / 2, y + 0.48, -161.3, x1 - Math.max(x0, 97.35), 0.96, 6.2, 0, SOIL);
+    }
+  }
   C.addPolygon(rect(97.3, -164.5, 102.9, -158), 1.0, 'concrete', 'planter');
   kit.segBox('white', [96.3, -164.85], [102.87, -164.85], 0, 3.5, 0.3, WHITE, 0, 0, 0.5); C.addSegment([96.3, -164.85], [102.87, -164.85], 0.3, 3.5, 'concrete', 'wall');
   fill(97.7, -164.2, 102.5, -158.5, 0.9, (x, z) => cycad(kit, x, 0.95, z, 0.9 + r() * 0.7)); hangingPlants(kit, [102.6, -158.23], [97.5, -158.23], 1.05, 0.7, 47, (s) => Math.sin(s * 2.1) > -0.2);
-  kit.box('concrete', 111.7, 0.45, -158.6, 4.5, 0.9, 1.3, 0, col('#9c9a93'), 0.5); kit.box('stone', 111.7, 0.9, -158.6, 4.2, 0.05, 1.05, 0, SOIL); C.addPolygon(rect(109.45, -159.25, 113.95, -157.95), 0.95, 'concrete', 'planter');
+  kit.box('concrete', 111.7, 0.45, -158.6, 4.5, 0.9, 1.3, 0, col('#9c9a93'), 0.5); kit.box('stone', 111.7, 0.9, -158.6, 4.2, 0.05, 1.05, 0, SOIL);
+  for (const [x, z, w, d] of [[111.7, -159.19, 4.5, 0.12], [111.7, -158.01, 4.5, 0.12], [109.51, -158.6, 0.12, 1.06], [113.89, -158.6, 0.12, 1.06]]) kit.box('concrete', x, 0.95, z, w, 0.1, d, 0, col('#9c9a93'), 0.5); // rim above the soil
+  C.addPolygon(rect(109.45, -159.25, 113.95, -157.95), 0.95, 'concrete', 'planter');
   fill(109.7, -159, 113.7, -158.2, 2.2, (x, z) => cycad(kit, x, 0.92, z, 1.0 + r() * 0.7));
   kit.addTree('champa', 99.6, -156.9, 1.2, false); kit.addTree('copperpod', 98.6, -161.2, 0.42, false);
   // the garden falling to the loop road: purple edging at the path, lime and green rows, shrubs and frangipani on top
