@@ -158,6 +158,7 @@ export class CampusBuilder {
     soil.matrixAutoUpdate = false; soil.updateMatrix();
     // stays flat: src/world/terrain.ts covers the raised ground with its own soil surface in this material
     soil.name = 'ground:soil'; soil.userData.noTerrain = true; soil.userData.terrainOverlay = { y: 0, uv: 5 };
+    soil.material.polygonOffset = true; soil.material.polygonOffsetFactor = 0.5; soil.material.polygonOffsetUnits = 2; // the lowest layer: anything laid on it wins
     this.group.add(soil);
 
     // campus paved ground (interlocking pavers)
@@ -393,10 +394,13 @@ export class CampusBuilder {
     const matFor = (key: string): THREE.Material => {
       let m = styleMats.get(key);
       if (!m) styleMats.set(key, (m = facadeMaterial(key as FacadeStyle | 'house', t.plaster)));
+      // the plain shell gives way to whatever is built in the same plane (piers, bands, copings), which would flicker with it
+      m.polygonOffset = true; m.polygonOffsetFactor = 0.5; m.polygonOffsetUnits = 3;
       return m;
     };
     facades.build(this.group, matFor, { cast: true, receive: true });
     const roofMat = roofMaterial(t.concrete);
+    roofMat.polygonOffset = true; roofMat.polygonOffsetFactor = 0.75; roofMat.polygonOffsetUnits = 5;
     const skylightMat = new THREE.MeshStandardMaterial({ color: 0x2a3d4f, roughness: 0.1, metalness: 0.8 });
     roofs.build(this.group, (k) => (k === 'skylight' ? skylightMat : roofMat), { cast: true, receive: true });
     const soffitMats: Record<string, THREE.Material> = {
