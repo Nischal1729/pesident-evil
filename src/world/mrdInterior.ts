@@ -3,7 +3,8 @@ import { GeoBuffer, InteriorKit, PlanFrame } from './buildings';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { chairAt } from './dressing/furniture';
 import { BUILDINGS, MRD_DRUM, MRD_EXIT, MRD_FRAME, MRD_FRONT, MRD_LV, MRD_TOP, mrdOctagon, type V2 } from './layout';
-import { quad3 } from './shapes';
+import { marbleSheet } from './mrdShell';
+import { quad3, type P3 } from './shapes';
 
 /**
  * Enterable interior of the Prof. MRD Block (reference/MRD_NOTES.md §5; campus tour 2026 4:10–5:28, 2021 tour 0:57,
@@ -29,15 +30,15 @@ type UV = [number, number, number, number];
 
 // palette (2026 tour frames): white marble floor with charcoal bands, cream walls and columns, yellow panels, navy cores
 const MARBLE = col('#dddbd4'), BAND = col('#3a3c3e'), CREAM = col('#ece4d2'), COLUMN = col('#efe6cf'), YELLOW = col('#e0b22c');
-const NAVY = col('#1f2b45'), BLACK = col('#1b1c1e'), DOOR = col('#2e2522'), WHITE = col('#f1efe9'), SKIRT = col('#2a2b2d');
-const CEIL = col('#f3f1ec');
+const NAVY = col('#1f2b45'), BLACK = col('#1b1c1e'), DOOR = col('#1d1e21'), WHITE = col('#f1efe9'), SKIRT = col('#2a2b2d');
+const CEIL = col('#f3f1ec'), INK = col('#17181a');
 
 /**
  * The interior's signs on one small canvas (the shared sign atlas is full): the lobby's "education for the real world"
  * wall, the two photo-mosaic walls, the office plate and a classroom board. Each is drawn at its design size and scaled
  * into its slot; returns the UV rects.
  */
-function drawMrdSigns(): { tex: THREE.CanvasTexture; edu: UV; pes: UV; compass: UV; admin: UV; board: UV; aud: UV; notes: UV[] } {
+function drawMrdSigns(): { tex: THREE.CanvasTexture; edu: UV; pes: UV; compass: UV; admin: UV; board: UV; aud: UV; notes: UV[]; plates: UV[] } {
   const W = 1024, H = 512;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -139,8 +140,13 @@ function drawMrdSigns(): { tex: THREE.CanvasTexture; edu: UV; pes: UV; compass: 
       g.fillStyle = r() < 0.5 ? '#c02a2a' : '#2a55b0'; g.beginPath(); g.arc(0, -b + 5, 3.4, 0, 6.3); g.fill(); g.restore();
     }
   }));
+  // black plates over the office doors, as over the real ones (which rooms these are is made up)
+  const plates = [['ಲೆಕ್ಕ ವಿಭಾಗ', 'Accounts Section'], ['ಪರೀಕ್ಷಾ ವಿಭಾಗ', 'Examination Section'], ['ಸೆಮಿನಾರ್ ಹಾಲ್', 'Seminar Hall 1'], ['ಸಿಬ್ಬಂದಿ ಕೊಠಡಿ', 'Staff Room'], ['ಗ್ರಂಥಾಲಯ', 'Reading Room'], ['ಪ್ರಯೋಗಾಲಯ', 'Language Lab']].map(([kn, en], i) => slot(520 + (i % 2) * 148, 400 + Math.floor(i / 2) * 36, 144, 33, 320, 74, (g, w, h) => {
+    g.fillStyle = '#111214'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f2f2'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 25px Arial, sans-serif'; g.fillText(kn, w / 2, h * 0.3); g.font = 'bold 29px Arial, sans-serif'; g.fillText(en, w / 2, h * 0.72);
+  }));
   tex.needsUpdate = true;
-  return { tex, edu, pes, compass, admin, board, aud, notes };
+  return { tex, edu, pes, compass, admin, board, aud, notes, plates };
 }
 
 /** Sign quad (same layout as WorldKit.signQuad) into a local buffer: centre, size, facing (nx, nz). */
@@ -191,7 +197,6 @@ export function buildMrdInterior(kit: WorldKit): void {
 
   // ================================================================ lobby (t 0…8.6) behind the east glazing
   const yl = F0 + 0.006;
-  k.fflat('polished', [[-12.7, 0], [12.5, 0], [12.5, 8.8], [-12.7, 8.8]], yl, MARBLE, 2);
   // charcoal granite bands: one along the glazing, diagonals across the lobby (frames 4:12–4:20)
   k.fflat('polished', [[-12.5, 0.9], [12.3, 0.9], [12.3, 1.15], [-12.5, 1.15]], yl + 0.006, BAND, 2);
   for (const s of [-9, -3, 3, 9]) k.fflat('polished', [[s - 0.12, 1.15], [s + 0.12, 1.15], [s + 3.1, 8.6], [s + 2.86, 8.6]], yl + 0.006, BAND, 2);
@@ -240,7 +245,6 @@ export function buildMrdInterior(kit: WorldKit): void {
   // ================================================================ passage (s ±1.6) and the administrative office
   fwall(k, 'plaster', -1.8, 8.8, -1.6, 15.3, F0, U1, CREAM);
   fwall(k, 'plaster', 1.6, 8.8, 1.8, 15.3, F0, U1, CREAM);
-  k.fflat('polished', [[-1.6, 8.8], [1.6, 8.8], [1.6, 15.3], [-1.6, 15.3]], yl, MARBLE, 2);
   k.fflat('polished', [[-0.12, 8.8], [0.12, 8.8], [0.12, 15.3], [-0.12, 15.3]], yl + 0.006, BAND, 2);
   for (const t of [10.2, 13.4]) { k.fbox('wood', -1.6, F0, t - 0.55, -1.57, F0 + 2.3, t + 0.55, DOOR, 0.5); k.flight(0, U1 - 0.03, t, 0.6, 1.2); }
   // office: s 1.8…12.3, t 8.8…15.1 (door from the lobby corridor)
@@ -265,19 +269,20 @@ export function buildMrdInterior(kit: WorldKit): void {
   fwall(k, 'plaster', as0, at0, as0 + 0.2, at1, F0, U2, CREAM, [[3.9, 6.5, F0, U2]]);
   // lintel strip over the corridor opening on the ground floor
   k.fbox('plaster', as0, F0 + 3.4, 19.2, as0 + 0.2, U1, 21.8, CREAM, 0.5);
+  const RB = U1 - 0.98; // foot of the black-framed window ribbon that runs round the hall under the ceiling (2025 video 0:14, tour 4:50)
   // skirting + yellow wall panels + navy pilasters (ground floor), doors and notice boards on both floors
   // (broken at the passage, the auditorium doors and the corridor opening: it ran across all three doorways)
   for (const [s0, s1] of [[as0 + 0.2, -1.6], [1.6, as1 - 0.2]] as V2[]) k.fbox('polished', s0, F0, at0 + 0.2, s1, F0 + 0.12, at0 + 0.24, SKIRT);
   for (const [s0, s1] of [[as0 + 0.2, -6.6], [-4.2, as1 - 0.2]] as V2[]) k.fbox('polished', s0, F0, at1 - 0.24, s1, F0 + 0.12, at1 - 0.2, SKIRT);
   k.fbox('polished', as1 - 0.24, F0, at0 + 0.2, as1 - 0.2, F0 + 0.12, at1 - 0.2, SKIRT);
   for (const [t0, t1] of [[at0 + 0.2, 19.2], [21.8, at1 - 0.2]] as V2[]) k.fbox('polished', as0 + 0.2, F0, t0, as0 + 0.24, F0 + 0.12, t1, SKIRT);
-  for (const [s0, s1] of [[-13.5, -8.5], [-3.6, 1.0], [3.0, 7.5]] as V2[]) k.fbox('plaster', s0, F0 + 0.12, at1 - 0.23, s1, U1 - 0.4, at1 - 0.2, YELLOW, 0.5);
+  for (const [s0, s1] of [[-13.5, -8.5], [-3.6, 1.0], [3.0, 7.5]] as V2[]) k.fbox('plaster', s0, F0 + 0.12, at1 - 0.23, s1, RB, at1 - 0.2, YELLOW, 0.5);
   // the auditorium entrance (2021 tour 5bxHqmfj7bE 1:28: black double doors under a bilingual plate in a yellow wall)
-  for (const [s0, s1] of [[-7.4, -6.6], [-4.2, -3.6]] as V2[]) k.fbox('plaster', s0, F0 + 0.12, at1 - 0.23, s1, U1 - 0.4, at1 - 0.2, YELLOW, 0.5);
-  k.fbox('plaster', -7.4, F0 + 2.6, at1 - 0.23, -3.6, U1 - 0.4, at1 - 0.2, YELLOW, 0.5);
+  for (const [s0, s1] of [[-7.4, -6.6], [-4.2, -3.6]] as V2[]) k.fbox('plaster', s0, F0 + 0.12, at1 - 0.23, s1, RB, at1 - 0.2, YELLOW, 0.5);
+  k.fbox('plaster', -7.4, F0 + 2.6, at1 - 0.23, -3.6, RB, at1 - 0.2, YELLOW, 0.5);
   for (const [s, dir] of [[-6.6, 1], [-4.2, -1]] as V2[]) k.fbox('wood', s, F0, at1 - 0.2 + 0.05, s + dir * 0.06, F0 + 2.5, at1 + 1.2, col('#141516'), 0.5);
   k.fbox('metal', -6.66, F0 + 2.55, at1 - 0.24, -4.14, F0 + 2.65, at1 - 0.18, col('#141516'));
-  for (const [t0, t1] of [[23.5, 28.5]] as V2[]) k.fbox('plaster', as1 - 0.23, F0 + 0.12, t0, as1 - 0.2, U1 - 0.4, t1, YELLOW, 0.5);
+  for (const [t0, t1] of [[23.5, 28.5]] as V2[]) k.fbox('plaster', as1 - 0.23, F0 + 0.12, t0, as1 - 0.2, RB, t1, YELLOW, 0.5);
   // navy pilasters (solid: they stand 0.3 m proud of the walls)
   for (const s of [-12.2, -1.4, 7.8]) {
     k.fbox('stone', s - 0.35, F0, at1 - 0.5, s + 0.35, U2, at1 - 0.2, NAVY, 0.5);
@@ -287,10 +292,29 @@ export function buildMrdInterior(kit: WorldKit): void {
     k.fbox('stone', as1 - 0.5, F0, t - 0.35, as1 - 0.2, U1, t + 0.35, NAVY, 0.5);
     C.addPolygon(R(as1 - 0.5, t - 0.35, as1 - 0.2, t + 0.35), U1 - F0, 'concrete', 'column', F0);
   }
-  // (the 1st-floor door at s −12 was hidden behind the pilaster at s −12.2)
-  for (const [s, t, y] of [[-9.8, at1 - 0.21, F0], [4.8, at1 - 0.21, F0], [-10.2, at1 - 0.21, F1], [-6.0, at1 - 0.21, F1]] as number[][]) {
-    k.fbox('wood', s - 0.55, y, t - 0.04, s + 0.55, y + 2.3, t, DOOR, 0.5); // 1 cm proud of the skirting (flush, they z-fought)
-    k.fbox('plaster', s - 0.62, y + 2.3, t - 0.04, s + 0.62, y + 2.45, t, col('#111214'));
+  // black doors with a long steel handle and a plate over them, office windows with papers stuck behind the glass (2025 video 0:14–0:34, tour 4:36)
+  const door = (q: number, y: number, plate: number, side = 1): void => {
+    const t = side > 0 ? at1 - 0.2 : at0 + 0.2, d = -side, T = (o0: number, o1: number): V2 => (d > 0 ? [t + o0, t + o1] : [t - o1, t - o0]), b = (key: DetailKey, s0: number, s1: number, y0: number, y1: number, o0: number, o1: number, c: THREE.Color): void => { const [a0, a1] = T(o0, o1); k.fbox(key, s0, y0, a0, s1, y1, a1, c, 0.5); };
+    b('metal', q - 0.62, q + 0.62, y, y + 2.62, 0, 0.05, INK); b('wood', q - 0.53, q + 0.53, y + 0.02, y + 2.18, 0.05, 0.075, col('#1c1d20')); b('dark', q - 0.53, q + 0.53, y + 2.24, y + 2.56, 0.05, 0.06, col('#2b3238'));
+    b('metal', q + 0.16, q + 0.25, y + 0.55, y + 1.85, 0.075, 0.09, col('#8d959b')); b('metal', q - 0.42, q - 0.38, y + 0.95, y + 1.12, 0.075, 0.12, col('#c3c8cb'));
+    const p = F.at(q, t + d * 0.034); k.fbox('metal', q - 0.42, y + 2.74, T(0, 0.03)[0], q + 0.42, y + 2.96, T(0, 0.03)[1], INK); signQuad(sb, SG.plates[plate], p[0], y + 2.85, p[1], 0.8, 0.19, F.n[0] * d, F.n[1] * d);
+  };
+  door(-9.8, F0, 0); door(4.8, F0, 1); door(-10.2, F1, 2); door(-6.0, F1, 3); door(-3.4, F1, 4, -1); door(5.4, F1, 5, -1);
+  const pane = (s0: number, t0: number, s1: number, t1: number, y0: number, y1: number, seed: number): void => { // along s (t0 = t1) or along t: black frame, dark glass, sheets of paper inside it
+    const alongS = Math.abs(s1 - s0) > Math.abs(t1 - t0), L = alongS ? s1 - s0 : t1 - t0, n = Math.max(1, Math.round(L / 0.62)), e = alongS ? (t0 > CT ? -1 : 1) : (s0 > CS ? -1 : 1);
+    const bx = (key: DetailKey, a: number, b: number, y2: number, y3: number, o0: number, o1: number, c: THREE.Color): void => { const u = Math.min(e * o0, e * o1), v = Math.max(e * o0, e * o1); if (alongS) k.fbox(key, s0 + a, y2, t0 + u, s0 + b, y3, t0 + v, c, 0.5); else k.fbox(key, s0 + u, y2, t0 + a, s0 + v, y3, t0 + b, c, 0.5); };
+    bx('metal', -0.05, L + 0.05, y0 - 0.05, y1 + 0.05, 0, 0.035, INK); bx('dark', 0, L, y0, y1, 0.035, 0.042, col('#2c353c'));
+    for (let i = 0; i <= n; i++) bx('metal', Math.max(0, (L * i) / n - 0.025), Math.min(L, (L * i) / n + 0.025), y0, y1, 0.035, 0.06, INK);
+    if (y1 - y0 > 1) { bx('metal', 0, L, y1 - 0.42, y1 - 0.37, 0.035, 0.06, INK); for (let i = 0; i < 3 + (seed % 3); i++) { const a = 0.12 + ((i * 0.31 + seed * 0.17) % (L - 0.4)), y = y0 + 0.1 + ((i * 7 + seed) % 3) * 0.3; bx('plaster', a, a + 0.21, y, y + 0.29, 0.042, 0.045, col('#e9e7df')); } }
+  };
+  pane(-8.95, at1 - 0.23, -7.7, at1 - 0.23, F0 + 0.95, F0 + 2.4, 2); pane(5.75, at1 - 0.23, 7.2, at1 - 0.23, F0 + 0.95, F0 + 2.4, 5); pane(-5.2, at1 - 0.2, -4.0, at1 - 0.2, F1 + 0.95, F1 + 2.4, 1); pane(-2.5, at0 + 0.2, -1.1, at0 + 0.2, F1 + 0.95, F1 + 2.4, 4);
+  // the ribbon, broken at the pilasters, the lift core and the corridor
+  for (const [y0, y1] of [[RB + 0.1, U1 - 0.12], [U2 - 0.85, U2 - 0.14]] as V2[]) {
+    const up = y0 > F1;
+    for (const [s0, s1] of [[as0 + 0.4, -12.7], [-11.7, -1.9], [-0.9, 7.3], [8.3, as1 - 0.4]] as V2[]) pane(s0, at1 - (up ? 0.2 : 0.2), s1, at1 - 0.2, y0, y1, 0);
+    for (const [s0, s1] of [[as0 + 0.4, -1.9], [1.9, 6.8]] as V2[]) pane(s0, at0 + 0.2, s1, at0 + 0.2, y0, y1, 0);
+    if (!up) for (const [t0, t1] of [[18.2, 19.5], [20.5, 25.5], [26.5, 30.9], [31.9, at1 - 0.4]] as V2[]) pane(as1 - 0.2, t0, as1 - 0.2, t1, y0, y1, 0);
+    for (const [t0, t1] of [[at0 + 0.4, 18.9], [22.1, at1 - 0.4]] as V2[]) pane(as0 + 0.2, t0, as0 + 0.2, t1, y0, y1, 0);
   }
   // notice boards on the east wall, clear of the lift core (to t 18.0) and the pilasters (t 20, 26, 31.4)
   for (const [t, y] of [[21.8, F0], [29.9, F0]] as V2[]) { k.fbox('wood', as1 - 0.23, y + 1.1, t - 0.8, as1 - 0.2, y + 2.1, t + 0.8, col('#7b5a3a'), 0.5); const p = F.at(as1 - 0.237, t); signQuad(sb, SG.notes[t < 25 ? 1 : 0], p[0], y + 1.6, p[1], 1.46, 0.88, -F.u[0], -F.u[1]); }
@@ -313,7 +337,7 @@ export function buildMrdInterior(kit: WorldKit): void {
   const oct5 = mrdOctagon(L.voidR), ring = mrdOctagon(L.ringR);
   const hs = (as1 - as0) / 2, ht = (at1 - at0) / 2;
   const rel = (p: [number, number][]): [number, number][] => p.map(([a, b]) => [CS + a, CT + b]);
-  k.fflat('polished', [[as0, at0], [as1, at0], [as1, at1], [as0, at1]], yl, MARBLE, 2);
+  marbleFloor(k, [[-12.7, 0, 12.5, 8.8], [-1.6, 8.8, 1.6, 15.3], [as0, at0, as1, at1]], yl);
   // charcoal bands framing the space under the void (frame 5:02: dark bands with a white marble field)
   for (let i = 0; i < 8; i++) {
     const a = mrdOctagon(L.voidR + 0.3)[i], b = mrdOctagon(L.voidR + 0.3)[(i + 1) % 8], a2 = oct5[i], b2 = oct5[(i + 1) % 8];
@@ -360,6 +384,35 @@ export function buildMrdInterior(kit: WorldKit): void {
     edgeRun(oct5, und, top, true);
     // gallery ceiling lights
     for (let i = 0; i < 8; i++) { const m = mid(ring[i], oct5[(i + 1) % 8]); k.flight(m[0], und - 0.03, m[1], 0.6, 0.6); }
+  }
+  // what one sees up there: white walls with a door or a window in each bay and the ribbon under the ceiling
+  for (const [y, u] of [[L.f2, L.u3], [L.f3, L.roofU]] as V2[]) for (let i = 0; i < 8; i++) {
+    const sh = (p: [number, number]): [number, number] => [CS + (p[0] - CS) * 0.992, CT + (p[1] - CT) * 0.992], a = F.at(...sh(ring[i])), b = F.at(...sh(ring[(i + 1) % 8])), len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, cc = F.at(CS, CT);
+    let nx = -uz, nz = ux; if ((cc[0] - a[0]) * nx + (cc[1] - a[1]) * nz < 0) { nx = -nx; nz = -nz; }
+    const rot = Math.atan2(-uz, ux), bx = (key: DetailKey, c: number, w: number, y0: number, y1: number, o: number, d: number, k2: THREE.Color): void => k.box(key, a[0] + ux * c + nx * o, (y0 + y1) / 2, a[1] + uz * c + nz * o, w, y1 - y0, d, rot, k2, 0.5);
+    bx('plaster', len / 2, len, y, u, 0, 0.05, WHITE); bx('polished', len / 2, len, y, y + 0.12, 0.04, 0.05, SKIRT);
+    bx('metal', len / 2, len - 0.5, u - 0.95, u - 0.15, 0.035, 0.05, INK); for (let q = 0; q < 8; q++) bx('dark', 0.25 + (len - 0.5) * ((q + 0.5) / 8), (len - 0.5) / 8 - 0.06, u - 0.89, u - 0.21, 0.065, 0.02, col('#2c353c'));
+    if ((i + (y > L.f2 ? 1 : 0)) % 2) { bx('metal', len * 0.35, 1.16, y, y + 2.5, 0.04, 0.06, INK); bx('wood', len * 0.35, 1.0, y, y + 2.2, 0.08, 0.03, col('#1c1d20')); bx('metal', len * 0.35 + 0.2, 0.08, y + 0.5, y + 1.8, 0.1, 0.02, col('#8d959b')); }
+    else { bx('metal', len * 0.5, 2.7, y + 0.95, y + 2.35, 0.035, 0.05, INK); for (let q = 0; q < 4; q++) bx('dark', len * 0.5 - 0.98 + q * 0.655, 0.58, y + 1.0, y + 2.3, 0.065, 0.02, col('#2c353c')); }
+  }
+  { // the navy lift shaft that climbs the void (tour 5:00, 2025 video 0:03): two fins, steel doors at the foot, the glass car stuck between the floors
+    const [s0, s1, t0, t1] = [0.75, 1.72, 23.45, 25.35], top = L.roofU;
+    for (const [a, b] of [[t0, t0 + 0.34], [t1 - 0.34, t1]] as V2[]) k.fbox('stone', s0, F0, a, s1, top, b, NAVY, 0.5);
+    k.fbox('dark', s1 - 0.12, F0, t0 + 0.34, s1 - 0.04, top, t1 - 0.34, col('#14181c')); for (const y of [F1, L.f2, L.f3]) k.fbox('stone', s0 + 0.04, y - 0.45, t0 + 0.34, s1, y - 0.1, t1 - 0.34, NAVY, 0.5);
+    k.fbox('metal', s0 + 0.1, F0, t0 + 0.34, s0 + 0.16, F0 + 2.25, t1 - 0.34, col('#8b9196')); k.fbox('dark', s0 + 0.09, F0, 24.39, s0 + 0.1, F0 + 2.25, 24.41, INK); k.fbox('stone', s0 + 0.04, F0 + 2.25, t0 + 0.34, s0 + 0.2, F0 + 2.75, t1 - 0.34, NAVY, 0.5);
+    k.fbox('metal', s0 - 0.02, F0 + 1.05, t0 + 0.13, s0, F0 + 1.3, t0 + 0.22, col('#c3c8cb'));
+    const cy = F1 + 1.3; k.fbox('metal', s0 + 0.12, cy, t0 + 0.38, s1 - 0.14, cy + 0.12, t1 - 0.38, col('#6c7278')); k.fbox('metal', s0 + 0.12, cy + 2.2, t0 + 0.38, s1 - 0.14, cy + 2.32, t1 - 0.38, col('#6c7278')); k.fbox('metal', s1 - 0.18, cy + 0.12, t0 + 0.38, s1 - 0.14, cy + 2.2, t1 - 0.38, col('#a9afb3'));
+    for (const t of [t0 + 0.4, 24.4, t1 - 0.4]) k.fbox('metal', s0 + 0.12, cy + 0.12, t - 0.02, s0 + 0.16, cy + 2.2, t + 0.02, col('#a9afb3')); k.fbox('metal', s0 + 0.13, cy + 1.0, t0 + 0.4, s0 + 0.16, cy + 1.05, t1 - 0.4, col('#c3c8cb'));
+    for (const t of [23.95, 24.85]) k.fbox('metal', s0 + 0.5, cy + 2.3, t - 0.02, s0 + 0.54, top, t + 0.02, INK);
+    C.addPolygon(R(s0, t0, s1, t1), top - F0, 'metal', 'mrd:core', F0);
+  }
+  // black wall fans with green hubs on the columns, four over the hall and four over the gallery, all tilted at the tables
+  for (let i = 0; i < 8; i++) {
+    const p = oct5[i], y = i % 2 ? F0 + 3.0 : F1 + 2.35, w = F.at(p[0], p[1]), cc = F.at(CS, CT), dl = Math.hypot(cc[0] - w[0], cc[1] - w[1]), dx = (cc[0] - w[0]) / dl, dz = (cc[1] - w[1]) / dl, cs = Math.cos(0.35), sn = Math.sin(0.35), m = k.b('metal');
+    const c: P3 = [w[0] + dx * 0.72, y, w[1] + dz * 0.72], n: P3 = [dx * cs, -sn, dz * cs], e1: P3 = [-dz, 0, dx], e2: P3 = [dx * sn, cs, dz * sn], at = (a: number, r: number, o: number): P3 => [0, 1, 2].map((q) => c[q] + (e1[q] * Math.cos(a) + e2[q] * Math.sin(a)) * r + n[q] * o) as P3;
+    m.beam([w[0] + dx * 0.3, y + 0.12, w[1] + dz * 0.3], at(0, 0, -0.16), 0.05, 0.05, INK); m.beam(at(0, 0, -0.18), at(0, 0, 0.0), 0.16, 0.16, INK); m.beam(at(0, 0, 0.0), at(0, 0, 0.12), 0.1, 0.1, col('#1f8a4c'));
+    for (let q = 0; q < 14; q++) { const a = (q / 14) * Math.PI * 2, b = ((q + 1) / 14) * Math.PI * 2; m.beam(at(a, 0.33, 0.02), at(b, 0.33, 0.02), 0.018, 0.018, INK); if (q % 2) m.beam(at(a, 0.2, 0.08), at(b + 0.45, 0.2, 0.08), 0.008, 0.008, INK); m.beam(at(a, 0.05, 0.11), at(a, 0.33, 0.02), 0.007, 0.007, INK); }
+    for (let q = 0; q < 3; q++) { const a = (q / 3) * Math.PI * 2 + i; m.beam(at(a, 0.05, 0.02), at(a + 0.25, 0.28, 0.02), 0.015, 0.17, col('#4b5258')); }
   }
   // 1st-floor ceiling under the mrd_up_* soffits (atrium footprint minus the ring) and over the corridor landing
   {
@@ -587,16 +640,39 @@ function parapetRun(k: InteriorKit, C: WorldKit['collision'], pts: [number, numb
   }
 }
 
+/** White marble slabs, 1.22 × 0.76 m, every one its own cut of the shared sheet (2025 video 0:14–0:34). Rectangles as s0, t0, s1, t1. */
+function marbleFloor(k: InteriorKit, rects: [number, number, number, number][], y: number): void {
+  const g = new GeoBuffer({ color: true }), r = mulberry(4242);
+  for (const [s0, t0, s1, t1] of rects) {
+    const n = Math.round((s1 - s0) / 1.22), m = Math.round((t1 - t0) / 0.76), ds = (s1 - s0) / n, dt = (t1 - t0) / m;
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+      const u0 = r() * (1 - ds / 2.4), v0 = 0.505 + r() * (0.49 - dt / 2.4), fu = r() < 0.5 ? 1 : 0, fv = r() < 0.5 ? 1 : 0, c = new THREE.Color().setScalar(0.72 + r() * 0.07);
+      const id = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => { const p = F.at(s0 + (i + a) * ds, t0 + (j + b) * dt); return g.vert(p[0], y, p[1], 0, 1, 0, u0 + ((a ^ fu) * ds) / 2.4, v0 + ((b ^ fv) * dt) / 2.4, c); });
+      const A0 = F.at(s0, t0), B0 = F.at(s1, t0), D0 = F.at(s0, t1), up = (B0[0] - A0[0]) * (D0[1] - A0[1]) - (B0[1] - A0[1]) * (D0[0] - A0[0]) < 0;
+      if (up) g.quad(id[0], id[1], id[2], id[3]); else g.quad(id[0], id[3], id[2], id[1]);
+    }
+  }
+  const m = new THREE.Mesh(g.toGeometry(), new THREE.MeshStandardMaterial({ map: marbleSheet(), vertexColors: true, roughness: 0.24, metalness: 0, envMapIntensity: 0.8 }));
+  m.name = 'mrd:marble'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); k.extras.push(m);
+}
+
 /** Black canteen table with six attached red plastic seats (tour 2026 frame 0449), long side along s. */
 function tableSet(k: InteriorKit, C: WorldKit['collision'], s: number, t: number, y: number): void {
   const red = col('#c81f2a'), frame = col('#2a2c2f');
   k.fbox('polished', s - 0.95, y + 0.72, t - 0.42, s + 0.95, y + 0.76, t + 0.42, col('#141516'), 0.5);
-  k.fbox('metal', s - 0.9, y + 0.3, t - 0.03, s + 0.9, y + 0.36, t + 0.03, frame);
-  for (const ds of [-0.75, 0.75]) k.fbox('metal', s + ds - 0.03, y, t - 0.75, s + ds + 0.03, y + 0.72, t + 0.75, frame);
+  // steel tube frame: a spine under the top, two posts on feet, an arm to every seat
+  k.fbox('metal', s - 0.86, y + 0.34, t - 0.03, s + 0.86, y + 0.4, t + 0.03, frame);
+  for (const ds of [-0.66, 0.66]) { k.fbox('metal', s + ds - 0.035, y + 0.04, t - 0.035, s + ds + 0.035, y + 0.72, t + 0.035, frame); k.fbox('metal', s + ds - 0.03, y, t - 0.62, s + ds + 0.03, y + 0.045, t + 0.62, frame); k.fbox('metal', s + ds - 0.03, y + 0.68, t - 0.36, s + ds + 0.03, y + 0.72, t + 0.36, frame); }
   for (const side of [-1, 1]) for (const ds of [-0.62, 0, 0.62]) {
-    const tt = t + side * 0.78;
-    k.fbox('plaster', s + ds - 0.21, y + 0.42, tt - 0.2, s + ds + 0.21, y + 0.47, tt + 0.2, red, 0.5);
-    k.fbox('plaster', s + ds - 0.2, y + 0.47, tt + side * 0.17, s + ds + 0.2, y + 0.9, tt + side * 0.22, red, 0.5);
+    const bx = (w: number, o0: number, o1: number, y0: number, y1: number, c: THREE.Color, key: DetailKey = 'plaster', at = 0): void => k.fbox(key, s + ds + at - w / 2, y + y0, t + side * Math.min(o0, o1), s + ds + at + w / 2, y + y1, t + side * Math.max(o0, o1), c, 0.5);
+    bx(0.045, 0.02, 0.8, 0.35, 0.39, frame, 'metal'); bx(0.05, 0.74, 0.8, 0.36, 0.412, frame, 'metal');
+    // moulded shell: a dished seat with raised sides that turns up into a rounded back (offset from the table, height, width per row)
+    const rows = [[0.585, 0.42, 0.34], [0.62, 0.435, 0.41], [0.88, 0.418, 0.43], [0.94, 0.45, 0.44], [0.965, 0.58, 0.44], [0.985, 0.7, 0.41], [0.995, 0.775, 0.32], [1.0, 0.805, 0.18]];
+    const V = (q: number, e: number): P3 => { const [o, h, w] = rows[q], rim = Math.abs(e) > 0.9 ? 1 : 0, up = q > 3 ? 0 : 0.028 * rim, fw = q > 3 ? 0.035 * rim : 0, p = F.at(s + ds + (e * w) / 2, t + side * (o - fw)); return [p[0], y + h + up, p[1]]; };
+    for (let q = 0; q + 1 < rows.length; q++) for (const [e0, e1] of [[-1, -0.7], [-0.7, 0.7], [0.7, 1]] as V2[]) {
+      const P = [V(q, e0), V(q, e1), V(q + 1, e1), V(q + 1, e0)], n = new THREE.Vector3(P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]).cross(new THREE.Vector3(P[3][0] - P[0][0], P[3][1] - P[0][1], P[3][2] - P[0][2])).normalize();
+      quad3(k.b('metal'), P, [n.x, n.y, n.z], red); quad3(k.b('metal'), P, [-n.x, -n.y, -n.z], red);
+    }
   }
   C.addPolygon(R(s - 1.0, t - 1.0, s + 1.0, t + 1.0), 0.8, 'metal', 'prop', y);
 }
