@@ -445,7 +445,7 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
       let given = false;
       const until = w.time + (k ? 15 : 22);
       const id = `sheet${k}`;
-      w.addThing({ id, prop: null, pos: [z.pos.x, z.pos.y + 0.9, z.pos.z], yaw: 0, label: 'Hand over an answer sheet', hold: 0.6, r: 1.7, marker: true }, (q) => { given = true; w.removeThing(id); w.addPoints(q, 150, 'Additional sheet'); return true; });
+      w.addThing({ id, prop: null, pos: [z.pos.x, z.pos.y + 0.9, z.pos.z], yaw: 0, label: 'Hand over an answer sheet', hold: 0.6, r: 1.7 }, (q) => { given = true; w.removeThing(id); w.addPoints(q, 150, 'Additional sheet'); return true; });
       c.shout(k ? 'air_sheet2' : 'air_sheet');
       if (!k) c.say('air_hand', 'air_give');
       const ask = c.objective({ id: 'sheet', title: 'Somebody wants another sheet', detail: 'Bring it before they ask louder', until, optional: true, markers: [[z.pos.x, z.pos.y, z.pos.z]] });
@@ -454,7 +454,8 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
       if (!given) w.removeThing(id);
       c.drop(ask);
       if (!given && !woke && w.players.some((q) => inside(q))) { woke = true; break; }
-      yield () => look() || !w.players.some((q) => inside(q)) || w.time > until;
+      const next = w.time + 3 + w.rand() * 2;
+      yield () => look() || !w.players.some((q) => inside(q)) || w.time > next;
     }
     yield () => look() || !w.players.some((q) => inside(q));
   }
