@@ -273,13 +273,13 @@ void main() {
   float ao = mix( s.a, 1.0, uAoSun * smoothstep( 0.25, 1.6, lum ) );
   col = col * ao + s.rgb;
   #ifdef SSR
-    if ( c.a < 0.995 && c.a > 0.49 ) {
+    if ( c.a <= 1.0 && c.a > 0.49 ) {
       vec4 r = vec4( 0.0 ); float rw = 0.0;
       for ( int i = 0; i < 4; i++ ) { // nearest in depth again, and only from floor pixels
         ivec2 k = ivec2( i & 1, i >> 1 ), q = clamp( b + k, ivec2( 0 ), m );
         vec4 t = texelFetch( tSsr, q, 0 );
         float g = ( k.x == 0 ? 1.0 - f.x : f.x ) * ( k.y == 0 ? 1.0 - f.y : f.y ) + 0.01;
-        g *= t.a / ( 0.01 + abs( texelFetch( tZ, q, 0 ).r - z ) / z );
+        g /= ( 0.01 + abs( texelFetch( tZ, q, 0 ).r - z ) / z );
         r += t * g; rw += g;
       }
       if ( rw > 0.0 ) col = max( col + r.rgb / rw, col * 0.25 );
@@ -303,10 +303,16 @@ float ign( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056
 void main() {
   o = vec4( 0.0 );
   ivec2 c = ivec2( gl_FragCoord.xy );
-  float a = texelFetch( tScene, c * 2, 0 ).a;
-  if ( a > 0.995 || a < 0.49 ) return;
-  float s = ( 1.0 - a ) * 2.0;
-  o.a = 1.0;
+  // the grain of the stone changes per pixel: a mirror image follows the average polish of the slab
+  float s = 0.0, sw = 0.0;
+  for ( int i = 0; i < 9; i++ ) {
+    float a = texelFetch( tScene, c * 2 + ivec2( i % 3 - 1, i / 3 - 1 ) * 3, 0 ).a;
+    if ( a > 0.49 && a <= 1.0 ) { s += ( 1.0 - a ) * 2.0; sw += 1.0; }
+  }
+  if ( sw < 1.0 || texelFetch( tScene, c * 2, 0 ).a < 0.49 ) return;
+  s /= sw;
+  if ( s < 0.01 ) return;
+  o.a = 0.02 + s;
   float z = texelFetch( tZ, c, 0 ).r;
   if ( z > 70.0 || s < 0.03 ) return;
   vec3 P = vec3( ( ( vUv - 0.25 * uRes.zw ) * 2.0 - 1.0 + uProj.zw ) * uProj.xy * z, -z );
@@ -353,6 +359,28 @@ void main() {
   float cm = max( col.r, max( col.g, col.b ) ), lim = 0.6 + 8.0 * dot( uSky, vec3( 0.33 ) ); // small lamps would sparkle
   col *= min( 1.0, ( lim + 0.15 * max( cm - lim, 0.0 ) ) / max( cm, 1e-3 ) );
   o.rgb = ( col - uSky * ( so * so ) ) * ( F * conf );
+}`;
+
+/** Spreads the reflections by the roughness of the floor (12 taps, taller than wide as on real floors). Out: a = floor. */
+export const SSRBLUR_FRAG = /* glsl */ `
+uniform sampler2D tFx; uniform highp sampler2D tZ; uniform vec4 uRes; uniform float uNoise;
+in vec2 vUv; out vec4 o;
+void main() {
+  vec4 c = texelFetch( tFx, ivec2( gl_FragCoord.xy ), 0 );
+  o = vec4( 0.0 );
+  if ( c.a <= 0.0 ) return;
+  float z = texelFetch( tZ, ivec2( gl_FragCoord.xy ), 0 ).r;
+  float s = clamp( c.a, 0.0, 1.0 ), R = mix( 9.0, 0.4, sqrt( s ) ) * uRes.y / 600.0;
+  float ph = fract( 52.9829189 * fract( dot( gl_FragCoord.xy + uNoise * 5.588, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
+  vec3 sum = c.rgb; float w = 1.0;
+  for ( int i = 0; i < 12; i++ ) {
+    float a = ph + float( i ) * 2.399963, r = R * sqrt( ( float( i ) + 0.7 ) / 12.0 );
+    vec2 uv = vUv + vec2( cos( a ) * 0.7, sin( a ) * 1.5 ) * r * uRes.zw;
+    vec4 t = textureLod( tFx, uv, 0.0 );
+    float k = step( 0.001, t.a ) * smoothstep( 0.2, 0.02, abs( textureLod( tZ, uv, 0.0 ).r - z ) / z );
+    sum += t.rgb * k; w += k;
+  }
+  o = vec4( sum / w, 1.0 );
 }`;
 
 /**

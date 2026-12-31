@@ -5,7 +5,7 @@ import { loadSettings } from '../core/Settings';
 import { DynamicResolution } from './DynamicResolution';
 import { blankShadow, frame } from './frame';
 import { Pass, target, u } from './post/pass';
-import { DOF_FRAG, DOF_MIX_FRAG, SSR_FRAG,
+import { DOF_FRAG, DOF_MIX_FRAG, SSR_FRAG, SSRBLUR_FRAG,
   BLOOM_DOWN0_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, COMBINE_FRAG, EASU_FRAG, FINAL_FRAG, FX_FRAG, FXAA_FRAG, FXBLUR_FRAG, HALFZ_FRAG, TAA_FRAG,
 } from './post/shaders';
 
@@ -153,6 +153,7 @@ export class Post {
         tScene: u<THREE.Texture | null>(null), tZ: u<THREE.Texture | null>(null), uRes: u(new THREE.Vector4()), uProj: u(new THREE.Vector4()), uCamW: u(new THREE.Matrix4()), uView: u(new THREE.Matrix4()),
         uP: u(new THREE.Vector4()), uNoise: u(new THREE.Vector2()), uSky: u(new THREE.Color()), uCam: u(new THREE.Vector3()), uGrid: u<THREE.Texture | null>(null), uGridMin: u(new THREE.Vector4()), uGridInv: u(new THREE.Vector4()),
       }, { SSR_STEPS: q.ssrSteps });
+      this.pSsrBlur = new Pass('ssrBlur', SSRBLUR_FRAG, { tFx: u<THREE.Texture | null>(null), tZ: u<THREE.Texture | null>(null), uRes: u(new THREE.Vector4()), uNoise: u(0) });
       this.ssrRT = target(4, 4, { name: 'ssr', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       this.pComb.mat.defines.SSR = 1;
     }
@@ -169,7 +170,7 @@ export class Post {
   /** Start compiling every post program in parallel (call early; the first render waits for whatever is left). */
   compileAsync(): Promise<unknown> {
     this.dofPasses();
-    const all = [this.pDof, this.pDofMix, this.pSsr, this.pZ, this.pFx, this.pBlur, this.pComb, this.pTaa, this.pB0, this.pBd, this.pBu, this.pFinal, this.pFxaa, this.pEasu].filter((p): p is Pass => !!p);
+    const all = [this.pDof, this.pDofMix, this.pSsr, this.pSsrBlur, this.pZ, this.pFx, this.pBlur, this.pComb, this.pTaa, this.pB0, this.pBd, this.pBu, this.pFinal, this.pFxaa, this.pEasu].filter((p): p is Pass => !!p);
     return Promise.all(all.map((p) => p.compile(this.renderer)));
   }
 
@@ -385,6 +386,7 @@ export class Post {
   }
 
   private pSsr: Pass | null = null;
+  private pSsrBlur: Pass | null = null;
   private ssrRT: THREE.WebGLRenderTarget | null = null;
   private renderSsr(hw: number, hh: number, p20: number, p21: number): void {
     const v = this.pSsr!.u, f = this.pFx.u, e = this.proj.elements, cam = this.camera, rt = this.ssrRT!;
@@ -396,7 +398,10 @@ export class Post {
     v.uGrid.value = f.uGrid.value; v.uGridMin.value = f.uGridMin.value; v.uGridInv.value = f.uGridInv.value;
     (v.uSky.value as THREE.Color).copy(frame.sky);
     this.pSsr!.render(this.renderer, rt);
-    this.pComb.u.tSsr.value = rt.texture;
+    const b = this.pSsrBlur!.u;
+    b.tFx.value = rt.texture; b.tZ.value = this.zRT.texture; b.uRes.value = f.uRes.value; b.uNoise.value = (f.uNoise.value as THREE.Vector2).x;
+    this.pSsrBlur!.render(this.renderer, this.fxB); // free again after the AO blur
+    this.pComb.u.tSsr.value = this.fxB.texture;
   }
 
   private dofFocus = 0;
