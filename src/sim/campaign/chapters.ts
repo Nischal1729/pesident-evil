@@ -13,7 +13,7 @@ import type { Chapter, Ctx, Gen } from './run';
 import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
 import { CARS } from '../../world/hot';
-import { ammoBox, armoury, canCrate, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, workbench } from './services';
+import { fireTrap, ammoBox, armoury, canCrate, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
 export const AREAS: Area[] = [
@@ -357,11 +357,14 @@ function* loadShedding(c: Ctx): Gen {
   c.update(o2, { title: 'Keep the generator running up', detail: undefined, markers: [S.generator.pos] });
   w.director.running = false;
   yield 3;
+  const put = fireTrap(c, 'trap_gen', { pos: [124.4, 0, -55.6], yaw: 0.6 }, 'Light the spilled diesel at the way in', 400, [[122.4, 0, -61.4, 2.4], [125.2, 0, -61.2, 2.4]]);
+  c.tip('There is diesel on the floor where they come in. The spare can lights it: points well spent.');
   yield* c.hold(o2, S.generator.pos, 70, { r: 17, perWave: 11, gap: 11, types: { walker: 8, runner: 4, bloater: 0.8, crawler: 0.6 }, beat: (f) => c.setState('generator', 'busy', f), last: ['brute'], faults: [
     { at: 0.3, id: 'generator', title: 'It has stalled: pull the cord', label: 'Pull the cord', hold: 1.4, say: 'c2_stall' },
     { at: 0.72, id: 'generator', title: 'Stalled again: pull the cord', label: 'Pull harder', hold: 2, say: 'c2_stall2' },
   ] });
   c.setState('generator', 'done');
+  put();
   c.finish(o2, 600);
   w.env.power = 1;
   c.flags.power = 1;
@@ -426,10 +429,12 @@ function* bioLab(c: Ctx): Gen {
   yield* c.use({ id: 'centrifuge', prop: 'centrifuge', ...S.centrifuge, label: 'Load the samples and start it', hold: 2.5 });
   c.setState('centrifuge', 'busy');
   c.say('lab_spin');
+  const put = fireTrap(c, 'trap_lab', { pos: [-26.6, 7.45, -165.5], yaw: 1.2 }, 'Light the spirit in the corridor', 400, [[-24.5, 7.45, -161.2, 1.7], [-24.5, 7.45, -158.4, 1.7]]);
   yield* c.hold(o, S.centrifuge.pos, 60, { r: 15, perWave: 8, gap: 12, types: { walker: 6, runner: 4, spitter: 0.6, crawler: 0.8 }, beat: (f) => c.setState('centrifuge', 'busy', f), last: ['riot', 'spitter', 'riot'], faults: [
     { at: 0.45, id: 'centrifuge', title: 'Out of balance: seat the tube again', label: 'Open the lid and seat the tube', hold: 1.8, say: 'lab_shake', after: 'lab_shake2' },
   ] });
   c.setState('centrifuge', 'done');
+  put();
   c.say('lab_done');
   c.flags.serum = 1;
   for (const p of w.players) p.selfRevive = true;
@@ -538,6 +543,7 @@ function* onAir(c: Ctx): Gen {
   c.setState('av_desk', 'busy');
   c.say('air_live', 'air_hold');
   let came = false;
+  const put = fireTrap(c, 'trap_av', { pos: [7.4, 1, -176.2], yaw: 0.4 }, 'Light the varnish on the stage steps', 500, [[6, 0.5, -183.4, 2.2], [8, 0.4, -167.4, 2], [18.3, 0.6, -183.3, 1.9]]);
   yield* c.hold(o, S.avDesk.pos, 65, {
     r: 22, perWave: 10, gap: 12, types: { walker: 7, runner: 4, bloater: 0.8, spitter: 0.6 },
     faults: [{ at: 0.24, id: 'av_desk', title: 'Off the air: push the cable back in', label: 'Push the cable back in', hold: 1.2, say: 'air_cut', after: 'air_cut2' }],
@@ -547,6 +553,7 @@ function* onAir(c: Ctx): Gen {
     },
   });
   c.setState('av_desk', 'done');
+  put();
   w.boss.driveOff();
   c.say('air_done');
   c.finish(o, 1000);

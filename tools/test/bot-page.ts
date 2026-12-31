@@ -91,6 +91,12 @@ export class Bot {
     }
     const bell = sh.things.hand_bell;
     if (bell?.label) return { x: bell.pos[0], y: bell.pos[1], z: bell.pos[2], r: bell.r * 0.9 - 0.3, key: 'hand_bell', use: 'hand_bell' };
+    for (const id in sh.things) {
+      const t = sh.things[id];
+      if (!id.startsWith('trap_') || t.state !== 'ready' || (w.points.get(p.id) ?? 0) < t.cost + 200) continue;
+      let n = 0; for (const z of w.zombies) if (z.alive && !z.dormant && Math.hypot(z.pos.x - t.pos[0], z.pos.z - t.pos[2]) < 16) n++;
+      if (n >= 6) return { x: t.pos[0], y: t.pos[1], z: t.pos[2], r: 1.5, key: id, use: id };
+    }
     if (w.boss.fight && w.boss.body) { const b = w.boss.body.pos; const d = Math.hypot(b.x - p.pos.x, b.z - p.pos.z); if (d > 14) return { x: b.x, y: b.y, z: b.z, r: 10, key: `boss${Math.round(b.x / 4)},${Math.round(b.z / 4)}` }; return null; }
     const main = sh.objectives.find((o) => !o.done && !o.optional);
     const m = main?.markers?.[0];
