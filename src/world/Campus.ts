@@ -734,7 +734,10 @@ export class CampusBuilder {
 
   private placeTrees(): void {
     const r = rng(4242);
-    const tryTree = (sp: TreeSpecies, x: number, z: number, s: number, clear = 1.4) => { if (this.clearForTree(x, z, clear)) this.addTree(sp, x, z, s); };
+    // avenue and edge trees also stay clear of decks and bridges overhead: their crowns came up through the porch floor
+    const under = (x: number, z: number, r: number) => this.collision.prisms.some((P) => P.base > 2.5 && P.base < 9 && P.height < 4 && x > P.minX - r && x < P.maxX + r && z > P.minZ - r && z < P.maxZ + r
+      && Array.from({ length: P.n }, (_, i) => distToSegment(x, z, P.pts[i * 2], P.pts[i * 2 + 1], P.pts[((i + 1) % P.n) * 2], P.pts[((i + 1) % P.n) * 2 + 1])).some((d) => d < r));
+    const tryTree = (sp: TreeSpecies, x: number, z: number, s: number, clear = 1.4) => { if (this.clearForTree(x, z, clear) && !under(x, z, 4.2 * s)) this.addTree(sp, x, z, s); };
     const cluster = (cx: number, cz: number, rad: number, n: number, pick: () => TreeSpecies, s0: number, s1: number, minD: number, seed: number) => {
       const poly: V2[] = [];
       for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; poly.push([cx + Math.cos(a) * rad, cz + Math.sin(a) * rad]); }

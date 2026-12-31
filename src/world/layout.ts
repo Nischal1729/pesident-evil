@@ -124,6 +124,11 @@ export const COVERED_PLAZA = { minX: 20, maxX: 55, southZ: -95, roofY: GJB_L1 + 
 export function plazaParapetZ(x: number): number { return pesRdZ(x) + 4 + COVERED_PLAZA.verge; }
 /** Drive-through: PES Univ Rd runs under the GJBC north-east L1 porch between these x (clear height 5.5 m, deck top = L1). */
 export const DRIVE_THROUGH = { x0: 55, x1: 84, clear: 5.5, footpath: 2.5 };
+/**
+ * The L1 terrace over PES Univ Rd, west of the drive-through (gjb/roaddeck.ts): between plazaParapetZ and driveNorthZ.
+ * `piers`: x of the supports on the north kerb (clear of the OAT stair and its footpath); `beams`: x of the pergola beams, top at `beamY`.
+ */
+export const ROAD_DECK = { x0: COVERED_PLAZA.minX, x1: DRIVE_THROUGH.x0, clear: DRIVE_THROUGH.clear, piers: [20.7, 27.4, 34.2, 40.9, 46.8, 52.6], beams: [23.8, 29.5, 35.1, 40.7, 46.3], beamY: GJB_L1 + 5.6 };
 /** z of the drive-through footpath's south edge (= the building line) and of the porch's north edge at x. */
 export function driveFootpathZ(x: number): number { return pesRdZ(x) + 4 + DRIVE_THROUGH.footpath; }
 export function driveNorthZ(x: number): number { return pesRdZ(x) - 5.4; }
