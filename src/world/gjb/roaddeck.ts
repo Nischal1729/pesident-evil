@@ -81,16 +81,16 @@ export function porchWalls(kit: WorldKit, signs: SignUVs, xR: number, rY: number
   const WALL = col('#5f6c79'), WOOD = col('#94624c'), a: V2 = [x0, N(x0)], b: V2 = [xR + 0.2, N(xR + 0.2)];
   kit.segBox('plaster', a, b, L1, rY, 0.4, WALL, 0, 0.02, 0.5);
   kit.segBox('stone', a, b, L1, L1 + 0.95, 0.12, FASCIA, 0.25, 0, 0.5);
-  for (const x of [x0 + 0.3, 63.4, 70.6]) { kit.box('plaster', x, (L1 + 0.95 + rY) / 2, N(x) + 0.3, 0.8, rY - L1 - 0.95, 0.35, 0, WALL); kit.box('stone', x, L1 + 0.48, N(x) + 0.32, 0.86, 0.96, 0.42, 0, FASCIA); }
+  for (const x of [x0 + 0.3, 60.2, 65.6]) { kit.box('plaster', x, (L1 + 0.95 + rY) / 2, N(x) + 0.3, 0.8, rY - L1 - 0.95, 0.35, 0, WALL); kit.box('stone', x, L1 + 0.48, N(x) + 0.32, 0.86, 0.96, 0.42, 0, FASCIA); }
   C.addPolygon([a, b, [b[0], b[1] + 0.35], [a[0], a[1] + 0.35]], rY - L1, 'concrete', 'wall', L1);
   // panels beside the frame's legs
   const panel = (xa: number, xb: number, z: (x: number) => number, o: number) => { const p: V2 = [xa, z(xa)], q: V2 = [xb, z(xb)]; kit.segBox('wood', p, q, L1 + 0.95, rY, 0.3, WOOD, o, 0, 0.5); kit.segBox('stone', p, q, L1, L1 + 0.95, 0.34, FASCIA, o, 0, 0.5); for (let k = 1; k < 3; k++) { const x = xa + ((xb - xa) * k) / 3; kit.box('dark', x, (L1 + 0.95 + rY) / 2, z(x) + o * 1.42, 0.02, rY - L1 - 0.95, 0.02, 0, col('#4b2619')); } };
-  panel(73.4, xR - 0.3, N, 0.36); panel(74.9, xR - 0.3, S, -0.2);
+  panel(xR - 4, xR - 0.3, N, 0.36); panel(xR - 2.6, xR - 0.3, S, -0.2);
   // light strips along the ceiling
   for (let k = 0; k < 5; k++) { const f = 0.14 + k * 0.18, z = (x: number) => N(x) + (S(x) - N(x)) * f; kit.segBox('emissive', [x0 + 0.6, z(x0 + 0.6)], [xR - 0.8, z(xR - 0.8)], rY - 0.03, rY + 0.02, 0.07, col('#ffffff')); }
-  for (const x of [60, 70]) kit.lampPoints.push(new THREE.Vector3(x, rY - 0.6, (N(x) + S(x)) / 2));
+  for (const x of [59, 67]) kit.lampPoints.push(new THREE.Vector3(x, rY - 0.6, (N(x) + S(x)) / 2));
   // the entrance: frame of reference along the south wall, s to the east, o out of the wall (north)
-  const xa = 64.6, xb = 71.8, l = Math.hypot(xb - xa, S(xb) - S(xa)), ux = (xb - xa) / l, uz = (S(xb) - S(xa)) / l, rot = Math.atan2(-uz, ux);
+  const xa = 58.4, xb = 65.6, l = Math.hypot(xb - xa, S(xb) - S(xa)), ux = (xb - xa) / l, uz = (S(xb) - S(xa)) / l, rot = Math.atan2(-uz, ux);
   const at = (s: number, o: number): V2 => [xa + ux * s + uz * o, S(xa) + uz * s - ux * o];
   const put = (mat: Parameters<WorldKit['box']>[0], s0: number, s1: number, y0: number, y1: number, o0: number, o1: number, c: THREE.Color, uv?: number) => { const m = at((s0 + s1) / 2, (o0 + o1) / 2); kit.box(mat, m[0], L1 + (y0 + y1) / 2, m[1], s1 - s0, y1 - y0, o1 - o0, rot, c, uv); };
   const solid = (s0: number, s1: number, o0: number, o1: number, h: number, base = 0) => C.addPolygon([at(s0, o0), at(s1, o0), at(s1, o1), at(s0, o1)], h, 'concrete', 'wall', L1 + base);

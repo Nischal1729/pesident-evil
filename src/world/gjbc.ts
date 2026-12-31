@@ -12,7 +12,7 @@ import { raisedPlanter, segPoly } from './gjb/util';
 import { col, type WorldKit } from './kit';
 import { hedgeBox, heliconiaRow, sapling } from './landscape';
 import {
-  BUILDINGS, COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_ARCADE_TOP, GJB_G, GJB_GALLERY, GJB_L1, GJB_L1_FLOORS, gjbcEastX, pesRdZ,
+  BUILDINGS, COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_ARCADE_TOP, GJB_EAST, GJB_G, GJB_GALLERY, GJB_L1, GJB_L1_FLOORS, gjbcEastX, pesRdZ,
   plazaParapetZ, QUAD, type V2,
 } from './layout';
 import type { SignUVs } from './signs';
@@ -22,7 +22,7 @@ import { worldUniforms } from './materials';
  * Golden Jubilee Block (GJBC) detail. Level structure (reference/GJB_NOTES.md §1): PES University Rd, the drive-through,
  * the east forecourt/promenade and the enterable lobbies are on the ground floor (y = 0); the Quad, its colonnades, the
  * covered plaza, the inner court and the north-east porch over the drive-through are on the 1st floor (GJB_L1), on a
- * solid podium. The front ramp from the east plaza lands on L1 (landmarks.ts buildPesBridge).
+ * solid podium. The front ramp from the east plaza lands on L1 (gjb/eastplaza.ts).
  * The wing prisms themselves are regular BUILDINGS entries (arcade strips start at the L1 colonnade soffit → walkable).
  */
 const WHITE_GRANITE = col('#d9d9d5');
@@ -31,7 +31,6 @@ const CREAM = col('#ede7da');
 const YELLOW_WOOD = col('#c8964a'), SEAM = col('#4a3418');
 const SLATE = col('#6e7f8e');
 const CHARCOAL = col('#44484e');
-const TERRACOTTA = col('#7f4432');
 const PLANTER_GREY = col('#41454a');
 const BAND = col('#3e4143');
 const L1 = GJB_L1;
@@ -252,8 +251,9 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
 // ------------------------------------------------------------------------------------------------ north-east porch (L1) over the drive-through
 /**
  * The L1 porch over the drive-through: deck (top = L1, soffit = the drive-through ceiling), roof at L1 + 5.2, the
- * terracotta porte-cochère frame on the east face and planter parapets. The ramp landing joins it on the north
- * (x 79…84); from here you walk west into the covered plaza and south into the Quad. (GJB_NOTES §2)
+ * red-brown wood frame set back on its east face, the planter band over the drive-through's east mouth. The ramp landing
+ * (gjb/eastplaza.ts) runs along the open deck in front of the frame; from here you walk west into the covered plaza and
+ * south into the Quad. (GJB_NOTES §2; March 2026 walk 2:46)
  */
 function nePorch(kit: WorldKit, signs: SignUVs): void {
   const D = DRIVE_THROUGH;
@@ -269,7 +269,7 @@ function nePorch(kit: WorldKit, signs: SignUVs): void {
   kit.collision.addPolygon(deck, L1 - D.clear, 'concrete', 'deck', D.clear);
   // porch roof: it covers the deck west of xR only (the deck's east end is open, the front ramp lands there); white-grey
   // soffit, a flat grey slab over a terracotta picture frame that is as high as the colonnade's beam (cFQA 0:37)
-  const xR = 77.4, rY = 12.4, rT = 1.7;
+  const xR = 71, rY = 12.4, rT = 1.7;
   const roof: V2[] = [[x0, NO(x0) - 0.3], [xR, NO(xR) - 0.3], [xR, FS(xR)], [59, FS(59)], [x0, plazaParapetZ(x0)]];
   kit.buf('concrete', cx, cz).flatPoly(roof, rY + rT, col('#a39f96'), 2);
   kit.buf('wood', cx, cz).flatPoly(roof, rY, col('#94624c'), 2, true);
@@ -277,29 +277,33 @@ function nePorch(kit: WorldKit, signs: SignUVs): void {
   kit.segBox('white', roof[0], roof[4], rY, rY + rT, 0.3, col('#8d9093'), 0.15, 0.3);
   kit.collision.addPolygon(roof, rT, 'concrete', 'porch_roof', rY);
   // granite-clad columns along the north kerb under the deck, skipping the MRD loop-road mouth
-  for (const x of [56.5, 63.5, 76.2, 83.2]) {
+  for (const x of [56.5, 63.5, 76.6]) {
     const z = NO(x) + 0.65;
     kit.box('polished', x, D.clear / 2, z, 1.05, D.clear, 1.05, 0, col('#b9b7b1'), 0.5);
     kit.collision.addCircle(x, z, 0.65, D.clear, 'concrete', 'column');
   }
-  // planter parapet + lime shrubs along the north edge (open where the ramp landing joins, x ≥ 78.9)
-  const pa: V2 = [xR + 1, NO(xR + 1) + 0.6], pbN: V2 = [78.9, NO(78.9) + 0.6];
-  kit.segBox('stone', pa, pbN, D.clear - 0.6, L1 + 1.1, 1.2, PLANTER_GREY);
-  hedgeBox(kit, 'hedge', pa, pbN, L1 + 1.1, L1 + 1.8, 1.0);
-  kit.collision.addPolygon(segPoly(pa, pbN, 1.2), L1 + 1.1 - (D.clear - 0.6), 'concrete', 'parapet', D.clear - 0.6);
-  // terracotta picture frame on the roof's east edge, and the grey slab that sails over it
+  // red-brown wood frame on the roof's east edge, its legs on a charcoal granite foot, and the grey slab that sails over it
   const fz0 = NO(xR) - 0.4, fz1 = FS(xR) - 0.05, fzc = (fz0 + fz1) / 2, fl = fz1 - fz0;
-  kit.box('white', xR + 0.35, rY + rT - 0.85, fzc, 1.3, 1.7, fl, 0, TERRACOTTA);
-  for (const z of [fz0 + 0.6, fz1 - 0.6]) kit.box('white', xR + 0.35, (L1 + rY) / 2, z, 1.3, rY - L1, 1.2, 0, TERRACOTTA);
+  const WOODRED = col('#6e3d32');
+  kit.box('wood', xR + 0.35, rY + rT - 0.85, fzc, 1.3, 1.7, fl, 0, WOODRED, 0.5);
+  for (const z of [fz0 + 0.6, fz1 - 0.6]) {
+    kit.box('wood', xR + 0.35, (L1 + 1.3 + rY) / 2, z, 1.3, rY - L1 - 1.3, 1.2, 0, WOODRED, 0.5);
+    kit.box('stone', xR + 0.35, L1 + 0.65, z, 1.34, 1.3, 1.24, 0, col('#4b4e52'), 0.5);
+    for (const y of [L1 + 3.4, L1 + 5.0]) kit.box('dark', xR + 0.35, y, z, 1.312, 0.014, 1.212, 0, col('#40231c'));
+  }
   kit.box('white', xR - 0.2, rY + rT + 0.17, fzc - 0.3, 3.4, 0.34, fl + 1.2, 0, col('#8d9093'));
   for (const z of [fz0 + 0.6, fz1 - 0.6]) kit.collision.addPolygon([[xR - 0.3, z - 0.6], [xR + 1, z - 0.6], [xR + 1, z + 0.6], [xR - 0.3, z + 0.6]], rY - L1, 'concrete', 'frame', L1);
-  // slate planter band across the drive-through's east mouth (the L1 parapet, planted; no banner on it in cFQA)
+  // the blank white wall of the east wing beside the frame, from the landing's floor to the blue-grey storeys (GJB tour 1:56)
+  kit.segBox('white', [xR + 1, FS(xR + 1)], [82.2, FS(82.2)], L1 - 0.6, GJB_EAST.beam1 + 0.1, 0.3, col('#ecebe6'), -0.12, 0, 0.5);
+  // slate planter band across the drive-through's east mouth, planted with heliconia (cFQA 2:46, GJB tour 1:56)
   const x = x1;
   const zNo = NO(x) - 0.4, zSo = FS(x) - 0.05;
-  const zc = (zNo + zSo) / 2, span = zSo - zNo;
-  kit.box('white', x + 0.8, (D.clear - 0.6 + L1 + 1.1) / 2, zc, 1.6, L1 + 1.1 - D.clear + 0.6, span, 0, col('#3b4048'));
-  hedgeBox(kit, 'hedge', [x + 0.8, zNo + 0.3], [x + 0.8, zSo - 0.3], L1 + 1.1, L1 + 1.9, 1.3);
-  kit.collision.addPolygon([[x, zNo], [x + 1.6, zNo], [x + 1.6, zSo], [x, zSo]], L1 + 1.1 - (D.clear - 0.6), 'concrete', 'parapet', D.clear - 0.6);
+  const zc = (zNo + zSo) / 2, span = zSo - zNo, bY = D.clear - 0.6, bT = L1 + 0.95;
+  kit.box('white', x + 0.8, (bY + bT) / 2, zc, 1.6, bT - bY, span, 0, col('#3b4048'));
+  kit.box('polished', x + 0.8, bT + 0.03, zc, 1.72, 0.06, span, 0, CHARCOAL);
+  for (let z = zNo + 1.2; z < zSo - 0.4; z += 1.2) kit.box('dark', x + 1.605, (bY + bT) / 2, z, 0.012, bT - bY, 0.02, 0, col('#24272c'));
+  heliconiaRow(kit, [x + 0.8, zNo + 0.35], [x + 0.8, zSo - 0.3], bT + 0.05, 1.2, 0.85);
+  kit.collision.addPolygon([[x, zNo], [x + 1.6, zNo], [x + 1.6, zSo], [x, zSo]], bT - bY, 'concrete', 'parapet', bY);
   porchWalls(kit, signs, xR, rY);
 }
 
