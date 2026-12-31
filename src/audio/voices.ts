@@ -35,7 +35,7 @@ export interface LineOptions {
   volume?: number;
 }
 
-interface Playing { id: string; src: AudioBufferSourceNode; out: GainNode; nodes: AudioNode[]; panner: PannerNode | null; dist: GainNode | null; follow?: () => P3 | null; end: number; near: [number, number, number]; story: boolean }
+interface Playing { id: string; src: AudioBufferSourceNode; out: GainNode; nodes: AudioNode[]; panner: PannerNode | null; dist: GainNode | null; follow?: () => P3 | null; end: number; near: [number, number, number]; story: boolean; t0: number; rate: number; env: Float32Array }
 
 const BASE = `${import.meta.env.BASE_URL}audio/`;
 /** speech is levelled to this RMS (of its loud parts) whatever the recording was */
@@ -145,6 +145,13 @@ export class Voices {
     return true;
   }
 
+  /** How loud every line being spoken is at this moment (0..1), by line id: mouths move with it. */
+  levels(out: Map<string, number>): void {
+    out.clear();
+    const now = this.host?.ctx.currentTime ?? 0;
+    for (const p of this.story ? [this.story, ...this.others] : this.others) { const i = Math.floor((now - p.t0) * p.rate / ENV); if (i >= 0 && i < p.env.length) out.set(p.id, p.env[i]); }
+  }
+
   get speaking(): string | null { return this.story ? this.story.id : null; }
   get active(): number { return this.others.length + (this.story ? 1 : 0); }
 
@@ -222,7 +229,7 @@ export class Voices {
       default: { const k = h.indoor(); send(k > 0.5 ? h.reverb.room : h.reverb.out, k > 0.5 ? 0.16 : 0.07); }
     }
     // ---- where it comes from
-    const p: Playing = { id, src, out, nodes, panner: null, dist: null, follow: o.follow, end: t + buf.duration / src.playbackRate.value, near: treat === 'mutter' ? [1.6, 1, 0] : story ? [9, 0.4, 0.5] : [6, 0.8, 0], story };
+    const p: Playing = { id, src, out, nodes, panner: null, dist: null, follow: o.follow, end: t + buf.duration / src.playbackRate.value, near: treat === 'mutter' ? [1.6, 1, 0] : story ? [9, 0.4, 0.5] : [6, 0.8, 0], story, t0: t, rate: src.playbackRate.value, env: envelope(buf) };
     const at = o.follow?.();
     if (at) {
       p.dist = keep(ctx.createGain());
@@ -262,6 +269,16 @@ function tanhCurve(k: number): Float32Array<ArrayBuffer> {
   let c = curves.get(k);
   if (!c) { c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = (i / 512 - 1) * k; c[i] = Math.tanh(x) / Math.tanh(k); } curves.set(k, c); }
   return c;
+}
+
+/** seconds per step of the loudness curve the mouths follow */
+const ENV = 0.03;
+function envelope(b: AudioBuffer): Float32Array {
+  const d = b.getChannelData(0), n = Math.round(ENV * b.sampleRate), out = new Float32Array(Math.ceil(d.length / n));
+  let top = 1e-4;
+  for (let k = 0; k < out.length; k++) { let s = 0, c = 0; for (let i = k * n; i < Math.min(d.length, (k + 1) * n); i += 3) { s += d[i] * d[i]; c++; } out[k] = Math.sqrt(s / Math.max(1, c)); if (out[k] > top) top = out[k]; }
+  for (let k = 0; k < out.length; k++) out[k] = Math.min(1, Math.max(0, out[k] / top - 0.05) * 1.35);
+  return out;
 }
 
 /** RMS of the parts where somebody is actually speaking (quiet pauses must not make a line louder). */

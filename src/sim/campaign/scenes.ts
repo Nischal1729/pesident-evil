@@ -24,8 +24,17 @@ export interface CastDef {
   shirt?: string;
   /** a can of Smriti in the right hand */
   can?: boolean;
+  /** stands at the given height, not on the campus's ground */
+  float?: boolean;
+  /** clip 'desk': [second, 0 writing … 1 head up, head turned (radians)] */
+  gaze?: [number, number, number][];
+  wear?: 'headphones';
+  /** speaks the lines of the character with this body's name: the mouth follows the recording */
+  says?: boolean;
 }
 export interface PropDef { kit: 'dress' | 'room' | 'obj'; item: string; at: V3; yaw?: number; s?: number; tilt?: number }
+/** a lamp of the set, in candela */
+export interface LightDef { at: V3; color: number; cd: number; r: number }
 export interface ShotDef {
   /** seconds */
   d: number;
@@ -44,6 +53,9 @@ export interface ShotDef {
   tidy?: boolean;
   cast?: CastDef[];
   props?: PropDef[];
+  /** a built room (src/story/booth.ts) and its lamps */
+  set?: 'booth';
+  lights?: LightDef[];
   title?: [string, string];
   news?: { head: string; sub: string; tag: string };
   /** hand-held shake, 0..1 */
@@ -99,6 +111,16 @@ const stall: PropDef[] = [
 /** The exam hall before anybody forgot anything: every candidate at a desk, a free can on most of them (desks and chairs are the hall's own). */
 const sitters = (): CastDef[] => CAMPAIGN_SPOTS.hallSeats.map(([x, z], i): CastDef => ({ body: i % 5 === 1 || i % 7 === 3 ? 'f' : 'm', at: [x, CAMPAIGN_SPOTS.hallY + 0.05, z], yaw: CAMPAIGN_SPOTS.hallFace + Math.PI, clip: 'desk', t0: i * 1.37, shirt: SHIRTS[(i * 3) % SHIRTS.length] }));
 const deskCans = (): PropDef[] => CAMPAIGN_SPOTS.hallSeats.filter((_, i) => i % 3).map(([x, z], i): PropDef => ({ kit: 'dress', item: 'can', at: [x + 0.4, CAMPAIGN_SPOTS.hallY + 0.82, z + 0.5], yaw: i }));
+
+/** Where the booth set stands: far below the campus, where no daylight comes. */
+export const SCENES_BOOTH: V3 = [0, -60, -150];
+const bo = (x: number, y: number, z: number): V3 => [SCENES_BOOTH[0] + x, SCENES_BOOTH[1] + y, SCENES_BOOTH[2] + z];
+const MEERA: CastDef = { body: 'meera', at: bo(0, 0, -0.02), yaw: 0, clip: 'desk', t0: 4.2, float: true, wear: 'headphones' };
+/** desk lamp, computer screen, the red sign, a little light from the corridor */
+const BOOTH_LIGHTS: LightDef[] = [
+  { at: bo(0.6, 1.16, 0.74), color: 0xffb46a, cd: 2.1, r: 3.6 }, { at: bo(-0.4, 1.06, 0.58), color: 0x9cc4ff, cd: 1.1, r: 2.6 },
+  { at: bo(0, 1.96, 1.2), color: 0xff2a14, cd: 0.8, r: 3.4 }, { at: bo(-0.9, 2.1, -1.1), color: 0x9fb4dd, cd: 1.5, r: 3.8 },
+];
 
 export const SCENES: Record<string, SceneDef> = {
   intro: {
@@ -157,12 +179,18 @@ export const SCENES: Record<string, SceneDef> = {
       { d: 6.4, a: { p: [112, 1.5, -46], l: [104, 1.3, -62], f: 46 }, b: { p: [111, 1.6, -44], l: [101, 1.5, -64], f: 46 }, world: true, focus: 12 }],
     lines: [[5, 'bell_why'], [7.2, 'bell_class']],
   },
+  // the set of src/story/booth.ts: she faces +Z, the notes to herself are on the wall in front of her
   booth: {
-    shots: [{ d: 6.2, a: { p: aud(-5.6, 62.6, 2.55), l: aud(-3.6, 65.2, 2.35), f: 42 }, b: { p: aud(-5.3, 62.9, 2.55), l: aud(-3.6, 65.2, 2.38), f: 38 }, tod: 0.95, power: 1, key: 7, focus: 3.2, fade: [0.5, 0], cast: [{ body: 'meera', at: aud(-3.6, 65.2), yaw: 0.4 }] },
-      { d: 6.4, a: { p: aud(-4.4, 63.9, 2.5), l: aud(-3.6, 65.2, 2.48), f: 30 }, b: { p: aud(-4.3, 64, 2.5), l: aud(-3.6, 65.2, 2.5), f: 27 }, tod: 0.95, power: 1, key: 3.2, focus: 1.5, cast: [{ body: 'meera', at: aud(-3.6, 65.2), yaw: 0.4 }] },
-      { d: 3, a: { p: aud(-5, 62, 2.4), l: aud(-3.6, 65.2, 2.4) }, black: true, tod: 0.95 },
-      { d: 6.6, a: { p: aud(-4.5, 63.5, 2.3), l: aud(-3.6, 65.2, 2.4), f: 34 }, b: { p: aud(-4.8, 63.2, 2.4), l: aud(-3.6, 65.2, 2.42), f: 34 }, tod: 0.95, power: 1, key: 4.5, focus: 1.9, fade: [1.2, 0.6], cast: [{ body: 'meera', at: aud(-3.6, 65.2), yaw: 0.4 }] }],
-    lines: [[0.9, 'booth_who'], [6.8, 'booth_show'], [17.2, 'booth_back']],
+    shots: [
+      // from the door: the red light, somebody with her back to us, writing
+      { d: 6.2, set: 'booth', a: { p: bo(0.92, 1.66, -1.45), l: bo(-0.02, 1.36, 0.9), f: 50 }, b: { p: bo(0.72, 1.46, -1.2), l: bo(-0.02, 1.16, 0.7), f: 45 }, tod: 1, power: 1, focus: 2.7, fade: [0.7, 0], lights: BOOTH_LIGHTS, cast: [{ ...MEERA, says: true, gaze: [[0, 0, 0], [2.6, 0, 0], [3.6, 0.55, -0.5], [6.2, 0.6, -0.55]] }] },
+      // her face, and what she has to be told every time she looks up
+      { d: 2.9, set: 'booth', a: { p: bo(-0.05, 1.44, 0.72), l: bo(0.0, 1.45, 1.44), f: 46 }, b: { p: bo(0.24, 1.45, 0.76), l: bo(0.27, 1.45, 1.44), f: 44 }, tod: 1, power: 1, focus: 0.7, lights: BOOTH_LIGHTS },
+      { d: 5.2, set: 'booth', a: { p: bo(0.66, 1.12, 0.86), l: bo(-0.03, 1.04, 0.1), f: 36 }, b: { p: bo(0.54, 1.12, 0.9), l: bo(-0.04, 1.05, 0.1), f: 31 }, tod: 1, power: 1, focus: 1.0, lights: BOOTH_LIGHTS, cast: [{ ...MEERA, says: true, gaze: [[0, 0.75, 0.1], [2.4, 0.9, 0.35], [4.2, 0.7, 0.05]] }] },
+      { d: 2.6, a: { p: bo(0, 1, -1), l: bo(0, 1, 0) }, black: true, tod: 1 },
+      // afterwards: the light is off, and she looks at the wall as if somebody else had written it
+      { d: 7, set: 'booth', a: { p: bo(0.2, 1.3, 1.36), l: bo(0.0, 1.0, 0.05), f: 44 }, b: { p: bo(0.17, 1.26, 1.22), l: bo(0.0, 1.03, 0.05), f: 38 }, tod: 1, power: 1, focus: 1.25, fade: [1.4, 0.7], lights: [BOOTH_LIGHTS[0], BOOTH_LIGHTS[1]].map((l) => ({ ...l, cd: l.cd * 1.7 })), cast: [{ ...MEERA, says: true, gaze: [[0, 0.1, 0], [1.6, 0.35, 0.2], [2.8, 1, 0.45], [4.6, 1, -0.4], [6, 1, 0]] }] }],
+    lines: [[1.2, 'booth_who'], [7.4, 'booth_show'], [18.4, 'booth_back']],
   },
   proctor: {
     live: true,

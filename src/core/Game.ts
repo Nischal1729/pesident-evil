@@ -36,6 +36,7 @@ import { NightShift } from '../sim/campaign/night';
 import { Campaign, type Checkpoint } from '../sim/campaign/run';
 import { gradeSheet } from '../sim/campaign/grades';
 import { Cutscenes } from '../story/Cutscenes';
+import { Lips } from '../story/lips';
 import { StoryOverlay } from '../story/overlay';
 import { Hud } from '../ui/Hud';
 import { Menu, type BoardRow, type MenuScreen } from '../ui/Menu';
@@ -231,6 +232,7 @@ export class Game {
   }
 
   private scenes: Cutscenes | null = null;
+  private lips = new Lips(this.audio.audio.voices2, this.audio.voDurations);
   private overlay!: StoryOverlay;
   private frame = (t: number): void => { this.rafId = 0; this.loop(t); };
 
@@ -339,6 +341,7 @@ export class Game {
     this.input.resetRecoil();
     this.acc = 0;
     this.detach.push(this.audio.attach(world));
+    this.detach.push(this.lips.attach(world));
     this.hud.coop = this.coop ? { rtt: (id) => (this.coop?.role === 'host' ? this.coop.rttOf(id) : this.coop?.rtt.get(id)) } : null;
     this.hud.attach(world);
     this.attachFx(world);
@@ -750,6 +753,7 @@ export class Game {
       const me = w.player!;
       // co-op: while dead, watch a living teammate until the wave ends
       const p = me.alive || !this.coop ? me : (w.survivors.find((s) => s.kind === 'player' && s.alive) ?? me);
+      this.lips.update(dt, w, this.chars);
       this.scenes?.prepare(w, dt, e.camera.position);
       this.overlay.decide(w);
       this.chars.sync(w, alpha, dt, e.camera.position);

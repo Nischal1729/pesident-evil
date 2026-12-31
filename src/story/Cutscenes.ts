@@ -14,22 +14,24 @@ import type { World } from '../sim/World';
 import type { Sky } from '../world/Sky';
 import { loadKit, sharedMaterials, type Kit, type SharedMats } from '../world/dressing/kit';
 import { lightPool } from '../render/LightPool';
+import { buildBooth, headphones } from './booth';
 import type { StoryOverlay } from './overlay';
 
 const LOOKS: Record<string, Look> = {
   rahul: { body: 'male', skin: '#8d5a3b', hair: '#1f1712', shirt: '#2f5d9b', pants: '#2b3a55', shoes: '#222222', accessory: '#2d59a8', seed: 21 } as Look,
   ananya: { body: 'female', skin: '#b77b52', hair: '#0e0c0b', shirt: '#b3261e', pants: '#f0e6d2', shoes: '#6b4a2e', accessory: '#2d59a8', seed: 33 } as Look,
-  meera: { body: 'female', skin: '#a36a45', hair: '#0e0c0b', shirt: '#d9b04a', pants: '#2d2d30', shoes: '#222222', seed: 83 } as Look,
+  meera: { body: 'female', skin: '#86532f', hair: '#0e0c0b', shirt: '#d9b04a', pants: '#2d2d30', shoes: '#222222', seed: 83 } as Look,
 };
 const SKINS = ['#8d5a3b', '#a36a45', '#c68e62', '#6b3f28', '#b77b52'];
 const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (u: number): number => u * 0.45 + u * u * (3 - 2 * u) * 0.55; // a dolly: starts and stops softly
 
-const _l = new THREE.Vector3();
+const _l = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion();
 
 /** A body that plays clips and walks a line: nobody home, no AI. */
 export class ActorView extends CharView {
   hand = new THREE.Vector3();
+  worn: THREE.Object3D | null = null;
   constructor(readonly def: CastDef, body: Body, ctx: CharContext, height: number, skin: Skin, id: number) {
     const v = (): THREE.Vector3 => new THREE.Vector3();
     super({ id, pos: v(), prev: v(), vel: v(), yaw: 0, prevYaw: 0, scale: 1 } as unknown as Actor, body, ctx, height, skin);
@@ -46,7 +48,7 @@ export class ActorView extends CharView {
       x += (dx / len) * s; z += (dz / len) * s;
       yaw = Math.atan2(dx, dz); went = s; walking = s < len;
     }
-    const y = this.ctx.ground(x, z, d.at[1] + 0.9);
+    const y = d.float ? NaN : this.ctx.ground(x, z, d.at[1] + 0.9);
     a.pos.set(x, Number.isFinite(y) ? y : d.at[1], z);
     a.prev.copy(a.pos);
     a.yaw = a.prevYaw = yaw - Math.PI;
@@ -58,7 +60,17 @@ export class ActorView extends CharView {
       if (c) sample(p, c, (went / (Math.max(0.3, c.speed) * this.scale)) + t0, 1, 0.895);
     } else {
       const c = this.clip(d.to ? `idle${F}` : d.clip ?? `idle${F}`), b = this.clip(d.before ?? `idle${F}`);
-      if (d.clip === 'desk') deskPose(p, this.rig, t + t0, t0 * 1.7, 0, 0, 0);
+      if (d.clip === 'desk') {
+        let heed = 0, turn = 0;
+        const G = d.gaze;
+        if (G) {
+          let i = 0;
+          while (i < G.length - 1 && t >= G[i + 1][0]) i++;
+          const q = G[i], n = G[Math.min(i + 1, G.length - 1)], u = clamp01((t - q[0]) / Math.max(0.01, n[0] - q[0])), k = u * u * (3 - 2 * u);
+          heed = q[1] + (n[1] - q[1]) * k; turn = q[2] + (n[2] - q[2]) * k;
+        }
+        deskPose(p, this.rig, t + t0, t0 * 1.7, heed, turn, 0);
+      }
       else if (!d.before && (c?.loop || !d.clip || d.to)) { if (c) sample(p, c, t + t0, 1, 0.895); }
       else { // a clip that starts at t0, blended in from what came before
         const k = clamp01((t - t0) / (c?.loop ? 0.6 : 0.35));
@@ -70,6 +82,12 @@ export class ActorView extends CharView {
     if (d.can && !walking && d.clip !== 'drink') { p.turn(B.RArm, -0.35, 0, 0.1); p.turn(B.RFore, -1.25, 0.2, 0); }
     this.fk();
     this.write();
+    if (this.worn) {
+      const j = B.Head * 3, q = B.Head * 4, P = p.P, D = p.D, s = this.scale;
+      this.worn.quaternion.set(D[q], D[q + 1], D[q + 2], D[q + 3]).premultiply(_q.setFromAxisAngle(_up, yaw));
+      const c = Math.cos(yaw), sn = Math.sin(yaw);
+      this.worn.position.set(a.pos.x + (c * P[j] + sn * P[j + 2]) * s, a.pos.y + P[j + 1] * s, a.pos.z + (-sn * P[j] + c * P[j + 2]) * s);
+    }
     if (d.can) {
       const j = B.RHand * 3, P = p.P, s = this.scale, c = Math.cos(yaw), sn = Math.sin(yaw);
       this.hand.set(a.pos.x + (c * P[j] + sn * P[j + 2]) * s, a.pos.y + P[j + 1] * s, a.pos.z + (-sn * P[j] + c * P[j + 2]) * s);
@@ -77,6 +95,13 @@ export class ActorView extends CharView {
   }
   protected animate(): void { /* posed by at() */ }
 }
+
+/** Loose things of the booth: table, computer, clock, bag, and the one can. */
+const BOOTH_PROPS: PropDef[] = [
+  { kit: 'room', item: 'table', at: [0, 0, 0.6] }, { kit: 'room', item: 'chair', at: [0, 0, -0.06], yaw: 0 },
+  { kit: 'room', item: 'wallclock', at: [-0.95, 2.0, 1.44], yaw: Math.PI, s: 0.55 }, { kit: 'room', item: 'stringlights', at: [0, 2.3, -1.56], s: 0.55 }, { kit: 'dress', item: 'backpack', at: [-1.1, 0, -0.9], yaw: 0.6 },
+  { kit: 'dress', item: 'can', at: [0.16, 0.75, 0.78], yaw: 0.8 }, { kit: 'room', item: 'clipboard', at: [-0.05, 0.75, 0.42], yaw: 0.06 }, { kit: 'room', item: 'phones', at: [0.05, 0.75, 0.86], s: 0.6 }, { kit: 'room', item: 'watercan', at: [1.35, 0, 0.6] },
+];
 
 /** Draws the scene the simulation says is on (World.shared.scene): camera, extra cast, props, time of day, overlay. */
 export class Cutscenes {
@@ -86,6 +111,7 @@ export class Cutscenes {
   private index = -1;
   private cast: ActorView[] = [];
   private cans: THREE.Object3D[] = [];
+  private sets = new Map<string, THREE.Object3D>();
   private props = new THREE.Group();
   private kits = new Map<string, Kit>();
   private mats: SharedMats | null = null;
@@ -150,6 +176,15 @@ export class Cutscenes {
     }
     chars.extras = this.cast;
     for (const p of sh.props ?? []) this.put(p);
+    if (sh.set) {
+      let g = this.sets.get(sh.set);
+      if (!g) { g = buildBooth(); this.sets.set(sh.set, g); }
+      this.props.add(g);
+      const sign = g.getObjectByName('onair') as THREE.Mesh | undefined;
+      if (sign) (sign.material as THREE.MeshStandardMaterial).emissiveIntensity = (sh.lights?.length ?? 0) > 2 ? 1.3 : 0;
+      for (const p of BOOTH_PROPS) this.put({ ...p, at: [g.position.x + p.at[0], g.position.y + p.at[1], g.position.z + p.at[2]] });
+    }
+    for (const a of this.cast) if (a.def.wear) { a.worn = headphones(); this.props.add(a.worn); }
     for (const a of this.cast) if (a.def.can) { const c = this.put({ kit: 'dress', item: 'can', at: [0, 0, 0] }); if (c) this.cans.push(c); }
   }
 
@@ -205,6 +240,7 @@ export class Cutscenes {
     const f = (a.f ?? 45) + ((b.f ?? a.f ?? 45) - (a.f ?? 45)) * k;
     if (Math.abs(cam.fov - f) > 1e-3) { cam.fov = f; cam.updateProjectionMatrix(); }
     if (sh.key) this.light(cam.position, sh.key);
+    for (const l of sh.lights ?? []) lightPool.request(_l.set(...l.at), l.color, l.cd, l.r, 4, undefined, undefined, 0);
     this.d.post.setDof(sh.focus ?? null, 1.2);
   }
 
