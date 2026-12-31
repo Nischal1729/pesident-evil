@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { CAMPUS_HULL, DRAIN, HOUSE_FIX, LANE, OPEN_LAND, ORR_LINE, POCKET_T } from '../../src/world/city/plan.ts';
+import { CAMPUS_HULL, DRAIN, FORECOURT, HOUSE_FIX, LANE, OPEN_LAND, ORR_LINE, POCKET_T } from '../../src/world/city/plan.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const load = (f) => JSON.parse(readFileSync(path.join(root, 'reference', f), 'utf8')).elements;
@@ -60,7 +60,7 @@ function hits(c, u, hw, hd, mask) {
 const corners = (c, u, hw, hd) => { const v = [-u[1], u[0]]; return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([s, t]) => [c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t]); };
 
 const ORR_HALF = 28.6; // both service roads and the footpaths
-fill(CAMPUS_HULL, 8); band(ORR_LINE, ORR_HALF * 2, 8); band(DRAIN.pts, DRAIN.width + 5, 8);
+fill(CAMPUS_HULL, 8); fill(FORECOURT, 8); band(ORR_LINE, ORR_HALF * 2, 8); band(DRAIN.pts, DRAIN.width + 5, 8);
 fill([[LANE.drive - 1.5, -113], [LANE.x0, -113], [LANE.x0, LANE.north - 6], [LANE.x1 + 0.6, LANE.north - 6], [LANE.x1 + 0.6, -10], [LANE.x0, -10], [LANE.x0, -101], [LANE.drive - 1.5, -101]], 8);
 
 // ------------------------------------------------------------------------------------------ roads
@@ -76,7 +76,7 @@ for (const w of ways) {
     const dense = []; pts = simplify(pts, 0.6);
     pts.forEach((p, i) => { if (i) { const a = pts[i - 1], l = Math.hypot(p[0] - a[0], p[1] - a[1]), k = Math.ceil(l / 4); for (let j = 1; j < k; j++) dense.push([a[0] + ((p[0] - a[0]) * j) / k, a[1] + ((p[1] - a[1]) * j) / k]); } dense.push(p); });
     const flush = () => { if (run.length > 2) { const p = simplify(run, 0.6), l = p.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0); if (l > 14) roads.push({ w: WIDTH[t.highway], c: CLASS[t.highway] ?? 1, pts: p }); } run = []; };
-    for (const p of dense) { if (far(p[0], p[1]) > R + 20 || inPoly(p[0], p[1], CAMPUS_HULL) || lineD(p[0], p[1], ORR_LINE) < 27) flush(); else run.push(p); }
+    for (const p of dense) { if (far(p[0], p[1]) > R + 20 || inPoly(p[0], p[1], CAMPUS_HULL) || inPoly(p[0], p[1], FORECOURT) || lineD(p[0], p[1], ORR_LINE) < 27) flush(); else run.push(p); }
     flush();
   }
   const k = t.leisure === 'park' || t.leisure === 'garden' ? 0.9 : t.natural === 'wood' ? 1 : t.natural === 'scrub' || t.natural === 'wetland' ? 0.75 : t.natural === 'water' ? -1 : t.landuse === 'grass' || t.landuse === 'recreation_ground' || t.leisure === 'pitch' ? 0.6 : t.landuse === 'construction' ? 0.15 : 0;
@@ -108,6 +108,28 @@ function rect(p) {
   return best;
 }
 const stats = { osm: 0, split: 0, infill: 0, ring: 0, dropped: 0 };
+const RING = { name: 'ring', w0: 8, w1: 13, d0: 10, d1: 14, jit: 0.9, gap: 0, shop: 0.9, lv: [2, 3, 3, 4, 4, 4, 5] };
+/** houses wall to wall along one side of a line; `off` = distance of the fronts from it, side = ±1 */
+function row(l, off, side, o) {
+  for (let i = 1; i < l.length; i++) {
+    const a = l[i - 1], b = l[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-t[1] * side, t[0] * side]; // away from the line
+    let s = 0.5;
+    while (s < L - 5) {
+      const w = o.w0 + rnd() * (o.w1 - o.w0), dep = o.d0 + rnd() * (o.d1 - o.d0), set = off + rnd() * o.jit; let done = false;
+      if (rnd() < o.gap) { s += w; continue; }
+      for (const [ww, dd] of [[w, dep], [w, dep * 0.75], [w * 0.75, dep * 0.75], [o.w0 * 0.85, 7]]) {
+        const c = [a[0] + t[0] * (s + ww / 2) + n[0] * (set + dd / 2), a[1] + t[1] * (s + ww / 2) + n[1] * (set + dd / 2)];
+        if (far(c[0], c[1]) > R || hits(c, t, ww / 2 - 0.25, dd / 2 - 0.2, 15) > 0) continue;
+        const front = [-n[0], -n[1]], h = rnd(), shop = rnd() < o.shop;
+        add(c, [front[1], -front[0]], ww, dd, o.lv[Math.floor(h * o.lv.length)], shop ? 3 : 0); stats[o.name]++; s += ww + (rnd() < 0.7 ? 0 : rnd() * 0.8); done = true; break;
+      }
+      if (!done) s += 0.7;
+    }
+  }
+}
+// opposite the main gate the far side of the Ring Road is one front, wall to wall (few of these houses are in OSM)
+const straight = (t0, t1) => { const [a, b] = [ORR_LINE[10], ORR_LINE[11]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [t0, t1].map((t) => [a[0] + ((b[0] - a[0]) * (t + 75)) / l, a[1] + ((b[1] - a[1]) * (t + 75)) / l]); };
+row(straight(62, 330), 29, -1, RING); row(straight(203, 330), 29, 1, RING);
 for (const w of load('osm_1300m_waybuilding.json')) {
   const t = w.tags ?? {}, fix = HOUSE_FIX[w.id];
   if (!t.building || CAMPUS.has(w.id) || fix?.skip || !w.geometry || w.geometry.length < 4) continue;
@@ -146,7 +168,7 @@ for (const w of load('osm_1300m_waybuilding.json')) {
   if (lv >= 8) kind = 1;
   for (const q of parts) {
     const s = (q.s0 + q.s1) / 2, tt = (q.t0 + q.t1) / 2, c = [q.u[0] * s + q.v[0] * tt, q.u[1] * s + q.v[1] * tt], hs = (q.s1 - q.s0) / 2, ht = (q.t1 - q.t0) / 2;
-    if (hits(c, q.u, hs - 0.4, ht - 0.4, 8) > 0.02) { stats.dropped++; continue; }
+    if (hits(c, q.u, hs - 0.4, ht - 0.4, 8) > 0.02 || hits(c, q.u, hs - 0.2, ht - 0.2, 2) > 0.06) { stats.dropped++; continue; }
     // the front (local +z) is the side nearest to a road
     let front = 0, fd = Infinity, fr = null;
     const sides = [[q.v, ht], [[-q.v[0], -q.v[1]], ht], [q.u, hs], [[-q.u[0], -q.u[1]], hs]];
@@ -156,26 +178,8 @@ for (const w of load('osm_1300m_waybuilding.json')) {
     add(c, u, wide, deep, lv, kind, { fix: fix?.color }); stats.osm++;
   }
 }
-/** houses wall to wall along one side of a line; `off` = distance of the fronts from it, side = ±1 */
-function row(l, off, side, o) {
-  for (let i = 1; i < l.length; i++) {
-    const a = l[i - 1], b = l[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-t[1] * side, t[0] * side]; // away from the line
-    let s = 0.5;
-    while (s < L - 5) {
-      const w = o.w0 + rnd() * (o.w1 - o.w0), dep = o.d0 + rnd() * (o.d1 - o.d0), set = off + rnd() * o.jit; let done = false;
-      if (rnd() < o.gap) { s += w; continue; }
-      for (const [ww, dd] of [[w, dep], [w, dep * 0.75], [w * 0.75, dep * 0.75], [o.w0 * 0.85, 7]]) {
-        const c = [a[0] + t[0] * (s + ww / 2) + n[0] * (set + dd / 2), a[1] + t[1] * (s + ww / 2) + n[1] * (set + dd / 2)];
-        if (far(c[0], c[1]) > R || hits(c, t, ww / 2 - 0.25, dd / 2 - 0.2, 15) > 0) continue;
-        const front = [-n[0], -n[1]], h = rnd(), shop = rnd() < o.shop;
-        add(c, [front[1], -front[0]], ww, dd, o.lv[Math.floor(h * o.lv.length)], shop ? 3 : 0); stats[o.name]++; s += ww + (rnd() < 0.7 ? 0 : rnd() * 0.8); done = true; break;
-      }
-      if (!done) s += 0.7;
-    }
-  }
-}
 // the Ring Road first: shops with flats above, then every street
-for (const side of [1, -1]) row(ORR_LINE, 29, side, { name: 'ring', w0: 8, w1: 13, d0: 10, d1: 14, jit: 1.1, gap: 0.04, shop: 0.9, lv: [2, 3, 3, 4, 4, 4, 5] });
+for (const side of [1, -1]) row(ORR_LINE, 29, side, { ...RING, gap: 0.04 });
 for (const r of [...roads].sort((p, q) => q.c - p.c)) if (r.c > 0 && r.c < 3) for (const side of [1, -1]) row(r.pts, r.w / 2 + 0.9, side, { name: 'infill', w0: 6.5, w1: 11, d0: 8.5, d1: 13, jit: 1.0, gap: r.c > 1 ? 0.05 : 0.11, shop: r.c > 1 ? 0.75 : 0.12, lv: [1, 2, 2, 3, 3, 3, 4, 4] });
 
 // ------------------------------------------------------------------------------------------ trees
