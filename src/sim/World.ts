@@ -357,6 +357,16 @@ export class World {
     s.route = path.map((p) => [...p] as V3); s.routeSpeed = speed; s.routeField = find;
     if (find && path.length) { const [x, y, z] = path[path.length - 1]; this.nav.request('class', [{ x, y, z }]); }
   }
+  /** The squad leaves the shooting to a player who is doing fine, and hits hard when one is in trouble. */
+  private squadK = 1;
+  private pace(dt: number): void {
+    const p = this.players[0];
+    if (!p || this.mode !== 'campaign') { this.squadK = 1; return; }
+    let near = 0;
+    if (p.alive && !p.downed) this.forZombiesNear(p.pos.x, p.pos.z, 4.5, (z) => { if (z.alive && !z.dormant && Math.abs(z.pos.y - p.pos.y) < 2) near++; });
+    const k = p.downed || !p.alive || p.health < p.maxHealth * 0.5 || near >= 3 ? 1.3 : p.sinceDamage < 4 || near ? 0.95 : 0.55;
+    this.squadK += (k - this.squadK) * Math.min(1, dt * (k > this.squadK ? 4 : 0.5));
+  }
   private updateCivil(s: Survivor, dt: number): void {
     const p = s.route[0];
     let v = 0;
@@ -438,6 +448,7 @@ export class World {
     else this.updateCampaignState(dt);
     this.script?.update(dt);
     this.timetable?.update(dt);
+    this.pace(dt);
     this.director.update(dt);
     this.boss.update(dt);
     this.bus.update(dt);
@@ -1420,7 +1431,7 @@ export class World {
     for (const h of _hits) {
       if (pen <= 0) break;
       const fall = h.t > d.falloffStart ? Math.max(0.45, 1 - (h.t - d.falloffStart) / (d.range - d.falloffStart)) : 1;
-      const dmg = d.damage * (h.head ? d.headMult : 1) * fall * (pen < d.penetration + 1 ? 0.7 : 1) * (s.kind === 'npc' ? npcSkill(this.skillWave).dmg : s.hotShot ? 1.25 : 1);
+      const dmg = d.damage * (h.head ? d.headMult : 1) * fall * (pen < d.penetration + 1 ? 0.7 : 1) * (s.kind === 'npc' ? npcSkill(this.skillWave).dmg * this.squadK : s.hotShot ? 1.25 : 1);
       const point = _hitPoint.copy(origin).addScaledVector(dir, h.t);
       this.damageZombie(h.z, dmg, s, point, dir, h.head, d);
       pen--;
@@ -1488,7 +1499,7 @@ export class World {
       hits++;
       const head = this.rand() < 0.3;
       const point = _v.set(z.pos.x, z.pos.y + 1.3 * z.scale, z.pos.z);
-      const dmg = d.damage * (spicy ? 2 : 1) * (z.stunT > 0.25 ? 1.7 : 1) * (head ? d.headMult : 1) * (s.kind === 'npc' ? npcSkill(this.skillWave).dmg : 1);
+      const dmg = d.damage * (spicy ? 2 : 1) * (z.stunT > 0.25 ? 1.7 : 1) * (head ? d.headMult : 1) * (s.kind === 'npc' ? npcSkill(this.skillWave).dmg * this.squadK : 1);
       if (spicy) { z.burnT = 3; z.lastHitBy = s.id; }
       this.damageZombie(z, dmg, s, point, _v3.set(dx / (dist || 1), 0, dz / (dist || 1)), head, d);
     });
