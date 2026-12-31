@@ -26,7 +26,7 @@ export function gjbGround(s: Stage): void {
   s.body('blanket', 76.4, -82.6, 1.2, G); s.put('wheelchair', 79.7, -80.2, 2.2, { y: G });
   // corridor A
   s.trail([[57.6, -82.0], [52.8, -81.8], [47.4, -82.6], [44.2, -81.9]], 0.7, G); s.papers(49.5, -82.1, 3.2, 5, G); s.papers(36.5, -82.2, 4.2, 5, G); s.belongings(43.5, -82.2, 3, 5, G); s.belongings(31.6, -82.3, 2.2, 3, G);
-  s.fallenChairs('chair', 38.8, -82.2, 1.6, 3, G); s.fallenChairs('chair', 53.0, -82.3, 1.2, 2, G); s.put('wetfloor', 56.2, -81.6, 0.6, { y: G }); s.put('extinguisher', 33.9, -83.0, 1, { y: G + 0.12, roll: 1.5 });
+  s.fallenChairs('chair', 38.8, -82.2, 1.6, 3, G); s.fallenChairs('chair', 53.0, -82.3, 1.2, 2, G); s.put('wetfloor', 56.2, -81.6, 0.6, { y: G }); s.put('extinguisher', 33.9, -83.0, 1, { y: G + 0.087, roll: 1.5 });
   s.put('school_desk', 40.1, -83.05, 0.15, { y: G, solid: { h: 0.75 } }); s.put('school_desk', 41.0, -83.0, -0.1, { y: G, solid: { h: 0.75 } });
   s.decal('blood_hand', 45.6, -83.5, 0, 0.5, 0.5, { y: 1.25, pitch: H, alpha: 0.9 }); s.decal('blood_splat1', 48.9, -83.5, 0, 1.3, 1.2, { y: 1.1, pitch: H, alpha: 0.85 });
   // corridor B, the way out to the road
@@ -88,7 +88,7 @@ export function safeRoom(s: Stage): void {
   put('carrom', 60.6, -78.9, 0.2, {}); put('stool', 60.05, -78.6, 0.4);
   // stores along the stair railing
   for (const [x, z] of [[71.15, -79.0], [71.45, -78.85], [71.2, -78.72], [71.75, -79.02]]) put('watercan', x, z, s.turn(), { solid: 'round' });
-  put('sacks', 72.6, -78.95, PI); put('rack_loaded', 73.85, -78.92, PI, { solid: 'box' }); put('crate', 74.75, -78.95, 0.1); put('crate', 74.78, -78.95, -0.12, { y: y + 0.26 }); put('stove', 75.5, -78.95, PI, {}); put('vessel', 75.4, -78.95, 0.5, { y: y + 0.31 }); put('lpg', 76.2, -78.85, 0.3);
+  put('sacks', 72.6, -78.95, PI); put('rack_loaded', 73.85, -78.92, PI, { solid: 'box' }); put('crate', 74.75, -78.95, 0.1); put('crate', 74.78, -78.95, -0.12, { y: y + 0.26 }); put('stove', 75.5, -78.95, PI, {}); put('vessel', 74.77, -78.95, 0.5, { y: y + 0.51 }); put('lpg', 76.2, -78.85, 0.3);
   s.d.decal('glow', 75.5, -79.3, 0, 2.2, 2.2, { y, alpha: 0.2, color: 0xff8a3a }); warmLight(75.5, y + 0.6, -79.3, 2.2, 3.8, 0xff7a30, 1);
   // planning corner
   put('whiteboard', 70.3, -83.35, 0.04, { solid: { h: 1.9, l: 0.3 } }); put('stool', 69.35, -82.6, 0.4); put('cardbox', 71.45, -83.45, 0.3); put('stool', 71.1, -82.3, 2.1);
