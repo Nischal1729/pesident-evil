@@ -440,7 +440,7 @@ def build(bid):
                     nrm[s] = b[:, :3]
                 else:
                     spec[s] = b[:, :3].mean(1)
-    ctx = dict(bid=bid, cfg=cfg, J=J, mats=mats, mt=mt, pt=pt, nt=nt, gt=gt, rt=rt, uvs=uvs, inf=inf, rng=rng, R=R, ok=ok, noise3=noise3, smooth=smooth)
+    ctx = dict(parts=PARTS, bid=bid, cfg=cfg, J=J, mats=mats, mt=mt, pt=pt, nt=nt, gt=gt, rt=rt, uvs=uvs, inf=inf, rng=rng, R=R, ok=ok, noise3=noise3, smooth=smooth)
     if cfg.get('clean'):
         clean_marks(col, ctx)
     L = lab(col)
@@ -508,6 +508,9 @@ def build(bid):
         cr = lin[is_(name)] / cc
         keepc = 0.0 if cfg['kind'] == 'survivor' or name == 'hair' else 0.25
         ratio = lr[:, None] * (1 - keepc) + np.clip(cr, 0, 3) * keepc
+        # garments of several tones (white panels on black) are pulled together, so a tint can't blow them out
+        sd = float(np.std(np.log(np.clip(lum(lin[s]) / max(lum(c), 0.004), 0.05, 20))))
+        ratio = np.maximum(ratio, 1e-4) ** np.clip(1.15 - 0.55 * sd, 0.55, 1.0)
         ratio = np.where(ratio > 1, 1 + (ratio - 1) * 0.75, ratio)
         t = tint[is_(name)][:, None]
         out[is_(name)] = lin[is_(name)] * (1 - t) + np.clip(ratio * 0.5, 0, 1) * t
@@ -515,7 +518,13 @@ def build(bid):
     if ss.sum() > 200:
         c = np.median(lin[ss], 0)
         avg['skin'] = c
-        ratio = np.clip(lin / c, 0, 2.2)
+        # face and hands come from differently lit photographs: each against its own median
+        ref = np.tile(c, (len(lin), 1))
+        for part in (faceisl, ~faceisl):
+            q = ss & part
+            if q.sum() > 200:
+                ref[part] = np.median(lin[q], 0)
+        ratio = np.clip(lin / np.maximum(ref, 0.01), 0, 2.2)
         t = skin[:, None]
         plain = out * (tint[:, None] > 0) + lin * (tint[:, None] <= 0)
         # out currently mixes lin (skin part) and ratio (tint part): rebuild as a weighted sum
@@ -529,7 +538,7 @@ def build(bid):
     rough = np.where(is_('eye'), 0.12, 0.9 - 0.3 * s01)
     rough = rough * (1 - skin) + (0.66 - 0.32 * s01) * skin
     rough = np.where(is_('shoes') & (skin < 0.5), 0.72 - 0.4 * s01, rough)
-    rough = np.where(is_('hair') & (skin < 0.5), 0.62 - 0.3 * s01, rough)
+    rough = np.where(is_('hair') & (skin < 0.5), 0.78 - 0.22 * s01, rough)
     ctx.update(out=out, rough=rough, aot=aot)
     third = paint.gore(ctx) if inf else aot
     out, rough = ctx['out'], ctx['rough']

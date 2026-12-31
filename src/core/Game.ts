@@ -34,6 +34,8 @@ import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
 import { NightShift } from '../sim/campaign/night';
 import { Campaign, type Checkpoint } from '../sim/campaign/run';
 import { gradeSheet } from '../sim/campaign/grades';
+import { Cutscenes } from '../story/Cutscenes';
+import { StoryOverlay } from '../story/overlay';
 import { Hud } from '../ui/Hud';
 import { Menu, type BoardRow, type MenuScreen } from '../ui/Menu';
 
@@ -134,6 +136,7 @@ export class Game {
     }, this.profile);
     this.menu.show('loading');
     this.hud = new Hud(ui);
+    this.overlay = new StoryOverlay(ui, this.hud.element);
     this.input = new Input(this.engine.renderer.domElement);
     this.input.onPause = () => { if (this.state === 'playing') this.pause(); else if (this.state === 'paused' && this.menu.current === 'pause') this.resume(); };
     this.input.onLockChange = (locked) => {
@@ -196,6 +199,8 @@ export class Game {
     this.grenades = new GrenadeView(this.engine.scene);
     this.story = new StoryView(this.engine.scene);
     await this.story.load(this.assets);
+    this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay });
+    void this.scenes.preload();
     const fxLoader = Object.values(fxModules)[0];
     if (fxLoader) {
       try {
@@ -220,6 +225,8 @@ export class Game {
     document.addEventListener('visibilitychange', () => this.updateHiddenTicker());
   }
 
+  private scenes: Cutscenes | null = null;
+  private overlay!: StoryOverlay;
   private frame = (t: number): void => { this.rafId = 0; this.loop(t); };
 
   private updateHiddenTicker(): void {
@@ -654,6 +661,8 @@ export class Game {
     this.chars.sync({ survivors: [], zombies: [] } as unknown as World, 1, 0, this.engine.camera.position);
     this.grenades.update(null, 1, 0);
     this.story.reset(this.fx);
+    this.scenes?.end(this.engine.camera);
+    this.overlay.off();
     this.campaign = null;
     // restore gates visually
     for (const [id] of this.campus.gates) {
@@ -730,19 +739,23 @@ export class Game {
       const me = w.player!;
       // co-op: while dead, watch a living teammate until the wave ends
       const p = me.alive || !this.coop ? me : (w.survivors.find((s) => s.kind === 'player' && s.alive) ?? me);
+      this.scenes?.prepare(w, dt, e.camera.position);
+      this.overlay.decide(w);
       this.chars.sync(w, alpha, dt, e.camera.position);
       this.grenades.update(w, alpha, dt);
       this.story.update(dt, w, e.camera, this.fx);
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
       this.rig.update(dt, pp, this.input.yaw, this.input.pitch, p === me && p.aiming && !p.downed, sprinting, p.downed);
+      const film = this.scenes?.active ? this.scenes : null;
+      if (film) film.camera(e.camera, w); else this.scenes?.restore(e.camera);
       this.torches.update(w, e.camera, dt);
       this.updateGates(dt, w);
       this.updatePickups(dt, w);
       this.audio.update(dt, w, e.camera);
       this.hud.update(dt, w, e.camera, this.input.yaw);
-      this.sky.follow(pp);
-      this.setTime(w.timeOfDay);
+      this.sky.follow(film ? film.target : pp);
+      this.setTime(film ? film.tod(w.timeOfDay) : w.timeOfDay);
       this.sky.setEnvironment(w.env, dt);
       this.fx?.update(dt);
       this.sky.prepare(this.engine.camera);

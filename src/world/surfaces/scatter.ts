@@ -149,7 +149,10 @@ const vertMain = (k: Kind) => /* glsl */ `
     }` : /* glsl */ `
     vec4 st = textureLod(uSfSite, sUv, 0.0);
     float nz = textureLod(uSfNoise, w / 7.7, 0.0).b;
-    float dens = max(st.g * (0.25 + 0.75 * nz), smoothstep(0.4, 0.8, st.r) * 0.3 * nz) * (1.0 - pl.a);
+    // swept into gutters and against walls, thickest where a crown is overhead; only scattered in the open
+    float pile = textureLod(uSfNoise, w / 2.9 + 0.37, 0.0).r;
+    float rim = smoothstep(0.35, 0.85, st.r) * mix(0.42, 1.0, smoothstep(0.0, 0.3, st.g)) * smoothstep(0.38, 0.62, pile * 0.6 + nz * 0.4) * 1.15;
+    float dens = max(st.g * (0.12 + 0.6 * nz * nz), rim) * (1.0 - pl.a);
     float on = step(h.x, dens) * fade;
     if (on > 0.0) {
       float sc = mix(0.045, 0.115, h.y * h.y) * on, cs = cos(aIn.z), sn = sin(aIn.z);

@@ -12,6 +12,9 @@ import {
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
 import { buildFacadeDetail } from './facadeDetail';
+import { roofMaterial } from './surfaces/roof';
+import { buildStains } from './surfaces/stains';
+import { placeAftermath } from './aftermath';
 import { facadeMaterial, FACADE_STYLES } from './surfaces/facade';
 import { groundMaterial } from './surfaces/ground';
 import { buildGroundCover } from './surfaces/scatter';
@@ -122,6 +125,9 @@ export class CampusBuilder {
     this.buildLamps(); lap('lamps');
     this.placeTrees(); lap('treePlacement');
     this.bakeSite(); lap('site');
+    placeAftermath();
+    const stains = this.tex.stains && buildStains(this.tex.stains);
+    if (stains) this.group.add(stains);
     this.kit.flush(); lap('flush');
     this.group.add(this.trees.build({ viewDistance: this.quality.viewDistance })); lap('trees');
     return { group: this.group, collision: this.collision, lamps: this.lamps, gates: this.gates, roadPolys: this.roadPolys, lawnPolys: this.lawnPolys, updatables: this.kit.updatables };
@@ -256,35 +262,28 @@ export class CampusBuilder {
     asphalt.build(this.group, () => asphaltMat, { cast: false, receive: true });
   }
 
-  /** Black & white painted kerb along a polyline (0.2 m wide, 0.18 m tall, texture period 1 m). */
+  /**
+   * Black & white painted kerb along a polyline: separate precast blocks (one per 0.5 m) with a bevelled top edge, open
+   * joints and a few millimetres of settlement each. uv = (block number + position in the block, height up the face);
+   * paint, wear and chips come from kerbMaterial() (surfaces/detail.ts).
+   */
   private kerbStrip(pts: V2[], h = 0.18): void {
-    const w = 0.2;
-    const { left, right } = polylineToStrip(pts, w);
-    const buf = this.kit.buf('kerb', pts[0][0], pts[0][1]);
-    const white = col('#ffffff');
-    let s = 0;
-    const base = buf.vertexCount;
-    for (let i = 0; i < pts.length; i++) {
-      if (i > 0) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-      const d = i < pts.length - 1 ? [pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]] : [pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]];
-      const l = Math.hypot(d[0], d[1]) || 1;
-      const nx = -d[1] / l, nz = d[0] / l;
-      // 4 verts per ring: left-bottom, left-top, right-top, right-bottom
-      buf.vert(left[i][0], 0.02, left[i][1], nx, 0, nz, s, 0, white);
-      buf.vert(left[i][0], h, left[i][1], 0, 1, 0, s, 0.5, white);
-      buf.vert(right[i][0], h, right[i][1], 0, 1, 0, s, 0.5, white);
-      buf.vert(right[i][0], 0.02, right[i][1], -nx, 0, -nz, s, 1, white);
-    }
+    const buf = this.kit.buf('kerb', pts[0][0], pts[0][1]), white = col('#ffffff'), hw = 0.1, J = 0.012;
+    // profile across the kerb: [offset, height, normal across, normal up, v]
+    const prof: [number, number, number, number, number][] = [[-hw, 0, -1, 0, 0], [-hw + 0.008, h - 0.035, -0.96, 0.28, 0.8], [-hw + 0.035, h, -0.28, 0.96, 1], [hw - 0.035, h, 0.28, 0.96, 1], [hw - 0.008, h - 0.035, 0.96, 0.28, 0.8], [hw, 0, 1, 0, 0]];
     for (let i = 0; i < pts.length - 1; i++) {
-      const a = base + i * 4, b = a + 4;
-      // determine orientation with the top face normal
-      const l0 = left[i], r0 = right[i], r1 = right[i + 1];
-      const cross = (r0[0] - l0[0]) * (r1[1] - l0[1]) - (r0[1] - l0[1]) * (r1[0] - l0[0]);
-      const flip = cross >= 0;
-      const q = (p0: number, p1: number, p2: number, p3: number) => (flip ? buf.quad(p0, p3, p2, p1) : buf.quad(p0, p1, p2, p3));
-      q(a + 1, a + 2, b + 2, b + 1); // top
-      q(a + 0, a + 1, b + 1, b + 0); // left side
-      q(a + 2, a + 3, b + 3, b + 2); // right side
+      const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+      if (l < 0.02) continue;
+      const tx = dx / l, tz = dz / l, nx = -tz, nz = tx, q = hash2(a[0] * 3.1, a[1] * 5.7), q2 = hash2(a[1] * 2.3, a[0] * 7.9);
+      const dy0 = (q - 0.5) * 0.014, dy1 = dy0 + (q2 - 0.5) * 0.012, off = (q2 - 0.5) * 0.014, rows: number[] = [];
+      for (const [s, dy, sink] of [[0, dy0, 0.035], [J, dy0, 0], [l - J, dy1, 0], [l, dy1, 0.035]] as [number, number, number][]) {
+        rows.push(buf.vertexCount);
+        for (const [o, y, on, up, v] of prof) {
+          const w = o * (1 - sink * 1.6) + off, x = a[0] + tx * s + nx * w, z = a[1] + tz * s + nz * w;
+          buf.vert(x, y ? y + dy - (sink ? sink * 0.55 : 0) : 0.0, z, nx * on, up, nz * on, i + s / l, v, white);
+        }
+      }
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) buf.quad(rows[r] + k, rows[r] + k + 1, rows[r + 1] + k + 1, rows[r + 1] + k);
     }
   }
 
@@ -441,11 +440,10 @@ export class CampusBuilder {
     };
     facades.build(this.group, matFor, { cast: true, receive: true });
     houseFacades.build(this.group, matFor, { cast: true, receive: true });
-    const roofMat = pbrMaterial(t.concrete, { color: new THREE.Color(0xc9c4ba).multiplyScalar(1.9), macro: 0.5, macroScale: 0.1 });
-    const roofHouseMat = pbrMaterial(t.concrete, { color: 0xb4ada2, macro: 0.7, macroScale: 0.1 });
+    const roofMat = roofMaterial(t.concrete);
     const skylightMat = new THREE.MeshStandardMaterial({ color: 0x2a3d4f, roughness: 0.1, metalness: 0.8 });
     roofs.build(this.group, (k) => (k === 'skylight' ? skylightMat : roofMat), { cast: true, receive: true });
-    houseRoofs.build(this.group, () => roofHouseMat, { cast: true, receive: true });
+    houseRoofs.build(this.group, () => roofMat, { cast: true, receive: true });
     const soffitMats: Record<string, THREE.Material> = {
       wood: pbrMaterial(t.plaster, { color: 0x6b4a36, roughness: 0.6, normalScale: 0.2 }),
       red: pbrMaterial(t.plaster, { color: 0x7e4a34, roughness: 0.6, normalScale: 0.2 }),
@@ -611,11 +609,14 @@ export class CampusBuilder {
    * Tree: collision is always added (identical sim / nav at every quality level); only the visual instance is
    * thinned by `quality.treeDensity` (deterministic).
    */
-  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true): void {
+  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true): void { // collision and thinning follow `sp`
     if (collide) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree');
     const keep = sp === 'palm' || sp === 'cloud' || sp === 'frangipani' || sp === 'sapling' || sp === 'maroon' || sp === 'ficus';
     if (!keep && hash2(x * 3.1, z * 2.7) > this.quality.treeDensity) return; // visual thinning only
-    this.trees.add(sp, x, z, scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z));
+    // the drawn species adds variety the layout does not name: neem among the copperpods, champa on the lawn, royal palms
+    const h = hash2(z * 1.9, x * 5.3);
+    const look: TreeSpecies = sp === 'copperpod' && h < 0.5 ? 'neem' : sp === 'rain' && h < 0.14 ? 'neem' : sp === 'sapling' && h < 0.4 ? 'champa' : sp === 'palm' && h < 0.3 ? 'royalpalm' : sp;
+    this.trees.add(look, x, z, look === 'champa' ? scale * 1.1 : scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z));
   }
 
   /** Square soil pit with a thin concrete edge under a lawn tree (drawn just above the turf). */

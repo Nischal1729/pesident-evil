@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { World } from '../sim/World';
 
@@ -49,6 +51,29 @@ export function grenadeAssets(): { geometry: THREE.BufferGeometry; material: THR
   return shared;
 }
 
+/** One mesh of a throwable's GLB (public/models/weapons), its node transform baked into the geometry. */
+async function loadThrowable(id: 'grenade' | 'molotov'): Promise<{ geometry: THREE.BufferGeometry; material: THREE.Material } | null> {
+  try {
+    const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${import.meta.env.BASE_URL}models/weapons/${id}.glb`);
+    g.scene.updateMatrixWorld(true);
+    let m: THREE.Mesh | null = null;
+    g.scene.traverse((o) => { if (!m && (o as THREE.Mesh).isMesh) m = o as THREE.Mesh; });
+    if (!m) return null;
+    const mesh = m as THREE.Mesh;
+    // quantised attributes: move them to floats before baking the transform
+    const src = mesh.geometry, geometry = new THREE.BufferGeometry();
+    for (const name of ['position', 'normal', 'uv']) {
+      const a = src.attributes[name];
+      const f = new THREE.BufferAttribute(new Float32Array(a.count * a.itemSize), a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f.setComponent(i, c, a.getComponent(i, c));
+      geometry.setAttribute(name, f);
+    }
+    geometry.setIndex(src.index);
+    geometry.applyMatrix4(mesh.matrixWorld);
+    return { geometry, material: mesh.material as THREE.Material };
+  } catch { console.warn(`[throwables] ${id}.glb missing`); return null; }
+}
+
 const _m = new THREE.Matrix4();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3(1, 1, 1);
@@ -73,6 +98,8 @@ export class GrenadeView {
     this.mesh.count = 0;
     this.mesh.visible = false;
     scene.add(this.mesh);
+    // the detailed model replaces the simple one as soon as it is in (the crates and the hand keep the simple one)
+    void loadThrowable('grenade').then((a) => { if (a) { this.mesh.geometry = a.geometry; this.mesh.material = a.material; } });
   }
 
   /** Shader warm-up: one instance far below the ground, visible, so compile() and the warm-up frames see it. */
@@ -119,5 +146,57 @@ export class GrenadeView {
     this.mesh.visible = n > 0;
     if (n > 0) this.mesh.instanceMatrix.needsUpdate = true;
     if (this.spin.size > n) for (const [id, s] of this.spin) if (s.seen !== this.frame) this.spin.delete(id);
+  }
+}
+
+interface Bottle { mesh: THREE.Mesh | null; t: number; dur: number; x: number; y: number; z: number; vx: number; vy: number; vz: number }
+
+/** Molotovs in flight: a ballistic arc from hand to landing point, tumbling. Purely visual; Fx draws the burning rag and the break. */
+export class ThrownBottles {
+  private pool: Bottle[] = [];
+  private gone = false;
+
+  constructor(scene: THREE.Scene, n = 4) {
+    for (let i = 0; i < n; i++) this.pool.push({ mesh: null, t: 1, dur: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
+    void loadThrowable('molotov').then((a) => {
+      if (!a || this.gone) return;
+      for (const b of this.pool) {
+        b.mesh = new THREE.Mesh(a.geometry, a.material);
+        b.mesh.name = 'molotov';
+        b.mesh.castShadow = true;
+        b.mesh.visible = false;
+        scene.add(b.mesh);
+      }
+    });
+  }
+
+  throw(from: THREE.Vector3, to: THREE.Vector3, dur: number): void {
+    let b = this.pool[0];
+    for (const o of this.pool) if (o.t >= o.dur) { b = o; break; }
+    b.t = 0; b.dur = dur; b.x = from.x; b.y = from.y; b.z = from.z;
+    b.vx = (to.x - from.x) / dur; b.vz = (to.z - from.z) / dur; b.vy = (to.y - from.y) / dur + 4.9 * dur;
+  }
+
+  /** `cb(x, y, z, dt)` is called for every bottle in the air, at its burning neck. */
+  update(dt: number, cb: (x: number, y: number, z: number, dt: number) => void): void {
+    for (const b of this.pool) {
+      if (b.t >= b.dur) { if (b.mesh) b.mesh.visible = false; continue; }
+      b.t += dt;
+      const x = b.x + b.vx * b.t, y = b.y + b.vy * b.t - 4.9 * b.t * b.t, z = b.z + b.vz * b.t;
+      const sp = Math.max(0.01, Math.hypot(b.vx, b.vz));
+      _dq.setFromAxisAngle(_axis.set(b.vz / sp, 0, -b.vx / sp), b.t * 11);
+      _p.copy(_up).applyQuaternion(_dq);
+      if (b.mesh) { b.mesh.visible = true; b.mesh.position.set(x, y, z); b.mesh.quaternion.copy(_dq); }
+      if (dt > 0) cb(x + _p.x * 0.13, y + _p.y * 0.13, z + _p.z * 0.13, dt);
+    }
+  }
+
+  clear(): void { for (const b of this.pool) { b.t = b.dur; if (b.mesh) b.mesh.visible = false; } }
+
+  dispose(): void {
+    this.gone = true;
+    for (const b of this.pool) b.mesh?.removeFromParent();
+    const m = this.pool[0].mesh;
+    if (m) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
   }
 }
