@@ -228,6 +228,9 @@ export class Ctx {
       return t >= seconds;
     };
     w.director.clearHordes();
+    // the noise has stopped: most of those still on their way lose the trail
+    for (const z of w.zombies) if (z.alive && !z.dormant && !z.mantle && Math.hypot(z.pos.x - at[0], z.pos.z - at[2]) > 9 && w.rand() < 0.65) w.loseInterest(z);
+    for (const p of w.players) if (p.alive && p.downed) w.revive(p, 0);
   }
 
   /** People who are out come back when something is achieved; the squad catches up. */

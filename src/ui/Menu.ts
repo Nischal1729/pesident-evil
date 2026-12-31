@@ -87,6 +87,9 @@ export class Menu {
 
   constructor(parent: HTMLElement, private settings: Settings, private cb: MenuCallbacks, private profile: Profile) {
     this.root.className = 'menu';
+    const fit = () => { this.root.style.setProperty('zoom', String(Math.round(Math.max(0.62, Math.min(1.4, innerWidth / 1280, innerHeight / 780)) * 100) / 100)); };
+    fit();
+    addEventListener('resize', fit);
     parent.append(this.root);
     this.root.addEventListener('click', (e) => this.onClick(e));
     this.root.addEventListener('input', (e) => this.onInput(e));

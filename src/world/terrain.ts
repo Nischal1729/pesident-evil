@@ -3,7 +3,7 @@ import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import { pointInPoly } from './geom';
 import { renderWallMaterial } from './surfaces/detail';
-import { EAST_PLAZA, FRONT_RAMP, loopKerbX, slopeY, TERRAIN, WALLS, WORLD_BOUNDS, type V2 } from './layout';
+import { EAST_PLAZA, FRONT_RAMP, loopKerbX, slopeY, TERRAIN, WALLS, type V2 } from './layout';
 
 /**
  * The campus slope (layout.ts TERRAIN; the user, 2026-09-25): the ground falls from the main gate towards GJB, so the
@@ -56,7 +56,8 @@ function orrWallOutside(d: number): V2[] {
   return out;
 }
 const WALL_OUT = orrWallOutside(0.55);
-const XM = WORLD_BOUNDS.maxX + 8, ZM = WORLD_BOUNDS.minZ - 8;
+/** The raised ground runs on under the whole neighbourhood to the north-east (city/), so no edge shows out there. */
+const XM = 1300, ZM = -1200;
 /**
  * Raised ground at H: the entry corridor east of the road slope (walkway above the reflecting pool, the parking yard
  * approach, the road to the gate), the gate forecourt inside and out with the admission building, the Ring Road east of
@@ -96,6 +97,9 @@ const bayY = (x: number, z: number) => Math.max(0, BAY.sx * (x - BAY_A[0]) - BAY
 /** The Ring Road outside the PES Lawn stretch of the wall, sloping down west from orrX1 to orrX0. */
 const ORR_SLOPE: V2[] = [...WALL_OUT, [TERRAIN.orrX0, ZM], [TERRAIN.orrX1, ZM]];
 const orrSlopeY = (x: number) => H * Math.min(1, Math.max(0, (x - TERRAIN.orrX0) / (TERRAIN.orrX1 - TERRAIN.orrX0)));
+/** East of the campus the streets fall from the Ring Road's level down to the lawn's, over the length of the parking. */
+const EAST: V2[] = [[138.2, -110.48], [156.15, -110.48], [156.15, -106.4], [XM, -106.4], [XM, -40], [138.2, -40]];
+const eastY = (z: number) => H * Math.min(1, Math.max(0, (-40 - z) / 66.4));
 /** Built at their raised heights already: never lifted. [x0, z0, x1, z1] */
 const EXCLUDE: [number, number, number, number][] = [
   [119.5, -111.36, 137.6, -29.5], // 2-wheeler parking (yard at road level, -1 floor at lawn level)
@@ -107,15 +111,17 @@ const EXCLUDE: [number, number, number, number][] = [
   [EP.stair.x0 - 0.7, EP.stair.zEnd - 0.4, EP.stair.x1 + 0.7, EP.stair.zFoot + 0.02], // the granite stair and its portal
 ];
 const REGION_X0 = Math.min(TERRAIN.slopeX0, TERRAIN.orrX0, GLOW(EP.slope.zS)) - 0.1, REGION_Z1 = -100;
+const outside = (x: number, z: number, m = 0) => (x < REGION_X0 - m || z > REGION_Z1 + m) && (x < 138.2 - m || z > -40 + m);
 
 /** Ground height of the campus at (x, z): 0 at GJB level, H on the raised ground, in between on the slopes. */
 export function terrainY(x: number, z: number): number {
-  if (!enabled || x < REGION_X0 || z > REGION_Z1) return 0;
+  if (!enabled || outside(x, z)) return 0;
   if (pointInPoly(x, z, PLATEAU)) return H;
   if (pointInPoly(x, z, SLOPE)) return slopeY(x);
   if (pointInPoly(x, z, BAY.poly)) return bayY(x, z);
   if (pointInPoly(x, z, GARDEN)) return gardenY(x, z);
   if (pointInPoly(x, z, ORR_SLOPE)) return orrSlopeY(x);
+  if (pointInPoly(x, z, EAST)) return eastY(z);
   return 0;
 }
 function excluded(x: number, z: number): boolean {
@@ -147,6 +153,12 @@ function liftCollision(col: StaticCollision): void {
       continue;
     }
     const dy = terrainY(cx, cz);
+    if (P.tag === 'house' && P.base === 0) { // may stand across a step in the ground: closed down to its lowest corner
+      let lo = dy;
+      for (let i = 0; i < P.n; i++) lo = Math.min(lo, terrainY(P.pts[i * 2], P.pts[i * 2 + 1]));
+      P.base = lo; P.height += dy - lo;
+      continue;
+    }
     if (dy) P.base += dy;
   }
   for (const C of col.cyls) {
@@ -156,7 +168,8 @@ function liftCollision(col: StaticCollision): void {
 }
 
 function addTerrainCollision(col: StaticCollision): void {
-  col.addPolygon(PLATEAU, H, 'concrete', 'terrain');
+  const near = (p: V2[]): V2[] => p.map(([x, z]) => [Math.min(x, 300), Math.max(z, -300)]); // nobody gets further out
+  col.addPolygon(near(PLATEAU), H, 'concrete', 'terrain');
   const zs = -125;
   col.addRamp(SLOPE, [TERRAIN.slopeX0, zs], [TERRAIN.slopeX1, zs], 0, H, 'concrete', 'terrain');
   { const g = Math.hypot(BAY.sx, BAY.sz), L = 14; col.addRamp(BAY.poly, BAY_A, [BAY_A[0] + (BAY.sx / g) * L, BAY_A[1] - (BAY.sz / g) * L], 0, g * L, 'concrete', 'terrain'); }
@@ -164,12 +177,13 @@ function addTerrainCollision(col: StaticCollision): void {
     const a = GARDEN[0], b = GARDEN[1], kx = GARDEN[3][0] - a[0], kz = GARDEN[3][1] - a[1], l = Math.hypot(kx, kz), nx = kz / l, nz = -kx / l, d = (b[0] - a[0]) * nx + (b[1] - a[1]) * nz;
     col.addRamp(GARDEN, a, [a[0] + nx * d, a[1] + nz * d], 0, H, 'ground', 'terrain');
   }
-  col.addRamp(ORR_SLOPE, [TERRAIN.orrX0, -230], [TERRAIN.orrX1, -230], 0, H, 'concrete', 'terrain');
+  col.addRamp(near(ORR_SLOPE), [TERRAIN.orrX0, -230], [TERRAIN.orrX1, -230], 0, H, 'concrete', 'terrain');
+  col.addRamp(near(EAST), [200, -40], [200, -106.4], 0, H, 'concrete', 'terrain');
 }
 
 // ------------------------------------------------------------------------------------------------ geometry lift
 const MIN_EDGE = 0.3, COARSE_EDGE = 12, MAX_DEPTH = 24;
-const inRegion = (x: number, z: number) => x >= REGION_X0 - 4 && z <= REGION_Z1 + 4;
+const inRegion = (x: number, z: number) => !outside(x, z, 4);
 
 /**
  * Lift a geometry onto the terrain vertex by vertex. Triangles whose edges cross a change in ground height (or that are
@@ -302,7 +316,7 @@ function liftSheet(g: THREE.BufferGeometry): number {
     const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]];
     const A: V2 = [P.getX(a), P.getZ(a)], B: V2 = [P.getX(b), P.getZ(b)], C: V2 = [P.getX(c), P.getZ(c)];
     const den = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]);
-    if (Math.abs(den) < 1e-7 || Math.max(A[0], B[0], C[0]) < REGION_X0 || Math.min(A[1], B[1], C[1]) > REGION_Z1) continue;
+    if (Math.abs(den) < 1e-7 || outside(Math.max(A[0], B[0], C[0]), Math.min(A[1], B[1], C[1]))) continue;
     for (const { t, y } of clips) {
       const pts = clipConvex([A, B, C], t);
       if (pts.length < 3) continue;
@@ -363,7 +377,7 @@ function liftObject(root: THREE.Object3D): { meshes: number; verts: number; adde
       const mesh = o as THREE.Mesh, g = mesh.geometry;
       if (!g.boundingBox) g.computeBoundingBox();
       _box.copy(g.boundingBox!).applyMatrix4(mesh.matrixWorld);
-      if (!(_box.max.x < REGION_X0 || _box.min.z > REGION_Z1)) {
+      if (!outside(_box.max.x, _box.min.z)) {
         if ((users.get(g) ?? 0) > 1) {
           _v.setFromMatrixPosition(mesh.matrixWorld);
           const dy = liftY(_v.x, _v.z);
@@ -416,7 +430,7 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
   const face = new GeoBuffer({ color: true });
   const wallCol = new THREE.Color('#7d7b76'), whiteCol = new THREE.Color('#efeee9'), copeCol = new THREE.Color('#8e8c86');
   const e = 0.06; // probe distance either side of an edge
-  for (const poly of [PLATEAU, SLOPE, BAY.poly, GARDEN, ORR_SLOPE]) {
+  for (const poly of [PLATEAU, SLOPE, BAY.poly, GARDEN, ORR_SLOPE, EAST]) {
     const ccw = signedArea(poly) > 0; // x right, z down: outward normal of a→b is (dz, −dx) for ccw in this sense
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i], b = poly[(i + 1) % poly.length];
@@ -424,6 +438,7 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
       if (len < 1e-3) continue;
       let nx = dz / len, nz = -dx / len;
       if (!ccw) { nx = -nx; nz = -nz; }
+      if (Math.max(Math.abs(a[0]), Math.abs(b[0])) > 1200 || Math.min(a[1], b[1]) < -1100) continue; // out in the haze
       const steps = Math.max(1, Math.ceil(len / 1.0));
       for (let s = 0; s < steps; s++) {
         const u0 = s / steps, u1 = (s + 1) / steps;
@@ -483,7 +498,7 @@ function hiSide(p: V2): number {
 
 // ------------------------------------------------------------------------------------------------ raised ground surfaces
 const RAISED: { poly: V2[]; t: (x: number, z: number) => number }[] = [
-  { poly: PLATEAU, t: () => H }, { poly: SLOPE, t: slopeY }, { poly: BAY.poly, t: bayY }, { poly: GARDEN, t: gardenY }, { poly: ORR_SLOPE, t: orrSlopeY },
+  { poly: PLATEAU, t: () => H }, { poly: SLOPE, t: slopeY }, { poly: BAY.poly, t: bayY }, { poly: GARDEN, t: gardenY }, { poly: ORR_SLOPE, t: orrSlopeY }, { poly: EAST, t: (_x, z) => eastY(z) },
 ];
 function triangulate(poly: V2[]): V2[][] {
   const tris = THREE.ShapeUtils.triangulateShape(poly.map(([x, z]) => new THREE.Vector2(x, z)), []);

@@ -214,6 +214,7 @@ export function applySnapshot(world: World, a: Snapshot | null, b: Snapshot, t: 
   const bus = world.bus;
   bus.active = b.bus.active; bus.running = b.bus.running; bus.speed = b.bus.speed; bus.moving = b.bus.speed > 0.05;
   if (b.bus.active) bus.place(a?.bus.active ? a.bus.s + (b.bus.s - a.bus.s) * t : b.bus.s);
+  bus.shield();
   for (const { s, sn, pa } of cache.surv) {
     if (pa) {
       s.pos.set(pa.x + (sn.x - pa.x) * t, pa.y + (sn.y - pa.y) * t, pa.z + (sn.z - pa.z) * t);

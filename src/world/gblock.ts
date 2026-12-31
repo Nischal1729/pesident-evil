@@ -187,8 +187,8 @@ function leanTo(ctx: ShellCtx, w: BayWall, north: BayWall): void {
     const a = u0 - 0.6 + ((u1 - u0 + 1.2) * k) / n, b = u0 - 0.6 + ((u1 - u0 + 1.2) * (k + 1)) / n, y0 = k % 2 ? 0.17 : 0.12, y1 = 0.29 - y0;
     const P = [Q(a, 0.3, yA + y0), Q(b, 0.3, yA + y1), Q(b, D + 0.3, yB + y1), Q(a, D + 0.3, yB + y0)];
     for (const ny of [1, -1]) {
-      const i = P.map((p) => g.vert(p[0], p[1], p[2], 0, ny, 0, p[0], p[2], ny > 0 ? C.sheet : C.under));
-      if (ny > 0) g.quad(i[0], i[1], i[2], i[3]); else g.quad(i[0], i[3], i[2], i[1]);
+      const h = ny > 0 ? kit.buf('paint', w.at(m, 5)[0], w.at(m, 5)[1]) : g, i = P.map((p) => h.vert(p[0], p[1], p[2], 0, ny, 0, p[0], p[2], ny > 0 ? col('#8ba6b6') : C.under)); // pale blue from above (satellite)
+      if (ny > 0) h.quad(i[0], i[1], i[2], i[3]); else h.quad(i[0], i[3], i[2], i[1]);
     }
   }
   for (const u of [u0 + 0.3, m, u1 - 0.3]) { // trusses; posts part-way out and at the drain

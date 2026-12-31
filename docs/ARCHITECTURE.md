@@ -33,8 +33,11 @@ reference/           tour-video frames, CAMPUS_NOTES.md (layout + look reference
 
 * Units: metres. Y up. three.js right-handed: **+X = east, −Z = north, +Z = south**.
 * Origin: centroid of the OpenStreetMap outline of the Golden Jubilee Block (lat 12.933977, lon 77.534549).
-  Real footprints come from OSM (`tools/osm/extract.py` → `src/world/data/osm.json`, © OpenStreetMap contributors, ODbL);
-  campus buildings are hand-authored in `src/world/layout.ts` from those outlines.
+  Campus buildings are hand-authored in `src/world/layout.ts` from OSM outlines (© OpenStreetMap contributors, ODbL).
+* The neighbourhood (`src/world/city/`) is packed from OSM by `tools/city/build.mjs` → `src/world/data/city.json`: houses,
+  streets, open land and trees within about 1 km, gaps filled with invented houses. It is built at its final height and
+  only seen: a player gets out to two closed pockets, the street in front of the main gate and the lane at the back gate.
+  `city/plan.ts` holds their ends (`POCKET_T`, `LANE`, `BLOCK_VEHICLES`), `city/pocket.ts` what closes them.
 * The campus falls from the main gate towards GJB (`src/world/terrain.ts`, layout.ts `TERRAIN`): the entry
   corridor, the gate forecourt, the PES Lawn and the Ring Road near the gate stand 3.2 m up; the entry road slopes
   down to GJB level between x 118 and 92. The world is authored flat and lifted once after it is built (geometry per

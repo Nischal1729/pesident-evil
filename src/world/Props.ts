@@ -4,6 +4,7 @@ import type { SurfaceKind } from '../core/Events';
 import type { QualityProfile } from '../core/Settings';
 import { StaticCollision } from '../sim/Collision';
 import { distToSegment, pointInPoly, polylineToStrip, rng, samplePolyline } from './geom';
+import { BLOCK_VEHICLES, LANE_BAGS, POCKET_T, RING_BAGS } from './city/plan';
 import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
@@ -941,21 +942,21 @@ class Dresser {
     if (name === 'auto' && !o.roll) AUTOS.push({ x: cx, y: liftY(cx, cz) + y + 1, z: cz });
     if (sol && (name === 'car' || name === 'car_open') && !o.pitch && !o.roll) CARS.push({ key: hotKey(x, z), x: cx, z: cz, y: liftY(cx, cz) + y, yaw, hw: f.w / 2, hl: f.l / 2, h: f.h });
     if (sol) {
-      const h = sol.h ?? P.h;
+      const h = sol.h ?? f.h, base = o.y ?? 0; // on an upper floor the shape starts at that floor
       const pad = sol.pad ?? 0;
       if (name === 'car_open') for (const [sd, deg] of CAR_DOORS) {
         const r = deg * DEG, w = 0.86;
         this.col.addSegment(local(x, z, yaw, sd * w, 0.735), local(x, z, yaw, sd * (w + 0.84 * Math.sin(r)), 0.735 - 0.84 * Math.cos(r)), 0.08, h, sol.surface, 'prop');
       }
-      if (sol.shape === 'circle') this.col.addCircle(cx, cz, Math.max(f.w, f.l) / 2 + pad, h, sol.surface, 'prop');
-      else if (sol.shape === 'rect') this.col.addPolygon(rectPoly(cx, cz, yaw, f.w + pad * 2, f.l + pad * 2), h, sol.surface, 'prop');
+      if (sol.shape === 'circle') this.col.addCircle(cx, cz, Math.max(f.w, f.l) / 2 + pad, h, sol.surface, 'prop', base);
+      else if (sol.shape === 'rect') this.col.addPolygon(rectPoly(cx, cz, yaw, f.w + pad * 2, f.l + pad * 2), h, sol.surface, 'prop', base);
       else {
         const along = f.l >= f.w;
         const len = Math.max(f.w, f.l), th = Math.min(f.w, f.l) + pad * 2;
         const half = Math.max(0.01, len / 2 - th / 2);
         const a = along ? local(cx, cz, yaw, 0, -half) : local(cx, cz, yaw, -half, 0);
         const b = along ? local(cx, cz, yaw, 0, half) : local(cx, cz, yaw, half, 0);
-        this.col.addSegment(a, b, th, h, sol.surface, 'prop');
+        this.col.addSegment(a, b, th, h, sol.surface, 'prop', base);
       }
     } else {
       this.occ.addPolygon(rectPoly(cx, cz, yaw, f.w, f.l), Math.max(0.2, P.h), 'wood', 'decor');
@@ -1051,10 +1052,7 @@ class Dresser {
 
   globe(): void {
     const [gx, gz] = GLOBE_POS;
-    const main = GATES.find((g) => g.id === 'main') ?? GATES[0];
-    const yaw = main ? yawTo((main.a[0] + main.b[0]) / 2 - gx, (main.a[1] + main.b[1]) / 2 - gz) : 0;
-    if (!this.place('globe', gx, gz, yaw, { force: true, y: GLOBE_Y })) return;
-    if (!this.col.blocked(gx, gz, 0.05, (t) => t === 'globe')) this.col.addCircle(gx, gz, 1.55, 3.2, 'metal', 'prop', GLOBE_Y);
+    this.col.addCircle(gx, gz, 1.55, 3.4, 'metal', 'prop', GLOBE_Y); // (drawn by gjb/globe.ts)
     this.reserved.push({ x: gx, z: gz, r: 2.6 });
   }
 
@@ -1520,15 +1518,23 @@ class Dresser {
     const halfMain = (ORR.width - ORR.median) / 2;
     const lanes = [0.5, 1.5, 2.5].map((k) => ORR.median / 2 + (halfMain / 3) * k);
     const at = (t: number, off: number) => orrPoint(t, off);
+    const ends = [POCKET_T.west, POCKET_T.east], shutAt = (t: number, l = 4.5) => ends.some((e) => Math.abs(t - e) < l + 2.2);
     const heading = (off: number) => dirYaw + (off < 0 ? Math.PI : 0); // drive on the left: campus side heads WNW
     const car = (t: number, off: number, yaw: number, extra: PlaceOpts = {}) => {
-      const [x, z] = at(t, off);
+      const [x, z] = at(t, off); if (shutAt(t)) return null;
       return this.place('car', x, z, yaw, { color: CAR_PAINT[Math.floor(R() * CAR_PAINT.length)], margin: 0.25, laneOk: true, solid: { shape: 'rect', surface: 'metal' }, ...extra });
     };
     const auto = (t: number, off: number, yaw: number, extra: PlaceOpts = {}) => {
-      const [x, z] = at(t, off);
+      const [x, z] = at(t, off); if (shutAt(t, 3)) return null;
       return this.place('auto', x, z, yaw, { margin: 0.25, laneOk: true, solid: { shape: 'rect', surface: 'metal' }, ...extra });
     };
+
+    // --- what closes the street at both ends and the back lane (city/pocket.ts has the solid part); first, so traffic keeps off it
+    for (const v of BLOCK_VEHICLES) { const [x, z] = v.ring ? at(...v.ring) : v.at!; this.place(v.name, x, z, v.ring ? dirYaw + v.yaw : v.yaw, { force: true, color: v.color }); }
+    for (const [a, b] of [...RING_BAGS.map(([p, q]): [V2, V2] => [at(...p), at(...q)]), ...LANE_BAGS]) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(len / 2.42), yaw = yawTo(b[0] - a[0], b[1] - a[1]) + HALF_PI;
+      for (let c = 0; c < 3; c++) for (let k = 0; k < n; k++) { const f = Math.min(1, (k + 0.5 + (c % 2 ? 0.24 : 0)) / n - (c % 2 && k === n - 1 ? 0.3 / n : 0)); this.place('sandbags', a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, yaw + ((k * 7 + c * 3) % 5 - 2) * 0.012, { force: true, y: c * 0.632 }); }
+    }
 
     // --- Namma Metro works: a barricaded pit around the pier nearest the main gate (first, so it gets that pier)
     this.metroPit();
@@ -1568,7 +1574,7 @@ class Dresser {
         else auto(t0 + k * 3.2 + R(), off, yaw, R() < 0.4 ? { roll: HALF_PI } : {});
       }
     }
-    for (let t = -70; t < 225; t += t > 25 && t < 190 ? 5 + R() * 6 : 10 + R() * 10) {
+    for (let t = -70; t < 290; t += t > 25 && t < 190 ? 5 + R() * 6 : 7 + R() * 8) {
       if (R() < 0.2) continue;
       const side = R() < 0.55 ? -1 : 1;
       const off = side * (lanes[Math.floor(R() * 3)] + (R() - 0.5) * 1.0);
@@ -1586,9 +1592,17 @@ class Dresser {
       }
     }
 
+    // --- two-wheelers and autos in front of the shops across the road: seen through the netting, out of reach
+    for (let t = 22; t < 250; t += 1.05 + R() * 0.5) {
+      if (R() < 0.12) { t += 3 + R() * 9; continue; }
+      const [x, z] = at(t, 27.2 + (R() - 0.5) * 0.3); if (((t + 96.5) % 28.5) < 1) continue;
+      if (R() < 0.05) { const [ax, az] = at(t + 1, 24.6); this.place('auto', ax, az, heading(1) + (R() - 0.5) * 0.1, { force: true }); }
+      this.place('bike', x, z, heading(1) - HALF_PI + (R() < 0.85 ? 0.35 : -0.3) + (R() - 0.5) * 0.16, { force: true, color: SCOOTER_PAINT[Math.floor(R() * SCOOTER_PAINT.length)] });
+    }
+
     // --- service roads: autos and cars left at the kerb
     const sKerb = ORR.serviceWidth / 2 - 0.25;
-    for (let t = -40; t < 220; t += 10 + R() * 12) {
+    for (let t = -40; t < 280; t += 8 + R() * 11) {
       if (R() < 0.35) continue;
       const far = R() < 0.35;
       const base = far ? -ORR.serviceOffset : ORR.serviceOffset; // campus side is negative
@@ -1724,8 +1738,7 @@ class Dresser {
   // ------------------------------------------------------------------ GJB courtyard (Quad)
   courtyard(): void {
     // The Quad is on the GJBC 1st floor (GJB_L1 podium, reference/GJB_NOTES.md): its dressing is lifted to L1 and
-    // forced (the podium prism fills the ground-floor footprint). Decor only for now — TODO: give these collision at
-    // L1 once multi-level movement lands (StaticCollision circles have no base yet).
+    // forced (the podium prism fills the ground-floor footprint).
     const R = rng(1501);
     const y = QUAD.floorY;
     const minX = QUAD.minX - 4, maxX = QUAD.maxX + 4, minZ = QUAD.minZ, maxZ = QUAD.maxZ;
@@ -1734,16 +1747,18 @@ class Dresser {
     // two rows of benches facing the middle of the Quad (kite-able lanes left between them and the arcades)
     for (const [x, yaw] of [[cx - w * 0.2, HALF_PI], [cx + w * 0.2, -HALF_PI]] as V2[]) {
       for (let z = minZ + 9; z < maxZ - 6; z += 9) {
-        this.place('bench', x, z, yaw + (R() - 0.5) * 0.05, deco);
+        // none among the audience's chairs and the desks of the open-air exam (dressing/gjb.ts)
+        const wob = (R() - 0.5) * 0.05, free = x > cx || (z > -82 && z < -53) || z > -28;
+        if (free) this.place('bench', x, z, yaw + wob, { ...deco, solid: { shape: 'rect', surface: 'concrete' } });
         if (R() < 0.45) {
           const [bx, bz] = local(x, z, yaw, (R() < 0.5 ? -1 : 1) * 1.35, 0.1);
-          this.place('bin', bx, bz, R() * 6, deco);
+          const a = R() * 6; if (free) this.place('bin', bx, bz, a, { ...deco, solid: { shape: 'circle', surface: 'metal' } });
         }
       }
     }
     // water coolers against the arcade back walls, a bin rolling on the granite
     for (const [x, z, yaw] of [[minX + 0.45, (minZ + maxZ) / 2 - 3, HALF_PI], [maxX - 0.45, (minZ + maxZ) / 2 + 9, -HALF_PI], [maxX - 0.45, minZ + 24, -HALF_PI]] as [number, number, number][]) {
-      this.place('cooler', x, z, yaw, deco);
+      this.place('cooler', x, z, yaw, { ...deco, solid: { shape: 'rect', surface: 'metal' } });
     }
     this.place('bin', cx + 3.5, maxZ - 12, 1.1, { ...deco, roll: HALF_PI });
   }
@@ -1751,7 +1766,7 @@ class Dresser {
   // ------------------------------------------------------------------ lawns: benches + bins
   lawns(): void {
     AREAS.forEach((a, ai) => {
-      if (a.kind !== 'lawn' || /^(frangipani_garden|garden_bed)/.test(a.id ?? '')) return; // planted beds: no benches or bins among the shrubs
+      if (a.kind !== 'lawn' || /^(frangipani_garden|garden_bed|hy_)/.test(a.id ?? '')) return; // planted beds: no benches or bins among the shrubs
       const R = rng(300 + ai * 7);
       const ring = [...a.poly, a.poly[0]];
       let placed = 0;
@@ -1851,7 +1866,6 @@ const P = (f: string) => `${MODEL_DIR}props/${f}.glb`;
 const W = (f: string) => `${MODEL_DIR}weapons/${f}.glb`;
 /** Prop types: name → [GLB url, load options]. Textured GLBs come from tools/props (see docs/ARCHITECTURE.md §Props). */
 const PROP_DEFS: Record<string, [string, LoadOpts]> = {
-  globe: [P('pes_globe'), {}],
   bike: [P('bike'), { tint: true, shadow: 1, lod: P('bike_lod'), mid: P('bike_mid') }],
   motorbike: [P('motorbike'), { tint: true, shadow: 1, lod: P('motorbike_lod'), mid: P('motorbike_mid') }],
   car: [P('car_hatchback'), { tint: true, lod: P('car_hatchback_lod'), mid: P('car_hatchback_mid') }],

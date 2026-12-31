@@ -26,6 +26,9 @@ export class GeoBuffer {
 
   /** Indoors: no rain streaks under the top edges. */
   private dry: boolean;
+  /** The same for everything written while `build` runs, also into the merged outdoor buffers (rooms whose walls live there). */
+  private static dryNow = false;
+  static indoors(build: () => void): void { GeoBuffer.dryNow = true; try { build(); } finally { GeoBuffer.dryNow = false; } }
 
   constructor(opts: { color?: boolean; facade?: boolean; dry?: boolean } = {}) {
     this.withColor = !!opts.color;
@@ -39,7 +42,7 @@ export class GeoBuffer {
     this.pos.push(x, y, z);
     this.nrm.push(nx, ny, nz);
     this.uv.push(u, v);
-    if (this.withColor) { this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1); this.ft.push(this.top === this.top && !this.dry ? 1 + this.top - y : 0); }
+    if (this.withColor) { this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1); this.ft.push(this.top === this.top && !this.dry && !GeoBuffer.dryNow ? 1 + this.top - y : 0); }
     if (this.withFacade) { const ff = f ?? [3.5, 3.5, 0, 0]; this.fac.push(ff[0], ff[1], ff[2], ff[3]); this.edge.push(this.curEdge[0], this.curEdge[1]); }
     return this.pos.length / 3 - 1;
   }

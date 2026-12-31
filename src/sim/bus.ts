@@ -71,7 +71,13 @@ export class Bus {
     this.y = (terrainY(f[0], f[1]) + terrainY(r[0], r[1])) / 2;
   }
 
+  /** Shots and looks stop at it (they would go straight through otherwise). */
+  shield(): void {
+    this.w.collision.mover = this.active ? { x: this.x, z: this.z, y0: this.y + 0.45, y1: this.y + 3, c: Math.cos(this.yaw), s: Math.sin(this.yaw), l: BUS_HALF.l, w: BUS_HALF.w } : null;
+  }
+
   update(dt: number): void {
+    this.shield();
     if (!this.active) return;
     const w = this.w;
     let near = false;

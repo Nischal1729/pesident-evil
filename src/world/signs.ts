@@ -34,7 +34,7 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 export interface SignUVs {
   gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; /** hump, 15 km/h, keep left, speed board */ roadSigns: UV[];
   pesPanel: UV; festBanner: UV; hallPlate: UV; mcaSign: UV; wheel: UV; bblockCrest: UV; pesSociety: UV; porteBanner: UV;
-  quadBanner: UV[]; lawSign: UV; guardBooth: UV;
+  quadBanner: UV[]; /** the event backdrop on the Quad's covered stage; the stair sign beside it */ quadStage: UV; stairSign: UV; /** LED speed displays over the drive-through */ speedLed: UV[]; /** plates over the eight admission counters; GJB room plates by number */ counters: UV[]; gjbRooms: Record<string, UV>; /** over the corridor from the lobby */ gjbWay: UV; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; pinkGranite: UV; oatMural: UV; generalStores: UV; acFan: UV;
@@ -254,6 +254,48 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     ['ID card on desk', 'Bags outside', 'No phones', 'No talking', 'Raise your hand'].forEach((t, i) => g.fillText(`${i + 1}. ${t}`, 664, 62 + i * 29));
   });
 
+  // the long navy backdrop on the wall of the covered plaza (2025 tour 10:16, 10:36); the event on it is invented
+  const quadStage = A.add(1024, 320, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#1d1b58'); gr.addColorStop(0.55, '#17184a'); gr.addColorStop(1, '#2a1a5e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(120,130,255,0.16)'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(w * 0.5 + i * 34, h); g.lineTo(w * 0.5 + i * 34 + 60, h * 0.55); g.lineTo(w * 0.5 + i * 34 + 60, 0); g.stroke(); }
+    drawPesLogo(g, 46, 40, 25); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#dfe3ff';
+    g.font = `600 17px ${SANS}`; ['Department of Computer Science', 'and the student clubs', 'present', '', 'Team of four. One idea.', 'Mentors on the floor all night.', 'Chai at 2, breakfast at 6.'].forEach((t, i) => g.fillText(t, 24, 96 + i * 25));
+    g.fillStyle = '#ffffff'; g.font = `800 92px ${SANS}`; g.fillText('24 HOURS', 356, 104); g.fillStyle = '#ffb43a'; g.font = `800 47px ${SANS}`; g.fillText('BUILD IT BY MORNING', 358, 178);
+    g.fillStyle = '#cfd4ff'; g.font = `600 24px ${SANS}`; g.fillText('Campus hackathon  ·  GJB Quad', 360, 226); g.font = `600 24px ${KN}`; g.fillText('ಬೆಳಗಾಗುವ ಮುನ್ನ ಕಟ್ಟಿ', 360, 264);
+    g.fillStyle = '#17b0a4'; g.fillRect(w - 158, 22, 136, 46); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = `800 25px ${SANS}`; g.fillText('SMRITI+', w - 90, 46);
+    g.fillStyle = '#aeb6ea'; g.font = `600 13px ${SANS}`; g.fillText('TITLE SPONSOR', w - 90, 82);
+    for (let i = 0; i < 4; i++) { g.fillStyle = '#f1f1f4'; g.fillRect(w - 262 + i * 62, 246, 54, 38); g.fillStyle = ['#c43a52', '#1f6b3a', '#1f3f86', '#d98a1c'][i]; g.beginPath(); if (i % 2) g.arc(w - 235 + i * 62, 265, 11, 0, 7); else g.rect(w - 247 + i * 62, 255, 24, 20); g.fill(); }
+  });
+  // green safety sign: person on the stairs
+  const stairSign = A.add(256, 142, (g, w, h) => {
+    g.fillStyle = '#16763f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2f5f0'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
+    g.lineWidth = 8; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(22, 120); g.lineTo(46, 120); g.lineTo(46, 100); g.lineTo(70, 100); g.lineTo(70, 80); g.lineTo(94, 80); g.lineTo(94, 60); g.lineTo(116, 60); g.stroke();
+    g.fillStyle = '#f2f5f0'; g.beginPath(); g.arc(68, 24, 8, 0, 7); g.fill(); g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(64, 38); g.lineTo(57, 62); g.lineTo(72, 72); g.moveTo(57, 62); g.lineTo(48, 86); g.stroke(); g.lineWidth = 6; g.beginPath(); g.moveTo(64, 40); g.lineTo(80, 52); g.moveTo(62, 40); g.lineTo(46, 50); g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 32px ${SANS}`; g.fillText('STAIRS', 186, 54); g.font = `700 29px ${KN}`; g.fillText('ಮೆಟ್ಟಿಲು', 186, 94);
+  });
+
+  const speedLed = [['15', 'DANGER', '#ff2a20'], ['11', 'SLOW DOWN', '#ffb020']].map(([n, t, c]) => A.add(100, 128, (g, w, h) => {
+    g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 78px ${SANS}`; g.fillText(n, w / 2, 48); fitText(g, t, w - 12, 25, '800', SANS); g.fillText(t, w / 2, 106);
+    g.fillStyle = '#0c0c0e'; for (let i = 0; i < w; i += 5) g.fillRect(i, 0, 1.3, h); for (let j = 0; j < h; j += 5) g.fillRect(0, j, w, 1.3); // the dots of the matrix
+  }));
+
+  const counters = ['APPLICATIONS', 'DOCUMENTS', 'FEES', 'SCHOLARSHIPS', 'ID CARDS', 'HOSTEL', 'TRANSPORT', 'ENQUIRY'].map((t, i) => A.add(240, 64, (g, w, h) => {
+    g.fillStyle = '#2a3f8f'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2c230'; g.fillRect(8, 10, 44, 44);
+    g.fillStyle = '#1d2a5c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 36px ${SANS}`; g.fillText(`${i + 1}`, 30, 34);
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; fitText(g, t, w - 74, 26, '700', SANS); g.fillText(t, 62, 34);
+  }));
+  const gjbRooms: Record<string, UV> = {};
+  for (const [n, t] of [['G-01', 'Computer Lab'], ['G-02', 'Classroom'], ['G-03', 'Faculty'], ['G-04', 'Seminar Hall'], ['G-05', 'Electronics Lab'], ['201', 'Classroom'], ['202', 'Classroom']]) gjbRooms[n] = A.add(128, 88, (g, w, h) => {
+    g.fillStyle = '#1f2b45'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f2ee'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 40px ${SANS}`; g.fillText(n, w / 2, 34); fitText(g, t, w - 14, 18, '600', SANS); g.fillText(t, w / 2, 68);
+  });
+  const gjbWay = A.add(408, 72, (g, w, h) => {
+    g.fillStyle = '#1f2b45'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f2ee'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.lineWidth = 7; g.strokeStyle = '#f2c230'; g.beginPath(); g.moveTo(36, 56); g.lineTo(36, 18); g.moveTo(20, 34); g.lineTo(36, 17); g.lineTo(52, 34); g.stroke();
+    g.font = `800 30px ${SANS}`; g.fillText('G-01 to G-05', 74, 26); g.font = `600 17px ${SANS}`; g.fillText('Labs  ·  Seminar Hall  ·  Faculty', 74, 54);
+  });
+
   const building = new Map<string, UV>();
   for (const s of buildingSigns) {
     building.set(s.id, A.add(640, s.sub ? 160 : 110, (g, w, h) => {
@@ -284,5 +326,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
+  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, counters, gjbRooms, gjbWay, speedLed, west };
 }

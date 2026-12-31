@@ -366,7 +366,7 @@ export class World {
     if (!p || this.mode !== 'campaign') { this.squadK = 1; return; }
     let near = 0;
     for (const z of this.zombies) if (z.alive && !z.dormant && Math.abs(z.pos.x - p.pos.x) < 4 && Math.abs(z.pos.z - p.pos.z) < 4 && Math.abs(z.pos.y - p.pos.y) < 2) near++;
-    const k = p.downed || !p.alive || p.health < p.maxHealth * 0.5 || near >= 3 ? 1.3 : p.sinceDamage < 4 || near ? 0.95 : 0.55;
+    const k = p.downed || !p.alive || p.health < p.maxHealth * 0.5 || near >= 3 ? 1.3 : p.sinceDamage < 4 || near ? 1 : 0.65;
     this.squadK += (k - this.squadK) * Math.min(1, dt * (k > this.squadK ? 4 : 0.5));
   }
   private updateCivil(s: Survivor, dt: number): void {
@@ -872,6 +872,7 @@ export class World {
     s.sinceDamage += dt;
     s.sinceFire += dt;
     s.sinceShout += dt;
+    if (s.grace > 0) s.grace -= dt;
     s.fireCd -= dt;
     s.bloom = Math.max(0, s.bloom - dt * 2.2);
     const a = s.anim;
@@ -1616,7 +1617,7 @@ export class World {
   /** `quiet`: damage over time from standing in something (no hit direction, no flinch). */
   damageSurvivor(s: Survivor, amount: number, from: THREE.Vector3 | null, quiet = false): void {
     if (this.shared.scene) return; // nobody is hurt during a cutscene
-    if (!s.alive || s.downed || s.civil || (s.dodging && !quiet) || amount <= 0) return;
+    if (!s.alive || s.downed || s.civil || s.grace > 0 || (s.dodging && !quiet) || amount <= 0) return;
     if (s.kind === 'npc') amount *= 0.55; // the squad should be company, not a burden
     else if (this.mode === 'campaign') this.director.hurt(amount);
     // a real blow knocks the bandage out of your hand, a scratch sets you back a little, standing in acid does neither
@@ -1662,6 +1663,7 @@ export class World {
   revive(s: Survivor, byId: number): void {
     s.downed = false;
     s.health = s.maxHealth * 0.5;
+    s.grace = 1.8;
     s.reviveProgress = 0;
     s.sinceDamage = 0;
     this.events.emit('revived', { id: s.id, byId });
