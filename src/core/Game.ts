@@ -29,6 +29,7 @@ import { WEAPONS, type WeaponId } from '../sim/weapons';
 import { DIFFICULTIES, loadCampaign, saveCampaign, type Difficulty } from './Save';
 import type { FxLike } from '../render/fxTypes';
 import { StoryView } from '../render/StoryView';
+import { TrickView } from '../render/TrickView';
 import { addDoorPrisms } from '../sim/doors';
 import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
 import { NightShift } from '../sim/campaign/night';
@@ -71,6 +72,7 @@ export class Game {
   chars!: CharacterManager;
   grenades!: GrenadeView;
   story!: StoryView;
+  tricks!: TrickView;
   private doorPrisms = new Map<string, number[]>();
   private campaign: Campaign | null = null;
   /** what the running (or last) game was started with, for "try again" */
@@ -198,6 +200,8 @@ export class Game {
     this.chars.outline = this.post.outline.selection;
     this.grenades = new GrenadeView(this.engine.scene);
     this.story = new StoryView(this.engine.scene);
+    this.tricks = new TrickView(this.engine.scene);
+    this.tricks.build();
     await this.story.load(this.assets);
     this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay });
     void this.scenes.preload();
@@ -274,6 +278,7 @@ export class Game {
     warm.traverse((o) => { o.castShadow = true; });
     scene.add(warm);
     this.grenades.prewarm(true);
+    this.tricks.prewarm(true);
     renderer.setRenderTarget(this.post.composer.inputBuffer);
     // hand every program to the driver at once, then wait without blocking the page (KHR_parallel_shader_compile)
     const compiled = renderer.compileAsync(scene, camera);
@@ -290,6 +295,7 @@ export class Game {
     for (const o of culled) o.frustumCulled = true;
     warm.removeFromParent();
     this.grenades.prewarm(false);
+    this.tricks.prewarm(false);
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -663,6 +669,7 @@ export class Game {
     this.world = null;
     this.chars.sync({ survivors: [], zombies: [] } as unknown as World, 1, 0, this.engine.camera.position);
     this.grenades.update(null, 1, 0);
+    this.tricks.reset();
     this.story.reset(this.fx);
     this.scenes?.end(this.engine.camera);
     this.overlay.off();
@@ -747,6 +754,7 @@ export class Game {
       this.chars.sync(w, alpha, dt, e.camera.position);
       this.grenades.update(w, alpha, dt);
       this.story.update(dt, w, e.camera, this.fx);
+      this.tricks.update(dt, alpha, w, e.camera, this.fx);
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
       this.rig.update(dt, pp, this.input.yaw, this.input.pitch, p === me && p.aiming && !p.downed, sprinting, p.downed);

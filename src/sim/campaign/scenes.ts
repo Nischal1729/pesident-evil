@@ -95,14 +95,9 @@ const stall: PropDef[] = [
   { kit: 'dress', item: 'carton', at: [104.2, 0, -65.1], yaw: 0.1 },
 ];
 
-/** The hall before anybody forgot anything: every candidate at a desk, a free can on most of them. */
-const files = (): { at: V3; i: number }[] => CAMPAIGN_SPOTS.exam.map(([x, z], i) => ({ at: [x, 0.08, z] as V3, i })).filter(({ i }) => i % 7 > 0 && i % 7 < 6);
-const FX = -Math.sin(CAMPAIGN_SPOTS.examFace), FZ = -Math.cos(CAMPAIGN_SPOTS.examFace);
-const sitters = (): CastDef[] => files().map(({ at, i }): CastDef => ({ body: i % 5 === 1 || i % 7 === 3 ? 'f' : 'm', at, yaw: CAMPAIGN_SPOTS.examFace + Math.PI, clip: 'desk', t0: i * 1.37, shirt: SHIRTS[(i * 3) % SHIRTS.length] }));
-const desks = (): PropDef[] => files().flatMap(({ at, i }): PropDef[] => {
-  const yaw = CAMPAIGN_SPOTS.examFace + Math.PI, x = at[0] + FX * 0.52, z = at[2] + FZ * 0.52;
-  return [{ kit: 'room', item: 'chair', at, yaw: yaw + 0.04 * Math.sin(i * 7) }, { kit: 'room', item: 'desk_exam', at: [x, 0.08, z], yaw: yaw + Math.PI }, ...(i % 3 ? [{ kit: 'dress', item: 'can', at: [x + FZ * 0.42, 0.85, z - FX * 0.42] as V3, yaw: i } as PropDef] : [])];
-});
+/** The exam hall before anybody forgot anything: every candidate at a desk, a free can on most of them (desks and chairs are the hall's own). */
+const sitters = (): CastDef[] => CAMPAIGN_SPOTS.hallSeats.map(([x, z], i): CastDef => ({ body: i % 5 === 1 || i % 7 === 3 ? 'f' : 'm', at: [x, CAMPAIGN_SPOTS.hallY + 0.05, z], yaw: CAMPAIGN_SPOTS.hallFace + Math.PI, clip: 'desk', t0: i * 1.37, shirt: SHIRTS[(i * 3) % SHIRTS.length] }));
+const deskCans = (): PropDef[] => CAMPAIGN_SPOTS.hallSeats.filter((_, i) => i % 3).map(([x, z], i): PropDef => ({ kit: 'dress', item: 'can', at: [x + 0.4, CAMPAIGN_SPOTS.hallY + 0.82, z + 0.5], yaw: i }));
 
 export const SCENES: Record<string, SceneDef> = {
   intro: {
@@ -121,9 +116,9 @@ export const SCENES: Record<string, SceneDef> = {
         ] },
       { d: 9.6, a: { p: [112.1, 1.62, -69.6], l: [110, 1.5, -66.9], f: 30 }, b: { p: [111.8, 1.6, -69.2], l: [109.9, 1.5, -66.9], f: 30 }, tod: 0, morning: true, focus: 3.3, props: stall,
         cast: [{ body: 'rahul', at: [109.5, 0, -67.1], yaw: 2.2 }, { body: 'ananya', at: [110.5, 0, -66.6], yaw: 2.9, can: true }, ...walkers(5, [104, 0, -60], [114, 0, -44], 5, 31), ...group(3, [106, 0, -57], 0.8, 0.3, { can: true })] },
-      { d: 7, a: { p: aud(-5.7, 43.4, 1.75), l: aud(-5.1, 58, 1.3), f: 42 }, b: { p: aud(-5.6, 45, 1.6), l: aud(-5.2, 58, 1.35), f: 40 }, tod: 0.05, power: 1, tidy: true, key: 26, focus: 7.5, title: ['11:20 AM', 'MRD auditorium. Internal assessment.'],
-        cast: [{ body: 'z_proctor', at: aud(-5.2, 58.6, 0.1), to: aud(-5.2, 50.6, 0.1), speed: 0.75, infected: 0, clip: 'walkM' }, ...sitters()],
-        props: desks() },
+      { d: 7, a: { p: [73.3, Q + 1.75, -56.2], l: [73.9, Q + 1.25, -38], f: 42 }, b: { p: [73.4, Q + 1.6, -54.4], l: [73.8, Q + 1.3, -38], f: 40 }, tod: 0.05, power: 1, key: 26, focus: 8.5, title: ['11:20 AM', 'GJB Assessment Centre. Internal assessment.'],
+        cast: [{ body: 'z_proctor', at: [73.5, Q + 0.05, -38.2], to: [73.5, Q + 0.05, -47], speed: 0.75, infected: 0, clip: 'walkM' }, ...sitters()],
+        props: deskCans() },
       { d: 8.4, a: { p: [33, Q + 1.65, -47], l: [37, Q + 0.9, -52], f: 48 }, b: { p: [34, Q + 1.4, -48.4], l: [37.4, Q + 0.6, -52.4], f: 42 }, tod: 0.03, tidy: true, shake: 0.55, title: ['11:52 AM', ''],
         cast: [
           { body: 'm', at: [37.4, Q, -52.4], yaw: -2.4, shirt: '#d9b04a', clip: 'deathBack', t0: 1.5, before: 'zIdleB', can: true }, { body: 'f', at: [39.6, Q, -54.4], yaw: -1.9, shirt: '#3d6ea8', clip: 'deathBack', t0: 5.6, before: 'zIdleA' },

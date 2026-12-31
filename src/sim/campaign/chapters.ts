@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GATES, orrPoint, SPAWN_ZONES } from '../../world/layout';
+import { GATES, GJB_AC, orrPoint, SPAWN_ZONES } from '../../world/layout';
 import { terrainY } from '../../world/terrain';
 import type { Survivor, Zombie, ZombieType } from '../actors';
 import type { Area } from '../director';
@@ -406,10 +406,78 @@ function* bioLab(c: Ctx): Gen {
   c.spawn((function* (): Gen { yield 45; c.say('lab_truth'); if (squad(c)) { yield 30; c.say('lab_sip', 'lab_sip2'); } })());
 }
 
+/**
+ * The keys to the breakers are on the front table of an exam nobody ever ended. Walk in, take them and a pad of answer
+ * sheets, and walk out again past thirty-five candidates. Now and then a hand goes up: bring that one a sheet before it
+ * asks louder. True when the hall slept through it.
+ */
+function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), boolean> {
+  const w = c.w, A = GJB_AC.hall;
+  const inside = (p: Survivor) => p.alive && Math.abs(p.pos.y - S.hallY) < 2 && p.pos.x > A[0] && p.pos.x < A[2] && p.pos.z > A[1] && p.pos.z < A[3];
+  yield () => !!c.near(S.hallBags.pos, 34, 3);
+  const sat = seatExam(w, S.hallSeats, S.hallFace, S.hallY);
+  c.spawn((function* (): Gen { yield 60; yield () => !w.players.some((p) => p.alive && Math.hypot(p.pos.x - 74, p.pos.z + 46) < 75); for (let i = w.zombies.length - 1; i >= 0; i--) if (w.zombies[i].exam && w.zombies[i].dormant) w.zombies.splice(i, 1); })());
+  yield () => !!c.near(S.hallBags.pos, 8, 2.5);
+  w.director.clearHordes();
+  w.director.relax(90);
+  // whoever was still after the squad outside loses the scent: the hall is quiet
+  for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && !w.players.some((p) => p.pos.distanceTo(z.pos) < 14)) w.loseInterest(z);
+  c.mood('tension');
+  c.say('air_exam');
+  c.update(o, { title: 'On Air: take the keys from the front table', detail: 'No running, no shooting. When a head comes up, slow down (aim to walk)', markers: [S.hallDesk.pos] });
+  let keys = false, woke = false;
+  w.addThing({ id: 'mrd_keys', prop: 'id_card', ...S.hallDesk, pos: [S.hallDesk.pos[0], S.hallDesk.pos[1] + 0.78, S.hallDesk.pos[2]], label: 'Take the keys and a pad of answer sheets', hold: 1.4, r: 1.9, glow: true }, () => { keys = true; w.removeThing('mrd_keys'); return true; });
+  const look = () => { if (!woke && sat.some((z) => z.alive && !z.dormant)) woke = true; return woke; };
+  w.hush = true;
+  yield () => keys || look();
+  if (!woke) {
+    c.say('air_keys');
+    c.update(o, { title: 'On Air: walk out again', detail: 'Quietly. You have a pad of answer sheets now', markers: [S.hallDoorBack.pos, S.hallDoorFront.pos] });
+    yield 1.6;
+    for (let k = 0; k < 3 && !look(); k++) {
+      // somebody the squad has not passed yet, near enough to be seen
+      const p = w.players.find((q) => inside(q));
+      if (!p) break;
+      const pool = sat.filter((z) => z.alive && z.dormant && z.anim.act !== 'answer' && z.pos.distanceTo(p.pos) > 3).sort((a, b) => Math.abs(a.pos.distanceTo(p.pos) - 7) - Math.abs(b.pos.distanceTo(p.pos) - 7));
+      const z = pool[Math.floor(w.rand() * Math.min(3, pool.length))];
+      if (!z) break;
+      z.hand = true;
+      let given = false;
+      const until = w.time + (k ? 15 : 22);
+      const id = `sheet${k}`;
+      w.addThing({ id, prop: null, pos: [z.pos.x, z.pos.y + 0.9, z.pos.z], yaw: 0, label: 'Hand over an answer sheet', hold: 0.6, r: 1.7 }, (q) => { given = true; w.removeThing(id); w.addPoints(q, 150, 'Additional sheet'); return true; });
+      c.shout(k ? 'air_sheet2' : 'air_sheet');
+      if (!k) c.say('air_hand', 'air_give');
+      const ask = c.objective({ id: 'sheet', title: 'Somebody wants another sheet', detail: 'Bring it before they ask louder', until, optional: true, markers: [[z.pos.x, z.pos.y, z.pos.z]] });
+      yield () => given || look() || w.time > until || !w.players.some((q) => inside(q));
+      z.hand = false;
+      if (!given) w.removeThing(id);
+      c.drop(ask);
+      if (!given && !woke && w.players.some((q) => inside(q))) { woke = true; break; }
+      const next = w.time + 3 + w.rand() * 2;
+      yield () => look() || !w.players.some((q) => inside(q)) || w.time > next;
+    }
+    yield () => look() || !w.players.some((q) => inside(q));
+  }
+  w.hush = false;
+  if (woke) {
+    c.shout('air_look');
+    c.mood('horde');
+    wakeAll(w, sat);
+    if (!keys) { c.update(o, { title: 'On Air: take the keys from the front table', detail: undefined }); yield () => keys; }
+    c.update(o, { title: 'On Air: get out of the hall', detail: undefined, markers: [S.hallDoorBack.pos, S.hallDoorFront.pos] });
+    yield () => !w.players.some((q) => inside(q));
+  } else { c.say('air_quiet'); for (const p of w.players) w.addPoints(p, 750, 'Exam hall crossed'); }
+  return !woke;
+}
+
 function* onAir(c: Ctx): Gen {
   const w = c.w;
-  const o = c.objective({ id: 'air', title: 'On Air: get into the MRD block', markers: [S.mrdDoor.pos] });
+  const o = c.objective({ id: 'air', title: "On Air: the keys are in an exam", detail: 'Assessment Centre, off the Quad', markers: [S.hallBags.pos] });
+  yield* examHall(c, o);
+  c.update(o, { title: 'On Air: get into the MRD block', detail: undefined, markers: [S.mrdDoor.pos] });
   yield () => !!c.near(S.mrdDoor.pos, 13);
+  c.mood('explore');
   c.say('air_hello');
   c.update(o, { title: 'On Air: throw the breakers in order', detail: 'Lobby → 1st floor → atrium', count: [0, 3], markers: S.breakers.map((b) => b.pos) });
   let next = 0;
@@ -430,25 +498,9 @@ function* onAir(c: Ctx): Gen {
     return true;
   }));
   yield () => next >= 3;
-  // the exam nobody ended: rows of them between the doors and the stage
-  const sat = seatExam(w, S.exam, S.examFace);
-  w.director.clearHordes();
-  w.director.relax(60);
-  // whoever was still after the squad outside loses the scent: the hall is quiet
-  for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && !w.players.some((p) => p.pos.distanceTo(z.pos) < 14)) w.loseInterest(z);
-  c.mood('tension');
-  c.say('air_exam');
-  c.update(o, { title: 'On Air: cross the exam hall', detail: 'No running, no shooting. When a head comes up, slow down (aim to walk)', count: undefined, markers: [S.avDesk.pos] });
-  c.thing({ id: 'av_desk', prop: 'av_desk', ...S.avDesk, state: 'off', label: '' });
-  let woke = false;
-  w.hush = true;
-  yield () => { if (sat.some((z) => z.alive && !z.dormant)) woke = true; return woke || !!c.near(S.avDesk.pos, 4.5, 1.6); };
-  w.hush = false;
-  if (woke) { c.shout('air_look'); c.mood('horde'); wakeAll(w, sat); }
-  else { c.say('air_quiet'); for (const p of w.players) w.addPoints(p, 750, 'Exam hall crossed'); }
-  c.update(o, { title: 'On Air: start the broadcast', detail: 'The desk on the auditorium stage' });
+  c.say('air_stage');
+  c.update(o, { title: 'On Air: start the broadcast', detail: 'The desk on the fest stage', count: undefined, markers: [S.avDesk.pos] });
   yield* c.use({ id: 'av_desk', prop: 'av_desk', ...S.avDesk, label: 'Go live', hold: 2.5, r: 2.3 });
-  wakeAll(w, sat);
   c.setState('av_desk', 'busy');
   c.say('air_live', 'air_hold');
   let came = false;
@@ -580,7 +632,7 @@ function* finalBell(c: Ctx): Gen {
   c.mood('tension');
   if (pick === 0) {
     yield* c.speak('c4_mee');
-    const o = c.objective({ id: 'booth', title: 'Take the dose to the radio booth', detail: 'Above the stage of the MRD auditorium', markers: [S.booth.pos] });
+    const o = c.objective({ id: 'booth', title: 'Take the dose to the radio booth', detail: 'Behind the stage of the MRD auditorium, up the right-hand steps', markers: [S.booth.pos] });
     w.director.running = true;
     w.director.relax(35);
     yield* c.use({ id: 'booth', prop: 'booth_door', ...S.booth, label: 'Knock: three, then two', hold: 1.6, r: 2.2 });

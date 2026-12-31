@@ -131,7 +131,7 @@ export class GrenadeView {
   }
 
   update(world: World | null, alpha: number, dt: number): void {
-    const list = world ? world.grenades : null;
+    const list = world ? world.grenades.filter((g) => !g.can) : null; // cans: TrickView
     const n = list ? Math.min(list.length, this.capacity) : 0;
     this.frame++;
     for (let i = 0; i < n; i++) {

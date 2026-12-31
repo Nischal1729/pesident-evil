@@ -4,10 +4,11 @@ import type { SurfaceKind } from '../core/Events';
 import type { QualityProfile } from '../core/Settings';
 import { StaticCollision } from '../sim/Collision';
 import { distToSegment, pointInPoly, polylineToStrip, rng, samplePolyline } from './geom';
-import { AREAS, BUILDINGS, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2 } from './layout';
+import { AREAS, BUILDINGS, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
 import { liftY } from './terrain';
+import { CARS, clearHot, hotKey } from './hot';
 import { grenadeAssets } from '../render/Grenades';
 
 import { dressCampus } from './dressing/dress';
@@ -908,6 +909,7 @@ class Dresser {
     this.sets.set(setName, list);
     const P: Placed = { x, z, yaw, cx, cz, w: f.w, l: f.l, h: f.h + (o.y ?? 0), y };
     const sol = o.solid;
+    if (sol && (name === 'car' || name === 'car_open') && !o.pitch && !o.roll) CARS.push({ key: hotKey(x, z), x: cx, z: cz, y: liftY(cx, cz) + y, yaw, hw: f.w / 2, hl: f.l / 2, h: f.h });
     if (sol) {
       const h = sol.h ?? P.h;
       const pad = sol.pad ?? 0;
@@ -1416,11 +1418,14 @@ class Dresser {
             if (R() < 0.18) continue; // empty bays
             const nose = R() < 0.8 ? 1 : -1; // mostly nose-in
             const yaw = yawTo(nx * nose, nz * nose) + (R() - 0.5) * (R() < 0.2 ? 0.5 : 0.08);
+            if (NO_CARS.some((q) => pointInPoly(x, z, q))) { R(); continue; }
             if (this.place('car', x, z, yaw, { color: CAR_PAINT[Math.floor(R() * CAR_PAINT.length)], margin: 0.12, solid: { shape: 'rect', surface: 'metal' } })) row++;
           }
         }
       });
     }
+    // college buses standing along the BE block's east side and at the head of the link road, nose south (2025/2026 walks)
+    for (const [x, z, yo] of [[-3.7, -125.6, 0], [-4.1, -138.2, 0.02], [-4.6, -190.5, 0]] as [number, number, number][]) this.place('college_bus', x, z, yawTo(0.04, 1) + yo, { margin: 0.1, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
     // parallel-parked / abandoned cars along the kerbs near the two blocks (never both sides at once)
     let n = 0;
     ROADS.forEach((rd, ri) => {
@@ -1442,7 +1447,9 @@ class Dresser {
           const x = smp.p[0] + nx * off, z = smp.p[1] + nz * off;
           const heading = R() < 0.5 ? 0 : Math.PI;
           const yaw = yawTo(smp.dir[0], smp.dir[1]) + heading + (askew ? (R() - 0.5) * 0.7 : (R() - 0.5) * 0.06);
-          const p = this.place('car', x, z, yaw, { color: CAR_PAINT[Math.floor(R() * CAR_PAINT.length)], margin: 0.1, solid: { shape: 'rect', surface: 'metal' } });
+          const paint = CAR_PAINT[Math.floor(R() * CAR_PAINT.length)];
+          if (NO_CARS.some((q) => pointInPoly(x, z, q))) continue;
+          const p = this.place('car', x, z, yaw, { color: paint, margin: 0.1, solid: { shape: 'rect', surface: 'metal' } });
           if (p) { this.roadVehicles.push({ road: ri, s: sLen, side }); n++; prev = true; break; }
         }
       }
@@ -1791,24 +1798,8 @@ class Dresser {
       if (sl.y > 0) this.place('bike', sl.x, sl.z, sl.yaw + (R() - 0.5) * 0.12, { color: paint(), y: sl.y, force: true });
       else this.place('bike', sl.x, sl.z, sl.yaw + (R() - 0.5) * 0.12, { color: paint(), margin: -0.05, laneOk: true, solid: { shape: 'seg', surface: 'metal', h: 1.1, pad: -0.2 } });
     }
-    // hostels: rows nosed against the walls facing a road
-    for (const b of BUILDINGS.filter((q) => q.style === 'hostel')) {
-      const ring = [...b.poly, b.poly[0]];
-      let rows = 0;
-      let run = 0;
-      for (const smp of samplePolyline(ring, 1.05, 0, 0.5)) {
-        if (rows >= 4) break;
-        let nx = -smp.dir[1], nz = smp.dir[0];
-        if (pointInPoly(smp.p[0] + nx * 0.4, smp.p[1] + nz * 0.4, b.poly)) { nx = -nx; nz = -nz; }
-        const x = smp.p[0] + nx * 1.3, z = smp.p[1] + nz * 1.3;
-        const nearRoad = ROADS.some((rd) => rd.pts.some((_, i) => i > 0 && distToSegment(x, z, rd.pts[i - 1][0], rd.pts[i - 1][1], rd.pts[i][0], rd.pts[i][1]) < rd.width / 2 + 14));
-        if (!nearRoad) { if (run) { rows++; run = 0; } continue; }
-        if (run === 0 && R() < 0.85) continue;
-        if (bike(x, z, yawTo(-nx, -nz))) run++;
-        else if (run) { rows++; run = 0; }
-        if (run >= 6 + Math.floor(R() * 5)) { rows++; run = 0; }
-      }
-    }
+    // south yards: rows on the mess plinth's edge, along the IT block, under the blue shed and by the tech park (2024 walk)
+    for (const [x, z, dx, dz, n, yaw] of BIKE_ROWS) for (let i = 0; i < n; i++) if (R() < 0.82) bike(x + dx * i, z + dz * i, yaw);
   }
 }
 
@@ -1967,6 +1958,7 @@ export async function buildShowroom(assets: Assets): Promise<{ group: THREE.Grou
 
 export async function buildProps(assets: Assets, collision: StaticCollision, opts: { quality: QualityProfile; medianPts: V2[] }): Promise<PropsBuild> {
   const t0 = performance.now();
+  clearHot();
   const names = Object.keys(PROP_DEFS);
   const loaded = await Promise.all(names.map((n) => getProto(assets, n)));
   const protos = new Map<string, Proto>();

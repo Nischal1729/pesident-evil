@@ -18,7 +18,7 @@ const ROT = Math.atan2(-S[1], S[0]);
 const rect = (s0: number, s1: number, d0: number, d1: number): V2[] => [P(s0, d0), P(s1, d0), P(s1, d1), P(s0, d1)];
 const SEED = 317;
 const C = {
-  lintel: col('#e6dccb'), base: col('#d9cdba'), ledge: col('#ece3d3'), band: col('#e3d7c4'), rail: col('#4a4744'), spandrel: col('#bdb3a2'),
+  lintel: col('#e6dccb'), base: col('#d9cdba'), ledge: col('#ece3d3'), band: col('#e3d7c4'), rail: col('#4a4744'), spandrel: col('#b0a797'), panel: col('#d3c7b3'),
   pergola: col('#ece8df'), terrace: col('#6f6a62'), cabin: col('#e4d9c6'), solar: col('#1b2538'), frame: col('#d8d4c8'), glassGreen: col('#8fa398'), dark: col('#26282a'),
 };
 /** Recess zones of the window strips: [first sill, last head] of the base, the six cream storeys and the top three. */
@@ -30,9 +30,15 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
   const wall = (a: V2, b: V2, f = fac) => new BayWall(ctx, a, b, 'bblock', f);
   const strips = (w: BayWall, list: [number, number][], depth: number, zones = ZONES) => {
     for (const [u0, u1] of list) for (const z of zones) {
-      w.strip(u0, u1, z, depth, z.style ? null : z === Z_BASE ? C.base : C.lintel);
-      // the base's recesses are plain painted panels between the windows, not stone
-      if (z === Z_BASE) for (let f = 0; f < 2; f++) { const y0 = f * FH + 2.81, y1 = (f + 1) * FH + 1.26, a = w.at(u0, -depth + 0.02), b = w.at(u1, -depth + 0.02); kit.buf('plaster', a[0], a[1]).wallQuad(a, b, y0, y1, C.spandrel, 0.5); }
+      w.strip(u0, u1, z, depth, null);
+      // between the windows the recess is filled with a plain rendered panel standing well in front of the glass, with a
+      // thin light lip over each window (2025 walk 19:40)
+      const top = !!z.style, sill = top ? 0.84 : 1.26, head = top ? 3.28 : 2.71, front = -(depth > 0.6 ? 0.34 : 0.16);
+      for (let f = Math.round((z.y0 - sill) / FH); f * FH + head < z.y1 - 0.3; f++) {
+        const y0 = f * FH + head, y1 = Math.min((f + 1) * FH + sill, z.y1);
+        w.slab(u0, u1, -depth, front, y0 + 0.1, y1, z === Z_BASE ? C.spandrel : C.panel, 'plaster');
+        w.slab(u0, u1, -depth, front + 0.06, y0, y0 + 0.1, z === Z_BASE ? C.base : C.lintel);
+      }
     }
   };
   const wallTop = B.top;
@@ -81,10 +87,10 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
 
   // ---------------------------------------------------------------- south and north faces: narrow deep strips between fins
   const fins = (w: BayWall, n: number, m = 1.3) => {
-    const pitch = (w.len - 2 * m - 2.0) / (n - 1), list: [number, number][] = [];
-    for (let k = 0; k < n; k++) list.push([m + k * pitch, m + k * pitch + 2.0]);
+    const pitch = (w.len - 2 * m - 1.65) / (n - 1), list: [number, number][] = [];
+    for (let k = 0; k < n; k++) list.push([m + k * pitch, m + k * pitch + 1.65]);
     w.field(0, w.len, 0, wallTop, list, ZONES);
-    strips(w, list, 0.8);
+    strips(w, list, 0.7);
   };
   const south = wall(P(B.s1, B.dS), P(B.s1, 0)), north = wall(P(B.s0, 0), P(B.s0, B.dN));
   fins(south, 14); bands(south, 0, south.len, false, true);
@@ -115,12 +121,13 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
     let u = 0;
     for (const [a, b] of loggias) {
       const inside = wins.filter(([p, q]) => p > u && q < a);
-      if (inside.length) w.field(u, a, FH, y1, inside, [{ y0: FH + 1.26, y1: 11 * FH + 2.72 }]);
+      if (inside.length) w.field(u, a, FH, y1, inside, [{ y0: FH + 0.75, y1: 11 * FH + 2.72 }]);
       else w.plain(u, a, FH, y1);
       u = b;
     }
     w.plain(u, w.len, FH, y1);
-    for (const [a, b] of wins) w.strip(a, b, { y0: FH + 1.26, y1: 11 * FH + 2.72 }, 0.35, C.lintel);
+    // separate openings with deep reveals (2024 walk 23:30), the wall runs through between the storeys
+    for (const [a, b] of wins) for (let f = 1; f < 12; f++) { w.strip(a, b, { y0: f * FH + 0.75, y1: f * FH + 2.72 }, 0.5, null); if (f < 11) w.plain(a, b, f * FH + 2.72, (f + 1) * FH + 0.75); }
     const floors = Array.from({ length: 11 }, (_, i) => (i + 1) * FH);
     loggias.forEach(([a, b], k) => w.loggia(a, b, floors, FH, 1.7, col('#dccbb2'), (i) => (k === 1 ? i === 2 || i === 9 : (i * 7 + k * 3) % 5 === 0)));
     void lz;
@@ -145,14 +152,21 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
     w.field(0, w.len, 0, wallTop + 0.9, list, [zg, zm]);
     for (const [a, b] of list) { w.strip(a, b, zg, 0.4, C.base); w.strip(a, b, zm, 0.4, C.lintel); const y0 = FH + 2.81, p = w.at(a, -0.38), q = w.at(b, -0.38); kit.buf('plaster', p[0], p[1]).wallQuad(p, q, y0, 2 * FH + 1.26, C.spandrel, 0.5); }
     w.box('stone', w.len / 2 + 0.2, 0.22, 3 * FH - 0.22, 3 * FH + 0.12, w.len + 0.4, 0.44, C.ledge);
-    // the campus bank's front: a long blue fascia, a glass door in a dark frame, a roller shutter
-    w.box('paint', 6.4, 0.16, 3.0, 4.05, 11.6, 0.3, col('#1d3f7c'));
-    { const q = w.at(6.4, 0.32); kit.signQuad(signs.west.bank, q[0], 3.525, q[1], 11.6, 1.03, w.n[0], w.n[1], true); }
-    w.box('dark', 9.7, 0.02, 0.05, 2.9, 1.9, 0.08, C.dark);
-    w.box('glass', 9.7, 0.075, 0.1, 2.45, 1.3, 0.03, col('#4a5a62'));
-    w.box('metal', 9.7, 0.09, 0.9, 1.5, 0.05, 0.05, col('#b9bcc0'));
-    w.box('metal', 3.1, 0.03, 0.05, 2.75, 2.0, 0.06, col('#8d8f90'));
-    for (let k = 0; k < 9; k++) w.box('metal', 3.1, 0.07, 0.25 + k * 0.28, 0.27 + k * 0.28, 1.96, 0.03, col('#77797b'));
+    // the campus bank's front, measured from the south corner (2024 walk 23:30): a blue fascia 1.45 m high over nearly
+    // the whole wing, a glass door in a black surround near the corner, a roller shutter between yellow-white panels
+    const E = w.len, sw = E - 0.7, sm = E - 0.35 - sw / 2;
+    w.box('paint', sm, 0.18, 3.4, 4.85, sw, 0.34, col('#1d3f7c'));
+    { const q = w.at(sm, 0.36); kit.signQuad(signs.west.bank, q[0], 4.125, q[1], sw, 1.45, w.n[0], w.n[1], true); }
+    w.box('dark', E - 1.95, 0.06, 0.05, 3.4, 2.0, 0.14, C.dark); w.box('dark', E - 2.1, 0.32, 2.75, 3.4, 2.4, 0.6, C.dark);
+    w.box('glass', E - 1.85, 0.15, 0.1, 2.5, 1.35, 0.03, col('#4a5a62'));
+    w.box('metal', E - 1.85, 0.17, 0.9, 1.5, 0.05, 0.05, col('#b9bcc0'));
+    for (const u of [E - 8.3, E - 12.2]) if (u > 0.4) w.box('paint', u, 0.05, 0.05, 3.4, 0.75, 0.1, col('#e9e4c8'));
+    w.box('paint', E - 10.2, 0.05, 2.75, 3.4, 3.1, 0.1, col('#eee6b8'));
+    w.box('metal', E - 10.2, 0.03, 0.05, 2.75, 2.7, 0.06, col('#6f6a66'));
+    for (let k = 0; k < 14; k++) w.box('metal', E - 10.2, 0.07, 0.12 + k * 0.19, 0.14 + k * 0.19, 2.66, 0.03, col('#55504d'));
+    for (const u of [E - 5.6, E - 3.6]) w.box('paint', u, 0.03, 1.7, 2.0, 0.24, 0.03, col('#f0efe9'));
+    // hose cabinets and hydrants on the pavement: at the bank, on the south side, by the south-east corner
+    hydrant(kit, w.at(E - 4.4, 1.5), w.rot); hydrant(kit, P(B.s1 + 1.3, 4.5), south.rot); hydrant(kit, P(B.s1 - 9, -1.7), ROT);
     const at = south.at(0.4, 0.62); // projecting ATM box sign at the corner, over the pavement
     kit.box('paint', at[0], 3.45, at[1], 0.2, 1.3, 1.1, south.rot, col('#1b63b4'), 0.5);
     for (const sg of [-1, 1]) kit.signQuad(signs.west.atm, at[0] + south.t[0] * 0.105 * sg, 3.45, at[1] + south.t[1] * 0.105 * sg, 1.1, 1.3, south.t[0] * sg, south.t[1] * sg, true);
@@ -168,6 +182,15 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
 
   buildTower(ctx);
   buildRoof(ctx);
+}
+
+/** Red fire hose cabinet on two legs with a hydrant standpipe beside it. */
+function hydrant(kit: ShellCtx['kit'], at: V2, rot: number): void {
+  const red = col('#a3201c'), c = Math.cos(rot), s = Math.sin(rot), P2 = (u: number): V2 => [at[0] + c * u, at[1] - s * u];
+  for (const u of [-0.26, 0.26]) { const p = P2(u); kit.box('paint', p[0], 0.45, p[1], 0.06, 0.9, 0.06, rot, red); }
+  kit.box('paint', at[0], 1.2, at[1], 0.78, 0.68, 0.3, rot, red); kit.box('paint', at[0], 1.57, at[1], 0.86, 0.06, 0.38, rot, red);
+  const q = P2(-0.95); kit.buf('paint', q[0], q[1]).cylinder(q[0], 0, q[1], 0.055, 1.15, 8, red); kit.box('paint', q[0], 1.08, q[1], 0.3, 0.12, 0.14, rot, red);
+  kit.collision.addCircle(at[0], at[1], 0.35, 1.5, 'metal', 'lamp');
 }
 
 // ================================================================================================ entrance tower
@@ -280,31 +303,32 @@ function buildRoof(ctx: ShellCtx): void {
 }
 
 /**
- * Transformer yard on the back road, just past the bank corner (2024 walk 23:34, 24:27–24:30): a raised slab along the
- * road with a chain-link cage on steel posts round two transformers, danger plates and three steps at its west end.
+ * Transformer yard on the back road, between the granite wall and the open lane beside
+ * the bank (2024 walk 23:34, 24:14–24:30; its slab shows on the newest aerial): a whitewashed slab with a chain-link
+ * cage on steel posts, dark sheet behind the mesh, danger plates, two transformers.
  */
 export function buildTransformerYard(kit: ShellCtx['kit'], signs: SignUVs): void {
-  const x0 = -80.2, x1 = -69.6, z0 = -112.6, z1 = -109.7, y = 0.6, h = 2.5, post = col('#8f9496'), xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
-  kit.box('concrete', xm, y / 2, zm, x1 - x0, y, z1 - z0, 0, col('#a7a299'), 0.5);
-  for (let k = 0; k < 3; k++) kit.box('concrete', x0 - 0.17 - 0.34 * (2 - k), (y * (k + 1)) / 8, zm + 0.5, 0.34, (y * (k + 1)) / 4, 1.7, 0, col('#9b968d'), 0.5);
-  const n = 7;
+  const x0 = -84.4, x1 = -76.2, z0 = -118.3, z1 = -109.9, y = 0.55, h = 2.4, post = col('#a9adac'), xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
+  kit.box('concrete', xm, y / 2, zm, x1 - x0, y, z1 - z0, 0, col('#c9c5bb'), 0.5);
+  const n = 4;
   for (let k = 0; k <= n; k++) { const x = x0 + 0.1 + ((x1 - x0 - 0.2) * k) / n; kit.box('metal', x, y + h / 2, z1 - 0.1, 0.07, h, 0.07, 0, post); }
   for (const [a, b] of [[[x0 + 0.1, z1 - 0.1], [x1 - 0.1, z1 - 0.1]], [[x1 - 0.1, z1 - 0.1], [x1 - 0.1, z0 + 0.1]], [[x0 + 0.1, z0 + 0.1], [x0 + 0.1, z1 - 0.1]]] as [V2, V2][]) {
     kit.buf('mesh', xm, zm).wallQuad(a, b, y + 0.05, y + h, col('#7d8386'), 1, true);
+    kit.segBox('dark', a, b, y + 0.1, y + h - 0.25, 0.02, col('#33373a'), 0.06);
     for (const yy of [y + 0.08, y + h * 0.5, y + h]) kit.segBox('metal', a, b, yy - 0.025, yy + 0.025, 0.05, post);
   }
-  for (const [x, c] of [[-77.2, '#4b5a52'], [-72.6, '#54605a']] as [number, string][]) { // tank, cooling fins, bushings
+  for (const [x, c] of [[-82.4, '#4b5a52'], [-78.4, '#54605a']] as [number, string][]) { // tank, cooling fins, bushings
     kit.box('paint', x, y + 0.85, zm - 0.1, 1.9, 1.5, 1.1, 0, col(c));
     for (let k = 0; k < 7; k++) kit.box('paint', x - 0.78 + k * 0.26, y + 0.85, zm - 0.1, 0.05, 1.2, 1.55, 0, col(c));
     for (const dx of [-0.5, 0, 0.5]) kit.buf('polished', xm, zm).cylinder(x + dx, y + 1.6, zm - 0.1, 0.07, 0.35, 6, col('#7a4a36'));
   }
-  for (const x of [-78.4, -74.6, -71.2]) kit.signQuad(signs.west.danger, x, y + 1.8, z1 - 0.04, 0.75, 0.45, 0, 1, false);
+  for (const x of [-83.4, -81.2, -79.2, -77.2]) kit.signQuad(signs.west.danger, x, y + 1.8, z1 - 0.04, 0.75, 0.45, 0, 1, false);
   kit.collision.addPolygon([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y + h, 'metal', 'yard');
 }
 
 /** Dark steel Warren-truss footbridge from the library to the south face: open sides, one storey tall. */
 export function buildBEBridge(kit: ShellCtx['kit'], x: number, zS: number, zN: number, y: number): void {
-  const w = 3.2, h = 3.9, dark = col('#33363a'), b: GeoBuffer = kit.buf('metal', x, (zS + zN) / 2), zc = (zS + zN) / 2, L = zS - zN;
+  const w = 3.2, h = 3.9, dark = col('#27324a'), b: GeoBuffer = kit.buf('metal', x, (zS + zN) / 2), zc = (zS + zN) / 2, L = zS - zN;
   kit.box('metal', x, y + 0.15, zc, w, 0.3, L, 0, dark);
   kit.box('concrete', x, y + 0.33, zc, w - 0.4, 0.06, L, 0, col('#8f8c86'));
   kit.box('metal', x, y + h - 0.06, zc, w + 0.1, 0.12, L, 0, dark);
@@ -318,7 +342,7 @@ export function buildBEBridge(kit: ShellCtx['kit'], x: number, zS: number, zN: n
       b.beam([xs, y + 0.5, za], [xs, y + h - 0.45, zm], 0.14, 0.16, dark);
       b.beam([xs, y + h - 0.45, zm], [xs, y + 0.5, zb], 0.14, 0.16, dark);
     }
-    // guard rails and mesh lines inside the truss
+    // guard rails inside the truss
     for (const dy of [0.85, 1.2, 1.55]) b.beam([xs - s * 0.14, y + dy, zS], [xs - s * 0.14, y + dy, zN], 0.03, 0.04, col('#55595d'));
   }
   kit.collision.addPolygon([[x - w / 2, zN], [x + w / 2, zN], [x + w / 2, zS], [x - w / 2, zS]], h, 'metal', 'bridge', y);
