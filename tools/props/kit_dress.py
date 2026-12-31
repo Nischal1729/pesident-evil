@@ -409,47 +409,113 @@ def cone(it):
            lathe([(0.079, 0.35), (0.053, 0.5)], 14, o, cap=False), lathe([(0.053, 0.5), (0.036, 0.6)], 14, w, cap=False), lathe([(0.036, 0.6), (0.022, 0.68), (0.0, 0.68)], 14, o, cap=False))
 
 
-def body_height(x, y, s=1.0):
-    """Height field of a person lying on the back: head at +y, feet at -y (1.72 m)."""
-    def blob(cx, cy, rx, ry, h):
-        q = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
-        return h * max(0.0, 1 - q) ** 0.6
-    h = blob(0, 0.74, 0.10, 0.13, 0.21)
-    h = max(h, blob(0, 0.36, 0.23, 0.34, 0.235), blob(0, 0.02, 0.20, 0.26, 0.2))
+def capsule(a, b, ra, rb, segs=10):
+    a, b = Vector(a), Vector(b)
+    L = (b - a).length
+    prof = [(ra * math.sin(t), -ra * math.cos(t)) for t in (0.3, 0.8, 1.2)] + [(ra, 0.0), (rb, L)] + [(rb * math.cos(t), L + rb * math.sin(t)) for t in (0.4, 0.8, 1.25)]
+    ob = lathe([(0.0, -ra)] + prof + [(0.0, L + rb)], segs, None, cap=False)
+    ob.data.transform(Matrix.Translation(a) @ Vector((0, 0, 1)).rotation_difference((b - a).normalized()).to_matrix().to_4x4())
+    return ob
+
+
+def ball(c, r, segs=14):
+    ob = lathe([(math.sin(k * pi / 10), -math.cos(k * pi / 10)) for k in range(11)], segs, None, cap=False)
+    ob.data.transform(Matrix.Translation(Vector(c)) @ Matrix.Diagonal((*r, 1.0)))
+    return ob
+
+
+def lying(arm=0.0, knee=0.0):
+    """A person of 1.72 m on the back, head at +y, face up; arm: one hand on the belly, knee: one knee drawn up a little."""
+    P = [ball((0.01, 0.755, 0.105), (0.080, 0.115, 0.100)), capsule((0.01, 0.80, 0.19), (0.01, 0.745, 0.205), 0.012, 0.016), capsule((0, 0.68, 0.085), (0, 0.58, 0.09), 0.052, 0.058),
+         ball((0, 0.38, 0.115), (0.172, 0.27, 0.118)), ball((0, 0.05, 0.10), (0.165, 0.22, 0.100)), capsule((-0.165, 0.52, 0.085), (0.165, 0.52, 0.085), 0.060, 0.060)]
     for sx in (-1, 1):
-        h = max(h, blob(sx * 0.10, -0.36, 0.10, 0.48, 0.16), blob(sx * 0.12, -0.80, 0.055, 0.10, 0.235), blob(sx * 0.27, 0.18, 0.075, 0.42, 0.11))
-    return h * s
+        up = sx > 0 and arm
+        el, ha = ((sx * 0.285, 0.24, 0.075), (0.05, 0.13, 0.225)) if up else ((sx * 0.265, 0.24, 0.05), (sx * 0.245, -0.03, 0.045))
+        P += [capsule((sx * 0.20, 0.51, 0.075), el, 0.047, 0.038), capsule(el, ha, 0.038, 0.028), ball(ha, (0.042, 0.075, 0.030) if not up else (0.075, 0.042, 0.026), 8)]
+        k = (sx * 0.115, -0.40, 0.085 + (knee if sx < 0 else 0.0))
+        an = (sx * 0.12, -0.79 + (0.5 * knee if sx < 0 else 0.0), 0.05)
+        P += [capsule((sx * 0.085, -0.02, 0.095), k, 0.082, 0.056), capsule(k, an, 0.056, 0.038), capsule(an, (sx * 0.155, an[1] - 0.045, 0.215), 0.042, 0.032)]
+    return P
 
 
-def draped(mat, W, L, seed, nx=16, ny=34, slack=0.03, foot=0.0):
-    def fn(u, v):
-        x, y = (u - 0.5) * W, (v - 0.5) * L + foot
-        e = min(u, 1 - u, v, 1 - v)
-        # cloth hangs over the body: max filter of the body field, then fold noise
-        h = 0.0
-        for dx in (-0.07, 0, 0.07):
-            for dy in (-0.07, 0, 0.07):
-                h = max(h, body_height(x + dx, y + dy) - 0.25 * math.hypot(dx, dy))
-        h += slack * (0.5 + n3(x, y, seed, 7)) * (1 if h > 0.02 else 0.55) + 0.014 * n3(x, y, seed + 9, 19)
-        px = x + 0.05 * n3(y, 0, seed, 3.2) * (1 if u < 0.5 else -1) * abs(u - 0.5) * 2
-        return (px, y + 0.04 * n3(x, 0, seed + 3, 3), max(0.006, h if e > 0.001 else 0.006))
-    return sheet(nx, ny, fn, mat, smooth=85)
+def draped(mat, W, L, seed, foot=0.0, tris=2200, mass=0.25, bend=0.6, turn=0.0, **pose):
+    """Cloth dropped over a person lying on the ground (cloth simulation), thinned out to `tris`."""
+    sc = bpy.context.scene
+    step = 0.026
+    nx, ny = round(W / step), round(L / step)
+    c, sn = math.cos(turn), math.sin(turn)
+
+    def flat(u, v):
+        x, y = (u - 0.5) * W, (v - 0.5) * L
+        z = 0.30 + 0.035 * n3(x, y, seed, 2.6) + 0.02 * n3(x, y, seed + 5, 6.0)
+        return (x * c - y * sn, x * sn + y * c + foot, z)
+    ob = sheet(nx, ny, flat, mat, smooth=180)
+    solid = [box((6, 6, 0.4), (0, 0, -0.2), None)] + lying(**pose)
+    for q in solid:
+        md = q.modifiers.new('c', 'COLLISION')
+        q.collision.thickness_outer = 0.006
+        q.collision.cloth_friction = 12.0
+        q.collision.damping = 0.6
+    md = ob.modifiers.new('cl', 'CLOTH')
+    st = md.settings
+    st.quality, st.mass, st.air_damping = 10, mass, 1.0
+    st.tension_stiffness = st.compression_stiffness = 25.0
+    st.shear_stiffness, st.bending_stiffness = 8.0, bend
+    md.collision_settings.collision_quality = 4
+    md.collision_settings.distance_min = 0.006
+    md.collision_settings.use_self_collision = True
+    md.collision_settings.self_distance_min = 0.006
+    n = 70
+    md.point_cache.frame_start, md.point_cache.frame_end = 1, n
+    f0 = sc.frame_current
+    for f in range(1, n + 1):
+        sc.frame_set(f)
+        bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    ob.modifiers.clear()
+    ob.data = me
+    for q in solid:
+        bpy.data.objects.remove(q, do_unlink=True)
+    sc.frame_set(f0)
+    d = ob.modifiers.new('d', 'DECIMATE')
+    d.ratio = tris / (nx * ny * 2)
+    lib.apply_mods(ob)
+    lo = min(v.co.z for v in ob.data.vertices)
+    for v in ob.data.vertices:
+        x, y, z = v.co
+        # what lies flat: clear of the floor's grout and decals, and never quite smooth
+        v.co.z = z - lo + 0.030 + 0.016 * max(0.0, 0.35 + n3(x, y, seed + 2, 6.5)) * max(0.0, 1 - (z - lo) / 0.05)
+    lib.smooth(ob, 180)
+    return ob
 
 
-@item(0.95)
+def feet(it, cloth, knee=0.0):
+    """what sticks out at the end of the cloth: trouser legs and worn shoes, toes up"""
+    t, up, so = M('bs_denim', '#27324a', 0.9, dirt=0.5, weave=0.3), M('bs_shoe', '#26262b', 0.6, dirt=0.55), M('bs_sole', '#b9b5a8', 0.75, dirt=0.7)
+    for sx in (-1, 1):
+        y = -0.79 + (0.5 * knee if sx < 0 else 0.0)
+        it.add(tube([(sx * 0.118, y + 0.16, 0.052 + (knee * 0.35 if sx < 0 else 0)), (sx * 0.119, y + 0.10, 0.052 + (knee * 0.2 if sx < 0 else 0)), (sx * 0.121, y + 0.01, 0.054)], 0.046, t, 10))
+        foot = Matrix.Translation((sx * 0.135, y - 0.045, 0.048)) @ Matrix.Rotation(sx * 0.32, 4, 'Y') @ Matrix.Rotation(math.radians(98), 4, 'X') @ Matrix.Rotation(pi, 4, 'Z')
+        secs = []
+        for k, w, h in ((-0.148, 0.030, 0.028), (-0.13, 0.068, 0.046), (-0.09, 0.092, 0.056), (-0.04, 0.094, 0.068), (0.01, 0.080, 0.094), (0.06, 0.074, 0.112), (0.115, 0.070, 0.108), (0.14, 0.040, 0.085)):
+            secs.append([foot @ Vector((w / 2 * (abs(math.cos(a)) ** 0.75) * (1 if math.cos(a) >= 0 else -1), k + 0.07, 0.02 + max(0.0, math.sin(a)) ** 0.8 * h - 0.10)) for a in [q * pi / 9 for q in range(10)]])
+        it.add(lib.loft('u', secs, up, closed=False, smooth_angle=70))
+        sole = lib.prism('so', [(0.049 * math.sin(a) * (1 - 0.10 * math.cos(a)), 0.15 * math.cos(a)) for a in [q * pi / 8 for q in range(16)]], 'Z', 0, 0.026, so, 0.005)
+        sole.data.transform(foot @ Matrix.Translation((0, 0.07, -0.10)))
+        it.add(sole)
+
+
+@item(1.3)
 def body_sheet(it):
-    f = M('bs_sheet', '#d9d6cc', 0.92, var=0.07, dirt=0.45, stain=0.85, stain_col='#3a0906', weave=0.25, bevel=0.0)
-    s = M('bs_shoe', '#1c1c20', 0.7, dirt=0.5)
-    it.add(draped(f, 0.95, 1.75, 3.0, foot=0.10))
-    for sx in (-1, 1):
-        it.add(move(lathe([(0.0, 0.0), (0.045, 0.01), (0.043, 0.1), (0.032, 0.2), (0.0, 0.235)], 8, s, cap=False), (sx * 0.12, -0.84, 0.05), (0.2, sx * 0.3, 0), (1, 1.1, 1)))
-    it.add(label('bodytag', 0.05, 0.075, (0.165, -0.90, 0.12), (-0.6, 0, 0.3)))
+    f = M('bs_sheet', '#d9d6cc', 0.92, var=0.05, dirt=0.35, stain=1.0, stain_col='#3a0704', weave=0.2, bevel=0.0)
+    it.add(draped(f, 1.30, 1.72, 3.0, foot=0.17, turn=0.04, arm=1.0, knee=0.05))
+    feet(it, f, 0.05)
 
 
-@item(0.9)
+@item(1.2)
 def body_blanket(it):
-    f = M('bb_wool', '#6d2430', 0.95, color2='#3e4a63', var=0.12, scale=4, dirt=0.5, stripes=(1, 0.42, 0.16, '#c0a874'), weave=0.4, bevel=0.0)
-    it.add(draped(f, 1.0, 1.9, 8.0, foot=0.02, slack=0.045))
+    f = M('bb_wool', '#6d2430', 0.95, color2='#5a2a3c', var=0.10, scale=4, dirt=0.5, stripes=(1, 0.42, 0.16, '#c0a874'), weave=0.4, bevel=0.0)
+    it.add(draped(f, 1.45, 2.02, 8.0, foot=-0.02, mass=0.5, bend=3.0, turn=-0.05, knee=0.14))
 
 
 @item(0.9)

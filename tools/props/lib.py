@@ -288,6 +288,14 @@ def pbr(name, color, rough=0.5, metal=0.0, *, var=0.06, var_scale=40.0, grime=0.
                        emit_strength=emit_strength, uv_weight=uv_weight, bump=bump_def)
 
 
+def solid(name, color, rough=0.5, metal=0.0):
+    """One flat colour for thin or small parts (rails, bars, bolts): all their faces share one small patch of the atlas, so
+    they stay clean at any size and cost no texture. No ambient occlusion: pick the colour a little darker."""
+    m = pbr(name, color, rough, metal, var=0.0, rough_var=0.0)
+    MATINFO[m.name]['solid'] = True
+    return m
+
+
 def image_mat(name, img, vec_fn, rough=0.5, metal=0.0, tint=0.0, uv_weight=1.0, rough_img=None, metal_img=None,
               tint_img=None, grime=0.0, grime_z=(0.0, 0.5), grime_col='#6e5f4c', extension='EXTEND'):
     """Material from an image texture addressed by vec_fn(nb) -> vector socket (e.g. a planar projection)."""
@@ -1089,6 +1097,67 @@ def _uv_unwrap(ob, margin_px, size):
     bpy.ops.object.mode_set(mode='OBJECT')
 
 
+def _unwrap_solids(target, margin_px, size):
+    """Unwrap; the faces of `solid` materials all point at the middle of a small patch of their colour (a square far above
+    the model while it bakes, group -1)."""
+    me = target.data
+    sol = [i for i, m in enumerate(me.materials) if MATINFO.get(m.name, {}).get('solid')]
+    used = {p.material_index for p in me.polygons}
+    sol = [i for i in sol if i in used]
+    if not sol:
+        _uv_unwrap(target, margin_px, size)
+        return target
+    name = target.name
+    rest = dup(target, name + '_solid')
+    for ob, keep in ((target, False), (rest, True)):
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.material_index in sol) != keep], context='FACES')
+        bm.to_mesh(ob.data)
+        bm.free()
+    area = sum(p.area * MATINFO.get(target.data.materials[p.material_index].name, {}).get('uv_weight', 1.0) ** 2 for p in target.data.polygons)
+    q = 24.0 / (size * math.sqrt(0.6 / max(area, 1e-6)))
+    mats = [me.materials[i] for i in sol]
+    quads = []
+    for k, m in enumerate(mats):
+        x, z = k * q * 3, 60.0
+        o = new_obj('swatch', [(x, 0, z), (x + q, 0, z), (x + q, q, z), (x, q, z)], [(0, 1, 2, 3)], m)
+        set_group(o, -1 - k)
+        quads.append(o)
+    if not target.data.attributes.get('grp'):
+        set_group(target, 0)
+    if not rest.data.attributes.get('grp'):
+        set_group(rest, 0)
+    target = join([target] + quads, name)
+    _uv_unwrap(target, margin_px, size)
+    uv = target.data.uv_layers['atlas'].data
+    grp = target.data.attributes['grp'].data
+    at = {}
+    for p in target.data.polygons:
+        if grp[p.index].value < 0:
+            at[target.data.materials[p.material_index].name] = sum((uv[i].uv for i in p.loop_indices), Vector((0, 0))) / len(p.loop_indices)
+    ruv = rest.data.uv_layers.get('atlas') or rest.data.uv_layers.new(name='atlas')
+    for p in rest.data.polygons:
+        c = at[rest.data.materials[p.material_index].name]
+        for i in p.loop_indices:
+            ruv.data[i].uv = c
+    target = join([target, rest], name)
+    target.data.uv_layers.active = target.data.uv_layers['atlas']
+    target.data.uv_layers['atlas'].active_render = True
+    return target
+
+
+def _drop_swatches(ob):
+    a = ob.data.attributes.get('grp')
+    if a and any(d.value < 0 for d in a.data):
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        l = bm.faces.layers.int['grp']
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[l] < 0], context='FACES')
+        bm.to_mesh(ob.data)
+        bm.free()
+
+
 def _bake_target(obs, img):
     """Every material on the objects gets an active image node pointing at img."""
     for ob in obs:
@@ -1227,6 +1296,7 @@ def build_final_material(name, albedo_png, orm_png, tinted):
     gn.node_tree = grp
     nt.links.new(sep.outputs['Red'], gn.inputs['Occlusion'])
     m['pe_tinted'] = 1 if tinted else 0
+    m.use_backface_culling = True      # plates have an inner side of their own: nothing is seen from behind
     return m
 
 
@@ -1242,12 +1312,26 @@ class Baker:
         self.ao_dist, self.ao_mix, self.margin, self.tinted, self.ground = ao_dist, ao_mix, margin, tinted, ground
         self.ao_samples, self.lod_tex = ao_samples, lod_tex
         self.parts = []
+        self.panes = []
 
-    def add(self, *obs):
+    def add(self, *obs, grp=0):
+        """grp: number kept per face (attribute 'grp'), so finished models can be taken apart (doors, flaps, wheels)."""
         for o in obs:
             if o is not None:
+                if grp:
+                    set_group(o, grp)
                 self.parts.append(o)
         return obs[0] if len(obs) == 1 else obs
+
+    def glass(self, *obs, alpha=0.4, grp=0):
+        """See-through panes: not baked, exported as a second mesh `<name>_glass` (material 'glass'; uv.x = opacity)."""
+        for o in obs:
+            uv = o.data.uv_layers.get('atlas') or o.data.uv_layers.new(name='atlas')
+            for d in uv.data:
+                d.uv = (alpha, 0.5)
+            if grp:
+                set_group(o, grp)
+            self.panes.append(o)
 
     # -------------------------------------------------------------------------------------------
     def _bake_atlas(self, target, size, orm_size, sources=None, ao=True, extrusion=0.02, max_ray=0.08):
@@ -1292,7 +1376,9 @@ class Baker:
                 pass
             select_only([target], target)
             imgs['ao'] = _img(f'{target.name}_ao', orm_size)
+            pose_groups(target, self.pose)
             _bake([target], 'AO', imgs['ao'], samples=self.ao_samples, margin=self.margin)
+            pose_groups(target, {g: m.inverted() for g, m in self.pose.items()})
             if gp:
                 bpy.data.objects.remove(gp, do_unlink=True)
             for o in hidden:
@@ -1324,7 +1410,11 @@ class Baker:
         po = _save_png(orm, os.path.join(WORK, f'{self.name}{tag}_orm.png'), alpha=False)
         return pa, po
 
-    def finish(self, lod=None, keep=False):
+    def finish(self, lod=None, keep=False, variants=None, pose=None, without=()):
+        """variants(target, panes): called with the finished, textured mesh and its glass before the LOD is made, to export
+        other poses of the same model (they share its atlas). pose {group: matrix}: how those parts stand while the
+        ambient occlusion is baked (doors and flaps open). without: groups only the variants have."""
+        self.pose = pose or {}
         t0 = time.time()
         # 1. target = joined copy of all parts (authoring materials kept for baking from itself)
         target = join([dup(p) for p in self.parts], self.name)
@@ -1332,8 +1422,9 @@ class Baker:
         for p in self.parts:
             bpy.data.objects.remove(p, do_unlink=True)
         self.parts = []
-        _uv_unwrap(target, self.margin, self.tex)
+        target = _unwrap_solids(target, self.margin, self.tex)
         imgs = self._bake_atlas(target, self.tex, self.orm)
+        _drop_swatches(target)
         pa, po = self._compose(imgs, '', self.tex, self.orm)
         mat = build_final_material(self.name, pa, po, self.tinted)
         # keep an authoring copy for LOD baking (selected-to-active needs the finished look -> use final material)
@@ -1342,8 +1433,22 @@ class Baker:
         for p in target.data.polygons:
             p.material_index = 0
         _only_atlas_uv(target)
-        tris = tri_count(target)
-        _export(target, os.path.join(OUT, f'{self.name}.glb'), {os.path.basename(pa): (pa, True), os.path.basename(po): (po, False)})
+        panes = None
+        if self.panes:
+            panes = join(self.panes, self.name + '_glass')
+            gm = pbr('glass', '#1d262b', 0.05, var=0.0, rough_var=0.0)
+            set_material(panes, gm)
+            gm.use_backface_culling = True
+        full = target
+        if without:
+            a = target.data.attributes['grp'].data
+            target = take_groups(full, {d.value for d in a} - set(without), self.name + '_main')
+        tris = tri_count(target) + (tri_count(panes) if panes else 0)
+        _export([target] + ([panes] if panes else []), os.path.join(OUT, f'{self.name}.glb'))
+        if variants is not None:
+            variants(full, panes)
+        if full is not target:
+            bpy.data.objects.remove(full, do_unlink=True)
         log(f'{self.name}: {tris} tris, tex {self.tex}/{self.orm}, {time.time() - t0:.1f}s')
         result = {'tris': tris}
         if lod is not None:
@@ -1360,7 +1465,7 @@ class Baker:
             for p in lob.data.polygons:
                 p.material_index = 0
             _uv_unwrap(lob, 3, self.lod_tex)
-            limgs = self._bake_atlas(lob, self.lod_tex, self.lod_tex, sources=[target], ao=False,
+            limgs = self._bake_atlas(lob, self.lod_tex, self.lod_tex, sources=[target] + ([panes] if panes else []), ao=False,
                                      extrusion=0.06, max_ray=0.15)
             lpa, lpo = self._compose(limgs, '_lod', self.lod_tex, self.lod_tex, ao_mix=0.0)
             # LOD's ORM red channel: AO is already in the LOD0 albedo it was baked from -> 1.0
@@ -1369,14 +1474,63 @@ class Baker:
             lob.data.materials.append(lmat2)
             _only_atlas_uv(lob)
             ltris = tri_count(lob)
-            _export(lob, os.path.join(OUT, f'{self.name}_lod.glb'), {os.path.basename(lpa): (lpa, True), os.path.basename(lpo): (lpo, False)})
+            _export([lob], os.path.join(OUT, f'{self.name}_lod.glb'))
             log(f'{self.name}_lod: {ltris} tris')
             result['lod_tris'] = ltris
             if not keep:
                 bpy.data.objects.remove(lob, do_unlink=True)
         if not keep:
             bpy.data.objects.remove(target, do_unlink=True)
+            if panes:
+                bpy.data.objects.remove(panes, do_unlink=True)
         return result
+
+
+def set_group(ob, grp):
+    a = ob.data.attributes.get('grp') or ob.data.attributes.new('grp', 'INT', 'FACE')
+    for d in a.data:
+        d.value = grp
+    return ob
+
+
+def pose_groups(ob, pose):
+    """Move the vertices of whole groups (their faces share none with other groups)."""
+    a = ob.data.attributes.get('grp')
+    if not a or not pose:
+        return
+    for g, m in pose.items():
+        vs = {i for p in ob.data.polygons if a.data[p.index].value == g for i in p.vertices}
+        for i in vs:
+            ob.data.vertices[i].co = m @ ob.data.vertices[i].co
+    ob.data.update()
+
+
+def export_nodes(path, nodes):
+    """Geometry-only GLB (its textures come from another prop): nodes = [(object, pivot)], each with its origin there."""
+    for o, piv in nodes:
+        o.data.transform(Matrix.Translation(-Vector(piv)))
+        o.location = piv
+    select_only([o for o, _ in nodes], nodes[0][0])
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_materials='NONE', export_yup=True,
+                              export_animations=False, export_normals=True, export_texcoords=True)
+    pack(path)
+    log(os.path.basename(path), [(o.name, tri_count(o)) for o, _ in nodes], os.path.getsize(path) // 1024, 'KB')
+    for o, _ in nodes:
+        bpy.data.objects.remove(o, do_unlink=True)
+
+
+def take_groups(ob, groups, name):
+    """Copy of the faces of `ob` whose group is in `groups`."""
+    o = dup(ob, name)
+    o.data.name = name
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    l = bm.faces.layers.int.get('grp')
+    dead = [f for f in bm.faces if (f[l] if l else 0) not in groups]
+    bmesh.ops.delete(bm, geom=dead, context='FACES')
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
 
 
 def _only_atlas_uv(ob):
@@ -1469,9 +1623,9 @@ def _resize(a, size):
 
 
 # ------------------------------------------------------------------------------------------------ export
-def _export(ob, path, images):
-    """Export ob alone as GLB, then swap its PNG textures for WebP (EXT_texture_webp)."""
-    select_only([ob], ob)
+def _export(obs, path):
+    """Export the objects alone as GLB, then swap the PNG textures for WebP (EXT_texture_webp)."""
+    select_only(obs, obs[0])
     kw = dict(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
               export_texcoords=True, export_normals=True, export_materials='EXPORT', export_image_format='AUTO',
               export_cameras=False, export_lights=False, export_extras=False, export_animations=False,
@@ -1481,9 +1635,15 @@ def _export(ob, path, images):
     except TypeError:
         bpy.ops.export_scene.gltf(**kw)
     webpify(path)
+    if len(obs) > 1:       # vehicles with an interior: quantised, meshopt compressed geometry
+        pack(path)
 
 
-def webpify(path, q_color=88, q_data=92):
+def pack(path):
+    subprocess.run(['npx', '--yes', '@gltf-transform/cli@4.5.1', 'meshopt', path, path, '--level', 'medium'], check=True, stdout=subprocess.DEVNULL)
+
+
+def webpify(path, q_color=84, q_data=86):
     """Rewrite a GLB: PNG/JPEG images -> WebP via cwebp, EXT_texture_webp, keeps alpha (tint mask)."""
     with open(path, 'rb') as fh:
         data = fh.read()

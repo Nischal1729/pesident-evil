@@ -175,11 +175,13 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
   Pjkasinski3, Pooleside, psubhashish, qubodup, Ram Dayal Vaishnav, rambler52, Ramston, reinsamba, RICHERlandTV,
   Ronith Urs, sjturia, suonho, Taira Komori, Tdude9000, themfish, theuncertainman, Tiger_v15, tim.kahn, timlaroche,
   volivieri, xserra, ycbcr.
+- Music: excerpts, levelled, some looped; each with its page and why it was chosen in [`docs/AUDIO_CREDITS.md`](docs/AUDIO_CREDITS.md#music).
+  Scott Buckley ([scottbuckley.com.au](https://www.scottbuckley.com.au), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): "Nightfall", "I Walk With Ghosts", "Hour of the Witch", "Juggernaut", "In This Moment", "Race the Sun", "Snowfall".
+  Abhishek Chaudhary ([abhishekchaudhary.com](https://abhishekchaudhary.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): "Chal", "Aaj Se", "Tu", "Main Kabhi Bhi", "3AM // Hai Koi Nahin", "Beparvah", "Deewanapan Hai".
+  Kevin MacLeod ([incompetech.com](https://incompetech.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): "Echoes of Time v2", "Gathering Darkness", "Volatile Reaction", "Exit the Premises", "Stay the Course", "The Hive".
+  Josh Woodward ([freemusicarchive.org](https://freemusicarchive.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)): "Once Tomorrow".
+  Broke For Free ([freemusicarchive.org](https://freemusicarchive.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)): "Night Owl".
 <!-- /sound credits -->
-- Music (excerpts, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)):
-  Bombay Summer by Shane Ivers - https://www.silvermansound.com.
-  "Echoes of Time v2", "Stay the Course" Kevin MacLeod (incompetech.com).
-  'In This Moment', 'First Snow' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
 - Voices: every spoken line is synthetic speech, made on a local machine with
   [Maya 2 Native](https://huggingface.co/maya-research/maya2-native) (Apache-2.0) and the personas that ship with it. No
   real person's voice was cloned.
