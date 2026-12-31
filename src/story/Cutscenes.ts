@@ -150,7 +150,7 @@ export class Cutscenes {
   /** Have the props ready before the first scene. */
   async preload(): Promise<void> {
     this.mats = await sharedMaterials(this.d.assets);
-    for (const k of ['dress', 'room', 'obj'] as const) { const kit = await loadKit(this.d.assets, k); if (kit) this.kits.set(k, kit); }
+    for (const k of ['more', 'dress', 'room', 'obj'] as const) { const kit = await loadKit(this.d.assets, k); if (kit) this.kits.set(k, kit); }
   }
 
   get active(): boolean { return !!this.shot; }
@@ -261,7 +261,7 @@ export class Cutscenes {
   }
 
   private put(p: PropDef): THREE.Object3D | null {
-    const kit = this.kits.get(p.kit), it = kit?.items.get(p.item);
+    const more = this.kits.get('more'), kit = more?.items.has(p.item) ? more : this.kits.get(p.kit), it = kit?.items.get(p.item); // items made again: dressing/dress.ts
     if (!kit || !it || !this.mats) return null;
     const g = new THREE.Group();
     for (const q of it.parts) { const m = new THREE.Mesh(q.geo, q.kind === 'label' ? this.mats.label : kit.plain); m.castShadow = m.receiveShadow = true; g.add(m); }

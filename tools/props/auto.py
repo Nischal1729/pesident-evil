@@ -151,8 +151,8 @@ def livery(proj):
     b.rect(-0.375, 0.545, 0.375, 0.925, M('#0a3a25', 0.5), r=0.012)          # engine lid: shadow line and panel
     b.rect(-0.368, 0.552, 0.368, 0.918, green, r=0.010)
     b.rect(-0.368, BAND, 0.368, 0.918, yellow, r=0.008)
-    b.text(0.475, 0.885, 'NO: 4721', 0.026, black, font='arialb')
-    b.text(-0.44, 0.60, 'STOP', 0.030, M('#f2efe6', 0.4), font='arialblack')
+    b.text(0.470, 0.885, 'LPG AUTO', 0.026, black, font='arialb') # not its number: those differ from auto to auto (src/world/plates.ts)
+    b.text(-0.465, 0.568, 'STOP', 0.026, M('#f2efe6', 0.4), font='arialblack')
     views['B'] = b.save('auto_B', noise=0.010)
     t = proj.canvas('T', 120, bg=yellow)
     views['T'] = t.save('auto_T', noise=0.015)
@@ -406,7 +406,7 @@ def build_auto(lod=False):
         P.append(lib.box('meterface', (0.150, 0.004, 0.105), loc=V(-0.200, 0.455, 1.20), mat=lib.proj_material('auto_meter', mp, {'B': c.save('meter')}, uv_weight=4.0)))
         fl = Proj(-0.2, 0.0, 0.37, 0.54, 1.27, 1.33)
         c = fl.canvas('F', 900, bg=M('#b3171c', 0.4))
-        c.text(0.455, 1.30, 'FOR HIRE', 0.026, M('#f5f1e6', 0.4), font='arialb')
+        c.text(0.455, 1.30, 'FOR HIRE', 0.021, M('#f5f1e6', 0.4), font='arialb')
         P.append(lib.box('flag', (0.15, 0.006, 0.050), loc=V(-0.125, 0.455, 1.30), mat=lib.proj_material('auto_flag', fl, {'F': c.save('flag'), 'B': c.save('flag')}, uv_weight=4.0)))
         # a horn bulb and a garland: every one of them has something
         gold, leaf = lib.pbr('auto_gold', '#e08a0a', 0.8, var=0.2, var_scale=200), lib.pbr('auto_leaf', '#2f5a22', 0.8)
