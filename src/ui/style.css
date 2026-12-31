@@ -91,7 +91,7 @@ kbd { font: 600 0.8em var(--cond); padding: 1px 6px 2px; border-radius: 3px; bac
 .hud-points { font: 600 24px/1 var(--cond); color: var(--accent); margin-top: 6px; }
 .hud-points small { font: 500 13px var(--text); color: var(--dim); margin-left: 5px; }
 .hud-points b { font: inherit; color: var(--ink); margin-left: 16px; }
-.hud-popups { position: absolute; left: calc(50% + 62px); top: calc(50% - 60px); display: flex; flex-direction: column-reverse; gap: 1px; }
+.hud-popups { position: absolute; left: calc(50% + 62px); bottom: calc(50% - 16px); display: flex; flex-direction: column-reverse; gap: 1px; }
 .hud-popup { font: 600 17px/1.15 var(--cond); animation: pop 1.6s forwards; white-space: nowrap; }
 .hud-popup.good { color: var(--accent); }
 .hud-popup.bad { color: #ff9a8e; }
