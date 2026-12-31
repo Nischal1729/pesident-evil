@@ -395,9 +395,9 @@ export const BE_WING = 18.5;
 export const BE_SHELL = {
   s0: -40, s1: 44.5, sm0: -10.1, sm1: 31.8, dN: 35.9, dM: 47.7, dS: 50.5,
   fh: 3.8, band0: 33.25, band1: 35.0, corn0: 45.1, top: 46, par: 47.6,
-  tower: { s: 10.35, d0: -2.4, d1: 5.2, slot: 3.2, slotD: 3.6, y0: 11.0, head: 41.6, top: 54 },
-  /** Portico deck over the link road: underside, thickness, its north side (s) and its far edge (d). */
-  deck: { y: 10.8, t: 1.0, sN: -7.8, dE: -13.6 },
+  tower: { s: 10.35, d0: -2.4, d1: 5.2, slot: 3.2, slotD: 3.6, y0: 12.7, head: 41.6, top: 54 },
+  /** Portico deck over the link road: underside, edge thickness, its north and south sides (s) and its far edge (d). */
+  deck: { y: 12.5, t: 0.4, sN: -10.5, sS: 10.7, dE: -15.1 },
   /** The entrance wall stands this far behind the facade line, between the tower's sides. */
   entryD: 1.3,
 };
