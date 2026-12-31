@@ -16,7 +16,7 @@ import { SURF_PARS, surfUniforms } from './common';
  */
 export interface DetailOpts { key: string; kind: 'render' | 'chips' | 'wood'; roughness: number; normalScale?: number; roughVar?: number; dirt: number; grain?: number; env?: number; /** render only: 0..1, how much whites are dulled outdoors (1 = dusty old paint) */ dull?: number;
   /** render only: cladding joints (stone panels); flaked paint and hairline cracks over grey plaster. */
-  joints?: number; chips?: number }
+  joints?: number; chips?: number; /** faces between two ground levels: how far in front of the face (m) its ground height is read */ step?: number }
 
 const PARS = /* glsl */ `
 varying float vKT; varying vec3 vKW; varying vec2 vKUv;
@@ -37,6 +37,9 @@ const MAIN = /* glsl */ `
   vec2 sUv = (P.xz - uSfSiteB.xy) * uSfSiteB.zw;
   vec4 pl = texture2D(uSfPlace, sUv);
   if (sUv.x < 0.0 || sUv.y < 0.0 || sUv.x > 1.0 || sUv.y > 1.0) pl = vec4(0.0);
+  #ifdef KIT_STEP
+  pl.g = texture2D(uSfPlace, sUv + kN.xz * KIT_STEP * uSfSiteB.zw).g; // a wall between two levels: the ground in front of it
+  #endif
   float yg = P.y - pl.g * 3.4, outd = 1.0 - pl.a * 0.85;
   vec4 n1 = texture2D(uSfNoise, P.xz / 13.0 + P.y * 0.043), n2 = texture2D(uSfNoise, mix(vec2(along, P.y), P.zx, step(0.5, hz)) / 3.7);
   float K = uKit.y;
@@ -128,7 +131,7 @@ let wallSet: PBRSet | null = null;
 export function setDetailRender(s: PBRSet | null): void { wallSet = s; }
 /** Weathered painted render for wall geometry built outside a WorldKit (GeoBuffers with vertex colours). */
 export function renderWallMaterial(): THREE.MeshStandardMaterial {
-  return wallSet ? detailMaterial(wallSet, { key: 'plaster', kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.9, chips: 1 }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  return wallSet ? detailMaterial(wallSet, { key: 'plaster', kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.9, chips: 1, step: 2.2 }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
 }
 export function detailMaterial(set: PBRSet, o: DetailOpts): THREE.MeshStandardMaterial {
   const useMap = o.kind === 'render' && !!set.map;
@@ -152,12 +155,12 @@ export function detailMaterial(set: PBRSet, o: DetailOpts): THREE.MeshStandardMa
 #endif
   vKW = (modelMatrix * kw).xyz; }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define KIT_KIND ${kind}\n#define KIT_DETAIL ${detail}\n${PARS}`)
+      .replace('#include <common>', `#include <common>\n#define KIT_KIND ${kind}\n#define KIT_DETAIL ${detail}\n${o.step ? `#define KIT_STEP ${o.step.toFixed(2)}\n` : ''}${PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${MAIN}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * kRough, 0.04, 1.0);');
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => `kit2_${kind}_${detail}_${useMap ? 1 : 0}`;
+  m.customProgramCacheKey = () => `kit2_${kind}_${detail}_${useMap ? 1 : 0}_${o.step ?? 0}`;
   return m;
 }
 
@@ -229,7 +232,7 @@ if (kCoat > 0.5) diffuseColor.rgb -= 1.0;
   vec2 gt = vec2(dFdx(vKW.x), dFdx(vKW.z)); vec2 gq = vec2(dFdy(vKW.x), dFdy(vKW.z)); gt = dot(gt, gt) > dot(gq, gq) ? gt : gq; gt = abs(gt.x) > abs(gt.y) ? gt * sign(gt.x) : gt * sign(gt.y);
   vec2 gw = vec2(dot(vKW.xz, normalize(gt + vec2(1e-6))), vKW.y); // along the pane, whichever way it faces
   float dr = texture2D(uSfWall, gw / vec2(1.7, 2.6)).b, dn = texture2D(uSfNoise, gw / 3.1).g;
-  kDust = clamp(smoothstep(0.3, 1.0, dr) * 0.16 + smoothstep(0.9, 0.0, vKW.y - gp.g * 3.4) * 0.25 * dn + dn * 0.05, 0.0, 0.5);
+  kDust = clamp(smoothstep(0.3, 1.0, dr) * 0.045 + smoothstep(0.9, 0.0, vKW.y - gp.g * 3.4) * 0.25 * dn + dn * 0.05, 0.0, 0.5);
   diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.28, 1.0, kCoat), vec3(0.3, 0.27, 0.22), kDust * mix(0.7, 0.35, kCoat)); }`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.82, kCoat);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor += kDust * 0.5;')

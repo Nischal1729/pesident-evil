@@ -45,7 +45,7 @@ import { Menu, type BoardRow, type MenuScreen } from '../ui/Menu';
 
 type GameState = 'loading' | 'menu' | 'playing' | 'paused' | 'gameover';
 
-export interface StartOptions { mode: 'endless' | 'campaign'; difficulty?: Difficulty; chapter?: number; save?: Checkpoint }
+export interface StartOptions { mode: 'endless' | 'campaign'; difficulty?: Difficulty; chapter?: number; save?: Checkpoint; /** deaths in a row at the same checkpoint: they hit a little less hard */ mercy?: number }
 
 // Optional modules produced by parallel work streams (loaded if present)
 const fxModules = import.meta.glob('../render/Fx.ts');
@@ -387,7 +387,7 @@ export class Game {
   private async startGame(o: StartOptions = { mode: 'endless' }): Promise<void> {
     this.lastStart = o;
     const diff = DIFFICULTIES[o.difficulty ?? 'core'];
-    const world = this.prepareWorld('solo', diff.count, o.mode, diff.danger);
+    const world = this.prepareWorld('solo', diff.count, o.mode, diff.danger * (1 - 0.1 * Math.min(3, o.mercy ?? 0)));
     world.addPlayer(this.profile.name, this.profile.look);
     SQUAD.forEach((m, i) => world.addNpc(m.name, m.voice, m.look, m.weapon, i, m.acc));
     this.menu.coopRole = null;
@@ -410,10 +410,13 @@ export class Game {
   }
 
   /** "Try again" goes back to the last checkpoint of the same campaign, or a fresh endless night. */
+  private failedAt = '';
   private retryOptions(): StartOptions {
     if (this.lastStart.mode === 'endless') return this.lastStart;
-    const s = loadCampaign();
-    return { mode: 'campaign', difficulty: this.lastStart.difficulty, save: s.checkpoint ?? undefined };
+    const s = loadCampaign(), at = JSON.stringify([s.checkpoint?.chapter, s.checkpoint?.flags]);
+    const mercy = this.world?.state === 'gameover' ? (at === this.failedAt ? (this.lastStart.mercy ?? 0) + 1 : 1) : 0;
+    this.failedAt = at;
+    return { mode: 'campaign', difficulty: this.lastStart.difficulty, save: s.checkpoint ?? undefined, mercy };
   }
 
   private closeNote(): void { this.hud.closeNote(); }
@@ -493,7 +496,7 @@ export class Game {
     if (!host || host.role !== 'host' || !host.code) return;
     const n = 1 + host.members.size;
     const d = coopDifficulty(n);
-    const world = this.prepareWorld('host', d.count * diff.count, o.mode, diff.danger);
+    const world = this.prepareWorld('host', d.count * diff.count, o.mode, diff.danger * (1 - 0.1 * Math.min(3, o.mercy ?? 0)));
     world.opts.hpDifficulty = d.hp;
     const entry = (s: Survivor, peer?: string): StartSurvivor => ({ id: s.id, kind: s.kind === 'npc' ? 'npc' : 'player', name: s.name, look: s.look, voice: s.voice, peer });
     const list: StartSurvivor[] = [entry(world.addPlayer(this.profile.name, this.profile.look), 'host')];

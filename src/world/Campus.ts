@@ -22,7 +22,7 @@ import { buildGroundCover } from './surfaces/scatter';
 import { bakeSiteMap } from './surfaces/site';
 import { liftY } from './terrain';
 import { drawSigns, type SignUVs } from './signs';
-import { TreeSystem, type TreeSpecies } from './trees';
+import { CROWN, TreeSystem, type TreeSpecies } from './trees';
 import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
 import { buildBackGate } from './backGate';
@@ -118,7 +118,7 @@ export class CampusBuilder {
     let t = performance.now();
     const lap = (k: string) => { const n = performance.now(); this.timings[k] = Math.round(n - t); t = n; };
     this.kit = new WorldKit(this.group, this.collision, this.tex);
-    this.kit.addTree = (sp, x, z, s, collide = true, tint) => this.addTree(sp, x, z, s, collide, tint);
+    this.kit.addTree = (sp, x, z, s, collide = true, tint) => this.addTree(sp, x, z, s, collide, tint, true);
     const bSigns = BUILDINGS.filter((b) => b.sign).map((b) => ({ id: b.id, text: b.sign!.text, sub: b.sign!.sub, color: b.sign!.color ?? '#1f2b45' }));
     this.signs = drawSigns(this.kit.atlas, bSigns);
     lap('signs');
@@ -563,9 +563,9 @@ export class CampusBuilder {
    * Tree: collision is always added (identical sim / nav at every quality level); only the visual instance is
    * thinned by `quality.treeDensity` (deterministic).
    */
-  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true, tint?: THREE.Color): void { // collision and thinning follow `sp`
+  private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true, tint?: THREE.Color, planted = false): void { // collision and thinning follow `sp`
     if (this.crownInBe(x, z, scale)) return;
-    scale = this.fitCrown(sp, x, z, scale); if (!scale) return;
+    scale = this.fitCrown(sp, x, z, scale, planted); if (!scale) return;
     if (collide) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree');
     const keep = sp === 'palm' || sp === 'cloud' || sp === 'frangipani' || sp === 'sapling' || sp === 'maroon' || sp === 'ficus';
     if (!keep && hash2(x * 3.1, z * 2.7) > this.quality.treeDensity) return; // visual thinning only
@@ -575,16 +575,16 @@ export class CampusBuilder {
     this.trees.add(look, x, z, look === 'champa' ? scale * 1.1 : scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z), tint);
   }
 
-  /** Scale at which a broad crown just touches the walls next to it (0: no room for the tree). The MRD corner plants to measure. */
-  private fitCrown(sp: TreeSpecies, x: number, z: number, scale: number): number {
-    const R = sp === 'rain' ? 9.0 : sp === 'gulmohar' ? 6.9 : sp === 'ficus' ? 6.7 : sp === 'copperpod' || sp === 'neem' ? 4.4 : 0; if (!R) return scale;
-    let d = 1e9;
+  /** A crown grows no more than 0.9 m into a building: smaller beside a wall, and none where less than half would be left (0). */
+  private fitCrown(sp: TreeSpecies, x: number, z: number, scale: number, planted: boolean): number {
+    let d = Infinity;
     for (const b of BUILDINGS) {
-      if ((b.top ?? 9) < 4 || b.id.startsWith('mrd')) continue;
-      let e = 1e9; for (let i = 0; i < b.poly.length; i++) { const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length]; e = Math.min(e, distToSegment(x, z, p[0], p[1], q[0], q[1])); if (e < 0.5) break; }
-      if (e < R * scale && pointInPoly(x, z, b.poly)) return 0; d = Math.min(d, e);
+      if ((b.top ?? b.floors * (b.floorH ?? 3.2)) < 4) continue;
+      const P = b.poly, e = Math.min(...P.map((p, i) => { const q = P[(i + 1) % P.length]; return distToSegment(x, z, p[0], p[1], q[0], q[1]); }));
+      d = Math.min(d, pointInPoly(x, z, P) ? -e : e);
     }
-    const s = (d + 0.7) / R; return s >= scale ? scale : s < Math.min(0.34, scale * 0.5) ? 0 : s;
+    const fit = (d + 0.9) / (CROWN[sp][0] * 1.05);
+    return fit >= scale ? scale : fit >= scale * 0.5 ? fit : planted && d > 0 ? scale * 0.5 : 0;
   }
 
   /** BE is the one block with rooms behind its outer walls on every floor: no crown may reach through them. */
@@ -662,6 +662,13 @@ export class CampusBuilder {
     return true;
   }
 
+  /** Scale of an automatically placed tree, small enough that its crown (4.6 m at scale 1) does not grow into a building beside it. */
+  private roomFor(x: number, z: number, scale: number): number {
+    let d = 9;
+    for (const b of BUILDINGS) { if ((b.top ?? b.floors * (b.floorH ?? 3.6)) < 4 || (b.base ?? 0) > 6 || pointInPoly(x, z, b.poly)) continue; b.poly.forEach((p, i) => { const q = b.poly[(i + 1) % b.poly.length]; d = Math.min(d, distToSegment(x, z, p[0], p[1], q[0], q[1])); }); }
+    return Math.min(scale, Math.max(0.45, (d + 0.5) / 4.6));
+  }
+
   /** A deck, bridge or roof hangs between 2.5 and 9 m over (x, z) or within r of it. */
   private underDeck(x: number, z: number, r: number): boolean {
     return this.collision.prisms.some((P) => {
@@ -675,7 +682,7 @@ export class CampusBuilder {
     const r = rng(4242);
     // avenue and edge trees also stay clear of decks and bridges overhead: their crowns came up through the porch floor
     const under = (x: number, z: number, r: number) => this.underDeck(x, z, r);
-    const tryTree = (sp: TreeSpecies, x: number, z: number, s: number, clear = 1.4) => { if (this.clearForTree(x, z, clear) && !under(x, z, 4.2 * s)) this.addTree(sp, x, z, s); };
+    const tryTree = (sp: TreeSpecies, x: number, z: number, s: number, clear = 1.4) => { if (this.clearForTree(x, z, clear) && !under(x, z, 4.2 * s)) this.addTree(sp, x, z, this.roomFor(x, z, s)); };
     const cluster = (cx: number, cz: number, rad: number, n: number, pick: () => TreeSpecies, s0: number, s1: number, minD: number, seed: number) => {
       const poly: V2[] = [];
       for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; poly.push([cx + Math.cos(a) * rad, cz + Math.sin(a) * rad]); }
@@ -735,11 +742,11 @@ export class CampusBuilder {
     for (const w of WALLS.filter((w) => w.kind === 'stone')) {
       for (const s of samplePolyline(w.pts, 10, -2.4, 3)) {
         if (!pointInPoly(s.p[0], s.p[1], CAMPUS_GROUND) || !this.clearForTree(s.p[0], s.p[1], 1.2)) continue;
-        this.addTree(r() < 0.6 ? 'copperpod' : 'rain', s.p[0], s.p[1], 0.7 + r() * 0.3);
+        this.addTree(r() < 0.6 ? 'copperpod' : 'rain', s.p[0], s.p[1], this.roomFor(s.p[0], s.p[1], 0.7 + r() * 0.3));
       }
       for (const s of samplePolyline(w.pts, 11, 3.5, 5)) {
         if (pointInPoly(s.p[0], s.p[1], CAMPUS_GROUND) || !this.clearForTree(s.p[0], s.p[1], 1.2)) continue;
-        this.addTree(r() < 0.5 ? 'rain' : 'gulmohar', s.p[0], s.p[1], 0.8 + r() * 0.3);
+        this.addTree(r() < 0.5 ? 'rain' : 'gulmohar', s.p[0], s.p[1], this.roomFor(s.p[0], s.p[1], 0.8 + r() * 0.3));
       }
     }
     // avenue trees along the service / loop roads

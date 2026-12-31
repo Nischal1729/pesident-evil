@@ -60,6 +60,7 @@ export const SCRIPT: Record<string, Line> = {
   c1_shut: { who: 'meera', text: 'Okay. ... Okay. It was your gate, so it was your call. I turned the camera away.' },
   c1_repair: { who: 'meera', text: "That was the eight o'clock crowd. The eight-thirty crowd is always worse. Fix the gate while you can." },
   c1_cans: { who: 'meera', text: "There's a crate of free cans by the stall, next to the gate. They can't walk past one. Neither could anybody else this morning." },
+  c1_roof: { who: 'manjunath', text: "They're on my guard room! Twenty years, and nobody ever got in that way!" },
   c1_brute: { who: 'meera', text: "Something very big is coming, and it's not slowing down to show a card." },
   c1_fall: { who: 'manjunath', text: 'Leave it! Leave the gate! G J B lobby, go, go!' },
   c1_run: { who: 'meera', text: "Golden Jubilee Block, east door. I'm opening it for you. Run!" },

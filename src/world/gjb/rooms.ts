@@ -83,7 +83,7 @@ export function wall(kit: WorldKit, a: V2, b: V2, o: WallOpts): void {
   const ux = dx / len, uz = dz / len, nx = -uz, nz = ux;
   const P = (s: number): V2 => [a[0] + ux * s, a[1] + uz * s];
   const t = o.thick ?? WALL_T;
-  const key = o.key ?? 'plaster';
+  const key = o.key ?? 'white'; // clean paint: the render of 'plaster' peels
   const c = o.color ?? C.wall;
   const colTop = o.colTop ?? o.top;
   const tag = o.tag ?? 'wall';
@@ -104,7 +104,7 @@ export function wall(kit: WorldKit, a: V2, b: V2, o: WallOpts): void {
     if (s1 - s0 < 0.02) return;
     for (const [dc, sgn] of [[o.dadoL, 1], [o.dadoR, -1]] as [THREE.Color | null | undefined, number][]) {
       if (!dc) continue;
-      kit.segBox('plaster', P(s0), P(s1), o.y0, o.y0 + dadoH, 0.03, dc, sgn * (t / 2 + 0.015));
+      kit.segBox(dc === C.dadoOak ? 'wood' : 'white', P(s0), P(s1), o.y0, o.y0 + dadoH, 0.03, dc, sgn * (t / 2 + 0.015));
     }
   };
   for (const [r0, r1] of runs) {
@@ -173,7 +173,7 @@ export function doorFrame(g: GroupKit, a: V2, b: V2, y0: number, h: number, t: n
  */
 export function ceiling(kit: WorldKit, poly: V2[], y: number, c = C.ceiling, g?: GroupKit): void {
   const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cz = poly.reduce((s, p) => s + p[1], 0) / poly.length;
-  kit.buf('plaster', cx, cz).flatPoly(poly, y, g ? col('#9a9a97') : c, 2, true);
+  kit.buf('white', cx, cz).flatPoly(poly, y, g ? col('#9a9a97') : c, 2, true);
   if (g) g.ceil.flatPoly(poly, y - 0.01, c, 2, true);
 }
 
@@ -217,7 +217,7 @@ export function noticeBoard(g: GroupKit, x: number, y: number, z: number, w: num
   const alongX = Math.abs(nz) > 0.5;
   const sx = (a: number, b: number) => (alongX ? a : b), sz = (a: number, b: number) => (alongX ? b : a);
   g.box('wood', x, y, z, sx(w + 0.08, 0.04), h + 0.08, sz(w + 0.08, 0.04), 0, C.oakDark);
-  g.box('plaster', x + nx * 0.02, y, z + nz * 0.02, sx(w, 0.03), h, sz(w, 0.03), 0, C.cork);
+  g.box('paint', x + nx * 0.02, y, z + nz * 0.02, sx(w, 0.03), h, sz(w, 0.03), 0, C.cork);
   const papers = [col('#f5f3ea'), col('#f2e27a'), col('#f4b8c8'), col('#a9cce8'), col('#f5f3ea'), col('#c9e6a6')];
   let r = seed * 9301 + 49297;
   const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
@@ -225,7 +225,7 @@ export function noticeBoard(g: GroupKit, x: number, y: number, z: number, w: num
   for (let k = 0; k < n; k++) {
     const u = (rnd() - 0.5) * (w - 0.35), v = (rnd() - 0.5) * (h - 0.4);
     const pw = 0.21 + rnd() * 0.1, ph = 0.28 + rnd() * 0.08;
-    g.box('plaster', x + (alongX ? u : 0) + nx * 0.04, y + v, z + (alongX ? 0 : u) + nz * 0.04, sx(pw, 0.01), ph, sz(pw, 0.01), 0, papers[k % papers.length]);
+    g.box('white', x + (alongX ? u : 0) + nx * 0.04, y + v, z + (alongX ? 0 : u) + nz * 0.04, sx(pw, 0.01), ph, sz(pw, 0.01), 0, papers[k % papers.length]);
   }
 }
 
@@ -261,8 +261,8 @@ export function frame(x0: number, z0: number, x1: number, z1: number, front: Sid
 function boards(g: GroupKit, F: Frame, y0: number, v = 0.13): void {
   const cu = F.W / 2;
   F.box(g, 'wood', cu, y0 + 1.55, v, Math.min(F.W - 1, 7.4), 1.7, 0.04, C.oak);
-  F.box(g, 'plaster', cu - 1.4, y0 + 1.55, v + 0.03, 3.6, 1.2, 0.03, C.chalk);
-  F.box(g, 'plaster', cu + 1.95, y0 + 1.55, v + 0.03, 2.2, 1.2, 0.03, C.white);
+  F.box(g, 'paint', cu - 1.4, y0 + 1.55, v + 0.03, 3.6, 1.2, 0.03, C.chalk);
+  F.box(g, 'white', cu + 1.95, y0 + 1.55, v + 0.03, 2.2, 1.2, 0.03, C.white);
   F.box(g, 'metal', cu, y0 + 0.9, v + 0.07, Math.min(F.W - 1.2, 6.2), 0.04, 0.1, C.steelLight);
 }
 
@@ -317,7 +317,7 @@ export function classroom(kit: WorldKit, g: GroupKit, r: [number, number, number
 /** Computer lab: benches with monitors along the side walls + two back-to-back islands, grey task chairs. */
 export function computerLab(kit: WorldKit, g: GroupKit, r: [number, number, number, number], front: Side, y0: number, ceil: number): void {
   const F = frame(r[0], r[1], r[2], r[3], front);
-  F.box(g, 'plaster', F.W / 2, y0 + 1.7, 0.13, Math.min(F.W - 2, 3.2), 1.8, 0.03, C.white); // projector screen
+  F.box(g, 'white', F.W / 2, y0 + 1.7, 0.13, Math.min(F.W - 2, 3.2), 1.8, 0.03, C.white); // projector screen
   const bench = (u0: number, u1: number, v0: number, v1: number, alongU: boolean, faceSign: number) => {
     const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
     F.box(g, 'wood', cu, y0 + 0.74, cv, u1 - u0, 0.04, v1 - v0, col('#d9d4c8'));
@@ -353,7 +353,7 @@ export function facultyRoom(kit: WorldKit, g: GroupKit, r: [number, number, numb
   const cub = (u: number, v: number, face: number) => {
     F.box(g, 'wood', u, y0 + 0.74, v, 1.3, 0.04, 0.7, col('#b99a74'));
     F.box(g, 'metal', u - face * 0.3, y0 + 0.36, v, 0.5, 0.72, 0.62, C.steelLight);
-    F.box(g, 'plaster', u + face * 0.66, y0 + 0.62, v, 0.04, 1.24, 0.72, col('#7d8a93'));
+    F.box(g, 'paint', u + face * 0.66, y0 + 0.62, v, 0.04, 1.24, 0.72, col('#7d8a93'));
     F.box(g, 'dark', u - face * 0.35, y0 + 0.91, v, 0.04, 0.3, 0.5, C.screen); // stands on the desk top (0.76)
     { const p = F.P(u + face * 0.95, v), q = F.P(u, v); chairAt('chair', p[0], y0, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), 0.7); }
   };
@@ -366,14 +366,25 @@ export function facultyRoom(kit: WorldKit, g: GroupKit, r: [number, number, numb
     addSolid(kit, F.rect(0.1, v - 0.37, 1.25, v + 0.37), 0.76, y0, 'desk');
     addSolid(kit, F.rect(F.W - 1.25, v - 0.37, F.W - 0.1, v + 0.37), 0.76, y0, 'desk');
   }
-  // almirahs along the back wall
-  const nA = Math.max(1, Math.floor((F.W - 2.6) / 1.05));
+  // almirahs along the back wall; in a wide shallow room only four at one end, and desks facing the wall along the rest of it
+  const wide = F.W > 8, a0 = wide ? F.W - 1.3 - 4 * 1.0 : 1.3, nA = wide ? 4 : Math.max(1, Math.floor((F.W - 2.6) / 1.05));
   for (let k = 0; k < nA; k++) {
-    const u = 1.3 + (k + 0.5) * ((F.W - 2.6) / nA);
+    const u = a0 + (k + 0.5) * ((F.W - 1.3 - a0) / nA);
     F.box(g, 'metal', u, y0 + 0.98, F.D - 0.3, 0.95, 1.96, 0.46, col('#9aa0a4'));
     F.box(g, 'metal', u, y0 + 1.0, F.D - 0.535, 0.02, 1.8, 0.01, C.steel);
   }
-  addSolid(kit, F.rect(1.3, F.D - 0.56, F.W - 1.3, F.D - 0.05), 2.0, y0, 'wall', 'metal');
+  addSolid(kit, F.rect(a0, F.D - 0.56, F.W - 1.3, F.D - 0.05), 2.0, y0, 'wall', 'metal');
+  if (wide) for (let u = 2.3, k = 0; u < a0 - 0.8; u += 1.75, k++) {
+    const v = F.D - 0.45, paper = [C.white, col('#efe3a9'), col('#cfdcea')][k % 3];
+    F.box(g, 'wood', u, y0 + 0.74, v, 1.45, 0.04, 0.72, col('#b99a74'));
+    F.box(g, 'metal', u + 0.5, y0 + 0.36, v + 0.02, 0.4, 0.72, 0.6, C.steelLight);
+    for (const e of [-0.86, ...(u + 1.75 >= a0 - 0.8 ? [0.86] : [])]) F.box(g, 'paint', u + e, y0 + 0.66, v, 0.04, 1.32, 0.8, col('#7d8a93'));
+    F.box(g, 'dark', u, y0 + 1.02, v + 0.16, 0.54, 0.32, 0.03, C.screen); F.box(g, 'dark', u, y0 + 0.81, v + 0.18, 0.05, 0.12, 0.04, C.screen); F.box(g, 'dark', u, y0 + 0.768, v + 0.16, 0.2, 0.015, 0.16, C.screen);
+    F.box(g, 'dark', u, y0 + 0.77, v - 0.14, 0.44, 0.02, 0.14, C.screen);
+    F.box(g, 'white', u - 0.5 + (k % 2) * 0.08, y0 + 0.76 + 0.03 * (1 + (k % 3)), v + 0.05, 0.22, 0.06 * (1 + (k % 3)), 0.3, paper);
+    if (k % 4 !== 2) { const p = F.P(u + ((k * 7) % 3) * 0.12 - 0.1, v - 0.78), q = F.P(u, v); chairAt('chair', p[0], y0, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]) + ((k * 5) % 4) * 0.2 - 0.3, 0.7); }
+    addSolid(kit, F.rect(u - 0.73, v - 0.37, u + 0.73, v + 0.4), 0.76, y0, 'desk');
+  }
   // meeting table in the middle
   if (F.W > 4.5) {
     const tw = Math.min(2.4, F.W - 4.2);

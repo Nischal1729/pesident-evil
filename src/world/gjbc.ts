@@ -1,22 +1,22 @@
 import * as THREE from 'three';
-import { addLedgesAt } from './buildings';
-import { hash2, normalizeWinding } from './geom';
+import { addLedgesAt, GeoBuffer } from './buildings';
 import { buildEastFace } from './gjb/eastface';
 import { buildGround } from './gjb/ground';
 import { buildAssessment } from './gjb/assessment';
 import { buildLibrary, graniteRoadWall } from './gjb/library';
 import { buildGjbInteriors } from './gjb/interiors';
 import { porchWalls, roadDeck } from './gjb/roaddeck';
+import { roadWall } from './gjb/roadwall';
+import { plazaBridge, plazaCeiling, plazaLamps } from './gjb/plazahall';
 import { buildParking } from './gjb/parking';
 import { raisedPlanter, segPoly } from './gjb/util';
 import { col, type WorldKit } from './kit';
-import { hedgeBox, heliconiaRow, sapling } from './landscape';
+import { heliconiaRow } from './landscape';
 import {
-  BUILDINGS, COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_ARCADE_TOP, GJB_EAST, GJB_G, GJB_GALLERY, GJB_L1, GJB_L1_FLOORS, gjbcEastX, pesRdZ,
+  BUILDINGS, COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_ARCADE_TOP, GJB_EAST, GJB_G, GJB_GALLERY, GJB_L1, GJB_L1_FLOORS, pesRdZ,
   plazaParapetZ, QUAD, type V2,
 } from './layout';
 import type { SignUVs } from './signs';
-import { worldUniforms } from './materials';
 
 /**
  * Golden Jubilee Block (GJBC) detail. Level structure (reference/GJB_NOTES.md §1): PES University Rd, the drive-through,
@@ -27,16 +27,14 @@ import { worldUniforms } from './materials';
  */
 const WHITE_GRANITE = col('#d9d9d5');
 const DARK_GRANITE = col('#3a3c3e');
-const CREAM = col('#ede7da');
-const YELLOW_WOOD = col('#c8964a'), SEAM = col('#4a3418');
-const SLATE = col('#6e7f8e');
+const YELLOW_WOOD = col('#dbb457'), SEAM = col('#4a3418');
 const CHARCOAL = col('#44484e');
 const PLANTER_GREY = col('#41454a');
 const BAND = col('#3e4143');
 const L1 = GJB_L1;
 
 export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
-  podium(kit);
+  podium(kit, signs);
   quad(kit, signs);
   coveredPlaza(kit, signs);
   roadDeck(kit);
@@ -45,8 +43,8 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
   buildEastFace(kit, signs);
   fascia(kit);
   buildLibrary(kit, signs);
-  buildGjbInteriors(kit);
-  buildAssessment(kit, signs);
+  GeoBuffer.indoors(() => buildGjbInteriors(kit, signs));
+  GeoBuffer.indoors(() => buildAssessment(kit, signs));
   buildParking(kit);
 }
 
@@ -55,8 +53,8 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
  * The podium under everything on L1: its solids and the enterable ground-floor wing (gjb/ground.ts), the L1 granite
  * floors, and every face of it that shows at ground level.
  */
-function podium(kit: WorldKit): void {
-  buildGround(kit);
+function podium(kit: WorldKit, signs: SignUVs): void {
+  GeoBuffer.indoors(() => buildGround(kit, signs));
   for (const f of GJB_L1_FLOORS) {
     const c = f.poly.reduce((s, p) => [s[0] + p[0] / f.poly.length, s[1] + p[1] / f.poly.length], [0, 0]);
     kit.buf('polished', c[0], c[1]).flatPoly(f.poly, L1 + 0.045, col('#aeafab'), 2);
@@ -65,8 +63,8 @@ function podium(kit: WorldKit): void {
   // north face along PES Univ Rd (under the covered plaza's L1 edge): granite with a strip of glass over it and piers
   // (gjb/library.ts). The glass door at corridor B leads into the wing.
   groundFace(kit, [[20, nf(20)], [38, nf(38)], [55, nf(55)]], 'north', [B[0], B[2]]);
-  // under the NE porch, where the podium meets the east wing across the drive-through: the same wall up to the deck
-  groundFace(kit, [[55, nf(55)], [59, driveFootpathZ(59)], [78.2, driveFootpathZ(78.2)]], 'porch');
+  // under the NE porch the podium meets the east wing across the drive-through (gjb/roadwall.ts)
+  roadWall(kit, signs);
   // the short west face where the plaza stands out in front of the library block
   groundFace(kit, [[20, -106.6], [20, nf(20)]], 'stub');
   // south face of the L1 inner court, towards Pie R Cube: glazed ground floor + glass balustrade on L1
@@ -75,16 +73,15 @@ function podium(kit: WorldKit): void {
 
 /**
  * Ground-floor face of the podium along a polyline (the podium on the left-hand side of a→b), plus the L1 edge on top.
- * 'north' (road side, optional door x-range), 'porch' (under the NE porch deck: wall only, up to the deck soffit),
+ * 'north' (road side, optional door x-range),
  * 'stub' (granite wall + a plain parapet on L1), 'south' (glazed, glass balustrade on L1).
  */
-function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' | 'south', door?: [number, number]): void {
+function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'stub' | 'south', door?: [number, number]): void {
   const wall = col('#ebe7de');
   const lerp = (a: V2, b: V2, f: number): V2 => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
-  const wallTop = kind === 'porch' ? DRIVE_THROUGH.clear : L1 - 0.65;
+  const wallTop = L1 - 0.65;
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1], b = line[i];
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     // wall runs, split round the door if it falls in this segment
     const runs: [V2, V2][] = [];
     let dA: V2 | null = null, dB: V2 | null = null;
@@ -97,23 +94,12 @@ function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' 
       const rl = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (kind === 'north' || kind === 'stub') { graniteRoadWall(kit, q, p, L1 - 0.65, kind === 'stub'); continue; }
       kit.segBox('polished', p, q, 0, 0.6, 0.36, col('#2f3133'), 0.15, 0, 0.5);
-      kit.segBox('plaster', p, q, 0.6, wallTop, 0.3, wall, kind === 'south' ? 0.3 : 0.15, 0, 0.5);
-      if (kind === 'south') {
-        kit.segBox('glass', p, q, 0.6, L1 - 1.3, 0.06, col('#33414c'), 0.12);
-        const n = Math.floor(rl / 2);
-        for (let k = 0; k <= n; k++) {
-          const c = lerp(p, q, k / n);
-          kit.box('polished', c[0], (L1 - 0.65) / 2, c[1] - 0.25, 0.7, L1 - 0.65, 0.7, 0, col('#b9b7b1'), 0.5);
-        }
-        continue;
-      }
-      // dark slot windows with mullions, fire cabinets; AC louvre grilles on the long road runs
-      kit.segBox('glass', p, q, 1.0, 2.3, 0.06, col('#2c3740'), -0.02);
-      const n = Math.floor(rl / 1.5);
-      for (let k = 1; k < n; k++) {
+      kit.segBox('plaster', p, q, 0.6, wallTop, 0.3, wall, 0.3, 0, 0.5);
+      kit.segBox('glass', p, q, 0.6, L1 - 1.3, 0.06, col('#33414c'), 0.12);
+      const n = Math.floor(rl / 2);
+      for (let k = 0; k <= n; k++) {
         const c = lerp(p, q, k / n);
-        kit.segBox('metal', [c[0] - 0.04, c[1]], [c[0] + 0.04, c[1]], 1.0, 2.3, 0.1, col('#2b2f33'), -0.03);
-        if (k % 6 === 3) kit.box('stone', c[0], 1.0, c[1] + 0.05, 0.55, 0.9, 0.12, 0, col('#c1261c'));
+        kit.box('polished', c[0], (L1 - 0.65) / 2, c[1] - 0.25, 0.7, L1 - 0.65, 0.7, 0, col('#b9b7b1'), 0.5);
       }
     }
     if (dA && dB) {
@@ -121,10 +107,10 @@ function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' 
       kit.segBox('flamed', dA, dB, 2.6, wallTop, 0.3, col('#b4b3ae'), 0.15, 0, 1);
       kit.segBox('stone', dA, dB, 2.72, 2.86, 1.3, col('#e8e2d5'), -0.5, 0.6);
       const m = lerp(dA, dB, 0.5);
-      kit.box('plaster', m[0], 3.35, m[1] - 0.03, 1.6, 0.36, 0.06, Math.atan2(-(dB[1] - dA[1]), dB[0] - dA[0]), col('#1f2b45'));
+      kit.box('paint', m[0], 3.35, m[1] - 0.03, 1.6, 0.36, 0.06, Math.atan2(-(dB[1] - dA[1]), dB[0] - dA[0]), col('#1f2b45'));
       kit.collision.addPolygon(segPoly(dA, dB, 0.3, 0.15), L1 - GJB_G.slab - 2.6, 'concrete', 'wall', 2.6);
     }
-    if (kind === 'porch' || kind === 'north') continue; // the road deck lies on both
+    if (kind === 'north') continue; // the road deck lies on it
     kit.segBox('stone', a, b, L1 - 0.65, L1 + 0.08, 0.5, CHARCOAL, 0.22);
     if (kind === 'stub') {
       kit.segBox('stone', a, b, L1 + 0.08, L1 + 0.95, 0.3, PLANTER_GREY, 0.15);
@@ -216,36 +202,23 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
     for (const [dx, dz] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) kit.box('dark', x + dx, (y0 + 1.1 + roofY) / 2, z + dz, dx ? 0.006 : 0.014, roofY - y0 - 1.1, dz ? 0.006 : 0.014, 0, SEAM, 0); // veneer panel seams
     kit.collision.addCircle(x, z, 0.8, roofY - y0, 'wood', 'column', y0);
   }
-  // slate-grey steel beams under the roof slab
-  const zS = P.southZ, zN = (x: number) => plazaParapetZ(x) + P.pergolaDepth;
-  for (const x of [P.minX + 0.4, ...colsX, P.maxX - 0.4]) kit.buf('metal', x, -100).beam([x, roofY - 0.45, zN(x)], [x, roofY - 0.45, zS], 0.5, 0.9, SLATE);
-  for (const z of colsZ) kit.box('metal', (P.minX + P.maxX) / 2, roofY - 0.45, z, P.maxX - P.minX, 0.9, 0.5, 0, SLATE);
-  kit.buf('metal', 37, -95).beam([P.minX, roofY - 0.6, zS], [P.maxX, roofY - 0.6, zS], 0.6, 1.2, col('#3f454c'));
-  // (the open terrace north of it, with the pergola and the planters, lies over the road: gjb/roaddeck.ts)
-  // paper cone-lamp clusters hanging under the roof
-  const lamps = kit.instSet('coneLamp', () => {
-    const g = new THREE.ConeGeometry(0.26, 0.5, 9, 1, true).translate(0, -0.25, 0);
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, emissive: new THREE.Color(1, 0.85, 0.62), emissiveIntensity: 0 });
-    kit.updatables.push(() => { m.emissiveIntensity = (0.1 + worldUniforms.uNight.value * 1.4) * worldUniforms.uPower.value; });
-    return { geo: g, mat: m, cast: false, colored: true };
-  });
-  const white = col('#f2eee6'), tan = col('#b07a45');
-  for (const [cx, cz] of [[30, -99.5], [38, -101.5], [46, -99.5]] as V2[]) {
-    kit.lampPoints.push(new THREE.Vector3(cx, y0 + 6.5, cz));
-    for (let i = 0; i < 36; i++) {
-      const h1 = hash2(cx * 13 + i * 7.1, cz * 3 + i * 1.3), h2 = hash2(i * 3.7 + cx, cz * 1.9 - i);
-      const a = h1 * Math.PI * 2, rr = Math.sqrt(h2) * 3.2;
-      const y = y0 + 8.6 - h2 * 2.6 - (1 - rr / 3.2) * 0.8;
-      kit.addInst(lamps, new THREE.Vector3(cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr), a, 0.8 + h1 * 0.5, h2 > 0.62 ? tan : white);
-      kit.buf('metal', cx, cz).beam([cx + Math.cos(a) * rr, roofY - 0.9, cz + Math.sin(a) * rr], [cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr], 0.012, 0.012, col('#222'));
-    }
-  }
-  // west wall under the roof: charcoal, with a row of dark display boards along its foot (tour 10:16, 10:36)
-  kit.box('plaster', P.minX + 0.12, (y0 + roofY) / 2, -99.6, 0.24, roofY - y0, 9.2, 0, col('#41464c'));
+  // the wall of the missing: a long pinboard on steel legs, put up between the columns after the outbreak (posters: dressing/gjb.ts)
+  kit.box('paint', 30.85, y0 + 1.38, -97.08, 3.7, 1.24, 0.05, 0, col('#a98a5e'));
+  for (const h of [0.74, 2.02]) kit.box('wood', 30.85, y0 + h, -97.08, 3.8, 0.06, 0.08, 0, col('#6b4a30'));
+  for (const x of [28.98, 30.85, 32.72]) { kit.box('metal', x, y0 + 1.04, -97.12, 0.05, 2.08, 0.05, 0, col('#3a3f45')); kit.box('metal', x, y0 + 0.03, -97.12, 0.06, 0.06, 0.62, 0, col('#3a3f45')); }
+  kit.collision.addSegment([28.95, -97.1], [32.75, -97.1], 0.12, 2.05, 'wood', 'prop', y0);
+  // ceiling, footbridge, lamps (gjb/plazahall.ts); the open terrace north of it with the pergola: gjb/roaddeck.ts
+  plazaCeiling(kit, colsX, colsZ);
+  plazaBridge(kit, 49);
+  plazaLamps(kit, colsX);
+  // west wall under the roof: charcoal, and along it the long navy event backdrop on a low red stage (2025 tour 10:16, 10:36)
+  kit.box('white', P.minX + 0.12, (y0 + roofY) / 2, -99.6, 0.24, roofY - y0, 9.2, 0, col('#41464c'));
   kit.box('stone', P.minX + 0.2, y0 + 0.5, -99.6, 0.3, 1.0, 9.2, 0, CHARCOAL);
-  for (const z of [-102.6, -99.9, -97.2]) { kit.box('dark', P.minX + 0.75, y0 + 1.15, z, 0.1, 1.5, 2.4, 0, col('#15181d')); kit.box('paint', P.minX + 0.81, y0 + 1.2, z, 0.02, 1.2, 2.2, 0, col('#22395f')); }
-  kit.collision.addPolygon([[P.minX, -104], [P.minX + 0.85, -104], [P.minX + 0.85, -95.8], [P.minX, -95.8]], 1.9, 'metal', 'prop', y0);
-  // (the dark wall zone on the east side of the plaza is stair core S1, gjb/ground.ts)
+  kit.box('paint', P.minX + 0.5, y0 + 0.11, -99.9, 0.76, 0.22, 8.6, 0, col('#6e2430'));
+  kit.box('dark', P.minX + 0.5, y0 + 1.62, -99.9, 0.1, 2.72, 8.5, 0, col('#15181d'));
+  kit.signQuad(signs.quadStage, P.minX + 0.565, y0 + 1.62, -99.9, 8.46, 2.68, 1, 0, false);
+  kit.collision.addPolygon([[P.minX, -104.2], [P.minX + 0.88, -104.2], [P.minX + 0.88, -95.6], [P.minX, -95.6]], 3.0, 'metal', 'prop', y0);
+  // (the east side is the front of stair core S1: gjb/ground.ts, gjb/plazahall.ts)
 }
 
 // ------------------------------------------------------------------------------------------------ north-east porch (L1) over the drive-through
@@ -284,8 +257,8 @@ function nePorch(kit: WorldKit, signs: SignUVs): void {
   }
   // red-brown wood frame on the roof's east edge, its legs on a charcoal granite foot, and the grey slab that sails over it
   const fz0 = NO(xR) - 0.4, fz1 = FS(xR) - 0.05, fzc = (fz0 + fz1) / 2, fl = fz1 - fz0;
-  const WOODRED = col('#6e3d32');
-  kit.box('wood', xR + 0.35, rY + rT - 0.85, fzc, 1.3, 1.7, fl, 0, WOODRED, 0.5);
+  const WOODRED = col('#65463f');
+  kit.box('wood', xR + 0.35, rY + rT - 0.88, fzc, 1.3, 1.76, fl, 0, WOODRED, 0.5); // (its underside just below the soffit)
   for (const z of [fz0 + 0.6, fz1 - 0.6]) {
     kit.box('wood', xR + 0.35, (L1 + 1.3 + rY) / 2, z, 1.3, rY - L1 - 1.3, 1.2, 0, WOODRED, 0.5);
     kit.box('stone', xR + 0.35, L1 + 0.65, z, 1.34, 1.3, 1.24, 0, col('#4b4e52'), 0.5);
@@ -295,13 +268,13 @@ function nePorch(kit: WorldKit, signs: SignUVs): void {
   for (const z of [fz0 + 0.6, fz1 - 0.6]) kit.collision.addPolygon([[xR - 0.3, z - 0.6], [xR + 1, z - 0.6], [xR + 1, z + 0.6], [xR - 0.3, z + 0.6]], rY - L1, 'concrete', 'frame', L1);
   // the blank white wall of the east wing beside the frame, from the landing's floor to the blue-grey storeys (GJB tour 1:56)
   kit.segBox('white', [xR + 1, FS(xR + 1)], [82.2, FS(82.2)], L1 - 0.6, GJB_EAST.beam1 + 0.1, 0.3, col('#ecebe6'), -0.12, 0, 0.5);
-  // slate planter band across the drive-through's east mouth, planted with heliconia (cFQA 2:46, GJB tour 1:56)
+  // grey planter band across the drive-through's east mouth, planted with heliconia (tour 5:39, 2024 walk 10:41)
   const x = x1;
   const zNo = NO(x) - 0.4, zSo = FS(x) - 0.05;
   const zc = (zNo + zSo) / 2, span = zSo - zNo, bY = D.clear - 0.6, bT = L1 + 0.95;
-  kit.box('white', x + 0.8, (bY + bT) / 2, zc, 1.6, bT - bY, span, 0, col('#3b4048'));
+  kit.box('white', x + 0.8, (bY + bT) / 2, zc, 1.6, bT - bY, span, 0, col('#5c5b58'));
   kit.box('polished', x + 0.8, bT + 0.03, zc, 1.72, 0.06, span, 0, CHARCOAL);
-  for (let z = zNo + 1.2; z < zSo - 0.4; z += 1.2) kit.box('dark', x + 1.605, (bY + bT) / 2, z, 0.012, bT - bY, 0.02, 0, col('#24272c'));
+  for (let z = zNo + 2.4; z < zSo - 0.4; z += 2.4) kit.box('dark', x + 1.603, (bY + bT) / 2, z, 0.008, bT - bY, 0.008, 0, col('#3e3d3b'));
   heliconiaRow(kit, [x + 0.8, zNo + 0.35], [x + 0.8, zSo - 0.3], bT + 0.05, 1.2, 0.85);
   kit.collision.addPolygon([[x, zNo], [x + 1.6, zNo], [x + 1.6, zSo], [x, zSo]], bT - bY, 'concrete', 'parapet', bY);
   porchWalls(kit, signs, xR, rY);
@@ -315,11 +288,6 @@ function driveThrough(kit: WorldKit): void {
     const z = pesRdZ(x);
     kit.box('emissive', x, D.clear - 0.04, z, 2.2, 0.06, 0.25, 0, col('#ffffff'));
     kit.box('emissive', x, D.clear - 0.04, z + 4.8, 1.2, 0.06, 0.2, 0, col('#ffffff'));
-  }
-  // red fire-extinguisher cabinets along the building wall
-  for (let x = D.x0 + 6; x < D.x1 - 2; x += 9) {
-    const z = driveFootpathZ(x) - 0.15;
-    kit.box('stone', x, 1.0, z, 0.55, 0.9, 0.3, 0, col('#c1261c'));
   }
   // footpath kerb (building side)
   kit.segBox('stone', [D.x0, pesRdZ(D.x0) + 4.1], [D.x1, pesRdZ(D.x1) + 4.1], 0, 0.16, 0.3, col('#9c9c9a'));

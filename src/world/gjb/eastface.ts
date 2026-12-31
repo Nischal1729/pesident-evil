@@ -94,13 +94,14 @@ function colonnade(kit: WorldKit): void {
   const up = { s0: 4.6, s1: L - 0.01, y0: L1 + 0.1, y1: L1 + 3.6 }, slot = { s0: 1.3, s1: 2.7, y0: 0.7, y1: 5.2 };
   skin(kit, 'clad', nA, nB, 0, beam1, 0.35, [slot, up], CREAM);
   kit.segBox('polished', nA, nB, beam1, beam1 + 0.05, 0.42, COPING, -0.18, 0, 0.5);
-  curtain(kit, nA, nB, slot, 0.3, [['g', 1.4]], [], { glass: DARK });
+  curtain(kit, nA, nB, slot, 0.3, [['g', 1.4]], [], { glass: GLASS_DK });
   curtain(kit, nA, nB, up, 0.25, [['g', 1.2]], [], { glass: GLASS_DK });
   const xs = xF - 2.0, zs = N(xs) - 0.45;
-  kit.box('polished', xs, 0.35, zs, 1.7, 0.7, 0.8, 0, BLACK, 0.5);
-  kit.segBox('murraya', [xs - 0.75, zs], [xs + 0.75, zs], 0.7, 1.0, 0.6, col('#5f7a4a'));
-  kit.collision.addPolygon(rect(xs - 0.85, zs - 0.4, xs + 0.85, zs + 0.45), 0.7, 'concrete', 'planter');
-  sapling(kit, xs, zs, 'ashoka', 0.36, false);
+  // a low cream planter with a frangipani in front of the slot (2024 walk 10:38)
+  kit.box('clad', xs - 0.2, 0.29, zs, 2.5, 0.58, 0.85, 0, CREAM, 0.5);
+  kit.box('dark', xs - 0.2, 0.585, zs, 2.3, 0.02, 0.65, 0, col('#5b4030'));
+  kit.collision.addPolygon(rect(xs - 1.45, zs - 0.42, xs + 1.05, zs + 0.45), 0.6, 'concrete', 'planter');
+  sapling(kit, xs, zs, 'champa', 0.42, false);
 }
 
 // ------------------------------------------------------------------------------------------------ plinth
