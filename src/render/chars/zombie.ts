@@ -125,7 +125,8 @@ export class ZombieView extends CharView {
     const an = this.z.anim;
     this.armor = an.armor ? 1 : 0;
     this.stump = an.gib ? 1 : 0;
-    this.flash = an.hitT < 0.07 ? 1 - an.hitT / 0.07 : 0;
+    const hit = an.dead ? an.deadT : an.hitT; // (the hit clock stands still once it is dead)
+    this.flash = hit < 0.07 ? 1 - hit / 0.07 : 0;
     if (an.dead) {
       if (!this.doll) {
         if (this.deathAt < 0) { this.deathAt = 1; this.animate(Math.max(this.pending, 1 / 60)); }
