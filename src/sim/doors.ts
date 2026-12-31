@@ -1,0 +1,18 @@
+import { bePt, GJB_G, type DoorDef } from '../world/layout';
+import type { StaticCollision } from './Collision';
+
+/**
+ * Doorways the campaign can lock. The list is fixed (its order indexes the nav graph's door nodes); a locked door is a
+ * solid panel that no path crosses, an open one is nothing at all. Endless mode leaves them all open.
+ */
+export const DOORS: DoorDef[] = [
+  { id: 'be_main', a: bePt(-3.2, 0.6), b: bePt(3.2, 0.6), y: 0.45, look: 'chained', name: 'BE block' },
+  { id: 'gjb_west', a: [59, GJB_G.lobbyDoor[0]], b: [59, GJB_G.lobbyDoor[1]], y: 0, look: 'metal', name: 'GJB ground floor' },
+];
+
+/** Register the panels (tag `door:<id>`), once per collision world, before the nav graph is built. */
+export function addDoorPrisms(col: StaticCollision): Map<string, number[]> {
+  const out = new Map<string, number[]>();
+  for (const d of DOORS) out.set(d.id, [col.addSegment(d.a, d.b, 0.22, d.h ?? 2.5, 'metal', `door:${d.id}`, d.y)]);
+  return out;
+}

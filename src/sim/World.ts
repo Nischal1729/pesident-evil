@@ -11,6 +11,14 @@ import { INF } from './flowfield';
 import { LayeredNav } from './LayeredNav';
 import { NavGrid, type Nav } from './NavGrid';
 import { GRENADE, newSlot, WEAPONS, type WeaponDef, type WeaponId } from './weapons';
+import { Boss } from './boss';
+import { DOORS } from './doors';
+import { Director } from './director';
+import { ENEMIES, HELMET_HP, isSpecial, modifyDamage, onSpecialDeath, startScream, updateDormant, updateSpecial, wake } from './enemies';
+import { Hazards } from './hazards';
+import { AMMO_PRICE, CHAIN, chainMult, defOf, DODGE, HEAL, slotDef, STAMINA, staminaMax } from './progress';
+import { Bus } from './bus';
+import { newShared, type Objective, type Shared, type Thing, type V3 } from './shared';
 
 export interface GateState {
   id: string;
@@ -40,7 +48,7 @@ export function gateInward(a: V2, b: V2): V2 {
   return [nx, nz];
 }
 
-export interface Pickup { id: number; kind: 'ammo' | 'health'; pos: THREE.Vector3; ttl: number }
+export interface Pickup { id: number; kind: 'ammo' | 'health' | 'scrap'; pos: THREE.Vector3; ttl: number }
 
 /**
  * A live frag grenade (plain numbers, so a co-op host can stream them as they are). (x, y, z) is its centre this
@@ -108,11 +116,24 @@ export interface WorldOptions {
    * movement) and takes everything else from the host's snapshots: no nav graph, no director, no damage.
    */
   role?: 'solo' | 'host' | 'client';
+  /** endless waves, or the campaign (docs/DESIGN.md) */
+  mode?: 'endless' | 'campaign';
+  /** multiplies damage to survivors and special spawns (difficulty choice) */
+  danger?: number;
 }
+
+/** A place infected never enter (the safe room). */
+export interface SafeZone { x0: number; z0: number; x1: number; z1: number; y0: number; y1: number }
+/** What happens when someone uses a Thing; return false to refuse (after telling the player why). */
+export type ThingHandler = (p: Survivor, t: Thing) => boolean | void;
 
 /** Anything that walks: survivors and zombies share the vertical state used in multi-level mode. */
 type Walker = { pos: THREE.Vector3; prev: THREE.Vector3; radius: number; height: number; vy: number; grounded: boolean };
 
+export type DamageCause = 'weapon' | 'grenade' | 'fire' | 'gas';
+/** How far a shot wakes dormant infected (m). */
+const NOISE: Partial<Record<WeaponId, number>> = { pistol: 28, smg: 32, rifle: 40, shotgun: 42, revolver: 42, lmg: 45, crossbow: 5, arcgun: 24 };
+const SPECIAL_NAMES: Partial<Record<ZombieType, string>> = { brute: 'Brute', spitter: 'Spitter', screamer: 'Silenced', bloater: 'Popped', riot: 'Riot guard', proctor: 'Exam over' };
 const GRAVITY = 16;
 /** Zombie HP per point earned from hits (a wave-1 walker: 20 points of hits + the kill bonus). */
 const DAMAGE_PER_POINT = 5;
@@ -145,13 +166,29 @@ export class World {
   timeOfDay = 0.02;
   /** campus power (0/1) and weather (0..1), read by the sky, lamps and materials */
   env = { power: 1, fog: 0, rain: 0 };
+  /** objectives, usable things, doors, boss, music: slow plain state (shared.ts); call touch() after changing it */
+  shared: Shared;
+  readonly mode: 'endless' | 'campaign';
+  hazards = new Hazards(this);
+  boss = new Boss(this);
+  director = new Director(this);
+  bus = new Bus(this);
+  /** the running campaign or endless extras (set by Game): ticked by the host */
+  script: { update(dt: number): void; onPlayerDead?(p: Survivor): void } | null = null;
+  safeZones: SafeZone[] = [];
+  /** how bad the night has become (0..6): horde sizes, special odds, health */
+  heat = 0;
+  /** endless: the running pop quiz's rule (campaign/night.ts) */
+  quizRule = '';
+  handlers = new Map<string, ThingHandler>();
+  doorPrisms = new Map<string, number[]>();
   wave = 0;
   state: DirectorState = 'intro';
   stateT = 0;
   toSpawn = 0;
   spawnCd = 0;
   totalKills = 0;
-  private rand = rng(1337);
+  rand: () => number;
   private zSpatial: Int32Array;
   private zNext: Int32Array;
   private spW: number;
@@ -170,6 +207,10 @@ export class World {
     const b = WORLD_BOUNDS;
     this.levels = !!opts.multiLevel;
     this.role = opts.role ?? 'solo';
+    this.mode = opts.mode ?? 'endless';
+    this.shared = newShared(this.mode);
+    // every run is different; tests may pin the seed
+    this.rand = rng((globalThis as { __seed?: number }).__seed ?? (Date.now() & 0xffffff));
     this.nav = this.levels ? new LayeredNav(b.minX, b.minZ, b.maxX, b.maxZ) : new NavGrid(b.minX, b.minZ, b.maxX, b.maxZ);
     this.spW = Math.ceil((b.maxX - b.minX) / 2);
     this.spH = Math.ceil((b.maxZ - b.minZ) / 2);
@@ -177,8 +218,10 @@ export class World {
     this.zNext = new Int32Array(512);
   }
 
-  init(gatePrisms: Map<string, number[]>): void {
-    if (this.role !== 'client') this.nav.build(this.collision, GATES);
+  init(gatePrisms: Map<string, number[]>, doorPrisms = new Map<string, number[]>()): void {
+    this.doorPrisms = doorPrisms;
+    if (this.role !== 'client') this.nav.build(this.collision, GATES, DOORS);
+    for (const d of DOORS) this.setDoor(d.id, false, true);
     GATES.forEach((g, i) => {
       this.gates.push({ id: g.id, index: i, a: g.a, b: g.b, hp: g.hp, maxHp: g.hp, broken: false, prismIds: gatePrisms.get(g.id) ?? [], activeFromWave: g.activeFromWave, lastHitT: -99, inward: gateInward(g.a, g.b) });
     });
@@ -224,6 +267,76 @@ export class World {
     return n;
   }
 
+  touch(): void { this.shared.v++; }
+
+  /** Lock or open a doorway: collision, both flow fields, and the shared state the renderer draws the door from. */
+  setDoor(id: string, locked: boolean, force = false): void {
+    if (!force && !!this.shared.locked[id] === locked) return;
+    this.shared.locked[id] = locked;
+    for (const pid of this.doorPrisms.get(id) ?? []) this.collision.setPrismEnabled(pid, locked);
+    if (this.role !== 'client' && this.levels) (this.nav as LayeredNav).setDoorLocked(DOORS.findIndex((d) => d.id === id), locked);
+    this.touch();
+  }
+
+  /** Put a usable thing in the world. The handler runs on the host when a survivor uses it. */
+  addThing(t: Partial<Thing> & Pick<Thing, 'id' | 'pos'>, handler?: ThingHandler): Thing {
+    const th: Thing = { prop: null, yaw: 0, state: 'ready', p: 0, label: '', hold: 0, cost: 0, r: 1.9, ...t };
+    this.shared.things[th.id] = th;
+    if (handler) this.handlers.set(th.id, handler);
+    this.touch();
+    return th;
+  }
+
+  removeThing(id: string): void {
+    if (!this.shared.things[id]) return;
+    delete this.shared.things[id];
+    this.handlers.delete(id);
+    this.touch();
+  }
+
+  /** wave number the squad's aim is judged by (the campaign has none: use how far the night is) */
+  get skillWave(): number { return this.mode === 'campaign' ? 1 + this.heat * 2 : this.wave; }
+  get objectives(): Objective[] { return this.shared.objectives; }
+  get players(): Survivor[] { return this.survivors.filter((s) => s.kind === 'player'); }
+
+  /** Something loud: dormant infected within reach wake (less through floors). */
+  noise(at: THREE.Vector3, radius: number, delay = 0.6): void {
+    for (const z of this.zombies) {
+      if (!z.dormant || !z.alive) continue;
+      const d = Math.hypot(z.pos.x - at.x, z.pos.z - at.z) + Math.abs(z.pos.y - at.y) * 4;
+      if (d < radius) wake(this, z, delay * (0.4 + this.rand()) + d * 0.02);
+    }
+  }
+
+  /** A horde from out-of-sight ground around a point (screams, set pieces). */
+  callHorde(at: THREE.Vector3, n: number): void { this.director.horde(Math.round(n * this.opts.difficulty), at); }
+
+  inSafeZone(x: number, y: number, z: number, pad = 0): boolean {
+    for (const s of this.safeZones) if (x > s.x0 - pad && x < s.x1 + pad && z > s.z0 - pad && z < s.z1 + pad && y > s.y0 && y < s.y1) return true;
+    return false;
+  }
+
+  /** A rescued person: visible, harmless, ignored by everyone. */
+  addCivil(name: string, voice: 'male' | 'female', look: Look, pos: V3, yaw: number): Survivor {
+    const s = new Survivor('npc', name, voice, look);
+    s.civil = true;
+    s.pos.set(...pos);
+    s.yaw = yaw;
+    s.weapons = [newSlot('bat')];
+    s.health = s.maxHealth = 100;
+    s.snapshotPrev();
+    this.survivors.push(s);
+    this.events.emit('civil', { id: s.id, gone: false, name, look, voice });
+    return s;
+  }
+
+  /** The bus (or anything heavy) rolls over an infected. */
+  runOver(z: Zombie, dx: number, dz: number): void {
+    const by = this.players.find((p) => p.active) ?? null;
+    this.damageZombie(z, z.type === 'brute' ? 900 : 9999, by, _v.set(z.pos.x, z.pos.y + 0.9, z.pos.z), _v3.set(dx, 0.1, dz), false, null, 'grenade');
+    this.events.emit('special', { id: z.id, type: z.type, act: 'runover', position: z.pos.clone() });
+  }
+
   get player(): Survivor | undefined { return this.survivors.find((s) => s.id === this.localPlayerId); }
 
   /** Co-op client: a survivor as the host created it (same id); its state then comes from snapshots. */
@@ -265,7 +378,12 @@ export class World {
     for (const s of this.survivors) s.snapshotPrev();
     for (const z of this.zombies) z.snapshotPrev();
 
-    this.updateDirector(dt);
+    if (this.mode === 'endless') this.updateDirector(dt);
+    else this.updateCampaignState(dt);
+    this.script?.update(dt);
+    this.director.update(dt);
+    this.boss.update(dt);
+    this.bus.update(dt);
     this.updateFields(dt);
     this.rebuildSpatial();
     // survivors act one after another; the starting one rotates every tick, so when two players' shots would both
@@ -274,7 +392,7 @@ export class World {
     const first = ns ? this.tickN++ % ns : 0;
     for (let k = 0; k < ns; k++) {
       const s = this.survivors[(first + k) % ns];
-      if (!s.alive) continue;
+      if (!s.alive || s.civil) continue;
       if (s.kind === 'player') this.updatePlayer(s, inputs.get(s.id), dt);
       else this.updateNpc(s, dt);
       this.updateSurvivorCommon(s, dt);
@@ -282,6 +400,7 @@ export class World {
     for (let i = 0; i < this.zombies.length; i++) this.updateZombie(this.zombies[i], i, dt);
     this.separate();
     this.updateGrenades(dt);
+    this.hazards.update(dt);
     this.updateGateStates();
     this.updatePickups(dt);
     this.cleanupCorpses(dt);
@@ -291,13 +410,24 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   // Director (waves)
   // ---------------------------------------------------------------------------------------------
+  /** Campaign: the script runs the show; here only the end of it (everyone dead) and the prep/active flags the HUD reads. */
+  private updateCampaignState(_dt: number): void {
+    if (this.state === 'gameover' || this.state === 'intro') return;
+    this.state = 'active';
+    const p = this.player;
+    if (p && this.survivors.every((s) => s.kind !== 'player' || !s.alive)) {
+      this.state = 'gameover';
+      this.events.emit('gameOver', { wave: this.shared.chapter, kills: p.kills, points: this.points.get(p.id) ?? 0 });
+    }
+  }
+
   private waveCount(w: number): number { return Math.round(7 + w * 4 + w * w * 0.45); }
   private maxAlive(w: number): number { return Math.min(this.opts.maxZombies, 10 + w * 5); }
 
   startGame(): void {
-    this.state = 'prep';
+    this.state = this.mode === 'campaign' ? 'active' : 'prep';
     this.stateT = 25;
-    this.events.emit('message', { text: 'Classes are cancelled. Something is coming down the Ring Road. Hold the main gate!', kind: 'warn' });
+    if (this.mode === 'endless') this.events.emit('message', { text: 'Classes are cancelled. Something is coming down the Ring Road. Hold the main gate!', kind: 'warn' });
   }
 
   skipPrep(): void {
@@ -338,6 +468,7 @@ export class World {
 
   private startWave(): void {
     this.wave++;
+    this.heat = Math.min(6, (this.wave - 1) * 0.5);
     this.state = 'active';
     this.toSpawn = Math.round(this.waveCount(this.wave) * this.opts.difficulty);
     this.spawnCd = 1.5;
@@ -355,9 +486,14 @@ export class World {
   private pickZombieType(): ZombieType {
     const w = this.wave;
     const r = this.rand();
-    if (w >= 5 && r < Math.min(0.08, 0.02 + (w - 5) * 0.01)) return 'brute';
+    if (this.quizRule === 'sprint' && r > 0.1) return 'runner';
+    if (w >= 5 && r < Math.min(0.06, 0.02 + (w - 5) * 0.008)) return 'brute';
+    if (w >= 3 && r > 0.955 - Math.min(0.09, (w - 3) * 0.012)) {
+      const pool: ZombieType[] = w >= 6 ? ['spitter', 'bloater', 'riot', 'screamer'] : w >= 4 ? ['spitter', 'bloater'] : ['bloater'];
+      return pool[Math.floor(this.rand() * pool.length)];
+    }
     if (w >= 3 && r < Math.min(0.4, 0.1 + (w - 3) * 0.04) + 0.08) return 'runner';
-    if (w >= 4 && r > 0.95) return 'crawler';
+    if (w >= 4 && r > 0.82 && r < 0.85) return 'crawler';
     return 'walker';
   }
 
@@ -379,29 +515,50 @@ export class World {
       break;
     }
     if (!pos) return;
-    const z = new Zombie();
-    const type = this.pickZombieType();
-    const hpScale = (1 + (this.wave - 1) * 0.13) * (this.opts.hpDifficulty ?? this.opts.difficulty);
-    z.type = type;
-    z.variant = Math.floor(this.rand() * 1000);
-    switch (type) {
-      case 'runner': z.speed = 4.3 + this.rand() * 0.9; z.maxHealth = 75; z.damage = 14; z.scale = 0.95 + this.rand() * 0.08; break;
-      case 'brute': z.speed = 1.55; z.maxHealth = 520; z.damage = 38; z.scale = 1.3; z.radius = 0.55; break;
-      case 'crawler': z.speed = 0.9; z.maxHealth = 60; z.damage = 12; z.scale = 1; break;
-      default: z.speed = 0.85 + this.rand() * 0.75 + Math.min(0.8, this.wave * 0.06); z.maxHealth = 100; z.damage = 18; z.scale = 0.92 + this.rand() * 0.16;
-    }
-    z.maxHealth *= hpScale;
-    z.health = z.maxHealth;
-    z.pos.set(pos[0], terrainY(pos[0], pos[1]), pos[1]);
-    z.yaw = this.rand() * Math.PI * 2;
-    z.snapshotPrev();
-    z.groanT = 1 + this.rand() * 6;
-    z.retargetT = this.rand() * 0.5;
-    this.zombies.push(z);
+    this.spawnAt(this.pickZombieType(), pos[0], terrainY(pos[0], pos[1]), pos[1]);
     this.toSpawn--;
   }
 
+  /** Health of a new infected of this type right now: base × progress × difficulty. */
+  private hpScale(): number {
+    const grow = this.mode === 'campaign' ? 1 + this.heat * 0.16 : 1 + (this.wave - 1) * 0.13;
+    return grow * (this.opts.hpDifficulty ?? this.opts.difficulty);
+  }
+
+  /** Bring one infected into the world. `dormant` ones idle about until woken. */
+  spawnAt(type: ZombieType, x: number, y: number, z: number, o: { dormant?: boolean; act?: Zombie['anim']['act']; area?: string; yaw?: number } = {}): Zombie {
+    const d = ENEMIES[type];
+    const q = new Zombie();
+    q.type = type;
+    q.variant = Math.floor(this.rand() * 1000);
+    q.speed = d.speed + this.rand() * d.speedVar + (type === 'walker' ? Math.min(0.8, (this.mode === 'campaign' ? this.heat * 1.6 : this.wave) * 0.06) : 0);
+    q.maxHealth = d.hp * (type === 'proctor' ? 1 : this.hpScale());
+    q.health = q.maxHealth;
+    q.damage = Math.round(d.damage * (this.opts.danger ?? 1));
+    q.scale = d.scale + this.rand() * d.scaleVar;
+    q.radius = d.radius;
+    q.height = d.height;
+    q.pos.set(x, y, z);
+    q.yaw = o.yaw ?? this.rand() * Math.PI * 2;
+    q.snapshotPrev();
+    q.groanT = 1 + this.rand() * 6;
+    q.retargetT = this.rand() * 0.5;
+    q.actCd = 1.5 + this.rand() * 2;
+    if (type === 'riot') { q.anim.armor = 1; q.helmet = HELMET_HP * this.hpScale(); }
+    if (o.dormant) {
+      q.dormant = true;
+      q.homeX = x; q.homeZ = z;
+      q.wanderYaw = q.yaw;
+      q.senseT = this.rand() * 0.4;
+      q.anim.act = o.act ?? 'idle';
+    }
+    q.area = o.area ?? '';
+    this.zombies.push(q);
+    return q;
+  }
+
   private updateTimeOfDay(dt: number): void {
+    if (this.mode === 'campaign') return; // the story moves the clock
     const target = this.state === 'intro' ? 0.02 : Math.min(1, 0.03 + Math.max(0, this.wave - 0.4) * 0.11);
     this.timeOfDay += (target - this.timeOfDay) * Math.min(1, dt * 0.05);
   }
@@ -410,7 +567,7 @@ export class World {
     this.fieldT -= dt;
     if (this.fieldT > 0) return;
     this.fieldT = 0.3;
-    const targets = this.survivors.filter((s) => s.alive).map((s) => ({ x: s.pos.x, y: s.pos.y, z: s.pos.z }));
+    const targets = this.survivors.filter((s) => s.alive && !s.civil && !this.inSafeZone(s.pos.x, s.pos.y, s.pos.z)).map((s) => ({ x: s.pos.x, y: s.pos.y, z: s.pos.z }));
     if (targets.length) this.nav.request('zombie', targets);
     const p = this.player;
     if (p && p.alive && this.brains.size) this.nav.request('player', [{ x: p.pos.x, y: p.pos.y, z: p.pos.z }], 12000); // the squad follows it
@@ -510,7 +667,7 @@ export class World {
    * Collide a walker at its body height, then follow the ground: snap onto steps/ramps (up to STEP_UP up, a bit
    * more down), fall off ledges under gravity, bump heads on ceilings. Returns the fall height on landing (else 0).
    */
-  private moveBody(a: Walker, dt: number): number {
+  moveBody(a: Walker, dt: number): number {
     const c = this.collision;
     c.resolveBody(a.pos, a.radius, a.pos.y, a.height);
     if (a.grounded) {
@@ -538,7 +695,15 @@ export class World {
   }
 
   /** Horizontal collision for AI bodies (flat: legacy 2D push-out; levels: body collision + ground following). */
-  private collideWalker(a: Walker, dt: number): void {
+  collideWalker(a: Walker, dt: number): void {
+    if (this.safeZones.length && a instanceof Zombie) {
+      // the safe room's threshold: slide back out through the nearest side
+      for (const q of this.safeZones) {
+        if (a.pos.y < q.y0 || a.pos.y > q.y1 || a.pos.x < q.x0 || a.pos.x > q.x1 || a.pos.z < q.z0 || a.pos.z > q.z1) continue;
+        const l = a.pos.x - q.x0, r = q.x1 - a.pos.x, u = a.pos.z - q.z0, d = q.z1 - a.pos.z, m = Math.min(l, r, u, d);
+        if (m === l) a.pos.x = q.x0; else if (m === r) a.pos.x = q.x1; else if (m === u) a.pos.z = q.z0; else a.pos.z = q.z1;
+      }
+    }
     if (this.levels) this.moveBody(a, dt);
     else this.collision.resolveCircle(a.pos, a.radius, 0.3);
   }
@@ -625,7 +790,29 @@ export class World {
     a.weapon = s.slot?.id ?? null;
     a.downed = s.downed;
     a.dead = !s.alive;
-    if (!s.downed && s.sinceDamage > 5 && s.health < s.maxHealth) s.health = Math.min(s.maxHealth, s.health + dt * (s.kind === 'npc' ? 6 : 9));
+    const quick = s.perks.includes('noodles');
+    // players' wounds only close up to the next quarter by themselves; healing items do the rest
+    const healTo = s.kind === 'npc' ? s.maxHealth : Math.min(s.maxHealth, Math.ceil((s.health + 0.01) / (s.maxHealth / 4)) * (s.maxHealth / 4));
+    if (!s.downed && s.sinceDamage > (quick ? 2.8 : 5) && s.health < healTo) s.health = Math.min(healTo, s.health + dt * (s.kind === 'npc' ? 6 : quick ? 15 : 9));
+    s.chainT += dt;
+    if (s.chainT > CHAIN.window) s.chain = 0;
+    if (s.dodgeT >= 0) { s.dodgeT += dt / DODGE.dur; if (s.dodgeT >= 1) s.dodgeT = -1; }
+    a.dodgeP = s.dodgeT;
+    if (s.healT >= 0) {
+      s.healT += dt / HEAL.dur;
+      if (s.healT >= 1) {
+        s.healT = -1;
+        s.heals = Math.max(0, s.heals - 1);
+        s.health = Math.min(s.maxHealth, s.health + HEAL.amount);
+        this.events.emit('heal', { playerId: s.id, position: s.pos.clone() });
+      }
+    }
+    a.healP = s.healT;
+    if (s.downed && s.selfRevive && s.bleedout < 26.5) {
+      s.selfRevive = false;
+      this.revive(s, s.id);
+      this.events.emit('message', { text: 'The antiserum burns through you. You are back up.', kind: 'good', to: s.id });
+    }
     // reload progress
     if (s.reloadT >= 0) {
       const d = s.def;
@@ -712,11 +899,12 @@ export class World {
 
   private startReload(s: Survivor): void {
     const d = s.def;
-    if (d.kind !== 'gun' || s.reloadT >= 0 || s.throwT >= 0) return;
+    if (d.kind !== 'gun' || s.reloadT >= 0 || s.throwT >= 0 || s.healT >= 0) return;
     if (s.slot.mag >= d.mag) return;
     if (s.slot.reserve <= 0 && !s.infiniteReserve) return;
     s.reloadT = 0;
-    s.reloadDur = d.reload;
+    s.reloadDur = d.reload / (s.perks.includes('coffee') ? 1.5 : 1);
+    s.healT = -1;
     this.events.emit('reload', { actorId: s.id, weapon: d.id, stage: 'start', position: s.pos });
     if (s.kind === 'npc') this.bark(s, 'reloading', 0.6);
   }
@@ -726,6 +914,7 @@ export class World {
     s.current = idx;
     s.reloadT = -1;
     s.meleeT = -1;
+    s.healT = -1;
     s.switchT = 0;
     this.events.emit('weaponSwitch', { actorId: s.id, weapon: s.slot.id });
   }
@@ -761,8 +950,17 @@ export class World {
     if (input.weaponSlot >= 0) this.switchWeapon(p, input.weaponSlot);
     else if (input.weaponScroll) this.switchWeapon(p, (p.current + input.weaponScroll + p.weapons.length) % p.weapons.length);
     if (input.reload) this.startReload(p);
+    if (input.torch) p.flashlight = !p.flashlight;
+    if (input.swapThrow) {
+      p.throwKind = p.throwKind === 'grenade' ? 'molotov' : 'grenade';
+      this.events.emit('message', { text: p.throwKind === 'grenade' ? 'Grenades' : 'Molotovs', kind: 'info', to: p.id });
+    }
+    if (input.heal && p.healT < 0) {
+      if (p.heals <= 0) this.events.emit('message', { text: 'Nothing to heal with: search for tulsi or a medkit', kind: 'warn', to: p.id });
+      else if (p.health < p.maxHealth && p.reloadT < 0 && p.meleeT < 0) { p.healT = 0; this.events.emit('used', { thing: 'heal', prop: 'heal', playerId: p.id, position: p.pos.clone() }); }
+    }
 
-    const sprinting = input.sprint && input.moveZ > 0.1 && !wantsAim && !input.fire && p.reloadT < 0;
+    const sprinting = input.sprint && input.moveZ > 0.1 && !wantsAim && !input.fire && p.reloadT < 0 && p.healT < 0 && !p.winded;
     p.aiming = wantsAim;
     p.anim.aiming = wantsAim || (input.fire && def.kind === 'gun') || p.sinceFire < 0.8;
 
@@ -780,10 +978,13 @@ export class World {
       p.meleeT = 0;
       p.meleeDone = false;
       p.reloadT = -1;
+      p.healT = -1;
+      p.stamina = Math.max(0, p.stamina - STAMINA.shove);
+      p.sinceStamina = 0;
       this.events.emit('meleeSwing', { actorId: p.id, position: p.pos });
     }
     // shooting
-    if (def.kind === 'gun' && input.fire && p.fireCd <= 0 && p.reloadT < 0 && p.switchT < 0 && p.meleeT < 0 && p.throwT < 0) {
+    if (def.kind === 'gun' && input.fire && p.fireCd <= 0 && p.reloadT < 0 && p.switchT < 0 && p.meleeT < 0 && p.throwT < 0 && p.healT < 0 && p.dodgeT < 0) {
       const semiOk = def.auto || !p.prevFire;
       if (semiOk) {
         if (p.slot.mag <= 0) {
@@ -801,7 +1002,9 @@ export class World {
     p.prevFire = input.fire;
     // grenade: G pulls the pin (cancelling a reload); updateSurvivorCommon lets it go along the aim part-way through
     if (input.grenade && p.throwT < 0) {
-      if (p.grenades <= 0) this.events.emit('message', { text: 'No grenades — ammo crates restock them (E)', kind: 'warn', to: p.id });
+      if (p.throwKind === 'molotov' && p.molotovs <= 0 && p.grenades > 0) p.throwKind = 'grenade';
+      else if (p.throwKind === 'grenade' && p.grenades <= 0 && p.molotovs > 0) p.throwKind = 'molotov';
+      if ((p.throwKind === 'grenade' ? p.grenades : p.molotovs) <= 0) this.events.emit('message', { text: 'Nothing to throw: grenade crates and searches restock you', kind: 'warn', to: p.id });
       else if (p.meleeT < 0 && p.switchT < 0) {
         p.throwT = 0;
         p.reloadT = -1;
@@ -833,11 +1036,42 @@ export class World {
     let wz = r.z * input.moveX + f.z * input.moveZ;
     const wl = Math.hypot(wx, wz);
     if (wl > 1) { wx /= wl; wz /= wl; }
-    const speed = (sprinting ? 6.3 : wantsAim ? 2.3 : 4.1) * def.moveMult;
-    const accel = p.grounded ? 16 : 3;
-    const k = Math.min(1, accel * dt);
-    p.vel.x += (wx * speed - p.vel.x) * k;
-    p.vel.z += (wz * speed - p.vel.z) * k;
+    // stamina: sprinting and dodging spend it, a short breather brings it back
+    const smax = staminaMax(p);
+    p.sinceStamina += dt;
+    if (sprinting && wl > 0.1) { p.stamina -= STAMINA.sprint * dt; p.sinceStamina = 0; if (p.stamina <= 0) { p.stamina = 0; p.winded = true; } }
+    else if (p.sinceStamina > STAMINA.delay) p.stamina = Math.min(smax, p.stamina + STAMINA.regen * (smax / STAMINA.max) * dt);
+    if (p.winded && p.stamina > smax * 0.3) p.winded = false;
+    if (input.dodge && p.grounded && p.dodgeT < 0 && p.throwT < 0 && wl > 0.1 && p.stamina >= STAMINA.dodge * 0.6) {
+      p.dodgeT = 0;
+      p.dodgeWX = wx / wl; p.dodgeWZ = wz / wl;
+      p.stamina = Math.max(0, p.stamina - STAMINA.dodge);
+      p.sinceStamina = 0;
+      p.reloadT = -1;
+      p.healT = -1;
+      p.netDodged = true;
+      this.events.emit('dodge', { actorId: p.id, position: p.pos });
+    }
+    if (p.dodgeT >= 0) {
+      const sp = DODGE.speed * (1 - 0.75 * p.dodgeT * p.dodgeT);
+      p.vel.x = p.dodgeWX * sp; p.vel.z = p.dodgeWZ * sp;
+      const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
+      p.anim.dodgeX = p.dodgeWX * cy - p.dodgeWZ * sy;
+      p.anim.dodgeZ = -p.dodgeWX * sy - p.dodgeWZ * cy;
+    } else {
+      const speed = (sprinting ? 6.3 : wantsAim ? 2.3 : p.healT >= 0 ? 1.8 : 4.1) * def.moveMult;
+      const accel = p.grounded ? 16 : 3;
+      const k = Math.min(1, accel * dt);
+      p.vel.x += (wx * speed - p.vel.x) * k;
+      p.vel.z += (wz * speed - p.vel.z) * k;
+    }
+    // thrown about by a blow or a blast
+    if (p.shoveX || p.shoveZ) {
+      p.pos.x += p.shoveX * dt; p.pos.z += p.shoveZ * dt;
+      const q = Math.max(0, 1 - dt * 5);
+      p.shoveX *= q; p.shoveZ *= q;
+      if (Math.abs(p.shoveX) + Math.abs(p.shoveZ) < 0.1) p.shoveX = p.shoveZ = 0;
+    }
     // jump + gravity
     // jump: mantle onto a ledge ahead (move direction, else camera forward) when there is one, else a plain hop
     if (input.jump && p.grounded) {
@@ -904,6 +1138,7 @@ export class World {
     p.grounded = input.pGrounded;
     p.mantle = null;
     if (input.jumped) this.events.emit('jump', { actorId: p.id, position: p.pos });
+    if (input.dodge && p.dodgeT < 0) { p.dodgeT = 0; this.events.emit('dodge', { actorId: p.id, position: p.pos }); }
     if (input.landed) this.events.emit('land', { actorId: p.id, position: p.pos });
     if (input.fallDmg > 0) this.damageSurvivor(p, input.fallDmg, null);
   }
@@ -937,6 +1172,8 @@ export class World {
     const p = this.player;
     if (!p || !p.alive) return;
     p.snapshotPrev();
+    if (p.dodgeT >= 0) { p.dodgeT += dt / DODGE.dur; if (p.dodgeT >= 1) p.dodgeT = -1; }
+    p.anim.dodgeP = p.dodgeT;
     p.aimYaw = input.yaw;
     p.aimPitch = input.pitch;
     p.anim.aimPitch = input.pitch;
@@ -949,11 +1186,13 @@ export class World {
       p.mantle = null;
       if (this.levels) this.moveBody(p, dt);
     } else {
-      const sprinting = input.sprint && input.moveZ > 0.1 && !wantsAim && !input.fire && p.reloadT < 0;
+      const sprinting = input.sprint && input.moveZ > 0.1 && !wantsAim && !input.fire && p.reloadT < 0 && p.healT < 0 && !p.winded;
       p.aiming = wantsAim;
       p.anim.aiming = wantsAim || (input.fire && def.kind === 'gun') || p.sinceFire < 0.8;
       this.movePlayer(p, input, dt, sprinting, wantsAim);
+      if (input.melee && p.meleeT < 0) { p.stamina = Math.max(0, p.stamina - STAMINA.shove); p.sinceStamina = 0; }
       this.clientSeparate(p);
+      this.bus.pushOut(p);
     }
     this.locoHints(p);
   }
@@ -1039,7 +1278,7 @@ export class World {
     s.fireCd = 60 / d.rpm;
     s.sinceFire = 0;
     let spread = this.baseSpread(s, aiming);
-    if (s.kind === 'npc') spread = spread * 1.2 + (1 - (this.brains.get(s.id)?.accuracy ?? 0.7)) * 0.05 + npcSkill(this.wave).spread;
+    if (s.kind === 'npc') spread = spread * 1.2 + (1 - (this.brains.get(s.id)?.accuracy ?? 0.7)) * 0.05 + npcSkill(this.skillWave).spread;
     const dir = _fireDir.copy(target).sub(origin);
     const dist = dir.length();
     if (dist < 0.01) dir.set(-Math.sin(s.yaw), 0, -Math.cos(s.yaw));
@@ -1049,10 +1288,12 @@ export class World {
     let firstSurface: SurfaceKind | null = null;
     for (let p = 0; p < Math.max(1, d.pellets); p++) {
       const pd = perturb(dir, spread, _pelletDir, this.rand);
-      const res = this.traceBullet(s, origin, pd, d);
+      const res = d.id === 'arcgun' ? { end: origin.clone().addScaledVector(pd, 2), surface: null } : this.traceBullet(s, origin, pd, d);
       if (!firstEnd) { firstEnd = _endA.copy(res.end); firstSurface = res.surface; }
       else if (p < 4) this.events.emit('shot', { shooterId: s.id, weapon: d.id, origin: origin.clone(), end: res.end.clone(), hitSurface: res.surface });
     }
+    if (d.id === 'arcgun') this.arcChain(s, origin, dir, d);
+    this.noise(origin, NOISE[d.id] ?? 34);
     s.bloom = Math.min(1.6, s.bloom + (d.pellets > 1 ? 0.6 : 0.22));
     this.events.emit('shot', { shooterId: s.id, weapon: d.id, origin: origin.clone(), end: firstEnd!.clone(), hitSurface: firstSurface });
     if (s.slot.mag <= 0 && (s.slot.reserve > 0 || s.infiniteReserve) && s.kind === 'npc') this.startReload(s);
@@ -1076,7 +1317,7 @@ export class World {
     for (const h of _hits) {
       if (pen <= 0) break;
       const fall = h.t > d.falloffStart ? Math.max(0.45, 1 - (h.t - d.falloffStart) / (d.range - d.falloffStart)) : 1;
-      const dmg = d.damage * (h.head ? d.headMult : 1) * fall * (pen < d.penetration + 1 ? 0.7 : 1) * (s.kind === 'npc' ? npcSkill(this.wave).dmg : 1);
+      const dmg = d.damage * (h.head ? d.headMult : 1) * fall * (pen < d.penetration + 1 ? 0.7 : 1) * (s.kind === 'npc' ? npcSkill(this.skillWave).dmg : 1);
       const point = _hitPoint.copy(origin).addScaledVector(dir, h.t);
       this.damageZombie(h.z, dmg, s, point, dir, h.head, d);
       pen--;
@@ -1088,8 +1329,48 @@ export class World {
     return { end: _endB.copy(origin).addScaledVector(dir, endT), surface };
   }
 
+  /** The arc gun: the first body near the aim line, then on to its neighbours, weaker each jump. */
+  private arcChain(s: Survivor, origin: THREE.Vector3, dir: THREE.Vector3, d: WeaponDef): void {
+    let cur: Zombie | null = null, best = Infinity;
+    for (const z of this.zombies) {
+      if (!z.alive) continue;
+      const dx = z.pos.x - origin.x, dy = z.pos.y + 1.1 - origin.y, dz = z.pos.z - origin.z;
+      const t = dx * dir.x + dy * dir.y + dz * dir.z;
+      if (t < 0.3 || t > d.range) continue;
+      const off = Math.hypot(dx - dir.x * t, dy - dir.y * t, dz - dir.z * t);
+      if (off > 0.9 + t * 0.06 || t + off * 3 > best) continue;
+      if (!this.collision.los(origin.x, origin.y, origin.z, z.pos.x, z.pos.y + 1.1, z.pos.z)) continue;
+      best = t + off * 3; cur = z;
+    }
+    const pts = [origin.clone()];
+    if (!cur) { pts.push(origin.clone().addScaledVector(dir, 9)); this.events.emit('arc', { points: pts }); return; }
+    const hit = new Set<Zombie>();
+    let dmg = d.damage;
+    for (let n = 0; cur && n < 7; n++) {
+      hit.add(cur);
+      const at = new THREE.Vector3(cur.pos.x, cur.pos.y + 1.15 * cur.scale, cur.pos.z);
+      const from = pts[pts.length - 1];
+      pts.push(at);
+      const v = at.clone().sub(from).normalize();
+      const z0: Zombie = cur;
+      this.damageZombie(z0, dmg, s, at, v, false, d);
+      if (z0.type !== 'proctor') z0.stunT = Math.max(z0.stunT, 1.4);
+      dmg *= 0.82;
+      cur = null;
+      let bd = 6.5;
+      for (const z of this.zombies) {
+        if (!z.alive || hit.has(z) || Math.abs(z.pos.y - z0.pos.y) > 2) continue;
+        const q = Math.hypot(z.pos.x - z0.pos.x, z.pos.z - z0.pos.z);
+        if (q < bd) { bd = q; cur = z; }
+      }
+    }
+    this.events.emit('arc', { points: pts });
+  }
+
   private meleeHit(s: Survivor): void {
-    const d = WEAPONS.bat;
+    const bat = s.weapons.find((w) => w.id === 'bat');
+    const d = bat ? slotDef(bat) : WEAPONS.bat;
+    const spicy = s.perks.includes('bajji');
     const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);
     let hits = 0;
     this.forZombiesNear(s.pos.x, s.pos.z, d.meleeRange! + 1, (z) => {
@@ -1102,16 +1383,30 @@ export class World {
       hits++;
       const head = this.rand() < 0.3;
       const point = _v.set(z.pos.x, z.pos.y + 1.3 * z.scale, z.pos.z);
-      const dmg = d.damage * (head ? d.headMult : 1) * (s.kind === 'npc' ? npcSkill(this.wave).dmg : 1);
+      const dmg = d.damage * (spicy ? 2 : 1) * (head ? d.headMult : 1) * (s.kind === 'npc' ? npcSkill(this.skillWave).dmg : 1);
+      if (spicy) { z.burnT = 3; z.lastHitBy = s.id; }
       this.damageZombie(z, dmg, s, point, _v3.set(dx / (dist || 1), 0, dz / (dist || 1)), head, d);
     });
+    if (hits) this.noise(s.pos, 7);
     if (hits === 0) {
       // bash the gate or nothing
     }
   }
 
-  damageZombie(z: Zombie, dmg: number, by: Survivor | null, point: THREE.Vector3, dir: THREE.Vector3, head: boolean, d: WeaponDef | null, cause: 'weapon' | 'grenade' = 'weapon'): void {
+  damageZombie(z: Zombie, dmg: number, by: Survivor | null, point: THREE.Vector3, dir: THREE.Vector3, head: boolean, d: WeaponDef | null, cause: DamageCause = 'weapon'): void {
     if (!z.alive) return;
+    const def = ENEMIES[z.type];
+    if (z.dormant) {
+      // an unaware one takes a clean hit hard, and the rest of the room hears it
+      if (by && head) dmg *= 1.6;
+      z.wakeT = 0;
+      z.dormant = false;
+      z.anim.act = 'none';
+      z.anim.actP = -1;
+      if (z.type === 'screamer' && dmg < z.health) startScream(this, z);
+    }
+    if (this.quizRule === 'heads' && !head && cause === 'weapon' && d?.kind === 'gun') dmg *= 0.5;
+    if (z.type === 'riot' || z.type === 'proctor') dmg = modifyDamage(this, z, dmg, dir, head, cause === 'grenade');
     const dealt = Math.min(dmg, Math.max(0, z.health)); // overkill earns nothing
     z.health -= dmg;
     z.anim.hitT = 0;
@@ -1122,21 +1417,28 @@ export class World {
     if (by) z.targetId = by.id;
     this.events.emit('hit', { targetId: z.id, attackerId: by?.id ?? 0, damage: dmg, point: point.clone(), normal: dir.clone().negate(), headshot: head, surface: 'flesh' });
     if (d) {
-      const stagger = d.stagger * (z.type === 'brute' ? 0.3 : 1);
+      const stagger = d.stagger * def.poise;
       if (stagger > 0.2 || this.rand() < 0.3) {
         z.stunT = Math.max(z.stunT, stagger);
         if (z.state === 'attack') { z.attackT = -1; z.anim.attackP = -1; }
+        if (z.actT >= 0 && z.anim.act !== 'stagger' && stagger > 0.3 && z.type !== 'proctor') { z.actT = -1; z.anim.act = 'none'; z.anim.actP = -1; }
       }
-      const kb = d.knockback * (z.type === 'brute' ? 0.2 : 1);
+      const kb = d.knockback * def.poise;
       z.knock.x += dir.x * kb;
       z.knock.z += dir.z * kb;
     }
-    if (by && by.kind === 'player') this.addDamagePoints(by, dealt);
+    if (by && by.kind === 'player') this.addDamagePoints(by, z.type === 'proctor' ? dealt * 0.3 : dealt);
     if (z.health <= 0) this.killZombie(z, by, head, d, cause);
   }
 
-  private killZombie(z: Zombie, by: Survivor | null, head: boolean, d: WeaponDef | null, cause: 'weapon' | 'grenade' = 'weapon'): void {
+  private killZombie(z: Zombie, by: Survivor | null, head: boolean, d: WeaponDef | null, cause: DamageCause = 'weapon'): void {
+    const def = ENEMIES[z.type];
     z.alive = false;
+    z.dormant = false;
+    z.anim.act = 'none';
+    z.anim.actP = -1;
+    const gib = head && d?.kind === 'gun' && d.damage * d.headMult * Math.max(1, d.pellets * 0.5) > 88 && z.type !== 'proctor';
+    if (gib) z.anim.gib = 1;
     z.state = 'dead';
     z.deadT = 0;
     z.anim.dead = true;
@@ -1155,24 +1457,46 @@ export class World {
     this.totalKills++;
     if (by) {
       by.kills++;
-      if (by.kind === 'player') this.addPoints(by, 50 + (head ? 40 : 0) + (d?.kind === 'melee' ? 30 : 0), head ? 'Headshot' : d?.kind === 'melee' ? 'Sixer!' : cause === 'grenade' ? 'Grenade kill' : 'Kill');
+      if (by.kind === 'player') {
+        by.chain = by.chainT < CHAIN.window ? by.chain + 1 : 1;
+        by.chainT = 0;
+        if (head) by.headshots++;
+        const mult = chainMult(by.chain) * (this.quizRule === 'sprint' || this.quizRule === 'grace' ? 2 : 1);
+        const base = def.bounty + (head ? 40 : 0) + (d?.kind === 'melee' ? 30 : 0);
+        const label = isSpecial(z.type) ? SPECIAL_NAMES[z.type] ?? 'Kill' : head ? 'Headshot' : d?.kind === 'melee' ? 'Sixer!' : cause === 'grenade' ? 'Grenade kill' : cause === 'fire' ? 'Roasted' : 'Kill';
+        this.addPoints(by, Math.round(base * mult), mult > 1 ? `${label} ×${mult}` : label);
+        if (def.scrap) for (const q of this.survivors) if (q.kind === 'player') q.scrap += def.scrap;
+      }
       else if (this.rand() < 0.12) this.bark(by, 'kill', 4);
     }
-    this.events.emit('death', { id: z.id, kind: 'zombie', killerId: by?.id ?? 0, headshot: head, position: z.pos.clone() });
+    this.events.emit('death', { id: z.id, kind: 'zombie', killerId: by?.id ?? 0, headshot: head, position: z.pos.clone(), gib });
+    if (isSpecial(z.type)) onSpecialDeath(this, z, head);
     // drops
     const r = this.rand();
-    if (r < 0.07) this.spawnPickup('ammo', z.pos);
-    else if (r < 0.1) this.spawnPickup('health', z.pos);
+    if (r < 0.06) this.spawnPickup('ammo', z.pos);
+    else if (r < 0.085) this.spawnPickup('health', z.pos);
+    else if (r < 0.125) this.spawnPickup('scrap', z.pos);
   }
 
   // ---------------------------------------------------------------------------------------------
   // Damage to survivors
   // ---------------------------------------------------------------------------------------------
-  damageSurvivor(s: Survivor, amount: number, from: THREE.Vector3 | null): void {
-    if (!s.alive || s.downed) return;
+  /** Throw a survivor back (m/s); a co-op client hears about it and moves its own body. */
+  shoveSurvivor(s: Survivor, dx: number, dz: number, v: number): void {
+    s.shoveX += dx * v;
+    s.shoveZ += dz * v;
+    this.events.emit('shove', { playerId: s.id, x: dx * v, z: dz * v });
+  }
+
+  /** `quiet`: damage over time from standing in something (no hit direction, no flinch). */
+  damageSurvivor(s: Survivor, amount: number, from: THREE.Vector3 | null, quiet = false): void {
+    if (!s.alive || s.downed || s.civil || (s.dodging && !quiet) || amount <= 0) return;
+    if (s.kind === 'npc') amount *= 0.55; // the squad should be company, not a burden
+    else if (this.mode === 'campaign') this.director.hurt(amount);
+    s.healT = -1;
     s.health -= amount;
     s.sinceDamage = 0;
-    s.anim.hitT = 0;
+    if (!quiet) s.anim.hitT = 0;
     let dir: THREE.Vector3 | null = null;
     if (from) {
       dir = new THREE.Vector3(from.x - s.pos.x, 0, from.z - s.pos.z).normalize();
@@ -1184,7 +1508,9 @@ export class World {
     if (s.health <= 0) {
       s.health = 0;
       s.downed = true;
-      s.bleedout = s.kind === 'player' ? 30 : 40;
+      s.downs++;
+      s.dodgeT = -1;
+      s.bleedout = s.kind === 'player' ? 30 : 45;
       s.reloadT = -1;
       s.meleeT = -1;
       s.throwT = -1;
@@ -1201,11 +1527,12 @@ export class World {
     s.anim.dead = true;
     s.anim.downed = false;
     this.events.emit('death', { id: s.id, kind: s.kind === 'player' ? 'player' : 'npc', killerId: 0, headshot: false, position: s.pos.clone() });
-    if (s.kind === 'npc') this.events.emit('message', { text: `${s.name} didn't make it.`, kind: 'warn' });
-    else if (this.survivors.some((o) => o !== s && o.kind === 'player' && o.alive)) this.events.emit('message', { text: `${s.name} didn't make it — back when this wave is cleared.`, kind: 'warn' });
+    if (s.kind === 'npc') this.events.emit('message', { text: this.mode === 'campaign' ? `${s.name} is out cold. They'll catch up at the next objective.` : `${s.name} didn't make it.`, kind: 'warn' });
+    else if (this.survivors.some((o) => o !== s && o.kind === 'player' && o.alive)) this.events.emit('message', { text: `${s.name} didn't make it. Back ${this.mode === 'campaign' ? 'when the next objective is done' : 'when this wave is cleared'}.`, kind: 'warn' });
+    this.script?.onPlayerDead?.(s);
   }
 
-  private revive(s: Survivor, byId: number): void {
+  revive(s: Survivor, byId: number): void {
     s.downed = false;
     s.health = s.maxHealth * 0.5;
     s.reviveProgress = 0;
@@ -1214,7 +1541,7 @@ export class World {
   }
 
   /** Co-op: a dead player comes back at the end of the wave beside a living teammate, with the starting loadout. */
-  private respawnPlayer(s: Survivor): void {
+  respawnPlayer(s: Survivor): void {
     const mate = this.survivors.find((o) => o !== s && o.kind === 'player' && o.active) ?? this.survivors.find((o) => o.active);
     let [x, z] = PLAYER_SPAWN, y = terrainY(x, z);
     if (mate && !this.nav.isBlocked(mate.pos.x + 1.2, mate.pos.z + 1.2, mate.pos.y)) [x, y, z] = [mate.pos.x + 1.2, mate.pos.y, mate.pos.z + 1.2];
@@ -1226,8 +1553,9 @@ export class World {
     s.downed = false;
     s.health = s.maxHealth;
     s.reviveProgress = 0;
-    s.weapons = [newSlot('pistol'), newSlot('bat')];
+    if (this.mode === 'endless') s.weapons = [newSlot('pistol'), newSlot('bat')];
     s.current = 0;
+    s.throwT = s.dodgeT = s.healT = -1;
     s.reloadT = s.meleeT = s.switchT = -1;
     s.anim.dead = false;
     s.anim.deadT = 0;
@@ -1240,7 +1568,7 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   // Interactions: revive, stations, gate repair
   // ---------------------------------------------------------------------------------------------
-  getInteract(p: Survivor): { kind: 'revive' | 'station' | 'repair' | null; target?: Survivor; station?: StationDef; gate?: GateState; prompt: InteractPrompt | null } {
+  getInteract(p: Survivor): { kind: 'revive' | 'thing' | 'station' | 'repair' | null; target?: Survivor; thing?: Thing; station?: StationDef; gate?: GateState; prompt: InteractPrompt | null } {
     if (!p.active) return { kind: null, prompt: null };
     for (const o of this.survivors) {
       if (o === p || !o.alive || !o.downed) continue;
@@ -1249,22 +1577,36 @@ export class World {
       }
     }
     const pts = this.points.get(p.id) ?? 0;
+    // the nearest usable thing, the one being used first
+    let near: Thing | null = null, nd = Infinity;
+    for (const id in this.shared.things) {
+      const t = this.shared.things[id];
+      if (t.state !== 'ready' || !t.label) continue;
+      const d = Math.hypot(t.pos[0] - p.pos.x, t.pos[2] - p.pos.z);
+      if (d > t.r || Math.abs(t.pos[1] - p.pos.y) > 1.7) continue;
+      const w = p.useId === id ? d - 1 : d;
+      if (w < nd) { nd = w; near = t; }
+    }
+    if (near) return { kind: 'thing', thing: near, prompt: { text: `${near.hold > 0 ? 'Hold E' : 'E'} · ${near.label}${near.cost ? ` (${near.cost})` : ''}`, progress: p.useId === near.id ? p.useP : 0, cost: near.cost, canAfford: pts >= near.cost } };
     for (const st of STATIONS) {
       if (Math.hypot(st.pos[0] - p.pos.x, st.pos[1] - p.pos.z) > 2.0 || Math.abs(stationY(st) - p.pos.y) > 1.6) continue;
       let text = '';
       let cost = st.cost;
-      if (st.kind === 'ammo') text = `E — Refill ammo & grenades (${cost})`;
-      else if (st.kind === 'health') text = `E — Patch up (${cost})`;
-      else if (st.kind === 'grenade') text = `E — Grenades (${cost})`;
+      if (st.kind === 'ammo') {
+        cost = AMMO_PRICE[p.slot.id];
+        text = p.def.kind === 'gun' ? `E · Refill ${p.def.name} (${cost})` : 'Hold a gun to refill it here';
+      }
+      else if (st.kind === 'health') text = `E · Patch up (${cost})`;
+      else if (st.kind === 'grenade') text = `E · Grenades (${cost})`;
       else if (st.kind === 'weapon' && st.item) {
         const owned = p.has(st.item as WeaponId);
-        if (owned) { cost = Math.round(st.cost / 2); text = `E — ${WEAPONS[st.item as WeaponId].name} ammo (${cost})`; }
-        else text = `E — Buy ${WEAPONS[st.item as WeaponId].name} (${cost})`;
+        if (owned) { cost = Math.round(AMMO_PRICE[st.item as WeaponId] * 0.6); text = `E · Full ${defOf(owned.id, owned.tier).name} load (${cost})`; }
+        else text = `E · Buy ${WEAPONS[st.item as WeaponId].name} (${cost})`;
       }
       return { kind: 'station', station: st, prompt: { text, progress: 0, cost, canAfford: pts >= cost } };
     }
     for (const g of this.gates) {
-      if (distToSegment(p.pos.x, p.pos.z, g.a[0], g.a[1], g.b[0], g.b[1]) > 3.2 || p.pos.y > 1.5) continue;
+      if (distToSegment(p.pos.x, p.pos.z, g.a[0], g.a[1], g.b[0], g.b[1]) > 3.2 || Math.abs(p.pos.y - terrainY(g.a[0], g.a[1])) > 1.5) continue;
       if (!g.broken && g.hp >= g.maxHp) continue;
       // gates are rebuilt from the campus side only (so nobody locks themselves out)
       if ((p.pos.x - g.a[0]) * g.inward[0] + (p.pos.z - g.a[1]) * g.inward[1] < 0) {
@@ -1282,14 +1624,26 @@ export class World {
   private handleInteract(p: Survivor, input: PlayerInput, dt: number): void {
     const it = this.getInteract(p);
     p.anim.reviving = false;
+    if (it.kind !== 'thing' || it.thing!.id !== p.useId || !input.interact) { p.useId = ''; p.useP = 0; }
     if (it.kind === 'revive' && input.interact && it.target) {
-      it.target.reviveProgress += dt / 3.0;
+      it.target.reviveProgress += dt / (p.perks.includes('noodles') ? 1.5 : 3.0);
       p.anim.reviving = true;
       p.vel.multiplyScalar(0.2);
       if (it.target.reviveProgress >= 1) {
         this.revive(it.target, p.id);
         this.addPoints(p, 100, 'Revive');
+        p.revives++;
         this.bark(it.target, 'thanks', 0);
+      }
+    } else if (it.kind === 'thing' && it.thing) {
+      const t = it.thing;
+      if (t.hold <= 0) { if (input.interactPressed) this.useThing(p, t); }
+      else if (input.interact) {
+        p.useId = t.id;
+        p.useP += dt / t.hold;
+        p.anim.reviving = true;
+        p.vel.multiplyScalar(0.2);
+        if (p.useP >= 1) { p.useId = ''; p.useP = 0; this.useThing(p, t); }
       }
     } else if (it.kind === 'station' && input.interactPressed && it.station) {
       this.useStation(p, it.station, it.prompt!.cost);
@@ -1304,18 +1658,46 @@ export class World {
     }
   }
 
+  private useThing(p: Survivor, t: Thing): void {
+    if ((this.points.get(p.id) ?? 0) < t.cost) { this.events.emit('message', { text: 'Not enough points', kind: 'warn', to: p.id }); return; }
+    const cost = t.cost;
+    if (this.handlers.get(t.id)?.(p, t) === false) return;
+    if (cost) this.addPoints(p, -cost, '');
+    this.events.emit('used', { thing: t.id, prop: t.prop ?? '', playerId: p.id, position: new THREE.Vector3(...t.pos) });
+    this.touch();
+  }
+
+  /** Put a weapon in someone's hands: pistol + bat + two others; a third replaces the one held. */
+  giveWeapon(p: Survivor, id: WeaponId, tier = 1): void {
+    const owned = p.has(id);
+    if (owned) { owned.tier = Math.max(owned.tier, tier); const d = slotDef(owned); owned.reserve = d.reserve; owned.mag = d.mag; }
+    else {
+      const primaries = p.weapons.filter((w) => w.id !== 'pistol' && w.id !== 'bat');
+      if (primaries.length >= 2) {
+        const cur = p.slot.id !== 'pistol' && p.slot.id !== 'bat' ? p.slot : primaries[0];
+        p.weapons.splice(p.weapons.indexOf(cur), 1);
+      }
+      const slot = newSlot(id);
+      slot.tier = tier;
+      const d = slotDef(slot);
+      slot.mag = d.mag; slot.reserve = d.reserve;
+      p.weapons.splice(p.weapons.length - 1, 0, slot);
+      p.current = p.weapons.findIndex((w) => w.id === id);
+      p.reloadT = p.meleeT = -1;
+      p.switchT = 0;
+      this.events.emit('weaponSwitch', { actorId: p.id, weapon: id });
+    }
+    this.events.emit('pickup', { playerId: p.id, kind: 'weapon', item: id });
+  }
+
   private useStation(p: Survivor, st: StationDef, cost: number): void {
     const pts = this.points.get(p.id) ?? 0;
     if (pts < cost) { this.events.emit('message', { text: 'Not enough points', kind: 'warn', to: p.id }); return; }
     if (st.kind === 'ammo') {
-      let changed = false;
-      for (const w of p.weapons) {
-        const d = WEAPONS[w.id];
-        if (d.kind !== 'gun') continue;
-        if (w.reserve < d.reserve) { w.reserve = d.reserve; changed = true; }
-      }
-      if (p.grenades < GRENADE.max) { p.grenades = GRENADE.max; changed = true; }
-      if (!changed) { this.events.emit('message', { text: 'Ammo already full', kind: 'info', to: p.id }); return; }
+      const d = p.def;
+      if (d.kind !== 'gun') { this.events.emit('message', { text: 'Take the gun you want to refill in hand', kind: 'info', to: p.id }); return; }
+      if (p.slot.reserve >= d.reserve) { this.events.emit('message', { text: 'Ammo already full', kind: 'info', to: p.id }); return; }
+      p.slot.reserve = d.reserve;
       this.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'crate' });
     } else if (st.kind === 'grenade') {
       if (p.grenades >= GRENADE.max) { this.events.emit('message', { text: 'Grenades already full', kind: 'info', to: p.id }); return; }
@@ -1326,22 +1708,7 @@ export class World {
       p.health = p.maxHealth;
       this.events.emit('pickup', { playerId: p.id, kind: 'health', item: 'kit' });
     } else if (st.kind === 'weapon' && st.item) {
-      const id = st.item as WeaponId;
-      const owned = p.has(id);
-      if (owned) { owned.reserve = WEAPONS[id].reserve; owned.mag = WEAPONS[id].mag; }
-      else {
-        // keep pistol + bat + up to 2 primaries; replace current primary if full
-        const primaries = p.weapons.filter((w) => w.id !== 'pistol' && w.id !== 'bat');
-        if (primaries.length >= 2) {
-          const cur = p.slot.id !== 'pistol' && p.slot.id !== 'bat' ? p.slot : primaries[0];
-          p.weapons.splice(p.weapons.indexOf(cur), 1);
-        }
-        p.weapons.splice(p.weapons.length - 1, 0, newSlot(id));
-        p.current = p.weapons.findIndex((w) => w.id === id);
-        p.switchT = 0;
-        this.events.emit('weaponSwitch', { actorId: p.id, weapon: id });
-      }
-      this.events.emit('pickup', { playerId: p.id, kind: 'weapon', item: id });
+      this.giveWeapon(p, st.item as WeaponId);
     }
     this.addPoints(p, -cost, '');
   }
@@ -1364,7 +1731,7 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   // Gates
   // ---------------------------------------------------------------------------------------------
-  private damageGate(g: GateState, amount: number, at: THREE.Vector3): void {
+  damageGate(g: GateState, amount: number, at: THREE.Vector3): void {
     if (g.broken) return;
     g.hp -= amount;
     g.lastHitT = this.time;
@@ -1433,7 +1800,7 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   // Pickups
   // ---------------------------------------------------------------------------------------------
-  private spawnPickup(kind: 'ammo' | 'health', at: THREE.Vector3): void {
+  spawnPickup(kind: Pickup['kind'], at: THREE.Vector3): void {
     this.pickups.push({ id: this.pickupId++, kind, pos: new THREE.Vector3(at.x, this.levels ? at.y : 0, at.z), ttl: 30 });
   }
 
@@ -1446,11 +1813,14 @@ export class World {
         if (s.kind !== 'player' || !s.active) continue;
         if (Math.hypot(s.pos.x - pk.pos.x, s.pos.z - pk.pos.z) < 1.3 && Math.abs(s.pos.y - pk.pos.y) < 1.5) {
           if (pk.kind === 'health') {
-            if (s.health >= s.maxHealth) continue;
-            s.health = Math.min(s.maxHealth, s.health + 45);
+            if (s.heals < HEAL.max) s.heals++;
+            else if (s.health < s.maxHealth) s.health = Math.min(s.maxHealth, s.health + 45);
+            else continue;
+          } else if (pk.kind === 'scrap') {
+            for (const q of this.survivors) if (q.kind === 'player') q.scrap += 1;
           } else {
             for (const w of s.weapons) {
-              const d = WEAPONS[w.id];
+              const d = slotDef(w);
               if (d.kind === 'gun') w.reserve = Math.min(d.reserve, w.reserve + Math.ceil(d.mag * 1.5));
             }
           }
@@ -1472,8 +1842,9 @@ export class World {
    * far ones lob.
    */
   private releaseGrenade(s: Survivor): void {
-    if (s.grenades <= 0) return;
-    s.grenades--;
+    const bottle = s.throwKind === 'molotov' && s.molotovs > 0;
+    if (!bottle && s.grenades <= 0) return;
+    if (bottle) s.molotovs--; else s.grenades--;
     const G = GRENADE, c = this.collision;
     const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), rx = Math.cos(s.yaw), rz = -Math.sin(s.yaw);
     let hx = s.pos.x + fx * 0.35 - rx * 0.2, hy = s.pos.y + 1.72, hz = s.pos.z + fz * 0.35 - rz * 0.2;
@@ -1494,6 +1865,13 @@ export class World {
     ty = Math.min(ty, 10);
     const d = Math.hypot(tx, ty, tz);
     const t = Math.min(1.6, Math.max(0.45, 0.4 + d / 22));
+    if (bottle) {
+      const lx = hx + tx, lz = hz + tz;
+      const ly = this.levels ? this.collision.groundAt(lx, lz, hy + ty + 0.6) : 0;
+      this.hazards.lob(_gPt.set(hx, hy, hz), new THREE.Vector3(lx, ly, lz), t, 'molotov', s.id);
+      this.events.emit('grenadeThrow', { actorId: s.id, stage: 'release', position: s.pos });
+      return;
+    }
     this.grenades.push({
       id: this.grenadeId++, ownerId: s.id, x: hx, y: hy, z: hz, px: hx, py: hy, pz: hz,
       vx: tx / t, vy: ty / t + 0.5 * G.gravity * t, vz: tz / t, fuse: G.fuse, rolling: false,
@@ -1603,14 +1981,16 @@ export class World {
       const dir = _gDir.set(hx / hl, 0, hz / hl);
       // stagger and throw back (brutes barely budge)
       const brute = z.type === 'brute';
-      z.stunT = Math.max(z.stunT, (brute ? 0.4 : 1.1) * f);
-      if (z.attackT >= 0) { z.attackT = -1; z.anim.attackP = -1; }
+      const pz = z.type === 'proctor';
+      if (!pz) z.stunT = Math.max(z.stunT, (brute ? 0.4 : 1.1) * f);
+      if (z.attackT >= 0 && !pz) { z.attackT = -1; z.anim.attackP = -1; }
       // knock ≤ 3 moves a body ≤ 0.3 m in the first tick: less than its radius, so it can't be shoved through a wall
       const kb = 3 * f * (brute ? 0.2 : 1);
       z.knock.x += dir.x * kb; z.knock.z += dir.z * kb;
       this.damageZombie(z, dmg0 * f, owner, _gPt.set(tx, ty, tz), dir, false, null, 'grenade');
       if (!z.alive) kills++;
     });
+    this.noise(_gPt.set(g.x, g.y, g.z), 48);
     const fl = c.raycast(g.x, g.y, g.z, 0, -1, 0, 3, _gHit, true);
     const floorY = fl ? fl.y : g.y - G.r;
     this.events.emit('grenadeExplode', { id: g.id, ownerId: g.ownerId, position: new THREE.Vector3(g.x, g.y, g.z), floorY, radius: R, kills });
@@ -1630,15 +2010,58 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   // Zombies
   // ---------------------------------------------------------------------------------------------
-  private findSurvivor(id: number): Survivor | undefined {
+  findSurvivor(id: number): Survivor | undefined {
     for (const s of this.survivors) if (s.id === id) return s;
     return undefined;
+  }
+
+  /** Back to shuffling about where it stands. */
+  loseInterest(z: Zombie): void {
+    if (z.type === 'proctor') return;
+    z.dormant = true;
+    z.lostT = 0;
+    z.attackT = -1;
+    z.anim.attackP = -1;
+    z.homeX = z.pos.x; z.homeZ = z.pos.z;
+    z.wanderT = 0;
+    z.senseT = 0.5;
+    z.anim.act = 'wander';
+    if (!z.area) z.area = 'lost';
+  }
+
+  /** Walk a zombie in a direction for one tick (special behaviours). */
+  steer(z: Zombie, dx: number, dz: number, speed: number, dt: number): true {
+    const k = Math.min(1, dt * 4);
+    z.vel.x += (dx * speed - z.vel.x) * k;
+    z.vel.z += (dz * speed - z.vel.z) * k;
+    z.pos.x += z.vel.x * dt;
+    z.pos.z += z.vel.z * dt;
+    this.collideWalker(z, dt);
+    const sp = Math.hypot(z.vel.x, z.vel.z);
+    const t = this.findSurvivor(z.targetId);
+    if (t) z.yaw = turnToward(z.yaw, Math.atan2(-(t.pos.x - z.pos.x), -(t.pos.z - z.pos.z)), 4 * dt);
+    else if (sp > 0.15) z.yaw = turnToward(z.yaw, Math.atan2(-z.vel.x, -z.vel.z), 4 * dt);
+    z.anim.speed = sp;
+    z.anim.localZ = sp > 0.1 ? (z.vel.x * -Math.sin(z.yaw) + z.vel.z * -Math.cos(z.yaw)) / sp : 1;
+    z.anim.localX = 0;
+    return true;
   }
 
   private updateZombie(z: Zombie, _i: number, dt: number): void {
     if (!z.alive) return;
     const a = z.anim;
     a.hitT += dt;
+    if (z.burnT > 0) {
+      z.burnT -= dt;
+      _v.set(z.pos.x, z.pos.y + 1, z.pos.z);
+      this.damageZombie(z, 26 * dt, this.findSurvivor(z.lastHitBy) ?? null, _v, _up, false, null, 'fire');
+      if (!z.alive) return;
+    }
+    if (z.dormant) {
+      z.pos.x += z.knock.x * dt * 6; z.pos.z += z.knock.z * dt * 6;
+      z.knock.multiplyScalar(Math.max(0, 1 - dt * 7));
+      if (updateDormant(this, z, dt)) return;
+    }
     z.groanT -= dt;
     if (z.groanT <= 0) {
       z.groanT = 3 + this.rand() * 7;
@@ -1660,8 +2083,9 @@ export class World {
       let best = Infinity;
       target = undefined;
       for (const s of this.survivors) {
-        if (!s.alive) continue;
-        const d = Math.hypot(s.pos.x - z.pos.x, s.pos.z - z.pos.z) * (s.downed ? 0.8 : 1);
+        if (!s.alive || s.civil || this.inSafeZone(s.pos.x, s.pos.y, s.pos.z)) continue;
+        // floors count: someone one storey up is further than someone across the room
+        const d = Math.hypot(s.pos.x - z.pos.x, s.pos.z - z.pos.z) * (s.downed ? 1.6 : 1) + Math.abs(s.pos.y - z.pos.y) * 3;
         if (d < best) { best = d; target = s; }
       }
       z.targetId = target?.id ?? 0;
@@ -1679,7 +2103,9 @@ export class World {
       a.speed = Math.hypot(z.vel.x, z.vel.z);
       return;
     }
-    const cr = z.type === 'crawler';
+    if (target && this.inSafeZone(target.pos.x, target.pos.y, target.pos.z)) target = undefined;
+    if (z.type === 'proctor' ? this.boss.updateBody(z, target, dt) : (isSpecial(z.type) || z.actT >= 0) && updateSpecial(this, z, target, dt)) return;
+    const def = ENEMIES[z.type];
     let desiredX = 0, desiredZ = 0;
     let wantSpeed = z.speed;
     if (target) {
@@ -1687,16 +2113,18 @@ export class World {
       const sameLevel = Math.abs(target.pos.y - z.pos.y) < 1.3;
       // a target on another floor is never "in reach"
       const dist = sameLevel ? Math.hypot(dx, dz) : Math.hypot(dx, dz) + 50;
-      const reach = 0.95 + z.radius + (z.type === 'brute' ? 0.4 : 0);
+      const reach = 0.95 + z.radius + def.reach;
       // attacking
       if (z.attackT >= 0) {
-        z.attackT += dt / (z.type === 'runner' ? 0.7 : z.type === 'brute' ? 1.2 : 0.95);
+        const before = z.attackT;
+        z.attackT += dt / def.attackDur;
         a.attackP = z.attackT;
         z.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
         z.yaw = turnToward(z.yaw, Math.atan2(-dx, -dz), 6 * dt);
-        if (z.attackT >= 0.5 && z.attackT - dt / 0.95 < 0.5) {
-          if (dist < reach + 0.55 && target.alive && !target.downed) {
+        if (z.attackT >= 0.5 && before < 0.5) {
+          if (dist < reach + 0.55 && target.alive && !target.downed && !target.dodging) {
             this.damageSurvivor(target, z.damage, z.pos);
+            if (z.type === 'brute' || z.type === 'proctor') { this.shoveSurvivor(target, dx / (dist || 1), dz / (dist || 1), z.type === 'proctor' ? 7 : 4.5); this.events.emit('rattle', { playerId: target.id, strength: 0.6 }); }
             this.events.emit('zombieAttack', { id: z.id, targetId: target.id, position: z.pos });
           } else if (target.downed && dist < reach + 0.55 && this.rand() < 0.5) {
             target.bleedout -= 3;
@@ -1735,8 +2163,14 @@ export class World {
       } else {
         _dir2.y = -Infinity;
         const gi = this.nav.descend('zombie', z.pos.x, z.pos.z, _dir2, z.pos.y);
-        if (gi === -2) { desiredX = dx / (dist || 1); desiredZ = dz / (dist || 1); }
+        if (gi === -2) {
+          // no way to anyone (a locked door, the safe room): press on for a while, then lose interest
+          desiredX = dx / (dist || 1); desiredZ = dz / (dist || 1);
+          z.lostT += dt;
+          if (z.lostT > 5) { this.loseInterest(z); return; }
+        }
         else {
+          z.lostT = 0;
           desiredX = _dir2.x; desiredZ = _dir2.z;
           if (this.tryClimb(z, desiredX, desiredZ, _dir2.y, CLIMB_DUR[z.type])) { z.state = 'chase'; return; }
         }
@@ -1758,7 +2192,7 @@ export class World {
         } else z.state = 'chase';
       }
     }
-    if (cr) wantSpeed *= 1;
+    if (!target) { z.lostT += dt; if (z.lostT > 1.5) { this.loseInterest(z); return; } }
     if (z.state === 'gate') wantSpeed = 0;
     const k = Math.min(1, dt * (z.type === 'runner' ? 5 : 3));
     z.vel.x += (desiredX * wantSpeed - z.vel.x) * k;
@@ -1989,7 +2423,7 @@ export class World {
     // facing + shooting
     let faceYaw = n.yaw;
     if (target) {
-      const skill = npcSkill(this.wave);
+      const skill = npcSkill(this.skillWave);
       const aimY = target.type === 'crawler' ? 0.4 : (skill.head && b.accuracy > 0.8 && this.rand() < 0.35 ? 1.55 : 1.2) * target.scale;
       const tx = target.pos.x - n.pos.x, tz = target.pos.z - n.pos.z;
       faceYaw = Math.atan2(-tx, -tz);

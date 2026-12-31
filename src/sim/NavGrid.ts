@@ -1,13 +1,13 @@
 import type { StaticCollision } from './Collision';
 import { computeFlowField, INF } from './flowfield';
-import type { GateDef } from '../world/layout';
+import type { DoorDef, GateDef } from '../world/layout';
 import { distToSegment } from '../world/geom';
 
 export type FieldKind = 'zombie' | 'player';
 
 /** What the simulation needs from a navigation backend (flat NavGrid or multi-level LayeredNav). */
 export interface Nav {
-  build(col: StaticCollision, gates: GateDef[]): void;
+  build(col: StaticCollision, gates: GateDef[], doors?: DoorDef[]): void;
   setGateClosed(gi: number, closed: boolean): void;
   request(kind: FieldKind, targets: { x: number; y?: number; z: number }[], maxCost?: number): void;
   isBlocked(x: number, z: number, y?: number): boolean;
@@ -45,7 +45,7 @@ export class NavGrid {
     }
   }
 
-  build(col: StaticCollision, gates: GateDef[], agentR = 0.38): void {
+  build(col: StaticCollision, gates: GateDef[], _doors: DoorDef[] = [], agentR = 0.38): void {
     const t0 = performance.now();
     const notGate = (tag: string) => !tag.startsWith('gate:');
     for (let j = 0; j < this.h; j++) {

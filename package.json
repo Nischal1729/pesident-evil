@@ -19,6 +19,8 @@
     "three": "^0.186.0"
   },
   "devDependencies": {
+    "@fontsource/barlow": "^6.0.2",
+    "@fontsource/barlow-condensed": "^6.0.2",
     "@types/three": "^0.186.0",
     "puppeteer-core": "^26.3.0",
     "typescript": "^7.0.2",

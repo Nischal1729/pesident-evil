@@ -133,13 +133,16 @@ Materials: Principled BSDF with base colour, roughness, metallic only (maps allo
 
 ### Weapons — `public/models/weapons/`
 
-`pistol.glb, shotgun.glb, rifle.glb, cricket_bat.glb` (+ optional `smg.glb`).
-* Origin at the grip (where the right hand holds), barrel pointing **−Z** (three.js forward), Y up, real scale.
-* Named child nodes: `muzzle` (empty at barrel tip), `magazine` (separate mesh, for reload anim),
-  `slide` or `bolt` (separate mesh that moves back on fire), `leftHandGrip` (empty where the support hand goes).
-* The game is THIRD-PERSON: weapons are attached to the character's `RightHandWeapon` socket and must read
-  well at 3–6 m camera distance (clear silhouette, a bit chunkier than realistic). No first-person viewmodels.
-* ≤ 3k triangles each.
+`pistol, smg, rifle, shotgun, revolver, lmg, cricket_bat (id bat), crossbow, arcgun` + `grenade, molotov, bolt`.
+Built headless by `tools/weapons/` (`fetch.py` → `build.py` in Blender → `pack.mjs`, WebP + meshopt); credits in `CREDITS.md` next to the models.
+* Origin at the grip (where the right hand holds), barrel pointing **−Z** (three.js forward), Y up, real scale. Throwables: origin at
+  the centre of mass, long axis +Y; the bolt points −Z with its tip 0.19 m ahead of the origin.
+* Named nodes (empties or pivots; meshes hang below them): `muzzle`, `lefthand` (= `leftHandGrip`, support hand), `eject`,
+  moving parts `slide` (pistol, shotgun pump) / `bolt` (smg, rifle, lmg) / `cylinder` (revolver) / `magazine` / `string`, `arrow` (crossbow), `tip` (bat).
+* Workbench looks: nodes whose names start with `mk2` show from tier 2, `mk3` at tier 3 (`setWeaponTier(object, tier)` in
+  `src/render/weaponTiers.ts`). They are visible in the raw file; `WeaponModels.create(id, tier = 1)` hides them.
+* One baked atlas per weapon (albedo + normal 1024, ORM 512: R = AO, G = roughness, B = metal); self-lit parts are separate `glow_*` materials.
+* Base look 6–11 k triangles, everything on 6–16 k.
 
 ### Props — `public/models/props/`
 

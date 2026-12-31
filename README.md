@@ -124,6 +124,7 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
 ## Credits and licences
 
 - Map data © OpenStreetMap contributors, licensed under ODbL.
+- Firearm base models: bumstrum, timothyhsu, frankestudios71, gluma, Artem.Goyko (Sketchfab, CC BY 4.0), modified; full list in `public/models/weapons/CREDITS.md`.
 - PBR textures from Poly Haven (CC0, https://polyhaven.com): asphalt_02, asphalt_04, aerial_asphalt_01,
   patterned_concrete_pavers, leafy_grass, red_dirt_mud_01, stone_wall_04, painted_plaster_wall, white_stucco,
   concrete_floor_02, concrete_wall_008, granite_tile_03, fine_grained_wood, bark_brown_02, brick_wall_02 (1K JPG).
@@ -138,6 +139,6 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
   Plastic Monobloc Chair 01 by Kuutti Siitonen (`plastic_chair.glb`, the chairs of `cafe_table_set.glb`) and
   Old Military Crate by Jack Mava (`ammo_crate.glb`); the sandbag hessian is Poly Haven's hessian_230 texture
   (colormass / Rico Cilliers, CC0). The granite bench and the stone of the globe plinth are procedural.
-- Everything else (weapons, the other props, audio, code) was made for this project.
+- Everything else (the other weapons, the other props, audio, code) was made for this project.
 - The campus is a best-effort, non-official recreation made for fun. PES University names and signage belong to
   their owners.
