@@ -416,6 +416,8 @@ export const F_BLOCK = {
 /** Paved court in front of F-Block: the parapet over the lower yard (its south end turns along the ramp) and the pavers. */
 export const F_COURT = {
   parapet: [[96.75, 22.2], [99.6, 47.4], [98.7, 49.9], [96.4, 51.6], [92.6, 53.4]] as V2[],
+  /** the wall goes on beside the ramp and ends in a curve (2026 walk 10:30) */
+  ramp: [[88.4, 54.3], [84, 54.6], [80.6, 55.3], [78, 56.7], [76.4, 58.6]] as V2[],
   paving: [[96.75, 11.5], [104.8, 11.5], [105.36, 14.48], [113.15, 55.18], [90.6, 67.9], [88.4, 61.5], [92.6, 53.4], [96.4, 51.6], [98.7, 49.9], [99.6, 47.4], [96.75, 22.2]] as V2[],
 };
 /** Point s metres along F-Block's south wing from the court's inside corner, `out` metres into the court. */
@@ -486,7 +488,6 @@ export const SOUTH = {
     trees: [['rain', -27, 12.6, 0.85], ['rain', -56, -11, 0.8], ['neem', -48.5, -9.5, 0.8], ['neem', -62, -4, 0.75]] as [TreeKind, number, number, number][], stair: [-15.2, 4.1, -8.6, 7.9] as [number, number, number, number],
   },
   yard: {
-    bedWall: [[78.8, 74.3], [76.4, 72.8], [74.3, 70.5], [73, 67.8], [72.4, 64.8]] as V2[],
     shed: [[71.8, 81.4], [80.2, 85.6], [80.6, 95.6], [76.2, 95.2]] as V2[], shedPosts: [[72.2, 82.2], [73.9, 87.3], [75.6, 91.4], [80, 86.4], [80.2, 95]] as V2[],
     kerbs: [[[43.8, 55.7], [46, 48.7], 8], [[24.6, 47.6], [33.5, 46.8], 9]] as [V2, V2, number][],
     terraWall: [[14.9, 57.9], [20.6, 57.7]] as V2[],
@@ -497,6 +498,16 @@ export const SOUTH = {
     tanks: [[[[-56.5, 65], [-51.6, 64.8], [-51.4, 71.4], [-56.3, 71.6]], 3.0], [[[-51.4, 64.8], [-44.6, 64.5], [-44.4, 71.2], [-51.2, 71.4]], 3.0], [[[-51.2, 71.6], [-44.4, 71.4], [-44, 86.2], [-50.8, 86.5]], 2.6]] as [V2[], number][],
     gratings: [[[-6, 57.4], [6, 57.2]], [[-41.8, 62], [-39.6, 62]]] as [V2, V2][],
   },
+};
+/**
+ * GJB's south block (gjb/southhall.ts): the tall halls between the Quad and the hostel yard. Camera fits of the March 2024
+ * walk plus the aerial's roof lean (reference/GJB_NOTES.md §14). `foot`: walls at the ground; `face`: line of the south wall
+ * and of the windowless box that hangs over the recess east of `split`; `soffit` underside of that box, `box` its roof.
+ */
+export const GJB_SOUTH = {
+  foot: [[19, -10], [72, -10], [72, 22.2], [75, 22.2], [75, 39.2], [48.7, 39.2], [48.7, 42.32], [20.4, 43.1], [18.5, 16]] as V2[],
+  face: [[20.4, 43.1], [75, 41.6]] as [V2, V2], split: 48.7, recess: 39.2, back: 36.5,
+  sill: 3.3, storey: 3.7, soffit: 9.0, box: 29.5, roof: 37.4, north: -12.6, x1: 75,
 };
 export const BUILDINGS: BuildingDef[] = [
   // --- Golden Jubilee Block complex (GJBC) ---
@@ -529,9 +540,8 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'gjb_e_arc', name: 'GJBC Quad East Arcade (south)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 27.8, soffit: 'red', poly: [[55 + GJB_GALLERY, -62.4], [59, -62.4], [59, -15], [55 + GJB_GALLERY, -15]] },
   { id: 'gjb_quad_s', name: 'GJBC Quad South Gallery', style: 'gjbcCurtain', floors: 2, floorH: 4.5, top: L1 + 9, poly: [[20, -15], [59, -15], [59, -10], [20, -10]] },
   {
-    id: 'gjb_south', name: 'GJBC Electrical Block (south hall)', style: 'gjbc', floors: 4, floorH: 4.0,
-    poly: [[19, -10], [72, -10], [72, 22], [87.5, 22], [88, 38], [86, 47], [78, 52], [58, 40], [20, 39], [18.5, 16]],
-    roof: { skylights: [[24, 8, 8, 28], [36, 8, 8, 28], [48, 8, 8, 28], [60, 8, 8, 28]], tanks: 2 },
+    id: 'gjb_south', name: 'GJBC South Block (halls under the skylights)', style: 'gjbc', floors: 8, floorH: 4.4,
+    custom: true, top: GJB_SOUTH.roof, roof: { parapet: 0 }, poly: GJB_SOUTH.foot,
   },
   // the enterable G-floor cafeteria (gjb/interiors.ts, GJB_INTERIORS.cafe) sits under these two (base = its ceiling)
   { id: 'gjb_cafe_top', name: 'GJBC East Wing (over the cafeteria)', style: 'gjbc', floors: 4, floorH: 4.0, base: 4.5, top: GJB_EAST.beam1, soffit: 'grey', plain: [1], roof: { parapet: 0 }, poly: [[72, -10], [E(-10) + 0.35, -10], [E(22) + 0.35, 22], [72, 22]] },
@@ -840,7 +850,7 @@ export const BIKE_ROWS: [number, number, number, number, number, number][] = [
 /** Lamp posts of the south yards: position, direction of the arm. */
 /** Cars that ran into the grass bed beside the entry road (x, z, yaw): dressing puts them there, the planting keeps clear of them. */
 export const BED_WRECKS: [number, number, number][] = [[137.3, -134.6, -Math.PI / 2 - 0.35], [126.3, -134.8, -Math.PI / 2 + 0.5]];
-export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0], GJB_LIB.lamp[1], -0.095, -0.995], [-66, 23, 0, 1], [-44, 22.5, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 42.5, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
+export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0], GJB_LIB.lamp[1], -0.095, -0.995], [-66, 23, 0, 1], [-44, 22.5, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 45.2, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
 
 /**
  * Way of the last bus: from the bay up the entry road and out through the middle of the main gate onto the Ring Road.
@@ -923,7 +933,9 @@ export const AREAS: AreaDef[] = [
   { id: 'west_dug', kind: 'soil', poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
   { id: 'g_bed', kind: 'lawn', poly: G_BED, y: 0.27 },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
-  { id: 'south_yard', kind: 'concrete', poly: [[-70, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [18, 38.5], [58.3, 40], [77.8, 51.5], [86.3, 47], [95, 40], [104, 44], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  { id: 'south_yard', kind: 'concrete', poly: [[-70, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  // the unpaved yard between GJB's south block, the Law terrace and the wall round F-Block's court (2025 tour, 2026 walk)
+  { id: 'gjb_yard', kind: 'soil', poly: [[57.5, 38.8], [74.6, 38.8], [74.6, 21.8], [96.75, 21.8], ...F_COURT.parapet, ...F_COURT.ramp, [75.4, 58.2], [73.2, 55.2], [69.5, 50.6], [62.4, 48.2], [57.5, 44.6]] },
   // F-Block's court: the same large grey slabs with darker bands as the promenade (2024 walk 19:16–19:22)
   { id: 'f_court', kind: 'greypaver', poly: F_COURT.paving },
   // food point apron

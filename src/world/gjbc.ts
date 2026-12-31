@@ -355,19 +355,8 @@ function driveThrough(kit: WorldKit): void {
   kit.segBox('stone', [D.x0, pesRdZ(D.x0) + 4.1], [D.x1, pesRdZ(D.x1) + 4.1], 0, 0.16, 0.3, col('#9c9c9a'));
 }
 
-// ------------------------------------------------------------------------------------------------ charcoal fascia bands
+// ------------------------------------------------------------------------------------------------ roof slabs of the Quad wings
 function fascia(kit: WorldKit): void {
-  for (const b of BUILDINGS) {
-    if (b.style !== 'gjbc' || !b.id.startsWith('gjb') || b.id.startsWith('gjb_e') || b.id === 'gjb_cafe_top') continue; // (east wing: gjb/eastface.ts)
-    const base = b.base ?? 0;
-    const top = b.top ?? (b.floorH ?? 4.4) * b.floors;
-    const ys = [9.0, 17.8].filter((y) => y > base + 0.5 && y < top - 0.5);
-    if (!ys.length) continue;
-    const poly = b.poly;
-    addLedgesAt(poly, ys.map((y) => y + 0.02), 0.22, 0.9, kit.buf('stone', poly[0][0], poly[0][1]), CHARCOAL, 3);
-    // thin projecting roof slab at the top
-    addLedgesAt(poly, [top + 0.05], 0.6, 0.25, kit.buf('stone', poly[0][0], poly[0][1]), col('#e8e2d5'), 3);
-  }
   for (const b of BUILDINGS) {
     if (b.style !== 'gjbcQuad') continue;
     const top = b.top ?? (b.floorH ?? 4.4) * b.floors;

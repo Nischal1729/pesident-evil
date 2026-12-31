@@ -284,8 +284,6 @@ function techPark(ctx: ShellCtx): void {
 
 function yard(kit: WorldKit): void {
   const Y = SOUTH.yard, seg = (k: DetailKey, pts: V2[], y0: number, y1: number, t: number, c: THREE.Color, cope?: THREE.Color, tag = 'wall') => { for (let i = 1; i < pts.length; i++) { kit.segBox(k, pts[i - 1], pts[i], y0, y1, t, c, 0, t / 2, 0.5); if (cope) kit.segBox('concrete', pts[i - 1], pts[i], y1, y1 + 0.08, t + 0.1, cope, 0, t / 2, 0.5); kit.collision.addSegment(pts[i - 1], pts[i], t / 2, y1, 'concrete', tag); } };
-  // low curved white wall round the soil bed by F-Block's inside corner
-  seg('white', Y.bedWall, 0, 0.75, 0.3, K.white, K.coping, 'planter');
   // blue-edged shed at the mess's east wing: sheet roof on steel posts and trusses
   { const S = Y.shed, g = kit.buf('metal', S[0][0], S[0][1]); g.flatPoly(S, 3.62, K.steel, 0.5); g.flatPoly(S, 3.56, K.metal, 0.5, true); S.forEach((a, i) => { const b = S[(i + 1) % S.length]; kit.segBox('paint', a, b, 3.5, 3.72, 0.08, col('#3d7fb5'), 0, 0.04, 0.5); }); for (const [x, z] of Y.shedPosts) { g.cylinder(x, 0, z, 0.06, 3.55, 8, K.white); kit.collision.addCircle(x, z, 0.09, 3.5, 'metal', 'post'); } }
   // painted kerb stones that mark the lane's edge
