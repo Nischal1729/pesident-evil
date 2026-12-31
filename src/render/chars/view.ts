@@ -194,7 +194,7 @@ function inTheWay(p: THREE.Vector3, scale: number, c: THREE.Vector3, f: THREE.Ve
   const near = Math.hypot(p.x - c.x, y - c.y, p.z - c.z);
   if (own) return 0.75 * Math.max(0, Math.min(1, (0.75 - near) / 0.4));
   const side = Math.hypot(c.x + ax * t - p.x, c.z + az * t - p.z, c.y + ay * t - y);
-  const block = Math.sqrt(l2) * (1 - t) > 0.45 ? Math.max(0, Math.min(1, (0.75 - side) / 0.3)) : 0;
+  const block = Math.sqrt(l2) * (1 - t) > 0.7 ? Math.max(0, Math.min(1, (0.75 - side) / 0.3)) : 0;
   const close = Math.max(0, Math.min(1, (1.15 - near) / 0.45));
   return Math.max(block, close) * 0.82;
 }
