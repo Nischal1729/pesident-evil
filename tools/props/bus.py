@@ -263,15 +263,15 @@ def bmtc_side(proj, view):
         c.rect(3.95, 0.46, 4.90, 2.50, M('black', 0.35))               # front door
         for a, b in ((3.99, 4.43), (4.45, 4.86)):
             c.rect(a, 0.62, b, 2.44, M('glass', 0.05), r=0.03)
-        c.stext(-2.6, 0.98, 'ಬೆಂಗಳೂರು ಮಹಾನಗರ ಸಾರಿಗೆ ಸಂಸ್ಥೆ', 0.16, M('white', 0.35))
-        c.text(-2.6, 0.72, 'BMTC', 0.14, M('white', 0.35), font='arialblack')
+        c.stext(-2.6, 0.98, 'ನಗರ ಸಾರಿಗೆ', 0.16, M('white', 0.35))
+        c.text(-2.6, 0.72, 'CITY BUS', 0.14, M('white', 0.35), font='arialblack')
         c.rect(1.1, 1.95, 2.1, 2.25, M('#060606', 0.2))                # side route LED
         c.text(1.6, 2.10, '500D', 0.16, Mat('#ffa12e', 0.2), font='arialb')
     else:
         window_row(c, -5.05, 3.70, 1.55, 2.46, 7, bars=False, seats=True)
         c.rect(3.82, 1.36, 4.98, 2.46, M('glass', 0.05), r=0.05)
-        c.stext(0.4, 0.98, 'ಬೆಂಗಳೂರು ಮಹಾನಗರ ಸಾರಿಗೆ ಸಂಸ್ಥೆ', 0.16, M('white', 0.35))
-        c.text(0.4, 0.72, 'BMTC', 0.14, M('white', 0.35), font='arialblack')
+        c.stext(0.4, 0.98, 'ನಗರ ಸಾರಿಗೆ', 0.16, M('white', 0.35))
+        c.text(0.4, 0.72, 'CITY BUS', 0.14, M('white', 0.35), font='arialblack')
     for uc, r in ((FA, 0.60), (RA, 0.615)):
         arch_trim(c, uc, r + 0.02)
     rim_drawing(c, FA)
@@ -295,7 +295,7 @@ def bmtc_front(proj):
             ss = sg * (0.80 + k * 0.13)
             c.ellipse(ss, 0.94, 0.055, 0.055, M('#dfe4e8', 0.05, 0.9))
         c.rect(sg * 1.02 - 0.04, 0.86, sg * 1.02 + 0.04, 1.02, M('amber', 0.1))
-    c.text(0.0, 1.18, 'BMTC', 0.12, M('white', 0.35), font='arialblack')
+    c.text(0.0, 1.18, 'CITY BUS', 0.11, M('white', 0.35), font='arialblack')
     return c.save('bmtc_F', noise=0.012)
 
 
@@ -309,7 +309,7 @@ def bmtc_rear(proj):
         c.rect(sg * 0.93, 0.70, sg * 1.13, 1.26, M('black', 0.3), r=0.03)
         c.rect(sg * 0.95, 1.07, sg * 1.11, 1.23, M('red', 0.08))
         c.rect(sg * 0.95, 0.90, sg * 1.11, 1.05, M('amber', 0.08))
-    c.text(0.0, 1.10, 'BMTC', 0.10, M('white', 0.35), font='arialblack')
+    c.text(0.0, 1.10, 'CITY BUS', 0.09, M('white', 0.35), font='arialblack')
     return c.save('bmtc_B', noise=0.012)
 
 

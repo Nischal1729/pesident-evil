@@ -1,0 +1,35 @@
+/**
+ * Loose furniture of the interiors. The room builders run long before the prop kits are loaded, so they only note where a
+ * chair or a computer stands; dressCampus() places the kit models and empties the list.
+ */
+export interface Furniture { name: string; x: number; y: number; z: number; yaw: number; pitch: number; roll: number; shadow: boolean }
+export const FURNITURE: Furniture[] = [];
+const hash = (x: number, z: number, k: number) => { const s = Math.sin(x * 91.7 + z * 47.3 + k * 13.1) * 43758.5453; return s - Math.floor(s); };
+
+/**
+ * A chair (or stool) on the floor at (x, y, z), sitter facing `yaw`. Nobody left politely: most are pushed back or turned,
+ * some lie on the floor, a few are gone (`mess` 0…1).
+ */
+export function chairAt(name: 'chair' | 'chair_orange' | 'stool', x: number, y: number, z: number, yaw: number, mess = 0.5): void {
+  const a = hash(x, z, 1), b = hash(x, z, 2), c = hash(x, z, 3);
+  if (a < mess * 0.14) return;
+  if (a < mess * 0.42) { // knocked over backwards or sideways
+    const back = 0.18 + b * 0.25, side = (c - 0.5) * 0.3;
+    const px = x - Math.sin(yaw) * back + Math.cos(yaw) * side, pz = z - Math.cos(yaw) * back - Math.sin(yaw) * side;
+    const flip = b < 0.5;
+    FURNITURE.push({ name, x: px, y: y + (name === 'stool' ? 0.17 : flip ? 0.22 : 0.215), z: pz, yaw: yaw + (c - 0.5) * 1.6, pitch: flip ? -Math.PI / 2 - (name === 'stool' ? 0 : 0.1) : 0, roll: flip ? 0 : Math.PI / 2, shadow: false });
+    return;
+  }
+  const push = mess * 0.22 * b;
+  FURNITURE.push({ name, x: x - Math.sin(yaw) * push, y, z: z - Math.cos(yaw) * push, yaw: yaw + (c - 0.5) * (b < 0.25 ? 1.9 : 0.4) * mess * 2, pitch: 0, roll: 0, shadow: true });
+}
+/** Something on a table or shelf at height y, turned a little. */
+export function itemAt(name: string, x: number, y: number, z: number, yaw: number, jitter = 0.12): void {
+  FURNITURE.push({ name, x, y, z, yaw: yaw + (hash(x, z, 4) - 0.5) * 2 * jitter, pitch: 0, roll: 0, shadow: false });
+}
+/** Answer sheets left on a desk top: some seats still have one. Reading direction `yaw`. */
+export function paperAt(x: number, y: number, z: number, yaw: number, chance = 0.5): void {
+  const a = hash(x, z, 5);
+  if (a > chance) return;
+  FURNITURE.push({ name: a < chance * 0.4 ? '#sheet_a' : a < chance * 0.8 ? '#sheet_b' : '#sheet_c', x, y: y + 0.004 + a * 0.003, z, yaw: yaw + (hash(x, z, 6) - 0.5) * 0.9, pitch: -Math.PI / 2, roll: 0, shadow: false });
+}

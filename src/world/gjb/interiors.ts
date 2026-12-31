@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, type WorldKit } from '../kit';
 import { planterCube } from '../landscape';
+import { chairAt } from '../dressing/furniture';
 import { GJB_G, GJB_INTERIORS, GJB_L1, gjbcEastX, type V2 } from '../layout';
 import { buildEastBlock } from './eastblock';
 import { doorFrame } from './rooms';
@@ -228,16 +229,14 @@ function cafeteria(kit: WorldKit): void {
   g.box('metal', 80, 1.6, z1 - 0.35, 11, 1.4, 0.35, 0, col('#9aa0a6'));
   kit.collision.addPolygon(rect(74, z1 - 1.9, 86, z1 - 0.2), 1.1, 'concrete', 'counter');
   // long light-oak tables + grey chairs in rows, square LED ring lights above each table pair
-  const oak = col('#b8905f'), leg = col('#2b2d30'), chair = col('#8a8d91');
+  const oak = col('#b8905f'), leg = col('#2b2d30');
   for (const tz of [-6, -2, 2, 6, 10, 14]) {
     for (const [tx0, tx1] of [[77.5, 82.5], [84.0, 88.5]] as V2[]) {
       const tcx = (tx0 + tx1) / 2, len = tx1 - tx0;
       g.box('wood', tcx, 0.73, tz, len, 0.05, 0.9, 0, oak, 0.5);
       for (const lx of [tx0 + 0.2, tx1 - 0.2]) for (const lz of [-0.35, 0.35]) g.box('metal', lx, 0.36, tz + lz, 0.05, 0.71, 0.05, 0, leg);
       for (let x = tx0 + 0.45; x < tx1 - 0.2; x += 0.72) for (const s of [-1, 1]) {
-        g.box('plaster', x, 0.45, tz + s * 0.75, 0.44, 0.06, 0.44, 0, chair, 0.5);
-        g.box('plaster', x, 0.7, tz + s * 0.97, 0.44, 0.45, 0.05, 0, chair, 0.5);
-        g.box('metal', x, 0.22, tz + s * 0.75, 0.36, 0.44, 0.36, 0, leg);
+        chairAt('chair', x, 0.02, tz + s * 0.78, s > 0 ? Math.PI : 0, 0.9);
       }
       kit.collision.addPolygon(rect(tx0, tz - 0.45, tx1, tz + 0.45), 0.75, 'wood', 'prop');
       // LED ring

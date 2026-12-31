@@ -219,7 +219,7 @@ function upper(kit: WorldKit, g: GroupKit): void {
   glassRail([x0, z0 - 0.06], [x1, z0 - 0.06]);
   glassRail([x0 - 0.06, z0], [x0 - 0.06, SOUTH_WALL - 0.1]);
   // lounge: study tables, a notice board, a water cooler, a planter
-  lounge(kit, g, [[62.6, -80.3], [66.6, -80.3], [63.4, -77.3]], L2);
+  lounge(kit, g, [[67.4, -79.95]], L2);
   noticeBoard(g, 67.2, L2 + 1.55, SOUTH_WALL - 0.12, 2.4, 1.1, 0, -1, 17);
   cooler(kit, g, 60.0, -77.0, L2);
   kit.box('polished', fx(-78) - 0.6, L2 + 0.4, -77.0, 0.8, 0.8, 0.8, 0, col('#1f2022'), 0.5);
