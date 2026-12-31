@@ -85,13 +85,15 @@ export class CharacterManager {
     scene.add(this.group);
     if (lib?.ready) {
       this.group.add(lib.crowd.group);
-      this.ctx = { crowd: lib.crowd, clips: lib.clips!, ground: () => 0 };
+      this.ctx = { crowd: lib.crowd, clips: lib.clips!, ground: () => 0, focus: null };
     }
   }
 
   setQuality(q: QualityProfile): void { this.q = q; }
 
   /** 0..1: strength of the warm edge light on infected (Settings.outlines). */
+  /** The player's head while the shoulder camera is on (null in cutscenes and menus): see CharContext.focus. */
+  set focus(f: THREE.Vector3 | null) { if (this.ctx) this.ctx.focus = f; }
   set highlight(k: number) { if (this.lib) this.lib.uniforms.uChHighlight.value = k; }
   get highlight(): number { return this.lib?.uniforms.uChHighlight.value ?? 0; }
 

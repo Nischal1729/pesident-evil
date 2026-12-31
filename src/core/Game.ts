@@ -32,6 +32,7 @@ import { StoryView } from '../render/StoryView';
 import { TrickView } from '../render/TrickView';
 import { addDoorPrisms } from '../sim/doors';
 import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
+import { BUS_HALF } from '../sim/bus';
 import { NightShift } from '../sim/campaign/night';
 import { Campaign, type Checkpoint } from '../sim/campaign/run';
 import { gradeSheet } from '../sim/campaign/grades';
@@ -757,8 +758,12 @@ export class Game {
       this.tricks.update(dt, alpha, w, e.camera, this.fx);
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
+      this.rig.blocks.length = 0;
+      if (w.bus?.active) this.rig.blocks.push({ x: w.bus.x, y: w.bus.y, z: w.bus.z, yaw: w.bus.yaw, len: BUS_HALF.l * 2, wide: BUS_HALF.w * 2, high: 3.1 });
+      for (const id in w.shared.things) { const th = w.shared.things[id]; if (th.prop === 'door_barricade' && th.state !== 'done') this.rig.blocks.push({ x: th.pos[0], y: th.pos[1], z: th.pos[2], yaw: th.yaw, len: 0.9, wide: th.w ?? 2.2, high: 1.6 }); }
       this.rig.update(dt, pp, this.input.yaw, this.input.pitch, p === me && p.aiming && !p.downed, sprinting, p.downed);
       const film = this.scenes?.active ? this.scenes : null;
+      this.chars.focus = film ? null : this.rig.focus;
       if (film) film.camera(e.camera, w); else this.scenes?.restore(e.camera);
       this.torches.update(w, e.camera, dt);
       this.updateGates(dt, w);
