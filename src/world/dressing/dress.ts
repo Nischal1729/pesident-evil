@@ -16,6 +16,7 @@ import { parking, south } from './south';
  * vehicles go through the same LOD and overlap checks as the rest.
  */
 export async function dressCampus(assets: Assets, col: StaticCollision, quality: QualityProfile, veh: PlaceVehicle): Promise<THREE.Group | null> {
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('nodress')) { FURNITURE.length = 0; return null; } // nav comparison (tools/test/anchors.mjs)
   const [dress, room, mats] = await Promise.all([loadKit(assets, 'dress'), loadKit(assets, 'room'), sharedMaterials(assets)]);
   const kits = [dress, room].filter((k): k is Kit => !!k);
   if (!kits.length) return null;
