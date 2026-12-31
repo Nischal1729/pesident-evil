@@ -246,7 +246,7 @@ export class Sky {
     wl[16] = this.lightDir.x; wl[17] = this.lightDir.y; wl[18] = this.lightDir.z; wl[19] = night;
     // rim light on people: moonlight and skyglow from behind
     wl[20] = night * 0.16 + flash * 0.6; wl[21] = night * 0.21 + flash * 0.7; wl[22] = night * 0.31 + flash * 0.8;
-    const lamps = smooth(night, 0.3, 0.75) * this.power * 2.1, lc = W.uLampColor.value;
+    const lamps = smooth(night, 0.3, 0.75) * this.power * 9, lc = W.uLampColor.value;
     wl[0] = lc.r * lamps; wl[1] = lc.g * lamps; wl[2] = lc.b * lamps; wl[3] = W.uWet.value;
     const room = this.power * (1.5 - 0.35 * night);
     wl[4] = 0.93 * room; wl[5] = 1.0 * room; wl[6] = 0.96 * room;
