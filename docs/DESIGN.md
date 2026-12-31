@@ -25,7 +25,7 @@ Ending: the bus on the Ring Road at sunrise, then a **grade sheet** (S, A, B, Câ
 exploration, an SGPA, and the leaderboard in co-op.
 
 ### Safe room
-The GJB L2 lounge. Zombies never enter; its own music. Upgrade bench, perk counter, ammo, med point and Lost & Found
+The GJB L2 lounge. Zombies never enter; the campus radio plays on the chai counter. Upgrade bench, perk counter, ammo, med point and Lost & Found
 appear as power returns and survivors are rescued.
 
 ## Endless: "Night Shift"
@@ -109,4 +109,5 @@ medkit door_metal door_barricade door_chained bus_toolbox siren supply_drop`.
 ## Voice and music
 - Lines live in `src/sim/campaign/script.ts` (`id â†’ { who, text }`). Audio files: `public/audio/vo/<id>.mp3`. The event
   `voice { id }` plays one and shows its subtitle. Missing files fall back to the subtitle alone.
-- `world.shared.music`: `menu explore tension horde boss safe finale none`.
+- `world.shared.music`: `menu explore tension horde boss safe finale none`. Scenes and objective ids (`air`, `quad`, `bay`,
+  `escort`) refine it: `src/audio/situation.ts`.

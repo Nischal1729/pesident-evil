@@ -5,7 +5,7 @@
  *            └─► reverb of the place (open campus / room / hall, set by Space) ────────────┤
  *   place.ts (beds, birds, traffic, rain) ─► ambience ─► duck ─────────────────────────────┤
  *   ui ────────────────────────────────────────────────────────────────────────────────────┤
- *   score.ts (streamed music) ─► duck ─► music volume ─► music filter ─────────────────────┼─► master ─► glue ─► limiter
+ *   score.ts, radio.ts (music) ─► music volume ─► duck ─► music filter ────────────────────┼─► master ─► glue ─► limiter
  *   voices.ts (recorded speech) ───────────────────────────────────────────────────────────┘
  */
 import { Bank, type Take } from './bank';
@@ -57,6 +57,8 @@ export class AudioManager {
   private duckSfx!: GainNode; private duckAmb!: GainNode; private duckMusic!: GainNode; private blast!: GainNode;
   private world!: BiquadFilterNode; private musicTone!: BiquadFilterNode;
   private rev!: { out: GainNode; room: GainNode; hall: GainNode };
+  /** what loudspeakers in the world send to the echo of a room and of a hall */
+  private wet: GainNode[] = [];
   private shots: Shot[] = [];
   private decks = new Map<string, number[]>();
   private lastTake = new Map<string, number>();
@@ -128,11 +130,12 @@ export class AudioManager {
       room: verb(0.7, 0.004, 6500, 1600, [[0.006, 0.6], [0.011, 0.5], [0.017, 0.42], [0.024, 0.35]], 0.8),
       hall: verb(2.3, 0.02, 5200, 1100, [[0.023, 0.4], [0.037, 0.36], [0.055, 0.3], [0.08, 0.24]], 0.85),
     };
+    this.wet = [this.rev.room, this.rev.hall].map((r) => { const n = g(this.vol.music); n.connect(r); return n; });
     const host: VoiceHost = {
       ctx, voiceIn: this.voiceIn, reverb: this.rev, listener: () => this.l, indoor: () => this.space.indoor,
       duck: (k) => {
         const t = ctx.currentTime, tc = k > 0 ? 0.08 : 0.4;
-        this.duckMusic.gain.setTargetAtTime(1 - 0.62 * k, t, tc);
+        this.duckMusic.gain.setTargetAtTime(1 - 0.72 * k, t, tc);
         this.duckAmb.gain.setTargetAtTime(1 - 0.5 * k, t, tc);
         this.duckSfx.gain.setTargetAtTime(1 - 0.32 * k, t, tc);
       },
@@ -226,11 +229,18 @@ export class AudioManager {
     if (k.positionX) { if (tc) { k.positionX.setTargetAtTime(p.x, t, tc); k.positionY.setTargetAtTime(p.y, t, tc); k.positionZ.setTargetAtTime(p.z, t, tc); } else { k.positionX.value = p.x; k.positionY.value = p.y; k.positionZ.value = p.z; } }
     else (k as unknown as { setPosition(x: number, y: number, z: number): void }).setPosition(p.x, p.y, p.z);
   }
-  /** a wall between the ear and the sound */
-  private blocked(p: P3, d: number): boolean {
-    if (!this.solid || d > 70) return false;
-    const l = this.l, h = this.solid.raycast(l.x, l.y, l.z, (p.x - l.x) / d, (p.y + 0.6 - l.y) / d, (p.z - l.z) / d, d - 0.8);
-    return !!h && h.dist < d - 1;
+  /** A loudspeaker in the world playing music: at the music volume, heard in its room. */
+  musicAt(pan: AudioNode, dry: AudioNode, room: 'room' | 'hall', wet: number): void {
+    const send = this.ctx!.createGain();
+    send.gain.value = wet;
+    pan.connect(this.musicVol); dry.connect(send).connect(this.wet[room === 'hall' ? 1 : 0]);
+  }
+  wall(p: P3, slack?: number): boolean { return this.blocked(p, Math.hypot(p.x - this.l.x, p.y - this.l.y, p.z - this.l.z), slack); }
+  /** a wall between the ear and the sound; `slack` metres around the sound do not count */
+  private blocked(p: P3, d: number, slack = 0.8): boolean {
+    if (!this.solid || d > 70 || d < slack + 0.5) return false;
+    const l = this.l, h = this.solid.raycast(l.x, l.y, l.z, (p.x - l.x) / d, (p.y + 0.6 - l.y) / d, (p.z - l.z) / d, d - slack);
+    return !!h && h.dist < d - slack - 0.2;
   }
 
   /** Room for one more? The quietest, least important sound gives way. */
@@ -286,7 +296,7 @@ export class AudioManager {
   setMasterVolume(v: number): void { this.vol.master = clamp(v, 0, 1.5); this.ramp(this.master, this.vol.master); }
   /** effects, interface and the sounds of the place */
   setSfxVolume(v: number): void { this.vol.sfx = clamp(v, 0, 1.5); for (const n of [this.sfxVol, this.uiVol, this.ambVol]) this.ramp(n, this.vol.sfx); }
-  setMusicVolume(v: number): void { this.vol.music = clamp(v, 0, 1.5); this.ramp(this.musicVol, this.vol.music); }
+  setMusicVolume(v: number): void { this.vol.music = clamp(v, 0, 1.5); this.ramp(this.musicVol, this.vol.music); for (const n of this.wet) this.ramp(n, this.vol.music); }
   /** the squad's calls; the story's lines always play */
   setVoiceVolume(v: number): void { this.voices2.callVolume = clamp(v, 0, 1); }
   private ramp(n: GainNode | undefined, v: number): void { if (this.ctx && n) n.gain.setTargetAtTime(v, this.ctx.currentTime, 0.03); }
