@@ -170,6 +170,10 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
 3. `pack.mjs [id]` → GLB, meshopt + WebP, 270–420 KB: nodes `lod0..2`: survivors about 9000 / 3600 / 1300 triangles, infected 6500 / 2600 / 900.
    No glTF skin: `JOINTS_0` indexes the shared bone list of `rig.py` / `src/render/chars/rig.ts`. It calls `finish.mjs` first, which takes
    the avatars' own hair off, closes the holes that leaves and presses heads modelled as a bell of hair back to a skull.
+   It also lays bag straps and lanyard ribbons on the cloth of each body (a cross-section every centimetre or so, found by rays, moving with the
+   cloth underneath; the ribbon stays under hoods and collars): straps that came from one shape for everybody sank into thicker tops.
+   Pictures to check people with: `tools/test/people.mjs` (rows of bodies, any side, any hour), `tools/test/hands.mjs` (hands on every weapon).
+   Worktrees that link to one `node_modules` set `VITE_TEST_CACHE` to a folder of their own, or their runs break each other while loading.
 4. `clips.py` (with `author.py` for the story clips) → `clips.bin`. After a rebuild raise `VER` in `chars/bodies.ts` or `?v=` in `GlbCharacters.ts`.
 
 **At run time** (`src/render/GlbCharacters.ts`, `src/render/chars/`):

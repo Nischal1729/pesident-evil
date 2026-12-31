@@ -21,9 +21,10 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
   let server = null;
   if (!url) {
     // no file watching or HMR: other work in the tree must not reload a running test
-    // worktrees share node_modules: each keeps its own cache of prepared packages, or they throw each other's away mid-run
-    const cacheDir = path.join(realpathSync(path.join(ROOT, 'node_modules')), `.vite-${path.basename(ROOT)}`);
-    server = await createServer({ root: ROOT, cacheDir, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null, fs: { allow: [ROOT, realpathSync(path.join(ROOT, 'node_modules'))] } }, cacheDir: path.join(ROOT, 'node_modules/.vite-test') });
+    // Checkouts share node_modules by a link: each keeps its own cache of prepared packages (or VITE_TEST_CACHE), else a run
+    // that rebuilds it breaks the others while they load (504)
+    const cacheDir = process.env.VITE_TEST_CACHE ? path.resolve(ROOT, process.env.VITE_TEST_CACHE) : path.join(realpathSync(path.join(ROOT, 'node_modules')), `.vite-test-${path.basename(ROOT)}`);
+    server = await createServer({ root: ROOT, cacheDir, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null, fs: { allow: [ROOT, realpathSync(path.join(ROOT, 'node_modules'))] } } });
     await server.listen();
     url = `http://127.0.0.1:${server.httpServer.address().port}/`;
   }

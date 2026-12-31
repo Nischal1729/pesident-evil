@@ -98,7 +98,8 @@ async function packBody(id) {
   const tris = [];
   for (let l = 0; l < 3; l++) {
     let idx = g.tris;
-    if (idx.length / 3 > T[l]) [idx] = lod(g, T[l], l === 0 ? 0.01 : 0.2);
+    const most = T[l] + Math.round((g.more ?? 0) * [1, 0.4, 0.1][l]); // straps that follow the cloth
+    if (idx.length / 3 > most) [idx] = lod(g, most, l === 0 ? 0.01 : 0.2);
     const r = reorder(g, idx);
     const pos = pick(g.pos, 3, r), nrm = pick(g.nrm, 3, r), uv = pick(g.uv, 2, r), w = pick(g.weights, 4, r), j = pick(g.joints, 4, r, Uint8Array), reg = pick(g.reg, 1, r, Uint8Array);
     const n = r.unique;
