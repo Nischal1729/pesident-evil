@@ -223,8 +223,8 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     kit.addTree('rain', p[0], p[1], s);
   }
 
-  // big trees in the verge between PES University Rd and the OAT's rubble walls (GJBC north arcade view, 0636)
-  for (const [x, z, s] of [[16.5, -119.6, 1.2], [25.5, -120.2, 1.3]] as number[][]) kit.addTree('rain', x, z, s);
+  // big trees in the verge between PES University Rd and the OAT's rubble walls (crowns end at the road: 2026 walk 8:32–8:36 looks past them to the library and BE)
+  for (const [x, z, s] of [[16.5, -120.8, 0.78], [25.5, -121.4, 0.82]] as number[][]) kit.addTree('rain', x, z, s);
 
   // ---------------------------------------------------------------- the big tree growing out of the tiers, in a raised planter box
   {

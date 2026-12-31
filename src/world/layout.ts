@@ -18,14 +18,15 @@ export type FacadeStyle =
   | 'bblock' // B-Block: beige plaster, pilasters, near-square windows, pink-grey stone base
   | 'bblockTop' // B-Block top storeys: the same walls with taller windows
   | 'bblockTower' // B-Block crest tower: buff stone, tiny square windows
-  | 'fTower' // F-Block (and G-Block): terracotta render, small dark sliders in recesses built by fblock.ts
+  | 'fTower' // F-Block: terracotta render, small dark sliders in recesses built by fblock.ts
+  | 'gTower' // G-Block: the same in its rosier terracotta (gblock.ts)
   | 'fWing' // F-Block wings: the same in cream
   | 'hWhite' // Boys Hostel: smooth white render, deep paired sliders (hostel.ts)
   | 'tech' // tech park: cream render, strip windows under the slabs
   | 'fcOchre' // food court: ochre render, dark sliders
   | 'hCream' // hostel annexes, IT block, food court: cream render, single windows in recesses
   | 'admin' // white plaster (gate / mural building, cabins)
-  | 'oldCream' // generic old cream blocks (G-Block, HPC)
+  | 'oldCream' // generic old cream blocks
   | 'hostel' // cream/terracotta residential
   | 'service' // plain single storey (food point, sheds)
   | 'glass'; // MRD auditorium drum
@@ -62,7 +63,7 @@ export interface BuildingDef {
 
 export interface RoadDef { pts: V2[]; width: number; kind: 'asphalt' | 'paver'; kerb?: boolean; /** kerb samples inside this polygon are bare concrete, not painted */ plainKerb?: V2[]; center?: boolean; median?: number; id?: string }
 export type AreaKind = 'lawn' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'buffpaver' | 'marble' | 'bed' | 'blocks';
-export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string }
+export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height of a raised lawn (its kerb is drawn by the owner) */ y?: number }
 export interface WallDef { pts: V2[]; height: number; kind: 'stone' | 'plaster' | 'hoarding' | 'railing' | 'corten' | 'lowwhite' | 'fence'; /** drawn in this colour on smooth plaster (back road) */ tint?: string }
 export interface GateDef { id: string; a: V2; b: V2; hp: number; activeFromWave: number }
 /** A doorway the campaign can lock (src/sim/doors.ts): the opening's end points on its floor at height y. */
@@ -391,6 +392,13 @@ export const BE_SHELL = {
 // ---------------------------------------------------------------------------------------------
 const GJ_H = 26.4; // 6 floors x 4.4 m
 /**
+ * G-Block (Dept. of Science and Humanities), src/world/gblock.ts: roof corners from the newest aerial tile corrected by the
+ * offset of its low neighbours, within 2 m of OSM; bays from a joint fit of four 2021 frames (reference/G_NOTES.md).
+ */
+export const G_BLOCK = { nw: [-66.6, 31.6] as V2, ne: [-47.7, 30.8] as V2, se: [-45.89, 61.75] as V2, sw: [-64.79, 62.55] as V2, base: 0.65, fh: 3.6, top: 19.8 };
+/** Plan point s metres south of G-Block's north-east corner along the east face, `out` metres in front of it. */
+export function gbPt(s: number, out = 0): V2 { return [G_BLOCK.ne[0] + 0.0584 * s + 0.9983 * out, G_BLOCK.ne[1] + 0.9983 * s - 0.0584 * out]; }
+/**
  * F-Block's outside (src/world/fblock.ts): plan corners anticlockwise from the north-west (NW, inside corner of the court,
  * west end, south-west, south-east, NE), storeys, the length of the terracotta towers along the court faces, and the
  * podium north of the north tower (the plan's north edge is the tower's; the podium stands 6 m in front of it).
@@ -605,10 +613,9 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'fblock', name: 'F-Block (Panini Block)', style: 'fTower', floors: 8, floorH: F_BLOCK.fh, custom: true, poly: F_BLOCK.outline },
   { id: 'f_podium', name: 'F-Block (podium)', style: 'fTower', floors: 3, floorH: F_BLOCK.fh, custom: true, poly: F_BLOCK.podium, roof: { parapet: 0.6 } },
   {
-    id: 'gblock', name: 'G-Block', style: 'oldCream', floors: 5, floorH: 3.5,
-    poly: [[-67.2, 32.9], [-48.4, 31.7], [-47.4, 46.0], [-46.5, 60.8], [-65.3, 62.0]],
-    roof: { tanks: 2 },
-    sign: { text: 'G BLOCK', edge: 1, offset: 0.5 },
+    // outside: src/world/gblock.ts (the notch is the entrance recess in the middle of the east face)
+    id: 'gblock', name: 'G-Block', style: 'gTower', floors: 5, floorH: G_BLOCK.fh, top: G_BLOCK.top, custom: true, roof: { parapet: 0 },
+    poly: [G_BLOCK.nw, G_BLOCK.ne, gbPt(12.55), gbPt(12.55, -1.6), gbPt(18.45, -1.6), gbPt(18.45), G_BLOCK.se, G_BLOCK.sw],
   },
   {
     id: 'thindies', name: 'South Thindies (Food Point)', style: 'service', floors: 2, floorH: 3.2, roof: { parapet: 0.6 },
@@ -631,10 +638,6 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'hostel_it', name: 'PES Boys Hostel — IT Block', style: 'hCream', floors: 3, top: 3 * SOUTH.it.fh, custom: true, roof: { parapet: 0.95 }, poly: SOUTH.it.poly },
   { id: 'food_court', name: 'PES Food Court', style: 'fcOchre', floors: 2, top: 7.6, custom: true, roof: { parapet: 0.7 }, poly: SOUTH.food.main },
   { id: 'food_court_w', name: 'PES Food Court (service)', style: 'fcOchre', floors: 1, top: 4.1, custom: true, roof: { parapet: 0.4 }, poly: SOUTH.food.low },
-  {
-    id: 'cabin_west', name: 'Contractor cabin behind the library', style: 'admin', floors: 1, floorH: 3,
-    poly: [[-68, -97], [-64.5, -97], [-64.5, -94], [-68, -94]],
-  },
 ];
 
 /**
@@ -742,6 +745,15 @@ export const MAIN_GATE_PORTAL = {
 // ---------------------------------------------------------------------------------------------
 /** Campus boundary south of z = 45: along the drain, behind the hostels, back up to F-Block's south corner. */
 export const SOUTH_WALL: V2[] = [[-70, 45], [-66, 62], [-62, 75], [-55, 92], [-44, 106], [-37, 112], [-33, 125], [-30.5, 138.5], [26, 138.5], [72.9, 101], [83.4, 92.4], [83.4, 84.2]];
+/** Contractors' sheets behind the library, turning across the end of the lane beside the drain. */
+export const WEST_SHEETS: V2[] = [[-84, -96.6], [-76, -95.6], [-76, -14], [-89.5, -4.5]];
+/**
+ * Campus boundary beside the drain, from the newest aerial tile (its ground is offset by (+2.2, -2.6) m) and the 2021 walk;
+ * OSM's service lane past G-Block ends 2 m short of it at (-81.1, 24.4). Ends where SOUTH_WALL starts.
+ */
+export const DRAIN_RAIL: V2[] = [[-89.5, -4.5], [-88.1, 4.7], [-85.2, 13.4], [-83, 21.2], [-80.9, 28.4], [-80.2, 33], [-79.6, 41.6], [-76.6, 42.8], SOUTH_WALL[0]];
+/** Raised bed of long grass between G-Block's lane and the lane along the drain (2021 walk 8:40). */
+export const G_BED: V2[] = [[-61.6, 14.4], [-61.6, 23.2], [-62.0, 24.0], [-62.8, 24.5], [-72.4, 25.0], [-75.0, 24.2], [-76.6, 22.2], [-79.4, 14.4]];
 export const WALLS: WallDef[] = [
   // along the Outer Ring Road: white plaster next to the gate (a short return from the low gate building to the
   // ring-road line, which runs along the service road's inner edge), then rough-dressed granite blocks
@@ -755,7 +767,9 @@ export const WALLS: WallDef[] = [
   // south side of the back road: the low guard annexe, chain-link along the yard, sheets behind the library
   { kind: 'plaster', tint: '#eceae4', height: 3.0, pts: [[-181.5, -101.4], [-172, -101.4]] },
   { kind: 'fence', height: 3.4, pts: [[-172, -101.4], [-150, -101.2], [-135, -100.6], [-120, -99.8], [-100, -98.6], [-84, -96.6]] },
-  { kind: 'hoarding', height: 3.2, pts: [[-84, -96.6], [-76, -95.6], [-76, -20], [-78, 20], [-70, 45]] },
+  { kind: 'hoarding', height: 3.2, pts: WEST_SHEETS },
+  // along the drain past G-Block: dark mesh railing on a low concrete upstand (2021 walk 8:40), drawn by gblock.ts
+  { kind: 'railing', height: 2.0, pts: DRAIN_RAIL },
   // south-west: old concrete wall along the drain, from its bend at (-70, 45) to the hostel annexe (satellite; 2021 tour
   // 5bxHqmfj7bE 10:20), then behind the hostels and along the apartments' grove to F-Block (OSM 687921106)
   { kind: 'plaster', tint: '#b3aea2', height: 2.6, pts: SOUTH_WALL.slice(0, 8) },
@@ -873,7 +887,7 @@ export const AREAS: AreaDef[] = [
   { id: 'bblock_south_walk', kind: 'concrete', poly: [[-61.9, -111.7], [-7.6, -115.1], [-4.6, -115.4], [-4.6, -114.2], [-61.9, -108.6]] },
   // worn concrete from the west lane to the wall, round the transformer yard and in front of the library's rear
   { id: 'bblock_lane_w', kind: 'concrete', poly: [[-71.8, -204], [-68.3, -193], [-68.3, -107.4], [-76, -106.6], [-84.6, -105.8], [-84.6, -110], [-75.8, -110], [-75.8, -121.3], [-71.8, -121.3]] },
-  { id: 'library_rear', kind: 'concrete', poly: [[-75.8, -99.3], [-60.4, -100.7], [-60.2, -96], [-57.6, -20], [-75.8, -20]] },
+  { id: 'library_rear', kind: 'concrete', poly: [[-75.8, -99.3], [-60.4, -100.7], [-60.2, -96], [-56.4, -17], [-75.8, -20]] },
   { id: 'bblock_north_walk', kind: 'concrete', poly: [[-49.5, -199.6], [-48.9, -197.0], [-12.9, -199.2], [-6.9, -199.4], [-6.9, -203.6], [-38, -201.8]] },
   // brick-paved drop-off between the BE entrance steps and the far kerb (2026 walk-through 3:49)
   { id: 'be_dropoff', kind: 'blocks', poly: [[-7.2, -166.6], [2.7, -166.0], [3.3, -150.6], [-6.4, -151.2]] },
@@ -885,6 +899,10 @@ export const AREAS: AreaDef[] = [
   { id: 'gjbc_east_forecourt', kind: 'buffpaver', poly: [[86.2, -117.2], [104, -115.3], [104, -94], [86.8, -94]] },
   // east plaza (striped pavers) — the ramp rises west from here
   { id: 'east_plaza', kind: 'plaza', poly: [[84, -150.5], [PLAZA_TERRACE.x0, -150.5], [PLAZA_TERRACE.x0, PLAZA_TERRACE.zS], [PLAZA_TERRACE.x1, PLAZA_TERRACE.zS], [114, -130.2], [104, -129.8], [88, -129.8], [84, -137]] },
+  // the lane between G-Block's bed and the drain, up to the edge of the south yard; dug earth behind the tech park
+  { id: 'drain_lane', kind: 'concrete', poly: [SOUTH_WALL[0], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-89.4, -4.6], [-88, 4.7], [-85.1, 13.4], [-82.9, 21.2], [-80.8, 28.4], [-80.1, 33], [-79.5, 41.6], [-76.6, 42.7]] },
+  { id: 'west_dug', kind: 'soil', poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
+  { id: 'g_bed', kind: 'lawn', poly: G_BED, y: 0.27 },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
   { id: 'south_yard', kind: 'concrete', poly: [[-70, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [18, 38.5], [58.3, 40], [77.8, 51.5], [86.3, 47], [95, 40], [104, 44], [107.2, 55.5], [75.3, 69.8], [82.7, 84.5], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
   // food point apron
