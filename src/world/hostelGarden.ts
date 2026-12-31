@@ -17,7 +17,7 @@ import { broadleafGeometry, foliageMaterial, frondShrubGeometry, heliconiaGeomet
  */
 const K = {
   conc: col('#a09a8e'), concDark: col('#7d776c'), white: col('#e4e0d6'), cream: col('#e2d5bd'), slab: col('#d6cfc0'), stone: col('#8f938e'), stoneDark: col('#7b7f7b'), dark: col('#1b1a19'), glass: col('#14181a'),
-  rail: col('#1d1e20'), terra: col('#875050'), terraDark: col('#6a3d3e'), tile: col('#8d4b3c'), pot: col('#8a4a38'), potDark: col('#3b3f3a'), rust: col('#6a4634'), blue: col('#22539c'), wood: col('#4a2f22'), frame: col('#cfc4ae'), cactus: col('#3f5f33'),
+  rail: col('#1d1e20'), terra: col('#875050'), terraDark: col('#6a3d3e'), tile: col('#8d4b3c'), pot: col('#8a4a38'), potDark: col('#3b3f3a'), rust: col('#6a4634'), blue: col('#22539c'), wood: col('#4a2f22'), frame: col('#cfc4ae'), cactus: col('#38512c'),
 };
 const ARECA = new THREE.Color(1.12, 1.3, 0.62), VARIEGATED = new THREE.Color(1.5, 1.6, 1.9), GRASS = new THREE.Color(0.82, 1.05, 0.62);
 
@@ -148,7 +148,10 @@ export function buildHostelGarden(ctx: ShellCtx, signs: SignUVs): void {
   }
   // ---------------------------------------------------------------- way into the IT block: cactus, pots, signs on the corner walls
   {
-    for (const [x, z, n, h] of [[-4.75, 77.6, 9, 2.7], [-4.7, 79.0, 6, 2.0]] as const) { const g = kit.buf('plaster', x, z); for (let k = 0; k < n; k++) { const a = k * 2.4, r = 0.05 + 0.035 * k, H = h * (1 - 0.055 * k), p: [number, number, number] = [x + Math.cos(a) * r, 0.05, z + Math.sin(a) * r], q: [number, number, number] = [x + Math.cos(a) * r * 1.9, H, z + Math.sin(a) * r * 1.9]; g.beam(p, q, 0.1, 0.035, K.cactus); g.beam(p, q, 0.035, 0.1, K.cactus); } }
+    for (const [x, z, n, h, y0] of [[-5.05, 77.05, 30, 2.35, 1.12], [-4.75, 79.0, 18, 2.0, 0.05]] as const) { // candelabra spurge: ribbed arms that bend out of the stem and go straight up
+      const g = kit.buf('paint', x, z), arm = (p: [number, number, number], q: [number, number, number], s: number, c: THREE.Color) => { g.beam(p, q, s, s * 0.3, c); g.beam(p, q, s * 0.3, s, c); };
+      arm([x, y0, z], [x, y0 + h, z], 0.12, K.cactus); for (let k = 0; k < n; k++) { const f = k / n, a = k * 2.4, y = y0 + h * (0.04 + f * 0.6), r = 0.09 + 0.17 * Math.sin(Math.PI * Math.min(1, 0.25 + f)) * (0.6 + ((k * 7) % 5) * 0.12), c = K.cactus.clone().multiplyScalar(0.8 + ((k * 7) % 5) * 0.1), e: [number, number, number] = [x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r], tip = y0 + h * Math.min(0.97, 0.42 + f * 0.5 + ((k * 5) % 7) * 0.03); arm([x, y, z], e, 0.06, c); arm(e, [e[0] + Math.cos(a) * 0.05, tip, e[2] + Math.sin(a) * 0.05], 0.072, c); }
+    }
     pot(kit, -5.2, 79.9, 0, 0.04, 0.3, K.potDark); pot(kit, -5.4, 78.3, 2, 0.04, 0.17); pot(kit, -4.9, 81.8, 0, 0.04, 0.3, K.potDark); drum(kit, -10.4, 82.05, col('#b02a45'));
     kit.buf('concrete', -11.8, 82).beam([-12.6, 0.2, 82.1], [-11.0, 0.2, 82.15], 0.3, 0.3, K.conc); // length of drain pipe
     kit.signQuad(W.itArrow, -9.46, 3.0, 79.6, 1.25, 0.8, 1, 0, false);

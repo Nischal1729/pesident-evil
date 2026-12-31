@@ -15,7 +15,7 @@ import type { SignUVs } from './signs';
  */
 const C = {
   pink: col('#b3a196'), pale: col('#a3a59c'), tread: col('#929b95'), upper: col('#a08d78'), riser: col('#54473f'), brown: col('#80695b'), brownDark: col('#5d4c43'), cope: col('#b3b4ae'), stone: col('#8f8378'), joint: col('#83776c'),
-  render: col('#b7a283'), renderDark: col('#8f8674'), white: col('#e8e6de'), soil: col('#4a3b2e'), slate: col('#45413b'), steel: col('#e4e5e1'), rust: col('#9a6a3c'), sail: col('#cfc3ab'), seam: col('#a8997f'),
+  render: col('#b7a283'), renderLow: col('#ae9a7e'), renderUp: col('#c0b59f'), zinc: col('#b3a98f'), zincDark: col('#9d947e'), renderDark: col('#8f8674'), white: col('#e8e6de'), soil: col('#4a3b2e'), slate: col('#45413b'), steel: col('#e4e5e1'), rust: col('#9a6a3c'), sail: col('#cfc3ab'), seam: col('#a8997f'),
   sheet: col('#6f9785'), sheetDark: col('#587c6b'), sheetN: col('#3c5636'), sheetNDark: col('#33482f'), tube: col('#4a4038'), metal: col('#8f9396'), dark: col('#1b1a19'), glass: col('#232a2d'), frame: col('#e3d7be'), block: col('#a4a29b'),
 };
 const Y = PIE.y, UV = PIE.uv, R = Math.atan2(0.049, 1), P = PIE.at;
@@ -106,14 +106,21 @@ export function buildPieRCube(ctx: ShellCtx, signs: SignUVs): void {
   const sheets = (a: V2, b: V2, y0: number, y1: number, inner: number, c0 = C.sheet, c1 = C.sheetDark) => { // folded sheet screwed to tubes on the terrace side, every sheet a little off its neighbour
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), t: V2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n: V2 = [-t[1] * inner, t[0] * inner], N = Math.max(1, Math.round(L / 1.05)), w = L / N, A = P(a[0], a[1]), g = kit.buf('paint', A[0], A[1]), m = kit.buf('metal', A[0], A[1]), X = (s: number, o: number, y: number): [number, number, number] => { const p = P(a[0] + t[0] * s + n[0] * o, a[1] + t[1] * s + n[1] * o); return [p[0], y, p[1]]; }, O = P(0, 0);
     for (let k = 0; k < N; k++) {
-      const s0 = k * w, h = y1 + (H(k + a[0] * 3 + a[1]) - 0.5) * 0.16, c = (H(k * 3 + a[1]) < 0.25 ? c1 : c0).clone().multiplyScalar(0.9 + H(k + 31) * 0.22), rib = 5, d = w / rib, f: [number, number][] = [];
+      const s0 = k * w, h = y1 + (H(k + a[0] * 3 + a[1]) - 0.5) * 0.16, c = (H(k * 3 + a[1]) < 0.25 ? c1 : c0).clone().multiplyScalar(0.9 + H(k + 31) * 0.22), zc = (H(k * 5 + a[1]) < 0.3 ? C.zincDark : C.zinc).clone().multiplyScalar(0.92 + H(k + 71) * 0.16), rib = 5, d = w / rib, f: [number, number][] = [];
       for (let i = 0; i < rib; i++) f.push([s0 + d * i, 0], [s0 + d * (i + 0.58), 0], [s0 + d * (i + 0.68), 0.035], [s0 + d * (i + 0.9), 0.035]); f.push([s0 + w, 0]);
-      for (let i = 1; i < f.length; i++) for (const sg of [1, -1]) { const [p, q] = [f[i - 1], f[i]], tl = Math.hypot(q[0] - p[0], q[1] - p[1]), al = -(q[1] - p[1]) / tl, on = (q[0] - p[0]) / tl, e = P((n[0] * on + t[0] * al) * sg, (n[1] * on + t[1] * al) * sg); quad3(g, [X(p[0], p[1], y0), X(q[0], q[1], y0), X(q[0], q[1], h), X(p[0], p[1], h)], [e[0] - O[0], 0, e[1] - O[1]], c); }
+      for (let i = 1; i < f.length; i++) for (const sg of [1, -1]) { const [p, q] = [f[i - 1], f[i]], tl = Math.hypot(q[0] - p[0], q[1] - p[1]), al = -(q[1] - p[1]) / tl, on = (q[0] - p[0]) / tl, e = P((n[0] * on + t[0] * al) * sg, (n[1] * on + t[1] * al) * sg); quad3(g, [X(p[0], p[1], y0), X(q[0], q[1], y0), X(q[0], q[1], h), X(p[0], p[1], h)], [e[0] - O[0], 0, e[1] - O[1]], sg > 0 ? c : zc); } // painted on one side only
     }
     for (const y of [y0 + 0.5, y1 - 0.55]) m.beam(X(0, 0.09, y), X(L, 0.09, y), 0.05, 0.05, C.tube); for (let s = 0.05; s < L; s += 2.6) m.beam(X(s, 0.13, y0 - 0.1), X(s, 0.13, y1 - 0.1), 0.05, 0.05, C.tube);
     K.addSegment(P(a[0], a[1]), P(b[0], b[1]), 0.12, y1, 'metal', 'wall');
   };
-  sheets([4.85, 12.3], [15.42, 12.3], 1.02, 4.35, -1, C.sheetN, C.sheetNDark); sheets([15.32, 12.28], [15.32, -5.7], 1.6, 4.4, -1); sheets([14.0, -5.68], [15.3, -5.68], 1.6, 4.5, 1);
+  sheets([4.85, 12.3], [15.42, 12.3], 1.02, 4.35, -1, C.sheetN, C.sheetNDark); sheets([15.52, 12.28], [15.52, -9.2], 0.04, 4.3, -1); sheets([14.0, -5.68], [15.42, -5.68], 1.6, 4.45, 1);
+  { // left leaning on its bare side: a white lattice ring of the old stage decoration, a few planks (2024 walk 20:04–20:06)
+    const wh = col('#d8d0bb'), r = 1.08, w = P(15.62, -6.9), g = kit.buf('metal', w[0], w[1]), at = (a: number, k: number): [number, number, number] => { const y = r + Math.sin(a) * r * k + 0.03, s = P(15.66 + (2.2 - y) * 0.14, -6.9 + Math.cos(a) * r * k); return [s[0], y, s[1]]; };
+    for (const [k, n] of [[1, 22], [0.72, 16], [0.42, 12]]) for (let i = 0; i < n; i++) g.beam(at((i / n) * 6.2832, k), at(((i + 1) / n) * 6.2832, k), k === 1 ? 0.045 : 0.028, k === 1 ? 0.045 : 0.028, wh);
+    for (let i = 0; i < 11; i++) g.beam(at((i / 11) * 6.2832, 0.2), at((i / 11) * 6.2832 + 0.35, 1), 0.026, 0.026, wh);
+    for (let i = 0; i < 5; i++) { const v = -8.35 - i * 0.17, a = P(16.35 + H(i + 3) * 0.2, v), b = P(15.68, v - 0.1 - H(i) * 0.2); kit.buf('wood', a[0], a[1]).beam([a[0], 0.02, a[1]], [b[0], 1.25 + H(i + 9) * 0.4, b[1]], 0.15, 0.03, col(['#9a8f7d', '#a99c86', '#8b8171'][i % 3])); }
+    solid(15.55, -9.2, 16.25, -5.8, 1.1, 'prop');
+  }
   sheets([1.5, 16.2], [4.7, 16.2], 0.05, 4.5, -1, C.sheetN, C.sheetNDark); sheets([6.4, 16.2], [11.6, 16.2], 0.05, 4.4, -1, C.sheetN, C.sheetNDark); // the builders' fence behind the mango, one sheet missing
 
   // ---- south side: white-stoned planter before the store's poster wall, the mango's corner, the long bed of dry grass
@@ -125,8 +132,8 @@ export function buildPieRCube(ctx: ShellCtx, signs: SignUVs): void {
   // the lane's side of it: rough render with streaks, a long box hung on it, the trunk's pit
   {
     const w = (a: V2, b: V2, y1: number, c: THREE.Color, cope = C.renderDark) => { kit.segBox('concrete', P(...a), P(...b), 0, y1 - 0.07, 0.2, c, 0, 0.0, 0.5); kit.segBox('concrete', P(...a), P(...b), y1 - 0.07, y1, 0.3, cope, 0, 0.03, 0.5); K.addSegment(P(...a), P(...b), 0.24, y1, 'concrete', 'wall'); };
-    w([-6.55, -10.92], [0.55, -11.02], 2.34, C.render); w([-6.66, -4.52], [-6.46, -10.92], 2.05, C.renderDark); w([0.55, -11.02], [0.55, -10.2], 2.34, C.render); w([0.55, -10.2], [2.25, -10.2], 1.95, C.render); w([2.25, -10.2], [2.25, -10.92], 2.45, C.renderDark); w([2.25, -10.92], [3.85, -10.92], 2.45, C.renderDark); w([3.78, -10.92], [3.78, -9.2], 2.45, C.renderDark);
-    box('concrete', -2.6, -11.24, 1.32, 2.4, 4.6, 0.44, C.render); box('concrete', -2.6, -11.24, 2.4, 2.47, 4.7, 0.52, C.renderDark); solid(-4.9, -11.46, -0.3, -11.02, 2.47, 'wall', 1.32);
+    w([-6.55, -10.92], [0.55, -11.02], 2.34, C.renderLow); w([-6.66, -4.52], [-6.46, -10.92], 2.05, C.renderDark); w([0.55, -11.02], [0.55, -10.2], 2.34, C.render); w([0.55, -10.2], [2.25, -10.2], 1.95, C.renderLow); w([2.25, -10.2], [2.25, -10.92], 2.45, C.renderDark); w([2.25, -10.92], [3.85, -10.92], 2.45, C.renderDark); w([3.78, -10.92], [3.78, -9.2], 2.45, C.renderDark);
+    box('concrete', -2.6, -11.28, 1.32, 2.4, 4.6, 0.52, C.renderUp); box('concrete', -2.6, -11.13, 1.17, 1.32, 4.6, 0.012, col('#8a7a63')); box('concrete', -2.6, -11.128, 1.0, 1.17, 4.6, 0.01, col('#9d8b71')); box('concrete', -2.6, -11.28, 2.4, 2.47, 4.7, 0.6, C.renderDark); solid(-4.9, -11.54, -0.3, -11.02, 2.47, 'wall', 1.32);
     for (const [a, b] of [[[0.5, -11.75], [2.4, -11.75]], [[0.5, -11.75], [0.5, -11.1]], [[2.4, -11.75], [2.4, -10.95]]] as [V2, V2][]) { kit.segBox('granite', P(...a), P(...b), 0, 0.3, 0.16, C.brownDark, 0, 0.08, 0.5); } flat('dark', [[0.55, -11.7], [2.35, -11.7], [2.35, -10.2], [0.55, -10.2]], 0.22, C.soil); K.addPolygon(poly([[0.42, -11.83], [2.48, -11.83], [2.48, -10.2], [0.42, -10.2]]), 0.3, 'concrete', 'planter');
   }
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
+import { GeoBuffer } from './buildings';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { arecaClump, norfolkPine } from './landscape';
 import { GJB_L1, SOUTH, type FacadeStyle, type V2 } from './layout';
@@ -22,7 +23,7 @@ const K = {
   ochre: col('#d3ba9b'), granite: col('#7e6a60'), graniteDark: col('#594a44'), coping: col('#a9aaa5'), paveA: col('#a7a89f'), paveB: col('#b7a59a'), metal: col('#8f9396'), rail: col('#1d1e20'), wood: col('#4a2f22'),
   roofBlue: col('#6f8fae'), green: col('#2c6e50'), sheet: col('#8d8f8d'), sail: col('#cfc3ab'), conc: col('#a3a097'), concDark: col('#827f77'), blue: col('#2b62a8'), steel: col('#b9bbb8'), mesh: col('#4c4f52'),
 };
-const PEBBLE = col('#c9baa0');
+const PEBBLE = col('#d5c7ac');
 type Cols = [number, number][];
 /** Evenly spaced window strips of width `w`. */
 const row = (n: number, u0: number, u1: number, w: number): Cols => Array.from({ length: n }, (_, k) => { const c = u0 + ((u1 - u0) * (k + 0.5)) / n; return [c - w / 2, c + w / 2] as [number, number]; });
@@ -31,7 +32,7 @@ const twins = (n: number, u0: number, u1: number, w: number, gap: number): Cols 
 const outward = (p: V2[]): V2[] => { let a = 0; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; }); return a > 0 ? p.slice().reverse() : p; };
 
 export function buildSouthBlocks(ctx: ShellCtx, signs: SignUVs): void {
-  itBlock(ctx, signs); creamBlock(ctx); annexe(ctx); foodCourt(ctx, signs); buildPieRCube(ctx, signs); foodPoint(ctx); techPark(ctx); buildSeatingHall(ctx.kit); yard(ctx.kit); buildHostelGarden(ctx, signs);
+  itBlock(ctx, signs); creamBlock(ctx); annexe(ctx); foodCourt(ctx, signs); buildPieRCube(ctx, signs); foodPoint(ctx); techPark(ctx); buildSeatingHall(ctx.kit); yard(ctx.kit, signs); buildHostelGarden(ctx, signs);
 }
 
 /** Roof with rectangular openings (light courts). */
@@ -56,26 +57,15 @@ function itBlock(ctx: ShellCtx, signs: SignUVs): void {
     if (bath) return washrooms(ctx, w, top, par);
     const use = st.filter((_, k) => k !== door);
     if (door < 0) w.field(0, w.len, 0, par, st, zones);
-    else { // entrance bay: a dark lobby door up six steps, the name board over it
-      const [d0, d1] = [st[door][0] - 0.9, st[door][1] + 0.9], z2 = zones.slice(1);
-      w.field(0, d0, 0, 3.05, use.filter((s) => s[1] < d0), [zones[0]]); w.field(d1, w.len, 0, 3.05, use.filter((s) => s[0] > d1), [zones[0]]); w.plain(d0, d1, 2.95, 3.05);
-      w.field(0, w.len, 3.05, par, st, z2); for (const z of z2) w.strip(st[door][0], st[door][1], z, 0.4, null);
-      const u = (d0 + d1) / 2; w.side(d0, 0, -1.2, 0, 2.95, 1); w.side(d1, 0, -1.2, 0, 2.95, -1); w.flat(d0, d1, -1.2, 0, 2.95, false); w.box('dark', u, -1.2, 0.9, 2.95, d1 - d0, 0.08, K.dark); w.box('wood', u - 0.7, -1.12, 0.9, 2.9, 0.1, 0.1, K.wood); w.box('wood', u + 0.7, -1.12, 0.9, 2.9, 0.1, 0.1, K.wood);
-      for (let s = 0; s < 6; s++) w.box('granite', u, (1.8 - s * 0.32) / 2 - 0.6, s * 0.15, (s + 1) * 0.15, d1 - d0 + 0.5, 1.8 - s * 0.32 + 1.2, s % 2 ? K.coping : K.conc);
-      kit.collision.addRamp([w.at(d0 - 0.2, 1.85), w.at(d1 + 0.2, 1.85), w.at(d1 + 0.2, 0.05), w.at(d0 - 0.2, 0.05)], w.at(u, 1.85), w.at(u, 0.05), 0, 0.9, 'concrete', 'it:steps');
-      // slab and open beams across the recess with the name board, planter under the window
-      w.box('white', w.len / 2, 2.5, 3.2, 3.85, w.len, 0.24, K.cream); w.box('white', 1.35, 1.2, 3.3, 3.46, 2.7, 2.4, K.cream); for (const v of [2.75, 4.0, w.len - 0.12]) w.box('white', v, 1.2, 3.3, 3.72, 0.2, 2.5, K.creamDark);
-      w.box('plaster', 4.35, 0.5, 0, 1.0, w.len - 3.5, 0.95, K.pebble); w.box('plaster', 4.35, 0.5, 1.0, 1.1, w.len - 3.4, 1.05, K.cream); kit.collision.addPolygon([w.at(3.45, 0), w.at(w.len, 0), w.at(w.len, 1), w.at(3.45, 1)], 1.1, 'concrete', 'planter');
-      for (let k = 0; k < 6; k++) w.box('metal', d0 + 0.12 + k * 0.05, -0.5 + (k % 2) * 0.14, 0.9, 2.9, 0.03, 0.16, K.green); // folding shutter pushed aside
-      const q = w.at(w.len / 2, 2.63); kit.signQuad(signs.west.itBlock, q[0], 3.52, q[1], 1.7, 0.5, w.n[0], w.n[1], true);
-    }
-    for (const [s, e] of use) for (const z of zones) {
+    else itEntrance(ctx, signs, w, par, zones);
+    if (door < 0) for (const [s, e] of use) for (const z of zones) {
       w.strip(s, e, z, 0.4, null);
       w.box('glass', (s + e) / 2, -0.36, z.y0 + 1.46, z.y1 - 0.02, e - s, 0.05, K.glass); w.box('plaster', (s + e) / 2, -0.2, z.y0 + 1.2, z.y0 + 1.44, e - s, 0.4, K.cream);
     }
     // pebble-dash: plinth and a band at every floor, a little proud of the render
-    const pb = (y0: number, y1: number) => { const pc = y0 < 0.9 ? K.pebble : PEBBLE; if (w.len > 0.5) { if (door >= 0 && y0 < 0.9) { const d = st[door]; for (const [s, e] of [[0, d[0] - 0.9], [d[1] + 0.9, w.len]]) w.box('plaster', (s + e) / 2, 0.02, y0, y1, e - s, 0.06, pc); } else w.box(y0 < 0.9 ? 'plaster' : 'white', w.len / 2, 0.02, y0, y1, w.len + 0.05, 0.06, pc); } };
-    pb(0, 0.85); pb(FH - 0.42, FH + 0.62); pb(2 * FH - 0.42, 2 * FH + 0.62);
+    const pb = (y0: number, y1: number) => { const pc = y0 < 0.9 ? K.pebble : PEBBLE; if (w.len > 0.5) w.box(y0 < 0.9 ? 'plaster' : 'white', w.len / 2, 0.02, y0, y1, w.len + 0.05, 0.06, pc); };
+    if (door >= 0) { /* smooth render */ } else if (n === 0 && w.len > 2.5 && a[1] > 76) w.box('stone', w.len / 2, 0.02, 0, 0.42, w.len, 0.07, K.conc); // the cheeks of the entrance recess: smooth, on a course of rubble
+    else { pb(0, 0.85); pb(FH - 0.42, FH + 0.62); pb(2 * FH - 0.42, 2 * FH + 0.62); }
     if (w.len > 6) { // rain pipes between two windows, never in front of one
       const gaps = [0.35, ...st.slice(1).map((s, k) => (st[k][1] + s[0]) / 2).filter((_, k) => st[k + 1][0] - st[k][1] > 0.6), w.len - 0.35]; let last = -9;
       for (const g of gaps) if (g - last > 12 && !(ent && g < 6)) { w.pipe(g, 0, par); last = g; }
@@ -86,7 +76,7 @@ function itBlock(ctx: ShellCtx, signs: SignUVs): void {
   roofWithHoles(ctx, p, B.courts.map((c) => c.slice()), top, 41);
   for (const c of B.courts) {
     const q = outward(c).slice().reverse();
-    kit.buf('dark', c[0][0], c[0][1]).flatPoly(c, 4.2, K.dark, 0.5);
+    { const cut = c[0][0] < -8.5 && c[0][0] > -9.5; kit.buf('dark', c[0][0], c[0][1]).flatPoly(cut ? [[-4.15, c[0][1] - 0.13], c[1], c[2], [-4.15, c[3][1] - 0.13]] : c, 4.2, K.dark, 0.5); } // by the entrance the court goes down to the ground floor (itEntrance)
     q.forEach((a, i) => {
       const b = q[(i + 1) % q.length]; const w = new BayWall(ctx, a, b, 'hCream', fac), n = Math.max(2, Math.round(w.len / 2.2));
       w.field(0, w.len, 4.2, top + 0.7, row(n, 0, w.len, 1.1), zones.slice(1)); for (const [s, e] of row(n, 0, w.len, 1.1)) for (const z of zones.slice(1)) w.strip(s, e, z, 0.25, null);
@@ -134,6 +124,55 @@ function creamBlock(ctx: ShellCtx): void {
 
 // ============================================================================================== NB / NBX annexe
 const NB_RED = col('#8b5454'), NB_DARK = col('#6c4041');
+/**
+ * Way into the IT block (2021 tour 2:36–2:42): door with a folded shutter at the head of six steps, wooden window over the planter,
+ * a heavy beam with the name board, open between the ribs on the right. Through the door one looks along the passage into the light
+ * court and the room behind it; how the court goes on beyond the door frame is not known.
+ */
+function itEntrance(ctx: ShellCtx, signs: SignUVs, w: BayWall, par: number, zones: Zone[]): void {
+  const { kit } = ctx, L = w.len, fl = 0.9, dl = 0.35, dr = 2.05, dt = 3.05, ws: Cols = [[2.95, 4.1]], wz: Zone = { y0: 1.8, y1: 3.12 }, up: Cols = [[1.4, 2.5], [2.85, 3.95]], bright = 1.5;
+  const yellow = col('#d8cf96'), yellowDark = col('#c4b878'), dado = col('#8d9381'), frame = col('#a3937f').multiplyScalar(1.25), shutter = col('#2b3533'), glassIn = (u0: number, u1: number, y0: number, y1: number, o: number) => { // two wooden leaves with bars behind
+    const m = (u0 + u1) / 2; w.box('glass', m, o - 0.03, y0, y1, u1 - u0, 0.03, col('#59625f')); for (let k = 1; k < 7; k++) w.box('metal', u0 + ((u1 - u0) * k) / 7, o - 0.005, y0, y1, 0.014, 0.014, col('#6f6a61'));
+    for (const [a, b] of [[u0, m - 0.01], [m + 0.01, u1]]) { for (const x of [a + 0.035, b - 0.035]) w.box('wood', x, o + 0.03, y0, y1, 0.07, 0.04, frame); for (const y of [y0 + 0.035, y1 - 0.035]) w.box('wood', (a + b) / 2, o + 0.03, y - 0.035, y + 0.035, b - a, 0.04, frame); }
+  };
+  w.field(0, L, 3.2, par, up, zones.slice(1)); w.plain(0, dl, 0, 3.2); w.plain(dl, dr, dt, 3.2); w.plain(dl, dr, 0, fl); w.field(dr, L, 0, 3.2, ws, [wz]);
+  for (const z of zones.slice(1)) for (const [a, b] of up) { w.strip(a, b, z, 0.35, null); glassIn(a, b, z.y0 + 0.02, z.y1 - 0.02, -0.28); }
+  { const [a, b] = ws[0]; w.side(a, 0, -0.32, wz.y0, wz.y1, 1); w.side(b, 0, -0.32, wz.y0, wz.y1, -1); w.flat(a, b, -0.32, 0, wz.y0, true); w.flat(a, b, -0.32, 0, wz.y1, false); glassIn(a, b, wz.y0, wz.y1, -0.24); w.box('white', (a + b) / 2, -0.34, wz.y0, wz.y1, b - a, 0.05, K.dark); }
+  // door frame, the shutter folded away to the left, mat, tube light
+  w.side(dl, 0, -0.24, fl, dt, 1); w.side(dr, 0, -0.24, fl, dt, -1); w.flat(dl, dr, -0.24, 0, dt, false); w.box('metal', (dl + dr) / 2, -0.04, dt - 0.05, dt, dr - dl, 0.1, shutter); w.box('metal', dr - 0.02, -0.04, fl, dt, 0.05, 0.1, shutter);
+  for (let k = 0; k < 8; k++) w.box('metal', dl + 0.04 + k * 0.055, k % 2 ? 0.02 : -0.02, fl + 0.02, dt - 0.04, 0.042, 0.34, shutter.clone().multiplyScalar(k % 2 ? 1 : 0.7)); w.box('metal', dl + 0.5, -0.02, fl, dt - 0.02, 0.05, 0.12, shutter); w.box('metal', dl + 0.53, 0.05, fl + 0.95, fl + 1.2, 0.02, 0.05, K.steel);
+  w.box('dark', 1.35, 0.45, fl, fl + 0.015, 0.8, 0.45, col('#3d3a35'));
+  { const q = w.at(1.3, 0.4); w.box('metal', 1.3, 0.4, 3.64, 3.7, 1.25, 0.05, K.white); w.box('emissive', 1.3, 0.4, 3.6, 3.64, 1.18, 0.035, col('#f4f6ff')); for (const u of [0.95, 1.65]) w.box('metal', u, 0.4, 3.7, 3.95, 0.012, 0.012, K.dark); kit.lampPoints.push(new THREE.Vector3(q[0], 3.5, q[1])); }
+  // beam and ribs, a slab over the left half
+  w.box('white', L / 2, 2.5, 3.85, 4.5, L, 0.24, K.cream); w.box('white', 1.05, 1.2, 3.95, 4.1, 2.1, 2.4, K.cream); for (const v of [2.15, 3.72, L - 0.1]) w.box('white', v, 1.2, 3.9, 4.3, 0.2, 2.5, K.cream); w.box('white', L / 2, 0.03, 3.9, 4.12, L, 0.06, K.cream);
+  { const q = w.at(2.5, 2.63); kit.signQuad(signs.west.itBlock, q[0], 4.18, q[1], 1.25, 0.375, w.n[0], w.n[1], false); }
+  // six steps up from wall to planter, the planter in pebble-dash with a cream coping
+  for (let s = 0; s < 6; s++) w.box('granite', 1.16, (1.9 - s * 0.32) / 2 - 0.02, s * 0.15, (s + 1) * 0.15, 2.32, 1.9 - s * 0.32 + 0.04, s % 2 ? K.coping : K.conc);
+  kit.collision.addRamp([w.at(0, 1.9), w.at(2.32, 1.9), w.at(2.32, 0.02), w.at(0, 0.02)], w.at(1.16, 1.9), w.at(1.16, 0.3), 0, 0.9, 'concrete', 'it:steps');
+  w.box('white', (2.34 + L) / 2, 0.62, 0, 1.06, L - 2.34, 1.2, PEBBLE); w.box('white', (2.34 + L) / 2, 0.62, 1.06, 1.15, L - 2.3, 1.28, K.cream); w.box('dark', (2.34 + L) / 2, 0.6, 1.14, 1.16, L - 2.7, 0.95, col('#4a3a2c')); kit.collision.addPolygon([w.at(2.34, 0), w.at(L, 0), w.at(L, 1.24), w.at(2.34, 1.24)], 1.15, 'concrete', 'planter');
+  // ---- what one sees through the door: passage, light court, room
+  const gray = col('#5f645c'), u0 = -0.1, u1 = 3.3, d = -4.3, e = -10.3, ce = 3.85;
+  GeoBuffer.indoors(() => {
+    w.box('polished', (u0 + u1) / 2, d / 2 - 0.1, fl - 0.06, fl, u1 - u0, -d - 0.2, gray); w.box('white', (u0 + u1) / 2, d / 2 - 0.15, ce, ce + 0.05, u1 - u0, -d - 0.3, K.white.clone().multiplyScalar(bright));
+    for (const u of [u0, u1]) { w.box('white', u, d / 2 - 0.15, fl + 1.2, ce, 0.08, -d - 0.3, yellow.clone().multiplyScalar(bright)); w.box('white', u, d / 2 - 0.15, fl, fl + 1.2, 0.1, -d - 0.3, dado.clone().multiplyScalar(bright)); }
+    w.box('white', (u0 + u1) / 2, -0.3, dt, ce, u1 - u0, 0.06, yellow); for (const [a, b] of [[u0, dl], [dr, u1]]) w.box('white', (a + b) / 2, -0.3, fl, dt, b - a, 0.06, yellow);
+    for (const o of [-1.7, d + 0.1]) w.box('white', (u0 + u1) / 2, o, ce - 0.42, ce, u1 - u0, 0.24, yellowDark); w.box('metal', 1.3, -1.0, ce - 0.12, ce - 0.09, 1.6, 0.03, K.white);
+    // the room behind the court: dark, a table, an almirah, a white chair
+    w.box('white', 1.4, e - 3.4, fl, 4.2, 6, 0.1, col('#6b6750')); for (const u of [-1.6, 4.4]) w.box('white', u, e - 1.7, fl, 4.2, 0.1, 3.4, col('#7d7859')); w.box('polished', 1.4, e - 1.7, fl - 0.06, fl, 6, 3.4, gray); w.box('white', 1.4, e - 1.7, 3.6, 3.7, 6, 3.4, yellowDark);
+    w.box('wood', 2.0, e - 1.6, fl + 0.72, fl + 0.77, 1.3, 0.65, K.wood); for (const u of [1.42, 2.58]) w.box('wood', u, e - 1.6, fl, fl + 0.72, 0.05, 0.55, K.wood); w.box('metal', 1.2, e - 3.0, fl, fl + 1.9, 0.9, 0.45, col('#4d5a52')); w.box('metal', 3.3, e - 3.0, fl, fl + 1.9, 0.9, 0.45, col('#4d5a52'));
+  });
+  { const c = col('#ece9e0'); for (const [x, o] of [[1.08, e + 0.3], [1.48, e + 0.3], [1.08, e + 0.68], [1.48, e + 0.68]]) w.box('paint', x, o, fl, fl + (o < e + 0.4 ? 0.84 : 0.42), 0.035, 0.035, c); w.box('paint', 1.28, e + 0.49, fl + 0.42, fl + 0.45, 0.44, 0.42, c); w.box('paint', 1.28, e + 0.29, fl + 0.55, fl + 0.88, 0.42, 0.03, c); for (const x of [1.07, 1.49]) w.box('paint', x, e + 0.5, fl + 0.62, fl + 0.65, 0.04, 0.42, c); }
+  // the court itself lies open to the sky
+  const cw = -0.1, ch = 5.45, mid = (d + e) / 2;
+  w.box('concrete', (cw + ch) / 2, mid, fl - 0.1, fl - 0.03, ch - cw, d - e + 0.3, col('#c9c5b8'));
+  for (const u of [cw - 0.05, ch + 0.05]) { w.box('white', u, mid, fl + 1.2, 4.25, 0.1, d - e + 0.2, yellow); w.box('white', u, mid, fl - 0.1, fl + 1.2, 0.13, d - e + 0.2, dado); }
+  for (const [a, b] of [[cw, 0.95], [2.9, ch]]) { w.box('white', (a + b) / 2, e, fl + 1.2, 3.1, b - a, 0.2, yellow); w.box('white', (a + b) / 2, e, fl - 0.1, fl + 1.2, b - a, 0.23, dado); } w.box('white', (cw + ch) / 2, e, 3.1, 4.25, ch - cw, 0.2, yellow);
+  w.box('white', (cw + ch) / 2, d + 0.02, ce, 4.25, ch - cw, 0.14, yellow); w.box('white', (u1 + ch) / 2, d + 0.02, fl - 0.1, ce, ch - u1, 0.14, yellow);
+  w.box('white', 0.25, mid, 4.1, 4.2, 0.75, d - e + 0.2, yellow); // the upper court is narrower: a strip of ceiling along its west side
+  for (let k = 0; k < 6; k++) w.box('white', cw + 0.2 + k * 0.28, e + 1.0, 4.05 - k * 0.17 - 0.16, 4.2 - k * 0.17, 0.29, 1.6, K.white); // underside of the stair
+  { const q = w.at(2.55, d - 0.9), r = w.at(2.9, d - 1.5); arecaClump(kit, q[0], fl, q[1], 1.1); arecaClump(kit, r[0], fl, r[1], 0.9); }
+}
+
 /** L-shaped annexe of eight storeys: rough terracotta below, cream above a stepped line, stair windows as glazed strips. */
 function annexe(ctx: ShellCtx): void {
   const { kit } = ctx, B = SOUTH.nb, FH = B.fh, top = B.floors * FH, par = top + 1.0, fac = { floorH: FH, top: 60, seed: 47 }, p = outward(B.poly), y2 = 2 * FH + 0.25;
@@ -406,7 +445,7 @@ function generator(kit: WorldKit, x: number, z: number): void {
   for (const p of [[[x - L, 0.7, z + 0.4], [x - L - 0.3, 0.05, z + 0.55]], [[x - L - 0.3, 0.05, z + 0.55], [x - L - 0.9, 0.03, z + 0.9]]] as [number, number, number][][]) kit.buf('dark', x, z).beam(p[0], p[1], 0.05, 0.05, K.dark);
 }
 
-function yard(kit: WorldKit): void {
+function yard(kit: WorldKit, signs: SignUVs): void {
   const Y = SOUTH.yard, seg = (k: DetailKey, pts: V2[], y0: number, y1: number, t: number, c: THREE.Color, cope?: THREE.Color, tag = 'wall') => { for (let i = 1; i < pts.length; i++) { kit.segBox(k, pts[i - 1], pts[i], y0, y1, t, c, 0, t / 2, 0.5); if (cope) kit.segBox('concrete', pts[i - 1], pts[i], y1, y1 + 0.08, t + 0.1, cope, 0, t / 2, 0.5); kit.collision.addSegment(pts[i - 1], pts[i], t / 2, y1, 'concrete', tag); } };
   // blue-edged shed at the mess's east wing: sheet roof on steel posts and trusses
   { const S = Y.shed, g = kit.buf('metal', S[0][0], S[0][1]); // lean-to over the two-wheelers along the hostel's east end: sheet with ribs falling away from the wall, purlins on raking beams
@@ -419,7 +458,8 @@ function yard(kit: WorldKit): void {
   // painted kerb stones that mark the lane's edge
   for (const [a, b, n] of Y.kerbs) for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; kit.box('paint', a[0] + (b[0] - a[0]) * t, 0.11, a[1] + (b[1] - a[1]) * t, 0.55, 0.22, 0.2, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), k % 2 ? K.white : K.dark, 0.5); }
   // wrought-iron double gate between the porch and the terracotta wall, its west leaf standing open
-  seg('plaster', Y.terraWall, 0, 2.1, 0.28, K.terra.clone().lerp(K.ochre, 0.25), K.terraDark);
+  { const W = Y.terraWall, red = col('#a06655'); for (let i = 1; i < W.length; i++) { kit.segBox('white', W[i - 1], W[i], 0, 2.1, 0.26, red, 0, 0.12, 0.5); kit.collision.addSegment(W[i - 1], W[i], 0.28, 2.1, 'concrete', 'wall'); }
+    const [a, b] = [W[1], W[2]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n: V2 = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L], q: V2 = [a[0] + (b[0] - a[0]) * 0.43 + n[0] * 0.15, a[1] + (b[1] - a[1]) * 0.43 + n[1] * 0.15]; kit.signQuad(signs.west.itArrow, q[0], 1.72, q[1], 0.5, 0.31, n[0], n[1], false); }
   const leaf = (h: V2, dir: V2, len: number) => {
     const g = kit.buf('metal', h[0], h[1]), n = Math.round(len / 0.16), yt = (t: number) => 1.55 + 0.5 * Math.sin((t * Math.PI) / 2);
     for (let k = 0; k <= n; k++) { const t = k / n, x = h[0] + dir[0] * len * t, z = h[1] + dir[1] * len * t; g.beam([x, 0.12, z], [x, yt(t) + (k % 2 ? 0.12 : 0), z], k === 0 || k === n ? 0.06 : 0.022, 0.03, K.rail); }
