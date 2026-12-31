@@ -24,6 +24,7 @@ export type FacadeStyle =
   | 'hWhite' // Boys Hostel: smooth white render, deep paired sliders (hostel.ts)
   | 'tech' // tech park: cream render, strip windows under the slabs
   | 'fcOchre' // food court: ochre render, dark sliders
+  | 'nbTerra' // NB / NBX annexe: matt brick-red render
   | 'hCream' // hostel annexes, IT block, food court: cream render, single windows in recesses
   | 'admin' // white plaster (gate / mural building, cabins)
   | 'oldCream' // generic old cream blocks
@@ -63,7 +64,7 @@ export interface BuildingDef {
 
 export interface RoadDef { pts: V2[]; width: number; kind: 'asphalt' | 'paver'; kerb?: boolean; /** kerb samples inside this polygon are bare concrete, not painted */ plainKerb?: V2[]; center?: boolean; median?: number; id?: string }
 export type AreaKind = 'lawn' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'buffpaver' | 'marble' | 'bed' | 'blocks' | 'pinkpaver';
-export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height of a raised lawn or pavement (its kerb is drawn by the owner) */ y?: number; /** concrete poured over a road */ over?: boolean }
+export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height of a raised lawn or pavement (its kerb is drawn by the owner) */ y?: number; /** concrete poured over a road */ over?: boolean; /** concrete cast in one go: pale, dusty, no joints */ bare?: boolean }
 export interface WallDef { pts: V2[]; height: number; kind: 'stone' | 'plaster' | 'hoarding' | 'railing' | 'corten' | 'lowwhite' | 'fence'; /** drawn in this colour on smooth plaster (back road) */ tint?: string }
 export interface GateDef { id: string; a: V2; b: V2; hp: number; activeFromWave: number }
 /** A doorway the campaign can lock (src/sim/doors.ts): the opening's end points on its floor at height y. */
@@ -520,7 +521,7 @@ export const SOUTH = {
     gate: [[[20.75, 57.7], [-0.35, 0.94], 3], [[26.9, 57.4], [-1, 0.04], 3]] as [V2, V2, number][],
     gen: [11.4, 50.9, 0] as [number, number, number],
     beds: [[4.2, 53.2, 1.5, 1.2], [17.6, 72.5, 1.5, 6], [3, 84.2, 9, 1.6], [-11, 96, 1.6, 6]] as [number, number, number, number][],
-    trees: [['ficus', 4.2, 53.2, 0.5], ['palm', 15.6, 48.6, 0.85], ['palm', 17.4, 68, 0.9], ['palm', 17.8, 76, 0.75], ['neem', -4, 84.2, 0.62], ['palm', 1.5, 84.3, 0.8], ['palm', 5.5, 84.0, 0.7], ['neem', 10, 84.4, 0.6], ['ficus', 78.4, 85.6, 0.95], ['rain', 68, 100.4, 0.8], ['neem', -34, 88, 0.8], ['rain', -35.6, 97, 0.85], ['rain', -36, 46, 0.8], ['neem', -36.4, 38, 0.75], ['neem', -33.6, 54.5, 0.7], ['neem', -23, 56, 0.6], ['rain', -9.4, 55.2, 0.62], ['rain', -58.5, 57, 0.95], ['copperpod', 48, 113, 0.9], ['rain', 34, 126, 0.9], ['neem', -11, 100, 0.6]] as [TreeKind, number, number, number][],
+    trees: [['ficus', 4.2, 53.2, 0.5], ['palm', 15.6, 48.6, 0.85], ['palm', 17.4, 68, 0.9], ['palm', 17.8, 76, 0.75], ['neem', -4, 84.2, 0.62], ['palm', 1.5, 84.3, 0.8], ['palm', 5.5, 84.0, 0.7], ['neem', 10, 84.4, 0.6], ['ficus', 82.2, 88.2, 1.3], ['rain', 61.5, 102.4, 0.72], ['neem', -34, 88, 0.8], ['rain', -35.6, 97, 0.85], ['rain', -36, 46, 0.8], ['neem', -36.4, 38, 0.75], ['neem', -33.6, 54.5, 0.7], ['neem', -23, 56, 0.6], ['rain', -9.4, 55.2, 0.62], ['rain', -58.5, 57, 0.95], ['copperpod', 48, 113, 0.9], ['rain', 34, 126, 0.9], ['neem', -11, 100, 0.6]] as [TreeKind, number, number, number][],
     tanks: [[[[-56.5, 65], [-51.6, 64.8], [-51.4, 71.4], [-56.3, 71.6]], 3.0], [[[-51.4, 64.8], [-44.6, 64.5], [-44.4, 71.2], [-51.2, 71.4]], 3.0], [[[-51.2, 71.6], [-44.4, 71.4], [-44, 86.2], [-50.8, 86.5]], 2.6]] as [V2[], number][],
     gratings: [[[-6, 57.4], [6, 57.2]], [[-41.8, 62], [-39.6, 62]]] as [V2, V2][],
   },
@@ -971,7 +972,7 @@ export const AREAS: AreaDef[] = [
   { id: 'west_dug', kind: 'soil', poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
   { id: 'g_bed', kind: 'lawn', poly: G_BED, y: 0.27 },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
-  { id: 'south_yard', kind: 'concrete', poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  { id: 'south_yard', kind: 'concrete', bare: true, poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
   // the unpaved yard between GJB's south block, the Law terrace and the wall round F-Block's court (2025 tour, 2026 walk)
   { id: 'gjb_yard', kind: 'soil', poly: [[57.5, 38.8], [74.6, 38.8], [74.6, 21.8], [96.75, 21.8], ...F_COURT.parapet, ...F_COURT.ramp, [75.4, 58.2], [73.2, 55.2], [69.5, 50.6], [62.4, 48.2], [57.5, 44.6]] },
   // F-Block's court: the same large grey slabs with darker bands as the promenade (2024 walk 19:16–19:22)
@@ -1071,5 +1072,5 @@ export const STATIONS: StationDef[] = [
 ];
 
 /** Play-area bounds (for nav grid & culling). */
-export const WORLD_BOUNDS = { minX: -216, maxX: 272, minZ: -300, maxZ: 160 };
+export const WORLD_BOUNDS = { minX: -212, maxX: 278, minZ: -228, maxZ: 146 };
 export const CAMPUS_BOUNDS = { minX: -184, maxX: 214, minZ: -222, maxZ: 142 };

@@ -84,14 +84,12 @@ interface InstSet { geo: THREE.BufferGeometry; mat: THREE.Material; mats: THREE.
 
 /** Sign / mural atlas: one canvas, many signs, 2 draw calls (glowing signs + matte murals). Requests are packed on pack(). */
 export class SignAtlas {
-  readonly W = 2048;
-  readonly H = 2560;
   canvas: HTMLCanvasElement;
   g: CanvasRenderingContext2D;
   private queue: { w: number; h: number; draw: (g: CanvasRenderingContext2D, w: number, h: number) => void; uv: [number, number, number, number] }[] = [];
   /** Rows of the canvas in use after pack(). */
   used = 0;
-  constructor() {
+  constructor(readonly W = 2048, readonly H = 2560) {
     this.canvas = document.createElement('canvas');
     this.canvas.width = this.W; this.canvas.height = this.H;
     this.g = this.canvas.getContext('2d')!;
