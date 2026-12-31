@@ -32,12 +32,14 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 }
 
 export interface SignUVs {
-  gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; gateBanner: UV;
-  pesBridge: UV; bblockCrest: UV; mrdCanopy: UV; pesSociety: UV; porteBanner: UV;
+  gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; /** hump, 15 km/h, keep left, speed board */ roadSigns: UV[];
+  pesPanel: UV; festBanner: UV; hallPlate: UV; mcaSign: UV; wheel: UV; bblockCrest: UV; pesSociety: UV; porteBanner: UV;
   quadBanner: UV[]; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
-  beLogo: UV; foodPoint: UV; oatMural: UV;
+  beLogo: UV; pinkGranite: UV; oatMural: UV;
+  /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–06. */
+  acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV; /** footpath, lift, no entry: over the library's parking mouth */ parkIcon: UV[];
   /** West half of the campus (signsWest.ts). */
   west: Record<WestSign, UV>;
 }
@@ -66,23 +68,32 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.fillStyle = '#39406f'; g.fillText('PES', x, h / 2 + 4);
     g.fillStyle = '#9c2434'; g.fillText('UNIVERSITY', x + g.measureText('PES ').width, h / 2 + 4);
   });
-  const gateBanner = A.add(256, 320, (g, w, h) => {
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#8c1d2c'; g.fillRect(0, 0, 18, h); g.fillRect(0, 0, w, 16);
-    drawPesLogo(g, w - 34, 44, 20);
-    g.fillStyle = '#1f2b45'; g.textAlign = 'center';
-    g.font = `700 15px ${SANS}`; g.fillText('1st INTERNATIONAL', w / 2, 58); g.fillText('STAFF TOURNAMENT', w / 2, 78);
-    g.fillStyle = '#b3261e'; g.font = `800 20px ${SANS}`;
-    ['CRICKET', 'BADMINTON', 'VOLLEYBALL', 'THROWBALL', 'TABLE TENNIS', 'SQUASH'].forEach((s, i) => g.fillText(s, w / 2, 118 + i * 28));
-    g.fillStyle = '#1f2b45'; g.font = `700 14px ${SANS}`; g.fillText('ALL ARE CORDIALLY INVITED', w / 2, h - 16);
-  });
+  // entry road (March 2026 walk 0:28): hump ahead, 15 km/h and keep left on one post; the speed board at the barrier
+  const roadSigns = [0, 1, 2, 3].map((k) => A.add(k < 3 ? 128 : 256, 128, (g, w, h) => {
+    const c = w / 2, blue = '#2a62ab'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (k === 0) { const tri = (o: number, f: string) => { g.fillStyle = f; g.beginPath(); g.moveTo(c, 4 + o * 2); g.lineTo(w - 3 - o * 1.7, h - 8 - o); g.lineTo(3 + o * 1.7, h - 8 - o); g.closePath(); g.fill(); }; tri(0, '#f2f2ee'); tri(6, blue); tri(11, '#eceae4'); g.fillStyle = '#1b1d22'; g.beginPath(); g.moveTo(38, 100); g.quadraticCurveTo(c, 62, w - 38, 100); g.closePath(); g.fill(); return; }
+    if (k < 3) { g.fillStyle = '#f2f2ee'; g.beginPath(); g.arc(c, h / 2, 62, 0, 7); g.fill(); g.fillStyle = blue; g.beginPath(); g.arc(c, h / 2, 57, 0, 7); g.fill(); g.fillStyle = g.strokeStyle = '#ffffff'; }
+    if (k === 1) { g.font = `800 52px ${SANS}`; g.fillText('15', c, 54); g.font = `700 23px ${SANS}`; g.fillText('Kmph', c, 91); }
+    if (k === 2) { g.font = `700 14px ${SANS}`; g.fillText('KEEP LEFT', c, 30); g.lineWidth = 15; g.lineCap = 'butt'; g.beginPath(); g.moveTo(90, 48); g.lineTo(52, 86); g.stroke(); g.beginPath(); g.moveTo(36, 102); g.lineTo(42, 62); g.lineTo(76, 96); g.closePath(); g.fill(); }
+    if (k === 3) { g.fillStyle = '#23659f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2f2ee'; g.lineWidth = 3; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#ffffff'; g.font = `800 25px ${SANS}`; g.fillText('SPEED LIMIT', 98, 36); g.fillText('SPEED', 98, 72); g.font = `700 19px ${SANS}`; g.fillText('CAMERA AHEAD', 98, 100); g.beginPath(); g.arc(214, 38, 25, 0, 7); g.fill(); g.fillStyle = '#1d2433'; g.font = `800 26px ${SANS}`; g.fillText('15', 214, 40); g.fillStyle = '#fff'; g.fillRect(196, 82, 32, 20); g.fillRect(226, 87, 12, 10); }
+  }));
   // PES signboard skybridge (east face)
-  const pesBridge = A.add(1024, 200, (g, w, h) => {
-    g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, w, h);
-    drawPesLogo(g, w * 0.36, h / 2, 64);
-    g.fillStyle = '#1f2b45'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.font = `800 104px ${SANS}`; g.fillText('PES', w * 0.36 + 84, h / 2 - 12);
-    g.font = `600 30px ${SANS}`; g.fillText('UNIVERSITY', w * 0.36 + 90, h / 2 + 52);
+  const pesPanel = A.add(420, 142, (g, w, h) => {
+    g.fillStyle = '#eceae5'; g.fillRect(0, 0, w, h);
+    drawPesLogo(g, 78, h / 2, 60);
+    g.fillStyle = '#1f2b45'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `800 118px ${SANS}`; g.fillText('PES', 156, h / 2 + 5);
+  });
+  // theatre side: plate over the ground-floor door
+  const mcaSign = A.add(300, 122, (g, w, h) => {
+    g.fillStyle = '#33262d'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d9d3d0'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `600 27px ${SANS}`;
+    ['MASTER OF', 'COMPUTER', 'APPLICATIONS'].forEach((t, k) => g.fillText(t, 18, 28 + k * 33));
+  });
+  // twenty-four spoke wheel cut into the stone at the corner of the terraces
+  const wheel = A.add(128, 128, (g, w, h) => {
+    g.fillStyle = '#6f7576'; g.fillRect(0, 0, w, h); g.strokeStyle = '#aeb3b3'; g.translate(w / 2, h / 2);
+    g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 54, 0, Math.PI * 2); g.stroke(); g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 2; for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * 11, Math.sin(a) * 11); g.lineTo(Math.cos(a) * 52, Math.sin(a) * 52); g.stroke(); }
   });
   // B-Block crest-tower roof sign
   const bblockCrest = A.add(512, 170, (g, w, h) => {
@@ -95,14 +106,6 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.font = `700 26px ${SANS}`; g.fillText('UNIVERSITY', 174, h / 2 + 56);
   });
   // MRD navy canopy fascia
-  const mrdCanopy = A.add(1536, 72, (g, w, h) => {
-    g.fillStyle = '#1f2b45'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#c9ced6'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `600 22px ${KN}`; g.fillText('ಡಾ. ಎಂ.ಆರ್. ದೊರೆಸ್ವಾಮಿ', w * 0.12, h / 2);
-    fitText(g, 'DR. M.R. DORESWAMY   SILVER JUBILEE COMPLEX', w * 0.62, 40, '700', SANS);
-    g.fillText('DR. M.R. DORESWAMY   SILVER JUBILEE COMPLEX', w * 0.55, h / 2 + 2);
-    g.font = `600 22px ${KN}`; g.fillText('ರಜತ ಮಹೋತ್ಸವ ಸಂಕೀರ್ಣ', w * 0.92, h / 2);
-  });
   // covered plaza: PEOPLES EDUCATION SOCIETY (red letters on white fascia)
   const pesSociety = A.add(1024, 96, (g, w, h) => {
     g.fillStyle = '#f6f5f1'; g.fillRect(0, 0, w, h);
@@ -145,21 +148,29 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   });
 
 
-  // BE block: white "be" + "BLOCK" logo on the entrance spider-glass (transparent background)
-  const beLogo = A.add(256, 176, (g, w) => {
+  // BE block: white one-line "be" monogram with "BLOC" under it, on the entrance spider-glass (transparent background)
+  const beLogo = A.add(256, 256, (g, w) => {
+    g.strokeStyle = '#ffffff'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(38, 44); g.lineTo(62, 44); g.lineTo(62, 122); // stem of the b
+    g.stroke(); g.beginPath(); g.arc(94, 122, 32, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(134, 124); g.lineTo(204, 116); g.stroke(); // bar of the e, joined to the b
+    g.beginPath(); g.arc(168, 122, 35, -0.15, Math.PI * 0.28, true); g.stroke();
     g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.font = `300 118px ${SANS}`; g.fillText('be', w / 2, 118);
-    g.font = `600 30px ${SANS}`; g.fillText('B L O C K', w / 2, 160);
+    g.font = `700 27px ${SANS}`; g.fillText('B L O C', w / 2, 214);
+  });
+  // veined pink granite of the BE portico columns: plum streaks running up a pale pink ground
+  const pinkGranite = A.add(192, 336, (g, w, h) => {
+    let q = 77; const R = () => ((q = (q * 16807) % 2147483647) / 2147483647);
+    g.fillStyle = '#b9a096'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { g.fillStyle = ['rgba(214,192,182,.35)', 'rgba(150,126,118,.3)', 'rgba(196,178,160,.35)'][i % 3]; g.beginPath(); g.ellipse(R() * w, R() * h, 4 + R() * 14, 8 + R() * 30, R() * 0.4 - 0.2, 0, 7); g.fill(); }
+    const bands = [0.12, 0.34, 0.47, 0.72, 0.9];
+    for (let i = 0; i < 520; i++) {
+      const x = (bands[i % 5] + (R() + R() - 1) * 0.13) * w, y = R() * h, l = 5 + R() * 18, k = (R() - 0.5) * 8;
+      g.strokeStyle = `rgba(${84 + R() * 30},${62 + R() * 20},${64 + R() * 20},${0.35 + R() * 0.4})`; g.lineWidth = 0.8 + R() * 2.6;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + k, y + l / 2, x + k * 0.3, y + l); g.stroke();
+    }
   });
   // PES food point plate (red with white text) in front of the BE block
-  const foodPoint = A.add(512, 96, (g, w, h) => {
-    g.fillStyle = '#c1261c'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ffffff'; g.fillRect(0, 6, w, 3); g.fillRect(0, h - 9, w, 3);
-    drawPesLogo(g, 52, h / 2, 30, '#ffffff');
-    g.textAlign = 'left'; g.textBaseline = 'middle';
-    fitText(g, 'PES FOOD POINT', w - 110, 52, '800', SANS);
-    g.fillText('PES FOOD POINT', 96, h / 2 + 2);
-  });
   // Open Air Theatre stage mural: bold abstract fish / leaf shapes in hot colours on navy
   const oatMural = A.add(512, 256, (g, w, h) => {
     g.fillStyle = '#23305a'; g.fillRect(0, 0, w, h);
@@ -176,6 +187,57 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(r() * w, r() * h); g.bezierCurveTo(r() * w, r() * h, r() * w, r() * h, r() * w, r() * h); g.stroke(); }
   });
 
+  // GJB Assessment Centre (GJB tour 8:41–8:52): indigo glass panel with a white line plan of the floor, door plate
+  const acPanel = A.add(768, 384, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#1b1236'); bg.addColorStop(1, '#2b1a4e');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    drawPesLogo(g, 60, 52, 26, '#e9e6f2');
+    g.fillStyle = '#f1eff7'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = `800 34px ${SANS}`; g.fillText('PES', 96, 44); g.font = `600 13px ${SANS}`; g.fillText('UNIVERSITY', 97, 70);
+    g.font = `700 24px ${SANS}`; g.fillText('ASSESSMENT CENTRE', 28, h - 36);
+    g.strokeStyle = '#f1eff7'; g.lineWidth = 2; g.textAlign = 'center'; g.font = `600 11px ${SANS}`;
+    const room = (x: number, y: number, rw: number, rh: number, t = ''): void => { g.strokeRect(x, y, rw, rh); if (t) g.fillText(t, x + rw / 2, y + rh / 2); };
+    const X = 306, Y = 40; // rooms round a corridor, the hall in the middle
+    g.lineWidth = 3; g.strokeRect(X - 5, Y - 5, 310, 312); g.lineWidth = 2;
+    room(X, Y, 70, 44, '01'); room(X + 78, Y, 70, 44, '02'); room(X + 156, Y, 70, 44, '03'); room(X + 234, Y, 66, 44, '04');
+    for (let i = 0; i < 5; i++) { room(X, Y + 58 + i * 48, 52, 42, `0${i + 5}`); room(X + 248, Y + 58 + i * 48, 52, 42, `${i + 10}`); }
+    room(X + 78, Y + 58, 144, 186, 'EXAM HALL');
+    for (let i = 0; i < 6; i++) room(X + 78 + i * 24, Y + 254, 20, 34);
+    // the compass star in outline
+    g.lineWidth = 4; g.beginPath(); g.arc(692, 168, 44, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, q = i % 2 ? 24 : 36; g.beginPath(); g.moveTo(692 + Math.cos(a) * 8, 168 + Math.sin(a) * 8); g.lineTo(692 + Math.cos(a) * q, 168 + Math.sin(a) * q); g.stroke(); }
+    g.font = `700 17px ${SANS}`; g.fillText('TEST CENTRE', 692, 236);
+  });
+  const acPlate = A.add(320, 56, (g, w, h) => {
+    g.fillStyle = '#26348c'; g.fillRect(0, 0, w * 0.66, h); g.fillStyle = '#f6f5f1'; g.fillRect(w * 0.66, 0, w * 0.34, h);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 25px ${SANS}`; g.fillText('TEST CENTRE', w * 0.33, h / 2 + 1);
+    drawPesLogo(g, w * 0.76, h / 2, 18); g.fillStyle = '#1f2b45'; g.font = `800 22px ${SANS}`; g.fillText('PES', w * 0.9, h / 2 + 1);
+  });
+  const acSign = A.add(512, 64, (g, w, h) => {
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    fitText(g, 'ASSESSMENT CENTRE', w * 0.94, 48, '700', SANS); g.fillText('ASSESSMENT CENTRE', w / 2, h / 2 + 2);
+  });
+  const acNum = Array.from({ length: 6 }, (_, i) => A.add(64, 64, (g, w, h) => {
+    g.beginPath(); g.arc(w / 2, h / 2, 30, 0, Math.PI * 2); g.fillStyle = '#17181a'; g.fill();
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 30px ${SANS}`; g.fillText(`0${i + 1}`, w / 2, h / 2 + 2);
+  }));
+
+  // the whiteboard of the exam hall, in marker: seats, times, rules
+  const acBoard = A.add(832, 208, (g, w, h) => {
+    const pen = '"Marker Felt", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive';
+    g.fillStyle = '#f4f6f5'; g.fillRect(0, 0, w, h);
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#25346e';
+    g.font = `600 27px ${pen}`; g.fillText('END SEM EXAM', 18, 26); g.fillText('HALL 05', 236, 26);
+    g.font = `500 21px ${pen}`;
+    ['Reporting  8:45', 'Start  9:00', 'No exit before  9:45', 'Warning bell  11:50', 'Pens down  12:00'].forEach((t, i) => g.fillText(t, 22, 66 + i * 29));
+    g.strokeStyle = '#25346e'; g.lineWidth = 2; g.beginPath(); g.moveTo(262, 50); g.lineTo(262, 196); g.moveTo(648, 14); g.lineTo(648, 196); g.stroke();
+    g.fillStyle = '#b3261e'; g.font = `600 22px ${pen}`; g.fillText('SEAT NOS', 392, 26);
+    g.font = `500 17px ${pen}`; g.textAlign = 'center';
+    for (let f = 0; f < 7; f++) for (let r = 0; r < 5; r++) { g.fillStyle = r ? '#25346e' : '#b3261e'; g.fillText(r ? `${f * 7 + r}${r === 4 ? ' ↓' : ''}` : 'ABCDEFG'[f], 292 + f * 54, 62 + r * 30); }
+    g.fillStyle = '#1c6b43'; g.textAlign = 'left'; g.font = `600 20px ${pen}`; g.fillText('RULES', 664, 26); g.font = `500 17px ${pen}`;
+    ['ID card on desk', 'Bags outside', 'No phones', 'No talking', 'Raise your hand'].forEach((t, i) => g.fillText(`${i + 1}. ${t}`, 664, 62 + i * 29));
+  });
+
   const building = new Map<string, UV>();
   for (const s of buildingSigns) {
     building.set(s.id, A.add(640, s.sub ? 160 : 110, (g, w, h) => {
@@ -185,7 +247,26 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
       if (s.sub) { fitText(g, s.sub, w * 0.95, 40, '600', SANS); g.fillText(s.sub, w / 2, h * 0.78); }
     }));
   }
+  // MRD auditorium: the flex banner over the stage (fictional fest) and the plate over its doors
+  const festBanner = A.add(1000, 100, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#5b1e6b'); gr.addColorStop(0.5, '#c43a52'); gr.addColorStop(1, '#e98a1c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalAlpha = 0.22; g.fillStyle = '#ffffff'; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc((i * 83) % w, (i * 37) % h, 4 + (i % 5) * 3, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
+    g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = `800 58px ${SANS}`; g.fillText('COLLEGE FEST', 26, h / 2 + 3);
+    g.fillStyle = '#ffe14d'; g.font = `800 34px ${SANS}`; g.fillText('DAY TWO', 474, 32); g.fillStyle = '#ffffff'; g.font = `700 27px ${SANS}`; g.fillText('PRIZE CEREMONY 5 PM', 474, 70);
+    g.fillStyle = '#0f8f86'; g.fillRect(w - 196, 12, 184, h - 24); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = `800 34px ${SANS}`; g.fillText('SMRITI+', w - 104, 44); g.font = `600 14px ${SANS}`; g.fillText('PROUD SPONSOR', w - 104, 72);
+  });
+  const hallPlate = A.add(200, 72, (g, w, h) => {
+    g.fillStyle = '#1d1c1b'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f0ea'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `600 25px "Noto Sans Kannada", "Kannada Sangam MN", ${SANS}`; g.fillText('ಸಭಾಂಗಣ', w / 2, 22); g.font = `700 25px ${SANS}`; g.fillText('Auditorium', w / 2, 51);
+  });
   const west = drawWestSigns(A);
+  const parkIcon = [0, 1, 2].map((k) => A.add(96, 96, (g, w, h) => {
+    g.fillStyle = k === 2 ? '#c4322c' : '#2355a8'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = g.fillStyle = '#ffffff'; g.lineWidth = 9; g.lineCap = 'round';
+    if (k === 0) { g.beginPath(); g.arc(50, 18, 8, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(50, 32); g.lineTo(46, 56); g.lineTo(32, 82); g.moveTo(46, 56); g.lineTo(62, 82); g.moveTo(49, 36); g.lineTo(30, 50); g.moveTo(49, 36); g.lineTo(66, 50); g.stroke(); }
+    else if (k === 1) { g.lineWidth = 5; g.strokeRect(26, 20, 44, 56); g.beginPath(); g.moveTo(48, 28); g.lineTo(38, 42); g.lineTo(58, 42); g.closePath(); g.moveTo(48, 68); g.lineTo(38, 54); g.lineTo(58, 54); g.closePath(); g.fill(); }
+    else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
+  }));
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, foodPoint, oatMural, west };
+  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
 }

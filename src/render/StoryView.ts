@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { lightPool } from './LightPool';
+import type { HeroBus } from '../world/dressing/heroBus';
 import type { Assets } from '../core/Assets';
 import { DOORS } from '../sim/doors';
 import type { Thing } from '../sim/shared';
@@ -13,6 +15,7 @@ export interface ObjectiveProp {
 }
 const propModules = import.meta.glob('../world/objectiveProps.ts');
 
+const CABIN = new THREE.Vector3(), WARM = new THREE.Color(1, 0.78, 0.5);
 /** Only the last stretch matters: beyond this a prop is not drawn. */
 const VIEW = 75;
 const GLINT = 24;
@@ -27,15 +30,15 @@ export class StoryView {
   private create: ((kind: string) => ObjectiveProp) | null = null;
   private things = new Map<string, View>();
   private doors = new Map<string, ObjectiveProp>();
-  private bus: THREE.Object3D | null = null;
-  private busShake = 0;
+  /** the bus in the bay (world/dressing/heroBus.ts): the finale drives it off */
+  bus: HeroBus | null = null;
+  private busState = { t: 0, on: 0, away: false };
   private hazards = new Map<number, string>();
   private glints: THREE.InstancedMesh;
   private glintMat: THREE.MeshBasicMaterial;
   private t = 0;
   private group = new THREE.Group();
   /** headlights on while the engine runs (two spots' worth in one) */
-  private busLight = new THREE.SpotLight(0xfff0d0, 0, 45, 0.6, 0.7, 1.6);
 
   constructor(private scene: THREE.Scene) {
     this.group.name = 'story';
@@ -43,9 +46,13 @@ export class StoryView {
     const cv = document.createElement('canvas');
     cv.width = cv.height = 64;
     const g = cv.getContext('2d')!;
-    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,240,200,0.55)'); gr.addColorStop(1, 'rgba(255,230,170,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    // a four-pointed spark
+    for (const [w, h, k] of [[32, 32, 0.28], [32, 3.2, 0.9], [3.2, 32, 0.9], [7, 7, 0.9]]) {
+      g.save(); g.translate(32, 32); g.scale(w / 32, h / 32);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 32);
+      gr.addColorStop(0, `rgba(255,246,222,${k})`); gr.addColorStop(0.35, `rgba(255,236,190,${k * 0.32})`); gr.addColorStop(1, 'rgba(255,230,170,0)');
+      g.fillStyle = gr; g.fillRect(-32, -32, 64, 64); g.restore();
+    }
     this.glintMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     this.glints = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.glintMat, 64);
     this.glints.frustumCulled = false;
@@ -62,16 +69,6 @@ export class StoryView {
         this.create = m.createObjectiveProp ?? null;
       } catch (e) { console.warn('[story] objective props unavailable', e); }
     }
-    try {
-      const gltf = await assets.gltf('models/props/college_bus.glb');
-      if (!gltf) throw new Error('not found');
-      this.bus = gltf.scene.clone(true);
-      this.bus.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      this.bus.visible = false;
-      this.busLight.castShadow = false;
-      this.busLight.visible = false;
-      this.group.add(this.bus);
-    } catch (e) { console.warn('[story] bus model unavailable', e); }
   }
 
   reset(fx: FxLike | null): void {
@@ -82,7 +79,8 @@ export class StoryView {
     for (const id of this.hazards.keys()) fx?.clearArea?.(id);
     this.hazards.clear();
     this.glints.count = 0;
-    if (this.bus) this.bus.visible = false;
+    this.bus?.park();
+    this.busState = { t: 0, on: 0, away: false };
   }
 
   private make(kind: string, w?: number): ObjectiveProp {
@@ -125,7 +123,7 @@ export class StoryView {
       }
       if (t.glow && t.state === 'ready' && d < GLINT && n < 64) {
         const pulse = Math.pow(Math.max(0, Math.sin(this.t * 2.1 + id.length * 1.7 + t.pos[0])), 3);
-        const k = (0.1 + 0.34 * pulse) * Math.min(1, (GLINT - d) / 6);
+        const k = (0.1 + 0.34 * pulse) * Math.min(1, (GLINT - d) / 6) * Math.min(1, 0.12 + d / 9); // a spark, never a ball of light in the face
         ps.set(t.pos[0], t.pos[1] + (t.prop ? 0.35 : 0.95), t.pos[2]);
         sc.setScalar(k);
         m4.compose(ps, q, sc);
@@ -147,17 +145,18 @@ export class StoryView {
       } else if (!shut && v) { v.object.removeFromParent(); this.doors.delete(d.id); }
     }
     // the bus
-    if (this.bus) {
-      const b = w.bus;
-      this.bus.visible = b.active;
-      if (b.active) {
-        this.busShake += dt * 38;
-        const j = b.running ? 0.006 : 0;
-        this.bus.position.set(b.x, b.y + Math.sin(this.busShake) * j, b.z);
-        this.bus.rotation.set(0, b.yaw + Math.PI, Math.sin(this.busShake * 0.7) * j * 0.5);
-        if (b.running && b.moving && Math.random() < dt * 6) fx?.smokeColumn?.(new THREE.Vector3(b.x + Math.sin(b.yaw) * 5.3, b.y + 0.4, b.z + Math.cos(b.yaw) * 5.3), 0.25);
-      }
-    }
+    const b = w.bus, hero = this.bus, st = this.busState;
+    if (hero && b.active) {
+      // the engine flap stands open until everything is fitted; then it shuts, the lamps come on and the whole thing shivers
+      const was = st.on;
+      st.on = Math.max(0, Math.min(1, st.on + (b.running ? dt / 1.6 : -dt)));
+      if (st.on !== was) { hero.setHatch(1 - st.on); hero.setLights(b.running ? Math.max(0, st.on * 1.25 - 0.25) : 0); }
+      if (b.running) st.t += dt;
+      hero.shake(b.running ? st.t : 0);
+      if (b.s > 0.02 || st.away) { st.away = true; hero.drive(b.x, b.y, b.z, b.yaw + Math.PI); hero.setRoll(b.s); }
+      if (st.on > 0) lightPool.request(CABIN.set(b.x, b.y + 2.35, b.z), WARM, 26 * st.on, 7, 0.9); // the people inside want a light on
+      if (b.running && Math.random() < dt * (b.moving ? 6 : 2.5)) fx?.smokeColumn?.(new THREE.Vector3(b.x + Math.sin(b.yaw) * 5.3, b.y + 0.4, b.z + Math.cos(b.yaw) * 5.3), 0.25);
+    } else if (hero && st.away) { hero.park(); this.busState = { t: 0, on: 0, away: false }; }
     // pools, clouds and fires: the FX module draws them by id
     const seen = new Set<number>();
     for (const h of w.hazards.list) {

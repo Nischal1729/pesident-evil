@@ -160,6 +160,7 @@ vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + chRest);
   vec4 n2 = texture2D( uChNoise, vMapUv * 6.3 + so.yx );
   float inf = vChFx2.x;
   bool eye = abs(vChFx3.x - 5.0) < 0.5;
+  chC = mix(chC, max(chC, vChSkin * 0.66), chM.g * (1.0 - smoothstep(0.05, 0.25, inf))); // before it all: no bruised sockets, no dark lips
   // ---- dead skin: the warmth drains to an ashen, waxy grey, lividity pools, veins darken
   float l = dot(chC, vec3(0.2126, 0.7152, 0.0722));
   vec3 dead = mix(vec3(l) * vec3(1.06, 1.04, 0.90), chC, 0.42);
@@ -210,7 +211,7 @@ vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + chRest);
   chC = mix(chC, mix(vec3(0.20, 0.01, 0.01), vec3(0.45, 0.10, 0.07), n2.r * n2.g), st);
   chRough = mix(chRough, 0.22, st);
   #ifdef CH_GLOW
-  float gl = 1.0 - chT.a;
+  float gl = abs(vChFx3.x - 3.0) < 0.5 && chSkinM < 0.4 ? 0.0 : clamp((1.0 - chT.a) * 2.0, 0.0, 1.0);
   float beat = 0.75 + 0.25 * sin(uChTime * 3.1 + vChFx.x * 6.0 + vChRest.y * 5.0);
   chC = mix(chC, uChGlow * 0.35 + vec3(0.05), gl * 0.7);
   chEmit += uChGlow * gl * gl * beat * (0.35 + 1.4 * vChFx3.z + 0.5 * uChNight);
@@ -255,7 +256,7 @@ const FRIM = /* glsl */ `
   reflectedLight.indirectDiffuse += amb * rim * (0.35 + 0.65 * sky) * ((abs(vChFx3.x - 3.0) < 0.5 ? 0.012 : 0.05) + diffuseColor.rgb * 1.4);
   reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.10, 0.97, 0.92), chSkinM);
   #ifdef CH_INFECTED
-  totalEmissiveRadiance += vec3(1.0, 0.28, 0.12) * vChFx2.w * uChHighlight * pow(1.0 - nv, 2.0);
+  totalEmissiveRadiance += vec3(1.0, 0.3, 0.1) * (0.55 * uChHighlight * smoothstep(0.2, 0.3, vChFx2.x) * (0.05 + pow(1.0 - nv, 1.6))); // "easier to see" option
   #endif
 }
 `;
@@ -282,7 +283,7 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
   const glows = !!GLOW[b.id];
   m.defines.CH_INFECTED = 1; // everyone: people can be hurt and can turn
   if (glows) m.defines.CH_GLOW = 1;
-  else if (b.alpha) m.defines.CH_ALPHA = 1;
+  if (b.alpha) m.defines.CH_ALPHA = 1;
   const own = { uPose: { value: pool.tex }, uChMask: { value: b.mask }, uChGlow: { value: new THREE.Color(GLOW[b.id] ?? '#d9c98a') } };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, own, u);
@@ -298,7 +299,7 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
     shader.fragmentShader = fs;
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => `character|${b.alpha && !glows ? 'a' : ''}${glows ? 'g' : ''}|${pool.bones}`;
+  m.customProgramCacheKey = () => `character|${b.alpha ? 'a' : ''}${glows ? 'g' : ''}|${pool.bones}`;
   return m;
 }
 

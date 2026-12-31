@@ -99,3 +99,18 @@ export function safeRoom(s: Stage): void {
   put('bed_b', 60.4, -85.3, H + 0.05); put('bed_a', 62.6, -85.25, H - 0.04); put('clothes', 63.9, -84.7, 0.4); put('suitcase', 65.1, -84.5, 0.1);
   put('pc_on', 74.8, -88.5, 0.3, { y: y + 0.78 }); put('cable', 75.9, -88.4, 0.7, { y: y + 0.78 }); put('microscope', 76.3, -88.6, 0.4, { y: y + 0.78 }); put('flightcase', 71.6, -90.9, 0.2, { solid: 'box' }); put('cable', 73.8, -86.4, 1); put('toolbox', 75.4, -88.2, 1.2, { y: y + 0.78 });
 }
+
+/** The walk along the library block's road face (2025 walk 19:31–20:07: scooter by the parking mouth, carton by the planter, drip stains). */
+export function roadWalk(s: Stage): void {
+  const at = (u: number, o: number): [number, number] => [20 - 0.9955 * u - 0.0946 * o, -106.6 + 0.0946 * u - 0.9955 * o], face = Math.PI + 0.095;
+  const [ax, az] = at(29.4, 1.25), [bx, bz] = at(31.2, 1.25);
+  s.veh('bike', ax, az, face + 0.35, { color: 0xe9e8e2 }); s.veh('bike', bx, bz, face + 0.1, { color: 0x8f1d1a });
+  s.put('cardbox', ...at(19.6, 0.65), 0.25); s.put('carton', ...at(18.6, 1.1), 1.1);
+  // condensate under the units, dust and leaves blown against the wall
+  for (const u of [7.7, 10.4, 12.9]) { s.decal('dust', ...at(u, 0.55), face, 1.9, 1.1, { alpha: 0.8, color: 0x26282a }); s.decal('dust', ...at(u + 0.25, 1.1), u * 2, 0.7, 1.5, { alpha: 0.65, color: 0x2c2e30 }); }
+  for (const [u, o] of [[3.2, 0.7], [16.4, 0.6], [44, 0.6], [57, 0.7], [71, 0.6], [-9.5, 2.2], [-19, 2.4], [-27, 2.3]]) { s.decal('leaves', ...at(u, o), u, 2.2, 1.3, { alpha: 0.9 }); s.decal('dust', ...at(u + 1.5, o), u * 1.3, 3.0, 1.4, { alpha: 0.7 }); }
+  // left behind: the watchman's place by the mouth, a tipped barrier, bags dropped on the way to the bridge
+  s.put('stool', ...at(27.9, 1.3), 0.4); s.put('lathi', ...at(27.65, 0.5), 0.2); s.put('newspaper', ...at(28.2, 1.9), 1.2); s.put('slippers', ...at(27.6, 1.6), 0.6);
+  s.put('police_barrier', ...at(24.4, 1.6), 0.5); s.belongings(...at(40, 2.2), 2.2, 4); s.belongings(...at(9, 1.9), 1.8, 3); s.papers(...at(53, 1.8), 2.4, 3); s.papers(...at(22, 2.4), 2.2, 3);
+  s.put('trashbag', ...at(38.4, 0.6), 1); s.put('trashbag', ...at(39.1, 0.7), 2.3); s.put('bucket', ...at(14.1, 0.5), 0.2);
+}

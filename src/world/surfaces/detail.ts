@@ -20,7 +20,7 @@ export interface DetailOpts { key: string; kind: 'render' | 'chips' | 'wood'; ro
 
 const PARS = /* glsl */ `
 varying float vKT; varying vec3 vKW; varying vec2 vKUv;
-uniform vec4 uKit; // roughness variation, dirt, texture grain, joints
+uniform vec4 uKit; // roughness variation, dirt, texture grain, joints (chips: metres per texture repeat, 0 = 1.7)
 uniform float uKitChips, uKitDull;
 uniform sampler2D uSfWall; uniform sampler2D uSfPlace; uniform sampler2D uSfChips;
 ${SURF_PARS}
@@ -45,9 +45,10 @@ const MAIN = /* glsl */ `
     // speckled granite: chip texture in the plane of the face; slabs with thin joints on the floors
     vec2 cp = hz > 0.5 ? P.xz : vec2(along, P.y);
     vec2 cx = dFdx(cp), cy = dFdy(cp);
-    vec3 ch = texture2D(uSfChips, cp / 1.7).rgb;
+    float cs = uKit.w > 0.0 ? uKit.w : 1.7;
+    vec3 ch = texture2D(uSfChips, cp / cs).rgb;
     #if KIT_DETAIL > 0
-    ch = mix(ch, texture2D(uSfChips, vec2(0.8 * cp.x - 0.6 * cp.y, 0.6 * cp.x + 0.8 * cp.y) / 1.37 + 0.31).rgb, step(0.5, n1.b));
+    ch = mix(ch, texture2D(uSfChips, vec2(0.8 * cp.x - 0.6 * cp.y, 0.6 * cp.x + 0.8 * cp.y) / (cs * 0.806) + 0.31).rgb, step(0.5, n1.b));
     #endif
     diffuseColor.rgb *= mix(1.0, ch.r * 2.0, uKit.z * (hz > 0.5 ? 0.62 : 0.8));
     if (hz > 0.5) { diffuseColor.rgb *= vec3(0.76, 0.74, 0.7); kRough *= 1.7; }
@@ -195,6 +196,21 @@ export function kerbMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** Kit glazing: tinted dielectric with run-off dust; the sky reflection fades out under roofs (site map A). */
+/**
+ * What stands opposite, for coated glass: the environment map only knows the sky, so the mirror image is cut by a made-up
+ * skyline 45 m away (blocks of 5 to 24 m with rows of windows). 1 = open sky.
+ */
+const SKYLINE = /* glsl */ `
+vec3 kSkyline(vec3 p, vec3 r) {
+  float l = max(length(r.xz), 0.08); vec3 q = p + r * (45.0 / l);
+  vec2 id = floor(q.xz / 15.0); float h = fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.55), top = 7.0 + 17.0 * h, k = fract(h * 7.3);
+  float a = (q.x * 0.7 + q.z) / 2.9, y = q.y / 3.4, fa = fwidth(a) * 0.75 + 0.05, fy = fwidth(y) * 0.75 + 0.05;
+  vec2 c = abs(fract(vec2(a, y)) - 0.5);
+  float win = (1.0 - smoothstep(0.3 - fa, 0.3 + fa, c.x)) * (1.0 - smoothstep(0.24 - fy, 0.24 + fy, c.y)) * step(max(fa, fy), 0.5);
+  vec3 wall = mix(k < 0.4 ? vec3(0.42, 0.24, 0.2) : vec3(0.34 + 0.4 * k), vec3(0.1, 0.12, 0.14), win);
+  return mix(wall, vec3(1.0), smoothstep(top - 0.5, top + 0.5, q.y));
+}
+`;
 /** Vertex colour of solar-control glass for the kit's 'glass' key: `c` tints a strong mirror image instead of a dark pane (the shader reads values above 1 as "coated"). */
 export const coated = (c: THREE.Color): THREE.Color => new THREE.Color(c.r + 1, c.g + 1, c.b + 1);
 export function kitGlassMaterial(): THREE.MeshStandardMaterial {
@@ -205,7 +221,7 @@ export function kitGlassMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <common>', '#include <common>\nvarying vec3 vKW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvKW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vKW; uniform sampler2D uSfWall; uniform sampler2D uSfPlace;\n' + SURF_PARS + '\nfloat kDust, kIn, kCoat;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKW; uniform sampler2D uSfWall; uniform sampler2D uSfPlace;\n' + SURF_PARS + '\nfloat kDust, kIn, kCoat;\n' + SKYLINE)
       .replace('#include <color_fragment>', `#include <color_fragment>
 kCoat = step(1.0, min(vColor.r, min(vColor.g, vColor.b)));
 if (kCoat > 0.5) diffuseColor.rgb -= 1.0;
@@ -216,9 +232,9 @@ if (kCoat > 0.5) diffuseColor.rgb -= 1.0;
   diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.28, 1.0, kCoat), vec3(0.3, 0.27, 0.22), kDust * mix(0.7, 0.35, kCoat)); }`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.82, kCoat);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor += kDust * 0.5;')
-      .replace('#include <lights_fragment_end>', '#if defined( RE_IndirectSpecular )\n  radiance *= mix(mix(2.2, 0.55, kIn), 1.15, kCoat) * (1.0 - kDust);\n#endif\n#include <lights_fragment_end>');
+      .replace('#include <lights_fragment_end>', '#if defined( RE_IndirectSpecular )\n  radiance *= mix(mix(2.2, 0.55, kIn), 1.4, kCoat) * (1.0 - kDust);\n  if (kCoat > 0.5) radiance *= mix(kSkyline(vKW, reflect(normalize(vKW - cameraPosition), inverseTransformDirection(normal, viewMatrix))), vec3(1.0), kIn * 0.5);\n#endif\n#include <lights_fragment_end>');
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => 'kit_glass3';
+  m.customProgramCacheKey = () => 'kit_glass5';
   return m;
 }

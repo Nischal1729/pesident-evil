@@ -114,7 +114,8 @@ function invigilate(w: World, z: Zombie, dt: number): void {
     }
   }
   z.heed = Math.max(0, Math.min(1, z.heed + (up || -0.45) * dt));
-  z.anim.actP = z.heed;
+  // a hand stays up until somebody brings a sheet (chapters.ts)
+  if (z.hand) { z.anim.act = 'answer'; z.anim.actP = 0.5 + 0.04 * Math.sin(w.time * 2 + z.id); } else { if (z.anim.act === 'answer') z.anim.act = 'write'; z.anim.actP = z.heed; }
   if (z.heed >= 1) wake(w, z, 0.1);
 }
 
@@ -159,7 +160,7 @@ export function updateSpecial(w: World, z: Zombie, target: Survivor | undefined,
     a.actP = Math.min(1, z.actT);
     z.vel.x *= Math.max(0, 1 - dt * 8);
     z.vel.z *= Math.max(0, 1 - dt * 8);
-    if (target && a.act !== 'stagger' && a.act !== 'charge') {
+    if (target && a.act !== 'stagger' && a.act !== 'kneel' && a.act !== 'charge') {
       const want = Math.atan2(-(target.pos.x - z.pos.x), -(target.pos.z - z.pos.z));
       const d = Math.atan2(Math.sin(want - z.yaw), Math.cos(want - z.yaw));
       z.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * (z.type === 'proctor' ? 2.4 : 4));

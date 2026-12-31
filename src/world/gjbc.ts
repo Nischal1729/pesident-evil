@@ -3,11 +3,13 @@ import { addLedgesAt } from './buildings';
 import { hash2, normalizeWinding } from './geom';
 import { buildEastFace } from './gjb/eastface';
 import { buildGround } from './gjb/ground';
+import { buildAssessment } from './gjb/assessment';
+import { buildLibrary, graniteRoadWall } from './gjb/library';
 import { buildGjbInteriors } from './gjb/interiors';
 import { buildParking } from './gjb/parking';
 import { raisedPlanter, segPoly } from './gjb/util';
 import { col, type WorldKit } from './kit';
-import { hedgeBox, sapling } from './landscape';
+import { hedgeBox, heliconiaRow, sapling } from './landscape';
 import {
   BUILDINGS, COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_ARCADE_TOP, GJB_G, GJB_GALLERY, GJB_L1, GJB_L1_FLOORS, gjbcEastX, pesRdZ,
   plazaParapetZ, QUAD, type V2,
@@ -29,7 +31,7 @@ const YELLOW_WOOD = col('#c8964a'), SEAM = col('#4a3418');
 const SLATE = col('#6e7f8e');
 const CHARCOAL = col('#44484e');
 const TERRACOTTA = col('#7f4432');
-const PLANTER_GREY = col('#55595e');
+const PLANTER_GREY = col('#41454a');
 const BAND = col('#3e4143');
 const L1 = GJB_L1;
 
@@ -40,10 +42,10 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
   nePorch(kit, signs);
   driveThrough(kit);
   buildEastFace(kit, signs);
-  northArcade(kit);
   fascia(kit);
-  libraryDetails(kit);
+  buildLibrary(kit, signs);
   buildGjbInteriors(kit);
+  buildAssessment(kit, signs);
   buildParking(kit);
 }
 
@@ -59,13 +61,12 @@ function podium(kit: WorldKit): void {
     kit.buf('polished', c[0], c[1]).flatPoly(f.poly, L1 + 0.045, col('#aeafab'), 2);
   }
   const nf = plazaParapetZ, B = GJB_G.corridorB;
-  // north face along PES Univ Rd (under the covered plaza's L1 edge): white wall, dark slot windows, granite skirting,
-  // red fire cabinets and AC louvre grilles, the same treatment as the drive-through wall it continues (old tour 0540;
-  // service face with louvres: 2021 tour SmHnHHxbpaE 19:36). The glass door at corridor B leads into the wing.
+  // north face along PES Univ Rd (under the covered plaza's L1 edge): granite with a strip of glass over it and piers
+  // (gjb/library.ts). The glass door at corridor B leads into the wing.
   groundFace(kit, [[20, nf(20)], [38, nf(38)], [55, nf(55)]], 'north', [B[0], B[2]]);
   // under the NE porch, where the podium meets the east wing across the drive-through: the same wall up to the deck
   groundFace(kit, [[55, nf(55)], [59, driveFootpathZ(59)], [78.2, driveFootpathZ(78.2)]], 'porch');
-  // the short west face under the north arcade, between the north wing's corner and the plaza's north-west corner
+  // the short west face where the plaza stands out in front of the library block
   groundFace(kit, [[20, -106.6], [20, nf(20)]], 'stub');
   // south face of the L1 inner court, towards Pie R Cube: glazed ground floor + glass balustrade on L1
   groundFace(kit, [[18.6, 17.25], [-8, 17.6]], 'south');
@@ -74,7 +75,7 @@ function podium(kit: WorldKit): void {
 /**
  * Ground-floor face of the podium along a polyline (the podium on the left-hand side of a→b), plus the L1 edge on top.
  * 'north' (road side, optional door x-range), 'porch' (under the NE porch deck: wall only, up to the deck soffit),
- * 'stub' (wall + a plain parapet on L1), 'south' (glazed, glass balustrade on L1).
+ * 'stub' (granite wall + a plain parapet on L1), 'south' (glazed, glass balustrade on L1).
  */
 function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' | 'south', door?: [number, number]): void {
   const wall = col('#ebe7de');
@@ -93,6 +94,7 @@ function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' 
     } else runs.push([a, b]);
     for (const [p, q] of runs) {
       const rl = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (kind === 'north' || kind === 'stub') { graniteRoadWall(kit, q, p, L1 - 0.65, kind === 'stub'); continue; }
       kit.segBox('polished', p, q, 0, 0.6, 0.36, col('#2f3133'), 0.15, 0, 0.5);
       kit.segBox('plaster', p, q, 0.6, wallTop, 0.3, wall, kind === 'south' ? 0.3 : 0.15, 0, 0.5);
       if (kind === 'south') {
@@ -104,7 +106,6 @@ function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' 
         }
         continue;
       }
-      if (kind === 'stub') continue;
       // dark slot windows with mullions, fire cabinets; AC louvre grilles on the long road runs
       kit.segBox('glass', p, q, 1.0, 2.3, 0.06, col('#2c3740'), -0.02);
       const n = Math.floor(rl / 1.5);
@@ -113,17 +114,10 @@ function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' 
         kit.segBox('metal', [c[0] - 0.04, c[1]], [c[0] + 0.04, c[1]], 1.0, 2.3, 0.1, col('#2b2f33'), -0.03);
         if (k % 6 === 3) kit.box('stone', c[0], 1.0, c[1] + 0.05, 0.55, 0.9, 0.12, 0, col('#c1261c'));
       }
-      if (kind === 'north' && rl > 10) {
-        for (let f = 0.25; f < 1; f += 0.5) {
-          const c0 = lerp(p, q, f - 2.2 / rl), c1 = lerp(p, q, f + 2.2 / rl);
-          kit.segBox('metal', c0, c1, 2.85, 4.65, 0.08, col('#e3e1dc'), -0.03);
-          for (let y = 2.95; y < 4.55; y += 0.16) kit.segBox('metal', c0, c1, y, y + 0.05, 0.1, col('#9da2a6'), -0.07);
-        }
-      }
     }
     if (dA && dB) {
       // road door into the ground-floor wing: wall over the opening, a small canopy, a navy name plate
-      kit.segBox('plaster', dA, dB, 2.6, wallTop, 0.3, wall, 0.15, 0, 0.5);
+      kit.segBox('flamed', dA, dB, 2.6, wallTop, 0.3, col('#b4b3ae'), 0.15, 0, 1);
       kit.segBox('stone', dA, dB, 2.72, 2.86, 1.3, col('#e8e2d5'), -0.5, 0.6);
       const m = lerp(dA, dB, 0.5);
       kit.box('plaster', m[0], 3.35, m[1] - 0.03, 1.6, 0.36, 0.06, Math.atan2(-(dB[1] - dA[1]), dB[0] - dA[0]), col('#1f2b45'));
@@ -132,18 +126,14 @@ function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'porch' | 'stub' 
     if (kind === 'porch') continue;
     kit.segBox('stone', a, b, L1 - 0.65, L1 + 0.08, 0.5, CHARCOAL, 0.22);
     if (kind === 'north') {
-      // L1 planter parapet + dense hedge (Heliconia / peace lily) on the covered-plaza edge
+      // L1 planter parapet with a dense row of heliconia on the covered-plaza edge
       kit.segBox('stone', a, b, L1, L1 + 0.95, 1.3, PLANTER_GREY, 0.65, 0.02);
       kit.segBox('stone', a, b, L1 + 0.95, L1 + 1.05, 1.45, col('#2c2e30'), 0.65, 0.02);
-      const segN = Math.max(1, Math.round(len / 2));
-      for (let k = 0; k < segN; k++) {
-        const pa = lerp(a, b, k / segN), pb = lerp(a, b, (k + 1) / segN);
-        hedgeBox(kit, 'hedge', [pa[0], pa[1] + 0.65], [pb[0], pb[1] + 0.65], L1 + 1.0, L1 + 1.85, 1.1);
-      }
+      heliconiaRow(kit, [a[0], a[1] + 0.65], [b[0], b[1] + 0.65], L1 + 1.0, 1.1);
       kit.collision.addPolygon(segPoly(a, b, 1.3, 0.65), 1.1, 'concrete', 'parapet', L1);
     } else if (kind === 'stub') {
-      kit.segBox('plaster', a, b, L1 + 0.08, L1 + 1.1, 0.3, wall, 0.15, 0.3);
-      kit.segBox('stone', a, b, L1 + 1.1, L1 + 1.18, 0.4, col('#2c2e30'), 0.15, 0.3);
+      kit.segBox('stone', a, b, L1 + 0.08, L1 + 0.95, 0.3, PLANTER_GREY, 0.15);
+      kit.segBox('stone', a, b, L1 + 0.95, L1 + 1.05, 0.4, col('#2c2e30'), 0.15);
       kit.collision.addPolygon(segPoly(a, b, 0.3, 0.15), 1.1, 'concrete', 'parapet', L1);
     } else {
       kit.segBox('glass', a, b, L1 + 0.1, L1 + 1.1, 0.04, col('#6f8290'), 0.4);
@@ -365,68 +355,11 @@ function driveThrough(kit: WorldKit): void {
   kit.segBox('stone', [D.x0, pesRdZ(D.x0) + 4.1], [D.x1, pesRdZ(D.x1) + 4.1], 0, 0.16, 0.3, col('#9c9c9a'));
 }
 
-// ------------------------------------------------------------------------------------------------ north arcade (road side)
-function northArcade(kit: WorldKit): void {
-  const line: V2[] = [[-8, -105.3], [9, -108], [20, -109.6]];
-  // columns every 4 m along the outer line, granite clad, with a dark-green slatted fence between some bays
-  let carry = 2;
-  for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1], b = line[i];
-    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
-    const nx = -dz / len, nz = dx / len; // points into the building (winding of this polyline)
-    for (let d = carry; d < len; d += 4) {
-      const x = a[0] + (dx * d) / len + nx * 0.4, z = a[1] + (dz * d) / len + nz * 0.4;
-      kit.box('polished', x, 4.5, z, 0.7, 9, 0.7, Math.atan2(-dz, dx), col('#b9b7b1'), 0.5);
-      kit.collision.addCircle(x, z, 0.42, 9, 'concrete', 'column');
-      carry = d + 4 - len;
-    }
-  }
-}
-
-// ------------------------------------------------------------------------------------------------ charcoal fascia bands
+// ------------------------------------------------------------------------------------------------ roof slabs of the Quad wings
 function fascia(kit: WorldKit): void {
-  for (const b of BUILDINGS) {
-    if (b.style !== 'gjbc' || !b.id.startsWith('gjb') || b.id.startsWith('gjb_e') || b.id === 'gjb_cafe_top') continue; // (east wing: gjb/eastface.ts)
-    const base = b.base ?? 0;
-    const top = b.top ?? (b.floorH ?? 4.4) * b.floors;
-    const ys = [9.0, 17.8].filter((y) => y > base + 0.5 && y < top - 0.5);
-    if (!ys.length) continue;
-    const poly = b.poly;
-    addLedgesAt(poly, ys.map((y) => y + 0.02), 0.22, 0.9, kit.buf('stone', poly[0][0], poly[0][1]), CHARCOAL, 3);
-    // thin projecting roof slab at the top
-    addLedgesAt(poly, [top + 0.05], 0.6, 0.25, kit.buf('stone', poly[0][0], poly[0][1]), col('#e8e2d5'), 3);
-  }
   for (const b of BUILDINGS) {
     if (b.style !== 'gjbcQuad') continue;
     const top = b.top ?? (b.floorH ?? 4.4) * b.floors;
     addLedgesAt(b.poly, [top + 0.05], 0.5, 0.25, kit.buf('stone', b.poly[0][0], b.poly[0][1]), col('#e8e2d5'), 3);
   }
-}
-
-// ------------------------------------------------------------------------------------------------ library tower
-function libraryDetails(kit: WorldKit): void {
-  const lib = BUILDINGS.find((b) => b.id === 'gjb_library');
-  if (!lib) return;
-  // white-framed glass boxes that stand a metre out of the wall (2024 walk 24:18–24:24): two on the west face, a large
-  // one over three storeys and a smaller one further south under the top storey; one on the road face by the corner
-  const p = normalizeWinding(lib.poly), white = col('#e6e3dc'), glass = col('#33485a'), bar = col('#4a5560');
-  for (let i = 0; i < p.length; i++) {
-    const a = p[i], b = p[(i + 1) % p.length], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), rot = Math.atan2(-dz, dx);
-    const nx = -dz / len, nz = dx / len, west = nx < -0.7, north = nz < -0.7;
-    if (!west && !north) continue;
-    // u = metres from the north-west corner
-    const nwAtA = west ? a[1] < b[1] : a[0] < b[0];
-    const at = (u: number, o: number): V2 => { const t = (nwAtA ? u : len - u) / len; return [a[0] + dx * t + nx * o, a[1] + dz * t + nz * o]; };
-    for (const [u0, u1, y0, y1] of (west ? [[21.5, 40, 16.6, 28.4], [34.5, 47, 29.6, 37.6]] : [[1.5, 9.5, 16.6, 25.2]]) as [number, number, number, number][]) {
-      const m = (u0 + u1) / 2, w = u1 - u0, ym = (y0 + y1) / 2, put = (key: 'plaster' | 'glass' | 'metal', u: number, o: number, y: number, sw: number, sh: number, sd: number, c: THREE.Color) => { const q = at(u, o); kit.box(key, q[0], y, q[1], sw, sh, sd, rot, c, 0.5); };
-      put('plaster', m, 0.55, y0 - 0.2, w + 0.8, 0.4, 1.1, white); put('plaster', m, 0.55, y1 + 0.2, w + 0.8, 0.4, 1.1, white);
-      for (const u of [u0 - 0.2, u1 + 0.2]) put('plaster', u, 0.55, ym, 0.4, y1 - y0, 1.1, white);
-      put('glass', m, 0.55, ym, w, y1 - y0, 0.06, glass);
-      const n = Math.round(w / 1.5);
-      for (let k = 1; k < n; k++) put('metal', u0 + (w * k) / n, 0.62, ym, 0.07, y1 - y0, 0.1, bar);
-      for (let y = y0 + 1.4; y < y1 - 0.4; y += 2.1) put('metal', m, 0.62, y, w, 0.07, 0.1, bar);
-    }
-  }
-  // rooftop plant room
-  kit.box('stone', -34, 43.6, -78, 14, 3, 10, 0, col('#e6e3dc'));
 }

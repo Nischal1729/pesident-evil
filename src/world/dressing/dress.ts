@@ -5,7 +5,8 @@ import type { StaticCollision } from '../../sim/Collision';
 import { FURNITURE } from './furniture';
 import { loadKit, SetDresser, sharedMaterials, type Kit, type LabelKey } from './kit';
 import { Stage, type PlaceVehicle } from './stage';
-import { gjbGround, gjbQuad, safeRoom } from './gjb';
+import { assessment } from './assessment';
+import { gjbGround, gjbQuad, roadWalk, safeRoom } from './gjb';
 import { beBlock, mrd } from './halls';
 import { gateAndRoad, ringRoad } from './outside';
 import { parking, south } from './south';
@@ -30,4 +31,4 @@ export async function dressCampus(assets: Assets, col: StaticCollision, quality:
   console.log('[dressing]', JSON.stringify(g.userData.stats));
   return g;
 }
-const ZONES: [(s: Stage) => void, boolean][] = [[gateAndRoad, false], [ringRoad, false], [gjbGround, true], [gjbQuad, false], [safeRoom, true], [mrd, true], [beBlock, true], [parking, true], [south, false]];
+const ZONES: [(s: Stage) => void, boolean][] = [[gateAndRoad, false], [ringRoad, false], [gjbGround, true], [gjbQuad, false], [safeRoom, true], [mrd, true], [beBlock, true], [parking, true], [south, false], [assessment, true], [roadWalk, false]];

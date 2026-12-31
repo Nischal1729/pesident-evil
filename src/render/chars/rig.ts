@@ -182,15 +182,18 @@ export class Pose {
   P = new Float32Array(NALL * 3);
   /** hips position relative to the bind pose's (metres, male proportions) */
   hip = new Float32Array(3);
+  /** how far the left and right hand are closed, for bodies with fingers (0 flat .. 1 round a thin handle) */
+  grip = new Float32Array(2);
   constructor() { this.reset(); }
 
   reset(): void {
     this.L.fill(0);
     for (let i = 3; i < NALL * 4; i += 4) this.L[i] = 1;
     this.hip.fill(0);
+    this.grip.fill(0.3); // a hand at rest
   }
 
-  copy(p: Pose): void { this.L.set(p.L); this.hip.set(p.hip); }
+  copy(p: Pose): void { this.L.set(p.L); this.hip.set(p.hip); this.grip.set(p.grip); }
 
   /** Blend another local pose in (bones a..b-1, hips with bone 0). */
   mix(p: Pose, w: number, a = 0, b = NALL): void {

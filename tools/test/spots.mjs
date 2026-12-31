@@ -21,6 +21,7 @@ export default async (t) => {
       else if (v && typeof v === 'object' && v.x0 === undefined) for (const k in v) walk(v[k], name ? `${name}.${k}` : k);
     };
     walk(S, 'S'); walk(P, 'P');
+    S.hallSeats.forEach(([x, z], i) => list.push([`S.hallSeats[${i}]`, [x, S.hallY, z], 1.2]));
     const bad = [];
     for (const [name, p, r] of list) {
       let best = null, bd = 9;

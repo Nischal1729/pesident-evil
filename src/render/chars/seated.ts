@@ -10,6 +10,7 @@ const DROP = -0.41;
 export function deskPose(p: Pose, rig: RigDef, t: number, seed: number, heed: number, turn: number, dead: number): void {
   const k = Math.sin(t * 0.9 + seed), slow = Math.sin(t * 0.31 + seed * 2.3), nod = dead * Math.max(0, Math.sin(t * 0.23 + seed * 5)) ** 6;
   const h = heed * heed * (3 - 2 * heed), yaw = Math.max(-1.35, Math.min(1.35, turn)) * h, slump = 0.62 + 0.38 * dead;
+  p.grip[0] = 0.2; p.grip[1] = 0.95; // the pen
   p.hip[1] += DROP; p.hip[2] -= 0.06;
   p.turn(B.Hips, 0.06, yaw * 0.06);
   p.turn(B.Spine, (0.2 + 0.015 * k) * slump, yaw * 0.12); p.turn(B.Spine1, (0.2 + 0.1 * nod) * slump * (1 - 0.35 * h), yaw * 0.16, 0.03 * slow); p.turn(B.Spine2, 0.16 * slump * (1 - 0.6 * h), yaw * 0.16);
@@ -23,4 +24,42 @@ export function deskPose(p: Pose, rig: RigDef, t: number, seed: number, heed: nu
   const wx = -0.2 + 0.15 * back + 0.008 * Math.sin(t * 13 + s), wz = 0.4 + 0.012 * Math.sin(t * 17 + s);
   p.ik(rig, 1, wx, 0.835 + 0.006 * Math.sin(t * 15), wz, -0.9, -0.5, -0.4);
   p.ik(rig, 0, 0.2, 0.83, 0.36, 0.9, -0.5, -0.4);
+}
+
+/**
+ * Riding: leaning back in a bus seat, hands on the knees or on the bar of the seat in front, looking at them or out of the
+ * window (`away`, + = left). `heed` 0..1 brings the head up and turns it by `turn`.
+ */
+export function ridePose(p: Pose, rig: RigDef, t: number, seed: number, heed: number, turn: number, away: number, reach = true): void {
+  const r = (k: number): number => { const x = Math.sin(seed * 12.99 + k * 78.2) * 43758.5; return x - Math.floor(x); }, b = Math.sin(t * 1.25 + seed * 2), slow = Math.sin(t * 0.27 + seed * 3.1), jolt = 0.004 * Math.sin(t * 21 + seed) * Math.sin(t * 0.9 + seed);
+  const h = heed * heed * (3 - 2 * heed), rest = away * (0.75 + 0.35 * slow), yaw = rest * (1 - h) + turn * h, down = (0.16 + 0.22 * r(1)) * (1 - h) * (1 - Math.min(1, Math.abs(away)));
+  p.hip[1] += DROP + jolt; p.hip[2] -= 0.05;
+  p.turn(B.Hips, -0.12, yaw * 0.04); p.turn(B.Spine, 0.04 + 0.008 * b, yaw * 0.08); p.turn(B.Spine1, 0.1 + 0.012 * b, yaw * 0.1, 0.03 * slow); p.turn(B.Spine2, 0.08 + 0.05 * down, yaw * 0.12);
+  p.turn(B.Neck, 0.04 + down * 0.7 - 0.05 * h, yaw * 0.28, 0.04 * slow); p.turn(B.Head, down - 0.03 * h + jolt * 3, yaw * 0.42, 0.07 * (r(2) - 0.5) + 0.03 * slow);
+  p.fk(rig, 23);
+  const w = 0.1 + 0.05 * r(3);
+  p.ik(rig, 2, w, 0.09, 0.34 + 0.06 * r(4), 0.1, 0.5, 1); p.ik(rig, 3, -w, 0.09, 0.34 + 0.06 * r(5), -0.1, 0.5, 1);
+  p.grip[0] = p.grip[1] = 0.35;
+  const bar = r(6) < 0.3 && reach;
+  if (bar) { p.grip[0] = 0.95; p.ik(rig, 0, 0.13, 1.13, 0.44, 0.7, -0.7, -0.2); } else p.ik(rig, 0, 0.1 - 0.05 * r(7), 0.62, 0.24 + 0.08 * r(8), 0.9, -0.3, -0.5);
+  p.ik(rig, 1, -0.09 + 0.05 * r(9), 0.625, 0.25 + 0.08 * r(10), -0.9, -0.3, -0.5);
+}
+
+/** The driver: both hands on the wheel. */
+export function drivePose(p: Pose, rig: RigDef, t: number, heed: number, turn: number): void {
+  ridePose(p, rig, t, 3.3, heed, turn, 0.06 * Math.sin(t * 0.4));
+  const s = 0.03 * Math.sin(t * 0.7);
+  p.grip[0] = p.grip[1] = 0.9;
+  p.ik(rig, 0, 0.19, 0.86 + s, 0.56, 0.8, -0.6, -0.2); p.ik(rig, 1, -0.19, 0.86 - s, 0.56, -0.8, -0.6, -0.2);
+}
+
+/** Standing with the register on the left forearm, pen in the right hand; call it on top of an idle clip. `up` 0 writing … 1 looking at them. */
+export function registerPose(p: Pose, rig: RigDef, t: number, up: number): void {
+  const n = 1 - up;
+  p.turn(B.Spine2, 0.05 * n); p.turn(B.Neck, 0.16 * n + 0.02); p.turn(B.Head, 0.3 * n + 0.04, 0.12 * up * Math.sin(t * 0.5), 0.04);
+  p.fk(rig, 23);
+  p.grip[0] = 0.75; p.grip[1] = 0.95;
+  p.ik(rig, 0, 0.1, 1.05, 0.33, 0.8, -0.6, -0.3);
+  const line = (t * 0.21) % 1;
+  p.ik(rig, 1, -0.11 + 0.1 * line * n, 1.13 - 0.05 * up + 0.004 * Math.sin(t * 14) * n, 0.27, -0.8, -0.6, -0.3);
 }

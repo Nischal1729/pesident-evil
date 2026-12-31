@@ -29,12 +29,14 @@ import { WEAPONS, type WeaponId } from '../sim/weapons';
 import { DIFFICULTIES, loadCampaign, saveCampaign, type Difficulty } from './Save';
 import type { FxLike } from '../render/fxTypes';
 import { StoryView } from '../render/StoryView';
+import { TrickView } from '../render/TrickView';
 import { addDoorPrisms } from '../sim/doors';
 import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
 import { NightShift } from '../sim/campaign/night';
 import { Campaign, type Checkpoint } from '../sim/campaign/run';
 import { gradeSheet } from '../sim/campaign/grades';
 import { Cutscenes } from '../story/Cutscenes';
+import { Lips } from '../story/lips';
 import { StoryOverlay } from '../story/overlay';
 import { Hud } from '../ui/Hud';
 import { Menu, type BoardRow, type MenuScreen } from '../ui/Menu';
@@ -71,6 +73,7 @@ export class Game {
   chars!: CharacterManager;
   grenades!: GrenadeView;
   story!: StoryView;
+  tricks!: TrickView;
   private doorPrisms = new Map<string, number[]>();
   private campaign: Campaign | null = null;
   /** what the running (or last) game was started with, for "try again" */
@@ -148,7 +151,7 @@ export class Game {
       if (this.state !== 'playing' || !this.world) return;
       if (e.code === 'KeyN' && this.coop?.role !== 'client') this.world.skipPrep();
       if (e.code === 'KeyC') this.rig.shoulderSide *= -1;
-      if (e.code === 'KeyT') this.rig.view = (this.rig.view + 1) % CAM_VIEWS.length;
+      if (e.code === 'KeyZ') this.rig.view = (this.rig.view + 1) % CAM_VIEWS.length;
     });
     this.applySettings(this.settings, false);
 
@@ -196,10 +199,12 @@ export class Game {
     this.rig = new CameraRig(this.engine.camera, this.campus.collision);
     this.rig.baseFov = this.settings.fov;
     this.chars = new CharacterManager(this.engine.scene, this.weapons, this.q, this.charLib);
-    this.chars.outline = this.post.outline.selection;
     this.grenades = new GrenadeView(this.engine.scene);
     this.story = new StoryView(this.engine.scene);
+    this.tricks = new TrickView(this.engine.scene);
+    this.tricks.build();
     await this.story.load(this.assets);
+    this.story.bus = propsGroup?.userData.heroBus ?? null; // the finale drives the bus that stands in the bay
     this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay });
     void this.scenes.preload();
     const fxLoader = Object.values(fxModules)[0];
@@ -212,9 +217,6 @@ export class Game {
     this.buildStationMarkers();
     this.menu.setProgress(0.95, 'Warming up shaders…');
     this.menuCamera(0);
-    // The outline's mask pass draws only the selection layer. Without the lights on it, the renderer's light state
-    // changes twice a frame, and every lit material redoes its program lookup in the next main pass.
-    this.engine.scene.traverse((o) => { if ((o as THREE.Light).isLight) o.layers.enable(this.post.outline.selection.layer); });
     await this.warmShaders();
     this.menu.setProgress(1, 'Ready');
     this.state = 'menu';
@@ -227,6 +229,7 @@ export class Game {
   }
 
   private scenes: Cutscenes | null = null;
+  private lips = new Lips(this.audio.audio.voices2, this.audio.voDurations);
   private overlay!: StoryOverlay;
   private frame = (t: number): void => { this.rafId = 0; this.loop(t); };
 
@@ -255,7 +258,6 @@ export class Game {
   private async warmShaders(): Promise<void> {
     const { renderer, scene, camera } = this.engine;
     const warm = new THREE.Group();
-    const outlined: THREE.Object3D[] = [];
     if (this.charLib.ready) {
       for (const corpse of [false, true]) {
         const { root, mesh } = this.charLib.instantiate('male', this.charLib.variant('male', {}));
@@ -264,7 +266,7 @@ export class Game {
           m.transparent = true;
           m.depthWrite = false;
           mesh.material = m;
-        } else outlined.push(mesh);
+        }
         warm.add(root);
       }
     }
@@ -275,6 +277,7 @@ export class Game {
     warm.traverse((o) => { o.castShadow = true; });
     scene.add(warm);
     this.grenades.prewarm(true);
+    this.tricks.prewarm(true);
     renderer.setRenderTarget(this.post.composer.inputBuffer);
     // hand every program to the driver at once, then wait without blocking the page (KHR_parallel_shader_compile)
     const compiled = renderer.compileAsync(scene, camera);
@@ -282,15 +285,14 @@ export class Game {
     await Promise.all([compiled, this.post.compileAsync()]);
     const culled: THREE.Object3D[] = [];
     scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
-    for (const o of outlined) this.post.outline.selection.add(o);
     this.sky.follow(camera.position);
     this.sky.prepare(camera);
     this.post.render(0, 0);
     this.post.render(0, 0);
-    for (const o of outlined) this.post.outline.selection.delete(o);
     for (const o of culled) o.frustumCulled = true;
     warm.removeFromParent();
     this.grenades.prewarm(false);
+    this.tricks.prewarm(false);
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -301,6 +303,7 @@ export class Game {
     this.input.invertY = s.invertY;
     if (this.rig) this.rig.baseFov = s.fov;
     this.hud.showFps = s.showFps;
+    if (this.chars) this.chars.highlight = s.outlines ? 1 : 0;
     if (this.audio.ready) {
       this.audio.audio.setMasterVolume(s.masterVolume);
       this.audio.audio.setMusicVolume(s.musicVolume);
@@ -333,6 +336,7 @@ export class Game {
     this.input.resetRecoil();
     this.acc = 0;
     this.detach.push(this.audio.attach(world));
+    this.detach.push(this.lips.attach(world));
     this.hud.coop = this.coop ? { rtt: (id) => (this.coop?.role === 'host' ? this.coop.rttOf(id) : this.coop?.rtt.get(id)) } : null;
     this.hud.attach(world);
     this.attachFx(world);
@@ -664,6 +668,7 @@ export class Game {
     this.world = null;
     this.chars.sync({ survivors: [], zombies: [] } as unknown as World, 1, 0, this.engine.camera.position);
     this.grenades.update(null, 1, 0);
+    this.tricks.reset();
     this.story.reset(this.fx);
     this.scenes?.end(this.engine.camera);
     this.overlay.off();
@@ -743,11 +748,13 @@ export class Game {
       const me = w.player!;
       // co-op: while dead, watch a living teammate until the wave ends
       const p = me.alive || !this.coop ? me : (w.survivors.find((s) => s.kind === 'player' && s.alive) ?? me);
+      this.lips.update(dt, w, this.chars);
       this.scenes?.prepare(w, dt, e.camera.position);
       this.overlay.decide(w);
       this.chars.sync(w, alpha, dt, e.camera.position);
       this.grenades.update(w, alpha, dt);
       this.story.update(dt, w, e.camera, this.fx);
+      this.tricks.update(dt, alpha, w, e.camera, this.fx);
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
       this.rig.update(dt, pp, this.input.yaw, this.input.pitch, p === me && p.aiming && !p.downed, sprinting, p.downed);
@@ -888,6 +895,7 @@ export class Game {
     const base = this.gateBase(id, vis.panels);
     const [ix, iz] = gateInward(def.a, def.b);
     vis.panels.forEach((panel, i) => {
+      if (vis.pose) { vis.pose(panel, i, cur, base[i], vis.closedPos[i]); panel.position.x += shake; return; }
       const fall = cur * (Math.PI / 2 - 0.05) * (i % 2 ? 1 : 0.92);
       // the leaf's local +Z after its base yaw decides which way a +X tilt topples it; always topple inward
       _gateZ.set(0, 0, 1).applyQuaternion(base[i]);

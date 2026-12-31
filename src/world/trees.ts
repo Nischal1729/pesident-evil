@@ -58,7 +58,7 @@ interface Tree {
 }
 
 /** One tree for TreeSystem.addMany(). */
-export interface TreePlacement { sp: TreeSpecies; x: number; z: number; scale?: number; rot?: number; y?: number }
+export interface TreePlacement { sp: TreeSpecies; x: number; z: number; scale?: number; rot?: number; y?: number; tint?: THREE.Color }
 
 const frac = (v: number) => ((v % 1) + 1) % 1;
 
@@ -140,18 +140,19 @@ export class TreeSystem {
   }
 
   /** `y` lifts the tree onto a planter / terrace (default: ground). */
-  add(species: TreeSpecies, x: number, z: number, scale = 1, rot = 0, y = 0): void {
-    this.addMany([{ sp: species, x, z, scale, rot, y }]);
+  add(species: TreeSpecies, x: number, z: number, scale = 1, rot = 0, y = 0, tint?: THREE.Color): void {
+    this.addMany([{ sp: species, x, z, scale, rot, y, tint }]);
   }
 
   /** Add trees, before or after build(). Heights are final after applyTerrain(): pass world heights when calling later. */
   addMany(list: readonly TreePlacement[]): void {
-    for (const { sp, x, z, scale = 1, rot = 0, y = 0 } of list) {
+    for (const { sp, x, z, scale = 1, rot = 0, y = 0, tint: dye } of list) {
       const j = frac(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453), j1 = frac(Math.sin(x * 3.1 + z * 1.7) * 9143.1), j2 = frac(Math.sin(x * 1.3 - z * 2.9) * 5417.7);
       const sxz = scale * (0.95 + j2 * 0.1), sy = scale * (0.9 + frac(x * 7.13 + z * 3.7) * 0.2);
       const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(sxz, sy, sxz));
       const v = Math.floor(j * SPECIES_VARIANTS[sp]) % SPECIES_VARIANTS[sp], b = 0.88 + j1 * 0.22;
       const tint = new THREE.Color(b * (0.95 + j2 * 0.12), b, b * (1.04 - j2 * 0.1));
+      if (dye) tint.multiply(dye);
       const t: Tree = { sp, vi: v, pos: new THREE.Vector3(x, y, z), m, size: 1, tint, idA: -1, idB: -1, fa: 0, fb: 0 };
       this.trees.push(t);
       if (this.built) this.settle(t);

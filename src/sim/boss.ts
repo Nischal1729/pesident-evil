@@ -31,6 +31,11 @@ export class Boss {
   private presentT = 0;
   private poise = 0;
   private leaving = false;
+  /** seconds since he turned to go; where he was a moment ago and which way he tries when something is in his way */
+  private leaveT = 0;
+  private leaveX = 0;
+  private leaveZ = 0;
+  private leaveTurn = 0;
   fight = false;
   private phase = 0;
   private slamCd = 4;
@@ -145,7 +150,7 @@ export class Boss {
         this.kneeling = true;
         this.kneelT = 22;
         this.setRule(null);
-        this.act(b, 'stagger', 24);
+        this.act(b, 'kneel', 24);
         w.events.emit('special', { id: b.id, type: 'proctor', act: 'kneel', position: b.pos.clone() });
         this.onKneel?.(false);
         return;
@@ -167,15 +172,18 @@ export class Boss {
     if (!b) {
       this.nextT -= dt;
       const calm = w.players.every((p) => !p.alive || w.inSafeZone(p.pos.x, p.pos.y, p.pos.z));
-      if (this.nextT <= 0 && !calm) this.appear();
+      if (this.nextT <= 0 && !calm && !w.hush) this.appear();
       return;
     }
     this.presentT += dt;
     if (this.presentT > 95 && !this.leaving) { this.leaving = true; w.events.emit('special', { id: b.id, type: 'proctor', act: 'retreat', position: b.pos.clone() }); }
+    if (!this.leaving) this.leaveT = 0; else this.leaveT += dt;
     if (this.leaving && this.presentT > 3 && b.actT < 0) {
       let near = Infinity;
       for (const p of w.players) if (p.alive) near = Math.min(near, p.pos.distanceTo(b.pos));
-      if (near > 24 && !w.director.seen(b.pos.x, b.pos.y, b.pos.z, 2.3) || near > 60) { this.despawn(); this.nextT = 130 + w.rand() * 90; }
+      // (in a stairwell or a room there may be no way past the players: he doesn't stand there for good)
+      const hidden = !w.director.seen(b.pos.x, b.pos.y, b.pos.z, 2.3);
+      if ((near > 24 || this.leaveT > 9 && near > 5) && hidden || near > 60 || this.leaveT > 26) { this.despawn(); this.nextT = 130 + w.rand() * 90; }
     }
   }
 
@@ -331,7 +339,15 @@ export class Boss {
       for (const p of w.players) if (p.alive) { const d = p.pos.distanceTo(z.pos) || 1; ax += (z.pos.x - p.pos.x) / (d * d); az += (z.pos.z - p.pos.z) / (d * d); }
       const l = Math.hypot(ax, az) || 1;
       z.targetId = 0;
-      return w.steer(z, ax / l, az / l, 2.6, dt);
+      // a wall in the way: along it, one side and then the other
+      const k = Math.floor(this.leaveT / 1.2);
+      if (k !== this.leaveTurn >> 2) {
+        const slow = Math.hypot(z.pos.x - this.leaveX, z.pos.z - this.leaveZ) < 1;
+        this.leaveTurn = k << 2 | (slow ? 1 + (this.leaveTurn & 3) % 3 : this.leaveTurn & 3);
+        this.leaveX = z.pos.x; this.leaveZ = z.pos.z;
+      }
+      const a = [0, 1.5, -1.5, 2.6][this.leaveTurn & 3], ca = Math.cos(a), sa = Math.sin(a);
+      return w.steer(z, (ax * ca - az * sa) / l, (ax * sa + az * ca) / l, 2.6, dt);
     }
     if (!target) return false;
     const dx = target.pos.x - z.pos.x, dz = target.pos.z - z.pos.z, d = Math.hypot(dx, dz);

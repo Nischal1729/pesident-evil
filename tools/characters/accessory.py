@@ -17,7 +17,7 @@ CARD = (122, 0, 36, 56)
 BACK = (122, 58, 36, 36)
 
 
-def tile(size):
+def tile(size, exam=False):
     """dict(color (linear, 'ratio' space for the tinted parts), nrm (xy, 0..1), rough, tint, gore) at size/1024 scale."""
     ss = 4 * 1024 // size if size <= 1024 else 2
     k = size * ss / 1024
@@ -48,10 +48,31 @@ def tile(size):
             t = line(d, 0.7) * a * (np.sin((x + y) * 4.2) > 0)
             fixed += t[..., None] * np.array([0.10, 0.10, 0.10])
         col *= 1 - 0.25 * np.clip(1 - np.abs(d - 2) / 3, 0, 1) * a
-    lbl = (rect(38, 58, 58, 66) < 0) & a
+    if exam:  # an answer sheet in place of the pack: ruled lines, a boxed head, a hurried hand, red ink and a thumb of blood
+        tint[a], h[a], rough[a] = 0, 0, 0.88
+        fixed[a] = (0.56 * (1 + 0.10 * noise) * (1 - 0.10 * line(rect(0, 0, 96, 96), 6)))[a][:, None] * np.array([1.0, 0.97, 0.86])
+        ink = np.zeros((H, W))
+        for yy in np.arange(24, 92, 4.6):
+            ink = np.maximum(ink, 0.30 * line(y - yy, 0.45) * (x > 6) * (x < 90))
+        ink = np.maximum(ink, 0.8 * line(rect(8, 6, 88, 18), 0.6))
+        ink = np.maximum(ink, 0.7 * line(x - 60, 0.5) * (y > 6) * (y < 18))
+        for i, yy in enumerate(np.arange(22.6, 70, 4.6)):  # writing
+            end = 88 - 40 * rng.random() * (i % 3 == 2)
+            wr = np.sin(x * 2.9 + 3 * np.sin(x * 0.7 + i)) * (0.8 + 0.5 * np.sin(x * 1.3 + i * 2))
+            gap = np.sin(x * 0.55 + i * 1.7) > -0.75
+            ink = np.maximum(ink, 0.85 * line(y - yy - wr * 0.9, 0.62) * gap * (x > 11) * (x < end))
+        m = (ink * a)[..., None]
+        fixed = fixed * (1 - m) + np.array([0.02, 0.03, 0.10]) * m
+        red = np.maximum(line(np.hypot((x - 76) / 1.25, y - 12) - 5.2, 0.8), line(y - 60 - (x - 30) * 0.25, 0.9) * (x > 26) * (x < 74))
+        m = (red * a)[..., None]
+        fixed = fixed * (1 - m) + np.array([0.50, 0.012, 0.012]) * m
+        bl = np.clip((ndi.gaussian_filter(rng.random((H, W)), 5 * k) - 0.5) * 60 - np.hypot(x - 18, y - 84) / 26 + 0.6, 0, 1) * a
+        fixed = fixed * (1 - bl[..., None] * 0.9) + np.array([0.10, 0.010, 0.006]) * bl[..., None] * 0.9
+    lbl = (rect(38, 58, 58, 66) < 0) & a & (not exam)
     tint[lbl] = 0
     fixed[lbl] = [0.012, 0.012, 0.014]
-    fixed[(rect(41, 61, 55, 63) < 0)] = [0.35, 0.33, 0.30]
+    if not exam:
+        fixed[(rect(41, 61, 55, 63) < 0)] = [0.35, 0.33, 0.30]
     # ---- webbing and ribbon
     for (x0, y0, w, hh), tn in ((STRAP, 1), (RIBBON, 1)):
         q = (x >= x0 - 1.5) & (x < x0 + w + 1.5)

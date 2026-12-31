@@ -37,6 +37,7 @@ MERGE = {}
 for s, S in (('L', 'Left'), ('R', 'Right')):
     for k in ('3', '4'):
         MERGE.update({f'Bip01 {s} Finger{k}': S + 'Middle1', f'Bip01 {s} Finger{k}1': S + 'Middle2', f'Bip01 {s} Finger{k}2': S + 'Middle3'})
+    MERGE[f'Bip01 {s} Finger42'] = S + 'Middle2'  # the little finger is a joint shorter: bent there it would fold over itself
 for n in ('MBottomLip', 'MTongue', 'LMouthBottom', 'RMouthBottom'):
     MERGE['Bip01 ' + n] = 'Jaw'
 

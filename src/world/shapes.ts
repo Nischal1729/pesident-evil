@@ -40,28 +40,28 @@ const RUBBLE = ['#6f6a62', '#7d776d', '#5f5b55', '#8a8378', '#746b5f', '#666159'
  * Rough-dressed grey granite retaining wall (the OAT / MRD plinth walls): a mortar-coloured core plus courses of
  * irregular protruding blocks on the face that points along `n` (unit, plan). `a`→`b` is the face line.
  */
-export function rubbleWall(kit: WorldKit, a: V2, b: V2, n: V2, y0: number, y1: number, seed: number, thick = 0.5): void {
+export function rubbleWall(kit: WorldKit, a: V2, b: V2, n: V2, y0: number, y1: number, seed: number, thick = 0.5, k = 1): void {
   const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
   if (len < 0.2) return;
   const ux = dx / len, uz = dz / len;
   const rot = Math.atan2(-dz, dx);
   // core (set back a little so the blocks read), mortar colour
-  kit.box('stone', (a[0] + b[0]) / 2 - n[0] * thick / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2 - n[1] * thick / 2, len, y1 - y0, thick, rot, col('#8c877d'), 0.5);
+  kit.box('stone', (a[0] + b[0]) / 2 - n[0] * thick / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2 - n[1] * thick / 2, len, y1 - y0, thick, rot, col(k < 1 ? '#a39c8f' : '#8c877d'), 0.5);
   const buf = kit.buf('stone', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
   const r = rng(seed);
   let row = 0;
   for (let y = y0 + 0.02; y < y1 - 0.12; row++) {
-    const h = Math.min(y1 - y - 0.03, 0.32 + r() * 0.22);
+    const h = Math.min(y1 - y - 0.03, (0.32 + r() * 0.22) * k);
     let s = row % 2 ? -0.35 * r() : 0;
     while (s < len - 0.1) {
-      const w = 0.55 + r() * 0.7;
+      const w = (0.55 + r() * 0.7) * k;
       const s0 = Math.max(0, s), s1 = Math.min(len, s + w);
       if (s1 - s0 > 0.12) {
         const cs = (s0 + s1) / 2;
         const ww = s1 - s0 - 0.035;
-        const d = 0.05 + r() * 0.07;
+        const d = (0.05 + r() * 0.07) * k;
         const cx = a[0] + ux * cs + n[0] * d / 2, cz = a[1] + uz * cs + n[1] * d / 2;
-        buf.box(cx, y + h / 2, cz, ww, h - 0.035, d + 0.02, rot, RUBBLE[Math.floor(r() * RUBBLE.length)].clone().multiplyScalar(0.9 + r() * 0.2), 0.5, true);
+        buf.box(cx, y + h / 2, cz, ww, h - 0.035, d + 0.02, rot, RUBBLE[Math.floor(r() * RUBBLE.length)].clone().multiplyScalar((0.9 + r() * 0.2) * (k < 1 ? 1.55 : 1)), 0.5, true);
       }
       s += w;
     }

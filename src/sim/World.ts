@@ -88,6 +88,8 @@ export interface NpcBrain {
   strafeT: number;
   strafeDir: number;
   trailing: boolean;
+  /** seconds without getting anywhere while the player is far off, and where that was */
+  lost: number; lostX: number; lostZ: number;
 }
 
 export interface InteractPrompt { text: string; progress: number; cost: number; canAfford: boolean }
@@ -156,6 +158,9 @@ const CLIMB_DUR: Record<'player' | 'npc' | ZombieType, number> = { player: 0.45,
  * Authoritative game simulation. Rendering reads its state; audio/fx/UI listen to events.
  * Co-op later: run this on a host and feed remote players' PlayerInput into update().
  */
+/** what people on campus call it */
+const gateName = (id: string) => (id === 'west' ? 'back' : id);
+
 export class World {
   events = new EventBus<GameEvents>();
   nav: Nav;
@@ -278,7 +283,7 @@ export class World {
     this.brains.set(n.id, {
       mode: 'follow', holdPos: n.pos.clone(), formation: new THREE.Vector2(right, back),
       thinkT: this.rand() * 0.2, targetId: 0, reviveId: 0, accuracy, reaction: 0.25 + this.rand() * 0.2, burst: 0,
-      barkCd: {}, strafeT: 0, strafeDir: 1, trailing: false,
+      barkCd: {}, strafeT: 0, strafeDir: 1, trailing: false, lost: 0, lostX: 0, lostZ: 0,
     });
     return n;
   }
@@ -543,7 +548,7 @@ export class World {
     for (const g of this.gates) {
       if (g.activeFromWave === this.wave && g.id !== 'main' && !this.waveMessageShown.has(g.id)) {
         this.waveMessageShown.add(g.id);
-        this.events.emit('message', { text: `They're coming round to the ${g.id.toUpperCase()} GATE on PES University Road!`, kind: 'warn' });
+        this.events.emit('message', { text: `They're coming round to the BACK GATE!`, kind: 'warn' });
       }
     }
     if (this.wave === 3) this.events.emit('message', { text: 'Runners! Some of them are sprinting now.', kind: 'warn' });
@@ -569,7 +574,11 @@ export class World {
       const g = this.gates.find((gg) => gg.id === z.gate);
       return g && this.wave >= g.activeFromWave;
     });
-    const zone = zones[Math.floor(this.rand() * zones.length)] ?? SPAWN_ZONES[0];
+    // the campus is 360 m long: most come by the gate that is nearer to somebody, the rest take the long way round
+    const near = (z: (typeof SPAWN_ZONES)[number]) => Math.min(400, ...this.survivors.filter((p) => p.alive && p.kind === 'player').map((p) => Math.hypot(p.pos.x - z.pts[0][0], p.pos.z - z.pts[0][1])));
+    const wt = zones.map((z) => 1 / (40 + near(z)) ** 1.5);
+    let r = this.rand() * wt.reduce((q, v) => q + v, 0);
+    const zone = zones[wt.findIndex((v) => (r -= v) <= 0)] ?? SPAWN_ZONES[0];
     let pos: V2 | null = null;
     for (let tries = 0; tries < 12; tries++) {
       const base = zone.pts[Math.floor(this.rand() * zone.pts.length)];
@@ -1645,6 +1654,18 @@ export class World {
   }
 
   /** Co-op: a dead player comes back at the end of the wave beside a living teammate, with the starting loadout. */
+  /** Put a squad mate who cannot get through on a clear spot behind the player, out of the picture. */
+  private catchUp(n: Survivor, p: Survivor): boolean {
+    for (const r of [7, 5, 9]) for (const da of [0, 0.5, -0.5, 1, -1]) {
+      const a = p.aimYaw + da, x = p.pos.x + Math.sin(a) * r, z = p.pos.z + Math.cos(a) * r; // the view goes to (-sin, -cos)
+      if (this.nav.isBlocked(x, z, p.pos.y) || Math.abs(this.collision.groundAt(x, z, p.pos.y + 1) - p.pos.y) > 1.2 || !this.collision.los(p.pos.x, p.pos.y + 1, p.pos.z, x, p.pos.y + 1, z)) continue;
+      n.pos.set(x, this.collision.groundAt(x, z, p.pos.y + 1), z);
+      n.vel.set(0, 0, 0); n.vy = 0; n.mantle = null; n.teleportSeq++; n.snapshotPrev();
+      return true;
+    }
+    return false;
+  }
+
   respawnPlayer(s: Survivor): void {
     const mate = this.survivors.find((o) => o !== s && o.kind === 'player' && o.active) ?? this.survivors.find((o) => o.active);
     let [x, z] = PLAYER_SPAWN, y = terrainY(x, z);
@@ -1714,12 +1735,12 @@ export class World {
       if (!g.broken && g.hp >= g.maxHp) continue;
       // gates are rebuilt from the campus side only (so nobody locks themselves out)
       if ((p.pos.x - g.a[0]) * g.inward[0] + (p.pos.z - g.a[1]) * g.inward[1] < 0) {
-        return { kind: null, prompt: { text: `Get back inside to repair the ${g.id} gate`, progress: g.hp / g.maxHp, cost: 0, canAfford: false } };
+        return { kind: null, prompt: { text: `Get back inside to repair the ${gateName(g.id)} gate`, progress: g.hp / g.maxHp, cost: 0, canAfford: false } };
       }
       const pct = Math.round((g.hp / g.maxHp) * 100);
-      const text = !g.broken ? `Hold E to repair the ${g.id} gate (${pct}%)`
-        : g.hp >= g.maxHp * GATE_CLOSE_FRAC && this.gateBlocked(g) ? `Clear the gateway! Zombies are blocking the ${g.id} gate (${pct}%)`
-          : `Hold E to rebuild the ${g.id} gate (${pct}%)`;
+      const text = !g.broken ? `Hold E to repair the ${gateName(g.id)} gate (${pct}%)`
+        : g.hp >= g.maxHp * GATE_CLOSE_FRAC && this.gateBlocked(g) ? `Clear the gateway! Zombies are blocking the ${gateName(g.id)} gate (${pct}%)`
+          : `Hold E to rebuild the ${gateName(g.id)} gate (${pct}%)`;
       return { kind: 'repair', gate: g, prompt: { text, progress: g.hp / g.maxHp, cost: 0, canAfford: true } };
     }
     return { kind: null, prompt: null };
@@ -1846,7 +1867,7 @@ export class World {
       for (const id of g.prismIds) this.collision.setPrismEnabled(id, false);
       this.nav.setGateClosed(g.index, false);
       this.events.emit('gateBroken', { position: at.clone() });
-      this.events.emit('message', { text: `The ${g.id} gate is down! Fall back or rebuild it (hold E).`, kind: 'warn' });
+      this.events.emit('message', { text: `The ${gateName(g.id)} gate is down! Fall back or rebuild it (hold E).`, kind: 'warn' });
     }
   }
 
@@ -1898,7 +1919,7 @@ export class World {
       }
     }
     this.events.emit('gateRepaired', { hp: g.hp, maxHp: g.maxHp, position: new THREE.Vector3((g.a[0] + g.b[0]) / 2, 0, (g.a[1] + g.b[1]) / 2) });
-    this.events.emit('message', { text: `The ${g.id} gate is back up.`, kind: 'good' });
+    this.events.emit('message', { text: `The ${gateName(g.id)} gate is back up.`, kind: 'good' });
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -2406,7 +2427,7 @@ export class World {
         // the squad only engages what's near the player, not whatever an NPC can see 75 m off on its own
         const dp = p ? Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) : 0;
         if (p && dp > NPC_ENGAGE_RANGE && d > NPC_SELF_DEFENSE) continue;
-        if (this.hush && (z.dormant || (dp > 3 && d > 2.5))) continue;
+        if ((z.exam && z.dormant) || (this.hush && (z.dormant || (dp > 3 && d > 2.5)))) continue; // nobody shoots at people sitting an exam
         let score = d;
         if (p && dp < 4) score *= 0.5;
         cands.push({ z, d: score });
@@ -2448,6 +2469,8 @@ export class World {
       const cost = this.nav.cost('player', n.pos.x, n.pos.z, n.pos.y);
       const distP = cost === INF ? Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : cost / 10;
       if (!b.trailing && distP > TRAIL_REPATH) b.trailing = true;
+      // wedged somewhere far behind: they turn up again behind the player's back
+      if (distP < 24 || target || Math.hypot(n.pos.x - b.lostX, n.pos.z - b.lostZ) > 2) { b.lost = 0; b.lostX = n.pos.x; b.lostZ = n.pos.z; } else if ((b.lost += dt) > 9 && this.catchUp(n, p)) b.lost = 0;
       if (b.trailing) {
         const c = Math.cos(p.aimYaw), s = Math.sin(p.aimYaw);
         // formation offset rotated by camera yaw (x right, y back), so "behind" means behind the view

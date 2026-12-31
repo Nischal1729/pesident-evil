@@ -3,6 +3,7 @@ import type { Survivor, ZombieType } from '../actors';
 import type { Objective, Thing, V3 } from '../shared';
 import type { ThingHandler, World } from '../World';
 import { sceneLength, SCENES } from './scenes';
+import { slotDef } from '../progress';
 import { lineSeconds, SCRIPT } from './script';
 
 /**
@@ -51,6 +52,17 @@ export class Ctx {
 
   constructor(public w: World) {}
 
+  /** set by the campaign: writes the checkpoint */
+  onSave: ((at?: V3) => void) | null = null;
+  /** A point inside a chapter a run can go back to: `mid_<id>` stays set until the chapter is over. */
+  mark(id: string, at?: V3): void {
+    if (this.flags[`mid_${id}`]) return;
+    this.flags[`mid_${id}`] = 1;
+    this.onSave?.(at);
+    this.tip('Progress saved');
+  }
+  marked(id: string): boolean { return !!this.flags[`mid_${id}`]; }
+
   tick(dt: number): void {
     this.voiceT -= dt;
     if (this.voiceT <= 0 && this.voiceQ.length) {
@@ -77,6 +89,8 @@ export class Ctx {
   /** Cut to a line now. */
   shout(id: string): void { this.voiceQ.unshift(id); this.voiceT = Math.min(this.voiceT, 0.05); }
   // ---- cutscenes and choices
+  /** In a scene that plays to a script: cut to this shot. */
+  cue(id: string): void { const s = this.w.shared.scene; if (s && s.cue?.[0] !== id) { s.cue = [id, this.w.time]; this.w.touch(); } }
   /** Play a cutscene and wait for its end (or until everyone skips it). With `script`, the last shot lasts until that is done. */
   *cutscene(id: string, script?: Gen): Gen {
     const w = this.w, def = SCENES[id];
@@ -124,6 +138,8 @@ export class Ctx {
     return o;
   }
   update(o: Objective, p: Partial<Objective>): void { Object.assign(o, p); this.w.touch(); }
+  /** Take it off the list without ceremony. */
+  drop(o: Objective): void { this.w.shared.objectives = this.w.shared.objectives.filter((q) => q !== o); this.w.touch(); }
   finish(o: Objective, points = 0): void {
     if (o.done) return;
     o.done = true;
@@ -229,12 +245,15 @@ export interface Checkpoint {
   weapons: Survivor['weapons'];
   grenades: number;
   molotovs: number;
+  cans?: number;
   heals: number;
   selfRevive: boolean;
   rescued: string[];
   notes: string[];
   time: number;
   difficulty?: string;
+  /** where the team stands when a run goes on from the middle of a chapter */
+  at?: V3;
 }
 
 /** Runs the chapters one after another; the host's World ticks it. */
@@ -246,7 +265,7 @@ export class Campaign {
   onCheckpoint: ((c: Checkpoint) => void) | null = null;
   onEnd: (() => void) | null = null;
 
-  constructor(private w: World, private chapters: Chapter[], private world: (c: Ctx) => void) { this.ctx = new Ctx(w); }
+  constructor(private w: World, private chapters: Chapter[], private world: (c: Ctx) => void) { this.ctx = new Ctx(w); this.ctx.onSave = (at) => this.save(at); }
 
   /** Start at a chapter (0-based), optionally from a saved state. */
   start(i: number, save?: Checkpoint): void {
@@ -259,38 +278,59 @@ export class Campaign {
       const p = this.w.player;
       if (p) {
         this.w.points.set(p.id, save.points); this.w.score.set(p.id, save.score);
-        p.kills = save.kills; p.scrap = save.scrap; p.perks = [...save.perks]; p.weapons = save.weapons.map((q) => ({ ...q })); p.current = 0;
-        p.grenades = save.grenades; p.molotovs = save.molotovs; p.heals = save.heals; p.selfRevive = save.selfRevive;
+        p.kills = save.kills; p.scrap = save.scrap; p.perks = [...save.perks];
+        // never back into a fight with empty guns
+        p.weapons = save.weapons.map((q) => { const d = slotDef(q); return d.kind === 'gun' ? { ...q, mag: d.mag, reserve: Math.max(q.reserve, Math.round(d.reserve * 0.45)) } : { ...q }; }); p.current = 0;
+        p.grenades = save.grenades; p.molotovs = save.molotovs; p.cans = save.cans ?? 0; p.heals = save.heals; p.selfRevive = save.selfRevive;
         if (p.perks.includes('dosa')) p.health = p.maxHealth = 150;
       }
     }
+    if (!save && i > 0) this.catchUp(i);
     this.world(this.ctx);
-    this.enter(i, true);
+    this.enter(i, true, save?.at);
   }
 
-  private enter(i: number, place: boolean): void {
-    const c = this.chapters[i], w = this.w;
+  /** A later chapter picked from the menu: what the night would have left everybody with by then. */
+  private catchUp(i: number): void {
+    const w = this.w, f = this.ctx.flags;
+    f.divya = 1;
+    if (i >= 2) f.power = 1;
+    if (i >= 3) f.serum = f.driver = f.sirens = f.met = 1;
+    for (const p of w.players) {
+      w.points.set(p.id, [0, 900, 1800, 3500, 4000][i] ?? 4000);
+      p.scrap = [0, 2, 4, 9, 10][i] ?? 10;
+      p.heals = Math.max(p.heals, i >= 3 ? 2 : 1);
+      p.cans = i >= 2 ? 2 : 0;
+      p.selfRevive = i >= 3;
+      w.giveWeapon(p, i >= 2 ? 'smg' : 'shotgun');
+      if (i >= 3) w.giveWeapon(p, 'rifle', 1);
+    }
+  }
+
+  private enter(i: number, place: boolean, at?: V3): void {
+    const c = this.chapters[i], w = this.w, start = at ?? c.start;
+    if (!place) for (const k of Object.keys(this.ctx.flags)) if (k.startsWith('mid_')) delete this.ctx.flags[k];
     this.index = i;
     w.shared.chapter = c.n;
     w.shared.chapterTitle = c.title;
     if (place) {
       let k = 0;
-      for (const s of w.survivors) { const a = k * 2.4, r = k ? 1.6 : 0; s.pos.set(c.start[0] + Math.cos(a) * r, c.start[1], c.start[2] + Math.sin(a) * r); s.vel.set(0, 0, 0); s.teleportSeq++; s.snapshotPrev(); k++; }
+      for (const s of w.survivors) { const a = k * 2.4, r = k ? 1.6 : 0; s.pos.set(start[0] + Math.cos(a) * r, start[1], start[2] + Math.sin(a) * r); s.vel.set(0, 0, 0); s.teleportSeq++; s.snapshotPrev(); k++; }
     }
     c.setup?.(this.ctx);
     w.events.emit('chapter', { n: c.n, title: c.title, sub: c.sub });
     w.touch();
-    this.save();
+    this.save(at);
     this.main = new Task(c.run(this.ctx));
   }
 
-  private save(): void {
+  private save(at?: V3): void {
     const w = this.w, p = w.player;
     if (!p) return;
     this.onCheckpoint?.({
       chapter: this.index, flags: { ...this.ctx.flags }, points: w.points.get(p.id) ?? 0, score: w.score.get(p.id) ?? 0, kills: p.kills, scrap: p.scrap,
-      perks: [...p.perks], weapons: p.weapons.map((q) => ({ ...q })), grenades: p.grenades, molotovs: p.molotovs, heals: p.heals, selfRevive: p.selfRevive,
-      rescued: [...w.shared.rescued], notes: [...w.shared.notes], time: this.playTime,
+      perks: [...p.perks], weapons: p.weapons.map((q) => ({ ...q })), grenades: p.grenades, molotovs: p.molotovs, cans: p.cans, heals: p.heals, selfRevive: p.selfRevive,
+      rescued: [...w.shared.rescued], notes: [...w.shared.notes], time: this.playTime, at,
     });
   }
 

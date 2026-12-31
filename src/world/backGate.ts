@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { ShellCtx } from './bayfacade';
 import { rng } from './geom';
 import { col, type WorldKit } from './kit';
-import { BACK_GATE, BUILDINGS, WALLS, type V2 } from './layout';
+import { BACK_GATE, BACK_WALL_N, BUILDINGS, WALLS, type V2 } from './layout';
 import { quad3, type P3 } from './shapes';
 import type { SignUVs } from './signs';
 
@@ -15,9 +15,10 @@ const WHITE = col('#eceae4'), DARK = col('#34373b'), NAVY = col('#1f2533'), GREE
 const G = BACK_GATE;
 
 /** Houses along the back road (OSM ids): storeys and colours from the 2024 walk 23:49–24:06; OSM has no heights here. */
-export const BACK_HOUSES: Record<number, { levels: number; color: string }> = {
+export const BACK_HOUSES: Record<number, { levels: number; color: string; move?: V2 }> = {
   1361731053: { levels: 5, color: '#cdd0b4' }, 1361731054: { levels: 5, color: '#e9e2cf' }, 347078391: { levels: 5, color: '#d9dcc6' },
-  347077442: { levels: 4, color: '#efebdf' }, 347078196: { levels: 4, color: '#e8dcb4' }, 348866013: { levels: 4, color: '#ece5cf' },
+  // the last one stands 11 m further west than OSM has it (newest aerial; nothing is built beside the bank)
+  347077442: { levels: 4, color: '#efebdf' }, 347078196: { levels: 4, color: '#e8dcb4', move: [-2.4, 0] }, 348866013: { levels: 3, color: '#e6cfa8', move: [-11.5, 2.4] },
 };
 
 export function buildBackGate(ctx: ShellCtx, signs: SignUVs): void {
@@ -68,7 +69,7 @@ function portal(kit: WorldKit, signs: SignUVs): void {
 }
 
 /** Chain-link between posts with top, middle and bottom rails. */
-function chainLink(kit: WorldKit, a: V2, b: V2, y0: number, y1: number, c: THREE.Color, step = 3): void {
+export function chainLink(kit: WorldKit, a: V2, b: V2, y0: number, y1: number, c: THREE.Color, step = 3): void {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / step));
   for (let k = 0; k < n; k++) {
     const p: V2 = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], q: V2 = [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n];
@@ -81,7 +82,12 @@ function chainLink(kit: WorldKit, a: V2, b: V2, y0: number, y1: number, c: THREE
 
 function road(kit: WorldKit): void {
   // north side: raised slab footpath in front of the white wall, mesh fence on the wall's western half
-  const n: V2[] = [[-83.5, -110.35], [-95, -110.4], [-133, -110.9], [-176, -112.4]];
+  const wz = (x: number): number => { const w = BACK_WALL_N; for (let i = 1; i < w.length; i++) if (x >= w[i][0]) return w[i][1] + ((x - w[i][0]) / (w[i - 1][0] - w[i][0])) * (w[i - 1][1] - w[i][1]); return w[w.length - 1][1]; };
+  granite(kit, [-97, wz(-97) + 0.23], [-88.4, wz(-88.4) + 0.23], 3.0);
+  // steps up to the house between the granite wall and the transformer yard
+  for (let k = 0; k < 4; k++) kit.box('concrete', -86.6, 0.1 + k * 0.1, -108.2 - k * 0.45, 3.4, 0.2 + k * 0.2, 0.45, 0, CONC.clone().multiplyScalar(0.92), 0.5);
+  kit.collision.addPolygon([[-88.3, -110.1], [-84.9, -110.1], [-84.9, -109.3], [-88.3, -109.3]], 0.6, 'concrete', 'landing');
+  const n: V2[] = [-88.6, -97, -103, -120, -135, -176].map((x): V2 => [x, wz(x) + (x > -100 ? 0.75 : 0)]);
   for (let i = 1; i < n.length; i++) {
     const a = n[i - 1], b = n[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.round(len / 1.25);
     for (let j = 0; j < k; j++) { // cast slabs with open joints, a few tilted
@@ -90,9 +96,9 @@ function road(kit: WorldKit): void {
     }
     kit.collision.addPolygon([[a[0], a[1] + 0.2], [b[0], b[1] + 0.2], [b[0], b[1] + 1.84], [a[0], a[1] + 1.84]], 0.3, 'concrete', 'landing');
   }
-  chainLink(kit, [-118, -110.7], [-133, -110.9], 2.95, 4.5, GREEN);
-  chainLink(kit, [-133, -110.9], [-176, -112.42], 2.95, 4.5, GREEN);
-  for (const x of [-161.6, -160.4]) { kit.box('metal', x, 1.75, -111.5, 1.0, 1.0, 0.28, 0.035, col('#9d978a')); kit.box('dark', x, 1.75, -111.35, 0.8, 0.8, 0.02, 0.035, col('#6f6a5f')); } // meter boxes on the wall
+  chainLink(kit, [-121, wz(-121)], [-135, wz(-135)], 2.95, 4.5, GREEN);
+  chainLink(kit, [-135, wz(-135)], [-176, wz(-176)], 2.95, 4.5, GREEN);
+  for (const x of [-161.6, -160.4]) { kit.box('metal', x, 1.75, wz(x) + 0.3, 1.0, 1.0, 0.28, 0.035, col('#9d978a')); kit.box('dark', x, 1.75, wz(x) + 0.46, 0.8, 0.8, 0.02, 0.035, col('#6f6a5f')); } // meter boxes on the wall
   kit.addTree('neem', -171.5, -112.9, 1.15, false); kit.addTree('neem', -167.5, -113.4, 0.95, false);
   // south side: painted kerb wall with the chain-link on it; green shade net on poles along the yard entrance
   const f = WALLS.find((w) => w.kind === 'fence')!.pts;
@@ -102,6 +108,20 @@ function road(kit: WorldKit): void {
     kit.segBox('concrete', f[i - 1], f[i], 0.55, 0.65, 0.36, CONC, 0, 0, 0.5);
     chainLink(kit, f[i - 1], f[i], 0.65, 4.1, GREEN);
   }
+}
+
+/** Coursed rough-dressed granite blocks on the south face of a wall a → b (west to east), pale with thin joints. */
+function granite(kit: WorldKit, a: V2, b: V2, h: number): void {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, rot = Math.atan2(-uz, ux), r = rng(4417), tones = ['#c9c6bc', '#b9b5aa', '#d3cfc4', '#aca89e', '#c2b9a6'].map((c) => col(c));
+  const buf = kit.buf('stone', a[0], a[1]);
+  for (let row = 0, y = 0.02; y < h - 0.1; row++, y += 0.27) for (let s = row % 2 ? -0.24 : 0; s < len - 0.05;) {
+    const w = 0.4 + r() * 0.22, s0 = Math.max(0, s), s1 = Math.min(len, s + w), d = 0.05 + r() * 0.05, m = (s0 + s1) / 2;
+    if (s1 - s0 > 0.1) buf.box(a[0] + ux * m, y + 0.125, a[1] + uz * m + d / 2, s1 - s0 - 0.05, 0.235, d, rot, tones[Math.floor(r() * tones.length)].clone().multiplyScalar(0.82 + r() * 0.3), 0.5, true);
+    s += w;
+  }
+  // barbed wire on angled posts
+  for (let k = 0; k <= 4; k++) { const x = a[0] + ux * len * (k / 4), z = a[1] - 0.25 + uz * len * (k / 4); kit.buf('metal', x, z).beam([x, h, z], [x, h + 0.6, z + 0.25], 0.05, 0.05, DARK); }
+  for (const t of [0.35, 0.65, 0.95]) kit.segBox('metal', [a[0], a[1] - 0.25 + 0.25 * t], [b[0], b[1] - 0.25 + 0.25 * t], h + 0.6 * t - 0.008, h + 0.6 * t + 0.008, 0.016, DARK);
 }
 
 /** Rusty scaffold tubes with green shade net hung over them (2024 walk 23:40, 24:14). */
@@ -156,15 +176,17 @@ function labComplex(kit: WorldKit): void {
   kit.collision.addPolygon([[x0, zf], [x1, zf], [x1, zb], [x0, zb]], 7.2, 'concrete', 'house');
 }
 
-/** Low heap of rubble or sand. */
-function heap(kit: WorldKit, x: number, z: number, rad: number, h: number, c: THREE.Color, seed: number): void {
-  const r = rng(seed), n = 9, b = kit.buf('stone', x, z), ring = (k: number, y: number): P3[] => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2, q = rad * k * (0.8 + r() * 0.35); return [x + Math.cos(t) * q, y * (0.85 + r() * 0.3), z + Math.sin(t) * q] as P3; });
-  const lo = ring(1, 0).map(([a, , e]) => [a, 0.01, e] as P3), mid = ring(0.55, h * 0.65), top: P3 = [x, h, z];
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n, t = ((i + 0.5) / n) * Math.PI * 2, s = c.clone().multiplyScalar(0.88 + r() * 0.2);
-    quad3(b, [lo[i], lo[j], mid[j], mid[i]], [Math.cos(t) * 0.6, 0.8, Math.sin(t) * 0.6], s);
-    quad3(b, [mid[i], mid[j], top, top], [Math.cos(t) * 0.35, 0.93, Math.sin(t) * 0.35], s);
+/** Low uneven heap of rubble or earth, with loose lumps round its foot. */
+export function heap(kit: WorldKit, x: number, z: number, rad: number, h: number, c: THREE.Color, seed: number): void {
+  const r = rng(seed), n = 14, b = kit.buf('stone', x, z), K = [1, 0.8, 0.58, 0.34, 0.12], Y = [0, 0.3, 0.62, 0.88, 1];
+  const lobe = Array.from({ length: n }, (_, i) => 0.8 + 0.22 * Math.sin(i * 1.35 + seed) + r() * 0.16), ox = (r() - 0.5) * rad * 0.35, oz = (r() - 0.5) * rad * 0.35;
+  const P = K.map((k, q) => Array.from({ length: n }, (_, i): P3 => { const t = (i / n) * Math.PI * 2, e = rad * k * (lobe[i] * k + (1 - k)) * (0.92 + r() * 0.16); return [x + ox * (1 - k) + Math.cos(t) * e, q ? h * Y[q] * (0.8 + r() * 0.3) : 0.01, z + oz * (1 - k) + Math.sin(t) * e]; }));
+  const top: P3 = [x + ox, h * 0.98, z + oz];
+  for (let q = 0; q < K.length; q++) for (let i = 0; i < n; i++) {
+    const m = (i + 1) % n, t = ((i + 0.5) / n) * Math.PI * 2, s = c.clone().multiplyScalar(0.84 + r() * 0.1 + q * 0.03), up = 0.75 + q * 0.05;
+    quad3(b, q < K.length - 1 ? [P[q][i], P[q][m], P[q + 1][m], P[q + 1][i]] : [P[q][i], P[q][m], top, top], [Math.cos(t) * (1 - up) * 2, up, Math.sin(t) * (1 - up) * 2], s);
   }
+  for (let k = 0; k < 12; k++) { const t = r() * 6.283, e = rad * (0.75 + r() * 0.45), w = 0.1 + r() * 0.22; kit.box('stone', x + Math.cos(t) * e, w * 0.3, z + Math.sin(t) * e, w, w * 0.7, w * 0.8, r() * 3, c.clone().multiplyScalar(0.75 + r() * 0.4), 0.5); }
 }
 
 function behindLibrary(kit: WorldKit): void {
@@ -180,7 +202,7 @@ function behindLibrary(kit: WorldKit): void {
   // the cleared yard beyond the sheets: heaps, stacked material
   ([[-96, -88, 4.2, 1.5, '#9a9187'], [-104, -82, 3.0, 1.0, '#b0a79a'], [-90, -70, 5.0, 1.7, '#8e6a52'], [-94, -52, 5.6, 1.6, '#9c9488'], [-118, -48, 4.0, 1.2, '#95602f'], [-131, -90, 3.4, 1.1, '#a59d91'], [-84, -58, 3.6, 1.4, '#a07a5e'], [-146, -60, 4.4, 1.3, '#9a9187']] as [number, number, number, number, string][]).forEach(([x, z, r, h, c], i) => heap(kit, x, z, r, h, col(c), 700 + i));
   for (let i = 0; i < 9; i++) { const x = -112 - (i % 3) * 5.2, z = -92 + Math.floor(i / 3) * 3.4; kit.box('concrete', x, 0.35 + (i % 2) * 0.12, z, 4.2, 0.7 + (i % 2) * 0.24, 1.2, 0.03 * (i - 4), CONC, 0.5); }
-  for (const [x, z, s] of [[-112, -95.5, 0.7], [-126, -99, 0.7], [-150, -97.5, 0.9]]) kit.addTree('rain', x, z, s, false);
+  for (const [x, z, s] of [[-106.5, -98.0, 0.62], [-126, -99, 0.7], [-150, -97.5, 0.9]]) kit.addTree('rain', x, z, s, false);
 }
 
 function beyond(kit: WorldKit, signs: SignUVs): void {
@@ -220,7 +242,7 @@ function beyond(kit: WorldKit, signs: SignUVs): void {
   for (const [x, z, s] of [[-216, -99.5, 1.75], [-221, -103.5, 1.6], [-211, -97.5, 1.35], [-226, -110.5, 1.5]]) kit.addTree('royalpalm', x, z, s, false);
   for (const [x, z, s] of [[-203, -114.5, 1.15], [-211, -117, 1.3], [-219, -116, 1.2]]) kit.addTree('rain', x, z, s, false);
   // power poles along the public road, one line of wires turning in along the back road
-  const poles: V2[] = [[-187.0, -150], [-187.0, -119], [-187.0, -97.5], [-187.0, -62], [-187.0, -26]], side: V2[] = [[-187.0, -97.5], [-150, -101.9], [-112, -101.4], [-76.6, -98.6]], wire = col('#17181a'), steel = col('#7e7a72');
+  const poles: V2[] = [[-187.0, -150], [-187.0, -119], [-187.0, -97.5], [-187.0, -62], [-187.0, -26]], side: V2[] = [[-187.0, -97.5], [-150, -100.8], [-112, -98.9], [-80, -95.7]], wire = col('#17181a'), steel = col('#7e7a72');
   for (const [x, z] of [...poles, ...side.slice(1)]) {
     kit.buf('metal', x, z).cylinder(x, 0, z, 0.11, 8.6, 6, steel); kit.box('metal', x, 8.0, z, 0.1, 0.1, 1.7, 0, steel);
     kit.buf('metal', x, z).beam([x, 7.0, z], [x + 1.5, 7.5, z + 0.4], 0.06, 0.06, steel); kit.box('metal', x + 1.7, 7.5, z + 0.45, 0.6, 0.12, 0.26, 0, col('#b9bcbc'));

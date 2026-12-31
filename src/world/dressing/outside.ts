@@ -1,4 +1,4 @@
-import { GJB_EAST, ORR, orrPoint } from '../layout';
+import { BED_WRECKS, ENTRY_CONES, GJB_EAST, ORR, orrPoint } from '../layout';
 import type { Stage } from './stage';
 
 const PI = Math.PI;
@@ -32,17 +32,21 @@ export function gateAndRoad(s: Stage): void {
   // --- the barricade that did not hold: a police line across the road, knocked open in the middle
   for (const [x, z, y] of [[142.4, -138.0, 1.50], [142.1, -135.7, 1.62], [141.2, -133.6, 1.15], [141.4, -124.7, 1.9], [141.9, -122.7, 1.52]]) s.put('police_barrier', x, z, y);
   s.put('police_barrier', 138.9, -132.4, 0.5, { pitch: PI / 2 - 0.12, y: 0.22, solid: false }); s.put('police_barrier', 138.4, -125.6, 2.5, { pitch: -PI / 2 + 0.14, y: 0.28, solid: false });
-  for (const [x, z] of [[143.6, -132.7], [143.3, -126.0], [139.9, -122.3]]) s.put('cone', x, z, s.turn());
+  for (const [x, z] of [[143.3, -126.0], [139.9, -122.3]]) s.put('cone', x, z, s.turn());
+  // the row of cones on the divider line, a red and white chain between them (March 2026 walk 0:28-0:40); its far end went down with the barricade
+  ENTRY_CONES.forEach(([x, z], i) => {
+      if (i < 8 || i === 10) s.put('cone', x, z, i * 0.4, { solid: false, scale: 1.2 }); else s.put('cone', x + s.span(-0.5, 0.5), z + s.span(-1.0, 0.3), s.turn(), { solid: false, scale: 1.2, roll: 1.4, y: s.ground(x, z) + 0.2 });
+  });
   s.put('cone', 137.4, -131.9, 1, { roll: 1.4, y: 0.2 }); s.put('cone', 136.6, -125.3, 2, { roll: 1.4, y: 0.2 });
   s.put('lathi', 140.1, -134.3, 0.7); s.put('helmet', 140.5, -124.4, 1, { color: 0x3a3226 }); s.put('megaphone', 139.8, -135.0, 2);
   s.decal('skid', 134.4, -133.6, 0.12, 5.2, 1.8, { alpha: 0.8, big: true }); s.decal('skid', 131.6, -124.0, -0.2, 5.0, 1.8, { alpha: 0.7, big: true });
   // cars that tried
-  s.veh('car_open', 137.3, -134.6, -PI / 2 - 0.35, { color: 0x1f4aa0 });
+  s.veh('car_open', ...BED_WRECKS[0], { color: 0x1f4aa0 });
   s.decal('glass', 139.4, -134.0, 0.4, 1.6, 1.3); s.decal('oil', 136.4, -133.9, 0.2, 1.8, 1.3, { alpha: 0.8 });
   s.put('trolley', 134.6, -132.6, 0.6, { pitch: -PI / 2, y: 0.18 }); s.put('trolley', 133.9, -133.8, 2.0); s.put('duffel', 135.3, -132.1, 1.1); s.put('clothes', 134.2, -132.0, 0.4); s.put('clothes', 133.3, -132.6, 2.4);
-  s.veh('auto', 131.2, -123.2, 0.7, { roll: PI / 2 });
+  s.veh('auto', 131.2, -123.2, 2.5);
   s.decal('glass', 129.9, -124.6, 1.2, 1.4, 1.1); s.belongings(128.6, -123.9, 1.8, 4);
-  s.veh('car_open', 126.3, -134.8, -PI / 2 + 0.5, { color: 0xe9e9e6 });
+  s.veh('car_open', ...BED_WRECKS[1], { color: 0xe9e9e6 });
   s.trail([[125.4, -132.9], [122.8, -132.2], [119.6, -133.4]], 0.65); s.body('sheet', 118.8, -133.9, 1.1);
   s.belongings(124.2, -132.8, 2.0, 5);
   s.put('suitcase', 122.0, -134.6, 0.5);
@@ -55,7 +59,7 @@ export function gateAndRoad(s: Stage): void {
     for (const [x, z, h] of [[136.6, -114.6, 0], [136.6, -114.6, 0.26], [136.2, -114.55, 0], [136.95, -114.4, 0], [133.2, -114.4, 0], [133.25, -114.4, 0.26]]) s.put('carton', x, z, PI + s.span(-0.2, 0.2), { y: 0.05 + h });
     s.cans(132.4, -119.2, 3.4, 15); s.cans(128.4, -118.4, 3.0, 9); s.scatter(['can', 'cans'], 127, -121.0, 5.5, 9);
     s.put('table', 126.3, -114.8, 0.3, { roll: PI / 2, y: 0.4, solid: { h: 0.75 } }); s.fallenChairs('chair', 125.6, -116.2, 1.7, 3);
-    s.put('umbrella', 124.0, -118.7, 0.7); s.put('speaker', 137.4, -117.3, PI + 0.3); s.put('balloons', 135.9, -117.75, 0.4, { y: 2.4 }); s.put('balloons', 133.2, -117.75, 1.4, { y: 2.45 });
+    s.put('umbrella', 121.4, -116.4, 0.7); s.put('speaker', 137.4, -117.3, PI + 0.3); s.put('balloons', 135.9, -117.75, 0.4, { y: 2.4 }); s.put('balloons', 133.2, -117.75, 1.4, { y: 2.45 });
     s.put('banner_torn', 122.6, -113.2, PI, { y: 2.75 }); for (const x of [120.7, 124.45]) s.pole(x, -113.2, 2.85);
     s.put('banner', 129.7, -112.0, PI, { y: 3.05 }); for (const x of [127.8, 131.6]) s.pole(x, -112.0, 3.15);
     for (const [x, z] of [[122.2, -121.8], [120.4, -119.2]]) s.put('jersey_plain', x, z, 0.3, { solid: 'box' });
@@ -67,7 +71,7 @@ export function gateAndRoad(s: Stage): void {
   s.veh('auto', 107.4, -119.6, 2.2); s.put('duffel', 105.9, -120.7, 0.7); s.put('trolley', 109.3, -121.3, 1.5, { pitch: -PI / 2, y: 0.18 });
   s.put('banner', 106.6, -139.05, 0, { y: 1.62 }); s.put('banner_torn', 111.1, -139.05, 0, { y: 1.62 });
   // --- last line inside the gate
-  s.put('jersey', 151.6, -133.6, 1.35, { solid: 'box' }); s.put('jersey_plain', 151.9, -123.2, 1.75, { solid: 'box' });
+  s.put('jersey', 153.4, -135.7, 1.15, { solid: 'box' }); s.put('jersey_plain', 151.9, -123.2, 1.75, { solid: 'box' });
   s.scatter(['bottle', 'can', 'cardbox', 'newspaper'], 153.6, -137.8, 2.6, 6); s.put('floodlight', 161.4, -139.9, PI / 2 + 0.25); s.put('small_gen', 160.6, -141.0, 0.2);
   s.put('chair', 154.2, -136.6, 1.9); s.put('watercan', 162.4, -143.6, 1); s.put('stretcher', 157.6, -138.0, 0.25); s.decal('blood_pool', 157.6, -138.0, 1, 1.4, 1.1, { alpha: 0.7 });
 
@@ -108,6 +112,8 @@ export function ringRoad(s: Stage): void {
   jam(gt - 14, gt + 34, -1, 0.95); jam(gt - 62, gt - 30, -1, 0.92); jam(gt + 34, gt + 58, -1, 0.92); jam(gt - 50, gt + 50, 1, 0.6);
   // what they left between the cars
   for (const dt of [-46, -38, -18, -8, 9, 20, 38, 50]) { const [x, z] = at(gt + dt, -lane[1] + s.span(-2, 2)); s.belongings(x, z, 3.2, 5); if (s.R() < 0.4) s.body('sheet', x + 1.2, z - 1, s.turn()); }
+  // a white car left on the verge across the service road (satellite 2026)
+  { const [x, z] = at(134, -16.3); s.veh('car', x, z, dy, { color: 0xe9e9e6, margin: 0.02 }); }
   // the forecourt mouth
   s.papers(173, -130.6, 3.2, 4); s.belongings(171.5, -127, 2.8, 7); s.belongings(181, -131, 3.4, 5); s.put('chair', 169.7, -132.7, 1.3); s.put('chair', 170.9, -132.9, 1.9, { roll: PI / 2, y: 0.28 }); s.body('blanket', 171.8, -124.2, 1.2); s.trail([[176, -122.6], [172.6, -124]], 0.6);
 }

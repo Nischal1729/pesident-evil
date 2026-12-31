@@ -106,7 +106,7 @@ export function lostFound(c: Ctx, id: string, at: Spot): void {
 /** An open carton of the stuff: free, as advertised. */
 export function canCrate(c: Ctx, id: string, at: Spot): void {
   const w = c.w;
-  w.addThing({ id, prop: null, ...at, label: 'Take cans of Smriti Plus (do not drink)', hold: 0.5, r: 1.8, glow: true }, (p, t) => {
+  w.addThing({ id, prop: 'can_crate', ...at, label: 'Take cans of Smriti Plus (do not drink)', hold: 0.5, r: 1.8, glow: true }, (p, t) => {
     if (p.cans >= CAN.max) { tell(w, p, 'Four cans is all your pockets hold', 'info'); return false; }
     p.cans = CAN.max;
     if (!p.grenades && !p.molotovs) p.throwKind = 'can';

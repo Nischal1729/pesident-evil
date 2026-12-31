@@ -155,8 +155,8 @@ export class Tricks {
     z.anim.act = z.id % 3 ? 'wander' : 'idle';
     z.senseT = 0.8 + w.rand();
     if (!z.dormant) return;
-    // a wave has to end: there they pick the scent up again; at night on campus they stay where they ended up
-    if (hunted && w.mode === 'endless') wake(w, z, 0.6 + w.rand() * 1.6);
+    // a wave has to end (and so has the attack on the gate): there they pick the scent up again; at night on campus they stay where they ended up
+    if (hunted && (w.mode === 'endless' || z.siege)) wake(w, z, 0.6 + w.rand() * 1.6);
   }
 
   // ------------------------------------------------------------------------------------------------ roll call

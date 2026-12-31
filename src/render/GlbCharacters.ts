@@ -22,9 +22,9 @@ export const HEIGHT = { male: 1.75, female: 1.62 } as const;
 const PEOPLE = { male: ['s_m1', 's_m2', 's_m3', 's_m4'], female: ['s_f1', 's_f2', 's_f3', 's_f4', 's_f5'] } as const;
 const CROWD = ['z_polo', 'z_tee', 'z_track', 'z_shirt', 'z_denim', 'z_staff', 'z_office', 'z_lab_m', 'z_garden', 'z_cardi', 'z_blouse', 'z_top', 'z_teacher', 'z_lab_f', 'z_cook'];
 const SPECIAL = { spitter: 'z_spitter', screamer: 'z_screamer', bloater: 'z_bloater', riot: 'z_riot', brute: 'z_brute', crawler: 'z_crawler', proctor: 'z_proctor' } as const;
-const GUARD = 's_guard';
+const GUARD = 's_guard', ROLES = ['s_driver', 's_nurse', 's_aunty'];
 /** first names of the cast -> bodies in order of preference */
-const CAST: Record<string, string[]> = { Manjunath: [GUARD], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'] };
+const CAST: Record<string, string[]> = { Manjunath: [GUARD], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'], Meera: ['s_f4'], Sister: ['s_nurse'], Leela: ['s_nurse'], Shanthamma: ['s_aunty'], Zoya: ['s_f3'], Kiran: ['s_m2'], Divya: ['s_f1'], Basavaraj: ['s_driver'] };
 
 export function lookColors(look: Look, _zombie: boolean): LookColors {
   const c = (h: string): THREE.Color => new THREE.Color(h);
@@ -57,8 +57,8 @@ export class GlbCharacterLibrary {
 
   /** `shrink` 2 or 4: smaller textures for low-end machines. */
   async load(assets: Assets, shrink = 1): Promise<boolean> {
-    const ids = [...PEOPLE.male, ...PEOPLE.female, GUARD, ...CROWD, ...Object.values(SPECIAL)];
-    const [clips, ...bodies] = await Promise.all([ClipSet.load(`${import.meta.env.BASE_URL}models/characters/clips.bin?v=1`), ...ids.map((id) => loadBody(assets, id))]);
+    const ids = [...PEOPLE.male, ...PEOPLE.female, GUARD, ...ROLES, ...CROWD, ...Object.values(SPECIAL)];
+    const [clips, ...bodies] = await Promise.all([ClipSet.load(`${import.meta.env.BASE_URL}models/characters/clips.bin?v=2`), ...ids.map((id) => loadBody(assets, id))]);
     this.clips = clips;
     for (const b of bodies) if (b) this.bodies.set(b.id, b);
     if (shrink > 1) await Promise.all([...this.bodies.values()].map((b) => shrinkTextures(b, shrink)));
@@ -98,7 +98,7 @@ export class GlbCharacterLibrary {
   }
 
   /** Standing height before the actor's own scale. */
-  heightForZombie(z: Zombie, b: Body): number { return z.type === 'proctor' ? 2.33 : b.female ? 1.66 : HEIGHT.male; }
+  heightForZombie(z: Zombie, b: Body): number { return z.type === 'proctor' ? 2.33 : z.type === 'riot' ? 1.84 : b.female ? 1.66 : HEIGHT.male; }
 
   bodyForZombie(z: Zombie): Body {
     const sp = SPECIAL[z.type as keyof typeof SPECIAL];
@@ -131,10 +131,11 @@ export class GlbCharacterLibrary {
     } else if (z.type === 'proctor') s.lanyard = new THREE.Color('#8c1f24');
     switch (z.type) {
       case 'runner': s.blood += 0.12; s.infection *= 0.9; break;
-      case 'spitter': s.eyes = 0.8; break;
+      case 'spitter': s.eyes = 0.8; s.skin.set('#b98a62'); break;
+      case 'screamer': s.skin.set('#c29a78'); s.infection = 1; s.blood = 0.34; break;
       case 'brute': s.wound = 0.9; s.blood = 0.5; break;
-      case 'proctor': s.grime = 0.2; s.blood = 0.36; s.wound = 0.5; s.eyes = 1.6; break;
-      case 'bloater': s.wound = 0.8; s.blood = 0.4; break;
+      case 'proctor': s.shirt.set('#4a4c50'); s.pants.set('#1c1d20'); s.grime = 0.2; s.blood = 0.36; s.wound = 0.5; s.eyes = 1.6; break;
+      case 'bloater': s.skin.set('#b08a68'); s.wound = 0.8; s.blood = 0.4; break;
       case 'crawler': s.blood = 0.72; s.wound = 0.95; s.grime = 0.8; break;
       default: break;
     }

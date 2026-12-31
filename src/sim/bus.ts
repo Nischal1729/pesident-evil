@@ -1,9 +1,21 @@
-import { BUS_ROUTE } from '../world/layout';
+import { BUS_AWAY, BUS_ROUTE } from '../world/layout';
 import { terrainY } from '../world/terrain';
 import type { World } from './World';
 
 export { BUS_ROUTE };
+const PATH = [...BUS_ROUTE, ...BUS_AWAY];
 export const BUS_HALF = { l: 5.2, w: 1.3 };
+
+/** Does the line from a to b go through the bus (its own axes: forward, sideways)? */
+function crosses(af: number, as: number, bf: number, bs: number): boolean {
+  let t0 = 0, t1 = 1;
+  for (const [a, d, h] of [[af, bf - af, BUS_HALF.l - 0.3], [as, bs - as, BUS_HALF.w - 0.3]]) {
+    if (Math.abs(d) < 1e-6) { if (Math.abs(a) > h) return false; continue; }
+    const u = (-h - a) / d, v = (h - a) / d;
+    t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
+  }
+  return t0 < t1;
+}
 
 /**
  * The last bus: a slow, solid thing on a fixed route that only rolls while someone is near it and nothing blocks the
@@ -27,21 +39,24 @@ export class Bus {
   /** route distances where something is in the way */
   blocks: number[] = [];
   private len: number[] = [];
+  /** to the end of the escort, in front of the gate */
   readonly length: number;
+  /** everybody is aboard: it drives off along the service road */
+  leaving = false;
 
   constructor(private w: World) {
     let l = 0;
     this.len.push(0);
-    for (let i = 1; i < BUS_ROUTE.length; i++) { l += Math.hypot(BUS_ROUTE[i][0] - BUS_ROUTE[i - 1][0], BUS_ROUTE[i][1] - BUS_ROUTE[i - 1][1]); this.len.push(l); }
-    this.length = l;
+    for (let i = 1; i < PATH.length; i++) { l += Math.hypot(PATH[i][0] - PATH[i - 1][0], PATH[i][1] - PATH[i - 1][1]); this.len.push(l); }
+    this.length = this.len[BUS_ROUTE.length - 1];
     this.place(0);
   }
 
   at(s: number): [number, number] {
-    const q = Math.max(0, Math.min(this.length, s));
+    const q = Math.max(0, Math.min(this.len[this.len.length - 1], s));
     let i = 1;
     while (i < this.len.length - 1 && this.len[i] < q) i++;
-    const f = (q - this.len[i - 1]) / (this.len[i] - this.len[i - 1] || 1), a = BUS_ROUTE[i - 1], b = BUS_ROUTE[i];
+    const f = (q - this.len[i - 1]) / (this.len[i] - this.len[i - 1] || 1), a = PATH[i - 1], b = PATH[i];
     return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
   }
 
@@ -62,10 +77,10 @@ export class Bus {
     let near = false;
     for (const p of w.players) if (p.active && Math.hypot(p.pos.x - this.x, p.pos.z - this.z) < 11) near = true;
     const ahead = this.blocks.find((b) => b > this.s && b - this.s < BUS_HALF.l + 2.2);
-    const want = this.running && !this.hold && near && ahead === undefined ? this.topSpeed : 0;
+    const want = this.leaving ? 5 : this.running && !this.hold && near && ahead === undefined ? this.topSpeed : 0;
     this.speed += Math.max(-dt * 3, Math.min(dt * 0.9, want - this.speed));
     this.moving = this.speed > 0.05;
-    if (this.speed > 0.01) this.place(Math.min(this.length, this.s + this.speed * dt));
+    if (this.speed > 0.01) this.place(Math.min(this.leaving ? Infinity : this.length, this.s + this.speed * dt));
     this.collide(dt);
   }
 
@@ -102,7 +117,8 @@ export class Bus {
     let best = Infinity, df = 0, ds = 0;
     for (const e of [-1, 1]) {
       const cf = onSide ? e * L : Math.sign(pf) * L, cs = onSide ? Math.sign(ps) * W : e * W;
-      const cost = Math.hypot(cf - pf, cs - ps) + Math.hypot(tf - cf, ts - cs) + (onSide ? 0 : this.sideBlocked(e, r));
+      // a corner from which the way on leads through the bus is only the start of a longer way round
+      const cost = Math.hypot(cf - pf, cs - ps) + Math.hypot(tf - cf, ts - cs) + (crosses(cf, cs, tf, ts) ? 2 * W + L : 0) + (onSide ? 0 : this.sideBlocked(e, r));
       if (cost < best) { best = cost; df = onSide ? e : 0; ds = onSide ? 0 : e; }
     }
     // keep clear of the paint while walking along it

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GATES, orrPoint, SPAWN_ZONES } from '../../world/layout';
+import { GATES, GJB_AC, orrPoint, SPAWN_ZONES } from '../../world/layout';
 import { terrainY } from '../../world/terrain';
 import type { Survivor, Zombie, ZombieType } from '../actors';
 import type { Area } from '../director';
@@ -11,7 +11,8 @@ import { P } from './places';
 import type { Chapter, Ctx, Gen } from './run';
 import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
-import { ammoBox, armoury, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, workbench } from './services';
+import { CARS } from '../../world/hot';
+import { ammoBox, armoury, canCrate, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
 export const AREAS: Area[] = [
@@ -56,7 +57,7 @@ function* gateWave(c: Ctx, o: Objective, total: number, every: number, types: Pa
   const w = c.w, mine = new Set<Zombie>();
   let sent = 0, killed = 0;
   while (sent < total || mine.size > leave) {
-    if (sent < total && mine.size < 26) { const z = fromRoad(w, w.director.pick(types)); if (z) { mine.add(z); sent++; } }
+    if (sent < total && mine.size < 26) { const z = fromRoad(w, w.director.pick(types)); if (z) { z.siege = true; mine.add(z); sent++; } }
     for (const z of mine) if (!z.alive || !w.zombies.includes(z)) { mine.delete(z); killed++; }
     c.update(o, { count: [killed, total] });
     yield every * (0.6 + w.rand() * 0.8);
@@ -93,6 +94,7 @@ export function setupWorld(c: Ctx): void {
   RESCUES.forEach((r, i) => { if (!w.shared.rescued.includes(r.id) && spots[i]) c.spawn(rescue(c, r, spots[i], () => openServices(c)) as Gen); });
   for (const p of w.players) w.shared.cards[p.id] ??= 1;
   if (c.flags.power) openServices(c);
+  if (c.flags.sirens) S.sirens.forEach((s, i) => siren(c, `siren${i}`, s));
   c.spawn(banter(c));
 }
 
@@ -228,17 +230,14 @@ function* stragglers(c: Ctx): Gen {
   c.spawn((function* (): Gen { yield () => !d.route.length || !c.near([d.pos.x, d.pos.y, d.pos.z], 32, 9); gone(c, d); })());
 }
 
-function* noEntry(c: Ctx): Gen {
+/** Learning to hold a gate: a small crowd, a pause to repair and shop, a bigger one. */
+function* twoSieges(c: Ctx): Gen {
   const w = c.w;
-  yield* c.cutscene('intro');
-  c.mood('tension');
-  w.timeOfDay = 0.04;
-  w.env.power = 1; w.env.fog = 0.05; w.env.rain = 0;
-  c.spawn(c.dayTo(0.3, 300));
   yield 1;
   c.say('c1_hello', 'c1_rule', 'c1_walk', 'c1_rahul', 'c1_gate');
   const o1 = c.objective({ id: 'gate1', title: 'Hold the main gate', markers: [P.gate] });
   c.tip('Right mouse aims, left fires. Headshots pay more. Bullets pass through the gate bars.');
+  c.spawn((function* (): Gen { yield 26; c.tip('R reloads. Press R once more in the light part of the ring: a quick, clean reload that hits harder.'); })());
   yield 14;
   c.mood('horde');
   yield* gateWave(c, o1, Math.round(16 * n(c)), 0.6, OPENING, 0);
@@ -247,12 +246,28 @@ function* noEntry(c: Ctx): Gen {
   yield* stragglers(c);
   c.say('c1_repair');
   c.tip('Hold E at the gate to repair it. Press E at a green ring to buy a weapon.');
-  const o2 = c.objective({ id: 'gate2', title: 'Get ready: a bigger group is coming', until: w.time + 16, markers: [P.gate] });
-  yield 16;
+  canCrate(c, 'cans0', S.cans[0]);
+  c.say('c1_cans');
+  c.spawn((function* (): Gen { yield 9; c.tip('Take cans at the stall. B picks what you throw, G throws it: the thirsty ones crowd round a can.'); })());
+  const o2 = c.objective({ id: 'gate2', title: 'Get ready: a bigger group is coming', until: w.time + 24, markers: [P.gate] });
+  yield 24;
   c.update(o2, { title: 'Hold the main gate', until: undefined });
   c.mood('horde');
+  // the bars only stop the ones outside
+  c.spawn((function* (): Gen { yield 13; c.warn('Behind you! Some of them were already inside.'); w.director.horde(Math.round(9 * n(c)), new THREE.Vector3(P.gate[0], P.gate[1], P.gate[2]), { types: { walker: 5, runner: 3 }, every: 0.5 }); })());
   yield* gateWave(c, o2, Math.round(32 * n(c)), 0.36, { walker: 8, runner: 4.4, crawler: 0.8 }, 2);
   c.finish(o2, 300);
+  c.mark('gate', P.spawn);
+}
+
+function* noEntry(c: Ctx): Gen {
+  const w = c.w, again = c.marked('gate');
+  if (!again) yield* c.cutscene('intro');
+  c.mood('tension');
+  w.timeOfDay = 0.04;
+  w.env.power = 1; w.env.fog = 0.05; w.env.rain = 0;
+  c.spawn(c.dayTo(0.3, 300));
+  if (again) canCrate(c, 'cans0', S.cans[0]); else yield* twoSieges(c);
   // nothing holds what comes next
   yield 2;
   c.say('c1_brute');
@@ -273,7 +288,7 @@ function* noEntry(c: Ctx): Gen {
   c.warn('Sprint with Shift. Space while stepping sideways or back dodges.');
   c.spawn((function* (): Gen { for (let i = 0; i < 34 * n(c); i++) { if (c.hunters() < 28) fromRoad(w, w.director.pick({ walker: 5, runner: 4 })); yield 1; } })());
   // some have cut the corner across the plaza
-  c.spawn((function* (): Gen { yield () => !!c.near([104, 0, -112], 22, 6); w.director.horde(Math.round(9 * n(c)), new THREE.Vector3(98, 0, -84), { types: { walker: 6, runner: 3, bloater: 0.6 } }); })());
+  c.spawn((function* (): Gen { yield () => !!c.near([104, 0, -112], 22, 6); w.director.horde(Math.round(14 * n(c)), new THREE.Vector3(98, 0, -84), { types: { walker: 6, runner: 3, bloater: 0.6 } }); })());
   yield () => !!c.near(P.lobby, 9);
   c.finish(o3, 200);
   c.say('c1_lobby');
@@ -318,6 +333,12 @@ function* loadShedding(c: Ctx): Gen {
     w.removeThing(`fuel${i}`); if (cans >= 2) for (let k = 0; k < 4; k++) w.removeThing(`fuel${k}`);
     return true;
   }));
+  c.spawn((function* (): Gen {
+    yield () => c.silent && w.players.some((p) => p.active && CARS.some((k) => Math.abs(k.y - p.pos.y) < 2 && Math.hypot(k.x - p.pos.x, k.z - p.pos.z) < 7));
+    if (squad(c)) c.say('c2_cars', 'c2_cars2');
+    yield 7;
+    c.tip('A shot, a punch or a grenade sets a car alarm off. Everything in earshot goes there first.');
+  })());
   // no luck for a while: show where one is
   c.spawn((function* (): Gen { yield 150; while (cans < 2) { const left = spots.map((_, i) => w.shared.things[`fuel${i}`]).filter(Boolean); if (left.length) c.update(o, { markers: [left[0].pos] }); yield 5; } })());
   yield () => cans >= 2;
@@ -406,10 +427,79 @@ function* bioLab(c: Ctx): Gen {
   c.spawn((function* (): Gen { yield 45; c.say('lab_truth'); if (squad(c)) { yield 30; c.say('lab_sip', 'lab_sip2'); } })());
 }
 
+/**
+ * The keys to the breakers are on the front table of an exam nobody ever ended. Walk in, take them and a pad of answer
+ * sheets, and walk out again past thirty-five candidates. Now and then a hand goes up: bring that one a sheet before it
+ * asks louder. True when the hall slept through it.
+ */
+function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), boolean> {
+  const w = c.w, A = GJB_AC.hall;
+  const inside = (p: Survivor) => p.alive && Math.abs(p.pos.y - S.hallY) < 2 && p.pos.x > A[0] + 1.4 && p.pos.x < A[2] && p.pos.z > A[1] + 1.4 && p.pos.z < A[3]; // (a doorway is out)
+  yield () => !!c.near(S.hallBags.pos, 34, 3);
+  const sat = seatExam(w, S.hallSeats, S.hallFace, S.hallY);
+  c.spawn((function* (): Gen { yield 60; yield () => !w.players.some((p) => p.alive && Math.hypot(p.pos.x - 74, p.pos.z + 46) < 75); for (let i = w.zombies.length - 1; i >= 0; i--) if (w.zombies[i].exam && w.zombies[i].dormant) w.zombies.splice(i, 1); })());
+  yield () => !!c.near(S.hallBags.pos, 8, 2.5);
+  w.director.clearHordes();
+  w.director.relax(90);
+  // whoever was still after the squad outside loses the scent: the hall is quiet
+  for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && !w.players.some((p) => p.pos.distanceTo(z.pos) < 14)) w.loseInterest(z);
+  c.mood('tension');
+  c.say('air_exam');
+  c.update(o, { title: 'On Air: take the keys from the front table', detail: 'No running, no shooting. When a head comes up, slow down (aim to walk)', markers: [S.hallDesk.pos] });
+  let keys = false, woke = false;
+  w.addThing({ id: 'mrd_keys', prop: 'id_card', ...S.hallDesk, pos: [S.hallDesk.pos[0], S.hallDesk.pos[1] + 0.78, S.hallDesk.pos[2]], label: 'Take the keys and a pad of answer sheets', hold: 1.4, r: 1.9, glow: true }, () => { keys = true; w.removeThing('mrd_keys'); return true; });
+  const look = () => { if (!woke && sat.some((z) => z.alive && !z.dormant)) woke = true; return woke; };
+  w.hush = true;
+  if (w.boss.body) w.boss.driveOff();
+  yield () => keys || look();
+  if (!woke) {
+    c.say(w.boss.hunting ? 'air_keys2' : 'air_keys');
+    c.update(o, { title: 'On Air: walk out again', detail: 'Quietly. You have a pad of answer sheets now', markers: [S.hallDoorBack.pos, S.hallDoorFront.pos] });
+    yield 1.6;
+    for (let k = 0; k < 3 && !look(); k++) {
+      // somebody the squad has not passed yet, near enough to be seen
+      const p = w.players.find((q) => inside(q));
+      if (!p) break;
+      const pool = sat.filter((z) => z.alive && z.dormant && z.anim.act !== 'answer' && z.pos.distanceTo(p.pos) > 3).sort((a, b) => Math.abs(a.pos.distanceTo(p.pos) - 7) - Math.abs(b.pos.distanceTo(p.pos) - 7));
+      const z = pool[Math.floor(w.rand() * Math.min(3, pool.length))];
+      if (!z) break;
+      z.hand = true;
+      let given = false;
+      const until = w.time + (k ? 15 : 22);
+      const id = `sheet${k}`;
+      w.addThing({ id, prop: null, pos: [z.pos.x, z.pos.y + 0.9, z.pos.z], yaw: 0, label: 'Hand over an answer sheet', hold: 0.6, r: 1.7 }, (q) => { given = true; w.removeThing(id); w.addPoints(q, 150, 'Additional sheet'); return true; });
+      c.shout(k ? 'air_sheet2' : 'air_sheet');
+      if (!k) c.say('air_hand', 'air_give');
+      const ask = c.objective({ id: 'sheet', title: 'Somebody wants another sheet', detail: 'Bring it before they ask louder', until, optional: true, markers: [[z.pos.x, z.pos.y, z.pos.z]] });
+      yield () => given || look() || w.time > until || !w.players.some((q) => inside(q));
+      z.hand = false;
+      if (!given) w.removeThing(id);
+      c.drop(ask);
+      if (!given && !woke && w.players.some((q) => inside(q))) { woke = true; break; }
+      const next = w.time + 3 + w.rand() * 2;
+      yield () => look() || !w.players.some((q) => inside(q)) || w.time > next;
+    }
+    yield () => look() || !w.players.some((q) => inside(q));
+  }
+  w.hush = false;
+  if (woke) {
+    c.shout('air_look');
+    c.mood('horde');
+    wakeAll(w, sat);
+    if (!keys) { c.update(o, { title: 'On Air: take the keys from the front table', detail: undefined }); yield () => keys; }
+    c.update(o, { title: 'On Air: get out of the hall', detail: undefined, markers: [S.hallDoorBack.pos, S.hallDoorFront.pos] });
+    yield () => !w.players.some((q) => inside(q));
+  } else { c.say('air_quiet'); for (const p of w.players) w.addPoints(p, 750, 'Exam hall crossed'); }
+  return !woke;
+}
+
 function* onAir(c: Ctx): Gen {
   const w = c.w;
-  const o = c.objective({ id: 'air', title: 'On Air: get into the MRD block', markers: [S.mrdDoor.pos] });
+  const o = c.objective({ id: 'air', title: "On Air: the keys are in an exam", detail: 'Assessment Centre, off the Quad', markers: [S.hallBags.pos] });
+  yield* examHall(c, o);
+  c.update(o, { title: 'On Air: get into the MRD block', detail: undefined, markers: [S.mrdDoor.pos] });
   yield () => !!c.near(S.mrdDoor.pos, 13);
+  c.mood('explore');
   c.say('air_hello');
   c.update(o, { title: 'On Air: throw the breakers in order', detail: 'Lobby → 1st floor → atrium', count: [0, 3], markers: S.breakers.map((b) => b.pos) });
   let next = 0;
@@ -430,25 +520,9 @@ function* onAir(c: Ctx): Gen {
     return true;
   }));
   yield () => next >= 3;
-  // the exam nobody ended: rows of them between the doors and the stage
-  const sat = seatExam(w, S.exam, S.examFace);
-  w.director.clearHordes();
-  w.director.relax(60);
-  // whoever was still after the squad outside loses the scent: the hall is quiet
-  for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && !w.players.some((p) => p.pos.distanceTo(z.pos) < 14)) w.loseInterest(z);
-  c.mood('tension');
-  c.say('air_exam');
-  c.update(o, { title: 'On Air: cross the exam hall', detail: 'No running, no shooting. When a head comes up, slow down (aim to walk)', count: undefined, markers: [S.avDesk.pos] });
-  c.thing({ id: 'av_desk', prop: 'av_desk', ...S.avDesk, state: 'off', label: '' });
-  let woke = false;
-  w.hush = true;
-  yield () => { if (sat.some((z) => z.alive && !z.dormant)) woke = true; return woke || !!c.near(S.avDesk.pos, 4.5, 1.6); };
-  w.hush = false;
-  if (woke) { c.shout('air_look'); c.mood('horde'); wakeAll(w, sat); }
-  else { c.say('air_quiet'); for (const p of w.players) w.addPoints(p, 750, 'Exam hall crossed'); }
-  c.update(o, { title: 'On Air: start the broadcast', detail: 'The desk on the auditorium stage' });
+  c.say('air_stage');
+  c.update(o, { title: 'On Air: start the broadcast', detail: 'The desk on the fest stage', count: undefined, markers: [S.avDesk.pos] });
   yield* c.use({ id: 'av_desk', prop: 'av_desk', ...S.avDesk, label: 'Go live', hold: 2.5, r: 2.3 });
-  wakeAll(w, sat);
   c.setState('av_desk', 'busy');
   c.say('air_live', 'air_hold');
   let came = false;
@@ -482,8 +556,8 @@ function* busPass(c: Ctx): Gen {
   yield 4;
   yield () => w.director.hordeLeft === 0 && c.hunters() < 4;
   c.mood('explore');
-  const d = w.addCivil('Basavaraj', 'male', { body: 'male', skin: '#6b3f28', hair: '#4a4a4a', shirt: '#c9b48a', pants: '#8a7a52', shoes: '#222222', seed: 61 }, S.store.pos, S.store.yaw);
-  c.say('bus_free', 'bus_batt');
+  const d = w.addCivil('Basavaraj', 'male', { body: 'male', skin: '#6b3f28', hair: '#4a4a4a', shirt: '#a48f5f', pants: '#8a764c', shoes: '#3a2a1c', seed: 61 }, S.store.pos, S.store.yaw);
+  c.say('bus_free', 'bus_gas', 'bus_batt');
   const spots = c.shuffle(S.battery);
   c.update(o, { title: 'Bus Pass: find the bus battery', detail: 'Behind F-Block, or by the computing lab', markers: S.battery.map((b) => b.pos) });
   c.spawn((function* (): Gen { yield () => !c.near(S.store.pos, 26, 30); w.removeSurvivor(d.id); w.events.emit('civil', { id: d.id, gone: true, name: d.name, look: d.look, voice: d.voice }); })());
@@ -498,6 +572,28 @@ function* busPass(c: Ctx): Gen {
   c.flags.driver = 1;
 }
 
+/** The first crowd of the third chapter: somebody remembers what everyone here answers to. */
+function* rollCall(c: Ctx): Gen {
+  const w = c.w;
+  let shouted = false;
+  const off = w.events.on('shout', (e) => { if (e.answered) shouted = true; });
+  const crowd = (p: Survivor) => w.zombies.filter((z) => z.alive && !z.exam && !z.lured && (z.type === 'walker' || z.type === 'runner' || z.type === 'crawler') && Math.abs(z.pos.y - p.pos.y) < 2.5 && z.pos.distanceTo(p.pos) < 13).length;
+  yield () => shouted || (!w.hush && c.silent && w.players.some((p) => p.active && !w.inSafeZone(p.pos.x, p.pos.y, p.pos.z) && crowd(p) >= 5));
+  if (!shouted) {
+    const r = w.survivors.find((s) => s.kind === 'npc' && s.name.startsWith('Rahul') && s.active);
+    if (r && squad(c)) {
+      yield* c.speak('rc_ask');
+      c.shout('rc_shout');
+      yield 0.25;
+      w.tricks.rollCall(r);
+      yield 1.6;
+      c.say('rc_wow', 'rc_end');
+    } else yield* c.speak('rc_radio');
+  }
+  off();
+  c.tip('T: shout "Attendance!" Whoever hears it stops, puts a hand up and answers. It takes a while before it works again.');
+}
+
 function* electives(c: Ctx): Gen {
   const w = c.w;
   w.heat = Math.max(w.heat, 1.6);
@@ -509,13 +605,17 @@ function* electives(c: Ctx): Gen {
   c.spawn(c.weatherTo(0.45, 0, 90));
   w.boss.say = (id) => c.shout(id);
   if (!w.timetable) { w.timetable = new Timetable(w); w.timetable.start(1); }
-  lounge(c, 4);
-  yield* c.speak('c3_plan', 'c3_bus', 'c3_lab', 'c3_air');
+  let done = ['lab', 'air', 'bus'].filter((k) => c.marked(k)).length;
+  lounge(c, 4 + 2 * done);
+  if (!done) yield* c.speak('c3_plan', 'c3_bus', 'c3_lab', 'c3_air');
+  else { w.heat += 0.9 * done; if (done < 3) w.boss.startHunt(70); }
   c.mood('explore');
-  let done = 0;
-  const after = function* (g: Gen): Gen {
+  S.cans.forEach((s, i) => { if (!w.shared.things[`cans${i}`]) canCrate(c, `cans${i}`, s); });
+  c.spawn(rollCall(c));
+  const after = function* (id: string, g: Gen): Gen {
     yield g;
     done++;
+    c.mark(id);
     c.regroup();
     w.heat += 0.9;
     w.director.refill(0.6);
@@ -526,7 +626,8 @@ function* electives(c: Ctx): Gen {
     if (done === 2) { lounge(c, 8); c.say('c3_one'); if (squad(c)) c.say('sq_you'); }
     supplyDrop(c);
   };
-  yield c.all(after(bioLab(c)), after(onAir(c)), after(busPass(c)));
+  const open = ([['lab', bioLab], ['air', onAir], ['bus', busPass]] as const).filter(([k]) => !c.marked(k));
+  if (open.length) yield c.all(...open.map(([k, f]) => after(k, f(c))));
   const o = c.objective({ id: 'regroup', title: 'Regroup in the lounge', detail: 'Stock up. There is no coming back after this.', markers: [P.lounge] });
   yield () => c.together(P.lounge, 12, 2);
   c.finish(o, 200);
@@ -550,18 +651,9 @@ function supplyDrop(c: Ctx): void {
 function fillGuns(p: Survivor): void { for (const q of p.weapons) { const d = slotDef(q); if (d.kind === 'gun') { q.reserve = d.reserve; q.mag = d.mag; } } }
 
 // ------------------------------------------------------------------------------------------------ 4
-function* finalBell(c: Ctx): Gen {
+/** Meera repeats herself, and there is one full dose. */
+function* oneDose(c: Ctx): Gen {
   const w = c.w;
-  c.mood('safe');
-  w.heat = Math.max(w.heat, 3.6);
-  w.boss.reset();
-  w.boss.say = (id) => c.shout(id);
-  w.timeOfDay = 1.0;
-  w.timetable?.stop();
-  w.timetable = null;
-  lounge(c, 8);
-  c.spawn(c.weatherTo(0.55, 1, 25));
-  w.director.running = false;
   // she has started to repeat herself: the same recordings as in the first chapter
   yield* c.speak('c4_ready');
   yield 1.2;
@@ -580,7 +672,7 @@ function* finalBell(c: Ctx): Gen {
   c.mood('tension');
   if (pick === 0) {
     yield* c.speak('c4_mee');
-    const o = c.objective({ id: 'booth', title: 'Take the dose to the radio booth', detail: 'Above the stage of the MRD auditorium', markers: [S.booth.pos] });
+    const o = c.objective({ id: 'booth', title: 'Take the dose to the radio booth', detail: 'Behind the stage of the MRD auditorium, up the right-hand steps', markers: [S.booth.pos] });
     w.director.running = true;
     w.director.relax(35);
     yield* c.use({ id: 'booth', prop: 'booth_door', ...S.booth, label: 'Knock: three, then two', hold: 1.6, r: 2.2 });
@@ -595,6 +687,22 @@ function* finalBell(c: Ctx): Gen {
     w.boss.weakened = true;
     yield* c.speak('c4_bul', 'c4_go');
   }
+}
+
+function* finalBell(c: Ctx): Gen {
+  const w = c.w;
+  c.mood('safe');
+  w.heat = Math.max(w.heat, 3.6);
+  w.boss.reset();
+  w.boss.say = (id) => c.shout(id);
+  w.timeOfDay = 1.0;
+  w.timetable?.stop();
+  w.timetable = null;
+  lounge(c, 8);
+  c.spawn(c.weatherTo(0.55, 1, 25));
+  w.director.running = false;
+  if (c.marked('quad')) w.boss.weakened = !c.flags.meera;
+  else { yield* oneDose(c); c.mark('quad'); }
   const o = c.objective({ id: 'quad', title: 'Face the Proctor in the Quad', markers: [S.quadIn.pos] });
   yield () => !!c.near(S.quadIn.pos, 16, 2.5);
   c.mood('boss');
@@ -651,30 +759,55 @@ function* finalBell(c: Ctx): Gen {
 
 // ------------------------------------------------------------------------------------------------ 5
 /** The register: whoever was saved answers. */
-function* register(c: Ctx): Gen {
+export function* register(c: Ctx): Gen {
   const w = c.w, have = (id: string) => w.shared.rescued.includes(id);
+  yield 3.4;
+  c.cue('reg');
+  yield 0.8;
   yield* c.speak('end_reg');
-  yield 0.6;
+  yield 0.5;
   let all = 2, here = 2;
-  yield* c.speak('roll_ananya', 'yes_ananya', 'roll_rahul', 'yes_rahul');
+  yield* c.speak('roll_ananya');
+  c.cue('front');
+  yield* c.speak('yes_ananya', 'roll_rahul', 'yes_rahul');
   for (const id of ['leela', 'shanthamma', 'zoya', 'kiran', 'divya']) {
     all++;
+    c.cue(id); // their face, or the empty seat by the window
+    yield 0.35;
     yield* c.speak(`roll_${id}`);
-    if (have(id)) { here++; yield* c.speak(`yes_${id}`); } else yield 1.9; // nobody answers
+    if (have(id)) { here++; yield* c.speak(`yes_${id}`); yield 0.35; } else yield 2.1; // nobody answers
+    if (id === 'shanthamma') { c.cue('guard'); yield 0.9; }
   }
   all += 6;
-  if (have('six')) { here += 6; yield* c.speak('roll_six', 'yes_six'); }
+  if (have('six')) { here += 6; c.cue('six'); yield 0.3; yield* c.speak('roll_six', 'yes_six'); }
+  c.cue('guard');
+  yield 0.5;
   yield* c.speak('roll_meera');
+  c.cue('meera');
   all++;
-  if (have('meera')) { here++; yield* c.speak('yes_meera', 'end_know'); }
-  else { yield 1.8; yield* c.speak('air_live'); yield 0.8; yield* c.speak('end_radio'); }
+  if (have('meera')) { here++; yield 0.6; yield* c.speak('yes_meera'); c.cue('front'); yield* c.speak('end_know'); }
+  else { yield 1.8; c.cue('radio'); yield 0.6; yield* c.speak('air_live'); yield 0.8; c.cue('front'); yield 0.5; yield* c.speak('end_radio'); }
   yield 0.8;
-  yield* c.speak('end_sent', 'end_full');
+  c.cue('window');
+  yield 0.4;
+  yield* c.speak('end_sent');
+  c.cue('front');
+  yield* c.speak('end_full');
+  c.cue('guard');
   w.shared.attendance = [here, all];
   w.touch();
+  yield 0.7;
   yield* c.speak(here === all ? 'end_yes' : here / all >= 0.85 ? 'end_most' : 'end_short');
-  yield 0.8;
+  c.cue('aisle');
+  yield 1.6;
+  c.cue('driver');
+  yield 0.6;
   yield* c.speak('end_bus');
+  w.bus.hold = false;
+  w.bus.leaving = true;
+  yield 1.4;
+  c.cue('away');
+  yield 11;
 }
 
 function* attendance(c: Ctx): Gen {
@@ -693,15 +826,15 @@ function* attendance(c: Ctx): Gen {
   bus.active = true;
   bus.running = false;
   bus.place(0);
-  c.say(w.shared.rescued.includes('meera') ? 'c5_grey_a' : 'c5_grey_m');
+  const again = c.marked('bus');
+  if (!again) c.say(w.shared.rescued.includes('meera') ? 'c5_grey_a' : 'c5_grey_m');
   const o = c.objective({ id: 'bay', title: 'Get to the bus bay', markers: [S.busBay.pos] });
-  yield () => !!c.near(S.busBay.pos, 12);
-  c.say('c5_parts');
+  if (!again) { yield () => !!c.near(S.busBay.pos, 12); c.say('c5_parts'); }
   c.mood('finale');
-  let fitted = 0;
+  let fitted = again ? 3 : 0;
   c.update(o, { title: 'Fit the bus parts', count: [0, 3], markers: S.busFit.map((s) => s.pos) });
   const names = ['Fit the battery', 'Replace the fuse box', 'Reconnect the air line'];
-  S.busFit.forEach((s, i) => w.addThing({ id: `fit${i}`, prop: 'bus_toolbox', ...s, label: names[i], hold: 5, r: 2 }, (_p, t) => { fitted++; t.state = 'done'; t.label = ''; c.update(o, { count: [fitted, 3], markers: S.busFit.filter((_, k) => w.shared.things[`fit${k}`]?.state !== 'done').map((q) => q.pos) }); return true; }));
+  if (!again) S.busFit.forEach((s, i) => w.addThing({ id: `fit${i}`, prop: 'bus_toolbox', ...s, label: names[i], hold: 5, r: 2 }, (_p, t) => { fitted++; t.state = 'done'; t.label = ''; c.update(o, { count: [fitted, 3], markers: S.busFit.filter((_, k) => w.shared.things[`fit${k}`]?.state !== 'done').map((q) => q.pos) }); return true; }));
   const siege = { on: true };
   c.spawn((function* (): Gen {
     while (siege.on) {
@@ -713,7 +846,8 @@ function* attendance(c: Ctx): Gen {
   for (let i = 0; i < 3; i++) w.removeThing(`fit${i}`);
   bus.running = true;
   bus.hold = false;
-  c.finish(o, 800);
+  c.finish(o, again ? 0 : 800);
+  c.mark('bus', S.busBay.pos);
   c.say('c5_alive', 'c5_near');
   const o2 = c.objective({ id: 'escort', title: 'Escort the bus out of the main gate', progress: 0 });
   // two barricades on the way
