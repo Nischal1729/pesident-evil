@@ -45,6 +45,19 @@ export function addGroundDecal(kind: StainKind, x: number, z: number, size: numb
   patch(kind, new THREE.Vector3(x, o.y === undefined ? 0.068 : o.y + 0.012, z), new THREE.Vector3(c, 0, s), new THREE.Vector3(s, 0, -c), new THREE.Vector3(0, 1, 0), tw >= th ? size : (size * tw) / th, (tw >= th ? (size * th) / tw : size) * (o.aspect ?? 1), 0.8, o);
 }
 
+/** Curved tyre mark on the road: part of a circle round (cx, cz) from angle a0 to a1, `w` metres wide, fading at both ends. */
+export function addTyreArc(cx: number, cz: number, r: number, a0: number, a1: number, w = 0.17, alpha = 0.5): void {
+  const [tx, ty, tw, th] = TILES.tyre, t = TINT.rubber, n = Math.max(3, Math.ceil((Math.abs(a1 - a0) * r) / 0.45)), base = q.pos.length / 3;
+  for (let i = 0; i <= n; i++) for (const e of [0, 1]) {
+    const f = i / n, a = a0 + (a1 - a0) * f, R = r + (e - 0.5) * w;
+    q.pos.push(cx + Math.cos(a) * R, 0.0685, cz + Math.sin(a) * R); q.nrm.push(0, 1, 0);
+    q.uv.push((tx + 2 + f * (tw - 4)) / 1024, 1 - (ty + th * (0.2 + 0.6 * e)) / 1024);
+    q.col.push(t[0], t[1], t[2], alpha * Math.min(1, 5 * f, 5 * (1 - f))); q.wet.push(t[3]);
+  }
+  const up = a1 > a0;
+  for (let i = 0; i < n; i++) { const a = base + i * 2; if (up) q.idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else q.idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+}
+
 /** Stain on a wall or pane: (x, y, z) its centre on the surface, (nx, nz) the outward normal, `size` its height, `roll` turns it in the wall's plane. */
 export function addWallDecal(kind: StainKind, x: number, y: number, z: number, nx: number, nz: number, size: number, roll = 0, o: StainOpts = {}): void {
   const [, , tw, th] = TILES[kind], l = Math.hypot(nx, nz) || 1, n = new THREE.Vector3(nx / l, 0, nz / l), c = Math.cos(roll), s = Math.sin(roll);

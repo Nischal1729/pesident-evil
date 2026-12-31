@@ -105,8 +105,9 @@ See `docs/ARCHITECTURE.md` for the full contracts. In short:
   instanced bodies posed from one texture, IK hands, ragdolls) and FX.
 - `src/story/` plays the cutscenes (shots, actors, sets, lights, lip movement from the recorded lines); `src/sim/campaign/`
   holds the script, the chapters as generators, and the scenes.
-- `src/audio/` mixes real recordings (WebAudio): guns, the infected, Bengaluru by the hour, five short pieces of music and
-  recorded speech. `tools/audio/` builds the sound packs from the sources in `docs/AUDIO_CREDITS.md`.
+- `src/audio/` mixes real recordings (WebAudio): guns, the infected, Bengaluru by the hour and the music, and plays the
+  spoken lines, which are generated speech (see Credits). `tools/audio/` builds the sound packs from the sources in
+  `docs/AUDIO_CREDITS.md`, and the speech from the script.
 - `src/ui/` holds the HUD, minimap and menus.
 
 Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zombie cap and animation LOD.
@@ -179,6 +180,9 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
   Bombay Summer by Shane Ivers - https://www.silvermansound.com.
   "Echoes of Time v2", "Stay the Course" Kevin MacLeod (incompetech.com).
   'In This Moment', 'First Snow' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+- Voices: every spoken line is synthetic speech, made on a local machine with
+  [Maya 2 Native](https://huggingface.co/maya-research/maya2-native) (Apache-2.0) and the personas that ship with it. No
+  real person's voice was cloned.
 - Everything else (the other weapons, the other props, code) was made for this project.
 - The campus is a best-effort, non-official recreation made for fun. PES University names and signage belong to
   their owners.

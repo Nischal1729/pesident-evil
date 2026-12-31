@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { GeoBuffer } from './buildings';
-import { rng, scatterInPolygon } from './geom';
+import { pointInPoly, rng, scatterInPolygon } from './geom';
 import { col, type WorldKit } from './kit';
-import { cycad, heliconiaRow } from './landscape';
+import { creepers, cycad } from './landscape';
 import type { V2 } from './layout';
 import { arcPt, outwardNormal, pottedPlant, quad3, rubbleWall, type P3 } from './shapes';
 import type { SignUVs } from './signs';
+import { broadleafGeometry, foliageMaterial, frondShrubGeometry, heliconiaGeometry, leafyShrubGeometry } from './vegetation/shrubs';
 
 /**
  * Open Air Theatre between the MRD block and PES University Rd (OSM: a quarter disc with its corner at the road junction).
@@ -262,23 +263,24 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     for (const [a, b, n] of [[at(-w / 2, -d / 2), at(w / 2, -d / 2), [-nx, -nz]], [at(-w / 2, d / 2), at(w / 2, d / 2), [nx, nz]], [at(-w / 2, -d / 2), at(-w / 2, d / 2), [-tx, -tz]], [at(w / 2, -d / 2), at(w / 2, d / 2), [tx, tz]]] as [V2, V2, V2][]) rubbleWall(kit, a, b, n, T, T + h - 0.08, 700 + s * 3 + Math.round(a[0]), 0.3, 0.42);
     kit.box('stone', p[0], T + h, p[1], w + 0.16, 0.12, d + 0.16, rot, col('#a89f92'), 0.5); kit.box('dark', p[0], T + h + 0.065, p[1], w - 0.4, 0.012, d - 0.4, rot, col('#51382a'));
     K.addPolygon([at(-w / 2, -d / 2), at(w / 2, -d / 2), at(w / 2, d / 2), at(-w / 2, d / 2)], h + 0.06, 'concrete', 'planter', T);
-    for (let k = 0; k < 4; k++) { const q = at(-0.68 + k * 0.45, (k % 2 ? 0.2 : -0.2)); kit.buf('dark', q[0], q[1]).cylinder(q[0], T + h + 0.06, q[1], 0.15, 0.24, 8, k % 3 ? col('#26282a') : clay); cycad(kit, q[0], T + h + 0.28, q[1], 0.42 + r() * 0.12, new THREE.Color(0.9, 1.12, 0.8)); }
+    for (let k = 0; k < 6; k++) { const q = at(-0.75 + k * 0.3, (r() - 0.5) * 0.12); kit.buf('dark', q[0], q[1]).cylinder(q[0], T + h + 0.06, q[1], 0.12, 0.2, 8, col('#26282a')); cycad(kit, q[0], T + h + 0.24, q[1], 0.34 + r() * 0.1, new THREE.Color(0.9, 1.12, 0.8)); }
   }
-  const beds: V2[][] = [
-    [[26.6, -142.6], [28.9, -145.6], [31.4, -143.6], [28.4, -141.4]],
-    [[29.6, -138.9], [33.6, -142.3], [36.4, -141.2], [34.4, -135.4], [32.4, -135.0]],
-    [[28.0, -136.7], [30.6, -132.4], [31.7, -127.4], [33.8, -125.0], [33.2, -130.6], [32.4, -132.4], [29.8, -137.2]],
-    [[38.6, -124.9], [43.6, -125.4], [41.0, -133.4], [38.6, -132.6]],
+  // the garden (3:14–3:21): planted chest-high on both sides of one narrow path, pots along its edges
+  const paths: V2[][] = [
+    [[25.2, -139.2], [28.6, -139.2], [30.7, -136.7], [33.6, -134.4], [35.9, -135.4], [37.7, -139.2], [38.2, -143.6]], // gate → MCA door
+    [[35.1, -130.2], [34.9, -134.4]], // from the ramp
+    [[27.0, -139.6], [25.9, -142.4], [23.4, -145.2]], // to the broad steps
   ];
-  beds.forEach((b, i) => {
-    kit.buf('dark', b[0][0], b[0][1]).flatPoly(b, T + 0.07, soil, 1);
-    for (let k = 0; k < b.length; k++) kit.segBox('stone', b[k], b[(k + 1) % b.length], T, T + 0.1, 0.14, col('#8f8a80'), 0, 0.04, 0.5);
-    for (const [x, z] of scatterInPolygon(b, 60, 0.62, 90 + i)) cycad(kit, x, T + 0.03, z, 0.75 + r() * r() * 1.15, r() < 0.25 ? new THREE.Color(1.25, 1.2, 0.55) : undefined);
-    for (let k = 0; k < b.length; k++) { const p = b[k], q = b[(k + 1) % b.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let s = 0.4; s < l - 0.3; s += 0.62 + r() * 0.5) if (r() < 0.55) { const f = s / l; pottedPlant(kit, p[0] + (q[0] - p[0]) * f, T + 0.02, p[1] + (q[1] - p[1]) * f, 0.6 + r() * 0.25); } }
-  });
-  for (const [x, z] of [[41.55, -139.75], [40.75, -138.75]] as V2[]) { condenser(kit, [x, z], T, Math.atan2(-0.78, -0.62), [-0.783, -0.622], 1.3); K.addCircle(x, z, 0.5, 1.4, 'metal', 'prop', T); }
-  heliconiaRow(kit, [30.4, -138.9], [34.2, -136.4], T + 0.1, 0.8, 0.55);
-  for (const [x, z, k] of [[24.9, -142.9, 0.62], [30.9, -139.6, 0.85], [31.7, -133.6, 0.8]]) kit.addTree('champa', x, z, k); // Indian almonds in the photos: tiers of large leaves
+  const beds: V2[][] = [
+    [[27.2, -143.9], [35.4, -140.5], [36.7, -140.9], [36.7, -139.4], [35.2, -136.4], [33.7, -135.5], [31.4, -137.5], [29.3, -140.0], [27.3, -141.6]],
+    [[27.9, -136.9], [30.5, -132.4], [31.7, -127.4], [33.8, -125.0], [33.3, -130.6], [33.4, -133.0], [32.2, -134.3], [29.9, -136.2], [28.7, -137.6]],
+    [[38.0, -125.2], [44.4, -126.3], [41.4, -135.6], [40.4, -137.7], [38.7, -138.6], [37.0, -134.6], [36.9, -131.2]],
+  ];
+  garden(kit, beds, paths, T + 0.07, soil);
+  creepers(kit, [28.6, -143.4], [35.5, -140.62], T + 0.1, T + 2.5, 1, 0.16, (s) => s < 2.6 || s > 5.2);
+  for (const [x, z] of [[41.55, -139.75], [40.75, -138.75]] as V2[]) { condenser(kit, [x, z], T, Math.atan2(-0.78, -0.62), [-0.783, -0.622], 1.3, signs?.acFan); K.addCircle(x, z, 0.5, 1.4, 'metal', 'prop', T); }
+  for (const [x, z, k] of [[22.5, -143.1, 0.62], [30.9, -139.6, 0.85], [31.7, -133.6, 0.8]]) kit.addTree('champa', x, z, k); // Indian almonds in the photos: tiers of large leaves
+  trunkVine(kit, 31.7, -133.6, T + 0.2, T + 3.0, 0.2, 34); trunkVine(kit, 30.9, -139.6, T + 0.2, T + 2.4, 0.2, 26);
   kit.addTree('palm', 32.3, -129.2, 0.6); kit.addTree('rain', 40.6, -128.6, 0.8);
   // hose left lying on the path
   { const b = kit.buf('metal', 28, -139); let a: P3 | null = null; for (let i = 0; i <= 74; i++) { const f = i / 74, w = f * Math.PI * 7, x = 26.6 + f * 6.6 + Math.sin(w) * 0.62, z = -140.1 - f * 0.4 + (f > 0.55 ? (f - 0.55) * 9 : 0) + Math.cos(w * 1.1) * 0.5, p: P3 = [x, T + 0.045, z]; if (a) b.beam(a, p, 0.032, 0.032, col('#8f949a')); a = p; } }
@@ -319,21 +321,79 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
   }
 }
 
-/** Large outdoor condenser: two fans one above the other. */
-function condenser(kit: WorldKit, p: V2, y: number, rot: number, n: V2, h: number): void {
-  kit.box('white', p[0], y + 0.08 + h / 2, p[1], 1.0, h, 0.42, rot, col('#d9d9d4'), 0.5);
-  for (const f of [0.28, 0.74]) { kit.box('dark', p[0] + n[0] * 0.215, y + 0.08 + h * f, p[1] + n[1] * 0.215, 0.52, 0.52, 0.01, rot, col('#5e6366')); kit.box('dark', p[0] + n[0] * 0.222, y + 0.08 + h * f, p[1] + n[1] * 0.222, 0.16, 0.16, 0.01, rot, col('#c9c9c4')); }
+/**
+ * Dense mixed planting: strap leaves and ferns at the path, big broad leaves behind them, tall stems and crotons at the
+ * back, pots in a row along the path. Instanced, nobody collides with it (only the trees do).
+ */
+function garden(kit: WorldKit, beds: V2[][], paths: V2[][], y: number, soil: THREE.Color): void {
+  const r = rng(4471), C = THREE.Color;
+  const big = kit.instSet('broadleaf', () => ({ geo: broadleafGeometry(), mat: foliageMaterial('broad'), cast: false, colored: true })), cane = kit.instSet('heliconia', () => ({ geo: heliconiaGeometry(), mat: foliageMaterial('broad'), cast: false, colored: true }));
+  const fronds = kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true })), bush = kit.instSet('shrubLeafy', () => ({ geo: leafyShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
+  const toPath = (x: number, z: number): number => { let m = 1e9; for (const p of paths) for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], dx = b[0] - a[0], dz = b[1] - a[1], f = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(a[0] + dx * f - x, a[1] + dz * f - z)); } return m - 0.95; };
+  const put = (set: typeof big, x: number, z: number, h: number, w: number, c: THREE.Color, at = y - 0.04): void => kit.addInst(set, new THREE.Vector3(x, at, z), r() * 6.28, new THREE.Vector3(w, h, w), c.multiplyScalar(0.78 + r() * 0.44));
+  const green = (): THREE.Color => new C(0.9 + r() * 0.35, 1.05, 0.75);
+  beds.forEach((b, i) => {
+    kit.buf('dark', b[0][0], b[0][1]).flatPoly(b, y, soil, 1);
+    for (let k = 0; k < b.length; k++) kit.segBox('stone', b[k], b[(k + 1) % b.length], y - 0.07, y + 0.06, 0.14, col('#8f8a80'), 0, 0.04, 0.5);
+    for (const [x, z] of scatterInPolygon(b, 420, 0.31, 90 + i)) {
+      const d = toPath(x, z), k = r();
+      if (d < 0.38) continue;
+      if (d < 0.95) { if (k < 0.7) put(big, x, z, 0.5 + r() * 0.25, 0.7 + r() * 0.35, i === 2 ? new C(0.045, 0.095, 0.04) : new C(0.115, 0.225, 0.035)); else put(fronds, x, z, 0.5 + r() * 0.3, 0.6 + r() * 0.3, k > 0.86 ? new C(1.35, 1.3, 0.6) : green()); } // peace lilies, ferns
+      else if (d < 1.8) { if (k < 0.62) put(big, x, z, 1.0 + r() * 0.6, 1.0 + r() * 0.45, k < 0.24 ? new C(0.045, 0.1, 0.04) : new C(0.075, 0.165, 0.035)); else if (k < 0.82) put(fronds, x, z, 0.9 + r() * 0.4, 1, green()); else put(bush, x, z, 0.8 + r() * 0.35, 0.75, k > 0.94 ? new C(1.5, 0.75, 0.4) : new C(1.45, 1.35, 0.5)); } // dumb cane, philodendron, ferns, crotons
+      else if (k < 0.34) put(cane, x, z, 1.2 + r() * 0.7, 0.9 + r() * 0.4, k < 0.08 ? new C(0.13, 0.07, 0.055) : new C(0.1, 0.2, 0.05)); // dracaena, ginger
+      else if (k < 0.62) put(big, x, z, 1.4 + r() * 0.8, 1.15 + r() * 0.5, new C(0.05, 0.12, 0.035));
+      else if (k < 0.8) put(fronds, x, z, 1.2 + r() * 0.6, 1.2 + r() * 0.3, green()); else put(bush, x, z, 1.0 + r() * 0.5, 0.8, green());
+    }
+  });
+  // pots along both edges of the paths, where a bed is beside them
+  for (const p of paths) for (let i = 1; i < p.length; i++) for (const e of [-1, 1]) {
+    const [a, b] = [p[i - 1], p[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l;
+    for (let s = 0.2; s < l; s += 0.42 + r() * 0.3) {
+      const o = e * (1.02 + r() * 0.16), x = a[0] + dx * s - dz * o, z = a[1] + dz * s + dx * o, k = 0.5 + r() * 0.24, qx = x - dz * e * 0.6, qz = z + dx * e * 0.6;
+      if (toPath(x, z) < 0 || !beds.some((q) => pointInPoly(x, z, q) || pointInPoly(qx, qz, q)) || r() < 0.12) continue;
+      kit.buf('stone', x, z).cylinder(x, y - 0.07, z, 0.17 * k * 1.3, 0.36 * k, 9, col(r() < 0.8 ? '#8a5a45' : '#2a2c2e')); kit.buf('stone', x, z).cylinder(x, y - 0.07 + 0.34 * k, z, 0.2 * k * 1.3, 0.06 * k, 9, col('#7d4f3c'));
+      const at = y - 0.07 + 0.36 * k; if (r() < 0.65) put(big, x, z, 0.5 + r() * 0.3, 0.6 + r() * 0.3, new C(0.085, 0.185, 0.035), at); else put(fronds, x, z, 0.4 + r() * 0.2, 0.42 + r() * 0.15, green(), at);
+    }
+  }
 }
 
-/** Bronze soldier with helmet, pack and rifle on a low block: a plain figure, it stands half hidden under the trees. */
+/** Climber with big dark leaves round a trunk (the almond at the gate, 3:15–3:18). */
+function trunkVine(kit: WorldKit, x: number, z: number, y0: number, y1: number, rad: number, n: number): void {
+  const set = kit.instSet('broadleaf', () => ({ geo: broadleafGeometry(), mat: foliageMaterial('broad'), cast: false, colored: true })), r = rng(Math.floor(x * 31 - z * 17)), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < n; i++) {
+    const f = i / n, t = i * 2.4 + r(), d = new THREE.Vector3(Math.cos(t), 0.25 - r() * 0.5, Math.sin(t)).normalize(), k = (0.5 + r() * 0.3) * (1.1 - f * 0.4);
+    kit.addInstMatrix(set, new THREE.Matrix4().compose(new THREE.Vector3(x + d.x * rad * 0.6, y0 + (y1 - y0) * f, z + d.z * rad * 0.6), new THREE.Quaternion().setFromUnitVectors(up, d), new THREE.Vector3(k * 1.3, k, k * 1.3)), new THREE.Color(0.05, 0.125, 0.04).multiplyScalar(0.7 + r() * 0.7));
+  }
+}
+
+/** Large outdoor condenser: two fans one above the other. */
+function condenser(kit: WorldKit, p: V2, y: number, rot: number, n: V2, h: number, fan?: SignUVs['acFan']): void {
+  kit.box('white', p[0], y + 0.08 + h / 2, p[1], 1.0, h, 0.42, rot, col('#dfe1e1'), 0.5);
+  if (fan) for (const f of [0.27, 0.73]) kit.signQuad(fan, p[0] + n[0] * 0.216, y + 0.08 + h * f, p[1] + n[1] * 0.216, 0.58, 0.58, n[0], n[1], false);
+}
+
+/** Bronze soldier with helmet, pack and rifle on a low block, half hidden under the trees (seen from the gate, 3:22; its face and badge are not known). */
 function soldier(kit: WorldKit, x: number, y: number, z: number, yaw: number): void {
-  const b = kit.buf('metal', x, z), c = col('#2e2a24'), s = Math.sin(yaw), q = Math.cos(yaw), at = (r: number, f: number): V2 => [x + q * r + s * f, z - s * r + q * f];
-  kit.box('stone', x, y + 0.12, z, 0.8, 0.36, 0.8, yaw, col('#6f6a62'), 0.5); y += 0.3;
-  for (const e of [-1, 1]) { const p = at(e * 0.11, e * 0.05); b.cylinder(p[0], y, p[1], 0.075, 0.5, 8, c); b.cylinder(p[0], y + 0.48, p[1], 0.095, 0.42, 8, c); kit.box('metal', p[0], y + 0.05, p[1], 0.12, 0.1, 0.28, yaw, c); }
-  b.cylinder(x, y + 0.86, z, 0.17, 0.2, 10, c); b.cylinder(x, y + 1.04, z, 0.2, 0.4, 10, c); b.cylinder(x, y + 1.42, z, 0.065, 0.12, 8, c); b.cylinder(x, y + 1.5, z, 0.1, 0.17, 10, c); b.cylinder(x, y + 1.62, z, 0.15, 0.05, 12, c); b.cylinder(x, y + 1.66, z, 0.125, 0.09, 12, c);
-  { const p = at(0, -0.25); kit.box('metal', p[0], y + 1.2, p[1], 0.34, 0.46, 0.2, yaw, c); }
-  for (const e of [-1, 1]) { const a = at(e * 0.24, 0), m = at(e * 0.27, 0.06), h = at(e * 0.08, 0.27); b.beam([a[0], y + 1.38, a[1]], [m[0], y + 1.08, m[1]], 0.1, 0.1, c); b.beam([m[0], y + 1.08, m[1]], [h[0], y + 1.12, h[1]], 0.085, 0.085, c); }
-  { const g0 = at(0.26, 0.24), g1 = at(-0.3, 0.3); b.beam([g0[0], y + 0.88, g0[1]], [g1[0], y + 1.44, g1[1]], 0.05, 0.05, c); }
+  kit.box('stone', x, y + 0.12, z, 0.8, 0.36, 0.8, yaw, col('#6f6a62'), 0.5);
+  const parts: THREE.BufferGeometry[] = [], up = new THREE.Vector3(0, 1, 0), v = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
+  const limb = (a: number[], b: number[], r0: number, r1: number) => { const d = v(b).sub(v(a)), g = new THREE.CylinderGeometry(r1, r0, d.length(), 9, 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize())); const m = v(a).add(v(b)).multiplyScalar(0.5); g.translate(m.x, m.y, m.z); parts.push(g); };
+  const ball = (c: number[], sx: number, sy: number, sz: number) => { const g = new THREE.SphereGeometry(1, 12, 8); g.scale(sx, sy, sz); g.translate(c[0], c[1], c[2]); parts.push(g); };
+  for (const e of [-1, 1]) {
+    const f = e * 0.07;
+    ball([e * 0.13, 0.05, f + 0.05], 0.06, 0.06, 0.15); limb([e * 0.13, 0.06, f], [e * 0.11, 0.5, f + 0.03], 0.055, 0.075); limb([e * 0.11, 0.48, f + 0.03], [e * 0.09, 0.95, 0], 0.08, 0.11);
+    ball([e * 0.2, 1.42, 0], 0.085, 0.08, 0.09); const el = e > 0 ? [0.3, 1.14, 0.03] : [-0.29, 1.15, 0.07], ha = e > 0 ? [0.12, 1.06, 0.24] : [-0.05, 1.24, 0.27];
+    limb([e * 0.21, 1.4, 0], el, 0.065, 0.055); limb(el, ha, 0.055, 0.04); ball(ha, 0.05, 0.05, 0.05);
+  }
+  ball([0, 0.95, 0], 0.18, 0.13, 0.135); limb([0, 0.95, 0], [0, 1.25, 0], 0.155, 0.19); ball([0, 1.3, 0], 0.215, 0.19, 0.14); limb([0, 1.42, 0], [0, 1.56, 0.01], 0.065, 0.06); // hips, trunk, neck
+  ball([0, 1.63, 0.015], 0.082, 0.11, 0.095); ball([0, 1.695, 0], 0.125, 0.085, 0.14); limb([0, 1.685, 0], [0, 1.7, 0], 0.15, 0.14); ball([0, 1.24, -0.2], 0.16, 0.22, 0.1); // head, helmet, pack
+  limb([0.24, 0.92, 0.2], [0.02, 1.14, 0.27], 0.035, 0.03); limb([0.02, 1.14, 0.27], [-0.34, 1.52, 0.24], 0.022, 0.012); // rifle across the chest
+  const b = kit.buf('metal', x, z), c = col('#3a352c'), s = Math.sin(yaw), q = Math.cos(yaw);
+  for (const g of parts) {
+    const o = g.getAttribute('position'), n = g.getAttribute('normal'), ix = g.getIndex()!, at = b.vertexCount;
+    for (let i = 0; i < o.count; i++) b.vert(x + q * o.getX(i) + s * o.getZ(i), y + 0.3 + o.getY(i), z - s * o.getX(i) + q * o.getZ(i), q * n.getX(i) + s * n.getZ(i), n.getY(i), -s * n.getX(i) + q * n.getZ(i), o.getX(i), o.getY(i), c);
+    for (let i = 0; i < ix.count; i += 3) b.tri(at + ix.getX(i), at + ix.getX(i + 1), at + ix.getX(i + 2));
+    g.dispose();
+  }
 }
 
 /** Plan rectangle of thickness `t` centred on segment a→b. */

@@ -23,8 +23,8 @@ import { coated } from './surfaces/detail';
  * Heights are fitted (layout.ts MRD_TOP); (s, o) = metres along the front (north +) and out from it.
  */
 const K = {
-  white: col('#dfe1e2'), soffit: col('#b9bcc2'), shade: col('#cfccc6'), grey: col('#5c6167'), dark: col('#23272b'), black: col('#17191b'), glass: col('#1b2328'), slate: col('#474e56'), terra: col('#8a4a3a'),
-  marble: col('#e6e4e0'), tread: col('#8f9395'), granite: col('#8d9294'), graniteDark: col('#4d5358'), kiosk: col('#262b2c'), kioskGreen: col('#2f4a40'), store: col('#7b6a5b'), soil: col('#3a2f25'), steel: col('#8b8f92'), rubble: col('#a39c90'),
+  white: col('#d3dde9'), soffit: col('#b9bcc2'), shade: col('#cfccc6'), grey: col('#5c6167'), dark: col('#23272b'), black: col('#17191b'), glass: col('#1b2328'), slate: col('#474e56'), terra: col('#8a4a3a'),
+  marble: col('#e6e4e0'), tread: col('#8f9395'), granite: col('#8d9294'), graniteDark: col('#4d5358'), kiosk: col('#262b2c'), kioskGreen: col('#2f4a40'), store: col('#7b6a5b'), soil: col('#3a2f25'), steel: col('#8b8f92'), rubble: col('#a39c90'), rail: col('#2d3238'),
 };
 /** Solar-control glass: blue in the panel over the entrance, dark at the tower corners. */
 const MIRROR = coated(col('#bcd6ee')), MIRROR_DARK = coated(col('#4c5a62')), PANE = coated(col('#4a5454')), PANE_LIGHT = coated(col('#8c9c9a')), BLIND = col('#b3c1b6');
@@ -75,7 +75,7 @@ const zone = (f: number, sill = 0.95, h = 1.9): Zone => ({ y0: 2.2 + f * FH + si
 const F0 = MRD_LV.f0, FR = MRD_TOP.front, MN = MRD_TOP.main;
 const y3 = (p: V2, y: number): P3 => [p[0], y, p[1]];
 
-/** Black patterned railings (nested squares), one mesh for the whole block. */
+/** Dark patterned railings, one mesh for the whole block. */
 class Rails {
   private g = new GeoBuffer();
   constructor(private kit: WorldKit) {}
@@ -85,30 +85,33 @@ class Rails {
       const [a, b] = [pts[i], pts[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (l < 0.05) continue;
       this.panel(y3(a, y + 0.08), y3(b, y + 0.08), h - 0.1);
-      m.beam(y3(a, y + h), y3(b, y + h), 0.06, 0.05, K.black);
-      m.beam(y3(a, y + 0.08), y3(b, y + 0.08), 0.04, 0.04, K.black);
+      m.beam(y3(a, y + h), y3(b, y + h), 0.06, 0.05, K.rail);
+      m.beam(y3(a, y + 0.08), y3(b, y + 0.08), 0.04, 0.04, K.rail);
       const n = Math.max(1, Math.round(l / 1.9));
-      for (let k = 0; k <= n; k++) m.box(a[0] + ((b[0] - a[0]) * k) / n, y + h / 2, a[1] + ((b[1] - a[1]) * k) / n, 0.05, h, 0.05, 0, K.black);
+      for (let k = 0; k <= n; k++) m.box(a[0] + ((b[0] - a[0]) * k) / n, y + h / 2, a[1] + ((b[1] - a[1]) * k) / n, 0.05, h, 0.05, 0, K.rail);
     }
   }
   /** Rail between two foot points at different heights (stairs). */
   slope(a: P3, b: P3, h = 0.95): void {
     const m = this.kit.buf('metal', a[0], a[2]), up = (p: P3, d: number): P3 => [p[0], p[1] + d, p[2]];
     this.panel(up(a, 0.1), up(b, 0.1), h - 0.1);
-    m.beam(up(a, h), up(b, h), 0.06, 0.05, K.black);
-    m.beam(up(a, 0.1), up(b, 0.1), 0.04, 0.04, K.black);
-    for (const p of [a, b]) m.box(p[0], p[1] + h / 2, p[2], 0.05, h, 0.05, 0, K.black);
+    m.beam(up(a, h), up(b, h), 0.06, 0.05, K.rail);
+    m.beam(up(a, 0.1), up(b, 0.1), 0.04, 0.04, K.rail);
+    for (const p of [a, b]) m.box(p[0], p[1] + h / 2, p[2], 0.05, h, 0.05, 0, K.rail);
   }
   private panel(a: P3, b: P3, h: number): void {
-    const l = Math.hypot(b[0] - a[0], b[2] - a[2]), nx = -(b[2] - a[2]) / l, nz = (b[0] - a[0]) / l, u = Math.max(1, Math.round(l / h)), g = this.g;
+    const l = Math.hypot(b[0] - a[0], b[2] - a[2]), nx = -(b[2] - a[2]) / l, nz = (b[0] - a[0]) / l, u = Math.max(0.5, Math.round((l / h) * 1.7) / 2), g = this.g;
     g.quad(g.vert(a[0], a[1], a[2], nx, 0, nz, 0, 0), g.vert(b[0], b[1], b[2], nx, 0, nz, u, 0), g.vert(b[0], b[1] + h, b[2], nx, 0, nz, u, 1), g.vert(a[0], a[1] + h, a[2], nx, 0, nz, 0, 1));
   }
   build(): void {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const g = cv.getContext('2d')!;
-    g.strokeStyle = '#1b1d1f'; g.lineWidth = 9;
-    g.strokeRect(0, 0, 128, 128); g.lineWidth = 7; g.strokeRect(22, 22, 84, 84); g.strokeRect(46, 46, 36, 36);
-    for (const [a, b, c, d] of [[64, 0, 64, 46], [64, 82, 64, 128], [0, 64, 46, 64], [82, 64, 128, 64]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+    // woven pattern (3:14 and 3:35): cells with three upright bars and cells with bars across, by turns, three rows; a gap under the handrail
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    const g = cv.getContext('2d')!, c = 64, top = 34, rh = (256 - top - 4) / 3; g.fillStyle = '#343a41';
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+      const x = i * c, y = top + j * rh;
+      if ((i + j) % 2) for (const f of [0, 0.5, 1]) g.fillRect(x + f * c - 5, y - 4, 10, rh + 8); else for (const f of [0, 0.5, 1]) g.fillRect(x - 5, y + f * rh - 5, c + 10, 10);
+    }
+    g.fillRect(0, top - 5, 256, 10); g.fillRect(0, 246, 256, 10);
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4;
     const m = new THREE.Mesh(this.g.toGeometry(), new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.3 }));
@@ -127,6 +130,7 @@ export function buildMRDShell(ctx: ShellCtx, signs: SignUVs): void {
   westCorner(ctx.kit, signs);
   const face = (uv: SignUVs['wheel'], a: number, t: number, y: number, w: number, h: number): void => { const p = mrdAt(a, t); ctx.kit.signQuad(uv, p[0], y, p[1], w, h, 0.85581, 0.51729, false); };
   face(signs.festBanner, -7.05, 58.94, 6.02, 11, 1.1); face(signs.hallPlate, -5.4, 38.05, MRD_LV.f0 + 3.0, 1.2, 0.43); // auditorium: over the stage, over its doors
+  { const p = mrdAt(-7.05, 58.965); ctx.kit.box('plaster', p[0], 6.02, p[1], 11, 1.1, 0.012, Math.atan2(0.85581, 0.51729), col('#d9d6d0'), 0.5); } // plain back of the banner, else it reads mirrored from the stage
   rails.build();
 }
 
@@ -379,10 +383,11 @@ function mainWing(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
     for (let y = y0 + 0.1; y < y1; y += 0.115) q.box('metal', (u0 + u1) / 2, 0.09, y, y + 0.022, u1 - u0, 0.022, K.steel);
   };
   const sg = new GeoBuffer({ color: true });
-  const stone = (a: V2, b: V2, n: number[], y0: number, y1: number, seed: number) => quad3(sg, [y3(a, y0), y3(b, y0), y3(b, y1), y3(a, y1)], [n[0], 0, n[1]], new THREE.Color(1, 1, 1).multiplyScalar(0.95 + (seed % 5) * 0.02), 1 / 2.4);
+  const stone = (a: V2, b: V2, n: number[], y0: number, y1: number, seed: number, tone = new THREE.Color(1, 1, 1)) => quad3(sg, [y3(a, y0), y3(b, y0), y3(b, y1), y3(a, y1)], [n[0], 0, n[1]], tone.clone().multiplyScalar(0.95 + (seed % 5) * 0.02), 1 / 2.4);
   // west corner: dark recess under the overhanging wall, then stone with grilles under the balcony
   w.box('dark', 1.75, 0.02, T, T + 2.25, 3.1, 0.05, K.black); w.pipe(3.5, T + 2.2, par);
-  stone(w.at(3.6, 0.1), w.at(V0, 0.1), w.n, T, T + 2.65, 811); bars(w, 4.2, 4.95, T + 1.0, T + 2.5); w.box('dark', 6.75, 0.2, T + 0.9, T + 2.65, 2.1, 0.06, K.black);
+  stone(w.at(3.6, 0.1), w.at(V0, 0.1), w.n, T, T + 2.65, 811, new THREE.Color(0.42, 0.36, 0.31)); // dark brown stone behind the condensers
+  bars(w, 4.2, 4.95, T + 1.0, T + 2.5); w.box('dark', 6.75, 0.2, T + 0.9, T + 2.65, 2.1, 0.06, K.black);
   { // balcony on a round column, level with the door and the terrace; nine steps down in front of the door to a half landing, then a broad flight to the plaza (3:33–3:36)
     const A = TR, ML = T + 1.76, slab = (u0: number, u1: number, o0: number, o1: number, y: number, h: number) => w.box('concrete', (u0 + u1) / 2, (o0 + o1) / 2, y - h, y, u1 - u0, o1 - o0, K.white);
     slab(4.2, 6.6, 0, SD, A, 0.26); slab(6.6, V0, 0, 0.95, A, 0.26); slab(ML0, V0, 0.95, SD, ML, 0.24);
@@ -399,11 +404,11 @@ function mainWing(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
     rails.run([w.at(4.25, 0.1), w.at(4.25, SD - 0.06), w.at(6.6, SD - 0.06)], A); rails.slope(y3(w.at(6.6, SD - 0.06), A), y3(w.at(ML0, SD - 0.06), ML)); rails.run([w.at(6.7, 0.98), w.at(V0, 0.98)], A);
     { const m = kit.buf('metal', w.at(ML0)[0], w.at(ML0)[1]), a = w.at(ML0 + 0.03, 1.0), b = w.at(ML0 + 0.03, SD - 0.06); for (let k = 0; k < 6; k++) { const g = (t: number): P3 => [a[0] + (b[0] - a[0]) * t, ML + 0.95 - 0.5 * t * (1 - t), a[1] + (b[1] - a[1]) * t]; m.beam(g(k / 6), g((k + 1) / 6), 0.035, 0.035, K.steel); } }
     // double door under a sloping sheet canopy
-    w.box('metal', 8.65, 0.04, TR, TR + 2.35, 1.95, 0.12, K.dark); for (const u of [8.18, 9.12]) w.box('metal', u, 0.1, TR + 0.06, TR + 2.25, 0.88, 0.04, col('#1f2a38')); for (const u of [8.56, 8.74]) w.box('metal', u, 0.16, TR + 0.7, TR + 1.7, 0.035, 0.05, K.steel);
+    w.box('metal', 8.65, 0.04, TR, TR + 2.35, 1.95, 0.12, K.dark); for (const u of [8.18, 9.12]) w.box('metal', u, 0.1, TR + 0.06, TR + 2.25, 0.88, 0.04, col('#1c1f24')); for (const u of [8.56, 8.74]) w.box('metal', u, 0.16, TR + 0.7, TR + 1.7, 0.035, 0.05, K.steel);
     blade(kit, at, [{ o: 0, y: TR + 2.95, a: 7.2, b: 10.1 }, { o: 1.15, y: TR + 2.55, a: 7.2, b: 10.1 }, { o: 1.15, y: TR + 2.62, a: 7.2, b: 10.1 }, { o: 0, y: TR + 3.03, a: 7.2, b: 10.1 }], [col('#8e7a55'), col('#5b4a33'), K.white, K.white]);
     for (const [u, o] of [[4.7, 1.7], [6.1, 1.8]]) { const p = w.at(u, o); kit.buf('stone', p[0], p[1]).cylinder(p[0], A, p[1], 0.17, 0.3, 9, col('#7c4b38')); cycad(kit, p[0], A + 0.3, p[1], 1.05); }
     // three large condensers under the balcony
-    for (const u of [6.6, 8.1, 9.6]) { const o = SD + 0.75; w.box('white', u, o, T + 0.08, T + 1.5, 1.05, 0.42, col('#dfe1e1')); for (const f of [0.43, 1.1]) { w.box('dark', u - 0.12, o + 0.215, T + f - 0.28, T + f + 0.28, 0.56, 0.01, col('#6b7175')); w.box('dark', u - 0.12, o + 0.222, T + f - 0.08, T + f + 0.08, 0.16, 0.01, col('#d2d4d4')); } w.box('paint', u + 0.42, o + 0.215, T + 1.24, T + 1.36, 0.13, 0.01, col('#2f63a8')); }
+    for (const u of [6.6, 8.1, 9.6]) { const o = SD + 0.75; w.box('white', u, o, T + 0.08, T + 1.5, 1.05, 0.42, col('#dfe1e1')); for (const f of [0.43, 1.1]) { const p = w.at(u - 0.12, o + 0.216); kit.signQuad(signs.acFan, p[0], T + f, p[1], 0.62, 0.62, w.n[0], w.n[1], false); } w.box('paint', u + 0.42, o + 0.215, T + 1.24, T + 1.36, 0.13, 0.01, col('#2f63a8')); }
     C.addPolygon([w.at(6.0, SD), w.at(10.0, SD), w.at(10.0, SD + 1), w.at(6.0, SD + 1)], 1.5, 'metal', 'mrd:solid', T);
   }
   { // projecting bay: stone foot, ribbon window behind bars, white band, railed terrace level with the door
@@ -540,7 +545,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
   // ---------------------------------------------------------------- dark planter wall south of the steps, then the stores
   box('stone', 1.9, -186.5, 3.5, -181.3, 0, 1.25, K.graniteDark); box('stone', 2.1, -186.3, 3.3, -181.5, 1.2, 1.27, K.soil); C.addPolygon(rect(1.9, -186.5, 3.5, -181.3), 1.25, 'concrete', 'mrd:planter');
   for (let k = 0; k < 9; k++) cycad(kit, 2.7 + (r() - 0.5) * 0.5, 1.22, -186 + k * 0.55, 0.9 + r() * 0.5);
-  kit.addTree('ficus', 22.6, -197.8, 1.5); kit.addTree('rain', 2.8, -185.6, 1.0); // the big ones stand behind the pavilion and in the dark planter
+  kit.addTree('ficus', 22.6, -197.8, 1.5); kit.addTree('rain', 2.4, -186.3, 0.78); // the big ones stand behind the pavilion and in the dark planter
   const s = new Lean([2.0, -180.4], [2.75, -169.4]), D = 1.7;
   s.put(kit, 'plaster', s.len / 2, D / 2, 0, 2.7, s.len, D, K.store); s.put(kit, 'metal', s.len / 2, D / 2 + 0.2, 2.7, 2.78, s.len + 0.4, D + 0.6, K.steel);
   for (let k = 0; k < 6; k++) {

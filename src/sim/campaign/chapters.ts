@@ -313,7 +313,8 @@ function* loadShedding(c: Ctx): Gen {
   w.env.power = 0;
   w.touch();
   yield 1.2;
-  yield* c.speak('c2_dark', 'c2_plan');
+  yield* c.speak('c2_dark');
+  c.say('c2_plan');
   if (squad(c)) c.say('c2_hum', 'c2_since', 'c2_sip');
   c.say('c2_torch');
   for (const s of w.survivors) if (s.kind === 'npc' && !s.civil) s.flashlight = true;
@@ -607,7 +608,7 @@ function* electives(c: Ctx): Gen {
   if (!w.timetable) { w.timetable = new Timetable(w); w.timetable.start(1); }
   let done = ['lab', 'air', 'bus'].filter((k) => c.marked(k)).length;
   lounge(c, 4 + 2 * done);
-  if (!done) yield* c.speak('c3_plan', 'c3_bus', 'c3_lab', 'c3_air');
+  if (!done) { yield 2; c.say('c3_plan', 'c3_bus', 'c3_lab', 'c3_air'); } // the three jobs show up while they are explained
   else { w.heat += 0.9 * done; if (done < 3) w.boss.startHunt(70); }
   c.mood('explore');
   S.cans.forEach((s, i) => { if (!w.shared.things[`cans${i}`]) canCrate(c, `cans${i}`, s); });
@@ -655,6 +656,7 @@ function fillGuns(p: Survivor): void { for (const q of p.weapons) { const d = sl
 function* oneDose(c: Ctx): Gen {
   const w = c.w;
   // she has started to repeat herself: the same recordings as in the first chapter
+  const hear = c.objective({ id: 'hear', title: 'Get ready while Meera talks', detail: 'Buy, patch up and work on your guns now. The Proctor is next' });
   yield* c.speak('c4_ready');
   yield 1.2;
   yield* c.speak('c1_lobby', 'c4_there');
@@ -665,6 +667,7 @@ function* oneDose(c: Ctx): Gen {
   c.mood('none');
   yield 3.2;
   yield* c.speak('c4_ten', 'c4_show', 'c4_hard', 'c4_kamath');
+  c.finish(hear, 0);
   const pick = yield* c.choose('dose', 'One dose', [
     { label: 'Take it to Meera', text: 'She comes with you. The Proctor keeps his coat: he will take twice the punishment.' },
     { label: 'Load it into your bullets', text: 'The Proctor can be hurt. Meera stays on air.' },
