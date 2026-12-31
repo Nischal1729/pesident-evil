@@ -5,8 +5,8 @@ import { GRASS_TONE, initSurfaceInputs, SURF_PARS, surfUniforms, tileColourMap }
 /**
  * Weathered ground surfaces. One shader, one variant per kind, all laid out in world space (or along the path for
  * strips), so nothing tiles visibly:
- *   asphalt    aged tarmac: two rotated grain samples, worn-through pale patches, cracks, sealed repairs, wheel tracks,
- *              oil drips, silt along the kerbs. Strips use uv (s / width, 0..1 across); anything else is isotropic.
+ *   asphalt    pale dusty tarmac: two rotated grain samples, soft films of cement dust, faint wheel tracks, a few drips,
+ *              rare fine cracks and repairs, sand along the kerbs. Strips use uv (s / width, 0..1 across); anything else is isotropic.
  *   plaza      600 × 300 "barcode" pavers in buff / grey / charcoal runs (uv × 6 m, u along the path)
  *   grey       400 × 200 two-grey concrete pavers with darker bands (uv × 6 m)
  *   interlock  zig-zag interlocking pavers (world space): the default campus ground
@@ -91,41 +91,45 @@ sfN2 = vec2(0.0); sfOcc = 1.0;
   float gl = ga.r;
   bool asLanes = vSfUv.y >= 0.0 && vSfUv.y <= 1.0;
   float across = asLanes ? vSfUv.y : 0.5;
-  sfC = mix(vec3(0.080, 0.078, 0.076), vec3(0.142, 0.139, 0.133), smoothstep(0.15, 0.85, nL.r * 0.5 + nM.r * 0.3 + gr.g * 0.2)) * diffuse;
+  // pale grey, dusty tarmac (walks of 2024-26: about half as bright as the white kerbs), broad soft changes of tone
+  float tone = nL.r * 0.55 + nM.r * 0.25 + gr.g * 0.2;
+  sfC = mix(vec3(0.158, 0.156, 0.152), vec3(0.200, 0.197, 0.190), smoothstep(0.2, 0.8, tone)) * diffuse;
   sfC *= 0.3 + 1.4 * gl;
-  sfR = 0.93; sfN2 = ga.gb * 1.0;
-  // the top layer worn through: pale, dusty patches with ragged edges
-  float wv = nM.g * 0.5 + nL.g * 0.5 + (gr.g - 0.42) * 0.36 + (gl - 0.5) * 0.3;
-  float wear = smoothstep(0.62, 0.66, wv);
-  sfC = mix(sfC, vec3(0.232, 0.222, 0.2) * (0.5 + gl), wear * 0.7);
-  // wheel tracks polish the lanes, oil drips between them
+  sfR = 0.96; sfN2 = ga.gb * 0.9;
+  // a film of cement dust, drawn out along the road, lies in the pores: the aggregate shows through its ragged edge
+  vec2 rp = asLanes ? vSfUv * vec2(0.42, 1.15) + sfP / 900.0 : sfP / 9.0;
+  vec4 nF = texture2D(uSfNoise, rp);
+  float wv = nF.g * 0.42 + nL.g * 0.3 + nS.g * 0.16 + (gr.g - 0.42) * 0.42 + (0.5 - gl) * 0.22;
+  float film = smoothstep(0.46, 0.66, wv);
+  sfC = mix(sfC, vec3(0.318, 0.308, 0.288) * diffuse * (0.78 + 0.44 * gl), film * 0.58);
+  // wheel tracks are swept a little cleaner; a few small drips of oil between them
   float lane = fract(across * uSfLanes);
-  float track = asLanes ? exp(-pow((lane - 0.28) / 0.085, 2.0)) + exp(-pow((lane - 0.74) / 0.085, 2.0)) : 0.0;
-  sfC *= 1.0 - 0.17 * track * (0.5 + 0.5 * nM.a);
-  sfR -= 0.09 * track;
-  float oil = asLanes ? exp(-pow((lane - 0.51) / 0.07, 2.0)) * smoothstep(0.62, 0.95, nS.g) : 0.0;
-  oil = max(oil, smoothstep(0.93, 0.975, nM.a * 0.6 + nS.r * 0.4));
-  sfC *= 1.0 - 0.5 * oil; sfR -= 0.3 * oil;
+  float track = asLanes ? exp(-pow((lane - 0.28) / 0.1, 2.0)) + exp(-pow((lane - 0.74) / 0.1, 2.0)) : 0.0;
+  sfC *= 1.0 - 0.09 * track * (0.4 + 0.6 * nM.a);
+  float oil = asLanes ? exp(-pow((lane - 0.51) / 0.09, 2.0)) * 0.6 : 0.0;
+  oil = (oil + 0.25 * smoothstep(0.6, 0.9, nM.a)) * smoothstep(0.7, 0.98, texture2D(uSfNoise, sfP / 1.9 + 0.11).g + (gl - 0.5) * 0.12);
+  sfC *= 1.0 - 0.5 * oil;
   #if SF_DETAIL > 0
   float scuff = texture2D(uSfGrunge, sfP.yx / 27.0 + 0.2).b;
-  sfC *= 1.0 - 0.38 * scuff * (1.0 - wear * 0.5);
-  // cracks: a network in some stretches, wandering single cracks elsewhere
-  float ckMask = smoothstep(0.5, 0.72, nL.b);
-  float ck = smoothstep(mix(0.85, 0.22, ckMask), mix(1.0, 0.55, ckMask), gr.r);
-  sfC *= 1.0 - 0.72 * ck; sfN2 *= 1.0 - 0.5 * ck;
-  sfC = mix(sfC, vec3(0.1, 0.095, 0.05), ck * smoothstep(0.35, 0.7, site.r + nS.b * 0.3) * 0.6);
-  // sealed repair patches: darker, smoother, a bitumen line around
-  { vec2 pc = floor(sfP / vec2(5.3, 4.1)), pf = fract(sfP / vec2(5.3, 4.1)) * vec2(5.3, 4.1);
+  sfC *= 1.0 - 0.14 * scuff;
+  // cracks: fine ones, and only in a few stretches
+  float ckMask = smoothstep(0.66, 0.84, nL.b);
+  float ck = smoothstep(mix(0.97, 0.5, ckMask), mix(1.05, 0.8, ckMask), gr.r) * ckMask;
+  sfC *= 1.0 - 0.42 * ck; sfN2 *= 1.0 - 0.5 * ck;
+  // a repair now and then: a slightly darker, less dusty rectangle with a thin edge
+  { vec2 pc = floor(sfP / vec2(7.9, 6.7)), pf = fract(sfP / vec2(7.9, 6.7)) * vec2(7.9, 6.7);
     vec4 ph = sfHash4(pc + 17.0);
-    if (ph.x > 0.86) {
-      vec2 hs = vec2(0.5 + 1.5 * ph.y, 0.4 + 1.0 * ph.z), ce = vec2(2.65, 2.05) + (ph.wz - 0.5) * 0.5;
-      vec2 e = hs - abs(pf - ce) + (nS.rg - 0.5) * 0.07;
-      float d = min(e.x, e.y), in_ = clamp(d / max(sfPx, 0.01) + 0.5, 0.0, 1.0);
-      sfC = mix(sfC, vec3(0.062, 0.061, 0.06) * (0.5 + gl) * (0.9 + 0.3 * nM.r), in_ * 0.82);
-      float seal = sfLine(abs(d), 0.035 + 0.02 * nS.b, sfPx);
-      sfC = mix(sfC, vec3(0.022), seal * 0.85); sfR = mix(sfR, 0.5, seal);
+    if (ph.x > 0.93) {
+      vec2 hs = vec2(0.6 + 1.7 * ph.y, 0.4 + 1.1 * ph.z), ce = vec2(3.95, 3.35) + (ph.wz - 0.5) * 1.5;
+      vec2 e = hs - abs(pf - ce) + (nS.rg - 0.5) * 0.1;
+      float d = min(e.x, e.y), in_ = smoothstep(-0.03, 0.05, d);
+      sfC = mix(sfC, vec3(0.128, 0.126, 0.122) * (0.5 + gl), in_ * (0.6 - 0.3 * film));
+      sfC *= 1.0 - 0.3 * sfLine(abs(d), 0.02, sfPx);
     } }
   #endif
+  // sand blown to the edges
+  { float sand = smoothstep(0.12, 0.75, site.r + (nS.b - 0.5) * 0.4 + (nM.b - 0.5) * 0.3);
+    sfC = mix(sfC, vec3(0.330, 0.292, 0.235) * (0.7 + 0.6 * gl), sand * 0.55); }
 #elif SF_KIND <= 5
   // ---------------------------------------------------------------- unit paving
   #if SF_KIND == 1
@@ -243,7 +247,7 @@ silt = max(silt, 0.35 * smoothstep(0.7, 0.95, nL.b * 0.6 + nM.r * 0.4));
 #if SF_KIND == 5
 silt *= 0.35;
 #endif
-sfC = mix(sfC, vec3(0.205, 0.148, 0.098) * (0.55 + 0.9 * gl), silt * 0.72 * (0.55 + 0.45 * gl));
+sfC = mix(sfC, vec3(0.205, 0.148, 0.098) * (0.55 + 0.9 * gl), silt * (SF_KIND == 0 ? 0.3 : 0.72) * (0.55 + 0.45 * gl));
 sfR = mix(sfR, 0.97, silt); sfN2 *= 1.0 - 0.4 * silt;
 #endif
 #if SF_DETAIL > 0
@@ -279,6 +283,8 @@ export function groundMaterial(kind: GroundKind, o: { color?: THREE.ColorReprese
       .replace('#include <normal_fragment_maps>', `
 { vec2 g2 = clamp(sfN2, vec2(-0.8), vec2(0.8));
   normal = normalize(normal + (viewMatrix * vec4(g2.x, 0.0, g2.y, 0.0)).xyz); }`);
+    // dust scatters light: no sheen across the road against the sun or under the lamps
+    if (kind === 'asphalt') shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.4; material.specularColorBlended *= 0.4; material.specularF90 *= 0.3;');
     injectWorldLighting(shader);
   };
   m.customProgramCacheKey = () => `ground_${kind}_${detail}`;
