@@ -5,7 +5,7 @@ const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif';
 const KN = '"Noto Sans Kannada", "Kannada Sangam MN", "Tunga", "Nirmala UI", sans-serif';
 
 /** Signs of the west half of the campus (BE block, hostels, food court, courts). No real brands: the bank is generic. */
-export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches' | 'fblock' | 'gateOut' | 'noEntry';
+export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches' | 'fblock' | 'boysHostel' | 'gateOut' | 'noEntry';
 
 export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
   const fit = (g: CanvasRenderingContext2D, text: string, maxW: number, size: number, weight: string, family = SANS) => {
@@ -48,6 +48,11 @@ export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
       g.fillStyle = '#b3261e'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'FOOD COURT', w * 0.36, 70, '900'); g.fillText('FOOD COURT', w / 2, h / 2 + 3);
     }),
     hostel: plate(420, 90, '#23529b', '#f4f5f7', [['BOYS HOSTEL', 0.36, 0.46], ['ಬಾಲಕರ ವಿದ್ಯಾರ್ಥಿ ನಿಲಯ', 0.76, 0.28, KN]]),
+    boysHostel: A.add(440, 172, (g, w, h) => { // the turquoise board over the hostel porch (2024, 2026)
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2f9fc0'); gr.addColorStop(1, '#1f7fa8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#f2f4f4'; g.fillRect(w / 2 - 25, 14, 50, 66); g.strokeStyle = '#2b6f9c'; g.lineWidth = 4; g.beginPath(); g.arc(w / 2, 40, 15, 0, 7); g.stroke(); g.fillStyle = '#d7a52e'; g.beginPath(); g.arc(w / 2, 40, 7, 0, 7); g.fill();
+      g.fillStyle = '#f6f7f5'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'PES BOYS HOSTEL', w * 0.9, 62, '800'); g.fillText('PES BOYS HOSTEL', w / 2, h * 0.72);
+    }),
     pie: plate(300, 70, '#23272b', '#e9b52c', [['PIE R CUBE', 0.53, 0.62]]),
     gblock: plate(260, 80, '#f1ede4', '#7c2c1e', [['G BLOCK', 0.54, 0.66]]),
     fblock: plate(200, 64, '#1f3f7a', '#f4f5f7', [['F BLOCK', 0.54, 0.66]]),

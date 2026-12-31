@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, WALLS,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, SOUTH_WALL, WALLS, YARD_LAMPS,
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
@@ -25,6 +25,7 @@ import { TreeSystem, type TreeSpecies } from './trees';
 import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
 import { BACK_HOUSES, buildBackGate } from './backGate';
+import { buildHostel } from './hostel';
 import { buildFBlock } from './fblock';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildBlockDetails } from './blocks';
@@ -40,9 +41,9 @@ interface OsmData {
 const GX = MAIN_GATE_X;
 /** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−145.7). */
 export const CAMPUS_GROUND: V2[] = [
-  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -112.9], [-82, -112.9], [-82, -110.3], [-95, -110.4], [-133, -110.9], [-181.5, -112.6], [-183, -112.6], [-183, -101.4], [-172, -101.4], [-139, -101.7], [-100, -100.4], [-76, -97.6], [-76, -20], [-78, 20], [-70, 45], [-72, 60],
+  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -112.9], [-82, -112.9], [-82, -110.3], [-95, -110.4], [-133, -110.9], [-181.5, -112.6], [-183, -112.6], [-183, -101.4], [-172, -101.4], [-139, -101.7], [-100, -100.4], [-76, -97.6], [-76, -20], [-78, 20], ...SOUTH_WALL,
   // east side: around the HPC lab / food point, then along the 2-wheeler parking's back wall (layout.ts PARKING.backX) to the gate building
-  [-72, 142], [80, 142], [80, 86], [127.8, 62], [154, 12], [154, -30.3], [137.72, -30.3], [137.72, -110.8], [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
+  [127.8, 62], [154, 12], [154, -30.3], [137.72, -30.3], [137.72, -110.8], [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
 ];
 
 export interface LampInfo { pos: THREE.Vector3; }
@@ -420,6 +421,7 @@ export class CampusBuilder {
     buildTransformerYard(this.kit, this.signs);
     buildFBlock(shell, this.signs);
     buildBackGate(shell, this.signs);
+    buildHostel(shell, this.signs);
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)
     buildBlockDetails(this.kit); // IT-Block parapet merlons, food court colonnade
     // (the MRD atrium skylight lantern, MRD_DRUM, sits on the atrium roof and is built with the interior in mrd.ts)
@@ -622,6 +624,7 @@ export class CampusBuilder {
       const p = orrPoint(t, ORR.serviceOffset - ORR.serviceWidth / 2 - 1.2);
       place(p[0], p[1], ORR_NORMAL[0], ORR_NORMAL[1]);
     }
+    for (const [x, z, dx, dz] of YARD_LAMPS) place(x, z, dx, dz);
     for (const p of this.kit.lampPoints) { this.lamps.push({ pos: p.clone() }); pools.push(p.clone()); }
     // lamp pools: baked into a world light map that every lit world material samples at night (materials.ts)
     setLampLights(pools);
@@ -766,8 +769,6 @@ export class CampusBuilder {
     // mature trees along the B-Block east strip and around the Open Air Theatre
     for (let z = -190; z <= -122; z += 11) tryTree('rain', -7.8 + (r() - 0.5), z, 0.75 + r() * 0.2, 0.5);
     // (the Open Air Theatre plants its own terrace / planter rain trees in oat.ts; its tiers stay clear)
-    // palms in the terraced garden near F-Block
-    cluster(80, 54, 11, 7, () => 'palm', 0.85, 1.1, 3.5, 61);
     // remaining lawns
     for (const a of AREAS) {
       if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '')) continue;
@@ -786,7 +787,7 @@ export class CampusBuilder {
     }
     // avenue trees along the service / loop roads
     for (const rd of ROADS) {
-      if (!['mrd_loop', 'south_service', 'west_service', 'b_mrd_link', 'b_mrd_link_s'].includes(rd.id ?? '')) continue;
+      if (!['mrd_loop', 'b_mrd_link', 'b_mrd_link_s'].includes(rd.id ?? '')) continue;
       for (const side of [-1, 1]) {
         for (const s of samplePolyline(rd.pts, 15, side * (rd.width / 2 + 2.6), 7 + (side > 0 ? 7 : 0))) {
           if (!pointInPoly(s.p[0], s.p[1], CAMPUS_GROUND)) continue;

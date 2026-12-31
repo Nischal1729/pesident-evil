@@ -19,6 +19,8 @@ export type FacadeStyle =
   | 'bblockTower' // B-Block crest tower: buff stone, tiny square windows
   | 'fTower' // F-Block (and G-Block): terracotta render, small dark sliders in recesses built by fblock.ts
   | 'fWing' // F-Block wings: the same in cream
+  | 'hWhite' // Boys Hostel: smooth white render, deep paired sliders (hostel.ts)
+  | 'hCream' // hostel annexes, IT block, food court: cream render, single windows in recesses
   | 'admin' // white plaster (gate / mural building, cabins)
   | 'oldCream' // generic old cream blocks (G-Block, HPC)
   | 'hostel' // cream/terracotta residential
@@ -329,6 +331,25 @@ export const F_BLOCK = {
   podium: [[117.1, 1.15], [100.38, 3.6], [102.95, 24.85], [103.45, 24.79], [101.6, 9.5], [118.1, 7.1]] as V2[],
 };
 
+/** Points on the hostel's circle: `n` steps from a0 to a1 (degrees east of north) at radius r. */
+export function hostelArc(r: number, a0: number, a1: number, n: number): V2[] {
+  return Array.from({ length: n + 1 }, (_, i) => { const a = ((a0 + (n ? ((a1 - a0) * i) / n : 0)) * Math.PI) / 180; return [36.7 + Math.sin(a) * r, 85.5 - Math.cos(a) * r] as V2; });
+}
+/**
+ * PES Boys Hostel (white complex), fitted to two frames of the 2026 tour (see hostel.ts): north bar, quarter-round corner
+ * with galleries, east bar, the mess on the quarter circle in front. Levels: ground floor 5.15 m, then 3.085 m each.
+ */
+export const HOSTEL = {
+  c: [36.7, 85.5] as V2, wallR: 25.2, eaveR: 28.9, plinthR: 31, fh: 3.085, f1: 5.15, top: 17.5, par: 18.3,
+  north: [[35.94, 51.56], [26.94, 51.86], [27.8, 77.8]] as V2[], overhang: [[35.86, 48.95], [26.87, 49.25]] as V2[],
+  east: [[74.36, 84.84], [74.68, 94.4], [48.6, 95.25]] as V2[],
+  j1: [36.6, 71.2] as V2, j2: [52.35, 85.57] as V2,
+  drum: Array.from({ length: 13 }, (_, i) => { const t = i / 12, a = (t * Math.PI) / 2, r = 14.3 + 5.85 * t - 4.5 * t * t; return (i === 0 ? [36.6, 71.2] : i === 12 ? [52.35, 85.57] : [36.7 + Math.sin(a) * r, 85.5 - Math.cos(a) * r]) as V2; }),
+  recess: [[52.35, 85.57], [46.45, 85.77], [36.76, 76.45], [36.6, 71.2]] as V2[],
+  tower: [38.8, 86.3] as V2, towerR: 6,
+  wingN: [[35.94, 51.56], [39.24, 51.45], [39.5, 60.45], [36.3, 60.4]] as V2[], wingE: [[62.0, 85.1], [62.2, 79.9], [69.6, 79.9], [69.7, 84.98]] as V2[],
+};
+
 export const BUILDINGS: BuildingDef[] = [
   // --- Golden Jubilee Block complex (GJBC) ---
   {
@@ -483,11 +504,12 @@ export const BUILDINGS: BuildingDef[] = [
     id: 'hpc', name: 'High Performance Computing Lab', style: 'oldCream', floors: 2, floorH: 3.8,
     poly: [[123.3, -1.1], [151.4, -1.9], [150.2, 10.3], [123.6, 10.5]],
   },
-  {
-    id: 'hostel1', name: 'PES Boys Hostel', style: 'hostel', floors: 5,
-    poly: [[64.5, 77.8], [58.8, 67.7], [50.7, 60.6], [44.4, 57.4], [36.0, 57.3], [35.9, 51.6], [25.9, 51.3], [26.8, 77.8], [20.0, 78.0], [20.2, 85.6], [14.6, 85.8], [14.7, 90.2], [-2.1, 90.7], [-1.5, 108.1], [-4.2, 108.2], [-3.8, 120.4], [40.4, 119.1], [39.9, 104.3], [48.8, 104.0], [48.5, 95.1], [74.6, 94.3], [74.3, 84.7], [64.7, 85.0]],
-    roof: { tanks: 4 },
-  },
+  // Boys Hostel, white complex: outside in src/world/hostel.ts; these entries carry the collision
+  { id: 'hostel1', name: 'PES Boys Hostel', style: 'hWhite', floors: 5, top: HOSTEL.top, custom: true, roof: { parapet: 0.8 }, poly: [[36.18, 58.76], [27.18, 59.06], [27.8, 77.8], [48.6, 95.25], [74.68, 94.4], [74.36, 84.84], ...HOSTEL.drum.slice().reverse()] },
+  { id: 'hostel1_n', name: 'PES Boys Hostel (over the porch)', style: 'hWhite', floors: 5, base: 4.5, top: HOSTEL.top, custom: true, roof: { parapet: 0.8 }, poly: [[35.86, 48.95], [26.87, 49.25], [27.18, 59.06], [36.18, 58.76]] },
+  { id: 'hostel_mess', name: 'Hostel Mess', style: 'hWhite', floors: 1, top: 5.4, custom: true, roof: { parapet: 1.7 }, poly: [...hostelArc(HOSTEL.wallR, 0, 88.8, 16), ...HOSTEL.drum.slice().reverse()] },
+  { id: 'hostel_wing_n', name: 'Hostel Mess (porch wing)', style: 'hWhite', floors: 1, base: 3.95, top: 5.4, custom: true, roof: { parapet: 0.6 }, poly: HOSTEL.wingN },
+  { id: 'hostel_wing_e', name: 'Hostel Mess (east wing)', style: 'hWhite', floors: 1, top: 5.4, custom: true, roof: { parapet: 0.6 }, poly: HOSTEL.wingE },
   {
     id: 'hostel2', name: 'PES Boys Hostel (Annexe)', style: 'hostel', floors: 5,
     poly: [[24.2, 138.2], [23.6, 128.0], [-9.5, 129.0], [-13.7, 125.4], [-14.1, 92.3], [-26.1, 93.0], [-23.7, 140.7]],
@@ -618,6 +640,8 @@ export const MAIN_GATE_PORTAL = {
 // ---------------------------------------------------------------------------------------------
 // Compound walls (the play boundary). Gaps = gates.
 // ---------------------------------------------------------------------------------------------
+/** Campus boundary south of z = 45: along the drain, behind the hostels, back up to F-Block's south corner. */
+export const SOUTH_WALL: V2[] = [[-70, 45], [-66, 62], [-62, 75], [-55, 92], [-44, 106], [-37, 112], [-33, 125], [-30.5, 138.5], [26, 138.5], [72.9, 101], [83.4, 92.4], [83.4, 84.2]];
 export const WALLS: WallDef[] = [
   // along the Outer Ring Road: white plaster next to the gate (a short return from the low gate building to the
   // ring-road line, which runs along the service road's inner edge), then rough-dressed granite blocks
@@ -631,10 +655,10 @@ export const WALLS: WallDef[] = [
   { kind: 'plaster', tint: '#eceae4', height: 3.0, pts: [[-181.5, -101.4], [-172, -101.4]] },
   { kind: 'fence', height: 3.4, pts: [[-172, -101.4], [-139, -101.7], [-100, -100.4], [-76, -97.6]] },
   { kind: 'hoarding', height: 3.2, pts: [[-76, -97.6], [-76, -20], [-78, 20], [-70, 45]] },
-  // south-west, from the drain's bend at (-70, 45)
-  { kind: 'hoarding', height: 3.2, pts: [[-70, 45], [-72, 60], [-72, 142]] },
-  // south boundary behind the hostels
-  { kind: 'stone', height: 2.5, pts: [[-72, 142], [80, 142], [80, 78]] },
+  // south-west: old concrete wall along the drain, from its bend at (-70, 45) to the hostel annexe (satellite; 2021 tour
+  // 5bxHqmfj7bE 10:20), then behind the hostels and along the apartments' grove to F-Block (OSM 687921106)
+  { kind: 'plaster', tint: '#b3aea2', height: 2.6, pts: SOUTH_WALL.slice(0, 8) },
+  { kind: 'stone', height: 2.5, pts: SOUTH_WALL.slice(7) },
   // east: from just inside F-Block's east corner (no gap to squeeze through) around the HPC lab / food point (granite),
   // then the 2-wheeler parking's back wall (the parking's lawn-facing corten + green-mesh screen is built with the
   // parking, src/world/gjb/parking.ts), then to the gate building
@@ -668,11 +692,11 @@ export const ROADS: RoadDef[] = [
   { id: 'b_mrd_link_s', kind: 'asphalt', width: 6, kerb: true, pts: [[-1.55, -148.9], [0.1, -111]] },
   // Bus drop-off lane into the GJBC east forecourt (buses park on the pavers by the colonnade)
   { id: 'bus_bay', kind: 'asphalt', width: 8, pts: [[98.4, -120], [97.2, -111], [96.6, -104], [96.8, -94]] },
-  // Service road south of GJBC (F-Block, terraced garden, Pie R Cube)
-  { id: 'south_service', kind: 'asphalt', width: 6, kerb: true, pts: [[103, 44], [98, 48], [88, 54], [74, 61], [67, 53], [57, 47], [45, 44], [30, 43], [21, 44]] },
-  // Service road along the GJBC south-west edge (Tech Park, G-Block)
-  { id: 'west_service', kind: 'asphalt', width: 6, kerb: true, pts: [[-71, 26.5], [-56, 24.8], [-43, 23.8], [-14, 21.8], [-6, 21.4]] },
+  // (the lanes south of GJBC and round the hostels are plain concrete yards without kerbs: AREAS south_yard)
 ];
+
+/** Lamp posts of the south yards: position, direction of the arm. */
+export const YARD_LAMPS: [number, number, number, number][] = [[-66, 23, 0, 1], [-44, 22.5, 0, 1], [-20, 21.5, 0, 1], [-36, 44, 1, 0], [-34.5, 88, -1, 0], [22, 47.5, 0, 1], [46, 42.5, 0, 1], [70, 56, -0.6, 0.8], [79.5, 80, -1, 0], [-8, 99, 1, 0], [52, 101, 0, 1], [-28.8, 108, -1, 0]];
 
 /**
  * Way of the last bus: from the bay up the entry road and out through the middle of the main gate onto the Ring Road.
@@ -742,9 +766,9 @@ export const AREAS: AreaDef[] = [
   // east plaza (striped pavers) — the ramp rises west from here
   { id: 'east_plaza', kind: 'plaza', poly: [[84, -150.5], [PLAZA_TERRACE.x0, -150.5], [PLAZA_TERRACE.x0, PLAZA_TERRACE.zS], [PLAZA_TERRACE.x1, PLAZA_TERRACE.zS], [114, -130.2], [104, -129.8], [88, -129.8], [84, -137]] },
   // Pie R Cube plaza
-  { id: 'pie_r_cube', kind: 'paver', poly: [[-10, 21], [18, 21], [18, 45], [3, 49], [-6, 49]] },
-  // terraced garden below the Law terrace (granite planter tiers, palms)
-  { id: 'terraced_garden', kind: 'paver', poly: [[60, 44], [95, 42], [99, 50], [76, 66], [62, 58]] },
+  { id: 'pie_r_cube', kind: 'paver', poly: [[-9, 21], [18, 21], [18, 28], [-9, 28]] },
+  // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
+  { id: 'south_yard', kind: 'concrete', poly: [[-69.6, 45.2], [-77.4, 20], [-76.6, 13], [-58, 13], [-58, 20.5], [-13.4, 19], [18, 16.5], [18, 38.5], [58.3, 40], [77.8, 51.5], [86.3, 47], [95, 40], [104, 44], [107.2, 55.5], [75.3, 69.8], [82.7, 84.5], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
   // food point apron
   { id: 'food_apron', kind: 'concrete', poly: [[121.5, -30], [133.4, -30], [133.4, -3], [121.5, -3]] },
   // outside forecourt (grey interlocking pavers) between the gate and the ORR service road
