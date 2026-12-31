@@ -207,7 +207,8 @@ vec3 scattering( float z, vec2 uv ) {
         f += k * k / 3.0;
       }
     }
-    L += c.rgb * ( f * w * w * ( B - A ) / h * ( densAt( a.y ) + 0.003 ) * 0.09 * d.w );
+    // (inside its reach a lamp would tint the whole view: the glow belongs to lamps seen from outside)
+    L += c.rgb * ( f * w * w * ( B - A ) / h * ( min( densAt( a.y ), 0.007 ) + 0.002 ) * 0.09 * d.w * mix( 0.3, 1.0, smoothstep( 0.1, 0.9, dot( q, q ) * a.w ) ) );
   }
   return L;
 }

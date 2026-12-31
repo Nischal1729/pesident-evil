@@ -332,6 +332,9 @@ photo (`frames/hostel/`), OSM, satellite.*
 
 **Roads**
 * Asphalt, dark grey (#4B4B4B), heavily weathered to #6C6B67 with sandy dust, tyre marks and patches.
+  Corrected from the 2025 tour (0:22, 5:30) and the 2026 walk (0:30, 5:45, 6:00): the campus roads are pale, neutral grey, near
+  a third to a half of the white kerbs' brightness, with visible aggregate. Films of cement dust with ragged edges are drawn out along
+  the road; sand lies at the kerbs. There are small drips and faint tyre arcs, hardly any cracks, and no sheen.
 * Entry road ≈12 m (two one-way carriageways of 5–6 m). The others are 6–8 m. No lane markings seen.
 * **Kerbs:** 150–200 mm high, **painted alternating black and white** in ≈0.5 m blocks along every road (0022,
   0530, 1920). Walkways use plain grey granite kerbs/edging.

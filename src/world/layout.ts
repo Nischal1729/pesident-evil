@@ -62,8 +62,8 @@ export interface BuildingDef {
 }
 
 export interface RoadDef { pts: V2[]; width: number; kind: 'asphalt' | 'paver'; kerb?: boolean; /** kerb samples inside this polygon are bare concrete, not painted */ plainKerb?: V2[]; center?: boolean; median?: number; id?: string }
-export type AreaKind = 'lawn' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'buffpaver' | 'marble' | 'bed' | 'blocks';
-export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height of a raised lawn (its kerb is drawn by the owner) */ y?: number }
+export type AreaKind = 'lawn' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'buffpaver' | 'marble' | 'bed' | 'blocks' | 'pinkpaver';
+export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height of a raised lawn or pavement (its kerb is drawn by the owner) */ y?: number; /** concrete poured over a road */ over?: boolean }
 export interface WallDef { pts: V2[]; height: number; kind: 'stone' | 'plaster' | 'hoarding' | 'railing' | 'corten' | 'lowwhite' | 'fence'; /** drawn in this colour on smooth plaster (back road) */ tint?: string }
 export interface GateDef { id: string; a: V2; b: V2; hp: number; activeFromWave: number }
 /** A doorway the campaign can lock (src/sim/doors.ts): the opening's end points on its floor at height y. */
@@ -148,7 +148,12 @@ export const GJB_EAST = {
 export const GJB_GALLERY = 1.8;
 
 /** Dropped kerbs: no kerb stones inside these. (The parking mouth of the library block.) */
-export const KERB_GAPS: V2[][] = [[[-9, -112], [1.4, -113], [1.4, -103], [-9, -103]]];
+export const KERB_GAPS: V2[][] = [
+  [[-9, -112], [1.4, -113], [1.4, -103], [-9, -103]],
+  // BE's north-east corner has drain ledges and a footway instead (BE_NORTH), the ramp no kerbs
+  [[-50, -203.4], [-9.6, -203.4], [-6.4, -204], [-6, -166], [-11, -166], [-11, -197], [-50, -195]], [[-2.4, -204], [3.4, -204], [3.4, -181], [-1.4, -181]],
+  [[-8, -212.5], [24, -214], [24, -201.5], [-8, -201.5]],
+];
 
 /**
  * The tall library block (gjb/library.ts): outline from the back road's corner along PES University Rd; sill of the first
@@ -344,7 +349,7 @@ export const PLAZA_TERRACE = {
 export const MRD_POOL = { c: [91.0, -148.0] as V2, u: [0.469, -0.884] as V2, len: 11, wid: 4 };
 /** Kerbs and pavements where the footage shows no parked cars: the link road past the BE entrance, the bank corner. */
 export const NO_CARS: V2[][] = [
-  [[-14, -206], [5, -206], [5, -114], [-9, -114]], [[-76, -114], [-52, -114], [-52, -104.5], [-76, -103.4]],
+  [[-50, -214], [54, -214], [54, -196], [5, -201.5], [5, -114], [-9, -114], [-12, -200], [-50, -198]], [[-76, -114], [-52, -114], [-52, -104.5], [-76, -103.4]],
   [[3, -113], [17, -113], [17, -102], [3, -102]],
 ];
 /** Areas where the campus tree scatter must not put trees (the parking floor is walkable, so collision alone won't stop it). */
@@ -387,6 +392,19 @@ export const BE_SHELL = {
   deck: { y: 10.8, t: 1.0, sN: -7.8, dE: -13.6 },
   /** The entrance wall stands this far behind the facade line, between the tower's sides. */
   entryD: 1.3,
+};
+
+/**
+ * Behind and beside BE's north-east corner (beNorth.ts; walk of March 2026, 5:35–5:55, checked against the west aerial with
+ * its ground offset): the retaining wall [x, z, top] from west to east, where its paint starts and ends, the glazed stalls
+ * along its foot, BE's footpath (width with the drain ledge), the white footway opposite, the drain ledge along the ramp.
+ */
+export const BE_NORTH = {
+  wall: [[-37.5, -205.9, 2.0], [-17, -209.4, 4.7], [6, -211.7, 6.4], [21.4, -213.4, 6.5], [44, -203.5, 6.0], [66, -193.7, 5.0]] as [number, number, number][],
+  lime: [-17, 5], stalls: [-15.5, 26.5],
+  walk: { h: 0.2, east: 3.6, north: 2.35, ledge: 0.8 }, post: [-13.3, -201.25] as V2,
+  footway: [[-1.2, -200.8], [-0.8, -197], [0.1, -190], [1.2, -184], [1.5, -181.2]] as V2[],
+  drain: [[-1.0, -202.2], [22, -202.5]] as [V2, V2], barricade: [0.5, -203.4] as V2,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -822,10 +840,10 @@ export const ROADS: RoadDef[] = [
   // from the library corner to the back gate and out onto the public road: worn concrete, no painted kerb
   { id: 'back_road', kind: 'asphalt', width: 7.6, pts: BACK_RD },
   // Loop road: MRD east entrance → round MRD and B-Block → back to PES University Rd
-  { id: 'mrd_loop', kind: 'asphalt', width: 6, kerb: true, plainKerb: BE_KERBS, pts: [[72, -121.7], [72, -133], [77.5, -144.7], [80, -149], [92.1, -171.8], [80.4, -179.1], [67.3, -186.3], [39.5, -199.5], [25, -205], [9.3, -207.6], [-3.5, -207.6], [-38.4, -205.6], [-54, -202.6], [-62.6, -193], [-65.4, -177.8], [-65.4, -116.2], [-64.8, -104.6]] },
+  { id: 'mrd_loop', kind: 'asphalt', width: 6, kerb: true, plainKerb: BE_KERBS, pts: [[72, -121.7], [72, -133], [77.5, -144.7], [80, -149], [92.1, -171.8], [80.4, -179.1], [67.3, -186.3], [39.5, -199.8], [24, -206.6], [9.3, -206.4], [-4, -205.9], [-15, -205.1], [-38.4, -203.1], [-54, -201.4], [-62.6, -193], [-65.4, -177.8], [-65.4, -116.2], [-64.8, -104.6]] },
   // Link road between B-Block and MRD
   // (interrupted by the brick-paved drop-off under the BE block's portico, area be_dropoff)
-  { id: 'b_mrd_link', kind: 'asphalt', width: 7, kerb: true, plainKerb: BE_KERBS, pts: [[-3.5, -207.6], [-2.5, -166.4]] },
+  { id: 'b_mrd_link', kind: 'asphalt', width: 8.6, kerb: true, plainKerb: BE_KERBS, pts: [[-4.95, -204.2], [-4.4, -190], [-3.1, -166.4]] },
   { id: 'b_mrd_link_s', kind: 'asphalt', width: 8.6, kerb: true, plainKerb: BE_KERBS, pts: [[-2.0, -150.8], [-0.4, -111]] },
   // Bus drop-off lane into the GJBC east forecourt (buses park on the pavers by the colonnade)
   { id: 'bus_bay', kind: 'paver', width: 8, pts: [[98.4, -120], [97.2, -111], [96.6, -104], [96.8, -94]] },
@@ -925,7 +943,10 @@ export const AREAS: AreaDef[] = [
   { id: 'be_dropoff', kind: 'blocks', poly: [[-7.2, -166.6], [2.7, -166.0], [3.3, -150.6], [-6.4, -151.2]] },
   // drive apron east of B-Block along the link road (a raised walkway runs along the facade, bblock.ts; 2021 tour)
   { id: 'bblock_east_lawn', kind: 'concrete', poly: [[-6.5, -118], [-5.8, -148], [-8.5, -148], [-7.4, -118]] },
-  { id: 'bblock_east_lawn_n', kind: 'concrete', poly: [[-5.9, -172], [-6.8, -195], [-10.4, -195], [-9.35, -172]] },
+  // the concrete ramp behind the block, from the corner up to the MRD side (beNorth.ts)
+  { id: 'be_walk_ne', kind: 'pinkpaver', y: BE_NORTH.walk.h, poly: [bePt(BE_SHELL.s0 - 1.55, -2.8), bePt(-7.6, -2.8), bePt(-7.6, 0), bePt(BE_SHELL.s0, 0), bePt(BE_SHELL.s0, BE_SHELL.dN), bePt(BE_SHELL.s0 - 1.55, BE_SHELL.dN)] },
+  { id: 'be_walk_se', kind: 'pinkpaver', y: BE_NORTH.walk.h, poly: [bePt(7, -2.3), bePt(BE_SHELL.s1 - 0.1, -2.3), bePt(BE_SHELL.s1 - 0.1, 0), bePt(7, 0)] },
+  { id: 'be_ramp', kind: 'concrete', over: true, poly: [[-9, -210.3], [6, -211.5], [21.4, -213.1], [44, -203.2], [52, -199.6], [48, -192.6], [24, -202.6], [-1.5, -202.4], [-1.9, -200.9], [-5.6, -199.6], [-9, -201.4]] },
   // (the Quad, the covered plaza and the inner court are granite floors on the L1 podium, drawn by gjbc.ts — see GJB_L1_FLOORS)
   // GJBC east forecourt (bus drop-off)
   { id: 'gjbc_east_forecourt', kind: 'buffpaver', poly: [[86.2, -117.2], [104, -115.3], [104, -94], [86.8, -94]] },
