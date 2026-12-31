@@ -41,7 +41,7 @@ export function buildLandmarksAll(kit: WorldKit, signs: SignUVs, gates: Map<stri
   buildMurals(kit);
   buildPesBridge(kit, signs);
   buildBBlockBits(kit, signs);
-  buildMRD(kit, signs);
+  buildMRD(kit);
   buildOAT(kit, signs);
   buildFountains(kit);
 }
