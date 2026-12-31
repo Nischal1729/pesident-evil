@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { col, type WorldKit } from '../kit';
 import { cycad, sapling } from '../landscape';
-import { driveFootpathZ, GJB_EAST, GJB_L1, gjbcEastX, type V2 } from '../layout';
+import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, gjbcEastX, type V2 } from '../layout';
 import { collideWallWith, wallWith, type Opening } from '../openings';
 import type { SignUVs } from '../signs';
-import { curtain, dist, FACE, skin, slopedWall } from './faceKit';
+import { curtain, dist, FACE, type Rhythm, skin, slopedWall } from './faceKit';
 import { buildEastVolumes } from './eastupper';
 import { rect } from './util';
 
@@ -75,12 +75,19 @@ function colonnade(kit: WorldKit): void {
   }
   // glass wall of the walkway: tall panes with one transom and dark infill strips (the lobby bays are the real glazing of
   // the interiors)
-  const wall = (z0: number, z1: number, y0: number) => {
-    const a = P(z1, glassO), b = P(z0, glassO); // left-hand side = east
-    curtain(kit, a, b, { s0: 0, s1: dist(a, b), y0, y1: soffit }, -0.14, [['p', 0.62], ['g', 1.12], ['g', 1.12], ['p', 0.3], ['g', 1.12], ['g', 1.1]], [8.6], { glass: GLASS_DK, panel: PANEL_DK, deep: 0.08, mull: 0.045 });
-    kit.collision.addPolygon(strip(z0, z1, glassO - 0.1, glassO + 0.2), soffit - y0 + 0.2, 'metal', 'glazing', Math.max(0, y0 - 0.2));
+  const RH: Rhythm = [['p', 0.62], ['g', 1.12], ['g', 1.12], ['p', 0.3], ['g', 1.12], ['g', 1.1]];
+  const wall = (z0: number, z1: number, y0: number, gap?: { s0: number; s1: number; y0: number; y1: number }) => {
+    const a = P(z1, glassO), b = P(z0, glassO), L = dist(a, b); // left-hand side = east
+    const part = (s0: number, s1: number, ya: number, yb: number, r: Rhythm) => curtain(kit, a, b, { s0, s1, y0: ya, y1: yb }, -0.14, r, ya < 8.6 && yb > 8.6 ? [8.6] : [], { glass: GLASS_DK, panel: PANEL_DK, deep: 0.08, mull: 0.045 });
+    const block = (za: number, zb: number, ya: number, yb: number) => kit.collision.addPolygon(strip(za, zb, glassO - 0.1, glassO + 0.2), yb - ya + 0.2, 'metal', 'glazing', Math.max(0, ya - 0.2));
+    if (!gap) { part(0, L, y0, soffit, RH); block(z0, z1, y0, soffit); return; }
+    // round the entrance hall's clear glazing (gjb/entrancehall.ts): the rhythm runs through
+    const from = (i: number): Rhythm => [...RH.slice(i), ...RH.slice(0, i)], z = (s: number) => a[1] + ((b[1] - a[1]) * s) / L;
+    part(0, gap.s0, y0, soffit, RH); part(gap.s1, L, y0, soffit, from(3));
+    part(gap.s0, gap.s1, y0, gap.y0, from(5)); part(gap.s0, gap.s1, gap.y1, soffit, from(5));
+    block(z(gap.s0), z1, y0, soffit); block(z0, z(gap.s1), y0, soffit); block(z(gap.s1), z(gap.s0), y0, gap.y0 - 0.2); block(z(gap.s1), z(gap.s0), gap.y1, soffit);
   };
-  wall(pierS, -84, floor);
+  wall(pierS, -84, floor, { ...GJB_HALL.front, y0: L1, y1: GJB_HALL.top });
   wall(-76, upper0, floor);
   // the wide corner pier at the drive-through, full height
   const oF = COL_O + COL_D / 2, N = driveFootpathZ;

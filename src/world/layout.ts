@@ -149,6 +149,15 @@ export const GJB_EAST = {
   stairFoot: -33.1, stairTop: -18.3, upperFoot: -15.6, upperTop: -9.8, upper0: -10.8, upperY: 8.25,
   arcade: { soffit: 5.3, w: 2.3, doors: [-6, 0, 6, 12, 18] },
 };
+/**
+ * The entrance hall on the 1st floor behind the porch (gjb/entrancehall.ts): `screen` = z of the glass screen to the reading
+ * room, `back` = its back wall and the north end of the wing's solid part, `front` = the opening in the colonnade's glazing,
+ * measured along it northwards from z = −84 (mullions of the same rhythm).
+ */
+export const GJB_HALL = {
+  x0: 58.3, relief: 70.6, screen: -103, back: -99, step: 0.14, top: GJB_L1 + 6,
+  front: { s0: 15.04, s1: 24.38, marks: [15.04, 16.14, 16.76, 17.88, 19.0, 19.3, 20.42, 21.52, 22.14, 23.26, 24.38], panels: [[16.14, 16.76], [19.0, 19.3], [21.52, 22.14]] as [number, number][] },
+};
 /** Depth of the open gallery on top of the Quad colonnades (the upper floors stand back this far from the column line). */
 export const GJB_GALLERY = 1.8;
 
@@ -570,7 +579,7 @@ export const BUILDINGS: BuildingDef[] = [
   // east wing: solid cores behind the glass of the east colonnade; colonnade, porch, stair and every volume above
   // GJB_EAST.beam1 are hand-built (gjb/eastface.ts, eastupper.ts), the Quad side keeps the strips over its colonnade
   // collision is registered by gjb/eastblock.ts (solid except the L2 classrooms carved out of its south end)
-  { id: 'gjb_e1', name: 'GJBC East Wing (north)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, collide: false, plain: [1], shell: { skip: [0, 2] }, poly: [[59, FS(59)], [80, FS(80)], [E(-84) - 2.5, -84], [59, -84]], roof: { parapet: 0 } },
+  { id: 'gjb_e1', name: 'GJBC East Wing (north)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, collide: false, plain: [1], shell: { skip: [0, 2] }, poly: [[59, GJB_HALL.back], [E(GJB_HALL.back) - 2.5, GJB_HALL.back], [E(-84) - 2.5, -84], [59, -84]], roof: { parapet: 0 } },
   { id: 'gjb_e1_arc', name: 'GJBC Quad East Arcade (north)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 25.4, soffit: 'red', poly: [[55, FS(55)], [59, FS(59)], [59, -84], [55 + GJB_GALLERY, -84], [55 + GJB_GALLERY, -95], [55, -95]] },
   // over the east entrance block: the G lobby (gjb/interiors.ts), the L1 admission hall and the L2 floor (gjb/eastblock.ts)
   // are hand-built below ARC, and the Quad's east colonnade runs on through under it
