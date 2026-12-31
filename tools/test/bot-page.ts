@@ -11,8 +11,8 @@ import { cameraPose } from '../../src/sim/aim';
 import type { World } from '../../src/sim/World';
 import type { Zombie } from '../../src/sim/actors';
 
-interface Opts { skill: number; god?: boolean; maxTime: number; until?: string }
-const STORY = /^(fuel|generator|id_card|sample|centrifuge|breaker|av_desk|store|battery|fit|block)/;
+interface Opts { skill: number; god?: boolean; maxTime: number; until?: string; /** which option to vote for */ choice?: number; /** watch the cutscenes to the end */ watch?: boolean }
+const STORY = /^(fuel|generator|id_card|sample|centrifuge|breaker|av_desk|store|battery|fit|block|booth|hand_bell)/;
 
 const _o = new THREE.Vector3(), _d = new THREE.Vector3();
 
@@ -30,6 +30,9 @@ export class Bot {
   private useEdge = false;
   private sidestep = 0;
   private semi = 0;
+  private ruleAt = 0;
+  private obeys = true;
+  private sceneId = '';
   private visited = new Map<string, number>();
 
   constructor(private w: World, private o: Opts) {
@@ -46,7 +49,7 @@ export class Bot {
     w.events.on('shot', (e) => { if (e.shooterId === w.localPlayerId) s.shots++; });
     w.events.on('objective', (e) => { this.say(`${e.state === 'done' ? 'done' : 'NEW '} ${e.title}`); if (e.state === 'done') s.objectives.push([e.title, Math.round(w.time)]); });
     w.events.on('chapter', (e) => this.say(`=== chapter ${e.n} ${e.title}`));
-    w.events.on('voice' as never, ((e: { id: string }) => { if (e.id?.startsWith('sq_') || e.id?.startsWith('pr_')) this.say(`"${e.id}"`); }) as never);
+    w.events.on('voice' as never, ((e: { id: string }) => { if (/^(sq_|pr_|air_|c4_|bell_|end_|dv_|ar_)/.test(e.id ?? '')) this.say(`"${e.id}"`); }) as never);
     w.events.on('gameOver', () => this.say('GAME OVER'));
     w.events.on('used', (e) => this.say(`used ${e.thing}`));
     w.events.on('special', (e) => { if (!/^(spit|scream|slam|helmet)$/.test(e.act)) this.say(`${e.type} ${e.act}`); });
@@ -66,6 +69,8 @@ export class Bot {
       if (id.startsWith('block') && Math.hypot(w.bus.x - t.pos[0], w.bus.z - t.pos[2]) > 14) continue;
       if (d < bd) { bd = d; best = { x: t.pos[0], y: t.pos[1], z: t.pos[2], r: t.r * 0.9 - 0.3, key: id, use: id }; }
     }
+    const bell = sh.things.hand_bell;
+    if (bell?.label) return { x: bell.pos[0], y: bell.pos[1], z: bell.pos[2], r: bell.r * 0.9 - 0.3, key: 'hand_bell', use: 'hand_bell' };
     if (w.boss.fight && w.boss.body) { const b = w.boss.body.pos; const d = Math.hypot(b.x - p.pos.x, b.z - p.pos.z); if (d > 14) return { x: b.x, y: b.y, z: b.z, r: 10, key: `boss${Math.round(b.x / 4)},${Math.round(b.z / 4)}` }; return null; }
     const main = sh.objectives.find((o) => !o.done && !o.optional);
     const m = main?.markers?.[0];
@@ -89,6 +94,13 @@ export class Bot {
     if (pts > 1500 && !p.has('smg') && !p.has('rifle')) { w.giveWeapon(p, 'smg'); w.points.set(p.id, pts - 1500); this.say('(bought SMG)'); }
     else if (pts > 2700 && p.has('smg') && !p.has('rifle')) { w.giveWeapon(p, 'rifle'); w.points.set(p.id, pts - 2500); this.say('(bought rifle)'); }
     else if (p.weapons.every((q) => q.id === 'bat' || q.reserve === 0) && pts > 250) { for (const q of p.weapons) { const d = q.id; if (d !== 'bat') q.reserve = 90; } w.points.set(p.id, pts - 250); this.say('(ammo)'); }
+    // the story: skip or watch scenes, vote
+    const sc = w.shared.scene;
+    if (sc && sc.id !== this.sceneId) this.say(`[scene ${sc.id}]`);
+    this.sceneId = sc?.id ?? '';
+    if (sc) { i.interact = !this.o.watch; return true; }
+    const ch = w.shared.choice;
+    if (ch && ch.votes[p.id] === undefined) { i.weaponSlot = Math.min(ch.options.length - 1, this.o.choice ?? 0); this.say(`voted "${ch.options[i.weaponSlot].label}" (${ch.title})`); return true; }
     if (!p.active) return true;
 
     // ---- threat
@@ -126,6 +138,15 @@ export class Bot {
       if (close >= 3 && p.dodgeT < 0 && p.stamina > 40 && Math.random() < 0.05) { i.dodge = true; s.dodges++; }
       if (close >= 5 && p.grenades > 0 && Math.random() < 0.01) i.grenade = true;
     }
+    // the Proctor's rules: usually kept
+    const rule = w.shared.boss?.rule;
+    if (rule && rule.from !== this.ruleAt) { this.ruleAt = rule.from; this.obeys = Math.random() < 0.55 + 0.3 * this.o.skill; this.say(`rule: ${rule.text} (${this.obeys ? 'keeps it' : 'breaks it'})`); }
+    const hush = !!rule && this.obeys && rule.id === 'silence', still = !!rule && this.obeys && rule.id === 'still';
+    // a hall full of candidates: no shot, no hurry when heads come up
+    let exam = false, heed = 0;
+    for (const z of w.zombies) if (z.exam && z.alive && z.dormant && z.type !== 'proctor' && Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) < 13) { exam = true; heed = Math.max(heed, z.heed); }
+    const checked = !!w.boss.body && !w.boss.fight && Math.hypot(w.boss.body.pos.x - p.pos.x, w.boss.body.pos.z - p.pos.z) < 5;
+    if (hush || exam || checked) { i.fire = i.grenade = false; if (exam) i.aim = heed > 0.3; }
     // gun management
     const slot = p.slot;
     if (p.def.kind !== 'gun' || (slot.mag === 0 && slot.reserve === 0)) { const k = p.weapons.findIndex((q) => q.id !== 'bat' && q.mag + q.reserve > 0); if (k >= 0 && k !== p.current) i.weaponSlot = k; }
@@ -174,7 +195,8 @@ export class Bot {
       const cy = Math.cos(i.yaw), sy = Math.sin(i.yaw);
       const wx = mx / ml, wz = mz / ml;
       i.moveX = wx * cy - wz * sy; i.moveZ = -wx * sy - wz * cy;
-      i.sprint = !t && i.moveZ > 0.6 && p.stamina > 15;
+      i.sprint = !t && i.moveZ > 0.6 && p.stamina > 15 && !exam && !(w.shared.bell && w.time - w.shared.bell.rang < 24);
+      if (still || checked) { i.moveX = i.moveZ = 0; i.dodge = i.sprint = false; }
     }
     if (Math.floor(s.time / 20) !== Math.floor((s.time - dt) / 20)) this.say(`  at (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)}) goal ${this.goalKey} awake ${awake.length} near ${close} target ${t ? `${t.type} ${td.toFixed(0)} m` : '-'} ${p.slot.id} ${p.slot.mag}/${p.slot.reserve} move ${mx.toFixed(1)},${mz.toFixed(1)}`);
     // stuck?

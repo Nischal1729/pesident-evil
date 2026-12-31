@@ -5,7 +5,7 @@ import type { WeaponDef, WeaponId, WeaponSlot } from './weapons';
 export type ActorKind = 'player' | 'npc' | 'zombie';
 export type ZombieType = 'walker' | 'runner' | 'brute' | 'crawler' | 'spitter' | 'screamer' | 'bloater' | 'riot' | 'proctor';
 /** What a zombie is doing besides walking and hitting (drives its body and its sounds). */
-export type ZombieAct = 'none' | 'idle' | 'wander' | 'eat' | 'sit' | 'rise' | 'scream' | 'spit' | 'slam' | 'charge' | 'stagger';
+export type ZombieAct = 'none' | 'idle' | 'wander' | 'eat' | 'sit' | 'rise' | 'scream' | 'spit' | 'slam' | 'charge' | 'stagger' | 'write';
 
 /** What the render layer needs to animate an actor. Plain data (networkable). */
 export interface AnimHints {
@@ -124,6 +124,8 @@ export class Survivor extends Actor {
   /** points a civilian still has to walk to (World.walkCivil) */
   route: [number, number, number][] = [];
   routeSpeed = 1.5;
+  /** find the way there with the 'class' flow field instead of walking straight */
+  routeField = false;
   stamina = 100;
   /** seconds since stamina was last spent */
   sinceStamina = 9;
@@ -239,6 +241,8 @@ export class Zombie extends Actor {
   commuteWait = 0;
   /** sitting the exam in the MRD hall: only running feet and shots disturb it */
   exam = false;
+  /** how far it has looked up from the paper: at 1 it gets up */
+  heed = 0;
   /** came from the ambient population of this area ('' = a hunter) */
   area = '';
   constructor() {

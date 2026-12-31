@@ -101,7 +101,7 @@ export function commute(w: World, z: Zombie, dt: number): boolean {
   if (z.commute <= 0 || near || !zone) { arrive(z, zone); return false; }
   _d.y = -Infinity;
   const gi = (w.nav as LayeredNav).descend('class', z.pos.x, z.pos.z, _d, z.pos.y);
-  if (gi === -2 || (gi >= 0 && !w.gates[gi].broken)) { arrive(z, undefined); return false; }
+  if (gi === -2 || (gi >= 0 && !w.gates[gi]?.broken)) { arrive(z, undefined); return false; }
   if (_d.y > -Infinity && w.tryClimb(z, _d.x, _d.z, _d.y, 1.6)) return true;
   // side by side rather than nose to tail
   const k = (((z.id * 7) % 11) / 11 - 0.5) * 0.5;
@@ -120,14 +120,14 @@ function arrive(z: Zombie, zone: ClassZone | undefined): void {
 /** Seconds since the last bell during which walking (not running, not shooting) among them is safe. */
 export function crowdCover(w: World): boolean { const b = w.shared.bell; return !!b && b.n > 1 && w.time - b.rang < WALK; }
 
-/** Everybody sitting the exam that nobody ended: rows of them on the floor of the hall, deaf to anything but running and shots. */
+/** Everybody sitting the exam that nobody ended: files of desks in the hall, deaf to anything but hurry and shots. */
 export function seatExam(w: World, seats: readonly (readonly [number, number])[], face: number): Zombie[] {
   const nav = w.nav as LayeredNav, out: Zombie[] = [];
   for (const [sx, sz] of seats) {
     const x = sx + (w.rand() - 0.5) * 0.25, z = sz + (w.rand() - 0.5) * 0.25;
     const sy = nav.surfaceY(x, z, 0.1);
     if (sy === null || w.rand() < 0.08) continue;
-    const q = w.spawnAt(w.rand() < 0.12 ? 'runner' : 'walker', x, sy, z, { dormant: true, act: 'sit', area: 'exam', yaw: face + (w.rand() - 0.5) * 0.3 });
+    const q = w.spawnAt(w.rand() < 0.12 ? 'runner' : 'walker', x, sy, z, { dormant: true, act: 'write', area: 'exam', yaw: face + (w.rand() - 0.5) * 0.3 });
     q.exam = true;
     out.push(q);
   }

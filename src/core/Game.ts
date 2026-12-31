@@ -757,7 +757,7 @@ export class Game {
       this.hud.update(dt, w, e.camera, this.input.yaw);
       this.sky.follow(film ? film.target : pp);
       this.setTime(film ? film.tod(w.timeOfDay) : w.timeOfDay);
-      this.sky.setEnvironment(w.env, dt);
+      this.sky.setEnvironment(film ? film.env(w.env) : w.env, dt);
       this.fx?.update(dt);
       this.sky.prepare(this.engine.camera);
       this.post.render(dt, me.alive ? THREE.MathUtils.clamp(1 - me.health / 40, 0, 1) : p !== me ? 0.35 : 1);

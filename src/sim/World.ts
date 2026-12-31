@@ -335,8 +335,11 @@ export class World {
     return s;
   }
 
-  /** Somebody who isn't fighting walks along points (straight lines, floor height followed). */
-  walkCivil(s: Survivor, path: V3[], speed = 1.5): void { s.route = path.map((p) => [...p] as V3); s.routeSpeed = speed; }
+  /** Somebody who isn't fighting walks along points (straight lines, floor height followed), or finds the way to one point. */
+  walkCivil(s: Survivor, path: V3[], speed = 1.5, find = false): void {
+    s.route = path.map((p) => [...p] as V3); s.routeSpeed = speed; s.routeField = find;
+    if (find && path.length) { const [x, y, z] = path[path.length - 1]; this.nav.request('class', [{ x, y, z }]); }
+  }
   private updateCivil(s: Survivor, dt: number): void {
     const p = s.route[0];
     let v = 0;
@@ -344,8 +347,15 @@ export class World {
       const dx = p[0] - s.pos.x, dz = p[2] - s.pos.z, d = Math.hypot(dx, dz), step = s.routeSpeed * dt;
       if (d <= step + 0.02) { s.route.shift(); }
       else {
-        s.pos.x += (dx / d) * step; s.pos.z += (dz / d) * step;
-        s.yaw = turnToward(s.yaw, Math.atan2(-dx, -dz), 7 * dt);
+        let ux = dx / d, uz = dz / d;
+        if (s.routeField && d > 2.5) {
+          _dir2.x = _dir2.z = 0;
+          (this.nav as LayeredNav).descend('class', s.pos.x, s.pos.z, _dir2, s.pos.y);
+          const l = Math.hypot(_dir2.x, _dir2.z);
+          if (l > 0.01) { ux = _dir2.x / l; uz = _dir2.z / l; }
+        }
+        s.pos.x += ux * step; s.pos.z += uz * step;
+        s.yaw = turnToward(s.yaw, Math.atan2(-ux, -uz), 7 * dt);
         v = s.routeSpeed;
       }
       const g = this.collision.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.6);
