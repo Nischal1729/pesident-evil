@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GeoBuffer } from './buildings';
-import type { Chunked, WorldKit } from './kit';
+import type { Chunked, DetailKey, WorldKit } from './kit';
 import { col } from './kit';
 import type { FacadeStyle, V2 } from './layout';
 import { FACADE_STYLES } from './surfaces/facade';
@@ -99,7 +99,7 @@ export class BayWall {
     q([[A, y0], [D, y0], [C, y0], [B, y0]], [0, -1, 0], [[0, 0], [0, dep], [w, dep], [w, 0]]);
   }
   /** Kit box centred on the wall coordinates (u, out). */
-  box(key: 'stone' | 'plaster' | 'metal' | 'dark' | 'glass' | 'concrete' | 'paint' | 'granite' | 'polished', u: number, out: number, y0: number, y1: number, w: number, dep: number, c: THREE.Color): void {
+  box(key: DetailKey, u: number, out: number, y0: number, y1: number, w: number, dep: number, c: THREE.Color): void {
     const p = this.at(u, out);
     this.ctx.kit.box(key, p[0], (y0 + y1) / 2, p[1], w, y1 - y0, dep, this.rot, c, 0.5);
   }

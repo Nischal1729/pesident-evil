@@ -17,9 +17,8 @@ export type FacadeStyle =
   | 'bblock' // B-Block: beige plaster, pilasters, near-square windows, pink-grey stone base
   | 'bblockTop' // B-Block top storeys: the same walls with taller windows
   | 'bblockTower' // B-Block crest tower: buff stone, tiny square windows
-  | 'fTower' // F-Block tower: terracotta render, deep windows paired with beige panels
-  | 'fWing' // F-Block wings: cream with continuous balcony bands
-  | 'fPodium' // F-Block podium: terracotta with small punched windows
+  | 'fTower' // F-Block (and G-Block): terracotta render, small dark sliders in recesses built by fblock.ts
+  | 'fWing' // F-Block wings: the same in cream
   | 'admin' // white plaster (gate / mural building, cabins)
   | 'oldCream' // generic old cream blocks (G-Block, HPC)
   | 'hostel' // cream/terracotta residential
@@ -319,6 +318,17 @@ export const BE_SHELL = {
 // Buildings
 // ---------------------------------------------------------------------------------------------
 const GJ_H = 26.4; // 6 floors x 4.4 m
+/**
+ * F-Block's outside (src/world/fblock.ts): plan corners anticlockwise from the north-west (NW, inside corner of the court,
+ * west end, south-west, south-east, NE), storeys, the length of the terracotta towers along the court faces, and the
+ * podium north of the north tower (the plan's north edge is the tower's; the podium stands 6 m in front of it).
+ */
+export const F_BLOCK = {
+  fh: 3.5, floors: 8, towerL: 15.4, towerS: 10.8,
+  outline: [[101.6, 9.5], [107.2, 55.5], [75.2, 69.8], [82.7, 84.5], [127.2, 60.9], [118.1, 7.1]] as V2[],
+  podium: [[117.1, 1.15], [100.38, 3.6], [102.95, 24.85], [103.45, 24.79], [101.6, 9.5], [118.1, 7.1]] as V2[],
+};
+
 export const BUILDINGS: BuildingDef[] = [
   // --- Golden Jubilee Block complex (GJBC) ---
   {
@@ -453,16 +463,11 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'admission_g', name: 'Admission Enquiry (ground floor)', style: 'admin', floors: 1, floorH: 3.5, top: 3.5, roof: { parapet: 0 }, shell: { skip: [1] }, poly: admissionPoly() },
   { id: 'gate_annex', name: 'Gate mural wing (outside)', style: 'admin', floors: 2, floorH: 4.1, roof: { parapet: 0.4 }, plain: [0], poly: [[184, -120.6], [200, -121.2], [200.1, -116.4], [184, -116.0]] },
   { id: 'gate_annex2', name: 'Gate annex strip', style: 'admin', floors: 1, floorH: 4, poly: [[200, -121.2], [213.7, -121.8], [213.9, -116.7], [200.1, -116.4]] },
-  // F-Block (Panini Block, OSM way 199315793): an L of beige open-corridor wings with terracotta blocks at the north end
-  // (the 10-storey tower with the PES roof sign, a 3-storey terracotta podium in front of it) and at the elbow (an
-  // 8-storey terracotta end block). Law terrace key frames 0050 / 1534 look straight at the tower rising behind the podium
-  // with the wing running south to the end block; the 2011 Wikimedia photo (reference/frames/fblock/) shows the same
-  // tower + wing + end block from the west.
-  { id: 'f_podium', name: 'F-Block (podium)', style: 'fPodium', floors: 3, floorH: 3.5, poly: [[101.6, 9.5], [118.1, 7.1], [119.9, 18.0], [104.0, 20.4]], sign: { text: 'F BLOCK', edge: 0, offset: 0.5, color: '#f4efe2' } },
-  { id: 'f_tower', name: 'F-Block (Panini) tower', style: 'fTower', floors: 10, floorH: 3.5, poly: [[104.0, 20.4], [119.9, 18.0], [122.5, 33.0], [107.3, 35.3]], roof: { tanks: 2 } },
-  { id: 'f_wing1', name: 'F-Block (east wing)', style: 'fWing', floors: 8, floorH: 3.5, poly: [[107.3, 35.3], [122.5, 33.0], [124.0, 42], [109.2, 44]], roof: { tanks: 2 } },
-  { id: 'f_end', name: 'F-Block (terracotta end block at the elbow)', style: 'fTower', floors: 8, floorH: 3.5, poly: [[109.2, 44], [124.0, 42], [127.2, 60.9], [111.3, 53.6]], roof: { tanks: 2 } },
-  { id: 'fblock', name: 'F-Block (south wing)', style: 'fWing', floors: 8, floorH: 3.5, poly: [[75.2, 69.8], [107.2, 55.5], [111.3, 53.6], [127.2, 60.9], [82.7, 84.5]], roof: { tanks: 3 } },
+  // F-Block (Panini Block, OSM way 199315793): an L round a paved court east of the Law terrace, eight storeys, with a
+  // three-storey podium in front of its north tower (2026 tour 15:11–15:37; the 2011 Wikimedia photo is out of date).
+  // Outside: src/world/fblock.ts (F_BLOCK below); these entries carry the collision and the sign.
+  { id: 'fblock', name: 'F-Block (Panini Block)', style: 'fTower', floors: 8, floorH: F_BLOCK.fh, custom: true, poly: F_BLOCK.outline },
+  { id: 'f_podium', name: 'F-Block (podium)', style: 'fTower', floors: 3, floorH: F_BLOCK.fh, custom: true, poly: F_BLOCK.podium, roof: { parapet: 0.6 } },
   {
     id: 'gblock', name: 'G-Block', style: 'oldCream', floors: 5, floorH: 3.5,
     poly: [[-67.2, 32.9], [-48.4, 31.7], [-47.4, 46.0], [-46.5, 60.8], [-65.3, 62.0]],
@@ -564,8 +569,6 @@ export const INTERIOR_ZONES: V2[][] = [
 export function admissionPoly(): V2[] {
   return [[156.2, -120.5], [158.2, -120.51], [170.2, -120.54], [184, -120.6], [184.1, -107.3], [156.2, -106.6]];
 }
-/** F-Block tower roof sign ("PES", facing north towards GJBC's east colonnade): centre on the tower's north edge. */
-export const F_BLOCK_SIGN = { x: 112.0, y: 37.6, z: 19.3, rot: 0.15, nx: -0.15, nz: -1 };
 /**
  * Octagonal skylight lantern over the MRD atrium void (tour 2026 4:40–5:00: pyramid glazing on a white frame). Built by
  * mrd.ts on the roof slab round the void (`base` = MRD_LV.roof); centre = the atrium void centre.
