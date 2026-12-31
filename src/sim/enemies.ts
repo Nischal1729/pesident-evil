@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Survivor, Zombie, ZombieType } from './actors';
+import { commute, crowdCover } from './campaign/timetable';
 import type { World } from './World';
 
 /** Base numbers per infected type; health and damage are scaled by the run's difficulty when one is spawned. */
@@ -49,13 +50,19 @@ export function updateDormant(w: World, z: Zombie, dt: number): boolean {
   z.senseT -= dt;
   if (z.senseT <= 0) {
     z.senseT = 0.3 + w.rand() * 0.25;
+    const cover = z.commute > 0 && crowdCover(w);
     for (const s of w.survivors) {
-      if (!s.alive || s.downed) continue;
+      if (!s.alive || s.downed || s.civil) continue;
       const dx = s.pos.x - z.pos.x, dz = s.pos.z - z.pos.z, d = Math.hypot(dx, dz);
       if (d > 26 || Math.abs(s.pos.y - z.pos.y) > 2.2) continue;
       // hearing: running feet carry further than walking ones; a torch in the face counts as being seen
       const sp = Math.hypot(s.vel.x, s.vel.z);
       let range = sp > 5 ? 10 : sp > 0.5 ? 4.2 : 2.2;
+      if (z.exam || cover) {
+        // busy with something else: only running, a torch in the face at arm's length, or being walked into
+        if (d < (sp > 5 ? 11 : 0.75) && w.collision.los(z.pos.x, z.pos.y + 1.2, z.pos.z, s.pos.x, s.pos.y + 1.2, s.pos.z)) { wake(w, z, 0.15 + w.rand() * 0.5); break; }
+        continue;
+      }
       const facing = d > 0.01 ? (-Math.sin(z.yaw) * dx - Math.cos(z.yaw) * dz) / d : 1;
       const night = Math.min(1, Math.max(0, w.timeOfDay * 1.4 - 0.4));
       const sight = z.type === 'screamer' ? 7 : (s.flashlight ? 17 : 15 - night * 6);
@@ -67,6 +74,7 @@ export function updateDormant(w: World, z: Zombie, dt: number): boolean {
     z.wakeT -= dt;
     if (z.wakeT <= 0) { z.dormant = false; z.wakeT = 0; a.act = 'none'; a.actP = -1; z.retargetT = 0; onWoken(w, z); return false; }
   }
+  if (z.commute > 0 && commute(w, z, dt)) return true;
   // idle life
   z.vel.x *= Math.max(0, 1 - dt * 4);
   z.vel.z *= Math.max(0, 1 - dt * 4);
@@ -90,6 +98,7 @@ export function updateDormant(w: World, z: Zombie, dt: number): boolean {
 /** Start waking (a short, varied delay so a room doesn't turn as one). */
 export function wake(w: World, z: Zombie, delay: number): void {
   if (!z.dormant || z.wakeT > 0) return;
+  z.commute = 0;
   z.wakeT = Math.max(0.05, delay + (z.anim.act === 'eat' || z.anim.act === 'sit' ? 0.5 : 0));
   if (w.rand() < 0.5) w.events.emit('zombieGroan', { id: z.id, position: z.pos, kind: 'near' });
 }

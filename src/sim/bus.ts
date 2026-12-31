@@ -15,6 +15,8 @@ export class Bus {
   moving = false;
   /** engine on (sound, lights, shaking) */
   running = false;
+  /** the driver waits */
+  hold = false;
   /** metres along the route */
   s = 0;
   x = BUS_ROUTE[0][0];
@@ -61,7 +63,7 @@ export class Bus {
     let near = false;
     for (const p of w.players) if (p.active && Math.hypot(p.pos.x - this.x, p.pos.z - this.z) < 11) near = true;
     const ahead = this.blocks.find((b) => b > this.s && b - this.s < BUS_HALF.l + 2.2);
-    const want = this.running && near && ahead === undefined ? this.topSpeed : 0;
+    const want = this.running && !this.hold && near && ahead === undefined ? this.topSpeed : 0;
     this.speed += Math.max(-dt * 3, Math.min(dt * 0.9, want - this.speed));
     this.moving = this.speed > 0.05;
     if (this.speed > 0.01) this.place(Math.min(this.length, this.s + this.speed * dt));

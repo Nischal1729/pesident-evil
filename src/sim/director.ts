@@ -167,7 +167,7 @@ export class Director {
       let d = Infinity;
       for (const p of w.players) if (p.alive) d = Math.min(d, Math.max(0, Math.max(a.x0 - p.pos.x, p.pos.x - a.x1, a.z0 - p.pos.z, p.pos.z - a.z1)));
       const have = this.filled.get(a.id) ?? 0;
-      const want = Math.round(a.n * (0.75 + w.heat * 0.12) * (0.6 + 0.4 * Math.min(4, w.players.length)));
+      const want = Math.round(a.n * (w.timetable?.weight(a.id) ?? 1) * (0.75 + w.heat * 0.12) * (0.6 + 0.4 * Math.min(4, w.players.length)));
       if (d > 48 || have >= want) continue;
       let alive = 0;
       for (const z of w.zombies) if (z.alive) alive++;
@@ -198,7 +198,7 @@ export class Director {
     const w = this.w;
     for (let i = w.zombies.length - 1; i >= 0; i--) {
       const z = w.zombies[i];
-      if (!z.alive || z.type === 'proctor') continue;
+      if (!z.alive || z.type === 'proctor' || z.exam) continue;
       let d = Infinity;
       for (const p of w.players) if (p.alive) d = Math.min(d, Math.hypot(p.pos.x - z.pos.x, p.pos.z - z.pos.z));
       if (d < (z.dormant ? 80 : 110) || this.seen(z.pos.x, z.pos.y, z.pos.z, 1.7)) continue;
