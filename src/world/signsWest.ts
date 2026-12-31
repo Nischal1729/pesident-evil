@@ -5,7 +5,7 @@ const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif';
 const KN = '"Noto Sans Kannada", "Kannada Sangam MN", "Tunga", "Nirmala UI", sans-serif';
 
 /** Signs of the west half of the campus (BE block, hostels, food court, courts). No real brands: the bank is generic. */
-export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches' | 'fblock' | 'boysHostel' | 'itBlock' | 'itArrow' | 'nbArrow' | 'nbx' | 'messBlock' | 'juice' | 'foodMural' | 'pieAd' | 'gateOut' | 'noEntry';
+export type WestSign = 'bank' | 'atm' | 'danger' | 'stores' | 'foodCourt' | 'hostel' | 'pie' | 'gblock' | 'arches' | 'fblock' | 'boysHostel' | 'itBlock' | 'itArrow' | 'nbArrow' | 'nbx' | 'messBlock' | 'juice' | 'foodMural' | 'jali' | 'pieAd' | 'gateOut' | 'noEntry';
 
 export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
   const fit = (g: CanvasRenderingContext2D, text: string, maxW: number, size: number, weight: string, family = SANS) => {
@@ -52,6 +52,10 @@ export function drawWestSigns(A: SignAtlas): Record<WestSign, UV> {
       const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2f9fc0'); gr.addColorStop(1, '#1f7fa8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.fillStyle = '#f2f4f4'; g.fillRect(w / 2 - 25, 14, 50, 66); g.strokeStyle = '#2b6f9c'; g.lineWidth = 4; g.beginPath(); g.arc(w / 2, 40, 15, 0, 7); g.stroke(); g.fillStyle = '#d7a52e'; g.beginPath(); g.arc(w / 2, 40, 7, 0, 7); g.fill();
       g.fillStyle = '#f6f7f5'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'PES BOYS HOSTEL', w * 0.9, 62, '800'); g.fillText('PES BOYS HOSTEL', w / 2, h * 0.72);
+    }),
+    jali: A.add(256, 384, (g, w, h) => { // perforated terracotta blocks, 20 cm, four holes each: 1.6 x 2.4 m
+      let q = 5; const r = () => (q = (q * 48271) % 2147483647) / 2147483647; g.fillStyle = '#5e2622'; g.fillRect(0, 0, w, h); const b = 32;
+      for (let y = 0; y < h; y += b) for (let x = 0; x < w; x += b) { const l = 0.88 + r() * 0.26; g.fillStyle = `rgb(${118 * l},${56 * l},${52 * l})`; g.fillRect(x + 1, y + 1, b - 2, b - 2); for (const u of [3.5, 18]) for (const v of [3.5, 18]) { g.fillStyle = '#2a1012'; g.fillRect(x + u, y + v, 10.5, 10.5); g.fillStyle = 'rgba(92,42,40,0.55)'; g.fillRect(x + u, y + v + 8, 10.5, 2.5); } }
     }),
     itBlock: plate(180, 54, '#1d1e22', '#f1f1ee', [['IT - BLOCK', 0.54, 0.6]]),
     itArrow: plate(120, 76, '#1d1e22', '#f1f1ee', [['IT-BLOCK', 0.32, 0.36], ['→', 0.7, 0.44]]),

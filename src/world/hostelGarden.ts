@@ -121,10 +121,10 @@ export function buildHostelGarden(ctx: ShellCtx, signs: SignUVs): void {
     const [a, b, c, d] = SOUTH.cream.mess, w = new BayWall(ctx, a, b, 'hCream', fac), H = 3.3; // a NW, b NE, c SE, d SW: the front faces north
     const f = new BayWall(ctx, b, a, 'hCream', fac), e = new BayWall(ctx, c, b, 'hCream', fac), g = new BayWall(ctx, a, d, 'hCream', fac); void w;
     e.plain(0, e.len, 0, H + 0.2); g.plain(0, g.len, 0, H + 0.2);
-    f.plain(0, 1.1, 0, H + 0.2); f.plain(2.7, f.len, 0, H + 0.2); f.plain(1.1, 2.7, 2.4, H + 0.2); // u from the east corner
+    f.plain(0, 1.1, 0, H + 0.2); f.field(2.7, f.len, 0, H + 0.2, [[3.55, 5.25]], [{ y0: 0.95, y1: 2.15 }]); f.strip(3.55, 5.25, { y0: 0.95, y1: 2.15 }, 0.16, null); f.plain(1.1, 2.7, 2.4, H + 0.2); // u from the east corner
     f.side(1.1, 0, -0.5, 0, 2.4, 1); f.side(2.7, 0, -0.5, 0, 2.4, -1); f.box('dark', 1.9, -0.5, 0, 2.4, 1.6, 0.06, K.dark); f.box('wood', 1.2, -0.05, 0, 2.4, 0.1, 0.14, K.wood); f.box('wood', 2.6, -0.05, 0, 2.4, 0.1, 0.14, K.wood); f.box('wood', 1.9, -0.05, 2.3, 2.4, 1.5, 0.14, K.wood);
     for (const u of [1.55, 2.25]) f.box('wood', u, -0.4, 0.05, 2.3, 0.66, 0.05, K.wood);
-    { const u = 4.4, y0 = 1.0, y1 = 2.3; f.box('glass', u, 0.02, y0, y1, 1.7, 0.05, K.glass); for (const k of [-0.88, -0.3, 0.3, 0.88]) f.box('paint', u + k, 0.05, y0, y1, 0.07, 0.07, K.frame); for (const y of [y0 - 0.04, 1.85, y1]) f.box('paint', u, 0.05, y, y + 0.07, 1.83, 0.07, K.frame); f.box('white', u, 0.2, y1 + 0.12, y1 + 0.2, 2.1, 0.45, K.white); }
+    { const u = 4.4; f.box('white', u, 0.05, 0.86, 0.94, 1.9, 0.12, K.white); f.box('white', u, 0.2, 2.3, 2.38, 2.1, 0.45, K.white); }
     const at = (u: number, o: number, y: number) => { const p = f.at(u, o); return [p[0], y, p[1]] as [number, number, number]; }, L = f.len;
     // stone slabs of the porch, slab with a sloping underside, tiles up to the wall behind
     kit.buf('granite', a[0], a[1]).flatPoly([f.at(-0.1, 0), f.at(L * 0.72, 0), f.at(L * 0.72, 2.1), f.at(-0.1, 2.1)], 0.075, K.stone, 0.5); box('dark', f.at(1.9, 0.75)[0], f.at(1.9, 0.75)[1], 0.08, 0.1, 1.4, 0.8, col('#232527'), f.rot);

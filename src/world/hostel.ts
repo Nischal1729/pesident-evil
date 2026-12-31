@@ -199,25 +199,25 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
 
   // ---------------------------------------------------------------- back: diagonal wall and the round stair tower with terracotta grilles
   {
-    const dg = wall(Bw, Ew), T = H.tower, r = H.towerR, top = 21.2, n = 28;
+    const dg = wall(Bw, Ew), T = H.tower, r = H.towerR, top = 21.2, n = 60;
     pairs(dg, 0, dg.len, 4.6, PAR, [3.0, dg.len - 3.2]); dg.plain(0, dg.len, 0, 4.6);
-    const at = (a: number, R = r): V2 => [T[0] + Math.sin(a) * R, T[1] - Math.cos(a) * R], a0 = Math.PI * 0.72, a1 = Math.PI * 1.73;
-    const g = kit.buf('white', T[0], T[1]), j = kit.buf('white', T[0], T[1]), d = kit.buf('dark', T[0], T[1]), mortar = K.brick.clone().lerp(K.white, 0.35);
-    for (let i = 0; i < n; i++) {
-      const p = at((i * 2 * Math.PI) / n), q = at(((i + 1) * 2 * Math.PI) / n), am = ((i + 0.5) * 2 * Math.PI) / n;
-      const back = am > a0 && am < a1; g.wallQuad(q, p, back ? 0 : H.top, top, K.white, 0.5);
-      if (!back) continue;
-      const P = at((i * 2 * Math.PI) / n, r + 0.03), Q = at(((i + 1) * 2 * Math.PI) / n, r + 0.03), mid = Math.abs(am - Math.PI * 1.18) < 0.12, step = am > Math.PI * 1.32;
-      for (let f = 0; f < 6; f++) { // jali bands; on the flight side they climb with the stair
-        const lift = (a: number) => (step ? Math.max(0, (a - Math.PI * 1.32) / (Math.PI * 0.4)) * 1.5 - 0.2 : 0), ya = 1.0 + f * FH + lift((i * 2 * Math.PI) / n), yb = 1.0 + f * FH + lift(((i + 1) * 2 * Math.PI) / n);
-        if (Math.max(ya, yb) + 1.75 > top - 0.8) continue;
-        const nn: [number, number, number] = [Math.sin(am), 0, -Math.cos(am)], ring = (a: V2, b: V2, h0: number, h1: number, c: THREE.Color, g: typeof j) => quad3(g, [[a[0], ya + h0, a[1]], [b[0], yb + h0, b[1]], [b[0], yb + h1, b[1]], [a[0], ya + h1, a[1]]], nn, c);
-        ring(P, Q, 0, 1.75, mid ? K.dark : K.brick.clone().multiplyScalar(0.94 + ((i * 7 + f * 3) % 5) * 0.03), mid ? d : j);
-        const p1 = at((i * 2 * Math.PI) / n, r + 0.04), q1 = at(((i + 1) * 2 * Math.PI) / n, r + 0.04);
-        if (mid) { for (let k = 0; k < 8; k++) ring(at((i * 2 * Math.PI) / n, r + 0.1), at(((i + 1) * 2 * Math.PI) / n, r + 0.1), 0.06 + k * 0.215, 0.17 + k * 0.215, K.pipe, kit.buf('metal', T[0], T[1])); continue; }
-        for (let k = 1; k < 9; k++) ring(p1, q1, (1.75 * k) / 9 - 0.008, (1.75 * k) / 9 + 0.008, mortar, j);
-        for (let k = 0; k < 4; k++) { const t = (k + 0.5) / 4, e = 0.008 / Math.hypot(q1[0] - p1[0], q1[1] - p1[1]), m = (u: number): V2 => [p1[0] + (q1[0] - p1[0]) * u, p1[1] + (q1[1] - p1[1]) * u], a = m(t - e), b = m(t + e), y = ya + (yb - ya) * t; quad3(j, [[a[0], y, a[1]], [b[0], y, b[1]], [b[0], y + 1.75, b[1]], [a[0], y + 1.75, a[1]]], nn, mortar); }
-      }
+const at = (a: number, R = r): V2 => [T[0] + Math.sin(a) * R, T[1] - Math.cos(a) * R], a0 = Math.PI * 0.72, a1 = Math.PI * 1.73, st = (2 * Math.PI) / n, mid = Math.PI * 1.18;
+    const g = kit.buf('white', T[0], T[1]), jb = kit.signMatte, gl = kit.buf('glass', T[0], T[1]);
+    for (let i = 0; i < n; i++) { const p = at(mid + i * st), q = at(mid + (i + 1) * st), am = (mid + (i + 0.5) * st) % (2 * Math.PI); g.wallQuad(q, p, am > a0 && am < a1 ? 0 : H.top, top, K.white, 0.5); }
+    // piece k counts to the right of the window's middle as one looks at the tower; perforated blocks come from an atlas patch of 1.6 x 2.4 m
+    const ang = (k: number) => mid - k * st, nrm = (k: number): [number, number, number] => { const a = ang(k + 0.5); return [Math.sin(a), 0, -Math.cos(a)]; };
+    const jali = (k: number, y0: number, y1: number, B: number) => {
+      if (y1 - y0 < 0.25 || y1 > top - 0.35) return; const L = at(ang(k), r + 0.025), R = at(ang(k + 1), r + 0.025), m = nrm(k), U = signs.west.jali, cu = (U[2] - U[0]) / 1.6, cv = (U[3] - U[1]) / 2.4, ua = U[0] + (((k % 2) + 2) % 2) * 0.6 * cu, off = (((y0 - B) % 0.2) + 0.2) % 0.2, va = U[1] + off * cv;
+      const v = (p: V2, y: number, u: number, w: number) => jb.vert(p[0], y, p[1], m[0], 0, m[2], u, w); jb.quad(v(L, y0, ua, va), v(R, y0, ua + 0.6 * cu, va), v(R, y1, ua + 0.6 * cu, va + (y1 - y0) * cv), v(L, y1, ua, va + (y1 - y0) * cv));
+    };
+    const lip = (k: number, y: number, c = K.frame) => { const p = at(ang(k + 0.5), r + 0.03); kit.box('white', p[0], y, p[1], r * st + 0.02, 0.05, 0.1, -ang(k + 0.5) + Math.PI, c, 0.5); };
+    for (let f = 0; f < 6; f++) { // the stair comes round once a storey: a level bay with the window at the landing, the next flight going down to the right of it, the last one coming down from the left
+      const B = 1.0 + f * FH, t = B + 2.05; if (t > top - 0.35) break;
+      for (const k of [-4, -3, -2, 1, 2, 3]) jali(k, B, t, B); for (let k = -4; k < 4; k++) lip(k, t + 0.025);
+      for (const k of [-1, 0]) { const L = at(ang(k), r + 0.012), R = at(ang(k + 1), r + 0.012); quad3(gl, [[L[0], B, L[1]], [R[0], B, R[1]], [R[0], t, R[1]], [L[0], t, L[1]]], nrm(k), K.glass); }
+      { const m = kit.buf('metal', T[0], T[1]), q = (k: number, y: number): [number, number, number] => { const p = at(ang(k), r + 0.03); return [p[0], y, p[1]]; }; for (const y of [B, B + 1.0, t]) for (const k of [-1, 0]) m.beam(q(k, y), q(k + 1, y), 0.05, 0.05, K.dark); for (const k of [-1, 1]) m.beam(q(k, B), q(k, t), 0.05, 0.05, K.dark); }
+      for (let i = 0; i < 9; i++) { const y1 = t - 0.17 * i; jali(5 + i, Math.max(0.35, B - (i < 4 ? 0 : i < 7 ? 0.7 : 1.3)), y1, B); lip(5 + i, y1 + 0.025); }
+      for (let i = 0; i < 11; i++) { const y1 = t + 0.17 * i; jali(-6 - i, B + (i < 4 ? 1.3 : i < 8 ? 1.9 : 2.5), y1, B); if (y1 < top - 0.35) lip(-6 - i, y1 + 0.025); }
     }
     roofPiece(ctx, Array.from({ length: n }, (_, i) => at((i * 2 * Math.PI) / n)), top - 0.5, SEED + 4);
     box('white', [T[0] + 1.2, T[1] - 0.6], top - 0.5, top + 1.9, 4.6, 3.4, -0.7, K.white); box('metal', [T[0] - 3.4, T[1] - 4.2], top + 0.2, top + 0.3, 2.6, 2.2, 0, K.pipe); g.cylinder(T[0] - 3.4, H.top, T[1] - 4.2, 0.95, 2.6, 14, K.frame);
