@@ -46,9 +46,13 @@ export class StoryView {
     const cv = document.createElement('canvas');
     cv.width = cv.height = 64;
     const g = cv.getContext('2d')!;
-    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,240,200,0.55)'); gr.addColorStop(1, 'rgba(255,230,170,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    // a four-pointed spark
+    for (const [w, h, k] of [[32, 32, 0.28], [32, 3.2, 0.9], [3.2, 32, 0.9], [7, 7, 0.9]]) {
+      g.save(); g.translate(32, 32); g.scale(w / 32, h / 32);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 32);
+      gr.addColorStop(0, `rgba(255,246,222,${k})`); gr.addColorStop(0.35, `rgba(255,236,190,${k * 0.32})`); gr.addColorStop(1, 'rgba(255,230,170,0)');
+      g.fillStyle = gr; g.fillRect(-32, -32, 64, 64); g.restore();
+    }
     this.glintMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     this.glints = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.glintMat, 64);
     this.glints.frustumCulled = false;
@@ -119,7 +123,7 @@ export class StoryView {
       }
       if (t.glow && t.state === 'ready' && d < GLINT && n < 64) {
         const pulse = Math.pow(Math.max(0, Math.sin(this.t * 2.1 + id.length * 1.7 + t.pos[0])), 3);
-        const k = (0.1 + 0.34 * pulse) * Math.min(1, (GLINT - d) / 6);
+        const k = (0.1 + 0.34 * pulse) * Math.min(1, (GLINT - d) / 6) * Math.min(1, 0.12 + d / 9); // a spark, never a ball of light in the face
         ps.set(t.pos[0], t.pos[1] + (t.prop ? 0.35 : 0.95), t.pos[2]);
         sc.setScalar(k);
         m4.compose(ps, q, sc);

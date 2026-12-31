@@ -6,6 +6,17 @@ export { BUS_ROUTE };
 const PATH = [...BUS_ROUTE, ...BUS_AWAY];
 export const BUS_HALF = { l: 5.2, w: 1.3 };
 
+/** Does the line from a to b go through the bus (its own axes: forward, sideways)? */
+function crosses(af: number, as: number, bf: number, bs: number): boolean {
+  let t0 = 0, t1 = 1;
+  for (const [a, d, h] of [[af, bf - af, BUS_HALF.l - 0.3], [as, bs - as, BUS_HALF.w - 0.3]]) {
+    if (Math.abs(d) < 1e-6) { if (Math.abs(a) > h) return false; continue; }
+    const u = (-h - a) / d, v = (h - a) / d;
+    t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
+  }
+  return t0 < t1;
+}
+
 /**
  * The last bus: a slow, solid thing on a fixed route that only rolls while someone is near it and nothing blocks the
  * road. Infected in front of it are run over; people are pushed aside.
@@ -106,7 +117,8 @@ export class Bus {
     let best = Infinity, df = 0, ds = 0;
     for (const e of [-1, 1]) {
       const cf = onSide ? e * L : Math.sign(pf) * L, cs = onSide ? Math.sign(ps) * W : e * W;
-      const cost = Math.hypot(cf - pf, cs - ps) + Math.hypot(tf - cf, ts - cs) + (onSide ? 0 : this.sideBlocked(e, r));
+      // a corner from which the way on leads through the bus is only the start of a longer way round
+      const cost = Math.hypot(cf - pf, cs - ps) + Math.hypot(tf - cf, ts - cs) + (crosses(cf, cs, tf, ts) ? 2 * W + L : 0) + (onSide ? 0 : this.sideBlocked(e, r));
       if (cost < best) { best = cost; df = onSide ? e : 0; ds = onSide ? 0 : e; }
     }
     // keep clear of the paint while walking along it
