@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, SOUTH_WALL, WALLS, YARD_LAMPS, BACK_WALL_N,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, SOUTH_WALL, WALLS, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
@@ -254,7 +254,7 @@ export class CampusBuilder {
         let bare = false;
         const flush = () => { if (run.length > 1) this.kerbStrip(run, bare ? 'concrete' : 'kerb'); run = []; };
         for (const s of samples) {
-          if (inOther(s.p[0], s.p[1], ri)) { flush(); continue; }
+          if (inOther(s.p[0], s.p[1], ri) || KERB_GAPS.some((g) => pointInPoly(s.p[0], s.p[1], g))) { flush(); continue; }
           const b = !!r.plainKerb && pointInPoly(s.p[0], s.p[1], r.plainKerb);
           if (b !== bare) { const last = run[run.length - 1]; flush(); bare = b; if (last) run.push(last); }
           run.push(s.p);

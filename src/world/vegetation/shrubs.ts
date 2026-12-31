@@ -94,6 +94,32 @@ export function frondShrubGeometry(): THREE.BufferGeometry {
   return g.geometry(0.8);
 }
 
+/** Heliconia / ginger clump: four leaning stems with long pointed leaves, height ≈ 1 m, radius ≈ 0.3 m. Solid leaves, no atlas. */
+export function heliconiaGeometry(): THREE.BufferGeometry {
+  const g = new G(), r = rng(929);
+  const leaf = (base: THREE.Vector3, az: number, elev: number, L: number, W: number, ph: number) => {
+    const dir = new THREE.Vector3(Math.cos(az), 0, Math.sin(az)), side = new THREE.Vector3(-dir.z, 0, dir.x);
+    const at = (t: number) => base.clone().addScaledVector(dir, L * Math.sin(elev) * t).addScaledVector(UP, L * (Math.cos(elev) * t - 0.42 * t * t));
+    let prev = -1;
+    for (const [t, w] of [[0.05, 0.12], [0.5, 1], [1, 0.02]]) {
+      const p = at(t), c = 0.62 + 0.5 * t, n = dir.clone().multiplyScalar(-0.35).addScaledVector(UP, 0.85).normalize();
+      const a = g.v(p.clone().addScaledVector(side, (-w * W) / 2), n, 0, t, c * 0.85, t, ph);
+      g.v(p.clone().addScaledVector(side, (w * W) / 2), n, 1, t, c, t, ph);
+      if (prev >= 0) g.quad(prev, prev + 1, a + 1, a);
+      prev = a;
+    }
+  };
+  for (let i = 0; i < 4; i++) {
+    const az = (i / 4) * 6.28 + r(), R = 0.06 + r() * 0.14, H = 0.62 + r() * 0.3, lean = 0.05 + r() * 0.12, ph = r();
+    const foot = new THREE.Vector3(Math.cos(az) * R, 0, Math.sin(az) * R), top = foot.clone().add(new THREE.Vector3(Math.cos(az) * lean, H, Math.sin(az) * lean));
+    const sd = new THREE.Vector3(-Math.sin(az), 0, Math.cos(az)).multiplyScalar(0.011), n = new THREE.Vector3(Math.cos(az), 0.3, Math.sin(az)).normalize();
+    const a = g.v(foot.clone().sub(sd), n, 0, 0, 0.45, 0, ph); g.v(foot.clone().add(sd), n, 1, 0, 0.45, 0, ph); g.v(top.clone().add(sd), n, 1, 1, 0.8, 0.4, ph); g.v(top.clone().sub(sd), n, 0, 1, 0.8, 0.4, ph);
+    g.quad(a, a + 1, a + 2, a + 3);
+    for (let k = 0; k < 5; k++) { const f = 0.4 + (0.6 * k) / 4; leaf(foot.clone().lerp(top, f), az + k * 2.6 + r() * 0.8, k === 4 ? 0.3 : 0.6 + r() * 0.5, 0.42 + r() * 0.2, 0.07 + r() * 0.03, ph); }
+  }
+  return g.geometry(1);
+}
+
 /** Rounded leafy shrub: overlapping cluster cards on a dome, unit radius ≈ 0.5 m, height ≈ 0.7 m. */
 export function leafyShrubGeometry(): THREE.BufferGeometry {
   const g = new G();
@@ -127,9 +153,15 @@ export function hedgeCardGeometry(): THREE.BufferGeometry {
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 
 /** Shared alpha-tested foliage material (leaf atlas, wind, translucency). */
-export function foliageMaterial(key: 'grass' | 'shrub' | 'hedge'): THREE.MeshStandardMaterial {
+export function foliageMaterial(key: 'grass' | 'shrub' | 'hedge' | 'broad'): THREE.MeshStandardMaterial {
   let m = mats.get(key);
   if (m) return m;
+  if (key === 'broad') { // solid leaves (heliconia): colour from the instance
+    m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, vertexColors: true, roughness: 0.5, metalness: 0 });
+    patchVegetation(m, { wind: true, leaf: true, trans: 0.4 });
+    mats.set(key, m);
+    return m;
+  }
   const tex = foliageTextures();
   m = new THREE.MeshStandardMaterial({ map: tex.leaves, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, roughness: key === 'grass' ? 0.88 : 0.66, metalness: 0, normalMap: key !== 'grass' && getMaterialDetail() > 0 ? tex.leavesN : null });
   patchVegetation(m, { wind: true, leaf: true, trans: key === 'grass' ? 0.35 : 0.25 });

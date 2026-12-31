@@ -146,6 +146,22 @@ export const GJB_EAST = {
 /** Depth of the open gallery on top of the Quad colonnades (the upper floors stand back this far from the column line). */
 export const GJB_GALLERY = 1.8;
 
+/** Dropped kerbs: no kerb stones inside these. (The parking mouth of the library block.) */
+export const KERB_GAPS: V2[][] = [[[-9, -112], [1.4, -113], [1.4, -103], [-9, -103]]];
+
+/**
+ * The tall library block (gjb/library.ts): outline from the back road's corner along PES University Rd; sill of the first
+ * window row, storey and window height, parapet of the open storey, underside of the top, roof; the parking mouth on the
+ * road face (metres from the plaza end, height, depth); glass roof [x0, z0, x1, z1]; roof houses [x, z, sx, sz, h].
+ */
+export const GJB_LIB = {
+  outline: [[-60, -99], [20, -106.6], [20, -95], [13, -95], [13, -50], [-43, -50], [-43, -17], [-56.5, -17]] as V2[],
+  row1: 9.6, storey: 3.8, win: 1.26, parapet: 35.0, band: 37.9, roof: 45.8, setback: 2.4,
+  mouth: { s0: 20.6, s1: 27, h: 2.9, d: 8 },
+  skylight: [-26, -85, 5, -64] as [number, number, number, number],
+  houses: [[-51, -88, 8, 5, 3.2], [-50, -66, 8, 5, 3.2], [2, -99, 8, 9, 3.4], [6, -57, 8, 7, 3.4]] as [number, number, number, number, number][],
+};
+
 const FS = driveFootpathZ; // south edge of the drive-through footpath
 const E = gjbcEastX;
 const L1 = GJB_L1;
@@ -464,20 +480,12 @@ export const SOUTH = {
 };
 export const BUILDINGS: BuildingDef[] = [
   // --- Golden Jubilee Block complex (GJBC) ---
-  {
-    id: 'gjb_library', name: 'GJBC Central Library', style: 'library', floors: 10, floorH: 4.2,
-    poly: [[-60, -99], [-8, -105.3], [-8, -50], [-57.9, -50]],
-    roof: { tanks: 2 },
-  },
-  {
-    id: 'gjb_north_w', name: 'GJBC North Wing', style: 'gjbc', floors: 6, floorH: 4.4,
-    poly: [[-8, -102.3], [9, -105], [20, -106.6], [20, -95], [-8, -95]],
-    roof: { tanks: 2 },
-  },
-  { id: 'gjb_north_w_arc', name: 'GJBC North Arcade', style: 'gjbc', floors: 6, floorH: 4.4, base: 9, top: GJ_H, soffit: 'wood', poly: [[-8, -105.3], [9, -108], [20, -109.6], [20, -106.6], [9, -105], [-8, -102.3]] },
+  // the tall white library block, from the back road to the plaza's west end: outside and collision in gjb/library.ts
+  { id: 'gjb_library', name: 'GJBC Central Library', style: 'library', floors: 12, floorH: GJB_LIB.storey, top: GJB_LIB.roof, custom: true, collide: false, roof: { parapet: 0 }, poly: GJB_LIB.outline },
+  // the lower wing between it and the Quad
   {
     id: 'gjb_west', name: 'GJBC West Wing', style: 'gjbcQuad', floors: 6, floorH: 4.4,
-    poly: [[-8, -95], [16, -95], [16, -24], [-8, -24]],
+    poly: [[13, -95], [16, -95], [16, -24], [-8, -24], [-8, -50], [13, -50]],
   },
   // the upper floors over the Quad colonnades stand back GJB_GALLERY m behind the column line: the colonnade carries an
   // open gallery with a dark railing on top (gjbc.ts quad(); tour frames key_1150, uxqjCJBCP_g 11:33)
@@ -847,6 +855,8 @@ export const AREAS: AreaDef[] = [
   { id: 'oat_lawn', kind: 'concrete', poly: [[4.0, -120.5], [3.7, -149.7], [12.5, -150.2], [21.4, -146.4], [27.6, -138.6], [31.5, -123.6], [10.4, -121.3]] },
   // planted corner between the BE block's north part and the west road (its middle and south wing stand further out)
   { id: 'bblock_lawn', kind: 'lawn', poly: [[-61.8, -171.5], [-60.4, -190], [-51.4, -199.2], [-48.9, -196.6], [-47.2, -168.6], [-59, -167.8]] },
+  // the footway in front of the library's road face: long grey and beige slabs (2025 walk 19:35)
+  { id: 'gjb_road_walk', kind: 'greypaver', poly: [[-60.2, -100.5], [-40, -102.6], [0.4, -106.9], [11.4, -108.3], [20, -109.7], [20, -106.6], [-60, -99]] },
   // the back road's verges: old concrete between the road and the walls
   { id: 'back_verge_n', kind: 'concrete', poly: [[-84.6, -110.2], [-84.6, -105.6], [-92, -105.5], [-103, -106.2], [-120, -107.6], [-135, -108.5], [-181.4, -111], [-181.4, -112.5], [-135, -110.3], [-120, -109.6], [-103, -108.6], [-97, -108.1], [-88.5, -107.8], [-88.5, -110.1]] },
   { id: 'back_verge_s', kind: 'concrete', poly: [[-181.4, -103.8], [-155, -102.4], [-135, -101.3], [-120, -100.4], [-103, -99], [-92, -98.3], [-75.8, -99.5], [-75.8, -95.6], [-84, -96.5], [-100, -98.5], [-120, -99.7], [-135, -100.5], [-150, -101.1], [-172, -101.3], [-181.4, -101.3]] },
