@@ -59,17 +59,17 @@ export function buildPieRCube(ctx: ShellCtx, signs: SignUVs): void {
     const n = Math.round(y / 0.152), du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv), t: V2 = [du / L, dv / L], s: V2 = [-t[1], t[0]], run = L / n, q = (d: number, o: number): V2 => [a[0] + t[0] * d + s[0] * o, a[1] + t[1] * d + s[1] * o];
     for (let k = 1; k < n; k++) { const h = y * (1 - k / n), c = q(run * (k - 0.5), 0), along = Math.abs(t[0]) > 0.5; box('granite', c[0], c[1], 0, h - 0.035, along ? run : w, along ? w : run, C.riser); box('granite', c[0], c[1], h - 0.035, h, along ? run + 0.03 : w, along ? w : run + 0.03, C.pale); }
     K.addRamp(poly([q(0, -w / 2), q(0, w / 2), q(L, w / 2), q(L, -w / 2)]), P(b[0], b[1]), P(a[0], a[1]), 0, y, 'concrete', 'stair');
-    if (a !== PIE.flights[0][0]) for (const o of [-1, 1]) for (let k = 0; k < 4; k++) { const d0 = (L * k) / 4, h = y * (1 - k / 4) + 0.16; const c = q(d0 + L / 8, o * (w / 2 + 0.1)), along = Math.abs(t[0]) > 0.5; if (o > 0 && a[1] > 9 && k < 2) continue; box('plaster', c[0], c[1], 0, h - 0.05, along ? L / 4 : 0.2, along ? 0.2 : L / 4, C.renderDark); box('granite', c[0], c[1], h - 0.05, h, along ? L / 4 : 0.26, along ? 0.26 : L / 4, C.cope); K.addSegment(P(...q(d0, o * (w / 2 + 0.1))), P(...q(d0 + L / 4, o * (w / 2 + 0.1))), 0.2, h, 'concrete', 'planter'); }
+    if (a !== PIE.flights[0][0]) for (const o of [-1, 1]) for (let k = 0; k < 4; k++) { const d0 = (L * k) / 4, h = y * (1 - k / 4) + 0.52; const c = q(d0 + L / 8, o * (w / 2 + 0.1)), along = Math.abs(t[0]) > 0.5; if (o > 0 && (a[1] > 9 ? k < 2 : k === 1)) continue; /* there the parapet's end is the side of the stair */ box('plaster', c[0], c[1], 0, h - 0.05, along ? L / 4 : 0.2, along ? 0.2 : L / 4, C.renderDark); box('granite', c[0], c[1], h - 0.05, h, along ? L / 4 : 0.26, along ? 0.26 : L / 4, C.cope); K.addSegment(P(...q(d0, o * (w / 2 + 0.1))), P(...q(d0 + L / 4, o * (w / 2 + 0.1))), 0.2, h, 'concrete', 'parapet'); }
   }
 
   // ---- parapets of the west side and round the deck, brown granite under pale stones
   const top = 1.91, dt = 1.89;
-  wall([-6.11, -2.66], [-5.97, 5.22], Y.base, top, 0.46, C.brown); wall([-6.5, -4.52], [-6.26, -9.3], Y.base, top, 0.46, C.brown);
+  wall([-6.11, -2.66], [-5.97, 5.25], Y.base, top, 0.46, C.brown, { tag: 'parapet' }); wall([-6.5, -4.52], [-6.26, -9.3], Y.base, top, 0.46, C.brown);
   wall([-4.87, 7.08], [-5.12, 12.66], Y.base, dt, 0.46, C.brownDark, { end: 0 }); wall([-5.35, 12.66], [2.05, 12.66], Y.base, dt, 0.46, C.brown);
   for (const [u, v, w, y] of [[-5.88, -2.4, 0.34, 0.42], [-4.87, 7.05, 0.2, 0.3], [-5.74, 4.6, 0.3, 0.3]]) box('paint', u, v + (v > 7 ? -0.2 : 0), Y.s + 0.12, Y.s + 0.12 + y, v > 7 ? w : 0.02, v > 7 ? 0.02 : w, C.white); // scraps of torn paper
   // loose stones and weeds along the foot of the wall
   for (const [u, v, w, h, d] of [[-5.45, 0.95, 0.42, 0.13, 0.2], [-5.35, 1.25, 0.24, 0.1, 0.16], [-5.5, 3.3, 0.4, 0.14, 0.2], [-5.1, 4.5, 0.46, 0.2, 0.22], [-5.12, 4.51, 0.4, 0.4, 0.2]]) box('concrete', u, v, v > 3.7 ? Y.sunk : Y.main, (v > 3.7 ? Y.sunk : Y.main) + h, w, d, C.block, u * 3);
-  const tuft = tuftSet(kit, false), weed = (u: number, v: number, y: number, s: number, c = new THREE.Color(0.8, 1, 0.6)) => { const p = P(u, v); kit.addInst(tuft, new THREE.Vector3(p[0], y, p[1]), u * 7 + v, new THREE.Vector3(s, s * 1.1, s), c); };
+  const tuft = tuftSet(kit, false), weed = (u: number, v: number, y: number, s: number, c = new THREE.Color(0.5, 0.6, 0.34)) => { const p = P(u, v); kit.addInst(tuft, new THREE.Vector3(p[0], y, p[1]), u * 7 + v, new THREE.Vector3(s, s * 1.1, s), c); };
   weed(-5.55, 0.25, Y.main, 0.45); weed(-5.6, 0.45, Y.main, 0.35); weed(-3.3, 3.8, Y.sunk, 0.4); weed(-5.5, 2.6, Y.main, 0.3); weed(-5.65, -2.3, Y.s, 0.3);
 
   // ---- deck: long bench on slab legs before a closed table, a block bench on either side
@@ -110,10 +110,10 @@ export function buildPieRCube(ctx: ShellCtx, signs: SignUVs): void {
       for (let i = 0; i < rib; i++) f.push([s0 + d * i, 0], [s0 + d * (i + 0.58), 0], [s0 + d * (i + 0.68), 0.035], [s0 + d * (i + 0.9), 0.035]); f.push([s0 + w, 0]);
       for (let i = 1; i < f.length; i++) for (const sg of [1, -1]) { const [p, q] = [f[i - 1], f[i]], tl = Math.hypot(q[0] - p[0], q[1] - p[1]), al = -(q[1] - p[1]) / tl, on = (q[0] - p[0]) / tl, e = P((n[0] * on + t[0] * al) * sg, (n[1] * on + t[1] * al) * sg); quad3(g, [X(p[0], p[1], y0), X(q[0], q[1], y0), X(q[0], q[1], h), X(p[0], p[1], h)], [e[0] - O[0], 0, e[1] - O[1]], c); }
     }
-    for (const y of [y0 + 0.5, y1 - 0.55]) m.beam(X(0, 0.07, y), X(L, 0.07, y), 0.05, 0.05, C.tube); for (let s = 0.05; s < L; s += 2.6) m.beam(X(s, 0.1, y0 - 0.1), X(s, 0.1, y1 - 0.1), 0.05, 0.05, C.tube);
+    for (const y of [y0 + 0.5, y1 - 0.55]) m.beam(X(0, 0.09, y), X(L, 0.09, y), 0.05, 0.05, C.tube); for (let s = 0.05; s < L; s += 2.6) m.beam(X(s, 0.13, y0 - 0.1), X(s, 0.13, y1 - 0.1), 0.05, 0.05, C.tube);
     K.addSegment(P(a[0], a[1]), P(b[0], b[1]), 0.12, y1, 'metal', 'wall');
   };
-  sheets([4.85, 12.15], [15.35, 12.15], 1.15, 4.35, -1, C.sheetN, C.sheetNDark); sheets([15.32, 12.15], [15.32, -5.7], 1.6, 4.4, -1); sheets([14.0, -5.68], [15.3, -5.68], 1.6, 4.5, 1);
+  sheets([4.85, 12.3], [15.42, 12.3], 1.02, 4.35, -1, C.sheetN, C.sheetNDark); sheets([15.32, 12.28], [15.32, -5.7], 1.6, 4.4, -1); sheets([14.0, -5.68], [15.3, -5.68], 1.6, 4.5, 1);
   sheets([1.5, 16.2], [4.7, 16.2], 0.05, 4.5, -1, C.sheetN, C.sheetNDark); sheets([6.4, 16.2], [11.6, 16.2], 0.05, 4.4, -1, C.sheetN, C.sheetNDark); // the builders' fence behind the mango, one sheet missing
 
   // ---- south side: white-stoned planter before the store's poster wall, the mango's corner, the long bed of dry grass
@@ -171,8 +171,10 @@ export function buildPieRCube(ctx: ShellCtx, signs: SignUVs): void {
 
   // ---- trees: the wide crown on the upper floor, the royal palm, the mangoes behind the deck and in the lane's wall
   const tree = (sp: Parameters<typeof kit.addTree>[0], u: number, v: number, s: number) => { const p = P(u, v); kit.addTree(sp, p[0], p[1], s); };
-  tree('gulmohar', 5.94, -1.0, 0.62); tree('royalpalm', 0.72, 6.85, 0.6); tree('rain', -1.7, 14.4, 0.66); tree('rain', 1.45, -10.95, 0.52); tree('neem', -7.05, 3.4, 0.58); tree('copperpod', 7.6, 14.1, 0.95); tree('champa', 9.4, 11.3, 0.8);
+  tree('rain', 5.94, -1.0, 0.5); tree('royalpalm', 0.72, 6.85, 0.6); tree('rain', -1.7, 14.4, 0.66); tree('rain', 1.45, -10.95, 0.52); tree('neem', -7.05, 3.4, 0.58); tree('copperpod', 7.6, 14.1, 0.95); tree('champa', 9.4, 11.3, 0.8);
   flat('dark', [[-5.2, 12.95], [1.9, 12.95], [1.9, 15.95], [-5.2, 15.95]], Y.base + 0.02, C.soil);
+  for (let k = 0; k < 15; k++) { const u = -5.0 + H(k + 300) * 6.6, v = 13.0 + H(k + 330) * 2.7; if (Math.hypot(u + 1.7, v - 14.4) > 0.7 && (u < -1.2 || u > 1 || v > 14)) weed(u, v, Y.base + 0.02, 0.28 + H(k + 360) * 0.4, k % 3 ? new THREE.Color(0.46, 0.55, 0.3) : new THREE.Color(0.8, 0.62, 0.36)); } // weeds and dry tufts on the bare soil
+  { const lf = ['#8a6a3c', '#a5803f', '#6d4f30', '#94703a']; for (let k = 0; k < 260; k++) { const u = -5.1 + H(k + 400) * 6.9, v = 13.0 + H(k + 560) * 2.85, a = H(k + 720) * 6.28, s = 0.02 + H(k + 880) * 0.018, p = P(u, v), y = Y.base + 0.032 + H(k) * 0.012, c = Math.cos(a) * s, d = Math.sin(a) * s; kit.buf('dark', p[0], p[1]).flatPoly([[p[0] - c * 2.6, p[1] - d * 2.6], [p[0] + d * 0.7, p[1] - c * 0.7], [p[0] + c * 2.6, p[1] + d * 2.6], [p[0] - d * 0.7, p[1] + c * 0.7]], y, col(lf[k % 4]), 1); } } // fallen mango leaves
   for (let k = 0; k < 16; k++) box('concrete', -0.9 + (k % 4) * 0.42 + (k >> 3) * 0.1, 13.5 + ((k >> 2) % 2) * 0.24, Y.base + 0.02 + (k >> 3) * 0.2, Y.base + 0.21 + (k >> 3) * 0.2, 0.39, 0.2, C.block, H(k) * 0.12); // concrete blocks left by the builders
   for (const [x, z, s, b] of [[-8.6, 24.0, 0.8, 1.15], [8.6, 22.0, 0.75, 0], [15.8, 24.0, 0.7, 0]]) { kit.addTree(b ? 'rain' : x < 10 ? 'ficus' : 'neem', x, z, s); if (b) { const q: V2[] = [[x - b, z - b], [x + b, z - b], [x + b, z + b], [x - b, z + b]]; q.forEach((e, i) => kit.segBox('granite', e, q[(i + 1) % 4], 0, 0.2, 0.18, C.brown, 0, 0.09, 0.5)); kit.box('dark', x, 0.09, z, b * 2, 0.14, b * 2, 0, C.soil, 0.5); } }
 }
