@@ -1,7 +1,7 @@
 """
 Street furniture: `bench` (monolithic grey granite block bench of the campus walkways, CAMPUS_NOTES §4), `folding_barricade`
 (yellow tubular mobile barricade on castor feet, frames 0022/0024), `metro_barrier` (galvanised frame + green shade net
-on precast feet, ORR metro works), `trash_bin` (blue HDPE swing-lid bin), `water_cooler` (stainless drinking-water
+on precast feet with rear stays, ORR metro works), `trash_bin` (blue HDPE swing-lid bin), `water_cooler` (stainless drinking-water
 cooler with a bilingual sign) and `street_lamp` (charcoal Gamma-shaped LED pole).
 Local frame: +X = the prop's left, -Y = front, +Z = up; origin at the base centre.
 """
@@ -50,40 +50,40 @@ def box_proj_image(name, img_path, scale_m, tint_rgb=(1, 1, 1), rough=0.5, metal
 
 # ------------------------------------------------------------------------------------------------ bench
 def granite_mat(name, rough=0.42, top=False):
-    """Procedural speckled grey granite (feldspar / quartz / mica grains), honed; ground dust on the sides."""
+    """Pale grey-green granite, sawn and lightly honed (key_0141): even in tone from two steps away, fine grain close by,
+    a few darker clouds; rain dust on the sides, a worn sheen on top."""
     m, nt = lib.new_material(name)
     if nt is None:
         return m
     nb = lib.NB(nt)
-    base = nb.mix(nb.ramp(nb.noise(3.0, 4.0, 0.6), 0.0, 1.0, 0.3, 0.7), lib.col('#7d7e80'), lib.col('#95969a'))
-    v1 = nb.n('ShaderNodeTexVoronoi')
-    v1.inputs['Scale'].default_value = 140.0
-    nb.set(v1.inputs['Vector'], nb.objco())
-    dark = nb.math('GREATER_THAN', v1.outputs['Distance'] if 'Distance' in v1.outputs else v1.outputs[0], 0.36)
-    base = nb.mix(nb.math('MULTIPLY', dark, 0.85), base, lib.col('#2e2f31'))
-    n2 = nb.noise(260.0, 2.0, 0.5)
-    light = nb.math('GREATER_THAN', n2, 0.68)
-    base = nb.mix(nb.math('MULTIPLY', light, 0.8), base, lib.col('#d4d4d2'))
-    n3 = nb.noise(520.0, 1.0, 0.5)
-    base = nb.mix(nb.math('MULTIPLY', nb.math('GREATER_THAN', n3, 0.72), 0.7), base, lib.col('#1b1b1c'))
-    r = rough
+    base = nb.mix(nb.ramp(nb.noise(1.6, 4.0, 0.6), 0.0, 1.0, 0.3, 0.7), lib.col('#8d918a'), lib.col('#a3a69e'))
+    grain = nb.ramp(nb.noise(190.0, 3.0, 0.65), 0.0, 1.0, 0.36, 0.64)
+    base = nb.mix(nb.math('MULTIPLY', grain, 0.52), base, lib.col('#62665f'))
+    mica = nb.math('GREATER_THAN', nb.noise(330.0, 1.0, 0.5), 0.70)
+    base = nb.mix(nb.math('MULTIPLY', mica, 0.65), base, lib.col('#33363a'))
+    quartz = nb.math('GREATER_THAN', nb.noise(270.0, 1.0, 0.4), 0.71)
+    base = nb.mix(nb.math('MULTIPLY', quartz, 0.55), base, lib.col('#cfd1cb'))
+    z = nb.xyz()[2]
     if not top:
-        z = nb.xyz()[2]
-        g = nb.math('MULTIPLY', nb.ramp(z, 1.0, 0.0, 0.0, 0.2), nb.ramp(nb.noise(6.0, 6.0, 0.7), 0.3, 1.0, 0.3, 0.7))
-        g = nb.math('MULTIPLY', g, 0.6)
-        base = nb.mix(g, base, lib.col('#6e5f4c'))
+        g = nb.math('MULTIPLY', nb.ramp(z, 1.0, 0.0, 0.0, 0.26), nb.ramp(nb.noise(5.0, 6.0, 0.7), 0.3, 1.0, 0.3, 0.7))
+        base = nb.mix(nb.math('MULTIPLY', g, 0.55), base, lib.col('#6b6050'))
         r = nb.mixf(g, rough, 0.9)
+    else:
+        st = nb.ramp(nb.noise(2.6, 6.0, 0.7), 0.0, 1.0, 0.52, 0.72)
+        base = nb.mix(nb.math('MULTIPLY', st, 0.30), base, lib.col('#625c50'))
+        r = nb.mixf(st, rough, 0.7)
     return lib._finish_mat(m, nt, nb, base, r, 0.0)
 
 
 def bench():
-    # 2.0 x 0.5 x 0.45 m honed granite block, small chamfers, slightly polished top from use
-    granite = granite_mat('granite_block', 0.45)
-    top = granite_mat('granite_top', 0.28, top=True)
-    blk = lib.box('bench_block', (2.0, 0.50, 0.45), loc=(0, 0, 0.225), mat=granite, bev=0.012, seg=2, smooth_angle=30)
+    # 2.4 x 0.5 x 0.45 m sawn granite block (CAMPUS_NOTES: benches), edges eased, on a set-back footing that leaves a shadow line
+    granite = granite_mat('granite_block', 0.62)
+    top = granite_mat('granite_top', 0.42, top=True)
+    blk = lib.box('bench_block', (2.4, 0.50, 0.405), loc=(0, 0, 0.2475), mat=granite, bev=0.014, seg=2, smooth_angle=30)
     lib.assign_faces(blk, top, lambda c, n: n.z > 0.9)
-    bk = lib.Baker('bench', tex=512, orm=256, ao_dist=0.25)
-    bk.add(blk)
+    foot = lib.box('bench_foot', (2.28, 0.38, 0.06), loc=(0, 0, 0.03), mat=lib.pbr('bench_foot', '#6f6a60', 0.95, var=0.12, grime=0.5, grime_z=(0.0, 0.06)))
+    bk = lib.Baker('bench', tex=1024, orm=256, ao_dist=0.25)
+    bk.add(blk, foot)
     return bk.finish()
 
 
@@ -160,17 +160,40 @@ def metro_barrier():
     W, H = 2.60, 2.0
     hw = W / 2
     for sg in (-1, 1):
+        y = sg * (hw - 0.02)
         P.append(lib.box('mb_post', (0.05, 0.05, H), loc=V(0, sg * hw, H / 2), mat=galv, bev=0.004))
-        P.append(lib.box('mb_foot', (0.34, 0.30, 0.14), loc=V(-0.02, sg * (hw - 0.02), 0.07), mat=conc, bev=0.02, seg=2))
-        P.append(lib.box('mb_brace', (0.03, 0.03, 0.62), loc=V(-0.24, sg * (hw - 0.02), 0.30), mat=galv, rot=(math.radians(-50), 0, 0)))
-    for zz in (H - 0.02, 0.28):
-        P.append(lib.box('mb_rail', (W, 0.04, 0.04), loc=V(0, 0, zz), mat=galv))
-    P.append(lib.box('mb_net', (W - 0.04, 0.012, H - 0.36), loc=V(0, 0, 0.29 + (H - 0.36) / 2), mat=net_m))
-    P.append(lib.box('mb_banner', (W - 0.08, 0.004, 0.42), loc=V(0.009, 0, 1.41), mat=banner))
+        P.append(lib.box('mb_foot', (0.34, 0.30, 0.14), loc=V(-0.02, y, 0.07), mat=conc, bev=0.02, seg=2))
+        P.append(lib.tube('mb_brace', [V(-0.43, y, 0.05), V(-0.02, y, 1.18)], 0.017, 6, galv))          # stay from the post down to its own weight
+        P.append(lib.tube('mb_sill', [V(-0.44, y, 0.155), V(0.0, y, 0.155)], 0.015, 6, galv))
+        P.append(lib.box('mb_weight', (0.24, 0.16, 0.13), loc=V(-0.40, y, 0.065), mat=conc, bev=0.02))
+        P.append(lib.box('mb_clamp', (0.06, 0.07, 0.06), loc=V(-0.025, y, 1.16), mat=galv, bev=0.004))
+    for zz in (H - 0.02, 1.10, 0.28):
+        P.append(lib.box('mb_rail', (W - 0.05, 0.035, 0.035), loc=V(-0.012 if zz == 1.10 else 0, 0, zz), mat=galv))
+    P.append(lib.box('mb_stile', (0.035, 0.03, H - 0.30), loc=V(-0.012, 0, 0.28 + (H - 0.30) / 2), mat=galv))
+    # the net: slack between its ties, front and back each their own skin
+    z0, z1, NX, NZ = 0.27, H - 0.03, 22, 10
+
+    def slack(s, z):
+        a, b = s / hw, (z - z0) / (z1 - z0)
+        tie = abs(math.sin(a * math.pi * 2.5))                                        # 0 at the ties along top and bottom
+        return 0.022 + 0.020 * (1 - a * a) * math.sin(b * math.pi) + 0.012 * tie * (abs(2 * b - 1) ** 3) + 0.006 * math.sin(a * 11 + b * 5)
+    for nm, off, flip in (('mb_net_f', 0.0, False), ('mb_net_b', -0.004, True)):
+        secs = [[V(slack(-hw + 0.02 + (W - 0.04) * i / NX, z0 + (z1 - z0) * k / NZ) + off, -hw + 0.02 + (W - 0.04) * i / NX, z0 + (z1 - z0) * k / NZ) for i in range(NX + 1)] for k in range(NZ + 1)]
+        o = lib.loft(nm, secs, net_m, closed=False, smooth_angle=180)
+        n = sum((p.normal.y * p.area for p in o.data.polygons))
+        if (n > 0) != flip:                                                           # front = -Y
+            o.data.flip_normals()
+        P.append(o)
+    BZ = (1.20, 1.62)
+    secs = [[V(slack(-hw + 0.04 + (W - 0.08) * i / NX, BZ[0] + (BZ[1] - BZ[0]) * k / 3) + 0.004, -hw + 0.04 + (W - 0.08) * i / NX, BZ[0] + (BZ[1] - BZ[0]) * k / 3) for i in range(NX + 1)] for k in range(4)]
+    bn = lib.loft('mb_banner', secs, banner, closed=False, smooth_angle=180)
+    if sum(p.normal.y * p.area for p in bn.data.polygons) > 0:
+        bn.data.flip_normals()
+    P.append(bn)
     P.append(lib.box('mb_hazard', (W - 0.04, 0.015, 0.22), loc=V(0.003, 0, 0.15), mat=stripe))
     for sg in (-1, 0, 1):       # cable ties along the top
-        P.append(lib.box('mb_tie', (0.01, 0.03, 0.05), loc=V(0.01, sg * 0.7, H - 0.05), mat=conc))
-    bk = lib.Baker('metro_barrier', tex=512, orm=256, ao_dist=0.3)
+        P.append(lib.box('mb_tie', (0.012, 0.075, 0.05), loc=V(0.005, sg * 0.7, H - 0.03), mat=conc))
+    bk = lib.Baker('metro_barrier', tex=1024, orm=256, ao_dist=0.3)
     bk.add(*P)
     return bk.finish()
 
@@ -226,33 +249,65 @@ def water_cooler():
     base = nb.mix(nb.math('MULTIPLY', g, 0.55), base, lib.col('#6a5d4b'))
     lib._finish_mat(m, nt, nb, base, rough, 0.55)
     proj = Proj(-0.40, 0.40, -0.36, 0.36, 0.0, 1.42)
-    f = proj.canvas('F', 500, bg=Mat('#b2b6ba', 0.33, 0.95))
-    f.rect(-0.22, 1.12, 0.22, 1.30, Mat('#1f4f9c', 0.35, 0.0), r=0.01)
-    f.text(0.0, 1.245, 'DRINKING WATER', 0.028, Mat('#f4f4f0', 0.35, 0.0), font='arialblack')
-    f.stext(0.0, 1.165, 'ಕುಡಿಯುವ ನೀರು', 0.05, Mat('#f4f4f0', 0.35, 0.0))
-    for k in range(9):              # louvres at the bottom front
-        zz = 0.10 + k * 0.035
-        f.rect(-0.26, zz, 0.26, zz + 0.012, Mat('#2a2c2e', 0.5, 0.6))
-    f.rect(-0.25, 0.58, 0.25, 0.60, Mat('#1a1b1c', 0.5, 0.5))
-    for k in range(14):             # drip tray grille
-        s0 = -0.24 + k * 0.035
-        f.rect(s0, 0.60, s0 + 0.018, 0.64, Mat('#d8dadc', 0.25, 1.0))
+    f = proj.canvas('F', 900, bg=Mat('#b2b6ba', 0.33, 0.6))
+    f.rect(-0.23, 1.10, 0.23, 1.30, Mat('#1f4f9c', 0.35, 0.0), r=0.012)
+    f.text(0.0, 1.240, 'DRINKING WATER', 0.030, Mat('#f4f4f0', 0.35, 0.0), font='arialblack')
+    f.stext(0.0, 1.155, 'ಕುಡಿಯುವ ನೀರು', 0.052, Mat('#f4f4f0', 0.35, 0.0))
     front = lib.proj_material('wc_front', proj, {'F': f.save('wc_F', noise=0.01)}, sharp=3.0)
-    dark = lib.pbr('wc_dark', '#1b1c1d', 0.5, 0.4)
+    slot = lib.pbr('wc_dark', '#17181a', 0.6, 0.2)
+    inner = lib.pbr('wc_inner', '#8d9296', 0.4, 0.5, var=0.06, grime=0.6, grime_z=(0.62, 0.80), grime_col='#6f6a55')
     chrome = lib.pbr('wc_chrome', '#dadcde', 0.12, 1.0, var=0.02)
+    black = lib.pbr('wc_black', '#1c1d1f', 0.55, var=0.05)
+    copper = lib.pbr('wc_copper', '#9a5a38', 0.4, 0.8, var=0.08)
     P = []
-    body = lib.box('wc_body', (0.66, 0.60, 1.34), loc=(0, 0, 0.69), mat=m, bev=0.012, seg=2, smooth_angle=30)
-    lib.assign_faces(body, front, lambda c, n: n.y < -0.9)
-    P.append(body)
-    P.append(lib.box('wc_top', (0.68, 0.62, 0.04), loc=(0, 0, 1.38), mat=m, bev=0.01))
-    P.append(lib.box('wc_recess', (0.56, 0.06, 0.40), loc=(0, -0.29, 0.80), mat=dark))
-    for k in (-1, 0, 1):
-        P.append(lib.cyl('wc_tap', 0.018, 0.08, loc=(k * 0.15, -0.34, 0.98), mat=chrome, axis='Y', segs=10))
-        P.append(lib.box('wc_button', (0.05, 0.03, 0.04), loc=(k * 0.15, -0.33, 1.03), mat=chrome, bev=0.008))
-    P.append(lib.box('wc_tray', (0.54, 0.10, 0.03), loc=(0, -0.33, 0.62), mat=chrome, bev=0.005))
+    B = lambda nm, size, loc, mat, bev=0.0, seg=1, rot=(0, 0, 0): P.append(lib.box(nm, size, loc=loc, mat=mat, bev=bev, seg=seg, rot=rot))
+    # carcass: two sides, back, lower and upper front; between them the tap bay, 14 cm deep
     for sg in (-1, 1):
-        P.append(lib.box('wc_foot', (0.06, 0.06, 0.03), loc=(sg * 0.28, 0.0, 0.015), mat=dark))
-    bk = lib.Baker('water_cooler', tex=512, orm=256, ao_dist=0.3)
+        B('wc_side', (0.05, 0.58, 1.27), (sg * 0.305, 0, 0.735), m, 0.008)
+        for k in range(11):                                                                  # cooling slots of the machine room
+            B('wc_slot', (0.003, 0.34, 0.010), (sg * 0.3305, 0.03, 0.165 + k * 0.028), slot)
+    B('wc_low', (0.56, 0.57, 0.50), (0, 0, 0.35), m, 0.004)
+    lib.assign_faces(P[-1], front, lambda c, n: n.y < -0.9)
+    B('wc_up', (0.56, 0.57, 0.36), (0, 0, 1.19), m, 0.004)
+    lib.assign_faces(P[-1], front, lambda c, n: n.y < -0.9)
+    B('wc_bay', (0.56, 0.43, 0.42), (0, 0.07, 0.80), inner)
+    B('wc_lid', (0.69, 0.61, 0.035), (0, 0, 1.3875), m, 0.010, 2)
+    for k in range(12):                                                                      # louvres of the lower front
+        B('wc_louvre', (0.44, 0.012, 0.012), (0, -0.287, 0.155 + k * 0.026), slot, rot=(math.radians(28), 0, 0))
+    for x in (-0.245, 0.245):
+        for z in (0.13, 0.55, 1.04, 1.34):
+            P.append(lib.cyl('wc_screw', 0.007, 0.006, loc=(x, -0.287, z), mat=chrome, axis='Y', segs=6))
+    # taps: collar on the bay's back, body, spout bent down, push lever
+    for k in (-1, 0, 1):
+        x = k * 0.165
+        P.append(lib.cyl('wc_collar', 0.024, 0.012, loc=(x, -0.150, 0.925), mat=chrome, axis='Y', segs=12))
+        P.append(lib.tube('wc_tap', lib.fillet([Vector((x, -0.145, 0.925)), Vector((x, -0.240, 0.925)), Vector((x, -0.240, 0.872))], 0.018, 3), 0.012, 9, chrome))
+        P.append(lib.cyl('wc_nose', 0.015, 0.016, loc=(x, -0.240, 0.868), mat=black, segs=10))
+        B('wc_lever', (0.026, 0.050, 0.008), (x, -0.262, 0.945), chrome, 0.003, rot=(math.radians(20), 0, 0))
+    # drip tray with its grating, water marks come from the bake
+    B('wc_tray', (0.56, 0.17, 0.018), (0, -0.215, 0.605), chrome, 0.004)
+    for k in range(15):
+        B('wc_grate', (0.010, 0.135, 0.008), (-0.245 + k * 0.035, -0.205, 0.618), slot)
+    B('wc_lip', (0.56, 0.012, 0.045), (0, -0.300, 0.612), chrome, 0.004)
+    # legs with levelling feet
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            P.append(lib.cyl('wc_leg', 0.018, 0.09, loc=(sx * 0.285, sy * 0.24, 0.055), mat=chrome, segs=9))
+            P.append(lib.cyl('wc_pad', 0.028, 0.012, loc=(sx * 0.285, sy * 0.24, 0.006), mat=black, segs=9))
+    # back: screwed panel, condenser behind a pressed grille, inlet with its valve, drain, cable, rating plate
+    B('wc_back', (0.56, 0.010, 1.24), (0, 0.288, 0.735), m, 0.003)
+    for k in range(17):
+        B('wc_vent', (0.42, 0.005, 0.012), (0, 0.2945, 0.20 + k * 0.030), slot)
+    for x in (-0.262, 0.262):
+        for z in (0.14, 0.74, 1.33):
+            P.append(lib.cyl('wc_screw', 0.007, 0.006, loc=(x, 0.294, z), mat=chrome, axis='Y', segs=6))
+    P.append(lib.tube('wc_inlet', lib.fillet([Vector((0.20, 0.285, 0.93)), Vector((0.20, 0.325, 0.93)), Vector((0.20, 0.325, 0.40)), Vector((0.27, 0.330, 0.012))], 0.03, 3), 0.008, 7, copper))
+    P.append(lib.cyl('wc_valve', 0.016, 0.045, loc=(0.20, 0.325, 0.80), mat=chrome, segs=9))
+    B('wc_valve_h', (0.012, 0.045, 0.014), (0.20, 0.350, 0.80), black)
+    P.append(lib.tube('wc_drain', lib.fillet([Vector((-0.10, 0.285, 0.58)), Vector((-0.10, 0.320, 0.55)), Vector((-0.12, 0.325, 0.012))], 0.03, 3), 0.012, 7, black))
+    P.append(lib.tube('wc_cable', lib.fillet([Vector((0.02, 0.290, 0.72)), Vector((0.03, 0.315, 0.60)), Vector((0.06, 0.325, 0.02)), Vector((0.16, 0.33, 0.008))], 0.04, 3), 0.0055, 5, black))
+    B('wc_plate', (0.10, 0.004, 0.065), (-0.16, 0.295, 1.20), lib.pbr('wc_plate', '#c9cccb', 0.4, 0.4, var=0.03))
+    bk = lib.Baker('water_cooler', tex=1024, orm=512, ao_dist=0.3)
     bk.add(*P)
     return bk.finish()
 

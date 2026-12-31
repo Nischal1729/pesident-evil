@@ -25,10 +25,10 @@ export function mrd(s: Stage): void {
   { const [x, z] = W(-9.4, 7.2); s.body('blanket', x, z, 2.2, y); }
   // atrium: half a canteen, half a shelter
   drop('belongings', -4, 24, 5.5, 12); drop('papers', 2, 25, 5, 7); drop('cans', -9, 29, 3, 6);
-  p('lpg', 7.6, 17.4); p('lpg', 8.0, 17.9, 1, { roll: H, y: y + 0.22, solid: false }); p('cart', -11.6, 20.0, H, { solid: 'box' }); p('vessel', 6.8, 16.9, 0.4); p('vessel', 7.0, 19.2, 1.4, { roll: 1.4, y: y + 0.26 }); p('plates', -5.2, 21.5, 0.4, { y: y + 0.76 }); p('plates', -0.9, 27.3, 1.4, { y: y + 0.76 }); p('gallon', 4.7, 29.4, 1, { y: y + 0.76 });
+  p('lpg', 7.6, 17.4); p('lpg', 8.0, 17.9, 1, { roll: H, y: y + 0.166, solid: false }); p('cart', -11.6, 20.0, H, { solid: 'box' }); p('vessel', 6.8, 16.9, 0.4); p('vessel_tipped', 7.0, 19.2, 1.4); p('plates', -5.2, 21.5, 0.4, { y: y + 0.76 }); p('plates', -0.9, 27.3, 1.4, { y: y + 0.76 }); p('gallon', 4.7, 29.4, 1, { y: y + 0.76 });
   p('mattress', -12.6, 30.6, 0.3); p('bed_b', -11.2, 30.4, 0.2); p('blankets', -13.2, 28.9, 0.6); { const [x, z] = W(-12.2, 28.6); s.candles(x, z, y); }
   { const [x, z] = W(-1.6, 24.4); s.decal('blood_pool', x, z, 0.4, 2.2, 1.9, { y, alpha: 0.9 }); } s.trail([W(-1.6, 24.4), W(-3.6, 28.6), W(-5.2, 33.2), W(-5.4, 37.6)], 0.8, y);
-  p('extinguisher', 2.6, 20.1, 1, { roll: 1.5, y: y + 0.13 }); { const [x, z] = W(2.6, 24); s.fallenChairs('chair', x, z, 3.2, 5, y); }
+  p('extinguisher', 2.6, 20.1, 1, { roll: 1.5, y: y + 0.087 }); { const [x, z] = W(2.6, 24); s.fallenChairs('chair', x, z, 3.2, 5, y); }
   // gallery on the 1st floor
   { const [x, z] = W(-13.4, 24); s.belongings(x, z, 2.4, 5, 6.21); s.papers(...W(-1, 17.2), 3, 4, 6.21); s.body('sheet', ...W(-10.4, 30.6), MRD_YAW.sp, 6.21); s.put('bucket', ...W(6.4, 18), 1, { y: 6.21 }); }
   festHall(s, p, W);
@@ -99,7 +99,7 @@ export function beBlock(s: Stage): void {
   classRooms(s);
   // 1st floor
   const f1 = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => p(n, x, z, yaw, { y: F1, ...o });
-  s.papers(-30, -164.2, 4, 6, F1); s.belongings(-39, -163, 2.4, 5, F1); s.trail([[-37.4, -155.4], [-39.0, -160.4], [-34.8, -163.8]], 0.7, F1, 0.75, true); f1('cardbox', -26.8, -164.2, 0.3); f1('biobin', -36.05, -165.03, 0.06, { solid: 'box' }); f1('extinguisher', -22.3, -164.0, 0, { roll: 1.5, y: F1 + 0.13 }); s.fallenChairs('chair', -28.5, -152.2, 1.8, 3, F1); f1('barricade_pile', -36.9, -151.7, PI + 0.1, { solid: { h: 1.2, pad: -0.2 } });
+  s.papers(-30, -164.2, 4, 6, F1); s.belongings(-39, -163, 2.4, 5, F1); s.trail([[-37.4, -155.4], [-39.0, -160.4], [-34.8, -163.8]], 0.7, F1, 0.75, true); f1('cardbox', -26.8, -164.2, 0.3); f1('biobin', -36.05, -165.03, 0.06, { solid: 'box' }); f1('extinguisher', -22.3, -164.0, 0, { roll: 1.5, y: F1 + 0.087 }); s.fallenChairs('chair', -28.5, -152.2, 1.8, 3, F1); f1('barricade_pile', -36.9, -151.7, PI + 0.1, { solid: { h: 1.2, pad: -0.2 } });
   f1('microscope', -40.6, -175.2, 1.4, { y: F1 + 0.76 }); f1('glassware', -37.6, -172.8, 0.4, { y: F1 + 0.76 }); s.decal('spill', -39.0, -172.3, 0.4, 1.8, 1.4, { y: F1, alpha: 0.9 });
   // 2nd floor: the bio lab (north-east room) and its cold store
   const f2 = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => p(n, x, z, yaw, { y: F2, ...o });
