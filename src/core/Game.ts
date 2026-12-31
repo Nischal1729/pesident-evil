@@ -105,9 +105,6 @@ export class Game {
   private pin = emptyInput();
   private menuT = 0;
   private detach: (() => void)[] = [];
-  private pickupMeshes = new Map<number, THREE.Object3D>();
-  private pickupGeo = { ammo: new THREE.BoxGeometry(0.5, 0.3, 0.3), health: new THREE.BoxGeometry(0.4, 0.3, 0.2), scrap: new THREE.CylinderGeometry(0.13, 0.13, 0.1, 6).rotateX(Math.PI / 2) };
-  private pickupMat = { ammo: new THREE.MeshStandardMaterial({ color: 0x556b2f, emissive: 0x3a4a10, emissiveIntensity: 0.6 }), health: new THREE.MeshStandardMaterial({ color: 0xf2f2f2, emissive: 0xaa2020, emissiveIntensity: 0.5 }), scrap: new THREE.MeshStandardMaterial({ color: 0xb9c0c6, metalness: 0.9, roughness: 0.35, emissive: 0x30485a, emissiveIntensity: 0.5 }) };
   private gateAnim = new Map<string, number>();
   /** Walkable ramps/stairs/podiums/decks with layered navigation (see World.levels). ?flat falls back to the old flat sim. */
   readonly multiLevel = !new URLSearchParams(location.search).has('flat');
@@ -284,7 +281,6 @@ export class Game {
       }
     }
     for (const id of Object.keys(WEAPONS) as WeaponId[]) warm.add(this.weapons.create(id));
-    for (const k of ['ammo', 'health', 'scrap'] as const) warm.add(new THREE.Mesh(this.pickupGeo[k], this.pickupMat[k]));
     // far below the ground, so the warm-up frame shows nothing extra
     warm.position.y = -1000;
     warm.traverse((o) => { o.castShadow = true; });
@@ -681,8 +677,6 @@ export class Game {
     this.detach = [];
     if (this.world) {
       this.world.nav && (this.world as unknown as { nav: { worker?: Worker } }).nav;
-      for (const [, m] of this.pickupMeshes) m.removeFromParent();
-      this.pickupMeshes.clear();
     }
     this.world = null;
     this.chars.sync({ survivors: [], zombies: [] } as unknown as World, 1, 0, this.engine.camera.position);
@@ -787,7 +781,6 @@ export class Game {
       if (film) film.camera(e.camera, w); else this.scenes?.restore(e.camera);
       this.torches.update(w, e.camera, dt);
       this.updateGates(dt, w);
-      this.updatePickups(dt, w);
       this.audio.update(dt, w, e.camera);
       this.hud.update(dt, w, e.camera, this.input.yaw);
       this.sky.follow(film ? film.target : pp);
@@ -943,24 +936,6 @@ export class Game {
       const shake = !g.broken && w.time - g.lastHitT < 0.15 ? (Math.random() - 0.5) * 0.04 : 0;
       this.poseGate(g.id, cur, shake);
     }
-  }
-
-  private updatePickups(dt: number, w: World): void {
-    const seen = new Set<number>();
-    for (const pk of w.pickups) {
-      seen.add(pk.id);
-      let m = this.pickupMeshes.get(pk.id);
-      if (!m) {
-        m = new THREE.Mesh(this.pickupGeo[pk.kind], this.pickupMat[pk.kind]);
-        m.castShadow = true;
-        this.engine.scene.add(m);
-        this.pickupMeshes.set(pk.id, m);
-      }
-      m.position.set(pk.pos.x, pk.pos.y + 0.45 + Math.sin(w.time * 3 + pk.id) * 0.1, pk.pos.z);
-      m.rotation.y += dt * 2;
-      m.visible = pk.ttl > 5 || Math.sin(w.time * 12) > 0;
-    }
-    for (const [id, m] of this.pickupMeshes) if (!seen.has(id)) { m.removeFromParent(); this.pickupMeshes.delete(id); }
   }
 
   private buildStationMarkers(): void {
