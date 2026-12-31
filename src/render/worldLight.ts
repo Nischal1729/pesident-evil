@@ -62,6 +62,11 @@ vec3 wlWorldPos() { return ( ( vec4( - vViewPosition, 1.0 ) - viewMatrix[ 3 ] ) 
 float wlInside( vec3 p ) { vec3 q = abs( ( p - uGridMin.xyz ) * uGridInv.xyz - 0.5 ); return uGridMin.w * clamp( ( 0.5 - max( q.x, q.z ) ) * 24.0, 0.0, 1.0 ) * clamp( ( 0.56 - q.y ) * 16.0, 0.0, 1.0 ); }
 void wlVisAt( vec3 p, vec3 n ) {
   vec4 g = gridTap( p + n * ( 1.05 + 0.5 * clamp( - 2.0 * n.y - 0.6, 0.0, 1.0 ) ), 0.0 ); // (undersides look further down: the sky must not come through a thin slab)
+  if ( n.y < - 0.6 ) { // under a high deck hardly any sky gets through close by, in blotches: what is seen from further down counts too
+    vec3 q = p + n * 4.1;
+    vec4 h = 0.25 * ( gridTap( q + vec3( 1.9, 0.0, 0.8 ), 0.0 ) + gridTap( q + vec3( - 0.8, 0.0, 1.9 ), 0.0 ) + gridTap( q - vec3( 1.9, 0.0, 0.8 ), 0.0 ) + gridTap( q + vec3( 0.8, 0.0, - 1.9 ), 0.0 ) );
+    g = mix( g, h, smoothstep( - 0.04, 0.08, h.a - g.a ) );
+  }
   wlV = mix( vec4( 0.0, 1.0, 0.0, 1.0 ), vec4( g.rgb * 2.0 - 1.0, g.a ), wlInside( p ) );
 }
 /** Visible fraction of the sky around direction d. */
