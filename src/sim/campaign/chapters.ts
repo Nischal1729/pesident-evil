@@ -53,6 +53,25 @@ function fromRoad(w: World, type: ZombieType): Zombie | null {
   return null;
 }
 
+/** Over the roof of the guard rooms beside the main gate: up behind the parapet, a moment on the edge, down on this side. */
+const ROOF: V3[] = [[163.25, 6.8, -143], [163.9, 6.55, -135.2], [163.25, 6.8, -141.2], [163.9, 6.55, -136.6]];
+function* overRoof(c: Ctx, count: number, every: number): Gen {
+  const w = c.w;
+  for (let i = 0; i < count; i++) {
+    const [x, y, z] = ROOF[i % ROOF.length], q = z + (w.rand() - 0.5) * 0.7;
+    const b = w.spawnAt(w.rand() < 0.4 ? 'runner' : 'walker', x + 2.4, y - 1.9, q, { yaw: Math.PI / 2 });
+    b.alerted = true;
+    b.mantle = { t: 0, dur: 1, fx: x + 2.4, fy: y - 1.9, fz: q, tx: x, ty: y, tz: q };
+    c.spawn((function* (): Gen {
+      yield () => !b.mantle;
+      if (!b.alive) return;
+      const gx = x - 2.1 - w.rand() * 0.6;
+      b.mantle = { t: 0, dur: 0.6, fx: x, fy: y, fz: q, tx: gx, ty: terrainY(gx, q), tz: q };
+    })());
+    yield every * (0.6 + w.rand() * 0.8);
+  }
+}
+
 /** A counted attack on the gate: the objective shows how many are left; it moves on with `leave` stragglers alive. */
 function* gateWave(c: Ctx, o: Objective, total: number, every: number, types: Partial<Record<ZombieType, number>>, leave = 0): Gen {
   const w = c.w, mine = new Set<Zombie>();
@@ -261,6 +280,7 @@ function* twoSieges(c: Ctx): Gen {
   c.mood('horde');
   // the bars only stop the ones outside
   c.spawn((function* (): Gen { yield 13; c.warn('Behind you! Some of them were already inside.'); w.director.horde(Math.round(13 * n(c)), new THREE.Vector3(P.gate[0], P.gate[1], P.gate[2]), { types: { walker: 5, runner: 3 }, every: 0.5 }); })());
+  c.spawn((function* (): Gen { yield 25; c.warn('Over the guard room roof!'); c.shout('c1_roof'); yield* overRoof(c, Math.round(8 * n(c)), 1.1); })());
   yield* gateWave(c, o2, Math.round(38 * n(c)), 0.32, { walker: 7, runner: 5.4, crawler: 1 }, 2);
   c.finish(o2, 300);
   c.mark('gate', P.spawn);
@@ -930,6 +950,7 @@ function* runners(c: Ctx, o: Objective, bus: World['bus']): Gen {
   const since = new Map<Survivor, number>();
   let t = 0, last = w.time, k = 0, hordeT = 0;
   const LEN = 62;
+  c.spawn((function* (): Gen { yield 24; yield* overRoof(c, Math.round(6 * n(c)), 1.6); })());
   yield () => {
     const dt = w.time - last;
     last = w.time;
