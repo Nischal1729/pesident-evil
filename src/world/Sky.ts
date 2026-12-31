@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { atm, frame } from '../render/frame';
-import { Pass, target, u } from '../render/post/pass';
-import { MS_FRAG, MS_SIZE, TRANS_FRAG, TRANS_H, TRANS_W, VIEW_FRAG, VIEW_H, VIEW_W } from '../render/sky/atmosphere';
-import { Clouds } from '../render/sky/Clouds';
+import { u } from '../render/post/pass';
+import { SkyPhotos } from '../render/sky/SkyPhotos';
+import { weatherMap } from '../render/sky/weather';
 import { DOME_FRAG, DOME_VERT } from '../render/sky/dome';
 import { FarShadow } from '../render/FarShadow';
 import { LightGrid } from '../render/LightGrid';
@@ -20,8 +20,7 @@ const rad = THREE.MathUtils.degToRad;
  * plus the weather and campus power of `world.env`.
  *
  *  - render/sky/keys.ts holds the colour script; Sky only interpolates it and adds weather on top.
- *  - Atmosphere: Hillaire look-up tables, redrawn when the sun has moved a little.
- *  - Clouds: a volumetric cumulus layer kept in a hemisphere map (render/sky/Clouds.ts).
+ *  - The sky itself is photographed (render/sky/SkyPhotos.ts), turned so that its bright side faces our sun or moon.
  *  - The fog colours are part of the script, and the dome fades into the same fog, so the horizon is seamless.
  *  - `render/frame.ts` carries the values the post pipeline needs (volumetrics, grade).
  */
@@ -31,7 +30,7 @@ export class Sky {
   readonly hemi: THREE.HemisphereLight;
   readonly fog: THREE.FogExp2;
   readonly uniforms: Record<string, THREE.IUniform>;
-  readonly clouds: Clouds;
+  readonly photos: SkyPhotos;
   readonly key: Key = newKey();
   readonly sunDir = new THREE.Vector3(0, 1, 0);
   readonly moonDir = new THREE.Vector3(0.3, 0.62, 0.5).normalize();
@@ -42,8 +41,6 @@ export class Sky {
   /** Cumulus cover override (0..1); null = colour script. */
   cloudOverride: number | null = null;
   cloudShadows = true;
-  /** Aerosol override of the sky model; null = colour script. */
-  hazeOverride: number | null = null;
   /** Eased weather and power, 0..1. */
   rain = 0; mist = 0; power = 1;
 
@@ -51,21 +48,13 @@ export class Sky {
   private readonly pmrem: THREE.PMREMGenerator;
   private envRT: THREE.WebGLRenderTarget | null = null;
   private envKey = -9;
-  private readonly transRT = target(TRANS_W, TRANS_H, { name: 'transmittance' });
-  private readonly msRT = target(MS_SIZE, MS_SIZE, { name: 'multiscatter' });
-  private readonly viewRT = target(VIEW_W, VIEW_H, { name: 'skyView' });
-  private readonly aero = { value: -1 };
-  private readonly pTrans = new Pass('transmittance', TRANS_FRAG, { uHaze: this.aero });
-  private readonly pMs = new Pass('multiscatter', MS_FRAG, { uHaze: this.aero, uTrans: u(this.transRT.texture) });
-  private readonly pView = new Pass('skyView', VIEW_FRAG, { uHaze: this.aero, uTrans: u(this.transRT.texture), uMS: u(this.msRT.texture), uSunElev: u(-9), uCamAlt: u(0.03) });
   private readonly envGround = new THREE.MeshBasicMaterial({ color: 0x3a3028, fog: false });
   private readonly envCity = new THREE.MeshBasicMaterial({ color: 0x20242a, vertexColors: true, fog: false });
   private readonly envTree = new THREE.MeshBasicMaterial({ color: 0x1c2a18, fog: false });
   private shadowDistance = 60;
   private t = 0;
   private dirty = true;
-  private lastCloudT = -9;
-  private lastClouds = [-1, -1, -1];
+  private photoVersion = -1;
   // power flicker
   private powerGoal = 1;
   private powerClock = 9;
@@ -75,17 +64,15 @@ export class Sky {
   onLightning: ((delay: number, strength: number) => void) | null = null;
 
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, shadowMapSize: number, shadowDistance: number, cloudQuality = 6, _lowResScale = 0.5) {
-    const size = cloudQuality <= 4 ? 512 : cloudQuality <= 6 ? 768 : cloudQuality <= 8 ? 1024 : 1280;
-    this.clouds = new Clouds(renderer, size, cloudQuality <= 4 ? 64 : 96);
-    worldLightUniforms.uCloudTex.value = this.clouds.weather.texture;
+    this.photos = new SkyPhotos(cloudQuality <= 4 ? 2048 : 4096);
+    const weather = weatherMap(renderer);
+    worldLightUniforms.uCloudTex.value = weather;
     this.farSize = shadowMapSize >= 4096 ? 4096 : shadowMapSize >= 3072 ? 3072 : shadowMapSize >= 2048 ? 2048 : 1024;
     this.uniforms = {
-      uHaze: this.aero, uTrans: u(this.transRT.texture), uView: u(this.viewRT.texture), uWeather: u(this.clouds.weather.texture),
-      ...this.clouds.uniforms, uCloudPx: u(size),
-      uSunDir: u(this.sunDir), uMoonDir: u(this.moonDir),
-      uClKey: u(new THREE.Color()), uClSky: u(new THREE.Color()), uClGnd: u(new THREE.Color()),
+      ...this.photos.uniforms, uWeather: u(weather), uStorm: u(new THREE.Color()),
+      uSunDir: u(this.sunDir), uMoonDir: u(this.moonDir), uSunCol: u(new THREE.Color()),
       uGlow: u(new THREE.Color(0.042, 0.024, 0.0125)), uFlash: u(new THREE.Color(0, 0, 0)), uFlashDir: u(new THREE.Vector3(0, 0.5, -1).normalize()),
-      uSkyScale: u(26), uSunDisc: u(45), uNight: worldUniforms.uNight, uTime: worldUniforms.uTime, uStars: u(1), uAdapt: u(1), uOver: u(0),
+      uNight: worldUniforms.uNight, uTime: worldUniforms.uTime, uOver: u(0),
       uCamAlt: u(2), uAtm: { value: atm },
     };
     const dome = (defines: Record<string, number>) => new THREE.ShaderMaterial({
@@ -125,9 +112,9 @@ export class Sky {
     c.updateProjectionMatrix();
   }
 
-  /** Time of day. Cheap to call every frame: the look-up tables are only redrawn when something visibly moved. */
+  /** Time of day. Cheap to call every frame. */
   setTime(t: number): void {
-    if (Math.abs(t - this.t) > 0.03) { this.clouds.invalidate(); this.envKey = -9; }
+    if (Math.abs(t - this.t) > 0.03) this.envKey = -9;
     this.t = t;
     this.dirty = true;
   }
@@ -246,30 +233,15 @@ export class Sky {
     v.lampWarm.copy(W.uLampColor.value).multiplyScalar(lamp * 0.42);
     v.lampCool.setRGB(0.78, 0.9, 1.0).multiplyScalar(this.power * 0.12 * (0.35 + 0.65 * night));
 
-    // ---- sky dome and clouds
-    const aer = this.hazeOverride ?? k.aerosol;
-    const lut = Math.abs(this.aero.value - aer) > 0.08;
-    if (lut) {
-      this.aero.value = aer;
-      this.lutPass(this.pTrans, this.transRT);
-      this.lutPass(this.pMs, this.msRT);
-    }
-    if (lut || Math.abs(this.pView.u.uSunElev.value - e) > 0.0009) { this.pView.u.uSunElev.value = e; this.lutPass(this.pView, this.viewRT); }
-    U.uAdapt.value = THREE.MathUtils.lerp(1, 24, smooth(-el, -2, 8)) * (1 - 0.7 * over);
+    // ---- sky dome
+    this.photos.update(this.t, this.sunDir, this.moonDir, this.rain);
     U.uOver.value = over;
-    U.uStars.value = 1 - over;
     const cover = (this.cloudOverride ?? k.cover) * (1 - over) + over * 0.95;
-    const sunUp = smooth(el, -4.5, 1.5); // clouds keep the sun a little longer than the ground
-    const key = U.uClKey.value as THREE.Color;
-    if (el > -5) key.setRGB(k.sun[0] * 0.24 + 0.55 * smooth(-el, -4, 1) * sunUp, k.sun[1] * 0.24 + 0.2 * smooth(-el, -4, 1) * sunUp, k.sun[2] * 0.25 + 0.09 * smooth(-el, -4, 1) * sunUp).multiplyScalar(el > 0 ? 1 : sunUp);
-    else key.setRGB(k.moon[0], k.moon[1], k.moon[2]).multiplyScalar(0.05);
-    key.multiplyScalar(1 - 0.94 * over);
-    (U.uClSky.value as THREE.Color).setRGB(mixG(k.sky[0], 0.95) * 0.52, mixG(k.sky[1], 1.0) * 0.52, mixG(k.sky[2], 1.08) * 0.52);
-    (U.uClGnd.value as THREE.Color).setRGB(
-      k.bounce[0] * 0.18 + k.fogSun[0] * 0.05 + night * 0.017, k.bounce[1] * 0.18 + k.fogSun[1] * 0.05 + night * 0.0105, k.bounce[2] * 0.18 + k.fogSun[2] * 0.05 + night * 0.0068).multiplyScalar(1 - 0.5 * over);
-    this.clouds.setKey(el > -5 ? this.sunDir : this.moonDir);
-    this.clouds.setCover(cover, over, k.cirrus * (1 - over));
-    (U.uFlash.value as THREE.Color).setRGB(0.55, 0.66, 0.9).multiplyScalar(flash * 1.6);
+    const low = smooth(-el, -20, -4) * smooth(el, -3, 0.5) * (1 - over); // a low sun shows through the haze
+    (U.uSunCol.value as THREE.Color).setRGB(k.sun[0], k.sun[1], k.sun[2]).multiplyScalar(low * 0.35);
+    const sg = skyL * 0.62;
+    (U.uStorm.value as THREE.Color).setRGB(sg * 0.95, sg, sg * 1.07);
+    (U.uFlash.value as THREE.Color).setRGB(0.55, 0.66, 0.9).multiplyScalar(flash * 1.3);
     wl[11] = this.cloudShadows && over < 0.5 && !(flash > 0.02) ? cover : -1;
     wl[16] = this.lightDir.x; wl[17] = this.lightDir.y; wl[18] = this.lightDir.z; wl[19] = night;
     // rim light on people: moonlight and skyglow from behind
@@ -287,22 +259,15 @@ export class Sky {
     // ---- reflections
     const envId = this.t + over * 0.3;
     this.scene.environmentIntensity = k.env;
-    if (Math.abs(envId - this.envKey) > 0.05) { this.envKey = envId; this.updateEnv(); }
+    if (Math.abs(envId - this.envKey) > 0.05 || this.photoVersion !== this.photos.version) { this.envKey = envId; this.photoVersion = this.photos.version; this.updateEnv(); }
   }
   private readonly shaftsOn = true;
-
-  private lutPass(p: Pass, rt: THREE.WebGLRenderTarget): void {
-    const prev = this.renderer.getRenderTarget();
-    p.render(this.renderer, rt);
-    this.renderer.setRenderTarget(prev);
-  }
 
   private updateEnv(): void {
     const H = this.hemi, amb = H.groundColor, s = H.intensity / Math.PI;
     this.envGround.color.copy(amb).multiplyScalar(0.5).add(this.sun.color.clone().multiplyScalar(Math.max(this.lightDir.y, 0) * 0.08)).multiplyScalar(s);
     this.envCity.color.copy(H.color).multiplyScalar(0.3 * s);
     this.envTree.color.setRGB(0.05, 0.075, 0.04).multiplyScalar(s).multiply(H.color);
-    if (this.clouds.uniforms.uCloudA.value === null) this.clouds.update(worldUniforms.uTime.value);
     const rt = this.pmrem.fromScene(this.envScene, 0.02, 0.1, 500);
     this.envRT?.dispose();
     this.envRT = rt;
@@ -348,10 +313,9 @@ export class Sky {
   prepare(camera: THREE.Camera): void {
     frame.time = worldUniforms.uTime.value;
     wl[7] = frame.time % 3600;
-    if (this.dirty) this.apply();
+    if (this.dirty || this.photoVersion !== this.photos.version) this.apply();
     this.worldLight();
     this.uniforms.uCamAlt.value = camera.position.y;
-    this.clouds.update(worldUniforms.uTime.value);
   }
 
   private world: StaticScene | null = null;

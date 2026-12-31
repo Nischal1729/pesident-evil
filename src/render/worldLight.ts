@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { blankShadow, DYN_MAX, frame } from './frame';
-import { CLOUD_FIELD_GLSL } from './sky/Clouds';
+import { CLOUD_FIELD_GLSL } from './sky/weather';
 import { GRID_GLSL } from './post/shaders';
 
 /**
