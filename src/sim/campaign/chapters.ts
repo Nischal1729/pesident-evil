@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GATES, GJB_AC, orrPoint, SPAWN_ZONES } from '../../world/layout';
 import { terrainY } from '../../world/terrain';
 import type { Survivor, Zombie, ZombieType } from '../actors';
+import { wake } from '../enemies';
 import type { Area } from '../director';
 import { PERK_IDS, slotDef } from '../progress';
 import type { Objective, V3 } from '../shared';
@@ -55,10 +56,15 @@ function fromRoad(w: World, type: ZombieType): Zombie | null {
 /** A counted attack on the gate: the objective shows how many are left; it moves on with `leave` stragglers alive. */
 function* gateWave(c: Ctx, o: Objective, total: number, every: number, types: Partial<Record<ZombieType, number>>, leave = 0): Gen {
   const w = c.w, mine = new Set<Zombie>();
-  let sent = 0, killed = 0;
+  let sent = 0, killed = 0, strays = 0, last = w.time;
   while (sent < total || mine.size > leave) {
     if (sent < total && mine.size < 26) { const z = fromRoad(w, w.director.pick(types)); if (z) { z.siege = true; mine.add(z); sent++; } }
-    for (const z of mine) if (!z.alive || !w.zombies.includes(z)) { mine.delete(z); killed++; }
+    for (const z of mine) if (!z.alive || !w.zombies.includes(z)) { mine.delete(z); killed++; last = w.time; }
+    // one that found no way and gave up would hold up the wave for ever: it picks the scent up again, or another comes in its place
+    for (const z of mine) if (z.dormant ? !z.lured && z.wakeT <= 0 : sent >= total && w.time - last > 40) {
+      if (strays < 12 && !c.near([z.pos.x, z.pos.y, z.pos.z], 24, 9)) { strays++; last = w.time; mine.delete(z); w.zombies.splice(w.zombies.indexOf(z), 1); sent--; }
+      else if (z.dormant) wake(w, z, 0.5 + w.rand());
+    }
     c.update(o, { count: [killed, total] });
     yield every * (0.6 + w.rand() * 0.8);
     if (sent >= total) yield 0.4;
@@ -351,7 +357,10 @@ function* loadShedding(c: Ctx): Gen {
   c.update(o2, { title: 'Keep the generator running up', detail: undefined, markers: [S.generator.pos] });
   w.director.running = false;
   yield 3;
-  yield* c.hold(o2, S.generator.pos, 70, { r: 17, perWave: 11, gap: 11, types: { walker: 8, runner: 4, bloater: 0.8, crawler: 0.6 }, beat: (f) => c.setState('generator', 'busy', f) });
+  yield* c.hold(o2, S.generator.pos, 70, { r: 17, perWave: 11, gap: 11, types: { walker: 8, runner: 4, bloater: 0.8, crawler: 0.6 }, beat: (f) => c.setState('generator', 'busy', f), last: ['brute'], faults: [
+    { at: 0.3, id: 'generator', title: 'It has stalled: pull the cord', label: 'Pull the cord', hold: 1.4, say: 'c2_stall' },
+    { at: 0.72, id: 'generator', title: 'Stalled again: pull the cord', label: 'Pull harder', hold: 2, say: 'c2_stall2' },
+  ] });
   c.setState('generator', 'done');
   c.finish(o2, 600);
   w.env.power = 1;
@@ -417,7 +426,9 @@ function* bioLab(c: Ctx): Gen {
   yield* c.use({ id: 'centrifuge', prop: 'centrifuge', ...S.centrifuge, label: 'Load the samples and start it', hold: 2.5 });
   c.setState('centrifuge', 'busy');
   c.say('lab_spin');
-  yield* c.hold(o, S.centrifuge.pos, 60, { r: 15, perWave: 8, gap: 12, types: { walker: 6, runner: 4, spitter: 0.6, crawler: 0.8 }, beat: (f) => c.setState('centrifuge', 'busy', f) });
+  yield* c.hold(o, S.centrifuge.pos, 60, { r: 15, perWave: 8, gap: 12, types: { walker: 6, runner: 4, spitter: 0.6, crawler: 0.8 }, beat: (f) => c.setState('centrifuge', 'busy', f), last: ['riot', 'spitter', 'riot'], faults: [
+    { at: 0.45, id: 'centrifuge', title: 'Out of balance: seat the tube again', label: 'Open the lid and seat the tube', hold: 1.8, say: 'lab_shake', after: 'lab_shake2' },
+  ] });
   c.setState('centrifuge', 'done');
   c.say('lab_done');
   c.flags.serum = 1;
@@ -529,6 +540,7 @@ function* onAir(c: Ctx): Gen {
   let came = false;
   yield* c.hold(o, S.avDesk.pos, 65, {
     r: 22, perWave: 10, gap: 12, types: { walker: 7, runner: 4, bloater: 0.8, spitter: 0.6 },
+    faults: [{ at: 0.24, id: 'av_desk', title: 'Off the air: push the cable back in', label: 'Push the cable back in', hold: 1.2, say: 'air_cut', after: 'air_cut2' }],
     beat: (f) => {
       c.setState('av_desk', 'busy', f);
       if (!came && f > 0.5) { came = true; w.boss.startHunt(0.2); c.flags.met = 1; c.spawn((function* (): Gen { const t0 = w.time; yield () => !!w.boss.body || w.time - t0 > 6; if (w.boss.body) yield* c.cutscene('proctor'); else c.shout('air_proctor'); c.say('air_who'); })()); }

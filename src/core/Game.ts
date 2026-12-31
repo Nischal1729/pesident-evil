@@ -222,6 +222,8 @@ export class Game {
     this.menu.setProgress(1, 'Ready');
     this.state = 'menu';
     this.menu.show('main');
+    for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, this.startAudio, { once: true, capture: true });
+    if (navigator.userActivation?.hasBeenActive) this.startAudio(); // somebody clicked while it loaded
     (window as unknown as { game: Game }).game = this;
     this.last = performance.now();
     this.rafId = requestAnimationFrame(this.frame);
@@ -313,11 +315,14 @@ export class Game {
     }
   }
 
+  /** The sounds start with the first click or key, so that the menu has its music. */
+  private startAudio = (): void => {
+    if (!this.audio.ready) this.audio.init().then(() => this.applySettings(this.settings, false)).catch((e) => console.warn('[audio] init failed', e));
+  };
+
   /** A fresh World for solo, co-op host or co-op client (a client only mirrors the host's). */
   private prepareWorld(role: 'solo' | 'host' | 'client', difficulty: number, mode: 'endless' | 'campaign' = 'endless', danger = 1): World {
-    if (!this.audio.ready) {
-      this.audio.init().then(() => this.applySettings(this.settings, false)).catch((e) => console.warn('[audio] init failed', e));
-    }
+    this.startAudio();
     this.clearPreview();
     // reset collision state of gates (in case of restart)
     for (const [, g] of this.campus.gates) g.prismIds.forEach((id) => this.campus.collision.setPrismEnabled(id, true));
@@ -786,6 +791,7 @@ export class Game {
       this.sky.prepare(this.engine.camera);
       this.post.render(dt, 0);
     }
+    this.audio.music(dt, this.state, w);
     for (const u of this.campus.updatables) u(dt, this.lastTod);
     this.pulseStations();
     this.preview?.mixer.update(dt);

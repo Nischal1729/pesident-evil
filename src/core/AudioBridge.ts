@@ -3,7 +3,9 @@ import { AudioManager, type PlayOptions, type P3, type SoundName } from '../audi
 import { BarkPicker } from '../audio/barks';
 import { Crowd, throatOf, underfoot } from '../audio/crowd';
 import { Place } from '../audio/place';
+import { Radio } from '../audio/radio';
 import { Score } from '../audio/score';
+import { situationOf, stageOf } from '../audio/situation';
 import { lineOptions } from '../audio/speakers';
 import { Sustain } from '../audio/sustain';
 import { mouth } from '../audio/voices';
@@ -30,6 +32,7 @@ export class AudioBridge {
   voDurations: Record<string, number> = {};
   place = new Place(this.audio);
   score = new Score(this.audio);
+  radio = new Radio(this.audio, this.score.lib);
   private crowd = new Crowd(this.audio);
   private sustain = new Sustain(this.audio);
   private manifest = this.audio.voices2.load(this.voDurations);
@@ -39,11 +42,20 @@ export class AudioBridge {
   private t = 0;
   private asking = false;
   private shut = new Map<string, boolean>();
+  private starting: Promise<void> | null = null;
+  /** how the game ended, until the next one starts */
+  private end: 'credits' | 'death' | null = null;
 
-  async init(onProgress?: (f: number, label: string) => void): Promise<void> {
+  /** Must first be called in a click or key press. */
+  init(onProgress?: (f: number, label: string) => void): Promise<void> {
+    this.starting ??= this.begin(onProgress);
+    this.starting.catch(() => { this.starting = null; });
+    return this.starting;
+  }
+  private async begin(onProgress?: (f: number, label: string) => void): Promise<void> {
     void this.manifest.then(() => this.audio.voices2.prefetchFrom('in_morning', 8, true));
     await this.audio.init(onProgress);
-    if (!this.ready) document.addEventListener('click', (e) => { if ((e.target as Element | null)?.closest?.('button, select, input, [role=button]')) this.audio.play('ui_click'); }, true);
+    document.addEventListener('click', (e) => { if ((e.target as Element | null)?.closest?.('button, select, input, [role=button]')) this.audio.play('ui_click'); }, true);
     this.ready = true;
   }
 
@@ -69,7 +81,7 @@ export class AudioBridge {
     const calm = (id: number): boolean => world.zombies.find((z) => z.id === id)?.type === 'proctor';
     const dist = (p: P3): number => Math.hypot(p.x - a.listener.x, p.y - a.listener.y, p.z - a.listener.z);
     a.solid = world.collision;
-    this.crowd.clear(); this.shut.clear();
+    this.crowd.clear(); this.shut.clear(); this.end = null; this.score.stop(); this.radio.stop();
 
     // ------------------------------------------------------------------------------------------ guns
     on('shot', (e) => {
@@ -195,7 +207,9 @@ export class AudioBridge {
     on('bell', (e) => { if (e.n === 0) play('bell_long', bellAt, 1.2, { open: true }); else play('bell', bellAt, 1, { open: true }); });
     on('waveStart', () => { const l = a.listener, r = Math.random() * 6.283; play('z_horde', { x: l.x + Math.cos(r) * 50, y: l.y, z: l.z + Math.sin(r) * 50 }, 1, { open: true }); });
     on('prepTick', (e) => { if (e.secondsLeft <= 5 && e.secondsLeft > 0) play('ui_tick'); });
-    on('chapter', () => { play('ui_page'); play('ui_stamp', undefined, 0.8, { delay: 0.6 }); });
+    ev.on('gameOver', () => { this.end = 'death'; });
+    ev.on('ending', () => { this.end = 'credits'; });
+    on('chapter', (e) => { if (e.n > 1) this.score.sting(); play('ui_page'); play('ui_stamp', undefined, 0.8, { delay: 0.6 }); });
     on('objective', (e) => { if (e.state === 'done') play('ui_page', undefined, 0.6); });
     on('assignment', (e) => { if (e.state === 'done') { play('ui_page', undefined, 0.8); play('ui_stamp', undefined, 1, { delay: 0.28 }); } else play('paper', undefined, e.state === 'new' ? 0.8 : 0.5, { pitch: e.state === 'new' ? 1 : 0.88 }); });
 
@@ -234,7 +248,7 @@ export class AudioBridge {
       else void V.line(e.id, o);
     }));
     offs.push(ev.on('chapter', (e) => V.prefetchFrom(['', 'c1_hello', 'c2_dark', 'c3_plan', 'c4_ready', 'c5_grey_m'][e.n] ?? '', 14, true)));
-    return () => { offs.forEach((o) => o()); V.stopAll(); this.sustain.stop(); this.score.stop(); this.gas = []; };
+    return () => { offs.forEach((o) => o()); V.stopAll(); this.sustain.stop(); this.score.stop(); this.radio.stop(); this.end = null; this.gas = []; };
   }
 
   /** Per frame: the ear, the place, bodies, lasting sounds, music. */
@@ -248,11 +262,23 @@ export class AudioBridge {
     const t = world.timeOfDay, film = !!sh.scene;
     this.place.update(dt, { time: t, rain: world.env.rain, power: world.env.power, fear: Math.min(1, near / 6), quiet: film });
     if (!film) this.crowd.update(dt, world);
-    this.score.update(dt, sh.music, t > 0.55 && t < 1.42, sh.scene?.id === 'intro' && t < 0.3);
+    this.radio.update(dt, world, film || this.score.busy || !!this.end);
     if (!!sh.choice !== this.asking) { this.asking = !!sh.choice; if (this.asking) a.play('ui_page', { volume: 1.2 }); }
     this.t -= dt;
     if (this.t <= 0) { this.t = 0.25; this.lasting(world); }
     a.update(dt);
+  }
+
+  /** Every frame, in the menus too. */
+  music(dt: number, state: string, w: World | null): void {
+    const paused = state === 'paused';
+    if (state === 'loading' || !this.ready) return; // not before the volumes are set
+    if (!w || state === 'menu') { this.score.update(dt, { situation: 'menu' }); return; }
+    if (this.end && (this.end === 'death' || state === 'gameover')) { this.score.update(dt, { situation: this.end }); return; }
+    this.score.update(dt, {
+      situation: situationOf(w), stage: stageOf(w), dark: w.timeOfDay > 0.8 && w.timeOfDay < 1.42, paused, radio: this.radio.heard > 0.12,
+      turn: w.mode === 'endless' ? w.wave - 1 : [0, 0, 1, 2, 0, 1][w.shared.chapter] ?? 0,
+    });
   }
 
   /** Generators, sirens, alarms, leaking gas and fires, straight from the state of the world. */

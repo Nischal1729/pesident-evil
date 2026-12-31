@@ -84,22 +84,21 @@ export function beBlock(s: Stage): void {
   // hall
   p('barricade_pile', -13.0, -162.9, H, { solid: { h: 1.2, pad: -0.15 } }); s.belongings(-9.4, -159.2, 1.8, 4, G); s.papers(-15.4, -159.4, 2, 5, G); s.fallenChairs('chair', -18.6, -162.4, 2, 4, G);
   s.trail([[-12.2, -159.4], [-17.2, -161.2], [-20.0, -163.8], [-26.4, -163.9]], 0.75, G); s.trail([[-28.2, -158.6], [-31.4, -157.8], [-36.6, -156.6]], 0.7, G, 0.7, true); s.body('sheet', -33.0, -154.6, 1.2, G); s.body('sheet', -34.2, -154.3, 1.3, G);
-  p('biobin', -25.6, -164.4, 0.2); p('biobin', -25.1, -164.45, -0.1); p('police_barrier', -21.4, -157.8, H + 0.2); p('wheelchair', -15.6, -163.3, 0.8); p('stretcher', -36.4, -162.6, 0.6); s.decal('blood_pool', -36.4, -162.6, 0.3, 1.6, 1.3, { y: G, alpha: 0.8 });
+  p('biobin', -25.82, -165.67, 0.05, { solid: 'box' }); p('biobin', -25.17, -165.71, -0.04, { solid: 'box' }); p('police_barrier', -21.4, -157.8, H + 0.2); p('wheelchair', -15.6, -163.3, 0.8); p('stretcher', -36.4, -162.6, 0.6); s.decal('blood_pool', -36.4, -162.6, 0.3, 1.6, 1.3, { y: G, alpha: 0.8 });
   s.papers(-38, -170, 3.6, 6, G); s.belongings(-34, -147, 3, 5, G); s.belongings(-22.2, -172, 2, 3, G);
   // 1st floor
   const f1 = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => p(n, x, z, yaw, { y: F1, ...o });
-  s.papers(-30, -164.2, 4, 6, F1); s.belongings(-39, -163, 2.4, 5, F1); s.trail([[-37.4, -155.4], [-39.0, -160.4], [-34.8, -163.8]], 0.7, F1, 0.75, true); f1('cardbox', -26.8, -164.2, 0.3); f1('biobin', -36.0, -164.3, 0.1); f1('extinguisher', -22.3, -164.0, 0, { roll: 1.5, y: F1 + 0.13 }); s.fallenChairs('chair', -28.5, -152.2, 1.8, 3, F1); f1('barricade_pile', -36.9, -151.7, PI + 0.1, { solid: { h: 1.2, pad: -0.2 } });
+  s.papers(-30, -164.2, 4, 6, F1); s.belongings(-39, -163, 2.4, 5, F1); s.trail([[-37.4, -155.4], [-39.0, -160.4], [-34.8, -163.8]], 0.7, F1, 0.75, true); f1('cardbox', -26.8, -164.2, 0.3); f1('biobin', -36.05, -165.03, 0.06, { solid: 'box' }); f1('extinguisher', -22.3, -164.0, 0, { roll: 1.5, y: F1 + 0.13 }); s.fallenChairs('chair', -28.5, -152.2, 1.8, 3, F1); f1('barricade_pile', -36.9, -151.7, PI + 0.1, { solid: { h: 1.2, pad: -0.2 } });
   f1('microscope', -40.6, -175.2, 1.4, { y: F1 + 0.76 }); f1('glassware', -37.6, -172.8, 0.4, { y: F1 + 0.76 }); s.decal('spill', -39.0, -172.3, 0.4, 1.8, 1.4, { y: F1, alpha: 0.9 });
   // 2nd floor: the bio lab (north-east room) and its cold store
   const f2 = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => p(n, x, z, yaw, { y: F2, ...o });
-  s.papers(-26, -164.3, 3, 4, F2); s.belongings(-22.4, -160, 2, 4, F2); f2('biobin', -24.4, -164.6, 0.1); f2('biobin', -30.4, -164.6, -0.2); f2('trashbag', -31.2, -164.4, 0.6); f2('trashbag', -31.7, -164.2, 1.6); f2('almirah', -36.6, -164.55, PI, { roll: 0, solid: { h: 1.9 } });
-  s.d.poster('biohaz', -21.5, F2 + 1.6, -165.995, 0.0626, 0.5); s.d.poster('notice_out', -28.6, F2 + 1.65, -165.72, 0.0626, 0.8);
-  f2('fridge', -31.55, -176.0, H, { solid: 'box' }); f2('fridge', -31.5, -175.3, H, { solid: 'box' }); f2('rack_loaded', -31.45, -169.2, H, { solid: 'box' }); f2('biobin', -31.5, -174.4, H); f2('biobin', -31.45, -168.3, H);
+  s.papers(-26, -164.3, 3, 4, F2); s.belongings(-22.4, -160, 2, 4, F2); f2('biobin', -24.47, -165.76, 0.05, { solid: 'box' }); f2('biobin', -30.86, -165.36, -0.06, { solid: 'box' }); f2('trashbag', -31.60, -165.19, 0.6); f2('trashbag', -32.20, -165.10, 1.6); f2('almirah', -36.6, -164.55, PI, { roll: 0, solid: { h: 1.9 } });
+  { const a = bePt(-7.475, 10.55), b = bePt(-7.475, 17.9); s.d.poster('biohaz', a[0], F2 + 1.75, a[1], 0.0626, 0.5); s.d.poster('notice_out', b[0], F2 + 1.65, b[1], 0.0626, 0.8); }
+  f2('fridge', -31.55, -176.0, H, { solid: 'box' }); f2('fridge', -31.5, -175.3, H, { solid: 'box' }); f2('rack_loaded', -31.45, -169.2, H, { solid: 'box' }); f2('biobin', -31.5, -174.4, H, { solid: 'box' }); f2('biobin', -31.45, -168.3, H, { solid: 'box' });
   for (const [n, x, z] of [['microscope', -29.4, -176.0], ['glassware', -29.45, -174.4], ['glassware', -26.8, -176.0], ['microscope', -26.85, -174.2], ['glassware', -26.6, -170.4], ['clipboard', -29.2, -170.6], ['glassware', -23.75, -170.6], ['microscope', -23.7, -168.9], ['books', -26.5, -168.6]] as const) f2(n, x, z, s.span(1.2, 2), { y: F2 + 0.76 });
   s.decal('spill', -25.2, -173.2, 0.8, 2.2, 1.7, { y: F2, alpha: 0.95 }); s.decal('glass', -25.6, -172.6, 0.2, 1.3, 1, { y: F2 }); s.trail([[-22.4, -166.8], [-22.2, -170.8], [-24.6, -172.6]], 0.7, F2); s.body('sheet', -21.9, -174.6, 0.1, F2);
   f2('floodlight', -30.8, -166.8, 0.6, { scale: 0.9 }); f2('cable', -29.9, -167.0, 0.4); s.d.decal('glow', -28.2, -172.0, 0, 7, 5, { y: F2, alpha: 0.18, color: 0x7dffe0 });
   f2('bed_c', -30.9, -140.9, 0.1); f2('stove', -30.6, -142.6, 0.4); f2('watercan', -30.9, -143.4, 0.4); s.lantern(-30.0, -141.6, F2);
-  void bePt;
 }
 
 /** Open Air Theatre: people sat here between two shows. Cones and bins at the low wall as in March 2026, dry almond leaves on the plaza. */

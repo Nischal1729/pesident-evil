@@ -10,6 +10,7 @@ import { buildLandscape } from './landscape';
 import {
   AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
+  BE_WING, bePt,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
 import { buildFacadeDetail } from './facadeDetail';
@@ -668,6 +669,7 @@ export class CampusBuilder {
    * thinned by `quality.treeDensity` (deterministic).
    */
   private addTree(sp: TreeSpecies, x: number, z: number, scale: number, collide = true, tint?: THREE.Color): void { // collision and thinning follow `sp`
+    if (this.crownInBe(x, z, scale)) return;
     if (collide) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree');
     const keep = sp === 'palm' || sp === 'cloud' || sp === 'frangipani' || sp === 'sapling' || sp === 'maroon' || sp === 'ficus';
     if (!keep && hash2(x * 3.1, z * 2.7) > this.quality.treeDensity) return; // visual thinning only
@@ -675,6 +677,12 @@ export class CampusBuilder {
     const h = hash2(z * 1.9, x * 5.3);
     const look: TreeSpecies = sp === 'copperpod' && h < 0.5 ? 'neem' : sp === 'rain' && h < 0.14 ? 'neem' : sp === 'sapling' && h < 0.4 ? 'champa' : sp === 'palm' && h < 0.3 ? 'royalpalm' : sp;
     this.trees.add(look, x, z, look === 'champa' ? scale * 1.1 : scale, hash2(x, z) * Math.PI * 2, this.treeBaseY(x, z), tint);
+  }
+
+  /** BE is the one block with rooms behind its outer walls on every floor: no crown may reach through them. */
+  private crownInBe(x: number, z: number, scale: number): boolean {
+    const c = [[-BE_WING, 0], [BE_WING, 0], [BE_WING, 32], [-BE_WING, 32]].map(([s, d]) => bePt(s, d));
+    return c.some((p, i) => { const q = c[(i + 1) % 4]; return distToSegment(x, z, p[0], p[1], q[0], q[1]) < 8.2 * scale + 0.4; });
   }
 
   /** Square soil pit with a thin concrete edge under a lawn tree (drawn just above the turf). */

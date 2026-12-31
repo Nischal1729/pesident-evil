@@ -8,7 +8,8 @@ import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, 
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
 import { liftY } from './terrain';
-import { CARS, clearHot, hotKey } from './hot';
+import { isGlass, UNDER, underOf, underShade, underShadeMaterial, vehicleGlass } from './vehicleParts';
+import { AUTOS, CARS, clearHot, hotKey } from './hot';
 import { grenadeAssets } from '../render/Grenades';
 
 import { dressCampus } from './dressing/dress';
@@ -45,14 +46,14 @@ const MODEL_DIR = `${import.meta.env.BASE_URL}models/`;
  * stretches the shadow frustum ~400 m, so this keeps the shadow pass to props near the camera.
  */
 /** distance (m, camera to instance) at which protos with a low-poly `_lod` model switch to it */
-const LOD_DIST: Record<string, number> = { car: 38, car_sedan: 38, car_open: 38, car_burnt: 38, bus_burnt: 60, auto: 32, bike: 13, motorbike: 13, college_bus: 60, bus: 60, barricade: 30 };
+const LOD_DIST: Record<string, number> = { car: 38, car_sedan: 38, car_open: 38, car_burnt: 38, bus_burnt: 42, auto: 24, bike: 13, motorbike: 13, college_bus: 45, bus: 45, barricade: 30 };
 const CHUNK: Record<string, [number, number, number]> = {
   // [cell m (unused), shadow-casting distance m, draw distance m]; LOD'd types cast shadows only from the full model
   // (shadow distance = LOD distance), so each costs two bands (≤ 2 draw calls + 1 shadow draw) when in view
   bike: [32, 13, 120], motorbike: [32, 13, 120], bench: [48, 35, 120], bin: [40, 25, 95], bin_wet: [40, 25, 95], chair: [40, 0, 80], cooler: [40, 25, 95], ammo: [40, 25, 110],
   w_shotgun: [40, 0, 45], w_smg: [40, 0, 45], w_rifle: [40, 0, 45],
-  medkit: [40, 0, 80], table: [48, 35, 120], sandbags: [48, 50, 170], stackbags: [48, 30, 60], barricade: [48, 30, 170], metro: [64, 55, 240],
-  car: [64, 38, 280], car_sedan: [64, 38, 280], car_open: [64, 38, 280], car_burnt: [64, 38, 280], bus_burnt: [96, 60, 420], auto: [64, 32, 240], bus: [96, 60, 420], college_bus: [96, 60, 380], globe: [128, 120, 420],
+  medkit: [40, 0, 80], table: [48, 35, 120], sandbags: [48, 50, 170], stackbags: [48, 20, 60], barricade: [48, 30, 170], metro: [64, 55, 240],
+  car: [64, 38, 280], car_sedan: [64, 38, 280], car_open: [64, 38, 280], car_burnt: [64, 38, 280], bus_burnt: [96, 42, 420], auto: [64, 24, 240], bus: [96, 45, 420], college_bus: [96, 45, 380], globe: [128, 120, 420],
 };
 const CHUNK_DEFAULT: [number, number, number] = [96, 70, 250];
 const HALF_PI = Math.PI / 2;
@@ -278,7 +279,7 @@ interface LoadOpts {
   lod?: string; // textured GLBs: URL of the `_lod.glb`
 }
 
-interface Collected { flat: FlatSrc[]; tex: Map<THREE.Texture, { mat: THREE.MeshStandardMaterial; geos: THREE.BufferGeometry[] }> }
+interface Collected { flat: FlatSrc[]; glass: THREE.BufferGeometry[]; tex: Map<THREE.Texture, { mat: THREE.MeshStandardMaterial; geos: THREE.BufferGeometry[] }> }
 
 /** Copy with float positions and normals: baking a transform into quantised (16 bit, ±1) ones would clamp them to a cube. */
 function floatGeo(src: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -298,7 +299,7 @@ async function collectGltf(assets: Assets, url: string, o: LoadOpts): Promise<Co
   if (!gltf) return null;
   const root = gltf.scene;
   root.updateMatrixWorld(true);
-  const flat: FlatSrc[] = [];
+  const flat: FlatSrc[] = [], glass: THREE.BufferGeometry[] = [];
   const tex: Collected['tex'] = new Map();
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
@@ -308,6 +309,7 @@ async function collectGltf(assets: Assets, url: string, o: LoadOpts): Promise<Co
     geo.applyMatrix4(mesh.matrixWorld); // bake the node transform
     if (o.keep) geo = filterTris(geo, (x, y, z) => o.keep!(mat.name, x, y, z));
     if (!geo) return;
+    if (isGlass(mat)) { glass.push(geo); return; }
     if (mat.map || (o.tint === true && geo.attributes.uv)) { // a painted body without a texture of its own borrows one (car_open)
       const key = mat.map as THREE.Texture, e = tex.get(key) ?? { mat, geos: [] };
       e.geos.push(geo);
@@ -321,7 +323,7 @@ async function collectGltf(assets: Assets, url: string, o: LoadOpts): Promise<Co
     if (e && Math.max(e.r, e.g, e.b) > 0) emit = (mat.emissiveIntensity ?? 1) * Math.max(e.r, e.g, e.b) / Math.max(1e-3, Math.max(color.r, color.g, color.b));
     flat.push({ geo, color, pbr: [mat.roughness ?? 0.8, mat.metalness ?? 0, emit, tint ? 1 : 0], mat: mat.name });
   });
-  return flat.length || tex.size ? { flat, tex } : null;
+  return flat.length || tex.size ? { flat, glass, tex } : null;
 }
 
 function partsOf(c: Collected, o: LoadOpts, flatMat: THREE.Material): Part[] {
@@ -331,6 +333,7 @@ function partsOf(c: Collected, o: LoadOpts, flatMat: THREE.Material): Part[] {
     const tinted = o.tint !== undefined;
     parts.push({ name: 'tex', geo: mergeTextured(geos), mat: makeTexturedMaterial(mat, tinted), tinted });
   }
+  if (c.glass.length) parts.push({ name: 'glass', geo: mergeTextured(c.glass), mat: vehicleGlass(), tinted: false });
   return parts;
 }
 
@@ -481,7 +484,8 @@ export class InstancedProp extends THREE.Group {
       const meshes = def.parts.map((p) => {
         const im = new THREE.InstancedMesh(p.geo, p.mat, n);
         im.count = 0;
-        im.castShadow = def.shadow;
+        im.castShadow = def.shadow && p.name !== 'glass';
+        if (p.name === 'glass') im.renderOrder = 1;
         im.receiveShadow = true;
         im.matrixAutoUpdate = false;
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -909,6 +913,7 @@ class Dresser {
     this.sets.set(setName, list);
     const P: Placed = { x, z, yaw, cx, cz, w: f.w, l: f.l, h: f.h + (o.y ?? 0), y };
     const sol = o.solid;
+    if (name === 'auto' && !o.roll) AUTOS.push({ x: cx, y: liftY(cx, cz) + y + 1, z: cz });
     if (sol && (name === 'car' || name === 'car_open') && !o.pitch && !o.roll) CARS.push({ key: hotKey(x, z), x: cx, z: cz, y: liftY(cx, cz) + y, yaw, hw: f.w / 2, hl: f.l / 2, h: f.h });
     if (sol) {
       const h = sol.h ?? f.h, base = o.y ?? 0; // on an upper floor the shape starts at that floor
@@ -949,6 +954,7 @@ class Dresser {
     const shadowsOn = this.quality.shadowMapSize > 0;
     const hiShadow = this.quality.shadowMapSize >= 4096;
     let calls = 0, instances = 0;
+    const under = new Map<string, InstancedProp>();
     for (const [name, list] of this.sets) {
       const proto = this.protos.get(name);
       if (!proto || !list.length) continue;
@@ -961,7 +967,14 @@ class Dresser {
       this.group.add(ip);
       calls += ip.drawCalls;
       instances += list.length;
+      const u = underOf(name);
+      if (u) for (const it of list) {
+        if (it.m.elements[5] < 0.97) continue; // lies on its side
+        if (!under.has(u)) under.set(u, new InstancedProp(`under:${u}`, [{ parts: [{ name: 'under', geo: underShade(...UNDER[u]), mat: underShadeMaterial(), tinted: false }], maxDist: 110, shadow: false, cull: true }], proto.box, false));
+        under.get(u)!.addInstance(it.m);
+      }
     }
+    for (const ip of under.values()) { this.group.add(ip.build()); calls++; }
     if (this.staticSrc.length) {
       const mesh = new THREE.Mesh(mergeFlat(this.staticSrc), this.flatMat);
       mesh.castShadow = shadowsOn; mesh.receiveShadow = true;
@@ -1878,10 +1891,10 @@ function getProto(assets: Assets, name: string): Promise<Proto | null> {
     if (name === 'car_open') p = p.then(async (q) => { // geometry only: the hatchback's texture
       const src = (await getProto(assets, 'car'))?.parts.find((x) => x.name === 'tex');
       if (!q || !src) return null;
-      for (const x of q.parts) { x.mat = src.mat; x.tinted = true; x.name = 'tex'; }
+      for (const x of q.parts) if (x.name !== 'glass') { x.mat = src.mat; x.tinted = true; x.name = 'tex'; }
       return q;
     });
-    if (name.endsWith('_burnt')) p = p.then((q) => { if (q) for (const x of [...q.parts, ...(q.lodParts ?? [])]) x.mat = burntMaterial(x.mat as THREE.MeshStandardMaterial); return q; });
+    if (name.endsWith('_burnt')) p = p.then((q) => { if (!q) return q; q.parts = q.parts.filter((x) => x.name !== 'glass'); for (const x of [...q.parts, ...(q.lodParts ?? [])]) x.mat = burntMaterial(x.mat as THREE.MeshStandardMaterial); return q; }); // the panes burst
     protoCache.set(name, p);
   }
   return p;
@@ -1931,7 +1944,8 @@ export async function buildShowroom(assets: Assets): Promise<{ group: THREE.Grou
         const m = new THREE.InstancedMesh(part.geo, part.mat, 1);
         m.setMatrixAt(0, new THREE.Matrix4().makeTranslation(x, 0, z));
         if (part.tinted) m.setColorAt(0, new THREE.Color(paint[i % paint.length]));
-        m.castShadow = m.receiveShadow = true;
+        m.castShadow = m.receiveShadow = part.name !== 'glass';
+        if (part.name === 'glass') m.renderOrder = 1;
         m.name = `showroom:${p.name}:${part.name}`;
         group.add(m);
       }
