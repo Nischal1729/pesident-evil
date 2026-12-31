@@ -3,7 +3,7 @@ import { distToSegment, hash2, pointInPoly, polylineToStrip, rng, samplePolyline
 import { col, type DetailKey, type WorldKit } from './kit';
 import { AREAS, BED_WRECKS, BUILDINGS, EAST_PLAZA, LOW_WALLS, PARKING, PATHS, ROADS, type V2 } from './layout';
 import type { TreeSpecies } from './trees';
-import { broadleafGeometry, foliageMaterial, fountainGrassGeometry, frondShrubGeometry, hedgeCardGeometry, heliconiaGeometry, leafyShrubGeometry } from './vegetation/shrubs';
+import { broadleafGeometry, foliageMaterial, fountainGrassGeometry, frondShrubGeometry, grassMoundGeometry, hedgeCardGeometry, heliconiaGeometry, leafyShrubGeometry } from './vegetation/shrubs';
 
 // ------------------------------------------------------------------------------------------------ small reusable pieces
 
@@ -299,7 +299,7 @@ function maroonHedge(kit: WorldKit, a: V2, b: V2, y0: number, y1: number, thick:
  * soil behind the painted kerb, now and then a clipped maroon hedge block. `half` = half the walkway behind it.
  */
 function entrySouthBed(kit: WorldKit, pts: V2[], half: number): void {
-  const set = tuftSet(kit, false), r = rng(13), soil = col('#4a3d30');
+  const set = kit.instSet('grassMound', () => ({ geo: grassMoundGeometry(), mat: foliageMaterial('grass'), cast: false, colored: true })), r = rng(13), soil = col('#4a3d30');
   const at = (x: number): { z0: number; z1: number } => { const z1 = walkPathZ(pts, x) - half - 0.1; let z0 = z1; while (z0 > z1 - 2.6 && !inRoad(x, z0 - 0.1, 0.2)) z0 -= 0.1; return { z0, z1 }; };
   const hedges: V2[] = [[108.2, 110.4], [121.5, 124.6], [133.4, 135.6], [146, 148.6]];
   let p = at(104.6);
@@ -319,10 +319,7 @@ function entrySouthBed(kit: WorldKit, pts: V2[], half: number): void {
     if (w < 0.6 || hedges.some((h) => x > h[0] - 0.5 && x < h[1] + 0.5)) continue;
     const zc = b.z0 + 0.45 + r() * Math.max(0, w - 0.9), size = 0.8 + r() * 0.4;
     if (kit.collision.blocked(x, zc, 0.2)) continue;
-    for (let k = 0; k < 4; k++) {
-      const a = k * 2.1 + r(), o = k ? 0.17 : 0, s = size * (k ? 0.85 : 1.05);
-      kit.addInst(set, new THREE.Vector3(x + Math.cos(a) * o, 0.05, zc + Math.sin(a) * o), r() * 6.28, new THREE.Vector3(s, s * (0.85 + r() * 0.2), s), GRASS_TINT.clone().multiplyScalar(0.8 + r() * 0.3));
-    }
+    kit.addInst(set, new THREE.Vector3(x, 0.05, zc), r() * 6.28, new THREE.Vector3(size * 1.1, size * (0.85 + r() * 0.25), size * 1.1), new THREE.Color(0.86, 0.8, 1.2).multiplyScalar(0.66 + r() * 0.24));
   }
 }
 
@@ -342,7 +339,7 @@ function mantalyBed(kit: WorldKit, pts: V2[], half: number): void {
   }
   for (const x of [x0, x1]) { kit.segBox('flamed', [x, zf(x)], [x, zb], 0, top(x), 0.26, stone, 0, 0, 1); kit.segBox('flamed', [x, zf(x)], [x, zb], top(x), top(x) + 0.05, 0.34, cope, 0, 0, 1); }
   const r = rng(236);
-  for (let k = 0; k < 5; k++) { const x = x0 + 1.5 + k * 3.0; kit.addTree('cloud', x, (zf(x) + zb) / 2 + (k % 2 ? 0.35 : -0.2), 0.52 + r() * 0.1, false, k % 2 ? new THREE.Color(1.55, 1.02, 0.95) : new THREE.Color(1.45, 1.4, 0.8)); }
+  for (let k = 0; k < 5; k++) { const x = x0 + 1.5 + k * 3.0; kit.addTree('cloud', x, (zf(x) + zb) / 2 + (k % 2 ? 0.35 : -0.2), 0.52 + r() * 0.1, false, k % 2 ? new THREE.Color(1.3, 0.78, 0.8) : new THREE.Color(1.08, 0.98, 0.72)); }
   for (let x = x0 + 0.5; x < x1 - 0.3; x += 0.62) {
     const y = top(x) - 0.1, m = r();
     cycad(kit, x, y, zf(x) + 0.55 + r() * 0.3, 0.55 + r() * 0.4, m < 0.2 ? MAROON_LEAF : m < 0.32 ? PURPLE_HEART : undefined);

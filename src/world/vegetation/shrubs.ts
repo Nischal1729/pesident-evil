@@ -77,16 +77,21 @@ export function fountainGrassGeometry(plumes = true): THREE.BufferGeometry {
     const base = new THREE.Vector3(Math.cos(az) * 0.06, 0, Math.sin(az) * 0.06);
     arch(g, CELL.fountainGrass, base, az, 0.16 + r() * 0.42, 1.0 + r() * 0.3, 0.62 + r() * 0.2, 0.22 + r() * 0.12, plumes ? 2 : 3, r(), 0.45);
   }
-  if (!plumes) return g.geometry(1.1);
+  if (plumes) plumeHeads(g, r, 17, 0.05, 0.86);
+  return g.geometry(1.1);
+}
+
+/** `n` thin pale plumes on straight stems, spread over the mound; `footR` = radius they rise from, `h` = height of the neck. */
+function plumeHeads(g: G, r: () => number, n: number, footR: number, h: number): void {
   // one flower head of the plume cell (atlas pixels, from its foot to its tip; tools/trees/plumes.py stalk 3) laid along a narrow card
   const [cu, cv, cu1] = cellUV(CELL.plume), S = (cu1 - cu) / 512, px = (x: number, y: number): [number, number] => [cu + x * S, cv + (512 - y) * S];
   // (foot, bend, tip: centre and half width across the head) and one solid spot for the stems
   const HEAD = [[315, 176, 8, 2], [334, 100, 14, 4], [357, 30, 6, 2]], stemUV = px(334, 102);
   g.dye = [1.42, 1.72, 2.2]; // the leaf shader's sky and through-light are yellow-green; plumes are pale straw to rose
-  for (let k = 0; k < 17; k++) {
-    const az = k * 2.4 + r() * 0.6, el = 0.06 + 0.42 * Math.sqrt(k / 17) + r() * 0.08, H = 0.86 + r() * 0.28, ph = r();
+  for (let k = 0; k < n; k++) {
+    const az = k * 2.4 + r() * 0.6, el = 0.06 + 0.42 * Math.sqrt(k / n) + r() * 0.08, H = h + r() * 0.28, ph = r();
     const d = new THREE.Vector3(Math.sin(el) * Math.cos(az), Math.cos(el), Math.sin(el) * Math.sin(az)), f = az + 1.57 + r(), side = new THREE.Vector3(Math.cos(f), 0, Math.sin(f));
-    const foot = new THREE.Vector3(Math.cos(az) * 0.05, 0.25, Math.sin(az) * 0.05), neck = foot.clone().addScaledVector(d, H - 0.25), tip = neck.clone().addScaledVector(d, 0.2).add(new THREE.Vector3(Math.cos(az) * 0.07, -0.03, Math.sin(az) * 0.07));
+    const foot = new THREE.Vector3(Math.cos(az) * footR, 0.25, Math.sin(az) * footR), neck = foot.clone().addScaledVector(d, H - 0.25), tip = neck.clone().addScaledVector(d, 0.2).add(new THREE.Vector3(Math.cos(az) * 0.07, -0.03, Math.sin(az) * 0.07));
     const nn = new THREE.Vector3(Math.cos(az) * 0.3, 1, Math.sin(az) * 0.3).normalize();
     const v = (p: THREE.Vector3, s: number, w: number, uv: [number, number], c: number, fl: number) => g.v(p.clone().addScaledVector(side, s * w), nn, uv[0], uv[1], c, fl, ph);
     const a0 = v(foot, -1, 0.0045, stemUV, 0.62, 0.2), a1 = v(foot, 1, 0.0045, stemUV, 0.62, 0.2), b1 = v(neck, 1, 0.0035, stemUV, 0.8, 0.8), b0 = v(neck, -1, 0.0035, stemUV, 0.8, 0.8);
@@ -99,6 +104,29 @@ export function fountainGrassGeometry(plumes = true): THREE.BufferGeometry {
       prev = l;
     });
   }
+  g.dye = [1, 1, 1];
+}
+
+/**
+ * Round mound of fine upright grass (March 2026 walk 0:40–0:46, the separate mounds behind the entry road's kerb): single thin
+ * blades arching out of a wide foot, dark at the base and straw at the tips, a few pale plumes above. Height ≈ 0.95 m, radius ≈ 0.55 m.
+ */
+export function grassMoundGeometry(): THREE.BufferGeometry {
+  const g = new G(), r = rng(929), [cu, cv, cu1] = cellUV(CELL.fountainGrass), S = (cu1 - cu) / 512, u = cu + 262 * S, v = cv + 40 * S; // one solid spot of the blade cell
+  for (let i = 0; i < 250; i++) {
+    const az = i * 2.39996 + r() * 0.5, k = Math.sqrt((i + 0.5) / 250), R = 0.24 * k, lean = 0.03 + 0.46 * k * k + r() * 0.13, L = (1.0 - 0.18 * k) * (0.78 + r() * 0.34), ph = r(), droop = 0.1 + 0.3 * k * r();
+    const d = new THREE.Vector3(Math.cos(az), 0, Math.sin(az)), f = az + Math.PI / 2 + (r() - 0.5) * 1.8, side = new THREE.Vector3(Math.cos(f), 0, Math.sin(f)), w = 0.0065 + r() * 0.004, dry = r() < 0.16 ? 1 : r() * 0.35;
+    const at = (t: number) => d.clone().multiplyScalar(R + L * Math.sin(lean) * t * (1 + 0.4 * t)).addScaledVector(UP, L * (Math.cos(lean) * t - droop * t * t));
+    const row = (t: number, half: number, c: number, str: number) => { // str = how straw-coloured
+      g.dye = [1 + str * 1.1, 1 + str * 0.45, 1 + str * 0.7];
+      const n = d.clone().multiplyScalar(0.25 + 0.75 * k * t).addScaledVector(UP, 0.75).normalize(), q = at(t), a = g.v(q.clone().addScaledVector(side, -half), n, u, v, c, t, ph);
+      return half ? (g.v(q.addScaledVector(side, half), n, u, v, c, t, ph), a) : a;
+    };
+    const a = row(0, w * 0.8, 0.22, 0), b = row(0.5, w, 0.8, dry * 0.4), c = row(1, 0, 1.15, 0.35 + dry * 0.65);
+    g.quad(a, a + 1, b + 1, b); g.idx.push(b, b + 1, c);
+  }
+  g.dye = [1, 1, 1];
+  plumeHeads(g, r, 9, 0.12, 0.8);
   return g.geometry(1.1);
 }
 

@@ -475,7 +475,7 @@ if (glazed) {
     vec3 tint = mix(vec3(1.0), uGlass / max(gLum, 1e-3), 0.3);
     float trans = clamp(gLum * 2.2 + 0.1, 0.16, 0.8);
     vec3 lightCol = warm * (0.8 + 0.45 * fh2(vec2(gRid, 3.1)));
-    float day = clamp(1.0 - uNight * 1.25, 0.0, 1.0);
+    float day = max(clamp(1.0 - uNight * 1.25, 0.0, 1.0), 0.16); // at night a little light from outside keeps an unlit room from being a black hole
     float art = uPower * lit * max(smoothstep(0.15, 0.6, uNight), 0.3 * step(0.72, fract(gRid * 5.7)));
 #if FACADE_DETAIL > 0
     vec3 room = fRoom(gP, vt, gRoom, gRid, gDepth, art, lightCol, day * 0.3);

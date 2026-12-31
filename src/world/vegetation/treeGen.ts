@@ -365,10 +365,10 @@ function tieredTree(seed: number, H: number): Plant {
       const b = W.limb(R, at(y), v3(Math.sin(an) * Math.cos(a), Math.cos(an), Math.sin(an) * Math.sin(a)), L, 0.3, 0.05, 0.02, R.f());
       b.forEach((q, j) => {
         const f = (j + 1) / b.length;
-        if (f < 0.25) return;
-        for (const s of j === b.length - 1 ? [-1, 0, 1] : [j % 2 ? 1 : -1]) {
+        if (f < 0.18) return;
+        for (const s of j === b.length - 1 ? [-1, 0, 1] : [-1, 1]) {
           const d = W.dir(q).setY(0.03), dd = d.clone().applyAxisAngle(UP, s * R.f(0.5, 0.95)).normalize(), tw = W.limb(R, q, dd, 0.18 + 0.32 * (1 - f) * L * 0.4, 0.25, 0.06, 0.02);
-          cards.push(card(W.p(tw[tw.length - 1]).addScaledVector(dd, -0.15), dd, UP.clone().addScaledVector(R.unit(), 0.3), R.f(0.62, 0.92) * (1 - 0.25 * t), CELL.terminalia, 0.35 + 0.3 * f, W.ph[q], [R.f(0.92, 1.06), R.f(0.94, 1.06), 0.95]));
+          cards.push(card(W.p(tw[tw.length - 1]).addScaledVector(dd, -0.15), dd, UP.clone().addScaledVector(R.unit(), 0.3), R.f(0.52, 0.76) * (1 - 0.2 * t), CELL.terminalia, 0.35 + 0.3 * f, W.ph[q], [R.f(0.92, 1.06), R.f(0.94, 1.06), 0.95]));
         }
       });
     }
