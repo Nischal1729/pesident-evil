@@ -27,6 +27,7 @@ import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
 import { buildBackGate } from './backGate';
 import { buildCity, cityTrees } from './city/city';
+import { streetWires } from './city/wires';
 import { CITY, citySoil } from './city/ground';
 import { POCKET_T } from './city/plan';
 import { buildHostel } from './hostel';
@@ -134,7 +135,7 @@ export class CampusBuilder {
     placeAftermath();
     const stains = this.tex.stains && buildStains(this.tex.stains);
     if (stains) this.group.add(stains);
-    this.group.add(buildPowerLines(this.kit));
+    this.group.add(buildPowerLines(this.kit, streetWires));
     this.kit.flush(); lap('flush');
     if (import.meta.env.DEV) this.group.userData.crowns = this.trees.crowns(); // tools/test/treewall.mjs
     this.group.add(this.trees.build({ viewDistance: this.quality.viewDistance })); lap('trees');

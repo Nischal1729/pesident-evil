@@ -204,8 +204,10 @@ for (const o of open) if (o.k > 0.2) { // scrub: loose groups, denser where it i
 }
 for (const r of roads) if (r.c < 3) for (let i = 1; i < r.pts.length; i++) { // street trees and palms in the yards
   const [a, b] = [r.pts[i - 1], r.pts[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
-  for (let s = rnd() * 20; s < L; s += 13 + rnd() * 26) { const side = rnd() < 0.5 ? 1 : -1, o = side * (r.w / 2 + 1.4 + rnd() * 9); tree(a[0] + t[0] * s + t[1] * o, a[1] + t[1] * s - t[0] * o, pick(), 0.42 + rnd() * 0.3, 7); }
+  const near = Math.hypot(a[0] - 30, a[1] + 40) < 480 ? 0.42 : 1; for (let s = rnd() * 20 * near; s < L; s += (13 + rnd() * 26) * near) { const side = rnd() < 0.5 ? 1 : -1, o = side * (r.w / 2 + 1.4 + rnd() * 9); tree(a[0] + t[0] * s + t[1] * o, a[1] + t[1] * s - t[0] * o, pick(), 0.42 + rnd() * 0.3, 7); }
 }
+// coconut palms, neem and drumstick trees in the yards and on the empty plots near the campus
+for (let i = 0; i < 5200; i++) { const a = rnd() * Math.PI * 2, d = 90 + 400 * Math.sqrt(rnd()), v = rnd(); tree(30 + Math.cos(a) * d, -40 + Math.sin(a) * d, v < 0.42 ? 'palm' : v < 0.7 ? 'neem' : v < 0.88 ? 'copperpod' : 'rain', 0.4 + rnd() * 0.34, 15); }
 
 // ------------------------------------------------------------------------------------------ write
 const dm = (v) => Math.round(v * 10), flat = (p) => p.flatMap((q) => [dm(q[0]), dm(q[1])]);

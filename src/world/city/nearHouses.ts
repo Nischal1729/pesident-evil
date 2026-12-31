@@ -96,11 +96,11 @@ export function buildNearHouses(group: THREE.Group, kit: WorldKit, S: CitySigns,
         const two = bays > 1 && b + 1 < bays && r() < 0.4, sw = (two ? 2 : 1) * bw - 0.25, su = two ? u + bw / 2 : u;
         if (last < b) {
           let k = Math.floor(r() * SHOPS.length); if (r() < 0.06) k = -1;
-          box('metal', su, FH - 0.02, vf + 0.12, sw, 0.86, 0.2, k < 0 ? steel : col(SHOPS[k][2]).multiplyScalar(0.8));
-          if (k >= 0) { const [x, z] = at(su, vf + 0.225), H = Math.min(0.8, sw * 0.208); S.put(boards[k], x, g + FH - 0.02, z, sw, H, sn, cs); }
+          box('metal', su, FH - 0.38, vf + 0.12, sw, 0.62, 0.2, k < 0 ? steel : col(SHOPS[k][2]).multiplyScalar(0.8));
+          if (k >= 0) { const [x, z] = at(su, vf + 0.225), H = Math.min(0.6, sw * 0.208); S.put(boards[k], x, g + FH - 0.38, z, Math.min(sw, H / 0.17), H, sn, cs); }
           last = two ? b + 1 : b;
         }
-        if (r() < 0.22) { const [x0, z0] = at(u - w / 2, vf + 0.15), [x1, z1] = at(u + w / 2, vf + 0.15), [x2, z2] = at(u + w / 2, vf + 1.7), [x3, z3] = at(u - w / 2, vf + 1.7), q = B.get('paint', h.x, h.z), cc = CLOTH[Math.floor(r() * 5)], n0: [number, number, number] = [sn * 0.4, 0.9, cs * 0.4]; const id = [[x0, 2.62, z0], [x1, 2.62, z1], [x2, 2.15, z2], [x3, 2.15, z3]].map(([x, y, z], i) => q.vert(x, g + y, z, ...n0, i === 1 || i === 2 ? w : 0, i > 1 ? 1.6 : 0, cc)); q.quad(id[0], id[3], id[2], id[1]); const jd = [[x0, 2.61, z0], [x1, 2.61, z1], [x2, 2.14, z2], [x3, 2.14, z3]].map(([x, y, z]) => q.vert(x, g + y, z, -n0[0], -n0[1], -n0[2], 0, 0, cc)); q.quad(jd[0], jd[1], jd[2], jd[3]); }
+        if (r() < 0.22) { const [x0, z0] = at(u - w / 2, vf + 0.15), [x1, z1] = at(u + w / 2, vf + 0.15), [x2, z2] = at(u + w / 2, vf + 1.7), [x3, z3] = at(u - w / 2, vf + 1.7), q = B.get('paint', h.x, h.z), cc = CLOTH[Math.floor(r() * 5)], n0: [number, number, number] = [sn * 0.4, 0.9, cs * 0.4]; const id = [[x0, 2.42, z0], [x1, 2.42, z1], [x2, 2.0, z2], [x3, 2.0, z3]].map(([x, y, z], i) => q.vert(x, g + y, z, ...n0, i === 1 || i === 2 ? w : 0, i > 1 ? 1.6 : 0, cc)); q.quad(id[0], id[3], id[2], id[1]); const jd = [[x0, 2.41, z0], [x1, 2.41, z1], [x2, 1.99, z2], [x3, 1.99, z3]].map(([x, y, z]) => q.vert(x, g + y, z, -n0[0], -n0[1], -n0[2], 0, 0, cc)); q.quad(jd[0], jd[1], jd[2], jd[3]); }
       }
     }
     // terrace: parapet, stair head, tanks on it, a solar water heater, dish, reinforcement left for the next floor

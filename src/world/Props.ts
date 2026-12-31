@@ -1566,6 +1566,14 @@ class Dresser {
       }
     }
 
+    // --- two-wheelers and autos in front of the shops across the road: seen through the netting, out of reach
+    for (let t = 22; t < 250; t += 1.05 + R() * 0.5) {
+      if (R() < 0.12) { t += 3 + R() * 9; continue; }
+      const [x, z] = at(t, 27.2 + (R() - 0.5) * 0.3); if (((t + 96.5) % 28.5) < 1) continue;
+      if (R() < 0.05) { const [ax, az] = at(t + 1, 24.6); this.place('auto', ax, az, heading(1) + (R() - 0.5) * 0.1, { force: true }); }
+      this.place('bike', x, z, heading(1) - HALF_PI + (R() < 0.85 ? 0.35 : -0.3) + (R() - 0.5) * 0.16, { force: true, color: SCOOTER_PAINT[Math.floor(R() * SCOOTER_PAINT.length)] });
+    }
+
     // --- service roads: autos and cars left at the kerb
     const sKerb = ORR.serviceWidth / 2 - 0.25;
     for (let t = -40; t < 280; t += 8 + R() * 11) {

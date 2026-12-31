@@ -5,6 +5,7 @@ import { rng } from '../geom';
 import { col, SignAtlas, type WorldKit } from '../kit';
 import { BACK_GATE, ORR, orrPoint, type V2 } from '../layout';
 import { terrainY } from '../terrain';
+import { nearPoles } from './wires';
 import { LANE, LANE_BAGS, POCKET_T, RING_BAGS } from './plan';
 
 const KN = '"Noto Sans Kannada", "Kannada Sangam MN", "Tunga", "Nirmala UI", sans-serif', EN = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
@@ -175,6 +176,7 @@ export function buildPocket(kit: WorldKit, S: CitySigns): THREE.Object3D[] {
     for (let k = 0; k < 11; k++) kit.box('metal', D, 0.22 + k * 0.2, -106.7, 0.05, 0.13, 5.2, 0, steel); for (const z of [-109.2, -106.75, -106.6, -104.2]) kit.box('metal', D + 0.04, 1.25, z, 0.09, 2.5, 0.09, 0, steel);
     kit.box('metal', D + 0.08, 1.2, -106.68, 0.08, 0.16, 0.3, 0, col('#b08d3a')); shut(kit, [D, -109.4], [D, -104], 0.4);
   }
+  for (const [x, z] of nearPoles()) { kit.buf('concrete', x, z).cylinder(x, 0, z, 0.13, 8.9, 8, conc); kit.collision.addCircle(x, z, 0.16, 8.9, 'concrete', 'lamp'); }
   for (const [a, b] of RING_BAGS) razor(kit, P(...a), P(...b), 1.86);
   for (const [a, b] of LANE_BAGS) razor(kit, a, b, 1.86);
   return out;
