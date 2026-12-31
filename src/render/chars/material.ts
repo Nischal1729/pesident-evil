@@ -92,7 +92,7 @@ flat varying vec3 vChTint;
 flat varying vec3 vChSkin;
 flat varying vec4 vChFx;   // seed, grime, blood, wound
 flat varying vec4 vChFx2;  // infection, eye glow, dissolve, highlight
-flat varying vec4 vChFx3;  // region, special, pulse, flash
+flat varying vec4 vChFx3;  // region, see-through, pulse, flash
 varying vec4 vChRest;      // bind-pose position, stump
 `;
 
@@ -136,6 +136,7 @@ vec3 chBump;
 `;
 
 const FMAP = /* glsl */ `
+if (vChFx3.y > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * floor(mod(uChTime * 60.0, 16.0)), vec2(0.06711056, 0.00583715)))) < vChFx3.y) discard;
 vec4 chT = texture2D( map, vMapUv );
 #ifdef CH_ALPHA
 if (chT.a < 0.42) discard;
@@ -256,7 +257,7 @@ const FRIM = /* glsl */ `
   reflectedLight.indirectDiffuse += amb * rim * (0.35 + 0.65 * sky) * ((abs(vChFx3.x - 3.0) < 0.5 ? 0.012 : 0.05) + diffuseColor.rgb * 1.4);
   reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.10, 0.97, 0.92), chSkinM);
   #ifdef CH_INFECTED
-  totalEmissiveRadiance += vec3(1.0, 0.28, 0.12) * vChFx2.w * uChHighlight * pow(1.0 - nv, 2.0);
+  totalEmissiveRadiance += vec3(1.0, 0.3, 0.1) * (0.55 * uChHighlight * smoothstep(0.2, 0.3, vChFx2.x) * (0.05 + pow(1.0 - nv, 1.6))); // "easier to see" option
   #endif
 }
 `;

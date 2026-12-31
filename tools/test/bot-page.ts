@@ -41,9 +41,9 @@ export class Bot {
     const b = WORLD_BOUNDS;
     this.nav = new LayeredNav(b.minX, b.minZ, b.maxX, b.maxZ);
     this.nav.build(w.collision, GATES, DOORS);
-    const kill = (n: unknown) => { const q = n as { worker: Worker | null }; q.worker?.terminate(); q.worker = null; };
+    const kill = (n: unknown) => { const q = n as { worker: Worker | null } | null; if (!q) return; q.worker?.terminate(); q.worker = null; };
     kill(this.nav); kill(w.nav);
-    { const f = w.nav as unknown as { busy: Map<string, boolean> }; for (const k of f.busy.keys()) f.busy.set(k, false); }
+    { const f = w.nav as unknown as { busy?: Map<string, boolean> } | null; if (f?.busy) for (const k of f.busy.keys()) f.busy.set(k, false); }
     const s = this.stats;
     w.events.on('playerDamaged', (e) => { if (e.playerId === w.localPlayerId) s.dmg += e.amount; });
     w.events.on('downed', (e) => { if (e.id === w.localPlayerId) { s.downs++; this.say('DOWN'); } });
@@ -93,7 +93,8 @@ export class Bot {
     if (this.o.god) { p.health = p.maxHealth; p.downed = false; }
     // spend like a player would at the first chance
     const pts = w.points.get(p.id) ?? 0;
-    if (pts > 1500 && !p.has('smg') && !p.has('rifle')) { w.giveWeapon(p, 'smg'); w.points.set(p.id, pts - 1500); this.say('(bought SMG)'); }
+    if (w.role === 'client') { /* the host keeps the money and the guns */ }
+    else if (pts > 1500 && !p.has('smg') && !p.has('rifle')) { w.giveWeapon(p, 'smg'); w.points.set(p.id, pts - 1500); this.say('(bought SMG)'); }
     else if (pts > 2700 && p.has('smg') && !p.has('rifle')) { w.giveWeapon(p, 'rifle'); w.points.set(p.id, pts - 2500); this.say('(bought rifle)'); }
     else if (p.weapons.every((q) => q.id === 'bat' || q.reserve === 0) && pts > 250) { for (const q of p.weapons) { const d = q.id; if (d !== 'bat') q.reserve = 90; } w.points.set(p.id, pts - 250); this.say('(ammo)'); }
     // the story: skip or watch scenes, vote

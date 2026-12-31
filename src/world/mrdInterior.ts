@@ -12,8 +12,8 @@ import { quad3 } from './shapes';
  *  - ground floor (MRD_LV.f0, the forecourt level): the lobby behind the east glazing ("education for the real world"
  *    wall between cream columns, PES photo-mosaic walls with black reception desks at both ends), a corridor with the
  *    administrative office, the passage into the atrium, the atrium hall (red chairs on black tables, yellow wall
- *    panels, navy lift core, white round columns round the void), and a corridor with a stair down to a door on the
- *    Open Air Theatre side (ground level, where the OAT footway meets MRD);
+ *    panels, navy lift core, white round columns round the void), and a level corridor to the door on
+ *    the Open Air Theatre plaza;
  *  - a straight stair up to the 1st floor (MRD_LV.f1): the gallery round the void and a classroom;
  *  - the upper galleries (not walkable) round the void up to the octagonal skylight lantern on the roof.
  * The shells above (mrd_east from u1, the mrd_up_* pieces from u2) are regular BUILDINGS; the walls, floors, stairs and
@@ -30,16 +30,14 @@ type UV = [number, number, number, number];
 // palette (2026 tour frames): white marble floor with charcoal bands, cream walls and columns, yellow panels, navy cores
 const MARBLE = col('#dddbd4'), BAND = col('#3a3c3e'), CREAM = col('#ece4d2'), COLUMN = col('#efe6cf'), YELLOW = col('#e0b22c');
 const NAVY = col('#1f2b45'), BLACK = col('#1b1c1e'), DOOR = col('#2e2522'), WHITE = col('#f1efe9'), SKIRT = col('#2a2b2d');
-/** Down-facing ceilings: the cool boost offsets the warm ground half of the hemisphere light, which turned the white
- * ceilings tan (bblock.ts does the same). */
-const CEIL = new THREE.Color(1.02, 1.1, 1.3);
+const CEIL = col('#f3f1ec');
 
 /**
  * The interior's signs on one small canvas (the shared sign atlas is full): the lobby's "education for the real world"
  * wall, the two photo-mosaic walls, the office plate and a classroom board. Each is drawn at its design size and scaled
  * into its slot; returns the UV rects.
  */
-function drawMrdSigns(): { tex: THREE.CanvasTexture; edu: UV; pes: UV; compass: UV; admin: UV; board: UV; aud: UV } {
+function drawMrdSigns(): { tex: THREE.CanvasTexture; edu: UV; pes: UV; compass: UV; admin: UV; board: UV; aud: UV; notes: UV[] } {
   const W = 1024, H = 512;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -128,7 +126,21 @@ function drawMrdSigns(): { tex: THREE.CanvasTexture; edu: UV; pes: UV; compass: 
     g.font = 'bold 20px Arial, sans-serif'; g.fillText('ಸಭಾಂಗಣ', w / 2, h * 0.3);
     g.font = 'bold 24px Arial, sans-serif'; g.fillText('Auditorium', w / 2, h * 0.72);
   });
-  return { tex, edu, pes, compass, admin, board, aud };
+  // two pinned-up notice boards: sheets on grey-green felt (their texts are made up)
+  const notes = ([[776, 56, 248, 176, 5], [816, 300, 208, 148, 9]] as number[][]).map(([x, y, w, h, seed]) => slot(x, y, w, h, 496, 352, (g) => {
+    const r = mulberry(seed), heads = ['TIMETABLE', 'CIRCULAR', 'HACKNIGHT', 'EXAM SEATING', 'LOST & FOUND', 'PLACEMENT TALK', 'CLUB TRYOUTS', 'HOSTEL NOTICE', 'WORKSHOP'], paper = ['#f7f5ee', '#f7f5ee', '#fbf3c8', '#dfeaf6', '#f6dede', '#f7f5ee'];
+    g.fillStyle = '#7c8a7a'; g.fillRect(0, 0, 496, 352); for (let i = 0; i < 1400; i++) { g.fillStyle = r() < 0.5 ? 'rgba(40,50,40,0.13)' : 'rgba(230,240,225,0.1)'; g.fillRect(r() * 496, r() * 352, 2, 2); }
+    for (let i = 0; i < 9; i++) {
+      const cx = 62 + (i % 5) * 94 + (i > 4 ? 34 : 0) + (r() - 0.5) * 16, cy = (i > 4 ? 262 : 92) + (r() - 0.5) * 14, a = 38 + r() * 6, b = 54 + r() * 10; if (r() < 0.12) continue;
+      g.save(); g.translate(cx, cy); g.rotate((r() - 0.5) * 0.09); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(-a + 3, -b + 4, a * 2, b * 2); g.fillStyle = paper[Math.floor(r() * 6)]; g.fillRect(-a, -b, a * 2, b * 2);
+      g.fillStyle = r() < 0.35 ? '#a3232a' : '#20252c'; g.textAlign = 'center'; g.font = 'bold 10px Arial, sans-serif'; g.fillText(heads[(i + seed) % 9], 0, -b + 17); g.fillStyle = 'rgba(40,44,52,0.62)';
+      if ((i + seed) % 9 === 0 || (i + seed) % 9 === 3) for (let q = 0; q < 6; q++) for (let c = 0; c < 5; c++) { g.strokeStyle = 'rgba(40,44,52,0.6)'; g.strokeRect(-a + 6 + c * ((a * 2 - 12) / 5), -b + 25 + q * 12, (a * 2 - 12) / 5, 12); if (r() < 0.7) g.fillRect(-a + 8 + c * ((a * 2 - 12) / 5), -b + 29 + q * 12, 9, 3); }
+      else for (let q = 0; q < 8; q++) g.fillRect(-a + 7, -b + 28 + q * 9, (a * 2 - 14) * (0.55 + r() * 0.45), 2.6);
+      g.fillStyle = r() < 0.5 ? '#c02a2a' : '#2a55b0'; g.beginPath(); g.arc(0, -b + 5, 3.4, 0, 6.3); g.fill(); g.restore();
+    }
+  }));
+  tex.needsUpdate = true;
+  return { tex, edu, pes, compass, admin, board, aud, notes };
 }
 
 /** Sign quad (same layout as WorldKit.signQuad) into a local buffer: centre, size, facing (nx, nz). */
@@ -198,7 +210,7 @@ export function buildMrdInterior(kit: WorldKit): void {
   // back wall of the lobby: the passage (centre) and the administrative office door (north); dark doors, notice boards
   fwall(k, 'plaster', -12.5, 8.6, 12.3, 8.8, F0, U1, CREAM, [[10.9, 14.1, F0, F0 + 3.6], [17.3, 19.7, F0, F0 + 2.5]]);
   for (const s of [-10.0, -5.2]) { k.fbox('wood', s - 0.55, F0, 8.57, s + 0.55, F0 + 2.3, 8.6, DOOR, 0.5); k.fbox('metal', s + 0.35, F0 + 1.0, 8.55, s + 0.43, F0 + 1.1, 8.57, col('#b8bcc0')); }
-  for (const s of [-8, 3.4, 9.6]) { k.fbox('wood', s - 0.7, F0 + 1.1, 8.56, s + 0.7, F0 + 2.1, 8.6, col('#7b5a3a'), 0.5); k.fbox('plaster', s - 0.62, F0 + 1.16, 8.555, s + 0.62, F0 + 2.04, 8.56, col('#f4f1e8')); }
+  for (const s of [-8, 3.4, 9.6]) { k.fbox('wood', s - 0.7, F0 + 1.1, 8.56, s + 0.7, F0 + 2.1, 8.6, col('#7b5a3a'), 0.5); const p = F.at(s, 8.552); signQuad(sb, SG.notes[s > 0 && s < 5 ? 1 : 0], p[0], F0 + 1.6, p[1], 1.28, 0.9, -F.n[0], -F.n[1]); }
   // skirting along every lobby wall
   for (const [s0, t0, s1, t1] of [[-12.5, 8.56, 12.3, 8.6], [12.26, 0, 12.3, 8.6], [-12.5, 0, -12.46, 8.6]] as number[][]) k.fbox('polished', s0, F0, t0, s1, F0 + 0.12, t1, SKIRT);
   { const p = F.at(6.1, 8.585); signQuad(sb, SG.admin, p[0], F0 + 2.8, p[1], 1.6, 0.32, -F.n[0], -F.n[1]); }
@@ -281,7 +293,13 @@ export function buildMrdInterior(kit: WorldKit): void {
     k.fbox('plaster', s - 0.62, y + 2.3, t - 0.04, s + 0.62, y + 2.45, t, col('#111214'));
   }
   // notice boards on the east wall, clear of the lift core (to t 18.0) and the pilasters (t 20, 26, 31.4)
-  for (const [t, y] of [[21.8, F0], [29.9, F0]] as V2[]) { k.fbox('wood', as1 - 0.23, y + 1.1, t - 0.8, as1 - 0.2, y + 2.1, t + 0.8, col('#7b5a3a'), 0.5); k.fbox('plaster', as1 - 0.235, y + 1.16, t - 0.72, as1 - 0.23, y + 2.04, t + 0.72, col('#f4f1e8')); }
+  for (const [t, y] of [[21.8, F0], [29.9, F0]] as V2[]) { k.fbox('wood', as1 - 0.23, y + 1.1, t - 0.8, as1 - 0.2, y + 2.1, t + 0.8, col('#7b5a3a'), 0.5); const p = F.at(as1 - 0.237, t); signQuad(sb, SG.notes[t < 25 ? 1 : 0], p[0], y + 1.6, p[1], 1.46, 0.88, -F.u[0], -F.u[1]); }
+  // first floor: notice boards on the south and north walls, clear of the classroom, the stair rail and the doors
+  for (const [q, side, v] of [[-7.4, 1, 0], [2.6, 1, 1], [-6.6, -1, 1], [3.2, -1, 0]] as number[][]) {
+    const t = side > 0 ? at1 - 0.2 : at0 + 0.2, d = side > 0 ? -1 : 1, p = F.at(q, t + d * 0.037);
+    k.fbox('wood', q - 0.72, F1 + 1.1, t, q + 0.72, F1 + 2.06, t + d * 0.03, col('#7b5a3a'), 0.5);
+    signQuad(sb, SG.notes[v], p[0], F1 + 1.58, p[1], 1.32, 0.86, F.n[0] * d, F.n[1] * d);
+  }
   // navy lift core in the NE corner (lift doors on both floors)
   k.fbox('stone', 7.0, F0, at0 + 0.2, as1 - 0.2, U2, 18.0, NAVY, 0.5);
   C.addPolygon(R(7.0, at0 + 0.2, as1 - 0.2, 18.0), U2 - F0, 'concrete', 'mrd:core', F0);
@@ -426,34 +444,28 @@ export function buildMrdInterior(kit: WorldKit): void {
   bench(k, C, 4.0, at0 + 0.65, F0, 1);
   for (const [s, t] of [[-15.3, 17.8], [8.9, 32.9]] as V2[]) { const p = F.at(s, t); k.box('plaster', p[0], F0 + 0.35, p[1], 0.45, 0.7, 0.45, F.rot, col('#2d59a8'), 0.5); C.addCircle(p[0], p[1], 0.26, 0.7, 'metal', 'prop', F0); }
 
-  // ================================================================ corridor to the Open Air Theatre side (ground level door)
+  // ================================================================ corridor to the Open Air Theatre plaza
   {
-    const cz0 = 19.0, cz1 = 22.0, sa = -16, sb = -19.4, fa: [number, number] = [-20.602, 19.0], fb: [number, number] = [-20.95, 22.0];
+    const cz0 = 19.0, cz1 = 22.0, sa = -16, fa: [number, number] = [-20.602, 19.0], fb: [number, number] = [-20.95, 22.0];
     const fs = (t: number) => fa[0] + (fb[0] - fa[0]) * ((t - fa[1]) / (fb[1] - fa[1])); // façade s at t
     // side walls from the ground to the upper floors
     k.wall('plaster', sa, cz0, fs(cz0), cz0, 0, U2, 0.2, CREAM, [], 'mrd:wall', 1);
     k.wall('plaster', sa, cz1, fs(cz1), cz1, 0, U2, 0.2, CREAM, [], 'mrd:wall', -1);
-    // stair down 12 risers along −s, then a granite landing at the ground
-    const n = 12, run = (sa - sb) / n, rise = F0 / n;
-    for (let i = 0; i < n; i++) {
-      const sHi = sa - i * run, y = F0 - i * rise;
-      k.fbox('granite', sHi - run - 0.005, 0, cz0 + 0.2, sHi, y, cz1 - 0.2, col('#b9b6ae').multiplyScalar(0.96 + (i % 2) * 0.04), 0.5);
-    }
-    C.addRamp(R(sb, cz0 + 0.2, sa, cz1 - 0.2), F.at(sa, 20.5), F.at(sb, 20.5), F0, 0, 'concrete', 'mrd:stair');
-    k.fflat('granite', [[sb, cz0 + 0.2], [sb, cz1 - 0.2], [fs(cz1 - 0.2), cz1 - 0.2], [fs(cz0 + 0.2), cz0 + 0.2]], 0.03, col('#a9a69f'), 2);
-    for (const t of [cz0 + 0.24, cz1 - 0.24]) { const a = F.at(sa, t), b = F.at(sb, t); k.b('metal').beam([a[0], F0 + 0.95, a[1]], [b[0], 0.95, b[1]], 0.05, 0.05, col('#8d9196')); }
+    // level floor: the theatre plaza outside is at the ground-floor level
+    const floor: [number, number][] = [[sa, cz0 + 0.2], [sa, cz1 - 0.2], [fs(cz1 - 0.2), cz1 - 0.2], [fs(cz0 + 0.2), cz0 + 0.2]];
+    C.addPolygon(F.poly(floor), F0, 'concrete', 'mrd:floor');
+    k.fflat('granite', floor, F0 + 0.006, col('#a9a69f'), 2);
     k.flight(-18.2, U1 - 0.03, 20.5, 1.4, 0.6);
     k.flight(-18.4, U2 - 0.03, 20.5, 1.2, 0.6);
     // the façade round the door + the 1st-floor window (outer face flush with the extruded wings either side)
-    const doorA: [number, number, number, number] = [0.42, 2.62, 0, 2.75], win: [number, number, number, number] = [0.6, 2.4, F1 + 0.9, F1 + 2.5];
-    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], 0, F0 + 1.2, 0.3, col('#dedbd5').multiplyScalar(1.3), [doorA], 'mrd:wall', 1);
-    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], F0 + 1.2, U2, 0.3, col('#dedbd5').multiplyScalar(1.3), [win], 'mrd:wall', 1);
+    const doorA: [number, number, number, number] = [0.42, 2.62, F0, F0 + 2.6], win: [number, number, number, number] = [0.6, 2.4, F1 + 0.9, F1 + 2.5];
+    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], 0, F1, 0.3, col('#dedbd5').multiplyScalar(1.3), [doorA], 'mrd:wall', 1);
+    k.wall('plaster', fa[0], fa[1], fb[0], fb[1], F1, U2, 0.3, col('#dedbd5').multiplyScalar(1.3), [win], 'mrd:wall', 1);
     // door frame, glass leaves parked open, navy canopy on the outside, window frame + glass
     const along = (d: number, o: number): V2 => { const a = F.at(...fa), b = F.at(...fb), l = Math.hypot(b[0] - a[0], b[1] - a[1]); const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; return [a[0] + ux * d + uz * o, a[1] + uz * d - ux * o]; };
     const fr = Math.atan2(-(F.at(...fb)[1] - F.at(...fa)[1]), F.at(...fb)[0] - F.at(...fa)[0]);
-    for (const d of [doorA[0], doorA[1]]) { const p = along(d, 0.05); k.box('metal', p[0], 1.4, p[1], 0.1, 2.8, 0.2, fr, col('#2b2f33')); }
-    { const p = along((doorA[0] + doorA[1]) / 2, 0.05); k.box('metal', p[0], 2.8, p[1], 2.3, 0.12, 0.2, fr, col('#2b2f33')); }
-    { const p = along((doorA[0] + doorA[1]) / 2, 0.7); kit.box('stone', p[0], 3.05, p[1], 3.0, 0.22, 1.4, fr, col('#b9bcc2'), 0.5); }
+    for (const d of [doorA[0], doorA[1]]) { const p = along(d, 0.05); k.box('metal', p[0], F0 + 1.32, p[1], 0.1, 2.64, 0.2, fr, col('#2b2f33')); }
+    { const p = along((doorA[0] + doorA[1]) / 2, 0.05); k.box('metal', p[0], F0 + 2.64, p[1], 2.3, 0.12, 0.2, fr, col('#2b2f33')); }
     for (const d of [win[0], (win[0] + win[1]) / 2, win[1]]) { const p = along(d, 0.02); k.box('metal', p[0], (win[2] + win[3]) / 2, p[1], 0.07, win[3] - win[2], 0.1, fr, BLACK); }
     { const p = along((win[0] + win[1]) / 2, 0.02); k.box('metal', p[0], win[2] + 1.0, p[1], win[1] - win[0], 0.07, 0.1, fr, BLACK); }
     const pa = along(win[0], -0.12), pb = along(win[1], -0.12);
@@ -470,9 +482,9 @@ export function buildMrdInterior(kit: WorldKit): void {
     const a = F.at(-20.602, 19.0), b = F.at(-20.95, 22.0), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const at = (d: number): V2 => [a[0] + ((b[0] - a[0]) * d) / len, a[1] + ((b[1] - a[1]) * d) / len];
     const plaster = col('#dedbd5').multiplyScalar(1.3), door = col('#1c2024'), glass = col('#2a343d');
-    const [d0, d1, dTop] = [0.42, 2.62, 2.75], [w0, w1, wy0, wy1] = [0.6, 2.4, F1 + 0.9, F1 + 2.5]; // as the near wall
+    const [d0, d1, dTop] = [0.42, 2.62, F0 + 2.6], [w0, w1, wy0, wy1] = [0.6, 2.4, F1 + 0.9, F1 + 2.5]; // as the near wall
     const rect = (buf: GeoBuffer, x0: number, x1: number, y0: number, y1: number, c: THREE.Color) => buf.wallQuad(at(x0), at(x1), y0, y1, c, 1, true);
-    rect(pl, 0, d0, 0, dTop, plaster); rect(g, d0, d1, 0, dTop, door); rect(pl, d1, len, 0, dTop, plaster);
+    rect(pl, 0, d0, 0, dTop, plaster); rect(g, d0, d1, F0, dTop, door); rect(pl, d1, len, 0, dTop, plaster);
     rect(pl, 0, len, dTop, wy0, plaster);
     rect(pl, 0, w0, wy0, wy1, plaster); rect(g, w0, w1, wy0, wy1, glass); rect(pl, w1, len, wy0, wy1, plaster);
     rect(pl, 0, len, wy1, U2, plaster);
@@ -495,7 +507,7 @@ export function buildMrdInterior(kit: WorldKit): void {
 export function mrdGlazing(kit: WorldKit): { doors: V2[] } {
   const { f0: F0, u1: U1 } = L;
   const tg = -0.12, PW = MRD_FRONT.portal - 0.3; // glass plane just outside the façade line; half width inside the frame
-  const doors: V2[] = [[-1.2, 1.2], [5.2, 7.6]];
+  const doors: V2[] = [[-1.2, 1.2], [3.7, 6.1]];
   const frame = col('#1e2226');
   const runs: V2[] = [];
   let a = -PW;

@@ -16,7 +16,7 @@ src/
   world/             campus layout data + procedural builders (buildings, ground, trees, props placement)
   sim/               gameplay simulation: entities, player, zombies, npcs, weapons, waves, flow field, collision
   render/            post-processing, character views, fx (muzzle flash, blood, decals, tracers)
-  audio/             AudioManager (procedural WebAudio SFX + ambience)
+  audio/             AudioManager (recorded effects, ambience, music and speech over WebAudio)
   story/             cutscene player, sets built only for a scene (booth, bus), lip movement
   ui/                HUD, menus (HTML/CSS overlay)
   net/               co-op: PeerJS transport (Net), wire format (protocol, snapshot), session logic (Coop)
@@ -256,17 +256,33 @@ props, lights and a built set (`booth`, `bus`). The script runs in the simulatio
 through `shared.scene`; `Ctx.cue(id)` cuts to the shot of that name when the script reaches a line. `lips.ts` opens the speaker's jaw with
 the loudness of the recording. Solo: hold E to skip; co-op: everybody has to.
 
-## Audio contract — `src/audio/AudioManager.ts`
+## Sound — `src/audio/`, `src/core/AudioBridge.ts`
 
-```ts
-audio.init(): Promise<void>              // call from a user gesture
-audio.setListener(pos: Vector3, forward: Vector3, up: Vector3)
-audio.play(name: SfxName, opts?: { position?: Vector3; volume?: number; pitch?: number }): void
-audio.setAmbience(kind: 'day' | 'dusk' | 'night', intensity: number)
-audio.setMusicIntensity(x: number)      // 0 calm … 1 full horde
-audio.say(line: string, opts?: { voice?: 'male'|'female'; position?: Vector3 })  // NPC barks
-```
+Effects, ambience and music are recordings; nothing of them is synthesised at run time. Sources, authors and licences:
+`docs/AUDIO_CREDITS.md`. The spoken lines are generated speech, rendered once and shipped as files.
 
+* **Packs.** `tools/audio/recipe.py` says which part of which recording becomes which sound (cuts, layers, loudness, takes);
+  `media/_tools/venv/bin/python -I tools/audio/build.py [--only a,b --wav dir]` renders it to `public/audio/core.bin` (what a
+  fight needs, decoded before play), `world.bin` (beds, birds, traffic, rain, thunder; loaded while playing, 60 MB of decoded
+  audio at most) and `music/`, and rewrites the credits. Every clip is levelled to the same loudness, so the table
+  `src/audio/sounds.ts` alone decides how loud a sound is, how far it carries, how many may overlap.
+* **Mixer.** `AudioManager.play(name, {position, volume, pitch, delay, loop})` returns a handle for loops. Takes come from a
+  shuffled deck: none repeats before all were heard. At most 40 voices; the quietest gives way. `space.ts` probes walls and
+  ceiling around the listener and sets the three reverbs (open campus, room, hall), so rooms that move keep the right sound.
+* **`AudioBridge`** maps events to sounds. A new gameplay event needs one line there, and a line in `tools/test/sounds.mjs`.
+* **`sustain.ts`**: sounds that last (generator, siren, alarm, gas, fire) are asked for again every quarter second from the
+  state of the world and fade when nobody asks; no event can leave one running.
+* **`crowd.ts`**: steps of the infected nearby and of the Proctor; `underfoot()` picks grass, smooth stone or concrete from
+  `AREAS` in `layout.ts` and from the ceiling.
+* **`place.ts`**: Bangalore by the hour: beds, single birds, horns from the Ring Road, dogs, thunder (`Sky.onLightning`).
+* **`score.ts`**: five short pieces, streamed, each once and then a long silence; an ordinary fight has no music.
+* **Making the lines.** `tools/audio/cast.py` gives each role a voice persona and marks up its text; `voices.py` renders
+  several takes per line with Maya 2 Native (local, nobody's voice cloned); `pick.py` transcribes and measures every take,
+  drops those that miss words, mumble or drift from the role's voice, and writes the best to `public/audio/vo`.
+* **Speech.** `voices.ts` plays `public/audio/vo/<id>.mp3` listed in `vo.json`: one story line at a time (`line`), squad calls
+  and roll-call answers beside it (`call`). `speakers.ts` says who speaks from where and through what; `barks.ts` holds the
+  squad's lines. No recording means silence.
+* **Tests** (muted, headless): `sounds.mjs` fires every event, `soundscape.mjs` and `voices.mjs` record the mix for measuring.
 
 ## Multi-level movement (default on; `?flat` in the URL falls back to the old flat sim)
 

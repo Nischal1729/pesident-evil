@@ -8,9 +8,30 @@ const _pivot = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const _hit = { dist: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, surface: 'ground' as const, tag: '' };
 
+/** Something the camera must stay out of that isn't in the static world: an upright box, `len` along its yaw. */
+export interface CamBlock { x: number; y: number; z: number; yaw: number; len: number; wide: number; high: number }
+
+/** Distance along a unit ray to the box grown by `m`, or Infinity (also when the ray starts inside). */
+function rayBlock(b: CamBlock, o: THREE.Vector3, d: THREE.Vector3, m: number): number {
+  const c = Math.cos(b.yaw), s = Math.sin(b.yaw), x = o.x - b.x, z = o.z - b.z;
+  const lo = [-b.len / 2 - m, -m, -b.wide / 2 - m], hi = [b.len / 2 + m, b.high + m, b.wide / 2 + m];
+  const p = [-x * s - z * c, o.y - b.y, x * c - z * s], v = [-d.x * s - d.z * c, d.y, d.x * c - d.z * s];
+  let t0 = -Infinity, t1 = Infinity;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(v[i]) < 1e-6) { if (p[i] < lo[i] || p[i] > hi[i]) return Infinity; continue; }
+    const a = (lo[i] - p[i]) / v[i], q = (hi[i] - p[i]) / v[i];
+    t0 = Math.max(t0, Math.min(a, q)); t1 = Math.min(t1, Math.max(a, q));
+  }
+  return t1 < t0 || t0 < 0 ? Infinity : t0;
+}
+
 /** Over-the-shoulder third-person camera with collision pull-in, aim zoom, and shake. */
 export class CameraRig {
   aimBlend = 0;
+  /** moving or scripted things to stay out of; set by Game before update() */
+  blocks: CamBlock[] = [];
+  /** where the player's head is: whoever stands between it and the camera turns see-through */
+  readonly focus = new THREE.Vector3();
   private shake = 0;
   private dist = 99;
   private t = 0;
@@ -54,6 +75,8 @@ export class CameraRig {
     let allowed = full;
     const h = this.collision.raycast(_pivot.x, _pivot.y, _pivot.z, toCam.x, toCam.y, toCam.z, full + 0.3, _hit as any, true);
     if (h && h.tag !== 'ground') allowed = Math.max(0.35, h.dist - 0.3);
+    for (const b of this.blocks) allowed = Math.min(allowed, Math.max(0.35, rayBlock(b, _pivot, toCam, 0.22)));
+    this.focus.set(target.x, tgt.y + (downed ? 0.6 : 1.45), target.z);
     // ease out, snap in
     if (allowed < this.dist) this.dist = allowed;
     else this.dist += (allowed - this.dist) * Math.min(1, dt * 5);

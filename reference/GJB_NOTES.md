@@ -253,3 +253,22 @@ balustrades).
 black cones in uxqjCJBCP_g 11:33 but white/tan elsewhere (kept); the raised colonnade walkway with two or three steps
 along the column bases (key_1150) is still a 0.16 m lip; the NE corner of the east wing reads as a white wall with a
 few windows at G in ZyeLAVjgiYk 10:39 (kept as the colonnade).
+
+## 11. South block and its yard (GJB_SOUTH, gjb/southhall.ts)
+
+Sources: March 2024 walk ZyeLAVjgiYk 19:49–20:01 (south face, recess, yard), 2025 tour 11:50 (Quad's south side) and
+15:44–15:58 (yard from the Law terrace), 2026 walk cFQAKKwyeWY 10:30 (yard from an upper floor), aerial `campus/gsat_south.jpg`.
+How: cameras fitted to F-Block's known corners (1.2–2.3 px), then lines on the wall; roofs from the aerial's lean
+(0.251 m west and 0.513 m north per metre of height).
+
+* **Height.** The block is as tall as the east wing (roof 37.4 m), not 16 m: its roof runs on into the east wing's on the
+  tile, the wall fills the frame past 24 m above the yard, and the Quad's south side shows the full section (tour 11:50).
+* **Plan.** East wall x ≈ 75, south face from (75, 41.6) to (20.4, 43.1), recess east of x 48.7 about 2.5 m deep, main roof up
+  to z ≈ 36.5 with a lower sheet roof (≈ 29.5 m) in front. East of it lies an open yard; the old outline ran on to (88, 38).
+* **South face.** Box: soffit 4.7 m above F-Block's court, grilles 1.45–2.2 m above that, joint lines every 1.82 m.
+  Below, storeys of ≈ 4.2 m: brick grilles, corridor bays 2.4 m high every ≈ 5.8 m, one long opening under the box.
+* **Level.** The yard really lies ≈ 4.9 m below the court. In the flat game the rows stand on the yard (storey 3.7 m, soffit
+  9.0 m) and the box is shorter by the difference.
+* **Yard.** Bare earth, grey rubble inside a white parapet (painted since 2025), black gravel and a steel trestle at the ramp's end.
+* **Not sourced:** the west face (blank here) and the small windows of the east face. The tower next to the Law terrace ends in
+  a tall pale portal (column ≈ 2.8 m wide, top ≈ 13 m, near (90.6, 24.5)) that the game does not have yet.

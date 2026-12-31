@@ -228,7 +228,7 @@ class PreviewView extends SurvivorView {
   constructor(lib: GlbCharacterLibrary, b: Body, skin: Skin, private at: THREE.Object3D) {
     const v = (): THREE.Vector3 => new THREE.Vector3();
     const actor = { id: 0, kind: 'player', pos: v(), prev: v(), vel: v(), yaw: 0, prevYaw: 0, scale: 1, anim: newAnim(), mantle: null } as unknown as Survivor;
-    const ctx: CharContext = { crowd: lib.crowd, clips: lib.clips!, ground: () => 0 };
+    const ctx: CharContext = { crowd: lib.crowd, clips: lib.clips!, ground: () => 0, focus: null };
     super(actor, b, ctx, b.female ? HEIGHT.female : HEIGHT.male, skin, null as unknown as WeaponModels);
   }
 

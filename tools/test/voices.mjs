@@ -4,7 +4,7 @@ export const options = { size: '640x360', quality: 'low' };
 export default async (t) => {
   await t.start({ tod: 0.05, game: { mode: 'campaign', chapter: 1 } });
   await tap(t);
-  await t.evaluate(() => { const A = window.game.audio.audio; A.setSfxVolume(0); A.setAmbienceVolume(0); A.setMusicVolume(0); window.game.world.script = null; window.game.audio.voices?.stopAll?.(); A.voices2.stopAll(); });
+  await t.evaluate(() => { const A = window.game.audio.audio; A.setSfxVolume(0); A.setMusicVolume(0); window.game.world.script = null; A.voices2.stopAll(); });
   const ids = ['c1_rule', 'c2_plan', 'lab_hello', 'pa_jingle', 'in_exam', 'bus_hello', 'c1_gate', 'c1_rahul', 'pr_card', 'in_news1'];
   const say = (id) => t.evaluate((i) => { window.game.world.events.emit('voice', { id: i }); }, id);
   const out = [];

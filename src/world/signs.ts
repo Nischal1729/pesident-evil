@@ -32,12 +32,12 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 }
 
 export interface SignUVs {
-  gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; gateBanner: UV;
+  gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; /** hump, 15 km/h, keep left, speed board */ roadSigns: UV[];
   pesPanel: UV; festBanner: UV; hallPlate: UV; mcaSign: UV; wheel: UV; bblockCrest: UV; pesSociety: UV; porteBanner: UV;
   quadBanner: UV[]; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
-  beLogo: UV; pinkGranite: UV; oatMural: UV;
+  beLogo: UV; pinkGranite: UV; oatMural: UV; generalStores: UV; acFan: UV;
   /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–06. */
   acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV; /** footpath, lift, no entry: over the library's parking mouth */ parkIcon: UV[];
   /** West half of the campus (signsWest.ts). */
@@ -68,16 +68,15 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.fillStyle = '#39406f'; g.fillText('PES', x, h / 2 + 4);
     g.fillStyle = '#9c2434'; g.fillText('UNIVERSITY', x + g.measureText('PES ').width, h / 2 + 4);
   });
-  const gateBanner = A.add(256, 320, (g, w, h) => {
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#8c1d2c'; g.fillRect(0, 0, 18, h); g.fillRect(0, 0, w, 16);
-    drawPesLogo(g, w - 34, 44, 20);
-    g.fillStyle = '#1f2b45'; g.textAlign = 'center';
-    g.font = `700 15px ${SANS}`; g.fillText('1st INTERNATIONAL', w / 2, 58); g.fillText('STAFF TOURNAMENT', w / 2, 78);
-    g.fillStyle = '#b3261e'; g.font = `800 20px ${SANS}`;
-    ['CRICKET', 'BADMINTON', 'VOLLEYBALL', 'THROWBALL', 'TABLE TENNIS', 'SQUASH'].forEach((s, i) => g.fillText(s, w / 2, 118 + i * 28));
-    g.fillStyle = '#1f2b45'; g.font = `700 14px ${SANS}`; g.fillText('ALL ARE CORDIALLY INVITED', w / 2, h - 16);
-  });
+  // entry road (March 2026 walk 0:28): hump ahead, 15 km/h and keep left on one post; the speed board at the barrier
+  const roadSigns = [0, 1, 2, 3].map((k) => A.add(k < 3 ? 128 : 256, 128, (g, w, h) => {
+    const c = w / 2, blue = '#2a62ab'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (k === 0) { const tri = (o: number, f: string) => { g.fillStyle = f; g.beginPath(); g.moveTo(c, 4 + o * 2); g.lineTo(w - 3 - o * 1.7, h - 8 - o); g.lineTo(3 + o * 1.7, h - 8 - o); g.closePath(); g.fill(); }; tri(0, '#f2f2ee'); tri(6, blue); tri(11, '#eceae4'); g.fillStyle = '#1b1d22'; g.beginPath(); g.moveTo(38, 100); g.quadraticCurveTo(c, 62, w - 38, 100); g.closePath(); g.fill(); return; }
+    if (k < 3) { g.fillStyle = '#f2f2ee'; g.beginPath(); g.arc(c, h / 2, 62, 0, 7); g.fill(); g.fillStyle = blue; g.beginPath(); g.arc(c, h / 2, 57, 0, 7); g.fill(); g.fillStyle = g.strokeStyle = '#ffffff'; }
+    if (k === 1) { g.font = `800 52px ${SANS}`; g.fillText('15', c, 54); g.font = `700 23px ${SANS}`; g.fillText('Kmph', c, 91); }
+    if (k === 2) { g.font = `700 14px ${SANS}`; g.fillText('KEEP LEFT', c, 30); g.lineWidth = 15; g.lineCap = 'butt'; g.beginPath(); g.moveTo(90, 48); g.lineTo(52, 86); g.stroke(); g.beginPath(); g.moveTo(36, 102); g.lineTo(42, 62); g.lineTo(76, 96); g.closePath(); g.fill(); }
+    if (k === 3) { g.fillStyle = '#23659f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2f2ee'; g.lineWidth = 3; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#ffffff'; g.font = `800 25px ${SANS}`; g.fillText('SPEED LIMIT', 98, 36); g.fillText('SPEED', 98, 72); g.font = `700 19px ${SANS}`; g.fillText('CAMERA AHEAD', 98, 100); g.beginPath(); g.arc(214, 38, 25, 0, 7); g.fill(); g.fillStyle = '#1d2433'; g.font = `800 26px ${SANS}`; g.fillText('15', 214, 40); g.fillStyle = '#fff'; g.fillRect(196, 82, 32, 20); g.fillRect(226, 87, 12, 10); }
+  }));
   // PES signboard skybridge (east face)
   const pesPanel = A.add(420, 142, (g, w, h) => {
     g.fillStyle = '#eceae5'; g.fillRect(0, 0, w, h);
@@ -188,6 +187,22 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(r() * w, r() * h); g.bezierCurveTo(r() * w, r() * h, r() * w, r() * h, r() * w, r() * h); g.stroke(); }
   });
 
+  // kiosk on the theatre plaza (March 2026): white capitals on red
+  const generalStores = A.add(256, 48, (g, w, h) => {
+    g.fillStyle = '#a3201f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9e2d6'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#f4efe6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 25px ${SANS}`; g.fillText('GENERAL STORES', w / 2, h / 2 + 1);
+  });
+
+  // fan of a large condenser: bright wire guard over a dark drum, on the casing's white
+  const acFan = A.add(96, 96, (g, w, h) => {
+    g.fillStyle = '#dcdedd'; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2);
+    g.fillStyle = '#5b6165'; g.beginPath(); g.arc(0, 0, 42, 0, 6.3); g.fill();
+    for (let i = 0; i < 7; i++) { g.rotate(6.2832 / 7); g.fillStyle = i % 2 ? '#8d9498' : '#767d81'; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(12, -16, 26, -30, 34, -20); g.bezierCurveTo(36, -8, 22, -2, 0, 0); g.fill(); }
+    g.strokeStyle = 'rgba(222,226,226,0.75)'; g.lineWidth = 1.2; for (let q = 8; q < 42; q += 5) { g.beginPath(); g.arc(0, 0, q, 0, 6.3); g.stroke(); }
+    g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 42, 0, 6.3); g.stroke(); g.fillStyle = '#eceeee'; g.beginPath(); g.arc(0, 0, 7, 0, 6.3); g.fill();
+    g.restore();
+  });
+
   // GJB Assessment Centre (GJB tour 8:41–8:52): indigo glass panel with a white line plan of the floor, door plate
   const acPanel = A.add(768, 384, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#1b1236'); bg.addColorStop(1, '#2b1a4e');
@@ -269,5 +284,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
+  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
 }

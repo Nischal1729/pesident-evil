@@ -32,6 +32,7 @@ import { StoryView } from '../render/StoryView';
 import { TrickView } from '../render/TrickView';
 import { addDoorPrisms } from '../sim/doors';
 import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
+import { BUS_HALF } from '../sim/bus';
 import { NightShift } from '../sim/campaign/night';
 import { Campaign, type Checkpoint } from '../sim/campaign/run';
 import { gradeSheet } from '../sim/campaign/grades';
@@ -191,6 +192,7 @@ export class Game {
     this.menu.setProgress(0.85, 'Lighting…');
     this.sky = new Sky(this.engine.renderer, this.engine.scene, this.q.shadowMapSize, this.q.shadowDistance, { low: 4, medium: 6, high: 8, ultra: 10 }[this.settings.quality], { low: 0.35, medium: 0.42, high: 0.5, ultra: 0.6 }[this.settings.quality]);
     this.sky.setTime(0.02);
+    this.sky.onLightning = (delay, strength) => this.audio.place.lightning(delay, strength);
     this.torches = new Flashlights(this.engine.scene, this.q);
     this.post = new Post(this.engine.renderer, this.engine.scene, this.engine.camera, this.q);
     this.engine.onResize = (w, h) => this.post.setSize(w, h);
@@ -198,7 +200,6 @@ export class Game {
     this.rig = new CameraRig(this.engine.camera, this.campus.collision);
     this.rig.baseFov = this.settings.fov;
     this.chars = new CharacterManager(this.engine.scene, this.weapons, this.q, this.charLib);
-    this.chars.outline = this.post.outline.selection;
     this.grenades = new GrenadeView(this.engine.scene);
     this.story = new StoryView(this.engine.scene);
     this.tricks = new TrickView(this.engine.scene);
@@ -217,9 +218,6 @@ export class Game {
     this.buildStationMarkers();
     this.menu.setProgress(0.95, 'Warming up shaders…');
     this.menuCamera(0);
-    // The outline's mask pass draws only the selection layer. Without the lights on it, the renderer's light state
-    // changes twice a frame, and every lit material redoes its program lookup in the next main pass.
-    this.engine.scene.traverse((o) => { if ((o as THREE.Light).isLight) o.layers.enable(this.post.outline.selection.layer); });
     await this.warmShaders();
     this.menu.setProgress(1, 'Ready');
     this.state = 'menu';
@@ -261,7 +259,6 @@ export class Game {
   private async warmShaders(): Promise<void> {
     const { renderer, scene, camera } = this.engine;
     const warm = new THREE.Group();
-    const outlined: THREE.Object3D[] = [];
     if (this.charLib.ready) {
       for (const corpse of [false, true]) {
         const { root, mesh } = this.charLib.instantiate('male', this.charLib.variant('male', {}));
@@ -270,7 +267,7 @@ export class Game {
           m.transparent = true;
           m.depthWrite = false;
           mesh.material = m;
-        } else outlined.push(mesh);
+        }
         warm.add(root);
       }
     }
@@ -289,12 +286,10 @@ export class Game {
     await Promise.all([compiled, this.post.compileAsync()]);
     const culled: THREE.Object3D[] = [];
     scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
-    for (const o of outlined) this.post.outline.selection.add(o);
     this.sky.follow(camera.position);
     this.sky.prepare(camera);
     this.post.render(0, 0);
     this.post.render(0, 0);
-    for (const o of outlined) this.post.outline.selection.delete(o);
     for (const o of culled) o.frustumCulled = true;
     warm.removeFromParent();
     this.grenades.prewarm(false);
@@ -309,7 +304,7 @@ export class Game {
     this.input.invertY = s.invertY;
     if (this.rig) this.rig.baseFov = s.fov;
     this.hud.showFps = s.showFps;
-    if (this.post) this.post.outlines = s.outlines;
+    if (this.chars) this.chars.highlight = s.outlines ? 1 : 0;
     if (this.audio.ready) {
       this.audio.audio.setMasterVolume(s.masterVolume);
       this.audio.audio.setMusicVolume(s.musicVolume);
@@ -763,8 +758,12 @@ export class Game {
       this.tricks.update(dt, alpha, w, e.camera, this.fx);
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
+      this.rig.blocks.length = 0;
+      if (w.bus?.active) this.rig.blocks.push({ x: w.bus.x, y: w.bus.y, z: w.bus.z, yaw: w.bus.yaw, len: BUS_HALF.l * 2, wide: BUS_HALF.w * 2, high: 3.1 });
+      for (const id in w.shared.things) { const th = w.shared.things[id]; if (th.prop === 'door_barricade' && th.state !== 'done') this.rig.blocks.push({ x: th.pos[0], y: th.pos[1], z: th.pos[2], yaw: th.yaw, len: 0.9, wide: th.w ?? 2.2, high: 1.6 }); }
       this.rig.update(dt, pp, this.input.yaw, this.input.pitch, p === me && p.aiming && !p.downed, sprinting, p.downed);
       const film = this.scenes?.active ? this.scenes : null;
+      this.chars.focus = film ? null : this.rig.focus;
       if (film) film.camera(e.camera, w); else this.scenes?.restore(e.camera);
       this.torches.update(w, e.camera, dt);
       this.updateGates(dt, w);
@@ -901,6 +900,7 @@ export class Game {
     const base = this.gateBase(id, vis.panels);
     const [ix, iz] = gateInward(def.a, def.b);
     vis.panels.forEach((panel, i) => {
+      if (vis.pose) { vis.pose(panel, i, cur, base[i], vis.closedPos[i]); panel.position.x += shake; return; }
       const fall = cur * (Math.PI / 2 - 0.05) * (i % 2 ? 1 : 0.92);
       // the leaf's local +Z after its base yaw decides which way a +X tilt topples it; always topple inward
       _gateZ.set(0, 0, 1).applyQuaternion(base[i]);

@@ -3,7 +3,7 @@ import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import { pointInPoly } from './geom';
 import { renderWallMaterial } from './surfaces/detail';
-import { slopeY, TERRAIN, WALLS, WORLD_BOUNDS, type V2 } from './layout';
+import { EAST_PLAZA, FRONT_RAMP, loopKerbX, slopeY, TERRAIN, WALLS, WORLD_BOUNDS, type V2 } from './layout';
 
 /**
  * The campus slope (layout.ts TERRAIN; the user, 2026-09-25): the ground falls from the main gate towards GJB, so the
@@ -18,8 +18,8 @@ import { slopeY, TERRAIN, WALLS, WORLD_BOUNDS, type V2 } from './layout';
  *    solid 'terrain' prisms (flat plateau, sloped ramps);
  *  - vertical retaining faces are drawn along every edge where the ground steps down, with parapets where people
  *    could walk off a drop into a public area.
- * Structures already built at their raised heights (the 2-wheeler parking, the front ramp, the plaza terrace and its
- * stair) sit in exclusion zones and are left alone. The sim reads terrainY for spawn and station heights.
+ * Structures already built at their raised heights (the 2-wheeler parking, the front ramp, the stairs, the globe block
+ * and the pool of the east plaza) sit in exclusion zones and are left alone. The sim reads terrainY for spawn and station heights.
  */
 const H = TERRAIN.h;
 let enabled = true;
@@ -60,26 +60,33 @@ const XM = WORLD_BOUNDS.maxX + 8, ZM = WORLD_BOUNDS.minZ - 8;
 /**
  * Raised ground at H: the entry corridor east of the road slope (walkway above the reflecting pool, the parking yard
  * approach, the road to the gate), the gate forecourt inside and out with the admission building, the Ring Road east of
- * orrX1, and the PES Lawn up to the Ring Road wall (the wall stands on it) with the plaza terrace on its south-west.
- * Its south edge follows the pool's retaining wall, the parking's north face (a notch for the lane mouth) and the east
- * boundary wall; its west edge the PES Lawn (x 96), the terrace's north side and the plaza's east edge (x 114).
+ * orrX1, the PES Lawn up to the Ring Road wall (the wall stands on it), and the east plaza with the upper part of its
+ * garden down to the front ramp. Its south edge follows the pool's retaining wall, the parking's north face (a notch for
+ * the lane mouth) and the east boundary wall; its west edge the PES Lawn (x 96), the globe block, the head of the garden
+ * steps and the garden's upper edge; between the ramp's foot and slopeX1 the kerb of the entry road, which falls away there.
  */
+const EP = EAST_PLAZA, GTOP = (z: number) => loopKerbX(z) + EP.slope.high, GLOW = (z: number) => loopKerbX(z) + EP.slope.low;
+const ROAD_EDGE: [V2, V2] = [[FRONT_RAMP.xFoot, -131.7], [TERRAIN.slopeX1, -133.2]];
 const PLATEAU: V2[] = [
   [TERRAIN.slopeX1, -110.2], [119.6, -110.2], [119.6, -111.35], [133.99, -111.35], [133.99, -111.0], [137.5, -111.0],
   [137.5, -111.35], [137.95, -111.35], [137.95, -110.48], [156.15, -110.48], [156.15, -106.4], [XM, -106.4], [XM, ZM],
-  [TERRAIN.orrX1, ZM], ...WALL_OUT, [TERRAIN.orrX0, -162], [114, -162], [114, -139.5], [TERRAIN.slopeX1, -139.5],
-]; // (the plaza terrace, built at H, is notched out: x 96 … 114, z −162 … −153.4)
+  [TERRAIN.orrX1, ZM], ...WALL_OUT, [TERRAIN.orrX0, EP.block.ne[1]], [97, EP.block.ne[1]], [97, EP.path.z0], [EP.steps.x1, EP.path.z0],
+  [EP.steps.x1, EP.path.z1], [GTOP(EP.path.z1), EP.path.z1], [GTOP(EP.slope.zS), EP.slope.zS], [GTOP(EP.slope.zS), -136.4], [FRONT_RAMP.xFoot, -136.4], ...ROAD_EDGE,
+];
 // The edge at z −110.48 / x 156.15 stands 2–5 cm proud of the boundary wall's coping (z −110.5) and the admission
 // building's west face (x 156.2): on the old line those faces were half lifted (vertices exactly on the edge are not
 // inside) and z-fought with the retaining face drawn along it (a flickering streak, a sheared coping and mural).
 /**
- * The entry road with its walkways and the PES Lawn promenade, sloping down west to GJB level (slopeY). South of the line
+ * The entry road with its south walkway, sloping down west to GJB level (slopeY). South of the line
  * BAY_A → BAY_B the ground carries on down into the bus bay as a second plane (no step anywhere between road and bay).
  */
 const BAY_A: V2 = [TERRAIN.slopeX0, -117.5], BAY_B: V2 = [104, -113.2];
 const SLOPE: V2[] = [
-  [TERRAIN.slopeX0, -139.5], [TERRAIN.slopeX1, -139.5], [TERRAIN.slopeX1, -110.2], [104, -110.2], BAY_B, BAY_A,
+  [TERRAIN.slopeX0, -136.4], [FRONT_RAMP.xFoot, -136.4], ...ROAD_EDGE, [TERRAIN.slopeX1, -110.2], [104, -110.2], BAY_B, BAY_A,
 ];
+/** The plaza garden's planted rows: one plane from the loop road's kerb path up to plaza level. */
+const GARDEN: V2[] = [[GLOW(EP.path.z1), EP.path.z1], [GTOP(EP.path.z1), EP.path.z1], [GTOP(EP.slope.zS), EP.slope.zS], [GLOW(EP.slope.zS), EP.slope.zS]];
+const gardenY = (x: number, z: number) => H * Math.min(1, Math.max(0, (x - GLOW(z)) / (EP.slope.high - EP.slope.low)));
 /** Fall of the bay's plane: `sx` per metre east of BAY_A, `sz` per metre south; level with the road slope on A → B. */
 const BAY = (() => {
   const sz = 0.115, sx = (slopeY(BAY_B[0]) + sz * (BAY_B[1] - BAY_A[1])) / (BAY_B[0] - BAY_A[0]);
@@ -92,11 +99,14 @@ const orrSlopeY = (x: number) => H * Math.min(1, Math.max(0, (x - TERRAIN.orrX0)
 /** Built at their raised heights already: never lifted. [x0, z0, x1, z1] */
 const EXCLUDE: [number, number, number, number][] = [
   [119.5, -111.36, 137.6, -29.5], // 2-wheeler parking (yard at road level, -1 floor at lawn level)
-  [91, -136.8, 110.05, -131.55], // front ramp (foot at slopeY(xFoot))
-  [95.9, -162.2, 114.1, -153.3], // plaza terrace (podium at H)
-  [102.1, -153.4, 108.9, -148.0], // its stair up from the plaza
+  [FRONT_RAMP.xTop - 0.4, -136.8, FRONT_RAMP.xFoot + 0.05, -131.55], // front ramp
+  [FRONT_RAMP.landing.x0 - 3, -137.19, FRONT_RAMP.xTop + 0.2, -124], // the L1 landing at its top
+  [EP.steps.x0 - 0.1, EP.path.z0 - 0.05, EP.steps.x1 + 0.02, EP.path.z1 + 0.45], // garden steps
+  [89.8, -164.7, EP.block.se[0] + 0.1, EP.path.z0 + 0.02], // globe block
+  [EP.pool.x0 - 0.62, EP.pool.z0 - 0.3, EP.pool.x1 + 0.3, EP.pool.z1 + 0.3], // pool
+  [EP.stair.x0 - 0.7, EP.stair.zEnd - 0.4, EP.stair.x1 + 0.7, EP.stair.zFoot + 0.02], // the granite stair and its portal
 ];
-const REGION_X0 = Math.min(TERRAIN.slopeX0, TERRAIN.orrX0) - 0.1, REGION_Z1 = -100;
+const REGION_X0 = Math.min(TERRAIN.slopeX0, TERRAIN.orrX0, GLOW(EP.slope.zS)) - 0.1, REGION_Z1 = -100;
 
 /** Ground height of the campus at (x, z): 0 at GJB level, H on the raised ground, in between on the slopes. */
 export function terrainY(x: number, z: number): number {
@@ -104,6 +114,7 @@ export function terrainY(x: number, z: number): number {
   if (pointInPoly(x, z, PLATEAU)) return H;
   if (pointInPoly(x, z, SLOPE)) return slopeY(x);
   if (pointInPoly(x, z, BAY.poly)) return bayY(x, z);
+  if (pointInPoly(x, z, GARDEN)) return gardenY(x, z);
   if (pointInPoly(x, z, ORR_SLOPE)) return orrSlopeY(x);
   return 0;
 }
@@ -146,9 +157,13 @@ function liftCollision(col: StaticCollision): void {
 
 function addTerrainCollision(col: StaticCollision): void {
   col.addPolygon(PLATEAU, H, 'concrete', 'terrain');
-  const zs = (SLOPE[0][1] + SLOPE[2][1]) / 2;
+  const zs = -125;
   col.addRamp(SLOPE, [TERRAIN.slopeX0, zs], [TERRAIN.slopeX1, zs], 0, H, 'concrete', 'terrain');
   { const g = Math.hypot(BAY.sx, BAY.sz), L = 14; col.addRamp(BAY.poly, BAY_A, [BAY_A[0] + (BAY.sx / g) * L, BAY_A[1] - (BAY.sz / g) * L], 0, g * L, 'concrete', 'terrain'); }
+  { // along the fall line: perpendicular to the kerb
+    const a = GARDEN[0], b = GARDEN[1], kx = GARDEN[3][0] - a[0], kz = GARDEN[3][1] - a[1], l = Math.hypot(kx, kz), nx = kz / l, nz = -kx / l, d = (b[0] - a[0]) * nx + (b[1] - a[1]) * nz;
+    col.addRamp(GARDEN, a, [a[0] + nx * d, a[1] + nz * d], 0, H, 'ground', 'terrain');
+  }
   col.addRamp(ORR_SLOPE, [TERRAIN.orrX0, -230], [TERRAIN.orrX1, -230], 0, H, 'concrete', 'terrain');
 }
 
@@ -243,7 +258,9 @@ function liftGeometry(g: THREE.BufferGeometry, f: (x: number, z: number) => numb
       const a = out[i], b = out[i + 1], c = out[i + 2];
       const lo = Math.min(lift[a], lift[b], lift[c]), hi = Math.max(lift[a], lift[b], lift[c]);
       if (hi > 0) moved = true;
-      if (hi - lo <= 0.3) tri.push(a, b, c);
+      // (a long triangle on a gentle slope also spans more than that: only a steep one crosses a step)
+      const run = Math.max(Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 2] - P[b * 3 + 2]), Math.hypot(P[b * 3] - P[c * 3], P[b * 3 + 2] - P[c * 3 + 2]), Math.hypot(P[c * 3] - P[a * 3], P[c * 3 + 2] - P[a * 3 + 2]));
+      if (hi - lo <= 0.3 || hi - lo < run * 0.8) tri.push(a, b, c);
     }
     newGroups.push({ start: s0, count: tri.length - s0, materialIndex: r.materialIndex });
   }
@@ -399,7 +416,7 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
   const face = new GeoBuffer({ color: true });
   const wallCol = new THREE.Color('#7d7b76'), whiteCol = new THREE.Color('#efeee9'), copeCol = new THREE.Color('#8e8c86');
   const e = 0.06; // probe distance either side of an edge
-  for (const poly of [PLATEAU, SLOPE, BAY.poly, ORR_SLOPE]) {
+  for (const poly of [PLATEAU, SLOPE, BAY.poly, GARDEN, ORR_SLOPE]) {
     const ccw = signedArea(poly) > 0; // x right, z down: outward normal of a→b is (dz, −dx) for ccw in this sense
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i], b = poly[(i + 1) % poly.length];
@@ -424,11 +441,9 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
       }
     }
   }
-  // parapets on the public drops: the plaza's east edge, the promenade over the plaza, the PES Lawn's west edge
+  // parapet on the public drop: the PES Lawn's west edge
   const parapets: [V2, V2][] = [
-    [[114.15, -153.3], [114.15, -139.6]],
-    [[100.5, -139.35], [113.95, -139.35]],
-    [[96.15, WALL_OUT[WALL_OUT.length - 1][1] + 0.9], [96.15, -162.3]],
+    [[96.15, WALL_OUT[WALL_OUT.length - 1][1] + 0.9], [96.15, EP.block.ne[1]]],
   ];
   for (const [a, b] of parapets) {
     const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
@@ -441,6 +456,11 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
       face.segBox(p0, p1, hi + 0.9, hi + 0.98, 0.34, copeCol, 0, 0.17);
       col.addSegment(p0, p1, 0.25, hi + 1.0 - lo, 'concrete', 'wall', lo - 0.02);
     }
+  }
+  // low retaining wall between the promenade and the entry road that falls away beside it, from the ramp's foot east
+  for (let k = 0; k < 10; k++) {
+    const at = (f: number): V2 => [ROAD_EDGE[0][0] + (ROAD_EDGE[1][0] - ROAD_EDGE[0][0]) * f, ROAD_EDGE[0][1] + (ROAD_EDGE[1][1] - ROAD_EDGE[0][1]) * f], p = at(k / 10), q = at((k + 1) / 10);
+    face.segBox(p, q, slopeY(p[0]) - 0.1, H + 0.1, 0.24, wallCol, 0, 0.01); face.segBox(p, q, H + 0.1, H + 0.17, 0.32, copeCol, 0, 0.01);
   }
   // low stone kerb wall where the bay's ground stands above the pool court and the lawn
   for (let z = -110.2; z < BAY.poly[2][1] - 1.5; z += 1.4) {
@@ -463,7 +483,7 @@ function hiSide(p: V2): number {
 
 // ------------------------------------------------------------------------------------------------ raised ground surfaces
 const RAISED: { poly: V2[]; t: (x: number, z: number) => number }[] = [
-  { poly: PLATEAU, t: () => H }, { poly: SLOPE, t: slopeY }, { poly: BAY.poly, t: bayY }, { poly: ORR_SLOPE, t: orrSlopeY },
+  { poly: PLATEAU, t: () => H }, { poly: SLOPE, t: slopeY }, { poly: BAY.poly, t: bayY }, { poly: GARDEN, t: gardenY }, { poly: ORR_SLOPE, t: orrSlopeY },
 ];
 function triangulate(poly: V2[]): V2[][] {
   const tris = THREE.ShapeUtils.triangulateShape(poly.map(([x, z]) => new THREE.Vector2(x, z)), []);

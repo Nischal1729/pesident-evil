@@ -15,6 +15,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: 
   if (html !== undefined) e.innerHTML = html;
   return e;
 };
+const MK_ORDER: Record<string, number> = { down: 0, main: 1, item: 2, opt: 3 };
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Set only what changed: the HUD runs every frame, the DOM should not. */
 const set = (e: HTMLElement, html: string): void => { const q = e as HTMLElement & { _h?: string }; if (q._h !== html) { q._h = html; e.innerHTML = html; } };
@@ -63,6 +64,8 @@ export class Hud {
   private plateEls = new Map<number, HTMLElement>();
   private markers = el('div', 'hud-markers');
   private markerEls: Marker[] = [];
+  /** right and bottom edge of the task list, px (measured twice a second) */
+  private panel: [number, number] | null = null;
   private lastBoard = '';
   /** co-op: set by Game (null in solo); ping in ms per survivor id when known */
   coop: { rtt: (id: number) => number | undefined } | null = null;
@@ -211,8 +214,8 @@ export class Hud {
   subtitle(id: string): void {
     const l = SCRIPT[id];
     if (!l) return;
-    const sp = SPEAKERS[l.who];
-    this.sub.innerHTML = sp.name ? `<b style="color:${sp.color}">${esc(sp.name)}</b>${esc(l.text)}` : `<i>${esc(l.text)}</i>`;
+    const sp = SPEAKERS[l.who], text = esc(l.text.replace(/([.?!]) \.\.\. /g, '$1 ').replace(/ \.\.\. /g, '… ').replace(/\b(?:[A-Z] )+[A-Z]\b/g, (m) => m.replace(/ /g, ''))); // the script spells letters out for the voices: "I D card"
+    this.sub.innerHTML = sp.name ? `<b style="color:${sp.color}">${esc(sp.name)}</b>${text}` : `<i>${text}</i>`;
     this.sub.classList.add('on');
     this.subT = lineSeconds(id, this.voDurations[id]) + 0.5;
   }
@@ -339,14 +342,19 @@ export class Hud {
       const g = world.gates.find((q) => q.id === 'main');
       if (g && world.time - g.lastHitT < 5) html += `<div class="ob"><b>Main gate</b><div class="pr bad"><i style="width:${Math.round((g.hp / g.maxHp) * 100)}%"></i></div></div>`;
     } else {
-      const ob = (o: Objective, main: boolean) => {
+      const ob = (o: Objective, main: boolean, same = 1) => {
         const left = o.until !== undefined ? Math.max(0, Math.ceil(o.until - world.time)) : -1;
-        const tail = o.count ? `<em>${o.count[0]}/${o.count[1]}</em>` : left >= 0 ? `<em>${left} s</em>` : '';
+        const tail = same > 1 ? `<em>×${same}</em>` : o.count ? `<em>${o.count[0]}/${o.count[1]}</em>` : left >= 0 ? `<em>${left} s</em>` : '';
         return `<div class="ob${main ? ' main' : ''}${o.optional ? ' opt' : ''}${o.done ? ' done' : ''}"><b>${esc(o.title)}${tail}</b>${o.detail && !o.done ? `<p>${esc(o.detail)}</p>` : ''}${o.progress !== undefined && !o.done ? `<div class="pr"><i style="width:${Math.round(o.progress * 100)}%"></i></div>` : ''}</div>`;
       };
       const g = world.gates.find((q) => q.id === 'main');
       const gate = g && s.chapter === 1 && !g.broken && world.time - g.lastHitT < 6 ? `<div class="ob"><b>Main gate</b><div class="pr bad"><i style="width:${Math.round((g.hp / g.maxHp) * 100)}%"></i></div></div>` : '';
-      html = s.objectives.map((o, i) => ob(o, i === 0 && !o.optional)).join('') + gate;
+      // two supply crates on the ground are one line
+      html = s.objectives.map((o, i, all) => {
+        if (!o.optional || o.done) return ob(o, i === 0 && !o.optional);
+        const twins = all.filter((q) => q.title === o.title && !q.done);
+        return twins[0] === o ? ob(o, false, twins.length) : '';
+      }).join('') + gate;
     }
     // where class is, and when the bell sends them to the next one
     const bell = s.bell;
@@ -400,6 +408,9 @@ export class Hud {
     for (const id in world.shared.things) { const t = world.shared.things[id]; if (t.marker && t.state === 'ready') list.push({ at: t.pos, kind: 'item', label: '' }); }
     for (const s of world.survivors) if (s !== p && s.alive && s.downed) list.push({ at: [s.pos.x, s.pos.y - 0.6, s.pos.z], kind: 'down', label: s.name.split(' ')[0] });
     if (p.downed) list.length = 0;
+    list.sort((a, b) => MK_ORDER[a.kind] - MK_ORDER[b.kind]);
+    if (this.fpsN === 0 || !this.panel) this.panel = [this.tracker.offsetLeft + this.tracker.offsetWidth, this.tracker.offsetTop + this.tracker.offsetHeight + 24];
+    const placed: number[] = [];
     const W = this.root.clientWidth || innerWidth, H = this.root.clientHeight || innerHeight;
     let n = 0;
     for (const { at, kind, label } of list) {
@@ -428,8 +439,16 @@ export class Hud {
       const sig = `${kind}${off ? ' off' : ''}`;
       if (m.last !== sig) { m.last = sig; m.root.className = `hud-mk ${sig}`; }
       if (m.dist.textContent !== txt) m.dist.textContent = txt;
-      m.root.style.transform = `translate(${(((x + 1) / 2) * W).toFixed(1)}px, ${(((1 - y) / 2) * H).toFixed(1)}px)`;
-      m.root.style.opacity = `${!off && Math.hypot(x, y) < 0.12 ? 0.35 : 1}`; // never over the crosshair
+      let px = ((x + 1) / 2) * W, py = ((1 - y) / 2) * H;
+      // not over the task list, and those on the edge of the screen stand one under the other
+      const inPanel = px < this.panel[0] && py < this.panel[1];
+      if (off) {
+        if (inPanel) py = this.panel[1];
+        for (let i = 0; i < placed.length; i += 2) if (Math.abs(placed[i] - px) < 56 && Math.abs(placed[i + 1] - py) < 36) { py = placed[i + 1] + 38; i = -2; }
+        placed.push(px, py);
+      }
+      m.root.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+      m.root.style.opacity = `${!off && (inPanel || Math.hypot(x, y) < 0.12) ? 0.35 : 1}`; // never over the crosshair
       show(m.root, true);
     }
     for (let i = n; i < this.markerEls.length; i++) show(this.markerEls[i].root, false);

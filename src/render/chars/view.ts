@@ -11,6 +11,8 @@ export interface CharContext {
   crowd: Crowd;
   clips: ClipSet;
   ground: Ground;
+  /** the player's head while the shoulder camera is on: bodies between it and the camera turn see-through */
+  focus: THREE.Vector3 | null;
 }
 
 /** Colours and effect parameters of one character (see the parameter texels in material.ts). */
@@ -67,6 +69,8 @@ export abstract class CharView {
   dissolve = 0;
   flash = 0;
   highlight = 0;
+  /** 0 solid .. 1 gone: standing in the way of the camera */
+  ghost = 0;
   armor = 0;
   pulse = 0;
   stump = 0;
@@ -102,6 +106,11 @@ export abstract class CharView {
     this.yaw = a.prevYaw + wrap(a.yaw - a.prevYaw) * alpha + Math.PI;
     this.root.rotation.y = this.yaw;
     this.dist = p.distanceTo(camPos);
+    const f = this.ctx.focus;
+    let g = 0;
+    if (f && this.dist < 7 && !this.doll) g = inTheWay(p, this.scale, camPos, f);
+    this.ghost += (g - this.ghost) * 0.25;
+    if (this.ghost < 0.01) this.ghost = 0;
   }
 
   /** Bend the pose; the base class turns it into matrices. */
@@ -135,7 +144,7 @@ export abstract class CharView {
     }
     if (this.stump) { this.shrink(B.Head, B.Neck, 0.3, 0.12); this.shrink(B.Jaw, B.Neck, 0.3, 0.12); }
     const f = this.pool.paramsAt(this.row) + 24;
-    d[f] = this.dissolve; d[f + 1] = this.highlight; d[f + 2] = this.armor; d[f + 3] = 0;
+    d[f] = this.dissolve; d[f + 1] = this.highlight; d[f + 2] = this.armor; d[f + 3] = this.ghost;
     d[f + 4] = this.stump; d[f + 5] = this.pulse; d[f + 6] = this.flash; d[f + 7] = 0;
   }
 
@@ -174,3 +183,18 @@ export abstract class CharView {
   get distance(): number { return this.dist; }
 }
 void NALL;
+
+/** How see-through a body at `p` must be for the camera at `c` to keep the player's head at `f` in view. */
+function inTheWay(p: THREE.Vector3, scale: number, c: THREE.Vector3, f: THREE.Vector3): number {
+  const ax = f.x - c.x, ay = f.y - c.y, az = f.z - c.z, l2 = ax * ax + ay * ay + az * az || 1;
+  // the body is a post from the feet to the crown; take its point nearest to the height of the line of sight
+  const t = Math.max(0, Math.min(1, ((p.x - c.x) * ax + (p.z - c.z) * az) / (ax * ax + az * az || 1)));
+  const y = Math.max(p.y + 0.2, Math.min(p.y + 1.75 * scale, c.y + ay * t));
+  const own = Math.hypot(p.x - f.x, p.z - f.z) < 0.3; // the player: only when the camera is pressed against the back of the head
+  const near = Math.hypot(p.x - c.x, y - c.y, p.z - c.z);
+  if (own) return 0.75 * Math.max(0, Math.min(1, (0.75 - near) / 0.4));
+  const side = Math.hypot(c.x + ax * t - p.x, c.z + az * t - p.z, c.y + ay * t - y);
+  const block = Math.sqrt(l2) * (1 - t) > 0.7 ? Math.max(0, Math.min(1, (0.75 - side) / 0.3)) : 0;
+  const close = Math.max(0, Math.min(1, (1.15 - near) / 0.45));
+  return Math.max(block, close) * 0.82;
+}
