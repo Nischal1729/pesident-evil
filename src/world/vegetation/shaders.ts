@@ -111,7 +111,8 @@ void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryP
   reflectedLight.directDiffuse += directLight.color * material.diffuseColor * vec3( 1.3, 1.45, 0.5 ) * ( uLeafTrans * vegTransMask ) * ( back * 0.42 + thru * 0.4 );
 }
 vec3 leafSky( const in vec3 irr ) {
-  return mix( irr, mix( irr * vec3( 1.1, 1.2, 0.6 ), dot( irr, vec3( 0.3, 0.55, 0.15 ) ) * vec3( 1.06, 1.12, 0.62 ), 0.7 ), vegTransMask );
+  // light goes from leaf to leaf inside a crown: its shaded side is far from black
+  return mix( irr, mix( irr * vec3( 1.1, 1.2, 0.6 ), dot( irr, vec3( 0.3, 0.55, 0.15 ) ) * vec3( 1.06, 1.12, 0.62 ), 0.7 ) * 1.6, vegTransMask );
 }
 void RE_IndirectSpecular_Leaf( const in vec3 radiance, const in vec3 irradiance, const in vec3 clearcoatRadiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
   // the environment's diffuse part comes through here too; its mirror part on crown normals would grey the leaves

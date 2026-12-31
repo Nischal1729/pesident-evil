@@ -17,6 +17,7 @@ src/
   sim/               gameplay simulation: entities, player, zombies, npcs, weapons, waves, flow field, collision
   render/            post-processing, character views, fx (muzzle flash, blood, decals, tracers)
   audio/             AudioManager (procedural WebAudio SFX + ambience)
+  story/             cutscene player, sets built only for a scene (booth, bus), lip movement
   ui/                HUD, menus (HTML/CSS overlay)
   net/               co-op: PeerJS transport (Net), wire format (protocol, snapshot), session logic (Coop)
 public/
@@ -155,7 +156,7 @@ Materials: Principled BSDF with base colour, roughness, metallic only (maps allo
 
 ### Characters — `public/models/characters/`
 
-Ten survivors (`s_*`), the crowd and the specials (`z_*`), one `clips.bin`; sources and licences in `CREDITS.md` next to them. About 10 MB.
+Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the canteen aunty), the crowd and the specials (`z_*`), one `clips.bin`; sources and licences in `CREDITS.md` next to them. About 10 MB.
 
 **Pipeline** (`tools/characters/`, raw files in the gitignored `_downloads/`, intermediates in `_build/`):
 
@@ -176,7 +177,7 @@ Ten survivors (`s_*`), the crowd and the specials (`z_*`), one `clips.bin`; sour
 * `survivor.ts`: gait from the distance covered, aim, hands on the weapon's own grips by two-bone IK, reload, throw, heal, dodge, down, revive.
   `zombie.ts`: a style per type and variant, blows, and an act for every `ZombieAct` (+ `kneel`: beaten down on one knee, lasts as long as it is
   set). `ragdoll.ts`: sixteen points and sticks, asleep after about two seconds.
-* `lib.bodyForLook(look, name, taken)` picks a survivor's body (`CAST` fixes Manjunath, Ananya and Rahul); `bodyForZombie` the infected's.
+* `lib.bodyForLook(look, name, taken)` picks a survivor's body (`CAST` fixes the people with a name); `bodyForZombie` the infected's.
   Colours, hair, bag and lanyard are per instance (`Skin`).
 * Colour regions: shirt, pants, shoes, hair, hat, eye, fixed, armour (hidden when shot off), backpack, lanyard, ID card.
 
@@ -235,6 +236,13 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
 * `anchors.ts`: `DRESSING_ANCHORS` (places for campaign props) and `DOOR_ANCHORS` (openings that can be closed).
   Checks: `tools/test/anchors.mjs` (nothing reachable was lost, anchors stand free) and `tools/test/spots.mjs` (campaign
   spots). `?nodress` in a dev build leaves the dressing out.
+
+## Cutscenes — `src/story/Cutscenes.ts`, `src/sim/campaign/scenes.ts`
+
+A scene is data: shots (camera path, lens, length), `cast` (who stands where, which clip, what they wear, `need`: only if rescued),
+props, lights and a built set (`booth`, `bus`). The script runs in the simulation (`Ctx.cutscene`), so a co-op client sees the same scene
+through `shared.scene`; `Ctx.cue(id)` cuts to the shot of that name when the script reaches a line. `lips.ts` opens the speaker's jaw with
+the loudness of the recording. Solo: hold E to skip; co-op: everybody has to.
 
 ## Audio contract — `src/audio/AudioManager.ts`
 

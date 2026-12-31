@@ -94,6 +94,7 @@ export function setupWorld(c: Ctx): void {
   RESCUES.forEach((r, i) => { if (!w.shared.rescued.includes(r.id) && spots[i]) c.spawn(rescue(c, r, spots[i], () => openServices(c)) as Gen); });
   for (const p of w.players) w.shared.cards[p.id] ??= 1;
   if (c.flags.power) openServices(c);
+  if (c.flags.sirens) S.sirens.forEach((s, i) => siren(c, `siren${i}`, s));
   c.spawn(banter(c));
 }
 
@@ -229,13 +230,9 @@ function* stragglers(c: Ctx): Gen {
   c.spawn((function* (): Gen { yield () => !d.route.length || !c.near([d.pos.x, d.pos.y, d.pos.z], 32, 9); gone(c, d); })());
 }
 
-function* noEntry(c: Ctx): Gen {
+/** Learning to hold a gate: a small crowd, a pause to repair and shop, a bigger one. */
+function* twoSieges(c: Ctx): Gen {
   const w = c.w;
-  yield* c.cutscene('intro');
-  c.mood('tension');
-  w.timeOfDay = 0.04;
-  w.env.power = 1; w.env.fog = 0.05; w.env.rain = 0;
-  c.spawn(c.dayTo(0.3, 300));
   yield 1;
   c.say('c1_hello', 'c1_rule', 'c1_walk', 'c1_rahul', 'c1_gate');
   const o1 = c.objective({ id: 'gate1', title: 'Hold the main gate', markers: [P.gate] });
@@ -256,8 +253,21 @@ function* noEntry(c: Ctx): Gen {
   yield 24;
   c.update(o2, { title: 'Hold the main gate', until: undefined });
   c.mood('horde');
+  // the bars only stop the ones outside
+  c.spawn((function* (): Gen { yield 13; c.warn('Behind you! Some of them were already inside.'); w.director.horde(Math.round(7 * n(c)), new THREE.Vector3(P.gate[0], P.gate[1], P.gate[2]), { types: { walker: 5, runner: 3 }, every: 0.5 }); })());
   yield* gateWave(c, o2, Math.round(32 * n(c)), 0.36, { walker: 8, runner: 4.4, crawler: 0.8 }, 2);
   c.finish(o2, 300);
+  c.mark('gate', P.spawn);
+}
+
+function* noEntry(c: Ctx): Gen {
+  const w = c.w, again = c.marked('gate');
+  if (!again) yield* c.cutscene('intro');
+  c.mood('tension');
+  w.timeOfDay = 0.04;
+  w.env.power = 1; w.env.fog = 0.05; w.env.rain = 0;
+  c.spawn(c.dayTo(0.3, 300));
+  if (again) canCrate(c, 'cans0', S.cans[0]); else yield* twoSieges(c);
   // nothing holds what comes next
   yield 2;
   c.say('c1_brute');
@@ -595,15 +605,17 @@ function* electives(c: Ctx): Gen {
   c.spawn(c.weatherTo(0.45, 0, 90));
   w.boss.say = (id) => c.shout(id);
   if (!w.timetable) { w.timetable = new Timetable(w); w.timetable.start(1); }
-  lounge(c, 4);
-  yield* c.speak('c3_plan', 'c3_bus', 'c3_lab', 'c3_air');
+  let done = ['lab', 'air', 'bus'].filter((k) => c.marked(k)).length;
+  lounge(c, 4 + 2 * done);
+  if (!done) yield* c.speak('c3_plan', 'c3_bus', 'c3_lab', 'c3_air');
+  else { w.heat += 0.9 * done; if (done < 3) w.boss.startHunt(70); }
   c.mood('explore');
   S.cans.forEach((s, i) => { if (!w.shared.things[`cans${i}`]) canCrate(c, `cans${i}`, s); });
   c.spawn(rollCall(c));
-  let done = 0;
-  const after = function* (g: Gen): Gen {
+  const after = function* (id: string, g: Gen): Gen {
     yield g;
     done++;
+    c.mark(id);
     c.regroup();
     w.heat += 0.9;
     w.director.refill(0.6);
@@ -614,7 +626,8 @@ function* electives(c: Ctx): Gen {
     if (done === 2) { lounge(c, 8); c.say('c3_one'); if (squad(c)) c.say('sq_you'); }
     supplyDrop(c);
   };
-  yield c.all(after(bioLab(c)), after(onAir(c)), after(busPass(c)));
+  const open = ([['lab', bioLab], ['air', onAir], ['bus', busPass]] as const).filter(([k]) => !c.marked(k));
+  if (open.length) yield c.all(...open.map(([k, f]) => after(k, f(c))));
   const o = c.objective({ id: 'regroup', title: 'Regroup in the lounge', detail: 'Stock up. There is no coming back after this.', markers: [P.lounge] });
   yield () => c.together(P.lounge, 12, 2);
   c.finish(o, 200);
@@ -638,18 +651,9 @@ function supplyDrop(c: Ctx): void {
 function fillGuns(p: Survivor): void { for (const q of p.weapons) { const d = slotDef(q); if (d.kind === 'gun') { q.reserve = d.reserve; q.mag = d.mag; } } }
 
 // ------------------------------------------------------------------------------------------------ 4
-function* finalBell(c: Ctx): Gen {
+/** Meera repeats herself, and there is one full dose. */
+function* oneDose(c: Ctx): Gen {
   const w = c.w;
-  c.mood('safe');
-  w.heat = Math.max(w.heat, 3.6);
-  w.boss.reset();
-  w.boss.say = (id) => c.shout(id);
-  w.timeOfDay = 1.0;
-  w.timetable?.stop();
-  w.timetable = null;
-  lounge(c, 8);
-  c.spawn(c.weatherTo(0.55, 1, 25));
-  w.director.running = false;
   // she has started to repeat herself: the same recordings as in the first chapter
   yield* c.speak('c4_ready');
   yield 1.2;
@@ -683,6 +687,22 @@ function* finalBell(c: Ctx): Gen {
     w.boss.weakened = true;
     yield* c.speak('c4_bul', 'c4_go');
   }
+}
+
+function* finalBell(c: Ctx): Gen {
+  const w = c.w;
+  c.mood('safe');
+  w.heat = Math.max(w.heat, 3.6);
+  w.boss.reset();
+  w.boss.say = (id) => c.shout(id);
+  w.timeOfDay = 1.0;
+  w.timetable?.stop();
+  w.timetable = null;
+  lounge(c, 8);
+  c.spawn(c.weatherTo(0.55, 1, 25));
+  w.director.running = false;
+  if (c.marked('quad')) w.boss.weakened = !c.flags.meera;
+  else { yield* oneDose(c); c.mark('quad'); }
   const o = c.objective({ id: 'quad', title: 'Face the Proctor in the Quad', markers: [S.quadIn.pos] });
   yield () => !!c.near(S.quadIn.pos, 16, 2.5);
   c.mood('boss');
@@ -739,7 +759,7 @@ function* finalBell(c: Ctx): Gen {
 
 // ------------------------------------------------------------------------------------------------ 5
 /** The register: whoever was saved answers. */
-function* register(c: Ctx): Gen {
+export function* register(c: Ctx): Gen {
   const w = c.w, have = (id: string) => w.shared.rescued.includes(id);
   yield 3.4;
   c.cue('reg');
@@ -806,15 +826,15 @@ function* attendance(c: Ctx): Gen {
   bus.active = true;
   bus.running = false;
   bus.place(0);
-  c.say(w.shared.rescued.includes('meera') ? 'c5_grey_a' : 'c5_grey_m');
+  const again = c.marked('bus');
+  if (!again) c.say(w.shared.rescued.includes('meera') ? 'c5_grey_a' : 'c5_grey_m');
   const o = c.objective({ id: 'bay', title: 'Get to the bus bay', markers: [S.busBay.pos] });
-  yield () => !!c.near(S.busBay.pos, 12);
-  c.say('c5_parts');
+  if (!again) { yield () => !!c.near(S.busBay.pos, 12); c.say('c5_parts'); }
   c.mood('finale');
-  let fitted = 0;
+  let fitted = again ? 3 : 0;
   c.update(o, { title: 'Fit the bus parts', count: [0, 3], markers: S.busFit.map((s) => s.pos) });
   const names = ['Fit the battery', 'Replace the fuse box', 'Reconnect the air line'];
-  S.busFit.forEach((s, i) => w.addThing({ id: `fit${i}`, prop: 'bus_toolbox', ...s, label: names[i], hold: 5, r: 2 }, (_p, t) => { fitted++; t.state = 'done'; t.label = ''; c.update(o, { count: [fitted, 3], markers: S.busFit.filter((_, k) => w.shared.things[`fit${k}`]?.state !== 'done').map((q) => q.pos) }); return true; }));
+  if (!again) S.busFit.forEach((s, i) => w.addThing({ id: `fit${i}`, prop: 'bus_toolbox', ...s, label: names[i], hold: 5, r: 2 }, (_p, t) => { fitted++; t.state = 'done'; t.label = ''; c.update(o, { count: [fitted, 3], markers: S.busFit.filter((_, k) => w.shared.things[`fit${k}`]?.state !== 'done').map((q) => q.pos) }); return true; }));
   const siege = { on: true };
   c.spawn((function* (): Gen {
     while (siege.on) {
@@ -826,7 +846,8 @@ function* attendance(c: Ctx): Gen {
   for (let i = 0; i < 3; i++) w.removeThing(`fit${i}`);
   bus.running = true;
   bus.hold = false;
-  c.finish(o, 800);
+  c.finish(o, again ? 0 : 800);
+  c.mark('bus', S.busBay.pos);
   c.say('c5_alive', 'c5_near');
   const o2 = c.objective({ id: 'escort', title: 'Escort the bus out of the main gate', progress: 0 });
   // two barricades on the way

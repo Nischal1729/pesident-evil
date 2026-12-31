@@ -181,7 +181,7 @@ kbd { font: 600 0.8em var(--cond); padding: 1px 6px 2px; border-radius: 3px; bac
 @keyframes chap { 0% { opacity: 0; } 9% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ------------------------------------------------ Menus */
-.menu { position: absolute; inset: 0; pointer-events: auto; display: flex; align-items: center; background: linear-gradient(90deg, rgba(8, 10, 13, 0.9) 0%, rgba(8, 10, 13, 0.62) 34%, rgba(8, 10, 13, 0) 68%); overflow: auto; }
+.menu { position: absolute; inset: 0; z-index: 5; pointer-events: auto; display: flex; align-items: center; background: linear-gradient(90deg, rgba(8, 10, 13, 0.9) 0%, rgba(8, 10, 13, 0.62) 34%, rgba(8, 10, 13, 0) 68%); overflow: auto; }
 .menu.dim { background: rgba(8, 10, 13, 0.78); justify-content: center; }
 .m-panel { padding: 32px 0; max-width: 560px; }
 .m-center { margin: 0 auto; text-align: center; }
@@ -218,7 +218,7 @@ kbd { font: 600 0.8em var(--cond); padding: 1px 6px 2px; border-radius: 3px; bac
 .m-controls td:first-child { text-align: right; }
 .m-form { display: flex; flex-direction: column; gap: 12px; text-align: left; min-width: 420px; }
 .m-form label { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 15px; }
-.m-form input[type=range] { flex: 1; max-width: 200px; accent-color: var(--accent); }
+.m-form input[type=range] { flex: 0 0 200px; margin-left: auto; accent-color: var(--accent); }
 .m-form output { width: 40px; text-align: right; color: var(--dim); }
 .m-form select { background: #1b1e22; color: var(--ink); border: 1px solid rgba(243, 239, 230, 0.25); padding: 6px 10px; font: inherit; }
 .m-form input[type=checkbox], .m-check input { width: 17px; height: 17px; accent-color: var(--accent); }

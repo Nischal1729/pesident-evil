@@ -43,7 +43,7 @@ export class Bot {
     this.nav.build(w.collision, GATES, DOORS);
     const kill = (n: unknown) => { const q = n as { worker: Worker | null }; q.worker?.terminate(); q.worker = null; };
     kill(this.nav); kill(w.nav);
-    for (const k of ['npc', 'zombie']) { const f = (w.nav as unknown as { spare: Map<string, ArrayBuffer | null>; busy: Map<string, boolean> }); f.busy.set(k, false); }
+    { const f = w.nav as unknown as { busy: Map<string, boolean> }; for (const k of f.busy.keys()) f.busy.set(k, false); }
     const s = this.stats;
     w.events.on('playerDamaged', (e) => { if (e.playerId === w.localPlayerId) s.dmg += e.amount; });
     w.events.on('downed', (e) => { if (e.id === w.localPlayerId) { s.downs++; this.say('DOWN'); } });
