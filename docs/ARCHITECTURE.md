@@ -178,6 +178,9 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
    came out light brown), lips, lids, jaw shadow, moles (different for every body) and where skin is oily (roughness, blue of the normal map).
    `EMBLEMS` in it takes prints off that must not be in the game (an arcade character, a foreign flag and police seal, a lettered tattoo).
    Pictures to check people with: `tools/test/people.mjs` (rows of bodies, any side, any hour), `tools/test/hands.mjs` (hands on every weapon).
+   Grips: `tools/test/grips.mjs` finds, on the real triangles of every weapon, where each hand lies and how its joints bend (palm on the wood, fingers round it, first finger at the
+   trigger, nothing through the metal) and writes `src/render/chars/grips.ts` (r right hand, l fore-end, m magazine; man and woman). A new or changed weapon needs a line in its `SPEC`
+   and `GUNS=<id> node tools/test/run.mjs tools/test/grips.mjs` (one to three minutes; `PART=m` only the magazine hand).
    Worktrees that link to one `node_modules` set `VITE_TEST_CACHE` to a folder of their own, or their runs break each other while loading.
 4. `clips.py` (with `author.py` for the story clips) → `clips.bin`. After a rebuild raise `VER` in `chars/bodies.ts` or `?v=` in `GlbCharacters.ts`.
 
@@ -187,7 +190,9 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
   survivors. Any clip plays on any body; `Pose.grip` closes the hands.
 * `PosePool` holds all poses in one float texture, a row per character; `Crowd` draws one instanced mesh per (body, level of detail). Nothing is
   allocated per frame.
-* `survivor.ts`: gait from the distance covered, aim, hands on the weapon's own grips by two-bone IK, reload, throw, heal, dodge, down, revive.
+* `survivor.ts`: gait from the distance covered, aim, hands on the weapon as `grips.ts` says by two-bone IK (the left shoulder comes forward for a long reach), throw, heal, dodge, down, revive.
+  Reload follows the simulation's cues (magazine out 0.3, in 0.7): the hand takes the magazine, carries it to the belt and back, works the slide or bolt; shotgun shells, revolver rounds
+  and crossbow bolts are carried between thumb and first finger (`makeRound`, made of the weapon's own parts and material: no new shader).
   `zombie.ts`: a style per type and variant, blows, and an act for every `ZombieAct` (+ `kneel`: beaten down on one knee, lasts as long as it is
   set). `ragdoll.ts`: sixteen points and sticks, asleep after about two seconds.
 * Clothes (`material.ts`): where bones pull a point two ways the blended matrix shrinks; that is how the shader knows a bent elbow, knee or
