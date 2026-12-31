@@ -16,6 +16,8 @@ const DY = F1 - 2 * FH; // shader storeys: level 1 of the building is line 2 of 
 const K = {
   white: col('#e9e7e2'), frame: col('#f4f3ef'), shade: col('#d3d1cb'), navy: col('#4c5359'), navyDark: col('#3c4349'), rail: col('#6f7173'), dark: col('#15181b'), glass: col('#0f1214'),
   sheet: col('#dcdad4'), floor: col('#6d716f'), step: col('#4b4e50'), cab: col('#b9b7ab'), brick: col('#8a3f35'), terra: col('#a65b47'), red: col('#7a4038'), pipe: col('#c9c8c2'),
+  /** undersides and columns in the shade of the galleries: bright paint, the light there is only what bounces off the terrace */
+  soffit: col('#e9e7e2').multiplyScalar(1.75), inner: col('#e9e7e2').multiplyScalar(1.5),
 };
 const ROWS: Zone[] = [0, 1, 2, 3].map((k) => ({ y0: F1 + k * FH + 0.93, y1: F1 + k * FH + 2.13 }));
 
@@ -88,7 +90,7 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
     const one: [number, number][] = [[1.24, 2.23]];
     for (const w of [oe, ow]) { w.field(0, w.len, y3, PAR, one, r); for (const z of r) { w.strip(1.24, 2.23, z, 0.3, null); frame(w, 1.24, 2.23, z); } cope(w); }
     on.plain(0, on.len, y3, PAR); for (const y of [F1 + 2 * FH + 0.15, F1 + 3 * FH + 0.15]) tall(on, 4.4, y, y + 1.95); cope(on);
-    kit.buf('white', A[0], A[1]).flatPoly([A, Ov[0], Ov[1], Aw], y3, K.shade, 0.5, true);
+    kit.buf('white', A[0], A[1]).flatPoly([A, Ov[0], Ov[1], Aw], y3, K.soffit, 0.5, true);
   }
 
   // ---------------------------------------------------------------- porch: blade columns, stair, raised hostel entrance
@@ -101,8 +103,8 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
     }
     // white lintel over the end plane, running on to the blue wing's corner; ceiling
     const lint = wall(P(-3.35, 0), P(0, 0)); lint.plain(0, lint.len, 4.5, 6.05); box('white', P(-1.7, 0.25), 6.0, 6.08, 3.4, 0.6, end.rot, K.frame);
-    kit.buf('white', A[0], A[1]).flatPoly([P(-3.3, 0), P(end.len, 0), P(end.len, 7), P(-3.3, 7)], 4.5, K.shade, 0.5, true);
-    for (const d of [2.4, 4.8]) box('white', P(3, d), 4.1, 4.5, end.len + 3, 0.35, end.rot, K.white);
+    kit.buf('white', A[0], A[1]).flatPoly([P(-3.3, 0), P(end.len, 0), P(end.len, 7), P(-3.3, 7)], 4.5, K.soffit, 0.5, true);
+    for (const d of [2.4, 4.8]) box('white', P(3, d), 4.1, 4.5, end.len + 3, 0.35, end.rot, K.inner);
     const q = P(-1.15, -0.03); kit.signQuad(signs.west.boysHostel, q[0], 5.33, q[1], 2.95, 1.15, end.n[0], end.n[1], true);
     // apron, stair (nine granite risers), landing
     const n = 9, flight = (d: number) => P(4.2, d);
@@ -143,23 +145,23 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
       for (let i = 0; i < pts.length - 1; i++) { g(pts[i]).wallQuad(pts[i + 1], pts[i], y0, y1, c, 0.5); if (cap) { const a = inset(pts[i], 0.22), b = inset(pts[i + 1], 0.22); g(a).flatPoly([pts[i], pts[i + 1], b, a], y1, K.frame, 0.5); g(a).wallQuad(a, b, y0, y1, K.shade, 0.5); } }
     };
     // roof fascia, two full-width galleries, the lower one on columns
-    ring(D, 16.9, PAR, K.white); kit.buf('white', C[0], C[1]).flatPoly([...D, ...bk], 16.9, K.shade, 0.5, true);
+    ring(D, 16.9, PAR, K.white); kit.buf('white', C[0], C[1]).flatPoly([...D, ...bk], 16.9, K.soffit, 0.5, true);
     for (const [y0, y1, fl] of [[13.88, 14.6, 14.4], [10.76, 11.42, 11.3]]) {
       ring(D, y0, y1, K.white);
-      kit.buf('white', C[0], C[1]).flatPoly([...D, ...bk], y0, K.shade, 0.5, true); kit.buf('concrete', C[0], C[1]).flatPoly([...D, ...bk], fl, K.shade, 0.5);
+      kit.buf('white', C[0], C[1]).flatPoly([...D, ...bk], y0, K.soffit, 0.5, true); kit.buf('concrete', C[0], C[1]).flatPoly([...D, ...bk], fl, K.shade, 0.5);
       rail(D.map((p) => inset(p, 0.1)), y1, 0.95, 1);
     }
     const lo = hostelArc(11.7, 5, 87, 9);
-    ring(lo, 7.62, 8.25, K.white); kit.buf('white', C[0], C[1]).flatPoly([...lo, bk[1], bk[2]], 7.62, K.shade, 0.5, true); kit.buf('concrete', C[0], C[1]).flatPoly([...lo, bk[1], bk[2]], 8.2, K.shade, 0.5);
+    ring(lo, 7.62, 8.25, K.white); kit.buf('white', C[0], C[1]).flatPoly([...lo, bk[1], bk[2]], 7.62, K.soffit, 0.5, true); kit.buf('concrete', C[0], C[1]).flatPoly([...lo, bk[1], bk[2]], 8.2, K.shade, 0.5);
     rail(lo.map((p) => inset(p, 0.1)), 8.25, 0.95, 1);
-    for (const a of [27, 63]) { const p = hostelArc(11.45, a, a, 0)[0]; g(p).cylinder(p[0], 5.3, p[1], 0.36, 5.5, 14, K.white, false); }
+    for (const a of [27, 63]) { const p = hostelArc(11.45, a, a, 0)[0]; g(p).cylinder(p[0], 5.3, p[1], 0.36, 5.5, 14, K.inner, false); }
     // back wall of the galleries: the two bar lines run on, a chamfer between them
     for (let i = 0; i < bk.length - 1; i++) {
       const w = wall(bk[i], bk[i + 1]), n = i === 1 ? 4 : 2, W = 1.15, wins: [number, number][] = Array.from({ length: n }, (_, k) => { const u = (w.len * (k + 0.5)) / n; return [u - W / 2, u + W / 2]; });
       w.field(0, w.len, 5.3, 16.95, wins, ROWS); for (const [a, b] of wins) for (const z of ROWS) w.strip(a, b, z, 0.12, null);
       if (i === 1) for (const y of [5.2, 8.2, 11.3, 14.4]) for (const u of [w.len * 0.33, w.len * 0.72]) { w.box('dark', u, 0.03, y, y + 2.2, 1.1, 0.06, K.dark); }
     }
-    for (const u of [0.36, 0.7]) { const a = bk[1], b = bk[2], p: V2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; box('white', p, 5.3, 16.9, 0.5, 0.3, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), K.white); }
+    for (const u of [0.36, 0.7]) { const a = bk[1], b = bk[2], p: V2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; box('white', p, 5.3, 16.9, 0.5, 0.3, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), K.inner); }
   }
 
   // ---------------------------------------------------------------- back: diagonal wall and the round stair tower with terracotta grilles
@@ -226,7 +228,7 @@ function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: num
   { const g = kit.buf('white', C[0] + 18, C[1] - 18); for (let a = A0 + 0.4; a < A1; a += 0.85) { const p = at(R + 0.05, a), q = at(E + 0.12, a); g.beam([p[0], 5.215, p[1]], [q[0], 4.565, q[1]], 0.05, 0.035, a % 5 < 0.85 ? K.shade : K.sheet); } }
   { const g = kit.buf('paint', C[0] + 18, C[1] - 18); for (const a of cols) { const p = at(R, a), q = at(E - 0.15, a); g.beam([p[0], 4.3, p[1]], [q[0], 4.0, q[1]], 0.25, 0.45, K.navyDark); } }
   // front: sill wall and dark glazing between the pilasters, the double door in the fourth bay
-  arcQuad(nv, R, 0, 90, 0, 1.28, K.navyDark); arcQuad(kit.buf('glass', C[0] + 18, C[1] - 18), R - 0.12, 11, 88, 1.28, 3.5, K.glass); arcQuad(nv, R, 0, 90, 3.5, 5.12, K.navyDark); arcQuad(nv, R, 0, 11, 1.28, 3.5, K.navyDark);
+  arcQuad(nv, R, 0, 90, 0, 1.28, K.navyDark); arcQuad(kit.buf('dark', C[0] + 18, C[1] - 18), R - 0.12, 11, 88, 1.28, 3.5, K.glass); arcQuad(nv, R, 0, 90, 3.5, 5.12, K.navyDark); arcQuad(nv, R, 0, 11, 1.28, 3.5, K.navyDark);
   for (let i = 0; i < cols.length - 1; i++) for (const t of [0.25, 0.5, 0.75]) { const a = cols[i] + (cols[i + 1] - cols[i]) * t, p = at(R - 0.08, a); box('dark', p, 1.28, 3.5, 0.06, 0.08, rot(a), K.dark); }
   { const a = 52.3, p = at(R + 0.03, a); box('dark', p, G, 2.9, 2.5, 0.16, rot(a), K.dark); box('glass', at(R + 0.12, a), G + 0.1, 2.75, 2.2, 0.03, rot(a), K.glass); box('polished', at(R + 0.75, a), 0, 0.3, 3.2, 1.5, rot(a), K.step); }
   // plinth: granite floor with a dark band at every column, curb, drain grating round it

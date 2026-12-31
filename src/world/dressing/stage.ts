@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import type { StaticCollision } from '../../sim/Collision';
 import { distToSegment, pointInPoly } from '../geom';
-import { AREAS, ORR, ROADS, type V2 } from '../layout';
+import { AREAS, ORR, ROADS, type V2, southFloorY } from '../layout';
 import { liftY } from '../terrain';
 import { inTheWay } from './clear';
 import { CLOTH, type PutOpts, type SetDresser } from './kit';
@@ -37,7 +37,7 @@ export class Stage {
     if (Math.hypot(dx, dz) < ORR.serviceOffset + ORR.serviceWidth / 2) return 0.062;
     for (const r of ROADS) for (let i = 1; i < r.pts.length; i++) if (distToSegment(x, z, r.pts[i - 1][0], r.pts[i - 1][1], r.pts[i][0], r.pts[i][1]) < r.width / 2) return 0.062;
     for (const a of AREAS) if (a.kind === 'lawn' && pointInPoly(x, z, a.poly)) return 0.04;
-    return 0.05;
+    return 0.05 + southFloorY(x, z);
   }
 
   put(name: string, x: number, z: number, yaw = 0, o: PutOpts = {}): void {

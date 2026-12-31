@@ -41,7 +41,7 @@ export const CAMPAIGN_SPOTS = {
   hostelRoad: [[104, 0, -84], [100, 0, -80]] as V3[],
   /** the brass bell by the Quad steps */
   handBell: s(46, 6, -84, S),
-  store: s(-13.6, 0, 33, E),
+  store: s(-15.1, 0, 37.2, E),
   battery: [s(126, 0, 26, S), s(96.5, 0, 59.5, S), s(144, 0, 12, S)],
   busBay: s(96, 0, -108),
   busFit: [s(98, 0, -103.4, N), s(99.8, 0, -98, E), s(98, 0, -90.8, S)],
@@ -51,7 +51,7 @@ export const CAMPAIGN_SPOTS = {
   sirens: [s(104, 0, -60, S), s(2, 0, -106.5, S), s(40, 0, 45, S)],
   rescues: [s(43, 0, -81.4, S), s(84, 0, 12, W), s(-33, 0, 60, S), at(bePt(-15, 20), 3.95)],
   lostFound: [s(60.5, 6, -30, E), s(-30, 0, -106, S), s(112, 0, -34, S)],
-  drops: [s(110, 0, -40), s(37, 6, -30), s(9.5, 0.43, -132), s(-20, 0, 53), s(60, 0, 55), s(120, H, -150)],
+  drops: [s(110, 0, -40), s(37, 6, -30), s(9.5, 0.43, -132), s(-20, 0, 56), s(68, 0, 50.5), s(120, H, -150)],
   notes: {
     n01: s(148, H, -141, S), n02: s(168.1, H, -122.7, N), n03: at(mrdAt(-4, 46), 1), n04: at(bePt(-15, 25), 7.45), n05: at(bePt(-15, 28), 7.45),
     n06: s(125, PARKING.low, -70, E), n07: s(131.5, 0, -24.2, S), n08: s(68, L2, -92.3, S), n09: s(30.5, 0, -85, E), n10: s(124, PARKING.road, -40, S),
@@ -65,7 +65,7 @@ export const CAMPAIGN_SPOTS = {
     s(23, 6, -72, E, 'Search the bags'), s(52, 6, -40, W, 'Search the bags'), s(30, 6, -104, S, 'Search the counter'), s(76, 0, 2, E, 'Search the counter'), s(92, 0, 16, W, 'Search the table'),
     at(mrdAt(-10, 6), MRD_LV.f0, 0, 'Search the desk'), at(mrdAt(5, 11), MRD_LV.f0, 0, 'Search the office'), at(mrdAt(5, 30), MRD_LV.f0, 0, 'Search the bags'), at(mrdAt(-12, 18), MRD_LV.f1, 0, 'Search the desk'),
     at(bePt(-12, 12), 0.45, 0, 'Search the desk'), at(bePt(12, 30), 0.45, 0, 'Search the desk'), at(bePt(-12, 30), 3.95, 0, 'Search the desk'), at(bePt(12, 24), 3.95, 0, 'Search the locker'), at(bePt(12, 12), 7.45, 0, 'Search the desk'), at(bePt(-12, 20), 7.45, 0, 'Search the locker'),
-    s(-12.5, 0, 46, E, 'Search the counter'), s(-20, 0, 18, S, 'Search the bins'), s(127, 0, -14, S, 'Search the table'), s(125, 0, -8, S, 'Search the table'), s(-68, 0, -95, E, 'Search the cabin'), s(60, 0, 50, S, 'Search the bags'),
-    s(14, 0, 70, S, 'Search the bags'), s(100, 0, 40, S, 'Search the bags'), s(108, H, -160, S, 'Search the pavilion'), s(14.5, 0, -125, S, 'Search the steps'),
+    s(-13.9, 0, 43.2, E, 'Search the counter'), s(-20, 0, 18, S, 'Search the bins'), s(127, 0, -14, S, 'Search the table'), s(125, 0, -8, S, 'Search the table'), s(-68, 0, -95, E, 'Search the cabin'), s(53, 0, 53.4, S, 'Search the bags'),
+    s(22, 0, 70, S, 'Search the bags'), s(100, 0, 40, S, 'Search the bags'), s(108, H, -160, S, 'Search the pavilion'), s(14.5, 0, -125, S, 'Search the steps'),
   ] as SpotDef[],
 };
