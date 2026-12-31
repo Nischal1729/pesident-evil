@@ -10,7 +10,7 @@ import { worldUniforms } from '../world/materials';
 import { HEIGHT, type GlbCharacterLibrary } from './GlbCharacters';
 import { SurvivorView } from './chars/survivor';
 import { ZombieView } from './chars/zombie';
-import type { CharContext } from './chars/view';
+import type { CharContext, CharView } from './chars/view';
 
 /** Weapon GLBs (from tools/blender/weapons.py). Barrel −Z, origin at grip. */
 export class WeaponModels {
@@ -77,6 +77,11 @@ export class CharacterManager {
   private ctx: CharContext | null = null;
   private frustum = new THREE.Frustum();
   private seen = new Set<number>();
+  /** cutscene cast, posed by src/story/Cutscenes.ts */
+  extras: CharView[] = [];
+  /** a cutscene shows its own cast only */
+  hideWorld = false;
+  get context(): CharContext | null { return this.ctx; }
 
   constructor(scene: THREE.Scene, private weapons: WeaponModels, private q: QualityProfile, private lib: GlbCharacterLibrary | null = null) {
     this.group.name = 'characters';
@@ -119,21 +124,22 @@ export class CharacterManager {
       let v = this.views.get(s.id) as SurvivorView | undefined;
       if (!v) { v = this.makeSurvivor(s); this.views.set(s.id, v); this.group.add(v.root); }
       v.update(dt, alpha, camPos, near);
-      this.draw(v, camPos);
+      if (!this.hideWorld) this.draw(v, camPos);
     }
     for (const z of world.zombies) {
       seen.add(z.id);
       let v = this.views.get(z.id) as ZombieView | undefined;
       if (!v) { v = this.makeZombie(z); this.views.set(z.id, v); this.group.add(v.root); }
       v.update(dt, alpha, camPos, near);
-      this.draw(v, camPos);
+      if (!this.hideWorld) this.draw(v, camPos);
     }
     if (this.views.size > seen.size) for (const [id, v] of this.views) if (!seen.has(id)) { v.dispose(); this.views.delete(id); }
+    for (const v of this.extras) this.draw(v, camPos);
     crowd.end();
   }
 
   /** Put a character into the batch for its distance, and into the shadow pass when it is close. */
-  private draw(v: SurvivorView | ZombieView, camPos: THREE.Vector3): void {
+  private draw(v: CharView, camPos: THREE.Vector3): void {
     if (v.row < 0 || v.dissolve >= 1) return;
     const crowd = this.lib!.crowd, d = v.distance, q = this.q, far = v.body.infected ? 1 : 1.5, k = (q.animLodNear / 30) * far;
     // the camera is the last frame's: allow for a fast turn
