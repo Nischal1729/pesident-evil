@@ -1,10 +1,13 @@
 import type * as THREE from 'three';
 import type { ShellCtx } from './bayfacade';
 import { rng } from './geom';
+import { heap } from './heaps';
 import { col, type WorldKit } from './kit';
 import { BACK_GATE, BACK_WALL_N, BUILDINGS, WALLS, type V2 } from './layout';
 import { quad3, type P3 } from './shapes';
 import type { SignUVs } from './signs';
+
+export { heap };
 
 /**
  * The back of the campus: the portal on M Srinivas Road, the road to it with its walls and fences, the lab complex, the
@@ -167,25 +170,6 @@ function labComplex(kit: WorldKit): void {
   for (let k = 1; k < 9; k++) kit.box('metal', x0 + ((x1 - x0) * k) / 9, 6.45, zf - 0.37, 0.04, 1.6, 0.03, 0, col('#9a9fa1'));
   kit.box('metal', -182.6, 3.0, zf - 0.03, 1.5, 1.0, 0.05, 0, frame); kit.box('glass', -182.6, 3.0, zf - 0.06, 1.3, 0.8, 0.04, 0, glass);
   kit.collision.addPolygon([[x0, zf], [x1, zf], [x1, zb], [x0, zb]], 7.2, 'concrete', 'house');
-}
-
-/** Low uneven heap of gravel, rubble or earth: smooth slopes at the angle of repose that run out over the ground, loose lumps round the foot. */
-export function heap(kit: WorldKit, x: number, z: number, rad: number, h: number, c: THREE.Color, seed: number): void {
-  const r = rng(seed), n = 44, m = 15, b = kit.buf('concrete', x, z), ph = [r() * 6, r() * 6, r() * 6, r() * 6], ox = (r() - 0.5) * rad * 0.4, oz = (r() - 0.5) * rad * 0.4;
-  const at = (q: number, i: number): P3 => { // q: 0 foot … 1 top
-    const t = (i / n) * Math.PI * 2, lobe = 0.88 + 0.11 * Math.sin(t * 2 + ph[0]) + 0.06 * Math.sin(t * 5 + ph[1]), e = rad * (1 - q) * lobe, foot = Math.min(1, q * 3.2), bump = 0.05 * Math.sin(t * 7 + q * 9 + ph[2]) + 0.04 * Math.sin(t * 3 - q * 13 + ph[3]);
-    return [x + ox * q + Math.cos(t) * e, Math.max(0.01, h * (Math.pow(q, 1.12) * (1.12 - 0.12 * q) + bump * foot * (1 - q * q))), z + oz * q + Math.sin(t) * e];
-  };
-  const qs = Array.from({ length: m + 1 }, (_, k) => Math.pow(k / m, 0.85)), id: number[][] = [];
-  qs.forEach((q, k) => id.push(Array.from({ length: n }, (_, i) => {
-    const p = at(q, i), a1 = at(q, i + 0.5), a0 = at(q, i - 0.5), u1 = at(Math.min(1, q + 0.04), i), u0 = at(Math.max(0, q - 0.04), i), A = [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]], U = [u1[0] - u0[0], u1[1] - u0[1], u1[2] - u0[2]];
-    let nx = A[2] * U[1] - A[1] * U[2], ny = A[0] * U[2] - A[2] * U[0], nz = A[1] * U[0] - A[0] * U[1]; if (ny < 0 || k === m) { nx = k === m ? 0 : -nx; ny = k === m ? 1 : -ny; nz = k === m ? 0 : -nz; } const l = Math.hypot(nx, ny, nz) || 1;
-    return b.vert(p[0], p[1], p[2], nx / l, ny / l, nz / l, p[0] * 1.1, -p[2] * 1.1, c.clone().multiplyScalar(0.62 + q * 0.16 + r() * r() * 0.5));
-  })));
-  for (let k = 0; k < m; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; b.quad(id[k][i], id[k + 1][i], id[k + 1][j], id[k][j]); }
-  const chip = (px: number, py: number, pz: number, w: number) => { const a = r() * 3, e = r() * 0.9; b.beam([px - Math.cos(a) * w * 0.5, py + e * w * 0.3, pz - Math.sin(a) * w * 0.5], [px + Math.cos(a) * w * 0.5, py - e * w * 0.3, pz + Math.sin(a) * w * 0.5], w * 0.75, w * 0.6, c.clone().multiplyScalar(0.7 + r() * 0.5)); };
-  for (let k = 0; k < 90; k++) { const p = at(Math.pow(r(), 1.4) * 0.9, r() * n), w = 0.035 + r() * r() * 0.12; chip(p[0], p[1] + w * 0.12, p[2], w); } // coarser stones on the slope
-  for (let k = 0; k < 40; k++) { const t = r() * 6.283, e = rad * (0.86 + r() * r() * 0.5), w = 0.04 + r() * r() * 0.16; chip(x + Math.cos(t) * e, w * 0.22, z + Math.sin(t) * e, w); }
 }
 
 function behindLibrary(kit: WorldKit): void {

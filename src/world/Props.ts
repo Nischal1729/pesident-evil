@@ -665,20 +665,27 @@ class VBuilder {
     for (let i = 0; i < seg; i++) { const a = base + i * 2; this.idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
   }
 
-  /** Lumpy mound (sand/soil pile). */
-  mound(cx: number, cz: number, r: number, h: number, seed: number, seg = 12): void {
-    const R = rng(seed);
-    const top = this.vert(cx, h, cz, 0, 1, 0);
-    const ring: number[] = [];
-    const rr: number[] = [];
-    for (let i = 0; i < seg; i++) rr.push(r * (0.75 + R() * 0.45));
-    for (let i = 0; i <= seg; i++) {
-      const a = (i / seg) * Math.PI * 2, k = rr[i % seg];
-      const x = Math.cos(a), z = Math.sin(a);
-      const s = Math.hypot(h, k);
-      ring.push(this.vert(cx + x * k, 0.02, cz + z * k, (x * h) / s, k / s, (z * h) / s));
+  /** Lumpy mound (dug soil): rings of a smooth height field with a slumped foot. */
+  mound(cx: number, cz: number, r: number, h: number, seed: number, seg = 28): void {
+    const R = rng(seed), p = [R() * 6.283, R() * 6.283, R() * 6.283], T = [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1, 1.15];
+    const rim = (a: number) => r * (1 + 0.1 * Math.sin(2 * a + p[0]) + 0.07 * Math.sin(3 * a + p[1]) + 0.04 * Math.sin(7 * a + p[2]));
+    const H = (x: number, z: number) => {
+      const d = Math.hypot(x, z), v = 1.06 - Math.sqrt(d * d + 0.02 * r * r) / rim(Math.atan2(z, x));
+      return h * Math.max(0, 0.12 * Math.log(1 + Math.exp(v / 0.12)) - 0.02) + 0.03 * Math.sin(x * 4.1 + p[1]) * Math.sin(z * 4.7 + p[2]) * Math.min(1, Math.max(0, v * 4));
+    };
+    const id: number[][] = [], e = 0.06 * r;
+    T.forEach((t, q) => {
+      id.push([]);
+      for (let i = 0; i < (q ? seg : 1); i++) {
+        const a = (i / seg) * Math.PI * 2, k = rim(a) * t, x = Math.cos(a) * k, z = Math.sin(a) * k;
+        const nx = (H(x - e, z) - H(x + e, z)) / (2 * e), nz = (H(x, z - e) - H(x, z + e)) / (2 * e), l = Math.hypot(nx, 1, nz);
+        id[q].push(this.vert(cx + x, q === T.length - 1 ? 0.02 : 0.02 + H(x, z), cz + z, nx / l, 1 / l, nz / l));
+      }
+    });
+    for (let q = 1; q < T.length; q++) for (let i = 0; i < seg; i++) {
+      const m = (i + 1) % seg, A = id[q - 1], B = id[q];
+      if (q === 1) this.idx.push(A[0], B[m], B[i]); else this.idx.push(A[i], B[m], B[i], A[i], A[m], B[m]);
     }
-    for (let i = 0; i < seg; i++) this.idx.push(top, ring[i + 1], ring[i]);
   }
 
   /** Flat horizontal quad (decal-ish patch). */

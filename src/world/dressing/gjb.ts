@@ -1,13 +1,20 @@
 import { warmLight } from './warm';
-import { GJB_EAST } from '../layout';
+import { DRIVE_THROUGH, driveFootpathZ, GJB_EAST, gjbcEastX } from '../layout';
 import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2;
 /** drawn floors: ground rooms, L1 hall, Quad and covered plaza, L2 */
 const G = 0.03, L1 = 6.03, Q = 6.045, L2 = 10.33;
 
+/** Fire service: doors, glass, reels and signs round the plain red boxes the walls are drawn with (gjb/eastface.ts, gjbc.ts). */
+function fireCabinets(s: Stage): void {
+  for (const z of [GJB_EAST.colZ(14) + 1.7, GJB_EAST.colZ(9) + 1.6, GJB_EAST.colZ(4) + 1.6]) s.put('hosebox', gjbcEastX(z) + 0.75, z, H, { y: GJB_EAST.floor, solid: false, force: true, tilt: false });
+  for (let x = DRIVE_THROUGH.x0 + 6; x < DRIVE_THROUGH.x1 - 2; x += 9) s.put('extbox', x, driveFootpathZ(x) + 0.005, PI, { y: 1.0, solid: false, force: true, tilt: false, shadow: false });
+}
+
 /** GJB ground floor: the exam was still on when the doors burst. */
 export function gjbGround(s: Stage): void {
+  fireCabinets(s);
   // lobby: the reception as a last stand, the way to the stairs drawn in red
   s.trail([[82.3, -80.4], [81.3, -80.5]], 0.75, GJB_EAST.floor + 0.01); s.trail([[78.7, -80.8], [77.0, -80.9], [75.6, -80.2], [73.6, -78.0]], 0.75, G); s.decal('blood_pool', 77.6, -80.9, 0.5, 1.7, 1.5, { y: G, alpha: 0.85 });
   s.fallenChairs('chair', 69.5, -80.6, 2.2, 5, G); s.papers(70.5, -80.4, 2.8, 5, G); s.belongings(76.4, -79.2, 2.0, 6, G); s.cans(66.8, -82.4, 1.4, 3, G);
