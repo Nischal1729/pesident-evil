@@ -225,7 +225,7 @@ export class Bot {
     for (const h of w.hazards.list) {
       const hx = p.pos.x - h.x, hz = p.pos.z - h.z, hd = Math.hypot(hx, hz);
       if (Math.abs(h.y - p.pos.y) > 1.5 || hd > h.r + 0.5 || h.age < 0.5 / this.o.skill) continue;
-      mx = hd > 0.2 ? hx / hd : 1; mz = hd > 0.2 ? hz / hd : 0; i.interact = false; still = still && h.kind !== 'gas'; break;
+      mx = hd > 0.2 ? hx / hd : 1; mz = hd > 0.2 ? hz / hd : 0; i.interact = false; break;
     }
     const ml = Math.hypot(mx, mz);
     if (t && (i.fire || i.aim)) i.yaw = faceYaw; else if (ml > 0.1) i.yaw = Math.atan2(-mx, -mz);
