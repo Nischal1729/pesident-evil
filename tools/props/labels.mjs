@@ -90,6 +90,13 @@ const L = {
 };
 delete L.auction; L.hall = { w: 230, h: 84, html: `<div style="height:100%;background:#17324a;color:#fff;text-align:center;font:900 27px/40px Futura;padding-top:4px;box-sizing:border-box">EXAM HALL<div style="font:700 17px/24px 'Avenir Next'">48 SEATS · NO PHONES</div></div>` };
 
+const ADDED = {
+  knock: { w: 210, h: 260, html: `<div style="height:100%;background:repeating-linear-gradient(#fbfaf3 0 27px,#b9cbe0 27px 28px);position:relative;color:#17181c;font-family:'Marker Felt','Noteworthy';text-align:center"><div style="position:absolute;left:22px;top:0;bottom:0;width:1.5px;background:#e59a96"></div><div style="font-size:60px;line-height:66px;padding-top:22px;transform:rotate(-2deg)">KNOCK:</div><div style="font-size:64px;line-height:66px;color:#b3150f;transform:rotate(-3deg)">3, <span style="font-size:36px;color:#17181c">THEN</span> 2</div><div style="font-size:20px;line-height:26px;color:#2b3b7a;margin-top:16px;transform:rotate(-1deg)">(if the light is on,<br>wait for the song)</div></div>` },
+  // the lit window of the radio booth: wired glass, someone at the microphone
+  booth_window: { w: 124, h: 260, html: `<svg viewBox="0 0 124 260" width="124" height="260"><defs><radialGradient id="bw" cx=".62" cy=".34" r=".85"><stop offset="0" stop-color="#ffd79a"/><stop offset=".45" stop-color="#c9823c"/><stop offset="1" stop-color="#3a1c10"/></radialGradient><filter id="bl"><feGaussianBlur stdDeviation="3.4"/></filter></defs><rect width="124" height="260" fill="url(#bw)"/><g filter="url(#bl)" fill="#1d100b"><rect x="-6" y="206" width="140" height="60"/><circle cx="50" cy="104" r="25"/><path d="M50 74 a31 31 0 0 1 31 31" stroke="#0c0706" stroke-width="7" fill="none"/><rect x="70" y="96" width="13" height="25" rx="6"/><path d="M6 212 Q8 142 48 136 Q92 142 96 212 Z"/><path d="M124 116 L98 128 L98 206" stroke="#0c0706" stroke-width="5" fill="none"/><rect x="85" y="116" width="19" height="27" rx="8"/></g><g stroke="#2b2119" stroke-width="1.1" opacity=".75">${Array.from({ length: 10 }, (_, i) => `<path d="M${i * 13 + 4} 0V260"/>`).join('')}${Array.from({ length: 20 }, (_, i) => `<path d="M0 ${i * 13 + 5}H124"/>`).join('')}</g><path d="M0 0H124L0 92Z" fill="#fff" opacity=".07"/></svg>` },
+  bell_sign: { w: 420, h: 104, html: `<div style="height:100%;background:#17324a;color:#f3efe2;border:6px solid #f3efe2;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:14px;text-align:center;white-space:nowrap"><div style="font:900 33px/40px Futura;letter-spacing:1px">COLLEGE BELL<div style="font:700 14px/20px 'Avenir Next';letter-spacing:.4px">TO BE RUNG BY THE PEON ONLY</div></div><div style="font:700 38px/60px 'Noto Sans Kannada','Kannada Sangam MN'">ಗಂಟೆ</div></div>` },
+};
+
 // shelf packing, tallest first
 const items = Object.entries(L).map(([k, v]) => ({ k, ...v })).sort((a, b) => b.h - a.h || b.w - a.w);
 const shelves = [];
@@ -98,6 +105,8 @@ for (const it of items) {
   if (!s) { const y = shelves.reduce((a, q) => Math.max(a, q.y + q.h), 0); s = { y, h: it.h + PAD * 2, x: 0 }; shelves.push(s); }
   it.x = s.x + PAD; it.y = s.y + PAD; s.x += it.w + PAD * 2;
 }
+// labels added later go on their own shelf at the bottom, so that kits baked earlier keep their UVs
+{ let x = PAD, y = shelves.reduce((a, q) => Math.max(a, q.y + q.h), 0) + PAD; for (const [k, v] of Object.entries(ADDED)) { items.push({ k, ...v, x, y }); x += v.w + PAD * 2; } shelves.push({ y: y - PAD, h: Math.max(...Object.values(ADDED).map((v) => v.h)) + PAD * 2, x }); }
 const H = shelves.reduce((a, q) => Math.max(a, q.y + q.h), 0);
 console.log(`${items.length} labels, used height ${H} / ${SIZE}`);
 if (H > SIZE) throw new Error('label atlas is full');

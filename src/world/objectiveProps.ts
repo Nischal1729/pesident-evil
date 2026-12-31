@@ -25,7 +25,7 @@ export interface ObjectiveProp {
 export const OBJECTIVE_KINDS = [
   'generator', 'fuel_can', 'battery', 'breaker', 'centrifuge', 'sample_case', 'id_card', 'av_desk', 'radio', 'workbench',
   'perk_coffee', 'perk_dosa', 'perk_chai', 'perk_noodles', 'perk_bajji', 'lost_found', 'note', 'scrap_box', 'ammo_box', 'tulsi',
-  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop',
+  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop', 'bell', 'booth_door',
 ] as const;
 export type ObjectiveKind = (typeof OBJECTIVE_KINDS)[number];
 
@@ -109,6 +109,38 @@ const BEHAVE: Partial<Record<ObjectiveKind, Behaviour>> = {
     r.lamp('beacon').set(s > 0.02 ? 0.3 + 5 * wave(r.t, 1.6) ** 4 : 0.04);
     r.lamp('green').set(r.state === 'off' ? 0.03 : r.state === 'ready' ? 2.2 * wave(r.t, 0.9) : 2.2);
     r.glow(s * 0.5 * wave(r.t, 1.6) ** 4);
+  },
+  /** p strikes the bell BELL_STRIKES times over a 'busy'; each blow kicks the disc, 'done' is the last long blow dying away. */
+  bell(r) {
+    const disc = r.part('disc'), mallet = r.part('mallet'), u = disc.userData as { amp?: number; hit?: number; was?: ObjectiveState; ph?: number };
+    const beat = r.p * BELL_STRIKES, hit = r.state === 'busy' ? Math.floor(beat + 0.02) : 0;
+    if (r.state === 'busy' && hit > (u.hit ?? 0)) { u.amp = 1; u.ph = 0; }
+    if (r.state === 'done' && u.was && u.was !== 'done') { u.amp = 1; u.ph = 0; }
+    if (r.state === 'ready' || r.state === 'off') u.amp = Math.min(u.amp ?? 0, 0.25);
+    u.hit = hit; u.was = r.state;
+    const a = (u.amp = (u.amp ?? 0) * Math.exp(-r.dt * (r.state === 'busy' ? 0.55 : 0.42)));
+    const ph = (u.ph = (u.ph ?? 0) + r.dt);
+    disc.rotation.set(-0.30 * a * Math.sin(ph * 4.1) - 0.012 * a * a * Math.sin(ph * 88), 0.16 * a * Math.sin(ph * 2.3), 0.02 * a * Math.sin(ph * 3.1));
+    // the mallet leaves its hook, winds up and hits on every whole beat
+    const held = smooth(r.ease('held', r.state === 'busy' ? 1 : 0, 4));
+    const f = beat - Math.floor(beat), back = f < 0.12 ? f / 0.12 * 0.35 : f < 0.72 ? 0.35 + 0.65 * smooth((f - 0.12) / 0.6) : 1 - ((f - 0.72) / 0.28) ** 2;
+    qTmp.copy(MALLET_HIT).multiply(qTurn.setFromAxisAngle(X_AXIS, -1.15 * back));
+    mallet.quaternion.identity().slerp(qTmp, held);
+    mallet.position.set(MALLET_GRIP[0] * held, MALLET_GRIP[1] * held, MALLET_GRIP[2] * held);
+    const on = r.state === 'off' ? 0 : 1;
+    r.lamp('bulb').set(0.04 + on * (4.5 + 3 * a));
+    r.glow(on * (0.75 + 0.6 * a));
+  },
+  /** 'busy' knocks: three, then two. 'done' opens the leaf by 80 degrees. */
+  booth_door(r) {
+    const o = smooth(r.ease('open', r.state === 'done' ? 1 : 0, 0.75));
+    let k = 0;
+    if (r.state === 'busy') for (const at of KNOCKS) { const d = r.p - at; if (d >= 0 && d < 0.07) k = Math.max(k, 1 - d / 0.07); }
+    r.part('leaf').rotation.y = -1.4 * o + 0.006 * k * Math.sin(r.t * 90);
+    r.lamp('sign_onair').set(r.state === 'ready' || r.state === 'busy' ? 1.7 : 0.05);
+    r.lamp('screen_window').set(r.state === 'off' ? 0.03 : 0.95 - 0.35 * k);
+    r.lamp('seam').set(r.state === 'off' ? 0.02 : 0.55);
+    r.glow(r.state === 'off' || r.state === 'done' ? 0 : 0.2);
   },
   centrifuge(r) {
     const open = r.ease('open', r.state === 'ready' || r.state === 'done' ? 1 : 0, 1.3);
@@ -210,12 +242,22 @@ const BEHAVE: Partial<Record<ObjectiveKind, Behaviour>> = {
     });
   },
 };
+const BELL_STRIKES = 6, KNOCKS = [0.08, 0.2, 0.32, 0.62, 0.74];
+/** Mallet: grip offset from the hook, and the turn that puts its head flat on the middle of the disc. */
+const X_AXIS = new THREE.Vector3(1, 0, 0), qTmp = new THREE.Quaternion(), qTurn = new THREE.Quaternion();
+const MALLET_GRIP = [-0.13, -0.17, 0.28] as const;
+const MALLET_HIT = (() => {
+  const y = new THREE.Vector3(0.44 + MALLET_GRIP[0], 1.205 + MALLET_GRIP[1], 0.082 + MALLET_GRIP[2]).sub(new THREE.Vector3(0.01, 1.15, 0.078)).normalize(); // from the head up the handle
+  const x = new THREE.Vector3().crossVectors(y, new THREE.Vector3(0, 0, 1)).normalize(), z = new THREE.Vector3().crossVectors(x, y);
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+})();
 const PIECES = ['d1', 'd2', 'd3', 'd4', 'c1', 'c2', 'c3', 'c4', 'p1', 'p2', 'p3', 'p4'];
-const LAMP_COLOR: Record<string, number> = { red: RED, amber: AMBER, green: GREEN, beacon: 0xff3a1a, eye: GREEN, vials: TEAL, ring: TEAL, bulbs: WARM, bulb: WARM, flame: 0xffa040, glow: 0xffd27a, seam: 0xffd27a, dial: AMBER, meter: GREEN, strip: 0x3aa0ff, strobe: 0xff5a2a, status: RED, p1: RED, p2: RED, p3: RED };
+const LAMP_COLOR: Record<string, number> = { red: RED, amber: AMBER, green: GREEN, beacon: 0xff3a1a, eye: GREEN, vials: TEAL, ring: TEAL, bulbs: WARM, bulb: WARM, flame: 0xffa040, glow: 0xffd27a, seam: 0xffd27a, dial: AMBER, meter: GREEN, strip: 0x3aa0ff, strobe: 0xff5a2a,  status: RED, p1: RED, p2: RED, p3: RED };
 /** Floor glow per kind: colour, size [x, z] m, offset towards the front. */
 const GLOW: Partial<Record<ObjectiveKind, [number, number, number, number]>> = {
   generator: [0xffc27a, 3.4, 2.4, 0.9], breaker: [0xff8a5a, 1.8, 1.4, 0.7], siren: [0xff4a2a, 4.5, 4.5, 0], centrifuge: [0x4af0d8, 2.0, 1.6, 0.6], sample_case: [0x3affdc, 1.2, 1.0, 0.1],
   av_desk: [0x5aa8ff, 3.2, 2.2, 0.2], radio: [0xffb050, 1.6, 1.3, 0.4], workbench: [0xffc890, 3.0, 2.2, 0.4], tulsi: [0xffa860, 1.6, 1.4, 0.35], supply_drop: [0xff6a3a, 5, 5, 0.3], lost_found: [0xffcf7a, 3.4, 2.8, 0.7],
+  bell: [0xffdcaa, 3.6, 2.8, 0.45], booth_door: [0xff8a70, 2.2, 1.6, 0.6],
   perk_coffee: [0xffc080, 3.0, 2.6, 0.7], perk_dosa: [0xffc850, 3.0, 2.6, 0.7], perk_chai: [0x90e8a0, 3.0, 2.6, 0.7], perk_noodles: [0x9a7aff, 2.8, 2.6, 0.8], perk_bajji: [0xff8a5a, 3.0, 2.6, 0.7],
 };
 
@@ -281,7 +323,8 @@ class PropRig implements ObjectiveProp, Rig {
       const c = new THREE.Color(LAMP_COLOR[l.name] ?? 0xffffff);
       if (printed) {
         const m = mats.lit.clone();
-        this.body.add(new THREE.Mesh(l.geo, m));
+        const q = new THREE.Mesh(l.geo, m), on = this.kind === 'booth_door' && l.name === 'screen_window' ? this.parts.get('leaf') : undefined;
+        if (on) { q.position.copy(on.parent!.position).negate(); on.add(q); } else this.body.add(q);
         this.lamps.set(l.name, { set: (v) => { m.emissiveIntensity = v; }, color: () => {} });
       } else {
         const m = new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
@@ -314,7 +357,7 @@ class PropRig implements ObjectiveProp, Rig {
   }
   part(name: string): THREE.Object3D { return this.parts.get(name) ?? NO; }
   lamp(name: string): Lamp { return this.lamps.get(name) ?? NOLAMP; }
-  glow(v: number): void { if (this.glowMat) this.glowMat.opacity = Math.min(1, v); if (this.litMat) this.litMat.emissiveIntensity = Math.min(1, v) * 0.28; }
+  glow(v: number): void { if (this.glowMat) this.glowMat.opacity = Math.min(1, v); if (this.litMat) this.litMat.emissiveIntensity = Math.min(1.6, v) * (this.kind === 'bell' ? 0.42 : 0.28); }
 
   setState(s: ObjectiveState, p: number): void {
     this.snap = !this.touched;

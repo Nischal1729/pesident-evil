@@ -586,6 +586,12 @@ def pallet(it):
     it.add(*P)
 
 
+@item(0.5)
+def bamboo(it):
+    # one metre; the dresser scales it to the pole's height
+    it.add(cyl(0.0105, 1.0, (0, 0, 0.5), M('bamboo', '#b08a4e', 0.75, color2='#7d6234', var=0.2, scale=9, dirt=0.4), segs=7))
+
+
 @item(0.6)
 def planks(it):
     w = M('pl_wood', '#a07c50', 0.9)

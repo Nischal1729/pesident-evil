@@ -243,9 +243,14 @@ def radio(it):         # valve transceiver on a small steel table with a car bat
     P.append(box((0.9, 0.46, 0.015), (0, 0, 0.155), ply(), 0.002))
     it.add(*P)
     o = ph('vintage_radio_transceiver', 2600, front=0)
-    it.add(move(o, (0, 0, 0.75), (0, 0, 0), 1.25))
+    o = move(o, (0, 0, 0.75), (0, 0, 0), 1.25)
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons([v.co.copy() for v in o.data.vertices], [tuple(q.vertices) for q in o.data.polygons])
+    dial = tree.ray_cast(Vector((0.10, -1.0, 0.90)), Vector((0, 1, 0)))[0] or Vector((0.10, -0.12, 0.90))
+    lib.log('radio dial at', tuple(round(v, 3) for v in dial))
+    it.add(o)
     it.add(tube([(0.38, 0.18, 0.75), (0.38, 0.18, 1.75), (0.40, 0.18, 1.95)], 0.004, steel(), 4))
-    it.lamp('dial', cyl(0.018, 0.004, (0.33, -0.279, 0.70), None, 'Y', 10))
+    it.lamp('dial', cyl(0.014, 0.012, (dial.x, dial.y - 0.003, dial.z), None, 'Y', 10))
 
 
 # ------------------------------------------------------------------------------------------------ workbench
@@ -709,6 +714,199 @@ def door_chained(it):  # collapsible channel gate, chain and padlock
         C.append(move(lk, tuple(p), (k % 2 * pi / 2, -a - pi / 2, 0)))
     C += [box((0.075, 0.028, 0.065), (0.02, -0.09, 0.93), M('dc_brass', '#b8862c', 0.35, 0.9, wear=0.2, dirt=0.4), 0.006, seg=2), tube([(-0.005, -0.09, 0.96), (-0.005, -0.09, 1.0), (0.045, -0.09, 1.0), (0.045, -0.09, 0.96)], 0.006, s, 6, fil=0.02)]
     it.part('chain', (0, -0.05, 1.12), *C)
+
+
+def _brass():
+    """Beaten brass: hammer dents all over, tarnish towards the rim, polished where the mallet has hit it for years
+    (point attribute 'struck': 1 in the middle, 0 at the rim)."""
+    m = M('bl_brass', '#8f7436', 0.44, 1.0, var=0.16, scale=11, dirt=0.35, dirt_col='#2e2412', stain=0.35, stain_col='#4a3614')
+    nt = m.node_tree
+    if nt.nodes.get('struck'):
+        return m
+    N, L = nt.nodes, nt.links
+    info = lib.MATINFO[m.name]
+    bsdf = info['bsdf']
+
+    def new(t, **kw):
+        n = N.new(t)
+        for k, v in kw.items():
+            setattr(n, k, v)
+        return n
+
+    def ramp(src, a, b, c, d):
+        r = new('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP')
+        for k, v in (('From Min', a), ('From Max', b), ('To Min', c), ('To Max', d)):
+            r.inputs[k].default_value = v
+        L.new(src, r.inputs['Value'])
+        return r.outputs['Result']
+
+    def math2(op, a, b):
+        n = new('ShaderNodeMath', operation=op)
+        for k, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                n.inputs[k].default_value = v
+            else:
+                L.new(v, n.inputs[k])
+        return n.outputs[0]
+
+    def mixc(f, a, b, blend='MIX'):
+        n = new('ShaderNodeMix', data_type='RGBA', blend_type=blend)
+        if isinstance(f, (int, float)):
+            n.inputs['Factor'].default_value = f
+        else:
+            L.new(f, n.inputs['Factor'])
+        for k, v in ((6, a), (7, b)):
+            if isinstance(v, tuple):
+                n.inputs[k].default_value = v
+            else:
+                L.new(v, n.inputs[k])
+        return n.outputs[2]
+    a = new('ShaderNodeAttribute', name='struck', attribute_name='struck')
+    tc = new('ShaderNodeTexCoord')
+    n1 = new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 24.0; n1.inputs['Detail'].default_value = 6.0
+    L.new(tc.outputs['Object'], n1.inputs['Vector'])
+    vo = new('ShaderNodeTexVoronoi', feature='SMOOTH_F1'); vo.inputs['Scale'].default_value = 44.0; vo.inputs['Smoothness'].default_value = 0.35
+    L.new(tc.outputs['Object'], vo.inputs['Vector'])
+    dent = ramp(vo.outputs['Distance'], 0.05, 0.65, 0.0, 1.0)                    # 0 in the pit of a dent, 1 on the ridges
+    # colour: dark pits and rim, bright ridges, polished middle with a ragged edge
+    cur = bsdf.inputs['Base Color'].links[0].from_socket
+    sh = new('ShaderNodeCombineColor')
+    v = math2('MULTIPLY', ramp(dent, 0.0, 1.0, 0.62, 1.30), ramp(a.outputs['Fac'], 0.0, 0.22, 0.55, 1.0))
+    for k in range(3):
+        L.new(v, sh.inputs[k])
+    cur = mixc(1.0, cur, sh.outputs[0], 'MULTIPLY')
+    pol = ramp(math2('ADD', a.outputs['Fac'], math2('MULTIPLY', math2('SUBTRACT', n1.outputs[0], 0.5), 0.75)), 0.34, 0.86, 0.0, 1.0)
+    cur = mixc(math2('MULTIPLY', pol, ramp(dent, 0.0, 1.0, 0.55, 1.0)), cur, (0.90, 0.71, 0.34, 1.0))
+    L.new(cur, bsdf.inputs['Base Color'])
+    rl = bsdf.inputs['Roughness'].links[0].from_socket
+    mr = new('ShaderNodeMix', data_type='FLOAT')
+    L.new(pol, mr.inputs['Factor']); L.new(rl, mr.inputs[2]); mr.inputs[3].default_value = 0.22
+    L.new(mr.outputs[0], bsdf.inputs['Roughness'])
+    bn = new('ShaderNodeBump'); bn.inputs['Strength'].default_value = 0.9; bn.inputs['Distance'].default_value = 0.006
+    L.new(dent, bn.inputs['Height'])
+    L.new(bsdf.inputs['Normal'].links[0].from_socket, bn.inputs['Normal'])
+    L.new(bn.outputs['Normal'], bsdf.inputs['Normal'])
+    info['base'] = cur
+    return m
+
+
+@item(1.7)
+def bell(it):          # the college bell: a beaten brass disc on a chain in a steel frame, mallet on a hook
+    f = M('bl_frame', '#23282b', 0.5, 0.45, var=0.08, wear=0.4, wear_col='#8a8d8c', dirt=0.5, dust=0.3, bevel=0.004)
+    s = steel()
+    b = _brass()
+    P = []
+    for sx in (-1, 1):
+        P += [box((0.06, 0.06, 1.66), (sx * 0.44, 0, 0.83), f, 0.004), box((0.07, 0.62, 0.05), (sx * 0.44, 0, 0.025), f, 0.004)]
+        for sy in (-1, 1):
+            P.append(tube([(sx * 0.44, sy * 0.27, 0.05), (sx * 0.44, sy * 0.02, 0.52)], 0.016, f, 6))
+            P.append(cyl(0.014, 0.02, (sx * 0.44, sy * 0.24, 0.056), s, segs=6))
+        P.append(tube([(sx * 0.42, 0, 1.40), (sx * 0.24, 0, 1.64)], 0.015, f, 6))
+    P += [box((1.04, 0.075, 0.075), (0, 0, 1.68), f, 0.006), box((0.88, 0.04, 0.04), (0, 0, 0.30), f, 0.004)]
+    P += [tube([(0, 0, 1.66), (0, 0, 1.62), (0.022, 0, 1.60), (0, 0, 1.578), (-0.022, 0, 1.60)], 0.008, s, 6, fil=0.01)]     # eye under the beam
+    P += [tube([(0.44, -0.03, 1.20), (0.44, -0.075, 1.19), (0.44, -0.085, 1.225)], 0.007, s, 6, fil=0.015)]                  # mallet hook
+    # name plate on the beam, a gooseneck lamp over it
+    P += [box((0.46, 0.012, 0.114), (0, -0.045, 1.79), f, 0.003), box((0.03, 0.02, 0.12), (-0.15, -0.032, 1.75), f), box((0.03, 0.02, 0.12), (0.15, -0.032, 1.75), f)]
+    P += [tube([(-0.36, 0, 1.71), (-0.36, -0.0, 1.98), (-0.30, -0.16, 2.02), (-0.24, -0.27, 1.97)], 0.011, f, 7, fil=0.08)]
+    shade = lathe([(0.018, 0.05), (0.03, 0.04), (0.085, -0.03), (0.09, -0.035), (0.082, -0.03), (0.028, 0.034)], 16, M('bl_shade', '#2f5a45', 0.4, 0.2, wear=0.35, dirt=0.4), cap=False)
+    P.append(move(shade, (-0.225, -0.295, 1.945), (-0.75, 0.5, 0)))
+    it.add(*P)
+    it.add(label('bell_sign', 0.44, 0.44 * 104 / 420, (0, -0.0525, 1.79)))
+    it.lamp('bulb', ball(0.03, (-0.215, -0.275, 1.915), None, 10, 6))
+    # disc: r 0.225, 16 mm thick, slightly dished, hung from two holes near its rim
+    R, zc = 0.225, 1.16
+    rings = [0.0, 0.03, 0.06, 0.09, 0.12, 0.15, 0.18, 0.205, 0.219, R]
+    prof = [(r, -0.008 - 0.004 * (1 - (r / R) ** 2)) for r in rings] + [(R + 0.001, 0.0)] + [(r, 0.008 - 0.004 * (1 - (r / R) ** 2)) for r in reversed(rings)]
+    d = lathe(prof, 40, b, axis='Z', cap=False)
+    me = d.data
+    att = me.attributes.new('struck', 'FLOAT', 'POINT')
+    rnd = random.Random(5)
+    for v in me.vertices:
+        q = math.hypot(v.co.x, v.co.y)
+        th = math.atan2(v.co.y, v.co.x)
+        att.data[v.index].value = max(0.0, 1.0 - math.hypot(v.co.x - 0.010, v.co.y + 0.012) / 0.232)
+        if 0.02 < q < 0.21:
+            v.co.z += 0.0016 * math.sin(th * 7 + q * 60) * math.sin(q * 95 + th * 3) + rnd.uniform(-0.0007, 0.0007)
+        elif q >= 0.21:
+            w = 1 + 0.006 * math.sin(th * 5 + 1) + 0.004 * math.sin(th * 11)
+            v.co.x *= w; v.co.y *= w
+    me.update()
+    d = move(d, (0, 0, zc), (pi / 2, 0, 0))
+    D = [d]
+    for sx in (-1, 1):
+        D.append(tube([(sx * 0.05, -0.016, zc + 0.19), (sx * 0.05, -0.012, zc + 0.215), (sx * 0.045, 0.0, zc + 0.235), (sx * 0.05, 0.012, zc + 0.215), (sx * 0.05, 0.016, zc + 0.19)], 0.005, s, 6, fil=0.006))
+        D.append(cyl(0.011, 0.024, (sx * 0.05, 0, zc + 0.185), dark(), 'Y', 8))
+        n = 7
+        for k in range(n):       # chain up to the eye
+            a, c2 = Vector((sx * 0.045, 0, zc + 0.236)), Vector((0, 0, 1.585))
+            p = a.lerp(c2, (k + 0.5) / n)
+            lk = tube([(0.0, 0, 0.020), (0.009, 0, 0.012), (0.009, 0, -0.012), (0.0, 0, -0.020), (-0.009, 0, -0.012), (-0.009, 0, 0.012)], 0.0036, s, 4, closed=True)
+            D.append(move(lk, tuple(p), (0, -sx * math.atan2(0.045, 1.585 - zc - 0.236), k % 2 * pi / 2)))
+    it.part('disc', (0, 0, 1.59), *D)
+    w = M('bl_wood', '#8a5a30', 0.6, color2='#6a4322', var=0.14, scale=7, dirt=0.45, wear=0.25, wear_col='#c79a63', wear_metal=0)
+    h = M('bl_handle', '#a87a48', 0.55, color2='#8f6338', var=0.12, scale=6, dirt=0.4)
+    zt = 1.205                    # hangs from a loop on the hook
+    it.part('mallet', (0.44, -0.082, zt), tube([(0.44, -0.082, zt + 0.012), (0.452, -0.082, zt - 0.012), (0.44, -0.082, zt - 0.03), (0.428, -0.082, zt - 0.012)], 0.0025, M('bt_rope', '#c9b88a', 0.95), 4, closed=True),
+            tube([(0.44, -0.082, zt - 0.025), (0.44, -0.082, zt - 0.20), (0.44, -0.082, zt - 0.40)], 0.0125, h, 8),
+            lathe([(0.0, -0.062), (0.030, -0.060), (0.037, -0.050), (0.040, 0.0), (0.037, 0.050), (0.030, 0.060), (0.0, 0.062)], 14, w, (0.44, -0.082, zt - 0.40), axis='Y', cap=False),
+            cyl(0.0405, 0.012, (0.44, -0.112, zt - 0.40), dark(), 'Y', 14), cyl(0.0405, 0.012, (0.44, -0.052, zt - 0.40), dark(), 'Y', 14))
+
+
+@item(1.1)
+def booth_door(it):    # radio booth: padded grey door in a steel frame that stands against a wall, ON AIR light above
+    f = M('bd_frame', '#34393e', 0.5, 0.35, var=0.05, wear=0.3, dirt=0.5, bevel=0.005)
+    g = M('bd_pad', '#7b8086', 0.62, var=0.09, scale=7, dirt=0.75, dirt_col='#2b2c2e', stain=0.12, stain_col='#4b4a46', bump=0.35, bump_scale=420)
+    e = M('bd_edge', '#565b61', 0.55, 0.1, wear=0.3, dirt=0.5)
+    s = steel()
+    k = dark()
+    W, H = 0.92, 2.08
+    P = [box((0.09, 0.14, H + 0.09), (sx * (W / 2 + 0.045), 0, (H + 0.09) / 2), f, 0.006) for sx in (-1, 1)] + [box((W + 0.18, 0.14, 0.09), (0, 0, H + 0.055), f, 0.006), box((W, 0.14, 0.02), (0, 0, 0.01), s, 0.004)]
+    # heavy curtain right behind the door (sound lock), light in its gap
+    P.append(box((W, 0.01, H), (0, 0.062, H / 2), k))
+    c = M('bd_curtain', '#4a1418', 0.95, var=0.12, dirt=0.4, weave=0.3)
+    for sx in (-1, 1):
+        P.append(sheet(34, 6, lambda u, v, sx=sx: (sx * (0.035 + 0.02 * (1 - v) + u * (W / 2 - 0.045)), 0.035 + 0.016 * math.sin(u * 47 + v * 1.4), 0.03 + v * (H - 0.04)) if sx > 0 else (sx * (0.035 + 0.02 * (1 - v) + (1 - u) * (W / 2 - 0.045)), 0.035 + 0.016 * math.sin(u * 43 + 1 + v * 1.1), 0.03 + v * (H - 0.04)), c))
+    it.lamp('seam', box((0.12, 0.004, H - 0.1), (0, 0.052, H / 2), None))
+    # sign box
+    zs = H + 0.24
+    P += [box((0.50, 0.12, 0.19), (0, -0.01, zs), k, 0.012), box((0.05, 0.05, 0.06), (0, 0.02, H + 0.12), k), tube([(0.24, 0.02, zs), (0.40, 0.03, zs), (0.47, 0.04, zs - 0.10), (0.47, 0.04, H + 0.09)], 0.008, k, 5, fil=0.04)]
+    it.add(*P)
+    it.lamp('sign_onair', label('onair', 0.46, 0.46 * 84 / 256, (0, -0.0715, zs)))
+    # leaf: hinge on the left, y -0.045 (front face proud of the frame by a centimetre)
+    y0, yf = -0.035, -0.075
+    L = [box((W - 0.012, 0.07, H - 0.03), (0, y0, H / 2 + 0.012), e, 0.006)]
+    wx, wz, ww, wh = 0.13, 1.56, 0.24, 0.50
+
+    def pad(x0, x1, z0, z1, cx, cz):
+        nx, nz = cx * 6, cz * 6
+
+        def fn(u, v):
+            a, b = abs(math.sin(u * cx * pi)), abs(math.sin(v * cz * pi))
+            edge = min(1.0, min(u, 1 - u) * cx * 3, min(v, 1 - v) * cz * 3)
+            return (x0 + (x1 - x0) * u, yf + 0.004 - 0.024 * (a * b) ** 0.42 * (0.35 + 0.65 * edge), z0 + (z1 - z0) * v)
+        o = [sheet(nx, nz, fn, g)]
+        for i in range(1, cx):
+            for j in range(1, cz):
+                o.append(ball(0.008, (x0 + (x1 - x0) * i / cx, yf - 0.002, z0 + (z1 - z0) * j / cz), e, 6, 4))
+        return o
+    m0, zl = 0.425, 1.27
+    L += pad(-m0, m0, 0.24, zl, 5, 6) + pad(-m0, wx - ww / 2 - 0.045, zl + 0.02, H - 0.06, 3, 4) + pad(wx + ww / 2 + 0.045, m0, zl + 0.02, H - 0.06, 1, 4) + pad(wx - ww / 2 - 0.04, wx + ww / 2 + 0.04, wz + wh / 2 + 0.045, H - 0.06, 2, 1)
+    L += [box((W - 0.05, 0.004, 0.20), (0, yf + 0.003, 0.125), s, 0.002)]                                            # kick plate
+    for z, h in ((wz - wh / 2 - 0.02, 0.04), (wz + wh / 2 + 0.02, 0.04)):
+        L.append(box((ww + 0.08, 0.034, h), (wx, yf + 0.004, z), s, 0.004))
+    for sx in (-1, 1):
+        L.append(box((0.04, 0.034, wh), (wx + sx * (ww / 2 + 0.02), yf + 0.004, wz), s, 0.004))
+    # lever latch and pull on the right
+    L += [box((0.055, 0.02, 0.26), (0.40, yf - 0.018, 1.02), s, 0.005), tube([(0.40, yf - 0.02, 1.08), (0.40, yf - 0.075, 1.08), (0.27, yf - 0.08, 1.075)], 0.0115, s, 8, fil=0.02), cyl(0.012, 0.012, (0.40, yf - 0.03, 0.95), k, 'Y', 8)]
+    for z in (0.3, 1.04, 1.8):
+        L.append(cyl(0.013, 0.14, (-W / 2 + 0.002, yf - 0.002, z), s, segs=8))
+    # paper on two strips of tape
+    px, pz = -0.215, 1.50
+    L.append(label('knock', 0.255, 0.255 * 260 / 210, (px, yf - 0.026, pz), (0, 0.045, 0), nx=2, ny=4, fn=lambda x, z: (0, -0.012 * max(0, -z / 0.16) ** 2, 0)))
+    tp = M('bd_tape', '#cdbf95', 0.5)
+    L += [box((0.075, 0.001, 0.022), (px - 0.10, yf - 0.0275, pz + 0.155), tp, 0, (0, 0.6, 0)), box((0.075, 0.001, 0.022), (px + 0.115, yf - 0.0275, pz + 0.145), tp, 0, (0, -0.7, 0))]
+    it.part('leaf', (-W / 2 + 0.002, yf, 0), *L)
+    it.lamp('screen_window', label('booth_window', ww, wh, (wx, yf - 0.001, wz)))      # hung on the leaf by objectiveProps.ts
 
 
 @item(0.6)

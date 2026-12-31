@@ -5,6 +5,7 @@ import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import { normalizeWinding } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
+import { chairAt, paperAt } from './dressing/furniture';
 import { BE_FRAME, BE_LEVELS, BE_WING, bePt, type V2 } from './layout';
 import { pottedPlant, quad3, type P3 } from './shapes';
 import type { SignUVs } from './signs';
@@ -856,6 +857,7 @@ function buildBEInterior(kit: WorldKit): void {
     const sm = (s0 + s1) / 2, W = s1 - s0;
     const dir = front === d0 ? 1 : -1; // +d = away from the board
     const at = (k: number) => front + dir * k;
+    const kitChair = (s: number, d: number, dFace: number) => { const p = P(s, d), q = P(s, dFace); chairAt('chair', p[0], fy + 0.004, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), 0.8); };
     // tube lights (3 rows) + ceiling fans
     for (const s of [sm - 3.6, sm, sm + 3.6]) for (const k of [2.2, 5.3, 8.4]) tube(s, at(k), cy, false);
     const fan = (s: number, d: number) => {
@@ -899,6 +901,7 @@ function buildBEInterior(kit: WorldKit): void {
           bx(w, a, b, Math.min(at(k0 + 0.55), at(k0 + 0.85)), Math.max(at(k0 + 0.55), at(k0 + 0.85)), fy + 0.42, fy + 0.46, C.wood); // bench seat
           for (const s of [Math.min(a, b) + 0.05, Math.max(a, b) - 0.05]) bx(l, s - 0.025, s + 0.025, Math.min(at(k0), at(k0 + 0.85)), Math.max(at(k0), at(k0 + 0.85)), fy, fy + 0.72, C.legs);
           solid(col_, a, b, at(k0), at(k0 + 0.85), fy, fy + 0.77, 'prop', 'wood');
+          for (const f of [0.18, 0.5, 0.82]) { const p = P(a + (b - a) * f, at(k0 + 0.22)), q = P(a + (b - a) * f, at(k0 + 1)); paperAt(p[0], fy + 0.77, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), 0.35); }
         }
       }
     } else if (kind === 'lab') {
@@ -921,9 +924,7 @@ function buildBEInterior(kit: WorldKit): void {
           bx(B('dark'), s - 0.04, s + 0.04, Math.min(at(k0 + 0.15), at(k0 + 0.2)), Math.max(at(k0 + 0.15), at(k0 + 0.2)), fy + 0.76, fy + 0.86, C.screen);
           bx(B('dark'), s - 0.22, s + 0.22, Math.min(at(k0 + 0.35), at(k0 + 0.5)), Math.max(at(k0 + 0.35), at(k0 + 0.5)), fy + 0.76, fy + 0.78, C.screen);
           // chair
-          bx(B('dark'), s - 0.24, s + 0.24, Math.min(at(k0 + 0.95), at(k0 + 1.4)), Math.max(at(k0 + 0.95), at(k0 + 1.4)), fy + 0.44, fy + 0.5, C.chair);
-          bx(B('dark'), s - 0.22, s + 0.22, Math.min(at(k0 + 1.35), at(k0 + 1.4)), Math.max(at(k0 + 1.35), at(k0 + 1.4)), fy + 0.5, fy + 0.95, C.chair);
-          bx(B('metal'), s - 0.03, s + 0.03, Math.min(at(k0 + 1.15), at(k0 + 1.2)), Math.max(at(k0 + 1.15), at(k0 + 1.2)), fy, fy + 0.44, C.legs);
+          kitChair(s, at(k0 + 1.2), at(k0));
         }
       }
       for (const x of xs) for (const k of [3.2, 7.6]) { const s = u(x + len / 2); bx(B('lamp'), s - 0.3, s + 0.3, Math.min(at(k), at(k + 0.6)), Math.max(at(k), at(k + 0.6)), cy - 0.02, cy, C.white); }
@@ -940,7 +941,7 @@ function buildBEInterior(kit: WorldKit): void {
         bx(B('metal'), s - 0.75, s + 0.75, Math.min(at(k + 0.05), at(k + 0.75)), Math.max(at(k + 0.05), at(k + 0.75)), fy, fy + 0.72, col('#8a8e93'));
         solid(col_, s - 0.8, s + 0.8, at(k), at(k + 0.8), fy, fy + 0.76, 'prop', 'wood');
         bx(B('dark'), s - 0.28, s + 0.28, Math.min(at(k + 0.15), at(k + 0.2)), Math.max(at(k + 0.15), at(k + 0.2)), fy + 0.86, fy + 1.2, C.screen);
-        bx(B('dark'), s - 0.24, s + 0.24, Math.min(at(k + 1.0), at(k + 1.45)), Math.max(at(k + 1.0), at(k + 1.45)), fy + 0.44, fy + 0.5, C.chair);
+        kitChair(s, at(k + 1.2), at(k));
       }
       for (let k = 4.6; k < 9.8; k += 1.0) bx(B('metal'), u(0.02), u(0.52), Math.min(at(k), at(k + 0.95)), Math.max(at(k), at(k + 0.95)), fy, fy + 1.9, col('#b8bcc0'));
       solid(col_, u(0), u(0.55), at(4.6), at(9.85), fy, fy + 1.9, 'be:cupboard', 'metal');
