@@ -78,7 +78,7 @@ export function buildSeatingHall(kit: WorldKit): void {
   // forecourt: a low broad wall, lower at its west end; it carries the porch's corner post
   { const o: V2[] = [P(12.5, -3.1), P(16.2, -2.57), P(20.5, -1.95), [-35.3, 12.9]], n: V2[] = [P(12.4, -2.38), P(16.1, -1.85), [-35.99, 16.38], [-36.02, 12.9]], w = kit.buf('white', o[2][0], o[2][1]);
     const solid = (q: V2[], y0: number, y1: number, c: THREE.Color, top: boolean) => { let a = 0; q.forEach((p, i) => { const r = q[(i + 1) % q.length]; a += p[0] * r[1] - r[0] * p[1]; }); const p = a > 0 ? q.slice().reverse() : q; p.forEach((b, i) => w.wallQuad(b, p[(i + 1) % p.length], y0, y1, c, 0.5)); if (top) w.flatPoly(p, y1, C.top, 0.5); };
-    for (const [q, t] of [[[o[0], o[1], n[1], n[0]], 0.5], [[o[1], o[2], o[3], n[3], n[2], n[1]], 0.68]] as [V2[], number][]) { solid(q, 0, t, C.white, true); K.addPolygon(q, t, 'concrete', 'wall'); } }
+    for (const [q, t] of [[[o[0], o[1], n[1], n[0]], 0.5], [[o[1], o[2], o[3], n[3], n[2], n[1]], 0.68]] as [V2[], number][]) { solid(q, 0, t, C.white, true); K.addPolygon(q, t, 'concrete', 'planter'); } }
 
   // ---------------------------------------------------------------- roof: four slopes from the eaves up to the lantern
   const Q = hallPoly(-0.5, -0.55, W, D + 0.4), yt = E + 0.05, L = [[lu0, lv0], [lu1, lv0], [lu1, lv1], [lu0, lv1]] as V2[], O = [[-0.5, -0.55], [W, -0.55], [W, D + 0.4], [-0.5, D + 0.4]] as V2[];
@@ -117,14 +117,14 @@ export function buildSeatingHall(kit: WorldKit): void {
     for (const [x, z, y] of [[-34.95, 15.3, 0.68], [-33.25, 13.13, 0], [-35.75, 13.15, 0.68], [-35.75, 8.4, 0]] as [number, number, number][]) { kit.buf('paint', x, z).cylinder(x, y, z, 0.075, yv(Math.max(x, x0), z) - 0.12 - y, 12, C.post); K.addCircle(x, z, 0.1, 3.4 - y, 'metal', 'post', y); }
     for (const [x, z] of [[-35.5, 12.98]] as V2[]) { kit.buf('paint', x, z).cylinder(x, 0.68, z, 0.055, 2.75, 10, C.pipe); }
     // low white walls that keep the court apart from the lane and from the path's foot
-    for (const [a, b] of [[[-35.3, 13.13], [-32.55, 13.5]], [[-32.55, 13.5], [-32.5, 8.6]]] as [V2, V2][]) { kit.segBox('white', a, b, 0, 0.8, 0.2, C.white, 0, 0.1, 0.5); K.addSegment(a, b, 0.22, 0.8, 'concrete', 'wall'); }
+    for (const [a, b] of [[[-35.3, 13.13], [-32.55, 13.5]], [[-32.55, 13.5], [-32.5, 8.6]]] as [V2, V2][]) { kit.segBox('white', a, b, 0, 0.8, 0.2, C.white, 0, 0.1, 0.5); K.addSegment(a, b, 0.22, 0.8, 'concrete', 'planter'); }
   }
 
   // ---------------------------------------------------------------- tables: four rows, a clear way along the east side
   const set = kit.instSet('hallSeats', () => ({ geo: seatUnit(), mat: kit.material('metal') }));
   const askew: Record<string, [number, number, number]> = { '1.3': [0.35, 0.1, 0.22], '2.5': [-0.2, 0.25, -0.35], '3.1': [0.5, -0.2, 0.5], '0.6': [0.1, 0.2, 0.12] };
   [2.75, 5.55, 10.6, 13.3].forEach((u, r) => { for (let k = 0; k < 8; k++) {
-    const v = 2.3 + k * 2.5; if ((r === 3 && k === 6) || (r === 1 && k === 0)) continue; // two are gone
+    const v = (r > 1 ? 4.7 : 2.5) + k * (r > 1 ? 2.3 : 2.5); if ((r === 3 && k === 6) || (r === 1 && k === 0)) continue; // two are gone
     const [du, dv, a] = askew[`${r}.${k}`] ?? [0, 0, 0], p = P(u + du, v + dv); kit.addInst(set, new THREE.Vector3(p[0], 0.078, p[1]), rot + a, 1);
     const c = Math.cos(rot + a), s = Math.sin(rot + a), q = ([[-0.95, -0.95], [0.95, -0.95], [0.95, 0.95], [-0.95, 0.95]] as V2[]).map(([x, z]) => [p[0] + x * c + z * s, p[1] - x * s + z * c] as V2); K.addPolygon(q, 0.78, 'metal', 'prop');
   } });
@@ -136,8 +136,8 @@ export function buildSeatingHall(kit: WorldKit): void {
   { const x = -45.44, z = 16.96, g = kit.buf('paint', x, z); g.cylinder(x, 0.05, z, 0.215, 0.6, 14, C.drum, false); for (const y of [0.24, 0.45, 0.63]) g.cylinder(x, y, z, 0.228, 0.03, 14, C.drum, false); kit.buf('dark', x, z).cylinder(x, 0.5, z, 0.2, 0.02, 14, C.black); K.addCircle(x, z, 0.24, 0.66, 'metal', 'prop'); }
   { const a: V2 = [-34.62, 16.0], b: V2 = [-34.72, 13.95], g = kit.buf('metal', a[0], a[1]), r = 0.17, bk = C.black; // black wash trough on four legs
     kit.segBox('metal', a, b, 0.74, 0.77, 0.36, bk); for (const o of [-r, r]) kit.segBox('metal', a, b, 0.77, 0.9, 0.025, bk, o); for (const p of [a, b]) kit.box('metal', p[0], 0.82, p[1], 0.36, 0.16, 0.025, 0.05, bk);
-    for (const p of [a, b]) for (const o of [-r, r]) { g.box(p[0] + o, 0.38, p[1], 0.04, 0.76, 0.04, 0, bk); g.box(p[0] + o, 0.02, p[1], 0.07, 0.03, 0.07, 0, bk); } g.beam([a[0] + r, 0.16, a[1]], [b[0] + r, 0.16, b[1]], 0.03, 0.03, bk); g.beam([a[0] - r, 0.16, a[1]], [b[0] - r, 0.16, b[1]], 0.03, 0.03, bk); K.addSegment(a, b, 0.4, 0.9, 'metal', 'prop'); }
-  const dk = kit.buf('dark', -48, 20); // broken manhole rings and a patched trench in the lane
-  for (const [x, z, r] of [[-45.9, 20.5, 0.46], [-48.9, 20.7, 0.4], [-52.4, 20.9, 0.36]]) { const ring = (k: number, y: number, c: THREE.Color) => dk.flatPoly(Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * Math.PI * 2, q = r * k * (0.86 + 0.2 * Math.abs(Math.sin(i * 2.3 + x))); return [x + Math.cos(a) * q * 1.25, z + Math.sin(a) * q] as V2; }), y, c, 0.5); ring(0.86, 0.078, col('#2a2622')); ring(0.7, 0.081, col('#0b0a09')); }
-  dk.flatPoly([[-47.3, 18.8], [-51.2, 19.15], [-56.4, 19.3], [-56.4, 19.72], [-51.0, 19.55], [-47.2, 19.2]], 0.079, col('#2f2c29'), 0.5);
+    for (const p of [a, b]) for (const o of [-r, r]) { g.box(p[0] + o, 0.38, p[1], 0.04, 0.76, 0.04, 0, bk); g.box(p[0] + o, 0.02, p[1], 0.07, 0.03, 0.07, 0, bk); } g.beam([a[0] + r, 0.16, a[1]], [b[0] + r, 0.16, b[1]], 0.03, 0.03, bk); g.beam([a[0] - r, 0.16, a[1]], [b[0] - r, 0.16, b[1]], 0.03, 0.03, bk); K.addSegment(a, b, 0.4, 0.9, 'metal', 'wall'); }
+  const dk = kit.buf('concrete', -48, 20); // broken manhole rings and a patched trench in the lane
+  for (const [x, z, r] of [[-45.9, 20.5, 0.34], [-48.9, 20.7, 0.28], [-52.4, 20.9, 0.25]]) { const ring = (k: number, y: number, c: THREE.Color) => dk.flatPoly(Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * Math.PI * 2, q = r * k * (0.86 + 0.2 * Math.abs(Math.sin(i * 2.3 + x))); return [x + Math.cos(a) * q * 1.25, z + Math.sin(a) * q] as V2; }), y, c, 0.5); ring(0.86, 0.077, col('#5a544b')); ring(0.62, 0.08, col('#15120f')); }
+  dk.flatPoly([[-47.3, 18.92], [-51.2, 19.24], [-56.4, 19.4], [-56.4, 19.62], [-51.2, 19.46], [-47.2, 19.12]], 0.077, col('#4d4942'), 0.5);
 }

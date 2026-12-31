@@ -142,12 +142,19 @@ function annexe(ctx: ShellCtx): void {
     if (w.len < 1) return;
     // glazed stair strips split long faces into bays of windows
     const nS = w.len > 30 ? 2 : 0, cuts = nS ? [0.3, 0.7].map((t) => w.len * t) : [], ends = [0, ...cuts, w.len];
-    const st = ends.slice(0, -1).flatMap((s, k) => { const u0 = s + (k ? 1.3 : 0.4), u1 = ends[k + 1] - (k < nS ? 1.3 : 0.4); return row(Math.max(1, Math.round((u1 - u0) / 2.9)), u0, u1, 1.1); });
+    const st = ends.slice(0, -1).flatMap((s, k) => { const u0 = s + (k ? 1.3 : 0.4), u1 = ends[k + 1] - (k < nS ? 1.3 : 0.4); return row(Math.max(1, Math.round((u1 - u0) / 2.9)), u0, u1, 1.1); }).filter(([s, e]) => !nS || e < w.len * 0.5 - 0.5 || s > w.len * 0.5 + 0.5);
     w.field(0, w.len, 0, y2, st, zones(0, 2)); up.field(0, w.len, y2, par - 0.9, st, zones(2, B.floors));
     for (const [s, e] of st) { for (const z of zones(0, 2)) w.strip(s, e, z, 0.14, null); for (const z of zones(2, B.floors)) up.strip(s, e, z, 0.14, null); }
     w.box('plaster', w.len / 2, 0.03, y2 - 0.16, y2 + 0.1, w.len + 0.1, 0.16, NB_DARK);
     w.plain(0, w.len, par - 0.9, par, 0.04); w.box('plaster', w.len / 2, 0.06, par - 0.96, par - 0.86, w.len + 0.2, 0.24, NB_DARK);
-    for (const u of cuts) { w.box('plaster', u, 0.1, 0, top - 0.6, 2.0, 0.24, NB_RED); w.box('glass', u, 0.21, 2.6, top - 1.2, 1.15, 0.06, K.blue.clone().lerp(K.glass, 0.72)); for (let f = 1; f < B.floors; f++) w.box('dark', u, 0.24, f * FH - 0.1, f * FH + 0.12, 1.2, 0.06, K.dark); }
+    // glazed pipe shafts from the ground up in black steel frames, white pipes on a pale wall behind (2021 tour 4:46)
+    for (const u of cuts) {
+      w.box('white', u, 0.05, 0.12, top - 1.0, 1.1, 0.08, col('#bcc4c4'));
+      for (const [o, r] of [[-0.36, 0.055], [-0.2, 0.03], [0.27, 0.06]]) w.box('white', u + o, 0.09 + r, 0.2, top - 1.05, r * 2, r * 2, K.white);
+      for (const o of [-0.58, 0.58]) w.box('metal', u + o, 0.15, 0, top - 0.9, 0.08, 0.26, K.dark);
+      for (let y = 0.1; y < top - 1; y += FH / 2) w.box('metal', u, 0.27, y, y + 0.06, 1.2, 0.05, K.dark);
+    }
+    if (nS) for (const u of [w.len * 0.5]) { w.box('white', u, 0.03, 0, par - 0.96, 0.86, 0.06, col('#b9b6ac')); for (let k = 0; k < 6; k++) w.box('metal', u - 0.36 + k * 0.144, 0.09, 0.05, 1.5, 0.03, 0.03, K.dark); for (const y of [0.05, 0.78, 1.48]) w.box('metal', u, 0.09, y, y + 0.04, 0.8, 0.04, K.dark); } // bare grey strip with a grille at its foot
     if (w.len > 8) for (const u of [0.25, w.len - 0.25]) w.pipe(u, 0, par);
     coping(ctx, w, top, par, NB_RED, 47);
   });
