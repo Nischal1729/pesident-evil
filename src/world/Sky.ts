@@ -10,6 +10,7 @@ import { Rain } from '../render/Rain';
 import { StaticScene } from '../render/StaticScene';
 import { syncWorldLight, wl, worldLightUniforms } from '../render/worldLight';
 import { LOOKS, newKey, sampleKeys, sunAt, type Key, type LookName } from '../render/sky/keys';
+import { MRD_LV, mrdAt } from './layout';
 import { lampLights, syncPower, worldUniforms } from './materials';
 import { lightPool } from '../render/LightPool';
 import { liftY } from './terrain';
@@ -26,6 +27,9 @@ const rad = THREE.MathUtils.degToRad;
  *  - The fog colours are part of the script, and the dome fades into the same fog, so the horizon is seamless.
  *  - `render/frame.ts` carries the values the post pipeline needs (volumetrics, grade).
  */
+/** Indoor lights without a visible panel: floods over the auditorium stage (behind the proscenium header), the lantern over the MRD atrium. */
+const STAGE = [[-11.5, 61.5, 9.2, 4.2], [-7.5, 61.5, 9.2, 4.2], [-3.5, 61.5, 9.2, 4.2], [-3.6, 24.4, MRD_LV.f2 + 0.8, 3.4]].map(([s, t, y, k]) => { const p = mrdAt(s, t); return { x: p[0], y, z: p[1], k }; });
+
 export class Sky {
   readonly mesh: THREE.Mesh;
   readonly sun: THREE.DirectionalLight;
@@ -231,6 +235,7 @@ export class Sky {
     wl[8] = k.glow[0] * gk; wl[9] = k.glow[1] * gk; wl[10] = k.glow[2] * gk;
     this.tmp.set(this.sunDir.x, 0.25, this.sunDir.z).normalize();
     wl[12] = this.tmp.x; wl[13] = this.tmp.y; wl[14] = this.tmp.z;
+    wl[28] = 0.018 + night * (0.06 + 0.22 * (1 - this.power)); // indoor floor
 
     // ---- fog. Mist and rain thicken it and pull its colour towards the ambient grey
     const fogL = lum(k.fog) * 0.8 + skyL * 0.25, w = Math.min(1, over * 0.75 + mist * 0.55);
@@ -270,12 +275,12 @@ export class Sky {
     wl[20] = night * 0.16 + flash * 0.6; wl[21] = night * 0.21 + flash * 0.7; wl[22] = night * 0.31 + flash * 0.8;
     const lamps = smooth(night, 0.3, 0.75) * this.power * 9, lc = W.uLampColor.value;
     wl[0] = lc.r * lamps; wl[1] = lc.g * lamps; wl[2] = lc.b * lamps; wl[3] = W.uWet.value;
-    const room = this.power * (1.5 - 0.35 * night);
-    wl[4] = 0.93 * room; wl[5] = 1.0 * room; wl[6] = 0.96 * room;
+    const room = this.power * 2;
+    wl[4] = 1.0 * room; wl[5] = 1.0 * room; wl[6] = 0.9 * room;
 
     // ---- grade
     const g = frame.grade;
-    g.exposure = k.look[0] * (1 - 0.2 * over * (1 - night) + 0.25 * over * night); g.saturation = k.look[1] * (1 - 0.22 * over - 0.12 * mist); g.bloom = k.look[2]; g.vignette = k.look[3];
+    g.exposure = k.look[0] * (1 - 0.2 * over * (1 - night) + 0.25 * over * night) * (1 + 0.35 * night * (1 - this.power)); g.saturation = k.look[1] * (1 - 0.22 * over - 0.12 * mist); g.bloom = k.look[2]; g.vignette = k.look[3];
     g.slope.fromArray(k.slope); g.offset.fromArray(k.offset); g.power.fromArray(k.power); g.shadow.fromArray(k.lo); g.high.fromArray(k.hi);
 
     // ---- reflections
@@ -360,7 +365,7 @@ export class Sky {
         this.far = new FarShadow(this.renderer, this.world, this.farSize);
         const lamps = lampLights().map((p) => ({ x: p.x, y: p.y + liftY(p.x, p.z), z: p.z }));
         this.rainFx = new Rain(this.renderer, this.scene, this.world, this.farSize >= 4096 ? 2 : this.farSize >= 2048 ? 1 : 0);
-        this.grid = new LightGrid(this.renderer, this.world, lamps);
+        this.grid = new LightGrid(this.renderer, this.world, lamps, STAGE);
       }
     }
     this.far?.update(this.lightDir);

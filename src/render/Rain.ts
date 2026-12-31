@@ -15,7 +15,7 @@ const MAP = 64, RES = 384, TOP = 70, DEEP = 90;
 
 const COMMON = /* glsl */ `
 uniform highp sampler2D uTop; uniform vec4 uTopM; // centre x, z, size, camera height
-uniform float uTime; uniform float uRain; uniform vec4 uWl[ 7 ]; uniform vec3 uSky;
+uniform float uTime; uniform float uRain; uniform vec4 uWl[ 8 ]; uniform vec3 uSky;
 uniform vec4 uTorch; uniform vec4 uTorchD; // position + candela, direction + cosine
 ${GRID_GLSL}
 vec4 h4( float n ) { vec4 p = fract( vec4( n ) * vec4( 0.1031, 0.1030, 0.0973, 0.1099 ) ); p += dot( p, p.wzxy + 33.33 ); return fract( ( p.xxyz + p.yzzw ) * p.zywx ); }

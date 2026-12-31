@@ -20,7 +20,7 @@ export const GRID_MIN = new THREE.Vector3(-75, -4.5, -220);
 const NX = 280, NY = 29, NZ = 340, COLS = 6, ROWS = 5;
 const AW = NX * COLS, AH = NZ * ROWS;
 const DIRS = 80;
-const LAMP_R = 17, ROOM_R = 9;
+const LAMP_R = 17, HALL_R = 20;
 
 const VOX = /* glsl */ `
 const ivec3 N = ivec3( ${NX}, ${NY}, ${NZ} );
@@ -44,19 +44,41 @@ void main() {
 
 /** One lamp: a quad per grid slice it can reach, additive. */
 const LAMP_VERT = /* glsl */ `
+precision highp sampler2DShadow;
 uniform vec4 uL; // position, radius
+uniform vec4 uP; uniform mat4 uM; uniform sampler2DShadow tD;
 in vec3 position;
+flat out vec4 vA; // radius, peak distance², cone exponent, hall 0..1
 void main() {
+  vA = vec4( uL.w, uP.y, 1.1, 0.0 );
+  if ( uP.z > 0.5 ) { // ceiling light: how far down is the floor? High halls get stronger, narrower house lights
+    float hh = 2.4;
+    for ( int i = 0; i < 14; i++ ) {
+      float d = 2.4 + float( i ) * 0.9, lit = 0.0;
+      for ( int j = 0; j < 4; j++ ) {
+        vec4 s = uM * vec4( uL.xyz + vec3( ( j & 1 ) == 0 ? -0.8 : 0.8, -d, j < 2 ? -0.8 : 0.8 ), 1.0 );
+        lit += textureLod( tD, vec3( s.xy / s.w, s.z / s.w - 0.0006 ), 0.0 );
+      }
+      if ( lit < 1.9 ) break;
+      hh = d + 0.45;
+    }
+    float tall = smoothstep( 4.5, 9.0, hh );
+    // garage and porch tubes (warm) are far apart: wider and stronger
+    float w = 1.0 - uP.w;
+    vA = vec4( clamp( hh * 1.75, 9.0 + 5.0 * w, uL.w ), 2.2 * max( hh / 2.9, 1.0 ) * ( 1.0 + 1.6 * tall ) * ( 1.0 + 0.5 * w ), mix( 1.0, 5.0, tall ), tall );
+  }
+  float R = vA.x;
   float y = position.z, cy = ${GRID_MIN.y.toFixed(1)} + y + 0.5;
-  bool on = y < ${NY}.0 && cy < uL.y + 1.5 && cy > uL.y - uL.w;
+  bool on = y < ${NY}.0 && cy < uL.y + 1.5 && cy > uL.y - R;
   vec2 c = uL.xz - vec2( ${GRID_MIN.x.toFixed(1)}, ${GRID_MIN.z.toFixed(1)} );
-  vec2 lo = clamp( c - uL.w, vec2( 0.0 ), vec2( ${NX}.0, ${NZ}.0 ) ), hi = clamp( c + uL.w, vec2( 0.0 ), vec2( ${NX}.0, ${NZ}.0 ) );
+  vec2 lo = clamp( c - R, vec2( 0.0 ), vec2( ${NX}.0, ${NZ}.0 ) ), hi = clamp( c + R, vec2( 0.0 ), vec2( ${NX}.0, ${NZ}.0 ) );
   vec2 q = floor( mix( lo, hi, position.xy ) ) + vec2( mod( y, ${COLS}.0 ), floor( y / ${COLS}.0 ) ) * vec2( ${NX}.0, ${NZ}.0 );
   gl_Position = on ? vec4( q / vec2( ${AW}.0, ${AH}.0 ) * 2.0 - 1.0, 0.0, 1.0 ) : vec4( 2.0, 2.0, 2.0, 1.0 );
 }`;
 const LAMP_FRAG = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2DShadow;
 uniform sampler2DShadow tD; uniform mat4 uM; uniform vec4 uL; uniform vec4 uP; // strength, peak distance², wide panel, ceiling light
+flat in vec4 vA;
 out vec4 o;
 ${VOX}
 void main() {
@@ -70,10 +92,10 @@ void main() {
     vec4 s = uM * vec4( p, 1.0 );
     vis += s.w > 0.05 ? textureLod( tD, vec3( s.xy / s.w, s.z / s.w - 0.0006 ), 0.0 ) : ( uP.z > 0.5 && d2 < 4.0 ? 1.0 : 0.0 );
   }
-  float cut = clamp( 1.0 - d2 / ( uL.w * uL.w ), 0.0, 1.0 );
-  float cone = uP.z > 0.5 ? 0.35 + 0.65 * clamp( n.y, 0.0, 1.0 ) : pow( clamp( n.y, 0.0, 1.0 ), 1.1 );
-  float e = uP.x * uP.y / ( d2 + 0.6 ) * cone * cut * cut * vis * 0.25;
-  o = vec4( e, n.x * e, n.z * e, uP.w * e );
+  float cut = clamp( 1.0 - d2 / ( vA.x * vA.x ), 0.0, 1.0 ), up = clamp( n.y, 0.0, 1.0 );
+  float cone = uP.z > 0.5 ? mix( 0.35, 0.06, vA.w ) + mix( 0.65, 0.94, vA.w ) * pow( up, vA.z ) : pow( up, 1.1 );
+  float e = uP.x * vA.y / ( d2 + 0.6 ) * cone * cut * cut * vis * 0.25;
+  o = vec4( e, n.x * e, n.z * e, ( uP.z > 0.5 ? mix( max( uP.w, 0.25 ), 0.9, vA.w ) : 0.0 ) * e ); // house lights are a little warmer; > 0: indoors
 }`;
 
 const COPY_FRAG = /* glsl */ `
@@ -91,6 +113,9 @@ const fib = (i: number, n: number, out: THREE.Vector3): THREE.Vector3 => {
   const y = (i + 0.5) / n * 0.97 + 0.02, a = i * 2.399963, r = Math.sqrt(1 - y * y);
   return out.set(Math.cos(a) * r, y, Math.sin(a) * r);
 };
+
+/** An indoor light without a visible panel (stage floods …). k: strength, 1 = a normal ceiling panel. */
+export interface RoomLamp { x: number; y: number; z: number; k: number }
 
 export class LightGrid {
   private tex: THREE.WebGL3DRenderTarget;
@@ -113,7 +138,7 @@ export class LightGrid {
   /** Total CPU time spent (ms), for profiling. */
   cpuMs = 0;
 
-  constructor(private renderer: THREE.WebGLRenderer, private world: StaticScene, lamps: { x: number; y: number; z: number }[]) {
+  constructor(private renderer: THREE.WebGLRenderer, private world: StaticScene, lamps: { x: number; y: number; z: number }[], rooms: readonly RoomLamp[] = []) {
     this.tex = new THREE.WebGL3DRenderTarget(NX, NZ, NY * 2, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: false });
     const t = this.tex.texture;
     t.minFilter = t.magFilter = THREE.LinearFilter;
@@ -147,6 +172,7 @@ export class LightGrid {
     this.jobs = lamps.filter((p) => inBox(p.x, p.y, p.z)).map((p) => ({ pos: new THREE.Vector3(p.x, p.y, p.z), k: 1, room: false, warm: true }));
     const poles = this.jobs.map((j) => j.pos);
     for (const e of world.emitters) if (inBox(e.pos.x, e.pos.y, e.pos.z) && !(e.street && poles.some((p) => p.distanceToSquared(e.pos) < 9))) this.jobs.push({ pos: e.pos.clone(), k: Math.min(1.6, Math.sqrt(e.area / 0.6)), room: true, warm: e.street });
+    for (const l of rooms) this.jobs.push({ pos: new THREE.Vector3(l.x, l.y, l.z), k: l.k, room: true, warm: false });
     for (let i = 0; i < DIRS; i++) this.order.push((i * 31) % DIRS); // any prefix covers the hemisphere evenly
     const gr = frame.grid;
     gr.tex = t as unknown as THREE.Data3DTexture;
@@ -216,13 +242,13 @@ export class LightGrid {
     c.position.y -= j.room ? 0.12 : 0.35;
     c.up.set(0, 0, 1);
     c.lookAt(this.c.copy(c.position).setY(c.position.y - 1));
-    c.far = (j.room ? ROOM_R : LAMP_R) + 1;
+    c.far = (j.room ? HALL_R : LAMP_R) + 2;
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
     this.draw(this.small!, c);
     const p = this.lampMat.uniforms;
     (p.uM.value as THREE.Matrix4).multiplyMatrices(this.bias, c.projectionMatrix).multiply(c.matrixWorldInverse);
-    (p.uL.value as THREE.Vector4).set(j.pos.x, j.pos.y, j.pos.z, j.room ? ROOM_R : LAMP_R);
+    (p.uL.value as THREE.Vector4).set(j.pos.x, j.pos.y, j.pos.z, j.room ? HALL_R : LAMP_R);
     const hh = Math.max(2.6, Math.min(j.pos.y - 1, 6)); // a street lamp gives irradiance 1 a metre above the ground below it
     (p.uP.value as THREE.Vector4).set(j.k * (j.room ? 0.55 : 1), j.room ? 2.2 : hh * hh, j.room ? 1 : 0, j.warm ? 0 : 1);
     r.setRenderTarget(this.lampA);

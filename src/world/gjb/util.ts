@@ -45,11 +45,11 @@ export function interiorLightMaterial(): THREE.MeshBasicMaterial {
 }
 /**
  * White panel false ceilings in lit rooms. A down-facing surface only gets the brownish ground bounce of the sky light,
- * so the ceilings read tan; a small emissive term stands in for the light the tube lights throw up onto them.
+ * so the ceilings read tan; the light grid adds the light the tube lights throw up onto them.
  */
 let ceilMat: THREE.MeshStandardMaterial | null = null;
 export function ceilingPanelMaterial(): THREE.MeshStandardMaterial {
-  return (ceilMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, emissive: new THREE.Color(0.36, 0.36, 0.35) }));
+  return (ceilMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, emissive: new THREE.Color(0, 0, 0) })); // lit by the light grid
 }
 /** See-through glazing for real openings (the kit's 'glass' key is opaque, facade-style). */
 let clearGlass: THREE.MeshStandardMaterial | null = null;

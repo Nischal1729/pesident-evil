@@ -15,7 +15,7 @@ import { GRID_GLSL } from './post/shaders';
 /** [0] warm lamp colour, wetness · [1] ceiling light colour, time · [2] sky glow colour, cloud cover (< 0 = off) ·
  *  [3] sky glow direction, far shadow on · [4] direction to the light, night · [5] rim light colour, dynamic light count ·
  *  [6] noise phase, 1 / near shadow width (1/m), tangent of the light's angular radius, temporal AA on */
-export const wl = new Float32Array(7 * 4);
+export const wl = new Float32Array(8 * 4);
 
 const gridMin = new THREE.Vector4();
 const gridInv = new THREE.Vector4();
@@ -50,7 +50,7 @@ export function syncWorldLight(): void {
 
 const PARS = /* glsl */ `
 #define WL 1
-uniform vec4 uWl[ 7 ];
+uniform vec4 uWl[ 8 ];
 ${GRID_GLSL}
 uniform highp sampler2DShadow uFarSh; uniform mat4 uFarM;
 uniform sampler2D uCloudTex;
@@ -171,7 +171,7 @@ const AMBIENT = /* glsl */ `
   float e = clamp( 0.5 * ( wlV.a + dot( wlV.xyz, n ) ), 0.0, 1.0 );
   float open = wlV.a * ( 2.0 - wlV.a );
   vec3 sky = hemisphereLights[ i ].skyColor, gnd = hemisphereLights[ i ].groundColor;
-  irradiance += sky * ( e + 0.018 );
+  irradiance += sky * e + dot( sky, vec3( 0.3, 0.5, 0.2 ) ) * vec3( 0.86, 1.0, 1.24 ) * uWl[ 7 ].x; // [7].x: what eyes used to the dark still make out
   irradiance += gnd * ( ( 0.5 - 0.5 * n.y ) * open + 0.12 * wlV.a );
   float side = 0.5 + 0.5 * dot( n, uWl[ 3 ].xyz );
   irradiance += uWl[ 2 ].rgb * ( side * side * wlSkyTo( uWl[ 3 ].xyz ) );
@@ -194,7 +194,8 @@ const LIGHTS = /* glsl */ `
       vec3 l = normalize( vec3( h.x, sqrt( max( 1.0 - dot( h, h ), 0.02 ) ), h.y ) );
       vec3 c = mix( uWl[ 0 ].rgb, uWl[ 1 ].rgb, g.a ) * e;
       float nl = dot( n, l );
-      irradiance += c * ( max( nl, 0.0 ) * 0.86 + 0.14 * ( 0.6 - 0.4 * n.y ) );
+      // rooms pass light around between walls, floor and ceiling; street lamps have only the ground
+      irradiance += c * ( max( nl, 0.0 ) * 0.84 + mix( 0.14 * ( 0.6 - 0.4 * n.y ), 0.34 - 0.06 * n.y, min( g.a * 4.0, 1.0 ) ) );
       wlS += c * ( clamp( nl * 4.0, 0.0, 1.0 ) * wlSpec( n, v, l, material.roughness ) );
     }
   }
@@ -212,7 +213,7 @@ const LIGHTS = /* glsl */ `
     if ( dot( d.xyz, d.xyz ) > 0.0 ) { float q = clamp( dot( l, d.xyz ) + c.w, 0.0, 1.0 ); k *= q * q * ( 0.35 + 0.9 * q * q ); }
     float nl = dot( n, l );
     irradiance += c.rgb * ( k * ( max( nl, 0.0 ) * 0.92 + 0.08 ) );
-    wlS += c.rgb * ( k * clamp( nl * 4.0, 0.0, 1.0 ) * wlSpec( n, v, l, material.roughness ) );
+    wlS += c.rgb * ( d.w * k * clamp( nl * 4.0, 0.0, 1.0 ) * wlSpec( n, v, l, material.roughness ) );
   }
   reflectedLight.directSpecular += wlS * material.specularColor;
   #if defined( USE_FOG )

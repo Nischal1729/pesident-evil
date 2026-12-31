@@ -177,8 +177,8 @@ vec3 scattering( float z, vec2 uv ) {
       if ( k > 0.0 ) {
         vec4 sc = uFlM * vec4( p, 1.0 );
         float vis = textureLod( tFlSh, vec3( sc.xy / sc.w, sc.z / sc.w - 0.0005 ), 0.0 );
-        float k3 = k * k * k;
-        acc += vis * ( smoothstep( 0.0, 0.5, k ) * 0.3 + k3 * k3 * 0.9 ) * ( densAt( p.y ) + 0.004 );
+        float k2 = k * k;
+        acc += vis * ( k2 * ( 0.12 + 0.3 * k ) + k2 * k2 * k2 * 0.7 ) * ( densAt( p.y ) + 0.004 ) * d2 / ( d2 + 1.2 ); // no ball of light at the lamp
       }
     }
     L += uFlCol * ( acc * ( B - A ) / ( h * float( FL_STEPS ) ) );
@@ -192,7 +192,7 @@ vec3 scattering( float z, vec2 uv ) {
     vec3 hv = q - rd * b;
     float h2 = dot( hv, hv );
     float w = clamp( 1.0 - h2 * a.w, 0.0, 1.0 );
-    if ( w <= 0.0 ) continue;
+    if ( w <= 0.0 || d.w <= 0.0 ) continue;
     float R = sqrt( max( 1.0 / a.w - h2, 0.0 ) );
     float s0 = max( -b, -R ), s1 = min( D - b, R );
     if ( s1 <= s0 ) continue;
@@ -207,7 +207,7 @@ vec3 scattering( float z, vec2 uv ) {
         f += k * k / 3.0;
       }
     }
-    L += c.rgb * ( f * w * w * ( B - A ) / h * ( densAt( a.y ) + 0.003 ) * 0.09 );
+    L += c.rgb * ( f * w * w * ( B - A ) / h * ( densAt( a.y ) + 0.003 ) * 0.09 * d.w );
   }
   return L;
 }
