@@ -1733,6 +1733,7 @@ export class World {
     for (const g of this.gates) {
       if (distToSegment(p.pos.x, p.pos.z, g.a[0], g.a[1], g.b[0], g.b[1]) > 3.2 || Math.abs(p.pos.y - terrainY(g.a[0], g.a[1])) > 1.5) continue;
       if (!g.broken && g.hp >= g.maxHp) continue;
+      if (g.broken && !this.canRebuildGates) continue; // the story needs it open: the bus and the last six come through here
       // gates are rebuilt from the campus side only (so nobody locks themselves out)
       if ((p.pos.x - g.a[0]) * g.inward[0] + (p.pos.z - g.a[1]) * g.inward[1] < 0) {
         return { kind: null, prompt: { text: `Get back inside to repair the ${gateName(g.id)} gate`, progress: g.hp / g.maxHp, cost: 0, canAfford: false } };
@@ -1856,6 +1857,9 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   // Gates
   // ---------------------------------------------------------------------------------------------
+  /** In the campaign a gate stays down once the first chapter has brought it down. */
+  private get canRebuildGates(): boolean { return this.shared.chapter <= 1; }
+
   damageGate(g: GateState, amount: number, at: THREE.Vector3): void {
     if (g.broken) return;
     g.hp -= amount;
@@ -1867,7 +1871,7 @@ export class World {
       for (const id of g.prismIds) this.collision.setPrismEnabled(id, false);
       this.nav.setGateClosed(g.index, false);
       this.events.emit('gateBroken', { position: at.clone() });
-      this.events.emit('message', { text: `The ${gateName(g.id)} gate is down! Fall back or rebuild it (hold E).`, kind: 'warn' });
+      if (this.canRebuildGates) this.events.emit('message', { text: `The ${gateName(g.id)} gate is down! Fall back or rebuild it (hold E).`, kind: 'warn' });
     }
   }
 

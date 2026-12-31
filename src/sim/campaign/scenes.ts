@@ -158,7 +158,7 @@ export const SCENES: Record<string, SceneDef> = {
           { body: 'm', at: [37.4, Q, -52.4], yaw: -2.4, shirt: '#d9b04a', clip: 'collapse', t0: 1.2, before: 'zIdleB' }, { body: 'f', at: [39.6, Q, -54.4], yaw: -1.9, shirt: '#3d6ea8', clip: 'collapse', t0: 4.4, before: 'zIdleA' },
           ...group(4, [37.4, Q, -52.4], 2.4, 0.55), ...walkers(6, [46, Q, -70], [38.6, Q, -54], 5, 44, { speed: 2.4, clip: 'runM' }),
         ] },
-      { d: 10.5, a: { p: [215, 36, -110], l: [189, 2, -139], f: 40 }, b: { p: [211, 32, -113], l: [188, 2, -139], f: 35 }, tod: 0.06, shake: 0.12,
+      { d: 10.5, a: { p: [207, 38, -119], l: [182.5, 4, -134.5], f: 41 }, b: { p: [203, 34, -121], l: [181.5, 4, -135], f: 37 }, tod: 0.06, shake: 0.12,
         news: { tag: 'LIVE', head: 'Students collapse at colleges across the city', sub: 'Police link cases to free drink "Smriti Plus". 41 campuses affected.' },
         cast: [...walkers(18, [184, H, -131], [208, H, -158], 10, 61, { speed: 3.1, clip: 'runM' }), ...walkers(14, [176, H, -128.5], [204, H, -150], 6, 83, { speed: 2.6, clip: 'zRunB', infected: 0.8, body: 'z_tee' })] },
       { d: 7.4, a: { p: [186.5, H + 1.6, -134.2], l: [168, H + 1.4, -128.3], f: 58 }, b: { p: [188.5, H + 1.4, -131.8], l: [168, H + 1.4, -128.6], f: 62 }, tod: 0.07, shake: 1, cut: true,

@@ -94,7 +94,7 @@ const CEIL = [L.F1 - SLAB, L.F2 - SLAB, L.top - 0.2];
 const HEAD = 2.4; // doorway head height above the floor
 /** The entrance bay under the tower: half-width and the plane of its stone, well behind the facade (camera fit of 3:47–3:52). */
 const TOWER = { s: BE_SHELL.tower.s, d0: BE_SHELL.entryD };
-const LOBBY = { s: 6, glass: BE_SHELL.entryD + 0.3, d1: 10 };
+const LOBBY = { s: 6.9, glass: BE_SHELL.entryD + 0.3, d1: 10 };
 const MEZZ = 7.2; // front edge of the 1st/2nd-floor galleries over the lobby (they run back to d = 10)
 const LC = { s: 3.4, d0: 10, d1: 12.6 }; // lift core behind the lobby
 const HALL = { s: 7.6, d0: 10, d1: 27.6 };
@@ -107,7 +107,7 @@ const WINDOWS: [number, number][] = [[14.2, 20.2], [25.3, 27.3]]; // glazed pane
 const ST = { a: -2.5, b: 1.0, laneA: [27.6, 29.6] as [number, number], laneB: [29.8, 32] as [number, number], wc: 3.4 }; // stair core
 const T1 = { s0: -4.8, s1: -2.4, d0: 16.7, d1: 25 }; // floating stair G → 1st (rises west), 2.4 m wide
 const T2 = { s0: 2.4, s1: 4.8, d0: 15, d1: 25 }; // floating stair 1st → 2nd (rises east), 2.4 m wide
-const LSTAIR = { s0: 3.6, s1: 6.0, d0: 2.05, d1: MEZZ }; // lobby stair G → mezzanine
+const LSTAIR = { s0: 4.5, s1: 6.9, d0: 2.05, d1: MEZZ }; // lobby stair G → mezzanine
 
 // palette (vertex colours = albedo)
 const C = {
@@ -143,7 +143,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
   const G = L.G;
   const stone = C.stone, granite = C.granite;
   // the plinth reaches from the northern column past the lobby to the southern one; steps only between the columns
-  const PL = { s0: -7.6, s1: 7.0, d0: -2.0 }, SP = { s0: -5.45, s1: 6.9 };
+  const PL = { s0: -7.95, s1: 7.0, d0: -2.0 }, SP = { s0: -6.65, s1: 6.9 };
   const STEPS = { n: 3, tread: 0.4 };
   const dSteps = PL.d0 - STEPS.n * STEPS.tread;
   const paveC = col('#a9a8a3'), riserC = col('#5d5d5c');
@@ -213,11 +213,11 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
   // ---------------------------------------------------------------- stone piers either side of the glass, louvres, lintel, high windows
   // (2026 walk-through 3:46–3:52: a stone wall set just behind the facade; beside the glass two tall louvre panels one
   // over the other, a deep stone band over the glass and a second row of dark glazing between short piers above it)
-  const TOP = L.top;
+  const TOP = BE_SHELL.deck.y; // the wall runs up to the deck
   const sb = kit.buf('stone', P(0, 0)[0], P(0, 0)[1]);
   const mb = kit.buf('metal', P(0, 0)[0], P(0, 0)[1]);
   const dkb = kit.buf('dark', P(0, 0)[0], P(0, 0)[1]);
-  const stoneP = col('#cbb7a3'), GT = 7.7, WIN = [8.7, TOP - 0.05];
+  const stoneP = col('#cbb7a3'), GT = 7.7, WIN = [9.0, 11.65];
   const blades = (sc: number, hw: number, y0: number, y1: number): void => { // white louvre panel, close-set blades
     const lc = col('#d9d7d1'), f = 0.045;
     bx(dkb, sc - hw, sc + hw, TOWER.d0 - 0.015, TOWER.d0 + 0.02, y0, y1, col('#3f3e3c'));
@@ -231,17 +231,17 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
   };
   for (const sg of [-1, 1]) {
     const s0 = sg * LOBBY.s, s1 = sg * (TOWER.s - 0.02);
-    bx(sb, s0, s1, TOWER.d0, LOBBY.glass, 0, TOP + 0.4, stoneP, 0.5);
-    vqD(sb, sg * (TOWER.s - 0.01), 0, TOWER.d0, 0, TOP + 0.4, -sg, stoneP, 0.5); // side of the recess
-    for (const [y0, y1] of [[0.65, 3.8], [4.7, 8.0], [WIN[0], WIN[1]]]) blades(sg * 8.85, 1.12, y0, y1);
-    blades(sg * 5.35, 0.62, WIN[0], WIN[1]);
+    bx(sb, s0, s1, TOWER.d0, LOBBY.glass, 0, TOP + 0.1, stoneP, 0.5);
+    vqD(sb, sg * (TOWER.s - 0.01), 0, TOWER.d0, 0, TOP + 0.1, -sg, stoneP, 0.5); // side of the recess
+    for (const [y0, y1] of [[0.65, 3.72], [4.65, 7.75], [WIN[0], WIN[1]]]) blades(sg * 9.0, 1.1, y0, y1);
+    blades(sg * 6.08, 0.77, WIN[0], WIN[1]);
   }
-  kit.collision.addPolygon(rect(-TOWER.s, -LOBBY.s, TOWER.d0, LOBBY.d1), TOP, 'concrete', 'be:pier');
-  kit.collision.addPolygon(rect(LOBBY.s, TOWER.s, TOWER.d0, LOBBY.d1), TOP, 'concrete', 'be:pier');
+  kit.collision.addPolygon(rect(-TOWER.s, -LOBBY.s, TOWER.d0, LOBBY.d1), L.top, 'concrete', 'be:pier');
+  kit.collision.addPolygon(rect(LOBBY.s, TOWER.s, TOWER.d0, LOBBY.d1), L.top, 'concrete', 'be:pier');
   bx(sb, -LOBBY.s, LOBBY.s, TOWER.d0, LOBBY.glass, GT, WIN[0], stoneP, 0.5);
-  bx(sb, -LOBBY.s, LOBBY.s, TOWER.d0, LOBBY.glass, WIN[1], TOP + 0.4, stoneP, 0.5);
+  bx(sb, -LOBBY.s, LOBBY.s, TOWER.d0, LOBBY.glass, WIN[1], TOP + 0.1, stoneP, 0.5);
   bx(kit.buf('glass', P(0, 0)[0], P(0, 0)[1]), -LOBBY.s, LOBBY.s, TOWER.d0 + 0.18, TOWER.d0 + 0.26, WIN[0], WIN[1], col('#3a4244'));
-  for (const s of [-4.7, -2.35, 0, 2.35, 4.7]) bx(mb, s - 0.025, s + 0.025, TOWER.d0 + 0.1, TOWER.d0 + 0.2, WIN[0], WIN[1], col('#3b3f43'));
+  for (const s of [-5.25, -2.62, 0, 2.62, 5.25]) bx(mb, s - 0.025, s + 0.025, TOWER.d0 + 0.1, TOWER.d0 + 0.2, WIN[0], WIN[1], col('#3b3f43'));
   kit.collision.addPolygon(rect(-LOBBY.s, LOBBY.s, TOWER.d0, LOBBY.glass), TOP - GT, 'concrete', 'be:lintel', GT);
 
   // ---------------------------------------------------------------- frameless spider-glass wall with the auto-door opening + logo
@@ -288,44 +288,52 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): void {
   }
 
   // ---------------------------------------------------------------- portico deck over the link road (four columns)
-  // A thin slab level with the head of the stone base, the full width of the entrance bay, out to the far kerb; on it a
-  // terrace with a steel lattice balustrade (2026 walk-through 3:32–3:40).
+  // A thin flat slab 12.5 m over the road, 21 m wide and reaching 15 m out over the drive, symmetrical on the entrance; on
+  // it a terrace behind a fretwork balustrade 1.5 m high (2026 walk-through: one frame from the theatre plaza, 216 s, and
+  // one from the road, 229 s, fitted together, 1.25 px).
   const DK = BE_SHELL.deck, deckY = DK.y, deckT = DK.t;
-  const deck: V2[] = [P(-TOWER.s, TOWER.d0 + 0.1), P(TOWER.s, TOWER.d0 + 0.1), P(TOWER.s, DK.dE), P(DK.sN, DK.dE)];
+  const deck: V2[] = [P(DK.sN, TOWER.d0 + 0.1), P(DK.sS, TOWER.d0 + 0.1), P(DK.sS, DK.dE), P(DK.sN, DK.dE)];
   {
-    const db = kit.buf('stone', P(-3.5, -6)[0], P(-3.5, -6)[1]), lat = kit.buf('metal', P(-3.5, -6)[0], P(-3.5, -6)[1]);
-    const white = col('#dfdcd4'), steel = col('#6d6f70');
+    const db = kit.buf('stone', P(0, -6)[0], P(0, -6)[1]), lat = kit.buf('metal', P(0, -6)[0], P(0, -6)[1]);
+    const white = col('#e4e1d9'), steel = col('#4d5358');
     const edges: [V2, V2][] = [[deck[1], deck[2]], [deck[2], deck[3]], [deck[3], deck[0]]];
     for (const [a, c] of edges) db.segBox(a, c, deckY - 0.02, deckY + deckT, 0.3, white, 0, 0.1, 0.5);
-    db.flatPoly(deck, deckY, new THREE.Color(2.2, 2.14, 2.02), 2, true); // (lit from the paving below)
+    kit.buf('white', P(0, -6)[0], P(0, -6)[1]).flatPoly(deck, deckY, col('#e9e7e2'), 2, true); // clean paint
     db.flatPoly(deck, deckY + deckT, col('#a9a59d'), 3);
-    // lattice: posts, rails and a square mesh at the real 0.3 m grid (thin flat bars, one quad each way)
+    // the balustrade: posts every ~4.3 m, rails, and between them a basket weave of thin flat bars (cells of three bars,
+    // upright and level by turns)
     for (const [a, c] of edges) {
-      const len = Math.hypot(c[0] - a[0], c[1] - a[1]), ux = (c[0] - a[0]) / len, uz = (c[1] - a[1]) / len, y0 = deckY + deckT + 0.08, y1 = y0 + 1.1;
+      const len = Math.hypot(c[0] - a[0], c[1] - a[1]), ux = (c[0] - a[0]) / len, uz = (c[1] - a[1]) / len, y0 = deckY + 0.22, ROWS = 4, y1 = y0 + 1.48;
       const q = (u: number): V2 => [a[0] + ux * u, a[1] + uz * u];
-      for (const y of [y0, (y0 + y1) / 2, y1]) lat.segBox(a, c, y - 0.02, y + 0.02, 0.05, steel);
-      const n = Math.max(1, Math.round(len / 2.2));
-      for (let k = 0; k <= n; k++) { const p = q((len * k) / n); lat.box(p[0], (y0 + y1) / 2 - 0.05, p[1], 0.06, 1.25, 0.06, Math.atan2(-uz, ux), steel); }
-      const m = Math.round(len / 0.32);
-      for (let k = 0; k < m; k++) { const u = (len * (k + 0.5)) / m; lat.wallQuad(q(u - 0.016), q(u + 0.016), y0, y1, steel, 1, true); }
-      for (let y = y0 + 0.27; y < y1; y += 0.27) lat.wallQuad(a, c, y - 0.014, y + 0.014, steel, 1, true);
-      kit.collision.addSegment(a, c, 0.2, 1.2, 'metal', 'wall', deckY + deckT);
+      for (const y of [y0, y1]) lat.segBox(a, c, y - 0.025, y + 0.025, 0.05, steel);
+      const n = Math.max(1, Math.round(len / 4.3));
+      for (let k = 0; k <= n; k++) { const p = q((len * k) / n); lat.box(p[0], (y0 + y1) / 2 - 0.05, p[1], 0.07, y1 - y0 + 0.2, 0.07, Math.atan2(-uz, ux), steel); }
+      const m = Math.round(len / 0.37), cw = len / m, ch = (y1 - y0) / ROWS;
+      for (let i = 0; i < m; i++) for (let r = 0; r < ROWS; r++) for (let b = 0; b < 3; b++) {
+        const f = (b + 0.5) / 3;
+        if ((i + r) % 2) lat.wallQuad(q((i + f) * cw - 0.014), q((i + f) * cw + 0.014), y0 + r * ch, y0 + (r + 1) * ch, steel, 1, true);
+        else lat.wallQuad(q(i * cw), q((i + 1) * cw), y0 + (r + f) * ch - 0.014, y0 + (r + f) * ch + 0.014, steel, 1, true);
+      }
+      kit.collision.addSegment(a, c, 0.2, 1.5, 'metal', 'wall', deckY + deckT);
     }
     kit.collision.addPolygon(deck, deckT, 'concrete', 'be:portico', deckY);
   }
-  // (positions from a joint fit of four frames of the 3:47–3:52 walk, 0.8 px; the deck's north side stops at the columns)
-  const colAt: V2[] = [P(-6.1, -2.45), P(7.55, -2.45), P(-4.45, -11.8), P(8.4, -12.4)], CS = 4.4;
+  const colAt: V2[] = [P(-7.3, -2.5), P(7.55, -2.5), P(-7.5, -12.8), P(7.8, -12.85)], CS = 4.62, NECK = deckY - 0.58;
   for (const cp of colAt) {
-    // veined pink granite up to the lintel line, plain white above it, a touch slimmer
-    kit.box('stone', cp[0], CS / 2, cp[1], 1.26, CS, 1.08, ROT, C.pink, 0.5);
-    kit.box('plaster', cp[0], (CS + deckY) / 2, cp[1], 1.18, deckY - CS, 1.0, ROT, new THREE.Color(1.6, 1.6, 1.56), 0.5);
-    for (const [ds, dd, w] of [[0.632, 0, 1.08], [-0.632, 0, 1.08], [0, 0.542, 1.26], [0, -0.542, 1.26]]) for (const y of [CS * 0.25, CS * 0.75]) { // veined slabs
+    // veined pink granite up to the lintel line, plain white above it a touch slimmer, a shadow groove and a short head
+    // under the slab
+    const wh = col('#f2f1ec');
+    kit.box('stone', cp[0], CS / 2, cp[1], 1.26, CS, 1.14, ROT, C.pink, 0.5);
+    kit.box('white', cp[0], (CS + NECK) / 2, cp[1], 1.2, NECK - CS, 1.08, ROT, wh, 0.5);
+    kit.box('dark', cp[0], NECK + 0.03, cp[1], 1.0, 0.06, 0.88, ROT, col('#3b3a38'), 0.5);
+    kit.box('white', cp[0], (NECK + 0.06 + deckY) / 2, cp[1], 1.08, deckY - NECK - 0.06, 0.96, ROT, wh, 0.5);
+    for (const [ds, dd, w] of [[0.632, 0, 1.14], [-0.632, 0, 1.14], [0, 0.572, 1.26], [0, -0.572, 1.26]]) for (const y of [CS * 0.25, CS * 0.75]) { // veined slabs
       const nx = S[0] * Math.sign(ds) + D[0] * Math.sign(dd), nz = S[1] * Math.sign(ds) + D[1] * Math.sign(dd);
       kit.signQuad(signs.pinkGranite, cp[0] + S[0] * ds + D[0] * dd, y, cp[1] + S[1] * ds + D[1] * dd, w - 0.01, CS / 2 - 0.015, nx, nz, false);
     }
     const cs = Math.cos(ROT), sn = Math.sin(ROT);
     const k = (x: number, z: number): V2 => [cp[0] + x * cs + z * sn, cp[1] - x * sn + z * cs];
-    kit.collision.addPolygon([k(-0.63, -0.54), k(0.63, -0.54), k(0.63, 0.54), k(-0.63, 0.54)], deckY, 'concrete', 'be:column');
+    kit.collision.addPolygon([k(-0.63, -0.57), k(0.63, -0.57), k(0.63, 0.57), k(-0.63, 0.57)], deckY, 'concrete', 'be:column');
   }
 }
 
@@ -930,11 +938,12 @@ function buildBEInterior(kit: WorldKit): void {
   const decalMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const group = new THREE.Group();
   group.name = 'be:interior';
+  const CAST = new Set(['plaster', 'polished', 'wood']); // walls, slabs and stairs: the shell outside is one-sided and lets the low sun through
   for (const [k, b] of bufs) {
     if (!b.vertexCount) continue;
     const mat = k === 'lamp' ? lamp : k === 'decal' ? decalMat : kit.material(k);
     const m = new THREE.Mesh(b.toGeometry(), mat);
-    m.castShadow = false; m.receiveShadow = k !== 'lamp'; m.matrixAutoUpdate = false; m.updateMatrix();
+    m.castShadow = CAST.has(k); m.receiveShadow = k !== 'lamp'; m.matrixAutoUpdate = false; m.updateMatrix();
     m.name = `be:int:${k}`;
     group.add(m);
   }
