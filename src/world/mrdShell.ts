@@ -28,8 +28,6 @@ const K = {
 };
 /** Solar-control glass: blue in the panel over the entrance, dark at the tower corners. */
 const MIRROR = coated(col('#bcd6ee')), MIRROR_DARK = coated(col('#4c5a62')), PANE = coated(col('#4a5454'));
-/** The campus leaf atlas is about half as light against a white wall as in the 2026 footage; made up for on the trees at this block. */
-const LEAF = new THREE.Color(1.9, 1.85, 1.9);
 /** White marble with grey veins and foot stains (upper half), grey tread granite (lower quarter); 2.4 m a side. */
 function marbleTexture(): THREE.CanvasTexture {
   const S = 1024, c = document.createElement('canvas'), g = c.getContext('2d')!, r = rng(1905);
@@ -201,7 +199,7 @@ function entrance(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
     for (let i = 0; i < 4; i++) kit.segBox('stone', bed[i], bed[(i + 1) % 4], 0, 0.55, 0.22, K.granite, 0, 0.1, 0.5);
     kit.buf('stone', bed[0][0], bed[0][1]).flatPoly(bed, 0.5, K.soil, 2);
     C.addPolygon(bed, 0.55, 'concrete', 'mrd:planter');
-    for (const [ts, to, k] of [[12.0, 7.0, 0.8], [10.9, 5.0, 0.5], [11.0, 8.1, 0.52], [13.1, 8.5, 0.6]]) { const t = O(e * ts, to); kit.addTree('ficus', t[0], t[1], k, true, LEAF); } // full down to the bed
+    for (const [ts, to, k] of [[12.0, 7.0, 0.8], [10.9, 5.0, 0.5], [11.0, 8.1, 0.52], [13.1, 8.5, 0.6]]) { const t = O(e * ts, to); kit.addTree('ficus', t[0], t[1], k); } // full down to the bed
     for (let i = 0; i < 18; i++) { const o = 5 + r() * 3.2, lim = Math.min(3.6, R + o * 0.89 - S0 - 1.1); if (lim < 0.5) continue; const q = O(e * (S0 + 0.45 + r() * lim), o); cycad(kit, q[0], 0.5, q[1], 0.8 + r() * 0.7); }
   }
 
@@ -460,7 +458,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
   }
   // flower bed and a young tree in front of the steps, by the kerb
   box('stone', X0 - 0.9, -197.4, X0 + 0.7, -192.6, 0, 0.16, K.soil); for (let k = 0; k < 16; k++) cycad(kit, X0 - 0.7 + r() * 1.2, 0.12, -197.2 + r() * 4.4, 0.32 + r() * 0.2, col('#6b3a56').multiplyScalar(1.6));
-  kit.addTree('sapling', X0, -195, 0.8, true, LEAF);
+  kit.addTree('sapling', X0, -195, 0.8);
   // ---------------------------------------------------------------- pavilion: dark steel and glass on the top terrace, a flat roof reaching out over its front
   const Y = 3 * h, px0 = 12.4, px1 = 18.6, pz0 = -194.4, pz1 = -189.4;
   box('dark', px0, pz0, px1, pz1, Y, Y + 0.12, K.graniteDark); box('dark', px0 + 0.15, pz0 + 0.15, px1 - 0.15, pz1 - 0.15, Y + 0.1, Y + 2.9, K.kiosk);
@@ -475,7 +473,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
   // ---------------------------------------------------------------- dark planter wall south of the steps, then the stores
   box('stone', 1.9, -186.5, 3.5, -181.3, 0, 1.25, K.graniteDark); box('stone', 2.1, -186.3, 3.3, -181.5, 1.2, 1.27, K.soil); C.addPolygon(rect(1.9, -186.5, 3.5, -181.3), 1.25, 'concrete', 'mrd:planter');
   for (let k = 0; k < 9; k++) cycad(kit, 2.7 + (r() - 0.5) * 0.5, 1.22, -186 + k * 0.55, 0.9 + r() * 0.5);
-  kit.addTree('ficus', 23.4, -198.2, 0.95, true, LEAF); kit.addTree('rain', 2.8, -185.6, 0.6, true, LEAF); // the big ones stand behind the pavilion and in the dark planter
+  kit.addTree('ficus', 23.4, -198.2, 0.95); kit.addTree('rain', 2.8, -185.6, 0.6); // the big ones stand behind the pavilion and in the dark planter
   const s = new Lean([2.0, -180.4], [2.75, -169.4]), D = 1.7;
   s.put(kit, 'plaster', s.len / 2, D / 2, 0, 2.7, s.len, D, K.store); s.put(kit, 'metal', s.len / 2, D / 2 + 0.2, 2.7, 2.78, s.len + 0.4, D + 0.6, K.steel);
   for (let k = 0; k < 6; k++) {
