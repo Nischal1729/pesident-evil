@@ -6,12 +6,14 @@ import type { Post } from '../render/Post';
 import type { Body } from '../render/chars/bodies';
 import { sample, type Clip } from '../render/chars/clips';
 import { B } from '../render/chars/rig';
+import { deskPose } from '../render/chars/seated';
 import { CharView, type CharContext, type Skin } from '../render/chars/view';
 import type { Actor, Look, Zombie } from '../sim/actors';
 import { SCENES, type CastDef, type PropDef, type SceneDef, type ShotDef } from '../sim/campaign/scenes';
 import type { World } from '../sim/World';
 import type { Sky } from '../world/Sky';
 import { loadKit, sharedMaterials, type Kit, type SharedMats } from '../world/dressing/kit';
+import { lightPool } from '../render/LightPool';
 import type { StoryOverlay } from './overlay';
 
 const LOOKS: Record<string, Look> = {
@@ -22,6 +24,8 @@ const LOOKS: Record<string, Look> = {
 const SKINS = ['#8d5a3b', '#a36a45', '#c68e62', '#6b3f28', '#b77b52'];
 const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (u: number): number => u * 0.45 + u * u * (3 - 2 * u) * 0.55; // a dolly: starts and stops softly
+
+const _l = new THREE.Vector3();
 
 /** A body that plays clips and walks a line: nobody home, no AI. */
 export class ActorView extends CharView {
@@ -54,7 +58,8 @@ export class ActorView extends CharView {
       if (c) sample(p, c, (went / (Math.max(0.3, c.speed) * this.scale)) + t0, 1, 0.895);
     } else {
       const c = this.clip(d.to ? `idle${F}` : d.clip ?? `idle${F}`), b = this.clip(d.before ?? `idle${F}`);
-      if (c?.loop || !d.clip || d.to) { if (c) sample(p, c, t + t0, 1, 0.895); }
+      if (d.clip === 'desk') deskPose(p, this.rig, t + t0, t0 * 1.7, 0, 0, 0);
+      else if (c?.loop || !d.clip || d.to) { if (c) sample(p, c, t + t0, 1, 0.895); }
       else { // a clip that plays once, starting at t0, blended in from what came before
         const k = clamp01((t - t0) / 0.35);
         if (b && k < 1) sample(p, b, t, 1, 0.895);
@@ -90,6 +95,9 @@ export class Cutscenes {
   shot: ShotDef | null = null;
   private u = 0;
   private shotT = 0;
+  /** relative shots: turned about the subject until nothing stands in the way */
+  private swing = 0;
+  private flip = 1;
 
   constructor(private d: { scene: THREE.Scene; assets: Assets; lib: GlbCharacterLibrary | null; chars: CharacterManager; sky: Sky; post: Post; overlay: StoryOverlay }) {
     this.props.name = 'cutscene';
@@ -105,6 +113,8 @@ export class Cutscenes {
   get active(): boolean { return !!this.shot; }
   /** Where the picture is about (shadows and lights follow it). */
   get target(): THREE.Vector3 { return this.look; }
+  /** power, fog and rain of the picture */
+  env<T extends { power: number; fog: number }>(e: T): T { const s = this.shot; return s && (s.power !== undefined || s.fog !== undefined) ? { ...e, power: s.power ?? e.power, fog: s.fog ?? e.fog } : e; }
   tod(t: number): number { return this.shot?.tod ?? t; }
 
   /** Before the characters are drawn: which shot, who is in it, where they are. */
@@ -129,7 +139,11 @@ export class Cutscenes {
     this.index = i;
     const sh = (this.shot = this.def!.shots[i]), { lib, chars } = this.d;
     chars.hideWorld = !sh.world;
+    this.swing = 0; this.flip = 1;
+    if (sh.rel) this.clearView(sh, w);
     this.d.sky.setLook(sh.morning ? 'morning' : null);
+    const mess = this.d.scene.getObjectByName('dressing');
+    if (mess) mess.visible = !sh.morning && !sh.tidy; // nothing has happened yet
     if (lib?.ready && chars.context) {
       const ctx: CharContext = { ...chars.context, ground: (x, z, y) => w.collision.groundAt(x, z, y) };
       (sh.cast ?? []).forEach((c, k) => { const v = this.actor(c, k, ctx); if (v) this.cast.push(v); });
@@ -143,7 +157,7 @@ export class Cutscenes {
     const lib = this.d.lib!;
     let body: Body | undefined, skin: Skin, height = 1.75;
     if (c.body.startsWith('z_')) {
-      body = lib.bodies.get(c.body);
+      body = lib.bodies.get(c.body) ?? lib.bodies.get('z_teacher');
       if (!body) return null;
       const z = { type: 'walker', variant: 37 + k * 13 } as Zombie;
       skin = lib.skinForZombie(z, body);
@@ -190,7 +204,25 @@ export class Cutscenes {
     }
     const f = (a.f ?? 45) + ((b.f ?? a.f ?? 45) - (a.f ?? 45)) * k;
     if (Math.abs(cam.fov - f) > 1e-3) { cam.fov = f; cam.updateProjectionMatrix(); }
+    if (sh.key) this.light(cam.position, sh.key);
     this.d.post.setDof(sh.focus ?? null, 1.2);
+  }
+
+  /** Try the framing as written, mirrored, then swung round, and keep the first one with a clear view. */
+  private clearView(sh: ShotDef, w: World): void {
+    const p = new THREE.Vector3(), l = new THREE.Vector3();
+    for (const [s, f] of [[0, 1], [0, -1], [0.7, 1], [-0.7, 1], [1.4, 1], [-1.4, 1], [2.2, 1], [-2.2, 1], [Math.PI, 1]]) {
+      this.swing = s; this.flip = f;
+      if ([sh.a, sh.b ?? sh.a].every((k) => { this.relative(sh.rel!, w, p.set(...k.p)); this.relative(sh.rel!, w, l.set(...k.l)); return w.collision.los(l.x, l.y, l.z, p.x, p.y, p.z) && w.collision.groundAt(p.x, p.z, p.y + 0.3) < p.y; })) return;
+    }
+    this.swing = 0; this.flip = 1;
+  }
+
+  /** Warm key from the side, cold rim from behind: faces read however dark the place is. */
+  private light(cam: THREE.Vector3, key: number): void {
+    const l = this.look, dx = cam.x - l.x, dz = cam.z - l.z, d = Math.hypot(dx, dz) || 1, r = Math.min(3.2, d * 0.9), c = Math.cos(0.95), s = Math.sin(0.95), ux = dx / d, uz = dz / d;
+    lightPool.request(_l.set(l.x + (ux * c - uz * s) * r, l.y + 0.9 + r * 0.25, l.z + (ux * s + uz * c) * r), 0xffc892, key, r * 3.2, 3);
+    lightPool.request(_l.set(l.x - (ux * 0.9 + uz * 0.5) * r * 0.8, l.y + 1.3, l.z - (uz * 0.9 - ux * 0.5) * r * 0.8), 0x8fb6ff, key * 0.8, r * 3, 3);
   }
 
   private relative(to: 'boss' | 'bus' | 'player', w: World, v: THREE.Vector3): void {
@@ -201,7 +233,8 @@ export class Cutscenes {
       if (b) { x = b.pos.x; y = b.pos.y; z = b.pos.z; yaw = b.yaw; }
     }
     // x right, y up, z ahead of a body that faces (-sin yaw, -cos yaw)
-    const s = Math.sin(yaw), c = Math.cos(yaw), r = v.x, f = v.z;
+    yaw += this.swing;
+    const s = Math.sin(yaw), c = Math.cos(yaw), r = v.x * this.flip, f = v.z;
     v.set(x + r * c - f * s, y + v.y, z - r * s - f * c);
   }
 
@@ -222,6 +255,8 @@ export class Cutscenes {
     this.id = '';
     this.d.chars.hideWorld = false;
     this.d.sky.setLook(null);
+    const mess = this.d.scene.getObjectByName('dressing');
+    if (mess) mess.visible = true;
     this.d.post.setDof(null);
     this.d.overlay.sceneOff();
     if (cam) this.restore(cam);

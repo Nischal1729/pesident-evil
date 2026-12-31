@@ -179,6 +179,8 @@ export class World {
   /** the running campaign or endless extras (set by Game): ticked by the host */
   /** the college bell, once the campaign has started it */
   timetable: Timetable | null = null;
+  /** the exam is on: the squad holds its fire */
+  hush = false;
   script: { update(dt: number): void; onPlayerDead?(p: Survivor): void } | null = null;
   safeZones: SafeZone[] = [];
   /** how bad the night has become (0..6): horde sizes, special odds, health */
@@ -309,6 +311,7 @@ export class World {
     for (const z of this.zombies) {
       if (!z.dormant || !z.alive) continue;
       const d = Math.hypot(z.pos.x - at.x, z.pos.z - at.z) + Math.abs(z.pos.y - at.y) * 4;
+      if (z.exam && d < radius && !this.collision.los(at.x, at.y + 1.4, at.z, z.pos.x, z.pos.y + 1.1, z.pos.z)) continue; // the hall doors are thick
       if (d < radius) wake(this, z, delay * (0.4 + this.rand()) + d * 0.02);
     }
   }
@@ -335,8 +338,11 @@ export class World {
     return s;
   }
 
-  /** Somebody who isn't fighting walks along points (straight lines, floor height followed). */
-  walkCivil(s: Survivor, path: V3[], speed = 1.5): void { s.route = path.map((p) => [...p] as V3); s.routeSpeed = speed; }
+  /** Somebody who isn't fighting walks along points (straight lines, floor height followed), or finds the way to one point. */
+  walkCivil(s: Survivor, path: V3[], speed = 1.5, find = false): void {
+    s.route = path.map((p) => [...p] as V3); s.routeSpeed = speed; s.routeField = find;
+    if (find && path.length) { const [x, y, z] = path[path.length - 1]; this.nav.request('class', [{ x, y, z }]); }
+  }
   private updateCivil(s: Survivor, dt: number): void {
     const p = s.route[0];
     let v = 0;
@@ -344,8 +350,15 @@ export class World {
       const dx = p[0] - s.pos.x, dz = p[2] - s.pos.z, d = Math.hypot(dx, dz), step = s.routeSpeed * dt;
       if (d <= step + 0.02) { s.route.shift(); }
       else {
-        s.pos.x += (dx / d) * step; s.pos.z += (dz / d) * step;
-        s.yaw = turnToward(s.yaw, Math.atan2(-dx, -dz), 7 * dt);
+        let ux = dx / d, uz = dz / d;
+        if (s.routeField && d > 2.5) {
+          _dir2.x = _dir2.z = 0;
+          (this.nav as LayeredNav).descend('class', s.pos.x, s.pos.z, _dir2, s.pos.y);
+          const l = Math.hypot(_dir2.x, _dir2.z);
+          if (l > 0.01) { ux = _dir2.x / l; uz = _dir2.z / l; }
+        }
+        s.pos.x += ux * step; s.pos.z += uz * step;
+        s.yaw = turnToward(s.yaw, Math.atan2(-ux, -uz), 7 * dt);
         v = s.routeSpeed;
       }
       const g = this.collision.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.6);
@@ -2306,6 +2319,7 @@ export class World {
     }
     if (n.mantle) { this.stepClimb(n, dt); return; }
     b.thinkT -= dt;
+    if (this.hush && b.thinkT > 0.05) b.targetId = 0;
     let target = b.targetId ? this.zombies.find((z) => z.id === b.targetId && z.alive) : undefined;
     if (b.thinkT <= 0) {
       b.thinkT = 0.15 + this.rand() * 0.08;
@@ -2321,6 +2335,7 @@ export class World {
         // the squad only engages what's near the player, not whatever an NPC can see 75 m off on its own
         const dp = p ? Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) : 0;
         if (p && dp > NPC_ENGAGE_RANGE && d > NPC_SELF_DEFENSE) continue;
+        if (this.hush && (z.dormant || (dp > 3 && d > 2.5))) continue;
         let score = d;
         if (p && dp < 4) score *= 0.5;
         cands.push({ z, d: score });

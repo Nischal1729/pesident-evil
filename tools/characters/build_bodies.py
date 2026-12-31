@@ -18,6 +18,8 @@ from scipy import ndimage as ndi
 from scipy import signal
 from scipy.spatial import cKDTree
 
+import accessory
+import hair as haircut
 import rig
 from bodies import BODIES
 
@@ -165,12 +167,14 @@ def face_pose(k=1.0, jaw=10):
     return p
 
 
-def pack(sizes, masks_fn, res=512, pad=2):
+def pack(sizes, masks_fn, res=512, pad=2, taken=()):
     """Largest uniform scale at which every island (list of (w, h) in metres, mask rasteriser) fits a square; bitmap packing."""
     order = np.argsort([-max(w, h) * 3 - w * h for w, h in sizes])
 
     def attempt(k):
         occ = np.zeros((res, res), np.float32)
+        for x, y, w, h in taken:  # painted tiles (accessories, haircut), in pixels of a 1024 atlas
+            occ[y // 2:(y + h) // 2 + 1, x // 2:(x + w) // 2 + 1] = 1
         pos = {}
         for i in order:
             m = masks_fn(i, k, res)
@@ -251,6 +255,9 @@ def fill(img, valid):
     return img[i[0], i[1]]
 
 
+HAIR_AZ = [0, 25, 42, 58, 68, 88, 104, 118, 180]  # degrees from the nose
+
+
 # ------------------------------------------------------------------------------------------------ one body
 def build(bid):
     cfg = BODIES[bid]
@@ -307,6 +314,8 @@ def build(bid):
         u0 = UV0[vs].mean(0)
         reg, dens = 'fixed', 1.0
         ext = np.ptp(P0[vs], axis=0)
+        if 'opacity' in mt and cfg.get('cut'):
+            continue  # loose hair cards: a grown haircut takes their place
         if mt == 'opacity' or 'opacity' in mt:
             reg, dens = 'hair', 0.55
             if ext.max() < 0.05 and min(np.linalg.norm(cen - eyeL), np.linalg.norm(cen - eyeR)) < 0.04:
@@ -359,10 +368,13 @@ def build(bid):
             d.polygon([(q[v][0], h - 1 - q[v][1]) for v in t], fill=1, outline=1)
         return np.asarray(m)
 
-    k, pos = pack(sizes, mask_of)
+    acc = cfg.get('acc', () if cfg.get('deform') else ('backpack', 'lanyard'))
+    cut = cfg.get('cut')
+    k, pos = pack(sizes, mask_of, taken=[(0, 0, accessory.TW, accessory.TH)] * bool(acc) + [haircut.RECT] * bool(cut))
     # ---- new vertex list (only what is kept), new uvs (v down)
     UV = np.zeros_like(UV0)
     regv = np.full(len(P0), REG['fixed'], np.uint8)
+    card = np.zeros(len(P0), bool)
     used = np.zeros(len(P0), bool)
     tri_sel = np.zeros(len(T), bool)
     for c in ids:
@@ -375,6 +387,7 @@ def build(bid):
         UV[vs, 0] = pos[i][0] + q[:, 0]
         UV[vs, 1] = pos[i][1] + h / 512 - q[:, 1]
         regv[vs] = REG[isl[c]['reg']]
+        card[vs] = 'opacity' in isl[c]['mat']
         used[vs] = True
         tri_sel |= isl[c]['m']
     tris = T[tri_sel]
@@ -443,8 +456,18 @@ def build(bid):
     ctx = dict(parts=PARTS, bid=bid, cfg=cfg, J=J, mats=mats, mt=mt, pt=pt, nt=nt, gt=gt, rt=rt, uvs=uvs, inf=inf, rng=rng, R=R, ok=ok, noise3=noise3, smooth=smooth)
     if cfg.get('clean'):
         clean_marks(col, ctx)
-    L = lab(col)
     is_ = lambda n: rt == REG[n]
+    # ---- dark brown eyes for everyone
+    e = is_('eye')
+    if e.any():
+        d = np.minimum(*[np.hypot(pt[e, 0] - J[q][0], pt[e, 1] - J[q][1]) for q in ('LEye', 'REye')])
+        ir, pu = smooth(0.0068, 0.0056, d), smooth(0.0030, 0.0022, d)
+        c = col[e].mean(1, keepdims=True) * np.array([0.96, 0.91, 0.86]) * 0.92
+        iris = np.array([0.215, 0.125, 0.07]) * (0.75 + 0.6 * col[e].mean(1, keepdims=True)) * (1 - 0.55 * smooth(0.0045, 0.0062, d))[:, None]
+        c = c * (1 - ir)[:, None] + iris * ir[:, None]
+        c = c * (1 - pu)[:, None] + np.array([0.02, 0.015, 0.012]) * pu[:, None]
+        col[e] = c
+    L = lab(col)
     zone = lambda n: gt[:, PARTS.index(n)]
     # ---- skin
     skin = np.zeros(len(col))
@@ -467,7 +490,16 @@ def build(bid):
     hairref = np.median(L[back], 0) if back.sum() > 50 else np.array([15, 3, 5])
     dh = np.linalg.norm((L - hairref) / [14, 9, 9], axis=1)
     ds = np.linalg.norm((L - fref) / [20, 10, 10], axis=1)
-    hair = smooth(-0.6, 0.9, ds - dh)
+    # where hair grows on any head: above a line from the brow, down round the ear, to the nape. Colour alone can't tell
+    # fair hair from skin, and leaves the scalp bare between painted strands
+    hp = pt - [0, J['LEye'][1], 0]
+    zm = (pt[faceisl][:, 2].max() + pt[faceisl & (hp[:, 1] > 0)][:, 2].min()) / 2 if faceisl.any() else 0
+    az = np.degrees(np.arctan2(np.abs(pt[:, 0]), pt[:, 2] - zm))
+    hairline = np.array(cfg.get('hairline', [68, 66, 55, 34, 6, 4, -6, -52, -72])) * 0.001
+    line = np.interp(az, HAIR_AZ, hairline)
+    gh = np.clip((hp[:, 1] - line) / 0.012, -1, 1)
+    ear = (np.abs(pt[:, 0]) > 0.071) & (np.abs(hp[:, 1] + 0.012) < 0.036)
+    hair = smooth(-0.6, 0.9, ds - dh + np.where(gh > 0, 7.0 * gh, 1.1 * gh) * ~ear)
     sk = np.where(faceisl, 1 - hair, sk)
 
     def img(v, fillv=0.0):
@@ -506,12 +538,13 @@ def build(bid):
         cc = np.maximum(c, 0.004)
         lr = lum(lin[is_(name)]) / max(lum(c), 0.004)
         cr = lin[is_(name)] / cc
-        keepc = 0.0 if cfg['kind'] == 'survivor' or name == 'hair' else 0.25
+        keepc = 0.0 if not inf or name == 'hair' else 0.25
         ratio = lr[:, None] * (1 - keepc) + np.clip(cr, 0, 3) * keepc
         # garments of several tones (white panels on black) are pulled together, so a tint can't blow them out
         sd = float(np.std(np.log(np.clip(lum(lin[s]) / max(lum(c), 0.004), 0.05, 20))))
         ratio = np.maximum(ratio, 1e-4) ** np.clip(1.15 - 0.55 * sd, 0.55, 1.0)
-        ratio = np.where(ratio > 1, 1 + (ratio - 1) * 0.75, ratio)
+        # painted highlights in hair turn into grey strands on black: the game adds its own shine
+        ratio = np.where(ratio > 1, 1 + (ratio - 1) * (0.22 if name == 'hair' else 0.75), ratio)
         t = tint[is_(name)][:, None]
         out[is_(name)] = lin[is_(name)] * (1 - t) + np.clip(ratio * 0.5, 0, 1) * t
     ss = skin > 0.6
@@ -540,7 +573,7 @@ def build(bid):
     rough = np.where(is_('shoes') & (skin < 0.5), 0.72 - 0.4 * s01, rough)
     rough = np.where(is_('hair') & (skin < 0.5), 0.78 - 0.22 * s01, rough)
     ctx.update(out=out, rough=rough, aot=aot)
-    third = paint.gore(ctx) if inf else aot
+    third = paint.gore(ctx)  # people have one too: they can be hurt, and they can turn
     out, rough = ctx['out'], ctx['rough']
 
     # ---- downsample, bleed, write
@@ -557,18 +590,37 @@ def build(bid):
     os.makedirs(o, exist_ok=True)
     A = 1024
     B = 1024 if cfg['kind'] == 'survivor' else 512
-    c8 = (lin2srgb(down(out, A)) * 255 + 0.5).astype(np.uint8)
-    has_alpha = bool((alpha < 0.5).any())
+    cimg = down(out, A)
+    if acc:
+        cimg[:accessory.TH, :accessory.TW] = accessory.tile(A)['color']
+    if cut:
+        cimg[haircut.slot(A)] = haircut.tile(A)['shade']
+    c8 = (lin2srgb(cimg) * 255 + 0.5).astype(np.uint8)
+    has_alpha = bool((alpha < 0.5).any()) or bool(cut)
     if has_alpha:
         a8 = (np.clip(down(alpha, A), 0, 1) * 255 + 0.5).astype(np.uint8)
+        if acc:
+            a8[:accessory.TH, :accessory.TW] = 255
+        if cut:
+            a8[haircut.slot(A)] = (haircut.tile(A)['alpha'] * 255 + 0.5).astype(np.uint8)
         Image.fromarray(np.concatenate([c8, a8], -1)).save(os.path.join(o, 'color.png'))
     else:
         Image.fromarray(c8).save(os.path.join(o, 'color.png'))
     n = down(nrm * 2 - 1, B)
     n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6
     r = down(rough, B)
-    Image.fromarray((np.clip(np.concatenate([n[..., :2] * 0.5 + 0.5, r], -1), 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(o, 'nrm.png'))
+    nr = np.concatenate([n[..., :2] * 0.5 + 0.5, r], -1)
     m = np.concatenate([down(tint, 512), down(skin, 512), down(third, 512)], -1)
+    if acc:
+        t = accessory.tile(B)
+        nr[:t['rough'].shape[0], :t['rough'].shape[1]] = np.concatenate([t['nrm'], t['rough']], -1)
+        t = accessory.tile(512)
+        m[:t['tint'].shape[0], :t['tint'].shape[1]] = np.concatenate([t['tint'], t['tint'] * 0, t['gore']], -1)
+    if cut:
+        t = haircut.tile(B)
+        nr[haircut.slot(B)] = np.concatenate([t['nrm'], t['rough']], -1)
+        m[haircut.slot(512)] = [1, 0, 0.1]
+    Image.fromarray((np.clip(nr, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(o, 'nrm.png'))
     Image.fromarray((np.clip(m, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(o, 'mask.png'))
     # ---- geometry
     remap = np.cumsum(used) - 1
@@ -581,6 +633,25 @@ def build(bid):
     if cfg.get('deform'):
         import deform
         geo = deform.apply(cfg['deform'], geo, dict(J=J, W=W[used], rng=rng, female=female))
+    if cfg.get('nape'):  # shoulder-length hair modelled into the skull goes, down to the neck
+        q = (regv[used] == REG['hair']) & ~card[used]
+        v = geo['pos']
+        c = np.array([0, 0, J['Neck'][2] * 0.5 + zm * 0.5 - 0.004])
+        a_ = np.degrees(np.arctan2(np.abs(v[:, 0]), v[:, 2] - c[2]))
+        yy = v[:, 1] - J['LEye'][1]
+        rad = np.hypot(v[:, 0], v[:, 2] - c[2])
+        top = q & (np.abs(yy - 0.035) < 0.012) & (a_ > 100)
+        r1 = np.median(rad[top])
+        lim = np.interp(yy, [-0.13, -0.075, -0.045, -0.01, 0.035], [0.070, 0.070, 0.074, 0.086, r1 * 1.02])
+        w_ = smooth(98, 118, a_) * q * (yy < 0.035) * (yy > -0.16)
+        k_ = 1 - w_ * np.clip(1 - lim / np.maximum(rad, 1e-6), 0, 1)
+        v[:, 0] *= k_
+        v[:, 2] = c[2] + (v[:, 2] - c[2]) * k_
+    if cut:
+        hm = np.array(['head' in m for m in mats])[tmat] & (regv[tris] == REG['hair']).all(1)
+        geo = haircut.add(geo, J, zm, cut, HAIR_AZ, hairline, remap[tris[hm]], J['LEye'][1])
+    if acc:
+        geo = accessory.add(geo, bind, PARTS, acc, np.r_[card[used], np.zeros(len(geo['pos']) - used.sum(), bool)])
     np.savez_compressed(os.path.join(o, 'geo.npz'), **geo)
     hexs = {k_: '#%02x%02x%02x' % tuple((lin2srgb(v) * 255 + 0.5).astype(int)) for k_, v in avg.items()}
     meta = dict(id=bid, kind=cfg['kind'], female=bool(female), height=float(geo['pos'][:, 1].max()), alpha=has_alpha, avg=hexs, tris=len(geo['tris']))

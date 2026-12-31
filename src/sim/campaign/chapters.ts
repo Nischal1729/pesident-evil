@@ -434,12 +434,16 @@ function* onAir(c: Ctx): Gen {
   const sat = seatExam(w, S.exam, S.examFace);
   w.director.clearHordes();
   w.director.relax(60);
+  // whoever was still after the squad outside loses the scent: the hall is quiet
+  for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && !w.players.some((p) => p.pos.distanceTo(z.pos) < 14)) w.loseInterest(z);
   c.mood('tension');
   c.say('air_exam');
-  c.update(o, { title: 'On Air: cross the exam hall', detail: 'Walk. No running, no shooting', count: undefined, markers: [S.avDesk.pos] });
+  c.update(o, { title: 'On Air: cross the exam hall', detail: 'No running, no shooting. When a head comes up, slow down (aim to walk)', count: undefined, markers: [S.avDesk.pos] });
   c.thing({ id: 'av_desk', prop: 'av_desk', ...S.avDesk, state: 'off', label: '' });
   let woke = false;
+  w.hush = true;
   yield () => { if (sat.some((z) => z.alive && !z.dormant)) woke = true; return woke || !!c.near(S.avDesk.pos, 4.5, 1.6); };
+  w.hush = false;
   if (woke) { c.shout('air_look'); c.mood('horde'); wakeAll(w, sat); }
   else { c.say('air_quiet'); for (const p of w.players) w.addPoints(p, 750, 'Exam hall crossed'); }
   c.update(o, { title: 'On Air: start the broadcast', detail: 'The desk on the auditorium stage' });
@@ -743,7 +747,7 @@ function* attendance(c: Ctx): Gen {
     c.say('c5_in');
   } else c.say('c5_go');
   bus.hold = false;
-  c.update(o2, { title: 'Escort the bus out of the main gate' });
+  c.update(o2, { title: 'Escort the bus out of the main gate', progress: bus.s / bus.length, markers: [[bus.x, bus.y + 1, bus.z]] });
   if (!c.flags.divya) lostNumber(c, gx + g.inward[0] * -7, gz + g.inward[1] * -7);
   c.say('c5_gate');
   yield () => {
@@ -766,6 +770,7 @@ function* attendance(c: Ctx): Gen {
 /** Six people on the campus road with everything behind them. */
 function* runners(c: Ctx, o: Objective, bus: World['bus']): Gen {
   const w = c.w, start = c.pickOne(S.hostelRoad), kids: Survivor[] = [];
+  const since = new Map<Survivor, number>();
   let t = 0, last = w.time, k = 0, hordeT = 0;
   const LEN = 62;
   yield () => {
@@ -776,11 +781,12 @@ function* runners(c: Ctx, o: Objective, bus: World['bus']): Gen {
     if (hordeT <= 0 && c.hunters() < w.opts.maxZombies * 0.7) { hordeT = 9; w.director.horde(Math.round(11 * n(c)), new THREE.Vector3(bus.x, bus.y, bus.z), { types: { walker: 6, runner: 5, spitter: 0.7, riot: 0.6, brute: 0.25 }, every: 0.35 }); }
     if (k < 6 && t > 4 + k * 8.5) {
       const s = w.addCivil('Student', k % 2 ? 'female' : 'male', { body: k % 2 ? 'female' : 'male', skin: '#a36a45', hair: '#161210', shirt: ['#3d6ea8', '#a33b32', '#2f6b52', '#d9b04a', '#5a4b7c', '#e8e4da'][k], pants: '#2b3a55', shoes: '#f2f2f2', seed: 110 + k }, [start[0] + (k % 3), terrainY(start[0], start[2]), start[2]], 0);
-      w.walkCivil(s, [[bus.x - Math.sin(bus.yaw) * -5 + 1.6, bus.y, bus.z - Math.cos(bus.yaw) * -5 + 1.6]], 4.4);
+      w.walkCivil(s, [[bus.x + Math.sin(bus.yaw) * 5.6 + Math.cos(bus.yaw) * 1.9, bus.y, bus.z + Math.cos(bus.yaw) * 5.6 - Math.sin(bus.yaw) * 1.9]], 4.4, true);
+      since.set(s, w.time);
       kids.push(s);
       k++;
     }
-    for (let i = kids.length - 1; i >= 0; i--) if (!kids[i].route.length) { gone(c, kids[i]); kids.splice(i, 1); }
+    for (let i = kids.length - 1; i >= 0; i--) if (!kids[i].route.length || w.time - since.get(kids[i])! > 45) { gone(c, kids[i]); kids.splice(i, 1); }
     c.update(o, { progress: Math.min(1, t / LEN), count: [k - kids.length, 6] });
     return t >= LEN && !kids.length && k >= 6;
   };

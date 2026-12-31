@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, WALLS,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, GLOBE_POS, INTERIOR_ZONES, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, PLAZA_TERRACE, QUAD, ROADS, WALLS,
   type BuildingDef, type FacadeStyle, type V2,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
@@ -36,9 +36,9 @@ interface OsmData {
 }
 
 const GX = MAIN_GATE_X;
-/** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−144.6). */
+/** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−145.7). */
 export const CAMPUS_GROUND: V2[] = [
-  [GX, -144.6], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205],
+  [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205],
   // east side: around the HPC lab / food point, then along the 2-wheeler parking's back wall (layout.ts PARKING.backX) to the gate building
   [-72, 142], [80, 142], [80, 86], [127.8, 62], [154, 12], [154, -30.3], [137.72, -30.3], [137.72, -110.8], [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
 ];
@@ -229,10 +229,10 @@ export class CampusBuilder {
       strips.push(strip);
       this.roadPolys.push(strip);
     }
-    // gate aprons (inside flare + outside link to the ORR service road)
+    // gate apron outside: from the opening between the gate house and the guard room, along the mural walkway's kerb,
+    // out to the ORR service road (the curved planter and the low gate building stand on its north part, gate.ts)
     const aprons: V2[][] = [
-      [[GX, -141.4], [GX, -122.4], [GX - 8, -123.6], [GX - 16, -124.8], [GX - 18, -125.4], [GX - 18, -137.2], [GX - 10, -139.6]],
-      [[GX, -141.4], [GX, -122.4], [184, -122.2], [196, -126.2], [206, -131.2], [192, -138.8], [183, -142.8], [172, -146.9], [GX, -146]],
+      [[GX, -133.6], [GX, -123.95], [170, -123.95], [186, -124.4], [200, -125.4], [206, -131.2], [192, -138.8], [184, -142.4], [178.2, -139], [170, -133.6]],
     ];
     for (const ap of aprons) { asphalt.get('road', ap[0][0], ap[0][1]).flatPoly(ap, 0.061, undefined, 6); strips.push(ap); this.roadPolys.push(ap); }
     // kerbs: alternating black & white 0.5 m blocks (textured strip), broken where another road crosses
@@ -381,13 +381,17 @@ export class CampusBuilder {
         return;
       }
       // shells: walls only, minus the listed (internal) edges, matched by their midpoints whatever the winding
-      const skipMids = (b.shell?.skip ?? []).map((i) => { const a = b.poly[i], q = b.poly[(i + 1) % b.poly.length]; return [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2]; });
-      const skipEdge = skipMids.length ? (a: V2, q: V2) => skipMids.some(([mx, mz]) => Math.hypot((a[0] + q[0]) / 2 - mx, (a[1] + q[1]) / 2 - mz) < 0.02) : undefined;
+      const edgeSet = (ids?: number[]) => {
+        const mids = (ids ?? []).map((i) => { const a = b.poly[i], q = b.poly[(i + 1) % b.poly.length]; return [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2]; });
+        return mids.length ? (a: V2, q: V2) => mids.some(([mx, mz]) => Math.hypot((a[0] + q[0]) / 2 - mx, (a[1] + q[1]) / 2 - mz) < 0.02) : undefined;
+      };
+      const skipEdge = edgeSet(b.shell?.skip), plainEdge = edgeSet(b.plain);
       extrudeBuilding(b.poly, { base, height, floorH, floors: b.floors, seed, parapet, bottom: base > 0 && !b.shell, roof: !b.shell, skipEdge }, facades.get(b.style, c[0], c[1]), roofs.get('roof', c[0], c[1]), soffits.get(b.soffit ?? 'grey', c[0], c[1]));
       if (b.shell) return; // the hand-built interior adds the roof, ledges and collision
       const ledge = this.kit.buf('stone', c[0], c[1]);
       // no ledges / bands on faces that front a neighbouring building or an enterable interior (they would poke through)
       const exposed = (a: V2, q: V2, nx: number, nz: number) => {
+        if (plainEdge?.(a, q)) return false;
         const mx = (a[0] + q[0]) / 2 + nx * 0.3, mz = (a[1] + q[1]) / 2 + nz * 0.3;
         if (INTERIOR_ZONES.some((z) => pointInPoly(mx, mz, z))) return false;
         return !BUILDINGS.some((o) => o !== b && (o.base ?? 0) < top && (o.top ?? (o.floorH ?? 3.7) * o.floors) > base && pointInPoly(mx, mz, o.poly));
@@ -583,11 +587,14 @@ export class CampusBuilder {
     const pole = col('#3a3e43');
     const pools: THREE.Vector3[] = [];
     const place = (x: number, z: number, dirX: number, dirZ: number) => {
-      if (this.collision.blocked(x, z, 0.45)) return;
+      if (this.collision.blocked(x, z, 0.45) || BUS_ROUTE.some((q, i) => i > 0 && distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) < 2.6)) return;
       const b = this.kit.buf('metal', x, z);
       b.box(x, 3.2, z, 0.16, 6.4, 0.16, Math.atan2(-dirZ, dirX), pole);
       const hx = x + dirX * 1.0, hz = z + dirZ * 1.0;
-      b.box((x + hx) / 2, 6.35, (z + hz) / 2, 1.1, 0.1, 0.1, Math.atan2(-dirZ, dirX), pole);
+      b.box((x + hx) / 2, 6.35, (z + hz) / 2, 1.1, 0.1, 0.14, Math.atan2(-dirZ, dirX), pole);
+      // second, shorter arm on the other side, lower down and tilted up (2026 videos: all lamps from the gate to F-Block)
+      b.beam([x, 4.55, z], [x - dirX * 1.15, 4.92, z - dirZ * 1.15], 0.09, 0.14, pole);
+      b.beam([x - dirX * 0.62, 4.735, z - dirZ * 0.62], [x - dirX * 1.25, 4.94, z - dirZ * 1.25], 0.07, 0.26, pole);
       b.box(hx, 6.28, hz, 0.7, 0.12, 0.3, Math.atan2(-dirZ, dirX), pole);
       this.kit.box('emissive', hx, 6.21, hz, 0.6, 0.02, 0.24, Math.atan2(-dirZ, dirX), col('#ffffff'));
       this.collision.addCircle(x, z, 0.12, 6.4, 'metal', 'lamp');
@@ -710,7 +717,8 @@ export class CampusBuilder {
     for (const s of samplePolyline([[104, -176.5], [150, -154], [GX - 4, -149.6]], 9, 0, 4)) tryTree(r() < 0.75 ? 'copperpod' : 'rain', s.p[0] + (r() - 0.5), s.p[1] + (r() - 0.5), 0.85 + r() * 0.3);
     // big dense ficus at the gate (south side, over the shelter) and a rain tree by the north pillar
     this.addTree('ficus', 152, -113.5, 0.8);
-    this.addTree('rain', GX - 5.5, -150.3, 0.9);
+    this.addTree('rain', GX - 6.6, -142.6, 0.85); // over the guard room (2026 videos, seen through the portal)
+    this.addTree('rain', GX - 8.5, -151.6, 0.8);
     // frangipani garden + east plaza planters
     cluster(87, -153, 7, 9, () => 'frangipani', 0.8, 1.15, 3.2, 81);
     for (const [x, z] of [[99, -147.8], [110.8, -147.8], [108.2, -141.5]] as V2[]) this.addTree('frangipani', x, z, 1.0, false);

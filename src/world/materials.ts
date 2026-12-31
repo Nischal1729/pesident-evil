@@ -31,7 +31,7 @@ export function syncPower(): void {
   const p = worldUniforms.uPower.value;
   if (p === lastPower) return;
   lastPower = p;
-  for (const { m, c } of powered) m.color.copy(c).multiplyScalar(0.02 + 0.98 * p);
+  for (const { m, c } of powered) m.color.copy(c).multiplyScalar(0.004 + 0.996 * p);
 }
 
 export interface PBRSet { map: THREE.Texture | null; normalMap: THREE.Texture | null; arm: THREE.Texture | null }

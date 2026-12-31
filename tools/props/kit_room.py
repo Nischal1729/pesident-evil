@@ -3,6 +3,7 @@ import math, random
 from mathutils import Vector, Matrix
 import lib
 from kit import *
+from kit import _label_obj
 from kit_dress import n3, fabric, pole, paper_sheet
 
 ITEMS = {}
@@ -174,7 +175,7 @@ def boards(it):        # planks nailed over a 1.2 m door
 
 
 @item(1.0)
-def whiteboard(it):    # on a wheeled stand; the plan of the campus
+def whiteboard(it, key='whiteboard'):    # on a wheeled stand; the plan of the campus
     s = steel()
     d = dark()
     P = [box((1.86, 0.03, 1.26), (0, 0, 1.33), s, 0.006), box((1.4, 0.07, 0.02), (0, -0.05, 0.69), s, 0.004)]
@@ -188,7 +189,7 @@ def whiteboard(it):    # on a wheeled stand; the plan of the campus
     for k, c in enumerate(('#1a4fa0', '#b3261e', '#17803c')):
         P.append(tube([(-0.4 + k * 0.16, -0.055, 0.708), (-0.28 + k * 0.16, -0.05, 0.708)], 0.008, M(f'mk_{k}', c, 0.4), 6))
     it.add(*P)
-    it.add(label('whiteboard', 1.78, 1.18, (0, -0.0165, 1.33)))
+    it.add(label(key, 1.78, 1.18, (0, -0.0165, 1.33)))
 
 
 # ------------------------------------------------------------------------------------------------ safe room
@@ -307,6 +308,46 @@ def stringlights(it):  # 6 m of warm bulbs, ends at x = ±3, origin at the ends'
         it.add(cyl(0.011, 0.03, (x, 0, sag(x) - 0.017), c, segs=6))
         P.append(lathe([(0.0, -0.058), (0.012, -0.052), (0.018, -0.036), (0.012, -0.012), (0.008, 0.0)], 7, None, (x, 0, sag(x) - 0.03), cap=False))
     it.lamp('bulbs', *P)
+
+
+@item(1.0)
+def examboard(it):     # the same stand in the exam hall
+    whiteboard(it, 'exam_board')
+
+
+@item(1.2)
+def booklets(it):      # two stacks of answer booklets, string round one of them
+    R = random.Random(8)
+    pg = M('bk_paper', '#e6e0cf', 0.9, var=0.04, dirt=0.25, stripes=(2, 0.0045, 0.35, '#c3bba6'))
+    for x, n, h in ((-0.13, 5, 0.021), (0.13, 3, 0.021)):
+        for k in range(n):
+            a, dx, dy = R.uniform(-0.05, 0.05), R.uniform(-0.006, 0.006), R.uniform(-0.006, 0.006)
+            it.add(box((0.21, 0.297, h - 0.001), (x + dx, dy, (k + 0.5) * h), pg, 0, (0, 0, a)))
+        it.add(label('sheet_a' if n > 3 else 'sheet_c', 0.205, 0.29, (x + dx, dy, n * h + 0.001), (-pi / 2, 0, a)))
+    it.add(tube([(-0.24, 0.0, 0.0), (-0.24, 0.0, 0.106), (-0.02, 0.0, 0.106), (-0.02, 0.0, 0.0)], 0.0018, M('bk_string', '#b89a5e', 0.95), 4))
+
+
+@item(1.3)
+def jug(it):           # bell-shaped steel water jug with its tumbler upside down on top
+    s = steel()
+    it.add(lathe([(0.0, 0.0), (0.088, 0.0), (0.094, 0.010), (0.092, 0.03), (0.082, 0.09), (0.064, 0.15), (0.040, 0.185), (0.033, 0.21), (0.036, 0.235), (0.042, 0.245), (0.0, 0.245)], 20, s, cap=False))
+    it.add(lathe([(0.044, 0.225), (0.045, 0.226), (0.034, 0.318), (0.0, 0.32)], 16, s, cap=False))
+    it.add(lathe([(0.0, 0.0), (0.024, 0.0), (0.032, 0.08), (0.030, 0.08), (0.022, 0.005)], 12, s, (0.14, -0.05, 0), cap=False))
+
+
+@item(1.0)
+def wallclock(it):     # hall clock, 0.6 m, hangs on a wall (origin at its centre on the wall)
+    k = dark()
+    it.add(lathe([(0.0, 0.0), (0.30, 0.0), (0.305, 0.02), (0.30, 0.055), (0.285, 0.06), (0.28, 0.045), (0.0, 0.045)], 28, k, axis='Y', cap=False, rot=(0, 0, pi)))
+    import bmesh
+    vs, fs, x0, y0 = [(0, -0.047, 0)], [], *LABELS['clock'][:2]
+    n = 28
+    for i in range(n):
+        a = i / n * 2 * pi
+        vs.append((0.282 * math.cos(a), -0.047, 0.282 * math.sin(a)))
+        fs.append((0, i + 1, (i + 1) % n + 1))
+    uv = lambda p: ((x0 + 100 + p[0] / 0.282 * 95) / 2048, 1 - (y0 + 100 - p[2] / 0.282 * 95) / 2048)
+    it.add(_label_obj(vs, fs, [uv(v) for v in vs], (0, 0, 0), (0, 0, 0)))
 
 
 @item(1.0)

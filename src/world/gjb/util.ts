@@ -1,4 +1,4 @@
-import { mainsPowered } from '../materials';
+import { mainsPowered, worldUniforms } from '../materials';
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import type { DetailKey, WorldKit } from '../kit';
@@ -45,11 +45,12 @@ export function interiorLightMaterial(): THREE.MeshBasicMaterial {
 }
 /**
  * White panel false ceilings in lit rooms. A down-facing surface only gets the brownish ground bounce of the sky light,
- * so the ceilings read tan; a small emissive term stands in for the light the tube lights throw up onto them.
+ * so the ceilings read tan; the light grid adds the light the tube lights throw up onto them.
  */
 let ceilMat: THREE.MeshStandardMaterial | null = null;
+let ceilHooked = false;
 export function ceilingPanelMaterial(): THREE.MeshStandardMaterial {
-  return (ceilMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, emissive: new THREE.Color(0.36, 0.36, 0.35) }));
+  return (ceilMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, emissive: new THREE.Color(0, 0, 0) })); // lit by the light grid
 }
 /** See-through glazing for real openings (the kit's 'glass' key is opaque, facade-style). */
 let clearGlass: THREE.MeshStandardMaterial | null = null;
@@ -127,6 +128,11 @@ export class GroupKit {
     };
     for (const [k, g] of this.bufs) add(g, this.kit.material(k), `gk:${k}`, true);
     for (const [k, g] of this.floors) add(g, floorMaterial(this.kit.material(k)), `gk:floor:${k}`, true);
+    if (this.ceil.vertexCount && !ceilHooked) { // the panels only glow as much as the tubes under them
+      ceilHooked = true;
+      const m = ceilingPanelMaterial();
+      this.kit.updatables.push(() => { m.emissiveIntensity = worldUniforms.uPower.value * (0.42 - 0.16 * worldUniforms.uNight.value); });
+    }
     add(this.ceil, ceilingPanelMaterial(), 'gk:ceil', true);
     add(this.lights, interiorLightMaterial(), 'gk:lights', false);
     const glass = this.glass.vertexCount ? this.glass : null;

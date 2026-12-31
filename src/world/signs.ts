@@ -32,9 +32,9 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 }
 
 export interface SignUVs {
-  gateBeamEast: UV; gateBeamWest: UV; gatePillarText: UV; gateBanner: UV;
+  gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; gateBanner: UV;
   pesBridge: UV; bblockCrest: UV; mrdCanopy: UV; pesSociety: UV; porteBanner: UV;
-  quadBanner: UV[]; lawSign: UV; fBlockRoof: UV; muralOuter: UV; muralInner: UV; guardBooth: UV;
+  quadBanner: UV[]; lawSign: UV; fBlockRoof: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; foodPoint: UV; oatMural: UV;
@@ -46,27 +46,25 @@ export interface SignUVs {
 export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: string; sub?: string; color: string }[]): SignUVs {
   const A = atlas;
 
-  // --- gate beam, east (outside) face: logo + Kannada at the south (left) end, "PESU" at the north end ---
-  const beamW = 1280, beamH = 128;
-  const gateBeamEast = A.add(beamW, beamH, (g, w, h) => {
-    g.fillStyle = '#f5f4f0'; g.fillRect(0, 0, w, h);
-    drawPesLogo(g, 110, h / 2, 36);
-    g.fillStyle = '#5a1522'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    fitText(g, 'ಪಿಇಎಸ್ ವಿಶ್ವವಿದ್ಯಾಲಯ', 520, 60, '700', KN);
-    g.fillText('ಪಿಇಎಸ್ ವಿಶ್ವವಿದ್ಯಾಲಯ', 160, h / 2 + 2);
-    drawPesLogo(g, w - 150, h / 2, 16);
-    g.fillStyle = '#1f2b45'; g.font = `800 34px ${SANS}`; g.fillText('PESU', w - 128, h / 2 + 2);
+  // --- main gate: separate raised letters on the white portal (no background: the portal's own render shows) ---
+  const gateLogo = A.add(128, 128, (g, w, h) => { drawPesLogo(g, w / 2, h / 2, 60, '#f3efe9'); g.strokeStyle = '#b6402f'; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, h / 2, 56, 0, Math.PI * 2); g.stroke(); });
+  const gateKannada = A.add(768, 96, (g, w, h) => {
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    const a = 'ಪಿಇಎಸ್', b = 'ವಿಶ್ವವಿದ್ಯಾಲಯ';
+    const z = fitText(g, `${a} ${b}`, w - 8, 78, '700', KN);
+    g.font = `700 ${z}px ${KN}`; g.fillStyle = '#4a3f7a'; g.fillText(a, 4, h / 2);
+    g.fillStyle = '#a5283a'; g.fillText(b, 4 + g.measureText(`${a} `).width, h / 2);
   });
-  const gateBeamWest = A.add(beamW, beamH, (g, w, h) => {
-    g.fillStyle = '#f5f4f0'; g.fillRect(0, 0, w, h);
-    drawPesLogo(g, w - 240, h / 2, 20);
-    g.fillStyle = '#8c1d2c'; g.font = `800 40px ${SANS}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('PESU', w - 212, h / 2 + 2);
-  });
-  // vertical maroon "PES UNIVERSITY" (drawn horizontally; rotated on the quad)
+  const gatePesu = A.add(256, 64, (g, w, h) => { drawPesLogo(g, 34, h / 2, 26, '#b6402f'); g.fillStyle = '#39406f'; g.font = `800 50px ${SANS}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('PES', 72, h / 2 + 2); g.fillStyle = '#b23a34'; g.fillText('U', 72 + g.measureText('PES').width, h / 2 + 2); });
+  const gateEntry = A.add(384, 80, (g, w, h) => { g.fillStyle = '#232c52'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9cfe0'; g.lineWidth = 2; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#f2f2f2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 25px ${SANS}`; g.fillText('PEDESTRIAN ENTRY', w / 2, 28); g.font = `600 18px ${SANS}`; g.fillText('No ID card, no entry', w / 2, 56); });
+  const gateExit = A.add(128, 48, (g, w, h) => { g.fillStyle = '#1f3f86'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 30px ${SANS}`; g.fillText('EXIT', w / 2, h / 2 + 1); });
+  // "PES UNIVERSITY" down the pillar's edge strip (drawn horizontally; the quad is rotated to read upward)
   const gatePillarText = A.add(1024, 128, (g, w, h) => {
-    g.fillStyle = '#8c1d2c'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    fitText(g, 'PES UNIVERSITY', w * 0.96, 104, '800', SANS);
-    g.fillText('PES UNIVERSITY', w / 2, h / 2 + 4);
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    const z = fitText(g, 'PES UNIVERSITY', w * 0.97, 118, '800', SANS);
+    g.font = `800 ${z}px ${SANS}`; const x = (w - g.measureText('PES UNIVERSITY').width) / 2;
+    g.fillStyle = '#39406f'; g.fillText('PES', x, h / 2 + 4);
+    g.fillStyle = '#9c2434'; g.fillText('UNIVERSITY', x + g.measureText('PES ').width, h / 2 + 4);
   });
   const gateBanner = A.add(256, 320, (g, w, h) => {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
@@ -151,87 +149,6 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.fillStyle = '#fff'; g.font = `700 20px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SECURITY', w / 2, h / 2);
   });
 
-  // --- outer mural (gate, outside): warm "Community Development" relief mural ---
-  const muralOuter = A.add(1024, 512, (g, W, H) => {
-    const r = rng(2024);
-    const grd = g.createLinearGradient(0, 0, W, H);
-    grd.addColorStop(0, '#e2b24a'); grd.addColorStop(0.4, '#f0c867'); grd.addColorStop(0.7, '#5e9f6a'); grd.addColorStop(1, '#2e8c8c');
-    g.fillStyle = grd; g.fillRect(0, 0, W, H);
-    // sweeping bands
-    for (let i = 0; i < 6; i++) {
-      g.fillStyle = ['rgba(200,69,46,0.35)', 'rgba(94,143,58,0.45)', 'rgba(46,140,140,0.4)', 'rgba(226,178,74,0.5)'][i % 4];
-      g.beginPath(); g.moveTo(0, H * (0.2 + i * 0.13));
-      g.bezierCurveTo(W * 0.3, H * (0.05 + i * 0.12), W * 0.6, H * (0.45 + i * 0.08), W, H * (0.25 + i * 0.1));
-      g.lineTo(W, H * (0.32 + i * 0.1)); g.bezierCurveTo(W * 0.6, H * (0.52 + i * 0.08), W * 0.3, H * (0.12 + i * 0.12), 0, H * (0.27 + i * 0.13));
-      g.fill();
-    }
-    // tree
-    g.strokeStyle = '#6a3f22'; g.lineCap = 'round';
-    const branch = (x: number, y: number, ang: number, len: number, w: number, d: number) => {
-      if (d <= 0 || len < 6) return;
-      const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-      g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
-      branch(x2, y2, ang - (0.2 + r() * 0.4), len * (0.62 + r() * 0.16), w * 0.68, d - 1);
-      branch(x2, y2, ang + (0.2 + r() * 0.4), len * (0.62 + r() * 0.16), w * 0.68, d - 1);
-    };
-    branch(W * 0.38, H * 0.98, -Math.PI / 2, 120, 30, 8);
-    for (let i = 0; i < 700; i++) {
-      const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * 230;
-      g.fillStyle = ['#2f7d3c', '#46a34d', '#7cc36b', '#1f5e32', '#b8d65a'][i % 5];
-      g.beginPath(); g.ellipse(W * 0.38 + Math.cos(a) * rr * 1.3, H * 0.36 + Math.sin(a) * rr * 0.5, 5 + r() * 9, 2 + r() * 4, a, 0, Math.PI * 2); g.fill();
-    }
-    // birds
-    for (let i = 0; i < 36; i++) {
-      const x = W * (0.05 + r() * 0.9), y = H * (0.05 + r() * 0.55), s = 8 + r() * 14;
-      g.fillStyle = ['#1d4fa8', '#2b7bd6', '#123a7a'][i % 3];
-      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - s, y - s * 0.8, x - s * 1.6, y - s * 0.1); g.quadraticCurveTo(x - s * 0.6, y + s * 0.1, x, y); g.fill();
-      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + s, y - s * 0.8, x + s * 1.6, y - s * 0.1); g.quadraticCurveTo(x + s * 0.6, y + s * 0.1, x, y); g.fill();
-    }
-    // people silhouettes
-    g.fillStyle = '#b8472e';
-    for (let i = 0; i < 6; i++) { const x = W * 0.62 + i * 52, y = H * 0.8; g.beginPath(); g.arc(x, y - 52, 10, 0, Math.PI * 2); g.fill(); g.fillRect(x - 6, y - 42, 12, 38); }
-    g.font = `700 40px ${SANS}`; g.fillStyle = '#fff8e8'; g.textAlign = 'left';
-    g.fillText('Community', W * 0.6, H * 0.62); g.fillText('Development', W * 0.6, H * 0.7);
-  });
-
-  // --- inner mural (campus side): blue pixel tiles, compass rose + globe, motto, graduates in gowns ---
-  const muralInner = A.add(512, 512, (g, W, H) => {
-    const r = rng(1946);
-    g.fillStyle = '#6aa6d6'; g.fillRect(0, 0, W, H);
-    const t = 16;
-    for (let y = 0; y < H; y += t) for (let x = 0; x < W; x += t) {
-      const v = r();
-      g.fillStyle = v < 0.35 ? '#4a90c8' : v < 0.7 ? '#7fb5de' : v < 0.9 ? '#9cc7e8' : '#dcecf7';
-      g.fillRect(x, y, t - 1, t - 1);
-    }
-    // compass rose + globe
-    const cx = W * 0.55, cy = H * 0.26, R = 84;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 - Math.PI / 2, len = i % 2 ? R * 0.7 : R * 1.25;
-      g.fillStyle = i % 2 ? '#1f2b45' : '#c8342e';
-      g.beginPath(); g.moveTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
-      g.lineTo(cx + Math.cos(a + 0.5) * R * 0.3, cy + Math.sin(a + 0.5) * R * 0.3);
-      g.lineTo(cx + Math.cos(a - 0.5) * R * 0.3, cy + Math.sin(a - 0.5) * R * 0.3); g.fill();
-    }
-    g.beginPath(); g.arc(cx, cy, R * 0.55, 0, Math.PI * 2); g.fillStyle = '#f4efe0'; g.fill();
-    g.beginPath(); g.arc(cx, cy, R * 0.47, 0, Math.PI * 2); g.fillStyle = '#3c78b8'; g.fill();
-    g.fillStyle = '#5a9a4a';
-    for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(cx - 20 + r() * 40, cy - 20 + r() * 40, 6 + r() * 12, 4 + r() * 8, r() * 3, 0, Math.PI * 2); g.fill(); }
-    // motto
-    g.fillStyle = '#5e4a36'; g.font = `600 17px Georgia, serif`; g.textAlign = 'left';
-    g.fillText('Perseverance through Faith', 14, H * 0.2);
-    g.fillText('Excellence through Dedication', 14, H * 0.25);
-    g.fillText('Service through Humility', 14, H * 0.3);
-    // graduates in caps and gowns (greyscale)
-    for (let i = 0; i < 9; i++) {
-      const x = 24 + i * 54 + r() * 10, base = H - 6, hgt = 170 + r() * 30;
-      const grey = 70 + Math.floor(r() * 90);
-      g.fillStyle = `rgb(${grey},${grey},${grey + 6})`;
-      g.beginPath(); g.moveTo(x - 20, base); g.lineTo(x - 15, base - hgt * 0.72); g.lineTo(x + 15, base - hgt * 0.72); g.lineTo(x + 20, base); g.fill();
-      g.beginPath(); g.arc(x, base - hgt * 0.8, 12, 0, Math.PI * 2); g.fillStyle = `rgb(${grey + 60},${grey + 55},${grey + 50})`; g.fill();
-      g.fillStyle = '#1c1c1e'; g.fillRect(x - 15, base - hgt * 0.8 - 16, 30, 5); g.fillRect(x - 6, base - hgt * 0.8 - 14, 12, 6);
-    }
-  });
 
   // BE block: white "be" + "BLOCK" logo on the entrance spider-glass (transparent background)
   const beLogo = A.add(256, 176, (g, w) => {
@@ -275,5 +192,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   }
   const west = drawWestSigns(A);
   A.pack();
-  return { gateBeamEast, gateBeamWest, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, fBlockRoof, muralOuter, muralInner, guardBooth, building, beLogo, foodPoint, oatMural, west };
+  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesBridge, bblockCrest, mrdCanopy, pesSociety, porteBanner, quadBanner, lawSign, fBlockRoof, guardBooth, building, beLogo, foodPoint, oatMural, west };
 }

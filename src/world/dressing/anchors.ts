@@ -20,7 +20,7 @@ const IN = -2.114, OUT = 1.027, SP = 2.598, SM = -0.543;
 export const DRESSING_ANCHORS = {
   // --- chapter 2
   fuel: [
-    A('fuel_bay', 98.9, 0, -107.2, -H, undefined, 'bus bay, by the kerb'), A('fuel_deck', 131.9, 3.2, -74.6, -H, undefined, 'parking ground deck'), A('fuel_thindies', 131.6, 0, -6.2, -H, undefined, 'food point, behind the sacks'),
+    A('fuel_bay', 93.2, 0, -108.6, H, undefined, 'bus bay, by the kerb'), A('fuel_deck', 131.9, 3.2, -74.6, -H, undefined, 'parking ground deck'), A('fuel_thindies', 131.6, 0, -6.2, -H, undefined, 'food point, behind the sacks'),
     A('fuel_entry', 124.2, 3.2, -115.8, PI, undefined, 'entry road, behind the fest stalls'), A('fuel_lawn', 111.6, 0, -62.4, H, undefined, 'east lawn'), A('fuel_mrd', 71.6, 0, -129.8, 0, undefined, 'MRD drive'),
   ],
   generator: A('generator', 130.95, 0, -50.15, PI, undefined, 'parking -1, caged bay; the hold is fought between z -50 and -62'),
@@ -39,9 +39,9 @@ export const DRESSING_ANCHORS = {
   storeDoor: A('store_door', -15.3, 0, 46.3, H - 0.05, undefined, "Basavaraj's store room: door_metal here, 2.2 m wide, against the food court wall"),
   basavaraj: A('basavaraj', -13.9, 0, 46.3, H, undefined, 'where he steps out'),
   batteries: [A('battery_yard', 126.4, 0, 16.6, H, undefined, 'next to the burnt car'), A('battery_store', 143.2, 0, 14.0, PI, undefined, 'caged scrap corner behind the HPC block'), A('battery_fblock', 122.75, 0, 33.6, H, undefined, 'against F-Block')],
-  // --- the bus (see heroBus.ts); fitting points: engine flap, battery tray side, rear wheel
-  bus: A('bus', 94.4, 0, -112.4, PI + 0.18),
-  busPoints: [A('bus_engine', 93.05, 0.13, -119.0, 0.18, 1.0, 'engine flap'), A('bus_battery', 95.9, 0, -112.9, -H + 0.18, 0.5, 'battery box, driver side'), A('bus_door', 91.75, 0, -115.3, H + 0.18, 0.5, 'front wheel, door side')],
+  // --- the bus (see heroBus.ts; stands at the start of sim/bus.ts BUS_ROUTE); fitting points: engine flap, battery box, front wheel
+  bus: A('bus', 98, 0, -98.5, PI),
+  busPoints: [A('bus_engine', 98, 0, -104.5, 0, 1.0, 'engine flap (front)'), A('bus_battery', 99.85, 0, -98.6, -H, 0.5, 'battery box, driver side'), A('bus_wheel', 96.15, 0, -101.8, H, 0.5, 'front wheel, door side')],
   // --- people
   rescues: [
     A('rescue_leela', 137.4, 3.2, -138.6, 0, undefined, 'triage tent'), A('rescue_shanthamma', 131.0, 0, -4.2, -2.4, undefined, 'food point kitchen side'),
@@ -49,24 +49,24 @@ export const DRESSING_ANCHORS = {
   ],
   // --- 14 notes
   notes: [
-    A('note_01', 156.6, 3.2, -139.4, 0.3, undefined, 'gate cabin'), A('note_02', 136.2, 3.2, -139.2, 0.4, undefined, 'triage tent'), A('note_03', 134.4, 3.2, -118.4, PI, undefined, 'the Chhatri stall'), A('note_04', 70.8, 0, -81.2, PI, undefined, 'lobby reception'),
-    A('note_05', 42.7, 0, -88.4, 0.6, undefined, 'computer lab G-01'), A('note_06', 29.4, 6, -49.2, PI, undefined, "the invigilator's table"), A('note_07', 31.0, 6, -95.4, PI, undefined, 'the wall of the missing'), A('note_08', 69.0, 10.3, -78.9, 0, undefined, 'safe room whiteboard'),
+    A('note_01', 156.6, 3.2, -139.4, 0.3, undefined, 'by the guard room'), A('note_02', 136.2, 3.2, -139.2, 0.4, undefined, 'triage tent'), A('note_03', 134.4, 3.2, -118.4, PI, undefined, 'the Chhatri stall'), A('note_04', 70.8, 0, -81.2, PI, undefined, 'lobby reception'),
+    A('note_05', 42.7, 0, -88.4, 0.6, undefined, 'computer lab G-01'), A('note_06', 29.4, 6, -49.2, PI, undefined, "the invigilator's table"), A('note_07', 31.0, 6, -95.4, PI, undefined, 'the wall of the missing'), A('note_08', 70.3, 10.3, -82.4, 0, undefined, 'safe room whiteboard'),
     A('note_09', 124.2, 0, -54.2, 0.4, undefined, 'parking -1, the mattress'), M('note_10', 5.2, 4.6, 1.8, OUT, undefined, 'MRD lobby'), M('note_11', -12.0, 62.8, 1.0, IN, undefined, 'backstage'), A('note_12', -25.6, 7.45, -167.0, 0, undefined, 'bio lab'),
     A('note_13', -11.6, 0, 40.8, H, undefined, 'food court'), A('note_14', -4.8, 0, 102.2, H, undefined, 'hostel yard'),
   ],
   // --- 40 places to search
   search: [
-    A('s_cabin', 158.6, 3.2, -143.4, H), A('s_tent', 139.3, 3.2, -142.2, -H), A('s_car_blue', 137.6, 3.2, -132.6, PI), A('s_car_white', 125.0, 3.2, -132.4, PI), A('s_stall', 130.4, 3.2, -118.0, PI), A('s_admission', 166.0, 3.25, -112.0, 0),
-    A('s_bus_luggage', 98.0, 0, -111.4, H), A('s_lobby_desk', 74.6, 0, -81.4, -H), A('s_g01', 48.0, 0, -89.4, -H), A('s_g02', 42.6, 0, -99.4, -H), A('s_g03', 55.4, 0, -94.0, H), A('s_g04', 57.4, 0, -74.0, -H), A('s_g05', 33.9, 0, -88.2, PI),
+    A('s_cabin', 162.2, 3.2, -141.6, -H), A('s_tent', 139.3, 3.2, -142.2, -H), A('s_car_blue', 137.6, 3.2, -132.6, PI), A('s_car_white', 125.0, 3.2, -132.4, PI), A('s_stall', 130.4, 3.2, -118.0, PI), A('s_admission', 166.0, 3.25, -112.0, 0),
+    A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0, -81.4, -H), A('s_g01', 48.0, 0, -89.4, -H), A('s_g02', 42.6, 0, -99.4, -H), A('s_g03', 55.4, 0, -94.0, H), A('s_g04', 57.4, 0, -74.0, -H), A('s_g05', 33.9, 0, -88.2, PI),
     A('s_corr_b', 52.4, 0, -103.6, -H), A('s_hall_l1', 72.0, 6, -81.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -58.0, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
     A('s_park_low', 131.0, 0, -96.0, H), A('s_park_store', 124.4, 0, -37.6, PI), A('s_park_deck', 124.6, 3.2, -98.0, -H), A('s_pil', 121.6, 3.2, -45.8, -H), A('s_robotics', 129.6, 3.2, -36.0, -H),
-    A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.2, 46.2, 0.07, OUT), M('s_audi_stage', 0.2, 62.6, 1.0, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
+    A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.4, 57.55, 0.07, IN), M('s_audi_stage', 0.2, 62.6, 1.0, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
     A('s_be_hall', -24.4, 0.45, -163.4, PI), A('s_be_f1', -37.6, 3.95, -164.0, PI), A('s_be_f2_fridge', -29.9, 7.45, -172.4, H), A('s_thindies', 131.2, 0, -14.2, H),
     A('s_food_court', -13.4, 0, 37.0, -H), A('s_yard', 134.2, 0, 14.6, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
   ],
   // --- 12 open places a crate can fall to
   drops: [
-    A('drop_road', 122.0, 3.2, -129.8, 0), A('drop_forecourt', 176.0, 3.2, -146.0, 0), A('drop_bay', 89.4, 0, -122.6, 0), A('drop_quad_n', 33.0, 6, -66.0, 0), A('drop_quad_s', 37.0, 6, -24.0, 0), A('drop_lawn', 108.0, 0, -80.0, 0),
+    A('drop_road', 122.0, 3.2, -129.8, 0), A('drop_forecourt', 184.0, 3.2, -130.5, 0), A('drop_bay', 89.4, 0, -122.6, 0), A('drop_quad_n', 33.0, 6, -66.0, 0), A('drop_quad_s', 37.0, 6, -24.0, 0), A('drop_lawn', 108.0, 0, -80.0, 0),
     A('drop_lawn_s', 106.0, 0, -44.0, 0), A('drop_mrd', 80.0, 0, -148.0, 0), A('drop_be', -5.0, 0, -156.0, 0), A('drop_food', 2.0, 0, 38.0, 0), A('drop_yard', 130.0, 0, 38.0, 0), A('drop_hostel', 60.0, 0, 114.0, 0),
   ],
   // --- Lost & Found (1.6 m wide, back to a wall)
@@ -77,10 +77,10 @@ export const DRESSING_ANCHORS = {
   /** the safe room's free wall spots (GJB L2 lounge, floor 10.3) */
   safeRoom: {
     coffee: A('safe_coffee', 60.95, 10.3, -83.3, 0), dosa: A('safe_dosa', 62.95, 10.3, -83.3, 0), chai: A('safe_chai', 65.15, 10.3, -83.3, 0), noodles: A('safe_noodles', 78.95, 10.3, -83.3, 0), bajji: A('safe_bajji', 62.3, 10.3, -76.75, PI),
-    workbench: A('safe_workbench', 70.3, 10.3, -83.3, 0), lostFound: A('safe_lost_found', 80.7, 10.3, -83.3, 0), ammo: A('safe_ammo', 76.5, 10.3, -83.3, 0, undefined, 'the existing ammo station stands here'), radio: A('safe_radio', 66.4, 10.3, -76.65, PI),
+    workbench: A('safe_workbench', 66, 10.3, -76.9, PI), lostFound: A('safe_lost_found', 80.7, 10.3, -83.3, 0), ammo: A('safe_ammo', 76.5, 10.3, -83.3, 0, undefined, 'the existing ammo station stands here'), radio: A('safe_radio', 66.4, 10.3, -76.65, PI),
     medkit: A('safe_medkit', 64.6, 10.3, -76.7, PI), tulsi: A('safe_tulsi', 67.9, 10.3, -76.75, PI),
     // people standing about: next to the thing they run
-    leela: A('safe_leela', 65.0, 10.3, -77.7, PI - 0.4), shanthamma: A('safe_shanthamma', 64.05, 10.3, -82.3, 0.3), zoya: A('safe_zoya', 80.6, 10.3, -79.2, PI), kiran: A('safe_kiran', 71.6, 10.3, -82.5, 2.6),
+    leela: A('safe_leela', 65.0, 10.3, -77.7, PI - 0.4), shanthamma: A('safe_shanthamma', 64.05, 10.3, -82.3, 0.3), zoya: A('safe_zoya', 72.3, 10.3, -82.2, 0.4), kiran: A('safe_kiran', 66.0, 10.3, -78.0, PI),
   },
   /** where players start or respawn in the safe room */
   safeSpawn: [A('safe_spawn_0', 66.0, 10.3, -82.2, 0), A('safe_spawn_1', 68.8, 10.3, -81.6, 0), A('safe_spawn_2', 70.8, 10.3, -80.6, 0), A('safe_spawn_3', 73.0, 10.3, -81.6, 0)],
@@ -88,8 +88,8 @@ export const DRESSING_ANCHORS = {
   smoke: [A('smoke_bus', 173.6, 3.2, -166.2, 0), A('smoke_car', 128.6, 0, 15.6, 0), A('smoke_far_n', 120, 3.2, -290, 0), A('smoke_far_e', 330, 3.2, -120, 0), A('smoke_far_s', 230, 0, 150, 0)],
 };
 
-/** The last bus's way out: bay → entry road → gate → Ring Road, (x, z) with ≥ 4.5 m free of dressing (the gate's step bags at (162.7, -126) stay left of it). */
-export const BUS_ROUTE: [number, number][] = [[94.4, -112.4], [93.2, -119], [94.6, -124.6], [100.5, -128.4], [112, -129.2], [140, -129.4], [156, -129.2], [164, -129], [171.5, -130], [177, -137], [180.4, -146], [181.6, -156]];
+/** The last bus's way out (layout.ts) stays free of dressing. */
+export { BUS_ROUTE } from '../layout';
 
 /** Openings that can be closed so that the area behind them is locked. */
 export const DOOR_ANCHORS: DoorAnchor[] = [

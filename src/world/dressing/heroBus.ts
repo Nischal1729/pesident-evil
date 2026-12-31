@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import type { Assets } from '../../core/Assets';
 import { injectWorldLighting } from '../materials';
 import { liftY } from '../terrain';
+import type { StaticCollision } from '../../sim/Collision';
 import type { SharedMats } from './kit';
 
 /**
  * The last college bus: the campus bus model cut open (tools/props/variants.py), with an engine flap that opens, wheels
  * that turn and head lamps. Origin between the wheels on the ground, front +Z, 3.1 × 11.1 × 3.15 m.
  *
- * Built by buildProps, parked at HERO_BUS with its flap open: `propsBuild.heroBus`. Its collision prism has the tag
- * `hero_bus` (set `enabled` false when it drives off).
+ * Built by buildProps, parked at HERO_BUS with its flap open: `propsBuild.heroBus` (also `group.userData.heroBus` of the
+ * 'props' group). `drive()` moves it and drops its parked collision (prism tag `hero_bus`), `park()` puts it back.
  */
 export interface HeroBus {
   object: THREE.Group;
@@ -19,14 +20,18 @@ export interface HeroBus {
   setLights(v: number): void;
   /** distance rolled in metres (turns the wheels) */
   setRoll(metres: number): void;
+  /** it left its place: move it (true world pose, nose along yaw); the parked collision goes on the first call */
+  drive(x: number, y: number, z: number, yaw: number): void;
+  /** back in the bay, flap open, solid again (new game) */
+  park(): void;
   /** engine running: body shake, call every frame with a running time in s; 0 = off */
   shake(t: number): void;
 }
-/** where it is parked (authored x, z) */
-export const HERO_BUS = { x: 94.4, z: -112.4, yaw: Math.PI + 0.18 };
+/** where it is parked (authored x, z): exactly the pose of the campaign's bus at the start of its route (sim/bus.ts place(0)) */
+export const HERO_BUS = { x: 98, z: -98.5, yaw: Math.PI };
 const AXLE_R = 0.49;
 
-export async function createHeroBus(assets: Assets, busMat: THREE.MeshStandardMaterial, mats: SharedMats): Promise<HeroBus | null> {
+export async function createHeroBus(assets: Assets, busMat: THREE.MeshStandardMaterial, mats: SharedMats, col?: StaticCollision): Promise<HeroBus | null> {
   const gltf = await assets.gltf(`${import.meta.env.BASE_URL}models/props/college_bus_hero.glb`);
   if (!gltf) return null;
   const object = new THREE.Group();
@@ -84,11 +89,15 @@ export async function createHeroBus(assets: Assets, busMat: THREE.MeshStandardMa
   object.add(pm);
   const hatch = (v: number) => { if (nodes.hatch) nodes.hatch.rotation.x = -1.72 * Math.min(1, Math.max(0, v)); };
   hatch(1);
-  object.position.set(HERO_BUS.x, liftY(HERO_BUS.x, HERO_BUS.z) + 0.06, HERO_BUS.z);
-  object.rotation.y = HERO_BUS.yaw;
+  let solid = true;
+  const setSolid = (on: boolean) => { if (on !== solid) { solid = on; for (const p of col?.prisms ?? []) if (p.tag === 'hero_bus') col!.setPrismEnabled(p.id, on); } };
+  const park = () => { object.position.set(HERO_BUS.x, liftY(HERO_BUS.x, HERO_BUS.z) + 0.06, HERO_BUS.z); object.rotation.y = HERO_BUS.yaw; hatch(1); setSolid(true); };
+  park();
   return {
     object,
     setHatch: hatch,
+    park,
+    drive(x, y, z, yaw) { setSolid(false); object.position.set(x, y + 0.06, z); object.rotation.y = yaw; },
     setLights(v) {
       lampMat.color.setRGB(3.4 * v, 3.0 * v, 2.3 * v);
       tailMat.color.setRGB(2.2 * v, 0.06 * v, 0.03 * v);

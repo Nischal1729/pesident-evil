@@ -15,7 +15,7 @@ const MAP = 64, RES = 384, TOP = 70, DEEP = 90;
 
 const COMMON = /* glsl */ `
 uniform highp sampler2D uTop; uniform vec4 uTopM; // centre x, z, size, camera height
-uniform float uTime; uniform float uRain; uniform vec4 uWl[ 7 ]; uniform vec3 uSky;
+uniform float uTime; uniform float uRain; uniform vec4 uWl[ 8 ]; uniform vec3 uSky;
 uniform vec4 uTorch; uniform vec4 uTorchD; // position + candela, direction + cosine
 ${GRID_GLSL}
 vec4 h4( float n ) { vec4 p = fract( vec4( n ) * vec4( 0.1031, 0.1030, 0.0973, 0.1099 ) ); p += dot( p, p.wzxy + 33.33 ); return fract( ( p.xxyz + p.yzzw ) * p.zywx ); }
@@ -139,7 +139,7 @@ export class Rain {
 
   /** `sky`: irradiance of the open sky, what an unlit drop shows. */
   update(camera: THREE.PerspectiveCamera, amount: number, sky: THREE.Color, sun: THREE.Color): void {
-    const on = amount > 0.02;
+    const on = amount > 0.02 || this.warm-- > 0; // drawn once while loading (invisibly), so the first shower compiles nothing
     this.streaks.visible = on; this.splashes.visible = on;
     if (!on) return;
     const U = this.u, p = camera.position;
@@ -158,6 +158,7 @@ export class Rain {
       (U.uTorchD.value as THREE.Vector4).set(this.tmp.x, this.tmp.y, this.tmp.z, Math.cos(f.angle));
     }
   }
+  private warm = 2;
   private readonly c = new THREE.Color();
 
   private drawTop(p: THREE.Vector3): void {

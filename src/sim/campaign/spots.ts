@@ -32,8 +32,8 @@ export const CAMPAIGN_SPOTS = {
   mrdDoor: s(73, 0, -147),
   breakers: [at(mrdAt(-7, 9), MRD_LV.f0), at(mrdAt(6, 24), MRD_LV.f1), at(mrdAt(-3, 31), MRD_LV.f0)],
   avDesk: at(mrdAt(-9, 60), 1),
-  /** Meera's radio booth: the door at the side of the stage */
-  booth: at(mrdAt(-3.4, 60.5), 1),
+  /** Meera's radio booth: the door in the east wall of the stage, up the right-hand steps */
+  booth: at(mrdAt(0.83, 62.62), 1, 0.366),
   /** the unended exam: seven files of five on the hall floor, all facing the stage */
   exam: Array.from({ length: 35 }, (_, i) => mrdAt(-13 + (i % 7) * 3.1, 45.6 + Math.floor(i / 7) * 2.5)),
   examFace: 1.027,
@@ -53,9 +53,9 @@ export const CAMPAIGN_SPOTS = {
   lostFound: [s(60.5, 6, -30, E), s(-30, 0, -106, S), s(112, 0, -34, S)],
   drops: [s(110, 0, -40), s(37, 6, -30), s(9.5, 0.43, -132), s(-20, 0, 53), s(60, 0, 55), s(120, H, -150)],
   notes: {
-    n01: s(148, H, -141, S), n02: s(157.6, H, -138.6, W), n03: at(mrdAt(-4, 46), 1), n04: at(bePt(-15, 25), 7.45), n05: at(bePt(-15, 28), 7.45),
+    n01: s(148, H, -141, S), n02: s(168.1, H, -122.7, N), n03: at(mrdAt(-4, 46), 1), n04: at(bePt(-15, 25), 7.45), n05: at(bePt(-15, 28), 7.45),
     n06: s(125, PARKING.low, -70, E), n07: s(131.5, 0, -24.2, S), n08: s(68, L2, -92.3, S), n09: s(30.5, 0, -85, E), n10: s(124, PARKING.road, -40, S),
-    n11: s(24, 6, -48, E), n12: s(170, H, -134, W), n13: s(99.5, 0, -96, W), n14: s(100.5, 0, -61, S),
+    n11: s(24, 6, -48, E), n12: s(171.4, H, -131.8, W), n13: s(99.5, 0, -96, W), n14: s(100.5, 0, -61, S),
     n19: s(48.2, 6, -84.6, S), n15: at(bePt(12, 14), 3.95), n16: s(99, 0, 58, S), n17: at(bePt(-12, 20), 7.45), n18: s(-28, 0, 58, S),
   } as Record<string, SpotDef>,
   search: [

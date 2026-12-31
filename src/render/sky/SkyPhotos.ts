@@ -20,7 +20,7 @@ export interface SkyStage {
 export const STAGES: SkyStage[] = [
   { t: 0, img: 'day', follow: 'sun', mirror: 1, gain: [0.92, 0.93, 0.95], saturation: 1.1, contrast: 1.05 },
   { t: 0.15, img: 'golden', follow: 'sun', mirror: 1, gain: [0.62, 0.58, 0.55], saturation: 1.05, contrast: 1.05 },
-  { t: 0.3, img: 'sunset', follow: 'sun', mirror: 1, gain: [0.36, 0.27, 0.25], saturation: 1.15, contrast: 1.15 },
+  { t: 0.3, img: 'sunset', follow: 'sun', mirror: 1, gain: [0.33, 0.285, 0.29], saturation: 1.25, contrast: 1.25 },
   { t: 0.6, img: 'dusk', follow: 'sun', mirror: 1, gain: [0.075, 0.08, 0.11], saturation: 1.1, contrast: 1.1 },
   { t: 0.8, img: 'day', follow: 'moon', mirror: -1, gain: [0.0145, 0.02, 0.035], saturation: 0.55, contrast: 1.7 },
   { t: 1.1, img: 'day', follow: 'moon', mirror: -1, gain: [0.0135, 0.019, 0.034], saturation: 0.55, contrast: 1.7 },

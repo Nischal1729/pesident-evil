@@ -1,5 +1,5 @@
 """Kit "dress": what people dropped, wrecked and left behind (used all over the campus). See kit.py."""
-import math, random
+import math, os, random
 from mathutils import Vector, Matrix, noise
 import lib
 from kit import *
@@ -717,4 +717,161 @@ def floodlight(it):
     for x in (-0.28, 0.28):
         P.append(move(lib.join([box((0.32, 0.1, 0.24), (0, 0, 0), d, 0.012), box((0.28, 0.012, 0.2), (0, -0.052, 0), g), *[box((0.012, 0.03, 0.22), (-0.13 + k * 0.052, 0.062, 0), d) for k in range(6)], box((0.36, 0.02, 0.02), (0, -0.05, 0.125), s)], 'h'), (x, -0.02, 1.86), (0.22, 0, 0)))
     P.append(tube([(0.02, 0.03, 1.7), (0.05, 0.05, 1.1), (0.03, 0.05, 0.5), (0.25, 0.25, 0.012), (0.6, 0.4, 0.012), (0.85, 0.25, 0.012)], 0.007, d, 4))
+    it.add(*P)
+
+
+# ------------------------------------------------------------------------------------------------ props of the campus itself
+def filled_bag(it, seed):   # one filled hessian bag, 0.62 x 0.35 x 0.17: flat below, sagging, a folded and a tied end
+    f = M('sandbag', '#d8cdb0', 0.94, var=0.16, scale=9, dirt=0.35, dirt_col='#6b5a40', weave=0.5, bump=0.3, stain=0.35, stain_col='#8c7a58', tint=1.0, bevel=0.004)
+    R = random.Random(seed)
+    L, W, H = 0.62, 0.35, 0.175
+    prof = [(-1.0, 0.78, 0.12), (-0.90, 0.86, 0.50), (-0.66, 1.0, 0.92), (0.0, 1.02, 1.04), (0.60, 1.0, 0.92), (0.88, 0.70, 0.50), (1.0, 0.50, 0.14)]
+    secs = []
+    for k, (t, sw, sh) in enumerate(prof):
+        ring = []
+        for y, z in lib.superellipse(W / 2 * sw, H / 2 * sh, 8, 2.9, phase=pi / 8):
+            z = z * 0.72 if z < 0 else z * (1 + 0.10 * n3(t * 2, y * 7, seed))
+            fold = 0.007 * math.sin(k * 2.3 + y * 26 + seed) * (1 if abs(t) > 0.7 else 0.35)
+            ring.append(Vector((t * L / 2 + 0.012 * n3(y * 6, z * 8, seed + 3), y * (1 + 0.06 * n3(t * 3, 0, seed + 7)), H * 0.40 + z + fold + (0.02 * abs(t) ** 6))))
+        secs.append(ring)
+    it.add(lib.loft('bag', secs, f, cap0=True, cap1=True, smooth_angle=80))
+
+
+@item(2.2)
+def sandbag_a(it):
+    filled_bag(it, 3)
+
+
+@item(2.2)
+def sandbag_b(it):
+    filled_bag(it, 11)
+
+
+@item(2.2)
+def sandbag_c(it):
+    filled_bag(it, 26)
+
+
+def waste_bin(it, colr, key):    # 60 l swing-lid bin with its sticker and the liner folded over the rim
+    b = M(f'bin_{key}', colr, 0.42, var=0.10, scale=6, wear=0.45, wear_col='#a9b4bf', wear_metal=0.0, dirt=0.75, dirt_col='#4b4336', dust=0.25, bevel=0.005, stain=0.25, stain_col='#3c3a34')
+    ins = M('bin_in', '#0c0d0f', 0.8)
+    lin = M('bin_liner', '#17181b', 0.28, bump=0.5, bump_scale=30)
+
+    def ring(z, w, d, n=16, e=5.0, wob=0.0):
+        return [Vector((x * (1 + wob * math.sin(k * 2.7)), y * (1 + wob * math.cos(k * 3.1)), z + wob * 0.22 * math.sin(k * 1.9))) for k, (x, y) in enumerate(lib.superellipse(w / 2, d / 2, n, e))]
+    body = [ring(0.0, 0.33, 0.28), ring(0.015, 0.345, 0.295), ring(0.30, 0.378, 0.326), ring(0.305, 0.386, 0.334), ring(0.33, 0.388, 0.336), ring(0.335, 0.381, 0.329), ring(0.60, 0.408, 0.354), ring(0.605, 0.432, 0.378), ring(0.635, 0.434, 0.380), ring(0.64, 0.412, 0.358)]
+    it.add(lib.loft('body', body, b, cap0=True, cap1=False, smooth_angle=32))
+    it.add(lib.loft('liner', [ring(0.545, 0.418, 0.364, wob=0.012), ring(0.59, 0.424, 0.368, wob=0.006), ring(0.647, 0.424, 0.368), ring(0.65, 0.39, 0.335)], lin, smooth_angle=60))
+    lid = [ring(0.632, 0.436, 0.382), ring(0.66, 0.440, 0.386), ring(0.665, 0.428, 0.374), ring(0.76, 0.412, 0.352), ring(0.84, 0.372, 0.300), ring(0.885, 0.300, 0.220), ring(0.90, 0.20, 0.13)]
+    it.add(lib.loft('lid', lid, b, cap0=False, cap1=True, smooth_angle=32))
+    # hood opening with the flap hanging a little inside
+    it.add(box((0.285, 0.05, 0.135), (0, -0.160, 0.762), ins, 0, (0.22, 0, 0)))
+    it.add(box((0.255, 0.012, 0.118), (0, -0.172, 0.755), b, 0, (0.42, 0, 0)))
+    for sx in (-1, 1):
+        it.add(box((0.022, 0.12, 0.028), (sx * 0.222, 0, 0.60), b, 0))
+    x0, y0, rw, rh = LABELS[key]
+    img = lib.load_image(os.path.join(lib.PROJECT, 'tools', 'props', '_work', 'labels.png'))
+    lab = lib.image_mat(f'lab_{key}', img, lambda nb: _label_vec(nb, x0, y0, rw, rh), 0.5, uv_weight=2.2, grime=0.5, grime_z=(0.2, 0.7))
+    it.add(box((0.17, 0.004, 0.17), (0, -0.1745, 0.468), lab, 0, (-0.052, 0, 0)))
+
+
+def _label_vec(nb, x0, y0, rw, rh):   # object x -0.085..0.085, z 0.383..0.553 -> the label's pixels
+    x, _, z = nb.xyz()    # the kit lays its items out on a 7 m grid before baking
+    x = nb.math('SUBTRACT', nb.math('MULTIPLY', nb.math('FRACT', nb.math('DIVIDE', nb.math('ADD', x, 3.5), 7.0)), 7.0), 3.5)
+    c = nb.n('ShaderNodeCombineXYZ')
+    nb.set(c.inputs[0], nb.math('DIVIDE', nb.math('ADD', x0, nb.math('MULTIPLY', nb.math('ADD', x, 0.085), rw / 0.17)), LSIZE))
+    nb.set(c.inputs[1], nb.math('SUBTRACT', 1.0, nb.math('DIVIDE', nb.math('ADD', y0, nb.math('MULTIPLY', nb.math('SUBTRACT', 0.553, z), rh / 0.17)), LSIZE)))
+    return c.outputs[0]
+
+
+@item(1.0)
+def bin_blue(it):
+    waste_bin(it, '#1f5196', 'bin_dry')
+
+
+@item(1.0)
+def bin_green(it):
+    waste_bin(it, '#2c7040', 'bin_wet')
+
+
+# ------------------------------------------------------------------------------------------------ supply stations
+def olive():
+    return M('sb_olive', '#4c5534', 0.55, 0.25, wear=0.55, dirt=0.5, dust=0.2)
+
+
+def ammo_tin(s=1.0, loc=(0, 0, 0), rz=0.0):   # small steel ammunition tin with its lid clamp and handle
+    o = olive()
+    k = M('ar_dark', '#22252a', 0.45, 0.7, wear=0.3, dirt=0.4)
+    P = [box((0.28, 0.15, 0.135), (0, 0, 0.0675), o, 0.004), box((0.292, 0.158, 0.026), (0, 0, 0.146), o, 0.004), box((0.05, 0.006, 0.07), (0.0, -0.080, 0.115), k, 0),
+         tube([(-0.05, 0, 0.158), (-0.045, 0, 0.176), (0.045, 0, 0.176), (0.05, 0, 0.158)], 0.004, k, 4), box((0.12, 0.002, 0.035), (0.055, -0.0755, 0.06), M('sb_stencil', '#c9b24a', 0.7, dirt=0.6), 0)]
+    return move(lib.join(P, 'tin'), loc, (0, 0, rz))
+
+
+@item(1.1)
+def armoury(it):       # security's steel weapon cupboard, doors folded back, tube light under the top
+    p = M('ar_paint', '#c4c6c2', 0.42, 0.25, var=0.07, scale=5, tint=1.0, wear=0.6, dirt=0.6, dust=0.25, stain=0.25, stain_col='#6b4a30')
+    w = M('ar_wall', '#a9aba6', 0.55, 0.2, tint=1.0, dirt=0.65, stripes=(2, 0.10, 0.09, '#141618'), wear=0.25)
+    k = M('ar_dark', '#22252a', 0.45, 0.7, wear=0.3, dirt=0.4)
+    r = M('ar_rubber', '#121315', 0.85)
+    P = [box((1.34, 0.50, 0.10), (0, 0.0, 0.05), k, 0.004), box((1.28, 0.02, 1.84), (0, 0.24, 1.02), w), box((1.34, 0.52, 0.05), (0, 0, 1.965), p, 0.006), box((1.29, 0.45, 0.022), (0, 0.02, 0.715), p, 0.003), box((1.29, 0.02, 0.05), (0, -0.205, 0.70), p, 0.003), box((1.29, 0.45, 0.02), (0, 0.02, 0.11), p, 0)]
+    for sx in (-1, 1):
+        P.append(box((0.028, 0.50, 1.86), (sx * 0.655, 0.0, 1.02), p, 0.004))
+        d = [box((0.022, 0.50, 1.80), (0, 0.25, 0.92), p, 0.004), box((0.026, 0.02, 0.14), (sx * 0.008, 0.44, 0.95), k, 0)]
+        d += [box((0.026, 0.26, 0.012), (0, 0.25, z), k, 0) for z in (0.22, 0.27, 0.32, 1.56, 1.61, 1.66)]
+        P.append(move(lib.join(d, 'door'), (sx * 0.682, -0.245, 0.11), (0, 0, -sx * 0.12)))
+        P.append(tube([(sx * 0.34, 0.235, 1.19), (sx * 0.34, 0.06, 1.19), (sx * 0.34, 0.035, 1.25)], 0.011, r, 6))
+    P += [ammo_tin(loc=(-0.32, -0.03, 0.727), rz=0.1), ammo_tin(loc=(-0.02, 0.02, 0.727), rz=-0.06), ammo_tin(loc=(-0.18, 0.0, 0.905), rz=0.2)]
+    red = M('ar_red', '#9e2019', 0.4, 0.2, wear=0.4, dirt=0.4)
+    P += [box((0.24, 0.18, 0.17), (0.36, 0.0, 0.812), red, 0.012), box((0.10, 0.002, 0.03), (0.36, -0.0915, 0.82), M('ar_white', '#e9e9e4', 0.5), 0), box((0.03, 0.002, 0.10), (0.36, -0.0920, 0.82), M('ar_white', '#e9e9e4', 0.5), 0)]
+    cb = M('cb_card', '#a07a4c', 0.9, var=0.1, dirt=0.4)
+    P += [box((0.42, 0.32, 0.26), (-0.34, 0.03, 0.25), cb, 0.004, (0, 0, 0.08)), box((0.34, 0.30, 0.20), (-0.36, 0.05, 0.48), cb, 0.004, (0, 0, -0.12)), ammo_tin(loc=(0.12, 0.0, 0.12), rz=0.5), ammo_tin(loc=(0.42, 0.04, 0.12), rz=1.4), ammo_tin(loc=(0.42, 0.04, 0.298), rz=1.6)]
+    P.append(box((1.0, 0.06, 0.03), (0, -0.16, 1.925), k, 0))
+    it.add(*P)
+    it.lamp('tube', cyl(0.012, 0.92, (0, -0.16, 1.900), None, 'X', 6))
+
+
+@item(1.0)
+def medpost(it):       # first-aid table: steel, a stained sheet, dressings, a cross on a pole
+    s = M('mp_steel', '#c6cacc', 0.32, 0.85, wear=0.2, dirt=0.45)
+    c = M('mp_sheet', '#e6e4dc', 0.85, var=0.05, stain=0.5, stain_col='#7a2a20', weave=0.2, dirt=0.3)
+    g = M('mp_amber', '#5a2a0c', 0.15, dirt=0.2)
+    wh = M('mp_white', '#ecece6', 0.5, dirt=0.3)
+    P = [tube([(x, -0.25, 0), (x, -0.25, 0.73), (x, 0.25, 0.73), (x, 0.25, 0)], 0.013, s, 6, fil=0.04) for x in (-0.44, 0.44)]
+    P += [box((0.95, 0.56, 0.022), (0, 0, 0.742), s, 0.004), box((0.90, 0.50, 0.018), (0, 0, 0.2), s, 0.004)]
+    P.append(sheet(16, 10, lambda u, v: _drape(u, v), c))
+    P += [box((0.26, 0.17, 0.02), (0.30, 0.13, 0.77), s, 0.004), cyl(0.028, 0.10, (-0.38, 0.16, 0.81), g, segs=10), cyl(0.014, 0.03, (-0.38, 0.16, 0.875), wh, segs=8), cyl(0.024, 0.08, (-0.31, 0.19, 0.80), g, segs=10), cyl(0.013, 0.025, (-0.31, 0.19, 0.852), wh, segs=8)]
+    P += [cyl(0.03, 0.06, (0.24 + 0.065 * k, 0.12 + 0.02 * (k % 2), 0.81), wh, 'Z', 10) for k in range(3)] + [cyl(0.03, 0.06, (0.275, 0.13, 0.87), wh, 'Z', 10)]
+    P += [box((0.36, 0.30, 0.20), (-0.2, 0.02, 0.31), M('cb_card', '#a07a4c', 0.9), 0.004, (0, 0, 0.1)), box((0.30, 0.24, 0.16), (0.22, 0.03, 0.29), wh, 0.01, (0, 0, -0.1))]
+    P += [tube([(0.32, 0.33, 0.0), (0.32, 0.33, 1.72)], 0.016, s, 8), box((0.46, 0.02, 0.46), (0.32, 0.315, 1.45), wh, 0.004), cyl(0.12, 0.02, (0.32, 0.33, 0.012), s, segs=14)]
+    it.add(*P)
+    it.add(label('relief_cross', 0.44, 0.44, (0.32, 0.3035, 1.45)))
+
+
+def _drape(u, v):      # sheet over the table top, hanging 12 to 20 cm at the front, a little at the sides
+    x, y = (u - 0.5) * 1.10, (v - 0.5) * 0.86 - 0.10
+    z = 0.756 + 0.002 * n3(x, y, 1, 9)
+    ox = max(0.0, abs(x) - 0.478)
+    oy = max(0.0, -0.283 - y)
+    if ox > 0:
+        z -= ox * 1.0
+        x = math.copysign(0.480 + ox * 0.10, x)
+    if oy > 0:
+        z -= oy * 1.0
+        y = -0.285 - oy * 0.10 - 0.012 * (math.sin(x * 21) + 1) * min(1, oy * 8)
+    return (x, y, z)
+
+
+@item(1.2)
+def fragcrate(it):     # wooden ammunition crate, lid off and leaning behind, foam tray on top
+    o = M('fc_wood', '#66683f', 0.85, var=0.12, scale=6, wear=0.7, wear_col='#a98a5c', wear_metal=0.0, dirt=0.6, stripes=(2, 0.135, 0.035, '#1c1b12'), bevel=0.004)
+    o2 = M('fc_batten', '#54562f', 0.85, wear=0.7, wear_col='#a98a5c', wear_metal=0.0, dirt=0.6)
+    f = M('fc_foam', '#1b1c1a', 0.95, bump=0.3)
+    k = M('ar_dark', '#22252a', 0.45, 0.7, wear=0.3, dirt=0.4)
+    y = M('sb_stencil', '#c9b24a', 0.7, dirt=0.6)
+    P = [box((0.84, 0.026, 0.40), (0, sy * 0.247, 0.20), o, 0.003) for sy in (-1, 1)] + [box((0.026, 0.47, 0.40), (sx * 0.407, 0, 0.20), o, 0.003) for sx in (-1, 1)]
+    P += [box((0.055, 0.022, 0.41), (sx * 0.36, sy * 0.27, 0.205), o2, 0.003) for sx in (-1, 1) for sy in (-1, 1)] + [box((0.022, 0.42, 0.05), (sx * 0.43, 0, 0.26), o2, 0.003) for sx in (-1, 1)]
+    P += [tube([(sx * 0.442, -0.10, 0.25), (sx * 0.485, -0.05, 0.19), (sx * 0.485, 0.05, 0.19), (sx * 0.442, 0.10, 0.25)], 0.009, M('fc_rope', '#a08a5c', 0.95), 5) for sx in (-1, 1)]
+    P += [box((0.78, 0.46, 0.03), (0, 0, 0.395), f, 0), box((0.04, 0.012, 0.09), (-0.2, -0.265, 0.36), k, 0), box((0.04, 0.012, 0.09), (0.2, -0.265, 0.36), k, 0)]
+    P += [box((0.30, 0.002, 0.045), (0, -0.2612, 0.25), y, 0), box((0.18, 0.002, 0.022), (-0.06, -0.2612, 0.19), y, 0)]
+    P.append(move(lib.join([box((0.84, 0.52, 0.024), (0, 0, 0), o, 0.003), box((0.05, 0.46, 0.02), (-0.3, 0, 0.02), o2, 0.003), box((0.05, 0.46, 0.02), (0.3, 0, 0.02), o2, 0.003)], 'lid'), (0.05, 0.36, 0.262), (1.32, 0, 0.03)))
     it.add(*P)
