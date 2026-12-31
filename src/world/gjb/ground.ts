@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { SignUVs } from '../signs';
 import { col, type WorldKit } from '../kit';
 import { GJB_G, GJB_L1, GJB_PODIUM_PARTS, type V2 } from '../layout';
 import { C, ceiling, classroom, computerLab, cooler, electronicsLab, facultyRoom, flight, floor, noticeBoard, tube, wall, WALL_T, type Opening } from './rooms';
@@ -26,7 +27,7 @@ const CEIL = 3.6;
 const SOFFIT = L1 - G.slab;
 type R4 = [number, number, number, number];
 
-export function buildGround(kit: WorldKit): void {
+export function buildGround(kit: WorldKit, signs: SignUVs): void {
   const c = kit.collision;
   // solids: the closed parts of the podium (0 → L1) and the L1 slab over the enterable wing
   for (const p of GJB_PODIUM_PARTS) c.addPolygon(p, L1, 'concrete', 'podium');
@@ -38,7 +39,7 @@ export function buildGround(kit: WorldKit): void {
   walls(kit, gc);
   corridors(kit, gc);
   rooms(kit, gr);
-  stairCore(kit, gc);
+  stairCore(kit, gc, signs);
   const b = G.bounds, ctr: V2 = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
   // (also near stair core S1 at any height: its L1 door, upper wall lights and lit ceiling are in this group, and they
   // vanished when seen from the covered plaza or flight 2)
@@ -139,7 +140,7 @@ function rooms(kit: WorldKit, g: GroupKit): void {
  * outside, above L1, the core is clad in dark granite. Registered the way it is built: flights as ramps solid to the
  * ground, the mid landing as a solid block, the top landing as a slab over the ground-floor landing.
  */
-function stairCore(kit: WorldKit, g: GroupKit): void {
+function stairCore(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const c = kit.collision;
   const S = G.core, B = G.corridorB, t = WALL_T / 2;
   const top = G.coreTop;
@@ -199,6 +200,6 @@ function stairCore(kit: WorldKit, g: GroupKit): void {
   kit.box('polished', (S[0] + S[2]) / 2, (L1 + top) / 2, S[3] + t + sk / 2, S[2] - S[0] + 0.1, top - L1, sk, 0, dark, 0.5);
   kit.box('polished', (S[0] + S[2]) / 2, (L1 + top) / 2, S[1] - t - sk / 2, S[2] - S[0] + 0.1, top - L1, sk, 0, dark, 0.5);
   // stair sign beside the plaza door
-  kit.box('plaster', wx - 0.03, L1 + 1.7, dz[0] - 0.8, 0.02, 0.5, 0.9, 0, col('#1f6b3a'));
-  kit.box('emissive', wx - 0.045, L1 + 1.7, dz[0] - 0.8, 0.01, 0.12, 0.6, 0, col('#ffffff'));
+  kit.box('paint', wx - 0.03, L1 + 1.7, dz[0] - 0.8, 0.02, 0.5, 0.9, 0, col('#16763f'));
+  kit.signQuad(signs.stairSign, wx - 0.045, L1 + 1.7, dz[0] - 0.8, 0.88, 0.48, -1, 0);
 }

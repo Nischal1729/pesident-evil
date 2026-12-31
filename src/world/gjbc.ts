@@ -36,7 +36,7 @@ const BAND = col('#3e4143');
 const L1 = GJB_L1;
 
 export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
-  podium(kit);
+  podium(kit, signs);
   quad(kit, signs);
   coveredPlaza(kit, signs);
   roadDeck(kit);
@@ -55,8 +55,8 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
  * The podium under everything on L1: its solids and the enterable ground-floor wing (gjb/ground.ts), the L1 granite
  * floors, and every face of it that shows at ground level.
  */
-function podium(kit: WorldKit): void {
-  GeoBuffer.indoors(() => buildGround(kit));
+function podium(kit: WorldKit, signs: SignUVs): void {
+  GeoBuffer.indoors(() => buildGround(kit, signs));
   for (const f of GJB_L1_FLOORS) {
     const c = f.poly.reduce((s, p) => [s[0] + p[0] / f.poly.length, s[1] + p[1] / f.poly.length], [0, 0]);
     kit.buf('polished', c[0], c[1]).flatPoly(f.poly, L1 + 0.045, col('#aeafab'), 2);
@@ -216,6 +216,11 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
     for (const [dx, dz] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) kit.box('dark', x + dx, (y0 + 1.1 + roofY) / 2, z + dz, dx ? 0.006 : 0.014, roofY - y0 - 1.1, dz ? 0.006 : 0.014, 0, SEAM, 0); // veneer panel seams
     kit.collision.addCircle(x, z, 0.8, roofY - y0, 'wood', 'column', y0);
   }
+  // the wall of the missing: a long pinboard on steel legs, put up between the columns after the outbreak (posters: dressing/gjb.ts)
+  kit.box('paint', 30.85, y0 + 1.38, -97.08, 3.7, 1.24, 0.05, 0, col('#a98a5e'));
+  for (const h of [0.74, 2.02]) kit.box('wood', 30.85, y0 + h, -97.08, 3.8, 0.06, 0.08, 0, col('#6b4a30'));
+  for (const x of [28.98, 30.85, 32.72]) { kit.box('metal', x, y0 + 1.04, -97.12, 0.05, 2.08, 0.05, 0, col('#3a3f45')); kit.box('metal', x, y0 + 0.03, -97.12, 0.06, 0.06, 0.62, 0, col('#3a3f45')); }
+  kit.collision.addSegment([28.95, -97.1], [32.75, -97.1], 0.12, 2.05, 'wood', 'prop', y0);
   // slate-grey steel beams under the roof slab
   const zS = P.southZ, zN = (x: number) => plazaParapetZ(x) + P.pergolaDepth;
   for (const x of [P.minX + 0.4, ...colsX, P.maxX - 0.4]) kit.buf('metal', x, -100).beam([x, roofY - 0.45, zN(x)], [x, roofY - 0.45, zS], 0.5, 0.9, SLATE);
@@ -240,11 +245,13 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
       kit.buf('metal', cx, cz).beam([cx + Math.cos(a) * rr, roofY - 0.9, cz + Math.sin(a) * rr], [cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr], 0.012, 0.012, col('#222'));
     }
   }
-  // west wall under the roof: charcoal, with a row of dark display boards along its foot (tour 10:16, 10:36)
-  kit.box('plaster', P.minX + 0.12, (y0 + roofY) / 2, -99.6, 0.24, roofY - y0, 9.2, 0, col('#41464c'));
+  // west wall under the roof: charcoal, and along it the long navy event backdrop on a low red stage (2025 tour 10:16, 10:36)
+  kit.box('white', P.minX + 0.12, (y0 + roofY) / 2, -99.6, 0.24, roofY - y0, 9.2, 0, col('#41464c'));
   kit.box('stone', P.minX + 0.2, y0 + 0.5, -99.6, 0.3, 1.0, 9.2, 0, CHARCOAL);
-  for (const z of [-102.6, -99.9, -97.2]) { kit.box('dark', P.minX + 0.75, y0 + 1.15, z, 0.1, 1.5, 2.4, 0, col('#15181d')); kit.box('paint', P.minX + 0.81, y0 + 1.2, z, 0.02, 1.2, 2.2, 0, col('#22395f')); }
-  kit.collision.addPolygon([[P.minX, -104], [P.minX + 0.85, -104], [P.minX + 0.85, -95.8], [P.minX, -95.8]], 1.9, 'metal', 'prop', y0);
+  kit.box('paint', P.minX + 0.5, y0 + 0.11, -99.9, 0.76, 0.22, 8.6, 0, col('#6e2430'));
+  kit.box('dark', P.minX + 0.5, y0 + 1.62, -99.9, 0.1, 2.72, 8.5, 0, col('#15181d'));
+  kit.signQuad(signs.quadStage, P.minX + 0.565, y0 + 1.62, -99.9, 8.46, 2.68, 1, 0, false);
+  kit.collision.addPolygon([[P.minX, -104.2], [P.minX + 0.88, -104.2], [P.minX + 0.88, -95.6], [P.minX, -95.6]], 3.0, 'metal', 'prop', y0);
   // (the dark wall zone on the east side of the plaza is stair core S1, gjb/ground.ts)
 }
 

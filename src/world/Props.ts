@@ -911,17 +911,17 @@ class Dresser {
     const sol = o.solid;
     if (sol && (name === 'car' || name === 'car_open') && !o.pitch && !o.roll) CARS.push({ key: hotKey(x, z), x: cx, z: cz, y: liftY(cx, cz) + y, yaw, hw: f.w / 2, hl: f.l / 2, h: f.h });
     if (sol) {
-      const h = sol.h ?? P.h;
+      const h = sol.h ?? f.h, base = o.y ?? 0; // on an upper floor the shape starts at that floor
       const pad = sol.pad ?? 0;
-      if (sol.shape === 'circle') this.col.addCircle(cx, cz, Math.max(f.w, f.l) / 2 + pad, h, sol.surface, 'prop');
-      else if (sol.shape === 'rect') this.col.addPolygon(rectPoly(cx, cz, yaw, f.w + pad * 2, f.l + pad * 2), h, sol.surface, 'prop');
+      if (sol.shape === 'circle') this.col.addCircle(cx, cz, Math.max(f.w, f.l) / 2 + pad, h, sol.surface, 'prop', base);
+      else if (sol.shape === 'rect') this.col.addPolygon(rectPoly(cx, cz, yaw, f.w + pad * 2, f.l + pad * 2), h, sol.surface, 'prop', base);
       else {
         const along = f.l >= f.w;
         const len = Math.max(f.w, f.l), th = Math.min(f.w, f.l) + pad * 2;
         const half = Math.max(0.01, len / 2 - th / 2);
         const a = along ? local(cx, cz, yaw, 0, -half) : local(cx, cz, yaw, -half, 0);
         const b = along ? local(cx, cz, yaw, 0, half) : local(cx, cz, yaw, half, 0);
-        this.col.addSegment(a, b, th, h, sol.surface, 'prop');
+        this.col.addSegment(a, b, th, h, sol.surface, 'prop', base);
       }
     } else {
       this.occ.addPolygon(rectPoly(cx, cz, yaw, f.w, f.l), Math.max(0.2, P.h), 'wood', 'decor');
@@ -1679,8 +1679,7 @@ class Dresser {
   // ------------------------------------------------------------------ GJB courtyard (Quad)
   courtyard(): void {
     // The Quad is on the GJBC 1st floor (GJB_L1 podium, reference/GJB_NOTES.md): its dressing is lifted to L1 and
-    // forced (the podium prism fills the ground-floor footprint). Decor only for now — TODO: give these collision at
-    // L1 once multi-level movement lands (StaticCollision circles have no base yet).
+    // forced (the podium prism fills the ground-floor footprint).
     const R = rng(1501);
     const y = QUAD.floorY;
     const minX = QUAD.minX - 4, maxX = QUAD.maxX + 4, minZ = QUAD.minZ, maxZ = QUAD.maxZ;
@@ -1689,16 +1688,18 @@ class Dresser {
     // two rows of benches facing the middle of the Quad (kite-able lanes left between them and the arcades)
     for (const [x, yaw] of [[cx - w * 0.2, HALF_PI], [cx + w * 0.2, -HALF_PI]] as V2[]) {
       for (let z = minZ + 9; z < maxZ - 6; z += 9) {
-        this.place('bench', x, z, yaw + (R() - 0.5) * 0.05, deco);
+        // none among the audience's chairs and the desks of the open-air exam (dressing/gjb.ts)
+        const wob = (R() - 0.5) * 0.05, free = x > cx || (z > -82 && z < -53) || z > -28;
+        if (free) this.place('bench', x, z, yaw + wob, { ...deco, solid: { shape: 'rect', surface: 'concrete' } });
         if (R() < 0.45) {
           const [bx, bz] = local(x, z, yaw, (R() < 0.5 ? -1 : 1) * 1.35, 0.1);
-          this.place('bin', bx, bz, R() * 6, deco);
+          const a = R() * 6; if (free) this.place('bin', bx, bz, a, { ...deco, solid: { shape: 'circle', surface: 'metal' } });
         }
       }
     }
     // water coolers against the arcade back walls, a bin rolling on the granite
     for (const [x, z, yaw] of [[minX + 0.45, (minZ + maxZ) / 2 - 3, HALF_PI], [maxX - 0.45, (minZ + maxZ) / 2 + 9, -HALF_PI], [maxX - 0.45, minZ + 24, -HALF_PI]] as [number, number, number][]) {
-      this.place('cooler', x, z, yaw, deco);
+      this.place('cooler', x, z, yaw, { ...deco, solid: { shape: 'rect', surface: 'metal' } });
     }
     this.place('bin', cx + 3.5, maxZ - 12, 1.1, { ...deco, roll: HALF_PI });
   }

@@ -252,6 +252,8 @@ export const CLOTH = [0x1d2a44, 0x7a1f24, 0x2d2d30, 0x3f5a3a, 0xb58b2f, 0x6b7f94
 
 /** Everything placed, for tools/test/floaters.mjs (dev builds only). */
 export const PUTS: [string, number, number, number][] = [];
+/** Development only: every upright poster hung with poster(), for tools/test/posters.mjs. */
+export const POSTERS: [string, number, number, number, number, number, number][] = [];
 
 export class SetDresser {
   group = new THREE.Group();
@@ -368,6 +370,7 @@ export class SetDresser {
   poster(key: LabelKey, x: number, y: number, z: number, yaw: number, w: number, h?: number, o: { pitch?: number; roll?: number; lit?: boolean; big?: boolean } = {}): void {
     const r = LABELS[key] as number[];
     const hh = h ?? (w * r[3]) / r[2];
+    if (import.meta.env.DEV && Math.abs(o.pitch ?? 0) < 0.6) POSTERS.push([key, x, y, z, yaw, w, hh]);
     const geo = this.quad(`${key}|${w}|${hh}`, labelUV(key), w, hh, false);
     const m = this.matrix(x, y, z, yaw, o.pitch ?? 0, o.roll ?? 0, 1, false).clone();
     this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), o.lit ? 'lit' : 'label').add(geo, m, new THREE.Matrix3().getNormalMatrix(m), [255, 255, 255, 255]);

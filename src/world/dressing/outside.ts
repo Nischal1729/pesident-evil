@@ -7,8 +7,9 @@ export function gateAndRoad(s: Stage): void {
   // --- triage: a tent on the north verge, stretchers, and the rows that show how it went
   {
     const f = s.frame(137.5, -140.6, 0);
-    f.put('tent', 0, 0, 0, { solid: false });
+    f.put('tent', 0, 0, 0, { solid: false, anywhere: true }); // the rescue spot is at its mouth: a tent is for walking into
     for (const [x, z] of [[-1.85, -1.85], [1.85, -1.85], [-1.85, 1.85], [1.85, 1.85]]) { const [px, pz] = f.at(x, z); s.col.addCircle(px, pz, 0.08, 2.4, 'metal', 'prop'); }
+    for (const [a, b] of [[[-1.85, -1.85], [1.85, -1.85]], [[-1.85, -1.85], [-1.85, 1.85]], [[1.85, -1.85], [1.85, 1.85]]] as const) s.col.addSegment(f.at(a[0], a[1]), f.at(b[0], b[1]), 0.06, 2.1, 'wood', 'prop'); // canvas on three sides
     f.put('cot', -1.1, -0.3, 0.05); f.put('cot', 1.15, -0.5, -0.06);
     f.put('iv_stand', -0.55, -1.1, 0.4); f.put('iv_stand', 1.75, 0.6, 2.0, { y: undefined, roll: 1.45 });
     f.put('biobin', 0.1, -1.45, 0.1); f.put('stretcher', 0.2, 1.0, 1.9);
@@ -20,7 +21,6 @@ export function gateAndRoad(s: Stage): void {
     for (let i = 0; i < 4; i++) s.body(i === 2 ? 'blanket' : 'bag', 130.1 - i * 1.18, -137.9 + s.span(-0.15, 0.15), s.span(-0.1, 0.1), undefined, 0.6);
     s.put('stretcher', 125.0, -137.4, 0.9); s.trail([[133.6, -138.6], [131.0, -138.2]], 0.6);
     s.put('slippers', 131.8, -136.1, 0.8); s.put('backpack', 126.6, -139.6, 2);
-    s.d.poster('triage', 137.5, 2.42, -138.72, 0, 1.6, undefined, { big: true });
     s.put('wheelchair', 140.9, -138.6, 2.4); s.put('wheelchair', 134.0, -135.4, 0.6, { roll: 1.5, y: 0.4, solid: false });
   }
   // --- by the admission hall: people who queued for help

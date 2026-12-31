@@ -74,7 +74,7 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   // GJBC exterior: cream stone panels, dark ribbon windows, charcoal fascia every 2nd slab, dark glazed 9 m base
   gjbc: S({ wall: C('#dfd8c9'), band: C('#e3dccd'), frame: C('#3a4048'), glass: C('#34414c'), bayW: 1.5, ribbon: 1, mullSp: 1.5, sill: 1.15, winH: 2.15, bandH: 0, mullions: 0, topBand: 1.3, topColor: C('#dfd8ca'), panel: [1.2, 0.6], baseH: 9, baseMode: 1, baseColor: C('#27313a'), fasciaEvery: 0, litChance: 0.5, dirt: 0.32, glassRough: 0.04, glassMetal: 0.85, roomW: 4.5, reveal: 0.12 }),
   // GJBC courtyard faces: cream plaster, blue-grey ribbon glass, glass band at the top
-  gjbcQuad: S({ wall: C('#dfd7c6'), band: C('#e4dccb'), frame: C('#4a5560'), glass: C('#56646e'), glassRough: 0.07, glassMetal: 0.6, bayW: 1.2, ribbon: 1, mullSp: 1.2, sill: 1.0, winH: 1.9, bandH: 0, topBand: 4.0, topGlass: 1, topColor: C('#ddd5c4'), baseH: 9, baseMode: 1, baseColor: C('#2a3139'), litChance: 0.5, dirt: 0.34, roomW: 3.6, reveal: 0.12 }),
+  gjbcQuad: S({ wall: C('#dfd7c6'), band: C('#e4dccb'), frame: C('#4a5560'), glass: C('#56646e'), glassRough: 0.07, glassMetal: 0.6, bayW: 1.2, ribbon: 1, mullSp: 1.2, sill: 1.0, winH: 1.9, bandH: 0, topBand: 4.0, topGlass: 1, topColor: C('#ddd5c4'), baseH: 9, baseMode: 1, baseColor: C('#2a3139'), litChance: 0.5, dirt: 0.2, roomW: 3.6, reveal: 0.12 }),
   // GJBC dark glass curtain wall (south-east; fins are geometry)
   gjbcCurtain: S({ wall: C('#e6e0d3'), band: C('#3c444c'), frame: C('#2b3138'), glass: C('#2c3843'), bayW: 1.5, curtain: 1, bandH: 0.28, mullions: 0, topBand: 1.0, topColor: C('#e9e3d6'), baseH: 0, litChance: 0.55, dirt: 0.3, glassRough: 0.04, glassMetal: 0.9, reveal: 0.08 }),
   // GJBC NW library tower: white plaster, punched strip windows, granite plinth
@@ -506,7 +506,7 @@ if (glazed) {
     float dg = nF.g;
 #endif
     float corner = exp(-min(eP.x, eP.y) * 16.0) * 0.5 + exp(-(pC.y + pH.y) * 7.0) * 0.7;
-    fFilm = clamp((smoothstep(0.3, 1.0, dg) * 0.13 + corner * (0.3 + 0.7 * dg)) * (0.3 + 0.95 * fract(fPane * 7.7)) * (0.35 + uDirt), 0.0, 0.7) * (1.0 - frost);
+    fFilm = clamp((0.02 + smoothstep(0.3, 1.0, dg) * (0.015 + 0.16 * uDirt * uDirt) + corner * (0.3 + 0.7 * dg)) * (0.3 + 0.95 * fract(fPane * 7.7)) * (0.35 + uDirt), 0.0, 0.7) * (1.0 - frost);
     float brk = 0.0;
 #if FACADE_DETAIL > 1
     // broken panes: a jagged hole with splinters left in the frame, cracks running from it

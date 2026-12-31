@@ -34,7 +34,7 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 export interface SignUVs {
   gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; /** hump, 15 km/h, keep left, speed board */ roadSigns: UV[];
   pesPanel: UV; festBanner: UV; hallPlate: UV; mcaSign: UV; wheel: UV; bblockCrest: UV; pesSociety: UV; porteBanner: UV;
-  quadBanner: UV[]; lawSign: UV; guardBooth: UV;
+  quadBanner: UV[]; /** the event backdrop on the Quad's covered stage; the stair sign beside it */ quadStage: UV; stairSign: UV; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; pinkGranite: UV; oatMural: UV; generalStores: UV; acFan: UV;
@@ -254,6 +254,26 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     ['ID card on desk', 'Bags outside', 'No phones', 'No talking', 'Raise your hand'].forEach((t, i) => g.fillText(`${i + 1}. ${t}`, 664, 62 + i * 29));
   });
 
+  // the long navy backdrop on the wall of the covered plaza (2025 tour 10:16, 10:36); the event on it is invented
+  const quadStage = A.add(1024, 320, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#1d1b58'); gr.addColorStop(0.55, '#17184a'); gr.addColorStop(1, '#2a1a5e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(120,130,255,0.16)'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(w * 0.5 + i * 34, h); g.lineTo(w * 0.5 + i * 34 + 60, h * 0.55); g.lineTo(w * 0.5 + i * 34 + 60, 0); g.stroke(); }
+    drawPesLogo(g, 46, 40, 25); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#dfe3ff';
+    g.font = `600 17px ${SANS}`; ['Department of Computer Science', 'and the student clubs', 'present', '', 'Team of four. One idea.', 'Mentors on the floor all night.', 'Chai at 2, breakfast at 6.'].forEach((t, i) => g.fillText(t, 24, 96 + i * 25));
+    g.fillStyle = '#ffffff'; g.font = `800 92px ${SANS}`; g.fillText('24 HOURS', 356, 104); g.fillStyle = '#ffb43a'; g.font = `800 47px ${SANS}`; g.fillText('BUILD IT BY MORNING', 358, 178);
+    g.fillStyle = '#cfd4ff'; g.font = `600 24px ${SANS}`; g.fillText('Campus hackathon  ·  GJB Quad', 360, 226); g.font = `600 24px ${KN}`; g.fillText('ಬೆಳಗಾಗುವ ಮುನ್ನ ಕಟ್ಟಿ', 360, 264);
+    g.fillStyle = '#17b0a4'; g.fillRect(w - 158, 22, 136, 46); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = `800 25px ${SANS}`; g.fillText('SMRITI+', w - 90, 46);
+    g.fillStyle = '#aeb6ea'; g.font = `600 13px ${SANS}`; g.fillText('TITLE SPONSOR', w - 90, 82);
+    for (let i = 0; i < 4; i++) { g.fillStyle = '#f1f1f4'; g.fillRect(w - 262 + i * 62, 246, 54, 38); g.fillStyle = ['#c43a52', '#1f6b3a', '#1f3f86', '#d98a1c'][i]; g.beginPath(); if (i % 2) g.arc(w - 235 + i * 62, 265, 11, 0, 7); else g.rect(w - 247 + i * 62, 255, 24, 20); g.fill(); }
+  });
+  // green safety sign: person on the stairs
+  const stairSign = A.add(256, 142, (g, w, h) => {
+    g.fillStyle = '#16763f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2f5f0'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
+    g.lineWidth = 8; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(22, 120); g.lineTo(46, 120); g.lineTo(46, 100); g.lineTo(70, 100); g.lineTo(70, 80); g.lineTo(94, 80); g.lineTo(94, 60); g.lineTo(116, 60); g.stroke();
+    g.fillStyle = '#f2f5f0'; g.beginPath(); g.arc(68, 24, 8, 0, 7); g.fill(); g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(64, 38); g.lineTo(57, 62); g.lineTo(72, 72); g.moveTo(57, 62); g.lineTo(48, 86); g.stroke(); g.lineWidth = 6; g.beginPath(); g.moveTo(64, 40); g.lineTo(80, 52); g.moveTo(62, 40); g.lineTo(46, 50); g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 32px ${SANS}`; g.fillText('STAIRS', 186, 54); g.font = `700 29px ${KN}`; g.fillText('ಮೆಟ್ಟಿಲು', 186, 94);
+  });
+
   const building = new Map<string, UV>();
   for (const s of buildingSigns) {
     building.set(s.id, A.add(640, s.sub ? 160 : 110, (g, w, h) => {
@@ -284,5 +304,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
+  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, west };
 }

@@ -93,7 +93,7 @@ export function beBlock(s: Stage): void {
   // 2nd floor: the bio lab (north-east room) and its cold store
   const f2 = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => p(n, x, z, yaw, { y: F2, ...o });
   s.papers(-26, -164.3, 3, 4, F2); s.belongings(-22.4, -160, 2, 4, F2); f2('biobin', -24.4, -164.6, 0.1); f2('biobin', -30.4, -164.6, -0.2); f2('trashbag', -31.2, -164.4, 0.6); f2('trashbag', -31.7, -164.2, 1.6); f2('almirah', -36.6, -164.55, PI, { roll: 0, solid: { h: 1.9 } });
-  s.d.poster('biohaz', -23.0, F2 + 1.6, -165.9, 0.0626, 0.5); s.d.poster('notice_out', -28.6, F2 + 1.65, -165.72, 0.0626, 0.8);
+  s.d.poster('biohaz', -21.5, F2 + 1.6, -165.995, 0.0626, 0.5); s.d.poster('notice_out', -28.6, F2 + 1.65, -165.72, 0.0626, 0.8);
   f2('fridge', -31.55, -176.0, H, { solid: 'box' }); f2('fridge', -31.5, -175.3, H, { solid: 'box' }); f2('rack_loaded', -31.45, -169.2, H, { solid: 'box' }); f2('biobin', -31.5, -174.4, H); f2('biobin', -31.45, -168.3, H);
   for (const [n, x, z] of [['microscope', -29.4, -176.0], ['glassware', -29.45, -174.4], ['glassware', -26.8, -176.0], ['microscope', -26.85, -174.2], ['glassware', -26.6, -170.4], ['clipboard', -29.2, -170.6], ['glassware', -23.75, -170.6], ['microscope', -23.7, -168.9], ['books', -26.5, -168.6]] as const) f2(n, x, z, s.span(1.2, 2), { y: F2 + 0.76 });
   s.decal('spill', -25.2, -173.2, 0.8, 2.2, 1.7, { y: F2, alpha: 0.95 }); s.decal('glass', -25.6, -172.6, 0.2, 1.3, 1, { y: F2 }); s.trail([[-22.4, -166.8], [-22.2, -170.8], [-24.6, -172.6]], 0.7, F2); s.body('sheet', -21.9, -174.6, 0.1, F2);

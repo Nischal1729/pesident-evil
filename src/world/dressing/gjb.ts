@@ -62,7 +62,7 @@ export function gjbQuad(s: Stage): void {
   for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) { const x = 28.4 + c * 1.25, z = -86.8 + r * 1.5; if (s.R() < 0.4) s.put('chair', x, z, PI + s.span(-0.3, 0.3), { y: Q }); else if (s.R() < 0.75) s.fallenChairs('chair', x, z, 0.7, 1, Q); }
   s.put('wheelchair', 38.6, -76, 1, { y: Q }); s.trail([[37.6, -84.8], [40.4, -79.6], [44.6, -76.8], [50.2, -77.6], [57.6, -79.6]], 0.75, Q);
   // --- plaza under the block: the wall of the missing
-  s.put('notice', 41.05, -96.52, 0, { y: Q + 0.55, solid: false }); for (const [x, h] of [[29.7, 0.62], [30.35, 0.7], [31.05, 0.6], [31.75, 0.68]]) s.d.poster('poster_missing', x, Q + h, -96.98, 0, 0.42);
+  s.put('notice', 41.5, -96.52, 0, { y: Q + 0.55, solid: false }); for (const [x, h] of [[29.35, 1.66], [29.95, 1.72], [30.5, 1.63], [31.15, 1.7], [31.7, 1.64], [32.35, 1.71], [29.6, 1.12], [30.25, 1.05], [31.45, 1.09], [32.05, 1.13]]) s.d.poster('poster_missing', x, Q + h, -97.03, 0, 0.38); // on the pinboard (gjbc.ts)
   s.candles(30.2, -96.3, Q); s.candles(31.5, -96.2, Q); s.candles(42.6, -96.2, Q); s.scatter(['candles', 'bottle', 'slippers'], 31, -95.6, 1.2, 3, { y: Q }); s.put('blankets', 32.6, -96.0, 0.5, { y: Q });
   s.belongings(38, -102, 6, 9, Q); s.papers(30, -101.5, 5, 5, Q); s.put('police_barrier', 24.6, -103.4, 1.2, { y: Q }); s.put('police_barrier', 24.2, -101.0, 1.9, { y: Q }); s.put('stretcher', 46.2, -100.6, 0.5, { y: Q }); s.body('bag', 47.6, -101.6, 0.4, Q);
   // south half and arcades
