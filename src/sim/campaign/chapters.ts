@@ -285,13 +285,13 @@ function* twoSieges(c: Ctx): Gen {
   c.spawn((function* (): Gen { yield 25; c.warn('Over the guard room roof!'); c.shout('c1_roof'); yield* overRoof(c, Math.round(8 * n(c)), 1.1); })());
   // bars stop hands, not acid: whoever stands still behind them learns to move
   c.spawn((function* (): Gen {
-    for (const [wait, k] of [[17, 2], [16, 2]]) {
+    for (const [wait, k] of [[17, 1], [17, 2]]) {
       yield wait;
       for (let i = 0; i < Math.max(k, Math.round(k * n(c))); i++) { const z = fromRoad(w, 'spitter'); if (z) z.siege = true; }
       if (k && wait === 17) { c.warn('Spitters in the road!'); c.tip('Spitters throw acid over the gate. It lies burning where you stood: keep moving, and shoot them first.'); }
     }
   })());
-  w.squadShare = 0.75;
+  w.squadShare = 0.85;
   yield* gateWave(c, o2, Math.round(44 * n(c)), 0.3, { walker: 7, runner: 6, crawler: 1 }, 2);
   w.squadShare = 1;
   c.finish(o2, 300);

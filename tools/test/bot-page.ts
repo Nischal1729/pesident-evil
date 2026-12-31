@@ -221,6 +221,12 @@ export class Bot {
       this.sidestep = this.sidestep || (Math.random() < 0.5 ? 1 : -1);
       mx = mx * 0.7 + bx + bz * 0.5 * this.sidestep; mz = mz * 0.7 + bz - bx * 0.5 * this.sidestep;
     } else this.sidestep = 0;
+    // acid, gas and fire: out by the short way once it has been noticed (slower for a weaker player)
+    for (const h of w.hazards.list) {
+      const hx = p.pos.x - h.x, hz = p.pos.z - h.z, hd = Math.hypot(hx, hz);
+      if (Math.abs(h.y - p.pos.y) > 1.5 || hd > h.r + 0.5 || h.age < 0.5 / this.o.skill) continue;
+      mx = hd > 0.2 ? hx / hd : 1; mz = hd > 0.2 ? hz / hd : 0; i.interact = false; still = still && h.kind !== 'gas'; break;
+    }
     const ml = Math.hypot(mx, mz);
     if (t && (i.fire || i.aim)) i.yaw = faceYaw; else if (ml > 0.1) i.yaw = Math.atan2(-mx, -mz);
     if (ml > 0.1) {
