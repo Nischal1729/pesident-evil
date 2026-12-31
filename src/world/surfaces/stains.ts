@@ -17,10 +17,10 @@ const TILES = {
 export type StainKind = keyof typeof TILES;
 /** Linear albedo of the thin film; thick parts go to a third of it. [r, g, b, wetness 0..1] */
 const TINT: Record<string, [number, number, number, number]> = {
-  blood: [0.078, 0.021, 0.014, 0.35], soot: [0.018, 0.0165, 0.0155, 0], mud: [0.15, 0.11, 0.072, 0], rubber: [0.02, 0.02, 0.021, 0.1],
+  blood: [0.078, 0.021, 0.014, 0.35], soot: [0.018, 0.0165, 0.0155, 0], mud: [0.15, 0.11, 0.072, 0], rubber: [0.02, 0.02, 0.021, 0.1], rust: [0.15, 0.066, 0.036, 0],
 };
 const TINT_OF: Partial<Record<StainKind, string>> = { scorch: 'soot', soot: 'soot', mud: 'mud', tyre: 'rubber' };
-export interface StainOpts { /** height above the ground (floors, plinths) */ y?: number; alpha?: number; /** stretch across the long side */ aspect?: number; tint?: 'blood' | 'soot' | 'mud' | 'rubber' }
+export interface StainOpts { /** height above the ground (floors, plinths) */ y?: number; alpha?: number; /** stretch across the long side */ aspect?: number; tint?: 'blood' | 'soot' | 'mud' | 'rubber' | 'rust' }
 
 interface Buf { pos: number[]; nrm: number[]; uv: number[]; col: number[]; wet: number[]; idx: number[] }
 const fresh = (): Buf => ({ pos: [], nrm: [], uv: [], col: [], wet: [], idx: [] });

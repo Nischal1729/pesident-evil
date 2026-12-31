@@ -130,7 +130,8 @@ Pairs: `media/pairs/be/` (not in git). Cameras were fitted to window edges, not 
   at x ≈ −41 (the layout's −42 is right). The bridge is navy with chain-link sides, about 7.5–12 m above the road.
 * Recesses hold a plain rendered panel between the windows, well in front of the glass, with a thin light lip over each
   window. There are no projecting ledges.
-* Base stone: 0.6 m courses of random length; tone and hue change from slab to slab (grey-buff, pink-buff, some brown).
+* Base stone: courses of random length; tone and hue drift from slab to slab (mauve grey, pink, buff). From close by (2026)
+  the courses are about 0.76 m high and the joints are hairlines.
 * **Bank corner**, `gjbx_ZyeLAVjgiYk.mp4` 23:30 (March 2024): fascia 3.4–4.85 m high over nearly the whole wing; glass door in
   a black surround 1–3 m from the corner; roller shutter between yellow-white panels 8–12 m from it; hose cabinet and
   hydrant on the pavement. West face beyond: separate deep window openings, not continuous strips.
@@ -149,6 +150,27 @@ the tower's half-width (10.35 m) and gives a camera height of 1.58 m, which is w
 * Three steps between the columns only, black matting at their foot, dark handrail at the north end, a few potted palms.
 * Paving under the deck: grey interlocking concrete blocks, z −166 … −151. Road south of it with two worn dashed lines.
 * Theatre side: small coursed stone wall about 2.8–3.2 m high from (3.5, −146.5) to (2.65, −160.5), then plaster.
-* Head of the link road: pale yellow wall about 4 m high with brown sheet panels (distance estimated, ± 8 m).
+* Head of the link road: the retaining wall behind the block with glazed stalls in front (measured in the next section).
 * No trees stand against the east face; one large tree leans over the road north of the portico.
 * College buses stand along the east side in the September 2025 frame and at the head of the road in the 2026 one.
+
+## North-east corner and the drive behind the block (January 2027)
+
+Source: `gjbx_cFQAKKwyeWY.mp4` 5:35–5:55 (March 2026). Six frames of one pan were fitted together to BE's windows, piers and
+corner (1.2 px RMS; lens 57.4° vertical), ground points checked against the west aerial with its offset (−2.2, +2.6). Plan
+errors about ± 1 m. Code: `src/world/beNorth.ts`, numbers in `BE_NORTH` (layout.ts).
+
+* East face, north half: same bay spacing as the south half (it was squeezed before): strips centred 2.9 and 7.4 m from the
+  corner, vents 9.4–14.6 m, then strips at 16.5, 20.2, 24.0 and 27.7 m. Recess depth 0.6 m. The cheeks of the recesses are
+  rendered like the panels, only the piers have stone. Windows: two sliding panes in broad white frames, no transom.
+* North face: first recess 1.13 m from the corner, 1.2 m wide, pitch about 2.6 m (13 recesses).
+* Footpath of small pinkish pavers, 0.2 m high, 2.8 m wide on the east side and 1.55 m on the north, with a white drain ledge
+  0.8 m wide along the road; grey concrete covers at the corner; red hose box on two legs near it.
+* Drive: about 7 m between the ledge and a concrete strip at the wall's foot. Retaining wall (x, z, top): (−37.5, −205.9, 2.0)
+  (−17, −209.4, 4.7) (6, −211.7, 6.4) (21.4, −213.4, 6.5) (44, −203.5, 6.0). Bare shuttered concrete west of x −17, yellow-green
+  paint to about 5, pale grey with black run-off further east. Dark glazed stalls 3.9 m high stand along x −15.5 … 26.5.
+* East of the link road a sandy concrete ramp with rust-red washes climbs about 2.5 m to the MRD side (**flat in the game**),
+  along its south side a white drain ledge with an open end, planks and a yellow barricade.
+* Link road 8.6 m wide; white footway in front of the terraces. A bus stands against the ledge, one on the drive facing east,
+  two on the ramp facing west. No cars.
+* Not in the game: worn "NO PARKING" letters on the drive, the camera on the corner pier, the apartment towers behind the wall.
