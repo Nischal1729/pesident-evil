@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { Survivor } from '../../sim/actors';
 import type { WeaponId } from '../../sim/weapons';
-import { setWeaponTier } from '../weaponTiers';
 import type { WeaponModels } from '../Characters';
 import { grenadeAssets } from '../Grenades';
+import { setWeaponTier } from '../weaponTiers';
 import type { Body } from './bodies';
 import { sample, type Clip } from './clips';
 import { B, Pose, qblend, qeuler, qframe, qmul, qrot } from './rig';
@@ -50,6 +50,7 @@ const _tmp = new Pose();
 const _q = new Float32Array(48);
 const _v = new Float32Array(12);
 const _c = new Float32Array(3);
+const _f = new Float32Array(8);
 
 export class SurvivorView extends CharView {
   private s: Survivor;
@@ -74,11 +75,14 @@ export class SurvivorView extends CharView {
   private swingOn = false;
   private weapon: THREE.Object3D | null = null;
   private weaponId: WeaponId | null = null;
-  private tier = 1;
   private hold: Hold = HOLDS.pistol;
   private leftGrip = new Float32Array(3);
   private mag: THREE.Object3D | null = null;
   private magAt = new THREE.Vector3();
+  private slide: THREE.Object3D | null = null;
+  private slideZ = 0;
+  private tier = 1;
+  private pump = 0;
   private grenade: THREE.Mesh | null = null;
   private pitch = 0;
   private idle: Clip; private walk: Clip; private run: Clip; private sprint: Clip;
@@ -102,10 +106,10 @@ export class SurvivorView extends CharView {
 
   get weaponObject(): THREE.Object3D | null { return this.weapon; }
 
-  setWeapon(id: WeaponId | null): void {
-    const tier = this.s.weapons.find((q) => q.id === id)?.tier ?? 1;
+  /** Put a weapon in hand, showing the parts of its workbench tier (1..3). */
+  setWeapon(id: WeaponId | null, tier = 1): void {
     if (id === this.weaponId) {
-      if (this.weapon && tier !== this.tier) setWeaponTier(this.weapon, tier);
+      if (tier !== this.tier && this.weapon) setWeaponTier(this.weapon, tier);
       this.tier = tier;
       return;
     }
@@ -113,7 +117,7 @@ export class SurvivorView extends CharView {
     this.weapon?.removeFromParent();
     this.weapon = null;
     this.muzzle = null;
-    this.mag = null;
+    this.mag = this.slide = null;
     this.weaponId = id;
     if (!id) return;
     const w = this.weapons.create(id, tier);
@@ -126,6 +130,8 @@ export class SurvivorView extends CharView {
     else this.leftGrip.set([0, 0.03, this.hold.kind === 'pistol' ? -0.01 : -0.3]);
     const m = w.getObjectByName('magazine');
     if (m && this.hold.kind !== 'bat') { this.mag = m; this.magAt.copy(m.position); }
+    this.slide = w.getObjectByName('slide') ?? w.getObjectByName('bolt') ?? null;
+    this.slideZ = this.slide?.position.z ?? 0;
   }
 
   update(dt: number, alpha: number, camPos: THREE.Vector3, near: number): void {
@@ -157,7 +163,7 @@ export class SurvivorView extends CharView {
   protected animate(dt: number): void {
     const s = this.s, an = s.anim, p = this.pose, bind = 0.895, r = this.rig, n = this.pool.bones;
     if (dt > 0.2) dt = 0.2;
-    this.setWeapon(an.dead ? null : an.weapon);
+    this.setWeapon(an.dead ? null : an.weapon, s.weapons?.[s.current]?.tier ?? 1);
     const H = this.hold;
     // ---- smoothed inputs
     if (an.fireT < this.lastFire) this.recoil = 1;
@@ -243,13 +249,20 @@ export class SurvivorView extends CharView {
     if (H.kind !== 'bat' && an.meleeP >= 0) free = 0;
     if (n > 23) { this.pose.fingers(r, true, 0.45, 0.7, 0.95); this.pose.fingers(r, false, 0.4, 0.75, 0.9); }
     this.fk();
-    if (this.land > 0.01 || this.kneel > 0.01 || this.down > 0.01 || an.dodgeP >= 0) { /* feet handled by those poses */ }
+    // standing with a weapon: weight low, left foot ahead
+    const stance = armed * (1 - this.move) * (1 - this.air) * (1 - this.kneel) * (1 - this.down) * (an.dodgeP >= 0 || s.mantle ? 0 : 1) * (0.55 + 0.45 * up);
+    if (stance > 0.02) this.stand(stance);
     if (this.land > 0.02 && !an.airborne && this.kneel < 0.1 && this.down < 0.1) this.plant(this.land * 0.13);
 
     // ---- arms
     this.loose = damp(this.loose, free > 0.5 ? 1 : 0, 14, dt);
     this.holder.visible = !!this.weapon && !(an.downed && H.kind === 'long' && this.down > 0.6);
     if (this.weapon) {
+      if (this.slide) { // slides and bolts cycle with the shot; the shotgun is pumped after it
+        const f = an.fireT, pump = this.weaponId === 'shotgun' ? 0.1 * smooth(f, 0.16, 0.3) * (1 - smooth(f, 0.36, 0.5)) : 0.035 * (1 - smooth(f, 0.02, 0.09));
+        this.pump = pump;
+        this.slide.position.z = this.slideZ + pump;
+      }
       this.weaponPose(up, dt);
       if (this.loose < 0.98) this.hands(1 - this.loose);
       if (this.loose > 0.02) this.fromHand(this.loose);
@@ -271,7 +284,23 @@ export class SurvivorView extends CharView {
   /** Keep the feet on the floor while the hips drop by d. */
   private plant(d: number): void {
     const p = this.pose, P = p.P;
-    for (const [l, f, s] of [[2, B.LFoot, 1], [3, B.RFoot, -1]]) p.ik(this.rig, l, P[f * 3], P[f * 3 + 1] + d, P[f * 3 + 2], s * 0.15, 0, 1);
+    this.feet();
+    p.ik(this.rig, 2, P[B.LFoot * 3], P[B.LFoot * 3 + 1] + d, P[B.LFoot * 3 + 2], 0.15, 0, 1, 1, _f, 0);
+    p.ik(this.rig, 3, P[B.RFoot * 3], P[B.RFoot * 3 + 1] + d, P[B.RFoot * 3 + 2], -0.15, 0, 1, 1, _f, 4);
+  }
+
+  /** Remember how the feet stand (model space), for leg IK that keeps the soles flat. */
+  private feet(): void { const D = this.pose.D; for (let i = 0; i < 4; i++) { _f[i] = D[B.LFoot * 4 + i]; _f[4 + i] = D[B.RFoot * 4 + i]; } }
+
+  /** Fighting stance: knees soft, left foot forward, right foot back and turned out. */
+  private stand(w: number): void {
+    const p = this.pose, P = p.P, r = this.rig;
+    const l = [P[B.LFoot * 3], P[B.LFoot * 3 + 1], P[B.LFoot * 3 + 2]], q = [P[B.RFoot * 3], P[B.RFoot * 3 + 1], P[B.RFoot * 3 + 2]];
+    this.feet();
+    p.hip[1] -= 0.055 * w; p.hip[2] -= 0.01 * w;
+    p.fk(r, this.pool.bones);
+    p.ik(r, 2, l[0] + 0.045 * w, l[1], l[2] + 0.17 * w, 0.25, 0, 1, 1, _f, 0);
+    p.ik(r, 3, q[0] - 0.06 * w, q[1], q[2] - 0.13 * w, -0.45, 0, 1, 1, _f, 4);
   }
 
   /** Where the weapon wants to be: ready, aimed, carried at a run, reloading, swung. Into wp (model space). */
@@ -383,8 +412,8 @@ export class SurvivorView extends CharView {
       this.grab(false, -0.012, -0.05, -0.012, 0.55, -0.35, -0.75, 1, 0, 0, lw * (1 - carry), 0.5, -1, -0.15);
       p.fingers(r, false, 0.5, 1.0, 1.05, 1 - carry);
     } else {
-      this.reachBarrel(g[0], g[1], g[2], lw);
-      p.fingers(r, false, 0.35, 0.85, 0.85);
+      this.reachBarrel(g[0], g[1], g[2] + (this.weaponId === 'shotgun' ? this.pump : 0), lw);
+      p.fingers(r, false, 0.45, 1.05, 1.1);
     }
   }
 
@@ -396,7 +425,7 @@ export class SurvivorView extends CharView {
       if (Math.hypot(_v[0] - P[s], _v[1] - P[s + 1], _v[2] - P[s + 2]) < max || z > -0.12) break;
       z += 0.035;
     }
-    this.grab(false, x, y - 0.012, z, 0.72, 0.12, -0.62, -0.1, 1, 0, w, 0.55, -1, 0.05, 0.075);
+    this.grab(false, x, y + 0.01, z, 0.72, 0.12, -0.62, -0.1, 1, 0, w, 0.55, -1, 0.05, 0.075);
   }
 
   /** Magazine out, a fresh one from the belt, in, and the bolt. Shotgun shells go in one by one. */
