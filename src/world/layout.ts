@@ -879,7 +879,7 @@ export const PATHS: PathDef[] = [
   // PES Lawn path: from the plaza terrace's north ramp through the garden towards the ring-road wall (satellite)
   { id: 'pes_lawn_north', surface: 'paver', width: 4, pts: [[105.5, -172.6], [105.5, -179]] },
   // footway round the Open Air Theatre
-  { id: 'oat_footway', surface: 'paver', width: 2.5, pts: [[38, -117.5], [37, -123], [34.5, -131], [34, -138], [36, -143]] },
+  { id: 'oat_footway', surface: 'paver', width: 2.5, pts: [[37.6, -117.5], [37.3, -120.6]] },
 ];
 
 const pathPoly = (p: PathDef): V2[] => { const s = polylineToStrip(p.pts, p.width); return [...s.left, ...s.right.slice().reverse()]; };
