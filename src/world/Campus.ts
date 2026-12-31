@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
   BE_WING, bePt,
 } from './layout';
@@ -31,6 +31,7 @@ import { streetWires } from './city/wires';
 import { CITY, citySoil } from './city/ground';
 import { POCKET_T } from './city/plan';
 import { buildHostel } from './hostel';
+import { moundAt, moundPoly } from './hostelGarden';
 import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
@@ -180,6 +181,7 @@ export class CampusBuilder {
     const greyMat = off(groundMaterial('grey'), -3);
     const buffMat = off(groundMaterial('grey', { color: new THREE.Color(1.5, 1.42, 1.28) }), -3);
     const dugMat = off(groundMaterial('soil', { color: new THREE.Color(1.5, 1.72, 1.9), soil: t.soil, bare: 0.8 }), -2);
+    const redMat = off(groundMaterial('soil', { color: new THREE.Color(1.22, 0.98, 0.86), soil: t.soil, bare: 0.62 }), -2); // the hostel's flower beds
     const marbleMat = off(groundMaterial('marble'), -2);
     const bufs = new Map<string, { buf: GeoBuffer; mat: THREE.Material }>();
     const get = (k: string, mat: THREE.Material) => { let e = bufs.get(k); if (!e) bufs.set(k, (e = { buf: new GeoBuffer(), mat })); return e.buf; };
@@ -199,6 +201,7 @@ export class CampusBuilder {
         case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
         case 'soil': get('soil', dugMat).flatPoly(a.poly, 0.04, undefined, 4); break;
+        case 'redsoil': moundPoly(get('redsoil', redMat), a, 4); break;
         case 'pinkpaver': get('pink', pinkMat).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
         default: get('paver', paver2).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
@@ -233,7 +236,7 @@ export class CampusBuilder {
     }
     for (const a of AREAS) edges.push({ pts: a.poly, closed: true, half: 0.25, k: 0.6 });
     const B = CAMPUS_BOUNDS, raised = AREAS.filter((a) => a.y);
-    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: (x, z) => liftY(x, z) + (raised.find((a) => pointInPoly(x, z, a.poly))?.y ?? 0) });
+    bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height: (x, z) => liftY(x, z) + (raised.find((a) => pointInPoly(x, z, a.poly))?.y ?? 0) + moundAt(raised.find((a) => a.mound && pointInPoly(x, z, a.poly)), x, z) });
     for (const m of buildGroundCover()) this.group.add(m);
   }
 
@@ -550,6 +553,19 @@ export class CampusBuilder {
       place(p[0], p[1], ORR_NORMAL[0], ORR_NORMAL[1]);
     }
     for (const [x, z, dx, dz] of YARD_LAMPS) place(x, z, dx, dz);
+    for (const [x, z, dx, dz, floor = 0] of NIGHT_LIGHTS) {
+      const y = floor + 4.7, hit = this.collision.raycast(x, y, z, -dx, 0, -dz, 2.6);
+      if (!hit) { if (!floor) place(x, z, dx, dz); continue; }
+      // a flood lamp on a short bracket, turned with the wall it hangs on
+      const n = Math.hypot(hit.nx, hit.nz) || 1, nx = hit.nx / n, nz = hit.nz / n, wx = hit.x, wz = hit.z, yaw = Math.atan2(-nz, nx);
+      const b = this.kit.buf('metal', wx, wz), at = (d: number): [number, number] => [wx + nx * d, wz + nz * d];
+      b.box(at(0.03)[0], y, at(0.03)[1], 0.06, 0.26, 0.18, yaw, pole);
+      b.beam([at(0.05)[0], y + 0.04, at(0.05)[1]], [at(0.5)[0], y + 0.16, at(0.5)[1]], 0.045, 0.045, pole);
+      b.box(at(0.62)[0], y + 0.15, at(0.62)[1], 0.34, 0.09, 0.42, yaw, pole);
+      this.kit.box('emissive', at(0.62)[0], y + 0.095, at(0.62)[1], 0.28, 0.02, 0.34, yaw, col('#ffffff'));
+      const p = new THREE.Vector3(at(0.75)[0], y, at(0.75)[1]);
+      this.lamps.push({ pos: p }); pools.push(p);
+    }
     for (const p of this.kit.lampPoints) { this.lamps.push({ pos: p.clone() }); pools.push(p.clone()); }
     // lamp pools: baked into a world light map that every lit world material samples at night (materials.ts)
     setLampLights(pools);
@@ -732,7 +748,7 @@ export class CampusBuilder {
     // (the Open Air Theatre plants its own terrace / planter rain trees in oat.ts; its tiers stay clear)
     // remaining lawns
     for (const a of AREAS) {
-      if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'frangipani_garden_n', 'frangipani_garden_w', 'frangipani_garden_e', 'garden_bed_n', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '')) continue;
+      if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'frangipani_garden_n', 'frangipani_garden_w', 'frangipani_garden_e', 'garden_bed_n', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '') || a.id?.startsWith('hy_')) continue;
       for (const [x, z] of scatterInPolygon(a.poly, 6, 7, 100 + (a.id?.length ?? 3), (x, z) => !this.clearForTree(x, z, 1.5) || Math.hypot(x - GLOBE_POS[0], z - GLOBE_POS[1]) < 9)) this.addTree(r() < 0.5 ? 'rain' : 'copperpod', x, z, 0.75 + r() * 0.35);
     }
     // campus edges: trees inside the stone boundary walls (not along the ORR stretch by the gate)

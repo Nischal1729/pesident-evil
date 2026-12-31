@@ -82,6 +82,9 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
           const f = c[6] ?? 60;
           if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); }
         };
+        // the sharp shadow map follows the player; with the free camera it follows the camera, as if the player stood there
+        const follow = g.sky.follow.bind(g.sky);
+        g.sky.follow = (p) => follow(window.T.cam ? g.engine.camera.position : p);
         document.getElementById('ui').style.visibility = hud ? '' : 'hidden';
       }, { tod, hud, freeze, game });
     },

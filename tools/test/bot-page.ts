@@ -221,6 +221,12 @@ export class Bot {
       this.sidestep = this.sidestep || (Math.random() < 0.5 ? 1 : -1);
       mx = mx * 0.7 + bx + bz * 0.5 * this.sidestep; mz = mz * 0.7 + bz - bx * 0.5 * this.sidestep;
     } else this.sidestep = 0;
+    // acid, gas and fire: out by the short way once it has been noticed (slower for a weaker player)
+    for (const h of w.hazards.list) {
+      const hx = p.pos.x - h.x, hz = p.pos.z - h.z, hd = Math.hypot(hx, hz);
+      if (Math.abs(h.y - p.pos.y) > 1.5 || hd > h.r + 0.5 || h.age < 0.5 / this.o.skill) continue;
+      mx = hd > 0.2 ? hx / hd : 1; mz = hd > 0.2 ? hz / hd : 0; i.interact = false; still = still && h.kind !== 'gas'; break;
+    }
     const ml = Math.hypot(mx, mz);
     if (t && (i.fire || i.aim)) i.yaw = faceYaw; else if (ml > 0.1) i.yaw = Math.atan2(-mx, -mz);
     if (ml > 0.1) {
@@ -230,7 +236,7 @@ export class Bot {
       i.sprint = !t && i.moveZ > 0.6 && p.stamina > 15 && !exam && !(w.shared.bell && w.time - w.shared.bell.rang < 24);
       if (still || checked) { i.moveX = i.moveZ = 0; i.dodge = i.sprint = false; }
     }
-    if (Math.floor(s.time / 20) !== Math.floor((s.time - dt) / 20)) this.say(`  at (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)}) goal ${this.goalKey} awake ${awake.length} near ${close} target ${t ? `${t.type} ${td.toFixed(0)} m` : '-'} ${p.slot.id} ${p.slot.mag}/${p.slot.reserve} move ${mx.toFixed(1)},${mz.toFixed(1)}`);
+    if (Math.floor(s.time / 20) !== Math.floor((s.time - dt) / 20)) this.say(`  at (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)}) goal ${this.goalKey} awake ${awake.length} near ${close} gate ${Math.round(100 * w.gates[0].hp / w.gates[0].maxHp)}% target ${t ? `${t.type} ${td.toFixed(0)} m` : '-'} ${p.slot.id} ${p.slot.mag}/${p.slot.reserve} move ${mx.toFixed(1)},${mz.toFixed(1)}`);
     // nothing to do for a long time: who is the story waiting for?
     this.idle = awake.length || w.shared.talk ? 0 : this.idle + dt;
     if (this.idle > 45) { this.idle = -300; this.say('IDLE ' + JSON.stringify({ obj: w.shared.objectives, z: w.zombies.filter((z) => z.alive).slice(0, 12).map((z) => [z.type, z.state, !!z.dormant, ...z.pos.toArray().map((v) => +v.toFixed(1))]), civ: w.survivors.filter((q) => q.civil).map((q) => [q.name, q.route.length, ...q.pos.toArray().map((v) => +v.toFixed(1))]) })); }
