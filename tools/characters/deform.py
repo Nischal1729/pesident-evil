@@ -200,7 +200,7 @@ def proctor(geo, x):
     J, noise = x['J'], x['noise3']
     g = geo['grp']
     bones(geo, x['W'], {
-        'Spine': (1.04, 0.92), 'Spine1': (1.06, 0.90), 'Spine2': (1.06, 0.95), 'Neck': (1.45, 0.80), 'Head': (0.95, 0.95),
+        'Spine': (1.04, 0.92), 'Spine1': (1.06, 0.90), 'Spine2': (1.06, 0.95), 'Neck': (1.45, 0.80), 'Head': (0.95,),
         'LeftArm': (1.16, 0.84), 'LeftForeArm': (1.2, 0.82), 'LeftHand': (1.12,),
         'RightShoulder': (1.10, 1.25), 'RightArm': (1.22, 1.25), 'RightForeArm': (1.38, 1.55), 'RightHand': (1.5,),
         'LeftUpLeg': (1.1, 0.86), 'RightUpLeg': (1.1, 0.86), 'LeftLeg': (1.12, 0.86), 'RightLeg': (1.12, 0.86)})
@@ -239,7 +239,7 @@ def proctor(geo, x):
             p, nn = S.hit([0, y + sv, B[I['Spine']][2]], [np.sin(t), 0, np.cos(t)])
             if p is None:
                 p, nn = np.array([0.17 * np.sin(t), y + sv, B[I['Spine']][2] + 0.17 * np.cos(t)]), np.array([np.sin(t), 0, np.cos(t)])
-            return p + np.array([np.sin(t), 0, np.cos(t)]) * (0.006 + 0.045 * max(0, v - 0.45) ** 2 * (1 + u))
+            return p + np.array([np.sin(t), 0, np.cos(t)]) * (0.017 + 0.045 * max(0, v - 0.45) ** 2 * (1 + u))
         del pts
         parts.append(dict(sheet(fn, 3, 4, accessory.PACK, 6), near=near))
     return join(geo, parts)

@@ -304,8 +304,8 @@ export class ZombieView extends CharView {
         _tmp.set(B.Jaw, 0.1 + 0.62 * out, 0, 0);
         _tmp.fk(this.rig, 23);
         const P = _tmp.P, y = (P[B.LArm * 3 + 1] + P[B.RArm * 3 + 1]) / 2, zz = (P[B.LArm * 3 + 2] + P[B.RArm * 3 + 2]) / 2, o = smooth(q, 0.3, 0.42) * (1 - smooth(q, 0.84, 1));
-        _tmp.ik(this.rig, 0, lerp(0.12, 0.44, o), y + lerp(-0.1, -0.36, o) + sh, zz + lerp(0.22, -0.02, o), 0.9, -0.3, -0.4, Math.max(inh, o));
-        _tmp.ik(this.rig, 1, lerp(-0.12, -0.44, o), y + lerp(-0.1, -0.36, o) - sh, zz + lerp(0.22, -0.02, o), -0.9, -0.3, -0.4, Math.max(inh, o));
+        _tmp.ik(this.rig, 0, lerp(0.12, 0.6, o), y + lerp(-0.1, -0.3, o) + sh, zz + lerp(0.22, -0.16, o), 0.9 * (1 - 0.75 * o), -0.3 - 0.4 * o, -0.4 - 0.4 * o, Math.max(inh, o));
+        _tmp.ik(this.rig, 1, lerp(-0.12, -0.6, o), y + lerp(-0.1, -0.3, o) - sh, zz + lerp(0.22, -0.16, o), -0.9 * (1 - 0.75 * o), -0.3 - 0.4 * o, -0.4 - 0.4 * o, Math.max(inh, o));
         break;
       }
       case 'spit': { // heaves, rears back, snaps forward at 0.55
