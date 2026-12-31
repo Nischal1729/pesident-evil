@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hash2 } from '../geom';
 import { col, type WorldKit } from '../kit';
-import { hedgeBox } from '../landscape';
+import { creepers, hedgeBox } from '../landscape';
 import { PARKING, type V2 } from '../layout';
 import { GroupKit, rect, segPoly } from './util';
 
@@ -142,6 +142,15 @@ export function buildParking(kit: WorldKit): void {
   }
   kit.segBox('corten', [X0, P.yardZ], [X0, Z1], yardTop, scrTop, 0.24, col('#ffffff'), 0, 0, uv);
   c.addPolygon(rect(X0 - 0.15, P.yardZ, X0 + 0.15, Z1), scrTop - yardTop, 'metal', 'wall', yardTop);
+  // creepers stand out of the green panels on the lawn face (the texture's second half, 6 / uv m per repeat from r0) and
+  // steel angles frame every panel
+  const per = 6 / uv, green2 = (s: number) => { const f = (s / per) % 1; return f > 0.54 && f < 0.97; };
+  const screen = (z0: number, z1: number, y0: number, y1: number) => {
+    creepers(kit, [X0, z0], [X0, z1], y0, y1, 1, 0.12, green2);
+    for (let s = 0; s < z1 - z0; s += per / 2) kit.box('dark', X0 - 0.145, (y0 + y1) / 2, z0 + s, 0.06, y1 - y0, 0.07, 0, col('#241a15'), 0.5);
+  };
+  for (const [r0, r1] of runs) screen(r0, r1, 0, yardTop);
+  screen(P.yardZ, Z1, yardTop, scrTop);
   kit.segBox('metal', [X0, Z0], [X0, P.yardZ], yardTop, yardTop + 0.08, 0.36, col('#2a211b'));
   kit.segBox('metal', [X0, P.yardZ], [X0, Z1], scrTop, scrTop + 0.08, 0.36, col('#2a211b'));
 
