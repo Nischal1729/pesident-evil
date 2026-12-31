@@ -1,9 +1,8 @@
-import type { V2 } from '../world/layout';
+import { BUS_ROUTE } from '../world/layout';
 import { terrainY } from '../world/terrain';
 import type { World } from './World';
 
-/** From the bay, up the entry road and out of the main gate's exit lane onto the Ring Road. */
-export const BUS_ROUTE: V2[] = [[98, -97], [98, -113], [98.4, -117.5], [100.6, -122], [105, -125.2], [112, -127], [128, -129], [140, -131.6], [150, -134.4], [172, -134.6], [184, -132.6], [204, -124.5]];
+export { BUS_ROUTE };
 export const BUS_HALF = { l: 5.2, w: 1.3 };
 
 /**

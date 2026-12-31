@@ -31,7 +31,7 @@ function tileMap(kind: GroundKind): THREE.Texture {
   const c = new THREE.Color();
   const jit = (base: THREE.Color, r: () => number, v: number, hue = 0.02) => { const k = 1 + (r() - 0.5) * 2 * v, h = (r() - 0.5) * 2 * hue; return c.setRGB(base.r * k * (1 + h), base.g * k, base.b * k * (1 - h)); };
   if (kind === 'plaza') {
-    const pal = ['#bfa284', '#b99a7c', '#c4ab90', '#b7a28c', '#aaa59c', '#b3aea5', '#95928c'].map(H), dark = ['#66655f', '#706e68', '#5d5d5a'].map(H);
+    const pal = ['#bcae98', '#b3a48d', '#c2b6a2', '#b8a792', '#a9a59c', '#b2aea5', '#95938d'].map(H), dark = ['#66655f', '#706e68', '#5d5d5a'].map(H);
     // a course (y) carries a charcoal run a few pavers long now and then
     const runs: [number, number, number][] = [];
     const seedR = (i: number) => { const s = Math.sin(i * 91.7) * 43758.5453; return s - Math.floor(s); };
