@@ -8,7 +8,7 @@
  */
 import { createServer } from 'vite';
 import puppeteer from 'puppeteer-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -21,7 +21,7 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
   let server = null;
   if (!url) {
     // no file watching or HMR: other work in the tree must not reload a running test
-    server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir: path.join(ROOT, 'node_modules/.vite-test') });
+    server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null, fs: { allow: [ROOT, realpathSync(path.join(ROOT, 'node_modules'))] } }, cacheDir: path.join(ROOT, 'node_modules/.vite-test') });
     await server.listen();
     url = `http://127.0.0.1:${server.httpServer.address().port}/`;
   }

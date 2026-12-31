@@ -16,7 +16,7 @@ src/
   world/             campus layout data + procedural builders (buildings, ground, trees, props placement)
   sim/               gameplay simulation: entities, player, zombies, npcs, weapons, waves, flow field, collision
   render/            post-processing, character views, fx (muzzle flash, blood, decals, tracers)
-  audio/             AudioManager (procedural WebAudio SFX + ambience)
+  audio/             AudioManager (recorded effects, ambience, music and speech over WebAudio)
   story/             cutscene player, sets built only for a scene (booth, bus), lip movement
   ui/                HUD, menus (HTML/CSS overlay)
   net/               co-op: PeerJS transport (Net), wire format (protocol, snapshot), session logic (Coop)
@@ -246,8 +246,8 @@ the loudness of the recording. Solo: hold E to skip; co-op: everybody has to.
 
 ## Sound — `src/audio/`, `src/core/AudioBridge.ts`
 
-Every sound is a recording; nothing is synthesised, and there is no speech synthesis. Sources, authors and licences:
-`docs/AUDIO_CREDITS.md`.
+Effects, ambience and music are recordings; nothing of them is synthesised at run time. Sources, authors and licences:
+`docs/AUDIO_CREDITS.md`. The spoken lines are generated speech, rendered once and shipped as files.
 
 * **Packs.** `tools/audio/recipe.py` says which part of which recording becomes which sound (cuts, layers, loudness, takes);
   `media/_tools/venv/bin/python -I tools/audio/build.py [--only a,b --wav dir]` renders it to `public/audio/core.bin` (what a
@@ -264,6 +264,9 @@ Every sound is a recording; nothing is synthesised, and there is no speech synth
   `AREAS` in `layout.ts` and from the ceiling.
 * **`place.ts`**: Bangalore by the hour: beds, single birds, horns from the Ring Road, dogs, thunder (`Sky.onLightning`).
 * **`score.ts`**: five short pieces, streamed, each once and then a long silence; an ordinary fight has no music.
+* **Making the lines.** `tools/audio/cast.py` gives each role a voice persona and marks up its text; `voices.py` renders
+  several takes per line with Maya 2 Native (local, nobody's voice cloned); `pick.py` transcribes and measures every take,
+  drops those that miss words, mumble or drift from the role's voice, and writes the best to `public/audio/vo`.
 * **Speech.** `voices.ts` plays `public/audio/vo/<id>.mp3` listed in `vo.json`: one story line at a time (`line`), squad calls
   and roll-call answers beside it (`call`). `speakers.ts` says who speaks from where and through what; `barks.ts` holds the
   squad's lines. No recording means silence.

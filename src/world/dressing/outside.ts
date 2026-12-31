@@ -69,7 +69,7 @@ export function gateAndRoad(s: Stage): void {
   s.scatter(['slippers', 'shoe', 'helmet', 'cans', 'bottle'], 110, -128.4, 8, 12);
   s.body('blanket', 104.4, -121.8, 0.6); s.trail([[108.6, -123.0], [105.4, -122.1]], 0.65);
   s.veh('auto', 107.4, -119.6, 2.2); s.put('duffel', 105.9, -120.7, 0.7); s.put('trolley', 109.3, -121.3, 1.5, { pitch: -PI / 2, y: 0.18 });
-  s.put('banner', 106.6, -139.05, 0, { y: 1.62 }); s.put('banner_torn', 111.1, -139.05, 0, { y: 1.62 });
+  s.put('banner', 99.2, -131.42, 0, { y: 3.72 }); s.put('banner_torn', 94.6, -131.42, 0, { y: 4.9 }); // on the ramp's south parapet
   // --- last line inside the gate
   s.put('jersey', 153.4, -135.7, 1.15, { solid: 'box' }); s.put('jersey_plain', 151.9, -123.2, 1.75, { solid: 'box' });
   s.scatter(['bottle', 'can', 'cardbox', 'newspaper'], 153.6, -137.8, 2.6, 6); s.put('floodlight', 161.4, -139.9, PI / 2 + 0.25); s.put('small_gen', 160.6, -141.0, 0.2);

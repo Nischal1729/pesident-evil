@@ -124,7 +124,12 @@ export const COVERED_PLAZA = { minX: 20, maxX: 55, southZ: -95, roofY: GJB_L1 + 
 /** z of the covered-plaza north parapet (planter + hedge on the L1 edge, above PES Univ Rd) at x. */
 export function plazaParapetZ(x: number): number { return pesRdZ(x) + 4 + COVERED_PLAZA.verge; }
 /** Drive-through: PES Univ Rd runs under the GJBC north-east L1 porch between these x (clear height 5.5 m, deck top = L1). */
-export const DRIVE_THROUGH = { x0: 55, x1: 84, clear: 5.5, footpath: 2.5 };
+export const DRIVE_THROUGH = { x0: 55, x1: 78, clear: 5.5, footpath: 2.5 };
+/**
+ * The L1 terrace over PES Univ Rd, west of the drive-through (gjb/roaddeck.ts): between plazaParapetZ and driveNorthZ.
+ * `piers`: x of the supports on the north kerb (clear of the OAT stair and its footpath); `beams`: x of the pergola beams, top at `beamY`.
+ */
+export const ROAD_DECK = { x0: COVERED_PLAZA.minX, x1: DRIVE_THROUGH.x0, clear: DRIVE_THROUGH.clear, piers: [20.7, 27.4, 34.2, 40.9, 46.8, 52.6], beams: [23.8, 29.5, 35.1, 40.7, 46.3], beamY: GJB_L1 + 5.6 };
 /** z of the drive-through footpath's south edge (= the building line) and of the porch's north edge at x. */
 export function driveFootpathZ(x: number): number { return pesRdZ(x) + 4 + DRIVE_THROUGH.footpath; }
 export function driveNorthZ(x: number): number { return pesRdZ(x) - 5.4; }
@@ -148,12 +153,13 @@ export const GJB_EAST = {
 /** Depth of the open gallery on top of the Quad colonnades (the upper floors stand back this far from the column line). */
 export const GJB_GALLERY = 1.8;
 
-/** Dropped kerbs: no kerb stones inside these. (The parking mouth of the library block.) */
+/** Dropped kerbs: no kerb stones inside these. (The parking mouth of the library block; the garden steps.) */
 export const KERB_GAPS: V2[][] = [
   [[-9, -112], [1.4, -113], [1.4, -103], [-9, -103]],
   // BE's north-east corner has drain ledges and a footway instead (BE_NORTH), the ramp no kerbs
   [[-50, -203.4], [-9.6, -203.4], [-6.4, -204], [-6, -166], [-11, -166], [-11, -197], [-50, -195]], [[-2.4, -204], [3.4, -204], [3.4, -181], [-1.4, -181]],
   [[-8, -212.5], [24, -214], [24, -201.5], [-8, -201.5]],
+  [[84.4, -152.4], [87.4, -152.4], [94, -165], [90.6, -165]], // the steps and the garage below the gold globe
 ];
 
 /**
@@ -326,28 +332,30 @@ export const PARKING = {
 };
 export const PARKING_FOOTPRINT: V2[] = [[PARKING.x0, PARKING.z0], [PARKING.x1, PARKING.z0], [PARKING.x1, PARKING.z1], [PARKING.x0, PARKING.z1]];
 /**
- * The front ramp (reference/GJB_NOTES.md §2): rises west from the east plaza (foot at xFoot, y = 0) along the north side
- * of the entry road to an L1 landing beside the porte-cochère, under the PES signboard; the landing joins the L1 porch
- * over the drive-through (→ covered plaza → Quad) and a glazed L1 bridge crosses the MRD loop road into MRD.
+ * The front ramp and the L1 landing at its top (gjb/eastplaza.ts; March 2026 walk 2:46–2:58, satellite 2026). The ramp
+ * rises west from the plaza to the landing, a wide paved deck over the mouth of the MRD loop road: porch frame on its
+ * south-west, a granite stair going up west beside it, the blue-grey wall with the founders' bench, a parapet along the
+ * north, and on the south a parapet running slantwise from the ramp to the planter band over the drive-through.
  */
-export const FRONT_RAMP = { xFoot: 110, xTop: 86, z0: -136.3, z1: -131.9, landing: { x0: 78.9, x1: 86, zN: -137.8 }, footY: slopeY(110) };
+export const FRONT_RAMP = { xFoot: 107.5, xTop: 87.5, z0: -136.3, z1: -131.9, landing: { x0: 69.6, x1: 87.5, zN: -137 }, footY: TERRAIN.h };
+/** East kerb of the MRD loop road beside the garden: x at z. */
+export function loopKerbX(z: number): number { return 86.4 - (z + 154.2) * 0.531; }
 /**
- * Raised terrace on the north side of the east plaza (2026 tour 0216 / sheet 2:08: a wide granite stair climbs north
- * from the plaza between white cheek walls to a white pavilion; Google satellite: the paved strip x ≈ 103–113 running
- * north from the plaza into the PES Lawn path). Walkable: stair up from the plaza, ramp down north onto the lawn path.
+ * The east plaza (March 2026 walk 2:58–3:04, 2025 tour 2:02–4:04, satellite 2026): a paved strip at the level of the main
+ * gate; west of it the garden with the pool falls in planted rows to the MRD loop road, crossed by a path that ends in
+ * steps beside the block with the gold globe on top (a small garage towards the road); at its north end a long granite
+ * stair climbs to a white portal.
  */
-export const PLAZA_TERRACE = {
-  x0: 96, x1: 114, zS: -153.4, zN: -162, y: TERRAIN.h, // flush with the raised PES Lawn behind it
-  stair: { x0: 102.5, x1: 108.5, zFoot: -148.2 },
-  ramp: { x0: 103, x1: 108, zEnd: -173 },
-  pavilion: { x0: 108.5, x1: 114, zS: -157, h: 3.4 },
+export const EAST_PLAZA = {
+  strip: { x0: 103.3, x1: 114, zN: -158 },
+  path: { z0: -155.2, z1: -152.4 },
+  steps: { x0: 90.6, x1: 96.4, n: 20 },
+  /** the garden's slope starts `low` m east of the kerb and reaches plaza level at `high` */
+  slope: { low: 2.7, high: 10.9, zS: -137.2 },
+  block: { sw: [90.3, -155.2] as V2, se: [97.3, -155.2] as V2, ne: [97.3, -164.4] as V2, nw: [95.2, -164.4] as V2, top: TERRAIN.h + 2 },
+  pool: { x0: 92.5, x1: 99, z0: -146.7, z1: -139.6 },
+  stair: { x0: 103.4, x1: 108.9, zFoot: -157.9, flights: [7, 7, 6, 6], riser: 0.1615, tread: 0.3, rest: 1.1, zEnd: -174.2 },
 };
-/**
- * Black-granite reflecting pool in the garden east of the MRD loop road, facing MRD's grand steps across the road with a
- * planted bed between it and the kerb (GJB tour 1:44–1:52; 2026 tour 4:00; OSM amenity=fountain x 80–91, z −148…−130).
- * Centre, unit long axis (parallel to the road), length, width.
- */
-export const MRD_POOL = { c: [91.0, -148.0] as V2, u: [0.469, -0.884] as V2, len: 11, wid: 4 };
 /** Kerbs and pavements where the footage shows no parked cars: the link road past the BE entrance, the bank corner. */
 export const NO_CARS: V2[][] = [
   [[-50, -214], [54, -214], [54, -196], [5, -201.5], [5, -114], [-9, -114], [-12, -200], [-50, -198]], [[-76, -114], [-52, -114], [-52, -104.5], [-76, -103.4]],
@@ -388,9 +396,9 @@ export const BE_WING = 18.5;
 export const BE_SHELL = {
   s0: -40, s1: 44.5, sm0: -10.1, sm1: 31.8, dN: 35.9, dM: 47.7, dS: 50.5,
   fh: 3.8, band0: 33.25, band1: 35.0, corn0: 45.1, top: 46, par: 47.6,
-  tower: { s: 10.35, d0: -2.4, d1: 5.2, slot: 3.2, slotD: 3.6, y0: 11.0, head: 41.6, top: 54 },
-  /** Portico deck over the link road: underside, thickness, its north side (s) and its far edge (d). */
-  deck: { y: 10.8, t: 1.0, sN: -7.8, dE: -13.6 },
+  tower: { s: 10.35, d0: -2.4, d1: 5.2, slot: 3.2, slotD: 3.6, y0: 12.7, head: 41.6, top: 54 },
+  /** Portico deck over the link road: underside, edge thickness, its north and south sides (s) and its far edge (d). */
+  deck: { y: 12.5, t: 0.4, sN: -10.5, sS: 10.7, dE: -15.1 },
   /** The entrance wall stands this far behind the facade line, between the tower's sides. */
   entryD: 1.3,
 };
@@ -886,7 +894,7 @@ export const ENTRY_CONES: V2[] = Array.from({ length: 13 }, (_, i) => { const x 
 /** Pedestrian paths (strips are also exported as paved AREAS). */
 export const PATHS: PathDef[] = [
   // PES Lawn promenade (striped "barcode" pavers, fountain-grass beds each side) → east plaza → ramp
-  { id: 'pes_lawn_promenade', surface: 'plaza', width: 6, pts: [[GX - 11, -142.5], [150, -142], [130, -139], [110, -136.8], [100, -136.2]] },
+  { id: 'pes_lawn_promenade', surface: 'plaza', width: 6, pts: [[GX - 11, -142.5], [150, -142], [130, -139], [112, -137], [107.6, -136.6]] },
   // south-side walkway along the entry road to the gate: along the mural tower's north face to the pedestrian door in
   // the south pillar
   { id: 'entry_south_walkway', surface: 'plaza', width: 3.5, pts: [[GX - 2, -122.2], [156, -122.2], [150, -121.3], [140, -119.3], [120, -117.1], [104, -115.6]] },
@@ -895,8 +903,6 @@ export const PATHS: PathDef[] = [
   // diagonal path across the east lawn
   // diagonal path across the east lawn to the parking's middle door
   { id: 'lawn_diagonal', surface: 'greypaver', width: 3, pts: [[100.6, -50], [118.4, -64]] },
-  // PES Lawn path: from the plaza terrace's north ramp through the garden towards the ring-road wall (satellite)
-  { id: 'pes_lawn_north', surface: 'paver', width: 4, pts: [[105.5, -172.6], [105.5, -179]] },
   // footway round the Open Air Theatre
   { id: 'oat_footway', surface: 'paver', width: 2.5, pts: [[37.6, -117.5], [37.3, -120.6]] },
 ];
@@ -905,9 +911,17 @@ const pathPoly = (p: PathDef): V2[] => { const s = polylineToStrip(p.pts, p.widt
 
 export const AREAS: AreaDef[] = [
   // PES Lawn (the big lawn between MRD and the ring road)
-  { id: 'pes_lawn', kind: 'lawn', poly: [[91, -150.5], [PLAZA_TERRACE.x0, -150.5], [PLAZA_TERRACE.x0, PLAZA_TERRACE.zS], [PLAZA_TERRACE.x1, PLAZA_TERRACE.zS], [114, -142.5], [130, -145], [150, -148], [GX - 3, -149.2], [GX - 3.5, -151.9], [150, -158.4], [107.2, -179.6], [96, -173.5]] },
-  // frangipani garden between the MRD loop road and the east plaza (the gold globe stands at its east end)
-  { id: 'frangipani_garden', kind: 'lawn', poly: [[80.6, -141], [88, -141], [88, -150.5], [91, -150.5], [96, -163], [90.5, -166], [82, -150.8]] },
+  { id: 'pes_lawn', kind: 'lawn', poly: [[96, -164.4], [103, -164.4], [103, -158], [114, -158], [114, -142.5], [130, -145], [150, -148], [GX - 3, -149.2], [GX - 3.5, -151.9], [150, -158.4], [107.2, -179.6], [96, -173.5]] },
+  // the garden between the MRD loop road and the east plaza (gjb/eastplaza.ts), its tan path along the road's kerb, the
+  // path past the globe with the apron below its steps, the garage's apron and the verge north of it
+  // (four pieces round the pool: one sheet would lie over its water)
+  { id: 'frangipani_garden', kind: 'lawn', poly: [[loopKerbX(-137.2) + 2.5, -137.2], [103.3, -137.2], [103.3, EAST_PLAZA.pool.z1], [loopKerbX(EAST_PLAZA.pool.z1) + 2.5, EAST_PLAZA.pool.z1]] },
+  { id: 'garden_kerb_path', kind: 'paver', poly: [[loopKerbX(-137.2) + 1.1, -137.2], [loopKerbX(-137.2) + 2.5, -137.2], [loopKerbX(-152.4) + 2.5, -152.4], [loopKerbX(-152.4) + 1.1, -152.4]] },
+  { id: 'garden_apron', kind: 'buffpaver', poly: [[loopKerbX(-152.4) + 0.2, -152.4], [EAST_PLAZA.steps.x0, -152.4], [EAST_PLAZA.steps.x0, -155.2], [loopKerbX(-155.2) + 0.2, -155.2]] },
+  { id: 'garden_path', kind: 'buffpaver', poly: [[EAST_PLAZA.steps.x1, -152.4], [103.3, -152.4], [103.3, -155.2], [EAST_PLAZA.steps.x1, -155.2]] },
+  { id: 'garden_bed_n', kind: 'lawn', poly: [[97.3, -155.2], [103.3, -155.2], [103.3, -158], [97.3, -158]] },
+  { id: 'globe_garage', kind: 'concrete', poly: [[loopKerbX(-155.2) + 0.1, -155.2], [EAST_PLAZA.block.se[0], -155.2], [EAST_PLAZA.block.ne[0], -164.4], [loopKerbX(-164.4) + 0.1, -164.4]] },
+  { id: 'loop_verge', kind: 'lawn', poly: [[loopKerbX(-164.4) + 0.4, -164.4], [96, -164.4], [96, -173.5], [93.8, -172.6]] },
   // east lawn (Student Lounge + garden) between GJBC's east promenade and the 2-wheeler parking: young trees, white low
   // walls; the reflecting pool at its north end, the parking's corten face on its east side (reference/GJB_NOTES.md §4)
   { id: 'east_lawn', kind: 'lawn', poly: [[104, -104.2], [118.4, -104.2], [118.4, -30.5], [121.2, -30.5], [121.2, -4], [103.5, -3], [103.1, -10], [99.6, -60], [97.0, -90], [96.7, -94], [104, -94]] },
@@ -951,8 +965,8 @@ export const AREAS: AreaDef[] = [
   // (the Quad, the covered plaza and the inner court are granite floors on the L1 podium, drawn by gjbc.ts — see GJB_L1_FLOORS)
   // GJBC east forecourt (bus drop-off)
   { id: 'gjbc_east_forecourt', kind: 'buffpaver', poly: [[86.2, -117.2], [104, -115.3], [104, -94], [86.8, -94]] },
-  // east plaza (striped pavers) — the ramp rises west from here
-  { id: 'east_plaza', kind: 'plaza', poly: [[84, -150.5], [PLAZA_TERRACE.x0, -150.5], [PLAZA_TERRACE.x0, PLAZA_TERRACE.zS], [PLAZA_TERRACE.x1, PLAZA_TERRACE.zS], [114, -130.2], [104, -129.8], [88, -129.8], [84, -137]] },
+  // east plaza: the paved strip running north from the ramp's foot to the granite stair
+  { id: 'east_plaza', kind: 'plaza', poly: [[103.3, -158], [114, -158], [114, -140], [118, -139.6], [118, -133.4], [107.5, -131.8], [107.5, -136.4], [103.3, -136.6]] },
   // the lane between G-Block's bed and the drain, up to the edge of the south yard; dug earth behind the tech park
   { id: 'drain_lane', kind: 'concrete', poly: [SOUTH_WALL[0], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-89.4, -4.6], [-88, 4.7], [-85.1, 13.4], [-82.9, 21.2], [-80.8, 28.4], [-80.1, 33], [-79.5, 41.6], [-76.6, 42.7]] },
   { id: 'west_dug', kind: 'soil', poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
@@ -969,6 +983,10 @@ export const AREAS: AreaDef[] = [
   { id: 'gate_forecourt', kind: 'concrete', poly: [[GX - 1, -151.4], [GX, -145.7], [GX, -120.6], [184, -120.8], [214, -122], [216, -122.4], [216, -128.4], [196, -139], [182, -146.6], [172, -148.8]] },
   // pedestrian path strips
   ...PATHS.map((p): AreaDef => ({ id: p.id, kind: p.surface === 'greypaver' ? 'greypaver' : p.surface === 'plaza' ? 'plaza' : 'paver', poly: pathPoly(p) })),
+  // the rest of the frangipani garden round the pool (last, so that the seeds of the other areas stay the same)
+  { id: 'frangipani_garden_n', kind: 'lawn', poly: [[loopKerbX(EAST_PLAZA.pool.z0) + 2.5, EAST_PLAZA.pool.z0], [103.3, EAST_PLAZA.pool.z0], [103.3, -152.4], [loopKerbX(-152.4) + 2.5, -152.4]] },
+  { id: 'frangipani_garden_w', kind: 'lawn', poly: [[loopKerbX(EAST_PLAZA.pool.z1) + 2.5, EAST_PLAZA.pool.z1], [EAST_PLAZA.pool.x0, EAST_PLAZA.pool.z1], [EAST_PLAZA.pool.x0, EAST_PLAZA.pool.z0], [loopKerbX(EAST_PLAZA.pool.z0) + 2.5, EAST_PLAZA.pool.z0]] },
+  { id: 'frangipani_garden_e', kind: 'lawn', poly: [[EAST_PLAZA.pool.x1, EAST_PLAZA.pool.z1], [103.3, EAST_PLAZA.pool.z1], [103.3, EAST_PLAZA.pool.z0], [EAST_PLAZA.pool.x1, EAST_PLAZA.pool.z0]] },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -978,9 +996,9 @@ export const PLAYER_SPAWN: V2 = [128, -126];
 export const PLAYER_SPAWN_YAW = -Math.PI / 2 - 0.05; // facing east toward the gate
 export const NPC_SPAWNS: V2[] = [[122, -131], [124, -119.5], [116, -127]];
 /** The gold PES armillary globe (model placed by Props.ts; it brings its own plinth). */
-export const GLOBE_POS: V2 = [84.4, -140];
-/** Height of the white drum the globe's plinth stands on (landscape.ts globe bed). */
-export const GLOBE_Y = 0.9;
+export const GLOBE_POS: V2 = [94.3, -157.5];
+/** Top of the granite block it stands on (EAST_PLAZA.block). */
+export const GLOBE_Y = EAST_PLAZA.block.top;
 /** The Pie R Cube fountain (OSM amenity=fountain x 12–15, z 25–28). The old PES Lawn fountain is gone: the lawn is a garden grove. */
 export const FOUNTAIN_POS: V2 = [13.5, 26.5];
 /**

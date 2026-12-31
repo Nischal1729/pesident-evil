@@ -493,19 +493,19 @@ export class Fx {
     for (let i = 0; i < 2; i++) {
       p.reset();
       p.px = x + dx * 0.1 * i; p.py = y + 0.05; p.pz = z + dz * 0.1 * i; p.vx = dx * 0.7; p.vy = 0.5; p.vz = dz * 0.7; p.drag = 4; p.gravity = 3;
-      p.life = rand(0.32, 0.46); p.size0 = 0.45; p.size1 = rand(1.15, 1.5); p.rot = rand(0, TAU); p.spin = i ? 0.01 : -0.01;
+      p.life = rand(0.32, 0.46); p.size0 = 0.32; p.size1 = rand(0.75, 1.0); p.rot = rand(0, TAU); p.spin = i ? 0.01 : -0.01;
       p.r = BLOOD[0]; p.g = BLOOD[1]; p.b = BLOOD[2]; p.sun = sun; p.tile = i ? FLIP.BLOOD_C : FLIP.BLOOD_D; p.fadeOut = 0.6; p.floor = fl;
       this.alpha.emit(p);
     }
     for (let i = 0; i < 4; i++) {
       const a = rand(0, TAU);
-      this.spray(x, y, z, dx * 0.7 + Math.cos(a) * 0.6, dy * 0.5 + rand(0.1, 0.9), dz * 0.7 + Math.sin(a) * 0.6, rand(0.6, 1.0), rand(0.3, 0.42), chance(0.5) ? FLIP.BLOOD_A : FLIP.BLOOD_B, sun);
+      this.spray(x, y, z, dx * 0.7 + Math.cos(a) * 0.6, dy * 0.5 + rand(0.1, 0.9), dz * 0.7 + Math.sin(a) * 0.6, rand(0.5, 0.8), rand(0.26, 0.36), chance(0.5) ? FLIP.BLOOD_A : FLIP.BLOOD_B, sun);
     }
     const nm = this.count(6, lod);
     for (let i = 0; i < nm; i++) {
       this.cone(_v1, _v3, 1.5);
       const sp = rand(0.6, 2.8), c = rand(0.8, 1.2);
-      this.puff(this.alpha, x, y, z, _v1.x * sp, _v1.y * sp + 0.3, _v1.z * sp, 0.18, rand(0.6, 1.05), rand(0.6, 1.2), BLOOD_MIST[0] * c, BLOOD_MIST[1] * c, BLOOD_MIST[2] * c, rand(0.45, 0.65), 4.5, 0.8, fl, sun);
+      this.puff(this.alpha, x, y, z, _v1.x * sp, _v1.y * sp + 0.3, _v1.z * sp, 0.14, rand(0.4, 0.7), rand(0.5, 0.9), BLOOD_MIST[0] * c, BLOOD_MIST[1] * c, BLOOD_MIST[2] * c, rand(0.28, 0.42), 4.5, 0.8, fl, sun);
     }
     _v1.set(dx * 0.6, 0.75, dz * 0.6).normalize();
     _v2.copy(_v1);

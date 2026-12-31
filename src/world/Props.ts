@@ -1709,7 +1709,7 @@ class Dresser {
   // ------------------------------------------------------------------ lawns: benches + bins
   lawns(): void {
     AREAS.forEach((a, ai) => {
-      if (a.kind !== 'lawn') return;
+      if (a.kind !== 'lawn' || /^(frangipani_garden|garden_bed)/.test(a.id ?? '')) return; // planted beds: no benches or bins among the shrubs
       const R = rng(300 + ai * 7);
       const ring = [...a.poly, a.poly[0]];
       let placed = 0;

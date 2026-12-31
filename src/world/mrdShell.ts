@@ -229,7 +229,8 @@ function entrance(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
     for (let i = 0; i < 4; i++) kit.segBox('stone', bed[i], bed[(i + 1) % 4], 0, 0.55, 0.22, K.granite, 0, 0.1, 0.5);
     kit.buf('stone', bed[0][0], bed[0][1]).flatPoly(bed, 0.5, K.soil, 2);
     C.addPolygon(bed, 0.55, 'concrete', 'mrd:planter');
-    for (const [ts, to, k] of [[12.0, 7.0, 0.8], [10.9, 5.0, 0.5], [11.0, 8.1, 0.52], [13.1, 8.5, 0.6]]) { const t = O(e * ts, to); kit.addTree('ficus', t[0], t[1], k); } // full down to the bed
+    // on the south side only small ones by the steps: the GJB landing's founders' wall stands beside this bed (March 2026 walk 2:56)
+    for (const [ts, to, k] of e > 0 ? [[12.0, 7.0, 0.8], [10.9, 5.0, 0.5], [11.0, 8.1, 0.52], [13.1, 8.5, 0.6]] : [[9.6, 8.0, 0.55], [10.6, 5.0, 0.4]]) { const t = O(e * ts, to); kit.addTree('ficus', t[0], t[1], k); } // full down to the bed
     for (let i = 0; i < 18; i++) { const o = 5 + r() * 3.2, lim = Math.min(3.6, R + o * 0.89 - S0 - 1.1); if (lim < 0.5) continue; const q = O(e * (S0 + 0.45 + r() * lim), o); cycad(kit, q[0], 0.5, q[1], 0.8 + r() * 0.7); }
   }
 
