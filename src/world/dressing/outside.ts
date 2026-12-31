@@ -27,7 +27,7 @@ export function gateAndRoad(s: Stage): void {
   for (const [x, z, y, k] of [[147.6, -121.2, 1.62, 'sheet'], [145.4, -121.0, 1.5, 'sheet'], [143.0, -120.4, 1.75, 'blanket'], [140.6, -119.9, 1.5, 'bag'], [152.9, -124.9, 0.5, 'sheet']] as const) s.body(k, x, z, y);
   s.trail([[152.6, -124.4], [155.6, -122.9], [158.6, -121.6]], 0.6);
   s.papers(155.2, -122.4, 2.4, 4); s.belongings(144.6, -122.0, 3.4, 9);
-  s.put('crutches', 149.6, -121.3, 0.4, { pitch: PI / 2, y: 0.1 });
+  s.put('crutches', 147.0, -121.9, 1.1, { pitch: PI / 2, y: 0.1 });
 
   // --- the barricade that did not hold: a police line across the road, knocked open in the middle
   for (const [x, z, y] of [[142.4, -138.0, 1.50], [142.1, -135.7, 1.62], [141.2, -133.6, 1.15], [141.4, -124.7, 1.9], [141.9, -122.7, 1.52]]) s.put('police_barrier', x, z, y);

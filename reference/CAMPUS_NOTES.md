@@ -1,6 +1,8 @@
 # Pesident Evil: campus visual reference (Ring Road campus, 2026)
 
 Source: "PES University - Campus Tour 2026" (`reference/video/tour.mp4`, 20:06, overcast monsoon day, wet ground).
+**Date: April 2025 or older**, whatever the title says (this file was encoded on 2025-04-05). "2026 tour" further down
+means this video. Where it disagrees with `gjbx_cFQAKKwyeWY.mp4` (newer: it shows MRD finished), the latter wins.
 Cross-checked against the OpenStreetMap extract (`reference/osm_main_campus.json` / `.png`).
 
 **Coordinate frame used everywhere in this file:** metres, Y up, **+X = east, +Z = south (−Z = north)**,

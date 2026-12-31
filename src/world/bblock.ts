@@ -17,7 +17,7 @@ import type { SignUVs } from './signs';
  *
  * The block has ONE centre on its east face: the buff-stone crest tower (deep portal-like recess under a solid head,
  * white roof sign) stands over the main entrance, and the portico deck over the B/MRD link road hangs off the tower's
- * base (satellite roof, 2026 tour key frames 0002 / 1406 / 1928, 2021 tour be21_0186…0198). Layout: BUILDINGS ids
+ * base (satellite roof, tour key frames 0002 / 1406 / 1928, 2021 tour be21_0186…0198). Layout: BUILDINGS ids
  * bblock (notched footprint), bblock_tower (shaft with the recess), bblock_tower_head, bblock_core.
  *
  * This file builds, in the BE frame of layout.ts (s = south along the east facade, d = west into the block):

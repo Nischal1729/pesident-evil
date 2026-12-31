@@ -5,7 +5,7 @@ import { F_BLOCK, type V2 } from './layout';
 import type { SignUVs } from './signs';
 
 /**
- * Outside of F-Block (Panini Block), from the 2026 tour (15:11–15:37, seen from the Law terrace stair) and the March 2024
+ * Outside of F-Block (Panini Block), from the campus tour (April 2025 or older, 15:11–15:37, seen from the Law terrace stair) and the March 2024
  * walk (19:10–19:58, seen from the hostel side); outline from OSM way 199315793, window rhythm of the east face from the
  * satellite photo. Eight storeys of 3.5 m round a paved court: two cream wings of open corridors (solid parapets, square
  * columns, doors behind) that meet at the inside corner, a terracotta tower at each outer end whose windows sit in tall
@@ -184,7 +184,7 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
     b.cylinder(t[0], TOP, t[1], 2.0, 2.6, 18, C.white, false); b.cylinder(t[0], TOP + 2.6, t[1], 1.5, 0.35, 18, C.white);
     for (const [u, d] of [[8, 13], [10, 13], [21, 12]]) { const s = at(u, d); ctx.tanks.push(new THREE.Matrix4().compose(new THREE.Vector3(s[0], TOP + 0.3, s[1]), new THREE.Quaternion(), new THREE.Vector3(0.75, 1.5, 0.75))); }
   }
-  // two phone masts on the south tower and a dish by the stair head (2024 / 2026)
+  // two phone masts on the south tower and a dish by the stair head (2024 walk, tour)
   for (const u of [ts.len - 2.6, ts.len - 4.9]) {
     const p = ts.at(u, -4), g = kit.buf('metal', p[0], p[1]), grey = col('#b9bdc0');
     for (const [dx, dz] of [[-0.35, -0.35], [0.35, -0.35], [0, 0.4]]) g.cylinder(p[0] + dx, TOP, p[1] + dz, 0.04, 4.2, 5, grey);
