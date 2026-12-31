@@ -148,7 +148,7 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
 
   // ---------------------------------------------------------------- roof: coping, solar fields, stair and tank room
   for (const w of [north, west, south, east]) {
-    w.box('plaster', w.len / 2, -0.1, PAR, PAR + 0.12, w.len + 0.16, 0.46, C.coping);
+    w.box('plaster', w.len / 2, -0.1, PAR, PAR + 0.12, w.len + 0.26, 0.46, C.coping);
     parapetFace(ctx, w.at(w.len, -0.28), w.at(0, -0.28), TOP, PAR, 640);
   }
   roofPiece(ctx, [G.nw, G.ne, G.se, G.sw], TOP, 640);

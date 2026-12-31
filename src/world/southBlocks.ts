@@ -42,7 +42,7 @@ export function roofWithHoles(ctx: ShellCtx, poly: V2[], holes: V2[][], y: numbe
     if (up) g.tri(id[a], id[b], id[c]); else g.tri(id[a], id[c], id[b]);
   }
 }
-const coping = (ctx: ShellCtx, w: BayWall, top: number, par: number, c: THREE.Color, seed: number) => { w.box('plaster', w.len / 2, -0.08, par - 0.02, par + 0.1, w.len + 0.1, 0.4, c); parapetFace(ctx, w.at(w.len, -0.24), w.at(0, -0.24), top, par, seed); };
+const coping = (ctx: ShellCtx, w: BayWall, top: number, par: number, c: THREE.Color, seed: number) => { w.box('plaster', w.len / 2, -0.08, par - 0.02, par + 0.1, w.len + 0.24, 0.4, c); parapetFace(ctx, w.at(w.len, -0.24), w.at(0, -0.24), top, par, seed); };
 
 // ============================================================================================== IT block
 /** Lobby and two storeys, cream render between pebble-dashed bands; windows in deep vertical slots, a top light over each. */
@@ -145,8 +145,8 @@ function annexe(ctx: ShellCtx): void {
     const st = ends.slice(0, -1).flatMap((s, k) => { const u0 = s + (k ? 1.3 : 0.4), u1 = ends[k + 1] - (k < nS ? 1.3 : 0.4); return row(Math.max(1, Math.round((u1 - u0) / 2.9)), u0, u1, 1.1); }).filter(([s, e]) => !nS || e < w.len * 0.5 - 0.5 || s > w.len * 0.5 + 0.5);
     w.field(0, w.len, 0, y2, st, zones(0, 2)); up.field(0, w.len, y2, par - 0.9, st, zones(2, B.floors));
     for (const [s, e] of st) { for (const z of zones(0, 2)) w.strip(s, e, z, 0.14, null); for (const z of zones(2, B.floors)) up.strip(s, e, z, 0.14, null); }
-    w.box('plaster', w.len / 2, 0.03, y2 - 0.16, y2 + 0.1, w.len + 0.1, 0.16, NB_DARK);
-    w.plain(0, w.len, par - 0.9, par, 0.04); w.box('plaster', w.len / 2, 0.06, par - 0.96, par - 0.86, w.len + 0.2, 0.24, NB_DARK);
+    w.box('plaster', w.len / 2, 0.03, y2 - 0.16, y2 + 0.1, w.len + 0.22, 0.16, NB_DARK);
+    w.plain(0, w.len, par - 0.9, par, 0.04); w.box('plaster', w.len / 2, 0.06, par - 0.96, par - 0.86, w.len + 0.36, 0.24, NB_DARK);
     // glazed pipe shafts from the ground up in black steel frames, white pipes on a pale wall behind (2021 tour 4:46)
     for (const u of cuts) {
       w.box('white', u, 0.05, 0.12, top - 1.0, 1.1, 0.08, col('#bcc4c4'));
