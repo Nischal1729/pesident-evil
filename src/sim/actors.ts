@@ -213,6 +213,8 @@ export class Zombie extends Actor {
   retargetT = 0;
   losT = 0;
   hasLos = false;
+  /** the target is in sight over something too high to step on */
+  lowWall = false;
   attackT = -1;
   attackCd = 0;
   stunT = 0;

@@ -2337,12 +2337,16 @@ export class World {
         z.losT = 0.35 + this.rand() * 0.2;
         // steering LOS: gate bars are see-through but not walk-through, so a closed gate sends it to the field (bash)
         z.hasLos = dist < 14 && this.collision.los(z.pos.x, z.pos.y + 1.2, z.pos.z, target.pos.x, target.pos.y + 1.2, target.pos.z, true);
+        // seen over a parapet or a bench: the way there is not a straight line
+        z.lowWall = z.hasLos && !this.collision.los(z.pos.x, z.pos.y + STEP_UP + 0.1, z.pos.z, target.pos.x, target.pos.y + STEP_UP + 0.1, target.pos.z, true);
       }
       // a straight line to the target that walks off an edge (a wall or gate top, a stack tier) follows the graph instead;
       // the probe runs 1.2 m ahead, since steering lags the heading by ~0.3 s
       const ledge = z.hasLos && dist > 0.1 && this.levels && ((this.nav as LayeredNav).thinAt(z.pos.x, z.pos.z, z.pos.y)
         || z.pos.y - this.collision.groundAt(z.pos.x + (dx / dist) * 1.2, z.pos.z + (dz / dist) * 1.2, z.pos.y + STEP_UP) > STEP_UP);
-      if (z.hasLos && dist > 0.1 && !ledge) {
+      const straight = z.hasLos && dist > 0.1 && !ledge;
+      if (straight && z.lowWall && this.tryClimb(z, dx / dist, dz / dist, target.pos.y, CLIMB_DUR[z.type])) return;
+      if (straight && !z.lowWall) {
         desiredX = dx / dist; desiredZ = dz / dist;
         z.state = 'chase';
         if (this.tryClimb(z, desiredX, desiredZ, target.pos.y, CLIMB_DUR[z.type])) return;
