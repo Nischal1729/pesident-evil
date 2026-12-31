@@ -106,7 +106,7 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   hostel: S({ wall: C('#dcc8a2'), band: C('#a95c3b'), frame: C('#4a3f38'), glass: C('#2c3440'), bayW: 3.2, winW: 0.55, sill: 0.9, winH: 1.4, bandH: 0.9, topBand: 0.8, topColor: C('#a95c3b'), reveal: 0.18, centre: 1, ledge: 1 }),
   service: S({ wall: C('#dad9d3'), band: C('#e4e4e0'), frame: C('#3a3a3a'), glass: C('#2b3036'), bayW: 3.6, winW: 0.55, sill: 1.0, winH: 1.3, bandH: 0, topBand: 0.7, topColor: C('#9a9c9e'), reveal: 0.12, centre: 1 }),
   // MRD entrance block: frosted white glass curtain wall on a light grey grid, navy top cornice (key frames 0316 / 0332)
-  glass: S({ wall: C('#d9dfe2'), band: C('#c4cacd'), frame: C('#b4bbbf'), glass: C('#e2eaed'), bayW: 1.5, winW: 1.0, sill: 0.1, winH: 3.7, bandH: 0.16, mullions: 0, curtain: 1, topBand: 1.4, topColor: C('#1f2b45'), glassRough: 0.42, glassMetal: 0.18, litChance: 0.3, reveal: 0.05, dirt: 0.4 }),
+  mrdHall: S({ wall: C('#b9af9e'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.7, reveal: 0.06, centre: 1 }),
   house: S({ wall: C('#ffffff'), band: C('#e8e2d6'), frame: C('#51473f'), glass: C('#2a2f36'), bayW: 2.9, winW: 0.45, sill: 1.0, winH: 1.25, bandH: 0.25, topBand: 0.35, topColor: C('#ffffff'), reveal: 0.12, litChance: 0.5, centre: 1, ledge: 0.6 }),
 };
 

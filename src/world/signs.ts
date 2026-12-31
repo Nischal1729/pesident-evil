@@ -33,7 +33,7 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 
 export interface SignUVs {
   gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; gateBanner: UV;
-  pesPanel: UV; mcaSign: UV; wheel: UV; bblockCrest: UV; pesSociety: UV; porteBanner: UV;
+  pesPanel: UV; festBanner: UV; hallPlate: UV; mcaSign: UV; wheel: UV; bblockCrest: UV; pesSociety: UV; porteBanner: UV;
   quadBanner: UV[]; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
@@ -248,6 +248,18 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
       if (s.sub) { fitText(g, s.sub, w * 0.95, 40, '600', SANS); g.fillText(s.sub, w / 2, h * 0.78); }
     }));
   }
+  // MRD auditorium: the flex banner over the stage (fictional fest) and the plate over its doors
+  const festBanner = A.add(1000, 100, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#5b1e6b'); gr.addColorStop(0.5, '#c43a52'); gr.addColorStop(1, '#e98a1c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalAlpha = 0.22; g.fillStyle = '#ffffff'; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc((i * 83) % w, (i * 37) % h, 4 + (i % 5) * 3, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
+    g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = `800 58px ${SANS}`; g.fillText('COLLEGE FEST', 26, h / 2 + 3);
+    g.fillStyle = '#ffe14d'; g.font = `800 34px ${SANS}`; g.fillText('DAY TWO', 474, 32); g.fillStyle = '#ffffff'; g.font = `700 27px ${SANS}`; g.fillText('PRIZE CEREMONY 5 PM', 474, 70);
+    g.fillStyle = '#0f8f86'; g.fillRect(w - 196, 12, 184, h - 24); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = `800 34px ${SANS}`; g.fillText('SMRITI+', w - 104, 44); g.font = `600 14px ${SANS}`; g.fillText('PROUD SPONSOR', w - 104, 72);
+  });
+  const hallPlate = A.add(200, 72, (g, w, h) => {
+    g.fillStyle = '#1d1c1b'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f0ea'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `600 25px "Noto Sans Kannada", "Kannada Sangam MN", ${SANS}`; g.fillText('ಸಭಾಂಗಣ', w / 2, 22); g.font = `700 25px ${SANS}`; g.fillText('Auditorium', w / 2, 51);
+  });
   const west = drawWestSigns(A);
   const parkIcon = [0, 1, 2].map((k) => A.add(96, 96, (g, w, h) => {
     g.fillStyle = k === 2 ? '#c4322c' : '#2355a8'; g.fillRect(0, 0, w, h);
@@ -257,5 +269,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesPanel, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
+  return { gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, gateBanner, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, west };
 }

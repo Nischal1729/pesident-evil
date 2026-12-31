@@ -14,7 +14,7 @@ export type FacadeStyle =
   | 'gjbcQuad' // GJBC courtyard faces: cream plaster, blue-grey ribbon glass, glass band at the top
   | 'gjbcCurtain' // GJBC south-east: dark glass curtain wall (fins added as geometry)
   | 'library' // GJBC NW library tower: white plaster, punched strip windows
-  | 'mrd' // MRD refurb: buff sandstone + frosted glass curtain + navy cornice
+  | 'mrd' // MRD block as finished in 2026: white-grey render, dark glass
   | 'bblock' // B-Block: beige plaster, pilasters, near-square windows, pink-grey stone base
   | 'bblockTop' // B-Block top storeys: the same walls with taller windows
   | 'bblockTower' // B-Block crest tower: buff stone, tiny square windows
@@ -29,7 +29,7 @@ export type FacadeStyle =
   | 'oldCream' // generic old cream blocks
   | 'hostel' // cream/terracotta residential
   | 'service' // plain single storey (food point, sheds)
-  | 'glass'; // MRD auditorium drum
+  | 'mrdHall'; // MRD auditorium: the same render, never repainted
 
 export interface BuildingDef {
   id: string;
@@ -494,6 +494,8 @@ export const SOUTH = {
 export const MRD_TOP = { front: 13.4, main: 17.6, aud: 18.4 };
 /** Auditorium outline (OSM). */
 const MRD_AUD: V2[] = [[2.0, -179.8], [9.2, -182.4], [21.2, -187.0], [25.8, -185.8], [30.2, -187.9], [31.1, -183.2], [33.0, -172.0], [28.0, -158.0], [15.0, -154.0], [9.2, -156.9], [2.8, -168.5]];
+/** Fire exit of the auditorium at road level: a double door in the middle of edge `wall` of its outline (north-east; assumed, no source shows this wall). */
+export const MRD_EXIT = { wall: 4, half: 1.2, h: 2.5 };
 /** Terrace over the entrance: front corners on the façade line (north, south), then the back ones at t = 2.1. */
 export const MRD_DECK: V2[] = [mrdAt(13.145, 0), mrdAt(-13.145, 0), [57.59, -139.54], [71.66, -162.81]];
 /** Entrance towers: the inner face runs out from the façade line, then splays 42° to the prow (satellite 2026, de-leaned). */

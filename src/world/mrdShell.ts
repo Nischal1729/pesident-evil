@@ -3,7 +3,7 @@ import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bay
 import { GeoBuffer } from './buildings';
 import { polyCentroid, rng } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
-import { BUILDINGS, MRD_FRONT, MRD_LV, MRD_NE, MRD_SE, MRD_TOP, mrdAt, type V2 } from './layout';
+import { BUILDINGS, MRD_EXIT, MRD_FRONT, MRD_LV, MRD_NE, MRD_SE, MRD_TOP, mrdAt, type V2 } from './layout';
 import { cycad } from './landscape';
 import { outwardNormal, pottedPlant, quad3, type P3 } from './shapes';
 import type { SignUVs } from './signs';
@@ -85,10 +85,12 @@ export function buildMRDShell(ctx: ShellCtx, signs: SignUVs): void {
   mainWing(ctx, signs, rails);
   auditorium(ctx);
   westCorner(ctx.kit, signs);
+  const face = (uv: SignUVs['wheel'], a: number, t: number, y: number, w: number, h: number): void => { const p = mrdAt(a, t); ctx.kit.signQuad(uv, p[0], y, p[1], w, h, 0.85581, 0.51729, false); };
+  face(signs.festBanner, -7.05, 58.94, 6.02, 11, 1.1); face(signs.hallPlate, -5.4, 38.05, MRD_LV.f0 + 3.0, 1.2, 0.43); // auditorium: over the stage, over its doors
   rails.build();
 }
 
-const wall = (ctx: ShellCtx, a: V2, b: V2) => new BayWall(ctx, a, b, 'mrd', fac);
+const wall = (ctx: ShellCtx, a: V2, b: V2, style: 'mrd' | 'mrdHall' = 'mrd') => new BayWall(ctx, a, b, style, fac);
 /** Evenly spaced strips. */
 const row = (n: number, u0: number, u1: number, w: number): [number, number][] => Array.from({ length: n }, (_, k) => { const c = u0 + ((u1 - u0) * (k + 0.5)) / n; return [c - w / 2, c + w / 2] as [number, number]; });
 /** Dark frame with glass and a grid of mullions, standing `out` in front of the wall. */
@@ -349,14 +351,22 @@ function mainWing(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
 // ============================================================================================== auditorium
 /** Tall plain hall: vertical ribs, a few louvres high up, pipes; low faceted roof (satellite). */
 function auditorium(ctx: ShellCtx): void {
-  const { kit } = ctx, P = BUILDINGS.find((b) => b.id === 'mrd')!.poly, H = MRD_TOP.aud, beige = col('#c8bfb0');
+  const { kit } = ctx, P = BUILDINGS.find((b) => b.id === 'mrd')!.poly, H = MRD_TOP.aud, beige = col('#a89f90'), RIB = col('#b9b1a3');
   P.forEach((a, i) => {
     if (i === 5 || i === 6) return; // against the central wings
-    const b = P[(i + 1) % P.length], n = outwardNormal(P, a, b), w0 = wall(ctx, a, b), w = w0.n[0] * n[0] + w0.n[1] * n[1] > 0 ? w0 : wall(ctx, b, a);
-    w.plain(0, w.len, 0, H); w.box('plaster', w.len / 2, 0.1, H - 0.5, H, w.len + 0.2, 0.24, K.white);
+    const b = P[(i + 1) % P.length], n = outwardNormal(P, a, b), w0 = wall(ctx, a, b, 'mrdHall'), w = w0.n[0] * n[0] + w0.n[1] * n[1] > 0 ? w0 : wall(ctx, b, a, 'mrdHall');
+    w.box('plaster', w.len / 2, 0.1, H - 0.5, H, w.len + 0.2, 0.24, RIB);
+    if (i === MRD_EXIT.wall) { // the fire exit: steel double doors folded back against the wall, a slab over them
+      const m = w.len / 2, e = MRD_EXIT.half, h = MRD_EXIT.h;
+      w.plain(0, m - e, 0, H); w.plain(m + e, w.len, 0, H); w.plain(m - e, m + e, h, H);
+      for (const q of [-1, 1]) { w.box('metal', m + q * (e + 0.56), 0.07, 0.03, h - 0.03, 1.1, 0.05, col('#4a5560')); w.box('metal', m + q * (e + 0.56), 0.12, 1.0, 1.06, 0.8, 0.04, K.grey); w.box('metal', m + q * (e + 0.03), 0.02, 0, h + 0.05, 0.08, 0.12, K.dark); }
+      w.box('white', m, 0.5, h + 0.2, h + 0.34, 3.4, 1.0, RIB);
+      return;
+    }
+    w.plain(0, w.len, 0, H);
     if (w.len < 6) return;
     const k = Math.max(1, Math.round(w.len / 4.4));
-    for (let j = 0; j <= k; j++) w.box('plaster', Math.min(w.len - 0.25, Math.max(0.25, (w.len * j) / k)), 0.1, 0, H - 0.5, 0.5, 0.2, K.white);
+    for (let j = 0; j <= k; j++) w.box('plaster', Math.min(w.len - 0.25, Math.max(0.25, (w.len * j) / k)), 0.1, 0, H - 0.5, 0.5, 0.2, RIB);
     for (let j = 0; j < k; j++) { const c = (w.len * (j + 0.5)) / k; w.box('plaster', c, 0.03, 4.4, 7.6, w.len / k - 1, 0.06, beige); w.vent(c - 1.1, c + 1.1, 13.4, 1.1, 0.02, 5); if ((i + j) % 2) w.vent(c - 0.8, c + 0.8, 8.6, 0.8, 0.02, 4); }
     w.pipe(w.len * 0.5 + 0.4, 0, H);
   });
@@ -382,7 +392,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
   const rect = (x0: number, z0: number, x1: number, z1: number): V2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   const box = (k: DetailKey, x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, c: THREE.Color) => kit.box(k, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, 0, c, 0.5);
   /** The auditorium's north-west wall bounds the terraces on the south-east. */
-  const back = (x: number) => (x < 9.2 ? -179.8 - ((x - 2) / 7.2) * 2.6 : -182.4 - ((x - 9.2) / 12) * 4.6) - 0.6;
+  const back = (x: number) => (x < 9.2 ? -179.8 - ((x - 2) / 7.2) * 2.6 : -182.4 - ((x - 9.2) / 12) * 4.6) + 0.05; // right up to the wall: no slot to fall into
   // ---------------------------------------------------------------- terraces, rising to the east; steps where the planters stop
   const flights: V2[] = [[-199.4, -196.8], [-193.4, -190.4]], pave = K.granite.clone().multiplyScalar(1.1);
   for (let k = 0; k < 3; k++) {
@@ -421,7 +431,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
   // ---------------------------------------------------------------- dark planter wall south of the steps, then the stores
   box('stone', 1.9, -186.5, 3.5, -181.3, 0, 1.25, K.graniteDark); box('stone', 2.1, -186.3, 3.3, -181.5, 1.2, 1.27, K.soil); C.addPolygon(rect(1.9, -186.5, 3.5, -181.3), 1.25, 'concrete', 'mrd:planter');
   for (let k = 0; k < 9; k++) cycad(kit, 2.7 + (r() - 0.5) * 0.5, 1.22, -186 + k * 0.55, 0.9 + r() * 0.5);
-  kit.addTree('rain', 6.4, -185.6, 1.05);
+  kit.addTree('ficus', 23.4, -198.2, 0.95); kit.addTree('rain', 2.8, -185.6, 0.6); // the big ones stand behind the pavilion and in the dark planter
   const s = new Lean([2.0, -180.4], [2.75, -169.4]), D = 1.7;
   s.put(kit, 'plaster', s.len / 2, D / 2, 0, 2.7, s.len, D, K.store); s.put(kit, 'metal', s.len / 2, D / 2 + 0.2, 2.7, 2.78, s.len + 0.4, D + 0.6, K.steel);
   for (let k = 0; k < 6; k++) {

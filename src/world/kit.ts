@@ -208,7 +208,7 @@ export class WorldKit {
       case 'clad': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.72, normalScale: 0.2, dirt: 0.16, joints: 1, dull: 0.45 }); break; // new cladding, hardly weathered (GJB's outside)
       case 'plaster': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.9, chips: 1 }); break;
       case 'white': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.78, normalScale: 0.3, dirt: 0.42 }); break;
-      case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.5, dirt: 0.25 }); break;
+      case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.68, dirt: 0.25 }); break;
       case 'polished': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.35, grain: 0.75, dirt: 0.5, env: 0.42 }); break;
       case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.7, dirt: 0.8 }); break;
       case 'flamed': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.7, roughVar: 0.12, grain: 0.85, dirt: 0.12 }); break; // new granite wall cladding
