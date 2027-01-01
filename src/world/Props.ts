@@ -11,13 +11,13 @@ import { injectWorldLighting } from './materials';
 import { platesFor } from './plates';
 import { liftY } from './terrain';
 import { groundTop } from './groundTop';
-import { isGlass, MOVING, movingDepth, movingVertex, UNDER, underOf, underShade, underShadeMaterial, vehicleGlass } from './vehicleParts';
+import { isGlass, lampCode, lampShader, lampsOf, leftOn, type Lights, MOVING, movingDepth, movingVertex, UNDER, underOf, underShade, underShadeMaterial, vehicleGlass } from './vehicleParts';
 import { AUTOS, CARS, clearHot, hotKey } from './hot';
 import { grenadeAssets } from '../render/Grenades';
 
 import { dressCampus } from './dressing/dress';
 import { stationAt } from './dressing/furniture';
-import { warmLight } from './dressing/warm';
+import { vehicleLight, warmLight } from './dressing/warm';
 import { createHeroBus, HERO_BUS, type HeroBus } from './dressing/heroBus';
 import { loadKit, sharedMaterials } from './dressing/kit';
 import { initObjectiveProps } from './objectiveProps';
@@ -181,7 +181,7 @@ function filterTris(geo: THREE.BufferGeometry, keep: (cx: number, cy: number, cz
 // Textured props (tools/props/*.py): ONE material per prop with an albedo atlas whose alpha is the per-instance paint
 // mask (car / scooter body), plus an ORM map (R = baked AO, G = roughness, B = metalness).
 // ---------------------------------------------------------------------------------------------
-function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean, moving = ''): THREE.MeshStandardMaterial {
+function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean, moving = '', lamps = ''): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     map: src.map, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, aoMap: src.aoMap, normalMap: src.normalMap,
     roughness: 1, metalness: 1, aoMapIntensity: 1,
@@ -197,9 +197,13 @@ function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean, 
         '#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
       );
       if (moving) movingVertex(sh, moving);
+      if (lamps) lampShader(sh, lamps, 'sampledDiffuseColor.a');
       injectWorldLighting(sh);
     };
-    m.customProgramCacheKey = () => `prop_tex_tint_v4_${!!moving}`;
+    m.customProgramCacheKey = () => `prop_tex_tint_v5_${!!moving}_${!!lamps}`;
+  } else if (lamps) {
+    m.onBeforeCompile = (sh) => { lampShader(sh, lamps, '0.0'); injectWorldLighting(sh); };
+    m.customProgramCacheKey = () => 'prop_tex_lamps_v1';
   }
   return m;
 }
@@ -353,7 +357,7 @@ function partsOf(c: Collected, o: LoadOpts, flatMat: THREE.Material, name = ''):
   for (const { mat, geos } of c.tex.values()) {
     const tinted = o.tint !== undefined;
     const geo = mergeTextured(geos);
-    parts.push({ name: 'tex', geo, mat: makeTexturedMaterial(mat, tinted, geo.attributes.aSt && MOVING[name] ? name : ''), tinted });
+    parts.push({ name: 'tex', geo, mat: makeTexturedMaterial(mat, tinted, geo.attributes.aSt && MOVING[name] ? name : '', lampsOf(name) ? name : ''), tinted });
   }
   if (c.glass.length) parts.push({ name: 'glass', geo: mergeTextured(c.glass), mat: vehicleGlass(), tinted: false });
   return parts;
@@ -432,6 +436,7 @@ export class InstancedProp extends THREE.Group {
   private mats: number[] = [];
   private cols: number[] = [];
   private sts: number[] = []; // steering and lid angle per instance (vehicleParts.ts, MOVING)
+  private lit: number[] = []; // lamps per instance (vehicleParts.ts, lampCode)
   private matArr = new Float32Array(0);
   private colArr = new Float32Array(0);
   private cx: number[] = []; private cy: number[] = []; private cz: number[] = []; private cr: number[] = [];
@@ -451,8 +456,9 @@ export class InstancedProp extends THREE.Group {
 
   get instanceCount(): number { return this.cx.length; }
 
-  addInstance(m: THREE.Matrix4, color?: THREE.Color | null, st?: readonly [number, number]): void {
+  addInstance(m: THREE.Matrix4, color?: THREE.Color | null, st?: readonly [number, number], lit = 0): void {
     const e = m.elements;
+    this.lit.push(lit);
     for (let i = 0; i < 16; i++) this.mats.push(e[i]);
     const c = color ?? null;
     this.cols.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1);
@@ -513,14 +519,16 @@ export class InstancedProp extends THREE.Group {
     this.levels.forEach((def, li) => {
       const meshes = def.parts.map((p) => {
         let geo = p.geo;
-        if (geo.attributes.aSt) { // parts that turn: same buffers, own per-instance angles
+        const turns = !!geo.attributes.aSt, lamps = p.name === 'tex' && !!lampsOf(this.name.replace('prop:', ''));
+        if (turns || lamps) { // parts that turn, lamps: same buffers, own per-instance angles and states
           geo = new THREE.BufferGeometry();
           for (const [k, a] of Object.entries(p.geo.attributes)) geo.setAttribute(k, a);
           geo.setIndex(p.geo.index); geo.boundingBox = p.geo.boundingBox; geo.boundingSphere = p.geo.boundingSphere;
-          geo.setAttribute('iSt', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage));
+          if (turns) geo.setAttribute('iSt', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage));
+          if (lamps) geo.setAttribute('iLamp', new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
         }
         const im = new THREE.InstancedMesh(geo, p.mat, n);
-        if (geo !== p.geo) im.customDepthMaterial = movingDepth(this.name.replace('prop:', ''));
+        if (turns) im.customDepthMaterial = movingDepth(this.name.replace('prop:', ''));
         im.count = 0;
         im.castShadow = def.shadow && p.name !== 'glass' && p.name !== 'plates';
         if (p.name === 'glass') im.renderOrder = 1;
@@ -599,6 +607,7 @@ export class InstancedProp extends THREE.Group {
         if (im.instanceColor) im.instanceColor.array.set(this.colArr.subarray(i * 3, i * 3 + 3), k * 3);
         const st = im.geometry.attributes.iSt as THREE.InstancedBufferAttribute | undefined;
         if (st) st.setXY(k, this.sts[i * 2], this.sts[i * 2 + 1]);
+        im.geometry.attributes.iLamp?.setX(k, this.lit[i]);
       }
       const mn = mins[band], mx = maxs[band], r = this.cr[i];
       mn[0] = Math.min(mn[0], this.cx[i] - r); mn[1] = Math.min(mn[1], this.cy[i] - r); mn[2] = Math.min(mn[2], this.cz[i] - r);
@@ -615,6 +624,7 @@ export class InstancedProp extends THREE.Group {
         im.instanceMatrix.addUpdateRange(0, n * 16);
         im.instanceMatrix.needsUpdate = true;
         if (im.geometry.attributes.iSt) im.geometry.attributes.iSt.needsUpdate = true;
+        if (im.geometry.attributes.iLamp) im.geometry.attributes.iLamp.needsUpdate = true;
         if (im.instanceColor) {
           im.instanceColor.clearUpdateRanges();
           im.instanceColor.addUpdateRange(0, n * 3);
@@ -813,7 +823,7 @@ function polyline(pts: V2[]): { at: (s: number) => { p: V2; d: V2 }; length: num
 // ---------------------------------------------------------------------------------------------
 // Placement
 // ---------------------------------------------------------------------------------------------
-interface Inst { m: THREE.Matrix4; x: number; z: number; color: THREE.Color | null; st?: [number, number] }
+interface Inst { m: THREE.Matrix4; x: number; z: number; color: THREE.Color | null; st?: [number, number]; lit?: number }
 interface Foot { ox: number; oz: number; w: number; l: number; h: number; lift: number } // local footprint centre offset + size
 interface Placed { x: number; z: number; yaw: number; cx: number; cz: number; w: number; l: number; h: number; y: number }
 /** noClear: ignore gate throats + road corridors; laneOk: ignore only road corridors (gate throats still kept clear). */
@@ -823,6 +833,8 @@ interface PlaceOpts extends FreeOpts {
   margin?: number; force?: boolean;
   /** vehicles: front wheel turned (radians, left +), engine lid up (radians), tyres gone flat on one side (1 left, -1 right) */
   steer?: number; lid?: number; flat?: number;
+  /** vehicles: lamps somebody left on */
+  lights?: Lights;
   solid?: { shape: 'rect' | 'circle' | 'seg'; surface: SurfaceKind; h?: number; pad?: number } | null;
 }
 interface Capsule { a: V2; b: V2; hw: number; minX: number; maxX: number; minZ: number; maxZ: number }
@@ -981,7 +993,8 @@ class Dresser {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), this.q, new THREE.Vector3(s, s, s));
     const list = this.sets.get(setName) ?? [];
     const faded = name === 'auto' && o.color === undefined ? AUTO_FADE[Math.floor(hash(1) * AUTO_FADE.length)] : null;
-    list.push({ m, x, z, color: o.color !== undefined ? safeColor(new THREE.Color(o.color)) : faded && new THREE.Color(...faded), st: MOVING[setName] ? [o.steer ?? steer, o.lid ?? 0] : undefined });
+    list.push({ m, x, z, color: o.color !== undefined ? safeColor(new THREE.Color(o.color)) : faded && new THREE.Color(...faded), st: MOVING[setName] ? [o.steer ?? steer, o.lid ?? 0] : undefined, lit: lampCode(o.lights, hash(6)) });
+    if (o.lights && upright) vehicleLight(setName, x, y, z, yaw, o.lights, hash(6));
     this.sets.set(setName, list);
     const P: Placed = { x, z, yaw, cx, cz, w: f.w, l: f.l, h: f.h + (o.y ?? 0), y };
     const sol = o.solid;
@@ -1038,7 +1051,7 @@ class Dresser {
       const casts = shadowsOn && (proto.shadow === 2 || (proto.shadow === 1 && hiShadow)) && shadowDist > 0;
       const levels = lodLevels(proto, casts ? shadowDist : 0, dist, LOD_DIST[name] ?? Infinity);
       const ip = new InstancedProp(`prop:${name}`, levels, proto.box, proto.parts.some((p) => p.tinted));
-      for (const it of list) ip.addInstance(it.m, it.color, it.st);
+      for (const it of list) ip.addInstance(it.m, it.color, it.st, it.lit);
       ip.build();
       this.group.add(ip);
       calls += ip.drawCalls;
@@ -1497,7 +1510,7 @@ class Dresser {
       });
     }
     // college buses standing along the BE block's east side and at the head of the link road, nose south (2025/2026 walks)
-    for (const [x, z, yo] of [[-3.3, -125.6, 0], [-4.1, -138.2, 0.02], [-6.95, -188, 0.02], [-21.2, -203.3, Math.PI / 2 + 0.022], [36, -204.6, -Math.PI / 2 - 0.42], [41, -198.9, -Math.PI / 2 - 0.42]] as [number, number, number][]) this.place('college_bus', x, z, yawTo(0.04, 1) + yo, { margin: 0.1, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
+    for (const [x, z, yo] of [[-3.3, -125.6, 0], [-4.1, -138.2, 0.02], [-6.95, -188, 0.02], [-21.2, -203.3, Math.PI / 2 + 0.022], [36, -204.6, -Math.PI / 2 - 0.42], [41, -198.9, -Math.PI / 2 - 0.42]] as [number, number, number][]) this.place('college_bus', x, z, yawTo(0.04, 1) + yo, { margin: 0.1, lights: x === -21.2 ? { head: true } : x === 41 ? { hazard: true } : undefined, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
     // parallel-parked / abandoned cars along the kerbs near the two blocks (never both sides at once)
     let n = 0;
     ROADS.forEach((rd, ri) => {
@@ -1521,7 +1534,7 @@ class Dresser {
           const yaw = yawTo(smp.dir[0], smp.dir[1]) + heading + (askew ? (R() - 0.5) * 0.7 : (R() - 0.5) * 0.06);
           const paint = CAR_PAINT[Math.floor(R() * CAR_PAINT.length)];
           if (NO_CARS.some((q) => pointInPoly(x, z, q))) continue;
-          const p = this.place('car', x, z, yaw, { color: paint, margin: 0.1, solid: { shape: 'rect', surface: 'metal' } });
+          const p = this.place('car', x, z, yaw, { color: paint, margin: 0.1, lights: n % 6 === 1 ? { hazard: true } : n % 6 === 4 ? { head: true } : undefined, solid: { shape: 'rect', surface: 'metal' } });
           if (p) { this.roadVehicles.push({ road: ri, s: sLen, side }); n++; prev = true; break; }
         }
       }
@@ -1564,11 +1577,11 @@ class Dresser {
     const heading = (off: number) => dirYaw + (off < 0 ? Math.PI : 0); // drive on the left: campus side heads WNW
     const car = (t: number, off: number, yaw: number, extra: PlaceOpts = {}) => {
       const [x, z] = at(t, off); if (shutAt(t)) return null;
-      return this.place('car', x, z, yaw, { color: CAR_PAINT[Math.floor(R() * CAR_PAINT.length)], margin: 0.25, laneOk: true, solid: { shape: 'rect', surface: 'metal' }, ...extra });
+      return this.place('car', x, z, yaw, { color: CAR_PAINT[Math.floor(R() * CAR_PAINT.length)], margin: 0.25, laneOk: true, lights: leftOn(x, z), solid: { shape: 'rect', surface: 'metal' }, ...extra });
     };
     const auto = (t: number, off: number, yaw: number, extra: PlaceOpts = {}) => {
       const [x, z] = at(t, off); if (shutAt(t, 3)) return null;
-      return this.place('auto', x, z, yaw, { margin: 0.25, laneOk: true, solid: { shape: 'rect', surface: 'metal' }, ...extra });
+      return this.place('auto', x, z, yaw, { margin: 0.25, laneOk: true, lights: leftOn(x, z), solid: { shape: 'rect', surface: 'metal' }, ...extra });
     };
 
     // --- what closes the street at both ends and the back lane (city/pocket.ts has the solid part); first, so traffic keeps off it

@@ -61,7 +61,7 @@ export class Chunked {
  * terrazzo = polished floor of coarse granite chips, pebble = the same stone rough on piers (both: GJB food hall).
  * Vertex colours are the albedo for every key; textures only add grain.
  */
-export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh' | 'brick' | 'terrazzo' | 'pebble';
+export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'battery' | 'mesh' | 'brick' | 'terrazzo' | 'pebble';
 
 /** Keys whose texture needs real UVs: triangles with zero UV area get a world-space box projection in flush(). */
 const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
@@ -254,6 +254,7 @@ export class WorldKit {
       case 'corten': m = new THREE.MeshStandardMaterial({ map: cortenTexture(), vertexColors: true, roughness: 0.85, metalness: 0.15 }); break;
       case 'kerb': m = kerbMaterial(); break;
       case 'mesh': m = new THREE.MeshStandardMaterial({ map: nettingTexture(), alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true, metalness: 0.4, roughness: 0.55 }); break;
+      case 'battery': m = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.6, 1.6) }); break; // lamps with their own current, in their own colour: power cuts do not touch them
       case 'emissive': {
         const em = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x333333, emissive: new THREE.Color(1.0, 0.86, 0.62), emissiveIntensity: 0 });
         this.updatables.push(() => { em.emissiveIntensity = worldUniforms.uNight.value * 5 * worldUniforms.uPower.value; });
@@ -268,7 +269,7 @@ export class WorldKit {
 
   /** Flush detail buffers, instanced sets and signs into the group. */
   flush(): void {
-    const noShadow = new Set(['kerb', 'emissive']);
+    const noShadow = new Set(['kerb', 'emissive', 'battery']);
     for (const [k, buf] of this.detail.map) if (PROJECT_KEYS.has(k.split('|')[0])) fixDegenerateUVs(buf);
     this.detail.build(this.group, (k) => this.material(k), (k) => ({ cast: !noShadow.has(k), receive: true }));
     for (const [key, s] of this.inst) {

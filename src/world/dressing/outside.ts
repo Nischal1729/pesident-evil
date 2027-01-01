@@ -1,5 +1,6 @@
 import { POCKET_T } from '../city/plan';
 import { BED_WRECKS, ENTRY_CONES, GJB_EAST, ORR, orrPoint } from '../layout';
+import { leftOn } from '../vehicleParts';
 import type { Stage } from './stage';
 
 const PI = Math.PI;
@@ -42,12 +43,12 @@ export function gateAndRoad(s: Stage): void {
   s.put('lathi', 140.1, -134.3, 0.7); s.put('helmet', 140.5, -124.4, 1, { color: 0x3a3226 }); s.put('megaphone', 139.8, -135.0, 2);
   s.decal('skid', 134.4, -133.6, 0.12, 5.2, 1.8, { alpha: 0.8, big: true }); s.decal('skid', 131.6, -124.0, -0.2, 5.0, 1.8, { alpha: 0.7, big: true });
   // cars that tried
-  s.veh('car_open', ...BED_WRECKS[0], { color: 0x24385c });
+  s.veh('car_open', ...BED_WRECKS[0], { color: 0x24385c, lights: { hazard: true, cabin: true } });
   s.decal('glass', 139.4, -134.0, 0.4, 1.6, 1.3); s.decal('oil', 136.4, -133.9, 0.2, 1.8, 1.3, { alpha: 0.8 });
   s.put('trolley', 134.6, -132.6, 0.6, { pitch: -PI / 2, y: 0.18 }); s.put('trolley', 133.9, -133.8, 2.0); s.put('duffel', 135.3, -132.1, 1.1); s.put('clothes', 134.2, -132.0, 0.4); s.put('clothes', 133.3, -132.6, 2.4);
-  s.veh('auto', 131.2, -123.2, 2.5, { steer: -0.55, flat: 1 }); s.decal('oil', 132.2, -124.0, 0.6, 1.2, 0.9, { alpha: 0.8 });
+  s.veh('auto', 131.2, -123.2, 2.5, { steer: -0.55, flat: 1, lights: { hazard: true } }); s.decal('oil', 132.2, -124.0, 0.6, 1.2, 0.9, { alpha: 0.8 });
   s.decal('glass', 129.9, -124.6, 1.2, 1.4, 1.1); s.belongings(128.6, -123.9, 1.8, 4);
-  s.veh('car_open', ...BED_WRECKS[1], { color: 0xe9e9e6 });
+  s.veh('car_open', ...BED_WRECKS[1], { color: 0xe9e9e6, lights: { head: true, cabin: true } });
   s.trail([[125.4, -132.9], [122.8, -132.2], [119.6, -133.4]], 0.65); s.body('sheet', 118.8, -133.9, 1.1);
   s.belongings(124.2, -132.8, 2.0, 5);
   s.put('suitcase', 122.0, -134.6, 0.5);
@@ -69,7 +70,7 @@ export function gateAndRoad(s: Stage): void {
   s.belongings(114.0, -126.5, 3.6, 8); s.belongings(106.5, -124.6, 3.6, 8); s.belongings(99.0, -127.2, 3.4, 7); s.papers(103.0, -128.6, 4.5, 6);
   s.scatter(['slippers', 'shoe', 'helmet', 'cans', 'bottle'], 110, -128.4, 8, 12);
   s.body('blanket', 104.4, -121.8, 0.6); s.trail([[108.6, -123.0], [105.4, -122.1]], 0.65);
-  s.veh('auto', 107.4, -119.6, 2.2, { steer: 0.42 }); s.put('duffel', 105.9, -120.7, 0.7); s.put('trolley', 109.3, -121.3, 1.5, { pitch: -PI / 2, y: 0.18 });
+  s.veh('auto', 107.4, -119.6, 2.2, { steer: 0.42, lights: { head: true } }); s.put('duffel', 105.9, -120.7, 0.7); s.put('trolley', 109.3, -121.3, 1.5, { pitch: -PI / 2, y: 0.18 });
   s.put('banner', 99.2, -131.42, 0, { y: 3.72 }); s.put('banner_torn', 94.6, -131.42, 0, { y: 4.9 }); // on the ramp's south parapet
   // --- last line inside the gate
   s.put('jersey', 153.4, -135.7, 1.15, { solid: 'box' }); s.put('jersey_plain', 158.4, -123.6, 1.66, { solid: 'box' });
@@ -102,7 +103,7 @@ export function ringRoad(s: Stage): void {
       const [x, z] = at(t, side * (lane[k] + s.span(-0.3, 0.3)));
       const yaw = dy + (side < 0 ? PI : 0) + (s.R() < 0.75 ? s.span(-0.12, 0.12) : s.span(-0.7, 0.7)), r = s.R();
       const color = s.pick(paint); // autos keep their own green and yellow
-      s.veh(r < 0.1 ? 'auto' : r < 0.2 ? 'car_open' : r < 0.27 ? 'car_burnt' : 'car', x, z, yaw, { color: r < 0.1 ? undefined : color, margin: 0.08 });
+      s.veh(r < 0.1 ? 'auto' : r < 0.2 ? 'car_open' : r < 0.27 ? 'car_burnt' : 'car', x, z, yaw, { color: r < 0.1 ? undefined : color, margin: 0.08, lights: leftOn(x, z, r >= 0.1 && r < 0.2) });
     }
   };
   const gt = (164 - ORR.origin[0]) * ORR.dir[0] + (-131.5 - ORR.origin[1]) * ORR.dir[1];
@@ -110,7 +111,7 @@ export function ringRoad(s: Stage): void {
   s.decal('scorch', 173.4, -165.6, dy, 14, 7.5, { alpha: 0.9, big: true }); s.decal('scorch', 176.0, -162.0, dy + 1, 6.5, 5, { alpha: 0.7, big: true });
   s.decal('glass', 175.4, -162.4, 1, 2, 1.6); s.decal('glass', 170.6, -162.9, 2, 1.8, 1.4); s.body('blanket', 172.0, -160.6, 0.4); s.put('tyre', 177.8, -161.4, 0.4);
   // a second city bus that got as far as the gate, then nose to tail behind and around it
-  stuck: for (const off of [lane[0] + 0.3, lane[1], lane[2]]) for (const dt of [11, 14, 8, 17, 20, 5, 23, 27]) for (const a of [0.1, -0.08, 0]) { const [x, z] = at(gt + dt, -off); if (s.veh('bus', x, z, dy + PI + a, { margin: 0.02 })) break stuck; }
+  stuck: for (const off of [lane[0] + 0.3, lane[1], lane[2]]) for (const dt of [11, 14, 8, 17, 20, 5, 23, 27]) for (const a of [0.1, -0.08, 0]) { const [x, z] = at(gt + dt, -off); if (s.veh('bus', x, z, dy + PI + a, { margin: 0.02, lights: { hazard: true } })) break stuck; }
   jam(gt - 14, gt + 34, -1, 0.95); jam(gt - 62, gt - 30, -1, 0.92); jam(gt + 34, gt + 58, -1, 0.92); jam(gt - 50, gt + 50, 1, 0.6);
   // what they left between the cars
   for (const dt of [-46, -38, -18, -8, 9, 20, 38, 50]) { const [x, z] = at(gt + dt, -lane[1] + s.span(-2, 2)); s.belongings(x, z, 3.2, 5); if (s.R() < 0.4) s.body('sheet', x + 1.2, z - 1, s.turn()); }

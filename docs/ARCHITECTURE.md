@@ -252,6 +252,13 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
 * Vehicles with windows you can look through carry a second mesh, `<name>_glass` (`Baker.glass(pane, alpha)`): material
   name `glass…`, uv.x = how dark the pane is. The game draws all of them with one tinted, reflecting material
   (`src/world/vehicleParts.ts`), which also has the soft shade on the road under every vehicle. Burnt variants drop it.
+- **Vehicle lamps and reflectors** (`lampShader` in `vehicleParts.ts`): the shader of the vehicle texture knows a lens by its look
+  (unpainted, glossy, pure red or amber) and a head lamp by its place (`LAMPS`), at every distance level, without extra meshes.
+  Every lens and number plate throws the player's torch back. `place(..., { lights: { head, hazard, cabin } })` leaves lamps on;
+  `leftOn(x, z)` picks them from the position for traffic. The light they throw on the road is asked for by `vehicleLight`
+  (`dressing/warm.ts`). Keep a winker's light faint: next to a strong one the whole picture pulses (measure with a copy of
+  `tools/test/steady.mjs`). New lens colours have to stay inside the limits in `lampShader`. Lamps built from kit boxes that
+  must not go out in a power cut use the key `battery`.
 * `car_open` and `car_burnt` are poses of the hatchback (`variants` in `car.py`): geometry only, `like: 'car'` in
   `PROP_DEFS` gives them its texture. `burntMaterial()` turns any vehicle texture into soot, bare rust and ash.
 * `tools/props/lib.py` helpers: `solid()` swatches for rails and small parts (one patch of the atlas, no AO), face groups
