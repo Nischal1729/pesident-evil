@@ -10,7 +10,7 @@ import { Rain } from '../render/Rain';
 import { StaticScene } from '../render/StaticScene';
 import { syncWorldLight, wl, worldLightUniforms } from '../render/worldLight';
 import { LOOKS, newKey, sampleKeys, sunAt, type Key, type LookName } from '../render/sky/keys';
-import { GJB_OPERA, MRD_LV, mrdAt, operaAt } from './layout';
+import { GJB_AUDI, GJB_OPERA, MRD_LV, mrdAt, operaAt } from './layout';
 import { lampLights, syncPower, worldUniforms } from './materials';
 import { lightPool } from '../render/LightPool';
 import { liftY } from './terrain';
@@ -29,7 +29,8 @@ const rad = THREE.MathUtils.degToRad;
  */
 /** Indoor lights without a visible panel: floods over the auditorium stage (behind the proscenium header), the lantern over the MRD atrium, the Opera House's lamps. */
 const ROOM_LIGHTS = [[-11.5, 61.5, 9.2, 4.2], [-7.5, 61.5, 9.2, 4.2], [-3.5, 61.5, 9.2, 4.2], [-3.6, 24.4, MRD_LV.f2 + 0.8, 3.4]].map(([s, t, y, k]) => { const p = mrdAt(s, t); return { x: p[0], y, z: p[1], k }; })
-  .concat(GJB_OPERA.lamps.map(([s, t, h, k]) => { const p = operaAt(s, t); return { x: p[0], y: GJB_OPERA.floor + h, z: p[1], k }; }));
+  .concat(GJB_OPERA.lamps.map(([s, t, h, k]) => { const p = operaAt(s, t); return { x: p[0], y: GJB_OPERA.floor + h, z: p[1], k }; }))
+  .concat(GJB_AUDI.lamps.map(([s, t, h, k]) => ({ x: GJB_AUDI.cx - s, y: h, z: GJB_AUDI.edge - t, k })));
 
 export class Sky {
   readonly mesh: THREE.Mesh;

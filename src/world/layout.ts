@@ -274,6 +274,8 @@ export const GJB_G = {
   /** L1 slab over the storey (the stair core is open above its landings) */
   slabPoly: [[20, PPZ(20)], [38, PPZ(38)], [55, PPZ(55)], [59, FS(59)], [59, -107.5], [54, -107.5], [54, -97.5], [59, -97.5], [59, -25.6], [20, -25.6]] as V2[],
 };
+/** Rooms on the road level under the podium's south end, in one outline (GJB_AUDI): no pavers and no weeds in there. */
+export const GJB_AUDI_ROOMS: V2[] = [[21.8, -25.3], [24.2, -25.3], [24.2, -17], [58.3, -17], [58.3, -6.9], [41.7, -6.9], [41.7, 27.8], [24.3, 27.8], [24.3, 42.6], [20.9, 42.6], [20.9, -6.9], [19.7, -6.9], [19.7, -17], [21.8, -17]];
 /** What is dug out below y = 0: outline of the whole hole in the campus ground, and its parts with their floors. */
 export const GJB_PIT = ((): { poly: V2[]; parts: { poly: V2[]; y: number }[] } => {
   const G = GJB_G, [x0, x1] = G.pit, [a, b] = G.sides, z0 = G.flight[3], z1 = G.south, top = G.flight[0], r = (p: number, q: number, s: number, t: number): V2[] => [[p, q], [s, q], [s, t], [p, t]];
@@ -286,7 +288,9 @@ export const GJB_PIT = ((): { poly: V2[]; parts: { poly: V2[]; y: number }[] } =
 export const GJB_PODIUM_PARTS: V2[][] = [
   [[16, -95], [20, -95], [20, -25.6], [16, -25.6]],
   [[20, PPZ(20)], [28.3, PPZ(28.3)], [28.3, -107.3], [20, -107.3]],
-  [[59, -25.6], [59, -15], [20, -15], [20, -10], [19, -10], [18.5, 16], [18.6, 17.25], [-8, 17.6], [-8, -24], [16, -24], [16, -25.6]],
+  // around the small halls' lobby and the way to it from the sports hall (gjb/audi.ts; GJB_AUDI.lobby, .link)
+  [[21.8, -25.6], [21.8, -17], [19.7, -17], [19.7, -10], [19, -10], [18.5, 16], [18.6, 17.25], [-8, 17.6], [-8, -24], [16, -24], [16, -25.6]],
+  [[24.2, -25.6], [59, -25.6], [59, -10], [58.3, -10], [58.3, -17], [24.2, -17]],
 ];
 /** L1 granite floors (drawn at GJB_L1 by gjbc.ts). The covered plaza is notched round stair core S1. */
 export const GJB_L1_FLOORS: { id: string; poly: V2[] }[] = [
@@ -708,6 +712,23 @@ export const GJB_OPERA = {
   ] as [number, number, number, number][],
 };
 export function operaAt(s: number, t: number): V2 { return [GJB_OPERA.cx - s, GJB_OPERA.edge - t]; }
+
+/**
+ * "Audi 1A", one of the small halls on GJB's ground floor under the Opera House (gjb/audi.ts; sizes from the seat maker's film 3:09–4:47):
+ * frame as in the Opera House, heights above the road. In front of its back wall the lobby the small halls share; along its west
+ * side a service corridor from there to the shutter in the south yard.
+ */
+export const GJB_AUDI = {
+  cx: 33.2, edge: 21.6, floor: 0, /** half width */ half: 8.5, wall: 0.4, /** back wall, back of the stage */ back: 28.1, stage: -6.2, /** underside of the ceiling */ ceil: 5.4,
+  seats: 6.44, front: { t: 3.3, n: 13, d: 0.92, rise: 0.075 }, rear: { t: 17.45, n: 9, d: 0.95, rise: 0.19 }, /** cross aisle, upper walkway */ mid: 0.975, up: 2.685,
+  /** rooms in the world: [x0, z0, x1, z1] */ lobby: [19.7, -17, 58.3, -6.9] as const, link: [21.8, -25.6, 24.2, -17] as const, spine: [20.9, -6.9, 24.3, 42.6] as const,
+  /** the shutter in the yard's wall */ shutter: [21.7, 24.3] as const, /** landing in front of the upper doors and the steps up to it */ landing: [24.7, -9.4, 44.6, -6.9] as const, steps: [28.9, -14.4, 37.5, -9.4] as const,
+  /** stair down from the Opera House's foyer: z range, x of its foot and its head, from where on the foyer's floor is open */ stair: { z: [-9.6, -7.1] as const, foot: 47.6, head: 58.1, open: 53.0 },
+  /** doors: side door by the stage [t0, t1]; upper doors |s| */ side: [1.3, 3.4] as const, upper: [6.48, 8.5] as const,
+  lamps: [
+[-3.5, -3, 4.2, 1.9], [3.5, -3, 4.2, 1.9], [0, -0.4, 4.6, 1.3], [-5, 5, 4.9, 0.95], [5, 5, 4.9, 0.95], [0, 10.2, 4.9, 1.05], [-5.5, 15.2, 4.9, 0.95], [5.5, 15.2, 4.9, 0.95], [0, 20.2, 4.9, 1.05], [-5, 25.6, 4.9, 0.85], [5, 25.6, 4.9, 0.85],
+  ] as [number, number, number, number][],
+};
 export const BUILDINGS: BuildingDef[] = [
   // --- Golden Jubilee Block complex (GJBC) ---
   // the tall white library block, from the back road to the plaza's west end: outside and collision in gjb/library.ts

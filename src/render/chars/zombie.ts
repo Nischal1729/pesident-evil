@@ -1,4 +1,4 @@
-import { deskPose } from './seated';
+import { audiencePose, deskPose } from './seated';
 import * as THREE from 'three';
 import { type Zombie, type ZombieType, CORPSE_FADE_DUR, CORPSE_FADE_START } from '../../sim/actors';
 import type { Body } from './bodies';
@@ -101,6 +101,8 @@ export class ZombieView extends CharView {
   private actW = 0;
   private heed = 0;
   private heedYaw = 0;
+  private clap = 0;
+  private stood = 0;
   private z: Zombie;
   private v: number;
   private deathAt = -1;
@@ -119,7 +121,7 @@ export class ZombieView extends CharView {
   }
 
   update(dt: number, alpha: number, camPos: THREE.Vector3, near: number): void {
-    this.place(alpha, camPos);
+    this.place(alpha, camPos, dt);
     this.t += dt;
     this.pending += dt;
     const an = this.z.anim;
@@ -130,18 +132,15 @@ export class ZombieView extends CharView {
     if (an.dead) {
       if (!this.doll) {
         if (this.deathAt < 0) { this.deathAt = 1; this.animate(Math.max(this.pending, 1 / 60)); }
-        const blast = Math.hypot(an.hitDirX, an.hitDirZ);
-        const heavy = this.z.type === 'brute' || this.z.type === 'proctor' || this.z.type === 'bloater';
-        const k = blast ? (heavy ? 1.4 : 2.6) : 0.5;
-        this.collapse(this.z.vel.x, this.z.vel.z, blast ? an.hitDirX / blast : 0, blast ? an.hitDirZ / blast : 0, k, !!an.gib || an.hitT < 0.05);
+        const l = Math.hypot(an.hitDirX, an.hitDirZ);
+        this.collapse(l ? an.hitDirX / l : 0, l ? an.hitDirZ / l : 0, 0.3);
       }
-      this.doll!.step(dt);
-      if (!this.doll!.asleep || this.pending > 0.5) { const p = this.root.position; this.doll!.write(this.pose, p.x, p.y, p.z); this.pending = 0; }
+      this.tumble(dt);
       this.dissolve = clamp01((an.deadT - CORPSE_FADE_START) / CORPSE_FADE_DUR);
       this.write();
       return;
     }
-    if (this.doll) { this.doll = null; this.dissolve = 0; }
+    if (this.doll) { this.getUp(); this.dissolve = 0; }
     // far bodies are posed less often; they still move every frame
     this.frame++;
     const every = this.dist < near ? 1 : this.dist < near * 2 ? 2 : 3;
@@ -152,10 +151,11 @@ export class ZombieView extends CharView {
   protected animate(dt: number): void {
     const z = this.z, an = z.anim, st = this.style, p = this.pose, bind = 0.895;
     if (dt > 0.2) dt = 0.2;
+    this.remember(dt);
     // ---- what it is up to (fade between acts)
     if (an.act !== this.act && !(this.actW > 0.05 && an.act === 'none')) { if (an.act === 'answer') this.atDesk = this.act === 'write' && this.actW > 0.5; this.act = an.act; this.actT = 0; }
     this.actT += dt;
-    const calm = an.act === 'idle' || an.act === 'wander' || an.act === 'eat' || an.act === 'sit' || an.act === 'write'; // has not noticed anyone
+    const calm = an.act === 'idle' || an.act === 'wander' || an.act === 'eat' || an.act === 'sit' || an.act === 'write' || an.act === 'seat'; // has not noticed anyone
     const acting = an.act !== 'none' && an.act !== 'wander' && an.act !== 'idle';
     this.actW = damp(this.actW, acting ? 1 : 0, an.act === 'stagger' || an.act === 'slam' ? 14 : 8, dt);
     // ---- gait: phase follows the distance covered, so planted feet stay planted
@@ -190,6 +190,7 @@ export class ZombieView extends CharView {
     p.set(B.Jaw, st.jaw * (0.75 + 0.25 * Math.sin(this.t * 2.3 + this.v)), 0, 0);
     // ---- special ways of being
     if (this.act === 'write' && an.act === 'write') { this.heed = damp(this.heed, Math.max(0, an.actP), 6, dt); this.heedYaw = damp(this.heedYaw, an.localX * Math.PI, 5, dt); }
+    if (this.act === 'seat' && an.act === 'seat') { const q = an.actP; this.heed = damp(this.heed, q < 0.6 ? Math.max(0, q) * 2 : 0, 6, dt); this.heedYaw = damp(this.heedYaw, an.localX * Math.PI, 5, dt); this.clap = damp(this.clap, q > 0.6 && q < 0.9 ? 1 : 0, 7, dt); this.stood = damp(this.stood, q > 0.9 ? 1 : 0, 1.6, dt); }
     if (this.actW > 0.01) this.special(this.act, an.actP >= 0 ? an.actP : 0.5, this.actW, dt);
     if (z.type === 'crawler') this.crawl(dt);
     // ---- flinch: a spring kicked in the direction of the shot
@@ -290,6 +291,7 @@ export class ZombieView extends CharView {
         _tmp.ik(this.rig, 0, 0.02, P[B.LLeg * 3 + 1] - 0.12, P[B.LLeg * 3 + 2] + 0.02, 0.9, -0.3, 0); _tmp.ik(this.rig, 1, -0.02, P[B.RLeg * 3 + 1] - 0.08, P[B.RLeg * 3 + 2] + 0.04, -0.9, -0.3, 0);
         break;
       }
+      case 'seat': audiencePose(_tmp, this.rig, t, this.v * 0.37, this.heed, this.heedYaw, this.clap, this.stood); break;
       case 'write': deskPose(_tmp, this.rig, t, this.v * 0.37, this.heed, this.heedYaw, 1); break;
       case 'answer': { // the roll is called: it stands up straight, puts a hand up, and for a moment is a student again
         const up = smooth(q, 0.02, 0.16) * (1 - smooth(q, 0.8, 0.97)), say = smooth(q, 0.2, 0.24) * (1 - smooth(q, 0.5, 0.56)), seat = this.atDesk, sh = Math.sin(t * 2.1 + this.v), k = Math.sin(t * 9 + this.v) * 0.006;

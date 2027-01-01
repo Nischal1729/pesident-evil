@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, type WorldKit } from '../kit';
-import { GJB_ARCADE_TOP, GJB_EAST, GJB_L1, GJB_OPERA as O, gjbcEastX, operaAt, type V2 } from '../layout';
+import { GJB_ARCADE_TOP, GJB_AUDI, GJB_EAST, GJB_L1, GJB_OPERA as O, gjbcEastX, operaAt, type V2 } from '../layout';
 import { mainsPowered } from '../materials';
 import type { Opening } from '../openings';
 import { curtain, FACE, skin } from './faceKit';
 import type { OperaArt } from './operaArt';
-import { hash, OC, OperaKit, shade } from './operaKit';
-import { rect } from './util';
+import { hash, OC, OperaKit, sees, shade } from './operaKit';
+import { carve, rect } from './util';
 
 /**
  * The ways into the Opera House. Seen in pictures: the porch at the Quad's south end (tour 11:44–11:52, 14:20; GJB tour 6:48–7:06:
@@ -39,13 +39,15 @@ function ring(kit: WorldKit, art: OperaArt): void {
   k.run('plaster', 's', N - 0.4, N - 0.34, -SD, SD, 0, CF, P.wall, [[-door[1], -door[0], 0, 2.7], [door[0], door[1], 0, 2.7]], false);
   k.run(null, 's', N - 0.4, N, -SD, SD, 0, O.lid, P.wall, [[-door[1], -door[0], 0, 2.7], [door[0], door[1], 0, 2.7]]);
   k.solid(-SD, SD, 22.9, N, CF, CF + 0.25, 'wall');
-  k.flat('polished', -SD, SD, 22.9, N, 0.008, P.floor); k.flat('plaster', -SD, SD, 22.9, N - 0.4, CF, P.ceil, true);
-  for (const t of [23.5, 31.2]) k.flat('polished', -15.6, 15.6, t, t + 0.25, 0.014, P.band);
+  for (const [a, b, c, d] of carve([-SD, 22.9, SD, N], [WELL])) k.flat('polished', a, c, b, d, 0.008, P.floor);
+  stairDown(k, art, decal);
+  k.flat('plaster', -SD, SD, 22.9, N - 0.4, CF, P.ceil, true);
+  for (const [t, a] of [[23.5, -15.6], [31.2, WELL[2] + 0.1]]) k.flat('polished', a, 15.6, t, t + 0.25, 0.014, P.band);
   for (const e of sgn) {
     const X = (a: number, b: number): [number, number] => [Math.min(e * a, e * b), Math.max(e * a, e * b)], box = (key: Parameters<OperaKit['bx']>[0], a: number, b: number, t0: number, t1: number, h0: number, h1: number, c: THREE.Color) => k.bx(key, ...X(a, b), t0, t1, h0, h1, c);
     const solid = (a: number, b: number, t0: number, t1: number, h0: number, h1: number, tag = 'wall') => k.solid(...X(a, b), t0, t1, h0, h1, tag), flat = (key: Parameters<OperaKit['bx']>[0], a: number, b: number, t0: number, t1: number, h: number, c: THREE.Color, down = false) => k.flat(key, ...X(a, b), t0, t1, h, c, down);
     // ---- ground level: floor, ramp up to the cross aisle, the corridor under the inner flight to the stage
-    flat('polished', WT, SD, R0, 22.9, 0.008, P.floor); k.ramp(...X(WT, SD), R0, R1, 0, G0, Infinity, 'stair'); k.steps('polished', ...X(WT, SD), R0, R1, 0, G0, P.floor, P.band); solid(WT, SD, TE, R1, 0, G0, 'landing'); flat('polished', WT, SD, TE - 0.3, R1, G0 + 0.006, P.floor);
+    flat('polished', WT, SD, R0, 22.9, 0.008, P.floor); k.ramp(...X(WT, SD), R0, R1, 0, G0, 0.45, 'stair'); k.steps('polished', ...X(WT, SD), R0, R1, 0, G0, P.floor, P.band); solid(WT, SD, TE, R1, 0, G0, 'landing'); flat('polished', WT, SD, TE - 0.3, R1, G0 + 0.006, P.floor);
     solid(WT, SD, R1 - 0.2, 22.9, CF, CF + 0.25); flat('plaster', WT, SD, TL, 22.9, CF, P.ceil, true);
     // outer wall, hall side: wood panelling below a white rail, cream above
     box('plaster', SD - 0.03, SD, TE, N - 0.4, 0, CF, P.wall); box('wood', SD - 0.05, SD, TN, N - 0.4, 0, 1.15, P.dado); box('plaster', SD - 0.06, SD, TN, N - 0.4, 1.15, 1.2, OC.white);
@@ -89,7 +91,7 @@ function ring(kit: WorldKit, art: OperaArt): void {
   k.pic(decal, art.name, 0, 22.94, 3.9, 6.4, 0.96, 0, 1);
   for (let i = 0; i < 9; i++) { const s = -12 + i * 3; k.bx('wood', s - 0.62, s + 0.62, 22.94, 22.98, 1.35, 2.3, P.frame); k.bx('plaster', s - 0.56, s + 0.56, 22.98, 22.985, 1.41, 2.24, shade(col(['#4b5a72', '#6e5a48', '#3f5647', '#70493f'][i % 4]), 0.9 + 0.3 * hash(i))); k.bx('plaster', s - 0.3, s + 0.34, 22.985, 22.989, 1.45, 1.8 + 0.1 * (i % 3), shade(P.cushion, 0.7)); }
   for (const s of [-13.8, -4.6, 4.6, 13.8]) { k.tube('plaster', s, 27.6, 0.34, 0, CF, OC.white, 16); k.tube('polished', s, 27.6, 0.4, 0, 0.9, OC.black, 16); const q = operaAt(s, 27.6); kit.collision.addCircle(q[0], q[1], 0.4, CF, 'concrete', 'column', O.floor); }
-  for (const s of [-9.2, 0, 9.2]) { // sofas back to back
+  for (const s of [0, 9.2]) { // sofas back to back
     for (const f of [0, Math.PI]) { const q = k.piece(s, 27.6 + (f ? 0.42 : -0.42), 0, f); q('plaster', 0, 0.22, 0.02, 2.2, 0.28, 0.72, P.cushion); q('plaster', 0, 0.55, -0.3, 2.2, 0.5, 0.18, shade(P.cushion, 0.85)); for (const x of [-1.14, 1.14]) q('plaster', x, 0.3, 0, 0.14, 0.52, 0.8, shade(P.cushion, 0.75)); for (const x of [-0.95, 0.95]) q('metal', x, 0.04, 0.2, 0.05, 0.08, 0.05, OC.steel); }
     k.solid(s - 1.25, s + 1.25, 26.75, 28.45, 0, 0.5, 'prop', 'wood');
   }
@@ -111,10 +113,16 @@ function ring(kit: WorldKit, art: OperaArt): void {
 
 /** The two doorways of the foyer: from the porch and from the passage. */
 const doorBox = (e: 1 | -1): THREE.Box3 => { const a = operaAt(e * O.front[0], 0)[0], b = operaAt(e * O.front[1], 0)[0]; return new THREE.Box3(new THREE.Vector3(Math.min(a, b), O.floor, -10.3), new THREE.Vector3(Math.max(a, b), O.floor + 2.7, -9.7)); };
-const DOOR_W = doorBox(1), DOOR_E = doorBox(-1), FR = new THREE.Frustum(), PV = new THREE.Matrix4();
+const DOOR_W = doorBox(1), DOOR_E = doorBox(-1);
 const eye = (c: THREE.Camera): [number, number, number] => { const m = c.matrixWorld.elements; return [m[12], m[13], m[14]]; };
-/** Is the opening in the picture? */
-const sees = (c: THREE.Camera, b: THREE.Box3): boolean => FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)).intersectsBox(b);
+
+/** The open part of the stair down to the small halls [s0, t0, s1, t1] (gjb/audi.ts draws the stair): railing round it, a sign. */
+const WELL = [O.cx - GJB_AUDI.stair.head, O.edge - GJB_AUDI.stair.z[1], O.cx - GJB_AUDI.stair.open, O.edge - GJB_AUDI.stair.z[0]] as const;
+function stairDown(k: OperaKit, art: OperaArt, decal: GeoBuffer): void {
+  const [s0, t0, s1, t1] = WELL, c = k.kit.collision, bar = (a: [number, number], b: [number, number]) => { const n = Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) / 1.25); for (const h of [0.55, 1.02]) k.beam('metal', [a[0], a[1], h], [b[0], b[1], h], 0.05, h > 1 ? 0.05 : 0.03, OC.rail); for (let i = 0; i <= n; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]; k.beam('metal', [p[0], p[1], 0], [p[0], p[1], 1.02], 0.035, 0.035, OC.rail); } c.addSegment(k.xz(...a), k.xz(...b), 0.08, 1.1, 'metal', 'rail', O.floor); };
+  bar([s0, t0 - 0.04], [s1 + 0.04, t0 - 0.04]); bar([s1 + 0.04, t0 - 0.04], [s1 + 0.04, t1]); k.bx('polished', s0, s1 + 0.1, t0 - 0.1, t0, 0, 0.02, OC.black); k.bx('polished', s1, s1 + 0.1, t0 - 0.1, t1, 0, 0.02, OC.black);
+  k.pic(decal, art.audiWay, (s0 + s1) / 2, N - 0.4, 2.3, 1.9, 0.41, 0, -1, 0.02); k.bx('dark', s1 - 1.9, s1 - 0.5, t0 - 0.1, t0 - 0.07, 0.56, 0.9, OC.black); k.pic(decal, art.audiWay, s1 - 1.2, t0 - 0.1, 0.73, 1.34, 0.29, 0, -1, 0.01);
+}
 
 /** Rooms beside the stage: the wings behind the oak shell, the green room (east), the stores (west). */
 function backstage(k: OperaKit, art: OperaArt, decal: GeoBuffer, e: 1 | -1): void {
@@ -155,7 +163,7 @@ function planter(k: OperaKit, s: number, t: number, h: number): void {
 function porch(kit: WorldKit): void {
   const c = kit.collision, L1 = GJB_L1, ARC = GJB_ARCADE_TOP, x0 = 20, x1 = 59, z0 = -15, z1 = -10, y = L1 + 0.15, { SLATE, SLATE_DK, WHITE, BLACK, GLASS, GRANITE } = FACE;
   const d: V2 = [operaAt(O.front[1], 0)[0], operaAt(O.front[0], 0)[0]];
-  c.addPolygon(rect(x0, z0, x1, z1), L1, 'concrete', 'podium'); c.addPolygon(rect(x0, z0, x1, z1), 0.15, 'concrete', 'landing', L1); c.addPolygon(rect(x0, z0, x1, z1), 1.0, 'concrete', 'gallery', ARC - 0.05);
+  c.addPolygon(rect(x0, z0, x1, z1), 0.15, 'concrete', 'landing', L1); c.addPolygon(rect(x0, z0, x1, z1), 1.0, 'concrete', 'gallery', ARC - 0.05);
   kit.buf('granite', 39, -12).flatPoly(rect(x0, z0 + 0.02, x1, z1), y + 0.004, col('#8f8f8c'), 1); kit.segBox('granite', [x0, z0 + 0.05], [x1, z0 + 0.05], L1, y + 0.006, 0.1, col('#a9a8a4'), 0, 0, 1);
   // back wall: rough plinth, slate above, a long grille, two ribbons of windows; the way in at its west end
   const a: V2 = [x1, z1], b: V2 = [x0, z1], S = (x: number) => x1 - x, way: Opening = { s0: S(d[1]), s1: S(d[0]), y0: L1, y1: L1 + 2.7 }, r1: Opening = { s0: 2.2, s1: S(25.4), y0: L1 + 2.65, y1: L1 + 4.55 }, r2: Opening = { s0: 2.2, s1: S(21.6), y0: L1 + 5.3, y1: L1 + 6.55 };
