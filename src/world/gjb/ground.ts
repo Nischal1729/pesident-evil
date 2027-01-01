@@ -21,6 +21,7 @@ import { carve, GroupKit, rect } from './util';
  * are in gjbc.ts (podium).
  */
 type R4 = [number, number, number, number];
+type V3Like = { x: number; y: number; z: number };
 const L1 = GJB_L1;
 const G = GJB_G;
 const SOFFIT = L1 - G.slab;
@@ -43,14 +44,21 @@ export function buildGround(kit: WorldKit, signs: SignUVs): void {
   // what fills the corner between the stair to the lobby and the counters
   const zs = G.toLobby.z[1] + 0.1;
   c.addPolygon([[47.2, zs], [54, zs], [54, -107.4], [47.2, -107.4]], CAP - G.y, 'concrete', 'wall', G.y);
-  // everything inside is one group, drawn only while the camera is on this storey (sealed off from L1) or looks in from the road
-  const g = new GroupKit(kit), pen = g.pen();
-  raised(G.y, () => { buildAdmission(pen, g, signs); buildSportsHall(pen, g, signs); });
+  // groups by who sees them: the admission hall with the ways up and the gym; the sports hall's shell; what of it only its own storeys see, and the
+  // courts' equipment in few facets for the cafeteria's view. Drawn only while the camera is down here (sealed off from L1) or looks in from the road
+  const g = new GroupKit(kit), pen = g.pen(), gs2 = new GroupKit(kit), gn = new GroupKit(kit), gt = new GroupKit(kit, true);
+  raised(G.y, () => { buildAdmission(pen, g, signs); buildSportsHall(gs2.pen(), gs2, gn, gt, signs); });
   raised(GJB_AC.y, () => buildExamWay(pen, g));
   sideEntryGlass(g);
   buildGym(kit, pen, g); // under the admission hall, behind the foyer of the sports hall
   const b = G.bounds;
-  g.build('interior:gjb_ground', [38, -70], 1e9, darkGlass(kit, 'gk:farSide', SIDE_GLASS), (cam) => cam.y < SOFFIT && cam.x > b[0] - 9 && cam.x < b[2] + (cam.z > -76 && cam.z < -19 ? 24 : 17) && cam.z > b[1] - 22 && (cam.z < b[3] + 4 || (cam.z < -6 && Math.abs(cam.x - (G.toAudi.x[0] + G.toAudi.x[1]) / 2) < 3))); // (down the stair from the small halls' lobby)
+  const here = (cam: V3Like): boolean => cam.y < SOFFIT && cam.x > b[0] - 9 && cam.x < b[2] + (cam.z > -76 && cam.z < -19 ? 24 : 17) && cam.z > b[1] - 22 && (cam.z < b[3] + 4 || (cam.z < -6 && Math.abs(cam.x - (G.toAudi.x[0] + G.toAudi.x[1]) / 2) < 3)); // (down the stair from the small halls' lobby)
+  // from the road nobody sees the sports hall, on the lobby's level only the cafeteria looks into it; the admission hall shows at the stair's head, in PESU 52's wing and through the clerestory from close by
+  const inHall = (cam: V3Like): boolean => cam.z > (cam.y < CAP ? -113 : -78);
+  g.build('interior:gjb_ground', [38, -99], 1e9, darkGlass(kit, 'gk:farSide', SIDE_GLASS), (cam) => here(cam) && (cam.y < CAP || cam.x < 57.6 || cam.z < -101.5));
+  gs2.build('interior:gjb_hall', [38, -61], 1e9, undefined, (cam) => here(cam) && inHall(cam));
+  gn.build('interior:gjb_hallNear', [38, -61], 1e9, undefined, (cam) => cam.y < CAP && here(cam));
+  gt.build('interior:gjb_hallFar', [38, -61], 1e9, undefined, (cam) => cam.y >= CAP && here(cam) && inHall(cam));
   buildPesu52(kit, signs); // the hackathon room over the admission hall
   // the stair core's fittings: also seen from the covered plaza through its L1 door
   const gs = new GroupKit(kit), S = G.core, sx = (S[0] + S[2]) / 2, sz = (S[1] + S[3]) / 2;

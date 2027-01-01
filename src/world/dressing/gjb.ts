@@ -35,7 +35,7 @@ export function gjbGround(s: Stage): void {
   s.papers(50.2, -100.6, 3.2, 8, G); s.papers(31.5, -94.6, 4.4, 6, G); s.papers(26.4, -102.4, 3.6, 4, G); s.belongings(47.7, -101.2, 2.2, 6, G); s.belongings(46.6, -93.2, 2.0, 5, G); s.belongings(26.2, -97.4, 1.6, 4, G);
   s.fallenChairs('chair', 31.4, -101.2, 1.4, 2, G); s.papers(26.2, -100.6, 1.3, 4, G); s.cans(26.3, -101.9, 0.7, 2, G); s.put('stretcher', 25.2, -96.4, 0.5, { y: G }); s.trail([[50.6, -99.6], [47.2, -96.4], [40.2, -94.2], [31.4, -95.2], [25.4, -93.9], [22.2, -93.0]], 0.7, G);
   s.decal('blood_pool', 38.2, -93.9, 0.5, 1.8, 1.5, { y: G, alpha: 0.85 });
-  s.put('whiteboard', 32.5, -105.55, -0.1, { y: G }); s.put('extinguisher', 33.0, -99.0, 1, { y: G + 0.087, roll: 1.5 }); s.decal('blood_hand', 29.0, -105.97, 0, 0.5, 0.5, { y: G + 1.32, pitch: H, alpha: 0.9 });
+  s.put('whiteboard', 30.2, -105.55, -0.1, { y: G }); s.put('extinguisher', 33.0, -99.0, 1, { y: G + 0.087, roll: 1.5 }); s.decal('blood_hand', 29.0, -105.97, 0, 0.5, 0.5, { y: G + 1.32, pitch: H, alpha: 0.9 });
   // galleries: the ones who watched from above
   s.trail([[53.2, -88.4], [54.4, -80.2], [57.4, -73.0], [57.2, -60.6]], 0.7, G); s.papers(56.9, -76.0, 2.4, 3, G); s.belongings(56.8, -55.4, 2.2, 5, G); s.belongings(22.6, -66.0, 1.6, 4, G); s.body('blanket', 57.6, -47.8, 1.4, G); s.papers(37.5, -29.6, 4, 4, G); s.belongings(47.2, -28.6, 2.2, 4, G);
   s.fallenChairs('chair', 56.6, -90.2, 1.2, 2, G); s.put('barricade_pile', 57.2, -33.6, 0.5, { y: G, solid: { h: 1.2, pad: -0.15 } }); s.lantern(36.0, -33.2, G); s.cans(36.6, -32.8, 0.8, 4, G);

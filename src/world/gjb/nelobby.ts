@@ -175,17 +175,17 @@ function stair(kit: WorldKit, g: GroupKit): void {
  * the southern parapet, tall windows to the road, planters under them that step down with the stair).
  */
 function ramp(kit: WorldKit, g: GroupKit): void {
-  const T = GJB_G.toLobby, LOW = GJB_G.y, c = kit.collision, [x0, xh] = T.x, xr = N.x0, x1 = xr - 0.15, H = GJB_G.lid, W = vestibuleWallZ, [fn, fs] = T.z, xo = 55.3, zb = -107.62, WARM = col('#d9d0bf');
+  const T = GJB_G.toLobby, LOW = GJB_G.y, c = kit.collision, [x0, xh] = T.x, xr = N.x0, x1 = xr - 0.15, H = GJB_G.lid, W = vestibuleWallZ, [fn, fs] = T.z, xo = 55.3, zb = -107.62, WARM = col('#cdc4b6');
   const k = (x: number) => Math.max(0, (x - xh) / (xr - xh)), zN = (x: number) => fn + (PZ0 - fn) * k(x), zS = (x: number) => fs + (PZ1 - fs) * k(x), y = (x: number) => LOW + (F - LOW) * Math.min(1, Math.max(0, (x - x0) / (xh - x0)));
   g.fb('granite').flatPoly([[xh, fn], [xr, PZ0], [xr, PZ1], [xh, fs]], F + 0.014, col('#a9a7a1'), 1);
   graniteSteps(kit, [x0, (fn + fs) / 2], [xh, (fn + fs) / 2], fs - fn, LOW, F, T.n);
   // (under the way the storey of the side entrance is solid)
   c.addPolygon([[xh, W(xh)], [59, W(59)], [59, zS(59)], [xh, fs]], F - LOW, 'concrete', 'floor', LOW); c.addPolygon([[59, W(59)], [xr, W(xr)], [xr, PZ1], [59, zS(59)]], F, 'concrete', 'floor');
-  stairSolid(kit, x0, xh, fn, fs, LOW, F, fs - 0.06);
+  stairSolid(kit, x0, xh, fn, fs, LOW, F);
   // granite parapets on both sides, over the southern one glass; between the northern one and the windows planters
   const COP = col('#8f5634'), up = 1.02, xf = x0 - 0.2, yS = stairY(x0, xh, LOW, F);
   for (const [zo, z] of [[0.1, zS], [-0.1, zN]] as [number, (x: number) => number][]) {
-    slopedWall(kit, 'flamed', [xf, z(x0) + zo], [xh, z(xh) + zo], [LOW, LOW + up], [LOW, F + up], 0.2, WARM); slopedWall(kit, 'flamed', [xh, z(xh) + zo], [x1, z(x1) + zo], [0, F + up], [0, F + up], 0.2, WARM);
+    slopedWall(kit, 'granite', [xf, z(x0) + zo], [xh, z(xh) + zo], [LOW, LOW + up], [LOW, F + up], 0.2, WARM); slopedWall(kit, 'granite', [xh, z(xh) + zo], [x1, z(x1) + zo], [0, F + up], [0, F + up], 0.2, WARM);
     slopedWall(kit, 'granite', [xf - 0.02, z(x0) + zo], [xh, z(xh) + zo], [LOW + up, LOW + up + 0.05], [F + up, F + up + 0.05], 0.26, col('#b9b1a3')); slopedWall(kit, 'granite', [xh, z(xh) + zo], [x1, z(x1) + zo], [F + up, F + up + 0.05], [F + up, F + up + 0.05], 0.26, col('#b9b1a3'));
     for (const x of [50.2, 54.6, 59.2]) kit.box('metal', x, (yS(x) + y(x) + up) / 2 + 0.02, z(x) - Math.sign(zo) * 0.004, 0.08, up - 0.1, 0.014, 0.09, COP);
   }
@@ -194,13 +194,13 @@ function ramp(kit: WorldKit, g: GroupKit): void {
     const a = xs[i - 1], b = xs[i], top = y(a) + up - 0.1, q: V2[] = [[a, W(a)], [b, W(b)], [b, zN(b) - 0.2], [a, zN(a) - 0.2]];
     c.addPolygon([[a, W(a) - 0.05], [b, W(b) - 0.05], [b, zN(b)], [a, zN(a)]], y(b) + up + 0.02 - LOW, 'concrete', 'parapet', LOW);
     kit.buf('dark', a, W(a)).flatPoly(q, top, col('#3a2f25'), 1); mixedBed(kit, q, top, 41 + i, 0.55, 0.3);
-    if (a < xh) kit.segBox('flamed', [a, W(a)], [a, zN(a) - 0.1], LOW, top + 0.06, 0.08, WARM, 0, 0, 0.9);
+    if (a < xh) kit.segBox('granite', [a, W(a)], [a, zN(a) - 0.1], LOW, top + 0.06, 0.08, WARM, 0, 0, 0.9);
   }
   // ceiling (tour 6:20–6:33): goes on over the vestibule and the stair at its far end (admission.ts)
   lattice(kit, g, [GJB_G.side.east + 0.01, 49.4, 51.2, 53.1, xh, 57, 59, x1], W, (x) => zS(x) + 0.1, H, [48.6, 51, 53.4, 55.8, 58.2, 60.3].map((x): V2 => [x, (zN(x) + zS(x)) / 2]));
   for (const x of [51, 58.5]) kit.lampPoints.push(new THREE.Vector3(x, H - 0.7, (zN(x) + zS(x)) / 2));
-  // south side: granite up to the ceiling at the stair's foot and beside the office; between them the glass of PESU 52 stands on it (gjb/pesu52.ts)
-  const g0 = x0 - 0.4; for (const [p, q, top] of [[g0, 48.9, H + 0.1], [48.9, 53.2, GJB_P52.y + 0.06], [53.2, xo, H + 0.1]]) kit.segBox('flamed', [p, zS(p) + 0.16], [q, zS(q) + 0.16], LOW, top, 0.12, WARM, 0, 0, 0.9);
+  // south side: granite up to the ceiling beside the office; down to the stair's foot the glass of PESU 52 stands on it, round the vestibule's corner (gjb/pesu52.ts)
+  const g0 = x0 - 0.4; for (const [p, q, top] of [[g0, 53.2, GJB_P52.y + 0.06], [53.2, xo, H + 0.1]]) kit.segBox('granite', [p, zS(p) + 0.16], [q, zS(q) + 0.16], LOW, top, 0.12, WARM, 0, 0, 0.9);
   // office behind the glass (2025 tour 6:21): a counter, chairs, screens, steel cupboards
   const gz = (x: number) => zS(x) + 0.1, fl = F, HC = H - 0.15;
   g.pane([xo, gz(xo)], [x1, gz(x1)], F + up, H);

@@ -140,7 +140,9 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 * Six plates "Meeting Room 1–6" at the aisle's doors, the way up to PESU 52 on the right in its west front (owner). Look from ZyeL 26:22–26:44 as before.
 
 **Side entrance and vestibule** (`side_front`, `side_near`, `side_landing`, `side_vestibule`; sideentry.ts, admission.ts)
-* Done: 12 m of glass over the full storey between piers (tour 6:39, 6:45), two pairs of doors, landing of dark stone over the road, low granite wall with slats, planted bed to the kerb, board soffit with lines of light (tour 6:45); warm speckled granite with joints both ways, both stairs beside the doors, two openings at each south corner, bench (tour 6:47–6:52).
+* Done: 12 m of glass over the full storey between piers (tour 6:39, 6:45), two pairs of doors, landing of dark stone over the road, low granite wall with slats, planted bed to the kerb, board soffit with lines of light (tour 6:45); grey-beige granite with a dark grain, lying joints thin and dark, upright ones hardly to be seen, both stairs beside the doors, two openings at each south corner, bench (tour 6:47–6:52).
+* Second round (`vest_378`, `vest_384`, `vest_407`, `vest_410`, `vest_412`, `stair_w`): between the west stair and the way to the coffee counter stands about 1.1 m of wall (two slabs in 6:52–6:54), so that stair moved 0.6 m north; both ends of the vestibule are granite only up to the next floor, over it the glass of the rooms up there goes round the corner (6:24, 6:47, 6:50); the stairs have no handrail (6:28–6:36; ours is gone); each pair of black steps ends at the road side in a black block as high as the next step (6:34, 6:35).
+* That the block stands at the road side of the east stair too is a reading: only the west stair is seen from the front.
 * Assumed: the number of steps at the landing's east end, the letters over the doors.
 
 **Admission hall, atrium** (`hall_tree`, `hall_opening`, `hall_west_to_east`, `hall_east_to_west`, `hall_counters`, `hall_from_exam_door`, `flight_foot`, `elephant`; admission.ts)
@@ -150,8 +152,7 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 
 **Sports hall** (`sports_gallery`, `sports_rail`, `sports_west`, `sports_court`, `sports_cups`, `sports_south_end`, `sports_north_end`, `sports_mats`, `sports_axis`, `sports_gallery_north`; sportshall.ts)
 * Done: depth, three cross courts with their lines, wheeled goals on black pads, tall slots, pilasters, banners, slate beams with floodlights, terracotta band and dark strip under the roof, stands at both ends with piers, painted wall and doors behind the south ones (ZyeL 17:14); red carpet round the north court, cups at its south edge beside the net post, second table (tour 7:46–8:01); mats at the south end (SmHn 17:50; a year earlier at the north end, ZyeL 17:14); gallery with red track, slate columns on white and granite feet, red pipes, grey trays (tour 7:39).
-* The courts are also seen from the cafeteria (owner). So the east wall is glass between grey piers over z −72.5…−32, and below it the gallery is open for four bays (x 51…55, z −72…−51.2): a railed opening, the court's wall ends at −1.5 there, the red track runs round it along the glass.
-* From the cafeteria one looks through the glass with the rail above the terracotta band, a storey over the gallery (tour 7:50 from below, SmHn 17:05 from above); the railed opening in the gallery that the low cafeteria had needed is gone.
+* The courts are also seen from the cafeteria (owner): one looks through the glass with the rail above the terracotta band, a storey over the gallery (tour 7:50 from below, SmHn 17:05 from above); the railed opening in the gallery that the low cafeteria had needed is gone.
 * Walls of painted blocks (tour 7:46). Left: they are darker than in the film (#CBC8C1), which has more flood lights; its floor is yellower with short mottled strips; daylight falls in under the roof on the west side (SmHn 17:50), ours has a dark strip.
 * Ours: the west gallery's wall with its doors, what lies behind shut doors, the passage behind the south stands.
 

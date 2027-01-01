@@ -2,7 +2,7 @@ import { hash2 } from '../geom';
 import { col, type WorldKit } from '../kit';
 import type { V2 } from '../layout';
 import { Q, Rig, type P3 } from './gymkit';
-import { shell } from './seats';
+import { shell as plate } from './seats';
 import type { GroupKit } from './util';
 
 /**
@@ -45,9 +45,9 @@ export function goal(g: GroupKit, x: number, z: number, y: number, a: number): v
 export function dressedTable(kit: WorldKit, g: GroupKit, x: number, z: number, y: number, lx: number, lz: number, cloth: string, top: string): void {
   const a = lx / 2, b = lz / 2, r = 0.03, P: [number, number, number, number][] = [], per = [[-a, -b, a, -b], [a, -b, a, b], [a, b, -a, b], [-a, b, -a, -b]] as const; // outline with its normals
   let run = 0;
-  for (const [x0, z0, x1, z1] of per) { const l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, n = Math.round(l / 0.018); for (let i = 0; i <= n; i++) { const t = r + ((l - 2 * r) * i) / n; P.push([x0 + ux * t, z0 + uz * t, uz, -ux]); } }
+  for (const [x0, z0, x1, z1] of per) { const l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, n = Math.round(l / (g.coarse ? 0.3 : 0.018)); for (let i = 0; i <= n; i++) { const t = r + ((l - 2 * r) * i) / n; P.push([x0 + ux * t, z0 + uz * t, uz, -ux]); } }
   const M = g.b('paint'), c = col(cloth), H = 0.74, rows = [[0, 1.5], [0.35, 1.15], [0.68, 0.75], [0.735, 0.15]], id = rows.map(([h, amp]) => { run = 0; return P.map((p, i) => {
-    if (i) run += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]); const q = run * 72 + Math.sin(run * 9) * 1.1, d = amp * 0.011 * (1 + Math.sin(q)), s = amp * 0.011 * 72 * Math.cos(q), l = Math.hypot(1, s), tx = -p[3], tz = p[2], k = 0.9 + 0.1 * Math.sin(q); // tangent along the cloth
+    if (i) run += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]); const q = run * 72 + Math.sin(run * 9) * 1.1, w = g.coarse ? 0 : amp * 0.011, d = w * (1 + Math.sin(q)), s = w * 72 * Math.cos(q), l = Math.hypot(1, s), tx = -p[3], tz = p[2], k = g.coarse ? 0.88 : 0.9 + 0.1 * Math.sin(q); // tangent along the cloth
     return M.vert(x + p[0] + p[2] * d, y + h, z + p[1] + p[3] * d, (p[2] - tx * s) / l, 0.05, (p[3] - tz * s) / l, run, h, c.clone().multiplyScalar(k)); }); });
   for (let j = 0; j + 1 < id.length; j++) for (let i = 0; i + 1 < P.length; i++) M.quad(id[j + 1][i], id[j + 1][i + 1], id[j][i + 1], id[j][i]);
   g.b('paint').softBox(x, y + 0.755, z, lx + 0.03, 0.03, lz + 0.03, 0, col(top), 1, 'y', 0.012);
@@ -64,6 +64,7 @@ export function cup(g: GroupKit, x: number, z: number, y: number, a: number): vo
 
 /** Stacking garden chair of blue plastic, `stack` of them on one another. */
 export function plasticChair(g: GroupKit, x: number, z: number, y: number, a: number, stack = 1, c = BLUE): void {
+  const shell: typeof plate = (M, f, nu, nv, ...r) => plate(M, f, g.coarse ? Math.max(1, nu >> 2) : nu, g.coarse ? Math.max(1, nv >> 2) : nv, ...r);
   for (let i = 0; i < stack; i++) {
     const R = new Rig(g, x, z, y + i * 0.065, a), M = g.b('paint'), q = (f: number, s: number, h: number) => R.p(f - i * 0.012, s, h);
     shell(M, (u, v) => { const s = (u - 0.5) * 0.44, e = (u - 0.5) * 2; return q(-0.19 + v * 0.42, s * (1 - 0.06 * v), 0.43 - 0.022 * (1 - e * e) + 0.02 * v - 0.05 * v ** 6); }, 8, 7, 0.006, [0, 1, 0], c);

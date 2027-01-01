@@ -169,7 +169,7 @@ export function* encore(c: Ctx): Gen {
   c.update(o, { title: 'Encore: show the prize list', detail: 'Mr. Hegde reads the names from the control room', count: [0, 3], ordered: true, markers: [ENCORE.clicker],
     steps: [{ text: 'Press for the next slide when it is quiet' }, { text: 'Shoot while they clap, not before' }, { text: 'Three slides, two names on each' }] });
   let pressed = false;
-  const th = w.addThing({ id: 'op_clicker', prop: null, pos: ENCORE.clicker, yaw: 0, label: '', hold: 1, r: 2.1, marker: false }, () => { pressed = true; return true; });
+  const th = w.addThing({ id: 'op_clicker', prop: 'clicker', pos: ENCORE.clicker, yaw: 0, label: '', hold: 1, r: 2.1, marker: false }, () => { pressed = true; return true; });
   const ready = (on: boolean): void => { Object.assign(th, { state: on ? 'ready' : 'busy', label: on ? 'Next slide' : '', marker: on }); w.touch(); };
   const quiet = (): boolean => !house.clapping;
   for (let k = 0; k < 3; k++) {

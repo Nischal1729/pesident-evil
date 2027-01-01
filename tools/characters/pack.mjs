@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { finish } from './finish.mjs';
+import { eyesOf, finish } from './finish.mjs';
 
 const HERE = import.meta.dirname;
 const ROOT = path.resolve(HERE, '../..');
@@ -31,7 +31,7 @@ MeshoptSimplifier.useExperimentalFeatures = true;
 /** webp quality per map */
 const Q = { color: 82, nrm: 84, mask: 72 };
 
-function lod(g, target, err) {
+function lod(g, target, err, lock = null) {
   const n = g.pos.length / 3;
   // attributes that matter for the look: normal, uv, garment region
   const at = new Float32Array(n * 6);
@@ -40,8 +40,15 @@ function lod(g, target, err) {
     at[i * 6 + 3] = g.uv[i * 2]; at[i * 6 + 4] = g.uv[i * 2 + 1];
     at[i * 6 + 5] = g.reg[i];
   }
-  const [idx, e] = MeshoptSimplifier.simplifyWithAttributes(g.tris, g.pos, 3, at, 6, [0.35, 0.35, 0.35, 1.2, 1.2, 1], null, target * 3, err, ['Prune']);
+  const [idx, e] = MeshoptSimplifier.simplifyWithAttributes(g.tris, g.pos, 3, at, 6, [0.35, 0.35, 0.35, 1.2, 1.2, 1], lock, target * 3, err, ['Prune']);
   return [idx, e];
+}
+
+/** The face keeps every point it has: expressions move them. */
+function faceOf(g) {
+  const lock = new Uint8Array(g.reg.length), e = eyesOf(g);
+  for (let i = 0; i < lock.length; i++) { const y = g.pos[i * 3 + 1] - e[1], z = g.pos[i * 3 + 2] - e[2], r = g.reg[i]; if ((r === 3 || r === 5 || r === 6) && z > -0.075 && y > -0.125 && y < 0.075 && Math.abs(g.pos[i * 3]) < 0.08) lock[i] = 1; }
+  return lock;
 }
 
 function compact(g, idx) {
@@ -71,6 +78,7 @@ async function packBody(id) {
   const bin = readFileSync(path.join(dir, 'geo.bin'));
   const view = (k, C) => { const [o, l] = meta.geo[k]; return new C(bin.buffer.slice(bin.byteOffset + o, bin.byteOffset + o + l)); };
   const g = { pos: view('pos', Float32Array), nrm: view('nrm', Float32Array), uv: view('uv', Float32Array), weights: view('weights', Float32Array), tris: view('tris', Uint32Array), joints: view('joints', Uint8Array), reg: view('reg', Uint8Array) };
+  const vid = meta.geo.vid ? view('vid', Uint32Array) : null; // vertex of the avatar file each of ours comes from
   const shaved = finish(id, g, meta, dir);
   const doc = new Document();
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
@@ -100,8 +108,13 @@ async function packBody(id) {
   for (let l = 0; l < 3; l++) {
     let idx = g.tris;
     const most = T[l] + Math.round((g.more ?? 0) * [1, 0.4, 0.1][l]); // straps that follow the cloth
-    if (idx.length / 3 > most) [idx] = lod(g, most, l === 0 ? 0.01 : 0.2);
+    if (idx.length / 3 > most) [idx] = lod(g, most, l === 0 ? 0.01 : 0.2, l === 0 && vid ? faceOf(g) : null);
     const r = reorder(g, idx);
+    if (!l && vid) { // for the blend shapes of the face (faces.py)
+      const out = new Int32Array(r.unique).fill(-1);
+      for (let i = 0; i < vid.length; i++) if (r.remap[i] !== 0xffffffff) out[r.remap[i]] = vid[i];
+      writeFileSync(path.join(dir, 'vid.bin'), new Uint8Array(out.buffer));
+    }
     const pos = pick(g.pos, 3, r), nrm = pick(g.nrm, 3, r), uv = pick(g.uv, 2, r), w = pick(g.weights, 4, r), j = pick(g.joints, 4, r, Uint8Array), reg = pick(g.reg, 1, r, Uint8Array), occ = pick(g.occ, 2, r, Uint8Array);
     const n = r.unique;
     const qp = new Uint16Array(n * 4), qn = new Int8Array(n * 4), qu = new Uint16Array(n * 2), qw = new Uint8Array(n * 4), rg = new Uint8Array(n * 4);

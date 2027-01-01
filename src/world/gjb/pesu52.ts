@@ -29,13 +29,14 @@ const P = GJB_P52, Y = P.y, [X0, Z0, X1, Z1] = P.room, N = P.nook, B = P.bay, D 
 /** its ceiling; underside of the ribs; underside of the Quad's floor (walls are solid up to there); ceiling over the glass to the stairs */
 const TOP = P.top, RIB = TOP - 0.16, SOFFIT = GJB_L1 - GJB_G.slab - Y, LID = GJB_G.lid;
 const CREAM = col('#cdc6b6'), WALL = col('#ebe9e3'), DARKW = col('#4a4745'), PALE = col('#c9bda6'), RUST = col('#7c3a20'), COLM = col('#cfccc4'), TABLE = col('#2c2b2b'), STEEL = col('#3b3f44'), GLASS0 = 0.06;
-/** glass: beside the lobby's stair (its line follows the parapet, nelobby.ts), over the granite beside the way to the exam centre */
-const PANES: [V2, V2, number, number][] = [[[48.9, -108.34], [53.2, -108.82], Y + GLASS0, LID - 0.02], [[25.6, -106.13], [31.0, -106.13], Y + GLASS0, LID - 0.02]];
+const UZ = GJB_G.up.zs;
+/** glass: beside the lobby's stair (its line follows the parapet, nelobby.ts), over the granite beside the exam centre's; both ends of the vestibule (2025 tour 6:24–6:36, 6:47) */
+const PANES: [V2, V2, number, number][] = [[[47.06, -108.33], [53.2, -108.82], Y + GLASS0, LID - 0.02], [[25.6, UZ + 0.07], [33.94, UZ + 0.07], Y + GLASS0, LID - 0.02], [[33.94, UZ + 0.07], [33.94, Z0], Y + GLASS0, LID - 0.02], [[47.06, Z0], [47.06, -108.33], Y + GLASS0, LID - 0.02]];
 
 export function buildPesu52(world: WorldKit, signs: SignUVs): void {
   const g = new GroupKit(world), kit = g.pen();
   raised(Y, () => { shell(kit, g); ways(kit, g, signs); tables(kit, g, signs); fittings(kit, g, signs); });
-  for (const [a, b, y0, y1] of PANES) g.pane(a, b, y0, y1);
+  for (const [a, b, y0, y1] of PANES) { g.pane(a, b, y0, y1); const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 1.5); for (let i = 1; i < n; i++) { const f = i / n; g.box('glass', a[0] + (b[0] - a[0]) * f, (y0 + y1) / 2, a[1] + (b[1] - a[1]) * f, 0.014, y1 - y0, 0.014, 0, col('#9fb0aa')); } } // (butt joints)
   for (const [x, z] of [[29.5, -101], [39, -98.6], [45.5, -94.5], [50.5, -105]]) world.lampPoints.push(new THREE.Vector3(x, Y + 2.6, z));
   const inside = (c: THREE.Vector3) => c.y > Y - 0.4 && c.y < GJB_L1 && c.x > 22 && c.x < 64 && c.z > -110 && c.z < -91;
   g.build('interior:gjb_p52', [42, -98], 1e9, darkGlass(world, 'gk:farP52', PANES.map(([a, b, y0, y1]) => [a, b, y0, y1])), (c) => inside(c)
@@ -56,9 +57,9 @@ function shell(kit: WorldKit, g: GroupKit): void {
   wall([X0, Z1 + 0.03], [D[2], Z1 + 0.03], 1); c.addPolygon(rect(22.7, Z1 + 0.05, D[2], Z1 + 0.2), SOFFIT, 'concrete', 'wall');
   kit.box('granite', (N[0] + N[2]) / 2, -0.1, (GJB_G.up.zs + N[1]) / 2 + 0.06, N[2] - N[0], 0.2, N[1] - GJB_G.up.zs + 0.1, 0, WALL, 0.5); // the floor's edge up to the wall over the exam centre's stair
   wall([X0 - 0.02, W.z[1]], [X0 - 0.02, Z1], 1); c.addPolygon(rect(X0 - 0.3, W.z[1], X0, Z1 + 0.1), SOFFIT, 'concrete', 'wall');
-  wall([N[0] - 0.03, N[1]], [N[0] - 0.03, N[3]], 1); wall([N[2] + 0.03, N[1]], [N[2] + 0.03, N[3]], -1); wall([N[2], Z0 - 0.03], [B[0], Z0 - 0.03], -1);
-  wall([N[0], N[1] - 0.03], [N[2], N[1] - 0.03], -1, WALL, 0, GLASS0); wall([31.0, N[1] - 0.03], [N[2], N[1] - 0.03], -1, WALL, 0.001);
-  wall([B[0] - 0.03, B[1]], [B[0] - 0.03, B[3]], 1, DARKW); wall([B[2] + 0.03, B[1]], [B[2] + 0.03, Z0], -1, DARKW); wall([X1 - 0.03, Z0], [X1 - 0.03, D[1]], -1, DARKW);
+  wall([N[0] - 0.03, N[1]], [N[0] - 0.03, N[3]], 1); wall([N[2], Z0 - 0.03], [B[0], Z0 - 0.03], -1);
+  wall([N[0], N[1] - 0.03], [N[2], N[1] - 0.03], -1, WALL, 0, GLASS0);
+  wall([B[2] + 0.03, B[1]], [B[2] + 0.03, Z0], -1, DARKW); wall([X1 - 0.03, Z0], [X1 - 0.03, D[1]], -1, DARKW);
   { const [q0, q1] = GJB_G.coreDoorG, z = D[1] + 0.03; wall([X1, z], [q0, z], -1); wall([q1, z], [D[2], z], -1); wall([q0, z], [q1, z], -1, WALL, 2.4); } // (between them the door of stair S1)
   // (what is solid behind them where nothing else stands: the vestibule's upper half, the edge of the bay)
   c.addPolygon(rect(N[2], Z0 - 0.3, B[0], Z0), SOFFIT, 'concrete', 'wall'); c.addPolygon(rect(N[2], N[1] - 0.3, 34.2, Z0), SOFFIT, 'concrete', 'wall'); c.addPolygon(rect(47, B[1], B[0], Z0), SOFFIT, 'concrete', 'wall');

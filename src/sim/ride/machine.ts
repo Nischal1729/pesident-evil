@@ -51,6 +51,8 @@ export class Machine {
   /** last tick's pose, for drawing between ticks */
   px = 0; py = 0; pz = 0; pyaw = 0; plean = 0; ppitch = 0;
   readonly spec: RideSpec;
+  /** no faster than this, whatever it could do (the campaign) */
+  cap = Infinity;
 
   private yF = 0; private yR = 0; private vF = 0; private vR = 0;
   private leanV = 0; private yawV = 0; private susFv = 0; private susRv = 0;
@@ -97,13 +99,13 @@ export class Machine {
     // ---- hands
     this.throttle = toward(this.throttle, c.throttle, dt * (c.throttle > this.throttle ? T.throttleIn : T.throttleOut));
     this.brake = toward(this.brake, c.brake, dt * (c.brake > this.brake ? T.brakeIn : 12));
-    const calm = 1 - (1 - T.steerCalm) * clamp(v / S.top, 0, 1);
+    const calm = 1 - (1 - T.steerCalm) * clamp(v / 25, 0, 1), hug = 1 + T.hold * smooth(T.holdFrom, T.holdFull, Math.abs(v));
     this.hand = toward(this.hand, c.steer, dt * calm * (Math.abs(c.steer) < Math.abs(this.hand) || c.steer * this.hand < 0 ? T.steerOut : T.steerIn));
 
     // ---- what the tyres stand on
     if ((this.groundT -= dt) <= 0) { this.groundT = 0.12; this.ground = groundKind(this.x, this.y, this.z); }
     const soft = this.ground === 'grass' || this.ground === 'soil', grip = T.grips[this.ground] * (1 - T.wet * wet * (soft ? 1 : 0.8));
-    const top = S.top * (soft ? T.softTop : 1) * (people > 1 ? 0.95 : 1);
+    const top = Math.min(S.top, this.cap) * (soft ? T.softTop : 1) * (people > 1 ? 0.95 : 1);
 
     // ---- along
     this.locked = c.rear && v > 0.6 && rolling;
@@ -129,16 +131,16 @@ export class Machine {
     if (Math.abs(v) < 0.02 && this.throttle < 0.02 && this.brake <= 0.5) v = 0;
 
     // ---- leaning and turning
-    const av = Math.abs(v), side = S.grip * Math.pow(grip, 0.55) * (people > 1 ? 0.94 : 1);
+    const av = Math.abs(v), side = S.grip * hug * Math.pow(grip, 0.55) * (people > 1 ? 0.94 : 1);
     const k = this.hand * Math.min(1 / S.turn, side / Math.max(av * av, 0.01)) * (v < 0 ? 1 : 1);
     const byLean = smooth(T.leanFrom, T.leanFull, av);
     if (rolling) {
-      const want = clamp(Math.atan((v * v * k) / 9.81) + (1 - byLean) * this.hand * 0.07 * Math.min(1, av), -T.leanMax, T.leanMax);
+      const want = clamp(Math.atan((v * v * k) / (9.81 * hug)) + (1 - byLean) * this.hand * 0.07 * Math.min(1, av), -T.leanMax, T.leanMax);
       this.leanV += ((want - this.lean) * S.quick * S.quick - 2 * T.leanDamp * S.quick * this.leanV) * dt;
     } else this.leanV *= 1 - Math.min(1, dt * 2);
     this.lean = clamp(this.lean + this.leanV * dt, -T.leanMax - 0.1, T.leanMax + 0.1);
     let rate = 0;
-    if (rolling) rate = (1 - byLean) * v * k + byLean * ((9.81 * Math.tan(this.lean)) / Math.max(av, 1.5)) * Math.sign(v || 1);
+    if (rolling) rate = (1 - byLean) * v * k + byLean * ((9.81 * hug * Math.tan(this.lean)) / Math.max(av, 1.5)) * Math.sign(v || 1);
     else rate = this.yawV * (1 - dt);
     if (this.locked && v > 2) rate = rate * T.slideTurn + this.hand * Math.min(1.5, v * 0.2);
     this.yawV += (rate - this.yawV) * Math.min(1, dt * (rolling ? 16 : 2));
@@ -146,7 +148,7 @@ export class Machine {
     this.steer = toward(this.steer, clamp((1 - byLean) * this.hand * 0.55 + byLean * (k * 1.25 - this.leanV * 0.05), -0.6, 0.6), dt * 6);
 
     // ---- sideways: the tyres pull the way of travel round to where the machine points
-    const hold = 9.81 * grip, used = rolling ? Math.min(0.94, Math.abs(v - v0) / dt / (hold * 1.05)) : 1;
+    const hold = 9.81 * grip * hug, used = rolling ? Math.min(0.94, Math.abs(v - v0) / dt / (hold * 1.05)) : 1;
     const lat = rolling ? hold * Math.sqrt(1 - used * used) * (this.locked ? T.slideGrip : 1) : 0;
     // (the heading has turned: take the velocity apart again in the new axes)
     const wx = fx * v + rx * u, wz = fz * v + rz * u, s2 = Math.sin(this.yaw), c2 = Math.cos(this.yaw), f2x = -s2, f2z = -c2, r2x = c2, r2z = -s2;
@@ -176,7 +178,7 @@ export class Machine {
     this.rpm += (wantR * (load > 0 ? 1 : 0) - this.rpm) * Math.min(1, dt * (this.shift > 0 ? 14 : 7));
     this.springs(dt, (this.v - v0) / dt);
 
-    if (hit) { this.bump = Math.max(this.bump, hit.v); if (hit.v > T.crash) return hit; }
+    if (hit) { this.bump = Math.max(this.bump, hit.v); if (hit.v > T.crash + T.crashV * Math.hypot(this.ivx, this.ivz)) return hit; } // (a fast one may scrape along a wall at a wider angle)
     if (typeof fall === 'number') { this.thump = Math.max(this.thump, fall); if (fall > T.land) return { kind: 'land', v: fall, nx: 0, nz: 0 }; }
     if (this.slipT > T.slipT) return { kind: 'slip', v: this.speed * 0.6, nx: 0, nz: 0 };
     this.remember(dt, col);
