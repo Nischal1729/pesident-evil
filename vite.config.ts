@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig } from 'vite';
+import pkg from './package.json';
 
 /** every build gets a name; version.json next to the page carries the newest one (src/core/update.ts) */
 const BUILD = new Date().toISOString();
@@ -16,7 +17,7 @@ export default defineConfig({
   // agent worktrees (.claude/worktrees, each with its own builds) and captured media live inside the repo: without
   // this, a build there (a new dist/index.html) full-reloads every open dev page
   server: { port: 5173, host: '127.0.0.1', watch: { ignored: ['**/.claude/**', '**/media/**', '**/dist*/**'] } },
-  define: { __BUILD__: JSON.stringify(BUILD), __RULES__: JSON.stringify(RULES) },
+  define: { __BUILD__: JSON.stringify(BUILD), __RULES__: JSON.stringify(RULES), __VERSION__: JSON.stringify(pkg.version.replace(/\.0$/, '')) },
   plugins: [{ name: 'version', apply: 'build', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD }) }); } }],
   build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
 });

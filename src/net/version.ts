@@ -1,5 +1,6 @@
 declare const __BUILD__: string;
 declare const __RULES__: string;
+declare const __VERSION__: string;
 
 /** Which game this is: `r` names the rules and the campus (vite.config.ts), `b` when it was built. */
 export interface Version { r: string; b: string }
@@ -12,3 +13,6 @@ export function mismatch(host: Version, guest: Version | undefined): string {
     ? 'You have an older version of the game than the host. Reload the page (Ctrl + Shift + R), then join again.'
     : 'The host has an older version of the game open. Ask them to reload the page and open a new room.';
 }
+
+/** For people: what the menu shows, so that somebody who reports a fault can say which game they had. */
+export const VERSION_TEXT = `Version ${__VERSION__}, ${new Date(__BUILD__).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`;

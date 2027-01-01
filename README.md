@@ -26,7 +26,8 @@ npm run build
 ## Two ways to play
 
 - **The Last Bus** (campaign): five chapters across the whole campus, from the gate at sunset to the bus at sunrise, with
-  cutscenes, choices that change who gets out, and a grade sheet at the end. Progress is saved at every chapter.
+  cutscenes, choices that change who gets out, and a grade sheet at the end. It takes about two hours. Progress is
+  saved at every chapter and in the middle of the long ones.
 - **Night Shift** (endless): hold the campus against waves that grow, with a second front at the back gate from wave 4 and a
   pop quiz that changes the rules every third wave.
 
@@ -48,7 +49,7 @@ npm run build
 | 1–4 / wheel | Weapons |
 | X | Squad: hold / follow (solo) |
 | C / Z | Swap shoulder / camera distance |
-| On a two-wheeler | W / S throttle and brake, A / D steer, Space rear brake (slide), J horn, X companion on or off the back seat, E get off |
+| At the wheel or on a bike | W / S throttle and brake, A / D steer, Space rear brake or handbrake (slide), J horn, X companions in or out, E get out (when it is slow) |
 | N | Start the next wave (Night Shift) |
 | Esc | Menu (in co-op the game keeps running) |
 
@@ -60,9 +61,10 @@ npm run build
 - **Each special breaks a habit of yours**: the Screamer calls a crowd, the Bloater bursts, the riot guard wears a helmet, the
   Spitter punishes standing still, and the Proctor has rules.
 - **Points** come from damage, kills, revives and repairs and pay for doors, ammo, guns, perks, a security vest and gear for the squad; **scrap** upgrades guns.
-- **Two-wheelers can be ridden.** The rows of parked ones are dead (no key, seized, steering locked); look for the three machines
-  that look like somebody cared: the Chameli scooter, the Sarathi 350 and the Toofan 650. Some start at once, others want
-  petrol, a spark plug, a key or a cable; hold E to look one over and the list says what is missing and where it lies.
+- **Vehicles can be driven.** The rows of parked ones are dead (no key, seized, steering locked). In Night Shift an auto and two bikes
+  by the main gate start at once. Others look as if somebody had cared for them: the Chameli scooter, the Sarathi 350, the
+  Toofan 650 and a red hatchback. They want petrol, a spark plug, a key or a cable; hold E to look one over and the list says what
+  is missing and where it lies. Auto and car take three passengers.
 - The campus has real levels: walk up the ramp to the Quad, climb onto cars and walls, fall and get hurt. They follow.
 
 The design is in [docs/DESIGN.md](docs/DESIGN.md).

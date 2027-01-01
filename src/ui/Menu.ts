@@ -8,6 +8,7 @@ import { GUIDE } from './hints';
 import { iceConfig } from '../net/ice';
 import { checkNetwork, describeNetwork } from '../net/netcheck';
 import { MAX_PLAYERS, type Profile, type RosterEntry } from '../net/protocol';
+import { VERSION_TEXT } from '../net/version';
 
 export type MenuScreen = 'loading' | 'main' | 'pause' | 'settings' | 'controls' | 'gameover' | 'character' | 'coop' | 'lobby' | 'campaign' | 'ending' | 'none';
 
@@ -203,7 +204,7 @@ export class Menu {
           </nav>
           <div class="m-row2"><button data-a="character">Character</button><button data-a="settings">Settings</button><button data-a="controls">Controls</button></div>
           ${c.best ? `<div class="m-hs">Campaign best: SGPA ${c.best.sgpa.toFixed(2)}</div>` : ''}
-          <div class="m-foot">A fan game, not affiliated with PES University. Map data © OpenStreetMap contributors.
+          <div class="m-foot">${VERSION_TEXT}. A fan game, not affiliated with PES University. Map data © OpenStreetMap contributors.
             Music by Scott Buckley, Abhishek Chaudhary, Kevin MacLeod, Josh Woodward and Broke For Free.
             <a href="https://github.com/Nischal1729/pesident-evil#credits-and-licences" target="_blank" rel="noopener">All credits and licences</a></div></div>`;
         break;
