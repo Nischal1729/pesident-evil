@@ -29,10 +29,12 @@ export function* thirteenth(c: Ctx, ready: () => boolean): Gen {
   const torch = c.spawn((function* (): Gen {
     for (;;) { for (const k of SOS) { he.flashlight = true; yield 0.28 * k; he.flashlight = false; yield 0.28; } yield 2.4; }
   })());
-  // on the way up
-  yield () => L.state.phase === 'run' && L.state.to === 1 && w.players.some((p) => L.inside(p.pos, L.state.at));
-  if (squad(w)) c.say('top_tape');
-  if (L.state.stall) { const t0 = L.state.t0 + LIFT.run * 0.46; yield () => w.time > t0 + 0.7; if (squad(w)) c.say('top_stall', 'top_stall2'); }
+  // on the way up (or up there already, before anybody called)
+  yield () => upThere(w) || (L.state.phase === 'run' && L.state.to === 1 && w.players.some((p) => L.inside(p.pos, L.state.at)));
+  if (!upThere(w)) {
+    if (squad(w)) c.say('top_tape');
+    if (L.state.stall) { const t0 = L.state.t0 + LIFT.run * 0.46; yield () => w.time > t0 + 0.7; if (squad(w)) c.say('top_stall', 'top_stall2'); }
+  }
   yield () => upThere(w) && L.state.phase === 'open';
   const S = BE_TWELVE.stair, [fx, fz] = bePt(S.s0 + 1.2, S.at + 0.9), head = top(...BE_TOP.arrive), on13 = () => w.players.some((p) => p.alive && p.pos.y > BE_TOP.y - 0.5);
   if (!on13()) {
