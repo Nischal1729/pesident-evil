@@ -239,12 +239,12 @@ function roof(kit: WorldKit, g: GroupKit): void {
     for (const y of [b1 + 0.16, b1 + 0.5, b1 + 0.84]) pipe(kit.buf('metal', x, zm), [[x + s * 0.3, y, ZN], [x + s * 0.3, y, ZS]], 0.018, U.RAIL, 7);
     if (s < 0) { upperWalk(g, x - o); continue; }
     // (the glass in the east is the food hall's from its north wall on; over the lid a black board behind it)
-    const z0 = ZN - BACK, z1 = zE; kit.box('glass', x + o, (b1 + LID) / 2, (z0 + z1) / 2, 0.06, LID - b1, z1 - z0, 0, pale);
+    const z0 = ZN - BACK, z1 = zE; kit.buf('glass', x, zm).wallQuad([x + o - 0.03, z0], [x + o - 0.03, z1], b1, LID, pale); // (only its court side: PESU 52 looks down through it)
     for (let z = ZN + 1.3; z < z1; z += 2.015) kit.box('metal', x + o - 0.06, (b1 + LID) / 2, z, 0.08, LID - b1, 0.06, 0, U.RAIL);
     kit.box('dark', x + o - 0.05, (LID + SOFFIT) / 2, (zE + ZS) / 2 + 0.4, 0.04, SOFFIT - LID, ZS - zE + 0.9, 0, U.BLACK);
   }
   for (const [z, s] of [[ZN, -1], [ZS, 1]]) {
-    kit.box('white', xm, (b0 + b1) / 2, z + s * 0.2, X1 - X0, b1 - b0, 0.3, 0, U.TERRA, 0.5); kit.box('glass', (X0 - BACK + X1 + BE) / 2, (b1 + LID) / 2, z + s * BACK, X1 - X0 + BACK + BE, LID - b1, 0.06, 0, pale); kit.box('dark', xm, b1 - 0.03, z + s * 0.9, X1 - X0 + 1, 0.05, 1.2, 0, U.BLACK);
+    kit.box('white', xm, (b0 + b1) / 2, z + s * 0.2, X1 - X0, b1 - b0, 0.3, 0, U.TERRA, 0.5); if (s > 0) kit.box('glass', (X0 - BACK + X1 + BE) / 2, (b1 + LID) / 2, z + s * BACK, X1 - X0 + BACK + BE, LID - b1, 0.06, 0, pale); else kit.buf('glass', xm, z).wallQuad([X0 - BACK, z - BACK + 0.03], [X1 + BE, z - BACK + 0.03], b1, LID, pale); kit.box('dark', xm, b1 - 0.03, z + s * 0.9, X1 - X0 + 1, 0.05, 1.2, 0, U.BLACK);
     for (let x = X0 - 0.4; x < X1 + 0.6; x += 2.03) kit.box('metal', x, (b1 + LID) / 2, z + s * (BACK - 0.06), 0.06, LID - b1, 0.08, 0, U.RAIL);
     for (const y of [b1 + 0.16, b1 + 0.5, b1 + 0.84]) pipe(kit.buf('metal', xm, z), [[X0, y, z + s * 0.3], [X1, y, z + s * 0.3]], 0.018, U.RAIL, 7);
   }
