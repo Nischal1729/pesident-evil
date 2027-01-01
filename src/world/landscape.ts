@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { distToSegment, hash2, pointInPoly, polylineToStrip, rng, samplePolyline, scatterInPolygon, signedArea } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { AREAS, BED_WRECKS, BUILDINGS, EAST_PLAZA, LOW_WALLS, PARKING, PATHS, ROADS, type V2 } from './layout';
+import { buildThinkerPlace, nearThinker } from './thinker';
 import type { TreeSpecies } from './trees';
 import { broadleafGeometry, foliageMaterial, fountainGrassGeometry, frondShrubGeometry, grassMoundGeometry, hedgeCardGeometry, heliconiaGeometry, leafyShrubGeometry } from './vegetation/shrubs';
 
@@ -421,6 +422,7 @@ export function buildLandscape(kit: WorldKit): void {
   // the steel trench drain running N–S across the promenade just east of the ramp foot (2025 tour 2:08); the plaza itself
   // is in gjb/eastplaza.ts
   kit.box('dark', 112.6, 0.072, -137.06, 0.34, 0.02, 6.44, 0, col('#2f3133')); for (let z = -140.12; z < -133.95; z += 0.16) /* from kerb to kerb */ kit.box('metal', 112.6, 0.084, z, 0.3, 0.006, 0.05, 0, col('#6b6e70'));
+  buildThinkerPlace(kit);
   pesLawnUnderstorey(kit);
 
   // east lawn: low grey concrete kerb along the promenade edge
@@ -455,7 +457,7 @@ function pesLawnUnderstorey(kit: WorldKit): void {
   const skip = (x: number, z: number): boolean => {
     if (x > T.x0 - 1.6 && x < T.x1 + 1.6 && z > T.zEnd - 1) return true;
     if (prom.pts.some((_, i) => i > 0 && distSeg(x, z, prom.pts[i - 1], prom.pts[i]) < 8.5)) return true;
-    return kit.collision.blocked(x, z, 0.6);
+    return nearThinker(x, z, 0.9) || kit.collision.blocked(x, z, 0.6);
   };
   const r = rng(4077);
   for (const [x, z] of scatterInPolygon(lawn.poly, 170, 1.6, 4078, skip)) {

@@ -15,6 +15,9 @@ export function checkNetwork(): Promise<NetCheck> {
   return last.r;
 }
 
+/** For tests: takes this for granted. */
+export function assumeNetwork(n: NetCheck): void { last = { at: Infinity, r: Promise.resolve(n) }; }
+
 async function probe(): Promise<NetCheck> {
   let pc: RTCPeerConnection | null = null;
   try {
@@ -50,6 +53,6 @@ export function describeNetwork(n: NetCheck, relay: boolean): string {
   if (relay) return 'Your network: fine. A relay server helps where a direct connection is not possible.';
   const six = n.v6 ? ' It has IPv6, so friends who have that too can still connect.' : '';
   return n.kind === 'open' ? 'Your network: open. You can host, and you can join.'
-    : n.kind === 'strict' ? `Your network: strict (usual on mobile data and some fibre). Somebody whose network is open should host; joining may take a few tries.${six}`
+    : n.kind === 'strict' ? `Your network: strict (usual on mobile data and some fibre; a VPN or a company's security program does it too). Somebody whose network is open should host; joining may take a few tries.${six}`
       : `Your network blocks direct connections. Try another one, such as a phone hotspot.${six}`;
 }

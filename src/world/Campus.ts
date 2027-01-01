@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { nearThinker } from './thinker';
 import { buildPowerLines } from './powerline';
 import { StaticCollision } from '../sim/Collision';
 import { addLedges, addLedgesAt, extrudeBuilding, GeoBuffer, roofClutter } from './buildings';
@@ -728,7 +729,7 @@ export class CampusBuilder {
     const r = rng(4242);
     // avenue and edge trees also stay clear of decks and bridges overhead: their crowns came up through the porch floor
     const under = (x: number, z: number, r: number) => this.underDeck(x, z, r);
-    const old = (x: number, z: number) => Math.hypot(x - GX + 8.5, z + 151.6) < 2.5; // the big one right of the gate stands there
+    const old = (x: number, z: number) => nearThinker(x, z, 2.2) || Math.hypot(x - GX + 8.5, z + 151.6) < 2.5; // the Thinker's place; the big one right of the gate stands there
     const tryTree = (sp: TreeSpecies, x: number, z: number, s: number, clear = 1.4) => { if (!old(x, z) && this.clearForTree(x, z, clear) && !under(x, z, 4.2 * s)) this.addTree(sp, x, z, this.roomFor(x, z, s)); };
     const cluster = (cx: number, cz: number, rad: number, n: number, pick: () => TreeSpecies, s0: number, s1: number, minD: number, seed: number) => {
       const poly: V2[] = [];
@@ -762,7 +763,7 @@ export class CampusBuilder {
       for (const o of dz) if (this.clearForTree(x, z + o, clear)) { this.addTree(sp, x, z + o, sc); return; }
     };
     for (const s of samplePolyline([[122, -114.5], [144, -116.5]], 9, 0, 3)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.25, 0.8, [0, 1.6, 2.6, -4.3]);
-    for (const s of samplePolyline([[122, -142.7], [160, -147]], 12, 0, 4)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.2, 0.8, [0, -1.2, 1.2, -2.2]);
+    for (const s of samplePolyline([[122, -142.7], [160, -147]], 12, 0, 4)) if (!nearThinker(s.p[0], s.p[1], 1.2)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.2, 0.8, [0, -1.2, 1.2, -2.2]);
     // (the garden in front of the 2-wheeler parking: gjb/eastGarden.ts)
     // no trees along the B-Block's east face (2025/2026 walks); the MRD corner plants its own (mrdShell.ts)
     for (let z = -190; z <= -122; z += 11) { r(); r(); }
