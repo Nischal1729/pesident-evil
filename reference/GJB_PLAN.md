@@ -188,8 +188,8 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 * Done: elephant relief, marble with black squares, slat ceiling, broad stair, glass screen to the café, chairs in rows, showcases (tour 9:20–9:56, gjb_tour 2:53–3:39).
 * Left: the carved coffers of the ceiling's middle (gjb_tour 3:28); where the broad stair leads is not filmed.
 
-**Red café** (`red_cafe`; eastblock.ts)
-* Done: 1st floor between the Quad and the garden; red end wall with relief, bar, oak tables and chairs, settees (tour 9:06–9:32).
+**Red café** (`red_cafe`; redcafe.ts)
+* Done: 1st floor between the Quad and the garden; dark red end wall with embroidery crosses in relief, red counter with the coffee machine before it and two screens over it, coffered walnut ceiling with slats, white strip with round lamps along the Quad, reeded partition bar by the column, oak tables with black chairs, a row of pale tables with grey shells, settee and two black loungers at the garden glass, lift and service door on the landing (tour 9:06–9:32, gjb_tour 7:36).
 * Left: fewer tables than real (walkers need lanes); the flight to the 2nd floor on its south wall is ours.
 
 **Assessment Centre, ground floor of the library block** (`exam_board`, `exam_door`, `exam_corridor`, `exam_foyer_east`, `exam_cubicles`; examhalls.ts)
