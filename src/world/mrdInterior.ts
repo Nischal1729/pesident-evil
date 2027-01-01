@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GeoBuffer, InteriorKit, PlanFrame } from './buildings';
 import { col, type DetailKey, type WorldKit } from './kit';
-import { chairAt } from './dressing/furniture';
+import { chairAt, itemAt, pieceAt } from './dressing/furniture';
 import { BUILDINGS, MRD_DRUM, MRD_EXIT, MRD_FRAME, MRD_FRONT, MRD_LV, MRD_TOP, mrdOctagon, type V2 } from './layout';
 import { worldUniforms } from './materials';
 import { marbleSheet } from './mrdShell';
@@ -218,7 +218,7 @@ export function buildMrdInterior(kit: WorldKit): void {
   // back wall of the lobby: the passage (centre) and the administrative office door (north); dark doors, notice boards
   fwall(k, 'plaster', -12.5, 8.6, 12.3, 8.8, F0, U1, CREAM, [[10.9, 14.1, F0, F0 + 3.6], [17.3, 19.7, F0, F0 + 2.5]]);
   for (const s of [-10.0, -5.2]) { k.fbox('wood', s - 0.55, F0, 8.57, s + 0.55, F0 + 2.3, 8.6, DOOR, 0.5); k.fbox('metal', s + 0.35, F0 + 1.0, 8.55, s + 0.43, F0 + 1.1, 8.57, col('#b8bcc0')); }
-  for (const s of [-8, 3.4, 9.6]) { k.fbox('wood', s - 0.7, F0 + 1.1, 8.56, s + 0.7, F0 + 2.1, 8.6, col('#7b5a3a'), 0.5); const p = F.at(s, 8.552); signQuad(sb, SG.notes[s > 0 && s < 5 ? 1 : 0], p[0], F0 + 1.6, p[1], 1.28, 0.9, -F.n[0], -F.n[1]); }
+  for (const s of [-8, 3.4, 9.6]) pinned(sb, SG.notes[s > 0 && s < 5 ? 1 : 0], s, 8.552, F0 + 1.6, 1.28, 0.9, 0, -1);
   // skirting along every lobby wall
   for (const [s0, t0, s1, t1] of [[-12.5, 8.56, 12.3, 8.6], [12.26, 0, 12.3, 8.6], [-12.5, 0, -12.46, 8.6]] as number[][]) k.fbox('polished', s0, F0, t0, s1, F0 + 0.12, t1, SKIRT);
   { const p = F.at(6.1, 8.585); signQuad(sb, SG.admin, p[0], F0 + 2.8, p[1], 1.6, 0.32, -F.n[0], -F.n[1]); }
@@ -233,13 +233,14 @@ export function buildMrdInterior(kit: WorldKit): void {
   // (desks run into the end walls and back to the skirting of the lobby's back wall: no player-sized gap is left behind
   // them that the navigation cannot reach; the 0.8 m slot at t 7.8…8.6 was one. Their fronts stop at t 5.95: at 5.6 the
   // floor between the south desk, the column and the end wall was a 1 m nav cell cut off from its neighbours.)
-  for (const [s0, s1] of [[10.6, 12.3], [-12.5, -10.8]] as V2[]) {
-    k.fbox('polished', s0, F0, 5.95, s1, F0 + 1.05, 8.56, BLACK, 0.5);
-    k.fbox('polished', s0 - 0.05, F0 + 1.05, 5.9, s1 + 0.05, F0 + 1.1, 8.6, col('#2a2c2e'));
-    C.addPolygon(R(s0, 5.95, s1, 8.6), 1.1, 'concrete', 'desk', F0);
+  for (const [s0, s1] of [[10.6, 12.3], [-12.5, -10.8]] as V2[]) { // an L of counters round a lower desk with the receptionist's screen
+    const e = s0 > 0 ? 1 : -1, q = e > 0 ? s0 : s1, back = (a: number, b: number): V2 => (e > 0 ? [q + a, q + b] : [q - b, q - a]), [i0, i1] = back(0.53, 1.7);
+    piece('counter_stone~1.7~0.53~1.1', (s0 + s1) / 2, 6.225, F0, 0, -1); piece('counter_stone~2.07~0.53~1.1', q + e * 0.275, 7.535, F0, -e, 0);
+    piece('desk_plain~2.05~1.12', q + e * 1.12, 7.52, F0, -e, 0); piece('computer', q + e * 0.86, 7.6, F0 + 0.762, e, 0); { const p = F.at(q + e * 1.3, 7.05); itemAt('books', p[0], F0 + 0.765, p[1], F.rot, 0.6); }
+    C.addPolygon(R(s0, 5.95, s1, 6.5), 1.1, 'concrete', 'desk', F0); const [o0, o1] = back(0, 0.53); C.addPolygon(R(o0, 6.5, o1, 8.6), 1.1, 'concrete', 'desk', F0); C.addPolygon(R(i0, 6.5, i1, 8.6), 0.77, 'wood', 'desk', F0);
   }
-  bench(k, C, -8.0, 8.1, F0, 0);
-  bench(k, C, 2.9, 8.1, F0, 0);
+  bench(C, -8.0, 8.1, F0, 0);
+  bench(C, 2.9, 8.1, F0, 0);
   // white ceiling under the mrd_east soffit (lobby, passage, office)
   k.fflat('plaster', [[-12.7, -0.12], [12.5, -0.12], [12.5, 15.3], [-12.7, 15.3]], U1 - 0.02, CEIL, 2, true);
   // ceiling light panels
@@ -256,12 +257,12 @@ export function buildMrdInterior(kit: WorldKit): void {
   k.fflat('marble', [[1.8, 8.8], [12.3, 8.8], [12.3, 15.1], [1.8, 15.1]], yl, col('#d2cfc6'), 2);
   // one row of desks with ≥ 2 m walkways all round: the frame is turned ~59° to the 1 m nav grid, so a 1.8 m gap
   // between the desks, the counter and the cupboards left the corner behind them unreachable
-  for (const [s, t] of [[4.7, 11.8], [8.0, 11.8]] as V2[]) desk(k, C, s, t, F0);
-  for (let s = 2.4; s < 11.8; s += 1.0) k.fbox('metal', s, F0, 14.55, s + 0.9, F0 + 2.0, 15.1, col('#8d9096'));
+  for (const [s, t] of [[4.7, 11.8], [8.0, 11.8]] as V2[]) desk(C, s, t, F0);
+  for (let s = 2.4, i = 0; s < 11.8; s += 1.0, i++) piece('cupboard~0.9~0.53~2', s + 0.45, 14.83, F0, 0, -1, [0x8d9096, 0x7f8a90, 0x9a9a90][(i * 7) % 3]);
   C.addPolygon(R(2.4, 14.55, 11.8, 15.1), 2.0, 'metal', 'prop', F0);
   // service counter against the east wall, run back to the lobby wall (a 0.8 m slot at t 8.8…9.6 was left behind it)
-  k.fbox('wood', 11.0, F0, 8.8, 12.3, F0 + 1.05, 11.8, col('#6b4b33'), 0.5);
-  C.addPolygon(R(11.0, 8.8, 12.3, 11.8), 1.05, 'wood', 'desk', F0);
+  piece('counter~2.97~0.6~1.05', 11.325, 10.29, F0, -1, 0); piece('counter~2.97~0.62~0.77', 11.97, 10.29, F0, -1, 0);
+  C.addPolygon(R(11.0, 8.8, 11.64, 11.8), 1.05, 'wood', 'desk', F0); C.addPolygon(R(11.64, 8.8, 12.3, 11.8), 0.78, 'wood', 'desk', F0);
   for (const s of [4, 8]) for (const t of [10.6, 13.4]) k.flight(s, U1 - 0.03, t, 1.2, 0.6);
 
   // ================================================================ atrium walls (ground, 1st and 2nd floor)
@@ -327,12 +328,11 @@ export function buildMrdInterior(kit: WorldKit): void {
     for (const [t0, t1] of (up ? [[at0 + 0.4, at1 - 0.4]] : [[at0 + 0.4, 18.9], [22.1, at1 - 0.4]]) as V2[]) pane(as0 + 0.2, t0, as0 + 0.2, t1, y0, y1, 0);
   }
   // notice boards on the east wall, clear of the lift core (to t 18.0) and the pilasters (t 20, 26, 31.4)
-  for (const [t, y] of [[21.8, F0], [29.9, F0]] as V2[]) { k.fbox('wood', as1 - 0.23, y + 1.1, t - 0.8, as1 - 0.2, y + 2.1, t + 0.8, col('#7b5a3a'), 0.5); const p = F.at(as1 - 0.237, t); signQuad(sb, SG.notes[t < 25 ? 1 : 0], p[0], y + 1.6, p[1], 1.46, 0.88, -F.u[0], -F.u[1]); }
+  for (const [t, y] of [[21.8, F0], [29.9, F0]] as V2[]) pinned(sb, SG.notes[t < 25 ? 1 : 0], as1 - 0.237, t, y + 1.6, 1.46, 0.88, -1, 0);
   // first floor: notice boards on the south and north walls, clear of the classroom, the stair rail and the doors
   for (const [q, side, v] of [[-7.55, 1, 0], [2.6, 1, 1], [-6.6, -1, 1], [3.2, -1, 0]] as number[][]) {
-    const t = side > 0 ? at1 - 0.2 : at0 + 0.2, d = side > 0 ? -1 : 1, p = F.at(q, t + d * 0.037);
-    k.fbox('wood', q - 0.72, F1 + 1.1, t, q + 0.72, F1 + 2.06, t + d * 0.03, col('#7b5a3a'), 0.5);
-    signQuad(sb, SG.notes[v], p[0], F1 + 1.58, p[1], 1.32, 0.86, F.n[0] * d, F.n[1] * d);
+    const t = side > 0 ? at1 - 0.2 : at0 + 0.2, d = side > 0 ? -1 : 1;
+    pinned(sb, SG.notes[v], q, t + d * 0.037, F1 + 1.58, 1.32, 0.86, 0, d);
   }
   // navy lift core in the NE corner (lift doors on every floor)
   k.fbox('stone', 7.0, F0, at0 + 0.2, as1 - 0.2, U3, 18.0, NAVY, 0.5);
@@ -435,14 +435,14 @@ export function buildMrdInterior(kit: WorldKit): void {
       k.fbox('metal', s0 - 0.09, F2 + 0.55, q + 0.16, s0 - 0.075, F2 + 1.85, q + 0.25, col('#8d959b'));
     }
     for (const [q, side, v] of [[-10.9, 1, 1], [4.6, 1, 0], [-11.6, -1, 0], [5.6, -1, 1]] as number[][]) {
-      const t = side > 0 ? at1 - 0.2 : at0 + 0.2, d = side > 0 ? -1 : 1, p = F.at(q, t + d * 0.037);
-      k.fbox('wood', q - 0.66, F2 + 1.1, t, q + 0.66, F2 + 2.06, t + d * 0.03, col('#7b5a3a'), 0.5); signQuad(sb, SG.notes[v], p[0], F2 + 1.58, p[1], 1.24, 0.86, F.n[0] * d, F.n[1] * d);
+      const t = side > 0 ? at1 - 0.2 : at0 + 0.2, d = side > 0 ? -1 : 1;
+      pinned(sb, SG.notes[v], q, t + d * 0.037, F2 + 1.58, 1.24, 0.86, 0, d);
     }
     for (const [s, t] of [[-11.8, 17.0], [-3.2, 16.5], [4.0, 16.5], [-3.2, 32.3], [5.6, 32.3], [-10.6, 32.3], [-10.6, 24.5], [3.1, 24.4]] as V2[]) k.flight(s, U3 - 0.05, t, 1.0, 0.5);
     // stacks of black plastic chairs along the wall under the windows, one fallen over
-    const chair = (s: number, t: number, y: number, n: number): void => { for (let i = 0; i < n; i++) { const z = y + i * 0.075; k.fbox('dark', s - 0.22, z + 0.4, t - 0.22, s + 0.22, z + 0.45, t + 0.22, col('#17181a')); k.fbox('dark', s - 0.22, z + 0.45, t - 0.24, s + 0.22, z + 0.84, t - 0.19, col('#17181a')); } for (const [a, b] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) k.fbox('dark', s + a - 0.02, y, t + b - 0.02, s + a + 0.02, y + 0.4, t + b + 0.02, col('#17181a')); C.addPolygon(R(s - 0.24, t - 0.24, s + 0.24, t + 0.24), 0.85 + n * 0.07, 'wood', 'chair', y); };
+    const chair = (s: number, t: number, y: number, n: number): void => { for (let i = 0; i < n; i++) piece('chair', s + 0.006 * Math.sin(i * 5.1 + s), t + i * 0.012, y + i * 0.078, 0, 1, 0x1c1d20); C.addPolygon(R(s - 0.24, t - 0.24, s + 0.24, t + 0.24), 0.85 + n * 0.07, 'wood', 'chair', y); };
     for (const [q, n] of [[-14.9, 7], [-14.3, 5], [-13.7, 8], [-13.1, 3]] as V2[]) chair(q, at0 + 0.55, F2, n);
-    bench(k, C, -1.2, at1 - 0.65, F2, 0); bench(k, C, 0.8, at0 + 0.65, F2, 1); waterCooler(k, C, 3.6, 33.0, F2);
+    bench(C, -1.2, at1 - 0.65, F2, 0); bench(C, 0.8, at0 + 0.65, F2, 1); waterCooler(C, 3.6, 33.0, F2);
   }
   {
     const mat = new THREE.MeshStandardMaterial({ map: treesBlur(), emissiveMap: treesBlur(), emissive: 0xffffff, color: 0x30343a, roughness: 0.25, metalness: 0, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 3 }), m = new THREE.Mesh(view.toGeometry(), mat);
@@ -532,27 +532,27 @@ export function buildMrdInterior(kit: WorldKit): void {
     { const p = F.at(bs, t1 - 0.245); signQuad(sb, SG.board, p[0], F1 + 1.6, p[1], 3.6, 1.2, -F.n[0], -F.n[1]); }
     k.fbox('wood', bs - 1.95, F1 + 0.9, t1 - 0.24, bs + 1.95, F1 + 2.3, t1 - 0.2, col('#5a4632'), 0.5);
     // teacher's desk against the board wall; desk rows packed from the entry end (no player-sized gaps behind them)
-    k.fbox('wood', 6.4, F1, t1 - 0.95, 8.4, F1 + 0.78, t1 - 0.2, col('#6b4b33'), 0.5);
+    piece('desk_teacher~2~0.75~1', 7.4, t1 - 0.58, F1, 0, -1);
     C.addPolygon(R(6.4, t1 - 0.95, 8.4, t1 - 0.2), 0.8, 'wood', 'desk', F1);
-    for (let t = t0 + 0.95; t < t1 - 3.2; t += 1.45) deskBench(k, C, 7.9, t, F1);
+    for (let t = t0 + 0.95; t < t1 - 3.2; t += 1.45) deskBench(C, 7.9, t, F1);
     for (const t of [21.5, 25.5, 29.0]) k.flight(6.9, U2 - 0.03, t, 1.2, 0.6);
     // pin boards on the long wall and at the back
-    for (const [t, v] of [[21.4, 1], [26.6, 0]] as V2[]) { k.fbox('wood', s1 - 0.03, F1 + 1.05, t - 0.8, s1, F1 + 2.05, t + 0.8, col('#7b5a3a'), 0.5); const p = F.at(s1 - 0.037, t); signQuad(sb, SG.notes[v], p[0], F1 + 1.55, p[1], 1.46, 0.88, -F.u[0], -F.u[1]); }
-    { const q = 7.4; k.fbox('wood', q - 0.72, F1 + 1.1, t0 + 0.2, q + 0.72, F1 + 2.06, t0 + 0.23, col('#7b5a3a'), 0.5); const p = F.at(q, t0 + 0.237); signQuad(sb, SG.notes[0], p[0], F1 + 1.58, p[1], 1.32, 0.86, F.n[0], F.n[1]); }
+    for (const [t, v] of [[21.4, 1], [26.6, 0]] as V2[]) pinned(sb, SG.notes[v], s1 - 0.037, t, F1 + 1.55, 1.46, 0.88, -1, 0);
+    pinned(sb, SG.notes[0], 7.4, t0 + 0.237, F1 + 1.58, 1.32, 0.86, 0, 1);
   }
   // 1st floor gallery details: benches along the walls, a water dispenser, ceiling lights over the walkways
-  bench(k, C, -8.5, at1 - 0.65, F1, 0);
-  bench(k, C, 0.5, at1 - 0.65, F1, 0);
-  waterCooler(k, C, -11.2, 33.0, F1);
+  bench(C, -8.5, at1 - 0.65, F1, 0);
+  bench(C, 0.5, at1 - 0.65, F1, 0);
+  waterCooler(C, -11.2, 33.0, F1);
   for (const [s, t] of [[-11.8, 17.0], [-3.2, 16.2], [4.0, 16.2], [-3.2, 32.6], [-11.8, 32.6], [-11.8, 24.5]] as V2[]) k.flight(s, U2 - 0.03, t, 1.0, 0.5);
   // ground-floor ceiling lights under the 1st-floor slab
   for (const [s, t] of [[-12.5, 17.5], [-3.2, 16.8], [5.2, 20.5], [7.8, 26.5], [5.2, 31.5], [-3.2, 32.0], [-12.0, 32.0], [-11.2, 27.0]] as V2[]) k.flight(s, U1 - 0.03, t, 1.2, 0.6);
 
   // ================================================================ atrium furniture: black tables with red chairs, benches, bins
-  for (const [s, t] of [[-5.6, 21.6], [-0.6, 21.6], [-5.6, 27.2], [-0.6, 27.2], [4.4, 29.5], [4.4, 21.5], [-9.4, 18.3], [2.6, 32.0], [-7.6, 31.9]] as V2[]) tableSet(k, C, s, t, F0);
-  bench(k, C, -12.0, at0 + 0.65, F0, 1);
-  bench(k, C, 4.0, at0 + 0.65, F0, 1);
-  for (const [s, t] of [[-16.6, 15.95], [8.9, 32.9]] as V2[]) { const p = F.at(s, t); k.box('plaster', p[0], F0 + 0.35, p[1], 0.45, 0.7, 0.45, F.rot, col('#2d59a8'), 0.5); C.addCircle(p[0], p[1], 0.26, 0.7, 'metal', 'prop', F0); }
+  for (const [s, t] of [[-5.6, 21.6], [-0.6, 21.6], [-5.6, 27.2], [-0.6, 27.2], [4.4, 29.5], [4.4, 21.5], [-9.4, 18.3], [2.6, 32.0], [-7.6, 31.9]] as V2[]) tableSet(C, s, t, F0);
+  bench(C, -12.0, at0 + 0.65, F0, 1);
+  bench(C, 4.0, at0 + 0.65, F0, 1);
+  for (const [s, t] of [[-16.6, 15.95], [8.9, 32.9]] as V2[]) { const p = F.at(s, t); piece('bin_swing', s, t, F0, s < 0 ? 1 : -1, 0); C.addCircle(p[0], p[1], 0.26, 0.7, 'metal', 'prop', F0); }
 
   // ================================================================ corridor to the Open Air Theatre plaza
   {
@@ -591,9 +591,9 @@ export function buildMrdInterior(kit: WorldKit): void {
     const dia = (s: number, t: number, r: number, c: THREE.Color) => k.fflat('marble', [[s - r, t], [s, t - r], [s + r, t], [s, t + r]], yl + 0.006, c, 2);
     dia(-17.0, 17.25, 0.85, BLACK); dia(-18.7, 17.25, 0.85, BLACK); dia(-17.85, 16.2, 0.24, col('#3d4a44')); dia(-17.85, 18.3, 0.24, col('#3d4a44'));
     k.fbox('polished', -19.9, F0, at0 + 0.2, sa, F0 + 0.12, at0 + 0.24, SKIRT); k.fbox('polished', -20.1, F0, cz0 - 0.04, sa, F0 + 0.12, cz0, SKIRT);
-    k.fbox('wood', -18.9, F0 + 0.75, cz0 - 0.2, -17.5, F0 + 1.95, cz0 - 0.15, col('#a8713c'), 0.5); for (const s of [-18.8, -17.6]) { k.fbox('wood', s - 0.03, F0, cz0 - 0.22, s + 0.03, F0 + 2.0, cz0 - 0.14, col('#6d4526')); k.fbox('wood', s - 0.03, F0, cz0 - 0.42, s + 0.03, F0 + 0.05, cz0 - 0.02, col('#6d4526')); }
+    piece('board_stand~1.3~1.12~1.36', -18.2, cz0 - 0.198, F0, 0, -1);
     { const p = F.at(-18.2, cz0 - 0.205); signQuad(sb, SG.notes[0], p[0], F0 + 1.36, p[1], 1.2, 0.86, -F.n[0], -F.n[1]); }
-    bench(k, C, -18.2, at0 + 0.55, F1, 1);
+    bench(C, -18.2, at0 + 0.55, F1, 1);
     k.flight(-18.0, U1 - 0.03, 17.1, 1.2, 0.6); k.flight(-18.0, U2 - 0.03, 17.1, 1.2, 0.6); column(k, sa + 0.1, cz0 + 0.1, F1, U2, 0.24, true);
   }
 
@@ -728,60 +728,43 @@ function marbleFloor(k: InteriorKit, rects: [number, number, number, number][], 
   m.name = 'mrd:marble'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); k.extras.push(m);
 }
 
+/** A piece of furniture at (s, t), who uses it looking along (ds, dt). */
+function piece(name: string, s: number, t: number, y: number, ds: number, dt: number, color?: number): void {
+  const p = F.at(s, t), q = F.at(s + ds, t + dt); pieceAt(name, p[0], y, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), color);
+}
+/** Notices on a framed pin board, `w` × `h` the sheet, seen from (ds, dt). */
+function pinned(sb: GeoBuffer, r: UV, s: number, t: number, y: number, w: number, h: number, ds: number, dt: number): void {
+  const p = F.at(s, t); signQuad(sb, r, p[0], y, p[1], w, h, F.u[0] * ds + F.n[0] * dt, F.u[1] * ds + F.n[1] * dt);
+  piece(`pin_board~${+(w + 0.03).toFixed(2)}~${+(h + 0.03).toFixed(2)}`, s - ds * 0.006, t - dt * 0.006, y, ds, dt);
+}
+
 /** Black canteen table with six attached red plastic seats (tour 2026 frame 0449), long side along s. */
-function tableSet(k: InteriorKit, C: WorldKit['collision'], s: number, t: number, y: number): void {
-  const red = col('#c81f2a'), frame = col('#2a2c2f');
-  k.fbox('polished', s - 0.95, y + 0.72, t - 0.42, s + 0.95, y + 0.76, t + 0.42, col('#141516'), 0.5);
-  // steel tube frame: a spine under the top, two posts on feet, an arm to every seat
-  k.fbox('metal', s - 0.86, y + 0.34, t - 0.03, s + 0.86, y + 0.4, t + 0.03, frame);
-  for (const ds of [-0.66, 0.66]) { k.fbox('metal', s + ds - 0.035, y + 0.04, t - 0.035, s + ds + 0.035, y + 0.72, t + 0.035, frame); k.fbox('metal', s + ds - 0.03, y, t - 0.62, s + ds + 0.03, y + 0.045, t + 0.62, frame); k.fbox('metal', s + ds - 0.03, y + 0.68, t - 0.36, s + ds + 0.03, y + 0.72, t + 0.36, frame); }
-  for (const side of [-1, 1]) for (const ds of [-0.62, 0, 0.62]) {
-    const bx = (w: number, o0: number, o1: number, y0: number, y1: number, c: THREE.Color, key: DetailKey = 'plaster', at = 0): void => k.fbox(key, s + ds + at - w / 2, y + y0, t + side * Math.min(o0, o1), s + ds + at + w / 2, y + y1, t + side * Math.max(o0, o1), c, 0.5);
-    bx(0.045, 0.02, 0.8, 0.35, 0.39, frame, 'metal'); bx(0.05, 0.74, 0.8, 0.36, 0.412, frame, 'metal');
-    // moulded shell: a dished seat with raised sides that turns up into a rounded back (offset from the table, height, width per row)
-    const rows = [[0.585, 0.42, 0.34], [0.62, 0.435, 0.41], [0.88, 0.418, 0.43], [0.94, 0.45, 0.44], [0.965, 0.58, 0.44], [0.985, 0.7, 0.41], [0.995, 0.775, 0.32], [1.0, 0.805, 0.18]];
-    const V = (q: number, e: number): P3 => { const [o, h, w] = rows[q], rim = Math.abs(e) > 0.9 ? 1 : 0, up = q > 3 ? 0 : 0.028 * rim, fw = q > 3 ? 0.035 * rim : 0, p = F.at(s + ds + (e * w) / 2, t + side * (o - fw)); return [p[0], y + h + up, p[1]]; };
-    for (let q = 0; q + 1 < rows.length; q++) for (const [e0, e1] of [[-1, -0.7], [-0.7, 0.7], [0.7, 1]] as V2[]) {
-      const P = [V(q, e0), V(q, e1), V(q + 1, e1), V(q + 1, e0)], n = new THREE.Vector3(P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]).cross(new THREE.Vector3(P[3][0] - P[0][0], P[3][1] - P[0][1], P[3][2] - P[0][2])).normalize();
-      quad3(k.b('metal'), P, [n.x, n.y, n.z], red); quad3(k.b('metal'), P, [-n.x, -n.y, -n.z], red);
-    }
-  }
+function tableSet(C: WorldKit['collision'], s: number, t: number, y: number): void {
+  piece('canteen_set', s, t, y, 0, 1);
   C.addPolygon(R(s - 1.0, t - 1.0, s + 1.0, t + 1.0), 0.8, 'metal', 'prop', y);
 }
 
 /** Black steel three-seat waiting bench against a wall (seats along s). */
-function bench(k: InteriorKit, C: WorldKit['collision'], s: number, t: number, y: number, flip: number): void {
-  const c = col('#1e2124'), bk = flip ? -1 : 1; // backrest on the +t side (wall behind at +t), or −t when flipped
-  k.fbox('metal', s - 0.95, y + 0.42, t - 0.25, s + 0.95, y + 0.47, t + 0.25, c);
-  k.fbox('metal', s - 0.95, y + 0.47, t + bk * 0.22, s + 0.95, y + 0.85, t + bk * 0.27, c);
-  for (const ds of [-0.85, 0.85]) k.fbox('metal', s + ds - 0.03, y, t - 0.22, s + ds + 0.03, y + 0.42, t + 0.22, c);
+function bench(C: WorldKit['collision'], s: number, t: number, y: number, flip: number): void {
+  piece('waiting~3', s, t, y, 0, flip ? 1 : -1); // backrest on the +t side (wall behind at +t), or −t when flipped
   C.addPolygon(R(s - 1.0, t - 0.3, s + 1.0, t + 0.3), 0.8, 'metal', 'prop', y);
 }
 
-/** Office desk + chair (grey laminate). */
-function desk(k: InteriorKit, C: WorldKit['collision'], s: number, t: number, y: number): void {
-  k.fbox('wood', s - 0.8, y + 0.72, t - 0.4, s + 0.8, y + 0.76, t + 0.4, col('#8a7a66'), 0.5);
-  k.fbox('wood', s - 0.78, y, t + 0.3, s + 0.78, y + 0.72, t + 0.36, col('#6f6252'), 0.5);
-  for (const ds of [-0.74, 0.74]) k.fbox('wood', s + ds - 0.03, y, t - 0.38, s + ds + 0.03, y + 0.72, t + 0.38, col('#6f6252'), 0.5);
-  k.fbox('dark', s - 0.25, y + 0.9, t + 0.2, s + 0.25, y + 1.25, t + 0.24, col('#15171a')); // monitor
+/** Office desk, screen and chair. */
+function desk(C: WorldKit['collision'], s: number, t: number, y: number): void {
+  piece('desk_plain~1.6~0.8', s, t, y, 0, 1, 0x8a7a66); piece('computer', s, t + 0.14, y + 0.762, 0, -1);
   { const p = F.at(s, t - 0.75), q = F.at(s, t); chairAt('chair', p[0], y, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), 0.6); }
   C.addPolygon(R(s - 0.82, t - 0.42, s + 0.82, t + 0.42), 0.8, 'wood', 'desk', y);
 }
 
 /** Classroom desk-bench unit (timber top on a steel frame), seats three, faces +t. */
-function deskBench(k: InteriorKit, C: WorldKit['collision'], s: number, t: number, y: number): void {
-  const w = col('#9a6f45'), m = col('#3a3d41');
-  k.fbox('wood', s - 0.9, y + 0.74, t + 0.05, s + 0.9, y + 0.78, t + 0.5, w, 0.5);
-  k.fbox('wood', s - 0.9, y + 0.42, t - 0.45, s + 0.9, y + 0.46, t - 0.15, w, 0.5);
-  k.fbox('wood', s - 0.9, y + 0.46, t + 0.46, s + 0.9, y + 0.74, t + 0.5, w, 0.5);
-  for (const ds of [-0.85, 0.85]) k.fbox('metal', s + ds - 0.025, y, t - 0.45, s + ds + 0.025, y + 0.74, t + 0.5, m);
+function deskBench(C: WorldKit['collision'], s: number, t: number, y: number): void {
+  piece('timber_bench~1.8', s, t, y, 0, 1);
   C.addPolygon(R(s - 0.92, t - 0.5, s + 0.92, t + 0.55), 0.8, 'wood', 'prop', y);
 }
 
-function waterCooler(k: InteriorKit, C: WorldKit['collision'], s: number, t: number, y: number): void {
-  k.fbox('plaster', s - 0.2, y, t - 0.2, s + 0.2, y + 1.0, t + 0.2, col('#e8e8e4'), 0.5);
-  const p = F.at(s, t);
-  k.b('glass').cylinder(p[0], y + 1.0, p[1], 0.16, 0.42, 10, col('#6fa0c8'));
+function waterCooler(C: WorldKit['collision'], s: number, t: number, y: number): void {
+  piece('cooler', s, t, y, 0, t > CT ? -1 : 1); const p = F.at(s, t);
   C.addCircle(p[0], p[1], 0.28, 1.4, 'metal', 'prop', y);
 }
 

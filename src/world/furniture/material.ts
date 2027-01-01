@@ -24,7 +24,7 @@ const LOOK: Record<Kind, Look> = {
   chrome: { rough: 0.2, metal: 0.7, bump: 0.03, mottle: 0.1, wear: '#7a6a58', worn: 0.35, wornMetal: 0.5, dust: 0.4 },
   steel: { rough: 0.36, metal: 0.6, bump: 0.05, mottle: 0.12, wear: '#8d8f92', worn: 0.3, wornMetal: 0.6, dust: 0.45 },
   wood: { rough: 0.48, metal: 0, bump: 0.05, mottle: 0.14, wood: 1, wear: '#c2a27a', worn: 0.7, dust: 0.45 },
-  lam: { rough: 0.38, metal: 0, bump: 0.025, mottle: 0.06, wear: '#8a6a4a', worn: 0.45, dust: 0.5 },
+  lam: { rough: 0.38, metal: 0, bump: 0.025, mottle: 0.06, wear: '#8a6a4a', worn: 0.28, dust: 0.5 },
   plastic: { rough: 0.5, metal: 0, bump: 0.07, mottle: 0.08, wear: '#b9b4aa', worn: 0.25, dust: 0.6 },
   cloth: { rough: 0.95, metal: 0, bump: 0.06, mottle: 0.16, weave: 1, wear: '#a79c8c', worn: 0.35, dust: 0.5 },
   hide: { rough: 0.5, metal: 0, bump: 0.06, mottle: 0.1, crease: 1, wear: '#8d8271', worn: 0.4, dust: 0.5 },
@@ -35,6 +35,7 @@ const LOOK: Record<Kind, Look> = {
   clay: { rough: 0.86, metal: 0, bump: 0.14, mottle: 0.28, wear: '#b98a70', worn: 0.5, dust: 0.9 },
   soil: { rough: 0.98, metal: 0, bump: 0.5, mottle: 0.6, wear: '#5d4a3a', worn: 0, dust: 0 },
   gloss: { rough: 0.12, metal: 0, bump: 0.01, mottle: 0.03, wear: '#55585c', worn: 0.1, dust: 0.9 },
+  stone: { rough: 0.2, metal: 0, bump: 0.008, mottle: 0.1, wear: '#8a8782', worn: 0.15, dust: 0.5 },
   keys: { rough: 0.55, metal: 0, bump: 0.03, mottle: 0.05, wear: '#8d8f92', worn: 0.2, dust: 0.7 },
 };
 const N = Object.keys(K).length, A: THREE.Vector4[] = [], B: THREE.Vector4[] = [], C: THREE.Vector4[] = [], D: THREE.Vector4[] = [];
@@ -78,6 +79,11 @@ const colour = (fine: boolean): string => `
     vec2 h = vec2(q.x, q.y); h.x += step(0.5, fract(q.y / 0.018)) * 0.0045; h = (fract(h / 0.009) - 0.5) * 0.009; float nr = 1.0 - smoothstep(0.003, 0.009, fw), d = length(h);
     float hole = mix(0.24, 1.0 - smoothstep(0.0022, 0.0022 + max(fw, 0.0004), d), nr) * (1.0 - smoothstep(0.35, 0.6, edge)); c *= 1.0 - 0.93 * hole; fuR = mix(fuR, 1.0, hole);
   }` : ''}
+  if (k == ${K.stone}) { // granite: crystals of a few millimetres, a slow drift between them
+    c *= 0.86 + 0.28 * n.b;${fine ? `
+    vec2 h = floor(q * 310.0), h2 = floor(vec2(q.x + q.y, q.x - q.y) * 170.0); float nr = 1.0 - smoothstep(0.0012, 0.005, fw), a = fract(sin(dot(h, vec2(12.9898, 78.233))) * 43758.5453), b = fract(sin(dot(h2, vec2(39.346, 11.135))) * 24634.6345);
+    c = c * (1.0 + nr * (a - 0.5) * 0.5) + nr * vec3(0.06, 0.058, 0.055) * smoothstep(0.86, 1.0, b);` : ''}
+  }
   if (k == ${K.keys}) { // keyboard: caps 17 mm of 19 mm
     vec2 h = abs(fract(q / 0.019) - 0.5) * 0.019; float nr = 1.0 - smoothstep(0.004, 0.012, fw), gap = mix(0.2, smoothstep(0.0072, 0.0072 + max(fw, 0.0006), max(h.x, h.y)), nr); c *= 1.0 - 0.8 * gap;
   }
@@ -86,7 +92,7 @@ const colour = (fine: boolean): string => `
   fuR = mix(fuR, fuR * 0.72, rub * (0.5 + n.b * 0.5) * (1.0 - B.y)); c = mix(c, c * mix(vec3(0.74, 0.68, 0.6), vec3(1.16, 1.14, 1.1), step(0.5, B.y)), rub * smoothstep(0.35, 0.8, n.a * 0.7 + n.g * 0.3) * 0.5);
   float sc = smoothstep(0.35, 0.75, g.b + dirt * 0.25) * (0.22 + 0.6 * dirt); c = mix(c, c * 0.55 + vec3(0.012), sc * (1.0 - B.y)); fuR = mix(fuR, 0.75, sc * 0.6);
   // paint and varnish gone from the edges
-  float e = smoothstep(0.54, 0.84, edge * (0.1 + 0.9 * n.g + 0.16 * m.b) + rub * 0.1 + dirt * 0.12) * C.w * step(0.5, edge) * (k == ${K.leaf} ? 0.0 : 1.0);
+  float e = smoothstep(0.62, 1.0, edge * (0.1 + 0.9 * n.g + 0.16 * m.b) + rub * 0.1 + dirt * 0.12) * C.w * step(0.5, edge) * (k == ${K.leaf} ? 0.0 : 1.0);
   c = mix(c, C.rgb * fig * (0.75 + 0.5 * n.a), e); fuM = mix(fuM, D.x, e); fuR = mix(fuR, 0.55, e * 0.7);
   // dust lies on what looks up and in the corners
   float up = dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)) * (gl_FrontFacing ? 1.0 : -1.0);
@@ -117,6 +123,6 @@ export function furnitureMaterial(near = true): THREE.MeshStandardMaterial {
   float d = max(dot(T, T), dot(B, B)); if (d > 0.0) normal = normalize(normal + (T * fuN.x + B * fuN.y) * inversesqrt(d) * faceDirection); }`);
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => `furn_v2_${fine}`;
+  m.customProgramCacheKey = () => `furn_v3_${fine}`;
   return (mats[+fine] = m);
 }

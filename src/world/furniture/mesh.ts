@@ -10,7 +10,7 @@ import * as THREE from 'three';
  */
 export const UV_M = 8;
 /** Materials; their numbers are the rows of the tables in material.ts. */
-export const K = { paint: 0, chrome: 1, steel: 2, wood: 3, lam: 4, plastic: 5, cloth: 6, hide: 7, rubber: 8, ply: 9, leaf: 10, perf: 11, clay: 12, soil: 13, gloss: 14, keys: 15 } as const;
+export const K = { paint: 0, chrome: 1, steel: 2, wood: 3, lam: 4, plastic: 5, cloth: 6, hide: 7, rubber: 8, ply: 9, leaf: 10, perf: 11, clay: 12, soil: 13, gloss: 14, keys: 15, stone: 16 } as const;
 export type Kind = keyof typeof K;
 export type P3 = [number, number, number];
 export type P2 = [number, number];
@@ -66,7 +66,7 @@ export class Model {
     return this;
   }
   /** Every board and tube is cut from another piece of wood. */
-  private off(): P2 { const k = ++this.parts; return [1 + ((k * 0.618) % 1) * 2.2, 0.15 + ((k * 0.381) % 1) * 2.6]; }
+  private off(): P2 { const k = ++this.parts; return [1 + ((k * 0.618) % 1) * 2.2, 0.5 + ((k * 0.381) % 1) * 2.2]; }
 
   private v(p: P3, n: P3, u: number, w: number, edge = 0, touch = this.touch): number {
     _v.set(...p).applyMatrix4(this.M); _w.set(...n).transformDirection(this.M);
@@ -252,6 +252,7 @@ export class Model {
     let len = 0;
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, l = Math.hypot(Q[j][0] - Q[i][0], Q[j][1] - Q[i][1]), na = cn[i] > 0.7 ? vn[i] : en[i], nb = cn[j] > 0.7 ? vn[j] : en[i];
+      if (ow + len + l > UV_M - 0.1) len = 0;
       const row = (y: number, p: P2[], up: number, e: number): [number, number] => [this.v([p[i][0], y, p[i][1]], up ? [0, up, 0] : [na[0], 0, na[1]], ou + y, ow + len, e), this.v([p[j][0], y, p[j][1]], up ? [0, up, 0] : [nb[0], 0, nb[1]], ou + y, ow + len + l, e)];
       const a = row(y0 + r, Q, 0, 0), b = row(y1 - r, Q, 0, 0); this.q4(a[0], a[1], b[1], b[0]);
       if (r > 0) { const a1 = row(y0 + r, Q, 0, 1), a0 = row(y0, ins, -1, 1), b1 = row(y1 - r, Q, 0, 1), b0 = row(y1, ins, 1, 1); this.q4(a0[0], a0[1], a1[1], a1[0]); this.q4(b1[0], b1[1], b0[1], b0[0]); }

@@ -1,4 +1,4 @@
-import { curve, lerp, rrect, type Model, type P2, type P3 } from './mesh';
+import { curve, lerp, rrect, type Kind, type Model, type P2, type P3 } from './mesh';
 
 /**
  * The furniture of the campus. Every model stands on y = 0 with its middle over the origin; who sits on it, reads from it or
@@ -15,13 +15,13 @@ const screw = (m: Model, x: number, y: number, z: number, r = 0.006): void => { 
 
 // ------------------------------------------------------------------------------------------------ chairs
 /** Moulded seat and back in one piece: side view [z, y], half width, how far the sides turn up. */
-function shell(m: Model, th = 0.006, w = 1, bucket = 0): void {
+function shell(m: Model, th = 0.006, w = 1, bucket = 0, nu = 12, nv = 20): void {
   const S = [[0.212, 0.415, 0.195, 0.0], [0.2, 0.437, 0.205, 0.0], [0.12, 0.441, 0.214, 0.008], [0.0, 0.43, 0.217, 0.02], [-0.11, 0.431, 0.215, 0.03], [-0.17, 0.452, 0.211, 0.03], [-0.198, 0.52, 0.206, 0.022], [-0.216, 0.62, 0.208, 0.02], [-0.234, 0.73, 0.2, 0.016], [-0.246, 0.8, 0.17, 0.008], [-0.251, 0.826, 0.125, 0.0]];
   const row = (v: number): number => 1 - (1 - v) ** 1.45; // more rows where the outline turns at the top
   m.sheet((u, q) => {
     const v = row(q), [z, y, hw, up] = curve(S, v), x = u * 2 - 1, k = Math.abs(x) ** 3, back = Math.min(1, Math.max(0, (v - 0.5) / 0.2));
     return [-x * hw * w, y + k * (up + bucket * 0.06) * (1 - back), z + k * (up * 1.6 + bucket * 0.05) * back];
-  }, 12, 20, th, { su: 0.43, sv: 0.85, hole: (u, q) => { const v = row(q); return v > 0.832 && v < 0.885 && Math.abs(u - 0.5) < 0.17; }, touch: (u, q) => (row(q) < 0.5 ? 0.62 + 0.22 * (1 - Math.abs(u - 0.5) * 2) : row(q) > 0.85 ? 0.75 : 0.5) });
+  }, nu, nv, th, { su: 0.43, sv: 0.85, hole: (u, q) => { const v = row(q); return v > 0.832 && v < 0.885 && Math.abs(u - 0.5) < 0.17; }, touch: (u, q) => (row(q) < 0.5 ? 0.62 + 0.22 * (1 - Math.abs(u - 0.5) * 2) : row(q) > 0.85 ? 0.75 : 0.5) });
 }
 function shellChair(m: Model, colour: string): void {
   m.mat('plastic', colour, { tint: true }); shell(m);
@@ -143,14 +143,14 @@ function cupboard(m: Model, w = 0.9, d = 0.48, h = 1.95): void {
   m.mat('paint', '#74787b').box(-w / 4, h - 0.36, z, 0.1, 0.045, 0.003, { r: 0.001 }); m.mat('lam', '#dedccf').box(-w / 4, h - 0.36, z + 0.0018, 0.088, 0.034, 0.001, { r: 0 });
 }
 /** Teacher's table: cream top with a timber edge, closed to the class, drawers on one side. */
-function teacherDesk(m: Model, w = 1.4, d = 0.65): void {
-  const body = '#cfc9ba', edge = '#8f6b46', h = 0.76;
-  m.mat('lam', '#e2ded0', { tint: true }).plate(rrect(w, d, 0.02, 4), h - 0.03, h, { r: 0.004, side: ['wood', edge], touch: (_x, z) => (z < 0 ? 0.85 : 0.5) });
-  m.mat('lam', body, { touch: 0.3 });
-  m.box(0, 0.4, d / 2 - 0.05, w - 0.09, 0.66, 0.018, { r: 0.002, touch: (_x, y) => 0.5 + y * 0.9 });
+function teacherDesk(m: Model, w = 1.4, d = 0.65, wood = 0): void {
+  const lam: Kind = wood ? 'wood' : 'lam', body = wood ? '#6b4b33' : '#cfc9ba', edge = wood ? '#4f3623' : '#8f6b46', h = 0.76;
+  m.mat(lam, wood ? '#7a5639' : '#e2ded0', { tint: true }).plate(rrect(w, d, 0.02, 4), h - 0.03, h, { r: 0.004, side: ['wood', edge], touch: (_x, z) => (z < 0 ? 0.85 : 0.5) });
+  m.mat(lam, body, { touch: 0.3 });
+  m.box(0, 0.4, d / 2 - 0.05, w - 0.09, 0.66, 0.018, { grain: 'x', r: 0.002, touch: (_x, y) => 0.5 + y * 0.9 });
   for (const s of [-1, 1]) m.box(s * (w / 2 - 0.045), 0.38, -0.01, 0.02, 0.7, d - 0.1, { r: 0.002, touch: (_x, y) => 0.5 + y * 0.9 });
   const x = w / 2 - 0.045 - 0.225; m.box(x - 0.205, 0.455, -0.03, 0.018, 0.55, d - 0.16, { r: 0.002 }); m.box(x, 0.19, -0.03, 0.42, 0.018, d - 0.16, { r: 0.002 });
-  for (let i = 0; i < 3; i++) { const y = 0.29 + i * 0.178; m.mat('lam', body).box(x, y, -d / 2 + 0.055, 0.402, 0.17, 0.018, { r: 0.003 }); m.mat('chrome', '#aeb1b4', { touch: 0.8 }); if (m.lod) m.box(x, y + 0.03, -d / 2 + 0.035, 0.12, 0.012, 0.016); else m.tube([[x - 0.055, y + 0.03, -d / 2 + 0.046], [x - 0.055, y + 0.03, -d / 2 + 0.018], [x + 0.055, y + 0.03, -d / 2 + 0.018], [x + 0.055, y + 0.03, -d / 2 + 0.046]], 0.0045, { bend: 0.012, n: 6, cap: false }); }
+  for (let i = 0; i < 3; i++) { const y = 0.29 + i * 0.178; m.mat(lam, body).box(x, y, -d / 2 + 0.055, 0.402, 0.17, 0.018, { r: 0.003 }); m.mat('chrome', '#aeb1b4', { touch: 0.8 }); if (m.lod) m.box(x, y + 0.03, -d / 2 + 0.035, 0.12, 0.012, 0.016); else m.tube([[x - 0.055, y + 0.03, -d / 2 + 0.046], [x - 0.055, y + 0.03, -d / 2 + 0.018], [x + 0.055, y + 0.03, -d / 2 + 0.018], [x + 0.055, y + 0.03, -d / 2 + 0.046]], 0.0045, { bend: 0.012, n: 6, cap: false }); }
   m.at([x + 0.13, 0.67, -d / 2 + 0.046], () => m.lathe([[0.011, 0], [0.011, 0.003], [0, 0.003]], 12), 0, -90);
   m.mat('plastic', '#2a2a2a'); for (const s of [-1, 1]) for (const z of [-1, 1]) m.box(s * (w / 2 - 0.05), 0.015, z * (d / 2 - 0.1), 0.03, 0.03, 0.05, { r: 0.003 });
 }
@@ -262,12 +262,113 @@ function palm(m: Model, s = 1, pot = '#8a5743'): void {
   }
 }
 
+// ------------------------------------------------------------------------------------------------ halls, counters, odds and ends
+/** `n` moulded seats 0.52 m apart on a beam, as in the auditorium. */
+function beamSeats(m: Model, n = 4): void {
+  const L = n * 0.52;
+  for (let i = 0; i < n; i++) m.at([(i + 0.5) * 0.52 - L / 2, -0.005, 0.02], () => {
+    m.mat('plastic', '#f0c02c', { tint: true }); shell(m, 0.006, 1.02, 0.6, 10, 16);
+    if (m.lod) return;
+    m.mat('paint', '#191a1c'); for (const x of [-0.1, 0.1]) m.bar([x, 0.405, -0.13], [x, 0.405, 0.12], 0.03, 0.022, { r: 0.003 }); m.box(0, 0.386, -0.03, 0.24, 0.016, 0.07, { r: 0.003 });
+  });
+  m.mat('paint', '#191a1c').box(0, 0.342, -0.01, L - 0.02, 0.07, 0.05, { r: 0.006, grain: 'x' });
+  for (const s of n > 2 ? [-1, 1] : [0]) { const x = s * (L / 2 - 0.5); m.mat('paint', '#191a1c'); m.box(x, 0.17, -0.02, 0.05, 0.3, 0.05, { r: 0.005, grain: 'y', touch: (_x, y) => 0.3 + y }); m.box(x, 0.02, -0.02, 0.055, 0.03, 0.46, { r: 0.006, grain: 'z', touch: 0.15 }); for (const z of [-0.2, 0.16]) m.mat('steel', '#8d9094').at([x, 0.035, z], () => screw(m, 0, 0, 0, 0.008)); }
+}
+/** Closed wall round a rounded rectangle, `f(t)` = [half width, half depth, height, corner radius] from bottom to top. */
+function loft(m: Model, f: (v: number) => [number, number, number, number], nv: number, n = 28, touch?: (v: number) => number): void {
+  m.sheet((u, v) => { // (u runs so that the outside is the front)
+    const [a, b, y, r] = f(v), t = -u * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), k = 2 / Math.max(0.12, Math.min(1, (r * 2.2) / Math.min(a, b))), p = (q: number): number => Math.sign(q) * Math.abs(q) ** (2 / k);
+    return [a * p(c), y, b * p(s)];
+  }, n, nv, 0.004, { su: 1.4, sv: 0.8, touch: touch && ((_u, v) => touch(v)) });
+}
+/** Litter bin with a swing lid. */
+function swingBin(m: Model): void {
+  m.mat('plastic', '#2d59a8', { tint: true });
+  loft(m, (v) => [lerp(0.165, 0.213, v), lerp(0.145, 0.188, v), 0.005 + 0.5 * v, 0.05], 3, 32, (v) => 0.12 + 0.4 * v);
+  m.plate(rrect(0.27, 0.23, 0.05), 0.004, 0.012, { r: 0.002 });
+  m.mat('plastic', '#254a8c', { tint: false }); loft(m, (v) => [0.222 - 0.002 * v, 0.197 - 0.002 * v, 0.492 + 0.03 * v, 0.055], 1, 32, () => 0.5);
+  loft(m, (v) => [lerp(0.219, 0.205, v * v), lerp(0.195, 0.1, v ** 1.6), 0.52 + 0.17 * v, 0.05], 4, 32, () => 0.6);
+  m.mat('plastic', '#1c2f57'); for (const s of [-1, 1]) m.at([0, 0.622, s * 0.158], () => m.sheet((u, v) => [(u - 0.5) * 0.27 * -s, (v - 0.5) * 0.15, s * 0.008 * Math.sin(v * Math.PI)], 4, 4, 0.006, { su: 0.27, sv: 0.15, touch: () => 0.85 }), 0, s * -32);
+  m.plate(rrect(0.4, 0.2, 0.04), 0.682, 0.692, { r: 0.003 });
+}
+/** Bottle water cooler: taps and tray to +z. */
+function cooler(m: Model): void {
+  m.mat('plastic', '#dcdcd6', { touch: 0.45 });
+  m.box(0, 0.335, 0, 0.32, 0.61, 0.33, { r: 0.012, grain: 'y', touch: (_x, y) => 0.45 + y * 0.9 }); m.box(0, 0.79, -0.035, 0.32, 0.3, 0.26, { r: 0.012, grain: 'y' }); m.box(0, 0.965, 0, 0.32, 0.05, 0.33, { r: 0.012 });
+  for (const s of [-1, 1]) m.box(s * 0.15, 0.79, 0.12, 0.02, 0.3, 0.09, { r: 0.006, grain: 'y' });
+  m.mat('plastic', '#3a3d42'); m.box(0, 0.652, 0.12, 0.27, 0.018, 0.085, { r: 0.004 }); if (!m.lod) for (let i = 0; i < 8; i++) m.mat('steel', '#a7abae').box(-0.105 + i * 0.03, 0.664, 0.122, 0.008, 0.006, 0.07, { r: 0.001 });
+  m.mat('plastic', '#2b2d31').box(0, 0.89, 0.097, 0.27, 0.06, 0.006, { r: 0.002 });
+  for (const [x, c] of [[-0.06, '#b3262a'], [0.06, '#2a58a6']] as [number, string][]) { m.mat('plastic', '#e4e4de').box(x, 0.838, 0.125, 0.032, 0.045, 0.06, { r: 0.008 }); m.at([x, 0.79, 0.14], () => m.lathe([[0.008, 0], [0.01, 0.03]], 10)); m.mat('plastic', c, { touch: 0.9 }).box(x, 0.868, 0.14, 0.03, 0.016, 0.05, { r: 0.006 }); }
+  m.mat('plastic', '#c9c9c2').box(0, 0.28, 0.167, 0.27, 0.42, 0.004, { r: 0.002 }); m.mat('rubber', '#1b1b1b').box(0, 0.015, 0, 0.29, 0.03, 0.3, { r: 0.004 });
+  m.mat('plastic', '#d6d6cf').at([0, 0.988, -0.01], () => m.lathe([[0.1, 0], [0.095, 0.018], [0.07, 0.024]], 20));
+  m.mat('gloss', '#7ea9c4').at([0, 1.0, -0.01], () => m.lathe([[0.03, 0], [0.036, 0.035], [0.1, 0.07], [0.131, 0.1], [0.135, 0.12], [0.135, 0.185], [0.128, 0.195], [0.128, 0.205], [0.135, 0.215], [0.135, 0.28], [0.128, 0.29], [0.128, 0.3], [0.135, 0.31], [0.135, 0.36], [0.12, 0.385], [0.06, 0.392], [0, 0.386]], 28));
+}
+/** Counter for standing at from +z: panelled front over a recessed kick board, slab on top, shelves to −z. `top`: laminate or granite. */
+function counter(m: Model, w = 2, d = 0.6, h = 1.05, top: [Kind, string] = ['lam', '#ded9cd'], body: [Kind, string] = ['lam', '#7a5a3c']): void {
+  const kick = 0.09, t = 0.034, y1 = h - t, hh = y1 - kick, n = Math.max(1, Math.round(w / 0.72)), pw = w / n;
+  m.mat('plastic', '#26272a').box(0, kick / 2, 0, w - 0.06, kick, d - 0.1, { r: 0.002, touch: 0.05 });
+  m.mat(body[0], body[1], { tint: true });
+  for (const s of [-1, 1]) m.box(s * (w / 2 - 0.011), kick + hh / 2, 0, 0.022, hh, d - 0.02, { r: 0.002, grain: 'y', touch: (_x, y) => 0.45 + y * 0.5 });
+  for (let i = 0; i < n; i++) m.box(-w / 2 + (i + 0.5) * pw, kick + hh / 2, d / 2 - 0.016, pw - 0.006, hh - 0.006, 0.018, { r: 0.0025, grain: 'y', touch: (_x, y) => 0.42 + y * 0.6 });
+  m.mat('plastic', '#1d1e20').box(0, kick + hh / 2, d / 2 - 0.027, w - 0.03, hh, 0.006, { r: 0 }); m.mat(body[0], body[1], { tint: true }).box(0, kick + 0.012, -0.01, w - 0.05, 0.02, d - 0.06, { r: 0.002 }); m.box(0, kick + hh * 0.52, -0.01, w - 0.05, 0.02, d - 0.1, { r: 0.002 });
+  for (let i = 1; i < n; i += 2) m.box(-w / 2 + i * pw, kick + hh / 2, -0.01, 0.02, hh - 0.01, d - 0.08, { r: 0.002, grain: 'y' });
+  m.mat(top[0], top[1]).plate(rrect(w + 0.03, d + 0.05, 0.012, 3), y1, h, { r: 0.007, grain: 'x', touch: (_x, z) => 0.62 + 0.25 * z });
+}
+/** Oak lectern of the big stage: broad, bowed front to the hall (+z is where the speaker looks). The flat middle of the front is at z = 0.2. */
+function stageLectern(m: Model): void {
+  const OAK = '#b98f5e', DARK = '#7d5a36';
+  m.mat('wood', DARK).plate([[-0.6, -0.27], [0.6, -0.27], [0.6, 0.2], [0.42, 0.265], [0, 0.285], [-0.42, 0.265], [-0.6, 0.2]], 0, 0.1, { r: 0.006, grain: 'x', touch: () => 0.15 });
+  m.mat('wood', OAK, { tint: true });
+  const sec: P2[] = [[-0.45, -0.2], [-0.45, 0.1], [-0.4, 0.17], [-0.32, 0.2], [0.32, 0.2], [0.4, 0.17], [0.45, 0.1], [0.45, -0.2]];
+  m.plate(sec, 0.1, 1.02, { r: 0.003, touch: () => 0.5 });
+  m.mat('wood', DARK); for (const y of [0.13, 0.985]) m.plate(sec.map(([x, z]) => [x * 1.02, z + Math.sign(z) * 0.008] as P2), y - 0.016, y + 0.016, { r: 0.004 });
+  m.at([0, 1.055, 0], () => { m.mat('wood', OAK, { tint: true }).plate([[-0.63, -0.31], [0.63, -0.31], [0.63, 0.2], [0.44, 0.275], [0, 0.3], [-0.44, 0.275], [-0.63, 0.2]], -0.02, 0.018, { r: 0.007, grain: 'x', touch: (_x, z) => (z < 0 ? 0.9 : 0.55) }); m.box(0, 0.026, -0.27, 0.9, 0.018, 0.018, { r: 0.004, touch: 0.9 }); }, 0, -6);
+  m.mat('plastic', BLACK); for (const s of [-1, 1]) { m.at([s * 0.16, 1.08, 0.18], () => { m.lathe([[0.03, 0], [0.028, 0.01], [0.008, 0.016]], 14); m.tube([[0, 0.01, 0], [0, 0.16, 0.0], [0, 0.3, -0.12]], 0.004, { bend: 0.12, n: 6 }); m.at([0, 0.3, -0.12], () => m.lathe([[0.006, 0], [0.011, 0.01], [0.011, 0.05], [0, 0.056]], 10), 0, -55); }); }
+}
+/** Table under a cloth that falls in folds to `drop` above the floor. */
+function clothTable(m: Model, w = 1.6, d = 0.7, h = 0.78, drop = 0.02): void {
+  const R = 0.03, per = 2 * (w + d), pt = (q: number): [P2, P2] => { // point of the rim and its outward direction
+    let s = ((q % per) + per) % per; const sd: [number, P2, P2, P2][] = [[w, [-w / 2, d / 2], [1, 0], [0, 1]], [d, [w / 2, d / 2], [0, -1], [1, 0]], [w, [w / 2, -d / 2], [-1, 0], [0, -1]], [d, [-w / 2, -d / 2], [0, 1], [-1, 0]]];
+    for (let i = 0; i < 4; i++) { const [l, o, a, n] = sd[i]; if (s <= l) { const k = Math.min(1, (l - s) / 0.05) * 0.5, j = Math.min(1, s / 0.05) * 0.5, nn = sd[(i + 1) % 4][3], np = sd[(i + 3) % 4][3], N: P2 = [n[0] + nn[0] * (0.5 - k) * 2 + np[0] * (0.5 - j) * 2, n[1] + nn[1] * (0.5 - k) * 2 + np[1] * (0.5 - j) * 2], q2 = Math.hypot(...N); return [[o[0] + a[0] * s, o[1] + a[1] * s], [N[0] / q2, N[1] / q2]]; } s -= l; }
+    return [[-w / 2, d / 2], [0, 1]];
+  };
+  m.mat('cloth', '#5a1f34', { tint: true }).plate(rrect(w, d, 0.02, 3), h - 0.01, h, { r: 0.004, grain: 'x' });
+  m.sheet((u, v) => {
+    const q = u * per, [p, n] = pt(q), f = (Math.sin(q * 43 + 2.2 * Math.sin(q * 6.3)) * 0.5 + 0.5) ** 1.4, a = Math.min(1, v * 1.3) ** 0.7, out = 0.004 + R * 0.4 * Math.min(1, v * 9) + a * (0.05 * f * (0.65 + 0.35 * Math.sin(q * 3.7)) + 0.01 * Math.sin(q * 7.1));
+    return [p[0] + n[0] * out, h - 0.002 - (h - drop - 0.012 * Math.sin(q * 9)) * v, p[1] + n[1] * out];
+  }, Math.round(per * (m.lod ? 32 : 44)), 7, 0.004, { su: Math.min(4.2, per), sv: h, touch: (_u, v) => 0.5 - 0.35 * v ** 3 });
+}
+/** Winners' cup, `s` × 45 cm. */
+function trophy(m: Model, s = 1, silver = 0): void {
+  const metal = silver ? '#c4c7cb' : '#cf9a2a', q = (p: P2[]): P2[] => p.map(([r, y]) => [r * s, y * s]);
+  m.mat('wood', '#2a1b14').lathe(q([[0, 0], [0.078, 0], [0.078, 0.02], [0.07, 0.028], [0.066, 0.075], [0.06, 0.082], [0, 0.082]]), 20); m.mat('chrome', silver ? '#d9d2bd' : '#e3d3a0').box(0, 0.05 * s, 0.067 * s, 0.07 * s, 0.03 * s, 0.004, { r: 0.001 });
+  m.mat('chrome', metal, { touch: 0.7 }).lathe(q([[0.045, 0.082], [0.044, 0.09], [0.018, 0.108], [0.013, 0.135], [0.024, 0.15], [0.024, 0.158], [0.013, 0.17], [0.016, 0.19], [0.05, 0.215], [0.078, 0.255], [0.09, 0.305], [0.094, 0.36], [0.103, 0.372], [0.104, 0.378], [0.097, 0.378], [0.085, 0.31], [0.05, 0.235], [0, 0.222]]), 24);
+  for (const e of [-1, 1]) m.tube(([[0.05, 0.225], [0.11, 0.235], [0.15, 0.29], [0.145, 0.345], [0.095, 0.352]] as P2[]).map(([x, y]) => [e * x * s, y * s, 0] as P3), 0.0065 * s, { bend: 0.03 * s, n: 7 });
+}
+/** Pin board `w` × `h` on a wall: the sheet is at z = 0, the frame stands out from it; y = 0 is its middle. */
+function pinBoard(m: Model, w = 1.4, h = 0.9, frame = '#7b5a3a', alu = 0): void {
+  const was = m.hung; m.hung = true; const f = 0.038;
+  m.mat('cloth', '#58715f', { tint: true }).box(0, 0, -0.008, w - 0.01, h - 0.01, 0.014, { r: 0 });
+  m.mat(alu ? 'steel' : 'wood', frame); for (const s of [-1, 1]) { m.box(0, s * (h / 2 + f / 2 - 0.006), 0.0, w + 2 * f - 0.012, f, 0.032, { r: 0.004, grain: 'x' }); m.box(s * (w / 2 + f / 2 - 0.006), 0, 0.0, f, h - 0.012, 0.031, { r: 0.004, grain: 'y' }); }
+  m.hung = was;
+}
+/** The same on two legs, board centre at `y`. */
+function boardStand(m: Model, w = 1.3, h = 1.0, y = 1.35, frame = '#6d4526', alu = 0): void {
+  m.at([0, y, 0], () => pinBoard(m, w, h, frame, alu)); m.hung = false;
+  const a = w / 2 + 0.06; m.mat(alu ? 'paint' : 'wood', frame);
+  for (const s of [-1, 1]) { m.box(s * a, (y + h / 2 + 0.05) / 2 + 0.03, 0, 0.042, y + h / 2 + 0.05, 0.036, { r: 0.004, grain: 'y' }); m.box(s * a, 0.03, 0, 0.05, 0.045, 0.46, { r: 0.006, grain: 'z', touch: 0.15 }); m.bar([s * a, 0.05, 0.17], [s * a, 0.26, 0.012], 0.022, 0.03, { r: 0.003 }); m.bar([s * a, 0.05, -0.17], [s * a, 0.26, -0.012], 0.022, 0.03, { r: 0.003 }); }
+  m.box(0, 0.32, 0, 2 * a, 0.05, 0.024, { r: 0.004, grain: 'x' });
+}
+
 export type Args = number[];
 /** name → model; sizes after `~` in the name come as `a`. */
 export const MODELS: Record<string, (m: Model, a: Args) => void> = {
   chair: (m) => shellChair(m, '#1f4274'), chair_orange: (m) => shellChair(m, '#c2541d'), chair_fold: foldingChair, chair_stack: stackingChair, chair_oak: oakChair, stool,
   waiting: (m, a) => waiting(m, a[0], a[1]), sofa: (m, a) => sofa(m, a[0]),
   class_bench: (m, a) => classBench(m, a[0]), oak_bench: (m, a) => classBench(m, a[0], '#c09a68', '#2e3236', false), timber_bench: (m, a) => classBench(m, a[0], TIMBER, '#3a3d41', false),
-  desk_plain: (m, a) => desk(m, a[0], a[1]), cupboard: (m, a) => cupboard(m, a[0], a[1], a[2]), desk_teacher: (m, a) => teacherDesk(m, a[0], a[1]), table_hall: (m, a) => hallTable(m, a[0], a[1]), table_oak: (m, a) => oakTable(m, a[0], a[1]),
-  settle: (m, a) => settle(m, a[0]), canteen_set: canteenSet, lectern, computer, fan_ceiling: (m) => ceilingFan(m, WHITE), palm_pot: (m, a) => palm(m, a[0]),
+  desk_plain: (m, a) => desk(m, a[0], a[1]), cupboard: (m, a) => cupboard(m, a[0], a[1], a[2]), desk_teacher: (m, a) => teacherDesk(m, a[0], a[1], a[2]), table_hall: (m, a) => hallTable(m, a[0], a[1]), table_oak: (m, a) => oakTable(m, a[0], a[1]),
+  settle: (m, a) => settle(m, a[0]), canteen_set: canteenSet, lectern, computer, fan_ceiling: (m) => ceilingFan(m, WHITE),
+  seat_beam: (m, a) => beamSeats(m, a[0]), bin_swing: swingBin, cooler, counter: (m, a) => counter(m, a[0], a[1], a[2]), counter_stone: (m, a) => counter(m, a[0], a[1], a[2], ['stone', '#3c3f44'], ['stone', '#2c2e33']), lectern_stage: stageLectern,
+  table_cloth: (m, a) => clothTable(m, a[0], a[1], a[2]), trophy: (m, a) => trophy(m, a[0], a[1]), pin_board: (m, a) => pinBoard(m, a[0], a[1]), board_stand: (m, a) => boardStand(m, a[0], a[1], a[2]),
+  palm_pot: (m, a) => palm(m, a[0]),
 };

@@ -60,7 +60,7 @@ const MAIN = /* glsl */ `
     vec4 mh = sfHash4(floor(mc) + 7.0); float mf = mh.z < 0.5 ? -1.0 : 1.0;
     float mr = textureGrad(uSfChips, vec2(cp.x * 0.8 - cp.y * 0.6, cp.x * 0.6 + cp.y * 0.8) * mf / 2.2 + mh.xy, vec2(cx.x * 0.8 - cx.y * 0.6, cx.x * 0.6 + cx.y * 0.8) / 2.2, vec2(cy.x * 0.8 - cy.y * 0.6, cy.x * 0.6 + cy.y * 0.8) / 2.2).b * 2.0;
     vec3 ch = vec3(0.6);
-    { float dk = smoothstep(0.2, 0.08, vColor.g); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.03, mr, 0.72), diffuseColor.rgb * 0.8 + vec3(0.09, 0.11, 0.1) * smoothstep(0.04, 0.34, 1.0 - mr), dk); }
+    { float dk = smoothstep(0.2, 0.08, vColor.g); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.03, mr, 0.72), diffuseColor.rgb * 0.8 + vec3(0.03, 0.034, 0.032) * smoothstep(0.24, 0.6, 1.0 - mr), dk); }
     #else
     vec3 ch = texture2D(uSfChips, cp / cs).rgb;
     #if KIT_DETAIL > 0
