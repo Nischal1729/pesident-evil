@@ -39,7 +39,7 @@ export function buildMrdLobby(m: Mrd): void {
     const out = (t: number): number => (e < 0 ? southAt(t) : HALL.n), x = (s: number): number => e * s;
     // the mosaic's wall is the side of a closed block behind the towers
     solid(m, 'plaster', [[x(6.85), 0.02], [e < 0 ? -13.1 : 13.1, 0.02], [e < 0 ? -15.5 : 12.95, 5.1], [x(6.85), 5.1]], F0, U1, CREAM, { skip: [0, 1] });
-    const mo = new Face(m, [x(6.85), 0.3], [x(6.85), 5.06], mid); mo.sign(e > 0 ? S.pes : S.compass, mo.len / 2 + 0.25, F0 + 2.06, mo.len - 0.5, 3.9, 0.008); mo.skirt([], F0); mo.soft('plaster', -0.3, 0.5, F0, U1, 0, 0.13, CREAM, 0.02); mo.soft('polished', -0.3, 0.515, F0, F0 + 0.12, 0.1, 0.15, SKIRT, 0.008);
+    const mo = new Face(m, [x(6.85), 0.3], [x(6.85), 5.06], mid); mo.sign(e > 0 ? S.pes : S.compass, mo.len / 2 + 0.25, F0 + 2.06, mo.len - 0.5, 3.9, 0.008); mo.skirt([], F0); mo.soft('plaster', -0.26, 0.5, F0, U1, -0.04, 0.13, CREAM, 0.02); mo.soft('polished', -0.26, 0.515, F0, F0 + 0.12, 0.1, 0.15, SKIRT, 0.008);
     for (const u of [0.512, mo.len - 0.012]) mo.box('metal', u - 0.012, u + 0.012, F0 + 0.1, F0 + 4.02, 0, 0.02, INK);
     // ---- desk: black granite round a corner, a slab on top, a column standing in the bend; the square pillar with the plate at its end
     const arc = (r: number, n = 9): V2[] => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI * 0.5; return [x(7.95 - Math.cos(a) * r), 5.95 + Math.sin(a) * r]; });
