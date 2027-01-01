@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Assets } from '../core/Assets';
 import { rng } from './geom';
 import { surfUniforms } from './surfaces/common';
+import { aroundUniform } from './surfaces/around';
 import { setDetailRender } from './surfaces/detail';
 import { setFacadeRender } from './surfaces/facade';
 import { patchWorldLight } from '../render/worldLight';
@@ -273,23 +274,25 @@ export function hedgeTexture(kind: 'green' | 'lime' | 'white' = 'green'): THREE.
 export async function loadWorldTextures(assets: Assets) {
   const base = `${import.meta.env.BASE_URL}textures/`;
   const [stone, plaster, concrete, stucco, concreteWall] = await Promise.all([
-    assets.pbr('stone_wall_04'),
+    assets.pbr('stone_wall_05'),
     assets.pbr('painted_plaster_wall'),
     assets.pbr('concrete_floor_02'),
     assets.pbr('white_stucco'), // fine painted render: facades, plaster / stone detail
     assets.pbr('concrete_wall_008'), // exposed concrete (metro piers, service structures)
   ]);
   // packed inputs of the weathered surfaces (src/world/surfaces/common.ts, tools/surfaces/build_ground.py)
-  const [grain, conc, grunge, turf, wall, chips, leafy, soil, stains] = await Promise.all([
-    ...['asphalt', 'concrete', 'grunge', 'turf', 'wall', 'chips'].map((f) => assets.texture(`${base}surf/${f}.jpg`, { srgb: f === 'turf' })),
+  const [grain, conc, grunge, turf, wall, chips, wood, leafy, soil, stains, around] = await Promise.all([
+    ...['asphalt', 'concrete', 'grunge', 'turf', 'wall', 'chips', 'wood'].map((f) => assets.texture(`${base}surf/${f}.jpg`, { srgb: f === 'turf' })),
     assets.texture(`${base}leafy_grass/diff.jpg`, { srgb: true }), assets.texture(`${base}red_dirt_mud_01/diff.jpg`, { srgb: true }),
-    assets.texture(`${base}surf/stains.webp`, { srgb: false, repeat: false }),
+    assets.texture(`${base}surf/stains.webp`, { srgb: false, repeat: false }), assets.texture(`${base}surf/around.webp`, { srgb: true, repeat: false }),
   ]);
   if (grain) surfUniforms.uSfGrain.value = grain;
   if (conc) surfUniforms.uSfConc.value = conc;
   if (grunge) surfUniforms.uSfGrunge.value = grunge;
   if (turf) surfUniforms.uSfTurf.value = turf;
   if (chips) surfUniforms.uSfChips.value = chips;
+  if (wood) surfUniforms.uSfWood.value = wood;
+  if (around) { around.wrapS = THREE.RepeatWrapping; aroundUniform.uSfAround.value = around; }
   if (wall) surfUniforms.uSfWall.value = wall;
   if (leafy) surfUniforms.uSfLeafy.value = leafy;
   setFacadeRender(stucco); setDetailRender(stucco);

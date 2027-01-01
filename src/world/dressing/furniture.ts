@@ -30,6 +30,10 @@ export function chairAt(name: 'chair' | 'chair_orange' | 'stool', x: number, y: 
   const push = mess * 0.22 * b;
   put({ name, x: x - Math.sin(yaw) * push, y, z: z - Math.cos(yaw) * push, yaw: yaw + (c - 0.5) * (b < 0.25 ? 1.9 : 0.4) * mess * 2, pitch: 0, roll: 0, shadow: true });
 }
+/** A piece of furniture (furniture/models.ts) just so: whoever sits on it, reads from it or stands at it looks along `yaw`. */
+export function pieceAt(name: string, x: number, y: number, z: number, yaw: number, color?: number, shadow = true): void {
+  put({ name, x, y, z, yaw, pitch: 0, roll: 0, shadow, color });
+}
 /** Something on a table or shelf at height y, turned a little. */
 export function itemAt(name: string, x: number, y: number, z: number, yaw: number, jitter = 0.12): void {
   put({ name, x, y, z, yaw: yaw + (hash(x, z, 4) - 0.5) * 2 * jitter, pitch: 0, roll: 0, shadow: false });

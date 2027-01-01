@@ -70,6 +70,13 @@ class DrawnFloor {
     return -1;
   }
 
+  /** The same without numbers as arguments and result: q = x, z, y; the answer goes to q[3]. Returns whether it is known. */
+  sheetQ(q: Float64Array): boolean {
+    const i = Math.floor(q[0]) - this.x0, j = Math.floor(q[1]) - this.z0; if (i < 0 || j < 0 || i >= this.w || j >= this.h) return false;
+    const c = j * this.w + i; for (let k = this.start[c]; k < this.start[c + 1]; k++) if (Math.abs(this.y[k] - q[2]) < 0.06) { if (this.up[k] < 0) return false; q[3] = this.up[k]; return true; }
+    return false;
+  }
+
   /** How much higher than y the floor under someone standing at (x, y, z) is drawn. */
   lift(x: number, y: number, z: number): number {
     const i = Math.floor(x) - this.x0, j = Math.floor(z) - this.z0; if (i < 0 || j < 0 || i >= this.w || j >= this.h) return 0;

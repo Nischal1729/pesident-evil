@@ -304,16 +304,29 @@ export const GJB_P52 = {
   bridge: [54, -97.35, 58.4, -91.4] as [number, number, number, number], east: [58.4, 62.6] as V2, steps: 15, door: [-96, -93] as V2, front: 63.2,
   west: { x: [22.9, 25.2] as V2, z: [-106.2, -103.2] as V2, steps: 10 },
 };
+/**
+ * The gym under the admission hall, two storeys (gjb/gym.ts; gjb_tour 9:18–10:11, ZyeL 17:03–17:21): north of the sports hall's foyer, seen
+ * through windows from it. `y` upper floor (the foyer's), `lo` lower floor, `slab` between them. `x`, `z`: outer walls, the west wing runs on
+ * south to `wing` [its east side, its south wall]; `core`: the block under the red wall's stairs [x0, north side, x1], the lower floor runs on
+ * beneath it; `edge`: north edge of the two openings; `land`: x of the landings at their outer ends, `landZ` south wall of those, `door` (z) from
+ * the foyer's end walls; `stair`: z of both flights, length, steps; `win`: windows to the foyer, sill and head over `y`.
+ */
+export const GJB_GYM = {
+  y: GJB_G.low, lo: -6.3, slab: 0.25, x: [6, 55.6] as V2, z: [-107, -96.4] as V2, wing: [20.4, -88] as V2, core: [35.16, -103.7, 45.84] as [number, number, number], edge: -100.4,
+  land: [[20.4, 24.7], [51.3, 55.6]] as V2[], landZ: -93.3, door: [-96, -94] as V2, stair: { z: [-98.8, -96.4] as V2, run: 5.5, n: 18 },
+  win: { x: [[25.5, 28.5], [28.9, 31.9], [32.3, 34.9], [46.1, 48.1], [48.5, 50.5]] as V2[], sill: 0.72, head: 2.72 },
+};
 /** z of a line `o` metres south of the road's south kerb. */
 export function kerbZ(x: number, o = 0): number { return pesRdZ(x) + 4 + o; }
 /** Rooms on the road level under the podium's south end, in one outline (GJB_AUDI): no pavers and no weeds in there. */
 export const GJB_AUDI_ROOMS: V2[] = [[21.8, -25.3], [24.2, -25.3], [24.2, -17], [58.3, -17], [58.3, -6.9], [41.7, -6.9], [41.7, 27.8], [24.3, 27.8], [24.3, 42.6], [20.9, 42.6], [20.9, -6.9], [19.7, -6.9], [19.7, -17], [21.8, -17]];
 /** What is dug out below y = 0: outline of the whole hole in the campus ground, and its parts with their floors. */
 export const GJB_PIT = ((): { poly: V2[]; parts: { poly: V2[]; y: number }[] } => {
-  const G = GJB_G, [x0, x1] = G.pit, [a, b] = G.sides, z0 = G.flight[3], z1 = G.south, top = G.flight[0], r = (p: number, q: number, s: number, t: number): V2[] => [[p, q], [s, q], [s, t], [p, t]];
+  const G = GJB_G, Y = GJB_GYM, [x0, x1] = G.pit, [a, b] = G.sides, z0 = G.flight[3], z1 = G.south, top = G.flight[0], r = (p: number, q: number, s: number, t: number): V2[] => [[p, q], [s, q], [s, t], [p, t]];
   return {
     poly: [[x0, z0], [a, z0], [a, top], [b, top], [b, z0], [x1, z0], [x1, G.well.z[0]], [G.well.x, G.well.z[0]], [G.well.x, G.well.z[1]], [x1, G.well.z[1]], [x1, z1], [x0, z1]],
-    parts: [{ poly: r(x1, G.well.z[0], G.well.x, G.well.z[1]), y: G.well.y }, { poly: r(x0, G.stands[0], x1, G.stands[1]), y: G.court }, { poly: r(x0, z0, x1, G.stands[0]), y: G.low }, { poly: r(x0, G.stands[1], x1, z1), y: G.low }, { poly: r(a, top, b, z0), y: G.low }],
+    parts: [{ poly: [[Y.x[0], Y.z[0]], [Y.x[1], Y.z[0]], [Y.x[1], Y.z[1]], [Y.wing[0], Y.z[1]], [Y.wing[0], Y.wing[1]], [Y.x[0], Y.wing[1]]], y: Y.lo }, { poly: r(Y.land[0][0], Y.z[1], x0, Y.landZ), y: Y.y }, { poly: r(x1, Y.z[1], Y.land[1][1], Y.landZ), y: Y.y },
+      { poly: r(x1, G.well.z[0], G.well.x, G.well.z[1]), y: G.well.y }, { poly: r(x0, G.stands[0], x1, G.stands[1]), y: G.court }, { poly: r(x0, Y.z[1], x1, G.stands[0]), y: G.low }, { poly: r(x0, G.stands[1], x1, z1), y: G.low }, { poly: r(a, top, b, z0), y: G.low }],
   };
 })();
 /** The closed parts of the podium (solid 0 → L1): everything but that storey. */

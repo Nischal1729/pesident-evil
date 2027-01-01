@@ -3,6 +3,7 @@
  * static triangle of the campus is sampled on a world grid, and two different surfaces in one spot within TOL are reported.
  *   node tools/test/run.mjs tools/test/zfight.mjs [--quality high]      STEP=0.4 grid in metres, TOL=0.0003 m, TOP=20 places, FAMS=50 families
  */
+export const options = { query: 'keepgeo' }; // (it reads the geometry after the start)
 export default async (t) => {
   await t.start({ hud: false, freeze: true });
   const r = await t.evaluate(({ STEP, TOP, TOL }) => {

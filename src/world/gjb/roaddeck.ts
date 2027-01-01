@@ -92,7 +92,7 @@ export function porchWalls(kit: WorldKit, signs: SignUVs, xR: number, rY: number
   for (const x of [x0 + 0.3, 60.2, 65.6]) { kit.box('white', x, (L1 + 0.95 + rY) / 2, N(x) + 0.3, 0.8, rY - L1 - 0.95, 0.35, 0, WALL); kit.box('stone', x, L1 + 0.48, N(x) + 0.32, 0.86, 0.96, 0.42, 0, FASCIA); }
   C.addPolygon([a, b, [b[0], b[1] + 0.35], [a[0], a[1] + 0.35]], rY - L1, 'concrete', 'wall', L1);
   // panels beside the frame's legs
-  const panel = (xa: number, xb: number, z: (x: number) => number, o: number) => { const p: V2 = [xa, z(xa)], q: V2 = [xb, z(xb)]; kit.segBox('wood', p, q, L1 + 0.95, rY, 0.3, WOOD, o, 0, 0.5); kit.segBox('stone', p, q, L1, L1 + 0.95, 0.34, FASCIA, o, 0, 0.5); for (let k = 1; k < 3; k++) { const x = xa + ((xb - xa) * k) / 3; kit.box('dark', x, (L1 + 0.95 + rY) / 2, z(x) + o * 1.42, 0.02, rY - L1 - 0.95, 0.02, 0, col('#4b2619')); } };
+  const panel = (xa: number, xb: number, z: (x: number) => number, o: number) => { const p: V2 = [xa, z(xa)], q: V2 = [xb, z(xb)]; kit.segBox('boards', p, q, L1 + 0.95, rY, 0.3, WOOD, o, 0, 0.5); kit.segBox('stone', p, q, L1, L1 + 0.95, 0.34, FASCIA, o, 0, 0.5); for (let k = 1; k < 3; k++) { const x = xa + ((xb - xa) * k) / 3; kit.box('dark', x, (L1 + 0.95 + rY) / 2, z(x) + o * 1.42, 0.02, rY - L1 - 0.95, 0.02, 0, col('#4b2619')); } };
   panel(xR - 4, xR - 0.3, N, 0.36); panel(xR - 2.6, xR - 0.3, S, -0.2);
   // light strips along the ceiling
   for (let k = 0; k < 5; k++) { const f = 0.14 + k * 0.18, z = (x: number) => N(x) + (S(x) - N(x)) * f; kit.segBox('emissive', [x0 + 0.6, z(x0 + 0.6)], [xR - 0.8, z(xR - 0.8)], rY - 0.03, rY + 0.02, 0.07, col('#ffffff')); }

@@ -6,9 +6,10 @@ import type { StaticCollision } from '../../sim/Collision';
 import { rng } from '../geom';
 import type { V2 } from '../layout';
 import { injectWorldLighting } from '../materials';
+import { closeDetail } from '../surfaces/close';
 import { liftY } from '../terrain';
 import { GAS, GAS_MODEL, hotKey } from '../hot';
-import { LOOSE, WEIGHTS, type Home, type LooseThing, type Piece } from '../loose';
+import { LOOSE, WEIGHTS, paint, type Home, type LooseThing, type Piece } from '../loose';
 import { inTheWay } from './clear';
 import { EYE, WarmLights } from './warm';
 import LABELS from './labels.json';
@@ -29,8 +30,8 @@ import DECALS from './decals.json';
  * pivot of a moving part with children `…__A` / `…__L`; `<item>__<lamp>__E` an emissive face set.
  */
 const DIR = import.meta.env.BASE_URL;
-/** `more`: items made again later; it stands before the others in the dresser's list, so its version of a name wins. */
-export type KitName = 'dress' | 'room' | 'obj' | 'more';
+/** `more`: items made again later; it stands before the others in the dresser's list, so its version of a name wins. `furn`: built in code (world/furniture). */
+export type KitName = 'dress' | 'room' | 'obj' | 'more' | 'furn';
 export type LabelKey = keyof typeof LABELS;
 export type DecalKey = keyof typeof DECALS;
 const LABEL_SIZE = 2048, DECAL_SIZE = 1024;
@@ -43,9 +44,9 @@ export function labelUV(key: LabelKey): [number, number, number, number] {
 
 export interface KitPart { geo: THREE.BufferGeometry; kind: 'atlas' | 'label' | 'lamp' }
 export interface KitMover { name: string; pivot: THREE.Matrix4; parts: KitPart[] }
-export interface KitItem { name: string; kit: Kit; parts: KitPart[]; movers: KitMover[]; lamps: { name: string; geo: THREE.BufferGeometry }[]; box: THREE.Box3; tris: number }
+export interface KitItem { name: string; kit: Kit; parts: KitPart[]; movers: KitMover[]; lamps: { name: string; geo: THREE.BufferGeometry }[]; box: THREE.Box3; tris: number; /** the same of few triangles, for far away (furniture) */ far?: KitPart[] }
 /** `mat` reads paint from vertex colours (merged cells), `plain` is the same without them (single props). */
-export interface Kit { name: KitName; items: Map<string, KitItem>; mat: THREE.MeshStandardMaterial; plain: THREE.MeshStandardMaterial }
+export interface Kit { name: KitName; items: Map<string, KitItem>; mat: THREE.MeshStandardMaterial; plain: THREE.MeshStandardMaterial; /** for the far versions */ farMat?: THREE.MeshStandardMaterial }
 
 /** Plain float copy of a (possibly quantised) mesh geometry in the frame of `m`. */
 function plain(src: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometry {
@@ -71,7 +72,7 @@ function plain(src: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometr
 }
 
 /** Atlas material: vertex or instance colour multiplies only where the albedo alpha (paint mask) is set; vertex alpha 0 (PutOpts.repaint) recolours all of it by its lightness. */
-function atlasMaterial(src: THREE.MeshStandardMaterial, name: string, aniso: number): THREE.MeshStandardMaterial {
+export function atlasMaterial(src: THREE.MeshStandardMaterial, name: string, aniso: number, weave = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     map: src.map, normalMap: src.normalMap, aoMap: src.aoMap, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap,
     roughness: 1, metalness: 1, vertexColors: true, side: THREE.DoubleSide,
@@ -79,13 +80,14 @@ function atlasMaterial(src: THREE.MeshStandardMaterial, name: string, aniso: num
   m.name = `kit:${name}`;
   for (const t of [src.map, src.normalMap]) if (t) t.anisotropy = aniso;
   m.onBeforeCompile = (sh) => {
+    closeDetail(sh, weave); // first: the next line replaces an include it hooks into
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <color_fragment>',
       '#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n#endif\n#if defined( USE_COLOR_ALPHA )\n\tdiffuseColor.rgb = mix( vColor.rgb * dot( sampledDiffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), diffuseColor.rgb, vColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
     );
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => 'kit_atlas_v2';
+  m.customProgramCacheKey = () => `kit_atlas_v3_${weave}`;
   return m;
 }
 
@@ -105,6 +107,8 @@ async function parseKit(assets: Assets, name: KitName): Promise<Kit | null> {
   if (!src) return null;
   const mat = atlasMaterial(src, name, 4);
   const plainMat = new THREE.MeshStandardMaterial({ map: mat.map, normalMap: mat.normalMap, aoMap: mat.aoMap, roughnessMap: mat.roughnessMap, metalnessMap: mat.metalnessMap, roughness: 1, metalness: 1, side: THREE.DoubleSide });
+  plainMat.onBeforeCompile = (sh) => { closeDetail(sh); injectWorldLighting(sh); };
+  plainMat.customProgramCacheKey = () => 'kit_plain_v3';
   plainMat.name = `kit:${name}:plain`;
   const kit: Kit = { name, items: new Map(), mat, plain: plainMat };
   const item = (n: string): KitItem => {
@@ -201,12 +205,22 @@ export interface PutOpts {
 export interface DecalOpts { y?: number; alpha?: number; color?: THREE.ColorRepresentation; pitch?: number; roll?: number; big?: boolean }
 
 class Buf {
-  pos: Float32Array[] = []; nrm: Int8Array[] = []; uv: Uint16Array[] = []; col: Uint8Array[] = []; idx: Uint32Array[] = [];
+  pos: Float32Array[] = []; nrm: Int8Array[] = []; uv: Uint16Array[] = []; col: Uint8Array[] = []; fu: Uint8Array[] = []; idx: Uint32Array[] = [];
   nv = 0; ni = 0;
-  readonly home: Home = { mesh: null, grow: null };
+  home: Home = { mesh: null, grow: null };
+  /** loose things in it, where they must be told when it joins another buffer */
+  pieces: Piece[] = [];
+  /** Takes over all of `b` (the far versions of its things); what it had itself is the first `ni` indices. */
+  append(b: Buf): void {
+    for (const p of b.pieces) { p.home = this.home; p.v0 += this.nv; p.i0 += this.ni; }
+    for (const a of b.idx) for (let i = 0; i < a.length; i++) a[i] += this.nv;
+    for (const k of ['pos', 'nrm', 'uv', 'col', 'fu', 'idx'] as const) (this[k] as unknown[]).push(...b[k]);
+    this.nv += b.nv; this.ni += b.ni;
+  }
+  /** `c`: its colour, see paint() */
   add(g: THREE.BufferGeometry, m: THREE.Matrix4, nm: THREE.Matrix3, c: number[]): void {
     const P = g.attributes.position.array as Float32Array, N = g.attributes.normal.array as Float32Array, U = g.attributes.uv.array as Float32Array, I = g.index!.array;
-    const n = P.length / 3, pos = new Float32Array(P.length), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2), col = new Uint8Array(n * 4);
+    const n = P.length / 3, pos = new Float32Array(P.length), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2), col = paint(g, c);
     const e = m.elements, q = nm.elements;
     for (let i = 0; i < n; i++) {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
@@ -217,11 +231,10 @@ class Buf {
       const nx = q[0] * a + q[3] * b + q[6] * d, ny = q[1] * a + q[4] * b + q[7] * d, nz = q[2] * a + q[5] * b + q[8] * d, l = 127 / (Math.hypot(nx, ny, nz) || 1);
       nrm[i * 4] = Math.round(nx * l); nrm[i * 4 + 1] = Math.round(ny * l); nrm[i * 4 + 2] = Math.round(nz * l);
       uv[i * 2] = Math.round(Math.min(1, Math.max(0, U[i * 2])) * 65535); uv[i * 2 + 1] = Math.round(Math.min(1, Math.max(0, U[i * 2 + 1])) * 65535);
-      col[i * 4] = c[0]; col[i * 4 + 1] = c[1]; col[i * 4 + 2] = c[2]; col[i * 4 + 3] = c[3];
     }
     const idx = new Uint32Array(I.length);
     for (let i = 0; i < I.length; i++) idx[i] = I[i] + this.nv;
-    this.pos.push(pos); this.nrm.push(nrm); this.uv.push(uv); this.col.push(col); this.idx.push(idx);
+    this.pos.push(pos); this.nrm.push(nrm); this.uv.push(uv); this.col.push(col); this.idx.push(idx); if (g.attributes.fu) this.fu.push((g.attributes.fu.array as Uint8Array).slice());
     this.nv += n; this.ni += I.length;
   }
   geometry(): THREE.BufferGeometry {
@@ -231,6 +244,7 @@ class Buf {
     g.setAttribute('normal', new THREE.BufferAttribute(join(this.nrm, new Int8Array(this.nv * 4)), 4, true));
     g.setAttribute('uv', new THREE.BufferAttribute(join(this.uv, new Uint16Array(this.nv * 2)), 2, true));
     g.setAttribute('color', new THREE.BufferAttribute(join(this.col, new Uint8Array(this.nv * 4)), 4, true));
+    if (this.fu.length) g.setAttribute('fu', new THREE.BufferAttribute(join(this.fu, new Uint8Array(this.nv * 4)), 4, false));
     const I = join(this.idx, new Uint32Array(this.ni));
     g.setIndex(new THREE.BufferAttribute(this.nv > 65535 ? I : new Uint16Array(I), 1));
     g.computeBoundingBox();
@@ -240,15 +254,19 @@ class Buf {
 }
 
 const LAMP_RGB = [255, 186, 92, 255];
-type Layer = 'small' | 'big';
+/** Metres at which furniture turns into its simple version (from the edge of its cell). */
+const FURN_NEAR = 12;
+type Layer = 'small' | 'big' | 'furn';
 /** Where the camera must be for a closed room's things to be drawn: one box or several. */
 export type Room = { id: string; boxes: THREE.Box3[] };
 interface Cell { bufs: Map<string, Buf>; layer: Layer; indoor: boolean; room: Room | null }
-interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; shadow: number; parked: boolean; room: Room | null }
+interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; shadow: number;
+  /** furniture: indices of the near version, which stand first, and of the far one; 0 near: there is none. Shadows come from the far one. */
+  furn: { near: number; far: number; close: boolean; mats: [near: THREE.Material, far: THREE.Material] } | null; parked: boolean; room: Room | null }
 
-const CELL: Record<Layer, number> = { small: 26, big: 44 };
+const CELL: Record<Layer, number> = { small: 26, big: 44, furn: 22 };
 /** Storeys: things on different floors must not share a mesh. */
-const storey = (y: number): number => (y < 3 ? 0 : y < 5.9 ? 1 : y < 10 ? 2 : 3);
+const storey = (y: number, fine = false): number => (y < 3 ? 0 : y < 5.9 ? 1 : y < 10 ? 2 : fine ? 3 + Math.floor((y - 10) / 3.4) : 3);
 const _m = new THREE.Matrix4(), _nm = new THREE.Matrix3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 const sRGB8 = (c: THREE.Color): number[] => [c.r * 255, c.g * 255, c.b * 255, 255].map((v) => Math.max(0, Math.min(255, Math.round(v))));
 
@@ -292,7 +310,7 @@ export class SetDresser {
 
   private cell(layer: Layer, x: number, y: number, z: number): Cell {
     const s = CELL[layer], indoor = this.indoor;
-    const key = `${layer}${indoor ? 'i' : ''}${this.room ? `:${this.room.id}` : ''}|${Math.floor(x / s)}|${Math.floor(z / s)}|${storey(y)}`;
+    const key = `${layer}${indoor ? 'i' : ''}${this.room ? `:${this.room.id}` : ''}|${Math.floor(x / s)}|${Math.floor(z / s)}|${storey(y, layer === 'furn')}`;
     let c = this.cells.get(key);
     if (!c) { c = { bufs: new Map(), layer, indoor, room: this.room }; this.cells.set(key, c); }
     return c;
@@ -328,18 +346,24 @@ export class SetDresser {
     const nm = _nm.getNormalMatrix(m).clone();
     const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
     if (o.repaint) c[3] = 0;
-    const cell = this.cell(big ? 'big' : 'small', x, y, z);
+    const furn = it.kit.name === 'furn';
+    if (furn) { // own colours unless the placement brings one (as written, not linear); a seed shifts the grain
+      if (o.color !== undefined) { const h = _c.set(o.color).getHex(); c[0] = h >> 16; c[1] = (h >> 8) & 255; c[2] = h & 255; } else c[0] = -1;
+      c[3] = Math.floor((Math.abs(Math.sin(x * 12.99 + z * 78.23 + y) * 43758.5) % 1) * 255);
+    }
+    const cell = this.cell(furn ? 'furn' : big ? 'big' : 'small', x, it.box.max.y < 0.05 ? y - 2.6 : y, z); // (a fan belongs to the floor under it)
     const solid = o.solid ?? SOLID[name] ?? false;
     const loose: LooseThing | null = solid === false && this.col && WEIGHTS[name] ? { name, m, scale: s, pieces: [], shade: null } : null;
-    const into = (b: Buf, geo: THREE.BufferGeometry, mm: THREE.Matrix4, nn: THREE.Matrix3, col: number[], local: THREE.Matrix4 | null = null): void => {
-      loose?.pieces.push({ home: b.home, geo, local, v0: b.nv, i0: b.ni });
+    const into = (b: Buf, geo: THREE.BufferGeometry, mm: THREE.Matrix4, nn: THREE.Matrix3, col: number[], local: THREE.Matrix4 | null = null, far = false): void => {
+      if (loose) { const p: Piece = { home: b.home, geo, local, v0: b.nv, i0: b.ni, col, far }; loose.pieces.push(p); if (far) b.pieces.push(p); }
       b.add(geo, mm, nn, col);
     };
     const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3, local: THREE.Matrix4 | null = null) => { for (const p of parts) into(this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name), p.geo, mm, nn, c, local); };
     // gas cylinders can go up, so each one is its own object (render/TrickView.ts)
     const hot = name === 'lpg' && !!this.col;
     if (hot) { if (!GAS_MODEL.parts.length) GAS_MODEL.parts = it.parts.map((p) => ({ geo: p.geo, mat: p.kind === 'label' ? this.mats.label : it.kit.plain })); }
-    else add(it.parts, m, nm);
+    else if (!furn || this.quality.materialDetail !== 0) add(it.parts, m, nm);
+    if (it.far) for (const p of it.far) into(this.buf(cell, 'furn:far'), p.geo, m, nm, c, null, true);
     for (const mv of it.movers) { const mm = m.clone().multiply(mv.pivot); add(mv.parts, mm, new THREE.Matrix3().getNormalMatrix(mm), mv.pivot); }
     if (it.lamps.length && !o.unlit) for (const l of it.lamps) {
       const screen = l.name.startsWith('screen');
@@ -351,7 +375,7 @@ export class SetDresser {
     if (sh !== false) {
       const k = typeof sh === 'number' ? sh : 0.55;
       const cx = ((it.box.min.x + it.box.max.x) / 2) * s, cz = ((it.box.min.z + it.box.max.z) / 2) * s, cs = Math.cos(yaw), sn = Math.sin(yaw);
-      const q = this.decal('shadow_rect', x + cx * cs + cz * sn, z - cx * sn + cz * cs, yaw, size.x * s * 1.35 + 0.12, size.z * s * 1.35 + 0.12, { y, alpha: k, big });
+      const q = this.decal('shadow_rect', x + cx * cs + cz * sn, z - cx * sn + cz * cs, yaw, size.x * s * 1.35 + 0.12, size.z * s * 1.35 + 0.12, { y, alpha: k, big: big && !furn });
       if (loose) loose.shade = q;
     }
     if (loose) LOOSE.push(loose);
@@ -399,7 +423,7 @@ export class SetDresser {
     const m = this.matrix(x, y, z, yaw, o.pitch ?? 0, o.roll ?? 0, 1, true).clone();
     const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
     c[3] = Math.round((o.alpha ?? 1) * 255);
-    const b = this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), key === 'glow' ? 'glow' : 'decal'), at: Piece = { home: b.home, geo, local: null, v0: b.nv, i0: b.ni };
+    const b = this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), key === 'glow' ? 'glow' : 'decal'), at: Piece = { home: b.home, geo, local: null, v0: b.nv, i0: b.ni, col: c };
     b.add(geo, m, new THREE.Matrix3().getNormalMatrix(m), c);
     return at;
   }
@@ -425,12 +449,20 @@ export class SetDresser {
     const shadows = q.shadowMapSize > 0;
     let tris = 0;
     for (const [key, c] of this.cells) for (const [bk, b] of c.bufs) {
+      let furn: CellMesh['furn'] = null;
+      if (c.layer === 'furn' && bk.startsWith('furn')) {
+        const far = c.bufs.get('furn:far')!, near = c.bufs.get('furn');
+        if (near && bk === 'furn:far') continue; // goes with the near ones
+        const k = this.kitList.find((x) => x.name === 'furn')!;
+        furn = { near: near ? near.ni : 0, far: far.ni, close: !!near, mats: [k.mat, k.farMat ?? k.mat] };
+        near?.append(far);
+      }
       if (low && c.layer === 'small' && bk === 'decal') continue;
-      const mat = bk === 'label' ? this.mats.label : bk === 'lit' ? this.mats.lit : bk === 'decal' ? this.mats.decal : bk === 'glow' ? this.mats.glow : bk === 'lamp' ? this.mats.lamp : this.kitList.find((x) => x.name === bk)!.mat;
+      const mat = bk === 'label' ? this.mats.label : bk === 'lit' ? this.mats.lit : bk === 'decal' ? this.mats.decal : bk === 'glow' ? this.mats.glow : bk === 'lamp' ? this.mats.lamp : this.kitList.find((x) => x.name === bk.split(':')[0])!.mat;
       const flat = bk === 'decal' || bk === 'glow';
       const geo = b.geometry();
       tris += b.ni / 3;
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(geo, furn && !furn.near ? furn.mats[1] : mat);
       mesh.name = `dress:${bk}:${key}`;
       mesh.matrixAutoUpdate = false;
       mesh.receiveShadow = !flat || bk === 'decal';
@@ -439,13 +471,20 @@ export class SetDresser {
       mesh.geometry.boundingSphere = new THREE.Sphere(bs.center.clone(), bs.radius);
       const cell: CellMesh = {
         mesh, box, centre: bs.center.clone(), radius: bs.radius, parked: false, room: c.room,
-        cull: (c.indoor ? (c.layer === 'big' ? 40 : 24) : c.layer === 'big' ? (flat ? 70 : 170) : flat ? 34 : 42) * k,
-        shadow: shadows && !flat && bk !== 'lamp' && c.layer === 'big' && !low ? (q.shadowMapSize >= 4096 ? 34 : 22) : 0,
+        cull: furn ? (c.indoor ? 42 : 110) * Math.max(k, 0.7) : (c.indoor ? (c.layer === 'big' ? 40 : 24) : c.layer === 'big' ? (flat ? 70 : 170) : flat ? 34 : 42) * k,
+        furn,
+        shadow: shadows && !flat && bk !== 'lamp' && c.layer !== 'small' && !low ? (q.shadowMapSize >= 4096 ? 34 : 22) : 0,
       };
       this.meshes.push(cell);
+      if (furn?.near) {
+        const f = furn, g = geo;
+        mesh.onBeforeShadow = () => g.setDrawRange(f.near, f.far);
+        mesh.onAfterShadow = () => (f.close ? g.setDrawRange(0, f.near) : g.setDrawRange(f.near, f.far));
+        g.setDrawRange(0, f.near);
+      }
       b.home.mesh = mesh;
       b.home.grow = (x, y, z, r) => {
-        box.expandByPoint(_v.set(x - r, y - r, z - r)).expandByPoint(_v.set(x + r, y + r, z + r));
+        cell.box.expandByPoint(_v.set(x - r, y - r, z - r)).expandByPoint(_v.set(x + r, y + r, z + r));
         cell.radius = Math.max(cell.radius, cell.centre.distanceTo(_v.set(x, y, z)) + r);
         if (!cell.parked) mesh.geometry.boundingSphere!.radius = cell.radius;
       };
@@ -478,7 +517,13 @@ export class SetDresser {
   private cull(p: THREE.Vector3): void {
     for (const c of this.meshes) {
       const d = c.box.distanceToPoint(p);
-      const off = d > c.cull || (c.room !== null && !c.room.boxes.some((b) => b.containsPoint(p)));
+      let cull = c.cull;
+      if (c.furn) {
+        const other = c.box.min.y > p.y + 2 || c.box.max.y < p.y - 1.9, f = c.furn, close = f.near > 0 && !other && d < FURN_NEAR; // another floor is never close
+        if (other) cull = Math.min(cull, 30);
+        if (close !== f.close) { f.close = close; if (f.near) { c.mesh.material = f.mats[close ? 0 : 1]; if (close) c.mesh.geometry.setDrawRange(0, f.near); else c.mesh.geometry.setDrawRange(f.near, f.far); } }
+      }
+      const off = d > cull || (c.room !== null && !c.room.boxes.some((b) => b.containsPoint(p)));
       if (off !== c.parked) {
         c.parked = off;
         const s = c.mesh.geometry.boundingSphere!;

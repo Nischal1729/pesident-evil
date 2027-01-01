@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { GameEvents } from '../core/Events';
 import type { Look } from '../sim/actors';
 import { WEAPONS, type WeaponId } from '../sim/weapons';
+import type { Route } from './ice';
+import type { Version } from './version';
 
 /**
  * Co-op wire format. Two channels per peer:
@@ -10,18 +12,18 @@ import { WEAPONS, type WeaponId } from '../sim/weapons';
  *   and binary player inputs (client → host, 30 Hz). A lost packet is simply superseded by the next one, so every
  *   one-shot action in an input travels as a wrapping press counter rather than a flag.
  */
-export const PROTOCOL = 8;
+export const PROTOCOL = 9;
 export const MAX_PLAYERS = 10;
 
 export interface Profile { name: string; look: Look }
 
-export interface RosterEntry { peer: string; name: string; look: Look; host: boolean; /** how this player's link to the host is routed */ route?: 'direct' | 'relay' | 'unknown' }
+export interface RosterEntry { peer: string; name: string; look: Look; host: boolean; /** how this player's link to the host is routed */ route?: Route }
 
 export interface StartSurvivor { id: number; kind: 'player' | 'npc'; name: string; look: Look; voice: 'male' | 'female'; peer?: string }
 
 /** Reliable-channel messages. */
 export type CtrlMsg =
-  | { t: 'hello'; v: number; profile: Profile }
+  | { t: 'hello'; v: number; ver?: Version; profile: Profile }
   | { t: 'roster'; players: RosterEntry[]; inGame: boolean }
   | { t: 'reject'; reason: string }
   | { t: 'start'; yourId: number; difficulty: number; maxZombies: number; mode: 'endless' | 'campaign'; survivors: StartSurvivor[] }
@@ -33,6 +35,8 @@ export type CtrlMsg =
   | { t: 'ping'; c: number }
   | { t: 'pong'; c: number }
   | { t: 'rtt'; ms: Record<number, number> }
+  /** to a player in the room: pass on the data of this peer, who cannot reach the host (Net.ts) */
+  | { t: 'bridge'; to: string }
   | { t: 'end'; reason: string };
 
 // ------------------------------------------------------------------------------------------------ events

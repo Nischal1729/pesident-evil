@@ -8,9 +8,9 @@ import { distToSegment, rng } from '../world/geom';
 import { terrainY } from '../world/terrain';
 import { CAM, cameraPose, forwardFromYawPitch, rightFromYaw } from './aim';
 import { CORPSE_FADE_DUR, CORPSE_FADE_START, SCENE_BODY, Survivor, Zombie, type Look, type ThrowKind, type ZombieType } from './actors';
-import { CLIMB_MAX, isStair, STEP_UP, type StaticCollision } from './Collision';
+import { AGENT_HEIGHT, CLIMB_MAX, isStair, STEP_UP, type StaticCollision } from './Collision';
 import { INF } from './flowfield';
-import { LayeredNav } from './LayeredNav';
+import { LayeredNav, NAV_RADIUS } from './LayeredNav';
 import { NavGrid, type Nav } from './NavGrid';
 import { GRENADE, newSlot, WEAPONS, type WeaponDef, type WeaponId } from './weapons';
 import { Boss, SHOW } from './boss';
@@ -99,6 +99,7 @@ export interface InteractPrompt { text: string; progress: number; cost: number; 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
 const _v3 = new THREE.Vector3();
+const _room = new THREE.Vector3();
 const _aimPivot = new THREE.Vector3();
 const _camDir = new THREE.Vector3();
 const _dir2 = { x: 0, z: 0, y: 0, thin: false };
@@ -806,8 +807,23 @@ export class World {
         if (m === l) a.pos.x = q.x0; else if (m === r) a.pos.x = q.x1; else if (m === u) a.pos.z = q.z0; else a.pos.z = q.z1;
       }
     }
-    if (this.levels) this.moveBody(a, dt);
+    if (this.levels) { if (a instanceof Zombie && a.radius > NAV_RADIUS + 0.06) this.squeeze(a, dt); else this.moveBody(a, dt); }
     else this.collision.resolveCircle(a.pos, a.radius, 0.3);
+  }
+
+  /**
+   * The walk map is drawn for people (NAV_RADIUS); the broad ones would push against the corner of a gap for ever. One that does not
+   * get on turns its shoulder, ducks, and goes through with the size of a person, until there is room for all of it again.
+   */
+  private squeeze(z: Zombie, dt: number): void {
+    const want = Math.hypot(z.pos.x - z.prev.x, z.pos.z - z.prev.z), r = z.radius, h = z.height;
+    if (z.squeezing) { z.radius = NAV_RADIUS - 0.02; z.height = Math.min(h, AGENT_HEIGHT); }
+    this.moveBody(z, dt);
+    z.radius = r; z.height = h;
+    const got = Math.hypot(z.pos.x - z.prev.x, z.pos.z - z.prev.z);
+    z.stuckT = want > 0.4 * dt && got < want * 0.4 ? z.stuckT + dt : Math.max(0, z.stuckT - dt);
+    if (!z.squeezing) z.squeezing = z.stuckT > 0.45;
+    else if (z.stuckT < 0.2) { _room.copy(z.pos); if (!this.collision.resolveBody(_room, r, z.pos.y, h)) z.squeezing = false; }
   }
 
   /**

@@ -1,0 +1,29 @@
+import * as THREE from 'three';
+import type { Kit, KitItem } from '../dressing/kit';
+import { furnitureMaterial } from './material';
+import { Model } from './mesh';
+import { MODELS } from './models';
+
+/**
+ * The furniture kit: models built in code (models.ts) under one material, offered to the set dresser like the kits that come
+ * from files. Models are made when first asked for; `name~a~b` passes sizes, so `class_bench~2.34` is its own model.
+ * `far` is the same thing of few triangles; the dresser shows it beyond a dozen metres (always at the lowest quality).
+ */
+class Shelf extends Map<string, KitItem> {
+  constructor(private kit: () => Kit) { super(); }
+  override get(key: string): KitItem | undefined {
+    const have = super.get(key); if (have) return have;
+    const [name, ...a] = key.split('~'), f = MODELS[name]; if (!f) return undefined;
+    const args = a.map(Number), make = (lod: 0 | 1): THREE.BufferGeometry => { const m = new Model(lod); f(m, args); return m.finish(); }, near = make(0), far = make(1);
+    const it: KitItem = { name: key, kit: this.kit(), parts: [{ geo: near, kind: 'atlas' }], far: [{ geo: far, kind: 'atlas' }], movers: [], lamps: [], box: near.boundingBox!.clone(), tris: near.index!.count / 3 };
+    this.set(key, it);
+    return it;
+  }
+}
+let kit: Kit | null = null;
+export function furnitureKit(): Kit {
+  if (kit) return kit;
+  const mat = furnitureMaterial(), k: Kit = { name: 'furn', items: new Map(), mat, plain: mat, farMat: furnitureMaterial(false) };
+  k.items = new Shelf(() => k);
+  return (kit = k);
+}
