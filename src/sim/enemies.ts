@@ -47,7 +47,7 @@ const _v = new THREE.Vector3();
 export function updateDormant(w: World, z: Zombie, dt: number): boolean {
   if (!z.dormant) return false;
   const a = z.anim;
-  if (z.exam) { if (z.type !== 'proctor' && z.wakeT <= 0) invigilate(w, z, dt); }
+  if (z.exam) { if (z.type !== 'proctor' && z.wakeT <= 0) { if (a.act === 'seat') applaud(w, z, dt); else invigilate(w, z, dt); } }
   else if ((z.senseT -= dt) <= 0) {
     z.senseT = 0.3 + w.rand() * 0.25;
     const cover = z.commute > 0 && crowdCover(w);
@@ -72,9 +72,10 @@ export function updateDormant(w: World, z: Zombie, dt: number): boolean {
   }
   if (z.wakeT > 0) {
     z.wakeT -= dt;
-    if (z.wakeT <= 0) { z.dormant = false; z.wakeT = 0; a.act = 'none'; a.actP = -1; z.retargetT = 0; onWoken(w, z); return false; }
+    if (z.wakeT <= 0) { if (a.act === 'seat') { z.pos.y += SEAT_TOP; z.exam = false; } z.dormant = false; z.wakeT = 0; a.act = 'none'; a.actP = -1; z.retargetT = 0; onWoken(w, z); return false; }
   }
   if (z.commute > 0 && commute(w, z, dt)) return true;
+  if (a.act === 'seat') return true; // (the row is solid: nobody is pushed out of a seat)
   // idle life
   z.vel.x *= Math.max(0, 1 - dt * 4);
   z.vel.z *= Math.max(0, 1 - dt * 4);
@@ -119,6 +120,30 @@ function invigilate(w: World, z: Zombie, dt: number): void {
   if (z.heed >= 1) wake(w, z, 0.1);
 }
 
+/** The rows are solid up to the backs: who wakes in one comes up over the seats. */
+const SEAT_TOP = 0.88;
+/**
+ * The parents in the Opera House (campaign/encore.ts). While they clap they hear nothing at all. In between they listen: steps
+ * make heads turn, running and shots add up until one gets to its feet. anim.actP: 0 … 0.5 sitting, how far the head has
+ * turned to you; 0.75 clapping; 1 standing because the name was called, and not interested in anything any more.
+ */
+function applaud(w: World, z: Zombie, dt: number): void {
+  const a = z.anim, late = ((z.id * 0.618) % 1) * 1.1;
+  if (z.called) { z.heed = 0; a.actP = 1; return; }
+  if (w.time > w.applause[0] + late && w.time < w.applause[1] + late * 0.9) { z.heed = 0; a.actP = 0.75; a.localX = 0; return; }
+  let up = 0;
+  for (const s of w.players) {
+    if (!s.alive) continue;
+    const dx = s.pos.x - z.pos.x, dz = s.pos.z - z.pos.z, d = Math.hypot(dx, dz);
+    if (d > 12 || Math.abs(s.pos.y - z.pos.y) > 3) continue;
+    const sp = Math.hypot(s.vel.x, s.vel.z), r = sp > 5 ? 0.9 - d * 0.06 : sp > 2.8 ? 0.42 - d * 0.07 : 0;
+    if (r > up || (z.heed > 0.1 && !up)) { up = Math.max(up, r); const rel = Math.atan2(-dx, -dz) - z.yaw; a.localX = Math.atan2(Math.sin(rel), Math.cos(rel)) / Math.PI; }
+  }
+  z.heed = Math.max(0, Math.min(1, z.heed + (up > 0 ? up : -0.13) * dt));
+  a.actP = z.heed * 0.5;
+  if (z.heed >= 1) wake(w, z, 0.1);
+}
+
 /** Start waking (a short, varied delay so a room doesn't turn as one). */
 export function wake(w: World, z: Zombie, delay: number): void {
   if (!z.dormant || z.wakeT > 0) return;
@@ -130,7 +155,7 @@ export function wake(w: World, z: Zombie, delay: number): void {
 function onWoken(w: World, z: Zombie): void {
   if (z.type === 'screamer') startScream(w, z);
   // one waking body stirs those close to it
-  for (const o of w.zombies) if (o !== z && o.dormant && o.type !== 'screamer' && Math.hypot(o.pos.x - z.pos.x, o.pos.z - z.pos.z) < 5 && Math.abs(o.pos.y - z.pos.y) < 1.5) wake(w, o, 0.4 + w.rand() * 1.2);
+  for (const o of w.zombies) if (o !== z && o.dormant && o.type !== 'screamer' && o.anim.act !== 'seat' && Math.hypot(o.pos.x - z.pos.x, o.pos.z - z.pos.z) < 5 && Math.abs(o.pos.y - z.pos.y) < 1.5) wake(w, o, 0.4 + w.rand() * 1.2);
 }
 
 export function startScream(w: World, z: Zombie): void {

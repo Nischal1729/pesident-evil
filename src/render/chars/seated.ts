@@ -45,6 +45,32 @@ export function ridePose(p: Pose, rig: RigDef, t: number, seed: number, heed: nu
   p.ik(rig, 1, -0.09 + 0.05 * r(9), 0.625, 0.25 + 0.08 * r(10), -0.9, -0.3, -0.5);
 }
 
+/**
+ * In the rows of the Opera House: back against the seat, hands in the lap. `clap` 0..1 brings them up and claps, each at its
+ * own pace; `up` 0..1 gets to its feet and lets the arms hang; `heed`, `turn` as above.
+ */
+export function audiencePose(p: Pose, rig: RigDef, t: number, seed: number, heed: number, turn: number, clap: number, up: number): void {
+  const r = (k: number): number => { const x = Math.sin(seed * 9.17 + k * 51.3) * 43758.5; return x - Math.floor(x); }, sit = 1 - up, slow = Math.sin(t * 0.29 + seed * 3.1), b = Math.sin(t * 1.2 + seed * 2);
+  const h = heed * heed * (3 - 2 * heed), yaw = Math.max(-1.5, Math.min(1.5, turn)) * h;
+  p.hip[1] += DROP * sit; p.hip[2] -= 0.05 * sit;
+  p.turn(B.Hips, -0.14 * sit, yaw * 0.05); p.turn(B.Spine, 0.05 * sit + 0.008 * b, yaw * 0.1); p.turn(B.Spine1, 0.1 * sit + 0.01 * b + 0.04 * clap, yaw * 0.12, 0.03 * slow); p.turn(B.Spine2, (0.08 + 0.1 * r(1)) * sit, yaw * 0.14);
+  // in the quiet the chin is on the chest; clapping and standing they look at the stage
+  const down = (0.16 + 0.3 * r(2)) * (1 - h) * (1 - clap) * sit;
+  p.turn(B.Neck, 0.02 + down * 0.6, yaw * 0.3, 0.04 * slow); p.turn(B.Head, down - 0.04 * h, yaw * 0.42, 0.09 * (r(3) - 0.5) + 0.03 * slow + 0.2 * h * Math.sin(seed * 9));
+  p.set(B.Jaw, 0.05 + 0.12 * h + 0.06 * up, 0, 0);
+  p.fk(rig, 23);
+  if (sit > 0.02) { const w = 0.1 + 0.05 * r(4); p.ik(rig, 2, w, 0.09, 0.32 + 0.06 * r(5), 0.1, 0.5, 1, sit); p.ik(rig, 3, -w, 0.09, 0.32 + 0.06 * r(6), -0.1, 0.5, 1, sit); }
+  p.grip[0] = p.grip[1] = 0.3 * (1 - clap);
+  const P = p.P, cx = (P[B.LArm * 3] + P[B.RArm * 3]) / 2, cy = (P[B.LArm * 3 + 1] + P[B.RArm * 3 + 1]) / 2, cz = (P[B.LArm * 3 + 2] + P[B.RArm * 3 + 2]) / 2;
+  // a clap: quick together, slower apart
+  const f = (t * (2.5 + 1.1 * r(7)) + r(8)) % 1, open = f < 0.32 ? 1 - f / 0.32 : Math.sin(((f - 0.32) / 0.68) * Math.PI * 0.5), gap = 0.018 + (0.07 + 0.07 * r(9)) * open;
+  const lap = (s: number): [number, number, number] => [s * (0.09 - 0.05 * r(s > 0 ? 10 : 11)), cy - 0.69, cz + 0.2 + 0.07 * r(s > 0 ? 12 : 13)], hang = (s: number): [number, number, number] => [cx + s * 0.24, cy - 0.58, cz + 0.06];
+  for (const [i, s] of [[0, 1], [1, -1]] as const) {
+    const l = lap(s), g = hang(s), k = [cx + s * gap, cy - 0.17 + 0.03 * r(14) + (s > 0 ? 0.012 : -0.012), cz + 0.31], m = (q: 0 | 1 | 2): number => (l[q] * sit + g[q] * up) * (1 - clap) + k[q] * clap;
+    p.ik(rig, i, m(0), m(1), m(2), s * (0.8 + 0.2 * clap), -0.5, -0.4);
+  }
+}
+
 /** The driver: both hands on the wheel. */
 export function drivePose(p: Pose, rig: RigDef, t: number, heed: number, turn: number): void {
   ridePose(p, rig, t, 3.3, heed, turn, 0.06 * Math.sin(t * 0.4));
