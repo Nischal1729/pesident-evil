@@ -3,6 +3,7 @@ import { col, type WorldKit } from '../kit';
 import { GJB_AC, GJB_G, GJB_L1, GJB_PODIUM_PARTS, type V2 } from '../layout';
 import { raised } from '../raise';
 import { buildPesu52 } from './pesu52';
+import { buildGym } from './gym';
 import { buildAdmission, vestibuleWallZ } from './admission';
 import { darkGlass } from './eastglass';
 import { buildExamWay } from './examway';
@@ -39,6 +40,7 @@ export function buildGround(kit: WorldKit, signs: SignUVs): void {
   raised(G.y, () => { buildAdmission(pen, g, signs); buildSportsHall(pen, g, signs); });
   raised(GJB_AC.y, () => buildExamWay(pen, g));
   sideEntryGlass(g);
+  buildGym(kit, pen, g); // under the admission hall, behind the foyer of the sports hall
   const b = G.bounds;
   g.build('interior:gjb_ground', [38, -70], 1e9, darkGlass(kit, 'gk:farSide', [[SIDE_GLASS[0], SIDE_GLASS[1], G.y, SOFFIT - 0.25], [[59.25, G.well.panes[9]], [59.25, G.well.panes[0]], G.well.sill, G.well.head]]), (cam) => cam.y < SOFFIT && cam.x > b[0] - 9 && cam.x < b[2] + (cam.z > -76 && cam.z < -19 ? 24 : 17) && cam.z > b[1] - 22 && cam.z < b[3] + 4);
   buildPesu52(kit, signs); // the hackathon room between this storey's ceiling and the Quad
