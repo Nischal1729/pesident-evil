@@ -121,19 +121,19 @@ const C = {
 
 export function buildBBlockBits(kit: WorldKit, signs: SignUVs): void {
   // two open steel truss footbridges to the GJBC library: at the head of the stone base and at the 9th-floor balcony
-  // (camera fit of the 14:02 frame: both land about 33 m along the south face)
-  const bx0 = P(BE_SHELL.s1, 32.5), zN = bx0[1] + 0.1;
+  // (camera fit of the 14:02 frame: both land about two thirds along the south face)
+  const bx0 = P(BE_SHELL.s1, 31.4), zN = bx0[1] + 0.1;
   buildBEBridge(kit, bx0[0], -101.0, zN, 2 * BE_SHELL.fh + 1.1);
   buildBEBridge(kit, bx0[0], -101.0, zN, 9 * BE_SHELL.fh + 0.4);
 
-  // crest sign on the tower roof: a long white box standing behind the coping, orange logo + red Kannada on both faces
+  // crest sign on the tower roof: a long white box standing in the middle of the roof, orange logo + red Kannada on both faces
   {
-    const top = BE_SHELL.tower.top - 0.2, sc = 1.2;
+    const top = BE_SHELL.tower.top - 0.2, sc = 0;
     const q = P(sc, 0), b = kit.buf('plaster', q[0], q[1]);
-    bx(b, sc - 7.2, sc + 7.2, -0.6, 0.9, top, top + 3.9, col('#ece4d2'), 0.5);
-    const f = P(sc, -0.62), r = P(sc, 0.92);
-    kit.signQuad(signs.bblockCrest, f[0], top + 2.0, f[1], 10.8, 3.6, -D[0], -D[1], true);
-    kit.signQuad(signs.bblockCrest, r[0], top + 2.0, r[1], 10.8, 3.6, D[0], D[1], true);
+    bx(b, sc - 7.4, sc + 7.4, 1.2, 2.7, top, top + 4.3, col('#ece4d2'), 0.5);
+    const f = P(sc, 1.18), r = P(sc, 2.72);
+    kit.signQuad(signs.bblockCrest, f[0], top + 2.3, f[1], 11.4, 3.8, -D[0], -D[1], true);
+    kit.signQuad(signs.bblockCrest, r[0], top + 2.3, r[1], 11.4, 3.8, D[0], D[1], true);
   }
   buildBEEntrance(kit, signs);
   buildBEInterior(kit);
