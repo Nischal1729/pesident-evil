@@ -8,7 +8,8 @@ import type { Survivor, Zombie } from '../actors';
 import type { World } from '../World';
 import type { WeaponId } from '../weapons';
 import { Machine, type Controls, type Knock } from './machine';
-import { CAMPAIGN_TOP, RIDE, type RideKind } from './tuning';
+import { Garage } from './garage';
+import { CAMPAIGN_TOP, RIDE, type Need, type Post, type RideKind } from './tuning';
 
 /** A machine that is live: somebody rides it, has ridden it, or may take it at once. All others are scenery (world/parked.ts). */
 export interface Ride {
@@ -24,8 +25,10 @@ export interface Ride {
   on: boolean;
   /** kicking the starter: progress 0..1, −1 not */
   kick: number;
-  /** starts at the first kick, shown from afar */
+  /** starts at the first kick */
   marked: boolean;
+  /** on the map; looked over; what it still lacks; where it was put (garage.ts) */
+  known: boolean; checked: boolean; need: Need[]; post: Post | null;
   color: [number, number, number];
   /** which number plate (world/plates.ts) */
   plate: number;
@@ -34,9 +37,9 @@ export interface Ride {
   grab: number;
 }
 
-/** Waves: where the ones that start at once stand (kind, x, z, which way they look). */
-const MARKED: [RideKind, number, number, number][] = [['classic', 123.2, -122.6, 1.45], ['retro', 120.2, -122.3, 1.5], ['fast', 139, -115.2, 1.7]];
-const PAINT: Record<RideKind, [number, number, number]> = { scooter: [0.12, 0.2, 0.42], motorcycle: [0.42, 0.03, 0.03], fast: [0.52, 0.1, 0.018], classic: [0.2, 0.012, 0.016], retro: [0.2, 0.42, 0.36] };
+/** What somebody on foot can do here. `tap`: a short press rides it, holding does the other thing. `row`: an ordinary one (world/parked.ts). */
+export interface Offer { r: Ride | null; text: string; hold: number; seat: 0 | 1; act: 'mount' | 'lift' | 'check' | 'fit' | 'fill' | 'mend' | 'none' | 'row'; can: boolean; tap: boolean; row?: number }
+
 /** What can be fired with one hand. */
 export const ONE_HAND: WeaponId[] = ['pistol', 'revolver', 'smg'];
 const BIG = new Set<Zombie['type']>(['brute', 'riot', 'proctor']);
@@ -57,18 +60,20 @@ export class Rides {
   private hornT = 0;
   private ctl: Controls = { throttle: 0, brake: 0, rear: false, steer: 0 };
 
-  constructor(private w: World) { resetTopple(w.collision); }
+  readonly garage: Garage;
 
-  add(kind: RideKind, x: number, y: number, z: number, yaw: number, o: Partial<Pick<Ride, 'fuel' | 'hp' | 'marked' | 'color'>> = {}): Ride {
+  constructor(private w: World) { resetTopple(w.collision); this.garage = new Garage(w, this); }
+
+  add(kind: RideKind, x: number, y: number, z: number, yaw: number, o: Partial<Pick<Ride, 'fuel' | 'hp' | 'marked' | 'color' | 'known' | 'checked' | 'need' | 'post'>> = {}): Ride {
     const m = new Machine(kind); m.place(x, y, z, yaw); if (this.w.mode !== 'endless') m.cap = CAMPAIGN_TOP; m.lean = m.plean = -m.spec.stand; m.steer = -m.spec.lock;
-    const r: Ride = { id: this.next++, kind, m, seats: [0, 0], fuel: m.spec.tank * RIDE.marked, hp: 100, on: false, kick: -1, marked: false, color: [0.5, 0.05, 0.04], plate: Math.abs(Math.round(x * 4) * 37 + Math.round(z * 4) * 101) % 32, horn: false, grab: 0, ...o };
+    const r: Ride = { id: this.next++, kind, m, seats: [0, 0], fuel: m.spec.tank * RIDE.marked, hp: 100, on: false, kick: -1, marked: false, known: false, checked: false, need: [], post: null, color: [0.5, 0.05, 0.04], plate: Math.abs(Math.round(x * 4) * 37 + Math.round(z * 4) * 101) % 32, horn: false, grab: 0, ...o };
     m.fence = (q, rad, yy) => this.fence(r, q, rad, yy);
     this.list.push(r);
     return r;
   }
 
   /** The nearest spot to (x, z) where a machine can stand with room to get on. */
-  private room(x: number, z: number, y: number): [number, number, number] | null {
+  room(x: number, z: number, y: number): [number, number, number] | null {
     const c = this.w.collision;
     for (let d = 0; d < 4; d += 0.5) for (let a = 0; a < (d ? 10 : 1); a++) {
       const px = x + Math.sin(a * 0.628) * d, pz = z + Math.cos(a * 0.628) * d, g = c.groundAt(px, pz, y + 0.6);
@@ -77,20 +82,15 @@ export class Rides {
     return null;
   }
 
-  /** Waves: a few that somebody left with the key in. */
-  deal(): void {
-    if (this.w.mode !== 'endless' || this.w.role !== 'solo') return; // (co-op: once its snapshots carry them)
-    for (const [kind, x, z, yaw] of MARKED) {
-      const p = this.room(x, z, terrainY(x, z));
-      if (p) this.add(kind, p[0], p[1], p[2], yaw, { marked: true, color: PAINT[kind] });
-    }
-  }
+  /** Waves begin: the special ones are put out. (Co-op: once its snapshots carry them. The campaign: Campaign.enter.) */
+  deal(): void { if (this.w.mode === 'endless' && this.w.role === 'solo') this.garage.waves(); }
+  clear(): void { for (const s of this.w.survivors) if (s.rideId) this.dismount(s, true); this.list = []; }
 
   of(s: Survivor): Ride | null { return s.rideId ? this.list.find((r) => r.id === s.rideId) ?? null : null; }
   rider(r: Ride, seat: 0 | 1): Survivor | null { return r.seats[seat] ? this.w.survivors.find((s) => s.id === r.seats[seat]) ?? null : null; }
   drives(s: Survivor): Ride | null { const r = this.of(s); return r && r.seats[0] === s.id ? r : null; }
 
-  private tell(r: Ride, act: RideAct, v = 0, p: Survivor | null = this.rider(r, 0)): void {
+  tell(r: Ride, act: RideAct, v = 0, p: Survivor | null = this.rider(r, 0)): void {
     this.w.events.emit('ride', { id: r.id, kind: r.kind, act, playerId: p?.id ?? 0, v, position: new THREE.Vector3(r.m.x, r.m.y + 0.5, r.m.z) });
   }
   private say(p: Survivor, text: string, kind: 'info' | 'warn' | 'good' = 'info'): void { this.w.events.emit('message', { text, kind, to: p.id }); }
@@ -99,7 +99,7 @@ export class Rides {
   // Getting on and off
   // ---------------------------------------------------------------------------------------------
   /** The machine somebody on foot could use now, and what it says. */
-  offer(p: Survivor): { r: Ride; text: string; hold: number; seat: 0 | 1 } | null {
+  offer(p: Survivor): Offer | null {
     if (p.rideId || p.tumbleT >= 0) return null;
     let best: Ride | null = null, bd = RIDE.reach + 0.001;
     for (const r of this.list) {
@@ -109,15 +109,18 @@ export class Rides {
       if (d < bd) { bd = d; best = r; }
     }
     if (!best) return null;
-    const n = best.m.spec.name, d = this.rider(best, 0);
-    if (d) return best.seats[1] ? null : { r: best, text: `E · Ride behind ${d.name}`, hold: 0, seat: 1 };
-    if (best.m.lie) return { r: best, text: `Hold E to pick the ${n} up`, hold: RIDE.liftHold, seat: 0 };
-    return { r: best, text: `E · Ride the ${n}`, hold: 0, seat: 0 };
+    const n = best.m.spec.name, d = this.rider(best, 0), o = { r: best, can: true, tap: false };
+    if (d) return best.seats[1] ? null : { ...o, text: `E · Ride behind ${d.name}`, hold: 0, seat: 1, act: 'mount' };
+    if (best.m.lie) return { ...o, text: `Hold E to pick the ${n} up`, hold: RIDE.liftHold, seat: 0, act: 'lift' };
+    return this.garage.offer(p, best);
   }
 
-  use(p: Survivor, o: { r: Ride; seat: 0 | 1 }): void {
-    if (o.r.m.lie) { o.r.m.lie = 0; this.tell(o.r, 'lift', 0, p); return; }
-    this.mount(p, o.r, o.seat);
+  use(p: Survivor, o: Offer, tap = false): void {
+    if (o.act === 'row') { this.garage.tryRow(p, o.row!); return; }
+    const r = o.r; if (!r || o.act === 'none') return;
+    if (o.act === 'mount' || tap) this.mount(p, r, o.seat);
+    else if (o.act === 'lift') { r.m.lie = 0; this.tell(r, 'lift', 0, p); }
+    else this.garage.use(p, o);
   }
 
   mount(p: Survivor, r: Ride, seat: 0 | 1): void {
@@ -125,6 +128,7 @@ export class Rides {
     r.seats[seat] = p.id; p.rideId = r.id; r.grab = 0;
     p.vel.set(0, 0, 0); p.vy = 0; p.grounded = true; p.dodgeT = -1; p.reloadT = p.meleeT = p.throwT = p.healT = -1; p.shoveX = p.shoveZ = 0;
     p.anim.mount = { m: r.m, seat, on: 0 };
+    r.known = r.checked = true;
     if (!seat) { r.m.lie = 0; this.oneHand(p); }
     this.tell(r, 'on', 0, p);
   }
@@ -212,7 +216,7 @@ export class Rides {
     c.throttle = ready && i.moveZ > 0 ? i.moveZ : 0; c.brake = ready && i.moveZ < 0 ? -i.moveZ : 0; c.rear = i.brake; c.steer = i.moveX;
     r.horn = i.horn;
     // the starter: by itself once somebody sits on it or opens the throttle
-    if (!r.on && ready && r.kick < 0 && (c.throttle > 0 || (r.marked && m.speed < 1)) && r.fuel > 0 && r.hp > 0) { r.kick = 0; this.tell(r, 'kick'); }
+    if (!r.on && ready && r.kick < 0 && (c.throttle > 0 || (r.marked && m.speed < 1)) && r.fuel > 0 && r.hp > 0 && !r.need.length) { r.kick = 0; this.tell(r, 'kick'); }
     if (r.kick >= 0) {
       r.kick += dt / RIDE.kick;
       if (r.kick >= 1) { r.kick = -1; if (r.marked || this.w.rand() < m.spec.start) { r.on = true; this.tell(r, 'catch'); } else this.tell(r, 'fail'); }
@@ -269,6 +273,7 @@ export class Rides {
   /** Before the survivors act. */
   update(dt: number): void {
     const w = this.w;
+    this.garage.update(dt);
     for (const r of this.list) {
       for (const seat of [0, 1] as const) {
         const p = this.rider(r, seat);

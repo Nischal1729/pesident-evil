@@ -132,3 +132,64 @@ export const RIDE = {
     rough: { asphalt: 0.0011, concrete: 0.0012, paver: 0.0021, smooth: 0.0004, grass: 0.0042, soil: 0.0046 } as Record<Ground, number> },
 };
 export type Ground = 'asphalt' | 'concrete' | 'paver' | 'smooth' | 'grass' | 'soil';
+
+// ------------------------------------------------------------------------------------------------ who stands where, and what it lacks
+/** What can be missing. 'cable' is mended with scrap, the others have to be found. */
+export type Need = 'plug' | 'key' | 'cable' | 'petrol';
+/** One of the special ones. `y`: floor to look for (left out: the ground outside). */
+export interface Post { id: string; kind: RideKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; need: Need[]; hp: number }
+/** Petrol, parts: where they lie, and how the list says it. */
+export interface Source { id: string; gives: 'petrol' | 'plug' | 'key'; prop: string; x: number; z: number; y?: number; yaw: number; where: string; /** bottles in it (left out: never empty) */ stock?: number; /** seconds until it is there again */ again?: number }
+
+const MAROON: [number, number, number] = [0.2, 0.012, 0.016], MINT: [number, number, number] = [0.2, 0.42, 0.36], ORANGE: [number, number, number] = [0.52, 0.1, 0.018], GREEN: [number, number, number] = [0.018, 0.075, 0.04], CREAM: [number, number, number] = [0.6, 0.49, 0.3];
+const DRUM: Source = { id: 'ride_drum', gives: 'petrol', prop: 'petrol_drum', x: 131.2, z: -84, y: 3.2, yaw: -1.57, where: 'drum in the two-wheeler parking' };
+export const GARAGE: { bag: number; seen: number; beside: number; waves: { posts: Post[]; sources: Source[] }; campaign: Record<number, { posts: Post[]; sources: Source[] }>; lesson: number; why: [string, number, number][] } = {
+  /** bottles the team can carry; from how near one is put on the map; how near a machine has to stand to a drum to be filled from it */
+  bag: 3, seen: 18, beside: 4.5,
+  /** two start at once by the gate. The fast one stands where everybody sees it and wants two things; the other two want one each */
+  waves: {
+    posts: [
+      { id: 'w1', kind: 'classic', x: 123.2, z: -122.6, yaw: 1.45, color: MAROON, need: [], hp: 100 },
+      { id: 'w2', kind: 'retro', x: 120.2, z: -122.3, yaw: 1.5, color: MINT, need: [], hp: 100 },
+      { id: 'w3', kind: 'fast', x: 99, z: -60, yaw: 2.5, color: ORANGE, need: ['plug', 'petrol'], hp: 90 },
+      { id: 'w4', kind: 'classic', x: -28, z: 59.5, yaw: -0.9, color: GREEN, need: ['petrol'], hp: 90 },
+      { id: 'w5', kind: 'retro', x: 134, z: -60, y: 0, yaw: 0.6, color: CREAM, need: ['cable'], hp: 70 },
+    ],
+    sources: [
+      DRUM,
+      { id: 'ride_can0', gives: 'petrol', prop: 'fuel_can', x: 93.2, z: -108.6, yaw: 1.57, where: 'bus bay, by the kerb', again: 120 },
+      { id: 'ride_can1', gives: 'petrol', prop: 'fuel_can', x: 127.9, z: 17.6, yaw: -1.57, where: 'behind F-Block, last shed', again: 120 },
+      { id: 'ride_can2', gives: 'petrol', prop: 'fuel_can', x: -9.6, z: 110.5, yaw: 3.14, where: 'hostel yard, end of the alley', again: 120 },
+      { id: 'ride_plug', gives: 'plug', prop: 'plug_box', x: 132.6, z: 8.6, y: 3.2, yaw: 3.14, where: 'by the workbench in the PIL, the lab at the end of the two-wheeler parking' },
+    ],
+  },
+  /** chapters 2 and 3 only: the first is the gate on foot, the fourth the Quad, the fifth a walk beside the bus. What was got going stays so */
+  campaign: {
+    2: {
+      posts: [{ id: 'c1', kind: 'retro', x: 134, z: -60, y: 0, yaw: 0.6, color: CREAM, need: ['key', 'petrol'], hp: 70 }],
+      sources: [{ ...DRUM, stock: 2 }, { id: 'ride_key', gives: 'key', prop: 'helmet_key', x: 101.2, z: -96, yaw: -1.57, where: 'in a helmet at the bus bay' }],
+    },
+    3: {
+      posts: [
+        { id: 'c1', kind: 'retro', x: 134, z: -60, y: 0, yaw: 0.6, color: CREAM, need: ['key', 'petrol'], hp: 70 },
+        { id: 'c2', kind: 'classic', x: -28, z: 59.5, yaw: -0.9, color: GREEN, need: ['plug', 'petrol'], hp: 80 },
+      ],
+      sources: [
+        { ...DRUM, stock: 3 }, { id: 'ride_can2', gives: 'petrol', prop: 'fuel_can', x: -9.6, z: 110.5, yaw: 3.14, where: 'hostel yard, end of the alley', stock: 1 },
+        { id: 'ride_key', gives: 'key', prop: 'helmet_key', x: 101.2, z: -96, yaw: -1.57, where: 'in a helmet at the bus bay' },
+        { id: 'ride_plug', gives: 'plug', prop: 'plug_box', x: 132.6, z: 8.6, y: 3.2, yaw: 3.14, where: 'by the workbench in the PIL, the lab at the end of the two-wheeler parking' },
+      ],
+    },
+  },
+  /** the ordinary ones in the rows are scenery for good. After `lesson` tries nothing is offered at them any more (E still gives the reason).
+   * What is wrong: text, weight, what one hears (0 a locked handlebar, 1 a dead click, 2 it turns and does not fire) */
+  lesson: 3,
+  why: [['No key, and the steering is locked', 30, 0], ['No key', 24, 0], ['The battery is dead', 14, 1], ['The engine has seized', 12, 1], ['The fuel line is cut, the tank is dry', 9, 2], ['The carburettor is gone', 6, 2], ['The rear wheel is jammed', 5, 0]],
+};
+/** As it stands in the list, as it is got, as it is put in. */
+export const NEED_TEXT: Record<Need, { lacks: string; step: string; fit: string; did: string }> = {
+  plug: { lacks: 'no spark plug', step: 'Spark plug', fit: 'fit the spark plug', did: 'The plug is in' },
+  key: { lacks: 'no key', step: 'The key', fit: 'try the key', did: 'The key fits' },
+  cable: { lacks: 'the clutch cable has snapped', step: 'Clutch cable', fit: 'mend the clutch cable', did: 'The cable holds' },
+  petrol: { lacks: 'no petrol', step: 'Petrol', fit: 'fill the tank', did: 'Petrol is in' },
+};

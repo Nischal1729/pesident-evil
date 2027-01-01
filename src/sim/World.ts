@@ -1828,7 +1828,8 @@ export class World {
     }
     if (near) return { kind: 'thing', thing: near, prompt: { text: `${near.hold > 0 ? 'Hold E' : 'E'} · ${near.label}${near.cost ? ` (${near.cost})` : ''}`, progress: p.useId === near.id ? p.useP : 0, cost: near.cost, canAfford: pts >= near.cost } };
     const ride = this.rides.offer(p);
-    if (ride) return { kind: 'ride', ride, prompt: { text: ride.text, progress: p.useId === 'ride' ? p.useP : 0, cost: 0, canAfford: true } };
+    const asks = (o: NonNullable<typeof ride>) => ({ kind: 'ride' as const, ride: o, prompt: o.text ? { text: o.text, progress: p.useId === 'ride' ? p.useP : 0, cost: 0, canAfford: o.can } : null });
+    if (ride) return asks(ride);
     for (const st of STATIONS) {
       if (Math.hypot(st.pos[0] - p.pos.x, st.pos[1] - p.pos.z) > 2.0 || Math.abs(stationY(st) - p.pos.y) > 1.6) continue;
       let text = '';
@@ -1860,11 +1861,12 @@ export class World {
           : `Hold E to rebuild the ${gateName(g.id)} gate (${pct}%)`;
       return { kind: 'repair', gate: g, prompt: { text, progress: g.hp / g.maxHp, cost: 0, canAfford: true } };
     }
-    return { kind: null, prompt: null };
+    const row = p.tumbleT < 0 && p.kind === 'player' ? this.rides.garage.row(p) : null;
+    return row ? asks(row) : { kind: null, prompt: null };
   }
 
   private handleInteract(p: Survivor, input: PlayerInput, dt: number): void {
-    const it = this.getInteract(p);
+    const it = this.getInteract(p), had = p.useId === 'ride' ? p.useP : 0;
     p.anim.reviving = false;
     p.anim.show = false;
     if ((it.kind === 'thing' ? it.thing!.id : it.kind) !== p.useId || !input.interact) { p.useId = ''; p.useP = 0; }
@@ -1872,6 +1874,7 @@ export class World {
       const o = it.ride;
       if (!o) { if (input.interactPressed) this.rides.leave(p); }
       else if (!o.hold) { if (input.interactPressed) this.rides.use(p, o); }
+      else if (o.tap && !input.interact && (input.interactPressed || (had > 0 && had * o.hold < 0.3))) this.rides.use(p, o, true);
       else if (input.interact) {
         p.useId = 'ride'; p.useP += dt / o.hold; p.anim.reviving = true; p.vel.multiplyScalar(0.2);
         if (p.useP >= 1) { p.useId = ''; p.useP = 0; this.rides.use(p, o); }

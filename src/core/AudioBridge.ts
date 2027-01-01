@@ -23,7 +23,7 @@ const SURFACE: Record<string, SoundName> = { concrete: 'hit_concrete', metal: 'h
 const USED: Record<string, SoundName[]> = {
   supply_drop: ['wood', 'gear'], door_barricade: ['wood', 'hammer'], av_desk: ['breaker', 'ui_click'], workbench: ['toolbox'], siren: ['breaker'], sample_case: ['latch', 'steel'], note: ['paper'], medkit: ['medkit'],
   lost_found: ['toolbox', 'cloth'], id_card: ['keyring'], heal: ['bandage'], generator: ['pour', 'gen_start'], fuel_can: ['pour'], centrifuge: ['latch', 'breaker'], bus_toolbox: ['toolbox', 'steel'], breaker: ['breaker'],
-  booth_door: ['door_metal'], bell: [], battery: ['steel', 'breaker'], ammo_box: ['ammo', 'latch'],
+  booth_door: ['door_metal'], bell: [], battery: ['steel', 'breaker'], ammo_box: ['ammo', 'latch'], petrol_drum: ['pour'], plug_box: ['toolbox'], helmet_key: ['keyring'],
 };
 const up = (p: P3, h: number): P3 => ({ x: p.x, y: p.y + h, z: p.z });
 

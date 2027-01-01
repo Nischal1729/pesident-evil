@@ -42,6 +42,7 @@ import { knockSounds } from './knocks';
 import { addLiftPrisms } from '../sim/lift';
 import { LiftView } from '../world/lift';
 import { RideView } from '../render/RideView';
+import { collectParked } from '../world/parked';
 import { RIDE } from '../sim/ride/tuning';
 import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
 import { BUS_HALF } from '../sim/bus';
@@ -234,11 +235,13 @@ export class Game {
     this.chars.physics = this.physics;
     this.grenades = new GrenadeView(this.engine.scene);
     this.story = new StoryView(this.engine.scene);
+    this.story.floor = (x, z, y) => this.physics.floor(x, z, y);
     this.tricks = new TrickView(this.engine.scene);
     this.lift = new LiftView(this.engine.scene);
     this.tricks.build();
     this.rideView = new RideView(this.engine.scene);
     await this.rideView.load(this.assets, this.q);
+    collectParked(this.engine.scene, this.rideView.group);
     await this.story.load(this.assets);
     this.story.bus = propsGroup?.userData.heroBus ?? null; // the finale drives the bus that stands in the bay
     this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay, later: () => [this.stationMarkers] });

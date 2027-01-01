@@ -526,6 +526,7 @@ export class InstancedProp extends THREE.Group {
     this.last[0] = NaN;
   }
   matrixOf(i: number, out: THREE.Matrix4): THREE.Matrix4 { return out.fromArray(this.matArr, i * 16); }
+  get count(): number { return this.matArr.length / 16; }
 
   /** World positions (instance origins) — debugging. */
   positions(): number[][] {

@@ -4,7 +4,7 @@ import type { RideKind } from '../sim/ride/tuning';
 
 export type SurfaceKind = 'flesh' | 'concrete' | 'metal' | 'wood' | 'ground';
 
-export type RideAct = 'on' | 'off' | 'kick' | 'catch' | 'fail' | 'stop' | 'bump' | 'land' | 'crash' | 'ram' | 'grab' | 'dry' | 'lift' | 'try';
+export type RideAct = 'on' | 'off' | 'kick' | 'catch' | 'fail' | 'stop' | 'bump' | 'land' | 'crash' | 'ram' | 'grab' | 'dry' | 'lift' | 'try' | 'fill' | 'fix';
 /** Gameplay events. Payloads are plain data so they can be networked later. */
 export interface GameEvents {
   shot: { shooterId: number; weapon: string; origin: Vector3; end: Vector3; hitSurface: SurfaceKind | null; /** co-op client: drawn locally ahead of the host's */ predicted?: boolean };

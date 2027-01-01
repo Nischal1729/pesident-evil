@@ -58,7 +58,9 @@ export default async (t, opt) => {
   for (const act of ['appear', 'retreat', 'check', 'slam', 'kneel']) add(`proctor ${act}`, 'special', { id: 8, type: 'proctor', act, position: [6, 0, 1] });
   for (const n of [0, 1]) add(`bell ${n}`, 'bell', { n, zone: 'x' });
   for (const state of ['new', 'done', 'late']) add(`assignment ${state}`, 'assignment', { id: 'x', title: '', state });
-  for (const act of ['on', 'kick', 'bump', 'land', 'ram', 'crash', 'grab', 'lift', 'off']) add(`ride ${act}`, 'ride', { id: 1, kind: 'motorcycle', act, playerId: me, v: 9, position: [0, 0, 0] });
+  for (const act of ['on', 'kick', 'bump', 'land', 'ram', 'crash', 'grab', 'lift', 'try', 'fill', 'fix', 'off']) add(`ride ${act}`, 'ride', { id: 1, kind: 'motorcycle', act, playerId: me, v: 9, position: [0, 0, 0] });
+  for (const v of [0, 1]) add(`ride try ${v}`, 'ride', { id: 0, kind: 'scooter', act: 'try', playerId: me, v, position: [0, 0, 0] });
+  for (const prop of ['petrol_drum', 'plug_box', 'helmet_key']) add(`used ${prop}`, 'used', { thing: prop, prop, playerId: me, position: [0, 0, 0] });
   for (const kind of ['can', 'siren']) add(`lure ${kind}`, 'lure', { id: 1, kind, position: [5, 0, 0], secs: 2 });
   for (const prop of ['supply_drop', 'door_barricade', 'av_desk', 'workbench', 'siren', 'sample_case', 'note', 'medkit', 'lost_found', 'id_card', 'heal', 'generator', 'fuel_can', 'centrifuge', 'bus_toolbox', 'breaker', 'booth_door', 'battery', 'ammo_box', '', 'something_new']) add(`used ${prop || '(none)'}`, 'used', { thing: 'x', prop, playerId: me, position: [1, 0, 0] });
 

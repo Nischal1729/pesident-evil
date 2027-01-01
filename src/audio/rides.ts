@@ -77,7 +77,15 @@ export class RideSound {
       }
       case 'grab': play('fall', 1.2, 0.9, 0.15); play('bang', 0.5, 0.9, 0.25); play('cloth', 1.5); break;
       case 'lift': play('steel', 0.45, 0.8); play('land', 0.5, 0.8, 0.3); play('cloth', 1.2); break;
-      case 'stop': case 'try': break;
+      // v: what is wrong with it (tuning.ts GARAGE.why): a locked handlebar, a dead switch, a starter that turns for nothing
+      case 'try':
+        if (v < 1) { play('latch', 0.8, 0.9); play('steel', 0.3, 1.35, 0.1); play('latch', 0.7, 1.02, 0.27); }
+        else if (v < 2) { play('dry', 0.8, 0.72); play('dry', 0.7, 0.76, 0.3); }
+        else { play('kick', 0.9, big); play('kick', 0.75, big * 1.05, 0.62); }
+        break;
+      case 'fill': play('pour', 1.1); play('latch', 0.5, 1.3, 0.9); break;
+      case 'fix': play('toolbox', 0.9); play('steel', 0.6, 1.1, 0.35); play('latch', 0.6, 1, 0.7); break;
+      case 'stop': break;
     }
   }
 
