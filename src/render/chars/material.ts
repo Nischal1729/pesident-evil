@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { injectWorldLighting } from '../../world/materials';
 import type { Body } from './bodies';
-import type { PosePool } from './crowd';
+import { PARAMS, type PosePool } from './crowd';
+import { SHAPES } from './faces';
 import { B } from './rig';
 import { strandTexture } from './hair';
 
@@ -79,7 +80,30 @@ attribute float ${shadow ? 'aRowS' : 'aRow'};
 uniform highp sampler2D uPose;
 vec4 chB0, chB1, chB2;
 vec4 chParam(int k) { return texelFetch(uPose, ivec2(CH_BONES * 3 + k, int(${shadow ? 'aRowS' : 'aRow'} + 0.5)), 0); }
+#ifdef CH_FACE
+attribute float aFace;              // column of the face texture + 1; 0: does not move
+uniform highp sampler2D uFaceTex;   // two rows a shape: where it goes, how the normal turns (faces.ts)
+uniform float uFaceK[CH_FACE];      // metres at full deflection
+vec3 chFaceP, chFaceN;
+void chFace() {
+  chFaceP = chFaceN = vec3(0.0);
+  int c = int(aFace + 0.5) - 1, row = int(${shadow ? 'aRowS' : 'aRow'} + 0.5), o = CH_BONES * 3 + CH_PARAMS;
+  if (c < 0 || texelFetch(uPose, ivec2(o + 1, row), 0).x <= 0.0) return;
+  for (int i = 0; i < CH_FACE / 4; i++) {
+    vec4 w = texelFetch(uPose, ivec2(o + 2 + i, row), 0);
+    for (int k = 0; k < 4; k++) {
+      if (abs(w[k]) < 0.004) continue;
+      int s = i * 4 + k;
+      chFaceP += (texelFetch(uFaceTex, ivec2(c, s * 2), 0).xyz * 255.0 - 128.0) * (w[k] * uFaceK[s] / 127.0);
+      chFaceN += (texelFetch(uFaceTex, ivec2(c, s * 2 + 1), 0).xyz * 255.0 - 128.0) * (w[k] * 2.0 / 127.0);
+    }
+  }
+}
+#endif
 void chSkin() {
+  #ifdef CH_FACE
+  chFace();
+  #endif
   int row = int(${shadow ? 'aRowS' : 'aRow'} + 0.5);
   chB0 = chB1 = chB2 = vec4(0.0);
   for (int i = 0; i < 4; i++) {
@@ -102,7 +126,7 @@ flat varying vec4 vChFx3;  // region, see-through, pulse, flash
 varying vec4 vChRest;      // bind-pose position, stump
 varying vec4 vChTan;       // hair: strand (view space), light that gets down to it. Scalp: say of the hairline, height above it.
                            // Cloth: shade of what lies close on it, woven pattern (shirts), how far the joint under it is bent
-flat varying vec3 vChCard; // hair: 0 = not a card, random number of the lock, cut off beyond
+flat varying vec4 vChCard; // hair: 0 = not a card, random number of the lock, cut off beyond; row of the pose texture
 `;
 
 const VMAIN = /* glsl */ `
@@ -124,7 +148,7 @@ const VMAIN = /* glsl */ `
     float s2 = dot(texelFetch(uPose, ivec2(0, int(aRow + 0.5)), 0).xyz, texelFetch(uPose, ivec2(0, int(aRow + 0.5)), 0).xyz);
     vChTan = vec4(1.0 - (1.0 - aRegion.z / 255.0) * (1.0 - aRegion.w / 255.0 * chParam(8).a), p7.w, 0.0, clamp(1.0 - (dot(chB0.xyz, chB0.xyz) + dot(chB1.xyz, chB1.xyz) + dot(chB2.xyz, chB2.xyz)) / (3.0 * s2), 0.0, 0.5));
   } else vChTan = vec4(aRegion.y > 0.5 ? (viewMatrix * vec4(st, 0.0)).xyz : vec3(aRegion.z / 255.0, 0.0, 0.0), aRegion.w / 255.0);
-  vChCard = vec3(aRegion.y, aRegion.z / 255.0, fract(chParam(10).w));
+  vChCard = vec4(aRegion.y, aRegion.z / 255.0, fract(chParam(10).w), aRow);
 }
 `;
 
@@ -152,7 +176,8 @@ uniform sampler2D uChMask;
 uniform sampler2D uChNoise;
 uniform float uChTime, uChHighlight, uChNight;
 uniform vec3 uChGlow;
-uniform vec3 uChEye;
+uniform vec4 uChBall;  // left eyeball: middle, radius (bind pose, metres)
+uniform highp sampler2D uPose;
 flat varying vec3 vChTint;
 flat varying vec3 vChSkin;
 flat varying vec4 vChFx;
@@ -160,7 +185,7 @@ flat varying vec4 vChFx2;
 flat varying vec4 vChFx3;
 varying vec4 vChRest;
 varying vec4 vChTan;
-flat varying vec3 vChCard;
+flat varying vec4 vChCard;
 uniform sampler2D uChHair;
 uniform float uChTaa;
 float chHair;      // 1 on a lock of hair
@@ -172,6 +197,8 @@ vec3 chEmit;
 vec3 chBump;
 float chH;         // relief of folds, weave and pores, cm
 float chIris;      // 1 on iris and pupil
+float chSky;       // how much of the surroundings a surface mirrors (eyes: the lids are in the way)
+vec3 chEyeN;
 `;
 
 const FMAP = /* glsl */ `
@@ -268,20 +295,50 @@ chC *= 1.0 + chLive * chPore * 0.16;
 chRough = clamp(chRough + chLive * (chPore * 0.22 + (n2.a - 0.5) * 0.10), 0.05, 1.0);
 chH += chLive * chPore * 0.020;
 chIris = 0.0;
-if (abs(vChFx3.x - 5.0) < 0.5) { // ---- the eye, drawn round its axis (millimetres; the texture has six texels for an iris)
-  vec2 e = vec2(abs(vChRest.x) - uChEye.x, vChRest.y - uChEye.y) * 1000.0;
-  e.y += 1.0;
-  float d = max(length(e), 0.01), aa = max(fwidth(d), 0.35);
-  float fib = texture2D( uChNoise, e / d * 0.42 + d * 0.012 + so ).a;
-  chIris = 1.0 - smoothstep(6.7 - aa, 6.7 + aa, d);
-  vec3 ir = mix(vec3(0.016, 0.0066, 0.0030), vec3(0.052, 0.021, 0.0080), smoothstep(6.0, 2.6, d) * (0.45 + 0.9 * fib));
-  ir *= mix(1.0, 0.30, smoothstep(5.0, 6.7, d)) * (0.75 + 0.45 * smoothstep(3.0, -5.0, e.y)); // dark ring; light falls in from above and lights the lower half
-  ir = mix(vec3(0.0025), ir, smoothstep(2.7 - aa, 2.7 + aa, d));
-  vec3 white = mix(vec3(0.36, 0.32, 0.285), vec3(0.27, 0.12, 0.09), smoothstep(7.0, 14.0, abs(e.x)) * 0.75) * (0.90 + 0.2 * n2.a);
-  white = mix(white, white * vec3(0.95, 0.60, 0.55), smoothstep(0.55, 0.95, texture2D( uChNoise, vChRest.xy * 9.0 + so ).g) * smoothstep(7.0, 13.0, d) * 0.5);
-  chC = mix(white, ir, chIris) * mix(1.0, 0.22, smoothstep(0.0, 5.0, e.y)) * mix(1.0, 0.65, smoothstep(-3.0, -6.0, e.y)); // the lids and lashes shade it
-  chRough = mix(0.26, 0.10, chIris);
-  chH += 0.09 * max(0.0, 1.0 - d * d / 49.0); // the cornea stands out
+chSky = 1.0;
+if (abs(vChFx3.x - 5.0) < 0.5) { // ---- the eye, drawn on the eyeball where it points to (millimetres; the texture has six texels for an iris)
+  int row = int(vChCard.w + 0.5);
+  float sd = vChRest.x < 0.0 ? -1.0 : 1.0;
+  vec3 b = (vChRest.xyz - vec3(sd * uChBall.x, uChBall.yz)) * 1000.0;
+  vec2 g = vec2(0.0);
+  vec4 lw = vec4(0.0), st = vec4(0.0);
+  #ifdef CH_FACE
+  vec4 gz = texelFetch(uPose, ivec2(CH_BONES * 3 + CH_PARAMS, row), 0);
+  st = texelFetch(uPose, ivec2(CH_BONES * 3 + CH_PARAMS + 1, row), 0);
+  lw = texelFetch(uPose, ivec2(CH_BONES * 3 + CH_PARAMS + 2, row), 0); // the first four shapes: lids left, right, wide, narrowed
+  if (st.x > 0.0) g = (sd > 0.0 ? gz.xy : gz.zw) * st.x * 0.012 / uChBall.w; // (the eyeballs of these heads are larger than real ones: the iris moves as far as a real one's)
+  #endif
+  vec3 dir = vec3(sin(g.x) * cos(g.y), sin(g.y), cos(g.x) * cos(g.y)), eu = normalize(vec3(dir.z, 0.0, -dir.x)), ev = cross(dir, eu);
+  vec2 e0 = vec2(b.x * sd, b.y), e = vec2(dot(b, eu), dot(b, ev)); // e0: outwards from the middle of the lids, e: from the middle of the iris
+  vec4 h0 = texelFetch(uPose, ivec2(${B.Head * 3}, row), 0), h1 = texelFetch(uPose, ivec2(${B.Head * 3 + 1}, row), 0), h2 = texelFetch(uPose, ivec2(${B.Head * 3 + 2}, row), 0);
+  mat3 toHead = mat3(h0.xyz, h1.xyz, h2.xyz);
+  vec3 V = normalize(toHead * (normalize(vViewPosition) * mat3(viewMatrix)));
+  float d = max(length(e), 0.01), aa = max(fwidth(d), 0.30);
+  chIris = 1.0 - smoothstep(5.95 - aa, 6.05 + aa, d);
+  // the iris lies behind the cornea: seen from the side it shifts under it
+  vec2 ei = e - vec2(dot(V, eu), dot(V, ev)) / max(dot(V, dir), 0.35) * 1.9 * smoothstep(6.0, 4.0, d);
+  float di = max(length(ei), 0.01), pup = mix(1.75, 2.6, uChNight);
+  float fib = texture2D( uChNoise, ei / di * 0.42 + di * 0.012 + so ).a, fib2 = texture2D( uChNoise, ei / di * 0.19 + di * 0.03 + so.yx ).r;
+  float light = 0.55 + 0.9 * fract(vChFx.x * 7.31); // nobody's brown is another's
+  vec3 ir = mix(vec3(0.020, 0.0085, 0.0038), vec3(0.085, 0.037, 0.0135) * light, smoothstep(5.6, 2.4, di + (fib2 - 0.5) * 1.6) * (0.35 + 1.0 * fib));
+  ir *= mix(1.0, 0.22, smoothstep(4.6, 6.0, di)) * (0.62 + 0.75 * smoothstep(2.5, -4.5, ei.y)); // dark ring; light falls in from above and lights the lower half
+  ir = mix(vec3(0.0018), ir, smoothstep(pup - aa * 0.7, pup + aa * 0.7 + 0.15, di));
+  // the white is ivory, warmer and veined towards the corners
+  float side = abs(e0.x - 1.5), vein = smoothstep(0.50, 0.95, texture2D( uChNoise, vec2(b.x * 0.010 + (n2.r - 0.5) * 0.03, b.y * 0.022) + so ).g);
+  vec3 white = mix(vec3(0.435, 0.385, 0.335), vec3(0.36, 0.235, 0.175), smoothstep(6.5, 12.5, side)) * (0.94 + 0.12 * n2.a);
+  white *= mix(vec3(1.0), vec3(0.95, 0.58, 0.50), vein * smoothstep(6.0, 12.0, d) * (0.45 + 0.55 * st.y));
+  white = mix(white, vec3(0.30, 0.105, 0.075), smoothstep(-8.3, -10.2, e0.x)); // the pink corner by the nose
+  white *= mix(0.72, 1.0, smoothstep(6.0, 7.1, d)); // soft edge of the iris
+  // lids and lashes keep the light off: a deep shade under the upper one that goes with it
+  float shut = sd > 0.0 ? lw.x : lw.y, top = 3.3 + lw.z * 1.6 - max(shut, 0.0) * 8.2 - 0.030 * (e0.x - 1.5) * (e0.x - 1.5), low = -5.4 + 0.028 * (e0.x - 1.5) * (e0.x - 1.5);
+  float ao = mix(0.20, 1.0, smoothstep(-0.4, 4.4, top - e0.y)) * mix(0.55, 1.0, smoothstep(-0.2, 2.2, e0.y - low));
+  chC = mix(white, ir, chIris) * ao;
+  chRough = mix(0.24, 0.055, smoothstep(6.6, 5.6, d));
+  chSky = 0.20 + 0.55 * ao;
+  // the cornea is a smaller dome on the ball: that is where the light of the window sits
+  vec3 nb = normalize(b), nc = vec3(e / 8.4, 0.0); nc.z = sqrt(max(0.05, 1.0 - dot(nc.xy, nc.xy)));
+  vec3 nr = normalize(mix(nb, eu * nc.x + ev * nc.y + dir * nc.z, smoothstep(6.9, 5.4, d)) + vec3(0.0, 0.0, 0.0));
+  chEyeN = normalize(mat3(viewMatrix) * (nr * toHead));
 }
 if (chHair > 0.5) { // black hair is dark brown where the light gets into it
   float lit = vChTan.w * (0.55 + 0.45 * chLock.b);
@@ -381,7 +438,7 @@ if (chHair > 0.5) {
   vec3 v = normalize(vViewPosition), across = normalize(v - chStrand * dot(v, chStrand));
   chFlat = normalize(mix(normal, across, 0.6));
 } else {
-  normal = normalize( tbn * mapN );
+  normal = abs(vChFx3.x - 5.0) < 0.5 ? chEyeN : normalize( tbn * mapN );
   chFlat = normal;
 }
 #ifdef CH_INFECTED
@@ -444,12 +501,15 @@ function skinVertex(shader: THREE.WebGLProgramParametersWithUniforms, shadow: bo
   let vs = shader.vertexShader;
   vs = vs.replace('#include <common>', `#include <common>\n${VPARS(shadow)}${shadow ? '' : VPARS_MAIN}`);
   vs = vs.replace('#include <skinbase_vertex>', 'chSkin();');
-  vs = vs.replace('#include <skinnormal_vertex>', 'objectNormal = vec3(dot(chB0.xyz, objectNormal), dot(chB1.xyz, objectNormal), dot(chB2.xyz, objectNormal));');
-  vs = vs.replace('#include <skinning_vertex>', `${VHANG}\ntransformed = vec3(dot(chB0, vec4(transformed, 1.0)), dot(chB1, vec4(transformed, 1.0)), dot(chB2, vec4(transformed, 1.0)));${VSWAY}${shadow ? '' : VMAIN}`);
+  vs = vs.replace('#include <skinnormal_vertex>', '\n#ifdef CH_FACE\nobjectNormal = normalize(objectNormal + chFaceN);\n#endif\nobjectNormal = vec3(dot(chB0.xyz, objectNormal), dot(chB1.xyz, objectNormal), dot(chB2.xyz, objectNormal));');
+  vs = vs.replace('#include <skinning_vertex>', `${VHANG}\n#ifdef CH_FACE\ntransformed += chFaceP;\n#endif\ntransformed = vec3(dot(chB0, vec4(transformed, 1.0)), dot(chB1, vec4(transformed, 1.0)), dot(chB2, vec4(transformed, 1.0)));${VSWAY}${shadow ? '' : VMAIN}`);
   const anchor = '#include <clipping_planes_vertex>';
   vs = vs.replace(anchor, `${VHIDE}\n${shadow ? VSHADOW : ''}\n${anchor}`);
   shader.vertexShader = vs;
 }
+
+/** the movements of a face */
+const faceUniforms = (b: Body): Record<string, { value: unknown }> => { if (!b.face) return {}; const k = new Float32Array(SHAPES); k.set(b.face.scale); return { uFaceTex: { value: b.face.tex }, uFaceK: { value: k } }; };
 
 const GLOW: Record<string, string> = { z_bloater: '#b6e23a', z_spitter: '#9be02c', z_proctor: '#ff4a1c' };
 
@@ -459,12 +519,13 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
   // hair cards are single planes
   m.side = THREE.DoubleSide;
   if (!b.alpha) m.shadowSide = THREE.BackSide;
-  m.defines = { ...m.defines, CH_BONES: pool.bones };
+  m.defines = { ...m.defines, CH_BONES: pool.bones, CH_PARAMS: PARAMS };
+  if (b.face) m.defines.CH_FACE = SHAPES;
   const glows = !!GLOW[b.id];
   m.defines.CH_INFECTED = 1; // everyone: people can be hurt and can turn
   if (glows) m.defines.CH_GLOW = 1;
   if (b.alpha) m.defines.CH_ALPHA = 1;
-  const own = { uPose: { value: pool.tex }, uChMask: { value: b.mask }, uChGlow: { value: new THREE.Color(GLOW[b.id] ?? '#d9c98a') }, uChEye: { value: b.eye } };
+  const own = { uPose: { value: pool.tex }, uChMask: { value: b.mask }, uChGlow: { value: new THREE.Color(GLOW[b.id] ?? '#d9c98a') }, uChBall: { value: b.ball }, ...faceUniforms(b) };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, own, u);
     skinVertex(shader, false);
@@ -476,15 +537,15 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
     fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(chRough, 0.05, 1.0);');
     fs = fs.replace('#include <normal_fragment_maps>', FNORMAL);
     fs = fs.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += chEmit;\n#include <emissivemap_fragment>');
-    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (chHair > 0.5) { material.specularColorBlended = vec3(0.036, 0.031, 0.027) * vChTan.w * (0.12 + 3.2 * chLock.r * chLock.r); material.specularF90 = 0.30; } else if (abs(vChFx3.x - 3.0) < 0.5 && chSkinM < 0.5) { material.specularColorBlended *= 0.45; material.specularF90 = 0.35; } // hair: dull at grazing angles\nelse if (abs(vChFx3.x - 3.0) < 0.5) { float cav = smoothstep(0.08, 0.60, dot(chT.rgb, vec3(0.333))); material.specularColorBlended *= cav; material.specularF90 = 0.65 * cav; } // no sky in the line of the mouth, the nostrils, the folds of the lids\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= 0.4; material.specularF90 = 0.15; } // eyes: the lids keep most of the sky out`);
+    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (chHair > 0.5) { material.specularColorBlended = vec3(0.036, 0.031, 0.027) * vChTan.w * (0.12 + 3.2 * chLock.r * chLock.r); material.specularF90 = 0.30; } else if (abs(vChFx3.x - 3.0) < 0.5 && chSkinM < 0.5) { material.specularColorBlended *= 0.45; material.specularF90 = 0.35; } // hair: dull at grazing angles\nelse if (abs(vChFx3.x - 3.0) < 0.5) { float cav = smoothstep(0.08, 0.60, dot(chT.rgb, vec3(0.333))); material.specularColorBlended *= cav; material.specularF90 = 0.65 * cav; } // no sky in the line of the mouth, the nostrils, the folds of the lids\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= mix(0.55, 1.0, chIris); material.specularF90 = 0.20; }`);
     fs = fs.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRIM}`);
-    fs = fs.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )', 'getIBLRadiance( geometryViewDir, chFlat, material.roughness )'));
+    fs = fs.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )', 'getIBLRadiance( geometryViewDir, chFlat, material.roughness ) * chSky'));
     shader.fragmentShader = fs;
     injectWorldLighting(shader);
     // (after the world's light functions are in)
     shader.fragmentShader = shader.fragmentShader.replaceAll('wlSpec( n, v, l, material.roughness )', 'chLampSpec( n, v, l, material.roughness )').replace('void main() {', `${HAIR}\nvoid main() {`);
   };
-  m.customProgramCacheKey = () => `character|${b.alpha ? 'a' : ''}${glows ? 'g' : ''}|${pool.bones}`;
+  m.customProgramCacheKey = () => `character|${b.alpha ? 'a' : ''}${glows ? 'g' : ''}${b.face ? 'f' : ''}|${pool.bones}`;
   return m;
 }
 
