@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { col, type WorldKit } from '../kit';
 import { cycad, mixedBed, sapling } from '../landscape';
-import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, gjbcEastX, type V2 } from '../layout';
+import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, GJB_LOBBY, gjbcEastX, type V2 } from '../layout';
 import { collideWallWith, wallWith, type Opening } from '../openings';
 import type { SignUVs } from '../signs';
-import { curtain, dist, FACE, type Rhythm, skin, slopedWall } from './faceKit';
+import { colonnadeFrom, curtain, dist, FACE, skin, slopedWall } from './faceKit';
 import { buildEastVolumes } from './eastupper';
 import { rect } from './util';
 
@@ -21,7 +21,7 @@ import { rect } from './util';
  * up: gjbx_uxqjCJBCP_g 5:34…5:50; terrace and south stair: the same film 14:52…15:38, plinth and stair foot 17:55…18:05
  * (spring 2025 or before); planters and garden side: gjb_tour 1:06…1:43 (older, scaffolding still up); pier spacing: Google
  * satellite 2026. Seen in no source: the south end of the upper landing and the arcade under it.
- * The storeys behind the glass are gjb/interiors.ts (lobby, cafeteria) and gjb/eastblock.ts (L1 hall, L2 lounge).
+ * The storeys behind the glass: gjb/nelobby.ts (entrance lobby, office lounge), entrancehall.ts, eastblock.ts (L1 cafe, L2 lounge), interiors.ts (cafeteria).
  */
 const G = GJB_EAST, L1 = GJB_L1;
 const E = gjbcEastX;
@@ -73,22 +73,23 @@ function colonnade(kit: WorldKit): void {
     const zl = z + G.pitch / 2;
     if (zl < upper0) kit.box('emissive', E(zl) - 1.1, soffit - 0.015, zl, 0.16, 0.03, 0.16, 0, col('#ffffff'));
   }
-  // glass wall of the walkway: tall panes with one transom and dark infill strips (the lobby bays are the real glazing of
-  // the interiors)
-  const RH: Rhythm = [['p', 0.62], ['g', 1.12], ['g', 1.12], ['p', 0.3], ['g', 1.12], ['g', 1.1]];
-  const wall = (z0: number, z1: number, y0: number, gap?: { s0: number; s1: number; y0: number; y1: number }) => {
-    const a = P(z1, glassO), b = P(z0, glassO), L = dist(a, b); // left-hand side = east
-    const part = (s0: number, s1: number, ya: number, yb: number, r: Rhythm) => curtain(kit, a, b, { s0, s1, y0: ya, y1: yb }, -0.14, r, ya < 8.6 && yb > 8.6 ? [8.6] : [], { glass: GLASS_DK, panel: PANEL_DK, deep: 0.08, mull: 0.045 });
-    const block = (za: number, zb: number, ya: number, yb: number) => kit.collision.addPolygon(strip(za, zb, glassO - 0.1, glassO + 0.2), yb - ya + 0.2, 'metal', 'glazing', Math.max(0, ya - 0.2));
-    if (!gap) { part(0, L, y0, soffit, RH); block(z0, z1, y0, soffit); return; }
-    // round the entrance hall's clear glazing (gjb/entrancehall.ts): the rhythm runs through
-    const from = (i: number): Rhythm => [...RH.slice(i), ...RH.slice(0, i)], z = (s: number) => a[1] + ((b[1] - a[1]) * s) / L;
-    part(0, gap.s0, y0, soffit, RH); part(gap.s1, L, y0, soffit, from(1));
-    part(gap.s0, gap.s1, y0, gap.y0, from(1)); part(gap.s0, gap.s1, gap.y1, soffit, from(1));
-    block(z(gap.s0), z1, y0, soffit); block(z0, z(gap.s1), y0, soffit); block(z(gap.s1), z(gap.s0), y0, gap.y0 - 0.2); block(z(gap.s1), z(gap.s0), gap.y1, soffit);
+  // glass wall of the walkway: tall panes with one transom and dark infill strips. Where there are rooms to look into, the clear
+  // glazing is theirs: the entrance lobby and its stair (gjb/nelobby.ts), the hall over it (entrancehall.ts), the red cafe (eastblock.ts)
+  const cells = (z0: number, z1: number, list: { s0: number; s1: number; solid: [number, number][] }[]) => {
+    const a = P(z1, glassO), b = P(z0, glassO), L = dist(a, b), z = (s: number) => a[1] + ((b[1] - a[1]) * s) / L; // left-hand side = east
+    for (const c of list) for (const [ya, yb] of c.solid) {
+      const s1 = Math.min(c.s1, L);
+      curtain(kit, a, b, { s0: c.s0, s1, y0: ya, y1: yb }, -0.14, colonnadeFrom(c.s0), ya < 8.6 && yb > 8.6 ? [8.6] : [], { glass: GLASS_DK, panel: PANEL_DK, deep: 0.08, mull: 0.045 });
+      kit.collision.addPolygon(strip(z(s1), z(c.s0), glassO - 0.1, glassO + 0.2), yb - ya + 0.2, 'metal', 'glazing', Math.max(0, ya - 0.2));
+    }
   };
-  wall(pierS, -84, floor, { ...GJB_HALL.front, y0: L1, y1: GJB_HALL.top });
-  wall(-76, upper0, floor);
+  const F = GJB_HALL.front, T = GJB_HALL.top, cafeT = L1 + 3.95;
+  cells(pierS, -84, [
+    { s0: 0, s1: F.stair, solid: [[floor, L1], [cafeT, soffit]] }, { s0: F.stair, s1: F.s0, solid: [[cafeT, soffit]] }, { s0: F.s0, s1: F.porch, solid: [[T, soffit]] },
+    { s0: F.porch, s1: F.s1, solid: [[5.05, L1], [T, soffit]] }, { s0: F.s1, s1: 99, solid: [[5.05, soffit]] },
+  ]);
+  cells(-84, -76, [{ s0: 0, s1: 99, solid: [[floor, L1 - 0.4]] }]); // (the cafe and the lounge above it: eastblock.ts)
+  cells(-76, upper0, [{ s0: 0, s1: 99, solid: [[floor, soffit]] }]);
   // the wide corner pier at the drive-through, full height
   const oF = COL_O + COL_D / 2, N = driveFootpathZ;
   const xF = E(pierN) + oF, xB = E(pierS) - 0.15, xW = 78.2;
@@ -138,9 +139,8 @@ function plinth(kit: WorldKit): void {
   slab(porchS, stairFoot, 3.5, 3.9, 0.15, 0.3, GRANITE);
   slab(porchS, end, 3.9, 4.9, 0, 0.15, GRANITE_LT, 'kerb');
   for (const [o, y] of [[3.1, 0.6], [3.5, 0.45], [3.9, 0.3]]) kit.segBox('granite', P(stairFoot, o - 0.03), P(porchS, o - 0.03), y - 0.035, y + 0.004, 0.07, NOSE, 0, 0, 1);
-  // black granite planters on the landing, one or two small round-headed trees each (none in front of the lobby doors)
+  // black granite planters on the landing, one or two small round-headed trees each
   for (let k = 3; k <= 13; k++) {
-    if (k === 5 || k === 6) continue;
     const zc = G.colZ(k) + G.pitch / 2, h = k % 3 === 1 ? 2.1 : 1.75;
     const a = P(zc + h, 2.1), b = P(zc - h, 2.1);
     kit.segBox('polished', a, b, 0.6, 1.32, 1.5, BLACK, 0, 0, 0.5);
@@ -208,11 +208,17 @@ function porch(kit: WorldKit): void {
   kit.segBox('polished', pa, pb, 1.75, 1.8, 1.1, COPING, 0, 0, 0.5);
   mixedBed(kit, strip(st1 + 0.45, rz1 - 0.1, 1.2, 2.04), 1.78, 59, 0.7, 0.36);
   c.addPolygon(strip(st1 + 0.35, rz1, 1.1, 2.14), 1.8, 'concrete', 'planter');
-  // glass doors behind: a tall dark header over the sliding leaves, long steel handles
-  const dz0 = pierS + 0.6, dz1 = zS - 1.6;
-  kit.segBox('metal', P(dz1, glassO + 0.32), P(dz0, glassO + 0.32), 3.55, soff, 0.12, col('#17191c'));
-  for (let i = 0; i <= 9; i++) { const z = dz0 + ((dz1 - dz0) * i) / 9; kit.box('metal', E(z) + glassO + 0.32, (floor + soff) / 2, z, 0.08, soff - floor, 0.07, 0, FRAME); }
-  for (const z of [zN + 3.0, zN + 3.24]) kit.box('metal', E(z) + glassO + 0.42, floor + 1.15, z, 0.05, 1.2, 0.05, 0, col('#a9adb0'));
+  // glass doors behind, glazed up to the soffit; the sliding leaves stand open in the middle (panes: gjb/nelobby.ts)
+  const dz0 = pierS + 0.6, dz1 = zS - 1.45, oD = glassO + 0.32, [o0, o1] = GJB_LOBBY.doors;
+  for (const [y0, y1] of [[3.5, 3.6], [soff - 0.22, soff]]) kit.segBox('metal', P(dz1, oD), P(dz0, oD), y0, y1, 0.12, col('#17191c'));
+  for (const z of [dz0, dz0 + 1.03, o0 - 0.04, o0 + 0.06, o1 - 0.06, o1 + 0.04, o1 + 1.35, o1 + 2.7, dz1]) kit.box('metal', E(z) + oD, (floor + soff) / 2, z, 0.08, soff - floor, 0.07, 0, FRAME);
+  for (const z of [o0 - 0.2, o1 + 0.2]) kit.box('metal', E(z) + oD + 0.1, floor + 1.15, z, 0.05, 1.2, 0.05, 0, col('#a9adb0'));
+  for (const [za, zb] of [[pierS, dz0], [dz1, dz1 + 0.06]]) kit.segBox('metal', P(zb, oD), P(za, oD), floor, soff, 0.1, col('#17191c'));
+  kit.segBox('metal', P(dz1, glassO), P(dz1, oD), floor, soff, 0.06, FRAME);
+  c.addPolygon(strip(pierS, o0, oD - 0.08, oD + 0.08), soff, 'metal', 'glazing');
+  c.addPolygon(strip(o1, dz1, oD - 0.08, oD + 0.08), soff, 'metal', 'glazing');
+  c.addPolygon(strip(dz1 - 0.05, dz1 + 0.05, glassO, oD), soff, 'metal', 'glazing');
+  c.addPolygon(strip(o0, o1, oD - 0.08, oD + 0.08), soff - 3.55, 'metal', 'glazing', 3.55);
 }
 
 // ------------------------------------------------------------------------------------------------ south stair, terrace, upper landing

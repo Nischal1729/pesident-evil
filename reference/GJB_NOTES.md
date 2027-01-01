@@ -1,5 +1,8 @@
 # GJBC (Golden Jubilee Block) — levels, front ramp, 2-wheeler parking, interiors
 
+> **Places of rooms: GJB_PLAN.md overrules this file** (owner's words, turn-by-turn walks). Below, "east entrance" at z −80 and the exam centre in
+> the east wing were wrong: the lobby is in the north-east corner, the exam centre fills the library block's ground floor.
+
 Source: the user-supplied GJB walkthrough "GJB tour" (YouTube `UcDUlC0mBY4`, 12:15, 720p AV1, sunny monsoon day),
 saved as `reference/video/gjb_tour.mp4`. Cross-checked against `reference/CAMPUS_NOTES.md`, the 2026 campus tour
 (`reference/video/tour.mp4`, frames `reference/frames/key_*`) and the satellite/OSM images in `reference/`.
@@ -71,7 +74,7 @@ block courtyard (not GJBC).
 
 | Where | What | Conf. |
 |---|---|---|
-| East entrance ≈(88, −80) | cream 2-storey portal box, 7 speckled granite steps (≈1.1 m) to frameless glass doors; G lobby | H |
+| Porch in the **north-east corner** ≈(83, −108) | cream portal box, 7 speckled granite steps (≈1.1 m) to glass doors; G lobby behind it | H |
 | Ramp landing (L1) | granite stair up to L2 beside the founders' statue | H |
 | Covered plaza (L1) | 2 granite steps; glass doors west into the PES Society block; glass doors east into the L1 halls (peacock sculpture, 2:36) | H |
 | Admission atrium (L1) | a void with a white-parapet stair **down to G** and a red feature wall with a gold tree/vase sculpture (7:22) | H |
@@ -112,7 +115,7 @@ E–W strip along the north edge of the lawn) was wrong.
 
 | Interior | Level | Size | Look (frames) | Built |
 |---|---|---|---|---|
-| **East entrance lobby** | G | ≈24 × 8 m, 5.5 m ceiling | glass front and doors; light granite floor with a charcoal border; **walnut vertical-slat wall + gold PES compass**; white granite reception desk with a maroon top; lift doors; the grand stair up to L1 through the atrium void, white solid balustrade, red wall; timber-slat ceiling with linear LEDs (old 0546/0552/5:52, new admission/lobby look); door west into the ground-floor wing | yes |
+| **Entrance lobby** (north-east corner), ramp, admissions lounge, red café over them | G, L1 | – | places, look and sources: GJB_PLAN.md; `gjb/nelobby.ts`, `gjb/entrancehall.ts`, `gjb/eastblock.ts` | yes |
 | **Cafeteria** | G (under the Law terrace) | ≈19 × 32 m, 4.5 m ceiling | full glass wall to the promenade/lawn; long light-oak tables; grey chairs; **square LED ring lights**; exposed black ceiling; brick-red wall (old 1636) | yes |
 | Admission counters + atrium void | L1 | ≈24 × 8 m in the game (≈30 × 15 m real) | oak-panelled counters with blue "ADMISSION" plates, timber-slat ceiling, granite floor with white inlay lines, red wall + gold tree sculpture, white parapet + dark steel rail round the void, stair down to G (7:00–7:30; uxqjCJBCP_g 7:03, 7:30) | yes (over the lobby, eastblock.ts) |
 | L2 lounge + classroom 2-01 + faculty room 2-02 | L2 (L1 + 4.3) | 24 × 8 m + two rooms ≈10 × 9 m | study tables, glazing to the Quad colonnade; classroom windows onto the colonnade (plausible layout, §10) | yes |

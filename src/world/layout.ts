@@ -151,13 +151,25 @@ export const GJB_EAST = {
   arcade: { soffit: 5.3, w: 2.3, doors: [-6, 0, 6, 12, 18] },
 };
 /**
- * The entrance hall on the 1st floor behind the porch (gjb/entrancehall.ts): `screen` = z of the glass screen to the reading
- * room, `back` = its back wall and the north end of the wing's solid part, `front` = the opening in the colonnade's glazing,
- * measured along it northwards from z = −84 (mullions of the same rhythm).
+ * The entrance hall on the 1st floor behind the porch (gjb/entrancehall.ts): `back` = the glass screen to the red cafe south
+ * of it. The colonnade's glazing is clear in front of it from s0 to s1, in front of the cafe from 0 to s0 and in front of the
+ * entrance lobby's stair from `stair` to `porch` (metres along the glazing northwards from z = −84, on its mullions).
  */
-export const GJB_HALL = {
-  x0: 58.3, relief: 70.6, screen: -100.2, back: -95.35, step: 0.14, top: GJB_L1 + 6,
-  front: { s0: 11.38, s1: 22.14, marks: [11.38, 12.5, 13.62, 13.92, 15.04, 16.14, 16.76, 17.88, 19.0, 19.3, 20.42, 21.52, 22.14], panels: [[13.62, 13.92], [16.14, 16.76], [19.0, 19.3], [21.52, 22.14]] as [number, number][] },
+export const GJB_HALL = { x0: 58.3, relief: 70.6, back: -95.35, step: 0.14, top: GJB_L1 + 6, front: { s0: 11.38, s1: 22.14, stair: 7.12, porch: 19.3 } };
+/**
+ * The entrance lobby on the ground floor in the north-east corner, behind the porch (gjb/nelobby.ts; plans: reference/GJB_PLAN.md).
+ * Floor at the walkway's height. x0 = west wall with the portal (z range) to the `ramp` (x range) down to the vestibule; z1 = south
+ * wall beside the stair; `slat` = the walnut slat wall that faces the doors: [x of its face, z of its north end], past which the
+ * lobby runs on west along the glass front of the admissions office. `stair` [x0, z foot, z head] rises south along the glazing
+ * to the 1st floor, where its landing runs to z `landing`; `voidZ` = north edge of the opening over it. `doors`: open part of
+ * the porch's glass front. `lounge`: the admissions lounge [x0, z0, z1] with its aisle (x), the gap in its glass front (x), its
+ * west door (z) and the way to the food hall (x).
+ */
+export const GJB_LOBBY = {
+  x0: 61.6, z1: -100.3, floor: 0.9, ceil: 5.25, portal: [-112.8, -109.9] as V2, ramp: [55.6, 61.6] as V2, doors: [-110.6, -107.5] as V2,
+  slat: [71, -106.6] as V2,
+  stair: [77.1, -101, -91] as [number, number, number], landing: -88, voidZ: -99.2, passage: 73.4,
+  lounge: { x0: 59.2, z0: -106.6, z1: -76, ceil: 4.3, aisle: [63.2, 69.0] as V2, front: [64.6, 67.0] as V2, west: [-83.4, -81.0] as V2, south: [66.4, 68.8] as V2 },
 };
 /** Depth of the open gallery on top of the Quad colonnades (the upper floors stand back this far from the column line). */
 export const GJB_GALLERY = 1.8;
@@ -202,8 +214,8 @@ export const GJB_PODIUM: V2[] = [
 ];
 /**
  * The enterable ground-floor wing under the east half of the Quad and the covered plaza (src/world/gjb/ground.ts). Rects
- * are [x0, z0, x1, z1]. Corridor A runs west from a door in the east lobby's west wall; corridor B runs north from it to a
- * glass door in the podium's north face on PES University Rd; stair core S1 rises from corridor B to the covered plaza.
+ * are [x0, z0, x1, z1]. Corridor A runs west from the office lounge's west door; corridor B runs north from it to the vestibule
+ * with the glass door in the podium's north face on PES University Rd; stair core S1 rises from corridor B to the covered plaza.
  * The rest of the podium stays solid (GJB_PODIUM_PARTS); the wing is roofed by the L1 slab `slabPoly`.
  */
 const PPZ = plazaParapetZ;
@@ -227,21 +239,20 @@ export const GJB_G = {
   coreLanding: 2.2,
   coreRun: 5.0,
   coreTop: GJB_L1 + 8.5,
-  /** lobby door in the lobby's west wall (x = 59), z range */
-  lobbyDoor: [-83.4, -81.0] as V2,
+  /** the vestibule between the road door and the ramp up to the entrance lobby, north of stair core S1: x0, south wall, foot of the ramp */
+  vestibule: [51.2, -107.5, 55.6] as [number, number, number],
   /** z of the podium's north face at x (the road door is at corridor B) */
   northDoorZ: (x: number): number => PPZ(x),
   bounds: [28, -113.6, 59, -70.8] as [number, number, number, number],
   /** L1 slab over the wing (the stair core is open above its landings) */
-  slabPoly: [[59, -70.8], [40, -70.8], [40, -80.8], [28, -80.8], [28, -95], [40, -95], [40, -106.5], [51.2, -106.5], [51.2, PPZ(51.2)], [54, PPZ(54)], [54, -97.5], [59, -97.5]] as V2[],
+  slabPoly: [[59, -70.8], [40, -70.8], [40, -80.8], [28, -80.8], [28, -95], [40, -95], [40, -106.5], [51.2, -106.5], [51.2, PPZ(51.2)], [55, PPZ(55)], [59, FS(59)], [59, -107.5], [54, -107.5], [54, -97.5], [59, -97.5]] as V2[],
 };
-/** The closed parts of the podium (solid 0 → L1): everything except the ground-floor wing, and the NE island it cuts off. */
+/** The closed parts of the podium (solid 0 → L1): everything except the ground-floor wing. */
 export const GJB_PODIUM_PARTS: V2[][] = [
   [
     [20, PPZ(20)], [38, PPZ(38)], [51.2, PPZ(51.2)], [51.2, -106.5], [40, -106.5], [40, -95], [28, -95], [28, -80.8], [40, -80.8], [40, -70.8],
     [59, -70.8], [59, -15], [20, -15], [20, -10], [19, -10], [18.5, 16], [18.6, 17.25], [-8, 17.6], [-8, -24], [16, -24], [16, -95], [20, -95],
   ],
-  [[54, PPZ(54)], [55, PPZ(55)], [59, FS(59)], [59, -107.5], [54, -107.5]],
 ];
 /** L1 granite floors (drawn at GJB_L1 by gjbc.ts). The covered plaza is notched round stair core S1. */
 export const GJB_L1_FLOORS: { id: string; poly: V2[] }[] = [
@@ -253,13 +264,11 @@ export const GJB_L1_FLOORS: { id: string; poly: V2[] }[] = [
 export const GJB_L2 = GJB_L1 + 4.3;
 /**
  * Enterable GJBC interiors. Rect bounds; `front` = x of the glazed east front.
- * lobby: GJBC east entrance lobby (G; reception, walnut slat wall, the grand stair up into the L1 admission hall).
  * cafe: GJBC cafeteria under the Law terrace (G).
- * east: the east entrance block over the lobby (gjb/eastblock.ts): L1 admission hall + L2 floor (x0 … front, z0 … z1),
- *   and the L2 classrooms carved into the east wing (gjb_e1) north of it (`l2Rooms`).
+ * east: the red cafe on L1 (north to GJB_HALL.back) and the L2 lounge (gjb/eastblock.ts; x0 … front, z0 … z1), and the L2
+ *   classrooms carved into the east wing (gjb_e1) north of it (`l2Rooms`).
  */
 export const GJB_INTERIORS = {
-  lobby: { x0: 59, x1: gjbcEastX(-80) - 2.5, z0: -84, z1: -76, ceil: GJB_L1 - 0.45 },
   cafe: { x0: 72, z0: -10, z1: 22, ceil: 4.45 },
   east: { x0: 59, z0: -84, z1: -76, l2Rooms: [59, -93.2, 80.6, -84] as [number, number, number, number] },
 };
@@ -637,9 +646,9 @@ export const BUILDINGS: BuildingDef[] = [
   // east wing: solid cores behind the glass of the east colonnade; colonnade, porch, stair and every volume above
   // GJB_EAST.beam1 are hand-built (gjb/eastface.ts, eastupper.ts), the Quad side keeps the strips over its colonnade
   // collision is registered by gjb/eastblock.ts (solid except the L2 classrooms carved out of its south end)
-  { id: 'gjb_e1', name: 'GJBC East Wing (north)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, collide: false, plain: [1], shell: { skip: [0, 2] }, poly: [[59, GJB_HALL.back], [E(GJB_HALL.back) - 2.5, GJB_HALL.back], [E(-84) - 2.5, -84], [59, -84]], roof: { parapet: 0 } },
+  { id: 'gjb_e1', name: 'GJBC East Wing (north)', style: 'gjbc', floors: 6, floorH: 4.4, base: GJB_L2 - 0.35, top: GJB_EAST.beam1, collide: false, plain: [1], shell: { skip: [0, 2] }, poly: [[59, GJB_HALL.back], [E(GJB_HALL.back) - 2.5, GJB_HALL.back], [E(-84) - 2.5, -84], [59, -84]], roof: { parapet: 0 } },
   { id: 'gjb_e1_arc', name: 'GJBC Quad East Arcade (north)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 25.4, soffit: 'red', poly: [[55, FS(55)], [59, FS(59)], [59, -84], [55 + GJB_GALLERY, -84], [55 + GJB_GALLERY, -95], [55, -95]] },
-  // over the east entrance block: the G lobby (gjb/interiors.ts), the L1 admission hall and the L2 floor (gjb/eastblock.ts)
+  // over the east entrance block: the office lounge (gjb/nelobby.ts), the red cafe on L1 and the L2 floor (gjb/eastblock.ts)
   // are hand-built below ARC, and the Quad's east colonnade runs on through under it
   { id: 'gjb_breezeway', name: 'GJBC Quad East Arcade (over the lobby block)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 25.4, soffit: 'red', poly: [[55 + GJB_GALLERY, -84], [59, -84], [59, -76], [55 + GJB_GALLERY, -76]] },
   { id: 'gjb_east_top', name: 'GJBC East Entrance Block (roof of L2)', style: 'gjbc', floors: 1, base: ARC, top: GJB_EAST.beam1, soffit: 'grey', custom: true, roof: { parapet: 0 }, poly: [[59, -84], [E(-84) - 2.5, -84], [E(-76) - 2.5, -76], [59, -76]] },
@@ -1183,8 +1192,8 @@ export function propToward(stand: V2, wall: V2): number {
 }
 export const STATIONS: StationDef[] = [
   { id: 'ammo_gate', kind: 'ammo', pos: [150, -121], cost: 250, label: 'Ammo crate' },
-  // moved from the Quad (22.5, −33) into the enterable G-floor east lobby; belongs back in the Quad's SW arcade on L1 once levels land
-  { id: 'ammo_court', kind: 'ammo', pos: [64, -81], cost: 250, label: 'Ammo crate' },
+  // entrance lobby, beside the glass front of the admissions office
+  { id: 'ammo_court', kind: 'ammo', pos: [69.6, -107.7], y: GJB_LOBBY.floor, face: Math.PI, cost: 250, label: 'Ammo crate' },
   // the paved south end of the garden before the parking
   { id: 'ammo_food', kind: 'ammo', pos: pkAt(-15.2, 98.7), face: propToward(pkAt(-15.2, 98.7), pkAt(-15.2, 100.3)), cost: 250, label: 'Ammo crate' },
   { id: 'ammo_bblock', kind: 'ammo', pos: [-30, -116.9], cost: 250, label: 'Ammo crate' },
