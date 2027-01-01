@@ -6,8 +6,8 @@ import { col, type DetailKey, type WorldKit } from '../kit';
 import { GJB_OPERA as O, type V2 } from '../layout';
 import type { DecalRect } from './operaArt';
 
-/** Frame of the Opera House: s to the audience's right (west), t from the stage's edge to the back rows (north). */
-export const OPERA_FRAME = new PlanFrame([O.cx, O.edge], [-1, 0], [0, -1]);
+/** Frame of the Opera House: s to the audience's right (east), t from the stage's edge to the back rows (south). */
+export const OPERA_FRAME = new PlanFrame([O.cx, O.edge], [1, 0], [0, 1]);
 export type P3 = [number, number, number];
 /** [from, to, sill, head] */
 export type Gap = [number, number, number, number];
@@ -23,14 +23,16 @@ export const OC = {
 const nrm = (a: P3): P3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-/** Where a hall stands: its middle line, the stage's edge, the level of its front floor. */
-export interface HallAt { cx: number; edge: number; floor: number }
+/** Where a hall stands: its middle line, the stage's edge, the level of its front floor; `turn` 1: back rows south of the stage, −1: north. */
+export interface HallAt { cx: number; edge: number; floor: number; turn: 1 | -1 }
+/** The world as a frame (s = x, t = z), heights from the Quad's level. */
+export const WORLD: HallAt = { cx: 0, edge: 0, floor: O.floor, turn: 1 };
 /** Building blocks in the hall's own frame; heights count from the front stalls. */
 export class OperaKit extends InteriorKit {
   /** `lean`: metal drawn with the dark stuff, two draw calls less where one looks in from outside. */
-  constructor(kit: WorldKit, lean = false, private at: HallAt = O) { super(kit, at === O ? OPERA_FRAME : new PlanFrame([at.cx, at.edge], [-1, 0], [0, -1])); this.alias = { stone: 'plaster', glass: 'dark', concrete: 'plaster', white: 'plaster', ...(lean ? { metal: 'dark' } : {}) }; }
+  constructor(kit: WorldKit, lean = false, private at: HallAt = O) { super(kit, at === O ? OPERA_FRAME : new PlanFrame([at.cx, at.edge], [at.turn, 0], [0, at.turn])); this.alias = { stone: 'plaster', glass: 'dark', concrete: 'plaster', white: 'plaster', ...(lean ? { metal: 'dark' } : {}) }; }
   /** World [x, z] of (s, t). */
-  xz(s: number, t: number): V2 { return [this.at.cx - s, this.at.edge - t]; }
+  xz(s: number, t: number): V2 { const { cx, edge, turn } = this.at; return [cx + turn * s, edge + turn * t]; }
   /** World point of (s, t, h). */
   p(s: number, t: number, h: number): P3 { const q = this.xz(s, t); return [q[0], this.at.floor + h, q[1]]; }
   bx(key: DetailKey, s0: number, s1: number, t0: number, t1: number, h0: number, h1: number, c: THREE.Color, uv = 0.5): void { this.fbox(key, s0, this.at.floor + h0, t0, s1, this.at.floor + h1, t1, c, uv); }
@@ -59,7 +61,7 @@ export class OperaKit extends InteriorKit {
   /** Quad through four points of the frame (round the outline), its front towards `n` (frame direction [s, t, h]). */
   face(key: DetailKey, pts: P3[], n: P3, c: THREE.Color, uv = 0.5): void {
     const w = pts.map((q) => this.p(...q)), e1: P3 = [w[1][0] - w[0][0], w[1][1] - w[0][1], w[1][2] - w[0][2]], e2: P3 = [w[3][0] - w[0][0], w[3][1] - w[0][1], w[3][2] - w[0][2]];
-    let m = nrm(cross(e1, e2)); const front: P3 = [-n[0], n[2], -n[1]], ok = m[0] * front[0] + m[1] * front[1] + m[2] * front[2] > 0; if (!ok) m = [-m[0], -m[1], -m[2]];
+    let m = nrm(cross(e1, e2)); const front: P3 = [n[0] * this.at.turn, n[2], n[1] * this.at.turn], ok = m[0] * front[0] + m[1] * front[1] + m[2] * front[2] > 0; if (!ok) m = [-m[0], -m[1], -m[2]];
     const g = this.b(key), L1 = Math.hypot(...e1), L2 = Math.hypot(...e2), UV = [[0, 0], [L1, 0], [L1, L2], [0, L2]];
     const id = w.map((q, i) => g.vert(q[0], q[1], q[2], m[0], m[1], m[2], UV[i][0] * uv, UV[i][1] * uv, c));
     ok ? g.quad(id[0], id[1], id[2], id[3]) : g.quad(id[3], id[2], id[1], id[0]);
@@ -94,11 +96,12 @@ export class OperaKit extends InteriorKit {
   }
   /** Picture from the atlas, upright, centred at (s, t, h), its front towards (ns, nt). */
   pic(g: GeoBuffer, r: DecalRect, s: number, t: number, h: number, w: number, hh: number, ns: number, nt: number, off = 0.012): void {
-    const l = Math.hypot(ns, nt), nx = -ns / l, nz = -nt / l, q = this.p(s, t, h), x = q[0] + nx * off, z = q[2] + nz * off, rx = (nz * w) / 2, rz = (-nx * w) / 2, y0 = q[1] - hh / 2, y1 = q[1] + hh / 2;
+    const l = Math.hypot(ns, nt) * this.at.turn, nx = ns / l, nz = nt / l, q = this.p(s, t, h), x = q[0] + nx * off, z = q[2] + nz * off, rx = (nz * w) / 2, rz = (-nx * w) / 2, y0 = q[1] - hh / 2, y1 = q[1] + hh / 2;
     g.quad(g.vert(x - rx, y0, z - rz, nx, 0, nz, r[0], r[1]), g.vert(x + rx, y0, z + rz, nx, 0, nz, r[2], r[1]), g.vert(x + rx, y1, z + rz, nx, 0, nz, r[2], r[3]), g.vert(x - rx, y1, z - rz, nx, 0, nz, r[0], r[3]));
   }
   /** Boxes of a piece of furniture at (s, t): x to its right, z to its front, turned by yaw (0: front towards the stage). */
   piece(s: number, t: number, h: number, yaw: number): (key: DetailKey, x: number, y: number, z: number, w: number, hh: number, l: number, c: THREE.Color) => void {
+    if (this.at.turn > 0) yaw += Math.PI;
     const q = this.xz(s, t), cs = Math.cos(yaw), sn = Math.sin(yaw);
     return (key, x, y, z, w, hh, l, c) => this.b(key).box(q[0] + x * cs + z * sn, this.at.floor + h + y, q[1] - x * sn + z * cs, w, hh, l, yaw, c, 0.5);
   }

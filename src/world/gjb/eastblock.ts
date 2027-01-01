@@ -124,7 +124,7 @@ function cafe(kit: WorldKit, g: GroupKit): void {
   c.addPolygon(rect(66.5, -91.75, 72.7, -90.9), 1.15, 'wood', 'desk', L1);
   g.box('metal', 68.2, L1 + 1.38, -91.2, 0.7, 0.46, 0.46, 0, col('#a7acb0')); g.box('dark', 71.2, L1 + 1.3, -91.2, 0.34, 0.3, 0.05, 0.2, col('#15171a'));
   // leather settees along the garden front (2025 tour 9:12)
-  for (const [x, z] of [[76.9, -87.2], [78.9, -87.2]]) { g.box('wood', x, L1 + 0.2, z, 1.7, 0.14, 0.8, 0, leg, 0.5); g.box('paint', x, L1 + 0.36, z, 1.5, 0.2, 0.7, 0, col('#23262c')); g.box('paint', x, L1 + 0.66, z + 0.32, 1.5, 0.5, 0.14, 0, col('#23262c')); for (const a of [-0.82, 0.82]) g.box('wood', x + a, L1 + 0.4, z, 0.08, 0.55, 0.8, 0, oak, 0.5); }
+  for (const [x, z] of [[76.9, -87.2], [78.9, -87.2]]) { c.addPolygon(rect(x - 0.86, z - 0.4, x + 0.86, z + 0.4), 0.9, 'wood', 'prop', L1); g.box('wood', x, L1 + 0.2, z, 1.7, 0.14, 0.8, 0, leg, 0.5); g.box('paint', x, L1 + 0.36, z, 1.5, 0.2, 0.7, 0, col('#23262c')); g.box('paint', x, L1 + 0.66, z + 0.32, 1.5, 0.5, 0.14, 0, col('#23262c')); for (const a of [-0.82, 0.82]) g.box('wood', x + a, L1 + 0.4, z, 0.08, 0.55, 0.8, 0, oak, 0.5); }
   // oak tables for four, oak chairs; the lanes between them lead from door to door
   const table = (x: number, z: number, turned: boolean) => {
     const sx = turned ? 0.75 : 1.2, sz = turned ? 1.2 : 0.75;

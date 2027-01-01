@@ -18,7 +18,7 @@ import type { Ctx, Gen } from './run';
 
 /** one round of applause (the length of the recording), and the quiet after it */
 const CLAP = 11.4, QUIET = 9;
-const F = O.floor, N = Math.PI;
+const F = O.floor, N = 0;
 const at = (s: number, t: number, h: number): V3 => { const [x, z] = operaAt(s, t); return [x, F + h, z]; };
 /** Seat line of a row, A = 0 … P = 15: how far from the stage, how high (world/gjb/opera.ts STALLS). */
 const line = (r: number): [number, number] => (r < 9 ? [3.1 + 0.95 * r, 0.0945 * (r + 1)] : [13.85 + 0.95 * (r - 9), 0.85 + 0.16 * (r - 8)]);
@@ -49,7 +49,7 @@ export const ENCORE = {
   clicker: at(-7.3, -3.9, 2.05),
   booth: at(0, 25.4, 9.9),
   /** the porch at the Quad's south end, where the speaker hangs */
-  porch: at(0, O.north + 3.5, 0),
+  porch: at(0, O.entry - 3.5, 0),
   her: HER,
 };
 const DEAF: Hint = { id: 'clap', title: 'They are clapping', text: 'They hear nothing now: run, shoot, do what you have to', tone: 'good' };
@@ -58,7 +58,7 @@ const HUSH: Hint = { id: 'hush', title: 'It is quiet', text: 'Walk. Do not run a
 export const L_NASREEN = { body: 'female' as const, skin: '#a36a45', hair: '#120e0c', shirt: '#23262b', pants: '#2b2f38', shoes: '#e8e8e8', accessory: '#2d59a8', seed: 57 };
 export const L_HEGDE = { body: 'male' as const, skin: '#8d5a3b', hair: '#6a6660', shirt: '#dfe3e6', pants: '#4a4238', shoes: '#2a1f18', seed: 64 };
 
-const inHall = (p: Survivor): boolean => { const s = O.cx - p.pos.x, t = O.edge - p.pos.z; return p.alive && Math.abs(s) < O.half && t > -13 && t < 22.6 && p.pos.y < F + 3; };
+const inHall = (p: Survivor): boolean => { const s = p.pos.x - O.cx, t = p.pos.z - O.edge; return p.alive && Math.abs(s) < O.half && t > -13 && t < 22.6 && p.pos.y < F + 3; };
 
 /** What goes on in the hall while the scene lasts. */
 class House {
@@ -313,7 +313,7 @@ function* leaves(c: Ctx, o: Objective, house: House): Gen {
   c.shout('op_wake');
   yield () => !w.players.some(inHall);
   c.update(o, { title: 'Encore: bring them out through the porch', detail: 'To the Quad', markers: [ENCORE.porch] });
-  const out = (p: Survivor): boolean => p.pos.z < O.edge - O.north - 1.5;
+  const out = (p: Survivor): boolean => p.pos.z < O.edge + O.entry - 1.5;
   yield () => (w.players.filter((p) => p.active).every(out) && w.players.some((p) => p.active)) || w.time > woke + 90;
   for (const s of [she, he]) { s.pos.set(ENCORE.porch[0] + (s === he ? 1.2 : 0), F, ENCORE.porch[2] - 1); s.route = []; s.snapshotPrev(); }
   c.say('op_b4');

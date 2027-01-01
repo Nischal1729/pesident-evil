@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { operaPhoto } from './operaPhotos';
 
 /** [u0, v bottom, u1, v top] in the atlas below. */
 export type DecalRect = [number, number, number, number];
@@ -76,8 +77,10 @@ export function operaDecals() {
   const audiRows = Array.from({ length: 22 }, (_, k) => at(8 + k * 92, 1842, 88, 56, (c, w, h) => { c.fillStyle = '#17181b'; c.fillRect(0, 0, w, h); text(c, String.fromCharCode(65 + k), w / 2, h / 2 + 2, 40, '#d6d3ca', { w: 700 }); }));
   const switchRoom = plate(1440, 1390, 296, 72, 'SWITCH ROOM', 'authorised persons only', '#3a3d42'), hallStore = plate(1440, 1470, 296, 72, 'CHAIR STORE', '', '#3a3d42'), toYard = plate(1440, 1550, 296, 72, 'SERVICE EXIT', 'to the south yard', '#2d6b46'), toCourts = plate(1440, 1630, 296, 72, 'INDOOR COURTS', 'this way', '#1f3f8f');
 
+  const photos = Array.from({ length: 9 }, (_, k) => at(86 + (k % 3) * 336, 86 + Math.floor(k / 3) * 242, 332, 238, (c, w, h) => operaPhoto(c, w, h, k)));
+
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-  return { map, top, side, stallsL, stallsR, bal1, bal2, backstage, booth, green, stores, exit, name, law, tickets, notice, posters, tv, rows, audi, audiRows, audiWay, doubts, audiSheet, shutDoor, switchRoom, hallStore, toYard, toCourts };
+  return { photos, map, top, side, stallsL, stallsR, bal1, bal2, backstage, booth, green, stores, exit, name, law, tickets, notice, posters, tv, rows, audi, audiRows, audiWay, doubts, audiSheet, shutDoor, switchRoom, hallStore, toYard, toCourts };
 }
 /**
  * What the big screen shows (shared.slide): 0 the slide it has shown all along, 1–3 the prize list, 4 the last name, 5 the end of

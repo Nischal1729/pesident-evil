@@ -44,7 +44,7 @@ export function buildNeLobby(kit: WorldKit, signs: SignUVs): void {
   g.build('interior:gjb_lobby', [72, -107], 70, far);
   const o = new GroupKit(kit);
   lounge(kit, o, signs);
-  o.build('interior:gjb_offices', [71, -88], 1e9, undefined, (cam) => cam.y < SOFFIT && cam.y > -1 && cam.x > 42 && cam.x < fx(cam.z) + 9 && cam.z > -117 && cam.z < -62);
+  o.build('interior:gjb_offices', [71, -88], 1e9, undefined, (cam) => cam.y < SOFFIT && cam.y > -1 && cam.x > 42 && cam.x < fx(cam.z) + 9 && cam.z > -117 && (cam.z < -62 || (cam.z < 8 && cam.x > 59 && cam.x < 80))); // (from the whole length of the food hall's aisle through its glass door)
 }
 
 /** The 1st floor's slab over the whole north end (open over the stair), the solid plinths under the floors. */

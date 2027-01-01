@@ -244,7 +244,7 @@ export class World {
 
   init(gatePrisms: Map<string, number[]>, doorPrisms = new Map<string, number[]>()): void {
     this.doorPrisms = doorPrisms;
-    if (this.role !== 'client') this.nav.build(this.collision, GATES, DOORS);
+    if (this.role !== 'client') this.nav.build(this.collision, GATES, DOORS); else if (this.levels) (this.nav as LayeredNav).map(this.collision, GATES, DOORS);
     for (const d of DOORS) this.setDoor(d.id, false, true);
     if (this.role !== 'client') this.lift.reset();
     GATES.forEach((g, i) => {
@@ -1524,7 +1524,7 @@ export class World {
   }
 
   damageZombie(z: Zombie, dmg: number, by: Survivor | null, point: THREE.Vector3, dir: THREE.Vector3, head: boolean, d: WeaponDef | null, cause: DamageCause = 'weapon'): void {
-    if (!z.alive || (z.type === 'proctor' && this.boss.over)) return;
+    if (!z.alive || z.kept || (z.type === 'proctor' && this.boss.over)) return; // (kept: those who go on sitting in the Opera House, encore.ts)
     const def = ENEMIES[z.type];
     const unaware = z.dormant, answering = z.answerT > 0;
     if (answering) dmg *= 1.35;

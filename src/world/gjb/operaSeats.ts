@@ -5,7 +5,7 @@ import { OC, shade, type HallAt } from './operaKit';
 
 /**
  * The Opera House's seats (seat maker's film 0:46, 1:06–1:46): high blue backs with a rounded top, flat pleats and the orange
- * crest, tipped-up seats, pads of pale wood on the side panels. Local frame: front towards +z (the stage), floor at 0.
+ * crest, tipped-up seats, pads of pale wood on the side panels. Local frame: front towards +z, floor at 0.
  */
 const PITCH = 0.56;
 
@@ -55,7 +55,7 @@ const NEAR = 240, R = 11;
 /** All seats as one far model, the nearest ones again in detail on top of it; the choice follows the camera. */
 class SeatField extends THREE.LOD {
   private last = new THREE.Vector3(1e9, 0, 0);
-  constructor(private at: THREE.Vector3[], private near: THREE.InstancedMesh, far: THREE.Object3D) { super(); this.addLevel(far, 0); this.add(near); }
+  constructor(private at: THREE.Vector3[], private near: THREE.InstancedMesh, far: THREE.Object3D, private m: THREE.Matrix4) { super(); this.addLevel(far, 0); this.add(near); }
   override update(camera: THREE.Camera): void {
     const e = camera.matrixWorld.elements, x = e[12], y = e[13], z = e[14];
     if (Math.abs(x - this.last.x) + Math.abs(y - this.last.y) + Math.abs(z - this.last.z) < 0.9) return;
@@ -63,18 +63,18 @@ class SeatField extends THREE.LOD {
     const list: [number, THREE.Vector3][] = [];
     for (const p of this.at) { const d = (p.x - x) ** 2 + ((p.y + 0.8 - y) * 1.3) ** 2 + (p.z - z) ** 2; if (d < R * R) list.push([d, p]); }
     if (list.length > NEAR) { list.sort((a, b) => a[0] - b[0]); list.length = NEAR; }
-    const m = new THREE.Matrix4(); list.forEach(([, p], i) => this.near.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
+    list.forEach(([, p], i) => this.near.setMatrixAt(i, this.m.setPosition(p)));
     this.near.count = list.length; this.near.visible = list.length > 0; this.near.instanceMatrix.needsUpdate = true;
   }
 }
 
 export function seatField(seats: Seat[], look = BLUE, hall: HallAt = O, name = 'opera'): THREE.Object3D {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 }); // (leather-like cloth: a broad dull sheen)
-  const at = seats.map(({ s, t, h }) => { return new THREE.Vector3(hall.cx - s, hall.floor + h, hall.edge - t); });
-  const far = new THREE.InstancedMesh(farSeat(look), mat, at.length), near = new THREE.InstancedMesh(nearSeat(look), mat, NEAR), m = new THREE.Matrix4();
-  at.forEach((p, i) => far.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
+  const at = seats.map(({ s, t, h }) => { return new THREE.Vector3(hall.cx + hall.turn * s, hall.floor + h, hall.edge + hall.turn * t); });
+  const far = new THREE.InstancedMesh(farSeat(look), mat, at.length), near = new THREE.InstancedMesh(nearSeat(look), mat, NEAR), m = new THREE.Matrix4().makeRotationY(hall.turn > 0 ? Math.PI : 0); // (the model looks towards +z)
+  at.forEach((p, i) => far.setMatrixAt(i, m.setPosition(p)));
   far.computeBoundingSphere(); far.computeBoundingBox(); far.name = `${name}:seats`; near.name = `${name}:seats:near decal`; near.count = 0; near.frustumCulled = false; near.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for (const q of [far, near]) { q.receiveShadow = true; q.castShadow = false; } // (receives: else the sun shines on them through the roof)
-  const f = new SeatField(at, near, far); f.name = `${name}:seatfield`; return f;
+  const f = new SeatField(at, near, far, m); f.name = `${name}:seatfield`; return f;
 }
 export const SEAT_PITCH = PITCH;

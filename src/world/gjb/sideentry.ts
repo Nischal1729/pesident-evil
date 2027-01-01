@@ -88,8 +88,9 @@ function landing(kit: WorldKit): void {
 function front(kit: WorldKit, signs: SignUVs): void {
   const c = kit.collision, [g0, g1] = E.glass, D = E.doors, o = E.oG + 0.1, FR = FACE.FRAME;
   const post = (x: number, y1: number, w = 0.1, d = 0.16) => { const p = P(x, o); kit.box('metal', p[0], (Y + y1) / 2, p[1], w, y1 - Y, d, 0.15, FR); };
-  for (const x of [g0 + 0.06, 36.2, D[0], 41, D[3], g1 - 0.06]) post(x, CLEAR, x === D[0] || x === D[3] ? 0.14 : 0.1);
+  for (const x of [g0 + 0.06, 36.2, D[0], D[3], g1 - 0.06]) post(x, CLEAR, x === D[0] || x === D[3] ? 0.14 : 0.1);
   for (const x of [D[1], D[2]]) post(x, HEAD);
+  { const p = P(41, o); kit.box('metal', p[0], (HEAD + CLEAR) / 2, p[1], 0.1, CLEAR - HEAD, 0.16, 0.15, FR); } // (under it the broken pane is a way through)
   for (const [y, h] of [[HEAD, 0.09], [HEAD + 0.72, 0.07], [CLEAR - 0.07, 0.07], [Y, 0.05]]) for (const [x0, x1] of y === Y ? [[g0, D[0]], [D[3], g1]] : [[g0, 38], [38, g1]]) kit.segBox('metal', P(x0, o), P(x1, o), y, y + h, 0.14, FR);
   c.addPolygon(segPoly(P(g0, o), P(D[0], o), 0.16), CLEAR, 'metal', 'glazing'); c.addPolygon(segPoly(P(D[3], o), P(g1, o), 0.16), CLEAR, 'metal', 'glazing'); c.addPolygon(segPoly(P(D[0], o), P(D[3], o), 0.16), CLEAR - HEAD, 'metal', 'glazing', HEAD);
   for (const x of [D[1], D[2]]) { const p = P(x, o); c.addPolygon([[p[0] - 0.05, p[1] - 0.08], [p[0] + 0.05, p[1] - 0.08], [p[0] + 0.05, p[1] + 0.08], [p[0] - 0.05, p[1] + 0.08]], HEAD, 'metal', 'glazing'); }
