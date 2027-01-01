@@ -190,7 +190,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     kit.box('stone', p[0], 1.97, p[1], 0.72, 0.22, 0.78, yaw, col('#6f6a62'), 0.5); stationAt('statue_gandhi', p[0], 2.08, p[1], yaw);
     stationAt('plaque_wall', q[0] + o[0] * 0.082, 1.62, q[1] + o[1] * 0.082, Math.atan2(o[0], o[1]));
   }
-  for (const [r0, t, k] of [[15.1, ST.t + 0.115, 1.12], [13.6, Q - 0.03, 1.02]]) { const p = arcPt(c, r0, t); kit.addTree('shade', p[0], p[1], k); }
+  for (const [r0, t, k] of [[14.9, ST.t + 0.17, 1.12], [13.6, Q - 0.03, 1.02]]) { const p = arcPt(c, r0, t); kit.addTree('shade', p[0], p[1], k); }
 
   // ---------------------------------------------------------------- the big tree at the east end, in a bed of creepers across two steps
   {
