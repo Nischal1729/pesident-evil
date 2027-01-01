@@ -3,7 +3,7 @@ import { col, type WorldKit } from '../kit';
 import { GJB_AC, GJB_ARCADE_TOP, GJB_G, GJB_L1, GJB_LIB, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
 import { taskChair } from './seats';
-import { itemAt } from '../dressing/furniture';
+import { itemAt, leafGear, pieceAt } from '../dressing/furniture';
 import { slopedWall } from './faceKit';
 import { C, ceiling, cooler, doorFrame, fan, flight, floor, noticeBoard, wall, WALL_T, type Opening } from './rooms';
 import { carve, GroupKit, rect, segPoly } from './util';
@@ -119,7 +119,7 @@ function glassLeaf(kit: WorldKit, g: GroupKit, p: V2, ang: number, w: number, h:
   const bar = (s: number, y: number, sw: number, sh: number) => { const q = at(s); g.box('wood', q[0], y, q[1], sw, sh, 0.045, ang, OAK_LT); };
   bar(0.07, h / 2, 0.14, h); bar(w - 0.07, h / 2, 0.14, h); bar(w / 2, 0.16, w - 0.28, 0.3); bar(w / 2, h - 0.08, w - 0.28, 0.16);
   g.pane(at(0.14), at(w - 0.14), 0.31, h - 0.16);
-  for (const k of [0.06, -0.06]) { const q = at(w - 0.08, k); g.b('metal').cylinder(q[0], 0.95, q[1], 0.014, 0.42, 8, C.steelLight); }
+  for (const k of [0.06, -0.06]) { const q = at(w - 0.08, k); g.b('metal').cylinder(q[0], 0.95, q[1], 0.014, 0.42, 14, C.steelLight); }
   kit.collision.addPolygon(segPoly(p, at(w), 0.07), h, 'wood', 'prop');
 }
 
@@ -139,7 +139,7 @@ function roomDoor(kit: WorldKit, g: GroupKit, p: V2, n: N2, lit: THREE.Color | n
   for (const d of [-0.56, 0.56]) box(key, d, 1.2, 0, 0.1, 2.4, 0.08, FR);
   box(key, 0, 2.36, 0, 1.02, 0.1, 0.08, FR); box(key, 0, 1.155, -0.005, 1.02, 2.31, 0.05, W);
   if (lit) box('white', 0.27, 1.4, 0.018, 0.13, 1.3, 0.012, lit);
-  box('metal', 0.42, 1.02, 0.06, 0.03, 0.14, 0.03, C.steelLight);
+  leafGear(p[0] - tx * 0.508 + n[0] * (f + 0.0203), 0.01, p[1] - tz * 0.508 + n[1] * (f + 0.0203), n, [tx, tz], 1.016, 97, 2.3);
   if (o.num && o.signs) { const d = (o.dir ?? 1) * 1.0; badge(kit, g, [p[0] + tx * d, p[1] + tz * d], n, o.num, o.signs); }
 }
 
@@ -172,15 +172,14 @@ function corridorLights(g: GroupKit, r: R4): void {
 
 // ------------------------------------------------------------------------------------------------ rooms behind glass
 /** Row of exam cubicles along z on the `sg` side of the spine at x; screens and chairs only in the `near` ones at the window's end (`zw`). */
-function cubicles(g: GroupKit, x: number, z0: number, z1: number, sg: number, zw: number, near: number): void {
+function cubicles(x: number, z0: number, z1: number, zw: number, near: number): void {
   const n = Math.floor((z1 - z0) / 1.25), p = (z1 - z0) / n;
-  g.box('wood', x + sg * 0.3, 0.74, (z0 + z1) / 2, 0.54, 0.035, z1 - z0, 0, OAK);
-  for (let i = 0; i <= n; i++) g.box('wood', x + sg * 0.32, 0.64, z0 + p * i, 0.64, 1.22, 0.035, 0, OAK_LT);
   for (let i = 0; i < n; i++) {
     const z = z0 + p * (i + 0.5);
+    pieceAt(`cubicle~${p.toFixed(2)}${i === n - 1 ? '~1' : ''}`, x, 0.03, z, -Math.PI / 2);
     if (Math.abs(z - zw) > near * 1.25 + 1) continue;
-    itemAt('pc', x + sg * 0.24, 0.76, z, sg > 0 ? Math.PI / 2 : -Math.PI / 2, 0.12);
-    taskChair(g, x + sg * (0.84 + 0.1 * Math.sin(i * 2.3 + x)), z + 0.05 * Math.sin(i * 5 + x), -sg, 0.35 * Math.sin(i * 7.1 + x * 3));
+    itemAt('pc', x + 0.24, 0.787, z, Math.PI / 2, 0.12);
+    pieceAt('chair_task', x + 0.84 + 0.1 * Math.sin(i * 2.3 + x), 0.03, z + 0.05 * Math.sin(i * 5 + x), -Math.PI / 2 + 0.35 * Math.sin(i * 7.1 + x * 3));
   }
 }
 /** A shut room seen through its window: cream floor, painted walls, rows of cubicles running away from the window wall (at z = zw), everybody facing west. */
@@ -194,8 +193,7 @@ function lookInto(kit: WorldKit, g: GroupKit, r: R4, zw: number, tone: THREE.Col
   const rows = Math.floor((x1 - x0 - 2.0) / 1.48);
   for (let i = 0; i < rows; i++) {
     const x = x0 + 1.5 + i * 1.48, a = zw + s * 1.0, b = zb - s * 1.2;
-    cubicles(g, x, Math.min(a, b), Math.max(a, b), 1, zw, near);
-    g.box('wood', x, 0.66, (a + b) / 2, 0.04, 1.26, Math.abs(b - a), 0, OAK_LT);
+    cubicles(x, Math.min(a, b), Math.max(a, b), zw, near);
   }
   for (const f of [0.22, 0.5, 0.78]) { const x = x0 + (x1 - x0) * f; const l = (Math.abs(zb - zw) - 2.6) / 3; for (let k = 0; k < 3; k++) led(g, x, ceil, zw + s * (1.4 + l * (k + 0.5)), l - 0.02, false); }
 }
@@ -261,7 +259,7 @@ function foyer(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const N = A.n01 as R4, pale = col('#eceacb');
   lookInto(kit, g, N, N[1], pale, 3, 3.35);
   for (const x of [1.9, 7.1]) for (const z of [-77.6, -73]) kit.box('white', x, 1.68, z, 0.6, 3.36, 0.6, 0, WHITE);
-  g.box('white', N[0] + 0.18, 1.9, -76, 0.04, 1.2, 2.6, 0, C.chalk); g.box('wood', N[0] + 0.95, 0.95, -76, 0.6, 0.5, 1.8, 0, OAK);
+  pieceAt('boards_class~3.2~1.5', N[0] + 0.156, 1.85, -76, Math.PI / 2, undefined, false); pieceAt('desk_teacher~1.5~0.65', N[0] + 0.9, 0.03, -76, Math.PI / 2);
 }
 
 /** Steel lift doors in a stone frame on the wall at p looking along n, with a call panel. */
@@ -271,9 +269,7 @@ function lift(g: GroupKit, p: V2, n: N2, y: number): void {
     g.box(key, p[0] + tx * along + n[0] * (T + k), y + h, p[1] + tz * along + n[1] * (T + k), tx ? sa : sk, sy, tx ? sk : sa, 0, c);
   for (const d of [-0.68, 0.68]) box('polished', d, 1.15, 0.03, 0.18, 2.3, 0.06, col('#55585c'));
   box('polished', 0, 2.38, 0.03, 1.54, 0.18, 0.06, col('#55585c'));
-  for (const d of [-0.295, 0.295]) box('metal', d, 1.145, 0.012, 0.58, 2.29, 0.024, STEEL);
-  box('dark', 0, 1.145, 0.014, 0.012, 2.29, 0.026, col('#1a1c1e'));
-  box('dark', 0.98, 1.2, 0.012, 0.12, 0.26, 0.02, col('#26292c'));
+  pieceAt('lift_front~1.01~2.2~1~0', p[0] + n[0] * (T + 0.001), y, p[1] + n[1] * (T + 0.001), Math.atan2(n[0], n[1]), undefined, false);
 }
 
 // ------------------------------------------------------------------------------------------------ north corridor, bag room
@@ -308,7 +304,7 @@ function northCorridor(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   panelCeiling(kit, g, R, yR, false);
   c.addPolygon(rect(...R), TOP - yR, 'concrete', 'slab', yR);
   for (const [a, b, l] of [[[R[0], R[1]], [R[2], R[1]], 1], [[R[0], R[1]], [R[0], R[3]], 0], [[R[2], R[1]], [R[2], R[3]], 1]] as [V2, V2, number][]) acWall(kit, g, a, b, yR + 0.02, [], !!l, !l, RED);
-  for (const r of RACK.rows) racks(kit, g, r);
+  for (const r of RACK.rows) racks(kit, r);
   for (const x of [-22.6, -17.4]) for (const z of [-95.6, -91.6, -87.6]) led(g, x, yR, z, 2.4, true);
 
   // west corridor: three doors, daylight behind a frosted window at the end of the north corridor
@@ -326,10 +322,9 @@ export const RACK = {
   depth: 0.46, shelves: [0.14, 0.78, 1.42], bay: 2.0,
   rows: [[A.bags[0] + 0.55, A.bags[2] - 0.55, A.bags[1] + T + 0.02], [-22.0, -18.0, -93.4]] as [number, number, number][],
 };
-function racks(kit: WorldKit, g: GroupKit, [x0, x1, zb]: [number, number, number]): void {
-  const n = Math.round((x1 - x0) / RACK.bay), p = (x1 - x0) / n, grey = col('#7f868b');
-  for (let i = 0; i <= n; i++) for (const d of [0.03, RACK.depth - 0.03]) g.box('metal', x0 + p * i, 0.98, zb + d, 0.04, 1.96, 0.04, 0, grey);
-  for (const y of [...RACK.shelves, 1.94]) g.box('metal', (x0 + x1) / 2, y - 0.015, zb + RACK.depth / 2, x1 - x0, 0.03, RACK.depth, 0, col('#9aa1a5'));
+function racks(kit: WorldKit, [x0, x1, zb]: [number, number, number]): void {
+  const n = Math.round((x1 - x0) / RACK.bay), p = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) pieceAt(`rack_bags~${p.toFixed(2)}~${RACK.depth}`, x0 + p * (i + 0.5), 0.05, zb, 0);
   kit.collision.addPolygon(rect(x0 - 0.03, zb - 0.05, x1 + 0.03, zb + RACK.depth), 1.95, 'metal', 'wall');
 }
 
@@ -355,17 +350,14 @@ function hall(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const cx = (D[0] + D[2]) / 2, zf = z1 - T, [fx, fw] = A.front;
   for (const [a, b] of [[x0 + 0.11, fx - fw / 2 - 0.1], [fx + fw / 2 + 0.1, x1 - 0.11]]) g.box('white', (a + b) / 2, (1.125 + HALL) / 2, zf - 0.01, b - a, HALL - 1.125, 0.02, 0, RED);
   g.box('white', fx, (2.5 + HALL) / 2, zf - 0.01, fw + 0.2, HALL - 2.5, 0.02, 0, RED);
-  g.box('wood', cx, 1.95, zf - 0.04, 5.5, 1.5, 0.05, 0, OAK);
-  g.box('white', cx, 1.95, zf - 0.07, 5.36, 1.36, 0.03, 0, C.white);
-  g.box('metal', cx, 1.24, zf - 0.11, 5.0, 0.03, 0.09, 0, C.steelLight);
-  kit.signQuad(signs.acBoard, cx, 1.95, zf - 0.09, 5.2, 1.3, 0, -1, false);
+  pieceAt('boards_class~5.5~1.7~1', cx, 1.95, zf - 0.02, Math.PI, undefined, false);
+  kit.signQuad(signs.acBoard, cx, 1.94, zf - 0.056, 5.2, 1.3, 0, -1, false);
   g.box('wood', cx, D[4] / 2 + 0.01, (D[1] + D[3]) / 2, D[2] - D[0], D[4] + 0.02, D[3] - D[1], 0, col('#a98158'));
   g.box('metal', cx, D[4] + 0.005, D[1] + 0.02, D[2] - D[0], 0.04, 0.05, 0, C.steelLight);
   c.addPolygon(rect(D[0], D[1], D[2], D[3]), D[4], 'wood', 'dais');
   // split units and pinboards on the side walls, fans and flat panels overhead
   for (const z of [-79.2, -74.4, -64.6, -59.8]) for (const [x, s] of [[x1 - T, -1], [x0 + T, 1]]) {
-    g.box('white', x + s * 0.12, 3.0, z, 0.24, 0.32, 1.05, 0, C.white);
-    g.box('dark', x + s * 0.245, 2.89, z, 0.01, 0.05, 0.95, 0, col('#5b6063'));
+    pieceAt('ac_indoor~1.05', x, 3.0, z, (s * Math.PI) / 2, undefined, false);
   }
   noticeBoard(g, x1 - T - 0.03, 1.85, -76.8, 3.0, 1.2, -1, 0, 31);
   noticeBoard(g, x0 + T + 0.03, 1.85, -62.2, 2.6, 1.2, 1, 0, 37);
@@ -401,7 +393,7 @@ function southSide(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   blind(g, [-28.2, z1], [0, -1], 3.0); roomDoor(kit, g, [-31.6, z1], [0, -1], warm, { num: 14, dir: -1, signs });
   roomDoor(kit, g, [-21.6, z1], [0, -1], warm, { num: 16, dir: -1, signs });
   blind(g, [-7.6, z1], [0, -1], 3.0); roomDoor(kit, g, [-11.2, z1], [0, -1], warm, { num: 18, dir: -1, signs });
-  cooler(kit, 2.1, B[3] + 0.31, 0.03, 0);
+  cooler(kit, B[0] + T + 0.3, B[3] - T - 0.21, 0.047, Math.PI); // (in the corner beside the lifts)
   // in front of the lifts
   acWall(kit, g, [B[0], z1], [B[0], B[3]], top, [], false, true);
   acWall(kit, g, [B[0], B[3]], [A.corrE[2], B[3]], top, [{ at: 11.1, w: 2.0, h: 2.4 }], false, true);

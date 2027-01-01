@@ -40,7 +40,7 @@ const LOOK: Record<Kind, Look> = {
   stone: { rough: 0.2, metal: 0, bump: 0.008, mottle: 0.1, wear: '#8a8782', worn: 0.15, through: 0.9, dust: 0.5 },
   glass: { rough: 0.06, metal: 0.1, bump: 0.004, mottle: 0.02, wear: '#55585c', worn: 0, dust: 0.16 },
   mirror: { rough: 0.05, metal: 0.55, bump: 0.002, mottle: 0.015, wear: '#4a4d50', worn: 0.1, dust: 0.1 },
-  veneer: { rough: 0.4, metal: 0, bump: 0.03, mottle: 0.1, wood: 1, wear: '#8a5f42', worn: 0.24, through: 0.5, dust: 0.45 },
+  veneer: { rough: 0.4, metal: 0, bump: 0.03, mottle: 0.055, wood: 1, wear: '#8a5f42', worn: 0.24, through: 0.5, dust: 0.45 },
   brass: { rough: 0.33, metal: 0.72, bump: 0.05, mottle: 0.2, wear: '#a58c56', worn: 0.35, wornMetal: 0.8, dust: 0.5 },
   concrete: { rough: 0.93, metal: 0, bump: 0.08, mottle: 0.075, wear: '#b9b3a6', worn: 0.5, through: 0.6, dust: 0.8 },
   net: { rough: 0.52, metal: 0, bump: 0.04, mottle: 0.07, wear: '#b9b4aa', worn: 0.22, through: 0.85, dust: 0.5 },

@@ -400,7 +400,7 @@ export const SCENES: Record<string, SceneDef> = {
     shots: [{ d: 4, a: { p: lo(66, 1.1, -81.3), l: lo(67.4, 0.9, -79.6), f: 34 }, black: true }],
     lines: [],
     cues: {
-      phones: { d: 4.2, a: { p: lo(66.75, 1.24, -81.8), l: lo(67.2, 0.96, -79.9), f: 36 }, b: { p: lo(66.6, 1.16, -81.55), l: lo(67.2, 0.97, -79.9), f: 33 }, fade: [0.6, 0], key: 5, focus: 1.5,
+      phones: { d: 4.2, a: { p: lo(66.5, 1.42, -82.6), l: lo(67.2, 1.06, -79.9), f: 35 }, b: { p: lo(66.45, 1.36, -82.3), l: lo(67.2, 1.1, -79.9), f: 33 }, fade: [0.6, 0], key: 5, focus: 1.5,
         cast: [L_TABLE({ mood: [[0, 'tired', 0.4], [1.6, 'smile', 0.7]], eyes: [[0, [67.2, LY + 0.8, -80.3], 0.9]] }), L_HEAD({ acts: [[0, 'sitTableM', 2], [1.5, 'sitTableF2', 1, 0.9]], mood: [[0, 'tired'], [1.9, 'surprised', 0.5]], eyes: [[1.4, [67.2, LY + 0.8, -80.3], 0.9]] }),
           { id: 'rahul', body: 'rahul', at: lo(67.5, 0, -78.75), yaw: Math.PI, float: true, acts: [[0, 'waitM']], mood: [[0, 'smile', 0.5]], eyes: [[0, [67.2, LY + 0.8, -80.3], 0.8]] }] },
       amma: { d: 8, a: { p: lo(62.4, 1.5, -77.75), l: lo(60.5, 1.42, -78.1), f: 31 }, b: { p: lo(62.2, 1.49, -77.8), l: lo(60.5, 1.42, -78.1), f: 26 }, on: ['amma', -0.12, 0.2], sharp: [[0, 'amma']], key: 5, shake: 0.12,
