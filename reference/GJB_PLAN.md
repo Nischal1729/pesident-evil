@@ -180,13 +180,20 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 
 ## PESU Opera House (south block, behind the Quad)
 
-Code: `src/world/gjb/opera.ts` (hall), `operaFoyer.ts` (foyer, stairs, rooms beside the stage, porch, passage), `operaSeats.ts`, `operaArt.ts`,
-`operaKit.ts`; sizes in `GJB_OPERA` (layout.ts); things lying about in `dressing/opera.ts`. Frame: s to the audience's right (west), t from
-the stage edge to the back rows (north), heights above the front stalls. World x = 42.5 − s, y = 6 + h, z = 22.3 − t.
+Code: `src/world/gjb/opera.ts` (hall), `operaFoyer.ts` (corridors, stairs, rooms beside the stage, porch, passage), `operaThings.ts` (lectern, chairs, sofas), `operaSeats.ts`,
+`operaArt.ts`, `operaPhotos.ts`, `operaKit.ts`; sizes in `GJB_OPERA` (layout.ts); things lying about in `dressing/opera.ts`. Frame: s to the audience's right (east), t from
+the stage edge to the back rows (south), heights above the front stalls. World x = 42.5 + s, y = 6 + h, z = 8.4 + t.
 
 **Where.** The owner: "right behind the open quadrangle in GJB 2nd floor (towards hostel/F block)". Read as: the Quad's own level (y 6) is the
 floor people call 2nd (ground floor under it = 1st), so the front stalls lie level with the Quad and the hall fills the windowless white box
 south of it. If "2nd" was meant as one storey above the Quad, the hall would not fit: its ceiling is 19.4 m over the front stalls and the box ends at 36.6.
+
+**Which way round.** The owner (2027-01-01): "I believe the stage should be towards quadrangle and seating it away from quadrangle and towards
+F/hostel. am I correct?" No picture shows it, so his word decides; until then the game had it the other way round. Hence: behind the stage a
+corridor along the porch's wall (4.3 m deep, both doors open on it, the stair down to the small halls comes up in it), from there past the
+stage on both sides (steps up to the stage's height, ways to the wings, green room east, stores west), under the balcony stairs to the
+cross aisle, down the ramps and round behind the back rows. The upper balcony's last rows reach into the white box over the recess.
+He also says "there are multiple entrances in reality"; where the others are is not known yet.
 
 **Measured** (seat maker's film of the finished hall, 0:26–3:02; six frames solved together with the camera, 2026 convocation stream as a check):
 half width 15.9; stage 1.0 high, front 21.8 wide, opening 27.6 × 9.5, 13.5 deep; silver band round it with PESU / ಪಿಇಎಸ್ ಯು; leaning wall above with
@@ -198,13 +205,13 @@ Blue curtain: film. LED wall on feet, lectern, red carpet: convocation stream.
 **From the 2026 walk (6:48–7:06) and the tour (11:44, 14:20–15:08):** porch at the Quad's south end (slate wall, rough plinth, two ribbons of
 windows, two columns, red-brown underside); passage to the east terrace with granite panels, white slats, six screens, glazed waiting room.
 
-**Guessed** (no picture found): plan and looks of the foyer behind the porch wall, and that its doors are where they are; both stair cores (only
+**Guessed** (no picture found): plan and looks of all corridors and foyers round the hall, and that the doors are where they are; the photographs in them; both stair cores (only
 that there are doors at each storey of the side walls is seen); the stair to the control room; wings, green room, stores; the exact shell of the
 passage; number of seats per row from the pitch of 0.56 m; what the speakers' event was (the slide is ours).
 
 **In the game.** Ways in: porch (west door), passage (east doors), both ends of the cross aisle, both stairs, both sides of the stage; every storey
 has a loop. Residents `opera` 9, `opera_up` 4; search spots `s_opera_*` 4; the riot unit's crate in the stores (campaign once, endless every fourth
-wave); note n26. Without windows the haze of outdoors is off inside (`frame.sealed`). The hall is drawn only from inside the ring of foyers, the
+wave); note n26. Without windows the haze of outdoors is off inside (`frame.sealed`). The hall is drawn only from inside the ring of corridors (and from the porch while a door is in view), the
 foyer and the passage only when one of their openings is in the picture.
 Against `overnight` outside views gain 0–18 draw calls; the two views straight into the lit openings +26 and +33.
 
@@ -212,7 +219,7 @@ Against `overnight` outside views gain 0–18 draw calls; the two views straight
 
 Code: `src/world/gjb/audi.ts` (hall 1A; lobby, service corridor, stair); seats, kit and atlas shared with the Opera House (`operaSeats.ts` with a
 palette, `OperaKit` with its own origin, plates in `operaArt.ts`); sizes in `GJB_AUDI` (layout.ts); things lying about in `dressing/audi.ts`.
-Same frame as the Opera House: world x = 33.2 − s, z = 21.6 − t, heights above the road.
+Frame as in the Opera House but turned round (stage south): world x = 33.2 − s, z = 21.6 − t, heights above the road.
 
 **Where.** The owner: "the one with red/orange seats are smaller auditoriums in GJB ground floor". Ground floor = the road's level (y 0) = the level of the
 galleries round the sports hall. The block under the Opera House was solid there; hall 1A now lies in it. Names: titles of the 2026 convocation
