@@ -227,7 +227,7 @@ const L_PHONE = (o: Partial<CastDef> = {}): CastDef => ({ id: 'amma', body: 'f',
 const L_SLEEP: CastDef = { body: 'm', at: lo(63.15, 0.16, -79.55), yaw: Math.PI, shirt: '#d9b04a', float: true, clip: 'collapse', t0: -9 };
 const L_TWO: CastDef[] = [{ body: 'f', at: lo(76.9, 0, -81.9), yaw: -1.6, shirt: '#5a4b7c', float: true, acts: [[0, 'crouchTalkF', 1]] }, { body: 'f', at: lo(77.9, 0, -81.8), yaw: 1.7 - Math.PI, shirt: '#c98a9b', float: true, acts: [[0, 'crouchF', 2]] }];
 /** round the table, at the radio */
-const RADIO: PropDef[] = [{ kit: 'made', item: 'radio', at: lo(67.76, 0.765, -79.66), yaw: -0.75 }];
+const RADIO: PropDef[] = [{ kit: 'made', item: 'radio', at: lo(67.76, 0.761, -79.66), yaw: -0.75 }];
 const ear: [number, V3, number?] = [0, lo(67.7, 0.85, -79.5), 0.6];
 const NIGHT: CastDef[] = [
   { id: 'ananya', body: 'ananya', at: lo(67.4, 0, -79.13), yaw: Math.PI, float: true, says: true, acts: [[0, 'sitTableF']], mood: [[0, 'worried', 0.8]], eyes: [ear] },
@@ -427,8 +427,8 @@ export const SCENES: Record<string, SceneDef> = {
       show: { d: 11, set: 'booth', a: { p: bo(0.3, 1.16, 1.12), l: bo(0.0, 1.03, 0.08), f: 34 }, b: { p: bo(0.24, 1.13, 0.98), l: bo(0.0, 1.05, 0.08), f: 25 }, tod: 1, power: 1, sharp: [[0, 'meera']], key: 2.4, lights: BOOTH_LIGHTS,
         cast: [{ ...MEERA, says: true, gaze: [[0, 0.8, 0.1], [2.5, 0.95, 0.18], [6.2, 0.7, 0], [8, 0.95, 0.12]], mood: [[0, 'sad', 0.5], [3.4, 'smile', 0.3, 1.4], [5.6, 'sad', 0.9, 1.4]], eyes: [[0, bo(0.28, 1.15, 1.1), 0], [6, bo(0.1, 0.85, 0.7), 0], [7.8, bo(0.26, 1.15, 1.1), 0]] }] },
       faces: { d: 4.5, a: { p: lo(66.25, 1.52, -80.5), l: lo(66.75, 1.4, -78.3), f: 27 }, b: { p: lo(66.9, 1.52, -80.6), l: lo(68.45, 1.42, -78.35), f: 27 }, key: 4, sharp: [[0, 'rahul'], [1.5, 'manjunath']], shake: 0.1, props: RADIO, cast: NIGHT },
-      vial: { d: 7.5, a: { p: lo(66.96, 0.9, -79.2), l: lo(67.49, 0.8, -79.575), f: 21 }, b: { p: lo(67.0, 0.875, -79.22), l: lo(67.488, 0.796, -79.57), f: 17 }, key: 2, focus: 0.62, props: [...RADIO, { kit: 'made', item: 'vial', at: lo(67.475, 0.765, -79.565), yaw: -0.95 }], cast: NIGHT },
-      think: { d: 9, a: { p: lo(68.9, 1.5, -81.3), l: lo(67.3, 1.3, -78.6), f: 42 }, b: { p: lo(69.6, 1.75, -82.2), l: lo(67.3, 1.2, -78.6), f: 42 }, key: 5, sharp: [[0, 'ananya']], props: [...RADIO, { kit: 'made', item: 'vial', at: lo(67.475, 0.765, -79.565), yaw: -0.95 }], cast: NIGHT },
+      vial: { d: 7.5, a: { p: lo(66.96, 0.9, -79.2), l: lo(67.49, 0.8, -79.575), f: 21 }, b: { p: lo(67.0, 0.875, -79.22), l: lo(67.488, 0.796, -79.57), f: 17 }, key: 2, focus: 0.62, props: [...RADIO, { kit: 'made', item: 'vial', at: lo(67.475, 0.7605, -79.565), yaw: -0.95 }], cast: NIGHT },
+      think: { d: 9, a: { p: lo(68.9, 1.5, -81.3), l: lo(67.3, 1.3, -78.6), f: 42 }, b: { p: lo(69.6, 1.75, -82.2), l: lo(67.3, 1.2, -78.6), f: 42 }, key: 5, sharp: [[0, 'ananya']], props: [...RADIO, { kit: 'made', item: 'vial', at: lo(67.475, 0.7605, -79.565), yaw: -0.95 }], cast: NIGHT },
     },
   },
   // nineteen days later: the same gate in the same light, and as little as possible (theMorningAfter in chapters.ts calls the cues)
