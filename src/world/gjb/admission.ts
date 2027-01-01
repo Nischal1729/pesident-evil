@@ -1,3 +1,4 @@
+import { buildCoffee } from './coffee';
 import * as THREE from 'three';
 import { hash2 } from '../geom';
 import { col, type WorldKit } from '../kit';
@@ -44,6 +45,7 @@ export function buildAdmission(kit: WorldKit, g: GroupKit, signs: SignUVs): void
   hall(kit, g);
   counters(kit, g, signs);
   fittings(kit, g);
+  buildCoffee(kit, g, signs);
 }
 
 // ------------------------------------------------------------------------------------------------ vestibule
@@ -205,7 +207,7 @@ function hall(kit: WorldKit, g: GroupKit): void {
   const c = kit.collision, CZ = G.core[3];
   // floor: pale speckled granite, dark dashes set across it
   const open = [[VX0 - 0.01, -120, VX1 + 0.01, VS + 0.3], [SX0 - 0.02, VS, SX1 + 0.02, G.voidZ], [HX1, HN, 60, CZ], [0, -120, VX0, HW], [0, -120, BX, BZ]];
-  const F = g.fb('polished');
+  const F = g.fb('terrazzo');
   for (const r of carve([HX0, HN, 59, HS + 0.1], open)) F.flatPoly(rect(...r), FLOOR, col('#a9abaa'), 2);
   for (const [x0, x1, [z0, z1]] of [[VX0 - 0.2, VX0 + 0.01, G.west], [VX1 - 0.01, VX1 + 0.2, G.east]] as [number, number, V2][]) F.flatPoly(rect(x0, z0, x1, z1), FLOOR + 0.002, col('#a5a29b'), 2);
   for (const [x0, x1] of [[SX0, RX0], [RX1, SX1]]) F.flatPoly(rect(x0, VS - 0.01, x1, FZ0 + 0.01), FLOOR + 0.002, col('#a5a29b'), 2);

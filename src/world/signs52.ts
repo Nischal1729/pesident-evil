@@ -4,7 +4,7 @@ type UV = [number, number, number, number];
 const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif', HAND = '"Marker Felt", "Comic Sans MS", "Segoe Print", cursive';
 
 /** Signs of the hackathon room over GJB's admission hall (gjb/pesu52.ts) and of the meeting rooms beside it. All of it is ours. */
-export interface Signs52 { /** the room's name, letters for a white wall / plate over its door */ name: UV; plate: UV; /** screens with code */ code: UV[]; clock: UV; teams: UV; /** sketches on white boards */ boards: UV[]; meet: UV[]; coffee: UV; menu: UV }
+export interface Signs52 { /** the room's name, letters for a white wall / plate over its door */ name: UV; plate: UV; /** screens with code */ code: UV[]; clock: UV; teams: UV; /** sketches on white boards */ boards: UV[]; meet: UV[]; coffee: UV; menu: UV; snacks: UV }
 
 export function drawSigns52(A: SignAtlas): Signs52 {
   const text = (g: CanvasRenderingContext2D, t: string, x: number, y: number, size: number, c: string, weight = '700', face = SANS) => { g.font = `${weight} ${size}px ${face}`; g.fillStyle = c; g.fillText(t, x, y); };
@@ -51,11 +51,20 @@ export function drawSigns52(A: SignAtlas): Signs52 {
     [['Filter coffee', '20'], ['Cappuccino', '60'], ['Cold coffee', '70'], ['Masala tea', '15']].forEach(([t, p], i) => { text(g, t, 14, 26 + i * 32, 18, P, '600'); text(g, p, 142, 26 + i * 32, 18, O, '700'); });
     [['Butter bun', '25'], ['Veg puff', '30'], ['Brownie', '55'], ['Third cup', 'free']].forEach(([t, p], i) => { text(g, t, 196, 26 + i * 32, 18, P, '600'); text(g, p, 312, 26 + i * 32, 18, O, '700'); });
   });
+  const snacks = A.add(390, 120, (g, w, h) => {
+    g.fillStyle = '#17181a'; g.fillRect(0, 0, w, h); mid(g);
+    ['BROWNIE', 'VEG PUFF', 'BUTTER BUN'].forEach((t, i) => {
+      const x = i * 130, c = x + 65; g.fillStyle = '#26282b'; g.fillRect(x + 4, 4, 122, h - 8); text(g, t, c, 22, 17, '#f0ebe0', '800'); g.fillStyle = '#e9e5da'; g.beginPath(); g.ellipse(c, 84, 50, 17, 0, 0, 7); g.fill(); g.fillStyle = '#cfcabd'; g.beginPath(); g.ellipse(c, 82, 36, 11, 0, 0, 7); g.fill();
+      if (i === 0) { g.fillStyle = '#3c2114'; g.beginPath(); g.moveTo(c - 26, 78); g.lineTo(c + 4, 88); g.lineTo(c + 4, 64); g.lineTo(c - 26, 55); g.fill(); g.fillStyle = '#54301d'; g.beginPath(); g.moveTo(c + 4, 88); g.lineTo(c + 28, 76); g.lineTo(c + 28, 54); g.lineTo(c + 4, 64); g.fill(); g.fillStyle = '#6b4128'; g.beginPath(); g.moveTo(c - 26, 55); g.lineTo(c + 4, 64); g.lineTo(c + 28, 54); g.lineTo(c - 2, 47); g.fill(); }
+      else if (i === 1) { g.fillStyle = '#c98b3f'; g.beginPath(); g.moveTo(c - 32, 84); g.lineTo(c + 30, 84); g.lineTo(c + 2, 46); g.fill(); g.strokeStyle = '#8f5a22'; g.lineWidth = 2; for (const k of [0.3, 0.55, 0.8]) { g.beginPath(); g.moveTo(c + 2 - 34 * k, 46 + 38 * k); g.lineTo(c + 2 + 28 * k, 46 + 38 * k); g.stroke(); } }
+      else { g.fillStyle = '#b9702d'; g.beginPath(); g.ellipse(c, 74, 30, 23, 0, Math.PI, 0); g.fill(); g.fillStyle = '#f3dc8c'; g.fillRect(c - 30, 73, 60, 5); g.fillStyle = '#a5622a'; g.beginPath(); g.ellipse(c, 78, 30, 9, 0, 0, Math.PI); g.fill(); g.fillStyle = 'rgba(255,240,210,.5)'; g.beginPath(); g.ellipse(c - 9, 61, 10, 5, -0.4, 0, 7); g.fill(); }
+    });
+  });
   const code = [0, 1].map((v) => A.add(256, 144, (g, w, h) => {
     g.fillStyle = '#14171c'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e232b'; g.fillRect(0, 0, w, 13); g.fillRect(0, 13, 42, h); let s = 7 + v * 31; const r = () => (s = (s * 73 + 41) % 997) / 997, C = ['#7fb2e5', '#c8d0d8', '#d99a66', '#8cc084', '#b48ad0'];
     for (let k = 0; k < 8; k++) { g.fillStyle = '#56606c'; g.fillRect(6, 21 + k * 9, 14 + r() * 18, 3); }
     for (let k = 0, d = 0; k < 14; k++) { d = Math.max(0, Math.min(3, d + Math.round(r() * 2.4 - 1.2))); let x = 52 + d * 12; for (let q = 0; q < 1 + r() * 4; q++) { const l = 10 + r() * 34; if (x + l > w - 6) break; g.fillStyle = C[Math.floor(r() * 5)]; g.fillRect(x, 19 + k * 8, l, 3.4); x += l + 5; } }
     g.fillStyle = v ? '#4a1d1c' : '#1d3a2a'; g.fillRect(42, h - 15, w, 15); left(g); text(g, v ? '1 test failed: is_human()' : 'build passed', 49, h - 7, 9, v ? '#ff9a86' : '#9be0b0', '600');
   }));
-  return { name, plate, code, clock, teams, boards, meet, coffee, menu };
+  return { name, plate, code, clock, teams, boards, meet, coffee, menu, snacks };
 }
