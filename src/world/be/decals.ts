@@ -76,10 +76,10 @@ export function decalTexture(plates: string[]): { tex: THREE.CanvasTexture; uv: 
     seed = 31 + v * 977;
     g.fillStyle = v === 3 ? '#d4572a' : '#6b1a2b'; g.fillRect(x0, y0, 512, 256);
     for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${0.05 + r() * 0.08})`; g.fillRect(x0 + r() * 510, y0 + r() * 254, 2, 1); }
-    const cols = [7, 5, 6, 4][v], rows = [3, 2, 3, 2][v], cw = 492 / cols, ch = 236 / rows;
+    const cols = [7, 5, 6, 6][v], rows = [3, 2, 3, 3][v], cw = 492 / cols, ch = 236 / rows;
     for (let c = 0; c < cols; c++) for (let q = 0; q < rows; q++) {
-      if (r() < [0.12, 0.08, 0.2, 0.25][v]) continue;
-      const w = cw * (0.78 + r() * 0.1), h = ch * (0.78 + r() * 0.1), x = x0 + 10 + c * cw + (cw - w) / 2, y = y0 + 10 + q * ch + (ch - h) / 2;
+      if (r() < [0.04, 0.03, 0.06, 0.04][v]) continue;
+      const w = cw * (0.78 + r() * (v === 3 ? 0.24 : 0.1)), h = ch * (0.78 + r() * (v === 3 ? 0.24 : 0.1)), x = x0 + 10 + c * cw + (cw - w) / 2, y = y0 + 10 + q * ch + (ch - h) / 2;
       g.save(); g.translate(x + w / 2, y + h / 2); g.rotate((r() - 0.5) * 0.05); g.translate(-w / 2, -h / 2);
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(2, 3, w, h);
       if (v === 0) { // poster studies in black, white and red
@@ -97,7 +97,7 @@ export function decalTexture(plates: string[]): { tex: THREE.CanvasTexture; uv: 
         const p2 = [['#d9a13b', '#7c3f22'], ['#3f6f8f', '#c9d8e0'], ['#c44536', '#f0d9b5'], ['#4d7c57', '#e6e2c8'], ['#5b4a7a', '#d9b8d4']][Math.floor(r() * 5)];
         g.fillStyle = '#f6f5f1'; g.fillRect(0, 0, w, h); g.fillStyle = p2[0]; g.fillRect(3, 3, w - 6, h * 0.62); g.fillStyle = p2[1]; g.beginPath(); g.arc(w * (0.3 + r() * 0.4), h * 0.4, h * 0.17, 0, 7); g.fill(); g.fillRect(3, h * 0.5, w - 6, h * 0.14); g.fillStyle = '#8b8b88'; for (let k = 0; k < 3; k++) g.fillRect(5, h * (0.72 + k * 0.09), w * (0.45 + r() * 0.4), 1.5);
       } else { // notices by the entrance
-        g.fillStyle = ['#f7f5ee', '#f3e2a6', '#dfeaf2'][Math.floor(r() * 3)]; g.fillRect(0, 0, w, h); g.fillStyle = '#8a1d28'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 13px ${SANS}`; g.fillText(['TIMETABLE', 'HACKATHON', 'LOST & FOUND', 'ISA SEATING', 'BLOOD CAMP', 'BUS ROUTES', 'WORKSHOP', 'NOTICE'][(c * 2 + q) % 8], w / 2, h * 0.14);
+        g.fillStyle = ['#f7f5ee', '#f7f5ee', '#f2df3a', '#f3e2a6', '#dfeaf2'][Math.floor(r() * 5)]; g.fillRect(0, 0, w, h); g.fillStyle = '#8a1d28'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 10px ${SANS}`; g.fillText(['TIMETABLE', 'HACKATHON', 'LOST & FOUND', 'ISA SEATING', 'BLOOD CAMP', 'BUS ROUTES', 'WORKSHOP', 'NOTICE'][(c * 2 + q) % 8], w / 2, h * 0.14);
         g.fillStyle = '#6a6a6a'; for (let k = 0; k < 8; k++) g.fillRect(w * 0.1, h * (0.28 + k * 0.08), w * (0.45 + r() * 0.35), 2);
       }
       g.restore();
@@ -137,62 +137,112 @@ export function decalTexture(plates: string[]): { tex: THREE.CanvasTexture; uv: 
       reg(t, x, y, PW, PH);
     });
     // red directory boards beside the lifts and the orange wall, one per floor
+    const KNF = ['ನೆಲ ಮಹಡಿ', 'ಮೊದಲ ಮಹಡಿ', 'ಎರಡನೇ ಮಹಡಿ'];
     [['GROUND FLOOR', 'G01  Staff room', 'G04  Class room', 'G05  CSE office', 'G06  Class room', 'G08  Exam hall', 'G09  Seminar hall', 'G10  Class rooms', 'G11  Lab', 'G13  Class room', 'Toilets', 'Lift to 13'],
       ['FIRST FLOOR', '103  Staff room', '104  Class room', '105  Faculty', '108  Computer lab', '109  Electronics lab', '110  Class rooms', '111  Class room', '112  Class room', '114  Class room', 'Toilets', 'Stairs only'],
       ['SECOND FLOOR', '203  Staff room', '204  Class room', '205  Faculty', '208  Bio lab', '209  Seminar hall', '210  Class rooms', '211  Lab', '212  Class room', '214  Class room', 'Toilets', 'Stairs only']].forEach((l, i) => {
-      const x = 1024 + i * 260, y = 1060, w = 250, h = 400;
-      g.fillStyle = '#b3202c'; g.fillRect(x, y, w, h); g.strokeStyle = '#e7cfcc'; g.lineWidth = 3; g.strokeRect(x + 4, y + 4, w - 8, h - 8);
-      g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
-      l.forEach((t, k) => { g.font = `${k ? 500 : 800} ${k ? 20 : 25}px ${SANS}`; g.fillText(t, x + 18, y + 34 + k * 31); if (k) { g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x + 14, y + 17 + k * 31, w - 28, 1); g.fillStyle = '#ffffff'; } });
+      if (!i) {
+        const x = 1024, y = 1060, w = 250, h = 400;
+        g.fillStyle = '#b3202c'; g.fillRect(x, y, w, h); g.strokeStyle = '#e7cfcc'; g.lineWidth = 3; g.strokeRect(x + 4, y + 4, w - 8, h - 8);
+        g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+        l.forEach((t, k) => { g.font = `${k ? 500 : 800} ${k ? 20 : 25}px ${SANS}`; g.fillText(t, x + 18, y + 34 + k * 31); if (k) { g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x + 14, y + 17 + k * 31, w - 28, 1); g.fillStyle = '#ffffff'; } });
+        reg('dirP', x, y, w, h);
+      }
+      const [x, y] = [[1024, 2], [1530, 2], [1280, 1060]][i], w = 500, h = 250;
+      g.fillStyle = '#b81f2b'; g.fillRect(x, y, w, h); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+      fitFont(g, KNF[i], 190, 27, '700', KN); g.fillText(KNF[i], x + 20, y + 40); fitFont(g, l[0], 190, 27, '800', SANS); g.fillText(l[0], x + 20, y + 78);
+      g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(x + 20, y + 102, 120, 3); g.fillStyle = '#ffffff'; g.font = `600 17px ${SANS}`; g.fillText(['You are here:', 'You are here:', 'You are here:'][i], x + 20, y + 130); g.fillText('BE block, east side', x + 20, y + 152);
+      l.slice(1).forEach((t, k) => { const [a, ...b] = t.split('  '), yy = y + 22 + k * 20.6; g.font = `700 16px ${SANS}`; g.fillText(b.length ? a : '', x + 262, yy); g.font = `500 16px ${SANS}`; g.fillText(b.length ? b.join(' ') : a, x + 312, yy); g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x + 262, yy + 10, w - 282, 1); g.fillStyle = '#ffffff'; });
       reg(`dir${i}`, x, y, w, h);
     });
     // the placement cell's roll-up banner: a photograph over yellow (2026 walk 4:08)
-    { const x = 0, y = 0, w = 200, h = 472, k0 = 0.52; g.save(); g.translate(1900, 1799); g.scale(k0, k0); g.fillStyle = '#f2cf1d'; g.fillRect(x, y, w, h); g.fillStyle = '#5a1f2a'; g.fillRect(x, y, w, 190); seed = 77;
+    { const x = 0, y = 0, w = 200, h = 472, k0 = 1; g.save(); g.translate(1400, 1574); g.scale(k0, k0); g.fillStyle = '#f2cf1d'; g.fillRect(x, y, w, h); g.fillStyle = '#5a1f2a'; g.fillRect(x, y, w, 190); seed = 77;
       for (let k = 0; k < 9; k++) { const px = x + 16 + (k % 5) * 40 + r() * 8, py = y + 74 + (k > 4 ? 44 : 0) + r() * 10; g.fillStyle = ['#3c4f78', '#a33b35', '#d8d4c9', '#4f7358', '#28303a'][Math.floor(r() * 5)]; g.beginPath(); g.ellipse(px, py + 42, 21, 30, 0, 0, 7); g.fill(); g.fillStyle = ['#b98560', '#8d5e41', '#a8734e'][k % 3]; g.beginPath(); g.arc(px, py, 12, 0, 7); g.fill(); g.fillStyle = '#1c1613'; g.beginPath(); g.arc(px, py - 4, 12, Math.PI, 0); g.fill(); }
       g.fillStyle = '#ffffff'; g.fillRect(x, y + 190, w, 46); g.fillStyle = '#1d1d1f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 15px ${SANS}`; g.fillText('CAREER GUIDANCE', x + w / 2, y + 206); g.font = `500 12px ${SANS}`; g.fillText('register at this desk', x + w / 2, y + 224);
       g.font = `800 25px ${SANS}`; [['APTITUDE', 'CODING'], ['RESUME', 'HIGHER'], ['GROUP', 'STUDIES'], ['TALK', 'ABROAD']].forEach(([a, c], k) => { fitFont(g, a, 88, 21, '800', SANS); g.fillText(a, x + 51, y + 272 + k * 44); fitFont(g, c, 88, 21, '800', SANS); g.fillText(c, x + 149, y + 272 + k * 44); });
-      g.fillStyle = '#b81f2b'; g.fillRect(x, y + h - 28, w, 28); g.restore(); reg('rollup', 1900, 1799, w * k0, h * k0); }
+      g.fillStyle = '#b81f2b'; g.fillRect(x, y + h - 28, w, 28); g.restore(); reg('rollup', 1400, 1574, w * k0, h * k0); }
+    // televisions in the hall run the annual day's pictures and a garden in a loop (2026 walk 4:28); nobody has switched them off
+    { const w = 252, h = 142, y = 1316; let x = 1280; seed = 41; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      const sky = g.createLinearGradient(0, y, 0, y + h); sky.addColorStop(0, '#f4f7fb'); sky.addColorStop(0.4, '#b9cfe6'); sky.addColorStop(1, '#4a5f86'); g.fillStyle = sky; g.fillRect(x, y, w, h); g.fillStyle = '#e9e2d4'; g.fillRect(x, y + 22, w, 20); g.fillStyle = '#7a2230'; for (let k = 0; k < 9; k++) g.fillRect(x + 8 + k * 28, y + 24, 15, 13);
+      for (let q = 0; q < 9; q++) for (let k = 0; k < 30; k++) { const z = 0.5 + q * 0.16, px = x + ((k * 9.3 + q * 5 + r() * 4) % w), py = y + 46 + q * 11 + r() * 3; g.fillStyle = ['#23304f', '#f1f1ee', '#3b6fb0', '#2f8a6a', '#c9d6e6', '#a8434a'][Math.floor(r() * 6)]; g.beginPath(); g.ellipse(px, py + 6 * z, 4.6 * z, 6 * z, 0, 0, 7); g.fill(); g.fillStyle = ['#2a1d17', '#8a5c42', '#3a2a22'][Math.floor(r() * 3)]; g.beginPath(); g.arc(px, py, 2.6 * z, 0, 7); g.fill(); }
+      g.restore(); reg('tvA', x, y, w, h); x = 1538; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = '#5fae2e'; g.fillRect(x, y, w, h);
+      for (let k = 0; k < 420; k++) { g.fillStyle = ['#2f7d1e', '#8fd23f', '#c8ee63', '#1f5a18', '#57a52c', '#f2f7a4'][Math.floor(r() * 6)]; g.globalAlpha = 0.6; g.beginPath(); g.ellipse(x + r() * w, y + r() * h, 4 + r() * 13, 2 + r() * 6, r() * 3, 0, 7); g.fill(); } g.globalAlpha = 1; g.restore(); reg('tvB', x, y, w, h); }
+    // posters of student clubs
+    ([['ROBOTICS', 'line follower race', '#14213d', '#fca311'], ['DANCE', 'auditions, Sat 4 pm', '#7b1e4b', '#ffd6e8'], ['QUIZ NIGHT', 'teams of three', '#f4f1e8', '#a3232f'], ['PHOTO WALK', 'bring any camera', '#1f4d3a', '#f2e9c9'], ['24 H CODE', 'pizza at 2 am', '#101418', '#6ee7a0'], ['OPEN MIC', 'songs, verse, nerves', '#d9532c', '#fff3dc'], ['CHESS', 'blitz, Block B', '#e9e4d6', '#1c1c1e'], ['DRAMA', 'we need a villain', '#2b1b3d', '#f6c453']] as const).forEach(([t, u, bg, fg], k) => {
+      const x = 4 + k * 96, y = 257, w = 90, h = 126; seed = 900 + k * 37; g.fillStyle = bg; g.fillRect(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = fg; g.globalAlpha = 0.85;
+      if (k % 4 === 0) { for (let q = 0; q < 5; q++) g.fillRect(x + 12 + q * 14, y + 92 - q * 9 - r() * 10, 9, 20 + q * 9); } else if (k % 4 === 1) { for (let q = 0; q < 4; q++) { g.beginPath(); g.arc(x + 45 + (r() - 0.5) * 40, y + 78 + (r() - 0.5) * 24, 8 + r() * 14, 0, 7); g.fill(); } } else if (k % 4 === 2) { g.font = `800 74px ${SANS}`; g.textAlign = 'center'; g.fillText(k === 2 ? '?' : '♞', x + 45, y + 80); } else { g.lineWidth = 5; g.strokeStyle = fg; g.strokeRect(x + 20, y + 62, 50, 34); g.beginPath(); g.arc(x + 45, y + 79, 11, 0, 7); g.stroke(); }
+      g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, t, w - 10, 20, '800', SANS); g.fillText(t, x + w / 2, y + 20); fitFont(g, u, w - 10, 11, '500', SANS); g.fillText(u, x + w / 2, y + 38); g.restore(); reg(`club${k}`, x, y, w, h); });
     // exam notice, lift notice, fire-plan; a red dot-matrix display
     { const x = 1810, y = 1060; g.fillStyle = '#f6f4ec'; g.fillRect(x, y, 180, 254); g.fillStyle = '#8a1d28'; g.font = `800 24px ${SANS}`; g.textAlign = 'center'; g.fillText('ISA-2', x + 90, y + 30); g.fillStyle = '#222'; g.font = `700 17px ${SANS}`; g.fillText('SEATING PLAN', x + 90, y + 58); g.fillText('HALL G08', x + 90, y + 80); g.strokeStyle = '#555'; g.lineWidth = 1; for (let k = 0; k < 10; k++) { g.strokeRect(x + 16, y + 98 + k * 14, 148, 14); } for (const q of [60, 104]) g.strokeRect(x + q, y + 98, 0.5, 140); seed = 3; g.fillStyle = '#444'; for (let k = 0; k < 10; k++) for (const q of [22, 66, 110]) g.fillRect(x + q, y + 103 + k * 14, 18 + r() * 14, 3); reg('seating', x, y, 180, 254); }
     { const x = 1810, y = 1320; g.fillStyle = '#f8f6ef'; g.fillRect(x, y, 180, 130); g.fillStyle = '#1c1c1e'; g.font = `800 22px ${SANS}`; g.textAlign = 'center'; g.fillText('LIFT STOPS AT', x + 90, y + 32); g.fillStyle = '#b3202c'; g.font = `800 30px ${SANS}`; g.fillText('G and 13', x + 90, y + 68); g.fillStyle = '#1c1c1e'; g.fillText('ONLY', x + 90, y + 102); reg('liftnote', x, y, 180, 130); }
     for (const [k, t, c] of [['dotOn', 'G', '#ff3b26'], ['dotOff', '--', '#3c1512']] as const) { const x = 1024 + (k === 'dotOn' ? 0 : 110), y = 1470; g.fillStyle = '#0b0909'; g.fillRect(x, y, 100, 50); g.fillStyle = c; g.font = `800 38px "Courier New", monospace`; g.textAlign = 'center'; g.fillText(t, x + 50, y + 27); g.fillStyle = '#0b0909'; for (let q = 0; q < 100; q += 4) g.fillRect(x + q, y, 1, 50); for (let q = 0; q < 50; q += 4) g.fillRect(x, y + q, 100, 1); reg(k, x, y, 100, 50); }
-    g.fillStyle = '#e9eef0'; g.fillRect(1250, 1470, 70, 100); g.fillStyle = '#c33'; g.fillRect(1254, 1474, 62, 12); g.fillStyle = '#5c6a70'; for (let k = 0; k < 8; k++) g.fillRect(1258, 1492 + k * 9, 30 + (k * 17) % 24, 3); reg('paper', 1250, 1470, 70, 100);
+    g.fillStyle = '#e9eef0'; g.fillRect(1700, 1470, 70, 100); g.fillStyle = '#c33'; g.fillRect(1704, 1474, 62, 12); g.fillStyle = '#5c6a70'; for (let k = 0; k < 8; k++) g.fillRect(1708, 1492 + k * 9, 30 + (k * 17) % 24, 3); reg('paper', 1700, 1470, 70, 100);
   }
-  /** The frieze on the lobby gallery's edge (2021 tour 3:34): white with a black edge; map, walkers in thin line, wheel with the tricolour, the name. */
+  /** The frieze on the lobby gallery's edge (2021 tour 3:34): white with a black edge; map, marchers in one loose line, a wheel nearly as high as the band on a waving tricolour, the name. Two halves on the sheet. */
   function frieze(): void {
-    const Y = 1620, FW = 2048, FH = 176;
-    g.fillStyle = '#f8f7f3'; g.fillRect(0, Y, FW, FH); g.fillStyle = '#151619'; g.fillRect(0, Y, FW, 7); g.fillRect(0, Y + FH - 7, FW, 7);
+    const FW = 2688, FH = 250, HW = FW / 2;
+    for (const k of [0, 1]) {
+      const y = 1540 + k * 254; g.save(); g.beginPath(); g.rect(0, y, HW, FH); g.clip(); g.translate(-k * HW, y); march(FW, FH); g.restore(); reg(`frieze${k}`, 0, y, HW, FH);
+    }
+  }
+  function march(FW: number, FH: number): void {
+    const paper = '#f8f7f3', ink = '#2c2d31';
+    g.fillStyle = paper; g.fillRect(0, 0, FW, FH); g.fillStyle = '#151619'; g.fillRect(0, 0, FW, 10); g.fillRect(0, FH - 10, FW, 10);
     g.lineCap = 'round'; g.lineJoin = 'round';
     // footprints going up from the left
-    g.fillStyle = '#1a1a1c'; for (let k = 0; k < 4; k++) { const x = 40 + k * 34, y = Y + 140 - k * 22 - (k % 2) * 8; g.save(); g.translate(x, y); g.rotate(0.9); g.beginPath(); g.ellipse(0, 4, 6, 10, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(0, -12, 7.5, 7, 0, 0, 7); g.fill(); for (let q = 0; q < 4; q++) { g.beginPath(); g.arc(-7 + q * 4.6, -21 - (q ? 1 : 0), 2, 0, 7); g.fill(); } g.restore(); }
-    // the route of the march: a coast line with names, dots along it
-    { const x = 222; seed = 11; g.strokeStyle = '#55565a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 8, Y + 16); for (let k = 1; k < 16; k++) g.lineTo(x + 8 + k * 2.2 + (r() - 0.5) * 16, Y + 16 + k * 9.2); g.stroke(); for (let k = 0; k < 15; k++) { g.beginPath(); g.arc(x + 42 + Math.sin(k) * 5 + k * 1.5, Y + 20 + k * 9.4, 2, 0, 7); g.fill(); g.fillStyle = '#77787c'; g.fillRect(x + 52 + Math.sin(k) * 5 + k * 1.5, Y + 19 + k * 9.4, 14 + r() * 24, 2); g.fillStyle = '#1a1a1c'; } g.font = `700 12px ${SANS}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('DANDI', x + 74, Y + 160); }
-    // walkers in one thin line each: draped cloth, bare shins, staffs; the first one leads, bent a little forward
+    g.fillStyle = '#1a1a1c'; for (let k = 0; k < 5; k++) { g.save(); g.translate(48 + k * 36, FH - 46 - k * 30 - (k % 2) * 10); g.rotate(0.9); g.beginPath(); g.ellipse(0, 5, 8, 13, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(0, -15, 10, 8, 0, 0, 7); g.fill(); for (let t = 0; t < 5; t++) { g.beginPath(); g.arc(-9 + t * 4.5, -26 - (t === 1 ? 2 : 0), 2.6, 0, 7); g.fill(); } g.restore(); }
+    // the route of the march: a coast line, dots with names along it
+    { seed = 11; g.strokeStyle = '#55565a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(300, 22); for (let k = 1; k < 16; k++) g.lineTo(300 + k * 3 + (r() - 0.5) * 22, 22 + k * 13.4); g.stroke();
+      for (let k = 0; k < 15; k++) { const y = 26 + k * 13.6, x = 346 + k * 2.6; g.beginPath(); g.fillStyle = '#1c1c1e'; g.arc(x, y, 2.8, 0, 7); g.fill(); g.fillStyle = '#8b8c90'; g.fillRect(x + 9, y - 1.4, 24 + r() * 26, 2.8); } }
+    // marchers, each one closed outline with a few loose folds. Lengths in units of a tenth of the body's height; x looks where the figure walks (left)
+    type Q = [number, number];
+    interface Pose { lean: number; arms: [Q, Q][]; legs: [Q, Q][]; dress: 'dhoti' | 'sari' | 'coat'; cap?: boolean; stick?: Q; h?: number }
+    const figure = (x: number, o: Pose): void => {
+      const u = (FH - 46) / 10 * (o.h ?? 1), base = FH - 20, j = () => (r() - 0.5) * 0.14, at = (a: number, b: number): Q => [x - a * u, base - b * u];
+      const hip: Q = [0, 4.9], neck: Q = [o.lean, 8.1 - Math.abs(o.lean) * 0.28], head: Q = [neck[0] + 0.25 + o.lean * 0.22, neck[1] + 1.0 - Math.abs(o.lean) * 0.12];
+      const parts: { p: Q[]; w: number; fill?: boolean }[] = [];
+      for (const [k, f] of o.legs) { parts.push({ p: [hip, k, f], w: 0.62 }); parts.push({ p: [f, [f[0] + 0.72, f[1] - 0.06]], w: 0.34 }); }
+      for (const [e, h] of o.arms) { parts.push({ p: [[neck[0], neck[1] - 0.45], e, h], w: 0.48 }); parts.push({ p: [h, [h[0] + 0.06, h[1] + 0.12]], w: 0.62 }); }
+      const back = -0.85 + j(), front = 0.8 + j(), hem = o.dress === 'sari' ? 0.55 : o.dress === 'coat' ? 3.3 : 2.5, kn = o.legs.map(([k]) => k[0]), lo = Math.min(...kn, back) - 0.3, hi = Math.max(...kn, front) + 0.3;
+      const body: Q[] = [[neck[0] - 0.55, neck[1]], [neck[0] * 0.5 - 1.0, 6.6], [back - 0.1, 4.9], [lo - 0.15, hem + 1.1], [lo + 0.1 + j(), hem], [(lo + hi) / 2 - 0.2, hem + 0.35 + j()], [hi - 0.1 + j(), hem - 0.1], [hi + 0.1, hem + 1.3], [front, 4.9], [neck[0] * 0.5 + 0.9, 6.5], [neck[0] + 0.5, neck[1]]];
+      parts.push({ p: body, w: 0.2, fill: true }, { p: [neck, head], w: 0.45 });
+      const curve = (p: Q[], closed = false) => { const q = p.map(([a, b]) => at(a, b)); g.beginPath(); if (closed) { const n = q.length, m = (a: Q, b: Q): Q => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; g.moveTo(...m(q[n - 1], q[0])); for (let k = 0; k < n; k++) g.quadraticCurveTo(...q[k], ...m(q[k], q[(k + 1) % n])); g.closePath(); } else if (q.length === 2) { g.moveTo(...q[0]); g.lineTo(...q[1]); } else { g.moveTo(...q[0]); g.lineTo((q[0][0] + q[1][0] * 3) / 4, (q[0][1] + q[1][1] * 3) / 4); g.quadraticCurveTo(...q[1], (q[2][0] + q[1][0] * 3) / 4, (q[2][1] + q[1][1] * 3) / 4); g.lineTo(...q[2]); } };
+      if (o.stick) { g.strokeStyle = ink; g.lineWidth = 3.2; g.beginPath(); g.moveTo(...at(o.stick[0] - 0.25, o.stick[1] + 0.9)); g.lineTo(...at(o.stick[0] + 0.5, 0)); g.stroke(); }
+      for (const pass of [0, 1]) { // all in ink a little wider, then all in paper: what is left is the outline
+        g.strokeStyle = g.fillStyle = pass ? paper : ink;
+        for (const q of parts) { curve(q.p, q.fill); if (q.fill) g.fill(); g.lineWidth = q.w * u + (pass ? 0 : 4.6); g.stroke(); }
+        g.beginPath(); const c = at(...head); g.ellipse(c[0], c[1], 0.52 * u + (pass ? 0 : 2.3), 0.68 * u + (pass ? 0 : 2.3), o.lean * -0.25, 0, 7); g.fill();
+      }
+      g.strokeStyle = ink; g.lineWidth = 2;
+      const fold = (a: Q, b: Q, c: Q) => { const p = at(...a), q = at(...b), t = at(...c); g.beginPath(); g.moveTo(...p); g.quadraticCurveTo(...q, ...t); g.stroke(); };
+      if (o.dress !== 'coat') fold([neck[0] + 0.5, neck[1] - 0.1], [0.1, 6.6], [back + 0.1, 5.2]); // cloth over the shoulder
+      fold([front - 0.1, 5.0], [0, 4.5 + j()], [back + 0.1, 4.95]);
+      for (let k = 0; k < 4; k++) { const a = lo + 0.3 + ((hi - lo - 0.6) * (k + 0.5)) / 4; fold([a * 0.55 + j(), 4.5], [a + 0.25 + j() * 2, 3.6], [a + j(), hem + 0.5 + r() * 0.5]); }
+      const c = at(...head);
+      if (o.dress === 'sari') { g.beginPath(); g.moveTo(...at(head[0] + 0.15, head[1] + 0.85)); g.quadraticCurveTo(...at(head[0] - 1.0, head[1] + 0.4), ...at(neck[0] - 0.95, neck[1] - 1.2)); g.stroke(); }
+      else if (o.cap) { g.beginPath(); g.ellipse(c[0] - 0.03 * u, c[1] - 0.48 * u, 0.62 * u, 0.24 * u, -0.12, 0, 7); g.fillStyle = paper; g.fill(); g.stroke(); }
+      else { g.beginPath(); g.arc(c[0] + 0.05 * u, c[1] - 0.05 * u, 0.6 * u, 3.6, 5.6); g.stroke(); }
+      if (o.dress !== 'sari' && r() < 0.6) { g.beginPath(); g.moveTo(c[0] - 0.42 * u, c[1] + 0.1 * u); g.lineTo(c[0] - 0.58 * u, c[1] + 0.2 * u); g.stroke(); }
+    };
     seed = 23;
-    for (let i = 0; i < 13; i++) {
-      const lead = i === 0, x = 410 + i * 62 + (lead ? -16 : r() * 14), base = Y + FH - 14, q = (lead ? 1.42 : 1.22) + r() * 0.16, bow = lead ? 10 : 2 + r() * 6, st = (r() - 0.5) * 12, arm = r();
-      const pt = (a: number, b: number): [number, number] => [x + a * q, base - b * q];
-      const line = (...p: [number, number][]) => { g.beginPath(); p.forEach(([a, b], k) => { if (!k) g.moveTo(a, b); else { const [pa, pb] = p[k - 1]; g.quadraticCurveTo(pa + (r() - 0.5) * 5, pb, (pa + a) / 2, (pb + b) / 2); g.lineTo(a, b); } }); g.stroke(); };
-      g.strokeStyle = '#2e2f33'; g.lineWidth = 1.7;
-      line(pt(-4 + bow, 82), pt(-13, 68), pt(-15, 46), pt(-17, 27 + st * 0.3), pt(0, 24), pt(13, 28), pt(15, 52), pt(8 + bow, 81)); // cloth
-      line(pt(-10, 66), pt(-2, 46), pt(8, 30)); line(pt(2 + bow * 0.5, 74), pt(8, 54), pt(4, 30)); line(pt(-12, 50), pt(-6, 36), pt(-10, 27)); // folds
-      line(pt(-9, 27), pt(-12 - st, 13), pt(-16 - st, 2), pt(-9 - st, 1)); line(pt(-3, 26), pt(-6 - st, 12), pt(-9 - st, 1));
-      line(pt(4, 26), pt(9 + st, 13), pt(8 + st, 2), pt(15 + st, 1)); line(pt(11, 28), pt(15 + st, 14), pt(13 + st, 2));
-      if (arm < 0.3 && !lead) { line(pt(11, 72), pt(20, 86), pt(18, 100)); g.beginPath(); g.arc(...pt(18, 103), 3.4 * q, 0, 7); g.stroke(); } else line(pt(10, 70), pt(17, 56), pt(23, 60));
-      g.fillStyle = '#f8f7f3'; g.beginPath(); g.ellipse(x + (2 + bow) * q, base - 91 * q, 6 * q, 7.6 * q, 0.15, 0, 7); g.fill(); g.stroke();
-      if (!lead && r() < 0.5) { g.beginPath(); g.ellipse(x + (2 + bow) * q, base - 97 * q, 7.4 * q, 3.6 * q, -0.15, 0, 7); g.fill(); g.stroke(); } else if (lead) { g.beginPath(); g.arc(x + (4 + bow) * q, base - 90 * q, 2.2 * q, 0, 7); g.stroke(); }
-      if (lead || i % 4 === 1) { g.lineWidth = 2.4; line(pt(24, 84), pt(22, 40), pt(21, 1)); }
-    }
-    // wheel with the tricolour ribbon behind it
-    const cx = 1318, cy = Y + FH / 2, ribbon = (c: string, o0: number, up: number) => { g.strokeStyle = c; g.lineWidth = 17; g.beginPath(); g.moveTo(cx - 112, cy - 70 + o0); g.bezierCurveTo(cx - 70, cy - 78 + o0, cx - 60, cy - 10 + o0, cx - 4, cy - 6 + o0); g.bezierCurveTo(cx + 60, cy + o0, cx + 60, cy + 66 + o0 - up, cx + 118, cy + 52 + o0); g.stroke(); };
-    g.save(); g.beginPath(); g.rect(0, Y + 7, FW, FH - 14); g.clip(); ribbon('#f08a2c', -18, 0); ribbon('#f4f3ee', 0, 0); ribbon('#4c9a45', 18, 0); g.restore();
-    g.fillStyle = '#f8f7f3'; g.beginPath(); g.arc(cx, cy, 62, 0, 7); g.fill(); g.strokeStyle = '#3d4470'; g.lineWidth = 7; g.beginPath(); g.arc(cx, cy, 57, 0, 7); g.stroke(); g.lineWidth = 2.4;
-    for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * 9, cy + Math.sin(a) * 9); g.lineTo(cx + Math.cos(a) * 53, cy + Math.sin(a) * 53); g.stroke(); } g.fillStyle = '#3d4470'; g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.fill();
-    // 150, the name over two lines, five lines of small print
-    g.fillStyle = '#1b1c20'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.font = `500 52px ${SANS}`; g.fillText('150', 1476, Y + 52); g.font = `600 8px ${SANS}`; g.fillText('YEARS OF CELEBRATING', 1478, Y + 82);
-    g.font = `800 66px ${SANS}`; g.fillText('MAHATMA', 1582, Y + 54); g.fillText('GANDHI', 1476, Y + 122);
-    seed = 5; g.fillStyle = '#4c4d52'; for (let k = 0; k < 6; k++) g.fillRect(1764, Y + 98 + k * 9.5, 150 - r() * 26 - (k === 5 ? 60 : 0), 3.2);
-    reg('frieze', 0, Y, FW, FH);
+    const walk: [Q, Q][] = [[[0.9, 2.7], [1.35, 0.25]], [[-0.3, 2.6], [-1.5, 0.45]]], stride: [Q, Q][] = [[[1.35, 2.9], [2.0, 0.3]], [[-0.7, 2.5], [-2.3, 0.6]]], stand: [Q, Q][] = [[[0.35, 2.6], [0.4, 0.2]], [[-0.3, 2.6], [-0.5, 0.25]]], run: [Q, Q][] = [[[1.7, 3.5], [1.5, 1.1]], [[-0.9, 2.6], [-2.6, 1.5]]];
+    const swing: [Q, Q] = [[-0.9, 6.2], [-0.6, 4.7]], fwd: [Q, Q] = [[1.0, 6.2], [1.9, 5.4]], fist: [Q, Q] = [[0.9, 8.9], [0.7, 10.3]], fistBack: [Q, Q] = [[-0.9, 8.7], [-1.0, 10.2]];
+    ([[486, { lean: 0.9, arms: [[[1.3, 6.3], [2.0, 6.1]], swing], legs: stride, dress: 'dhoti', stick: [2.0, 6.1], h: 0.97 }],
+      [606, { lean: 0.15, arms: [fwd], legs: stand, dress: 'sari', h: 0.9 }], [694, { lean: 0.2, arms: [swing], legs: walk, dress: 'coat', cap: true, h: 0.95 }], [762, { lean: 0.15, arms: [fwd, swing], legs: stride, dress: 'coat', cap: true }],
+      [896, { lean: 0.35, arms: [fwd, [[-1.2, 6.5], [-1.9, 5.6]]], legs: stride, dress: 'dhoti', h: 0.94 }], [1008, { lean: 0.5, arms: [fistBack, fwd], legs: run, dress: 'dhoti', h: 0.84 }],
+      [1122, { lean: 2.0, arms: [[[2.4, 5.2], [2.9, 4.4]]], legs: walk, dress: 'dhoti', stick: [2.9, 4.4], h: 0.9 }], [1214, { lean: 0.3, arms: [fist, [[-1.2, 6.2], [-1.6, 5.0]]], legs: stride, dress: 'dhoti', cap: true, h: 0.86 }],
+      [1326, { lean: 1.1, arms: [[[1.5, 6.2], [2.3, 6.4]], swing], legs: stride, dress: 'dhoti', stick: [2.3, 6.4], h: 0.93 }], [1440, { lean: 0.2, arms: [fwd, [[-1.0, 6.3], [-1.7, 6.9]]], legs: walk, dress: 'sari', h: 0.92 }],
+      [1524, { lean: 0.6, arms: [fist, [[-1.1, 6.0], [-1.9, 5.5]]], legs: run, dress: 'dhoti', h: 0.82 }], [1618, { lean: 0.25, arms: [swing, fwd], legs: walk, dress: 'coat', cap: true, h: 0.93 }]] as [number, Pose][]).forEach(([x, o]) => figure(x, o));
+    // the ribbon in three colours waves in from the top left, passes behind the wheel and leaves at the bottom right
+    const cx = 1846, cy = FH / 2, R = 92;
+    g.save(); g.beginPath(); g.rect(0, 10, FW, FH - 20); g.clip();
+    const band = (c: string, k: number) => { g.strokeStyle = c; g.lineWidth = 27; g.beginPath(); g.moveTo(cx - 262, -22 + k * 15); g.bezierCurveTo(cx - 168, 4 + k * 26, cx - 150, 24 + k * 20, cx - 92, 74 + k * 22); g.stroke(); g.beginPath(); g.moveTo(cx + 6, cy + 62 + k * 20); g.bezierCurveTo(cx + 84, cy + 26 + k * 24, cx + 156, cy + 22 + k * 22, cx + 232, FH - 24 + k * 26); g.stroke(); };
+    band('#e9762b', -1); band('#f1f0ea', 0); band('#3f9a49', 1); g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 262, 8); g.bezierCurveTo(cx - 168, 46, cx - 150, 58, cx - 92, 110); g.stroke(); g.beginPath(); g.moveTo(cx + 40, cy + 100); g.bezierCurveTo(cx + 88, cy + 52, cx + 156, cy + 46, cx + 232, FH); g.stroke(); g.restore();
+    g.fillStyle = paper; g.beginPath(); g.arc(cx, cy, R + 7, 0, 7); g.fill(); g.strokeStyle = '#4a4f66'; g.lineWidth = 12; g.beginPath(); g.arc(cx, cy, R - 4, 0, 7); g.stroke(); g.strokeStyle = '#9aa0b4'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R + 2, 0, 7); g.stroke();
+    g.fillStyle = '#4a4f66'; for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; g.save(); g.translate(cx, cy); g.rotate(a); g.beginPath(); g.moveTo(14, -1); g.lineTo(46, -4); g.lineTo(R - 9, -0.8); g.lineTo(R - 9, 0.8); g.lineTo(46, 4); g.lineTo(14, 1); g.fill(); g.restore(); } g.beginPath(); g.arc(cx, cy, 15, 0, 7); g.fill(); g.fillStyle = '#c9ccd6'; g.beginPath(); g.arc(cx, cy, 7, 0, 7); g.fill();
+    // 150 (a spinning wheel stands in its nought), the name over two lines, five lines of small print
+    g.fillStyle = '#1b1c20'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `500 68px ${SANS}`; g.fillText('15', 2100, 74); g.strokeStyle = '#1b1c20'; g.lineWidth = 5; g.beginPath(); g.arc(2202, 72, 25, 0, 7); g.stroke(); g.lineWidth = 2; for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 8; g.beginPath(); g.moveTo(2202 - Math.cos(a) * 24, 72 - Math.sin(a) * 24); g.lineTo(2202 + Math.cos(a) * 24, 72 + Math.sin(a) * 24); g.stroke(); }
+    g.font = `600 11px ${SANS}`; g.fillText('YEARS OF CELEBRATING', 2100, 116); g.font = `800 82px ${SANS}`; g.fillText('MAHATMA', 2240, 78); g.fillText('GANDHI', 2100, 172);
+    seed = 5; g.fillStyle = '#4c4d52'; for (let k = 0; k < 6; k++) g.fillRect(2478, 138 + k * 13.5, 180 - r() * 34 - (k === 5 ? 80 : 0), 4.4);
   }
 }

@@ -66,6 +66,11 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
     else { bx(B('metal'), s - 0.07, s + 0.07, d - a - 0.03, d + a + 0.03, y - 0.05, y, C.white); bx(B('lamp'), s - 0.03, s + 0.03, d - a, d + a, y - 0.075, y - 0.045, C.white); }
   };
   const panel: Draw['panel'] = (s, d, y, w = 0.42, l = 0.42) => { hq(B('paint'), s - w / 2 - 0.03, s + w / 2 + 0.03, d - l / 2 - 0.03, d + l / 2 + 0.03, y - 0.006, false, C.pvc); hq(B('lamp'), s - w / 2, s + w / 2, d - l / 2, d + l / 2, y - 0.012, false, C.white); };
+  /** Small round lamp flush in the ceiling (2021 tour 3:34, 2026 walk 4:08). What lights the hall is a plate of the old size hidden just above the ceiling: the light grid goes by area. */
+  const downlight = (s: number, d: number, y: number) => {
+    const disk = (m: Mat, r: number, yy: number, c: THREE.Color) => { const b = B(m), n = 12, v = Array.from({ length: n }, (_, k) => { const a = (k / n) * Math.PI * 2, q = P(s + Math.cos(a) * r, d + Math.sin(a) * r); return b.vert(q[0], yy, q[1], 0, -1, 0, 0, 0, c); }), q = P(s, d), o = b.vert(q[0], yy, q[1], 0, -1, 0, 0, 0, c), [p0, p1, p2] = [q, P(s + 1, d), P(s, d + 1)], flip = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]) > 0; for (let k = 0; k < n; k++) { const e = v[(k + 1) % n]; if (flip) b.tri(o, v[k], e); else b.tri(o, e, v[k]); } };
+    disk('paint', 0.16, y - 0.008, C.pvc); disk('lamp', 0.12, y - 0.014, C.white); hq(B('lamp'), s - 0.2, s + 0.2, d - 0.2, d + 0.2, y + 0.03, false, C.white);
+  };
   const onWall: Draw['onWall'] = (m, axis, at, face, u0, u1, o0, o1, y0, y1, c) => { const a = at + face * o0, b = at + face * o1; if (axis === 's') bx(B(m), u0, u1, Math.min(a, b), Math.max(a, b), y0, y1, c); else bx(B(m), Math.min(a, b), Math.max(a, b), u0, u1, y0, y1, c); };
   const draw: Draw = { kit, col: c_, B, decal, tube, panel, onWall, glass: () => B('glass') };
 
@@ -176,6 +181,8 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
         for (const [r, s, n] of faces) if (kind !== 'high' || r.kind === 'room') finish(r, f, e.axis, s, n, a, b);
         if (kind !== 'high') onWall('paint', e.axis, e.at, 1, a, b, -0.135, 0.135, Y0, Y0 + 0.045, C.dado);
         pvcWindow(e.axis, e.at, a, b, Y0 + 0.045, Y1, 0.1, kind === 'high' ? 0 : hallSide, kind === 'high' ? 0.5 : 0);
+        // upright blinds of the offices, drawn to both sides, some slats turned (2026 walk 4:08)
+        const off = faces.find(([r]) => r.kind === 'room'); if (kind !== 'high' && off && room(off[0].id).kind[f] === 'office') for (let u = a + 0.07, k = 0; u < b - 0.1; u += 0.115, k++) { const t = (u - a) / (b - a); if (t > 0.34 && t < 0.62) continue; onWall('paint', e.axis, e.at, -hallSide, u, u + ((k * 7) % 5 ? 0.095 : 0.035), 0.055, 0.061, Y0 + 0.1, Y1 - 0.06, C.pvc); }
         if (e.axis === 's') B('glass').wallQuad(P(a, e.at), P(b, e.at), Y0 + 0.05, Y1, undefined, 1, true); else B('glass').wallQuad(P(e.at, a), P(e.at, b), Y0 + 0.05, Y1, undefined, 1, true);
         continue;
       }
@@ -185,7 +192,8 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
       if (kind === 'lift') { box('plaster', a, b, fy + head, top, C.white); continue; }
       if (kind === 'glazed') { // timber and glass screen across the gallery's end
         onWall('wood', e.axis, e.at, 1, a - 0.02, a + 0.06, -0.07, 0.07, fy, fy + HALL_H, C.door); onWall('wood', e.axis, e.at, 1, b - 0.06, b + 0.02, -0.07, 0.07, fy, fy + HALL_H, C.door); onWall('wood', e.axis, e.at, 1, a, b, -0.07, 0.07, fy + HEAD - 0.1, fy + HEAD, C.door);
-        B('glass').wallQuad(P(e.at, a), P(e.at, b), fy + HEAD, fy + HALL_H, undefined, 1, true); box('plaster', a, b, fy + HALL_H, top, C.white);
+        const frost = (p0: [number, number], p1: [number, number], y0: number, y1: number) => { const D = B('day'), nx = p1[1] - p0[1], nz = p0[0] - p1[0], l = Math.hypot(nx, nz); for (const k of [1, -1]) { const [q0, q1] = k > 0 ? [p0, p1] : [p1, p0], v = [D.vert(q0[0], y0, q0[1], (-k * nx) / l, 0, (-k * nz) / l, 0.78, 0.93, C.white), D.vert(q1[0], y0, q1[1], (-k * nx) / l, 0, (-k * nz) / l, 0.8, 0.93, C.white), D.vert(q1[0], y1, q1[1], (-k * nx) / l, 0, (-k * nz) / l, 0.8, 0.97, C.white), D.vert(q0[0], y1, q0[1], (-k * nx) / l, 0, (-k * nz) / l, 0.78, 0.97, C.white)]; D.quad(v[0], v[1], v[2], v[3]); } };
+        frost(P(e.at, a + 0.07), P(e.at, b - 0.07), fy + HEAD + 0.02, fy + HALL_H - 0.03); box('plaster', a, b, fy + HALL_H, top, C.white);
         onWall('wood', e.axis, e.at, 1, a + 0.06, a + 0.12, 0.05, 1.0, fy + 0.02, fy + HEAD - 0.12, C.timberDark);
         continue;
       }
@@ -324,7 +332,7 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   // ------------------------------------------------------------------------------------------ lamps of halls and galleries
   for (let f = 0; f < 3; f++) {
     const y = FL[f] + HALL_H, low = (s: number, d: number) => regionAt(f, s, d).kind === 'hall' && (f === 2 || !open(regionAt(f + 1, s, d)));
-    const spot = (s: number, d: number) => { if (!low(s, d)) return; zoneOf(s, d); if (Math.abs(s) < 14 && d < 14) zone = 'c'; panel(s, d, y); };
+    const spot = (s: number, d: number) => { if (!low(s, d)) return; zoneOf(s, d); if (Math.abs(s) < 14 && d < 14) zone = 'c'; downlight(s, d, y); };
     for (let s = -28.1; s < 30; s += 3.45) { spot(s, 11.9); spot(s, 22.6); }
     for (const d of [14.6, 17.4, 20.2]) { spot(-24, d); spot(24.2, d); }
     for (const d of [26, 29.2, 32.4]) { spot(-7.6, d); spot(7.9, d); }

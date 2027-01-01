@@ -140,9 +140,9 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
   const { B, col: c_, decal, onWall } = g, G = FL[0];
   const put = (name: string, s: number, d: number, yaw: number, y = G, color?: number) => { const p = P(s, d); FURNITURE.push({ name, x: p[0], y, z: p[1], yaw: ROT + yaw, pitch: 0, roll: 0, shadow: true, color }); };
   const wallN = (axis: 's' | 'd', face: number): P3 => (axis === 's' ? (face > 0 ? ND : NEG(ND)) : face > 0 ? NS : NEG(NS));
-  const screen = (axis: 's' | 'd', at: number, face: number, u: number, y: number, w = 1.5, on = false) => { // television on a bracket
+  const screen = (axis: 's' | 'd', at: number, face: number, u: number, y: number, w = 1.5, pic = 'screen3') => { // television on a bracket
     onWall('dark', axis, at, face, u - w / 2, u + w / 2, 0.05, 0.1, y, y + w * 0.57, C.screen); onWall('metal', axis, at, face, u - w / 2 - 0.012, u + w / 2 + 0.012, 0.045, 0.095, y - 0.012, y + w * 0.57 + 0.012, C.legs);
-    const o = at + face * 0.1; decal(on ? 'tv' : 'screen3', axis === 's' ? u : o, axis === 's' ? o : u, y + w * 0.285, w - 0.05, w * 0.57 - 0.05, wallN(axis, face), on ? 'screen' : 'screen');
+    const o = at + face * 0.1; decal(pic, axis === 's' ? u : o, axis === 's' ? o : u, y + w * 0.285, w - 0.05, w * 0.57 - 0.05, wallN(axis, face), 'screen');
   };
   const board = (axis: 's' | 'd', at: number, face: number, u: number, fy: number, key: string, w = 1.6, h = 1.15, frame = C.pvc) => { onWall('paint', axis, at, face, u - w / 2, u + w / 2, 0, 0.03, fy + 1.1, fy + 1.1 + h, frame); const o = at + face * 0.032; decal(key, axis === 's' ? u : o, axis === 's' ? o : u, fy + 1.1 + h / 2, w - 0.08, h - 0.08, wallN(axis, face)); };
   const sign = (key: string, axis: 's' | 'd', at: number, face: number, u: number, y: number, w: number, h: number) => decal(key, axis === 's' ? u : at, axis === 's' ? at : u, y, w, h, wallN(axis, face));
@@ -182,11 +182,11 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
       onWall('dark', 'd', w, f, d - 0.24, d + 0.24, 0.01, 0.05, G + 2.45, G + 2.68, C.black); sign('dotOff', 'd', w + f * 0.05, f, d, G + 2.565, 0.4, 0.19);
       onWall('metal', 'd', w, f, d + 1.1, d + 1.2, 0.01, 0.03, G + 1.0, G + 1.25, C.steel);
     }
-    screen('d', w + f * 0.02, f, 6.2, G + 2.92, 1.65, sg < 0);
-    sign('dir0', 's', 10.7, 1, sg * 7.75, G + 1.75, 1.05, 1.68); sign('#STAIRS', 's', 10.7, 1, sg * 8.9, G + 2.45, 0.4, 0.2);
+    screen('d', w + f * 0.02, f, 6.2, G + 2.92, 1.65, sg < 0 ? 'tv' : 'screen3');
+    sign('dir0', 's', 10.7, 1, sg * 7.95, G + 1.72, 2.1, 1.05); sign('#STAIRS', 's', 10.7, 1, sg * 8.9, G + 2.45, 0.4, 0.2);
   }
   // the frieze round the edge of the first gallery
-  bx(B('plaster'), -6.1, 6.1, 10.53, 10.6, FL[1] - 0.95, FL[1] + 0.2, C.white); sign('frieze', 's', 10.53, -1, 0, FL[1] - 0.375, 12.15, 1.13);
+  bx(B('plaster'), -6.1, 6.1, 10.53, 10.6, FL[1] - 0.95, FL[1] + 0.2, C.white); sign('frieze0', 's', 10.53, -1, 3.0375, FL[1] - 0.375, 6.075, 1.13); sign('frieze1', 's', 10.53, -1, -3.0375, FL[1] - 0.375, 6.075, 1.13);
   // notice stand behind the glass, desk of the security, mat
   stand('s', -2.5, 4.3, G, 'pin3', 'pin3', 1.25); zone(0, 5);
   bx(B('wood'), 2.3, 4.3, 7.9, 8.5, G, G + 1.0, col('#cfae7c')); bx(B('wood'), 2.25, 4.35, 7.85, 8.55, G + 1.0, G + 1.05, C.timberDark); solid(c_, 2.25, 4.35, 7.85, 8.55, G, G + 1.05, 'prop', 'wood'); put('chair', 3.2, 9.1, Math.PI + 0.3); put('clipboard', 2.8, 8.2, 0.3, G + 1.055);
@@ -195,10 +195,10 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
 
   // ---------------------------------------------------------------- south end of the hall on all floors: the office's wall with television, barred window, notice board
   for (let f = 0; f < 3; f++) {
-    const fy = FL[f]; zone(20, 17); screen('d', 25.8, -1, 14.9, fy + 1.5, 1.6, f === 1); board('d', 25.8, -1, 20.35, fy, f ? `pin${f}` : 'pin3', 1.3, 1.15, f === 1 ? col('#d8742a') : C.pvc);
+    const fy = FL[f]; zone(20, 17); screen('d', 25.8, -1, 14.9, fy + 1.5, 1.6, ['tvA', 'tvB', 'tv'][f]); board('d', 25.8, -1, 20.35, fy, f ? `pin${f}` : 'pin3', 1.3, 1.15, f === 1 ? col('#d8742a') : C.pvc);
     onWall('dark', 'd', 25.8, -1, 16.55, 16.75, 0, 0.05, fy + 1.25, fy + 1.5, C.black); sign('#EXIT', 'd', 25.79, -1, 16.65, fy + 2.3, 0.5, 0.25);
     zone(23, 10); firePoint('s', 10.7, 1, 22.87, fy); zone(-22, 10); firePoint('s', 10.7, 1, -22.9, fy);
-    zone(-24, 17); screen('d', -25.3, 1, 16.0, fy + 1.55, 1.1, f !== 1); board('s', 12.95 + 0.2, 1, -27.9, fy, `pin${(f + 1) % 3}`, 2.3, 1.2);
+    zone(-24, 17); screen('d', -25.3, 1, 16.0, fy + 1.55, 1.1, f === 1 ? 'screen3' : 'tv'); board('s', 12.95 + 0.2, 1, -27.9, fy, `pin${(f + 1) % 3}`, 2.3, 1.2);
     // lockers of the electricians in the stair recesses, lamps of the alarm
 for (const s of [13.24, -26.0]) { zone(s, 8); const a = s - 0.45, k = 8.75; for (let i = 0; i < 2; i++) { bx(B('paint'), a, a + 0.45, k + i * 0.9 + 0.01, k + i * 0.9 + 0.89, fy + 0.1, fy + 1.95, C.pvc); bx(B('metal'), a - 0.012, a, k + i * 0.9 + 0.7, k + i * 0.9 + 0.74, fy + 0.9, fy + 1.1, C.legs); } solid(c_, a, a + 0.45, k, k + 1.8, fy, fy + 1.95, 'be:cupboard', 'metal'); } // (the way to the stair stays free)
     // signs of the toilets and stores, a television on the orange block's back, notices by the doors
@@ -213,7 +213,7 @@ for (const s of [13.24, -26.0]) { zone(s, 8); const a = s - 0.45, k = 8.75; for 
   // sign of the department on the first gallery's edge, over the end of the hall (2026 walk 4:08)
   zone(20, 17); bx(B('paint'), 22.33, 22.4, 15.2, 18.9, FL[1] - 0.9, FL[1] + 0.02, C.red); sign('cse', 'd', 22.33, -1, 17.05, FL[1] - 0.44, 3.6, 0.9);
   // directory on the wall beside the orange block; the same red boards by the stairs of the floors above
-  zone(7, 21); sign('dir0', 's', 20.95, -1, 7.32, G + 1.7, 0.85, 1.36); for (const f of [1, 2]) { zone(8, 10); sign(`dir${f}`, 's', 10.7, 1, 7.75, FL[f] + 1.75, 1.05, 1.68); sign(`dir${f}`, 's', 10.7, 1, -7.75, FL[f] + 1.75, 1.05, 1.68); }
+  zone(7, 21); sign('dirP', 's', 20.95, -1, 7.32, G + 1.7, 0.85, 1.36); for (const f of [1, 2]) { zone(8, 10); for (const sg of [-1, 1]) sign(`dir${f}`, 's', 10.7, 1, sg * 7.95, FL[f] + 1.72, 2.1, 1.05); }
   sign('seating', 's', 23.95, -1, 12.3, G + 1.65, 0.6, 0.85); sign('seating', 's', 23.95, -1, 22.4, G + 1.65, 0.6, 0.85);
 
   // ---------------------------------------------------------------- ground floor: what stands about in the hall
