@@ -1,0 +1,86 @@
+# Layout truth (read before any map work)
+
+What the owner says beats everything else; they studied here. Then: the walk videos (newest wins), then the filmed plan board, then the
+satellite (it leans, see below). Our own older notes, OpenStreetMap outlines and the game's current state are the weakest sources: where
+they disagree with this file, they are wrong.
+
+## The owner's words (never contradict)
+
+1. "2 wheeler parking is supposed to run along the entire lawn across GJB and has 2 floors." (2026-09-24)
+2. "the ramp in the front should take you to GJB 1st floor, which is actually where quadrangle is" (2026-09-24)
+3. "2 wheeler parking lot orientation is … north-south, right opposite GJB with the lawn in between" (2026-09-24)
+4. "it's a -1 floor and ground level floor, since there is a slope in campus from main gate going towards gjb. the -1 floor is gjb level
+   and road level at the point where road is next to two wheeler parking. terrace is just an empty roof. 2 wheelers can either go straight
+   into ground floor parking parallel to the main road, or take a left before entering ground floor parking, which goes towards a downward
+   slope to the middle of 2 wheeler parking, to enter -1 floor. towards the southern edge of 2 wheeler parking is PES innovation lab. they
+   have a separate room in southern edge of 2wheeler parking building ground floor, with a door towards the east to enter it (so you can
+   take a square in southern edge and split it to 2 parts western edge and eastern edge, eastern rectangle is a lobby which opens to 2
+   wheeler parking, western one has a door on east end to enter PIL, and there is also Huawei innovation lab to the south of the lobby, so
+   one more door there." (2026-09-25)
+5. "walking straight down the stairs, there is an exit towards west from the building to the front (below PIL)" (2026-09-25)
+6. "BE block has 2 centers instead of 1"; "BE block generally has 3 columns" (of benches in a classroom) (2026-09-25)
+7. "why is exam being held in mrd auditorium … GJB and BE block have exam halls" (2026-12-31)
+8. "GJB lobby is actually in the northeast corner rather than east middle of GJB." (2027-01-01)
+9. "BE block building itself is also a bit wrong (outer). it's supposed to be symmetric about the middle. seems wider than it should be."
+   "be block [inside] is completely wrong." (2027-01-01)
+10. "would also be good to have BE block 13th floor (access through one working lift, won't open on other middle floors)" (2027-01-01)
+11. "exam halls not where it is here, it's on the north-middle-west side" (of GJB) (2027-01-01)
+12. "2 wheeler parking lot is off, it's supposed to go till F block and no other BS in between. PIL is like right beside the end of F block."
+    (2027-01-01)
+13. "autos look a bit off / not natural." "good work on back side of campus." (2027-01-01)
+
+## Reading the satellite
+
+`reference/frames/campus/gsat_*.jpg` (+ .json extents, world metres). The picture leans: a point `h` metres above the ground is drawn about
+`0.17 h` m too far west and `0.43 h` m too far north (measured on BE's edges; check on another building before relying on it to a metre).
+So the roof of a 46 m block sits about 8 m west and 20 m north of its base; a 6 m roof only 1 m and 2.6 m.
+Tools (run from the main checkout): `python3 media/scratch/satgrid.py <gsat name> x0 z0 x1 z1 zoom out.jpg [step]` (crop with a metre grid),
+`media/scratch/ortho.mjs` (our map from straight above; env R="name:x0,z0,x1,z1;…"), `media/scratch/satcmp.py` (the two side by side).
+
+## BE block: plan of a typical floor, in metres
+
+Digitised from the 11th-floor plan board (2021 tour, mrdbe_cWKYL-ruQ_E.mp4 at 4:58; picture `media/r2/be_plan_board.jpg`), scale 0.0536 m per
+pixel from the satellite length (81 m) and depth (49 m south half, 35 m north half), which agree with each other. Frame: BE_FRAME in
+layout.ts (s runs south along the east facade, d runs west into the block, (0, 0) = the entrance axis). Accuracy about 0.5 m.
+
+Outline (s, d): (42.0, 0.0) (42.0, 48.8) (30.0, 48.8) (30.0, 46.1) (-9.8, 46.1) (-9.8, 34.7) (-39.0, 34.7) (-39.0, 0.0)
+The owner says the block is symmetric about the middle: use s = −40 … +40 for the east face, mirrored about the entrance axis, and
+fit the rest to it. (The game had s −40 … +44.5 until now; that is the "wider than it should be".)
+
+| What | s | d |
+|---|---|---|
+| 1102 (small room, south of the entrance) | 2.8 … 9.2 | -1.3 … 1.9 |
+| lift bank south: 3 lifts, doors face north into the lobby | 6.3 … 9.2 | 1.9 … 10.6 |
+| 1101 (small room, north of the entrance) | -9.1 … -2.8 | -1.3 … 1.9 |
+| lift bank north: 3 lifts, doors face south into the lobby | -9.1 … -6.3 | 1.9 … 10.6 |
+| 1103 | 13.3 … 17.6 | 1.1 … 10.6 |
+| stair A (two flights side by side) | 9.2 … 13.3 | 2.9 … 6.2 |
+| 1104 | 17.6 … 26.5 | 1.1 … 10.6 |
+| stair B + fire hose point in front | 26.5 … 31.0 | 2.9 … 6.2 |
+| 1105 (big L-shaped room, south end) | 26.5 … 41.1 | 4.6 … 21.3 |
+| 1106 | 33.7 … 41.1 | 32.9 … 42.5 |
+| 1107 | 31.0 … 41.1 | 42.5 … 48.0 |
+| service lift | 30.9 … 33.7 | 27.5 … 30.6 |
+| stair C | 26.5 … 31.0 | 36.9 … 39.9 |
+| 1108 (the largest hall) | 8.9 … 26.5 | 24.0 … 45.2 |
+| toilets | 3.8 … 8.9 | 37.0 … 45.2 |
+| stair D | -0.4 … 3.8 | 39.3 … 42.5 |
+| accessible WC and stores | -8.8 … -0.4 | 37.0 … 45.2 |
+| 1109 (stands against the void) | -6.3 … 6.7 | 21.0 … 34.7 |
+| 1110 | -25.5 … -8.4 | 24.0 … 33.8 |
+| stair E | -29.6 … -25.5 | 27.8 … 30.8 |
+| 1111 | -37.9 … -29.6 | 21.0 … 33.8 |
+| 1112 | -37.9 … -25.3 | 13.0 … 21.0 |
+| 1113 | -37.9 … -29.6 | 4.6 … 13.0 |
+| stair F + fire hose point in front | -29.6 … -25.5 | 2.9 … 6.2 |
+| 1114 | -25.5 … -9.1 | 1.1 … 10.6 |
+| atrium void (floor openings) | -23.2 … 21.8 | 13.1 … 21.0 |
+| open terrace SE corner | 31.0 … 41.1 | 1.1 … 4.6 |
+| open terrace NE corner | -37.9 … -29.6 | 1.1 … 4.6 |
+
+* Entrance lobby: s −6.3 … 6.3, d 0 … 10.6, between the two lift banks. Three lifts on each side, 2.9 m each, centres at d 9.0 / 6.2 / 3.4.
+* Behind it a gallery (d 10.6 … 13.1), then the long **atrium**: void s −23 … 21.8 (to 24 on its east half), d 13.1 … 21, **not a small square
+  well**. Galleries all round; west of it a corridor (d 21 … 24) in front of 1108 / 1110.
+* On the ground floor the whole middle (d 10.6 … 24, s −25 … 26) is one long polished hall under the void, with the floating timber stairs
+  crossing it (2021 tour 4:55–4:57, 2023 and 2026 walks).
+* Left on the board = south, right = north (the north half is the shallower one on the satellite too).
