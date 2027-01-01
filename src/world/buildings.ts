@@ -1,6 +1,7 @@
 import { mainsPowered } from './materials';
 import * as THREE from 'three';
 import { normalizeWinding, polyBounds, rng } from './geom';
+import { RAISE } from './raise';
 import type { DetailKey, WorldKit } from './kit';
 import type { V2 } from './layout';
 
@@ -50,7 +51,7 @@ export class GeoBuffer {
   get vertexCount(): number { return this.pos.length / 3; }
 
   vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, c?: THREE.Color, f?: [number, number, number, number]): number {
-    this.pos.push(x, y, z);
+    this.pos.push(x, y + RAISE.y, z);
     this.nrm.push(nx, ny, nz);
     this.uv.push(u, v);
     if (this.withColor) { this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1); this.ft.push(this.top === this.top && !this.dry && !GeoBuffer.dryNow ? 1 + this.top - y : 0); }

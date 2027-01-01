@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import type { V2 } from './layout';
+import { RAISE } from './raise';
 import type { TreeSpecies } from './trees';
 import { cortenTexture, hedgeTexture, injectWorldLighting, worldUniforms, type WorldTextures } from './materials';
 import { brickMaterial } from './surfaces/brick';
@@ -168,10 +169,11 @@ export class WorldKit {
   addInst(s: InstSet, pos: THREE.Vector3, rotY: number, scale: THREE.Vector3 | number, color?: THREE.Color): void {
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
     const sc = typeof scale === 'number' ? new THREE.Vector3(scale, scale, scale) : scale;
-    s.mats.push(new THREE.Matrix4().compose(pos, q, sc));
+    s.mats.push(new THREE.Matrix4().compose(RAISE.y ? pos.clone().setY(pos.y + RAISE.y) : pos, q, sc));
     if (s.cols) s.cols.push(color ?? new THREE.Color(1, 1, 1));
   }
   addInstMatrix(s: InstSet, m: THREE.Matrix4, color?: THREE.Color): void {
+    if (RAISE.y) m.elements[13] += RAISE.y;
     s.mats.push(m);
     if (s.cols) s.cols.push(color ?? new THREE.Color(1, 1, 1));
   }

@@ -2,6 +2,9 @@ import type { V3 } from '../shared';
 import { TERRAIN } from '../../world/layout';
 import { CAMPAIGN_SPOTS } from './spots';
 
+/** floor of the exam hall */
+const EX = CAMPAIGN_SPOTS.hallY;
+
 /**
  * Cutscenes as plain data: shots, who is in them and when lines are spoken. The simulation keeps the clock (so everybody
  * in co-op sees the same moment) and src/story/Cutscenes.ts draws them.
@@ -149,8 +152,8 @@ export const SCENES: Record<string, SceneDef> = {
         ] },
       { d: 9.6, a: { p: [112.1, 1.62, -69.6], l: [110, 1.5, -66.9], f: 30 }, b: { p: [111.8, 1.6, -69.2], l: [109.9, 1.5, -66.9], f: 30 }, tod: 0, morning: true, focus: 3.3, props: stall,
         cast: [{ body: 'rahul', at: [109.5, 0, -67.1], yaw: 2.0, clip: 'drink', before: 'talkM', t0: 5.2, can: true }, { body: 'ananya', at: [110.5, 0, -66.6], yaw: -2.6, clip: 'talkF', before: 'listen', t0: 2.8, can: true }, ...walkers(5, [104, 0, -60], [114, 0, -44], 5, 31), ...group(3, [106, 0, -57], 0.8, 0.3, { can: true })] },
-      { d: 7, a: { p: [-25.7, 1.75, -78.2], l: [-25.1, 1.25, -60], f: 42 }, b: { p: [-25.6, 1.6, -76.4], l: [-25.2, 1.3, -60], f: 40 }, tod: 0.05, power: 1, key: 26, focus: 8.5, title: ['11:20 AM', 'GJB Assessment Centre. Internal assessment.'],
-        cast: [{ body: 'z_proctor', at: [-25.5, 0.05, -60.2], to: [-25.5, 0.05, -69], speed: 0.75, infected: 0, clip: 'walkM' }, ...sitters()],
+      { d: 7, a: { p: [-25.7, EX + 1.75, -78.2], l: [-25.1, EX + 1.25, -60], f: 42 }, b: { p: [-25.6, EX + 1.6, -76.4], l: [-25.2, EX + 1.3, -60], f: 40 }, tod: 0.05, power: 1, key: 26, focus: 8.5, title: ['11:20 AM', 'GJB Assessment Centre. Internal assessment.'],
+        cast: [{ body: 'z_proctor', at: [-25.5, EX + 0.05, -60.2], to: [-25.5, EX + 0.05, -69], speed: 0.75, infected: 0, clip: 'walkM' }, ...sitters()],
         props: deskCans() },
       { d: 8.4, a: { p: [33, Q + 1.65, -47], l: [37, Q + 0.9, -52], f: 48 }, b: { p: [34, Q + 1.4, -48.4], l: [37.4, Q + 0.6, -52.4], f: 42 }, tod: 0.03, tidy: true, shake: 0.55, title: ['11:52 AM', ''],
         cast: [

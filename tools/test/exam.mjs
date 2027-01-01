@@ -24,7 +24,7 @@ export default async (t) => {
       }
       p.vel.set(0, 0, 0);
     };
-    window.put(-25, 0, -84); T.step(60);
+    window.put(-20, 1.65, -90); T.step(90); window.put(-25, 1.65, -84); T.step(60); // (past the bags first: the scene waits for somebody within 8 m of them)
     return { obj: w.shared.objectives.map((o) => o.title), exam: w.zombies.filter((z) => z.exam).length, squad: w.survivors.map((s) => [s.name, +s.pos.x.toFixed(1), +s.pos.z.toFixed(1)]) };
   }));
   await t.shot('0_lobby', 1);
@@ -32,7 +32,7 @@ export default async (t) => {
   if (mode === 'run') { // with real keys: the length of the hall at a run, then the same at a walk (aiming)
     for (const aim of [true, false]) {
       t.log(aim ? 'walking' : 'running', await t.evaluate((aim) => {
-        const g = window.game, w = g.world, p = w.player, i = g.input; window.put(-25.5, 0, -78.5); T.step(2);
+        const g = window.game, w = g.world, p = w.player, i = g.input; window.put(-25.5, 1.65, -78.5); T.step(2);
         i.yaw = p.yaw = Math.PI; i.keys.add('KeyW'); if (aim) i.mouseButtons.add(2); else i.keys.add('ShiftLeft');
         const e = () => w.zombies.filter((z) => z.exam); let up = 0, sp = 0, first = -1;
         for (let k = 0; k < (aim ? 560 : 300); k++) { T.step(1); up = Math.max(up, ...e().map((z) => z.heed)); sp = Math.max(sp, Math.hypot(p.vel.x, p.vel.z)); if (first < 0 && e().some((z) => !z.dormant)) first = k; }

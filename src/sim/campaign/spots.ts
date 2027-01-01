@@ -64,11 +64,11 @@ export const CAMPAIGN_SPOTS = {
     const q = GJB_AC.seats;
     return [q.x0 + (i % q.files) * q.dx, q.z0 + Math.floor(i / q.files) * q.dz];
   }),
-  hallY: 0, hallFace: Math.PI,
-  hallDesk: s(-22.8, GJB_AC.dais[4], -57.35, N),
-  hallDoorBack: s(GJB_AC.back[0], 0, GJB_AC.hall[1], N),
-  hallDoorFront: s(GJB_AC.front[0], 0, GJB_AC.hall[3], S),
-  hallBags: s(-20, 0, -93.2, S),
+  hallY: GJB_AC.y, hallFace: Math.PI,
+  hallDesk: s(-22.8, GJB_AC.y + GJB_AC.dais[4], -57.35, N),
+  hallDoorBack: s(GJB_AC.back[0], GJB_AC.y, GJB_AC.hall[1], N),
+  hallDoorFront: s(GJB_AC.front[0], GJB_AC.y, GJB_AC.hall[3], S),
+  hallBags: s(-20, GJB_AC.y, -93.2, S),
   /** where people from the hostel come running from */
   hostelRoad: [[104, 0, -84], [100, 0, -80]] as V3[],
   /** the brass bell by the Quad steps */
@@ -88,7 +88,7 @@ export const CAMPAIGN_SPOTS = {
   /** Opera House, stores beside the stage: what the riot unit carried in and never used */
   operaCrate: s(23.3, 7, 29.4, E),
   notes: {
-    n01: a(by(D.notes, 'note_03')), n02: a(by(D.notes, 'note_01')), n03: s(-16.3, 0, -88.6, W), n04: a(by(D.notes, 'note_12')),
+    n01: a(by(D.notes, 'note_03')), n02: a(by(D.notes, 'note_01')), n03: s(-16.3, GJB_AC.y, -88.6, W), n04: a(by(D.notes, 'note_12')),
     n05: at(bePt(-13.5, 22.6), BE_LEVELS.F2), n06: a(by(D.notes, 'note_09')), n07: pk(-2.3, 96.6, 0, S), n08: a(by(D.notes, 'note_08')),
     n09: a(by(D.notes, 'note_14')), n10: pk(9.8, 111, PARKING.road, S), n11: a(by(D.notes, 'note_07')), n12: s(171.4, H, -131.8, W),
     n13: s(101.2, 0, -96, W), n14: s(102.0, 0, -61, S), n15: at(bePt(12, 11.9), BE_LEVELS.F1), n16: s(99, 0, 58, S),

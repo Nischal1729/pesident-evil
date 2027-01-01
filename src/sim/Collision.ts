@@ -1,6 +1,7 @@
 import type { SurfaceKind } from '../core/Events';
 import { distToSegment, normalizeWinding, pointInPolygon } from '../world/geom';
 import type { V2 } from '../world/layout';
+import { RAISE } from '../world/raise';
 
 /**
  * Static 2.5D collision world: vertical prisms (polygons with height) and cylinders,
@@ -93,6 +94,7 @@ export class StaticCollision {
   }
 
   addPolygon(poly: V2[], height: number, surface: SurfaceKind = 'concrete', tag = '', base = 0): number {
+    base += RAISE.y;
     const p = normalizeWinding(poly);
     const pts = new Float64Array(p.length * 2);
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -128,9 +130,10 @@ export class StaticCollision {
    * prisms (tops become walkable later), ramps/stairs with this — so it works unchanged once levels land.
    */
   addRamp(poly: V2[], from: V2, to: V2, y0: number, y1: number, surface: SurfaceKind = 'concrete', tag = 'ramp', thickness = Infinity): number {
+    y0 += RAISE.y; y1 += RAISE.y;
     const top = Math.max(y0, y1);
     const base = Number.isFinite(thickness) ? Math.max(0, Math.min(y0, y1) - thickness) : Math.min(0, y0, y1);
-    const id = this.addPolygon(poly, top - base, surface, tag, base);
+    const id = this.addPolygon(poly, top - base, surface, tag, base - RAISE.y);
     this.ramps.push({ prism: id, poly: poly.map((p) => [p[0], p[1]] as V2), from, to, y0, y1, thickness });
     const dx = to[0] - from[0], dz = to[1] - from[1];
     const l2 = dx * dx + dz * dz || 1;
@@ -151,6 +154,7 @@ export class StaticCollision {
   }
 
   addCircle(x: number, z: number, r: number, height: number, surface: SurfaceKind = 'wood', tag = '', base = 0): number {
+    base += RAISE.y;
     const id = this.cyls.length;
     this.cyls.push({ id, x, z, r, base, height, surface, enabled: true, tag, stamp: 0 });
     this.cellsFor(x - r, x + r, z - r, z + r, (c) => c.c.push(id));
