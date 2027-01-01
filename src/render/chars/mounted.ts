@@ -25,15 +25,15 @@ const _f = new Float32Array(8);
 
 /**
  * Hips on the seat, back, head and legs. `on` 0..1 swings the leg over, `down` 0..1 has the left foot on the road, `twist`
- * (left +) turns the upper body towards what it aims at, `look` the head only. Leaves an up-to-date fk.
+ * (left +) turns the upper body towards what it aims at, `look` the head only; `over` 0..1 rises from the seat and leans out, to shoot past the one in front. Leaves an up-to-date fk.
  */
-export function saddlePose(p: Pose, r: RigDef, m: Machine, s: number, o: { seat: 0 | 1; on: number; down: number; twist: number; look: number; t: number; fwd: number }): void {
-  const S = SADDLES[m.spec.prop], k = smooth(o.on), O = r.O, lean = m.lean, br = Math.sin(o.t * 1.7) * 0.012;
+export function saddlePose(p: Pose, r: RigDef, m: Machine, s: number, o: { seat: 0 | 1; on: number; down: number; twist: number; look: number; t: number; fwd: number; over?: number }): void {
+  const S = SADDLES[m.spec.prop], k = smooth(o.on), w = (o.over ?? 0) * k, O = r.O, lean = m.lean, br = Math.sin(o.t * 1.7) * 0.012;
   const bob = -(m.susF * (o.seat ? 0.2 : 0.6) + m.susR * (o.seat ? 1.1 : 0.5)), [sy, sz] = S.seat[o.seat];
   p.reset();
-  const hx = (1 - k) * 0.62, hy = ((sy + 0.085 + bob) / s) * k + O[1] * (1 - k) + Math.sin(Math.PI * k) * 0.1, hz = sz / s;
+  const hx = (1 - k) * 0.62, hy = ((sy + 0.085 + bob) / s) * k + O[1] * (1 - k) + Math.sin(Math.PI * k) * 0.1 + w * 0.09 / s, hz = sz / s;
   p.hip[0] = hx - O[0]; p.hip[1] = hy - O[1]; p.hip[2] = hz - O[2];
-  const f = o.fwd * k, roll = -lean * (0.16 - 0.3 * Math.min(1, Math.max(0, m.speed - 9) / 14)), tw = o.twist / 3;
+  const f = o.fwd * k, roll = -lean * (0.16 - 0.3 * Math.min(1, Math.max(0, m.speed - 9) / 14)) + w * 0.13, tw = o.twist / 3;
   p.turn(B.Hips, 0.02 * k, 0, 0);
   p.turn(B.Spine, f * 0.42, tw * 0.9, roll); p.turn(B.Spine1, f * 0.36 + br, tw, roll); p.turn(B.Spine2, f * 0.22 - br, tw * 1.1, roll * 0.6);
   p.turn(B.Neck, -f * 0.4 - 0.05, o.look * 0.4, roll); p.turn(B.Head, -f * 0.45, o.look * 0.6, roll * 1.2);

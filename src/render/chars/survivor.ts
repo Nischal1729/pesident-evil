@@ -305,7 +305,7 @@ export class SurvivorView extends CharView {
     this.show = damp(this.show, an.show ? 1 : 0, 9, dt);
     this.down = damp(this.down, an.downed ? 1 : 0, 6, dt);
 
-    if (an.mount) { this.ride(an.mount, up, dt); return; }
+    if (an.mount) { this.ride(an.mount, up, dt); return; } this.behind = false;
     this.twist = 0; this.oneHand = false;
 
     // ---- legs: walk / run / sprint in step, turned towards the direction of travel, backwards when backing off
@@ -412,7 +412,7 @@ export class SurvivorView extends CharView {
   }
 
   /** on a two-wheeler: the left foot is on the road, the arm comes up to shoot, how far the upper body is turned, one hand on the gun */
-  private foot = 1; private arm = 0; private twist = 0; private oneHand = false; private fwd = 0.2; private glance = 0;
+  private foot = 1; private arm = 0; private twist = 0; private oneHand = false; private over = 0; private behind = false; private fwd = 0.2; private glance = 0;
   private ride(mt: NonNullable<Survivor['anim']['mount']>, up: number, dt: number): void {
     const s = this.s, an = s.anim, m = mt.m, p = this.pose, r = this.rig, n = this.pool.bones, S = SADDLES[m.spec.prop], k = this.scale, driver = mt.seat === 0;
     const want = wrap(s.aimYaw - m.yaw), shows = !!this.weapon && (!driver || an.aiming || an.fireT < 0.9 || an.reloading);
@@ -421,7 +421,9 @@ export class SurvivorView extends CharView {
     this.twist = damp(this.twist, Math.max(-2.1, Math.min(2.1, want)) * Math.max(up, driver ? 0 : 0.5), 14, dt);
     this.glance = damp(this.glance, Math.max(-0.8, Math.min(0.8, want)) * 0.45 - m.steer * 0.25 - m.lean * 0.25, 7, dt);
     this.fwd = damp(this.fwd, (driver ? 0.34 + S.bend : 0.14) + m.brake * 0.12 - m.throttle * 0.05 + Math.min(0.14, m.speed * 0.012) + (driver ? m.spec.tuck * clamp01((m.speed - 12) / 14) * (0.4 + 0.6 * m.throttle) * (1 - this.arm) : 0), 5, dt);
-    saddlePose(p, r, m, k, { seat: mt.seat, on: mt.on, down: this.foot, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * (1 - 0.4) * up + this.glance * (1 - up), t: this.t, fwd: this.fwd });
+    // behind: what is ahead is shot at over the driver's shoulder, and at rest the gun lies across the chest, not in their back
+    this.behind = !driver; this.over = driver ? 0 : damp(this.over, up * (1 - smooth(Math.abs(want), want > 0 ? 1.2 : 0.6, want > 0 ? 1.7 : 1.2)), 10, dt);
+    saddlePose(p, r, m, k, { seat: mt.seat, on: mt.on, down: this.foot, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * (1 - 0.4) * up + this.glance * (1 - up), t: this.t, fwd: this.fwd, over: this.over });
     this.hitT0(dt);
     this.loose = 0;
     const wp = this.wp, on = clamp01((mt.on - 0.3) / 0.7);
@@ -491,7 +493,7 @@ export class SurvivorView extends CharView {
 
   /** Where the weapon wants to be: ready, aimed, carried at a run, reloading, swung. Into wp (model space). */
   private weaponPose(up: number, dt: number): void {
-    const H = this.hold, an = this.s.anim, wp = this.wp, rc = this.recoil, spr = this.spr * (1 - up);
+    const H = this.hold, an = this.s.anim, wp = this.wp, rc = this.recoil, spr = (this.behind ? 1 : this.spr) * (1 - up);
     this.center();
     // the anchor is steadier than the shoulders: half of the gait's bob, following the chest
     const cx = _c[0] * 0.6, cy = _c[1], cz = _c[2] * 0.6;
@@ -504,6 +506,7 @@ export class SurvivorView extends CharView {
     // at a run: held across the chest, or low at the side for hand guns
     if (H.kind === 'long') { x = lerp(x, 0.16, spr); y = lerp(y, -0.24, spr); z = lerp(z, 0.2, spr); down = lerp(down, -0.55, spr); left = lerp(left, 0.95, spr); cant = lerp(cant, 0.25, spr); }
     else { x = lerp(x, 0.2, spr); y = lerp(y, -0.36, spr); z = lerp(z, 0.24, spr); down = lerp(down, 0.35, spr); left = lerp(left, 0.35, spr); }
+    if (this.behind) { left += 0.5 * spr; z -= 0.1 * spr; x += 0.1 * this.over; y += 0.11 * this.over; }
     if (spr > 0.01) { const sw = Math.sin(this.phase * Math.PI * 2); x += 0.045 * sw * spr; z += 0.03 * sw * spr; left += 0.18 * sw * spr; }
     // switching: down and back up
     if (an.switchP >= 0) { const k = Math.sin(clamp01(an.switchP) * Math.PI); y -= 0.3 * k; z -= 0.1 * k; down += 0.9 * k; }
