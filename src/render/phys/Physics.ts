@@ -6,6 +6,7 @@ import type { Pose, RigDef } from '../chars/rig';
 import { DOLL_N, DOLL_R, Ragdoll, type Blow } from '../chars/ragdoll';
 import type * as THREE from 'three';
 import { Loose } from './Loose';
+import { BUS_HALF } from '../../sim/bus';
 import { Drips } from './Drips';
 import { swayBlast, swayFeet } from '../../world/vegetation/sway';
 import { Panes } from './Panes';
@@ -235,6 +236,15 @@ export class Physics {
   }
 
   /** Before the characters are posed. */
+  private busX = NaN;
+  private busZ = 0;
+  /** The bus pushes aside what lies in its way. (Its speed from its places: co-op clients know no other.) */
+  private drive(b: { x: number; y: number; z: number; yaw: number }, dt: number): void {
+    const v = dt > 0 ? hyp(b.x - this.busX, b.z - this.busZ) / dt : 0;
+    if (dt > 0) { this.busX = b.x; this.busZ = b.z; }
+    if (v > 0.25 && v < 15) this.loose.plough(b.x, b.y, b.z, b.yaw + Math.PI, BUS_HALF.w, BUS_HALF.l, 2.6, v);
+  }
+
   update(dt: number, cam: { x: number; y: number; z: number }): void {
     this.t += dt;
     this.camX = cam.x; this.camY = cam.y; this.camZ = cam.z;
@@ -245,6 +255,7 @@ export class Physics {
     this.casings.update(dt);
     this.dropped.update(dt, cam.x, cam.z);
     if (this.world && this.dolls.length) this.trample(dt);
+    if (this.world?.bus.active) this.drive(this.world.bus, dt);
     this.loose.update(dt, this.world, cam);
     if (this.world && this.full > 4) this.drips.update(dt, this.world, cam.x, cam.z);
     if (this.world) { this.crowd[0] = this.world.survivors; this.crowd[1] = this.world.zombies; swayFeet(this.crowd, cam.x, cam.z, this.full > 4 ? 8 : 0); }
