@@ -172,7 +172,15 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
    the avatars' own hair off, closes the holes that leaves and presses heads modelled as a bell of hair back to a skull.
    It also lays bag straps and lanyard ribbons on the cloth of each body (a cross-section every centimetre or so, found by rays, moving with the
    cloth underneath; the ribbon stays under hoods and collars): straps that came from one shape for everybody sank into thicker tops.
+   The folds of the normal map are shaded into the colour map (`relief.py`; numpy, scipy and Pillow: `PYTHON=…`), and every point of the clothes
+   carries how much hood, collar and arms shade it (`_REGION.z`) and how much bag and straps do (`.w`, counted when a bag is worn).
+   `relief.py` also works on the faces, in millimetres from the eyes: brows, moustaches and beards go into the mask as hair (they were pale paint and
+   came out light brown), lips, lids, jaw shadow, moles (different for every body) and where skin is oily (roughness, blue of the normal map).
+   `EMBLEMS` in it takes prints off that must not be in the game (an arcade character, a foreign flag and police seal, a lettered tattoo).
    Pictures to check people with: `tools/test/people.mjs` (rows of bodies, any side, any hour), `tools/test/hands.mjs` (hands on every weapon).
+   Grips: `tools/test/grips.mjs` finds, on the real triangles of every weapon, where each hand lies and how its joints bend (palm on the wood, fingers round it, first finger at the
+   trigger, nothing through the metal) and writes `src/render/chars/grips.ts` (r right hand, l fore-end, m magazine; man and woman). A new or changed weapon needs a line in its `SPEC`
+   and `GUNS=<id> node tools/test/run.mjs tools/test/grips.mjs` (one to three minutes; `PART=m` only the magazine hand).
    Worktrees that link to one `node_modules` set `VITE_TEST_CACHE` to a folder of their own, or their runs break each other while loading.
 4. `clips.py` (with `author.py` for the story clips) → `clips.bin`. After a rebuild raise `VER` in `chars/bodies.ts` or `?v=` in `GlbCharacters.ts`.
 
@@ -182,9 +190,19 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
   survivors. Any clip plays on any body; `Pose.grip` closes the hands.
 * `PosePool` holds all poses in one float texture, a row per character; `Crowd` draws one instanced mesh per (body, level of detail). Nothing is
   allocated per frame.
-* `survivor.ts`: gait from the distance covered, aim, hands on the weapon's own grips by two-bone IK, reload, throw, heal, dodge, down, revive.
+* `survivor.ts`: gait from the distance covered, aim, hands on the weapon as `grips.ts` says by two-bone IK (the left shoulder comes forward for a long reach), throw, heal, dodge, down, revive.
+  Reload follows the simulation's cues (magazine out 0.3, in 0.7): the hand takes the magazine, carries it to the belt and back, works the slide or bolt; shotgun shells, revolver rounds
+  and crossbow bolts are carried between thumb and first finger (`makeRound`, made of the weapon's own parts and material: no new shader).
   `zombie.ts`: a style per type and variant, blows, and an act for every `ZombieAct` (+ `kneel`: beaten down on one knee, lasts as long as it is
   set). `ragdoll.ts`: sixteen points and sticks, asleep after about two seconds.
+* Clothes (`material.ts`): where bones pull a point two ways the blended matrix shrinks; that is how the shader knows a bent elbow, knee or
+  waist, and puts folds there. The weave shows from close by only, and not where the atlas is stretched.
+* Faces (`material.ts`): iris, pupil, whites and the shade of the lids are drawn round the axis of the eyeball (`Body.eye`); the texture has six
+  texels for an iris. Pores and an oily sheen on skin, light that goes a little way round into the shade, and no reflections in painted hollows
+  (line of the mouth, nostrils). Survivors have lashes (`lashes` in `hair.ts`, first level of detail only).
+* The infected: body and shirt colour are taken in turn by `z.id` (no twins in a row), the rest comes from `z.variant`. `Skin.pattern` weaves plaid,
+  checks or stripes into a shirt. Blood follows a baked field, opened up per person by large patches of noise and streaked along gravity; where the
+  field peaks a wound is cut in, with a torn rim and a dark hole (relief from the same height as folds and pores).
 * `lib.bodyForLook(look, name, taken)` picks a survivor's body (`CAST` fixes the people with a name); `bodyForZombie` the infected's.
   Colours, hair, bag and lanyard are per instance (`Skin`).
 * **Hair** (`chars/hair.ts`) is grown on the bare scalps when the bodies load (about half a second for all): `CUTS` describes a cut (parting, length and lift

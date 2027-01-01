@@ -26,11 +26,13 @@ export interface Skin {
   pack: THREE.Color | null; lanyard: THREE.Color | null;
   /** which of the body's haircuts (hair.ts; any whole number, below 0: none), and how much of its length is cut off (0..0.6) */
   cut: number; trim: number;
+  /** woven into the shirt: 0 nothing, 1 plaid, 2 small checks, 3 pin stripes, 4 broad stripes */
+  pattern: number;
 }
 
 export const newSkin = (): Skin => ({
   shirt: new THREE.Color(1, 1, 1), pants: new THREE.Color(1, 1, 1), shoes: new THREE.Color(1, 1, 1), hair: new THREE.Color(1, 1, 1), skin: new THREE.Color(1, 1, 1), hat: new THREE.Color(1, 1, 1),
-  seed: 0, grime: 0, blood: 0, wound: 0, infection: 0, eyes: 0, pack: null, lanyard: null, cut: 0, trim: 0,
+  seed: 0, grime: 0, blood: 0, wound: 0, infection: 0, eyes: 0, pack: null, lanyard: null, cut: 0, trim: 0, pattern: 0,
 });
 
 export const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -166,7 +168,7 @@ export abstract class CharView {
     if (this.stump) { this.shrink(B.Head, B.Neck, 0.3, 0.12); this.shrink(B.Jaw, B.Neck, 0.3, 0.12); }
     const f = this.pool.paramsAt(this.row) + 24;
     d[f] = this.dissolve; d[f + 1] = this.highlight; d[f + 2] = this.armor; d[f + 3] = this.ghost;
-    d[f + 4] = this.stump; d[f + 5] = this.pulse; d[f + 6] = this.flash; d[f + 7] = 0;
+    d[f + 4] = this.stump; d[f + 5] = this.pulse; d[f + 6] = this.flash; d[f + 7] = this.skin.pattern;
   }
 
   /** Squash a bone's flesh down onto the joint of the bone below it (a missing head or hand). */

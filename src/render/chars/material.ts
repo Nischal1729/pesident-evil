@@ -100,7 +100,8 @@ flat varying vec4 vChFx;   // seed, grime, blood, wound
 flat varying vec4 vChFx2;  // infection, eye glow, dissolve, highlight
 flat varying vec4 vChFx3;  // region, see-through, pulse, flash
 varying vec4 vChRest;      // bind-pose position, stump
-varying vec4 vChTan;       // hair: strand (view space), light that gets down to it. Scalp: say of the hairline, height above it
+varying vec4 vChTan;       // hair: strand (view space), light that gets down to it. Scalp: say of the hairline, height above it.
+                           // Cloth: shade of what lies close on it, woven pattern (shirts), how far the joint under it is bent
 flat varying vec3 vChCard; // hair: 0 = not a card, random number of the lock, cut off beyond
 `;
 
@@ -111,7 +112,7 @@ const VMAIN = /* glsl */ `
   vec4 tc = chParam(reg < 4 ? reg : reg == 4 ? 5 : reg == 8 ? 8 : reg == 9 ? 9 : 0);
   vec4 sk = chParam(4);
   vChTint = tc.rgb;
-  vChSkin = sk.rgb;
+  vChSkin = mix(vec3(dot(sk.rgb, vec3(0.2126, 0.7152, 0.0722))), sk.rgb, 0.90) * vec3(0.985, 1.0, 0.93);
   vChFx = vec4(chParam(0).a, chParam(1).a, chParam(2).a, chParam(3).a);
   vChFx2 = vec4(sk.a, chParam(5).a, p6.x, p6.y);
   vChFx3 = vec4(float(reg), p6.w, p7.y, p7.z);
@@ -119,7 +120,10 @@ const VMAIN = /* glsl */ `
   for (int i = 0; i < 4; i++) { int b = int(aJoint[i] + 0.5); if (b == ${B.Head} || b == ${B.Jaw}) head += aWeight[i]; }
   vChRest = vec4(position, head * p7.x);
   vec3 st = vec3(dot(chB0.xyz, aTan.xyz), dot(chB1.xyz, aTan.xyz), dot(chB2.xyz, aTan.xyz));
-  vChTan = vec4(aRegion.y > 0.5 ? (viewMatrix * vec4(st, 0.0)).xyz : vec3(aRegion.z / 255.0, 0.0, 0.0), aRegion.w / 255.0);
+  if (reg != 3) { // clothes: bones that disagree shrink the matrix between them, which tells where a sleeve or a waist is folded, and how much
+    float s2 = dot(texelFetch(uPose, ivec2(0, int(aRow + 0.5)), 0).xyz, texelFetch(uPose, ivec2(0, int(aRow + 0.5)), 0).xyz);
+    vChTan = vec4(1.0 - (1.0 - aRegion.z / 255.0) * (1.0 - aRegion.w / 255.0 * chParam(8).a), p7.w, 0.0, clamp(1.0 - (dot(chB0.xyz, chB0.xyz) + dot(chB1.xyz, chB1.xyz) + dot(chB2.xyz, chB2.xyz)) / (3.0 * s2), 0.0, 0.5));
+  } else vChTan = vec4(aRegion.y > 0.5 ? (viewMatrix * vec4(st, 0.0)).xyz : vec3(aRegion.z / 255.0, 0.0, 0.0), aRegion.w / 255.0);
   vChCard = vec3(aRegion.y, aRegion.z / 255.0, fract(chParam(10).w));
 }
 `;
@@ -131,7 +135,7 @@ const VHIDE = /* glsl */ `if (aRegion.x > 6.5) {
 }
 if (aRegion.y > 0.5 && aRegion.x > 2.5 && aRegion.x < 3.5) { // locks of the cuts this one does not wear; heads that are gone
   float cut = mod(aRegion.y, 128.0) - 1.0;
-  if (abs(cut - floor(chParam(10).w)) > 0.5 || chParam(7).x > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if ((cut < 125.5 && abs(cut - floor(chParam(10).w)) > 0.5) || chParam(7).x > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 /** Stray hairs throw no shadow of their own. */
 const VSHADOW = /* glsl */ `if (aRegion.x > 2.5 && aRegion.x < 3.5 && aRegion.y > 127.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`;
@@ -143,6 +147,7 @@ uniform sampler2D uChMask;
 uniform sampler2D uChNoise;
 uniform float uChTime, uChHighlight, uChNight;
 uniform vec3 uChGlow;
+uniform vec3 uChEye;
 flat varying vec3 vChTint;
 flat varying vec3 vChSkin;
 flat varying vec4 vChFx;
@@ -160,6 +165,8 @@ vec4 chLock;
 float chRough, chSkinM, chWetBlood;
 vec3 chEmit;
 vec3 chBump;
+float chH;         // relief of folds, weave and pores, cm
+float chIris;      // 1 on iris and pupil
 `;
 
 const FMAP = /* glsl */ `
@@ -199,6 +206,78 @@ if (chHair < 0.5 && abs(vChFx3.x - 3.0) < 0.5) { // the scalp: hair thins out ha
   chT.rgb = mix(chT.rgb, mix(vec3(0.47 + 0.06 * n2.a), min(chT.rgb, vec3(0.6)) * mix(1.0, 0.55, smoothstep(0.010, 0.050, up)), thick), vChTan.x);
 }
 vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + chRest);
+chH = 0.0;
+if (vChFx3.x < 2.5 || abs(vChFx3.x - 6.0) < 0.5) { // ---- clothes
+  float cloth = vChFx3.x < 1.5 ? chM.r : 0.0;
+  // folds across the limb where the joint is bent: rings round elbow and knee, soft rolls at the waist and the armpit
+  // (sleeves are measured along x, the rest along y; the folds fade where one takes over from the other)
+  float arm = step(0.17, abs(vChRest.x)) * step(1.0, vChRest.y);
+  float along = mix(vChRest.y, abs(vChRest.x), arm), round_ = mix(vChRest.x + vChRest.z, vChRest.y + vChRest.z, arm);
+  vec2 fp = vec2(round_ * 1.1, along * 2.6) + so;
+  vec4 fa = texture2D( uChNoise, fp );
+  float ph = along * 165.0 + fa.r * 16.0, fold = 0.5 + 0.5 * sin(ph);
+  float bent = smoothstep(0.015, 0.22, vChTan.w) * cloth * (vChRest.y > 1.0 ? smoothstep(0.0, 0.03, abs(abs(vChRest.x) - 0.17)) : 1.0);
+  float fk = bent * smoothstep(0.25, 0.7, fa.a * 0.35 + fa.r * 0.75);
+  chH += fold * fold * 0.42 * fk;
+  chC *= 1.0 - 0.34 * fk * (1.0 - fold) * (1.0 - fold);
+  // uneven dye and wear, threads of slightly different colour along both ways of the cloth
+  // (only where the atlas is not pulled out of shape: a unit of it covers some 2 m of cloth)
+  vec3 rx = dFdx(vChRest.xyz), ry = dFdy(vChRest.xyz);
+  vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv);
+  float dt = ux.x * uy.y - uy.x * ux.y;
+  dt = abs(dt) < 1e-12 ? 1e-12 : dt;
+  float even = smoothstep(3.0, 2.45, max(length(rx * uy.y - ry * ux.y), length(ry * ux.x - rx * uy.x)) / abs(dt));
+  float slub = texture2D( uChNoise, vMapUv * vec2(3.0, 46.0) + so ).a + texture2D( uChNoise, vMapUv * vec2(46.0, 3.0) + so.yx ).a - 1.0;
+  slub *= even;
+  chC *= 1.0 + cloth * ((n1.r - 0.5) * 0.16 + (n2.r - 0.5) * 0.09 + slub * 0.20);
+  chRough = mix(chRough, clamp(chRough + slub * 0.12, 0.0, 1.0), cloth);
+  // the weave itself, from close by only: it goes before it could shimmer
+  vec2 th = vMapUv * 820.0, fw = fwidth(th);
+  float nearby = cloth * even * (1.0 - smoothstep(0.22, 0.42, max(fw.x, fw.y)));
+  if (nearby > 0.0) {
+    float wv = vChFx3.x > 0.5 ? 0.5 + 0.5 * sin((th.x + th.y) * 3.1416) : 0.5 + 0.5 * sin(th.x * 6.2832) * sin(th.y * 6.2832);
+    chC *= 1.0 + nearby * (wv - 0.5) * 0.11 * (0.5 + n2.a);
+    chH += nearby * wv * 0.016;
+  }
+  // checks and stripes woven into shirts (a unit of the atlas is some 2 m)
+  vec2 pc = vMapUv * 27.0, pw = max(fwidth(pc), vec2(1e-4));
+  float pat = vChFx3.x < 0.5 ? vChTan.y : 0.0;
+  if (pat > 0.5) {
+    vec2 k = pat < 1.5 ? pc : pat < 2.5 ? pc * 2.7 : pc * 2.2, kw = pat < 1.5 ? pw : pat < 2.5 ? pw * 2.7 : pw * 2.2;
+    vec2 tri = abs(fract(k) - 0.5), fade = smoothstep(vec2(0.7), vec2(0.25), kw);
+    vec2 wide = mix(vec2(0.5), smoothstep(0.25 - kw, 0.25 + kw, tri), fade), thin = mix(vec2(0.08), smoothstep(0.045 + kw, 0.045 - kw * 0.3, tri), fade);
+    vec3 other = mix(vec3(dot(vChTint, vec3(0.33))), vec3(0.42, 0.41, 0.38), 0.65) / max(vChTint, vec3(0.03)); // the second yarn: whitish
+    vec3 cl = pat < 1.5 ? mix(vec3(1.0), vec3(0.42), (wide.x + wide.y) * 0.5) * (1.0 + 0.9 * max(thin.x, thin.y)) // plaid
+      : pat < 2.5 ? mix(vec3(0.95), min(other, vec3(4.0)), (wide.x + wide.y) * 0.35) // small checks
+      : pat < 3.5 ? mix(vec3(1.0), min(other, vec3(4.0)), thin.x * 0.75) // pin stripes
+      : mix(vec3(1.0), vec3(0.40), smoothstep(0.30 - pw.y, 0.30 + pw.y, abs(fract(pc.y * 0.85) - 0.5))); // broad stripes
+    chC *= mix(vec3(1.0), cl, cloth);
+  }
+  // what lies close keeps the light off: hood, collar, belt, straps, the arm at the side
+  chC *= mix(vec3(1.0), vec3(0.34, 0.32, 0.31), smoothstep(0.05, 0.80, vChTan.x));
+}
+// ---- skin from close by: pores and fine lines break up the shine
+float chPore = texture2D( uChNoise, vMapUv * 31.0 ).a - 0.5;
+float chLive = chHair < 0.5 && (abs(vChFx3.x - 3.0) < 0.5 || vChFx3.x < 2.5 || abs(vChFx3.x - 6.0) < 0.5) ? smoothstep(0.5, 0.95, chM.g) : 0.0;
+chC *= 1.0 + chLive * chPore * 0.16;
+chRough = clamp(chRough + chLive * (chPore * 0.22 + (n2.a - 0.5) * 0.10), 0.05, 1.0);
+chH += chLive * chPore * 0.020;
+chIris = 0.0;
+if (abs(vChFx3.x - 5.0) < 0.5) { // ---- the eye, drawn round its axis (millimetres; the texture has six texels for an iris)
+  vec2 e = vec2(abs(vChRest.x) - uChEye.x, vChRest.y - uChEye.y) * 1000.0;
+  e.y += 1.0;
+  float d = max(length(e), 0.01), aa = max(fwidth(d), 0.35);
+  float fib = texture2D( uChNoise, e / d * 0.42 + d * 0.012 + so ).a;
+  chIris = 1.0 - smoothstep(6.7 - aa, 6.7 + aa, d);
+  vec3 ir = mix(vec3(0.016, 0.0066, 0.0030), vec3(0.052, 0.021, 0.0080), smoothstep(6.0, 2.6, d) * (0.45 + 0.9 * fib));
+  ir *= mix(1.0, 0.30, smoothstep(5.0, 6.7, d)) * (0.75 + 0.45 * smoothstep(3.0, -5.0, e.y)); // dark ring; light falls in from above and lights the lower half
+  ir = mix(vec3(0.0025), ir, smoothstep(2.7 - aa, 2.7 + aa, d));
+  vec3 white = mix(vec3(0.36, 0.32, 0.285), vec3(0.27, 0.12, 0.09), smoothstep(7.0, 14.0, abs(e.x)) * 0.75) * (0.90 + 0.2 * n2.a);
+  white = mix(white, white * vec3(0.95, 0.60, 0.55), smoothstep(0.55, 0.95, texture2D( uChNoise, vChRest.xy * 9.0 + so ).g) * smoothstep(7.0, 13.0, d) * 0.5);
+  chC = mix(white, ir, chIris) * mix(1.0, 0.22, smoothstep(0.0, 5.0, e.y)) * mix(1.0, 0.65, smoothstep(-3.0, -6.0, e.y)); // the lids and lashes shade it
+  chRough = mix(0.26, 0.10, chIris);
+  chH += 0.09 * max(0.0, 1.0 - d * d / 49.0); // the cornea stands out
+}
 if (chHair > 0.5) { // black hair is dark brown where the light gets into it
   float lit = vChTan.w * (0.55 + 0.45 * chLock.b);
   chC = (vChTint * 1.5 + vec3(0.0085, 0.0062, 0.0046)) * (0.35 + 1.3 * chLock.r) * lit * (0.75 + 0.5 * vChCard.y);
@@ -228,30 +307,34 @@ if (chHair > 0.5) { // black hair is dark brown where the light gets into it
   // ---- blood: a baked field (mouth, hands, bites, spatter) opened up by the amount, broken by noise.
   // It soaks: a wide brown stain, dark dried blood inside it, wet only where it is thickest
   vec4 n3 = texture2D( uChNoise, vMapUv * 15.0 + so );
-  float f = chM.b + (n1.r - 0.5) * 0.36 + (n2.b - 0.35) * 0.22 + (n3.r - 0.5) * 0.20 + (n3.b - 0.3) * 0.10;
+  // where this one was hurt and how it ran: large areas differ from person to person, streaks follow gravity (down the body, along the arms)
+  float ar = step(0.17, abs(vChRest.x)) * step(1.0, vChRest.y);
+  float area = texture2D( uChNoise, vec2(vChRest.x + vChRest.z * 0.5, vChRest.y) * 0.45 + so * 3.0 ).r;
+  float run = texture2D( uChNoise, vec2((mix(vChRest.x, vChRest.y, ar) + vChRest.z * 0.6) * 5.5, mix(vChRest.y, abs(vChRest.x), ar) * 0.55) + so.yx ).r;
+  float f = chM.b * (0.62 + 0.80 * area) + (n2.b - 0.35) * 0.20 + (n3.r - 0.5) * 0.20 + (n3.b - 0.3) * 0.10 + (run - 0.5) * 0.42 * smoothstep(0.05, 0.35, chM.b);
   float th = 1.04 - vChFx.z, nb = eye || vChFx.z <= 0.0 ? 0.0 : 1.0;
   float stain = smoothstep(th - 0.16, th + 0.10, f) * nb;
   float bl = smoothstep(th - 0.01, th + 0.16, f) * nb;
   float thick = smoothstep(th + 0.16, th + 0.50, f + (n3.g - 0.4) * 0.12) * nb;
   chC *= mix(vec3(1.0), vec3(0.62, 0.36, 0.28), stain * 0.8);
-  vec3 bc = mix(vec3(0.055, 0.0105, 0.007), vec3(0.135, 0.006, 0.005), thick * (0.3 + 0.7 * n3.r));
+  vec3 bc = mix(vec3(0.036, 0.0095, 0.0062), vec3(0.066, 0.0052, 0.0044), thick * (0.3 + 0.7 * n3.r));
   chC = mix(chC, bc, bl * (0.62 + 0.33 * thick));
   chRough = mix(chRough, mix(0.78, 0.24, thick), bl);
   chWetBlood = thick;
-  // ---- open wounds where the field peaks: torn edge, raw flesh inside
-  float wt = 1.66 - vChFx.w * 0.70;
-  float w = smoothstep(wt, wt + 0.12, chM.b * 1.25 + (n2.r - 0.5) * 0.45 + (n3.r - 0.5) * 0.35) * nb;
-  vec3 flesh = mix(vec3(0.10, 0.008, 0.009), vec3(0.30, 0.055, 0.045), n3.g * 0.7 + n2.g * 0.3) * (0.5 + 0.9 * n3.r);
+  // ---- open wounds where the field peaks: bruised skin or a frayed tear round it, a raw rim, and a hole that goes in
+  float wd = chM.b * 1.25 + (n2.r - 0.5) * 0.45 + (n3.r - 0.5) * 0.35 + (area - 0.5) * 0.8 - (1.66 - vChFx.w * 0.70) - (1.0 - nb) * 9.0 - 0.7 * smoothstep(0.62, 0.70, abs(vChRest.x)); // (hands are smeared, not flayed)
+  float w = smoothstep(0.0, 0.05, wd), deep = smoothstep(0.05, 0.36, wd), rim = smoothstep(-0.08, 0.0, wd) * smoothstep(0.12, 0.02, wd);
+  chC *= mix(vec3(1.0), mix(vec3(0.42), vec3(0.50, 0.30, 0.38), chM.g), smoothstep(-0.40, -0.02, wd) * (1.0 - w) * 0.75);
+  vec3 flesh = mix(vec3(0.105, 0.012, 0.009), vec3(0.013, 0.0015, 0.0018), deep) * (0.55 + 0.9 * n3.r) + vec3(0.075, 0.036, 0.022) * smoothstep(0.55, 0.95, n3.g) * (1.0 - deep) * 0.6;
   chC = mix(chC, flesh, w);
-  chRough = mix(chRough, 0.27, w);
-  float h = (chM.b * 0.6 + n2.r * 0.35 + n3.r * 0.3) * w * 1.5 + bl * n3.r * 0.12 - vein * chM.g * inf * 0.08;
+  chRough = mix(chRough, mix(0.30, 0.50, deep), w);
+  float h = chH + rim * 0.28 - deep * 1.25 + (n3.r - 0.5) * w * 0.35 + bl * n3.r * 0.10 - vein * chM.g * inf * 0.08;
   chBump = vec3(dFdx(h), dFdy(h), 0.0);
   // ---- clouded eyes that throw light back
   if (eye) {
-    float iris = 1.0 - smoothstep(0.02, 0.20, dot(chT.rgb, vec3(0.333)));
-    chC = mix(chC, mix(vec3(0.42, 0.40, 0.32), vec3(0.20, 0.20, 0.17), iris * 0.8), inf);
-    chRough = 0.12;
-    chEmit += uChGlow * inf * vChFx2.y * (0.10 + 0.90 * uChNight) * (0.55 + 0.45 * iris);
+    chC = mix(chC, mix(vec3(0.42, 0.40, 0.32), vec3(0.20, 0.20, 0.17), chIris * 0.8), inf);
+    chRough = mix(chRough, 0.12, inf);
+    chEmit += uChGlow * inf * vChFx2.y * (0.10 + 0.90 * uChNight) * (0.55 + 0.45 * chIris);
   }
   // ---- a shot-off head leaves a raw stump
   float st = smoothstep(0.25, 0.7, vChRest.w);
@@ -279,7 +362,9 @@ diffuseColor.rgb = chC;
 const FNORMAL = /* glsl */ `
 vec3 mapN = vec3(chN.xy * 2.0 - 1.0, 0.0);
 mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy)));
-mapN.xy *= normalScale;
+mapN.xy *= normalScale * (vChFx3.x < 1.5 ? 1.0 + 0.35 * chM.r : 1.0); // cloth: deeper folds
+mapN.xy *= min(1.0, 0.98 / max(length(mapN.xy), 1e-3));
+mapN = normalize(vec3(mapN.xy, sqrt(max(0.02, 1.0 - dot(mapN.xy, mapN.xy)))));
 if (chHair > 0.5) {
   chStrand = normalize(vChTan.xyz);
   vec3 side = normalize(cross(chStrand, nonPerturbedNormal));
@@ -334,7 +419,14 @@ vec3 chHairSpec(vec3 n, vec3 v, vec3 l) {
 }
 float chLampSpec(vec3 n, vec3 v, vec3 l, float r) { return chHair > 0.5 ? dot(chHairSpec(n, v, l), vec3(0.333)) * 7.0 : wlSpec(n, v, l, r); }
 void chDirect(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
-  if (chHair < 0.5) { RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); return; }
+  if (chHair < 0.5) {
+    RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    if (chSkinM > 0.05 && abs(vChFx3.x - 5.0) > 0.5) { // light that went into the skin comes out a little further on, red furthest: the edge of the shade is soft and warm
+      float c = dot(geometryNormal, directLight.direction);
+      reflectedLight.directDiffuse += directLight.color * vec3(0.115, 0.030, 0.014) * smoothstep(-0.38, 0.08, c) * smoothstep(0.65, 0.10, c) * RECIPROCAL_PI * mix(material.diffuseContribution, vec3(0.30), 0.25) * chSkinM;
+    }
+    return;
+  }
   float nl = dot(geometryNormal, directLight.direction);
   reflectedLight.directDiffuse += directLight.color * (clamp(nl * 0.75 + 0.25, 0.0, 1.0) * RECIPROCAL_PI) * material.diffuseContribution;
   reflectedLight.directSpecular += directLight.color * chHairSpec(geometryNormal, geometryViewDir, directLight.direction);
@@ -367,7 +459,7 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
   m.defines.CH_INFECTED = 1; // everyone: people can be hurt and can turn
   if (glows) m.defines.CH_GLOW = 1;
   if (b.alpha) m.defines.CH_ALPHA = 1;
-  const own = { uPose: { value: pool.tex }, uChMask: { value: b.mask }, uChGlow: { value: new THREE.Color(GLOW[b.id] ?? '#d9c98a') } };
+  const own = { uPose: { value: pool.tex }, uChMask: { value: b.mask }, uChGlow: { value: new THREE.Color(GLOW[b.id] ?? '#d9c98a') }, uChEye: { value: b.eye } };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, own, u);
     skinVertex(shader, false);
@@ -377,7 +469,7 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
     fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(chRough, 0.05, 1.0);');
     fs = fs.replace('#include <normal_fragment_maps>', FNORMAL);
     fs = fs.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += chEmit;\n#include <emissivemap_fragment>');
-    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (chHair > 0.5) { material.specularColorBlended = vec3(0.036, 0.031, 0.027) * vChTan.w * (0.12 + 3.2 * chLock.r * chLock.r); material.specularF90 = 0.30; } else if (abs(vChFx3.x - 3.0) < 0.5 && chSkinM < 0.5) { material.specularColorBlended *= 0.45; material.specularF90 = 0.35; } // hair: dull at grazing angles\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= 0.4; material.specularF90 = 0.15; } // eyes: the lids keep most of the sky out`);
+    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (chHair > 0.5) { material.specularColorBlended = vec3(0.036, 0.031, 0.027) * vChTan.w * (0.12 + 3.2 * chLock.r * chLock.r); material.specularF90 = 0.30; } else if (abs(vChFx3.x - 3.0) < 0.5 && chSkinM < 0.5) { material.specularColorBlended *= 0.45; material.specularF90 = 0.35; } // hair: dull at grazing angles\nelse if (abs(vChFx3.x - 3.0) < 0.5) { float cav = smoothstep(0.08, 0.60, dot(chT.rgb, vec3(0.333))); material.specularColorBlended *= cav; material.specularF90 = 0.65 * cav; } // no sky in the line of the mouth, the nostrils, the folds of the lids\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= 0.4; material.specularF90 = 0.15; } // eyes: the lids keep most of the sky out`);
     fs = fs.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRIM}`);
     fs = fs.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )', 'getIBLRadiance( geometryViewDir, chFlat, material.roughness )'));
     shader.fragmentShader = fs;

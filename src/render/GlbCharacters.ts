@@ -43,6 +43,10 @@ const PACKS = ['#23262b', '#2c3a52', '#4a4d50', '#5b2f2c', '#39492f', '#1f4a54',
 const LANYARDS = ['#c4571c', '#23407a', '#8c1f24', '#1d5a45', '#2a2a2c'];
 const HAIRS = ['#0d0b0a', '#14100d', '#1b1410', '#2b2320'];
 /** bodies whose clothes say who they were: these stay close to their own colours */
+/** what may be woven into whose shirt (Skin.pattern) */
+const WOVEN: Record<string, number[]> = { z_shirt: [1, 0, 2, 3], z_office: [3, 0, 2], z_staff: [0, 3, 2], z_blouse: [2, 0, 1], z_teacher: [0, 4], z_top: [0, 4] };
+/** a step through n that visits all of them before one comes again */
+const stride = (n: number): number => { for (let s = Math.max(1, Math.round(n * 0.38)); ; s++) { let a = s, b = n; while (b) [a, b] = [b, a % b]; if (a === 1) return s; } };
 const UNIFORM = new Set(['z_lab_m', 'z_lab_f', 'z_cook', 'z_spitter', 'z_riot', 'z_proctor', 'z_garden']);
 
 export class GlbCharacterLibrary {
@@ -105,27 +109,32 @@ export class GlbCharacterLibrary {
   bodyForZombie(z: Zombie): Body {
     const sp = SPECIAL[z.type as keyof typeof SPECIAL];
     if (sp && this.bodies.has(sp)) return this.bodies.get(sp)!;
-    if (this.crowdIds.length) return this.bodies.get(this.crowdIds[Math.floor(rnd(z.variant, 21) * this.crowdIds.length) % this.crowdIds.length])!;
+    // numbers follow one another as they come: taken in turn, nobody stands beside a twin
+    const n = this.crowdIds.length;
+    if (n) return this.bodies.get(this.crowdIds[(Math.abs(z.id) * stride(n)) % n])!;
     return [...this.bodies.values()][0];
   }
 
-  /** Clothes, dirt and wounds of one infected, all from its `variant`. */
+  /** Clothes, dirt and wounds of one infected, from its number (body, shirt: no two alike in a row) and its `variant`. */
   skinForZombie(z: Zombie, b: Body): Skin {
     const s = newSkin(), v = z.variant, pick = (a: string[], k: number): string => a[Math.floor(rnd(v, k) * a.length) % a.length];
     const own = UNIFORM.has(b.id);
-    const set = (c: THREE.Color, k: 'shirt' | 'pants' | 'shoes' | 'hat', pal: string[], q: number): void => {
-      if ((own || rnd(v, q) < 0.3) && b.avg[k]) c.copy(b.avg[k]!); else c.set(pick(pal, q + 1));
+    const set = (c: THREE.Color, k: 'shirt' | 'pants' | 'shoes' | 'hat', pal: string[], q: number, turn = -1): void => {
+      if ((own || (turn < 0 ? rnd(v, q) < 0.3 : turn % 4 === 3)) && b.avg[k]) c.copy(b.avg[k]!); else c.set(turn < 0 ? pick(pal, q + 1) : pal[(turn * 4 + b.id.charCodeAt(2) + b.id.length * 5) % pal.length]);
       const l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07, dull = 0.22;
       c.setRGB(c.r + (l * 1.05 - c.r) * dull, c.g + (l - c.g) * dull, c.b + (l * 0.9 - c.b) * dull).multiplyScalar(0.6 + 0.3 * rnd(v, q + 2)); // faded, and grey with dust
     };
-    set(s.shirt, 'shirt', SHIRTS, 31); set(s.pants, 'pants', PANTS, 41); set(s.shoes, 'shoes', SHOES, 51); set(s.hat, 'hat', SHIRTS, 61);
+    const turn = Math.floor(Math.abs(z.id) / Math.max(1, this.crowdIds.length));
+    set(s.shirt, 'shirt', SHIRTS, 31, turn); set(s.pants, 'pants', PANTS, 41); set(s.shoes, 'shoes', SHOES, 51); set(s.hat, 'hat', SHIRTS, 61);
     s.skin.set(pick(SKINS, 71));
     s.hair.set(pick(HAIRS, 81));
     s.seed = rnd(v, 91);
     s.cut = Math.floor(rnd(v, 82) * 12);
     if (b.female) s.trim = 0.4 * rnd(v, 83);
+    const weaves = WOVEN[b.id];
+    if (weaves) s.pattern = weaves[(turn + Math.floor(rnd(v, 84) * 1.5)) % weaves.length];
     s.grime = 0.25 + 0.6 * rnd(v, 92);
-    s.blood = 0.34 + 0.4 * rnd(v, 93) ** 1.4;
+    s.blood = 0.34 + 0.4 * rnd(v, 93) ** 1.8;
     s.wound = 0.35 + 0.65 * rnd(v, 94);
     s.infection = 0.78 + 0.22 * rnd(v, 95);
     s.eyes = 1;

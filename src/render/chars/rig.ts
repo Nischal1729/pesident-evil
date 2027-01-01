@@ -311,5 +311,34 @@ export class Pose {
       }
     }
   }
+
+  /** Bring a shoulder forward: turn the collar bone `c` by `ang` towards a point; the joint `a` at its end moves (the arm itself is placed by `ik` afterwards). */
+  shoulder(c: number, a: number, x: number, y: number, z: number, ang: number): void {
+    const { D, P } = this, bx = P[a * 3] - P[c * 3], by = P[a * 3 + 1] - P[c * 3 + 1], bz = P[a * 3 + 2] - P[c * 3 + 2];
+    x -= P[c * 3]; y -= P[c * 3 + 1]; z -= P[c * 3 + 2];
+    const nx = by * z - bz * y, ny = bz * x - bx * z, nz = bx * y - by * x, l = Math.hypot(nx, ny, nz);
+    if (l < 1e-5) return;
+    qaxis(_q, 0, nx / l, ny / l, nz / l, ang);
+    qrot(_v, 0, _q, 0, bx, by, bz);
+    P[a * 3] = P[c * 3] + _v[0]; P[a * 3 + 1] = P[c * 3 + 1] + _v[1]; P[a * 3 + 2] = P[c * 3 + 2] + _v[2];
+    qmul(_q, 4, _q, 0, D, c * 4);
+    for (let i = 0; i < 4; i++) D[c * 4 + i] = _q[4 + i];
+  }
+
+  /**
+   * Bend every joint of a hand on its own (see grips.ts): q holds three joints each of thumb, index and the other fingers, the thumb's turn
+   * across the palm, the index's to the side, and the thumb's; `index` replaces the index finger's three joints and turn, blended by `t`.
+   */
+  hand(r: RigDef, right: boolean, q: ArrayLike<number>, w = 1, index: ArrayLike<number> | null = null, t = 0): void {
+    const a = right ? B.RThumb1 : B.LThumb1, h = (right ? B.RHand : B.LHand) * 3, m = (right ? B.RMiddle1 : B.LMiddle1) * 3, C = r.curl, J = r.J, s = right ? 3 : 0;
+    for (let k = 0; k < 9; k++) {
+      const i = a + k, ix = index && k > 2 && k < 6;
+      qaxis(_q, 0, C[i * 3], C[i * 3 + 1], C[i * 3 + 2], ix ? q[k] + (index![k - 3] - q[k]) * t : q[k]);
+      let o = 0;
+      if (k === 0) { const x = J[m] - J[h], y = J[m + 1] - J[h + 1], z = J[m + 2] - J[h + 2], l = 1 / (Math.hypot(x, y, z) || 1); qaxis(_q, 4, x * l, y * l, z * l, q[9]); qmul(_q, 8, _q, 4, _q, 0); qaxis(_q, 4, r.palm[s], r.palm[s + 1], r.palm[s + 2], q[11]); qmul(_q, 12, _q, 4, _q, 8); o = 12; }
+      else if (k === 3) { qaxis(_q, 4, r.palm[s], r.palm[s + 1], r.palm[s + 2], index ? q[10] + (index[3] - q[10]) * t : q[10]); qmul(_q, 8, _q, 4, _q, 0); o = 8; }
+      qblend(this.L, i * 4, _q, o, w);
+    }
+  }
 }
 void _v;

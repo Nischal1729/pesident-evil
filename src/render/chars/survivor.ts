@@ -6,6 +6,7 @@ import { canAssets, grenadeAssets, molotovAssets } from '../Grenades';
 import { setWeaponTier } from '../weaponTiers';
 import type { Body } from './bodies';
 import { sample, type Clip } from './clips';
+import { GRIPS, type Grip } from './grips';
 import { B, Pose, qblend, qeuler, qframe, qmul, qrot } from './rig';
 import { CharView, clamp01, damp, lerp, smooth, track, type CharContext, type Skin, type Track, wrap } from './view';
 
@@ -52,6 +53,63 @@ const _v = new Float32Array(12);
 const _c = new Float32Array(3);
 const _f = new Float32Array(8);
 
+/** the left hand on slides and bolts: palm against the left side, fingers over the top */
+const RACK: Record<'slide' | 'over' | 'left', Grip> = {
+  slide: { at: [-0.014, 0.080, -0.022], f: [0.42, 0.62, -0.62], n: [0.85, -0.5, 0.15], deep: 0.082, pl: 0.024, q: [0.1, 0.3, 0.2, 0.75, 0.9, 0.5, 0.8, 0.95, 0.5, 0, 0, 0] },
+  over: { at: [-0.022, 0.100, -0.200], f: [0.42, 0.62, -0.62], n: [0.85, -0.5, 0.15], deep: 0.082, pl: 0.026, q: [0.1, 0.3, 0.2, 0.65, 0.75, 0.4, 0.7, 0.8, 0.4, 0, 0, 0] },
+  left: { at: [-0.044, 0.088, -0.185], f: [0.42, 0.42, -0.78], n: [0.92, -0.2, 0.3], deep: 0.090, pl: 0.022, q: [0.2, 0.3, 0.3, 0.6, 1.1, 0.6, 0.65, 1.15, 0.7, 0, 0, 0] },
+};
+/** where the left hand brings single rounds, held between thumb and first finger: the loading gate, the cylinder, the rail */
+const LOAD: Record<string, Grip> = {
+  shotgun: { at: [0, -0.046, -0.175], f: [0.35, 0.35, -0.87], n: [0.2, 0.9, 0.3], deep: 0.115, pl: 0.022, q: [0.15, 0.25, 0.15, 0.75, 0.5, 0.25, 0.95, 0.7, 0.4, 0.5, 0, 0] },
+  revolver: { at: [-0.030, 0.058, -0.075], f: [0.45, 0.4, -0.8], n: [0.9, 0, 0.4], deep: 0.115, pl: 0.026, q: [0.15, 0.25, 0.15, 0.7, 0.5, 0.25, 0.9, 0.7, 0.4, 0.4, 0, 0] },
+  crossbow: { at: [-0.012, 0.100, -0.262], f: [0.5, 0.45, -0.74], n: [0.75, -0.62, 0.1], deep: 0.105, pl: 0.030, q: [0.15, 0.25, 0.15, 0.75, 0.55, 0.3, 0.9, 0.75, 0.4, 0.4, 0, 0] },
+};
+
+/** The arc gun's battery is modelled in one piece with the body: part it at the foot of the grip and hang it on the empty magazine node. */
+const parted = new WeakMap<THREE.BufferGeometry, [THREE.BufferGeometry, THREE.BufferGeometry]>();
+function battery(w: THREE.Object3D, mag: THREE.Object3D): void {
+  const body = w.getObjectByName('body_mesh') as THREE.Mesh | undefined;
+  if (!body?.isMesh || mag.children.length || !body.geometry.index) return;
+  let g = parted.get(body.geometry);
+  if (!g) {
+    const src = body.geometry, p = src.getAttribute('position'), ix = src.index!, a: number[] = [], b: number[] = [];
+    w.updateMatrixWorld(true);
+    const m = new THREE.Matrix4().copy(w.matrixWorld).invert().multiply(body.matrixWorld), low = (i: number): THREE.Vector3 => _t.fromBufferAttribute(p, i).applyMatrix4(m), foot = (i: number): boolean => { const v = low(i); return v.y < -0.069 && (v.y < -0.0735 || Math.abs(v.x) > 0.0315 || v.z < -0.0495 || v.z > 0.0415); };
+    for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; (t.every(foot) ? b : a).push(...t); }
+    const part = (list: number[]): THREE.BufferGeometry => { const o = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(src.attributes)) o.setAttribute(k, v); o.setIndex(list); o.computeBoundingSphere(); return o; };
+    parted.set(src, g = [part(a), part(b)]);
+  }
+  const b = new THREE.Mesh(g[1], body.material);
+  b.castShadow = body.castShadow; b.receiveShadow = body.receiveShadow;
+  w.updateMatrixWorld(true);
+  new THREE.Matrix4().copy(mag.matrixWorld).invert().multiply(body.matrixWorld).decompose(b.position, b.quaternion, b.scale);
+  body.geometry = g[0];
+  mag.add(b);
+}
+
+/** A shotgun shell, red with a brass foot. All its points read one spot of the weapon's texture; clones of the weapon's material tint it (no new shader). */
+let shellParts: [THREE.BufferGeometry, THREE.Material[]] | null = null;
+function shell(src: THREE.Mesh): THREE.Mesh {
+  if (!shellParts) {
+    const geo = new THREE.CylinderGeometry(0.0098, 0.0098, 0.062, 12, 4).rotateX(-Math.PI / 2), p = geo.getAttribute('position'), n = p.count;
+    for (const [k, a] of Object.entries(src.geometry.attributes)) {
+      if (k === 'position' || k === 'normal') continue;
+      const d = new Float32Array(n * a.itemSize);
+      for (let i = 0; i < d.length; i++) d[i] = a.getComponent(0, i % a.itemSize);
+      geo.setAttribute(k, new THREE.BufferAttribute(d, a.itemSize));
+    }
+    // the rearmost ring is the brass foot
+    const ix = geo.index!, red: number[] = [], brass: number[] = [];
+    for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; (t.every((v) => p.getZ(v) > 0.0154) ? brass : red).push(...t); }
+    geo.setIndex([...red, ...brass]);
+    geo.clearGroups(); geo.addGroup(0, red.length, 0); geo.addGroup(red.length, brass.length, 1);
+    const base = (Array.isArray(src.material) ? src.material[0] : src.material) as THREE.MeshStandardMaterial, tint = (r: number, g: number, b: number, metal: number, rough: number): THREE.Material => { const m = base.clone(); m.color.setRGB(r, g, b); m.metalness = metal; m.roughness = rough; return m; };
+    shellParts = [geo, [tint(0.95, 0.075, 0.06, 0, 0.6), tint(1.6, 1.7, 1.1, 1, 0.5)]];
+  }
+  return new THREE.Mesh(shellParts[0], shellParts[1]);
+}
+
 export class SurvivorView extends CharView {
   private s: Survivor;
   private phase = 0;
@@ -77,10 +135,26 @@ export class SurvivorView extends CharView {
   private weaponId: WeaponId | null = null;
   private hold: Hold = HOLDS.pistol;
   private leftGrip = new Float32Array(3);
+  /** how the hands close round this weapon (null: a weapon the table doesn't know) */
+  private gr: Grip | null = null; private gl: Grip | null = null;
+  /** the index finger: 0 along the frame, 1 on the trigger, a little more as it pulls */
+  private trig = 0; private idx = new Float32Array(4);
   private mag: THREE.Object3D | null = null;
   private magAt = new THREE.Vector3();
   private slide: THREE.Object3D | null = null;
   private slideZ = 0;
+  /** reload: hand on the magazine, the way the magazine comes out, how far the hand slid down the fore-end, bolt pulled, weight, last progress */
+  private gm: Grip | null = null;
+  private draw = [0, -0.13, 0];
+  private slip = 0;
+  private rack = 0;
+  private ld = 0;
+  private loadP = 0;
+  private round: THREE.Mesh | null = null;
+  private arrow: THREE.Object3D | null = null;
+  private roundAt = new THREE.Vector3();
+  private wrist = [0, 0, 0];
+  private st = [new Float32Array(23), new Float32Array(23)];
   private tier = 1;
   private pump = 0;
   private grenade: THREE.Mesh | null = null;
@@ -118,12 +192,14 @@ export class SurvivorView extends CharView {
     this.weapon?.removeFromParent();
     this.weapon = null;
     this.muzzle = null;
-    this.mag = this.slide = null;
+    this.mag = this.slide = this.round = this.arrow = null;
     this.weaponId = id;
     if (!id) return;
     const w = this.weapons.create(id, tier);
     this.weapon = w;
     this.hold = HOLDS[id] ?? HOLDS.rifle;
+    const G = GRIPS[id], who = this.body.female ? 1 : 0;
+    this.gr = G?.r[who] ?? null; this.gl = G?.l[who] ?? null; this.gm = G?.m?.[who] ?? LOAD[id] ?? null;
     this.muzzle = this.weapons.muzzleOf(w);
     this.holder.add(w);
     const g = w.getObjectByName('leftHandGrip');
@@ -131,6 +207,11 @@ export class SurvivorView extends CharView {
     else this.leftGrip.set([0, 0.03, this.hold.kind === 'pistol' ? -0.01 : -0.3]);
     const m = w.getObjectByName('magazine');
     if (m && this.hold.kind !== 'bat') { this.mag = m; this.magAt.copy(m.position); }
+    if (id === 'arcgun' && m) battery(w, m);
+    this.makeRound(w, id);
+    this.arrow = w.getObjectByName('arrow') ?? null;
+    this.draw = id === 'pistol' ? [0, -0.13, 0.042] : id === 'lmg' ? [-0.04, -0.13, 0] : id === 'arcgun' ? [0, -0.05, 0] : id === 'smg' ? [0, -0.16, 0] : [0, -0.15, -0.03];
+    this.slip = 0;
     this.slide = w.getObjectByName('slide') ?? w.getObjectByName('bolt') ?? null;
     this.slideZ = this.slide?.position.z ?? 0;
   }
@@ -178,6 +259,8 @@ export class SurvivorView extends CharView {
     this.hot = damp(this.hot, an.fireT < 0.9 && !sprinting ? 1 : 0, an.fireT < 0.15 ? 40 : 6, dt); // shots from the hip bring the gun up
     const up = Math.max(this.aim, this.hot);
     this.pitch = damp(this.pitch, an.aimPitch, 25, dt);
+    this.trig = damp(this.trig, an.aiming || an.fireT < 0.6 ? 1 : 0, 18, dt);
+    this.ld = damp(this.ld, an.reloading ? 1 : 0, 13, dt);
     this.air = damp(this.air, an.airborne ? 1 : 0, an.airborne ? 14 : 9, dt);
     this.kneel = damp(this.kneel, an.reviving || (s as { useId?: string }).useId ? 1 : 0, 7, dt);
     this.down = damp(this.down, an.downed ? 1 : 0, 6, dt);
@@ -263,7 +346,7 @@ export class SurvivorView extends CharView {
       if (this.slide) { // slides and bolts cycle with the shot; the shotgun is pumped after it
         const f = an.fireT, pump = this.weaponId === 'shotgun' ? 0.1 * smooth(f, 0.16, 0.3) * (1 - smooth(f, 0.36, 0.5)) : 0.035 * (1 - smooth(f, 0.02, 0.09));
         this.pump = pump;
-        this.slide.position.z = this.slideZ + pump;
+        this.slide.position.z = this.slideZ + pump + this.rack;
       }
       this.weaponPose(up, dt);
       if (this.loose < 0.98) this.hands(1 - this.loose);
@@ -275,7 +358,8 @@ export class SurvivorView extends CharView {
     if (an.healP >= 0) this.healPose(an.healP);
     if (an.wave && !an.aiming) this.wavePose();
     if (s.mantle) this.climb(s.mantle.t);
-    if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); }
+    if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); if (this.round?.visible) this.pinch(); }
+    if (this.arrow) this.arrow.visible = an.reloading ? an.reloadP > 0.88 : (s.weapons?.[s.current]?.mag ?? 1) > 0; // shot away until the next bolt lies on the rail
   }
 
   private center(): void {
@@ -314,6 +398,7 @@ export class SurvivorView extends CharView {
     if (H.kind === 'bat') { this.batPose(cx, cy, cz, dt); return; }
     const bob = Math.sin(this.phase * Math.PI * 4) * 0.012 * this.move * (1 - up * 0.7), swayX = Math.sin(this.phase * Math.PI * 2) * 0.016 * this.move * (1 - up * 0.8);
     let x = lerp(H.ready[0], H.aim[0], up), y = lerp(H.ready[1], H.aim[1], up), z = lerp(H.ready[2], H.aim[2], up);
+    if (H.kind === 'long' && this.body.female) z -= this.weaponId === 'shotgun' ? 0.055 : 0.035; // shorter arms
     let down = H.rest[0] * (1 - up), left = H.rest[1] * (1 - up), cant = H.rest[2] * (1 - up);
     // at a run: held across the chest, or low at the side for hand guns
     if (H.kind === 'long') { x = lerp(x, 0.16, spr); y = lerp(y, -0.24, spr); z = lerp(z, 0.2, spr); down = lerp(down, -0.55, spr); left = lerp(left, 0.95, spr); cant = lerp(cant, 0.25, spr); }
@@ -388,92 +473,173 @@ export class SurvivorView extends CharView {
     qrot(_v, 6, _q, 0, 1, 0, 0);
     qrot(_v, 9, _q, 0, 0, 1, 0);
     this.on(0, x, y, z);
-    this.pose.ik(r, right ? 1 : 0, _v[0] - _v[6] * deep - _v[9] * pl, _v[1] - _v[7] * deep - _v[10] * pl, _v[2] - _v[8] * deep - _v[11] * pl, px, py, pz, w, _q, 16);
+    const X = _v[0] - _v[6] * deep - _v[9] * pl, Y = _v[1] - _v[7] * deep - _v[10] * pl, Z = _v[2] - _v[8] * deep - _v[11] * pl;
+    this.wrist[0] = X; this.wrist[1] = Y; this.wrist[2] = Z;
+    if (!right) this.lean(X, Y, Z, w);
+    this.pose.ik(r, right ? 1 : 0, X, Y, Z, px, py, pz, w, _q, 16);
+  }
+
+  /** The left shoulder comes forward when the wrist has to be further away than the arm is long. */
+  private lean(x: number, y: number, z: number, w: number): void {
+    const P = this.pose.P, s = B.LArm * 3, l = this.rig.limb[0], far = Math.hypot(x - P[s], y - P[s + 1], z - P[s + 2]) - (l.lu + l.lf) * 0.985;
+    if (far > 0) this.pose.shoulder(B.LShoulder, B.LArm, x, y, z, Math.min(0.42, far * 7) * w);
+  }
+
+  /** A hand on its place on the weapon, `dz` further along the barrel, closed as grips.ts says. */
+  private take(right: boolean, g: Grip, w: number, px: number, py: number, pz: number, dz = 0): void {
+    this.grab(right, g.at[0], g.at[1], g.at[2] + dz, g.f[0], g.f[1], g.f[2], g.n[0], g.n[1], g.n[2], w, px, py, pz, g.deep, g.pl);
   }
 
   private hands(w: number): void {
     const H = this.hold, an = this.s.anim, g = this.leftGrip, p = this.pose, r = this.rig;
     if (H.kind === 'bat') {
+      if (this.gr && this.gl) { this.take(true, this.gr, w, -0.8, -0.8, -0.2); this.take(false, this.gl, w, 0.8, -0.8, -0.1); p.hand(r, true, this.gr.q); p.hand(r, false, this.gl.q); return; }
       this.grab(true, 0, 0, 0, 0.85, 0, -0.5, 0, -1, 0, w, -0.8, -0.8, -0.2, 0.08);
       this.grab(false, 0, 0, 0.12, -0.85, 0, -0.5, 0, -1, 0, w, 0.8, -0.8, -0.1, 0.08);
       p.fingers(r, true, 0.7, 1.15, 1.2); p.fingers(r, false, 0.7, 1.15, 1.2);
       return;
     }
     // right hand: round the pistol grip from the right, finger on the trigger
-    this.grab(true, 0, -0.004, 0.004, 0, -0.34, -1, -1, 0, 0, w, -0.55, -1, -0.25, 0.078, H.kind === 'pistol' ? 0.026 : 0.022);
-    const trig = this.s.anim.fireT < 0.12 ? 1.0 : 0.72;
-    p.fingers(r, true, 0.55, trig, 1.25);
+    const pull = an.fireT < 0.12 ? 1 : 0;
+    if (this.gr) {
+      this.take(true, this.gr, w, -0.55, -1, -0.25);
+      const on = this.gr.on, off = this.gr.off, t = Math.min(1, this.trig);
+      if (on && off) { for (let k = 0; k < 4; k++) this.idx[k] = off[k] + (on[k] - off[k]) * t; this.idx[1] += 0.10 * pull; p.hand(r, true, this.gr.q, 1, this.idx, 1); } else p.hand(r, true, this.gr.q);
+    } else {
+      this.grab(true, 0, -0.004, 0.004, 0, -0.34, -1, -1, 0, 0, w, -0.55, -1, -0.25, 0.078, H.kind === 'pistol' ? 0.026 : 0.022);
+      p.fingers(r, true, 0.55, pull ? 1.0 : 0.72, 1.25);
+    }
     const lw = w * (an.throwP >= 0 || an.healP >= 0 ? 0 : 1);
     if (lw < 0.01) return;
-    if (an.reloading) { this.reload(an.reloadP, lw); return; }
+    if (an.reloading || (this.ld > 0.03 && !this.mag && this.round)) { if (an.reloading) this.loadP = an.reloadP; this.reload(an.reloading ? an.reloadP : this.loadP, lw); return; }
+    this.rack = 0;
+    if (this.round) this.round.visible = false;
     if (this.mag) { this.mag.visible = true; this.mag.position.copy(this.magAt); }
     const carry = this.spr * (1 - Math.max(this.aim, this.hot));
     if (H.kind === 'pistol') {
       // support hand over the firing hand; let go of at a run
-      this.grab(false, -0.012, -0.022, -0.02, 0.55, -0.35, -0.75, 1, 0, 0, lw * (1 - carry), 0.5, -1, -0.15);
-      p.fingers(r, false, 0.5, 1.0, 1.05, 1 - carry);
+      if (this.gl) { this.take(false, this.gl, lw * (1 - carry), 0.5, -1, -0.15); p.hand(r, false, this.gl.q, 1 - carry); }
+      else { this.grab(false, -0.012, -0.022, -0.02, 0.55, -0.35, -0.75, 1, 0, 0, lw * (1 - carry), 0.5, -1, -0.15); p.fingers(r, false, 0.5, 1.0, 1.05, 1 - carry); }
     } else {
       this.reachBarrel(g[0], g[1], g[2] + (this.weaponId === 'shotgun' ? this.pump : 0), lw);
-      p.fingers(r, false, 0.45, 1.05, 1.1);
+      if (this.gl) p.hand(r, false, this.gl.q); else p.fingers(r, false, 0.45, 1.05, 1.1);
     }
   }
 
   /** Left hand under the handguard; slid back along the barrel when the arm is too short. */
   private reachBarrel(x: number, y: number, z: number, w: number): void {
-    const P = this.pose.P, s = B.LArm * 3, l = this.rig.limb[0], max = (l.lu + l.lf) * 0.97 + 0.05;
-    for (let i = 0; i < 6; i++) {
-      this.on(0, x, y - 0.03, z);
-      if (Math.hypot(_v[0] - P[s], _v[1] - P[s + 1], _v[2] - P[s + 2]) < max || z > -0.12) break;
-      z += 0.035;
+    const P = this.pose.P, s = B.LArm * 3, l = this.rig.limb[0], g = this.gl, max = (l.lu + l.lf) * (g ? 0.985 : 0.97) + (g ? 0 : 0.05);
+    const from = this.leftGrip[2], gx = g ? g.at[0] - g.f[0] * g.deep - g.n[0] * g.pl : x, gy = g ? g.at[1] - g.f[1] * g.deep - g.n[1] * g.pl : y - 0.03, gz = g ? g.at[2] - g.f[2] * g.deep - g.n[2] * g.pl - from : 0; // where the wrist has to be
+    if (g) { // too far: first the shoulder comes forward, then the hand slides back
+      this.on(0, gx, gy, gz + z);
+      this.lean(_v[0], _v[1], _v[2], w);
     }
+    for (let i = 0; i < 20; i++) {
+      this.on(0, gx, gy, gz + z);
+      if (Math.hypot(_v[0] - P[s], _v[1] - P[s + 1], _v[2] - P[s + 2]) < max || z > -0.12) break;
+      z += 0.01;
+    }
+    this.slip = z - from;
+    if (g) { this.take(false, g, w, 0.55, -1, 0.05, this.slip); return; }
     this.grab(false, x, y + 0.01, z, 0.72, 0.12, -0.62, -0.1, 1, 0, w, 0.55, -1, 0.05, 0.075);
   }
 
-  /** Magazine out, a fresh one from the belt, in, and the bolt. Shotgun shells go in one by one. */
+  /** A place for the left hand, in the weapon's axes: point, fingers, palm, wrist distances, bends. */
+  private spot(o: Float32Array, g: Grip, dx = 0, dy = 0, dz = 0): Float32Array {
+    for (let k = 0; k < 3; k++) { o[k] = g.at[k]; o[3 + k] = g.f[k]; o[6 + k] = g.n[k]; }
+    o[0] += dx; o[1] += dy; o[2] += dz; o[9] = g.deep; o[10] = g.pl;
+    for (let k = 0; k < 12; k++) o[11 + k] = g.q[k] ?? 0;
+    return o;
+  }
+
+  /**
+   * The left hand's work in a reload. The simulation's cues: magazine out at 0.3, in at 0.7 (sounds); weapons that take single rounds run once per
+   * round. The hand goes from the fore-end to the magazine, draws it, swaps it at the belt, pushes the fresh one in, works the bolt and returns.
+   */
   private reload(q: number, w: number): void {
-    const p = this.pose, r = this.rig, P = p.P, id = this.weaponId;
-    const beltX = P[0] + 0.17, beltY = P[1] + 0.08, beltZ = P[2] + 0.13;
-    const ma = this.magAt, hand = this.hold.kind === 'pistol';
-    const mx = this.mag ? ma.x : 0, my = this.mag ? ma.y - (hand ? 0.085 : 0.12) : -0.02, mz = this.mag ? ma.z : -0.12;
-    const shell = id === 'shotgun' || id === 'revolver' || id === 'crossbow';
-    // weights of the stations: gun → belt → gun → bolt
-    let belt: number, bolt = 0, out = 0;
-    if (shell) { belt = smooth(q, 0.05, 0.35) * (1 - smooth(q, 0.5, 0.8)); }
-    else { belt = smooth(q, 0.2, 0.34) * (1 - smooth(q, 0.44, 0.6)); bolt = smooth(q, 0.7, 0.78) * (1 - smooth(q, 0.9, 1)); out = smooth(q, 0.12, 0.2) * (1 - smooth(q, 0.58, 0.64)); }
-    // hand on the magazine (or the loading port), palm up
-    this.on(0, mx, my, mz);
-    let x = lerp(_v[0], beltX, belt), y = lerp(_v[1], beltY, belt), z = lerp(_v[2], beltZ, belt);
-    if (bolt > 0) { this.on(3, hand ? 0 : 0.05, hand ? 0.075 : 0.1, hand ? 0.0 : -0.06 + 0.07 * smooth(q, 0.8, 0.88)); x = lerp(x, _v[3], bolt); y = lerp(y, _v[4], bolt); z = lerp(z, _v[5], bolt); }
-    // stay out of the chest on the way down
-    z += 0.09 * Math.sin(belt * Math.PI);
-    const pull = 1 - smooth(q, 0, 0.1) ;
-    if (pull > 0 && !shell) { this.on(3, this.leftGrip[0], this.leftGrip[1] - 0.05, this.leftGrip[2]); x = lerp(x, _v[3], pull); y = lerp(y, _v[4], pull); z = lerp(z, _v[5], pull); }
-    p.ik(r, 0, x + 0.03, y - 0.05, z - 0.05, 0.7, -1, -0.1, w);
-    p.fingers(r, false, 0.5, 0.9, 0.9);
-    if (this.mag && !shell) {
-      // the magazine travels in the hand while it is out of the gun
-      if (out > 0.02) {
-        _t.set(x, y + (hand ? 0.05 : 0.07), z);
-        _tq.set(this.wp[3], this.wp[4], this.wp[5], this.wp[6]).invert();
-        _t.sub(_t2.set(this.wp[0], this.wp[1], this.wp[2])).applyQuaternion(_tq);
-        this.mag.position.lerpVectors(this.magAt, _t, out);
-        this.mag.visible = belt < 0.85;
-      } else { this.mag.position.copy(this.magAt); this.mag.visible = true; }
+    const p = this.pose, r = this.rig, P = p.P, wp = this.wp, M = this.gm, [A, S] = this.st, id = this.weaponId, h = B.LHand * 3;
+    if (!M || !this.gl) return;
+    const single = id === 'shotgun' || id === 'revolver' || id === 'crossbow', ax = this.draw;
+    const belt = single ? smooth(q, 0.02, 0.36) * (1 - smooth(q, 0.48, 0.84)) : smooth(q, 0.34, 0.46) * (1 - smooth(q, 0.5, 0.62));
+    const out = single ? 0 : smooth(q, 0.27, 0.35) * (1 - smooth(q, 0.62, 0.7));
+    // where the hand is with the weapon as it stands: on the magazine, along its way out, or at the belt
+    this.spot(S, M, ax[0] * out, ax[1] * out, ax[2] * out);
+    if (belt > 0) {
+      _tq.set(wp[3], wp[4], wp[5], wp[6]).invert();
+      _t.set(P[0] + 0.17 - wp[0], P[1] + 0.08 - wp[1], P[2] + 0.13 + 0.09 * Math.sin(belt * Math.PI) - wp[2]).applyQuaternion(_tq); // (not through the chest)
+      S[0] = lerp(S[0], _t.x, belt); S[1] = lerp(S[1], _t.y, belt); S[2] = lerp(S[2], _t.z, belt);
     }
+    const mx = S[0] - M.at[0], my = S[1] - M.at[1], mz = S[2] - M.at[2]; // how far the magazine has come with it
+    // the bolt or slide: hand over the top, back and let go
+    this.rack = 0;
+    const K = single || id === 'arcgun' ? 0 : smooth(q, 0.74, 0.82) * (1 - smooth(q, 0.92, 1));
+    if (K > 0) {
+      this.rack = 0.055 * smooth(q, 0.82, 0.87) * (1 - smooth(q, 0.885, 0.9));
+      this.spot(A, this.hold.kind === 'pistol' ? RACK.slide : id === 'rifle' ? RACK.left : RACK.over, 0, 0, this.rack);
+      for (let k = 0; k < 23; k++) S[k] = lerp(S[k], A[k], K);
+    }
+    // from and to the fore-end
+    const home = single ? 1 - this.ld : 1 - smooth(q, 0, 0.14) + smooth(q, 0.92, 1);
+    if (home > 0) { this.spot(A, this.gl, 0, 0, this.slip); for (let k = 0; k < 23; k++) S[k] = lerp(S[k], A[k], home); }
+    const hi = Math.max(K, id === 'crossbow' ? 1 - belt : 0) * (1 - Math.max(0, home)); // elbow out when the hand works on top of the weapon
+    this.grab(false, S[0], S[1], S[2], S[3], S[4], S[5], S[6], S[7], S[8], w, 0.55 + 0.75 * hi, -1 + 0.7 * hi, -0.08, S[9], S[10]);
+    p.hand(r, false, S.subarray(11, 23), w);
+    // what the hand carries goes with the wrist as it really came to be (arms are not always long enough)
+    _tq.set(wp[3], wp[4], wp[5], wp[6]).invert();
+    _t.set(P[h] - this.wrist[0], P[h + 1] - this.wrist[1], P[h + 2] - this.wrist[2]).applyQuaternion(_tq);
+    if (this.mag) {
+      if (out + belt > 0.001) this.mag.position.set(this.magAt.x + mx + _t.x, this.magAt.y + my + _t.y, this.magAt.z + mz + _t.z); else this.mag.position.copy(this.magAt);
+      this.mag.visible = belt < 0.97;
+    }
+    if (this.round) this.round.visible = single && this.ld > 0.5 && q > 0.4 && q < 0.88;
+  }
+
+  /** What the left hand brings to a weapon without a magazine: a shell, six rounds in a loader, a bolt; made of the weapon's own parts and material. */
+  private makeRound(w: THREE.Object3D, id: WeaponId): void {
+    const src = w.getObjectByName(id === 'shotgun' ? 'slide_mesh' : id === 'revolver' ? 'cylinder_mesh' : id === 'crossbow' ? 'arrow_mesh' : '-') as THREE.Mesh | undefined;
+    if (!src?.isMesh) return;
+    let m: THREE.Mesh;
+    if (id === 'shotgun') { m = shell(src); this.roundAt.set(0, -0.004, -0.018); }
+    else { // about its own middle, at its size on the weapon
+      m = new THREE.Mesh(src.geometry, src.material);
+      w.updateMatrixWorld(true);
+      new THREE.Matrix4().copy(w.matrixWorld).invert().multiply(src.matrixWorld).decompose(m.position, m.quaternion, m.scale);
+      if (id === 'revolver') m.scale.multiplyScalar(0.8);
+      src.geometry.computeBoundingBox();
+      this.roundAt.copy(src.geometry.boundingBox!.getCenter(_t)).multiply(m.scale).applyQuaternion(m.quaternion).negate();
+    }
+    m.visible = false;
+    w.add(m);
+    this.round = m;
+  }
+
+  /** The round sits between the tips of the left thumb and first finger. */
+  private pinch(): void {
+    const P = this.pose.P, wp = this.wp;
+    _t.set(0, 0, 0);
+    for (const [a, b] of [[B.LThumb2, B.LThumb3], [B.LIndex2, B.LIndex3]]) {
+      const x = P[b * 3] - P[a * 3], y = P[b * 3 + 1] - P[a * 3 + 1], z = P[b * 3 + 2] - P[a * 3 + 2], k = 0.020 / (Math.hypot(x, y, z) || 1);
+      _t.x += (P[b * 3] + x * k) / 2; _t.y += (P[b * 3 + 1] + y * k) / 2; _t.z += (P[b * 3 + 2] + z * k) / 2;
+    }
+    _tq.set(wp[3], wp[4], wp[5], wp[6]).invert();
+    this.round!.position.set(_t.x - wp[0], _t.y - wp[1], _t.z - wp[2]).applyQuaternion(_tq).add(this.roundAt);
   }
 
   /** The weapon hangs from the right hand (rolls, reviving, climbing). */
   private fromHand(w: number): void {
     const r = this.rig, D = this.pose.D, P = this.pose.P, J = r.J, h = B.RHand * 3, m = B.RMiddle1 * 3, wp = this.wp;
-    // hand frame now = D · bind frame; weapon frame from the grip rule of hands(): fingers (0,−.34,−1), palm (−1,0,0)
+    // hand frame now = D · bind frame; weapon frame from the grip of hands()
+    const g = this.gr;
     qframe(_q, 0, J[m] - J[h], J[m + 1] - J[h + 1], J[m + 2] - J[h + 2], r.palm[3], r.palm[4], r.palm[5]);
     qmul(_q, 4, D, B.RHand * 4, _q, 0);
-    if (this.hold.kind === 'bat') qframe(_q, 8, 0.85, 0, -0.5, 0, -1, 0); else qframe(_q, 8, 0, -0.34, -1, -1, 0, 0);
+    if (g) qframe(_q, 8, g.f[0], g.f[1], g.f[2], g.n[0], g.n[1], g.n[2]); else if (this.hold.kind === 'bat') qframe(_q, 8, 0.85, 0, -0.5, 0, -1, 0); else qframe(_q, 8, 0, -0.34, -1, -1, 0, 0);
     _q[8] *= -1; _q[9] *= -1; _q[10] *= -1;
     qmul(_q, 12, _q, 4, _q, 8);
     qrot(_v, 6, _q, 4, 1, 0, 0);
     qrot(_v, 9, _q, 4, 0, 1, 0);
-    const gx = P[h] + _v[6] * 0.085 + _v[9] * 0.028, gy = P[h + 1] + _v[7] * 0.085 + _v[10] * 0.028, gz = P[h + 2] + _v[8] * 0.085 + _v[11] * 0.028;
+    const dp = g?.deep ?? 0.085, pl = g?.pl ?? 0.028;
+    if (g) { qrot(_v, 0, _q, 12, g.at[0], g.at[1], g.at[2]); this.pose.hand(r, true, g.q, w); } else _v[0] = _v[1] = _v[2] = 0;
+    const gx = P[h] + _v[6] * dp + _v[9] * pl - _v[0], gy = P[h + 1] + _v[7] * dp + _v[10] * pl - _v[1], gz = P[h + 2] + _v[8] * dp + _v[11] * pl - _v[2];
     wp[0] = lerp(wp[0], gx, w); wp[1] = lerp(wp[1], gy, w); wp[2] = lerp(wp[2], gz, w);
     qblend(wp, 3, _q, 12, w);
   }

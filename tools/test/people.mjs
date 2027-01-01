@@ -29,7 +29,8 @@ export default async (t) => {
         let body, skin, h;
         const [bid, vr] = id.split('#');
         if (bid.startsWith('z_')) {
-          body = lib.bodies.get(bid); const type = { z_spitter: 'spitter', z_screamer: 'screamer', z_bloater: 'bloater', z_riot: 'riot', z_brute: 'brute', z_crawler: 'crawler', z_proctor: 'proctor' }[bid] ?? 'walker', z = { type, variant: vr ? +vr : 37 + i * 13 + seed };
+          const type = { z_spitter: 'spitter', z_screamer: 'screamer', z_bloater: 'bloater', z_riot: 'riot', z_brute: 'brute', z_crawler: 'crawler', z_proctor: 'proctor' }[bid] ?? 'walker', z = { type, id: i + seed, variant: vr ? +vr : 37 + i * 13 + seed };
+          body = bid === 'z_any' ? lib.bodyForZombie(z) : lib.bodies.get(bid);
           skin = lib.skinForZombie(z, body); h = lib.heightForZombie(z, body);
           if (inf >= 0) { skin.infection = inf; if (inf < 0.3) skin.blood = skin.wound = skin.eyes = skin.grime = 0; }
         } else {

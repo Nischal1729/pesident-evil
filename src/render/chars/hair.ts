@@ -231,7 +231,7 @@ class Form {
 }
 
 /** One lock before it becomes triangles. */
-interface Lock { p: V3[]; n: V3[]; w: number; tip: number; col: number; ao: [number, number]; id: number; fly: boolean; sway: number; rank: number; soft: boolean }
+interface Lock { p: V3[]; n: V3[]; w: number; tip: number; col: number; ao: [number, number]; id: number; fly: boolean; sway: number; rank: number; soft: boolean; root?: number }
 
 /** Strand texture: columns of the atlas (see strands()). */
 const COLS = 8;
@@ -258,7 +258,10 @@ class Barber {
   /** Way the hair is combed at d (a tangent). */
   private flow(d: V3): V3 {
     const c = this.c;
-    if (c.tie) { const q = dirOf(c.tie); return unit(add(q, d, -dot(q, d))); }
+    if (c.tie) { // (opposite the knot, on the forehead, every way leads there: upwards then)
+      const q = dirOf(c.tie), k = dot(q, d), t = add(add(q, d, -k), [0, 1, 0], 0.8 * ss(-0.75, -0.98, k));
+      return unit(add(t, d, -dot(t, d)));
+    }
     const a = dirOf(c.part[0]), b = dirOf(c.part[1]), ab = add(b, a, -1), l2 = dot(ab, ab), t = l2 < 1e-6 ? 0 : clamp(dot(add(d, a, -1), ab) / l2), p = unit(add(a, ab, t));
     let away = unit(add([-p[0], -p[1], -p[2]], d, dot(p, d)));
     const top = clamp(d[1]) ** 1.5;
@@ -320,7 +323,7 @@ class Barber {
     for (let i = 0; i < N; i++) {
       const y = 1 - (2 * (i + 0.5)) / N, a = i * 2.399963 + r() * 0.5, q = Math.sqrt(1 - y * y), d = unit([Math.cos(a) * q + (r() - 0.5) * 0.10, y + (r() - 0.5) * 0.10, Math.sin(a) * q + (r() - 0.5) * 0.10]);
       const h = f.above(d), front = d[2] > 0.35 && d[1] > 0;
-      const clip = front || !c.clip ? (tie ? 0.003 + 0.010 * r() : 0.001) : c.clip * (0.60 + 0.8 * r());
+      const clip = front || !c.clip ? (tie ? 0.003 + 0.010 * r() : front ? 0.007 + 0.008 * r() : 0.001) : c.clip * (0.60 + 0.8 * r());
       if (d[1] < -0.72 || h < clip + 0.004 * r() || f.hatted(d)) continue;
       if (c.thin && d[1] > 0.45 && r() < c.thin * ss(0.45, 0.85, d[1])) continue;
       if (c.thin && front && h < 0.030 * c.thin * (0.6 + 0.8 * r())) continue;
@@ -347,7 +350,7 @@ class Barber {
       const len = s.p.length - 1;
       if (!tie && Math.hypot(...add(s.p[len], s.p[0], -1)) < 0.011) continue; // clipped to a stub
       const col = layer === 2 ? 5 + Math.floor(r() * 2) : layer === 1 ? 2 + Math.floor(r() * 3) : Math.floor(r() * 2);
-      this.locks.push({ ...s, w: c.wide * (0.8 + 0.5 * r()) * (layer === 2 ? 0.75 : 1) * (0.7 + 0.3 * edge), tip: tie ? 0.35 : len > 6 ? 0.85 : c.curl ? 0.6 : 0.28, col, ao: layer === 0 ? [0.34, 0.60] : [0.55, 1], id: r(), fly: layer === 2, sway: c.heavy === 1 ? 1 : 0.12, rank: k++ / want, soft: len > 5 });
+      this.locks.push({ ...s, w: c.wide * (0.8 + 0.5 * r()) * (layer === 2 ? 0.75 : 1) * (0.7 + 0.3 * edge), tip: tie ? 0.35 : len > 6 ? 0.85 : c.curl ? 0.6 : 0.28, col, ao: layer === 0 ? [0.34, 0.60] : [0.55, 1], id: r(), fly: layer === 2, sway: c.heavy === 1 ? 1 : 0.12, root: edge, rank: k++ / want, soft: len > 5 });
     }
     // ---- tied hair: fine short hairs soften the line where it starts
     if (tie) for (let i = 0; i < 90; i++) {
@@ -357,7 +360,7 @@ class Barber {
       const d = dirOf([az, el + 1.5 * r() + (i % 3) * 1.5]);
       if (f.hatted(d)) continue;
       const s = this.strand(d, 0.028 + 0.030 * r(), 0.0022 + 0.002 * r(), 3, (r() - 0.5) * 0.7);
-      this.locks.push({ ...s, w: 0.0095, tip: 0.8, col: 3 + (i % 4), ao: [0.7, 0.9], id: r(), fly: false, sway: 0.05, rank: r(), soft: false });
+      this.locks.push({ ...s, w: 0.0095, tip: 0.8, col: 3 + (i % 4), ao: [0.7, 0.9], id: r(), fly: false, sway: 0.05, rank: r(), soft: false, root: 0 });
     }
     // ---- wisps along the hairline
     for (let i = 0; i < (c.wisps ?? 0); i++) {
@@ -440,7 +443,7 @@ function weave(out: Out, base: number, l: Lock, group: number, wider: number, ev
     const i = idx[q], p = l.p[i], a = l.p[Math.max(0, idx[Math.max(0, q - 1)])], b = l.p[idx[Math.min(idx.length - 1, q + 1)]];
     if (q) for (let k = idx[q - 1] + 1; k <= i; k++) s += Math.hypot(...add(l.p[k], l.p[k - 1], -1));
     const t = s / L, T = unit(add(b, a, -1)), side0 = unit(cross(T, l.n[i])), up = cross(side0, T), side = unit(add([side0[0] * Math.cos(roll), side0[1] * Math.cos(roll), side0[2] * Math.cos(roll)], up, Math.sin(roll))), face = unit(cross(side, T));
-    const w = w0 * (tube ? (1 - 0.4 * t) : (0.75 + 0.35 * Math.sin(Math.min(1, t * 2.2) * 1.57)) * (1 - (1 - l.tip) * ss(0.45, 1, t)));
+    const w = w0 * (tube ? (1 - 0.4 * t) : (1.10 - (0.35 + 0.60 * (1 - (l.root ?? 1))) * (1 - Math.sin(Math.min(1, t * 2.2) * 1.57))) * (1 - (1 - l.tip) * ss(0.45, 1, t)));
     const ao = l.ao[0] + (l.ao[1] - l.ao[0]) * Math.min(1, t * 1.5);
     const sway = clamp(l.sway * (l.sway >= 1 ? 0.55 * ss(0, 0.30, s) + 0.25 * ss(0.05, 0.5, s) : t * t) * 0.62);
     // skin: the head carries it; what hangs below the neck follows the chest more and more
@@ -479,12 +482,38 @@ export function growHair(b: Body): void {
       });
     });
   }
+  if (!b.infected) lashes(outs[0], b.lods[0].getAttribute('position').count, b);
   b.lods.forEach((g, l) => { if (f) edges(g, f, names.length ? CUTS[names[0]] : undefined); append(g, outs[l]); });
+}
+
+/** edge of the upper lid, millimetres from the middle of the eyeball: outwards, up, forwards (men and women share a head each) */
+const LID: Record<'m' | 'f', V3[]> = {
+  m: [[-9.6, -0.6, 5.7], [-8, 1.0, 6.3], [-5.5, 2.0, 7.3], [-3.1, 2.7, 7.9], [-0.6, 3.0, 7.9], [1.9, 3.1, 7.7], [4.3, 2.9, 7.3], [6.8, 2.5, 6.7], [9.2, 1.6, 5.3], [11.7, 0, 3.5], [13.6, -1.8, 1.2]],
+  f: [[-9.2, -0.8, 4.1], [-7.9, 0.4, 5.0], [-5.6, 1.9, 6.1], [-3.3, 2.7, 6.6], [-1, 3.2, 6.7], [1.4, 3.4, 6.5], [3.7, 3.3, 6.1], [6, 2.9, 5.6], [8.3, 1.9, 4.4], [10.6, 0.7, 2.6], [12.6, -1.0, 0]],
+};
+/** Upper lashes: a fringe of single hairs that bends down and then up, longer towards the outer corner. */
+function lashes(out: Out, base: number, b: Body): void {
+  const lid = LID[b.female ? 'f' : 'm'], n = lid.length, long = b.female ? 7.4 : 5.6;
+  for (const s of [1, -1]) {
+    const first = base + out.pos.length / 3;
+    lid.forEach(([x, y, z], i) => {
+      const t = i / (n - 1), len = long * (0.55 + 0.45 * Math.sin(Math.min(1, t * 1.25) * 1.9)), fan = (t - 0.35) * 0.55;
+      for (const [v, fwd, up] of [[0, 0, 0], [0.45, 0.46, -0.04], [0.95, 0.86, 0.36]]) {
+        out.pos.push(s * (b.eye.x + (x + fan * fwd * len) / 1000), b.eye.y + (y + 0.25 + up * len) / 1000, b.eye.z + (z + 1.1 + fwd * len) / 1000);
+        out.nrm.push(0, 60, 112, 0);
+        out.uv.push(Math.round(((2.04 + 2.92 * t) / COLS) * 65535), Math.round((0.012 + 0.93 * v) * 65535));
+        out.jt.push(B.Head, 0, 0, 0); out.wt.push(255, 0, 0, 0);
+        out.reg.push(3, 255, 0, 60); // worn with every cut, no shadow
+        out.tan.push(Math.round(s * fan * 100), 20, 120, 0);
+      }
+    });
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < 2; k++) { const a = first + i * 3 + k; out.ix.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
+  }
 }
 
 /**
  * What the scalp needs to thin out softly at the hairline: how far each vertex of the head lies above it (aRegion.w, 0.5 mm steps
- * round 128), and how much that counts against the painted edge (aRegion.z: not in the face).
+ * round 128), and how much that counts against the painted edge (aRegion.z: not in the face; under tied hair the temples are cleared of painted locks).
  */
 function edges(g: THREE.BufferGeometry, f: Form, cut?: Cut): void {
   const p = g.getAttribute('position').array as Float32Array, r = g.getAttribute('aRegion').array as Uint8Array;
@@ -492,7 +521,7 @@ function edges(g: THREE.BufferGeometry, f: Form, cut?: Cut): void {
     if (r[i * 4] !== 3) continue;
     const x = p[i * 3], y = p[i * 3 + 1] - f.eye[1], z = p[i * 3 + 2] - f.o[2], az = Math.abs(Math.atan2(x, z) / DEG), h = y - hairline(az);
     const ear = Math.abs(x) > 0.070 && Math.abs(y + 0.012) < 0.040 && az < 118; // the shell of the ear stays skin
-    r[i * 4 + 2] = Math.round(255 * (ear ? 0 : Math.max(ss(70, 100, az), ss(-0.004, 0.004, h) * ss(0.02, 0.05, y))));
+    r[i * 4 + 2] = Math.round(255 * (ear ? 0 : Math.max(cut?.tie ? Math.max(ss(54, 68, az) * ss(-0.045, -0.025, y), ss(38, 48, az) * ss(-0.004, 0.008, y)) : 0, ss(70, 100, az), ss(-0.004, 0.004, h) * ss(0.02, 0.05, y))));
     const bare = cut?.thin ? cut.thin * 0.045 * ss(0.03, 0.09, y) * ss(130, 70, az) : 0; // a thinning top
     r[i * 4 + 3] = Math.round(clamp(128 + (h * (1 + 1.6 * ss(95, 55, az)) - (cut?.clip ?? 0) * 0.06 * ss(60, 90, az)) / 0.0005 - bare / 0.0005, 0, 255));
   }
