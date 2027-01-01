@@ -57,16 +57,16 @@ function dent(x: number, y: number, z: number): number {
 const beaten = (x: number, y: number, z: number, a: number, s: number) => a * (dent(x * s + 3.3, y * s, z * s) + 0.22 * dent(x * s * 2.3, y * s * 2.3 + 7.1, z * s * 2.3) - 0.6);
 
 // ------------------------------------------------------------------------------------------------ chrome
-/** Chrome mirrors the hall it stands in: a small picture of that hall (slats with lines of light, red wall in the north, white parapets, grey steps), painted here. */
+const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return mix(mix(hash2(i, j), hash2(i + 1, j), s), mix(hash2(i, j + 1), hash2(i + 1, j + 1), s), t); };
+/** Chrome mirrors the hall it stands in: a small picture of that hall (dark slats with lines of light, red wall in the north, white parapets, grey steps), painted here. */
 function hallMap(): THREE.DataTexture {
   const W = 512, H = 256, D = new Uint16Array(W * H * 4), F = THREE.DataUtils.toHalfFloat, d = new THREE.Vector3();
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const th = ((j + 0.5) / H - 0.5) * Math.PI, ph = ((i + 0.5) / W - 0.5) * 2 * Math.PI; d.set(Math.cos(th) * Math.cos(ph), Math.sin(th), Math.cos(th) * Math.sin(ph)); // (three: u = atan(z, x) / 2π + ½)
     let r = 0.1, g = 0.1, b = 0.095; const t = [3.6 / Math.max(d.y, 1e-3), (d.z < 0 ? 4.5 : 9) / Math.max(Math.abs(d.z), 1e-3), 4.8 / Math.max(Math.abs(d.x), 1e-3), 0.9 / Math.max(-d.y, 1e-3)], m = Math.min(...t), x = d.x * m, y = d.y * m, z = d.z * m;
-    if (m === t[0]) { const lamp = Math.abs(((((x + 1.2) % 2.97) + 2.97) % 2.97) - 1.48) < 0.1 && Math.abs(z) < 7 && Math.abs(x) < 6, slat = (((x % 0.27) + 0.27) % 0.27) < 0.08; [r, g, b] = lamp ? [6, 5.8, 5.3] : slat ? [0.085, 0.058, 0.04] : [0.03, 0.022, 0.018]; }
-    else if (m === t[1]) { if (d.z < 0) [r, g, b] = Math.abs(x) < 2.9 ? (y < 0.6 ? [0.3, 0.3, 0.28] : [0.33, 0.035, 0.02]) : y > 1.6 ? [0.4, 0.39, 0.36] : [0.2, 0.19, 0.17]; else [r, g, b] = y > 0.4 && y < 1.6 ? [0.05, 0.055, 0.06] : y <= 0.4 ? [0.3, 0.29, 0.27] : [0.02, 0.02, 0.022]; }
-    else if (m === t[2]) [r, g, b] = y > 2.3 ? [0.05, 0.045, 0.04] : y > 2.15 ? [0.12, 0.12, 0.12] : [0.46, 0.45, 0.42];
-    else { const s = (((z % 0.72) + 0.72) % 0.72) < 0.12 ? 0.35 : 1; [r, g, b] = [0.17 * s, 0.165 * s, 0.15 * s]; }
+    const near = Math.max(0, 1 - m / 14), wave = 0.75 + 0.5 * noise(x * 0.9 + z, y * 1.3);
+    if (m === t[0]) { const lamp = Math.abs(((((x + 1.2) % 2.97) + 2.97) % 2.97) - 1.48) < 0.06 && Math.abs(z) < 6 && Math.abs(x) < 4.6, q = (0.02 + 0.05 * near) * wave; [r, g, b] = lamp ? [9, 8.7, 8] : [q * 1.25, q * 0.95, q * 0.75]; }
+    else { const up = Math.min(1, Math.max(0, (y + 0.9) / 4)), q = (m === t[3] ? 0.1 * wave * (1 - 0.6 * near) : m === t[2] ? (y > 2.2 ? 0.05 : 0.07 + 0.5 * up * up) * wave : d.z < 0 ? (Math.abs(x) < 2.9 ? 0.2 : 0.1 + 0.25 * up) * wave : y > 0.4 && y < 1.5 ? 0.03 : y <= 0.4 ? 0.12 * wave : 0.015); [r, g, b] = m === t[1] && d.z < 0 && Math.abs(x) < 2.9 && y > 0.6 ? [q * 1.5, q * 0.17, q * 0.1] : [q, q * 0.975, q * 0.92]; }
     const o = (j * W + i) * 4; D[o] = F(r); D[o + 1] = F(g); D[o + 2] = F(b); D[o + 3] = F(1);
   }
   const T = new THREE.DataTexture(D, W, H, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping); T.colorSpace = THREE.LinearSRGBColorSpace; T.minFilter = T.magFilter = THREE.LinearFilter; T.needsUpdate = true; return T;
@@ -87,7 +87,7 @@ function letterMap(): THREE.CanvasTexture {
 function materials(kit: WorldKit): void {
   if (kit.mats.has(CHROME)) return;
   const env = hallMap();
-  kit.mats.set(CHROME, shiny(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 0.16, envMap: env }), 'gjb_chrome'));
+  kit.mats.set(CHROME, shiny(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 0.1, envMap: env }), 'gjb_chrome'));
   kit.mats.set(GILT, shiny(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.85, roughness: 0.36, envMap: env }), 'gjb_gilt'));
   kit.mats.set(LETTERS, shiny(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.3, envMap: env, alphaMap: letterMap(), alphaTest: 0.5, side: THREE.DoubleSide }), 'gjb_letters'));
 }

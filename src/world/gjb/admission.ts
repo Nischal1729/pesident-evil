@@ -37,7 +37,7 @@ const SOFFIT = GJB_L1 - G.slab - G.y, CAP = G.up1 - G.slab - G.y, SLATS = 2.9, D
 const BX = 25.3, BZ = -103.2;
 /** where the glass of the next floor begins over the vestibule's ends and the west stair */
 const GY = GJB_P52.y + 0.06 - G.y;
-const FLOOR = 0.03, GRAN = col('#b9b7b0'), WARM = col('#cdc4b6'), SPECKLE = col('#d6d4cf'), PAPER = col('#ffffff'), RISER = col('#75736c'); // (WARM: lighter and warmer than the slabs outside: tour 6:48)
+const FLOOR = 0.03, GRAN = col('#b9b7b0'), WARM = col('#cdc4b6'), SPECKLE = col('#d6d4cf'), PAPER = col('#ffffff'), RISER = col('#8b8980'), TREAD = col('#a19e92'); // (WARM: lighter and warmer than the slabs outside: tour 6:48)
 
 /** Inner face of the wall to the road: along the stair to the exam centre, behind the glass of the side entrance, along the way to the lobby. */
 export function vestibuleWallZ(x: number): number {
@@ -172,18 +172,18 @@ function atrium(kit: WorldKit, g: GroupKit): void {
   // stairs beside it: 8 steps, solid down to the foyer's level
   const n = 8, run = (FZ1 - FZ0) / n, rise = -LAND / n;
   for (const [x0, x1] of [[SX0, RX0], [RX1, SX1]]) {
-    for (let i = 0; i < n; i++) { const z = FZ0 + (i + 0.5) * run, top = -(i + 1) * rise; kit.box('granite', (x0 + x1) / 2, (top + low) / 2, z, x1 - x0, top - low, run + 0.004, 0, U.STEP, 0.5); kit.box('granite', (x0 + x1) / 2, top + rise / 2 - 0.02, z - run / 2 + 0.004, x1 - x0, rise - 0.05, 0.006, 0, col('#3c3b38')); }
+    for (let i = 0; i < n; i++) { const z = FZ0 + (i + 0.5) * run, top = -(i + 1) * rise; kit.box('granite', (x0 + x1) / 2, (top + low) / 2, z, x1 - x0, top - low, run + 0.004, 0, TREAD, 0.5); kit.box('granite', (x0 + x1) / 2, top + rise / 2 - 0.02, z - run / 2 + 0.004, x1 - x0, rise - 0.05, 0.006, 0, RISER, 0.5); }
     kit.box('flamed', (x0 + x1) / 2, low / 2, VS + 0.1, x1 - x0, -low, 0.2, 0, GRAN);
     c.addRamp(rect(x0, FZ0, x1, FZ1), [x0, FZ0], [x0, FZ1], 0, LAND, 'concrete', 'stair');
   }
   // landing
-  block(kit, 'granite', RX0, FZ0, RX1, FZ1, low, LAND, U.STEP, true, 'landing'); block(kit, 'granite', SX0, FZ1, SX1, FZ2, low, LAND, U.STEP, true, 'landing');
+  block(kit, 'granite', RX0, FZ0, RX1, FZ1, low, LAND, TREAD, true, 'landing'); block(kit, 'granite', SX0, FZ1, SX1, FZ2, low, LAND, TREAD, true, 'landing');
   g.fb('polished').flatPoly([[RX0, FZ0], [RX1, FZ0], [RX1, FZ1], [SX1, FZ1], [SX1, FZ2], [SX0, FZ2], [SX0, FZ1], [RX0, FZ1]], LAND + 0.012, U.SPECK, 2);
   // the broad flight: five seat steps, small steps in front of each at both sides
   const k = 5, D = (FZ3 - FZ2) / k, H = (LAND - low) / k, aisle = 2.3, a0 = SX0 + aisle, a1 = SX1 - aisle;
   for (let i = 0; i < k; i++) {
     const z0 = FZ2 + i * D, top = LAND - (i + 1) * H;
-    if (top - low > 0.01) block(kit, 'granite', SX0, z0, SX1, z0 + D, low, top, U.STEP, false);
+    if (top - low > 0.01) block(kit, 'granite', SX0, z0, SX1, z0 + D, low, top, TREAD, false);
     for (const [x0, x1] of [[SX0, a0], [a1, SX1]]) kit.box('granite', (x0 + x1) / 2, top + H / 4, z0 + D / 4, x1 - x0, H / 2, D / 2, 0, U.SPECK, 0.5);
     kit.box('granite', (a0 + a1) / 2, top + H / 2 - 0.02, z0 + 0.004, a1 - a0, H - 0.06, 0.006, 0, RISER, 0.5);
     if (top - low > 0.01) c.addPolygon(rect(a0, z0, a1, z0 + D), top - low, 'concrete', 'stair', low);
