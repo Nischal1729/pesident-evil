@@ -1,15 +1,16 @@
 """
 How well a take (measured by ear.py) does what the actors' script (direction.txt) asks. Every part is 0 (as directed) and up (worse), the sum decides.
-The feeling models give numbers on their own scale, so a line is compared with all other lines: the line that is written as the
-most agitated of the game must also be among the most agitated to hear.
+The feeling models give numbers on their own scale: the targets are set by what they give for known takes (a flat reading 0.8 arousal, a
+real shout 2.3), the mood and the description of the voice are compared with all other lines of the game.
 """
 import json, math, os, pickle
 import numpy as np
+from cast import spoken
 from direct import D, PACE, caption
 from ear import T, words
 STORE = f'{T}/ear.pkl'
 WEIGHT = dict(words=5, energy=1.1, mood=.7, style=.7, voice=1.2, high=.6, pace=.8, stress=.6, end=.5, breaks=.7, flat=.8, who=2.0, accent=.7, clean=1.0, tail=3, long=2)
-LIMIT = {'in_sip': 8.3, 'in_card': 3.5, 'in_jeans': 1.9, 'in_jeans2': 2.0, 'in_film': 2.4, 'in_had': 4.5, 'in_twice': 3.7, 'in_morning': 8.2, 'in_fest': 6.9, 'pa_jingle': 7.3, 'in_free': 2.0, 'in_label': 3.8, 'in_exam': 6.9, 'in_late': 4.9, 'in_ten': 4.4, 'in_news1': 8.8, 'in_news2': 5.4, 'in_lock': 3.8, 'in_sense': 2.7, 'in_new': 7.3}  # seconds: lines of the opening have a place to fit in (scenes.ts)
+LIMIT = {'lo_gate': 5, 'lo_water': 4.5, 'lo_amma': 6, 'af_jeans': 3.2, 'af_ask': 1, 'af_adi': 1.6, 'af_once': 3.6, 'af_meera': 11, 'in_sip': 8.3, 'in_card': 3.5, 'in_jeans': 1.9, 'in_jeans2': 2.0, 'in_film': 2.4, 'in_had': 4.5, 'in_twice': 3.7, 'in_morning': 8.2, 'in_fest': 6.9, 'pa_jingle': 7.3, 'in_free': 2.0, 'in_label': 3.8, 'in_exam': 6.9, 'in_late': 4.9, 'in_ten': 4.4, 'in_news1': 8.8, 'in_news2': 5.4, 'in_lock': 3.8, 'in_sense': 2.7, 'in_new': 7.3}  # seconds: lines of the opening have a place to fit in (scenes.ts)
 
 def breaks(text):
     """After which words (numbered as ear.words gives them) the script has a break: 2 full stop or dots, 1 comma; 0 none."""
@@ -22,6 +23,10 @@ def breaks(text):
         out += [0] * n; c = t.rstrip('"”’)')[-1:]; out[-1] = 2 if c in '.!?:;' else 1 if c in ',' else 0
     return out
 
+def feel(e):
+    """One number for the mood from the feeling heads that react to these voices: glad above, sad and afraid below 0."""
+    return e['Elation'] + e['Amusement'] + .5 * e['Valence'] + .5 * e['Warm_vs._Cold'] - e['Sadness'] - .7 * e['Distress'] - .5 * e['Shame'] - .6 * e['Fear']
+
 def hinge(x, a, b): return 0. if x <= a else (x - a) / (b - a)
 
 class Fit:
@@ -29,7 +34,7 @@ class Fit:
     def __init__(s, pop, lines, text):
         s.L = lines; ids = [i for i in pop if i in D]; s.ids = list(lines); s.text = text  # caption vectors by id
         g = lambda f: (lambda v: (float(np.mean(v)), float(np.std(v)) + 1e-6))([f(i) for i in ids])
-        s.ar, s.va = g(lambda i: pop[i]['ser']['Arousal']), g(lambda i: pop[i]['ser']['Valence']); s.en, s.mo = g(lambda i: D[i]['energy']), g(lambda i: D[i]['mood'])
+        s.va = g(lambda i: feel(pop[i]['ser'])); s.mo = g(lambda i: D[i]['mood'])
         C = np.array([text[i] for i in s.ids]); s.C = C; A = np.array([pop[i]['clap'] for i in ids]); M = A @ C.T; s.cm = M.mean(0); s.cs = M.std(0); s.row = {i: k for k, i in enumerate(s.ids)}
         s.cen, s.f0, s.ef = {}, {}, {}
     def persona(s, name, rs):
@@ -38,10 +43,10 @@ class Fit:
         v = [(r, d) for r, d in rs if r['f0'] and d['loud'] not in ('whisper',)] or rs
         s.f0[name] = float(np.median([r['f0'] or 150 for r, _ in v])); s.ef[name] = float(np.median([r['effort'] for r, _ in v]))
     def __call__(s, i, r, name):
-        d, l = D[i], s.L[i]; p = {}; wh = d['loud'] == 'whisper'; E, M = (d['energy'] - s.en[0]) / s.en[1], (d['mood'] - s.mo[0]) / s.mo[1]
+        d, l = D[i], s.L[i]; p = {}; wh = d['loud'] == 'whisper'; M = (d['mood'] - s.mo[0]) / s.mo[1]
         p['words'] = max(0, r['wer'] - .04)
-        p['energy'] = min(2.5, abs((r['ser']['Arousal'] - s.ar[0]) / s.ar[1] - E) if not wh else 0)
-        p['mood'] = min(2.5, abs((r['ser']['Valence'] - s.va[0]) / s.va[1] - M)) * (.5 + .5 * min(1, abs(M)))
+        e = (r['ser']['Arousal'] - .65 - .15 * d['energy']) / .4; p['energy'] = 0 if wh else min(2.5, max(0, abs(e) - .3) * (1 if e < 0 or d['energy'] < 5 else .5))  # too tame is worse than too much
+        v = (feel(r['ser']) - s.va[0]) / s.va[1]; p['mood'] = min(2.5, max(0, (M - v) if M > 0 else (v - M))) * min(1, abs(M))
         z = (np.array(r['clap']) @ s.C.T - s.cm) / s.cs; p['style'] = min(3, max(0, 1.5 - float(z[s.row[i]] - np.median(z))))  # fits its own direction better than it fits the others
         if wh: p['voice'] = hinge(r['voiced'], .25, .7) * 1.5
         else:
@@ -54,7 +59,7 @@ class Fit:
         p['stress'] = min(2, max(0, .9 - float(np.mean(best)))) if best and len(r['prom']) > 2 else 0
         want = d['end']; e, sl = r['end'], r['slope']
         p['end'] = 0 if wh or want in ('cut', 'fade') else min(2, hinge(e, -1.5, 3) if want == 'fall' else hinge(-sl, -1.5, 3) if want == 'rise' else hinge(abs(sl), 2.5, 6))
-        b = breaks(l['text']); al = r['al']; gap = [al[n + 1][1] - al[n][2] for n in range(len(al) - 1)]
+        al = r['al']; b = next((q for q in (breaks(spoken(l)), breaks(l['text'])) if len(q) == len(al)), []); gap = [al[n + 1][1] - al[n][2] for n in range(len(al) - 1)]
         if len(b) == len(al): p['breaks'] = min(2.5, sum(max(0, g - .22) * 3 for g, q in zip(gap, b) if not q) + sum(.5 for g, q in zip(gap, b) if q == 2 and g < .1 and d['pace'] != 'rush') + sum(max(0, g - 1.5) for g in gap))
         else: p['breaks'] = 0
         want = 1.6 + .28 * d['energy']; p['flat'] = 0 if wh or len(al) < 3 else min(2, max(0, want - r['move']) / 1.2)  # melody, in semitones around the middle

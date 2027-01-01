@@ -15,7 +15,7 @@ import numpy as np, soundfile as sf, torch
 import torch.nn as nn, torch.nn.functional as F
 from scipy import signal
 DEV = os.environ.get('EAR_DEV') or ('mps' if torch.backends.mps.is_available() else 'cpu')
-SER = ['Arousal', 'Valence', 'Fear', 'Sadness', 'Amusement', 'Elation', 'Distress', 'Shame', 'Anger', 'Authenticity', 'Monotone_vs._Expressive', 'Confident_vs._Hesitant', 'Fatigue_Exhaustion', 'Relief', 'Pride', 'Warm_vs._Cold']
+SER = ['Arousal', 'Valence', 'Fear', 'Sadness', 'Amusement', 'Elation', 'Distress', 'Shame', 'Anger', 'Warm_vs._Cold']
 
 def snap(repo): return glob.glob(f"{T}/hf/hub/models--{repo.replace('/', '--')}/snapshots/*/")[0]
 def load(p, sr=16000):
@@ -80,7 +80,7 @@ class Ear:
         from transformers import AutoModelForAudioClassification, AutoFeatureExtractor, WavLMForXVector, Wav2Vec2ForCTC, WhisperModel, WhisperFeatureExtractor
         from safetensors.torch import load_file
         if asr:
-            from faster_whisper import WhisperModel as W; s.w = W('small.en', device='cpu', compute_type='int8', download_root=f'{T}/hf', cpu_threads=6)
+            from faster_whisper import WhisperModel as W; s.w = W('small.en', device=DEV, compute_type='float16' if DEV == 'mps' else 'int8', download_root=f'{T}/hf', cpu_threads=6)  # the same words on the GPU in a third of the time
         p = snap('facebook/wav2vec2-base-960h'); s.ctc = Wav2Vec2ForCTC.from_pretrained(p).eval().to(DEV); s.voc = json.load(open(p + 'vocab.json'))
         p = snap('dima806/english_accents_classification'); s.acc = AutoModelForAudioClassification.from_pretrained(p).eval().to(DEV); s.af = AutoFeatureExtractor.from_pretrained(p); s.ind = [k for k, v in s.acc.config.id2label.items() if v == 'indian'][0]
         p = snap('microsoft/wavlm-base-plus-sv'); s.spk = WavLMForXVector.from_pretrained(p).eval().to(DEV); s.sf = AutoFeatureExtractor.from_pretrained(p)
@@ -131,7 +131,7 @@ class Ear:
         e = np.sqrt(np.convolve(x * x, np.ones(320) / 320, 'same')); on = np.nonzero(e > max(.0025, e.max() * .018))[0]; a, b = (on[0], on[-1]) if len(on) else (0, len(x) - 1)
         r['dur'] = round((b - a) / 16000, 2); r['tail'] = round(float(e[-400:].max() / (e.max() + 1e-9)), 3)
         want = words(text)
-        seg = list(s.w.transcribe(x, beam_size=4, condition_on_previous_text=False, language='en')[0]); r['h'] = ' '.join(q.text.strip() for q in seg); r['wer'] = round(wer(want, words(r['h'])), 3)
+        seg = list(s.w.transcribe(x, beam_size=4, condition_on_previous_text=False, language='en')[0]); r['h'] = ' '.join(q.text.strip() for q in seg); r['wer'] = round(min(wer(want, words(r['h'])), wer(want, words(re.sub(r'\d', lambda m: f' {m[0]} ', re.sub(r'\b[Jj]eans\b|\b[Gg]enes\b', 'jeans', r['h']))))), 3)  # 141 may be one-four-one
         al = s.align(x, want); t, f, db = s.melody(x); v = f > 0; r['al'] = al
         sp = np.zeros(len(t), bool)
         for w, q0, q1 in al: sp |= (t >= q0) & (t <= q1)

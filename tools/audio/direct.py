@@ -21,4 +21,4 @@ D = read()
 
 def caption(l):
     """The line's direction as the sentence a listener would use."""
-    d = D[l['id']]; return f"{AGE[l['who']]} {LOUD[d['loud']]}: {d['how']}"
+    d = D[l['id']]; return f"{'A young Indian girl' if l['id'] == 'lo_amma' else AGE[l['who']]} {LOUD[d['loud']]}: {d['how']}"
