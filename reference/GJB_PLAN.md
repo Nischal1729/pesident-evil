@@ -36,7 +36,7 @@ L: seen, place unsure. Sources: `tour` = tour.mp4 (2025, same film as uxqjCJBCP_
 | Food court lobby, industry labs | south of it | "FOOD COURT", corridor to F-Block's side | ZyeL 18:36, SmHn 12:22 | L |
 
 ### Assessment Centre
-Foyer at the NE lifts and stair (x −4…11, z −90…−82.6); its east end is open to a cross corridor with a long dark window (gjb_tour 9:10–9:12). Ring corridor: north z −85.5…−82.6, south −55.7…−53, west x −43…−40. Middle block of
+Foyer at the NE lifts and stair (x −4…11, z −90…−82.6); its east end is open to a cross corridor with a long dark window (gjb_tour 9:10–9:12), and that is the **exam foyer** in front of PESU 52's west door (next section). Ring corridor: north z −85.5…−82.6, south −55.7…−53, west x −43…−40. Middle block of
 eight rooms, each about 10 × 13.5 m: N01 (x −4…11), N03, N05, N07 (to x −35) on the north, N19, N17, N15, N13 behind them. North row N02 (orange
 room, x −15…−4), N04, N06, WC. South row N18, N16, N14, WC. West N08, N09, N10, leg N11, N12. SE lifts and stair x 2…11, z −51…−41.
 Look: N01 shows its cubicles through a big window; glazed oak double door across the north corridor; white walls, grey dado with a granite
@@ -45,7 +45,7 @@ line, oak frames, hanging elephant signs with the room number, LED panels; red s
 ## First floor (Quad level)
 | Room | Where | What | Source | |
 |---|---|---|---|---|
-| **Entrance hall** | over the lobby, x 59…81, z −115…−95 | elephant relief, brown marble, coffered timber ceiling, oak chairs, grand stair; north glass to the plaza ("Peoples Education Society" doors) | gjb_tour 2:53–3:39, tour 8:52–9:47 | H |
+| **Entrance hall** | over the lobby, x 59…81, z −115…−95 | elephant relief, brown marble, coffered timber ceiling, oak chairs, grand stair to a gallery over its south end; north glass to the plaza ("Peoples Education Society" doors) | gjb_tour 2:53–3:39, tour 8:52–9:47 | H |
 | **Red café** | x 59…82, z −95…−77 | red end wall with discs and waves, oak tables and chairs, leather settees at the garden glass, a fluted dark bar just inside the glass screen to the hall, clear glass to the Quad's colonnade and to the garden front; a glass door to the landing of the granite stair | gjb_tour 3:20, 6:25, tour 9:06–9:32 | H |
 | Rooms behind slate walls | x 59…86, z −77…−20 | small dark windows and a door on the colonnade; the inside is never shown | gjb_tour 6:25 | L |
 | Passage to the Law terrace | z −20…−12 | white slat ceiling, TV wall between granite panels, lift, palms | tour 14:20–14:58 | H |
@@ -65,7 +65,7 @@ violinist. The order is from the walks, the places are loose.
 2. Sports hall missing; invented classrooms G-01…G-05 under the Quad.
 3. No food hall along the east front; an opaque curtain wall there. (Built: gjb/foodhall.ts.)
 4. Lobby in the middle of the east side, with its stair rising west.
-5. Yellow-column hall, library front and museum lobby missing.
+5. Yellow-column hall, library front and museum lobby missing. (Built: gjb/timberhall.ts.)
 6. Admission counters on L1 over the lobby instead of on G under the covered plaza.
 7. Red café missing, grand stair in the L1 hall ended at a shut door, no passage to the Law terrace.
 
@@ -116,7 +116,12 @@ landing (tour 6:36–6:44), their number and height are ours.
 out through glass over a low granite edge at people on the stair beside it, daylight windows beyond: so the room with drum lamps behind the glass over the
 stairs' parapets (tour 6:20–6:33) is PESU 52, and it reaches from there to the aisle (same film 5:49–5:58: white aisle, then the cafeteria).
 Built over the admission hall, level with the lobby: the long room x 22.9…54, z −103.2…−93.6 with parts to the glass of both stairs (x 25.4…33.9 and 47.1…53.9), a row of small rooms
-on its south side (z −93.6…−89.35) and an east part beside the courts' clerestory (x 51.9…63.1, z −93.6…−76.25). Ways in: the door in the aisle, the way from the head of the exam centre's stair, stair S1.
+on its south side (z −93.6…−89.35) and an east part beside the courts' clerestory (x 51.9…63.1, z −93.6…−76.25). Ways in: the door in the aisle and, opposite, the door to the exam foyer (owner: "one entrance to pesu 52 is those meeting rooms, the opposite one goes right to the exam halls, with the exam hall map and all"); stair S1 beside the first.
+
+**Exam foyer.** Owner (December 2026): the stairs from the side entrance's right end come up near PESU 52's west door and the exam halls, "without many weird turns/corridors in betweens". So
+there is one open room, x 15.9…22.7, z −103…−89.6, and nothing between: north of it the head of the stair, on its east side PESU 52's door (z −96.1…−93.9) with a wide band of glass beside it, its
+west and south-west side open to the exam centre's corridor and to the foyer with the plan board, the lifts and N01. The band of dark glass is filmed from both sides: across the way from the
+exam foyer's open end (gjb_tour 9:10–9:12) and as the far window of PESU 52 (ANMYt700YF0 5:44). Ours: its depth, the two piers, the board with the arrow, the benches.
 Not known: its exact outline and size; whether its south side looks into the courts.
 
 ## Room by room: the game against the footage
@@ -186,22 +191,32 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 * Ours: overturned tables, bodies, bedding, blood, notices (day two).
 * Doubt: the south dining room (interiors.ts, floor 0) was built from tour 16:36, which shows this hall's railed room. It has no film of its own and is probably a double.
 
-**Entrance hall, 1st floor** (`hall_relief`, `hall_screen`; entrancehall.ts)
-* Done: elephant relief, marble with black squares, slat ceiling, broad stair, glass screen to the café, chairs in rows, showcases (tour 9:20–9:56, gjb_tour 2:53–3:39).
-* Left: the carved coffers of the ceiling's middle (gjb_tour 3:28); where the broad stair leads is not filmed.
+**Entrance hall, 1st floor** (`hall_relief`, `hall_screen`, `hall_stair`, `hall_coffers`, `hall_granite`, `hall_low_way`; entrancehall.ts)
+* Done: elephant relief, brown marble with three rows of black squares along it, chairs in rows facing it, granite pylons on dark blue bases (tour 9:41–9:51, gjb_tour 2:58). Ceiling 7.2 m up:
+  coffers of dark wood in two depths, a carved round field in the middle, rows of three knots in the cells round it and at the edges, small lamps (gjb_tour 3:26–3:35). Opposite the relief a wall of
+  rough granite slabs with copper strips in several courses, carved squares and a copper skirting, white boards in orange frames leaning on it (gjb_tour 3:24–3:38, tour 9:38). Free-standing stair
+  between high bronze cheeks, two flights with a landing (tour 9:30, gjb_tour 3:35–3:38), up to a **gallery** with a slate-blue front, a brown beam and a line of light under it (gjb_tour 3:38). Under
+  the gallery a low way with slats: from the lift and the lobby's stair past the café's glass to a blue-grey wall with two steel cake cases beside a granite pier (tour 9:24–9:28).
+* Left: behind the stair the film has clear glass to the plaza; here stair core S1 stands there, so dark panes in the same rhythm. The gallery goes on as an unfinished lounge in the film
+  (gjb_tour 3:38), here it ends at a glazed wall, and the stair stays barricaded. Under the stair one can look right through in the film; here the part too low to stand in is closed. Between the
+  relief and the garden glass stands 10 m of plain blue-grey wall, in the film about 2 m. Fewer chairs than in the film.
 
 **Red café** (`red_cafe`; redcafe.ts)
 * Done: 1st floor between the Quad and the garden; dark red end wall with embroidery crosses in relief, red counter with the coffee machine before it and two screens over it, coffered walnut ceiling with slats, white strip with round lamps along the Quad, reeded partition bar by the column, oak tables with black chairs, a row of pale tables with grey shells, settee and two black loungers at the garden glass, lift and service door on the landing (tour 9:06–9:32, gjb_tour 7:36).
 * Left: fewer tables than real (walkers need lanes); the flight to the 2nd floor on its south wall is ours.
 
 **Assessment Centre, ground floor of the library block** (`exam_board`, `exam_door`, `exam_corridor`, `exam_foyer_east`, `exam_cubicles`; examhalls.ts)
-* Done: north, middle to west (owner), on the plan board's outline (gjb_tour 8:33, TbxC 0:12–0:20). Foyer: dark indigo board with the true plan N01–N19 and "you are here" on a pale dado, timber slats with three LED lines (8:33–8:35), N01's window with rows of pale oak cubicles and black cantilever chairs right beside the door (9:12–9:14), open east end with a long dark window (9:12), lifts in a niche. Glazed oak double door, mat, beige wall with a white pier and a small board (8:37). Corridor: speckled polished floor, granite skirting, pale dado with a grey joint, white panels between dark blue gaps, LED panels, N02 orange-red on the right, N03 yellow on the left, round number signs at the doors, shoes along the walls, water (8:44–8:58).
+* Done: north, middle to west (owner), on the plan board's outline (gjb_tour 8:33, TbxC 0:12–0:20). Foyer: dark indigo board with the true plan N01–N19 and "you are here" on a pale dado, timber slats with three LED lines (8:33–8:35), N01's window with rows of pale oak cubicles and black cantilever chairs right beside the door (9:12–9:14), open east end to the exam foyer with PESU 52's band of glass across it (9:12), lifts in a niche. Glazed oak double door, mat, beige wall with a white pier and a small board (8:37). Corridor: speckled polished floor, granite skirting, pale dado with a grey joint, white panels between dark blue gaps, LED panels, N02 orange-red on the right, N03 yellow on the left, round number signs at the doors, shoes along the walls, water (8:44–8:58).
 * Left: room signs are plain discs (the real ones are the exam centre's elephant mark); the real light is brighter and greener; the floor's speckle is coarser.
 * Ours, no source: the inside of N05 + N07 + N13 + N15 as one hall with 48 desks (folding walls drawn back; the board draws four rooms), N04 cleared for the bags, the west, south and east corridors (the board gives their places, nobody films them), where the stairs turn, and the door from the stair to the north end of the Quad's west colonnade.
 
-**Lift lobby, 1st floor** (x 0…16, z −59…−51; examhalls.ts)
-* Done: stair and two lifts of the board's south-east corner come up here; way out to the Quad's west colonnade.
-* Left: it is a plain white stub. In the real block this is the edge of the big yellow-column hall, which is the next larger step.
+**Yellow-column hall, library front, museum lobby, 1st floor** (`GJB_TIMBER` in layout.ts; timberhall.ts, what is solid in examhalls.ts, traces of day two in dressing/timber.ts)
+* Done: nave and aisles between 24 oak-clad columns on dark granite feet, pale granite piers in front (tour 12:02–12:12, cFQA 8:56–9:08), coffered timber ceiling with dark and red panels, small square lamps and the long black frame (SmHn 3:20–3:25), speckled floor with dark mats (SmHn 4:00), gallery on the south and west, lifts, grey doors and the broad dark stair under it (SmHn 4:00–4:30, ZyeL 15:42–15:46), dark glass of the upper library floor on the north.
+* Done: library behind its glass: blue plates over the doors, stand with the hours, book alarm, desk, low shelves, wall of books, reading tables, grid ceiling with open rectangles of light (SmHn 3:42–3:50, gjb_tour 4:13–4:40). Nobody gets in.
+* Done: museum lobby: slat screen, oak portal with glass leaves, chequered floor, ribbed oak squares, rings of light, garden window with lattice at both ends, heliconias, seven old pillars, decorators' tower (gjb_tour 3:44–4:05).
+* Ways: the whole east side is open to the colonnade (24 m); the exam centre's south stair comes up under the gallery; into the museum through the portal and through a broken pane.
+* Left: level with the colonnade (really 2–3 steps up: SmHn 3:11; that needs the whole colonnade raised); about 10 m shorter than the real hall; 2nd floor only to look at; the library is one room without its stair void; the garden window lies under the rear's lower glass box, in the real block it probably is that box (the ground there is 4.6 m lower).
+* Ours: the folding gate and the note on the stair, the note on the library's glass, where desk and shelves stand, the broken pane.
 
 ## PESU Opera House (south block, behind the Quad)
 

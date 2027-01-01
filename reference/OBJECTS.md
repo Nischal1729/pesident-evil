@@ -120,6 +120,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Gym G-1, sports hall: stands, hoops, mats | `gjb/gym.ts`, `gjb/sportshall.ts` | 1116 ▫ | gym: machines of its own, curved (`gjb/gymkit.ts`), kit `bookcase_low`; stands of the sports hall boxes | 2 | gym done; stands: granite steps, plain in reality too |
 | Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | rack with outdoor units (kit); the rest is masonry | 2 | fine |
 | Auditorium foyer, road deck, porches | `gjb/audi.ts`, `roaddeck.ts`, `eastface.ts` | 1163 ▫ | kit `desk_ask`, `seat_beam`, `cab_hose`, `lectern`, `speaker_hung`, `stage_block`, `ac_tower`; round pipes and pulls | 2 | done |
+| Yellow-column hall, library front, museum lobby: columns, coffers, rails, grey doors, desk, shelves, portal, pillars, tower | `gjb/timberhall.ts` | new | columns, beams, shelves and books in code (one buffer a material); kit `gate_fold`, `stand_hours`, `alarm_books`, `pillar_old`, `tower_deck` (`furniture/study.ts`), `settee_plank`, `lounger`, `table_read`, `chair_net`, `cab_hose`, `lift_front` | 1 | done; books are single boards behind glass, grey doors flat leaves |
 | Library's walk: air units, hydrant post, leads, rear doors and louvres | `gjb/library.ts` | 13 ▫ | kit `unit_air`, `leads`, `standpipe`, `door_lever`; frames and blades in code | 2 | done |
 | Food hall's north end: screens, panel with prints, door bars, traces of day two | `gjb/foodhall.ts`, `dressing/foodhall.ts` | empty corner | kit `tv_hung`, `panel_art` | 2 | done |
 
@@ -163,6 +164,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Pump, slab stacks, kerbs, gates, service doors | `southBlocks.ts` | 900 ▫ | kit `pump`; rest boxes | 2 | pump done; rest edges |
 | Hostel: shutters, window boxes, mess canopy, garden pots, drums, pump house | `hostel.ts`, `hostelGarden.ts` | 2869 ▫ | boxes | 2 | pots done; rest edges |
 | Hostel rooms: linked chairs, flap gates, long tables, boards, stall, mess tables, counters, kitchen, basins | `hostelRooms.ts`, `furniture/messThings.ts` | 150 placed | kit: `linked`, `gate_flap`, `table_mess`, `counter_serve`, `kiosk`, `gate_fold`, `seat_unit`, `wash_row`, `pot_stock`, doors `door_panel`, `door_pair` | 1 | done; timber window frames and the mess door's leaves bars |
+| Canteen in the food court: tables, counter, lamps, door leaves, barred windows, fridge, basins, racks | `canteen.ts`, `furniture/messThings.ts` | 90 placed | kit: `seat_row`, `counter_granite`, `lamp_louvre`, `leaf_steel`, `window_bars`, `fridge_steel`, `shelf_steel` with `goods`; piers, beams and hatches boxes | 1 | done |
 | π R cube, lattice ring, blocks | `pieRCube.ts` | 768 ▫ | boxes | 2 | edges |
 | F lobby: table, bins, name plates, cameras, notices, dish | `fblock.ts` | 420 ▫ | table, bins, handle, cameras from the kit; plates, notices, dish boxes | 1 | done; rest edges |
 | G lobby: class benches, partition, doors; workshop lean-to | `gblock.ts` | 528 ▫ | kit `bench_dark`, camera; partition and doors bars | 1 | done; rest edges |

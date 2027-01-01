@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { col, type WorldKit } from '../kit';
-import { GJB_AC, GJB_ARCADE_TOP, GJB_G, GJB_L1, GJB_LIB, type V2 } from '../layout';
+import { GJB_AC, GJB_ARCADE_TOP, GJB_G, GJB_L1, GJB_LIB, GJB_TIMBER, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
 import { taskChair } from './seats';
 import { itemAt, leafGear, pieceAt } from '../dressing/furniture';
@@ -22,7 +22,9 @@ import { raised } from '../raise';
  */
 type R4 = readonly [number, number, number, number];
 /** heights count from the centre's floor (GJB_AC.y, world/raise.ts), but for solids() and the `W…` ones */
-const A = GJB_AC, Y = A.y, L1 = GJB_L1 - Y, TOP = A.top - Y, T = WALL_T / 2, ADM = GJB_G.toExam;
+const A = GJB_AC, Y = A.y, L1 = GJB_L1 - Y, TOP = A.top - Y, T = WALL_T / 2, X = A.cross;
+/** the floors as drawn: just over what one walks on */
+export const FLOOR_Y = 0.013;
 const CEIL = A.ceil, HALL = A.hallCeil, FOYER = 3.3;
 /** ceiling of the rooms on L1, and the top of the storey that is solid round them */
 const UP = L1 + 3.2, WL1 = GJB_L1, TOP1 = WL1 + 4.5;
@@ -46,7 +48,7 @@ export function buildExamHalls(kit: WorldKit, signs: SignUVs): void {
   // drawn from inside the floor only: its stairs are the only ways in
   const on = (cam: THREE.Vector3) => cam.y < A.top && cam.x > -44 && cam.x < 16 && cam.z > -104 && cam.z < -41;
   const near = (cam: THREE.Vector3, x: number, z: number) => cam.y < WL1 + 3.2 && Math.hypot(cam.x - x, cam.z - z) < 13;
-  g.build('interior:gjb_ac', [-15, -84], 1e9, undefined, (cam) => (on(cam) && (cam.z < -69 || cam.x < -39 || cam.x > 10)) || near(cam, 11, -99) || (cam.y < 5 && cam.x > 15 && cam.x < 40 && cam.z > -108 && cam.z < -86));
+  g.build('interior:gjb_ac', [-15, -84], 1e9, undefined, (cam) => (on(cam) && (cam.z < -69 || cam.x < -39 || cam.x > 10)) || near(cam, 11, -99) || (cam.y < 5 && cam.y > Y - 1 && cam.x > 15 && cam.x < 40 && cam.z > -111 && cam.z < -86));
   h.build('interior:gjb_ac_hall', [-25, -69], 1e9, undefined, (cam) => on(cam) && cam.x < 2);
   u.build('interior:gjb_ac_up', [12, -77], 1e9, undefined, (cam) => cam.x > -1 && cam.x < 40 && cam.z > -104 && cam.z < -36 && cam.y > 1.5 && cam.y < GJB_ARCADE_TOP);
   s.build('interior:gjb_ac_south', [-15, -54], 1e9, undefined, (cam) => (on(cam) && (cam.z > -71 || cam.x < -39 || cam.x > 10)) || near(cam, 10, -49));
@@ -59,25 +61,33 @@ function solids(kit: WorldKit): void {
   const l = Math.hypot(O[0][0] - O[1][0], O[0][1] - O[1][1]), ux = (O[0][0] - O[1][0]) / l, uz = (O[0][1] - O[1][1]) / l;
   const road = (s: number, o = 0): V2 => [O[1][0] + ux * s - uz * o, O[1][1] + uz * s + ux * o], roadZ = (x: number) => O[1][1] + ((x - O[1][0]) * uz) / ux;
   const west = (z: number) => O[0][0] + ((z - O[0][1]) * (O[7][0] - O[0][0])) / (O[7][1] - O[0][1]), N = -98.6, W = O[5][0], S = O[5][1];
-  c.addPolygon(O, H - TOP1, 'concrete', tag, TOP1);
-  c.addPolygon([[west(S), S], [W, S], O[6], O[7]], TOP1, 'concrete', tag);
-  c.addPolygon(rect(13, -95, 16, S), GJB_ARCADE_TOP - TOP1, 'concrete', tag, TOP1);
+  const R = GJB_TIMBER, TOP2 = R.top; // (the two storeys with the timber hall in them)
+  c.addPolygon(O, H - TOP2, 'concrete', tag, TOP2);
+  c.addPolygon([[west(S), S], [W, S], O[6], O[7]], TOP2, 'concrete', tag);
   // along the road: round the parking mouth, and north of the stair
   const notch = [road(M.s1), road(M.s1, -M.d), road(M.s0, -M.d), road(M.s0)];
-  c.addPolygon([O[0], ...notch, [4.5, roadZ(4.5)], [4.5, N], [O[0][0], N]], TOP1, 'concrete', tag);
-  c.addPolygon(notch, TOP1 - M.h, 'concrete', tag, M.h);
+  c.addPolygon([O[0], ...notch, [4.5, roadZ(4.5)], [4.5, N], [O[0][0], N]], TOP2, 'concrete', tag);
+  c.addPolygon(notch, TOP2 - M.h, 'concrete', tag, M.h);
   for (const s of [M.s0 + 2.1, M.s1 - 1.7]) c.addPolygon([road(s, 0.45 - M.d), road(s + 0.5, 0.45 - M.d), road(s + 0.5, 0.95 - M.d), road(s, 0.95 - M.d)], M.h, 'concrete', 'wall');
-  c.addPolygon([[4.5, roadZ(4.5)], [20, -106.6], [20, -103], [4.5, -103]], TOP1, 'concrete', tag);
+  c.addPolygon([[4.5, roadZ(4.5)], [20, -106.6], [20, -103], [4.5, -103]], TOP2, 'concrete', tag);
   // the rest storey by storey
-  const sn: R4 = [4.5, -103, 15, -98.6], ss: R4 = [7.4, -51.2, 12.4, -41.3], out: R4[] = [[O[0][0], -103, 4.5, N], [16, -95, 20, S]];
+  const sn: R4 = [4.5, -103, 15, -98.6], ss: R4 = [7.4, -51.2, 12.4, -41.3], out: R4[] = [[O[0][0], -103, 4.5, N], [16, X[3], 20, S]], quad: R4 = [16, -95, 20, S]; // (on L1 the Quad's west colonnade)
   const fill = (holes: R4[], y0: number, y1: number) => { for (const [x0, z0, x1, z1] of carve([O[0][0], -103, 20, S], [...out, ...holes])) c.addPolygon(x0 === O[0][0] ? [[west(z0), z0], [x1, z0], [x1, z1], [west(z1), z1]] : rect(x0, z0, x1, z1), y1 - y0, 'concrete', tag, y0); };
-  // (and the way from the east corridor to the side entrance, gjb/examway.ts)
+  // (and the open foyer on its east side, gjb/examway.ts)
   fill([], 0, Y);
-  fill([A.foyer, A.bay, A.corrE, A.corrN, A.corrW, A.corrS, A.baySouth, A.bags, A.hall, sn, ss, [15.9, ADM[0], 20, ADM[1]]], Y, A.top);
+  fill([A.foyer, A.bay, A.corrE, A.corrN, A.corrW, A.corrS, A.baySouth, A.bags, A.hall, sn, ss, [X[0], X[1], 20, X[3]]], Y, A.top);
   const [n0, n1, n2, n3] = A.stairN, [s0, s1, s2, s3] = A.stairS;
   fill([[n0, n1, n2 - LAND_N, n3], [s0, s1 + LAND_S, s2, s3]], A.top, WL1); // the slab, open over the flights
-  fill([sn, ss, A.landing, A.lobby], WL1, TOP1);
-  c.addPolygon(rect(19.8, -103, 20, -95), TOP1 - WL1, 'concrete', tag, WL1);
+  // the timber hall with what one sees from it: under its galleries, their floor (open over the closed flight), over them; the museum's lobby and its
+  // garden window; over the landing and the stairs the storey is lower
+  const h = R.hall, m = R.museum, lb = R.lib, f = R.stair, nave: R4 = [R.nave, h[1], h[2], R.gallery], lobbies: R4[] = [sn, ss, A.landing, quad], win: R4 = [O[0][0], R.window[0], m[0], R.window[1]];
+  fill([...lobbies, h, m, lb, [lb[0], lb[3], lb[2], h[1]], [m[2], R.portal[0], h[0], R.portal[1]], win], WL1, R.soffit);
+  fill([...lobbies, nave, m, win, [f[0], f[1], f[2] - 2.2, f[3]]], R.soffit, R.deck);
+  fill([...lobbies, h, m, win], R.deck, TOP1); fill([h, m, win, quad], TOP1, R.museumTop); fill([h, quad], R.museumTop, TOP2);
+  const wall = (z: number) => west(z) + 0.05, [w0, w1] = R.window;
+  for (const [y0, y1] of [[WL1, R.windowY[0]], [R.windowY[1], R.museumTop]]) c.addPolygon([[wall(w0), w0], [m[0], w0], [m[0], w1], [wall(w1), w1]], y1 - y0, 'concrete', tag, y0);
+  c.addPolygon([[wall(w0) + 0.08, w0], [wall(w0) + 0.16, w0], [wall(w1) + 0.16, w1], [wall(w1) + 0.08, w1]], R.windowY[1] - R.windowY[0], 'metal', 'glazing', R.windowY[0]);
+  c.addPolygon(rect(19.8, -103, 20, -95), TOP1 - WL1, 'concrete', tag, WL1); c.addPolygon(rect(16, -103, 20, -95), TOP2 - TOP1, 'concrete', tag, TOP1);
 }
 
 // ------------------------------------------------------------------------------------------------ walls in the centre's finish
@@ -201,7 +211,7 @@ function lookInto(kit: WorldKit, g: GroupKit, r: R4, zw: number, tone: THREE.Col
 // ------------------------------------------------------------------------------------------------ foyer
 function foyer(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const [x0, z0, x1, z1] = A.foyer, B = A.bay, E = A.corrE, c = kit.collision, K = A.corrN, top = FOYER + 0.3;
-  for (const r of [A.foyer, B, E] as R4[]) floor(g, rect(...r), 0.047, SPECKLE, 'polished', 2);
+  for (const r of [A.foyer, B, E] as R4[]) floor(g, rect(...r), FLOOR_Y, SPECKLE, 'polished', 2);
   // west wall: beside the door the white wall of the corridor, then the beige one of the store; the lifts stand back in a niche
   const zd = (K[1] + K[3]) / 2, w = 2.3;
   acWall(kit, g, [x0, z0], [x0, z1], top, [{ at: zd, w, h: 2.5 }], false, true, BEIGE);
@@ -218,13 +228,13 @@ function foyer(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   roomDoor(kit, g, [9.3, z0], [0, 1], null);
   // east corridor: past the foyer's open end, from the north stair to the south one; a long dark window in its outer wall
   acWall(kit, g, [x1, E[1]], [x1, z0], top, [], false, true); acWall(kit, g, [x1, z1], [x1, A.corrS[1]], top, [], false, true);
-  acWall(kit, g, [x1, E[1]], [E[2], E[1]], top, [{ at: 13.2, w: 2.2, h: 2.4 }], true, false);
+  acWall(kit, g, [x1, E[1]], [E[2] - 0.1, E[1]], top, [{ at: 13.2, w: 2.2, h: 2.4 }], true, false);
   doorFrame(g, [12.1, E[1]], [14.3, E[1]], 0, 2.4, WALL_T, 1, LEAF);
-  acWall(kit, g, [E[2], E[1]], [E[2], E[3]], top, [{ at: (ADM[0] + ADM[1]) / 2, w: ADM[1] - ADM[0], h: 2.5 }], true, false); // (to the admission hall)
+  acWall(kit, g, [E[2], X[3] + 0.2], [E[2], E[3]], top, [], true, false); // (north of it the foyer is open: gjb/examway.ts)
   const yE = CEIL + 0.15, fE = E[2] - T - 0.02;
-  panelCeiling(kit, g, E, yE, true); c.addPolygon(rect(...(E as R4)), TOP - yE, 'concrete', 'slab', yE);
+  const Es: R4 = [E[0], X[3], E[2], E[3]]; panelCeiling(kit, g, Es, yE, true); c.addPolygon(rect(...Es), TOP - yE, 'concrete', 'slab', yE);
   for (let z = E[1] + 2; z < E[3] - 1; z += 3.1) { const x = (E[0] + E[2]) / 2; g.box('metal', x, yE - 0.015, z, 1.2, 0.02, 0.33, 0, C.white); g.light(x, yE - 0.03, z, 1.15, 0.015, 0.28); }
-  for (const [a, b] of [[-92.6, -80], [-77, -66], [-63.5, -54.5]]) {
+  for (const [a, b] of [[-88.7, -80], [-77, -66], [-63.5, -54.5]]) {
     g.box('glass', fE, 1.95, (a + b) / 2, 0.03, 1.1, b - a, 0, col('#171b20')); g.box('metal', fE - 0.02, 1.37, (a + b) / 2, 0.07, 0.06, b - a + 0.1, 0, C.steel); g.box('metal', fE - 0.02, 2.53, (a + b) / 2, 0.07, 0.06, b - a + 0.1, 0, C.steel);
     for (let z = a; z < b + 0.1; z += (b - a) / 6) g.box('metal', fE - 0.02, 1.95, z, 0.06, 1.2, 0.05, 0, C.steel);
   }
@@ -242,7 +252,7 @@ function foyer(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   kit.signQuad(signs.acPlate, x0 + T + 0.045, 2.82, zd, 1.75, 0.31, 1, 0, false);
   glassLeaf(kit, g, [x0 - 0.16, zd + w / 2 - 0.05], Math.PI - 0.16, 1.05, 2.45);
   glassLeaf(kit, g, [x0 - 0.16, zd - w / 2 + 0.05], Math.PI + 0.3, 1.05, 2.45);
-  g.box('dark', x0 + 1.25, 0.055, zd, 1.5, 0.02, 2.5, 0, col('#3a3b3a'));
+  g.box('dark', x0 + 1.25, 0.018, zd, 1.5, 0.02, 2.5, 0, col('#3a3b3a'));
   g.box('white', x0 + T + 0.15, 1.75, -85.74, 0.02, 0.62, 0.34, 0, INDIGO);
   for (let k = 0; k < 6; k++) g.box('white', x0 + T + 0.162, 1.92 - k * 0.07, -85.74, 0.004, 0.014, k % 3 ? 0.18 : 0.24, 0, col('#d9d7e4'));
   g.box('white', x0 + T + 0.06, 3.0, -82.85, 0.12, 0.12, 0.1, 0, C.white); // camera over the window's corner
@@ -276,7 +286,7 @@ function lift(g: GroupKit, p: V2, n: N2, y: number): void {
 function northCorridor(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const [x0, z0, x1, z1] = A.corrN, W = A.corrW, c = kit.collision;
   for (const r of [A.corrN, W] as R4[]) {
-    floor(g, rect(...r), 0.047, SPECKLE, 'polished', 2);
+    floor(g, rect(...r), FLOOR_Y, SPECKLE, 'polished', 2);
     c.addPolygon(rect(...r), TOP - CEIL, 'concrete', 'slab', CEIL);
     panelCeiling(kit, g, r, CEIL, true); corridorLights(g, r);
   }
@@ -300,7 +310,7 @@ function northCorridor(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
 
   // the bag room: N04 cleared, orange-red walls, slotted-angle racks
   const R = A.bags as R4, yR = CEIL + 0.1;
-  floor(g, rect(...R), 0.047, CREAM, 'polished', 1);
+  floor(g, rect(...R), FLOOR_Y, CREAM, 'polished', 1);
   panelCeiling(kit, g, R, yR, false);
   c.addPolygon(rect(...R), TOP - yR, 'concrete', 'slab', yR);
   for (const [a, b, l] of [[[R[0], R[1]], [R[2], R[1]], 1], [[R[0], R[1]], [R[0], R[3]], 0], [[R[2], R[1]], [R[2], R[3]], 1]] as [V2, V2, number][]) acWall(kit, g, a, b, yR + 0.02, [], !!l, !l, RED);
@@ -324,7 +334,7 @@ export const RACK = {
 };
 function racks(kit: WorldKit, [x0, x1, zb]: [number, number, number]): void {
   const n = Math.round((x1 - x0) / RACK.bay), p = (x1 - x0) / n;
-  for (let i = 0; i < n; i++) pieceAt(`rack_bags~${p.toFixed(2)}~${RACK.depth}`, x0 + p * (i + 0.5), 0.05, zb, 0);
+  for (let i = 0; i < n; i++) pieceAt(`rack_bags~${p.toFixed(2)}~${RACK.depth}`, x0 + p * (i + 0.5), FLOOR_Y, zb, 0);
   kit.collision.addPolygon(rect(x0 - 0.03, zb - 0.05, x1 + 0.03, zb + RACK.depth), 1.95, 'metal', 'wall');
 }
 
@@ -333,7 +343,7 @@ function racks(kit: WorldKit, [x0, x1, zb]: [number, number, number]): void {
 const LIT = [[0, 1, 0, 0, 1], [0, 0, 1, 0, 0], [1, 0, 0, 0, 1], [0, 0, 1, 0, 0], [0, 1, 0, 0, 0], [0, 0, 0, 1, 0], [0, 1, 1, 0, 0]];
 function hall(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const [x0, z0, x1, z1] = A.hall, c = kit.collision, D = A.dais, [bx, bw] = A.back;
-  floor(g, rect(x0, z0, x1, z1), 0.047, col('#d9d3c4'), 'polished', 1);
+  floor(g, rect(x0, z0, x1, z1), FLOOR_Y, col('#d9d3c4'), 'polished', 1);
   panelCeiling(kit, g, A.hall, HALL, false);
   c.addPolygon(rect(x0, z0, x1, z1), TOP - HALL, 'concrete', 'slab', HALL);
   doorFrame(g, [bx - bw / 2, z0], [bx + bw / 2, z0], 0, 2.5, WALL_T, 1, LEAF);
@@ -374,7 +384,7 @@ function hall(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
 // ------------------------------------------------------------------------------------------------ south corridor, south lifts
 function southSide(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const [x0, z0, x1, z1] = A.corrS, B = A.baySouth, H = A.hall, c = kit.collision, [fx, fw] = A.front, top = CEIL + 0.05, warm = col('#d98b62'), pale = col('#e2d489');
-  for (const r of [A.corrS, B] as R4[]) { floor(g, rect(...r), 0.047, SPECKLE, 'polished', 2); c.addPolygon(rect(...r), TOP - CEIL, 'concrete', 'slab', CEIL); }
+  for (const r of [A.corrS, B] as R4[]) { floor(g, rect(...r), FLOOR_Y, SPECKLE, 'polished', 2); c.addPolygon(rect(...r), TOP - CEIL, 'concrete', 'slab', CEIL); }
   panelCeiling(kit, g, A.corrS, CEIL, true); panelCeiling(kit, g, B, CEIL, false); corridorLights(g, A.corrS);
   // north side: the stores, the hall with its front door, N17, N19
   acWall(kit, g, [A.corrW[2], z0], [H[0], z0], top, [], true, false);
@@ -393,7 +403,7 @@ function southSide(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   blind(g, [-28.2, z1], [0, -1], 3.0); roomDoor(kit, g, [-31.6, z1], [0, -1], warm, { num: 14, dir: -1, signs });
   roomDoor(kit, g, [-21.6, z1], [0, -1], warm, { num: 16, dir: -1, signs });
   blind(g, [-7.6, z1], [0, -1], 3.0); roomDoor(kit, g, [-11.2, z1], [0, -1], warm, { num: 18, dir: -1, signs });
-  cooler(kit, B[0] + T + 0.3, B[3] - T - 0.21, 0.047, Math.PI); // (in the corner beside the lifts)
+  cooler(kit, B[0] + T + 0.3, B[3] - T - 0.21, FLOOR_Y, Math.PI); // (in the corner beside the lifts)
   // in front of the lifts
   acWall(kit, g, [B[0], z1], [B[0], B[3]], top, [], false, true);
   acWall(kit, g, [B[0], B[3]], [A.corrE[2], B[3]], top, [{ at: 11.1, w: 2.0, h: 2.4 }], false, true);
@@ -447,18 +457,18 @@ function stairs(kit: WorldKit, g: GroupKit, s: GroupKit): void {
   wall(kit, [W, N], [E, N], { y0: 0, ...plain }); wall(kit, [W, N], [W, S], { y0: 0, ...plain });
   wall(kit, [W, S], [A.corrE[0], S], { y0: 0, ...plain }); wall(kit, [A.corrE[0], S], [E, S], { y0: FOYER + 0.3, top: UP + 0.05, color: WHITE });
   wall(kit, [E, N], [E, S], { y0: 0, top: L1 - 0.05, color: WHITE, dadoL: C.dadoGrey });
-  floor(g, rect(nx1 - LAND_N, N, E, S), 0.045, SPECKLE, 'polished', 2); ceiling(kit, rect(nx1 - LAND_N, N, E, S), CEIL, C.ceiling, g);
+  floor(g, rect(nx1 - LAND_N, N, E, S), FLOOR_Y - 0.002, SPECKLE, 'polished', 2); ceiling(kit, rect(nx1 - LAND_N, N, E, S), CEIL, C.ceiling, g);
   g.box('metal', 13.3, CEIL - 0.015, -101.6, 1.2, 0.02, 0.33, 0, C.white); g.light(13.3, CEIL - 0.03, -101.6, 1.15, 0.015, 0.28);
   // south shaft
   const n = sz0 - T, d = sz1 + T, w = sx0 - T, e = sx1 + T;
   wall(kit, [w, n], [w, d], { y0: 0, ...plain }); wall(kit, [e, n], [e, d], { y0: 0, ...plain }); wall(kit, [w, d], [e, d], { y0: 0, ...plain });
-  floor(s, rect(w, n, e, sz0 + LAND_S), 0.045, SPECKLE, 'polished', 2); ceiling(kit, rect(w, n, e, sz0 + LAND_S), CEIL, C.ceiling, s);
+  floor(s, rect(w, n, e, sz0 + LAND_S), FLOOR_Y - 0.002, SPECKLE, 'polished', 2); ceiling(kit, rect(w, n, e, sz0 + LAND_S), CEIL, C.ceiling, s);
   s.box('metal', 9.9, CEIL - 0.015, -50, 1.2, 0.02, 0.33, 0, C.white); s.light(9.9, CEIL - 0.03, -50, 1.15, 0.015, 0.28);
 }
 
 // ------------------------------------------------------------------------------------------------ L1: the two landings
 function upstairs(kit: WorldKit, g: GroupKit): void {
-  const Lg = A.landing, Lo = A.lobby, G = C.dadoGrey, F = (r: R4) => floor(g, rect(...r), L1 + 0.046, col('#aeafab'), 'polished', 2);
+  const Lg = A.landing, G = C.dadoGrey, F = (r: R4) => floor(g, rect(...r), L1 + 0.046, col('#aeafab'), 'polished', 2);
   const E = A.stairN[2] + T, w = (a: V2, b: V2, dL: THREE.Color | null, dR: THREE.Color | null, openings: Opening[] = [], thick = WALL_T) => wall(kit, a, b, { y0: L1, top: UP + 0.05, color: WHITE, dadoL: dL, dadoR: dR, openings, thick });
   const light = (x: number, z: number, alongX: boolean) => { g.box('metal', x, UP - 0.015, z, alongX ? 1.25 : 0.36, 0.02, alongX ? 0.36 : 1.25, 0, C.white); g.light(x, UP - 0.03, z, alongX ? 1.2 : 0.3, 0.015, alongX ? 0.3 : 1.2); };
   const [nx0, nz0, , nz1] = A.stairN, [sx0, , sx1, sz1] = A.stairS;
@@ -473,15 +483,10 @@ function upstairs(kit: WorldKit, g: GroupKit): void {
   wall(kit, [E, z], [Lg[2], z], { y0: L1, top: UP + 0.05, color: WHITE, dadoR: G, thick: 0.1, collide: false, openings: [{ at: (d0 + d1) / 2 - E, w: d1 - d0, h: H }] });
   for (const [a, b, y] of [[E, d0, 0], [d1, Lg[2], 0], [d0, d1, H]]) kit.collision.addPolygon(rect(a, z - 0.05, b, Lg[3]), UP - L1 - y, 'concrete', 'wall', L1 + y);
   for (const [x, zl] of [[9.5, -100.8], [13.5, -100.8], [17.5, -100.8], [17.5, -97.2]]) light(x, zl, true);
-  // south: the lift lobby behind the colonnade (the east end of the yellow-column hall, still to come)
-  const zs = Lo[3];
-  F(Lo as R4); F([A.stairS[0] - T, zs, A.stairS[2] + T, A.stairS[1] + LAND_S]);
-  ceiling(kit, rect(...(Lo as R4)), UP, C.ceiling, g); ceiling(kit, rect(A.stairS[0] - T, zs, A.stairS[2] + T, A.stairS[3] + T), UP, C.ceiling, g);
-  w([Lo[0], Lo[1]], [Lo[2] - 0.2, Lo[1]], G, null); w([Lo[0], Lo[1]], [Lo[0], zs], null, G);
-  w([Lo[0], zs], [Lo[2] - 0.2, zs], null, G, [{ at: (A.stairS[0] + A.stairS[2]) / 2 - Lo[0], w: 4.6, h: 2.7 }]);
-  const [o0, o1] = A.lobbyDoor;
-  w([Lo[2] - 0.26, Lo[1]], [Lo[2] - 0.26, zs], G, null, [{ at: (o0 + o1) / 2 - Lo[1], w: o1 - o0, h: 3.0 }], 0.16);
-  for (const x of [2.4, 4.8]) lift(g, [x, zs], [0, -1], L1);
-  for (const x of [1.5, 4.5, 7.5, 10.5, 13.5]) for (const zl of [-57.2, -53.4]) light(x, zl, true);
+  // south: the stair's head in the south wall of the timber hall (timberhall.ts), the lifts beside it
+  const zs = GJB_TIMBER.hall[3];
+  floor(g, rect(A.stairS[0] - T, zs, A.stairS[2] + T, A.stairS[1] + LAND_S), L1 + 0.046, col('#aeafab'), 'polished', 2);
+  ceiling(kit, rect(A.stairS[0] - T, zs, A.stairS[2] + T, A.stairS[3] + T), UP, C.ceiling, g);
+  for (const x of [2.4, 4.8]) lift(g, [x, zs + T], [0, -1], L1);
   light(9.9, -46.5, true);
 }

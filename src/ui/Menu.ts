@@ -197,7 +197,7 @@ export class Menu {
           <p class="m-blurb">Ring Road campus, Bengaluru. The free energy drink was a mistake. One college bus still runs, and it leaves before sunrise.</p>
           <nav>
             ${cp ? `<button data-a="continue" class="primary">Continue<small>Chapter ${cp.chapter + 1}: ${CHAPTER_LIST[cp.chapter]?.title ?? ''}</small></button>` : ''}
-            <button data-a="campaign" class="${cp ? '' : 'primary'}">Campaign<small>${cp ? 'New run, or pick a chapter' : 'The Last Bus, about 45 minutes'}</small></button>
+            <button data-a="campaign" class="${cp ? '' : 'primary'}">Campaign<small>${cp ? 'New run, or pick a chapter' : 'The Last Bus, about 2 hours, saved as you go'}</small></button>
             <button data-a="endless">Night Shift<small>${hs ? `Endless. Best: wave ${hs.wave}, ${hs.kills} kills` : 'Endless waves at the main gate'}</small></button>
             <button data-a="coop">Play with friends<small>Either mode, up to ${MAX_PLAYERS}, no account</small></button>
           </nav>

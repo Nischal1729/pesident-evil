@@ -5,7 +5,7 @@ import type { QualityProfile } from '../core/Settings';
 import { StaticCollision } from '../sim/Collision';
 import { distToSegment, pointInPoly, polylineToStrip, rng, samplePolyline } from './geom';
 import { BLOCK_VEHICLES, LANE_BAGS, POCKET_T, RING_BAGS } from './city/plan';
-import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, AUTO_STAND, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
+import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GJB_TIMBER, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, AUTO_STAND, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
 import { mirrorAround } from './surfaces/around';
@@ -1799,7 +1799,7 @@ class Dresser {
       }
     }
     // water coolers against the arcade back walls, a bin rolling on the granite
-    for (const [x, z, yaw] of [[minX + 0.45, (minZ + maxZ) / 2 - 3, HALF_PI], [maxX - 0.45, (minZ + maxZ) / 2 + 9, -HALF_PI], [maxX - 0.45, minZ + 24, -HALF_PI]] as [number, number, number][]) {
+    for (const [x, z, yaw] of [[minX + 0.45, GJB_TIMBER.hall[3] + 5.2, HALF_PI], [maxX - 0.45, (minZ + maxZ) / 2 + 9, -HALF_PI], [maxX - 0.45, minZ + 24, -HALF_PI]] as [number, number, number][]) {
       this.place('cooler', x, z, yaw, { ...deco, solid: { shape: 'rect', surface: 'metal' } });
     }
     this.place('bin', cx + 3.5, maxZ - 12, 1.1, { ...deco, roll: HALF_PI });
