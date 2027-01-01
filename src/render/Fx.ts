@@ -488,6 +488,11 @@ export class Fx {
     if (chance(headshot ? 1 : Math.min(1, 0.7 * amount))) this.spatter(x, y, z, dx, dy, dz, rand(0.6, 1.0) * (headshot ? 1.4 : 1), fl);
   }
 
+  /** A drop from somebody who bleeds (feet at height y), or a few. */
+  drip(x: number, y: number, z: number, size: number, several: boolean): void {
+    this.stain(x, this.floorAt(x, y + 0.35, z, 0.35) + LIFT, z, several ? DT.DROPS : DT.DROP_A, size, 0.1 + Math.random() * 0.1, false, Math.min(18, this.decalLife));
+  }
+
   /** A pool spreading under a corpse. `pos` = the body on its floor. */
   bloodPool(pos: THREE.Vector3, scale = 1): void {
     const d = this.d.reset();
@@ -1297,9 +1302,9 @@ export class Fx {
   }
 
   /** A blood mark on a level floor at height y. */
-  private stain(x: number, y: number, z: number, tile: number, size: number, delay: number, bile = false): void {
+  private stain(x: number, y: number, z: number, tile: number, size: number, delay: number, bile = false, life = this.decalLife): void {
     const d = this.d.reset();
-    d.px = x; d.py = y; d.pz = z; d.rot = Math.random() * TAU; d.size = size; d.tile = tile; d.life = this.decalLife; d.fade = 4;
+    d.px = x; d.py = y; d.pz = z; d.rot = Math.random() * TAU; d.size = size; d.tile = tile; d.life = life; d.fade = 4;
     const c = rand(0.8, 1.15);
     if (bile) { d.r = 0.2 * c; d.g = 0.19 * c; d.b = 0.02; } else { d.r = BLOOD_DECAL[0] * c; d.g = BLOOD_DECAL[1] * c; d.b = BLOOD_DECAL[2] * c; }
     d.rough = 0.27; d.bump = 1.2; d.delay = delay; d.grow = 0.1; d.start = 0.35;

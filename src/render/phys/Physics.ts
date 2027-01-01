@@ -6,6 +6,8 @@ import type { Pose, RigDef } from '../chars/rig';
 import { DOLL_N, DOLL_R, Ragdoll, type Blow } from '../chars/ragdoll';
 import type * as THREE from 'three';
 import { Loose } from './Loose';
+import { Drips } from './Drips';
+import { swayBlast, swayFeet } from '../../world/vegetation/sway';
 import { Panes } from './Panes';
 import { Dropped } from './Dropped';
 import { Casings, type CaseKind } from './Casings';
@@ -59,6 +61,9 @@ export class Physics {
   private lastShot = new Map<number, number>();
   /** called once when a body has come to lie: x, y, z under its middle, its size */
   onRest: ((x: number, y: number, z: number, scale: number) => void) | null = null;
+  /** a drop of blood falls from somebody: x, y (feet), z, size, whether several */
+  onDrip: ((x: number, y: number, z: number, size: number, several: boolean) => void) | null = null;
+  private drips = new Drips((x, y, z, s, n) => this.onDrip?.(x, y, z, s, n));
   private col: StaticCollision;
   private world: World | null = null;
   private off: (() => void)[] = [];
@@ -70,6 +75,7 @@ export class Physics {
   private pooled = new WeakSet<Ragdoll>();
   private camX = 0; private camZ = 0; private camY = 0;
   private live = 0;
+  private crowd: (readonly Actor[])[] = [[], []];
 
   constructor(private scene: THREE.Scene, col: StaticCollision, q: QualityProfile) {
     this.col = col; this.full = FULL[q.name];
@@ -93,6 +99,7 @@ export class Physics {
       if (this.hits.length > 90) this.hits.splice(0, 40);
       const p = e.point, n = e.normal;
       this.hits.push({ t: this.t, id: e.targetId, by: e.attackerId, x: p.x, y: p.y, z: p.z, dx: -n.x, dy: -n.y, dz: -n.z, head: e.headshot, dmg: e.damage, weapon: '' });
+      if (this.full > 4) this.drips.hit(this.hits[this.hits.length - 1], w.zombies.find((z) => z.id === e.targetId));
     }));
     // a revolver keeps its cases until the cylinder is tipped out
     off.push(ev.on('reload', (e) => { if (e.weapon === 'revolver' && e.stage === 'start') for (let k = 0; k < 6; k++) this.due.push({ t: this.t + 0.3 + k * 0.022, id: e.actorId, weapon: 'cylinder' }); }));
@@ -117,6 +124,7 @@ export class Physics {
     this.ran.clear(); this.lastShot.clear();
     this.due.length = 0;
     this.casings.clear();
+    this.drips.clear();
     this.dropped.clear();
   }
 
@@ -167,6 +175,7 @@ export class Physics {
     if (this.blasts.length > 12) this.blasts.shift();
     for (const d of this.dolls) this.throwOff(d, b);
     this.loose.blast(x, y, z, R, v);
+    swayBlast(x, y, z, v * 0.075, R * 1.8);
   }
   private throwOff(d: Ragdoll, b: Blast): void {
     if (hyp(d.cx - b.x, d.cy - b.y, d.cz - b.z) > b.R + 0.5) return;
@@ -237,6 +246,8 @@ export class Physics {
     this.dropped.update(dt, cam.x, cam.z);
     if (this.world && this.dolls.length) this.trample(dt);
     this.loose.update(dt, this.world, cam);
+    if (this.world && this.full > 4) this.drips.update(dt, this.world, cam.x, cam.z);
+    if (this.world) { this.crowd[0] = this.world.survivors; this.crowd[1] = this.world.zombies; swayFeet(this.crowd, cam.x, cam.z, this.full > 4 ? 8 : 0); }
   }
 
   /** Bodies do not lie in one another. */

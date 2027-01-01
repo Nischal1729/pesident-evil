@@ -580,6 +580,7 @@ export class Game {
     if (this.fx) this.fx.probe = world.collision;
     this.physics.attach(world);
     this.physics.onRest = (x, y, z, s) => this.fx?.bloodPool?.(new THREE.Vector3(x, y, z), (0.8 + Math.random() * 0.5) * s);
+    this.physics.onDrip = (x, y, z, size, several) => this.fx?.drip?.(x, y, z, size, several);
     this.detach.push(() => this.physics.detach());
     const ev = world.events;
     const off: (() => void)[] = [];
