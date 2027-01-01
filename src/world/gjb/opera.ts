@@ -225,7 +225,7 @@ function balcony(k: OperaKit, b: Tier, idx: number, dots: GeoBuffer): void {
       if (i % 2 === 1) { const m: V2 = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], h = (fa + fc) / 2 + 0.36, t: V2 = [(c[0] - a[0]) / len, (c[1] - a[1]) / len], nx = nn[0] * 0.014, nt = nn[1] * 0.014, y = (u: number, v: number): P3 => k.p(m[0] + t[0] * u + nx, m[1] + t[1] * u + nt, h + v), id = [y(-0.045, -0.03), y(0.045, -0.03), y(0.045, 0.03), y(-0.045, 0.03)].map((v) => dots.vert(v[0], v[1], v[2], 0, 0, 1, 0, 0)); dots.quad(id[0], id[1], id[2], id[3]); dots.quad(id[3], id[2], id[1], id[0]); }
     }
     // ---- underside of the boxes
-    for (let t = end; t < b.arm + 4.2; t += 0.7) { const u = Math.min(b.arm + 4.2, t + 0.7), s0 = Math.min(W, inAt(t)), s1 = Math.min(W, inAt(u)); if (s1 > W - 0.05) continue; k.face('wood', [[e * (s0 - 0.25), t, hs(t)], [e * (s1 - 0.25), u, hs(u)], [e * W, u, hs(u)], [e * W, t, hs(t)]], [0, 0, -1], OC.ceil); }
+    for (let t = end; t < b.arm + 4.2; t += 0.7) { const u = Math.min(b.arm + 4.2, t + 0.7), s0 = Math.min(W, inAt(t)), s1 = Math.min(W, inAt(u)); if (s1 > W - 0.05) continue; k.face('wood', [[e * (s0 - 0.25), t, hs(t) - 0.006], [e * (s1 - 0.25), u, hs(u) - 0.006], [e * W, u, hs(u) - 0.006], [e * W, t, hs(t) - 0.006]], [0, 0, -1], OC.ceil); }
   }
   // ---- underside of the seats: boards along s, lamps
   const u0 = L[0].in[1] - 0.25, uE = idx ? 30.2 : STALLS.back, mids = b.soffit.map((q) => q[0]).filter((t) => t > u0 && t < uE), T = [u0, ...mids, uE];

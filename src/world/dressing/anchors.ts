@@ -56,7 +56,7 @@ export const DRESSING_ANCHORS = {
     P('note_09', 2.9, 111.4, 0, 0.4, undefined, 'parking -1, the mattress'), M('note_10', 5.2, 4.6, 1.8, OUT, undefined, 'MRD lobby'), M('note_11', -12.0, 62.8, 2.8, IN, undefined, 'backstage'), A('note_12', -25.6, 7.45, -167.0, 0, undefined, 'bio lab'),
     A('note_13', -8.7, 0, 44.9, H, undefined, 'food court'), A('note_14', -4.8, 0, 102.2, H, undefined, 'hostel yard'),
   ],
-  // --- 40 places to search
+  // --- 44 places to search
   search: [
     A('s_cabin', 162.2, 3.2, -141.6, -H), A('s_tent', 137.5, 3.2, -140.9, -H), A('s_car_blue', 137.6, 3.2, -132.6, PI), A('s_car_white', 125.0, 3.2, -132.4, PI), A('s_stall', 130.4, 3.2, -118.0, PI), A('s_admission', 166.0, 3.25, -112.0, 0),
     A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0.9, -102.6, H), A('s_g01', 48.0, 0, -89.4, -H), A('s_g02', 42.6, 0, -99.4, -H), A('s_g03', 55.4, 0, -94.0, H), A('s_g04', 57.4, 0, -74.0, -H), A('s_g05', 33.9, 0, -88.2, PI),
@@ -65,6 +65,7 @@ export const DRESSING_ANCHORS = {
     A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.4, 57.55, 1.82, IN), M('s_audi_stage', 0.2, 62.6, 2.8, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
     A('s_be_hall', -24.4, 0.45, -163.4, PI), A('s_be_f1', -37.6, 3.95, -164.0, PI), A('s_be_f2_fridge', -29.9, 7.45, -172.4, H), P('s_thindies', -2.4, 98.6, 0, H),
     A('s_food_court', -8.87, 0, 47.42, -H), A('s_yard', 131.2, 0, 20.4, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
+    A('s_opera_foyer', 41.5, 6, -7.6, 0), A('s_opera_stage', 50.9, 7, 32.4, PI), A('s_opera_green', 63.6, 7, 31.8, -H), A('s_opera_booth', 39.5, 15.9, -3.2, PI),
   ],
   // --- 12 open places a crate can fall to
   drops: [
