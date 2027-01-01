@@ -19,8 +19,8 @@ import { StaticScene } from './StaticScene';
  *
  * The layers inside the solid part of the BE block carry its 13th floor, GRID_HI m higher, and its 12th (post/shaders.ts).
  */
-export const GRID_MIN = new THREE.Vector3(-75, -4.5, -220);
-const NX = 280, NY = 29, NZ = 340, COLS = 6, ROWS = 5;
+export const GRID_MIN = new THREE.Vector3(-75, -9.5, -220);
+const NX = 280, NY = 34, NZ = 340, COLS = 6, ROWS = 6; // (COLS · ROWS ≥ NY)
 const AW = NX * COLS, AH = NZ * ROWS;
 const DIRS = 80;
 const LAMP_R = 17, HALL_R = 20;

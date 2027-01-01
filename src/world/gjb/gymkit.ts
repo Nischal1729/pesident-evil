@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { col, type DetailKey, type WorldKit } from '../kit';
+import { col, SignAtlas, type DetailKey, type WorldKit } from '../kit';
 import type { V2 } from '../layout';
+import { drawSignsGym, type SignsGym } from '../signsGym';
 import { segPoly, type GroupKit } from './util';
 import { pipe, shell } from './seats';
 
@@ -49,6 +50,15 @@ export function gymMaterials(kit: WorldKit): void {
   const bump = rubberTexture(); kit.mats.set(RUB, new THREE.MeshStandardMaterial({ map: bump, bumpMap: bump, bumpScale: 1.4, vertexColors: true, color: new THREE.Color(1.35, 1.35, 1.35), roughness: 0.86 }));
   kit.mats.set(GRASS, new THREE.MeshStandardMaterial({ map: turfTexture(), vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5), roughness: 0.95 }));
   kit.mats.set(PERF, new THREE.MeshStandardMaterial({ map: perfTexture(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.3 }));
+}
+
+const SHEET = new WeakMap<object, SignsGym>();
+/** The sheet with the words and pictures of the gym and the banners of the courts (key GSIGN), drawn once. */
+export function gymSigns(kit: WorldKit): SignsGym {
+  const had = SHEET.get(kit.mats); if (had) return had;
+  const atlas = new SignAtlas(2048, 1200), S = drawSignsGym(atlas); atlas.pack();
+  const tex = new THREE.CanvasTexture(atlas.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; kit.mats.set(GSIGN, new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  SHEET.set(kit.mats, S); return S;
 }
 
 const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = (a: P3): P3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

@@ -1,7 +1,9 @@
 import type * as THREE from 'three';
 import { col, type WorldKit } from '../kit';
 import { heliconiaRow } from '../landscape';
-import { GJB_L1, GJB_LIB, type V2 } from '../layout';
+import { DIP_FOOT } from '../dip';
+import { GJB_L1, GJB_LIB, plazaParapetZ, type V2 } from '../layout';
+import { placed } from '../raise';
 import type { Opening } from '../openings';
 import type { SignUVs } from '../signs';
 import { coated } from '../surfaces/detail';
@@ -74,13 +76,11 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
   for (const w of rib) { road.push({ w, y: ROAD_GRILLES[1], kind: 'grille' }); if (w[0] > 29) road.push({ w, y: ROAD_GRILLES[0], kind: 'grille' }); }
   road.push({ w: [14.4, 18.5], y: [0.2, 1.4], kind: 'grille' });
   const ac: Opening = { s0: 6.15, s1: 14.1, y0: 0.14, y1: 1.4 }, lattice: Opening = { s0: 0.7, s1: 5.35, y0: 0, y1: 8.6 }, mouth: Opening = { s0: M.s0, s1: M.s1, y0: 0, y1: M.h };
-  face(kit, F.road, 0, road, [ac, lattice, mouth]);
-  glassBox(kit, F.road, BOXN, 'gg');
+  placed(() => { face(kit, F.road, 0, road, [ac, lattice, mouth]); glassBox(kit, F.road, BOXN, 'gg'); });
   // fluted panel between the fourth and fifth window rows, plaza end
   for (let y = row(4)[1] + 0.3; y < row(5)[0] - 0.25; y += 0.17) bar(kit, 'metal', F.road, 6.7, 30, y, y + 0.09, 0, 0.05, col('#cfccc6'));
-  condensers(kit, ac);
+  placed(() => { condensers(kit, ac); latticeBay(kit, lattice); roadFoot(kit); });
   walkFittings(kit, signs);
-  latticeBay(kit, lattice);
   parkingMouth(kit, signs, mouth);
 
   // ---- plaza end, quad side (over the wing along the colonnade), step between them
@@ -236,6 +236,14 @@ function condensers(kit: WorldKit, o: Opening): void {
     bar(kit, 'metal', f, s + 1.12, s + 1.3, o.y0 + 0.7, o.y0 + 0.77, -0.42, -0.412, col('#2f6fb0'));
   }
   for (const s of [8.95, 11.5]) bar(kit, 'concrete', f, s, s + 0.4, o.y0, o.y1, -0.9, -T, col('#b8b4ab'));
+}
+
+/** Where the road falls along the plaza end (world/dip.ts) the wall goes on down to it: a foot of speckled granite slabs, its top edge a hand above 0. */
+function roadFoot(kit: WorldKit): void {
+  const f = F.road, L = 19.4, y0 = DIP_FOOT, top = 0.1;
+  bar(kit, 'flamed', f, 0, L, y0, top, -0.02, 0.07, GRANITE, 1); bar(kit, 'polished', f, 0, L, top, top + 0.05, -0.02, 0.1, FACE.NOSE);
+  bar(kit, 'dark', f, 0, L, -0.96, -0.948, 0, 0.074, col('#6f6d69')); for (let s = 1.6; s < L; s += 1.6) bar(kit, 'dark', f, s, s + 0.012, y0, top, 0, 0.074, col('#6f6d69'));
+  kit.segBox('flamed', [20 - 0.03, -106.5], [20 - 0.03, plazaParapetZ(20) + 0.02], y0, top, 0.12, GRANITE, 0, 0, 1);
 }
 
 /** Small things on the road-side walk (2025 walk 19:34, 20:01, 20:04): lamp sign, hydrant post, loose cables on the wall. */

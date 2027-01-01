@@ -5,6 +5,7 @@ import type { V2 } from './layout';
 import { RAISE } from './raise';
 import type { TreeSpecies } from './trees';
 import { cortenTexture, getMaterialDetail, hedgeTexture, injectWorldLighting, worldUniforms, type WorldTextures } from './materials';
+import { blockworkMaterial } from './surfaces/blockwork';
 import { brickMaterial } from './surfaces/brick';
 import { detailMaterial, kerbMaterial, kitGlassMaterial } from './surfaces/detail';
 import { injectRim } from './surfaces/rim';
@@ -72,13 +73,14 @@ export class Chunked {
  * (floors, columns), granite = honed / flamed granite (steps, plinths, copings), concrete = exposed concrete,
  * paint = smooth satin paint (fascias, canopies, railings), dark = untextured matte (markings, voids).
  * mesh = galvanised chain-link netting (uv in metres, cut-out, both sides). brick = facing brick with raked joints (uv in metres).
+ * blockwork = concrete blocks painted white (uv as 'white': 0.5 per metre).
  * roof = flat roofs of bare screed: bays, puddle marks, patched felt.
  * boards = laminate panels printed with knotty pine (the GJB columns and soffits), parquet = lacquered strip floor.
  * marble = polished white slabs with grey veins (MRD).
- * terrazzo = polished floor of coarse granite chips, pebble = the same stone rough on piers (both: GJB food hall).
+ * terrazzo = polished floor of coarse granite chips, pebble = the same stone rough on piers (both: GJB food hall); finestone = fine-grained pale granite, polished (GJB side entrance).
  * Vertex colours are the albedo for every key; textures only add grain.
  */
-export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'roof' | 'paint' | 'boards' | 'parquet' | 'marble' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'battery' | 'mesh' | 'brick' | 'terrazzo' | 'pebble';
+export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'roof' | 'paint' | 'boards' | 'parquet' | 'marble' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'battery' | 'mesh' | 'brick' | 'blockwork' | 'terrazzo' | 'finestone' | 'pebble';
 
 /** Keys whose texture needs real UVs: triangles with zero UV area get a world-space box projection in flush(). */
 const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'boards', 'parquet', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
@@ -111,7 +113,7 @@ function fixDegenerateUVs(b: GeoBuffer): void {
   }
 }
 
-interface InstSet { geo: THREE.BufferGeometry; mat: THREE.Material; mats: THREE.Matrix4[]; cols: THREE.Color[] | null; cast: boolean; receive: boolean }
+interface InstSet { geo: THREE.BufferGeometry; mat: THREE.Material; mats: THREE.Matrix4[]; cols: THREE.Color[] | null; cast: boolean; receive: boolean; /** indices of those at their final heights (raise.ts `placed`) */ placed?: Set<number> }
 
 /** Sign / mural atlas: one canvas, many signs, 2 draw calls (glowing signs + matte murals). Requests are packed on pack(). */
 export class SignAtlas {
@@ -206,11 +208,13 @@ export class WorldKit {
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
     const sc = typeof scale === 'number' ? new THREE.Vector3(scale, scale, scale) : scale;
     s.mats.push(new THREE.Matrix4().compose(RAISE.y ? pos.clone().setY(pos.y + RAISE.y) : pos, q, sc));
+    if (RAISE.placed) (s.placed ??= new Set()).add(s.mats.length - 1);
     if (s.cols) s.cols.push(color ?? new THREE.Color(1, 1, 1));
   }
   addInstMatrix(s: InstSet, m: THREE.Matrix4, color?: THREE.Color): void {
     if (RAISE.y) m.elements[13] += RAISE.y;
     s.mats.push(m);
+    if (RAISE.placed) (s.placed ??= new Set()).add(s.mats.length - 1);
     if (s.cols) s.cols.push(color ?? new THREE.Color(1, 1, 1));
   }
 
@@ -288,6 +292,8 @@ export class WorldKit {
         break;
       }
       case 'brick': m = brickMaterial(); break;
+      case 'blockwork': m = blockworkMaterial(); break;
+      case 'finestone': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.25, grain: 0.8, chips: 0.36, dirt: 0.25, env: 0.5, joints: 1 }); break;
       case 'terrazzo': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.15, roughVar: 0.3, grain: 1.1, chips: 1, dirt: 0.4, env: 0.5, joints: 2.3 }); break;
       case 'pebble': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.6, roughVar: 0.12, grain: 1, chips: 1, dirt: 0.1, joints: 2.9 }); break;
       case 'corten': m = new THREE.MeshStandardMaterial({ map: cortenTexture(), vertexColors: true, roughness: 0.85, metalness: 0.15 }); break;
@@ -320,7 +326,7 @@ export class WorldKit {
       mesh.castShadow = s.cast; mesh.receiveShadow = s.receive;
       mesh.computeBoundingSphere();
       mesh.computeBoundingBox();
-      mesh.name = `inst:${key}`;
+      mesh.name = `inst:${key}`; if (s.placed) mesh.userData.placed = s.placed;
       this.group.add(mesh);
     }
     const tex = new THREE.CanvasTexture(this.atlas.canvas);

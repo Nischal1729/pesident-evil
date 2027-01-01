@@ -11,9 +11,9 @@ export default async (t) => { await t.start(); t.log(await t.evaluate(async (box
   let n = 0;
   for (const [key, x, y, z, yaw, w, h] of POSTERS) {
     if (box && (x < box[0] || z < box[1] || x > box[2] || z > box[3])) continue; n++;
-    const f = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), r = new T.Vector3(f.z, 0, -f.x), c = new T.Vector3(x, y + liftY(x, z), z); let held = 0, hid = 0;
+    const f = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), r = new T.Vector3(f.z, 0, -f.x), c = new T.Vector3(x, y + liftY(x, z, y), z); let held = 0, hid = 0;
     for (const [a, b] of [[0, 0], [-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) { const p = c.clone().addScaledVector(r, a * w).add(new T.Vector3(0, b * h, 0)); if (cast(p.clone().addScaledVector(f, 0.012), f.clone().negate(), 0.21) < Infinity) held++; if (cast(p.clone().addScaledVector(f, 0.012), f, 0.15) < Infinity) hid++; }
-    if (held < 4 || hid > 2) out.push(`${key} ${x.toFixed(2)},${(y + liftY(x, z)).toFixed(2)},${z.toFixed(2)} yaw ${yaw.toFixed(2)}: ${held}/5 on a wall, ${hid}/5 covered`);
+    if (held < 4 || hid > 2) out.push(`${key} ${x.toFixed(2)},${(y + liftY(x, z, y)).toFixed(2)},${z.toFixed(2)} yaw ${yaw.toFixed(2)}: ${held}/5 on a wall, ${hid}/5 covered`);
   }
   return `${n} posters, ${out.length} to look at\n` + out.join('\n');
 }, process.env.BOX?.split(',').map(Number))); };

@@ -131,9 +131,9 @@ export class TreeSystem {
   }
 
   /** Lift every tree by f(x, z) (the campus terrain, src/world/terrain.ts). */
-  applyTerrain(f: (x: number, z: number) => number): void {
+  applyTerrain(f: (x: number, z: number, y?: number) => number): void {
     for (const t of this.trees) {
-      const dy = f(t.m.elements[12], t.m.elements[14]);
+      const dy = f(t.m.elements[12], t.m.elements[14], t.m.elements[13]);
       if (!dy) continue;
       t.m.elements[13] += dy;
       t.pos.y += dy;
