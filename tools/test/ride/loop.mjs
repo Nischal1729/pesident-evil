@@ -7,6 +7,8 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 export default async function ({ t, opt, kind }) {
+  // --bus 1: the numbers of the college bus on the same machine, to see whether it gets round at all
+  if (opt.bus) await t.evaluate(() => { const m = window.R.r.m; m.spec = { ...m.spec, name: 'college bus', top: 18, pull: 3.2, turn: 8.2, half: 2.6, quick: 5, grip: 6, brake: 8, body: { ...m.spec.body, track: 1, wide: 1.25, long: 4.9, hull: [-3.6, -1.2, 1.2, 3.6].flatMap((f) => [[-0.1, f, 1.2], [0.1, f, 1.2]]), back: 2.5 } }; });
   const R = await t.evaluate(async (want, top) => {
     const D = await import('/src/world/drawnFloor.ts'), { terrainY } = await import('/src/world/terrain.ts'), { Pilot, routes } = await import('/tools/test/ride/pilot.ts');
     const { w, r, p, keys, ev } = window.R, out = {}, C = w.collision, one = (v) => +v.toFixed(1);

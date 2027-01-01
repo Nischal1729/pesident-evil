@@ -135,13 +135,18 @@ Presets are in `core/Settings.ts`. Throughput at 1920×1080, 40 zombies on scree
   no director or damage; it only moves its own player (`predictLocal` → `movePlayer`, zero-lag movement) and predicts
   its own shot FX (`predictShot`).
 
-### Two-wheelers (`src/sim/ride/`)
+### Vehicles one can drive (`src/sim/ride/`)
 
 * `tuning.ts` holds every number: `SPECS` (one block per machine: top speed, pull, gears, turning, grip, tank), `RIDE` (what they
   share: brakes, lean, slides, crashes, what a collision with infected costs), `GARAGE` (where machines and parts lie, per mode
   and chapter, what each one lacks, and the reasons the parked rows give).
 * `machine.ts` is the vehicle alone: plain numbers in, plain numbers out, no reference to the world. It moves in sub-steps of
   11 cm, follows the collision's ground with both wheels, and returns a `Knock` when the rider cannot stay on.
+* Auto and car: the same code with `SPECS[kind].body` (circles of its outline, track, seats [right, ahead], how well it covers, where
+  the camera goes). With a body a machine steers by its front wheels, rolls out of the bend, never falls and never throws anybody off:
+  a knock wears it and hurts everybody in it (`Rides.jolt`, said by the host). Pushed against something for 2 s, or shunting in
+  a corner for 6 s, it goes back to where it last stood free (`RIDE.car.stuck`, `pen`). `Ride.seats` has one number per seat, the driver first;
+  never assume two. A college bus with the same code does not get round (`ride.mjs --part loop --bus 1`): gate, first bend and PES road are too tight.
 * `rides.ts` is everything around it: getting on and off, kick-start, fuel, wear, infected run over, falls, light things knocked
   aside (`world/topple.ts`), who sits where, companions. `garage.ts`: machines that lack something, parts in the bag
   (`shared.garage`), the checklist (an objective `ride_todo`), and the answer of a parked one. That answer comes from a hash of
@@ -151,7 +156,7 @@ Presets are in `core/Settings.ts`. Throughput at 1920×1080, 40 zombies on scree
 * Models: `tools/props/two_wheelers.py` (the parked kinds), `heroes.py` (the three worth finding). Sound: `public/audio/ride.bin`,
   made by `tools/audio/ride.mjs`, played by `audio/rides.ts`.
 * Tests: `tools/test/ride.mjs --part <name>` (drill, loop, jumps, wall, hits, speed, states, mates, lamps, cost …), `ridestory.mjs`
-  for the chapters, `coopride.mjs` for two players.
+  for the chapters, `coopride.mjs` and `coopcars.mjs` for two players. Auto and car: `--kind auto|car --part cars|seats|wedge|mates|loop`.
 * Co-op (`src/sim/ride/net.ts`): the host says who sits where, what a machine lacks, its petrol and wear, and hurts the infected it
   meets. Whoever holds the bars moves the machine on their own computer: its state goes along in their input packets (33 bytes), the
   host follows it (`RideNet.pose`). Starter, knocks and falls go to the host as reliable `ride` messages; a fall carries place and speed, so

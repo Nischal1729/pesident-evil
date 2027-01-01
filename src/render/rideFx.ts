@@ -59,17 +59,18 @@ export class TyreMarks {
 
 /** What one machine's wheels do to the ground and the air: marks, dust, smoke of a locked wheel, spray, leaves. */
 export class WheelFx {
-  private w = [fresh(), fresh()]; private dust = 0; private leaf = 0; private smoke = 0; private wasBump = 0;
+  private w = [fresh(), fresh(), fresh(), fresh()]; private dust = 0; private leaf = 0; private smoke = 0; private wasBump = 0;
 
   update(m: Machine, dt: number, wet: number, marks: TyreMarks, fx: FxLike | null, floor: (x: number, z: number, y: number) => number): void {
     const v = m.speed, s = Math.sin(m.yaw), c = Math.cos(m.yaw), soft = m.ground === 'grass' || m.ground === 'soil', slip = Math.abs(m.slip), air = m.air > 0.02 || m.lie !== 0;
     const slide = clamp((slip - 0.09) * 3, 0, 1), spin = m.throttle > 0.9 && m.v > 0.3 && m.v < m.spec.pull * 0.55 ? 1 : 0;
     const press = [m.brake > 0.7 && v > 5 ? 0.45 : 0, Math.max(m.locked && v > 1 ? 1 : 0, slide, spin * 0.55, m.brake > 0.7 && v > 5 ? 0.6 : 0)];
-    for (let i = 0; i < 2; i++) {
-      const e = i ? -m.spec.half : m.spec.half, x = m.x - s * e, z = m.z - c * e;
+    const B = m.spec.body;
+    for (let j = 0; j < (B ? 4 : 2); j++) { // (a body: front left, rear left, front right, rear right)
+      const i = j % 2, e = i ? -m.spec.half : m.spec.half, o = B ? (j < 2 ? -1 : 1) * B.track : 0, x = m.x - s * e + c * o, z = m.z - c * e - s * o;
       let a = air ? 0 : Math.max(press[i], i ? 0 : slide * 0.5) * (soft ? 1 : 0.85) * (1 - wet * 0.6);
       if (soft && !air && v > 0.5) a = Math.max(a, 0.3);
-      marks.lay(this.w[i], x, a > 0.03 ? floor(x, z, m.y + 0.35) + 0.012 : 0, z, a, soft, WIDE[i] * (soft ? 1.3 : 1));
+      marks.lay(this.w[j], x, a > 0.03 ? floor(x, z, m.y + 0.35) + 0.012 : 0, z, a, soft, (B?.tyre ?? WIDE[i]) * (soft ? 1.3 : 1));
     }
     if (!fx?.wheel || air) return;
     const rx = m.x + s * m.spec.half, rz = m.z + c * m.spec.half, y = m.y + m.lift;
@@ -83,7 +84,7 @@ export class WheelFx {
     this.leaf += dt * v * (soft ? 0.22 : 0.1) * clamp((v - 6) / 12, 0, 1);
     if (this.leaf >= 1) { this.leaf = 0; fx.wheel('leaves', rx, y, rz, m.vx, m.vz, clamp(v / 20, 0.4, 1.4)); }
     // along a wall: the bar's end and the footrest throw sparks
-    if (m.bump > 0.35 && v > 6 && this.wasBump <= 0) { this.wasBump = 0.07; const b = m.bumpX * c - m.bumpZ * s > 0 ? -1 : 1; fx.wheel('sparks', m.x + c * b * 0.34, y + 0.55, m.z - s * b * 0.34, m.vx, m.vz, clamp(v / 25, 0.3, 1)); }
+    if (m.bump > 0.35 && v > 6 && this.wasBump <= 0) { this.wasBump = 0.07; const b = m.bumpX * c - m.bumpZ * s > 0 ? -1 : 1; fx.wheel('sparks', m.x + c * b * (B?.wide ?? 0.34), y + 0.55, m.z - s * b * (B?.wide ?? 0.34), m.vx, m.vz, clamp(v / 25, 0.3, 1)); }
     this.wasBump -= dt;
   }
 }

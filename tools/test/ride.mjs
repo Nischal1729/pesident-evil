@@ -28,7 +28,7 @@ export default async function (t, opt) {
     for (const s of w.survivors) if (s.kind === 'npc') { s.pos.set(100, s.pos.y, -128); }
     /** the rules only, nothing drawn */
     window.R.fast = (n = 1) => { for (let i = 0; i < n; i++) { g.input.sample(g.pin, true); g.pin.camX = NaN; g.inputs.set(w.localPlayerId, g.pin); w.update(1 / 60, g.inputs); } };
-    window.R.on = () => { p.pos.set(r.m.x + 0.75 * Math.cos(r.m.yaw), r.m.y, r.m.z - 0.75 * Math.sin(r.m.yaw)); window.R.keys.ep = 1; window.T.step(70); };
+    window.R.on = () => { const d = (r.m.spec.body?.wide ?? 0.3) + 0.45; r.need.length = 0; r.fuel ||= 200; r.checked = true; p.pos.set(r.m.x + d * Math.cos(r.m.yaw), r.m.y, r.m.z - d * Math.sin(r.m.yaw)); window.R.keys.ep = 1; window.T.step(70); };
     window.R.put = (x, z, yaw, y = 99) => { const gy = w.collision.groundAt(x, z, y); r.m.lie = 0; r.m.place(x, gy, z, yaw); r.m.lean = 0; r.hp = 100; r.fuel = 200; if (!p.rideId) { p.tumbleT = -1; p.health = 100; w.rides.mount(p, r, 0); p.anim.mount.on = 1; } r.on = true; };
     window.R.say = () => { const m = r.m; return { t: +w.time.toFixed(2), x: +m.x.toFixed(1), z: +m.z.toFixed(1), y: +m.y.toFixed(2), v: +m.v.toFixed(2), lean: +(m.lean * 57.3).toFixed(1), slip: +(m.slip * 57.3).toFixed(1), pitch: +(m.pitch * 57.3).toFixed(1), rpm: +m.rpm.toFixed(2), air: +m.air.toFixed(2), on: p.rideId, hp: Math.round(p.health), g: m.ground }; };
   }, kind);

@@ -5,7 +5,7 @@ import type { Survivor } from '../actors';
 import type { Objective, Step, V3 } from '../shared';
 import type { World } from '../World';
 import type { Offer, Ride, Rides } from './rides';
-import { GARAGE, NEED_TEXT, RIDE, type Need, type Post, type Source } from './tuning';
+import { GARAGE, NEED_TEXT, RIDE, SPECS, type Need, type Post, type Source } from './tuning';
 
 /** The team's bag, and the number that decides what is wrong with every ordinary one in the rows (the same for everybody). */
 export interface GarageState { seed: number; petrol: number; plug: number; key: number; /** ordinary ones somebody has tried (by their place, Garage.key) */ tried: number[] }
@@ -56,7 +56,7 @@ get bag(): GarageState {
   private put(posts: Post[], sources: Source[]): void {
     const R = this.rides, w = this.w;
     for (const q of posts) {
-      const s = R.room(q.x, q.z, q.y ?? terrainY(q.x, q.z)); if (!s) { console.warn('[ride] no room', q.id); continue; }
+      const s = R.room(q.x, q.z, q.y ?? terrainY(q.x, q.z), SPECS[q.kind].body ? SPECS[q.kind].body!.long + 0.1 : 1.1); if (!s) { console.warn('[ride] no room', q.id); continue; }
       const done = !!this.flags?.[`ride_${q.id}`], ready = done || (!!q.easy && w.role === 'host'), need = ready ? [] : [...q.need], waves = w.mode === 'endless';
       const r = R.add(q.kind, s[0], s[1], s[2], q.yaw, { color: q.color, hp: q.hp, marked: waves, known: done || (waves && !need.length), checked: done, need, post: q });
       if (need.includes('petrol')) r.fuel = 0; else if (!waves) r.fuel = Math.min(r.m.spec.tank, RIDE.bottle);
@@ -86,7 +86,7 @@ get bag(): GarageState {
     }
     const r = this.thirsty(s);
     if (r) { this.pour(r, r.m.spec.tank); this.say(p, `The ${this.name(r)} is full`, 'good'); }
-    else { if (b.petrol >= GARAGE.bag) { this.say(p, `${GARAGE.bag} bottles is all you can carry`); return false; } b.petrol++; this.say(p, `A bottle of petrol (${b.petrol} of ${GARAGE.bag}). Hold E at a two-wheeler to pour it in`, 'good'); }
+    else { if (b.petrol >= GARAGE.bag) { this.say(p, `${GARAGE.bag} bottles is all you can carry`); return false; } b.petrol++; this.say(p, `A bottle of petrol (${b.petrol} of ${GARAGE.bag}). Hold E at a vehicle to pour it in`, 'good'); }
     const left = this.stock.get(s.id);
     if (left !== undefined) { this.stock.set(s.id, left - 1); if (left <= 1) { this.spent(s); return true; } }
     if (s.again) { this.spent(s); this.back.set(s.id, w.time + s.again); }
@@ -121,9 +121,10 @@ get bag(): GarageState {
     const bottle = this.bag.petrol > 0 && r.fuel + RIDE.bottle * 0.6 < r.m.spec.tank, mend = r.hp < RIDE.wornAt + 15 && p.scrap >= RIDE.repair.scrap;
     if (r.fuel <= 0) return bottle ? o('Hold E to fill the tank', 'fill', RIDE.fillHold) : o(`${cap(n)}: out of petrol`, 'none', 0, false);
     if (r.hp <= 0) return mend ? o(`Hold E to repair the ${n} (${RIDE.repair.scrap} scrap)`, 'mend', RIDE.repair.hold) : o(`${cap(n)}: broken. ${RIDE.repair.scrap} scrap mends it`, 'none', 0, false);
-    if (bottle && r.fuel < r.m.spec.tank * 0.5) return o(`E · Ride the ${n}, or hold to fill it up`, 'fill', RIDE.fillHold, true, true);
-    if (mend) return o(`E · Ride the ${n}, or hold to repair it (${RIDE.repair.scrap} scrap)`, 'mend', RIDE.repair.hold, true, true);
-    return o(`E · Ride the ${n}`, 'mount');
+    const go = r.m.spec.body ? 'Drive' : 'Ride';
+    if (bottle && r.fuel < r.m.spec.tank * 0.5) return o(`E · ${go} the ${n}, or hold to fill it up`, 'fill', RIDE.fillHold, true, true);
+    if (mend) return o(`E · ${go} the ${n}, or hold to repair it (${RIDE.repair.scrap} scrap)`, 'mend', RIDE.repair.hold, true, true);
+    return o(`E · ${go} the ${n}`, 'mount');
   }
 
   use(p: Survivor, o: Offer): void {
@@ -137,7 +138,7 @@ get bag(): GarageState {
       if (q === 'cable') p.scrap -= RIDE.repair.scrap; else b[q]--;
       if (q === 'petrol') this.pour(r, RIDE.bottle); else this.met(r, q);
       this.rides.tell(r, q === 'petrol' ? 'fill' : 'fix', 0, p);
-      this.say(p, r.need.length ? `${NEED_TEXT[q].did}. Still: ${this.lacks(r)}` : `${NEED_TEXT[q].did}. The ${this.name(r)} is yours: E to ride`, 'good');
+      this.say(p, r.need.length ? `${NEED_TEXT[q].did}. Still: ${this.lacks(r)}` : `${NEED_TEXT[q].did}. The ${this.name(r)} is yours: E to ${r.m.spec.body ? 'drive' : 'ride'}`, 'good');
     } else if (o.act === 'fill') { b.petrol--; this.pour(r, RIDE.bottle); this.rides.tell(r, 'fill', 0, p); }
     else if (o.act === 'mend') { p.scrap -= RIDE.repair.scrap; r.hp = Math.min(100, r.hp + RIDE.repair.hp); this.rides.tell(r, 'fix', 0, p); this.say(p, `The ${this.name(r)} runs as it should again`, 'good'); }
     this.sync(); this.rides.net.publish(true);

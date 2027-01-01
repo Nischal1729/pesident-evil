@@ -8,7 +8,7 @@ import type { Body } from './bodies';
 import { sample, type Clip } from './clips';
 import { GRIPS, type Grip } from './grips';
 import { B, Pose, qblend, qeuler, qframe, qmul, qrot } from './rig';
-import { SADDLES, saddlePose } from './mounted';
+import { SADDLES, cabinPose, saddlePose } from './mounted';
 import { audiencePose } from './seated';
 import { CharView, clamp01, damp, lerp, smooth, track, type CharContext, type Skin, type Track, wrap } from './view';
 
@@ -428,27 +428,29 @@ export class SurvivorView extends CharView {
   private ride(mt: NonNullable<Survivor['anim']['mount']>, up: number, dt: number): void {
     const s = this.s, an = s.anim, m = mt.m, p = this.pose, r = this.rig, n = this.pool.bones, S = SADDLES[m.spec.prop], k = this.scale, driver = mt.seat === 0;
     const want = wrap(s.aimYaw - m.yaw), shows = !!this.weapon && (!driver || an.aiming || an.fireT < 0.9 || an.reloading);
+    const car = m.spec.body;
     this.foot = damp(this.foot, driver && m.speed < 1.1 && m.air < 0.1 ? 1 : 0, 9, dt);
     this.arm = damp(this.arm, shows ? 1 : 0, 12, dt);
     this.twist = damp(this.twist, Math.max(-2.1, Math.min(2.1, want)) * Math.max(up, driver ? 0 : 0.5), 14, dt);
     this.glance = damp(this.glance, Math.max(-0.8, Math.min(0.8, want)) * 0.45 - m.steer * 0.25 - m.lean * 0.25, 7, dt);
     this.fwd = damp(this.fwd, (driver ? 0.34 + S.bend : 0.14) + m.brake * 0.12 - m.throttle * 0.05 + Math.min(0.14, m.speed * 0.012) + (driver ? m.spec.tuck * clamp01((m.speed - 12) / 14) * (0.4 + 0.6 * m.throttle) * (1 - this.arm) : 0), 5, dt);
     // behind: what is ahead is shot at over the driver's shoulder, and at rest the gun lies across the chest, not in their back
-    this.behind = !driver; this.over = driver ? 0 : damp(this.over, up * (1 - smooth(Math.abs(want), want > 0 ? 1.2 : 0.6, want > 0 ? 1.7 : 1.2)), 10, dt);
-    saddlePose(p, r, m, k, { seat: mt.seat, on: mt.on, down: this.foot, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * (1 - 0.4) * up + this.glance * (1 - up), t: this.t, fwd: this.fwd, over: this.over });
+    this.behind = !driver; this.over = driver || car ? 0 : damp(this.over, up * (1 - smooth(Math.abs(want), want > 0 ? 1.2 : 0.6, want > 0 ? 1.7 : 1.2)), 10, dt);
+    if (car) cabinPose(p, r, m, k, { seat: mt.seat, on: mt.on, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * 0.6 * up + this.glance * (1 - up), t: this.t, fwd: (driver ? S.bend : m.spec.prop === 'car' ? -0.55 : -0.2) + m.brake * 0.1 - m.throttle * 0.04 + this.arm * 0.12 });
+    else saddlePose(p, r, m, k, { seat: mt.seat ? 1 : 0, on: mt.on, down: this.foot, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * (1 - 0.4) * up + this.glance * (1 - up), t: this.t, fwd: this.fwd, over: this.over });
     this.hitT0(dt);
     this.loose = 0;
     const wp = this.wp, on = clamp01((mt.on - 0.3) / 0.7);
     if (driver) {
       // hands on the bars, which turn with the fork
-      const a = -m.steer / 2, sn = Math.sin(a), H = S.hinge, q = [S.axis[0] * sn, S.axis[1] * sn, S.axis[2] * sn, Math.cos(a)];
+      const a = (-m.steer * (S.ratio ?? 1)) / 2, sn = Math.sin(a), H = S.hinge, sx = S.x ?? 0, q = [S.axis[0] * sn, S.axis[1] * sn, S.axis[2] * sn, Math.cos(a)];
       for (let i = 0; i < 4; i++) wp[3 + i] = q[i];
       qrot(_v, 0, wp, 3, H[0], H[1], H[2]);
       for (let i = 0; i < 3; i++) wp[i] = (H[i] - _v[i]) / k;
       const [gx, gy, gz] = S.grip;
-      this.grab(false, gx / k, gy / k, gz / k, -0.12, -0.42, 0.9, 0.05, -0.9, -0.43, on, 0.75, -0.65, -0.35, 0.085, 0.034);
+      this.grab(false, (sx + gx) / k, gy / k, gz / k, -0.12, -0.42, 0.9, 0.05, -0.9, -0.43, on, 0.75, -0.65, -0.35, 0.085, 0.034);
       const right = on * (1 - this.arm);
-      if (right > 0.01) this.grab(true, -gx / k, gy / k, gz / k, 0.12, -0.42, 0.9, -0.05, -0.9, -0.43, right, -0.75, -0.65, -0.35, 0.085, 0.034);
+      if (right > 0.01) this.grab(true, (sx - gx) / k, gy / k, gz / k, 0.12, -0.42, 0.9, -0.05, -0.9, -0.43, right, -0.75, -0.65, -0.35, 0.085, 0.034);
       if (n > 23) { p.fingers(r, false, 0.55, 0.75, 1.25); p.fingers(r, true, 0.55, 0.85, 1.25); }
     }
     this.oneHand = driver;
@@ -461,6 +463,9 @@ export class SurvivorView extends CharView {
         if (g) { this.take(true, g, this.arm, -0.55 - 0.3 * Math.sin(side), -1, -0.25 + 0.4 * Math.abs(Math.sin(side))); p.hand(r, true, g.q); }
       } else this.hands(1);
       this.holder.position.set(wp[0], wp[1], wp[2]); this.holder.quaternion.set(wp[3], wp[4], wp[5], wp[6]);
+    } else if (!driver && car) { // hands on the knees
+      const P = p.P, K = [B.LLeg, B.RLeg];
+      for (const i of [0, 1]) p.ik(r, i, P[K[i] * 3] * 0.97, P[K[i] * 3 + 1] + 0.1, P[K[i] * 3 + 2] - 0.1, i ? -0.9 : 0.9, -0.5, -0.5, on);
     } else if (!driver) { // holds on to the one in front
       p.ik(r, 0, 0.2, p.P[B.Spine1 * 3 + 1] - 0.06, p.P[B.Spine1 * 3 + 2] + 0.36, 0.9, -0.5, -0.3); p.ik(r, 1, -0.2, p.P[B.Spine1 * 3 + 1] - 0.06, p.P[B.Spine1 * 3 + 2] + 0.36, -0.9, -0.5, -0.3);
     }

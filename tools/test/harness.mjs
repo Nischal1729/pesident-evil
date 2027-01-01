@@ -48,6 +48,12 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
     await new Promise((ok) => setTimeout(ok, 1000 + Math.random() * 3000));
   }
   page.setDefaultTimeout(180000);
+  // co-op without the public PeerJS broker (broker.mjs)
+  let own = null;
+  if (process.env.BROKER === 'local') {
+    const B = await import('./broker.mjs'), open = browser.newPage.bind(browser); own = await B.broker();
+    await page.evaluateOnNewDocument(B.redirect, own.port); browser.newPage = async (...a) => { const p = await open(...a); await p.evaluateOnNewDocument(B.redirect, own.port); return p; };
+  }
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); if (process.env.VERBOSE) console.log(`[${m.type()}]`, m.text()); });
@@ -121,7 +127,7 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
       else await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
       return file;
     },
-    async close() { await browser.close().catch(() => {}); await server?.close().catch(() => {}); },
+    async close() { own?.close(); await browser.close().catch(() => {}); await server?.close().catch(() => {}); },
   };
   return t;
 }

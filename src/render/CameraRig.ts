@@ -47,6 +47,8 @@ export class CameraRig {
 
   /** 0..1: sits on a machine; and how fast that is, in shares of its top speed: the camera stands further back and sees more */
   ride = 0; private rideK = 0; private pace = 0;
+  /** in a car or an auto: that much further back and higher than on two wheels; from the one it follows to the middle of the machine */
+  back = 0; high = 0; readonly shift = new THREE.Vector3(); private backS = 0; private highS = 0;
   /** how rough the ground is under it, and how far it leans: a little of both is felt in the picture */
   rough = 0; tilt = 0; private tiltS = 0; private roughS = 0;
   /** 0..1 how much the edges of the picture rush by (Post.rush) */
@@ -70,10 +72,11 @@ export class CameraRig {
     this.easedView.shoulder += (tv.shoulder - this.easedView.shoulder) * ve;
     this.easedView.up += (tv.up - this.easedView.up) * ve;
     this.rideK += ((this.ride > 0 ? 1 : 0) - this.rideK) * Math.min(1, dt * 3.5); this.pace += (Math.max(0, this.ride - 0.001) - this.pace) * Math.min(1, dt * 2.2);
+    this.backS += (this.back - this.backS) * Math.min(1, dt * 3.5); this.highS += (this.high - this.highS) * Math.min(1, dt * 3.5);
     let view = this.easedView;
-    if (this.rideK > 0.002) { const C = RIDE.cam, k = this.rideK; view = Object.assign(this.rideView, view); view.dist += (C.back + C.backV * this.pace) * k; view.up += (C.up + C.upV * this.pace) * k; view.shoulder *= 1 - 0.75 * k; }
+    if (this.rideK > 0.002) { const C = RIDE.cam, k = this.rideK; view = Object.assign(this.rideView, view); view.dist += (C.back + this.backS + C.backV * this.pace) * k; view.up += (C.up + this.highS + C.upV * this.pace) * k; view.shoulder *= 1 - 0.75 * k; }
     this.shake = Math.max(0, this.shake - dt * 2.2);
-    const tgt = _pivot.copy(target);
+    const tgt = _pivot.copy(target).add(this.shift);
     // smooth the pivot height so snapping up steps / onto ramps doesn't jolt the camera (jumps still read)
     if (this.pivotY === null || Math.abs(tgt.y - this.pivotY) > 3) this.pivotY = tgt.y;
     else this.pivotY += (tgt.y - this.pivotY) * Math.min(1, dt * 14);
@@ -89,7 +92,7 @@ export class CameraRig {
     const h = this.collision.raycast(_pivot.x, _pivot.y, _pivot.z, toCam.x, toCam.y, toCam.z, full + 0.3, _hit as any, true);
     if (h && h.tag !== 'ground') allowed = Math.max(0.35, h.dist - 0.3);
     for (const b of this.blocks) allowed = Math.min(allowed, Math.max(0.35, rayBlock(b, _pivot, toCam, 0.22)));
-    this.focus.set(target.x, tgt.y + (downed ? 0.6 : 1.45), target.z);
+    this.focus.set(tgt.x, tgt.y + (downed ? 0.6 : 1.45), tgt.z);
     // ease out, snap in
     if (allowed < this.dist) this.dist = allowed;
     else this.dist += (allowed - this.dist) * Math.min(1, dt * 5);

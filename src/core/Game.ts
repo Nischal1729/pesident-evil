@@ -867,6 +867,8 @@ export class Game {
     const r = w.rides.of(me), C = RIDE.cam, i = this.input;
     this.rig.ride = r ? 0.001 + Math.min(1, r.m.speed / C.full) : 0;
     this.post.rush = this.rig.rush * C.rush;
+    const B = r?.m.spec.body, a = me.anim.mount?.seat ?? 0, at = B?.seats[a]; this.rig.back = B?.camBack ?? 0; this.rig.high = B?.camUp ?? 0;
+    if (!r || !at) this.rig.shift.set(0, 0, 0); else { const s = Math.sin(r.m.yaw), c = Math.cos(r.m.yaw); this.rig.shift.set(-c * at[0] + s * at[1], 0, s * at[0] + c * at[1]); }
     if (!r) { this.rideYaw = NaN; return; }
     this.rig.tilt = r.m.lean; this.rig.rough = r.m.air > 0.03 ? 0 : C.rough[r.m.ground] * Math.min(1, r.m.speed / C.full) * 1.1 + (r.m.slip ? 0.0016 : 0);
     if (r.m.thump > 1.6 || r.m.bump > 2) this.rig.addShake(Math.min(0.5, Math.max(r.m.thump - 1, (r.m.bump - 1.2) * 0.6) * 0.07));
@@ -875,7 +877,7 @@ export class Game {
     const turned = wrap(m.yaw - this.rideYaw); this.rideYaw = m.yaw;
     if (me.aiming || me.sinceFire < 1 || i.sinceLook < C.after || m.v < -0.2) return;
     const k = Math.min(1, dt * C.follow) * Math.min(1, m.speed / 2.5) * Math.min(1, i.sinceLook - C.after);
-    const want = m.yaw - m.lean * C.into;
+    const want = m.yaw - m.bend * C.into;
     i.yaw += turned * Math.min(1, k * 8) * 0.5 + wrap(want - i.yaw) * k;
     i.pitch += (C.pitch + m.pitch * 0.5 - i.pitch) * k * 0.5;
   }

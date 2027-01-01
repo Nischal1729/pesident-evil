@@ -2,11 +2,28 @@
  * Every number that decides how the vehicles feel and what they are good for, in one place. Lengths in metres, speeds in m/s
  * (× 3.6 = km/h), times in seconds, angles in radians. tools/test/ride.mjs measures what comes of them.
  */
-export type RideKind = 'scooter' | 'motorcycle' | 'fast' | 'classic' | 'retro';
-/** the models in Props.ts: the two ordinary ones that stand in every row, and the ones of their own (tools/props/heroes.py) */
-export type RideProp = 'bike' | 'motorbike' | 'racer' | 'classic' | 'retro';
+export type RideKind = 'scooter' | 'motorcycle' | 'fast' | 'classic' | 'retro' | 'auto' | 'car';
+/** the models in Props.ts: the two ordinary ones that stand in every row, the ones of their own (tools/props/heroes.py), the city's autos and cars */
+export type RideProp = 'bike' | 'motorbike' | 'racer' | 'classic' | 'retro' | 'auto' | 'car';
 
-/** One type of vehicle. Three and four wheels will need their own `steering` (no lean) in machine.ts; the rest is shared. */
+/** What makes one with three or four wheels: it steers with the front wheels and rolls outwards, has a body people sit in, and never throws anybody off. */
+export interface Body {
+  /** half the distance of the wheels on one axle; half width and half length of the body */
+  track: number; wide: number; long: number;
+  /** circles that are kept out of everything solid: [to the right, ahead, radius] */
+  hull: [number, number, number][];
+  /** how far it rolls in a hard bend (rad); how fast it goes backwards */
+  roll: number; back: number;
+  /** seats: the driver's first. [to the right, ahead], in metres of the machine */
+  seats: [number, number][];
+  /** share of a blow that reaches whoever sits inside; how much longer it takes to drag the driver out */
+  cover: number; hold: number;
+  /** camera: that much further back, higher */
+  camBack: number; camUp: number;
+  /** tyre marks: how wide */
+  tyre: number;
+}
+/** One type of vehicle. Two wheels lean (no `body`); everything else is shared. */
 export interface RideSpec {
   /** what the player reads */
   name: string;
@@ -34,6 +51,7 @@ export interface RideSpec {
   tuck: number;
   /** share of the usual speed it loses per infected run over, of the usual wear; how far it is heard (× RIDE.hear…) */
   plough: number; wear: number; loud: number;
+  body?: Body;
 }
 
 export const SPECS: Record<RideKind, RideSpec> = {
@@ -46,6 +64,12 @@ export const SPECS: Record<RideKind, RideSpec> = {
   classic: { name: 'Sarathi 350', prop: 'classic', top: 27.5, pull: 7.8, fade: 1.35, gears: [7, 13, 19.5], shift: 0.16, half: 0.68, rf: 0.322, rr: 0.316, turn: 2.05, quick: 9.4, grip: 8.9, tank: 420, start: 0.55, stand: 0.112, lock: 0.42, tuck: 0.12, plough: 0.55, wear: 0.6, loud: 1.35 },
   // the friendly one: slips through everything, quiet, always starts
   retro: { name: 'Chameli scooter', prop: 'retro', top: 20.8, pull: 6.3, fade: 1.5, gears: [5.5, 10.5, 15.5], shift: 0.11, half: 0.595, rf: 0.226, rr: 0.226, turn: 1.4, quick: 12.5, grip: 8.7, tank: 300, start: 0.8, stand: 0.113, lock: 0.5, tuck: 0.08, plough: 1, wear: 0.9, loud: 0.75 },
+  // the auto: 58 km/h and no more, turns on the spot, leans out of every bend, room for three in the back; open at the sides
+  auto: { name: 'auto', prop: 'auto', top: 16.1, pull: 6.6, fade: 1.8, gears: [4, 8, 12], shift: 0.14, half: 1, rf: 0.203, rr: 0.203, turn: 2.3, quick: 12, grip: 7.6, tank: 420, start: 0.7, stand: 0, lock: 0, tuck: 0, plough: 0.5, wear: 0.7, loud: 1.1,
+    body: { track: 0.575, wide: 0.64, long: 1.33, hull: [[0, 1.0, 0.33], [0.3, 0.52, 0.34], [-0.3, 0.52, 0.34], [0.22, -0.15, 0.42], [-0.22, -0.15, 0.42], [0.24, -0.9, 0.4], [-0.24, -0.9, 0.4]], roll: 0.1, back: 3.2, seats: [[0, 0.22], [-0.36, -0.74], [0.36, -0.74], [0, -0.74]], cover: 0.6, hold: 2.4, camBack: 1.35, camUp: 0.35, tyre: 0.1 } },
+  // the car: heavy, goes where it is pointed, and through a crowd; hard to get anybody out of
+  car: { name: 'red hatchback', prop: 'car', top: 26.4, pull: 7.2, fade: 1.45, gears: [7, 13, 20], shift: 0.16, half: 1.225, rf: 0.305, rr: 0.305, turn: 3.6, quick: 10, grip: 8.4, tank: 420, start: 0.9, stand: 0, lock: 0, tuck: 0, plough: 0.28, wear: 0.45, loud: 0.9,
+    body: { track: 0.755, wide: 0.86, long: 1.95, hull: [[0.42, 1.5, 0.43], [-0.42, 1.5, 0.43], [0, 0.95, 0.84], [0, 0.3, 0.86], [0, -0.35, 0.86], [0, -0.98, 0.85], [0.42, -1.5, 0.43], [-0.42, -1.5, 0.43]], roll: 0.045, back: 5.5, seats: [[0.36, 0.0], [-0.36, 0.0], [-0.38, -0.84], [0.38, -0.84]], cover: 0.4, hold: 4, camBack: 2.5, camUp: 0.55, tyre: 0.17 } },
 };
 /** In the campaign nothing is faster than this (65 km/h): its distances and its crowds are made for people on foot. */
 export const CAMPAIGN_TOP = 18;
@@ -97,6 +121,10 @@ export const RIDE = {
   /** damage to the machine per m/s of a knock, per infected run over */
   knock: 2.2, runWear: 1.4,
 
+  // ---- three and four wheels: a knock harder than `hard` hurts whoever sits inside (per m/s above it, at most) and wears the machine;
+  // how long it has to be pushed against something before it is set back to where it last stood free; what a push on foot gives it
+  car: { hard: 7.5, hurt: 3.2, most: 34, wear: 1.5, every: 0.4, stuck: 2.2, pen: 6, push: 1.9, roll: 1.5, crowd: 0.22, big: 0.38, runFrom: 2.6 },
+
   // ---- light things in the way (world/topple.ts): from this speed on they fly, and cost kg / (kg + `mass`) of it; damage to the machine per kg
   sweep: 4.2, mass: 230, sweepWear: 0.12,
 
@@ -132,7 +160,7 @@ export const RIDE = {
   // ---- camera
   /** `full`: the speed at which the view is as wide as it gets; `tilt`: share of the machine's lean; `rough`: jitter (rad) at full speed by
    * ground; `upV`: lower the faster it goes; `rush`: blur towards the edges at full speed (share of the way from the middle) */
-  cam: { full: 27, back: 1.35, backV: 0.5, up: 0.3, upV: -0.42, fov: 15, follow: 2.6, after: 1.1, into: 0.42, pitch: -0.13, tilt: 0.06, rush: 0.042,
+  cam: { full: 27, back: 1.35, backV: 0.5, up: 0.3, upV: -0.42, fov: 15, follow: 2.6, after: 1.1, into: 0.42, pitch: -0.13, tilt: 0.06, rush: 0.042, /** three and four wheels: how far the view turns into the bend */ bend: 0.3,
     rough: { asphalt: 0.0011, concrete: 0.0012, paver: 0.0021, smooth: 0.0004, grass: 0.0042, soil: 0.0046 } as Record<Ground, number> },
 };
 export type Ground = 'asphalt' | 'concrete' | 'paver' | 'smooth' | 'grass' | 'soil';
@@ -145,7 +173,7 @@ export interface Post { id: string; kind: RideKind; x: number; z: number; y?: nu
 /** Petrol, parts: where they lie, and how the list says it. */
 export interface Source { id: string; gives: 'petrol' | 'plug' | 'key'; prop: string; x: number; z: number; y?: number; yaw: number; where: string; /** bottles in it (left out: never empty) */ stock?: number; /** seconds until it is there again */ again?: number }
 
-const MAROON: [number, number, number] = [0.2, 0.012, 0.016], MINT: [number, number, number] = [0.2, 0.42, 0.36], ORANGE: [number, number, number] = [0.52, 0.1, 0.018], GREEN: [number, number, number] = [0.018, 0.075, 0.04], CREAM: [number, number, number] = [0.6, 0.49, 0.3];
+const MAROON: [number, number, number] = [0.2, 0.012, 0.016], MINT: [number, number, number] = [0.2, 0.42, 0.36], ORANGE: [number, number, number] = [0.52, 0.1, 0.018], GREEN: [number, number, number] = [0.018, 0.075, 0.04], CREAM: [number, number, number] = [0.6, 0.49, 0.3], RED: [number, number, number] = [0.27, 0.008, 0.006], CLEAN: [number, number, number] = [1, 1, 1];
 const DRUM: Source = { id: 'ride_drum', gives: 'petrol', prop: 'petrol_drum', x: 131.2, z: -84, y: 3.2, yaw: -1.57, where: 'drum in the two-wheeler parking' };
 export const GARAGE: { bag: number; seen: number; beside: number; waves: { posts: Post[]; sources: Source[] }; campaign: Record<number, { posts: Post[]; sources: Source[] }>; lesson: number; why: [string, number, number][] } = {
   /** bottles the team can carry; from how near one is put on the map; how near a machine has to stand to a drum to be filled from it */
@@ -158,6 +186,9 @@ export const GARAGE: { bag: number; seen: number; beside: number; waves: { posts
       { id: 'w3', kind: 'fast', x: 99, z: -60, yaw: 2.5, color: ORANGE, need: ['plug', 'petrol'], hp: 90 },
       { id: 'w4', kind: 'classic', x: -28, z: 59.5, yaw: -0.9, color: GREEN, need: ['petrol'], hp: 90, easy: true },
       { id: 'w5', kind: 'retro', x: 134, z: -60, y: 0, yaw: 0.6, color: CREAM, need: ['cable'], hp: 70, easy: true },
+      // four or three wheels, for everybody at once: the auto by the gate has its key in it, the car in the bus bay wants petrol and a cable
+      { id: 'w6', kind: 'auto', x: 128, z: -123.5, yaw: 1.5, color: CLEAN, need: [], hp: 100 },
+      { id: 'w7', kind: 'car', x: 94.2, z: -103.4, yaw: 0, color: RED, need: ['petrol', 'cable'], hp: 90 },
     ],
     sources: [
       DRUM,
@@ -177,9 +208,10 @@ export const GARAGE: { bag: number; seen: number; beside: number; waves: { posts
       posts: [
         { id: 'c1', kind: 'retro', x: 134, z: -60, y: 0, yaw: 0.6, color: CREAM, need: ['key', 'petrol'], hp: 70 },
         { id: 'c2', kind: 'classic', x: -28, z: 59.5, yaw: -0.9, color: GREEN, need: ['plug', 'petrol'], hp: 80 },
+        { id: 'c3', kind: 'auto', x: 128, z: -123.5, yaw: 1.5, color: CLEAN, need: ['cable', 'petrol'], hp: 80 },
       ],
       sources: [
-        { ...DRUM, stock: 3 }, { id: 'ride_can2', gives: 'petrol', prop: 'fuel_can', x: -9.6, z: 110.5, yaw: 3.14, where: 'hostel yard, end of the alley', stock: 1 },
+        { ...DRUM, stock: 4 }, { id: 'ride_can2', gives: 'petrol', prop: 'fuel_can', x: -9.6, z: 110.5, yaw: 3.14, where: 'hostel yard, end of the alley', stock: 1 },
         { id: 'ride_key', gives: 'key', prop: 'helmet_key', x: 101.2, z: -96, yaw: -1.57, where: 'in a helmet at the bus bay' },
         { id: 'ride_plug', gives: 'plug', prop: 'plug_box', x: 132.6, z: 8.6, y: 3.2, yaw: 3.14, where: 'by the workbench in the PIL, the lab at the end of the two-wheeler parking' },
       ],

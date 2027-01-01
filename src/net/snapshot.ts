@@ -23,7 +23,7 @@ export interface SurvSnap {
   flashlight: boolean; molotov: boolean; selfRevive: boolean; vest: number; stamina: number; perks: number; scrap: number; heals: number; molotovs: number;
   healP: number; useP: number; dodgeP: number; dodgeX: number; dodgeZ: number; chain: number; chainT: number;
   can: boolean; cans: number; sinceShout: number; hot: number; reloadTry: number;
-  aimYaw: number; /** two-wheelers: which one, which seat, number of the last change, and whether it was a fall; rolling on the ground */ ride: number; seat: 0 | 1; rideSeq: number; thrown: boolean; tumbleP: number;
+  aimYaw: number; /** two-wheelers: which one, which seat, number of the last change, and whether it was a fall; rolling on the ground */ ride: number; seat: number; rideSeq: number; thrown: boolean; tumbleP: number;
 }
 export interface ZombSnap {
   id: number; x: number; y: number; z: number; yaw: number; type: number; state: number; alive: boolean; airborne: boolean;
@@ -96,7 +96,7 @@ export function writeSnapshot(w: Writer, world: World, seq: number): ArrayBuffer
     w.u8(Math.min(255, s.scrap)); w.u8(s.heals); w.u8(s.molotovs); w.frac(s.healT); w.frac(s.useP); w.frac(s.dodgeT); w.i8(a.dodgeX * 127); w.i8(a.dodgeZ * 127);
     w.u8(Math.min(255, s.chain)); w.secs(s.chainT);
     w.u8(s.cans); w.u8(Math.min(255, s.sinceShout * 5)); w.u8(Math.min(255, s.hot)); w.u8(Math.ceil(s.vest));
-    w.i16(wrapAngle(s.aimYaw) * 10000); w.u8(s.rideId); w.u8((s.anim.mount?.seat ?? 0) | (s.rideThrown ? 2 : 0)); w.u8(s.rideSeq & 255); w.frac(s.tumbleT);
+    w.i16(wrapAngle(s.aimYaw) * 10000); w.u8(s.rideId); w.u8((s.anim.mount?.seat ?? 0) | (s.rideThrown ? 8 : 0)); w.u8(s.rideSeq & 255); w.frac(s.tumbleT);
   }
   w.u16(world.zombies.length);
   for (const z of world.zombies) {
@@ -155,7 +155,7 @@ export function readSnapshot(r: Reader, at: number): Snapshot {
       reviving: !!(fl & 32), showing: !!(fl & 16384), waving: !!(fl & 64), hold: !!(fl & 128), bleedout, revive, points, score, kills, tele, current, weapons,
       aimPitch, fireT, reloadP, meleeP, switchP, hitT, hitDirX, hitDirZ, deadT, deathVariant, speed, localX, localZ, bloom, grenades, throwP,
       flashlight: !!(fl & 256), molotov: !!(fl & 512), selfRevive: !!(fl & 1024), stamina, perks, scrap, heals, molotovs, healP, useP, dodgeP, dodgeX, dodgeZ, chain, chainT,
-      can: !!(fl & 2048), cans, sinceShout, hot, vest, reloadTry: fl & 4096 ? 1 : fl & 8192 ? -1 : 0, aimYaw, ride, seat: rf & 1 ? 1 : 0, thrown: !!(rf & 2), rideSeq, tumbleP,
+      can: !!(fl & 2048), cans, sinceShout, hot, vest, reloadTry: fl & 4096 ? 1 : fl & 8192 ? -1 : 0, aimYaw, ride, seat: rf & 7, thrown: !!(rf & 8), rideSeq, tumbleP,
     });
   }
   const zomb: ZombSnap[] = [];

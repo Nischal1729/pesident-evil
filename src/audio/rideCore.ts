@@ -12,7 +12,7 @@ export type GrainSets = Record<string, { data: Float32Array; at: [start: number,
 export interface Core { set(ch: number, p: ArrayLike<number>): void; render(ch: number, out: Float32Array): boolean }
 /** what `set` takes, in this order */
 export const P = { on: 0, rpm: 1, load: 2, kind: 3, doppler: 4, wind: 5, v: 6, ground: 7, wet: 8, skid: 9, scrape: 10, miss: 11, n: 12 } as const;
-export const VOICE_OF: Record<string, number> = { scooter: 0, motorcycle: 1, fast: 2, classic: 3, retro: 0 };
+export const VOICE_OF: Record<string, number> = { scooter: 0, motorcycle: 1, fast: 2, classic: 3, retro: 0, auto: 4, car: 5 };
 export const GROUND_OF: Record<string, number> = { asphalt: 0, concrete: 1, paver: 2, smooth: 3, grass: 4, soil: 5 };
 
 export function rideCore(sr: number, sets: GrainSets): Core {
@@ -24,6 +24,9 @@ export function rideCore(sr: number, sets: GrainSets): Core {
     { idle: 10.5, red: 70, fire: [0], low: ['idle', 1, 0.85], high: ['pull', 1, 1.05], dark: [1900, 6800], pipe: [150, 0.8], whine: [23.7, 0.005], pops: 0.01, even: 0.5, gain: 1 },
     { idle: 10.8, red: 72, fire: [0, 0.375], low: ['thump', 1.18, 1], high: ['pull', 0.74, 0.9], dark: [1700, 8200], pipe: [118, 1.15], whine: [29.1, 0.006], pops: 0.06, even: 0.75, gain: 1 },
     { idle: 7.6, red: 45, fire: [0], low: ['thump', 1, 1.1], high: ['thump', 1.1, 1], dark: [1500, 4600], pipe: [96, 1.1], whine: [21, 0.003], pops: 0.035, even: 0.42, gain: 1.06 },
+    // the auto: one cylinder in a tin box, its silencer hardly worth the name; the car: four, one after the other and well muffled
+    { idle: 11.6, red: 50, fire: [0], low: ['idle', 0.86, 0.95], high: ['pull', 0.84, 1.05], dark: [1300, 4200], pipe: [172, 1.0], whine: [19.1, 0.011], pops: 0.012, even: 0.5, gain: 1.05 },
+    { idle: 6.9, red: 48, fire: [0, 0.25, 0.5, 0.75], low: ['idle', 0.72, 0.42], high: ['pull', 0.62, 0.42], dark: [520, 2600], pipe: [88, 0.9], whine: [27.3, 0.004], pops: 0, even: 0.9, gain: 0.95 },
   ] as const;
   // tyres: noise between two frequencies, its level; every how many metres the ground has a joint and how hard; stones per metre
   const GROUNDS = [

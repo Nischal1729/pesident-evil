@@ -8,7 +8,7 @@ import type { Ride, Rides } from './rides';
 import { RIDE, type Need, type RideKind } from './tuning';
 
 /**
- * Two-wheelers in co-op. The host says who sits where, what a machine lacks, its petrol and its wear, and what happens to the
+ * Vehicles in co-op. The host says who sits where, what a machine lacks, its petrol and its wear, and what happens to the
  * infected it meets. The machine itself is moved by whoever holds the bars, on their own computer (Rides.drive), so that it
  * answers at once: their input packets carry its state, falls and the starter are reported in order on the reliable channel.
  * Everybody else sees it from the snapshots like all other actors.
@@ -21,7 +21,7 @@ export interface RideSnap extends Pose { id: number; on: boolean; kick: boolean;
 /** What a driver tells the host. `at`: for a fall, where and how (Rides.throwOff), so that the machine comes to lie in the same place everywhere. */
 export interface RideReport { id: number; act: RideAct; v: number; at?: number[] }
 /** who sits where, from a snapshot; `seq` counts every change the host has made for this player */
-export interface SeatSnap { id: number; ride: number; seat: 0 | 1; thrown: boolean; seq: number }
+export interface SeatSnap { id: number; ride: number; seat: number; thrown: boolean; seq: number }
 
 /** What the driver's own computer decides and plays: reported, and not played again when it comes back from the host. */
 const MINE = new Set<RideAct>(['kick', 'catch', 'fail', 'bump', 'land', 'crash', 'ram']);
@@ -87,7 +87,8 @@ export class RideNet {
     const p = this.w.survivors.find((s) => s.id === who), r = p && this.rides.drives(p);
     if (!p || !r || r.id !== q.id || !MINE.has(q.act) || !Number.isFinite(q.v)) return;
     const v = Math.max(0, Math.min(45, q.v));
-    if (q.act !== 'crash') { if (q.act !== 'ram') this.rides.tell(r, q.act, v, p); return; }
+    if (q.act !== 'crash') { if (q.act !== 'ram') this.rides.tell(r, q.act, v, p); if (q.act === 'bump') this.rides.jolt(r, v); else if (q.act === 'land') this.rides.jolt(r, v - 2); return; }
+    if (r.m.spec.body) return;
     const a = q.at; if (!a || a.length < 12 || !a.every(Number.isFinite)) return;
     const m = r.m; if (Math.hypot(a[0] - m.x, a[2] - m.z) < 12) { m.take({ ...m.now(), x: a[0], y: a[1], z: a[2], yaw: a[3], lean: a[4], vx: a[5], vz: a[6] }); }
     m.ivx = a[7]; m.ivz = a[8];
@@ -132,7 +133,7 @@ export class RideNet {
     const R = this.rides, w = this.w, me = w.localPlayerId;
     this.pairs.length = 0;
     for (const q of b) { const r = R.list.find((o) => o.id === q.id); if (r) this.pairs.push({ r, a: a?.find((o) => o.id === q.id), b: q }); }
-    for (const r of R.list) r.seats[0] = r.seats[1] = 0;
+    for (const r of R.list) r.seats.fill(0);
     for (const q of seats) {
       const s = w.survivors.find((o) => o.id === q.id); if (!s) continue;
       const r = q.ride ? R.list.find((o) => o.id === q.ride) : null;
@@ -156,7 +157,7 @@ export class RideNet {
   private rest(r: Ride, f: { rest: boolean; dx: number; dy: number; dz: number; dyaw: number }, q: RideSnap): void { const m = r.m; f.rest = true; f.dx = m.x - q.x; f.dy = m.y - q.y; f.dz = m.z - q.z; f.dyaw = wrap(m.yaw - q.yaw); }
 
   /** The host has put us on a seat or taken us off it. */
-  private sit(s: Survivor, r: Ride | null, seat: 0 | 1, thrown: boolean): void {
+  private sit(s: Survivor, r: Ride | null, seat: number, thrown: boolean): void {
     const R = this.rides, was = R.of(s);
     if (!r) { if (!was) return; const m = was.m, v = m.speed; if (!thrown) R.dismount(s, true); else { m.ivx = m.vx; m.ivz = m.vz; R.fling(was, s, v > 4 ? { kind: 'slip', v: v * 0.6, nx: 0, nz: 0 } : null); } return; }
     if (was === r && s.anim.mount?.seat === seat) return;
@@ -189,7 +190,7 @@ export class RideNet {
         if (f) { const k = Math.exp(-dt * 6); f.dx *= k; f.dy *= k; f.dz *= k; f.dyaw *= k; m.x += f.dx; m.y += f.dy; m.z += f.dz; m.yaw += f.dyaw; if (Math.hypot(f.dx, f.dz) < 0.005) this.free.delete(r.id); }
         m.turn(dt); m.snapshotPrev();
       }
-      for (const seat of [0, 1] as const) { const p = R.rider(r, seat), mt = p?.anim.mount; if (mt && p!.id !== this.w.localPlayerId) mt.on = Math.min(1, mt.on + dt / RIDE.mount); }
+      for (let seat = 0; seat < r.seats.length; seat++) { const p = R.rider(r, seat), mt = p?.anim.mount; if (mt && p!.id !== this.w.localPlayerId) mt.on = Math.min(1, mt.on + dt / RIDE.mount); }
       R.seat(r);
     }
   }

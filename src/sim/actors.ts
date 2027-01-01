@@ -45,7 +45,7 @@ export interface AnimHints {
   dodgeZ: number; // (forward +)
   healP: number; // using a healing item 0..1, -1 none
   /** sits on this machine: 0 at the bars, 1 behind; `on` 0..1 while getting on */
-  mount: { m: Machine; seat: 0 | 1; on: number } | null;
+  mount: { m: Machine; seat: number; on: number } | null;
   tumbleP: number; // thrown off a machine: rolling 0..1, -1 none
 }
 
