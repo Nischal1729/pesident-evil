@@ -413,6 +413,13 @@ export const BE_SHELL = {
 };
 
 /**
+ * The one lift of the BE block that still works (the middle one of the south bank, reference/TRUTH.md): it runs between the
+ * ground floor and the 13th only. The shaft (s0 … s1, d0 … d1, BE frame) stays free of geometry at both stops, the wall at
+ * s0 has an opening (door, d range, `doorH` high) towards the lift lobby; cabin, leaves and the ride are made by src/world/lift.ts.
+ */
+export const BE_LIFT = { s0: 6.3, s1: 9.2, d0: 4.75, d1: 7.65, door: [5.3, 7.1] as V2, doorH: 2.3, stops: [{ name: 'G', y: 0.45 }, { name: '13', y: 46.05 }] };
+
+/**
  * Behind and beside BE's north-east corner (beNorth.ts; walk of March 2026, 5:35–5:55, checked against the west aerial with
  * its ground offset): the retaining wall [x, z, top] from west to east, where its paint starts and ends, the glazed stalls
  * along its foot, BE's footpath (width with the drain ledge), the white footway opposite, the drain ledge along the ramp.
