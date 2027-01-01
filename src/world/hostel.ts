@@ -35,7 +35,7 @@ const rollingShutter = (w: BayWall, u: number, y0: number, y1: number, wd: numbe
 /** Bushy areca palm in a terracotta pot, about 1.7 m tall (instanced fronds): `s` 0.16 … 0.26 as in the first plan. */
 export function areca(kit: WorldKit, x: number, y: number, z: number, s = 0.22): void {
   const g = kit.buf('stone', x, z), c = col('#7c4636'), k = s / 0.22, h = hash2(x * 7.7, z * 3.3);
-  g.cylinder(x, y, z, 0.19, 0.34, 10, c); g.cylinder(x, y + 0.34, z, 0.22, 0.06, 10, c);
+  g.cylinder(x, y, z, 0.15, 0.34, 12, c, false, 0.205); g.cylinder(x, y + 0.34, z, 0.22, 0.06, 12, c);
   const set = kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
   for (let i = 0; i < 4; i++) { const a = h * 6 + i * 2.1, t = 0.62 + ((h * 7 + i * 0.37) % 1) * 0.42; kit.addInst(set, new THREE.Vector3(x + Math.cos(a) * 0.12, y + 0.34 + i * 0.2 * k, z + Math.sin(a) * 0.12), a, new THREE.Vector3((1.7 - i * 0.16) * k, (0.95 + i * 0.22) * k, (1.7 - i * 0.16) * k), new THREE.Color(1.2 * t, 1.06 * t, 0.5 * t)); }
 }

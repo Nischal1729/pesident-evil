@@ -166,7 +166,7 @@ export function arecaClump(kit: WorldKit, x: number, y: number, z: number, h: nu
 /** Norfolk pine: straight stem with flat tiers of branches that get shorter to the top (instanced rosettes). */
 export function norfolkPine(kit: WorldKit, x: number, z: number, h: number): void {
   const g = kit.buf('concrete', x, z), bark = col('#6a5d50'), n = Math.round(h * 1.15), set = kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
-  for (let i = 0; i < 4; i++) g.cylinder(x, (h * i) / 4, z, 0.24 - i * 0.055, h / 4, 7, bark, false);
+  for (let i = 0; i < 2; i++) g.cylinder(x, (h * i) / 2, z, 0.26 - i * 0.12, h / 2, 8, bark, false, 0.14 - i * 0.12);
   for (let i = 0; i < n; i++) { const f = i / (n - 1), y = 3 + (h - 3) * f, r = 2.9 * Math.pow(1 - f, 0.8) + 0.35, t = 0.55 + hash2(i, h) * 0.2; kit.addInst(set, new THREE.Vector3(x, y - 0.05 * r, z), i * 2.4, new THREE.Vector3(r * 1.3, r * 0.42, r * 1.3), new THREE.Color(0.72 * t, 0.95 * t, 0.7 * t)); }
   kit.collision.addCircle(x, z, 0.28, h, 'wood', 'tree');
 }

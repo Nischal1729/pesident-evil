@@ -135,28 +135,30 @@ export class GeoBuffer {
     face([B[0], B[1], B[2], B[3]], ax);
   }
 
-  cylinder(cx: number, y0: number, cz: number, r: number, h: number, seg: number, c?: THREE.Color, capTop = true): void {
-    const base = this.vertexCount;
+  /** Upright round shape, `r` at the foot and `r1` at the top. Thin discs (rims, lids, plates) are closed below too: they overhang what they lie on. */
+  cylinder(cx: number, y0: number, cz: number, r: number, h: number, seg: number, c?: THREE.Color, capTop = true, r1 = r): void {
+    const base = this.vertexCount, sl = Math.hypot(h, r - r1) || 1, nh = h / sl, ny = (r - r1) / sl;
     this.top = y0 + h;
     for (let i = 0; i <= seg; i++) {
       const a = (i / seg) * Math.PI * 2;
       const x = Math.cos(a), z = Math.sin(a);
-      this.vert(cx + x * r, y0, cz + z * r, x, 0, z, (i / seg) * 2 * Math.PI * r, 0, c);
-      this.vert(cx + x * r, y0 + h, cz + z * r, x, 0, z, (i / seg) * 2 * Math.PI * r, h, c);
+      this.vert(cx + x * r, y0, cz + z * r, x * nh, ny, z * nh, (i / seg) * 2 * Math.PI * r, 0, c);
+      this.vert(cx + x * r1, y0 + h, cz + z * r1, x * nh, ny, z * nh, (i / seg) * 2 * Math.PI * r, h, c);
     }
     for (let i = 0; i < seg; i++) {
       const a = base + i * 2;
       this.quad(a, a + 1, a + 3, a + 2);
     }
     this.top = NaN;
-    if (capTop) {
-      const center = this.vert(cx, y0 + h, cz, 0, 1, 0, 0, 0, c);
+    for (const [on, y, rr, n] of [[capTop, y0 + h, r1, 1], [capTop && h <= 0.1, y0, r, -1]] as [boolean, number, number, number][]) {
+      if (!on) continue;
+      const center = this.vert(cx, y, cz, 0, n, 0, 0, 0, c);
       const ring: number[] = [];
       for (let i = 0; i <= seg; i++) {
         const a = (i / seg) * Math.PI * 2;
-        ring.push(this.vert(cx + Math.cos(a) * r, y0 + h, cz + Math.sin(a) * r, 0, 1, 0, Math.cos(a) * r, Math.sin(a) * r, c));
+        ring.push(this.vert(cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr, 0, n, 0, Math.cos(a) * rr, Math.sin(a) * rr, c));
       }
-      for (let i = 0; i < seg; i++) this.tri(center, ring[i + 1], ring[i]);
+      for (let i = 0; i < seg; i++) if (n > 0) this.tri(center, ring[i + 1], ring[i]); else this.tri(center, ring[i], ring[i + 1]);
     }
   }
 

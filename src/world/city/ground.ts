@@ -173,7 +173,7 @@ export function buildCityGround(group: THREE.Group, kit: WorldKit): void {
       const cx = (q[1][1] - q[0][1]) * (q[3][2] - q[0][2]) - (q[1][2] - q[0][2]) * (q[3][1] - q[0][1]), cy = (q[1][2] - q[0][2]) * (q[3][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[3][2] - q[0][2]), cz = (q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[3][0] - q[0][0]);
       if (cx * nx + cy * ny + cz * nz > 0) b.quad(id[0], id[1], id[2], id[3]); else b.quad(id[0], id[3], id[2], id[1]);
     });
-    if (t > -20 && t < 260) kit.collision.addCircle(p[0], p[1], 1.0, 12, 'concrete', 'pier');
+    if (t > -20 && t < 260) { kit.collision.addCircle(p[0], p[1], 1.0, 12, 'concrete', 'pier'); kit.collision.addCircle(p[0], p[1], 1.5, 0.55, 'concrete', 'plinth'); }
   }
   const m = kit.material('concrete');
   add(near, m, 'viaduct:near', true);

@@ -313,7 +313,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     for (let i = 0; i < 3; i++) {
       const w = 0.4 + (i * Math.PI * 2) / 3, q = (o: number, yy: number): P3 => [p[0] + Math.cos(w) * o, yy, p[1] + Math.sin(w) * o];
       g.beam(q(0.05, h - 0.35), q(0.42, h - 0.2), 0.05, 0.05, green); g.beam(q(0.42, h - 0.22), q(0.5, h), 0.045, 0.045, green); const f = q(0.5, 0); g.cylinder(f[0], h, f[2], 0.09, 0.07, 10, gold);
-      for (let k = 0; k < 6; k++) { const a0 = -1.2 + (k * 2.5) / 6, a1 = -1.2 + ((k + 1) * 2.5) / 6, R = 0.19, rr = (Math.cos(a0) + Math.cos(a1)) / 2 * R; (k < 3 ? e : w3).cylinder(f[0], h + 0.25 + Math.sin(a0) * R, f[2], rr, (Math.sin(a1) - Math.sin(a0)) * R + 0.002, 14, col('#f3efe4')); }
+      for (let k = 0; k < 6; k++) { const a0 = -1.2 + (k * 2.5) / 6, a1 = -1.2 + ((k + 1) * 2.5) / 6, R = 0.19; (k < 3 ? e : w3).cylinder(f[0], h + 0.25 + Math.sin(a0) * R, f[2], Math.cos(a0) * R, (Math.sin(a1) - Math.sin(a0)) * R + 0.001, 14, col('#f3efe4'), k === 5, Math.cos(a1) * R); }
     }
     kit.lampPoints.push(new THREE.Vector3(p[0], h + 0.1, p[1]));
   }
@@ -361,7 +361,7 @@ function garden(kit: WorldKit, beds: V2[][], paths: V2[][], y: number, soil: THR
     for (let s = 0.2; s < l; s += 0.42 + r() * 0.3) {
       const o = e * (1.02 + r() * 0.16), x = a[0] + dx * s - dz * o, z = a[1] + dz * s + dx * o, k = 0.5 + r() * 0.24, qx = x - dz * e * 0.6, qz = z + dx * e * 0.6;
       if (toPath(x, z) < 0 || !beds.some((q) => pointInPoly(x, z, q) || pointInPoly(qx, qz, q)) || r() < 0.12) continue;
-      kit.buf('stone', x, z).cylinder(x, y - 0.07, z, 0.17 * k * 1.3, 0.36 * k, 9, col(r() < 0.8 ? '#8a5a45' : '#2a2c2e')); kit.buf('stone', x, z).cylinder(x, y - 0.07 + 0.34 * k, z, 0.2 * k * 1.3, 0.06 * k, 9, col('#7d4f3c'));
+      kit.buf('stone', x, z).cylinder(x, y - 0.07, z, 0.135 * k * 1.3, 0.36 * k, 12, col(r() < 0.8 ? '#8a5a45' : '#2a2c2e'), false, 0.19 * k * 1.3); kit.buf('stone', x, z).cylinder(x, y - 0.07 + 0.34 * k, z, 0.208 * k * 1.3, 0.06 * k, 12, col('#7d4f3c'));
       const at = y - 0.07 + 0.36 * k; if (r() < 0.65) put(big, x, z, 0.5 + r() * 0.3, 0.6 + r() * 0.3, new C(0.085, 0.185, 0.035), at); else put(fronds, x, z, 0.4 + r() * 0.2, 0.42 + r() * 0.15, green(), at);
     }
   }
