@@ -74,7 +74,7 @@ class Plant {
 
   /** A bent strip with one picture of the atlas: leaf, blade, frond or twig. Returns where its tip is and which way it points there. */
   leaf(cell: GCell, at: V, az: number, L: number, W: number, o: LeafOpt): { p: V; d: V } {
-    const [u0, v0, u1, v1] = gcell(cell), h = V3(Math.cos(az), 0, Math.sin(az)), s0 = V3(-h.z, 0, h.x), fold = o.fold ?? 0, out = o.out ?? OUT.full, ph = this.r(), tint = o.tint ?? [1, 1, 1];
+    const [u0, v0, u1, v1] = gcell(cell), h = V3(Math.cos(az), 0, Math.sin(az)), s0 = V3(-h.z, 0, h.x), fold = o.fold ?? 0, out = o.segs > 1 || o.out === OUT.tip ? o.out ?? OUT.full : OUT.full, /* (one piece has no middle to be wide in) */ ph = this.r(), tint = o.tint ?? [1, 1, 1];
     const a0 = o.ao0 ?? 0.5, a1 = o.ao1 ?? 1, thru = o.thru ?? 0.6, gloss = o.gloss ?? 0.5, flex = o.flex ?? 0.8, soft = o.soft ?? 0.3, p = at.clone(), d = V3(), n = V3(), sd = V3();
     let prev: number[] | null = null;
     for (let i = 0; i <= o.segs; i++) {
@@ -101,8 +101,8 @@ class Plant {
     for (let i = 0; i <= segs; i++) {
       const t = i / segs, b = (o.bow ?? 0.3) * t * t * S, p = at.clone().addScaledVector(d, S * t).addScaledVector(n, -b), nn = n.clone().addScaledVector(d, (o.bow ?? 0.3) * 1.6 * (t - 0.3)).normalize(), v = v0 + (v1 - v0) * t, ao = o.ao * (0.72 + 0.28 * t), lf = [o.thru ?? 0.5, o.gloss ?? 0.5] as const;
       const e = (k: number) => this.vert(p.clone().addScaledVector(sd, k * W * cf).addScaledVector(n, -Math.abs(k) * W * sf), nn.clone().multiplyScalar(cf).addScaledVector(sd, k * sf), soft, k < 0 ? u0 : k > 0 ? u1 : (u0 + u1) / 2, v, tint, ao, lf[0], lf[1], 0.25 + 0.45 * t, ph);
-      const row = [e(-1), e(0), e(1)];
-      if (prev) for (let j = 0; j < 2; j++) this.idx.push(prev[j], prev[j + 1], row[j + 1], prev[j], row[j + 1], row[j]);
+      const row = fold ? [e(-1), e(0), e(1)] : [e(-1), e(1)];
+      if (prev) for (let j = 0; j + 1 < row.length; j++) this.idx.push(prev[j], prev[j + 1], row[j + 1], prev[j], row[j + 1], row[j]);
       prev = row;
     }
   }
@@ -123,9 +123,9 @@ class Plant {
   }
 
   /** A shoot with its foot at `at`: pairs of small leaves, each pair crosswise to the last, smaller towards the tip. */
-  sprig(cells: GCell[], at: V, dir: V, S: number, o: { pairs: number; L: number; ratio: number; ao: number; tint: RGB; thru: number; gloss: number; stem: RGB; young?: GCell; single?: boolean; soft?: number }): void {
+  sprig(cells: GCell[], at: V, dir: V, S: number, o: { pairs: number; L: number; ratio: number; ao: number; tint: RGB; thru: number; gloss: number; stem: RGB; young?: GCell; single?: boolean; soft?: number; bare?: boolean }): void {
     const d = dir.clone().normalize(), x = V3().crossVectors(d, Math.abs(d.y) > 0.9 ? V3(1, 0, 0) : UP).normalize(), y = V3().crossVectors(x, d), tip = at.clone().addScaledVector(d, S).addScaledVector(UP, -0.06 * S), roll = this.r() * TAU, ph = this.r();
-    this.rod(at, tip, 0.0035, o.stem, o.ao * 0.5, o.ao * 0.9, 0.2, 0.5);
+    if (!o.bare) this.rod(at, tip, 0.0035, o.stem, o.ao * 0.5, o.ao * 0.9, 0.2, 0.5);
     const leaf = (t: number, a: number, open: number, L: number): void => {
       const rad = x.clone().multiplyScalar(Math.cos(a)).addScaledVector(y, Math.sin(a)), ld = d.clone().multiplyScalar(Math.cos(open)).addScaledVector(rad, Math.sin(open)).add(V3(0, -0.14, 0)).normalize(), n = d.clone().addScaledVector(rad, -0.2).addScaledVector(UP, 0.35), k = this.f(0.82, 1.24), yl = this.f(-0.05, 0.07);
       n.addScaledVector(ld, -n.dot(ld)).normalize();
@@ -257,7 +257,7 @@ function strap(b: Plant, lod: 0 | 1, v: number): void {
   b.mid.set(0, 0.08, 0); const n = lod ? 14 : v ? 34 : 26, L0 = v ? 0.36 : 0.56;
   for (let i = 0; i < n; i++) {
     const k = Math.sqrt((i + 0.4) / n), az = i * 2.39996 + b.f(-0.3, 0.3), t = 0.8 + b.f(-0.14, 0.14), old = k > 0.85 && b.r() < 0.2;
-    b.leaf(v ? 'strapStripe' : 'strap', V3(Math.cos(az) * 0.03 * k, -0.015, Math.sin(az) * 0.03 * k), az, L0 * b.f(0.75, 1.1), (v ? 0.016 : 0.036) * (lod ? 1.7 : 1), { el: 1.48 - 0.75 * k, bow: (v ? 1.5 : 1.0) * b.f(0.75, 1.3) * (0.55 + 0.6 * k), pow: 1.5, segs: lod ? 2 : 5, fold: lod ? 0 : 0.38, roll: b.f(-0.25, 0.25), ao0: 0.25, ao1: 1, thru: 0.6, gloss: 0.6, soft: 0.25, tint: old ? [1, 0.8, 0.5] : [t, t, t], flex: 0.8 });
+    b.leaf(v ? 'strapStripe' : 'strap', V3(Math.cos(az) * 0.03 * k, -0.015, Math.sin(az) * 0.03 * k), az, L0 * b.f(0.75, 1.1), (v ? 0.016 : 0.036) * (lod ? 1.7 : 1), { el: 1.48 - 0.75 * k, bow: (v ? 1.5 : 1.0) * b.f(0.75, 1.3) * (0.55 + 0.6 * k), pow: 1.5, segs: lod ? 2 : 5, fold: lod ? 0 : 0.38, roll: b.f(-0.25, 0.25), ao0: 0.25, ao1: 1, thru: 0.42, gloss: 0.6, soft: 0.25, tint: old ? [1, 0.8, 0.5] : [t, t, t], flex: 0.8 });
   }
 }
 
@@ -299,29 +299,29 @@ function bush(b: Plant, lod: 0 | 1, o: BushOpt): void {
   b.mid.set(0, o.cy * 0.72, 0);
   const lumps = Array.from({ length: 7 }, () => { const a = b.r() * TAU, e = b.f(-0.2, 1.2); return V3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)); }), far = (d: V) => { let k = 1; for (const q of lumps) k += o.lumps * Math.max(0, d.dot(q) - 0.72); return Math.min(k, 1 + o.lumps * 0.34) - o.lumps * 0.08; };
   const body = (d: V, k: number): V => { const q = far(d) * k; return V3(d.x * o.rx * q, o.cy + d.y * o.ry * q, d.z * o.rx * q); };
-  const n = lod ? Math.round(o.n * 0.2) : o.n, S = o.size * (lod ? 1.75 : 1);
+  // (form 1: the same leaves, fewer on a shoot and a little larger, no stems)
+  const n = lod ? Math.round(o.n * 0.58) : o.n, pairs = lod ? 2 : o.pairs ?? 4, big = lod ? 1.36 : 1;
   for (let i = 0; i < n; i++) {
     const y = 1 - ((i + 0.5) / n) * 1.45, a = i * 2.39996 + b.f(-0.3, 0.3), s = Math.sqrt(Math.max(0, 1 - y * y)), d = V3(Math.cos(a) * s, y, Math.sin(a) * s).normalize(), deep = b.r() < 0.24, k = deep ? b.f(0.62, 0.8) : b.f(0.9, 1.03), tip = body(d, k); tip.y = Math.max(tip.y, 0.05);
-    const dir = d.clone().multiplyScalar(0.8).addScaledVector(UP, 0.45 + (o.flat ?? 0)).add(V3(b.f(-0.5, 0.5), b.f(-0.35, 0.3), b.f(-0.5, 0.5))).normalize(), sz = S * b.f(0.8, 1.18), at = tip.clone().addScaledVector(dir, -sz * 0.72);
-    if (at.y < -0.04) at.y = -0.04;
+    const dir = d.clone().multiplyScalar(0.8).addScaledVector(UP, 0.45 + (o.flat ?? 0)).add(V3(b.f(-0.5, 0.5), b.f(-0.35, 0.3), b.f(-0.5, 0.5))).normalize();
     const sky = 0.5 + 0.5 * THREE.MathUtils.smoothstep(tip.y, 0.0, o.cy + o.ry * 0.6), ao = (deep ? 0.5 : 1) * sky;
-    if (!lod) { const l = o.L * b.f(0.85, 1.15), S2 = l * (o.pairs ?? 4) * 0.62; b.sprig(o.leaves, tip.clone().addScaledVector(dir, -S2 * 0.7), dir, S2, { pairs: o.pairs ?? 4, L: l, ratio: o.ratio, ao, tint: vary(b, 0.12), thru: o.thru ?? 0.5, gloss: o.gloss ?? 0.5, stem: o.stem ?? [0.6, 0.62, 0.35], young: b.r() < 0.5 ? o.young : undefined }); continue; }
-    b.twig(o.cells[Math.floor(b.r() * o.cells.length)], at, dir, sz, { ao, segs: lod ? 1 : 2, fold: b.f(0.25, 0.6), bow: b.f(0.1, 0.45), roll: b.f(-0.9, 0.9), soft: 0.5, tint: vary(b), thru: o.thru ?? 0.55, gloss: o.gloss ?? 0.5 });
+    const l = o.L * big * b.f(0.85, 1.15), S = l * pairs * 0.62;
+    b.sprig(o.leaves, tip.clone().addScaledVector(dir, -S * 0.7), dir, S, { pairs, L: l, ratio: o.ratio, ao, tint: vary(b, 0.12), thru: o.thru ?? 0.5, gloss: o.gloss ?? 0.5, stem: o.stem ?? [0.6, 0.62, 0.35], young: b.r() < 0.5 ? o.young : undefined, bare: !!lod });
   }
   // the shade inside: whole twigs, dark, behind the shoots
-  for (let i = 0; i < (lod ? 5 : 34); i++) { const a = i * 2.39996, e = lod ? 0.25 + 0.5 * ((i * 0.37) % 1) : -0.15 + 1.1 * (i / 34), d = V3(Math.cos(a) * 0.8, e, Math.sin(a) * 0.8).normalize(); b.twig(o.cells[0], body(d, lod ? 0.12 : 0.3), d, Math.max(o.rx, o.ry) * (lod ? 0.78 : 0.62), { ao: lod ? 0.2 : 0.34, segs: 1, fold: 0.3, roll: b.f(-1, 1), soft: 0.6, tint: [0.7, 0.7, 0.7], gloss: 0.1, thru: 0.2 }); }
+  for (let i = 0; i < (lod ? 9 : 34); i++) { const a = i * 2.39996, e = lod ? 0.25 + 0.5 * ((i * 0.37) % 1) : -0.15 + 1.1 * (i / 34), d = V3(Math.cos(a) * 0.8, e, Math.sin(a) * 0.8).normalize(); b.twig(o.cells[0], body(d, lod ? 0.12 : 0.3), d, Math.max(o.rx, o.ry) * (lod ? 0.78 : 0.62), { ao: lod ? 0.2 : 0.34, segs: 1, fold: 0.3, roll: b.f(-1, 1), soft: 0.6, tint: [0.7, 0.7, 0.7], gloss: 0.1, thru: 0.2 }); }
   if (!lod) for (let i = 0; i < 7; i++) { const a = i * 2.39996 + 0.5, R = b.f(0.25, 0.6), t = body(V3(Math.cos(a) * 0.8, 0.1, Math.sin(a) * 0.8), R); b.stem(V3(Math.cos(a) * 0.04, -0.03, Math.sin(a) * 0.04), t, 0.009, 0.004, 3, 0.22, 0.4, [0.8, 0.66, 0.55], 0.15); }
   if (o.flowers) { const m = lod ? Math.round((o.fl ?? 12) * 0.6) : (o.fl ?? 12); for (let i = 0; i < m; i++) { const y = b.f(-0.25, 0.95), a = i * 2.39996 + b.f(-0.5, 0.5), s = Math.sqrt(1 - y * y), d = V3(Math.cos(a) * s, y, Math.sin(a) * s), p = body(d, 0.98), el = Math.asin(THREE.MathUtils.clamp(d.y * 0.7 + 0.35, -0.9, 0.95)), w = b.f(0.055, 0.085); for (const q of lod ? [0] : [0, 1.5]) b.leaf(o.flowers, p, a, w, w, { el, bow: 0.2, roll: q, segs: 1, ao0: 0.85, soft: 0.55, gloss: 0.3, thru: 0.5, flex: 0.5 }); } }
 }
 
 /** A piece of clipped hedge, 0.42 m square, facing +z: twigs that stand out of it every way, darker ones behind. */
-function patch(b: Plant, lod: 0 | 1, cells: GCell[], size: number, n: number, out: number, near: { leaves: GCell[]; L: number; ratio: number; young?: GCell; stem?: RGB; single?: boolean }): void {
-  b.mid.set(0, 0, -0.5); const S = 0.42, m = lod ? Math.max(3, Math.round(n / 4)) : n, k = lod ? 1.7 : 1;
-  if (!lod) for (let i = 0; i < 4; i++) b.twig(cells[0], V3(((i % 2) - 0.5) * 0.2, i > 1 ? 0.1 : -0.1, -0.07), V3(b.f(-0.6, 0.6), b.f(-0.4, 0.8), 0.18), size * 1.35, { ao: 0.32, segs: 1, fold: 0.2, roll: b.f(-0.6, 0.6), soft: 0.6, tint: [0.75, 0.75, 0.75], gloss: 0.1, thru: 0.2 }); // the shade behind
+function patch(b: Plant, lod: 0 | 1, cells: GCell[], size: number, n: number, out: number, near: { leaves: GCell[]; L: number; ratio: number; young?: GCell; stem?: RGB; single?: boolean; thru?: number }): void {
+  b.mid.set(0, 0, -0.5); const S = 0.42, m = lod ? Math.round(n * 0.8) : n, thru = near.thru ?? 0.5;
+  for (let i = 0; i < (lod ? 2 : 4); i++) b.twig(cells[0], V3(((i % 2) - 0.5) * 0.12, i > 1 ? 0.02 : lod ? -0.04 : -0.08, -0.12), V3(b.f(-0.7, 0.7), b.f(-0.3, 0.7), 0.12), size * 0.95, { ao: 0.32, segs: 1, fold: 0.2, roll: b.f(-0.6, 0.6), soft: 0.6, tint: [0.75, 0.75, 0.75], gloss: 0.1, thru: 0.2 }); // the shade behind
   for (let i = 0; i < m; i++) {
-    const g = Math.ceil(Math.sqrt(m)), x = (((i % g) + b.f(0.1, 0.9)) / g - 0.5) * S * 0.95, y = ((Math.floor(i / g) + b.f(0.1, 0.9)) / Math.ceil(m / g) - 0.5) * S * 0.95, deep = !lod && i % 4 === 3, a = b.r() * TAU, dir = V3(Math.cos(a) * out, Math.sin(a) * out, b.f(0.35, 1)).normalize(), sz = size * k * b.f(0.82, 1.2);
-    if (!lod) { const l = near.L * b.f(0.85, 1.15), S2 = l * 2.5; b.sprig(near.leaves, V3(x, y, deep ? -0.06 : -0.02), dir, S2, { pairs: near.single ? 6 : 4, L: l, ratio: near.ratio, ao: deep ? 0.5 : 0.98, tint: vary(b, 0.12), thru: 0.5, gloss: 0.55, stem: near.stem ?? [0.6, 0.62, 0.35], young: b.r() < 0.4 ? near.young : undefined, single: near.single }); continue; }
-    b.twig(cells[Math.floor(b.r() * cells.length)], V3(x, y, deep ? -0.05 : 0).addScaledVector(dir, -sz * 0.6), dir, sz, { ao: deep ? 0.35 : 0.95, segs: lod ? 1 : 2, fold: b.f(0.2, 0.55), bow: b.f(0, 0.4), roll: b.f(-1.2, 1.2), soft: 0.5, tint: vary(b), thru: 0.5, gloss: 0.5 });
+    const g = Math.ceil(Math.sqrt(m)), x = (((i % g) + b.f(0.1, 0.9)) / g - 0.5) * S * 0.95, y = ((Math.floor(i / g) + b.f(0.1, 0.9)) / Math.ceil(m / g) - 0.5) * S * 0.95, deep = i % 4 === 3, a = b.r() * TAU, dir = V3(Math.cos(a) * out, Math.sin(a) * out, b.f(0.35, 1)).normalize();
+    const pairs = lod ? 2 : 4, l = near.L * (lod ? 1.36 : 1) * b.f(0.85, 1.15), S2 = l * pairs * 0.625;
+    b.sprig(near.leaves, V3(x, y, deep ? -0.06 : -0.02), dir, S2, { pairs: near.single ? Math.round(pairs * 1.5) : pairs, L: l, ratio: near.ratio, ao: deep ? 0.5 : 0.98, tint: vary(b, 0.12), thru, gloss: 0.55, stem: near.stem ?? [0.6, 0.62, 0.35], young: b.r() < 0.4 ? near.young : undefined, single: near.single, bare: !!lod });
   }
 }
 
@@ -345,13 +345,13 @@ export function plantGeometry(key: PlantKey, v: number, lod: 0 | 1): THREE.Buffe
     case 'cordyline': cordyline(b, lod, v); break;
     case 'agave': agave(b, lod); break;
     case 'litter': litter(b, lod); break;
-    case 'shrub': bush(b, lod, { cells: v === 1 ? ['twigMid', 'twigDark'] : v === 2 ? ['twigMid'] : ['twigDark'], leaves: v === 1 ? ['leafMid', 'leafDark'] : v === 2 ? ['leafMid'] : ['leafDark'], L: v === 2 ? 0.058 : 0.068, ratio: 0.42, young: v === 0 ? 'leafMid' : 'leafLime', rx: v === 2 ? 0.46 : 0.5, ry: v === 2 ? 0.46 : 0.4, cy: 0.42, n: lod ? 118 : 150, size: 0.27, lumps: 0.9, gloss: v === 2 ? 0.45 : 0.65 }); break;
-    case 'firebush': bush(b, lod, { cells: ['twigFire', 'twigFire', 'twigMid'], leaves: ['leafMid', 'leafLime', 'leafMid'], L: 0.082, ratio: 0.33, pairs: 4, stem: [0.75, 0.5, 0.3], rx: 0.52, ry: 0.44, cy: 0.44, n: lod ? 124 : 140, size: 0.28, lumps: 1.1, flowers: 'red', fl: v ? 9 : 17, thru: 0.6, gloss: 0.35 }); break;
-    case 'duranta': bush(b, lod, { cells: ['twigGold'], leaves: ['leafGold', 'leafGold', 'leafLime'], L: 0.046, ratio: 0.46, rx: 0.4, ry: 0.25, cy: 0.27, n: lod ? 96 : 170, size: 0.23, lumps: 0.5, thru: 0.6, gloss: 0.35, flat: 0.25 }); break;
-    case 'iresine': bush(b, lod, { cells: ['twigPurple'], leaves: ['leafPurple'], L: 0.056, ratio: 0.5, stem: [0.5, 0.22, 0.3], rx: 0.29, ry: 0.2, cy: 0.2, n: lod ? 64 : v ? 82 : 92, size: 0.22, lumps: 0.8, thru: 0.3, gloss: 0.5, flat: 0.3 }); break;
+    case 'shrub': bush(b, lod, { cells: v === 1 ? ['twigMid', 'twigDark'] : v === 2 ? ['twigMid'] : ['twigDark'], leaves: v === 1 ? ['leafMid', 'leafDark'] : v === 2 ? ['leafMid'] : ['leafDark'], L: v === 2 ? 0.058 : 0.068, ratio: 0.42, young: v === 0 ? 'leafMid' : 'leafLime', rx: v === 2 ? 0.46 : 0.5, ry: v === 2 ? 0.46 : 0.4, cy: 0.42, n: 150, size: 0.27, lumps: 0.9, gloss: v === 2 ? 0.45 : 0.65 }); break;
+    case 'firebush': bush(b, lod, { cells: ['twigFire', 'twigFire', 'twigMid'], leaves: ['leafMid', 'leafLime', 'leafMid'], L: 0.082, ratio: 0.33, pairs: 4, stem: [0.75, 0.5, 0.3], rx: 0.52, ry: 0.44, cy: 0.44, n: 140, size: 0.28, lumps: 1.1, flowers: 'red', fl: v ? 9 : 17, thru: 0.6, gloss: 0.35 }); break;
+    case 'duranta': bush(b, lod, { cells: ['twigGold'], leaves: ['leafGold', 'leafGold', 'leafLime'], L: 0.046, ratio: 0.46, rx: 0.4, ry: 0.25, cy: 0.27, n: 170, size: 0.23, lumps: 0.5, thru: 0.5, gloss: 0.35, flat: 0.25 }); break;
+    case 'iresine': bush(b, lod, { cells: ['twigPurple'], leaves: ['leafPurple'], L: 0.056, ratio: 0.5, stem: [0.5, 0.22, 0.3], rx: 0.29, ry: 0.2, cy: 0.2, n: v ? 82 : 92, size: 0.22, lumps: 0.8, thru: 0.1, gloss: 0.5, flat: 0.3 }); break;
     case 'ivy': bush(b, lod, { cells: ['twigVine'], leaves: ['heart'], L: 0.075, ratio: 0.72, pairs: 3, rx: 0.45, ry: 0.1, cy: 0.07, n: 60, size: 0.26, lumps: 0.4, flat: 0.1 }); break;
     case 'hedge': patch(b, lod, v === 1 ? ['twigMid', 'twigDark'] : ['twigDark'], 0.235, 17, 0.8, { leaves: v === 1 ? ['leafMid', 'leafDark'] : ['leafDark'], L: 0.058, ratio: 0.42, young: 'leafMid' }); break;
-    case 'hedgePurple': patch(b, lod, ['twigPurple'], 0.22, 20, 0.7, { leaves: ['leafPurple'], L: 0.05, ratio: 0.48, stem: [0.5, 0.22, 0.3] }); break;
+    case 'hedgePurple': patch(b, lod, ['twigPurple'], 0.22, 20, 0.7, { leaves: ['leafPurple'], L: 0.05, ratio: 0.48, stem: [0.5, 0.22, 0.3], thru: 0.1 }); break;
     case 'vine': patch(b, lod, ['twigVine'], 0.27, 11, 1.1, { leaves: ['heart'], L: 0.085, ratio: 0.72, single: true }); break;
     case 'bloom': { b.mid.set(0, 0, -0.2); for (const [x, y, q] of [[0, 0, 0], [0.01, 0.01, 1.57]]) { const at = V3(x, y, -0.03); const d = V3(Math.sin(q) * 0.15, 0.2, 1); b.twig('red', at, d, 0.085, { ao: 1, segs: 1, fold: 0.2, bow: 0.1, roll: q, soft: 0.5, gloss: 0.3, thru: 0.5 }); } break; }
   }
