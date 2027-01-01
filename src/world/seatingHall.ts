@@ -78,7 +78,8 @@ export function buildSeatingHall(kit: WorldKit): void {
   // forecourt: a low broad wall, lower at its west end; it carries the porch's corner post
   { const o: V2[] = [P(12.5, -3.1), P(16.2, -2.57), P(20.5, -1.95), [-35.3, 12.9]], n: V2[] = [P(12.4, -2.38), P(16.1, -1.85), [-35.99, 16.38], [-36.02, 12.9]], w = kit.buf('white', o[2][0], o[2][1]);
     const solid = (q: V2[], y0: number, y1: number, c: THREE.Color, top: boolean) => { let a = 0; q.forEach((p, i) => { const r = q[(i + 1) % q.length]; a += p[0] * r[1] - r[0] * p[1]; }); const p = a > 0 ? q.slice().reverse() : q; p.forEach((b, i) => w.wallQuad(b, p[(i + 1) % p.length], y0, y1, c, 0.5)); if (top) w.flatPoly(p, y1, C.top, 0.5); };
-    for (const [q, t] of [[[o[0], o[1], n[1], n[0]], 0.5], [[o[1], o[2], o[3], n[3], n[2], n[1]], 0.68]] as [V2[], number][]) { solid(q, 0, t, C.white, true); K.addPolygon(q, t, 'concrete', 'planter'); } }
+    for (const [q, t] of [[[o[0], o[1], n[1], n[0]], 0.5], [[o[1], o[2], o[3], n[3], n[2], n[1]], 0.68]] as [V2[], number][]) { solid(q, 0, t, C.white, true); if (t < 0.6) K.addPolygon(q, t, 'concrete', 'planter'); }
+    K.addPolygon([o[1], o[2], n[2], n[1]], 0.68, 'concrete', 'planter'); K.addPolygon([o[2], [-34.4, 16.05], [-34.5, 13.9], o[3], n[3], n[2]], 0.9, 'concrete', 'parapet'); /* side leg, post and wash trough are one obstacle: walkers got wedged between them */ }
 
   // ---------------------------------------------------------------- roof: four slopes from the eaves up to the lantern
   const Q = hallPoly(-0.5, -0.55, W, D + 0.4), yt = E + 0.05, L = [[lu0, lv0], [lu1, lv0], [lu1, lv1], [lu0, lv1]] as V2[], O = [[-0.5, -0.55], [W, -0.55], [W, D + 0.4], [-0.5, D + 0.4]] as V2[];
