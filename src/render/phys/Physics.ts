@@ -5,6 +5,8 @@ import type { World } from '../../sim/World';
 import type { Pose, RigDef } from '../chars/rig';
 import { DOLL_N, DOLL_R, Ragdoll, type Blow } from '../chars/ragdoll';
 import type * as THREE from 'three';
+import { Loose } from './Loose';
+import { Panes } from './Panes';
 import { Casings, type CaseKind } from './Casings';
 import { drawnLift, SolidSet } from './solids';
 
@@ -44,6 +46,8 @@ interface Blast { t: number; x: number; y: number; z: number; R: number; v: numb
 export class Physics {
   dolls: Ragdoll[] = [];
   readonly casings: Casings;
+  readonly loose: Loose;
+  readonly panes = new Panes();
   /** the muzzle of somebody's weapon */
   muzzleOf: ((id: number) => THREE.Object3D | null) | null = null;
   private due: { t: number; id: number; weapon: string }[] = [];
@@ -62,10 +66,11 @@ export class Physics {
   private camX = 0; private camZ = 0; private camY = 0;
   private live = 0;
 
-  constructor(scene: THREE.Scene, col: StaticCollision, q: QualityProfile) {
+  constructor(private scene: THREE.Scene, col: StaticCollision, q: QualityProfile) {
     this.col = col; this.full = FULL[q.name];
     this.casings = new Casings(CASES[q.name], col);
-    scene.add(this.casings.group);
+    this.loose = new Loose(q.name, col);
+    scene.add(this.casings.group, this.loose.group);
   }
 
   setQuality(q: QualityProfile): void { this.full = FULL[q.name]; }
@@ -74,6 +79,8 @@ export class Physics {
     this.detach();
     this.world = w;
     this.col = w.collision;
+    this.loose.attach(w.collision);
+    if (!this.panes.count) this.panes.build(this.scene);
     const ev = w.events, off = this.off;
     off.push(ev.on('hit', (e) => {
       if (this.hits.length > 90) this.hits.splice(0, 40);
@@ -82,6 +89,7 @@ export class Physics {
     }));
     // the shot is reported after what it hit
     off.push(ev.on('shot', (e) => this.eject(w, e.shooterId, e.weapon, !!e.predicted)));
+    off.push(ev.on('shot', (e) => { if (w.role !== 'client' || e.shooterId !== w.localPlayerId || e.predicted) this.loose.shot(e.origin, e.end, e.weapon); }));
     off.push(ev.on('shot', (e) => { for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (this.t - h.t > 0.06) break; if (h.by === e.shooterId && !h.weapon) h.weapon = e.weapon; } }));
     off.push(ev.on('grenadeExplode', (e) => this.blast(e.position.x, e.position.y, e.position.z, e.radius * 1.12, e.cause === 'lpg' ? BLAST_V * 1.15 : BLAST_V)));
     off.push(ev.on('special', (e) => {
@@ -147,6 +155,7 @@ export class Physics {
     this.blasts.push(b);
     if (this.blasts.length > 12) this.blasts.shift();
     for (const d of this.dolls) this.throwOff(d, b);
+    this.loose.blast(x, y, z, R, v);
   }
   private throwOff(d: Ragdoll, b: Blast): void {
     if (Math.hypot(d.cx - b.x, d.cy - b.y, d.cz - b.z) > b.R + 0.5) return;
@@ -215,10 +224,12 @@ export class Physics {
     for (let i = this.due.length - 1; i >= 0; i--) if (this.due[i].t <= this.t) { const q = this.due[i]; this.due.splice(i, 1); this.throwCase(q.id, q.weapon); }
     this.casings.update(dt);
     if (this.world && this.dolls.length) this.trample(dt);
+    this.loose.update(dt, this.world, cam);
   }
 
   /** Bodies do not lie in one another. */
   private meet = (d: Ragdoll): void => {
+    this.loose.doll(d);
     const p = d.p, o = d.o, D = d.box, mr = 0.14 * (d.s + 1.3);
     for (const e of this.dolls) {
       const E = e.box;

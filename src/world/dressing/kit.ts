@@ -8,6 +8,7 @@ import type { V2 } from '../layout';
 import { injectWorldLighting } from '../materials';
 import { liftY } from '../terrain';
 import { GAS, GAS_MODEL, hotKey } from '../hot';
+import { LOOSE, WEIGHTS, type Home, type LooseThing, type Piece } from '../loose';
 import { inTheWay } from './clear';
 import { EYE, WarmLights } from './warm';
 import LABELS from './labels.json';
@@ -202,6 +203,7 @@ export interface DecalOpts { y?: number; alpha?: number; color?: THREE.ColorRepr
 class Buf {
   pos: Float32Array[] = []; nrm: Int8Array[] = []; uv: Uint16Array[] = []; col: Uint8Array[] = []; idx: Uint32Array[] = [];
   nv = 0; ni = 0;
+  readonly home: Home = { mesh: null, grow: null };
   add(g: THREE.BufferGeometry, m: THREE.Matrix4, nm: THREE.Matrix3, c: number[]): void {
     const P = g.attributes.position.array as Float32Array, N = g.attributes.normal.array as Float32Array, U = g.attributes.uv.array as Float32Array, I = g.index!.array;
     const n = P.length / 3, pos = new Float32Array(P.length), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2), col = new Uint8Array(n * 4);
@@ -323,15 +325,21 @@ export class SetDresser {
     const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
     if (o.repaint) c[3] = 0;
     const cell = this.cell(big ? 'big' : 'small', x, y, z);
-    const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3) => { for (const p of parts) this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name).add(p.geo, mm, nn, c); };
+    const solid = o.solid ?? SOLID[name] ?? false;
+    const loose: LooseThing | null = solid === false && this.col && WEIGHTS[name] ? { name, m, scale: s, pieces: [], shade: null } : null;
+    const into = (b: Buf, geo: THREE.BufferGeometry, mm: THREE.Matrix4, nn: THREE.Matrix3, col: number[], local: THREE.Matrix4 | null = null): void => {
+      loose?.pieces.push({ home: b.home, geo, local, v0: b.nv, i0: b.ni });
+      b.add(geo, mm, nn, col);
+    };
+    const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3, local: THREE.Matrix4 | null = null) => { for (const p of parts) into(this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name), p.geo, mm, nn, c, local); };
     // gas cylinders can go up, so each one is its own object (render/TrickView.ts)
     const hot = name === 'lpg' && !!this.col;
     if (hot) { if (!GAS_MODEL.parts.length) GAS_MODEL.parts = it.parts.map((p) => ({ geo: p.geo, mat: p.kind === 'label' ? this.mats.label : it.kit.plain })); }
     else add(it.parts, m, nm);
-    for (const mv of it.movers) { const mm = m.clone().multiply(mv.pivot); add(mv.parts, mm, new THREE.Matrix3().getNormalMatrix(mm)); }
+    for (const mv of it.movers) { const mm = m.clone().multiply(mv.pivot); add(mv.parts, mm, new THREE.Matrix3().getNormalMatrix(mm), mv.pivot); }
     if (it.lamps.length && !o.unlit) for (const l of it.lamps) {
       const screen = l.name.startsWith('screen');
-      this.buf(cell, screen ? 'lit' : 'lamp').add(l.geo, m, nm, screen ? [255, 255, 255, 255] : LAMP_RGB);
+      into(this.buf(cell, screen ? 'lit' : 'lamp'), l.geo, m, nm, screen ? [255, 255, 255, 255] : LAMP_RGB);
     }
     this.count++;
     if (import.meta.env.DEV) PUTS.push([name, x, y, z]);
@@ -339,9 +347,10 @@ export class SetDresser {
     if (sh !== false) {
       const k = typeof sh === 'number' ? sh : 0.55;
       const cx = ((it.box.min.x + it.box.max.x) / 2) * s, cz = ((it.box.min.z + it.box.max.z) / 2) * s, cs = Math.cos(yaw), sn = Math.sin(yaw);
-      this.decal('shadow_rect', x + cx * cs + cz * sn, z - cx * sn + cz * cs, yaw, size.x * s * 1.35 + 0.12, size.z * s * 1.35 + 0.12, { y, alpha: k, big });
+      const q = this.decal('shadow_rect', x + cx * cs + cz * sn, z - cx * sn + cz * cs, yaw, size.x * s * 1.35 + 0.12, size.z * s * 1.35 + 0.12, { y, alpha: k, big });
+      if (loose) loose.shade = q;
     }
-    const solid = o.solid ?? SOLID[name] ?? false;
+    if (loose) LOOSE.push(loose);
     const n0 = this.col?.cyls.length ?? 0;
     if (solid !== false && this.col) this.solid(it, x, z, yaw, y, s, hot ? 'round' : solid);
     if (hot) {
@@ -378,7 +387,7 @@ export class SetDresser {
   }
 
   /** Ground decal (sx along the decal's length) lying on the floor at y; pitch / roll turn it onto a wall. */
-  decal(key: DecalKey, x: number, z: number, yaw: number, sx: number, sz: number, o: DecalOpts = {}): void {
+  decal(key: DecalKey, x: number, z: number, yaw: number, sx: number, sz: number, o: DecalOpts = {}): Piece {
     const [px, py, w, h] = DECALS[key] as number[];
     const uv: [number, number, number, number] = [px / DECAL_SIZE, (py + h) / DECAL_SIZE, (px + w) / DECAL_SIZE, py / DECAL_SIZE];
     const y = (o.y ?? 0) + 0.012;
@@ -386,7 +395,9 @@ export class SetDresser {
     const m = this.matrix(x, y, z, yaw, o.pitch ?? 0, o.roll ?? 0, 1, true).clone();
     const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
     c[3] = Math.round((o.alpha ?? 1) * 255);
-    this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), key === 'glow' ? 'glow' : 'decal').add(geo, m, new THREE.Matrix3().getNormalMatrix(m), c);
+    const b = this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), key === 'glow' ? 'glow' : 'decal'), at: Piece = { home: b.home, geo, local: null, v0: b.nv, i0: b.ni };
+    b.add(geo, m, new THREE.Matrix3().getNormalMatrix(m), c);
+    return at;
   }
 
   private quad(key: string, uv: [number, number, number, number], w: number, h: number, flat: boolean): THREE.BufferGeometry {
@@ -422,11 +433,18 @@ export class SetDresser {
       mesh.renderOrder = bk === 'decal' ? 1 : bk === 'glow' ? 2 : 0;
       const box = geo.boundingBox!.clone(), bs = geo.boundingSphere!;
       mesh.geometry.boundingSphere = new THREE.Sphere(bs.center.clone(), bs.radius);
-      this.meshes.push({
+      const cell: CellMesh = {
         mesh, box, centre: bs.center.clone(), radius: bs.radius, parked: false,
         cull: (c.indoor ? (c.layer === 'big' ? 40 : 24) : c.layer === 'big' ? (flat ? 70 : 170) : flat ? 34 : 42) * k,
         shadow: shadows && !flat && bk !== 'lamp' && c.layer === 'big' && !low ? (q.shadowMapSize >= 4096 ? 34 : 22) : 0,
-      });
+      };
+      this.meshes.push(cell);
+      b.home.mesh = mesh;
+      b.home.grow = (x, y, z, r) => {
+        box.expandByPoint(_v.set(x - r, y - r, z - r)).expandByPoint(_v.set(x + r, y + r, z + r));
+        cell.radius = Math.max(cell.radius, cell.centre.distanceTo(_v.set(x, y, z)) + r);
+        if (!cell.parked) mesh.geometry.boundingSphere!.radius = cell.radius;
+      };
       this.group.add(mesh);
     }
     this.cells.clear();

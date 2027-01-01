@@ -383,8 +383,9 @@ export class Fx {
       case 'glass': {
         this.glow(x, y, z, 0.16, 1.6, 0.8, 0.95, 1, 0.04);
         this.bits(Chunk.GLASS, x, y, z, normal, this.count(9, lod), 0.015, 0.055, 0.5, 0.62, 0.6, 0.06, 0.1, 1.5, 5, 1.1, fl);
-        this.puff(this.alpha, x, y, z, nx, ny, nz, 0.06, 0.4 * big, 0.6, 0.75, 0.8, 0.8, 0.2, 3, 0.6, fl, sun);
+        this.puff(this.alpha, x, y, z, nx, ny, nz, 0.05, 0.3 * big, 0.45, 0.75, 0.8, 0.8, 0.1, 3, 0.6, fl, sun);
         this.sparkle(x, y, z, normal, this.count(8, lod), fl, 0.8, 0.95, 1);
+        this.mark(point, normal, DT.CRACK, rand(0.38, 0.75), 0.25, 0);
         break;
       }
       case 'ground': {
@@ -410,6 +411,33 @@ export class Fx {
         this.mark(point, normal, chance(0.5) ? DT.HOLE_CONCRETE_A : DT.HOLE_CONCRETE_B, rand(0.22, 0.3), 0.95, -3);
       }
     }
+  }
+
+  /** A bullet in something that will move away: bits and dust of its colour, no hole. `kind`: w wood, p plastic or paint, c cloth or paper, m metal. */
+  chip(x: number, y: number, z: number, nx: number, ny: number, nz: number, kind: string, r: number, g: number, b: number): void {
+    const n = _v2.set(nx, ny, nz), lod = this.lod(n.set(x, y, z));
+    n.set(nx, ny, nz);
+    if (lod <= 0) return;
+    const fl = this.floorAt(x, y, z, 1.4) + LIFT * 0.5, sun = this.sunAt(x + nx * 0.2, y + ny * 0.2, z + nz * 0.2);
+    if (kind === 'm') { this.glow(x, y, z, 0.3, 5, 1, 0.72, 0.4, 0.05); this.sparkBurst(x, y, z, n, this.count(8, lod), 3, 9, 1.25, fl); }
+    else if (kind === 'w') this.bits(Chunk.SPLINTER, x, y, z, n, this.count(6, lod), 0.04, 0.11, r, g, b, 0.8, 0, 2, 6, 0.95, fl, 7);
+    else this.bits(Chunk.ROCK, x, y, z, n, this.count(kind === 'c' ? 4 : 6, lod), 0.01, 0.028, r, g, b, 0.7, 0, 1.5, kind === 'c' ? 2.5 : 5, 1, fl, 6);
+    this.puff(this.alpha, x, y, z, nx * 0.8, ny * 0.8, nz * 0.8, 0.07, 0.5, 0.9, 0.3 + r * 0.4, 0.3 + g * 0.4, 0.3 + b * 0.4, kind === 'c' ? 0.4 : 0.28, 3, 0.1, fl, sun);
+  }
+
+  /** A bottle or a pile of plates goes to pieces: shards that fall and stay for a while. `h`: half its size, d: where it is thrown. */
+  shatter(x: number, y: number, z: number, h: number, dx: number, dy: number, dz: number, china: boolean): void {
+    const lod = this.lod(_v2.set(x, y, z));
+    if (lod <= 0) return;
+    const fl = this.floorAt(x, y, z, 1.6) + LIFT * 0.5, sun = this.sunAt(x, y + 0.2, z), l = Math.hypot(dx, dy, dz) || 1, n = new THREE.Vector3(dx / l, dy / l + 0.35, dz / l);
+    for (let i = 0; i < 3; i++) {
+      const u = (i - 1) * h * 0.7;
+      if (china) this.bits(Chunk.ROCK, x, y + u, z, n, this.count(7, lod), 0.012, 0.045, 0.78, 0.77, 0.72, 0.3, 0, 0.8, 3.6, 1.5, fl, 22);
+      else this.bits(Chunk.GLASS, x, y + u, z, n, this.count(8, lod), 0.01, 0.05, 0.42, 0.6, 0.5, 0.06, 0.1, 0.8, 4, 1.5, fl, 22);
+    }
+    this.glow(x, y, z, 0.2, 1.6, 0.8, 0.95, 1, 0.04);
+    this.puff(this.alpha, x, y, z, n.x, n.y, n.z, 0.08, 0.5, 0.7, 0.75, 0.8, 0.8, 0.22, 3, 0.8, fl, sun);
+    if (!china) this.sparkle(x, y, z, n, this.count(10, lod), fl, 0.8, 0.95, 1);
   }
 
   /** A hit on a body: a burst out of the far side, mist, drops that land, and spatter on whatever stands behind. */
@@ -1228,7 +1256,7 @@ export class Fx {
       if (marks > 0 && tl < 2 && i % 3 === 0) {
         marks--;
         const h = (1 - Math.exp(-k * tl)) / k; // horizontal travel under drag
-        this.stain(x + vx * h, fl, z + vz * h, chance(0.6) ? DT.DROP_A : chance(0.5) ? DT.DROP_B : DT.DROPS, rand(0.05, 0.16), tl);
+        this.stain(x + vx * h, fl, z + vz * h, chance(0.8) ? DT.DROP_A : DT.DROPS, rand(0.05, 0.16), tl);
       }
     }
   }
