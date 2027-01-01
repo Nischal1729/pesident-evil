@@ -325,9 +325,9 @@ function eastSide(kit: WorldKit, g: GroupKit, signs: SignUVs, wash: GeoBuffer, p
     [0x2a3f9c, 0xb8362f, 0x2e7b43].forEach((t, k) => { const q = z + (k - 1) * 0.44; pieceAt('bin_sort', x, F, q, Math.atan2(nx, 0), t); kit.signQuad(S.bins[k], x + nx * 0.235, F + 0.52, q, 0.4, 0.8, nx, 0, false); });
     kit.collision.addPolygon(rect(x - 0.23, z - 0.66, x + 0.23, z + 0.66), 0.98, 'metal', 'prop', F);
   }
-  // the buffet that was still being served: folding tables along the railing with chafing dishes and plates
+  // the buffet that was still being served: folding tables against the railing with chafing dishes and plates (no slot between: who comes over the railing would be caught in it)
   for (const [z, k] of [[-52.2, 0], [-50.3, 1]] as V2[]) {
-    const x = 71.45; pieceAt('table_fold~1.8~0.72', x, F, z, Math.PI / 2);
+    const x = xr - 0.42; pieceAt('table_fold~1.8~0.72', x, F, z, Math.PI / 2);
     for (const q of k ? [-0.5, 0.15] : [-0.35, 0.3]) pieceAt(`chafer~${q > 0 ? 1 : 0}`, x, F + 0.75, z + q, -Math.PI / 2); if (!k) { plates(x + 0.02, F + 0.75, z - 0.77, 22); } else plates(x - 0.05, F + 0.75, z + 0.66, 9);
     kit.collision.addPolygon(rect(x - 0.36, z - 0.9, x + 0.36, z + 0.9), 0.78, 'metal', 'prop', F);
   }

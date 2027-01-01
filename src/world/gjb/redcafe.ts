@@ -52,15 +52,16 @@ function landing(kit: WorldKit, g: GroupKit, R: CafeRoom): void {
   // service door: a white leaf in a steel frame, a lever and a cylinder
   const zd = -90.0; for (const d of [-0.5, 0.5]) box('metal', 0, 1.09, zd + d, 0.045, 2.18, 0.05, col('#8e9498')); box('metal', 0, 2.155, zd, 0.045, 0.05, 0.95, col('#8e9498'));
   box('white', 0, 1.09, zd, 0.022, 2.08, 0.944, col('#e8e6e0')); box('metal', 0.02, 0.2, zd, 0.004, 0.24, 0.84, INOX); pieceAt('door_lever~1', x + 0.022, L1 + 1.05, zd + 0.4, EAST);
-  // glass between the landing and the cafe, double door in it, its leaves standing open
-  const xe = fx(zl), dm = 76.3, dw = 1.15;
+  // glass between the landing and the cafe, double door in it, its leaves standing open (jambs where the walk grid's half steps clear them:
+  // LayeredNav.descend; 0.45 m further west people stood pressed against the pane's end)
+  const xe = fx(zl), dm = 76.525, dw = 0.925, lw = dw - 0.05;
   for (const [a, b] of [[xp + 0.14, dm - dw], [dm + dw, xe]]) {
     g.pane([a, zl], [b, zl], L1 + 0.05, S2); c.addPolygon(rect(a, zl - 0.07, b, zl + 0.07), S2 - L1, 'metal', 'glazing', L1);
     const n = Math.max(1, Math.round((b - a) / 1.3)); for (let k = 0; k <= n; k++) kit.box('metal', a + ((b - a) * k) / n, (L1 + S2) / 2, zl, 0.06, S2 - L1, 0.1, 0, C.steel);
     kit.box('metal', (a + b) / 2, L1 + 0.1, zl, b - a, 0.1, 0.07, 0, C.steel);
   }
   g.pane([dm - dw, zl], [dm + dw, zl], L1 + 2.7, S2); kit.box('metal', (xp + xe) / 2, L1 + 2.66, zl, xe - xp, 0.07, 0.1, 0, C.steel); c.addPolygon(rect(dm - dw, zl - 0.07, dm + dw, zl + 0.07), S2 - L1 - 2.7, 'metal', 'glazing', L1 + 2.7);
-  for (const s of [-1, 1]) { const e = dm + s * (dw - 0.06); g.pane([e, zl + 0.05], [e, zl + 1.1], L1 + 0.14, L1 + 2.56); for (const y of [0.1, 2.58]) g.box('metal', e, L1 + y, zl + 0.58, 0.035, 0.08, 1.05, 0, C.steel); for (const o of [-1, 1]) g.b('metal').beam([e + o * 0.045, L1 + 0.75, zl + 0.98], [e + o * 0.045, L1 + 1.75, zl + 0.98], 0.028, 0.028, C.steelLight); }
+  for (const s of [-1, 1]) { const e = dm + s * (dw - 0.06); g.pane([e, zl + 0.05], [e, zl + 0.05 + lw], L1 + 0.14, L1 + 2.56); for (const y of [0.1, 2.58]) g.box('metal', e, L1 + y, zl + 0.05 + lw / 2, 0.035, 0.08, lw, 0, C.steel); for (const o of [-1, 1]) g.b('metal').beam([e + o * 0.045, L1 + 0.75, zl + lw - 0.07], [e + o * 0.045, L1 + 1.75, zl + lw - 0.07], 0.028, 0.028, C.steelLight); }
 }
 
 /** One raised square, standing on its corner, on the wall plane z (looking to −z). */
