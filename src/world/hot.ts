@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { LOOSE } from './loose';
+import { TOPPLE } from './topple';
 
 /**
  * Things on the campus that react to being shot, filled in while the world is built (the same on every machine, so a
@@ -23,5 +24,5 @@ export const CARS: ParkedCar[] = [];
 export const AUTOS: { x: number; y: number; z: number }[] = [];
 /** the cylinder's model (dressing/kit.ts fills it in with the first one put down) */
 export const GAS_MODEL: { parts: { geo: THREE.BufferGeometry; mat: THREE.Material }[] } = { parts: [] };
-export function clearHot(): void { GAS.length = 0; CARS.length = 0; AUTOS.length = 0; LOOSE.length = 0; GAS_MODEL.parts = []; }
+export function clearHot(): void { GAS.length = 0; CARS.length = 0; AUTOS.length = 0; LOOSE.length = 0; TOPPLE.length = 0; GAS_MODEL.parts = []; }
 export const hotKey = (x: number, z: number): string => `${Math.round(x * 5)}_${Math.round(z * 5)}`;

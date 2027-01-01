@@ -31,7 +31,9 @@ export interface GameEvents {
   playerDamaged: { playerId: number; amount: number; fromDir: Vector3 | null; health: number };
   gameOver: { wave: number; kills: number; points: number };
   /** a special infected did something worth hearing and seeing: scream, spit, slam, charge, burst, helmet, molotov, stagger, retreat, appear */
-  special: { id: number; type: string; act: string; position: Vector3 };
+  /** something light (world/topple.ts, by number) was knocked over by what came with (vx, vz) m/s from `position` */
+  topple: { i: number; vx: number; vz: number; position: Vector3 };
+  special: { id: number; type: string; act: string; position: Vector3; /** run over by a two-wheeler: its speed */ vx?: number; vz?: number };
   /** "Attendance!": `answered` infected put a hand up, `hall` of them sitting an exam */
   shout: { playerId: number; position: Vector3; voice: 'male' | 'female'; answered: number; hall: number };
   /** something started or stopped drawing the infected */
