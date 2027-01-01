@@ -27,7 +27,7 @@ const rectP = (x0: number, z0: number, x1: number, z1: number): V2[] => [[x0, z0
 export function buildGate(kit: WorldKit, signs: SignUVs, gates: Map<string, GateVisual>): void {
   portal(kit, signs);
   gateHouse(kit, signs);
-  guardRoom(kit);
+  guardRoom(kit, signs);
   planter(kit);
   lowBuilding(kit, signs);
   forecourtWalk(kit);
@@ -63,7 +63,7 @@ function portal(kit: WorldKit, signs: SignUVs): void {
   kit.signQuad(signs.gatePesu, e, ys, zN + 1.25, 1.5, 0.375, 1, 0);
   kit.signQuad(signs.gatePesu, w, ys, S.z0 - 1.3, 1.9, 0.475, -1, 0);
   // LED screen on a steel truss between the leg and the opening, half way back under the beam: dark (March 2026 walk)
-  const sx = 166.2, z0 = zN + leg + 0.05, z1 = -140.1, y0 = P.low.h + 0.25, y1 = under - 0.05;
+  const sx = 166.2, z0 = zN + leg + 0.05, z1 = P.low.z1 - 0.4, y0 = P.low.h + 0.25, y1 = under - 0.05;
   bx(kit, 'dark', sx - 0.1, y0, z0, sx + 0.1, y1, z1 - 0.32, BLACK);
   { const za = z0 + 0.06, zb = z1 - 0.38, ya = y0 + 0.05, yb = y1 - 0.05, nz = 6, ny = 6, seam = col('#15181b'); // cabinets of the screen, hair-line seams between them
     for (let i = 0; i < nz; i++) for (let k = 0; k < ny; k++) { const dz = (zb - za) / nz, dy = (yb - ya) / ny; bx(kit, 'dark', sx + 0.1, ya + k * dy + 0.006, za + i * dz + 0.006, sx + 0.125, ya + (k + 1) * dy - 0.006, za + (i + 1) * dz - 0.006, col('#2b3036').multiplyScalar(0.94 + ((i * 7 + k * 5) % 4) * 0.04)); }
@@ -124,7 +124,7 @@ function gateHouse(kit: WorldKit, signs: SignUVs): void {
 }
 
 // =================================================================================================== guard room, planter, low building
-function guardRoom(kit: WorldKit): void {
+function guardRoom(kit: WorldKit, signs: SignUVs): void {
   const { guard: R } = P, C = kit.collision, r = rng(311);
   const e: Opening[] = [{ s0: 0.75, s1: 1.4, y0: 1.0, y1: 2.15 }];
   // walls: plain towards the road, dark barred window at the front corner, steel door and window on the campus side
@@ -147,11 +147,42 @@ function guardRoom(kit: WorldKit): void {
   hangingPlants(kit, [f.x0 + 3.6, f.z1], [f.x1, f.z1], y1 + 0.05, 0.75, 6, (s) => s > 0.5);
   const id = C.addPolygon(rectP(R.x0, R.z0, R.x1, R.z1), y1, 'concrete', 'wall'); C.setLip(id, 1, 0, R.x0 + 0.3);
   C.addPolygon(rectP(f.x0, f.z0, f.x1, f.z1), y1 - y0, 'concrete', 'wall', y0);
-  // closing wall between the guard room and the low building, with a small sheet-steel gate
-  const g: Opening[] = [{ s0: 0.55, s1: 1.55, y0: 0, y1: 2.05 }], a: V2 = [R.x0 + 0.1, P.low.z1], b: V2 = [R.x0 + 0.1, R.z0];
-  wallWith(kit, 'white', a, b, 0, 2.6, 0.2, g, WHITE);
-  bx(kit, 'metal', R.x0 + 0.07, 0.04, a[1] + 0.57, R.x0 + 0.13, 2.02, a[1] + 1.53, SHEET); for (const y of [0.3, 1.0, 1.7]) bx(kit, 'metal', R.x0 + 0.04, y, a[1] + 0.57, R.x0 + 0.07, y + 0.05, a[1] + 1.53, STEEL);
-  C.setLip(C.addSegment(a, b, 0.2, 2.6, 'concrete', 'wall'), 1, 0);
+studentWalk(kit, signs);
+}
+
+/**
+ * The second way in for students, right of the vehicle gate (owner; GJB tour 0:06-0:10; satellite 2026: the pale strip behind the
+ * curved planter): a granite footpath from the ring road along the low building to a doorway between it and the guard room,
+ * two barred steel leaves under a white canopy. Shut and chained in the outbreak; what stands behind it can be seen.
+ */
+function studentWalk(kit: WorldKit, signs: SignUVs): void {
+  const { guard: R, low: B } = P, C = kit.collision, r = rng(77), za = B.z1, zb = R.z0, xw = R.x0 + 0.1, H = 2.62, D: V2 = [za + 0.35, zb - 0.35], mid = (D[0] + D[1]) / 2;
+  // floor: one smooth run through the doorway, big slabs with open joints outside
+  bx(kit, 'granite', 163.35, 0.03, za, 169.0, 0.095, zb, col('#b3afa6'));
+  bx(kit, 'granite', 169.0, 0.03, za, 180.6, 0.06, -137.65, col('#3b3a37'));
+  for (let x = 169.08; x < 180.3; x += 0.9) for (const [z0, z1] of [[za + 0.04, -138.9], [-138.84, -137.69]] as V2[]) bx(kit, 'granite', x, 0.05, z0, x + 0.84, 0.095, z1, col('#bdbab1').multiplyScalar(0.9 + r() * 0.13));
+  // doorway and canopy
+  wallWith(kit, 'white', [xw, za], [xw, zb], 0, H, 0.2, [{ s0: D[0] - za, s1: D[1] - za, y0: 0, y1: 2.3 }], WHITE);
+  bx(kit, 'white', R.x0 - 0.25, H, za - 0.02, 168.6, H + 0.34, zb + 0.02, WHITE); bx(kit, 'concrete', R.x0 - 0.29, H + 0.34, za - 0.02, 168.64, H + 0.39, zb + 0.02, col('#b9b8b2'));
+  bx(kit, 'white', R.x0 - 0.1, H - 0.02, za, 168.5, H + 0.01, zb, SOFF);
+  for (const x of [165.4, 167.4]) bx(kit, 'emissive', x - 0.5, H - 0.07, mid - 0.05, x + 0.5, H - 0.03, mid + 0.05, col('#ffffff'));
+  kit.lampPoints.push(new THREE.Vector3(167.2, H - 0.3, mid));
+  kit.signQuad(signs.studentEntry, 168.62, H + 0.17, mid, 1.45, 0.3, 1, 0); kit.signQuad(signs.gateExit, R.x0 - 0.27, H + 0.17, mid, 0.55, 0.21, -1, 0);
+  // two leaves of square bars in a steel frame, a chain and padlock through them
+  const b = kit.buf('metal', xw, mid), w = (D[1] - D[0]) / 2;
+  for (const k of [0, 1]) {
+    const z0 = D[0] + k * w + 0.02, z1 = z0 + w - 0.04;
+    for (const z of [z0 + 0.03, z1 - 0.03]) b.box(xw, 1.17, z, 0.06, 2.2, 0.06, 0, STEEL);
+    for (const y of [0.1, 0.95, 2.24]) b.box(xw, y, (z0 + z1) / 2, 0.05, 0.06, w - 0.1, 0, STEEL);
+    b.box(xw, 0.52, (z0 + z1) / 2, 0.02, 0.8, w - 0.12, 0, SHEET);
+    for (let i = 1; i < 7; i++) b.box(xw, 1.6, z0 + 0.03 + ((w - 0.1) * i) / 7, 0.025, 1.26, 0.025, 0, STEEL);
+  }
+  for (let i = 0; i < 7; i++) b.box(xw + 0.045, 1.08 - Math.sin((i / 6) * Math.PI) * 0.13, mid - 0.15 + i * 0.05, 0.02, 0.03, 0.045, 0, col('#9aa0a6'));
+  kit.box('metal', xw + 0.06, 0.9, mid, 0.03, 0.075, 0.06, 0, col('#b08d3a'));
+  // ID card reader on a post by the low building's wall, a bench for the guard opposite
+  kit.box('metal', 165.9, 0.55, za + 0.2, 0.1, 1.1, 0.1, 0, col('#8d9296')); kit.box('dark', 165.95, 1.16, za + 0.2, 0.16, 0.24, 0.05, 0.2, BLACK); kit.box('emissive', 165.96, 1.18, za + 0.229, 0.1, 0.07, 0.005, 0.2, col('#3f8f5a'));
+  C.addPolygon(rectP(R.x0 - 0.25, za, 168.6, zb), 0.36, 'concrete', 'wall', H);
+  C.setLip(C.addSegment([xw, za], [xw, zb], 0.2, H, 'concrete', 'wall'), 1, 0);
 }
 
 /** Curved planter wall between the guard room and the ring road, with its straight back wall and the railed walk behind. */
@@ -177,10 +208,10 @@ function planter(kit: WorldKit): void {
     if (depth > 1.2) cycad(kit, x + (r() - 0.5) * 0.4, 0.76, front - depth * (0.45 + r() * 0.45), (x < 173.5 ? 1.0 : 0.65) + r() * 0.45);
   }
   sapling(kit, 170.9, -135.9, 'frangipani', 0.72, false); sapling(kit, 174.9, -136.5, 'frangipani', 0.6, false);
-  // steel railing on the walk behind the back wall
-  const rail = kit.buf('metal', 172, -138.2);
-  for (const y of [0.65, 1.15]) rail.box(172.2, y, -138.1, 6.4, 0.05, 0.05, 0, BLACK);
-  for (let x = 169; x <= 175.41; x += 1.6) rail.box(x, 0.58, -138.1, 0.05, 1.16, 0.05, 0, BLACK);
+  // steel railing on top of the back wall, over the students' footpath
+  const rail = kit.buf('metal', 172, back);
+  rail.box(173.9, 1.72, back, 9.7, 0.05, 0.05, 0, BLACK);
+  for (let x = 169.1; x <= 178.8; x += 1.6) rail.box(x, 1.5, back, 0.04, 0.44, 0.04, 0, BLACK);
 }
 function zOn(x: number): number { for (let i = 1; i < PLANTER.length; i++) { const a = PLANTER[i - 1], b = PLANTER[i]; if (x <= b[0]) return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); } return PLANTER[PLANTER.length - 1][1]; }
 
@@ -235,12 +266,14 @@ function forecourtWalk(kit: WorldKit): void {
  */
 function booms(kit: WorldKit, signs: SignUVs): void {
   const red = col('#b8281e'), white = col('#eceae4'), pole = col('#5b6268');
-  for (const [x, z, h] of [[150.4, -124.35, 4.6], [150.6, -137.1, 4.8]]) {
+  for (const [x, z, h] of [[148.9, -124.3, 4.6], [150.6, -137.1, 4.8]]) {
     kit.box('paint', x, 0.5, z, 0.32, 1.0, 0.28, 0, red); kit.box('dark', x, 1.02, z, 0.36, 0.06, 0.32, 0, BLACK);
     for (let k = 0; k < 7; k++) kit.box('paint', x + 0.05 + k * 0.012, 0.95 + ((k + 0.5) * h) / 7, z, 0.07, h / 7, 0.09, 0, k % 2 ? white : red);
     kit.collision.addCircle(x, z, 0.2, 1.1, 'metal', 'prop');
   }
-  { const [x, z] = [151.3, -123.95]; kit.box('metal', x, 1.55, z, 0.08, 3.1, 0.08, 0, pole); kit.box('metal', x + 0.05, 2.62, z, 0.03, 0.84, 1.64, 0, pole); kit.signQuad(signs.roadSigns[3], x + 0.07, 2.62, z, 1.6, 0.8, 1, 0, false); kit.collision.addCircle(x, z, 0.08, 3, 'metal', 'prop'); }
+  { const [x, z] = [147.4, -123.7]; kit.box('metal', x, 1.55, z, 0.08, 3.1, 0.08, 0, pole); kit.box('metal', x + 0.05, 2.62, z, 0.03, 0.84, 1.64, 0, pole); kit.signQuad(signs.roadSigns[3], x + 0.07, 2.62, z, 1.6, 0.8, 1, 0, false); kit.collision.addCircle(x, z, 0.08, 3, 'metal', 'prop'); }
+  // where the small road to the two-wheeler parking turns off: a blue board for those who come through the gate
+  { const [x, z] = [149.75, -124.0]; kit.box('metal', x, 1.35, z, 0.07, 2.7, 0.07, 0, pole); kit.box('metal', x + 0.045, 2.25, z, 0.025, 0.9, 1.5, 0, pole); kit.signQuad(signs.bikeParking, x + 0.062, 2.25, z, 1.46, 0.86, 1, 0, false); kit.collision.addCircle(x, z, 0.08, 2.7, 'metal', 'prop'); }
   { const [x, z] = ENTRY_POST; kit.box('dark', x, 0.07, z, 0.7, 0.14, 0.7, 0, col('#2b2d30')); kit.box('metal', x, 1.35, z, 0.07, 2.6, 0.07, 0, pole);
     for (const [k, y, s] of [[0, 2.72, 0.82], [1, 2.02, 0.68], [2, 1.32, 0.68]]) { kit.signQuad(signs.roadSigns[k], x + 0.05, y, z, s, s, 1, 0); kit.box('metal', x + 0.035, y, z, 0.012, 0.12, s * 0.5, 0, pole); }
     kit.collision.addCircle(x, z, 0.2, 2.8, 'metal', 'prop'); }
