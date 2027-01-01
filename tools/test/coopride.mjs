@@ -1,11 +1,12 @@
 /**
  * Two-wheelers with two real players over the real connection: getting on, driving without lag, how smooth the other one sees
  * it, a player behind, infected, things knocked over, a fall, leaving while riding, joining late.
- *   node tools/test/run.mjs tools/test/coopride.mjs --out media/out/coopride [--pics 1]
+ *   node tools/test/run.mjs tools/test/coopride.mjs --out media/out/coopride [--pics 1] [--lag 70]   (lag: ms each way, with jitter and 2 % of the packets lost)
  */
 export const options = { size: '960x540', quality: 'low', chromeArgs: ['--disable-features=WebRtcHideLocalIpsWithMdns'] };
 const loop = () => { window.requestAnimationFrame = () => 0; const g = window.game; let last = 0; setInterval(() => { const n = performance.now(); if (n - last > 14) { last = n; try { g.loop(n); } catch (e) { console.error(String(e.stack ?? e)); } } }, 8); };
-const arm = async () => {
+const arm = async (lag) => {
+  if (+lag) { const c = window.game.coop, L = Object.getPrototypeOf(c.link ?? [...c.members.values()].find((m) => m.link).link); for (const k of ['sendText', 'sendBinary']) { const f = L[k]; L[k] = function (b) { const q = typeof b === 'string' ? b : b.slice(0); setTimeout(() => f.call(this, q), +lag); }; } const f = L.sendFast; L.sendFast = function (b) { if (Math.random() < 0.02) return; const q = b.slice(0); setTimeout(() => f.call(this, q), +lag + Math.random() * 20); }; }
   const g = window.game, w = g.world, K = window.K = { w: 0, s: 0, a: 0, d: 0, e: 0, ep: 0, space: 0, fire: 0, aim: 0, yaw: null, x: null };
   const { TOPPLE } = await import('/src/world/topple.ts'); window.TOPPLE = TOPPLE;
   Object.defineProperty(g.input, 'locked', { get: () => true, set: () => {} }); g.input.requestLock = () => {}; g.pause = () => {};
@@ -32,7 +33,7 @@ export default async (t, opt = {}) => {
   await join(B, 'Guest'); for (let i = 0; i < 60 && !(await H.evaluate(() => window.game.coop.members.size)); i++) await sleep(1000);
   await H.evaluate(() => { window.game.startCoopGame({ mode: 'endless', difficulty: 'core' }); const w = window.game.world; w.state = 'rest'; w.stateT = 1e9; });
   await B.waitForFunction(() => window.game.world?.player && window.game.coop.ready && window.game.world.rides.list.length, { polling: 100, timeout: 90000 });
-  await H.evaluate(arm); await B.evaluate(arm); await sleep(1500);
+  await H.evaluate(arm, opt.lag ?? 0); await B.evaluate(arm, opt.lag ?? 0); await sleep(1500);
   const a = await H.evaluate(info), b = await B.evaluate(info);
   check(JSON.stringify(a.rides.map((r) => [r.id, r.k, r.need, r.x.toFixed(1), r.z.toFixed(1)])) === JSON.stringify(b.rides.map((r) => [r.id, r.k, r.need, r.x.toFixed(1), r.z.toFixed(1)])), 'both have the same machines', b.rides.map((r) => `${r.k}:${r.need || 'ready'}`).join(' '));
 
@@ -103,6 +104,12 @@ export default async (t, opt = {}) => {
   // ---- the guest picks it up, the host drives, the guest behind
   await B.evaluate((id) => { const w = window.game.world, m = w.rides.list.find((r) => r.id === id).m; w.player.pos.set(m.x + 0.9, m.y, m.z + 0.3); }, id); await sleep(300); await B.evaluate(() => { window.K.e = 1; window.K.ep = 1; }); await sleep(1500); await B.evaluate(() => { window.K.e = 0; }); check(!(await B.evaluate((id) => window.game.world.rides.list.find((r) => r.id === id).m.lie, id)), 'the guest picks it up');
   await put(id, 118, -125.4, Math.PI / 2); await sleep(400); await beside(H, id); await press(H, 'host drives', () => window.game.world.player.anim.mount?.seat === 0); await beside(B, id, -1); await sleep(400); await press(B, 'guest gets on behind', () => window.game.world.player.anim.mount?.seat === 1); await sleep(700);
+  // (from the seat the guest shoots at one that stands beside the road)
+  await H.evaluate((id) => { const w = window.game.world, m = w.rides.list.find((r) => r.id === id).m, c = Math.cos(m.yaw), s = Math.sin(m.yaw); for (const z of w.zombies) z.alive = false; w.zombies.length = 0; const z = window.Z = w.spawnAt('walker', m.x - s * 5 + c * 2, m.y, m.z - c * 5 - s * 2); z.stunT = 99; window.hp0 = z.health; }, id);
+  await sleep(500); await B.evaluate(() => { const w = window.game.world, p = w.player, z = w.zombies.find((q) => q.alive), g = window.game; if (!z) return; const dx = z.pos.x - p.pos.x, dz = z.pos.z - p.pos.z; window.K.yaw = Math.atan2(-dx, -dz); g.input.pitch = -0.02; window.K.aim = 1; }); await sleep(700);
+  for (let i = 0; i < 6; i++) { await B.evaluate(() => { const w = window.game.world, z = w.zombies.find((q) => q.alive), g = window.game, c = g.engine.camera.position; if (!z) return; const dx = z.pos.x - c.x, dz = z.pos.z - c.z, dy = z.pos.y + 1.15 - c.y; window.K.yaw = Math.atan2(-dx, -dz); g.input.pitch = Math.atan2(dy, Math.hypot(dx, dz)); }); await sleep(150); } // (what the cross points at, from where the camera stands)
+  for (let i = 0; i < 8; i++) { await B.evaluate(() => { window.K.fire = 1; }); await sleep(120); await B.evaluate(() => { window.K.fire = 0; }); await sleep(200); } await pic('guest_shoots_from_behind', B); await pic('seen_by_the_driver', H);
+  check(await H.evaluate(() => window.Z.health < window.hp0), 'the guest shoots from the back seat', await H.evaluate(() => `${Math.round(window.hp0)} → ${Math.round(window.Z.health)}`)); await B.evaluate(() => { window.K.aim = 0; window.K.yaw = null; });
   await rec(B); await H.evaluate((n) => Object.assign(window.K, n), { w: 1 }); await sleep(2200); await pic('guest_behind', B); await keys(H, { s: 1 }); await sleep(1500); await keys(H, {});
   { const r = await got(B), s = smooth(r.filter((q) => q[3] > 3)); let far = 0; for (const q of r) far = Math.max(far, Math.hypot(q[5] - q[7], q[6] - q[8])); check(s.mean_mm < 60 && far < 0.6, 'the guest is carried smoothly', { ...s, far: +far.toFixed(2) }); }
   await sleep(300); await press(B, 'guest gets off', () => !window.game.world.player.rideId); await off(H);
@@ -111,7 +118,7 @@ export default async (t, opt = {}) => {
   await put(id, 118, -125.4, Math.PI / 2); await sleep(400); await beside(B, id); await sleep(300); await press(B, 'guest on again', () => !!window.game.world.player.rideId); await keys(B, { w: 1 }); await sleep(2500); await B.close(); await sleep(6000);
   { const h = await H.evaluate(info), p = h.rides.find((r) => r.id === id); check(p.seats === '0/0' && p.v < 0.1 && !p.on, 'gone while riding: it lies there, free for others', p); }
   await put(id, 118, -125.4, Math.PI / 2); await sleep(300); await beside(H, id); await press(H, 'host rides', () => window.game.world.player.anim.mount?.seat === 0);
-  B = await open(); await join(B, 'Late'); await B.waitForFunction(() => window.game.world?.player && window.game.coop.ready && window.game.world.rides.list.length, { polling: 100, timeout: 120000 }); await B.evaluate(arm); await sleep(2000);
+  B = await open(); await join(B, 'Late'); await B.waitForFunction(() => window.game.world?.player && window.game.coop.ready && window.game.world.rides.list.length, { polling: 100, timeout: 120000 }); await B.evaluate(arm, opt.lag ?? 0); await sleep(2000);
   { const h = await H.evaluate(info), g = await B.evaluate(info); const p = h.rides.find((r) => r.id === id), q = g.rides.find((r) => r.id === id); check(q && q.seats === p.seats && Math.hypot(p.x - q.x, p.z - q.z) < 0.1 && g.down === h.down && g.rides.length === h.rides.length, 'whoever joins late finds everything as it is', { host: [p.seats, h.down], late: [q?.seats, g.down] }); await pic('late', B); }
   const late = a.rides.find((r) => r.id !== id && !r.need).id; await beside(B, late); await sleep(400); await press(B, 'and can ride', () => !!window.game.world.player.rideId); await keys(B, { w: 1 }); let v = 0; for (let i = 0; i < 80 && v < 3; i++) { await sleep(100); v = (await H.evaluate(info)).rides.find((r) => r.id === late).v; } check(v > 2, 'and drives off'); await pic('both_ride', H);
   t.log(bad ? `${bad} BAD` : 'ALL OK');
