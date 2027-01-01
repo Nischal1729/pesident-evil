@@ -5,14 +5,18 @@ import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2, box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
 /** G+1 from the exam centre's corridor to the lobby, and the strip before its door in the meeting rooms; the side entrance under it, from whose stairs one looks in */
-export const ROOM: Room = { id: 'p52', boxes: [box(20, R.y - 0.4, -113, 52, R.y + 4.3, -89), box(52, R.y - 0.4, -113, 60, R.y + 4.3, -76.1), box(60, R.y - 0.4, -98.5, 69, R.y + 4.3, -91), box(60, R.y - 0.4, -91, 63.2, R.y + 4.3, -76.1), box(20, R.y - 3.6, -113, 36, R.y - 0.4, -103.5), box(46, R.y - 3.6, -113, 59, R.y - 0.4, -103.5)] };
+export const ROOM: Room = { id: 'p52', boxes: [box(20, R.y - 0.4, -113, 52, R.y + 4.3, -89), box(52, R.y - 0.4, -113, 60, R.y + 4.3, -76.1), box(60, R.y - 0.4, -98.5, 69, R.y + 4.3, -91), box(60, R.y - 0.4, -91, 63.2, R.y + 4.3, -76.1), box(11, R.y - 0.4, -104, 20, R.y + 4.3, -82.6), box(20, R.y - 3.6, -113, 36, R.y - 0.4, -103.5), box(46, R.y - 3.6, -113, 59, R.y - 0.4, -103.5)] };
 
 /** the modelled furniture standing in it hides with the rest (dress.ts) */
 export const inP52 = (x: number, y: number, z: number): boolean => y > R.y - 0.2 && y < R.top + 0.3 && [R.room, R.booths, R.nook, R.bay, R.link, R.hall].some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 
+/** The six meeting rooms and the chairs in their aisle (gjb/meetings.ts): seen from the lobby and its stairs, from the aisle's two south doors, from the garden close before the glass */
+export const MEET: Room = { id: 'meet', boxes: [box(52, R.y - 3, -124, 102, R.y + 5, -84)] };
+export const inMeet = (x: number, y: number, z: number): boolean => y > R.y - 0.2 && y < R.y + 3.4 && x > 59 && x < 73 && z > -106.5 && z < -91.1;
+
 /**
  * PESU 52 (gjb/pesu52.ts): a 52-hour hackathon that stopped somewhere in its last night. Screens still on, cans, cables, blankets under the
- * tables and in the nook, a cooler that still hums, a barricade that was begun at the stair to the exam centre. Gangways stay free.
+ * tables and in the nook, a cooler that still hums, a barricade that was begun at the door to the exam foyer. Gangways stay free.
  */
 export function pesu52(s: Stage): void { s.d.room = ROOM; room(s); s.d.room = null; }
 function room(s: Stage): void {
@@ -33,7 +37,7 @@ function room(s: Stage): void {
   // somebody's night camp in the nook, one more in the small room that stands open
   q('mattress', 26.7, -105.3, 0.05); q('blankets', 26.7, -105.4, 0.6); q('shoe', 27.6, -104.2, 0.4); q('backpack', 27.8, -106.0, 1.1); s.belongings(31.0, -103.7, 0.8, 4, Y); s.papers(30.5, -99.2, 1.4, 6, Y); q('blankets', 30.3, -93.0, 0.3); q('clothes', 47.9, -94.4, 0.5);
   q('whiteboard', 31.9, -98.4, H + 0.25);
-  // begun and not finished: a barricade before the stair to the exam centre (one walks round its east end), a trail past it
-  q('table', 24.4, -101.4, 0.1); q('chair', 25.3, -100.4, 0.8); q('carton', 23.4, -100.3, 0.3);
-  s.trail([[25.2, -102.9], [25.4, -99.4], [28.2, -97.6], [28.6, -94.9], [32.0, -94.6]], 0.7, Y + 0.004); s.body('blanket', 40.6, -94.4, 0.1, Y + 0.004); s.body('sheet', 56.6, -95.9, H, Y + 0.004); s.lantern(50.7, -104.0, Y);
+  // begun and not finished: a barricade for the door to the exam foyer, still beside it; a trail through that door
+  q('table', 23.55, -98.3, H + 0.05); q('chair', 24.5, -99.9, 0.8); q('carton', 23.4, -100.3, 0.3);
+  s.trail([[20.6, -94.6], [22.9, -95.1], [25.6, -95.0], [28.6, -94.9], [32.0, -94.6]], 0.7, Y + 0.004); s.body('blanket', 40.6, -94.4, 0.1, Y + 0.004); s.body('sheet', 56.6, -95.9, H, Y + 0.004); s.lantern(50.7, -104.0, Y);
 }

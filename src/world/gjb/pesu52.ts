@@ -61,8 +61,9 @@ export function buildPesu52(world: WorldKit, signs: SignUVs): void {
   for (const [x, z] of [[26.6, -99.4], [32.4, -100.6], [38.2, -98.2], [44.6, -100.4], [51.6, -99.4], [30.8, -104.8], [50.6, -105.4], [55.5, -93.4], [58.7, -86], [55.6, -80.4], [31.6, -91.5]]) world.lampPoints.push(new THREE.Vector3(x, Y + 2.1, z));
   const inside = (c: THREE.Vector3) => c.y > Y - 0.4 && c.y < GJB_L1 && c.x > 22 && c.x < 64 && c.z > -110 && (c.z < -91 || (c.z < O[3] + 0.1 && c.x < 52) || (c.x > 51.7 && c.x < K[2] + 0.1 && c.z < K[3] + 0.1));
   const shown = (c: THREE.Vector3) => inside(c)
+    || (c.y < 5.2 && c.y > Y - 0.4 && c.x > 4 && c.x < 23 && c.z > -107 && c.z < -82) // (from the exam foyer)
     || (c.y < 5.2 && c.y > GJB_G.y - 0.4 && ((c.x > 57 && c.x < 70 && c.z > -101 && c.z < -88) || (c.x > 20 && c.x < 66 && c.z < -103.5 && c.z > -113.5))); // (from the lounge's aisle; from both stairs and the vestibule between them)
-  const lod = g.build('interior:gjb_p52', [42, -96], 1e9, darkGlass(world, 'gk:farP52', PANES.map(([a, b, y0, y1]) => [a, b, y0, y1])), shown), crowd = chairs.done(); (lod.levels[0].object as THREE.Group).add(crowd);
+  const lod = g.build('interior:gjb_p52', [42, -96], 1e9, darkGlass(world, 'gk:farP52', [...PANES, [[X0 - 0.12, W.band[0]], [X0 - 0.12, W.band[1]], Y + W.sill, Y + W.head]]), shown), crowd = chairs.done(); (lod.levels[0].object as THREE.Group).add(crowd);
   // what stands in the windows to the courts while those are not drawn
   new GroupKit(world).build('interior:gjb_p52court', [42, -90], 1e9, darkGlass(world, 'gk:courtP52', [[[O[2], O[3] + 0.03], [O[0], O[3] + 0.03], Y + 0.9, Y + 2.6], [[K[0] - 0.03, K[3]], [K[0] - 0.03, O[3]], Y + 0.2, Y + HALL_LID]]), (c) => !shown(c) || seesCourts(c));
 }
@@ -96,7 +97,11 @@ function shell(kit: WorldKit, g: GroupKit): void {
   const wall = (a: V2, b: V2, side: number, y0 = 0, y1 = TOP, foot = 0.27) => { kit.segBox(WHITE, a, b, y0, y1, 0.05, WALL, 0, 0, 0.5); if (!y0 && foot) kit.segBox(FOOT, a, b, 0, foot, 0.03, GRAN, side * 0.033, 0, 1.2); };
   const solid = (x0: number, z0: number, x1: number, z1: number) => c.addPolygon(rect(x0, z0, x1, z1), SOFFIT, 'concrete', 'wall'), [q0, q1] = GJB_G.coreDoorG;
   kit.box('granite', (N[0] + N[2]) / 2, -0.1, (UZ + N[1]) / 2 + 0.06, N[2] - N[0], 0.2, N[1] - UZ + 0.1, 0, WALL, 0.5); // the floor's edge up to the wall over the exam centre's stair
-  wall([X0 - 0.02, W.z[1]], [X0 - 0.02, Z1], 1); solid(X0 - 0.3, W.z[1], X0, O[3] + 0.1);
+  // west: the band of glass and the door to the exam foyer, whose side of this wall is in examway.ts
+  const [b0, b1] = W.band, [d0, d1] = W.door, xw = X0 - 0.02, hd = 2.5;
+  for (const [a, b, y0, y1] of [[Z0, b0, 0, TOP], [b1, d0, 0, TOP], [d1, Z1, 0, TOP], [b0, b1, 0, W.sill], [b0, b1, W.head, TOP], [d0, d1, hd, TOP]]) wall([xw, a], [xw, b], 1, y0, y1); wall([X0 - 0.1, Z0 - 0.02], [N[0], Z0 - 0.02], 1);
+  for (const [a, b, y] of [[Z0 - 0.2, d0, 0], [d1, O[3] + 0.1, 0], [d0, d1, hd]]) c.addPolygon(rect(X0 - 0.3, a, X0, b), SOFFIT - y, 'concrete', 'wall', y);
+  for (const z of [d0 + 0.05, d1 - 0.05]) soft(g, WOOD, X0 - 0.34, X0 + 0.06, 0, hd, z - 0.05, z + 0.05, PINE); soft(g, WOOD, X0 - 0.34, X0 + 0.06, hd - 0.09, hd + 0.01, d0, d1, PINE, 'z'); g.fb(FLOOR).flatPoly(rect(X0 - 0.24, d0, X0 + 0.01, d1), 0.0125, CREAM, 1);
   wall([N[0] - 0.03, N[1]], [N[0] - 0.03, N[3]], 1); wall([N[0], N[1] - 0.03], [N[2], N[1] - 0.03], -1, 0, GLASS0, 0);
   wall([B[2] + 0.03, B[1]], [B[2] + 0.03, Z0], -1); wall([X1 - 0.14, Z0], [X1 - 0.14, LK[1]], -1);
   const zs = LK[1] + 0.03; wall([X1, zs], [q0, zs], -1); wall([q1, zs], [LK[2], zs], -1); wall([q0, zs], [q1, zs], -1, 2.4); for (const x of [q0, q1]) soft(g, 'wood', x - 0.05, x + 0.05, 0, 2.44, zs - 0.05, zs + 0.05, PINE); soft(g, 'wood', q0, q1, 2.36, 2.45, zs - 0.05, zs + 0.05, PINE, 'x'); // (the door of stair S1)
@@ -127,9 +132,9 @@ function niche(kit: WorldKit, g: GroupKit): void {
   // over it a dark bulkhead with slot outlets
   soft(g, BEAMS, a + 0.02, b - 0.02, 2.84, 3.56, NF, NF + 0.5, col('#5f6263'), 'x', 0.012);
   for (let x = a + 1.1; x < b - 0.9; x += 2.02) { g.box('dark', x, 3.18, NF + 0.502, 1.5, 0.2, 0.008, 0, BLACK); for (let k = -2; k <= 2; k++) g.box('paint', x, 3.18 + k * 0.04, NF + 0.512, 1.5, 0.014, 0.02, 0, col('#6b747c')); }
-  // far wall: a wide band of dark glass in a pale frame
-  const z0 = -100.1, z1 = -94.5, h0 = 1.02, h1 = 2.5; pic(M, FULL, X0 + 0.02, (h0 + h1) / 2, (z0 + z1) / 2, z1 - z0, h1 - h0, 1, 0, NIGHT);
-  for (const y of [h0, h1]) soft(g, WOOD, X0, X0 + 0.07, y - 0.045, y + 0.045, z0 - 0.045, z1 + 0.045, PINE, 'z'); for (let i = 0; i <= 4; i++) { const z = z0 + ((z1 - z0) * i) / 4; soft(g, WOOD, X0, X0 + 0.065, h0, h1, z - 0.04, z + 0.04, PINE); }
+  // far wall: a wide band of glass in a pale frame; behind it the exam foyer (ANMYt700YF0 5:44; GJB tour 9:10 from the other side)
+  const z0 = W.band[0] + 0.055, z1 = W.band[1] - 0.055, h0 = W.sill + 0.055, h1 = W.head - 0.055;
+  for (const y of [h0, h1]) soft(g, WOOD, X0 - 0.08, X0 + 0.07, y - 0.045, y + 0.045, z0 - 0.045, z1 + 0.045, PINE, 'z'); for (let i = 0; i <= 3; i++) { const z = z0 + ((z1 - z0) * i) / 3; soft(g, WOOD, X0 - (i % 3 ? 0.05 : 0.08), X0 + 0.065, h0, h1, z - 0.04, z + 0.04, PINE); }
 }
 
 // ------------------------------------------------------------------------------------------------ the small rooms
@@ -180,13 +185,6 @@ function ways(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   kit.box(WHITE, px, (hd + H) / 2, zm, 0.1, H - hd, w, 0, WALL, 0.5); kit.box(WHITE, px - 0.1, (hd + TOP) / 2, zm, 0.1, TOP - hd, w, 0, WALL, 0.5); c.addPolygon(rect(px - 0.16, D0, px + 0.06, D1), SOFFIT - hd, 'concrete', 'wall', hd);
   for (const z of [D0 + 0.05, D1 - 0.05]) soft(g, WOOD, px - 0.19, px + 0.11, 0, hd, z - 0.05, z + 0.05, PINE); soft(g, WOOD, px - 0.19, px + 0.11, hd - 0.09, hd + 0.01, D0, D1, PINE, 'z');
   kit.signQuad(signs.s52.plate, px + 0.066, hd + 0.34, zm, 2.2, 0.39, 1, 0, true);
-  // from the head of the exam centre's stair, past the glass over it
-  const [x0, x1] = W.x, [f, h] = W.z, xm = (x0 + x1) / 2;
-  g.fb(FLOOR).flatPoly(rect(x0, f - 0.05, x1, h + 0.01), 0.011, CREAM, 1);
-  for (const x of [x0 - 0.02, x1 + 0.06]) { kit.box(WHITE, x, TOP / 2, (f + h) / 2, 0.08, TOP, h - f, 0, WALL, 0.5); c.addPolygon(rect(x - 0.08, f, x + 0.04, h), SOFFIT, 'concrete', 'wall'); }
-  c.addPolygon(rect(x0, f - 0.02, x1, f + 0.12), SOFFIT - 2.5, 'concrete', 'wall', 2.5);
-  g.b(CEIL).flatPoly(rect(x0, f, x1, h), BEAM, METAL, 1, true); kit.box(WHITE, xm, (BEAM + TOP) / 2, h + 0.02, x1 - x0, TOP - BEAM, 0.08, 0, BLUE, 0.5); g.light(xm, BEAM - 0.01, -104.7, 0.1, 0.02, 1.5);
-  kit.signQuad(signs.s52.plate, xm, 2.76, f - 0.02, 1.9, 0.33, 0, -1, true);
 }
 
 // ------------------------------------------------------------------------------------------------ columns
@@ -252,7 +250,7 @@ function fittings(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   // white boards, the room's name, the teams, the clock
   const board = (x: number, y: number, z: number, w: number, k: number, nx: number, nz: number) => { pieceAt(`board_white~${w}~${(w * 0.4167).toFixed(3)}`, x + nx * 0.014, y, z + nz * 0.014, Math.atan2(nx, nz)); kit.signQuad(S.boards[k], x + nx * 0.0165, y, z + nz * 0.0165, w - 0.02, w * 0.4167 - 0.02, nx, nz, false); };
   board(56.9, 1.5, zs, 2.5, 1, 0, -1); board(K[2], 1.6, -84.0, 2.7, 0, -1, 0); board(X1 - 0.165, 1.5, -101.4, 2.5, 2, -1, 0);
-  g.b('paint').softBox(53.6, 2.55, zs - 0.01, 2.6, 0.62, 0.03, 0, col('#e9e7e1'), 1, 'y', 0.006); kit.signQuad(S.name, 53.6, 2.55, zs - 0.027, 2.5, 0.54, 0, -1, true); kit.signQuad(S.name, X0 + 0.02, 2.82, -97.3, 1.5, 0.32, 1, 0, true);
+  g.b('paint').softBox(53.6, 2.55, zs - 0.01, 2.6, 0.62, 0.03, 0, col('#e9e7e1'), 1, 'y', 0.006); kit.signQuad(S.name, 53.6, 2.55, zs - 0.027, 2.5, 0.54, 0, -1, true); kit.signQuad(S.name, X0 + 0.02, 2.82, (W.band[0] + W.band[1]) / 2, 1.5, 0.32, 1, 0, true);
   kit.signQuad(S.teams, K[0] + 0.03, 1.55, -91.5, 2.5, 1.34, 1, 0, false); g.box('metal', K[0] + 0.01, 1.55, -91.5, 0.03, 1.4, 2.56, 0, STEEL);
   g.box('dark', LK[2] - 0.02, 1.75, -95.85, 0.08, 1.16, 2.5, 0, U.BLACK); kit.signQuad(S.clock, LK[2] - 0.065, 1.75, -95.85, 2.36, 1.07, -1, 0, true);
   // posters without frames, hung by hand: where one comes in, on the bay's wall, over the lockers

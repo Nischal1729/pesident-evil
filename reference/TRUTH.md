@@ -149,6 +149,15 @@ different sports(you can ignore these or if you find proper reference videos/ima
 | G−2 | sports: three basketball courts in the middle, other sports along the corridors round them (only after real footage) |
 In the game until now: G 0.3, lobby and cafeteria 0.9, exam centre 1.65, PESU 52 3.15 (our estimate "9 steps, no storey" was wrong). The real road falls about 2.5 m along this front.
 
+### Owner, 2027-01-01, meeting rooms and PESU 52's two doors
+"btw that meeting rooms part doesn't have so many, it's only like 3 meeting rooms. and entrance to pesu 52 is at the end, right next to entrance to cafteria." – "I meant 6 meeting rooms 2 on each side, whereas here there's 12 totally"
+"one entrance to pesu 52 is those meeting rooms, the opposite one goes right to the exam halls, with the exam hall map and all. stairs from right GJB side entrance also are near there, without many weird turns/corridors in betweens."
+| From | Go | To |
+|---|---|---|
+| PESU 52, east end | door at the end of the meeting rooms' aisle, beside the cafeteria's | six meeting rooms, lobby, cafeteria |
+| PESU 52, west end | door | straight into the exam centre's foyer with the plan board |
+| side entrance's right (west) stairs | at their head | the same foyer: one open room, no corridor between |
+
 ## Owner, 2027-01-01, BE block's 13th floor
 "13th floor actually doesn't have lift, it only goes upto 12th floor. so we need to walk up stairs from 12 to 13. 13 layout is pretty good but not fully
 accurate. the throne faces the entrance from stairs not to the right. and few other inaccuracies."

@@ -4,7 +4,7 @@ import { GJB_AC as A } from '../layout';
 import type { PutOpts } from './kit';
 import type { Stage } from './stage';
 
-const PI = Math.PI, H = PI / 2, Y = 0.05, TOP = A.dais[4] + 0.02;
+const PI = Math.PI, H = PI / 2, Y = 0.016, TOP = A.dais[4] + 0.02;
 /** the same in world heights, for what does not go through `put` */
 const WY = A.y + Y;
 
