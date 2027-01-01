@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { SurfaceKind } from '../../core/Events';
 import { col, type DetailKey, type WorldKit } from '../kit';
 import type { V2 } from '../layout';
-import { chairAt, itemAt, paperAt } from '../dressing/furniture';
+import { chairAt, itemAt, leafGear, paperAt, pieceAt } from '../dressing/furniture';
 import { GroupKit, rect, segPoly } from './util';
 
 /**
@@ -18,12 +18,7 @@ import { GroupKit, rect, segPoly } from './util';
  * door frames with parked-open leaves, rows of long oak bench-desks, green chalkboard + whiteboard, ceiling fans.
  */
 /** Oak chair with a dark cushion and a curved back rail (the red cafe, the 1st-floor hall); `yaw` = the sitter's view. */
-export function oakChair(g: GroupKit, x: number, y: number, z: number, yaw: number): void {
-  const s = Math.sin(yaw), c = Math.cos(yaw), OAK = col('#96633a'), at = (lx: number, lz: number): [number, number] => [x + lx * c + lz * s, z - lx * s + lz * c];
-  for (const [lx, lz, h] of [[-0.21, 0.2, 0.42], [0.21, 0.2, 0.42], [-0.21, -0.2, 0.8], [0.21, -0.2, 0.8]]) { const p = at(lx, lz); g.box('wood', p[0], y + h / 2, p[1], 0.045, h, 0.045, yaw, OAK, 0.5); }
-  const q = at(0, 0), b = at(0, -0.21); g.box('wood', q[0], y + 0.42, q[1], 0.46, 0.035, 0.45, yaw, OAK, 0.5); g.box('paint', q[0], y + 0.462, q[1], 0.42, 0.05, 0.4, yaw, col('#23262c'));
-  g.box('wood', b[0], y + 0.72, b[1], 0.47, 0.17, 0.03, yaw, OAK, 0.5);
-}
+export function oakChair(_g: GroupKit, x: number, y: number, z: number, yaw: number): void { pieceAt('chair_oak', x, y, z, yaw); }
 
 export const DOOR_H = 2.5;
 export const WALL_T = 0.2;
@@ -170,8 +165,8 @@ export function doorFrame(g: GroupKit, a: V2, b: V2, y0: number, h: number, t: n
   for (const [p, s] of [[a, -1], [b, 1]] as [V2, number][]) {
     const cx = p[0] + ux * s * (lw / 2 + 0.05) + nx * off, cz = p[1] + uz * s * (lw / 2 + 0.05) + nz * off;
     g.box('wood', cx, y0 + 1.05, cz, sx(lw, 0.045), 2.1, sz(lw, 0.045), 0, paint.leaf);
-    // narrow glass vision panel
-    g.box('glass', cx + nx * 0.012 * leafSide, y0 + 1.45, cz + nz * 0.012 * leafSide, sx(0.18, 0.05), 0.7, sz(0.18, 0.05), 0, col('#9fb3bd'));
+    // narrow glass vision panel, lever, hinges, kick plate on the face one sees
+    leafGear(p[0] + ux * s * 0.05 + nx * (off + 0.0228 * leafSide), y0 + 0.004, p[1] + uz * s * 0.05 + nz * (off + 0.0228 * leafSide), [nx * leafSide, nz * leafSide], [ux * s, uz * s], lw, 99, 2.08);
   }
 }
 
@@ -209,32 +204,12 @@ export function tubeGrid(g: GroupKit, x0: number, z0: number, x1: number, z1: nu
   }
 }
 
-/** Ceiling fan (rod, hub, three blades) hanging from a ceiling at y. */
-export function fan(g: GroupKit, x: number, y: number, z: number, seed = 0): void {
-  const m = g.b('metal');
-  m.box(x, y - 0.25, z, 0.03, 0.5, 0.03, 0, C.white);
-  m.cylinder(x, y - 0.62, z, 0.11, 0.12, 8, C.white);
-  for (let k = 0; k < 3; k++) {
-    const a = seed + (k / 3) * Math.PI * 2;
-    m.box(x + Math.cos(a) * 0.6, y - 0.56, z - Math.sin(a) * 0.6, 1.0, 0.012, 0.12, a, C.white);
-  }
-}
+/** Ceiling fan hanging from a ceiling at y. */
+export function fan(_g: GroupKit, x: number, y: number, z: number, seed = 0): void { pieceAt('fan_ceiling', x, y, z, seed, undefined, false); }
 
-/** Cork notice board with pinned sheets on a wall face; (nx, nz) = the direction the board faces. */
-export function noticeBoard(g: GroupKit, x: number, y: number, z: number, w: number, h: number, nx: number, nz: number, seed = 1): void {
-  const alongX = Math.abs(nz) > 0.5;
-  const sx = (a: number, b: number) => (alongX ? a : b), sz = (a: number, b: number) => (alongX ? b : a);
-  g.box('wood', x, y, z, sx(w + 0.08, 0.04), h + 0.08, sz(w + 0.08, 0.04), 0, C.oakDark);
-  g.box('paint', x + nx * 0.02, y, z + nz * 0.02, sx(w, 0.03), h, sz(w, 0.03), 0, C.cork);
-  const papers = [col('#f5f3ea'), col('#f2e27a'), col('#f4b8c8'), col('#a9cce8'), col('#f5f3ea'), col('#c9e6a6')];
-  let r = seed * 9301 + 49297;
-  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
-  const n = Math.max(3, Math.round(w * 2.2));
-  for (let k = 0; k < n; k++) {
-    const u = (rnd() - 0.5) * (w - 0.35), v = (rnd() - 0.5) * (h - 0.4);
-    const pw = 0.21 + rnd() * 0.1, ph = 0.28 + rnd() * 0.08;
-    g.box('white', x + (alongX ? u : 0) + nx * 0.04, y + v, z + (alongX ? 0 : u) + nz * 0.04, sx(pw, 0.01), ph, sz(pw, 0.01), 0, papers[k % papers.length]);
-  }
+/** Cork notice board with pinned sheets on a wall face, (x, z) 3 cm in front of it; (nx, nz) = the direction the board faces. */
+export function noticeBoard(_g: GroupKit, x: number, y: number, z: number, w: number, h: number, nx: number, nz: number, seed = 1): void {
+  pieceAt(`board_cork~${w}~${h}~${seed}`, x - nx * 0.028, y, z - nz * 0.028, Math.atan2(nx, nz), undefined, false);
 }
 
 // ------------------------------------------------------------------------------------------------ room layouts
@@ -265,22 +240,10 @@ export function frame(x0: number, z0: number, x1: number, z1: number, front: Sid
   return { W, D, P, box, rect: rectF, nx, nz };
 }
 
-/** Green chalkboard + whiteboard on an oak panel, centred on the front wall. */
-function boards(g: GroupKit, F: Frame, y0: number, v = 0.13): void {
-  const cu = F.W / 2;
-  F.box(g, 'wood', cu, y0 + 1.55, v, Math.min(F.W - 1, 7.4), 1.7, 0.04, C.oak);
-  F.box(g, 'paint', cu - 1.4, y0 + 1.55, v + 0.03, 3.6, 1.2, 0.03, C.chalk);
-  F.box(g, 'white', cu + 1.95, y0 + 1.55, v + 0.03, 2.2, 1.2, 0.03, C.white);
-  F.box(g, 'metal', cu, y0 + 0.9, v + 0.07, Math.min(F.W - 1.2, 6.2), 0.04, 0.1, C.steelLight);
-}
-
-/** One long bench-desk (desk top, modesty panel, steel side frames, attached bench) facing the front (−v). */
-function benchDesk(g: GroupKit, F: Frame, u: number, v: number, len: number, y0: number): void {
-  F.box(g, 'wood', u, y0 + 0.74, v, len, 0.04, 0.45, C.oak);
-  F.box(g, 'wood', u, y0 + 0.5, v - 0.2, len, 0.42, 0.02, C.oak);
-  F.box(g, 'wood', u, y0 + 0.44, v + 0.52, len, 0.04, 0.3, C.oak);
-  for (const du of [-len / 2 + 0.05, len / 2 - 0.05]) F.box(g, 'metal', u + du, y0 + 0.37, v + 0.15, 0.04, 0.74, 0.95, C.steel);
-}
+/** Floors are drawn this much over the height one walks at; furniture stands on what is drawn. */
+const UP = 0.03;
+/** A model of the furniture kit at (u, v) of the room, looking into the room (`dir` 1), to its front wall (−1) or along it (a turn in radians added). */
+function piece(name: string, F: Frame, u: number, y: number, v: number, dir: 1 | -1, turn = 0, color?: number, shadow = true): void { const p = F.P(u, v); pieceAt(name, p[0], y, p[1], Math.atan2(dir * F.nx, dir * F.nz) + turn, color, shadow); }
 
 function addSolid(kit: WorldKit, poly: V2[], h: number, y0: number, tag = 'prop', surface: SurfaceKind = 'wood'): void {
   kit.collision.addPolygon(poly, h, surface, tag, y0);
@@ -290,15 +253,14 @@ function addSolid(kit: WorldKit, poly: V2[], h: number, y0: number, tag = 'prop'
  * Classroom (GJB tour 11:10): boards on the front wall, teacher's table on a low dais, rows of long bench-desks in two
  * blocks with a centre aisle, tube lights and ceiling fans. `ceil` = false-ceiling height.
  */
-export function classroom(kit: WorldKit, g: GroupKit, r: [number, number, number, number], front: Side, y0: number, ceil: number, opts: { seats?: 'bench' | 'lab'; rowsMax?: number } = {}): void {
+export function classroom(kit: WorldKit, g: GroupKit, r: [number, number, number, number], front: Side, y0: number, ceil: number, opts: { rowsMax?: number } = {}): void {
   const F = frame(r[0], r[1], r[2], r[3], front);
-  boards(g, F, y0 + 0.2);
+  piece(`boards_class~${+Math.min(F.W - 1, 7.4).toFixed(2)}`, F, F.W / 2, y0 + 1.75, 0.031, 1, 0, undefined, false); // (on the timber dado)
   // dais 0.2 m (steppable) and the teacher's table + chair
   const dais = F.rect(0.8, 0.1, F.W - 0.8, 2.0);
   F.box(g, 'wood', F.W / 2, y0 + 0.1, 1.05, F.W - 1.6, 0.2, 1.9, C.oakDark); // closed box (it had no end faces)
   addSolid(kit, dais, 0.2, y0, 'dais', 'wood');
-  F.box(g, 'wood', F.W * 0.3, y0 + 0.95, 1.1, 1.5, 0.05, 0.7, C.oak);
-  F.box(g, 'wood', F.W * 0.3, y0 + 0.58, 1.1, 1.4, 0.7, 0.62, C.oakDark);
+  piece('desk_teacher~1.5~0.7', F, F.W * 0.3, y0 + 0.2, 1.1, 1); piece('chair_oak', F, F.W * 0.3 + 0.2, y0 + 0.2, 0.5, 1, 0.3);
   addSolid(kit, F.rect(F.W * 0.3 - 0.75, 0.75, F.W * 0.3 + 0.75, 1.45), 0.78, y0 + 0.2, 'desk');
   // desks: two blocks either side of a 1.5 m centre aisle, 1.6 m side aisles (1.1 m left no nav cells along the door
   // wall, so G-04's second door led nowhere for zombies and NPCs)
@@ -312,8 +274,8 @@ export function classroom(kit: WorldKit, g: GroupKit, r: [number, number, number
     for (const b0 of [side, side + block + aisle]) {
       for (let k = 0; k < n; k++) {
         const u = b0 + (block / n) * (k + 0.5);
-        benchDesk(g, F, u, v, len, y0);
-        for (const du of [-len / 3, 0, len / 3]) { const p = F.P(u + du, v), q = F.P(u + du, v - 1); paperAt(p[0], y0 + 0.76, p[1], Math.atan2(p[0] - q[0], p[1] - q[1]), 0.42); }
+        piece(`bench_oak~${+len.toFixed(2)}`, F, u, y0 + UP, v + 0.225, -1);
+        for (const du of [-len / 3, 0, len / 3]) { const p = F.P(u + du, v), q = F.P(u + du, v - 1); paperAt(p[0], y0 + UP + 0.772, p[1], Math.atan2(p[0] - q[0], p[1] - q[1]), 0.42); }
         addSolid(kit, F.rect(u - len / 2, v - 0.23, u + len / 2, v + 0.68), 0.76, y0);
       }
     }
@@ -322,55 +284,21 @@ export function classroom(kit: WorldKit, g: GroupKit, r: [number, number, number
   for (const v of [F.D * 0.33, F.D * 0.72]) for (const u of [F.W * 0.28, F.W * 0.72]) { const p = F.P(u, v); fan(g, p[0], ceil, p[1], u + v); }
 }
 
-/** Computer lab: benches with monitors along the side walls + two back-to-back islands, grey task chairs. */
-export function computerLab(kit: WorldKit, g: GroupKit, r: [number, number, number, number], front: Side, y0: number, ceil: number): void {
-  const F = frame(r[0], r[1], r[2], r[3], front);
-  F.box(g, 'white', F.W / 2, y0 + 1.7, 0.13, Math.min(F.W - 2, 3.2), 1.8, 0.03, C.white); // projector screen
-  const bench = (u0: number, u1: number, v0: number, v1: number, alongU: boolean, faceSign: number) => {
-    const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
-    F.box(g, 'wood', cu, y0 + 0.74, cv, u1 - u0, 0.04, v1 - v0, col('#d9d4c8'));
-    F.box(g, 'metal', cu, y0 + 0.36, cv, u1 - u0 - 0.1, 0.72, v1 - v0 - 0.1, C.steelLight);
-    addSolid(kit, F.rect(u0, v0, u1, v1), 0.76, y0, 'desk');
-    const L = alongU ? u1 - u0 : v1 - v0;
-    const nSeat = Math.floor(L / 1.1);
-    for (let k = 0; k < nSeat; k++) {
-      const t = (k + 0.5) / nSeat;
-      const u = alongU ? u0 + (u1 - u0) * t : cu + faceSign * ((u1 - u0) / 2 - 0.25);
-      const v = alongU ? cv + faceSign * ((v1 - v0) / 2 - 0.25) : v0 + (v1 - v0) * t;
-      const p = F.P(u, v), q = alongU ? F.P(u, v + faceSign) : F.P(u + faceSign, v), yaw = Math.atan2(q[0] - p[0], q[1] - p[1]);
-      itemAt(Math.abs(Math.sin(u * 7.3 + v * 3.1)) < 0.2 ? 'pc_on' : 'pc', p[0], y0 + 0.76, p[1], yaw + Math.PI, 0.2);
-      const s = alongU ? F.P(u, v - faceSign * 0.85) : F.P(u - faceSign * 0.85, v); // chair in front of the screen
-      chairAt('chair', s[0], y0, s[1], yaw, 0.8);
-    }
-  };
-  // side benches (0.7 deep) along both side walls, then two islands in the middle
-  bench(0.15, 0.85, 2.4, F.D - 0.6, false, -1);
-  bench(F.W - 0.85, F.W - 0.15, 2.4, F.D - 0.6, false, 1);
-  const midU = F.W / 2;
-  for (const [a, b] of [[3.4, F.D / 2 - 0.5], [F.D / 2 + 0.9, F.D - 1.8]] as V2[]) {
-    if (b - a < 1.5) continue;
-    bench(midU - 0.75, midU, a, b, false, 1);
-    bench(midU, midU + 0.75, a, b, false, -1);
-  }
-  tubeGrid(g, r[0] + 0.6, r[1] + 0.6, r[2] - 0.6, r[3] - 0.6, ceil, 2.6, front === 'w' || front === 'e');
-}
-
 /** Faculty room: cubicle desks with low partitions along both side walls, steel almirahs at the back, a meeting table. */
 export function facultyRoom(kit: WorldKit, g: GroupKit, r: [number, number, number, number], front: Side, y0: number, ceil: number, boardU?: number): void {
   const F = frame(r[0], r[1], r[2], r[3], front);
-  const cub = (u: number, v: number, face: number) => {
-    F.box(g, 'wood', u, y0 + 0.74, v, 1.3, 0.04, 0.7, col('#b99a74'));
-    F.box(g, 'metal', u - face * 0.3, y0 + 0.36, v, 0.5, 0.72, 0.62, C.steelLight);
-    F.box(g, 'paint', u + face * 0.66, y0 + 0.62, v, 0.04, 1.24, 0.72, col('#7d8a93'));
-    F.box(g, 'dark', u - face * 0.35, y0 + 0.91, v, 0.04, 0.3, 0.5, C.screen); // stands on the desk top (0.76)
-    { const p = F.P(u + face * 0.95, v), q = F.P(u, v); chairAt('chair', p[0], y0, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), 0.7); }
+  // one desk behind the other along both side walls, each with a partition before it; who works there looks to the front wall
+  const cub = (u: number, v: number, side: number) => {
+    piece(`desk_staff~1.15~0.7~${side}`, F, u, y0 + UP, v, -1); piece('partition~1.2~1.26~' + Math.round(v * 7 + u), F, u, y0 + UP, v - 0.375, -1);
+    const p = F.P(u, v - 0.16), yaw = Math.atan2(-F.nx, -F.nz); itemAt('pc', p[0], y0 + UP + 0.76, p[1], yaw + Math.PI, 0.25);
+    const q = F.P(u - side * 0.1, v + 0.62); chairAt('chair', q[0], y0 + UP, q[1], yaw, 0.7);
   };
   const nCub = Math.max(1, Math.floor((F.D - 1.2) / 1.4));
   for (let k = 0; k < nCub; k++) {
     const v = 0.9 + k * 1.4 + 0.35;
     if (v > F.D - 0.8) break;
-    cub(0.55, v, -1);
-    cub(F.W - 0.55, v, 1);
+    cub(0.69, v, 1);
+    cub(F.W - 0.69, v, -1);
     addSolid(kit, F.rect(0.1, v - 0.37, 1.25, v + 0.37), 0.76, y0, 'desk');
     addSolid(kit, F.rect(F.W - 1.25, v - 0.37, F.W - 0.1, v + 0.37), 0.76, y0, 'desk');
   }
@@ -378,66 +306,35 @@ export function facultyRoom(kit: WorldKit, g: GroupKit, r: [number, number, numb
   const wide = F.W > 8, a0 = wide ? F.W - 1.3 - 4 * 1.0 : 1.3, nA = wide ? 4 : Math.max(1, Math.floor((F.W - 2.6) / 1.05));
   for (let k = 0; k < nA; k++) {
     const u = a0 + (k + 0.5) * ((F.W - 1.3 - a0) / nA);
-    F.box(g, 'metal', u, y0 + 0.98, F.D - 0.3, 0.95, 1.96, 0.46, col('#9aa0a4'));
-    F.box(g, 'metal', u, y0 + 1.0, F.D - 0.535, 0.02, 1.8, 0.01, C.steel);
+    piece('cupboard~0.95~0.46~1.96', F, u, y0 + UP, F.D - 0.3, -1, 0, [0x9aa0a4, 0x8f9a9c, 0xa5a59c][k % 3]);
   }
   addSolid(kit, F.rect(a0, F.D - 0.56, F.W - 1.3, F.D - 0.05), 2.0, y0, 'wall', 'metal');
   if (wide) for (let u = 2.3, k = 0; u < a0 - 0.8; u += 1.75, k++) {
-    const v = F.D - 0.45, paper = [C.white, col('#efe3a9'), col('#cfdcea')][k % 3];
-    F.box(g, 'wood', u, y0 + 0.74, v, 1.45, 0.04, 0.72, col('#b99a74'));
-    F.box(g, 'metal', u + 0.5, y0 + 0.36, v + 0.02, 0.4, 0.72, 0.6, C.steelLight);
-    for (const e of [-0.86, ...(u + 1.75 >= a0 - 0.8 ? [0.86] : [])]) F.box(g, 'paint', u + e, y0 + 0.66, v, 0.04, 1.32, 0.8, col('#7d8a93'));
-    F.box(g, 'dark', u, y0 + 1.02, v + 0.16, 0.54, 0.32, 0.03, C.screen); F.box(g, 'dark', u, y0 + 0.81, v + 0.18, 0.05, 0.12, 0.04, C.screen); F.box(g, 'dark', u, y0 + 0.768, v + 0.16, 0.2, 0.015, 0.16, C.screen);
-    F.box(g, 'dark', u, y0 + 0.77, v - 0.14, 0.44, 0.02, 0.14, C.screen);
-    F.box(g, 'white', u - 0.5 + (k % 2) * 0.08, y0 + 0.76 + 0.03 * (1 + (k % 3)), v + 0.05, 0.22, 0.06 * (1 + (k % 3)), 0.3, paper);
-    if (k % 4 !== 2) { const p = F.P(u + ((k * 7) % 3) * 0.12 - 0.1, v - 0.78), q = F.P(u, v); chairAt('chair', p[0], y0, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]) + ((k * 5) % 4) * 0.2 - 0.3, 0.7); }
+    const v = F.D - 0.45, p = F.P(u, v + 0.14);
+    piece(`desk_staff~1.45~0.72~${k % 2 ? 1 : -1}`, F, u, y0 + UP, v, 1);
+    for (const e of [-0.86, ...(u + 1.75 >= a0 - 0.8 ? [0.86] : [])]) piece('partition~0.8~1.32~' + (k + 3), F, u + e, y0 + UP, v, 1, Math.PI / 2);
+    itemAt('pc', p[0], y0 + UP + 0.76, p[1], Math.atan2(-F.nx, -F.nz), 0.2);
+    if (k % 4 !== 2) { const p = F.P(u + ((k * 7) % 3) * 0.12 - 0.1, v - 0.78), q = F.P(u, v); chairAt('chair', p[0], y0 + UP, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]) + ((k * 5) % 4) * 0.2 - 0.3, 0.7); }
     addSolid(kit, F.rect(u - 0.73, v - 0.37, u + 0.73, v + 0.4), 0.76, y0, 'desk');
   }
   // meeting table in the middle
   if (F.W > 4.5) {
     const tw = Math.min(2.4, F.W - 4.2);
-    F.box(g, 'wood', F.W / 2, y0 + 0.74, F.D / 2, tw, 0.05, 1.1, col('#8a6242'));
-    F.box(g, 'wood', F.W / 2, y0 + 0.36, F.D / 2, tw - 0.3, 0.7, 0.7, col('#6e4d33'));
+    piece(`table_meet~${+tw.toFixed(2)}~1.1`, F, F.W / 2, y0 + UP, F.D / 2, 1);
+    for (const s of [-1, 1]) for (const d of [-0.52, 0.5]) { const p = F.P(F.W / 2 + d, F.D / 2 + s * 0.78), q = F.P(F.W / 2 + d, F.D / 2); chairAt('chair', p[0], y0 + UP, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), 0.5); }
     addSolid(kit, F.rect(F.W / 2 - tw / 2, F.D / 2 - 0.55, F.W / 2 + tw / 2, F.D / 2 + 0.55), 0.77, y0, 'desk');
   }
   const bu = boardU ?? F.W / 2;
-  noticeBoard(g, F.P(bu, 0.14)[0], y0 + 1.6, F.P(bu, 0.14)[1], Math.min(2.4, F.W - 1.5), 1.1, F.nx, F.nz, 7);
-  tubeGrid(g, r[0] + 0.6, r[1] + 0.6, r[2] - 0.6, r[3] - 0.6, ceil, 2.6, front === 'w' || front === 'e');
-}
-
-/** Electronics / project lab: high lab benches with instrument boxes and stools. */
-export function electronicsLab(kit: WorldKit, g: GroupKit, r: [number, number, number, number], front: Side, y0: number, ceil: number): void {
-  const F = frame(r[0], r[1], r[2], r[3], front);
-  boards(g, F, y0);
-  // rows 1.9 m apart with a 1.8 m centre aisle (1.4 / 1.2 m left no nav cells between the benches); a ≥ 2 m aisle along
-  // the back wall (the door side)
-  for (let v = 2.6; v <= F.D - 2.6; v += 2.8) {
-    for (const u0 of [1.0, F.W / 2 + 0.9]) {
-      const u1 = Math.min(F.W - 1.0, u0 + F.W / 2 - 1.9);
-      if (u1 - u0 < 1.5) continue;
-      const cu = (u0 + u1) / 2;
-      F.box(g, 'wood', cu, y0 + 0.88, v, u1 - u0, 0.05, 0.9, col('#3d3f42'));
-      F.box(g, 'wood', cu, y0 + 0.43, v, u1 - u0 - 0.1, 0.86, 0.8, col('#c9b89a'));
-      addSolid(kit, F.rect(u0, v - 0.45, u1, v + 0.45), 0.92, y0, 'desk');
-      for (let u = u0 + 0.5; u < u1 - 0.3; u += 0.9) {
-        const k = Math.floor(u * 3 + v);
-        const p = F.P(u, v - 0.1), q = F.P(u, v), s = F.P(u, v + 0.75), yaw = Math.atan2(q[0] - p[0], q[1] - p[1]);
-        itemAt((['pc', 'toolbox', 'microscope', 'laptop', 'glassware', 'cable', 'pc', 'clipboard'] as const)[Math.abs(k * 5 + Math.floor(v * 3)) % 8], p[0], y0 + 0.905, p[1], yaw, 0.4);
-        chairAt('stool', s[0], y0, s[1], yaw, 0.9);
-      }
-    }
-  }
+  noticeBoard(g, F.P(bu, 0.06)[0], y0 + 1.65, F.P(bu, 0.06)[1], Math.min(2.4, F.W - 1.5), 1.1, F.nx, F.nz, 7);
   tubeGrid(g, r[0] + 0.6, r[1] + 0.6, r[2] - 0.6, r[3] - 0.6, ceil, 2.6, front === 'w' || front === 'e');
 }
 
 /** Study lounge: square tables with four chairs, a water cooler. */
-export function lounge(kit: WorldKit, g: GroupKit, spots: V2[], y0: number): void {
+export function lounge(kit: WorldKit, spots: V2[], y0: number): void {
   for (const [x, z] of spots) {
-    g.box('wood', x, y0 + 0.74, z, 1.1, 0.04, 1.1, 0, C.oak);
-    g.box('metal', x, y0 + 0.37, z, 0.08, 0.72, 0.08, 0, C.steel);
-    g.box('metal', x, y0 + 0.02, z, 0.6, 0.04, 0.6, 0, C.steel);
+    pieceAt('table_square~1.1', x, y0 + UP, z, 0);
     for (const [dx, dz] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]] as V2[]) {
-      chairAt('chair', x + dx, y0, z + dz, Math.atan2(-dx, -dz), 0.12);
+      chairAt('chair', x + dx, y0 + UP, z + dz, Math.atan2(-dx, -dz), 0.12);
     }
     addSolid(kit, rect(x - 0.55, z - 0.55, x + 0.55, z + 0.55), 0.76, y0);
   }

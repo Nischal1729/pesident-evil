@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, SignAtlas, type WorldKit } from '../kit';
 import { GJB_G, GJB_GYM, type V2 } from '../layout';
+import { pieceAt } from '../dressing/furniture';
 import { mainsPowered, worldUniforms } from '../materials';
 import type { SignsGym } from '../signsGym';
 import { barbell, bench, benchPress, bumperRow, cableTower, crossTrainer, dumbbellRack, dumbbellTower, GRASS, GSIGN, gymMaterials, gymSigns, kettlebell, legPress, PERF, plateTree, powerRack, pressMachine, Q, Rig, rollerBench, rowBench, rower, RUB, sled, spinBike, stackMachine, treadmill, type P3 } from './gymkit';
@@ -264,7 +265,7 @@ function upper(p: WorldKit, g: GroupKit, kit: WorldKit, S: SignsGym): void {
   for (const [x, z, a, k] of [[50.6, -101.6, -0.12, '#6b2f36'], [52.3, -101.7, 0.04, '#3f5f4a']] as [number, number, number, string][]) { const R = new Rig(g, x, z, Y + TILE, a + NO); R.cut('paint', [[-0.9, 0], [-0.9, 0.012], [0.72, 0.012], [0.72, 0]], -0.3, 0.3, col(k), 0.003); R.turn('paint', [0.78, 0, 0.05], 's', [[0.02, -0.3], [0.05, -0.3], [0.05, 0.3], [0.02, 0.3]], col(k), 14); }
   // drinking water on a black mat by the white column, a low book case and the house rules on the landing, doors that stay shut
   { const R = new Rig(g, 34.84, -101.8, Y, W); R.cut('paint', [[-0.17, 0.02], [-0.17, 1.02], [-0.13, 1.06], [0.12, 1.06], [0.17, 1.0], [0.17, 0.02]], -0.16, 0.16, Q.BLACK, 0.02); R.box('metal', 0.172, 0, 0.72, 0.01, 0.2, 0.2, col('#6f757b')); for (const s of [-0.05, 0.05]) R.tube([[0.17, s, 0.8], [0.22, s, 0.79], [0.225, s, 0.75]], 0.01, Q.CHROME, 2); R.box('dark', 0.19, 0, 0.62, 0.05, 0.22, 0.02, Q.STEEL); R.solid(-0.18, 0.2, 0.36, 1.1); g.box('paint', 34.5, Y + TILE + 0.006, -101.8, 0.9, 0.012, 0.8, 0, col('#232225')); }
-  { const x = 21.3, z = LZ - 0.2; g.box('wood', x, Y + 0.45, z + 0.17, 1.3, 0.9, 0.03, 0, col('#3a2820')); for (const s of [-1, 1]) g.box('wood', x + s * 0.64, Y + 0.45, z, 0.03, 0.9, 0.36, 0, col('#3a2820')); for (const y of [0.03, 0.34, 0.64, 0.9]) g.box('wood', x, Y + y, z, 1.3, 0.03, 0.38, 0, col('#46312a')); for (let i = 0; i < 17; i++) { const h = 0.18 + ((i * 7) % 5) * 0.015; g.box('paint', x - 0.56 + ((i * 0.071) % 1.1), Y + (i % 2 ? 0.355 : 0.655) + h / 2, z + 0.03, 0.035, h, 0.2, i % 6 ? 0 : 0.1, [col('#8a2b22'), col('#31566b'), col('#c9a24a'), col('#d8d2c2')][i % 4]); } c.addPolygon(rect(x - 0.66, LZ - 0.4, x + 0.66, LZ), 0.92, 'wood', 'desk', Y); sign(g, S.rules, 23.2, Y + 1.55, LZ - 0.012, 0.62, 0.8, 0, -1); }
+  { const x = 21.3; pieceAt('bookcase_low~1.3~0.91~0.36~3', x, Y + TILE, LZ - 0.006, Math.PI); c.addPolygon(rect(x - 0.66, LZ - 0.4, x + 0.66, LZ), 0.92, 'wood', 'desk', Y); sign(g, S.rules, 23.2, Y + 1.55, LZ - 0.012, 0.62, 0.8, 0, -1); }
   shutDoor(g, [WX + 0.005, -95.4], [1, 0], Y, 1.0, col('#eceae4')); shutDoor(g, [X1 - 0.005, -97.3], [-1, 0], Y, 1.0, col('#eceae4')); shutDoor(g, [40.5, ZN + 0.005], [0, 1], Y, 1.9, col('#3d2f2b'));
   // fans and loudspeakers under the ceiling
   for (const [x, z] of [[22.62, -103.9], [10.5, -103.9], [51.7, -103.9]]) { const R = new Rig(g, x, z, CEIL - 0.5, 0); R.turn('paint', [0.12, 0, 0], 'f', [[0, -0.12], [0.1, -0.12], [0.125, -0.08], [0.13, 0.1], [0.115, 0.12], [0.02, 0.06]], Q.BLACK, 16); R.tube([[-0.18, 0, 0.02], [0, 0, 0.02]], 0.02, Q.BLACK, 0, 7); }

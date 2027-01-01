@@ -5,7 +5,7 @@ The working list of the sweep "no simple cuboids" (owner, 1 January 2027). Where
 counted: 5362 places in the code, 69222 plain shapes, each with its sizes and a point to go and look at. The placed items come
 from `PUTS` in `src/world/dressing/kit.ts`. Run it again after a part is done: what is still plain shows up by file and function.
 
-- **State**: `done` made anew · `todo` · `fine` looked at, or plain in reality too · `waits` another helper is in that room, swap
+- **State**: `done` made anew · `todo` · `after version 2.0` still plain, left for later · `fine` looked at, or plain in reality too · `waits` another helper is in that room, swap
   after their branch is merged · `edges` a part of the building that really is a box: it only needs edges that read right
 - **Number** is counted for placed items; for builders it is plain shapes (▫), not objects.
 - **Pr** (priority): 1 in the player's path and seen from an arm's length … 3 seldom or only from afar.
@@ -22,16 +22,16 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Screen, keyboard, mouse | BE, MRD | 227 | kit `computer` | 1 | done |
 | Screen with tower (`pc`, `pc_on`) | GJB exam halls | 117 | model | 2 | fine |
 | Ceiling fan | BE | 101 | kit `fan_ceiling` | 2 | done |
-| Ceiling fan, dark | `gjb/foodkit.ts` darkFan, `gjb/rooms.ts` | 30 ▫ + | food hall: kit `fan_ceiling` in dark grey | 2 | food hall done; `gjb/rooms.ts` todo |
+| Ceiling fans of GJB | `gjb/foodkit.ts` darkFan, `gjb/rooms.ts` fan, `gjb/examhalls.ts` | 40 ▫ | kit `fan_ceiling`, dark grey in the food hall, white elsewhere | 2 | done |
 | Flat ceiling light, LED line | every builder, `flight`, `light` | 700 ▫ | boxes | 3 | edges |
 | Split-AC outdoor unit | `facadeDetail.ts` condenser, `mrdShell.ts` ac, `oat.ts`, `gjb/eastupper.ts` | 150 ▫ | kit `ac_outdoor` on façades and MRD; towers in `oat.ts`, rows on `gjb/eastupper.ts` boxes | 2 | done; the last two edges |
-| Split-AC indoor unit | `gjb/examhalls.ts` hall (MRD and BE have none of boxes) | 16 ▫ + | boxes | 2 | todo |
+| Split-AC indoor unit | `gjb/examhalls.ts` hall (MRD and BE have none of boxes) | 16 ▫ | kit `ac_indoor` | 2 | done |
 | Meter boxes | `backGate.ts` road, `mrdShell.ts` northYard, `southBlocks.ts` | 10 ▫ | kit `box_meter` (road, MRD yard); southBlocks boxes | 2 | done; `southBlocks.ts` waits (second helper) |
 | Water tanks on roofs, solar heaters | `Campus.ts`, `city/nearHouses.ts` | instanced | cylinders | 3 | fine (only from afar) |
 | Street lamps | `Campus.ts` buildLamps | 502 ▫ | beams, boxes | 2 | waits (edges helper) |
 | Potted palm | `shapes.ts` pottedPlant; `hostel.ts` areca; `hostelGarden.ts` pot | 92 + 44 + 75 ▫ | kit `palm_pot`, `pot_clay` | 1 | done |
 | Cube planter with cycad | `landscape.ts` planterCube | 46 ▫ | kit `planter_cube`, plants as they were | 1 | done |
-| Doors, leaves, handles | BE, its 12th and 13th floor, MRD; GJB | ~900 ▫ | kit `leaf_gear` (hinges, beaded pane, pull, bolt, padlock, lever, kick plate) | 1 | BE, MRD done; GJB waits (GJB) |
+| Doors, leaves, handles | BE, its 12th and 13th floor, MRD; GJB | ~900 ▫ | kit `leaf_gear` (hinges, beaded pane, pull, bolt, padlock, lever, kick plate) | 1 | BE, MRD, GJB rooms, food hall and exam centre done; other GJB doors have handles of their own |
 | Window frames, mullions | `gjb/faceKit.ts`, `openings.ts`, `bayfacade.ts` | ~3300 ▫ | boxes | 2 | edges |
 | Railings, hand rails | every builder | ~2500 ▫ | beams | 1 | edges |
 | Stair nosings, skirtings, copings | every builder | ~1500 ▫ | boxes | 2 | edges |
@@ -87,7 +87,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Object | Where | Number | Made of | Pr | State |
 |---|---|---|---|---|---|
 | Quad wall lamps, columns' bases | `gjbc.ts` quad | 248 ▫ | boxes | 1 | edges |
-| Wall of the missing (pin board on legs) | `gjbc.ts` coveredPlaza | 9 ▫ | boxes | 1 | waits (GJB) |
+| Wall of the missing (pin board on legs) | `gjbc.ts` coveredPlaza | 9 ▫ | boxes | 1 | after version 2.0 |
 | Founders on their bench, sitting figure | `gjb/eastplaza.ts` | 27 ▫ | limbs | 2 | waits for a look |
 | Long black beds, soil pits, palm beds | `gjb/eastGarden.ts` | 393 ▫ | boxes | 2 | edges |
 | Theatre: globe lamps, kiosk with shutters, board, hose, pots, stone planters | `oat.ts` | 376 ▫ | kit `shutter`, `ac_tower`, `pot_bag`, `pot_clay`, `hose_garden`; lamps cylinders | 1 | done; lamps and board edges |
@@ -106,21 +106,21 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Opera House: control room (consoles, screens) | `gjb/opera.ts` controlRoom | 236 ▫ | kit: consoles, screens, racks, chairs, cupboards | 2 | done |
 | Coffee stall: machine, grinder, cakes, cups, bin, shelves, high tables | `gjb/coffee.ts` | 297 ▫ | kit | 1 | done |
 | PESU 52: tables, chairs, boards, shelves | `gjb/pesu52.ts` | 366 ▫ | kit: chairs, bean bags, lockers, printers, lamps, boards, loudspeakers, coolers | 1 | done; long desks edges |
-| Admission hall: counters, linked chairs, standees | `gjb/admission.ts` | 220 ▫ | boxes | 1 | waits (GJB) |
-| Admission hall: gold letter tree, elephant | `gjb/admission.ts` | 1498 ▫ | strokes, few boxes | 2 | waits (GJB) |
-| North-east lobby: reception, linked chairs, glass case, lounge | `gjb/nelobby.ts` | 1133 ▫ | boxes | 1 | waits (GJB) |
-| Entrance hall: oak chairs in rows, glass cases | `gjb/entrancehall.ts` | 150 ▫ | boxes | 1 | waits (GJB) |
-| Café: counter, bar, settees, oak tables and chairs | `gjb/eastblock.ts` | 393 ▫ | boxes | 1 | waits (GJB) |
+| Admission hall: counters, linked chairs, standees | `gjb/admission.ts` | 220 ▫ | boxes | 1 | after version 2.0 |
+| Admission hall: gold letter tree, elephant | `gjb/admission.ts` | 1498 ▫ | strokes, few boxes | 2 | after version 2.0 |
+| North-east lobby: reception, linked chairs, glass case, lounge | `gjb/nelobby.ts` | 1133 ▫ | boxes | 1 | after version 2.0 |
+| Entrance hall: oak chairs in rows, glass cases | `gjb/entrancehall.ts` | 150 ▫ | boxes | 1 | after version 2.0 |
+| Café: counter, bar, settees, oak tables and chairs | `gjb/eastblock.ts` | 393 ▫ | chairs kit `chair_oak`; counter, bar, settees, tables boxes with a bevel | 1 | chairs done; rest after version 2.0 |
 | Food hall: tables, benches, chairs, counters, buffet, cake cases, coolers, bins, screens, hoses, fountains, basins, posts, trolleys, steel doors | `gjb/foodhall.ts`, `gjb/foodkit.ts` | 700 placed | kit: `chair_net`, `table_loop`, `bench_slat`, `chafer`, `plates_pile`, `case_cakes`, `bin_sort`, `fountain_wall`, `tv_hung`, `easel_board`, `screen_stand`, `trolley_trays`, `switch_panel`, `basin_slab`, `post_belt`, `jug_steel`, `trays_pile` (`furniture/dining.ts`), `cab_hose`, `stove_gas`, `pot_cook`, `visicooler`, `fridge`, `leaf_gear` | 1 | done; ribbed counters, hoods, light rings, trellis rails: bars as in the film |
-| Exam centre: cubicles, oak doors, racks, task chairs, lift front | `gjb/examhalls.ts` | 1728 ▫ | boxes | 1 | waits (GJB) |
-| Class and lab rooms: bench desks, teacher's table, lab benches, cubicles, almirahs, oak chairs | `gjb/rooms.ts` | 1313 ▫ | boxes | 1 | waits (GJB) |
+| Exam centre: cubicles, oak doors, racks, task chairs, lift front | `gjb/examhalls.ts` | 1728 ▫ | kit `cubicle`, `chair_task`, `pc`, `rack_bags`, `boards_class`, `board_cork`, `lift_front`, `leaf_gear`, `ac_indoor`, `fan_ceiling` | 1 | done |
+| Class room, staff room, lounge | `gjb/rooms.ts` | 1313 ▫ | kit `bench_oak`, `boards_class`, `board_cork`, `desk_teacher`, `desk_staff`, `partition`, `table_meet`, `table_square`, `cupboard`, `chair_oak`, `leaf_gear` (`furniture/school.ts`); the lab builders that nobody called are gone | 1 | done |
 | Parking: labs (PIL, lobby, Robotics) | `gjb/labs.ts` | 251 placed | kit `desk_lab`, `chair_lab`, `counter_lab`, `pc_tower`, `screen`, `keyboard`, `drives`, `carton`, `printer`, `projector_mount`, `lamp_bay`, `cabinet_lab`, `curtain`, `board_black`, `panel_back`, `arm_robot`, `drone` (`furniture/labThings.ts`) | 1 | done |
 | Parking: storeys, lane, store | `gjb/parking.ts`, `gjb/labParts.ts` | ▫ | beams, fins, walls with real openings, round pipes, plates from one sheet | 1 | done; edges |
 | Cafeteria at the lawn: tables, chairs, ring lamps | `gjb/interiors.ts` | 155 ▫ | boxes | 1 | waits (second helper, rooms from footage) |
-| Gym G-1, sports hall: stands, hoops, mats | `gjb/sportshall.ts` | 1116 ▫ | machines of its own, curved (`gjb/gym.ts`, `gjb/gymkit.ts`); stands boxes | 2 | gym done; sports hall stands waits (GJB) |
-| Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | boxes | 2 | waits (GJB) |
-| Auditorium foyer, road deck, porches | `gjb/audi.ts`, `roaddeck.ts`, `eastface.ts` | 1163 ▫ | boxes | 2 | waits (GJB) |
-| Library's walk: hose, junction box | `gjb/library.ts` | 13 ▫ | boxes | 2 | waits (GJB) |
+| Gym G-1, sports hall: stands, hoops, mats | `gjb/gym.ts`, `gjb/sportshall.ts` | 1116 ▫ | gym: machines of its own, curved (`gjb/gymkit.ts`), kit `bookcase_low`; stands of the sports hall boxes | 2 | gym done; stands: granite steps, plain in reality too |
+| Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | boxes | 2 | after version 2.0 |
+| Auditorium foyer, road deck, porches | `gjb/audi.ts`, `roaddeck.ts`, `eastface.ts` | 1163 ▫ | boxes | 2 | after version 2.0 |
+| Library's walk: hose, junction box | `gjb/library.ts` | 13 ▫ | boxes | 2 | after version 2.0 |
 
 ## MRD
 
@@ -164,4 +164,4 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | π R cube, lattice ring, blocks | `pieRCube.ts` | 768 ▫ | boxes | 2 | edges |
 | F lobby: table, bins, name plates, cameras, notices, dish | `fblock.ts` | 420 ▫ | table, bins, handle, cameras from the kit; plates, notices, dish boxes | 1 | done; rest edges |
 | G lobby: class benches, partition, doors; workshop lean-to | `gblock.ts` | 528 ▫ | kit `bench_dark`, camera; partition and doors bars | 1 | done; rest edges |
-| Admission hall at the road: counters, monitors, gold tree, benches | `admissionHall.ts` | 134 ▫ | boxes | 1 | waits (GJB) |
+| Admission hall at the road: counters, monitors, gold tree, benches | `admissionHall.ts` | 134 ▫ | boxes | 1 | after version 2.0 |
