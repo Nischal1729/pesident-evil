@@ -158,7 +158,8 @@ function stairCore(m: Mrd, e: -1 | 1): void {
   }
   // ---- ground floor: a rail from the corner of the offices to the pillar, one round the hole beside the lift, a dark line in the floor
   railing(m, [[x(8.2), 11.05, F0], [x(ST.foot - 0.02), ST.t0 + 0.05, F0]]); railing(m, [[x(ST.foot), ST.b0 + 0.05, F0], [x(ST.foot), ST.b1 + 0.1, F0], [x(W - 0.15), ST.b1 + 0.1, F0]]);
-  C.addPolygon(rect(ST.foot, ST.b0, W, ST.b1), 1.0, 'concrete', 'mrd:rail', F0); k.fflat('plaster', [[x(ST.foot), ST.b0], [x(W), ST.b0], [x(W), ST.b1], [x(ST.foot), ST.b1]], F0 + 0.012, col('#33363a'));
+  // (nobody gets behind the rails: the dead could not follow. Who falls down between flight and wall lands on a step he can climb out from)
+  C.addPolygon(rect(ST.foot, ST.b0, W, ST.b1), 1.9, 'concrete', 'mrd:rail', F0); C.addPolygon(rect(ST.foot + 0.9, ST.t0 - 0.55, out, ST.a0), 1.1, 'concrete', 'landing', F0); k.fflat('plaster', [[x(ST.foot), ST.b0], [x(W), ST.b0], [x(W), ST.b1], [x(ST.foot), ST.b1]], F0 + 0.012, col('#33363a'));
   marble(m, [[x(4.4), 11], [x(out), 11], [x(out), ST.a0 + 0.1], [x(4.1), ST.a0 + 0.1]], F0 + 0.006); marble(m, [[x(4.55), ST.a0 + 0.1], [x(ST.foot + 0.1), ST.a0 + 0.1], [x(ST.foot + 0.1), ST.b1], [x(3.3), ST.b1]], F0 + 0.006); marble(m, [[x(ST.foot + 0.1), ST.a1], [x(ST.core), ST.a1], [x(ST.core), ST.b0], [x(ST.foot + 0.1), ST.b0]], F0 + 0.006);
   inlay(m, [x(ST.foot - 0.22), ST.a0 - 0.1], [x(ST.foot - 0.22), ST.b1 + 0.4], 0.14, F0 + 0.006); inlay(m, [x(ST.foot - 0.29), ST.b1 + 0.47], [x(W), ST.b1 + 0.47], 0.14, F0 + 0.006);
 }
