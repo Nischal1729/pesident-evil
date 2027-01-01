@@ -3,7 +3,7 @@ import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import { pointInPoly } from './geom';
 import { renderWallMaterial } from './surfaces/detail';
-import { EAST_PLAZA, FRONT_RAMP, loopKerbX, slopeY, TERRAIN, WALLS, type V2 } from './layout';
+import { EAST_PLAZA, FRONT_RAMP, loopKerbX, PARKING, PARKING_SITE, pkAt, slopeY, TERRAIN, WALLS, type V2 } from './layout';
 
 /**
  * The campus slope (layout.ts TERRAIN; the user, 2026-09-25): the ground falls from the main gate towards GJB, so the
@@ -68,9 +68,10 @@ const XM = 1300, ZM = -1200;
  */
 const EP = EAST_PLAZA, GTOP = (z: number) => loopKerbX(z) + EP.slope.high, GLOW = (z: number) => loopKerbX(z) + EP.slope.low;
 const ROAD_EDGE: [V2, V2] = [[FRONT_RAMP.xFoot, -131.7], [TERRAIN.slopeX1, -133.2]];
+/** Outer edge of the lane's wall: the ground of the neighbours begins here. `eastEdge(z)` = the point on it at z. */
+const LANE_OUT = PARKING.lane.u1 + 0.2, eastEdge = (z: number): V2 => pkAt(LANE_OUT, (z - PARKING.o[1] + Math.sin(PARKING.a) * LANE_OUT) / Math.cos(PARKING.a));
 const PLATEAU: V2[] = [
-  [TERRAIN.slopeX1, -110.2], [119.6, -110.2], [119.6, -111.35], [133.99, -111.35], [133.99, -111.0], [137.5, -111.0],
-  [137.5, -111.04], [137.95, -111.04], [137.95, -110.48], [156.15, -110.48], [156.15, -106.4], [XM, -106.4], [XM, ZM],
+  [TERRAIN.slopeX1, -110.2], [PARKING.o[0] - 0.3, -110.2], pkAt(-0.3, -0.3), pkAt(LANE_OUT, -0.3), eastEdge(-110.48), [156.15, -110.48], [156.15, -106.4], [XM, -106.4], [XM, ZM],
   [TERRAIN.orrX1, ZM], ...WALL_OUT, [TERRAIN.orrX0, EP.block.ne[1]], [97, EP.block.ne[1]], [97, EP.path.z0], [EP.steps.x1, EP.path.z0],
   [EP.steps.x1, EP.path.z1], [GTOP(EP.path.z1), EP.path.z1], [GTOP(EP.slope.zS), EP.slope.zS], [GTOP(EP.slope.zS), -136.4], [FRONT_RAMP.xFoot, -136.4], ...ROAD_EDGE,
 ];
@@ -98,11 +99,10 @@ const bayY = (x: number, z: number) => Math.max(0, BAY.sx * (x - BAY_A[0]) - BAY
 const ORR_SLOPE: V2[] = [...WALL_OUT, [TERRAIN.orrX0, ZM], [TERRAIN.orrX1, ZM]];
 const orrSlopeY = (x: number) => H * Math.min(1, Math.max(0, (x - TERRAIN.orrX0) / (TERRAIN.orrX1 - TERRAIN.orrX0)));
 /** East of the campus the streets fall from the Ring Road's level down to the lawn's, over the length of the parking. */
-const EAST: V2[] = [[138.2, -110.48], [156.15, -110.48], [156.15, -106.4], [XM, -106.4], [XM, -40], [138.2, -40]];
+const EAST: V2[] = [eastEdge(-110.48), [156.15, -110.48], [156.15, -106.4], [XM, -106.4], [XM, -40], eastEdge(-40)];
 const eastY = (z: number) => H * Math.min(1, Math.max(0, (-40 - z) / 66.4));
-/** Built at their raised heights already: never lifted. [x0, z0, x1, z1] */
+/** Built at their raised heights already: never lifted. The parking (its own frame: PARKING_SITE) and [x0, z0, x1, z1] */
 const EXCLUDE: [number, number, number, number][] = [
-  [119.5, -111.36, 137.6, -29.5], // 2-wheeler parking (yard at road level, -1 floor at lawn level)
   [FRONT_RAMP.xTop - 0.4, -136.8, FRONT_RAMP.xFoot + 0.05, -131.55], // front ramp
   [FRONT_RAMP.landing.x0 - 3, -137.19, FRONT_RAMP.xTop + 0.2, -124], // the L1 landing at its top
   [EP.steps.x0 - 0.1, EP.path.z0 - 0.05, EP.steps.x1 + 0.02, EP.path.z1 + 0.45], // garden steps
@@ -111,7 +111,8 @@ const EXCLUDE: [number, number, number, number][] = [
   [EP.stair.x0 - 0.7, EP.stair.zEnd - 0.4, EP.stair.x1 + 0.7, EP.stair.zFoot + 0.02], // the granite stair and its portal
 ];
 const REGION_X0 = Math.min(TERRAIN.slopeX0, TERRAIN.orrX0, GLOW(EP.slope.zS)) - 0.1, REGION_Z1 = -100;
-const outside = (x: number, z: number, m = 0) => (x < REGION_X0 - m || z > REGION_Z1 + m) && (x < 138.2 - m || z > -40 + m);
+const EAST_X0 = eastEdge(-110.48)[0];
+const outside = (x: number, z: number, m = 0) => (x < REGION_X0 - m || z > REGION_Z1 + m) && (x < EAST_X0 - m || z > -40 + m);
 
 /** Ground height of the campus at (x, z): 0 at GJB level, H on the raised ground, in between on the slopes. */
 export function terrainY(x: number, z: number): number {
@@ -125,6 +126,7 @@ export function terrainY(x: number, z: number): number {
   return 0;
 }
 function excluded(x: number, z: number): boolean {
+  if (x > 118 && z > -113 && pointInPoly(x, z, PARKING_SITE)) return true;
   for (const [x0, z0, x1, z1] of EXCLUDE) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return true;
   return false;
 }

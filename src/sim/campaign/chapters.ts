@@ -13,6 +13,7 @@ import type { Chapter, Ctx, Gen } from './run';
 import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
 import { CARS } from '../../world/hot';
+import { thirteenth } from './thirteenth';
 import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
@@ -20,8 +21,8 @@ export const AREAS: Area[] = [
   { id: 'plaza', x0: 84, z0: -152, x1: 118, z1: -128, y0: -0.5, y1: 4, n: 7 },
   { id: 'forecourt', x0: 86, z0: -118, x1: 118, z1: -76, y0: -0.5, y1: 4, n: 8 },
   { id: 'lawn', x0: 92, z0: -76, x1: 119, z1: -8, y0: -0.5, y1: 1, n: 9 },
-  { id: 'park_low', x0: 121, z0: -108, x1: 134, z1: -34, y0: -0.5, y1: 0.8, n: 8 },
-  { id: 'park_up', x0: 121, z0: -108, x1: 134, z1: -34, y0: 2.8, y1: 3.8, n: 6 },
+  { id: 'park_low', x0: 122, z0: -108, x1: 138, z1: 0, y0: -0.5, y1: 0.8, n: 8 },
+  { id: 'park_up', x0: 122, z0: -108, x1: 138, z1: 0, y0: 2.8, y1: 3.8, n: 6 },
   { id: 'gjb_g', x0: 29, z0: -112, x1: 58, z1: -71, y0: -0.3, y1: 0.6, n: 10 },
   { id: 'quad_n', x0: 18, z0: -110, x1: 58, z1: -62, y0: 5.6, y1: 6.6, n: 9 },
   { id: 'quad_s', x0: 18, z0: -62, x1: 58, z1: -17, y0: 5.6, y1: 6.6, n: 8 },
@@ -34,7 +35,7 @@ export const AREAS: Area[] = [
   { id: 'be_1', x0: -44, z0: -180, x1: -11, z1: -139, y0: 3.6, y1: 4.4, n: 7 },
   { id: 'be_2', x0: -44, z0: -180, x1: -11, z1: -139, y0: 7.1, y1: 7.9, n: 7 },
   { id: 'west_rd', x0: -62, z0: -118, x1: 18, z1: -100, y0: -0.5, y1: 1, n: 9 },
-  { id: 'south_e', x0: 98, z0: -4, x1: 140, z1: 30, y0: -0.5, y1: 1, n: 7 },
+  { id: 'south_e', x0: 98, z0: -4, x1: 136, z1: 54, y0: -0.5, y1: 1, n: 7 },
   { id: 'south_m', x0: 20, z0: 40, x1: 100, z1: 62, y0: -0.5, y1: 1, n: 8 },
   { id: 'south_w', x0: -40, z0: 20, x1: 20, z1: 70, y0: -0.5, y1: 1, n: 10 },
   { id: 'hostel', x0: -30, z0: 72, x1: 78, z1: 138, y0: -0.5, y1: 1, n: 8 },
@@ -252,7 +253,7 @@ function* stragglers(c: Ctx): Gen {
     yield* c.speak('dv_alone', 'dv_card');
   }
   for (const p of w.players) w.shared.cards[p.id] = (w.shared.cards[p.id] ?? 0) + 1;
-  c.tip('You got an ID card. Somebody on this campus will want to see it.');
+  c.tip('You got an ID card. When the Proctor walks up to you, stand still and hold E to show it.');
   w.touch();
   w.walkCivil(d, [P3(30, 5), P3(60, 12)], 2.6);
   c.spawn((function* (): Gen { yield () => !d.route.length || !c.near([d.pos.x, d.pos.y, d.pos.z], 32, 9); gone(c, d); })());
@@ -360,7 +361,7 @@ function* loadShedding(c: Ctx): Gen {
   c.say('c2_torch');
   for (const s of w.survivors) if (s.kind === 'npc' && !s.civil) s.flashlight = true;
   c.tip('F: torch. Infected standing about in the dark have not noticed you: walk, or put one down with a clean headshot.');
-  const o = c.objective({ id: 'fuel', title: 'Find two cans of diesel', detail: 'The drivers hide them near the buses, the lawn wall, the parking and the food point', count: [0, 2] });
+  const o = c.objective({ id: 'fuel', title: 'Find two cans of diesel', detail: 'The drivers hide them near the buses, the lawn wall, the parking and behind F-Block', count: [0, 2] });
   w.director.running = true;
   w.director.relax(25);
   c.mood('explore');
@@ -392,7 +393,7 @@ function* loadShedding(c: Ctx): Gen {
   c.update(o2, { title: 'Keep the generator running up', detail: undefined, markers: [S.generator.pos] });
   w.director.running = false;
   yield 3;
-  const put = fireTrap(c, 'trap_gen', { pos: [124.4, 0, -55.6], yaw: 0.6 }, 'Light the spilled diesel at the way in', 400, [[122.4, 0, -61.4, 2.4], [125.2, 0, -61.2, 2.4]]);
+  const put = fireTrap(c, 'trap_gen', S.genTrap.at, 'Light the spilled diesel at the way in', 400, S.genTrap.fire);
   c.tip('There is diesel on the floor where they come in. The spare can lights it: points well spent.');
   yield* c.hold(o2, S.generator.pos, 70, { r: 17, perWave: 11, gap: 11, types: { walker: 8, runner: 4, bloater: 0.8, crawler: 0.6 }, beat: (f) => c.setState('generator', 'busy', f), last: ['brute'], faults: [
     { at: 0.3, id: 'generator', title: 'It has stalled: pull the cord', label: 'Pull the cord', hold: 1.4, say: 'c2_stall' },
@@ -614,7 +615,7 @@ function* busPass(c: Ctx): Gen {
   const d = w.addCivil('Basavaraj', 'male', { body: 'male', skin: '#6b3f28', hair: '#4a4a4a', shirt: '#a48f5f', pants: '#8a764c', shoes: '#3a2a1c', seed: 61 }, S.store.pos, S.store.yaw);
   c.say('bus_free', 'bus_gas', 'bus_batt');
   const spots = c.shuffle(S.battery);
-  c.update(o, { title: 'Bus Pass: find the bus battery', detail: 'Behind F-Block, or by the computing lab', markers: S.battery.map((b) => b.pos) });
+  c.update(o, { title: 'Bus Pass: find the bus battery', detail: 'In the yard behind F-Block: by the burnt car, the sheds or the wall', markers: S.battery.map((b) => b.pos) });
   c.spawn((function* (): Gen { yield () => !c.near(S.store.pos, 26, 30); w.removeSurvivor(d.id); w.events.emit('civil', { id: d.id, gone: true, name: d.name, look: d.look, voice: d.voice }); })());
   let got = false;
   w.addThing({ id: 'battery', prop: 'battery', ...spots[0], label: 'Take the battery', hold: 1, glow: true }, () => { got = true; w.removeThing('battery'); return true; });
@@ -681,6 +682,7 @@ function* electives(c: Ctx): Gen {
     if (done === 2) { lounge(c, 8); c.say('c3_one'); if (squad(c)) c.say('sq_you'); }
     supplyDrop(c);
   };
+  c.spawn(thirteenth(c, () => done > 0));
   const open = ([['lab', bioLab], ['air', onAir], ['bus', busPass]] as const).filter(([k]) => !c.marked(k));
   if (open.length) yield c.all(...open.map(([k, f]) => after(k, f(c))));
   const o = c.objective({ id: 'regroup', title: 'Regroup in the lounge', detail: 'Stock up. There is no coming back after this.', markers: [P.lounge] });
@@ -817,7 +819,7 @@ function* finalBell(c: Ctx): Gen {
 // ------------------------------------------------------------------------------------------------ 5
 /** The register: whoever was saved answers. */
 export function* register(c: Ctx): Gen {
-  const w = c.w, have = (id: string) => w.shared.rescued.includes(id), names = ['leela', 'shanthamma', 'zoya', 'kiran', 'divya'];
+  const w = c.w, have = (id: string) => w.shared.rescued.includes(id), names = ['leela', 'shanthamma', 'zoya', 'kiran', 'irfan', 'divya'];
   const all = 2 + names.length + 6 + 1, here = 2 + names.filter(have).length + (have('six') ? 6 : 0) + (have('meera') ? 1 : 0);
   w.shared.attendance = [here, all]; // before the first word: whoever skips the scene still gets the count
   w.touch();

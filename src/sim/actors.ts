@@ -32,6 +32,7 @@ export interface AnimHints {
   throwP: number; // grenade throw progress 0..1, -1 none
   weapon: WeaponId | null;
   wave: boolean; // friendly wave gesture
+  show: boolean; // holding out an ID card
   act: ZombieAct;
   actP: number; // progress of `act` 0..1, -1 when it has none
   gib: number; // 0 intact, 1 the head is gone
@@ -45,7 +46,7 @@ export interface AnimHints {
 export function newAnim(): AnimHints {
   return {
     speed: 0, localX: 0, localZ: 0, aiming: false, aimPitch: 0, fireT: 99, reloading: false, reloadP: 0, meleeP: -1, switchP: -1,
-    airborne: false, hitT: 99, hitDirX: 0, hitDirZ: 0, dead: false, deadT: 0, deathVariant: 0, downed: false, reviving: false,
+    airborne: false, hitT: 99, hitDirX: 0, hitDirZ: 0, dead: false, deadT: 0, deathVariant: 0, downed: false, reviving: false, show: false,
     attackP: -1, throwP: -1, weapon: null, wave: false,
     act: 'none', actP: -1, gib: 0, armor: 0, dodgeP: -1, dodgeX: 0, dodgeZ: 0, healP: -1,
   };

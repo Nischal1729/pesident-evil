@@ -12,8 +12,9 @@ import { INF } from './flowfield';
 import { LayeredNav } from './LayeredNav';
 import { NavGrid, type Nav } from './NavGrid';
 import { GRENADE, newSlot, WEAPONS, type WeaponDef, type WeaponId } from './weapons';
-import { Boss } from './boss';
+import { Boss, SHOW } from './boss';
 import { DOORS } from './doors';
+import { Lift } from './lift';
 import { Director } from './director';
 import { ENEMIES, HELMET_HP, isSpecial, modifyDamage, onSpecialDeath, startScream, updateDormant, updateSpecial, wake } from './enemies';
 import { Assignments } from './assignments';
@@ -190,6 +191,7 @@ export class World {
   boss = new Boss(this);
   director = new Director(this);
   bus = new Bus(this);
+  lift = new Lift(this);
   /** the running campaign or endless extras (set by Game): ticked by the host */
   /** the college bell, once the campaign has started it */
   timetable: Timetable | null = null;
@@ -243,6 +245,7 @@ export class World {
     this.doorPrisms = doorPrisms;
     if (this.role !== 'client') this.nav.build(this.collision, GATES, DOORS);
     for (const d of DOORS) this.setDoor(d.id, false, true);
+    if (this.role !== 'client') this.lift.reset();
     GATES.forEach((g, i) => {
       this.gates.push({ id: g.id, index: i, a: g.a, b: g.b, hp: g.hp, maxHp: g.hp, broken: false, prismIds: gatePrisms.get(g.id) ?? [], activeFromWave: g.activeFromWave, lastHitT: -99, inward: gateInward(g.a, g.b) });
     });
@@ -456,6 +459,7 @@ export class World {
     this.director.update(dt);
     this.boss.update(dt);
     this.bus.update(dt);
+    this.lift.update(dt);
     this.updateFields(dt);
     this.rebuildSpatial();
     // survivors act one after another; the starting one rotates every tick, so when two players' shots would both
@@ -1602,7 +1606,7 @@ export class World {
     else if (r < 0.16 && this.mode === 'campaign' && z.type === 'walker' && by?.kind === 'player' && (this.shared.cards[by.id] ?? 0) < 3) {
       this.shared.cards[by.id] = (this.shared.cards[by.id] ?? 0) + 1;
       this.touch();
-      this.events.emit('message', { text: 'An ID card. Not yours, but he only looks at the lanyard', kind: 'good', to: by.id });
+      this.events.emit('message', { text: 'An ID card. Hold E near the Proctor to show it: he only looks at the lanyard', kind: 'good', to: by.id });
     }
   }
 
@@ -1716,13 +1720,17 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   // Interactions: revive, stations, gate repair
   // ---------------------------------------------------------------------------------------------
-  getInteract(p: Survivor): { kind: 'revive' | 'thing' | 'station' | 'repair' | null; target?: Survivor; thing?: Thing; station?: StationDef; gate?: GateState; prompt: InteractPrompt | null } {
+  getInteract(p: Survivor): { kind: 'revive' | 'card' | 'thing' | 'station' | 'repair' | null; target?: Survivor; thing?: Thing; station?: StationDef; gate?: GateState; prompt: InteractPrompt | null } {
     if (!p.active) return { kind: null, prompt: null };
     for (const o of this.survivors) {
       if (o === p || !o.alive || !o.downed) continue;
       if (Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < 2.0 && Math.abs(o.pos.y - p.pos.y) < 1.5) {
         return { kind: 'revive', target: o, prompt: { text: `Hold E to revive ${o.name}`, progress: o.reviveProgress, cost: 0, canAfford: true } };
       }
+    }
+    if (this.boss.asks(p)) {
+      if (this.shared.cards[p.id]) return { kind: 'card', prompt: { text: 'Hold E to show your ID card', progress: p.useId === 'card' ? p.useP : 0, cost: 0, canAfford: true } };
+      return { kind: null, prompt: { text: 'No ID card to show him. Walk away, do not run', progress: 0, cost: 0, canAfford: false } };
     }
     const pts = this.points.get(p.id) ?? 0;
     // the nearest usable thing, the one being used first
@@ -1773,7 +1781,15 @@ export class World {
   private handleInteract(p: Survivor, input: PlayerInput, dt: number): void {
     const it = this.getInteract(p);
     p.anim.reviving = false;
-    if (it.kind !== 'thing' || it.thing!.id !== p.useId || !input.interact) { p.useId = ''; p.useP = 0; }
+    p.anim.show = false;
+    if ((it.kind === 'thing' ? it.thing!.id : it.kind) !== p.useId || !input.interact) { p.useId = ''; p.useP = 0; }
+    if (it.kind === 'card' && input.interact) {
+      p.useId = 'card';
+      p.useP = Math.min(1, p.useP + dt / SHOW.time);
+      p.anim.show = true;
+      p.vel.multiplyScalar(0.2);
+      this.boss.show(p);
+    }
     if (it.kind === 'revive' && input.interact && it.target) {
       it.target.reviveProgress += dt / (p.perks.includes('noodles') ? 1.5 : 3.0);
       p.anim.reviving = true;
@@ -2504,7 +2520,7 @@ export class World {
       const distP = cost === INF ? Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : cost / 10;
       if (!b.trailing && distP > TRAIL_REPATH) b.trailing = true;
       // wedged somewhere far behind: they turn up again behind the player's back
-      if (distP < 24 || target || Math.hypot(n.pos.x - b.lostX, n.pos.z - b.lostZ) > 2) { b.lost = 0; b.lostX = n.pos.x; b.lostZ = n.pos.z; } else if ((b.lost += dt) > 9 && this.catchUp(n, p)) b.lost = 0;
+      if (this.lift.nextTrip(n, p)) { if (this.catchUp(n, p)) b.lost = 0; } else if (distP < 24 || target || Math.hypot(n.pos.x - b.lostX, n.pos.z - b.lostZ) > 2) { b.lost = 0; b.lostX = n.pos.x; b.lostZ = n.pos.z; } else if ((b.lost += dt) > 9 && this.catchUp(n, p)) b.lost = 0;
       if (b.trailing) {
         const c = Math.cos(p.aimYaw), s = Math.sin(p.aimYaw);
         // formation offset rotated by camera yaw (x right, y back), so "behind" means behind the view
@@ -2520,8 +2536,10 @@ export class World {
     } else {
       goal.copy(b.holdPos);
     }
+    const seat = !urgent && b.mode === 'follow' && p && p.alive ? this.lift.seat(n, p) : null;
+    if (seat) goal.copy(seat);
     // push forward into weapon range of a visible target (leashed to the player / hold spot)
-    if (!urgent && target && n.def.kind === 'gun') {
+    if (!urgent && !seat && target && n.def.kind === 'gun') {
       const eff = effectiveRange(n.def);
       const tdx = target.pos.x - n.pos.x, tdz = target.pos.z - n.pos.z;
       const td = Math.hypot(tdx, tdz);
@@ -2540,7 +2558,7 @@ export class World {
     // would push it back every tick. Hold mode measures from its post, so it steps aside and returns once the aim
     // moves on instead of being herded along by a sweeping aim.
     let aimClear = false;
-    if (!urgent && !closing && p && p.alive) {
+    if (!urgent && !closing && !seat && p && p.alive) {
       const side = this.aimSidestep(p, b.mode === 'hold' ? b.holdPos : n.pos, n, _v3);
       if (side) { goal.copy(side); aimClear = true; }
     }
@@ -2548,7 +2566,7 @@ export class World {
     const gdx = goal.x - n.pos.x, gdz = goal.z - n.pos.z;
     const gdist = Math.hypot(gdx, gdz);
     const followingPlayer = !urgent && b.mode === 'follow' && p && p.alive;
-    const stopDist = urgent ? 1.1 : followingPlayer ? 1.4 : 0.8;
+    const stopDist = seat ? 0.25 : urgent ? 1.1 : followingPlayer ? 1.4 : 0.8;
     if (gdist > stopDist || (aimClear && gdist > 0.2)) {
       speed = gdist > 9 || urgent ? 4.6 : gdist > 4 ? 3.4 : 2.2;
       _dir2.y = -Infinity;

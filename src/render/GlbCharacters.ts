@@ -24,7 +24,7 @@ const CROWD = ['z_polo', 'z_tee', 'z_track', 'z_shirt', 'z_denim', 'z_staff', 'z
 const SPECIAL = { spitter: 'z_spitter', screamer: 'z_screamer', bloater: 'z_bloater', riot: 'z_riot', brute: 'z_brute', crawler: 'z_crawler', proctor: 'z_proctor' } as const;
 const GUARD = 's_guard', ROLES = ['s_driver', 's_nurse', 's_aunty'];
 /** first names of the cast -> bodies in order of preference */
-const CAST: Record<string, string[]> = { Manjunath: [GUARD], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'], Meera: ['s_f4'], Sister: ['s_nurse'], Leela: ['s_nurse'], Shanthamma: ['s_aunty'], Zoya: ['s_f3'], Kiran: ['s_m2'], Divya: ['s_f1'], Basavaraj: ['s_driver'] };
+const CAST: Record<string, string[]> = { Manjunath: [GUARD], Irfan: ['s_m3', 's_m1'], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'], Meera: ['s_f4'], Sister: ['s_nurse'], Leela: ['s_nurse'], Shanthamma: ['s_aunty'], Zoya: ['s_f3'], Kiran: ['s_m2'], Divya: ['s_f1'], Basavaraj: ['s_driver'] };
 
 export function lookColors(look: Look, _zombie: boolean): LookColors {
   const c = (h: string): THREE.Color => new THREE.Color(h);

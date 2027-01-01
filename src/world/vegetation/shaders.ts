@@ -20,9 +20,14 @@ export interface VegPatch {
   barkAtlas?: boolean;
   /** Leaf translucency strength (0..1). */
   trans?: number;
+  /** Shadow pass: plain cut-out, no screen noise. */
+  depth?: boolean;
   /** Atlas size for the mip alpha fix. */
   mapSize?: number;
 }
+
+/** Frame counter for the cut-out noise of leaves (0 = no temporal anti-aliasing); set once a frame by the tree system. */
+export const vegTaa = { value: 0 };
 
 export const WIND_DIR = new THREE.Vector2(0.8, 0.6).normalize();
 
@@ -67,6 +72,7 @@ export function patchVegetation(mat: THREE.MeshStandardMaterial | THREE.MeshDept
     shader.uniforms.uWindDir = { value: WIND_DIR };
     shader.uniforms.uMapSize = { value: mapSize };
     shader.uniforms.uLeafTrans = { value: trans };
+    shader.uniforms.uVegTaa = vegTaa;
     let vs = shader.vertexShader;
     let fs = shader.fragmentShader;
     const fadeVarying = o.fade ? 'varying float vFade;\n' : '';
@@ -85,13 +91,17 @@ export function patchVegetation(mat: THREE.MeshStandardMaterial | THREE.MeshDept
       else fs = fs.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${fadeCode}`);
     }
     if (o.leaf) {
-      fs = fs.replace('#include <common>', `#include <common>\nuniform float uMapSize; uniform float uLeafTrans;`);
+      fs = fs.replace('#include <common>', `#include <common>\nuniform float uMapSize; uniform float uLeafTrans; uniform float uVegTaa;`);
       fs = fs.replace('#include <map_fragment>', /* glsl */ `
 #ifdef USE_MAP
-  vec4 sampledDiffuseColor = texture2D( map, vMapUv );
-  { vec2 dx = dFdx( vMapUv * uMapSize ), dy = dFdy( vMapUv * uMapSize );
-    float lod = 0.5 * log2( max( dot( dx, dx ), dot( dy, dy ) ) );
-    sampledDiffuseColor.a *= 1.0 + max( lod, 0.0 ) * 0.3; }
+  vec2 leafDx = dFdx( vMapUv * uMapSize ), leafDy = dFdy( vMapUv * uMapSize );
+  float leafLod = max( 0.5 * log2( max( dot( leafDx, leafDx ), dot( leafDy, leafDy ) ) ), 0.0 );
+${o.depth ? `  vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+  sampledDiffuseColor.a *= 1.0 + leafLod * 0.2;` : `  // leaflets finer than a pixel: noise keeps the right share of the pixels (temporal anti-aliasing turns it into a soft
+  // feather), a fixed threshold would close every frond to a solid blade
+  vec4 sampledDiffuseColor = texture2D( map, vMapUv, uVegTaa > 0.5 ? -1.0 : -0.6 );
+  sampledDiffuseColor.a *= 1.0 + leafLod * 0.12;
+  sampledDiffuseColor.a += ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy + 5.588238 * uVegTaa, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) * smoothstep( 0.3, 2.0, leafLod ) * ( uVegTaa > 0.5 ? 0.85 : 0.35 );`}
   diffuseColor *= sampledDiffuseColor;
 #endif`);
       if (fs.includes('#include <normal_fragment_begin>')) {
@@ -153,7 +163,7 @@ vec2 barkAuv = vec2( 0.0 ); vec2 barkGx = vec2( 0.0 ); vec2 barkGy = vec2( 0.0 )
     shader.vertexShader = vs;
     shader.fragmentShader = fs;
   };
-  const key = `veg_${o.wind ? 1 : 0}${o.fade ? 1 : 0}${o.leaf ? 1 : 0}${o.barkAtlas ? 1 : 0}_${trans}`;
+  const key = `veg_${o.wind ? 1 : 0}${o.fade ? 1 : 0}${o.leaf ? 1 : 0}${o.barkAtlas ? 1 : 0}${o.depth ? 1 : 0}_${trans}`;
   const prevKey = mat.customProgramCacheKey.bind(mat);
   mat.customProgramCacheKey = () => `${prevKey()}|${key}`;
 }

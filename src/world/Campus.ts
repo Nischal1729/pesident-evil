@@ -9,7 +9,7 @@ import { buildLandscape } from './landscape';
 import {
   AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
-  BE_WING, bePt,
+  BE_WING, bePt, EAST_YARD, PARKING, pkAt,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
 import { buildFacadeDetail } from './facadeDetail';
@@ -46,8 +46,8 @@ const GX = MAIN_GATE_X;
 /** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−145.7). */
 export const CAMPUS_GROUND: V2[] = [
   [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -121.5], [-75.8, -121.5], [-75.8, -118.6], [-84.6, -118.6], [-84.6, -110.2], [-88.5, -110.2], ...BACK_WALL_N, [-183, -112.6], [-183, -101.4], [-172, -101.4], [-150, -101.2], [-135, -100.6], [-120, -99.8], [-100, -98.6], ...WEST_SHEETS, ...DRAIN_RAIL.slice(1), ...SOUTH_WALL.slice(1),
-  // east side: around the HPC lab / food point, then along the 2-wheeler parking's back wall (layout.ts PARKING.backX) to the gate building
-  [127.8, 62], [154, 12], [154, -30.3], [137.72, -30.3], [137.72, -110.8], [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
+  // east side: F-Block's yard, round the sheds and the 2-wheeler parking, along its lane to the gate building
+  [127.8, 62], ...EAST_YARD.wall.slice(1), pkAt(PARKING.w2, PARKING.v2), pkAt(PARKING.lane.u1 + 0.26, PARKING.v2), pkAt(PARKING.lane.u1 + 0.26, 1.4), [156.2, -110.8], [156.2, -120.5], [GX, -120.6],
 ];
 
 export interface LampInfo { pos: THREE.Vector3; }
@@ -182,6 +182,7 @@ export class CampusBuilder {
     const barcodeMat = off(groundMaterial('plaza'), -3);
     const greyMat = off(groundMaterial('grey'), -3);
     const buffMat = off(groundMaterial('grey', { color: new THREE.Color(1.5, 1.42, 1.28) }), -3);
+    const beigeMat = off(groundMaterial('slab', { color: new THREE.Color(1.5, 1.34, 1.08) }), -3); // the garden's paths: cream concrete slabs (GJB tour 1:10, 2025 tour 15:10)
     const dugMat = off(groundMaterial('soil', { color: new THREE.Color(1.5, 1.72, 1.9), soil: t.soil, bare: 0.8 }), -2);
     const redMat = off(groundMaterial('soil', { color: new THREE.Color(1.22, 0.98, 0.86), soil: t.soil, bare: 0.62 }), -2); // the hostel's flower beds
     const marbleMat = off(groundMaterial('marble'), -2);
@@ -200,6 +201,7 @@ export class CampusBuilder {
         case 'granite': this.kit.buf('polished', polyCentroid(a.poly)[0], polyCentroid(a.poly)[1]).flatPoly(a.poly, 0.045, col('#aeafab'), 2); break;
         case 'plaza': get('barcode', barcodeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'greypaver': get('grey', greyMat).flatPoly(a.poly, 0.05, undefined, 6); break;
+        case 'beigeslab': get('beige', beigeMat).flatPoly(a.poly, 0.05, undefined, 2.6); break;
         case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
         case 'soil': get('soil', dugMat).flatPoly(a.poly, 0.04, undefined, 4); break;
@@ -553,7 +555,7 @@ export class CampusBuilder {
     }
     for (const p of PATHS) {
       if (p.id === 'oat_footway') continue;
-      const step = p.id === 'lawn_diagonal' ? 14 : 20;
+      const step = 20;
       const side = p.id === 'east_promenade' ? -1 : 1;
       for (const s of samplePolyline(p.pts, step, side * (p.width / 2 + 0.6), step / 2)) place(s.p[0], s.p[1], side * s.dir[1], -side * s.dir[0]);
     }
@@ -742,26 +744,13 @@ export class CampusBuilder {
     };
     for (const s of samplePolyline([[122, -114.5], [144, -116.5]], 9, 0, 3)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.25, 0.8, [0, 1.6, 2.6, -4.3]);
     for (const s of samplePolyline([[122, -142.7], [160, -147]], 12, 0, 4)) tryAround('cloud', s.p[0], s.p[1], 0.9 + r() * 0.2, 0.8, [0, -1.2, 1.2, -2.2]);
-    // east lawn: young saplings on a loose grid, a quarter with maroon leaves. Follows the east_lawn AREA polygon
-    // (inset ~2 m from its edges) and the campus ground, so it adapts when the lawn outline changes.
-    const eastLawn = AREAS.find((a) => a.id === 'east_lawn');
-    if (eastLawn) {
-      const b = polyBounds(eastLawn.poly);
-      const inside = (x: number, z: number) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([ox, oz]) => pointInPoly(x + ox, z + oz, eastLawn.poly) && pointInPoly(x + ox, z + oz, CAMPUS_GROUND));
-      for (let x = b.minX + 4; x <= b.maxX - 2; x += 9) for (let z = b.minZ + 3; z <= b.maxZ - 2; z += 11) {
-        const jx = x + (hash2(x, z) - 0.5) * 3, jz = z + (hash2(z, x) - 0.5) * 4;
-        if (!inside(jx, jz)) continue;
-        if (!this.clearForTree(jx, jz, 0.6)) continue;
-        this.addTree(hash2(jx * 2, jz) < 0.25 ? 'maroon' : 'sapling', jx, jz, 1.0 + hash2(jz, jx) * 0.5);
-        this.treePit(jx, jz, 1.3);
-      }
-    }
+    // (the garden in front of the 2-wheeler parking: gjb/eastGarden.ts)
     // no trees along the B-Block's east face (2025/2026 walks); the MRD corner plants its own (mrdShell.ts)
     for (let z = -190; z <= -122; z += 11) { r(); r(); }
     // (the Open Air Theatre plants its own terrace / planter rain trees in oat.ts; its tiers stay clear)
     // remaining lawns
     for (const a of AREAS) {
-      if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'frangipani_garden_n', 'frangipani_garden_w', 'frangipani_garden_e', 'garden_bed_n', 'east_lawn', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '') || a.id?.startsWith('hy_')) continue;
+      if (a.kind !== 'lawn' || ['pes_lawn', 'frangipani_garden', 'frangipani_garden_n', 'frangipani_garden_w', 'frangipani_garden_e', 'garden_bed_n', 'east_lawn', 'east_garden_n', 'oat_lawn', 'walkway_lawn'].includes(a.id ?? '') || a.id?.startsWith('hy_')) continue;
       for (const [x, z] of scatterInPolygon(a.poly, 6, 7, 100 + (a.id?.length ?? 3), (x, z) => !this.clearForTree(x, z, 1.5) || Math.hypot(x - GLOBE_POS[0], z - GLOBE_POS[1]) < 9)) this.addTree(r() < 0.5 ? 'rain' : 'copperpod', x, z, 0.75 + r() * 0.35);
     }
     // campus edges: trees inside the stone boundary walls (not along the ORR stretch by the gate)

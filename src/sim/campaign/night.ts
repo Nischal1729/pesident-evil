@@ -1,4 +1,6 @@
-import { PERK_IDS } from '../progress';
+import { BE_TOP, bePt } from '../../world/layout';
+import { Lift } from '../lift';
+import { PERK_IDS, slotDef } from '../progress';
 import type { World } from '../World';
 import { Ctx } from './run';
 import { ammoBox, canCrate, lostFound, perkCounter, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
@@ -27,6 +29,8 @@ export class NightShift {
   private downs = 0;
   private startT = 0;
   private recent: string[] = [];
+  /** how long the team has been up on the 13th floor */
+  private topT = 0;
 
   constructor(private w: World) {
     this.ctx = new Ctx(w);
@@ -48,12 +52,30 @@ export class NightShift {
   private restock(): void {
     const w = this.w;
     for (const id of Object.keys(w.shared.things)) if (id.startsWith('search')) w.removeThing(id);
+    // the 13th floor is worth the ride: the canteen's stores, and every third wave a full crate
+    const up = ([s, d]: readonly number[]): [number, number, number] => { const [x, z] = bePt(s, d); return [x, BE_TOP.y, z]; };
+    BE_TOP.loot.forEach((q, i) => searchSpot(this.ctx, `search${w.wave}_top${i}`, { pos: up(q), yaw: 0 }, ['Search the canteen store', 'Search the till', 'Search the cook\'s locker', 'Search the crates'][i % 4]));
+    if (w.wave % 3 === 0) {
+      const id = 'top_crate';
+      w.removeThing(id);
+      w.addThing({ id, prop: 'supply_drop', pos: up(BE_TOP.station.at), yaw: BE_TOP.station.yaw, label: 'Open the relief crate', hold: 1.5, glow: true, r: 2.2 }, () => {
+        for (const p of w.players) { p.grenades = Math.max(p.grenades, 4); p.heals = 3; p.scrap += 3; for (const q of p.weapons) { const d = slotDef(q); if (d.kind === 'gun') { q.reserve = d.reserve; q.mag = d.mag; } } }
+        w.events.emit('message', { text: 'Guns full, grenades, medkits and 3 scrap for everyone', kind: 'good' });
+        w.removeThing(id);
+        return true;
+      });
+    }
     this.ctx.shuffle(S.search).slice(0, 14).forEach((s, i) => searchSpot(this.ctx, `search${w.wave}_${i}`, s, s.what));
   }
 
   update(dt: number): void {
     const w = this.w;
     this.ctx.tick(dt);
+    // whoever holds out up there gets visitors by lift as well as by the stairs
+    if (w.state === 'active' && w.players.some((p) => p.alive && Lift.top(p.pos))) {
+      this.topT += dt;
+      if (this.topT > 42 && w.lift.state.phase === 'open') { if (w.lift.state.at === 1) w.lift.send(0); else if (w.lift.send(1, 5 + w.players.length)) this.topT = 0; }
+    } else this.topT = 0;
     if (w.state === 'active' && w.wave !== this.lastWave) {
       this.lastWave = w.wave;
       this.startT = w.time;

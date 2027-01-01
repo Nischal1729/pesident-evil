@@ -10,6 +10,7 @@ import { porchWalls, roadDeck } from './gjb/roaddeck';
 import { roadWall } from './gjb/roadwall';
 import { plazaBridge, plazaCeiling, plazaLamps } from './gjb/plazahall';
 import { buildParking } from './gjb/parking';
+import { buildEastGarden } from './gjb/eastGarden';
 import { raisedPlanter, segPoly } from './gjb/util';
 import { col, type WorldKit } from './kit';
 import { heliconiaRow } from './landscape';
@@ -47,6 +48,7 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
   GeoBuffer.indoors(() => buildGjbInteriors(kit, signs));
   GeoBuffer.indoors(() => buildAssessment(kit, signs));
   buildParking(kit);
+  buildEastGarden(kit);
 }
 
 // ------------------------------------------------------------------------------------------------ L1 podium

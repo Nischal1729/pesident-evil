@@ -1727,46 +1727,6 @@ class Dresser {
     }
   }
 
-  // ------------------------------------------------------------------ food court
-  foodCourt(): void {
-    const apron = AREAS.find((a) => a.kind === 'concrete' && pointInPoly(127, -16, a.poly));
-    const R = rng(1401);
-    let minX = 121.5, minZ = -30, maxX = 133.4, maxZ = -3;
-    if (apron) { minX = Math.min(...apron.poly.map((p) => p[0])); maxX = Math.max(...apron.poly.map((p) => p[0])); minZ = Math.min(...apron.poly.map((p) => p[1])); maxZ = Math.max(...apron.poly.map((p) => p[1])); }
-    // tables between the canopy posts
-    for (let tz = minZ + 4.5; tz < maxZ - 1.5; tz += 6) {
-      for (let tx = minX + 3.5; tx < maxX - 1.5; tx += 5) {
-        const knocked = R() < 0.25;
-        for (let tries = 0; tries < 4; tries++) {
-          const jx = (R() - 0.5) * (knocked ? 1.2 : 0.4), jz = (R() - 0.5) * (knocked ? 1.2 : 0.4);
-          const yaw = knocked ? R() * Math.PI * 2 : (R() - 0.5) * 0.35;
-          if (this.place('table', tx + jx, tz + jz, yaw, { margin: 0.05, solid: { shape: 'circle', surface: 'metal', h: 0.8, pad: -0.2 } })) break;
-        }
-      }
-    }
-    // loose chairs knocked over around the food court and the food point
-    for (let i = 0, n = 0; i < 40 && n < 9; i++) {
-      const x = minX - 2 + R() * (maxX - minX + 12), z = minZ - 2 + R() * (maxZ - minZ + 4);
-      const lie = R();
-      const o: PlaceOpts = lie < 0.4 ? { pitch: -HALF_PI - 0.25 } : lie < 0.8 ? { roll: (R() < 0.5 ? -1 : 1) * HALF_PI } : {};
-      if (this.place('chair', x, z, R() * Math.PI * 2, { ...o, margin: 0.05, offRoad: true })) n++;
-    }
-    // water coolers against the food point's west wall
-    const thindies = BUILDINGS.find((b) => b.id === 'thindies');
-    if (thindies) {
-      const wx = Math.min(...thindies.poly.map((p) => p[0]));
-      for (const z of [-17.8, -12.2]) this.againstWall('cooler', wx - 0.2, z, -HALF_PI, [-1, 0], { shape: 'circle', surface: 'metal' });
-      // bikes parked in front of the food point (south face)
-      const sz = Math.min(...thindies.poly.map((p) => p[1]));
-      for (let i = 0; i < 6; i++) {
-        const x = wx + 4 + i * 1.05 + (i > 2 ? 1.2 : 0);
-        this.place('bike', x, sz - 1.25, Math.PI + (R() - 0.5) * 0.2, { color: SCOOTER_PAINT[Math.floor(R() * SCOOTER_PAINT.length)], margin: -0.05, solid: { shape: 'seg', surface: 'metal', h: 1.1, pad: -0.2 } });
-      }
-    }
-    // bins at the apron corners
-    for (const [x, z] of [[minX + 0.5, minZ + 1.2], [minX + 0.5, maxZ - 1.0], [maxX - 0.6, maxZ - 1.2]] as V2[]) this.place('bin', x, z, R() * 6, { margin: 0.05, solid: { shape: 'circle', surface: 'metal' } });
-  }
-
   /** Step from (x,z) away from a wall along `away` until the prop fits. */
   private againstWall(name: string, x: number, z: number, yaw: number, away: V2, solid: PlaceOpts['solid'], steps = 16): Placed | null {
     for (let k = 0; k < steps; k++) {
@@ -1807,7 +1767,7 @@ class Dresser {
   // ------------------------------------------------------------------ lawns: benches + bins
   lawns(): void {
     AREAS.forEach((a, ai) => {
-      if (a.kind !== 'lawn' || /^(frangipani_garden|garden_bed|hy_)/.test(a.id ?? '')) return; // planted beds: no benches or bins among the shrubs
+      if (a.kind !== 'lawn' || /^(frangipani_garden|garden_bed|hy_|east_)/.test(a.id ?? '')) return; // planted beds: no benches or bins among the shrubs
       const R = rng(300 + ai * 7);
       const ring = [...a.poly, a.poly[0]];
       let placed = 0;
@@ -2073,7 +2033,6 @@ export async function buildProps(assets: Assets, collision: StaticCollision, opt
   d.medianScooters(opts.medianPts);
   d.collegeBuses();
   d.campusCars();
-  d.foodCourt();
   d.courtyard();
   d.entrances();
   d.lawns();

@@ -32,7 +32,7 @@ const twins = (n: number, u0: number, u1: number, w: number, gap: number): Cols 
 const outward = (p: V2[]): V2[] => { let a = 0; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; }); return a > 0 ? p.slice().reverse() : p; };
 
 export function buildSouthBlocks(ctx: ShellCtx, signs: SignUVs): void {
-  itBlock(ctx, signs); creamBlock(ctx); annexe(ctx); foodCourt(ctx, signs); buildPieRCube(ctx, signs); foodPoint(ctx); techPark(ctx); buildSeatingHall(ctx.kit); yard(ctx.kit, signs); buildHostelGarden(ctx, signs);
+  itBlock(ctx, signs); creamBlock(ctx); annexe(ctx); foodCourt(ctx, signs); buildPieRCube(ctx, signs); techPark(ctx); buildSeatingHall(ctx.kit); yard(ctx.kit, signs); buildHostelGarden(ctx, signs);
 }
 
 /** Roof with rectangular openings (light courts). */
@@ -274,17 +274,6 @@ function foodCourt(ctx: ShellCtx, signs: SignUVs): void {
     }
     for (const z of [38, 41]) kit.buf('metal', -26.5, z).cylinder(-26.5, 4.1, z, 0.28, 4.6, 10, K.metal);
   }
-}
-
-// ============================================================================================== food point wing
-/** The parking's flat roof runs on over the food point and the HPC lab: white slab edge, short fins, square columns. */
-function foodPoint(ctx: ShellCtx): void {
-  const { kit } = ctx, F = SOUTH.point, [x0, z0, x1, z1] = F.slab, y = F.y, poly: V2[] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], w = K.white;
-  roofWithHoles(ctx, poly, [], y + 0.3, 59); kit.buf('white', x0, z0).flatPoly(poly, y - 0.05, K.cream.clone().multiplyScalar(1.5), 0.4, true);
-  const o = outward(poly); o.forEach((a, i) => { const b = o[(i + 1) % 4]; kit.segBox('white', a, b, y - 0.3, y + 0.85, 0.25, w, -0.12, 0, 0.5); parapetFace(ctx, [b[0], b[1]], [a[0], a[1]], y + 0.3, y + 0.85, 59); });
-  for (let z = z0 + 0.4; z < z1; z += F.bay) { kit.box('white', x0 - 0.35, y + 0.3, z, 0.7, 1.5, 0.16, 0, w, 0.5); kit.box('white', (x0 + x1) / 2, y - 0.32, z, x1 - x0, 0.55, 0.3, 0, K.creamDark, 0.5); }
-  for (const x of [x0 + 0.35, x1 - 0.35]) for (let z = z0 + 0.4; z < z1; z += F.bay) { kit.box('white', x, y / 2, z, 0.4, y, 0.4, 0, w, 0.5); kit.box('paint', x, 0.6, z, 0.42, 1.2, 0.42, 0, col('#8a4a3c'), 0.5); kit.collision.addPolygon([[x - 0.2, z - 0.2], [x + 0.2, z - 0.2], [x + 0.2, z + 0.2], [x - 0.2, z + 0.2]], y, 'concrete', 'column'); }
-  kit.collision.addPolygon(poly, 1.1, 'concrete', 'canopy', y - 0.3);
 }
 
 // ============================================================================================== yards

@@ -2,6 +2,8 @@
  * The slow-changing part of a run: objectives, interactable things, doors, boss, music. Plain JSON, bumped by version:
  * the HUD, the prop renderer and the audio read it, and a co-op host sends it whole to its clients when it changes.
  */
+import type { LiftState } from './lift';
+
 export type V3 = [number, number, number];
 
 export interface Objective {
@@ -79,6 +81,8 @@ export interface Shared {
   /** the running assignment, and how many were handed in on time */
   task: { id: string; title: string; text: string; n: number; of: number; done: boolean } | null;
   submitted: number;
+  /** the BE block's working lift (sim/lift.ts) */
+  lift: LiftState;
   /** student ID cards by player id: the Proctor takes one instead of you */
   cards: Record<string, number>;
 }
@@ -86,5 +90,5 @@ export interface Lure { id: number; kind: 'can' | 'alarm' | 'siren'; x: number; 
 export interface Choice { id: string; title: string; options: { label: string; text: string }[]; votes: Record<string, number>; t0: number; until: number }
 
 export function newShared(mode: Shared['mode']): Shared {
-  return { v: 1, mode, chapter: 0, chapterTitle: '', objectives: [], things: {}, locked: {}, boss: null, music: 'explore', rescued: [], notes: [], quiz: null, scene: null, choice: null, choices: {}, bell: null, attendance: null, lures: [], spent: [], hissing: [], task: null, submitted: 0, cards: {} };
+  return { v: 1, mode, chapter: 0, chapterTitle: '', objectives: [], things: {}, locked: {}, lift: { at: 0, to: 0, phase: 'open', t0: 0, stall: false }, boss: null, music: 'explore', rescued: [], notes: [], quiz: null, scene: null, choice: null, choices: {}, bell: null, attendance: null, lures: [], spent: [], hissing: [], task: null, submitted: 0, cards: {} };
 }
