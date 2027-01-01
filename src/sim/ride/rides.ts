@@ -7,7 +7,7 @@ import type { Survivor, Zombie } from '../actors';
 import type { World } from '../World';
 import type { WeaponId } from '../weapons';
 import { Machine, type Controls, type Knock } from './machine';
-import { RIDE, type RideKind } from './tuning';
+import { CAMPAIGN_TOP, RIDE, type RideKind } from './tuning';
 
 /** A machine that is live: somebody rides it, has ridden it, or may take it at once. All others are scenery (world/parked.ts). */
 export interface Ride {
@@ -34,7 +34,8 @@ export interface Ride {
 }
 
 /** Waves: where the ones that start at once stand (kind, x, z, which way they look). */
-const MARKED: [RideKind, number, number, number][] = [['motorcycle', 123.2, -122.6, 1.45], ['scooter', 120.2, -122.3, 1.5]];
+const MARKED: [RideKind, number, number, number][] = [['motorcycle', 123.2, -122.6, 1.45], ['scooter', 120.2, -122.3, 1.5], ['fast', 139, -115.2, 1.7]];
+const PAINT: Record<RideKind, [number, number, number]> = { scooter: [0.12, 0.2, 0.42], motorcycle: [0.42, 0.03, 0.03], fast: [0.02, 0.022, 0.026] };
 /** What can be fired with one hand. */
 export const ONE_HAND: WeaponId[] = ['pistol', 'revolver', 'smg'];
 const BIG = new Set<Zombie['type']>(['brute', 'riot', 'proctor']);
@@ -58,7 +59,7 @@ export class Rides {
   constructor(private w: World) {}
 
   add(kind: RideKind, x: number, y: number, z: number, yaw: number, o: Partial<Pick<Ride, 'fuel' | 'hp' | 'marked' | 'color'>> = {}): Ride {
-    const m = new Machine(kind); m.place(x, y, z, yaw); m.lean = m.plean = -m.spec.stand; m.steer = -m.spec.lock;
+    const m = new Machine(kind); m.place(x, y, z, yaw); if (this.w.mode !== 'endless') m.cap = CAMPAIGN_TOP; m.lean = m.plean = -m.spec.stand; m.steer = -m.spec.lock;
     const r: Ride = { id: this.next++, kind, m, seats: [0, 0], fuel: m.spec.tank * RIDE.marked, hp: 100, on: false, kick: -1, marked: false, color: [0.5, 0.05, 0.04], plate: Math.abs(Math.round(x * 4) * 37 + Math.round(z * 4) * 101) % 32, horn: false, grab: 0, ...o };
     m.fence = (q, rad, yy) => this.fence(r, q, rad, yy);
     this.list.push(r);
@@ -80,7 +81,7 @@ export class Rides {
     if (this.w.mode !== 'endless' || this.w.role !== 'solo') return; // (co-op: once its snapshots carry them)
     for (const [kind, x, z, yaw] of MARKED) {
       const p = this.room(x, z, terrainY(x, z));
-      if (p) this.add(kind, p[0], p[1], p[2], yaw, { marked: true, color: kind === 'scooter' ? [0.12, 0.2, 0.42] : [0.42, 0.03, 0.03] });
+      if (p) this.add(kind, p[0], p[1], p[2], yaw, { marked: true, color: PAINT[kind] });
     }
   }
 
@@ -171,7 +172,7 @@ export class Rides {
       if (k?.kind === 'wall') { p.pos.x += k.nx * 0.25; p.pos.z += k.nz * 0.25; }
       p.vel.set(vx * q, 0, vz * q); p.vy = k ? Math.min(4, 1.2 + v * 0.25) : 1; p.grounded = false; p.tumbleT = why === 'grab' ? 0.35 : 0;
       p.yaw = Math.hypot(vx, vz) > 1 ? Math.atan2(-vx, -vz) : m.yaw;
-      const dmg = why === 'grab' ? RIDE.grabHurt : Math.max(0, v - RIDE.hurtFrom) * RIDE.hurt;
+      const dmg = why === 'grab' ? RIDE.grabHurt : Math.min(RIDE.hurtMost, Math.max(0, v - RIDE.hurtFrom) * RIDE.hurt);
       if (dmg > 0) this.hurt(p, Math.round(dmg));
     }
     r.on = false; r.kick = -1; r.grab = 0; r.horn = false;
@@ -316,7 +317,7 @@ export class Rides {
           if (fall) { m.vx *= 0.1; m.vz *= 0.1; this.throwOff(r, { kind: 'wall', v: v * 0.85, nx: -dx / (Math.hypot(dx, dz) || 1), nz: -dz / (Math.hypot(dx, dz) || 1) }); } else { m.vx *= 1 - T.bigCost; m.vz *= 1 - T.bigCost; }
           return;
         }
-        m.vx *= 1 - T.runCost; m.vz *= 1 - T.runCost;
+        const cost = Math.max(0.04, T.runCost - T.runCostV * v); m.vx *= 1 - cost; m.vz *= 1 - cost;
         m.lean += (w.rand() - 0.5) * 0.12;
         if (z.alive) { z.stunT = Math.max(z.stunT, 1.3); z.knock.set(dir.x * 3, 0, dir.z * 3); if (z.state === 'attack') { z.attackT = -1; z.anim.attackP = -1; } }
         return;

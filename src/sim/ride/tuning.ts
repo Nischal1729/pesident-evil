@@ -2,7 +2,7 @@
  * Every number that decides how the vehicles feel and what they are good for, in one place. Lengths in metres, speeds in m/s
  * (× 3.6 = km/h), times in seconds, angles in radians. tools/test/ride.mjs measures what comes of them.
  */
-export type RideKind = 'scooter' | 'motorcycle';
+export type RideKind = 'scooter' | 'motorcycle' | 'fast';
 
 /** One type of vehicle. Three and four wheels will need their own `steering` (no lean) in machine.ts; the rest is shared. */
 export interface RideSpec {
@@ -31,18 +31,22 @@ export interface RideSpec {
 }
 
 export const SPECS: Record<RideKind, RideSpec> = {
-  scooter: { name: 'scooter', prop: 'bike', top: 11.6, pull: 3.5, fade: 1.7, gears: [], shift: 0, half: 0.63, rf: 0.233, rr: 0.217, turn: 1.55, quick: 9.5, grip: 7.2, tank: 260, start: 0.75, stand: 0.125, lock: 0.5 },
-  motorcycle: { name: 'motorcycle', prop: 'motorbike', top: 12.9, pull: 4.3, fade: 1.35, gears: [3.4, 6.6, 9.9], shift: 0.16, half: 0.618, rf: 0.3, rr: 0.3, turn: 1.9, quick: 8.2, grip: 7.7, tank: 300, start: 0.6, stand: 0.15, lock: 0.5 },
+  // 70, 90 and 130 km/h. The campus is 300 m across, so the pull matters as much as the top: 60 km/h after 4.5, 3.2 and 2.3 s
+  scooter: { name: 'scooter', prop: 'bike', top: 19.5, pull: 5.4, fade: 1.7, gears: [], shift: 0, half: 0.63, rf: 0.233, rr: 0.217, turn: 1.5, quick: 11.5, grip: 8.6, tank: 260, start: 0.75, stand: 0.125, lock: 0.5 },
+  motorcycle: { name: 'motorcycle', prop: 'motorbike', top: 24.6, pull: 7.4, fade: 1.5, gears: [6, 11.5, 17.5], shift: 0.13, half: 0.618, rf: 0.3, rr: 0.3, turn: 1.8, quick: 10.5, grip: 9, tank: 300, start: 0.6, stand: 0.15, lock: 0.42 },
+  fast: { name: 'fast motorcycle', prop: 'motorbike', top: 36.2, pull: 10, fade: 1.6, gears: [9, 16, 23, 30], shift: 0.09, half: 0.618, rf: 0.3, rr: 0.3, turn: 1.9, quick: 11, grip: 9.6, tank: 240, start: 0.6, stand: 0.15, lock: 0.42 },
 };
+/** In the campaign nothing is faster than this (65 km/h): its distances and its crowds are made for people on foot. */
+export const CAMPAIGN_TOP = 18;
 
 export const RIDE = {
   // ---- hands and feet
   /** how fast the keys become throttle, brake and lean (share per second): slow enough to have weight, quick enough to save you */
-  throttleIn: 4.5, throttleOut: 8, brakeIn: 7, steerIn: 4.2, steerOut: 6.5,
+  throttleIn: 4.5, throttleOut: 8, brakeIn: 7, steerIn: 6.2, steerOut: 8.5,
   /** at top speed the steering comes in this much slower */
-  steerCalm: 0.55,
+  steerCalm: 0.72,
   /** both brakes; the rear one alone (Space), which locks the wheel and lets the tail step out */
-  brake: 7.4, rear: 3.6, slideGrip: 0.42, slideTurn: 1.15,
+  brake: 9.6, rear: 4.6, slideGrip: 0.42, slideTurn: 1.15,
   /** rolling and engine braking when coasting: a + b × v; on soft ground on top of it */
   coast: 0.45, coastV: 0.085, soft: 1.5, softTop: 0.72,
   /** walking it backwards, and how long the brake has to be held at a standstill before it rolls back */
@@ -53,7 +57,10 @@ export const RIDE = {
   slope: 0.75,
 
   // ---- leaning
-  leanMax: 0.72, leanDamp: 0.86,
+  leanMax: 0.78, leanDamp: 0.86,
+  /** faster than `holdFrom` the tyres hold better than real ones, up to 1 + `hold` times at `holdFull`: bends here are short, and a
+   * machine that needs eighty metres to turn round is no fun */
+  hold: 1.05, holdFrom: 5, holdFull: 21,
   /** below this speed it is steered by the handlebar, above by leaning */
   leanFrom: 2.2, leanFull: 4.2,
   /** sideways angle (rad) at which a slide is caught, and at which it throws you when faster than `slipV` for `slipT` */
@@ -73,7 +80,7 @@ export const RIDE = {
   stroke: 0.055, spring: 2.5, springDamp: 0.34, dive: 0.045,
 
   // ---- falls: speed into the obstacle (not along it) that throws the rider, damage per m/s above `hurtFrom`, seconds on the ground
-  crash: 5.6, hurtFrom: 4.2, hurt: 5.2, tumble: 1.5,
+  crash: 6, crashV: 0.14, hurtFrom: 4.6, hurt: 5, hurtMost: 68, tumble: 1.5,
   /** damage to the machine per m/s of a knock, per infected run over */
   knock: 2.2, runWear: 1.4,
 
@@ -81,7 +88,7 @@ export const RIDE = {
   /** slowest speed at which an infected is run over, damage there and per m/s more */
   runFrom: 3.6, runHit: 35, runMore: 17,
   /** share of the speed each one costs; the big ones: at least this much, and above `bigFall` they throw you */
-  runCost: 0.13, bigCost: 0.75, bigFall: 6.8,
+  runCost: 0.13, runCostV: 0.0036, bigCost: 0.75, bigFall: 6.8,
   /** they pull you off: below this speed, this many seconds × infected in reach; damage */
   grabV: 3.1, grabT: 1.5, grabReach: 1.25, grabHurt: 9,
 
@@ -103,6 +110,7 @@ export const RIDE = {
   repair: { scrap: 2, hold: 2.5, hp: 60 },
 
   // ---- camera
-  cam: { back: 1.35, backV: 1.5, up: 0.3, fov: 9, follow: 2.6, after: 1.1, into: 0.42, pitch: -0.13 },
+  /** `full`: the speed at which the view is as wide as it gets */
+  cam: { full: 27, back: 1.35, backV: 1.9, up: 0.3, fov: 19, follow: 2.6, after: 1.1, into: 0.42, pitch: -0.13 },
 };
 export type Ground = 'asphalt' | 'concrete' | 'paver' | 'smooth' | 'grass' | 'soil';

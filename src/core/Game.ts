@@ -864,7 +864,7 @@ export class Game {
   /** On a machine the view turns with it and looks into the bend, unless the mouse is being used; the rest is up to the rig. */
   private rideCamera(dt: number, w: World, me: Survivor): void {
     const r = w.rides.of(me), C = RIDE.cam, i = this.input;
-    this.rig.ride = r ? 0.001 + Math.min(1, r.m.speed / r.m.spec.top) : 0;
+    this.rig.ride = r ? 0.001 + Math.min(1, r.m.speed / C.full) : 0;
     if (!r) { this.rideYaw = NaN; return; }
     const m = r.m, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     if (Number.isNaN(this.rideYaw)) { this.rideYaw = m.yaw; i.sinceLook = 0.6; }
