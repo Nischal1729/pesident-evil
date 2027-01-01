@@ -115,8 +115,8 @@ export default async (t, opt = {}) => {
   await sleep(300); await press(B, 'guest gets off', () => !window.game.world.player.rideId); await off(H);
 
   // ---- leaving while riding, joining late
-  await put(id, 118, -125.4, Math.PI / 2); await sleep(400); await beside(B, id); await sleep(300); await press(B, 'guest on again', () => !!window.game.world.player.rideId); await keys(B, { w: 1 }); await sleep(2500); await B.close(); await sleep(6000);
-  { const h = await H.evaluate(info), p = h.rides.find((r) => r.id === id); check(p.seats === '0/0' && p.v < 0.1 && !p.on, 'gone while riding: it lies there, free for others', p); }
+  await put(id, 118, -125.4, Math.PI / 2); await sleep(400); await beside(B, id); await sleep(300); await press(B, 'guest on again', () => !!window.game.world.player.rideId); await keys(B, { w: 1 }); await sleep(2500); await B.close(); await sleep(1500); { const v = (await H.evaluate(info)).rides.find((r) => r.id === id).v; check(v < 0.5, 'gone without a word: it comes to a stop', `${v} m/s after 1.5 s`); } await sleep(6000);
+  { const h = await H.evaluate(info), p = h.rides.find((r) => r.id === id); check(p.seats === '0/0' && p.v < 0.1 && !p.on, 'gone while riding: it is free for others', p); }
   await put(id, 118, -125.4, Math.PI / 2); await sleep(300); await beside(H, id); await press(H, 'host rides', () => window.game.world.player.anim.mount?.seat === 0);
   B = await open(); await join(B, 'Late'); await B.waitForFunction(() => window.game.world?.player && window.game.coop.ready && window.game.world.rides.list.length, { polling: 100, timeout: 120000 }); await B.evaluate(arm, opt.lag ?? 0); await sleep(2000);
   { const h = await H.evaluate(info), g = await B.evaluate(info); const p = h.rides.find((r) => r.id === id), q = g.rides.find((r) => r.id === id); check(q && q.seats === p.seats && Math.hypot(p.x - q.x, p.z - q.z) < 0.1 && g.down === h.down && g.rides.length === h.rides.length, 'whoever joins late finds everything as it is', { host: [p.seats, h.down], late: [q?.seats, g.down] }); await pic('late', B); }

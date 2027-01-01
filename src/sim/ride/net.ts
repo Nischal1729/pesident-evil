@@ -25,6 +25,8 @@ export interface SeatSnap { id: number; ride: number; seat: 0 | 1; thrown: boole
 
 /** What the driver's own computer decides and plays: reported, and not played again when it comes back from the host. */
 const MINE = new Set<RideAct>(['kick', 'catch', 'fail', 'bump', 'land', 'crash', 'ram']);
+/** nothing heard from a driver for this long (s): others may have it */
+const QUIET = 5;
 const KINDS: Knock['kind'][] = ['wall', 'land', 'slip'];
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -39,7 +41,7 @@ export class RideNet {
   private pairs: Pair[] = [];
   /** client: a machine we have just let go of moves on here until the host's has come to rest too; then the difference fades */
   private free = new Map<number, { age: number; rest: boolean; dx: number; dy: number; dz: number; dyaw: number }>();
-  /** host: the last packet of whoever drives it, and how old it is */
+  /** host: the last packet of whoever drives it, and for how long nothing has come */
   private far = new Map<number, { seq: number; age: number; who: number }>();
   private cards = '';
   private at = new Map<number, RideCard['at']>();
@@ -69,8 +71,11 @@ export class RideNet {
   pose(p: Survivor, q: RideSnap | null, seq: number, dt: number): void {
     const r = this.rides.drives(p); if (!r || !q || q.id !== r.id) return;
     let f = this.far.get(r.id); const first = !f || f.who !== p.id; if (!f || first) this.far.set(r.id, (f = { seq: -1, age: 0, who: p.id }));
-    if (seq !== f.seq) { f.seq = seq; f.age = 0; } else f.age = Math.min(0.25, f.age + dt);
-    const m = r.m, tx = q.x + q.vx * f.age, tz = q.z + q.vz * f.age, x = m.x + q.vx * dt, z = m.z + q.vz * dt, off = Math.hypot(tx - x, tz - z), k = first || off > 5 ? 1 : 0.22, s = Math.max(k, 0.4);
+    if (seq !== f.seq) { f.seq = seq; f.age = 0; } else f.age += dt;
+    if (f.age > QUIET) { this.rides.dismount(p, true); return; }
+    // the line is silent: it comes to a stop instead of going on for ever
+    if (f.age > 0.3) q = { ...q, vx: q.vx * Math.max(0, 1 - (f.age - 0.3) * 2), vz: q.vz * Math.max(0, 1 - (f.age - 0.3) * 2), throttle: 0, horn: false };
+    const m = r.m, a = Math.min(0.25, f.age), tx = f.age > 0.3 ? m.x + q.vx * dt : q.x + q.vx * a, tz = f.age > 0.3 ? m.z + q.vz * dt : q.z + q.vz * a, x = m.x + q.vx * dt, z = m.z + q.vz * dt, off = Math.hypot(tx - x, tz - z), k = first || off > 5 ? 1 : 0.22, s = Math.max(k, 0.4);
     m.take({ ...q, x: x + (tx - x) * k, z: z + (tz - z) * k, y: m.y + (q.y - m.y) * s, yaw: m.yaw + wrap(q.yaw - m.yaw) * s, lean: m.lean + (q.lean - m.lean) * s, pitch: m.pitch + (q.pitch - m.pitch) * s });
     m.turn(dt);
     r.on = q.on && r.fuel > 0; r.horn = q.horn; r.kick = q.kick ? Math.max(0, r.kick) : -1;
