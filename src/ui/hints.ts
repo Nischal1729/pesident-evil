@@ -127,7 +127,7 @@ export class Hints {
     if (!r.fuel) return { id: 'ride_dry', title: 'Out of petrol', text: '[E] gets you off. A bottle of petrol gets it going again: the drum is in the two-wheeler parking', tone: 'warn' };
     if (this.few('ride_low', w.time, r.fuel < r.m.spec.tank * RIDE.low, 6, 60, 2)) return { id: 'ride_low', title: 'Little petrol left', text: 'Follow the marker to the nearest petrol. Get off beside the drum and hold [E]', tone: 'warn' };
     if (this.few('ride_worn', w.time, r.hp < RIDE.wornAt, 6, 60, 2)) return { id: 'ride_worn', title: 'The machine is failing', text: 'Falls and collisions wear it down. Get off and hold [E] to repair it with 2 scrap', tone: 'warn' };
-    if (this.few('ride', w.time, true, 9, 600, 2)) return { id: 'ride', title: 'Riding', text: '[W] throttle, [S] brake, [A] [D] steer, [Space] rear brake for a slide, [J] horn, [C] companion on or off the back seat, [E] get off when it stands', tone: 'info' };
+    if (this.few('ride', w.time, true, 9, 600, 2)) return { id: 'ride', title: 'Riding', text: '[W] throttle, [S] brake, [A] [D] steer, [Space] rear brake for a slide, [J] horn, [X] companion on or off the back seat, [E] get off when it stands', tone: 'info' };
     return null;
   }
 

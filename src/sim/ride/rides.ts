@@ -184,14 +184,14 @@ export class Rides {
     return _seat.set(m.x + s * 0.5 + c * side, m.y, m.z + c * 0.5 - s * side);
   }
 
-  /** C in the saddle: the one behind gets off, or the nearest may get on. */
+  /** X in the saddle: the one behind gets off, or the nearest may get on. */
   company(r: Ride): void {
     const p = this.rider(r, 0), q = this.rider(r, 1); if (!p) return;
     if (q && q.kind !== 'npc') return;
     if (q && r.m.speed > 2.6) { this.say(p, 'Brake first [S], then they can get off'); return; }
     r.alone = q ? true : !r.alone;
     if (q) this.dismount(q, true);
-    this.say(p, r.alone ? 'You ride alone. C: somebody may get on behind' : 'The next one beside you gets on behind');
+    this.say(p, r.alone ? 'You ride alone. X: somebody may get on behind' : 'The next one beside you gets on behind');
   }
 
   /** Thrown off, with everybody on it. */
