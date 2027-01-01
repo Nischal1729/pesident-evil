@@ -1,9 +1,10 @@
 import { Color, Vector3 } from 'three';
 import type * as THREE from 'three';
 import type { ShellCtx } from './bayfacade';
-import { FURNITURE } from './dressing/furniture';
+import { FURNITURE, stationAt } from './dressing/furniture';
 import { quad3 } from './shapes';
 import { rng } from './geom';
+import { groundTop } from './groundTop';
 import { earthKey } from './heaps';
 import { col } from './kit';
 import { tuftSet } from './landscape';
@@ -144,7 +145,7 @@ export function buildBENorth(ctx: ShellCtx): void {
     K.addPolygon([bePt(sO, -east), bePt(s0, -east), bePt(s0, d1), bePt(sO, d1)], h, 'concrete', 'be:walk');
     // concrete covers over the drain at the corner
     const c = bePt(sO + 0.62, -east + 0.72);
-    kit.box('concrete', c[0], h + 0.02, c[1], 1.5, 0.06, 1.3, 0.05, C.lid); kit.box('dark', c[0], h + 0.052, c[1], 0.02, 0.006, 1.3, 0.05, C.dark);
+    stationAt('lid_drain~1.5~1.3', c[0], h + 0.005, c[1], 0.05);
     // red hose box on two legs
     const p = N.post; FURNITURE.push({ name: 'hosebox', x: p[0], y: h, z: p[1], yaw: Math.PI, pitch: 0, roll: 0, shadow: true }); K.addPolygon([[p[0] - 0.46, p[1] - 0.18], [p[0] + 0.46, p[1] - 0.18], [p[0] + 0.46, p[1] + 0.18], [p[0] - 0.46, p[1] + 0.18]], h + 1, 'metal', 'prop');
   }
@@ -164,12 +165,9 @@ export function buildBENorth(ctx: ShellCtx): void {
     // its open end: the cover is off, a few planks lie across
     for (const o of [-0.42, 0.42]) kit.segBox('concrete', at(0, o), at(1.0, o), 0, 0.26, 0.12, C.foot);
     kit.buf('dark', a[0], a[1]).flatPoly([at(0, -0.36), at(1, -0.36), at(1, 0.36), at(0, 0.36)], 0.075, C.dark);
-    for (const u of [0.08, 0.5, 0.86]) kit.segBox('wood', at(u, -0.5), at(u, 0.5), 0.26, 0.31, 0.13, C.wood);
+    { const m = at(0.5); stationAt('planks~1', m[0], 0.26, m[1], Math.atan2(-uz, ux)); }
     // yellow barricade beside it
-    const [x, z] = N.barricade, m = kit.buf('metal', x, z);
-    for (const o of [-0.7, 0.7]) { m.beam([x + o, 0, z], [x + o, 1.15, z], 0.05, 0.05, C.yellow); m.beam([x + o, 0.03, z - 0.3], [x + o, 0.03, z + 0.3], 0.05, 0.05, C.yellow); }
-    for (const y of [0.28, 0.62, 1.12]) m.beam([x - 0.7, y, z], [x + 0.7, y, z], 0.05, 0.05, C.yellow);
-    m.box(x, 0.87, z, 1.35, 0.42, 0.02, 0, C.yellow);
+    const [x, z] = N.barricade; stationAt('barrier_site', x, groundTop(x, z), z, 0);
     K.addSegment([x - 0.7, z], [x + 0.7, z], 0.12, 1.15, 'metal', 'prop');
   }
 }

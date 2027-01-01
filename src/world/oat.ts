@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { pieceAt } from './dressing/furniture';
+import { pieceAt, stationAt } from './dressing/furniture';
 import { GeoBuffer } from './buildings';
 import { pointInPoly, rng, scatterInPolygon } from './geom';
 import { col, type WorldKit } from './kit';
@@ -185,8 +185,12 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     K.addPolygon(p, h, 'concrete', 'oat:planter');
     for (const [x, z] of scatterInPolygon(p, 26, 0.55, seed)) cycad(kit, x, h - 0.1, z, 0.7 + r() * 0.55);
   }
-  { const p = arcPt(c, 14.2, ST.t + 0.11); soldier(kit, p[0], 1.9, p[1], Math.PI * 0.85); }
-  for (const [t, k] of [[ST.t + 0.035, 1.12], [Q - 0.03, 1.02]]) { const p = arcPt(c, 14.5, t); kit.addTree('shade', p[0], p[1], k); }
+  { // Gandhi by the side wall, looking to the garden gate; the trees stand behind, one on either side (films of 2021 and 2026)
+    const p = arcPt(c, 14.35, ST.t + 0.05), q = arcPt(c, 14.35, ST.t), o: V2 = [Math.sin(ST.t), Math.cos(ST.t)], yaw = Math.PI * 0.51;
+    kit.box('stone', p[0], 1.97, p[1], 0.72, 0.22, 0.78, yaw, col('#6f6a62'), 0.5); stationAt('statue_gandhi', p[0], 2.08, p[1], yaw);
+    stationAt('plaque_wall', q[0] + o[0] * 0.082, 1.62, q[1] + o[1] * 0.082, Math.atan2(o[0], o[1]));
+  }
+  for (const [r0, t, k] of [[15.1, ST.t + 0.115, 1.12], [13.6, Q - 0.03, 1.02]]) { const p = arcPt(c, r0, t); kit.addTree('shade', p[0], p[1], k); }
 
   // ---------------------------------------------------------------- the big tree at the east end, in a bed of creepers across two steps
   {
@@ -435,29 +439,6 @@ function trunkVine(kit: WorldKit, x: number, z: number, y0: number, y1: number, 
   }
 }
 
-/** Bronze soldier with helmet, pack and rifle on a low block, half hidden under the trees (seen from the gate, 3:22; its face and badge are not known). */
-function soldier(kit: WorldKit, x: number, y: number, z: number, yaw: number): void {
-  kit.box('stone', x, y + 0.12, z, 0.8, 0.36, 0.8, yaw, col('#6f6a62'), 0.5);
-  const parts: THREE.BufferGeometry[] = [], up = new THREE.Vector3(0, 1, 0), v = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
-  const limb = (a: number[], b: number[], r0: number, r1: number) => { const d = v(b).sub(v(a)), g = new THREE.CylinderGeometry(r1, r0, d.length(), 9, 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize())); const m = v(a).add(v(b)).multiplyScalar(0.5); g.translate(m.x, m.y, m.z); parts.push(g); };
-  const ball = (c: number[], sx: number, sy: number, sz: number) => { const g = new THREE.SphereGeometry(1, 12, 8); g.scale(sx, sy, sz); g.translate(c[0], c[1], c[2]); parts.push(g); };
-  for (const e of [-1, 1]) {
-    const f = e * 0.07;
-    ball([e * 0.13, 0.05, f + 0.05], 0.06, 0.06, 0.15); limb([e * 0.13, 0.06, f], [e * 0.11, 0.5, f + 0.03], 0.055, 0.075); limb([e * 0.11, 0.48, f + 0.03], [e * 0.09, 0.95, 0], 0.08, 0.11);
-    ball([e * 0.2, 1.42, 0], 0.085, 0.08, 0.09); const el = e > 0 ? [0.3, 1.14, 0.03] : [-0.29, 1.15, 0.07], ha = e > 0 ? [0.12, 1.06, 0.24] : [-0.05, 1.24, 0.27];
-    limb([e * 0.21, 1.4, 0], el, 0.065, 0.055); limb(el, ha, 0.055, 0.04); ball(ha, 0.05, 0.05, 0.05);
-  }
-  ball([0, 0.95, 0], 0.18, 0.13, 0.135); limb([0, 0.95, 0], [0, 1.25, 0], 0.155, 0.19); ball([0, 1.3, 0], 0.215, 0.19, 0.14); limb([0, 1.42, 0], [0, 1.56, 0.01], 0.065, 0.06); // hips, trunk, neck
-  ball([0, 1.63, 0.015], 0.082, 0.11, 0.095); ball([0, 1.695, 0], 0.125, 0.085, 0.14); limb([0, 1.685, 0], [0, 1.7, 0], 0.15, 0.14); ball([0, 1.24, -0.2], 0.16, 0.22, 0.1); // head, helmet, pack
-  limb([0.24, 0.92, 0.2], [0.02, 1.14, 0.27], 0.035, 0.03); limb([0.02, 1.14, 0.27], [-0.34, 1.52, 0.24], 0.022, 0.012); // rifle across the chest
-  const b = kit.buf('metal', x, z), c = col('#3a352c'), s = Math.sin(yaw), q = Math.cos(yaw);
-  for (const g of parts) {
-    const o = g.getAttribute('position'), n = g.getAttribute('normal'), ix = g.getIndex()!, at = b.vertexCount;
-    for (let i = 0; i < o.count; i++) b.vert(x + q * o.getX(i) + s * o.getZ(i), y + 0.3 + o.getY(i), z - s * o.getX(i) + q * o.getZ(i), q * n.getX(i) + s * n.getZ(i), n.getY(i), -s * n.getX(i) + q * n.getZ(i), o.getX(i), o.getY(i), c);
-    for (let i = 0; i < ix.count; i += 3) b.tri(at + ix.getX(i), at + ix.getX(i + 1), at + ix.getX(i + 2));
-    g.dispose();
-  }
-}
 
 /** Plan rectangle of thickness `t` centred on segment a→b. */
 function segQuad(a: V2, b: V2, t: number): V2[] {

@@ -10,7 +10,7 @@ import * as THREE from 'three';
  */
 export const UV_M = 8;
 /** Materials; their numbers are the rows of the tables in material.ts. */
-export const K = { paint: 0, chrome: 1, steel: 2, wood: 3, lam: 4, plastic: 5, cloth: 6, hide: 7, rubber: 8, ply: 9, leaf: 10, perf: 11, clay: 12, soil: 13, gloss: 14, keys: 15, stone: 16, glass: 17, mirror: 18, veneer: 19, brass: 20 } as const;
+export const K = { paint: 0, chrome: 1, steel: 2, wood: 3, lam: 4, plastic: 5, cloth: 6, hide: 7, rubber: 8, ply: 9, leaf: 10, perf: 11, clay: 12, soil: 13, gloss: 14, keys: 15, stone: 16, glass: 17, mirror: 18, veneer: 19, brass: 20, concrete: 21 } as const;
 export type Kind = keyof typeof K;
 export type P3 = [number, number, number];
 export type P2 = [number, number];

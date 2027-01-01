@@ -112,13 +112,22 @@ export function heap(kit: WorldKit, x: number, z: number, rad: number, h: number
   }
   for (let k = 0; k < 3; k++) if (r() < 0.75) {
     const t = r() * 6.283, d = rad * (0.95 + r() * 0.3), l = r() < 0.5 ? 0.22 : 0.12;
-    kit.box('stone', x + Math.cos(t) * d, 0.036, z + Math.sin(t) * d, l, 0.072, 0.105, r() * 3, new THREE.Color('#8a4a34').multiplyScalar(0.8 + r() * 0.35), 0.5);
+brick(st, x + Math.cos(t) * d, z + Math.sin(t) * d, l, r, new THREE.Color('#8a4a34').multiplyScalar(0.8 + r() * 0.35));
   }
   // one cannot walk through a tonne of stone: the part higher than the knee is solid
   if (h > 0.55) {
     const pts: V2[] = [];
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; let d = rad * 1.1; while (d > 0.2 && H(Math.cos(a) * d, Math.sin(a) * d) < 0.42) d -= 0.08; pts.push([x + Math.cos(a) * d, z + Math.sin(a) * d]); }
     kit.collision.addPolygon(pts, h * 0.72, 'ground', 'prop');
+  }
+}
+
+/** Brick `l` long lying on the ground, one end broken off slantwise, its corners knocked. */
+function brick(b: ReturnType<WorldKit['buf']>, x: number, z: number, l: number, r: () => number, c: THREE.Color): void {
+  const yaw = r() * 3, cs = Math.cos(yaw), sn = Math.sin(yaw), e = () => (r() - 0.5) * 0.012, cut = (r() - 0.5) * 0.06;
+  const P = [0, 1].flatMap((k) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const u = (i * l) / 2 + e() + (i > 0 ? j * cut - k * (0.01 + r() * 0.03) : 0), w = j * 0.0525 + e(), y = -0.01 + k * (0.082 + e() * 0.5); return new THREE.Vector3(x + u * cs + w * sn, y, z - u * sn + w * cs); }));
+  for (const [p, q, s, t] of [[4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]) for (const f of [[p, q, s], [p, s, t]]) {
+    const [A, B, C] = f.map((i) => P[i]), n = B.clone().sub(A).cross(C.clone().sub(A)).normalize(), v = [A, B, C].map((o) => b.vert(o.x, o.y, o.z, n.x, n.y, n.z, o.x * 2, o.z * 2, c)); b.tri(v[0], v[1], v[2]);
   }
 }
 

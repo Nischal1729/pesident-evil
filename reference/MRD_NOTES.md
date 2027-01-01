@@ -25,6 +25,8 @@ Frames extracted for this pass: `reference/frames/mrd/`
   (0:50–5:38: MRD, atrium, library, auditorium, amphitheatre, BE block, food point).
 * `mrd26_0186…0244.jpg` 2026 east entrance and forecourt, `mrd26_0312/0318.jpg` view from an MRD upper window
   down into the OAT through the scaffolding, `mrd26_0324…0354.jpg` GJBC east side.
+* **Statue of the theatre: Gandhi**, bronze, walking, bare head, shawl over the left shoulder, dhoti, long staff in the right hand, left arm hanging; it stands
+  between the trees in the upper bed and looks to the garden gate, a dark plaque on the wall below it (2026 film 3:21, 2021 film 2:28 with a garland; owner). Not a soldier.
 * `oat21_0140…0176.jpg` 2021 amphitheatre (empty + during an event), `oat26_0390…0410.jpg` 2026 OAT from the GJBC
   north colonnade, `oat25_gjbtour_716…731.jpg` 2024/25 OAT stage, rim and MRD plinth stair.
 * `sheets25/s25_*.jpg` 2025 contact sheets.
