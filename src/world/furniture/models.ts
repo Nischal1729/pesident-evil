@@ -107,12 +107,13 @@ function waiting(m: Model, n = 3, pitch = 0.6): void {
 
 // ------------------------------------------------------------------------------------------------ benches, desks, tables
 /** Desk and bench of the class rooms: timber on a pale steel frame. Sitters look to +z. Length as given. */
-function classBench(m: Model, L = 2.0, wood = '#a48b75', steel = '#c9cac7', shelf = true): void {
-  m.mat('wood', wood);
-  m.box(0, 0.754, 0.225, L, 0.032, 0.45, { r: 0.005, touch: (_x, _y, z) => (z < 0 ? 0.95 : 0.5) });
-  m.mat('wood', wood, { touch: 0.25 }).box(0, 0.53, 0.385, L - 0.02, 0.36, 0.019, { r: 0.002 });
-  if (shelf) m.mat('wood', wood).box(0, 0.615, 0.24, L - 0.14, 0.016, 0.27, { r: 0.002 });
-  m.mat('wood', wood); m.box(0, 0.444, -0.25, L, 0.032, 0.3, { r: 0.006, touch: 0.9 });
+function classBench(m: Model, L = 2.0, wood = '#a48b75', steel = '#c9cac7', shelf = true, kind: 'wood' | 'veneer' = 'wood'): void {
+  const worn = kind === 'wood' ? 1 : 0.68; // pale oak shows grease as blots
+  m.mat(kind, wood);
+  m.box(0, 0.754, 0.225, L, 0.032, 0.45, { r: 0.005, touch: (_x, _y, z) => (z < 0 ? 0.95 * worn : 0.5) });
+  m.mat(kind, wood, { touch: kind === 'wood' ? 0.25 : 0.42 }).box(0, 0.53, 0.385, L - 0.02, 0.36, 0.019, { r: 0.002 });
+  if (shelf) m.mat(kind, wood).box(0, 0.615, 0.24, L - 0.14, 0.016, 0.27, { r: 0.002 });
+  m.mat(kind, wood); m.box(0, 0.444, -0.25, L, 0.032, 0.3, { r: 0.006, touch: 0.9 * worn });
   const X = L > 2.8 ? [-L / 2 + 0.18, 0, L / 2 - 0.18] : [-L / 2 + 0.18, L / 2 - 0.18];
   m.mat('paint', steel);
   for (const x of X) {
@@ -423,7 +424,7 @@ export const MODELS: Record<string, (m: Model, a: Args) => void> = {
   chair: (m) => shellChair(m, '#1f4274'), chair_orange: (m) => shellChair(m, '#c2541d'), chair_fold: foldingChair, chair_stack: stackingChair, chair_oak: oakChair, stool,
   waiting: (m, a) => waiting(m, a[0], a[1]), sofa: (m, a) => sofa(m, a[0]),
   class_bench: (m, a) => classBench(m, a[0]), oak_bench: (m, a) => classBench(m, a[0], '#c09a68', '#2e3236', false), bench_dark: (m, a) => classBench(m, a[0], '#4b362b', '#2e3236', false), timber_bench: (m, a) => classBench(m, a[0], TIMBER, '#3a3d41', false),
-  bench_oak: (m, a) => classBench(m, a[0], '#bfa57c', '#a3a8ab'), desk_plain: (m, a) => desk(m, a[0], a[1]), cupboard: (m, a) => cupboard(m, a[0], a[1], a[2]), desk_teacher: (m, a) => teacherDesk(m, a[0], a[1], a[2]), table_hall: (m, a) => hallTable(m, a[0], a[1]), table_oak: (m, a) => oakTable(m, a[0], a[1]),
+  bench_oak: (m, a) => classBench(m, a[0], '#bfa57c', '#a3a8ab', true, 'veneer'), desk_plain: (m, a) => desk(m, a[0], a[1]), cupboard: (m, a) => cupboard(m, a[0], a[1], a[2]), desk_teacher: (m, a) => teacherDesk(m, a[0], a[1], a[2]), table_hall: (m, a) => hallTable(m, a[0], a[1]), table_oak: (m, a) => oakTable(m, a[0], a[1]),
   settle: (m, a) => settle(m, a[0]), canteen_set: canteenSet, lectern, computer, fan_ceiling: (m) => ceilingFan(m, WHITE),
   seat_beam: (m, a) => beamSeats(m, a[0]), bin_swing: swingBin, cooler, counter: (m, a) => counter(m, a[0], a[1], a[2]), counter_stone: (m, a) => counter(m, a[0], a[1], a[2], ['stone', '#3c3f44'], ['stone', '#2c2e33']), lectern_stage: stageLectern,
   table_cloth: (m, a) => clothTable(m, a[0], a[1], a[2]), trophy: (m, a) => trophy(m, a[0], a[1]), pin_board: (m, a) => pinBoard(m, a[0], a[1]), board_pvc: (m, a) => pinBoard(m, a[0], a[1], a[2] ? '#d8742a' : '#dcdcd6', 1), board_stand: (m, a) => boardStand(m, a[0], a[1], a[2]),
