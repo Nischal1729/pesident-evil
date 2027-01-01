@@ -837,10 +837,10 @@ function* finalBell(c: Ctx): Gen {
     w.boss.endExam();
     return true;
   });
-  w.boss.onKneel = () => {
+  w.boss.onKneel = (secs) => {
     if (!told) { told = true; c.shout('c4_kneel'); c.say('c4_ring'); }
     c.check(o, 0);
-    c.update(o, { title: 'Ring the brass bell', until: w.time + 22, markers: [S.handBell.pos] });
+    c.update(o, { title: 'Ring the brass bell', until: w.time + secs, markers: [S.handBell.pos] });
     bell.label = 'One long ring'; w.touch();
   };
   c.spawn((function* (): Gen { // nobody fights him with empty guns: another crate comes down at the far end of the Quad

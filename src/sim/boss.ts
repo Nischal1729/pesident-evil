@@ -11,6 +11,8 @@ const _spot = { x: 0, y: 0, z: 0 };
 const CARD_RANGE = 3, CHECK_TIME = 2.6;
 /** Held out (E), he sees it from further away and looks half as long. */
 export const SHOW = { range: 5.5, time: CHECK_TIME / 2 };
+/** How long he stays on his knees (longer when nobody made it to the bell the last time). */
+const KNEEL = 22;
 /** The rules he calls out in the fight. */
 export const RULES = {
   silence: { line: 'pr_talk', text: 'No talking', broke: (p: Survivor, since: number) => p.anim.fireT < since || p.sinceShout < since },
@@ -44,11 +46,14 @@ export class Boss {
   private chargeCd = 6;
   private throwCd = 7;
   private summonT = 0;
+  /** seconds of this fight, and how often he got up again because nobody rang */
+  private fightT = 0;
+  private missed = 0;
   /** the antiserum makes him vulnerable */
   weakened = false;
   onDefeated: (() => void) | null = null;
   /** he is on his knees: the moment to end the exam */
-  onKneel: ((again: boolean) => void) | null = null;
+  onKneel: ((secs: number) => void) | null = null;
   kneeling = false;
   private kneelT = 0;
   private checkT = -1;
@@ -99,7 +104,7 @@ export class Boss {
     const w = this.w;
     this.fight = true;
     this.hunting = false;
-    this.phase = 0;
+    this.phase = this.fightT = this.missed = this.summonT = 0;
     this.leaving = false;
     this.kneeling = false;
     this.ruleT = 9;
@@ -134,11 +139,18 @@ export class Boss {
     b.attackT = -1; b.anim.attackP = -1;
   }
 
-  /** The class answers him, but never more of them than the team can still move between. */
+  /**
+   * The class answers him, but never more of them than the team can still move between. A class is not endless: a fight
+   * that drags on (an empty gun, a bell missed twice) thins out instead of burying whoever is slow.
+   */
   private summon(b: Zombie, count: number): void {
-    const w = this.w, max = w.director.crowd(24);
+    const w = this.w, late = this.late, max = Math.round(w.director.crowd(24) * (1 - 0.55 * late));
+    count *= 1 - 0.5 * late;
     if (w.director.hordeLeft < 8) w.director.horde(Math.round(count), b.pos, { max });
   }
+
+  /** 0 for the first two and a half minutes of the fight, 1 after five */
+  private get late(): number { return Math.min(1, Math.max(0, this.fightT - 150) / 150); }
 
   update(dt: number): void {
     const w = this.w;
@@ -161,7 +173,7 @@ export class Boss {
         this.kneelT -= dt;
         if (this.kneelT <= 0) { // nobody ended it: he gets up and carries on
           this.kneeling = false;
-          b.health = b.maxHealth * 0.14;
+          b.health = b.maxHealth * (this.missed++ ? 0.08 : 0.14);
           this.act(b, 'scream', 1.6); b.actDone = true;
           this.say?.('pr_sheet');
           this.summon(b, 6 * (0.6 + 0.4 * w.players.length));
@@ -170,16 +182,17 @@ export class Boss {
       }
       if (b.health <= 1.5 && this.phase === 2) {
         this.kneeling = true;
-        this.kneelT = 22;
+        this.kneelT = KNEEL + 4 * Math.min(3, this.missed);
         this.setRule(null);
-        this.act(b, 'kneel', 24);
+        this.act(b, 'kneel', this.kneelT + 2);
         // the class falls silent with him: a few seconds of open floor to reach the bell
         w.director.clearHordes();
         for (const z of w.zombies) if (z !== b && z.alive && z.pos.distanceToSquared(b.pos) < 60 * 60) z.stunT = Math.max(z.stunT, 6 + w.rand() * 2);
         w.events.emit('special', { id: b.id, type: 'proctor', act: 'kneel', position: b.pos.clone() });
-        this.onKneel?.(false);
+        this.onKneel?.(this.kneelT);
         return;
       }
+      this.fightT += dt;
       this.updateRule(b, dt);
       // time to get up again and find a corner
       if (w.players.some((p) => p.downed || p.grace > 0)) { this.slamCd = Math.max(this.slamCd, 3.5); this.chargeCd = Math.max(this.chargeCd, 5); this.throwCd = Math.max(this.throwCd, 4); }
@@ -192,7 +205,7 @@ export class Boss {
         this.summon(b, (8 + ph * 4) * (0.6 + 0.4 * w.players.length));
       }
       this.summonT += dt;
-      if (this.summonT > (ph === 2 ? 14 : 20)) { this.summonT = 0; this.summon(b, 4 + ph * 2 + w.players.length); }
+      if (this.summonT > (ph === 2 ? 14 : 20) * (1 + this.late)) { this.summonT = 0; this.summon(b, 4 + ph * 2 + w.players.length); }
       return;
     }
     if (!this.hunting) return;
