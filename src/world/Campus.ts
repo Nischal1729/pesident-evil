@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GJB_PIT, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GJB_AUDI_ROOMS, GJB_PIT, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
   bePt, EAST_YARD, PARKING, pkAt, TERRAIN,
 } from './layout';
@@ -70,8 +70,8 @@ export interface CampusBuild {
 }
 
 /** Flat ground, left open over BE's basement (the void behind the lobby looks down into it, src/world/be/) and over GJB's sports hall dug out under the Quad. `o`: origin of the mesh. */
-function openGroundGeometry(poly: V2[], y: number, uvScale: number, o: V2 = [0, 0]): THREE.BufferGeometry {
-  const [s0, s1, d0, d1] = BE_VOID[0], holes: V2[][] = [[bePt(s0, d0), bePt(s1, d0), bePt(s1, d1), bePt(s0, d1)], GJB_PIT.poly], b = new GeoBuffer(), v2 = (l: V2[]) => l.map(([x, z]) => new THREE.Vector2(x, z));
+function openGroundGeometry(poly: V2[], y: number, uvScale: number, o: V2 = [0, 0], more: V2[][] = []): THREE.BufferGeometry {
+  const [s0, s1, d0, d1] = BE_VOID[0], holes: V2[][] = [[bePt(s0, d0), bePt(s1, d0), bePt(s1, d1), bePt(s0, d1)], GJB_PIT.poly, ...more], b = new GeoBuffer(), v2 = (l: V2[]) => l.map(([x, z]) => new THREE.Vector2(x, z));
   const P = v2(poly), H = holes.map(v2); // triangulateShape wants the outline anticlockwise and the holes clockwise
   if (THREE.ShapeUtils.isClockWise(P)) P.reverse();
   for (const h of H) if (!THREE.ShapeUtils.isClockWise(h)) h.reverse();
@@ -170,7 +170,7 @@ export class CampusBuilder {
     // campus paved ground (interlocking pavers)
     const paverMat = groundMaterial('interlock');
     paverMat.polygonOffset = true; paverMat.polygonOffsetFactor = -1; paverMat.polygonOffsetUnits = -1;
-    const campus = new THREE.Mesh(openGroundGeometry(CAMPUS_GROUND, 0.02, 2.2), paverMat);
+    const campus = new THREE.Mesh(openGroundGeometry(CAMPUS_GROUND, 0.02, 2.2, [0, 0], [GJB_AUDI_ROOMS]), paverMat);
     campus.receiveShadow = true;
     campus.matrixAutoUpdate = false; campus.updateMatrix();
     campus.name = 'ground:campus'; campus.userData.noTerrain = true; campus.userData.terrainOverlay = { poly: CAMPUS_GROUND, y: 0.02, uv: 2.2 };
@@ -238,7 +238,7 @@ export class CampusBuilder {
     for (const r of ROADS) for (const s of [-1, 1]) edges.push({ pts: samplePolyline(r.pts, 2, s * (r.width / 2), 0).map((q) => q.p), half: 0.55, k: 1 });
     for (const p of PATHS) for (const s of [-1, 1]) edges.push({ pts: samplePolyline(p.pts, 2, s * (p.width / 2), 0).map((q) => q.p), half: 0.3, k: 0.75 });
     for (const w of WALLS) edges.push({ pts: w.pts, half: 1.0, k: 1 });
-    const roofs: V2[][] = [];
+    const roofs: V2[][] = [GJB_AUDI_ROOMS];
     for (const b of BUILDINGS) {
       const base = b.base ?? 0;
       if (base < 0.5 || b.shell) edges.push({ pts: b.poly, closed: true, half: 0.7, k: 0.95 });
