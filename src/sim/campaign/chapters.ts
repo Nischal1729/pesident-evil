@@ -28,8 +28,8 @@ export const AREAS: Area[] = [
   { id: 'gjb_low', x0: 26, z0: -88, x1: 50, z1: -35, y0: -6.3, y1: -5.7, n: 7 },
   { id: 'quad_n', x0: 18, z0: -110, x1: 58, z1: -62, y0: 5.6, y1: 6.6, n: 9 },
   { id: 'quad_s', x0: 18, z0: -62, x1: 58, z1: -17, y0: 5.6, y1: 6.6, n: 8 },
-  { id: 'opera', x0: 27, z0: -1, x1: 58, z1: 36, y0: 5.6, y1: 7.4, n: 9, types: { walker: 9, runner: 0.6, screamer: 0.7 } },
-  { id: 'opera_up', x0: 27, z0: -4, x1: 58, z1: 20, y0: 11.5, y1: 22, n: 4 },
+  { id: 'opera', x0: 27, z0: -5, x1: 58, z1: 32, y0: 5.6, y1: 7.4, n: 9, types: { walker: 9, runner: 0.6, screamer: 0.7 } },
+  { id: 'opera_up', x0: 27, z0: 11, x1: 58, z1: 35, y0: 11.5, y1: 22, n: 4 },
   { id: 'audi1', x0: 25, z0: -6.4, x1: 41.6, z1: 27.6, y0: -0.3, y1: 2.9, n: 7, types: { walker: 9, runner: 0.6, screamer: 0.5 } },
   { id: 'p52', x0: 27, z0: -103, x1: 53, z1: -92, y0: 3.0, y1: 3.3, n: 7, types: { walker: 9, runner: 0.7, screamer: 0.5 } },
   { id: 'gym', x0: 7, z0: -106, x1: 55, z1: -89, y0: -3.4, y1: -3.0, n: 6, types: { walker: 8, runner: 1.4, screamer: 0.3 } },
@@ -812,8 +812,10 @@ function* finalBell(c: Ctx): Gen {
   const o = c.objective({ id: 'quad', title: 'Face the Proctor in the Quad', detail: 'There are two crates with ammunition in there', markers: [S.quadIn.pos] });
   yield () => !!c.near(S.quadIn.pos, 16, 2.5);
   c.mood('boss');
-  const b = w.boss.startFight(...S.quadBoss.pos);
+  const b = w.boss.startFight(...S.quadBoss.pos), refuge = w.safeZones;
+  w.safeZones = []; // no sitting it out in the lounge: he would stand at the door for ever
   yield* c.cutscene('showdown');
+  c.warn('He has the keys to every room: the lounge will not keep him out');
   if (squad(c)) c.say('c4_quad');
   const him = (): V3[] => (w.boss.body ? [[w.boss.body.pos.x, w.boss.body.pos.y + 0.6, w.boss.body.pos.z]] : []);
   c.track(o, him, { title: 'End his exam', detail: undefined, ordered: true, steps: [{ text: 'Shoot him until he is on his knees' }, { text: 'Ring the brass bell before he gets up' }] });
@@ -826,7 +828,7 @@ function* finalBell(c: Ctx): Gen {
   });
   S.quadCrates.forEach((_, i) => crate(i));
   let over = false, half = false, told = false;
-  w.boss.onDefeated = () => { over = true; };
+  w.boss.onDefeated = () => { over = true; w.safeZones = refuge; };
   if (encoreOpen()) c.spawn(encoreQuad(c, () => over));
   const bell = c.thing({ id: 'hand_bell', prop: 'bell', ...S.handBell, label: '', state: 'ready', hold: 2.4, r: 2.4 }, () => {
     if (!w.boss.kneeling) return false;

@@ -55,7 +55,8 @@ export async function iceConfig(): Promise<IceConfig> {
   return cfg;
 }
 
-/** How an open connection is routed: 'direct' (host / STUN pair), 'relay' (through TURN), or 'unknown'. */
+/** How an open connection is routed: 'direct' (host / STUN pair), 'relay' (through TURN), 'friend' (another player passes it on). */
+export type Route = 'direct' | 'relay' | 'friend' | 'unknown';
 export async function routeOf(pc: RTCPeerConnection | null | undefined): Promise<'direct' | 'relay' | 'unknown'> {
   if (!pc) return 'unknown';
   try {

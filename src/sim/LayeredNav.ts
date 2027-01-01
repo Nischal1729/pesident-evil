@@ -10,6 +10,8 @@ const DZ = [0, 0, 1, -1, 1, 1, -1, -1];
 /** Edge slots per node: the 8 neighbour directions, then one link to another surface in the same cell (slot 8). */
 const SLOTS = 9;
 /** Extra cost of a climb edge (≈ 3 m of walking), so bodies still walk round a row of scooters instead of over it. */
+/** the map is drawn for bodies of this radius (and AGENT_HEIGHT); World.squeeze sees to the broader ones */
+export const NAV_RADIUS = 0.38;
 const CLIMB_COST = 30;
 
 interface Graph {
@@ -60,8 +62,8 @@ export class LayeredNav {
 
   get nodeCount(): number { return this.g.nodeY.length; }
 
-  build(col: StaticCollision, gates: GateDef[], doors: DoorDef[] = [], agentR = 0.38): void {
-    this.gateCount = gates.length;
+  /** The walk map alone, without the fields the infected steer by: all a co-op client needs (world/drawnFloor.ts measures by it). */
+  map(col: StaticCollision, gates: GateDef[], doors: DoorDef[] = [], agentR = NAV_RADIUS): Graph {
     const t0 = performance.now();
     let g = graphCache.get(col);
     if (!g || g.w !== this.w || g.h !== this.h) {
@@ -69,8 +71,12 @@ export class LayeredNav {
       graphCache.set(col, g);
       console.log(`[nav] layered graph ${this.w}x${this.h}: ${g.nodeY.length} nodes in ${(performance.now() - t0).toFixed(0)} ms`);
     }
-    this.g = g;
-    const n = g.nodeY.length;
+    return this.g = g;
+  }
+
+  build(col: StaticCollision, gates: GateDef[], doors: DoorDef[] = [], agentR = NAV_RADIUS): void {
+    this.gateCount = gates.length;
+    const g = this.map(col, gates, doors, agentR), n = g.nodeY.length;
     for (const k of ['zombie', 'player', 'class', 'lure'] as FieldKind[]) {
       this.fields.set(k, new Uint32Array(n).fill(INF));
       this.spare.set(k, new ArrayBuffer(n * 4));

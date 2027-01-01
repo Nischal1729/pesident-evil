@@ -4,7 +4,7 @@
  * nothing is drawn within 6 cm of them, the next face is lower. Furniture and loose things make single cells, so places count from MIN cells.
  *   node tools/test/run.mjs tools/test/sink.mjs --quality low        TOP=60 MIN=4  BOX=x0,x1,z0,z1
  */
-export const options = { size: '320x180' };
+export const options = { size: '320x180', query: 'keepgeo' }; // (it reads the geometry after the start)
 export default async (t) => {
   await t.start({ hud: false, freeze: true, game: { mode: 'endless' } });
   const r = await t.evaluate(({ TOP, MIN, BOX, UP }) => {

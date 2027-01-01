@@ -88,7 +88,7 @@ export const CAMPAIGN_SPOTS = {
   lostFound: ['lf_quad', 'lf_mrd', 'lf_be', 'lf_food'].map((i) => a(by(D.lostFound, i))),
   drops: D.drops.map((q) => a(q)),
   /** Opera House, stores beside the stage: what the riot unit carried in and never used */
-  operaCrate: s(23.3, 7, 29.4, E),
+  operaCrate: s(21.4, 7, 5.6, E),
   notes: {
     n01: a(by(D.notes, 'note_03')), n02: a(by(D.notes, 'note_01')), n03: s(-16.3, GJB_AC.y, -88.6, W), n04: a(by(D.notes, 'note_12')),
     n05: at(bePt(-13.5, 22.6), BE_LEVELS.F2), n06: a(by(D.notes, 'note_09')), n07: pk(-2.3, 96.6, 0, S), n08: a(by(D.notes, 'note_08')),
@@ -96,7 +96,7 @@ export const CAMPAIGN_SPOTS = {
     n13: s(101.2, 0, -96, W), n14: s(102.0, 0, -61, S), n15: at(bePt(12, 11.9), BE_LEVELS.F1), n16: s(99, 0, 58, S),
     n17: at(bePt(-24.2, 12), BE_LEVELS.F2), n18: s(-28, 0, 58, S), n19: s(48.2, 6, -84.6, S), n20: a(by(D.notes, 'note_02')),
     n21: a(by(D.notes, 'note_04')), n22: a(by(D.notes, 'note_05')), n23: a(by(D.notes, 'note_10')), n24: a(by(D.notes, 'note_13')),
-    n25: a(by(D.notes, 'note_11')), n26: s(44.9, 7, 25.7, N), n27: s(29.9, 0.85, 22.6, N), n28: s(38.6, 3.15, -98.0, N), n29: s(25.7, 0.3, -101.3, N), n30: s(40.6, -6.3, -99.5, N),
+    n25: a(by(D.notes, 'note_11')), n26: s(44.9, 7, 5.0, N), n27: s(29.9, 0.85, 22.6, N), n28: s(38.6, 3.15, -98.0, N), n29: s(25.7, 0.3, -101.3, N), n30: s(40.6, -6.3, -99.5, N),
   } as Record<string, SpotDef>,
   search: D.search.map((q) => a(q, `Search ${SEARCH[q.id] ?? 'here'}`)),
 };

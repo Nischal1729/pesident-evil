@@ -8,9 +8,19 @@ import type * as THREE from 'three';
 
 /** The merged mesh a part went into (filled in by SetDresser.build). */
 export interface Home { mesh: THREE.Mesh | null; /** grow what the cell is culled by */ grow: ((x: number, y: number, z: number, r: number) => void) | null }
-/** A run of vertices and indices in a merged mesh; `geo` is what they were made from, `local` its place within the item. */
-export interface Piece { home: Home; geo: THREE.BufferGeometry; local: THREE.Matrix4 | null; v0: number; i0: number }
+/** A run of vertices and indices in a merged mesh; `geo` is what they were made from, `local` its place within the item, `col` the colour it was painted with (see paint()); `far`: the simple version shown from afar in place of the others. */
+export interface Piece { home: Home; geo: THREE.BufferGeometry; local: THREE.Matrix4 | null; v0: number; i0: number; col: number[]; far?: boolean }
 export interface LooseThing { name: string; m: THREE.Matrix4; scale: number; pieces: Piece[]; shade: Piece | null }
+
+/** Vertex colours of a part: `c` for all of it, or the model's own (furniture), where `c` is what its tinted parts take (c[0] < 0: none) and a seed in c[3]. */
+export function paint(g: THREE.BufferGeometry, c: number[]): Uint8Array {
+  const own = g.attributes.fu ? (g.attributes.color.array as Uint8Array) : null, n = g.attributes.position.count, col = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const k = own && (c[0] < 0 || !own[i * 4 + 3]) ? own : null, o = k ? i * 4 : 0, t = k ?? c;
+    col[i * 4] = t[o]; col[i * 4 + 1] = t[o + 1]; col[i * 4 + 2] = t[o + 2]; col[i * 4 + 3] = c[3];
+  }
+  return col;
+}
 
 export interface Weight {
   /** kilograms */
@@ -33,6 +43,7 @@ const CHIPS: Record<string, [string, number, number, number]> = {
   m: ['cans can plates bucket vessel vessel_tipped stove toolbox flightcase trolley cart handtruck iv_stand crutches lantern pc pc_on microscope wheelchair fan', 0.6, 0.6, 0.6],
 };
 export const WEIGHTS: Record<string, Weight> = {
+  chair_fold: { kg: 4, open: true }, chair_stack: { kg: 4, open: true }, chair_oak: { kg: 6, open: true },
   chair: { kg: 4.5, open: true }, chair_orange: { kg: 3.2, open: true }, stool: { kg: 3.5, open: true }, school_desk: { kg: 16, open: true }, desk_exam: { kg: 14, open: true }, desk: { kg: 22, open: true }, table: { kg: 15, open: true },
   shoe: { kg: 0.4, f: 0.7, e: 0.15 }, slippers: { kg: 0.25, f: 0.7, e: 0.1 }, backpack: { kg: 3, f: 0.8, e: 0.05 }, duffel: { kg: 4, f: 0.8, e: 0.05 }, suitcase: { kg: 7, f: 0.6, e: 0.1 }, helmet: { kg: 1, f: 0.5, e: 0.35 }, clothes: { kg: 0.6, f: 0.9, e: 0, still: true },
   pc: { kg: 7, f: 0.6, e: 0.1, still: true }, pc_on: { kg: 7, f: 0.6, e: 0.1, still: true }, laptop: { kg: 1.6, e: 0.15 }, phones: { kg: 0.4, still: true }, books: { kg: 2.2, f: 0.6, e: 0.05 }, booklets: { kg: 0.8, e: 0.05 }, clipboard: { kg: 0.3, e: 0.1 }, newspaper: { kg: 0.12, f: 0.8, e: 0, still: true },

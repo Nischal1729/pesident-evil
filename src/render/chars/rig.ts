@@ -91,7 +91,9 @@ export function qbetween(out: A, o: number, ax: number, ay: number, az: number, 
 }
 
 /** Quaternion of the rotation whose matrix columns are (x, y, z). */
-function qcols(out: A, o: number, xx: number, xy: number, xz: number, yx: number, yy: number, yz: number, zx: number, zy: number, zz: number): void {
+const QC = new Float64Array(9);
+function qcols(out: A, o: number): void {
+  const xx = QC[0], xy = QC[1], xz = QC[2], yx = QC[3], yy = QC[4], yz = QC[5], zx = QC[6], zy = QC[7], zz = QC[8];
   const t = xx + yy + zz;
   if (t > 0) {
     const s = 0.5 / Math.sqrt(t + 1);
@@ -108,15 +110,23 @@ function qcols(out: A, o: number, xx: number, xy: number, xz: number, yx: number
   }
 }
 
+/** What qframe() is asked: a, b. (Fractions passed as arguments are each boxed; this runs for every limb of everybody in every frame.) */
+export const QF = new Float64Array(6);
 /** Orthonormal frame [a, b', a×b'] as a quaternion (b is made perpendicular to a). */
 export function qframe(out: A, o: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number): void {
-  let l = 1 / (hyp(ax, ay, az) || 1);
+  QF[0] = ax; QF[1] = ay; QF[2] = az; QF[3] = bx; QF[4] = by; QF[5] = bz;
+  qframeQ(out, o);
+}
+export function qframeQ(out: A, o: number): void {
+  let ax = QF[0], ay = QF[1], az = QF[2], bx = QF[3], by = QF[4], bz = QF[5];
+  let l = 1 / (Math.sqrt(ax * ax + ay * ay + az * az) || 1);
   ax *= l; ay *= l; az *= l;
   const d = ax * bx + ay * by + az * bz;
   bx -= ax * d; by -= ay * d; bz -= az * d;
-  l = 1 / (hyp(bx, by, bz) || 1);
+  l = 1 / (Math.sqrt(bx * bx + by * by + bz * bz) || 1);
   bx *= l; by *= l; bz *= l;
-  qcols(out, o, ax, ay, az, bx, by, bz, ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+  QC[0] = ax; QC[1] = ay; QC[2] = az; QC[3] = bx; QC[4] = by; QC[5] = bz; QC[6] = ay * bz - az * by; QC[7] = az * bx - ax * bz; QC[8] = ax * by - ay * bx;
+  qcols(out, o);
 }
 
 const _q = new Float32Array(32);
@@ -271,11 +281,13 @@ export class Pose {
     const mx = P[a * 3] + ux * lu, my = P[a * 3 + 1] + uy * lu, mz = P[a * 3 + 2] + uz * lu;
     const ex = P[a * 3] + dx * d, ey = P[a * 3 + 1] + dy * d, ez = P[a * 3 + 2] + dz * d;
     const hx = -(dy * pz - dz * py), hy = -(dz * px - dx * pz), hz = -(dx * py - dy * px);
-    qframe(_q, 0, ux, uy, uz, hx, hy, hz);
+    QF[0] = ux; QF[1] = uy; QF[2] = uz; QF[3] = hx; QF[4] = hy; QF[5] = hz;
+    qframeQ(_q, 0);
     qmul(D, a * 4, _q, 0, q0, 0);
     // the hand keeps its angle to the forearm unless told otherwise
     qmulInv(_q, 8, D, b * 4, D, c * 4);
-    qframe(_q, 4, ex - mx, ey - my, ez - mz, hx, hy, hz);
+    QF[0] = ex - mx; QF[1] = ey - my; QF[2] = ez - mz; QF[3] = hx; QF[4] = hy; QF[5] = hz;
+    qframeQ(_q, 4);
     qmul(D, b * 4, _q, 4, q0, 4);
     if (end) {
       qmul(_q, 12, D, b * 4, _q, 8);

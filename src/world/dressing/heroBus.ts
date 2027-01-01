@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Assets } from '../../core/Assets';
-import { injectWorldLighting } from '../materials';
 import { liftY } from '../terrain';
 import { UNDER, underShade, underShadeMaterial, vehicleGlass } from '../vehicleParts';
 import type { StaticCollision } from '../../sim/Collision';
@@ -44,8 +43,8 @@ export async function createHeroBus(assets: Assets, busMat: THREE.MeshStandardMa
   const root = gltf.scene.clone(true);
   root.updateMatrixWorld(true);
   const mat = busMat.clone();
-  mat.onBeforeCompile = (sh) => injectWorldLighting(sh);
-  mat.customProgramCacheKey = () => 'hero_bus_v1';
+  mat.onBeforeCompile = busMat.onBeforeCompile; // a copy of a material does not take its hook along
+  mat.customProgramCacheKey = busMat.customProgramCacheKey;
   const nodes: Record<string, THREE.Object3D> = {};
   for (const n of ['body', 'hatch', 'engine', 'wheels_f', 'wheels_r', 'door_f', 'door_r', 'glass', 'glass_door_f', 'glass_door_r']) {
     const o = root.getObjectByName(n);

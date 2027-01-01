@@ -739,13 +739,15 @@ export const GJB_SOUTH = {
 
 /**
  * The PESU Opera House in that block (gjb/opera.ts; sizes: joint fit of six frames of the seat maker's film, reference/GJB_PLAN.md):
- * own frame, s to the audience's right (west), t from the front edge of the stage towards the back rows (north), h above the
- * front stalls, whose floor is the Quad's.
+ * own frame, s to the audience's right (east), t from the front edge of the stage towards the back rows (south), h above the
+ * front stalls, whose floor is the Quad's. The stage stands towards the Quad and the rows rise towards the hostel (the owner,
+ * 2027-01-01). Behind the stage runs the corridor both doors open on; side corridors lead past the stage to the cross aisle.
  */
 export const GJB_OPERA = {
-  cx: 42.5, edge: 22.3, floor: L1, /** half width of the hall; thickness of its side walls */ half: 15.9, wall: 0.3,
-  /** outer face of the foyers on both sides and of the rooms beside the stage */ side: 23.2, back: 22.2,
-  /** solid above the hall */ lid: 19.7, /** the ring's north wall (the porch's back wall) */ north: 32.3,
+  cx: 42.5, edge: 8.4, turn: 1 as 1 | -1, floor: L1, /** half width of the hall; thickness of its side walls */ half: 15.9, wall: 0.3,
+  /** outer face of the rooms beside the stage and of the ring's east side; of its west side, where the block grows narrower */ side: 23.2, west: 22.3,
+  /** solid above the hall */ lid: 19.7, /** the corridor behind the stage: outer face of the porch's back wall, back of the stage */ entry: -18.4, stage: -13.72,
+  /** outer face of the wall behind the back rows' foyer */ rear: 27.6,
   /** doors from the foyers: [t0, t1] per storey */ door: [[11.05, 13.25], [11.05, 13.25], [15.8, 17.95]] as [number, number][],
   /** floors of the stalls' cross aisle, of both balconies' walkways */ level: [0.85, 6.15, 13.0],
   /** the doors of the porch and of the passage, |s| */ front: [18.5, 21.5] as [number, number],
@@ -757,15 +759,15 @@ export const GJB_OPERA = {
     [-15, 5.2, 9, 0.8], [15, 5.2, 9, 0.8], [-15, 10.4, 4, 0.6], [15, 10.4, 4, 0.6], [-15, 15.4, 4, 0.6], [15, 15.4, 4, 0.6],
   ] as [number, number, number, number][],
 };
-export function operaAt(s: number, t: number): V2 { return [GJB_OPERA.cx - s, GJB_OPERA.edge - t]; }
+export function operaAt(s: number, t: number): V2 { return [GJB_OPERA.cx + s, GJB_OPERA.edge + t]; }
 
 /**
  * "Audi 1A", one of the small halls on GJB's ground floor under the Opera House (gjb/audi.ts; sizes from the seat maker's film 3:09–4:47):
- * frame as in the Opera House, heights above the road. In front of its back wall the lobby the small halls share; along its west
+ * frame as in the Opera House but turned round (stage towards the hostel yard), heights above the road. In front of its back wall the lobby the small halls share; along its west
  * side a service corridor from there to the shutter in the south yard.
  */
 export const GJB_AUDI = {
-  cx: 33.2, edge: 21.6, floor: 0, /** half width */ half: 8.5, wall: 0.4, /** back wall, back of the stage */ back: 28.1, stage: -6.2, /** underside of the ceiling */ ceil: 5.4,
+  cx: 33.2, edge: 21.6, turn: -1 as 1 | -1, floor: 0, /** half width */ half: 8.5, wall: 0.4, /** back wall, back of the stage */ back: 28.1, stage: -6.2, /** underside of the ceiling */ ceil: 5.4,
   seats: 6.44, front: { t: 3.3, n: 13, d: 0.92, rise: 0.075 }, rear: { t: 17.45, n: 9, d: 0.95, rise: 0.19 }, /** cross aisle, upper walkway */ mid: 0.975, up: 2.685,
   /** rooms in the world: [x0, z0, x1, z1] */ lobby: [19.7, -17, 58.3, -6.9] as const, link: [21.8, -25.6, 24.2, -17] as const, spine: [20.9, -6.9, 24.3, 42.6] as const,
   /** the shutter in the yard's wall */ shutter: [21.7, 24.3] as const, /** landing in front of the upper doors and the steps up to it */ landing: [24.7, -9.4, 44.6, -6.9] as const, steps: [28.9, -14.4, 37.5, -9.4] as const,

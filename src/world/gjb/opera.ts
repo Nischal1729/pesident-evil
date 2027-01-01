@@ -4,10 +4,11 @@ import type { WorldKit } from '../kit';
 import { GJB_OPERA as O, GJB_SOUTH, operaAt, type V2 } from '../layout';
 import { mainsPowered } from '../materials';
 import { buildAudi } from './audi';
-import { buildOperaFoyer } from './operaFoyer';
+import { lectern, stageChair } from './operaThings';
+import { buildOperaFoyer, DOOR_E, DOOR_W } from './operaFoyer';
 import { glowTexture, operaDecals, operaSlide, operaWall } from './operaArt';
 import { buildOperaSigns } from './operaSigns';
-import { dot, hash, line, OC, OPERA_FRAME as F, OperaKit, seal, shade, type P3 } from './operaKit';
+import { dot, hash, line, OC, OPERA_FRAME as F, OperaKit, seal, shade, type P3, sees } from './operaKit';
 import { SEAT_PITCH, seatField, type Seat } from './operaSeats';
 
 /**
@@ -113,7 +114,7 @@ export function buildOpera(kit: WorldKit): void {
   // ================================================================ side walls with the strips of light, rear wall, ceiling
   const doors: [number, number, number][] = [[0, 5.6, 0], [5.6, 12.4, 1], [12.4, O.lid, 2]];
   for (const e of [1, -1]) for (const [h0, h1, i] of doors) {
-    const [a, b] = O.door[i], sill = O.level[i], gap: [number, number, number, number][] = [[a, b, sill, sill + 2.4]], end = i === 2 ? O.north : i ? 31.9 : STALLS.back;
+    const [a, b] = O.door[i], sill = O.level[i], gap: [number, number, number, number][] = [[a, b, sill, sill + 2.4]], end = i ? 30.5 : STALLS.back;
     k.run('wood', 't', e * W, e * WT, STAGE.frame, end, h0, h1, OC.wallDk, gap);
     panels(k, 't', e * (W - 0.01), -e, STAGE.frame, i === 2 ? 30.2 : i ? 25 : STALLS.back, Math.max(h0, 0), Math.min(h1, CEIL), gap);
     k.bx('wood', e * (W - 0.05), e * (WT + 0.03), a - 0.1, a, sill, sill + 2.5, OC.seam); k.bx('wood', e * (W - 0.05), e * (WT + 0.03), b, b + 0.1, sill, sill + 2.5, OC.seam); k.bx('wood', e * (W - 0.05), e * (WT + 0.03), a - 0.1, b + 0.1, sill + 2.4, sill + 2.5, OC.seam);
@@ -122,7 +123,7 @@ export function buildOpera(kit: WorldKit): void {
   const strip: [number, number][] = [[5.2, 17.3], [10.4, 18.15], [15.45, 18.25], [20.4, 19.35]];
   for (const e of [1, -1]) strip.forEach(([t, h1], i) => {
     const s = e * (W - 0.02), q = (u: number, h: number): P3 => k.p(s, t + u, h), put = (g: GeoBuffer, u: number, h0: number, ha: number, off: number, uv: [number, number, number, number], c?: THREE.Color) => {
-      const P = [q(-u, h0), q(u, h0), q(u, ha), q(-u, ha)].map((p) => [p[0] + e * off, p[1], p[2]] as P3), U = [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]], id = P.map((p, j) => g.vert(p[0], p[1], p[2], e, 0, 0, U[j][0], U[j][1], c)); e > 0 ? g.quad(id[0], id[1], id[2], id[3]) : g.quad(id[3], id[2], id[1], id[0]);
+      const P = [q(-u, h0), q(u, h0), q(u, ha), q(-u, ha)].map((p) => [p[0] - O.turn * e * off, p[1], p[2]] as P3), U = [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]], id = P.map((p, j) => g.vert(p[0], p[1], p[2], -O.turn * e, 0, 0, U[j][0], U[j][1], c)); e > 0 ? g.quad(id[0], id[1], id[2], id[3]) : g.quad(id[3], id[2], id[1], id[0]);
     };
     const v0 = i * 0.27 + (e > 0 ? 0 : 0.5);
     put(strips, 0.24, 0.02, h1, 0.05, [0, v0, 1, v0 + h1 / 16]); put(halo, 1.5, 0.02, h1, 0.035, [0.004, 0, 0.496, 1], new THREE.Color(0.055, 0.045, 0.09));
@@ -147,10 +148,10 @@ export function buildOpera(kit: WorldKit): void {
   const bar = stripTexture(), sm = mainsPowered(new THREE.MeshBasicMaterial({ map: bar, color: new THREE.Color(0.3, 0.38, 0.46) })); add(strips, sm, 'opera:strip signs'); kit.updatables.push((dt) => { bar.offset.y = (bar.offset.y + dt * 0.012) % 1; });
   add(halo, mainsPowered(new THREE.MeshBasicMaterial({ map: glowTexture(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...off })), 'opera:halo signs', 2);
 
-  // (no windows: only from inside the ring of foyers does one see into the hall)
-  const lo = operaAt(O.side + 0.5, O.north + 0.3), hi = operaAt(-O.side - 0.5, -14);
+  // (no windows: only from inside the corridors round it does one see into the hall)
+  const lo = operaAt(-O.side - 0.5, O.entry - 0.3), hi = operaAt(O.side + 0.5, 30.7);
   const group = k.build('opera:hall', [O.cx, 8], 1e4), near = group.levels[0].object, far = group.levels[1].object;
-  group.update = (camera: THREE.Camera) => { const m = camera.matrixWorld.elements, v = m[12] > lo[0] && m[12] < hi[0] && m[14] > lo[1] && m[14] < hi[1] && m[13] > O.floor - 0.5 && m[13] < O.floor + 20; near.visible = v; far.visible = !v; seal(0, v); };
+  group.update = (camera: THREE.Camera) => { const m = camera.matrixWorld.elements, inside = m[12] > lo[0] && m[12] < hi[0] && m[14] > lo[1] && m[14] < hi[1] && m[13] > O.floor - 0.5 && m[13] < O.floor + 20, v = inside || (m[14] > -20 && m[14] <= lo[1] && m[13] > O.floor && m[13] < O.floor + 6 && (sees(camera, DOOR_W) || sees(camera, DOOR_E))); near.visible = v; far.visible = !v; seal(0, inside); }; // (from the porch a slit of it shows through the way to the wings)
   buildOperaFoyer(kit, art); buildOperaSigns(kit); buildAudi(kit, art);
 }
 const b2 = (t: number): number => { const r = TIERS[1].rows; return TIERS[1].lv + r.rise * Math.min(r.n, Math.floor((t - r.t) / r.d) + 1); };
@@ -321,9 +322,11 @@ function stage(k: OperaKit, art: ReturnType<typeof operaDecals>, decal: GeoBuffe
   { const t = tb + 1.1, h0 = H1 + 0.72, h1 = h0 + 4.0; k.bx('dark', -3.98, 3.98, t - 0.16, t, h0 - 0.06, h1 + 0.06, OC.black); k.pic(screens, FULL, 0, t, (h0 + h1) / 2, 7.84, 4.0, 0, 1, 0.02); for (let s = -3.8; s <= 3.9; s += 1.9) { k.bx('metal', s - 0.05, s + 0.05, t - 0.14, t - 0.04, H1, h0, OC.rail); k.beam('metal', [s, t - 0.9, H1 + 0.03], [s, t - 0.15, h0 + 1.6], 0.05, 0.05, OC.rail); k.bx('metal', s - 0.05, s + 0.05, t - 0.95, t + 0.3, H1, H1 + 0.05, OC.rail); } k.solid(-4, 4, t - 0.95, t + 0.05, H1, h1, 'prop', 'metal'); }
   // ---- what stands on the stage: lectern, a row of folding chairs on a strip of carpet (two of them on their backs), monitors
   k.flat('plaster', -9.2, 9.2, -8.4, -6.0, H1 + 0.016, OC.red, false, 1);
-  { const p = k.piece(-7.3, -3.9, H1, 0); p('wood', 0, 0.05, 0, 0.86, 0.1, 0.56, OC.oakDk); p('wood', 0, 0.55, 0, 0.7, 0.9, 0.42, OC.oakWall); p('wood', 0, 1.05, -0.02, 0.84, 0.07, 0.56, OC.oak); p('metal', 0.2, 1.22, -0.1, 0.012, 0.3, 0.012, OC.rail); p('dark', 0.2, 1.38, -0.06, 0.03, 0.03, 0.09, OC.black); k.solid(-7.75, -6.85, -4.2, -3.6, H1, H1 + 1.1, 'prop', 'wood'); k.pic(decal, art.name, -7.3, -3.68, H1 + 0.66, 0.6, 0.13, 0, 1, 0.006); }
-  for (let i = 0; i < 12; i++) { if (i === 5) continue; const s = -6.6 + i * 1.2, down = i === 3 || i === 8, q = k.piece(s, -7.2 + (down ? 0.5 : hash(i, 4) * 0.12), H1, Math.PI + (hash(i, 6) - 0.5) * (down ? 2 : 0.2)); // (they face the seats)
-    if (down) { q('plaster', 0, 0.06, 0, 0.44, 0.05, 0.44, OC.slateDk); q('plaster', 0, 0.05, -0.42, 0.44, 0.04, 0.3, OC.slateDk); for (const x of [-0.21, 0.21]) q('metal', x, 0.03, -0.1, 0.025, 0.025, 0.95, OC.steel); continue; } q('plaster', 0, 0.45, 0, 0.44, 0.035, 0.42, OC.slateDk); q('plaster', 0, 0.76, -0.2, 0.44, 0.24, 0.03, OC.slateDk); for (const x of [-0.21, 0.21]) { q('metal', x, 0.44, -0.21, 0.025, 0.88, 0.025, OC.steel); q('metal', x, 0.22, 0.18, 0.025, 0.44, 0.025, OC.steel); } const w = operaAt(s, -7.2); C.addCircle(w[0], w[1], 0.27, 0.88, 'metal', 'prop', O.floor + H1); }
+  lectern(k, -7.3, -3.9, H1); k.solid(-7.72, -6.88, -4.2, -3.62, H1, H1 + 1.15, 'prop', 'wood'); k.pic(decal, art.name, -7.3, -3.9 + 0.214, H1 + 0.66, 0.44, 0.1, 0, 1, 0.008);
+  for (let i = 0; i < 12; i++) { // (they face the seats)
+    if (i === 5) continue; const s = -6.6 + i * 1.2, down = i === 3 || i === 8; stageChair(k, s, -7.2 + (down ? 0.1 : -hash(i, 4) * 0.14), H1 + 0.016, (hash(i, 6) - 0.5) * (down ? 1.6 : 0.24), down);
+    const w = operaAt(s, -7.2); if (!down) C.addCircle(w[0], w[1], 0.27, 0.9, 'metal', 'prop', O.floor + H1);
+  }
   for (const s of [-4.5, 4.5]) { const q = k.piece(s, -0.75, H1, Math.PI); q('dark', 0, 0.16, 0, 0.62, 0.32, 0.42, OC.black); q('metal', 0, 0.2, 0.215, 0.54, 0.22, 0.01, OC.rail); k.solid(s - 0.32, s + 0.32, -0.97, -0.53, H1, H1 + 0.32, 'prop', 'wood'); }
 }
 /** The golden line of light under the ceiling's front edge; the lit edges of the band are in `g` already. */
@@ -333,10 +336,9 @@ function goldLine(k: OperaKit, g: GeoBuffer): THREE.Mesh {
 
 /** The block is hollow between the podium and the slab over the hall: everything that is not a wall of its own below. */
 function shellCollision(k: OperaKit): void {
-  const c = k.kit.collision, S = GJB_SOUTH, y1 = O.floor + O.lid, side = O.side, tag = 'bld:gjb_south', X = (s: number) => O.cx - s, Z = (t: number) => O.edge - t;
+  const c = k.kit.collision, S = GJB_SOUTH, y1 = O.floor + O.lid, tag = 'bld:gjb_south', [xE, zR] = operaAt(O.side, O.rear), [xR] = operaAt(-O.side, 0), [xW, zW] = operaAt(-O.west, 1.8);
   c.addPolygon(S.foot, S.roof - y1, 'concrete', tag, y1);
-  const xE = X(-side), zN = Z(O.north), zS = Z(-13.72), xW = X(side), xB = X(O.back);
-  c.addPolygon([[xE, -10], [72, -10], [72, 22.2], [75, 22.2], [75, 39.2], [xE, 39.2]], O.lid, 'concrete', tag, O.floor); // rooms east of the foyer: shut
-  c.addPolygon([[xB - 0.3, zS], [xE, zS], [xE, 39.2], [S.split, 39.2], [S.split, 42.32], S.foot[7], [19.9, zS]], O.lid, 'concrete', tag, O.floor); // behind the stage: the open corridors of the south side
-  c.addPolygon([[19, -10], [xW, zN], [xW, 20.4], [xB, 20.4], [xB, zS], [19.9, zS], S.foot[8]], O.lid, 'concrete', tag, O.floor); // the west wall
+  c.addPolygon([[xE, -10], [72, -10], [72, 22.2], [75, 22.2], [75, 39.2], [xE, 39.2]], O.lid, 'concrete', tag, O.floor); // rooms east of the hall: shut
+  c.addPolygon([[19, -10], [xR, -10], [xR, zW], [xW, zW], [xW, zR], [19.9, zR], S.foot[8]], O.lid, 'concrete', tag, O.floor); // the west wall
+  c.addPolygon([[19.9, zR], [xE, zR], [xE, 39.2], [S.split, 39.2], [S.split, 42.32], S.foot[7]], 5.5, 'concrete', tag, O.floor); // behind the last foyer: the open corridors of the south side
 }
