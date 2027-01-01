@@ -115,3 +115,5 @@ on the right."
 Owner, a little later, on our first version of that entrance (one narrow door at road level, picture media/r2/side.jpg): "the side entrance in that new screenshot
 is small and not quite right, it comes at a height and there's some plants and stuff in between that and road." So: a WIDE entrance, its floor (G) stands ABOVE
 the road, and between the road's edge and the entrance there is planting (and "stuff": steps, low walls; exact form still to be found in the films).
+And: "on the left when you enter through side entrance is the admissions counters." (Entering you face south, so left = east: our eight counters at the admission
+hall's east end are on the correct side. Keep them there, visible from the entrance.)
