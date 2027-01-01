@@ -239,8 +239,11 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
 * **Hair** (`chars/hair.ts`) is grown on the bare scalps when the bodies load (about half a second for all): `CUTS` describes a cut (parting, length and lift
   by zone, curl, clipped sides, tie and tail), `WEAR` says which cuts a body carries, `Skin.cut` / `Skin.trim` pick one and shorten it. Locks are
   strand cards appended to the body's own mesh at every level of detail, so they cost triangles but no draw call; the vertex shader folds away the
-  cuts that are not worn. `material.ts`: strands from one small atlas (`uChHair`), two highlights across the strands, edges dithered under
-  temporal AA and hard on Low (`uChTaa`), clipped hair as stubble on the scalp (`aRegion.zw` on region 3: how far above the hairline).
+  cuts that are not worn. `Barber.seams` adds thin rows along the hairline and both sides of the parting
+  (`Seam`: a great circle on the skull; not under a cap) and a few stray hairs. `material.ts`: strands from one atlas (`uChHair`, 13 columns, its own mip
+  levels that keep the coverage, so thin hair stays strands), two highlights across the strands, edges almost hard (the temporal filter keeps little
+  history on people, a wide dither would stay as dots). The scalp under the locks is painted as combed hair with the same highlights, with the line of
+  skin at the parting (`comb()` → `uChSkull`, `uChPartA/B`) and stubble where it is clipped (`aRegion.zw` on region 3: how far above the hairline).
   `CharView.trailHair` lets long hair and tails lag behind the head (parameter texel 10). For cards `aRegion` = 3, cut + 1 (+ 128: stray
   hair, throws no shadow), random, light that gets down to it; `aTan` = strand direction, sway.
 * Colour regions: shirt, pants, shoes, hair, hat, eye, fixed, armour (hidden when shot off), backpack, lanyard, ID card.
