@@ -10,6 +10,7 @@ import { buildLibrary, graniteRoadWall } from './gjb/library';
 import { buildGjbInteriors } from './gjb/interiors';
 import { porchWalls, roadDeck } from './gjb/roaddeck';
 import { roadWall } from './gjb/roadwall';
+import { sideEntry } from './gjb/sideentry';
 import { plazaBridge, plazaCeiling, plazaLamps } from './gjb/plazahall';
 import { buildParking } from './gjb/parking';
 import { buildEastGarden } from './gjb/eastGarden';
@@ -65,71 +66,23 @@ function podium(kit: WorldKit, signs: SignUVs): void {
     const c = f.poly.reduce((s, p) => [s[0] + p[0] / f.poly.length, s[1] + p[1] / f.poly.length], [0, 0]);
     kit.buf('polished', c[0], c[1]).flatPoly(f.poly, L1 + 0.045, col('#aeafab'), 2);
   }
-  const nf = plazaParapetZ;
-  // north face along PES Univ Rd (under the covered plaza's L1 edge): granite with a strip of glass over it and piers
-  // (gjb/library.ts). The black glass doors lead into the vestibule of the admission hall.
-  groundFace(kit, [[20, nf(20)], [38, nf(38)], [55, nf(55)]], 'north', GJB_G.roadDoor);
+  // north face along PES Univ Rd (under the covered plaza's L1 edge) with the side entrance
+  sideEntry(kit, signs);
   // under the NE porch the podium meets the east wing across the drive-through (gjb/roadwall.ts)
   roadWall(kit, signs);
   // the short west face where the plaza stands out in front of the library block
-  groundFace(kit, [[20, -106.6], [20, nf(20)]], 'stub');
+  stubFace(kit, [20, -106.6], [20, plazaParapetZ(20)]);
   // south face of the L1 inner court, towards the Pie R Cube (pieRCube.ts)
   podiumSouthFace(kit);
 }
 
-/**
- * Ground-floor face of the podium along a polyline (the podium on the left-hand side of a→b), plus the L1 edge on top.
- * 'north' (road side, optional door x-range),
- * 'stub' (granite wall + a plain parapet on L1), 'south' (glazed, glass balustrade on L1).
- */
-function groundFace(kit: WorldKit, line: V2[], kind: 'north' | 'stub' | 'south', door?: [number, number]): void {
-  const wall = col('#ebe7de');
-  const lerp = (a: V2, b: V2, f: number): V2 => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
-  const wallTop = L1 - 0.65;
-  for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1], b = line[i];
-    // wall runs, split round the door if it falls in this segment
-    const runs: [V2, V2][] = [];
-    let dA: V2 | null = null, dB: V2 | null = null;
-    if (door && door[0] > Math.min(a[0], b[0]) && door[1] < Math.max(a[0], b[0])) {
-      dA = lerp(a, b, (door[0] - a[0]) / (b[0] - a[0]));
-      dB = lerp(a, b, (door[1] - a[0]) / (b[0] - a[0]));
-      runs.push([a, dA], [dB, b]);
-    } else runs.push([a, b]);
-    for (const [p, q] of runs) {
-      const rl = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      if (kind === 'north' || kind === 'stub') {
-        const k = rl / (q[0] - p[0] || 1); // (the wall runs from its east end q to p; GJB_G.panes are given by x)
-        graniteRoadWall(kit, q, p, L1 - 0.65, kind === 'stub', kind === 'stub' ? [] : GJB_G.panes.filter((o) => o[0] > p[0] && o[1] < q[0]).map(([x0, x1, y0, y1]) => ({ s0: (q[0] - x1) * k, s1: (q[0] - x0) * k, y0, y1 })));
-        continue;
-      }
-      kit.segBox('polished', p, q, 0, 0.6, 0.36, col('#2f3133'), 0.15, 0, 0.5);
-      kit.segBox('plaster', p, q, 0.6, wallTop, 0.3, wall, 0.3, 0, 0.5);
-      kit.segBox('glass', p, q, 0.6, L1 - 1.3, 0.06, col('#33414c'), 0.12);
-      const n = Math.floor(rl / 2);
-      for (let k = 0; k <= n; k++) {
-        const c = lerp(p, q, k / n);
-        kit.box('polished', c[0], (L1 - 0.65) / 2, c[1] - 0.25, 0.7, L1 - 0.65, 0.7, 0, col('#b9b7b1'), 0.5);
-      }
-    }
-    if (dA && dB) {
-      // the black glass doors of the vestibule (gjb/admission.ts): the strip of glass runs on over them
-      kit.segBox('flamed', dA, dB, 3.24, 3.36, 0.3, col('#c4c2bc'), 0.15, 0, 1); kit.segBox('glass', dA, dB, 3.36, wallTop, 0.06, coated(col('#7d98ad')), -0.1);
-      for (const f of [0.25, 0.5, 0.75]) { const m = lerp(dA, dB, f); kit.box('metal', m[0], (3.36 + wallTop) / 2, m[1] - 0.14, 0.06, wallTop - 3.36, 0.06, 0, col('#1f2327')); }
-      kit.collision.addPolygon(segPoly(dA, dB, 0.3, 0.15), L1 - GJB_G.slab - 2.7, 'concrete', 'wall', 2.7);
-    }
-    if (kind === 'north') continue; // the road deck lies on it
-    kit.segBox('stone', a, b, L1 - 0.65, L1 + 0.08, 0.5, CHARCOAL, 0.22);
-    if (kind === 'stub') {
-      kit.segBox('stone', a, b, L1 + 0.08, L1 + 0.95, 0.3, PLANTER_GREY, 0.15);
-      kit.segBox('stone', a, b, L1 + 0.95, L1 + 1.05, 0.4, col('#2c2e30'), 0.15);
-      kit.collision.addPolygon(segPoly(a, b, 0.3, 0.15), 1.1, 'concrete', 'parapet', L1);
-    } else {
-      kit.segBox('glass', a, b, L1 + 0.1, L1 + 1.1, 0.04, col('#6f8290'), 0.4);
-      kit.segBox('metal', a, b, L1 + 1.1, L1 + 1.16, 0.08, col('#9aa0a6'), 0.4);
-      kit.collision.addPolygon(segPoly(a, b, 0.3, 0.4), 1.1, 'concrete', 'parapet', L1);
-    }
-  }
+/** Short ground-floor face of the podium from a to b (the podium on the left): granite wall, the L1 edge with a plain parapet on top. */
+function stubFace(kit: WorldKit, a: V2, b: V2): void {
+  graniteRoadWall(kit, b, a, L1 - 0.65, true);
+  kit.segBox('stone', a, b, L1 - 0.65, L1 + 0.08, 0.5, CHARCOAL, 0.22);
+  kit.segBox('stone', a, b, L1 + 0.08, L1 + 0.95, 0.3, PLANTER_GREY, 0.15);
+  kit.segBox('stone', a, b, L1 + 0.95, L1 + 1.05, 0.4, col('#2c2e30'), 0.15);
+  kit.collision.addPolygon(segPoly(a, b, 0.3, 0.15), 1.1, 'concrete', 'parapet', L1);
 }
 
 // ------------------------------------------------------------------------------------------------ the Quad (on L1)

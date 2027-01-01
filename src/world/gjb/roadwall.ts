@@ -10,7 +10,7 @@ import type { WorldKit } from '../kit';
 import { heliconiaRow, tuftSet } from '../landscape';
 import { rng } from '../geom';
 import type { SignUVs } from '../signs';
-import { DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_L1, pesRdZ, plazaParapetZ, type V2 } from '../layout';
+import { DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_L1, pesRdZ, type V2 } from '../layout';
 import { curtain, dist, FACE, skin } from './faceKit';
 
 const col = (c: string) => new THREE.Color(c);
@@ -29,7 +29,7 @@ export function roadWall(kit: WorldKit, signs: SignUVs): void {
   const a = WA, b = WB, L = WL, n: V2 = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L], at = roadWallAt; // n: into the building
   const { band, slots } = ROAD_WINDOWS;
   skin(kit, 'clad', a, b, 0, C + 0.05, 0.35, [...slots, band], FACE.CREAM);
-  skin(kit, 'clad', b, [DRIVE_THROUGH.x0, plazaParapetZ(DRIVE_THROUGH.x0)], 0, C + 0.05, 0.35, [], FACE.CREAM);
+  // (from x 59 on west: gjb/sideentry.ts)
   // (the glass itself is clear: the entrance lobby's windows, gjb/nelobby.ts)
   curtain(kit, a, b, band, 0.16, [['g', 1.6]], [], { open: true });
   for (const s of slots) curtain(kit, a, b, s, 0.24, [['g', 1.7]], [], { open: true });

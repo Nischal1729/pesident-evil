@@ -1,11 +1,15 @@
 import type { SignUVs } from '../signs';
 import { col, type WorldKit } from '../kit';
-import { GJB_G, GJB_L1, GJB_PODIUM_PARTS, type V2 } from '../layout';
-import { buildAdmission } from './admission';
+import { GJB_AC, GJB_G, GJB_L1, GJB_PODIUM_PARTS, type V2 } from '../layout';
+import { raised } from '../raise';
+import { buildAdmission, vestibuleWallZ } from './admission';
+import { darkGlass } from './eastglass';
+import { buildExamWay } from './examway';
 import { plazaEastWall } from './plazahall';
 import { C, ceiling, flight, floor, wall, WALL_T } from './rooms';
 import { buildSportsHall } from './sportshall';
-import { GroupKit, rect } from './util';
+import { SIDE_GLASS, sideEntryGlass } from './sideentry';
+import { carve, GroupKit, rect } from './util';
 
 /**
  * The ground storey of the podium under the covered plaza and the Quad (plan: GJB_G in layout.ts, sources:
@@ -21,17 +25,24 @@ export function buildGround(kit: WorldKit, signs: SignUVs): void {
   const c = kit.collision;
   for (const p of GJB_PODIUM_PARTS) c.addPolygon(p, L1, 'concrete', 'podium');
   c.addPolygon(G.slabPoly, G.slab, 'concrete', 'slab', SOFFIT);
-  // what fills the corners between the rooms: behind the counters' north end, beside the ramp
-  c.addPolygon([[47.2, G.rampFoot[1] + 0.1], [53.3, G.rampFoot[1] - 0.2], [53.3, -107.6], [54, -107.6], [54, -107.4], [47.2, -107.4]], SOFFIT, 'concrete', 'wall');
+  // the storey's floor over the road, open over the sports hall and its stairs, two steps down to the small halls in the south
+  const W = vestibuleWallZ, H = G.flight[0], [sx0, sx1] = G.sides, [px0, px1] = G.pit, A = G.toAudi, flr = (p: V2[], h = G.y) => c.addPolygon(p, h, 'concrete', 'floor');
+  flr([[20, W(20)], [33.59, W(33.59)], [33.6, W(33.6)], [47.19, W(47.19)], [47.2, W(47.2)], [59, W(59)], [59, H], [20, H]]);
+  for (const r of carve([20, H, 59, G.south], [[sx0, H, sx1, G.flight[3]], [px0, G.flight[3], px1, G.south], [21.8, A, 24.2, G.south]])) flr(rect(...r));
+  flr(rect(21.8, A, 24.2, A + 0.35), G.y / 2);
+  // what fills the corner between the lobby's way and the counters
+  const zs = G.toLobby.z[1] + 0.1;
+  c.addPolygon([[47.2, zs], [53.3, zs - 0.9], [53.3, -107.6], [54, -107.6], [54, -107.4], [47.2, -107.4]], SOFFIT, 'concrete', 'wall');
   // everything inside is one group, drawn only while the camera is on this storey (sealed off from L1) or looks in from the road
   const g = new GroupKit(kit), pen = g.pen();
-  buildAdmission(pen, g, signs);
-  buildSportsHall(pen, g, signs);
+  raised(G.y, () => { buildAdmission(pen, g, signs); buildSportsHall(pen, g, signs); });
+  raised(GJB_AC.y, () => buildExamWay(pen, g));
+  sideEntryGlass(g);
   const b = G.bounds;
-  g.build('interior:gjb_ground', [38, -70], 1e9, undefined, (cam) => cam.y < SOFFIT && cam.x > b[0] - 9 && cam.x < b[2] + 17 && cam.z > b[1] - 22 && cam.z < b[3] + 4);
+  g.build('interior:gjb_ground', [38, -70], 1e9, darkGlass(kit, 'gk:farSide', [[SIDE_GLASS[0], SIDE_GLASS[1], G.y, SOFFIT - 0.25]]), (cam) => cam.y < SOFFIT && cam.x > b[0] - 9 && cam.x < b[2] + 17 && cam.z > b[1] - 22 && cam.z < b[3] + 4);
   // the stair core's fittings: also seen from the covered plaza through its L1 door
   const gs = new GroupKit(kit), S = G.core, sx = (S[0] + S[2]) / 2, sz = (S[1] + S[3]) / 2;
-  stairCore(kit, gs, signs);
+  raised(G.y, () => stairCore(kit, gs, signs));
   gs.build('interior:gjb_s1', [sx, sz], 1e9, undefined, (cam) => cam.y < G.coreTop + 6 && Math.abs(cam.x - sx) < (cam.y < SOFFIT ? 34 : 14) && Math.abs(cam.z - sz) < (cam.y < SOFFIT ? 60 : 14));
 }
 
@@ -44,9 +55,9 @@ export function buildGround(kit: WorldKit, signs: SignUVs): void {
  * ground, the mid landing as a solid block, the top landing as a slab over the ground-floor landing.
  */
 function stairCore(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
-  const c = kit.collision;
+  const c = kit.collision, L1 = GJB_L1 - G.y, SOFFIT = L1 - G.slab; // (heights from this storey's floor)
   const S = G.core, t = WALL_T / 2;
-  const top = G.coreTop;
+  const top = G.coreTop - G.y;
   const x0 = S[0] + t, z0 = S[1] + t, x1 = S[2] - t, z1 = S[3] - t; // interior
   const mid = (x0 + x1) / 2, cw = 0.2;
   const fw = mid - cw / 2 - x0; // flight width (2.3 m)
@@ -101,7 +112,7 @@ function stairCore(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   // outside, above L1: glazing between pylons towards the plaza (gjb/plazahall.ts), pale granite on a dark base to the south,
   // slate paint to the north
   const sk = 0.04, wx = S[0] - t - 0.02;
-  plazaEastWall(kit, wx, [dz[0], dz[1]], 2.5, top);
+  raised(-G.y, () => plazaEastWall(kit, wx, [dz[0], dz[1]], 2.5, G.coreTop));
   const xm = (S[0] + S[2]) / 2, wl = S[2] - S[0] + 0.1;
   kit.box('granite', xm, (L1 + 0.9 + top) / 2, S[3] + t + sk / 2, wl, top - L1 - 0.9, sk, 0, col('#dcd8cd'), 0.5);
   kit.box('stone', xm, L1 + 0.45, S[3] + t + sk / 2 + 0.02, wl, 0.9, sk + 0.04, 0, col('#4a4f55'), 0.5);

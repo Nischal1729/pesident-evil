@@ -5,6 +5,8 @@ import type { PutOpts } from './kit';
 import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2, Y = 0.05, TOP = A.dais[4] + 0.02;
+/** the same in world heights, for what does not go through `put` */
+const WY = A.y + Y;
 
 /**
  * The Assessment Centre (gjb/examhalls.ts): the exam nobody ended. 48 desks, 35 of them taken (CAMPAIGN_SPOTS.hallSeats),
@@ -13,7 +15,7 @@ const PI = Math.PI, H = PI / 2, Y = 0.05, TOP = A.dais[4] + 0.02;
  */
 export function assessment(s: Stage): void {
   const S = CAMPAIGN_SPOTS, Q = A.seats;
-  const put = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => s.put(n, x, z, yaw, { y: Y, ...o });
+  const put = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => s.put(n, x, z, yaw, { ...o, y: A.y + (o.y ?? Y) });
   // characters look along (−sin, −cos) of their yaw, props along (+sin, +cos)
   const yaw = S.hallFace + PI, fz = Math.cos(yaw);
   const desk = (x: number, z: number, empty = false) => {
@@ -44,10 +46,10 @@ export function assessment(s: Stage): void {
   const tx = -16.1, tz = -88.8;
   put('table', tx, tz, H, { solid: { h: 0.75 } }); put('phones', tx, tz - 0.25, H, { y: Y + 0.75 }); put('phones', tx + 0.02, tz + 0.42, -H, { y: Y + 0.75 }); put('chair', tx + 0.1, tz + 1.2, 2.6, { solid: false });
   const zN = A.corrN[1] + 0.125, zS = A.corrN[3] - 0.125;
-  s.d.poster('hall', A.back[0] - A.back[1] / 2 - 1.5, 1.8, zS, PI, 1.0);
-  s.d.poster('poster_silence', A.back[0] + A.back[1] / 2 + 2.3, 1.75, zS, PI, 0.62);
-  s.d.poster('poster_silence', -14.2, 1.75, zN, 0, 0.62);
-  s.d.poster('poster_silence', A.front[0] - 3.2, 1.75, A.corrS[1] + 0.125, 0, 0.62);
+  s.d.poster('hall', A.back[0] - A.back[1] / 2 - 1.5, A.y + 1.8, zS, PI, 1.0);
+  s.d.poster('poster_silence', A.back[0] + A.back[1] / 2 + 2.3, A.y + 1.75, zS, PI, 0.62);
+  s.d.poster('poster_silence', -14.2, A.y + 1.75, zN, 0, 0.62);
+  s.d.poster('poster_silence', A.front[0] - 3.2, A.y + 1.75, A.corrS[1] + 0.125, 0, 0.62);
   // shoes: heaps along both walls of the north corridor, thicker by the doors (GJB tour 8:41–8:58), fewer in the south one
   const SHOES = ['#1b1b1d', '#26211e', '#1b1b1d', '#4a3828', '#d9d5cc', '#8d7a62', '#1f2a44', '#6a6b6e', '#c9c2b4', '#7c2f2a'];
   for (const [K, far, thin] of [[A.corrN, 27, 0], [A.corrS, 13, 0.35]] as [readonly number[], number, number][]) for (const [sz, dir] of [[K[3] - 0.42, -1], [K[1] + 0.42, 1]] as [number, number][]) for (let x = (thin ? -14 : K[2]) - 1.8; x > (thin ? -14 : K[2]) - far; x -= s.span(0.02, 0.09)) {
@@ -61,6 +63,6 @@ export function assessment(s: Stage): void {
   put('dispenser', -33.6, -84.95, 0, { solid: 'box' }); put('bucket', -34.3, -84.95, 0.3, { solid: false }); put('trashcan', -35.0, -84.9, 0, { solid: false });
   put('extbox', A.corrE[2] - 0.105, -52.6, -H, { y: 1.0, solid: false, force: true, tilt: false, shadow: false }); // by the south lifts
   // and the ones who left in a hurry
-  s.trail([[-16.9, -57.5], [-16.6, -54.6], [-8, -54.3], [2, -54.2], [12.5, -54.0], [12.5, -60]], 0.7, Y, 0.8, true); s.papers(-15.4, -54.4, 1.6, 4, Y); s.papers(-22.8, -84.2, 1.4, 3, Y); s.belongings(4.5, -86.8, 2.6, 6, Y); s.papers(8.2, -88.4, 2.4, 4, Y);
-  s.fallenChairs('chair', 7.4, -88.6, 1.0, 3, Y); s.body('sheet', 14.6, -84.2, 0.1, Y); put('extbox', 10.4, A.foyer[1] + 0.105, 0, { y: 1.0, solid: false, force: true, tilt: false, shadow: false }); put('wetfloor', 1.0, -54.9, 0.5, { solid: false });
+  s.trail([[-16.9, -57.5], [-16.6, -54.6], [-8, -54.3], [2, -54.2], [12.5, -54.0], [12.5, -60]], 0.7, WY, 0.8, true); s.papers(-15.4, -54.4, 1.6, 4, WY); s.papers(-22.8, -84.2, 1.4, 3, WY); s.belongings(4.5, -86.8, 2.6, 6, WY); s.papers(8.2, -88.4, 2.4, 4, WY);
+  s.fallenChairs('chair', 7.4, -88.6, 1.0, 3, WY); s.body('sheet', 14.6, -84.2, 0.1, WY); put('extbox', 10.4, A.foyer[1] + 0.105, 0, { y: 1.0, solid: false, force: true, tilt: false, shadow: false }); put('wetfloor', 1.0, -54.9, 0.5, { solid: false });
 }

@@ -14,8 +14,8 @@ export const U = {
 export const V3 = (x: number, y: number, z: number): [number, number, number] => [x, y, z];
 
 /** Axis-aligned wall from (x0, z0) to (x1, z1), y0 … y1, solid unless `solid` is false. */
-export function block(kit: WorldKit, key: 'granite' | 'white' | 'stone' | 'flamed' | 'concrete' | 'polished', x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, c: THREE.Color, solid = true, tag = 'wall'): void {
-  kit.box(key, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, 0, c, 0.5);
+export function block(kit: WorldKit, key: 'granite' | 'white' | 'stone' | 'flamed' | 'concrete' | 'polished', x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, c: THREE.Color, solid = true, tag = 'wall', uv = 0.5): void {
+  kit.box(key, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, 0, c, uv);
   if (solid) kit.collision.addPolygon([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y1 - y0, 'concrete', tag, y0);
 }
 
