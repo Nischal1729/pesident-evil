@@ -286,6 +286,19 @@ export const GJB_G = {
   /** L1 slab over the storey (the stair core is open above its landings) */
   slabPoly: [[20, PPZ(20)], [38, PPZ(38)], [55, PPZ(55)], [59, FS(59)], [59, -107.5], [54, -107.5], [54, -97.5], [59, -97.5], [59, -25.6], [20, -25.6]] as V2[],
 };
+/**
+ * PESU 52, the hackathon room over the admission hall, between the meeting rooms (east) and the exam centre (west), 2.5 m high under the
+ * Quad's floor (gjb/pesu52.ts). That it lies there is a reading of the owner's words, not proven (reference/GJB_PLAN.md).
+ * `room`: x0, z0, x1, z1; `split`: partition (x) with two openings (z); `nook`, `bay`: the parts with glass to the exam centre's and to
+ * the lobby's stair; `bridge`: over the corner of the gallery to `east`: stair up from the meeting rooms' aisle [x of its head, of its
+ * foot], `door` (z, in the aisle's west front at x `front`); `west`: stair up from the way to the exam centre [x0, x1], [foot, head] (z)
+ */
+export const GJB_P52 = {
+  y: 3.15, room: [22.9, -103.2, 54, -91.4] as [number, number, number, number], split: 34, gaps: [[-102, -99], [-95, -93]] as V2[],
+  nook: [25.4, -105.9, 33.7, -103.2] as [number, number, number, number], bay: [47.3, -108.25, 53.85, -103.2] as [number, number, number, number],
+  bridge: [54, -97.35, 58.4, -91.4] as [number, number, number, number], east: [58.4, 62.6] as V2, steps: 15, door: [-96, -93] as V2, front: 63.2,
+  west: { x: [22.9, 25.2] as V2, z: [-106.2, -103.2] as V2, steps: 10 },
+};
 /** z of a line `o` metres south of the road's south kerb. */
 export function kerbZ(x: number, o = 0): number { return pesRdZ(x) + 4 + o; }
 /** Rooms on the road level under the podium's south end, in one outline (GJB_AUDI): no pavers and no weeds in there. */

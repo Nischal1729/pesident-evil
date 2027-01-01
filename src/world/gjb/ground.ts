@@ -2,6 +2,7 @@ import type { SignUVs } from '../signs';
 import { col, type WorldKit } from '../kit';
 import { GJB_AC, GJB_G, GJB_L1, GJB_PODIUM_PARTS, type V2 } from '../layout';
 import { raised } from '../raise';
+import { buildPesu52 } from './pesu52';
 import { buildAdmission, vestibuleWallZ } from './admission';
 import { darkGlass } from './eastglass';
 import { buildExamWay } from './examway';
@@ -40,6 +41,7 @@ export function buildGround(kit: WorldKit, signs: SignUVs): void {
   sideEntryGlass(g);
   const b = G.bounds;
   g.build('interior:gjb_ground', [38, -70], 1e9, darkGlass(kit, 'gk:farSide', [[SIDE_GLASS[0], SIDE_GLASS[1], G.y, SOFFIT - 0.25]]), (cam) => cam.y < SOFFIT && cam.x > b[0] - 9 && cam.x < b[2] + 17 && cam.z > b[1] - 22 && cam.z < b[3] + 4);
+  buildPesu52(kit, signs); // the hackathon room between this storey's ceiling and the Quad
   // the stair core's fittings: also seen from the covered plaza through its L1 door
   const gs = new GroupKit(kit), S = G.core, sx = (S[0] + S[2]) / 2, sz = (S[1] + S[3]) / 2;
   raised(G.y, () => stairCore(kit, gs, signs));

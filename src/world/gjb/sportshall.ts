@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hash2 } from '../geom';
 import { col, type WorldKit } from '../kit';
-import { GJB_AUDI, GJB_G, GJB_L1, GJB_LOBBY, GJB_PIT, type V2 } from '../layout';
+import { GJB_AUDI, GJB_G, GJB_L1, GJB_P52, GJB_LOBBY, GJB_PIT, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
 import { chairAt } from '../dressing/furniture';
 import { skin } from './faceKit';
@@ -139,7 +139,11 @@ function galleries(kit: WorldKit, g: GroupKit): void {
     for (const [at, w] of [...ops, [d, 0, 0]] as [number, number, number][]) { const e = at - w / 2; if (e - s > 0.05) { const p: V2 = [a[0] + ux * s, a[1] + uz * s], q: V2 = [a[0] + ux * e, a[1] + uz * e]; kit.segBox('granite', p, q, 0, 0.3, 0.05, U.SPECK, side * 0.115, 0, 0.5); kit.segBox('dark', p, q, 1.06, 1.075, 0.03, col('#8b8b87'), side * 0.1); } s = at + w / 2; }
   };
   W([XW - 0.1, G.link.z1 + 0.2], [XW - 0.1, S], [], -1); W([XW - 0.1, G.link.z1 + 0.1], [G.hall[0], G.link.z1 + 0.1], [], -1);
-  W([XE, G.core[3]], [XE, S], [[(L.west[0] + L.west[1]) / 2 - G.core[3], L.west[1] - L.west[0] + 0.1, 2.5]], 1);
+  // (between z = P52.door it is low: over it the stair from the meeting rooms to PESU 52 comes through, boxed in under the slats)
+  const [p0, p1] = GJB_P52.door, pm = (p0 + p1) / 2, pw = p1 - p0, eh = GJB_P52.east[0], lo = 2.35 - G.y;
+  W([XE, G.core[3]], [XE, p0], [], 1); W([XE, p1], [XE, S], [[(L.west[0] + L.west[1]) / 2 - p1, L.west[1] - L.west[0] + 0.1, 2.5]], 1);
+  kit.box('white', XE, lo / 2, pm, 0.2, lo, pw, 0, U.WHITE, 0.5); kit.box('granite', XE - 0.11, 0.15, pm, 0.03, 0.3, pw, 0, U.SPECK, 0.5);
+  kit.box('white', eh - 0.015, lo + 0.35, pm, 0.03, 0.72, pw + 0.06, 0, U.WHITE, 0.5); kit.box('white', (eh + XE) / 2, lo + 0.005, pm, XE - eh, 0.03, pw + 0.06, 0, U.WHITE, 0.5); for (const z of [p0 - 0.015, p1 + 0.015]) kit.box('white', (eh + XE) / 2, lo + 0.35, z, XE - eh, 0.72, 0.03, 0, U.WHITE, 0.5);
   W([XW - 0.1, S + 0.1], [XE, S + 0.1], [[(GJB_AUDI.link[0] + GJB_AUDI.link[2]) / 2 - XW + 0.1, GJB_AUDI.link[2] - GJB_AUDI.link[0], 2.5]], -1);
   for (let k = 0; k < G.bays; k++) {
     const z = Z(k + 0.5);

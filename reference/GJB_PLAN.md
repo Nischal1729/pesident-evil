@@ -24,7 +24,7 @@ L: seen, place unsure. Sources: `tour` = tour.mp4 (2025, same film as uxqjCJBCP_
 | Stair to the side entrance | x 47.6…61.6, z −113…−108.5 | from the lobby a flight of about 15 steps in pairs of dark and pale granite goes **down west** between granite parapets with copper strips, glass over the southern one, a pale lattice ceiling with timber slats and LED lines, windows to the road and a planted ledge on the north; seen from its head the other stair rises opposite, black glass doors to the road on the right at its foot | tour 6:16–6:35 | H |
 | **Side entrance**, vestibule | x 34…47, z −112…−103.6 | the owner: a large entrance on PES University Rd that stands above the road with plants between. Full-height black-framed glass between granite piers, landing of dark stone, low granite wall with dark upright slats and a narrow planted strip on its road side, dark red-brown board soffit with thin lines of light, open at the east end to the pavement with a drain grate; inside two storeys of speckled granite, stairs up at both ends right beside the doors, two openings to the admission hall next to each south corner, a bench with a wooden ledge between them | tour 6:35–6:58, SmHn 19:10 | H |
 | Coffee counter | the hall's west side | right as you enter (owner); dark-blue frame, green counter with a cream base, rounded cream canopy, black menu board, cake case, machine, globe lamps | owner; gjb_tour 7:32–7:41 | H |
-| Rooms behind the lobby's stair: meeting rooms, **PESU 52** | between the meeting rooms and the exam halls, over the admission hall | see "Heights and ways round the side entrance" | owner; tour 6:20–6:23 | order sure, **place is a reading, not proven** |
+| Rooms behind the lobby's stair: meeting rooms, **PESU 52** | between the meeting rooms and the exam halls, over the admission hall | see "Heights and ways round the side entrance" | owner; tour 6:20–6:23 | order sure, **place is a reading, not proven**; built so |
 | Atrium | x 35.4…45.6, z −104.6…−97 | red wall with the gold tree on a landing 1.3 m down, a stair on either side of the wall, below it a wide flight of seat steps with small steps at its sides to the low level; chrome elephant on the steps; white parapets | tour 7:01–7:07, SmHn 18:42–18:46, ZyeL 17:08 | H look, M size |
 | **Admission hall** | x 20…52, z −109…−97, under the covered plaza | 8 oak counters with blue plates at the **east** end, slat ceiling with LED lines, oak-clad columns, racks and a maroon board on the north wall; open south to the sports hall | tour 7:12, SmHn 18:42, ZyeL 16:36 | H |
 | Sports hall | galleries x 20…59, z −91…−25.6; court x 25…51, z −88.4…−34.8, 6 m below the road | three cross courts; stands at both ends under the galleries; low level (−3.2) behind them; white walls with tall slots, slate beams, terracotta band; red track on the east gallery; a red carpet round the **north** court, whose net stands north–south | tour 7:38–8:01, SmHn 17:30–17:54, ZyeL 17:01–17:21 | H look, M size |
@@ -104,6 +104,9 @@ the real road falls west along the block, the game's is flat at 0 and the Quad i
 
 **PESU 52: the place is a reading, not proven.** Known: the owner's description of how the rooms join; behind the glass over the lobby stair's
 parapet a room with a long table and dark mesh chairs, high tables with stools, drum lamps (tour 6:20–6:23). No film shows a door with its name.
+Built over the admission hall, x 22.9…58.4, z −103.2…−91.4, 2.55 m high under the Quad's floor. Two ways in: 15 steps up from the meeting
+rooms' aisle (a door on the right as one walks south, over the corner of the court's gallery) and 10 steps up from the way to the exam centre;
+so lobby side, PESU 52 and exam centre form a second loop above the admission hall.
 
 ## Room by room: the game against the footage
 Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`, left the frame, right the game from the same place. "Left" = known and still different.
@@ -114,7 +117,16 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 
 **Stair to the side entrance** (`side_stair_lobby`; nelobby.ts)
 * Done: granite parapets with copper strips, glass over the southern one, pale lattice with timber slats and LED lines, planted ledge under the windows, steps in pairs of dark and pale granite, the other stair straight opposite (tour 6:25).
+* West of the landing the glass over the southern parapet now looks into PESU 52's bay (tour 6:20 shows a room with drum lamps there).
 * Left: 4 steps instead of about 15, so one does not look down on the vestibule as in the film.
+
+**PESU 52** (`p52_glass`, `p52_tables`; pesu52.ts, seats.ts, signs52.ts, dressing/p52.ts)
+* Taken from the room behind the lobby stair's glass, which may be this one or its neighbour (tour 6:20–6:24): pale ribbed ceiling with thin lines of light, drum lamps in cream, orange and red on dark stems, cream floor, pale square columns, long dark tables with ends of pale wood, black mesh chairs on bent cantilever frames, high tables with high chairs, a pale desk with a rust-coloured top, loudspeakers on a dark wall, glass over the granite parapet.
+* Ours, no source: everything of the hackathon (team list, white boards, clock, screens with code, bean bags, printers, lockers), both stairs, the glass partition, the room's outline.
+* Left: the film's room has tall windows with trees behind on its far side; ours has none there (the admission hall's columns and the court's gallery lie south of it). Its floor lies little above the lobby's, ours 2.25 m.
+
+**Meeting rooms** (`p52_door`; nelobby.ts)
+* Six plates "Meeting Room 1–6" at the aisle's doors, the way up to PESU 52 on the right in its west front (owner). Look from ZyeL 26:22–26:44 as before.
 
 **Side entrance and vestibule** (`side_front`, `side_near`, `side_landing`, `side_vestibule`; sideentry.ts, admission.ts)
 * Done: 12 m of glass over the full storey between piers (tour 6:39, 6:45), two pairs of doors, landing of dark stone over the road, low granite wall with slats, planted bed to the kerb, board soffit with lines of light (tour 6:45); warm speckled granite with joints both ways, both stairs beside the doors, two openings at each south corner, bench (tour 6:47–6:52).
