@@ -59,3 +59,36 @@ export const underShadeMaterial = (): THREE.MeshBasicMaterial => shade ??= Objec
 /** half width and length of the patch under each vehicle type */
 export const UNDER: Record<string, [number, number]> = { car: [0.86, 1.95], auto: [0.62, 1.3], bus: [1.24, 5.3] };
 export const underOf = (prop: string): string | null => prop.includes('bus') ? 'bus' : prop === 'auto' ? 'auto' : prop.startsWith('car') ? 'car' : null;
+
+/**
+ * Parts that stand differently from vehicle to vehicle: what turns with the handlebar and a lid that opens. The models mark
+ * them per vertex (`_st`: 1 and 0.5, tools/props `moves`), each instance says how far (attribute `iSt`: steering, lid, in
+ * radians); the vertex shader turns them, in the shadow too. [point, axis] in the model's metres.
+ */
+type Hinge = [THREE.Vector3Tuple, THREE.Vector3Tuple];
+export const MOVING: Record<string, { steer: Hinge; lid?: Hinge }> = {
+  auto: { steer: [[0, 0.62, 0.9], [0, 0.9063, -0.4226]], lid: [[0, 0.868, -1.248], [1, 0, 0]] },
+};
+const v3 = (v: THREE.Vector3Tuple): string => `vec3( ${v.map((q) => q.toFixed(4)).join(', ')} )`;
+export function movingVertex(sh: THREE.WebGLProgramParametersWithUniforms, name: string): void {
+  const m = MOVING[name]; if (!m) return;
+  const turn = (p: string, v: string, at: boolean) => [[m.steer, 'aSt > 0.75', 'iSt.x'], ...(m.lid ? [[m.lid, 'aSt > 0.25 && aSt < 0.75', 'iSt.y']] : [])]
+    .map(([h, on, a]) => `if ( ${on as string} ) ${v} = stTurn( ${p}${at ? ` - ${v3((h as Hinge)[0])}` : ''}, ${v3((h as Hinge)[1])}, ${a as string} )${at ? ` + ${v3((h as Hinge)[0])}` : ''};`).join('\n');
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', `#include <common>
+attribute float aSt; attribute vec2 iSt;
+vec3 stTurn( vec3 p, vec3 ax, float a ) { float c = cos( a ), s = sin( a ); return p * c + cross( ax, p ) * s + ax * dot( ax, p ) * ( 1.0 - c ); }`)
+    .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${turn('objectNormal', 'objectNormal', false)}`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${turn('transformed', 'transformed', true)}`);
+}
+const depths = new Map<string, THREE.MeshDepthMaterial>();
+export function movingDepth(name: string): THREE.MeshDepthMaterial {
+  let m = depths.get(name);
+  if (!m) {
+    m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    m.onBeforeCompile = (sh) => movingVertex(sh, name);
+    m.customProgramCacheKey = () => `moving_depth_${name}`;
+    depths.set(name, m);
+  }
+  return m;
+}

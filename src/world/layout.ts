@@ -985,6 +985,14 @@ export const BUS_AWAY: V2[] = [[214, -123.6], [226, -121.2], [240, -115.6], [262
 /** Paver strip that closes the gate's forecourt off from the service road (satellite 2026): planter tip to the painted wall. */
 export const FORECOURT_STRIP: [V2, V2] = [[181.4, -137.3], [206.4, -124.2]];
 
+/**
+ * The auto stand outside the gate: along the service road and off it (ORR metres), turned out of line, front wheel, engine
+ * lid, flat tyres. The second driver had his engine open when it began; the last pulled out and got no further.
+ */
+export const AUTO_STAND: { t: number; off: number; yaw: number; steer: number; lid?: number; flat?: number }[] = [
+  { t: 116.4, off: -27.0, yaw: 0.05, steer: 0.34 }, { t: 120.1, off: -27.35, yaw: -0.04, steer: -0.12, lid: 1.25 }, { t: 124.9, off: -26.85, yaw: 0.10, steer: 0.52 },
+  { t: 128.3, off: -27.15, yaw: 0.02, steer: 0.28 }, { t: 133.6, off: -25.1, yaw: -0.52, steer: -0.6, flat: -1 },
+];
 /** Sign post on the divider line of the entry road; the row of cones runs west from it, parallel to BUS_ROUTE. */
 export const ENTRY_POST: V2 = [149.9, -132.55];
 /** The cones; the first eight stand with a chain between them. */

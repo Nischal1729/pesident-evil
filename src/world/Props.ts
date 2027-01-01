@@ -5,12 +5,13 @@ import type { QualityProfile } from '../core/Settings';
 import { StaticCollision } from '../sim/Collision';
 import { distToSegment, pointInPoly, polylineToStrip, rng, samplePolyline } from './geom';
 import { BLOCK_VEHICLES, LANE_BAGS, POCKET_T, RING_BAGS } from './city/plan';
-import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
+import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, AUTO_STAND, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
 import { platesFor } from './plates';
 import { liftY } from './terrain';
-import { isGlass, UNDER, underOf, underShade, underShadeMaterial, vehicleGlass } from './vehicleParts';
+import { groundTop } from './groundTop';
+import { isGlass, MOVING, movingDepth, movingVertex, UNDER, underOf, underShade, underShadeMaterial, vehicleGlass } from './vehicleParts';
 import { AUTOS, CARS, clearHot, hotKey } from './hot';
 import { grenadeAssets } from '../render/Grenades';
 
@@ -180,7 +181,7 @@ function filterTris(geo: THREE.BufferGeometry, keep: (cx: number, cy: number, cz
 // Textured props (tools/props/*.py): ONE material per prop with an albedo atlas whose alpha is the per-instance paint
 // mask (car / scooter body), plus an ORM map (R = baked AO, G = roughness, B = metalness).
 // ---------------------------------------------------------------------------------------------
-function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean): THREE.MeshStandardMaterial {
+function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean, moving = ''): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     map: src.map, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, aoMap: src.aoMap, normalMap: src.normalMap,
     roughness: 1, metalness: 1, aoMapIntensity: 1,
@@ -195,9 +196,10 @@ function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean):
         '#include <color_fragment>',
         '#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
       );
+      if (moving) movingVertex(sh, moving);
       injectWorldLighting(sh);
     };
-    m.customProgramCacheKey = () => 'prop_tex_tint_v2';
+    m.customProgramCacheKey = () => `prop_tex_tint_v3_${moving}`;
   }
   return m;
 }
@@ -242,10 +244,12 @@ float bn( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.
 function mergeTextured(geos: THREE.BufferGeometry[]): THREE.BufferGeometry {
   let nv = 0, ni = 0;
   for (const g of geos) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
-  const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+  const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), st = geos.some((g) => g.attributes._st) ? new Float32Array(nv) : null;
   const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   let vo = 0, io = 0;
   for (const g of geos) {
+    const S = g.attributes._st as THREE.BufferAttribute | undefined;
+    if (st && S) for (let i = 0; i < S.count; i++) st[vo + i] = S.getX(i);
     const P = g.attributes.position as THREE.BufferAttribute, N = g.attributes.normal as THREE.BufferAttribute | undefined, U = g.attributes.uv as THREE.BufferAttribute | undefined;
     for (let i = 0; i < P.count; i++) {
       const o = (vo + i) * 3;
@@ -261,6 +265,7 @@ function mergeTextured(geos: THREE.BufferGeometry[]): THREE.BufferGeometry {
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
   out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (st) out.setAttribute('aSt', new THREE.BufferAttribute(st, 1)); // parts that turn (vehicleParts.ts)
   out.setIndex(new THREE.BufferAttribute(idx, 1));
   out.computeBoundingBox();
   out.computeBoundingSphere();
@@ -342,12 +347,13 @@ async function collectGltf(assets: Assets, url: string, o: LoadOpts): Promise<Co
   return flat.length || tex.size ? { flat, glass, tex } : null;
 }
 
-function partsOf(c: Collected, o: LoadOpts, flatMat: THREE.Material): Part[] {
+function partsOf(c: Collected, o: LoadOpts, flatMat: THREE.Material, name = ''): Part[] {
   const parts: Part[] = [];
   if (c.flat.length) parts.push({ name: 'flat', geo: mergeFlat(c.flat), mat: flatMat, tinted: o.tint !== undefined });
   for (const { mat, geos } of c.tex.values()) {
     const tinted = o.tint !== undefined;
-    parts.push({ name: 'tex', geo: mergeTextured(geos), mat: makeTexturedMaterial(mat, tinted), tinted });
+    const geo = mergeTextured(geos);
+    parts.push({ name: 'tex', geo, mat: makeTexturedMaterial(mat, tinted, geo.attributes.aSt && MOVING[name] ? name : ''), tinted });
   }
   if (c.glass.length) parts.push({ name: 'glass', geo: mergeTextured(c.glass), mat: vehicleGlass(), tinted: false });
   return parts;
@@ -364,7 +370,7 @@ async function loadProto(assets: Assets, url: string, name: string, flatMat: THR
     const lodGeos = cl ? [...cl.flat.map((f) => f.geo), ...[...cl.tex.values()].flatMap((t) => t.geos)] : [];
     for (const g of [...geos, ...lodGeos]) g.translate(-cx, -b.min.y, -cz);
   }
-  const parts = partsOf(c, o, flatMat);
+  const parts = partsOf(c, o, flatMat, name);
   let nv = 0;
   for (const g of geos) nv += g.attributes.position.count;
   const hull = new Float32Array(nv * 3);
@@ -425,6 +431,7 @@ const _frustum = new THREE.Frustum(), _pm = new THREE.Matrix4(), _inv = new THRE
 export class InstancedProp extends THREE.Group {
   private mats: number[] = [];
   private cols: number[] = [];
+  private sts: number[] = []; // steering and lid angle per instance (vehicleParts.ts, MOVING)
   private matArr = new Float32Array(0);
   private colArr = new Float32Array(0);
   private cx: number[] = []; private cy: number[] = []; private cz: number[] = []; private cr: number[] = [];
@@ -444,11 +451,12 @@ export class InstancedProp extends THREE.Group {
 
   get instanceCount(): number { return this.cx.length; }
 
-  addInstance(m: THREE.Matrix4, color?: THREE.Color | null): void {
+  addInstance(m: THREE.Matrix4, color?: THREE.Color | null, st?: readonly [number, number]): void {
     const e = m.elements;
     for (let i = 0; i < 16; i++) this.mats.push(e[i]);
     const c = color ?? null;
     this.cols.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1);
+    this.sts.push(st ? st[0] : 0, st ? st[1] : 0);
     _cv.copy(this.bc).applyMatrix4(m);
     const s = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
     this.cx.push(_cv.x); this.cy.push(_cv.y); this.cz.push(_cv.z); this.cr.push(this.br * s);
@@ -504,7 +512,15 @@ export class InstancedProp extends THREE.Group {
     this.colArr = new Float32Array(this.cols);
     this.levels.forEach((def, li) => {
       const meshes = def.parts.map((p) => {
-        const im = new THREE.InstancedMesh(p.geo, p.mat, n);
+        let geo = p.geo;
+        if (geo.attributes.aSt) { // parts that turn: same buffers, own per-instance angles
+          geo = new THREE.BufferGeometry();
+          for (const [k, a] of Object.entries(p.geo.attributes)) geo.setAttribute(k, a);
+          geo.setIndex(p.geo.index); geo.boundingBox = p.geo.boundingBox; geo.boundingSphere = p.geo.boundingSphere;
+          geo.setAttribute('iSt', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage));
+        }
+        const im = new THREE.InstancedMesh(geo, p.mat, n);
+        if (geo !== p.geo) im.customDepthMaterial = movingDepth(this.name.replace('prop:', ''));
         im.count = 0;
         im.castShadow = def.shadow && p.name !== 'glass' && p.name !== 'plates';
         if (p.name === 'glass') im.renderOrder = 1;
@@ -581,6 +597,8 @@ export class InstancedProp extends THREE.Group {
       for (const im of this.bands[band].meshes) {
         im.instanceMatrix.array.set(this.matArr.subarray(i * 16, i * 16 + 16), k * 16);
         if (im.instanceColor) im.instanceColor.array.set(this.colArr.subarray(i * 3, i * 3 + 3), k * 3);
+        const st = im.geometry.attributes.iSt as THREE.InstancedBufferAttribute | undefined;
+        if (st) st.setXY(k, this.sts[i * 2], this.sts[i * 2 + 1]);
       }
       const mn = mins[band], mx = maxs[band], r = this.cr[i];
       mn[0] = Math.min(mn[0], this.cx[i] - r); mn[1] = Math.min(mn[1], this.cy[i] - r); mn[2] = Math.min(mn[2], this.cz[i] - r);
@@ -596,6 +614,7 @@ export class InstancedProp extends THREE.Group {
         im.instanceMatrix.clearUpdateRanges();
         im.instanceMatrix.addUpdateRange(0, n * 16);
         im.instanceMatrix.needsUpdate = true;
+        if (im.geometry.attributes.iSt) im.geometry.attributes.iSt.needsUpdate = true;
         if (im.instanceColor) {
           im.instanceColor.clearUpdateRanges();
           im.instanceColor.addUpdateRange(0, n * 3);
@@ -794,7 +813,7 @@ function polyline(pts: V2[]): { at: (s: number) => { p: V2; d: V2 }; length: num
 // ---------------------------------------------------------------------------------------------
 // Placement
 // ---------------------------------------------------------------------------------------------
-interface Inst { m: THREE.Matrix4; x: number; z: number; color: THREE.Color | null }
+interface Inst { m: THREE.Matrix4; x: number; z: number; color: THREE.Color | null; st?: [number, number] }
 interface Foot { ox: number; oz: number; w: number; l: number; h: number; lift: number } // local footprint centre offset + size
 interface Placed { x: number; z: number; yaw: number; cx: number; cz: number; w: number; l: number; h: number; y: number }
 /** noClear: ignore gate throats + road corridors; laneOk: ignore only road corridors (gate throats still kept clear). */
@@ -802,12 +821,19 @@ interface FreeOpts { offRoad?: boolean; noClear?: boolean; laneOk?: boolean; noR
 interface PlaceOpts extends FreeOpts {
   y?: number; pitch?: number; roll?: number; color?: THREE.ColorRepresentation; scale?: number;
   margin?: number; force?: boolean;
+  /** vehicles: front wheel turned (radians, left +), engine lid up (radians), tyres gone flat on one side (1 left, -1 right) */
+  steer?: number; lid?: number; flat?: number;
   solid?: { shape: 'rect' | 'circle' | 'seg'; surface: SurfaceKind; h?: number; pad?: number } | null;
 }
 interface Capsule { a: V2; b: V2; hw: number; minX: number; maxX: number; minZ: number; maxZ: number }
 
 export const CAR_PAINT = [0xe9e9e6, 0xb9bdc2, 0xa3161a, 0x1f4aa0, 0x5d6166]; // white, silver, red, blue, grey
 export const SCOOTER_PAINT = [0xe8e8e4, 0x17181b, 0xa81c1c, 0x1f3f8f, 0x7d8288, 0x5b1a24];
+
+/** canvas and paint of an auto, as the sun left them: multiplies the hood, less so the body */
+const AUTO_FADE: [number, number, number][] = [[1, 1, 1], [1, 1.02, 1.5], [0.86, 0.83, 0.82], [1.02, 0.9, 0.7], [0.97, 0.97, 1.2], [0.8, 0.76, 0.72]];
+/** half track and half wheelbase of what stands on wheels */
+const WHEELS: Record<string, [number, number]> = { bike: [0, 0.62], car: [0.74, 1.2], car_open: [0.74, 1.2], car_burnt: [0.74, 1.2], auto: [0.56, 1.0], bus: [1.0, 2.9], bus_burnt: [1.0, 2.9], college_bus: [1.0, 2.9] };
 
 class Dresser {
   group = new THREE.Group();
@@ -931,14 +957,24 @@ class Dresser {
     if (!f) return null;
     const [cx, cz] = local(x, z, yaw, f.ox, f.oz);
     if (!o.force && !this.rectFree(cx, cz, yaw, f.w, f.l, o.margin ?? 0.1, o)) { this.stats.rejected++; return null; }
-    const y = (o.y ?? 0) + f.lift;
-    this.e.set(o.pitch ?? 0, yaw, o.roll ?? 0, 'YXZ');
+    let y = (o.y ?? 0) + f.lift, pitch = o.pitch ?? 0, roll = o.roll ?? 0;
+    const wheels = WHEELS[name], hash = (k: number) => Math.abs(Math.sin(x * 41.3 + z * 17.7 + k * 7.31) * 9301.7) % 1;
+    if (wheels && !pitch && !roll) { // each wheel stands on what is drawn under it
+      const [hw, hl] = wheels, at = (lx: number, lz: number) => { const [px, pz] = local(x, z, yaw, lx, lz); return groundTop(px, pz); };
+      if (o.y === undefined) {
+        const a = at(0, hl), b = at(0, -hl), l = hw ? at(hw, 0) : 0, r = hw ? at(-hw, 0) : 0;
+        y += (a + b) / 2; pitch = -Math.asin((a - b) / (2 * hl)); if (hw) roll = Math.asin((l - r) / (2 * hw));
+      }
+      if (o.flat && hw) { const sink = 0.055; y -= sink / 2; roll -= Math.sign(o.flat) * Math.asin(sink / (2 * hw)); }
+    }
+    this.e.set(pitch, yaw, roll, 'YXZ');
     this.q.setFromEuler(this.e);
     const s = o.scale ?? 1;
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), this.q, new THREE.Vector3(s, s, s));
     const setName = this.variant(name, x, z);
     const list = this.sets.get(setName) ?? [];
-    list.push({ m, x, z, color: o.color !== undefined ? safeColor(new THREE.Color(o.color)) : null });
+    const faded = name === 'auto' && o.color === undefined ? AUTO_FADE[Math.floor(hash(1) * AUTO_FADE.length)] : null;
+    list.push({ m, x, z, color: o.color !== undefined ? safeColor(new THREE.Color(o.color)) : faded && new THREE.Color(...faded), st: MOVING[name] ? [o.steer ?? (hash(2) - 0.5) * 0.9, o.lid ?? 0] : undefined });
     this.sets.set(setName, list);
     const P: Placed = { x, z, yaw, cx, cz, w: f.w, l: f.l, h: f.h + (o.y ?? 0), y };
     const sol = o.solid;
@@ -995,7 +1031,7 @@ class Dresser {
       const casts = shadowsOn && (proto.shadow === 2 || (proto.shadow === 1 && hiShadow)) && shadowDist > 0;
       const levels = lodLevels(proto, casts ? shadowDist : 0, dist, LOD_DIST[name] ?? Infinity);
       const ip = new InstancedProp(`prop:${name}`, levels, proto.box, proto.parts.some((p) => p.tinted));
-      for (const it of list) ip.addInstance(it.m, it.color);
+      for (const it of list) ip.addInstance(it.m, it.color, it.st);
       ip.build();
       this.group.add(ip);
       calls += ip.drawCalls;
@@ -1354,6 +1390,11 @@ class Dresser {
     const acrossYaw = inYaw + HALF_PI; // barricade length across the approach
     // the bus's way out stays open: `need` metres from its line (more on the footway side, where people walk beside it)
     const clear = (x: number, z: number, need: number) => BUS_ROUTE.every((q, i) => !i || distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) > need);
+    // the auto stand: a loose line at the service road's edge (layout.ts AUTO_STAND), waiting for the college to let out
+    for (const a of AUTO_STAND) {
+      const [x, z] = orrPoint(a.t, a.off);
+      if (clear(x, z, 2.7)) this.place('auto', x, z, yawTo(-ORR.dir[0], -ORR.dir[1]) + a.yaw, { margin: 0.05, steer: a.steer, lid: a.lid, flat: a.flat, solid: { shape: 'rect', surface: 'metal' } });
+    }
     // scissor barricades in a loose, broken line ~11 m outside the gate, dragged apart in the middle
     for (let s = -f.len / 2 - 2; s <= f.len / 2 + 3; s += 2.7) {
       const d = -10.5 - R() * 1.6;
@@ -1374,15 +1415,6 @@ class Dresser {
       const [x, z] = P((R() - 0.5) * 18, -16 - R() * 18);
       if (!clear(x, z, 3.4)) continue;
       this.place('barricade', x, z, R() * Math.PI * 2, { pitch: -HALF_PI + 0.06, margin: 0.1, solid: { shape: 'rect', surface: 'metal', h: 0.4 } });
-    }
-    // autos waiting on the paver strip along the service road, nose to tail, and one abandoned askew by the planter
-    for (let i = 0, n = 0; i < 7 && n < 3; i++) {
-      const x = 186.2 + i * 3.1, z = -138.2 + i * 2.1 + (R() - 0.5) * 0.3;
-      if (clear(x, z, 3.0) && this.place('auto', x, z, yawTo(-0.83, -0.56) + (R() - 0.5) * 0.18, { margin: 0.15, solid: { shape: 'rect', surface: 'metal' } })) n++;
-    }
-    for (let i = 0; i < 12; i++) {
-      const [x, z] = P(-f.len / 2 - 1.5 - R() * 5, -14 - R() * 9);
-      if (clear(x, z, 3.6) && this.place('auto', x, z, R() * Math.PI * 2, { margin: 0.2, solid: { shape: 'rect', surface: 'metal' } })) break;
     }
   }
 
@@ -1572,7 +1604,7 @@ class Dresser {
     for (const [t0, side] of [[58, -1], [142, 1], [18, 1]] as [number, number][]) {
       for (let k = 0; k < 4; k++) {
         const off = side * (lanes[k % 3] + (R() - 0.5) * 0.8);
-        const yaw = heading(off) + (R() - 0.5) * 2.2;
+        const yaw = heading(off) + (R() - 0.5) * 1.5;
         if (R() < 0.75) car(t0 + k * 3.2 + R(), off, yaw, R() < 0.12 ? { roll: Math.PI } : {});
         else auto(t0 + k * 3.2 + R(), off, yaw, R() < 0.4 ? { roll: HALF_PI } : {});
       }
@@ -1582,15 +1614,15 @@ class Dresser {
       const side = R() < 0.55 ? -1 : 1;
       const off = side * (lanes[Math.floor(R() * 3)] + (R() - 0.5) * 1.0);
       const crash = R();
-      let yaw = heading(off) + (crash < 0.55 ? (R() - 0.5) * 0.35 : (R() - 0.5) * 2.8);
-      if (R() < 0.08) yaw += Math.PI;
+      let yaw = heading(off) + (R() - 0.5) * (crash < 0.55 ? 0.22 : crash < 0.85 ? 0.7 : 2.0);
+      if (R() < 0.02) yaw += Math.PI;
       if (R() < 0.72) {
-        const flip = R() < 0.07;
+        const flip = R() < 0.03;
         car(t, off, yaw, flip ? { roll: Math.PI } : {});
         // pile-up partner
         if (crash > 0.85) car(t + 5.2, off + (R() - 0.5) * 2, yaw + (R() - 0.5) * 1.2);
       } else {
-        const tip = R() < 0.25;
+        const tip = R() < 0.1;
         auto(t, off, yaw, tip ? { roll: (R() < 0.5 ? -1 : 1) * HALF_PI } : {});
       }
     }
@@ -1833,7 +1865,7 @@ const PROP_DEFS: Record<string, [string, LoadOpts]> = {
   motorbike: [P('motorbike'), { tint: true, shadow: 1, lod: P('motorbike_lod'), mid: P('motorbike_mid') }],
   car: [P('car_hatchback'), { tint: true, lod: P('car_hatchback_lod'), mid: P('car_hatchback_mid') }],
   car_sedan: [P('car_sedan'), { tint: true, lod: P('car_sedan_lod'), mid: P('car_sedan_mid') }],
-  auto: [P('auto_rickshaw'), { lod: P('auto_rickshaw_lod'), mid: P('auto_rickshaw_mid') }],
+  auto: [P('auto_rickshaw'), { tint: true, lod: P('auto_rickshaw_lod'), mid: P('auto_rickshaw_mid') }],
   bus: [P('bmtc_bus'), { lod: P('bmtc_bus_lod'), mid: P('bmtc_bus_mid') }],
   college_bus: [P('college_bus'), { lod: P('college_bus_lod'), mid: P('college_bus_mid') }],
   car_open: [P('car_open'), { tint: true, like: 'car', lod: P('car_hatchback_lod'), mid: P('car_open_mid') }],

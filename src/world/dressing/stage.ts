@@ -8,7 +8,7 @@ import { CLOTH, type PutOpts, type SetDresser } from './kit';
 import { warmLight } from './warm';
 
 /** Places a vehicle through Props.ts (LOD, collision, overlap checks). False when there is no room. */
-export type PlaceVehicle = (name: string, x: number, z: number, yaw: number, o?: { color?: THREE.ColorRepresentation; roll?: number; pitch?: number; force?: boolean; margin?: number; y?: number }) => boolean;
+export type PlaceVehicle = (name: string, x: number, z: number, yaw: number, o?: { color?: THREE.ColorRepresentation; roll?: number; pitch?: number; force?: boolean; margin?: number; y?: number; steer?: number; lid?: number; flat?: number }) => boolean;
 
 const PAINTED = new Set(['backpack', 'duffel', 'trolley', 'helmet', 'slippers', 'shoe', 'clothes', 'mat_roll', 'blankets']);
 const HELMET = [0x17181b, 0xb01c1c, 0xe8e8e4, 0x1f3f8f, 0x7d8288];

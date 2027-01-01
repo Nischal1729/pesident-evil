@@ -17,6 +17,7 @@ import { roofMaterial } from './surfaces/roof';
 import { buildStains } from './surfaces/stains';
 import { placeAftermath } from './aftermath';
 import { facadeMaterial, FACADE_STYLES } from './surfaces/facade';
+import { APRONS } from './groundTop';
 import { groundMaterial } from './surfaces/ground';
 import { buildGroundCover } from './surfaces/scatter';
 import { bakeSiteMap } from './surfaces/site';
@@ -269,14 +270,8 @@ export class CampusBuilder {
       strips.push(strip);
       this.roadPolys.push(strip);
     });
-    // gate apron outside: from the opening between the gate house and the guard room, along the mural walkway's kerb,
-    // out to the ORR service road (the curved planter and the low gate building stand on its north part, gate.ts)
-    const aprons: V2[][] = [
-      [[GX, -133.6], [GX, -123.95], [170, -123.95], [186, -124.4], [196.5, -124.7], [205, -121.85], [212.7, -121.72], [216.2, -119.6], [216.2, -128.6], [196, -139.2], [184, -145.5], [181.5, -141.5], [178.2, -139], [170, -133.6]],
-    ];
-    // the drive behind BE runs from its drain ledge to the strip at the retaining wall's foot, wider than the loop road
-    aprons.push([[-6, -201.9], [-6, -210.3], [-17, -208.7], [-37.5, -205.3], [-50, -204], [-50, -199.5], [-12.4, -201.8]]);
-    for (const ap of aprons) { asphalt.get('road', ap[0][0], ap[0][1]).flatPoly(ap, 0.066, undefined, 6); strips.push(ap); this.roadPolys.push(ap); }
+    // the gate's apron (the curved planter and the low gate building stand on its north part, gate.ts) and the drive behind BE
+    for (const ap of APRONS) { asphalt.get('road', ap[0][0], ap[0][1]).flatPoly(ap, 0.066, undefined, 6); strips.push(ap); this.roadPolys.push(ap); }
     // kerbs: alternating black & white 0.5 m blocks (textured strip), broken where another road crosses
     const inOther = (x: number, z: number, self: number) => strips.some((s, i) => i !== self && pointInPoly(x, z, s));
     ROADS.forEach((r, ri) => {
