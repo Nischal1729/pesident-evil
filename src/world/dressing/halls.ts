@@ -55,7 +55,7 @@ function mrdYard(s: Stage): void {
  */
 function festHall(s: Stage, p: (n: string, a: number, t: number, yaw?: number, o?: PutOpts) => void, W: (a: number, t: number) => [number, number]): void {
   const F0 = 1.8, c = F0 + 0.018, st = F0 + 1.006, face = PI, black: PutOpts = { color: 0xb0b1b5, repaint: true }; // seats look at the stage (+t); black stacking chairs
-  const block = (a0: number, a1: number, t0: number, t1: number, h: number) => { s.col.addPolygon([W(a0, t0), W(a1, t0), W(a1, t1), W(a0, t1)], h, 'wood', 'prop', F0); };
+  const block = (a0: number, a1: number, t0: number, t1: number, h: number) => { s.col.addPolygon([W(a0, t0), W(a1, t0), W(a1, t1), W(a0, t1)], h, 'wood', 'chair', F0); };
   // two blocks of chairs, two rows deep each; the third row never got finished
   for (const [a0, n] of [[-15.0, 14], [-3.0, 10]] as const) {
     for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) p('chair', a0 + k * 0.57, 52.4 + r * 1.05, face + s.span(-0.07, 0.07), { y: c, ...black, solid: false, force: true, shadow: false });

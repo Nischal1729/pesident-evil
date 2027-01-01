@@ -187,11 +187,11 @@ export function piece(name: string, s: number, t: number, y: number, ds: number,
 export function item(name: string, s: number, t: number, y: number, turn = 0): void { const p = F.at(s, t); itemAt(name, p[0], y, p[1], F.rot + turn); }
 /** Black canteen table with six red seats on its steel frame, long side along s (tour 4:51). */
 export function tableSet(m: Mrd, s: number, t: number, y: number): void {
-  piece('canteen_set', s, t, y, 0, 1); m.k.kit.collision.addPolygon(R(s - 1.0, t - 1.0, s + 1.0, t + 1.0), 0.8, 'metal', 'prop', y);
+  piece('canteen_set', s, t, y, 0, 1); m.k.kit.collision.addPolygon(R(s - 1.0, t - 1.0, s + 1.0, t + 1.0), 0.8, 'metal', 'chair', y);
 }
 /** Round glass table with six red seats. */
 export function roundSet(m: Mrd, s: number, t: number, y: number): void {
-  const p = F.at(s, t); piece('canteen_round', s, t, y, 0.3, 1); m.k.kit.collision.addCircle(p[0], p[1], 1.05, 0.8, 'metal', 'prop', y);
+  const p = F.at(s, t); piece('canteen_round', s, t, y, 0.3, 1); m.k.kit.collision.addCircle(p[0], p[1], 1.05, 0.8, 'metal', 'chair', y);
 }
 /** Row of black perforated steel seats on a beam (waiting hall 4:37), its back to a face. */
 export function seatRow(f: Face, u: number, n: number, y: number, d = 0.02): void {

@@ -35,8 +35,9 @@ export function buildMrdLibrary(m: Mrd): void {
     return f;
   };
   for (const e of [-1, 1]) {
-    const f = glaze([e * NECK, ST.t0], [e * (e < 0 ? ST.outS : ST.outN), ST.t0], [e * 6, 14], 0.95, [GATE[0] - NECK, GATE[1] - NECK]), side = glaze([e * NECK, ST.t0], [e * 3.1, 17.5], [e * 6, 15], 1.0), c = (GATE[0] + GATE[1]) / 2 - NECK;
-    for (const [u, d] of [[GATE[0] - NECK, 1], [GATE[1] - NECK, -1]] as V2[]) { const p = f.at(u + d * 0.03, 0), q = f.at(u + d * 0.08, -1.05); k.glass.wallQuad(p, q, F1 + 0.08, F1 + 2.4); k.box('metal', (p[0] + q[0]) / 2, F1 + 0.06, (p[1] + q[1]) / 2, 0.05, 0.1, 1.05, F.rot, INK); k.box('metal', (p[0] + q[0]) / 2, F1 + 2.42, (p[1] + q[1]) / 2, 0.05, 0.06, 1.05, F.rot, INK); k.box('metal', q[0], F1 + 1.2, q[1], 0.05, 2.4, 0.05, F.rot, INK); } // the leaves stand open inside
+    { const p = new Face(m, [e * HALF, ST.t0], [e * (e < 0 ? ST.outS : ST.outN), ST.t0], [e * 6, 14]); p.wall(F1, U2, 0.2, CREAM, [], null); p.skirt([], F1); }
+    const f = glaze([e * NECK, ST.t0], [e * HALF, ST.t0], [e * 6, 14], 0.95, [GATE[0] - NECK, GATE[1] - NECK]), side = glaze([e * NECK, ST.t0], [e * 3.1, 17.5], [e * 6, 15], 1.0), c = (GATE[0] + GATE[1]) / 2 - NECK;
+    for (const [u, d] of [[GATE[0] - NECK, 1], [GATE[1] - NECK, -1]] as V2[]) { const p = f.at(u + d * 0.03, 0), q = f.at(u + d * 0.08, -1.05); k.glass.wallQuad(p, q, F1 + 0.08, F1 + 2.4); C.addPolygon([[p[0] - 0.03, p[1] - 0.03], [q[0] - 0.03, q[1] - 0.03], [q[0] + 0.03, q[1] + 0.03], [p[0] + 0.03, p[1] + 0.03]], 2.4, 'metal', 'glazing', F1); k.box('metal', (p[0] + q[0]) / 2, F1 + 0.06, (p[1] + q[1]) / 2, 0.05, 0.1, 1.05, F.rot, INK); k.box('metal', (p[0] + q[0]) / 2, F1 + 2.42, (p[1] + q[1]) / 2, 0.05, 0.06, 1.05, F.rot, INK); k.box('metal', q[0], F1 + 1.2, q[1], 0.05, 2.4, 0.05, F.rot, INK); } // the leaves stand open inside
     f.box('metal', c - 0.72, c + 0.72, F1 + 2.72, F1 + 3.16, 0.14, 0.18, INK); f.sign(S.library, c, F1 + 2.94, 1.42, 0.435, 0.184); for (const u of [c - 0.6, c + 0.6]) f.pipe(u, F1 + 3.16, 0.16, u, U2, 0.16, 0.01, INK);
     for (const [u, o] of [[0.35, 2.9], [0.75, 3.6]] as V2[]) { const p = side.at(o, u * 0.9); pottedPlant(k.kit, p[0], F1, p[1], 1.0, true); } side.skirt([], F1);
   }

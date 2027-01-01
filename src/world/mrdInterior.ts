@@ -147,7 +147,7 @@ function stairCore(m: Mrd, e: -1 | 1): void {
   // ---- what closes the shaft: outer wall, the wall over the landings towards the hall, square white pillars at two corners
   const dead = k.kit.collision; dead.addPolygon(rect(out, ST.t0 - 0.6, out + 0.15, ST.b1 + 0.2), U3 - F0, 'concrete', 'mrd:wall', F0);
   new Face(m, [x(out), ST.t0 - 0.6], [x(out), ST.b1], [0, 15]).paint(0, ST.b1 - ST.t0 + 0.6, F0, U3, CREAM, 0);
-  { const f = new Face(m, [x(W), ST.b1], [x(out), ST.b1], [x(11), 15]), g = new Face(m, [x(W), ST.b1 + 0.2], [x(out), ST.b1 + 0.2], [x(11), 22]); f.wall(F0, U3, 0.2, CREAM); for (const y of [F0, F1, F2]) g.skirt([], y); const h = new Face(m, [x(W), ST.b0], [x(W), ST.b1], [0, 16.8]); h.wall(F0, F0 + 1.9, 0.1, CREAM); }
+  { const f = new Face(m, [x(W), ST.b1], [x(out + 0.15), ST.b1], [x(11), 15]), g = new Face(m, [x(W), ST.b1 + 0.2], [x(out + 0.15), ST.b1 + 0.2], [x(11), 22]); f.wall(F0, U3, 0.2, CREAM); for (const y of [F0, F1, F2]) g.skirt([], y); const h = new Face(m, [x(W), ST.b0], [x(W), ST.b1], [0, 16.8]); h.wall(F0, F0 + 1.9, 0.1, CREAM); }
   for (const [s, t, y1] of [[ST.foot - 0.02, ST.t0 + 0.2, U3], [W + 0.02, ST.b1 + 0.1, U3]]) solid(m, 'plaster', [[x(s) - 0.19, t - 0.19], [x(s) + 0.19, t - 0.19], [x(s) + 0.19, t + 0.19], [x(s) - 0.19, t + 0.19]], F0, y1, WHITE, { tag: 'column', r: 0.03 });
   // ---- white slab edges and black rails round the opening, floor by floor; the last one has no flight to leave open
   for (const [y, u] of [[F1, U1], [F2, U2]] as V2[]) {
@@ -160,7 +160,7 @@ function stairCore(m: Mrd, e: -1 | 1): void {
   railing(m, [[x(8.2), 11.05, F0], [x(ST.foot - 0.02), ST.t0 + 0.05, F0]]); railing(m, [[x(ST.foot), ST.b0 + 0.05, F0], [x(ST.foot), ST.b1 + 0.1, F0], [x(W - 0.15), ST.b1 + 0.1, F0]]);
   // (nobody gets behind the rails: the dead could not follow. Who falls down between flight and wall lands on a step he can climb out from)
   C.addPolygon(rect(ST.foot, ST.b0, W, ST.b1), 1.9, 'concrete', 'mrd:rail', F0); C.addPolygon(rect(ST.foot + 0.9, ST.t0 - 0.55, out, ST.a0), 1.1, 'concrete', 'landing', F0); k.fflat('plaster', [[x(ST.foot), ST.b0], [x(W), ST.b0], [x(W), ST.b1], [x(ST.foot), ST.b1]], F0 + 0.012, col('#33363a'));
-  marble(m, [[x(4.4), 11], [x(out), 11], [x(out), ST.a0 + 0.1], [x(4.1), ST.a0 + 0.1]], F0 + 0.006); marble(m, [[x(4.55), ST.a0 + 0.1], [x(ST.foot + 0.1), ST.a0 + 0.1], [x(ST.foot + 0.1), ST.b1], [x(3.3), ST.b1]], F0 + 0.006); marble(m, [[x(ST.foot + 0.1), ST.a1], [x(ST.core), ST.a1], [x(ST.core), ST.b0], [x(ST.foot + 0.1), ST.b0]], F0 + 0.006);
+  marble(m, [[x(4.4), 11], [x(out), 11], [x(out), ST.a0 + 0.1], [x(4.1), ST.a0 + 0.1]], F0 + 0.006); marble(m, [[x(4.55), ST.a0 + 0.1], [x(ST.foot + 0.1), ST.a0 + 0.1], [x(ST.foot + 0.1), ST.b1], [x(3.3), ST.b1]], F0 + 0.006); k.fflat('polished', [[x(ST.foot + 0.1), ST.a0 + 0.1], [x(out), ST.a0 + 0.1], [x(out), ST.b1], [x(W - 0.1), ST.b1], [x(W - 0.1), ST.a1], [x(ST.foot + 0.1), ST.a1]], F0 + 0.004, col('#4a4d4b'), 2); marble(m, [[x(ST.foot + 0.1), ST.a1], [x(ST.core), ST.a1], [x(ST.core), ST.b0], [x(ST.foot + 0.1), ST.b0]], F0 + 0.006);
   inlay(m, [x(ST.foot - 0.22), ST.a0 - 0.1], [x(ST.foot - 0.22), ST.b1 + 0.4], 0.14, F0 + 0.006); inlay(m, [x(ST.foot - 0.29), ST.b1 + 0.47], [x(W), ST.b1 + 0.47], 0.14, F0 + 0.006);
 }
 
@@ -168,7 +168,7 @@ function stairCore(m: Mrd, e: -1 | 1): void {
 function eastFront(m: Mrd): void {
   const { k } = m, mid: V2 = [CS, CT];
   const front = new Face(m, [-3.1, 17.5], [3.1, 17.5], mid);
-  for (const [f, u] of [[F1, U1], [F2, U2], [F3, U3]] as V2[]) { front.soft('plaster', 0, front.len, u - 0.34, f + 0.06, -0.2, 0.01, WHITE, 0.02); if (f > F1) front.wall(f, (f === F2 ? U3 : L.roofU), 0.12, CREAM, [], null); front.pipe(0.4, f + 0.98, 0.07, front.len - 0.4, f + 0.98, 0.07, 0.02, INK); for (const q of [0.45, 2.2, 4.0, front.len - 0.45]) front.pipe(q, f + 0.06, 0.07, q, f + 0.98, 0.07, 0.014, INK); }
+  for (const [f, u] of [[F1, U1], [F2, U2], [F3, U3]] as V2[]) { front.soft('plaster', 0, front.len, u - 0.34, f + 0.06, -0.2, 0.03, WHITE, 0.02); if (f > F1) front.wall(f, (f === F2 ? U3 : L.roofU), 0.12, CREAM, [], null); front.pipe(0.4, f + 0.98, 0.07, front.len - 0.4, f + 0.98, 0.07, 0.02, INK); for (const q of [0.45, 2.2, 4.0, front.len - 0.45]) front.pipe(q, f + 0.06, 0.07, q, f + 0.98, 0.07, 0.014, INK); }
   grid(front, 0.4, front.len - 0.4, F2 + 0.14, U3 - 0.3, 6, [F2 + 0.95, F2 + 2.35]); front.ribbon(0.45, front.len - 0.45, L.roofU - 0.95, L.roofU - 0.1, 1.3); for (const y of [F3 + 0.1]) front.skirt([], y - 0.1);
   for (const e of [-1, 1]) { // 2nd floor: the sides of the closed rooms, and the wall behind the stair
     const side = new Face(m, [e * 3.9, ST.t0], [e * 3.1, 17.5], [e * 6, 15]), back = new Face(m, [e * 3.9, ST.t0], [e * (e < 0 ? ST.outS : ST.outN), ST.t0], [e * 6, 15]), u = (s: number): number => s - 3.9;
@@ -191,7 +191,7 @@ function liftTower(m: Mrd): void {
   k.fbox('dark', -1.2, F0, t1 - 0.25, 1.2, top, t1 - 0.05, NAVY_D); // back of the shaft
   for (const s of [-0.55, 0.55]) { tube(k.b('metal'), xyz(s, F0, t1 - 0.34), xyz(s, top, t1 - 0.34), 0.035, STEEL); } for (const s of [-0.12, 0.02, 0.14]) tube(k.b('metal'), xyz(s, F1 + 3.5, t0 + 0.55), xyz(s, top, t0 + 0.55), 0.012, INK, 4);
   // the pit's wall: navy, waist high, a pale coping
-  solid(m, 'plaster', [[-S, t0 - 0.5], [S, t0 - 0.5], [S, t0 + 0.12], [1.2, t0 + 0.12], [1.2, t0 - 0.35], [-1.2, t0 - 0.35], [-1.2, t0 + 0.12], [-S, t0 + 0.12]], F0, F0 + 1.05, NAVY, { tag: null, r: 0.03 }); { const p = F.at(0, t0 - 0.42); k.b('plaster').softBox(p[0], F0 + 1.08, p[1], 2 * S + 0.1, 0.06, 0.26, F.rot, WHITE, 0.5, 'x', 0.02); }
+  solid(m, 'plaster', [[-S, t0 - 0.5], [S, t0 - 0.5], [S, t0 + 0.12], [1.2, t0 + 0.12], [1.2, t0 - 0.35], [-1.2, t0 - 0.35], [-1.2, t0 + 0.12], [-S, t0 + 0.12]], F0, F0 + 1.05, NAVY, { tag: null, r: 0.03, cap: true }); { const p = F.at(0, t0 - 0.42); k.b('plaster').softBox(p[0], F0 + 1.08, p[1], 2 * S + 0.1, 0.06, 0.26, F.rot, WHITE, 0.5, 'x', 0.02); }
   // the car: six-sided, glazed, orange-brown bands at its foot, waist and head, a white stepped cone under it; it stands between the floors
   const cy = F1 + 0.95, H = 2.35, cc: V2 = [0, t0 + 0.55], hex = (r: number): V2[] => [[-0.52, 1], [0.52, 1], [1, 0.1], [0.55, -0.9], [-0.55, -0.9], [-1, 0.1]].map(([a, b]) => [cc[0] + a * r, cc[1] + b * r] as V2), bands = (y0: number, y1: number, r: number, c: THREE.Color): void => solid(m, 'metal', hex(r), y0, y1, c, { tag: null, cap: true, foot: true, r: 0.02 });
   bands(cy, cy + 0.34, 1.06, OCHRE); bands(cy + 1.0, cy + 1.09, 1.05, OCHRE); bands(cy + H - 0.3, cy + H, 1.06, OCHRE); bands(cy + H, cy + H + 0.12, 0.8, WHITE); { const q = [1.0, 0.8, 0.6, 0.4, 0.22]; q.forEach((r, i) => solid(m, 'plaster', hex(r), cy - 0.16 * (i + 1), cy - 0.16 * i, WHITE, { tag: null, foot: true, r: 0.02 })); }
@@ -305,7 +305,7 @@ function windowHall(m: Mrd, bay: V2[]): void {
   const doorA: [number, number, number, number] = [W0 + 0.42, W0 + 2.62, F0, F0 + 2.6], big: [number, number, number, number][] = [[0.4, 3.35, F0 + 0.65, F0 + 3.55], [0.4, 3.35, F1 + 0.65, F1 + 3.2], [W0 + 0.25, W0 + 2.75, F1 + 0.65, F1 + 3.2]];
   k.wall('plaster', FA[0], FA[1], FB[0], FB[1], 0, F1, 0.3, OUTER, [big[0], doorA], 'mrd:wall', 1); k.wall('plaster', FA[0], FA[1], FB[0], FB[1], F1, U2, 0.3, OUTER, big.slice(1), 'mrd:wall', 1);
   const inn = new Face(m, FA, FB, [-16, 18.6]), g = new Face(m, [FA[0], FA[1]], [FB[0], FB[1]], [-30, 18.6]), I = 0.3; // (inn looks into the hall: its zero is the outer face of the wall)
-  for (const [y0, y1, ops] of [[F0, U1, [big[0], doorA]], [F1, U2, big.slice(1)]] as [number, number, [number, number, number, number][]][]) { let d = 0; for (const [u0, u1, a, b] of ops) { inn.paint(d, u0, y0, y1, CREAM, I + 0.004); inn.paint(u0, u1, y0, a, CREAM, I + 0.004); inn.paint(u0, u1, b, y1, CREAM, I + 0.004); d = u1; } inn.paint(d, inn.len, y0, y1, CREAM, I + 0.004); }
+  for (const [y0, y1, ops] of [[F0, U1, [big[0], doorA]], [F1, U2, big.slice(1)]] as [number, number, [number, number, number, number][]][]) { let d = 0; for (const [u0, u1, a, b] of ops) { inn.paint(d, u0, y0, y1, CREAM, I + 0.014); inn.paint(u0, u1, y0, a, CREAM, I + 0.014); inn.paint(u0, u1, b, y1, CREAM, I + 0.014); d = u1; } inn.paint(d, inn.len, y0, y1, CREAM, I + 0.014); }
   for (const u of [doorA[0], doorA[1]]) inn.soft('metal', u - 0.05, u + 0.05, F0, F0 + 2.64, -0.05, 0.16, INK, 0.01); inn.box('metal', doorA[0], doorA[1], F0 + 2.55, F0 + 2.67, -0.05, 0.16, INK);
   { const u = (doorA[0] + doorA[1]) / 2; inn.soft('plaster', doorA[0] - 0.1, doorA[1] + 0.1, F0 + 2.7, F0 + 3.2, I, I + 0.34, NAVY, 0.02); inn.sign(S.exit, u, F0 + 2.95, 0.8, 0.28, I + 0.346); inn.ribbon(doorA[0], doorA[1], F0 + 3.28, U1 - 0.1, 0.75); }
   // glass leaves folded back along the wall inside
