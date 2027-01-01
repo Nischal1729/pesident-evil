@@ -419,8 +419,21 @@ export const BE_SHELL = {
  * s0 has an opening (door, d range, `doorH` high) towards the lift lobby; cabin, leaves and the ride are made by src/world/lift.ts.
  */
 export const BE_LIFT = { s0: 6.3, s1: 9.2, d0: 4.75, d1: 7.65, door: [5.3, 7.1] as V2, doorH: 2.3, stops: [{ name: 'G', y: 0.45 }, { name: '13', y: 46.05 }] };
-/** The 13th floor for the game's rules (BE frame: [s, d]): the stair heads the infected come out of. */
-export const BE_TOP = { y: BE_LIFT.stops[1].y, spawns: [[11, 8], [-11, 8], [28, 4.5], [-27, 4.5], [1.7, 40], [-27, 29]] as V2[], loot: [[20, 6], [-20, 6], [20, 24], [-16, 28]] as V2[], station: { at: [0, 12] as V2, yaw: 0 }, bench: { at: [-6, 12] as V2, yaw: 0 }, who: [14, 12] as V2, whoYaw: 0, view: { from: [2, 8, 2.2] as [number, number, number], to: [10, 20, 1.5] as [number, number, number] } };
+/**
+ * The 13th floor (src/world/beTop.ts) after its own plan board, "SOL SAC", in the 2021 walk 5:08. All places are [s, d] in
+ * the BE frame on the floor at `y` (bePt makes world x, z of them). Spawns: the dark ends in front of the locked stair heads
+ * (south-east, south-west, north-east, north-west, the one behind the reading room), then the wash room and the study corner
+ * under the gallery. Loot: canteen store, till, cook's locker, crates of the SOL Stand. `who` hides behind the canteen's
+ * counter. `view` is in world x, y, z: from the terrace between the gazebos over the plaza to the gate.
+ */
+export const BE_TOP = {
+  y: BE_LIFT.stops[1].y,
+  spawns: [[27.4, 7.4], [27.4, 34.6], [-27.4, 7.4], [-27.4, 24.8], [1.8, 39.2], [-6.4, 41.6], [-8.4, 0.2]] as V2[],
+  loot: [[6.9, 44.6], [13.0, 41.8], [5.6, 39.2], [-21.4, 3.3]] as V2[],
+  station: { at: [-4.4, 22.4] as V2, yaw: Math.PI / 2 + 0.0626 }, bench: { at: [4.4, 23.2] as V2, yaw: Math.PI / 2 + 0.0626 },
+  who: [11, 44.3] as V2, whoYaw: 0.0626,
+  view: { from: [bePt(17.6, 3.2)[0], BE_LIFT.stops[1].y + 3.7, bePt(17.6, 3.2)[1]] as [number, number, number], to: [bePt(6, -90)[0], BE_LIFT.stops[1].y - 24, bePt(6, -90)[1]] as [number, number, number] },
+};
 
 /**
  * Behind and beside BE's north-east corner (beNorth.ts; walk of March 2026, 5:35–5:55, checked against the west aerial with
@@ -662,8 +675,8 @@ export const BUILDINGS: BuildingDef[] = [
     sign: { text: 'BE BLOCK', sub: 'COMPUTER SCIENCE & ENGG', edge: 9, offset: 0.5, color: '#2f3a40' },
   },
   {
-    id: 'bblock_tower', name: 'B-Block entrance tower', style: 'bblockTower', floors: 11, floorH: BE_SHELL.fh, base: BE_SHELL.top, top: BE_SHELL.tower.top, custom: true, roof: { parapet: 0 },
-    poly: [bePt(-BE_SHELL.tower.s, 0), bePt(BE_SHELL.tower.s, 0), bePt(BE_SHELL.tower.s, BE_SHELL.tower.d1), bePt(-BE_SHELL.tower.s, BE_SHELL.tower.d1)],
+    id: 'bblock_tower', name: 'B-Block entrance tower', style: 'bblockTower', floors: 11, floorH: BE_SHELL.fh, base: BE_SHELL.tower.top - 0.75, top: BE_SHELL.tower.top, custom: true, roof: { parapet: 0 }, // (the roof only: the hall of the 13th floor reaches into the tower)
+    poly: [bePt(-BE_SHELL.tower.s, BE_SHELL.tower.d0), bePt(BE_SHELL.tower.s, BE_SHELL.tower.d0), bePt(BE_SHELL.tower.s, BE_SHELL.tower.d1), bePt(-BE_SHELL.tower.s, BE_SHELL.tower.d1)],
   },
   {
     id: 'bblock_core', name: 'BE block (over the enterable core)', style: 'bblock', floors: 9, floorH: BE_SHELL.fh, base: BE_LEVELS.top, top: BE_SHELL.top, custom: true, roof: { parapet: 0 },

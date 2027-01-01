@@ -27,7 +27,7 @@ float ground( vec2 p ) {
 vec3 lightAt( vec3 p ) {
   vec3 l = uSky;
   vec3 q = abs( ( p - uGridMin.xyz ) * uGridInv.xyz - 0.5 );
-  if ( uGridMin.w > 0.5 && max( q.x, max( q.y, q.z ) ) < 0.49 ) { vec4 g = gridTap( p, 1.0 ); l += mix( uWl[ 0 ].rgb, uWl[ 1 ].rgb, g.a ) * ( g.r * g.r * 1.3 ); }
+  if ( uGridMin.w > 0.5 && max( q.x, max( p.y > 44.5 ? 0.0 : q.y, q.z ) ) < 0.49 ) { vec4 g = gridTap( p, 1.0 ); l += mix( uWl[ 0 ].rgb, uWl[ 1 ].rgb, g.a ) * ( g.r * g.r * 1.3 ); }
   if ( uTorch.w > 0.0 ) { vec3 v = p - uTorch.xyz; float d2 = dot( v, v ), k = clamp( ( dot( v, uTorchD.xyz ) * inversesqrt( d2 ) - uTorchD.w ) / ( 1.0 - uTorchD.w ), 0.0, 1.0 ); l += vec3( 1.0, 0.93, 0.8 ) * ( uTorch.w * k * k * 0.25 / ( d2 + 1.0 ) ); }
   return l;
 }

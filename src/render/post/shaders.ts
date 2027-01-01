@@ -1,4 +1,5 @@
 import { DYN_MAX } from '../frame';
+import { BE_FRAME } from '../../world/layout';
 
 /**
  * Post-processing shaders (GLSL ES 3.0 through three's ShaderMaterial). Rules that keep Direct3D's compiler fast and
@@ -9,13 +10,38 @@ out vec2 vUv;
 void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
 
 /** Baked light volume lookups: layer 0 = sky visibility (L1), layer 1 = lamps (see LightGrid.ts). */
-export const GRID_GLSL = /* glsl */ `
+const f2 = (v: readonly number[]) => `vec2( ${v.map((q) => q.toFixed(5)).join(', ')} )`;
+/**
+ * The light grid ends at y 24.5, the 13th floor of the BE block lies at 46. Between y 12.5 and 24.5 the block is solid, so the
+ * grid's layers there carry the 13th floor instead: GRID_HI m higher, for points inside the block's outline.
+ * gridHi: [s, d] in the BE frame (layout.ts). gridHiIn: does the voxel at [s, d] belong to the 13th floor?
+ */
+export const GRID_HI = 33, GRID_HI_LAYER = 17;
+export const GRID_HI_GLSL = /* glsl */ `
+vec2 gridHi( vec2 p ) { p -= ${f2(BE_FRAME.origin)}; return vec2( dot( p, ${f2(BE_FRAME.s)} ), dot( p, ${f2(BE_FRAME.d)} ) ); }
+bool gridHiIn( vec2 q ) { float a = abs( q.x ); return a < 30.6 && q.y > ( a < 4.2 ? 2.2 : a < 10.1 ? - 2.3 : 0.6 ) && q.y < ( q.x > - 9.7 ? 45.9 : 34.3 ); }
+`;
+export const GRID_GLSL = GRID_HI_GLSL + /* glsl */ `
 uniform highp sampler3D uGrid;
 uniform vec4 uGridMin; // xyz world min, w on
 uniform vec4 uGridInv; // xyz 1 / size, w half a texel in y (normalised)
 vec4 gridTap( vec3 p, float layer ) {
+  float hi = 1.0;
+  if ( p.y > 44.5 ) {
+    vec2 f = gridHi( p.xz ); float a = abs( f.x ), e = min( f.y - ( a < 10.1 ? - 2.3 : 0.2 ), ( f.x > - 9.9 ? 46.02 : 34.5 ) - f.y );
+    hi = a < 10.1 ? step( 0.0, e ) : clamp( min( e, 30.6 - a ) * 1.6, 0.0, 1.0 );
+    if ( hi <= 0.0 ) return layer < 0.5 ? vec4( 0.5, 1.0, 0.5, 1.0 ) : vec4( 0.0, 0.5, 0.5, 0.0 );
+    // under the thin roofs (corridors; passages, wash room, kitchen; the hall) never read the layer above the ceiling
+    if ( p.y < 48.98 && ( a > 25.0 && a < 29.6 || a < 9.3 && ( f.y > 34.7 || a > 6.1 && f.y > 24.1 ) ) ) p.y = min( p.y, 48.0 ); else if ( p.y < 52.5 && a < 9.3 && f.y > 5.0 ) p.y = min( p.y, 51.0 );
+    // and stay on this side of the walls: two voxels apart, light would come through a 0.25 m wall (s of the walls: 9.22, 25.2, 29.35; the corridors open at d 13 … 21)
+    bool gap = f.y > 12.5 && f.y < 21.5;
+    f.y = clamp( f.y, a < 5.2 ? 3.2 : a < 10.1 ? - 1.3 : 1.6, f.x > - 9.7 ? 44.8 : 33.3 );
+    f.x = sign( f.x ) * ( f.y < 4.9 && a < 10.1 ? min( a, 9.2 ) : a < 9.3 ? min( a, 8.4 ) : a < 25.3 ? clamp( a, 10.3, gap ? 25.2 : 24.3 ) : clamp( a, gap ? 25.3 : 26.3, 28.5 ) );
+    p = vec3( ${f2(BE_FRAME.origin)} + ${f2(BE_FRAME.s)} * f.x + ${f2(BE_FRAME.d)} * f.y, max( p.y - ${GRID_HI.toFixed(1)}, 14.0 ) ).xzy;
+  }
   vec3 q = ( p - uGridMin.xyz ) * uGridInv.xyz;
-  return textureLod( uGrid, vec3( q.x, q.z, ( clamp( q.y, uGridInv.w, 1.0 - uGridInv.w ) + layer ) * 0.5 ), 0.0 );
+  vec4 g = textureLod( uGrid, vec3( q.x, q.z, ( clamp( q.y, uGridInv.w, 1.0 - uGridInv.w ) + layer ) * 0.5 ), 0.0 );
+  return hi < 1.0 ? mix( layer < 0.5 ? vec4( 0.5, 1.0, 0.5, 1.0 ) : vec4( 0.0, 0.5, 0.5, 0.0 ), g, hi ) : g;
 }
 `;
 
