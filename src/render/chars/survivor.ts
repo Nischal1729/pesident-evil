@@ -436,7 +436,7 @@ export class SurvivorView extends CharView {
     this.fwd = damp(this.fwd, (driver ? 0.34 + S.bend : 0.14) + m.brake * 0.12 - m.throttle * 0.05 + Math.min(0.14, m.speed * 0.012) + (driver ? m.spec.tuck * clamp01((m.speed - 12) / 14) * (0.4 + 0.6 * m.throttle) * (1 - this.arm) : 0), 5, dt);
     // behind: what is ahead is shot at over the driver's shoulder, and at rest the gun lies across the chest, not in their back
     this.behind = !driver; this.over = driver || car ? 0 : damp(this.over, up * (1 - smooth(Math.abs(want), want > 0 ? 1.2 : 0.6, want > 0 ? 1.7 : 1.2)), 10, dt);
-    if (car) cabinPose(p, r, m, k, { seat: mt.seat, on: mt.on, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * 0.6 * up + this.glance * (1 - up), t: this.t, fwd: (driver ? S.bend : m.spec.prop === 'car' ? -0.34 : -0.2) + m.brake * 0.1 - m.throttle * 0.04 + this.arm * 0.12 });
+    if (car) cabinPose(p, r, m, k, { seat: mt.seat, on: mt.on, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * 0.6 * up + this.glance * (1 - up), t: this.t, fwd: (driver ? S.bend : m.spec.prop === 'car' ? -0.55 : -0.2) + m.brake * 0.1 - m.throttle * 0.04 + this.arm * 0.12 });
     else saddlePose(p, r, m, k, { seat: mt.seat ? 1 : 0, on: mt.on, down: this.foot, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * (1 - 0.4) * up + this.glance * (1 - up), t: this.t, fwd: this.fwd, over: this.over });
     this.hitT0(dt);
     this.loose = 0;

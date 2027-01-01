@@ -173,10 +173,10 @@ export class Rides {
 
   /** Off it: on a free spot beside it, or behind. */
   dismount(p: Survivor, quiet = false): void {
-    const r = this.of(p); p.rideId = 0; p.anim.mount = null; p.rideSeq++; p.rideThrown = false;
+    const r = this.of(p), had = p.anim.mount?.seat; p.rideId = 0; p.anim.mount = null; p.rideSeq++; p.rideThrown = false;
     if (!r) return;
-    const seat = r.seats[0] === p.id ? 0 : 1;
-    r.seats[seat] = 0;
+    const at = r.seats.indexOf(p.id), seat = at < 0 ? had || 1 : at; // (not on the list any more: somebody else may have the seat by now)
+    if (at >= 0) r.seats[at] = 0;
     if (!seat) { r.on = false; r.horn = false; r.kick = -1; r.m.vx *= 0.3; r.m.vz *= 0.3; this.rode.set(p.id, this.w.time); this.net.let(r); }
     const m = r.m, s = Math.sin(m.yaw), k = Math.cos(m.yaw);
     for (const [a, f] of m.spec.body ? this.doors(m, seat) : [[-0.72, 0], [0.72, 0], [-0.72, -0.5], [0.72, -0.5], [0, -1.35], [0, 1.4], [0, 0]]) {
@@ -304,7 +304,7 @@ export class Rides {
       r.kick += dt / RIDE.kick;
       if (r.kick >= 1) { r.kick = -1; if (r.marked || this.w.rand() < m.spec.start) { r.on = true; this.tell(r, 'catch'); } else this.tell(r, 'fail'); }
     }
-    const load = !r.on ? 0 : r.hp < RIDE.wornAt ? RIDE.worn : 1, people = r.seats[1] ? 2 : 1;
+    const load = !r.on ? 0 : r.hp < RIDE.wornAt ? RIDE.worn : 1, people = r.seats[1] && !m.spec.body ? 2 : 1;
     const ox = m.x, oz = m.z;
     this.sweep(r, dt);
     const k = m.step(c, dt, this.w.collision, load, people, this.w.env.rain);
@@ -425,7 +425,7 @@ export class Rides {
         if (!here) w.damageZombie(z, dmg, by, _at.set(z.pos.x, z.pos.y + 0.8, z.pos.z), dir, false, null, 'ride');
         if (!z.alive && !here) w.events.emit('special', { id: z.id, type: z.type, act: 'runover', position: z.pos.clone(), vx: m.vx, vz: m.vz });
         this.tell(r, 'ram', v);
-        r.hp = Math.max(0, r.hp - T.runWear * m.spec.wear * (big ? 4 : 1));
+        r.hp = Math.max(0, r.hp - T.runWear * m.spec.wear * (B ? 1.6 : 1) * (big ? 4 : 1)); // (it does not fall over: it wears)
         if (big) {
           const fall = v > T.bigFall && !far && !B, cost = B ? T.car.big : T.bigCost; z.stunT = Math.max(z.stunT, z.type === 'proctor' ? 0.2 : 0.7);
           m.ivx = m.vx; m.ivz = m.vz;

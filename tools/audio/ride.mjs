@@ -140,7 +140,7 @@ async function hear(out) {
     const C = rideCore(SR, sets), B = 128, x = new Float32Array(Math.round((secs * SR) / B) * B), f = new Float32Array(B), t0 = performance.now();
     for (let i = 0; i < x.length; i += B) { if (!((i / B) % 6)) { const q = fn(i / SR), p = new Float64Array(P.n); p[P.doppler] = 1; for (const [k, v] of Object.entries(q)) p[P[k]] = v; C.set(0, p); } C.render(0, f); x.set(f, i); }
     const ms = performance.now() - t0;
-    if (name.startsWith('engine')) for (const [l, a, b] of [['idle', 0.3, 1.9], ['pull', 7, 7.9]]) { const K = { scooter: [13.5, 58], motorcycle: [10.5, 70], fast: [10.8, 72], classic: [7.6, 45] }[name.slice(7)], f = (q) => K[0] + (K[1] - K[0]) * (fn(q).rpm ?? 0); pitch(name + ' ' + l, x.subarray(a * SR, b * SR), f(a), f(b)); }
+    if (name.startsWith('engine')) for (const [l, a, b] of [['idle', 0.3, 1.9], ['pull', 7, 7.9]]) { const K = { scooter: [13.5, 58], motorcycle: [10.5, 70], fast: [10.8, 72], classic: [7.6, 45], auto: [11.6, 50], car: [6.9, 48] }[name.slice(7)], f = (q) => K[0] + (K[1] - K[0]) * (fn(q).rpm ?? 0); pitch(name + ' ' + l, x.subarray(a * SR, b * SR), f(a), f(b)); }
     picture(Float64Array.from(x), `${out}/${name}.png`, { n: 2048, h: 300, lo: 40, hi: 14000 });
     const b = Buffer.alloc(44 + x.length * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + x.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(SR, 24); b.writeUInt32LE(SR * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(x.length * 2, 40); x.forEach((v, i) => b.writeInt16LE(Math.max(-1, Math.min(1, v)) * 32767, 44 + i * 2)); writeFileSync(`${out}/${name}.wav`, b);
     const lv = []; for (let s = 0; s + 0.5 <= secs; s += 0.5) lv.push((20 * Math.log10(rms(x, Math.round(s * SR), Math.round((s + 0.5) * SR)) + 1e-9)).toFixed(0));
@@ -149,7 +149,7 @@ async function hear(out) {
   const only = arg('only', '');
   if (arg('raw')) for (const [id, a, b, f0, f1] of [[353664, 88, 90, 8.2, 8.2], [261065, 9, 9.9, 31, 36], [261065, 11.3, 12.1, 54, 59], [261065, 8.1, 8.6, 41, 52], [451461, 3, 4.3, 12.5, 14], [451461, 5, 6.3, 13.7, 13]]) pitch(`recording ${id} ${a}`, hp(load(source(path.resolve(arg('raw')), id), a, b), 45), f0, f1);
   for (const k of Object.keys(VOICE_OF)) if (!only || only.includes(k)) {
-    const gears = { scooter: [], motorcycle: [1.1, 2.4, 4.2], fast: [1, 2, 3.2, 4.6], classic: [1.3, 3, 5] }[k];
+    const gears = { scooter: [], motorcycle: [1.1, 2.4, 4.2], fast: [1, 2, 3.2, 4.6], classic: [1.3, 3, 5], auto: [0.9, 2.1, 3.7], car: [1, 2.3, 4] }[k] ?? [];
     const x = run('engine_' + k, 11, (t) => {
       // idle 2 s, a full pull through the gears for 6 s, shut throttle for 2 s, idle
       if (t < 2) return { on: 1, rpm: 0, load: 0, kind: VOICE_OF[k] };

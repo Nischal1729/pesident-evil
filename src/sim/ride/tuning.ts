@@ -66,7 +66,7 @@ export const SPECS: Record<RideKind, RideSpec> = {
   retro: { name: 'Chameli scooter', prop: 'retro', top: 20.8, pull: 6.3, fade: 1.5, gears: [5.5, 10.5, 15.5], shift: 0.11, half: 0.595, rf: 0.226, rr: 0.226, turn: 1.4, quick: 12.5, grip: 8.7, tank: 300, start: 0.8, stand: 0.113, lock: 0.5, tuck: 0.08, plough: 1, wear: 0.9, loud: 0.75 },
   // the auto: 58 km/h and no more, turns on the spot, leans out of every bend, room for three in the back; open at the sides
   auto: { name: 'auto', prop: 'auto', top: 16.1, pull: 6.6, fade: 1.8, gears: [4, 8, 12], shift: 0.14, half: 1, rf: 0.203, rr: 0.203, turn: 2.3, quick: 12, grip: 7.6, tank: 420, start: 0.7, stand: 0, lock: 0, tuck: 0, plough: 0.5, wear: 0.7, loud: 1.1,
-    body: { track: 0.575, wide: 0.64, long: 1.33, hull: [[0, 1.0, 0.33], [0.3, 0.52, 0.34], [-0.3, 0.52, 0.34], [0.22, -0.15, 0.42], [-0.22, -0.15, 0.42], [0.24, -0.9, 0.4], [-0.24, -0.9, 0.4]], roll: 0.1, back: 3.2, seats: [[0, 0.22], [-0.36, -0.74], [0.36, -0.74], [0, -0.74]], cover: 0.7, hold: 1.5, camBack: 1.35, camUp: 0.35, tyre: 0.1 } },
+    body: { track: 0.575, wide: 0.64, long: 1.33, hull: [[0, 1.0, 0.33], [0.3, 0.52, 0.34], [-0.3, 0.52, 0.34], [0.22, -0.15, 0.42], [-0.22, -0.15, 0.42], [0.24, -0.9, 0.4], [-0.24, -0.9, 0.4]], roll: 0.1, back: 3.2, seats: [[0, 0.22], [-0.36, -0.74], [0.36, -0.74], [0, -0.74]], cover: 0.6, hold: 2.4, camBack: 1.35, camUp: 0.35, tyre: 0.1 } },
   // the car: heavy, goes where it is pointed, and through a crowd; hard to get anybody out of
   car: { name: 'red hatchback', prop: 'car', top: 26.4, pull: 7.2, fade: 1.45, gears: [7, 13, 20], shift: 0.16, half: 1.225, rf: 0.305, rr: 0.305, turn: 3.6, quick: 10, grip: 8.4, tank: 420, start: 0.9, stand: 0, lock: 0, tuck: 0, plough: 0.28, wear: 0.45, loud: 0.9,
     body: { track: 0.755, wide: 0.86, long: 1.95, hull: [[0.42, 1.5, 0.43], [-0.42, 1.5, 0.43], [0, 0.95, 0.84], [0, 0.3, 0.86], [0, -0.35, 0.86], [0, -0.98, 0.85], [0.42, -1.5, 0.43], [-0.42, -1.5, 0.43]], roll: 0.045, back: 5.5, seats: [[0.36, 0.0], [-0.36, 0.0], [-0.38, -0.84], [0.38, -0.84]], cover: 0.4, hold: 4, camBack: 2.5, camUp: 0.55, tyre: 0.17 } },
@@ -123,7 +123,7 @@ export const RIDE = {
 
   // ---- three and four wheels: a knock harder than `hard` hurts whoever sits inside (per m/s above it, at most) and wears the machine;
   // how long it has to be pushed against something before it is set back to where it last stood free; what a push on foot gives it
-  car: { hard: 7.5, hurt: 3.2, most: 34, wear: 1.5, every: 0.4, stuck: 2.2, push: 1.9, roll: 1.5, crowd: 0.22, big: 0.38, runFrom: 2.6 },
+  car: { hard: 7.5, hurt: 3.2, most: 34, wear: 1.5, every: 0.4, stuck: 2.2, pen: 6, push: 1.9, roll: 1.5, crowd: 0.22, big: 0.38, runFrom: 2.6 },
 
   // ---- light things in the way (world/topple.ts): from this speed on they fly, and cost kg / (kg + `mass`) of it; damage to the machine per kg
   sweep: 4.2, mass: 230, sweepWear: 0.12,
@@ -173,7 +173,7 @@ export interface Post { id: string; kind: RideKind; x: number; z: number; y?: nu
 /** Petrol, parts: where they lie, and how the list says it. */
 export interface Source { id: string; gives: 'petrol' | 'plug' | 'key'; prop: string; x: number; z: number; y?: number; yaw: number; where: string; /** bottles in it (left out: never empty) */ stock?: number; /** seconds until it is there again */ again?: number }
 
-const MAROON: [number, number, number] = [0.2, 0.012, 0.016], MINT: [number, number, number] = [0.2, 0.42, 0.36], ORANGE: [number, number, number] = [0.52, 0.1, 0.018], GREEN: [number, number, number] = [0.018, 0.075, 0.04], CREAM: [number, number, number] = [0.6, 0.49, 0.3], RED: [number, number, number] = [0.5, 0.014, 0.01], CLEAN: [number, number, number] = [1, 1, 1];
+const MAROON: [number, number, number] = [0.2, 0.012, 0.016], MINT: [number, number, number] = [0.2, 0.42, 0.36], ORANGE: [number, number, number] = [0.52, 0.1, 0.018], GREEN: [number, number, number] = [0.018, 0.075, 0.04], CREAM: [number, number, number] = [0.6, 0.49, 0.3], RED: [number, number, number] = [0.27, 0.008, 0.006], CLEAN: [number, number, number] = [1, 1, 1];
 const DRUM: Source = { id: 'ride_drum', gives: 'petrol', prop: 'petrol_drum', x: 131.2, z: -84, y: 3.2, yaw: -1.57, where: 'drum in the two-wheeler parking' };
 export const GARAGE: { bag: number; seen: number; beside: number; waves: { posts: Post[]; sources: Source[] }; campaign: Record<number, { posts: Post[]; sources: Source[] }>; lesson: number; why: [string, number, number][] } = {
   /** bottles the team can carry; from how near one is put on the map; how near a machine has to stand to a drum to be filled from it */

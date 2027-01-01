@@ -1,6 +1,6 @@
 import { isStair, type StaticCollision } from '../Collision';
 import { groundKind } from './ground';
-import { RIDE, SPECS, type Ground, type RideKind, type RideSpec } from './tuning';
+import { RIDE, SPECS, type Body, type Ground, type RideKind, type RideSpec } from './tuning';
 
 /** What hands and feet do this tick. */
 export interface Controls {
@@ -71,7 +71,7 @@ export class Machine {
   private safe: [number, number, number, number][] = [];
   private stuck = 0;
   /** body: the tilt of the ground from side to side, the roll on top of it; where it was when it last got on, seconds since it touched something */
-  private bank = 0; private tilt = 0; private sx = 0; private sz = 0; private touch = 9;
+  private bank = 0; private tilt = 0; private sx = 0; private sz = 0; private touch = 9; /** the same within four metres: back and forth in a corner */ private pen = 0; private gx = 0; private gz = 0;
 
   constructor(readonly kind: RideKind) { this.spec = SPECS[kind]; }
   /** it as a capsule along its length, for whoever must keep out of it: [half the length of its axis, radius] */
@@ -346,20 +346,24 @@ export class Machine {
   private remember(dt: number, col: StaticCollision): void {
     const B = this.spec.body;
     const l = this.safe[this.safe.length - 1];
-    if (this.speed > 1.5 && this.air === 0 && (!l || Math.hypot(l[0] - this.x, l[2] - this.z) > 2.5) && !col.blockedBand(this.x, this.z, B ? B.wide + 0.25 : 0.55, this.y + 0.4, this.y + 1.5)) {
+    if (this.speed > 1.5 && this.air === 0 && (!l || Math.hypot(l[0] - this.x, l[2] - this.z) > 2.5) && !col.blockedBand(this.x, this.z, B ? B.wide + 0.25 : 0.55, this.y + 0.4, this.y + 1.5) && (!B || this.clear(col, B))) {
       this.safe.push([this.x, this.y, this.z, this.yaw]); if (this.safe.length > 12) this.safe.shift();
     }
     if (B) { // pushed against something and not getting anywhere, whichever way
       if (Math.hypot(this.x - this.sx, this.z - this.sz) > 0.7) { this.sx = this.x; this.sz = this.z; this.stuck = 0; }
       else if ((this.throttle > 0.9 || this.brake > 0.9) && this.touch < 0.5) this.stuck += dt; else this.stuck = Math.max(0, this.stuck - dt * 0.5);
+      if (Math.hypot(this.x - this.gx, this.z - this.gz) > 4) { this.gx = this.x; this.gz = this.z; this.pen = 0; } else if ((this.throttle > 0.9 || this.brake > 0.9) && this.touch < 0.5) this.pen += dt;
       return;
     }
     this.stuck = (this.throttle > 0.9 || this.brake > 0.9) && this.speed < 0.12 ? this.stuck + dt : Math.max(0, this.stuck - dt * 2);
   }
+  private clear(col: StaticCollision, B: Body): boolean { const s = Math.sin(this.yaw) * (B.long - B.wide), c = Math.cos(this.yaw) * (B.long - B.wide); return [1, -1].every((e) => !col.blockedBand(this.x - s * e, this.z - c * e, B.wide + 0.1, this.y + 0.45, this.y + 1.4)); }
   /** wedged: neither forwards nor back for this long */
-  get wedged(): number { return this.stuck; }
+  get wedged(): number { return Math.max(this.stuck, this.pen - RIDE.car.pen + RIDE.car.stuck); }
+  /** Back to where it last stood free; out of a corner further back than that. */
   free(): boolean {
-    const p = this.safe.pop(); if (!p) return false;
+    let p = this.safe.pop(); while (p && this.spec.body && this.safe.length && Math.hypot(p[0] - this.x, p[2] - this.z) < 3) p = this.safe.pop();
+    if (!p) return false; if (!this.safe.length) this.safe.push(p); this.pen = 0;
     const keep = this.safe; this.place(p[0], p[1], p[2], p[3]); this.safe = keep; this.stuck = 0; return true;
   }
 

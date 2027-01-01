@@ -38,10 +38,10 @@ export class Pilot {
     const err = wrap(Math.atan2(-(this.tx - m.x), -(this.tz - m.z)) - m.yaw);
     if (Math.abs(err) > 0.5) cap = Math.min(cap, 6); else if (Math.abs(err) > 0.25) cap = Math.min(cap, 12);
     // like somebody with eyes: the way nearest to the wanted one that is free
-    const C = this.w.collision, reach = 2 + av * 0.55 + (av * av) / 17;
-    const free = (o: number): number => { const y = m.yaw + o, s = Math.sin(y), c = Math.cos(y); let gy = m.y; for (let d = 0.9; d < reach; d += 0.6) { const px = m.x - s * d, pz = m.z - c * d, g = C.groundAt(px, pz, gy + 0.45); if (Math.abs(g - gy) > 0.5) return d; gy = g; if (C.blockedBand(px, pz, 0.5, gy + 0.35, gy + 1.4)) return d; } return 99; };
+    const C = this.w.collision, B = m.spec.body, nose = B?.long ?? 1, rad = B ? B.wide + 0.1 : 0.5, reach = 1 + nose + av * 0.55 + (av * av) / 17;
+    const free = (o: number): number => { const y = m.yaw + o, s = Math.sin(y), c = Math.cos(y); let gy = m.y; for (let d = B ? nose * 0.7 : 0.9; d < reach; d += 0.6) { const px = m.x - s * d, pz = m.z - c * d, g = C.groundAt(px, pz, gy + 0.45); if (Math.abs(g - gy) > 0.5) return d; gy = g; if (C.blockedBand(px, pz, rad, gy + 0.35, gy + 1.4)) return d; } return 99; };
     if (this.n % 4 === 1) { let best = -1; for (const o of TRY) { const fr = free(err + o); if (fr > best + 0.6) { best = fr; this.dodge = o; if (fr > 90) break; } } this.near = best; }
-    if (this.near < 90) cap = Math.min(cap, Math.max(1.5, Math.sqrt(13 * Math.max(0, this.near - 1.2))));
+    if (this.near < 90) cap = Math.min(cap, Math.max(1.5, Math.sqrt(13 * Math.max(0, this.near - 0.2 - nose))));
     const s = Math.max(-1, Math.min(1, -wrap(err + this.dodge) * (av > 12 ? 4.5 : 3))), on = Math.abs(s) > 0.12 && (Math.abs(s) > 0.8 || (this.n % 6) / 6 < Math.abs(s));
     k.a = on && s < 0 ? 1 : 0; k.d = on && s > 0 ? 1 : 0; k.w = m.v < cap ? 1 : 0; k.s = m.v > cap + 1.5 ? 1 : 0;
     if (this.back > 0) { this.back--; k.w = 0; k.s = 1; k.a = s > 0 ? 1 : 0; k.d = s > 0 ? 0 : 1; return; }

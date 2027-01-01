@@ -4,8 +4,8 @@
  *   node tools/test/run.mjs tools/test/coopride.mjs --out media/out/coopride [--pics 1] [--lag 70]   (lag: ms each way, with jitter and 2 % of the packets lost)
  */
 export const options = { size: '960x540', quality: 'low', chromeArgs: ['--disable-features=WebRtcHideLocalIpsWithMdns'] };
-const loop = () => { window.requestAnimationFrame = () => 0; const g = window.game; let last = 0; setInterval(() => { const n = performance.now(); if (n - last > 14) { last = n; try { g.loop(n); } catch (e) { console.error(String(e.stack ?? e)); } } }, 8); };
-const arm = async (lag) => {
+export const loop = () => { window.requestAnimationFrame = () => 0; const g = window.game; let last = 0; setInterval(() => { const n = performance.now(); if (n - last > 14) { last = n; try { g.loop(n); } catch (e) { console.error(String(e.stack ?? e)); } } }, 8); };
+export const arm = async (lag) => {
   if (+lag) { const c = window.game.coop, L = Object.getPrototypeOf(c.link ?? [...c.members.values()].find((m) => m.link).link); for (const k of ['sendText', 'sendBinary']) { const f = L[k]; L[k] = function (b) { const q = typeof b === 'string' ? b : b.slice(0); setTimeout(() => f.call(this, q), +lag); }; } const f = L.sendFast; L.sendFast = function (b) { if (Math.random() < 0.02) return; const q = b.slice(0); setTimeout(() => f.call(this, q), +lag + Math.random() * 20); }; }
   const g = window.game, w = g.world, K = window.K = { w: 0, s: 0, a: 0, d: 0, e: 0, ep: 0, space: 0, fire: 0, aim: 0, yaw: null, x: null };
   const { TOPPLE } = await import('/src/world/topple.ts'); window.TOPPLE = TOPPLE;
@@ -20,7 +20,7 @@ const arm = async (lag) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const info = () => { const w = window.game.world, p = w.player; return { me: p && [+p.pos.x.toFixed(2), +p.pos.y.toFixed(2), +p.pos.z.toFixed(2)], ride: p?.rideId, seat: p?.anim.mount?.seat, tumble: +(p?.tumbleT ?? 0).toFixed(2), hp: Math.round(p?.health ?? 0), rides: w.rides.list.map((r) => ({ id: r.id, k: r.kind, need: r.need.join('+'), x: +r.m.x.toFixed(2), z: +r.m.z.toFixed(2), v: +r.m.speed.toFixed(1), lie: r.m.lie, on: r.on, seats: r.seats.join('/'), fuel: +r.fuel.toFixed(0), hp: +r.hp.toFixed(0), known: r.known })), felled: w.shared.felled.length, down: window.TOPPLE?.filter((t) => t.down).length }; };
 /** how far the drawn positions are from an even movement (mm), and the largest step back or jump */
-const smooth = (rows) => { let s = 0, n = 0, most = 0; for (let i = 2; i < rows.length - 2; i++) { const [a, b, c] = [rows[i - 2], rows[i], rows[i + 2]], k = (b[0] - a[0]) / (c[0] - a[0] || 1), e = Math.hypot(b[1] - a[1] - (c[1] - a[1]) * k, b[2] - a[2] - (c[2] - a[2]) * k); s += e; n++; most = Math.max(most, e); } return { frames: rows.length, mean_mm: Math.round((s / n) * 1000), most_mm: Math.round(most * 1000), top_kmh: Math.round(Math.max(...rows.map((r) => r[3])) * 3.6) }; };
+export const smooth = (rows) => { let s = 0, n = 0, most = 0; for (let i = 2; i < rows.length - 2; i++) { const [a, b, c] = [rows[i - 2], rows[i], rows[i + 2]], k = (b[0] - a[0]) / (c[0] - a[0] || 1), e = Math.hypot(b[1] - a[1] - (c[1] - a[1]) * k, b[2] - a[2] - (c[2] - a[2]) * k); s += e; n++; most = Math.max(most, e); } return { frames: rows.length, mean_mm: Math.round((s / n) * 1000), most_mm: Math.round(most * 1000), top_kmh: Math.round(Math.max(...rows.map((r) => r[3])) * 3.6) }; };
 
 export default async (t, opt = {}) => {
   let bad = 0; const check = (ok, what, more = '') => { if (!ok) bad++; t.log(`${ok ? 'ok  ' : 'BAD '} ${what}`, typeof more === 'string' ? more : JSON.stringify(more)); };
