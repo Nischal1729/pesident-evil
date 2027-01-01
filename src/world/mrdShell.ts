@@ -27,7 +27,7 @@ import { coated } from './surfaces/detail';
  */
 const K = {
   white: col('#d3dde9'), soffit: col('#b9bcc2'), shade: col('#cfccc6'), grey: col('#5c6167'), dark: col('#23272b'), black: col('#17191b'), glass: col('#1b2328'), slate: col('#474e56'), terra: col('#8a4a3a'),
-  marble: col('#e6e4e0'), tread: col('#8f9395'), granite: col('#8d9294'), graniteDark: col('#4d5358'), kiosk: col('#262b2c'), kioskGreen: col('#2f4a40'), store: col('#7b6a5b'), soil: col('#3a2f25'), steel: col('#8b8f92'), rubble: col('#a39c90'), rail: col('#2d3238'),
+  marble: col('#e6e4e0'), tread: col('#8f9395'), granite: col('#8d9294'), graniteDark: col('#4d5358'), kiosk: col('#262b2c'), kioskGreen: col('#2f4a40'), store: col('#7b6a5b'), soil: col('#5c3d2c'), steel: col('#8b8f92'), rubble: col('#a39c90'), rail: col('#2d3238'),
 };
 /** Solar-control glass: blue in the panel over the entrance, dark at the tower corners. */
 const MIRROR = coated(col('#bcd6ee')), MIRROR_DARK = coated(col('#4c5a62')), PANE = coated(col('#4a5454')), PANE_LIGHT = coated(col('#8c9c9a')), BLIND = col('#b3c1b6');
@@ -238,7 +238,7 @@ function entrance(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
     C.addPolygon(bed, 0.55, 'concrete', 'mrd:planter');
     // on the south side only small ones by the steps: the GJB landing's founders' wall stands beside this bed (March 2026 walk 2:56)
     for (const [ts, to, k] of e > 0 ? [[12.0, 7.0, 0.8], [10.9, 5.0, 0.5], [11.0, 8.1, 0.52], [13.1, 8.5, 0.6]] : [[9.6, 8.0, 0.55], [10.6, 5.0, 0.4]]) { const t = O(e * ts, to); kit.addTree('ficus', t[0], t[1], k); } // full down to the bed
-    for (let i = 0; i < 18; i++) { const o = 5 + r() * 3.2, lim = Math.min(3.6, R + o * 0.89 - S0 - 1.1); if (lim < 0.5) continue; const q = O(e * (S0 + 0.45 + r() * lim), o); cycad(kit, q[0], 0.5, q[1], 0.8 + r() * 0.7); }
+    for (let i = 0; i < 18; i++) { const o = 5 + r() * 3.2, lim = Math.min(3.6, R + o * 0.89 - S0 - 1.1); if (lim < 0.5) continue; const q = O(e * (S0 + 0.45 + r() * lim), o), s = r(); if (i % 9 === 4) kit.addPlant('duranta', q[0], 0.48, q[1], 1.15 + s * 0.35); else if (i % 3) kit.addPlant('iresine', q[0], 0.48, q[1], 1.05 + s * 0.4); else cycad(kit, q[0], 0.5, q[1], 0.8 + s * 0.7); } // (2025 walk 3:16: a purple hedge with a golden ball)
   }
 
   // ---------------------------------------------------------------- portal: dark frame round the frameless panes (panes and doors: mrdInterior.ts mrdGlazing)
