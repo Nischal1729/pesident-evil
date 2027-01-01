@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { SurfaceKind } from '../../core/Events';
+import { frame } from '../../render/frame';
 import { GeoBuffer, InteriorKit, PlanFrame } from '../buildings';
 import { col, type DetailKey, type WorldKit } from '../kit';
-import { GJB_OPERA as O, operaAt, type V2 } from '../layout';
+import { GJB_OPERA as O, type V2 } from '../layout';
 import type { DecalRect } from './operaArt';
 
 /** Frame of the Opera House: s to the audience's right (west), t from the stage's edge to the back rows (north). */
@@ -22,20 +23,24 @@ export const OC = {
 const nrm = (a: P3): P3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
+/** Where a hall stands: its middle line, the stage's edge, the level of its front floor. */
+export interface HallAt { cx: number; edge: number; floor: number }
 /** Building blocks in the hall's own frame; heights count from the front stalls. */
 export class OperaKit extends InteriorKit {
   /** `lean`: metal drawn with the dark stuff, two draw calls less where one looks in from outside. */
-  constructor(kit: WorldKit, lean = false) { super(kit, OPERA_FRAME); this.alias = { stone: 'plaster', glass: 'dark', concrete: 'plaster', white: 'plaster', ...(lean ? { metal: 'dark' } : {}) }; }
+  constructor(kit: WorldKit, lean = false, private at: HallAt = O) { super(kit, at === O ? OPERA_FRAME : new PlanFrame([at.cx, at.edge], [-1, 0], [0, -1])); this.alias = { stone: 'plaster', glass: 'dark', concrete: 'plaster', white: 'plaster', ...(lean ? { metal: 'dark' } : {}) }; }
+  /** World [x, z] of (s, t). */
+  xz(s: number, t: number): V2 { return [this.at.cx - s, this.at.edge - t]; }
   /** World point of (s, t, h). */
-  p(s: number, t: number, h: number): P3 { const q = operaAt(s, t); return [q[0], O.floor + h, q[1]]; }
-  bx(key: DetailKey, s0: number, s1: number, t0: number, t1: number, h0: number, h1: number, c: THREE.Color, uv = 0.5): void { this.fbox(key, s0, O.floor + h0, t0, s1, O.floor + h1, t1, c, uv); }
-  flat(key: DetailKey, s0: number, s1: number, t0: number, t1: number, h: number, c: THREE.Color, down = false, uv = 2): void { this.fflat(key, [[s0, t0], [s1, t0], [s1, t1], [s0, t1]], O.floor + h, c, uv, down); }
+  p(s: number, t: number, h: number): P3 { const q = this.xz(s, t); return [q[0], this.at.floor + h, q[1]]; }
+  bx(key: DetailKey, s0: number, s1: number, t0: number, t1: number, h0: number, h1: number, c: THREE.Color, uv = 0.5): void { this.fbox(key, s0, this.at.floor + h0, t0, s1, this.at.floor + h1, t1, c, uv); }
+  flat(key: DetailKey, s0: number, s1: number, t0: number, t1: number, h: number, c: THREE.Color, down = false, uv = 2): void { this.fflat(key, [[s0, t0], [s1, t0], [s1, t1], [s0, t1]], this.at.floor + h, c, uv, down); }
   solid(s0: number, s1: number, t0: number, t1: number, h0: number, h1: number, tag = 'wall', surface: SurfaceKind = 'concrete'): void {
-    this.kit.collision.addPolygon(this.f.rect(Math.min(s0, s1), Math.min(t0, t1), Math.max(s0, s1), Math.max(t0, t1)), h1 - h0, surface, tag, O.floor + h0);
+    this.kit.collision.addPolygon(this.f.rect(Math.min(s0, s1), Math.min(t0, t1), Math.max(s0, s1), Math.max(t0, t1)), h1 - h0, surface, tag, this.at.floor + h0);
   }
   /** Stair or slope: height h0 at t0, h1 at t1. */
   ramp(s0: number, s1: number, t0: number, t1: number, h0: number, h1: number, thick = 0.35, tag = 'stair'): void {
-    const s = (s0 + s1) / 2; this.kit.collision.addRamp(this.f.rect(Math.min(s0, s1), Math.min(t0, t1), Math.max(s0, s1), Math.max(t0, t1)), operaAt(s, t0), operaAt(s, t1), O.floor + h0, O.floor + h1, 'concrete', tag, thick);
+    const s = (s0 + s1) / 2; this.kit.collision.addRamp(this.f.rect(Math.min(s0, s1), Math.min(t0, t1), Math.max(s0, s1), Math.max(t0, t1)), this.xz(s, t0), this.xz(s, t1), this.at.floor + h0, this.at.floor + h1, 'concrete', tag, thick);
   }
   /** Wall between p0 and p1 running a0…a1 along the other axis, with ways through; `key` null: collision only. */
   run(key: DetailKey | null, along: 's' | 't', p0: number, p1: number, a0: number, a1: number, h0: number, h1: number, c: THREE.Color, gaps: Gap[] = [], hit = true): void {
@@ -50,7 +55,7 @@ export class OperaKit extends InteriorKit {
     piece(a, a1, h0, h1);
   }
   beam(key: DetailKey, a: P3, b: P3, w: number, h: number, c: THREE.Color): void { this.b(key).beam(this.p(...a), this.p(...b), w, h, c); }
-  tube(key: DetailKey, s: number, t: number, r: number, h0: number, h1: number, c: THREE.Color, seg = 10): void { const q = operaAt(s, t); this.b(key).cylinder(q[0], O.floor + h0, q[1], r, h1 - h0, seg, c); }
+  tube(key: DetailKey, s: number, t: number, r: number, h0: number, h1: number, c: THREE.Color, seg = 10): void { const q = this.xz(s, t); this.b(key).cylinder(q[0], this.at.floor + h0, q[1], r, h1 - h0, seg, c); }
   /** Quad through four points of the frame (round the outline), its front towards `n` (frame direction [s, t, h]). */
   face(key: DetailKey, pts: P3[], n: P3, c: THREE.Color, uv = 0.5): void {
     const w = pts.map((q) => this.p(...q)), e1: P3 = [w[1][0] - w[0][0], w[1][1] - w[0][1], w[1][2] - w[0][2]], e2: P3 = [w[3][0] - w[0][0], w[3][1] - w[0][1], w[3][2] - w[0][2]];
@@ -94,9 +99,22 @@ export class OperaKit extends InteriorKit {
   }
   /** Boxes of a piece of furniture at (s, t): x to its right, z to its front, turned by yaw (0: front towards the stage). */
   piece(s: number, t: number, h: number, yaw: number): (key: DetailKey, x: number, y: number, z: number, w: number, hh: number, l: number, c: THREE.Color) => void {
-    const q = operaAt(s, t), cs = Math.cos(yaw), sn = Math.sin(yaw);
-    return (key, x, y, z, w, hh, l, c) => this.b(key).box(q[0] + x * cs + z * sn, O.floor + h + y, q[1] - x * sn + z * cs, w, hh, l, yaw, c, 0.5);
+    const q = this.xz(s, t), cs = Math.cos(yaw), sn = Math.sin(yaw);
+    return (key, x, y, z, w, hh, l, c) => this.b(key).box(q[0] + x * cs + z * sn, this.at.floor + h + y, q[1] - x * sn + z * cs, w, hh, l, yaw, c, 0.5);
   }
+}
+
+const halls: boolean[] = [];
+/** Tells the sky whether the camera is in closed hall number `i` (0 Opera House, 1 Audi 1A): then no outdoor haze between its walls. */
+export function seal(i: number, v: boolean): void { halls[i] = v; frame.sealed = halls.some(Boolean) ? 1 : 0; }
+const FR = new THREE.Frustum(), PV = new THREE.Matrix4();
+/** Is the opening in the picture? */
+export const sees = (c: THREE.Camera, b: THREE.Box3): boolean => FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)).intersectsBox(b);
+
+/** One small round lamp (an octagon) in a ceiling, or in a floor. */
+export function dot(g: GeoBuffer, k: OperaKit, s: number, t: number, h: number, r: number, up = false): void {
+  const c = k.p(s, t, h), id = Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return g.vert(c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r, 0, up ? 1 : -1, 0, 0, 0); });
+  for (let i = 1; i < 5; i++) up ? g.tri(id[0], id[i + 1], id[i]) : g.tri(id[0], id[i], id[i + 1]);
 }
 
 /** Piecewise linear through [x, y] pairs with rising x. */

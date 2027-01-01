@@ -39,7 +39,7 @@ export function buildSouthHall(ctx: ShellCtx): void {
   const mid: Opening[] = bays.map(([a, b]) => ({ s0: u(a), s1: u(b), y0: S1, y1: S1 + HEAD })), long = { s0: u(30.6), s1: u(48.3), y0: S2, y1: S.soffit - 0.12 };
   skin(kit, 'white', A, E, 0, S.soffit, 0.35, [door, ...low, ...mid, long], C.wall);
   for (const o of low) jali(kit, A, B, o, 11);
-  curtain(kit, A, B, door, 0.25, [['p', 0.4]], [], { panel: C.shutter });
+  // (the shutter is rolled up: behind it the corridor to the small halls, gjb/audi.ts)
   const inA = at(A[0] + 0.2, -3.1), inE: V2 = [S.split - 0.2, S.recess - 0.2];
   corridor(kit, inA, inE, [[S1, S1 + HEAD + 0.35], [S2, S.soffit - 0.02]], [at(A[0] + 0.3, -0.35), at(S.split - 0.3, -0.35)]);
   for (const o of [...mid, long]) rails(kit, A, B, o);
