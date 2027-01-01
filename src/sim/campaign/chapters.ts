@@ -874,7 +874,7 @@ function* oneDose(c: Ctx): Gen {
   yield* c.cutscene('night', somethingNew(c));
   c.finish(hear, 0);
   const pick = yield* c.choose('dose', 'One dose', [
-    { label: 'Take it to Meera', text: 'She comes with you. The Proctor keeps his coat: he will take twice the punishment.' },
+    { label: 'Take it to Meera', text: 'She comes with you. The Proctor keeps his coat: your bullets do a third less to him.' },
     { label: 'Load it into your bullets', text: 'The Proctor can be hurt. Meera stays on air.' },
   ], 30, 1);
   c.mood('tension');

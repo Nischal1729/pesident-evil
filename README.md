@@ -114,6 +114,11 @@ See `docs/ARCHITECTURE.md` for the full contracts. In short:
 - `src/ui/` holds the HUD, minimap and menus.
 
 Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zombie cap and animation LOD.
+The first start picks one from the graphics chip, and again when the chip changes; your own choice in the settings always wins. The internal
+resolution drops by itself when 60 frames a second cannot be held.
+
+**Slow on a Windows laptop with two graphics chips?** The browser often runs on the one inside the processor. Windows Settings → System → Display →
+Graphics → add your browser → High performance, then start the browser again. The game's settings page says so when it notices.
 
 ## Asset pipeline
 

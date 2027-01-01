@@ -1,3 +1,4 @@
+import { builtInGpu } from '../core/autoQuality';
 import { HAIR_COLORS, PANTS_COLORS, SHIRT_COLORS, SHOE_COLORS, SKIN_TONES } from '../core/Profile';
 import { loadHighScore, type Quality, type Settings } from '../core/Settings';
 import { DIFFICULTIES, loadCampaign, type Difficulty } from '../core/Save';
@@ -302,9 +303,10 @@ export class Menu {
           <div class="m-buttons"><button data-a="back" class="primary">Back</button></div></div>`;
         break;
       case 'settings': {
-        const q = (v: Quality) => `<option value="${v}" ${s.quality === v ? 'selected' : ''}>${v[0].toUpperCase() + v.slice(1)}</option>`;
+        const chip = builtInGpu(), q = (v: Quality) => `<option value="${v}" ${s.quality === v ? 'selected' : ''}>${v[0].toUpperCase() + v.slice(1)}</option>`;
         html = `<div class="m-panel m-center"><h2>Settings</h2><div class="m-form">
           <label>Graphics quality <select data-s="quality">${q('low')}${q('medium')}${q('high')}${q('ultra')}</select></label>
+          ${chip ? `<div class="m-note">The picture comes from ${esc(chip)}, the graphics inside the processor. Does this computer have a second graphics card (NVIDIA, Radeon RX)? Then: Windows Settings, System, Display, Graphics, add your browser, "High performance", and start the browser again.</div>` : ''}
           <label>Mouse sensitivity <input type="range" min="0.2" max="3" step="0.05" data-s="sensitivity" value="${s.sensitivity}"><output>${s.sensitivity.toFixed(2)}</output></label>
           <label>Field of view <input type="range" min="50" max="85" step="1" data-s="fov" value="${s.fov}"><output>${s.fov}</output></label>
           <label>Invert Y <input type="checkbox" data-s="invertY" ${s.invertY ? 'checked' : ''}></label>
