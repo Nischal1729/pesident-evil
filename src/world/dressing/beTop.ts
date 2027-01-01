@@ -59,7 +59,7 @@ export function beTopFloor(s: Stage): void {
 
   // faculty zone, passages, corridors: the way to the stairs, tried and given up
   near('papers', -20.6, 27.0, 1.8, 4); p('books', -22.2, 26.2, 0.3, { y: Y + 0.765 }); near('papers', 7.6, 29.2, 0.9, 3); near('papers', -7.6, 31.0, 0.9, 3);
-  for (const [a, d, y0] of [[26.5, 11.3, 0.3], [28.5, 31.2, 2.6], [-26.4, 10.4, 0.5], [-28.4, 21.6, 2.4]] as const) p('police_barrier', a, d, y0);
+  for (const [a, d, y0] of [[29.8, 15.6, 0.05], [28.5, 31.2, 2.6], [-26.4, 10.4, 0.5], [-28.4, 21.6, 2.4]] as const) p('police_barrier', a, d, y0);
   drag([[29.2, 7.0], [29.0, 9.6], [27.6, 14.0], [24.2, 15.6]], 0.75); drag([[27.4, 34.4], [27.1, 29.8], [27.4, 24.6]], 0.7, 0.8, true); drag([[-27.3, 7.0], [-27.1, 12.6], [-24.4, 16.8]], 0.75); drag([[1.8, 39.0], [1.6, 36.4], [0.4, 34.0]], 0.7);
   body('bag', 28.4, 12.8, 0.1); near('belongings', 27.2, 26.8, 1.2, 4); near('papers', -27.4, 17.6, 1.2, 4); near('belongings', -27.2, 13.2, 1.0, 3);
 
@@ -69,5 +69,5 @@ export function beTopFloor(s: Stage): void {
   { const [x, z] = q(17.0, 12.35); s.body('sheet', x, z, 0.0626 + H, Y12); } { const [x, z] = q(29.4, 12.6); s.body('bag', x, z, 0.0626, Y12); }
   for (const [a, d, r, n] of [[10.4, 11.9, 0.9, 5], [20.6, 11.8, 0.8, 3], [-4.8, 5.4, 0.9, 4], [28.0, 10.6, 1.0, 4]] as const) { const [x, z] = q(a, d); s.papers(x, z, r, n, Y12); }
   { const [x, z] = q(12.6, 11.9); s.belongings(x, z, 0.8, 4, Y12); } { const [x, z] = q(-4.8, 9.0); s.belongings(x, z, 0.8, 3, Y12); }
-  p('notice', 4.1, 2.3, 0, { ...on, solid: false }); p('police_barrier', -5.3, 11.5, 0.1, on); p('wetfloor', 23.6, 12.2, 0.5, { ...on, solid: false }); p('trashcan', 30.0, 9.95, 0, on); p('trashbag', 29.95, 10.6, 0.4, on); p('chair', -5.6, 2.3, 0.6, on); p('cardbox', -5.4, 7.7, 0.5, on); p('backpack', 8.3, 12.7, 0.6, on); { const [x, z] = q(-4.5, 3.4); s.candles(x, z, Y12, Y12); }
+  p('notice', 4.1, 2.3, 0, { ...on, solid: false }); p('police_barrier', -5.72, 11.6, 0.05, on); p('wetfloor', 23.6, 12.2, 0.5, { ...on, solid: false }); p('trashcan', 30.0, 9.95, 0, on); p('trashbag', 29.95, 10.6, 0.4, on); p('chair', -5.6, 2.3, 0.6, on); p('cardbox', -5.4, 7.7, 0.5, on); p('backpack', 8.3, 12.7, 0.6, on); { const [x, z] = q(-4.5, 3.4); s.candles(x, z, Y12, Y12); }
 }

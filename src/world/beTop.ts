@@ -88,9 +88,15 @@ export function buildBETop(ctx: ShellCtx): void {
       if (k) box(k, key, ...r, lo, hi, c);
       if (hit) solid(...r, lo, hi);
     };
-    let a = a0;
-    for (const [u, v, lo, hi] of ops.slice().sort((p, q) => p[0] - q[0])) { piece(a, u, y0, y1); piece(u, v, y0, Math.min(lo, y1)); piece(u, v, Math.max(hi, y0), y1); a = v; }
-    piece(a, a1, y0, y1);
+    // (openings may stand above one another: a door under a high window)
+    const cuts = [...new Set([a0, a1, ...ops.flatMap((o) => [o[0], o[1]])])].filter((a) => a >= a0 && a <= a1).sort((p, q) => p - q), at = (m: number) => ops.filter((o) => o[0] < m && o[1] > m).sort((p, q) => p[2] - q[2]);
+    for (let i = 0, a = a0; i + 1 < cuts.length; i++) {
+      const here = at((cuts[i] + cuts[i + 1]) / 2), next = i + 2 < cuts.length ? at((cuts[i + 1] + cuts[i + 2]) / 2) : null;
+      if (next && next.length === here.length && next.every((o, k) => o === here[k])) continue;
+      let y = y0;
+      for (const [, , lo, hi] of here) { piece(a, cuts[i + 1], y, Math.min(lo, y1)); y = Math.max(y, hi); }
+      piece(a, cuts[i + 1], y, y1); a = cuts[i + 1];
+    }
   };
   const v3 = (s: number, d: number, y: number): [number, number, number] => { const p = P(s, d); return [p[0], Y + y, p[1]]; };
   const beam = (k: InteriorKit, key: DetailKey, a: [number, number, number], b: [number, number, number], w: number, h: number, c: THREE.Color) => k.b(key).beam(v3(...a), v3(...b), w, h, c);
@@ -186,6 +192,7 @@ export function buildBETop(ctx: ShellCtx): void {
       box(out, 'glass', ...(sg > 0 ? [M.s + 0.12, M.s + 0.16] : [-M.s - 0.16, -M.s - 0.12]) as [number, number], a, b, y0, y1, col('#5d6a70'));
       for (const e of [a, (a + b) / 2, b]) box(out, 'paint', sg * (M.s + 0.2) - 0.03, sg * (M.s + 0.2) + 0.03, e - 0.03, e + 0.03, y0, y1, C.frame);
     }
+    for (const [a, b] of doors) floor(near, 'granite', Math.min(sg * M.s, sg * (M.s + M.t)), Math.max(sg * M.s, sg * (M.s + M.t)), a, b, 0.006, C.joint); // sills
     // wooden frames round the doors, both sides of the wall
     for (const [a, b, , y1] of doors) for (const at of [M.s, M.s + M.t]) {
       const r = (d0: number, d1: number, y0: number, yy: number) => box(near, 'wood', sg * at - 0.03, sg * at + 0.03, d0, d1, y0, yy, C.wood);
@@ -645,7 +652,7 @@ export function buildBETop(ctx: ShellCtx): void {
       if (s < -22 && d < 5) continue; // (crates: search spot)
       const p = piece(near, s, d, (hash(s, d) - 0.5) * 0.08);
       p('polished', 0, 0.74, 0, 2.3, 0.05, 0.8, C.steelBright); for (const e of [-1, 1]) { p('polished', 0, 0.45, e * 0.72, 2.3, 0.05, 0.32, C.steelBright); for (const x of [-0.85, 0.85]) { p('metal', x, 0.36, 0, 0.06, 0.72, 0.06, C.steel); p('metal', x, 0.42, e * 0.36, 0.05, 0.05, 0.72, C.steel); p('metal', x, 0.21, e * 0.72, 0.05, 0.42, 0.05, C.steel); } }
-      solid(s - 1.18, s + 1.18, d - 0.44, d + 0.44, 0, 0.77, 'prop', 'metal'); for (const e of [-1, 1]) solid(s - 1.18, s + 1.18, d + e * 0.56, d + e * 0.9, 0, 0.46, 'prop', 'metal');
+      solid(s - 1.18, s + 1.18, d - 0.44, d + 0.44, 0, 0.77, 'prop', 'metal'); for (const e of [-1, 1]) solid(s - 1.18, s + 1.18, d + e * 0.56, d + e * 0.9, 0, 0.44, 'prop', 'metal');
     }
     for (const s of [-24.2, -19.0, -13.4]) potted(s, 1.15, 'box');
     pic(decal, art.stand, -M.s - M.t, 9.6, 2.5, 1.6, 0.34, 's-');

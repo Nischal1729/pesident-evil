@@ -1,7 +1,7 @@
 /**
  * BE block above the 11th floor: the way from the lift on the 12th up the stairs to the 13th and back on foot, every place
  * up there reachable both ways; then the errand with Irfan, played by the bot (ride, stairs, talk, the lift coming back).
- *   SEED=7 node tools/test/run.mjs tools/test/lift.mjs --quality low        WALK=1: only the walk · MODE=endless: hold out up there for SECS
+ *   SEED=7 node tools/test/run.mjs tools/test/lift.mjs --quality low        WALK=1: only the walk · UP=1: already upstairs when the signal comes · MODE=endless: hold out up there for SECS
  */
 export default async (t) => {
   const mode = process.env.MODE ?? 'campaign', seed = Number(process.env.SEED ?? 7), secs = Number(process.env.SECS ?? 240);
@@ -26,11 +26,11 @@ export default async (t) => {
   });
   for (const [k, v] of walk) t.log(v === 'ok' ? 'ok   ' : 'FAIL ', k, v === 'ok' ? '' : v);
   if (process.env.WALK) return;
-  const r = await t.evaluate(async ([mode, secs]) => {
+  const r = await t.evaluate(async ([mode, secs, up0]) => {
     const { Bot } = await import('/tools/test/bot-page.ts'), L = await import('/src/world/layout.ts'), { Lift } = await import('/src/sim/lift.ts'), w = game.world, p = w.player, l = w.lift, log = [], o = L.bePt(0, 0);
     const inv = (v) => [(v.x - o[0]) * L.BE_FRAME.s[0] + (v.z - o[1]) * L.BE_FRAME.s[1], (v.x - o[0]) * L.BE_FRAME.d[0] + (v.z - o[1]) * L.BE_FRAME.d[1]].map((q) => +q.toFixed(1));
     if (mode === 'campaign') { const { thirteenth } = await import('/src/sim/campaign/thirteenth.ts'); w.giveWeapon(p, 'smg'); w.script.ctx.spawn(thirteenth(w.script.ctx, () => true)); } else w.giveWeapon(p, 'rifle', 2);
-    { const [x, z] = L.bePt(2, 9); p.pos.set(x, L.BE_LEVELS.G, z); p.snapshotPrev(); }
+    { const [x, z] = up0 ? L.bePt(28, 14) : L.bePt(2, 9); p.pos.set(x, up0 ? L.BE_TOP.y : L.BE_LEVELS.G, z); p.snapshotPrev(); }
     const b = new Bot(w, { skill: 1, god: true, maxTime: 9999 }); let phase = '', done = 0;
     const thing = (id) => { const q = w.shared.things[id]; return q?.label && { x: q.pos[0], y: q.pos[1], z: q.pos[2], r: 0.8, key: id + q.label, use: id }; };
     b.goal = () => {
@@ -58,6 +58,6 @@ export default async (t) => {
     for (const z of w.zombies) if (z.alive && Lift.top(z.pos) && !z.dormant) { const k = w.nav.nodeAt(z.pos.x, z.pos.y, z.pos.z), q = { x: 0, z: 0, y: 0, thin: false }, r = w.nav.descend('zombie', z.pos.x, z.pos.z, q, z.pos.y); say(`LEFT ${z.type} ${z.state} at ${inv(z.pos)} y ${z.pos.y.toFixed(2)} node ${k} ${k >= 0 ? w.nav.g.nodeY[k].toFixed(2) : ''} way ${r} ${q.x.toFixed(2)},${q.z.toFixed(2)} v ${Math.hypot(z.vel.x, z.vel.z).toFixed(2)} ${JSON.stringify({ act: z.act, lostT: z.lostT, hp: z.health, grounded: z.grounded, alerted: z.alerted, target: z.targetId })}`); }
     const ups = [...seen.values()].filter((q) => q.up).map((q) => +q.up.toFixed(0)), stuck = w.zombies.filter((z) => z.alive && Lift.top(z.pos)).map((z) => [z.type, ...inv(z.pos), +z.pos.y.toFixed(1), z.dormant ? 'dormant' : 'awake']);
     return { log, first: hist, walkedUp: ups, maxTop, kills: b.stats.kills, dmg: Math.round(b.stats.dmg), left: stuck.slice(0, 10), squad: w.survivors.filter((q) => q.kind === 'npc').map((q) => [q.name, ...inv(q.pos), +q.pos.y.toFixed(1)]), stuckLog: b.log.filter((q) => /STUCK|NO ROUTE/.test(q)).slice(0, 8) };
-  }, [mode, secs]);
+  }, [mode, secs, !!process.env.UP]);
   for (const q of r.log) t.log(q); delete r.log; t.log(JSON.stringify(r));
 };
