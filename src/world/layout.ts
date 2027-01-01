@@ -171,6 +171,23 @@ export const GJB_LOBBY = {
   stair: [77.1, -101, -91] as [number, number, number], landing: -88, voidZ: -99.2, passage: 73.4,
   lounge: { x0: 59.2, z0: -106.6, z1: -76, ceil: 4.3, aisle: [63.2, 69.0] as V2, front: [64.6, 67.0] as V2, west: [-83.4, -81.0] as V2, south: [66.4, 68.8] as V2 },
 };
+/**
+ * The food hall on the ground floor behind the garden glazing, under the Assessment Centre (gjb/foodhall.ts; sources and what is
+ * guessed: reference/GJB_PLAN.md). Long axis = z. `aisle` runs from the lounge's glass door to the south door; west of it the
+ * tables and the piers `west` in front of a parapet, east of it the piers `east` (every 9 m) with, from north to south, counter 2,
+ * the brick block with the wash room, the railed dining room towards the garden, the queue, counter 1 and the store block.
+ * z1 = its south wall for now: `link` [x0, z0, x1, z1] goes on from there down `steps` to the south dining room.
+ * North of z0 the real hall runs on to about z = −93.5: see northWall() in foodhall.ts.
+ */
+export const GJB_FOOD = {
+  x0: 60.12, z0: -76, z1: -18.6, floor: 0.9, soffit: GJB_L1 - 0.4, aisle: [67.8, 72.1] as V2,
+  east: { x: 72.55, z0: -74.75, dz: 9, n: 6 }, west: { x: 62.0, z0: -74.75, dz: 4.5, n: 12 }, pier: 0.9,
+  /** rooms along the east side (z): counters with the staff passage behind them, blocks, the railed dining room, the queue */
+  counter2: [-74.25, -66.25] as V2, block2: [-65.25, -56.65] as V2, dining: [-56.65, -43.5] as V2, queue: [-43.5, -39.2] as V2, counter1: [-38.25, -30.25] as V2, block1: [-29.25, -18.6] as V2,
+  /** store in the south-west corner [x1, z0]; the south door (x); doors in the garden glazing (z) */
+  store: [67.5, -24] as V2, door: [68.7, 71.3] as V2, glassDoors: [[-72.6, -70.4], [-42.5, -40.3]] as V2[],
+  link: [66, -18.6, 76.8, -10.1] as [number, number, number, number], steps: [-14.2, -12.1] as V2, south: [73.5, 76.1] as V2,
+};
 /** Depth of the open gallery on top of the Quad colonnades (the upper floors stand back this far from the column line). */
 export const GJB_GALLERY = 1.8;
 

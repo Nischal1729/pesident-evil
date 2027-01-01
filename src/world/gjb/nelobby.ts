@@ -224,7 +224,7 @@ function lounge(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   ceiling(kit, rect(O.x0, O.z0, ax1 + 0.1, z1), H, C.ceiling, g);
   // walls: west (door to the ground-floor corridor), south (glass door to the food hall)
   wall(kit, [LX + 0.1, N.z1], [LX + 0.1, z1], { y0: 0, top: SOFFIT, gk: g, dadoL: null, dadoR: null, leafSide: -1, openings: [{ at: (wz0 + wz1) / 2 - N.z1, w: wz1 - wz0, kind: 'door' }] });
-  wall(kit, [LX, z1], [fx(z1), z1], { y0: 0, top: SOFFIT });
+  wall(kit, [LX, z1], [fx(z1), z1], { y0: 0, top: SOFFIT, openings: [{ at: (dx0 + dx1) / 2 - LX, w: dx1 - dx0, h: F + 2.5, kind: 'open' }] }); // its brick side and the glass leaves: foodhall.ts
   // white walls on both sides of the aisle with dark-framed windows (blinds) and frosted doors, a screen with the number between them
   const west: V2[] = [[z0, -102.1], [-102.1, -97.6], [-97.6, -93.0], [-93.0, -88.4], [-88.4, wz0 - 0.3], [wz1 + 0.3, z1 - 0.1]], east: V2[] = [[z0, -102.2], [-102.2, -98.0], [-98.0, -93.8], [-93.8, -89.6], [-89.6, -85.4], [-85.4, -81.2], [-81.2, z1 - 0.1]];
   const front = (x: number, n: number, za: number, zb: number, no: number) => {
@@ -257,5 +257,4 @@ function lounge(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   // end wall: the big screen, the glass door to the food hall; the sign over the west door
   g.box('dark', ax0 + 1.55, F + 1.75, z1 - 0.14, 2.5, 1.4, 0.08, 0, col('#121417')); kit.box('stone', (ax0 + dx0) / 2, F + 0.17, z1 - 0.12, dx0 - ax0, 0.34, 0.04, 0, BASE, 0.5);
   g.box('paint', LX + 0.24, 2.87, (wz0 + wz1) / 2, 0.03, 0.32, 1.72, 0, col('#1f2b45')); kit.signQuad(signs.gjbWay, LX + 0.258, 2.87, (wz0 + wz1) / 2, 1.7, 0.3, 1, 0, false);
-  doorFrame(g, [dx0, z1], [dx1, z1], F, 2.5, 0.24, -1);
 }
