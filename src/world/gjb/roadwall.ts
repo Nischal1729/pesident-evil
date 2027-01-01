@@ -19,7 +19,7 @@ const col = (c: string) => new THREE.Color(c);
 
 const xE = 78.2, xW = 59, WA: V2 = [xE, driveFootpathZ(xE)], WB: V2 = [xW, driveFootpathZ(xW)], WL = dist(WA, WB);
 /** Openings of the wall, metres along it from its east end. */
-export const ROAD_WINDOWS = { band: { s0: 1.7, s1: WL - 0.05, y0: 3.0, y1: DRIVE_THROUGH.clear - 0.02 }, slots: [{ s0: 1.7, s1: 6.7, y0: 0.6, y1: 1.3 }, { s0: 9.1, s1: 14.7, y0: 0.62, y1: 1.9 }] };
+export const ROAD_WINDOWS = { band: { s0: 1.7, s1: WL - 0.05, y0: 2.12, y1: DRIVE_THROUGH.clear - 0.02 }, /** what the lobby behind leaves open of the band: height, and one window to a bay */ panes: [2.15, 4.1] as V2, bays: [[1.9, 4.9], [7.2, 11.2], [14.2, 15.7]] as V2[], slots: [{ s0: 1.7, s1: 6.7, y0: 0.6, y1: 1.3 }, { s0: 9.1, s1: 14.7, y0: 0.62, y1: 1.9 }] };
 /** Point `s` metres along the wall from its east end, `o` metres in front of its outer face. */
 export function roadWallAt(s: number, o: number): V2 {
   const n: V2 = [(WB[1] - WA[1]) / WL, -(WB[0] - WA[0]) / WL]; // into the building

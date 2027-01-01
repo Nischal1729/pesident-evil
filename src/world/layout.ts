@@ -168,7 +168,7 @@ export const GJB_HALL = { x0: 58.3, relief: 70.6, back: -95.35, step: 0.14, top:
  * west door (z) and the way to the food hall (x).
  */
 export const GJB_LOBBY = {
-  x0: 61.6, z1: -100.3, floor: 0.9, ceil: 5.25, portal: [-112.8, -109.9] as V2, doors: [-110.6, -107.5] as V2,
+  x0: 61.6, z1: -100.3, floor: 0.9, ceil: 4.62, portal: [-112.8, -109.9] as V2, doors: [-110.6, -107.5] as V2,
   slat: [71, -106.6] as V2,
   stair: [77.1, -101, -91] as [number, number, number], landing: -88, voidZ: -99.2, passage: 73.4,
   lounge: { x0: 59.2, z0: -106.6, z1: -76, ceil: 4.3, aisle: [63.2, 69.0] as V2, front: [64.6, 67.0] as V2, west: [-83.4, -81.0] as V2, south: [66.4, 68.8] as V2 },
