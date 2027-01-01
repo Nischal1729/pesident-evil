@@ -572,6 +572,8 @@ export class StaticCollision {
             const top = P.ramp ? (inside ? this.topAt(P, pos.x, pos.z) : this.topAt(P, _near.x, _near.z)) : P.base + P.height;
             if (top <= feet) continue;
             const d = Math.sqrt(d2) || 1e-6;
+            // a ceiling the head is in is never left sideways: its edge may be rooms away, outside the building
+            if (inside && d > 0.6 && P.base > y + 1.2) continue;
             const bx = _near.x, bz = _near.z;
             if (inside) {
               const dx = bx - pos.x, dz = bz - pos.z;
