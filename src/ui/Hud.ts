@@ -696,10 +696,13 @@ export class Hud {
     g.save();
     g.translate(W / 2, H / 2); g.beginPath(); g.arc(0, 0, W / 2 - 2, 0, Math.PI * 2); g.clip();
     g.font = "600 12.5px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const cy = Math.cos(camYaw), sy = Math.sin(camYaw), K = S * zoom;
-    for (const [name, x, z] of MAP_NAMES) {
+    const cy = Math.cos(camYaw), sy = Math.sin(camYaw), K = S * zoom, put: [number, number, number][] = [];
+    for (const [name, x, z] of [...MAP_NAMES].sort((a, b) => Math.hypot(a[1] - p.pos.x, a[2] - p.pos.z) - Math.hypot(b[1] - p.pos.x, b[2] - p.pos.z))) {
       const dx = (x - p.pos.x) * K, dz = (z - p.pos.z) * K, mx = dx * cy - dz * sy, mz = dx * sy + dz * cy;
       if (mx * mx + mz * mz > (W / 2 - 16) ** 2) continue;
+      const half = g.measureText(name).width / 2 + 3;
+      if (put.some(([a, b, h]) => Math.abs(a - mx) < h + half && Math.abs(b - mz) < 14)) continue; // the nearer block keeps its name
+      put.push([mx, mz, half]);
       g.lineWidth = 3; g.strokeStyle = 'rgba(12,14,18,.85)'; g.strokeText(name, mx, mz); g.fillStyle = '#fff3d6'; g.fillText(name, mx, mz);
     }
     g.restore();

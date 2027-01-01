@@ -273,12 +273,12 @@ export const SCENES: Record<string, SceneDef> = {
       // ---- one sip
       { d: 2.5, a: { p: [112.2, 1.6, -69.3], l: [110, 1.45, -66.9], f: 32 }, b: { p: [112.0, 1.58, -69.1], l: [110, 1.46, -66.9], f: 31 }, tod: 0, morning: true, sharp: [[0, 'rahul']], props: stall, say: [[0.5, 'in_free']], shake: 0.15,
         cast: [RAHUL({ says: true, acts: [[0, 'easyM', 2]], can: true, mood: [[0, 'smile', 0.8]], eyes: [[0, 'ananya']] }), ANANYA({ acts: [[0, 'listen']], mood: [[0, 'smile', 0.3]], eyes: [[0, [110.0, 1.2, -66.9], 0.5]] }), ...LAWN] },
-      { d: 1.35, a: { p: [109.2, 1.58, -68.15], l: [110.5, 1.45, -66.6], f: 29 }, b: { p: [109.23, 1.58, -68.1], l: [110.5, 1.45, -66.6], f: 28.4 }, tod: 0, morning: true, on: ['ananya', -0.16, 0.14], sharp: [[0, 'ananya']], props: stall, say: [[0.1, 'in_label']], shake: 0.15,
+      { d: 1.2, a: { p: [109.2, 1.58, -68.15], l: [110.5, 1.45, -66.6], f: 29 }, b: { p: [109.23, 1.58, -68.1], l: [110.5, 1.45, -66.6], f: 28.4 }, tod: 0, morning: true, on: ['ananya', -0.16, 0.14], sharp: [[0, 'ananya']], props: stall, say: [[0.1, 'in_label']], shake: 0.15,
         cast: [ANANYA({ says: true, holds: { R: 'label' }, mood: [[0, 'smile', 0.35]], eyes: [[0, 'rahul'], [0.55, [110.15, 1.05, -66.95], 0.9]] }), RAHUL({ can: true, mood: [[0, 'smile', 0.5]], eyes: [[0, 'ananya']] }), ...LAWN] },
       // what she reads, as she sees it
-      { d: 1.75, along: 'ananya', thing: 'ananya', a: { p: [-0.04, 1.5, 0.12], l: [0, 0, 0], f: 26 }, b: { p: [-0.05, 1.48, 0.13], l: [0, 0, 0], f: 24 }, tod: 0, morning: true, props: stall, shake: 0.2,
+      { d: 1.55, along: 'ananya', thing: 'ananya', a: { p: [-0.04, 1.5, 0.12], l: [0, 0, 0], f: 26 }, b: { p: [-0.05, 1.48, 0.13], l: [0, 0, 0], f: 24 }, tod: 0, morning: true, props: stall, shake: 0.2,
         cast: [ANANYA({ says: true, holds: { R: 'label' } }), RAHUL({ can: true }), ...LAWN] },
-      { d: 2.7, a: { p: [109.2, 1.58, -68.15], l: [110.5, 1.45, -66.6], f: 27 }, b: { p: [109.3, 1.57, -68.0], l: [110.5, 1.45, -66.6], f: 26 }, tod: 0, morning: true, on: ['ananya', -0.16, 0.14], sharp: [[0, 'ananya']], props: stall, shake: 0.15,
+      { d: 3.05, a: { p: [109.2, 1.58, -68.15], l: [110.5, 1.45, -66.6], f: 27 }, b: { p: [109.3, 1.57, -68.0], l: [110.5, 1.45, -66.6], f: 26 }, tod: 0, morning: true, on: ['ananya', -0.16, 0.14], sharp: [[0, 'ananya']], props: stall, shake: 0.15,
         cast: [ANANYA({ says: true, holds: { R: 'label' }, mood: [[0, 'surprised', 0.3], [1.2, 'smile', 0.55]], eyes: [[0, [110.15, 1.05, -66.95], 0.9], [0.25, 'rahul', 0.7]] }), RAHUL({ can: true, mood: [[0, 'smile', 0.5]], eyes: [[0, 'ananya']] }), ...LAWN] },
       { d: 5.9, a: { p: [111.1, 1.62, -68.4], l: [109.5, 1.5, -67.1], f: 29 }, b: { p: [110.95, 1.6, -68.25], l: [109.5, 1.5, -67.1], f: 26 }, tod: 0, morning: true, on: ['rahul', 0.16, 0.14], sharp: [[0, 'rahul']], props: stall, say: [[0.1, 'in_sip']], shake: 0.15,
         cast: [RAHUL({ says: true, clip: 'drink', before: 'idleM', t0: 0.5, can: true, mood: [[0, 'smile', 0.6], [2.9, 'disgust', 0.85, 0.35], [5.0, 'smile', 0.4]], eyes: [[0, 'ananya'], [0.8, null], [3.3, [109.9, 1.1, -67.5], 0.5], [4.6, 'ananya']] }), ANANYA({ eyes: [[0, 'rahul']] }), ...LAWN] },
@@ -417,7 +417,7 @@ export const SCENES: Record<string, SceneDef> = {
     shots: [{ d: 4, a: { p: lo(66, 1.3, -81.3), l: lo(67.4, 1.1, -79.3), f: 34 }, black: true }],
     lines: [],
     cues: {
-      ask: { d: 9, a: { p: lo(66.3, 1.32, -81.25), l: lo(67.4, 1.12, -79.13), f: 34 }, b: { p: lo(66.55, 1.28, -80.95), l: lo(67.4, 1.14, -79.13), f: 28 }, on: ['ananya', -0.1, 0.16], sharp: [[0, 'ananya']], key: 4, shake: 0.1, props: RADIO, cast: NIGHT },
+      ask: { d: 9, a: { p: lo(66.05, 1.38, -81.7), l: lo(67.4, 1.3, -79.13), f: 37 }, b: { p: lo(66.5, 1.28, -81.0), l: lo(67.4, 1.14, -79.13), f: 28 }, on: ['ananya', -0.1, -0.06], sharp: [[0, 'ananya']], key: 4, shake: 0.1, props: RADIO, cast: NIGHT },
       // ten past eight, the same morning
       flash: { d: 2.3, set: 'booth', a: { p: bo(0.72, 0.97, 1.12), l: bo(0.16, 0.9, 0.3), f: 31 }, b: { p: bo(0.69, 0.96, 1.08), l: bo(0.17, 0.89, 0.3), f: 29 }, tod: 1, power: 1, focus: 0.68, key: 3.2, lights: DAY_BOOTH, props: [{ kit: 'dress', item: 'can', at: bo(0.34, 0.76, 0.56), yaw: 3.6 }],
         cast: [{ ...MEERA, gaze: [[0, 1, 0.3]], mood: [[0, 'smile', 0.9], [1.1, 'laugh', 0.5]], eyes: [[0, bo(0.5, 1.15, 0.95), 0], [1.3, bo(0.34, 0.85, 0.56), 0]] }] },

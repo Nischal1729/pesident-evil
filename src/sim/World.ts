@@ -1748,7 +1748,10 @@ export class World {
       s.vel.set(0, 0, 0);
       this.events.emit('downed', { id: s.id, kind: s.kind === 'player' ? 'player' : 'npc', position: s.pos.clone() });
       if (s.kind === 'npc') this.bark(s, 'downed', 0);
-      else this.events.emit('message', { text: "You're down! Hold on — your friends can revive you.", kind: 'warn', to: s.id });
+      else {
+        const help = this.survivors.some((o) => o !== s && o.alive && !o.downed);
+        this.events.emit('message', { text: help ? "You're down! Hold on, a friend can get you up." : s.selfRevive ? "You're down! Your second wind gets you up in a moment." : "You're down!", kind: 'warn', to: s.id });
+      }
     }
   }
 

@@ -323,7 +323,6 @@ function* twoSieges(c: Ctx): Gen {
   c.mood('tension');
   yield* stragglers(c);
   c.say('c1_repair');
-  c.tip('Hold E at the gate to repair it. Press E at a green ring to buy a weapon.');
   canCrate(c, 'cans0', S.cans[0]);
   c.say('c1_cans');
   c.spawn((function* (): Gen { yield 9; c.tip('Take cans at the stall. B picks what you throw, G throws it: the thirsty ones crowd round a can.'); })());
