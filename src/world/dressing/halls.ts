@@ -17,20 +17,21 @@ export function mrd(s: Stage): void {
   // forecourt and doors
   drop('belongings', 1.5, -4.0, 3, 8, 1.806); drop('papers', -5, -3.4, 2.6, 4, 1.806);
   p('police_barrier', 8.3, -3.3, 0.25); p('police_barrier', -5.6, -3.3, -0.12); p('police_barrier', -8.4, -3.4, 0.35, { pitch: H - 0.12, y: y + 0.17, solid: false });
-  s.trail([W(3.2, -2.6), W(3.4, 2.2), W(2.2, 5.4), W(0.2, 9.8), W(-1.4, 13.4), W(-2.6, 17.6)], 0.75, y);
+  s.trail([W(3.2, -2.6), W(3.4, 2.2), W(4.9, 5.4), W(6.3, 8.2), W(6.0, 12), W(5.1, 16.6), W(2.2, 19.4)], 0.75, y);
   // lobby
-  p('barricade_pile', -2.6, 1.1, PI, { solid: { h: 1.2, pad: -0.1 } }); drop('papers', 4.4, 5, 3.4, 7); drop('belongings', -6, 5, 3.4, 9); drop('cans', 9, 7, 2.2, 4);
-  p('standee', 6.4, 9.7, 0.2); p('standee', -0.4, 11.9, -0.6, { pitch: -H + 0.05 }); { const [x, z] = W(5.6, 7.4); s.fallenChairs('chair', x, z, 1.8, 4, y); s.body('sheet', ...W(8.8, 4.2), 0.6, y); }
+  p('barricade_pile', -2.6, 1.1, PI, { solid: { h: 1.2, pad: -0.1 } }); drop('papers', 4.4, 5, 3.4, 7); drop('belongings', -6, 5, 3.4, 9); drop('cans', 10.6, 7.6, 1.3, 4);
+  p('standee', 7.75, 10.3, 0.2); p('standee', -7.3, 10.2, -0.6, { pitch: -H + 0.05 }); s.body('sheet', ...W(8.4, 7.9), 0.6, y);
   p('banner_torn', -6.4, 0.42, 0, { y: y + 2.7 }); p('banner', 6.6, 0.42, 0, { y: y + 2.75 });
-  { const [x, z] = W(-9.4, 7.2); s.body('blanket', x, z, 2.2, y); }
+  { const [x, z] = W(-10.4, 8.3); s.body('blanket', x, z, 2.2, y); }
+  // somebody slept behind the desk of the accounts section
+  p('bed_b', -11.4, 5.75, PI); p('mattress', -11.6, 6.95, 0.1); p('blankets', -13.0, 6.5, 0.6); { const [x, z] = W(-10.2, 6.3); s.candles(x, z, y); }
   // atrium: half a canteen, half a shelter
   drop('belongings', -4, 24, 5.5, 12); drop('papers', 2, 25, 5, 7); drop('cans', -9, 29, 3, 6);
-  p('lpg', 7.6, 17.4); p('lpg', 8.0, 17.9, 1, { roll: H, y: y + 0.166, solid: false }); p('cart', -11.6, 20.0, H, { solid: 'box' }); p('vessel', 6.8, 16.9, 0.4); p('vessel_tipped', 7.0, 19.2, 1.4); p('plates', -5.2, 21.5, 0.4, { y: y + 0.76 }); p('plates', -0.9, 27.3, 1.4, { y: y + 0.76 }); p('gallon', 4.7, 29.4, 1, { y: y + 0.76 });
-  p('mattress', -12.6, 30.6, 0.3); p('bed_b', -11.2, 30.4, 0.2); p('blankets', -13.2, 28.9, 0.6); { const [x, z] = W(-12.2, 28.6); s.candles(x, z, y); }
-  { const [x, z] = W(-1.6, 24.4); s.decal('blood_pool', x, z, 0.4, 2.2, 1.9, { y, alpha: 0.9 }); } s.trail([W(-1.6, 24.4), W(-3.6, 28.6), W(-5.2, 33.2), W(-5.4, 37.6)], 0.8, y);
-  p('extinguisher', 2.6, 20.1, 1, { roll: 1.5, y: y + 0.087 }); { const [x, z] = W(2.6, 24); s.fallenChairs('chair', x, z, 3.2, 5, y); }
+  p('lpg', 9.55, 20.35); p('lpg', 9.0, 20.7, 1, { roll: H, y: y + 0.166, solid: false }); p('cart', -13.0, 17.1, H, { solid: 'box' }); p('vessel', 8.5, 19.8, 0.4); p('vessel_tipped', 8.1, 21.3, 1.4); p('plates', -4.0, 21.3, 0.4, { y: y + 0.752 }); p('plates', -0.3, 24.2, 1.4, { y: y + 0.734 }); p('gallon', 4.5, 31.3, 1, { y: y + 0.752 });
+  { const [x, z] = W(-1.7, 22.7); s.decal('blood_pool', x, z, 0.4, 2.2, 1.9, { y, alpha: 0.9 }); } s.trail([W(-1.7, 22.7), W(-2.2, 26.2), W(-2.6, 28.2), W(-4.6, 31.2), W(-5.4, 33.2), W(-5.4, 37.6)], 0.8, y);
+  p('extinguisher', 1.3, 19.4, 1, { roll: 1.5, y: y + 0.087 }); { const [x, z] = W(-9.3, 20.6); s.fallenChairs('chair', x, z, 1.6, 3, y); s.fallenChairs('chair', ...W(1.8, 27.0), 0.7, 2, y); }
   // gallery on the 1st floor
-  { const [x, z] = W(-13.4, 24); s.belongings(x, z, 2.4, 5, 6.21); s.papers(...W(-1, 17.2), 3, 4, 6.21); s.body('sheet', ...W(-10.4, 30.6), MRD_YAW.sp, 6.21); s.put('bucket', ...W(6.4, 18), 1, { y: 6.21 }); }
+  { const [x, z] = W(-13.4, 24); s.belongings(x, z, 2.4, 5, 6.21); s.papers(...W(5.4, 15.6), 1.6, 4, 6.21); s.body('sheet', ...W(-10.4, 30.6), MRD_YAW.sp, 6.21); s.put('bucket', ...W(8.6, 19.0), 1, { y: 6.21 }); }
   // 2nd floor: somebody had hidden up here
   { const u = 10.21; s.papers(...W(-9, 31.6), 2.4, 4, u); s.belongings(...W(1.6, 31.2), 2, 4, u); s.put('mattress', ...W(-14.4, 20.4), MRD_YAW.sp, { y: u }); s.put('blankets', ...W(-13.4, 20.0), 0.6, { y: u }); s.cans(...W(-12.6, 20.8), 0.9, 4, u); }
   festHall(s, p, W);
@@ -54,7 +55,7 @@ function mrdYard(s: Stage): void {
  */
 function festHall(s: Stage, p: (n: string, a: number, t: number, yaw?: number, o?: PutOpts) => void, W: (a: number, t: number) => [number, number]): void {
   const F0 = 1.8, c = F0 + 0.018, st = F0 + 1.006, face = PI, black: PutOpts = { color: 0xb0b1b5, repaint: true }; // seats look at the stage (+t); black stacking chairs
-  const block = (a0: number, a1: number, t0: number, t1: number, h: number) => { s.col.addPolygon([W(a0, t0), W(a1, t0), W(a1, t1), W(a0, t1)], h, 'wood', 'prop', F0); };
+  const block = (a0: number, a1: number, t0: number, t1: number, h: number) => { s.col.addPolygon([W(a0, t0), W(a1, t0), W(a1, t1), W(a0, t1)], h, 'wood', 'chair', F0); };
   // two blocks of chairs, two rows deep each; the third row never got finished
   for (const [a0, n] of [[-15.0, 14], [-3.0, 10]] as const) {
     for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) p('chair', a0 + k * 0.57, 52.4 + r * 1.05, face + s.span(-0.07, 0.07), { y: c, ...black, solid: false, force: true, shadow: false });

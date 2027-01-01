@@ -234,11 +234,11 @@ export const SCENES: Record<string, SceneDef> = {
     lines: [],
     cues: {
       led: { d: 6, a: { p: op(2.6, 12.2, 3.0), l: op(0.4, -12, 3.3), f: 36 }, b: { p: op(2.2, 10.6, 2.8), l: op(0.2, -12, 3.4), f: 34 }, world: true },
-      booth: { d: 7, a: { p: op(3.4, 15.5, 9.2), l: op(0.2, 25, 11.3), f: 34 }, b: { p: op(2.6, 17.5, 9.8), l: op(0.2, 25, 11.3), f: 30 }, world: true, cast: BOOTH_TWO },
-      her: { d: 9, a: { p: op(4.35, 7.0, 1.95), l: op(5.85, 9.75, 1.95), f: 36 }, b: { p: op(4.5, 7.25, 1.85), l: op(5.85, 9.7, 2.3), f: 33 }, world: true },
-      booth2: { d: 9, a: { p: op(1.9, 21.6, 11.5), l: op(0.5, 25.5, 11.35), f: 30 }, b: { p: op(1.6, 22.2, 11.45), l: op(0.5, 25.5, 11.37), f: 27 }, world: true, cast: BOOTH_TWO },
-      aisle: { d: 12, a: { p: op(7.5, 5.2, 1.75), l: op(6.9, 14, 2.1), f: 40 }, b: { p: op(7.4, 5.9, 1.8), l: op(6.8, 13, 2.0), f: 38 }, world: true },
-      two: { d: 11, a: { p: op(4.9, 6.9, 1.95), l: op(5.6, 9.75, 1.85), f: 34 }, b: { p: op(3.4, 1.2, 3.6), l: op(4.2, 10.5, 1.9), f: 42 }, world: true },
+      booth: { d: 7, a: { p: op(3.4, 15.5, 9.2), l: op(0.2, 25, 11.3), f: 34 }, b: { p: op(2.6, 17.5, 9.8), l: op(0.2, 25, 11.3), f: 27 }, world: true, cast: BOOTH_TWO, key: 14 },
+      her: { d: 9, a: { p: op(4.35, 7.0, 1.95), l: op(5.85, 9.75, 1.95), f: 36 }, b: { p: op(4.5, 7.25, 1.85), l: op(5.85, 9.7, 2.3), f: 33 }, world: true, key: 5 },
+      booth2: { d: 9, a: { p: op(1.9, 21.6, 11.5), l: op(0.5, 25.5, 11.35), f: 30 }, b: { p: op(1.6, 22.2, 11.45), l: op(0.5, 25.5, 11.37), f: 27 }, world: true, cast: BOOTH_TWO, key: 12 },
+      aisle: { d: 12, a: { p: op(7.5, 5.2, 1.75), l: op(6.9, 14, 2.1), f: 40 }, b: { p: op(7.4, 5.9, 1.8), l: op(6.8, 13, 2.0), f: 38 }, world: true, key: 9 },
+      two: { d: 11, a: { p: op(4.9, 6.9, 1.95), l: op(5.6, 9.75, 1.85), f: 34 }, b: { p: op(4.7, 3.4, 3.0), l: op(5.3, 10.5, 1.8), f: 40 }, world: true, key: 6 },
     },
   },
   // the register: read in the bus before it leaves, a face or an empty seat for every name (chapters.ts calls the cues)

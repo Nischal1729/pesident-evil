@@ -101,31 +101,38 @@ radius ≈27–31 m, bounded W by the B/MRD link road (x≈4) and N/E by MRD. (H
   and MRD (the OSM footway along x≈35). (M)
 * **Bunting** — strings of bright triangular flags across the tiers (2021 and 2026). (H)
 
-## 5. Enterable interiors (built 2026-09, `src/world/mrdInterior.ts`)
+## 5. Inside (rebuilt 2027-01, `mrdLobby.ts`, `mrdInterior.ts`, `mrdLibrary.ts`, `mrdHall.ts`, signs in `mrdSigns.ts`)
 
-Plan frame `mrdAt(s, t)` (layout.ts): origin = midpoint of the east curtain wall, s along it (+NNE), t into the building
-(+WSW). Levels `MRD_LV`: ground floor 1.8 (= forecourt), 1st floor 6.2, upper galleries 10.2 / 14.2 / 18.2 (visual),
-roof 22. Sources: tour 2026 4:10–5:28 (lobby, corridor, atrium, lantern from below), 2021 tour 5bxHqmfj7bE 1:04–1:28,
-2021 tour cWKYL-ruQ_E 1:40–2:10 (auditorium), MRD atrium key frame 0449. Layout confidence L–M; look M–H.
+Plan frame `mrdAt(s, t)` (layout.ts): origin = middle of the east glazing, s along it (+NNE), t into the building (+WSW). Walking
+levels `MRD_LV`: ground 1.8 (= forecourt), 1st floor 6.2, 2nd 10.2, 3rd 14.2 (only seen from below), roof 17.6.
 
-| Space | Where (local s, t) | What | Conf. |
+Film used (newest first): **26** = `gjbx_cFQAKKwyeWY` March 2026; **25** = tour `gjbx_uxqjCJBCP_g` 4:11–5:28 (2025, the only walk through all of
+it); **P** = `mrdbe_SmHnHHxbpaE` 0:00–0:47; **21** = `mrdbe_cWKYL-ruQ_E` 1:27–2:22 and **21b** = `campus_5bxHqmfj7bE` 1:09–1:29 (both 2021).
+Pictures real / before / after from the same spots: `media/pairs/mrd/in_*.jpg`.
+
+| Space | s, t | Proven by film | Guessed |
 |---|---|---|---|
-| Lobby | s −12.7…12.5, t 0…8.8 | two open doorways in the glazing (s −1.2…1.2 and 5.2…7.6); "education for the real world" wall between cream columns facing the doors; photo-mosaic walls at both ends (PES UNIVERSITY letters N, compass emblem S) with black granite reception desks; white marble floor with charcoal bands | M |
-| Office + passage | s 1.8…12.3 / s ±1.6, t 8.8…15.3 | "Administrative Office" door off the lobby; a 3.2 m passage straight into the atrium | L |
-| Atrium | s −16…9.6, t 15.3…33.5 | 4 storeys; void = octagon (apothem 5 m) round (−3.2, 24.4) with 8 round white columns to the roof; white parapets + black handrails on every gallery; yellow wall panels, navy pilasters and a navy lift core (NE corner); black tables with red seats; octagonal lantern with frosted pyramid glazing on the roof | M–H (look) |
-| Stair to 1st floor | s −15.8…−13.2, t 23…31.2 | straight 29-riser flight along the south wall, black railing; lands on the gallery | L (position) |
-| 1st floor | gallery ring + corridor | gallery round the void; a classroom on the north side (black-framed windows onto the gallery, green board, desk-bench rows) | L |
-| OAT-side exit | s −16…−21, t 19…22 | corridor with a 12-riser stair down to a ground-level door (navy hood) where the OAT footway meets MRD | L |
-| Auditorium | the NW hall (`mrd`) | passage behind the "Auditorium" doors (atrium west wall, s −6.6…−4.2) → raked landing + 5 tiers of yellow seats down to a red court floor with basketball markings and wall-bracket backboards, a wooden stage with a yellow back wall and screen, magenta bands, steel trusses with banners | M (2021 video + Wikimedia) |
+| Lobby | s ±6.85, t 0…6.5 | slate wall "education for the real world", lavender letters, SPIRIT in yellow circles, red/black cards, green college card, globe, "Estd" photos (25 4:13–4:16, 4:27; 21 1:41–1:45); dark glass strip over it with a column behind; photo mosaics of about 11 × 11 prints at both ends, PES UNIVERSITY north (25 4:17–4:25), compass emblem south (25 4:29–4:31; still there 26 3:10–3:13); cream strip between mosaic and glazing; black chair; white marble with charcoal bands | portraits and crowds in the mosaics are invented; exact width of the mosaics (the film shows them a little taller than wide, here 4.26 × 3.9 m because the lobby's depth is fixed by the front) |
+| Reception desks | s ±6.9…9.3, t 5.1…7 | curved black granite desk with a cream column in its bend at both ends, "Reception" plate on the square pillar (25 4:31–4:35; 21 1:39) | what stands on them |
+| Waiting halls | s beyond ±9.3, t 5…9.1 | south: folded white ceiling round a bright triangle, steel benches, two curtained windows with a picture between, three black doors, notice board (25 4:33–4:39); north: maroon pin boards over benches (25 4:19; 21 1:37) | the triangle in the north hall; the rooms behind the doors stay shut |
+| Offices in the middle | s ±5.4, t 6.5…17.5 | three narrow windows with level bars and a loudspeaker beside the column (25 4:13; 21 1:39), door "Administrative Office" with emblem and a window in the passage (25 4:45, 5:24–5:28; P 0:09), two serving windows over a long shelf on the void (25 4:52, 5:07) | closed block |
+| Passages and stairs | s ±5.4…12, t 9.1…18 | a passage on both sides; beside each a stair with white risers, dark treads, stepped underside and black pipe rails round a navy core with a steel lift door and a sign (25 4:41, 4:51, 5:21–5:22) | levels of the landings; the lifts do not run |
+| Atrium | s −16…10.3, t 15.3…33.5 | columns cream below, white above; white parapets with black rails; yellow west wall with boards and black bins; navy lift tower with a glazed six-sided car on a white stepped cone; black tables with red seats, one of them round with a glass top; wall fans, loudspeakers; marble with black bands and diamonds (25 4:41–5:07; 21 1:49–1:53; P 0:01–0:07) | colour of the car's bands; number of tables |
+| Skylight | over the void | **square** with a grid and two diagonals, pink-white drum with slots (25 4:55, 5:05; satellite 2026). The octagon of earlier notes was wrong, only the ring of galleries is octagonal | height of the drum |
+| Window hall (south) | s −16…−20.9, t 15.3…22 | tall black-framed windows with glass louvres, plywood board on legs, black diamonds in the floor, a door with a navy box over it and louvres above, trees and the "Institute of applications" wing outside (25 5:08–5:21) | in the film there are **two** windows, then a pier, then the door in a recess further out. The façade piece here is 6.7 m long and the theatre's steps stand where the recess would be, so it has one window and the door side by side |
+| North side of the atrium | s 10.1 | door with the navy box, window, then two tall windows up to the stair, floor-scrubbing machine (25 4:49–4:52) | nothing behind the door |
+| 1st-floor gallery | ring, t 15…33 | brown classroom chairs put away behind the rail (25 4:53, 4:59), glass fronts on the east side | doors and name plates of the rooms |
+| Central Library | 1st floor, s ±11.5, t 2.3…17.5 | black-framed glass wall to the stairs, white-on-black sign with emblem ಕೇಂದ್ರ ಗ್ರಂಥಾಲಯ / Central Library, potted plants in front of it, low black shelves with pale tops and the stand "REFERENCE SECTION", round columns, tall shelves behind, black-framed windows (21 1:54–2:00; glass front also 25 4:59) | depth, the north half, the order of the shelves, counter. Aisles are at least 2.1 m so the dead can follow |
+| 2nd floor | ring | open railings, office chairs, dark glass strip (25 4:53–4:59) | rooms, doors |
+| Auditorium | the hall `mrd`, t 40…64 | flat red floor at ground level **without steps** (owner, TRUTH 14; 2013 photo), raked balconies with yellow shell seats on the 1st and 2nd floor, indigo fronts, magenta control room, grey panels under white ledges, backboards (21 2:09–2:22; 2023 evening `WsRxUyQqIiM` 2:14–2:22, 4:12–4:30); stage rebuilt with an LED wall over fluted pale oak (July 2026, `N_dYSLC2XUY` 2:30:00) | colour of the seats after the rebuild; rows per balcony (5 and 4) |
 
-How it is built: `mrd_east` starts at the ground-floor ceiling (5.85 m), `mrd_fan` / `mrd_fan_w` / `mrd_fan_s` keep the
-outer wings round the atrium, `mrd_up_*` fill the atrium's upper floors round the gallery ring, and `mrd` (auditorium)
-is a walls-only shell (`BuildingDef.shell`). Floors are solid prisms and stairs `addRamp`. Collision tags use `mrd:*`,
-none climbable. The interiors are distance-culled `InteriorKit` LODs (about 8 draw calls each, no lights).
+Checked faults: the seats "without undersides" at (19.2,5.1,−158.7) and three more were the old chairs; the kit's `seat_beam` is closed all round. "Floor 79 cm
+under the feet" at (15.7,2.6,−168.4) and (21.6,2.6,−178.1): people stood on the block over a row of chairs; chairs can no longer be climbed. "Steps 25 cm
+over the feet" at (22.5,2.6,−144.4): clay pots on a planter outside, no fault.
 
-Not seen / not built: the **Reference Library** (OSM node at ≈(61.4, −151.7), inside the entrance block, probably an
-upper floor), the 2nd–4th floor rooms, the west exit porch (2025 tour), and the ornate wood-panelled library with a
-spiral iron stair in the 2021 tour 4:16–4:40 (building uncertain: MRD or GJBC).
+How it is built: one distance-culled `InteriorKit` for lobby, atrium and library (11 meshes, about 52 000 triangles), one for the auditorium; signs, photos and
+book spines in one canvas atlas; furniture from the kit (`dressing/furniture.ts`), of which `canteen_round`, `chair_board`, `chair_office`, `lockers`,
+`speaker_wall` and `scrubber` were made for this block. Collision tags `mrd:*`, none climbable; chairs and tables are tagged `chair`.
 
 ## 6. What was wrong in the game layout (and what changed)
 
@@ -146,14 +153,14 @@ spiral iron stair in the 2021 tour 4:16–4:40 (building uncertain: MRD or GJBC)
 | `glass` style: blue-mullion glass groups | frosted white curtain wall on a light grey grid (0316, 0332) | frosted curtain wall |
 | `mrd` stone style: dense punched windows + glass groups | mostly blank buff block with sparse openings (0230, 0316) | sparse black-framed openings |
 | Canopy: 1 m thick, black soffit | thin blade rising outward, navy-grey soffit (0316) | thinned |
-| `MRD_DRUM`: 22.8 m prism from the ground inside the block | small octagonal lantern over the atrium void | lantern on the roof round the void |
+| `MRD_DRUM`: 22.8 m prism from the ground inside the block | small octagonal lantern over the atrium void | lantern on the roof round the void (since 2027-01 the square skylight of the film) |
 
 ## 7. Open questions
 
 * Exact heights of the MRD parts and the auditorium roof form (satellite only). The central courtyard between the two
   bars is modelled as solid.
-* The real atrium plan (where the stairs and lifts are, how many galleries face the void) is inferred from a few
-  frames. The stair position and the OAT-side corridor are gameplay choices.
+* Inside (see the "guessed" column of §5): the library's depth and north half, the rooms behind the doors of the 1st and 2nd
+  floor, the recess of the south exit, the colour of the auditorium's seats since the rebuild of the stage.
 * Whether the OAT terrace continues all the way round to the link road at the MRD level (modelled so; the rubble wall
   opposite the BE entrance supports it).
 * The PES sign bridge alignment (see §3).
