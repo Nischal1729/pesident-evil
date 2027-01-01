@@ -19,7 +19,7 @@ function sheet(g: GeoBuffer, rows: [number, number, number][], side: number, bul
 }
 
 /** Colours of a hall's seats: cloth or leather, its light and dark parts, the back shell from below to its top, arm pads, crest. */
-export interface SeatLook { seat: THREE.Color; lt: THREE.Color; dk: THREE.Color; shell: (k: number) => THREE.Color; arm: THREE.Color; crest: THREE.Color }
+export interface SeatLook { seat: THREE.Color; lt: THREE.Color; dk: THREE.Color; shell: (k: number) => THREE.Color; arm: THREE.Color; crest: THREE.Color; /** rim of the crest */ rim?: THREE.Color }
 const BLUE: SeatLook = { seat: OC.seat, lt: OC.seatLt, dk: OC.seatDk, shell: (k) => shade(OC.seat, 0.72 + 0.3 * k), arm: OC.arm, crest: OC.crest };
 
 function nearSeat(L: SeatLook): THREE.BufferGeometry {
@@ -31,7 +31,7 @@ function nearSeat(L: SeatLook): THREE.BufferGeometry {
   // edges between the two sheets
   for (const sg of [1, -1]) { const a: [number, number, number][] = [[-0.05, 0.4, 0.235], [-0.108, 0.69, 0.245], [-0.145, 0.92, 0.243], [-0.185, 1.03, 0.19]], b: [number, number, number][] = [[-0.12, 0.38, 0.235], [-0.17, 0.7, 0.245], [-0.215, 0.95, 0.24], [-0.186, 1.03, 0.19]]; for (let i = 1; i < 4; i++) { const id = [a[i - 1], b[i - 1], b[i], a[i]].map(([z, y, w]) => g.vert(w * sg, y, z, sg, 0.1, 0, 0, y, L.dk)); sg > 0 ? g.quad(id[0], id[1], id[2], id[3]) : g.quad(id[3], id[2], id[1], id[0]); } }
   // the crest
-  { const r = 0.024, c = [0, 0.925, -0.0945], id = [g.vert(c[0], c[1], c[2], 0, 0.15, 1, 0, 0, L.crest)]; for (let k = 0; k <= 8; k++) { const a = (k / 8) * Math.PI * 2; id.push(g.vert(Math.cos(a) * r, c[1] + Math.sin(a) * r * 1.15, c[2] - Math.sin(a) * r * 0.16, 0, 0.15, 1, 0, 0, k % 2 ? L.crest : shade(L.crest, 0.7))); } for (let k = 1; k <= 8; k++) g.tri(id[0], id[k], id[k + 1]); }
+  { const r = 0.024, c = [0, 0.925, -0.0945], id = [g.vert(c[0], c[1], c[2], 0, 0.15, 1, 0, 0, L.crest)]; for (let k = 0; k <= 8; k++) { const a = (k / 8) * Math.PI * 2; id.push(g.vert(Math.cos(a) * r, c[1] + Math.sin(a) * r * 1.15, c[2] - Math.sin(a) * r * 0.16, 0, 0.15, 1, 0, 0, L.rim ?? (k % 2 ? L.crest : shade(L.crest, 0.7)))); } for (let k = 1; k <= 8; k++) g.tri(id[0], id[k], id[k + 1]); }
   // the seat tipped up: blue pad towards the back, its dark tray towards the stage
   sheet(g, [[0.09, 0.3, 0.225], [0.17, 0.4, 0.228], [0.2, 0.52, 0.228], [0.175, 0.575, 0.222], [0.1, 0.57, 0.22]], 1, 0.02, (i) => (i > 1 ? S : L.dk), 4);
   sheet(g, [[0.06, 0.32, 0.222], [0.06, 0.45, 0.225], [0.1, 0.57, 0.22]], -1, 0.01, () => S, 3);

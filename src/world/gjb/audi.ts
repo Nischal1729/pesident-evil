@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, type DetailKey, type WorldKit } from '../kit';
-import { GJB_AUDI as A, GJB_L1, GJB_OPERA as O, GJB_SOUTH, type V2 } from '../layout';
+import { GJB_AUDI as A, GJB_L1, GJB_SOUTH, type V2 } from '../layout';
 import { mainsPowered } from '../materials';
 import { glowTexture, type OperaArt } from './operaArt';
 import { dot, hash, OC, OperaKit, seal, sees, shade, type P3 } from './operaKit';
@@ -21,7 +21,7 @@ const P = {
   wall: col('#a56f4f'), ceil: col('#8c5843'), back: col('#cc8a60'), dk: col('#3d2c22'), rib: col('#14110f'), bronze: col('#2c3833'), nose: col('#a9adad'),
   cream: col('#d8cfbd'), dado: col('#77736c'), floor: col('#b9b4a9'), band: col('#4a4c50'), corr: col('#c9c7bf'), corrLo: col('#77838a'), steel: col('#aeb2b5'),
 };
-const LEATHER = { seat: col('#b95d2e'), lt: col('#c86c3a'), dk: col('#5c2f1a'), shell: (k: number) => (k > 0.9 ? col('#b95d2e') : col('#1b1c1f')), arm: col('#d0a878'), crest: col('#3a2430') };
+const LEATHER = { seat: col('#b95d2e'), lt: col('#c86c3a'), dk: col('#5c2f1a'), shell: (k: number) => (k > 0.9 ? col('#b95d2e') : col('#1b1c1f')), arm: col('#d0a878'), crest: col('#c86c3a'), rim: col('#171b30') };
 const sgn = [1, -1] as const;
 
 export function buildAudi(kit: WorldKit, art: OperaArt): void {
@@ -78,11 +78,12 @@ function hall(kit: WorldKit, art: OperaArt): void {
   const cuts = [A.stage, 0, ...PORTALS, TB];
   for (const e of sgn) {
     for (let i = 1; i < cuts.length; i++) {
-      const a = cuts[i - 1], b = cuts[i], n = Math.max(1, Math.round((b - a) / 1.25)), side = e > 0 && i === 2;
+      const a = cuts[i - 1], b = cuts[i], n = 2 * Math.round((b - a) / 2.5) + 1, side = e > 0 && i === 2;
       for (let j = 0; j < n; j++) { const u = a + ((b - a) * j) / n, v = a + ((b - a) * (j + 1)) / n, c = shade(P.wall, 0.92 + 0.16 * hash(i * 7 + j, e)), put = (p: number, q: number, lo: number) => { if (q - p > 0.01) k.face('wood', [[e * W, p + 0.004, lo], [e * W, q - 0.004, lo], [e * W, q - 0.004, C], [e * W, p + 0.004, C]], [-e, 0, 0], c, 1); };
         if (side) { const [d0, d1] = A.side; put(u, Math.min(v, d0), 0); put(Math.max(u, d0), Math.min(v, d1), 2.35); put(Math.max(u, d1), v, 0); } else put(u, v, 0); }
     }
     k.face('dark', [[e * (W + 0.02), A.stage, 0], [e * (W + 0.02), A.side[0] * +(e > 0), 0], [e * (W + 0.02), A.side[0] * +(e > 0), C + 0.04], [e * (W + 0.02), A.stage, C + 0.04]], [-e, 0, 0], P.rib); k.face('dark', [[e * (W + 0.02), e > 0 ? A.side[1] : 0, 0], [e * (W + 0.02), TB, 0], [e * (W + 0.02), TB, C + 0.04], [e * (W + 0.02), e > 0 ? A.side[1] : 0, C + 0.04]], [-e, 0, 0], P.rib);
+    if (e > 0) k.face('dark', [[W + 0.02, A.side[0] - 0.02, 2.36], [W + 0.02, A.side[1] + 0.02, 2.36], [W + 0.02, A.side[1] + 0.02, C + 0.04], [W + 0.02, A.side[0] - 0.02, C + 0.04]], [-1, 0, 0], P.rib);
     // steps of light beside the aisles
     for (let t = 2.9; t < TB - 1; t += 1.86) { const q = e * (W - 0.012), h = floorAt(t) + 0.34; square(dots, k, q, t, h, 0.05, -e); }
     // two closed doors at the cross aisle
@@ -136,7 +137,7 @@ function hall(kit: WorldKit, art: OperaArt): void {
   const add = adder(k, 'audi:'), off = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   add(decal, new THREE.MeshStandardMaterial({ map: art.map, roughness: 0.7, ...off }), 'decal'); add(exits, new THREE.MeshBasicMaterial({ map: art.map, color: new THREE.Color(0.8, 0.8, 0.8), ...off }), 'exit signs');
   add(glow, mainsPowered(new THREE.MeshBasicMaterial({ map: art.map, color: new THREE.Color(0.9, 0.9, 0.9), ...off })), 'screen signs'); add(dots, mainsPowered(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.62, 1.5) })), 'spot signs');
-  add(lines, mainsPowered(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.2, 1.14) })), 'line signs'); add(halo, mainsPowered(new THREE.MeshBasicMaterial({ map: glowTexture(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...off })), 'halo signs', 2);
+  add(lines, mainsPowered(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.2, 1.14) })), 'line signs'); add(halo, mainsPowered(new THREE.MeshBasicMaterial({ map: glowTexture(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 'halo signs', 2); // (no offset: at a flat angle it would shine through the frames)
   // drawn from inside, and from the lobby and the corridor only while one of its doors is in the picture
   const group = k.build('audi:hall', [A.cx, A.edge - 12], 1e4), near = group.levels[0].object, far = group.levels[1].object, z0 = A.edge - TB, z1 = A.edge - SB, door = new THREE.Box3(new THREE.Vector3(A.cx - WT, 0, A.edge - A.side[1]), new THREE.Vector3(A.cx - W, 2.4, A.edge - A.side[0])), ups = [new THREE.Box3(new THREE.Vector3(A.cx - W, UP, z0 - 0.4), new THREE.Vector3(A.cx - A.upper[0], UP + 2.4, z0)), new THREE.Box3(new THREE.Vector3(A.cx + A.upper[0], UP, z0 - 0.4), new THREE.Vector3(A.cx + W, UP + 2.4, z0))];
   group.update = (camera: THREE.Camera) => {
@@ -188,13 +189,13 @@ function lobby(kit: WorldKit, art: OperaArt): void {
   const [a0, b0, a1, b1] = A.landing, [q0, r0, q1, r1] = A.steps;
   hit(a0, a1, b0, b1, 0, UP, 'landing'); B('polished', a0, a1, b0, b1, UP - 0.12, UP + 0.004, P.band); B('granite', a0, a1, b0 - 0.04, b0 + 0.1, 0, UP - 0.12, P.dado); B('granite', a1 - 0.1, a1 + 0.04, b0, b1, 0, UP - 0.12, P.dado); B('granite', a0 - 0.04, a0 + 0.1, b0, b1, 0, UP - 0.12, P.dado);
   c.addRamp(rect(q0, r0, q1, r1), [A.cx, r0], [A.cx, r1], 0, UP, 'concrete', 'stair', Infinity); { const n = 16, d = (r1 - r0) / n, h = UP / n; for (let i = 0; i < n; i++) { B('polished', q0, q1, r0 + i * d, r1, i * h - 0.01, (i + 1) * h, P.floor); B('polished', q0, q1, r0 + i * d - 0.006, r0 + i * d + 0.05, (i + 1) * h - 0.05, (i + 1) * h + 0.005, P.band); } }
-  const W3 = (p: P3): P3 => [A.cx - p[0], A.edge - p[2], p[1]], rail = (pts: P3[]) => { for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[2] - p[2]) / 1.3)), at = (f: number, h: number): P3 => W3([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f + h, p[2] + (q[2] - p[2]) * f]); for (const h of [1.0, 0.55]) k.beam('dark', at(0, h), at(1, h), h > 0.9 ? 0.055 : 0.03, 0.05, OC.rail); for (let j = 0; j <= n; j++) k.beam('dark', at(j / n, 0), at(j / n, 1), 0.035, 0.035, OC.rail); c.addSegment([p[0], p[2]], [q[0], q[2]], 0.08, 1.1 + Math.abs(q[1] - p[1]), 'metal', 'rail', Math.min(p[1], q[1])); } };
+  const W3 = (p: P3): P3 => [A.cx - p[0], A.edge - p[2], p[1]], rail = (pts: P3[]) => { for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[2] - p[2]) / 1.3)), at = (f: number, h: number): P3 => W3([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f + h, p[2] + (q[2] - p[2]) * f]); for (const h of [1.0, 0.55]) k.beam('dark', at(0, h), at(1, h), h > 0.9 ? 0.055 : 0.03, 0.05, OC.rail); for (let j = 0; j <= n; j++) k.beam('dark', at(j / n, 0), at(j / n, 1), 0.035, 0.035, OC.rail); const m = Math.max(1, Math.ceil(Math.abs(q[1] - p[1]) / 0.35)); for (let j = 0; j < m; j++) { const u = (f: number): P3 => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, p[2] + (q[2] - p[2]) * f], v = u(j / m), w = u((j + 1) / m); c.addSegment([v[0], v[2]], [w[0], w[2]], 0.08, 1.05 + Math.abs(w[1] - v[1]), 'metal', 'rail', Math.min(v[1], w[1])); } } };
   rail([[a0, UP, b1], [a0, UP, b0 + 0.05], [q0, UP, b0 + 0.05]]); rail([[q1, UP, b0 + 0.05], [a1, UP, b0 + 0.05], [a1, UP, b1]]); for (const x of [q0, q1]) rail([[x, 0, r0], [x, UP, r1]]);
   door(43.1, z1 - 0.03, UP, 0, -1, 1.7); pic(decal, art.audi[1], 43.1, z1 - 0.07, UP + 2.58, 0.84, 0.34, 0, -1); pic(decal, art.shutDoor, 44.3, z1 - 0.04, UP + 1.5, 0.3, 0.42, 0, -1);
   // ---- stair up to the foyer: closed below, a wall on its south side
   const n = 36, dx = (S.head - S.foot) / n, rise = L1 / n; c.addRamp(rect(S.foot, S.z[0], S.head, S.z[1]), [S.foot, -8.35], [S.head, -8.35], 0, L1, 'concrete', 'stair', Infinity); hit(S.head, x1, S.z[0], z1, 0, L1); hit(S.foot, x1, S.z[1], z1, 0, C + 0.1);
   for (let i = 0; i < n; i++) { const a = S.foot + i * dx; B('polished', a, a + dx + 0.01, S.z[0], S.z[1], Math.max(0, i * rise - 0.35), (i + 1) * rise, P.floor); B('polished', a - 0.006, a + 0.05, S.z[0], S.z[1], (i + 1) * rise - 0.045, (i + 1) * rise + 0.005, P.band); }
-  k.b('plaster').tri(...tri3(k, [S.foot, 0.02, S.z[0] - 0.002], [S.head, 0.02, S.z[0] - 0.002], [S.head, L1 - 0.3, S.z[0] - 0.002], P.cream)); B('plaster', S.foot, S.head, S.z[1], z1, 0, C, P.cream); B('plaster', S.open, S.head, S.z[1], S.z[1] + 0.03, C, L1, P.cream); B('plaster', S.open, S.head, S.z[0] - 0.05, S.z[0], C, L1 + 0.012, P.cream); B('plaster', S.open - 0.03, S.open, S.z[0], S.z[1], C, L1, P.cream); B('plaster', S.head, x1, S.z[0], z1, 0, C, P.cream);
+  k.b('plaster').tri(...tri3(k, [S.foot, 0.02, S.z[0] - 0.002], [S.head, 0.02, S.z[0] - 0.002], [S.head, L1 - 0.3, S.z[0] - 0.002], P.cream)); B('plaster', S.foot, S.head, S.z[1], z1, 0, C, P.cream); B('plaster', S.open, S.head, S.z[1], S.z[1] + 0.03, C, L1, P.cream); B('plaster', S.open, S.head, S.z[0] - 0.05, S.z[0], C, L1 - 0.02, P.cream); B('polished', S.open - 0.05, S.head, -9.72, S.z[0] + 0.004, L1 - 0.03, L1 + 0.05, OC.black); B('plaster', S.open - 0.03, S.open, S.z[0], S.z[1], C, L1, P.cream); B('plaster', S.head, x1, S.z[0], z1, 0, C, P.cream);
   rail([[S.foot, 0, S.z[0] + 0.05], [S.head, L1, S.z[0] + 0.05]]); for (const q of [1.0]) k.beam('dark', W3([S.foot, q, S.z[1] - 0.07]), W3([S.head, L1 + q, S.z[1] - 0.07]), 0.05, 0.05, OC.rail);
   pic(decal, art.name, 50.2, S.z[1] - 0.001, 4.55, 3.6, 0.54, 0, -1, 0.02);
   // ---- halls 2A and 2B: shut; store, notices, a desk, benches, columns, planters
@@ -204,7 +205,7 @@ function lobby(kit: WorldKit, art: OperaArt): void {
   for (const [x, z] of [[27.0, -12.2], [39.4, -12.2], [46.0, -12.6]]) { k.tube('plaster', A.cx - x, A.edge - z, 0.34, 0, C, OC.white, 16); k.tube('polished', A.cx - x, A.edge - z, 0.4, 0, 0.9, OC.black, 16); c.addCircle(x, z, 0.4, C, 'concrete', 'column', 0); }
   for (const x of [38.5, 41.5, 54.2]) { for (let i = 0; i < 3; i++) { B('plaster', x - 0.86 + i * 0.58, x - 0.34 + i * 0.58, z0 + 0.25, z0 + 0.7, 0.4, 0.45, col('#9c4a24')); B('plaster', x - 0.86 + i * 0.58, x - 0.34 + i * 0.58, z0 + 0.2, z0 + 0.24, 0.48, 0.88, col('#9c4a24')); } B('dark', x - 0.9, x + 0.9, z0 + 0.42, z0 + 0.5, 0.33, 0.4, OC.rail); for (const e of [-0.7, 0.7]) B('dark', x + e - 0.03, x + e + 0.03, z0 + 0.25, z0 + 0.68, 0, 0.36, OC.rail); hit(x - 0.92, x + 0.92, z0 + 0.1, z0 + 0.74, 0, 0.5, 'prop'); }
   B('wood', 51.2, 53.6, -12.9, -12.3, 0, 0.74, OC.oakWall); B('wood', 51.1, 53.7, -13.0, -12.2, 0.74, 0.78, OC.oak); hit(51.1, 53.7, -13, -12.2, 0, 0.78, 'prop'); pic(decal, art.tickets, 52.4, -13.0, 0.44, 1.0, 0.26, 0, -1, 0.11);
-  for (let x = 22; x < 58; x += 4) lamp(x, C - 0.02, -15.9, 1.2, 0.3); for (let x = 22; x < 47; x += 4) { if (x > q0 - 1 && x < q1 + 1 ? true : true) lamp(x, C - 0.02, -11.4, 1.2, 0.3); } for (const x of [27, 33.2, 39.4, 43.4]) lamp(x, C - 0.02, -8.1, 1.2, 0.3); for (const x of [49.5, 54]) lamp(x, C - 0.02, -11.2, 1.2, 0.3); lamp(23, 2.68, -21.3, 0.3, 1.2);
+  for (let x = 22; x < 58; x += 4) lamp(x, C - 0.02, -15.9, 1.2, 0.3); for (let x = 22; x < 47; x += 4) lamp(x, C - 0.02, -11.4, 1.2, 0.3); for (const x of [27, 33.2, 39.4, 43.4]) lamp(x, C - 0.02, -8.1, 1.2, 0.3); for (const x of [49.5, 54]) lamp(x, C - 0.02, -11.2, 1.2, 0.3); lamp(23, 2.68, -21.3, 0.3, 1.2);
   // ---- the way to the indoor courts: two-coloured walls
   const two = (x: number, a: number, b: number, e: number, top: number) => { B('plaster', x, x + e * 0.03, a, b, 0, 1.25, P.corrLo); B('plaster', x, x + e * 0.03, a, b, 1.25, top, P.corr); B('dark', x, x + e * 0.04, a, b, 0, 0.1, OC.rail); };
   two(nx0, nz0, z0, 1, 2.7); two(nx1, nz0, z0, -1, 2.7);
@@ -228,7 +229,6 @@ function lobby(kit: WorldKit, art: OperaArt): void {
       || (y >= L1 - 0.3 && y < 12 && x > 44 && x < 66 && z > -10.5 && z < 2 && sees(camera, well)) || (z > 43 && z < 95 && y < 16 && x > -10 && x < 60 && sees(camera, yard)) || (z <= nz0 && z > -66 && y > -8 && y < 5.5 && x > 16 && x < 60 && sees(camera, north));
     near.visible = v; far.visible = !v;
   };
-  void O;
 }
 /** Three corners in the world as vertices of a triangle facing north. */
 function tri3(k: OperaKit, a: P3, b: P3, c: P3, cc: THREE.Color): [number, number, number] { const g = k.b('plaster'), v = (p: P3) => g.vert(p[0], p[1], p[2], 0, 0, -1, p[0] * 0.5, p[1] * 0.5, cc); return [v(a), v(c), v(b)]; }
