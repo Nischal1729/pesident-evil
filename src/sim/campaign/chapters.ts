@@ -388,7 +388,7 @@ export function* sitDown(c: Ctx): Gen {
   yield* c.speak('c1_lounge');
   yield 0.4;
   c.cue('water');
-  yield 3.1;
+  yield 3.5;
   yield* c.speak('lo_water');
   yield 0.5;
   c.cue('gate');
