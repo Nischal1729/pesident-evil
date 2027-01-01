@@ -35,6 +35,8 @@ export interface Ride {
   horn: boolean;
   /** how far they have pulled the rider off, 0..1 */
   grab: number;
+  /** the rider wants nobody behind (C) */
+  alone: boolean;
 }
 
 /** What somebody on foot can do here. `tap`: a short press rides it, holding does the other thing. `row`: an ordinary one (world/parked.ts). */
@@ -66,7 +68,7 @@ export class Rides {
 
   add(kind: RideKind, x: number, y: number, z: number, yaw: number, o: Partial<Pick<Ride, 'fuel' | 'hp' | 'marked' | 'color' | 'known' | 'checked' | 'need' | 'post'>> = {}): Ride {
     const m = new Machine(kind); m.place(x, y, z, yaw); if (this.w.mode !== 'endless') m.cap = CAMPAIGN_TOP; m.lean = m.plean = -m.spec.stand; m.steer = -m.spec.lock;
-    const r: Ride = { id: this.next++, kind, m, seats: [0, 0], fuel: m.spec.tank * RIDE.marked, hp: 100, on: false, kick: -1, marked: false, known: false, checked: false, need: [], post: null, color: [0.5, 0.05, 0.04], plate: Math.abs(Math.round(x * 4) * 37 + Math.round(z * 4) * 101) % 32, horn: false, grab: 0, ...o };
+    const r: Ride = { id: this.next++, kind, m, seats: [0, 0], fuel: m.spec.tank * RIDE.marked, hp: 100, on: false, kick: -1, marked: false, known: false, checked: false, need: [], post: null, color: [0.5, 0.05, 0.04], plate: Math.abs(Math.round(x * 4) * 37 + Math.round(z * 4) * 101) % 32, horn: false, grab: 0, alone: false, ...o };
     m.fence = (q, rad, yy) => this.fence(r, q, rad, yy);
     this.list.push(r);
     return r;
@@ -153,7 +155,7 @@ export class Rides {
     if (!r) return;
     const seat = r.seats[0] === p.id ? 0 : 1;
     r.seats[seat] = 0;
-    if (!seat) { r.on = false; r.horn = false; r.kick = -1; r.m.vx *= 0.3; r.m.vz *= 0.3; }
+    if (!seat) { r.on = false; r.horn = false; r.kick = -1; r.m.vx *= 0.3; r.m.vz *= 0.3; this.rode.set(p.id, this.w.time); }
     const c = this.w.collision, m = r.m, s = Math.sin(m.yaw), k = Math.cos(m.yaw);
     for (const [a, f] of [[-0.72, 0], [0.72, 0], [-0.72, -0.5], [0.72, -0.5], [0, -1.35], [0, 1.4], [0, 0]]) {
       const x = m.x + k * a - s * f, z = m.z - s * a - k * f, g = c.groundAt(x, z, m.y + 0.45);
@@ -162,6 +164,34 @@ export class Rides {
     }
     p.yaw = m.yaw; p.vel.set(m.vx, 0, m.vz); p.vy = 0; p.grounded = true;
     if (!quiet) this.tell(r, 'off', 0, p);
+    const q = seat ? null : this.rider(r, 1); if (q?.kind === 'npc') this.dismount(q, true); // a companion gets off with the driver
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Companions
+  // ---------------------------------------------------------------------------------------------
+  private rode = new Map<number, number>();
+  /** Somebody rides, or has a moment ago: the others are a long way behind. */
+  rodeOff(p: Survivor): boolean { return !!p.rideId || this.w.time - (this.rode.get(p.id) ?? -999) < RIDE.recent; }
+
+  /** Where a companion goes to sit behind `p`, whose machine stands and has room ('on': they are on it now). Only the nearest one goes. */
+  backSeat(n: Survivor, p: Survivor): THREE.Vector3 | 'on' | null {
+    const r = this.drives(p); if (!r || r.seats[1] || r.alone || r.m.speed > 1.2 || r.m.lie || Math.abs(n.pos.y - r.m.y) > 1) return null;
+    const m = r.m, s = Math.sin(m.yaw), c = Math.cos(m.yaw), d = Math.hypot(n.pos.x - m.x, n.pos.z - m.z); if (d > RIDE.backFrom) return null;
+    for (const o of this.w.survivors) if (o !== n && o.kind === 'npc' && o.active && !o.rideId && Math.hypot(o.pos.x - m.x, o.pos.z - m.z) < d - 0.1) return null;
+    if (d < 1.25) { this.mount(n, r, 1); this.w.bark(n, 'follow', 20); return 'on'; }
+    const side = (n.pos.x - m.x) * c - (n.pos.z - m.z) * s > 0 ? 0.7 : -0.7;
+    return _seat.set(m.x + s * 0.5 + c * side, m.y, m.z + c * 0.5 - s * side);
+  }
+
+  /** C in the saddle: the one behind gets off, or the nearest may get on. */
+  company(r: Ride): void {
+    const p = this.rider(r, 0), q = this.rider(r, 1); if (!p) return;
+    if (q && q.kind !== 'npc') return;
+    if (q && r.m.speed > 2.6) { this.say(p, 'Brake first [S], then they can get off'); return; }
+    r.alone = q ? true : !r.alone;
+    if (q) this.dismount(q, true);
+    this.say(p, r.alone ? 'You ride alone. C: somebody may get on behind' : 'The next one beside you gets on behind');
   }
 
   /** Thrown off, with everybody on it. */
@@ -184,7 +214,9 @@ export class Rides {
     r.hp = Math.max(0, r.hp - v * RIDE.knock);
     m.tip(side);
   }
-  private hurt(p: Survivor, dmg: number): void { if (this.w.role === 'client') p.pendingFall += dmg; else this.w.damageSurvivor(p, dmg, null); }
+  private hurt(p: Survivor, dmg: number): void {
+    if (p.kind === 'npc') dmg *= RIDE.hurtMate;
+    if (this.w.role === 'client') p.pendingFall += dmg; else this.w.damageSurvivor(p, dmg, null); }
 
   // ---------------------------------------------------------------------------------------------
   // Riding
@@ -388,4 +420,4 @@ export class Rides {
     }
   }
 }
-const _at = new THREE.Vector3(), _dir = new THREE.Vector3(), _body = { pos: { x: 0, y: 0, z: 0 }, radius: 0.3 };
+const _seat = new THREE.Vector3(), _at = new THREE.Vector3(), _dir = new THREE.Vector3(), _body = { pos: { x: 0, y: 0, z: 0 }, radius: 0.3 };

@@ -112,6 +112,10 @@ export const RIDE = {
   /** how far to the side a rider can point a gun, how much worse, and worse again at top speed */
   sideArm: 2.05, wobble: 1.7, wobbleV: 1.1, reload: 1.35,
 
+  // ---- companions: from how near the nearest one comes to sit behind, how fast the others run after you, when somebody is left behind for good and turns
+  // up again (path in metres, seconds since the ride), what a fall does to them (share)
+  backFrom: 8, chase: 5.9, leave: 34, recent: 60, hurtMate: 0.4,
+
   // ---- noise: how far the infected hear it idling and at full throttle, how often; the horn
   hearIdle: 14, hearFull: 34, hearEvery: 1.1, hearKick: 20, horn: 46, hornEvery: 2.2,
 
