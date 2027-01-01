@@ -808,7 +808,8 @@ export class World {
       const ceil = c.ceilingAt(a.pos.x, a.pos.z, y0 + a.height - 0.05);
       if (a.pos.y + a.height > ceil) { a.pos.y = ceil - a.height; a.vy = 0; }
     }
-    const g = c.groundAt(a.pos.x, a.pos.z, Math.max(y0, a.pos.y) + 0.05);
+    // on the way down the query reaches as high as resolveBody lets a body over a top, else one sinks into the solid under it
+    const g = c.groundAt(a.pos.x, a.pos.z, Math.max(y0, a.pos.y) + (a.vy < 0 ? STEP_UP : 0.05));
     if (a.pos.y <= g) {
       const v = -a.vy;
       a.pos.y = g;
