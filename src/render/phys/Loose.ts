@@ -62,7 +62,7 @@ export class Loose {
   /** something brittle broke: its middle, half sizes, speed */
   onBreak: ((x: number, y: number, z: number, h: number, dx: number, dy: number, dz: number, kind: 'glass' | 'china', name: string) => void) | null = null;
   /** a thing struck the floor or a wall at v m/s */
-  onKnock: ((x: number, y: number, z: number, v: number, kg: number, name: string) => void) | null = null;
+  onKnock: ((x: number, y: number, z: number, v: number, w: Weight) => void) | null = null;
 
   constructor(quality: keyof typeof ACTIVE, private col: StaticCollision) {
     this.cap = ACTIVE[quality];
@@ -491,7 +491,7 @@ export class Loose {
     while (this.acc >= DT) {
       this.acc -= DT;
       this.meet();
-      for (const it of A) { const b = it.body!; if (!b.asleep) { b.step(); if (b.knock > 1.2 && this.onKnock) this.onKnock(b.x, b.y, b.z, b.knock, it.w.kg, it.t.name); } }
+      for (const it of A) { const b = it.body!; if (!b.asleep) { b.step(); if (b.knock > 1.2 && this.onKnock) this.onKnock(b.x, b.y, b.z, b.knock, it.w); } }
     }
     let put = 2; // no more than so many are written back in one frame
     for (let i = A.length - 1; i >= 0; i--) {
