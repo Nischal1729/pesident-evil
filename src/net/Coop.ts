@@ -1,5 +1,7 @@
 import { emptyInput, type PlayerInput } from '../core/Input';
+import type { GameEvents } from '../core/Events';
 import type { Survivor } from '../sim/actors';
+import { fell } from '../world/topple';
 import type { Shared, Thing } from '../sim/shared';
 import type { World } from '../sim/World';
 import type { Route } from './ice';
@@ -10,7 +12,7 @@ import {
   type CtrlMsg, type InputCounters, type InputPacket, type Profile, type RosterEntry, type StartSurvivor,
 } from './protocol';
 import { mismatch, VERSION } from './version';
-import { ApplyCache, applySnapshot, readSnapshot, writeSnapshot, type Snapshot } from './snapshot';
+import { ApplyCache, applySnapshot, readSnapshot, rideSnap, writeSnapshot, type Snapshot } from './snapshot';
 
 /** Snapshot every SNAP_EVERY host ticks (60 Hz / 3 = 20 Hz); clients draw INTERP seconds behind the newest one. */
 const SNAP_EVERY = 3;
@@ -108,7 +110,8 @@ export class CoopHost {
             for (const o of this.members.values()) if (o !== m) this.post(o.link, { t: 'join', survivor: ss });
           }
         }
-      } else if (msg.t === 'pong' && m) m.rtt = Math.round(performance.now() - msg.c);
+      } else if (msg.t === 'ride' && m && this.world && this.inGame && Array.isArray(msg.q)) { for (const q of msg.q.slice(0, 20)) this.world.rides.net.heard(m.survivorId, q); }
+      else if (msg.t === 'pong' && m) m.rtt = Math.round(performance.now() - msg.c);
       else if (msg.t === 'ping') link.send({ t: 'pong', c: msg.c });
     };
     link.onBinary = (buf) => {
@@ -185,7 +188,7 @@ export class CoopHost {
       pin.remote = true;
       pin.camAlpha = 0;
       pin.px = p.px; pin.py = p.py; pin.pz = p.pz; pin.vx = p.vx; pin.vy = p.vy; pin.vz = p.vz; pin.pyaw = p.pyaw;
-      pin.poseTele = p.tele;
+      pin.poseTele = p.tele; pin.poseSeq = p.seq; pin.tumbling = p.tumbling; pin.ride = p.ride;
       pin.yaw = p.yaw; pin.pitch = p.pitch; pin.camX = p.camX; pin.camY = p.camY; pin.camZ = p.camZ;
       pin.moveX = p.moveX; pin.moveZ = p.moveZ;
       pin.fire = p.fire || d('fire') > 0;
@@ -298,6 +301,8 @@ function applyShared(w: World, m: Extract<CtrlMsg, { t: 'sh' }>): void {
   if (m.full) w.shared.things = {};
   for (const [id, t] of Object.entries(m.th)) { if (t) w.shared.things[id] = t as Thing; else delete w.shared.things[id]; }
   for (const [id, l] of Object.entries(locked ?? {})) w.setDoor(id, l);
+  if (rest.rides) w.rides.net.cards_(rest.rides);
+  if (m.full) w.rides.net.felled(w.shared.felled);
   w.touch();
 }
 
@@ -383,6 +388,8 @@ export class CoopClient {
         for (const [type, payload] of decodeEvents(m)) {
           // our own jumps and landings already played here (World.movePlayer)
           if ((type === 'jump' || type === 'land' || type === 'dodge') && (payload as { actorId: number }).actorId === w.localPlayerId) continue;
+          if (type === 'ride') { const q = payload as GameEvents['ride']; if (w.rides.net.echo(q.act, q.playerId)) continue; }
+          if (type === 'topple') fell(w.collision, (payload as GameEvents['topple']).i);
           w.events.emit(type, payload as never);
         }
         break;
@@ -450,13 +457,16 @@ export class CoopClient {
     if (p.netJumped) { c.jump++; p.netJumped = false; }
     if (p.netLanded) { c.land++; p.netLanded = false; }
     if (p.pendingFall) { this.fallTotal += p.pendingFall; p.pendingFall = 0; }
+    const rides = this.world?.rides;
+    if (rides?.net.out.length && this.link) this.link.send({ t: 'ride', q: rides.net.out.splice(0) });
     if (++this.tickN % 2 !== 0 || !this.link) return;
+    const mine = rides?.drives(p);
     const cam = Number.isFinite(pin.camX);
     this.link.sendFast(writeInput(this.w, {
       seq: ++this.seq, px: p.pos.x, py: p.pos.y, pz: p.pos.z, vx: p.vel.x, vy: p.vy, vz: p.vel.z, pyaw: p.yaw,
       yaw: pin.yaw, pitch: pin.pitch, camX: cam ? pin.camX : p.pos.x, camY: cam ? pin.camY : p.pos.y + 1.6, camZ: cam ? pin.camZ : p.pos.z,
       moveX: pin.moveX, moveZ: pin.moveZ, fire: pin.fire, aim: pin.aim, sprint: pin.sprint, interact: pin.interact,
-      grounded: p.grounded, climb: climbing, c, reloadAt: this.reloadAt, slot: this.slot, scrollSum: this.scrollSum, fallTotal: this.fallTotal,
+      grounded: p.grounded, climb: climbing, tumbling: p.tumbleT >= 0, ride: mine ? rideSnap(mine) : null, c, reloadAt: this.reloadAt, slot: this.slot, scrollSum: this.scrollSum, fallTotal: this.fallTotal,
       tele: Math.max(0, this.tele.seq),
     }));
   }
@@ -482,7 +492,7 @@ export class CoopClient {
     }
     if (b === latest && latest.time < this.renderT) a = n > 1 ? this.snaps[n - 2] : null;
     const t = a ? Math.min(1, Math.max(0, (this.renderT - a.time) / Math.max(1e-4, b.time - a.time))) : 1;
-    applySnapshot(w, a, b, t, this.tele, this.cache);
+    applySnapshot(w, a, b, t, this.tele, this.cache, dt);
   }
 
   destroy(): void { this.ended = true; this.net.destroy(); }

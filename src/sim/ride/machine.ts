@@ -11,6 +11,9 @@ export interface Controls {
 }
 export const NO_HANDS: Controls = { throttle: 0, brake: 0, rear: false, steer: 0 };
 
+/** What another computer needs to draw and hear it. */
+export interface Pose { x: number; y: number; z: number; yaw: number; vx: number; vz: number; lean: number; pitch: number; steer: number; throttle: number; brake: number; rpm: number; slip: number; gear: number; locked: boolean; air: boolean }
+
 /** What happened in a tick that somebody has to answer for. */
 export interface Knock { kind: 'wall' | 'land' | 'slip'; v: number; nx: number; nz: number }
 
@@ -73,6 +76,20 @@ export class Machine {
     this.x = this.px = x; this.y = this.py = this.yF = this.yR = y; this.z = this.pz = z; this.yaw = this.pyaw = yaw;
     this.vx = this.vz = this.v = this.slip = this.leanV = this.yawV = 0; this.vy = [0, 0]; this.up = [0, 0]; this.gp = [y, y]; this.fly = [false, false];
     this.pitch = this.ppitch = 0; this.safe.length = 0;
+  }
+
+  now(): Pose { return { x: this.x, y: this.y, z: this.z, yaw: this.yaw, vx: this.vx, vz: this.vz, lean: this.lean, pitch: this.pitch, steer: this.steer, throttle: this.throttle, brake: this.brake, rpm: this.rpm, slip: this.slip, gear: this.gear, locked: this.locked, air: this.air > 0.05 }; }
+  /** It moves somewhere else (co-op, ride/net.ts): take its state over. Whoever drives it on goes on from there. */
+  take(q: Pose): void {
+    this.x = q.x; this.y = q.y; this.z = q.z; this.yaw = wrap(q.yaw); this.vx = q.vx; this.vz = q.vz; this.lean = q.lean; this.pitch = q.pitch; this.steer = q.steer;
+    this.throttle = q.throttle; this.brake = q.brake; this.rpm = q.rpm; this.slip = q.slip; this.gear = q.gear; this.locked = q.locked; this.air = q.air ? Math.max(this.air, 0.1) : 0;
+    this.v = this.vx * -Math.sin(this.yaw) + this.vz * -Math.cos(this.yaw); this.bump = this.thump = 0;
+    const h = Math.sin(this.pitch) * this.spec.half; this.yF = this.gp[0] = this.y + h; this.yR = this.gp[1] = this.y - h; this.fly[0] = this.fly[1] = false; this.vy[0] = this.vy[1] = this.up[0] = this.up[1] = 0; this.leanV = this.yawV = 0;
+  }
+  /** What the views need of one that is taken over: wheels that turn, the ground under it. */
+  turn(dt: number): void {
+    this.spinF += (this.v / this.spec.rf) * dt; if (!this.locked) this.spinR += (this.v / this.spec.rr) * dt;
+    if ((this.groundT -= dt) <= 0) { this.groundT = 0.12; this.ground = groundKind(this.x, this.y, this.z); }
   }
 
   snapshotPrev(): void { this.px = this.x; this.py = this.y; this.pz = this.z; this.pyaw = this.yaw; this.plean = this.lean; this.ppitch = this.pitch; }
