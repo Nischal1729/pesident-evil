@@ -244,7 +244,7 @@ export class World {
 
   init(gatePrisms: Map<string, number[]>, doorPrisms = new Map<string, number[]>()): void {
     this.doorPrisms = doorPrisms;
-    if (this.role !== 'client') this.nav.build(this.collision, GATES, DOORS);
+    if (this.role !== 'client') this.nav.build(this.collision, GATES, DOORS); else if (this.levels) (this.nav as LayeredNav).map(this.collision, GATES, DOORS);
     for (const d of DOORS) this.setDoor(d.id, false, true);
     if (this.role !== 'client') this.lift.reset();
     GATES.forEach((g, i) => {
