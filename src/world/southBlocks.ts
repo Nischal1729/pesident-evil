@@ -13,10 +13,8 @@ import type { SignUVs } from './signs';
 
 /**
  * South half of the campus round the boys' hostel, outside only: the IT block, the cream block and the NB / NBX annexe
- * behind them, the food court, the Pie R Cube terrace, the food point / HPC wing at the end of the parking and the yard
- * furniture. Sources: March 2024 walk (ZyeLAVjgiYk 19:56–21:05), 2021 hostel tour (1OVI1TlGEho 0:16–4:50), March 2026 tour
- * (cFQAKKwyeWY 10:50–11:05), satellite and OSM for the plans. The food point wing has no ground footage: its mass follows
- * both satellite photos (one flat roof running on from the parking), its faces are plain.
+ * behind them, the food court, the Pie R Cube terrace and the yard furniture. Sources: March 2024 walk (ZyeLAVjgiYk 19:56–21:05), 2021 hostel tour (1OVI1TlGEho 0:16–4:50), March 2026 tour
+ * (cFQAKKwyeWY 10:50–11:05), satellite and OSM for the plans. What stands at the end of the parking: gjb/eastGarden.ts.
  */
 const K = {
   cream: col('#e2d5bd'), tech: col('#d5c8b2'), pebble: col('#d2bf9b').multiplyScalar(1.4), creamDark: col('#cbbb9e'), white: col('#e6e3db'), frame: col('#e3d7be').multiplyScalar(1.35), glass: col('#14181a'), dark: col('#1b1a19'), terra: col('#8f4438'), terraDark: col('#6f342b'),

@@ -329,10 +329,13 @@ north per metre of height), OSM. Positions below are in game coordinates (x east
 * **Steel mesh shelter** (1160, right): ≈12 × 6 m on the south side of the walkway near the gate. Steel frame,
   flat metal roof, chain-link panels, on a raised plinth.
 * **Bike parking canopy** (1922): a white single-storey flat-roofed open shed (≈18 × 10 m, ≈3.5 m) on a concrete
-  yard with painted white parking bays. Motorcycles and a steel bike rack. Position ≈(146,−102) (L).
+  yard with painted white parking bays. Motorcycles and a steel bike rack. This is the yard and portal at the north end of
+  the 2-wheeler parking (`GJB_NOTES.md` §4), not a building of its own.
 * **South Thindies food point** (OSM x 133…151, z −22…−2): a white shed with a curved/arched metal roof and a
   grey frieze. Potted plants and bikes in front, a sand pile and construction debris nearby (1556).
 * **HPC Lab** (OSM x 123…151, z −2…10): 2-storey plain white block (generic).
+* **Neither of the two is in the game any more.** The owner: the parking goes "till F block and no other BS in between", and the
+  satellite of 2026 shows one roof there. OSM is out of date. A food cart in the garden took over the supply point.
 * **Outside the east boundary:** colourful residential apartment blocks, 4–6 storeys, flat roofs with black water
   tanks. Colours: white #F2F2EE, pale yellow #E9D38C, mint green #5FC18E, sky blue #9CCFE0, salmon #E39A7E.
   A white 5-storey block with balconies stands right behind the food point (1556).
@@ -442,7 +445,7 @@ motorcycle_parking strips x 95…144, z −127…−119).
 | **Law terrace** | A long elevated balcony overlooking the promenade and lawn, reached by one granite stair (chokepoint) | x 88…94, z −10…40, +8 m |
 | **East promenade** | A long straight lane between the building and an open lawn. A flanking route | x 90…102, z −118…45 |
 | **East lawn + corten wall** | A wide-open field. A later-wave breach point is the corten boundary (zombies climb over from the apartments) | x 100…155, z −110…−20 |
-| **Bike shed / food point** | Small cover clusters and loot spots | (146,−102), (142,−12) |
+| **2-wheeler parking** | Two long floors, a lane, labs at the south end: a loop with the garden | x 119…152, z −111…+11 |
 
 ---
 
@@ -775,7 +778,7 @@ every pass. Before/after screenshots: `media/shots/campus/` (gitignored).
 
 **Still open**
 * The terrain: the garden east of the loop road rises towards the plaza (0401), and the parking is sunk below the
-  walkway. The game stays flat there (the parking is being rebuilt separately).
+  walkway (the parking is built that way now: -1 floor at lawn level, ground floor at road level).
 * The exact z extent of the gate portal and whether both lanes run through it (the satellite shows planting inside
   the northern half).
 * The OSM `amenity=parking` under trees at x 82–103, z −174…−148, along the loop road, is not modelled.

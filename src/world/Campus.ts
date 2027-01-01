@@ -172,6 +172,7 @@ export class CampusBuilder {
 
     const off = (m: THREE.Material, f: number) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
     const grassMat = off(groundMaterial('lawn'), -2);
+    const grassEMat = off(groundMaterial('lawn', { color: new THREE.Color(1.5, 1.5, 0.95) }), -2); // the watered lawn before GJB is a brighter, yellower green than the rest (GJB tour 1:17–1:26)
     const concMat = off(groundMaterial('slab'), -2);
     const concOver = off(groundMaterial('slab', { color: new THREE.Color(1.22, 1.13, 0.99), bare: 0.85 }), -6); // poured over the road: sandy, unwashed
     const concBare = off(groundMaterial('slab', { color: new THREE.Color(1.16, 1.15, 1.12), bare: 0.95 }), -2); // yards of the hostels (2026): one grey surface, dusty
@@ -181,7 +182,7 @@ export class CampusBuilder {
     const barcodeMat = off(groundMaterial('plaza'), -3);
     const greyMat = off(groundMaterial('grey'), -3);
     const buffMat = off(groundMaterial('grey', { color: new THREE.Color(1.5, 1.42, 1.28) }), -3);
-    const beigeMat = off(groundMaterial('slab', { color: new THREE.Color(1.5, 1.34, 1.08) }), -3); // the garden's paths: cream concrete slabs (GJB tour 1:10, 2025 tour 15:10)
+    const beigeMat = off(groundMaterial('grey', { color: new THREE.Color(1.95, 1.72, 1.3) }), -3); // the garden's paths: cream concrete pavers (GJB tour 1:10, 2025 tour 15:10)
     const dugMat = off(groundMaterial('soil', { color: new THREE.Color(1.5, 1.72, 1.9), soil: t.soil, bare: 0.8 }), -2);
     const redMat = off(groundMaterial('soil', { color: new THREE.Color(1.22, 0.98, 0.86), soil: t.soil, bare: 0.62 }), -2); // the hostel's flower beds
     const marbleMat = off(groundMaterial('marble'), -2);
@@ -191,7 +192,7 @@ export class CampusBuilder {
     for (const a of AREAS) {
       if (a.id && pathIds.has(a.id)) continue;
       switch (a.kind) {
-        case 'lawn': get('lawn', grassMat).flatPoly(a.poly, a.y ?? 0.045, undefined, 3.5); this.lawnPolys.push(a.poly); break;
+        case 'lawn': { const east = !!a.id?.startsWith('east_'); get(east ? 'lawnE' : 'lawn', east ? grassEMat : grassMat).flatPoly(a.poly, a.y ?? 0.045, undefined, 3.5); this.lawnPolys.push(a.poly); break; }
         case 'concrete':
           if (a.over) get('concOver', concOver).flatPoly(a.poly, 0.075, undefined, 4);
           else if (a.bare) get('concBare', concBare).flatPoly(a.poly, 0.04, undefined, 4);
@@ -200,7 +201,7 @@ export class CampusBuilder {
         case 'granite': this.kit.buf('polished', polyCentroid(a.poly)[0], polyCentroid(a.poly)[1]).flatPoly(a.poly, 0.045, col('#aeafab'), 2); break;
         case 'plaza': get('barcode', barcodeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'greypaver': get('grey', greyMat).flatPoly(a.poly, 0.05, undefined, 6); break;
-        case 'beigeslab': get('beige', beigeMat).flatPoly(a.poly, 0.05, undefined, 2.6); break;
+        case 'beigeslab': get('beige', beigeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
         case 'soil': get('soil', dugMat).flatPoly(a.poly, 0.04, undefined, 4); break;

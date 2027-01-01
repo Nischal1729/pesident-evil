@@ -29,7 +29,7 @@ export type FacadeStyle =
   | 'admin' // white plaster (gate / mural building, cabins)
   | 'oldCream' // generic old cream blocks
   | 'hostel' // cream/terracotta residential
-  | 'service' // plain single storey (food point, sheds)
+  | 'service' // plain single storey (sheds)
   | 'mrdHall'; // MRD auditorium: the same render, never repainted
 
 export interface BuildingDef {
@@ -723,7 +723,7 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'hostel_mess', name: 'Hostel Mess', style: 'hWhite', floors: 1, top: 5.4, custom: true, roof: { parapet: 1.7 }, poly: [...hostelArc(HOSTEL.wallR, 0, 88.8, 16), ...HOSTEL.drum.slice().reverse()] },
   { id: 'hostel_wing_n', name: 'Hostel Mess (porch wing)', style: 'hWhite', floors: 1, base: 3.95, top: 5.4, custom: true, roof: { parapet: 0.6 }, poly: HOSTEL.wingN },
   { id: 'hostel_wing_e', name: 'Hostel Mess (east wing)', style: 'hWhite', floors: 1, top: 5.4, custom: true, roof: { parapet: 0.6 }, poly: HOSTEL.wingE },
-  // Rear hostels, food court and food point: outsides in src/world/southBlocks.ts (plans in SOUTH), collision from here
+  // Rear hostels and food court: outsides in src/world/southBlocks.ts (plans in SOUTH), collision from here
   { id: 'hostel2', name: 'PES Boys Hostel (NB / NBX)', style: 'hCream', floors: 8, top: SOUTH.nb.floors * SOUTH.nb.fh, custom: true, roof: { parapet: 1 }, poly: SOUTH.nb.poly },
   { id: 'hostel3', name: 'PES Boys Hostel (cream block)', style: 'hCream', floors: 4, top: SOUTH.cream.floors * SOUTH.cream.fh, custom: true, roof: { parapet: 0.8 }, poly: SOUTH.cream.poly },
   ...SOUTH.cream.low.map(([poly, h], i): BuildingDef => ({ id: `hostel3_l${i}`, name: 'PES Boys Hostel (link)', style: 'hCream', floors: 1, top: h, custom: true, roof: { parapet: 0.4 }, poly })),

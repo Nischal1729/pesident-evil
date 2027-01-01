@@ -1805,9 +1805,10 @@ class Dresser {
       this.place('bike', x, z, yaw + (R() - 0.5) * 0.16, { color: paint(), margin: -0.05, offRoad: true, solid: { shape: 'seg', surface: 'metal', h: 1.1, pad: -0.2 } });
     // 2-wheeler parking along the east lawn, both levels (reference/GJB_NOTES.md §4; slots from gjb/parking.ts).
     // Ground floor: normal prop collision; upper deck: decor at the deck height (its row collision is registered by the parking).
+    const dull = [0x1a1b1d, 0x232629, 0x3a3d41, 0x55585c, 0x8b8f93, 0xc9ccce], bikePaint = (): number => (R() < 0.6 ? dull[Math.floor(R() * dull.length)] : paint()); // mostly black and grey (GJB tour 0:41–0:47)
     for (const sl of parkingSlots()) {
-      if (sl.y > 0) this.place('bike', sl.x, sl.z, sl.yaw + (R() - 0.5) * 0.12, { color: paint(), y: sl.y, force: true });
-      else this.place('bike', sl.x, sl.z, sl.yaw + (R() - 0.5) * 0.12, { color: paint(), margin: -0.05, laneOk: true, solid: { shape: 'seg', surface: 'metal', h: 1.1, pad: -0.2 } });
+      if (sl.y > 0) this.place('bike', sl.x, sl.z, sl.yaw + (R() - 0.5) * 0.12, { color: bikePaint(), y: sl.y, force: true });
+      else this.place('bike', sl.x, sl.z, sl.yaw + (R() - 0.5) * 0.12, { color: bikePaint(), margin: -0.05, laneOk: true, solid: { shape: 'seg', surface: 'metal', h: 1.1, pad: -0.2 } });
     }
     // south yards: rows on the mess plinth's edge, along the IT block, under the blue shed and by the tech park (2024 walk)
     for (const [x, z, dx, dz, n, yaw] of BIKE_ROWS) for (let i = 0; i < n; i++) if (R() < 0.82) bike(x + dx * i, z + dz * i, yaw);

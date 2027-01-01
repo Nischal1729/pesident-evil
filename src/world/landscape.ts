@@ -424,7 +424,7 @@ export function buildLandscape(kit: WorldKit): void {
 
   // white low walls in front of the corten boundary
   for (const w of LOW_WALLS) {
-    kit.segBox('paint', w.a, w.b, 0, w.height, 0.35, col('#e9e9e4'), 0, 0, 0.5); // smooth white, earth splashed up its foot (GJB tour 1:22)
+    kit.segBox('paint', w.a, w.b, 0, w.height, 0.35, col('#ffffff'), 0, 0, 0.5); // smooth white, earth splashed up its foot (GJB tour 1:22)
     kit.segBox('paint', w.a, w.b, 0, 0.14, 0.36, col('#b8a98f'), 0, 0.005);
     kit.collision.addSegment(w.a, w.b, 0.4, w.height, 'concrete', 'wall');
   }
