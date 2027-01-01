@@ -1,4 +1,4 @@
-import type { Cyl, Prism, StaticCollision } from '../../sim/Collision';
+import { isStair, type Cyl, type Prism, type StaticCollision } from '../../sim/Collision';
 import { groundTop } from '../../world/groundTop';
 
 /**
@@ -19,8 +19,7 @@ export function drawnLift(x: number, z: number, y: number, tag: string): number 
   if (isStair(tag)) return 0.05;
   return 0.006;
 }
-/** Flights of steps collide as slopes. */
-export const isStair = (tag: string): boolean => tag.endsWith('stair') || tag.endsWith('steps');
+export { isStair };
 
 /** the contacts found by the last touch(): normal (3), depth */
 export const CN = new Float32Array(16);
@@ -83,12 +82,14 @@ export class SolidSet {
   constructor(private col: StaticCollision) {}
 
   /** Make sure everything solid within r of a point is at hand; cheap while the point stays about where it was. */
-  cover(x: number, y: number, z: number, r: number): void {
+  cover(x: number, y: number, z: number, r: number, spare = 0.6): void {
     if (x - r >= this.x0 && x + r <= this.x1 && z - r >= this.z0 && z + r <= this.z1 && y - r >= this.y0 && y + r <= this.y1) return;
-    const m = r + 0.6;
+    const m = r + spare;
     this.x0 = x - m; this.x1 = x + m; this.z0 = z - m; this.z1 = z + m; this.y0 = y - m; this.y1 = y + m;
     this.col.collect(this.x0, this.z0, this.x1, this.z1, this.y0, this.y1, this.P, this.C);
   }
+  /** is this place within what is at hand? */
+  holds(x: number, y: number, z: number, r: number): boolean { return x - r >= this.x0 && x + r <= this.x1 && z - r >= this.z0 && z + r <= this.z1 && y - r >= this.y0 && y + r <= this.y1; }
   /** look again (a door, a gate or a parked thing changed) */
   stale(): void { this.x1 = this.x0 - 1; }
 

@@ -59,6 +59,9 @@ export const CLIMB_MAX = 1.3;
  * hoardings and other 'wall' pieces) refuses, so a new tag never opens a perch the navigation can't follow.
  */
 const CLIMB_TAGS = new Set(['prop', 'planter', 'mrd:planter', 'oat:planter', 'stair', 'ramp', 'landing', 'be:steps', 'mrd:steps', 'mrd:forecourt', 'oat:tier', 'oat:stair', 'oat:aisle', 'boundary']);
+/** Flights of steps collide as slopes. */
+export const isStair = (tag: string): boolean => tag.endsWith('stair') || tag.endsWith('steps');
+
 export function climbableTag(tag: string): boolean {
   return CLIMB_TAGS.has(tag) || tag.startsWith('gate:');
 }

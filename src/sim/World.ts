@@ -7,7 +7,7 @@ import { distToSegment, rng } from '../world/geom';
 import { terrainY } from '../world/terrain';
 import { CAM, cameraPose, forwardFromYawPitch, rightFromYaw } from './aim';
 import { CORPSE_FADE_DUR, CORPSE_FADE_START, Survivor, Zombie, type Look, type ThrowKind, type ZombieType } from './actors';
-import { CLIMB_MAX, STEP_UP, type StaticCollision } from './Collision';
+import { CLIMB_MAX, isStair, STEP_UP, type StaticCollision } from './Collision';
 import { INF } from './flowfield';
 import { LayeredNav } from './LayeredNav';
 import { NavGrid, type Nav } from './NavGrid';
@@ -2088,6 +2088,17 @@ export class World {
     const vn = g.vx * h.nx + g.vy * h.ny + g.vz * h.nz;
     if (vn >= 0) return;
     const tx = g.vx - h.nx * vn, ty = g.vy - h.ny * vn, tz = g.vz - h.nz * vn;
+    const stair = h.ny > 0.6 && isStair(h.tag);
+    if (stair) { // flights collide as slopes: it lands on a tread, and hops down from one to the next while it is on its way down
+      const down = (g.vx * h.nx + g.vz * h.nz) / (Math.hypot(h.nx, h.nz) || 1);
+      if (-g.vy > 2.2) this.events.emit('grenadeBounce', { id: g.id, position: new THREE.Vector3(g.x, g.y, g.z), speed: -g.vy, surface: h.surface });
+      if (g.can) g.fuse = Math.min(g.fuse, 0.55);
+      const keep = down > 0.3 ? 0.84 : 0.55;
+      g.vx *= keep; g.vz *= keep;
+      if (down > 0.3) { g.vy = Math.max(-g.vy * G.restitution, 1.05); g.vx += h.nx * 0.45; g.vz += h.nz * 0.45; }
+      else { g.vy = -g.vy * G.restitution; if (g.vy < 0.7) { g.rolling = true; g.vy = 0; } }
+      return;
+    }
     const fr = h.ny > 0.6 ? G.floorFriction : G.wallFriction;
     g.vx = tx * fr - h.nx * vn * G.restitution;
     g.vy = ty * fr - h.ny * vn * G.restitution;
@@ -2104,9 +2115,13 @@ export class World {
   /** Roll along the surface underneath (slowing to rest), glance off walls, drop off edges back into flight. */
   private rollGrenade(g: Grenade, dt: number): void {
     const G = GRENADE, c = this.collision;
+    // what it lies on pulls it downhill; the steeper, the less its lumps hold it back (on the flat it stops as it always did)
+    const up = 0.25, s = c.raycast(g.x, g.y + up, g.z, 0, -1, 0, up + G.r + 0.3, _gHit, true);
+    const steep = s && s.ny > 0.6 && !isStair(s.tag) ? Math.hypot(s.nx, s.nz) / s.ny : 0, hold = G.rollDecel * Math.max(0.12, 1 - steep * 5);
+    if (s && steep > 0.02 && (Math.hypot(g.vx, g.vz) > 0.05 || G.gravity * steep > hold)) { g.vx += G.gravity * s.nx * s.ny * dt; g.vz += G.gravity * s.nz * s.ny * dt; }
     const sp = Math.hypot(g.vx, g.vz);
     if (sp > 1e-4) {
-      const ns = Math.max(0, sp - G.rollDecel * dt);
+      const ns = Math.max(0, sp - hold * dt);
       g.vx *= ns / sp; g.vz *= ns / sp;
       const len = ns * dt;
       if (len > 1e-6) {
@@ -2123,7 +2138,6 @@ export class World {
     }
     // stay on whatever is underneath: looked for from a little above, so it rolls up a ramp or stair flight (kerbs
     // and steps are faces the ray above stops at) and down small drops; nothing within reach: fall
-    const up = 0.25;
     const f = c.raycast(g.x, g.y + up, g.z, 0, -1, 0, up + G.r + 0.3, _gHit, true);
     if (f && f.dist - up - G.r < 0.14) g.y = f.y + G.r + 0.002;
     else { g.rolling = false; g.vy = 0; }

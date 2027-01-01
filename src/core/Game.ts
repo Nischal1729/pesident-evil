@@ -213,7 +213,8 @@ export class Game {
     this.rig = new CameraRig(this.engine.camera, this.campus.collision);
     this.rig.baseFov = this.settings.fov;
     this.chars = new CharacterManager(this.engine.scene, this.weapons, this.q, this.charLib);
-    this.physics = new Physics(this.campus.collision, this.q);
+    this.physics = new Physics(this.engine.scene, this.campus.collision, this.q);
+    this.physics.muzzleOf = (id) => this.chars.view(id)?.muzzle ?? null;
     this.chars.physics = this.physics;
     this.grenades = new GrenadeView(this.engine.scene);
     this.story = new StoryView(this.engine.scene);
@@ -296,6 +297,7 @@ export class Game {
     warm.traverse((o) => { o.castShadow = true; });
     scene.add(warm);
     this.grenades.prewarm(true);
+    this.physics.prewarm(true);
     this.tricks.prewarm(true);
     renderer.setRenderTarget(this.post.composer.inputBuffer);
     // hand every program to the driver at once, then wait without blocking the page (KHR_parallel_shader_compile)
@@ -311,6 +313,7 @@ export class Game {
     for (const o of culled) o.frustumCulled = true;
     warm.removeFromParent();
     this.grenades.prewarm(false);
+    this.physics.prewarm(false);
     this.tricks.prewarm(false);
   }
 
@@ -579,10 +582,6 @@ export class Game {
       dir.copy(e.end).sub(muzzleWorld).normalize();
       this.fx.muzzleFlash(muzzleWorld, dir, e.weapon);
       this.fx.tracer(muzzleWorld, e.end, e.weapon === 'shotgun' ? 0.6 : 1);
-      if (e.weapon !== 'shotgun') {
-        const right = new THREE.Vector3(dir.z, 0, -dir.x).normalize().negate();
-        this.fx.shellEject?.(muzzleWorld.clone().addScaledVector(dir, -0.35), right, e.weapon);
-      }
     }));
     off.push(ev.on('impact', (e) => this.fx?.impact(e.point, e.normal, e.surface)));
     off.push(ev.on('hit', (e) => {

@@ -269,7 +269,6 @@ export class Fx {
       p.r = 7; p.g = 4; p.b = 1.5; p.heat = 0.8; p.tile = PT.SOFT; p.fadeOut = 0.4;
       this.add.emit(p);
     }
-    if (weapon === 'shotgun' && near) this.eject(x - dx * 0.62, y - dy * 0.62, z - dz * 0.62, -dz, dx, true, 0.32);
     if (lod > 0.5) this.lights.pulse(x + dx * 0.4, y + dy * 0.4 + 0.05, z + dz * 0.4, 7 + f.light * 2.6, 15 * f.light, 1, 0.56, 0.25, 0.075);
   }
 
