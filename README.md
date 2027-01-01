@@ -71,16 +71,13 @@ The design is in [docs/DESIGN.md](docs/DESIGN.md).
 - There is no AI squad in co-op. A wave's total zombie health scales with players / 4 (more zombies and tougher
   ones). Downed players can be revived by teammates; a player who dies sits out (watching a teammate) and comes back
   when the wave is cleared. The game ends when everyone is dead.
-- **If friends can't join** ("No network path to the host" / timeouts; the host's console shows "ICE failed"): some
-  networks (mobile data, Jio / Airtel fibre, campus Wi-Fi) don't allow direct browser-to-browser links, and the free
-  relays PeerJS used to provide are gone. A relay (TURN) server fixes it. Free option: sign up at
-  [ExpressTURN](https://www.expressturn.com/) (free plan, 1000 GB/month; a relayed player uses ~95 MB/hour), then add
-  three repository secrets under Settings → Secrets and variables → Actions:
-  `TURN_URLS` = `turn:<server>:3478,turn:<server>:3478?transport=tcp`, `TURN_USERNAME`, `TURN_CREDENTIAL`. The next
-  deploy uses them (the lobby then tags each player "direct" or "via relay"). For local testing put the same values
-  in a `.env.local` as `VITE_TURN_URLS` / `VITE_TURN_USERNAME` / `VITE_TURN_CREDENTIAL`. Alternatively
-  `TURN_ENDPOINT` can point at a URL returning `{"iceServers": [...]}` with short-lived credentials (e.g. a Cloudflare
-  Worker in front of Cloudflare TURN, which also reaches port 443 through strict firewalls).
+- **If a friend can't get in**: mobile data, Jio / Airtel fibre, campus Wi-Fi, VPNs and company security programs often don't let two
+  browsers reach each other directly. The co-op screen says which kind of network you are on. Without any relay server the game
+  tries ten fresh connections side by side; gets through a strict router with many sockets and guessed ports (`src/net/punch.ts`);
+  and lets a player who is already in pass the data on for one who can't reach the host ("via a friend" in the lobby), so the
+  order matters: let those with open networks join first. Two strict networks on their own are the one case that stays hard.
+  An optional relay (TURN) covers that too: repository secrets `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL`, or `TURN_ENDPOINT`
+  (a URL returning `{"iceServers": [...]}`); for local testing the same values in `.env.local` with `VITE_` in front.
 - The bottom-left leaderboard ranks players by score, the points they earned (spending doesn't lower it), then kills.
   Names float over teammates' heads. Players can join a game in progress and leave at any time.
 
@@ -152,6 +149,8 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
   palm_tree_bark set.
 - The tree generator's branching model is inspired by EZ-Tree by Dan Greenheck (MIT, https://github.com/dgreenheck/ez-tree);
   no EZ-Tree code or textures are shipped.
+- The Thinker in the garden: our own sculpture after photographs of Rodin's (public domain), posed and carved from a Rocketbox body
+  (MIT, see below) by `tools/props/thinker`;
 - Characters: Microsoft Rocketbox avatars and motion capture (MIT, https://github.com/microsoft/Microsoft-Rocketbox), rebuilt by
   `tools/characters`; more motion from Quaternius, Universal Animation Library 1 & 2 (CC0). Licence text and the list of avatars:
   `public/models/characters/CREDITS.md`.

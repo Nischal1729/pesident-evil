@@ -333,7 +333,7 @@ void main() {
   ivec2 c = ivec2( gl_FragCoord.xy );
   // the grain of the stone changes per pixel: a mirror image follows the average polish of the slab
   float n1 = ign( gl_FragCoord.xy + uNoise * 5.588 ), n2 = ign( gl_FragCoord.yx + uNoise.yx * 3.7 + 11.0 );
-  if ( texelFetch( tScene, c * 2, 0 ).a < 0.49 ) return;
+  float own = texelFetch( tScene, c * 2, 0 ).a; if ( own < 0.49 || own > 0.997 ) return;
   // (over a wide flat ellipse that turns every frame: with a small fixed one, far floors glitter)
   float s = 0.0, sw = 0.0; ivec2 mx = ivec2( uRes.xy ) * 2 - 1;
   for ( int i = 0; i < 9; i++ ) {
