@@ -69,7 +69,7 @@ export function gjbQuad(s: Stage): void {
   stall(23.0, -86.0, H); stall(23.0, -76.6, H); s.put('stall_fallen', 24.2, -81.4, H + 0.2, { y: Q, solid: false });
   for (const z of [-90.5, -81.4, -72.0]) { s.put('bunting', 23.1, z + 2.2, 0.05, { y: 9.15 }); s.put('bunting', 28.05, z + 2.2, -0.04, { y: 9.05 }); s.put('bunting', 33.0, z + 2.2, 0.03, { y: 9.0 }); s.put('bunting', 37.9, z + 2.2, -0.03, { y: 9.05 }); s.pole(42.75, z + 2.3, 3.2, Q); s.pole(20.9, z + 2.1, 3.2, Q); s.put('bunting', 40.4, z + 2.2, 0, { y: 9.1 }); }
   s.put('standee', 25.9, -88.5, H + 0.3, { y: Q }); s.put('standee', 25.6, -73.8, H - 0.4, { y: Q, pitch: -H + 0.05 });
-  s.cans(26.5, -80.4, 4.2, 16, Q); s.cans(30, -86, 4.4, 9, Q); for (const [x, z, h] of [[21.7, -89.0, 0], [21.7, -88.6, 0], [21.7, -88.8, 0.26], [22.1, -78.9, 0]]) s.put('carton', x, z, H + s.span(-0.2, 0.2), { y: Q + h });
+  s.cans(26.5, -80.4, 4.2, 16, Q); s.cans(30, -86, 4.4, 9, Q); for (const [x, z, h] of [[21.7, -89.0, 0], [21.7, -88.6, 0], [21.7, -88.8, 0.325], [22.1, -78.9, 0]]) s.put('carton', x, z, H + s.span(-0.2, 0.2), { y: Q + h });
   s.put('speaker', 27.2, -91.2, 0.6, { y: Q }); s.put('speaker', 36.6, -91.4, -0.5, { y: Q }); s.put('banner', 32.0, -92.7, 0, { y: 8.9 }); s.pole(30.1, -92.7, 3.0, Q); s.pole(33.9, -92.7, 3.0, Q); s.put('fan', 38.2, -90.7, -0.5, { y: Q });
   for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) { const x = 28.4 + c * 1.25, z = -86.8 + r * 1.5; if (s.R() < 0.4) s.put('chair', x, z, PI + s.span(-0.3, 0.3), { y: Q }); else if (s.R() < 0.75) s.fallenChairs('chair', x, z, 0.7, 1, Q); }
   s.put('wheelchair', 38.6, -76, 1, { y: Q }); s.trail([[37.6, -84.8], [40.4, -79.6], [44.6, -76.8], [50.2, -77.6], [57.6, -79.6]], 0.75, Q);
@@ -89,7 +89,7 @@ export function safeRoom(s: Stage): void {
   put('bed_a', 61.9, -80.0, 0.04, { solid: false }); put('bed_b', 63.15, -80.05, -0.05, { solid: false }); put('bed_c', 64.4, -79.95, 0.03, { solid: false }); put('mat_roll', 65.4, -80.5, 1.5); put('blankets', 65.35, -79.4, 0.3);
   put('backpack', 61.15, -80.7, 0.5); put('backpack', 65.3, -81.0, 2.0); put('slippers', 62.4, -78.7, 0.2); put('slippers', 64.2, -78.75, 0.5); put('laptop', 63.7, -78.85, 0.3); put('books', 61.4, -78.75, 0.7); s.lantern(63.8, -81.2, y); s.candles(65.25, -78.65, y);
   // the table everybody eats at
-  s.lantern(67.35, -79.95, y + 0.76, y); put('plates', 67.1, -79.6, 0.2, { y: y + 0.76 }); put('gallon', 67.7, -80.25, 0.6, { y: y + 0.76 }); put('phones', 67.2, -80.3, 1.3, { y: y + 0.76 });
+  s.lantern(67.35, -79.95, y + 0.73, y); put('plates', 67.1, -79.6, 0.2, { y: y + 0.73 }); put('gallon', 67.7, -80.25, 0.6, { y: y + 0.73 }); put('phones', 67.2, -80.3, 1.3, { y: y + 0.73 });
   put('carrom', 60.6, -78.9, 0.2, {}); put('stool', 60.05, -78.6, 0.4);
   // stores along the stair railing
   for (const [x, z] of [[71.15, -79.0], [71.45, -78.85], [71.2, -78.72], [71.75, -79.02]]) put('watercan', x, z, s.turn(), { solid: 'round' });
@@ -109,7 +109,7 @@ export function safeRoom(s: Stage): void {
   // classroom A: a small ward on the dais; B: the studio they cannibalise for parts
   put('cot', 69.45, -91.4, 0.04, { y: y + 0.03 }); put('iv_stand', 68.75, -90.6, 0.4, { y: y + 0.03 }); put('cot', 69.45, -89.0, -0.05, { y: y + 0.03 }); s.d.poster('relief_cross', 69.93, y + 1.75, -90.2, -H, 0.55);
   put('bed_b', 60.4, -85.3, H + 0.05); put('bed_a', 62.6, -85.25, H - 0.04); put('clothes', 63.9, -84.7, 0.4); put('suitcase', 65.1, -84.5, 0.1);
-  put('pc_on', 74.8, -88.5, 0.3, { y: y + 0.78 }); put('cable', 75.9, -88.4, 0.7, { y: y + 0.78 }); put('microscope', 76.3, -88.6, 0.4, { y: y + 0.78 }); put('flightcase', 71.6, -90.9, 0.2, { solid: 'box' }); put('cable', 73.8, -86.4, 1); put('toolbox', 75.4, -88.2, 1.2, { y: y + 0.78 });
+  put('pc_on', 74.8, -88.5, 0.3, { y: y + 0.767 }); put('cable', 75.9, -88.4, 0.7, { y: y + 0.767 }); put('microscope', 76.3, -88.6, 0.4, { y: y + 0.767 }); put('flightcase', 71.6, -90.9, 0.2, { solid: 'box' }); put('cable', 73.8, -86.4, 1); put('toolbox', 75.4, -88.2, 1.2, { y: y + 0.767 });
 }
 
 /** The entrance hall behind the porch: the stair is blocked with desks, visitors' things lie where they were dropped. */
