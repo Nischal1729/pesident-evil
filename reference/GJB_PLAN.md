@@ -36,7 +36,7 @@ L: seen, place unsure. Sources: `tour` = tour.mp4 (2025, same film as uxqjCJBCP_
 | Food court lobby, industry labs | south of it | "FOOD COURT", corridor to F-Block's side | ZyeL 18:36, SmHn 12:22 | L |
 
 ### Assessment Centre
-Foyer at the NE lifts and stair (x −4…11, z −90…−82.6); its east end is open to a cross corridor with a long dark window (gjb_tour 9:10–9:12). Ring corridor: north z −85.5…−82.6, south −55.7…−53, west x −43…−40. Middle block of
+Foyer at the NE lifts and stair (x −4…11, z −90…−82.6); its east end is open to a cross corridor with a long dark window (gjb_tour 9:10–9:12), and that is the **exam foyer** in front of PESU 52's west door (next section). Ring corridor: north z −85.5…−82.6, south −55.7…−53, west x −43…−40. Middle block of
 eight rooms, each about 10 × 13.5 m: N01 (x −4…11), N03, N05, N07 (to x −35) on the north, N19, N17, N15, N13 behind them. North row N02 (orange
 room, x −15…−4), N04, N06, WC. South row N18, N16, N14, WC. West N08, N09, N10, leg N11, N12. SE lifts and stair x 2…11, z −51…−41.
 Look: N01 shows its cubicles through a big window; glazed oak double door across the north corridor; white walls, grey dado with a granite
@@ -116,7 +116,12 @@ landing (tour 6:36–6:44), their number and height are ours.
 out through glass over a low granite edge at people on the stair beside it, daylight windows beyond: so the room with drum lamps behind the glass over the
 stairs' parapets (tour 6:20–6:33) is PESU 52, and it reaches from there to the aisle (same film 5:49–5:58: white aisle, then the cafeteria).
 Built over the admission hall, level with the lobby: the long room x 22.9…54, z −103.2…−93.6 with parts to the glass of both stairs (x 25.4…33.9 and 47.1…53.9), a row of small rooms
-on its south side (z −93.6…−89.35) and an east part beside the courts' clerestory (x 51.9…63.1, z −93.6…−76.25). Ways in: the door in the aisle, the way from the head of the exam centre's stair, stair S1.
+on its south side (z −93.6…−89.35) and an east part beside the courts' clerestory (x 51.9…63.1, z −93.6…−76.25). Ways in: the door in the aisle and, opposite, the door to the exam foyer (owner: "one entrance to pesu 52 is those meeting rooms, the opposite one goes right to the exam halls, with the exam hall map and all"); stair S1 beside the first.
+
+**Exam foyer.** Owner (December 2026): the stairs from the side entrance's right end come up near PESU 52's west door and the exam halls, "without many weird turns/corridors in betweens". So
+there is one open room, x 15.9…22.7, z −103…−89.6, and nothing between: north of it the head of the stair, on its east side PESU 52's door (z −96.1…−93.9) with a wide band of glass beside it, its
+west and south-west side open to the exam centre's corridor and to the foyer with the plan board, the lifts and N01. The band of dark glass is filmed from both sides: across the way from the
+exam foyer's open end (gjb_tour 9:10–9:12) and as the far window of PESU 52 (ANMYt700YF0 5:44). Ours: its depth, the two piers, the board with the arrow, the benches.
 Not known: its exact outline and size; whether its south side looks into the courts.
 
 ## Room by room: the game against the footage
@@ -195,7 +200,7 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 * Left: fewer tables than real (walkers need lanes); the flight to the 2nd floor on its south wall is ours.
 
 **Assessment Centre, ground floor of the library block** (`exam_board`, `exam_door`, `exam_corridor`, `exam_foyer_east`, `exam_cubicles`; examhalls.ts)
-* Done: north, middle to west (owner), on the plan board's outline (gjb_tour 8:33, TbxC 0:12–0:20). Foyer: dark indigo board with the true plan N01–N19 and "you are here" on a pale dado, timber slats with three LED lines (8:33–8:35), N01's window with rows of pale oak cubicles and black cantilever chairs right beside the door (9:12–9:14), open east end with a long dark window (9:12), lifts in a niche. Glazed oak double door, mat, beige wall with a white pier and a small board (8:37). Corridor: speckled polished floor, granite skirting, pale dado with a grey joint, white panels between dark blue gaps, LED panels, N02 orange-red on the right, N03 yellow on the left, round number signs at the doors, shoes along the walls, water (8:44–8:58).
+* Done: north, middle to west (owner), on the plan board's outline (gjb_tour 8:33, TbxC 0:12–0:20). Foyer: dark indigo board with the true plan N01–N19 and "you are here" on a pale dado, timber slats with three LED lines (8:33–8:35), N01's window with rows of pale oak cubicles and black cantilever chairs right beside the door (9:12–9:14), open east end to the exam foyer with PESU 52's band of glass across it (9:12), lifts in a niche. Glazed oak double door, mat, beige wall with a white pier and a small board (8:37). Corridor: speckled polished floor, granite skirting, pale dado with a grey joint, white panels between dark blue gaps, LED panels, N02 orange-red on the right, N03 yellow on the left, round number signs at the doors, shoes along the walls, water (8:44–8:58).
 * Left: room signs are plain discs (the real ones are the exam centre's elephant mark); the real light is brighter and greener; the floor's speckle is coarser.
 * Ours, no source: the inside of N05 + N07 + N13 + N15 as one hall with 48 desks (folding walls drawn back; the board draws four rooms), N04 cleared for the bags, the west, south and east corridors (the board gives their places, nobody films them), where the stairs turn, and the door from the stair to the north end of the Quad's west colonnade.
 

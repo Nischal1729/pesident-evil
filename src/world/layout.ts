@@ -267,9 +267,9 @@ export const GJB_G = {
   side: { west: 33.6, glass: [34.4, 46.4] as V2, doors: [38, 40, 42, 44] as number[], east: 47.2, oW: 1.5, oG: 3.0, oE: 2.5, edge: 1.3, bed: 0.15, steps: [43.4, 48.0] as V2, flush: 51 },
   /** x0, x1, south wall; the ways to the admission hall in its west and east wall (z) */
   vestibule: [34, 47, -103.6] as [number, number, number], west: [-105.7, -103.8] as V2, east: [-107, -104] as V2,
-  /** the stair to the exam centre: x of its head and foot, south side, north parapet, south side of the leg behind its head, steps; behind its head the leg runs on west to `link`: the white corridor [x0, x1] on G+1 south to its end wall `zs`, the exam centre's east corridor opens from it through `toExam` (z). On G the shut grey door of the admission hall (z) and the north end of the galleries' west arm, `z1` */
+  /** the stair to the exam centre: x of its head and foot, south side, north parapet, south side of the leg behind its head, steps; behind its head the leg runs on west, `link.x` [its end, end of its open south side]: there it opens into the exam foyer (GJB_AC.cross). On G the shut grey door of the admission hall (z) and the north end of the galleries' west arm, `z1` */
   up: { x: [26.4, 33.8] as V2, zs: -106.8, zn: -109.15, leg: -106.2, n: 24 },
-  link: { x: [20.25, 22.6] as V2, zs: -95.75, door: [-94, -92] as V2, z1: -91.6 }, toExam: [-98.4, -96] as V2,
+  link: { x: [20.6, 25.14] as V2, door: [-94, -92] as V2, z1: -91.6 },
   /** the stair to the lobby: x of its foot and head, z of its north and south edge, steps (both stairs: two flights of 12 with a landing, counted in the 2025 tour at 6:35); windows to the road beside it [x0, x1, sill, top], the sills step up with it */
   toLobby: { x: [47.6, 55] as V2, z: [-110.9, -108.5] as V2, n: 24 },
   panesW: [[21.0, 23.4, 1.85, 3.8], [24.3, 26.9, 1.85, 3.8], [28.0, 29.7, 0.65, 3.8], [30.1, 31.7, -0.5, 3.8], [32.1, 33.35, -1.6, 3.8]] as [number, number, number, number][],
@@ -304,7 +304,7 @@ export const GJB_G = {
  * `top`: its ceiling, `beam`: underside of the beams (over `y`). Rects are x0, z0, x1, z1: `room`; `booths`: the row of small meeting rooms on its
  * south side over the edge of the courts, `cuts` the partitions between them (x), `open` the one that stands open; `nook`, `bay`: the parts with
  * glass to the exam centre's and to the lobby's stair; `link`: past stair S1 to `hall`, the part beside the courts' clerestory. `door`: way in from
- * the aisle's west front (z, at x `front`); `west`: the way from the head of the exam centre's stair [x0, x1], [north, south] (z). `niche`: the long
+ * the aisle's west front (z, at x `front`); `west`: in the opposite wall, its way straight out to the exam foyer (`door`, z; owner) and a band of glass beside it (z, `sill`, `head`). `niche`: the long
  * window in the north wall (x). `tables`: middles of the numbered tables, 2.2 × 1.15 m; 1 = their long side along x, else along z
  */
 export const GJB_P52 = {
@@ -312,7 +312,7 @@ export const GJB_P52 = {
   cuts: [25.4, 29.53, 33.67, 38, 42.33, 46.47, 50.6], open: 1,
   nook: [25.4, -106.5, 33.88, -103.2] as [number, number, number, number], bay: [47.12, -108.25, 53.85, -103.2] as [number, number, number, number],
   link: [54, -97.35, 59, -93.6] as [number, number, number, number], hall: [51.9, -93.6, 63.1, -76.25] as [number, number, number, number], door: [-94.3, -91.5] as V2, front: 63.2,
-  west: { x: [22.9, 25.2] as V2, z: [-106.2, -103.2] as V2 }, niche: [34.5, 46.7] as V2,
+  west: { door: [-96.1, -93.9] as V2, band: [-102.5, -96.9] as V2, sill: 1.02, head: 2.53 }, niche: [34.5, 46.7] as V2,
   tables: [
     ...[27.0, 30.2, 33.4, 36.6, 39.8, 43.0, 46.2, 51.4].map((x) => [x, -101.7, 0]), ...[26.2, 30.4, 33.6, 36.8, 40.0, 43.2, 46.4, 51.0].map((x) => [x, -97.1, 0]),
     [29.2, -105.45, 1], [32.2, -105.45, 1], [49.2, -105.9, 0], [52.1, -105.9, 0], [53.9, -87.7, 0], [57.1, -87.7, 0], [60.3, -87.7, 0], [53.9, -83.7, 0], [60.3, -83.7, 0], [53.9, -79.7, 0], [57.1, -79.7, 0], [60.3, -79.7, 0],
@@ -359,7 +359,7 @@ export const GJB_PIT = ((): { poly: V2[]; parts: { poly: V2[]; y: number }[] } =
 })();
 /** The closed parts of the podium (solid 0 → L1): everything but that storey. */
 export const GJB_PODIUM_PARTS: V2[][] = [
-  [[16, -95], [20, -95], [20, -25.6], [16, -25.6]],
+  [[16, -89.6], [20, -89.6], [20, -25.6], [16, -25.6]], // (north of it, under the same floor: the exam foyer, gjb/examhalls.ts solids)
   // around the small halls' lobby and the way to it from the sports hall (gjb/audi.ts; GJB_AUDI.lobby, .link)
   [[21.8, -25.6], [21.8, -17], [19.7, -17], [19.7, -10], [19, -10], [18.5, 16], [18.6, 17.25], [-8, 17.6], [-8, -24], [16, -24], [16, -25.6]],
   [[24.2, -25.6], [59, -25.6], [59, -10], [58.3, -10], [58.3, -17], [24.2, -17]],
@@ -398,6 +398,8 @@ export const GJB_AC = {
   foyer: [-4, -90, 11, -82.6] as [number, number, number, number],
   /** the lifts' niche, and the way that runs past the foyer's open east end from the north stair to the south one */
   bay: [2.6, -95, 8.4, -90] as [number, number, number, number], corrE: [11, -98.6, 15.9, -51.2] as [number, number, number, number],
+  /** east of that way the open foyer towards PESU 52 and the side entrance's stair (gjb/examway.ts) */
+  cross: [15.9, -103, 22.7, -89.6] as [number, number, number, number],
   corrN: [-43.2, -85.5, -4, -82.6] as [number, number, number, number],
   corrW: [-43.2, -82.6, -40.2, -55.7] as [number, number, number, number],
   corrS: [-43.2, -55.7, 11, -52.8] as [number, number, number, number],
