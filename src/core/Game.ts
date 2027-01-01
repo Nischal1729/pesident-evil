@@ -356,7 +356,7 @@ export class Game {
     const gp = new Map<string, number[]>();
     for (const [id, g] of this.campus.gates) gp.set(id, g.prismIds);
     world.init(gp, this.doorPrisms);
-    if (!drawnFloor.ready && world.nav instanceof LayeredNav) { const r = drawnFloor.build(this.engine.scene, world.nav.g, (x, z, y) => this.campus.collision.groundAt(x, z, y)); console.info(`[floor] ${r.raised} of ${r.nodes} cells drawn higher than walked on, ${r.ms} ms`); }
+    if (!drawnFloor.ready && world.nav instanceof LayeredNav && world.nav.g) { const r = drawnFloor.build(this.engine.scene, world.nav.g, (x, z, y) => this.campus.collision.groundAt(x, z, y)); console.info(`[floor] ${r.raised} of ${r.nodes} cells drawn higher than walked on, ${r.ms} ms`); }
     return world;
   }
 
