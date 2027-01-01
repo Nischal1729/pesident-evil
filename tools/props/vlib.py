@@ -376,6 +376,15 @@ def steel_wheel(name, uc, s, r, width, rim_r, tyre_m, rim_m, *, hole_m=None, seg
     return parts
 
 
+def moves(obs, v=1.0):
+    """Mark parts for the vertex shader: 1 turns with the handlebar, 0.5 opens with the lid."""
+    for o in obs:
+        a = o.data.attributes.get('_st') or o.data.attributes.new('_st', 'FLOAT', 'POINT')
+        for d in a.data:
+            d.value = v
+    return obs
+
+
 def mirror_s(obs):
     """Copies of the parts on the other side of the vehicle."""
     out = []

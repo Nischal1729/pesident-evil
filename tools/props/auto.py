@@ -32,15 +32,6 @@ def M(c, rough=0.4, metal=0.0, tint=0.0):
     return Mat(c, rough, metal, tint)
 
 
-def moves(obs, v=1.0):
-    """Mark parts for the vertex shader: 1 turns with the handlebar, 0.5 opens with the lid."""
-    for o in obs:
-        a = o.data.attributes.get('_st') or o.data.attributes.new('_st', 'FLOAT', 'POINT')
-        for d in a.data:
-            d.value = v
-    return obs
-
-
 # ------------------------------------------------------------------------------------------------ the sheet metal
 # centre line of the cowl from the edge of the floor round the chin and up the screen to the roof
 NOSE = [(0.53, 0.235), (0.665, 0.256), (0.765, 0.300), (0.845, 0.370), (0.915, 0.470), (0.975, 0.580), (1.018, 0.700), (1.036, 0.830), (1.030, 0.945), (0.998, 1.060), (0.985, 1.095), (0.925, 1.300), (0.845, 1.565), (0.815, 1.640)]
@@ -648,8 +639,8 @@ def build_auto(lod=False):
         vlib.orient(S[-1], ('dir', V(0, -1, 0)))
     if lod:
         return P + S
-    moves(S, 1.0)
-    moves(L, 0.5)
+    vlib.moves(S, 1.0)
+    vlib.moves(L, 0.5)
     return P + S + L, G
 
 
