@@ -48,19 +48,19 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
   const wallTop = B.top;
 
   // ---------------------------------------------------------------- east face, both sides of the entrance tower
-  // offsets measured from the south corner; the north half is the same pattern squeezed into its shorter length
+  // one pattern for both halves, mirrored about the entrance axis (the owner: "symmetric about the middle"): metres from
+  // the corner, a camera fit of the south half (2025 walk 13:37) scaled to the satellite's 80 m width
+  const STRIPS = [2.7, 6.85, 15.2, 19.3, 23.4], VENTS: [number, number][] = [[8.75, 13.3], [25.3, Infinity]];
   const eastHalf = (corner: number, tower: number) => {
-    const south = corner > 0, len = Math.abs(corner - tower), k = len / 34.15;
+    const south = corner > 0, len = Math.abs(corner - tower);
     const w = south ? wall(P(corner, 0), P(tower, 0)) : wall(P(tower, 0), P(corner, 0));
-    const U = (t: number): number => (south ? t * k : len - t * k); // t = metres from the corner in the southern pattern
-    const st = (t: number): [number, number] => { const c = U(t), h = 1.22 * (k > 0.95 ? 1 : 0.95); return [c - h, c + h]; };
-    // the north half has its own spacing: four strips between the vent bay and the deck (2026 walk 5:43)
-    const win = south ? [2.95, 7.45, 16.75, 21.55, 26.35].map(st).sort((p, q) => p[0] - q[0]) : [2.87, 7.4, 16.5, 20.2, 24.0, 27.7].map((t): [number, number] => [len - t - 1.22, len - t + 1.22]).sort((p, q) => p[0] - q[0]);
-    const vents = !south ? [[len - 14.6, len - 9.4] as [number, number]] : [[10.0, 15.0], [28.6, 34.15]].map(([a, b]) => [Math.min(U(a), U(b)), Math.max(U(a), U(b))] as [number, number]);
+    const span = (t0: number, t1: number): [number, number] => (south ? [t0, t1] : [len - t1, len - t0]);
+    const asc = (p: [number, number], q: [number, number]) => p[0] - q[0];
+    const win = STRIPS.map((t) => span(t - 1.22, t + 1.22)).sort(asc);
+    const vents = VENTS.map(([a, b]) => span(a, Math.min(b, len)));
     // field between the vent bays (they stand 0.25 m proud of it)
-    const solid = vents.slice().sort((p, q) => p[0] - q[0]);
     let u = 0;
-    for (const [a, b] of [...solid, [len, len] as [number, number]]) { if (a - u > 0.05) w.field(u, a, 0, wallTop, win.filter(([p, q]) => p > u && q < a), ZONES); u = b; }
+    for (const [a, b] of [...vents.slice().sort(asc), [len, len] as [number, number]]) { if (a - u > 0.05) w.field(u, a, 0, wallTop, win.filter(([p, q]) => p > u && q < a), ZONES); u = b; }
     strips(w, win, 0.46);
     vents.forEach(([a, b], i) => {
       const o = 0.25, tower_ = i === 1; // the bay beside the tower is faced with the tower's buff stone up to the balcony
@@ -68,7 +68,7 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
       w.plain(a, b, 3 * FH, B.band0, o, tower_ ? 'bblockTower' : 'bblock');
       w.plain(a, b, B.band0, wallTop, o);
       for (const [q, dir] of [[a, -1], [b, 1]] as [number, 1 | -1][]) w.side(q, o, tower_ && q === (south ? b : a) ? -0.4 : 0, 0, wallTop, dir);
-      const c = (a + b) / 2 + (tower_ ? 0 : 0), hw = 1.25;
+      const c = (a + b) / 2, hw = tower_ ? 0.95 : 1.25; // (the slits by the tower are the shorter ones: 2021 walk 3:08)
       for (let f = 0; f < 12; f++) { if (f === 0) w.vent(c - 0.8, c + 0.8, 1.0, 0.42, o, 5); else w.vent(c - hw, c + hw, f * FH + 1.3, 0.42, o); }
     });
     bands(w, 0, len, south, !south, south ? 'end' : 'start');
@@ -116,7 +116,7 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
     w.field(0, w.len, 0, wallTop, list, ZONES); strips(w, list, 0.8);
   }
   { // middle: toilet wall with staggered vents, corridor bays with railings, two window columns; cream to the ground
-    const w = wall(P(B.sm0, B.dM), P(B.sm1, B.dM), cream), U = (s: number) => s - B.sm0, y1 = 12 * FH - 0.35;
+    const w = wall(P(B.sm0, B.dM), P(B.sm1, B.dM), cream), U = (s: number) => (s + 10.1) * (w.len / 41.9), y1 = 12 * FH - 0.35; // (s as measured on the 2024 frames, before the plan board gave the length)
     const loggias: [number, number][] = [[U(13.5), U(16.4)], [U(23.9), U(28.1)], [U(28.9), U(31.6)]];
     const wins: [number, number][] = [[U(17.6), U(19.5)], [U(21.0), U(22.9)]];
     const lz: Zone = { y0: FH, y1 };
@@ -156,7 +156,7 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
   { // south-west wing: steps 2.8 m out, two window columns over the bank
     const step = wall(P(B.sm1, B.dM), P(B.sm1, B.dS));
     step.plain(0, step.len, 0, wallTop + 0.9);
-    const w = wall(P(B.sm1, B.dS), P(B.s1, B.dS)), list: [number, number][] = [[1.9, 4.5], [7.6, 10.4]];
+    const w = wall(P(B.sm1, B.dS), P(B.s1, B.dS)), list: [number, number][] = [[1.6, 4.1], [6.9, 9.4]];
     const zg: Zone = { y0: FH + 1.26, y1: 2 * FH + 2.72 }, zm: Zone = { y0: 3 * FH + 1.26, y1: 11 * FH + 2.72 };
     w.field(0, w.len, 0, wallTop + 0.9, list, [zg, zm]);
     for (const [a, b] of list) { w.strip(a, b, zg, 0.4, C.base); w.strip(a, b, zm, 0.4, C.lintel); const y0 = FH + 2.81, p = w.at(a, -0.38), q = w.at(b, -0.38); kit.buf('plaster', p[0], p[1]).wallQuad(p, q, y0, 2 * FH + 1.26, C.spandrel, 0.5); }
@@ -169,10 +169,10 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
     w.box('dark', E - 1.95, 0.06, 0.05, 3.4, 2.0, 0.14, C.dark); w.box('dark', E - 2.1, 0.32, 2.75, 3.4, 2.4, 0.6, C.dark);
     w.box('glass', E - 1.85, 0.15, 0.1, 2.5, 1.35, 0.03, col('#4a5a62'));
     w.box('metal', E - 1.85, 0.17, 0.9, 1.5, 0.05, 0.05, col('#b9bcc0'));
-    for (const u of [E - 8.3, E - 12.2]) if (u > 0.4) w.box('paint', u, 0.05, 0.05, 3.4, 0.75, 0.1, col('#e9e4c8'));
-    w.box('paint', E - 10.2, 0.05, 2.75, 3.4, 3.1, 0.1, col('#eee6b8'));
-    w.box('metal', E - 10.2, 0.03, 0.05, 2.75, 2.7, 0.06, col('#6f6a66'));
-    for (let k = 0; k < 14; k++) w.box('metal', E - 10.2, 0.07, 0.12 + k * 0.19, 0.14 + k * 0.19, 2.66, 0.03, col('#55504d'));
+    for (const u of [E - 7.9]) w.box('paint', u, 0.05, 0.05, 3.4, 0.75, 0.1, col('#e9e4c8'));
+    w.box('paint', E - 9.75, 0.05, 2.75, 3.4, 3.1, 0.1, col('#eee6b8'));
+    w.box('metal', E - 9.75, 0.03, 0.05, 2.75, 2.7, 0.06, col('#6f6a66'));
+    for (let k = 0; k < 14; k++) w.box('metal', E - 9.75, 0.07, 0.12 + k * 0.19, 0.14 + k * 0.19, 2.66, 0.03, col('#55504d'));
     for (const u of [E - 5.6, E - 3.6]) w.box('paint', u, 0.03, 1.7, 2.0, 0.24, 0.03, col('#f0efe9'));
     // hose cabinets and hydrants on the pavement: at the bank, on the south side, by the south-east corner
     hydrant(kit, w.at(E - 4.4, 1.5), w.rot); hydrant(kit, P(B.s1 + 1.3, 4.5), south.rot); hydrant(kit, P(B.s1 - 9, -1.7), ROT);

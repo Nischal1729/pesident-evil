@@ -9,6 +9,8 @@ const _spot = { x: 0, y: 0, z: 0 };
 
 /** Hand in an ID card and he moves on. */
 const CARD_RANGE = 3, CHECK_TIME = 2.6;
+/** Held out (E), he sees it from further away and looks half as long. */
+export const SHOW = { range: 5.5, time: CHECK_TIME / 2 };
 /** The rules he calls out in the fight. */
 export const RULES = {
   silence: { line: 'pr_talk', text: 'NO TALKING: whoever fires is charged', broke: (p: Survivor, since: number) => p.anim.fireT < since || p.sinceShout < since },
@@ -52,6 +54,8 @@ export class Boss {
   private checkT = -1;
   /** somebody cheated during a check: no more asking nicely until this runs out */
   private anger = 0;
+  /** who is holding out a card: player id → until when */
+  private shown = new Map<number, number>();
   private ruleT = 9;
   private ruleOk = true;
   private lastRule: RuleId = 'still';
@@ -236,6 +240,17 @@ export class Boss {
     for (const p of w.players) if (p.active) w.addPoints(p, 150, 'Rule kept');
   }
 
+  /** Somebody holds out their ID card (E). */
+  show(p: Survivor): void { this.shown.set(p.id, this.w.time + 0.2); }
+  private showing(p: Survivor): boolean { return (this.shown.get(p.id) ?? -1) > this.w.time && p.anim.fireT > 0.6 && !p.downed; }
+  /** Is he close enough to this player to be shown a card (host and clients)? */
+  asks(p: Survivor): boolean {
+    const w = this.w;
+    if (w.shared.boss || this.leaving || this.anger > 0) return false;
+    for (const z of w.zombies) if (z.type === 'proctor' && z.alive) return Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) < SHOW.range && Math.abs(z.pos.y - p.pos.y) < 1.6;
+    return false;
+  }
+
   /** Who holds still and doesn't shoot is a good candidate: he only wants to see a card. */
   private behaving(p: Survivor): boolean { return p.kind === 'player' && !p.downed && Math.hypot(p.vel.x, p.vel.z) < 4.6 && p.anim.fireT > 3 && p.meleeT < 0; }
 
@@ -244,13 +259,15 @@ export class Boss {
     const w = this.w;
     this.anger -= dt;
     if (this.anger > 0) return false;
-    if (!this.behaving(target)) {
+    const held = w.players.find((p) => this.showing(p) && Math.hypot(p.pos.x - z.pos.x, p.pos.z - z.pos.z) < SHOW.range && Math.abs(p.pos.y - z.pos.y) < 1.6);
+    if (held) { target = held; d = Math.hypot(held.pos.x - z.pos.x, held.pos.z - z.pos.z); level = true; }
+    if (!held && !this.behaving(target)) {
       if (this.checkT >= 0) { this.checkT = -1; this.slamCd = 0; this.anger = 16; this.say?.('pr_mal'); }
       return false;
     }
-    if (d > CARD_RANGE || !level) { this.slamCd = Math.max(this.slamCd, 0.4); this.chargeCd = Math.max(this.chargeCd, 1); if (this.checkT >= 0 && d > CARD_RANGE + 1.5) this.checkT = -1; return false; }
+    if ((!held && d > CARD_RANGE) || !level) { this.slamCd = Math.max(this.slamCd, 0.4); this.chargeCd = Math.max(this.chargeCd, 1); if (this.checkT >= 0 && d > CARD_RANGE + 1.5) this.checkT = -1; return false; }
     if (this.checkT < 0) { this.checkT = 0; this.say?.('pr_card'); w.events.emit('special', { id: z.id, type: 'proctor', act: 'check', position: z.pos.clone() }); }
-    if (Math.hypot(target.vel.x, target.vel.z) < 0.6) this.checkT += dt;
+    if (held || Math.hypot(target.vel.x, target.vel.z) < 0.6) this.checkT += held ? dt * 2 : dt;
     z.vel.multiplyScalar(Math.max(0, 1 - dt * 8));
     z.yaw = Math.atan2(-(target.pos.x - z.pos.x), -(target.pos.z - z.pos.z));
     z.anim.speed = 0;
@@ -267,7 +284,7 @@ export class Boss {
       w.events.emit('special', { id: z.id, type: 'proctor', act: 'retreat', position: z.pos.clone() });
     } else {
       this.say?.('pr_nocard');
-      w.events.emit('message', { text: 'No ID card on you. Run!', kind: 'warn', to: target.id });
+      w.events.emit('message', { text: 'No ID card on you. Run! Some of the infected still wear one', kind: 'warn', to: target.id });
       this.act(z, 'slam', 1.55);
       this.slamCd = 6;
       this.anger = 25;
@@ -292,6 +309,7 @@ export class Boss {
       this.slamCd = 5;
       this.chargeCd = 8;
       w.events.emit('special', { id: b.id, type: 'proctor', act: 'appear', position: b.pos.clone() });
+      for (const q of ps) w.events.emit('message', w.shared.cards[q.id] ? { text: 'The Proctor is here. Let him come, then hold E to show your ID card', kind: 'info', to: q.id } : { text: 'The Proctor is here, and you have no ID card. Walk, do not run or shoot near him', kind: 'warn', to: q.id });
       return;
     }
     this.nextT = 4;

@@ -32,6 +32,8 @@ import type { FxLike } from '../render/fxTypes';
 import { StoryView } from '../render/StoryView';
 import { TrickView } from '../render/TrickView';
 import { addDoorPrisms } from '../sim/doors';
+import { addLiftPrisms } from '../sim/lift';
+import { LiftView } from '../world/lift';
 import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
 import { BUS_HALF } from '../sim/bus';
 import { NightShift } from '../sim/campaign/night';
@@ -85,6 +87,7 @@ export class Game {
   grenades!: GrenadeView;
   story!: StoryView;
   tricks!: TrickView;
+  private lift!: LiftView;
   private doorPrisms = new Map<string, number[]>();
   private campaign: Campaign | null = null;
   /** what the running (or last) game was started with, for "try again" */
@@ -196,6 +199,7 @@ export class Game {
     if (ts.ms) console.info(`[terrain] lifted ${ts.meshes} meshes (${ts.verts} verts, +${ts.added} from subdivision) in ${ts.ms} ms`);
     for (const [, g] of this.campus.gates) g.panels.forEach((p, i) => g.closedPos[i].copy(p.position)); // gates slide from where they now stand
     this.doorPrisms = addDoorPrisms(this.campus.collision);
+    addLiftPrisms(this.campus.collision);
     this.menu.setProgress(0.85, 'Lighting…');
     this.sky = new Sky(this.engine.renderer, this.engine.scene, this.q.shadowMapSize, this.q.shadowDistance, { low: 4, medium: 6, high: 8, ultra: 10 }[this.settings.quality], { low: 0.35, medium: 0.42, high: 0.5, ultra: 0.6 }[this.settings.quality]);
     this.sky.setTime(0.02);
@@ -210,6 +214,7 @@ export class Game {
     this.grenades = new GrenadeView(this.engine.scene);
     this.story = new StoryView(this.engine.scene);
     this.tricks = new TrickView(this.engine.scene);
+    this.lift = new LiftView(this.engine.scene);
     this.tricks.build();
     await this.story.load(this.assets);
     this.story.bus = propsGroup?.userData.heroBus ?? null; // the finale drives the bus that stands in the bay
@@ -771,6 +776,8 @@ export class Game {
       this.grenades.update(w, alpha, dt);
       this.story.update(dt, w, e.camera, this.fx);
       this.tricks.update(dt, alpha, w, e.camera, this.fx);
+      const jolt = this.lift.update(w, dt, e.camera, p.pos, w.env.power);
+      if (jolt) this.rig.addShake(jolt);
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
       this.rig.blocks.length = 0;

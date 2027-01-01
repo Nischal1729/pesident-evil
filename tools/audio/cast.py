@@ -6,7 +6,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 CAST = {
     'meera': dict(v='Kayal'), 'ananya': dict(v='Tanushree'), 'rahul': dict(v='Shaunak'), 'manjunath': dict(v='Sreekar', tape=.95),
     'basavaraj': dict(v='Anirban', tape=.95), 'kamath': dict(v='Siddhant', tape=.97), 'divya': dict(v='Ahana'), 'arjun': dict(v='Satvik'),
-    'leela': dict(v='Jahnavi', tape=.97), 'shanthamma': dict(v='Malini', tape=.94), 'zoya': dict(v='Nivedita'), 'kiran': dict(v='Nakul'),
+    'leela': dict(v='Jahnavi', tape=.97), 'shanthamma': dict(v='Malini', tape=.94), 'zoya': dict(v='Nivedita'), 'kiran': dict(v='Nakul'), 'irfan': dict(v='Ritvik'),
     'student': dict(v='Akshat'), 'news': dict(v='Vaidehi'), 'pa': dict(v='Charvi'), 'invigilator': dict(v='Vasant', tape=.95),
     'proctor': dict(v='Vasant', tape=.8), 'infected': dict(v='Abhay', tape=.94), 'player_m': dict(v='Akshat'), 'player_f': dict(v='Vaidehi'),
 }

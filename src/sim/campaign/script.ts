@@ -2,7 +2,7 @@
  * Every spoken line of the campaign: id → speaker and text. The audio build renders each to public/audio/vo/<id>.mp3 and
  * fills in `dur` (vo.json); without audio the subtitle shows for a time that fits its length.
  */
-export type Speaker = 'meera' | 'kamath' | 'basavaraj' | 'rahul' | 'ananya' | 'manjunath' | 'leela' | 'shanthamma' | 'zoya' | 'kiran' | 'divya' | 'arjun' | 'proctor' | 'invigilator' | 'student' | 'infected' | 'news' | 'pa';
+export type Speaker = 'meera' | 'kamath' | 'basavaraj' | 'rahul' | 'ananya' | 'manjunath' | 'leela' | 'shanthamma' | 'zoya' | 'kiran' | 'irfan' | 'divya' | 'arjun' | 'proctor' | 'invigilator' | 'student' | 'infected' | 'news' | 'pa';
 export const SPEAKERS: Record<Speaker, { name: string; color: string; radio: boolean }> = {
   meera: { name: 'Meera (campus radio)', color: '#f2b233', radio: true },
   kamath: { name: 'Dr. Kamath', color: '#8fd0c4', radio: true },
@@ -14,6 +14,7 @@ export const SPEAKERS: Record<Speaker, { name: string; color: string; radio: boo
   shanthamma: { name: 'Shanthamma', color: '#e8a0c0', radio: false },
   zoya: { name: 'Zoya', color: '#a5c48a', radio: false },
   kiran: { name: 'Kiran', color: '#c0a5ff', radio: false },
+  irfan: { name: 'Irfan', color: '#ffb37a', radio: false },
   divya: { name: 'Divya', color: '#f0a6d8', radio: false },
   arjun: { name: 'Arjun', color: '#b9b3a4', radio: false },
   proctor: { name: 'The Proctor', color: '#e5484d', radio: false },
@@ -203,6 +204,7 @@ export const SCRIPT: Record<string, Line> = {
   roll_shanthamma: { who: 'manjunath', text: 'Shanthamma.' }, yes_shanthamma: { who: 'shanthamma', text: 'Present. Have you eaten?' },
   roll_zoya: { who: 'manjunath', text: 'Zoya.' }, yes_zoya: { who: 'zoya', text: 'Present!' },
   roll_kiran: { who: 'manjunath', text: 'Kiran.' }, yes_kiran: { who: 'kiran', text: 'Present. Robot also present.' },
+  roll_irfan: { who: 'manjunath', text: 'Irfan. Canteen, thirteenth floor.' }, yes_irfan: { who: 'irfan', text: 'Present. I took the stairs.' },
   roll_divya: { who: 'manjunath', text: 'Divya. Two two C S one four one.' }, yes_divya: { who: 'divya', text: 'Present. ... And Arjun. Please write Arjun.' },
   roll_six: { who: 'manjunath', text: 'Six, from the hostel.' }, yes_six: { who: 'student', text: 'Present!' },
   roll_meera: { who: 'manjunath', text: 'Meera. Campus radio.' }, yes_meera: { who: 'meera', text: 'Present. ... Sorry. Do I know you?' },
@@ -223,6 +225,22 @@ export const SCRIPT: Record<string, Line> = {
   zoya_ok: { who: 'zoya', text: 'Grenades and bottles are on me. See you upstairs.' },
   kiran_hi: { who: 'kiran', text: "You found me! I was building a robot. The robot is fine. I'm also fine. Mostly." },
   kiran_ok: { who: 'kiran', text: 'Bring me scrap and I can make your guns illegal in more states.' },
+  // ---------------------------------------------------------------- the 13th floor (thirteenth.ts)
+  top_flash: { who: 'meera', text: 'Somebody on the roof of BE block is flashing a torch. Three short, three long, three short. Either that is S O S, or he is very bored.' },
+  top_tape: { who: 'rahul', text: "Every button is taped over except ground and thirteen. That's not maintenance. That's a decision." },
+  top_stall: { who: 'ananya', text: 'Why have we stopped? ... Rahul. Why have we stopped?' },
+  top_stall2: { who: 'rahul', text: 'It does this every day, between six and seven. You wait, and you think about your attendance.' },
+  ir_hi: { who: 'irfan', text: 'Kitchen is closed! ... Oh. You have faces. Come, come. Did you send the lift back down?' },
+  ir_who: { who: 'irfan', text: 'Nobody? Then somebody pressed the button. They forget their names. Buttons, they remember.' },
+  ir_time: { who: 'irfan', text: 'Down and up takes a minute. I have timed it. What else to do, four hours alone with eleven plates of samosa.' },
+  ir_ding: { who: 'irfan', text: "That's the lift. Stand to the side, not in front. I have seen this door open at lunch time." },
+  ir_ok: { who: 'irfan', text: 'Okay. Okay. Less than the lunch crowd.' },
+  ir_eyes: { who: 'irfan', text: 'Listen. From here I see the gate, the Quad, the parking, everything. You have enough people with guns. Give me a radio. I will be your eyes.' },
+  ir_crowd: { who: 'irfan', text: 'Irfan here. Big crowd, coming your way. If I was you, I would be somewhere else.' },
+  ir_crowd2: { who: 'irfan', text: 'Irfan. They are all turning towards you. Did you say something rude?' },
+  ir_big: { who: 'irfan', text: 'Something heavy is near you. The kind that holds the lift door with one hand.' },
+  ir_scream: { who: 'irfan', text: 'Screamer, close to you. Finish it before it finds its breath.' },
+  ir_small: { who: 'irfan', text: 'From up here you all look very small. No offence.' },
   // ---------------------------------------------------------------- squad calls
   sq_horde1: { who: 'ananya', text: 'Here they come!' },
   sq_horde2: { who: 'rahul', text: 'That is a lot of footsteps.' },
