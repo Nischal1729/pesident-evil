@@ -39,6 +39,7 @@ export async function createHeroBus(assets: Assets, busMat: THREE.MeshStandardMa
   const object = new THREE.Group();
   object.name = 'hero_bus';
   object.userData.noTerrain = true;
+  object.userData.dynamic = true; // it drives off: not sorted into cells with what stands still
   const body = new THREE.Group();
   object.add(body);
   const root = gltf.scene.clone(true);

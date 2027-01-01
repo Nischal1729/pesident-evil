@@ -168,7 +168,7 @@ def hood(u, i):
     w = max(0.0, min(1.0, (-0.93 - u) / 0.22))
     a, b = ((SEC[k][j] + (SEC[k + 1][j] - SEC[k][j]) * f) * (1 - w) + (SEC2[k][j] + (SEC2[k + 1][j] - SEC2[k][j]) * f) * w for j in (0, 1))
     near = min(abs(u - h) for h in HOOPS)
-    sag = 0.007 * min(1.0, near / 0.235) ** 2 if -0.9 < u < 0.55 else 0.0          # the sheet sinks a little between the hoops
+    sag = 0.017 * min(1.0, near / 0.235) ** 1.4 if -0.9 < u < 0.55 else 0.0          # the sheet sinks a little between the hoops
     h = CROWN(u) - HEM(u)
     return V(u, a * (HOODW(u) - 0.25 * sag), HEM(u) + b * h - sag * b)
 
@@ -276,13 +276,46 @@ def hood_paint(proj):
             h = R.uniform(0.1, 0.5) * (b1 - b0)
             z = R.uniform(b0 + h, b1)
             c.polyline([(a, z), (a + R.gauss(0, 0.006), z - h * 0.5), (a + R.gauss(0, 0.010), z - h)], R.choice([dirt, dirt, pale]), R.uniform(0.002, 0.007))
+
+    def stitches(c, pts, d=0.0075, gap=0.0055, w=0.0022):
+        """A row of stitches: short dashes with the thread's own shade."""
+        for (a0, b0), (a1, b1) in zip(pts, pts[1:]):
+            l = math.hypot(a1 - a0, b1 - b0)
+            for k in range(int(l / (d + gap))):
+                p, q = k * (d + gap) / l, (k * (d + gap) + d) / l
+                c.line(a0 + (a1 - a0) * p, b0 + (b1 - b0) * p, a0 + (a1 - a0) * q, b0 + (b1 - b0) * q, thread, w)
+
+    def sleeve(c, pts, n):
+        """The sleeve a hoop runs in: a raised band with a row of stitches down each side and its shadow on one of them. n: across it"""
+        at = lambda k: [(a + n[0] * k, b + n[1] * k) for a, b in pts]
+        c.polyline(at(0.030), M('#a98720', 0.66, 0, T), 0.013)
+        c.polyline(at(-0.030), M('#c09c2c', 0.66, 0, T), 0.009)
+        c.polyline(pts, pale, 0.044)
+        for k in (-0.024, 0.024):
+            c.polyline(at(k), seam, 0.0018)
+            stitches(c, at(k * 0.78))
+
+    def creases(c, a, b, da, db, n, l):
+        """Pulled folds fanning out from a fastening: a dark line with a light one beside it."""
+        for k in range(n):
+            q = (k / max(1, n - 1) - 0.5) * 1.5
+            L = l * R.uniform(0.55, 1.0)
+            ca, cb = da - db * q, db + da * q
+            m = math.hypot(ca, cb)
+            e = (a + ca / m * L, b + cb / m * L)
+            mid = ((a + e[0]) / 2 + R.gauss(0, 0.006), (b + e[1]) / 2 + R.gauss(0, 0.006))
+            c.polyline([(a, b), mid, e], fold, 0.0042)
+            c.polyline([(a + 0.006, b + 0.004), (mid[0] + 0.006, mid[1] + 0.004), e], pale, 0.0035)
+    thread, fold = M('#6e5614', 0.85, 0, T), M('#a07f22', 0.66, 0, T)
     for view in ('L', 'R'):
         c = proj.canvas(view, 300, bg=y)
         streaks(c, -1.24, -0.70, 0.92, 1.46, 26)
         streaks(c, -1.20, 0.70, 1.47, 1.66, 34)
         for u in HOOPS:
-            c.line(u, 1.44, u, 1.80, seam, 0.004)
-            c.line(u + 0.013, 1.44, u + 0.013, 1.80, edge, 0.012)
+            sleeve(c, [(u, 1.44), (u, 1.80)], (1, 0))
+            for d in (-1, 1):
+                creases(c, u + d * 0.03, 1.490, d, 0.9, 3, 0.11)
+        stitches(c, [(0.72, 1.524), (0.50, 1.510), (0.0, 1.498), (-0.70, 1.486), (-0.92, 1.476), (-0.985, 1.416), (-1.262, 1.394)])
         c.polyline([(0.725, 1.512), (0.50, 1.498), (0.0, 1.486), (-0.70, 1.474), (-0.92, 1.464), (-0.985, 1.404), (-1.262, 1.382)], seam, 0.003)
         c.line(-1.35, 0.922, -0.70, 0.922, seam, 0.004)
         for k in range(5):
@@ -301,20 +334,50 @@ def hood_paint(proj):
     for k in range(9):
         b.ellipse(-0.54 + k * 0.135, 0.909, 0.006, 0.006, M('#a9acae', 0.3, 0.9))
     b.line(-0.70, 1.392, 0.70, 1.392, seam, 0.003)
+    for s in (-0.245, 0.245):                                              # the roof's joints run on down the slope of the tail
+        b.line(s + 0.017, 1.38, s + 0.017, 1.72, M('#a98720', 0.66, 0, T), 0.008)
+        b.line(s, 1.38, s, 1.72, pale, 0.026)
+        for d in (-0.008, 0.007):
+            stitches(b, [(s + d, 1.38), (s + d, 1.72)])
+    stitches(b, [(-0.60, 1.400), (0.60, 1.400)])
+    for s in (-0.44, -0.36, -0.12, 0.05, 0.15, 0.39, 0.50):                # rain runs off the roof here and takes the dust along
+        z = 1.66 - R.uniform(0, 0.05)
+        b.polyline([(s, z), (s + R.gauss(0, 0.008), z - 0.10), (s + R.gauss(0, 0.014), 1.40)], R.choice([fold, worn]), R.uniform(0.004, 0.010))
+    for s in (-0.60, 0.60):
+        creases(b, s * 0.98, 1.41, -math.copysign(1, s), 0.9, 4, 0.20)
     views['B'] = b.save('hood_B', noise=0.012, blur=0.8)
-    t = proj.canvas('T', 220, bg=y)
+    t = proj.canvas('T', 400, bg=y)
     for _ in range(90):                                                     # dust settles in the hollows between the hoops
         u, s = R.choice([0.06, -0.41, -0.80]) + R.gauss(0, 0.07), R.uniform(-0.5, 0.5)
         t.ellipse(s, u, R.uniform(0.02, 0.07), R.uniform(0.008, 0.03), R.choice([dirt, M('#d8b944', 0.58, 0, T), dirt]))
     for u in HOOPS:
-        t.line(-0.7, u, 0.7, u, seam, 0.004)
-        t.line(-0.7, u + 0.013, 0.7, u + 0.013, pale, 0.014)
-    for s in (-0.535, 0.535):
-        t.line(s, -1.35, s, 0.80, seam, 0.004)
-    t.line(-0.56, -0.985, 0.56, -0.985, seam, 0.003)
-    views['T'] = t.save('hood_T', noise=0.02, blur=0.8)
+        sleeve(t, [(-0.7, u), (0.7, u)], (0, 1))
+        for s in (-0.42, -0.13, 0.17, 0.45):
+            for d in (-1, 1):
+                creases(t, s + R.gauss(0, 0.05), u + d * 0.03, 0.15, d, 2, 0.10)
+    # three widths of canvas: lapped joints with two rows of stitches along the roof
+    for s in (-0.245, 0.245):
+        t.line(s + 0.017, -1.35, s + 0.017, 0.80, M('#a98720', 0.66, 0, T), 0.009)
+        t.line(s, -1.35, s, 0.80, pale, 0.026)
+        t.line(s + 0.013, -1.35, s + 0.013, 0.80, seam, 0.0018)
+        for d in (-0.008, 0.007):
+            stitches(t, [(s + d, -1.30), (s + d, 0.72)])
+    for s in (-0.545, 0.545):
+        t.line(s, -1.35, s, 0.80, seam, 0.0025)
+        stitches(t, [(s * 0.975, -1.30), (s * 0.975, 0.72)])
+    t.line(-0.56, -0.985, 0.56, -0.985, fold, 0.005)
+    t.line(-0.56, -0.978, 0.56, -0.978, pale, 0.006)
+    for s0, u0, r in ((0.10, 0.07, 0.085), (-0.33, -0.40, 0.11), (0.36, -0.80, 0.07), (-0.05, -0.82, 0.10)):    # tide marks where rain stood
+        q = [(s0 + r * 1.5 * math.cos(a) * (1 + 0.16 * math.sin(3 * a + r * 50)), u0 + r * 0.72 * math.sin(a) * (1 + 0.14 * math.cos(2 * a + r * 30))) for a in [2 * math.pi * k / 26 for k in range(27)]]
+        t.polyline(q, M('#c7a83e', 0.75, 0, T), 0.0045)
+        t.polyline([(s0 + (a - s0) * 0.9, u0 + (b - u0) * 0.9) for a, b in q], dirt, 0.007)
+    # a patch somebody sewed on
+    pq = [(-0.475, -0.315), (-0.335, -0.300), (-0.325, -0.215), (-0.465, -0.225)]
+    t.poly(pq, M('#d3b038', 0.6, 0, T))
+    stitches(t, [(a * 0.985, b) for a, b in pq] + [(pq[0][0] * 0.985, pq[0][1])], w=0.0028)
+    views['T'] = t.save('hood_T', noise=0.02, blur=0.5)
     views['F'] = views['B']
-    return lib.proj_material('auto_hood', proj, views, sharp=5.0, uv_weight=1.15, grime=0.45, grime_z=(0.89, 1.20), grime_col='#9a8450')
+    return lib.proj_material('auto_hood', proj, views, sharp=5.0, uv_weight=1.3, grime=0.45, grime_z=(0.89, 1.20), grime_col='#9a8450', film=(0.80, '#a48a55', 0.60, '#f3e3a0'))
 
 
 # ------------------------------------------------------------------------------------------------ build
