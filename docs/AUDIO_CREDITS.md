@@ -3,7 +3,7 @@
 Written by `tools/audio/build.py` from the recipe and the licence of each download; do not edit by hand.
 
 Every sound in the game starts from one of these recordings. All were changed: cut, levelled, equalised, some layered or slowed
-down. Pieces of music are excerpts, faded and levelled. The spoken lines are not in this list.
+down. Pieces of music are excerpts, faded and levelled. The spoken lines are generated speech: see [Voices](#voices).
 
 ## Recordings
 
@@ -312,3 +312,20 @@ Sources and licences read on 2027-01-01. All pieces are excerpts, levelled, some
 | Campus radio (`air_once`) | [Once Tomorrow](https://freemusicarchive.org/music/Josh_Woodward/Breadcrumbs/JoshWoodward-Breadcrumbs-09-OnceTomorrow) | Josh Woodward | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 42,000 listens with its instrumental version on Free Music Archive (2017) | English, voice and acoustic guitar |
 | Campus radio (`air_owl`) | [Night Owl](https://freemusicarchive.org/music/Broke_For_Free/Directionless_EP/Broke_For_Free_-_Directionless_EP_-_01_Night_Owl) | Broke For Free | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 543,000 listens, 1,480 favourites: the most played CC BY track of Free Music Archive (2017) | Instrumental lo-fi between the songs |
 | The fest stage in the auditorium (`stage`) | [Deewanapan Hai](https://abhishekchaudhary.com/music/deewanapan-hai) | Abhishek Chaudhary | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 11,700 views, 600 likes | Hindi rock with strings: the band's backing track, still running |
+
+## Voices
+
+Every spoken line is synthetic speech, made once on a local machine and shipped as a file. No real person's voice was cloned: each
+role is one of the made-up Indian personas that ship with Maya 2, or a blend of two of them.
+
+| Model | By | Licence | Used for |
+|---|---|---|---|
+| [Maya 2 Native](https://huggingface.co/maya-research/maya2-native) | Maya Research | Apache-2.0 | the personas, and the lines acted from a marked-up text |
+| [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) | OpenBMB | Apache-2.0 | lines whose acting is described in words, with the same personas (a Maya recording is the example) |
+| [Moshiko, its codec Mimi only](https://huggingface.co/kyutai/moshiko-pytorch-bf16) | Kyutai | CC BY 4.0 | turns what Maya writes into sound |
+
+All lines were recorded with Maya 2, and the weaker half again with both models; the best take is in the game. Takes are compared by
+machines, none of which is heard in the game: faster-whisper small.en and wav2vec2-base-960h (the words and when they are said),
+Praat (melody, effort), BUD-E-Whisper with Empathic Insight Voice and VoiceCLAP by LAION (feeling, fit to the direction),
+Distill-MOS (clean sound), WavLM (is it the same person), an accent classifier by dima806. `tools/audio/direction.txt` is the script
+they are compared with.

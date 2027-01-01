@@ -184,8 +184,10 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
   Broke For Free ([freemusicarchive.org](https://freemusicarchive.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)): "Night Owl".
 <!-- /sound credits -->
 - Voices: every spoken line is synthetic speech, made on a local machine with
-  [Maya 2 Native](https://huggingface.co/maya-research/maya2-native) (Apache-2.0) and the personas that ship with it. No
-  real person's voice was cloned.
+  [Maya 2 Native](https://huggingface.co/maya-research/maya2-native) and [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2)
+  (both Apache-2.0) and the made-up personas that ship with Maya; its sound comes from Kyutai's
+  [Mimi codec](https://huggingface.co/kyutai/moshiko-pytorch-bf16) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+  No real person's voice was cloned. More in [`docs/AUDIO_CREDITS.md`](docs/AUDIO_CREDITS.md#voices).
 - Everything else (the other weapons, the other props, code) was made for this project.
 - The campus is a best-effort, non-official recreation made for fun. PES University names and signage belong to
   their owners.

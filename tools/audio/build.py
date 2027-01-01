@@ -218,7 +218,7 @@ def credits(R):
     open(os.path.join(ROOT, 'docs', 'AUDIO_CREDITS.md'), 'w').write(
         R.CREDITS_HEAD + '\n## Recordings\n\n| Recording | Author | Licence | Used for |\n|---|---|---|---|\n'
         + '\n'.join(f'| [{esc(t)}]({pg}) | {esc(u)} | {deed(l)} | {n} |' for l, u, t, pg, n in rows)
-        + '\n\n## Music\n\n' + M.table().rstrip('\n') + '\n' + R.VOICES)
+        + '\n\n## Music\n\n' + M.table().rstrip('\n') + '\n' + R.VOICE_CREDITS)
     # the names a CC BY licence asks for, in the README too
     by = sorted({esc(u) for l, u, *_ in rows if not l.startswith('CC0')}, key=str.lower)
     p = os.path.join(ROOT, 'README.md'); old = open(p).read(); x, y = '<!-- sound credits, written by tools/audio/build.py -->\n', '<!-- /sound credits -->'

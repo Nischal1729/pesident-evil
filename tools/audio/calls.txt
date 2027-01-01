@@ -16,7 +16,7 @@ b_manjunath_hurt_0 | manjunath | It is nothing. ... It is something. | tired
 b_rahul_downed_0 | rahul | I'm down! I'm down, come fast! | shouted
 b_rahul_downed_1 | rahul | Tell amma I was studying! | shouted
 b_ananya_downed_0 | ananya | I can't get up. Don't make a speech, just come. | urgent
-b_ananya_downed_1 | ananya | I'm down. By the wall. Quickly! | urgent
+b_ananya_downed_1 | ananya | I'm down! Somebody, quickly! | urgent
 b_manjunath_downed_0 | manjunath | I am down. Finish them first, then come. | urgent
 b_manjunath_downed_1 | manjunath | My leg. Somebody, please. | tired
 b_rahul_revive_0 | rahul | Up, up. I'm not doing the group project alone. | urgent
@@ -39,7 +39,7 @@ b_manjunath_spotted_0 | manjunath | Visitors. Without passes. | calm
 b_rahul_hold_0 | rahul | Okay, sitting here. Like a bag. | calm
 b_rahul_hold_1 | rahul | Fine. Not moving. | calm
 b_ananya_hold_0 | ananya | Staying. Come back for us. | calm
-b_ananya_hold_1 | ananya | I'll watch the door. | calm
+b_ananya_hold_1 | ananya | I'll stay here. Don't take long. | calm
 b_manjunath_hold_0 | manjunath | I will stand here. I am good at standing. | calm
 b_manjunath_hold_1 | manjunath | This is my post now. | calm
 b_rahul_follow_0 | rahul | Coming, coming. | calm
