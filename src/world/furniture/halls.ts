@@ -72,4 +72,24 @@ function letters(m: Model): void {
   m.hung = true; m.mat('gloss', '#2449b8', { touch: 0.5 }); L.forEach((strokes, i) => m.at([-0.3525 + i * 0.2, 0, 0], () => { for (const s of strokes) m.sweep(S, s.map(([x, y]): P3 => [x, 0, -y]), { cap: true, r: m.lod ? 0 : 0.003 }); }, 0, 90));
 }
 
-export const HALLS: Record<string, (m: Model, a: number[]) => void> = { fan_wall: (m, a) => wallFan(m, a[0]), lamp_brass: brassLamp, letters_pesu: letters, speaker_hung: (m, a) => hungSpeaker(m, a[0], a[1], a[2], a[3]) };
+const DARK = '#4b2517';
+/** Seat without legs: a board on the floor with a flat cushion, a low back of turned spindles leaning 12°. Whoever sits on it looks to +z. `k` 1: cushion of another cloth, slid forward. */
+function floorSeat(m: Model, k = 0): void {
+  const n = m.lod ? 6 : 12;
+  m.mat('wood', DARK, { touch: 0.45 }).plate(rrect(0.46, 0.47, 0.03, m.lod ? 1 : 4), 0, 0.042, { r: m.lod ? 0 : 0.006, grain: 'x' });
+  m.mat('cloth', k ? '#3c3f46' : '#5a2426', { touch: 0.35 }).at([k ? 0.012 : -0.004, 0.068, k ? 0.035 : 0.012], () => m.cushion(0, 0, 0, 0.415, 0.052, 0.41, 0.022, 0.011), k ? 4 : -2);
+  m.at([0, 0.03, -0.2], () => {
+    m.mat('wood', DARK, { touch: 0.6 }); for (const s of [-1, 1]) m.at([s * 0.2, 0, 0], () => m.lathe([[0.02, 0], [0.02, 0.09], [0.015, 0.1], [0.019, 0.115], [0.016, 0.2], [0.0185, 0.29], [0.014, 0.36], [0.0195, 0.375], [0.0195, 0.455], [0.012, 0.463], [0.0175, 0.482], [0.014, 0.5], [0, 0.507]], n));
+    m.bar([-0.19, 0.095, 0], [0.19, 0.095, 0], 0.022, 0.036, { r: 0.004 });
+    const arch: P2[] = [[-0.19, -0.385]]; for (let i = 0; i <= 10; i++) { const x = lerp(-0.19, 0.19, i / 10); arch.push([x, -(0.44 + 0.024 * Math.cos((x / 0.19) * (Math.PI / 2)))]); } arch.push([0.19, -0.385]); m.at([0, 0, 0], () => m.plate(arch, -0.011, 0.011, { r: m.lod ? 0 : 0.004, grain: 'x' }), 0, 90);
+    for (let i = 0; i < 5; i++) m.at([(i - 2) * 0.064, 0.105, 0], () => m.lathe([[0.0075, 0], [0.0075, 0.035], [0.0115, 0.05], [0.0075, 0.066], [0.0095, 0.15], [0.0075, 0.225], [0.0115, 0.24], [0.0075, 0.255], [0.0075, 0.29]], m.lod ? 5 : 9));
+  }, 0, -12);
+}
+/** Low table for people on the floor, 42 cm high: thick top with worn edges, apron, turned feet, a rail near the floor at both ends. */
+function floorTable(m: Model, w: number, d: number): void {
+  const H = 0.42, x = w / 2 - 0.07, z = d / 2 - 0.07; m.mat('wood', '#5b2f1d', { touch: 0.7 }).plate(rrect(w, d, 0.025, m.lod ? 1 : 4), H - 0.032, H, { r: m.lod ? 0 : 0.007, grain: 'x' });
+  m.mat('wood', DARK, { touch: 0.4 }); for (const s of [-1, 1]) { m.box(0, H - 0.066, s * z, w - 0.18, 0.066, 0.022, { r: 0.003 }); m.box(s * x, H - 0.066, 0, 0.022, 0.066, d - 0.18, { r: 0.003 }); m.box(s * x, 0.085, 0, 0.026, 0.034, d - 0.18, { r: 0.004 }); }
+  for (const a of [-1, 1]) for (const b of [-1, 1]) { m.box(a * x, H - 0.072, b * z, 0.056, 0.08, 0.056, { r: 0.004 }); m.box(a * x, 0.088, b * z, 0.056, 0.07, 0.056, { r: 0.004 }); m.at([a * x, 0, b * z], () => m.lathe([[0.019, 0], [0.026, 0.012], [0.026, 0.028], [0.017, 0.042], [0.017, 0.055]], m.lod ? 6 : 14)); m.at([a * x, 0.12, b * z], () => m.lathe([[0.019, 0], [0.025, 0.014], [0.018, 0.03], [0.0215, 0.1], [0.018, 0.165], [0.025, 0.18], [0.019, 0.192], [0.019, 0.2]], m.lod ? 6 : 14)); }
+}
+
+export const HALLS: Record<string, (m: Model, a: number[]) => void> = { fan_wall: (m, a) => wallFan(m, a[0]), lamp_brass: brassLamp, letters_pesu: letters, seat_floor: (m, a) => floorSeat(m, a[0]), table_floor: (m, a) => floorTable(m, a[0], a[1]), speaker_hung: (m, a) => hungSpeaker(m, a[0], a[1], a[2], a[3]) };

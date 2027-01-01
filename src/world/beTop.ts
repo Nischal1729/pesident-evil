@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { SurfaceKind } from '../core/Events';
 import { BayWall, parapetFace, roofPiece, type ShellCtx } from './bayfacade';
+import { gear } from './be/frame';
 import { topDecals, type DecalRect } from './beTopArt';
 import { GeoBuffer, InteriorKit, PlanFrame } from './buildings';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { buildBETwelve } from './beTwelve';
+import { pieceAt } from './dressing/furniture';
 import { BE_FRAME, BE_SHELL, BE_TWELVE, bePt, type V2 } from './layout';
 import { mainsPowered, worldUniforms } from './materials';
 
@@ -130,6 +132,20 @@ export function buildBETop(ctx: ShellCtx): void {
     return r;
   };
 
+  /** Glass door in a wide brown frame that is locked, on both faces of the middle bar's side wall: a step before it inside, in the south the card reader beside it. */
+  function shutDoor(sg: number, d: number): void {
+    for (const inside of [true, false]) {
+      const f = inside ? M.s : M.s + M.t, o = inside ? -1 : 1, face: Face = sg * o > 0 ? 's+' : 's-', r = (d0: number, d1: number, t0: number, t1: number, y0: number, y1: number, c: THREE.Color, key: DetailKey = 'wood') => { const a = sg * (f + o * t0), b = sg * (f + o * t1); box(near, key, Math.min(a, b), Math.max(a, b), d0, d1, y0, y1, c); };
+      for (const e of [-1, 1]) r(d + e * 0.69 - 0.06, d + e * 0.69 + 0.06, 0, 0.055, 0, 2.4, C.mahogany); r(d - 0.63, d + 0.63, 0, 0.055, 2.28, 2.4, C.mahogany);
+      for (const e of [-1, 1]) r(d + e * 0.525 - 0.095, d + e * 0.525 + 0.095, 0, 0.035, 0.02, 2.27, C.wood); r(d - 0.43, d + 0.43, 0, 0.035, 0.02, 0.27, C.wood); r(d - 0.43, d + 0.43, 0, 0.035, 2.08, 2.27, C.wood);
+      for (const e of [-1, 1]) r(d + e * 0.422 - 0.012, d + e * 0.422 + 0.012, 0, 0.043, 0.262, 2.088, C.mahogany); for (const y of [0.262, 2.064]) r(d - 0.43, d + 0.43, 0, 0.043, y, y + 0.024, C.mahogany);
+      if (inside) { blind(sg * (M.s - 0.006), d, 1.175, 0.83, 1.81, face, 9); blind(sg * (M.s - 0.01), d, 1.175, 0.83, 1.81, face, 0.048); } else r(d - 0.42, d + 0.42, 0, 0.012, 0.27, 2.08, col('#46535a'), 'polished');
+      gear('d', sg * (f + o * 0.035), sg * o, d + 0.615, -1, 1.23, Y + 0.02, 33, 2.24);
+    }
+    { const a = sg * (M.s - 0.36), b = sg * M.s, lo = Math.min(a, b), hi = Math.max(a, b); box(near, sg > 0 ? 'dark' : 'wood', lo, hi, d - 0.8, d + 0.76, 0, 0.13, sg > 0 ? C.black : C.wood); solid(lo, hi, d - 0.8, d + 0.76, 0, 0.13, 'landing', 'wood'); }
+    if (sg > 0) { box(near, 'paint', M.s - 0.045, M.s, d - 1.2, d - 1.06, 1.5, 1.72, C.white); box(near, 'dark', M.s - 0.048, M.s - 0.045, d - 1.185, d - 1.075, 1.64, 1.7, C.red); box(near, 'paint', M.s - 0.04, M.s, d - 0.14, d + 0.02, 2.72, 2.9, C.white); } // card reader, a junction box
+  }
+
   // ================================================================ floors
   for (const sg of [1, -1]) {
     const lim = sg > 0 ? B.dM : B.dN, e = sg > 0 ? 36.4 : 26.6;
@@ -173,8 +189,9 @@ export function buildBETop(ctx: ShellCtx): void {
 
   // ================================================================ middle bar: outer walls, roof, tower lining
   const cream = C.cream, hc = BE_HALL.ceil, hr = BE_HALL.roof;
-  const doorsS: [number, number, number, number][] = [[12.95, 15.05, 0, 2.3], [21.3, 23.4, 0, 2.3], [35.1, 37.3, 0, 2.3], [43.4, 45.5, 0, 2.3]];
-  const doorsN: [number, number, number, number][] = [[12.95, 15.05, 0, 2.3], [21.3, 23.4, 0, 2.3], [25, 27.1, 0, 2.3]];
+  // Two ways in, one opposite the other under the last windows: towards the canteen and towards the faculty zone (the owner, January
+  // 2027). The glass doors under the second windows are shut (2021: 6:04); the kitchen's door is the canteen's own.
+  const entrance: [number, number, number, number] = [21.3, 23.4, 0, 2.3], doorsS = [entrance, [43.4, 45.5, 0, 2.3] as [number, number, number, number]], doorsN = [entrance];
   const high = [11.55, 14.15, 16.85, 19.6, 22.35].map((d): [number, number, number, number] => [d - 0.62, d + 0.62, 3.2, 4.7]); // (five a side, the doors under the second and the last: 5:58)
   wall(out, 'plaster', 'd', M.s + 0.02, M.s + M.t, 5.2, B.dM - 0.02, 0, hc, cream, [...doorsS, ...high]);
   wall(out, 'plaster', 'd', -M.s - M.t, -M.s - 0.02, 5.2, B.dN - 0.1, 0, hc, cream, [...doorsN, ...high]);
@@ -198,6 +215,11 @@ export function buildBETop(ctx: ShellCtx): void {
       const r = (d0: number, d1: number, y0: number, yy: number) => box(near, 'wood', sg * at - 0.03, sg * at + 0.03, d0, d1, y0, yy, C.wood);
       r(a - 0.1, a, 0, y1 + 0.1); r(b, b + 0.1, 0, y1 + 0.1); r(a, b, y1, y1 + 0.1);
     }
+    shutDoor(sg, 14.15);
+    // pale skirting along the hall, its break at the doors
+    for (const [a, b] of [[BAY.d1 + 0.215, 13.4], [14.9, 21.2], [23.5, 24]]) box(near, 'granite', Math.min(sg * (M.s - 0.015), sg * M.s), Math.max(sg * (M.s - 0.015), sg * M.s), a, b, 0, 0.14, C.pale);
+    for (const [a, b] of sg > 0 ? [[5.2, 13.4], [14.9, 21.2], [23.5, 37.7], [42.72, 43.3]] : [[5.2, 13.4], [14.9, 21.2], [23.5, B.dN - 0.1]]) { const f = M.s + M.t; box(near, 'granite', Math.min(sg * f, sg * (f + 0.015)), Math.max(sg * f, sg * (f + 0.015)), a, b, 0, 0.14, C.pale); } // and outside
+    pic(decal, sg > 0 ? art.canteen : art.faculty, sg * M.s, 22.35, 2.6, 1.5, 0.3, sg > 0 ? 's-' : 's+', 0.02);
     // louvred vents high up on the court and canteen side
     for (const d of sg > 0 ? [24.62, 34.08] : [29.6]) { // (either side of the letters, from their top edge up)
       const f = sg * (M.s + M.t), b = (o0: number, o1: number): [number, number] => (sg > 0 ? [f + o0, f + o1] : [f - o1, f - o0]);
@@ -302,18 +324,20 @@ export function buildBETop(ctx: ShellCtx): void {
       solid(s - 0.72, s + 0.72, 14.2, 20.2, 0, 0.76, 'prop', 'wood');
       for (let k = 0; k < 7; k++) for (const e of [-1, 1]) chair(s + e * 0.82, 14.7 + k * 0.83, e > 0 ? -Math.PI / 2 : Math.PI / 2, 'black');
     }
-    // the study corner: low wooden tables, slatted chairs
-    for (const [s, d] of [[-8.3, 8.3], [-8.3, 5.9], [-8.2, 2.2], [-8.2, -0.5], [-4.6, -0.6], [-4.3, 2.6], [-0.4, -0.6], [-0.3, 2.6], [3.6, -0.6], [8.2, -0.5], [8.2, 2.2], [8.3, 5.9], [8.3, 8.3]]) {
-      box(near, 'wood', s - 0.75, s + 0.75, d - 0.4, d + 0.4, 0.68, 0.73, C.wood); box(near, 'wood', s - 0.68, s + 0.68, d - 0.34, d + 0.34, 0.6, 0.68, C.mahogany); for (const e of [-0.66, 0.66]) for (const u of [-0.32, 0.32]) box(near, 'wood', s + e - 0.035, s + e + 0.035, d + u - 0.035, d + u + 0.035, 0, 0.6, C.mahogany);
-      solid(s - 0.78, s + 0.78, d - 0.5, d + 0.5, 0, 0.74, 'prop', 'wood'); for (const e of [-0.36, 0.36]) for (const u of [-1, 1]) if (hash(s + e, d + u) > 0.16) slatChair(s + e, d + u * 0.66, u > 0 ? Math.PI : 0);
+    // the study corner: one sits on the floor at low tables, on seats without legs (the owner, January 2027; 2021 only shows their dark backs)
+    for (const [s, d] of [[-8.25, 8.5], [-8.25, 5.9], [-8.2, 2.2], [-8.2, -0.5], [-4.6, -0.6], [-4.3, 2.6], [-0.4, -0.6], [-0.3, 2.6], [3.6, -0.6], [8.2, -0.5], [8.2, 2.2], [8.25, 5.9], [8.25, 8.5]]) {
+      const q = P(s, d), k = hash(s, d); pieceAt('table_floor~1.5~0.72', q[0], Y + 0.012, q[1], F.rot + (k - 0.5) * 0.06); solid(s - 0.76, s + 0.76, d - 0.37, d + 0.37, 0, 0.46, 'prop', 'wood'); // (a little higher than it is: nobody walks across it)
+      for (const e of [-0.37, 0.37]) for (const u of [-1, 1]) { const h1 = hash(s + e, d + u), h2 = hash(d - e, s + u); if (h1 <= 0.16) continue; const c = P(s + e * (1 + (h2 - 0.5) * 0.14), d + u * (0.66 + h1 * 0.16)); pieceAt(`seat_floor~${h1 > 0.62 ? 1 : 0}`, c[0], Y + 0.012, c[1], Math.atan2(-u * BE_FRAME.d[0], -u * BE_FRAME.d[1]) + (h2 - 0.5) * (h2 > 0.85 ? 1.5 : 0.4)); }
     }
   }
   // the wall between the hall and the reading room, with the mahogany portal
-  wall(near, 'white', 's', 24, 24.3, -M.s, M.s, 0, hc, C.white, [[-8.9, -6.6, 0, 2.3], [-1.25, 1.25, 0, 2.5], [6.6, 8.9, 0, 2.3]]);
+  wall(near, 'white', 's', 24, 24.3, -M.s, M.s, 0, hc, C.white, [[-1.25, 1.25, 0, 2.5], [6.6, 8.9, 0, 2.3]]);
   {
     const r = (s0: number, s1: number, t: number, y0: number, y1: number, c = PW) => box(near, 'wood', s0, s1, 24 - t, 24.02, y0, y1, c);
-    for (const [a, b] of [[-8.9, -6.6], [6.6, 8.9]]) { r(a - 0.1, a, 0.04, 0, 2.4); r(b, b + 0.1, 0.04, 0, 2.4); r(a, b, 0.04, 2.3, 2.4); }
-    for (const s of [-7.75, 7.75]) pic(decal, s < 0 ? art.faculty : art.canteen, s, 24, 2.62, 1.5, 0.3, 'd-', 0.02);
+    for (const [a, b] of [[-M.s, -2.05], [2.05, 6.5], [9.0, M.s]]) box(near, 'granite', a, b, 23.985, 24, 0, 0.14, C.pale);
+    // to the wash room and round to the reading room's back door: two brown leaves that stand open (shut in 2021)
+    r(6.5, 6.6, 0.04, 0, 2.4); r(8.9, 9.0, 0.04, 0, 2.4); r(6.6, 8.9, 0.04, 2.3, 2.4); pic(decal, art.wc, 7.75, 24, 2.56, 0.9, 0.24, 'd-', 0.02);
+    for (const [s, e] of [[6.6, -1], [8.9, 1]]) { const a = s + e * 0.045, lo = Math.min(s, a), hi = Math.max(s, a); box(near, 'wood', lo, hi, 24.3, 25.42, 0.015, 2.28, C.wood); solid(lo, hi, 24.3, 25.42, 0, 2.28, 'wall', 'wood'); gear('d', s, -e, 24.3, 1, 1.12, Y + 0.015, 33, 2.25); }
     for (const e of [-1, 1]) { r(e * 1.62 - 0.37, e * 1.62 + 0.37, 0.2, 0, 2.75); r(e * 1.62 - 0.43, e * 1.62 + 0.43, 0.27, 2.75, 2.92); r(e * 1.62 - 0.43, e * 1.62 + 0.43, 0.25, 0, 0.28); r(e * 1.62 - 0.22, e * 1.62 + 0.22, 0.225, 0.5, 2.5, PD); }
     r(-1.25, 1.25, 0.12, 2.5, 2.92); r(-2.0, 2.0, 0.1, 2.92, 4.55); r(-2.15, 2.15, 0.3, 4.55, 4.8); r(-2.05, 2.05, 0.24, 4.8, 4.92);
     for (let k = 0; k < 9; k++) { // arch of wedge stones round a blind half circle
@@ -386,19 +410,21 @@ export function buildBETop(ctx: ShellCtx): void {
   // ================================================================ passages, lobby, kitchen, stair, wash room
   {
     const low = BE_HALL.low, lo = (s0: number, s1: number, d0: number, d1: number) => { box(near, 'white', s0, s1, d0, d1, low, low + 0.1, C.ceiling); solid(s0, s1, d0, d1, low, low + 0.15, 'roof'); };
-    lo(READ.s + 0.2, M.s, 24.3, LOBBY.d0); lo(-M.s, -READ.s - 0.2, 24.3, LOBBY.d0); lo(-M.s, M.s, LOBBY.d0, END);
-    for (const sg of [1, -1]) for (const d of [27, 32]) near.flight(sg * 7.8, Y + low - 0.03, d, 0.14, 1.2);
+    lo(READ.s + 0.2, M.s, 24.3, LOBBY.d0); lo(-M.s, M.s, LOBBY.d0, END);
+    // (north of the reading room there is no passage: the block between it and the faculty zone's wall is shut and solid)
+    solid(-M.s, -READ.s - 0.2, 24.3, READ.d1, 0, low + 0.15); wall(near, 'white', 's', READ.d1, LOBBY.d0, -M.s, -READ.s - 0.2, 0, low, C.white); box(near, 'paint', -M.s, -READ.s - 0.2, LOBBY.d0, LOBBY.d0 + 0.012, 0, 0.12, C.dado);
+    for (const d of [27, 32]) near.flight(7.8, Y + low - 0.03, d, 0.14, 1.2);
     for (const s of [-6.5, 6.6]) near.flight(s, Y + low - 0.03, 36.2, 1.2, 0.14);
-    wall(near, 'white', 's', LOBBY.d1, LOBBY.d1 + 0.2, -M.s, M.s, 0, low, C.white, [[-4.5, -2.3, 0, 2.3], [5.5, 7.7, 0, 2.3]].map((o) => o as [number, number, number, number]).concat([[0.6, 3.0, 0, 2.3]]));
+    wall(near, 'white', 's', LOBBY.d1, LOBBY.d1 + 0.2, -M.s, M.s, 0, low, C.white, [[-4.5, -2.3, 0, 2.3], [0.6, 3.0, 0, 2.3]]);
     for (const [a, b] of [[4.1, 4.25], [-0.55, -0.4]]) wall(near, 'white', 'd', a, b, LOBBY.d1 + 0.2, END, 0, low, C.white);
     // blue dado, steel skirting
-    for (const [a, b] of [[-9.2, -4.6], [-2.2, 0.5], [3.1, 5.4], [7.8, 9.2]]) { box(near, 'paint', a, b, LOBBY.d1 - 0.012, LOBBY.d1, 0, 0.12, C.dado); box(near, 'paint', a, b, LOBBY.d1 - 0.016, LOBBY.d1, 0.98, 1.03, C.dado); }
+    for (const [a, b] of [[-9.2, -4.6], [-2.2, 0.5], [3.1, 9.2]]) { box(near, 'paint', a, b, LOBBY.d1 - 0.012, LOBBY.d1, 0, 0.12, C.dado); box(near, 'paint', a, b, LOBBY.d1 - 0.016, LOBBY.d1, 0.98, 1.03, C.dado); }
     // behind the reading room's back door: its glass leaves, open
     for (const e of [-1, 1]) near.fpane(e * 1.08, LOBBY.d0, e * 1.08, LOBBY.d0 + 0.95, Y + 0.05, Y + 2.25);
-    pic(decal, art.wc, -3.4, LOBBY.d1, 2.52, 0.9, 0.24, 'd-'); pic(decal, art.kitchen, 6.6, LOBBY.d1, 2.52, 0.9, 0.24, 'd-');
+    pic(decal, art.wc, -3.4, LOBBY.d1, 2.52, 0.9, 0.24, 'd-');
     stairHead(0.6, 3.0, 40.9, 1, -0.4, 4.1, 3.7);
 
-    // kitchen: two steel worktops, hobs under a hood, shelves; doors to the lobby and to the canteen
+    // kitchen: two steel worktops, hobs under a hood, shelves; its door leads to the canteen
     const ks = 4.25, top = (s0: number, s1: number, d0: number, d1: number) => { box(near, 'metal', s0, s1, d0, d1, 0.84, 0.9, C.steelBright); box(near, 'metal', s0 + 0.04, s1 - 0.04, d0 + 0.04, d1 - 0.04, 0.12, 0.16, C.steelBright); for (const s of [s0 + 0.04, s1 - 0.08]) for (const d of [d0 + 0.05, d1 - 0.09]) box(near, 'metal', s, s + 0.04, d, d + 0.04, 0, 0.84, C.steel); solid(s0, s1, d0, d1, 0, 0.9, 'be:worktop', 'metal'); };
     top(ks, ks + 0.75, 40.4, 45.6); top(M.s - 0.75, M.s, 38.1, 43.1);
     for (const d of [41.4, 42.6, 43.8]) { box(near, 'dark', ks + 0.1, ks + 0.65, d - 0.4, d + 0.4, 0.9, 1.02, C.dark); for (const e of [-0.2, 0.2]) box(near, 'metal', ks + 0.25, ks + 0.5, d + e - 0.12, d + e + 0.12, 1.02, 1.05, C.black); }
@@ -726,10 +752,6 @@ export function buildBETop(ctx: ShellCtx): void {
       }
     }
     for (const x of [-1, 1]) for (const z of [-1, 1]) m.beam(W(x * 0.175, 0.44, z * 0.16 - 0.01), W(x * 0.215, -lift * 0 + 0, z * 0.225 - 0.01), 0.024, 0.024, C.steelBright);
-  }
-  /** Plain wooden chair with slats in its back. Faces +z of its own frame. */
-  function slatChair(s: number, d: number, yaw: number): void {
-    const p = piece(near, s, d, yaw), c = col('#6b3a26'); p('wood', 0, 0.43, 0, 0.44, 0.04, 0.42, c); for (const x of [-0.19, 0.19]) { p('wood', x, 0.21, 0.18, 0.045, 0.42, 0.045, c); p('wood', x, 0.45, -0.19, 0.045, 0.9, 0.045, c); } for (const y of [0.6, 0.72, 0.85]) p('wood', 0, y, -0.19, 0.36, 0.06, 0.025, c);
   }
   function stoolBlue(s: number, d: number, yaw: number): void {
     const p = piece(near, s, d, yaw); p('paint', 0, 0.74, 0, 0.44, 0.05, 0.42, C.blue); p('paint', 0, 0.95, -0.2, 0.44, 0.36, 0.04, C.blue); for (const x of [-0.22, 0.22]) p('paint', x, 0.84, -0.05, 0.03, 0.18, 0.3, C.blue);
