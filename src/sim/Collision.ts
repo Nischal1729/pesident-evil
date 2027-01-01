@@ -343,6 +343,9 @@ export class StaticCollision {
     return this.grid.get(this.key(Math.floor(x / CELL), Math.floor(z / CELL)));
   }
 
+  /** what the last groundAt() found */
+  groundTag = 'ground';
+
   /**
    * Highest walkable surface under (x,z) that is at or below maxY (0 = terrain). Surfaces whose outline passes within
    * GROUND_TOL count as underfoot, so hairline seams between adjacent solids (tier rings, stacked slabs) never open a
@@ -351,6 +354,7 @@ export class StaticCollision {
    */
   groundAt(x: number, z: number, maxY: number): number {
     let best = 0;
+    this.groundTag = 'ground';
     const cell = this.cellAt(x, z);
     if (!cell) return best;
     const T = GROUND_TOL;
@@ -360,14 +364,14 @@ export class StaticCollision {
       if (x < P.minX - T || x > P.maxX + T || z < P.minZ - T || z > P.maxZ + T) continue;
       const top = this.topAt(P, x, z);
       if (top <= best || top > maxY) continue;
-      if (pointInPolygon(x, z, P.pts, P.n) || this.nearestEdge(P, x, z) < T * T) best = top;
+      if (pointInPolygon(x, z, P.pts, P.n) || this.nearestEdge(P, x, z) < T * T) { best = top; this.groundTag = P.tag; }
     }
     for (const ci of cell.c) {
       const C = this.cyls[ci];
       if (!C.enabled) continue;
       const top = C.base + C.height;
       if (top <= best || top > maxY) continue;
-      if ((x - C.x) ** 2 + (z - C.z) ** 2 < C.r * C.r) best = top;
+      if ((x - C.x) ** 2 + (z - C.z) ** 2 < C.r * C.r) { best = top; this.groundTag = C.tag; }
     }
     return best;
   }

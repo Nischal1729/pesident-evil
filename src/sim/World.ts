@@ -1552,6 +1552,8 @@ export class World {
       const kb = d.knockback * def.poise;
       z.knock.x += dir.x * kb;
       z.knock.z += dir.z * kb;
+      const k = z.knock.length(); // the pellets of one shot add up; see blast(): more than 3 would carry it through walls
+      if (k > 3) z.knock.multiplyScalar(3 / k);
     }
     if (by && by.kind === 'player') this.addDamagePoints(by, z.type === 'proctor' ? dealt * 0.3 : dealt);
     if (z.health <= 0) this.killZombie(z, by, head, d, cause, unaware, answering);

@@ -6,7 +6,7 @@ import type { Pose, RigDef } from '../chars/rig';
 import { DOLL_N, DOLL_R, Ragdoll, type Blow } from '../chars/ragdoll';
 import type * as THREE from 'three';
 import { Casings, type CaseKind } from './Casings';
-import { SolidSet } from './solids';
+import { drawnLift, SolidSet } from './solids';
 
 /**
  * Everything that falls, slides and rolls for its looks only: bodies (chars/ragdoll.ts), spent cases. Each machine works it out for
@@ -14,7 +14,7 @@ import { SolidSet } from './solids';
  */
 
 /** What a hit does to a body: m/s at the wound, m/s for the whole body, lift, radius (m), seconds the legs hold on. */
-interface Punch { v: number; all: number; up: number; r: number; hold: number }
+export interface Punch { v: number; all: number; up: number; r: number; hold: number }
 const PUNCH: Record<string, Punch> = {
   pistol: { v: 2.6, all: 0.5, up: 0, r: 0.24, hold: 0.42 },
   smg: { v: 2.0, all: 0.4, up: 0, r: 0.24, hold: 0.36 },
@@ -38,7 +38,7 @@ const EJECT: Record<string, { kind: CaseKind; wait: number; back: number }> = {
 /** blast: speed next to it (m/s) */
 const BLAST_V = 10.5;
 
-interface Hit { t: number; id: number; by: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; head: boolean; dmg: number; weapon: string }
+export interface Hit { t: number; id: number; by: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; head: boolean; dmg: number; weapon: string }
 interface Blast { t: number; x: number; y: number; z: number; R: number; v: number }
 
 export class Physics {
@@ -126,6 +126,20 @@ export class Physics {
   }
   private velX(a: Actor): number { return (a.pos.x - a.prev.x) * 60; }
   private velZ(a: Actor): number { return (a.pos.z - a.prev.z) * 60; }
+
+  /** The drawn floor under (x, z), not higher than y. */
+  floor(x: number, z: number, y: number): number {
+    const c = this.col, g = c.groundAt(x, z, y);
+    return g + drawnLift(x, z, g, c.groundTag);
+  }
+  /** How far it is to the next wall (at most `far`); bars let hands through. */
+  reach(x: number, y: number, z: number, dx: number, dz: number, far: number): number { return this.col.raycast(x, y, z, dx, 0, dz, far, undefined, true)?.dist ?? far; }
+
+  /** The hits somebody took after the time `since`, and what each does to a body. Returns the time now. */
+  felt(id: number, since: number, f: (h: Hit, p: Punch) => void): number {
+    for (let i = this.hits.length - 1; i >= 0 && this.hits[i].t > since; i--) { const h = this.hits[i]; if (h.id === id) f(h, PUNCH[this.cause(h)] ?? LIMP); }
+    return this.t;
+  }
 
   /** Something went off: bodies that lie about (or have just been killed by it) fly. */
   blast(x: number, y: number, z: number, R: number, v: number): void {
