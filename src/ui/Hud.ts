@@ -161,6 +161,7 @@ export class Hud {
   show(v: boolean): void { this.root.style.display = v ? '' : 'none'; if (!v) this.closeNote(); }
 
   attach(world: World): void {
+    this.taskSince.clear(); this.taskId = '';
     this.offs.forEach((o) => o());
     this.offs = [];
     const ev = world.events;
@@ -202,8 +203,7 @@ export class Hud {
   }
 
   message(text: string, kind: 'info' | 'warn' | 'good'): void {
-    const top = this.msgs.firstElementChild as HTMLElement | null;
-    if (top && top.dataset.t === text && !top.classList.contains('fade')) return; // the same thing twice in a row
+    for (const q of this.msgs.children) if ((q as HTMLElement).dataset.t === text && !q.classList.contains('fade')) return; // it says so already
     const m = el('div', `hud-msg ${kind}`);
     m.textContent = text;
     m.dataset.t = text;
@@ -360,6 +360,8 @@ export class Hud {
     }
   }
 
+  private taskSince = new Map<string, number>();
+  private taskId = '';
   /** Top left: what to do now. Objectives in the campaign; the wave and any pop quiz in the Night Shift. */
   private updateTracker(world: World): void {
     const s = world.shared;
@@ -376,10 +378,17 @@ export class Hud {
       const g = world.gates.find((q) => q.id === 'main');
       if (g && world.time - g.lastHitT < 5) html += `<div class="ob"><b>Main gate</b><div class="pr bad"><i style="width:${Math.round((g.hp / g.maxHp) * 100)}%"></i></div></div>`;
     } else {
+      // one task is spelled out: the one whose marker is nearest (it stays until another is clearly nearer). The others are a line each; a new one says what it is for a while
+      const me = world.player, far = (o: Objective): number => Math.min(...(o.markers ?? []).map((m) => (me ? Math.hypot(m[0] - me.pos.x, (m[1] - me.pos.y) * 3, m[2] - me.pos.z) : 0)), 1e4);
+      const open = s.objectives.filter((o) => !o.done);
+      for (const o of open) if (!this.taskSince.has(o.id)) this.taskSince.set(o.id, world.time);
+      const mains = open.filter((o) => !o.optional), near = open.length > 2 ? [...open].sort((a, b) => far(a) - far(b))[0] : undefined, cur = open.find((o) => o.id === this.taskId);
+      if (near && (!cur || far(near) < far(cur) * 0.7)) this.taskId = near.id;
+      const full = (o: Objective): boolean => open.length <= 2 || o.id === this.taskId || (mains.length === 1 && o === mains[0]) || world.time - (this.taskSince.get(o.id) ?? 0) < 9;
       const ob = (o: Objective, main: boolean, same = 1) => {
         const left = o.until !== undefined ? Math.max(0, Math.ceil(o.until - world.time)) : -1;
         const tail = same > 1 ? `<em>×${same}</em>` : o.count ? `<em>${o.count[0]}/${o.count[1]}</em>` : left >= 0 ? `<em>${left} s</em>` : '';
-        return `<div class="ob${main ? ' main' : ''}${o.optional ? ' opt' : ''}${o.done ? ' done' : ''}"><b>${esc(o.title)}${tail}</b>${o.detail && !o.done ? `<p>${keys(o.detail)}</p>` : ''}${o.steps && !o.done ? steps(o) : ''}${o.progress !== undefined && !o.done ? `<div class="pr"><i style="width:${Math.round(o.progress * 100)}%"></i></div>` : ''}</div>`;
+        return `<div class="ob${main ? ' main' : ''}${o.optional ? ' opt' : ''}${o.done ? ' done' : ''}"><b>${esc(o.title)}${tail}</b>${o.detail && !o.done && full(o) ? `<p>${keys(o.detail)}</p>` : ''}${o.steps && !o.done && full(o) ? steps(o) : ''}${o.progress !== undefined && !o.done ? `<div class="pr"><i style="width:${Math.round(o.progress * 100)}%"></i></div>` : ''}</div>`;
       };
       const g = world.gates.find((q) => q.id === 'main');
       const gate = g && s.chapter === 1 && !g.broken && world.time - g.lastHitT < 6 ? `<div class="ob"><b>Main gate</b><div class="pr bad"><i style="width:${Math.round((g.hp / g.maxHp) * 100)}%"></i></div></div>` : '';

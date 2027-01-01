@@ -167,6 +167,8 @@ const sitters = (): CastDef[] => CAMPAIGN_SPOTS.hallSeats.map(([x, z], i): CastD
 const deskCans = (): PropDef[] => CAMPAIGN_SPOTS.hallSeats.filter((_, i) => i % 3).map(([x, z], i): PropDef => ({ kit: 'dress', item: 'can', at: [x + 0.4, CAMPAIGN_SPOTS.hallY + 0.82, z + 0.5], yaw: i }));
 
 /** Where the booth set stands: far below the campus, where no daylight comes. */
+/** Seven on the east lawn: body, a woman's walk, where they come from (z), where the bell stops them (x, z). */
+const BELL: [string, boolean, number, number, number][] = [['z_shirt', false, -60.4, 104.5, -60.9], ['z_denim', false, -57.6, 103.4, -59.3], ['z_cardi', true, -59.9, 103.6, -61.9], ['z_office', false, -58.6, 101.6, -60.7], ['z_tee', false, -61.9, 101.0, -58.5], ['z_polo', false, -65.0, 100.2, -62.9], ['z_track', false, -55.0, 101.4, -57.2]];
 export const SCENES_BOOTH: V3 = [0, -60, -150];
 const bo = (x: number, y: number, z: number): V3 => [SCENES_BOOTH[0] + x, SCENES_BOOTH[1] + y, SCENES_BOOTH[2] + z];
 const MEERA: CastDef = { body: 'meera', at: bo(0, 0, -0.02), yaw: 0, clip: 'desk', t0: 4.2, float: true, wear: 'headphones' };
@@ -324,9 +326,17 @@ export const SCENES: Record<string, SceneDef> = {
   // the mains are back; at 3.4 s the college bell rings
   bell: {
     live: true,
-    shots: [{ d: 4.6, a: { p: [121.5, 9.5, -88], l: [105, 0.4, -54], f: 44 }, b: { p: [120.5, 8.4, -85], l: [105, 0.6, -54], f: 42 }, world: true },
-      { d: 6.4, a: { p: [112, 1.5, -46], l: [104, 1.3, -62], f: 46 }, b: { p: [111, 1.6, -44], l: [101, 1.5, -64], f: 46 }, world: true, focus: 12 }],
-    lines: [[5, 'bell_why'], [7.2, 'bell_class']],
+    shots: [
+      // they come at us across the lawn, and then they do not
+      { d: 3.5, a: { p: [107.6, 1.25, -60.6], l: [99, 1.25, -59.6], f: 40 }, b: { p: [107.0, 1.45, -60.5], l: [99, 1.35, -59.6], f: 37 }, shake: 0.35, focus: 3.8, key: 1.5,
+        cast: BELL.map(([body, , z, x1, z1], i) => ({ body, at: [x1 - 7.2 - (i % 3) * 0.7, 0, z] as V3, to: [x1, 0, z1] as V3, speed: 3.9, clip: i % 2 ? 'zRunB' : 'zRunA', infected: 0.9, t0: i * 0.37 })) },
+      // nobody moves. Then they turn round, one after the other, and go: not like hunters, like a class that is late
+      { d: 4.1, a: { p: [108.3, 1.62, -57.2], l: [100.6, 1.3, -60.6], f: 40 }, b: { p: [108.6, 1.66, -57.0], l: [99.6, 1.3, -60.8], f: 40 }, focus: 6, key: 1.3,
+        cast: BELL.map(([body, f, , x1, z1], i) => ({ body, at: [x1, 0, z1] as V3, to: [x1 - 12, 0, i === 2 ? z1 + 3 : z1 - 3 + (i % 3)] as V3, yaw: 1.5 + Math.sin(i * 3) * 0.3, go: 1.5 + ((i * 5) % 7) * 0.13, speed: 1.15, clip: f ? 'strollF' : 'strollM', infected: 0.9, t0: i * 0.9 })) },
+      { d: 4.4, a: { p: [112.5, 2.0, -66.5], l: [97, 1.0, -58], f: 42 }, b: { p: [113.2, 4.2, -68], l: [96, 1.0, -58.5], f: 42 }, focus: 13,
+        cast: Array.from({ length: 16 }, (_, i) => { const f = i % 3 === 1, x = 107.5 - ((i * 37) % 97) / 8, z = -50.5 - ((i * 53) % 89) / 6.2; return { body: ['z_tee', 'z_cardi', 'z_shirt', 'z_polo', 'z_denim', 'z_track', 'z_office'][i % 7], at: [x, 0, z] as V3, to: [x - 14, 0, z - 2] as V3, run: true, speed: 1.05 + (i % 4) * 0.08, clip: f ? 'strollF' : 'strollM', infected: 0.9, t0: i * 0.7 }; }) },
+    ],
+    lines: [[3.9, 'bell_why'], [6.6, 'bell_class']],
   },
   // the set of src/story/booth.ts: she faces +Z, the notes to herself are on the wall in front of her
   booth: {

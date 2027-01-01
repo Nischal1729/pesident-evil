@@ -249,9 +249,12 @@ export function* rescue(c: Ctx, r: Rescue, at: Spot, onSafe: () => void): Genera
   let opened = false;
   w.addThing({ id, prop: 'door_barricade', ...at, label: `Someone is knocking: clear the barricade`, hold: 3, r: 2.4, w: 2.2 }, () => { opened = true; return true; });
   // they call out when somebody comes near
-  yield () => opened || !!c.near(at.pos, 11);
-  c.say(`${r.id === 'shanthamma' ? 'shanta' : r.id}_hi`);
+  // (not into the noise of a fight; Kiran only notices when the door is open)
+  const hi = `${r.id === 'shanthamma' ? 'shanta' : r.id}_hi`;
+  yield () => opened || (r.id !== 'kiran' && !!c.near(at.pos, 8) && c.hunters() < 4);
+  if (r.id !== 'kiran') c.say(hi);
   yield () => opened;
+  if (r.id === 'kiran') c.say(hi);
   c.setState(id, 'done');
   w.shared.things[id].label = '';
   const c3 = new THREE.Vector3(...at.pos);

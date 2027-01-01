@@ -651,13 +651,14 @@ export class Game {
       const best = loadCampaign().best;
       saveCampaign({ checkpoint: null, best: !best || sheet.sgpa > best.sgpa ? { sgpa: sheet.sgpa, time: sheet.time, grade: sheet.grade } : best });
     }
+    this.overlay.curtain = true; this.hud.show(false);
     setTimeout(() => {
       if (this.world !== w) return;
       this.state = 'gameover';
       this.input.exitLock();
-      this.hud.show(false);
+      this.overlay.off();
       this.menu.ending(sheet);
-    }, 3500);
+    }, 1600);
   }
 
   private onGameOver(wave: number): void {
