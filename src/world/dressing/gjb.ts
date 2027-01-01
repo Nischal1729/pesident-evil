@@ -45,7 +45,7 @@ export function gjbGround(s: Stage): void {
   for (const [x, z, r] of [[28.6, -41.5, 0.06], [30.9, -41.3, -0.05], [33.6, -41.6, 0.08], [28.5, -38.3, -0.1], [31.2, -38.1, 0.04]]) s.put('mattress', x, z, r, { y: K }); for (const [x, z, r] of [[28.5, -40.5, 0.4], [33.4, -40.5, 1.2], [31.1, -37.2, 0.2]]) s.put('blankets', x, z, r, { y: K });
   s.belongings(31.0, -39.7, 3.2, 8, K); s.cans(29.2, -46.6, 1.2, 4, K); s.lantern(30.1, -39.8, K); s.body('sheet', 46.8, -80.8, 0.2, K); s.body('sheet', 48.3, -80.6, 0.1, K); s.body('blanket', 47.4, -77.9, 1.5, K);
   s.papers(39.5, -58.4, 5, 5, K); s.trail([[46.9, -79.6], [44.2, -74.6], [41.0, -70.2], [33.2, -64.0], [31.4, -55.6]], 0.75, K); s.decal('blood_pool', 31.0, -54.6, 0.2, 2.0, 1.7, { y: K, alpha: 0.85 }); s.belongings(42.0, -44.0, 4.2, 5, K); s.fallenChairs('chair', 45.8, -69.6, 1.4, 3, K);
-  s.papers(40.6, -95.3, 1.8, 4, M); s.papers(45.4, -95.4, 1.6, 2, M); s.belongings(30.4, -95.3, 1.7, 5, M); s.fallenChairs('chair', 47.8, -95.2, 1.2, 2, M); s.papers(44.0, -27.8, 1.8, 3, M); s.belongings(38.0, -27.8, 1.8, 4, M);
+  s.papers(40.6, -94.7, 1.2, 4, M); s.papers(45.4, -94.9, 1.2, 2, M); s.belongings(30.4, -94.8, 1.2, 5, M); s.fallenChairs('chair', 47.8, -94.7, 1.0, 2, M); s.papers(44.0, -27.8, 1.8, 3, M); s.belongings(38.0, -27.8, 1.8, 4, M);
 }
 
 /** L1: red cafe, Quad and covered plaza. Exams outdoors on one side, the fest on the other. */

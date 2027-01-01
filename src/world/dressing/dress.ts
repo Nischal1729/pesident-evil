@@ -8,6 +8,7 @@ import { loadKit, SetDresser, sharedMaterials, type Kit, type LabelKey } from '.
 import { Stage, type PlaceVehicle } from './stage';
 import { assessment } from './assessment';
 import { audi } from './audi';
+import { gym } from './gym';
 import { pesu52 } from './p52';
 import { foodHall } from './foodhall';
 import { gjbGround, gjbQuad, roadWalk, safeRoom, gjbHall } from './gjb';
@@ -37,4 +38,4 @@ export async function dressCampus(assets: Assets, col: StaticCollision, quality:
   console.log('[dressing]', JSON.stringify(g.userData.stats));
   return g;
 }
-const ZONES: [(s: Stage) => void, boolean][] = [[gateAndRoad, false], [ringRoad, false], [gjbGround, true], [gjbQuad, false], [safeRoom, true], [mrd, true], [theatre, false], [beBlock, true], [beTopFloor, true], [parking, true], [south, false], [assessment, true], [roadWalk, false], [gjbHall, true], [foodHall, true], [operaHouse, true], [audi, true], [pesu52, true]];
+const ZONES: [(s: Stage) => void, boolean][] = [[gateAndRoad, false], [ringRoad, false], [gjbGround, true], [gjbQuad, false], [safeRoom, true], [mrd, true], [theatre, false], [beBlock, true], [beTopFloor, true], [parking, true], [south, false], [assessment, true], [roadWalk, false], [gjbHall, true], [foodHall, true], [operaHouse, true], [audi, true], [pesu52, true], [gym, true]];

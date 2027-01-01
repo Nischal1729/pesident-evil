@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hash2 } from '../geom';
 import { col, type WorldKit } from '../kit';
-import { GJB_AUDI, GJB_G, GJB_L1, GJB_P52, GJB_LOBBY, GJB_PIT, type V2 } from '../layout';
+import { GJB_AUDI, GJB_G, GJB_GYM, GJB_L1, GJB_P52, GJB_LOBBY, GJB_PIT, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
 import { chairAt } from '../dressing/furniture';
 import { skin } from './faceKit';
@@ -41,12 +41,12 @@ export function buildSportsHall(kit: WorldKit, g: GroupKit, signs: SignUVs): voi
 
 // ------------------------------------------------------------------------------------------------ the pit's walls
 function shell(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
-  const c = kit.collision, z0 = G.flight[3], [a, b] = G.sides;
+  const c = kit.collision, z0 = G.flight[3];
   for (const x of [X0, X1]) {
     const s = x === X0 ? 1 : -1, out = x - s * 0.3; // s: towards the court
     // (in the east it stays low under the opening in the gallery)
-    const runs: [number, number, number][] = s > 0 ? [[z0, S, 0]] : [[z0, W0, 0], [W0, W1, WY], [W1, S, 0]];
-    for (const [za, zb, top] of runs) c.addPolygon(rect(Math.min(x, out), za === z0 ? z0 - 0.3 : za, Math.max(x, out), zb === S ? S + 0.3 : zb), top - Y, 'concrete', 'wall', Y);
+    const D1 = GJB_GYM.door[1], runs: [number, number, number][] = s > 0 ? [[D1, S, 0]] : [[D1, W0, 0], [W0, W1, WY], [W1, S, 0]]; // (north of D1 the way to the gym)
+    for (const [za, zb, top] of runs) c.addPolygon(rect(Math.min(x, out), za, Math.max(x, out), zb === S ? S + 0.3 : zb), top - Y, 'concrete', 'wall', Y);
     const mid = Array.from({ length: G.bays }, (_, k) => Z(k + 0.5)).filter((z) => z > FOOT_N + 0.6 && z < FOOT_S - 0.6);
     for (const [za, zb, top] of runs) {
       const p: V2 = [x, s > 0 ? zb : za], q: V2 = [x, s > 0 ? za : zb], at = (z: number) => Math.abs(z - p[1]);
@@ -60,8 +60,7 @@ function shell(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
     }
     kit.box('concrete', x + s * 0.02, Y + 0.1, (FOOT_N + FOOT_S) / 2, 0.05, 0.2, FOOT_S - FOOT_N, 0, U.DARK);
   }
-  // north wall of the foyer on both sides of the flight, south wall of the passage
-  for (const [x0, x1] of [[X0 - 0.3, a - 0.24], [b + 0.24, X1 + 0.3]]) block(kit, 'white', x0, z0 - 0.3, x1, z0, LOW, 0, U.WHITE);
+  // south wall of the passage (the foyer's north wall is the gym's, gjb/gym.ts)
   c.addPolygon(rect(X0 - 0.3, S, X1 + 0.3, S + 0.3), -LOW, 'concrete', 'wall', LOW); kit.box('white', (X0 + X1) / 2, LOW / 2, S + 0.05, X1 - X0, -LOW, 0.1, 0, col('#e6d9c2'), 0.5);
   for (const [za, zb] of [[z0, SN], [SS, S]]) g.fb('polished').flatPoly(rect(X0, za, X1, zb), LOW + 0.02, LINO, 2);
 }

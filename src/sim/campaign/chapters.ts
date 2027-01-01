@@ -32,6 +32,8 @@ export const AREAS: Area[] = [
   { id: 'opera_up', x0: 27, z0: 11, x1: 58, z1: 35, y0: 11.5, y1: 22, n: 4 },
   { id: 'audi1', x0: 25, z0: -6.4, x1: 41.6, z1: 27.6, y0: -0.3, y1: 2.9, n: 7, types: { walker: 9, runner: 0.6, screamer: 0.5 } },
   { id: 'p52', x0: 27, z0: -103, x1: 53, z1: -92, y0: 3.0, y1: 3.3, n: 7, types: { walker: 9, runner: 0.7, screamer: 0.5 } },
+  { id: 'gym', x0: 7, z0: -106, x1: 55, z1: -89, y0: -3.4, y1: -3.0, n: 6, types: { walker: 8, runner: 1.4, screamer: 0.3 } },
+  { id: 'gym_low', x0: 7, z0: -106, x1: 55, z1: -89, y0: -6.5, y1: -6.1, n: 7, types: { walker: 8, runner: 1.4, screamer: 0.3 } },
   { id: 'audi_lobby', x0: 20, z0: -16.8, x1: 58, z1: -7, y0: -0.3, y1: 2.9, n: 5 },
   { id: 'cafe', x0: 73, z0: -9, x1: 97, z1: 21, y0: -0.3, y1: 0.8, n: 6 },
   { id: 'foodhall', x0: 62, z0: -75, x1: 83, z1: -20, y0: 0.7, y1: 1.5, n: 7 },
