@@ -406,7 +406,7 @@ export class Hud {
     for (const k of p.perks) kit += `<b style="--c:${PERKS[k].color}" title="${esc(PERKS[k].name)}: ${esc(PERKS[k].text)}">${PERKS[k].short}</b>`;
     const call = Math.min(1, p.sinceShout / ROLL.cooldown);
     kit += `<b class="call${call >= 1 ? ' on' : ''}" style="--k:${Math.round(call * 30) * 12}deg" title="Roll call: whoever hears it stops and answers"><s>T</s></b>`;
-    if (cards) kit += `<span class="idc" title="ID cards: the Proctor takes one instead of you">${CARD_SVG}${cards > 1 ? cards : ''}</span>`;
+    if (cards) kit += `<span class="idc" title="ID cards: hold E near the Proctor to show one; he keeps it and leaves you alone">${CARD_SVG}${cards > 1 ? cards : ''}</span>`;
     set(this.kit, kit);
   }
 
@@ -584,9 +584,11 @@ export class Hud {
     g.translate(-(p.pos.x - b.minX) * S, -(p.pos.z - b.minZ) * S);
     g.drawImage(this.mapBase, 0, 0);
     const tx = (x: number) => (x - b.minX) * S, tz = (z: number) => (z - b.minZ) * S;
+    const eyes = world.shared.rescued.includes('irfan');
     for (const z of world.zombies) {
-      if (!z.alive || z.dormant) continue; // what hasn't noticed you isn't on the map either
+      if (!z.alive || (z.dormant && !eyes)) continue; // what hasn't noticed you isn't on the map either, unless Irfan is up there
       if (Math.abs(z.pos.x - p.pos.x) > 90 || Math.abs(z.pos.z - p.pos.z) > 90) continue;
+      if (z.dormant) { g.strokeStyle = 'rgba(224,110,90,.75)'; g.lineWidth = 1.6; g.beginPath(); g.arc(tx(z.pos.x), tz(z.pos.z), 3, 0, Math.PI * 2); g.stroke(); continue; }
       g.fillStyle = z.type === 'brute' ? '#ff3b3b' : '#e0443f';
       g.beginPath(); g.arc(tx(z.pos.x), tz(z.pos.z), z.type === 'brute' ? 5 : 3, 0, Math.PI * 2); g.fill();
     }

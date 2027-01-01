@@ -110,6 +110,21 @@ function shell(src: THREE.Mesh): THREE.Mesh {
   return new THREE.Mesh(shellParts[0], shellParts[1]);
 }
 
+let cardTex: THREE.CanvasTexture | null = null;
+/** A student ID card: blue band, photo, a few lines, a bar code. */
+function cardFace(): THREE.CanvasTexture {
+  if (cardTex) return cardTex;
+  const cv = document.createElement('canvas'); cv.width = 112; cv.height = 176;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#f4f3ee'; g.fillRect(0, 0, 112, 176); g.fillStyle = '#1f3a78'; g.fillRect(0, 0, 112, 30); g.fillStyle = '#e07a1c'; g.fillRect(0, 30, 112, 5);
+  g.fillStyle = '#fff'; g.font = '700 13px Arial'; g.textAlign = 'center'; g.fillText('STUDENT', 56, 20);
+  g.fillStyle = '#9fb2c4'; g.fillRect(32, 46, 48, 56); g.fillStyle = '#6d4a33'; g.beginPath(); g.arc(56, 68, 12, 0, 7); g.fill(); g.fillStyle = '#24405f'; g.fillRect(38, 84, 36, 18);
+  g.fillStyle = '#333'; for (const [y, w] of [[112, 70], [121, 54], [130, 62]]) g.fillRect(56 - w / 2, y, w, 4);
+  for (let x = 20; x < 92; x += 4) g.fillRect(x, 146, x % 3 ? 2 : 1, 18);
+  cardTex = new THREE.CanvasTexture(cv); cardTex.colorSpace = THREE.SRGBColorSpace;
+  return cardTex;
+}
+
 export class SurvivorView extends CharView {
   private s: Survivor;
   private phase = 0;
@@ -127,6 +142,9 @@ export class SurvivorView extends CharView {
   private air = 0;
   private land = 0;
   private kneel = 0;
+  /** holding out an ID card */
+  private show = 0;
+  private card: THREE.Mesh | null = null;
   private down = 0;
   private rollYaw = 0;
   private swing = 0;
@@ -262,7 +280,8 @@ export class SurvivorView extends CharView {
     this.trig = damp(this.trig, an.aiming || an.fireT < 0.6 ? 1 : 0, 18, dt);
     this.ld = damp(this.ld, an.reloading ? 1 : 0, 13, dt);
     this.air = damp(this.air, an.airborne ? 1 : 0, an.airborne ? 14 : 9, dt);
-    this.kneel = damp(this.kneel, an.reviving || (s as { useId?: string }).useId ? 1 : 0, 7, dt);
+    this.kneel = damp(this.kneel, (an.reviving || (s as { useId?: string }).useId) && !an.show ? 1 : 0, 7, dt);
+    this.show = damp(this.show, an.show ? 1 : 0, 9, dt);
     this.down = damp(this.down, an.downed ? 1 : 0, 6, dt);
 
     // ---- legs: walk / run / sprint in step, turned towards the direction of travel, backwards when backing off
@@ -357,6 +376,7 @@ export class SurvivorView extends CharView {
     if (an.throwP >= 0) this.throwPose(an.throwP); else if (this.grenade) this.grenade.visible = false;
     if (an.healP >= 0) this.healPose(an.healP);
     if (an.wave && !an.aiming) this.wavePose();
+    if (this.show > 0.02) this.showPose(this.show); else if (this.card) this.card.visible = false;
     if (s.mantle) this.climb(s.mantle.t);
     if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); if (this.round?.visible) this.pinch(); }
     if (this.arrow) this.arrow.visible = an.reloading ? an.reloadP > 0.88 : (s.weapons?.[s.current]?.mag ?? 1) > 0; // shot away until the next bolt lies on the rail
@@ -722,6 +742,23 @@ export class SurvivorView extends CharView {
     const mx = lerp(P[f], P[h], 0.55), my = lerp(P[f + 1], P[h + 1], 0.55), mz = lerp(P[f + 2], P[h + 2], 0.55);
     p.ik(this.rig, 0, mx + 0.1 + 0.05 * Math.cos(a), my + 0.03 + 0.07 * Math.sin(a), mz + 0.03 + 0.05 * Math.sin(a), 0.8, -0.8, 0, w);
     p.fingers(this.rig, false, 0.7, 0.8, 0.9);
+  }
+
+  /** The left hand holds the card up at arm's length. */
+  private showPose(w: number): void {
+    const p = this.pose, P = p.P, h = B.LHand * 3, m = B.LMiddle1 * 3;
+    this.center();
+    p.ik(this.rig, 0, _c[0] + 0.16, _c[1] + 0.12 + 0.006 * Math.sin(this.t * 5), _c[2] + 0.5, 0.7, -1, -0.2, w);
+    p.fingers(this.rig, false, 0.75, 0.6, 0.5);
+    p.fkFingers(this.rig, this.pool.bones, false);
+    if (!this.card) {
+      const face = new THREE.MeshStandardMaterial({ map: cardFace(), roughness: 0.35 });
+      this.card = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.088, 0.0016), face);
+      this.root.add(this.card);
+    }
+    this.card.visible = w > 0.3;
+    this.card.position.set(P[h] + (P[m] - P[h]) * 1.35, P[h + 1] + (P[m + 1] - P[h + 1]) * 1.35 + 0.05, P[h + 2] + (P[m + 2] - P[h + 2]) * 1.35);
+    this.card.rotation.set(-0.12, 0.1, 0);
   }
 
   private wavePose(): void {

@@ -98,12 +98,12 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   // B-Block crest-tower roof sign
   const bblockCrest = A.add(512, 170, (g, w, h) => {
     g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, w, h);
-    // (2026 tour 19:28: orange compass logo, the name in navy, a line of small capitals under it)
+    // (2026 tour 19:28: orange compass logo, the name in navy, a line of small letters under it)
     drawPesLogo(g, 92, h / 2, 62);
     g.fillStyle = '#1f2b45'; g.textAlign = 'left'; g.textBaseline = 'middle';
     fitText(g, 'ಪಿಇಎಸ್', 320, 100, '800', KN);
     g.fillText('ಪಿಇಎಸ್', 172, h / 2 - 12);
-    g.font = `700 26px ${SANS}`; g.fillText('UNIVERSITY', 174, h / 2 + 56);
+    fitText(g, 'ವಿಶ್ವವಿದ್ಯಾಲಯ', 300, 32, '700', KN); g.fillText('ವಿಶ್ವವಿದ್ಯಾಲಯ', 174, h / 2 + 56);
   });
   // MRD navy canopy fascia
   // covered plaza: PEOPLES EDUCATION SOCIETY (red letters on white fascia)

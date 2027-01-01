@@ -2,7 +2,7 @@
  * Every spoken line of the campaign: id → speaker and text. The audio build renders each to public/audio/vo/<id>.mp3 and
  * fills in `dur` (vo.json); without audio the subtitle shows for a time that fits its length.
  */
-export type Speaker = 'meera' | 'kamath' | 'basavaraj' | 'rahul' | 'ananya' | 'manjunath' | 'leela' | 'shanthamma' | 'zoya' | 'kiran' | 'divya' | 'arjun' | 'proctor' | 'invigilator' | 'student' | 'infected' | 'news' | 'pa';
+export type Speaker = 'meera' | 'kamath' | 'basavaraj' | 'rahul' | 'ananya' | 'manjunath' | 'leela' | 'shanthamma' | 'zoya' | 'kiran' | 'irfan' | 'divya' | 'arjun' | 'proctor' | 'invigilator' | 'student' | 'infected' | 'news' | 'pa';
 export const SPEAKERS: Record<Speaker, { name: string; color: string; radio: boolean }> = {
   meera: { name: 'Meera (campus radio)', color: '#f2b233', radio: true },
   kamath: { name: 'Dr. Kamath', color: '#8fd0c4', radio: true },
@@ -14,6 +14,7 @@ export const SPEAKERS: Record<Speaker, { name: string; color: string; radio: boo
   shanthamma: { name: 'Shanthamma', color: '#e8a0c0', radio: false },
   zoya: { name: 'Zoya', color: '#a5c48a', radio: false },
   kiran: { name: 'Kiran', color: '#c0a5ff', radio: false },
+  irfan: { name: 'Irfan', color: '#ffb37a', radio: false },
   divya: { name: 'Divya', color: '#f0a6d8', radio: false },
   arjun: { name: 'Arjun', color: '#b9b3a4', radio: false },
   proctor: { name: 'The Proctor', color: '#e5484d', radio: false },
@@ -140,7 +141,7 @@ export const SCRIPT: Record<string, Line> = {
   bus_hello: { who: 'basavaraj', text: 'Who is it? If you are a zombie, go away. If you are human, bring water.' },
   bus_door: { who: 'basavaraj', text: 'The door is blocked from outside. Somebody put the whole canteen in front of it.' },
   bus_free: { who: 'basavaraj', text: 'Thank you, thank you! Basavaraj, Route Eleven, twenty-two years, not one accident. Today I reversed over six of them. Does that count?' },
-  bus_batt: { who: 'basavaraj', text: 'The bus is fine, only the battery is dead. I kept a new one somewhere behind F Block. Or by the computing lab. One of those.' },
+  bus_batt: { who: 'basavaraj', text: 'The bus is fine, only the battery is dead. I kept a new one somewhere behind F Block. By the burnt car, or the sheds. One of those.' },
   bus_gas: { who: 'basavaraj', text: 'And please, nobody shoots near the gas cylinders. ... Unless they are standing next to the gas cylinders. Then please shoot the gas cylinders.' },
   bus_got: { who: 'basavaraj', text: "That's the one! Careful, heavy. I will walk to the bay along the wall. They never look at the wall." },
   // the Proctor
@@ -203,6 +204,7 @@ export const SCRIPT: Record<string, Line> = {
   roll_shanthamma: { who: 'manjunath', text: 'Shanthamma.' }, yes_shanthamma: { who: 'shanthamma', text: 'Present. Have you eaten?' },
   roll_zoya: { who: 'manjunath', text: 'Zoya.' }, yes_zoya: { who: 'zoya', text: 'Present!' },
   roll_kiran: { who: 'manjunath', text: 'Kiran.' }, yes_kiran: { who: 'kiran', text: 'Present. Robot also present.' },
+  roll_irfan: { who: 'manjunath', text: 'Irfan. Canteen, thirteenth floor.' }, yes_irfan: { who: 'irfan', text: 'Present. I took the stairs.' },
   roll_divya: { who: 'manjunath', text: 'Divya. Two two C S one four one.' }, yes_divya: { who: 'divya', text: 'Present. ... And Arjun. Please write Arjun.' },
   roll_six: { who: 'manjunath', text: 'Six, from the hostel.' }, yes_six: { who: 'student', text: 'Present!' },
   roll_meera: { who: 'manjunath', text: 'Meera. Campus radio.' }, yes_meera: { who: 'meera', text: 'Present. ... Sorry. Do I know you?' },
@@ -223,6 +225,22 @@ export const SCRIPT: Record<string, Line> = {
   zoya_ok: { who: 'zoya', text: 'Grenades and bottles are on me. See you upstairs.' },
   kiran_hi: { who: 'kiran', text: "You found me! I was building a robot. The robot is fine. I'm also fine. Mostly." },
   kiran_ok: { who: 'kiran', text: 'Bring me scrap and I can make your guns illegal in more states.' },
+  // ---------------------------------------------------------------- the 13th floor (thirteenth.ts)
+  top_flash: { who: 'meera', text: 'Somebody on the roof of BE block is flashing a torch. Three short, three long, three short. Either that is S O S, or he is very bored.' },
+  top_tape: { who: 'rahul', text: "Every button is taped over except ground and thirteen. That's not maintenance. That's a decision." },
+  top_stall: { who: 'ananya', text: 'Why have we stopped? ... Rahul. Why have we stopped?' },
+  top_stall2: { who: 'rahul', text: 'It does this every day, between six and seven. You wait, and you think about your attendance.' },
+  ir_hi: { who: 'irfan', text: 'Kitchen is closed! ... Oh. You have faces. Come, come. Did you send the lift back down?' },
+  ir_who: { who: 'irfan', text: 'Nobody? Then somebody pressed the button. They forget their names. Buttons, they remember.' },
+  ir_time: { who: 'irfan', text: 'Down and up takes a minute. I have timed it. What else to do, four hours alone with eleven plates of samosa.' },
+  ir_ding: { who: 'irfan', text: "That's the lift. Stand to the side, not in front. I have seen this door open at lunch time." },
+  ir_ok: { who: 'irfan', text: 'Okay. Okay. Less than the lunch crowd.' },
+  ir_eyes: { who: 'irfan', text: 'Listen. From here I see the gate, the Quad, the parking, everything. You have enough people with guns. Give me a radio. I will be your eyes.' },
+  ir_crowd: { who: 'irfan', text: 'Irfan here. Big crowd, coming your way. If I was you, I would be somewhere else.' },
+  ir_crowd2: { who: 'irfan', text: 'Irfan. They are all turning towards you. Did you say something rude?' },
+  ir_big: { who: 'irfan', text: 'Something heavy is near you. The kind that holds the lift door with one hand.' },
+  ir_scream: { who: 'irfan', text: 'Screamer, close to you. Finish it before it finds its breath.' },
+  ir_small: { who: 'irfan', text: 'From up here you all look very small. No offence.' },
   // ---------------------------------------------------------------- squad calls
   sq_horde1: { who: 'ananya', text: 'Here they come!' },
   sq_horde2: { who: 'rahul', text: 'That is a lot of footsteps.' },
@@ -260,7 +278,7 @@ export const NOTES: Record<string, Note> = {
   n03: { title: 'Exam seating chart', from: 'GJB Assessment Centre', text: 'Invigilator: absent, replaced by Mr. ——.\nScribbled below: he had a full crate under the desk. "To stay sharp." He never sat down once. Nobody dared to ask for extra sheets.' },
   n04: { title: 'Lab notebook, p. 41', from: 'BE block', text: 'Mice given S+ solve the maze in 9 seconds. On day 3 they solve it in 4.\nOn day 5 they no longer look for the exit. They look for the other mice.' },
   n05: { title: 'Unsent email', from: 'Dr. Kamath', text: 'I must ask that my name be removed. The compound does not strengthen memory, it overwrites it with one instruction. I believe the instruction is hunger.\n\n(Draft saved 08:12. Never sent.)' },
-  n06: { title: 'Sticky note on a scooter', from: 'Parking', text: 'Uncle whoever keeps borrowing petrol: I KNOW.\nDiesel cans are the drivers\', they hide them near the buses, the lawn wall and the food point. Take theirs.' },
+  n06: { title: 'Sticky note on a scooter', from: 'Parking', text: 'Uncle whoever keeps borrowing petrol: I KNOW.\nDiesel cans are the drivers\', they hide them near the buses, the lawn wall and behind F Block. Take theirs.' },
   n07: { title: 'Canteen account book', from: 'South Thindies', text: '12 dosa, 9 coffee, 40 cans of that blue drink FREE.\nFree things are never free. Told the girls not to touch it. They are all fine. We are locking the shutters now.' },
   n08: { title: 'Whiteboard photo', from: 'Student lounge', text: 'RULES\n1. Knock: three, then two.\n2. Nobody sleeps near the door.\n3. If someone says they are "just thirsty", watch them.\n4. Whoever finishes the biscuits goes to the gate.' },
   n09: { title: 'NCC store slip', from: 'Hostel yard', text: 'Issued to Cdt Zoya: 1 x crate training grenades (they are NOT training grenades, do not tell the Major).\nKeep dry. Keep away from first years.' },

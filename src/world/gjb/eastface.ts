@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { col, type WorldKit } from '../kit';
-import { cycad, sapling } from '../landscape';
+import { cycad, mixedBed, sapling } from '../landscape';
 import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, GJB_LOBBY, gjbcEastX, type V2 } from '../layout';
 import { collideWallWith, wallWith, type Opening } from '../openings';
 import type { SignUVs } from '../signs';
@@ -144,7 +144,7 @@ function plinth(kit: WorldKit): void {
     const zc = G.colZ(k) + G.pitch / 2, h = k % 3 === 1 ? 2.1 : 1.75;
     const a = P(zc + h, 2.1), b = P(zc - h, 2.1);
     kit.segBox('polished', a, b, 0.6, 1.32, 1.5, BLACK, 0, 0, 0.5);
-    kit.segBox('murraya', a, b, 1.32, 1.52, 1.3, col('#7d9160'), 0, -0.2);
+    mixedBed(kit, strip(zc - h + 0.1, zc + h - 0.1, 1.42, 2.78), 1.3, 60 + k, 0.62, 0.4); // low shrubs that hang over the rim (GJB tour 1:17)
     c.addPolygon(strip(zc - h, zc + h, 1.35, 2.85), 1.32, 'concrete', 'planter');
     for (const d of k % 3 === 0 ? [0.2] : [-1.05, 1.0]) sapling(kit, E(zc + d) + 2.1, zc + d, 'champa', 0.74 + ((k * 13 + (d > 0 ? 3 : 0)) % 7) * 0.025, false);
   }
@@ -206,7 +206,7 @@ function porch(kit: WorldKit): void {
   const pa = P(rz1, 1.62), pb = P(st1 + 0.35, 1.62);
   kit.segBox('granite', pa, pb, 0, 1.75, 1.04, GRANITE, 0, 0, 1);
   kit.segBox('polished', pa, pb, 1.75, 1.8, 1.1, COPING, 0, 0, 0.5);
-  kit.segBox('murraya', pa, pb, 1.8, 2.25, 0.85, col('#5f7a4a'), 0, -0.2);
+  mixedBed(kit, strip(st1 + 0.45, rz1 - 0.1, 1.2, 2.04), 1.78, 59, 0.7, 0.36);
   c.addPolygon(strip(st1 + 0.35, rz1, 1.1, 2.14), 1.8, 'concrete', 'planter');
   // glass doors behind: a tall dark header over the sliding leaves, which stand open in the middle (panes: gjb/nelobby.ts)
   const dz0 = pierS + 0.6, dz1 = zS - 1.45, oD = glassO + 0.32, [o0, o1] = GJB_LOBBY.doors;

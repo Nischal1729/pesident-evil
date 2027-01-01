@@ -11,6 +11,8 @@ import { Sustain } from '../audio/sustain';
 import { mouth } from '../audio/voices';
 import { CAMPAIGN_SPOTS as SPOTS } from '../sim/campaign/spots';
 import { DOORS } from '../sim/doors';
+import { CABIN, LIFT } from '../sim/lift';
+import { BE_LIFT, bePt } from '../world/layout';
 import type { World } from '../sim/World';
 import type { GameEvents } from './Events';
 
@@ -291,10 +293,27 @@ export class AudioBridge {
     this.gas.forEach((g) => q.hold(`gas${g.at.x.toFixed(1)},${g.at.z.toFixed(1)}`, 'gas', up(g.at, 0.4), 1, 0.05));
     const fires = w.hazards.list.filter((h) => h.kind === 'fire').map((h) => ({ h, d: Math.hypot(h.x - l.x, h.z - l.z) })).sort((x, y) => x.d - y.d).slice(0, 3);
     for (const { h } of fires) q.hold(`fire${h.id}`, 'fire', { x: h.x, y: h.y + 0.3, z: h.z }, 1, 0.8);
+    this.liftSounds(w, q);
     q.end();
     // doors the story locks and opens, gates pushed shut again
-    for (const d of DOORS) this.swings(d.id, !!sh.locked[d.id], d.a, d.b, d.y);
+    for (const d of DOORS) if (d.look !== 'lift') this.swings(d.id, !!sh.locked[d.id], d.a, d.b, d.y);
     for (const g of w.gates) this.swings(g.id, !g.broken, g.a, g.b, 0, true);
+  }
+
+  private liftWas = '';
+  /** the lift of the BE block: ding, doors, the hum of the ride, the jerk when it sticks */
+  private liftSounds(w: World, q: Sustain): void {
+    const l = w.shared.lift, t = w.time - l.t0, k = LIFT.run * 0.46, hang = l.phase === 'run' && l.stall && t > k && t < k + LIFT.stall;
+    const key = l.phase === 'board' ? (t > LIFT.board ? 'shut' : 'wait') : l.phase === 'run' ? (hang ? 'hang' : t < k ? 'go' : 'on') : l.phase;
+    const [x, z] = bePt(CABIN.s0 - 0.2, (CABIN.d0 + CABIN.d1) / 2), at = { x, y: BE_LIFT.stops[l.at].y + 1.6, z };
+    if (this.liftWas && key !== this.liftWas) {
+      if (key === 'arrive') { this.audio.play('lift_ding', { position: at }); this.audio.play('lift_open', { position: at, delay: 0.25 }); }
+      else if (key === 'shut') this.audio.play('lift_shut', { position: at });
+      else if (key === 'hang') this.audio.play('lift_thud', { position: at, volume: 1.2 });
+      else if (key === 'on' && l.stall) this.audio.play('lift_thud', { position: at, volume: 0.6, pitch: 1.15 });
+    }
+    this.liftWas = key;
+    if (key === 'go' || key === 'on') q.hold('lift', 'lift_run', at, 1, 0.5);
   }
 
   private swings(id: string, shut: boolean, a: readonly number[], b: readonly number[], y: number, gate = false): void {

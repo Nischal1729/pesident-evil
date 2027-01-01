@@ -143,6 +143,7 @@ down. Pieces of music are excerpts, faded and levelled. The spoken lines are not
 | [Anguish groans female.](https://freesound.org/s/128772/) | dmoran87 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | z_breath, z_death, z_groan, z_horde, z_pain |
 | [Rainy night.](https://freesound.org/s/530101/) | DragonOfDoom | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | rain_leaf |
 | [Sigh_3_Male](https://freesound.org/s/318088/) | Drkvixn91 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | gasp |
+| [Elevator goes up](https://freesound.org/s/263829/) | edhutschek | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | lift_run |
 | [coughing](https://freesound.org/s/184871/) | Eelke | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | z_death |
 | [Rain in Bangalore.](https://freesound.org/s/214901/) | ezzthetix | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | rain_open |
 | [Bolt Sliding Forward (1) - Sniper Rifle.](https://freesound.org/s/522249/) | FilmmakersManual | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | ammo, breaker, gear, pin |
@@ -225,9 +226,10 @@ down. Pieces of music are excerpts, faded and levelled. The spoken lines are not
 | [motorcycle pass bys medium speed throaty cool India.](https://freesound.org/s/451460/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bike |
 | [motorcycle throaty real pull away low farty slow India.](https://freesound.org/s/451461/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bike |
 | [sodacan.](https://freesound.org/s/413692/) | Leafdroid | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | can_open |
+| [Elevator Ding.wav](https://freesound.org/s/119448/) | lmbubec | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | lift_ding |
 | [Ice Cube Tray Crack.wav](https://freesound.org/s/119452/) | lmbubec | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bat_hit |
 | [STRAPPO LENZUOLO.WAV](https://freesound.org/s/159619/) | lollosound | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bandage |
-| [SlideDoor.wav](https://freesound.org/s/233064/) | LukeUPF | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | door_metal |
+| [SlideDoor.wav](https://freesound.org/s/233064/) | LukeUPF | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | door_metal, lift_thud |
 | [Crack_uni.wav](https://freesound.org/s/334393/) | Markozz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bat_hit, hit_head |
 | [Paper Bag and Bottle Wrap Up FF390.aif](https://freesound.org/s/199346/) | martinimeniscus | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | paper |
 | [A4 Paper Scrunch 170427_1466.wav](https://freesound.org/s/390172/) | megashroom | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | paper, ui_page |
@@ -237,6 +239,7 @@ down. Pieces of music are excerpts, faded and levelled. The spoken lines are not
 | [Keys.wav](https://freesound.org/s/234866/) | mlsulli | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | keyring |
 | [Door close close distance.wav](https://freesound.org/s/426585/) | MootMcnoodles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | door |
 | [Door close medium distance.wav](https://freesound.org/s/426586/) | MootMcnoodles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bang, gate_hit |
+| [Elevator Door opens and closes](https://freesound.org/s/556699/) | NachtmahrTV | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | lift_open, lift_shut, lift_thud |
 | [Bus 2.](https://freesound.org/s/525293/) | nelstayade | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bus |
 | [Corvus splendens, Kerala](https://www.inaturalist.org/sounds/2162763) | orthetrumsabina | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | crow |
 | [steam_burst.wav](https://freesound.org/s/90143/) | pengo_au | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | z_burst |

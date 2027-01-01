@@ -89,6 +89,7 @@ export const PASSENGERS: CastDef[] = [
   one('ananya', 'ananya', at(0, 0), 3), one('rahul', 'rahul', at(1, 0), 4),
   one('leela', 'leela', at(3, 0), 5, { need: 'leela' }), one('shanthamma', 'shanthamma', at(2, 1), 6, { need: 'shanthamma' }),
   one('zoya', 'zoya', at(0, 2), 7, { need: 'zoya' }), one('kiran', 'kiran', at(3, 2), 8, { need: 'kiran' }),
+  one('irfan', 'irfan', at(3, 3), 21, { need: 'irfan' }),
   one('divya', 'divya', at(1, 3), 9, { need: 'divya' }), one('meera', 'meera', at(3, 1), 10, { need: 'meera', wear: 'headphones' }),
   one('student', 'z_track', at(2, 5), 11, { need: 'six', infected: 0 }), one('six2', 'z_top', at(3, 5), 12, { need: 'six', infected: 0, says: false }), one('six3', 'z_polo', at(1, 5), 13, { need: 'six', infected: 0, says: false }),
   one('six4', 'z_cardi', at(0, 5), 14, { need: 'six', infected: 0, says: false }), one('six5', 'z_denim', at(2, 6), 15, { need: 'six', infected: 0, says: false }), one('six6', 'z_tee', at(1, 6), 16, { need: 'six', infected: 0, says: false }),
@@ -97,7 +98,7 @@ export const PASSENGERS: CastDef[] = [
 
 /** Who listens to what: cue → who looks up from their hands, and which way (radians, + = their left). */
 export const HEED: Record<string, Record<string, [number, number]>> = {
-  reg: { ananya: [0.8, -0.35], rahul: [0.8, -0.2] }, front: { ananya: [1, -0.3], rahul: [1, -0.22] }, leela: { leela: [1, 0.35] }, shanthamma: { shanthamma: [1, 0.25], meera: [0.7, 0.4] }, zoya: { zoya: [1, -0.35] }, kiran: { kiran: [1, 0.35] },
+  reg: { ananya: [0.8, -0.35], rahul: [0.8, -0.2] }, front: { ananya: [1, -0.3], rahul: [1, -0.22] }, leela: { leela: [1, 0.35] }, shanthamma: { shanthamma: [1, 0.25], meera: [0.7, 0.4] }, zoya: { zoya: [1, -0.35] }, kiran: { kiran: [1, 0.35] }, irfan: { irfan: [1, 0.3] },
   divya: { divya: [1, -0.15] }, six: { student: [1, 0.1], six2: [1, 0.3], six3: [1, -0.1], six4: [1, -0.3], six5: [1, 0.15], six6: [1, -0.1] }, meera: { meera: [1, 0.35], ananya: [1, -1.2] }, driver: { basavaraj: [1, 0.55] },
   aisle: { ananya: [0.6, -0.3], rahul: [0.8, 0.5] },
 };
