@@ -5,7 +5,7 @@ import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2, box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
 /** both floors, and the foyer with its windows */
-const ROOM: Room = { id: 'gym', boxes: [box(5, -6.6, -107.6, 56, 0.05, -87.5), box(22, -3.4, -97, 54, 0.05, -84)] };
+const ROOM: Room = { id: 'gym', boxes: [box(5, R.lo - 0.3, -107.6, 56, R.lo + 6.35, -87.5), box(22, R.y - 0.2, -97, 54, R.y + 3.25, -84)] };
 
 /** The gym (gjb/gym.ts): left in the middle of the morning's first hour. Bags by the machines, bottles, one shoe on a treadmill; below a camp behind the lockers and a door held shut with everything heavy. */
 export function gym(s: Stage): void { s.d.room = ROOM; room(s); s.d.room = null; }

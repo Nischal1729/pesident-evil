@@ -19,14 +19,15 @@ import { darkGlass, fx } from './eastglass';
 import { COLONNADE, FACE } from './faceKit';
 import { chair, cooler, darkFan, jali, K, obox, perfMesh, plates, pose, pot, range, rib, ribbed, ring, sconce, table, washMesh } from './foodkit';
 import { C, wall } from './rooms';
+import { pipe } from './seats';
 import { GroupKit, rect } from './util';
 
 const F = H.floor, TOP = H.soffit, X0 = H.x0, Z0 = H.z0, Z1 = H.z1, [AW, AE] = H.aisle, T = H.pier / 2;
 /** top of the brick, of the granite, height of the rings, of the pipe grid */
 const BRICK_TOP = F + 3.72, GRAN_TOP = F + 3.5, RING_Y = F + 3.42, GRID_Y = F + 3.86;
 const BRICK = col('#784734'), BRICK_N = col('#844c38'), BASE = col('#55585a'), GRAN = col('#a5a196'), DECK = col('#5b656f'), BEAM = col('#343b43'), PIPE = col('#17191c'), SPRINK = col('#7d2024'), VOID = col('#23282d'), FLOOR = col('#7d7a73');
-/** windows to the courts (GJB_G.well): piers between them (z), sill, head */
-const PANE = GJB_G.well.panes, SILL = GJB_G.well.sill, HEAD = GJB_G.well.head;
+/** the glass over the courts runs down to this z; top of the parapet before it */
+const ZG = H.court, SILL = F + 1.04;
 const pierE = Array.from({ length: H.east.n }, (_, i) => H.east.z0 + i * H.east.dz), pierW = Array.from({ length: H.west.n }, (_, i) => H.west.z0 + i * H.west.dz);
 
 /** Stretches of the garden glazing with a room behind them [z north, z south]; elsewhere it stays the dark glass of the face. */
@@ -44,12 +45,11 @@ export function buildFoodHall(kit: WorldKit, signs: SignUVs): void {
   tables(kit, g);
   eastSide(kit, g, signs, wash, perf);
   link(kit, g, signs, wash);
-  const far = darkGlass(kit, 'gk:farFood', [...FOOD_GLASS.map(([a, b]): [V2, V2, number, number] => [[GX(b), b], [GX(a), a], F, TOP]), [[59.35, PANE[0]], [59.35, PANE[PANE.length - 1]], SILL, HEAD]]);
+  const far = darkGlass(kit, 'gk:farFood', [...FOOD_GLASS.map(([a, b]): [V2, V2, number, number] => [[GX(b), b], [GX(a), a], F, TOP]), [[X0 + 0.06, ZG], [X0 + 0.06, Z0], F, TOP]]);
   const lod = g.build('interior:gjb_food', [74, -48], 1e9, far, (cam) => {
     if (cam.y < -1 || cam.y > 13) return false;
     if (cam.x > GX(cam.z) - 0.3) return cam.x < 118 && cam.z > -104 && cam.z < -4; // on the walkway, the lawn and the garden
-    if (cam.x < 59) return cam.y > 0 && cam.y < HEAD + 0.2 && cam.x > 50.5 && cam.z > -80 && cam.z < -27; // on the gallery under its windows
-    return cam.y < TOP && cam.z > -101 && cam.z < 8; // the hall, the lounge's aisle, the south dining room
+    return cam.y < TOP && cam.y > F - 0.5 && cam.x > X0 - 0.3 && cam.z > -101 && cam.z < 8; // the hall, the lounge's aisle, the south dining room
   });
   (lod.levels[0].object as THREE.Group).add(washMesh(wash), perfMesh(perf));
 }
@@ -70,15 +70,15 @@ function shell(kit: WorldKit, g: GroupKit): void {
   kit.buf('dark', 72, -48).flatPoly(plan, TOP - 0.01, DECK, 2, true);
   g.fb('terrazzo').flatPoly([...plan.slice(0, 2), [xe(H.block1[0]), H.block1[0]], [AE, H.block1[0]], [AE, Z1], [sx - 0.1, Z1], [sx - 0.1, sz], [X0 - 0.1, sz]], F + 0.012, FLOOR, 0.5);
   // solid floor at the walkway's height, solid everything the hall leaves over of the two cores
-  c.addPolygon([[59, Z0], [GX(Z0), Z0], [GX(Z1), Z1], [59, Z1]], F, 'concrete', 'floor');
-  // (between its piers the west wall is glass over a parapet: one looks down on the courts)
-  c.addPolygon(rect(59, Z0, X0, PANE[0]), TOP, 'concrete', 'wall'); c.addPolygon(rect(59, PANE[PANE.length - 1], X0, -10), TOP, 'concrete', 'wall'); c.addPolygon(rect(59, PANE[0], X0, PANE[PANE.length - 1]), SILL, 'concrete', 'wall'); c.addPolygon(rect(59, PANE[0], X0, PANE[PANE.length - 1]), TOP - HEAD, 'concrete', 'wall', HEAD);
-  for (const z of PANE) c.addPolygon(rect(59, z - 0.5, 59.6, z + 0.5), TOP, 'concrete', 'wall'); c.addPolygon(rect(59.26, PANE[0], 59.34, PANE[PANE.length - 1]), HEAD - SILL, 'metal', 'glazing', SILL);
+  c.addPolygon([[59, Z0], [GX(Z0), Z0], [GX(Z1), Z1], [59, Z1]], F, 'concrete', 'floor'); c.addPolygon(rect(X0, Z0, 59, sz), GJB_G.slab, 'concrete', 'floor', F - GJB_G.slab); // (over the sports hall's gallery)
+  // west: glass over the courts, a brick wall south of them
+  c.addPolygon(rect(X0 - 0.06, Z0, X0 + 0.06, ZG), TOP - F, 'metal', 'glazing', F);
+  c.addPolygon(rect(X0 - 0.1, ZG, X0 + 0.1, sz), TOP - F, 'concrete', 'wall', F); g.box('brick', X0, (F + BRICK_TOP) / 2, (ZG + sz) / 2, 0.2, BRICK_TOP - F, sz - ZG, 0, BRICK_N); kit.box('granite', X0 + 0.01, F + 0.2, (ZG + sz) / 2, 0.21, 0.4, sz - ZG, 0, BASE, 0.5); kit.box('paint', X0, (BRICK_TOP + TOP) / 2, (ZG + sz) / 2, 0.18, TOP - BRICK_TOP, sz - ZG, 0, BEAM);
   c.addPolygon([[lx1, Z1], [GX(Z1), Z1], [GX(-10), -10], [lx1, -10]], TOP, 'concrete', 'wall');
-  c.addPolygon(rect(X0, Z1, lx0, -10), TOP, 'concrete', 'wall');
+  c.addPolygon(rect(59, Z1, lx0, -10), TOP, 'concrete', 'wall');
   c.addPolygon([[AE, H.block1[0]], [GX(H.block1[0]) + 0.15, H.block1[0]], [GX(Z1) + 0.15, Z1], [AE, Z1]], TOP, 'concrete', 'wall');
   c.addPolygon([[AE + 2.9, H.block2[0]], [GX(H.block2[0]) + 0.15, H.block2[0]], [GX(H.block2[1]) + 0.15, H.block2[1]], [AE + 2.9, H.block2[1]]], TOP, 'concrete', 'wall');
-  c.addPolygon(rect(X0, sz, sx, Z1), TOP, 'concrete', 'wall');
+  c.addPolygon(rect(59, sz, sx, Z1), TOP, 'concrete', 'wall'); c.addPolygon(rect(X0, sz, 59, sz + 0.3), TOP - F, 'concrete', 'wall', F);
   // south-west store, south wall with the steel door frame
   brick(g, X0, sz - 0.1, sx, sz + 0.1, { solid: false }); brick(g, sx - 0.2, sz, sx, Z1, { solid: false });
   for (const [a, b] of [[sx, d0], [d1, AE]]) brick(g, a, Z1, b, Z1 + 0.2);
@@ -100,7 +100,7 @@ function northWall(kit: WorldKit, g: GroupKit): void {
   const [d0, d1] = GJB_LOBBY.lounge.south, z = Z0 + 0.15, xe = GX(Z0) + 0.05, h = 2.5;
   for (const [a, b] of [[X0, d0], [d1, xe]]) { g.box('brick', (a + b) / 2, (F + BRICK_TOP) / 2, z, b - a, BRICK_TOP - F, 0.1, 0, BRICK_N); kit.box('granite', (a + b) / 2, F + 0.2, z + 0.01, b - a, 0.4, 0.11, 0, BASE, 0.5); }
   g.box('brick', (d0 + d1) / 2, (F + h + BRICK_TOP) / 2, z, d1 - d0, BRICK_TOP - F - h, 0.1, 0, BRICK_N); kit.box('paint', (X0 + xe) / 2, (BRICK_TOP + TOP) / 2, z, xe - X0, TOP - BRICK_TOP, 0.09, 0, BEAM);
-  kit.collision.addPolygon(rect(X0, Z0, d0, z + 0.06), TOP, 'concrete', 'wall'); kit.collision.addPolygon(rect(d1, Z0, xe, z + 0.06), TOP, 'concrete', 'wall');
+  kit.collision.addPolygon(rect(59, Z0, d0, z + 0.06), TOP, 'concrete', 'wall'); kit.collision.addPolygon(rect(X0, Z0, 59, z + 0.06), TOP - F, 'concrete', 'wall', F); kit.collision.addPolygon(rect(d1, Z0, xe, z + 0.06), TOP, 'concrete', 'wall');
   // frameless glass door, both leaves pushed open into the hall, a black lock box on each
   for (const [x, s] of [[d0, 1], [d1, -1]]) {
     g.pane([x + s * 0.05, z + 0.06], [x + s * 0.05, z + 1.2], F + 0.02, F + 2.42); g.box('metal', x + s * 0.05, F + 1.15, z + 1.1, 0.07, 0.3, 0.2, 0, K.black);
@@ -174,9 +174,9 @@ function overhead(kit: WorldKit, g: GroupKit): void {
   for (const z of pierE) kit.box('dark', (west(z) + room(z)) / 2, TOP - 0.3, z, room(z) - west(z), 0.58, 0.42, 0, BEAM);
   for (const x of [H.west.x, H.east.x]) kit.box('dark', x, TOP - 0.24, (Z0 + sz) / 2, 0.42, 0.46, sz - Z0, 0, BEAM);
   for (let z = Z0 + 1.1; z < Z1; z += 2.25) { const a = west(z), b = room(z); B.box((a + b) / 2, GRID_Y + 0.08, z, b - a, 0.05, 0.05, 0, PIPE); }
-  for (const x of [61.0, 63.4, 65.6, 69.1, 71.3]) B.box(x, GRID_Y, ((Z0 + sz) / 2), 0.05, 0.05, sz - Z0, 0, PIPE);
+  for (const x of [53.0, 55.4, 57.8, 60.2, 62.6, 65.2, 69.1, 71.3]) B.box(x, GRID_Y, ((Z0 + sz) / 2), 0.05, 0.05, sz - Z0, 0, PIPE);
   for (const x of [74.6, 77.0, 79.4, 81.8]) for (const [a, b] of [[Z0, H.block2[0]], [H.block2[1], H.block1[0]]]) B.box(x, GRID_Y, (a + b) / 2, 0.05, 0.05, b - a, 0, PIPE);
-  for (const [x, z1] of [[70.2, Z1], [64.5, sz]]) D.box(x, GRID_Y + 0.24, (Z0 + z1) / 2, 0.055, 0.055, z1 - Z0, 0, SPRINK);
+  for (const [x, z1] of [[70.2, Z1], [64.5, sz], [56.6, sz]]) D.box(x, GRID_Y + 0.24, (Z0 + z1) / 2, 0.055, 0.055, z1 - Z0, 0, SPRINK);
   for (let z = Z0 + 2.6; z < Z1; z += 4.5) D.box((west(z) + room(z)) / 2, GRID_Y + 0.24, z, room(z) - west(z), 0.035, 0.035, 0, SPRINK);
   B.box(71.75, GRID_Y + 0.12, zc, 0.34, 0.08, Z1 - Z0, 0, col('#4a5056'));
   // the duct: a fat tube with slot outlets towards the aisle, straps every 3 m
@@ -186,11 +186,11 @@ function overhead(kit: WorldKit, g: GroupKit): void {
   const at = (x: number, z: number, i: number) => { const q = Math.abs(Math.sin(x * 12.9 + z * 7.7)), dead = q < 0.17; ring(g, x, RING_Y, z, 2.3, TOP, dead, dead && i % 2 ? 0.28 : 0); };
   let i = 0;
   for (let z = -72.5; z < Z1 - 1.5; z += 4.5) at(69.95, z, i++);
-  for (let z = -72.5; z < sz - 1; z += 4.5) at(64.6, z, i++);
+  for (let z = -72.5; z < sz - 1; z += 4.5) { at(64.6, z, i++); at(58.6, z, i++); }
   for (const z of [-54.0, -49.5, -45.0, -40.9]) for (const x of [75.4, 80.6]) { at(x, z, i++); if (z < -44) darkFan(g, x, F + 3.55, z, z); }
   at(81.8, -71.0, i++); at(83.6, -34.5, i++);
   const V = (x: number, z: number, y = F + 3.3) => kit.lampPoints.push(new THREE.Vector3(x, y, z));
-  for (let z = -72.5; z < Z1; z += 9) { V(69.95, z); if (z < sz) V(64.0, z + 4.5); }
+  for (let z = -72.5; z < Z1; z += 9) { V(69.95, z); if (z + 4.5 < sz) { V(64.0, z + 4.5); V(57.0, z + 2); } }
   for (const [x, z] of [[78.0, -52.2], [78.0, -45.5], [81.0, -40.6], [81.8, -70.2], [83.0, -34.4]]) V(x, z);
 }
 /** Round duct along z with a flat of shade under it. */
@@ -205,22 +205,20 @@ function duct(B: GeoBuffer, x: number, y: number, z0: number, z1: number, r: num
 }
 
 // ------------------------------------------------------------------------------------------------ west side
-/** White parapet with the orange benches; behind it the dark with the grey columns of the podium. */
+/**
+ * White parapet with the orange benches, rails on it, glass behind: the clerestory of the sports hall, whose slate columns, rails and beams are seen
+ * through it with the courts two storeys down (SmHnHHxbpaE 16:33; ZyeLAVjgiYk 18:23: the lit hall behind the parapet).
+ */
 function westSide(kit: WorldKit, g: GroupKit): void {
-  const z1 = H.store[1] - 0.1, zc = (Z0 + z1) / 2, len = z1 - Z0, px = 60.66;
-  const p0 = PANE[0], p1 = PANE[PANE.length - 1]; for (const [a, b] of [[Z0, p0], [p1, z1]]) kit.box('dark', X0 - 0.04, (F + TOP) / 2, (a + b) / 2, 0.1, TOP - F, b - a, 0, VOID);
-  // the windows to the courts: dark head, deep grey piers, a granite ledge behind the parapet, clear panes
-  kit.box('dark', X0 - 0.04, (HEAD + TOP) / 2, (p0 + p1) / 2, 0.1, TOP - HEAD, p1 - p0, 0, VOID); kit.box('dark', (59.1 + X0) / 2, HEAD + 0.02, (p0 + p1) / 2, X0 - 59.1, 0.04, p1 - p0, 0, VOID);
-  kit.box('polished', (59.1 + px) / 2, SILL + 0.01, (p0 + p1) / 2, px - 59.1, 0.03, p1 - p0, 0, col('#6f6e6a'), 0.5);
-  for (const z of PANE) kit.box('white', 59.35, (SILL + HEAD) / 2, z, 0.5, HEAD - SILL, 1.0, 0, col('#59636e'), 0.5);
-  for (let i = 0; i + 1 < PANE.length; i++) g.pane([59.3, PANE[i] + 0.5], [59.3, PANE[i + 1] - 0.5], SILL + 0.1, HEAD - 0.06);
+  const z1 = ZG - 0.1, zc = (Z0 + z1) / 2, len = z1 - Z0, px = X0 + 0.44;
+  g.pane([X0, Z0 + 0.2], [X0, z1], F + 0.05, TOP - 0.05); const L = z1 - Z0 - 0.2, n = Math.round(L / 2.015);
+  for (let i = 0; i <= n; i++) kit.box('metal', X0, (F + TOP) / 2, Z0 + 0.2 + (L * i) / n, 0.1, TOP - F, 0.06, 0, FACE.FRAME); for (const y of [F + 0.05, F + 2.75, TOP - 0.06]) kit.box('metal', X0, y, Z0 + 0.2 + L / 2, 0.11, 0.08, L, 0, FACE.FRAME);
+  kit.box('dark', (X0 + px) / 2, F + 0.03, zc, px - X0, 0.04, len, 0, VOID);
   kit.box('white', px, F + 0.52, zc, 0.16, 1.04, len, 0, C.white, 0.5); kit.box('granite', px + 0.09, F + 0.09, zc, 0.03, 0.18, len, 0, BASE, 0.5); kit.box('polished', px, F + 1.055, zc, 0.22, 0.03, len, 0, col('#8f8d88'), 0.5);
   kit.collision.addPolygon(rect(X0, Z0, px + 0.08, z1), 1.07, 'concrete', 'wall', F);
-  const B = g.b('paint'), GREY = col('#59636e');
-  for (const y of [1.2, 1.36]) B.box(px, F + y, zc, 0.035, 0.035, len, 0, K.steel);
-  for (let z = Z0 + 1.2; z < z1; z += 1.5) B.box(px, F + 1.22, z, 0.03, 0.32, 0.03, 0, K.steel);
-  for (const z of pierW) B.box(X0 + 0.14, (F + TOP) / 2, z + 2.25, 0.3, TOP - F, 1.0, 0, GREY);
-  for (let i = 0; i < pierW.length - 1; i += 1) if (i % 4 !== 2 && pierW[i] + 3.6 > p1) g.box('paint', X0 + 0.02, F + 2.3, pierW[i] + 3.6, 0.02, 0.7, 0.9, 0, col('#39424b'));
+  const B = g.b('paint');
+  for (const y of [1.2, 1.36]) pipe(B, [[px, F + y, Z0 + 0.25], [px, F + y, z1 - 0.05]], 0.02, K.steel, 8);
+  for (let z = Z0 + 1.2; z < z1; z += 1.5) B.box(px, F + 1.22, z, 0.016, 0.32, 0.05, 0, K.steel);
   // benches between the piers, each with a table in front
   for (let i = 0; i < pierW.length - 1; i++) {
     const z = pierW[i] + 2.25, x = px + 0.34; if (z > z1 - 1.5) continue;
@@ -228,7 +226,7 @@ function westSide(kit: WorldKit, g: GroupKit): void {
     for (const s of [-1, 0, 1]) { g.box('paint', x, F + 0.22, z + s * 1.2, 0.36, 0.42, 0.05, 0, K.steel); }
     kit.collision.addPolygon(rect(px + 0.08, z - 1.36, x + 0.24, z + 1.36), 0.48, 'wood', 'prop', F);
     if (i % 5 === 3) continue;
-    const q = z + Math.sin(i * 2.7) * 0.3; table(g, pose(61.68, F, q, Math.PI / 2 + Math.sin(i * 5.1) * 0.04), 1.8, 0.7); kit.collision.addPolygon(rect(61.33, q - 0.9, 62.03, q + 0.9), 0.76, 'wood', 'prop', F);
+    const q = z + Math.sin(i * 2.7) * 0.3; table(g, pose(px + 1.02, F, q, Math.PI / 2 + Math.sin(i * 5.1) * 0.04), 1.8, 0.7); kit.collision.addPolygon(rect(px + 0.67, q - 0.9, px + 1.37, q + 0.9), 0.76, 'wood', 'prop', F);
   }
 }
 
@@ -240,6 +238,7 @@ function tables(kit: WorldKit, g: GroupKit): void {
     for (let r = 0; r < 4; r++) for (const s of [0, 1]) {
       if (gone.has(`${b}:${r}:${s}`)) continue;
       row(kit, g, 65.32 + s * 1.68, z0 + r * 1.72, 1.6, 0.8, 2, K.top, 0.34);
+      if ((b * 3 + r + s) % 5 !== 2) row(kit, g, 58.96 + s * 1.68, z0 + r * 1.72, 1.6, 0.8, 2, r % 3 ? K.top : col('#8a6a48'), 0.42);
     }
   });
   // the railed room: four long tables in a row along the glass, two deep, oak in the garden light

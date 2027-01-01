@@ -38,7 +38,12 @@ export interface CastDef {
   wear?: 'headphones';
   /** speaks the lines of the character with this body's name: the mouth follows the recording */
   says?: boolean;
+  /** expressions: [second, mood (src/render/chars/face.ts: smile, laugh, sad, worried, afraid, angry, surprised, tired, pain, stern, disgust, focused, calm), strength 1, seconds it takes 0.6] */
+  mood?: [number, FaceMood, number?, number?][];
+  /** what they look at: [second, a point, the `id` (or body) of somebody in the shot, 'camera' or null (the eyes wander), how much of the way the head turns 0..1 (0.6)] */
+  eyes?: [number, V3 | string | null, number?][];
 }
+export type FaceMood = 'calm' | 'smile' | 'laugh' | 'sad' | 'worried' | 'afraid' | 'angry' | 'surprised' | 'tired' | 'pain' | 'stern' | 'disgust' | 'focused';
 export interface PropDef { kit: 'dress' | 'room' | 'obj'; item: string; at: V3; yaw?: number; s?: number; tilt?: number }
 /** a lamp of the set, in candela */
 export interface LightDef { at: V3; color: number; cd: number; r: number }

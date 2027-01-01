@@ -59,7 +59,7 @@ export class Stage {
   scatter(names: readonly string[], x: number, z: number, r: number, n: number, o: PutOpts = {}): void {
     for (let i = 0; i < n; i++) {
       const a = this.turn(), q = r * this.R() ** 0.7;
-      const px = x + Math.cos(a) * q, pz = z + Math.sin(a) * q, name = this.pick(names), yaw = this.turn(), up = liftY(px, pz), y = o.y ?? this.ground(px, pz), g = this.col.groundAt(px, pz, up + y + 0.32) - up;
+      const px = x + Math.cos(a) * q, pz = z + Math.sin(a) * q, name = this.pick(names), yaw = this.turn(), y = o.y ?? this.ground(px, pz), up = Math.max(0, liftY(px, pz, y)), g = this.col.groundAt(px, pz, up + y + 0.32) - up;
       if (o.y !== undefined && o.y > 0.5 && g < y - 0.2) continue; // over a stairwell or past the edge of a floor
       this.put(name, px, pz, yaw, g > y + 0.03 ? { ...o, y: g } : o); // on the footpath, not in it
     }

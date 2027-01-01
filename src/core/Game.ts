@@ -41,6 +41,8 @@ import { addDoorPrisms } from '../sim/doors';
 import { knockSounds } from './knocks';
 import { addLiftPrisms } from '../sim/lift';
 import { LiftView } from '../world/lift';
+import { RideView } from '../render/RideView';
+import { RIDE } from '../sim/ride/tuning';
 import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
 import { BUS_HALF } from '../sim/bus';
 import { NightShift } from '../sim/campaign/night';
@@ -99,6 +101,7 @@ export class Game {
   story!: StoryView;
   tricks!: TrickView;
   private lift!: LiftView;
+  private rideView!: RideView;
   private doorPrisms = new Map<string, number[]>();
   private campaign: Campaign | null = null;
   /** what the running (or last) game was started with, for "try again" */
@@ -193,6 +196,7 @@ export class Game {
     this.campus = builder.build();
     for (const [id, g] of this.campus.gates) this.gateBase(id, g.panels);
     this.engine.scene.add(this.campus.group);
+    this.engine.scene.onBeforeRender = (r, _s, cam) => this.campus.plants.update(r as THREE.WebGLRenderer, cam);
     this.menu.setProgress(0.75, 'Dressing the set…');
     await nextFrame();
     const propLoader = Object.values(propModules)[0];
@@ -232,6 +236,8 @@ export class Game {
     this.tricks = new TrickView(this.engine.scene);
     this.lift = new LiftView(this.engine.scene);
     this.tricks.build();
+    this.rideView = new RideView(this.engine.scene);
+    await this.rideView.load(this.assets, this.q);
     await this.story.load(this.assets);
     this.story.bus = propsGroup?.userData.heroBus ?? null; // the finale drives the bus that stands in the bay
     this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay });
@@ -719,6 +725,7 @@ export class Game {
     this.chars.sync({ survivors: [], zombies: [] } as unknown as World, 1, 0, this.engine.camera.position);
     this.grenades.update(null, 1, 0);
     this.tricks.reset();
+    this.rideView.reset();
     this.story.reset(this.fx);
     this.scenes?.end(this.engine.camera);
     this.overlay.off();
@@ -803,6 +810,7 @@ export class Game {
       this.lips.update(dt, w, this.chars);
       this.scenes?.prepare(w, dt, e.camera.position);
       this.overlay.decide(w);
+      this.rideView.update(dt, alpha, w, this.physics, this.fx);
       this.chars.sync(w, alpha, dt, e.camera.position);
       this.physics.update(dt, e.camera.position);
       this.grenades.update(w, alpha, dt);
@@ -811,6 +819,7 @@ export class Game {
       const jolt = this.lift.update(w, dt, e.camera, p.pos, w.env.power);
       if (jolt) this.rig.addShake(jolt);
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
+      this.rideCamera(dt, w, me);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
       this.rig.blocks.length = 0;
       if (w.bus?.active) this.rig.blocks.push({ x: w.bus.x, y: w.bus.y, z: w.bus.z, yaw: w.bus.yaw, len: BUS_HALF.l * 2, wide: BUS_HALF.w * 2, high: 3.1 });
@@ -852,6 +861,22 @@ export class Game {
     this.preview?.mixer.update(dt);
     if (!this.rafId) this.rafId = requestAnimationFrame(this.frame);
   };
+
+  /** On a machine the view turns with it and looks into the bend, unless the mouse is being used; the rest is up to the rig. */
+  private rideCamera(dt: number, w: World, me: Survivor): void {
+    const r = w.rides.of(me), C = RIDE.cam, i = this.input;
+    this.rig.ride = r ? 0.001 + Math.min(1, r.m.speed / C.full) : 0;
+    if (!r) { this.rideYaw = NaN; return; }
+    const m = r.m, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    if (Number.isNaN(this.rideYaw)) { this.rideYaw = m.yaw; i.sinceLook = 0.6; }
+    const turned = wrap(m.yaw - this.rideYaw); this.rideYaw = m.yaw;
+    if (me.aiming || me.sinceFire < 1 || i.sinceLook < C.after || m.v < -0.2) return;
+    const k = Math.min(1, dt * C.follow) * Math.min(1, m.speed / 2.5) * Math.min(1, i.sinceLook - C.after);
+    const want = m.yaw - m.lean * C.into;
+    i.yaw += turned * Math.min(1, k * 8) * 0.5 + wrap(want - i.yaw) * k;
+    i.pitch += (C.pitch + m.pitch * 0.5 - i.pitch) * k * 0.5;
+  }
+  private rideYaw = NaN;
 
   /** Debug/testing: advance the simulation synchronously (works in background tabs). */
   debugStep(seconds: number, input?: Partial<PlayerInput>): void {

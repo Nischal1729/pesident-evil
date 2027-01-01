@@ -1,6 +1,7 @@
 import type { Survivor, Zombie, ZombieType } from '../sim/actors';
 import type { Hint } from '../sim/shared';
 import { SHOW } from '../sim/boss';
+import { RIDE } from '../sim/ride/tuning';
 import { ROLL } from '../sim/tricks';
 import type { World } from '../sim/World';
 
@@ -28,6 +29,7 @@ export const GUIDE: [string, string][] = [
   ['Gas cylinders, spilled diesel', 'One shot makes a cylinder hiss: get away from it. Diesel on the floor can be lit for points, once'],
   ['Standing in the dark', 'Those who stand about have not noticed you. Walk past, or put one down with a clean headshot'],
   ['Holding a place', 'The bar only fills while somebody stands close. When a machine stops, go to it and hold E'],
+  ['Two-wheelers', 'W throttle, S brake, A and D steer, Space locks the rear wheel, J horn, E on and off. Fast, they knock the infected down; slow in a crowd, you are pulled off. Everyone hears the engine'],
   ['Green rings, scrap', 'A green ring sells a gun or ammunition for points. Scrap makes guns better at the workbench'],
 ];
 
@@ -65,7 +67,7 @@ export class Hints {
     for (const z of w.zombies) if (z.type === 'proctor' && z.alive) { him = z; break; }
     if (w.shared.boss) return him ? this.fight(w, him, all) : null;
     if (!all) return null;
-    return (him ? this.hunted(w, p, him) : null) ?? this.goal(w) ?? this.friend(w, p) ?? this.special(w, p) ?? this.self(w, p);
+    return (him ? this.hunted(w, p, him) : null) ?? this.riding(w, p) ?? this.goal(w) ?? this.friend(w, p) ?? this.special(w, p) ?? this.self(w, p);
   }
 
   private fight(w: World, z: Zombie, all: boolean): ShownHint | null {
@@ -107,6 +109,22 @@ export class Hints {
       for (const z of w.zombies) if (z.alive && z.dormant && z.anim.act === 'write') up = Math.max(up, z.anim.actP);
       return up > 0.2 ? { id: 'exam', title: 'Somebody is looking up', text: 'Stand still until the head goes down again', tone: 'danger', bar: Math.min(1, up) } : o.hint;
     }
+    return null;
+  }
+
+  /** On a two-wheeler, or beside one that runs. */
+  private riding(w: World, p: Survivor): ShownHint | null {
+    const r = w.rides.of(p);
+    if (!r) {
+      const near = w.rides.list.some((q) => q.marked && !q.seats[0] && !q.m.lie && Math.hypot(q.m.x - p.pos.x, q.m.z - p.pos.z) < 16);
+      return this.few('ride_see', w.time, near, 7, 90, 2) ? { id: 'ride_see', title: 'The key is in', text: 'That two-wheeler starts. Walk up to it and press [E]. Yellow dots on the map', tone: 'good' } : null;
+    }
+    if (r.seats[0] !== p.id) return this.few('ride_back', w.time, true, 7, 300, 1) ? { id: 'ride_back', title: 'On the back seat', text: 'Shoot wherever you like. [E] gets you off when it stands', tone: 'info' } : null;
+    if (r.grab > 0.25) return { id: 'ride_grab', title: 'They are pulling you off', text: 'Open the throttle: [W]', tone: 'danger', bar: Math.min(1, r.grab) };
+    if (!r.fuel) return { id: 'ride_dry', title: 'Out of petrol', text: '[E] gets you off', tone: 'warn' };
+    if (this.few('ride_low', w.time, r.fuel < r.m.spec.tank * RIDE.low, 6, 60, 2)) return { id: 'ride_low', title: 'Little petrol left', text: 'Ride gently, or look for a bottle in the parking', tone: 'warn' };
+    if (this.few('ride_worn', w.time, r.hp < RIDE.wornAt, 6, 60, 2)) return { id: 'ride_worn', title: 'The machine is failing', text: 'Falls and collisions wear it down. It pulls less now', tone: 'warn' };
+    if (this.few('ride', w.time, true, 9, 600, 2)) return { id: 'ride', title: 'Riding', text: '[W] throttle, [S] brake, [A] [D] steer, [Space] rear brake for a slide, [J] horn, [E] get off when it stands', tone: 'info' };
     return null;
   }
 

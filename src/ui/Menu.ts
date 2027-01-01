@@ -41,7 +41,7 @@ export interface BoardRow { name: string; score: number; kills: number; you: boo
 const CONTROLS: [string, string][] = [
   ['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump, climb'], ['Space + A / S / D', 'Dodge'], ['Left / right mouse', 'Fire / aim'], ['R', 'Reload (again in the marked band: faster)'],
   ['V', 'Bat shove'], ['G', 'Throw'], ['B', 'Swap grenade / Molotov / can'], ['H', 'Heal'], ['E', 'Use, revive, repair, search'], ['E near the Proctor', 'Show your ID card'], ['F', 'Torch'],
-  ['1 – 4, wheel', 'Weapons'], ['X', 'Squad: hold / follow (solo)'], ['C', 'Swap shoulder'], ['T', 'Shout "Attendance!"'], ['Z', 'Camera distance'], ['N', 'Start the next wave (Night Shift)'], ['Esc', 'Menu'],
+  ['1 – 4, wheel', 'Weapons'], ['X', 'Squad: hold / follow (solo)'], ['C', 'Swap shoulder'], ['T', 'Shout "Attendance!"'], ['Z', 'Camera distance'], ['N', 'Start the next wave (Night Shift)'], ['On a two-wheeler', 'W / S throttle and brake, A / D steer, Space rear brake, J horn, E on and off'], ['Esc', 'Menu'],
 ];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

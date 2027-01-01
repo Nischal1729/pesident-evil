@@ -129,7 +129,7 @@ export const DRIVE_THROUGH = { x0: 55, x1: 78, clear: 5.5, footpath: 2.5 };
  * The L1 terrace over PES Univ Rd, west of the drive-through (gjb/roaddeck.ts): between plazaParapetZ and driveNorthZ.
  * `piers`: x of the supports on the north kerb (clear of the OAT stair and its footpath); `beams`: x of the pergola beams, top at `beamY`.
  */
-export const ROAD_DECK = { x0: COVERED_PLAZA.minX, x1: DRIVE_THROUGH.x0, clear: DRIVE_THROUGH.clear, piers: [20.7, 27.4, 34.2, 40.9, 46.8, 52.6], beams: [23.8, 29.5, 35.1, 40.7, 46.3], beamY: GJB_L1 + 5.6 };
+export const ROAD_DECK = { x0: COVERED_PLAZA.minX, x1: DRIVE_THROUGH.x0, clear: 4.0, piers: [20.7, 27.4, 34.2, 40.9, 46.8, 52.6], beams: [23.8, 29.5, 35.1, 40.7, 46.3], beamY: GJB_L1 + 5.6 };
 /** z of the drive-through footpath's south edge (= the building line) and of the porch's north edge at x. */
 export function driveFootpathZ(x: number): number { return pesRdZ(x) + 4 + DRIVE_THROUGH.footpath; }
 export function driveNorthZ(x: number): number { return pesRdZ(x) - 5.4; }
@@ -180,12 +180,14 @@ export const GJB_LOBBY = {
  * North of z0 the real hall runs on to about z = −93.5: see northWall() in foodhall.ts.
  */
 export const GJB_FOOD = {
-  x0: 60.12, z0: -76, z1: -18.6, floor: 0.9, soffit: GJB_L1 - 0.4, aisle: [67.8, 72.1] as V2,
-  east: { x: 72.55, z0: -74.75, dz: 9, n: 6 }, west: { x: 62.0, z0: -74.75, dz: 4.5, n: 12 }, pier: 0.9,
+  x0: 51.9, z0: -76, z1: -18.6, floor: 0.9, soffit: GJB_L1 - 0.4, aisle: [67.8, 72.1] as V2,
+  east: { x: 72.55, z0: -74.75, dz: 9, n: 6 }, west: { x: 53.75, z0: -74.75, dz: 4.5, n: 11 }, pier: 0.9,
   /** rooms along the east side (z): counters with the staff passage behind them, blocks, the railed dining room, the queue */
   counter2: [-74.25, -66.25] as V2, block2: [-65.25, -56.65] as V2, dining: [-56.65, -43.5] as V2, queue: [-43.5, -39.2] as V2, counter1: [-38.25, -30.25] as V2, block1: [-29.25, -18.6] as V2,
   /** store in the south-west corner [x1, z0]; the south door (x); doors in the garden glazing (z) */
-  store: [67.5, -24] as V2, door: [68.7, 71.3] as V2, glassDoors: [[-72.6, -70.4], [-42.5, -40.3]] as V2[],
+  store: [67.5, -25.6] as V2, door: [68.7, 71.3] as V2, glassDoors: [[-72.6, -70.4], [-42.5, -40.3]] as V2[],
+  /** the hall lies over the east gallery of the sports hall; its west side is the clerestory of the courts: glass over a parapet down to this z, brick south of it (owner: they are seen from the cafeteria; SmHnHHxbpaE 16:33–16:35, ZyeLAVjgiYk 18:23–18:26) */
+  court: -33.9,
   link: [66, -18.6, 76.8, -10.1] as [number, number, number, number], steps: [-14.2, -12.1] as V2, south: [73.5, 76.1] as V2,
 };
 /** Depth of the open gallery on top of the Quad colonnades (the upper floors stand back this far from the column line). */
@@ -232,10 +234,10 @@ export const GJB_PODIUM: V2[] = [
 ];
 /**
  * The ground floor under the covered plaza and the Quad (plans and sources: reference/GJB_PLAN.md; built by gjb/sideentry.ts,
- * gjb/admission.ts, gjb/sportshall.ts, gjb/ground.ts). Its floor `y` stands above the road: the side entrance, the admission hall
- * and the galleries round the sports hall. Left (east) of the entrance's doors a stair goes up to the entrance lobby and the
- * meeting rooms (GJB_LOBBY.floor), right (west) of them one to the exam centre (GJB_AC.y): order of the levels after the owner,
- * steps fewer than the real ones because the real road falls 2.5 m along this front and ours is level. South of the vestibule the
+ * gjb/admission.ts, gjb/sportshall.ts, gjb/ground.ts). Order of the levels after the owner: this storey (G) lies one full floor under
+ * the lobby, the meeting rooms, the cafeteria, PESU 52 and the exam halls (G+1, `up1`), a little above the road, which falls along this front
+ * (ROAD_DIP); under it, below the ground, the gym's floor (`low`) and the courts. Left (east) of the entrance's doors a stair goes up to the lobby and
+ * the meeting rooms, right (west) of them one to the exam centre. South of the vestibule the
  * red wall with a stair down on either side, the admission hall round that opening with its counters in the east, and then the
  * galleries round the sports hall, whose court lies two storeys down (GJB_PIT). Between the two, one storey down (`low`), a foyer
  * at the north end and a passage at the south end; stands lead from them to the court. Rects are [x0, z0, x1, z1].
@@ -243,44 +245,44 @@ export const GJB_PODIUM: V2[] = [
 const PPZ = plazaParapetZ;
 export const GJB_G = {
   /** floor of this storey (the builders count from it: world/raise.ts) */
-  y: 0.3,
-  /** L1 slab thickness over the storey (soffit at GJB_L1 − slab); the same for the floor slabs over the stands */
+  y: -2.6,
+  /** L1 slab thickness over the storey (soffit at GJB_L1 − slab); the same for the other floor slabs */
   slab: 0.3,
+  /** floor of the storey over it (world height): lobby, meeting rooms, cafeteria, PESU 52, exam centre */
+  up1: 0.9,
+  /** ceiling over the vestibule and both its stairs, one level from end to end (2025 tour 6:20–6:33), and of the rooms of G+1 beside them (world height) */
+  lid: 3.95,
   /** floors of the foyer / passage and of the court (world heights) */
-  low: -3.2, court: -6,
+  low: -6.1, court: -8.9,
   /**
    * The side entrance on PES University Rd (gjb/sideentry.ts). `glass`: x of the glazed front between its two piers; `doors`: the open
    * part of it, its posts on whole metres; `west`, `east`: where the plain road wall begins again; offsets from the road's south
-   * kerb (pesRdZ + 4): of the wall to the west, of the glass, of the wall to the east, of the landing's edge; `steps`: x range of the
-   * steps down to the road, `ramp`: x of the ramp's head and foot
+   * kerb (pesRdZ + 4): of the wall to the west, of the glass, of the wall to the east, of the landing's edge, of the bed's; `steps`: x range of the
+   * steps down to the road; `flush`: x where the falling pavement meets the landing
    */
-  side: { west: 33.6, glass: [34.4, 46.4] as V2, doors: [38, 40, 42, 44] as number[], east: 47.2, oW: 1.5, oG: 3.0, oE: 2.5, edge: 1.3, bed: 0.15, steps: [43.4, 47.0] as V2, ramp: [47.0, 50.8] as V2 },
+  side: { west: 33.6, glass: [34.4, 46.4] as V2, doors: [38, 40, 42, 44] as number[], east: 47.2, oW: 1.5, oG: 3.0, oE: 2.5, edge: 1.3, bed: 0.15, steps: [43.4, 48.0] as V2, flush: 51 },
   /** x0, x1, south wall; the ways to the admission hall in its west and east wall (z) */
-  vestibule: [34, 47, -103.6] as [number, number, number], west: [-106, -104] as V2, east: [-107, -104] as V2,
-  /** the stair to the exam centre: x of its head and foot, south side, north parapet, steps; behind its head the leg runs on west to `link`: the white corridor [x0, x1] south to the centre's east corridor through `toExam` (z), and the stair down to the grey door of the admission hall: z of its head and foot, the door, south wall of the shaft */
-  up: { x: [31.1, 33.8] as V2, zs: -106.2, zn: -108.8, n: 9 },
-  link: { x: [20.25, 22.6] as V2, flight: [-96, -93.75] as V2, door: [-94, -92] as V2, z1: -91.6 }, toExam: [-98.4, -96] as V2,
-  /** the stair to the lobby: x of its foot and head, z of its north and south edge, steps; panes to the road [x0, x1, sill, top] */
-  toLobby: { x: [47.6, 48.8] as V2, z: [-110.9, -108.5] as V2, n: 4 },
-  panes: [[48.0, 50.0, 2.0, 3.25], [50.5, 52.5, 2.0, 3.25], [53.0, 55.0, 2.0, 3.25], [55.5, 57.5, 2.0, 3.25]] as [number, number, number, number][],
+  vestibule: [34, 47, -103.6] as [number, number, number], west: [-105.7, -103.8] as V2, east: [-107, -104] as V2,
+  /** the stair to the exam centre: x of its head and foot, south side, north parapet, south side of the leg behind its head, steps; behind its head the leg runs on west to `link`: the white corridor [x0, x1] on G+1 south to its end wall `zs`, the exam centre's east corridor opens from it through `toExam` (z). On G the shut grey door of the admission hall (z) and the north end of the galleries' west arm, `z1` */
+  up: { x: [26.4, 33.8] as V2, zs: -106.8, zn: -109.15, leg: -106.2, n: 24 },
+  link: { x: [20.25, 22.6] as V2, zs: -95.75, door: [-94, -92] as V2, z1: -91.6 }, toExam: [-98.4, -96] as V2,
+  /** the stair to the lobby: x of its foot and head, z of its north and south edge, steps (both stairs: two flights of 12 with a landing, counted in the 2025 tour at 6:35); windows to the road beside it [x0, x1, sill, top], the sills step up with it */
+  toLobby: { x: [47.6, 55] as V2, z: [-110.9, -108.5] as V2, n: 24 },
+  panesW: [[21.0, 23.4, 1.85, 3.8], [24.3, 26.9, 1.85, 3.8], [28.0, 29.7, 0.65, 3.8], [30.1, 31.7, -0.5, 3.8], [32.1, 33.35, -1.6, 3.8]] as [number, number, number, number][],
+  panes: [[47.9, 49.4, -0.5, 3.8], [49.8, 51.4, 0.65, 3.8], [51.8, 53.4, 1.85, 3.8], [53.8, 56.2, 1.85, 3.8], [56.6, 58.6, 1.85, 3.8]] as [number, number, number, number][],
   /** the red wall (x), outer sides of the stairs beside it (x), the landing with the gold tree (height over `y`), z of: head of those stairs, their foot, head and foot of the wide flight down to the foyer; south edge of the opening */
   red: [37.6, 43.4] as V2, sides: [35.4, 45.6] as V2, landY: -1.3, flight: [-103.4, -101, -99.7, -96.1] as [number, number, number, number], voidZ: -96.6,
   /** the admission hall: west wall, face of the counters, north wall (in the west `nw`, beside the stair), south edge (columns, then the red track) */
   hall: [22.8, 52.6, -107.4, -91.2] as [number, number, number, number], nw: -106,
   /** the sports hall: inner faces of its walls x0, x1; west wall of the galleries; parapets of the north and south gallery; the south wall; bays along it */
-  pit: [25, 51] as V2, wallW: 20.25, rails: [-87.8, -35.4] as V2, south: -25.6, bays: 10, wallE: 59,
-  /**
-   * Opening in the east gallery under the food hall's windows, so that one looks down on the courts from there (owner): x of its east edge,
-   * z range (between the gallery's columns), floor in it (the court's wall ends there too), head of the windows; `panes`: piers between them (z)
-   */
-  well: { x: 55.05, z: [-71.96, -51.24] as V2, y: -1.5, head: 3.6, sill: 1.0, panes: [-72.5, -68, -63.5, -59, -54.5, -50, -45.5, -41, -36.5, -32] as number[] },
+  pit: [25, 51] as V2, wallW: 20.25, rails: [-87.8, -35.4] as V2, south: -25.6, bays: 13, wallE: 59,
   /** the stands: back edge (at `low`) of the north and the south one, rows, depth and height of a row */
   stands: [-93.2, -30] as V2, rows: 6, rowD: 0.8, rowH: 0.4,
   /** the stair from the south passage to the gallery: x of its head, of its foot, z range (ours) */
   stairS: [26.4, 33.2, -27.6, -25.75] as [number, number, number, number],
-  /** two steps down to the small halls' lobby (GJB_AUDI.link), z of the upper one */
-  toAudi: -26.3,
-  /** stair core S1 (outer rect), G → L1; its door to the gallery (x, in the south wall), its door to the covered plaza (z, in the west wall) */
+  /** stair up to the small halls' lobby inside GJB_AUDI.link: its x, z of its foot and head, steps */
+  toAudi: { x: [21.8, 24.2] as V2, z: [-25.2, -20.7] as V2, n: 15 },
+  /** stair core S1 (outer rect), G → G+1 → L1, two flights a storey; its doors to the gallery and to PESU 52's end (x, in the south wall), its door to the covered plaza (z, in the west wall) */
   core: [54, -107.5, 59, -97.5] as [number, number, number, number],
   /** (door edges on whole metres: a jamb inside a walking cell holds a body that brushes along the wall) */
   coreDoorG: [55, 57.4] as V2, coreDoor: [-100.1, -97.7] as V2,
@@ -292,17 +294,18 @@ export const GJB_G = {
   slabPoly: [[20, PPZ(20)], [38, PPZ(38)], [55, PPZ(55)], [59, FS(59)], [59, -107.5], [54, -107.5], [54, -97.5], [59, -97.5], [59, -25.6], [20, -25.6]] as V2[],
 };
 /**
- * PESU 52, the hackathon room over the admission hall, between the meeting rooms (east) and the exam centre (west), 2.5 m high under the
- * Quad's floor (gjb/pesu52.ts). That it lies there is a reading of the owner's words, not proven (reference/GJB_PLAN.md).
- * `room`: x0, z0, x1, z1; `split`: partition (x) with two openings (z); `nook`, `bay`: the parts with glass to the exam centre's and to
- * the lobby's stair; `bridge`: over the corner of the gallery to `east`: stair up from the meeting rooms' aisle [x of its head, of its
- * foot], `door` (z, in the aisle's west front at x `front`); `west`: stair up from the way to the exam centre [x0, x1], [foot, head] (z)
+ * PESU 52, the hackathon room on G+1 over the admission hall, between the meeting rooms (east) and the exam centre (west)
+ * (gjb/pesu52.ts). That it lies there is a reading of the owner's words (reference/GJB_PLAN.md); that a room with these lamps stands on the level of the
+ * stairs' heads behind glass over the west stair is in the 2025 tour (6:26–6:33).
+ * `top`: its ceiling (over `y`); `room`: x0, z0, x1, z1; `split`: partition (x) with two openings (z); `nook`, `bay`: the parts with glass to the exam centre's and to
+ * the lobby's stair; `bridge`: over the corner of the gallery to `east`: the way from the meeting rooms' aisle [x0, x1], `door` (z, in
+ * the aisle's west front at x `front`); `west`: the way from the head of the exam centre's stair [x0, x1], [north, south] (z)
  */
 export const GJB_P52 = {
-  y: 3.15, room: [22.9, -103.2, 54, -91.4] as [number, number, number, number], split: 34, gaps: [[-102, -99], [-95, -93]] as V2[],
-  nook: [25.4, -105.9, 33.7, -103.2] as [number, number, number, number], bay: [47.3, -108.25, 53.85, -103.2] as [number, number, number, number],
-  bridge: [54, -97.35, 58.4, -91.4] as [number, number, number, number], east: [58.4, 62.6] as V2, steps: 15, door: [-96, -93] as V2, front: 63.2,
-  west: { x: [22.9, 25.2] as V2, z: [-106.2, -103.2] as V2, steps: 10 },
+  y: GJB_G.up1, top: 3.05, room: [22.9, -103.2, 54, -91.4] as [number, number, number, number], split: 34, gaps: [[-102, -99], [-95, -93]] as V2[],
+  nook: [25.4, -106.5, 33.88, -103.2] as [number, number, number, number], bay: [47.12, -108.25, 53.85, -103.2] as [number, number, number, number],
+  bridge: [54, -97.35, 58.4, -91.4] as [number, number, number, number], east: [58.4, 63.2] as V2, door: [-96, -93] as V2, front: 63.2,
+  west: { x: [22.9, 25.2] as V2, z: [-106.2, -103.2] as V2 },
 };
 /**
  * The gym under the admission hall, two storeys (gjb/gym.ts; gjb_tour 9:18–10:11, ZyeL 17:03–17:21): north of the sports hall's foyer, seen
@@ -312,7 +315,7 @@ export const GJB_P52 = {
  * the foyer's end walls; `stair`: z of both flights, length, steps; `win`: windows to the foyer, sill and head over `y`.
  */
 export const GJB_GYM = {
-  y: GJB_G.low, lo: -6.3, slab: 0.25, x: [6, 55.6] as V2, z: [-107, -96.4] as V2, wing: [20.4, -88] as V2, core: [35.16, -103.7, 45.84] as [number, number, number], edge: -100.4,
+  y: GJB_G.low, lo: -9.2, slab: 0.25, x: [6, 55.6] as V2, z: [-107, -96.4] as V2, wing: [20.4, -88] as V2, core: [35.16, -103.7, 45.84] as [number, number, number], edge: -100.4,
   land: [[20.4, 24.7], [51.3, 55.6]] as V2[], landZ: -93.3, door: [-96, -94] as V2, stair: { z: [-98.8, -96.4] as V2, run: 5.5, n: 18 },
   win: { x: [[25.5, 28.5], [28.9, 31.9], [32.3, 34.9], [46.1, 48.1], [48.5, 50.5]] as V2[], sill: 0.72, head: 2.72 },
 };
@@ -320,13 +323,25 @@ export const GJB_GYM = {
 export function kerbZ(x: number, o = 0): number { return pesRdZ(x) + 4 + o; }
 /** Rooms on the road level under the podium's south end, in one outline (GJB_AUDI): no pavers and no weeds in there. */
 export const GJB_AUDI_ROOMS: V2[] = [[21.8, -25.3], [24.2, -25.3], [24.2, -17], [58.3, -17], [58.3, -6.9], [41.7, -6.9], [41.7, 27.8], [24.3, 27.8], [24.3, 42.6], [20.9, 42.6], [20.9, -6.9], [19.7, -6.9], [19.7, -17], [21.8, -17]];
+/**
+ * PES University Rd in front of GJB (owner; 2025 tour 6:42–6:45: kerb and vehicles tilt up to the east): from the lobby's corner it falls west
+ * to just under the side entrance, whose floor lies one storey under the lobby's, runs level past it and comes up again to the junction by the BE block,
+ * where everything stands at 0. `x`: foot of the climb in the west, both ends of the level stretch, head of the fall in the east. Shape of the ground: world/dip.ts.
+ */
+export const ROAD_DIP = { x: [1, 32, 46, 77] as [number, number, number, number], y: -3.1 };
+/** Height of that road at x. */
+export function roadDipY(x: number): number { const [a, b, c, d] = ROAD_DIP.x; return ROAD_DIP.y * Math.max(0, Math.min(1, (x - a) / (b - a), (d - x) / (d - c))); }
 /** What is dug out below y = 0: outline of the whole hole in the campus ground, and its parts with their floors. */
 export const GJB_PIT = ((): { poly: V2[]; parts: { poly: V2[]; y: number }[] } => {
-  const G = GJB_G, Y = GJB_GYM, [x0, x1] = G.pit, [a, b] = G.sides, z0 = G.flight[3], z1 = G.south, top = G.flight[0], r = (p: number, q: number, s: number, t: number): V2[] => [[p, q], [s, q], [s, t], [p, t]];
+  const G = GJB_G, Y = GJB_GYM, E = G.side, [x0, x1] = G.pit, [a, b] = G.sides, z0 = G.flight[3], z1 = G.south, top = G.flight[0], r = (p: number, q: number, s: number, t: number): V2[] => [[p, q], [s, q], [s, t], [p, t]];
+  const [l0, l1] = G.toAudi.x, zl = G.toAudi.z[1], n = (x: number, o: number): V2 => [x, kerbZ(x, o)];
+  // along the road: inner faces of the walls and of the glass front (gjb/admission.ts vestibuleWallZ)
+  const poly: V2[] = [n(20, E.oW + 0.3), n(E.west, E.oW + 0.3), n(E.west + 0.01, E.oG + 0.25), n(38, E.oG + 0.25), n(E.east - 0.01, E.oG + 0.25), n(E.east, E.oE + 0.35), n(55, E.oE + 0.35), n(59, E.oE + 0.35), [59, z1], [l1, z1], [l1, zl], [l0, zl], [l0, z1], [20, z1]];
   return {
-    poly: [[x0, z0], [a, z0], [a, top], [b, top], [b, z0], [x1, z0], [x1, G.well.z[0]], [G.well.x, G.well.z[0]], [G.well.x, G.well.z[1]], [x1, G.well.z[1]], [x1, z1], [x0, z1]],
+    poly,
     parts: [{ poly: [[Y.x[0], Y.z[0]], [Y.x[1], Y.z[0]], [Y.x[1], Y.z[1]], [Y.wing[0], Y.z[1]], [Y.wing[0], Y.wing[1]], [Y.x[0], Y.wing[1]]], y: Y.lo }, { poly: r(Y.land[0][0], Y.z[1], x0, Y.landZ), y: Y.y }, { poly: r(x1, Y.z[1], Y.land[1][1], Y.landZ), y: Y.y },
-      { poly: r(x1, G.well.z[0], G.well.x, G.well.z[1]), y: G.well.y }, { poly: r(x0, G.stands[0], x1, G.stands[1]), y: G.court }, { poly: r(x0, Y.z[1], x1, G.stands[0]), y: G.low }, { poly: r(x0, G.stands[1], x1, z1), y: G.low }, { poly: r(a, top, b, z0), y: G.low }],
+      { poly: r(x0, G.stands[0], x1, G.stands[1]), y: G.court }, { poly: r(x0, Y.z[1], x1, G.stands[0]), y: G.low }, { poly: r(x0, G.stands[1], x1, z1), y: G.low }, { poly: r(a, top, b, z0), y: G.low },
+      { poly, y: G.y - G.slab }],
   };
 })();
 /** The closed parts of the podium (solid 0 → L1): everything but that storey. */
@@ -365,8 +380,8 @@ export const GJB_INTERIORS = {
 export const GJB_AC = {
   /** underside of the slab under L1 (world height), ceilings of the rooms and of the hall (over the floor `y`) */
   top: GJB_L1 - 0.6, ceil: 3.05, hallCeil: 3.6,
-  /** its floor: one short storey over the side entrance, as the owner has it; all its own heights count from here (world/raise.ts) */
-  y: 1.65,
+  /** its floor: one storey over the side entrance, level with the lobby and the cafeteria (owner); all its own heights count from here (world/raise.ts) */
+  y: GJB_G.up1,
   foyer: [-4, -90, 11, -82.6] as [number, number, number, number],
   /** the lifts' niche, and the way that runs past the foyer's open east end from the north stair to the south one */
   bay: [2.6, -95, 8.4, -90] as [number, number, number, number], corrE: [11, -98.6, 15.9, -51.2] as [number, number, number, number],
@@ -1399,9 +1414,9 @@ export const STATIONS: StationDef[] = [
   // admission / enquiry hall by the main gate: west wall by the entrance (floor slab 5 cm over the raised forecourt)
   { id: 'buy_smg_adm', kind: 'weapon', item: 'smg', pos: [158.1, -118.0], y: TERRAIN.h + 0.05, cost: 1500, label: 'Admissions office locker — SMG' },
   // 2-wheeler parking, PES Innovation Lab: past the desk rows
-  { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: pkAt(10.4, 120.4), y: PARKING.road, face: propToward(pkAt(10.4, 120.4), pkAt(10.4, 122)), cost: 2500, label: 'Innovation Lab crate — Rifle' },
+  { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: pkAt(3.5, 120.4), y: PARKING.road, face: propToward(pkAt(3.5, 120.4), pkAt(3.5, 122)), cost: 2500, label: 'Innovation Lab crate — Rifle' },
   // GJB admission hall: on the west wall, between the dark window and the door to the exam centre
-  { id: 'buy_shotgun_gjb', kind: 'weapon', item: 'shotgun', pos: [21.0, -99.1], y: 0, face: propToward([21.0, -99.1], [19, -99.1]), cost: 1200, label: 'Sports office cabinet — Shotgun' },
+  { id: 'buy_shotgun_gjb', kind: 'weapon', item: 'shotgun', pos: [22.1, -62.0], y: GJB_G.y, face: propToward([22.1, -62.0], [20.25, -62.0]), cost: 1200, label: 'Sports office cabinet — Shotgun' },
   // BE block 1st floor, computer lab 108: beside the board
   { id: 'buy_smg_be', kind: 'weapon', item: 'smg', pos: bePt(11.6, 42.4), y: BE_LEVELS.F1, face: propToward(bePt(11.6, 42.4), bePt(11.6, 44)), cost: 1500, label: 'BE lab store — SMG' },
   // MRD lobby: in the south waiting hall, against the wall of the offices

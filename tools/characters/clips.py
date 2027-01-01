@@ -213,7 +213,7 @@ def table():
     return C
 
 
-def write(C):
+def write(C, name='clips.bin'):
     head = {'bones': rig.NAMES, 'parents': rig.PARENT.tolist(), 'core': NCORE, 'bind': np.round(rig.BIND_M, 5).tolist(), 'clips': {}}
     blob = b''
     for k, c in C.items():
@@ -230,9 +230,9 @@ def write(C):
     js = json.dumps(head, separators=(',', ':')).encode()
     js += b' ' * (-len(js) % 4)
     os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(OUT, 'clips.bin'), 'wb') as f:
+    with open(os.path.join(OUT, name), 'wb') as f:
         f.write(struct.pack('<4sI', b'PECL', len(js)) + js + blob)
-    print(f'clips.bin {(len(js) + len(blob)) / 1024:.0f} KB, {len(C)} clips')
+    print(f'{name} {(len(js) + len(blob)) / 1024:.0f} KB, {len(C)} clips')
 
 
 if __name__ == '__main__':

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { col, type DetailKey, type WorldKit } from '../kit';
+import { col, SignAtlas, type DetailKey, type WorldKit } from '../kit';
 import type { V2 } from '../layout';
+import { drawSignsGym, type SignsGym } from '../signsGym';
 import { segPoly, type GroupKit } from './util';
 import { pipe, shell } from './seats';
 
@@ -51,6 +52,15 @@ export function gymMaterials(kit: WorldKit): void {
   kit.mats.set(PERF, new THREE.MeshStandardMaterial({ map: perfTexture(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.3 }));
 }
 
+const SHEET = new WeakMap<object, SignsGym>();
+/** The sheet with the words and pictures of the gym and the banners of the courts (key GSIGN), drawn once. */
+export function gymSigns(kit: WorldKit): SignsGym {
+  const had = SHEET.get(kit.mats); if (had) return had;
+  const atlas = new SignAtlas(2048, 1200), S = drawSignsGym(atlas); atlas.pack();
+  const tex = new THREE.CanvasTexture(atlas.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; kit.mats.set(GSIGN, new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  SHEET.set(kit.mats, S); return S;
+}
+
 const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = (a: P3): P3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** A machine's own frame: f = the way its user faces, s = to the right of it, h = up. `a` turns f from +x (counter-clockwise seen from above). */
@@ -62,11 +72,13 @@ export class Rig {
   box(key: DetailKey, f: number, s: number, h: number, lf: number, ls: number, lh: number, c: THREE.Color): void { const q = this.p(f, s, h); this.g.box(key, q[0], q[1], q[2], lf, lh, ls, this.a, c); }
   /** Round tube through the points; with `k` > 0 a smooth bend with k pieces between two points. */
   tube(pts: P3[], r: number, c: THREE.Color, k = 0, n = 7, key: DetailKey = 'metal'): void {
+    if (this.g.coarse) { k = k > 1 ? 1 : k; n = r < 0.006 ? 2 : 4; if (r < 0.006) return; }
     let q = pts; if (k) { q = []; const m = pts.length - 1; for (let i = 0; i < m; i++) { const A = pts[Math.max(0, i - 1)], B = pts[i], C = pts[i + 1], D = pts[Math.min(m, i + 2)]; for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t; q.push([0, 1, 2].map((e) => 0.5 * (2 * B[e] + (C[e] - A[e]) * t + (2 * A[e] - 5 * B[e] + 4 * C[e] - D[e]) * t2 + (3 * B[e] - A[e] - 3 * C[e] + D[e]) * t3)) as P3); } } q.push(pts[m]); }
     pipe(this.g.b(key), q.map((v) => this.p(...v)), r, c, n);
   }
   /** Turned piece: profile [radius, along] round an axis through `o`. Edges between two rings are hard, so give a chamfer. */
   turn(key: DetailKey, o: P3, axis: 'f' | 's' | 'h', prof: [number, number][], c: THREE.Color, n = 16): void {
+    if (this.g.coarse) n = Math.max(5, Math.round(n * 0.4));
     const B = this.g.b(key), A = axis === 'f' ? this.d(1, 0, 0) : axis === 's' ? this.d(0, 1, 0) : this.d(0, 0, 1), U = axis === 'h' ? this.d(1, 0, 0) : this.d(0, 0, 1), W = cross(A, U), O = this.p(...o);
     for (let j = 0; j + 1 < prof.length; j++) {
       const [r0, t0] = prof[j], [r1, t1] = prof[j + 1], l = Math.hypot(r1 - r0, t1 - t0) || 1, nr = (t1 - t0) / l, na = -(r1 - r0) / l, id: number[] = [];
@@ -86,12 +98,13 @@ export class Rig {
     const inn = P.map((p, i) => { const a = E[(i + n - 1) % n], e = E[i], d = 1 + a[0] * e[0] + a[1] * e[1]; return [p[0] - (b * (a[0] + e[0])) / Math.max(0.5, d), p[1] - (b * (a[1] + e[1])) / Math.max(0.5, d)] as V2; });
     const NV = (i: number, e: number): V2 => { const a = E[(i + n - 1) % n], q = E[i]; if (a[0] * q[0] + a[1] * q[1] < 0.76) return E[e]; const l = Math.hypot(a[0] + q[0], a[1] + q[1]) || 1; return [(a[0] + q[0]) / l, (a[1] + q[1]) / l]; };
     const v = (p: V2, s: number, N: V2, ns: number): number => { const q = at(p[0], p[1], s), k = Math.hypot(N[0], N[1], ns) || 1, m = dir(N[0] / k, N[1] / k, ns / k); return B.vert(q[0], q[1], q[2], m[0], m[1], m[2], p[0], p[1], c); };
-    for (let i = 0; i < n; i++) {
+    if (this.g.coarse) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = E[i]; B.quad(v(P[i], s0, a, 0), v(P[j], s0, a, 0), v(P[j], s1, a, 0), v(P[i], s1, a, 0)); }
+    else for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, a = NV(i, i), e = NV(j, i), ring = ([[inn, s0, -1], [P, s0 + b, -0.35], [P, s1 - b, 0.35], [inn, s1, 1]] as [V2[], number, number][]).map(([L, s, k]) => [v(L[i], s, a, k), v(L[j], s, e, k)]);
       for (let k = 0; k < 3; k++) B.quad(ring[k][0], ring[k][1], ring[k + 1][1], ring[k + 1][0]);
     }
     const T = THREE.ShapeUtils.triangulateShape(inn.map(([x, y]) => new THREE.Vector2(x, y)), []);
-    for (const [s, k] of [[s0, -1], [s1, 1]]) { const id = inn.map((p) => v(p, s, [0, 0], k)); for (const [i, j, l] of T) if (k > 0) B.tri(id[i], id[j], id[l]); else B.tri(id[i], id[l], id[j]); }
+    for (const [s, k] of [[s0, -1], [s1, 1]]) { const id = (this.g.coarse ? P : inn).map((p) => v(p, s, [0, 0], k)); for (const [i, j, l] of T) if (k > 0) B.tri(id[i], id[j], id[l]); else B.tri(id[i], id[l], id[j]); }
   }
   /** Upholstered pad between two points, `w` wide, `t` thick, with soft edges; `side` = the direction of its width. */
   pad(a: P3, b: P3, w: number, t: number, c: THREE.Color, side: P3 = [0, 1, 0]): void {

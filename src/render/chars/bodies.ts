@@ -3,6 +3,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Assets } from '../../core/Assets';
 import { RigDef } from './rig';
 import { growHair } from './hair';
+import type { FaceGeo, FaceSet } from './faces';
 
 /** Garment region of a vertex (tools/characters/build_bodies.py REG). */
 export const REGION = { shirt: 0, pants: 1, shoes: 2, hair: 3, hat: 4, eye: 5, fixed: 6, armor: 7 } as const;
@@ -22,7 +23,12 @@ export interface Body {
   mask: THREE.Texture;
   /** middle of the left eyeball in the bind pose metres: iris, pupil and lashes go there */
   eye: THREE.Vector3;
+  /** the eyeball as a sphere: middle and radius */
+  ball: THREE.Vector4;
   alpha: boolean;
+  /** the movements of its face (people only) */
+  face: FaceGeo | null;
+  faces: FaceSet | null;
   /** haircuts its mesh carries */
   cuts: number;
   /** average colours of the source clothing (what an untinted body looks like) */
@@ -42,7 +48,7 @@ function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, size
   return new THREE.BufferAttribute(out, pad, norm);
 }
 
-const VER = 10;
+const VER = 11;
 
 function eyeOf(g: THREE.BufferGeometry): THREE.Vector3 {
   const p = g.getAttribute('position'), r = g.getAttribute('aRegion'), b = new THREE.Box3(), v = new THREE.Vector3();
@@ -50,7 +56,24 @@ function eyeOf(g: THREE.BufferGeometry): THREE.Vector3 {
   return b.isEmpty() ? new THREE.Vector3(0.032, 9, 0) : b.getCenter(v);
 }
 
-export async function loadBody(assets: Assets, id: string): Promise<Body | null> {
+/** The sphere through the points of the left eyeball (least squares). */
+function ballOf(g: THREE.BufferGeometry): THREE.Vector4 {
+  const p = g.getAttribute('position'), r = g.getAttribute('aRegion'), e = eyeOf(g), M = Array.from({ length: 4 }, () => [0, 0, 0, 0, 0]);
+  for (let i = 0; i < p.count; i++) {
+    if (r.getX(i) !== 5 || p.getX(i) <= 0) continue;
+    const x = (p.getX(i) - e.x) * 1000, y = (p.getY(i) - e.y) * 1000, z = (p.getZ(i) - e.z) * 1000, a = [2 * x, 2 * y, 2 * z, 1, x * x + y * y + z * z];
+    for (let q = 0; q < 4; q++) for (let c = 0; c < 5; c++) M[q][c] += a[q] * a[c];
+  }
+  for (let c = 0; c < 4; c++) {
+    const k = [0, 1, 2, 3].slice(c).reduce((a, b) => (Math.abs(M[b][c]) > Math.abs(M[a][c]) ? b : a), c); [M[c], M[k]] = [M[k], M[c]];
+    if (Math.abs(M[c][c]) < 1e-9) return new THREE.Vector4(e.x, e.y, e.z - 0.0095, 0.016); // no eyes (visors, goggles)
+    for (let q = 0; q < 4; q++) if (q !== c) { const f = M[q][c] / M[c][c]; for (let j = c; j < 5; j++) M[q][j] -= f * M[c][j]; }
+  }
+  const [x, y, z, w] = M.map((q, i) => q[4] / q[i]);
+  return new THREE.Vector4(e.x + x / 1000, e.y + y / 1000, e.z + z / 1000, Math.sqrt(Math.max(1, w + x * x + y * y + z * z)) / 1000);
+}
+
+export async function loadBody(assets: Assets, id: string, faces: Promise<FaceSet | null> | null = null): Promise<Body | null> {
   const g: GLTF | null = await assets.gltf(`${import.meta.env.BASE_URL}models/characters/${id}.glb?v=${VER}`);
   if (!g) return null;
   const root = g.scene;
@@ -80,8 +103,10 @@ export async function loadBody(assets: Assets, id: string): Promise<Body | null>
   for (const t of [map, nrm, mask]) { t.anisotropy = t === mask ? 1 : 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.channel = 0; }
   const avg: Body['avg'] = {};
   for (const [r, h] of Object.entries(meta.avg)) avg[r as keyof Body['avg']] = new THREE.Color(h);
-  const b: Body = { id, cuts: 1, infected: meta.kind === 'infected', female: meta.female, height: meta.height, rig: new RigDef(meta.bind), lods, tris: meta.tris, map, nrm, mask, eye: eyeOf(lods[0]), alpha: meta.alpha, avg };
+  const b: Body = { id, cuts: 1, infected: meta.kind === 'infected', female: meta.female, height: meta.height, rig: new RigDef(meta.bind), lods, tris: meta.tris, map, nrm, mask, eye: eyeOf(lods[0]), ball: ballOf(lods[0]), alpha: meta.alpha, avg, face: null, faces: null };
+  const own = lods[0].getAttribute('position').count;
   growHair(b);
+  if (!b.infected && faces && (b.faces = await faces)) b.face = b.faces.fit(id, b.lods, own, b.eye);
   return b;
 }
 

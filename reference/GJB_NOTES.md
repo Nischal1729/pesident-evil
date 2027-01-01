@@ -27,6 +27,9 @@ block courtyard (not GJBC).
 
 ## 1. Level structure (G vs L1)
 
+> **Newer (October 2026):** the storeys under the Quad are G+1 (0.9: lobby, cafeteria, PESU 52, exam centre), G (−2.6: side entrance), G−1 (−6.1: gym, foyer)
+> and G−2 (−8.9: courts); the road falls to −3.1 in front of the side entrance. See "Heights and ways round the side entrance" in GJB_PLAN.md.
+
 | Level | y (m) | What is on it | Conf. |
 |---|---|---|---|
 | **G** (ground) | 0 | PES University Rd and the **drive-through** under the NE porch; the entry road, the south walkway, the **east forecourt / bus bay**, the **east promenade** and the east lawn; the **east entrance lobby** (7 granite steps up, ≈1 m plinth); the **cafeteria** under the Law terrace; the north G colonnade along the road (west part); the lower 2-wheeler parking floor | H |

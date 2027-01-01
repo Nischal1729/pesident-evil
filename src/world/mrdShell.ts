@@ -5,7 +5,9 @@ import { GeoBuffer } from './buildings';
 import { polyCentroid, rng } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { BUILDINGS, MRD_EXIT, MRD_FRONT, MRD_LV, MRD_NE, MRD_SE, MRD_TOP, mrdAt, type V2 } from './layout';
+import { DIP_FOOT } from './dip';
 import { cycad, mixedBed } from './landscape';
+import { placed } from './raise';
 import { outwardNormal, pottedPlant, quad3, type P3 } from './shapes';
 import type { SignUVs } from './signs';
 import { roofWithHoles } from './southBlocks';
@@ -25,7 +27,7 @@ import { coated } from './surfaces/detail';
  */
 const K = {
   white: col('#d3dde9'), soffit: col('#b9bcc2'), shade: col('#cfccc6'), grey: col('#5c6167'), dark: col('#23272b'), black: col('#17191b'), glass: col('#1b2328'), slate: col('#474e56'), terra: col('#8a4a3a'),
-  marble: col('#e6e4e0'), tread: col('#8f9395'), granite: col('#8d9294'), graniteDark: col('#4d5358'), kiosk: col('#262b2c'), kioskGreen: col('#2f4a40'), store: col('#7b6a5b'), soil: col('#3a2f25'), steel: col('#8b8f92'), rubble: col('#a39c90'), rail: col('#2d3238'),
+  marble: col('#e6e4e0'), tread: col('#8f9395'), granite: col('#8d9294'), graniteDark: col('#4d5358'), kiosk: col('#262b2c'), kioskGreen: col('#2f4a40'), store: col('#7b6a5b'), soil: col('#5c3d2c'), steel: col('#8b8f92'), rubble: col('#a39c90'), rail: col('#2d3238'),
 };
 /** Solar-control glass: blue in the panel over the entrance, dark at the tower corners. */
 const MIRROR = coated(col('#bcd6ee')), MIRROR_DARK = coated(col('#4c5a62')), PANE = coated(col('#4a5454')), PANE_LIGHT = coated(col('#8c9c9a')), BLIND = col('#b3c1b6');
@@ -130,7 +132,7 @@ export function buildMRDShell(ctx: ShellCtx, signs: SignUVs): void {
   const rails = new Rails(ctx.kit);
   entrance(ctx, signs, rails);
   tower(ctx, rails, 1);
-  tower(ctx, rails, -1);
+  placed(() => tower(ctx, rails, -1)); // (PES University Rd falls along it: world/dip.ts)
   mainWing(ctx, signs, rails);
   auditorium(ctx);
   westCorner(ctx.kit, signs);
@@ -236,7 +238,7 @@ function entrance(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
     C.addPolygon(bed, 0.55, 'concrete', 'mrd:planter');
     // on the south side only small ones by the steps: the GJB landing's founders' wall stands beside this bed (March 2026 walk 2:56)
     for (const [ts, to, k] of e > 0 ? [[12.0, 7.0, 0.8], [10.9, 5.0, 0.5], [11.0, 8.1, 0.52], [13.1, 8.5, 0.6]] : [[9.6, 8.0, 0.55], [10.6, 5.0, 0.4]]) { const t = O(e * ts, to); kit.addTree('ficus', t[0], t[1], k); } // full down to the bed
-    for (let i = 0; i < 18; i++) { const o = 5 + r() * 3.2, lim = Math.min(3.6, R + o * 0.89 - S0 - 1.1); if (lim < 0.5) continue; const q = O(e * (S0 + 0.45 + r() * lim), o); cycad(kit, q[0], 0.5, q[1], 0.8 + r() * 0.7); }
+    for (let i = 0; i < 18; i++) { const o = 5 + r() * 3.2, lim = Math.min(3.6, R + o * 0.89 - S0 - 1.1); if (lim < 0.5) continue; const q = O(e * (S0 + 0.45 + r() * lim), o), s = r(); if (i % 9 === 4) kit.addPlant('duranta', q[0], 0.48, q[1], 1.15 + s * 0.35); else if (i % 3) kit.addPlant('iresine', q[0], 0.48, q[1], 1.05 + s * 0.4); else cycad(kit, q[0], 0.5, q[1], 0.8 + s * 0.7); } // (2025 walk 3:16: a purple hedge with a golden ball)
   }
 
   // ---------------------------------------------------------------- portal: dark frame round the frameless panes (panes and doors: mrdInterior.ts mrdGlazing)
@@ -353,6 +355,8 @@ function tower(ctx: ShellCtx, rails: Rails, e: 1 | -1): void {
       s.forEach(([c, d], i) => { [zone(0, 0, 2.9), zone(1, 0.35, 2.55), zone(2, 0.35, 2.3)].forEach((z, f) => pane(q, c, d, z, f === 0)); for (const f of [1, 2]) if ((f + i) % 2) ac(q, c + 0.6, 1.95 + f * FH); });
     }
     for (const [x, z] of [[48, -132], [50, -131.4]] as V2[]) tank(ctx, x, FR, z);
+    // foot of granite slabs down to the falling pavement
+    for (const [a, b] of [[P[3], P[4]], [P[4], P[5]]]) { const q = wall(ctx, a, b), l = q.len; q.box('flamed', l / 2, 0.05, DIP_FOOT, 0.2, l + 0.1, 0.12, K.granite); q.box('polished', l / 2, 0.06, 0.2, 0.26, l + 0.14, 0.17, K.graniteDark); q.box('dark', l / 2, 0.05, -1.3, -1.288, l + 0.1, 0.128, K.grey); for (let s = 1.5; s < l; s += 1.5) q.box('dark', s, 0.05, DIP_FOOT, 0.2, 0.012, 0.128, K.grey); }
   }
   // ---------------------------------------------------------------- roof: patterned rail round the edge, condensers behind the splayed face
   roofWithHoles(ctx, P.slice(), [], FR, SEED + 1);
