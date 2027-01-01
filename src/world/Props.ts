@@ -199,7 +199,7 @@ function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean, 
       if (moving) movingVertex(sh, moving);
       injectWorldLighting(sh);
     };
-    m.customProgramCacheKey = () => `prop_tex_tint_v3_${moving}`;
+    m.customProgramCacheKey = () => `prop_tex_tint_v4_${!!moving}`;
   }
   return m;
 }
@@ -959,22 +959,28 @@ class Dresser {
     if (!o.force && !this.rectFree(cx, cz, yaw, f.w, f.l, o.margin ?? 0.1, o)) { this.stats.rejected++; return null; }
     let y = (o.y ?? 0) + f.lift, pitch = o.pitch ?? 0, roll = o.roll ?? 0;
     const wheels = WHEELS[name], hash = (k: number) => Math.abs(Math.sin(x * 41.3 + z * 17.7 + k * 7.31) * 9301.7) % 1;
-    if (wheels && !pitch && !roll) { // each wheel stands on what is drawn under it
+    let steer = (hash(2) - 0.5) * 0.9;
+    const setName = this.variant(name, x, z), upright = wheels && !pitch && !roll;
+    if (wheels && upright) { // each wheel stands on what is drawn under it
       const [hw, hl] = wheels, at = (lx: number, lz: number) => { const [px, pz] = local(x, z, yaw, lx, lz); return groundTop(px, pz); };
       if (o.y === undefined) {
         const a = at(0, hl), b = at(0, -hl), l = hw ? at(hw, 0) : 0, r = hw ? at(-hw, 0) : 0;
         y += (a + b) / 2; pitch = -Math.asin((a - b) / (2 * hl)); if (hw) roll = Math.asin((l - r) / (2 * hw));
       }
+      // two-wheelers on the side stand lean to the left, the bar locked over; about a quarter stand up straight on the main stand
+      const side = name === 'bike' && hash(3) > (setName === 'bike' ? 0.28 : 0.12);
+      if (side) { roll -= setName === 'bike' ? 0.125 : 0.15; steer = 0.46 + hash(4) * 0.14; }
+      else if (name === 'bike') steer = (hash(4) - 0.5) * 0.24;
+      else if (name !== 'auto') steer = (hash(4) - 0.5) * (hash(5) < 0.7 ? 0.1 : 0.7);
       if (o.flat && hw) { const sink = 0.055; y -= sink / 2; roll -= Math.sign(o.flat) * Math.asin(sink / (2 * hw)); }
     }
     this.e.set(pitch, yaw, roll, 'YXZ');
     this.q.setFromEuler(this.e);
     const s = o.scale ?? 1;
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), this.q, new THREE.Vector3(s, s, s));
-    const setName = this.variant(name, x, z);
     const list = this.sets.get(setName) ?? [];
     const faded = name === 'auto' && o.color === undefined ? AUTO_FADE[Math.floor(hash(1) * AUTO_FADE.length)] : null;
-    list.push({ m, x, z, color: o.color !== undefined ? safeColor(new THREE.Color(o.color)) : faded && new THREE.Color(...faded), st: MOVING[name] ? [o.steer ?? (hash(2) - 0.5) * 0.9, o.lid ?? 0] : undefined });
+    list.push({ m, x, z, color: o.color !== undefined ? safeColor(new THREE.Color(o.color)) : faded && new THREE.Color(...faded), st: MOVING[setName] ? [o.steer ?? steer, o.lid ?? 0] : undefined });
     this.sets.set(setName, list);
     const P: Placed = { x, z, yaw, cx, cz, w: f.w, l: f.l, h: f.h + (o.y ?? 0), y };
     const sol = o.solid;

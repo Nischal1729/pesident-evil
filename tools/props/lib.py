@@ -368,9 +368,10 @@ class Proj:
 
 
 def proj_material(name, proj, views, *, sharp=6.0, uv_weight=1.0, grime=0.0, grime_z=(0.0, 0.5),
-                  grime_col='#6e5f4c', base_rough=0.4, fallback=None):
+                  grime_col='#6e5f4c', base_rough=0.4, fallback=None, film=None):
     """views: {'L': layers, 'R': layers, 'F': ..., 'B': ..., 'T': ...} where layers = Canvas.save() result
-    (dict albedo/rough/metal/tint image paths). Blends the views by the (object-space) normal."""
+    (dict albedo/rough/metal/tint image paths). Blends the views by the (object-space) normal.
+    film: (amount, dust colour, amount, sun-bleached colour): soft clouds of both, mostly on what faces the sky."""
     m, nt = new_material(name)
     if nt is None:
         return m
@@ -418,6 +419,11 @@ def proj_material(name, proj, views, *, sharp=6.0, uv_weight=1.0, grime=0.0, gri
         g = nb.math('MULTIPLY', g, grime, clamp=True)
         albedo = nb.mix(g, albedo, col(grime_col))
         rough = nb.mixf(g, rough, 0.85)
+    if film:
+        up = nb.math('ADD', 0.25, nb.math('MULTIPLY', nb.math('MAXIMUM', nz, 0.0), 0.75))
+        for amount, colour, scale in ((film[2], film[3], 2.1), (film[0], film[1], 3.7)):
+            g = nb.math('MULTIPLY', nb.math('MULTIPLY', nb.ramp(nb.noise(scale, 7.0, 0.62), 0.0, 1.0, 0.44, 0.66), up), amount, clamp=True)
+            albedo, rough = nb.mix(g, albedo, col(colour)), nb.mixf(g, rough, 0.8)
     # subtle large-scale variation so flat paint isn't CG-flat
     nz = nb.noise(3.0, 4.0, 0.6)
     albedo = nb.mix(1.0, albedo, nb.math('ADD', 0.97, nb.math('MULTIPLY', nz, 0.06)), 'MULTIPLY')

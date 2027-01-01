@@ -102,7 +102,7 @@ class Shape:
         self.R = Plan(1.935, self.tail, 1.22, -1.52 if sedan else -1.38)
         H = self.H = self.R.half
         # offsets of the sheet metal from the plan outline: flank, nose, tail
-        self.DS = curve([(0.17, -0.050), (0.24, -0.022), (0.36, -0.004), (0.48, -0.013), (0.62, -0.009), (0.735, 0.0), (0.77, -0.002), (0.88, -0.017), (0.965, -0.034), (1.03, -0.056)])
+        self.DS = curve([(0.17, -0.050), (0.24, -0.022), (0.335, 0.002), (0.40, -0.006), (0.52, -0.025), (0.64, -0.022), (0.735, -0.006), (0.772, 0.004), (0.786, 0.000), (0.83, -0.014), (0.90, -0.025), (0.965, -0.038), (1.03, -0.058)])
         self.DF = curve([(0.17, -0.120), (0.24, -0.060), (0.34, -0.014), (0.46, 0.0), (0.56, -0.008), (0.64, -0.026), (0.70, -0.052), (0.745, -0.085), (0.80, -0.135), (0.88, -0.22)])
         if sedan:
             self.DR = curve([(0.20, -0.085), (0.30, -0.020), (0.42, 0.0), (0.56, -0.006), (0.605, -0.018), (0.625, -0.036), (0.80, -0.034), (0.92, -0.026), (0.985, -0.030), (1.01, -0.050)])
@@ -235,7 +235,7 @@ def materials(lod, kind):
     w = lambda k: {'uv_weight': k}
     beige = kind == 'sedan'
     return {
-        'paint': lib.pbr('car_paint', PAINT, 0.24, var=0.012, var_scale=6, tint=1.0, grime=0.55, grime_z=(0.16, 0.58), grime_col='#8b7a62', rough_var=0.05),
+        'paint': lib.pbr('car_paint', PAINT, 0.24, var=0.02, var_scale=6, tint=1.0, grime=0.85, grime_z=(0.14, 0.74), grime_col='#94836a', rough_var=0.07),
         'black': lib.pbr('car_black', '#17181a', 0.62, var=0.06, grime=0.5, grime_z=(0.12, 0.5), grime_col='#6b5d4a', **w(0.6)),
         'gloss': lib.solid('car_gloss', '#0b0c0d', 0.22), 'gap': lib.solid('car_gap', '#070707', 0.9),
         'dark': lib.pbr('car_dark', '#1c1d1f', 0.75, var=0.08, **w(0.3)),
@@ -686,7 +686,7 @@ def build(kind='hatch', lod=False):
     P.append(lib.box('panr', (1.02, 0.90, 0.05), loc=V(RA - 0.02, 0, 0.260), mat=m['under']))
     for uc in (FA, RA):
         for sg in (-1, 1):
-            o = arc_part('liner', uc, zc, 0.362, 0.372, 0.330, -12, 192, 12, m['under'], s0=sg * 0.675)
+            o = arc_part('liner', uc, zc, 0.362, 0.372, 0.352, -14, 194, 12, m['under'], s0=sg * 0.686)
             P.append(o)
             P.append(lib.box('wellwall', (0.012, 0.74, 0.50), loc=V(uc, sg * 0.512, 0.46), mat=m['under']))
         P.append(lib.cyl('axle', 0.028, 1.40, loc=V(uc, 0, RT), mat=m['metal'], axis='X', segs=8))
@@ -751,7 +751,7 @@ def build(kind='hatch', lod=False):
     # ---- wheels
     for uc in (FA, RA):
         for sg in (-1, 1):
-            P += alloy(uc, sg * 0.755, sg, m)
+            P += vlib.moves(alloy(uc, sg * 0.755, sg, m), 1.0 if uc == FA else 0.0)
     return P, G
 
 

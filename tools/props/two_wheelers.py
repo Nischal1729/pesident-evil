@@ -150,6 +150,19 @@ def bar_ends(P, m, uf, zf, s0, s1, us, zs, mirror_w, mirror_s, zm):
         P.append(g)
 
 
+def steered(P, names, u0):
+    """What turns with the handlebar, by name, if it lies ahead of u0 (the same names are used at the tail)."""
+    for o in P:
+        if o.name.split('.')[0].startswith(names) and -sum((o.matrix_basis @ v.co).y for v in o.data.vertices) / len(o.data.vertices) > u0:
+            vlib.moves([o])
+    return P
+
+
+BAR = ('grip', 'barend', 'lever', 'switch', 'stalk', 'mirror', 'fw', 'fguard', 'fork', 'lampring', 'dial', 'lgrip', 'lmirror', 'lstalk')
+SC_BAR = BAR + ('head', 'neck', 'lamp', 'fhub', 'faxle', 'fcable', 'steer')
+MB_BAR = BAR + ('w', 'nut', 'stay', 'gaiter', 'yoke', 'cowl', 'headlens', 'bulb', 'visor', 'clocks', 'bar', 'ind', 'lfork', 'lbar', 'llamp')
+
+
 # ================================================================================================ scooter
 def build_scooter(lod=False):
     m = materials(lod, 'sc')
@@ -296,8 +309,8 @@ def build_scooter(lod=False):
         for sg in (-1, 1):
             P.append(vlib.ribbon('seam', lambda a, b, sg=sg: flank(a, b, sg), [(0.070, 0.62), (-0.10, 0.60), (-0.36, 0.64), (-0.62, 0.70), (-0.86, 0.72)], 0.0035, m['gap'], ref=V(-0.4, 0, 0.5), step=0.05))
             P.append(vlib.ribbon('strip', lambda a, b, sg=sg: flank(a, b, sg), [(-0.30, 0.40), (-0.55, 0.42), (-0.72, 0.44)], 0.012, m['silver'], ref=V(-0.4, 0, 0.5), step=0.05, out=0.002))
-        P.append(lib.tube('sidestand', [V(-0.03, 0.115, 0.185), V(-0.10, 0.215, 0.015)], 0.010, 6, m['steel']))
-        P.append(lib.box('standfoot', (0.05, 0.035, 0.008), loc=V(-0.103, 0.222, 0.012), mat=m['steel']))
+        P.append(lib.tube('sidestand', [V(-0.03, 0.115, 0.185), V(-0.10, 0.215, 0.034)], 0.010, 6, m['steel']))
+        P.append(lib.box('standfoot', (0.05, 0.035, 0.008), loc=V(-0.103, 0.222, 0.031), mat=m['steel']))
         for sg in (-1, 1):
             P.append(lib.tube('mainstand', [V(-0.20, sg * 0.080, 0.165), V(-0.36, sg * 0.130, 0.105)], 0.010, 6, black))
             P.append(lib.box('ppeg', (0.05, 0.07, 0.014), loc=V(-0.27, sg * 0.200, 0.292), mat=black))
@@ -331,8 +344,8 @@ MID = dict(ratio=0.16, error=0.012, keep='ind|chevron|lamp|plate|taillamp|tailin
 
 def scooter():
     bk = lib.Baker('bike', tex=1024, orm=512, ao_dist=0.35, tinted=True, lod_tex=256)
-    bk.add(*build_scooter())
-    return bk.finish(lod=lambda: build_scooter(lod=True), mid=MID)
+    bk.add(*steered(build_scooter(), SC_BAR, 0.30))
+    return bk.finish(lod=lambda: steered(build_scooter(lod=True), SC_BAR, 0.30), mid=MID)
 
 
 # ================================================================================================ motorcycle
@@ -486,8 +499,8 @@ def build_moto(lod=False):
     P.append(lib.tube('gearlever', [V(0.03, 0.150, 0.262), V(0.13, 0.172, 0.250), V(0.13, 0.215, 0.250)], 0.007, 5, m['steel']))
     P.append(lib.tube('brakelever', [V(-0.03, -0.165, 0.245), V(0.12, -0.185, 0.240), V(0.125, -0.225, 0.240)], 0.007, 5, m['steel']))
     P.append(lib.tube('kick', [V(-0.09, -0.135, 0.330), V(-0.09, -0.185, 0.335), V(-0.135, -0.200, 0.500), V(-0.135, -0.255, 0.505)], 0.0085, 6, m['steel']))
-    P.append(lib.tube('sidestand', [V(-0.06, 0.115, 0.215), V(-0.145, 0.255, 0.015)], 0.010, 6, black))
-    P.append(lib.box('standfoot', (0.05, 0.035, 0.008), loc=V(-0.148, 0.262, 0.012), mat=black))
+    P.append(lib.tube('sidestand', [V(-0.06, 0.115, 0.215), V(-0.145, 0.255, 0.046)], 0.010, 6, black))
+    P.append(lib.box('standfoot', (0.05, 0.035, 0.008), loc=V(-0.148, 0.262, 0.043), mat=black))
 
     # ---- fork, head lamp in its square cowl, clocks, handlebar
     for sg in (-1, 1):
@@ -516,8 +529,8 @@ def build_moto(lod=False):
 
 def motorbike():
     bk = lib.Baker('motorbike', tex=1024, orm=512, ao_dist=0.35, tinted=True, lod_tex=256)
-    bk.add(*build_moto())
-    return bk.finish(lod=lambda: build_moto(lod=True), mid=MID)
+    bk.add(*steered(build_moto(), MB_BAR, 0.34))
+    return bk.finish(lod=lambda: steered(build_moto(lod=True), MB_BAR, 0.34), mid=MID)
 
 
 PROPS = {'bike': scooter, 'motorbike': motorbike}
