@@ -1,5 +1,6 @@
 import { curve, lerp, rrect, type Kind, type Model, type P2, type P3 } from './mesh';
 import { glide, loft, screw } from './parts';
+import { STREET } from './street';
 import { THINGS } from './things';
 
 /**
@@ -162,7 +163,7 @@ function hallTable(m: Model, w = 2.0, d = 0.8, top = '#e6e4dc', leg = '#d2d1cc',
 /** Oak table: solid top, apron, tapered legs. */
 function oakTable(m: Model, w = 1.2, d = 0.75): void {
   m.mat('wood', '#c29a66', { tint: true }).plate(rrect(w, d, 0.018, 4), 0.752, 0.785, { r: 0.006, grain: 'x', touch: () => 0.65 });
-  m.mat('wood', '#96714a'); const a = w / 2 - 0.07, b = d / 2 - 0.07;
+  m.mat('wood', '#96714a', { tint: true }); const a = w / 2 - 0.07, b = d / 2 - 0.07;
   for (const s of [-1, 1]) { for (const t of [-1, 1]) m.sweep([[-0.03, -0.03], [0.03, -0.03], [0.03, 0.03], [-0.03, 0.03]].map((p) => p as P2), [[s * (a + 0.006), 0, t * (b + 0.006)], [s * a, 0.752, t * b]], { r: 0.006, touch: () => 0.4 }); m.box(s * a, 0.705, 0, 0.022, 0.085, b * 2 - 0.05, { r: 0.003 }); m.box(0, 0.705, s * b, a * 2 - 0.05, 0.085, 0.022, { r: 0.003 }); }
 }
 /** Gallery bench: upholstered seat in lengths, curved timber back, steel feet. Bows away from the sitters' front by `bow`. */
@@ -357,11 +358,11 @@ export type Args = number[];
 export const MODELS: Record<string, (m: Model, a: Args) => void> = {
   chair: (m) => shellChair(m, '#1f4274'), chair_orange: (m) => shellChair(m, '#c2541d'), chair_fold: foldingChair, chair_stack: stackingChair, chair_oak: oakChair, stool,
   waiting: (m, a) => waiting(m, a[0], a[1]), sofa: (m, a) => sofa(m, a[0]),
-  class_bench: (m, a) => classBench(m, a[0]), oak_bench: (m, a) => classBench(m, a[0], '#c09a68', '#2e3236', false), timber_bench: (m, a) => classBench(m, a[0], TIMBER, '#3a3d41', false),
+  class_bench: (m, a) => classBench(m, a[0]), oak_bench: (m, a) => classBench(m, a[0], '#c09a68', '#2e3236', false), bench_dark: (m, a) => classBench(m, a[0], '#4b362b', '#2e3236', false), timber_bench: (m, a) => classBench(m, a[0], TIMBER, '#3a3d41', false),
   desk_plain: (m, a) => desk(m, a[0], a[1]), cupboard: (m, a) => cupboard(m, a[0], a[1], a[2]), desk_teacher: (m, a) => teacherDesk(m, a[0], a[1], a[2]), table_hall: (m, a) => hallTable(m, a[0], a[1]), table_oak: (m, a) => oakTable(m, a[0], a[1]),
   settle: (m, a) => settle(m, a[0]), canteen_set: canteenSet, lectern, computer, fan_ceiling: (m) => ceilingFan(m, WHITE),
   seat_beam: (m, a) => beamSeats(m, a[0]), bin_swing: swingBin, cooler, counter: (m, a) => counter(m, a[0], a[1], a[2]), counter_stone: (m, a) => counter(m, a[0], a[1], a[2], ['stone', '#3c3f44'], ['stone', '#2c2e33']), lectern_stage: stageLectern,
   table_cloth: (m, a) => clothTable(m, a[0], a[1], a[2]), trophy: (m, a) => trophy(m, a[0], a[1]), pin_board: (m, a) => pinBoard(m, a[0], a[1]), board_stand: (m, a) => boardStand(m, a[0], a[1], a[2]),
   palm_pot: (m, a) => palm(m, a[0], a[1]),
-  ...THINGS,
+  ...THINGS, ...STREET,
 };

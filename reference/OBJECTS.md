@@ -24,7 +24,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Ceiling fan | BE | 101 | kit `fan_ceiling` | 2 | done |
 | Ceiling fan, dark | `gjb/foodkit.ts` darkFan, `gjb/rooms.ts`, `gjb/examhalls.ts`, `gblock.ts` | 30 ▫ + | boxes | 2 | todo |
 | Flat ceiling light, LED line | every builder, `flight`, `light` | 700 ▫ | boxes | 3 | edges |
-| Split-AC outdoor unit | `facadeDetail.ts` condenser, `mrdShell.ts` ac, `oat.ts`, `gjb/eastupper.ts` | 150 ▫ | boxes with fan rings | 2 | todo |
+| Split-AC outdoor unit | `facadeDetail.ts` condenser, `mrdShell.ts` ac, `oat.ts`, `gjb/eastupper.ts` | 150 ▫ | kit `ac_outdoor` on façades and MRD; towers in `oat.ts`, rows on `gjb/eastupper.ts` boxes | 2 | done; the last two edges |
 | Split-AC indoor unit | `gjb/examhalls.ts` hall, MRD, BE | 16 ▫ + | boxes | 2 | todo |
 | Meter boxes | `backGate.ts` road, `mrdShell.ts` northYard, `southBlocks.ts` | 10 ▫ | boxes | 2 | todo |
 | Water tanks on roofs, solar heaters | `Campus.ts`, `city/nearHouses.ts` | instanced | cylinders | 3 | fine (only from afar) |
@@ -66,10 +66,10 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Object | Where | Number | Made of | Pr | State |
 |---|---|---|---|---|---|
 | Entrance portal with its screen | `gate.ts` portal | 73 ▫ | boxes | 1 | edges |
-| Guard room, gate house: desk, window bars, plates, camera | `gate.ts` gateHouse, guardRoom | 98 ▫ | boxes | 1 | todo |
-| Students' gate, chain and padlock, card reader, bench | `gate.ts` studentWalk | 38 ▫ | boxes | 1 | todo |
-| Boom barriers and their posts, plastic chain | `gate.ts` booms | 137 ▫ | boxes, cylinders | 1 | todo |
-| Folding lattice barriers | `gate.ts` lattices | 168 ▫ | beams | 1 | edges |
+| Guard room, gate house: desk, window bars, plates, camera | `gate.ts` gateHouse, guardRoom | 98 ▫ | desk, door handle, camera, floodlight from the kit; windows, plates boxes | 1 | done; rest edges |
+| Students' gate, chain and padlock, card reader, bench | `gate.ts` studentWalk | 38 ▫ | kit `chain_lock`, `reader_post`; leaves bars | 1 | done; leaves edges |
+| Boom barriers and their posts, plastic chain | `gate.ts` booms | 137 ▫ | kit `boom`, `sign_board`, `sign_post`, `chain`, `hump` | 1 | done |
+| Folding lattice barriers | `gate.ts` lattices | 168 ▫ | feet kit `foot_lattice`, lattice beams | 1 | done |
 | Gate leaves in sheet steel, back gate's slats | `gate.ts` sheetLeaf, barLeaf | 162 ▫ | boxes | 2 | edges |
 | Steel birds, relief cubes of the mural | `gate.ts` buildMurals | 67 ▫ | boxes (really cubes) | 2 | fine |
 | Gate planters, forecourt planters, beds | `gate.ts`, `landscape.ts` | 200 ▫ | boxes | 1 | edges |
@@ -127,7 +127,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Wall fans | `mrdInterior.ts` | 328 ▫ | boxes | 2 | waits (MRD) |
 | Brass lamp with marigolds, blue letters, basketball boards, loudspeakers | `mrdHall.ts` | 60 ▫ | boxes, cylinders | 2 | waits (MRD) |
 | Doors with long handles, glazing | `mrdInterior.ts` | 600 ▫ | boxes | 1 | waits (MRD) |
-| Theatre side: condensers, canopy, fire exit, meter board | `mrdShell.ts` | 1227 ▫ | boxes | 2 | todo |
+| Theatre side: condensers, canopy, fire exit, meter board | `mrdShell.ts` | 1227 ▫ | kit coolers; canopy, fire exit, meter board boxes | 2 | coolers done; meter board todo |
 
 ## B / BE
 
@@ -147,13 +147,13 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 
 | Object | Where | Number | Made of | Pr | State |
 |---|---|---|---|---|---|
-| Seating hall: seat units, drum, wash trough, lamps | `seatingHall.ts` | 180 ▫ | boxes | 1 | todo |
-| Food court: counters, racks of stores, sink, pots, lean-to | `southBlocks.ts` foodCourt | 460 ▫ | boxes | 1 | todo |
-| IT block entrance: table, almirah, chair, planter | `southBlocks.ts` itEntrance | 143 ▫ | boxes | 2 | todo |
-| Generator set with silencer | `southBlocks.ts` generator | 106 ▫ | boxes, louvres | 1 | todo |
-| Pump, slab stacks, kerbs, gates, service doors | `southBlocks.ts` | 900 ▫ | boxes | 2 | edges; pump todo |
-| Hostel: shutters, window boxes, mess canopy, garden pots, drums, pump house | `hostel.ts`, `hostelGarden.ts` | 2869 ▫ | boxes | 2 | pots todo; rest edges |
+| Seating hall: seat units, drum, wash trough, lamps | `seatingHall.ts` | 180 ▫ | kit `seat_unit`, `drum`, `trough`; lamps boxes | 1 | done; lamps edges |
+| Food court: counters, racks of stores, sink, pots, lean-to | `southBlocks.ts` foodCourt | 460 ▫ | kit counter, sink, pot, shelves with stores, milk cans; lean-to boxes | 1 | done; lean-to edges |
+| IT block entrance: table, almirah, chair, planter | `southBlocks.ts` itEntrance | 143 ▫ | kit `table_oak`, `cupboard`, `chair_mono` | 2 | done |
+| Generator set with silencer | `southBlocks.ts` generator | 106 ▫ | boxes, louvres | 1 | fine: canopy with louvre doors, edges |
+| Pump, slab stacks, kerbs, gates, service doors | `southBlocks.ts` | 900 ▫ | kit `pump`; rest boxes | 2 | pump done; rest edges |
+| Hostel: shutters, window boxes, mess canopy, garden pots, drums, pump house | `hostel.ts`, `hostelGarden.ts` | 2869 ▫ | boxes | 2 | pots done; rest edges |
 | π R cube, lattice ring, blocks | `pieRCube.ts` | 768 ▫ | boxes | 2 | edges |
-| F lobby: table, bins, name plates, cameras, notices, dish | `fblock.ts` | 420 ▫ | boxes | 1 | todo |
-| G lobby: class benches, partition, doors; workshop lean-to | `gblock.ts` | 528 ▫ | boxes | 1 | todo |
+| F lobby: table, bins, name plates, cameras, notices, dish | `fblock.ts` | 420 ▫ | table, bins, handle, cameras from the kit; plates, notices, dish boxes | 1 | done; rest edges |
+| G lobby: class benches, partition, doors; workshop lean-to | `gblock.ts` | 528 ▫ | kit `bench_dark`, camera; partition and doors bars | 1 | done; rest edges |
 | Admission hall at the road: counters, monitors, gold tree, benches | `admissionHall.ts` | 134 ▫ | boxes | 1 | todo |
