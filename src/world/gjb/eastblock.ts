@@ -4,7 +4,8 @@ import { col, type WorldKit } from '../kit';
 import { BUILDINGS, driveFootpathZ, GJB_ARCADE_TOP, GJB_HALL, GJB_INTERIORS, GJB_L1, GJB_L2, GJB_LOBBY as N, type V2 } from '../layout';
 import { clearGlazing, fx } from './eastglass';
 import type { SignUVs } from '../signs';
-import { C, ceiling, classroom, cooler, facultyRoom, floor, lounge, noticeBoard, oakChair, tube, wall } from './rooms';
+import { buildRedCafe } from './redcafe';
+import { C, ceiling, classroom, cooler, facultyRoom, floor, lounge, noticeBoard, tube, wall } from './rooms';
 import { GroupKit, raisedPlanter, rect, segPoly, underFloor } from './util';
 
 /**
@@ -82,70 +83,10 @@ function slabPoly(notch: [number, number, number, number]): V2[] {
   return [[X0, Z0], [fx(Z0), Z0], [fx(Z1), Z1], [notch[2], Z1], [notch[2], notch[1]], [notch[0], notch[1]], [notch[0], Z1], [X0, Z1]];
 }
 
+/** The cafe's slab; the room itself: redcafe.ts. */
 function cafe(kit: WorldKit, g: GroupKit): void {
-  const c = kit.collision, zN = GJB_HALL.back, xp = N.passage, zl = N.landing, RED = col('#9c3430'), DEEP = col('#742725'), oak = col('#a5703f'), leg = col('#8a5c30');
-  c.addPolygon([[X0, Z0], [fx(Z0), Z0], [fx(Z1), Z1], [X0, Z1]], L1 - S1, 'concrete', 'slab', S1);
-  // floor: pale granite with a dark band round the room
-  const plan: V2[] = [[X0, zN], [xp, zN], [xp, zl], [fx(zl), zl], [fx(Z1), Z1], [X0, Z1]];
-  floor(g, plan, L1 + 0.05, col('#6f655c')); underFloor(kit, plan, L1 - 0.3, L1 + 0.04, col('#4a4d50'));
-  for (const q of [rect(X0 + 0.3, zN + 0.4, X0 + 0.6, Z1 - 0.5), rect(X0 + 0.3, Z1 - 0.8, FL[0] - 0.3, Z1 - 0.5), rect(X0 + 0.3, zN + 0.4, xp - 0.3, zN + 0.7)]) floor(g, q, L1 + 0.056, col('#3b3c3e'), 'polished', 1);
-  floor(g, [[xp, zN], [N.stair[0] - 0.2, zN], [N.stair[0] - 0.2, N.stair[2]], [fx(N.stair[2]), N.stair[2]], [fx(zl), zl], [xp, zl]], L1 + 0.05, col('#9d9a94'));
-  underFloor(kit, [[xp, zN], [N.stair[0] - 0.2, zN], [N.stair[0] - 0.2, N.stair[2]], [fx(N.stair[2]), N.stair[2]], [fx(zl), zl], [xp, zl]], L1 - 0.3, L1 + 0.04, col('#4a4d50'));
-  // the wall beside the stair landing: red to the cafe, granite with the lift and a white service door to the landing
-  kit.box('white', xp - 0.02, (L1 + S2) / 2, (zN + zl) / 2, 0.16, S2 - L1, zl - zN, 0, RED, 0.5); kit.box('granite', xp + 0.1, (L1 + S2) / 2, (zN + zl) / 2, 0.08, S2 - L1, zl - zN, 0, col('#cfccc3'), 0.5);
-  c.addPolygon(rect(xp - 0.1, zN, xp + 0.14, zl), S2 - L1, 'concrete', 'wall', L1);
-  g.box('stone', xp + 0.16, L1 + 1.3, -93.4, 0.06, 2.6, 2.0, 0, col('#5d5c5a'), 0.5); g.box('metal', xp + 0.2, L1 + 1.1, -93.4, 0.03, 2.2, 1.2, 0, col('#a7acb0')); g.box('dark', xp + 0.22, L1 + 1.1, -93.4, 0.01, 2.2, 0.012, 0, col('#3c4043')); g.light(xp + 0.2, L1 + 2.42, -93.4, 0.02, 0.09, 0.4);
-  g.box('white', xp + 0.16, L1 + 1.05, -90.0, 0.05, 2.1, 0.95, 0, col('#e8e6e0')); g.box('metal', xp + 0.2, L1 + 1.05, -89.65, 0.04, 0.14, 0.05, 0, col('#9aa0a6'));
-  // glass between the landing and the cafe, double door in it
-  const xe = fx(zl), dm = 76.3, dw = 1.15;
-  for (const [a, b] of [[xp + 0.14, dm - dw], [dm + dw, xe]]) {
-    g.pane([a, zl], [b, zl], L1 + 0.05, S2); c.addPolygon(rect(a, zl - 0.07, b, zl + 0.07), S2 - L1, 'metal', 'glazing', L1);
-    const n = Math.max(1, Math.round((b - a) / 1.3)); for (let k = 0; k <= n; k++) kit.box('metal', a + ((b - a) * k) / n, (L1 + S2) / 2, zl, 0.06, S2 - L1, 0.1, 0, C.steel);
-  }
-  g.pane([dm - dw, zl], [dm + dw, zl], L1 + 2.7, S2); kit.box('metal', (xp + xe) / 2, L1 + 2.66, zl, xe - xp, 0.07, 0.1, 0, C.steel); c.addPolygon(rect(dm - dw, zl - 0.07, dm + dw, zl + 0.07), S2 - L1 - 2.7, 'metal', 'glazing', L1 + 2.7);
-  for (const s of [-1, 1]) g.pane([dm + s * dw, zl + 0.05], [dm + s * dw, zl + 1.1], L1 + 0.06, L1 + 2.6);
-  // south wall in red with a paler field, the counter in front of it
-  kit.box('white', (X0 + fx(Z1)) / 2, (L1 + S2) / 2, SOUTH_WALL - 0.105, fx(Z1) - X0 - 0.1, S2 - L1, 0.01, 0, RED, 0.5);
-  g.box('wood', (X0 + FL[0]) / 2, L1 + 0.5, SOUTH_WALL - 0.13, FL[0] - X0 - 0.3, 1.0, 0.04, 0, leg, 0.5);
-  kit.box('wood', 64.3, L1 + 0.52, -77.35, 7.6, 1.04, 0.62, 0, oak, 0.5); g.box('polished', 64.3, L1 + 1.07, -77.35, 7.7, 0.05, 0.72, 0, col('#2e2c2a'), 0.5); g.box('wood', 64.3, L1 + 0.55, -77.68, 7.2, 0.5, 0.02, 0, DEEP, 0.5);
-  c.addPolygon(rect(60.5, -77.7, 68.1, -77.0), 1.1, 'wood', 'desk', L1);
-  for (const y of [1.5, 2.0, 2.5]) g.box('wood', 64.3, L1 + y, SOUTH_WALL - 0.28, 6.4, 0.04, 0.3, 0, oak, 0.5);
-  for (let k = 0; k < 26; k++) { const y = [1.5, 2.0, 2.5][k % 3]; g.box('paint', 61.4 + ((k * 0.63) % 5.8), L1 + y + 0.12, SOUTH_WALL - 0.28, 0.1, 0.2, 0.1, 0, [col('#e9e4d8'), col('#c9a24a'), col('#5f7a4a'), col('#39424a')][(k * 7) % 4]); }
-  g.box('metal', 66.4, L1 + 1.3, -77.3, 0.55, 0.42, 0.45, 0, col('#a7acb0')); g.box('metal', 62.2, L1 + 1.24, -77.3, 0.34, 0.3, 0.3, 0, col('#2b2d30'));
-  // the red end wall carries a relief of discs and waves, and a dark bulkhead with copper lamps over the counter
-  for (let k = 0; k < 64; k++) { const u = (k * 0.618) % 1, v = ((k * 0.377) % 1), r = 0.1 + ((k * 7) % 5) * 0.05; g.box('paint', X0 + 0.5 + u * 10.4, L1 + 1.25 + v * 2.2, SOUTH_WALL - 0.125, r * 2, r * 2, 0.03 + (k % 3) * 0.012, 0, k % 3 ? DEEP : col('#b9493a'), 0.5); }
-  kit.box('dark', 64.3, L1 + 3.05, -77.3, 8.2, 0.5, 0.5, 0, col('#2a1d19'));
-  for (let x = 61; x < 68; x += 1.1) { g.b('metal').beam([x, L1 + 2.8, -77.3], [x, L1 + 2.45, -77.3], 0.02, 0.02, C.steel); g.box('metal', x, L1 + 2.4, -77.3, 0.2, 0.16, 0.2, 0.78, col('#a8693c')); g.light(x, L1 + 2.31, -77.3, 0.12, 0.02, 0.12); }
-  // the bar just inside the glass to the entrance hall: fluted dark timber under a stone top, a granite column at its end
-  const UMB = col('#4b2f24');
-  kit.box('wood', 69.6, L1 + 0.55, -91.3, 6.0, 1.1, 0.7, 0, UMB, 0.5); g.box('polished', 69.6, L1 + 1.12, -91.3, 6.1, 0.05, 0.84, 0, col('#6b625a'), 0.5);
-  for (let x = 66.7; x < 72.56; x += 0.12) g.box('wood', x, L1 + 0.55, -91.67, 0.06, 1.04, 0.05, 0, col('#5f3c2d'), 0.5);
-  for (let z = -91.6; z < -90.98; z += 0.12) for (const x of [66.57, 72.63]) g.box('wood', x, L1 + 0.55, z, 0.05, 1.04, 0.06, 0, col('#5f3c2d'), 0.5);
-  c.addPolygon(rect(66.5, -91.75, 72.7, -90.9), 1.15, 'wood', 'desk', L1);
-  g.box('metal', 68.2, L1 + 1.38, -91.2, 0.7, 0.46, 0.46, 0, col('#a7acb0')); g.box('dark', 71.2, L1 + 1.3, -91.2, 0.34, 0.3, 0.05, 0.2, col('#15171a'));
-  // leather settees along the garden front (2025 tour 9:12)
-  for (const [x, z] of [[76.9, -87.2], [78.9, -87.2]]) { c.addPolygon(rect(x - 0.86, z - 0.4, x + 0.86, z + 0.4), 0.9, 'wood', 'prop', L1); g.box('wood', x, L1 + 0.2, z, 1.7, 0.14, 0.8, 0, leg, 0.5); g.box('paint', x, L1 + 0.36, z, 1.5, 0.2, 0.7, 0, col('#23262c')); g.box('paint', x, L1 + 0.66, z + 0.32, 1.5, 0.5, 0.14, 0, col('#23262c')); for (const a of [-0.82, 0.82]) g.box('wood', x + a, L1 + 0.4, z, 0.08, 0.55, 0.8, 0, oak, 0.5); }
-  // oak tables for four, oak chairs; the lanes between them lead from door to door
-  const table = (x: number, z: number, turned: boolean) => {
-    const sx = turned ? 0.75 : 1.2, sz = turned ? 1.2 : 0.75;
-    g.box('wood', x, L1 + 0.76, z, sx, 0.05, sz, 0, oak, 0.5);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) g.box('wood', x + a * (sx / 2 - 0.07), L1 + 0.37, z + b * (sz / 2 - 0.07), 0.06, 0.74, 0.06, 0, leg);
-    for (const a of [-1, 1]) for (const s of [-1, 1]) if (((x * 7.3 + z * 3.1 + a * 2 + s * 5) % 9 + 9) % 9 > 0.8) oakChair(g, turned ? x + s * 0.68 : x + a * 0.32, L1, turned ? z + a * 0.32 : z + s * 0.68, (turned ? (s > 0 ? -Math.PI / 2 : Math.PI / 2) : (s > 0 ? Math.PI : 0)) + Math.sin(x * 5 + z * 9 + a * 3 + s) * 0.35);
-    c.addPolygon(rect(x - sx / 2, z - sz / 2, x + sx / 2, z + sz / 2), 0.78, 'wood', 'prop', L1);
-  };
-  for (const [x, z] of [[61.0, -94.0], [63.6, -93.6], [61.6, -90.4], [61.5, -87.0], [64.5, -87.0], [67.5, -87.0], [70.5, -87.0], [64.5, -83.5], [67.5, -83.5], [70.5, -83.5], [73.5, -84.3], [79.6, -84.2], [62.4, -84.6], [73.5, -81.0], [76.5, -81.0], [79.6, -81.0], [61.4, -80.4], [67.5, -80.6], [70.5, -80.6]] as V2[]) table(x, z, x > 79);
-  // timber slats with lines of light under the dark soffit
-  const l2 = slabPoly(FL), up: V2[] = [[X0, zN], [fx(zN), zN], [fx(Z0), Z0], [X0, Z0]];
-  ceiling(kit, l2, S2 - 0.02, col('#1a1b1d')); ceiling(kit, up, S2 - 0.02, col('#1a1b1d'));
-  for (let z = zN + 0.3; z < Z1 - 0.2; z += 0.28) {
-    const xEnd = z > FL[1] - 0.2 ? FL[0] - 0.1 : z < zl ? xp - 0.1 : fx(z) - 0.15;
-    g.box('wood', (X0 + 0.15 + xEnd) / 2, S2 - 0.42, z, xEnd - X0 - 0.15, 0.14, 0.07, 0, col('#6d4936'), 0.5);
-  }
-  for (let x = X0 + 1.2; x < 80.5; x += 2.4) g.box('wood', x, S2 - 0.33, (Math.max(zN, x > xp ? zl : zN) + 0.2 + (x > FL[0] - 0.2 ? FL[1] : Z1) - 0.2) / 2, 0.08, 0.12, (x > FL[0] - 0.2 ? FL[1] : Z1) - 0.4 - Math.max(zN, x > xp ? zl : zN), 0, col('#5d3d2d'), 0.5);
-  for (let z = zN + 1.0; z < FL[1] - 0.3; z += 2.0) { const x1 = z < zl ? xp - 0.4 : fx(z) - 0.4; g.light((X0 + 0.4 + x1) / 2, S2 - 0.5, z, x1 - X0 - 0.4, 0.02, 0.05); }
-  for (const p of [[64, -90], [65, -81], [77, -84]]) kit.lampPoints.push(new THREE.Vector3(p[0], S2 - 0.8, p[1]));
-  ceiling(kit, [[xp, zN], [fx(zN), zN], [fx(zl), zl], [xp, zl]], S2 - 0.4, C.ceiling, g);
-  for (const z of [-93.5, -89.6]) tube(g, 75.3, S2 - 0.4, z, 1.2, true);
+  kit.collision.addPolygon([[X0, Z0], [fx(Z0), Z0], [fx(Z1), Z1], [X0, Z1]], L1 - S1, 'concrete', 'slab', S1);
+  buildRedCafe(kit, g, { x0: X0, z1: Z1, s2: S2, flight: FL, south: SOUTH_WALL });
 }
 
 // ------------------------------------------------------------------------------------------------ flight + L2 lounge

@@ -110,7 +110,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Admission hall: gold letter tree, elephant | `gjb/admission.ts` | 1498 ▫ | made of letters, petals and tubes by the GJB helper | 2 | fine |
 | North-east lobby: reception, linked chairs, glass case, lounge | `gjb/nelobby.ts` | 1133 ▫ | kit `waiting`, `computer`, `counter_oak`, `cupboard`; reception: real slabs | 1 | done |
 | Entrance hall: oak chairs in rows, glass cases | `gjb/entrancehall.ts` | 150 ▫ | boxes | 1 | after version 2.0 |
-| Café: counter, bar, settees, oak tables and chairs | `gjb/eastblock.ts` | 393 ▫ | chairs kit `chair_oak`; counter, bar, settees, tables boxes with a bevel | 1 | chairs done; rest after version 2.0 |
+| Café: counter, bar, settees, loungers, tables and chairs, end wall, ceiling | `gjb/redcafe.ts` | 393 ▫ | kit `counter_red`, `bar_reeded`, `settee_plank`, `lounger`, `table_low`, `table_pale`, `column_clad`, `screen_rods` (`furniture/cafe.ts`), `chair_oak`, `chair_tub`; embroidery crosses as raised studs | 1 | done |
 | Food hall: tables, benches, chairs, counters, buffet, cake cases, coolers, bins, screens, hoses, fountains, basins, posts, trolleys, steel doors | `gjb/foodhall.ts`, `gjb/foodkit.ts` | 700 placed | kit: `chair_net`, `table_loop`, `bench_slat`, `chafer`, `plates_pile`, `case_cakes`, `bin_sort`, `fountain_wall`, `tv_hung`, `easel_board`, `screen_stand`, `trolley_trays`, `switch_panel`, `basin_slab`, `post_belt`, `jug_steel`, `trays_pile` (`furniture/dining.ts`), `cab_hose`, `stove_gas`, `pot_cook`, `visicooler`, `fridge`, `leaf_gear` | 1 | done; ribbed counters, hoods, light rings, trellis rails: bars as in the film |
 | Exam centre: cubicles, oak doors, racks, task chairs, lift front | `gjb/examhalls.ts` | 1728 ▫ | kit `cubicle`, `chair_task`, `pc`, `rack_bags`, `boards_class`, `board_cork`, `lift_front`, `leaf_gear`, `ac_indoor`, `fan_ceiling` | 1 | done |
 | Class room, staff room, lounge | `gjb/rooms.ts` | 1313 ▫ | kit `bench_oak`, `boards_class`, `board_cork`, `desk_teacher`, `desk_staff`, `partition`, `table_meet`, `table_square`, `cupboard`, `chair_oak`, `leaf_gear` (`furniture/school.ts`); the lab builders that nobody called are gone | 1 | done |
@@ -120,7 +120,8 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Gym G-1, sports hall: stands, hoops, mats | `gjb/gym.ts`, `gjb/sportshall.ts` | 1116 ▫ | gym: machines of its own, curved (`gjb/gymkit.ts`), kit `bookcase_low`; stands of the sports hall boxes | 2 | gym done; stands: granite steps, plain in reality too |
 | Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | rack with outdoor units (kit); the rest is masonry | 2 | fine |
 | Auditorium foyer, road deck, porches | `gjb/audi.ts`, `roaddeck.ts`, `eastface.ts` | 1163 ▫ | kit `desk_ask`, `seat_beam`, `cab_hose`, `lectern`, `speaker_hung`, `stage_block`, `ac_tower`; round pipes and pulls | 2 | done |
-| Library's walk: hose, junction box | `gjb/library.ts` | 13 ▫ | boxes | 2 | after version 2.0 |
+| Library's walk: air units, hydrant post, leads, rear doors and louvres | `gjb/library.ts` | 13 ▫ | kit `unit_air`, `leads`, `standpipe`, `door_lever`; frames and blades in code | 2 | done |
+| Food hall's north end: screens, panel with prints, door bars, traces of day two | `gjb/foodhall.ts`, `dressing/foodhall.ts` | empty corner | kit `tv_hung`, `panel_art` | 2 | done |
 
 ## MRD
 
