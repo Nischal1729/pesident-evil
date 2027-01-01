@@ -949,10 +949,10 @@ export const BUILDINGS: BuildingDef[] = [
     id: 'gblock', name: 'G-Block', style: 'gTower', floors: G_BLOCK.floors, floorH: G_BLOCK.fh, top: G_BLOCK.top, custom: true, roof: { parapet: 0 },
     poly: [G_BLOCK.nw, G_BLOCK.ne, gbPt(12.55), gbPt(12.55, -1.6), gbPt(18.45, -1.6), gbPt(18.45), G_BLOCK.se, G_BLOCK.sw],
   },
-  // Boys Hostel, white complex: outside in src/world/hostel.ts; these entries carry the collision
-  { id: 'hostel1', name: 'PES Boys Hostel', style: 'hWhite', floors: 5, top: HOSTEL.top, custom: true, roof: { parapet: 0.8 }, poly: [[36.18, 58.76], [27.18, 59.06], [27.8, 77.8], [48.6, 95.25], [74.68, 94.4], [74.36, 84.84], ...HOSTEL.drum.slice().reverse()] },
+  // Boys Hostel, white complex: outside in src/world/hostel.ts; these entries carry the collision; the two with rooms on their ground floor have it from src/world/hostelRooms.ts
+  { id: 'hostel1', name: 'PES Boys Hostel', style: 'hWhite', floors: 5, top: HOSTEL.top, custom: true, collide: false, roof: { parapet: 0.8 }, poly: [[36.18, 58.76], [27.18, 59.06], [27.8, 77.8], [48.6, 95.25], [74.68, 94.4], [74.36, 84.84], ...HOSTEL.drum.slice().reverse()] },
   { id: 'hostel1_n', name: 'PES Boys Hostel (over the porch)', style: 'hWhite', floors: 5, base: 4.5, top: HOSTEL.top, custom: true, roof: { parapet: 0.8 }, poly: [[35.86, 48.95], [26.87, 49.25], [27.18, 59.06], [36.18, 58.76]] },
-  { id: 'hostel_mess', name: 'Hostel Mess', style: 'hWhite', floors: 1, top: 5.4, custom: true, roof: { parapet: 1.7 }, poly: [...hostelArc(HOSTEL.wallR, 0, 88.8, 16), ...HOSTEL.drum.slice().reverse()] },
+  { id: 'hostel_mess', name: 'Hostel Mess', style: 'hWhite', floors: 1, top: 5.4, custom: true, collide: false, roof: { parapet: 1.7 }, poly: [...hostelArc(HOSTEL.wallR, 0, 88.8, 16), ...HOSTEL.drum.slice().reverse()] },
   { id: 'hostel_wing_n', name: 'Hostel Mess (porch wing)', style: 'hWhite', floors: 1, base: 3.95, top: 5.4, custom: true, roof: { parapet: 0.6 }, poly: HOSTEL.wingN },
   { id: 'hostel_wing_e', name: 'Hostel Mess (east wing)', style: 'hWhite', floors: 1, top: 5.4, custom: true, roof: { parapet: 0.6 }, poly: HOSTEL.wingE },
   // Rear hostels and food court: outsides in src/world/southBlocks.ts (plans in SOUTH), collision from here

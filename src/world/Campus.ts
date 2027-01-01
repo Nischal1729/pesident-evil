@@ -35,6 +35,7 @@ import { streetWires } from './city/wires';
 import { CITY, citySoil } from './city/ground';
 import { POCKET_T } from './city/plan';
 import { buildHostel } from './hostel';
+import { buildHostelRooms } from './hostelRooms';
 import { moundAt, moundPoly } from './hostelGarden';
 import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
@@ -410,7 +411,7 @@ export class CampusBuilder {
     buildOpera(this.kit);
     buildBENorth(shell);
     buildBackGate(shell, this.signs);
-    buildHostel(shell, this.signs);
+    buildHostel(shell, this.signs); GeoBuffer.indoors(() => buildHostelRooms(this.kit, this.signs));
     buildSouthBlocks(shell, this.signs);
     buildMRDShell(shell, this.signs);
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)

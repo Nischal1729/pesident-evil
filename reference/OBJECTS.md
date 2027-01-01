@@ -161,6 +161,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Generator set with silencer | `southBlocks.ts` generator | 106 ▫ | boxes, louvres | 1 | fine: canopy with louvre doors, edges |
 | Pump, slab stacks, kerbs, gates, service doors | `southBlocks.ts` | 900 ▫ | kit `pump`; rest boxes | 2 | pump done; rest edges |
 | Hostel: shutters, window boxes, mess canopy, garden pots, drums, pump house | `hostel.ts`, `hostelGarden.ts` | 2869 ▫ | boxes | 2 | pots done; rest edges |
+| Hostel rooms: linked chairs, flap gates, long tables, boards, stall, mess tables, counters, kitchen, basins | `hostelRooms.ts`, `furniture/messThings.ts` | 150 placed | kit: `linked`, `gate_flap`, `table_mess`, `counter_serve`, `kiosk`, `gate_fold`, `seat_unit`, `wash_row`, `pot_stock`, doors `door_panel`, `door_pair` | 1 | done; timber window frames and the mess door's leaves bars |
 | π R cube, lattice ring, blocks | `pieRCube.ts` | 768 ▫ | boxes | 2 | edges |
 | F lobby: table, bins, name plates, cameras, notices, dish | `fblock.ts` | 420 ▫ | table, bins, handle, cameras from the kit; plates, notices, dish boxes | 1 | done; rest edges |
 | G lobby: class benches, partition, doors; workshop lean-to | `gblock.ts` | 528 ▫ | kit `bench_dark`, camera; partition and doors bars | 1 | done; rest edges |
