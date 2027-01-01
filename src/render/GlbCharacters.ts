@@ -6,6 +6,7 @@ import { loadBody, shrinkTextures, type Body } from './chars/bodies';
 import { ClipSet } from './chars/clips';
 import { CharBatch, Crowd } from './chars/crowd';
 import { characterUniforms } from './chars/material';
+import { FaceSet } from './chars/faces';
 import { NALL } from './chars/rig';
 import { SurvivorView } from './chars/survivor';
 import { newSkin, type CharContext, type Skin } from './chars/view';
@@ -62,7 +63,8 @@ export class GlbCharacterLibrary {
   /** `shrink` 2 or 4: smaller textures for low-end machines. */
   async load(assets: Assets, shrink = 1): Promise<boolean> {
     const ids = [...PEOPLE.male, ...PEOPLE.female, GUARD, ...ROLES, ...CROWD, ...Object.values(SPECIAL)];
-    const [clips, ...bodies] = await Promise.all([ClipSet.load(`${import.meta.env.BASE_URL}models/characters/clips.bin?v=2`), ...ids.map((id) => loadBody(assets, id))]);
+    const faces = FaceSet.load(`${import.meta.env.BASE_URL}models/characters/faces.bin?v=1`);
+    const [clips, ...bodies] = await Promise.all([ClipSet.load(`${import.meta.env.BASE_URL}models/characters/clips.bin?v=2`), ...ids.map((id) => loadBody(assets, id, id.startsWith('s_') ? faces : null))]);
     this.clips = clips;
     for (const b of bodies) if (b) this.bodies.set(b.id, b);
     if (shrink > 1) await Promise.all([...this.bodies.values()].map((b) => shrinkTextures(b, shrink)));

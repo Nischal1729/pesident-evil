@@ -42,11 +42,11 @@ export const CAMPAIGN_TOP = 18;
 export const RIDE = {
   // ---- hands and feet
   /** how fast the keys become throttle, brake and lean (share per second): slow enough to have weight, quick enough to save you */
-  throttleIn: 4.5, throttleOut: 8, brakeIn: 7, steerIn: 6.2, steerOut: 8.5,
+  throttleIn: 4.5, throttleOut: 8, brakeIn: 11, steerIn: 6.2, steerOut: 8.5,
   /** at top speed the steering comes in this much slower */
   steerCalm: 0.72,
   /** both brakes; the rear one alone (Space), which locks the wheel and lets the tail step out */
-  brake: 9.6, rear: 4.6, slideGrip: 0.42, slideTurn: 1.15,
+  brake: 14, rear: 6.2, slideGrip: 0.42, slideTurn: 1.15,
   /** rolling and engine braking when coasting: a + b × v; on soft ground on top of it */
   coast: 0.45, coastV: 0.085, soft: 1.5, softTop: 0.72,
   /** walking it backwards, and how long the brake has to be held at a standstill before it rolls back */
