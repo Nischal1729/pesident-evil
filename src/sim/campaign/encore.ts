@@ -158,7 +158,7 @@ export function* encore(c: Ctx): Gen {
   for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && !w.players.some((p) => p.pos.distanceTo(z.pos) < 12)) w.loseInterest(z);
   c.say('op_stop', 'op_deaf', 'op_who');
   c.update(o, { title: 'Encore: cross the hall to the stage', detail: 'Wait at a side door. Go when they clap', markers: ENCORE.doors });
-  yield () => w.players.some(inHall);
+  yield () => w.players.some(inHall) || ENCORE.doors.some((d) => !!c.near(d, 2.2, 2)); // (whoever stops at the marker itself is there)
   c.update(o, { title: 'Encore: go up on the stage', detail: 'There is a lectern on the left', markers: [ENCORE.lectern] });
   yield () => !!c.near(ENCORE.lectern, 7, 2.5);
 
