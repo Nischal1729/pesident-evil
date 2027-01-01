@@ -10,6 +10,8 @@ export const swayUniforms = {
   /** place and time of the last explosions, and how hard they push (m) and how far (m) */
   uBlast: { value: Array.from({ length: N }, () => new THREE.Vector4(0, -999, 0, -99)) },
   uBlastV: { value: Array.from({ length: N }, () => new THREE.Vector2(0, 1)) },
+  /** how many of them to look at: 0 as long as nothing has exploded lately */
+  uBlastN: { value: 0 },
   /** people near the camera: feet and how wide they push (m); the last ones may be unused (0) */
   uFeet: { value: Array.from({ length: FEET }, () => new THREE.Vector4(0, -999, 0, 0)) },
   uFeetN: { value: 0 },
@@ -19,14 +21,19 @@ let next = 0;
 export function swayBlast(x: number, y: number, z: number, push: number, reach: number): void {
   swayUniforms.uBlast.value[next].set(x, y, z, worldUniforms.uTime.value);
   swayUniforms.uBlastV.value[next].set(push, reach);
+  swayUniforms.uBlastN.value = N;
   next = (next + 1) % N;
 }
 
 interface Body { pos: THREE.Vector3; radius: number; alive: boolean }
 const NEAR = 11;
-/** Who stands close to the camera; `most` 0 switches it off (Low). */
+/** Every frame: who stands close to the camera, and whether a blast still swings out; `most` 0 switches it off (Low). */
 export function swayFeet(groups: readonly (readonly Body[])[], camX: number, camZ: number, most: number): void {
+  const now = worldUniforms.uTime.value, B = swayUniforms.uBlast.value;
   let n = 0;
+  for (const b of B) if (now >= b.w && now - b.w < 3.5) n = N;
+  swayUniforms.uBlastN.value = n;
+  n = 0;
   const F = swayUniforms.uFeet.value;
   for (const g of groups) for (const a of g) {
     if (n >= Math.min(most, FEET)) break;
@@ -38,10 +45,10 @@ export function swayFeet(groups: readonly (readonly Body[])[], camX: number, cam
 
 /** GLSL: `blastSway(world place)` in metres. `feet`: also `feetSway`. */
 export const swayPars = (feet: boolean): string => /* glsl */ `
-uniform vec4 uBlast[${N}]; uniform vec2 uBlastV[${N}]; uniform float uSwayT;
+uniform vec4 uBlast[${N}]; uniform vec2 uBlastV[${N}]; uniform int uBlastN; uniform float uSwayT;
 vec3 blastSway( vec3 w ) {
   vec3 d = vec3( 0.0 );
-  for ( int i = 0; i < ${N}; i ++ ) {
+  for ( int i = 0; i < uBlastN; i ++ ) {
     vec3 q = w - uBlast[ i ].xyz; float r = length( q ), a = uSwayT - uBlast[ i ].w - r / 70.0;
     if ( a > 0.0 && a < 3.0 && r < uBlastV[ i ].y ) { float k = 1.0 - r / uBlastV[ i ].y; d += q / ( r + 0.4 ) * ( uBlastV[ i ].x * k * k * exp( - a * 1.9 ) * sin( min( a * 16.0, 1.5708 ) + max( 0.0, a - 0.0982 ) * 8.5 ) ); }
   }
