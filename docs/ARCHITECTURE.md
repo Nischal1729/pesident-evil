@@ -285,6 +285,14 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
 * `anchors.ts`: `DRESSING_ANCHORS` (places for campaign props) and `DOOR_ANCHORS` (openings that can be closed).
   Checks: `tools/test/anchors.mjs` (nothing reachable was lost, anchors stand free) and `tools/test/spots.mjs` (campaign
   spots). `?nodress` in a dev build leaves the dressing out.
+- **Open edges**: kit meshes are drawn from one side only, so a missing end, side or underside is a hole one looks through.
+  `node tools/test/run.mjs tools/test/edges.mjs --quality low --box x0,z0,x1,z1 --out media/shots/ed` stands on a grid of
+  walkable points at eye and ankle height, draws every surface with its back marked, and lists the places where a back (or
+  nothing at all) is seen: size in the picture, area, position, from where, which meshes; with `SHOTS=20` two pictures of
+  each. A fifth of the campus takes about 20 s. Backs of heaps, louvre blades and things seen by an eye inside a step are
+  harmless. Two rules that came out of it: a face within a centimetre of a border of the raised ground or of an `EXCLUDE`
+  rectangle (terrain.ts) may be lifted in two halves, so keep walls clear of those lines; and `buildEdges` draws no
+  retaining face where either side is excluded: whoever builds there has to close the step.
 
 ## Cutscenes — `src/story/Cutscenes.ts`, `src/sim/campaign/scenes.ts`
 

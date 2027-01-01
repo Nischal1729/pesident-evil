@@ -214,7 +214,8 @@ function entrance(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
       for (let k = 0; k + 1 < c.length; k++) {
         const [a, q] = [c[k], c[k + 1] - 0.006];
         slab([y3(O(q, o), y0), y3(O(a, o), y0), y3(O(a, o), y1), y3(O(q, o), y1)], [n[0], 0, n[1]], q - a, rise, true);
-        if (i < risers - 1) slab([y3(O(q, o + 0.02), y1), y3(O(a, o + 0.02), y1), y3(O(a, o - tread), y1), y3(O(q, o - tread), y1)], [0, 1, 0], q - a, tread, false);
+        const top = i === risers - 1, yt = y1 + (top ? 0.004 : 0); // the last one is the forecourt's marble edge
+        slab([y3(O(q, o + 0.02), yt), y3(O(a, o + 0.02), yt), y3(O(a, o - tread + (top ? 0.026 : 0)), yt), y3(O(q, o - tread + (top ? 0.026 : 0)), yt)], [0, 1, 0], q - a, tread, top);
       }
     }
     for (let j = 0; j < 6; j++) for (let k = 0, c = split(j + 20); k + 1 < c.length; k++) { const o1 = FO + 0.02 - j * 0.67, o0 = o1 - 0.664, [a, q] = [c[k], c[k + 1] - 0.006]; slab([y3(O(q, o1), F0 + 0.004), y3(O(a, o1), F0 + 0.004), y3(O(a, o0), F0 + 0.004), y3(O(q, o0), F0 + 0.004)], [0, 1, 0], q - a, 0.664, true); }
@@ -224,7 +225,7 @@ function entrance(ctx: ShellCtx, signs: SignUVs, rails: Rails): void {
     // body under the slabs (joints, ends, shadow)
     const body = (o0: number, o1: number, y: number): void => { const c = O(0, (o0 + o1) / 2); kit.box('concrete', c[0], y / 2, c[1], S0 * 2 - 0.01, y, o1 - o0, rot, K.shade, 0.5); };
     body(0, FO, F0 - 0.006);
-    for (let i = 0; i < risers - 1; i++) body(FO + (risers - 2 - i) * tread + 0.001, FO + (risers - 1 - i) * tread - 0.012, (i + 1) * rise - 0.006);
+    for (let i = 0; i < risers; i++) body(FO + (risers - 1 - i) * tread + 0.001, FO + (risers - i) * tread - 0.012, (i + 1) * rise - 0.006);
   }
   C.addPolygon([O(-S0, 0), O(S0, 0), O(S0, FO), O(-S0, FO)], F0, 'concrete', 'mrd:forecourt');
   C.addRamp([O(-S0, FO), O(S0, FO), O(S0, FO + run), O(-S0, FO + run)], O(0, FO + run), O(0, FO), 0, F0, 'concrete', 'mrd:steps');
@@ -528,7 +529,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
   // ---------------------------------------------------------------- terraces, rising to the east; steps where the planters stop
   const flights: V2[] = [[-199.4, -196.8], [-193.4, -190.4]], pave = K.granite.clone().multiplyScalar(1.1);
   for (let k = 0; k < 3; k++) {
-    const x0 = X0 + 2 + k * 2.7, y = (k + 1) * h, top: V2[] = [[x0, Z0], [19.5, Z0], [19.5, back(19.5)], [9.2, back(9.2)], ...(x0 < 9 ? [[x0, back(x0)] as V2] : [])];
+    const x0 = X0 + 2 + k * 2.7, y = (k + 1) * h, top: V2[] = [[x0, Z0], [19.5, Z0], [19.5, back(19.5)], ...(x0 < 9.2 ? [[9.2, back(9.2)] as V2] : []), [x0, back(x0)]];
     C.addPolygon(top, y, 'concrete', 'mrd:planter');
     kit.buf('granite', x0, Z0).flatPoly(k === 2 ? top : [[x0, Z0], [x0 + 2.7, Z0], [x0 + 2.7, back(x0 + 2.7)], [x0, back(x0)]], y, pave, 1.4);
     box('granite', x0 - 0.12, Z0, x0 + 0.12, back(x0), 0, y, K.granite); box('granite', x0 - 0.1, Z0 - 0.12, 19.5, Z0 + 0.12, 0, y + 0.02, K.granite);
@@ -546,6 +547,7 @@ function westCorner(kit: WorldKit, signs: SignUVs): void {
       C.addRamp([[x0 - 1.05, a], [x0 + 0.05, a], [x0 + 0.05, b], [x0 - 1.05, b]], [x0 - 1.05, (a + b) / 2], [x0 + 0.05, (a + b) / 2], y - h, y, 'concrete', 'mrd:steps');
     }
   }
+  box('granite', 19.38, Z0 - 0.1, 19.52, back(19.5), 0, 3 * h - 0.004, K.granite); // east end, towards the portico
   // flower bed and a young tree in front of the steps, by the kerb
   box('stone', X0 - 0.9, -197.4, X0 + 0.7, -192.6, 0, 0.16, K.soil); for (let k = 0; k < 16; k++) cycad(kit, X0 - 0.7 + r() * 1.2, 0.12, -197.2 + r() * 4.4, 0.32 + r() * 0.2, col('#6b3a56').multiplyScalar(1.6));
   kit.addTree('sapling', X0, -195, 0.8);

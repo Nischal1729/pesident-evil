@@ -173,10 +173,12 @@ function porch(kit: WorldKit): void {
   c.addPolygon(strip(zS - 0.4, zS, 0.86, oF), top, 'concrete', 'wall');
   c.addPolygon(strip(zN, zN + 0.4, 0.86, oF), top, 'concrete', 'wall');
   for (const [a, b] of [[P(zS, oF + 0.01), P(zm, oF + 0.01)], [P(n0, oF + 0.01), P(zN, oF + 0.01)], [P(zN - 0.01, oF), P(zN - 0.01, 0.86)]] as [V2, V2][]) kit.segBox('granite', a, b, 0, 0.22, 0.05, GRANITE, 0, 0, 1);
+  for (const [a, b] of [[P(pierS, glassO + 0.16), P(zS, glassO + 0.16)], [P(pierS + 0.03, glassO + 0.1), P(pierS + 0.03, 0.86)]] as [V2, V2][]) kit.segBox('metal', a, b, soff - 0.02, top + 0.02, 0.08, col('#44484e'), 0, 0, 0.5); // closes the roof towards the glass
   // roof slab with a black drip edge, grey soffit with recessed downlights
   kit.buf('concrete', 86, -106).flatPoly([...strip(pierS, zS, glassO, oF - 0.05), P(zN, oF - 0.05), P(zN, 0.8), P(pierS, 0.8)], top + 0.02, ROOF, 2);
   for (const [a, b] of [[P(zS, oF), P(zN, oF)], [P(zN, oF), P(zN, 0.86)], [P(zS, 0.86), P(zS, oF)]] as [V2, V2][]) kit.segBox('polished', a, b, top, top + 0.07, 0.14, COPING, -0.05, 0.06, 0.5);
   kit.buf('paint', 86, -106).flatPoly([...strip(pierS, zS, glassO, oF - 0.42), P(zN, oF - 0.42), P(zN, 0.8), P(pierS, 0.8)], soff, col('#8d8a84'), 2, true);
+  skin(kit, 'clad', P(zS, glassO - 0.1), P(zS, 0.86), soff - 0.03, top, 0.4, [], CREAM); // its end over the colonnade
   c.addPolygon(strip(pierS, zS, glassO, oF - 0.42), top - soff, 'concrete', 'porch_roof', soff);
   for (const [z, o] of [[zN + 2.6, 2.6], [zN + 6.0, 2.6], [zS - 2.6, 2.6], [zN + 4.3, -0.9], [zS - 4.0, -0.9]]) {
     kit.box('paint', E(z) + o, soff - 0.01, z, 0.42, 0.02, 0.42, 0, col('#c4c1ba'));

@@ -187,7 +187,7 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
   sf.flatPoly(rect(-BE_WING, BE_WING, 10, 32), BE_LEVELS.top, undefined, 2, true);
   sf.flatPoly(rect(-B.tower.s, B.tower.s, 0.2, 10), BE_LEVELS.top, undefined, 2, true);
   // (the notch faces are never seen, the interior has its own walls; they keep the sun out of the rooms)
-  const notch: V2[] = [P(9, 0.6), P(9, 10), P(BE_WING, 10), P(BE_WING, 32), P(-BE_WING, 32), P(-BE_WING, 10), P(-9, 10), P(-9, 0.6)];
+  const notch: V2[] = [P(9, B.entryD + 0.04), P(9, 10), P(BE_WING, 10), P(BE_WING, 32), P(-BE_WING, 32), P(-BE_WING, 10), P(-9, 10), P(-9, B.entryD + 0.04)];
   for (let i = 0; i + 1 < notch.length; i++) { const w = wall(notch[i], notch[i + 1]); w.plain(0, w.len, 0, BE_LEVELS.top); }
 
   buildTower(ctx);
