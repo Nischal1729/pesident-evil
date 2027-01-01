@@ -92,7 +92,7 @@ export class SignAtlas {
   private queue: { w: number; h: number; draw: (g: CanvasRenderingContext2D, w: number, h: number) => void; uv: [number, number, number, number] }[] = [];
   /** Rows of the canvas in use after pack(). */
   used = 0;
-  constructor(readonly W = 2048, readonly H = 2560) {
+  constructor(readonly W = 2048, readonly H = 3072) {
     this.canvas = document.createElement('canvas');
     this.canvas.width = this.W; this.canvas.height = this.H;
     this.g = this.canvas.getContext('2d')!;
@@ -103,28 +103,31 @@ export class SignAtlas {
     this.queue.push({ w, h, draw, uv });
     return uv;
   }
-  /** Shelf-pack all requests (tallest first) and draw them. */
+  /** Shelf-pack all requests (tallest first, each on the first shelf with room for it) and draw them. */
   pack(): void {
     const q = this.queue.slice().sort((a, b) => b.h - a.h || b.w - a.w);
-    let cx = 0, cy = 0, rowH = 0;
+    const shelves: { x: number; y: number; h: number }[] = [];
+    let end = 0;
     this.g.clearRect(0, 0, this.W, this.H);
     for (const r of q) {
-      if (cx + r.w > this.W) { cx = 0; cy += rowH + 4; rowH = 0; }
-      if (cy + r.h > this.H) { console.warn('[signs] atlas full'); continue; }
-      const x = cx, y = cy;
+      let s = shelves.find((q) => q.h >= r.h && q.x + r.w <= this.W);
+      if (!s) {
+        if (end + r.h > this.H) { console.warn('[signs] atlas full'); continue; }
+        shelves.push((s = { x: 0, y: end, h: r.h })); end += r.h + 4;
+      }
+      const x = s.x, y = s.y;
       this.g.save();
       this.g.translate(x, y);
       this.g.beginPath(); this.g.rect(0, 0, r.w, r.h); this.g.clip();
       r.draw(this.g, r.w, r.h);
       this.g.restore();
-      cx += r.w + 4;
-      rowH = Math.max(rowH, r.h);
+      s.x += r.w + 4;
       // UV: canvas y down → v up (flipY texture); inset half a texel
       const hx = 0.5 / this.W, hy = 0.5 / this.H;
       r.uv[0] = x / this.W + hx; r.uv[1] = 1 - (y + r.h) / this.H + hy; r.uv[2] = (x + r.w) / this.W - hx; r.uv[3] = 1 - y / this.H - hy;
     }
     this.queue = [];
-    this.used = cy + rowH;
+    this.used = end;
   }
 }
 

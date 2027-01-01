@@ -7,7 +7,7 @@
  * white shaft with granite steps); the owner: "exam hall side of stairs", to the right of the side entrance. Ours: the corridor between them.
  */
 import { col, type WorldKit } from '../kit';
-import { GJB_AC, GJB_G, GJB_L1, type V2 } from '../layout';
+import { GJB_AC, GJB_G, GJB_L1, GJB_P52, type V2 } from '../layout';
 import { vestibuleWallZ } from './admission';
 import { acWall, led, panelCeiling } from './examhalls';
 import { C, ceiling, floor, noticeBoard } from './rooms';
@@ -32,8 +32,9 @@ export function buildExamWay(kit: WorldKit, g: GroupKit): void {
   // over the mouth of the corridor and beside it
   kit.box('granite', (X0 + X1) / 2, (CEIL + top) / 2, ZS + 0.05, X1 - X0, top - CEIL, 0.1, 0, WARM, 0.5);
   c.addPolygon(rect(X0, ZS, HX, Z1 + 0.2), SOFFIT - CEIL, 'concrete', 'slab', CEIL);
-  // for now the room over the admission hall is shut: granite in front of the foot of its stair
-  kit.box('granite', (X1 + 25.3) / 2, top / 2, ZS + 0.05, 25.3 - X1, top, 0.1, 0, WARM, 0.5); c.addPolygon(rect(HX, ZS, 25.3, -103.2), SOFFIT - base, 'concrete', 'wall', base);
+  // the foot of the stair up to PESU 52 (gjb/pesu52.ts): granite beside and over its mouth
+  const [s0, s1] = GJB_P52.west.x, mouth = GJB_P52.y + 2.5 - GJB_AC.y; for (const [a, b, y] of [[X1, s0, 0], [s1, 25.3, 0], [s0, s1, mouth]]) kit.box('granite', (a + b) / 2, (y + top) / 2, ZS + 0.05, b - a, top - y, 0.1, 0, WARM, 0.9);
+  c.addPolygon(rect(HX, ZS, 25.3, -103.2), -base, 'concrete', 'floor', base);
   // corridor in the centre's finish: white over a pale dado, granite skirting, panels
   floor(g, rect(X0, ZS, X1, F0), 0.01, SPECKLE, 'polished', 2); floor(g, rect(15.8, P0, X0 + 0.01, P1), 0.012, SPECKLE, 'polished', 2);
   panelCeiling(kit, g, [X0, ZS, X1, Z1], CEIL, true); panelCeiling(kit, g, [15.9, P0, X0, P1], 2.6, false); c.addPolygon(rect(15.9, P0, X0, P1), SOFFIT - 2.6, 'concrete', 'slab', 2.6);
