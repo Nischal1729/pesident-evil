@@ -52,21 +52,21 @@ export const CAMPAIGN_SPOTS = {
   breakers: [a(D.breakers[0]), a(D.breakers[2]), a(D.breakers[1])],
   avDesk: a(D.avDesk),
   /** Meera's radio booth: the door in the east wall of the stage, up the right-hand steps */
-  booth: at(mrdAt(0.83, 62.62), 1, 0.366),
+  booth: at(mrdAt(0.83, 62.62), 2.8, 0.366),
   /**
-   * The exam hall of the GJB Assessment Centre (L1, off the Quad's east colonnade): 35 of the 48 desks,
+   * The exam hall of the GJB Assessment Centre (ground floor of the library block, down the stair at the north end of the Quad's west colonnade): 35 of the 48 desks,
    * front row first, all facing the dais in the south; the invigilator's table (its front to the seats); the doorways
-   * (yaw = out of the hall): back to the bag lobby and the foyer, front to the corridor and the second way out; the racks.
+   * (yaw = out of the hall): back to the north corridor, the bag room and the foyer, front to the south corridor and the second stair; the racks.
    */
   hallSeats: Array.from({ length: GJB_AC.seats.files * GJB_AC.seats.taken }, (_, i): [number, number] => {
     const q = GJB_AC.seats;
     return [q.x0 + (i % q.files) * q.dx, q.z0 + Math.floor(i / q.files) * q.dz];
   }),
-  hallY: GJB_L1, hallFace: Math.PI,
-  hallDesk: s(76.2, GJB_L1 + GJB_AC.dais[4], -35.35, N),
-  hallDoorBack: s(GJB_AC.back[0], GJB_L1, GJB_AC.hall[1], N),
-  hallDoorFront: s(GJB_AC.hall[0], GJB_L1, GJB_AC.front[0], W),
-  hallBags: s(71.5, GJB_L1, GJB_AC.bags[1] + 0.36, S),
+  hallY: 0, hallFace: Math.PI,
+  hallDesk: s(-22.8, GJB_AC.dais[4], -57.35, N),
+  hallDoorBack: s(GJB_AC.back[0], 0, GJB_AC.hall[1], N),
+  hallDoorFront: s(GJB_AC.front[0], 0, GJB_AC.hall[3], S),
+  hallBags: s(-20, 0, -93.2, S),
   /** where people from the hostel come running from */
   hostelRoad: [[104, 0, -84], [100, 0, -80]] as V3[],
   /** the brass bell by the Quad steps */
@@ -84,7 +84,7 @@ export const CAMPAIGN_SPOTS = {
   lostFound: ['lf_quad', 'lf_mrd', 'lf_be', 'lf_food'].map((i) => a(by(D.lostFound, i))),
   drops: D.drops.map((q) => a(q)),
   notes: {
-    n01: a(by(D.notes, 'note_03')), n02: a(by(D.notes, 'note_01')), n03: s(79.2, GJB_L1, -58.7, N), n04: a(by(D.notes, 'note_12')),
+    n01: a(by(D.notes, 'note_03')), n02: a(by(D.notes, 'note_01')), n03: s(-16.3, 0, -88.6, W), n04: a(by(D.notes, 'note_12')),
     n05: at(bePt(-15, 28), 7.45), n06: a(by(D.notes, 'note_09')), n07: pk(-2.3, 96.6, 0, S), n08: a(by(D.notes, 'note_08')),
     n09: a(by(D.notes, 'note_14')), n10: pk(9.8, 111, PARKING.road, S), n11: a(by(D.notes, 'note_07')), n12: s(171.4, H, -131.8, W),
     n13: s(101.2, 0, -96, W), n14: s(102.0, 0, -61, S), n15: at(bePt(12, 14), 3.95), n16: s(99, 0, 58, S),

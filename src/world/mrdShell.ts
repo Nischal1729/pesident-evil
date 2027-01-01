@@ -135,8 +135,7 @@ export function buildMRDShell(ctx: ShellCtx, signs: SignUVs): void {
   westCorner(ctx.kit, signs);
   northYard(ctx);
   const face = (uv: SignUVs['wheel'], a: number, t: number, y: number, w: number, h: number): void => { const p = mrdAt(a, t); ctx.kit.signQuad(uv, p[0], y, p[1], w, h, 0.85581, 0.51729, false); };
-  face(signs.festBanner, -7.05, 58.94, 6.02, 11, 1.1); face(signs.hallPlate, -5.4, 38.05, MRD_LV.f0 + 3.0, 1.2, 0.43); // auditorium: over the stage, over its doors
-  { const p = mrdAt(-7.05, 58.965); ctx.kit.box('plaster', p[0], 6.02, p[1], 11, 1.1, 0.012, Math.atan2(0.85581, 0.51729), col('#d9d6d0'), 0.5); } // plain back of the banner, else it reads mirrored from the stage
+  face(signs.festBanner, -7.05, 58.6, 10.3, 11, 1.1); for (const y of [MRD_LV.f0, MRD_LV.f1, MRD_LV.f2]) face(signs.hallPlate, -5.4, 38.05, y + 3.0, 1.2, 0.43); // auditorium: over the stage, over its doors
   rails.build();
 }
 
@@ -478,10 +477,22 @@ function auditorium(ctx: ShellCtx): void {
     const b = P[(i + 1) % P.length], n = outwardNormal(P, a, b), w0 = wall(ctx, a, b, 'mrdHall'), w = w0.n[0] * n[0] + w0.n[1] * n[1] > 0 ? w0 : wall(ctx, b, a, 'mrdHall');
     w.box('plaster', w.len / 2, 0.1, H - 0.5, H, w.len + 0.2, 0.24, RIB);
     if (i === MRD_EXIT.wall) { // the fire exit: steel double doors folded back against the wall, a slab over them
-      const m = w.len / 2, e = MRD_EXIT.half, h = MRD_EXIT.h;
-      w.plain(0, m - e, 0, H); w.plain(m + e, w.len, 0, H); w.plain(m - e, m + e, h, H);
-      for (const q of [-1, 1]) { w.box('metal', m + q * (e + 0.56), 0.07, 0.03, h - 0.03, 1.1, 0.05, col('#4a5560')); w.box('metal', m + q * (e + 0.56), 0.12, 1.0, 1.06, 0.8, 0.04, K.grey); w.box('metal', m + q * (e + 0.03), 0.02, 0, h + 0.05, 0.08, 0.12, K.dark); }
-      w.box('white', m, 0.5, h + 0.2, h + 0.34, 3.4, 1.0, RIB);
+      const m = w.len / 2, e = MRD_EXIT.half, f = MRD_LV.f0, h = f + MRD_EXIT.h, C = kit.collision, L = 1.7, n = 11, run = 0.3, half = e + 0.35, conc = col('#a5a39c'), end = L + (n - 1) * run;
+      w.plain(0, m - e, 0, H); w.plain(m + e, w.len, 0, H); w.plain(m - e, m + e, h, H); w.plain(m - e, m + e, 0, f);
+      for (const q of [-1, 1]) { w.box('metal', m + q * (e + 0.56), 0.07, f + 0.03, h - 0.03, 1.1, 0.05, col('#4a5560')); w.box('metal', m + q * (e + 0.56), 0.12, f + 1.0, f + 1.06, 0.8, 0.04, K.grey); w.box('metal', m + q * (e + 0.03), 0.02, f, h + 0.05, 0.08, 0.12, K.dark); }
+      w.box('white', m, 0.6, h + 0.2, h + 0.34, 3.4, 1.2, RIB);
+      // the hall lies at the level of the atrium: a landing and a flight of concrete steps down to the yard, steel rails on both sides
+      w.box('concrete', m, L / 2, 0, f, half * 2, L, conc);
+      for (let k = 1; k < n; k++) { const y = f - (f * k) / n, o = L + (k - 0.5) * run; w.box('concrete', m, o, 0, y, half * 2, run, conc); w.box('concrete', m, o + run / 2 - 0.02, y - 0.03, y + 0.004, half * 2, 0.045, col('#c9c36a')); }
+      const quad = (u0: number, o0: number, u1: number, o1: number): V2[] => [w.at(u0, o0), w.at(u1, o0), w.at(u1, o1), w.at(u0, o1)];
+      C.addPolygon(quad(m - half, -0.3, m + half, L), f, 'concrete', 'landing'); C.addRamp(quad(m - half, L, m + half, end + run), w.at(m, L), w.at(m, end + run), f, 0.02, 'concrete', 'ramp');
+      const c = w.at(m, L), mb = kit.buf('metal', c[0], c[1]), Q = (u: number, o: number, y: number): P3 => { const p = w.at(u, o); return [p[0], y, p[1]]; }, rail = col('#4d5358');
+      for (const q of [-1, 1]) {
+        const u = m + q * (half - 0.06);
+        for (const y of [1.0, 0.55]) { mb.beam(Q(u, 0.1, f + y), Q(u, L, f + y), 0.05, 0.05, rail); mb.beam(Q(u, L, f + y), Q(u, end, f / n + y), 0.05, 0.05, rail); }
+        for (const [o, y] of [[0.12, f], [L, f], [(L + end) / 2, f / 2 + 0.1], [end, f / n]]) mb.beam(Q(u, o, y), Q(u, o, y + 1.0), 0.05, 0.05, rail);
+        C.addPolygon(quad(u - 0.06, 0, u + 0.06, L), 1.05, 'metal', 'mrd:rail', f); for (let k = 0; k < 4; k++) { const o = L + ((end - L) * k) / 4; C.addPolygon(quad(u - 0.06, o, u + 0.06, o + (end - L) / 4), 1.5, 'metal', 'mrd:rail', f * (1 - (k + 1) / 4)); }
+      }
       return;
     }
     w.plain(0, w.len, 0, H);

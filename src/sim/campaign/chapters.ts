@@ -29,7 +29,8 @@ export const AREAS: Area[] = [
   { id: 'cafe', x0: 73, z0: -9, x1: 97, z1: 21, y0: -0.3, y1: 0.8, n: 6 },
   { id: 'mrd_l', x0: 48, z0: -166, x1: 74, z1: -140, y0: 1.4, y1: 2.4, n: 7 },
   { id: 'mrd_a', x0: 28, z0: -178, x1: 56, z1: -148, y0: 1.4, y1: 6.8, n: 8 },
-  { id: 'aud', x0: 8, z0: -184, x1: 32, z1: -156, y0: 0, y1: 6, n: 9, types: { walker: 8, runner: 1, screamer: 0.8 } },
+  { id: 'aud', x0: 8, z0: -184, x1: 32, z1: -156, y0: 1.4, y1: 6.6, n: 10, types: { walker: 8, runner: 1, screamer: 0.8 } },
+  { id: 'mrd_2', x0: 8, z0: -184, x1: 62, z1: -148, y0: 8.6, y1: 10.6, n: 5 },
   { id: 'oat', x0: 4, z0: -150, x1: 36, z1: -120, y0: -0.5, y1: 4, n: 5 },
   { id: 'be_g', x0: -44, z0: -180, x1: -11, z1: -139, y0: 0, y1: 1, n: 8 },
   { id: 'be_1', x0: -44, z0: -180, x1: -11, z1: -139, y0: 3.6, y1: 4.4, n: 7 },
@@ -490,7 +491,7 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
   const inside = (p: Survivor) => p.alive && Math.abs(p.pos.y - S.hallY) < 2 && p.pos.x > A[0] + 1.4 && p.pos.x < A[2] && p.pos.z > A[1] + 1.4 && p.pos.z < A[3]; // (a doorway is out)
   yield () => !!c.near(S.hallBags.pos, 34, 3);
   const sat = seatExam(w, S.hallSeats, S.hallFace, S.hallY);
-  c.spawn((function* (): Gen { yield 60; yield () => !w.players.some((p) => p.alive && Math.hypot(p.pos.x - 74, p.pos.z + 46) < 75); for (let i = w.zombies.length - 1; i >= 0; i--) if (w.zombies[i].exam && w.zombies[i].dormant) w.zombies.splice(i, 1); })());
+  c.spawn((function* (): Gen { yield 60; yield () => !w.players.some((p) => p.alive && Math.hypot(p.pos.x + 25, p.pos.z + 69) < 75); for (let i = w.zombies.length - 1; i >= 0; i--) if (w.zombies[i].exam && w.zombies[i].dormant) w.zombies.splice(i, 1); })());
   yield () => !!c.near(S.hallBags.pos, 8, 2.5);
   w.director.clearHordes();
   w.director.relax(90);
@@ -548,7 +549,7 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
 
 function* onAir(c: Ctx): Gen {
   const w = c.w;
-  const o = c.objective({ id: 'air', title: "On Air: the keys are in an exam", detail: 'Assessment Centre, off the Quad', markers: [S.hallBags.pos] });
+  const o = c.objective({ id: 'air', title: "On Air: the keys are in an exam", detail: "Assessment Centre: down the stairs at the end of the Quad's west colonnade", markers: [S.hallBags.pos] });
   yield* examHall(c, o);
   c.update(o, { title: 'On Air: get into the MRD block', detail: undefined, markers: [S.mrdDoor.pos] });
   yield () => !!c.near(S.mrdDoor.pos, 13);
@@ -579,7 +580,7 @@ function* onAir(c: Ctx): Gen {
   c.setState('av_desk', 'busy');
   c.say('air_live', 'air_hold');
   let came = false;
-  const put = fireTrap(c, 'trap_av', { pos: [7.4, 1, -176.2], yaw: 0.4 }, 'Light the varnish on the stage steps', 500, [[6, 0.5, -183.4, 2.2], [8, 0.4, -167.4, 2], [18.3, 0.6, -183.3, 1.9]]);
+  const put = fireTrap(c, 'trap_av', { pos: [9.2, 2.8, -177.6], yaw: 0.4 }, 'Light the varnish on the stage steps', 500, [[9.1, 2.1, -166.2, 2.2], [18.9, 2.1, -182.4, 2.1], [14.4, 1.9, -174.0, 1.9]]);
   yield* c.hold(o, S.avDesk.pos, 65, {
     r: 22, perWave: 10, gap: 12, types: { walker: 7, runner: 4, bloater: 0.8, spitter: 0.6 },
     faults: [{ at: 0.24, id: 'av_desk', title: 'Off the air: push the cable back in', label: 'Push the cable back in', hold: 1.2, say: 'air_cut', after: 'air_cut2' }],
@@ -790,6 +791,14 @@ function* finalBell(c: Ctx): Gen {
     c.update(o, { title: 'End the exam: ring the brass bell', detail: 'Before he gets up again', until: w.time + 22, markers: [S.handBell.pos] });
     bell.label = 'One long ring'; bell.marker = true; w.touch();
   };
+  c.spawn((function* (): Gen { // the moment he is up again the bell is no use: back to the fight
+    while (!over) {
+      yield () => over || (!w.boss.kneeling && !!bell.label);
+      if (over) return;
+      bell.label = ''; bell.marker = false;
+      c.update(o, { title: 'Bring down the Proctor', detail: 'He gets up as long as the exam goes on', until: undefined, markers: [] });
+    }
+  })());
   c.spawn((function* (): Gen {
     const order = c.shuffle(['pr_time', 'pr_late', 'pr_leave', 'pr_srn']);
     let k = 0;
@@ -797,7 +806,6 @@ function* finalBell(c: Ctx): Gen {
       yield 17;
       if (over) return;
       if (!w.boss.kneeling) {
-        if (bell.label) { bell.label = ''; bell.marker = false; c.update(o, { title: 'Bring down the Proctor', detail: 'He gets up as long as the exam goes on', until: undefined, markers: [] }); }
         if (!w.shared.boss?.rule && c.silent) c.shout(half && k % 3 === 1 ? 'pr_ten' : order[k % order.length]);
         k++;
       }

@@ -51,6 +51,8 @@ Frames: `reference/frames/be/` — `be21_*`, `be23_*`, `sheets23/` (2023, incl. 
 
 ## 1. Massing and levels
 
+(Older readings. Where §7 and §11 below give other numbers, those are newer and are what the game uses.)
+
 * 14 storeys × 3.5 m ≈ 49 m slab, projecting 10th-floor balcony band (35 m) with railing, top cornice, 2-storey
   pink-grey stone base (7 m). Beige stone cladding panels, pilaster fins every bay, near-square dark-framed windows,
   louvre vents. (H)
@@ -63,7 +65,7 @@ Frames: `reference/frames/be/` — `be21_*`, `be23_*`, `sheets23/` (2023, incl. 
   recess. (L)
 * North of the tower, key 1928 shows a lower roof line with a glass balustrade, but it lies on the bearing of MRD's
   east block (nearer, ≈ 20 m tall), so it may not be the BE block at all. The 2021 tour's "13th floor" is a rooftop
-  cafeteria under a steel diamond-lattice canopy with open terraces and railings (v21/int_01). Not modelled. (L)
+  cafeteria under a steel diamond-lattice canopy with open terraces and railings (v21/int_01): now modelled, see §11.
 
 ## 2. Entrance and east face — H
 
@@ -116,8 +118,8 @@ same apparent span and position, so they are stacked (they were at x −40 and �
 
 ## 5. Open questions
 
-* The lower roof north of the tower (terrace with glass balustrade — BE or MRD?), the 13th-floor rooftop cafeteria and
-  the "lower western wings" on the satellite. A frame showing the whole east face from the north would settle it.
+* The lower roof north of the tower (terrace with glass balustrade — BE or MRD?). A frame showing the whole east face from
+  the north would settle it.
 * A 2025 scan claimed "ordinary floors ride on the portico" (cFQA_0232), but that frame is cut at the soffit; the
   window bands in it belong to the facade behind.
 * The exact floor plan behind the lobby (the 11th-floor map shows a ring of rooms round an elongated central void with
@@ -135,7 +137,7 @@ Pairs: `media/pairs/be/` (not in git). Cameras were fitted to window edges, not 
   window. There are no projecting ledges.
 * Base stone: courses of random length; tone and hue drift from slab to slab (mauve grey, pink, buff). From close by (2026)
   the courses are about 0.76 m high and the joints are hairlines.
-* **Bank corner**, `gjbx_ZyeLAVjgiYk.mp4` 23:30 (March 2024): fascia 3.4–4.85 m high over nearly the whole wing; glass door in
+* **Bank corner**, `gjbx_ZyeLAVjgiYk.mp4` 24:30 (March 2024; older notes said 23:30): fascia 3.4–4.85 m high over nearly the whole wing; glass door in
   a black surround 1–3 m from the corner; roller shutter between yellow-white panels 8–12 m from it; hose cabinet and
   hydrant on the pavement. West face beyond: separate deep window openings, not continuous strips.
 * Kerbs and pavements round the block are bare concrete; the painted black and white kerb is on GJB's side only.
@@ -169,7 +171,7 @@ Source: `gjbx_cFQAKKwyeWY.mp4` 5:35–5:55 (March 2026). Six frames of one pan w
 corner (1.2 px RMS; lens 57.4° vertical), ground points checked against the west aerial with its offset (−2.2, +2.6). Plan
 errors about ± 1 m. Code: `src/world/beNorth.ts`, numbers in `BE_NORTH` (layout.ts).
 
-* East face, north half: same bay spacing as the south half (it was squeezed before): strips centred 2.9 and 7.4 m from the
+* East face, north half, as measured (**the game now mirrors the south half instead**, see §7): strips centred 2.9 and 7.4 m from the
   corner, vents 9.4–14.6 m, then strips at 16.5, 20.2, 24.0 and 27.7 m. Recess depth 0.6 m. The cheeks of the recesses are
   rendered like the panels, only the piers have stone. Windows: two sliding panes in broad white frames, no transom.
 * North face: first recess 1.13 m from the corner, 1.2 m wide, pitch about 2.6 m (13 recesses).
@@ -183,3 +185,47 @@ errors about ± 1 m. Code: `src/world/beNorth.ts`, numbers in `BE_NORTH` (layout
 * Link road 8.6 m wide; white footway in front of the terraces. A bus stands against the ledge, one on the drive facing east,
   two on the ramp facing west. No cars.
 * Not in the game: worn "NO PARKING" letters on the drive, the camera on the corner pier, the apartment towers behind the wall.
+
+## 7. Outline, symmetry and west face (January 2027)
+
+Code: `BE_SHELL` (layout.ts), `beShell.ts`. Sources: plan board of the 11th floor (TRUTH.md), 2026 satellite picture,
+`tour.mp4` 13:37 / 13:43 / 19:28 (2025), `gjbx_ZyeLAVjgiYk.mp4` 24:28–24:34 (March 2024).
+
+* Owner: "symmetric about the middle", "wider than it should be". East face is 80 m (s −40 … 40, it ran to +44.5), an exact
+  mirror about the entrance axis. Strips centred 2.7, 6.85, 15.2, 19.3 and 23.4 m from each corner, vent bays 8.75–13.3 m and
+  from 25.3 m to the tower: a camera fit of the south half at 13:37, scaled to the satellite's width.
+* **Deviation**: the north half measured on the 2026 walk has slightly other spacing (previous section). The mirror wins.
+* Depths: north part 34.7 m, middle 46.1 m (s −9.8 … 28.6), bank wing 48.8 m.
+* Storeys are 3.8 m in the game. The fit of the 13:37 frame gives nearer 3.4 m. Kept at 3.8, because floors G to 2 and both
+  stops of the lift hang on it: the block is somewhat taller than the real one. (M)
+* West face from north to south: toilet wall with stepped vents, one loggia, two window columns, two loggias side by side,
+  then the wing over the bank. The loggias read almost black: deep shade, railings, slim black frames up to the beam.
+* Colours, measured against GJB's white wall in the same frames: render #e9d6c7, tower stone #c8b3a2, base spandrels a little
+  greyer than the base stone.
+
+## 11. The 13th floor (January 2027)
+
+Code: `beTop.ts` (building), `beTopArt.ts` (everything painted or printed), `dressing/beTop.ts` (props), `BE_TOP` and `BE_LIFT`
+(layout.ts). Floor at y 46.05. Main source: `mrdbe_cWKYL-ruQ_E.mp4` 5:08–6:58 (2021); also its lit plan board "SOL SAC" at 5:08.
+
+Plan in s / d, after the board, scaled to the 80 m outline:
+
+| Room | s | d | Source |
+| --- | --- | --- | --- |
+| 1408 House of SAC: both lift banks, gallery, study tables | −9.2 … 9.2 | −2.4 … 24 | 5:58–6:05, H |
+| 1409 reading room "silent reflections" | −6.2 … 6.2 | 24.3 … 34.7 | 6:08–6:32, H |
+| 1407 canteen: kiosk, letters, lattice, city mural | 9.5 … 25.2 | 24.2 … 46 | 5:20–5:55, H |
+| glazed courts, throne in the south one | ±9.5 … ±25.2 | 11 … 24.2 | 5:15, H (north one from the board, M) |
+| 1401–1406 gazebos | 9.5 … 25.2 | 0 … 11 | 6:50–6:56, H |
+| 1410 faculty zone, world mural | −25.2 … −9.5 | 24.2 … 34.7 | 6:35–6:41, H |
+| 1411 SOL Stand: picnic tables behind louvres | −25.2 … −9.5 | 0 … 11 | 6:44, H |
+| corridors with the stair heads | ±25.2 … ±29.35 | 5 … 36 | board, M |
+| kitchen, wash room, passage | −9.2 … 9.2 | 35 … 45.9 | place from the board, inside **guessed**, L |
+
+* Lattice: 2.2 m diamonds with half-size ones inside. Letters 8.2 × 2.05 m from 1.2 m up, a louvre beside each end.
+* **Changed for play**: gallery 3.1 m up and its stair 2.6 m wide (a narrow one is no path for the nav grid); an added side door
+  in the faculty zone for a second loop; railings and parapets close every edge; the stairs down are locked behind grilles.
+* **Own art, not copies**: throne of pens, murals, letters, door signs and the canteen's name. Mural names are general places.
+* Light: the 1 m light grid ends at y 24.5. Its layers at y 12.5–24.5 inside the solid block carry this floor instead
+  (`gridHi` in `post/shaders.ts`, `LightGrid.ts`). A new lit room in BE between those heights would clash with it.
+* Cost: `near` is drawn only while the camera is above y 38 and within 130 m.

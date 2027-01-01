@@ -32,7 +32,7 @@ L: seen, place unsure. Sources: `tour` = tour.mp4 (2025, same film as uxqjCJBCP_
 | Food court lobby, industry labs | south of it | "FOOD COURT", corridor to F-Block's side | ZyeL 18:36, SmHn 12:22 | L |
 
 ### Assessment Centre
-Foyer at the NE lifts and stair (x 0…12, z −98…−86). Ring corridor: north z −85.5…−82.6, south −55.7…−53, west x −43…−40. Middle block of
+Foyer at the NE lifts and stair (x −4…11, z −90…−82.6); its east end is open to a cross corridor with a long dark window (gjb_tour 9:10–9:12). Ring corridor: north z −85.5…−82.6, south −55.7…−53, west x −43…−40. Middle block of
 eight rooms, each about 10 × 13.5 m: N01 (x −4…11), N03, N05, N07 (to x −35) on the north, N19, N17, N15, N13 behind them. North row N02 (orange
 room, x −15…−4), N04, N06, WC. South row N18, N16, N14, WC. West N08, N09, N10, leg N11, N12. SE lifts and stair x 2…11, z −51…−41.
 Look: N01 shows its cubicles through a big window; glazed oak double door across the north corridor; white walls, grey dado with a granite
@@ -46,7 +46,7 @@ line, oak frames, hanging elephant signs with the room number, LED panels; red s
 | Rooms behind slate walls | x 59…86, z −77…−20 | small dark windows and a door on the colonnade; the inside is never shown | gjb_tour 6:25 | L |
 | Passage to the Law terrace | z −20…−12 | white slat ceiling, TV wall between granite panels, lift, palms | tour 14:20–14:58 | H |
 | Covered plaza, terrace | z −121…−95 | yellow-wood columns, steel footbridge, cone lamps | gjb_tour 2:10–2:36 | H |
-| **Yellow-column hall** | x −50…13, z −66…−53 | 2–3 steps up from the Quad's west colonnade; oak-clad columns on dark bases, coffered timber ceiling, granite with dark mats; south wall with lifts, stair niche, grey doors | SmHn 3:11–5:48, cFQA 9:00, tour 12:05 | H look, M size |
+| **Yellow-column hall** | x −50…13, z about −95…−65 (three aisles, about 20 m wide and two to three storeys high; open to the colonnade over 25–30 m) | 4 black granite steps (0.6 m) up from the Quad's west colonnade; oak-clad columns on dark bases, coffered timber ceiling, granite with dark mats; south wall with lifts, stair niche, grey doors | SmHn 3:00–3:38, 3:38–5:48, cFQA 9:00, tour 12:05 | H look, M size |
 | **Library** | north of it | glass front with the OPAC counter and security gates, stair void with a green wall under the skylight | HH4Z, gjb_tour 4:13–5:20 | H |
 | Museum lobby | west end of the hall | dark slat screen, jali window, chequer floor, heliconia | gjb_tour 3:44, SmHn 5:20, ZyeL 15:50 | H |
 
@@ -102,3 +102,12 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 **Red café** (`red_cafe`; eastblock.ts)
 * Done: 1st floor between the Quad and the garden; red end wall with relief, bar, oak tables and chairs, settees (tour 9:06–9:32).
 * Left: fewer tables than real (walkers need lanes); the flight to the 2nd floor on its south wall is ours.
+
+**Assessment Centre, ground floor of the library block** (`exam_board`, `exam_door`, `exam_corridor`, `exam_foyer_east`, `exam_cubicles`; examhalls.ts)
+* Done: north, middle to west (owner), on the plan board's outline (gjb_tour 8:33, TbxC 0:12–0:20). Foyer: dark indigo board with the true plan N01–N19 and "you are here" on a pale dado, timber slats with three LED lines (8:33–8:35), N01's window with rows of pale oak cubicles and black cantilever chairs right beside the door (9:12–9:14), open east end with a long dark window (9:12), lifts in a niche. Glazed oak double door, mat, beige wall with a white pier and a small board (8:37). Corridor: speckled polished floor, granite skirting, pale dado with a grey joint, white panels between dark blue gaps, LED panels, N02 orange-red on the right, N03 yellow on the left, round number signs at the doors, shoes along the walls, water (8:44–8:58).
+* Left: room signs are plain discs (the real ones are the exam centre's elephant mark); the real light is brighter and greener; the floor's speckle is coarser.
+* Ours, no source: the inside of N05 + N07 + N13 + N15 as one hall with 48 desks (folding walls drawn back; the board draws four rooms), N04 cleared for the bags, the west, south and east corridors (the board gives their places, nobody films them), where the stairs turn, and the door from the stair to the north end of the Quad's west colonnade.
+
+**Lift lobby, 1st floor** (x 0…16, z −59…−51; examhalls.ts)
+* Done: stair and two lifts of the board's south-east corner come up here; way out to the Quad's west colonnade.
+* Left: it is a plain white stub. In the real block this is the edge of the big yellow-column hall, which is the next larger step.

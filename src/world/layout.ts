@@ -189,13 +189,13 @@ export const KERB_GAPS: V2[][] = [
  * road face (metres from the plaza end, height, depth); glass roof [x0, z0, x1, z1]; roof houses [x, z, sx, sz, h].
  */
 export const GJB_LIB = {
-  outline: [[-60, -99], [20, -106.6], [20, -95], [13, -95], [13, -50], [-43, -50], [-43, -17], [-56.5, -17]] as V2[],
+  outline: [[-60, -99], [20, -106.6], [20, -95], [13, -95], [13, -40.5], [-43, -40.5], [-43, -17], [-56.5, -17]] as V2[],
   row1: 9.6, storey: 3.8, win: 1.26, parapet: 35.0, band: 37.9, roof: 45.8, setback: 2.4,
-  mouth: { s0: 20.6, s1: 27, h: 2.9, d: 8 },
+  mouth: { s0: 20.6, s1: 27, h: 2.9, d: 5.3 },
   /** street lamp with a sign on the walk west of the mouth */
   lamp: [-13.0, -105.0] as V2,
-  skylight: [-38, -85, -6.5, -64] as [number, number, number, number],
-  houses: [[-51, -88, 8, 5, 3.2], [-50, -66, 8, 5, 3.2], [2, -99, 8, 9, 3.4], [6, -57, 8, 7, 3.4]] as [number, number, number, number, number][],
+  skylight: [-30, -82, 1, -60] as [number, number, number, number],
+  houses: [[-51, -88, 8, 5, 3.2], [-50, -66, 8, 5, 3.2], [2, -99, 8, 9, 3.4], [6, -48, 8, 7, 3.4]] as [number, number, number, number, number][],
 };
 
 const FS = driveFootpathZ; // south edge of the drive-through footpath
@@ -273,33 +273,46 @@ export const GJB_INTERIORS = {
   east: { x0: 59, z0: -84, z1: -76, l2Rooms: [59, -93.2, 80.6, -84] as [number, number, number, number] },
 };
 /**
- * Assessment Centre on L1 behind the Quad's east colonnade (gjb/assessment.ts; look: GJB tour 8:32–9:10). Rects are
- * [x0, z0, x1, z1] on wall centre lines. Foyer (open to the colonnade) → glazed double door → corridor running south past
- * the bag lobby (racks, the exam hall's double back door) and the hall's side door at the front, then west to `exit`, the
- * second door to the colonnade. `offices` (west of the corridor) and `test` are seen through glass only.
+ * Assessment Centre: the ground floor of the tall library block (gjb/examhalls.ts), after the plan board in its foyer (GJB
+ * tour 8:33, laid on the block's outline: reference/GJB_PLAN.md). Rects are [x0, z0, x1, z1] on wall centre lines. Foyer
+ * with the lifts and a stair in the north-east → glazed double door → north corridor → west corridor → south corridor →
+ * lifts and a second stair in the south-east; the east corridor closes the ring. Ours: the middle rooms N05, N07, N13 and N15 opened into one hall of single
+ * desks (`hall`), and the bags on racks in N04 (`bags`). The other rooms are seen through their windows.
+ * L1 over it: the landing behind the west colonnade's north end and the lift lobby of the second stair.
  */
 export const GJB_AC = {
-  /** underside of the solid wing above */
-  top: GJB_L1 + 4.5,
-  hallCeil: 4.3, ceil: 3.05,
-  foyer: [59.1, -73, 65.6, -61.6] as [number, number, number, number],
-  test: [65.6, -73, 76.6, -61.6] as [number, number, number, number],
-  corridor: [62.4, -61.6, 65.6, -27.2] as [number, number, number, number],
-  offices: [59.1, -61.6, 62.4, -30.4] as [number, number, number, number],
-  exit: [59.1, -30.4, 62.4, -27.2] as [number, number, number, number],
-  bags: [65.6, -61.6, 80.4, -58] as [number, number, number, number],
-  hall: [65.6, -58, 83.3, -33.8] as [number, number, number, number],
-  /** openings in the colonnade's back wall (z ranges): the foyer and the exit door */
-  entry: [-69.75, -66.35] as V2, exitDoor: [-29.85, -27.75] as V2,
-  /** hall doors: centre + width, back (x, in the wall to the bag lobby) and front (z, in the wall to the corridor) */
-  back: [74.5, 2.4] as V2, front: [-37.5, 1.8] as V2,
+  /** underside of the slab under L1, ceilings of the rooms and of the hall */
+  top: GJB_L1 - 0.6, ceil: 3.05, hallCeil: 3.75,
+  foyer: [-4, -90, 11, -82.6] as [number, number, number, number],
+  /** the lifts' niche, and the way that runs past the foyer's open east end from the north stair to the south one */
+  bay: [2.6, -95, 8.4, -90] as [number, number, number, number], corrE: [11, -98.6, 15.9, -51.2] as [number, number, number, number],
+  corrN: [-43.2, -85.5, -4, -82.6] as [number, number, number, number],
+  corrW: [-43.2, -82.6, -40.2, -55.7] as [number, number, number, number],
+  corrS: [-43.2, -55.7, 11, -52.8] as [number, number, number, number],
+  /** in front of the south lifts */
+  baySouth: [1.6, -52.8, 11, -51.2] as [number, number, number, number],
+  n01: [-4, -82.6, 11, -69.3] as [number, number, number, number],
+  n02: [-15, -98.6, -4, -85.5] as [number, number, number, number],
+  n03: [-14.7, -82.6, -4, -69.3] as [number, number, number, number],
+  n06: [-35, -98.6, -25, -85.5] as [number, number, number, number],
+  n16: [-25, -52.8, -15, -41] as [number, number, number, number],
+  n17: [-14.7, -69.3, -4, -55.7] as [number, number, number, number],
+  bags: [-25, -98.6, -15, -85.5] as [number, number, number, number],
+  hall: [-34.9, -82.6, -14.7, -55.7] as [number, number, number, number],
+  /** hall doors: centre (x) + width, back in the north corridor, front (by the dais) in the south corridor; the bag room's door */
+  back: [-24.5, 2.4] as V2, front: [-16.9, 2.0] as V2, bagDoor: [-21.9, 2.4] as V2,
   /** front edge and height of the invigilator's dais (against the south wall) */
-  dais: [70.0, -36.3, 79.4, -33.9, 0.2] as [number, number, number, number, number],
+  dais: [-29, -58.3, -19.6, -55.8, 0.2] as [number, number, number, number, number],
   /**
    * seats: files (x of the first, pitch, count), rows (z of the front row, pitch going back, count), occupied rows. The
    * nav grid has its nodes at .5 m: with these numbers one runs through the middle of every gap between two files.
    */
-  seats: { x0: 68.5, dx: 2.0, files: 7, z0: -40.0, dz: -2.0, rows: 7, taken: 5 },
+  seats: { x0: -30.5, dx: 2.0, files: 7, z0: -62.0, dz: -2.0, rows: 7, taken: 5 },
+  /** inside faces of the stairs: the landings' end is +x (north) / −z (south); door widths and places in the code */
+  stairN: [4.6, -102.9, 14.9, -98.7] as [number, number, number, number], stairS: [7.5, -51.1, 12.3, -41.4] as [number, number, number, number],
+  /** L1: the landing north of the west colonnade and its door (x); the lift lobby and its opening to the colonnade (z) */
+  landing: [15, -103, 19.8, -95] as [number, number, number, number], landingDoor: [16.9, 19.1] as V2,
+  lobby: [0, -59.2, 16, -51.2] as [number, number, number, number], lobbyDoor: [-58.2, -53.2] as V2,
 };
 /**
  * The campus slope (user, 2026-09-25): the ground falls from the main gate towards GJB. The entry corridor (road,
@@ -605,8 +618,13 @@ export const SOUTH = {
 export const MRD_TOP = { front: 13.4, main: 17.6, aud: 18.4 };
 /** Auditorium outline (OSM). */
 const MRD_AUD: V2[] = [[2.0, -179.8], [9.2, -182.4], [21.2, -187.0], [25.8, -185.8], [30.2, -187.9], [31.1, -183.2], [33.0, -172.0], [28.0, -158.0], [15.0, -154.0], [9.2, -156.9], [2.8, -168.5]];
-/** Fire exit of the auditorium at road level: a double door in the middle of edge `wall` of its outline (north-east; assumed, no source shows this wall). */
+/** Fire exit of the auditorium, at the height of its floor, with steps down to the yard: a double door in the middle of edge `wall` of its outline (north-east; assumed, no source shows this wall). */
 export const MRD_EXIT = { wall: 4, half: 1.2, h: 2.5 };
+/**
+ * The auditorium (plan frame mrdAt): floor level with the atrium, stage front and LED wall (t), ceiling, trusses, roof collision,
+ * proscenium opening and stage steps (s ranges), the doors from the atrium's side (s range, the same on every floor).
+ */
+export const MRD_HALL = { stage: 1.0, stageT: 59, ledT: 64.2, ceil: 14.7, truss: 13.1, roofTop: MRD_TOP.aud, wall: 0.3, opening: [-18.6, 4.5] as V2, steps: [[-18.3, -14.4], [0.9, 4.2]] as V2[], door: [-6.6, -4.2] as V2 };
 /** Terrace over the entrance: front corners on the façade line (north, south), then the back ones at t = 2.1. */
 export const MRD_DECK: V2[] = [mrdAt(13.145, 0), mrdAt(-13.145, 0), [57.59, -139.54], [71.66, -162.81]];
 /** Entrance towers: the inner face splays from beside the doors to the prow. Prows from the satellite tile of 2026, the inner corner from a camera solved on the stair risers (gjbx_cFQAKKwyeWY 3:10). */
@@ -633,10 +651,9 @@ export const BUILDINGS: BuildingDef[] = [
   // the tall white library block, from the back road to the plaza's west end: outside and collision in gjb/library.ts
   { id: 'gjb_library', name: 'GJBC Central Library', style: 'library', floors: 12, floorH: GJB_LIB.storey, top: GJB_LIB.roof, custom: true, collide: false, roof: { parapet: 0 }, poly: GJB_LIB.outline },
   // the lower wing between it and the Quad
-  {
-    id: 'gjb_west', name: 'GJBC West Wing', style: 'gjbcQuad', floors: 6, floorH: 4.4,
-    poly: [[13, -95], [16, -95], [16, -24], [-8, -24], [-8, -50], [13, -50]],
-  },
+  // (the strip behind the Quad's west colonnade: L1 wall, rooms and collision in gjb/colonnades.ts and gjb/examhalls.ts)
+  { id: 'gjb_west', name: 'GJBC West Wing', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: GJ_H, soffit: 'grey', poly: [[13, -95], [16, -95], [16, -24], [-8, -24], [-8, -40.5], [13, -40.5]] },
+  { id: 'gjb_west_low', name: 'GJBC West Wing (lower floors)', style: 'gjbcQuad', floors: 3, floorH: ARC / 3, top: ARC, roof: { parapet: 0 }, poly: [[-8, -40.5], [16, -40.5], [16, -24], [-8, -24]] },
   // the upper floors over the Quad colonnades stand back GJB_GALLERY m behind the column line: the colonnade carries an
   // open gallery with a dark railing on top (gjbc.ts quad(); tour frames key_1150, uxqjCJBCP_g 11:33)
   { id: 'gjb_west_arc', name: 'GJBC Quad West Arcade (upper floors over the L1 colonnade)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: GJ_H, soffit: 'red', poly: [[16, -95], [20 - GJB_GALLERY, -95], [20 - GJB_GALLERY, -15], [16, -15]] },
@@ -676,19 +693,19 @@ export const BUILDINGS: BuildingDef[] = [
   // 2026 (tour cFQAKKwyeWY 2:55–3:20, 5:55–6:20): white render all round, two low towers with splayed inner faces either
   // side of the entrance, a railed terrace deck between them. Heights: MRD_TOP. All walls are drawn in mrdShell.ts from
   // these outlines, so the wings here only carry collision, roofs and the plan.
-  // id 'mrd' is kept on the NW auditorium hall (Props looks it up): an enterable hall (mrdInterior.ts buildMrdAuditorium)
+  // id 'mrd' is kept on the NW auditorium hall (Props looks it up): an enterable hall (mrdHall.ts)
   // whose walls, ceiling and collision are hand-built.
   { id: 'mrd', name: 'Prof. MRD Block — auditorium', style: 'mrd', floors: 4, floorH: 4.5, custom: true, collide: false, roof: { parapet: 0.3 }, poly: MRD_AUD },
   // The entrance block and the central wings are hollowed out for the enterable interior (src/world/mrdInterior.ts,
   // plan in the local frame of mrdAt(): lobby behind the east glazing, the atrium under the octagonal skylight,
   // a corridor out to the Open Air Theatre side). mrd_fan keeps the outer wings full height (C-shape round the atrium);
-  // the atrium's upper floors are the four mrd_up_* pieces around the gallery ring (base = 2nd-floor slab underside).
+  // the atrium's 3rd floor are the four mrd_up_* pieces around the gallery ring (base = 3rd-floor slab underside).
   // (split by the passage from the atrium into the auditorium: local s −6.6…−4.2 from the atrium's west wall)
   { id: 'mrd_fan', name: 'Prof. MRD Block — central wings', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
     poly: [[31.1, -183.2], [34.8, -180.9], [59.3, -169.6], mrdAt(12.512, 15.3), mrdAt(9.6, 15.3), mrdAt(9.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), [33.0, -172.0]] },
   { id: 'mrd_fan_w', name: 'Prof. MRD Block — central wings (OAT side)', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
     poly: [mrdAt(-6.6, 33.5), mrdAt(-16, 33.5), mrdAt(-16, 22), mrdAt(-20.95, 22), [15.0, -154.0], [28.0, -158.0], mrdAt(-6.6, 38.407)] },
-  { id: 'mrd_fan_pass', name: 'Prof. MRD Block — over the auditorium passage', style: 'mrd', floors: 3, floorH: 4, base: 5.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, plain: [0, 1, 2, 3], poly: [mrdAt(-6.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), mrdAt(-6.6, 38.407)] },
+  { id: 'mrd_fan_pass', name: 'Prof. MRD Block — over the auditorium passages', style: 'mrd', floors: 1, floorH: 3.75, base: 13.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, plain: [0, 1, 2, 3], poly: [mrdAt(-6.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), mrdAt(-6.6, 38.407)] },
   { id: 'mrd_fan_s', name: 'Prof. MRD Block — over the window bay of the atrium', style: 'mrd', floors: 2, floorH: 4, base: 9.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 }, poly: [mrdAt(-20.176, 15.3), mrdAt(-16, 15.3), mrdAt(-16, 19), mrdAt(-20.602, 19)] },
   ...mrdUpperPieces(),
   { id: 'mrd_east', name: 'Prof. MRD Block — east entrance block (Silver Jubilee Complex)', style: 'mrd', floors: 3, floorH: 4.0, base: 5.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
@@ -773,9 +790,9 @@ export function mrdAt(s: number, t: number): V2 {
 /** Unit axes of the MRD frame (see mrdAt). */
 export const MRD_FRAME = { origin: [66.7, -150.55] as V2, u: [0.51729, -0.85581] as V2, n: [-0.85581, -0.51729] as V2 };
 /**
- * MRD interior levels (m): ground floor at the forecourt level, 1st floor, the (not walkable) upper gallery floors, roof.
+ * MRD interior levels (m): ground floor at the forecourt level, 1st and 2nd floor, the (not walkable) 3rd-floor gallery, roof.
  * `u*` = slab undersides. The atrium (local s −16…9.6, t 15.3…33.5) has its void centred at `c` (octagon apothem
- * `voidR`, gallery ring apothem `ringR`), mrdUpperPieces() fill the atrium footprint minus the ring from `u2` up.
+ * `voidR`, gallery ring apothem `ringR`), mrdUpperPieces() fill the atrium footprint minus the ring from `u3` up.
  */
 export const MRD_LV = {
   f0: 1.8, f1: 6.2, u1: 5.85, f2: 10.2, u2: 9.85, f3: 14.2, u3: 13.85, roof: MRD_TOP.main, roofU: MRD_TOP.main - 0.4,
@@ -786,12 +803,12 @@ export function mrdOctagon(r: number): [number, number][] {
   const h = r * Math.tan(Math.PI / 8), [cs, ct] = [-3.2, 24.4];
   return [[-h, -r], [h, -r], [r, -h], [r, h], [h, r], [-h, r], [-r, h], [-r, -h]].map(([a, b]) => [cs + a, ct + b] as [number, number]);
 }
-/** The atrium's upper floors (2nd floor up): the atrium footprint minus the gallery ring, as four extruded pieces. */
+/** The atrium's 3rd floor: the atrium footprint minus the gallery ring, as four extruded pieces. */
 function mrdUpperPieces(): BuildingDef[] {
   const [cs, ct] = [-3.2, 24.4], hs = 12.8, ht = 9.1, g = 7.4, h = g * Math.tan(Math.PI / 8);
   const P = (pts: [number, number][]): V2[] => pts.map(([a, b]) => mrdAt(cs + a, ct + b));
   const piece = (id: string, name: string, pts: [number, number][]): BuildingDef => ({
-    id, name, style: 'oldCream', floors: 2, floorH: 4.0, base: 9.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, poly: P(pts),
+    id, name, style: 'oldCream', floors: 1, floorH: 3.75, base: 13.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, poly: P(pts),
   });
   return [
     piece('mrd_up_s', 'Prof. MRD Block — atrium upper floors (south)', [[-hs, -ht], [-hs, ht], [-h, g], [-g, h], [-g, -h], [-h, -g]]),
@@ -1102,7 +1119,7 @@ export const AREAS: AreaDef[] = [
   { id: 'west_dug', kind: 'soil', poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
   { id: 'g_bed', kind: 'lawn', poly: G_BED, y: 0.27 },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
-  { id: 'south_yard', kind: 'concrete', bare: true, poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  { id: 'south_yard', kind: 'concrete', bare: true, poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -40.5], [-8, -40.5], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
   // the unpaved yard between GJB's south block, the Law terrace and the wall round F-Block's court (2025 tour, 2026 walk)
   { id: 'gjb_yard', kind: 'soil', poly: [[57.5, 38.8], [74.6, 38.8], [74.6, 21.8], [96.75, 21.8], ...F_COURT.parapet, ...F_COURT.ramp, [75.4, 58.2], [73.2, 55.2], [69.5, 50.6], [62.4, 48.2], [57.5, 44.6]] },
   // F-Block's court: the same large grey slabs with darker bands as the promenade (2024 walk 19:16–19:22)

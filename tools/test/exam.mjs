@@ -24,7 +24,7 @@ export default async (t) => {
       }
       p.vel.set(0, 0, 0);
     };
-    window.put(74, 6, -60); T.step(60);
+    window.put(-25, 0, -84); T.step(60);
     return { obj: w.shared.objectives.map((o) => o.title), exam: w.zombies.filter((z) => z.exam).length, squad: w.survivors.map((s) => [s.name, +s.pos.x.toFixed(1), +s.pos.z.toFixed(1)]) };
   }));
   await t.shot('0_lobby', 1);
@@ -32,7 +32,7 @@ export default async (t) => {
   if (mode === 'run') { // with real keys: the length of the hall at a run, then the same at a walk (aiming)
     for (const aim of [true, false]) {
       t.log(aim ? 'walking' : 'running', await t.evaluate((aim) => {
-        const g = window.game, w = g.world, p = w.player, i = g.input; window.put(73.5, 6, -56.5); T.step(2);
+        const g = window.game, w = g.world, p = w.player, i = g.input; window.put(-25.5, 0, -78.5); T.step(2);
         i.yaw = p.yaw = Math.PI; i.keys.add('KeyW'); if (aim) i.mouseButtons.add(2); else i.keys.add('ShiftLeft');
         const e = () => w.zombies.filter((z) => z.exam); let up = 0, sp = 0, first = -1;
         for (let k = 0; k < (aim ? 560 : 300); k++) { T.step(1); up = Math.max(up, ...e().map((z) => z.heed)); sp = Math.max(sp, Math.hypot(p.vel.x, p.vel.z)); if (first < 0 && e().some((z) => !z.dormant)) first = k; }
@@ -43,11 +43,11 @@ export default async (t) => {
     return;
   }
   const v = 2.3;
-  await t.evaluate((v) => { window.walk([[74.5, -59], [74.5, -57], [73.5, -55]], v); }, v);
+  await t.evaluate((v) => { window.walk([[-24.5, -84], [-24.5, -81], [-25.5, -77]], v); }, v);
   t.log('inside', await look()); await t.shot('1_inside', 1);
-  await t.evaluate((v) => { window.walk([[73.5, -44]], v); }, v);
+  await t.evaluate((v) => { window.walk([[-25.5, -66]], v); }, v);
   t.log('half way', await look()); await t.shot('2_between', 1);
-  await t.evaluate((v) => { window.walk([[73.5, -37.4], [75.4, -36.9]], v); }, v);
+  await t.evaluate((v) => { window.walk([[-25.5, -59.4], [-23.6, -58.9]], v); }, v);
   t.log('at the table', await look());
   await t.evaluate(() => { const g = window.game, w = g.world; T.step(5); window.prompt0 = JSON.stringify(w.shared.things.mrd_keys ?? null); }); await t.shot('3_table', 1);
   // hold E on the keys
@@ -59,14 +59,14 @@ export default async (t) => {
     if (!k) { await t.cam([h[0] + 1.6, h[1] + 1.8, h[2] + 2.6, h[0], h[1] + 1.1, h[2], 55]); await t.shot('4_hand', 1); await t.cam(null); await t.shot('4_hand_hud', 1); }
     if (mode === 'late') { t.log('ignored', await t.evaluate(() => { const w = window.game.world; T.step(60 * 24); return w.zombies.filter((z) => z.exam && !z.dormant).length; }), await look()); break; }
     t.log(await t.evaluate(([h, v]) => {
-      const w = window.game.world, p = w.player, g = window.game, ax = Math.round((h[0] - 73.5) / 2) * 2 + 73.5, x = Math.abs(ax - h[0]) > 0.9 ? ax : ax - 2 + (h[0] > ax ? 2 : 0);
-      const near = [69.5, 71.5, 73.5, 75.5, 77.5, 79.5].sort((a, b) => Math.abs(a - h[0]) - Math.abs(b - h[0]))[0];
-      window.walk([[p.pos.x, -37.9], [near, -37.9], [near, h[2] + 0.5]], v);
+      const w = window.game.world, p = w.player, g = window.game, ax = Math.round((h[0] + 25.5) / 2) * 2 - 25.5, x = Math.abs(ax - h[0]) > 0.9 ? ax : ax - 2 + (h[0] > ax ? 2 : 0);
+      const near = [-29.5, -27.5, -25.5, -23.5, -21.5, -19.5].sort((a, b) => Math.abs(a - h[0]) - Math.abs(b - h[0]))[0];
+      window.walk([[p.pos.x, -59.9], [near, -59.9], [near, h[2] + 0.5]], v);
       let n = 0; for (; n < 200 && Object.keys(w.shared.things).some((q) => q.startsWith('sheet')); n++) { g.input.latched.interact = true; g.input.keys?.add?.('KeyE'); T.step(1); }
       g.input.keys?.delete?.('KeyE');
       return { given: n, pos: [p.pos.x, p.pos.z].map((q) => +q.toFixed(1)), x };
     }, [h, v]));
   }
-  await t.evaluate((v) => { const p = window.game.world.player; window.walk([[p.pos.x, -53.2], [74.5, -55], [74.5, -59.5]], v); T.step(60); }, v);
+  await t.evaluate((v) => { const p = window.game.world.player; window.walk([[p.pos.x, -75.2], [-24.5, -77], [-24.5, -84]], v); T.step(60); }, v);
   t.log('outside', await look(), await t.evaluate(() => window.sees)); await t.shot('5_outside', 1);
 };

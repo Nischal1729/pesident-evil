@@ -19,8 +19,8 @@ const ROT = Math.atan2(-S[1], S[0]);
 const rect = (s0: number, s1: number, d0: number, d1: number): V2[] => [P(s0, d0), P(s1, d0), P(s1, d1), P(s0, d1)];
 const SEED = 317;
 const C = {
-  lintel: col('#e6dccb'), base: col('#d9cdba'), ledge: col('#ece3d3'), band: col('#e3d7c4'), rail: col('#4a4744'), spandrel: col('#b0a797'), panel: col('#d3c7b3'),
-  pergola: col('#ece8df'), terrace: col('#6f6a62'), cabin: col('#e4d9c6'), solar: col('#1b2538'), frame: col('#d8d4c8'), glassGreen: col('#8fa398'), dark: col('#26282a'),
+  lintel: col('#eddfd1'), base: col('#dfcfbf'), ledge: col('#f0e5d8'), band: col('#eadacb'), rail: col('#4a4744'), spandrel: col('#aba294'), panel: col('#dbcab9'),
+  pergola: col('#ece8df'), terrace: col('#6f6a62'), cabin: col('#eadccd'), solar: col('#1b2538'), frame: col('#d8d4c8'), glassGreen: col('#8fa398'), dark: col('#26282a'),
 };
 /** Recess zones of the window strips: [first sill, last head] of the base, the six cream storeys and the top three. */
 const Z_BASE: Zone = { y0: 1.26, y1: 2 * FH + 2.72 }, Z_MID: Zone = { y0: 3 * FH + 1.26, y1: B.band0 }, Z_TOP: Zone = { y0: 9 * FH + 0.84, y1: 11 * FH + 3.28, style: 'bblockTop' };
@@ -135,7 +135,7 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
     // separate openings with deep reveals (2024 walk 23:30), the wall runs through between the storeys
     for (const [a, b] of wins) for (let f = 1; f < 12; f++) { w.strip(a, b, { y0: f * FH + 0.75, y1: f * FH + 2.72 }, 0.5, null); if (f < 11) w.plain(a, b, f * FH + 2.72, (f + 1) * FH + 0.75); }
     const floors = Array.from({ length: 11 }, (_, i) => (i + 1) * FH);
-    loggias.forEach(([a, b], k) => w.loggia(a, b, floors, FH, 1.7, col('#dccbb2'), (i) => (k === 1 ? i === 2 || i === 9 : (i * 7 + k * 3) % 5 === 0)));
+    loggias.forEach(([a, b], k) => w.loggia(a, b, floors, FH, 1.7, col('#e3cfba'), (i) => (k === 1 ? i === 2 || i === 9 : (i * 7 + k * 3) % 5 === 0)));
     void lz;
     // vents: two short and one long per storey, the long ones stepped half a storey down (2024 footage, 24:30)
     for (let f = 0; f < 12; f++) {
