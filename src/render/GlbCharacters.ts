@@ -24,6 +24,8 @@ const PEOPLE = { male: ['s_m1', 's_m2', 's_m3', 's_m4'], female: ['s_f1', 's_f2'
 const CROWD = ['z_polo', 'z_tee', 'z_track', 'z_shirt', 'z_denim', 'z_staff', 'z_office', 'z_lab_m', 'z_garden', 'z_cardi', 'z_blouse', 'z_top', 'z_teacher', 'z_lab_f', 'z_cook'];
 const SPECIAL = { spitter: 'z_spitter', screamer: 'z_screamer', bloater: 'z_bloater', riot: 'z_riot', brute: 'z_brute', crawler: 'z_crawler', proctor: 'z_proctor' } as const;
 const GUARD = 's_guard', ROLES = ['s_driver', 's_nurse', 's_aunty'];
+/** the faces of Rahul and Ananya, who are always beside the player: nobody else's */
+const SQUAD = new Set(['s_m4', 's_f2']);
 /** first names of the cast -> bodies in order of preference */
 const CAST: Record<string, string[]> = { Hegde: ['s_m1'], 'Mr.': ['s_m1'], Nasreen: ['s_f5', 's_f3'], Manjunath: [GUARD], Irfan: ['s_m3', 's_m1'], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'], Meera: ['s_f4'], Sister: ['s_nurse'], Leela: ['s_nurse'], Shanthamma: ['s_aunty'], Zoya: ['s_f3'], Kiran: ['s_m2'], Divya: ['s_f1'], Basavaraj: ['s_driver'] };
 
@@ -82,8 +84,8 @@ export class GlbCharacterLibrary {
   bodyForLook(look: Look, name = '', taken?: Set<string>): Body {
     const has = (id: string): boolean => this.bodies.has(id), free = (id: string): boolean => !taken?.has(id);
     const cast = CAST[name.split(' ')[0]]?.filter(has);
-    if (cast?.length) return this.bodies.get(cast.find(free) ?? cast[0])!;
-    const own = (PEOPLE[look.body] as readonly string[]).filter(has), l = own.length ? own : [...this.bodies.keys()].filter((id) => id.startsWith('s_'));
+    if (cast?.length) return this.bodies.get(cast[0])!; // always their own face, in scenes and in play
+    const own = (PEOPLE[look.body] as readonly string[]).filter((id) => has(id) && !SQUAD.has(id)), l = own.length ? own : [...this.bodies.keys()].filter((id) => id.startsWith('s_'));
     const at = Math.abs(Math.floor(look.seed ?? 0)) % l.length;
     for (let i = 0; i < l.length; i++) { const id = l[(at + i) % l.length]; if (free(id)) return this.bodies.get(id)!; }
     return this.bodies.get(l[at])!;

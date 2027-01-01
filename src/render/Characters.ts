@@ -104,7 +104,7 @@ export class CharacterManager {
     const lib = this.lib!, taken = new Set<string>();
     // players look as they chose; the rest of the squad takes a body nobody else has
     if (s.kind !== 'player') for (const v of this.views.values()) if (v instanceof SurvivorView) taken.add(v.body.id);
-    const b = lib.bodyForLook(s.look, s.name, taken);
+    const b = lib.bodyForLook(s.look, s.kind === 'player' ? '' : s.name, taken);
     return new SurvivorView(s, b, this.ctx!, b.female ? HEIGHT.female : HEIGHT.male, lib.skinForLook(s.look, b.id === 's_guard'), this.weapons);
   }
 

@@ -51,7 +51,7 @@ function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, size
   return new THREE.BufferAttribute(out, pad, norm);
 }
 
-const VER = 11;
+const VER = 12;
 
 function eyeOf(g: THREE.BufferGeometry): THREE.Vector3 {
   const p = g.getAttribute('position'), r = g.getAttribute('aRegion'), b = new THREE.Box3(), v = new THREE.Vector3();
