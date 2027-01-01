@@ -50,7 +50,7 @@ export class ActorView extends CharView {
   constructor(readonly def: CastDef, body: Body, ctx: CharContext, height: number, skin: Skin, id: number) {
     const v = (): THREE.Vector3 => new THREE.Vector3();
     super({ id, pos: v(), prev: v(), vel: v(), yaw: 0, prevYaw: 0, scale: 1 } as unknown as Actor, body, ctx, height, skin);
-    this.long = true;
+    this.long = true; body.skinMap?.want(0);
   }
 
   private clip(name: string): Clip | undefined { return this.ctx.clips.map.get(name) ?? this.ctx.clips.map.get(this.body.female ? 'idleF' : 'idleM'); }

@@ -362,7 +362,7 @@ def make(id):
             A = np.maximum(A, blur(dens, 2) * amount * 0.68 * np.clip(0.8 + 0.35 * noise(1.2), 0.3, 1.2))
         if kind in ('moustache', 'grey', 'full', 'young'):
             size = {'moustache': 1.0, 'grey': 0.95, 'full': 0.72, 'young': 0.40}[kind]
-            m, sh = moustache(H, rng, size, {'moustache': 3600, 'grey': 3000, 'full': 2400, 'young': 1500}[kind], 0.5 if kind == 'young' else 1.0)
+            m, sh = moustache(H, rng, size, {'moustache': 3600, 'grey': 2200, 'full': 2400, 'young': 1500}[kind], 0.5 if kind == 'young' else 1.0, 0.30 if kind == 'grey' else 0.62)
             A = np.maximum(A, m)
             C *= (1 - sh * 0.5 * min(1, size * 1.2))[..., None]
     # short hairs in front of the ears (men): they run out downwards and towards the cheek
@@ -400,7 +400,7 @@ def make(id):
     # ---- roughness: oil on forehead, nose, cheekbones and chin; matte elsewhere; wet lids and lips
     oil = np.clip(blob(0, 40, 36, 15) * 0.7 + blob(0, -12, 7, 26) * 0.8 + blob(0, -34, 11, 9) * 0.95 + blob(40, -14, 16, 8) * 0.7 + blob(0, -97, 13, 9) * 0.5, 0, 1)
     rough = 0.60 - 0.17 * oil + 0.05 * (1 - oil) * np.clip(noise(6) * 0.5, -1, 1) - np.clip(hp, -0.3, 0.3) * 0.25
-    rough = rough * (1 - lip) + (0.40 + 0.10 * lipline) * lip
+    rough = rough * (1 - lip) + (0.53 + 0.08 * lipline - 0.08 * np.exp(-(lx / 0.4) ** 2 - ((yy - 690) / 9) ** 2)) * lip
     rough = rough * (1 - rim_lo * 0.4 * (lid < 4))
     rough = rough * (1 - A) + 0.62 * A
     # ---- where it takes over: the front of the head, without an edge
@@ -430,11 +430,11 @@ def nearest(H, a, b):
     return float(xs[i]), float(ys[i])
 
 
-def moustache(H, rng, size, n, soft=1.0):
+def moustache(H, rng, size, n, soft=1.0, fill=0.62):
     """Hair by hair from under the nose outwards and down over the edge of the lip. Returns how much hair there is, and the shade under it."""
     h = Hairs()
     S_ = [0, 0.3, 0.6, 0.85, 1.05]
-    top, bot = np.array([600, 604, 616, 638, 660.0]), np.array([637, 634, 644, 658, 668.0])
+    top, bot = np.array([608, 604, 614, 637, 660.0]), np.array([637, 634, 644, 658, 668.0])
     top = bot - 4 - (bot - top - 4) * size
     yy, xx = np.mgrid[0:R, 0:R].astype(np.float32)
     s = np.abs(xx - R / 2) / 96
@@ -448,7 +448,7 @@ def moustache(H, rng, size, n, soft=1.0):
         a = np.radians(-np.interp(q, [0, 0.25, 0.6, 1], [82, 58, 34, 22]) + rng.normal(0, 9))
         h.add(x_, y - 4, a if sd > 0 else np.pi - a, rng.uniform(3.0, 5.5) * MM * (0.5 + 0.5 * size) * (1 - 0.35 * q) * (0.5 + 0.5 * soft), rng.uniform(0.75, 1.15) * (0.4 + 0.6 * soft), rng.uniform(0.6, 1.0) * soft, sd * -0.25 * rng.uniform(0, 1))
     grain = 0.6 + 0.4 * np.clip(blur(rng.standard_normal((R, R)).astype(np.float32), 0.7) * 2, -1, 1)
-    return np.clip(np.maximum(h.map() * 1.5, blur(area, 2) * grain * min(1, size) * 0.62), 0, 1), blur(area, 3)
+    return np.clip(np.maximum(h.map() * 1.5, blur(area, 2) * grain * min(1, size) * fill), 0, 1), blur(area, 3)
 
 
 def lines():

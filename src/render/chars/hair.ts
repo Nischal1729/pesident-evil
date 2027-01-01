@@ -341,6 +341,8 @@ class Barber {
         s = this.strand(d, len, lift * (0.35 + 0.65 * edge), Math.max(2, Math.ceil(len / 0.032)), bend, tie);
       } else {
         let len = this.zone(c.len, d) * (0.80 + 0.30 * r() + 0.12 * this.far(d)) * (layer === 2 ? 1.08 : 1), low = 1;
+        // in front of the parting the two sides leave a gap: what starts there would hang down the forehead in a clump
+        if (c.part && len < 0.12 && d[2] > 0.35) len *= 1 - 0.62 * ss(0.945, 0.985, dot(d, unit(add(dirOf(c.part[0]), [0, -0.10, 0.06]))));
         if (c.clip && d[2] < 0.35) { // clipped: short and flat towards the neck and the ears, so that it fades into the stubble
           const h = f.above(d), t = ss(0.35, 0.05, d[2]);
           low = 1 - t * (1 - ss(0, 0.045, h - c.clip * 0.6));

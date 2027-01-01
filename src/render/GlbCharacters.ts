@@ -93,6 +93,7 @@ export class GlbCharacterLibrary {
     const s = newSkin();
     s.skin.set(look.skin); s.hair.set(look.hair); s.shirt.set(look.shirt); s.pants.set(look.pants); s.shoes.set(look.shoes);
     s.skin.multiplyScalar(0.74); // the swatches are sRGB colours of a lit face
+    const sl = s.skin.r * 0.21 + s.skin.g * 0.72 + s.skin.b * 0.07; if (sl < 0.12) s.skin.multiplyScalar((0.056 + sl * 0.533) / sl); // (no skin is as dark as the darkest swatches would make it)
     for (const c of [s.shirt, s.pants, s.shoes]) { const l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07; c.lerp(_grey.setRGB(l, l, l), 0.12).multiplyScalar(0.85); }
     s.hat.set(guard ? look.shirt : (look.accessory ?? look.pants));
     s.seed = ((look.seed ?? 0) * 0.137) % 1;

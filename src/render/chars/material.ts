@@ -140,7 +140,8 @@ const VMAIN = /* glsl */ `
   vec4 tc = chParam(reg < 4 ? reg : reg == 4 ? 5 : reg == 8 ? 8 : reg == 9 ? 9 : 0);
   vec4 sk = chParam(4);
   vChTint = tc.rgb;
-  vChSkin = mix(vec3(dot(sk.rgb, vec3(0.2126, 0.7152, 0.0722))), sk.rgb, 0.84) * vec3(1.0, 0.985, 0.95);
+  float skl = dot(sk.rgb, vec3(0.2126, 0.7152, 0.0722));
+  vChSkin = mix(vec3(skl), sk.rgb, mix(0.68, 0.84, smoothstep(0.03, 0.16, skl))) * vec3(1.0, 0.985, 0.95);
   vChFx = vec4(chParam(0).a, chParam(1).a, chParam(2).a, chParam(3).a);
   vChFx2 = vec4(sk.a, chParam(5).a, p6.x, p6.y);
   vChFx3 = vec4(float(reg), p6.w, p7.y, p7.z);
@@ -279,7 +280,14 @@ if (chHair < 0.5 && abs(vChFx3.x - 3.0) < 0.5) { // the scalp: hair thins out ha
   chRough = mix(chRough, 0.85, chM.r * step(0.01, vChTan.x)); // the locks shine, not the head under them
   chT.rgb = mix(chT.rgb, mix(vec3(0.47 + 0.06 * n2.a), min(chT.rgb, vec3(0.6)) * mix(1.0, 0.55, smoothstep(0.010, 0.050, up)), thick), vChTan.x);
 }
-vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + chRest);
+vec3 chDye = vChTint;
+#ifdef CH_FACE
+if (chTake > 0.0) { // grey hair: brows and beard are pepper and salt, every hair its own
+  float gr = smoothstep(0.02, 0.10, dot(vChTint, vec3(0.333))), hv = texture2D( uChNoise, vMapUv * vec2(74.0, 41.0) ).a * 0.6 + texture2D( uChNoise, vMapUv * vec2(33.0, 88.0) ).r * 0.5;
+  chDye = mix(vChTint, mix(vec3(0.010, 0.008, 0.007), vChTint * vec3(1.05, 1.0, 0.94), smoothstep(0.38, 0.78, hv)), gr * chTake);
+}
+#endif
+vec3 chC = chT.rgb * (2.0 * (chM.r * chDye + chM.g * vChSkin) + chRest);
 chH = 0.0;
 if (vChFx3.x < 2.5 || abs(vChFx3.x - 6.0) < 0.5) { // ---- clothes
   float cloth = vChFx3.x < 1.5 ? chM.r : 0.0;
