@@ -19,8 +19,8 @@ export type Rect = [number, number, number, number]; // s0, s1, d0, d1
 export type RoomKind = 'class' | 'office' | 'lab' | 'exam' | 'bio' | 'seminar' | 'wc';
 export interface Room { id: string; r: Rect[]; r1?: Rect[]; no: string; kind: [RoomKind, RoomKind, RoomKind] }
 
-/** Void in the middle of the hall: on the ground floor only its middle part, open to the basement. */
-export const VOID: Rect[] = [[-9, 8, 13.1, 21.05], [-22.6, 22.4, 13.1, 21.05], [-22.6, 22.4, 13.1, 21.05]];
+/** Void in the middle of the hall. On the ground floor only a strip along the orange wall, as wide as the stairs down to −1 (owner, 2027-01-01; film of 2021, 3:34). */
+export const VOID: Rect[] = [[-9, 8, 18.75, 21.05], [-22.6, 22.4, 13.1, 21.05], [-22.6, 22.4, 13.1, 21.05]];
 export const LOBBY: Rect = [-6.2, 6.2, 1.6, 10.6];
 
 export const ROOMS: Room[] = [

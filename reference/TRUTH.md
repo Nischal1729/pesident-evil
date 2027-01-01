@@ -91,3 +91,9 @@ fit the rest to it. (The game had s −40 … +44.5 until now; that is the "wide
 * On the ground floor the whole middle (d 10.6 … 24, s −25 … 26) is one long polished hall under the void, with the floating timber stairs
   crossing it (2021 tour 4:55–4:57, 2023 and 2026 walks).
 * Left on the board = south, right = north (the north half is the shallower one on the satellite too).
+
+## Owner, 2027-01-01
+* **BE block, ground floor:** no big opening in front of the orange wall. The railing stands close to the orange wall; the gap behind it is only as wide
+  as the **stairways going down to −1**. (Film of 2021, `mrdbe_cWKYL` 3:34–3:38, shows the same: wide grey floor, grey kerb, black rail right at the wall.)
+* **The Thinker:** a statue of the Thinker stands in the garden on the right when you come in through the front gate.
+* Lighting is "great now": work on textures, corners and edges, physics.
