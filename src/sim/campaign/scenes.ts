@@ -1,5 +1,5 @@
 import type { V3 } from '../shared';
-import { TERRAIN } from '../../world/layout';
+import { operaAt, TERRAIN } from '../../world/layout';
 import { CAMPAIGN_SPOTS } from './spots';
 
 /**
@@ -86,6 +86,12 @@ export interface SceneDef {
 }
 
 const H = TERRAIN.h, Q = 6;
+/** Opera House: s across, t away from the stage, h over the Quad's level */
+const op = (s: number, t: number, h: number): V3 => { const [x, z] = operaAt(s, t); return [x, Q + h, z]; };
+/** the two in the control room, at the window */
+const BOOTH_TWO: CastDef[] = [
+  { id: 'hegde', body: 'hegde', at: op(0.5, 25.55, 9.9), yaw: 0, float: true, says: true }, { id: 'nasreen', body: 'nasreen', at: op(-0.75, 25.8, 9.9), yaw: 0.25, float: true, says: true, t0: 2 },
+];
 const SHIRTS = ['#e8e4da', '#3d6ea8', '#a33b32', '#2f6b52', '#d9b04a', '#5a4b7c', '#1f2937', '#c98a9b', '#7d8fa3', '#d9743a'];
 /** Students strolling between two points, spread sideways: the same crowd every time. */
 function walkers(n: number, a: V3, b: V3, spread: number, seed: number, o: Partial<CastDef> = {}): CastDef[] {
@@ -218,6 +224,20 @@ export const SCENES: Record<string, SceneDef> = {
       { d: 6.2, a: { p: [-1.6, 1.5, 5.4], l: [0, 0.6, 0], f: 40 }, b: { p: [-3.4, 4.6, 9.5], l: [0, 0.4, 0], f: 40 }, rel: 'boss', world: true, key: 16 }],
     lines: [[0.9, 'pr_end'], [4.8, 'c4_sat'], [6.8, 'c4_told']],
   },
+  // the last name on the list (encore.ts calls the cues): who reads it, and who has waited for it
+  encore: {
+    live: true,
+    shots: [{ d: 40, a: { p: op(2.6, 12.2, 3.0), l: op(0.4, -12, 3.3), f: 36 }, b: { p: op(2.2, 10.6, 2.8), l: op(0.2, -12, 3.4), f: 34 }, world: true }],
+    lines: [],
+    cues: {
+      led: { d: 6, a: { p: op(2.6, 12.2, 3.0), l: op(0.4, -12, 3.3), f: 36 }, b: { p: op(2.2, 10.6, 2.8), l: op(0.2, -12, 3.4), f: 34 }, world: true },
+      booth: { d: 7, a: { p: op(3.4, 15.5, 9.2), l: op(0.2, 25, 11.3), f: 34 }, b: { p: op(2.6, 17.5, 9.8), l: op(0.2, 25, 11.3), f: 30 }, world: true, cast: BOOTH_TWO },
+      her: { d: 9, a: { p: op(4.35, 7.0, 1.95), l: op(5.85, 9.75, 1.95), f: 36 }, b: { p: op(4.5, 7.25, 1.85), l: op(5.85, 9.7, 2.3), f: 33 }, world: true },
+      booth2: { d: 9, a: { p: op(1.9, 21.6, 11.5), l: op(0.5, 25.5, 11.35), f: 30 }, b: { p: op(1.6, 22.2, 11.45), l: op(0.5, 25.5, 11.37), f: 27 }, world: true, cast: BOOTH_TWO },
+      aisle: { d: 12, a: { p: op(7.5, 5.2, 1.75), l: op(6.9, 14, 2.1), f: 40 }, b: { p: op(7.4, 5.9, 1.8), l: op(6.8, 13, 2.0), f: 38 }, world: true },
+      two: { d: 11, a: { p: op(4.9, 6.9, 1.95), l: op(5.6, 9.75, 1.85), f: 34 }, b: { p: op(3.4, 1.2, 3.6), l: op(4.2, 10.5, 1.9), f: 42 }, world: true },
+    },
+  },
   // the register: read in the bus before it leaves, a face or an empty seat for every name (chapters.ts calls the cues)
   finale: {
     live: true,
@@ -237,6 +257,8 @@ export const SCENES: Record<string, SceneDef> = {
       radio: inBus([0.2, 1.06, 3.75], [0.0, 0.92, 4.55], 38, [0.14, 0.98, 3.95], [0.02, 0.86, 4.55], 32),
       window: { ...inBus([-0.02, 1.36, -2.7], [0.1, 1.36, -5], 34, [0.0, 1.36, -3.0], [0.1, 1.37, -5], 32), focus: 30 },
       driver: { ...inBus([-0.02, 1.36, 4.5], [-0.6, 1.24, 3.5], 38, [-0.05, 1.35, 4.45], [-0.6, 1.25, 3.5], 35), lights: [{ at: [0.25, 1.5, 4.4], color: 0xffd3a0, cd: 1.6, r: 3 }] },
+      nasreen: inBus([-0.08, 1.28, 2.13], [0.88, 1.08, 1.1], 36, [-0.06, 1.27, 2.08], [0.88, 1.08, 1.1], 33),
+      hegde: inBus([-0.2, 1.26, -0.18], [0.6, 1.04, -1.24], 40, [-0.16, 1.25, -0.28], [0.62, 1.03, -1.24], 35),
       aisle: inBus([0.0, 1.55, -4.1], [0, 1.2, 3], 58, [0, 1.52, -3.3], [0, 1.2, 3], 54),
       away: { d: 12.6, title: ['PESIDENT EVIL', ''], fade: [0, 2.2], a: { p: [187.6, H + 3.2, -131.2], l: [214, H + 1.4, -123.4], f: 44 }, b: { p: [187.2, H + 4.6, -131.4], l: [224, H + 1.6, -120.6], f: 40 } },
     },

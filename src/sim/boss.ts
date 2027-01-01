@@ -68,6 +68,8 @@ export class Boss {
 
   private strength(): number { const n = this.w.players.length; return (0.55 + 0.45 * n) * (0.7 + 0.3 * (this.w.opts.danger ?? 1)); }
 
+  /** not before `secs` from now */
+  wait(secs: number): void { this.nextT = Math.max(this.nextT, secs); }
   startHunt(delay: number): void { this.hunting = true; this.nextT = delay; }
 
   /** Somebody calls the roll. In this college there is one person who does that, and it is not you. */

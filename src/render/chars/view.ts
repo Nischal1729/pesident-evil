@@ -4,6 +4,7 @@ import type { Body } from './bodies';
 import type { ClipSet } from './clips';
 import type { Crowd, PosePool } from './crowd';
 import { B, NALL, NCORE, Pose, type RigDef } from './rig';
+import { drawnFloor } from '../../world/drawnFloor';
 import { Ragdoll, type Ground } from './ragdoll';
 import type { Physics } from '../phys/Physics';
 
@@ -57,6 +58,8 @@ export function track(out: Float32Array, k: Track, t: number): void {
 /** Common part of survivors and infected: placement, pose texture row, collapse into a ragdoll, dissolve. */
 export abstract class CharView {
   readonly root = new THREE.Group();
+  /** how far the floor under the feet is drawn above the one that is walked on */
+  private up = NaN;
   /** stand-in kept for callers that look for a mesh; the bodies are drawn in batches */
   readonly mesh = new THREE.Object3D();
   muzzle: THREE.Object3D | null = null;
@@ -135,6 +138,8 @@ export abstract class CharView {
   protected place(alpha: number, camPos: THREE.Vector3, dt = 0): void {
     const a = this.actor, p = this.root.position;
     p.lerpVectors(a.prev, a.pos, alpha);
+    // the floor as it is drawn lies a little over the one that is walked on
+    const up = drawnFloor.lift(p.x, p.y, p.z); this.up += (up - this.up) * (Number.isNaN(this.up) || dt <= 0 ? 1 : Math.min(1, dt * 14)); if (Number.isNaN(this.up)) this.up = up; p.y += this.up;
     if (dt > 0 && !this.doll && !a.anim.dead) {
       const k = Math.min(1, dt * 20), vx = (p.x - this.lx) / dt, vz = (p.z - this.lz) / dt;
       if (Math.abs(vx) + Math.abs(vz) < 16) { this.mvx += (vx - this.mvx) * k; this.mvz += (vz - this.mvz) * k; } else if (Number.isNaN(vx)) this.mvx = this.mvz = 0;
@@ -161,15 +166,15 @@ export abstract class CharView {
     const p = this.root.position, P = this.pose.P, vm = _vm, dt = this.wasDt;
     for (let i = 0; i < NCORE * 3; i++) vm[i] = dt > 0.004 ? Math.max(-3, Math.min(3, ((P[i] - this.was[i]) / dt) * 0.7)) : 0;
     const ph = this.ctx.physics;
-    this.doll = ph ? ph.fall(this.actor, this.rig, this.pose, p.x, p.y, p.z, this.yaw, this.scale, this.mvx, this.mvz, vm, dx, dz, push)
-      : new Ragdoll(this.rig, this.pose, p.x, p.y, p.z, this.yaw, this.scale, this.mvx, this.mvz, vm, [], 0.4, 1, 0.5, null);
+    this.doll = ph ? ph.fall(this.actor, this.rig, this.pose, p.x, p.y - this.up, p.z, this.yaw, this.scale, this.mvx, this.mvz, vm, dx, dz, push)
+      : new Ragdoll(this.rig, this.pose, p.x, p.y - this.up, p.z, this.yaw, this.scale, this.mvx, this.mvz, vm, [], 0.4, 1, 0.5, null);
   }
   /** One frame of the falling body; returns whether it moved. */
   protected tumble(dt: number): boolean {
     const d = this.doll!, slept = d.asleep, p = this.root.position;
     if (this.ctx.physics) this.ctx.physics.step(d, dt); else d.step(dt);
     if (slept && d.asleep && d.age > 0.5) return false;
-    d.write(this.pose, p.x, p.y, p.z, this.yaw);
+    d.write(this.pose, p.x, p.y - this.up, p.z, this.yaw); // (bodies fall onto the floor of the rules)
     return true;
   }
   protected getUp(): void { if (this.doll) { this.ctx.physics?.drop(this.doll); this.doll = null; this.lx = NaN; } }

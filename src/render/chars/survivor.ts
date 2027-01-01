@@ -8,6 +8,7 @@ import type { Body } from './bodies';
 import { sample, type Clip } from './clips';
 import { GRIPS, type Grip } from './grips';
 import { B, Pose, qblend, qeuler, qframe, qmul, qrot } from './rig';
+import { audiencePose } from './seated';
 import { CharView, clamp01, damp, lerp, smooth, track, type CharContext, type Skin, type Track, wrap } from './view';
 
 type Kind = 'long' | 'pistol' | 'bat';
@@ -258,6 +259,8 @@ export class SurvivorView extends CharView {
     this.write();
   }
 
+  /** somebody brought along who has sat down (a civilian who "aims", encore.ts) */
+  private sit = 0;
   protected animate(dt: number): void {
     const s = this.s, an = s.anim, p = this.pose, bind = 0.895, r = this.rig, n = this.pool.bones;
     if (dt > 0.2) dt = 0.2;
@@ -377,6 +380,8 @@ export class SurvivorView extends CharView {
     if (this.show > 0.02) this.showPose(this.show); else if (this.card) this.card.visible = false;
     if (s.mantle) this.climb(s.mantle.t);
     if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); if (this.round?.visible) this.pinch(); }
+    this.sit = damp(this.sit, civil && an.aiming ? 1 : 0, 9, dt);
+    if (this.sit > 0.5) { p.reset(); audiencePose(p, r, this.t, 0.37, 0.3, 0.5, 0, 0); if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); } }
     if (this.arrow) this.arrow.visible = an.reloading ? an.reloadP > 0.88 : (s.weapons?.[s.current]?.mag ?? 1) > 0; // shot away until the next bolt lies on the rail
   }
 

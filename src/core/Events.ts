@@ -34,8 +34,8 @@ export interface GameEvents {
   /** "Attendance!": `answered` infected put a hand up, `hall` of them sitting an exam */
   shout: { playerId: number; position: Vector3; voice: 'male' | 'female'; answered: number; hall: number };
   /** something started or stopped drawing the infected */
-  lure: { id: number; kind: 'can' | 'alarm' | 'siren'; position: Vector3; secs: number };
-  lureEnd: { id: number; kind: 'can' | 'alarm' | 'siren' };
+  lure: { id: number; kind: 'can' | 'alarm' | 'siren' | 'applause'; position: Vector3; secs: number };
+  lureEnd: { id: number; kind: 'can' | 'alarm' | 'siren' | 'applause' };
   /** a small task was set, handed in or missed */
   assignment: { id: string; title: string; state: 'new' | 'done' | 'late' };
   /** something in the air that lands as a hazard */
