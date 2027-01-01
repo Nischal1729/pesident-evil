@@ -47,9 +47,9 @@ const LA = Int8Array.from(LINKS, (l) => l[0] * 3), LB = Int8Array.from(LINKS, (l
 const RA = Int8Array.from(RANGE, (l) => l[0] * 3), RB = Int8Array.from(RANGE, (l) => l[1] * 3);
 /** steps per second */
 const HZ = 90, H = 1 / HZ, G = 9.8 * H * H;
-const MAXC = 72;
-/** contacts of the running step: point, second point (or −1), normal, plane, push so far, grip */
-const cA = new Int16Array(MAXC), cB = new Int16Array(MAXC), cN = new Float32Array(MAXC * 3), cD = new Float32Array(MAXC), cL = new Float32Array(MAXC), cF = new Float32Array(MAXC);
+const MAXC = 56;
+/** push so far in this step, per contact */
+const cL = new Float32Array(MAXC);
 const _q = new Float32Array(24);
 const LIMBS = [[P.la, P.lf, P.lh], [P.ra, P.rf, P.rh], [P.lu, P.ll, P.lt], [P.ru, P.rl, P.rt]];
 
@@ -72,9 +72,16 @@ export class Ragdoll {
   private t = 0;
   private acc = 0;
   private still = 0;
+  /** contacts: point, second point (or −1), normal, plane, grip */
   private nc = 0;
+  private cA = new Int16Array(MAXC); private cB = new Int16Array(MAXC); private cN = new Float32Array(MAXC * 3); private cD = new Float32Array(MAXC); private cF = new Float32Array(MAXC);
   /** how deep it stood in the floor when it died: let out slowly, or the legs would jump */
   private sink = 0;
+  private look = 0;
+  /** when it last came to rest */
+  lay = -9;
+  /** the box round it */
+  readonly box = new Float32Array(6);
   private gave = 0;
   /** joints that touch something, in the last step */
   touching = 0;
@@ -157,6 +164,8 @@ export class Ragdoll {
     const p = this.p;
     this.cx = p[P.belly * 3]; this.cy = p[P.belly * 3 + 1]; this.cz = p[P.belly * 3 + 2];
     let r = 0;
+    const b = this.box; b[0] = b[1] = b[2] = 1e9; b[3] = b[4] = b[5] = -1e9;
+    for (let i = 0; i < N * 3; i += 3) for (let e = 0; e < 3; e++) { const v = p[i + e]; if (v < b[e]) b[e] = v; if (v > b[e + 3]) b[e + 3] = v; }
     for (let i = 0; i < N; i++) { const d = (p[i * 3] - this.cx) ** 2 + (p[i * 3 + 1] - this.cy) ** 2 + (p[i * 3 + 2] - this.cz) ** 2; if (d > r) r = d; }
     this.reach = Math.sqrt(r);
   }
@@ -171,7 +180,7 @@ export class Ragdoll {
   }
 
   private contacts(): void {
-    const { p, o, s } = this, S = this.solids!;
+    const { p, o, s, cA, cB, cN, cD, cF } = this, S = this.solids!;
     S.cover(this.cx, this.cy, this.cz, this.reach + 0.45);
     let n = 0;
     const m = this.cheap ? N : N + MIDS.length;
@@ -190,7 +199,6 @@ export class Ragdoll {
         const nx = CN[j * 4], ny = CN[j * 4 + 1], nz = CN[j * 4 + 2];
         cA[n] = a * 3; cB[n] = b < 0 ? -1 : b * 3; cN[n * 3] = nx; cN[n * 3 + 1] = ny; cN[n * 3 + 2] = nz;
         cD[n] = nx * x + ny * y + nz * z + CN[j * 4 + 3] - (ny > 0.7 ? sink : 0);
-        cL[n] = 0;
         cF[n] = isStair(CTAG[j]) ? 0.95 : 0.68;
       }
     }
@@ -209,10 +217,16 @@ export class Ragdoll {
       o[i] = p[i]; o[i + 1] = p[i + 1]; o[i + 2] = p[i + 2];
       p[i] += vx; p[i + 1] += vy - G; p[i + 2] += vz;
     }
-    if (this.solids) this.contacts(); else this.nc = 0;
-    meet?.(this);
+    // what it touches is looked up again every step while it is fast, else every third (the planes hold in between)
+    const quick = motion > N * 2.8e-4; // 1.5 m/s
+    if (--this.look <= 0 || quick) {
+      this.look = this.cheap ? 2 : 3;
+      if (this.solids) this.contacts(); else this.nc = 0;
+      meet?.(this);
+    }
     if (this.gave < 3 && t < 1) this.buckle();
-    const nc = this.nc, its = this.cheap ? 3 : 5;
+    const { nc, cA, cB, cN, cD, cF } = this, its = this.cheap ? 3 : t < 1.2 || quick ? 5 : 4;
+    cL.fill(0, 0, nc);
     for (let it = 0; it < its; it++) {
       for (let l = 0; l < nl; l++) {
         const a = LA[l], b = LB[l], dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2];
@@ -275,7 +289,7 @@ export class Ragdoll {
     motion /= N;
     // below about 5 cm/s for a third of a second: it lies (the longer it takes, the less it must be quiet: a limb caught between two things trembles)
     this.still = motion < 3.2e-7 * (t < 2 ? 1 : t < 2.8 ? 8 : t < 3.4 ? 34 : 90) && this.touching > 2 ? this.still + H : 0;
-    if (this.still > (t < 2 ? 0.33 : 0.2) || (t > 6 && motion < 1e-5) || t > 12) { this.asleep = true; o.set(p); }
+    if (this.still > (t < 2 ? 0.33 : 0.2) || (t > 6 && motion < 1e-5) || t > 12) { this.asleep = true; this.lay = this.age; o.set(p); }
     if (p[1] < -30) this.asleep = true;
   }
 

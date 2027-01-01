@@ -205,18 +205,17 @@ export class Physics {
 
   /** Bodies do not lie in one another. */
   private meet = (d: Ragdoll): void => {
-    const p = d.p, o = d.o;
+    const p = d.p, o = d.o, D = d.box, mr = 0.14 * (d.s + 1.3);
     for (const e of this.dolls) {
-      if (e === d) continue;
-      const m = d.reach + e.reach + 0.2;
-      if (Math.abs(e.cx - d.cx) > m || Math.abs(e.cz - d.cz) > m || Math.abs(e.cy - d.cy) > m) continue;
-      const q = e.p, r = e.o, rest = e.asleep, k = rest ? 0.5 : 0.25;
+      const E = e.box;
+      if (e === d || D[0] > E[3] + mr || D[3] < E[0] - mr || D[2] > E[5] + mr || D[5] < E[2] - mr || D[1] > E[4] + mr || D[4] < E[1] - mr) continue;
+      const q = e.p, r = e.o, rest = e.asleep, k = rest ? 0.6 : 0.32;
       let hard = 0;
       for (let i = 0; i < DOLL_N; i++) {
-        const a = i * 3, x = p[a], y = p[a + 1], z = p[a + 2], ra = DOLL_R[i] * d.s;
-        if (Math.abs(x - e.cx) > e.reach + 0.25 || Math.abs(z - e.cz) > e.reach + 0.25) continue;
-        for (let j = 0; j < DOLL_N; j++) {
-          const b = j * 3, dy = y - q[b + 1], w = ra + DOLL_R[j] * e.s;
+        const a = i * 3, ra = DOLL_R[i] * d.s, m = ra + 0.13 * e.s, x = p[a], y = p[a + 1], z = p[a + 2];
+        if (x < E[0] - m || x > E[3] + m || z < E[2] - m || z > E[5] + m || y < E[1] - m || y > E[4] + m) continue;
+        for (let b = 0, j = 0; j < DOLL_N; j++, b += 3) {
+          const dy = y - q[b + 1], w = ra + DOLL_R[j] * e.s;
           if (dy > w || dy < -w) continue;
           const dx = x - q[b], dz = z - q[b + 2], d2 = dx * dx + dy * dy + dz * dz;
           if (d2 >= w * w || d2 < 1e-8) continue;
@@ -224,21 +223,22 @@ export class Physics {
           // pushed apart, and most of the speed between them is lost
           const ux = dx * f, uy = dy * f, uz = dz * f;
           p[a] += ux; p[a + 1] += uy; p[a + 2] += uz;
-          o[a] += ux * 0.9 + (p[a] - o[a]) * 0.06; o[a + 1] += uy * 0.7; o[a + 2] += uz * 0.9 + (p[a + 2] - o[a + 2]) * 0.06;
-          if (rest) hard = Math.max(hard, (w - l) + Math.hypot(p[a] - o[a], p[a + 1] - o[a + 1], p[a + 2] - o[a + 2]));
-          else { q[b] -= ux; q[b + 1] -= uy; q[b + 2] -= uz; r[b] -= ux * 0.9; r[b + 1] -= uy * 0.7; r[b + 2] -= uz * 0.9; }
+          o[a] += ux * 0.9 + (p[a] - o[a]) * 0.08; o[a + 1] += uy * 0.75; o[a + 2] += uz * 0.9 + (p[a + 2] - o[a + 2]) * 0.08;
+          if (rest) hard = Math.max(hard, (p[a] - o[a]) ** 2 + (p[a + 1] - o[a + 1]) ** 2 + (p[a + 2] - o[a + 2]) ** 2);
+          else { q[b] -= ux; q[b + 1] -= uy; q[b + 2] -= uz; r[b] -= ux * 0.9; r[b + 1] -= uy * 0.75; r[b + 2] -= uz * 0.9; }
         }
       }
-      if (rest && hard > 0.05) e.wake();
+      if (rest && hard > 9e-4 && e.age - e.lay > 0.6) e.wake(); // struck at about 3 m/s
     }
   };
 
   /** Feet that walk over a body push it along a little. */
   private trample(dt: number): void {
     const w = this.world!;
-    let budget = 3;
+    let budget = 2;
     for (const d of this.dolls) {
-      if (d.age < 0.7 || Math.abs(d.cx - this.camX) > 18 || Math.abs(d.cz - this.camZ) > 18) continue;
+      if (d.asleep && d.age - d.lay < 2.2) continue; // trodden on a moment ago
+      if (d.age < 0.7 || Math.abs(d.cx - this.camX) > 14 || Math.abs(d.cz - this.camZ) > 14) continue;
       for (let k = 0; k < 2; k++) for (const a of k ? w.survivors : w.zombies) {
         const ax = a.pos.x, az = a.pos.z;
         if (!a.alive || Math.abs(ax - d.cx) > d.reach + 0.3 || Math.abs(az - d.cz) > d.reach + 0.3 || Math.abs(a.pos.y - d.cy) > 0.7) continue;

@@ -6,11 +6,19 @@ import { groundTop } from '../../world/groundTop';
  * The simulation only asks that world for circles and rays; loose things need to know which way out of a desk is.
  */
 
+// the drawn ground, remembered on a 40 cm grid
+const KEYS = new Int32Array(8192).fill(-1), TOPS = new Float32Array(8192);
+function groundLift(x: number, z: number): number {
+  const i = Math.floor(x * 2.5) + 4096, j = Math.floor(z * 2.5) + 4096, k = i * 8192 + j, h = (i * 73 + j * 1931) & 8191;
+  if (KEYS[h] !== k) { KEYS[h] = k; TOPS[h] = groundTop((i - 4095.5) / 2.5, (j - 4095.5) / 2.5); }
+  return TOPS[h];
+}
+
 /** How far the drawn floor lies above the one the simulation walks on (roads, paving and polished floors are layers on top of it). */
 export function drawnLift(x: number, z: number, y: number, tag: string): number {
   if (tag === 'ground' || tag === 'terrain') {
     if (tag === 'ground' && x > -20 && x < 76 && z > -112 && z < 4 && y < 0.5) return 0.047; // ground floor of GJB and its quad
-    return groundTop(x, z);
+    return groundLift(x, z);
   }
   if (tag === 'podium' || tag === 'slab' || tag === 'bld:gjb_library') return 0.046;
   if (tag === 'deck') return x < 75 ? 0.045 : 0.001;
@@ -76,8 +84,8 @@ function put(nx: number, ny: number, nz: number, d: number, tag: string): void {
 export class SolidSet {
   P: Prism[] = [];
   C: Cyl[] = [];
+  private whole: number[] = [];
   private x0 = 1; private x1 = 0; private z0 = 0; private z1 = 0; private y0 = 0; private y1 = 0;
-  private liftX = 1e9; private liftZ = 0; private lift = 0;
   /** the drawn ground counts (bodies and bits lie on it), not only the one that is walked on */
   constructor(private col: StaticCollision) {}
 
@@ -87,17 +95,28 @@ export class SolidSet {
     const m = r + spare;
     this.x0 = x - m; this.x1 = x + m; this.z0 = z - m; this.z1 = z + m; this.y0 = y - m; this.y1 = y + m;
     this.col.collect(this.x0, this.z0, this.x1, this.z1, this.y0, this.y1, this.P, this.C);
+    // most of them are floors that reach across the whole box, or big things whose corner only is near: sort that out once
+    const P = this.P;
+    let n = 0;
+    for (const p of P) { const w = this.where(p); if (w < 0) continue; P[n] = p; this.whole[n++] = w; }
+    P.length = n;
+  }
+  /** 1: the outline holds the whole box; 0: its edge runs through; -1: outside */
+  private where(p: Prism): number {
+    const q = p.pts, n = p.n, { x0, x1, z0, z1 } = this;
+    for (let i = 0, j = n - 1; i < n; j = i++) { // clip the edge to the box
+      const ax = q[j * 2], az = q[j * 2 + 1], dx = q[i * 2] - ax, dz = q[i * 2 + 1] - az;
+      let a = 0, b = 1;
+      if (dx === 0) { if (ax < x0 || ax > x1) continue; } else { const u = (x0 - ax) / dx, v = (x1 - ax) / dx; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); }
+      if (dz === 0) { if (az < z0 || az > z1) continue; } else { const u = (z0 - az) / dz, v = (z1 - az) / dz; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); }
+      if (a <= b) return 0;
+    }
+    return outline(p, (x0 + x1) / 2, (z0 + z1) / 2) ? 1 : -1;
   }
   /** is this place within what is at hand? */
   holds(x: number, y: number, z: number, r: number): boolean { return x - r >= this.x0 && x + r <= this.x1 && z - r >= this.z0 && z + r <= this.z1 && y - r >= this.y0 && y + r <= this.y1; }
   /** look again (a door, a gate or a parked thing changed) */
   stale(): void { this.x1 = this.x0 - 1; }
-
-  private liftAt(x: number, y: number, z: number, tag: string): number {
-    if (tag !== 'ground' && tag !== 'terrain') return drawnLift(x, z, y, tag);
-    if (Math.abs(x - this.liftX) + Math.abs(z - this.liftZ) > 0.7) { this.liftX = x; this.liftZ = z; this.lift = drawnLift(x, z, y, tag); }
-    return this.lift;
-  }
 
   /**
    * Sphere of radius r at (x, y, z) that was at (ox, oy, oz) a moment ago. Fills CN / CTAG with up to three contacts
@@ -105,15 +124,18 @@ export class SolidSet {
    */
   touch(x: number, y: number, z: number, r: number, ox: number, oy: number, oz: number): number {
     cn = 0;
-    if (y < r + 0.2) { const g = this.liftAt(x, y, z, 'ground'); if (y < r + g) put(0, 1, 0, r + g - y, 'ground'); }
-    for (const P of this.P) {
+    if (y < r + 0.2) { const g = drawnLift(x, z, y, 'ground'); if (y < r + g) put(0, 1, 0, r + g - y, 'ground'); }
+    const L = this.P, whole = this.whole;
+    for (let q = 0; q < L.length; q++) {
+      const P = L[q];
       if (x + r < P.minX || x - r > P.maxX || z + r < P.minZ || z - r > P.maxZ || y + r < P.base) continue;
       const R = P.ramp, roof = P.base + P.height;
       if (y - r > roof + 0.16) continue;
-      const inside = outline(P, x, z);
+      let inside = true;
+      if (whole[q]) near2 = 1e6; else inside = outline(P, x, z);
       if (!inside && near2 >= r * r) continue;
       const walk = P.tag !== 'wall' && P.tag !== 'prop' && P.tag !== 'parapet';
-      const lift = walk ? this.liftAt(x, y, z, P.tag) : 0.004;
+      const lift = walk ? drawnLift(x, z, y, P.tag) : 0.004;
       if (inside) {
         let top = roof, ny = 1, sx = 0, sz = 0;
         if (R) {
