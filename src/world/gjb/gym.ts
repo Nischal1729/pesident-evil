@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, SignAtlas, type WorldKit } from '../kit';
-import { GJB_GYM, type V2 } from '../layout';
+import { GJB_G, GJB_GYM, type V2 } from '../layout';
 import { mainsPowered, worldUniforms } from '../materials';
 import type { SignsGym } from '../signsGym';
 import { barbell, bench, benchPress, bumperRow, cableTower, crossTrainer, dumbbellRack, dumbbellTower, GRASS, GSIGN, gymMaterials, gymSigns, kettlebell, legPress, PERF, plateTree, powerRack, pressMachine, Q, Rig, rollerBench, rowBench, rower, RUB, sled, spinBike, stackMachine, treadmill, type P3 } from './gymkit';
@@ -18,7 +18,8 @@ import { carve, GroupKit, rect, stairSlope } from './util';
  * Ours: size and the west wing (the real one is larger), which machine stands where, lockers under the west landing.
  */
 const M = GJB_GYM, Y = M.y, L = M.lo, S = M.slab, [X0, X1] = M.x, [ZN, ZS] = M.z, [WX, WZ] = M.wing, [CX0, CZ, CX1] = M.core, E = M.edge, [[A0, A1], [B0, B1]] = M.land, LZ = M.landZ, [D0, D1] = M.door, [SZ0, SZ1] = M.stair.z, RUN = M.stair.run, N = M.stair.n;
-const CEIL = -0.14, LOWC = Y - S - 0.05, TILE = 0.014, ZM = (SZ0 + SZ1) / 2;
+/** underside of the floor over it */
+const TOP = GJB_G.y - GJB_G.slab, CEIL = TOP - 0.14, LOWC = Y - S - 0.05, TILE = 0.014, ZM = (SZ0 + SZ1) / 2;
 /** [x, z, half its side, upper colour, lower colour, pattern: 0…1 slogan, 2…4 word] */
 const COLS: [number, number, number, THREE.Color, THREE.Color, number][] = [
   [20.95, -100.05, 0.42, Q.ORANGE, Q.SLATE, 1], [55.05, -100.05, 0.42, Q.ORANGE, Q.SLATE, 0], [34.72, -100.85, 0.32, Q.WHITE, Q.SLATE, -1], [46.28, -100.85, 0.32, Q.WHITE, Q.SLATE, -1],
@@ -44,7 +45,7 @@ export function buildGym(kit: WorldKit, pen: WorldKit, gg: GroupKit): void {
   const far = distant(kit), M1 = reflections(kit, machinesUp, ['z', 'x']), M0 = reflections(kit, machinesLow, ['z']); // (each floor's mirrors can only be seen from that floor)
   const lod = g.build('interior:gjb_gym', [30, -98], 1e9, far, (cam) => {
     const up = cam.y > Y; for (const o of M1) o.visible = up && (o.name.endsWith('z') || cam.x < 26); for (const o of M0) o.visible = !up;
-    far.visible = cam.y < 6 && cam.x > 18 && cam.x < 90 && cam.z < -14; return cam.y < 0.2 && cam.x > 4 && cam.x < 58 && cam.z > -109 && cam.z < -62;
+    far.visible = cam.y < 6 && cam.x > 18 && cam.x < 90 && cam.z < -14; return cam.y < TOP + 0.2 && cam.x > 4 && cam.x < 58 && cam.z > -109 && cam.z < -62;
   });
   lod.levels[0].object.add(...M1, ...M0);
 }
@@ -54,12 +55,12 @@ function solids(kit: WorldKit): void {
   const c = kit.collision, w = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, tag = 'wall') => c.addPolygon(rect(x0, z0, x1, z1), y1 - y0, 'concrete', tag, y0);
   for (const r of [...UPPER, [A0, E, A1, ZS], [B0, E, B1, ZS], [CX0, CZ, CX1, ZS]]) w(r[0], r[1], r[2], r[3], Y - S, Y, 'slab');
   // outer walls; the south wall of the lower floor ends at the foyer's floor
-  w(X0 - 0.3, ZN - 0.3, X1 + 0.3, ZN, L, 0); w(X0 - 0.3, ZN - 0.3, X0, WZ + 0.3, L, 0); w(X0 - 0.3, WZ, WX + 0.3, WZ + 0.3, L, 0); w(WX, ZS, WX + 0.3, WZ + 0.3, L, Y); w(WX - 0.2, -97.4, WX, WZ + 0.3, Y, 0); w(WX, ZS, X1 + 0.3, ZS + 0.3, L, Y); w(X1, ZN - 0.3, X1 + 0.3, LZ + 0.3, L, 0);
-  w(A0 - 0.2, LZ, A1 + 0.3, LZ + 0.3, Y, 0); w(B0 - 0.3, LZ, B1 + 0.3, LZ + 0.3, Y, 0);
+  w(X0 - 0.3, ZN - 0.3, X1 + 0.3, ZN, L, TOP); w(X0 - 0.3, ZN - 0.3, X0, WZ + 0.3, L, TOP); w(X0 - 0.3, WZ, WX + 0.3, WZ + 0.3, L, TOP); w(WX, ZS, WX + 0.3, WZ + 0.3, L, Y); w(WX - 0.2, -97.4, WX, WZ + 0.3, Y, TOP); w(WX, ZS, X1 + 0.3, ZS + 0.3, L, Y); w(X1, ZN - 0.3, X1 + 0.3, LZ + 0.3, L, TOP);
+  w(A0 - 0.2, LZ, A1 + 0.3, LZ + 0.3, Y, TOP); w(B0 - 0.3, LZ, B1 + 0.3, LZ + 0.3, Y, TOP);
   // the block under the red wall's stairs: closed towards the gym, and under those stairs
-  w(CX0, CZ, CX1, CZ + 0.3, Y, 0); for (const [x0, x1] of [[35.4, 37.6], [43.4, 45.6]]) w(x0, CZ + 0.3, x1, -101, Y, -1.05);
+  w(CX0, CZ, CX1, CZ + 0.3, Y, TOP); for (const [x0, x1] of [[35.4, 37.6], [43.4, 45.6]]) w(x0, CZ + 0.3, x1, -101, Y, TOP - 1.05);
   // the foyer's end walls round the way in
-  for (const x of [A1, B0 - 0.3]) { w(x, ZS, x + 0.3, D0, Y, 0); w(x, D0, x + 0.3, D1, Y + 2.4, 0); }
+  for (const x of [A1, B0 - 0.3]) { w(x, ZS, x + 0.3, D0, Y, TOP); w(x, D0, x + 0.3, D1, Y + 2.4, TOP); }
   // stairs, rails beside them and round the openings
   for (const [foot, head] of [[A1 + RUN, A1], [B0 - RUN, B0]]) {
     stairSlope(c, rect(Math.min(foot, head), SZ0, Math.max(foot, head), SZ1), [foot, ZM], [head, ZM], L, Y, N);
@@ -67,7 +68,7 @@ function solids(kit: WorldKit): void {
     w(head - 0.05, E, head + 0.05, SZ0, Y, Y + 1.1, 'parapet');
   }
   w(A1, E - 0.05, CX0, E + 0.05, Y, Y + 1.1, 'parapet'); w(CX1, E - 0.05, B0, E + 0.05, Y, Y + 1.1, 'parapet');
-  for (const [x, z, h] of COLS) w(x - h, z - h, x + h, z + h, L, 0, 'column');
+  for (const [x, z, h] of COLS) w(x - h, z - h, x + h, z + h, L, TOP, 'column');
 }
 
 // ------------------------------------------------------------------------------------------------ windows and doors to the foyer
@@ -81,9 +82,9 @@ function front(kit: WorldKit, g: GroupKit): void {
   const PIER = col('#c8bdae'), REV = col('#eceae4'), sill = Y + M.win.sill, head = Y + M.win.head, z0 = ZS, z1 = ZS + 0.3, zc = (z0 + z1) / 2;
   for (const [a, b] of [[A1, CX0], [CX1, B0]]) {
     const W = M.win.x.filter(([p]) => p > a && p < b), cuts = [a, ...W.flat(), b];
-    for (let i = 0; i < cuts.length; i += 2) { const [p, q] = [cuts[i], cuts[i + 1]]; block(kit, 'white', p, z0, q, z1, Y, 0, PIER); for (let y = Y + 0.42; y < -0.1; y += 0.22) kit.box('dark', (p + q) / 2, y, z1 + 0.001, q - p, 0.008, 0.006, 0, col('#94897b')); }
+    for (let i = 0; i < cuts.length; i += 2) { const [p, q] = [cuts[i], cuts[i + 1]]; block(kit, 'white', p, z0, q, z1, Y, TOP, PIER); for (let y = Y + 0.42; y < TOP - 0.1; y += 0.22) kit.box('dark', (p + q) / 2, y, z1 + 0.001, q - p, 0.008, 0.006, 0, col('#94897b')); }
     for (const [p, q] of W) {
-      block(kit, 'white', p, z0, q, z1, Y, sill, PIER); block(kit, 'white', p, z0, q, z1, head, 0, PIER); kit.collision.addPolygon(rect(p, zc - 0.03, q, zc + 0.03), head - sill, 'metal', 'glazing', sill); g.pane([p, zc], [q, zc], sill, head);
+      block(kit, 'white', p, z0, q, z1, Y, sill, PIER); block(kit, 'white', p, z0, q, z1, head, TOP, PIER); kit.collision.addPolygon(rect(p, zc - 0.03, q, zc + 0.03), head - sill, 'metal', 'glazing', sill); g.pane([p, zc], [q, zc], sill, head);
       for (const x of [p + 0.035, q - 0.035]) kit.box('paint', x, (sill + head) / 2, zc, 0.07, head - sill, 0.36, 0, REV); for (const y of [sill + 0.03, head - 0.03]) kit.box('paint', (p + q) / 2, y, zc, q - p, 0.06, 0.38, 0, REV); // (reveals stand a little proud of both faces)
     }
     kit.box('granite', (a + b) / 2, Y + 0.16, z1 + 0.012, b - a, 0.32, 0.024, 0, U.SPECK, 0.5);
@@ -92,7 +93,7 @@ function front(kit: WorldKit, g: GroupKit): void {
   const LIL = col('#8b8a94'), LEAF = col('#e4e1d9');
   for (const [x, s] of [[A1, -1], [B0 - 0.3, 1]]) {
     const xm = x + 0.15, lx = s < 0 ? x : x + 0.3; // lx: the landing's side of the wall
-    block(kit, 'white', x, ZS, x + 0.3, D0, Y, 0, U.WHITE, false); block(kit, 'white', x, D0, x + 0.3, D1, Y + 2.4, 0, U.WHITE, false);
+    block(kit, 'white', x, ZS, x + 0.3, D0, Y, TOP, U.WHITE, false); block(kit, 'white', x, D0, x + 0.3, D1, Y + 2.4, TOP, U.WHITE, false);
     for (const z of [D0 - 0.01, D1 + 0.01]) kit.box('metal', xm, Y + 1.2, z, 0.36, 2.4, 0.08, 0, LIL); kit.box('metal', xm, Y + 2.38, (D0 + D1) / 2, 0.36, 0.08, D1 - D0, 0, LIL); kit.box('polished', xm, Y + 0.012, (D0 + D1) / 2, 0.3, 0.024, D1 - D0, 0, U.DARK);
     for (const z of [D1 + 0.07]) { // (the other leaf of each is off its hinges: see below)
       const c = lx + s * 0.5; kit.box('paint', c, Y + 1.17, z, 0.96, 2.28, 0.045, 0, LEAF); kit.box('dark', c + s * 0.22, Y + 1.45, z, 0.12, 0.95, 0.052, 0, U.BLACK);
@@ -102,7 +103,7 @@ function front(kit: WorldKit, g: GroupKit): void {
     leaf(g, s < 0 ? [22.3, Y + 0.05, -94.9] : [B1 - 0.42, Y + 1.12, -95.9], s < 0 ? 0.35 : PI_2, s < 0 ? PI_2 : 0.24, LEAF);
     // the face reader on the jamb
     const fz = D1 + 0.16, fx = s < 0 ? x + 0.3 : x; g.box('dark', fx - s * 0.03, Y + 1.45, fz, 0.035, 0.3, 0.12, 0, U.BLACK); g.light(fx - s * 0.05, Y + 1.47, fz, 0.006, 0.17, 0.085);
-    kit.box('white', lx + s * 0.005, Y / 2, (LZ + D1 + 0.1) / 2, 0.01, -Y, LZ - D1 - 0.1, 0, Q.WHITE, 0.5);
+    kit.box('white', lx + s * 0.005, (Y + TOP) / 2, (LZ + D1 + 0.1) / 2, 0.01, TOP - Y, LZ - D1 - 0.1, 0, Q.WHITE, 0.5);
   }
 }
 

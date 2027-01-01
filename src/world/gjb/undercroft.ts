@@ -27,7 +27,7 @@ export function railPost(M: GeoBuffer, x: number, z: number, y0: number, h: numb
   for (const s of [-1, 1]) { const id = out.map((q) => M.vert(...P(q, s * t), ux * s, 0, uz * s, 0, 0, c)); for (let i = 1; i + 1 < id.length; i++) if (s > 0) M.tri(id[0], id[i + 1], id[i]); else M.tri(id[0], id[i], id[i + 1]); }
   for (let i = 1; i < out.length; i++) {
     const a = out[i], b = out[(i + 1) % out.length], N = (q: V2, flat: V2): [number, number, number] => { const e: V2 = q[1] > h - w - 1e-3 ? [q[0] / w, (q[1] - h + w) / w] : flat; return [-uz * e[0], e[1], ux * e[0]]; }, f: V2 = a[0] > 0 ? [1, 0] : [-1, 0];
-    const na = N(a, f), nb = N(b, f); M.quad(M.vert(...P(a, -t), ...na, 0, 0, c), M.vert(...P(b, -t), ...nb, 0, 0, c), M.vert(...P(b, t), ...nb, 0, 0, c), M.vert(...P(a, t), ...na, 0, 0, c));
+    const na = N(a, f), nb = N(b, f); M.quad(M.vert(...P(a, -t), ...na, 0, 0, c), M.vert(...P(a, t), ...na, 0, 0, c), M.vert(...P(b, t), ...nb, 0, 0, c), M.vert(...P(b, -t), ...nb, 0, 0, c));
   }
 }
 /** Two round rails on such posts, standing on `y`. */
@@ -101,4 +101,15 @@ export function lump(B: GeoBuffer, c: [number, number, number], r: [number, numb
     const id = P.map((p) => B.vert(p.x, p.y, p.z, n.x, n.y, n.z, 0, 0, q));
     if (k.copy(P[0]).sub(o).dot(n) > 0) B.tri(id[0], id[1], id[2]); else B.tri(id[0], id[2], id[1]);
   }
+}
+
+/**
+ * Open side of a stair along x, foot (xa, ya) → head (xb, yb), n steps: two round rails through flat posts with round heads that stand on
+ * the treads, the upper rail run out level at both ends; treads of pale granite with a small overhang.
+ */
+export function openStair(kit: WorldKit, xa: number, xb: number, ya: number, yb: number, z: number, n: number, z0: number, z1: number, face: number): void {
+  const M = kit.buf('metal', (xa + xb) / 2, z), s = Math.sign(xb - xa), run = Math.abs(xb - xa) / n, h = (yb - ya) / n, top = (x: number, up: number) => ya + ((x - xa) / (xb - xa)) * (yb - ya) + h / 2 + up;
+  for (const [up, r] of [[0.92, 0.03], [0.5, 0.022]]) { const a = xa + s * 0.1, b = xb - s * 0.05; pipe(M, up > 0.6 ? [[a - s * 0.3, top(a, up), z], [a, top(a, up), z], [b, top(b, up), z], [b + s * 0.25, top(b, up), z]] : [[a, top(a, up), z], [b, top(b, up), z]], r, U.RAIL, 10); }
+  for (let i = 0; i < n; i += 3) { const x = xa + s * (i + 0.5) * run, y = ya + (i + 1) * h; railPost(M, x, z, y - 0.02, top(x, 0.92) - y + 0.075, 1, 0, U.RAIL); }
+  for (let i = 0; i < n; i++) kit.buf('granite', xa, z).softBox(xa + s * ((i + 0.5) * run - 0.012), ya + (i + 1) * h - 0.008, (z0 + z1) / 2 + face * 0.012, run + 0.024, 0.036, z1 - z0 + 0.024, 0, U.SPECK, 1.4, 'z', 0.008);
 }

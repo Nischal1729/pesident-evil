@@ -19,7 +19,7 @@ export default async (t) => {
     window.__T = await import(url(/\/deps\/three\.js/));
     const w = window.game.world; w.script.update = () => {}; w.zombies.length = 0; for (const s of w.survivors) s.pos.set(0, -50, 0);
     const L = await import(url(/world\/terrain\.ts/)), K = await import(url(/dressing\/kit\.ts/)), by = new Map();
-    for (const [n, x, y, z] of K.PUTS) { if (!by.has(n)) by.set(n, []); by.get(n).push([x, y + L.liftY(x, z), z]); } // noted on flat ground
+    for (const [n, x, y, z] of K.PUTS) { if (!by.has(n)) by.set(n, []); by.get(n).push([x, y + L.liftY(x, z, y), z]); } // noted on flat ground
     const want = all ? [...by.keys()].sort() : items.split(',').filter(Boolean), out = [];
     for (const n of want) { const p = by.get(n); if (p) out.push([n, ...p[Math.min(nth, p.length - 1)], 0.6]); }
     for (const s of at.split(';').filter(Boolean)) { const [n, c] = s.split(':'), [x, y, z, size = 0.8] = c.split(',').map(Number); out.push([n, x, y, z, size]); }

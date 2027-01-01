@@ -32,7 +32,7 @@ export function foodHall(s: Stage): void {
   s.decal('blood_splat1', 70.3, -23.4, 0.8, 1.7, 1.5, { y: F, alpha: 0.85, big: false });
   // the first night: beds between the benches and the tables, light, water, a list of names
   put('mattress', 63.35, -31.2, 0.06); put('blankets', 63.3, -32.5, 0.4); put('mattress', 63.4, -40.2, -0.08); things(63.3, -36.2, 0.9, 3);
-  s.lantern(61.66, -33.0, TAB, F); put('watercan', 61.7, -41.4, 0.4, { y: TAB, solid: false }); s.candles(61.7, -50.6, TAB, F); s.lantern(75.9, -70.9, F);
+  const tb = H.x0 + 1.46; s.lantern(tb, -33.0 - 4.5, TAB, F); put('watercan', tb, -41.4, 0.4, { y: TAB, solid: false }); s.candles(tb, -50.6, TAB, F); s.lantern(75.9, -70.9, F);
   put('books', 66.9, -50.8, 1, { y: TAB }); put('books', 65.1, -61.7, 2.2, { y: TAB }); papers(65.9, -38.4, 1.0, 2); things(64.9, -65.9, 1.0, 3);
   // link to the south dining room
   drag([70.2, -18.0], [71.4, -15.4], [73.2, -14.3]);

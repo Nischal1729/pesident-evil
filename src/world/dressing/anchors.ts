@@ -25,7 +25,7 @@ export const DRESSING_ANCHORS = {
   // --- chapter 2
   fuel: [
     A('fuel_bay', 93.2, 0, -108.6, H, undefined, 'bus bay, by the kerb'), P('fuel_deck', 11.6, 36.4, 3.2, -H, undefined, 'parking ground deck, east wall'), A('fuel_thindies', 127.9, 0, 17.6, -H, undefined, 'behind F-Block, by the shutter of the shed at the end of the parking'),
-    A('fuel_entry', 124.2, 3.2, -115.8, PI, undefined, 'entry road, behind the fest stalls'), A('fuel_lawn', 111.6, 0, -62.4, H, undefined, 'east lawn'), A('fuel_mrd', 71.6, 0, -129.8, 0, undefined, 'MRD drive'),
+    A('fuel_entry', 124.2, 3.2, -115.8, PI, undefined, 'entry road, behind the fest stalls'), A('fuel_lawn', 111.6, 0, -62.4, H, undefined, 'east lawn'), A('fuel_mrd', 71.6, -0.13, -129.8, 0, undefined, 'MRD drive'),
   ],
   generator: P('generator', 22.6, 105.9, 0, PI, undefined, 'parking -1, far end of the second bay, caged; the hold is fought north and west of it (z -25 … -5)'),
   // --- On Air
@@ -54,22 +54,22 @@ export const DRESSING_ANCHORS = {
   // --- 14 notes
   notes: [
     A('note_01', 156.6, 3.2, -139.4, 0.3, undefined, 'by the guard room'), A('note_02', 136.2, 3.2, -139.2, 0.4, undefined, 'triage tent'), A('note_03', 134.4, 3.2, -118.4, PI, undefined, 'the Chhatri stall'), A('note_04', 74.6, 0.9, -104.3, H, undefined, 'lobby reception'),
-    A('note_05', 52.0, 0.3, -104.3, H, undefined, 'admission hall, on the ledge of counter 3'), A('note_06', 29.4, 6, -49.2, PI, undefined, "the invigilator's table"), A('note_07', 31.0, 6, -95.4, PI, undefined, 'the wall of the missing'), A('note_08', 70.3, 10.3, -82.4, 0, undefined, 'safe room whiteboard'),
+    A('note_05', 52.0, -2.6, -104.3, H, undefined, 'admission hall, on the ledge of counter 3'), A('note_06', 29.4, 6, -49.2, PI, undefined, "the invigilator's table"), A('note_07', 31.0, 6, -95.4, PI, undefined, 'the wall of the missing'), A('note_08', 70.3, 10.3, -82.4, 0, undefined, 'safe room whiteboard'),
     P('note_09', 2.9, 111.4, 0, 0.4, undefined, 'parking -1, the mattress'), M('note_10', 5.2, 4.6, 1.8, OUT, undefined, 'MRD lobby'), M('note_11', -12.0, 62.8, 2.8, IN, undefined, 'backstage'), BE('note_12', 17.6, 30.4, 2, 'd+', 'bio lab'),
     A('note_13', -8.7, 0, 44.9, H, undefined, 'food court'), A('note_14', -4.8, 0, 102.2, H, undefined, 'hostel yard'),
   ],
   // --- 44 places to search
   search: [
     A('s_cabin', 162.2, 3.2, -141.6, -H), A('s_tent', 137.5, 3.2, -140.9, -H), A('s_car_blue', 137.6, 3.2, -132.6, PI), A('s_car_white', 125.0, 3.2, -132.4, PI), A('s_stall', 130.4, 3.2, -118.0, PI), A('s_admission', 166.0, 3.25, -112.0, 0),
-    A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0.9, -102.6, H), A('s_g01', 51.9, 0.3, -100.6, H), A('s_g02', 40.5, 0.3, -105.0, 0), A('s_g03', 48.7, 0.3, -106.2, PI), A('s_g04', 33.7, -6, -38.4, PI), A('s_g05', 39.9, -6, -69.2, PI),
-    A('s_corr_b', 48.3, 0.3, -94.9, -H), A('s_hall_l1', 64.6, 6, -78.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -62.2, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
+    A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0.9, -102.6, H), A('s_g01', 51.9, -2.6, -100.6, H), A('s_g02', 40.5, -2.6, -105.0, 0), A('s_g03', 48.7, -2.6, -106.2, PI), A('s_g04', 33.7, -8.9, -38.4, PI), A('s_g05', 39.9, -8.9, -69.2, PI),
+    A('s_corr_b', 48.3, -2.6, -94.9, -H), A('s_hall_l1', 64.6, 6, -78.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -62.2, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
     P('s_park_low', 9.5, 15.6, 0, H), P('s_park_store', 4.4, 120.9, 0, PI), P('s_park_deck', 3.5, 12.4, 3.2, -H), P('s_pil', 11.0, 113.3, 3.2, -H), P('s_robotics', 21.2, 120.2, 3.2, 0),
     A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.4, 57.55, 1.82, IN), M('s_audi_stage', 0.2, 62.6, 2.8, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
     BE('s_be_hall', 3.3, 7.35, 0, 'd-'), BE('s_be_f1', 12.35, 8.75, 1, 's-'), BE('s_be_f2_fridge', 10.6, 22.2, 2, 's+'), P('s_thindies', -2.4, 98.6, 0, H),
     A('s_food_court', -8.87, 0, 47.42, -H), A('s_yard', 131.2, 0, 20.4, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
     A('s_opera_foyer', 41.5, 6, -7.6, 0), A('s_opera_stage', 50.9, 7, -1.7, 0), A('s_opera_green', 64.2, 7, -1.9, -H), A('s_opera_booth', 39.5, 15.9, 33.9, 0),
-    A('s_coffee', 25.7, 0.3, -100.1, -H), A('s_p52_table', 40.6, 3.15, -102.3, 0), A('s_p52_desk', 28.6, 3.15, -102.3, -H), A('s_p52_bay', 50.2, 3.15, -106.7, PI),
-    A('s_gym_bags', 8.6, -3.2, -93.3, 0), A('s_gym_shelf', 21.3, -3.2, -94.4, 0), A('s_gym_lockers', 21.75, -6.3, -98.6, -H),
+    A('s_coffee', 25.7, -2.6, -100.1, -H), A('s_p52_table', 40.6, 0.9, -102.3, 0), A('s_p52_desk', 28.6, 0.9, -102.3, -H), A('s_p52_bay', 50.2, 0.9, -106.7, PI),
+    A('s_gym_bags', 8.6, -6.1, -93.3, 0), A('s_gym_shelf', 21.3, -6.1, -94.4, 0), A('s_gym_lockers', 21.75, -9.2, -98.6, -H),
     A('s_audi1_desk', 52.4, 0, -13.6, PI), A('s_audi1_stage', 38.1, 0.85, 22.7, PI), A('s_audi1_corr', 22.3, 0, 32.9, H),
   ],
   // --- 12 open places a crate can fall to
@@ -108,8 +108,8 @@ export const DOOR_ANCHORS: DoorAnchor[] = [
   D('mrd_auditorium', mrdAt(-6.6, 38.7), mrdAt(-4.2, 38.7), 1.8, OUT, 'door_metal', 'passage into the auditorium, 2.4 m'),
   D('mrd_hall_exit', mrdAt(12.2, 49.76), mrdAt(10.41, 48.16), 1.8, SP, 'door_metal', 'fire exit of the auditorium to the north drive, 2.4 m'),
   D('gjb_lobby_w', [61.6, -112.8], [61.6, -109.9], 0.9, H, 'door_metal', 'portal from the GJB lobby to the ramp down to the vestibule, 2.9 m'),
-  D('corridor_b_road', [38.1, -109.6], [43.9, -110.5], 0.3, 0, 'door_barricade', 'glass front of the side entrance on PES University Rd, 6 m'),
-  D('core_s1', [55, -97.5], [57.4, -97.5], 0.3, 0, 'door_metal', 'stair core S1, ground floor, 2.4 m'),
+  D('corridor_b_road', [38.1, -109.6], [43.9, -110.5], -2.6, 0, 'door_barricade', 'glass front of the side entrance on PES University Rd, 6 m'),
+  D('core_s1', [55, -97.5], [57.4, -97.5], -2.6, 0, 'door_metal', 'stair core S1, ground floor, 2.4 m'),
   D('core_s1_l1', [54, -100.1], [54, -97.7], 6, -H, 'door_metal', 'stair core S1, 1st floor, 2.4 m'),
   D('l2_stairs', [77.9, -78.3], [77.9, -76.2], 10.3, H, 'door_barricade', 'top of the flight into the L2 lounge, 2.1 m'),
   D('l1_hall_w', [59, -82.2], [59, -78.6], 6, -H, 'door_barricade', 'red cafe (L1) to the Quad, 3.6 m'),

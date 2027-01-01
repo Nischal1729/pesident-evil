@@ -15,7 +15,7 @@ export const EYE = new THREE.Vector3(0, -1e4, 0);
 
 /** y is the authored flat height, like everything in the dressing. `flick` 0 = electric … 1 = open flame in a draught. */
 export function warmLight(x: number, y: number, z: number, cd: number, r: number, color: THREE.ColorRepresentation = 0xffa65c, flick = 0): void {
-  LAMPS.push({ x, y: y + liftY(x, z), z, cd, r, color: new THREE.Color(color), flick, seed: LAMPS.length * 1.7 });
+  LAMPS.push({ x, y: y + liftY(x, z, y), z, cd, r, color: new THREE.Color(color), flick, seed: LAMPS.length * 1.7 });
 }
 
 /** Light from a vehicle's own lamps (Lights in vehicleParts.ts): x, z its middle, y the road's height above the flat ground. */

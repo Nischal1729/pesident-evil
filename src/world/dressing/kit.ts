@@ -319,11 +319,11 @@ export class SetDresser {
 
   /** World matrix of something authored on flat ground: lifted onto the terrain and tilted with it. */
   private matrix(x: number, y: number, z: number, yaw: number, pitch: number, roll: number, scale: number, tilt: boolean): THREE.Matrix4 {
-    const h = this.o.lift === false ? 0 : liftY(x, z);
+    const h = this.o.lift === false ? 0 : liftY(x, z, y);
     _e.set(pitch, yaw, roll, 'YXZ');
     _q.setFromEuler(_e);
-    if (tilt && h > 0 && h < 3.19) {
-      const gx = (liftY(x + 0.3, z) - liftY(x - 0.3, z)) / 0.6, gz = (liftY(x, z + 0.3) - liftY(x, z - 0.3)) / 0.6;
+    if (tilt && (h > 0 ? h < 3.19 : h < -0.01)) {
+      const gx = (liftY(x + 0.3, z, y) - liftY(x - 0.3, z, y)) / 0.6, gz = (liftY(x, z + 0.3, y) - liftY(x, z - 0.3, y)) / 0.6;
       if (Math.abs(gx) < 0.35 && Math.abs(gz) < 0.35) { _v.set(-gx, 1, -gz).normalize(); _q.premultiply(_q2.setFromUnitVectors(_up, _v)); }
     }
     return _m.compose(_v.set(x, y + h, z), _q, _s.set(scale, scale, scale));
@@ -337,7 +337,7 @@ export class SetDresser {
     if (this.col && !o.force) { // not inside walls, planters, parked bikes (thin floor things and things on tables pass)
       const cx = ((it.box.min.x + it.box.max.x) / 2) * s, cz = ((it.box.min.z + it.box.max.z) / 2) * s, cs = Math.cos(yaw), sn = Math.sin(yaw);
       const flat = (it.box.max.y - it.box.min.y) * s < 0.07;
-      if (!flat && !o.anywhere && inTheWay(x + cx * cs + cz * sn, y + (this.o.lift === false ? 0 : liftY(x, z)), z - cx * sn + cz * cs, Math.min(it.box.max.x - it.box.min.x, it.box.max.z - it.box.min.z) * s * 0.5)) { this.kept.push(`${name}@${x.toFixed(1)},${z.toFixed(1)}`); return; }
+      if (!flat && !o.anywhere && inTheWay(x + cx * cs + cz * sn, y + (this.o.lift === false ? 0 : liftY(x, z, y)), z - cx * sn + cz * cs, Math.min(it.box.max.x - it.box.min.x, it.box.max.z - it.box.min.z) * s * 0.5)) { this.kept.push(`${name}@${x.toFixed(1)},${z.toFixed(1)}`); return; }
       if (this.col.blockedBand(x + cx * cs + cz * sn, z - cx * sn + cz * cs, 0.12, y + 0.14, y + 0.5, (t) => t !== 'terrain')) { this.blocked.push(`${name}@${x.toFixed(1)},${z.toFixed(1)}`); return; }
     }
     const size = it.box.getSize(_s.clone());
