@@ -49,6 +49,7 @@ import { BUS_HALF } from '../sim/bus';
 import { NightShift } from '../sim/campaign/night';
 import { Campaign, type Checkpoint } from '../sim/campaign/run';
 import { gradeSheet } from '../sim/campaign/grades';
+import { TITLE } from '../story/title';
 import { Cutscenes } from '../story/Cutscenes';
 import { Lips } from '../story/lips';
 import { StoryOverlay } from '../story/overlay';
@@ -79,13 +80,6 @@ const _gateQ = new THREE.Quaternion();
 const _camO = new THREE.Vector3();
 const _menuTo = new THREE.Vector3();
 const MENU_ENV = { power: 1, fog: 0, rain: 0 };
-/** Title shots: from, to, looking at, field of view, hour. */
-const MENU_SHOTS: { a: V3; b: V3; at: V3; fov: number; tod: number }[] = [
-  { a: [205, 5.1, -134], b: [197, 5.3, -131.5], at: [150, 8.8, -117], fov: 50, tod: 0.35 },
-  { a: [41, 7.8, -61.5], b: [45.5, 7.9, -64], at: [64, 9.4, -82], fov: 58, tod: 0.42 },
-  { a: [133, 4.9, -125.4], b: [126, 5.1, -126], at: [90, 9.2, -117], fov: 56, tod: 0.32 },
-  { a: [101, 43, -22], b: [95, 39, -31], at: [200, 6, -120], fov: 52, tod: 0.5 },
-];
 
 export class Game {
   engine!: Engine;
@@ -660,13 +654,14 @@ export class Game {
       const best = loadCampaign().best;
       saveCampaign({ checkpoint: null, best: !best || sheet.sgpa > best.sgpa ? { sgpa: sheet.sgpa, time: sheet.time, grade: sheet.grade } : best });
     }
+    this.overlay.curtain = true; this.hud.show(false);
     setTimeout(() => {
       if (this.world !== w) return;
       this.state = 'gameover';
       this.input.exitLock();
-      this.hud.show(false);
+      this.overlay.off();
       this.menu.ending(sheet);
-    }, 3500);
+    }, 1600);
   }
 
   private onGameOver(wave: number): void {
@@ -812,6 +807,7 @@ export class Game {
       const cs = e.renderer.domElement.style;
       if (cs.opacity !== '1') cs.opacity = '1'; // the title fades between its shots
       this.lips.update(dt, w, this.chars);
+      this.scenes?.title(null, 0, 0, e.camera);
       this.scenes?.prepare(w, dt, e.camera.position);
       this.overlay.decide(w);
       this.rideView.update(dt, alpha, w, this.physics, this.fx);
@@ -848,7 +844,7 @@ export class Game {
       this.post.render(dt, me.alive ? THREE.MathUtils.clamp(1 - me.health / 40, 0, 1) : p !== me ? 0.35 : 1);
     } else {
       this.menuT += dt;
-      if (this.preview) { this.previewCamera(); this.engine.renderer.domElement.style.opacity = '1'; } else this.menuCamera(this.menuT);
+      if (this.preview) { this.scenes?.title(null, 0, dt, this.engine.camera); this.previewCamera(); this.engine.renderer.domElement.style.opacity = '1'; } else this.menuCamera(this.menuT, dt);
       this.sky.follow(this.engine.camera.position);
       this.setTime(this.preview ? 0.06 : this.menuTod);
       this.sky.setEnvironment(MENU_ENV, dt);
@@ -964,12 +960,14 @@ export class Game {
   }
 
   /** Behind the title: four slow moves over the campus at the hour the story starts, with a dip to black between them. */
-  private menuCamera(t: number): void {
-    const cam = this.engine.camera, T = 17, k = Math.floor(t / T) % MENU_SHOTS.length, f = (t % T) / T, m = MENU_SHOTS[k];
+  private menuCamera(t: number, dt = 0): void {
+    const cam = this.engine.camera, T = 17, k = Math.floor(t / T) % TITLE.length, f = (t % T) / T, m = TITLE[k];
     cam.position.set(m.a[0], m.a[1], m.a[2]).lerp(_menuTo.set(m.b[0], m.b[1], m.b[2]), f);
     cam.lookAt(m.at[0], m.at[1], m.at[2]);
     if (Math.abs(cam.fov - m.fov) > 0.1) { cam.fov = m.fov; cam.updateProjectionMatrix(); }
     this.menuTod = m.tod + f * 0.02;
+    cam.updateMatrixWorld();
+    this.scenes?.title(m, f * T, dt, cam);
     const e = Math.min(1, Math.min(f * T, T - f * T) / 0.9);
     this.engine.renderer.domElement.style.opacity = String(Math.round(Math.max(t < 1 ? 1 : 0.02, e) * 50) / 50);
   }

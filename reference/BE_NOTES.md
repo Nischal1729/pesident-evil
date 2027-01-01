@@ -238,8 +238,7 @@ Plan in s / d, after the board, scaled to the 80 m outline:
 | kitchen, wash room, passage | −9.2 … 9.2 | 35 … 45.9 | place from the board, inside **guessed**, L |
 
 * Lattice: 2.2 m diamonds with half-size ones inside. Letters 8.2 × 2.05 m from 1.2 m up, a louvre beside each end.
-* **Changed for play**: gallery 3.1 m up and its stair 2.6 m wide (a narrow one is no path for the nav grid); an added side door
-  in the faculty zone for a second loop; railings and parapets close every edge; three of the four
+* **Changed for play**: gallery 3.1 m up and its stair 2.6 m wide (a narrow one is no path for the nav grid); railings and parapets close every edge; three of the four
   stairs down are locked behind grilles, the south-east one is open to the 12th floor.
 * **Own art, not copies**: throne of pens, murals, letters, door signs and the canteen's name. Mural names are general places.
 * Light: the 1 m light grid ends at y 24.5. Its layers at y 12.5–24.5 inside the solid block carry this floor instead
@@ -258,6 +257,13 @@ Plan in s / d, after the board, scaled to the 80 m outline:
 * Also changed after the films: walled skylight boxes in both courts instead of open glass; the wide court opening with one pillar; carved
   screens (jali) in the corridor's south wall; the stack of red chairs by the throne; darker throne; House of SAC with the lower gallery
   (2.55 m), white stair at the mirror, red booths, dark study corner, mathematics wall redrawn; scaffold in the north court.
+* **Two ways in** (owner, second word of 2027-01-01): the middle bar is entered from the canteen and, opposite, from the faculty zone, both under
+  the last windows (d 21.3–23.4; the south one stands open at 5:58). Closed since: a second door beside the faculty one (d 25, it was invented)
+  with the passage behind it, now solid; lobby ↔ canteen (d 35); kitchen ↔ lobby. The kitchen keeps its own door to the canteen. Under the second windows (d 14)
+  the 2021 film has glass doors that are shut, a card reader beside the south one: drawn shut and locked. The opening beside the portal
+  (s 6.6–8.9) leads only to the wash room, the lobby and the reading room's back door; in 2021 it is a shut brown door.
+* **Seats under the gallery have no legs** (owner): seat and back stand on the floor, at low tables (0.42 m). Their shape is **guessed** from the
+  dark spindle backs of 2021; everything that is not under the gallery keeps its legs.
 * **Open**: is the study corner on the hall's level or some steps down · is the upper south wall still a mirror · is the mural of 2021 still
   there (the 2023 film shows it painted over) · exact size of the skylight boxes · is there a way past the plan board on its right side.
 * **Play**: the infected come up the same stairs (`BE_TOP.below`, seven in ten), the others out of the locked heads; in endless the whole campus

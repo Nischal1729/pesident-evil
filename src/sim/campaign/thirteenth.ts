@@ -21,7 +21,7 @@ export function* thirteenth(c: Ctx, ready: () => boolean): Gen {
   yield ready;
   yield 40;
   yield () => !c.engaged && c.silent && c.hunters() < 4;
-  const [gx, gz] = bePt(BE_LIFT.s0 - 1, 6.2), o = c.objective({ id: 'top', title: 'Somebody is signalling from the 13th floor of BE block', detail: 'One lift still works. It goes to the 12th floor, then take the stairs', optional: true, markers: [[gx, BE_LIFT.stops[0].y, gz]] });
+  const [gx, gz] = bePt(BE_LIFT.s0 - 1, 6.2), o = c.objective({ id: 'top', title: 'A torch on the 13th floor of BE', detail: 'One lift still works. It goes to the 12th floor, then take the stairs', optional: true, markers: [[gx, BE_LIFT.stops[0].y, gz]] });
   c.say('top_flash');
   const seat = top(...BE_TOP.who), he = w.addCivil('Irfan', 'male', L_IRFAN, seat, BE_TOP.whoYaw);
   // three short, three long, three short

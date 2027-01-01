@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { SHAPES, type FaceSet } from './faces';
+import { VISEMES, type Viseme } from '../../audio/visemes';
+import { FACE_HEAD, SHAPES, type FaceSet } from './faces';
 import { B, qmul, type Pose, type RigDef } from './rig';
 import type { FaceMood } from '../../sim/campaign/scenes';
 
@@ -8,27 +9,25 @@ export type Mood = FaceMood;
 /** What an expression is made of: shapes (tools/characters/faces.py) at full strength. `L` / `R` pairs are written once. */
 const MOODS: Record<Mood, Record<string, number>> = {
   calm: {},
-  smile: { smile: 0.80, cheek: 0.34, squint: 0.35, dimple: 0.25, browIn: 0.06 },
-  laugh: { smile: 1.0, cheek: 0.62, squint: 0.65, upLip: 0.45, lowLip: 0.20, jaw: 0.30, browIn: 0.15 },
-  sad: { browIn: 0.72, frown: 0.46, blink: 0.20, chin: 0.20, squint: 0.15 },
+  smile: { smile: 0.85, cheek: 0.34, squint: 0.20, dimple: 0.25, browIn: 0.06 },
+  laugh: { smile: 1.05, cheek: 0.62, squint: 0.40, upLip: 0.45, lowLip: 0.20, jaw: 0.30, browIn: 0.15 },
+  sad: { browIn: 0.72, frown: 0.34, blink: 0.10, chin: 0.20, squint: 0.15 },
   worried: { browIn: 0.52, knit: 0.16, frown: 0.20, press: 0.22, wide: 0.15 },
   afraid: { browIn: 0.72, brow: 0.28, knit: 0.14, wide: 0.90, stretch: 0.38, jaw: 0.17, lowLip: 0.12, nostril: 0.5 },
   angry: { browDown: 0.75, knit: 0.34, squint: 0.55, sneer: 0.26, press: 0.35, nostril: 0.8, chin: 0.12 },
   surprised: { browIn: 0.55, brow: 0.62, wide: 0.75, jaw: 0.30, pucker: 0.12 },
   tired: { blink: 0.30, browIn: 0.16, frown: 0.14, squint: 0.20 },
-  pain: { knit: 0.40, browIn: 0.34, squint: 0.9, cheek: 0.5, blink: 0.22, stretch: 0.52, upLip: 0.38, lowLip: 0.28, sneer: 0.18, jaw: 0.08 },
+  pain: { knit: 0.40, browIn: 0.34, squint: 0.75, cheek: 0.5, blink: 0.10, stretch: 0.52, upLip: 0.38, lowLip: 0.28, sneer: 0.18, jaw: 0.08 },
   stern: { browDown: 0.50, knit: 0.14, squint: 0.32, press: 0.30, frown: 0.14 },
   disgust: { sneer: 0.60, upLip: 0.35, browDown: 0.40, squint: 0.42, frown: 0.30, chin: 0.20 },
   focused: { browDown: 0.34, squint: 0.38, press: 0.16, knit: 0.06 },
 };
 /** shapes the mouth needs for itself while somebody speaks: the mood keeps this much of them */
 const SPOKEN: Record<string, number> = { jaw: 0.25, press: 0, suck: 0, chin: 0.3, frown: 0.45, stretch: 0.4, upLip: 0.5, lowLip: 0.5, smile: 0.62, dimple: 0.5, pucker: 0.3 };
-const VISEMES = ['PP', 'FF', 'TH', 'DD', 'CH', 'SS', 'RR', 'aa', 'E', 'I', 'O', 'U'] as const;
-export type Viseme = (typeof VISEMES)[number];
 /** How open the mouth really gets: the shapes were made for the camera of a laboratory. */
 const SAY: Record<Viseme, number> = { PP: 0.9, FF: 0.75, TH: 0.5, DD: 0.5, CH: 0.6, SS: 0.55, RR: 0.55, aa: 0.50, E: 0.62, I: 0.60, O: 0.62, U: 0.85 };
 
-interface Layer { mood: Mood; w: number; to: number; rate: number }
+interface Layer { mood: Mood; w: number; to: number; rate: number; /** seconds left before it goes by itself */ hold?: number }
 
 const DEG = Math.PI / 180;
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x);
@@ -67,16 +66,19 @@ export class Face {
   free = 1;
   private out = 0;
   private readonly lop: number;
+  /** how far the upper lids hang at rest: nobody's iris is a full disc */
+  private readonly heavy: number;
   /** middle of the eyes above the head's joint, and half the distance between them (model metres) */
   private readonly eyeY: number; private readonly eyeZ: number; private readonly eyeX: number;
 
   constructor(set: FaceSet, eye: THREE.Vector3, private rig: RigDef, private seed: number) {
     const J = rig.J, h = B.Head * 3;
     this.eyeX = eye.x; this.eyeY = eye.y - J[h + 1]; this.eyeZ = eye.z - J[h + 2];
+    this.heavy = 0.05 + 0.07 * Math.abs(Math.sin(seed * 37.3));
     this.lop = Math.sin(seed * 91.7) * 0.5; // nobody smiles with both corners alike
     const at = (n: string): number[] => { const a = set.index.get(n); return a !== undefined ? [a] : [`${n}L`, `${n}R`].map((q) => set.index.get(q)).filter((q): q is number => q !== undefined); };
     for (const m of Object.values(MOODS)) for (const k of Object.keys(m)) this.name.set(k, at(k));
-    for (const k of ['blink', 'wide', 'browIn', 'brow', 'browDown', 'jaw', 'nostril', 'smile', 'press', 'suck', ...VISEMES]) this.name.set(k, at(k));
+    for (const k of ['blink', 'wide', 'browIn', 'brow', 'browDown', 'knit', 'sneer', 'cheek', 'squint', 'stretch', 'jaw', 'nostril', 'smile', 'press', 'suck', ...VISEMES]) this.name.set(k, at(k));
     for (const k of VISEMES) this.ix.push(at(k));
   }
 
@@ -89,10 +91,15 @@ export class Face {
   /** One expression in `seconds`; the others fade. `add`: on top of them (a smile through tears: set('sad', 0.8); set('smile', 0.5, 1, true)). */
   set(mood: Mood, weight = 1, seconds = 0.5, add = false): void {
     const rate = 1 / Math.max(0.03, seconds);
-    if (!add) for (const l of this.layers) if (l.mood !== mood) { l.to = 0; l.rate = rate; }
+    if (!add) for (const l of this.layers) if (l.mood !== mood && l.hold === undefined) { l.to = 0; l.rate = rate; }
     if (mood === 'calm') return;
-    const l = this.layers.find((q) => q.mood === mood);
+    const l = this.layers.find((q) => q.mood === mood && q.hold === undefined);
     if (l) { l.to = weight; l.rate = rate * Math.max(0.2, Math.abs(weight - l.w)); } else if (weight > 0) this.layers.push({ mood, w: 0, to: weight, rate: rate * weight });
+  }
+  /** An expression that comes at once and goes by itself (a blow, a fright): `seconds` until it starts to fade. */
+  flash(mood: Mood, weight: number, seconds: number): void {
+    const l = this.layers.find((q) => q.mood === mood && q.hold !== undefined);
+    if (l) { l.to = weight; l.hold = seconds; l.rate = 14; } else this.layers.push({ mood, w: 0, to: weight, rate: 14, hold: seconds });
   }
   /** the strongest expression on its way */
   get mood(): Mood { let b: Layer | null = null; for (const l of this.layers) if (l.to > (b?.to ?? 0.05)) b = l; return b?.mood ?? 'calm'; }
@@ -163,6 +170,7 @@ export class Face {
     // ---- moods
     for (let i = this.layers.length - 1; i >= 0; i--) {
       const l = this.layers[i], d = l.rate * dt;
+      if (l.hold !== undefined && (l.hold -= dt) < 0 && l.to) { l.to = 0; l.rate = 1.6; }
       l.w = l.w < l.to ? Math.min(l.to, l.w + d) : Math.max(l.to, l.w - d);
       if (l.w <= 0 && l.to <= 0) { this.layers.splice(i, 1); continue; }
       const u = l.w, e = u * (1.5 - 0.5 * u), m = MOODS[l.mood]; // soft at the end
@@ -176,6 +184,7 @@ export class Face {
     const calm = 1 - Math.min(1, speaks * 2);
     add('browIn', Math.max(0, Math.sin(t * 0.37 + this.seed * 7) * Math.sin(t * 0.83)) * 0.12 + this.out * 0.22);
     add('brow', this.out * (0.20 + 0.14 * Math.sin(t * 0.9)));
+    if (this.mood === 'calm') { add('browIn', 0.07); add('smile', 0.05 * calm); } // (a face at rest is not a stern one)
     add('press', Math.max(0, Math.sin(t * 0.21 + this.seed * 31) - 0.82) * 1.8 * calm);
     add('smile', Math.sin(t * 0.29 + this.seed * 3) * 0.03);
     const br = Math.sin(t * (1.5 + 3.4 * this.effort));
@@ -222,15 +231,18 @@ export class Face {
       bl = bl * bl * (3 - 2 * bl);
       if (b > 0.27) { this.bt = this.twice ? 0 : -1; this.twice = false; }
     }
-    const [bL, bR] = n.get('blink')!, down = clamp(-this.ex / (22 * DEG), 0, 1), up = clamp(this.ex / (17 * DEG), 0, 1);
-    for (const i of [bL, bR]) if (i !== undefined) w[i] = clamp(Math.max(w[i] + down * 0.34 - up * 0.10, bl, this.shut), -0.1, 1);
+    const [bL, bR] = n.get('blink')!, [wide] = n.get('wide')!, down = clamp(-this.ex / (22 * DEG), 0, 1), up = clamp(this.ex / (17 * DEG), 0, 1);
+    for (const i of [bL, bR]) if (i !== undefined) w[i] = clamp(Math.max(w[i] + this.heavy * (1 - Math.min(1, w[wide] * 1.3)) + down * 0.34 - up * 0.10, bl, this.shut), -0.1, 1);
     add('wide', up * 0.25 * (1 - bl)); add('browIn', up * 0.12);
     const open = 1 - Math.max(bl, this.shut); // closed lids are not wide or narrowed as well
     for (const k of ['wide', 'squint']) for (const i of n.get(k)!) w[i] *= open;
     // ---- out
     out[o] = this.ey - verge; out[o + 1] = this.ex; out[o + 2] = this.ey + verge; out[o + 3] = this.ex;
     out[o + 4] = on; out[o + 5] = this.tears; out[o + 6] = this.flush; out[o + 7] = this.sweat;
-    for (let i = 0; i < SHAPES; i++) out[o + 8 + i] = clamp(w[i], -1, 1.2) * on;
+    const of = (k: string): number => { const a = n.get(k)!; let s = 0; for (const i of a) s += w[i]; return Math.max(0, s / (a.length || 1)); };
+    out[o + 8] = Math.min(1, of('browIn') * 0.95 + of('brow') * 0.9) * on; out[o + 9] = Math.min(1, of('browDown') * 0.75 + of('knit') * 1.3 + of('sneer') * 0.9) * on;
+    out[o + 10] = Math.min(1, of('smile') * 0.95 + of('cheek') * 0.55 + of('squint') * 0.25 + of('stretch') * 0.3) * on;
+    for (let i = 0; i < SHAPES; i++) out[o + FACE_HEAD * 4 + i] = clamp(w[i], -1, 1.2) * on;
   }
 
   /** Fixed values, for pictures: 'smile=0.7+blink=1' (moods or shapes). */
@@ -241,6 +253,6 @@ export class Face {
   }
   private fixed = new Map<string, number>();
   /** (after tick) */
-  force(out: Float32Array, o: number, set: FaceSet): void { for (const [k, v] of this.fixed) { const i = set.index.get(k); if (i !== undefined) out[o + 8 + i] = v; else if (k === 'still') { this.next = 9; this.bt = -1; } } }
+  force(out: Float32Array, o: number, set: FaceSet): void { for (const [k, v] of this.fixed) { const i = set.index.get(k); if (i !== undefined) out[o + FACE_HEAD * 4 + i] = v; else if (k === 'still') { this.next = 9; this.bt = -1; } } }
 }
 void qmul;

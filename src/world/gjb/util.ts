@@ -5,6 +5,7 @@ import type { DetailKey, WorldKit } from '../kit';
 import type { StaticCollision } from '../../sim/Collision';
 import { planterCube } from '../landscape';
 import type { V2 } from '../layout';
+import { lampMirror, type Lines } from './mirror';
 
 /** Oriented rectangle along a→b (plan), `thick` wide, shifted `offset` along the left normal (-dz, dx). */
 export function segPoly(a: V2, b: V2, thick: number, offset = 0): V2[] {
@@ -88,6 +89,15 @@ class ZoneLOD extends THREE.LOD {
   }
 }
 
+let hotMat: THREE.MeshBasicMaterial | null = null;
+const hotMaterial = (): THREE.MeshBasicMaterial => (hotMat ??= mainsPowered(new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9.2, 9) })));
+let dayMat: THREE.MeshBasicMaterial | null = null;
+export function dayMaterial(kit: WorldKit): THREE.MeshBasicMaterial {
+  if (dayMat) return dayMat;
+  const m = (dayMat = new THREE.MeshBasicMaterial({ vertexColors: true }));
+  kit.updatables.push(() => { const n = worldUniforms.uNight.value; m.color.setRGB(1.25 - 1.235 * n, 1.28 - 1.26 * n, 1.3 - 1.27 * n); });
+  return m;
+}
 /** Always-on light panels (unlit, slightly over-bright so they read as lamps in daylight and bloom at night). */
 let lightMat: THREE.MeshBasicMaterial | null = null;
 export function interiorLightMaterial(): THREE.MeshBasicMaterial {
@@ -136,9 +146,14 @@ function floorMaterial(src: THREE.Material): THREE.Material {
 export class GroupKit {
   bufs = new Map<string, GeoBuffer>();
   floors = new Map<string, GeoBuffer>();
+  /** lamps that the floor of a key shows in its polish (mirror.ts) */
+  mirror = new Map<string, Lines[]>();
   lights = new GeoBuffer();
   glass = new GeoBuffer();
   ceil = new GeoBuffer({ color: true });
+  /** faces of floodlights, far brighter than a panel; windows on which the day stands, dark at night (vertex colour = how bright, 1 = the sky) */
+  hot = new GeoBuffer();
+  day = new GeoBuffer({ color: true });
   /** `coarse`: the same things again with few facets, no bevels and nothing solid, for a view from another storey (gymkit.ts Rig, courtkit.ts). */
   constructor(public kit: WorldKit, readonly coarse = false) {
     if (coarse) { this.kit = Object.create(kit) as WorldKit; this.kit.collision = Object.assign(Object.create(kit.collision), { addPolygon() {}, addRamp() {} }); }
@@ -148,10 +163,10 @@ export class GroupKit {
     if (!g) this.bufs.set(key, (g = new GeoBuffer({ color: true, grain: key })));
     return g;
   }
-  /** Buffer for floors laid over the campus ground (drawn with a polygon offset, see floorMaterial). */
-  fb(key: DetailKey): GeoBuffer {
+  /** Buffer for floors laid over the campus ground (drawn with a polygon offset, see floorMaterial). 'key|name' = the same stone under other lamps. */
+  fb(key: DetailKey | `${DetailKey}|${string}`): GeoBuffer {
     let g = this.floors.get(key);
-    if (!g) this.floors.set(key, (g = new GeoBuffer({ color: true, grain: key })));
+    if (!g) this.floors.set(key, (g = new GeoBuffer({ color: true, grain: key.split('|')[0] })));
     return g;
   }
   box(key: DetailKey, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rot = 0, c?: THREE.Color, uv = 1): void {
@@ -188,7 +203,7 @@ export class GroupKit {
       out.push(m);
     };
     for (const [k, g] of this.bufs) add(g, this.kit.material(k), `gk:${k}`, true);
-    for (const [k, g] of this.floors) add(g, floorMaterial(this.kit.material(k)), `gk:floor:${k}`, true);
+    for (const [k, g] of this.floors) { const src = this.kit.material(k.split('|')[0]), lamps = this.mirror.get(k); add(g, lamps ? lampMirror(src, lamps) : floorMaterial(src), `gk:floor:${k}`, true); }
     if (this.ceil.vertexCount && !ceilHooked) { // the panels only glow as much as the tubes under them
       ceilHooked = true;
       const m = ceilingPanelMaterial();
@@ -196,6 +211,8 @@ export class GroupKit {
     }
     add(this.ceil, ceilingPanelMaterial(), 'gk:ceil', true);
     add(this.lights, interiorLightMaterial(), 'gk:lights', false);
+    add(this.hot, hotMaterial(), 'gk:hot', false);
+    add(this.day, dayMaterial(this.kit), 'gk:day', false);
     const glass = this.glass.vertexCount ? this.glass : null;
     if (glass) {
       const m = new THREE.Mesh(glass.toGeometry(), clearGlassMaterial());

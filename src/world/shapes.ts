@@ -39,6 +39,14 @@ export function outwardNormal(poly: V2[], a: V2, b: V2): V2 {
 
 const RUBBLE = ['#6f6a62', '#7d776d', '#5f5b55', '#8a8378', '#746b5f', '#666159'].map((h) => col(h));
 
+/** One split stone of a wall, its foot at (c, y): an uneven front that stands out, sloping off to edges that are not straight. */
+function split(b: GeoBuffer, c: V2, u: V2, n: V2, y: number, w: number, h: number, d: number, k: number, r: () => number, tone: THREE.Color): void {
+  const P = (s: number, t: number, o: number) => new THREE.Vector3(c[0] + u[0] * s + n[0] * o, y + t, c[1] + u[1] * s + n[1] * o), j = (q: number) => (r() - 0.5) * q * k, W = w / 2, e = Math.min(0.05 * k, h * 0.2);
+  const mid = (0.2 + r() * 0.6) * w - W, O: [number, number][] = [[-W, 0], [mid, j(0.03)], [W, 0], [W + j(0.02), h * (0.4 + r() * 0.2)], [W, h], [-mid, h + j(0.03)], [-W, h], [-W + j(0.02), h * (0.4 + r() * 0.2)]];
+  const back = O.map(([s, t]) => P(s, t, -0.01)), rim = O.map(([s, t]) => P(s * (1 - (2 * e) / w) + j(0.035), Math.min(h - e * 0.6, Math.max(e * 0.6, t)) + j(0.025), d * (0.84 + r() * 0.16))), top = P(j(0.3) * W, h * (0.4 + r() * 0.2), d * (0.94 + r() * 0.12));
+  const tri = (A: THREE.Vector3, B: THREE.Vector3, C: THREE.Vector3): void => { let m = B.clone().sub(A).cross(C.clone().sub(A)).normalize(); if (m.x * n[0] + m.z * n[1] < 0) { m = m.negate(); [B, C] = [C, B]; } const v = [A, B, C].map((p) => b.vert(p.x, p.y, p.z, m.x, m.y, m.z, (p.x * u[0] + p.z * u[1]) * 0.5, p.y * 0.5, tone)); b.tri(v[0], v[1], v[2]); };
+  for (let i = 0; i < 8; i++) { const q = (i + 1) % 8; tri(back[i], back[q], rim[q]); tri(back[i], rim[q], rim[i]); tri(rim[i], rim[q], top); }
+}
 /**
  * Rough-dressed grey granite retaining wall (the OAT / MRD plinth walls): a mortar-coloured core plus courses of
  * irregular protruding blocks on the face that points along `n` (unit, plan). `a`→`b` is the face line.
@@ -63,8 +71,7 @@ export function rubbleWall(kit: WorldKit, a: V2, b: V2, n: V2, y0: number, y1: n
         const cs = (s0 + s1) / 2;
         const ww = s1 - s0 - 0.035;
         const d = (0.05 + r() * 0.07) * k;
-        const cx = a[0] + ux * cs + n[0] * d / 2, cz = a[1] + uz * cs + n[1] * d / 2;
-        buf.box(cx, y + h / 2, cz, ww, h - 0.035, d + 0.02, rot, RUBBLE[Math.floor(r() * RUBBLE.length)].clone().multiplyScalar((0.9 + r() * 0.2) * (k < 1 ? 1.55 : 1)), 0.5, true);
+        split(buf, [a[0] + ux * cs, a[1] + uz * cs], [ux, uz], n, y + 0.006, ww, h - 0.022, d + 0.012, k, r, RUBBLE[Math.floor(r() * RUBBLE.length)].clone().multiplyScalar((0.9 + r() * 0.2) * (k < 1 ? 1.55 : 1)));
       }
       s += w;
     }

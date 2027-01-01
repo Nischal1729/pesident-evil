@@ -10,7 +10,7 @@ import * as THREE from 'three';
  */
 export const UV_M = 8;
 /** Materials; their numbers are the rows of the tables in material.ts. */
-export const K = { paint: 0, chrome: 1, steel: 2, wood: 3, lam: 4, plastic: 5, cloth: 6, hide: 7, rubber: 8, ply: 9, leaf: 10, perf: 11, clay: 12, soil: 13, gloss: 14, keys: 15, stone: 16, glass: 17, mirror: 18 } as const;
+export const K = { paint: 0, chrome: 1, steel: 2, wood: 3, lam: 4, plastic: 5, cloth: 6, hide: 7, rubber: 8, ply: 9, leaf: 10, perf: 11, clay: 12, soil: 13, gloss: 14, keys: 15, stone: 16, glass: 17, mirror: 18, veneer: 19, brass: 20, concrete: 21, net: 22 } as const;
 export type Kind = keyof typeof K;
 export type P3 = [number, number, number];
 export type P2 = [number, number];
@@ -216,17 +216,19 @@ export class Model {
   }
 
   /** Moulded shell: a surface p(u, v) with a thickness and rounded rims; `hole` leaves cells out. The side of ∂u × ∂v is the front. */
-  sheet(f: (u: number, v: number) => P3, nu: number, nv: number, th: number, o: { hole?: (u: number, v: number) => boolean; touch?: (u: number, v: number) => number; su?: number; sv?: number; /** nobody sees the back */ one?: boolean } = {}): this {
+  sheet(f: (u: number, v: number) => P3, nu: number, nv: number, th: number, o: { hole?: (u: number, v: number) => boolean; touch?: (u: number, v: number) => number; su?: number; sv?: number; /** pattern by true length along the surface, from its middle line */ arc?: boolean; /** nobody sees the back */ one?: boolean } = {}): this {
     const k = this.lod ? 0.45 : 1, A = Math.max(2, Math.round(nu * k)), B = Math.max(2, Math.round(nv * k)), [ou, ow] = this.off(), hole = this.lod ? undefined : o.hole, e = 1e-3;
     const p: P3[] = [], n: P3[] = [], W = o.su ?? 0.45, H = o.sv ?? 0.8, id = (i: number, j: number) => j * (A + 1) + i;
     for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) {
       const u = i / A, v = j / B, u0 = Math.max(0, u - e), u1 = Math.min(1, u + e), v0 = Math.max(0, v - e), v1 = Math.min(1, v + e);
       p.push(f(u, v)); n.push(norm(cross(sub(f(u1, v), f(u0, v)), sub(f(u, v1), f(u, v0)))));
     }
+    const dist = (a: number, b: number): number => Math.hypot(...sub(p[a], p[b])), c0 = A >> 1, tu = p.map((_, q) => (q % (A + 1)) / A * W), tv = p.map((_, q) => (Math.floor(q / (A + 1)) / B) * H);
+    if (o.arc) for (let j = 0, l = 0; j <= B; j++) { if (j) l += dist(id(c0, j), id(c0, j - 1)); for (const s of [1, -1]) for (let i = c0, w = 0; i >= 0 && i <= A; i += s) { if (i !== c0) w += dist(id(i, j), id(i - s, j)); tu[id(i, j)] = W / 2 + s * w; } for (let i = 0; i <= A; i++) tv[id(i, j)] = l; }
     const at = (q: number, s: number): P3 => mad(p[q], n[q], (s * th) / 2), on = (i: number, j: number) => i >= 0 && j >= 0 && i < A && j < B && !hole?.((i + 0.5) / A, (j + 0.5) / B);
     for (const s of o.one ? [1] : [1, -1]) {
       const b0 = this.P.length / 3;
-      for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const q = id(i, j); this.v(at(q, s), s > 0 ? n[q] : mad([0, 0, 0], n[q], -1), ou + (i / A) * W, ow + (j / B) * H, 0, o.touch?.(i / A, j / B)); }
+      for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const q = id(i, j); this.v(at(q, s), s > 0 ? n[q] : mad([0, 0, 0], n[q], -1), ou + tu[q], ow + tv[q], 0, o.touch?.(i / A, j / B)); }
       for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) if (on(i, j)) this.q4(b0 + id(i, j), b0 + id(i + 1, j), b0 + id(i + 1, j + 1), b0 + id(i, j + 1));
     }
     if (this.lod || o.one) return this;
@@ -265,9 +267,9 @@ export class Model {
   }
 
   /** Upholstery: a block with round edges (radius r) whose top swells by `puff`. Centre, then sizes. */
-  cushion(x: number, y: number, z: number, sx: number, sy: number, sz: number, r: number, puff = 0.01, o: { touch?: (x: number, z: number) => number } = {}): this {
+  cushion(x: number, y: number, z: number, sx: number, sy: number, sz: number, r: number, puff = 0.01, o: { touch?: (x: number, z: number) => number; /** squares along an edge */ n?: number } = {}): this {
     if (this.lod && Math.min(sx, sy, sz) < 0.07) return this.box(x, y, z, sx, sy, sz, { touch: o.touch && ((a, _b, c) => o.touch!(a, c)) });
-    const n = this.lod ? 3 : 7, h = [sx / 2, sy / 2, sz / 2], map = new Map<string, number>(), pos: P3[] = [], tri: number[][] = [], [ou, ow] = this.off();
+    const n = this.lod ? 3 : o.n ?? 7, h = [sx / 2, sy / 2, sz / 2], map = new Map<string, number>(), pos: P3[] = [], tri: number[][] = [], [ou, ow] = this.off();
     const c1 = (k: number, a: number): number => { // rows crowd towards the rounded edges
       const t = (k / n) * 2 - 1, q = Math.abs(t), R = Math.min(r, h[a]), e = this.lod ? 0.34 : 0.43; return Math.sign(t) * (q > 1 - e * 2 * 0.999 && !this.lod ? h[a] - R + R * Math.sin(((q - (1 - e * 2)) / (e * 2)) * (Math.PI / 2)) * 1 : this.lod ? q * h[a] : (q / (1 - e * 2)) * (h[a] - R)); };
     const id = (i: number, j: number, k: number): number => {

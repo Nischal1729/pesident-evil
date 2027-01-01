@@ -5,7 +5,7 @@ import type { QualityProfile } from '../../core/Settings';
 import type { StaticCollision } from '../../sim/Collision';
 import { rng } from '../geom';
 import type { V2 } from '../layout';
-import { injectWorldLighting } from '../materials';
+import { getMaterialDetail, injectWorldLighting } from '../materials';
 import { closeDetail } from '../surfaces/close';
 import { liftY } from '../terrain';
 import { GAS, GAS_MODEL, hotKey } from '../hot';
@@ -172,7 +172,9 @@ export function sharedMaterials(assets: Assets): Promise<SharedMats> {
     lit.name = 'kit:labels_lit';
     const decal = new THREE.MeshStandardMaterial({ map: dec, roughness: 0.62, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, vertexColors: true });
     decal.name = 'kit:decals';
-    const glow = new THREE.MeshBasicMaterial({ map: dec, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexColors: true });
+    const glow = new THREE.MeshBasicMaterial({ map: dec, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexColors: true,
+      // light on top of light; the picture's alpha stays as it is: it says how smooth a floor is, and with it raised the reflections broke off along the slabs in jagged patches
+      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
     glow.name = 'kit:glow';
     const lamp = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
     lamp.color.setScalar(3.2);
@@ -265,7 +267,8 @@ interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; r
   /** furniture: indices of the near version, which stand first, and of the far one; 0 near: there is none. Shadows come from the far one. */
   furn: { near: number; far: number; close: boolean; mats: [near: THREE.Material, far: THREE.Material] } | null; parked: boolean; room: Room | null }
 
-const CELL: Record<Layer, number> = { small: 26, big: 44, furn: 22 };
+/** Edge of a cell. Furniture: 16 m shows the near version of fewer things (22 → 16 m: −6 % triangles, +2 % draw calls); at Low there is none, so 22 m. */
+const CELL: Record<Layer, number> = { small: 26, big: 44, furn: 16 };
 /** Storeys: things on different floors must not share a mesh. */
 const storey = (y: number, fine = false): number => (fine && y < -0.4 ? (y < -4 ? -2 : -1) : y < 3 ? 0 : y < 5.9 ? 1 : y < 10 ? 2 : fine ? 3 + Math.floor((y - 10) / 3.4) : 3);
 const _m = new THREE.Matrix4(), _nm = new THREE.Matrix3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
@@ -310,7 +313,7 @@ export class SetDresser {
   }
 
   private cell(layer: Layer, x: number, y: number, z: number): Cell {
-    const s = CELL[layer], indoor = this.indoor;
+    const s = layer === 'furn' && getMaterialDetail() === 0 ? 22 : CELL[layer], indoor = this.indoor;
     const key = `${layer}${indoor ? 'i' : ''}${this.room ? `:${this.room.id}` : ''}|${Math.floor(x / s)}|${Math.floor(z / s)}|${storey(y, layer === 'furn')}`;
     let c = this.cells.get(key);
     if (!c) { c = { bufs: new Map(), layer, indoor, room: this.room }; this.cells.set(key, c); }

@@ -272,7 +272,7 @@ export function buildMrdAuditorium(kit: WorldKit): void {
 
   // ---------------------------------------------------------------- under the lower balcony: lit doorway, oak lining left and right of it
   {
-    const t = (s: number) => 39.94 + (s - 0.92) * 0.2037 + H.wall, door = (s: number) => { const q = t(s) - 0.02; k.fbox('metal', s - 0.62, F0, q - 0.1, s + 0.62, F0 + 2.3, q + 0.16, BLACK); k.fbox('wood', s - 0.53, F0 + 0.02, q + 0.1, s + 0.53, F0 + 2.18, q + 0.19, col('#4b3322')); k.fbox('metal', s + 0.32, F0 + 1.0, q + 0.19, s + 0.44, F0 + 1.06, q + 0.25, col('#b8bcc0')); };
+    const t = (s: number) => 39.94 + (s - 0.92) * 0.2037 + H.wall, door = (s: number) => { const q = t(s) - 0.02; k.fbox('metal', s - 0.62, F0, q - 0.1, s + 0.62, F0 + 2.3, q + 0.16, BLACK); k.fbox('wood', s - 0.53, F0 + 0.02, q + 0.1, s + 0.53, F0 + 2.18, q + 0.19, col('#4b3322')); piece('leaf_gear~-1~1.06~33~2.16', s - 0.53, q + 0.19, F0 + 0.02, 1); };
     for (const s of [-11.4, -1.0]) door(s);
     for (const s of [-15.5, -9, -1.5, 3]) k.flight(s, 4.72, 43.6, 1.2, 0.3);
   }
@@ -292,14 +292,14 @@ export function buildMrdAuditorium(kit: WorldKit): void {
     k.fbox('wood', s0, HY, T - 0.3, s1, H.ceil, T, OAKD, 0.5);
     for (let q = 0, m = 84; q < m; q++) k.fbox('wood', s0 + ((s1 - s0) * (q + 0.08)) / m, HY + 0.06, T - 0.33, s0 + ((s1 - s0) * (q + 0.92)) / m, H.ceil - 0.02, T - 0.3, OAK, 0.5);
     k.fbox('plaster', o0, HY - 0.12, T - 0.34, o1, HY + 0.06, T + 0.02, WHITE, 0.5);
-    const m = 12, dr = 0.5, dy = HY + 0.55, dt = T - 0.9, white = k.b('plaster'); // the air duct across it (2021, 2023)
+    const m = 40, dr = 0.5, dy = HY + 0.55, dt = T - 0.9, white = k.b('plaster'); // the air duct across it (2021, 2023)
     for (let q = 0; q < m; q++) {
       const a = (q / m) * Math.PI * 2, b = ((q + 1) / m) * Math.PI * 2, c = (a + b) / 2, g = F.at(0, 0), h = F.at(0, Math.cos(c)), v = (s: number, x: number): P3 => P(s, dy + Math.sin(x) * dr, dt + Math.cos(x) * dr);
       quad3(white, [v(o0 - 0.1, a), v(o1 + 0.1, a), v(o1 + 0.1, b), v(o0 - 0.1, b)], [h[0] - g[0], Math.sin(c), h[1] - g[1]], col('#efede8'));
       for (const e of [o0 - 0.1, o1 + 0.1]) { const u = e < 0 && e < o0 ? -1 : 1; quad3(white, [P(e, dy, dt), v(e, a), v(e, c), v(e, b)], [F.u[0] * u, 0, F.u[1] * u], col('#d9d7d1')); }
     }
     for (const s of [o0 + 0.9, o1 - 0.9]) { // loudspeakers hung in front of it
-      k.fbox('dark', s - 0.32, HY - 0.5, T - 1.85, s + 0.32, HY + 0.4, T - 1.4, BLACK); for (const e of [-0.2, 0.2]) mb.beam(P(s + e, HY + 0.4, T - 1.6), P(s + e, H.ceil, T - 1.6), 0.015, 0.015, BLACK);
+      piece(`speaker_hung~0.64~0.9~0.45~${(H.ceil - HY - 0.4).toFixed(2)}`, s, T - 1.62, HY + 0.4, -1);
     }
     // the hall's own walls become the sides of the stage: fluted oak below, a frieze, white above
     for (const i of [9, 10, 1]) { fluted(i, T + 0.03, H.ledT, H1, H1 + 3.9); }
@@ -325,7 +325,7 @@ export function buildMrdAuditorium(kit: WorldKit): void {
       C.addRamp(R(a, t0 - 0.25, b, T), F.at((a + b) / 2, t0 - 0.25), F.at((a + b) / 2, T), F0, H1, 'concrete', 'mrd:stair');
       const e = a < -10 ? b - 0.05 : a + 0.05; mb.beam(P(e, F0 + 0.95, t0), P(e, H1 + 0.95, T), 0.05, 0.05, BLACK); mb.beam(P(e, F0, t0), P(e, F0 + 0.95, t0), 0.05, 0.05, BLACK); mb.beam(P(e, H1, T), P(e, H1 + 0.95, T), 0.05, 0.05, BLACK);
     }
-    stageProps(k, C, H1);
+    stageProps(C, H1);
   }
 
   // ---------------------------------------------------------------- basketball boards on wall arms, swung up over the carpet
@@ -363,16 +363,12 @@ function ledQuad(g: GeoBuffer, id: number[], n: P3): void {
 }
 
 /** Set for the prizes: cups on a cloth-covered table beside the desk, the oak lectern with blue letters, the brass lamp. */
-function stageProps(k: InteriorKit, C: WorldKit['collision'], H1: number): void {
+function stageProps(C: WorldKit['collision'], H1: number): void {
   const cup = (s: number, y: number, t: number, z: number): void => piece(`trophy~${+(z * 1.19).toFixed(2)}~${z < 0.8 ? 1 : 0}`, s, t, y, -1);
   piece('table_cloth~1.6~0.7~0.78', -12.5, 61.35, H1, -1); C.addPolygon(R(-13.3, 61, -11.7, 61.7), 0.78, 'wood', 'prop', H1);
   [[-13.05, 61.25, 0.9], [-12.72, 61.42, 1.35], [-12.3, 61.36, 1.7], [-11.95, 61.44, 1.2]].forEach(([s, t, z]) => cup(s, H1 + 0.78, t, z)); [[-12.85, 61.12], [-12.5, 61.14], [-12.1, 61.13]].forEach(([s, t]) => cup(s, H1 + 0.78, t, 0.6));
   // the lectern (convocation 2026): pale oak, curved front, raised blue letters
   piece('lectern_stage', -3.65, 59.98, H1, -1); C.addPolygon(R(-4.25, 59.65, -3.05, 60.25), 1.12, 'wood', 'prop', H1);
-  const blue = col('#2b50c8'), bar = (s0: number, y0: number, s1: number, y1: number) => k.fbox('plaster', s0, H1 + y0, 59.74, s1, H1 + y1, 59.78, blue); // P E S U, read from the hall (s grows to the reader's right)
-  let x = -3.98; for (const ch of ['P', 'E', 'S', 'U']) { const w = 0.14, a = x, b = x + w, q = 0.035; if (ch === 'P') { bar(a, 0.5, a + q, 0.78); bar(a, 0.745, b, 0.78); bar(a, 0.62, b, 0.655); bar(b - q, 0.62, b, 0.78); } if (ch === 'E') { bar(a, 0.5, a + q, 0.78); for (const y of [0.5, 0.62, 0.745]) bar(a, y, b, y + q); } if (ch === 'S') { for (const y of [0.5, 0.62, 0.745]) bar(a, y, b, y + q); bar(a, 0.62, a + q, 0.78); bar(b - q, 0.5, b, 0.655); } if (ch === 'U') { bar(a, 0.5, a + q, 0.78); bar(b - q, 0.5, b, 0.78); bar(a, 0.5, b, 0.535); } x += 0.2; }
-  { const [x, z] = F.at(-1.6, 60.0), b = k.b('metal'), brass = col('#b98a2c'), mari = col('#e98a1c'), pl = k.b('plaster'); // lamp with marigolds
-    pl.cylinder(x, H1, z, 0.36, 0.06, 14, mari); pl.cylinder(x, H1 + 0.06, z, 0.26, 0.04, 14, col('#f0c22c')); b.cylinder(x, H1 + 0.1, z, 0.17, 0.06, 12, brass); b.cylinder(x, H1 + 0.16, z, 0.03, 0.95, 8, brass);
-    for (const y of [0.35, 0.6, 0.85]) b.cylinder(x, H1 + y, z, 0.055, 0.05, 8, brass);
-    b.cylinder(x, H1 + 1.1, z, 0.15, 0.03, 12, brass); b.cylinder(x, H1 + 1.13, z, 0.02, 0.2, 6, brass); for (let q = 0; q < 6; q++) pl.cylinder(x, H1 + 0.3 + q * 0.12, z, 0.06, 0.07, 8, q % 2 ? mari : col('#f4e9d2')); C.addCircle(x, z, 0.2, 1.3, 'metal', 'prop', H1); }
+  piece('letters_pesu', -3.61, 59.78, H1 + 0.5, -1); // read from the hall
+  { const [x, z] = F.at(-1.6, 60.0); piece('lamp_brass', -1.6, 60.0, H1, -1); C.addCircle(x, z, 0.2, 1.3, 'metal', 'prop', H1); }
 }

@@ -53,6 +53,8 @@ export interface BuildingDef {
    * `skip` lists edge indices (edge i = poly[i] → poly[i+1]) whose wall is left out (internal party walls, openings).
    */
   shell?: { skip?: number[] };
+  /** Edges (see shell.skip) whose wall is left out of a building that is otherwise whole: rooms are built into it there. */
+  skip?: number[];
   /** Edges (see shell.skip) without sills, grilles, pipes and AC units: painted or hand-built faces. */
   plain?: number[];
   /**
@@ -788,7 +790,6 @@ export const GJB_OPERA = {
   /** outer face of the wall behind the back rows' foyer */ rear: 27.6,
   /** doors from the foyers: [t0, t1] per storey */ door: [[11.05, 13.25], [11.05, 13.25], [15.8, 17.95]] as [number, number][],
   /** floors of the stalls' cross aisle, of both balconies' walkways */ level: [0.85, 6.15, 13.0],
-  /** the doors of the porch and of the passage, |s| */ front: [18.5, 21.5] as [number, number],
   /** lamps without a panel of their own [s, t, h, strength]: stage floods, house lamps, under both balconies, beside the strips */
   lamps: [
     [-8, -6, 9.6, 2.4], [0, -5, 9.6, 2.6], [8, -6, 9.6, 2.4], [-5, -10.5, 9, 1.9], [5, -10.5, 9, 1.9], [-8, 1, 14.5, 1.2], [8, 1, 14.5, 1.2],
@@ -798,6 +799,19 @@ export const GJB_OPERA = {
   ] as [number, number, number, number][],
 };
 export function operaAt(s: number, t: number): V2 { return [GJB_OPERA.cx + s, GJB_OPERA.edge + t]; }
+/**
+ * The two lobbies beside the Opera House (gjb/operaLobby.ts), in the world; the owner, 2027-01-01: no door towards the Quad, one goes
+ * in from lobbies at its sides, which lie outside the edge that faces the Quad. East: film (tour 14:33-14:46), from the hall in the
+ * Quad's south-east corner a lobby runs south along the house; west: mirrored, on the inner court. `doors`: z ranges of the double
+ * doors in the house's side wall: to the corridor behind the stage, to the cross aisle, (east) to the foyer behind the back rows.
+ */
+export const GJB_OPERA_LOBBY = {
+  h: 3.4, head: 2.72,
+  /** way in from the colonnade (z) and out to the terrace of the east stair; the hall behind it */ way: [-19.6, -11.3] as V2, terrace: [-18.2, -15.7] as V2, hall: [-20, -10] as V2,
+  east: { x0: 66, x1: 72, z0: -11.3, z1: 31.4, doors: [[-9.2, -6.8], [20, 22.4], [27.4, 29.8]] as V2[] },
+  west: { x0: 12.6, x1: 18.4, z0: -14.7, z1: 16, doors: [[-9.2, -6.8], [2.6, 5]] as V2[], way: [14.1, 17.1] as V2, court: [4, 6.4] as V2 },
+  /** the glazed waiting room behind the hall [x0, z0, x1, z1] */ wait: [80.8, -10, 86.6, -3.6] as const,
+};
 
 /**
  * "Audi 1A", one of the small halls on GJB's ground floor under the Opera House (gjb/audi.ts; sizes from the seat maker's film 3:09–4:47):
@@ -850,7 +864,7 @@ export const BUILDINGS: BuildingDef[] = [
     custom: true, collide: false, top: GJB_SOUTH.roof, roof: { parapet: 0 }, poly: GJB_SOUTH.foot, // (hollow: collision in gjb/opera.ts)
   },
   // the enterable G-floor cafeteria (gjb/interiors.ts, GJB_INTERIORS.cafe) sits under these two (base = its ceiling)
-  { id: 'gjb_cafe_top', name: 'GJBC East Wing (over the cafeteria)', style: 'gjbc', floors: 4, floorH: 4.0, base: 4.5, top: GJB_EAST.beam1, soffit: 'grey', plain: [1], roof: { parapet: 0 }, poly: [[72, -10], [E(-10) + 0.35, -10], [E(22) + 0.35, 22], [72, 22]] },
+  { id: 'gjb_cafe_top', name: 'GJBC East Wing (over the cafeteria)', style: 'gjbc', floors: 4, floorH: 4.0, base: 4.5, top: GJB_EAST.beam1, soffit: 'grey', plain: [1], skip: [0], collide: false, roof: { parapet: 0 }, poly: [[72, -10], [E(-10) + 0.35, -10], [E(22) + 0.35, 22], [72, 22]] },
   // tech park / computing lab: five floors round a sheet-roofed atrium, a lower ochre terrace to the north with a notch
   // court beside it (both satellites, de-leaned; March 2024 walk ZyeL 20:53); walls in southBlocks.ts techPark()
   { id: 'gjb_techpark', name: 'GJBC Tech Park', style: 'tech', floors: 5, floorH: SOUTH.tech.fh, top: SOUTH.tech.top, custom: true, roof: { parapet: 0.9 }, poly: SOUTH.tech.main },

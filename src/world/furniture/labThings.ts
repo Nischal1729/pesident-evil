@@ -61,14 +61,14 @@ function tower(m: Model, k = 0): void {
   if (!m.lod) { for (let i = 0; i < 5; i++) m.mat('steel', '#5d6164').box(-0.01, 0.045 + i * 0.022, b - 0.005, 0.11, 0.013, 0.002, { r: 0.001 }); for (const [x, y, q] of [[0.055, h * 0.72, '#2c5fb0'], [0.055, h * 0.66, '#1c1d1f'], [0.055, h * 0.6, '#1c1d1f'], [0.055, h * 0.54, '#b8bcbf']] as [number, number, string][]) m.mat('plastic', q).box(x, y, b - 0.006, 0.026, 0.013, 0.006, { r: 0.001 }); m.mat('rubber', '#111'); for (const x of [-0.06, 0.06]) for (const q of [-0.15, 0.15]) m.box(x, 0.004, q, 0.022, 0.008, 0.022, { r: 0.002 }); }
 }
 /** Flat screen without a keyboard, `w` wide, its picture to +z; `k` 1 = taken off its foot (stands on its lower edge), 2 = an old one, nearly square. */
-function screen(m: Model, w = 0.52, k = 0): void {
+export function screen(m: Model, w = 0.52, k = 0): void {
   const h = w * (k === 2 ? 0.8 : 0.61), y = k === 1 ? h / 2 : 0.13 + h / 2, c = BLACK; m.mat('plastic', c, { touch: 0.55 }).box(0, y, -0.016, w, h, 0.022, { r: 0.006 }); m.at([0, y - 0.01, -0.034], () => m.cushion(0, 0, 0, w * 0.68, h * 0.62, 0.036, 0.017, 0));
   for (const [a, b, s, t] of [[0, h / 2 - 0.009, w, 0.018], [0, -h / 2 + 0.011, w, 0.022], [-w / 2 + 0.007, 0, 0.014, h], [w / 2 - 0.007, 0, 0.014, h]]) m.box(a, y + b, 0.0, s, t, 0.011, { r: 0.003 });
   m.mat('gloss', '#0b0c0e').box(0, y + 0.002, -0.004, w - 0.026, h - 0.036, 0.004, { r: 0 }); if (!m.lod) { m.mat('plastic', '#0e0f10'); for (let i = 0; i < 9; i++) m.box(-w * 0.24 + (i * w * 0.48) / 8, y + h * 0.37, -0.0275, 0.018, 0.03, 0.002, { r: 0 }); m.mat('lam', '#c9c7bd').box(0, y + 0.02, -0.0526, 0.07, 0.035, 0.001, { r: 0 }); m.mat('gloss', '#3f78c4').box(w * 0.43, y - h / 2 + 0.01, 0.006, 0.01, 0.003, 0.001, { r: 0 }); }
   if (k === 1) return; m.mat('plastic', c); m.at([0, 0.1, -0.05], () => m.box(0, 0, 0, 0.07, 0.19, 0.02, { r: 0.007 }), 0, -6); m.at([0, 0, -0.02], () => m.plate(rrect(0.25, 0.18, 0.05, 5), 0, 0.013, { r: 0.004 }));
 }
 /** Keyboard; the typist at +z. */
-function keyboard(m: Model): void { m.mat('plastic', '#1c1d20').at([0, 0, 0], () => { m.box(0, 0.01, 0, 0.445, 0.018, 0.145, { r: 0.005 }); m.mat('keys', '#2a2c30', { touch: 0.8 }).box(-0.045, 0.0215, 0, 0.3, 0.007, 0.112, { r: 0.002 }); m.box(0.155, 0.0215, 0, 0.096, 0.007, 0.112, { r: 0.002 }); }, 0, 3); }
+export function keyboard(m: Model): void { m.mat('plastic', '#1c1d20').at([0, 0, 0], () => { m.box(0, 0.01, 0, 0.445, 0.018, 0.145, { r: 0.005 }); m.mat('keys', '#2a2c30', { touch: 0.8 }).box(-0.045, 0.0215, 0, 0.3, 0.007, 0.112, { r: 0.002 }); m.box(0.155, 0.0215, 0, 0.096, 0.007, 0.112, { r: 0.002 }); }, 0, 3); }
 /** `n` hard disks in a pile, not quite one over the other. */
 function drives(m: Model, n = 5, seed = 1): void {
   for (let i = 0; i < n; i++) m.at([(odd(i, seed) - 0.5) * 0.02, i * 0.0275, (odd(i, seed + 1) - 0.5) * 0.016], () => { m.mat('steel', '#8c9194').box(0, 0.0135, 0, 0.102, 0.026, 0.147, { r: 0.003 }); m.mat('plastic', '#17331f').box(0, 0.002, -0.05, 0.09, 0.003, 0.045, { r: 0 }); if (i === n - 1) { m.mat('lam', '#dfe3e2').box(0, 0.0268, 0.012, 0.085, 0.001, 0.1, { r: 0 }); m.mat('lam', '#2e62b3').box(0, 0.0275, 0.045, 0.085, 0.001, 0.03, { r: 0 }); } }, (odd(i, seed + 2) - 0.5) * 16);

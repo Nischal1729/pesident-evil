@@ -42,7 +42,10 @@ const HER = mid(7, 21), HIS = mid(7, 20);
 export const ENCORE_VOICES: Record<string, V3> = { ...Object.fromEntries(CALLED.map((q, i) => [`op_y${i + 1}`, q.at])), op_a2: HER };
 
 export const ENCORE = {
-  foyer: [41.5, F, -7.6] as V3,
+  /** the lobbies at its sides, east and west: where one comes in from the Quad's corner */
+  foyers: [[68.8, F, -3.5], [15.8, F, -6]] as V3[],
+  /** in front of the lobbies, where the Quad's colonnades end */
+  outside: [[62, F, -15.6], [15.6, F, -17.4]] as V3[],
   /** just inside both side doors, on the cross aisle */
   doors: [at(14.6, 12.2, 0.85), at(-14.6, 12.2, 0.85)],
   lectern: at(-7.3, -4.6, 1),
@@ -55,9 +58,10 @@ export const ENCORE = {
 const DEAF: Hint = { id: 'clap', title: 'They are clapping', text: 'They hear nothing now: run, shoot, do what you have to', tone: 'good' };
 const HUSH: Hint = { id: 'hush', title: 'It is quiet', text: 'Walk. Do not run and do not shoot until they clap again', tone: 'warn' };
 
-export const L_NASREEN = { body: 'female' as const, skin: '#a36a45', hair: '#120e0c', shirt: '#23262b', pants: '#2b2f38', shoes: '#e8e8e8', accessory: '#2d59a8', seed: 57 };
-export const L_HEGDE = { body: 'male' as const, skin: '#8d5a3b', hair: '#6a6660', shirt: '#dfe3e6', pants: '#4a4238', shoes: '#2a1f18', seed: 64 };
+export const L_NASREEN = { body: 'female' as const, skin: '#a36a45', hair: '#120e0c', shirt: '#23262b', pants: '#2b2f38', shoes: '#e8e8e8', accessory: '#2d59a8', seed: 57, marks: { glasses: true, age: 0.2 } };
+export const L_HEGDE = { body: 'male' as const, skin: '#8d5a3b', hair: '#6a6660', shirt: '#dfe3e6', pants: '#4a4238', shoes: '#2a1f18', seed: 64, marks: { glasses: true, age: 0.95 } };
 
+const nearFoyer = (c: Ctx, r: number, dy: number): boolean => ENCORE.foyers.some((f) => !!c.near(f, r, dy));
 /** At one of the side doors: on the way in that is inside, on the way out it is outside (nobody has to find the exact line). */
 const atDoor = (p: Survivor): boolean => p.alive && ENCORE.doors.some((d) => Math.hypot(p.pos.x - d[0], p.pos.z - d[2]) < 2.2 && Math.abs(p.pos.y - d[1]) < 2);
 const inHall = (p: Survivor): boolean => { const s = p.pos.x - O.cx, t = p.pos.z - O.edge; return p.alive && Math.abs(s) < O.half && t > -13 && t < 22.6 && p.pos.y < F + 3; };
@@ -147,14 +151,14 @@ class House {
 export function* encore(c: Ctx): Gen {
   const w = c.w, squad = w.survivors.some((s) => s.kind === 'npc' && !s.civil && s.alive);
   yield () => c.silent && c.hunters() < 5;
-  const o = c.objective({ id: 'encore', title: 'Encore: somebody is alive in the Opera House', detail: 'In through the porch at the south end of the Quad', markers: [ENCORE.foyer] });
+  const o = c.objective({ id: 'encore', title: 'Encore: somebody is alive in the Opera House', detail: 'In through the lobby on either side of it, round the south corners of the Quad', markers: ENCORE.foyers });
   c.say('op_call', 'op_call2');
   if (squad) c.say('op_sq');
-  yield () => !!c.near(ENCORE.foyer, 46, 5);
+  yield () => nearFoyer(c, 46, 5);
   const house = new House(c, o);
   c.engaged = true;
   w.director.running = false;
-  yield () => !!c.near(ENCORE.foyer, 15, 3) || w.players.some(inHall);
+  yield () => nearFoyer(c, 15, 3) || w.players.some(inHall);
   c.mood('tension');
   w.director.clearHordes();
   for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && !w.players.some((p) => p.pos.distanceTo(z.pos) < 12)) w.loseInterest(z);
@@ -298,11 +302,11 @@ function* leaves(c: Ctx, o: Objective, house: House): Gen {
   w.touch();
   yield* c.speak('op_b1');
   const she = w.addCivil('Nasreen', 'female', L_NASREEN, top, 0), he = w.addCivil('Mr. Hegde', 'male', L_HEGDE, [top[0] + 0.9, top[1], top[2] + 0.4], 0);
-  w.walkCivil(she, [ENCORE.foyer, [43, F, -9]], 2.6, true);
-  w.walkCivil(he, [[40, F, -6.5]], 2.5, true);
+  w.walkCivil(she, [ENCORE.foyers[0], [62.5, F, -15]], 2.6, true);
+  w.walkCivil(he, [[69.6, F, -1.5], [63.5, F, -16.5]], 2.5, true);
   house.close();
   w.hush = true;
-  c.update(o, { title: 'Encore: get out of the hall', detail: 'They come down the stairs to the foyer. Meet them there', hint: undefined, markers: ENCORE.doors });
+  c.update(o, { title: 'Encore: get out of the hall', detail: 'They come down the stairs to the lobby on the east side. Meet them there', hint: undefined, markers: ENCORE.doors });
   c.say('op_b2', 'op_b3');
   yield 2.2;
   // row by row, from the back: the stage has a head start
@@ -313,10 +317,13 @@ function* leaves(c: Ctx, o: Objective, house: House): Gen {
   c.mood('horde');
   c.shout('op_wake');
   yield () => !w.players.some((p) => inHall(p) && !atDoor(p)) || w.time > woke + 75;
-  c.update(o, { title: 'Encore: bring them out through the porch', detail: 'To the Quad', markers: [ENCORE.porch] });
+  c.update(o, { title: 'Encore: bring them out through the lobby', detail: 'To the Quad', markers: ENCORE.outside });
   const out = (p: Survivor): boolean => p.pos.z < O.edge + O.entry - 1.5;
   yield () => (w.players.filter((p) => p.active).every(out) && w.players.some((p) => p.active)) || w.time > woke + 90;
-  for (const s of [she, he]) { s.pos.set(ENCORE.porch[0] + (s === he ? 1.2 : 0), F, ENCORE.porch[2] - 1); s.route = []; s.snapshotPrev(); }
+  { // on whichever side the squad came out, they are with them
+    const all = w.players.filter((p) => p.active), e = all.length && all.reduce((a, p) => a + p.pos.x, 0) / all.length < O.cx ? 1 : 0, [x, , z] = ENCORE.outside[e];
+    for (const s of [she, he]) { s.pos.set(x + (s === he ? 1.2 : 0), F, z); s.route = []; s.snapshotPrev(); }
+  }
   c.say('op_b4');
   // the doors fall shut behind them: some are out, the others go on looking for the one who owes them a name
   const near = w.zombies.filter((z) => z.alive && !z.dormant && z.area === 'encore').sort((a, b) => a.pos.distanceTo(she.pos) - b.pos.distanceTo(she.pos));

@@ -67,7 +67,7 @@ export function buildSouthHall(ctx: ShellCtx): void {
 
   // ---- side walls: blank, with the same joint lines; pipes and a cable ladder on the east side (aerial: dark lines)
   const P36: V2 = [19.94, S.back], Q36: V2 = [S.x1, S.back];
-  for (const [a, b, y0, y1] of [[[19, S.north], [19, -10], 15, S.roof], [[19, -10], [18.5, 16], 0, S.roof], [[18.5, 16], P36, 0, S.roof], [P36, A, 0, S.box], [B, Q36, S.soffit, S.box], [RB, Q36, 0, S.soffit], [Q36, [S.x1, 22.2], 0, S.roof], [[59, 22.2], [59, S.north], 27, S.roof]] as [V2, V2, number, number][]) {
+  for (const [a, b, y0, y1] of [[[19, S.north], [19, -10], 15, S.roof], [[19, -10], [18.5, 16], 0, O.floor], [[19, -10], [18.5, 16], O.floor + 3.4, S.roof] /* (between them the Opera House's west lobby) */, [[18.5, 16], P36, 0, S.roof], [P36, A, 0, S.box], [B, Q36, S.soffit, S.box], [RB, Q36, 0, S.soffit], [Q36, [S.x1, 22.2], 0, S.roof], [[59, 22.2], [59, S.north], 27, S.roof]] as [V2, V2, number, number][]) {
     const w = lines(a, b, y0 < 12 ? 12.15 : y0 + 0.9, y1 - 0.5); kit.buf('white', a[0], a[1]).wallQuad(a, b, y0, y1, C.wall, 0.5);
     if (y0 < 1) w.box('plaster', w.len / 2, 0.02, 0, 0.7, w.len, 0.06, C.base);
     if (w.len > 6) for (let s = 3; s < w.len - 1; s += 8.5) w.pipe(s, y0, y1 - 0.3);

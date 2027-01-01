@@ -1,8 +1,7 @@
 import { col, type WorldKit } from '../kit';
-import { BUILDINGS, GJB_AC, GJB_ARCADE_TOP, GJB_EAST, GJB_L1, gjbcEastX, QUAD, type V2 } from '../layout';
+import { BUILDINGS, GJB_AC, GJB_ARCADE_TOP, GJB_EAST, GJB_L1, GJB_OPERA_LOBBY as PASSAGE, gjbcEastX, QUAD, type V2 } from '../layout';
 import { collideWallWith, type Opening as Cut } from '../openings';
-import { curtain, FACE, skin } from './faceKit';
-import { PASSAGE } from './operaFoyer';
+import { curtain, FACE, skin, oakWindow } from './faceKit';
 import { C } from './rooms';
 import { rect } from './util';
 
@@ -20,13 +19,13 @@ export function buildColonnades(kit: WorldKit): void {
   for (const id of ['gjb_e2', 'gjb_e3']) {
     const poly = BUILDINGS.find((b) => b.id === id)!.poly, tag = `bld:${id}`;
     c.addPolygon(poly, 0.4, 'concrete', tag, L1 - 0.4); // a slab: the food hall under it has its own floor and walls (foodhall.ts)
-    c.addPolygon(id === 'gjb_e3' ? [poly[0], poly[1], [gjbcEastX(PASSAGE.z0) + GJB_EAST.glassO, PASSAGE.z0], [59, PASSAGE.z0]] : poly, top - L1, 'concrete', tag, L1); // (south of it the passage: operaFoyer.ts)
+    c.addPolygon(id === 'gjb_e3' ? [poly[0], poly[1], [gjbcEastX(PASSAGE.hall[0]) + GJB_EAST.glassO, PASSAGE.hall[0]], [59, PASSAGE.hall[0]]] : poly, top - L1, 'concrete', tag, L1); // (south of it the hall before the Opera House's lobby: operaLobby.ts)
     // the block is hollow (its rear wall runs askew)
     kit.buf('roof', 70, (poly[0][1] + poly[3][1]) / 2).flatPoly(poly, top - 0.03, FACE.ROOF, 2);
   }
   // end faces towards the entrance block and the cafeteria
   kit.segBox('white', [59, -75.99], [82.9, -75.99], L1 - 0.4, top - 0.05, 0.02, C.wall);
-  for (const [y0, y1] of [[L1 - 0.4, L1], [L1 + PASSAGE.h, top - 0.05]]) kit.segBox('white', [59, -10.01], [88, -10.01], y0, y1, 0.02, C.wall); // (between them the passage to the Opera House: operaFoyer.ts)
+  for (const [y0, y1] of [[L1 - 0.4, L1], [L1 + PASSAGE.h, top - 0.05]]) kit.segBox('white', [59, -10.01], [88, -10.01], y0, y1, 0.02, C.wall); // (between them the Opera House's lobby: operaLobby.ts)
   const D = GJB_AC.lobbyDoor;
   backWall(kit, [59, -76], [59, -10], [PASSAGE.way], [[-69.75, -66.35], [-29.85, -27.75]]);
   backWall(kit, [16, -24], [16, -95], [[D[0], D[1]]], [[-80.4, -77.2]]);
@@ -42,10 +41,12 @@ function backWall(kit: WorldKit, a: V2, b: V2, open: V2[], shut: V2[]): void {
   cols.slice().sort((p, q) => S(p) - S(q)).forEach((z, i) => {
     const s0 = S(z) + 0.6, s1 = Math.min(L - 0.4, s0 + QUAD.colSpacing - 1.2);
     if (s1 - s0 < 0.8) return;
-    high.push({ s0, s1, y0: L1 + 5.1, y1: L1 + 7.3 });
+    if (a[0] !== 59 || z < PASSAGE.hall[0]) high.push({ s0, s1, y0: L1 + 5.1, y1: L1 + 7.3 });
     if (![...doors, ...closed].some((d) => d.s0 < s1 && d.s1 > s0) && i % 3 !== 1) low.push({ s0, s1, y0: L1 + 0.32, y1: L1 + 3.3 });
   });
-  skin(kit, 'white', a, b, L1, ARC, 0.18, [...doors, ...closed, ...low, ...high], SLATE);
+  // over the way into the hall before the Opera House two rows of square windows in oak frames (tour 14:33)
+  const oak: Cut[] = a[0] === 59 ? [-18.3, -15.5, -12.7].flatMap((z) => [[4.95, 6.5], [6.95, 8.1]].map(([h0, h1]) => ({ s0: S(z) - 0.85, s1: S(z) + 0.85, y0: L1 + h0, y1: L1 + h1 }))) : [];
+  skin(kit, 'white', a, b, L1, ARC, 0.18, [...doors, ...closed, ...low, ...high, ...oak], SLATE); for (const o of oak) oakWindow(kit, a, b, o);
   for (const o of low) curtain(kit, a, b, o, 0.08, [['g', 1.1], ['g', 1.1], ['g', 1.1]], [L1 + 2.55], { glass: FACE.GLASS });
   for (const o of high) curtain(kit, a, b, o, 0.08, [['g', 1.1], ['g', 1.1], ['g', 1.1]], [], { glass: FACE.GLASS });
   for (const o of closed) { // dark glazed leaves in steel frames, long upright handles

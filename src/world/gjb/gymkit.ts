@@ -56,7 +56,7 @@ const SHEET = new WeakMap<object, SignsGym>();
 /** The sheet with the words and pictures of the gym and the banners of the courts (key GSIGN), drawn once. */
 export function gymSigns(kit: WorldKit): SignsGym {
   const had = SHEET.get(kit.mats); if (had) return had;
-  const atlas = new SignAtlas(2048, 1200), S = drawSignsGym(atlas); atlas.pack();
+  const atlas = new SignAtlas(2048, 1536), S = drawSignsGym(atlas); atlas.pack();
   const tex = new THREE.CanvasTexture(atlas.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; kit.mats.set(GSIGN, new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   SHEET.set(kit.mats, S); return S;
 }

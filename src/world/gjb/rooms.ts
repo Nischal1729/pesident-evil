@@ -443,11 +443,10 @@ export function lounge(kit: WorldKit, g: GroupKit, spots: V2[], y0: number): voi
   }
 }
 
-/** Drinking-water cooler (steel cabinet with a blue tank top). */
-export function cooler(kit: WorldKit, g: GroupKit, x: number, z: number, y0: number): void {
-  g.box('metal', x, y0 + 0.6, z, 0.5, 1.2, 0.45, 0, col('#c4c8cc'));
-  g.box('metal', x, y0 + 1.35, z, 0.36, 0.3, 0.36, 0, col('#3f78b5'));
-  kit.collision.addCircle(x, z, 0.32, 1.5, 'metal', 'prop', y0);
+/** Drinking water: dispenser with a bottle on top, its back to a wall; taps towards `yaw` (0 = +z). */
+export function cooler(kit: WorldKit, x: number, z: number, y0: number, yaw: number): void {
+  itemAt('cooler', x, y0, z, yaw, 0.03);
+  kit.collision.addCircle(x, z, 0.24, 1.35, 'metal', 'prop', y0);
 }
 
 /**

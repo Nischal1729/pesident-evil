@@ -9,14 +9,17 @@ export interface FaceGeo {
   tex: THREE.DataTexture;
   /** metres at full deflection, per shape */
   scale: Float32Array;
+  /** edge of the upper teeth, edge of the lower teeth (y), front of the upper teeth (z), half the width of the arch: bind pose, metres */
+  mouth: THREE.Vector4;
 }
 
 interface Head { shapes: string[]; bodies: Record<string, { map: [number, number]; n: number; s: [number, number, number, number][] }> }
 
 /** weights a character can carry: what the file holds, filled up to whole texels */
 export const SHAPES = 40;
-/** texels after the other parameters: where the eyes point, state of the skin, weights */
-export const FACE_TEXELS = 2 + SHAPES / 4;
+/** texels after the other parameters: where the eyes point; near, tears, flush, sweat; folds (forehead, frown, smile) and age; bindi, glasses; then the weights */
+export const FACE_HEAD = 4;
+export const FACE_TEXELS = FACE_HEAD + SHAPES / 4;
 
 export class FaceSet {
   /** name of a shape -> its place */
@@ -100,14 +103,28 @@ export class FaceSet {
       }
       for (let i = 0; i < lash.length; i++) put(row + (m + i) * 4, L[i * 3] / most, L[i * 3 + 1] / most, L[i * 3 + 2] / most);
     }
-    const col = new Uint16Array(total);
-    for (let i = 0; i < m; i++) col[map[i * 2]] = i + 1;
-    lash.forEach((v, i) => { col[v] = m + i + 1; });
-    lods.forEach((q, l) => q.setAttribute('aFace', new THREE.BufferAttribute(l ? new Uint16Array(q.getAttribute('position').count) : col, 1)));
+    const col = new Uint16Array(total * 2);
+    for (let i = 0; i < m; i++) col[map[i * 2] * 2] = i + 1;
+    lash.forEach((v, i) => { col[v * 2] = m + i + 1; });
+    const mouth = parts(P, R, ix, own, eye, col);
+    lods.forEach((q, l) => q.setAttribute('aFace', new THREE.BufferAttribute(l ? new Uint16Array(q.getAttribute('position').count * 2) : col, 2)));
     const tex = new THREE.DataTexture(data, F, N * 2, THREE.RGBAFormat);
     tex.minFilter = tex.magFilter = THREE.NearestFilter;
     tex.generateMipmaps = false;
     tex.needsUpdate = true;
-    return { tex, scale };
+    return { tex, scale, mouth };
   }
+}
+
+/** What is what behind the lips (second number of `aFace`): 1 upper teeth, 2 lower teeth, 3 tongue, 4 the walls. They are separate pieces of the mesh. */
+function parts(P: Float32Array, R: Uint8Array, ix: ArrayLike<number>, own: number, eye: THREE.Vector3, col: Uint16Array): THREE.Vector4 {
+  const up = new Int32Array(own).map((_, i) => i), root = (a: number): number => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
+  const inside = (i: number): boolean => R[i * 4] === 6 && P[i * 3 + 1] > eye.y - 0.11 && P[i * 3 + 1] < eye.y - 0.03 && Math.abs(P[i * 3]) < 0.05 && P[i * 3 + 2] > eye.z - 0.08;
+  for (let i = 0; i < ix.length; i += 3) if (ix[i] < own && inside(ix[i])) for (const k of [1, 2]) if (ix[i + k] < own) up[root(ix[i])] = root(ix[i + k]);
+  const box = new Map<number, number[]>();
+  for (let i = 0; i < own; i++) if (inside(i)) { const r = root(i), b = box.get(r) ?? [9, -9, 9, -9, -9]; b[0] = Math.min(b[0], P[i * 3]); b[1] = Math.max(b[1], P[i * 3]); b[2] = Math.min(b[2], P[i * 3 + 1]); b[3] = Math.max(b[3], P[i * 3 + 1]); b[4] = Math.max(b[4], P[i * 3 + 2]); box.set(r, b); }
+  // rows of teeth and the tongue go from one side to the other and are low; the rest are walls
+  const rows = [...box].filter(([, b]) => b[0] < -0.01 && b[1] > 0.01 && b[3] - b[2] < 0.021).sort((a, b) => b[1][2] - a[1][2]), top = rows[0], low = rows.slice(1).sort((a, b) => b[1][4] - a[1][4])[0];
+  for (let i = 0; i < own; i++) if (inside(i)) { const r = root(i), b = box.get(r)!; col[i * 2 + 1] = top && r === top[0] ? 1 : low && r === low[0] ? 2 : b[3] - b[2] < 0.012 ? 3 : 4; }
+  return new THREE.Vector4(top?.[1][2] ?? eye.y - 0.066, low?.[1][3] ?? eye.y - 0.066, top?.[1][4] ?? eye.z, top?.[1][1] ?? 0.025);
 }

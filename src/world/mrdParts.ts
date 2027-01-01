@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuffer, InteriorKit, PlanFrame } from './buildings';
-import { itemAt, pieceAt } from './dressing/furniture';
+import { itemAt, leafGear, pieceAt } from './dressing/furniture';
 import { col, type DetailKey } from './kit';
 import { MRD_FRAME, type V2 } from './layout';
 import { marbleSheet } from './mrdShell';
@@ -86,7 +86,7 @@ export class Face {
     const w = (o.w ?? 1.0) / 2, f = 0.06; for (const e of [-1, 1]) this.soft('metal', u + e * (w + f / 2) - f / 2, u + e * (w + f / 2) + f / 2, y, y + 2.62, 0, 0.07, INK, 0.008);
     this.box('metal', u - w, u + w, y + 2.56, y + 2.62, 0, 0.07, INK); this.box('metal', u - w, u + w, y + 2.14, y + 2.2, 0, 0.07, INK); this.box('glass', u - w, u + w, y + 2.2, y + 2.56, 0, 0.02, GLASS);
     this.box('wood', u - w, u + w, y + 0.012, y + 2.14, 0, 0.045, LEAF); this.box('metal', u + w * 0.02, u + w * 0.2, y + 0.45, y + 1.86, 0.045, 0.056, STEEL); this.box('metal', u + w * 0.09, u + w * 0.13, y + 0.45, y + 1.86, 0.056, 0.06, LEAF);
-    this.box('metal', u - w + 0.07, u - w + 0.11, y + 0.94, y + 1.12, 0.045, 0.06, STEEL); this.pipe(u - w + 0.09, y + 1.05, 0.085, u - w + 0.21, y + 1.05, 0.085, 0.011, STEEL);
+    { const q = this.at(u + w, 0.045); leafGear(q[0], y + 0.012, q[1], [this.nx, this.nz], [-this.ux, -this.uz], w * 2, 33, 2.12); }
     if (o.emblem) { const p = this.at(u, 0.03); gear(this, p, y + 2.38); }
     if (uv) this.plate(uv, u, y + 2.77); if (o.mat !== false) this.box('dark', u - w - 0.02, u + w + 0.02, y + 0.008, y + 0.022, 0.08, 0.72, col('#26221f'));
   }
@@ -203,13 +203,7 @@ export function chairStack(m: Mrd, s: number, t: number, y: number, n: number, y
   if (solidBlock) m.k.kit.collision.addCircle(p[0], p[1], 0.3, 0.85 + n * 0.07, 'wood', 'chair', y);
 }
 /** Black wall fan with a green hub on a bracket, tilted down. `p` its foot on the wall, `d` the way it looks. */
-export function wallFan(m: Mrd, p: P3, d: V2): void {
-  const g = m.k.b('metal'), dl = Math.hypot(d[0], d[1]), dx = d[0] / dl, dz = d[1] / dl, cs = Math.cos(0.32), sn = Math.sin(0.32), c: P3 = [p[0] + dx * 0.42, p[1] + 0.1, p[2] + dz * 0.42], n: P3 = [dx * cs, -sn, dz * cs], e1: P3 = [-dz, 0, dx], e2: P3 = [dx * sn, cs, dz * sn], GREEN = col('#1f9a50');
-  const at = (a: number, r: number, o: number): P3 => [0, 1, 2].map((q) => c[q] + (e1[q] * Math.cos(a) + e2[q] * Math.sin(a)) * r + n[q] * o) as P3;
-  tube(g, [p[0], p[1] - 0.28, p[2]], [c[0] - n[0] * 0.14, c[1] - 0.06, c[2] - n[2] * 0.14], 0.018, INK); g.beam([p[0] + dx * 0.02, p[1] - 0.34, p[2] + dz * 0.02], [p[0] + dx * 0.02, p[1] - 0.18, p[2] + dz * 0.02], 0.13, 0.05, GREEN); tube(g, at(0, 0, -0.2), at(0, 0, -0.02), 0.075, GREEN, 8); tube(g, at(0, 0, 0.05), at(0, 0, 0.1), 0.05, GREEN, 8);
-  for (let q = 0; q < 14; q++) { const a = (q / 14) * 6.2832, b = ((q + 1) / 14) * 6.2832; tube(g, at(a, 0.31, 0.02), at(b, 0.31, 0.02), 0.01, INK, 4); tube(g, at(a, 0.2, 0.085), at(b, 0.2, 0.085), 0.004, INK, 3); tube(g, at(a, 0.05, 0.1), at(a, 0.31, 0.03), 0.0045, INK, 3); tube(g, at(a + 0.22, 0.07, -0.12), at(a + 0.22, 0.31, 0.01), 0.0045, INK, 3); }
-  for (let q = 0; q < 3; q++) { const a = (q / 3) * 6.2832 + p[0], u = at(a - 0.2, 0.05, 0.01), v = at(a + 0.42, 0.05, 0.04), w = at(a + 0.5, 0.27, 0.045), x = at(a - 0.12, 0.27, 0.0); for (const e of [1, -1]) quad3(g, [u, v, w, x], [n[0] * e, n[1] * e, n[2] * e], col('#3c4247')); }
-}
+export function wallFan(p: P3, d: V2): void { pieceAt(`fan_wall~${Math.abs(Math.round(p[0] * 7)) % 3 * 37}`, p[0], p[1], p[2], Math.atan2(d[0], d[1])); }
 /** Swing-top bin, its flap towards (ds, dt). */
 export function bin(m: Mrd, s: number, t: number, y: number, ds = 0, dt = 1): void { const p = F.at(s, t); piece('bin_swing', s, t, y, ds, dt); m.k.kit.collision.addCircle(p[0], p[1], 0.26, 0.7, 'metal', 'prop', y); }
 /** Bottle water cooler, its taps towards (ds, dt). */

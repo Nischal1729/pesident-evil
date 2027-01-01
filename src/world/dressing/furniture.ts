@@ -34,10 +34,19 @@ export function chairAt(name: 'chair' | 'chair_orange' | 'chair_lab' | 'chair_ta
 export function pieceAt(name: string, x: number, y: number, z: number, yaw: number, color?: number, shadow = true): void {
   put({ name, x, y, z, yaw, pitch: 0, roll: 0, shadow, color });
 }
+/**
+ * Hinges, handle, bolt and the beads of the pane on a door leaf: (x, y, z) the foot of its hinge edge on the face that looks
+ * along `n`; `u` points to the lock edge, `w` away. `has` adds up what it has (furniture/doors.ts GEAR, 15: a class room's leaf).
+ */
+export function leafGear(x: number, y: number, z: number, n: readonly [number, number], u: readonly [number, number], w = 0.96, has = 15, h = 2.35): void {
+  pieceAt(`leaf_gear~${u[0] * n[1] - u[1] * n[0] > 0 ? 1 : -1}~${+w.toFixed(2)}~${has}~${+h.toFixed(2)}`, x, y, z, Math.atan2(n[0], n[1]), undefined, false);
+}
 /** The same lying on the floor: on its back (or, `side`, on its side); `reach` = how far the lowest edge then is from its middle. */
 export function pieceDown(name: string, x: number, y: number, z: number, yaw: number, reach = 0.22, side = false, color?: number): void {
   put({ name, x, y: y + reach, z, yaw, pitch: side ? 0 : -Math.PI / 2 - 0.06, roll: side ? Math.PI / 2 : 0, shadow: false, color });
 }
+/** Thrown over or tipped: turned by `pitch` (about its own x) and `roll` (its z) round its origin at (x, y, z). */
+export function pieceTurned(name: string, x: number, y: number, z: number, yaw: number, pitch: number, roll = 0, color?: number): void { put({ name, x, y, z, yaw, pitch, roll, shadow: false, color }); }
 /** Something flat that leans with its back against a wall, `lean` rad out of the upright; (x, y, z) is the middle of its lower edge. */
 export function pieceLean(name: string, x: number, y: number, z: number, yaw: number, lean: number): void { put({ name, x, y, z, yaw, pitch: -lean, roll: 0, shadow: false }); }
 /** Something on a table or shelf at height y, turned a little. */

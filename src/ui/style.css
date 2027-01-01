@@ -19,7 +19,11 @@ kbd { font: 600 0.8em var(--cond); padding: 1px 6px 2px; border-radius: 3px; bac
 .hud-track h2 + p + .ob { margin-top: 14px; }
 .hud-track .ob b { display: block; font: 600 19px/1.15 var(--cond); }
 .hud-track .ob.main b { font-size: 23px; }
-.hud-track .ob em { font-style: normal; color: var(--accent); margin-left: 10px; }
+.hud-track .ob em { font-style: normal; color: var(--accent); margin-left: 10px; white-space: nowrap; }
+/* readable on a bright sky and in front of leaves */
+.hud-track { isolation: isolate; }
+.hud-track::before { content: ''; position: absolute; z-index: -1; inset: -60px -90px -46px -60px; background: radial-gradient(farthest-side at 34% 42%, rgba(9, 11, 14, 0.6), rgba(9, 11, 14, 0.36) 55%, transparent); pointer-events: none; }
+.hud-track:empty::before { display: none; }
 .hud-track .ob.done { opacity: 0.45; border-color: var(--ok); }
 .hud-track .ob.done b { text-decoration: line-through; text-decoration-thickness: 1px; }
 .hud-track .pr { height: 4px; margin-top: 7px; background: rgba(0, 0, 0, 0.5); }

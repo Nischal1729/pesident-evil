@@ -54,8 +54,8 @@ export interface CastDef {
   eyes?: [number, V3 | string | null, number?][];
 }
 export type FaceMood = 'calm' | 'smile' | 'laugh' | 'sad' | 'worried' | 'afraid' | 'angry' | 'surprised' | 'tired' | 'pain' | 'stern' | 'disgust' | 'focused';
-export type Held = 'can' | 'bottle' | 'phone' | 'card' | 'clipboard' | 'mic';
-export interface PropDef { kit: 'dress' | 'room' | 'obj' | 'more'; item: string; at: V3; yaw?: number; s?: number; tilt?: number }
+export type Held = 'can' | /** the can with print one can read */ 'label' | 'bottle' | 'phone' | 'card' | 'clipboard' | 'mic';
+export interface PropDef { /** 'made': src/story/things.ts */ kit: 'dress' | 'room' | 'obj' | 'more' | 'made'; item: string; at: V3; yaw?: number; s?: number; tilt?: number }
 /** a lamp of the set, in candela */
 export interface LightDef { at: V3; color: number; cd: number; r: number }
 export interface ShotDef {
@@ -69,6 +69,8 @@ export interface ShotDef {
   along?: string;
   /** the camera keeps this one in the picture instead of looking at `l`: who, and how far from the middle (−1 left edge … 1 right edge), how far above the middle */
   on?: [string, number?, number?];
+  /** the camera looks at what this one holds in their hand (+ `l`, metres), and the lens is focused on it */
+  thing?: string;
   /** whom the lens is focused on, from which second; it pulls from one to the other */
   sharp?: [number, string][];
   /** the camera's points are relative to this one (x right, y up, z ahead) */
@@ -167,6 +169,8 @@ const sitters = (): CastDef[] => CAMPAIGN_SPOTS.hallSeats.map(([x, z], i): CastD
 const deskCans = (): PropDef[] => CAMPAIGN_SPOTS.hallSeats.filter((_, i) => i % 3).map(([x, z], i): PropDef => ({ kit: 'dress', item: 'can', at: [x + 0.4, CAMPAIGN_SPOTS.hallY + 0.82, z + 0.5], yaw: i }));
 
 /** Where the booth set stands: far below the campus, where no daylight comes. */
+/** Seven on the east lawn: body, a woman's walk, where they come from (z), where the bell stops them (x, z). */
+const BELL: [string, boolean, number, number, number][] = [['z_shirt', false, -60.4, 104.5, -60.9], ['z_denim', false, -57.6, 103.4, -59.3], ['z_cardi', true, -59.9, 103.6, -61.9], ['z_office', false, -58.6, 101.6, -60.7], ['z_tee', false, -61.9, 101.0, -58.5], ['z_polo', false, -65.0, 100.2, -62.9], ['z_track', false, -55.0, 101.4, -57.2]];
 export const SCENES_BOOTH: V3 = [0, -60, -150];
 const bo = (x: number, y: number, z: number): V3 => [SCENES_BOOTH[0] + x, SCENES_BOOTH[1] + y, SCENES_BOOTH[2] + z];
 const MEERA: CastDef = { body: 'meera', at: bo(0, 0, -0.02), yaw: 0, clip: 'desk', t0: 4.2, float: true, wear: 'headphones' };
@@ -214,6 +218,25 @@ const TEAM: CastDef[] = [
   { id: 'manjunath', body: 'manjunath', at: [148.2, H, -126.1], yaw: 1.6, acts: [[0, 'waitM', 5]], mood: [[0, 'stern', 0.7]], eyes: [[0, [165, H + 1.6, -127]]] },
 ];
 
+// ---- the lounge: who is there already, and where they stay (the same places as `lounge` in chapters.ts)
+const LY = CAMPAIGN_SPOTS.loungeSpots.ammo.pos[1];
+const lo = (x: number, h: number, z: number): V3 => [x, LY + h, z];
+const L_TABLE = (o: Partial<CastDef> = {}): CastDef => ({ id: 'table', body: 'f', at: lo(66.58, 0, -79.95), yaw: Math.PI / 2, shirt: '#3d6ea8', float: true, acts: [[0, 'sitTableF']], ...o });
+const L_HEAD = (o: Partial<CastDef> = {}): CastDef => ({ id: 'head', body: 'm', at: lo(68.22, 0, -79.95), yaw: -Math.PI / 2, shirt: '#2f6b52', float: true, acts: [[0, 'sitTableM', 2]], ...o });
+const L_PHONE = (o: Partial<CastDef> = {}): CastDef => ({ id: 'amma', body: 'f', at: lo(60.5, 0, -78.1), yaw: 1.55, shirt: '#e8e4da', float: true, acts: [[0, 'phoneF', 1]], holds: { R: 'phone' }, ...o });
+const L_SLEEP: CastDef = { body: 'm', at: lo(63.15, 0.16, -79.55), yaw: Math.PI, shirt: '#d9b04a', float: true, clip: 'collapse', t0: -9 };
+const L_TWO: CastDef[] = [{ body: 'f', at: lo(76.9, 0, -81.9), yaw: -1.6, shirt: '#5a4b7c', float: true, acts: [[0, 'crouchTalkF', 1]] }, { body: 'f', at: lo(77.9, 0, -81.8), yaw: 1.7 - Math.PI, shirt: '#c98a9b', float: true, acts: [[0, 'crouchF', 2]] }];
+/** round the table, at the radio */
+const RADIO: PropDef[] = [{ kit: 'made', item: 'radio', at: lo(67.76, 0.765, -79.66), yaw: -0.75 }];
+const ear: [number, V3, number?] = [0, lo(67.7, 0.85, -79.5), 0.6];
+const NIGHT: CastDef[] = [
+  { id: 'ananya', body: 'ananya', at: lo(67.4, 0, -79.13), yaw: Math.PI, float: true, says: true, acts: [[0, 'sitTableF']], mood: [[0, 'worried', 0.8]], eyes: [ear] },
+  { id: 'rahul', body: 'rahul', at: lo(66.55, 0, -78.25), yaw: 2.75, float: true, acts: [[0, 'hearSadM', 1]], mood: [[0, 'worried', 0.7]], eyes: [ear] },
+  { id: 'manjunath', body: 'manjunath', at: lo(68.5, 0, -78.3), yaw: -2.75, float: true, acts: [[0, 'waitM', 3]], mood: [[0, 'sad', 0.5]], eyes: [ear] },
+  { body: 'player2', at: lo(65.75, 0, -78.9), yaw: 2.2, float: true, acts: [[0, 'hearSadF', 2]], mood: [[0, 'worried', 0.6]], eyes: [ear] }, { body: 'player3', at: lo(69.2, 0, -79.0), yaw: -2.2, float: true, acts: [[0, 'waitM', 4]], mood: [[0, 'worried', 0.5]], eyes: [ear] },
+  { id: 'player', body: 'player', at: lo(67.55, 0, -78.05), yaw: Math.PI, float: true, acts: [[0, 'waitM', 1]], mood: [[0, 'worried', 0.4]], eyes: [ear] },
+];
+
 export const SCENES: Record<string, SceneDef> = {
   intro: {
     shots: [
@@ -227,9 +250,9 @@ export const SCENES: Record<string, SceneDef> = {
           { id: 'rahul', body: 'rahul', at: [161, H, -127.75], to: [140, H, -127.35], speed: 1.25, acts: [[0, 'easyM']], mood: [[0, 'smile', 0.7]], eyes: [[0, 'ananya'], [2.2, null], [2.9, 'ananya']] },
           ...stream(7, [176, H, -131], [136, H, -131], 2.4, 29), ...stream(8, [186, H, -129], [146, H, -128.4], 7, 37, { speed: 1.2 })] },
       // ---- no card, no entry
-      { d: 3.7, a: { p: [156.0, H + 1.62, -128.9], l: [158, H + 1.5, -126], f: 25 }, b: { p: [156.1, H + 1.6, -128.6], l: [158, H + 1.5, -126], f: 23.5 }, tod: 0, morning: true, gate: [1, 1], on: ['manjunath', 0.3, 0.28], sharp: [[0, 'manjunath']], shake: 0.2, say: [[0.1, 'in_card']],
-        cast: [MANJU({ says: true, mood: [[0, 'calm'], [1.9, 'stern', 0.55]], eyes: [[0, [161, H + 1.5, -128.4]], [0.9, [160.4, H + 1.5, -129]], [1.9, 'jeans']] }), JEANS({ mood: [[0, 'surprised', 0.3], [1.9, 'worried', 0.5]], eyes: [[0, [150, H + 1, -128]], [1.9, 'manjunath']] }), ...stream(9, [186, H, -129.6], [140, H, -129.4], 3, 41)] },
-      { d: 2.1, a: { p: [156.75, H + 1.6, -127.25], l: [158, H + 1.5, -126], f: 25 }, tod: 0, morning: true, gate: [1, 1], on: ['jeans', -0.12, 0.28], sharp: [[0, 'jeans']], shake: 0.2, say: [[0.15, 'in_jeans']],
+      { d: 4.25, a: { p: [156.0, H + 1.62, -128.9], l: [158, H + 1.5, -126], f: 25 }, b: { p: [156.1, H + 1.6, -128.6], l: [158, H + 1.5, -126], f: 23.5 }, tod: 0, morning: true, gate: [1, 1], on: ['manjunath', 0.3, 0.28], sharp: [[0, 'manjunath']], shake: 0.2, say: [[0.1, 'in_card']],
+        cast: [MANJU({ says: true, mood: [[0, 'calm'], [2.2, 'stern', 0.55]], eyes: [[0, [161, H + 1.5, -128.4]], [1.0, [160.4, H + 1.5, -129]], [2.2, 'jeans']] }), JEANS({ mood: [[0, 'surprised', 0.3], [1.9, 'worried', 0.5]], eyes: [[0, [150, H + 1, -128]], [1.9, 'manjunath']] }), ...stream(9, [186, H, -129.6], [140, H, -129.4], 3, 41)] },
+      { d: 2.25, a: { p: [156.75, H + 1.6, -127.25], l: [158, H + 1.5, -126], f: 25 }, tod: 0, morning: true, gate: [1, 1], on: ['jeans', -0.12, 0.28], sharp: [[0, 'jeans']], shake: 0.2, say: [[0.15, 'in_jeans']],
         cast: [MANJU({ eyes: [[0, 'jeans']] }), JEANS({ says: true, acts: [[0, 'shrugM', 0.15]], mood: [[0, 'smile', 0.75], [1.5, 'worried', 0.4]], eyes: [[0, 'manjunath'], [1.1, [160.5, H + 0.4, -126], 0.3], [1.7, 'manjunath']] }), ...stream(7, [184, H, -129.8], [140, H, -129.6], 2.4, 53)] },
       { d: 2.5, a: { p: [156.35, H + 1.6, -127.9], l: [158, H + 1.5, -126], f: 20 }, tod: 0, morning: true, gate: [1, 1], on: ['manjunath', 0.16, 0.24], sharp: [[0, 'manjunath']], shake: 0.15, say: [[0.45, 'in_jeans2']],
         cast: [MANJU({ says: true, mood: [[0, 'stern', 0.5]], eyes: [[0, 'jeans'], [2.0, [161, H + 1.5, -128.6]]] }), JEANS({ eyes: [[0, 'manjunath']] }), ...stream(7, [186, H, -129.8], [140, H, -129.6], 2.4, 67)] },
@@ -250,8 +273,13 @@ export const SCENES: Record<string, SceneDef> = {
       // ---- one sip
       { d: 2.5, a: { p: [112.2, 1.6, -69.3], l: [110, 1.45, -66.9], f: 32 }, b: { p: [112.0, 1.58, -69.1], l: [110, 1.46, -66.9], f: 31 }, tod: 0, morning: true, sharp: [[0, 'rahul']], props: stall, say: [[0.5, 'in_free']], shake: 0.15,
         cast: [RAHUL({ says: true, acts: [[0, 'easyM', 2]], can: true, mood: [[0, 'smile', 0.8]], eyes: [[0, 'ananya']] }), ANANYA({ acts: [[0, 'listen']], mood: [[0, 'smile', 0.3]], eyes: [[0, [110.0, 1.2, -66.9], 0.5]] }), ...LAWN] },
-      { d: 3.9, a: { p: [109.2, 1.58, -68.15], l: [110.5, 1.45, -66.6], f: 29 }, b: { p: [109.3, 1.57, -68.0], l: [110.5, 1.45, -66.6], f: 27 }, tod: 0, morning: true, on: ['ananya', -0.16, 0.14], sharp: [[0, 'ananya']], props: stall, say: [[0.2, 'in_label']], shake: 0.15,
-        cast: [ANANYA({ says: true, acts: [[0, 'idleF']], can: true, mood: [[0, 'focused', 0.5], [1.5, 'stern', 0.35], [2.7, 'smile', 0.5]], eyes: [[0, [110.15, 1.05, -66.95], 0.9], [1.55, 'rahul', 0.7]] }), RAHUL({ can: true, mood: [[0, 'smile', 0.5]], eyes: [[0, 'ananya']] }), ...LAWN] },
+      { d: 1.35, a: { p: [109.2, 1.58, -68.15], l: [110.5, 1.45, -66.6], f: 29 }, b: { p: [109.23, 1.58, -68.1], l: [110.5, 1.45, -66.6], f: 28.4 }, tod: 0, morning: true, on: ['ananya', -0.16, 0.14], sharp: [[0, 'ananya']], props: stall, say: [[0.1, 'in_label']], shake: 0.15,
+        cast: [ANANYA({ says: true, holds: { R: 'label' }, mood: [[0, 'smile', 0.35]], eyes: [[0, 'rahul'], [0.55, [110.15, 1.05, -66.95], 0.9]] }), RAHUL({ can: true, mood: [[0, 'smile', 0.5]], eyes: [[0, 'ananya']] }), ...LAWN] },
+      // what she reads, as she sees it
+      { d: 1.75, along: 'ananya', thing: 'ananya', a: { p: [-0.04, 1.5, 0.12], l: [0, 0, 0], f: 26 }, b: { p: [-0.05, 1.48, 0.13], l: [0, 0, 0], f: 24 }, tod: 0, morning: true, props: stall, shake: 0.2,
+        cast: [ANANYA({ says: true, holds: { R: 'label' } }), RAHUL({ can: true }), ...LAWN] },
+      { d: 2.7, a: { p: [109.2, 1.58, -68.15], l: [110.5, 1.45, -66.6], f: 27 }, b: { p: [109.3, 1.57, -68.0], l: [110.5, 1.45, -66.6], f: 26 }, tod: 0, morning: true, on: ['ananya', -0.16, 0.14], sharp: [[0, 'ananya']], props: stall, shake: 0.15,
+        cast: [ANANYA({ says: true, holds: { R: 'label' }, mood: [[0, 'surprised', 0.3], [1.2, 'smile', 0.55]], eyes: [[0, [110.15, 1.05, -66.95], 0.9], [0.25, 'rahul', 0.7]] }), RAHUL({ can: true, mood: [[0, 'smile', 0.5]], eyes: [[0, 'ananya']] }), ...LAWN] },
       { d: 5.9, a: { p: [111.1, 1.62, -68.4], l: [109.5, 1.5, -67.1], f: 29 }, b: { p: [110.95, 1.6, -68.25], l: [109.5, 1.5, -67.1], f: 26 }, tod: 0, morning: true, on: ['rahul', 0.16, 0.14], sharp: [[0, 'rahul']], props: stall, say: [[0.1, 'in_sip']], shake: 0.15,
         cast: [RAHUL({ says: true, clip: 'drink', before: 'idleM', t0: 0.5, can: true, mood: [[0, 'smile', 0.6], [2.9, 'disgust', 0.85, 0.35], [5.0, 'smile', 0.4]], eyes: [[0, 'ananya'], [0.8, null], [3.3, [109.9, 1.1, -67.5], 0.5], [4.6, 'ananya']] }), ANANYA({ eyes: [[0, 'rahul']] }), ...LAWN] },
       { d: 2.7, a: { p: [112.2, 1.6, -69.3], l: [110, 1.45, -66.9], f: 31 }, tod: 0, morning: true, sharp: [[0, 'ananya']], props: stall, shake: 0.15,
@@ -305,9 +333,17 @@ export const SCENES: Record<string, SceneDef> = {
   // the mains are back; at 3.4 s the college bell rings
   bell: {
     live: true,
-    shots: [{ d: 4.6, a: { p: [121.5, 9.5, -88], l: [105, 0.4, -54], f: 44 }, b: { p: [120.5, 8.4, -85], l: [105, 0.6, -54], f: 42 }, world: true },
-      { d: 6.4, a: { p: [112, 1.5, -46], l: [104, 1.3, -62], f: 46 }, b: { p: [111, 1.6, -44], l: [101, 1.5, -64], f: 46 }, world: true, focus: 12 }],
-    lines: [[5, 'bell_why'], [7.2, 'bell_class']],
+    shots: [
+      // they come at us across the lawn, and then they do not
+      { d: 3.5, a: { p: [107.6, 1.25, -60.6], l: [99, 1.25, -59.6], f: 40 }, b: { p: [107.0, 1.45, -60.5], l: [99, 1.35, -59.6], f: 37 }, shake: 0.35, focus: 3.8, key: 1.5,
+        cast: BELL.map(([body, , z, x1, z1], i) => ({ body, at: [x1 - 7.2 - (i % 3) * 0.7, 0, z] as V3, to: [x1, 0, z1] as V3, speed: 3.9, clip: i % 2 ? 'zRunB' : 'zRunA', infected: 0.9, t0: i * 0.37 })) },
+      // nobody moves. Then they turn round, one after the other, and go: not like hunters, like a class that is late
+      { d: 4.1, a: { p: [108.3, 1.62, -57.2], l: [100.6, 1.3, -60.6], f: 40 }, b: { p: [108.6, 1.66, -57.0], l: [99.6, 1.3, -60.8], f: 40 }, focus: 6, key: 1.3,
+        cast: BELL.map(([body, f, , x1, z1], i) => ({ body, at: [x1, 0, z1] as V3, to: [x1 - 12, 0, i === 2 ? z1 + 3 : z1 - 3 + (i % 3)] as V3, yaw: 1.5 + Math.sin(i * 3) * 0.3, go: 1.5 + ((i * 5) % 7) * 0.13, speed: 1.15, clip: f ? 'strollF' : 'strollM', infected: 0.9, t0: i * 0.9 })) },
+      { d: 4.4, a: { p: [112.5, 2.0, -66.5], l: [97, 1.0, -58], f: 42 }, b: { p: [113.2, 4.2, -68], l: [96, 1.0, -58.5], f: 42 }, focus: 13,
+        cast: Array.from({ length: 16 }, (_, i) => { const f = i % 3 === 1, x = 107.5 - ((i * 37) % 97) / 8, z = -50.5 - ((i * 53) % 89) / 6.2; return { body: ['z_tee', 'z_cardi', 'z_shirt', 'z_polo', 'z_denim', 'z_track', 'z_office'][i % 7], at: [x, 0, z] as V3, to: [x - 14, 0, z - 2] as V3, run: true, speed: 1.05 + (i % 4) * 0.08, clip: f ? 'strollF' : 'strollM', infected: 0.9, t0: i * 0.7 }; }) },
+    ],
+    lines: [[3.9, 'bell_why'], [6.6, 'bell_class']],
   },
   // the set of src/story/booth.ts: she faces +Z, the notes to herself are on the wall in front of her
   booth: {
@@ -333,6 +369,84 @@ export const SCENES: Record<string, SceneDef> = {
     shots: [{ d: 3.6, a: { p: [37, Q + 9, -20], l: [37, Q + 1, -56], f: 46 }, b: { p: [37, Q + 5, -28], l: [37, Q + 1.4, -56], f: 40 }, world: true },
       { d: 3, a: { p: [1.6, 0.5, 3], l: [0, 1.7, 0], f: 38 }, b: { p: [1.2, 0.5, 2.5], l: [0, 1.8, 0], f: 34 }, rel: 'boss', world: true, key: 8, shake: 0.2 }],
     lines: [[0.6, 'c4_bags']],
+  },
+  // the end of the first evening: somebody was here before them, and there is water (sitDown in chapters.ts calls the cues)
+  lounge: {
+    live: true,
+    shots: [{ d: 7, a: { p: lo(60.9, 1.9, -82.9), l: lo(70, 1.0, -80.3), f: 46 }, black: true }],
+    lines: [],
+    cues: {
+      in: { d: 7, a: { p: lo(60.9, 1.75, -82.7), l: lo(70, 1.05, -80.4), f: 44 }, b: { p: lo(61.5, 1.6, -82.3), l: lo(70, 1.05, -80.4), f: 40 }, fade: [0.8, 0], key: 5, sharp: [[0, 'table'], [2.6, 'ananya']],
+        cast: [
+          { id: 'rahul', body: 'rahul', at: lo(78.6, 0, -81.9), to: lo(70.9, 0, -80.5), speed: 1.15, float: true, clip: 'slowM', mood: [[0, 'tired', 0.8]], eyes: [[0, null], [2.6, 'table']] },
+          { id: 'ananya', body: 'ananya', at: lo(77.2, 0, -82.5), to: lo(68.9, 0, -81.9), speed: 1.2, float: true, clip: 'slowF', mood: [[0, 'tired', 0.6]], eyes: [[0, 'table'], [3.2, [63.2, LY + 0.3, -79.6]]] },
+          { id: 'player', body: 'player', at: lo(80.0, 0, -82.6), to: lo(72.4, 0, -82.1), speed: 1.2, float: true, mood: [[0, 'tired', 0.5]] },
+          { id: 'manjunath', body: 'manjunath', at: lo(81, 0, -81.6), to: lo(74.6, 0, -81.3), speed: 1.05, float: true, mood: [[0, 'stern', 0.4]] },
+          L_TABLE({ mood: [[0, 'worried', 0.6], [2.4, 'calm']], eyes: [[0, 'rahul', 0.8]] }), L_HEAD(), L_PHONE({ acts: [[0, 'hairF']], holds: {}, eyes: [[0, 'ananya', 0.8]] }), L_SLEEP] },
+      water: { d: 9, a: { p: lo(69.2, 1.55, -82.05), l: lo(70.9, 1.45, -80.5), f: 31 }, b: { p: lo(69.4, 1.53, -81.85), l: lo(70.9, 1.45, -80.5), f: 27 }, on: ['rahul', 0.14, 0.2], sharp: [[0, 'rahul']], key: 7, shake: 0.12,
+        cast: [
+          { id: 'rahul', body: 'rahul', at: lo(70.9, 0, -80.5), yaw: -2.1, float: true, says: true, acts: [[0, 'drink', 3.3], [2.7, 'idleM', 1, 0.9]], holds: { R: 'bottle' }, mood: [[0, 'tired', 0.7], [3.0, 'calm', 0.6], [5.4, 'smile', 0.55, 0.9]], eyes: [[0, null], [2.9, [70.55, LY + 1.05, -80.85], 0.7], [5.0, 'ananya', 0.5]] },
+          { id: 'ananya', body: 'ananya', at: lo(69.75, 0, -80.1), yaw: 1.9, float: true, acts: [[0, 'listen']], mood: [[0, 'worried', 0.5]], eyes: [[0, 'rahul']] }] },
+      gate: { d: 6, a: { p: lo(82.15, 1.56, -83.5), l: lo(81.1, 1.5, -82.35), f: 34 }, b: { p: lo(82.1, 1.55, -83.4), l: lo(81.1, 1.5, -82.35), f: 30 }, on: ['manjunath', -0.16, 0.2], sharp: [[0, 'manjunath']], key: 8, shake: 0.1,
+        cast: [{ id: 'manjunath', body: 'manjunath', at: lo(81.1, 0, -82.35), yaw: 1.75, float: true, says: true, acts: [[0, 'idleM', 3]], mood: [[0, 'tired', 0.7], [2.2, 'sad', 0.45, 1.2]], eyes: [[0, [165, LY - 4, -128], 0.5], [2.6, [84, LY + 0.9, -83.5], 0.6], [4.2, [165, LY - 4, -128], 0.5]] }, ...L_TWO] },
+      out: { d: 7, a: { p: lo(86.6, 1.7, -84.4), l: lo(81.2, 1.35, -82.3), f: 32 }, b: { p: lo(96, 3.6, -88.5), l: lo(80.4, 1.0, -81.4), f: 36 }, fade: [0, 1.0], focus: 9,
+        cast: [{ id: 'manjunath', body: 'manjunath', at: lo(81.1, 0, -82.35), yaw: 1.75, float: true, acts: [[0, 'idleM', 7]], mood: [[0, 'tired', 0.7]], eyes: [[0, [165, LY - 4, -128], 0.5]] },
+          { body: 'rahul', at: lo(71.6, 0, -80.4), yaw: 1, float: true }, { body: 'ananya', at: lo(72.6, 0, -81.2), yaw: -0.9, float: true, acts: [[0, 'talkF']] }, { body: 'player', at: lo(74.4, 0, -81.4), yaw: -1.4, float: true }] },
+    },
+  },
+  // the current is back: somebody gets through to her mother
+  lights: {
+    live: true,
+    shots: [{ d: 4, a: { p: lo(66, 1.1, -81.3), l: lo(67.4, 0.9, -79.6), f: 34 }, black: true }],
+    lines: [],
+    cues: {
+      phones: { d: 4.2, a: { p: lo(66.75, 1.24, -81.8), l: lo(67.2, 0.96, -79.9), f: 36 }, b: { p: lo(66.6, 1.16, -81.55), l: lo(67.2, 0.97, -79.9), f: 33 }, fade: [0.6, 0], key: 5, focus: 1.5,
+        cast: [L_TABLE({ mood: [[0, 'tired', 0.4], [1.6, 'smile', 0.7]], eyes: [[0, [67.2, LY + 0.8, -80.3], 0.9]] }), L_HEAD({ acts: [[0, 'sitTableM', 2], [1.5, 'sitTableF2', 1, 0.9]], mood: [[0, 'tired'], [1.9, 'surprised', 0.5]], eyes: [[1.4, [67.2, LY + 0.8, -80.3], 0.9]] }),
+          { id: 'rahul', body: 'rahul', at: lo(67.5, 0, -78.75), yaw: Math.PI, float: true, acts: [[0, 'waitM']], mood: [[0, 'smile', 0.5]], eyes: [[0, [67.2, LY + 0.8, -80.3], 0.8]] }] },
+      amma: { d: 8, a: { p: lo(62.4, 1.5, -77.75), l: lo(60.5, 1.42, -78.1), f: 31 }, b: { p: lo(62.2, 1.49, -77.8), l: lo(60.5, 1.42, -78.1), f: 26 }, on: ['amma', -0.12, 0.2], sharp: [[0, 'amma']], key: 5, shake: 0.12,
+        cast: [L_PHONE({ says: true, mood: [[0, 'afraid', 0.5], [1.1, 'smile', 0.5, 0.5], [3.4, 'sad', 0.8, 1.1], [5.2, 'smile', 0.45, 1.2]], eyes: [[0, null], [1.0, [63, LY + 1.2, -78], 0.4], [3.3, [61.6, LY + 0.5, -78.6], 0.7]] })] },
+      near: { d: 4, a: { p: lo(66.4, 1.5, -82.5), l: lo(65.2, 1.42, -81.4), f: 30 }, b: { p: lo(66.3, 1.5, -82.35), l: lo(65.2, 1.42, -81.4), f: 27 }, on: ['ananya', 0.14, 0.2], sharp: [[0, 'ananya']], key: 5, shake: 0.12,
+        cast: [{ id: 'ananya', body: 'ananya', at: lo(65.2, 0, -81.4), yaw: 2.2, float: true, acts: [[0, 'noteF', 2]], holds: { R: 'phone' }, mood: [[0, 'sad', 0.5], [2.1, 'smile', 0.35, 1.2]], eyes: [[0, [60.5, LY + 1.5, -78.1], 0.5], [1.9, [65.6, LY + 1.05, -81.8], 0.8]] }, L_SLEEP, L_PHONE()] },
+      out: { d: 6.5, a: { p: lo(88.6, 2.4, -86), l: lo(79.5, 1.2, -81), f: 34 }, b: { p: lo(97, 4.2, -89.5), l: lo(80.4, 1.0, -81.4), f: 38 }, fade: [0, 0.8], sharp: [[0, 'manjunath']],
+        cast: [...L_TWO, L_TABLE(), L_HEAD(), { body: 'manjunath', at: lo(80.9, 0, -82.6), yaw: 1.7, float: true }, { body: 'rahul', at: lo(73.4, 0, -81), yaw: 1, float: true, acts: [[0, 'talkM']] }, { body: 'player', at: lo(74.5, 0, -80.5), yaw: -2.2, float: true }, { body: 'ananya', at: lo(75.0, 0, -81.5), yaw: -1.2, float: true, acts: [[0, 'laughF']] }] },
+    },
+  },
+  // the last night: she has begun to repeat herself (oneDose in chapters.ts calls the cues)
+  night: {
+    live: true,
+    shots: [{ d: 4, a: { p: lo(66, 1.3, -81.3), l: lo(67.4, 1.1, -79.3), f: 34 }, black: true }],
+    lines: [],
+    cues: {
+      ask: { d: 9, a: { p: lo(66.3, 1.32, -81.25), l: lo(67.4, 1.12, -79.13), f: 34 }, b: { p: lo(66.55, 1.28, -80.95), l: lo(67.4, 1.14, -79.13), f: 28 }, on: ['ananya', -0.1, 0.16], sharp: [[0, 'ananya']], key: 4, shake: 0.1, props: RADIO, cast: NIGHT },
+      // ten past eight, the same morning
+      flash: { d: 2.3, set: 'booth', a: { p: bo(0.72, 0.97, 1.12), l: bo(0.16, 0.9, 0.3), f: 31 }, b: { p: bo(0.69, 0.96, 1.08), l: bo(0.17, 0.89, 0.3), f: 29 }, tod: 1, power: 1, focus: 0.68, key: 3.2, lights: DAY_BOOTH, props: [{ kit: 'dress', item: 'can', at: bo(0.34, 0.76, 0.56), yaw: 3.6 }],
+        cast: [{ ...MEERA, gaze: [[0, 1, 0.3]], mood: [[0, 'smile', 0.9], [1.1, 'laugh', 0.5]], eyes: [[0, bo(0.5, 1.15, 0.95), 0], [1.3, bo(0.34, 0.85, 0.56), 0]] }] },
+      ten: { d: 6, set: 'booth', a: { p: bo(0.6, 1.14, 0.9), l: bo(-0.02, 1.04, 0.1), f: 34 }, b: { p: bo(0.52, 1.13, 0.86), l: bo(-0.02, 1.05, 0.1), f: 30 }, tod: 1, power: 1, sharp: [[0, 'meera']], key: 2.2, lights: BOOTH_LIGHTS,
+        cast: [{ ...MEERA, says: true, gaze: [[0, 0.5, 0.1], [0.8, 0.95, 0.25], [4, 0.85, 0.05]], mood: [[0, 'calm'], [2.2, 'sad', 0.4, 1.2]], eyes: [[0, bo(0.1, 0.8, 0.6), 0], [0.9, bo(0.5, 1.1, 1.0), 0]] }] },
+      wall: { d: 5, set: 'booth', a: { p: bo(-0.3, 1.42, 0.66), l: bo(-0.34, 1.44, 1.44), f: 46 }, b: { p: bo(0.2, 1.43, 0.72), l: bo(0.24, 1.44, 1.44), f: 44 }, tod: 1, power: 1, focus: 0.74, lights: BOOTH_LIGHTS },
+      show: { d: 11, set: 'booth', a: { p: bo(0.3, 1.16, 1.12), l: bo(0.0, 1.03, 0.08), f: 34 }, b: { p: bo(0.24, 1.13, 0.98), l: bo(0.0, 1.05, 0.08), f: 25 }, tod: 1, power: 1, sharp: [[0, 'meera']], key: 2.4, lights: BOOTH_LIGHTS,
+        cast: [{ ...MEERA, says: true, gaze: [[0, 0.8, 0.1], [2.5, 0.95, 0.18], [6.2, 0.7, 0], [8, 0.95, 0.12]], mood: [[0, 'sad', 0.5], [3.4, 'smile', 0.3, 1.4], [5.6, 'sad', 0.9, 1.4]], eyes: [[0, bo(0.28, 1.15, 1.1), 0], [6, bo(0.1, 0.85, 0.7), 0], [7.8, bo(0.26, 1.15, 1.1), 0]] }] },
+      faces: { d: 4.5, a: { p: lo(66.25, 1.52, -80.5), l: lo(66.75, 1.4, -78.3), f: 27 }, b: { p: lo(66.9, 1.52, -80.6), l: lo(68.45, 1.42, -78.35), f: 27 }, key: 4, sharp: [[0, 'rahul'], [1.5, 'manjunath']], shake: 0.1, props: RADIO, cast: NIGHT },
+      vial: { d: 7.5, a: { p: lo(66.96, 0.9, -79.2), l: lo(67.49, 0.8, -79.575), f: 21 }, b: { p: lo(67.0, 0.875, -79.22), l: lo(67.488, 0.796, -79.57), f: 17 }, key: 2, focus: 0.62, props: [...RADIO, { kit: 'made', item: 'vial', at: lo(67.475, 0.765, -79.565), yaw: -0.95 }], cast: NIGHT },
+      think: { d: 9, a: { p: lo(68.9, 1.5, -81.3), l: lo(67.3, 1.3, -78.6), f: 42 }, b: { p: lo(69.6, 1.75, -82.2), l: lo(67.3, 1.2, -78.6), f: 42 }, key: 5, sharp: [[0, 'ananya']], props: [...RADIO, { kit: 'made', item: 'vial', at: lo(67.475, 0.765, -79.565), yaw: -0.95 }], cast: NIGHT },
+    },
+  },
+  // nineteen days later: the same gate in the same light, and as little as possible (theMorningAfter in chapters.ts calls the cues)
+  after: {
+    shots: [{ d: 4, a: { p: [149, H + 4.6, -135.5], l: [168, H + 2.4, -127.5], f: 42 }, black: true }],
+    lines: [],
+    cues: {
+      gate: { d: 8, a: { p: [149, H + 4.6, -135.5], l: [168, H + 2.4, -127.5], f: 42 }, b: { p: [150.4, H + 3.7, -134.3], l: [167.6, H + 2.1, -127.6], f: 42 }, tod: 0, morning: true, gate: [1, 1], fade: [2.2, 0], title: ['Nineteen days later', '8:02 AM'],
+        cast: [...stream(4, [178, H, -129.3], [150, H, -129.4], 5, 5), MANJU({ acts: [[0, 'noteM']] }), JEANS({ at: [168.5, H, -128.6], to: [159.1, H, -127.1], speed: 1.05 })] },
+      boy: { d: 5, a: { p: [156.75, H + 1.6, -127.25], l: [158, H + 1.5, -126], f: 25 }, b: { p: [156.8, H + 1.6, -127.2], l: [158, H + 1.5, -126], f: 23.5 }, tod: 0, morning: true, gate: [1, 1], on: ['jeans', -0.12, 0.28], sharp: [[0, 'jeans']], shake: 0.12,
+        cast: [MANJU({ eyes: [[0, 'jeans']] }), JEANS({ says: true, holds: { R: 'card' }, mood: [[0, 'worried', 0.35], [1.5, 'smile', 0.5, 0.9]], eyes: [[0, [158.4, H + 1.1, -126.5], 0.5], [0.7, 'manjunath']] }), ...stream(2, [190, H, -129.8], [150, H, -129.6], 2.4, 53)] },
+      guard: { d: 9, a: { p: [156.35, H + 1.6, -127.9], l: [158, H + 1.5, -126], f: 22 }, b: { p: [156.45, H + 1.6, -127.8], l: [158, H + 1.5, -126], f: 19 }, tod: 0, morning: true, gate: [1, 1], on: ['manjunath', 0.16, 0.24], sharp: [[0, 'manjunath']], shake: 0.1,
+        cast: [MANJU({ says: true, mood: [[0, 'stern', 0.45]], eyes: [[0, 'jeans']] }), JEANS({ holds: { R: 'card' }, eyes: [[0, 'manjunath']] }), ...stream(2, [190, H, -129.8], [150, H, -129.6], 2.4, 67)] },
+      once: { d: 9, a: { p: [156.45, H + 1.6, -127.8], l: [158, H + 1.5, -126], f: 19.5 }, b: { p: [156.5, H + 1.6, -127.7], l: [158, H + 1.5, -126], f: 18 }, tod: 0, morning: true, gate: [1, 1], on: ['manjunath', 0.16, 0.24], sharp: [[0, 'manjunath']], shake: 0.1,
+        cast: [MANJU({ says: true, mood: [[0, 'stern', 0.35], [1.0, 'sad', 0.35, 1.0], [2.4, 'smile', 0.4, 1.3]], eyes: [[0, 'jeans'], [3.6, [150, H + 1.4, -129], 0.5]] }), JEANS({ holds: { R: 'card' }, eyes: [[0, 'manjunath']] }), ...stream(2, [190, H, -129.8], [150, H, -129.6], 2.4, 67)] },
+      in: { d: 13, a: { p: [161.2, H + 1.75, -127.2], l: [146, H + 1.6, -129], f: 38 }, b: { p: [162.6, H + 6.6, -127.6], l: [128, H + 2.6, -130], f: 41 }, tod: 0, morning: true, gate: [1, 1], fade: [0, 2.6],
+        cast: [MANJU({ yaw: -2.3, acts: [[0, 'noteM', 1]], eyes: [[0, 'jeans', 0.7], [3, null]] }), JEANS({ at: [157.2, H, -128.2], to: [120, H, -129.6], speed: 1.25 }), ...stream(3, [150, H, -129], [110, H, -130], 4, 11)] },
+    },
   },
   bossdown: {
     live: true,

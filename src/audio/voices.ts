@@ -38,8 +38,9 @@ export interface LineOptions {
 interface Playing { id: string; src: AudioBufferSourceNode; out: GainNode; nodes: AudioNode[]; panner: PannerNode | null; dist: GainNode | null; follow?: () => P3 | null; end: number; near: [number, number, number]; story: boolean; t0: number; rate: number; env: Float32Array }
 
 const BASE = `${import.meta.env.BASE_URL}audio/`;
-/** speech is levelled to this RMS (of its loud parts) whatever the recording was */
-const TARGET_RMS = 0.11;
+/** What a recording's loud parts may measure (RMS). Within these the file decides: a whisper is mastered lower than talk and a shout
+ *  higher (tools/audio/pick.py), and that difference is half of the acting. Only what lies outside is brought back in. */
+const QUIETEST = 0.06, LOUDEST = 0.15;
 const KEEP_COMPRESSED = 48;
 
 export class Voices {
@@ -145,11 +146,11 @@ export class Voices {
     return true;
   }
 
-  /** How loud every line being spoken is at this moment (0..1), by line id: mouths move with it. */
-  levels(out: Map<string, number>): void {
+  /** Every line being heard: how far into the recording (seconds), the recording, how loud (0..1). */
+  spoken(out: Map<string, { t: number; buf: AudioBuffer; loud: number }>): void {
     out.clear();
-    const now = this.host?.ctx.currentTime ?? 0;
-    for (const p of this.story ? [this.story, ...this.others] : this.others) { const i = Math.floor((now - p.t0) * p.rate / ENV); if (i >= 0 && i < p.env.length) out.set(p.id, p.env[i]); }
+    const c = this.host?.ctx, now = (c?.currentTime ?? 0) - Math.min(0.3, c?.outputLatency || 0); // what the ear gets, not what was sent off
+    for (const p of this.story ? [this.story, ...this.others] : this.others) { const t = (now - p.t0) * p.rate, i = Math.floor(t / ENV); if (i >= 0 && i < p.env.length && p.src.buffer) out.set(p.id, { t, buf: p.src.buffer, loud: p.env[i] }); }
   }
 
   get speaking(): string | null { return this.story ? this.story.id : null; }
@@ -190,7 +191,8 @@ export class Voices {
     src.buffer = buf;
     src.playbackRate.value = pitch;
     const lvl = ctx.createGain();
-    lvl.gain.value = TARGET_RMS / loudRms(buf);
+    const loud = loudRms(buf);
+    lvl.gain.value = Math.min(LOUDEST, Math.max(QUIETEST, loud)) / loud;
     const keep = <T extends AudioNode>(n: T): T => { nodes.push(n); return n; };
     src.connect(keep(lvl));
     // ---- the way it was transmitted
@@ -211,8 +213,8 @@ export class Voices {
     switch (treat) {
       // FM: nearly the full range, a station compressor, no distortion. She must sound like a person in a good microphone
       case 'radio': filt('highpass', 90); filt('peaking', 220, 0.8, 1.5); filt('lowpass', 9500, 0.6); squash(-22, 2.5); gain(0.62); noise = 0.012; break;
-      case 'walkie': filt('highpass', 240); filt('lowpass', 4200); filt('lowpass', 5200); filt('peaking', 420, 0.8, 2); filt('peaking', 1700, 0.8, 2); squash(-25, 3.5, 1.1); gain(0.42); noise = 0.035; break;
-      case 'phone': filt('highpass', 220); filt('lowpass', 4600); filt('lowpass', 5600); filt('peaking', 380, 0.8, 2); squash(-24, 3); gain(0.5); noise = 0.015; break;
+      case 'walkie': filt('highpass', 240); filt('lowpass', 4800); filt('lowpass', 6000); filt('peaking', 420, 0.8, 2); filt('peaking', 1700, 0.8, 2); squash(-22, 2.5, 0.9); gain(0.46); noise = 0.035; break;
+      case 'phone': filt('highpass', 220); filt('lowpass', 4600); filt('lowpass', 5600); filt('peaking', 380, 0.8, 2); squash(-21, 2.2); gain(0.54); noise = 0.015; break;
       case 'tv': filt('highpass', 170); filt('lowpass', 6200); squash(-24, 3); gain(0.5); send(h.reverb.room, 0.18); break;
       case 'horn': {
         // a tin horn loudspeaker on a pole: slaps back from the blocks around it
@@ -222,7 +224,8 @@ export class Voices {
         send(h.reverb.out, 0.2); break;
       }
       case 'hall': gain(0.62); send(h.reverb.hall, 0.42); break;
-      case 'door': filt('lowpass', 1500); filt('lowpass', 2400); filt('peaking', 260, 0.8, 3); gain(0.72); send(h.reverb.room, 0.25); break;
+      // a wooden door takes the top off, not the feeling: consonants and breath stay
+      case 'door': filt('highshelf', 1100, 0.7, -7); filt('lowpass', 3800); filt('peaking', 260, 0.8, 2); gain(0.72); send(h.reverb.room, 0.25); break;
       case 'proctor': gain(0.75); send(h.reverb.hall, 0.3); break;
       case 'mutter': filt('highpass', 180); filt('highshelf', 3000, 0.7, 3); gain(0.5); send(h.indoor() > 0.5 ? h.reverb.room : h.reverb.out, 0.16); break;
       case 'film': send(h.reverb.room, 0.05); break;
@@ -288,7 +291,7 @@ function loudRms(b: AudioBuffer): number {
   for (let i = 0; i + n <= d.length; i += n) { let s = 0; for (let j = i; j < i + n; j += 4) s += d[j] * d[j]; s /= n / 4; e.push(s); if (s > top) top = s; }
   let s = 0, k = 0;
   for (const v of e) if (v > top * 0.06) { s += v; k++; }
-  return k ? Math.max(0.02, Math.sqrt(s / k)) : TARGET_RMS;
+  return k ? Math.max(0.02, Math.sqrt(s / k)) : QUIETEST;
 }
 
 /** People, as positions at mouth height. */

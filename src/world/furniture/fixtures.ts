@@ -35,8 +35,8 @@ function hoseCab(m: Model, w = 0.5, h = 0.7, d = 0.2): void {
   m.hung = true; const cy = h / 2, gy = cy - 0.045, gh = h - 0.21;
   m.mat('paint', RED).box(0, cy, d / 2 - 0.006, w, h, d - 0.012, { r: 0.006, grain: 'y' }); m.box(0, h + 0.005, d / 2 + 0.006, w + 0.02, 0.012, d + 0.02, { r: 0.004 });
   m.mat('glass', '#15191b').box(0, gy, d - 0.004, w - 0.09, gh - 0.02, 0.004, { r: 0 });
-  m.mat('cloth', '#cbbf9f'); const R = Math.min(w, gh) * 0.39, rings = m.lod ? 2 : 6; for (let i = 0; i < rings; i++) { const r = lerp(0.06, R, (i + 0.5) / rings), t = ((R - 0.06) / rings) * 0.5; knob(m, -0.01, gy, d - 0.0015, [[r + t, 0], [r, 0.0045], [r - t, 0]], m.lod ? 14 : 26); }
-  if (!m.lod) m.tube([[R - 0.03, gy - 0.06, d + 0.002], [R + 0.012, gy - 0.12, d + 0.003], [R - 0.01, gy - gh * 0.4, d + 0.003]], 0.009, { bend: 0.05, n: 7 }); m.mat('gloss', RED); knob(m, -0.01, gy, d - 0.0015, [[0.05, 0], [0.045, 0.006], [0, 0.007]], 16);
+  m.mat('cloth', '#cbbf9f'); const R = Math.min(w, gh) * 0.39, rings = m.lod ? 2 : 6; for (let i = 0; i < rings; i++) { const r = lerp(0.06, R, (i + 0.5) / rings), t = ((R - 0.06) / rings) * 0.5; knob(m, -0.01, gy, d - 0.0015, [[r + t, 0], [r, 0.0045], [r - t, 0]], m.lod ? 40 : 26); }
+  if (!m.lod) m.tube([[R - 0.03, gy - 0.06, d + 0.002], [R + 0.012, gy - 0.12, d + 0.003], [R - 0.01, gy - gh * 0.4, d + 0.003]], 0.009, { bend: 0.05, n: 7 }); m.mat('gloss', RED); knob(m, -0.01, gy, d - 0.0015, [[0.05, 0], [0.045, 0.006], [0, 0.007]], m.lod ? 25 : 16);
   m.mat('paint', RED); frame(m, 0, gy, d + 0.004, w - 0.05, gh + 0.05, 0.036, 0.018, 0.004);
   m.mat('lam', '#efece2').box(0, h - 0.062, d - 0.0045, w * 0.62, 0.062, 0.002, { r: 0 }); m.mat('plastic', RED); for (const [y, k] of [[h - 0.05, 0.46], [h - 0.073, 0.3]]) if (!m.lod) m.box(0, y, d - 0.003, w * k, 0.013, 0.001, { r: 0 });
   m.mat('chrome', '#b9bdc0').box(w / 2 - 0.045, gy + 0.01, d + 0.018, 0.016, 0.075, 0.012, { r: 0.004, touch: 0.9 }); knob(m, w / 2 - 0.045, gy + 0.068, d + 0.013, [[0.009, 0], [0.008, 0.003], [0, 0.003]], 10);

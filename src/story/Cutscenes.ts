@@ -4,6 +4,9 @@ import type { CharacterManager } from '../render/Characters';
 import type { GlbCharacterLibrary } from '../render/GlbCharacters';
 import type { Post } from '../render/Post';
 import type { Body } from '../render/chars/bodies';
+import { made } from './things';
+import type { TitleShot } from './title';
+import { terrainY } from '../world/terrain';
 import { ClipSet, sample, type Clip } from '../render/chars/clips';
 import { B } from '../render/chars/rig';
 import { deskPose, drivePose, registerPose, ridePose } from '../render/chars/seated';
@@ -21,6 +24,19 @@ import { buildBooth, headphones } from './booth';
 import { buildBusInside, BUS_FLOOR, HEED, loadBusInside, PASSENGERS } from './busride';
 import { L_HEGDE, L_NASREEN } from '../sim/campaign/encore';
 import type { StoryOverlay } from './overlay';
+
+/** The card alone, for a hand: its ribbon stands up in a stiff loop where it lies about on the campus. */
+const cards = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+function noRibbon(m: THREE.Mesh): void {
+  let g = cards.get(m.geometry);
+  if (!g) {
+    g = m.geometry.clone(); cards.set(m.geometry, g);
+    const P = g.getAttribute('position'), I = g.index!, keep: number[] = [];
+    for (let i = 0; i < I.count; i += 3) if (Math.min(P.getZ(I.getX(i)), P.getZ(I.getX(i + 1)), P.getZ(I.getX(i + 2))) > -0.124) keep.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
+    g.setIndex(keep);
+  }
+  m.geometry = g;
+}
 
 const LOOKS: Record<string, Look> = {
   rahul: { body: 'male', skin: '#8d5a3b', hair: '#1f1712', shirt: '#2f5d9b', pants: '#2b3a55', shoes: '#222222', accessory: '#2d59a8', seed: 21 } as Look,
@@ -54,6 +70,7 @@ export class ActorView extends CharView {
   constructor(readonly def: CastDef, body: Body, ctx: CharContext, height: number, skin: Skin, id: number) {
     const v = (): THREE.Vector3 => new THREE.Vector3();
     super({ id, pos: v(), prev: v(), vel: v(), yaw: 0, prevYaw: 0, scale: 1 } as unknown as Actor, body, ctx, height, skin);
+    this.long = true; body.skinMap?.want(0);
   }
 
   private clip(name: string): Clip | undefined { return this.ctx.clips.map.get(name) ?? this.ctx.clips.map.get(this.body.female ? 'idleF' : 'idleM'); }
@@ -212,6 +229,27 @@ export class Cutscenes {
     this.d.overlay.shot(sh, t, s, w, dt);
   }
 
+  /** The title screen: no world, no rules, only who is in the picture. */
+  title(m: TitleShot | null, t: number, dt: number, cam: THREE.PerspectiveCamera): void {
+    const { lib, chars } = this.d;
+    if (this.titled !== m) {
+      if (this.titled) this.clear();
+      this.titled = null;
+      if (!m) { chars.still(dt); return; }
+      if (!lib?.ready || !chars.context || !lib.clips?.map.has('danceF')) return; // the movements for scenes come a moment after the start
+      this.titled = m;
+      const ctx: CharContext = { ...chars.context, ground: (x, z) => terrainY(x, z), focus: null };
+      m.cast.forEach((c, k) => { const v = this.actor(c, k, ctx); if (v) this.cast.push(v); });
+      for (const a of this.cast) a.peers = this.cast;
+      chars.extras = this.cast;
+    }
+    if (!m) return;
+    for (const a of this.cast) a.at(t * (m.pace ?? 1), cam.position);
+    if (m.lamp) lightPool.request(_l.set(...m.lamp[0]), 0xffd2a0, m.lamp[1], m.lamp[2], 3);
+    chars.still(dt);
+  }
+  private titled: TitleShot | null = null;
+
   /** The inside of the bus goes where the bus is; whoever is called looks up. */
   private aboard(w: World, dt: number, cue: string, t: number): void {
     const f = this.frame!, b = w.bus, g = this.sets.get('bus')!;
@@ -273,6 +311,7 @@ export class Cutscenes {
     for (const a of this.cast) for (const k of ['L', 'R'] as const) {
       const what = a.def.holds?.[k]; if (!what) continue;
       const H = HOLDS[what], g = H.kit ? this.put({ kit: H.kit as PropDef['kit'], item: H.item, at: [0, 0, 0], s: H.s }) : gadget(H.item);
+      if (g && what === 'card') g.traverse((q) => { if ((q as THREE.Mesh).isMesh) noRibbon(q as THREE.Mesh); });
       if (g) { this.props.add(g); a.held.push({ o: g, what, right: k === 'R' }); }
     }
     for (const a of this.cast) if (a.def.can) { const c = this.put({ kit: 'dress', item: 'can', at: [0, 0, 0] }); if (c) this.cans.push(c); }
@@ -300,6 +339,7 @@ export class Cutscenes {
   }
 
   private put(p: PropDef): THREE.Object3D | null {
+    if (p.kit === 'made') { const o = made(p.item); if (o) { o.position.set(...p.at); o.rotation.set(p.tilt ?? 0, p.yaw ?? 0, 0, 'YXZ'); this.props.add(o); } return o; }
     const more = this.kits.get('more'), kit = more?.items.has(p.item) ? more : this.kits.get(p.kit), it = kit?.items.get(p.item); // items made again: dressing/dress.ts
     if (!kit || !it || !this.mats) return null;
     const g = new THREE.Group();
@@ -325,13 +365,15 @@ export class Cutscenes {
     if (sh.rel) { this.relative(sh.rel, w, cam.position); this.relative(sh.rel, w, this.look); }
     const f = (a.f ?? 45) + ((b.f ?? a.f ?? 45) - (a.f ?? 45)) * k;
     cam.up.set(0, 1, 0);
+    const held = sh.thing ? this.who(sh.thing) : null;
     const star = sh.on ? this.who(sh.on[0]) : null;
     if (star) {
       // the head of a person who moves is followed softly, not nailed to its place
       star.eyesAt(_l); if (this.eye.x === Infinity) this.eye.copy(_l); else this.eye.lerp(_l, 1 - Math.exp(-this.dt * 5));
       this.look.copy(this.eye); cam.lookAt(this.look);
       const v = (f * Math.PI) / 360; cam.rotateY(Math.atan((sh.on![1] ?? 0) * Math.tan(v) * cam.aspect)); cam.rotateX(-Math.atan((sh.on![2] ?? 0.2) * Math.tan(v)));
-    } else cam.lookAt(this.look);
+    } else if (held) { const q = held.held[0].o.position, L = sh.a.l; this.look.set(q.x + L[0], q.y + L[1], q.z + L[2]); cam.up.set(0, 1, 0).applyQuaternion(held.held[0].o.quaternion); cam.up.y += 0.2; cam.lookAt(this.look); } // (one holds the head so that one can read it)
+    else cam.lookAt(this.look);
     if (sh.shake) {
       const t = this.shotT, n = (f: number, o: number): number => Math.sin(t * f + o) * 0.6 + Math.sin(t * f * 2.3 + o * 1.7) * 0.4;
       cam.rotateX(n(2.9, 1) * 0.012 * sh.shake); cam.rotateY(n(2.3, 4) * 0.014 * sh.shake); cam.rotateZ(n(1.7, 2) * 0.01 * sh.shake);
@@ -339,7 +381,7 @@ export class Cutscenes {
     if (Math.abs(cam.fov - f) > 1e-3) { cam.fov = f; cam.updateProjectionMatrix(); }
     if (sh.key) this.light(cam.position, sh.key);
     for (const l of sh.lights ?? []) { _l.set(...l.at); if (this.frame) this.inFrame(_l); lightPool.request(_l, l.color, l.cd, l.r, 4, undefined, undefined, 0); }
-    this.d.post.setDof(this.sharp(sh, cam.position) ?? sh.focus ?? null, 1.2);
+    this.d.post.setDof(held ? this.look.distanceTo(cam.position) : this.sharp(sh, cam.position) ?? sh.focus ?? null, 1.2);
   }
 
   private who(id: string): ActorView | null { return this.cast.find((q) => q.def.id === id) ?? this.cast.find((q) => q.def.body === id) ?? null; }
@@ -392,6 +434,7 @@ export class Cutscenes {
   }
 
   private clear(): void {
+    this.titled = null;
     for (const a of this.cast) a.dispose();
     this.cast = [];
     this.cans = [];

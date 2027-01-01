@@ -187,15 +187,37 @@ const L_ARJUN = { body: 'male' as const, skin: '#a36a45', hair: '#161210', shirt
 const L_MEERA = { body: 'female' as const, skin: '#a36a45', hair: '#0e0c0b', shirt: '#d9b04a', pants: '#2d2d30', shoes: '#222222', seed: 83 };
 /** People who made it, sitting about in the lounge: more of them as the night goes on. */
 function lounge(c: Ctx, n: number): void {
-  const w = c.w, L = S.lounge;
-  const have = w.survivors.filter((q) => q.civil && q.name === 'Student').length;
-  const at: [number, number, number][] = [[62, -88.6, 0.6], [63.4, -87.4, 3.6], [69.4, -88.8, 1.2], [70.8, -88, 4.2], [77.8, -86, 2.2], [78.6, -84.4, 4.6], [61.2, -82.4, 5], [73.6, -84.6, 0.2]];
-  const shirts = ['#3d6ea8', '#a33b32', '#2f6b52', '#d9b04a', '#5a4b7c', '#e8e4da', '#c98a9b', '#1f2937'];
+  const w = c.w, y = S.loungeSpots.ammo.pos[1], have = w.survivors.filter((q) => q.civil && q.name === 'Student').length;
+  // on the phone at the window, on the beds and round the table, in twos on the floor, at the other window
+  const at: [number, number, number, string, number][] = [[66.58, -79.95, -Math.PI / 2, 'sitTableF', 0], [60.35, -77.6, 1.3, 'phoneF', 0], [68.22, -79.95, Math.PI / 2, 'sitTableM', 0], [63.15, -79.55, 0, 'lie', 0.16], [76.9, -81.9, 1.5, 'crouchTalkF', 0], [80.0, -81.6, -1.5, 'lookM', 0], [77.9, -81.8, -1.4, 'crouchF', 0], [70.3, -80.6, 2.6, 'hearSadM', 0]];
+  const shirts = ['#3d6ea8', '#e8e4da', '#2f6b52', '#d9b04a', '#5a4b7c', '#e8e4da', '#c98a9b', '#1f2937'];
   for (let i = have; i < Math.min(n, at.length); i++) {
-    const [x, z, yaw] = at[i];
-    w.addCivil('Student', i % 2 ? 'female' : 'male', { body: i % 2 ? 'female' : 'male', skin: ['#8d5a3b', '#a36a45', '#c68e62', '#6b3f28'][i % 4], hair: '#161210', shirt: shirts[i], pants: '#2b3a55', shoes: '#222222', seed: 90 + i }, [x, S.loungeSpots.ammo.pos[1], z], yaw);
+    const [x, z, yaw, act, h] = at[i], f = act.endsWith('F');
+    w.addCivil('Student', f ? 'female' : 'male', { body: f ? 'female' : 'male', skin: ['#8d5a3b', '#a36a45', '#c68e62', '#6b3f28'][i % 4], hair: '#161210', shirt: shirts[i], pants: '#2b3a55', shoes: '#222222', seed: 90 + i, act }, [x, y + h, z], yaw);
   }
-  void L;
+  residents(c);
+}
+/** After a scene in the lounge everybody is where the scene left them: round the table, and whoever was after them has lost them. */
+function atTheTable(c: Ctx): void {
+  const w = c.w, y = S.loungeSpots.ammo.pos[1], at: [number, number][] = [[67.3, -78.3], [69.4, -79.0], [65.6, -78.9], [69.6, -81.0], [66.4, -81.9], [71.2, -81.9], [64.9, -81.4], [73.0, -80.9], [74.9, -81.6], [68.3, -82.6], [76.9, -80.6], [70.4, -77.6]];
+  let i = 0;
+  for (const s of w.survivors) {
+    if (s.civil || !s.alive || Math.hypot(s.pos.x - 70, s.pos.z + 80) > 26) continue;
+    while (i < at.length && w.nav.isBlocked(at[i][0], at[i][1], y)) i++;
+    if (i >= at.length) break;
+    const [x, z] = at[i++];
+    s.pos.set(x, w.collision.groundAt(x, z, y + 1), z); s.vel.set(0, 0, 0); s.vy = 0; s.mantle = null; s.teleportSeq++; s.snapshotPrev();
+  }
+  for (const z of w.zombies) if (z.alive && !z.dormant && Math.hypot(z.pos.x - 70, z.pos.z + 80) < 60 && !w.survivors.some((s) => s.alive && s.pos.distanceToSquared(z.pos) < 9)) w.loseInterest(z);
+}
+/** Whoever was brought in is there, next to what they do for everybody. */
+export function residents(c: Ctx): void {
+  const w = c.w, y = S.loungeSpots.ammo.pos[1], at: Record<string, [number, number, number, string]> = { leela: [64.1, -77.75, 2.9, 'noteF'], shanthamma: [63.0, -82.35, Math.PI, 'waitF'], zoya: [72.9, -82.5, 2.6, 'waitF'], kiran: [66.15, -77.75, Math.PI, 'workM'], divya: [64.45, -78.55, 2.4, 'crouchF'] };
+  for (const r of [...RESCUES, { id: 'divya', name: 'Divya', voice: 'female' as const, look: L_DIVYA }]) {
+    const a = at[r.id];
+    if (!a || !w.shared.rescued.includes(r.id) || w.survivors.some((q) => q.civil && q.name === r.name && q.look.act)) continue;
+    w.addCivil(r.name, r.voice, { ...r.look, act: a[3] }, [a[0], y, a[1]], a[2]);
+  }
 }
 function gone(c: Ctx, s: Survivor): void { c.w.removeSurvivor(s.id); c.w.events.emit('civil', { id: s.id, gone: true, name: s.name, look: s.look, voice: s.voice }); }
 
@@ -210,6 +232,7 @@ function openServices(c: Ctx): void {
   if (!have('vest')) vestRail(c, 'vest', L.vest);
   if (!have('squad_kit')) squadLocker(c, 'squad_kit', L.lockers);
   PERK_IDS.forEach((k, i) => perkCounter(c, k, L.perks[i])); // re-made so a rescued cook changes the price
+  residents(c);
   if (w.shared.rescued.includes('leela') && !have('med_l')) medPoint(c, 'med_l', L.med);
   if (w.shared.rescued.includes('zoya') && !have('arm_l')) armoury(c, 'arm_l', L.armoury);
 }
@@ -366,8 +389,41 @@ function* noEntry(c: Ctx): Gen {
   yield () => c.together(P.lounge, 12, 2);
   c.finish(o4, 200);
   c.mood('safe');
+  lounge(c, 3);
+  yield* c.cutscene('lounge', sitDown(c));
+  atTheTable(c);
+  yield 1.5;
+}
+
+/** The first time they sit down: what the lounge sounds like when nobody is at the door. */
+export function* sitDown(c: Ctx): Gen {
+  c.cue('in');
+  yield 1.2;
   yield* c.speak('c1_lounge');
-  yield 3;
+  yield 0.4;
+  c.cue('water');
+  yield 3.5;
+  yield* c.speak('lo_water');
+  yield 0.5;
+  c.cue('gate');
+  yield 1.3;
+  yield* c.speak('lo_gate');
+  yield 0.5;
+  c.cue('out');
+  yield 5.5;
+}
+/** Current for the first time since the evening: every socket has a phone in it. */
+export function* sockets(c: Ctx): Gen {
+  c.cue('phones');
+  yield 3.6;
+  c.cue('amma');
+  yield 1.0;
+  yield* c.speak('lo_amma');
+  yield 0.8;
+  c.cue('near');
+  yield 3.4;
+  c.cue('out');
+  yield 5.2;
 }
 
 // ------------------------------------------------------------------------------------------------ 2
@@ -444,7 +500,7 @@ function* loadShedding(c: Ctx): Gen {
     if (!w.nav.isBlocked(x, z, 0)) w.spawnAt(w.rand() < 0.15 ? 'crawler' : 'walker', x, terrainY(x, z), z, { dormant: true, act: 'idle', area: 'lawn' });
   }
   const scene = c.spawn(c.cutscene('bell'));
-  yield 3.4;
+  yield 1.6; // it stops them in mid run
   tt.ring(0);
   yield () => scene.done;
   c.say('bell_meera', 'bell_walk');
@@ -456,6 +512,8 @@ function* loadShedding(c: Ctx): Gen {
   yield () => c.together(P.lounge, 12, 2);
   c.finish(o3, 100);
   c.mood('safe');
+  yield* c.cutscene('lights', sockets(c));
+  atTheTable(c);
 }
 
 // ------------------------------------------------------------------------------------------------ 3
@@ -755,6 +813,33 @@ function supplyDrop(c: Ctx): void {
 function fillGuns(p: Survivor): void { for (const q of p.weapons) { const d = slotDef(q); if (d.kind === 'gun') { q.reserve = d.reserve; q.mag = d.mag; } } }
 
 // ------------------------------------------------------------------------------------------------ 4
+/** She is asked for a new sentence, and has one. */
+export function* somethingNew(c: Ctx): Gen {
+  c.cue('ask');
+  yield 0.7;
+  yield* c.speak('c4_new');
+  c.mood('none');
+  yield 1.7; // nobody breathes
+  c.cue('flash');
+  yield 2.2;
+  c.cue('ten');
+  yield 0.9;
+  yield* c.speak('c4_ten');
+  yield 0.5;
+  c.cue('wall');
+  c.spawn((function* (): Gen { yield 4.4; if (!c.w.sceneSkipped() && c.w.shared.scene?.id === 'night') c.cue('show'); })());
+  yield* c.speak('c4_show');
+  yield 0.7;
+  yield* c.speak('c4_hard');
+  yield 0.4;
+  c.cue('faces');
+  yield 2.6;
+  c.cue('vial');
+  c.spawn((function* (): Gen { yield 7.2; if (!c.w.sceneSkipped() && c.w.shared.scene?.id === 'night') c.cue('think'); })());
+  yield* c.speak('c4_kamath');
+  yield 0.6;
+}
+
 /** Meera repeats herself, and there is one full dose. */
 function* oneDose(c: Ctx): Gen {
   const w = c.w;
@@ -766,10 +851,7 @@ function* oneDose(c: Ctx): Gen {
   yield 0.8;
   yield* c.speak('c1_hello');
   yield 1.2;
-  yield* c.speak('c4_new');
-  c.mood('none');
-  yield 3.2;
-  yield* c.speak('c4_ten', 'c4_show', 'c4_hard', 'c4_kamath');
+  yield* c.cutscene('night', somethingNew(c));
   c.finish(hear, 0);
   const pick = yield* c.choose('dose', 'One dose', [
     { label: 'Take it to Meera', text: 'She comes with you. The Proctor keeps his coat: he will take twice the punishment.' },
@@ -939,6 +1021,34 @@ export function* register(c: Ctx): Gen {
   yield 11;
 }
 
+/** The scene after the title card is ready but not in the game yet: whoever asked for it sees the film first. */
+const MORNING_AFTER = false;
+
+/** The same gate, the same light. Whoever was not saved is still on the radio: the recording goes out every morning. */
+export function* theMorningAfter(c: Ctx): Gen {
+  c.cue('gate');
+  yield 6.2;
+  c.cue('boy');
+  yield 0.5;
+  yield* c.speak('af_jeans');
+  yield 0.5;
+  c.cue('guard');
+  yield 0.9;
+  yield* c.speak('af_ask');
+  yield 0.2;
+  c.cue('boy');
+  yield* c.speak('af_adi');
+  yield 0.5;
+  c.cue('once');
+  yield 0.8;
+  yield* c.speak('af_once');
+  yield 0.6;
+  c.cue('in');
+  yield 1.0;
+  yield* c.speak(c.w.shared.rescued.includes('meera') ? 'af_meera' : 'in_morning');
+  yield 2.8;
+}
+
 function* attendance(c: Ctx): Gen {
   const w = c.w, bus = w.bus;
   w.heat = Math.max(w.heat, 4.2);
@@ -1030,6 +1140,8 @@ function* attendance(c: Ctx): Gen {
   c.spawn(c.dayTo(1.54, 38)); // and the sun comes up while the register is read
   c.mood('finale');
   yield* c.cutscene('finale', register(c));
+  c.mood('none');
+  if (MORNING_AFTER) yield* c.cutscene('after', theMorningAfter(c));
   w.events.emit('ending', { won: true, time: 0, rescued: w.shared.rescued.length, notes: w.shared.notes.length });
   yield 3;
 }
