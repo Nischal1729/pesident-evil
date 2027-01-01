@@ -10,7 +10,7 @@ import * as THREE from 'three';
  */
 export const UV_M = 8;
 /** Materials; their numbers are the rows of the tables in material.ts. */
-export const K = { paint: 0, chrome: 1, steel: 2, wood: 3, lam: 4, plastic: 5, cloth: 6, hide: 7, rubber: 8, ply: 9, leaf: 10, perf: 11, clay: 12, soil: 13, gloss: 14, keys: 15, stone: 16, glass: 17, mirror: 18 } as const;
+export const K = { paint: 0, chrome: 1, steel: 2, wood: 3, lam: 4, plastic: 5, cloth: 6, hide: 7, rubber: 8, ply: 9, leaf: 10, perf: 11, clay: 12, soil: 13, gloss: 14, keys: 15, stone: 16, glass: 17, mirror: 18, veneer: 19, brass: 20 } as const;
 export type Kind = keyof typeof K;
 export type P3 = [number, number, number];
 export type P2 = [number, number];
@@ -265,9 +265,9 @@ export class Model {
   }
 
   /** Upholstery: a block with round edges (radius r) whose top swells by `puff`. Centre, then sizes. */
-  cushion(x: number, y: number, z: number, sx: number, sy: number, sz: number, r: number, puff = 0.01, o: { touch?: (x: number, z: number) => number } = {}): this {
+  cushion(x: number, y: number, z: number, sx: number, sy: number, sz: number, r: number, puff = 0.01, o: { touch?: (x: number, z: number) => number; /** squares along an edge */ n?: number } = {}): this {
     if (this.lod && Math.min(sx, sy, sz) < 0.07) return this.box(x, y, z, sx, sy, sz, { touch: o.touch && ((a, _b, c) => o.touch!(a, c)) });
-    const n = this.lod ? 3 : 7, h = [sx / 2, sy / 2, sz / 2], map = new Map<string, number>(), pos: P3[] = [], tri: number[][] = [], [ou, ow] = this.off();
+    const n = this.lod ? 3 : o.n ?? 7, h = [sx / 2, sy / 2, sz / 2], map = new Map<string, number>(), pos: P3[] = [], tri: number[][] = [], [ou, ow] = this.off();
     const c1 = (k: number, a: number): number => { // rows crowd towards the rounded edges
       const t = (k / n) * 2 - 1, q = Math.abs(t), R = Math.min(r, h[a]), e = this.lod ? 0.34 : 0.43; return Math.sign(t) * (q > 1 - e * 2 * 0.999 && !this.lod ? h[a] - R + R * Math.sin(((q - (1 - e * 2)) / (e * 2)) * (Math.PI / 2)) * 1 : this.lod ? q * h[a] : (q / (1 - e * 2)) * (h[a] - R)); };
     const id = (i: number, j: number, k: number): number => {

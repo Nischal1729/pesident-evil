@@ -143,7 +143,9 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Notice stands, security desk, table with water, lift fronts | `be/furnish.ts` furnishHall | 87 ▫ | kit `stand_castor`, `counter`, `lift_front`, `screen_wall`, `board_pvc` | 1 | done |
 | Fire points, collapsible gates, padlocks | `be/interior.ts` | 1170 ▫ | kit `cab_hose`, `gong`; gates bars | 1 | fire points done; gates edges |
 | 13th floor: seats without legs and low tables under the gallery, entrance doors | `beTop.ts` | 62 | kit `seat_floor`, `table_floor`, `leaf_gear` | 1 | done |
-| 13th floor: everything else (long tables, black and red chairs, booths, reading room, canteen, gazebos) | `beTop.ts` | 5200 ▫ | boxes | 1 | todo |
+| 13th floor: red canteen chairs, padded study chairs, woven armchairs, swivel stools | `beTop.ts` | 208 | kit `chair_tub`, `chair_pad`, `chair_woven`, `stool_swivel` | 1 | done |
+| 13th floor: canteen tables (one turned over), glass study tables, reading tables with bar lamps, high and terrace tables, booths | `beTop.ts` | 42 | kit `table_canteen`, `table_glass`, `table_read`, `lamp_bar`, `table_high`, `table_picnic`, `booth_bench`, `booth_table` | 1 | done |
+| 13th floor: jars, planters and urns (the plants are others' work), busts, shelf goods, gas stoves, pots, throne of pens | `beTop.ts` | 49 | kit `jar_belly`, `planter_box`, `urn_tall`, `bust`, `goods`, `stove_gas`, `pot_cook`, `throne_pens` | 1–2 | done |
 | Front: pots, vent boxes, bins, louvres | `bblock.ts` | 180 ▫ | kit `vent_box`, `bin_wheels`, palms; louvres boxes | 1 | done; louvres edges |
 | Hydrant cabinet, ATM sign, transformer yard | `beShell.ts` | 180 ▫ | dresser `hosebox`, kit `standpipe`; rest boxes | 1 | hydrants done; rest edges |
 | North side: barricade, planks, drain covers | `beNorth.ts` | 134 ▫ | boxes | 3 | todo |
