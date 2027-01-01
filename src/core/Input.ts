@@ -1,3 +1,5 @@
+import type { RideSnap } from '../sim/ride/net';
+
 /**
  * Input abstraction. The simulation only ever sees `PlayerInput` snapshots, so a future
  * co-op layer can feed remote players' inputs through the same path.
@@ -39,6 +41,9 @@ export interface PlayerInput {
   jumped: boolean;
   landed: boolean;
   poseTele: number; // the host teleport (Survivor.teleportSeq & 255) the pose already reflects
+  poseSeq: number; // number of the packet all this came with
+  tumbling: boolean; // rolling over the ground after a fall
+  ride: RideSnap | null; // the machine this player drives, as it is on their own computer
 }
 
 export function emptyInput(): PlayerInput {
@@ -46,7 +51,7 @@ export function emptyInput(): PlayerInput {
     moveX: 0, moveZ: 0, yaw: 0, pitch: 0, camX: NaN, camY: NaN, camZ: NaN, camAlpha: 0, fire: false, aim: false, sprint: false,
     reload: false, interact: false, interactPressed: false, jump: false, melee: false, command: false, grenade: false, torch: false, heal: false, swapThrow: false, shout: false, reloadAt: -1, dodge: false,
     brake: false, horn: false, weaponSlot: -1, weaponScroll: 0,
-    remote: false, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, pyaw: 0, pGrounded: true, pClimb: false, fallDmg: 0, jumped: false, landed: false, poseTele: 0,
+    remote: false, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, pyaw: 0, pGrounded: true, pClimb: false, fallDmg: 0, jumped: false, landed: false, poseTele: 0, poseSeq: 0, tumbling: false, ride: null,
   };
 }
 

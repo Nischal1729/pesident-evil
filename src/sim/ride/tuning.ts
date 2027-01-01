@@ -121,7 +121,7 @@ export const RIDE = {
 
   // ---- getting one
   /** seconds E is held: to try one, to pick one up that lies, to put a part in, to fill up; longest time a kick takes */
-  tryHold: 0.5, liftHold: 0.8, fixHold: 1.6, fillHold: 1.8, kick: 0.75,
+  tryHold: 0.5, liftHold: 0.8, fixHold: 1.6, fillHold: 1.8, kick: 0.75, /** until one sits (s) */ mount: 0.45,
   reach: 1.35,
   /** petrol: a bottle, in seconds at full throttle; what a marked one starts with (share of the tank) */
   bottle: 110, marked: 0.9,
@@ -141,7 +141,7 @@ export type Ground = 'asphalt' | 'concrete' | 'paver' | 'smooth' | 'grass' | 'so
 /** What can be missing. 'cable' is mended with scrap, the others have to be found. */
 export type Need = 'plug' | 'key' | 'cable' | 'petrol';
 /** One of the special ones. `y`: floor to look for (left out: the ground outside). */
-export interface Post { id: string; kind: RideKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; need: Need[]; hp: number }
+export interface Post { id: string; kind: RideKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; need: Need[]; hp: number; /** ready at once when several play */ easy?: boolean }
 /** Petrol, parts: where they lie, and how the list says it. */
 export interface Source { id: string; gives: 'petrol' | 'plug' | 'key'; prop: string; x: number; z: number; y?: number; yaw: number; where: string; /** bottles in it (left out: never empty) */ stock?: number; /** seconds until it is there again */ again?: number }
 
@@ -156,8 +156,8 @@ export const GARAGE: { bag: number; seen: number; beside: number; waves: { posts
       { id: 'w1', kind: 'classic', x: 123.2, z: -122.6, yaw: 1.45, color: MAROON, need: [], hp: 100 },
       { id: 'w2', kind: 'retro', x: 120.2, z: -122.3, yaw: 1.5, color: MINT, need: [], hp: 100 },
       { id: 'w3', kind: 'fast', x: 99, z: -60, yaw: 2.5, color: ORANGE, need: ['plug', 'petrol'], hp: 90 },
-      { id: 'w4', kind: 'classic', x: -28, z: 59.5, yaw: -0.9, color: GREEN, need: ['petrol'], hp: 90 },
-      { id: 'w5', kind: 'retro', x: 134, z: -60, y: 0, yaw: 0.6, color: CREAM, need: ['cable'], hp: 70 },
+      { id: 'w4', kind: 'classic', x: -28, z: 59.5, yaw: -0.9, color: GREEN, need: ['petrol'], hp: 90, easy: true },
+      { id: 'w5', kind: 'retro', x: 134, z: -60, y: 0, yaw: 0.6, color: CREAM, need: ['cable'], hp: 70, easy: true },
     ],
     sources: [
       DRUM,

@@ -8,7 +8,7 @@ import type { Offer, Ride, Rides } from './rides';
 import { GARAGE, NEED_TEXT, RIDE, type Need, type Post, type Source } from './tuning';
 
 /** The team's bag, and the number that decides what is wrong with every ordinary one in the rows (the same for everybody). */
-export interface GarageState { seed: number; petrol: number; plug: number; key: number }
+export interface GarageState { seed: number; petrol: number; plug: number; key: number; /** ordinary ones somebody has tried (by their place, Garage.key) */ tried: number[] }
 const OB = 'ride_todo', FUEL = 'ride_fuel';
 const list = (a: string[]): string => (a.length < 2 ? a[0] ?? '' : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 const cap = (t: string): string => t[0].toUpperCase() + t.slice(1);
@@ -23,9 +23,6 @@ export class Garage {
   private back = new Map<string, number>();
   private flags: Record<string, number> | null = null;
   private tick = 0;
-  private tries = 0;
-  /** ordinary ones somebody has tried */
-  private tried = new Set<number>();
   /** the one whose list is shown */
   private todo = 0;
 
@@ -33,7 +30,7 @@ export class Garage {
 
 get bag(): GarageState {
     const g = this.w.shared.garage; if (g) return g;
-    const n = { seed: ((globalThis as { __seed?: number }).__seed ?? Date.now()) & 0xffffff, petrol: 0, plug: 0, key: 0 };
+    const n = { seed: ((globalThis as { __seed?: number }).__seed ?? Date.now()) & 0xffffff, petrol: 0, plug: 0, key: 0, tried: [] };
     if (this.w.role !== 'client') this.w.shared.garage = n;
     return n;
   }
@@ -46,11 +43,11 @@ get bag(): GarageState {
   /** A chapter begins. What the team has got going before is there again; where they have no place they are gone. */
   chapter(n: number, flags: Record<string, number>): void {
     this.flags = flags; void this.bag;
-    if (this.w.role !== 'solo') return; // (co-op: once its snapshots carry them)
+    if (this.w.role === 'client') return;
     const def = GARAGE.campaign[n], R = this.rides;
     for (const s of this.sources) this.w.removeThing(s.id);
     this.sources = []; this.drop(OB); this.drop(FUEL);
-    if (!def) { R.clear(); return; }
+    if (!def) { R.clear(); R.net.publish(true); return; }
     // (from one chapter to the next whoever sits on one stays on it)
     const have = new Set(R.list.map((r) => r.post?.id));
     this.put(def.posts.filter((q) => !have.has(q.id)), def.sources);
@@ -60,12 +57,13 @@ get bag(): GarageState {
     const R = this.rides, w = this.w;
     for (const q of posts) {
       const s = R.room(q.x, q.z, q.y ?? terrainY(q.x, q.z)); if (!s) { console.warn('[ride] no room', q.id); continue; }
-      const done = !!this.flags?.[`ride_${q.id}`], need = done ? [] : [...q.need], waves = w.mode === 'endless';
+      const done = !!this.flags?.[`ride_${q.id}`], ready = done || (!!q.easy && w.role === 'host'), need = ready ? [] : [...q.need], waves = w.mode === 'endless';
       const r = R.add(q.kind, s[0], s[1], s[2], q.yaw, { color: q.color, hp: q.hp, marked: waves, known: done || (waves && !need.length), checked: done, need, post: q });
       if (need.includes('petrol')) r.fuel = 0; else if (!waves) r.fuel = Math.min(r.m.spec.tank, RIDE.bottle);
     }
     this.sources = sources.filter((s) => s.gives === 'petrol' || R.list.some((r) => r.need.includes(s.gives as Need))); // (no key for one that has its key)
     for (const s of this.sources) { if (s.stock !== undefined) this.stock.set(s.id, s.stock); this.lay(s); }
+    R.net.publish(true);
   }
 
   private lay(s: Source): void {
@@ -142,7 +140,7 @@ get bag(): GarageState {
       this.say(p, r.need.length ? `${NEED_TEXT[q].did}. Still: ${this.lacks(r)}` : `${NEED_TEXT[q].did}. The ${this.name(r)} is yours: E to ride`, 'good');
     } else if (o.act === 'fill') { b.petrol--; this.pour(r, RIDE.bottle); this.rides.tell(r, 'fill', 0, p); }
     else if (o.act === 'mend') { p.scrap -= RIDE.repair.scrap; r.hp = Math.min(100, r.hp + RIDE.repair.hp); this.rides.tell(r, 'fix', 0, p); this.say(p, `The ${this.name(r)} runs as it should again`, 'good'); }
-    this.sync();
+    this.sync(); this.rides.net.publish(true);
   }
 
   // ------------------------------------------------------------------------------------------------ the rows
@@ -153,17 +151,18 @@ get bag(): GarageState {
     for (const e of W) if ((q -= e[1]) <= 0) return e;
     return W[0];
   }
+  private key(i: number): number { const k = PARKED[i]; return Math.round(k.x * 20) * 100003 + Math.round(k.z * 20); }
   row(p: Survivor): Offer | null {
     const i = parkedAt(p.pos.x, p.pos.y, p.pos.z, 1.15); if (i < 0) return null;
     const o = { r: null, seat: 0 as const, act: 'row' as const, row: i, tap: false };
-    if (this.tried.has(i)) return { ...o, text: this.why(i)[0], hold: 0, can: false };
-    return { ...o, text: this.tries < GARAGE.lesson ? `Hold E to try the ${PARKED[i].kind}` : '', hold: RIDE.tryHold, can: true };
+    const t = this.bag.tried; if (t.includes(this.key(i))) return { ...o, text: this.why(i)[0], hold: 0, can: false };
+    return { ...o, text: t.length < GARAGE.lesson ? `Hold E to try the ${PARKED[i].kind}` : '', hold: RIDE.tryHold, can: true };
   }
   tryRow(p: Survivor, i: number): void {
-    if (this.tried.has(i)) return;
-    const k = PARKED[i], y = this.why(i); this.tried.add(i); this.tries++;
+    const t = this.bag.tried; if (t.includes(this.key(i))) return;
+    const k = PARKED[i], y = this.why(i); t.push(this.key(i)); this.w.touch();
     this.w.events.emit('ride', { id: 0, kind: k.kind, act: 'try', playerId: p.id, v: y[2], position: new THREE.Vector3(k.x, k.y + 0.5, k.z) });
-    this.say(p, this.tries === GARAGE.lesson ? `${y[0]}. The ordinary ones are all finished: look for one that stands out` : y[0]);
+    this.say(p, t.length === GARAGE.lesson ? `${y[0]}. The ordinary ones are all finished: look for one that stands out` : y[0]);
   }
 
   private say(p: Survivor, text: string, kind: 'info' | 'warn' | 'good' = 'info'): void { this.w.events.emit('message', { text, kind, to: p.id }); }

@@ -444,6 +444,7 @@ export class World {
   /** Co-op: a player left the game. */
   removeSurvivor(id: number): void {
     const i = this.survivors.findIndex((s) => s.id === id);
+    if (i >= 0 && this.role !== 'client') { const s = this.survivors[i], r = this.rides.drives(s), v = r?.m.speed ?? 0; if (s.rideId) this.rides.dismount(s, true); if (r && v > 1) r.m.tip(Math.sign(r.m.lean) || 1); } // (gone while riding)
     if (i >= 0) this.survivors.splice(i, 1);
     this.brains.delete(id);
     this.reviveT.delete(id);
@@ -1168,6 +1169,8 @@ export class World {
     if (input.remote) {
       // co-op: the player moved on their own machine; take the pose as given
       this.applyPose(p, input);
+      if (input.tumbling) p.tumbleT = p.tumbleT < 0 ? 0 : Math.min(0.99, p.tumbleT + dt / RIDE.tumble); else p.tumbleT = -1;
+      if (p.rideId) { this.rides.net.pose(p, input.ride, input.poseSeq, dt); const q = p.anim.mount; if (q) q.on = Math.min(1, q.on + dt / RIDE.mount); }
       if (input.pClimb) { p.prevFire = input.fire; return; }
     } else if (this.movePlayer(p, input, dt, sprinting, wantsAim)) {
       p.prevFire = input.fire;
@@ -1361,6 +1364,7 @@ export class World {
     this.predFireCd -= dt;
     const pressed = input.fire && !this.predPrevFire;
     this.predPrevFire = input.fire;
+    if (p?.rideId) input = this.rides.hands(p, input);
     if (!p || !p.active || p.mantle || !input.fire || this.predFireCd > 0) return;
     const d = p.def;
     if (d.kind !== 'gun' || p.reloadT >= 0 || p.switchT >= 0 || p.meleeT >= 0 || p.throwT >= 0 || p.slot.mag <= 0) return;
@@ -1377,9 +1381,10 @@ export class World {
   predictLocal(dt: number, input: PlayerInput): void {
     const p = this.player;
     if (!p || !p.alive) return;
-    p.snapshotPrev();
+    p.snapshotPrev(); this.rides.net.step(dt);
+    if (p.rideId) input = this.rides.hands(p, input);
     if (p.dodgeT >= 0) { p.dodgeT += dt / DODGE.dur; if (p.dodgeT >= 1) p.dodgeT = -1; }
-    p.anim.dodgeP = p.dodgeT;
+    p.anim.dodgeP = p.dodgeT; p.anim.tumbleP = p.tumbleT;
     p.aimYaw = input.yaw;
     p.aimPitch = input.pitch;
     p.anim.aimPitch = input.pitch;
@@ -1397,8 +1402,7 @@ export class World {
       p.anim.aiming = wantsAim || (input.fire && def.kind === 'gun') || p.sinceFire < 0.8;
       this.movePlayer(p, input, dt, sprinting, wantsAim);
       if (input.melee && p.meleeT < 0) { p.stamina = Math.max(0, p.stamina - STAMINA.shove); p.sinceStamina = 0; }
-      this.clientSeparate(p);
-      this.bus.pushOut(p);
+      if (p.rideId) this.rides.settleOwn(p); else if (p.tumbleT < 0) { this.clientSeparate(p); this.bus.pushOut(p); this.rides.pushOut(p); }
     }
     this.locoHints(p);
   }

@@ -151,7 +151,13 @@ Presets are in `core/Settings.ts`. Throughput at 1920×1080, 40 zombies on scree
 * Models: `tools/props/two_wheelers.py` (the parked kinds), `heroes.py` (the three worth finding). Sound: `public/audio/ride.bin`,
   made by `tools/audio/ride.mjs`, played by `audio/rides.ts`.
 * Tests: `tools/test/ride.mjs --part <name>` (drill, loop, jumps, wall, hits, speed, states, mates, lamps, cost …), `ridestory.mjs`
-  for the chapters. In co-op no machines are dealt yet: snapshots do not carry them.
+  for the chapters, `coopride.mjs` for two players.
+* Co-op (`src/sim/ride/net.ts`): the host says who sits where, what a machine lacks, its petrol and wear, and hurts the infected it
+  meets. Whoever holds the bars moves the machine on their own computer: its state goes along in their input packets (33 bytes), the
+  host follows it (`RideNet.pose`). Starter, knocks and falls go to the host as reliable `ride` messages; a fall carries place and speed, so
+  that it slides the same way everywhere. Everybody else sees machines from the snapshots. Seats change only with `Survivor.rideSeq`, so
+  that an old snapshot cannot put somebody back on. `World.shared.rides` lists the machines, `World.shared.felled` what they have
+  knocked over (both also for whoever joins late).
 
 ### Co-op (`src/net/`)
 

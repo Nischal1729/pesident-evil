@@ -13,5 +13,6 @@ export default async function ({ t, put, run, film, opt }) {
   }
   await t.evaluate(() => { window.T.cam = null; });
   await film('road', { w: 1 }, 3, 0.5, 3);
+  for (const v of [6, 25]) { await put(90, -123.2, Math.PI / 2); await t.evaluate((v) => { const { g, r } = window.R; g.input.yaw = Math.PI / 2; g.input.pitch = -0.12; r.on = true; r.m.vx = -v; r.m.v = v; window.T.step(12); r.m.vx = -v; }, v); await shot(`fast_${v}`); }
   
 }
