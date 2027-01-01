@@ -13,7 +13,7 @@ import type { Chapter, Ctx, Gen } from './run';
 import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
 import { CARS } from '../../world/hot';
-import { encore, encoreOpen, encoreQuad } from './encore';
+import { encore, encoreQuad } from './encore';
 import { thirteenth } from './thirteenth';
 import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, riotCrate, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
 
@@ -149,7 +149,7 @@ function* banter(c: Ctx): Gen {
   const say = (id: string, gap: number, ...more: string[]): boolean => {
     const who = SPEAKERS[SCRIPT[id].who].name;
     const s = w.survivors.find((q) => q.kind === 'npc' && q.name.startsWith(who));
-    if (!s?.active || !c.silent || !c.near([s.pos.x, s.pos.y, s.pos.z], 30, 8)) return false;
+    if (c.engaged || !s?.active || !c.silent || !c.near([s.pos.x, s.pos.y, s.pos.z], 30, 8)) return false;
     c.say(id, ...more);
     next = w.time + gap;
     return true;
@@ -162,7 +162,7 @@ function* banter(c: Ctx): Gen {
     yield 1;
     const b = w.shared.bell;
     if (b && b.until - w.time < 10.5 && b.until - w.time > 8 && c.hunters() > 9 && !seen.has('bell') && say('sq_bell', 15)) seen.add('bell');
-    if (w.time > mutterAt && c.silent && c.hunters() < 2) {
+    if (!c.engaged && w.time > mutterAt && c.silent && c.hunters() < 2) {
       const z = w.zombies.find((q) => q.alive && q.dormant && q.type === 'walker' && !!c.near([q.pos.x, q.pos.y, q.pos.z], 8, 1.5));
       if (z) { if (!mutters.length) mutters = c.shuffle(MUTTERS); c.say(mutters.pop()!); mutterAt = w.time + 28 + w.rand() * 20; continue; }
     }
@@ -731,7 +731,7 @@ function* electives(c: Ctx): Gen {
     c.mood('explore');
   };
   const open = ([['lab', bioLab], ['air', onAir], ['bus', busPass]] as const).filter(([k]) => !c.marked(k));
-  yield c.all(...open.map(([k, f]) => after(k, f(c))), ...(c.marked('encore') || !encoreOpen() ? [] : [last()]));
+  yield c.all(...open.map(([k, f]) => after(k, f(c))), ...(c.marked('encore') ? [] : [last()]));
   const o = c.objective({ id: 'regroup', title: 'Regroup in the lounge', detail: 'Stock up. There is no coming back after this.', markers: [P.lounge] });
   yield () => c.together(P.lounge, 12, 2);
   c.finish(o, 200);
@@ -829,7 +829,7 @@ function* finalBell(c: Ctx): Gen {
   S.quadCrates.forEach((_, i) => crate(i));
   let over = false, half = false, told = false;
   w.boss.onDefeated = () => { over = true; w.safeZones = refuge; };
-  if (encoreOpen()) c.spawn(encoreQuad(c, () => over));
+  c.spawn(encoreQuad(c, () => over));
   const bell = c.thing({ id: 'hand_bell', prop: 'bell', ...S.handBell, label: '', state: 'ready', hold: 2.4, r: 2.4 }, () => {
     if (!w.boss.kneeling) return false;
     bell.state = 'busy'; bell.label = ''; bell.marker = false;
@@ -837,10 +837,10 @@ function* finalBell(c: Ctx): Gen {
     w.boss.endExam();
     return true;
   });
-  w.boss.onKneel = () => {
+  w.boss.onKneel = (secs) => {
     if (!told) { told = true; c.shout('c4_kneel'); c.say('c4_ring'); }
     c.check(o, 0);
-    c.update(o, { title: 'Ring the brass bell', until: w.time + 22, markers: [S.handBell.pos] });
+    c.update(o, { title: 'Ring the brass bell', until: w.time + secs, markers: [S.handBell.pos] });
     bell.label = 'One long ring'; w.touch();
   };
   c.spawn((function* (): Gen { // nobody fights him with empty guns: another crate comes down at the far end of the Quad

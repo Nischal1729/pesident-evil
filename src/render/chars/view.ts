@@ -142,6 +142,36 @@ export abstract class CharView {
     }
   }
 
+  /** backpack and ID card: speed of the chest there, how far they are out of place, how fast they swing (three each) */
+  private hang: Float32Array | null = null;
+  /** Backpack and ID card swing on the chest when it starts, stops, turns or bobs. Called for those close to the camera. */
+  swingBags(dt: number): void {
+    const s = this.skin;
+    if (dt <= 0 || this.row < 0 || !(s.pack || s.lanyard)) return;
+    const d = this.pool.data, o = this.pool.at(this.row) + B.Spine2 * 12, f = this.pool.paramsAt(this.row) + 44, far = this.dist > 14;
+    const h = this.hang ??= new Float32Array(24), step = Math.min(0.034, Math.max(dt, 0.001));
+    for (let k = s.pack ? 0 : 1; k < (s.lanyard ? 2 : 1); k++) {
+      const q = k * 12, y = 1.22, z = k ? 0.14 : -0.2, g = f + k * 4;
+      let ax = 0, ay = 0, az = 0, jump = far;
+      for (let r = 0; r < 3; r++) { // how the chest's speed changed, seen from the unposed body
+        const i = o + r * 4, x = d[i + 1] * y + d[i + 2] * z + d[i + 3], v = (x - h[q + r]) / step, a = v - h[q + 3 + r];
+        if (Math.abs(x - h[q + r]) > 0.6) jump = true;
+        h[q + r] = x; h[q + 3 + r] = v;
+        ax += d[i] * a; ay += d[i + 1] * a; az += d[i + 2] * a;
+      }
+      if (jump || Math.abs(ax) + Math.abs(ay) + Math.abs(az) > 9) { for (let r = 0; r < 3; r++) { if (jump) h[q + 6 + r] = h[q + 9 + r] = 0; d[g + r] = h[q + 6 + r]; } continue; }
+      const K = k ? 62 : 190, C = k ? 3.2 : 9;
+      for (let r = 0; r < 3; r++) {
+        const e = h[q + 6 + r], v = h[q + 9 + r] - (r === 0 ? ax : r === 1 ? ay : az) * (k ? 0.5 : 0.6) - (K * e + C * h[q + 9 + r]) * step;
+        // the back and the belly are in the way; a strap does not stretch
+        const lo = k ? (r === 2 ? 0 : r === 1 ? -0.004 : -0.05) : (r === 2 ? -0.035 : r === 1 ? -0.022 : -0.026), hi = k ? (r === 2 ? 0.075 : r === 1 ? 0.02 : 0.05) : (r === 2 ? 0.004 : r === 1 ? 0.03 : 0.026), n = e + v * step;
+        h[q + 6 + r] = n < lo ? lo : n > hi ? hi : n;
+        h[q + 9 + r] = n < lo || n > hi ? -0.25 * v : v;
+        d[g + r] = h[q + 6 + r];
+      }
+    }
+  }
+
   protected place(alpha: number, camPos: THREE.Vector3, dt = 0): void {
     const a = this.actor, p = this.root.position;
     p.lerpVectors(a.prev, a.pos, alpha);

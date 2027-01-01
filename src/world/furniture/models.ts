@@ -1,4 +1,8 @@
 import { curve, lerp, rrect, type Kind, type Model, type P2, type P3 } from './mesh';
+import { glide, loft, screw } from './parts';
+import { FIXTURES } from './fixtures';
+import { STREET } from './street';
+import { THINGS } from './things';
 
 /**
  * The furniture of the campus. Every model stands on y = 0 with its middle over the origin; who sits on it, reads from it or
@@ -8,10 +12,6 @@ import { curve, lerp, rrect, type Kind, type Model, type P2, type P3 } from './m
 const STEEL = '#4b5157', BLACK = '#1b1c1e', WHITE = '#dddcd6', TIMBER = '#a07c58';
 const deg = Math.PI / 180;
 
-/** Rubber foot under a tube. */
-const glide = (m: Model, x: number, z: number, r = 0.0145, h = 0.028): void => { if (!m.lod) m.mat('rubber', '#1a1a1a').at([x, 0, z], () => m.lathe([[r * 1.1, 0], [r * 1.02, h], [r * 0.75, h]], 8)); };
-/** Head of a screw or rivet on a face that looks along y (turn with at()). */
-const screw = (m: Model, x: number, y: number, z: number, r = 0.006): void => { if (!m.lod) m.at([x, y, z], () => m.lathe([[r, 0], [r * 0.85, r * 0.35], [0, r * 0.5]], 8)); };
 
 // ------------------------------------------------------------------------------------------------ chairs
 /** Moulded seat and back in one piece: side view [z, y], half width, how far the sides turn up. */
@@ -164,7 +164,7 @@ function hallTable(m: Model, w = 2.0, d = 0.8, top = '#e6e4dc', leg = '#d2d1cc',
 /** Oak table: solid top, apron, tapered legs. */
 function oakTable(m: Model, w = 1.2, d = 0.75): void {
   m.mat('wood', '#c29a66', { tint: true }).plate(rrect(w, d, 0.018, 4), 0.752, 0.785, { r: 0.006, grain: 'x', touch: () => 0.65 });
-  m.mat('wood', '#96714a'); const a = w / 2 - 0.07, b = d / 2 - 0.07;
+  m.mat('wood', '#96714a', { tint: true }); const a = w / 2 - 0.07, b = d / 2 - 0.07;
   for (const s of [-1, 1]) { for (const t of [-1, 1]) m.sweep([[-0.03, -0.03], [0.03, -0.03], [0.03, 0.03], [-0.03, 0.03]].map((p) => p as P2), [[s * (a + 0.006), 0, t * (b + 0.006)], [s * a, 0.752, t * b]], { r: 0.006, touch: () => 0.4 }); m.box(s * a, 0.705, 0, 0.022, 0.085, b * 2 - 0.05, { r: 0.003 }); m.box(0, 0.705, s * b, a * 2 - 0.05, 0.085, 0.022, { r: 0.003 }); }
 }
 /** Gallery bench: upholstered seat in lengths, curved timber back, steel feet. Bows away from the sitters' front by `bow`. */
@@ -243,7 +243,8 @@ function ceilingFan(m: Model, white = '#d8d6cf'): void {
 
 // ------------------------------------------------------------------------------------------------ plants
 /** Areca palm in a clay pot, about 1.5 m. `s` scales the plant's height. */
-function palm(m: Model, s = 1, pot = '#8a5743'): void {
+function palm(m: Model, s = 1, k = 1, pot = '#8a5743'): void {
+  if (k !== 1) { m.scale(k, () => palm(m, s / k, 1, pot)); return; }
   m.mat('clay', pot, { tint: true }).lathe([[0, 0], [0.15, 0], [0.156, 0.008], [0.212, 0.3], [0.216, 0.318], [0.24, 0.322], [0.244, 0.336], [0.244, 0.37], [0.238, 0.38], [0.222, 0.38], [0.214, 0.368], [0.206, 0.33]], 28, { touch: 0.35 });
   m.mat('soil', '#3a2c22').lathe([[0.209, 0.335], [0.15, 0.343], [0.06, 0.352], [0, 0.35]], 16);
   let q = 7; const R = (): number => { q = (q * 16807) % 2147483647; return q / 2147483647; }, n = 13;
@@ -273,13 +274,6 @@ function beamSeats(m: Model, n = 4): void {
   });
   m.mat('paint', '#191a1c').box(0, 0.342, -0.01, L - 0.02, 0.07, 0.05, { r: 0.006, grain: 'x' });
   for (const s of n > 2 ? [-1, 1] : [0]) { const x = s * (L / 2 - 0.5); m.mat('paint', '#191a1c'); m.box(x, 0.17, -0.02, 0.05, 0.3, 0.05, { r: 0.005, grain: 'y', touch: (_x, y) => 0.3 + y }); m.box(x, 0.02, -0.02, 0.055, 0.03, 0.46, { r: 0.006, grain: 'z', touch: 0.15 }); for (const z of [-0.2, 0.16]) m.mat('steel', '#8d9094').at([x, 0.035, z], () => screw(m, 0, 0, 0, 0.008)); }
-}
-/** Closed wall round a rounded rectangle, `f(t)` = [half width, half depth, height, corner radius] from bottom to top. */
-function loft(m: Model, f: (v: number) => [number, number, number, number], nv: number, n = 28, touch?: (v: number) => number): void {
-  m.sheet((u, v) => { // (u runs so that the outside is the front)
-    const [a, b, y, r] = f(v), t = -u * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), k = 2 / Math.max(0.12, Math.min(1, (r * 2.2) / Math.min(a, b))), p = (q: number): number => Math.sign(q) * Math.abs(q) ** (2 / k);
-    return [a * p(c), y, b * p(s)];
-  }, n, nv, 0.004, { su: 1.4, sv: 0.8, touch: touch && ((_u, v) => touch(v)) });
 }
 /** Litter bin with a swing lid. */
 function swingBin(m: Model): void {
@@ -360,15 +354,72 @@ function boardStand(m: Model, w = 1.3, h = 1.0, y = 1.35, frame = '#6d4526', alu
   m.box(0, 0.32, 0, 2 * a, 0.05, 0.024, { r: 0.004, grain: 'x' });
 }
 
+/** Round canteen table: a pane of dark glass on a pedestal, six moulded seats on the arms of its star-shaped foot. */
+function canteenRound(m: Model): void {
+  const F = '#26282b', N = m.lod ? 16 : 40, rim = (r: number): P2[] => Array.from({ length: N }, (_, i) => { const a = (i / N) * Math.PI * 2; return [r * Math.cos(a), r * Math.sin(a)]; });
+  m.mat('gloss', '#3d4c48', { touch: 0.8 }).plate(rim(0.62), 0.744, 0.756, { r: 0.003, side: ['gloss', '#8fb3a6'] });
+  m.mat('paint', F).at([0, 0, 0], () => m.lathe([[0.2, 0.735], [0.2, 0.743], [0, 0.743]], 20)); m.at([0, 0, 0], () => m.lathe([[0.05, 0.02], [0.05, 0.7], [0.11, 0.735], [0.2, 0.735]], 16)); m.mat('chrome', '#aeb1b4'); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; m.at([0.3 * Math.cos(a), 0.733, 0.3 * Math.sin(a)], () => m.lathe([[0.028, 0], [0.028, 0.01], [0, 0.011]], 12)); m.mat('paint', F).bar([0.05 * Math.cos(a), 0.71, 0.05 * Math.sin(a)], [0.31 * Math.cos(a), 0.728, 0.31 * Math.sin(a)], 0.03, 0.012, { r: 0.002 }); m.mat('chrome', '#aeb1b4'); }
+  for (let i = 0; i < 6; i++) m.at([0, 0, 0], () => {
+    m.mat('paint', F).tube([[0, 0.3, 0.04], [0, 0.3, 0.66], [0, 0.4, 0.8], [0, 0.4, 1.0]], 0.021, { bend: 0.06 }); m.box(0, 0.405, 0.94, 0.19, 0.008, 0.17, { r: 0.002 });
+    if (i % 2) { m.bar([0, 0.034, 0.04], [0, 0.034, 0.64], 0.055, 0.04, { r: 0.006, touch: 0.1 }); m.mat('rubber', BLACK).box(0, 0.007, 0.6, 0.05, 0.014, 0.05); }
+    m.mat('plastic', '#b81d28', { tint: true }); m.at([0, -0.014, 0.93], () => shell(m, 0.007, 1, 1), 180);
+  }, i * 60);
+}
+/** Class-room chair: seat and back of brown board, rounded and a little hollow, on a black tube frame. */
+function boardChair(m: Model): void {
+  m.mat('wood', '#7a4a2c', { tint: true }); m.at([0, 0.44, 0.01], () => m.plate(rrect(0.4, 0.4, 0.04, 5), 0, 0.019, { r: 0.006, grain: 'x', touch: (x, z) => 0.9 - 1.2 * Math.hypot(x, z) }));
+  m.sheet((u, v) => { const x = u * 2 - 1; return [-x * 0.2, lerp(0.67, 0.87, v), lerp(-0.212, -0.246, v) - 0.016 * (1 - x * x)]; }, 10, 4, 0.016, { su: 0.4, sv: 0.2, touch: (_u, v) => 0.5 + 0.35 * v });
+  m.mat('paint', '#1d1f22');
+  for (const s of [-1, 1]) { m.tube([[s * 0.19, 0.012, 0.2], [s * 0.18, 0.43, 0.17], [s * 0.18, 0.43, -0.18], [s * 0.19, 0.012, -0.235]], 0.011, { bend: 0.04 }); m.tube([[s * 0.18, 0.4, -0.16], [s * 0.185, 0.47, -0.2], [s * 0.185, 0.86, -0.254]], 0.011, { bend: 0.05 }); m.tube([[s * 0.187, 0.17, 0.186], [s * 0.187, 0.17, -0.216]], 0.008, { cap: false, n: 6 }); glide(m, s * 0.19, 0.201); glide(m, s * 0.19, -0.236); }
+  for (const z of [0.14, -0.15]) m.tube([[-0.18, 0.43, z], [0.18, 0.43, z]], 0.009, { cap: false, n: 6 });
+  if (!m.lod) for (const s of [-1, 1]) { for (const y of [0.72, 0.82]) m.at([s * 0.165, y, -0.208 - (y - 0.67) * 0.17], () => screw(m, 0, 0, 0, 0.009), 0, 90); for (const z of [0.14, -0.13]) screw(m, s * 0.155, 0.4595, z, 0.008); }
+}
+/** Office chair on castors: gas spring, black cloth seat, mesh back in a frame, arm rests. */
+function officeChair(m: Model): void {
+  m.mat('plastic', '#1b1c1f', { touch: 0.3 }); for (let i = 0; i < 5; i++) m.at([0, 0, 0], () => { m.bar([0, 0.098, 0.03], [0, 0.072, 0.29], 0.05, 0.032, { r: 0.008 }); m.at([0, 0.03, 0.29], () => { for (const s of [-1, 1]) m.at([s * 0.016, 0, 0], () => m.lathe([[0, -0.011], [0.028, -0.011], [0.03, 0], [0.028, 0.011], [0, 0.011]], 14), 0, 0, 90); }); m.box(0, 0.058, 0.288, 0.022, 0.03, 0.04, { r: 0.006 }); }, i * 72 + 11);
+  m.lathe([[0.045, 0.08], [0.045, 0.14], [0.03, 0.15], [0.03, 0.3]], 14); m.mat('chrome', '#b6babd').lathe([[0.016, 0.3], [0.016, 0.42]], 12); m.mat('plastic', '#1b1c1f').box(0, 0.43, 0, 0.22, 0.03, 0.2, { r: 0.008 });
+  m.mat('cloth', '#22242a', { tint: true }).cushion(0, 0.482, 0.01, 0.5, 0.085, 0.48, 0.038, 0.02, { touch: (x, z) => 0.9 - 1.2 * Math.hypot(x, z) });
+  m.mat('plastic', '#1b1c1f'); m.sweep([[-0.03, -0.008], [0.03, -0.008], [0.03, 0.008], [-0.03, 0.008]], [[0, 0.43, -0.08], [0, 0.425, -0.24], [0, 0.5, -0.285], [0, 0.74, -0.27]], { r: 0.003 });
+  m.mat('cloth', '#2a2c31', { tint: true }).sheet((u, v) => { const x = u * 2 - 1, w = (0.212 + 0.026 * Math.sin(v * 2.6)) * (1 - 0.3 * Math.max(0, v - 0.55) ** 2); return [-x * w, lerp(0.56, 1.02, v), -0.262 - 0.028 * Math.sin(v * 2.6) * -1 - 0.045 * v * v + 0.045 * x * x]; }, 12, 12, 0.03, { su: 0.46, sv: 0.46, touch: (_u, v) => 0.45 + 0.3 * v });
+  for (const s of [-1, 1]) { m.mat('plastic', '#1b1c1f').tube([[s * 0.17, 0.43, 0.02], [s * 0.285, 0.44, 0.02], [s * 0.285, 0.66, 0.0]], 0.014, { bend: 0.05 }); m.cushion(s * 0.285, 0.675, 0.01, 0.07, 0.03, 0.25, 0.013, 0.004, { touch: () => 0.9 }); }
+}
+/** Bank of steel lockers, `n` wide and two high: each door with louvres, a handle and a number plate. Doors look to +z. */
+function lockers(m: Model, n = 4, w = 0.6, h = 1.9, d = 0.45): void {
+  const L = n * w; m.mat('plastic', '#141517').box(0, 0.035, -0.01, L - 0.04, 0.07, d - 0.06, { r: 0.002 }); m.mat('paint', '#26292d', { tint: true }).box(0, (h + 0.07) / 2, -0.008, L, h - 0.07, d - 0.016, { r: 0.006 });
+  for (let i = 0; i < n; i++) for (const j of [0, 1]) {
+    const x = (i + 0.5) * w - L / 2, hh = (h - 0.09) / 2, y = 0.08 + hh * (j + 0.5), z = d / 2 - 0.004, bent = (i * 5 + j * 3) % 7 === 2 ? 3 : 0;
+    m.at([x - w / 2 + 0.01, y, z], () => {
+      const c = w / 2 - 0.01; m.mat('paint', '#33383d', { tint: true }).box(c, 0, 0, w - 0.014, hh - 0.012, 0.018, { r: 0.004, grain: 'y', touch: (_x, v) => 0.5 - v * 0.15 });
+      for (let q = 0; q < (m.lod ? 2 : 5); q++) m.mat('plastic', '#0d0e0f').box(c, hh / 2 - 0.085 - q * (m.lod ? 0.06 : 0.026), 0.0095, 0.28, m.lod ? 0.03 : 0.007, 0.002, { r: 0 });
+      m.mat('chrome', '#b3b7ba', { touch: 0.9 }).box(w - 0.075, -0.03, 0.011, 0.036, 0.13, 0.006, { r: 0.002 }); m.box(w - 0.075, -0.03, 0.022, 0.014, 0.09, 0.016, { r: 0.005 }); m.mat('steel', '#c9ccc8').box(c, hh / 2 - 0.045, 0.01, 0.07, 0.03, 0.002, { r: 0.001 });
+    }, -bent);
+  }
+}
+/** Loudspeaker on a wall bracket: the back of the bracket is at z = 0, the box hangs below y = 0 and looks to +z, tilted down. */
+function wallSpeaker(m: Model): void {
+  m.hung = true; m.mat('paint', '#1b1c1e').box(0, -0.06, 0.008, 0.1, 0.16, 0.012, { r: 0.003 }); m.tube([[0, -0.06, 0.01], [0, -0.06, 0.12], [0, -0.1, 0.16]], 0.014, { bend: 0.03 });
+  m.at([0, -0.19, 0.22], () => { m.mat('plastic', '#17181a', { tint: true }).plate([[-0.14, 0.11], [0.14, 0.11], [0.1, -0.11], [-0.1, -0.11]], -0.2, 0.2, { r: 0.014 }); m.mat('perf', '#2b2d30').box(0, 0, 0.115, 0.25, 0.37, 0.012, { r: 0.005 }); m.mat('chrome', '#c9ccce').box(0, -0.165, 0.1225, 0.05, 0.012, 0.002, { r: 0 }); }, 0, 14);
+}
+/** Walk-behind scrubbing machine for the marble: red tank, black head with its brush skirt, squeegee, two wheels, handlebar at −z. */
+function scrubber(m: Model): void {
+  m.mat('rubber', BLACK); for (const s of [-1, 1]) m.at([s * 0.22, 0.1, -0.2], () => m.lathe([[0, -0.03], [0.07, -0.03], [0.1, -0.022], [0.1, 0.022], [0.07, 0.03], [0, 0.03]], 22), 0, 0, 90);
+  m.mat('plastic', '#1b1c1e', { touch: 0.25 }); m.at([0, 0.03, 0.2], () => m.lathe([[0.27, 0], [0.275, 0.05], [0.24, 0.1], [0.12, 0.13], [0, 0.13]], 28)); m.mat('rubber', '#111214').sweep([[-0.005, -0.03], [0.005, -0.03], [0.005, 0.03], [-0.005, 0.03]], [[-0.36, 0.04, -0.3], [-0.2, 0.04, -0.37], [0, 0.04, -0.39], [0.2, 0.04, -0.37], [0.36, 0.04, -0.3]], { r: 0.001 }); m.mat('paint', '#2a2c2f'); for (const s of [-1, 1]) m.tube([[s * 0.12, 0.24, -0.28], [s * 0.14, 0.2, -0.4], [s * 0.15, 0.065, -0.385]], 0.012, { bend: 0.03 }); m.bar([-0.3, 0.075, -0.345], [0.3, 0.075, -0.345], 0.05, 0.014, { r: 0.004 });
+  m.mat('plastic', '#a8232a', { touch: 0.5 }); m.at([0, 0.34, -0.04], () => m.cushion(0, 0, 0, 0.46, 0.36, 0.62, 0.07, 0.012)); m.mat('plastic', '#a8232a', { touch: 0.7 }); m.at([0, 0.58, -0.09], () => m.cushion(0, 0, 0, 0.42, 0.18, 0.46, 0.06, 0.016));
+  m.mat('plastic', '#1b1c1e').at([0, 0.668, -0.02], () => m.lathe([[0.11, 0], [0.11, 0.022], [0.1, 0.028], [0, 0.03]], 22)); m.box(0, 0.72, -0.31, 0.3, 0.12, 0.05, { r: 0.012 }); for (const [x, c] of [[-0.08, '#c9382f'], [0, '#3c8f4e'], [0.08, '#d8c23a']] as [number, string][]) m.mat('plastic', c, { touch: 0.9 }).box(x, 0.745, -0.338, 0.035, 0.02, 0.008, { r: 0.003 });
+  m.mat('paint', '#2a2c2f').tube([[-0.2, 0.5, -0.3], [-0.2, 0.96, -0.47], [0.2, 0.96, -0.47], [0.2, 0.5, -0.3]], 0.014, { bend: 0.06 }); m.mat('rubber', BLACK); m.tube([[-0.13, 0.96, -0.47], [0.13, 0.96, -0.47]], 0.019, { n: 10 }); m.tube([[0.1, 0.62, 0.1], [0.24, 0.66, 0.16], [0.25, 0.3, 0.26], [0.12, 0.17, 0.24]], 0.02, { bend: 0.09 });
+}
+
 export type Args = number[];
 /** name → model; sizes after `~` in the name come as `a`. */
 export const MODELS: Record<string, (m: Model, a: Args) => void> = {
   chair: (m) => shellChair(m, '#1f4274'), chair_orange: (m) => shellChair(m, '#c2541d'), chair_fold: foldingChair, chair_stack: stackingChair, chair_oak: oakChair, stool,
   waiting: (m, a) => waiting(m, a[0], a[1]), sofa: (m, a) => sofa(m, a[0]),
-  class_bench: (m, a) => classBench(m, a[0]), oak_bench: (m, a) => classBench(m, a[0], '#c09a68', '#2e3236', false), timber_bench: (m, a) => classBench(m, a[0], TIMBER, '#3a3d41', false),
+  class_bench: (m, a) => classBench(m, a[0]), oak_bench: (m, a) => classBench(m, a[0], '#c09a68', '#2e3236', false), bench_dark: (m, a) => classBench(m, a[0], '#4b362b', '#2e3236', false), timber_bench: (m, a) => classBench(m, a[0], TIMBER, '#3a3d41', false),
   desk_plain: (m, a) => desk(m, a[0], a[1]), cupboard: (m, a) => cupboard(m, a[0], a[1], a[2]), desk_teacher: (m, a) => teacherDesk(m, a[0], a[1], a[2]), table_hall: (m, a) => hallTable(m, a[0], a[1]), table_oak: (m, a) => oakTable(m, a[0], a[1]),
   settle: (m, a) => settle(m, a[0]), canteen_set: canteenSet, lectern, computer, fan_ceiling: (m) => ceilingFan(m, WHITE),
   seat_beam: (m, a) => beamSeats(m, a[0]), bin_swing: swingBin, cooler, counter: (m, a) => counter(m, a[0], a[1], a[2]), counter_stone: (m, a) => counter(m, a[0], a[1], a[2], ['stone', '#3c3f44'], ['stone', '#2c2e33']), lectern_stage: stageLectern,
-  table_cloth: (m, a) => clothTable(m, a[0], a[1], a[2]), trophy: (m, a) => trophy(m, a[0], a[1]), pin_board: (m, a) => pinBoard(m, a[0], a[1]), board_stand: (m, a) => boardStand(m, a[0], a[1], a[2]),
-  palm_pot: (m, a) => palm(m, a[0]),
+  table_cloth: (m, a) => clothTable(m, a[0], a[1], a[2]), trophy: (m, a) => trophy(m, a[0], a[1]), pin_board: (m, a) => pinBoard(m, a[0], a[1]), board_pvc: (m, a) => pinBoard(m, a[0], a[1], a[2] ? '#d8742a' : '#dcdcd6', 1), board_stand: (m, a) => boardStand(m, a[0], a[1], a[2]),
+  canteen_round: canteenRound, chair_board: boardChair, chair_office: officeChair, lockers: (m, a) => lockers(m, a[0]), speaker_wall: wallSpeaker, scrubber,
+  palm_pot: (m, a) => palm(m, a[0], a[1]),
+  ...THINGS, ...STREET, ...FIXTURES,
 };

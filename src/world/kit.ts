@@ -4,10 +4,11 @@ import { GeoBuffer } from './buildings';
 import type { V2 } from './layout';
 import { RAISE } from './raise';
 import type { TreeSpecies } from './trees';
-import { cortenTexture, hedgeTexture, injectWorldLighting, worldUniforms, type WorldTextures } from './materials';
+import { cortenTexture, getMaterialDetail, hedgeTexture, injectWorldLighting, worldUniforms, type WorldTextures } from './materials';
 import { blockworkMaterial } from './surfaces/blockwork';
 import { brickMaterial } from './surfaces/brick';
 import { detailMaterial, kerbMaterial, kitGlassMaterial } from './surfaces/detail';
+import { injectRim } from './surfaces/rim';
 import { roofMaterial } from './surfaces/roof';
 
 export const CHUNK = 128;
@@ -24,6 +25,14 @@ function easedEdges(key: string, sx: number, sy: number, sz: number, run: boolea
   if (run) return sy <= 2.0 && L > 0.5 ? 'x' : null;
   if (L <= 1.9 && W >= 0.16 && sy >= 0.3) return 'y';
   return sy <= 1.7 && L > 0.5 && L > W * 1.3 && W < 1.6 ? (sx > sz ? 'x' : 'z') : null;
+}
+
+/** A plain vertex-coloured material whose boxes get their rounded edges. */
+function rimmed(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  if (getMaterialDetail() === 0) return m;
+  m.onBeforeCompile = (shader) => { injectRim(shader); injectWorldLighting(shader); };
+  m.customProgramCacheKey = () => 'kit_rimmed';
+  return m;
 }
 
 export class Chunked {
@@ -240,7 +249,7 @@ export class WorldKit {
       case 'parquet': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.3, grain: 0.75, dirt: 0.2, env: 0.6, board: 'parquet' }); break;
       case 'polished': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.35, grain: 0.75, chips: 0.5, dirt: 0.5, env: 0.42 }); break;
       case 'marble': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.15, roughVar: 0.25, grain: 1, dirt: 0.25, env: 0.55, board: 'marble' }); break;
-      case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.95, chips: 1, joints: 1.7, dirt: 0.5 }); break;
+      case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.6, chips: 1, joints: 1.7, dirt: 0.5 }); break;
       case 'flamed': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.7, roughVar: 0.12, grain: 0.85, chips: 0.4, dirt: 0.12, joints: 1 }); break; // new granite wall cladding
       case 'concrete': m = detailMaterial(t.concreteWall, { key, kind: 'render', roughness: 0.85, normalScale: 0.6, dirt: 0.9, chips: 0.4 }); break;
       case 'roof': m = roofMaterial(t.concreteWall, true); break;
@@ -249,15 +258,16 @@ export class WorldKit {
         mm.onBeforeCompile = (shader) => {
           shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 { vec3 mp = wlWorldPos(); roughnessFactor *= 0.8 + 0.4 * wlNoise(mp.xz * 2.1 + mp.y * 1.7); }`);
+          if (getMaterialDetail() > 0) injectRim(shader, '1.0', '0.15 + 0.5 * smoothstep(0.5, 0.8, wlNoise(wlWorldPos().xz * 9.0 + wlWorldPos().y * 7.0))');
           injectWorldLighting(shader);
         };
-        mm.customProgramCacheKey = () => 'kit_metal';
+        mm.customProgramCacheKey = () => `kit_metal2_${getMaterialDetail() > 0}`;
         m = mm;
         break;
       }
       case 'paint': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.42, normalScale: 0.06, roughVar: 0.25, dirt: 0.4 }); break;
       case 'glass': m = kitGlassMaterial(); break;
-      case 'dark': m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.05, roughness: 0.85 }); break;
+      case 'dark': m = rimmed(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.05, roughness: 0.85 })); break;
       case 'hedge': case 'lime': case 'murraya': {
         const map = hedgeTexture(key === 'hedge' ? 'green' : key === 'lime' ? 'lime' : 'white');
         m = new THREE.MeshStandardMaterial({ map, color: new THREE.Color(1.7, 1.7, 1.7), vertexColors: true, roughness: 0.9 });
@@ -278,7 +288,7 @@ export class WorldKit {
         m = em;
         break;
       }
-      default: m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+      default: m = rimmed(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
     }
     this.mats.set(key, m);
     return m;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
-import { FURNITURE } from './dressing/furniture';
+import { FURNITURE, pieceAt } from './dressing/furniture';
 import { col } from './kit';
 import { quad3, type P3 } from './shapes';
 import { F_BLOCK, F_COURT, type V2 } from './layout';
@@ -259,11 +259,11 @@ function lobby(ctx: ShellCtx, w: BayWall, ww: BayWall, signs: SignUVs, a: number
   // the pier under the board, 0.9 m deep
   w.box('plaster', m, -0.55, B, H, 0.45, 0.9, C.cream); kit.collision.addPolygon([w.at(m - 0.23, -0.1), w.at(m + 0.23, -0.1), w.at(m + 0.23, -1), w.at(m - 0.23, -1)], H, 'concrete', 'f:pier', B);
   // left: door with a dark frame, name plate, bins, a white table along the pier
-  w.box('dark', a + 0.95, -d + 0.03, B, B + 2.32, 1.45, 0.06, C.dark); w.box('paint', a + 0.95, -d + 0.07, B + 0.04, B + 2.24, 1.22, 0.05, L.door); w.box('metal', a + 1.42, -d + 0.11, B + 1.0, B + 1.14, 0.03, 0.05, C.rail);
+  w.box('dark', a + 0.95, -d + 0.03, B, B + 2.32, 1.45, 0.06, C.dark); w.box('paint', a + 0.95, -d + 0.07, B + 0.04, B + 2.24, 1.22, 0.05, L.door); { const q = w.at(a + 1.44, -d + 0.095); pieceAt('door_lever~-1', q[0], B + 1.04, q[1], Math.atan2(w.n[0], w.n[1])); }
   w.box('dark', a + 2.45, -d + 0.02, B + 2.3, B + 2.48, 0.7, 0.03, C.dark);
   w.box('paint', (a + m) / 2 + 0.9, -d + 0.01, B, B + 0.12, m - a - 1.75, 0.02, L.riser);
-  for (const u of [m - 1.45, m - 0.95]) { const q = w.at(u, -d + 0.34), k = kit.buf('paint', q[0], q[1]); k.cylinder(q[0], B, q[1], 0.2, 0.56, 12, L.bin, false); k.cylinder(q[0], B + 0.56, q[1], 0.215, 0.1, 12, C.dark); w.box('white', u, -d + 0.55, B + 0.2, B + 0.4, 0.2, 0.02, L.top); }
-  w.box('paint', m - 0.52, -1.35, B + 0.72, B + 0.76, 0.5, 1.6, L.top); for (const u of [m - 0.73, m - 0.31]) for (const o of [-0.6, -2.1]) w.box('paint', u, o, B, B + 0.72, 0.045, 0.045, L.top);
+  for (const [u, a1] of [[m - 1.45, 0.2], [m - 0.95, -0.25]]) { const q = w.at(u, -d + 0.34); pieceAt('drum~0.2~0.6~1', q[0], B, q[1], Math.atan2(w.n[0], w.n[1]) + a1, L.bin.getHex()); }
+  { const q = w.at(m - 0.52, -1.35); pieceAt('table_hall~1.6~0.5', q[0], B, q[1], w.rot + Math.PI / 2); }
   kit.collision.addPolygon([w.at(m - 1.7, -d + 0.6), w.at(m - 0.28, -d + 0.6), w.at(m - 0.28, -d), w.at(m - 1.7, -d)], 0.8, 'metal', 'f:bins', B); kit.collision.addPolygon([w.at(m - 0.77, -0.55), w.at(m - 0.27, -0.55), w.at(m - 0.27, -d), w.at(m - 0.77, -d)], 0.76, 'wood', 'f:table', B);
   // right: a dark leaf, then the stair straight up into the dark behind a collapsible gate
   w.box('dark', m + 0.72, -d + 0.04, B, H - 0.4, 0.95, 0.06, C.dark);
@@ -282,7 +282,7 @@ function lobby(ctx: ShellCtx, w: BayWall, ww: BayWall, signs: SignUVs, a: number
   // a tube on the ceiling of either half, lit at night
   for (const u of [(a + m) / 2 - 0.1, (m + b) / 2 + 0.1]) { w.box('metal', u, -1.5, H - 0.075, H - 0.02, 1.26, 0.09, C.white); w.box('emissive', u, -1.5, H - 0.105, H - 0.075, 1.2, 0.045, col('#f4f6ff')); const q = w.at(u, -1.3); kit.lampPoints.push(new THREE.Vector3(q[0], H - 0.3, q[1])); }
   { const v = w.at(m, 0.05); kit.signQuad(signs.west.fblock, v[0], H + 0.22, v[1], 1.2, 0.56, w.n[0], w.n[1], true); }
-  for (const [v, u, y] of [[w, 2.0, H + 0.95], [ww, W - 0.45, H + 0.75]] as [BayWall, number, number][]) { v.box('metal', u, 0.06, y + 0.06, y + 0.12, 0.04, 0.14, C.rail); v.box('white', u, 0.2, y - 0.02, y + 0.07, 0.09, 0.24, C.white); } // cameras
+  for (const [v, u, y] of [[w, 2.0, H + 0.95], [ww, W - 0.45, H + 0.75]] as [BayWall, number, number][]) { const q = v.at(u, 0); pieceAt('camera_bullet~16~0~0.12', q[0], y + 0.09, q[1], Math.atan2(v.n[0], v.n[1])); } // cameras
   for (const [y, h] of [[1.95, 0.5], [2.6, 0.42], [3.15, 0.42]]) { w.box('dark', b + 0.5, 0.02, y, y + h, 0.36, 0.05, C.dark); w.box('white', b + 0.5, 0.047, y + 0.045, y + h - 0.045, 0.27, 0.006, col('#8f8b80')); for (let k = 0; k < 4; k++) w.box('dark', b + 0.48 + (k % 2) * 0.02, 0.051, y + h - 0.1 - k * 0.06, y + h - 0.085 - k * 0.06, 0.2 - (k % 3) * 0.04, 0.004, C.pane); } // framed notices on the first column
 }
 

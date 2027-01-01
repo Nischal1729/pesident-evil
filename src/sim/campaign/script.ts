@@ -26,7 +26,8 @@ export const SPEAKERS: Record<Speaker, { name: string; color: string; radio: boo
   news: { name: 'City News 24', color: '#c9ced6', radio: true },
   pa: { name: 'Public address', color: '#5fc7c0', radio: true },
 };
-export interface Line { who: Speaker; text: string }
+/** `from`: what stands after the name for this line, when it is not the speaker's usual place ('': in person) */
+export interface Line { who: Speaker; text: string; from?: string }
 
 export const SCRIPT: Record<string, Line> = {
   // ---------------------------------------------------------------- the morning (scenes.ts intro)
@@ -264,17 +265,17 @@ export const SCRIPT: Record<string, Line> = {
   op_a3: { who: 'hegde', text: 'She ate, Vasantha. She ate. ... Sit. I am coming down.' },
   op_a4: { who: 'nasreen', text: 'That was new. They never say anything new.' },
   op_a5: { who: 'hegde', text: 'You people go. I have a good seat.' },
-  op_stay: { who: 'nasreen', text: "I'll keep the lights on till your bus comes. They won't hurt me now. ... And there is a speaker on the porch. If it gets bad outside, I can clap for you." },
-  op_clap1: { who: 'nasreen', text: 'Too many of them. Wait. One standing ovation, coming up.' },
-  op_clap2: { who: 'nasreen', text: 'Applause. Go!' },
+  op_stay: { who: 'nasreen', from: 'hall speakers', text: "I'll keep the lights on till your bus comes. They won't hurt me now. ... And there is a speaker on the porch. If it gets bad outside, I can clap for you." },
+  op_clap1: { who: 'nasreen', from: 'porch speaker', text: 'Too many of them. Wait. One standing ovation, coming up.' },
+  op_clap2: { who: 'nasreen', from: 'porch speaker', text: 'Applause. Go!' },
   op_b1: { who: 'hegde', text: '... Okay. Okay. She would say the same thing. First see that the child eats, then sit and cry.' },
   op_b2: { who: 'nasreen', text: 'They have stopped clapping. ... Why have they stopped clapping?' },
   op_b3: { who: 'hegde', text: 'Because nobody called row H.' },
-  op_b4: { who: 'nasreen', text: "We are out. Uncle, don't look back. Go, go." },
+  op_b4: { who: 'nasreen', from: '', text: "We are out. Uncle, don't look back. Go, go." },
   op_wake: { who: 'nasreen', text: 'They are up! They are coming over the seats!' },
   op_again: { who: 'nasreen', text: 'The ones who are left have sat down again. They still want to hear the list.' },
   op_quad_full: { who: 'meera', text: "The doors of the Opera House are open. The parents are coming out to see what the noise is." },
-  op_quad_calm: { who: 'nasreen', text: 'Nasreen here. The Opera House heard all that. Nobody got up. Not one.' },
+  op_quad_calm: { who: 'nasreen', from: 'porch speaker', text: 'Nasreen here. The Opera House heard all that. Nobody got up. Not one.' },
   // ---------------------------------------------------------------- the 13th floor (thirteenth.ts)
   top_flash: { who: 'meera', text: 'Somebody on the roof of BE block is flashing a torch. Three short, three long, three short. Either that is S O S, or he is very bored.' },
   top_tape: { who: 'rahul', text: "Every button is taped over except ground and twelve. That's not maintenance. That's a decision." },

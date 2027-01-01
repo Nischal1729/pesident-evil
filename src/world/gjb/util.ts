@@ -216,7 +216,8 @@ export class GroupKit {
     lod.position.set(center[0], 0, center[1]);
     lod.addLevel(near, 0);
     const farObj = far ?? new THREE.Object3D();
-    farObj.position.set(-center[0], 0, -center[1]); farObj.updateMatrix(); // (one that does not update itself stood a whole building away)
+    farObj.position.set(-center[0], 0, -center[1]);
+    farObj.updateMatrix(); // (may be frozen already: then nobody else does it, and it hangs a building's length away)
     lod.addLevel(farObj, cullDist);
     this.kit.group.add(lod);
     return lod;

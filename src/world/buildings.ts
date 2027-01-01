@@ -1,5 +1,6 @@
 import { mainsPowered } from './materials';
 import * as THREE from 'three';
+import { settleRims, type Solid } from './surfaces/rim';
 import { normalizeWinding, polyBounds, rng } from './geom';
 import { RAISE } from './raise';
 import type { DetailKey, WorldKit } from './kit';
@@ -33,6 +34,8 @@ export class GeoBuffer {
   ft: number[] = [];
   top = NaN;
   private foot = NaN;
+  /** Every box and beam written, for the arrises (surfaces/rim.ts). */
+  private solids: Solid[] = [];
   idx: number[] = [];
   withColor: boolean;
   withFacade: boolean;
@@ -93,6 +96,7 @@ export class GeoBuffer {
       { n: [0, 0, -1], v: [[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]], w: sx, h: sy },
     ];
     this.top = cy + hy; this.foot = cy - hy;
+    if (this.withColor) this.solids.push({ v0: this.vertexCount, n: skipBottom ? 20 : 24, c: [cx, cy + RAISE.y, cz], ax: [cs, 0, -sn, 0, 1, 0, sn, 0, cs], h: [hx, hy, hz], soft: false });
     for (let fi = 0; fi < 6; fi++) {
       if (skipBottom && fi === 3) continue;
       const f = faces[fi];
@@ -124,6 +128,7 @@ export class GeoBuffer {
   softBox(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rotY: number, c: THREE.Color | undefined, k: number, soft: 'x' | 'y' | 'z', b: number): void {
     const e = hair(Math.max(sx * sy, sy * sz, sx * sz), Math.min(sx, sy, sz)), hx = sx / 2 + e, hy = sy / 2 + e, hz = sz / 2 + e, cs = Math.cos(rotY), sn = Math.sin(rotY);
     type P3 = [number, number, number];
+    if (this.withColor) this.solids.push({ v0: 0, n: 0, c: [cx, cy + RAISE.y, cz], ax: [cs, 0, -sn, 0, 1, 0, sn, 0, cs], h: [hx, hy, hz], soft: true });
     const put = (p: P3, n: P3, u: number, v: number) => this.vert(cx + p[0] * cs + p[2] * sn, cy + p[1], cz - p[0] * sn + p[2] * cs, n[0] * cs + n[2] * sn, n[1], -n[0] * sn + n[2] * cs, u * k, v * k, c);
     // section [a, b] around the piece, each side with its outward normal; a chamfer (ch) takes those of its neighbours
     const up = soft === 'y', ha = soft === 'x' ? hz : hx, hb = up ? hz : hy, h = soft === 'x' ? hx : up ? hy : hz;
@@ -205,6 +210,7 @@ export class GeoBuffer {
       this.quad(ids[0], ids[1], ids[2], ids[3]);
     };
     const sn = s.clone().normalize(), tn = t.clone().normalize();
+    if (this.withColor) this.solids.push({ v0: this.vertexCount, n: 24, c: [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + RAISE.y, (p0[2] + p1[2]) / 2], ax: [sn.x, sn.y, sn.z, tn.x, tn.y, tn.z, ax.x, ax.y, ax.z], h: [tw / 2, th / 2, len / 2], soft: false });
     face([A[0], B[0], B[3], A[3]], sn.clone().negate());
     face([A[1], A[2], B[2], B[1]], sn);
     face([A[0], A[1], B[1], B[0]], tn.clone().negate());
@@ -281,7 +287,7 @@ export class GeoBuffer {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    if (this.withColor) { g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); g.setAttribute('aFT', new THREE.Float32BufferAttribute(this.ft, 1)); }
+    if (this.withColor) { g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); g.setAttribute('aRim', settleRims(this.pos, this.nrm, this.ft, this.solids)); }
     if (this.withFacade) { g.setAttribute('aFacade', new THREE.Float32BufferAttribute(this.fac, 4)); g.setAttribute('aFEdge', new THREE.Float32BufferAttribute(this.edge, 2)); }
     const idx = this.vertexCount > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1);
     g.setIndex(idx);
@@ -632,6 +638,7 @@ export class InteriorKit {
     lod.addLevel(near, 0);
     const farObj = far ?? new THREE.Object3D();
     farObj.position.set(-center[0], 0, -center[1]);
+    farObj.updateMatrix(); // (may be frozen already: then nobody else does it, and it hangs a building's length away)
     lod.addLevel(farObj, cullDist);
     this.kit.group.add(lod);
     return lod;

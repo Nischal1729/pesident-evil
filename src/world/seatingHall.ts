@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GeoBuffer } from './buildings';
+import { pieceAt } from './dressing/furniture';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { hallAt, hallPoly, SOUTH, type V2 } from './layout';
 import { collideWallWith, wallWith, windowIn, type Opening } from './openings';
@@ -17,23 +17,6 @@ const C = {
   post: col('#d6d5d0'), grey: col('#a5a6a3'), pipe: col('#c3c4c1'), sheet: col('#b3b6b5'), under: col('#dfe3e6'), purlin: col('#b0b3b3'), slat: col('#e6dcc0'), lantern: col('#b8a88f'), porch: col('#8b6b5c'), porchIn: col('#c4bfb9'), black: col('#1d1f21'),
   red: col('#c81f2a'), table: col('#d9d8d2'), frame: col('#3a3d40'), drum: col('#2a62a6'), conc: col('#a3a097'), terra: col('#8f4438'),
 };
-
-/** Four-metre seat unit: a white top on a steel spine with three moulded red shells on either side, long side along z. */
-function seatUnit(): THREE.BufferGeometry {
-  const g = new GeoBuffer({ color: true }), F = C.frame;
-  g.box(0, 0.745, 0, 0.72, 0.035, 1.9, 0, C.table); g.box(0, 0.37, 0, 0.06, 0.06, 1.7, 0, F);
-  for (const z of [-0.66, 0.66]) { g.box(0, 0.37, z, 0.07, 0.7, 0.07, 0, F); g.box(0, 0.025, z, 1.24, 0.045, 0.06, 0, F); g.box(0, 0.71, z, 0.6, 0.04, 0.06, 0, F); }
-  const rows = [[0.55, 0.42, 0.33], [0.6, 0.436, 0.41], [0.88, 0.418, 0.43], [0.95, 0.47, 0.44], [0.98, 0.64, 0.43], [0.995, 0.76, 0.37], [1.0, 0.8, 0.27]];
-  for (const side of [-1, 1]) for (const z of [-0.62, 0, 0.62]) {
-    g.box(side * 0.41, 0.37, z, 0.78, 0.04, 0.045, 0, F);
-    const V = (q: number, e: number): P3 => { const [o, h, w] = rows[q], rim = Math.abs(e) > 0.9; return [side * (o - (rim && q > 2 ? 0.035 : 0)), h + (rim && q < 3 ? 0.028 : 0), z + (e * w) / 2]; };
-    for (let q = 0; q + 1 < rows.length; q++) for (const [a, b] of [[-1, -0.7], [-0.7, 0.7], [0.7, 1]] as V2[]) {
-      const P = [V(q, a), V(q, b), V(q + 1, b), V(q + 1, a)], n = new THREE.Vector3().subVectors(new THREE.Vector3(...P[1]), new THREE.Vector3(...P[0])).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...P[3]), new THREE.Vector3(...P[0]))).normalize();
-      quad3(g, P, [n.x, n.y, n.z], C.red); quad3(g, P, [-n.x, -n.y, -n.z], C.red);
-    }
-  }
-  return g.toGeometry();
-}
 
 export function buildSeatingHall(kit: WorldKit): void {
   const H = SOUTH.hall, W = H.w, D = H.d, E = H.eave, [lu0, lv0, lu1, lv1, ly, le] = H.lantern, K = kit.collision, P = hallAt, rot = -H.th;
@@ -122,11 +105,10 @@ export function buildSeatingHall(kit: WorldKit): void {
   }
 
   // ---------------------------------------------------------------- tables: four rows, a clear way along the east side
-  const set = kit.instSet('hallSeats', () => ({ geo: seatUnit(), mat: kit.material('metal') }));
   const askew: Record<string, [number, number, number]> = { '1.3': [0.35, 0.1, 0.22], '2.5': [-0.2, 0.25, -0.35], '3.1': [0.5, -0.2, 0.5], '0.6': [0.1, 0.2, 0.12] };
   [2.75, 5.55, 10.6, 13.3].forEach((u, r) => { for (let k = 0; k < 8; k++) {
     const v = (r > 1 ? 4.7 : 2.5) + k * (r > 1 ? 2.3 : 2.5); if ((r === 3 && k === 6) || (r === 1 && k === 0)) continue; // two are gone
-    const [du, dv, a] = askew[`${r}.${k}`] ?? [0, 0, 0], p = P(u + du, v + dv); kit.addInst(set, new THREE.Vector3(p[0], 0.078, p[1]), rot + a, 1);
+    const [du, dv, a] = askew[`${r}.${k}`] ?? [0, 0, 0], p = P(u + du, v + dv); pieceAt('seat_unit', p[0], 0.078, p[1], rot + a);
     const c = Math.cos(rot + a), s = Math.sin(rot + a), q = ([[-0.95, -0.95], [0.95, -0.95], [0.95, 0.95], [-0.95, 0.95]] as V2[]).map(([x, z]) => [p[0] + x * c + z * s, p[1] - x * s + z * c] as V2); K.addPolygon(q, 0.78, 'metal', 'prop');
   } });
 
@@ -134,10 +116,9 @@ export function buildSeatingHall(kit: WorldKit): void {
   for (const [u, v] of [[4.2, 5], [4.2, 12], [4.2, 19], [11.4, 3.2], [11.4, 18.8], [17.6, 5], [17.6, 12], [17.6, 19]] as V2[]) { box('metal', u, v, 3.36, 3.42, 1.24, 0.09, C.top); box('emissive', u, v, 3.33, 3.36, 1.18, 0.045, col('#f4f6ff')); const p = P(u, v); kit.buf('metal', p[0], p[1]).cylinder(p[0], 3.42, p[1], 0.01, 0.35, 4, C.black); }
   for (const [u, v] of [[4.2, 8], [12, 4.5], [13.5, 17.5]] as V2[]) kit.lampPoints.push(new THREE.Vector3(P(u, v)[0], 3.2, P(u, v)[1]));
   kit.lampPoints.push(new THREE.Vector3(-33.2, 3.3, 9.5)); kit.box('emissive', -33.2, 3.55, 9.5, 1.18, 0.03, 0.05, 0, col('#f4f6ff')); kit.box('metal', -33.2, 3.6, 9.5, 1.24, 0.06, 0.09, 0, C.top); for (const x of [-33.65, -32.75]) kit.box('metal', x, 3.95, 9.5, 0.012, 0.7, 0.012, 0, C.top); // on two wires from the sheets
-  { const x = -45.44, z = 16.96, g = kit.buf('paint', x, z); g.cylinder(x, 0.05, z, 0.215, 0.6, 14, C.drum, false); for (const y of [0.24, 0.45, 0.63]) g.cylinder(x, y, z, 0.228, 0.03, 14, C.drum, false); kit.buf('dark', x, z).cylinder(x, 0.5, z, 0.2, 0.02, 14, C.black); K.addCircle(x, z, 0.24, 0.66, 'metal', 'prop'); }
-  { const a: V2 = [-34.62, 16.0], b: V2 = [-34.72, 13.95], g = kit.buf('metal', a[0], a[1]), r = 0.17, bk = C.black; // black wash trough on four legs
-    kit.segBox('metal', a, b, 0.74, 0.77, 0.36, bk); for (const o of [-r, r]) kit.segBox('metal', a, b, 0.77, 0.9, 0.025, bk, o); for (const p of [a, b]) kit.box('metal', p[0], 0.82, p[1], 0.36, 0.16, 0.025, 0.05, bk);
-    for (const p of [a, b]) for (const o of [-r, r]) { g.box(p[0] + o, 0.38, p[1], 0.04, 0.76, 0.04, 0, bk); g.box(p[0] + o, 0.02, p[1], 0.07, 0.03, 0.07, 0, bk); } g.beam([a[0] + r, 0.16, a[1]], [b[0] + r, 0.16, b[1]], 0.03, 0.03, bk); g.beam([a[0] - r, 0.16, a[1]], [b[0] - r, 0.16, b[1]], 0.03, 0.03, bk); K.addSegment(a, b, 0.4, 0.9, 'metal', 'wall'); }
+  { const x = -45.44, z = 16.96; pieceAt('drum~0.215~0.61', x, 0.05, z, 0.7); K.addCircle(x, z, 0.24, 0.66, 'metal', 'prop'); }
+  { const a: V2 = [-34.62, 16.0], b: V2 = [-34.72, 13.95], L = Math.hypot(b[0] - a[0], b[1] - a[1]); // black wash trough on four legs
+    pieceAt(`trough~${(L + 0.04).toFixed(2)}~0.36~0.9`, (a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.atan2(-(b[1] - a[1]), b[0] - a[0])); K.addSegment(a, b, 0.4, 0.9, 'metal', 'wall'); }
   const dk = kit.buf('concrete', -48, 20); // broken manhole rings and a patched trench in the lane
   for (const [x, z, r] of [[-45.9, 20.5, 0.34], [-48.9, 20.7, 0.28], [-52.4, 20.9, 0.25]]) { const ring = (k: number, y: number, c: THREE.Color) => dk.flatPoly(Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * Math.PI * 2, q = r * k * (0.86 + 0.2 * Math.abs(Math.sin(i * 2.3 + x))); return [x + Math.cos(a) * q * 1.25, z + Math.sin(a) * q] as V2; }), y, c, 0.5); ring(0.86, 0.077, col('#5a544b')); ring(0.62, 0.08, col('#15120f')); }
   dk.flatPoly([[-47.3, 18.92], [-51.2, 19.24], [-56.4, 19.4], [-56.4, 19.62], [-51.2, 19.46], [-47.2, 19.12]], 0.077, col('#4d4942'), 0.5);

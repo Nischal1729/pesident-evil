@@ -29,7 +29,7 @@ const CARPET = col('#762a2d'), STEEL = col('#3a3d42'), CEIL = col('#f3f1ec'), MA
 export interface Balcony { y: number; rise: number; rows: number; back: number; d: number; front: number; fas: [number, number]; sof: [number, number] }
 /** Raked balconies: entered at the top of the rake from the gallery of their floor, rows step down to a walkway along the front. */
 export const MRD_BALCONIES: Balcony[] = [
-  { y: L.f1, rise: 0.28, rows: 5, back: 41, d: 0.9, front: 47.7, fas: [4.08, 4.98], sof: [5.72, 4.14] },
+  { y: L.f1, rise: 0.28, rows: 5, back: 41, d: 0.9, front: 47.7, fas: [4.08, 4.98], sof: [5.46, 4.14] },
   { y: L.f2, rise: 0.32, rows: 4, back: 41, d: 0.9, front: 46.6, fas: [7.85, 9.12], sof: [9.62, 7.92] },
 ];
 const AISLE: V2 = [-6.95, -3.95], ROOM = { s0: -10.7, s1: -7.25, t1: 41.9 };
@@ -296,6 +296,7 @@ export function buildMrdAuditorium(kit: WorldKit): void {
     for (let q = 0; q < m; q++) {
       const a = (q / m) * Math.PI * 2, b = ((q + 1) / m) * Math.PI * 2, c = (a + b) / 2, g = F.at(0, 0), h = F.at(0, Math.cos(c)), v = (s: number, x: number): P3 => P(s, dy + Math.sin(x) * dr, dt + Math.cos(x) * dr);
       quad3(white, [v(o0 - 0.1, a), v(o1 + 0.1, a), v(o1 + 0.1, b), v(o0 - 0.1, b)], [h[0] - g[0], Math.sin(c), h[1] - g[1]], col('#efede8'));
+      for (const e of [o0 - 0.1, o1 + 0.1]) { const u = e < 0 && e < o0 ? -1 : 1; quad3(white, [P(e, dy, dt), v(e, a), v(e, c), v(e, b)], [F.u[0] * u, 0, F.u[1] * u], col('#d9d7d1')); }
     }
     for (const s of [o0 + 0.9, o1 - 0.9]) { // loudspeakers hung in front of it
       k.fbox('dark', s - 0.32, HY - 0.5, T - 1.85, s + 0.32, HY + 0.4, T - 1.4, BLACK); for (const e of [-0.2, 0.2]) mb.beam(P(s + e, HY + 0.4, T - 1.6), P(s + e, H.ceil, T - 1.6), 0.015, 0.015, BLACK);
@@ -343,7 +344,7 @@ export function buildMrdAuditorium(kit: WorldKit): void {
     C.addPolygon(F.poly(poly), y > F0 ? 0.35 : F0, 'concrete', 'mrd:floor', y > F0 ? y - 0.35 : 0);
     k.fflat('marble', flat, y + 0.006, MARBLE, 2); k.fflat('plaster', flat, u - 0.02, CEIL, 2, true);
     // linings 4 cm inside: on the outline they were coplanar with the central wings' façades and flickered
-    k.fbox('plaster', d0, y, pt0, d0 + 0.04, u, 38.4, YELLOW, 0.5); k.fbox('plaster', d1 - 0.04, y, pt0, d1, u, 38.9, YELLOW, 0.5); k.fbox('plaster', d0 + 0.04, y + 2.6, 38.1, d1 - 0.04, u, 38.3, YELLOW, 0.5);
+    k.fbox('plaster', d0, y, pt0, d0 + 0.04, u, tw(d0) + 0.03, YELLOW, 0.5); k.fbox('plaster', d1 - 0.04, y, pt0, d1, u, tw(d1) + 0.03, YELLOW, 0.5); k.fbox('plaster', d0 + 0.04, y + 2.6, 38.1, d1 - 0.04, u, 38.3, YELLOW, 0.5);
     for (const e of [-1, 1]) { const s = (d0 + d1) / 2 + e * 1.13; k.fbox('wood', s - 0.025, y + 0.01, 37.05, s + 0.025, y + 2.55, 38.2, BLACK, 0.5); k.fbox('metal', s - e * 0.05 - 0.015, y + 0.7, 37.2, s - e * 0.05 + 0.015, y + 1.5, 37.24, col('#c9b487')); }
     k.flight((d0 + d1) / 2, u - 0.05, 36.2, 0.6, 1.2);
   }

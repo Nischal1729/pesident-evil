@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pieceAt } from './dressing/furniture';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { GeoBuffer } from './buildings';
 import { pointInPoly, rng } from './geom';
@@ -143,7 +144,7 @@ export function buildGBlock(ctx: ShellCtx, signs: SignUVs): void {
   }
   { // camera on a long arm by the north-east corner
     const u = L - 1.9, g = kit.buf('metal', east.at(u)[0], east.at(u)[1]), p = east.at(u - 0.4, 0.05), q = east.at(u + 1.4, 0.75);
-    g.beam([p[0], 2.95, p[1]], [q[0], 3.05, q[1]], 0.03, 0.03, C.white); g.box(q[0], 3.1, q[1], 0.42, 0.13, 0.13, east.rot + 0.5, C.white);
+    g.beam([p[0], 2.95, p[1]], [q[0], 3.05, q[1]], 0.03, 0.03, C.white); pieceAt('camera_bullet~12~0~0.05', q[0], 3.06, q[1], Math.atan2(q[0] - p[0], q[1] - p[1]));
   }
 
   // ---------------------------------------------------------------- roof: coping, solar fields, stair and tank room
@@ -232,8 +233,7 @@ function lobbyHall(kit: ShellCtx['kit'], w: BayWall, m: number, a: number, B: nu
   for (const [x0, x1, o, h] of [[-3.9, -3.3, 0.62, 2.45], [-3.1, -2.48, 1.75, 1.82]]) { for (const x of [x0, x1]) w.box('metal', m + x, -D - o, B, B + h, 0.05, 0.05, frame); for (const y of [0.06, h / 2, h - 0.05]) w.box('metal', m + (x0 + x1) / 2, -D - o, B + y, B + y + 0.05, x1 - x0, 0.05, frame); }
   // class benches pushed up to the right-hand bay, a mat behind the doors
   for (const [u, o] of [[m + 5.0, 1.5], [m + 6.4, 1.6], [m + 5.6, 2.8]]) {
-    w.box('wood', u, -o, B + 0.72, B + 0.76, 1.15, 0.42, col('#3b2b22')); w.box('wood', u, -o - 0.5, B + 0.42, B + 0.45, 1.15, 0.26, wood);
-    for (const x of [-0.5, 0.5]) { for (const d of [0.16, -0.16, -0.6]) w.box('metal', u + x, -o + d, B, B + (d < -0.5 ? 0.42 : 0.72), 0.035, 0.035, frame); w.box('metal', u + x, -o - 0.22, B + 0.12, B + 0.155, 0.03, 0.8, frame); }
+    const q = w.at(u, -o - 0.24); pieceAt('bench_dark~1.15', q[0], B, q[1], Math.atan2(w.n[0], w.n[1]) + (o - 1.7) * 0.06);
   }
   w.box('dark', m + 0.1, -D - 0.75, B - 0.004, B + 0.012, 2.6, 0.9, col('#3a3634'));
 }

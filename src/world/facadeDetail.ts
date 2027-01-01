@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { furnitureGeometry } from './furniture/kit';
+import { furnitureMaterial } from './furniture/material';
 import { GeoBuffer } from './buildings';
 import { normalizeWinding, rng } from './geom';
 import { col, type WorldKit } from './kit';
@@ -39,31 +41,12 @@ const KITS: Partial<Record<FacadeStyle | 'house', Kit>> = {
   service: { sill: 1, chajja: 1, grille: 1, ac: 0.2, pipes: 2, cable: 1 },
 };
 
-/** Split-AC condenser on two brackets; the wall is at z = 0, the unit faces +z. */
-export function condenser(): THREE.BufferGeometry {
-  const g = new GeoBuffer({ color: true });
-  const body = col('#cbc8be'), dark = col('#16181a'), steel = col('#5b5a57'), grey = col('#8d8b85');
-  g.box(0, 0.3, 0.27, 0.82, 0.56, 0.3, 0, body);
-  g.box(0, 0.585, 0.27, 0.84, 0.02, 0.32, 0, col('#b9b6ab'));
-  // fan opening: dark disc, guard rings as thin bars, hub
-  const cx = -0.12, cy = 0.3, z = 0.425, R = 0.225, n = 20;
-  const c0 = g.vert(cx, cy, z, 0, 0, 1, 0, 0, dark), ring: number[] = [];
-  for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; ring.push(g.vert(cx + Math.cos(a) * R, cy + Math.sin(a) * R, z, 0, 0, 1, 0, 0, dark)); }
-  for (let i = 0; i < n; i++) g.tri(c0, ring[i], ring[i + 1]);
-  for (let k = -5; k <= 5; k++) { const h = k * 0.04, w = Math.sqrt(Math.max(R * R - h * h, 0)) * 2; g.box(cx, cy + h, z + 0.008, w, 0.006, 0.008, 0, grey); }
-  g.box(cx, cy, z + 0.01, 0.012, R * 2, 0.008, 0, grey);
-  g.box(cx, cy, z + 0.014, 0.1, 0.1, 0.006, 0, grey);
-  for (let k = 0; k < 7; k++) g.box(0.27, 0.12 + k * 0.055, 0.423, 0.18, 0.02, 0.006, 0, col('#8b897f'));
-  for (const s of [-0.3, 0.3]) { g.box(s, 0.0, 0.22, 0.03, 0.03, 0.44, 0, steel); g.beam([s, -0.2, 0.01], [s, -0.01, 0.4], 0.025, 0.025, steel); }
-  // refrigerant lines into the wall and a drain hose
-  g.beam([0.41, 0.2, 0.2], [0.52, 0.42, 0.02], 0.035, 0.035, col('#2a2a2a'));
-  g.beam([0.36, 0.03, 0.2], [0.4, -0.75, 0.03], 0.018, 0.018, col('#77756e'));
-  return g.toGeometry();
-}
+/** Outdoor units on the façades: one instanced set of the kit's simple version (nobody comes nearer than a storey). */
+const coolers = (kit: WorldKit) => kit.instSet('ac', () => ({ geo: furnitureGeometry('ac_outdoor', 1), mat: furnitureMaterial(false) }));
 
 /** One condenser on a wall: foot of the brackets at (x, y, z), facing (nx, nz). */
 export function acUnit(kit: WorldKit, x: number, y: number, z: number, nx: number, nz: number, scale = 1): void {
-  kit.addInst(kit.instSet('ac', () => ({ geo: condenser(), mat: kit.material('paint') })), new THREE.Vector3(x, y, z), Math.atan2(nx, nz), scale);
+  kit.addInst(coolers(kit), new THREE.Vector3(x, y, z), Math.atan2(nx, nz), scale);
 }
 
 /** Front and side faces of a slim upright or level bar standing off a wall (cheaper than a box). */
@@ -107,7 +90,7 @@ export function buildFacadeDetail(kit: WorldKit, poly: V2[], o: FacadeDetailOpts
         for (const y of [w.y0 + 0.04, w.y0 + (w.y1 - w.y0) * 0.36, w.y0 + (w.y1 - w.y0) * 0.68, w.y1 - 0.04]) bar(g, at, [nx, nz], w.u0 - 0.03, w.u1 + 0.03, y - 0.012, y + 0.012, 0.012, 0.042, bars);
       }
       if (K.ac && r() < K.ac * (g0 ? 0.5 : 1) && P.bayW - W > 1.05) {
-        const s = kit.instSet('ac', () => ({ geo: condenser(), mat: kit.material('paint') }));
+        const s = coolers(kit);
         const e = at(w.u1 + (P.bayW - W) / 2, 0.0);
         if (w.u1 + (P.bayW - W) / 2 < len - 0.6) kit.addInst(s, new THREE.Vector3(e[0], w.y0 + (g0 ? 1.0 : 0.05), e[1]), Math.atan2(nx, nz), 0.95 + r() * 0.15);
       }

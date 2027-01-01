@@ -28,15 +28,15 @@ const side = (r: number, i: number, e: number): V3 => { const w = r < 9 ? 4.15 +
 
 /** bodies by their place in the crowd list (render/GlbCharacters.ts CROWD): a parents' evening, not a lecture */
 const BODY = { polo: 0, shirt: 3, denim: 4, staff: 5, office: 6, cardi: 9, blouse: 10, top: 11, teacher: 12 };
-const MEN = [BODY.office, BODY.shirt, BODY.staff, BODY.polo, BODY.office, BODY.denim], WOMEN = [BODY.teacher, BODY.cardi, BODY.blouse, BODY.teacher, BODY.top];
+const MEN = [BODY.office, BODY.shirt, BODY.staff, BODY.polo, BODY.office, BODY.denim], WOMEN = [BODY.cardi, BODY.blouse, BODY.top];
 
 /** The list: seat of the one who gets up for each name, line by line. */
 const CALLED: { at: V3; body: number }[] = [
-  { at: mid(2, 6), body: BODY.office }, { at: mid(4, 16), body: BODY.teacher },
+  { at: mid(2, 6), body: BODY.office }, { at: mid(4, 16), body: BODY.top },
   { at: side(3, 2, 1), body: BODY.staff }, { at: mid(1, 13), body: BODY.cardi },
   { at: mid(5, 3), body: BODY.shirt }, { at: side(2, 2, -1), body: BODY.blouse },
 ];
-/** Vasantha Hegde, row H, on the aisle; the seat beside her is his */
+/** Vasantha Hegde, row H, on the aisle; the seat beside her is his. Nobody else in the hall is dressed like her (BODY.teacher) */
 const HER = mid(7, 21), HIS = mid(7, 20);
 /** where each of them speaks from (audio/speakers.ts) */
 export const ENCORE_VOICES: Record<string, V3> = { ...Object.fromEntries(CALLED.map((q, i) => [`op_y${i + 1}`, q.at])), op_a2: HER };
@@ -58,6 +58,8 @@ const HUSH: Hint = { id: 'hush', title: 'It is quiet', text: 'Walk. Do not run a
 export const L_NASREEN = { body: 'female' as const, skin: '#a36a45', hair: '#120e0c', shirt: '#23262b', pants: '#2b2f38', shoes: '#e8e8e8', accessory: '#2d59a8', seed: 57 };
 export const L_HEGDE = { body: 'male' as const, skin: '#8d5a3b', hair: '#6a6660', shirt: '#dfe3e6', pants: '#4a4238', shoes: '#2a1f18', seed: 64 };
 
+/** At one of the side doors: on the way in that is inside, on the way out it is outside (nobody has to find the exact line). */
+const atDoor = (p: Survivor): boolean => p.alive && ENCORE.doors.some((d) => Math.hypot(p.pos.x - d[0], p.pos.z - d[2]) < 2.2 && Math.abs(p.pos.y - d[1]) < 2);
 const inHall = (p: Survivor): boolean => { const s = p.pos.x - O.cx, t = p.pos.z - O.edge; return p.alive && Math.abs(s) < O.half && t > -13 && t < 22.6 && p.pos.y < F + 3; };
 
 /** What goes on in the hall while the scene lasts. */
@@ -142,9 +144,6 @@ class House {
   close(): void { this.over = true; this.c.w.hush = false; this.c.w.applause = [-1, -1]; }
 }
 
-/** Not open to the public yet: the hall is being turned round first. Tests set window.encoreTest. */
-export const encoreOpen = (): boolean => !!(globalThis as { encoreTest?: boolean }).encoreTest;
-
 export function* encore(c: Ctx): Gen {
   const w = c.w, squad = w.survivors.some((s) => s.kind === 'npc' && !s.civil && s.alive);
   yield () => c.silent && c.hunters() < 5;
@@ -153,6 +152,7 @@ export function* encore(c: Ctx): Gen {
   if (squad) c.say('op_sq');
   yield () => !!c.near(ENCORE.foyer, 46, 5);
   const house = new House(c, o);
+  c.engaged = true;
   w.director.running = false;
   yield () => !!c.near(ENCORE.foyer, 15, 3) || w.players.some(inHall);
   c.mood('tension');
@@ -160,7 +160,7 @@ export function* encore(c: Ctx): Gen {
   for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && !w.players.some((p) => p.pos.distanceTo(z.pos) < 12)) w.loseInterest(z);
   c.say('op_stop', 'op_deaf', 'op_who');
   c.update(o, { title: 'Encore: cross the hall to the stage', detail: 'Wait at a side door. Go when they clap', markers: ENCORE.doors });
-  yield () => w.players.some(inHall);
+  yield () => w.players.some((p) => inHall(p) || atDoor(p));
   c.update(o, { title: 'Encore: go up on the stage', detail: 'There is a lectern on the left', markers: [ENCORE.lectern] });
   yield () => !!c.near(ENCORE.lectern, 7, 2.5);
 
@@ -220,6 +220,7 @@ export function* encore(c: Ctx): Gen {
   for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor') w.loseInterest(z);
   if (r === 0) yield* stays(c, o, house); else yield* leaves(c, o, house);
   house.close();
+  c.engaged = false;
   w.shared.rescued.push('nasreen');
   c.finish(o, r === 0 ? 700 : 500);
   for (const p of w.players) w.addPoints(p, 600, r === 0 ? 'Nobody got up' : 'Both out alive');
@@ -311,7 +312,7 @@ function* leaves(c: Ctx, o: Objective, house: House): Gen {
   w.hush = false;
   c.mood('horde');
   c.shout('op_wake');
-  yield () => !w.players.some(inHall);
+  yield () => !w.players.some((p) => inHall(p) && !atDoor(p)) || w.time > woke + 75;
   c.update(o, { title: 'Encore: bring them out through the porch', detail: 'To the Quad', markers: [ENCORE.porch] });
   const out = (p: Survivor): boolean => p.pos.z < O.edge + O.entry - 1.5;
   yield () => (w.players.filter((p) => p.active).every(out) && w.players.some((p) => p.active)) || w.time > woke + 90;

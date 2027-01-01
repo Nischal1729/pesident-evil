@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { hash2 } from '../geom';
+import { pieceAt } from '../dressing/furniture';
 import { col, type WorldKit } from '../kit';
 import { GJB_G, GJB_L1, GJB_LOBBY, GJB_P52, type V2 } from '../layout';
 import { raised } from '../raise';
@@ -123,33 +124,27 @@ function tables(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   g.box('wood', 51.0, 0.78, -107.85, 5.2, 0.05, 0.72, 0, PALE, 0.5); g.box('white', 51.0, 0.38, -107.9, 5.1, 0.74, 0.6, 0, col('#d9d5ca'), 0.5); c.addPolygon([[48.0, -108.4], [B[2], -109], [B[2], -107.48], [48.0, -107.48]], 0.81, 'wood', 'desk');
   for (const x of [49.3, 52.2]) printer(g, x, 0.81, -107.86);
   // lockers and a shelf of boxes against the south wall, west half
-  for (let i = 0; i < 7; i++) { const x = 27.3 + i * 0.62; g.box('metal', x, 0.95, Z1 - 0.26, 0.6, 1.9, 0.46, 0, i % 3 ? col('#7d8a92') : col('#c4562a'), 0.5); g.box('dark', x, 1.4, Z1 - 0.494, 0.3, 0.012, 0.006, 0, U.BLACK); g.box('dark', x + 0.22, 1.0, Z1 - 0.496, 0.03, 0.1, 0.012, 0, U.BLACK); }
+  for (let i = 0; i < 7; i++) pieceAt(i === 4 ? 'locker~38' : 'locker', 27.3 + i * 0.602, 0, Z1 - 0.26, Math.PI, i % 3 ? 0x7d8a92 : 0xc4562a);
   c.addPolygon(rect(26.98, Z1 - 0.5, 31.35, Z1), 1.9, 'metal', 'prop');
 }
 /** Flat screen on its foot, a page of code on it; `n`: the way it looks along z. */
 function screen(kit: WorldKit, g: GroupKit, x: number, z: number, n: number, uv: [number, number, number, number]): void {
-  const y = 0.775, blk = col('#17181a'); g.box('metal', x, y + 0.006, z - n * 0.04, 0.22, 0.012, 0.16, 0, blk); g.box('metal', x, y + 0.12, z - n * 0.05, 0.04, 0.24, 0.02, 0, blk);
-  g.box('dark', x, y + 0.3, z, 0.56, 0.335, 0.026, 0, blk); g.box('dark', x, y + 0.3, z - n * 0.022, 0.34, 0.2, 0.03, 0, blk); kit.signQuad(uv, x, y + 0.303, z + n * 0.0145, 0.54, 0.304, 0, n, true);
-  g.box('dark', x + 0.03, y + 0.008, z + n * 0.27, 0.4, 0.014, 0.13, 0, blk); g.box('dark', x + 0.3, y + 0.011, z + n * 0.26, 0.055, 0.02, 0.095, 0.2, blk);
+  const y = 0.775; pieceAt('computer', x, y, z, n > 0 ? 0 : Math.PI); kit.signQuad(uv, x, y + 0.29, z + n * 0.0015, 0.515, 0.295, 0, n, true);
 }
 /** Frame printer with a half-made skull on its bed. */
 function printer(g: GroupKit, x: number, y: number, z: number): void {
-  const k = col('#232529'), M = g.b('metal'), p = (a: number, b: number, d: number): [number, number, number] => [x + a, y + b, z + d];
-  for (const a of [-0.22, 0.22]) { M.beam(p(a, 0, 0), p(a, 0.48, 0), 0.03, 0.03, k); M.beam(p(a, 0.02, -0.24), p(a, 0.02, 0.24), 0.03, 0.04, k); }
-  M.beam(p(-0.22, 0.48, 0), p(0.22, 0.48, 0), 0.03, 0.03, k); M.beam(p(-0.22, 0.27, 0.02), p(0.22, 0.27, 0.02), 0.02, 0.03, col('#c4562a')); g.box('metal', x + 0.04, y + 0.25, z + 0.03, 0.07, 0.09, 0.06, 0, col('#c4562a')); g.box('metal', x, y + 0.07, z, 0.3, 0.014, 0.3, 0, col('#8b9093'));
-  const B2 = g.b('white'); B2.cylinder(x - 0.02, y + 0.077, z, 0.055, 0.05, 9, col('#e8e4d6')); B2.cylinder(x - 0.02, y + 0.127, z, 0.07, 0.05, 9, col('#e8e4d6')); g.box('metal', x + 0.2, y + 0.58, z - 0.02, 0.07, 0.2, 0.2, 0, col('#3d5a80'));
+  void g; pieceAt('printer3d', x, y, z, x * 0.1 - 5);
 }
 
 // ------------------------------------------------------------------------------------------------ lamps, boards, screens
 function drum(g: GroupKit, x: number, z: number, k: THREE.Color): void {
-  const S = g.b('paint'), r = 0.27, y = 2.1, h = 0.2, n = 18; g.b('metal').beam([x, y + h, z], [x, TOP, z], 0.016, 0.016, U.BLACK);
-  S.cylinder(x, y, z, r, h, n, k); const q: V2[] = Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * 6.2832) * (r - 0.01), z + Math.sin((i / n) * 6.2832) * (r - 0.01)]); g.b('white').flatPoly(q, y + 0.004, col('#f3ead6'), 1, true); g.light(x, y - 0.004, z, 0.16, 0.012, 0.16);
+  const y = 2.1, h = 0.2; pieceAt(`lamp_drum~${(TOP - y - h).toFixed(2)}~0.27~${h}`, x, TOP, z, 0, k.getHex(), false); const q: V2[] = Array.from({ length: 24 }, (_, i) => [x + Math.cos((i / 24) * 6.2832) * 0.262, z + Math.sin((i / 24) * 6.2832) * 0.262]); g.b('white').flatPoly(q, y + 0.006, col('#f3ead6'), 1, true); g.light(x, y - 0.002, z, 0.16, 0.012, 0.16);
 }
 function fittings(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const S = signs.s52, K = [col('#e4dac2'), col('#c4562a'), col('#a83a32')];
   [[37.2, -101, 1], [39.6, -101, 0], [42, -101, 2], [37.2, -96.6, 0], [39.6, -96.6, 2], [42, -96.6, 0], [46.2, -94.6, 1], [46.2, -102, 0], [51.4, -106, 1], [27.4, -101.5, 2], [30.6, -104.5, 0]].forEach(([x, z, k]) => drum(g, x, z, K[k]));
   // white boards full of plans between the columns of the south wall, the name over the lockers' end
-  const zs = Z1 - 0.005, board = (x: number, w: number, k: number) => { g.box('metal', x, 1.45, zs - 0.012, w + 0.08, w * 0.4167 + 0.08, 0.03, 0, col('#a9adb0')); kit.signQuad(S.boards[k], x, 1.45, zs - 0.032, w, w * 0.4167, 0, -1, false); g.box('metal', x, 1.45 - w * 0.2083 - 0.06, zs - 0.05, w * 0.5, 0.02, 0.08, 0, col('#a9adb0')); };
+  const zs = Z1 - 0.005, board = (x: number, w: number, k: number) => { pieceAt(`board_white~${w}~${(w * 0.4167).toFixed(3)}`, x, 1.45, zs - 0.014, Math.PI); kit.signQuad(S.boards[k], x, 1.45, zs - 0.0165, w - 0.02, w * 0.4167 - 0.02, 0, -1, false); };
   board(36.2, 2.7, 1); board(39.5, 2.7, 0); board(44.9, 2.7, 2);
   kit.signQuad(S.name, 48.4, 1.62, zs - 0.022, 2.1, 0.45, 0, -1, true); g.box('white', 48.4, 1.62, zs - 0.008, 2.2, 0.55, 0.02, 0, col('#e9e7e1'));
   // names of the teams where one comes up from the exam centre, the clock on the dark wall at the far end
@@ -157,8 +152,8 @@ function fittings(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   g.box('dark', X1 - 0.09, 1.55, -100.6, 0.08, 1.16, 2.5, 0, U.BLACK); kit.signQuad(S.clock, X1 - 0.135, 1.55, -100.6, 2.36, 1.07, -1, 0, true);
   g.box('white', X0 + 0.05, 1.72, -93.6, 0.06, 0.5, 2.0, 0, col('#e9e7e1')); kit.signQuad(S.name, X0 + 0.085, 1.72, -93.6, 1.9, 0.41, 1, 0, true);
   // loudspeakers, room coolers
-  for (const [x, z, d] of [[B[0] + 0.14, -106.6, 1], [B[2] - 0.14, -103.9, -1]]) { g.box('dark', x, 1.95, z, 0.24, 0.66, 0.36, 0, col('#17181a')); g.box('metal', x + d * 0.125, 1.95, z, 0.006, 0.58, 0.3, 0, col('#2a2c30')); }
-  for (const [x, z] of [[40.9, Z0 + 0.14], [30.2, Z1 - 0.14]]) g.box('white', x, 2.2, z, 1.0, 0.3, 0.24, 0, col('#eceae6'), 0.5);
+  pieceAt('speaker_box', B[0], 1.95, -106.6, Math.PI / 2); pieceAt('speaker_box', B[2], 1.95, -103.9, -Math.PI / 2);
+  pieceAt('ac_indoor~1', 40.9, 2.2, Z0, 0); pieceAt('ac_indoor~1', 30.2, 2.2, Z1, Math.PI);
   // cables from the tables to the columns, taped down
   const T = g.fb('dark'); for (const [x0, z0, x1, z1] of [[43.3, -101, 48.3, -99.1], [43.3, -96.6, 48.3, -98.7], [39.6, -95.9, 39.6, Z1 - 0.1]]) { const l = Math.hypot(x1 - x0, z1 - z0), nx = (-(z1 - z0) / l) * 0.05, nz = ((x1 - x0) / l) * 0.05; T.flatPoly([[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]], 0.016, col('#2b2c2e'), 1); }
 }

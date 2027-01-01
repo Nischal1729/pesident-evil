@@ -1,6 +1,6 @@
 // Posters, plates and labels hung with Dressing.poster() that have nothing behind them (within 0.2 m), and those with
 // something in front. BOX=x0,z0,x1,z1 limits the area.
-export const options = { size: '320x180', query: 'keepgeo' }; // (it reads the geometry after the start)
+export const options = { size: '320x180', query: 'keepgeo' };
 export default async (t) => { await t.start(); t.log(await t.evaluate(async (box) => {
   const url = performance.getEntriesByType('resource').map((e) => e.name).find((n) => /\/deps\/three\.js/.test(n)), T = await import(url), { POSTERS } = await import('/src/world/dressing/kit.ts'), { liftY } = await import('/src/world/terrain.ts'), scene = window.game.engine.scene;
   scene.updateMatrixWorld(true);

@@ -5,7 +5,7 @@ import { distToSegment, hash2, pointInPoly, polyBounds, rng } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { tuftSet } from './landscape';
 import { AREAS, SOUTH, type AreaDef, type V2 } from './layout';
-import { quad3 } from './shapes';
+import { clayPot, quad3 } from './shapes';
 import type { SignUVs } from './signs';
 import { broadleafGeometry, foliageMaterial, frondShrubGeometry, heliconiaGeometry, leafyShrubGeometry } from './vegetation/shrubs';
 
@@ -72,7 +72,7 @@ const arecaClump = (kit: WorldKit, x: number, y: number, z: number, h: number) =
 const tuft = (kit: WorldKit, x: number, y: number, z: number, w: number, h: number, c: THREE.Color) => kit.addInst(tuftSet(kit, false), new THREE.Vector3(x, y, z), hash2(x, z) * 6.28, new THREE.Vector3(w, h, w), c.clone().multiplyScalar(0.8 + hash2(z, x) * 0.4));
 /** Round pot with a plant: 0 areca, 1 croton, 2 variegated dracaena, 3 small leafy bush. */
 const pot = (kit: WorldKit, x: number, z: number, kind: 0 | 1 | 2 | 3, y = 0.04, r = 0.22, c = K.pot) => {
-  const g = kit.buf('stone', x, z), h = r * 1.7; g.cylinder(x, y, z, r * 0.7, h, 12, c, false, r * 0.98); g.cylinder(x, y + h, z, r * 1.08, 0.05, 12, c); g.cylinder(x, y + h + 0.03, z, r * 0.9, 0.03, 12, col('#3a2a20'));
+  const h = r * 1.55; clayPot(kit, x, y, z, r / 0.222, c);
   const t = y + h + 0.03; if (kind === 0) { cycad3(kit, x, t, z, r * 4.2, ARECA, 1.4); cycad3(kit, x + 0.05, t + 0.22, z - 0.04, r * 3.4, ARECA, 1.5); } else if (kind === 1) croton(kit, x, t, z, r * 2.8); else if (kind === 2) cycad3(kit, x, t, z, r * 3.6, VARIEGATED); else leafy(kit, x, t, z, r * 2.5, GRASS);
 };
 const drum = (kit: WorldKit, x: number, z: number, c: THREE.Color, y = 0.04, r = 0.27, h = 0.72) => { const g = kit.buf('paint', x, z); g.cylinder(x, y, z, r * 0.88, h, 14, c); g.cylinder(x, y + h - 0.05, z, r, 0.06, 14, c.clone().multiplyScalar(0.8)); g.cylinder(x, y + h - 0.02, z, r * 0.85, 0.035, 14, K.dark); kit.collision.addCircle(x, z, r, y + h, 'wood', 'prop'); };

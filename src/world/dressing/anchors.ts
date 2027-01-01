@@ -29,7 +29,7 @@ export const DRESSING_ANCHORS = {
   ],
   generator: P('generator', 22.6, 105.9, 0, PI, undefined, 'parking -1, far end of the second bay, caged; the hold is fought north and west of it (z -25 … -5)'),
   // --- On Air
-  breakers: [M('breaker_lobby', -0.6, 7.95, 1.8, IN, undefined, 'lobby, back of the poster wall'), M('breaker_atrium', 9.05, 25.2, 1.8, SM, undefined, 'atrium, far wall'), M('breaker_gallery', -7.4, 32.95, 6.2, OUT, undefined, '1st-floor gallery')],
+  breakers: [M('breaker_lobby', 4.48, 14.33, 1.8, 2.852, undefined, 'passage beside the offices, behind the poster wall'), M('breaker_atrium', 9.75, 25.72, 1.8, SM, undefined, 'atrium, north wall between the window and the way out'), M('breaker_gallery', -7.4, 32.95, 6.2, OUT, undefined, '1st-floor gallery')],
   avDesk: M('av_desk', -9.4, 60.75, 2.8, IN, undefined, 'on the auditorium stage; the user looks over it at the doors'),
   // --- Bio Lab
   idCard: BE('id_card', -16.5, 12.6, 0, 'd+', 'BE ground floor, north half of the hall'),
@@ -64,7 +64,7 @@ export const DRESSING_ANCHORS = {
     A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0.9, -102.6, H), A('s_g01', 51.9, -2.6, -100.6, H), A('s_g02', 40.5, -2.6, -105.0, 0), A('s_g03', 48.7, -2.6, -106.2, PI), A('s_g04', 33.7, -8.9, -38.4, PI), A('s_g05', 39.9, -8.9, -69.2, PI),
     A('s_corr_b', 48.3, -2.6, -94.9, -H), A('s_hall_l1', 64.6, 6, -78.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -62.2, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
     P('s_park_low', 9.5, 15.6, 0, H), P('s_park_store', 4.4, 120.9, 0, PI), P('s_park_deck', 3.5, 12.4, 3.2, -H), P('s_pil', 11.0, 113.3, 3.2, -H), P('s_robotics', 21.2, 120.2, 3.2, 0),
-    A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.4, 57.55, 1.82, IN), M('s_audi_stage', 0.2, 62.6, 2.8, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
+    M('s_mrd_lobby', -8.6, 7.5, 1.8, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), M('s_mrd_office', -0.9, 11.35, 6.2, IN), M('s_audi_seats', -6.4, 57.55, 1.82, IN), M('s_audi_stage', 0.2, 62.6, 2.8, SP), M('s_mrd_gallery', -13.6, 17.3, 6.2, IN),
     BE('s_be_hall', 3.3, 7.35, 0, 'd-'), BE('s_be_f1', 12.35, 8.75, 1, 's-'), BE('s_be_f2_fridge', 10.6, 22.2, 2, 's+'), P('s_thindies', -2.4, 98.6, 0, H),
     A('s_food_court', -8.87, 0, 47.42, -H), A('s_yard', 131.2, 0, 20.4, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
     A('s_opera_foyer', 41.5, 6, -7.6, 0), A('s_opera_stage', 50.9, 7, -1.7, 0), A('s_opera_green', 64.2, 7, -1.9, -H), A('s_opera_booth', 39.5, 15.9, 33.9, 0),
@@ -79,7 +79,7 @@ export const DRESSING_ANCHORS = {
   ],
   // --- Lost & Found (1.6 m wide, back to a wall)
   lostFound: [
-    A('lf_safe', 80.7, 10.3, -83.3, 0, undefined, 'safe room'), A('lf_lobby', 64.6, 0.9, -108.6, H, undefined, 'unused'), A('lf_quad', 57.9, 6, -66.0, -H, undefined, 'east arcade'), M('lf_mrd', 8.9, 29.2, 1.8, SM, undefined, 'atrium'),
+    A('lf_safe', 80.7, 10.3, -83.3, 0, undefined, 'safe room'), A('lf_lobby', 64.6, 0.9, -108.6, H, undefined, 'unused'), A('lf_quad', 57.9, 6, -66.0, -H, undefined, 'east arcade'), M('lf_mrd', -1.8, 32.7, 1.8, OUT, undefined, 'atrium, behind the lift'),
     BE('lf_be', 12.5, 23.45, 0, 'd-', 'BE hall, by the exam hall'), A('lf_food', -5.86, 0, 32.74, -H, undefined, 'food court'),
   ],
   /** the safe room's free wall spots (GJB L2 lounge, floor 10.3) */
@@ -104,7 +104,7 @@ export const DOOR_ANCHORS: DoorAnchor[] = [
   D('be_main', [-11.1, -161.0], [-10.9, -157.9], 0.45, H, 'door_chained', 'BE main entrance (east face), 3.1 m'),
   D('mrd_lobby_a', mrdAt(-1.2, -0.1), mrdAt(1.2, -0.1), 1.8, OUT, 'door_chained', 'MRD lobby, middle doors, 2.4 m'),
   D('mrd_lobby_b', mrdAt(3.7, -0.1), mrdAt(6.1, -0.1), 1.8, OUT, 'door_chained', 'MRD lobby, north doors, 2.4 m'),
-  D('mrd_side', mrdAt(-16, 19.2), mrdAt(-16, 21.8), 1.8, SM, 'door_metal', 'atrium side door to the west drive, 2.6 m (with the two lobby doors and mrd_hall_exit: locks all of MRD)'),
+  D('mrd_side', mrdAt(-20.65, 19.42), mrdAt(-20.9, 21.6), 1.8, SM, 'door_metal', 'side door of the window hall to the theatre, 2.2 m (with the two lobby doors and mrd_hall_exit: locks all of MRD)'),
   D('mrd_auditorium', mrdAt(-6.6, 38.7), mrdAt(-4.2, 38.7), 1.8, OUT, 'door_metal', 'passage into the auditorium, 2.4 m'),
   D('mrd_hall_exit', mrdAt(12.2, 49.76), mrdAt(10.41, 48.16), 1.8, SP, 'door_metal', 'fire exit of the auditorium to the north drive, 2.4 m'),
   D('gjb_lobby_w', [61.6, -112.8], [61.6, -109.9], 0.9, H, 'door_metal', 'portal from the GJB lobby to the ramp down to the vestibule, 2.9 m'),

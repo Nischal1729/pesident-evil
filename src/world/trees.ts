@@ -64,7 +64,7 @@ export interface TreePlacement { sp: TreeSpecies; x: number; z: number; scale?: 
 const frac = (v: number) => ((v % 1) + 1) % 1;
 
 /** Crown radius in metres at scale 1, and how much leaf litter falls under it. */
-export const CROWN: Record<TreeSpecies, [number, number]> = { rain: [8.6, 0.85], gulmohar: [6.6, 0.75], copperpod: [4.2, 0.8], neem: [4.2, 0.85], champa: [1.3, 0.4], ficus: [6.4, 0.9], ashoka: [1.6, 0.5], cloud: [3.0, 0.45], sapling: [1.5, 0.4], maroon: [1.2, 0.45], frangipani: [2.1, 0.55], palm: [2.0, 0.2], royalpalm: [2.4, 0.15] };
+export const CROWN: Record<TreeSpecies, [number, number]> = { rain: [8.6, 0.85], gulmohar: [6.6, 0.75], copperpod: [4.2, 0.8], neem: [4.2, 0.85], champa: [1.3, 0.4], ficus: [6.4, 0.9], shade: [6.8, 0.9], ashoka: [1.6, 0.5], cloud: [3.0, 0.45], sapling: [1.5, 0.4], maroon: [1.2, 0.45], frangipani: [2.1, 0.55], palm: [2.0, 0.2], royalpalm: [2.4, 0.15] };
 
 /**
  * Trees: procedurally generated species variants (see vegetation/treeGen.ts), drawn as

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ZombieType } from './actors';
 import { ENEMIES } from './enemies';
 import type { LayeredNav } from './LayeredNav';
+import { Lift } from './lift';
 import type { World } from './World';
 
 /** Part of the campus with its own resident infected (dormant until disturbed). Rect in x/z, floor range in y. */
@@ -86,7 +87,7 @@ export class Director {
       const o = this.orders[i];
       o.t -= dt;
       if (o.left <= 0) { this.orders.splice(i, 1); continue; }
-      if (o.t > 0 || this.hunters() >= Math.min(o.max, w.opts.maxZombies)) continue;
+      if (o.t > 0 || this.hunters() + w.lift.stillClimbing >= Math.min(o.max, w.opts.maxZombies)) continue;
       o.t = o.every * (0.6 + w.rand() * 0.8);
       if (this.spawnHidden(this.pick(o.types), o.at)) o.left--;
     }
@@ -112,7 +113,7 @@ export class Director {
     if (this.phase === 'build') {
       this.spawnT -= dt;
       const want = 3 + w.heat * 1.4 + n * 1.2;
-      if (this.spawnT <= 0 && this.hunters() < want) { this.spawnT = Math.max(1.6, 5.5 - w.heat * 0.6) * (0.6 + w.rand() * 0.9); this.spawnHidden(this.pick(), null); }
+      if (this.spawnT <= 0 && this.hunters() + w.lift.stillClimbing < want) { this.spawnT = Math.max(1.6, 5.5 - w.heat * 0.6) * (0.6 + w.rand() * 0.9); this.spawnHidden(this.pick(), null); }
       if (this.phaseT <= 0) {
         this.phase = 'peak';
         this.phaseT = 26;
@@ -140,6 +141,7 @@ export class Director {
     for (let k = 0; k < 7; k++) {
       if (!nav.randomSpot(w.rand, c.x, c.z, 14, 50, 230 - k * 8, 620 + k * 40, _spot)) continue;
       if (w.inSafeZone(_spot.x, _spot.y, _spot.z, 4) || this.seen(_spot.x, _spot.y, _spot.z, ENEMIES[type].height)) continue;
+      if (Lift.top(_spot)) { w.lift.climbers(1, type); return true; } // nobody appears on BE's roof: they come up the stairs
       const z = w.spawnAt(type, _spot.x, _spot.y, _spot.z);
       z.alerted = true;
       return true;

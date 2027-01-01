@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pieceAt } from './dressing/furniture';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { GeoBuffer } from './buildings';
 import { polyCentroid, rng } from './geom';
@@ -186,9 +187,7 @@ const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion();
 const tank = (ctx: ShellCtx, x: number, y: number, z: number) => { ctx.tanks.push(M4.compose(new THREE.Vector3(x, y + 0.25, z), Q0, new THREE.Vector3(0.75, 1.4, 0.75)).clone()); };
 /** Split-AC condenser on a wall. */
 function ac(w: BayWall, u: number, y: number): void {
-  w.box('white', u, 0.24, y, y + 0.58, 0.84, 0.3, K.shade); w.box('dark', u - 0.12, 0.395, y + 0.07, y + 0.51, 0.44, 0.01, K.black);
-  for (const s of [-0.32, 0.32]) w.box('metal', u + s, 0.2, y - 0.05, y, 0.03, 0.4, K.grey);
-  w.box('dark', u + 0.5, 0.03, y - 1.2, y + 0.3, 0.03, 0.03, K.shade);
+  const q = w.at(u, 0); pieceAt('ac_outdoor', q[0], y, q[1], Math.atan2(w.n[0], w.n[1]));
 }
 
 // ============================================================================================== entrance
@@ -605,10 +604,10 @@ function northYard(ctx: ShellCtx): void {
       w.box('dark', u, D + 0.03, 0.05, 2.2, wd + 0.14, 0.05, K.black); w.box('metal', u, D + 0.06, 0.07, 2.14, wd, 0.05, col(c2));
       if (wd > 1.5) w.box('dark', u, D + 0.09, 0.1, 2.1, 0.02, 0.02, K.black);
       for (let j = 0; j < 6; j++) for (const s of wd > 1.5 ? [-0.5, 0.5] : [0]) w.box('metal', u + s, D + 0.095, 1.5 + j * 0.085, 1.545 + j * 0.085, 0.7, 0.03, col(c2).multiplyScalar(0.7));
-      w.box('metal', u + wd / 2 - 0.14, D + 0.11, 0.95, 1.12, 0.04, 0.05, K.steel); w.box('stone', u, D + 0.35, 0, 0.1, wd + 0.5, 0.7, K.shade);
+      w.box('stone', u, D + 0.35, 0, 0.1, wd + 0.5, 0.7, K.shade);
     }
-    w.box('dark', m - 0.1, D + 0.03, 1.15, 2.05, 1.2, 0.05, K.black); for (let j = 0; j < 9; j++) w.box('metal', m - 0.62 + j * 0.13, D + 0.07, 1.15, 2.05, 0.02, 0.02, K.steel); w.box('white', m - 0.1, D + 0.08, 1.06, 1.14, 1.4, 0.2, K.shade);
-    w.box('metal', U0 + 2.9, D + 0.1, 1.2, 1.85, 0.6, 0.2, col('#8d9296')); w.box('metal', U0 + 2.9, D + 0.21, 1.27, 1.78, 0.5, 0.01, col('#74797d')); w.box('metal', U0 + 3.1, D + 0.04, 1.85, yB, 0.04, 0.04, K.grey);
+    { const Y = Math.atan2(w.n[0], w.n[1]), on = (n: string, u: number, o: number, y: number) => { const q = w.at(u, o); pieceAt(n, q[0], y, q[1], Y); }; on('window_slide~1.2~0.9~9', m - 0.1, D + 0.005, 1.6); on('box_meter~0.6~0.65~0.2~1~1.2', U0 + 2.9, D, 1.2); on('door_lever~-1', U0 + 1.5 + 0.41, D + 0.085, 1.03); on('door_lever~-1', U1 - 2.2 + 0.1, D + 0.085, 1.03); }
+    w.box('metal', U0 + 3.1, D + 0.04, 1.85, yB, 0.04, 0.04, K.grey);
     C.addPolygon([w.at(U0, 0), w.at(U1, 0), w.at(U1, D), w.at(U0, D)], yB, 'concrete', 'wall');
   }
   // the one tree out here, in a square of kerbstones

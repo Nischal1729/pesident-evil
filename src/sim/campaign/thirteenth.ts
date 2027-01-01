@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BE_LIFT, BE_TOP, bePt } from '../../world/layout';
+import { BE_LIFT, BE_TOP, BE_TWELVE, bePt } from '../../world/layout';
 import { Lift, LIFT, liftRunTime } from '../lift';
 import type { V3 } from '../shared';
 import type { World } from '../World';
@@ -11,16 +11,17 @@ const upThere = (w: World) => w.players.some((p) => p.alive && Lift.top(p.pos));
 const squad = (w: World) => w.survivors.some((s) => s.kind === 'npc' && !s.civil && s.alive);
 
 /**
- * An errand for whoever looks up: somebody signals from the roof canteen of the BE block. One lift still works. It goes back
- * down by itself while they talk to him, and what comes up with it remembers how buttons work. He stays as their lookout.
+ * An errand for whoever looks up: somebody signals from the roof canteen of the BE block. One lift still works, as far as the
+ * 12th floor; the last one they walk. The lift goes back down by itself while they talk to him, and what comes up with it
+ * remembers how buttons work, and stairs: one flight that can be held. He stays as their lookout.
  */
 export function* thirteenth(c: Ctx, ready: () => boolean): Gen {
   const w = c.w, L = w.lift;
   if (w.shared.rescued.includes('irfan')) { c.spawn(lookout(c)); return; }
   yield ready;
   yield 40;
-  yield () => c.silent && c.hunters() < 4;
-  const [gx, gz] = bePt(BE_LIFT.s0 - 1, 6.2), o = c.objective({ id: 'top', title: 'Somebody is signalling from the 13th floor of BE block', detail: 'One lift still works: left-hand side of the lobby', optional: true, markers: [[gx, BE_LIFT.stops[0].y, gz]] });
+  yield () => !c.engaged && c.silent && c.hunters() < 4;
+  const [gx, gz] = bePt(BE_LIFT.s0 - 1, 6.2), o = c.objective({ id: 'top', title: 'Somebody is signalling from the 13th floor of BE block', detail: 'One lift still works. It goes to the 12th floor, then take the stairs', optional: true, markers: [[gx, BE_LIFT.stops[0].y, gz]] });
   c.say('top_flash');
   const seat = top(...BE_TOP.who), he = w.addCivil('Irfan', 'male', L_IRFAN, seat, BE_TOP.whoYaw);
   // three short, three long, three short
@@ -28,11 +29,21 @@ export function* thirteenth(c: Ctx, ready: () => boolean): Gen {
   const torch = c.spawn((function* (): Gen {
     for (;;) { for (const k of SOS) { he.flashlight = true; yield 0.28 * k; he.flashlight = false; yield 0.28; } yield 2.4; }
   })());
-  // on the way up
-  yield () => L.state.phase === 'run' && L.state.to === 1 && w.players.some((p) => L.inside(p.pos, L.state.at));
-  if (squad(w)) c.say('top_tape');
-  if (L.state.stall) { const t0 = L.state.t0 + LIFT.run * 0.46; yield () => w.time > t0 + 0.7; if (squad(w)) c.say('top_stall', 'top_stall2'); }
+  // on the way up (or up there already, before anybody called)
+  yield () => upThere(w) || (L.state.phase === 'run' && L.state.to === 1 && w.players.some((p) => L.inside(p.pos, L.state.at)));
+  if (!upThere(w)) {
+    if (squad(w)) c.say('top_tape');
+    if (L.state.stall) { const t0 = L.state.t0 + LIFT.run * 0.46; yield () => w.time > t0 + 0.7; if (squad(w)) c.say('top_stall', 'top_stall2'); }
+  }
   yield () => upThere(w) && L.state.phase === 'open';
+  const S = BE_TWELVE.stair, [fx, fz] = bePt(S.s0 + 1.2, S.at + 0.9), head = top(...BE_TOP.arrive), on13 = () => w.players.some((p) => p.alive && p.pos.y > BE_TOP.y - 0.5);
+  if (!on13()) {
+    c.update(o, { title: 'Take the stairs up to the 13th floor', detail: 'Left out of the lift, then left along the gallery to its end', markers: [[fx, BE_TWELVE.y, fz]] });
+    if (squad(w)) c.say('top_twelve');
+    yield () => on13() || !!c.near([fx, BE_TWELVE.y, fz], 4);
+    if (!on13()) c.update(o, { detail: undefined, markers: [head] });
+    yield on13;
+  }
   c.update(o, { title: 'Find out who is flashing the torch', detail: undefined, markers: [seat] });
   w.noise(new THREE.Vector3(...top(7, 12)), 12);
   yield () => !!c.near(seat, 5.5, 2);
@@ -42,17 +53,18 @@ export function* thirteenth(c: Ctx, ready: () => boolean): Gen {
   yield () => L.state.at === 0 || L.send(0) || !upThere(w);
   yield* c.speak('ir_hi', 'ir_who');
   c.say('ir_time');
+  w.director.relax(150); // (what comes now is the lift's and the stairs' share)
   const n = Math.round((5 + w.heat) * (0.7 + 0.3 * w.players.length));
   yield () => L.state.phase === 'open' && (L.state.at === 1 || L.send(1, n));
-  const [lx, lz] = bePt(BE_LIFT.s0 - 1, 6.2), due = w.time + LIFT.shut + 0.6 + liftRunTime(L.state);
-  c.update(o, { title: 'The lift is coming back up, and it is not empty', detail: 'Get behind something', until: due, markers: [[lx, BE_TOP.y, lz]] });
+  const due = w.time + LIFT.shut + 0.6 + liftRunTime(L.state);
+  c.update(o, { title: 'The lift is coming back up to the 12th floor, and it is not empty', detail: 'They will take the stairs. Hold the top of them', until: due, markers: [head] });
   c.mood('tension');
   yield () => w.time > due - 7;
   c.say('ir_ding');
   yield () => L.state.at === 1 && L.state.phase === 'open';
   c.mood('horde');
-  c.update(o, { title: 'Keep them off Irfan', detail: undefined, until: undefined, markers: [seat] });
-  // the others take the stairs
+  c.update(o, { title: 'Hold the stairs. Keep them off Irfan', detail: undefined, until: undefined, markers: [head, seat] });
+  // others have walked all the way
   L.climbers(Math.round(n * 0.8));
   let calm = 0, last = w.time;
   yield () => { const left = w.zombies.some((z) => z.alive && !z.dormant && Lift.top(z.pos)) || L.stillClimbing > 0; calm = left ? 0 : calm + w.time - last; last = w.time; return calm > 2.5; };

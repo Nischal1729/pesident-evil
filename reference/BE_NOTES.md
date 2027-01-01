@@ -95,7 +95,7 @@ Files: `plan.ts` rooms, stairs, openings, columns · `interior.ts` walls, floors
 **Seen in the walks**
 * **Lobby**: three storeys high, so the lifts have no landing on 1 and 2. Two banks of three lifts in speckled granite under a dark band
   with a television. The frieze on the first gallery's edge: map, marchers in line drawing, wheel on a tricolour ribbon, "150 /
-  MAHATMA GANDHI". One lift works (`BE_LIFT`, south bank, middle): G and 13 only.
+  MAHATMA GANDHI". One lift works (`BE_LIFT`, south bank, middle): G and 12 only.
 * **Hall and void**: a long hall with an opening to the basement behind a grey kerb with black rails; an orange wall stands in the
   opening and goes up past the galleries. Over the void a closed ceiling on deep beams with fans (no glass roof at this height).
 * **South end**: wall with television, barred office window with upright blinds, full notice board; a long orange-backed bench; the red sign of the
@@ -221,7 +221,7 @@ Code: `BE_SHELL` (layout.ts), `beShell.ts`. Sources: plan board of the 11th floo
 ## 11. The 13th floor (January 2027)
 
 Code: `beTop.ts` (building), `beTopArt.ts` (everything painted or printed), `dressing/beTop.ts` (props), `BE_TOP` and `BE_LIFT`
-(layout.ts). Floor at y 46.05. Main source: `mrdbe_cWKYL-ruQ_E.mp4` 5:08–6:58 (2021); also its lit plan board "SOL SAC" at 5:08.
+(layout.ts). Floor at y 46.05. The 12th below it: `beTwelve.ts`, `BE_TWELVE`, floor at y 42.25. Main source: `mrdbe_cWKYL-ruQ_E.mp4` 5:08–6:58 (2021); also its lit plan board "SOL SAC" at 5:08.
 
 Plan in s / d, after the board, scaled to the 80 m outline:
 
@@ -230,7 +230,7 @@ Plan in s / d, after the board, scaled to the 80 m outline:
 | 1408 House of SAC: both lift banks, gallery, study tables | −9.2 … 9.2 | −2.4 … 24 | 5:58–6:05, H |
 | 1409 reading room "silent reflections" | −6.2 … 6.2 | 24.3 … 34.7 | 6:08–6:32, H |
 | 1407 canteen: kiosk, letters, lattice, city mural | 9.5 … 25.2 | 24.2 … 46 | 5:20–5:55, H |
-| glazed courts, throne in the south one | ±9.5 … ±25.2 | 11 … 24.2 | 5:15, H (north one from the board, M) |
+| glazed courts round a walled skylight, throne in the south one | ±9.5 … ±25.2 | 11 … 24.2 | 5:15, H (north one from the board, M) |
 | 1401–1406 gazebos | 9.5 … 25.2 | 0 … 11 | 6:50–6:56, H |
 | 1410 faculty zone, world mural | −25.2 … −9.5 | 24.2 … 34.7 | 6:35–6:41, H |
 | 1411 SOL Stand: picnic tables behind louvres | −25.2 … −9.5 | 0 … 11 | 6:44, H |
@@ -239,8 +239,26 @@ Plan in s / d, after the board, scaled to the 80 m outline:
 
 * Lattice: 2.2 m diamonds with half-size ones inside. Letters 8.2 × 2.05 m from 1.2 m up, a louvre beside each end.
 * **Changed for play**: gallery 3.1 m up and its stair 2.6 m wide (a narrow one is no path for the nav grid); an added side door
-  in the faculty zone for a second loop; railings and parapets close every edge; the stairs down are locked behind grilles.
+  in the faculty zone for a second loop; railings and parapets close every edge; three of the four
+  stairs down are locked behind grilles, the south-east one is open to the 12th floor.
 * **Own art, not copies**: throne of pens, murals, letters, door signs and the canteen's name. Mural names are general places.
 * Light: the 1 m light grid ends at y 24.5. Its layers at y 12.5–24.5 inside the solid block carry this floor instead
-  (`gridHi` in `post/shaders.ts`, `LightGrid.ts`). A new lit room in BE between those heights would clash with it.
+  (`gridHi` in `post/shaders.ts`, `LightGrid.ts`); four of them, y 21.5–24.5, carry the 12th floor (`gridMid`). A new lit room in BE between those heights would clash with it.
 * Cost: `near` is drawn only while the camera is above y 38 and within 130 m.
+
+### Corrected by the owner (2027-01-01): lift to 12, stairs to 13, the throne faces the stairs
+
+* **12th floor** (2021 walk 7:01, the look out of the lift; 2023 walk 15:18–15:51; plan from the floors below): both lift landings round
+  the open lobby, gallery along the void, hall at the south-east stair. Two lanes of a dog-leg, 2.1 m each, up to 13; one flight down to a
+  shut half landing. The rest is behind folding grilles. **Guessed**: room numbers, side of the red hose cabinet, everything no film shows.
+* **Arrival** in the south-east corner, before the lit plan board (2023 walk 15:45). Which stair people normally use is not settled; that
+  one is the only one a film walks up.
+* **Throne**: stands at the south end of the walled skylight box in the south court and looks at the corridor (+s), so one meets it face on through the
+  wide court opening. It is not in line with the stairs themselves: they lie 10 m further east, round the plan board.
+* Also changed after the films: walled skylight boxes in both courts instead of open glass; the wide court opening with one pillar; carved
+  screens (jali) in the corridor's south wall; the stack of red chairs by the throne; darker throne; House of SAC with the lower gallery
+  (2.55 m), white stair at the mirror, red booths, dark study corner, mathematics wall redrawn; scaffold in the north court.
+* **Open**: is the study corner on the hall's level or some steps down · is the upper south wall still a mirror · is the mural of 2021 still
+  there (the 2023 film shows it painted over) · exact size of the skylight boxes · is there a way past the plan board on its right side.
+* **Play**: the infected come up the same stairs (`BE_TOP.below`, seven in ten), the others out of the locked heads; in endless the whole campus
+  climbs, not only what is within 140 m. Tests: `tools/test/lift.mjs` (walk, errand, `MODE=endless`).

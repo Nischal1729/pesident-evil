@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { pieceAt } from './dressing/furniture';
 import type { ShellCtx } from './bayfacade';
 import { rng } from './geom';
 import { heap } from './heaps';
@@ -49,9 +50,9 @@ function portal(kit: WorldKit, signs: SignUVs): void {
   for (const leg of [north, south]) { prism(kit, 'plaster', leg, 0, yb, WHITE); kit.collision.addPolygon(leg, G.top, 'concrete', 'wall'); }
   kit.box('plaster', (x0 + x1) / 2, yb + G.beam / 2, (z0 + z1) / 2, x1 - x0, G.beam, z1 - z0, 0, WHITE, 0.5);
   // guard window and the OUT board on the splayed face of the south leg
-  const dx = x1 - x0, dz = -G.splay, l = Math.hypot(dx, dz), nx = dz / l, nz = -dx / l, rot = Math.atan2(-dz, dx);
+  const dx = x1 - x0, dz = -G.splay, l = Math.hypot(dx, dz), nx = dz / l, nz = -dx / l;
   const at = (t: number, o: number): V2 => [x0 + dx * t + nx * o, G.zS + G.splay + dz * t + nz * o];
-  { const p = at(0.62, 0.02), q = at(0.62, 0.05); kit.box('dark', p[0], 1.65, p[1], 1.15, 0.75, 0.05, rot, col('#23272b')); kit.box('glass', q[0], 1.65, q[1], 0.95, 0.55, 0.04, rot, col('#2c363c')); }
+  { const p = at(0.62, 0); pieceAt('window_slide~1.15~0.75', p[0], 1.65, p[1], Math.atan2(nx, nz)); }
   { const p = at(0.36, 0.03); kit.signQuad(signs.west.gateOut, p[0], 2.55, p[1], 0.7, 0.57, nx, nz, false); }
   // white post between the vehicle gate and the side gate
   kit.box('plaster', x1 + 0.7, 1.35, G.zS - 1.7, 0.4, 2.7, 0.4, 0, WHITE, 0.5);
@@ -59,7 +60,7 @@ function portal(kit: WorldKit, signs: SignUVs): void {
   // low guard annexe behind the south wall, and the cream compound wall along the public road
   kit.box('plaster', -176.75, 1.6, -99.7, 9.5, 3.2, 3.1, 0, WHITE, 0.5);
   kit.box('concrete', -176.75, 3.28, -99.6, 10.1, 0.16, 3.8, 0, col('#c9c5bc'), 0.5);
-  for (const x of [-179.4, -174.6]) { kit.box('dark', x, 1.75, -101.64, 1.5, 1.0, 0.06, 0, col('#2b3034')); kit.box('glass', x, 1.75, -101.68, 1.3, 0.8, 0.05, 0, col('#33404a')); }
+  for (const x of [-179.4, -174.6]) pieceAt('window_slide~1.5~1.0~10', x, 1.75, -101.662, Math.PI);
   kit.collision.addPolygon([[-181.5, -101.2], [-172, -101.2], [-172, -98.1], [-181.5, -98.1]], 3.3, 'concrete', 'house');
   kit.segBox('plaster', [-184.3, z1], [-184.3, -95.2], 0, 3.1, 0.3, col('#d8d2ae'), 0, 0, 0.5);
   for (const z of [-99.6, -97.0]) kit.box('plaster', -184.48, 2.55, z, 0.04, 0.6, 1.9, 0, col('#8d9092'));
@@ -97,7 +98,7 @@ function road(kit: WorldKit): void {
   }
   chainLink(kit, [-121, wz(-121)], [-135, wz(-135)], 2.95, 4.5, GREEN);
   chainLink(kit, [-135, wz(-135)], [-176, wz(-176)], 2.95, 4.5, GREEN);
-  for (const x of [-161.6, -160.4]) { kit.box('metal', x, 1.75, wz(x) + 0.3, 1.0, 1.0, 0.28, 0.035, col('#9d978a')); kit.box('dark', x, 1.75, wz(x) + 0.46, 0.8, 0.8, 0.02, 0.035, col('#6f6a5f')); } // meter boxes on the wall
+  for (const x of [-161.6, -160.4]) pieceAt('box_meter~1~1~0.28~2~1.25', x, 1.25, wz(x) + 0.16, 0.035); // meters on the wall
   kit.addTree('neem', -171.5, -112.9, 1.15, false); kit.addTree('neem', -167.5, -113.4, 0.95, false);
   // south side: painted kerb wall with the chain-link on it; green shade net on poles along the yard entrance
   const f = WALLS.find((w) => w.kind === 'fence')!.pts;

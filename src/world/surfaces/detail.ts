@@ -2,15 +2,16 @@ import * as THREE from 'three';
 import { getMaterialDetail, injectWorldLighting, textureMeanRGB, type PBRSet } from '../materials';
 import { AROUND_PARS, aroundUniform } from './around';
 import { SURF_PARS, surfUniforms } from './common';
+import { RIM_COLOR, RIM_FRAG_PARS, RIM_NORMAL, RIM_VERT, RIM_VERT_PARS } from './rim';
 
 /**
  * Weathered detail materials for vertex-coloured kit geometry (kit.ts). The vertex colour is the albedo; textures only
  * add grain. Weathering is evaluated in world space and works on any geometry:
- *   - run-off streaks below the top edge of every box / wall quad (GeoBuffer writes the attribute aFT = 1 + metres below
+ *   - run-off streaks below the top edge of every box / wall quad (GeoBuffer writes the attribute aRim.x = 1 + metres below
  *     the top edge; geometry without it, 0, gets none), drip marks elsewhere,
  *   - damp, algae and mud rising from the ground (ground height from the site map),
  *   - grime and scuffs on horizontal faces,
- *   - sheltered places (site map A) stay cleaner; indoors (aFT < 0, GeoBuffer `dry`) walls are clean roller-painted
+ *   - sheltered places (site map A) stay cleaner; indoors (aRim.x < 0, GeoBuffer `dry`) walls are clean roller-painted
  *     plaster, only scuffed a little at the foot and touched at hand height.
  *   render    plaster / stone cladding / satin paint: normalised texture grain
  *   chips     speckled granite, honed or polished (photographed, surf/chips.jpg): slabs with slight tone steps and thin joints on floors
@@ -169,6 +170,9 @@ const MAIN = /* glsl */ `
   #endif
 }`;
 
+/** Arrises (rim.ts) by kind, render / chips / wood: width and wear. Plaster and paint chip unevenly, polished stone hardly at all. */
+const RIM_WIDE = ['0.7 + 0.9 * texture2D(uSfNoise, vKW.xy * 1.7 + vKW.z * 1.3).g', '0.9', '1.0'], RIM_WEAR = ['0.5 * smoothstep(0.35, 0.8, texture2D(uSfNoise, vKW.zy * 2.3 + vKW.x).r)', '0.12', '0.1 + 0.5 * smoothstep(0.4, 0.8, texture2D(uSfNoise, vKW.xy * 1.9 + vKW.z * 2.1).r)'];
+
 let wallSet: PBRSet | null = null;
 export function setDetailRender(s: PBRSet | null): void { wallSet = s; }
 /** Weathered painted render for wall geometry built outside a WorldKit (GeoBuffers with vertex colours). */
@@ -188,8 +192,8 @@ export function detailMaterial(set: PBRSet, o: DetailOpts): THREE.MeshStandardMa
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, surfUniforms, { uKit: { value: new THREE.Vector4(o.roughVar ?? 0.15, o.dirt, o.grain ?? 1, o.joints ?? 0) }, uKitChips: { value: o.chips ?? 0 }, uKitDull: { value: o.dull ?? 1 } });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aFT; varying float vKT; varying vec3 vKW; varying vec2 vKUv;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvKT = aFT; vKUv = uv;')
+      .replace('#include <common>', `#include <common>\nvarying float vKT; varying vec3 vKW; varying vec2 vKUv;${RIM_VERT_PARS}`)
+      .replace('#include <uv_vertex>', `#include <uv_vertex>\nvKT = aRim.x; vKUv = uv;${detail > 0 ? RIM_VERT : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
 { vec4 kw = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
@@ -197,15 +201,16 @@ export function detailMaterial(set: PBRSet, o: DetailOpts): THREE.MeshStandardMa
 #endif
   vKW = (modelMatrix * kw).xyz; }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define KIT_KIND ${kind}\n#define KIT_DETAIL ${detail}\n${o.kind === 'render' && o.joints ? '#define KIT_JOINTS\n' : ''}${o.board ? `#define KIT_${o.board.toUpperCase()}\n` : ''}${o.step ? `#define KIT_STEP ${o.step.toFixed(2)}\n` : ''}${PARS}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${MAIN}`)
+      .replace('#include <common>', `#include <common>\n#define KIT_KIND ${kind}\n#define KIT_DETAIL ${detail}\n${o.kind === 'render' && o.joints ? '#define KIT_JOINTS\n' : ''}${o.board ? `#define KIT_${o.board.toUpperCase()}\n` : ''}${o.step ? `#define KIT_STEP ${o.step.toFixed(2)}\n` : ''}${PARS}${detail > 0 ? RIM_FRAG_PARS : ''}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${MAIN}${detail > 0 ? RIM_COLOR(RIM_WIDE[kind], RIM_WEAR[kind]) : ''}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * kRough, 0.04, 1.0);');
     if (kind === 0 && detail > 0) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `vec3 kGeo = normal;
 #include <normal_fragment_maps>
 normal = normalize(mix(normal, kGeo, kIn * 0.75) + (viewMatrix * vec4(kBump, 0.0)).xyz);`);
+    if (detail > 0) shader.fragmentShader = shader.fragmentShader.replace(kind === 0 ? '(viewMatrix * vec4(kBump, 0.0)).xyz);' : '#include <normal_fragment_maps>', (q) => q + RIM_NORMAL);
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => `kit3_${kind}_${detail}_${useMap ? 1 : 0}_${o.step ?? 0}_${o.kind === 'render' && o.joints ? 1 : 0}_${o.board ?? ''}`;
+  m.customProgramCacheKey = () => `kit4_${kind}_${detail}_${useMap ? 1 : 0}_${o.step ?? 0}_${o.kind === 'render' && o.joints ? 1 : 0}_${o.board ?? ''}`;
   return m;
 }
 

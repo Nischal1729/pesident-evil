@@ -242,7 +242,7 @@ interface CrownSpec {
   shelf?: number;
   /** `flat`: 0 cards at all angles … 1 sprays lying level, as feathery leaves do (seen from the side the crown is thin layers with sky between). */
   leaf: { cells: [number, number][]; size: [number, number]; cards: number; sky?: number; hang?: number; flat?: number; flower?: [number, number] };
-  bark: BarkId; barkTint: RGB; leafTint: RGB; bend?: number; aoMin?: number; stems?: number; roots?: number; lobes?: number; far?: { every: number; scale: number };
+  bark: BarkId; barkTint: RGB; leafTint: RGB; bend?: number; aoMin?: number; stems?: number; /** how far several stems lean apart (default 0.2) */ splay?: number; roots?: number; lobes?: number; far?: { every: number; scale: number };
 }
 
 function crownTree(S: CrownSpec, seed: number): Plant {
@@ -267,7 +267,7 @@ function crownTree(S: CrownSpec, seed: number): Plant {
     const az = (k / stems) * TAU + R.f(-0.4, 0.4), off = stems > 1 ? S.trunkR * 0.7 : 0, d = v3(Math.cos(az), 0, Math.sin(az));
     const base = W.add(v3(d.x * off, -0.25, d.z * off), -1, R.f());
     const top = S.leader ?? S.trunkH * R.f(0.92, 1.1);
-    const tr = W.limb(R, base, UP.clone().addScaledVector(d, stems > 1 ? 0.2 : S.lean), top + 0.25, Math.max(D, 0.3), 0.05, 0.03);
+    const tr = W.limb(R, base, UP.clone().addScaledVector(d, stems > 1 ? S.splay ?? 0.2 : S.lean), top + 0.25, Math.max(D, 0.3), 0.05, 0.03);
     if (!k) first = tr[0];
     const nl = R.i(S.limbs[0], S.limbs[1]);
     let a = R.f(0, TAU);
@@ -436,7 +436,7 @@ function royalPalm(seed: number): Plant {
 
 // ------------------------------------------------------------------------------------------------ species
 
-export type SpeciesKey = 'rain' | 'ashoka' | 'gulmohar' | 'copperpod' | 'neem' | 'champa' | 'palm' | 'royalpalm' | 'cloud' | 'sapling' | 'maroon' | 'frangipani' | 'ficus';
+export type SpeciesKey = 'rain' | 'ashoka' | 'gulmohar' | 'copperpod' | 'neem' | 'champa' | 'palm' | 'royalpalm' | 'cloud' | 'sapling' | 'maroon' | 'frangipani' | 'ficus' | 'shade';
 
 const SPECS: Partial<Record<SpeciesKey, (v: number) => CrownSpec>> = {
   // Samanea saman: short trunk, massive spreading limbs, wide clumped dome
@@ -457,6 +457,9 @@ const SPECS: Partial<Record<SpeciesKey, (v: number) => CrownSpec>> = {
   // Ficus benjamina / microcarpa: dense dark dome, fused stems, aerial roots
   ficus: () => ({ H: 10.5, trunkH: 2.4, trunkR: 0.5, flare: 0.6, lean: 0, stems: 3, roots: 14, env: { cy: 6.4, rx: 6.3, ry: 4.4, flat: 0.75 }, limbs: [2, 3], angle: [26, 58], reach: [0.45, 0.65], clumps: 40, clumpR: 1.35, points: 860, step: 0.38, gnarl: 0.1, up: 0.01, shell: 0.6, tip: 0.0075,
     leaf: { cells: [[CELL.ficus, 1]], size: [0.85, 1.2], cards: 2100 }, bark: BARK.mottled, barkTint: [0.95, 0.94, 0.9], leafTint: [1.12, 1.14, 0.98], bend: 0.8, aoMin: 0.33, lobes: 6 }),
+  // the old trees over the amphitheatre (gjb_tour 11:56–12:12): two to four stems from one foot, leaning apart, crowns wide enough to meet
+  shade: (v) => ({ H: 11.5, trunkH: 1.5 + v * 0.35, trunkR: 0.37, flare: 0.5, lean: 0, stems: 3 - (v % 2), splay: 0.4, env: { cy: 7.1, rx: 6.5 + (v % 2) * 0.4, ry: 4.3, flat: 0.72 }, limbs: [3, 4], angle: [20, 50], reach: [0.5, 0.7], clumps: 46, clumpR: 1.3, shelf: 0.42, points: 880, step: 0.37, gnarl: 0.15, up: 0.02, shell: 0.4, tip: 0.0075,
+    leaf: { cells: [[CELL.rain, 1]], flower: [CELL.copperpod, 0.06], size: [0.78, 1.15], cards: 1500, sky: 0.06, flat: 0.72 }, bark: BARK.rough, barkTint: [0.5, 0.45, 0.41], leafTint: [1.06, 1.07, 0.9], bend: 0.62, aoMin: 0.5, lobes: 6 }),
   // young street trees: 0, 1 tabebuia (palmate), 2 pongamia (broad glossy), 3 young feathery rain tree
   sapling: (v) => ({ H: 4.6, trunkH: [1.5, 1.75, 1.45, 1.9][v % 4], trunkR: 0.07, flare: 0.25, lean: 0.12, leader: v % 4 === 3 ? undefined : 3.0, env: { cy: 3.25, rx: v % 4 === 3 ? 1.9 : 1.4, ry: 1.4, flat: 0.8 }, limbs: [5, 6], angle: [26, 56], reach: [0.5, 0.8], clumps: 13, clumpR: 0.48, points: 150, step: 0.19, gnarl: 0.14, up: 0.05, shell: 0.4, tip: 0.0045,
     leaf: { cells: [[[CELL.palmate, CELL.palmate, CELL.broadleaf, CELL.rain][v % 4], 1]], size: [0.5, 0.76], cards: 260, sky: 0.15 }, bark: BARK.smooth, barkTint: [0.88, 0.83, 0.76], leafTint: [1.16, 1.18, 0.94], bend: 0.62, aoMin: 0.55, far: { every: 2, scale: 1.35 } }),
@@ -466,12 +469,12 @@ const SPECS: Partial<Record<SpeciesKey, (v: number) => CrownSpec>> = {
 
 /** Variants per species (their sum must stay within the impostor atlas, see impostor.ts MAX_VARIANTS). */
 export const SPECIES_VARIANTS: Record<SpeciesKey, number> = {
-  rain: 4, ashoka: 3, gulmohar: 3, copperpod: 3, neem: 3, champa: 3, palm: 3, royalpalm: 1, cloud: 2, sapling: 4, maroon: 2, frangipani: 3, ficus: 2,
+  rain: 4, ashoka: 2, gulmohar: 3, copperpod: 3, neem: 3, champa: 3, palm: 2, royalpalm: 1, cloud: 2, sapling: 4, maroon: 2, frangipani: 3, ficus: 2, shade: 2,
 };
 
 /** Collision trunk radius at scale 1. */
 export const TRUNK_R: Record<SpeciesKey, number> = {
-  rain: 0.42, ashoka: 0.16, gulmohar: 0.3, copperpod: 0.27, neem: 0.24, champa: 0.075, palm: 0.3, royalpalm: 0.22, cloud: 0.13, sapling: 0.075, maroon: 0.065, frangipani: 0.17, ficus: 0.55,
+  rain: 0.42, ashoka: 0.16, gulmohar: 0.3, copperpod: 0.27, neem: 0.24, champa: 0.075, palm: 0.3, royalpalm: 0.22, cloud: 0.13, sapling: 0.075, maroon: 0.065, frangipani: 0.17, ficus: 0.55, shade: 0.46,
 };
 
 function plantFor(sp: SpeciesKey, v: number): Plant {

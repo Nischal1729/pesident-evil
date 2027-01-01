@@ -109,28 +109,24 @@ export function furnishRoom(g: Draw, r: Room, f: number): void {
 
   /** Second floor, 1108: island benches with reagent shelves, wall benches, a fume hood and the cold corner (the serum is made here). */
   function bioLab(): void {
-    const top = col('#2c2f33'), body = col('#dfe3e2'), steel = C.steel;
     fx(B('metal'), mid - 1.85, mid + 1.85, 0, 0.03, 0.97, 2.23, col('#9ea3a8')); fx(B('paint'), mid - 1.8, mid + 1.8, 0.01, 0.04, 1.0, 2.2, col('#f6f6f3'));
-    const island = (x0: number, x1: number, k: number) => { fx(B('paint'), x0 + 0.06, x1 - 0.06, k + 0.08, k + 1.12, 0.08, 0.84, body); fx(B('dark'), x0, x1, k, k + 1.2, 0.84, 0.89, top); for (const y of [1.2, 1.5]) fx(B('wood'), x0 + 0.5, x1 - 0.5, k + 0.48, k + 0.72, y, y + 0.03, C.cream); for (const x of [x0 + 0.5, (x0 + x1) / 2, x1 - 0.54]) fx(B('metal'), x, x + 0.04, k + 0.56, k + 0.64, 0.89, 1.53, steel); fx(B('metal'), x1 - 0.48, x1 - 0.08, k + 0.35, k + 0.85, 0.885, 0.895, steel); fx(B('metal'), x1 - 0.3, x1 - 0.27, k + 0.9, k + 0.93, 0.89, 1.2, steel); fsolid(x0, x1, k, k + 1.2, 0.89); for (let i = 0; i < 4; i++) for (const [kk, t] of [[k - 0.38, 1], [k + 1.58, -1]] as V2[]) if (hs(i + kk * 3 + x0) < 0.7) { const p = P(...at(x0 + 0.7 + i * ((x1 - x0 - 1.4) / 3), kk)); chairAt('stool', p[0], fy + 0.004, p[1], ROT + t, 0.7); } };
+    const island = (x0: number, x1: number, k: number) => { const q0 = P(...at((x0 + x1) / 2, k + 0.6)), q1 = P(...at((x0 + x1) / 2 + 1, k + 0.6)); FURNITURE.push({ name: `lab_island~${(x1 - x0).toFixed(1)}`, x: q0[0], y: fy, z: q0[1], yaw: Math.atan2(-(q1[1] - q0[1]), q1[0] - q0[0]), pitch: 0, roll: 0, shadow: true }); fsolid(x0, x1, k, k + 1.2, 0.89); for (let i = 0; i < 4; i++) for (const [kk, t] of [[k - 0.38, 1], [k + 1.58, -1]] as V2[]) if (hs(i + kk * 3 + x0) < 0.7) { const p = P(...at(x0 + 0.7 + i * ((x1 - x0 - 1.4) / 3), kk)); chairAt('stool', p[0], fy + 0.004, p[1], ROT + t, 0.7); } };
     // (k runs from the west wall: three rows of two islands, 2.4 m and more round each of them)
     for (const k of [3.6, 7.6, 15.2]) for (const x of [1.9, 9.9]) island(x, x + 5.4, k);
     // wall bench along the north wall, between the doors
-    fx(B('paint'), 0, 0.62, 1.2, 5.7, 0.08, 0.84, body); fx(B('dark'), 0, 0.66, 1.1, 5.8, 0.84, 0.89, top); fsolid(0, 0.66, 1.1, 5.8, 0.89); fx(B('metal'), 0, 0.3, 1.4, 5.5, 1.5, 1.95, body);
+    { const p = P(...at(0.33, 3.45)), w = P(...at(0, 3.45)), q = P(...at(1.33, 3.45)), yaw = Math.atan2(q[0] - p[0], q[1] - p[1]); FURNITURE.push({ name: 'lab_bench~4.7~0.66', x: p[0], y: fy, z: p[1], yaw, pitch: 0, roll: 0, shadow: true }, { name: 'cab_wall~4.1~0.45~0.3', x: w[0], y: fy + 1.5, z: w[1], yaw, pitch: 0, roll: 0, shadow: false }); } fsolid(0, 0.66, 1.1, 5.8, 0.89);
     // fume hood and cupboards by the west wall, pin board on the long wall
-    fx(B('metal'), 13.2, 15.0, 0, 0.8, 0, 2.3, col('#c9ced0')); fx(B('dark'), 13.3, 14.9, 0.78, 0.805, 0.95, 1.7, col('#223')); fsolid(13.2, 15.0, 0, 0.8, 2.3, 'be:cupboard', 'metal'); almirah(2.0, 0.05, 2);
+    model(`fume_hood~1.8~0.8~2.3~${Math.max(0, cy - fy - 2.3).toFixed(2)}`, 14.1, 0.4, true); fsolid(13.2, 15.0, 0, 0.8, 2.3, 'be:cupboard', 'metal'); almirah(2.0, 0.05, 2);
   }
 
   function toilet(): void {
-    const tile = col('#cfdadd'), fl = B('paint');
     hq(B('polished'), s0, s1, d0, d1, fy + 0.008, true, col('#b9c2c4'), 0.5); for (const d of [38.6, 41.2, 43.8]) g.tube(s0 + 1.8, d, cy, false, 1.2);
     // five cubicles on the south side, basins and a mirror on the north side
     const a = s1 - 1.45, n = 5, w = 1.0, t0 = d0 + 2.6;
-    for (let i = 0; i <= n; i++) bx(fl, a, s1, t0 + i * w - 0.02, t0 + i * w + 0.02, fy + 0.12, fy + 2.05, tile);
-    for (let i = 0; i < n; i++) { bx(B('wood'), a, a + 0.03, t0 + i * w + 0.08, t0 + (i + 1) * w - 0.08, fy + 0.14, fy + 2.0, col(i === 3 ? '#8b9298' : '#a9b4b8')); bx(B('metal'), a - 0.03, a, t0 + i * w + 0.16, t0 + i * w + 0.2, fy + 0.95, fy + 1.05, C.steel); }
+    const put3 = (name: string, s: number, d: number, yaw: number, y = 0) => { const p = P(s, d); FURNITURE.push({ name, x: p[0], y: fy + y, z: p[1], yaw: ROT + yaw, pitch: 0, roll: 0, shadow: !y }); };
+    put3('wc_row~5~1~1.45~3', a, t0 + (n * w) / 2, -Math.PI / 2); put3('wash_row~3.6~4', s0, t0 + 1.8, Math.PI / 2); put3('mirror_wall~3.6~0.8', s0, t0 + 1.8, Math.PI / 2, 1.15);
     solid(c_, a, s1, t0 - 0.02, t0 + n * w + 0.02, fy, fy + 2.05, 'be:cubicle', 'metal');
-    bx(B('granite'), s0, s0 + 0.55, t0, t0 + 3.6, fy + 0.8, fy + 0.86, C.granite); solid(c_, s0, s0 + 0.55, t0, t0 + 3.6, fy, fy + 0.86, 'prop', 'concrete'); bx(B('paint'), s0, s0 + 0.5, t0 + 0.05, t0 + 3.55, fy + 0.1, fy + 0.8, tile);
-    for (let i = 0; i < 4; i++) { const d = t0 + 0.45 + i * 0.9; bx(B('paint'), s0 + 0.1, s0 + 0.46, d - 0.2, d + 0.2, fy + 0.855, fy + 0.9, C.pvc); bx(B('metal'), s0 + 0.04, s0 + 0.14, d - 0.015, d + 0.015, fy + 0.9, fy + 1.05, C.steel); }
-    bx(B('metal'), s0, s0 + 0.02, t0, t0 + 3.6, fy + 1.15, fy + 1.95, col('#9fb0b6'));
+    solid(c_, s0, s0 + 0.55, t0, t0 + 3.6, fy, fy + 0.86, 'prop', 'concrete');
     { const p = P(s0 + 0.5, d1 - 0.5); FURNITURE.push({ name: 'bucket', x: p[0], y: fy + 0.01, z: p[1], yaw: 0.5, pitch: 0, roll: 0, shadow: true }); }
   }
 }
@@ -140,19 +136,18 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
   const { B, col: c_, decal, onWall } = g, G = FL[0];
   const put = (name: string, s: number, d: number, yaw: number, y = G, color?: number) => { const p = P(s, d); FURNITURE.push({ name, x: p[0], y, z: p[1], yaw: ROT + yaw, pitch: 0, roll: 0, shadow: true, color }); };
   const wallN = (axis: 's' | 'd', face: number): P3 => (axis === 's' ? (face > 0 ? ND : NEG(ND)) : face > 0 ? NS : NEG(NS));
+  /** piece of the furniture kit on a wall, at u along it */
+  const hang = (name: string, axis: 's' | 'd', at: number, face: number, u: number, y: number) => { const p = axis === 's' ? P(u, at) : P(at, u), n = wallN(axis, face); FURNITURE.push({ name, x: p[0], y, z: p[1], yaw: Math.atan2(n[0], n[2]), pitch: 0, roll: 0, shadow: false }); };
   const screen = (axis: 's' | 'd', at: number, face: number, u: number, y: number, w = 1.5, pic = 'screen3') => { // television on a bracket
-    onWall('dark', axis, at, face, u - w / 2, u + w / 2, 0.05, 0.1, y, y + w * 0.57, C.screen); onWall('metal', axis, at, face, u - w / 2 - 0.012, u + w / 2 + 0.012, 0.045, 0.095, y - 0.012, y + w * 0.57 + 0.012, C.legs);
+    hang(`screen_wall~${w}~${(w * 0.57).toFixed(3)}`, axis, at, face, u, y);
     const o = at + face * 0.1; decal(pic, axis === 's' ? u : o, axis === 's' ? o : u, y + w * 0.285, w - 0.05, w * 0.57 - 0.05, wallN(axis, face), 'screen');
   };
-  const board = (axis: 's' | 'd', at: number, face: number, u: number, fy: number, key: string, w = 1.6, h = 1.15, frame = C.pvc) => { onWall('paint', axis, at, face, u - w / 2, u + w / 2, 0, 0.03, fy + 1.1, fy + 1.1 + h, frame); const o = at + face * 0.032; decal(key, axis === 's' ? u : o, axis === 's' ? o : u, fy + 1.1 + h / 2, w - 0.08, h - 0.08, wallN(axis, face)); };
+  const board = (axis: 's' | 'd', at: number, face: number, u: number, fy: number, key: string, w = 1.6, h = 1.15, frame = C.pvc) => { hang(`board_pvc~${(w - 0.06).toFixed(2)}~${(h - 0.06).toFixed(2)}~${frame === C.pvc ? 0 : 1}`, axis, at + face * 0.018, face, u, fy + 1.1 + h / 2); const o = at + face * 0.014; decal(key, axis === 's' ? u : o, axis === 's' ? o : u, fy + 1.1 + h / 2, w - 0.08, h - 0.08, wallN(axis, face)); };
   const sign = (key: string, axis: 's' | 'd', at: number, face: number, u: number, y: number, w: number, h: number) => decal(key, axis === 's' ? u : at, axis === 's' ? at : u, y, w, h, wallN(axis, face));
-  const firePoint = (axis: 's' | 'd', at: number, face: number, u: number, fy: number, one = false) => { for (const k of one ? [0] : [-0.28, 0.28]) { onWall('paint', axis, at, face, u + k - 0.25, u + k + 0.25, 0, 0.2, fy + 0.95, fy + 1.65, C.red); onWall('dark', axis, at, face, u + k - 0.17, u + k + 0.17, 0.2, 0.215, fy + 1.1, fy + 1.55, col('#5a2a2c')); } onWall('paint', axis, at, face, u - 0.09, u + 0.09, 0, 0.06, fy + 1.85, fy + 2.03, C.red); };
+  const firePoint = (axis: 's' | 'd', at: number, face: number, u: number, fy: number, one = false) => { for (const k of one ? [0] : [-0.28, 0.28]) hang('cab_hose', axis, at, face, u + k, fy + 0.95); hang('gong', axis, at, face, u, fy + 1.94); };
   /** Pin board in a white steel frame on castors. */
   const stand = (axis: 's' | 'd', s: number, d: number, fy: number, a: string, b: string, half = 1.2) => {
-    zone(s, d); const wh = col('#ebeae4'), h = half / 2, y0 = fy + 0.78, y1 = y0 + h * 2 + 0.06;
-    const box = (u0: number, u1: number, v0: number, v1: number, yA: number, yB: number, c: THREE.Color) => (axis === 's' ? bx(B('paint'), s + u0, s + u1, d + v0, d + v1, yA, yB, c) : bx(B('paint'), s + v0, s + v1, d + u0, d + u1, yA, yB, c));
-    box(-half, half, -0.02, 0.02, y0, y1, wh); box(-half, half, -0.02, 0.02, fy + 0.3, fy + 0.34, wh);
-    for (const u of [-half, half]) { box(u - 0.025, u + 0.025, -0.03, 0.03, fy + 0.1, y1 + 0.04, wh); box(u - 0.025, u + 0.025, -0.29, 0.29, fy + 0.08, fy + 0.13, wh); for (const v of [-0.26, 0.26]) box(u - 0.02, u + 0.02, v - 0.035, v + 0.035, fy, fy + 0.08, C.black); }
+    zone(s, d); const h = half / 2, y0 = fy + 0.78, y1 = y0 + h * 2 + 0.06; put(`stand_castor~${half * 2}~${(half + 0.06).toFixed(2)}~0.78`, s, d, axis === 's' ? 0 : Math.PI / 2, fy);
     for (const [k, sg] of [[a, 1], [b, -1]] as [string, number][]) decal(k, s + (axis === 'd' ? sg * 0.022 : 0), d + (axis === 's' ? sg * 0.022 : 0), (y0 + y1) / 2, half * 2 - 0.08, h * 2, wallN(axis, sg));
     if (axis === 's') solid(c_, s - half, s + half, d - 0.15, d + 0.15, fy, y1, 'be:board'); else solid(c_, s - 0.15, s + 0.15, d - half, d + half, fy, y1, 'be:board');
   };
@@ -173,9 +168,7 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
     for (const d of [1.95, 4.76, 7.64, 10.3]) { if (cut && d === 7.64) { bx(gr, Math.min(w, w + f * 0.03), Math.max(w, w + f * 0.03), 7.66, 7.86, G, y1, C.graniteDark); continue; } bx(gr, Math.min(w, w + f * 0.03), Math.max(w, w + f * 0.03), d - 0.13, d + 0.13, G, y1, C.graniteDark); }
     for (const d of lift) {
       if (cut && d === 6.2) continue;
-      onWall('metal', 'd', w, f, d - 0.98, d + 0.98, 0, 0.05, G, G + 2.38, col('#7b7f84')); onWall('metal', 'd', w, f, d - 0.9, d + 0.9, 0.0, 0.056, G + 0.01, G + 2.3, C.steel); onWall('metal', 'd', w, f, d - 0.008, d + 0.008, 0, 0.06, G + 0.01, G + 2.3, col('#55595d'));
-      onWall('dark', 'd', w, f, d - 0.24, d + 0.24, 0.01, 0.05, G + 2.45, G + 2.68, C.black); sign('dotOff', 'd', w + f * 0.05, f, d, G + 2.565, 0.4, 0.19);
-      onWall('metal', 'd', w, f, d + 1.1, d + 1.2, 0.01, 0.03, G + 1.0, G + 1.25, C.steel);
+      hang(`lift_front~1.8~2.3~${-f}`, 'd', w, f, d, G); sign('dotOff', 'd', w + f * 0.05, f, d, G + 2.565, 0.4, 0.19);
     }
     screen('d', w + f * 0.02, f, 6.2, G + 2.92, 1.65, sg < 0 ? 'tv' : 'screen3');
     sign('dir0', 's', 10.7, 1, sg * 7.95, G + 1.72, 2.1, 1.05); sign('#STAIRS', 's', 10.7, 1, sg * 8.9, G + 2.45, 0.4, 0.2);
@@ -184,7 +177,7 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
   bx(B('plaster'), -6.1, 6.1, 10.53, 10.6, FL[1] - 0.95, FL[1] + 0.2, C.white); sign('frieze0', 's', 10.53, -1, 3.0375, FL[1] - 0.375, 6.075, 1.13); sign('frieze1', 's', 10.53, -1, -3.0375, FL[1] - 0.375, 6.075, 1.13);
   // notice stand behind the glass, desk of the security, mat
   stand('s', -2.5, 4.3, G, 'pin3', 'pin3', 1.25); zone(0, 5);
-  bx(B('wood'), 2.3, 4.3, 7.9, 8.5, G, G + 1.0, col('#cfae7c')); bx(B('wood'), 2.25, 4.35, 7.85, 8.55, G + 1.0, G + 1.05, C.timberDark); solid(c_, 2.25, 4.35, 7.85, 8.55, G, G + 1.05, 'prop', 'wood'); put('chair', 3.2, 9.1, Math.PI + 0.3); put('clipboard', 2.8, 8.2, 0.3, G + 1.055);
+  put('counter~2.07~0.65~1.05', 3.3, 8.2, Math.PI, G, 0xcfae7c); solid(c_, 2.25, 4.35, 7.85, 8.55, G, G + 1.05, 'prop', 'wood'); put('chair', 3.2, 9.1, Math.PI + 0.3); put('clipboard', 2.8, 8.2, 0.3, G + 1.055);
   hq(B('dark'), -1.5, 1.5, 1.75, 3.3, G + 0.012, true, col('#3a3530'));
   for (const s of [-5.5, 5.5]) { const q = P(s, 2.3); pottedPlant(g.kit, q[0], G, q[1], 1.1, true); }
 
@@ -195,12 +188,12 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
     zone(23, 10); firePoint('s', 10.7, 1, 22.49, fy, true); zone(-22, 10); firePoint('s', 10.7, 1, -22.49, fy, true);
     zone(-24, 17); screen('d', -25.3, 1, 16.0, fy + 1.55, 1.1, f === 1 ? 'screen3' : 'tv'); board('s', 12.95 + 0.2, 1, -27.9, fy, `pin${(f + 1) % 3}`, 2.3, 1.2);
     // lockers of the electricians in the stair recesses, lamps of the alarm
-for (const s of [13.24, -26.0]) { zone(s, 8); const a = s - 0.45, k = 8.5; for (let i = 0; i < 2; i++) { bx(B('paint'), a, a + 0.45, k + i * 0.9 + 0.01, k + i * 0.9 + 0.89, fy + 0.1, fy + 1.95, col('#8f979b')); bx(B('metal'), a - 0.012, a, k + i * 0.9 + 0.7, k + i * 0.9 + 0.74, fy + 0.9, fy + 1.1, C.legs); } solid(c_, a, a + 0.45, k, k + 1.8, fy, fy + 1.95, 'be:cupboard', 'metal'); } // (the way to the stair stays free)
+for (const s of [13.24, -26.0]) { zone(s, 8); const a = s - 0.45, k = 8.5; for (let i = 0; i < 2; i++) put('cupboard~0.89~0.45~1.95', a + 0.225, k + i * 0.9 + 0.45, -Math.PI / 2, fy, 0x8f979b); solid(c_, a, a + 0.45, k, k + 1.8, fy, fy + 1.95, 'be:cupboard', 'metal'); } // (the way to the stair stays free)
     // signs of the toilets and stores, a television on the orange block's back, notices by the doors
     zone(0, 36); sign('#ACCESSIBLE TOILET', 's', 36.95, -1, -6.4, fy + 1.78, 0.5, 0.25); sign('#STORE', 's', 36.95, -1, -1.95, fy + 1.78, 0.5, 0.25); board('s', 34.75, 1, -2.2, fy, `pin${f}`, 2.3, 1.2); board('s', 34.75, 1, 3.4, fy, 'pin3', 1.8, 1.15);
     // ducts of the air conditioning and a red pipe under the ceiling of the corridor behind the block
     onWall('metal', 's', 34.75, 1, -8.6, 8.9, 0.1, 0.5, fy + 2.42, fy + 2.75, col('#b9bdbf')); onWall('paint', 's', 36.95, -1, -8.6, 8.9, 0.12, 0.2, fy + 2.68, fy + 2.76, C.red);
-    zone(32, 29); onWall('metal', 'd', 31.1 - 0.2, -1, 28.05, 30.05, 0, 0.05, fy, fy + 2.3, col('#7b7f84')); onWall('metal', 'd', 31.1 - 0.2, -1, 28.12, 29.98, 0, 0.06, fy + 0.02, fy + 2.22, C.steel); sign('#SERVICE LIFT', 'd', 30.89, -1, 29.05, fy + 2.5, 0.7, 0.28);
+    zone(32, 29); hang('lift_front~1.8~2.22~1~0', 'd', 31.1 - 0.2, -1, 29.05, fy); sign('#SERVICE LIFT', 'd', 30.89, -1, 29.05, fy + 2.5, 0.7, 0.28);
     firePoint('s', 27.4, -1, 32.3, fy); board('s', 30.7, 1, 32.3, fy, `pin${(f + 2) % 3}`, 2.2, 1.15);
     for (const d of [23.0, 25.6]) { zone(36, d); } settle('s', 36.2, 31.9, 3.5, -1, fy); settle('d', 38.3, 25.2, 3.5, -1, fy);
     zone(36, 28); table(33.9, 35.9, 24.0, 24.8, fy); put('chair', 34.4, 23.5, 0.2, fy); put('chair', 35.4, 25.4, Math.PI - 0.3, fy);
