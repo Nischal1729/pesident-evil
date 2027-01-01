@@ -52,6 +52,8 @@ export class Ctx {
 
   constructor(public w: World) {}
 
+  /** seconds this run has taken, all evenings together */
+  playTime = 0;
   /** set by the campaign: writes the checkpoint */
   onSave: ((at?: V3) => void) | null = null;
   /** A point inside a chapter a run can go back to: `mid_<id>` stays set until the chapter is over. */
@@ -295,12 +297,14 @@ export class Ctx {
 export interface Fault { at: number; id: string; title: string; label: string; hold: number; say: string; after?: string }
 export interface Chapter { n: number; title: string; sub: string; start: V3; run: (c: Ctx) => Gen; setup?: (c: Ctx) => void }
 
-export interface Checkpoint {
-  chapter: number;
-  flags: Record<string, number>;
+/** What one player has on them and has done. */
+export interface Kit {
   points: number;
   score: number;
   kills: number;
+  /** (missing in saves from before 2.0) */
+  headshots?: number;
+  downs?: number;
   scrap: number;
   perks: Survivor['perks'];
   weapons: Survivor['weapons'];
@@ -310,6 +314,13 @@ export interface Checkpoint {
   heals: number;
   selfRevive: boolean;
   vest?: number;
+}
+
+/** Where a run can go on from. The kit is the host's own; `team`: everybody else's, by name, also of those who were not there last time. */
+export interface Checkpoint extends Kit {
+  chapter: number;
+  flags: Record<string, number>;
+  team?: (Kit & { name: string })[];
   rescued: string[];
   notes: string[];
   time: number;
@@ -326,6 +337,8 @@ export class Campaign {
   playTime = 0;
   onCheckpoint: ((c: Checkpoint) => void) | null = null;
   onEnd: (() => void) | null = null;
+  /** co-op: what those had who are not here (any more) */
+  private away: (Kit & { name: string })[] = [];
 
   constructor(private w: World, private chapters: Chapter[], private world: (c: Ctx) => void) { this.ctx = new Ctx(w); this.ctx.onSave = (at) => this.save(at); }
 
@@ -337,36 +350,55 @@ export class Campaign {
       this.w.shared.rescued = [...save.rescued];
       this.w.shared.notes = [...save.notes];
       for (const [k, v] of Object.entries(save.flags)) if (k.startsWith('ch_') && v) this.w.shared.choices[k.slice(3)] = v - 1;
-      const p = this.w.player;
-      if (p) {
-        this.w.points.set(p.id, save.points); this.w.score.set(p.id, save.score);
-        p.kills = save.kills; p.scrap = save.scrap; p.perks = [...save.perks];
-        // never back into a fight with empty guns
-        p.weapons = save.weapons.map((q) => { const d = slotDef(q); return d.kind === 'gun' ? { ...q, mag: d.mag, reserve: Math.max(q.reserve, Math.round(d.reserve * 0.45)) } : { ...q }; }); p.current = 0;
-        p.grenades = save.grenades; p.molotovs = save.molotovs; p.cans = save.cans ?? 0; p.heals = save.heals; p.selfRevive = save.selfRevive; p.vest = save.vest ?? 0;
-        if (p.perks.includes('dosa')) p.health = p.maxHealth = 150;
-      }
+      this.away = [...(save.team ?? [])];
+      for (const p of this.w.players) if (p === this.w.player) this.equip(p, save); else if (!this.welcome(p) && i > 0) this.fair(p, i);
     }
     if (!save && i > 0) this.catchUp(i);
     this.world(this.ctx);
     this.enter(i, true, save?.at);
   }
 
+  private equip(p: Survivor, k: Kit): void {
+    this.w.points.set(p.id, k.points); this.w.score.set(p.id, k.score);
+    p.kills = k.kills; p.scrap = k.scrap; p.perks = [...k.perks];
+    p.headshots = k.headshots ?? Math.round(k.kills * 0.3); p.downs = k.downs ?? 0; // (an old save does not know: an ordinary share)
+    // never back into a fight with empty guns
+    p.weapons = k.weapons.map((q) => { const d = slotDef(q); return d.kind === 'gun' ? { ...q, mag: d.mag, reserve: Math.max(q.reserve, Math.round(d.reserve * 0.45)) } : { ...q }; }); p.current = 0;
+    p.grenades = k.grenades; p.molotovs = k.molotovs; p.cans = k.cans ?? 0; p.heals = k.heals; p.selfRevive = k.selfRevive; p.vest = k.vest ?? 0;
+    if (p.perks.includes('dosa')) p.health = p.maxHealth = 150;
+  }
+  private kit(p: Survivor): Kit {
+    const w = this.w;
+    return {
+      points: w.points.get(p.id) ?? 0, score: w.score.get(p.id) ?? 0, kills: p.kills, headshots: p.headshots, downs: p.downs, scrap: p.scrap,
+      perks: [...p.perks], weapons: p.weapons.map((q) => ({ ...q })), grenades: p.grenades, molotovs: p.molotovs, cans: p.cans, heals: p.heals, selfRevive: p.selfRevive, vest: p.vest,
+    };
+  }
+  /** Co-op: somebody who was here before (an earlier evening, or until their line broke) gets back what they had. */
+  welcome(p: Survivor): boolean {
+    const i = this.away.findIndex((k) => k.name === p.name); if (i < 0) return false;
+    this.equip(p, this.away.splice(i, 1)[0]); return true;
+  }
+  /** Co-op: they have left; what they had waits for them. */
+  farewell(p: Survivor): void { this.away.push({ name: p.name, ...this.kit(p) }); if (this.away.length > 20) this.away.shift(); }
+
   /** A later chapter picked from the menu: what the night would have left everybody with by then. */
   private catchUp(i: number): void {
-    const w = this.w, f = this.ctx.flags;
+    const f = this.ctx.flags;
     f.divya = 1;
     if (i >= 2) f.power = 1;
     if (i >= 3) f.serum = f.driver = f.sirens = f.met = 1;
-    for (const p of w.players) {
-      w.points.set(p.id, [0, 900, 1800, 3500, 4000][i] ?? 4000);
-      p.scrap = [0, 2, 4, 9, 10][i] ?? 10;
-      p.heals = Math.max(p.heals, i >= 3 ? 2 : 1);
-      p.cans = i >= 2 ? 2 : 0;
-      p.selfRevive = i >= 3;
-      w.giveWeapon(p, i >= 2 ? 'smg' : 'shotgun');
-      if (i >= 3) w.giveWeapon(p, 'rifle', 1);
-    }
+    for (const p of this.w.players) this.fair(p, i);
+  }
+  private fair(p: Survivor, i: number): void {
+    const w = this.w;
+    w.points.set(p.id, [0, 900, 1800, 3500, 4000][i] ?? 4000);
+    p.scrap = [0, 2, 4, 9, 10][i] ?? 10;
+    p.heals = Math.max(p.heals, i >= 3 ? 2 : 1);
+    p.cans = i >= 2 ? 2 : 0;
+    p.selfRevive = i >= 3;
+    w.giveWeapon(p, i >= 2 ? 'smg' : 'shotgun');
+    if (i >= 3) w.giveWeapon(p, 'rifle', 1);
   }
 
   private enter(i: number, place: boolean, at?: V3): void {
@@ -390,16 +422,16 @@ export class Campaign {
   private save(at?: V3): void {
     const w = this.w, p = w.player;
     if (!p) return;
+    const team = [...w.players.filter((q) => q !== p).map((q) => ({ name: q.name, ...this.kit(q) })), ...this.away];
     this.onCheckpoint?.({
-      chapter: this.index, flags: { ...this.ctx.flags }, points: w.points.get(p.id) ?? 0, score: w.score.get(p.id) ?? 0, kills: p.kills, scrap: p.scrap,
-      perks: [...p.perks], weapons: p.weapons.map((q) => ({ ...q })), grenades: p.grenades, molotovs: p.molotovs, cans: p.cans, heals: p.heals, selfRevive: p.selfRevive, vest: p.vest,
+      ...this.kit(p), chapter: this.index, flags: { ...this.ctx.flags }, ...(team.length ? { team } : null),
       rescued: [...w.shared.rescued], notes: [...w.shared.notes], time: this.playTime, at,
     });
   }
 
   update(dt: number): void {
     if (this.w.state === 'gameover') return;
-    this.playTime += dt;
+    this.ctx.playTime = this.playTime += dt;
     this.ctx.tick(dt);
     if (this.main?.tick(dt)) {
       this.main = null;

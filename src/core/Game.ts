@@ -1,3 +1,4 @@
+import type { GameEvents } from './Events';
 import * as THREE from 'three';
 import { drawnFloor } from '../world/drawnFloor';
 import { lean } from '../render/lean';
@@ -386,7 +387,7 @@ export class Game {
     this.hud.attach(world);
     this.attachFx(world);
     world.events.on('gameOver', (e) => this.onGameOver(e.wave));
-    world.events.on('ending', () => this.onEnding());
+    world.events.on('ending', (e) => this.onEnding(e));
     world.events.on('note', (e) => { if (e.playerId === world.localPlayerId) this.hud.openNote(e.id); });
     if (world.role === 'client') {
       world.events.on('civil', (e) => { if (e.gone) world.removeSurvivor(e.id); else if (!world.survivors.some((q) => q.id === e.id)) world.addMirrorSurvivor(e.id, 'npc', e.name, e.voice, e.look).civil = true; });
@@ -474,6 +475,7 @@ export class Game {
       onError: (msg) => { this.leaveRoom(false); this.menu.coopFailed(msg); },
       onJoinInGame: (m) => this.hostAddMember(m),
       onLeaveInGame: (m) => {
+        const gone = this.world?.survivors.find((q) => q.id === m.survivorId); if (gone) this.campaign?.farewell(gone);
         this.world?.removeSurvivor(m.survivorId);
         this.inputs.delete(m.survivorId);
         this.hud.message(`${m.profile.name} left the game.`, 'info');
@@ -550,7 +552,7 @@ export class Game {
     const s = w.addPlayer(m.profile.name, m.profile.look);
     w.placeNearTeam(s);
     // someone joining late shouldn't start with a pistol against a night this far along
-    if (w.heat > 1.2) { w.giveWeapon(s, 'smg'); w.points.set(s.id, 500 + Math.round(w.heat * 500)); }
+    if (this.campaign?.welcome(s)) { /* they were here before */ } else if (w.heat > 1.2) { w.giveWeapon(s, 'smg'); w.points.set(s.id, 500 + Math.round(w.heat * 500)); }
     this.retuneDifficulty();
     this.hud.message(`${s.name} joined the game.`, 'info');
     return { id: s.id, kind: 'player', name: s.name, look: s.look, voice: s.voice, peer: m.peer };
@@ -645,11 +647,12 @@ export class Game {
   }
 
   /** The bus is through the gate: let the last lines play, then hand out the grades. */
-  private onEnding(): void {
+  private onEnding(e: GameEvents['ending']): void {
     const w = this.world;
     const me = w?.player;
     if (!w || !me) return;
-    const sheet = gradeSheet(w, me, this.campaign?.playTime ?? w.time);
+    for (const [id, heads, downs] of e.marks) { const p = w.survivors.find((s) => s.id === id); if (p) { p.headshots = heads; p.downs = downs; } }
+    const sheet = gradeSheet(w, me, e.time || w.time);
     if (this.coop?.role !== 'client') {
       const best = loadCampaign().best;
       saveCampaign({ checkpoint: null, best: !best || sheet.sgpa > best.sgpa ? { sgpa: sheet.sgpa, time: sheet.time, grade: sheet.grade } : best });

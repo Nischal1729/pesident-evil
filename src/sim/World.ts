@@ -1708,6 +1708,7 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   /** Throw a survivor back (m/s); a co-op client hears about it and moves its own body. */
   shoveSurvivor(s: Survivor, dx: number, dz: number, v: number): void {
+    if (s.rideId) return; // (they sit: nothing that would throw them when they get out, a minute later)
     s.shoveX += dx * v;
     s.shoveZ += dz * v;
     this.events.emit('shove', { playerId: s.id, x: dx * v, z: dz * v });

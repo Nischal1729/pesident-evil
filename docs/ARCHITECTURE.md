@@ -181,6 +181,8 @@ Presets are in `core/Settings.ts`. Throughput at 1920×1080, 40 zombies on scree
   client `start` (its survivor id + everyone's name/look). Every host tick `fillInputs` turns each client's latest
   input packet into a `PlayerInput` (one-shot actions are wrapping press counters, so a lost packet loses nothing);
   every 3rd tick (20 Hz) `writeSnapshot` goes to all clients with the tick's events (`EventBus.tap`).
+* Some things only the host counts (headshots, times down, the run's length over several evenings): the `ending` event carries them, so
+  that every guest's grade sheet is right.
 * Remote players move on their own machine: the input carries their pose, and `World.applyPose` takes it as given,
   except when it predates the host's last teleport of that player (`Survivor.teleportSeq`: spawn, respawn), so a
   stale pose can't undo a respawn.

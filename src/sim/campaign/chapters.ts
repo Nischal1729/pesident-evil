@@ -1162,7 +1162,7 @@ function* attendance(c: Ctx): Gen {
   yield* c.cutscene('finale', register(c));
   c.mood('none');
   if (MORNING_AFTER) yield* c.cutscene('after', theMorningAfter(c));
-  w.events.emit('ending', { won: true, time: 0, rescued: w.shared.rescued.length, notes: w.shared.notes.length });
+  w.events.emit('ending', { won: true, time: c.playTime, rescued: w.shared.rescued.length, notes: w.shared.notes.length, marks: w.players.map((p) => [p.id, p.headshots, p.downs]) });
   yield 3;
 }
 

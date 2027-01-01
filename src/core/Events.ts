@@ -65,7 +65,8 @@ export interface GameEvents {
   dodge: { actorId: number; position: Vector3 };
   arc: { points: Vector3[] };
   /** campaign finished: the numbers behind the grade sheet */
-  ending: { won: boolean; time: number; rescued: number; notes: number };
+  /** `marks`: [player, headshots, times down], which a guest's own world does not count */
+  ending: { won: boolean; time: number; rescued: number; notes: number; marks: [number, number, number][] };
   /** something happened with a two-wheeler: on, off, kick, catch (engine runs), fail, stop, bump, land, crash, ram, grab, dry; `v` how fast or hard */
   ride: { id: number; kind: RideKind; act: RideAct; playerId: number; v: number; position: Vector3 };
   jump: { actorId: number; position: Vector3 };

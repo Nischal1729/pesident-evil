@@ -364,7 +364,7 @@ export class Machine {
   free(): boolean {
     let p = this.safe.pop(); while (p && this.spec.body && this.safe.length && Math.hypot(p[0] - this.x, p[2] - this.z) < 3) p = this.safe.pop();
     if (!p) return false; if (!this.safe.length) this.safe.push(p); this.pen = 0;
-    const keep = this.safe; this.place(p[0], p[1], p[2], p[3]); this.safe = keep; this.stuck = 0; return true;
+    const keep = [...this.safe]; this.place(p[0], p[1], p[2], p[3]); this.safe = keep; this.stuck = 0; return true;
   }
 
   /** Without a rider: it stands on its stand, or falls over, slides and lies. */
