@@ -1,5 +1,8 @@
 # GJBC (Golden Jubilee Block) — levels, front ramp, 2-wheeler parking, interiors
 
+> **Places of rooms: GJB_PLAN.md overrules this file** (owner's words, turn-by-turn walks). Below, "east entrance" at z −80 and the exam centre in
+> the east wing were wrong: the lobby is in the north-east corner, the exam centre fills the library block's ground floor.
+
 Source: the user-supplied GJB walkthrough "GJB tour" (YouTube `UcDUlC0mBY4`, 12:15, 720p AV1, sunny monsoon day),
 saved as `reference/video/gjb_tour.mp4`. Cross-checked against `reference/CAMPUS_NOTES.md`, the 2026 campus tour
 (`reference/video/tour.mp4`, frames `reference/frames/key_*`) and the satellite/OSM images in `reference/`.
@@ -71,7 +74,7 @@ block courtyard (not GJBC).
 
 | Where | What | Conf. |
 |---|---|---|
-| East entrance ≈(88, −80) | cream 2-storey portal box, 7 speckled granite steps (≈1.1 m) to frameless glass doors; G lobby | H |
+| Porch in the **north-east corner** ≈(83, −108) | cream portal box, 7 speckled granite steps (≈1.1 m) to glass doors; G lobby behind it | H |
 | Ramp landing (L1) | granite stair up to L2 beside the founders' statue | H |
 | Covered plaza (L1) | 2 granite steps; glass doors west into the PES Society block; glass doors east into the L1 halls (peacock sculpture, 2:36) | H |
 | Admission atrium (L1) | a void with a white-parapet stair **down to G** and a red feature wall with a gold tree/vase sculpture (7:22) | H |
@@ -81,38 +84,49 @@ block courtyard (not GJBC).
 
 ## 4. The 2-wheeler parking
 
-**Revised after the user's review.** The user's Google Maps screenshot (`reference/sat_user_parking_gmaps.webp`) and our
-aligned satellite crop with a 10 m grid (`reference/sat_east_grid.jpg`) settle the placement. The first version (an
-E–W strip along the north edge of the lawn) was wrong.
+**Third version**, after the owner's words in `TRUTH.md` ("it's supposed to go till F block and no other BS in between. PIL
+is like right beside the end of F block"). The first version (an E–W strip) and the second (a block that ended at z −30,
+then a food point and a computing block) were both wrong. Plan in `PARKING` and `EAST_YARD` (`src/world/layout.ts`),
+built by `src/world/gjb/parking.ts`. All of it is given in the building's own frame: `pkAt(u, v)`, metres east and south of its
+north-west corner (119.5, −111), turned 3.9° off the grid.
 
-* **Placement (H):** a long **N–S** building **right opposite GJBC's east wing, with the east lawn between them**. It
-  runs from just south of the entry walkway (z≈−111) to the food court (z≈−30). The footprint is x≈120…137.5
-  (≈81 × 17.5 m). Its back (east) wall is the **campus boundary**; the neighbourhood houses start at x≈141. From
-  z≈−30 to +12 the campus widens again around the South Thindies food point and the HPC lab (x≈121…150).
-* **The east lawn is only x≈100…118**, between the east promenade and the parking. It is not the 53 m-wide lawn in the
-  old layout, and the "corten + green-mesh boundary" in CAMPUS_NOTES (old tour 1654, 1808, 1812) is the parking's
-  **lawn-facing west side**. The GJB tour at 1:10 shows the same thing: the corten/green panel wall runs N–S on the
-  left, F-Block is at the far end, and the lawn is on the right. The white low walls stand in front of it.
-* **Two floors (H):** the lower floor and an open upper deck with painted bays. The **white flat-roofed covered bay**
-  is at the **north end**, open towards the walkway (0:40, 0:47; old tour 1922). Tall corten screens with leaf
-  cut-outs stand at the entrances.
-* **Access (M):** the vehicle lane runs off the entry walkway at the **north-east** end, between the parking and a
-  green service block at the boundary (0:43–0:45, "17" post). The north face is painted green (2:02 and 3:16 show
-  "the green wall with bikes on top" from the L1 landing and window). In reality the lower floor is partly sunk
-  below the walkway. The game world is flat, so the game uses G = 0 and a deck at +3.2 m, with the vehicle ramp at
-  the NE rising south, a pedestrian door in the north face, two doors in the corten face and an open south end with
-  a stair up to the deck.
-* **Reflecting pool (H):** at the **north end of the lawn**, E–W, under the tall dark-grey retaining wall of the
-  entry walkway. The pool points at GJBC's east face (1:04–1:08; satellite: the rectangle at x≈98…115,
-  z≈−108…−105).
-* **Fill:** densely packed scooters and motorbikes on both levels in facing rows. The game uses ≈155 instanced bikes,
-  in clusters that are densest near the walkway end.
+* **Plan (H; satellite 2026 with the lean taken out, `sat_user_parking_gmaps.webp`):** one unbroken flat-roofed building, 122 m
+  long and 12.4 m wide, from the entry walkway to z ≈ +10. Its west edge drifts from x 119.5 to 127.8. From v 85 a second bay
+  of the same width stands against its east side. The roof steps at v 45 and v 85.
+* **Floors (H, the owner):** the -1 floor is level with the lawn (y 0), the ground floor level with the road (y 3.2), the roof
+  is empty.
+* **Yard (H, 0:40–0:42):** the first 17.6 m of the ground floor are open: painted bays, packed scooters, a steel frame, a bed by
+  the walkway, then a deep white portal into the covered part.
+* **Lane (H, 0:43–0:47):** east of the building, outside it, from the walkway down to the middle (v 52) and through the east
+  wall. Green wall with two rows of small windows on one side, the neighbours' wall with chain link and the "17" post on the other.
+* **Screen to the lawn (H, 1:10–1:26, 2025 tour 15:10):** rusty sheets with leaf cut-outs and panels of green rods in turn,
+  every third panel overgrown. North of it, under the yard, a plain green wall with a door.
+* **South end (H for the plan, the owner; L for the looks):** the labs, see `PARKING_PIL_NOTES.md` §7.
+* **Behind it (M, satellite only):** three sheds under grey sheets across its end, F-Block's low red-roofed annexe with a lane of
+  3 m, a blue-roofed shed. No film shows their faces.
+* **Colours:** walls #3d5c43, sheets #371f19 (painted, no peeling), rods #26443f; scooters mostly black and grey.
+* **Reflecting pool (H):** at the north end of the garden, E–W, under the tall grey retaining wall of the entry walkway.
+
+### The garden between GJB and the parking
+`GARDEN` in `layout.ts`, built by `src/world/gjb/eastGarden.ts`. From north to south (GJB tour 1:06–1:32, 2025 tour 15:10–15:14,
+satellite 2026):
+
+* pool court, a planted strip with a row of young trees;
+* a third of it planted closely (v 9–37): young trees, shrubs, a small paved court, and low granite walls with black blocks and
+  a reading figure along its south edge;
+* open lawn (v 39–77) with young trees in square pits along the promenade and the white wall by the parking's path;
+* trees, then three rows of black granite planters that step in and out, with speckled granite seats in the recesses and cream
+  paving between them (v 92–110);
+* a strip of soil and a worn concrete path along F-Block's palm bed to the way out of the parking.
+
+The satellite shows closed crowns on the north third. The game has young trees there, because one grown tree costs as many
+triangles as four young ones.
 
 ## 5. Interiors worth making enterable (G, playable now) and L1 visuals
 
 | Interior | Level | Size | Look (frames) | Built |
 |---|---|---|---|---|
-| **East entrance lobby** | G | ≈24 × 8 m, 5.5 m ceiling | glass front and doors; light granite floor with a charcoal border; **walnut vertical-slat wall + gold PES compass**; white granite reception desk with a maroon top; lift doors; the grand stair up to L1 through the atrium void, white solid balustrade, red wall; timber-slat ceiling with linear LEDs (old 0546/0552/5:52, new admission/lobby look); door west into the ground-floor wing | yes |
+| **Entrance lobby** (north-east corner), ramp, admissions lounge, red café over them | G, L1 | – | places, look and sources: GJB_PLAN.md; `gjb/nelobby.ts`, `gjb/entrancehall.ts`, `gjb/eastblock.ts` | yes |
 | **Cafeteria** | G (under the Law terrace) | ≈19 × 32 m, 4.5 m ceiling | full glass wall to the promenade/lawn; long light-oak tables; grey chairs; **square LED ring lights**; exposed black ceiling; brick-red wall (old 1636) | yes |
 | Admission counters + atrium void | L1 | ≈24 × 8 m in the game (≈30 × 15 m real) | oak-panelled counters with blue "ADMISSION" plates, timber-slat ceiling, granite floor with white inlay lines, red wall + gold tree sculpture, white parapet + dark steel rail round the void, stair down to G (7:00–7:30; uxqjCJBCP_g 7:03, 7:30) | yes (over the lobby, eastblock.ts) |
 | L2 lounge + classroom 2-01 + faculty room 2-02 | L2 (L1 + 4.3) | 24 × 8 m + two rooms ≈10 × 9 m | study tables, glazing to the Quad colonnade; classroom windows onto the colonnade (plausible layout, §10) | yes |
@@ -143,7 +157,7 @@ E–W strip along the north edge of the lawn) was wrong.
 | Quad, covered plaza, inner court and colonnades at y = 0, open to the road through two parapet gaps | on **L1 (≈6 m)**; the plaza pergola looks down on the road | solid podium `GJB_PODIUM` (prism 0→L1), granite floors on L1, everything lifted; parapet continuous (no gaps) |
 | NE block: a 2-storey building over the drive-through (5.5→11.6) | an **open L1 porch** inside the porte-cochère frame; its roof is ≈5 m above L1 | `gjb_ne` removed; custom deck (5.5→6.0) + porch roof (11.2→11.9) + frame + planter parapets |
 | Ramp rises to a 3.5 m landing; the sign bridge deck at 8 m passes 2 m over the landing | ramp lands on **L1**, which joins the porch; the sign is over the landing | ramp x 110→86 to 6.0 m; landing slab at L1 joined to the porch; sign canopy at L1 + 5.2; MRD bridge at L1 |
-| Bike yard: single-storey white canopy (x 133–153), plus a lawn strip along the walkway | **2-level N–S parking opposite GJBC's east wing** (x 120–137.5, z −111…−30), lawn in between | `bike_yard`, `walkway_lawn` and the canopy removed; `PARKING` structure; the pool moved to the lawn's north end |
+| Bike yard: single-storey white canopy (x 133–153), plus a lawn strip along the walkway | **2-level N–S parking opposite GJBC's east wing** (now 122 m long, down to F-Block: §4), lawn in between | `bike_yard`, `walkway_lawn` and the canopy removed; `PARKING` structure; the pool moved to the lawn's north end |
 | East lawn x 100–153, corten boundary at x 154, low walls at x 150.6 | lawn only x 100–118; the corten/green screen is the parking's west face; the boundary is the parking's back wall (x≈138) | `east_lawn` reshaped; WALLS, `CAMPUS_GROUND`, `LOW_WALLS` (now x 116.6) and `lawn_diagonal` moved; OSM houses now fill x 141–156 |
 | East entrance hall open at G from the colonnade straight into the Quad | the lobby is an **enclosed G interior**; the Quad is upstairs | `gjb_breezeway` base = L1; enterable lobby below it |
 | Stations `ammo_court` (22.5,−33) and `med_court` (45.5,−78) in the Quad | Quad unreachable in the flat sim | moved to the lobby (64,−81) and the cafeteria (74.8,4); comments say they return to the Quad arcades on L1 |
@@ -204,8 +218,8 @@ Everything below is already registered "the way it physically is" (see the multi
 * Ground-floor wing (ground.ts): `GJB_PODIUM_PARTS` (solid 0 → L1), the L1 `slab` over the wing (soffit L1 − 0.4),
   `wall` prisms up to the soffit with lintels over the doors, desks as `prop` / `desk` / `dais`, and stair core S1
   (two `stair` ramps solid to the ground, a mid `landing` block, a top landing `slab`).
-* Parking: vehicle `ramp` at the NE (0 → 3.2) and `stair` at the SW (0 → 3.2) up to the **upper deck** (`deck` slab,
-  base 2.85, top 3.2), with parapets, bay posts and deck bike rows (base 3.2).
+* Parking: slabs (`deck`) at base 2.85, top 3.2, `roof` at 6.05–6.4, the lane as `ramp` (3.2 → 0) outside the east wall, the labs'
+  `stair` (3.2 → 0) at the south end. Scooter rows on the ground floor are registered by the parking, the -1 floor's by Props.ts.
 * Law terrace `stair` (now an addRamp 0 → 8).
 * Props lifted to L1 (Quad benches, bins, coolers) are decor for now and need collision at L1 then (TODO in
   Props.ts `courtyard()`).

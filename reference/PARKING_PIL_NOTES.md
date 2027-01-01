@@ -156,3 +156,20 @@ by: (1) confirmed location (south end of the parking building, ground floor, opp
 sits per GJB_NOTES), (2) the two real desk/workbench B-roll frames for furniture/material mood, and (3) PIL's
 green/black/white brand graphics for signage/decals — rather than as a block that can be reconstructed from
 photographic ground truth.
+
+## 7. What the game builds (after the owner's description in `TRUTH.md`)
+
+Frame (u, v) of the parking, see `GJB_NOTES.md` §4. Where the sections above place PIL opposite a food point, the owner's words
+go first: PIL is right beside the end of F-Block.
+
+| Room | Place | Source |
+|---|---|---|
+| PIL | ground floor, west bay, u 0–12.4, v 107–122; door in its east wall | the owner; desks, drone, chairs from §2 (0646, 0663) |
+| Lobby | u 12.4–20.5, v 107–114.2; open to the parking on its north side | the owner |
+| Robotics lab (the owner names a company; the game does not) | south of the lobby, v 114.2–122; door in the lobby's south wall | the owner for the place; furniture is an ordinary lab |
+| Stair to the -1 floor | east of the lobby | the owner |
+| Corridor and exit | from the stair's foot west, below the PIL, out beside F-Block | the owner |
+| Store | -1 floor, south of the corridor | a guess |
+
+The corridor does not open into the -1 floor: three doors lock that floor in the story, and a fourth way in would break it.
+No picture of the lobby, the doors or the signs exists in public; sizes of openings, colours and boards are guesses.

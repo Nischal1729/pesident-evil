@@ -1,4 +1,4 @@
-import { BE_LEVELS, bePt, GJB_AC, GJB_L1, GJB_L2, mrdAt, MRD_LV, PARKING, TERRAIN } from '../../world/layout';
+import { BE_LEVELS, bePt, GJB_AC, GJB_L1, GJB_L2, mrdAt, MRD_LV, PARKING, pkAt, TERRAIN } from '../../world/layout';
 import { DRESSING_ANCHORS as D, type Anchor } from '../../world/dressing/anchors';
 import type { V3 } from '../shared';
 import { LOUNGE } from './places';
@@ -11,6 +11,8 @@ export interface SpotDef { pos: V3; yaw: number; what?: string }
 const H = TERRAIN.h, L2 = GJB_L2;
 const s = (x: number, y: number, z: number, yaw = 0, what?: string): SpotDef => ({ pos: [x, y, z], yaw, what });
 const at = (p: readonly [number, number], y: number, yaw = 0, what?: string): SpotDef => s(p[0], y, p[1], yaw, what);
+/** in the 2-wheeler parking's frame (layout.ts PARKING) */
+const pk = (u: number, v: number, y: number, yaw = 0, what?: string): SpotDef => at(pkAt(u, v), y, yaw + PARKING.a, what);
 /** a place the set dressers prepared for it (world/dressing/anchors.ts) */
 const a = (q: Anchor, what?: string): SpotDef => ({ pos: q.pos, yaw: q.yaw, what });
 const by = (l: Anchor[], id: string): Anchor => l.find((q) => q.id === id)!;
@@ -19,7 +21,7 @@ const SEARCH: Record<string, string> = {
   s_cabin: 'the cabin', s_tent: 'the stretcher', s_car_blue: 'the car', s_car_white: 'the car', s_stall: 'the stall', s_admission: 'the admission desk', s_bus_luggage: 'the luggage', s_lobby_desk: 'the reception desk',
   s_g01: 'the lab desk', s_g02: 'the bench', s_g03: 'the cupboard', s_g04: 'the bags', s_g05: 'the lab bench', s_corr_b: 'the bench', s_hall_l1: 'the counter', s_quad_stall: 'the stall', s_quad_exam: 'the bags', s_quad_arcade: 'the bags',
   s_quad_west: 'the table', s_plaza: 'the counter', s_l2_lockers: 'the lockers', s_park_low: 'the scooter', s_park_store: 'the store shelf', s_park_deck: 'the scooter', s_pil: 'the desk', s_robotics: 'the workbench', s_mrd_lobby: 'the desk',
-  s_mrd_atrium: 'the bags', s_mrd_office: 'the office', s_audi_seats: 'the bags', s_audi_stage: 'the flight case', s_mrd_gallery: 'the desk', s_be_hall: 'the desk', s_be_f1: 'the locker', s_be_f2_fridge: 'the fridge', s_thindies: 'the counter',
+  s_mrd_atrium: 'the bags', s_mrd_office: 'the office', s_audi_seats: 'the bags', s_audi_stage: 'the flight case', s_mrd_gallery: 'the desk', s_be_hall: 'the desk', s_be_f1: 'the locker', s_be_f2_fridge: 'the fridge', s_thindies: 'the food cart',
   s_food_court: 'the counter', s_yard: 'the scrap', s_hostel_alley: 'the bags', s_hostel_east: 'the bags',
 };
 const E = Math.PI / 2, W = -Math.PI / 2, N = Math.PI, S = 0;
@@ -32,13 +34,15 @@ export const CAMPAIGN_SPOTS = {
   },
   /** endless mode: the same shops, spread over the campus */
   night: {
-    workbench: s(127, PARKING.road, -31.6, N), ammo: s(88.5, 0, -92, W), vest: s(74.95, L2, -83.25, S), lockers: s(69.15, L2, -76.5, N),
-    perks: [s(133, 0, -15, W), s(-5.85, 0, 35.2, W), s(150, H, -141.5, S), s(72, GJB_L2, -92.4, S), s(99, 0, -48, E)],
+    workbench: pk(6.4, 121.3, PARKING.road, N), ammo: s(88.5, 0, -92, W), vest: s(74.95, L2, -83.25, S), lockers: s(69.15, L2, -76.5, N),
+    perks: [pk(-1.3, 103.2, 0, W), s(-5.85, 0, 35.2, W), s(150, H, -141.5, S), s(72, GJB_L2, -92.4, S), s(99, 0, -48, E)],
   },
   /** what is left of the free cans: by the gate's stalls, on the lawn, in the Quad, in the MRD plaza */
   cans: [s(131.6, H, -119.6, N), s(107.6, 0, -59.6, E), s(25.6, 6, -83.2, E), s(94, 0, -129.4, S)],
   fuel: D.fuel.map((q) => a(q)),
   generator: a(D.generator),
+  /** the can that lights the spilled diesel, and the pools [x, y, z, radius] between the second bay and the rest of the floor */
+  genTrap: { at: pk(18.2, 104.8, 0, 0.6), fire: ([[13.0, 92.4], [13.4, 97.4]] as [number, number][]).map(([u, v]): [number, number, number, number] => { const [x, z] = pkAt(u, v); return [x, 0, z, 2.4]; }) },
   beDoor: at(bePt(0, -2.5), 0.45),
   beCard: a(D.idCard),
   samples: [[0, 1], [2, 3], [4, 5]].map((f) => f.map((i) => a(D.samples[i]))),
@@ -81,9 +85,9 @@ export const CAMPAIGN_SPOTS = {
   drops: D.drops.map((q) => a(q)),
   notes: {
     n01: a(by(D.notes, 'note_03')), n02: a(by(D.notes, 'note_01')), n03: s(79.2, GJB_L1, -58.7, N), n04: a(by(D.notes, 'note_12')),
-    n05: at(bePt(-13.5, 22.6), BE_LEVELS.F2), n06: a(by(D.notes, 'note_09')), n07: s(131.5, 0, -24.2, S), n08: a(by(D.notes, 'note_08')),
-    n09: a(by(D.notes, 'note_14')), n10: s(124, PARKING.road, -40, S), n11: a(by(D.notes, 'note_07')), n12: s(171.4, H, -131.8, W),
-    n13: s(101.2, 0, -96, W), n14: s(100.5, 0, -61, S), n15: at(bePt(12, 11.9), BE_LEVELS.F1), n16: s(99, 0, 58, S),
+    n05: at(bePt(-13.5, 22.6), BE_LEVELS.F2), n06: a(by(D.notes, 'note_09')), n07: pk(-2.3, 96.6, 0, S), n08: a(by(D.notes, 'note_08')),
+    n09: a(by(D.notes, 'note_14')), n10: pk(9.8, 111, PARKING.road, S), n11: a(by(D.notes, 'note_07')), n12: s(171.4, H, -131.8, W),
+    n13: s(101.2, 0, -96, W), n14: s(102.0, 0, -61, S), n15: at(bePt(12, 11.9), BE_LEVELS.F1), n16: s(99, 0, 58, S),
     n17: at(bePt(-24.2, 12), BE_LEVELS.F2), n18: s(-28, 0, 58, S), n19: s(48.2, 6, -84.6, S), n20: a(by(D.notes, 'note_02')),
     n21: a(by(D.notes, 'note_04')), n22: a(by(D.notes, 'note_05')), n23: a(by(D.notes, 'note_10')), n24: a(by(D.notes, 'note_13')),
     n25: a(by(D.notes, 'note_11')),

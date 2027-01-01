@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
+import { BE_HALL, BE_TOWER_WINDOWS, buildBETop } from './beTop';
 import { GeoBuffer } from './buildings';
 import { col } from './kit';
 import type { SignUVs } from './signs';
@@ -183,7 +184,7 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
 
   // (the enterable floors' own walls and ceiling, src/world/be/, close the shell from inside)
   buildTower(ctx);
-  buildRoof(ctx);
+  buildBETop(ctx);
 }
 
 /** Red fire hose cabinet on two legs with a hydrant standpipe beside it. */
@@ -202,7 +203,16 @@ function buildTower(ctx: ShellCtx): void {
   const y0 = T.y0;
   const e = wall(P(T.s, T.d0), P(-T.s, T.d0)), U = (s: number) => T.s - s;
   e.plain(0, U(T.slot), y0, T.head); e.plain(U(-T.slot), e.len, y0, T.head);
-  e.plain(0, e.len, T.head, T.top);
+  // the head is pierced by seven narrow window pairs in three rows under the coping: tall, small square, medium (19:28 key
+  // frame); real openings, they light the hall of the 13th floor behind
+  { let y = T.head;
+    for (const [yb, h, w] of BE_TOWER_WINDOWS.slice().sort((a, b) => a[0] - b[0])) {
+      e.plain(0, e.len, y, yb);
+      let u = 0;
+      for (let k = 0; k < 7; k++) { const c = T.s + (k - 3) * 2.72; e.plain(u, c - w / 2, yb, yb + h); u = c + w / 2; }
+      e.plain(u, e.len, yb, yb + h); y = yb + h;
+    }
+    e.plain(0, e.len, y, T.top); }
   // the portal: deep cheeks, dark head, glazing with stone spandrels at its back
   e.side(U(T.slot), 0, T.d0 - T.slotD, y0, T.head, 1); e.side(U(-T.slot), 0, T.d0 - T.slotD, y0, T.head, -1);
   e.flat(U(T.slot), U(-T.slot), 0, T.d0 - T.slotD, T.head, false);
@@ -215,93 +225,20 @@ function buildTower(ctx: ShellCtx): void {
   // sides, back over the roof, underside over the portico
   const s0 = wall(P(T.s, T.d1), P(T.s, T.d0)), s1 = wall(P(-T.s, T.d0), P(-T.s, T.d1)), bk = wall(P(-T.s, T.d1), P(T.s, T.d1));
   for (const w of [s0, s1]) w.plain(0, w.len, y0, T.top);
-  bk.plain(0, bk.len, B.top, T.top);
+  bk.plain(0, bk.len, B.top + BE_HALL.roof, T.top); for (const [a, b] of [[0, T.s - 9.45], [T.s + 9.45, bk.len]]) bk.plain(a, b, B.top, B.top + BE_HALL.roof);
   ctx.soffits.get('grey', P(0, 0)[0], P(0, 0)[1]).flatPoly(rect(-T.s, T.s, T.d0, 0.3), y0, undefined, 2, true);
   roofPiece(ctx, rect(-T.s, T.s, T.d0, T.d1), T.top - 0.5, 211);
   for (const [a, b] of [[P(-T.s, T.d0 + 0.2), P(T.s, T.d0 + 0.2)], [P(T.s, T.d1 - 0.2), P(-T.s, T.d1 - 0.2)], [P(T.s - 0.2, T.d0), P(T.s - 0.2, T.d1)], [P(-T.s + 0.2, T.d1), P(-T.s + 0.2, T.d0)]] as [V2, V2][]) parapetFace(ctx, a, b, T.top - 0.5, T.top, 211);
   for (const w of [e, s0, s1, bk]) w.box('stone', w.len / 2, -0.12, T.top, T.top + 0.1, w.len + 0.1, 0.36, col('#b39e80'));
-  // seven narrow window pairs in three rows under the coping: tall, small square, medium (19:28 key frame)
   for (let k = 0; k < 7; k++) {
     const u = T.s + (k - 3) * 2.72;
-    for (const [yb, h, w] of [[T.top - 3.5, 2.4, 1.3], [T.top - 5.6, 0.75, 1.1], [T.top - 8.4, 1.6, 1.2]] as [number, number, number][]) {
+    for (const [yb, h, w] of BE_TOWER_WINDOWS) {
       e.box('glass', u, 0.012, yb, yb + h, w, 0.03, col('#6d7a80'));
       e.box('paint', u, 0.03, yb, yb + h, 0.1, 0.05, C.frame);
       for (const [x, ww, a, b] of [[u - w / 2, 0.09, yb, yb + h], [u + w / 2, 0.09, yb, yb + h], [u, w + 0.1, yb - 0.08, yb], [u, w + 0.1, yb + h, yb + h + 0.08]]) e.box('stone', x, 0.05, a, b, ww, 0.1, col('#c9b698'));
     }
   }
-  kit.collision.addPolygon(rect(-T.s, T.s, T.d0, 0), T.top - y0, 'concrete', 'bld:bblock_tower_front', y0);
-}
-
-// ================================================================================================ roof
-function buildRoof(ctx: ShellCtx): void {
-  const { kit } = ctx, Y = B.top, yt = Y - FH, par = B.par - 0.4;
-  const roof = (s0: number, s1: number, d0: number, d1: number, y = Y) => roofPiece(ctx, rect(s0, s1, d0, d1), y, SEED);
-  const bx = (key: Parameters<ShellCtx['kit']['box']>[0], s0: number, s1: number, d0: number, d1: number, y0: number, y1: number, c: THREE.Color) => { const q = P((s0 + s1) / 2, (d0 + d1) / 2); kit.box(key, q[0], (y0 + y1) / 2, q[1], Math.abs(s1 - s0), y1 - y0, Math.abs(d1 - d0), ROT, c, 0.5); };
-  // sunken roof terraces under white concrete pergola frames, west of the two light wells
-  const np = { s0: -28.8, s1: -11.6, d0: 24.6, d1: B.dN - 0.5 }, sp = { s0: 11.6, s1: 30.2, d0: 26.2, d1: B.dM - 0.5 };
-  roof(B.s0, np.s0, 0, B.dN); roof(np.s0, np.s1, 0, np.d0); roof(np.s0, np.s1, np.d1, B.dN); roof(np.s1, B.sm0, 0, B.dN);
-  roof(B.sm0, sp.s0, 0, B.dM); roof(sp.s0, sp.s1, 0, sp.d0); roof(sp.s0, sp.s1, sp.d1, B.dM); roof(sp.s1, B.sm1, 0, B.dM);
-  roof(B.sm1, B.s1, 0, B.dS);
-  for (const [t, nx, nd] of [[np, 5, 2], [sp, 5, 3]] as [typeof np, number, number][]) {
-    roof(t.s0, t.s1, t.d0, t.d1, yt);
-    const q = [P(t.s0, t.d0), P(t.s1, t.d0), P(t.s1, t.d1), P(t.s0, t.d1)];
-    // walls of the well face inwards: P winds clockwise seen from above in the (s, d) frame
-    for (let i = 0; i < 4; i++) parapetFace(ctx, q[(i + 1) % 4], q[i], yt, Y, SEED);
-    for (let k = 0; k < nx; k++) { const s = t.s0 + ((t.s1 - t.s0) * k) / (nx - 1); bx('concrete', s - 0.45, s + 0.45, t.d0 - 0.4, t.d1 + 0.4, Y + 0.02, Y + 0.95, C.pergola); }
-    for (let k = 0; k < nd; k++) { const d = t.d0 + ((t.d1 - t.d0) * k) / (nd - 1); bx('concrete', t.s0 - 0.45, t.s1 + 0.45, d - 0.45, d + 0.45, Y + 0.02, Y + 0.95, C.pergola); }
-  }
-  // parapets (inside faces) and copings: raised with the cornice on the east, south and north, lower on the west
-  const edge = (a: [number, number], b: [number, number], y1: number) => {
-    const p = P(...a), q = P(...b);
-    const w = new BayWall(ctx, p, q, 'bblock', { floorH: FH, top: B.par, seed: SEED });
-    const i0 = w.at(0, -0.25), i1 = w.at(w.len, -0.25);
-    parapetFace(ctx, i1, i0, Y, y1, SEED);
-    w.box('concrete', w.len / 2, -0.11, y1, y1 + 0.07, w.len + 0.1, 0.36, col('#cfc4b0'));
-    if (y1 < B.par) w.plain(0, w.len, Y, y1);
-  };
-  edge([B.s1, 0], [B.tower.s, 0], B.par); edge([-B.tower.s, 0], [B.s0, 0], B.par); edge([B.s0, 0], [B.s0, B.dN], B.par); edge([B.s1, B.dS], [B.s1, 0], B.par);
-  edge([B.s0, B.dN], [B.sm0, B.dN], B.par); edge([B.sm0, B.dN], [B.sm0, B.dM], par); edge([B.sm0, B.dM], [B.sm1, B.dM], par); edge([B.sm1, B.dM], [B.sm1, B.dS], par); edge([B.sm1, B.dS], [B.s1, B.dS], par);
-  // the light well of the block shows as two long skylights, one each side of the middle bar
-  for (const [s0, s1] of [[-25.5, -10.5], [10.5, 27.6]]) {
-    const d0 = 13.6, d1 = 23.4, m = (d0 + d1) / 2;
-    bx('plaster', s0 - 0.35, s1 + 0.35, d0 - 0.35, d0, Y, Y + 0.9, C.pergola); bx('plaster', s0 - 0.35, s1 + 0.35, d1, d1 + 0.35, Y, Y + 0.9, C.pergola);
-    bx('plaster', s0 - 0.35, s0, d0, d1, Y, Y + 0.9, C.pergola); bx('plaster', s1, s1 + 0.35, d0, d1, Y, Y + 0.9, C.pergola);
-    const g = kit.buf('glass', P(0, m)[0], P(0, m)[1]), fr = kit.buf('metal', P(0, m)[0], P(0, m)[1]);
-    const p3 = (s: number, d: number, y: number): [number, number, number] => { const q = P(s, d); return [q[0], y, q[1]]; };
-    for (const sg of [-1, 1]) { // two slopes to a low ridge
-      const e = sg < 0 ? d0 : d1, len = Math.hypot(e - m, 1.3), nx = (sg * 1.3) / len, ny = Math.abs(e - m) / len, n = [D[0] * nx, ny, D[1] * nx];
-      const q = [p3(s0, e, Y + 0.75), p3(s1, e, Y + 0.75), p3(s1, m, Y + 2.05), p3(s0, m, Y + 2.05)], i = q.map((v) => g.vert(v[0], v[1], v[2], n[0], n[1], n[2], 0, 0, C.glassGreen));
-      if (sg < 0) g.quad(i[0], i[3], i[2], i[1]); else g.quad(i[0], i[1], i[2], i[3]);
-      for (let s = s0; s <= s1 + 0.01; s += (s1 - s0) / 8) fr.beam(p3(s, e, Y + 0.8), p3(s, m, Y + 2.1), 0.1, 0.08, C.pergola);
-      for (const f of [0.33, 0.66]) fr.beam(p3(s0, e + (m - e) * f, Y + 0.8 + 1.3 * f), p3(s1, e + (m - e) * f, Y + 0.8 + 1.3 * f), 0.07, 0.07, C.pergola);
-    }
-  }
-  // white-framed slots over the stairs and lift shafts between the wells and the east face
-  for (const d of [4.6, 7.2, 9.8]) { bx('plaster', -25, -11, d - 0.35, d + 0.35, Y, Y + 0.7, C.pergola); bx('dark', -24.6, -11.4, d + 0.45, d + 1.9, Y, Y + 0.12, C.dark); }
-  bx('dark', 21.2, 25.6, 3.4, 12.6, Y, Y + 0.12, C.dark);
-  for (const [a, b, c, d] of [[20.6, 26.2, 2.8, 3.4], [20.6, 26.2, 12.6, 13.2], [20.6, 21.2, 2.8, 13.2], [25.6, 26.2, 2.8, 13.2]]) bx('plaster', a, b, c, d, Y, Y + 0.8, C.pergola);
-  bx('dark', 17.4, 19.6, 3.0, 12.4, Y, Y + 0.1, C.dark);
-  // stair heads and tank rooms
-  for (const [s0, s1, d0, d1, h] of [[33.6, 36.4, 31.0, 36.5, 2.7], [38.6, 42.6, 26.4, 28.6, 2.4], [40.2, 42.0, 41.0, 43.5, 2.2], [-9.6, -6.2, 33.5, 40.5, 2.8], [-33.0, -30.2, 1.6, 8.0, 2.6]]) {
-    bx('plaster', s0, s1, d0, d1, Y, Y + h, C.cabin);
-    bx('concrete', s0 - 0.2, s1 + 0.2, d0 - 0.2, d1 + 0.2, Y + h, Y + h + 0.14, C.pergola);
-    kit.collision.addPolygon(rect(s0, s1, d0, d1), h, 'concrete', 'be:roof', Y);
-  }
-  // black water tanks behind the south stair head
-  for (const [s, d] of [[34.3, 38.6], [35.7, 38.6], [34.3, 40.6], [35.7, 40.6]]) { const q = P(s, d); ctx.tanks.push(new THREE.Matrix4().compose(new THREE.Vector3(q[0], Y + 0.3, q[1]), new THREE.Quaternion(), new THREE.Vector3(0.75, 1.5, 0.75))); }
-  // solar fields: north bar, middle bar (three long rows), a strip north of the south bar
-  const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ROT, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.16));
-  const panels = (s0: number, s1: number, d0: number, d1: number, rows: number) => {
-    const rs = (s1 - s0) / rows;
-    for (let r = 0; r < rows; r++) for (let d = d0; d + 4 <= d1 + 0.01; d += 4.08) {
-      const q = P(s0 + rs * (r + 0.5), d + 2);
-      ctx.solar.push(new THREE.Matrix4().compose(new THREE.Vector3(q[0], Y + 0.75, q[1]), tilt, new THREE.Vector3(rs - 0.75, 0.05, 4)));
-    }
-  };
-  panels(-39, -33.6, 2.5, 34.5, 2);
-  panels(-9, 9.6, 8, 32.5, 6);
-  panels(-4.5, 9.6, 34.5, 46.5, 4);
-  panels(28.6, 31.4, 3, 23.5, 1);
+  kit.collision.addPolygon(rect(-T.s, T.s, T.d0, 0), B.top - y0, 'concrete', 'bld:bblock_tower_front', y0);
 }
 
 /**

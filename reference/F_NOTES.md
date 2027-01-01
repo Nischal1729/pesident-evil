@@ -39,3 +39,7 @@ the south and east faces from the ground: their window rows and panels are read 
   separates two yards at the same height and the ramp is flat.
 * The Law terrace's parapet in the game stands about 1.5 m higher than the 2025 camera allows, so the pair for 15:35.5 is
   taken from (95.9, 8.6, 5.0).
+* **East side** (built in `src/world/gjb/eastGarden.ts`, plan `EAST_YARD` in `layout.ts`). The satellite shows a low red-roofed
+  annexe against the north tower's east wall, a lane of about 3 m to the parking, sheds across the parking's end and a
+  blue-roofed shed in the yard behind. No film shows them from the ground, so walls, windows and doors are ordinary guesses. The
+  palms under the north wall are from the 2025 tour (15:11–15:13).
