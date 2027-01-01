@@ -11,6 +11,7 @@ import { HEIGHT, type GlbCharacterLibrary } from './GlbCharacters';
 import { SurvivorView } from './chars/survivor';
 import { ZombieView } from './chars/zombie';
 import type { CharContext, CharView } from './chars/view';
+import type { Physics } from './phys/Physics';
 
 /** Weapon GLBs (from tools/blender/weapons.py). Barrel −Z, origin at grip. */
 export class WeaponModels {
@@ -86,12 +87,13 @@ export class CharacterManager {
     scene.add(this.group);
     if (lib?.ready) {
       this.group.add(lib.crowd.group);
-      this.ctx = { crowd: lib.crowd, clips: lib.clips!, ground: () => 0, focus: null };
+      this.ctx = { crowd: lib.crowd, clips: lib.clips!, ground: () => 0, focus: null, physics: null };
     }
   }
 
   setQuality(q: QualityProfile): void { this.q = q; }
 
+  set physics(p: Physics | null) { if (this.ctx) this.ctx.physics = p; }
   /** 0..1: strength of the warm edge light on infected (Settings.outlines). */
   /** The player's head while the shoulder camera is on (null in cutscenes and menus): see CharContext.focus. */
   set focus(f: THREE.Vector3 | null) { if (this.ctx) this.ctx.focus = f; }
@@ -148,9 +150,9 @@ export class CharacterManager {
     v.trailHair(dt);
     const crowd = this.lib!.crowd, d = v.distance, q = this.q, far = v.body.infected ? 1 : 1.5, k = (q.animLodNear / 30) * far;
     // the camera is the last frame's: allow for a fast turn
-    const p = v.root.position;
-    _s.center.set(p.x, p.y + 0.9 * v.scale, p.z);
-    _s.radius = v.radius + d * 0.14;
+    const p = v.root.position, f = v.fallen;
+    if (f) _s.center.set(f.cx, f.cy, f.cz); else _s.center.set(p.x, p.y + 0.9 * v.scale, p.z);
+    _s.radius = (f ? f.reach + 0.3 : v.radius) + d * 0.14;
     const seen = !crowd.camera || this.frustum.intersectsSphere(_s);
     const lod = d < 8 * k ? 0 : d < 21 * k ? 1 : 2;
     if (seen) crowd.batch(v.body, lod).add(v.row);

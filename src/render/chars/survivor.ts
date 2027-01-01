@@ -235,7 +235,7 @@ export class SurvivorView extends CharView {
   }
 
   update(dt: number, alpha: number, camPos: THREE.Vector3, near: number): void {
-    this.place(alpha, camPos);
+    this.place(alpha, camPos, dt);
     this.t += dt;
     this.pending += dt;
     const an = this.s.anim;
@@ -244,17 +244,15 @@ export class SurvivorView extends CharView {
       if (!this.doll) {
         this.animate(1 / 60);
         const l = Math.hypot(an.hitDirX, an.hitDirZ) || 1;
-        this.collapse(this.s.vel.x, this.s.vel.z, an.hitDirX / l, an.hitDirZ / l, 1.6, false);
+        this.collapse(an.hitDirX / l, an.hitDirZ / l, 1);
         this.setWeapon(null);
         if (this.grenade) this.grenade.visible = false;
       }
-      this.doll!.step(dt);
-      const p = this.root.position;
-      this.doll!.write(this.pose, p.x, p.y, p.z);
+      this.tumble(dt);
       this.write();
       return;
     }
-    this.doll = null;
+    this.getUp();
     this.frame++;
     if (this.dist < near * 1.5 || this.frame % 2 === 0) { this.animate(this.pending); this.pending = 0; }
     this.write();

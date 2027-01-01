@@ -6,7 +6,7 @@ import type { V2 } from '../world/layout';
  * Static 2.5D collision world: vertical prisms (polygons with height) and cylinders,
  * in a uniform grid. Used for character movement, bullets and line-of-sight.
  */
-interface Prism {
+export interface Prism {
   id: number;
   pts: Float64Array; // flat x,z (normalized winding: outward normal of a→b is (-dz, dx))
   n: number;
@@ -24,7 +24,7 @@ interface Prism {
   lip: { nx: number; nz: number; off: number; u0: number; u1: number } | null;
 }
 
-interface Cyl {
+export interface Cyl {
   id: number;
   x: number; z: number; r: number;
   base: number; height: number;
@@ -311,6 +311,29 @@ export class StaticCollision {
     let t = ((x - r.ax) * r.dx + (z - r.az) * r.dz) * r.inv;
     t = t < 0 ? 0 : t > 1 ? 1 : t;
     return r.y0 + (r.y1 - r.y0) * t;
+  }
+
+  /** Every enabled solid whose box meets the given one, for the loose things of src/render/phys (lists are filled, not made). */
+  collect(x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, P: Prism[], C: Cyl[]): void {
+    P.length = C.length = 0;
+    const stamp = ++this.stampCounter;
+    for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++)
+      for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) {
+        const cell = this.grid.get(this.key(cx, cz));
+        if (!cell) continue;
+        for (const i of cell.p) {
+          const p = this.prisms[i];
+          if (p.stamp === stamp || !p.enabled) continue;
+          p.stamp = stamp;
+          if (p.minX <= x1 && p.maxX >= x0 && p.minZ <= z1 && p.maxZ >= z0 && p.base <= y1 && (p.ramp ? Math.max(p.ramp.y0, p.ramp.y1) : p.base + p.height) >= y0) P.push(p);
+        }
+        for (const i of cell.c) {
+          const c = this.cyls[i];
+          if (c.stamp === stamp || !c.enabled) continue;
+          c.stamp = stamp;
+          if (c.x - c.r <= x1 && c.x + c.r >= x0 && c.z - c.r <= z1 && c.z + c.r >= z0 && c.base <= y1 && c.base + c.height >= y0) C.push(c);
+        }
+      }
   }
 
   private cellAt(x: number, z: number): { p: number[]; c: number[] } | undefined {

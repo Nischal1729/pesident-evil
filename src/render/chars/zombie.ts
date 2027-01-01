@@ -119,7 +119,7 @@ export class ZombieView extends CharView {
   }
 
   update(dt: number, alpha: number, camPos: THREE.Vector3, near: number): void {
-    this.place(alpha, camPos);
+    this.place(alpha, camPos, dt);
     this.t += dt;
     this.pending += dt;
     const an = this.z.anim;
@@ -130,18 +130,15 @@ export class ZombieView extends CharView {
     if (an.dead) {
       if (!this.doll) {
         if (this.deathAt < 0) { this.deathAt = 1; this.animate(Math.max(this.pending, 1 / 60)); }
-        const blast = Math.hypot(an.hitDirX, an.hitDirZ);
-        const heavy = this.z.type === 'brute' || this.z.type === 'proctor' || this.z.type === 'bloater';
-        const k = blast ? (heavy ? 1.4 : 2.6) : 0.5;
-        this.collapse(this.z.vel.x, this.z.vel.z, blast ? an.hitDirX / blast : 0, blast ? an.hitDirZ / blast : 0, k, !!an.gib || an.hitT < 0.05);
+        const l = Math.hypot(an.hitDirX, an.hitDirZ);
+        this.collapse(l ? an.hitDirX / l : 0, l ? an.hitDirZ / l : 0, 0.3);
       }
-      this.doll!.step(dt);
-      if (!this.doll!.asleep || this.pending > 0.5) { const p = this.root.position; this.doll!.write(this.pose, p.x, p.y, p.z); this.pending = 0; }
+      this.tumble(dt);
       this.dissolve = clamp01((an.deadT - CORPSE_FADE_START) / CORPSE_FADE_DUR);
       this.write();
       return;
     }
-    if (this.doll) { this.doll = null; this.dissolve = 0; }
+    if (this.doll) { this.getUp(); this.dissolve = 0; }
     // far bodies are posed less often; they still move every frame
     this.frame++;
     const every = this.dist < near ? 1 : this.dist < near * 2 ? 2 : 3;
@@ -152,6 +149,7 @@ export class ZombieView extends CharView {
   protected animate(dt: number): void {
     const z = this.z, an = z.anim, st = this.style, p = this.pose, bind = 0.895;
     if (dt > 0.2) dt = 0.2;
+    this.remember(dt);
     // ---- what it is up to (fade between acts)
     if (an.act !== this.act && !(this.actW > 0.05 && an.act === 'none')) { if (an.act === 'answer') this.atDesk = this.act === 'write' && this.actW > 0.5; this.act = an.act; this.actT = 0; }
     this.actT += dt;
