@@ -301,6 +301,20 @@ def grid(name, f, a_vals, b_vals, mat, *, ref=V(0, 0, 1.0), smooth=40, thick=0.0
     return ob
 
 
+def well(name, uc, zc, r, sg, s_in, s_out, th0, th1, n, mat):
+    """Inside of a wheel housing: one sheet facing the axle, from `s_in` out to the skin of the body `s_out(u, z)`."""
+    def f(t, k):
+        u, z = uc + r * math.cos(math.radians(t)), zc + r * math.sin(math.radians(t))
+        return V(u, sg * (s_in + (s_out(u, z) - s_in) * k), z)
+    ob = grid(name, f, lin(th0, th1, n), [0.0, 1.0], mat, ref=V(uc, sg * (s_in + 0.15), zc))
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+    return lib.smooth(ob, 40) or ob
+
+
 def lin(a, b, n):
     return [a + (b - a) * k / n for k in range(n + 1)]
 

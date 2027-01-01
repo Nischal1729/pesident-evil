@@ -34,7 +34,6 @@ export const LANE = { x0: -198, x1: -183, north: -142.5, south: -77.5, drive: -2
  */
 export const BLOCK_VEHICLES: { name: string; ring?: V2; at?: V2; yaw: number; color?: number }[] = [
   { name: 'bus', ring: [40.6, -7.9], yaw: Math.PI / 2 + 0.09 }, { name: 'bus_burnt', ring: [39.6, 7.9], yaw: -Math.PI / 2 + 0.12 },
-  { name: 'car', ring: [37.4, 0.4], yaw: 0.3, color: 0x5d6166 },
 ];
 export const RING_BAGS: [V2, V2][] = [[[40.2, -27.2], [40.2, -17.9]], [[192, -17.6], [192, -13]]];
 export const LANE_BAGS: [V2, V2][] = [[[-197.6, -78.2], [-186.4, -77.4]]];

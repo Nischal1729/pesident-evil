@@ -40,7 +40,7 @@ function mrdYard(s: Stage): void {
   const f = s.frame(33.6, -186.6, 0.35);
   f.put('flightcase', 0.4, 3.6, 0.3); f.put('flightcase', 0.42, 3.6, 0.38, { y: 0.64, solid: false, force: true, shadow: false }); f.put('flightcase', 1.7, 3.2, 0.9); f.put('truss', 4.4, 2.6, 0.25, { solid: { h: 0.34 } }); f.put('truss', 4.5, 3.0, 0.2, { solid: false, force: true });
   f.put('handtruck', 2.6, 4.2, 2.2); f.put('cable', 1.1, 2.2, 1); f.put('barrel_blue', -0.2, 4.7, 0); f.put('cardbox', 2.4, 2.2, 0.6); f.put('trashbag', -0.4, 3.0, 1); s.papers(34, -188.5, 2.4, 5);
-  s.put('coveredcar', 57.6, -178.2, 1.1); s.veh('car', 63.0, -184.0, 1.15, { color: 0x8a8f96 }); for (let k = 0; k < 5; k++) s.veh('bike', 54.6 - k * 0.95, -175.0 - k * 0.44, 2.72 + s.span(-0.08, 0.08));
+  s.put('coveredcar', 57.6, -178.2, 1.1); s.veh('car', 62.75, -183.45, 1.13, { color: 0x8a8f96 }); for (let k = 0; k < 5; k++) s.veh('bike', 54.6 - k * 0.95, -175.0 - k * 0.44, 2.72 + s.span(-0.08, 0.08));
   s.belongings(46, -187, 3.4, 5);
 }
 

@@ -19,7 +19,7 @@ const on = (x: number, z: number, pts: V2[], w: number): boolean => pts.some((p,
 export function groundTop(x: number, z: number): number {
   const rx = x - ORR.origin[0], rz = z - ORR.origin[1], t = rx * ORR.dir[0] + rz * ORR.dir[1], off = rx * ORR.dir[1] - rz * ORR.dir[0], a = Math.abs(off);
   const kerb = Math.abs(ORR.serviceOffset) + ORR.serviceWidth / 2;
-  if (a < kerb) return 0.061;
+  if (a < kerb) return a > ORR.width / 2 && a < Math.abs(ORR.serviceOffset) - ORR.serviceWidth / 2 ? 0.002 : 0.061; // bare earth under the trees between the two roads
   let y = a > kerb + 0.1 && a < kerb + 2.9 && (off > 0 || t > 215) ? 0.161 : 0.015;
   for (const r of ROADS) if (r.kind !== 'paver' && on(x, z, r.pts, r.width)) y = Math.max(y, 0.061);
   for (const p of APRONS) if (pointInPoly(x, z, p)) y = Math.max(y, 0.067);
