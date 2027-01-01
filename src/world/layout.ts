@@ -269,6 +269,11 @@ export const GJB_G = {
   hall: [22.8, 52.6, -107.4, -91.2] as [number, number, number, number], nw: -106,
   /** the sports hall: inner faces of its walls x0, x1; west wall of the galleries; parapets of the north and south gallery; the south wall; bays along it */
   pit: [25, 51] as V2, wallW: 20.25, rails: [-87.8, -35.4] as V2, south: -25.6, bays: 10, wallE: 59,
+  /**
+   * Opening in the east gallery under the food hall's windows, so that one looks down on the courts from there (owner): x of its east edge,
+   * z range (between the gallery's columns), floor in it (the court's wall ends there too), head of the windows; `panes`: piers between them (z)
+   */
+  well: { x: 55.05, z: [-71.96, -51.24] as V2, y: -1.5, head: 3.6, sill: 1.0, panes: [-72.5, -68, -63.5, -59, -54.5, -50, -45.5, -41, -36.5, -32] as number[] },
   /** the stands: back edge (at `low`) of the north and the south one, rows, depth and height of a row */
   stands: [-93.2, -30] as V2, rows: 6, rowD: 0.8, rowH: 0.4,
   /** the stair from the south passage to the gallery: x of its head, of its foot, z range (ours) */
@@ -307,8 +312,8 @@ export const GJB_AUDI_ROOMS: V2[] = [[21.8, -25.3], [24.2, -25.3], [24.2, -17], 
 export const GJB_PIT = ((): { poly: V2[]; parts: { poly: V2[]; y: number }[] } => {
   const G = GJB_G, [x0, x1] = G.pit, [a, b] = G.sides, z0 = G.flight[3], z1 = G.south, top = G.flight[0], r = (p: number, q: number, s: number, t: number): V2[] => [[p, q], [s, q], [s, t], [p, t]];
   return {
-    poly: [[x0, z0], [a, z0], [a, top], [b, top], [b, z0], [x1, z0], [x1, z1], [x0, z1]],
-    parts: [{ poly: r(x0, G.stands[0], x1, G.stands[1]), y: G.court }, { poly: r(x0, z0, x1, G.stands[0]), y: G.low }, { poly: r(x0, G.stands[1], x1, z1), y: G.low }, { poly: r(a, top, b, z0), y: G.low }],
+    poly: [[x0, z0], [a, z0], [a, top], [b, top], [b, z0], [x1, z0], [x1, G.well.z[0]], [G.well.x, G.well.z[0]], [G.well.x, G.well.z[1]], [x1, G.well.z[1]], [x1, z1], [x0, z1]],
+    parts: [{ poly: r(x1, G.well.z[0], G.well.x, G.well.z[1]), y: G.well.y }, { poly: r(x0, G.stands[0], x1, G.stands[1]), y: G.court }, { poly: r(x0, z0, x1, G.stands[0]), y: G.low }, { poly: r(x0, G.stands[1], x1, z1), y: G.low }, { poly: r(a, top, b, z0), y: G.low }],
   };
 })();
 /** The closed parts of the podium (solid 0 → L1): everything but that storey. */

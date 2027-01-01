@@ -7,7 +7,7 @@ import { chairAt } from '../dressing/furniture';
 import { skin } from './faceKit';
 import { C, ceiling, flight, wall } from './rooms';
 import { block, parapet, shutDoor, U, V3 } from './undercroft';
-import { carve, rect, type GroupKit } from './util';
+import { carve, rect, type GroupKit, segPoly } from './util';
 
 /**
  * The SPORTS HALL under the Quad (plan: GJB_G in layout.ts): a maple court two storeys below the road level, white walls
@@ -26,6 +26,8 @@ const ROWS = G.rows, D = G.rowD, H = G.rowH, [SN, SS] = G.stands, FOOT_N = SN + 
 /** the tall slots in the walls */
 const SL0 = Y + 0.4, SL1 = -1.0;
 const LINO = col('#a9a8a2'), BAND = [3.1, 4.15] as V2;
+/** the opening under the food hall's windows: first and last bay of it, its floor */
+const WL = G.well, [W0, W1] = WL.z, WY = WL.y - G.y, inWell = (z: number): boolean => z > W0 - 0.1 && z < W1 + 0.1;
 
 export function buildSportsHall(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   for (const p of GJB_PIT.parts) kit.collision.addPit(p.poly, p.y);
@@ -42,11 +44,15 @@ function shell(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const c = kit.collision, z0 = G.flight[3], [a, b] = G.sides;
   for (const x of [X0, X1]) {
     const s = x === X0 ? 1 : -1, out = x - s * 0.3; // s: towards the court
-    c.addPolygon(rect(Math.min(x, out), z0 - 0.3, Math.max(x, out), S + 0.3), -Y, 'concrete', 'wall', Y);
-    const p: V2 = [x, s > 0 ? S : z0], q: V2 = [x, s > 0 ? z0 : S], at = (z: number) => Math.abs(z - p[1]);
+    // (in the east it stays low under the opening in the gallery)
+    const runs: [number, number, number][] = s > 0 ? [[z0, S, 0]] : [[z0, W0, 0], [W0, W1, WY], [W1, S, 0]];
+    for (const [za, zb, top] of runs) c.addPolygon(rect(Math.min(x, out), za === z0 ? z0 - 0.3 : za, Math.max(x, out), zb === S ? S + 0.3 : zb), top - Y, 'concrete', 'wall', Y);
     const mid = Array.from({ length: G.bays }, (_, k) => Z(k + 0.5)).filter((z) => z > FOOT_N + 0.6 && z < FOOT_S - 0.6);
-    skin(kit, 'white', p, q, Y, 0, 0.3, mid.map((z) => ({ s0: at(z) - 0.38, s1: at(z) + 0.38, y0: SL0, y1: SL1 })), U.WHITE);
-    for (const z of mid) { kit.box('glass', x - s * 0.24, (SL0 + SL1) / 2, z, 0.04, SL1 - SL0, 0.76, 0, col('#39444d')); for (const y of [Y + 1.7, Y + 3.4]) kit.box('metal', x - s * 0.2, y, z, 0.05, 0.05, 0.76, 0, U.RAIL); }
+    for (const [za, zb, top] of runs) {
+      const p: V2 = [x, s > 0 ? zb : za], q: V2 = [x, s > 0 ? za : zb], at = (z: number) => Math.abs(z - p[1]);
+      skin(kit, 'white', p, q, Y, top, 0.3, mid.filter((z) => z > za && z < zb).map((z) => ({ s0: at(z) - 0.38, s1: at(z) + 0.38, y0: SL0, y1: Math.min(SL1, top - 0.5) })), U.WHITE);
+    }
+    for (const z of mid) { const SL1 = s < 0 && inWell(z) ? WY - 0.5 : -1.0; kit.box('glass', x - s * 0.24, (SL0 + SL1) / 2, z, 0.04, SL1 - SL0, 0.76, 0, col('#39444d')); for (const y of [Y + 1.7, Y + 3.4]) kit.box('metal', x - s * 0.2, y, z, 0.05, 0.05, 0.76, 0, U.RAIL); }
     for (let k = 0; k <= G.bays; k++) {
       const z = Z(k);
       block(kit, 'white', Math.min(x, x + s * 0.34), z - 0.45, Math.max(x, x + s * 0.34), z + 0.45, Y, 1.0, U.WHITE); // (up to the top of the parapet)
@@ -117,21 +123,24 @@ function slateColumn(kit: WorldKit, x: number, z: number, collide = true): void 
 }
 function galleries(kit: WorldKit, g: GroupKit): void {
   const [h0, h1, z0h] = G.stairS, F = g.fb('polished'), L = GJB_LOBBY.lounge, c = kit.collision;
-  for (const r of carve([20, HS + 0.1, XE, S], [[X0, ZN, X1, ZS], [h0, z0h, h1, S], [21.8, G.toAudi, 24.2, S]])) F.flatPoly(rect(...r), FLOOR, LINO, 2);
+  for (const r of carve([20, HS + 0.1, XE, S], [[X0, ZN, X1, ZS], [X1 - 0.1, W0, WL.x, W1], [h0, z0h, h1, S], [21.8, G.toAudi, 24.2, S]])) F.flatPoly(rect(...r), FLOOR, LINO, 2);
   F.flatPoly(rect(20, G.link.z1 + 0.1, G.hall[0], HS + 0.1), FLOOR, LINO, 2);
   // two steps down to the small halls' lobby (audi.ts), a strip of pale granite on each
   for (const [z0, z1, y] of [[G.toAudi, G.toAudi + 0.35, -G.y / 2], [G.toAudi + 0.35, S + 0.1, -G.y]]) { F.flatPoly(rect(21.8, z0, 24.2, z1), y + FLOOR, U.SPECK, 2); kit.box('granite', 23, y + G.y / 4 + FLOOR, z0 - 0.01, 2.4, G.y / 2, 0.02, 0, U.STEP, 0.5); kit.box('granite', 23, y + G.y / 2 + FLOOR - 0.006, z0 - 0.035, 2.4, 0.014, 0.06, 0, U.DARK); }
   for (const x of [21.79, 24.21]) kit.box('granite', x, -G.y / 2, (G.toAudi + S) / 2, 0.02, G.y, S - G.toAudi, 0, U.SPECK, 0.5);
   // running track: a loop along the parapets
   const t = 2.3, m = 0.85, B = g.fb('paint'), tr = (q: readonly [number, number, number, number]) => B.flatPoly(rect(...q), FLOOR + 0.005, U.TRACK, 1);
-  for (const r of carve([X0 - m - t, ZN - m - t, X1 + m + t, ZS + m + t], [[X0 - m, ZN - m, X1 + m, ZS + m]])) tr(r);
+  // (round the opening in the east: between its parapet and the wall)
+  const n0 = W0 - 0.9, n1 = W1 + 0.9; for (const r of carve([X0 - m - t, ZN - m - t, X1 + m + t, ZS + m + t], [[X0 - m, ZN - m, X1 + m, ZS + m], [X1, n0, X1 + 9, n1]])) tr(r);
+  for (const q of [[X1 + m + t, n0 - t, 58.5, n0], [56.2, n0, 58.5, n1], [X1 + m + t, n1, 58.5, n1 + t]] as const) tr(q);
   // parapets, columns on them; a second row in the wide east gallery
   for (const x of [X0, X1]) {
     const e = x === X0 ? -0.12 : 0.12;
-    for (let k = 0; k <= G.bays; k++) { if (k < G.bays) parapet(kit, [x + e, Z(k) + 0.4], [x + e, Z(k + 1) - 0.4], 0, x === X0 ? 1 : -1); slateColumn(kit, x + e, Z(k)); }
+    for (let k = 0; k <= G.bays; k++) { if (k < G.bays && !(x === X1 && inWell(Z(k + 0.5)))) parapet(kit, [x + e, Z(k) + 0.4], [x + e, Z(k + 1) - 0.4], 0, x === X0 ? 1 : -1); slateColumn(kit, x + e, Z(k)); }
   }
   for (const [z, e] of [[ZN, -0.06], [ZS, 0.06]]) { const xs = [X0, ...PIERS, X1]; for (let i = 0; i < 3; i++) parapet(kit, [xs[i] + 0.4, z + e], [xs[i + 1] - 0.4, z + e], 0, z === ZN ? -1 : 1); for (const x of PIERS) slateColumn(kit, x, z + e); }
   for (let k = 0; k <= G.bays; k++) slateColumn(kit, 55.5, Z(k));
+  well(kit);
   // outer walls: white over a joint and a granite skirting; shut doors
   const W = (a: V2, b: V2, ops: [number, number, number][] = [], side = 1) => {
     wall(kit, a, b, { y0: 0, top: CEIL, colTop: SOFFIT, thick: 0.2, color: U.WHITE, openings: ops.map(([at, w, h]) => ({ at, w, h, kind: 'open' as const })) });
@@ -141,14 +150,15 @@ function galleries(kit: WorldKit, g: GroupKit): void {
   W([XW - 0.1, G.link.z1 + 0.2], [XW - 0.1, S], [], -1); W([XW - 0.1, G.link.z1 + 0.1], [G.hall[0], G.link.z1 + 0.1], [], -1);
   // (between z = P52.door it is low: over it the stair from the meeting rooms to PESU 52 comes through, boxed in under the slats)
   const [p0, p1] = GJB_P52.door, pm = (p0 + p1) / 2, pw = p1 - p0, eh = GJB_P52.east[0], lo = 2.35 - G.y;
-  W([XE, G.core[3]], [XE, p0], [], 1); W([XE, p1], [XE, S], [[(L.west[0] + L.west[1]) / 2 - p1, L.west[1] - L.west[0] + 0.1, 2.5]], 1);
+  const P = WL.panes, pa = P[0], pb = P[P.length - 1]; W([XE, G.core[3]], [XE, p0], [], 1); W([XE, p1], [XE, pa], [[(L.west[0] + L.west[1]) / 2 - p1, L.west[1] - L.west[0] + 0.1, 2.5]], 1); W([XE, pb], [XE, S], [], 1);
+  foodWindows(kit, pa, pb);
   kit.box('white', XE, lo / 2, pm, 0.2, lo, pw, 0, U.WHITE, 0.5); kit.box('granite', XE - 0.11, 0.15, pm, 0.03, 0.3, pw, 0, U.SPECK, 0.5);
   kit.box('white', eh - 0.015, lo + 0.35, pm, 0.03, 0.72, pw + 0.06, 0, U.WHITE, 0.5); kit.box('white', (eh + XE) / 2, lo + 0.005, pm, XE - eh, 0.03, pw + 0.06, 0, U.WHITE, 0.5); for (const z of [p0 - 0.015, p1 + 0.015]) kit.box('white', (eh + XE) / 2, lo + 0.35, z, XE - eh, 0.72, 0.03, 0, U.WHITE, 0.5);
   W([XW - 0.1, S + 0.1], [XE, S + 0.1], [[(GJB_AUDI.link[0] + GJB_AUDI.link[2]) / 2 - XW + 0.1, GJB_AUDI.link[2] - GJB_AUDI.link[0], 2.5]], -1);
   for (let k = 0; k < G.bays; k++) {
     const z = Z(k + 0.5);
     if (k % 2) shutDoor(g, [XW, z], [1, 0], 0, 1.0, col('#6a7580'));
-    if (k !== 1 && k !== 0) shutDoor(g, [XE - 0.1, z + 0.6], [-1, 0], 0, k % 3 ? 1.0 : 1.8, U.SLATE_DK);
+    if (k !== 1 && k !== 0 && (z + 1.6 < pa || z - 0.6 > pb)) shutDoor(g, [XE - 0.1, z + 0.6], [-1, 0], 0, k % 3 ? 1.0 : 1.8, U.SLATE_DK);
   }
   // south side: the open way to the small halls (audi.ts), the doors seen behind the rail in tour 7:50
   for (const x of [36.4, 39.6, 42.8, 46, 49.2, 52.6, 56.4]) shutDoor(g, [x, S], [0, -1], 0, 1.0, U.SLATE_DK);
@@ -165,6 +175,30 @@ function galleries(kit: WorldKit, g: GroupKit): void {
     for (let z = HS + 1; z < S; z += 2.62) for (const d of [0.95, 1.35]) M.beam(V3(x + s * d, 3.18, z), V3(x + s * d, CEIL, z), 0.02, 0.02, U.RAIL);
     for (let k = 0; k <= G.bays; k++) kit.box('white', (x + (s > 0 ? XE : XW)) / 2, CEIL - 0.14, Z(k), Math.abs((s > 0 ? XE : XW) - x), 0.28, 0.5, 0, U.SLATE, 0.5);
   }
+}
+
+/** Open black railing on a granite kerb, so that one can look down past it. */
+function railing(kit: WorldKit, a: V2, b: V2): void {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 1.5)); kit.segBox('granite', a, b, 0, 0.1, 0.16, U.SPECK, 0, 0, 0.5);
+  for (const y of [0.32, 0.56, 0.8]) kit.segBox('metal', a, b, y, y + 0.03, 0.03, U.RAIL); kit.segBox('metal', a, b, 1.04, 1.09, 0.06, U.RAIL);
+  for (let i = 0; i <= n; i++) { const u = 0.04 + ((L - 0.08) * i) / n; kit.box('metal', a[0] + ((b[0] - a[0]) * u) / L, 0.57, a[1] + ((b[1] - a[1]) * u) / L, 0.05, 1.0, 0.05, 0, U.RAIL); }
+  kit.collision.addPolygon(segPoly(a, b, 0.2), 1.1, 'metal', 'parapet');
+}
+/** The opening in the east gallery: its dark floor over the court's low wall, edges, parapets between the columns. */
+function well(kit: WorldKit): void {
+  const ks = Array.from({ length: G.bays + 1 }, (_, k) => k).filter((k) => inWell(Z(k))), x1 = WL.x, dk = col('#55575a');
+  kit.box('polished', (X1 + x1) / 2, WY + 0.012, (W0 + W1) / 2, x1 - X1 + 0.5, 0.024, W1 - W0, 0, dk, 0.5); kit.box('granite', X1 + 0.12, WY + 0.02, (W0 + W1) / 2, 0.36, 0.06, W1 - W0, 0, U.SPECK, 0.5);
+  kit.box('white', x1 + 0.04, WY / 2, (W0 + W1) / 2, 0.08, -WY, W1 - W0, 0, U.WHITE, 0.5); for (const [z, s] of [[W0, -1], [W1, 1]]) kit.box('white', (X1 + x1) / 2, WY / 2, z + s * 0.04, x1 - X1 + 0.4, -WY, 0.08, 0, U.WHITE, 0.5);
+  for (const k of ks) { const z = Z(k); if (z > W0 + 0.2 && z < W1 - 0.2) { kit.box('white', X1 + 0.12, WY / 2, z, 0.86, -WY, 0.86, 0, U.WHITE, 0.5); kit.collision.addPolygon(rect(X1 - 0.3, z - 0.43, X1 + 0.55, z + 0.43), -WY, 'concrete', 'column', WY); } if (k < ks[ks.length - 1]) railing(kit, [x1 + 0.3, z + 0.44], [x1 + 0.3, Z(k + 1) - 0.44]); }
+  for (const [z, s] of [[W0 - 0.1, -1], [W1 + 0.1, 1]]) railing(kit, [X1 + 0.5, z], [x1 + 0.05, z]), void s;
+}
+/** The food hall's windows in the gallery's east wall: granite foot, white wall to the sill, dark frames under the gallery's ceiling (the panes: foodhall.ts). */
+function foodWindows(kit: WorldKit, z0: number, z1: number): void {
+  const P = WL.panes, sill = WL.sill - G.y, head = WL.head - G.y, zc = (z0 + z1) / 2, L = z1 - z0, F = col('#2a2e33');
+  kit.box('white', XE, sill / 2, zc, 0.2, sill, L, 0, U.WHITE, 0.5); kit.box('granite', XE - 0.115, 0.15, zc, 0.05, 0.3, L, 0, U.SPECK, 0.5); kit.box('polished', XE - 0.02, sill + 0.02, zc, 0.34, 0.04, L, 0, col('#8f8d88'), 0.5);
+  kit.box('white', XE, (head + CEIL) / 2, zc, 0.2, CEIL - head, L, 0, U.SLATE, 0.5);
+  for (const z of P) kit.box('white', XE, (sill + CEIL) / 2, z, 0.3, CEIL - sill, 1.0, 0, U.SLATE, 0.5);
+  for (let i = 0; i + 1 < P.length; i++) { const a = P[i] + 0.5, b = P[i + 1] - 0.5; for (const y of [sill + 0.07, head - 0.04]) kit.box('metal', XE + 0.3, y, (a + b) / 2, 0.08, 0.08, b - a, 0, F); for (let k = 0; k <= 3; k++) kit.box('metal', XE + 0.3, (sill + head) / 2, a + 0.03 + ((b - a - 0.06) * k) / 3, 0.08, head - sill, 0.06, 0, F); }
 }
 
 /** Over the court: terracotta band, dark clerestory with a rail, beams with floodlights. */
