@@ -219,7 +219,7 @@ function porch(kit: WorldKit): void {
   const dz0 = pierS + 0.6, dz1 = zS - 1.45, oD = glassO + 0.32, [o0, o1] = GJB_LOBBY.doors;
   const head = 4.56; kit.segBox('metal', P(dz1, oD), P(dz0, oD), head, soff, 0.14, col('#17191c')); // (no transom: the panes go up to the head, tour 5:54)
   for (const z of [dz0, dz0 + 1.03, o0 - 0.04, o0 + 0.06, o1 - 0.06, o1 + 0.04, o1 + 1.35, o1 + 2.7, dz1]) kit.box('metal', E(z) + oD, (floor + soff) / 2, z, 0.08, soff - floor, 0.07, 0, FRAME);
-  for (const z of [o0 - 0.2, o1 + 0.2]) kit.box('metal', E(z) + oD + 0.1, floor + 1.15, z, 0.05, 1.2, 0.05, 0, col('#a9adb0'));
+  for (const z of [o0 - 0.2, o1 + 0.2]) { const x = E(z) + oD + 0.1, m = kit.buf('metal', x, z), c0 = col('#a9adb0'); m.cylinder(x, floor + 0.55, z, 0.016, 1.2, 12, c0); for (const y of [0.68, 1.62]) m.beam([x - 0.07, floor + y, z], [x, floor + y, z], 0.018, 0.018, c0); } // long round pulls on two stays
   for (const [za, zb] of [[pierS, dz0], [dz1, dz1 + 0.06]]) kit.segBox('metal', P(zb, oD), P(za, oD), floor, soff, 0.1, col('#17191c'));
   kit.segBox('metal', P(dz1, glassO), P(dz1, oD), floor, soff, 0.06, FRAME);
   c.addPolygon(strip(pierS, o0, oD - 0.08, oD + 0.08), soff, 'metal', 'glazing');

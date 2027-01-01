@@ -1,4 +1,5 @@
 import { podiumSouthFace } from './pieRCube';
+import { pieceAt } from './dressing/furniture';
 import { graniteShaft } from './gjb/faceKit';
 import { coated } from './surfaces/detail';
 import * as THREE from 'three';
@@ -166,9 +167,7 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
     kit.collision.addCircle(x, z, 0.8, roofY - y0, 'wood', 'column', y0);
   }
   // the wall of the missing: a long pinboard on steel legs, put up between the columns after the outbreak (posters: dressing/gjb.ts)
-  kit.box('paint', 30.85, y0 + 1.38, -97.08, 3.7, 1.24, 0.05, 0, col('#a98a5e'));
-  for (const h of [0.74, 2.02]) kit.box('wood', 30.85, y0 + h, -97.08, 3.8, 0.06, 0.08, 0, col('#6b4a30'));
-  for (const x of [28.98, 30.85, 32.72]) { kit.box('metal', x, y0 + 1.04, -97.12, 0.05, 2.08, 0.05, 0, col('#3a3f45')); kit.box('metal', x, y0 + 0.03, -97.12, 0.06, 0.06, 0.62, 0, col('#3a3f45')); }
+  pieceAt('wall_notice~3.7~1.24', 30.85, y0, -97.08, 0);
   kit.collision.addSegment([28.95, -97.1], [32.75, -97.1], 0.12, 2.05, 'wood', 'prop', y0);
   // ceiling, footbridge, lamps (gjb/plazahall.ts); the open terrace north of it with the pergola: gjb/roaddeck.ts
   plazaCeiling(kit, colsX, colsZ);
