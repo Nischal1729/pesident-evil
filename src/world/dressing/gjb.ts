@@ -108,7 +108,7 @@ export function safeRoom(s: Stage): void {
   // by the stair: what they push across it at night
   put('barricade_pile', 81.35, -80.4, -H - 0.1, { solid: { h: 1.2, pad: -0.15 } }); put('cricket', 81.9, -82.0, 0.3); put('lathi', 81.6, -78.9, 1.4);
   // classroom A: a small ward on the dais; B: the studio they cannibalise for parts
-  put('cot', 68.9, -91.4, 0.04, { y: y + 0.03 }); put('iv_stand', 68.2, -90.6, 0.4, { y: y + 0.03 }); put('cot', 68.9, -89.0, -0.05, { y: y + 0.03 }); s.d.poster('relief_cross', 69.93, y + 1.75, -90.2, -H, 0.55);
+  put('cot', 69.45, -91.4, 0.04, { y: y + 0.03 }); put('iv_stand', 68.75, -90.6, 0.4, { y: y + 0.03 }); put('cot', 69.45, -89.0, -0.05, { y: y + 0.03 }); s.d.poster('relief_cross', 69.93, y + 1.75, -90.2, -H, 0.55);
   put('bed_b', 60.4, -85.3, H + 0.05); put('bed_a', 62.6, -85.25, H - 0.04); put('clothes', 63.9, -84.7, 0.4); put('suitcase', 65.1, -84.5, 0.1);
   put('pc_on', 74.8, -88.5, 0.3, { y: y + 0.78 }); put('cable', 75.9, -88.4, 0.7, { y: y + 0.78 }); put('microscope', 76.3, -88.6, 0.4, { y: y + 0.78 }); put('flightcase', 71.6, -90.9, 0.2, { solid: 'box' }); put('cable', 73.8, -86.4, 1); put('toolbox', 75.4, -88.2, 1.2, { y: y + 0.78 });
 }
