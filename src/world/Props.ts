@@ -194,12 +194,14 @@ function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean, 
     m.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <color_fragment>',
-        '#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
-      );
+        'float paintK = 0.0;\n#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n\tpaintK = smoothstep( 0.05, 0.3, sampledDiffuseColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
+      ).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  // enamel under clear varnish mirrors more than bare plastic does
+  material.specularColor *= 1.0 + 1.1 * paintK; material.specularColorBlended *= 1.0 + 1.1 * paintK;`);
       if (moving) movingVertex(sh, moving);
       injectWorldLighting(sh);
     };
-    m.customProgramCacheKey = () => `prop_tex_tint_v4_${!!moving}`;
+    m.customProgramCacheKey = () => `prop_tex_tint_v5_${!!moving}`;
   }
   return m;
 }

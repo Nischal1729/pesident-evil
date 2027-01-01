@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getMaterialDetail, injectWorldLighting, textureMeanRGB, type PBRSet } from '../materials';
+import { AROUND_PARS, aroundUniform } from './around';
 import { SURF_PARS, surfUniforms } from './common';
 
 /**
@@ -243,32 +244,17 @@ export function kerbMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** Kit glazing: tinted dielectric with run-off dust; the sky reflection fades out under roofs (site map A). */
-/**
- * What stands opposite, for coated glass: the environment map only knows the sky, so the mirror image is cut by a made-up
- * skyline 45 m away (blocks of 5 to 24 m with rows of windows). 1 = open sky.
- */
-const SKYLINE = /* glsl */ `
-vec3 kSkyline(vec3 p, vec3 r) {
-  float l = max(length(r.xz), 0.08); vec3 q = p + r * (45.0 / l);
-  vec2 id = floor(q.xz / 15.0); float h = fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.55), top = 7.0 + 17.0 * h, k = fract(h * 7.3);
-  float a = (q.x * 0.7 + q.z) / 2.9, y = q.y / 3.4, fa = fwidth(a) * 0.75 + 0.05, fy = fwidth(y) * 0.75 + 0.05;
-  vec2 c = abs(fract(vec2(a, y)) - 0.5);
-  float win = (1.0 - smoothstep(0.3 - fa, 0.3 + fa, c.x)) * (1.0 - smoothstep(0.24 - fy, 0.24 + fy, c.y)) * step(max(fa, fy), 0.5);
-  vec3 wall = mix(k < 0.4 ? vec3(0.42, 0.24, 0.2) : vec3(0.34 + 0.4 * k), vec3(0.1, 0.12, 0.14), win);
-  return mix(wall, vec3(1.0), smoothstep(top - 0.5, top + 0.5, q.y));
-}
-`;
 /** Vertex colour of solar-control glass for the kit's 'glass' key: `c` tints a strong mirror image instead of a dark pane (the shader reads values above 1 as "coated"). */
 export const coated = (c: THREE.Color): THREE.Color => new THREE.Color(c.r + 1, c.g + 1, c.b + 1);
 export function kitGlassMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.05 });
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, surfUniforms);
+    Object.assign(shader.uniforms, surfUniforms, aroundUniform);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vKW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvKW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vKW; uniform sampler2D uSfWall; uniform sampler2D uSfPlace;\n' + SURF_PARS + '\nfloat kDust, kIn, kCoat;\n' + SKYLINE)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKW; uniform sampler2D uSfWall; uniform sampler2D uSfPlace;\n' + SURF_PARS + '\nfloat kDust, kIn, kCoat; vec3 kWave;\n' + AROUND_PARS)
       .replace('#include <color_fragment>', `#include <color_fragment>
 kCoat = step(1.0, min(vColor.r, min(vColor.g, vColor.b)));
 if (kCoat > 0.5) diffuseColor.rgb -= 1.0;
@@ -276,13 +262,31 @@ if (kCoat > 0.5) diffuseColor.rgb -= 1.0;
   vec2 gt = vec2(dFdx(vKW.x), dFdx(vKW.z)); vec2 gq = vec2(dFdy(vKW.x), dFdy(vKW.z)); gt = dot(gt, gt) > dot(gq, gq) ? gt : gq; gt = abs(gt.x) > abs(gt.y) ? gt * sign(gt.x) : gt * sign(gt.y);
   vec2 gw = vec2(dot(vKW.xz, normalize(gt + vec2(1e-6))), vKW.y); // along the pane, whichever way it faces
   float dr = texture2D(uSfWall, gw / vec2(1.7, 2.6)).b, dn = texture2D(uSfNoise, gw / 3.1).g;
+  // toughened panes are never quite flat: straight lines in the mirror image bend a little
+  vec3 wv = texture2D(uSfNoise, gw / vec2(5.3, 3.7)).rgb - 0.5; kWave = vec3(wv.r, wv.b * 1.4, wv.g) * 0.02;
   kDust = clamp(smoothstep(0.3, 1.0, dr) * 0.045 + smoothstep(0.9, 0.0, vKW.y - gp.g * 3.4) * 0.25 * dn + dn * 0.05, 0.0, 0.5);
   diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.28, 1.0, kCoat), vec3(0.3, 0.27, 0.22), kDust * mix(0.7, 0.35, kCoat)); }`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.82, kCoat);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor += kDust * 0.5;')
-      .replace('#include <lights_fragment_end>', '#if defined( RE_IndirectSpecular )\n  radiance *= mix(mix(2.2, 0.55, kIn), 1.4, kCoat) * (1.0 - kDust);\n  if (kCoat > 0.5) radiance *= mix(kSkyline(vKW, reflect(normalize(vKW - cameraPosition), inverseTransformDirection(normal, viewMatrix))), vec3(1.0), kIn * 0.5);\n#endif\n#include <lights_fragment_end>');
+      .replace('#include <lights_fragment_end>', `#if defined( RE_IndirectSpecular )
+  radiance *= mix(mix(2.2, 0.55, kIn), 1.4, kCoat) * (1.0 - kDust);
+  { vec3 kn = inverseTransformDirection(normal, viewMatrix), kr = reflect(normalize(vKW - cameraPosition), normalize(kn + kWave)); float kl = clamp(log2(max(length(fwidth(kr)) * 240.0, 1.0)), 0.0, 3.0);
+    if (kCoat > 0.5) {
+      vec4 k = kAround(vKW, kr, kn, kl); k.a *= 1.0 - 0.5 * kIn;
+      #if NUM_HEMI_LIGHTS > 0
+      vec3 amb = hemisphereLights[0].skyColor * 0.3183;
+      #else
+      vec3 amb = vec3(0.2);
+      #endif
+      #if NUM_DIR_LIGHTS > 0
+      amb += directionalLights[0].color * 0.07;
+      #endif
+      radiance = mix(radiance, k.rgb * amb * (1.0 - kDust), k.a);
+    } }
+#endif
+#include <lights_fragment_end>`);
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => 'kit_glass6';
+  m.customProgramCacheKey = () => 'kit_glass7';
   return m;
 }
