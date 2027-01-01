@@ -4,7 +4,7 @@ import type { WorldKit } from '../kit';
 import { GJB_OPERA as O, GJB_SOUTH, operaAt, type V2 } from '../layout';
 import { mainsPowered } from '../materials';
 import { buildAudi } from './audi';
-import { lectern, stageChair } from './operaThings';
+import { kitAt, lectern, stageChair } from './operaThings';
 import { buildOperaFoyer, DOOR_E, DOOR_W } from './operaFoyer';
 import { glowTexture, operaDecals, operaSlide, operaWall } from './operaArt';
 import { buildOperaSigns } from './operaSigns';
@@ -256,10 +256,11 @@ function controlRoom(k: OperaKit, art: ReturnType<typeof operaDecals>, decal: Ge
   k.run('plaster', 's', tB, tB + 0.25, -a1, a1, 5.5, hc, OC.cream); k.flat('plaster', -a1, a1, t1, tB, hc, OC.white, true); k.bx('plaster', -in0, in0, t1, t1 + 0.012, h1, 10.85, OC.cream); k.solid(-a1 - 0.2, a1 + 0.2, t1, tB + 0.25, hc, hc + 0.1);
   // desks under the window: light and sound consoles, screens, chairs; racks along the back wall
   k.bx('wood', -5.2, 5.2, t1 + 0.1, t1 + 0.85, h1 + 0.72, h1 + 0.77, OC.oakDk); for (const s of [-5.1, -1.7, 1.7, 5.1]) k.bx('wood', s - 0.03, s + 0.03, t1 + 0.12, t1 + 0.8, h1, h1 + 0.72, OC.oakDk); k.solid(-5.2, 5.2, t1, t1 + 0.9, h1, h1 + 0.8, 'prop', 'wood');
-  for (const [s, w] of [[-3.3, 1.9], [0.1, 1.3], [3.2, 1.6]]) { k.bx('dark', s - w / 2, s + w / 2, t1 + 0.2, t1 + 0.78, h1 + 0.77, h1 + 0.87, OC.black); for (let x = -w / 2 + 0.1; x < w / 2 - 0.06; x += 0.085) { k.bx('metal', s + x - 0.008, s + x + 0.008, t1 + 0.3, t1 + 0.6, h1 + 0.868, h1 + 0.874, OC.steel); k.bx('plaster', s + x - 0.014, s + x + 0.014, t1 + 0.36 + 0.18 * hash(x, s), t1 + 0.39 + 0.18 * hash(x, s), h1 + 0.874, h1 + 0.895, hash(x, 2) < 0.2 ? OC.red : OC.white); } }
-  for (const s of [-1.5, 1.6, 4.5]) { k.bx('dark', s - 0.28, s + 0.28, t1 + 0.16, t1 + 0.2, h1 + 0.84, h1 + 1.2, OC.black); k.pic(screens, FULL, s, t1 + 0.2, h1 + 1.02, 0.52, 0.3, 0, 1, 0.006); k.bx('dark', s - 0.04, s + 0.04, t1 + 0.15, t1 + 0.24, h1 + 0.77, h1 + 0.85, OC.black); }
-  for (let i = 0; i < 4; i++) { const s = -2.4 + i * 0.75; k.bx('dark', s, s + 0.6, tB - 0.75, tB - 0.05, h1, h1 + 1.75, OC.black); for (let j = 0; j < 8; j++) k.bx('metal', s + 0.05, s + 0.55, tB - 0.765, tB - 0.75, h1 + 0.12 + j * 0.2, h1 + 0.28 + j * 0.2, j % 3 === i % 3 ? OC.steel : OC.rail); } k.solid(-2.4, 0.45, tB - 0.8, tB, h1, h1 + 1.75, 'prop', 'metal');
-  k.bx('plaster', 1.6, 3.6, tB - 0.5, tB - 0.05, h1, h1 + 0.9, OC.slateDk); k.solid(1.6, 3.6, tB - 0.5, tB, h1, h1 + 0.9, 'prop', 'metal');
+  kitAt(k, 'console_sound~1.9', -3.3, t1 + 0.46, h1 + 0.77, Math.PI, 0x3a2a20); kitAt(k, 'console_light~1.3', 0.1, t1 + 0.46, h1 + 0.77, Math.PI, 0x3a2a20); kitAt(k, 'console_sound~1.5', 3.2, t1 + 0.46, h1 + 0.77, Math.PI, 0x3a2a20);
+  for (const s of [-1.5, 1.6, 4.55]) { kitAt(k, 'computer', s, t1 + 0.3, h1 + 0.77, 0); k.pic(screens, FULL, s, t1 + 0.3, h1 + 1.06, 0.515, 0.295, 0, 1, 0.004); }
+  for (const [s, r] of [[-4.6, 0.7], [0.3, -0.7], [3.4, 0.2]]) { kitAt(k, 'chair_task', s, t1 + 1.3, h1, Math.PI + r); const q = operaAt(s, t1 + 1.3); k.kit.collision.addCircle(q[0], q[1], 0.27, 0.9, 'metal', 'prop', O.floor + h1); }
+  for (let i = 0; i < 4; i++) kitAt(k, `rack_server~1.75~0.7~${i + 1}`, -2.1 + i * 0.75, tB - 0.4, h1, Math.PI); k.solid(-2.4, 0.45, tB - 0.8, tB, h1, h1 + 1.75, 'prop', 'metal');
+  kitAt(k, 'cupboard~1~0.45~0.9', 2.1, tB - 0.275, h1, Math.PI, 0x565c60); kitAt(k, 'cupboard~1~0.45~0.9', 3.1, tB - 0.275, h1, Math.PI, 0x565c60); k.solid(1.6, 3.6, tB - 0.5, tB, h1, h1 + 0.9, 'prop', 'metal');
   for (const s of [-3, 0.9]) k.flight(s, O.floor + hc - 0.03, 27.2, 1.1, 0.3);
 }
 const col3 = (h: string): THREE.Color => new THREE.Color(h);
@@ -327,7 +328,7 @@ function stage(k: OperaKit, art: ReturnType<typeof operaDecals>, decal: GeoBuffe
     if (i === 5) continue; const s = -6.6 + i * 1.2, down = i === 3 || i === 8; stageChair(k, s, -7.2 + (down ? 0.1 : -hash(i, 4) * 0.14), H1 + 0.016, (hash(i, 6) - 0.5) * (down ? 1.6 : 0.24), down);
     const w = operaAt(s, -7.2); if (!down) C.addCircle(w[0], w[1], 0.27, 0.9, 'metal', 'prop', O.floor + H1);
   }
-  for (const s of [-4.5, 4.5]) { const q = k.piece(s, -0.75, H1, Math.PI); q('dark', 0, 0.16, 0, 0.62, 0.32, 0.42, OC.black); q('metal', 0, 0.2, 0.215, 0.54, 0.22, 0.01, OC.rail); k.solid(s - 0.32, s + 0.32, -0.97, -0.53, H1, H1 + 0.32, 'prop', 'wood'); }
+  for (const s of [-4.5, 4.5]) { kitAt(k, 'monitor_stage', s, -0.75, H1, Math.PI + 0.12 * s / 4.5); k.solid(s - 0.32, s + 0.32, -0.97, -0.53, H1, H1 + 0.32, 'prop', 'wood'); }
 }
 /** The golden line of light under the ceiling's front edge; the lit edges of the band are in `g` already. */
 function goldLine(k: OperaKit, g: GeoBuffer): THREE.Mesh {

@@ -20,6 +20,11 @@ class Shelf extends Map<string, KitItem> {
     return it;
   }
 }
+/** One model as plain geometry, for sets that are instanced elsewhere (planters on the Quad, the halls' seats): use with furnitureMaterial(). */
+export function furnitureGeometry(f: string | ((m: Model) => void), lod: 0 | 1 = 0): THREE.BufferGeometry {
+  const m = new Model(lod); if (typeof f === 'string') { const [n, ...a] = f.split('~'); MODELS[n](m, a.map(Number)); } else f(m);
+  return m.finish();
+}
 let kit: Kit | null = null;
 export function furnitureKit(): Kit {
   if (kit) return kit;
