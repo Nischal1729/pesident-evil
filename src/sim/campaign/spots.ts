@@ -1,4 +1,4 @@
-import { bePt, GJB_AC, GJB_L1, GJB_L2, mrdAt, MRD_LV, PARKING, pkAt, TERRAIN } from '../../world/layout';
+import { BE_LEVELS, bePt, GJB_AC, GJB_L1, GJB_L2, mrdAt, MRD_LV, PARKING, pkAt, TERRAIN } from '../../world/layout';
 import { DRESSING_ANCHORS as D, type Anchor } from '../../world/dressing/anchors';
 import type { V3 } from '../shared';
 import { LOUNGE } from './places';
@@ -85,10 +85,10 @@ export const CAMPAIGN_SPOTS = {
   drops: D.drops.map((q) => a(q)),
   notes: {
     n01: a(by(D.notes, 'note_03')), n02: a(by(D.notes, 'note_01')), n03: s(-16.3, 0, -88.6, W), n04: a(by(D.notes, 'note_12')),
-    n05: at(bePt(-15, 28), 7.45), n06: a(by(D.notes, 'note_09')), n07: pk(-2.3, 96.6, 0, S), n08: a(by(D.notes, 'note_08')),
+    n05: at(bePt(-13.5, 22.6), BE_LEVELS.F2), n06: a(by(D.notes, 'note_09')), n07: pk(-2.3, 96.6, 0, S), n08: a(by(D.notes, 'note_08')),
     n09: a(by(D.notes, 'note_14')), n10: pk(9.8, 111, PARKING.road, S), n11: a(by(D.notes, 'note_07')), n12: s(171.4, H, -131.8, W),
-    n13: s(101.2, 0, -96, W), n14: s(102.0, 0, -61, S), n15: at(bePt(12, 14), 3.95), n16: s(99, 0, 58, S),
-    n17: at(bePt(-12, 20), 7.45), n18: s(-28, 0, 58, S), n19: s(48.2, 6, -84.6, S), n20: a(by(D.notes, 'note_02')),
+    n13: s(101.2, 0, -96, W), n14: s(102.0, 0, -61, S), n15: at(bePt(12, 11.9), BE_LEVELS.F1), n16: s(99, 0, 58, S),
+    n17: at(bePt(-24.2, 12), BE_LEVELS.F2), n18: s(-28, 0, 58, S), n19: s(48.2, 6, -84.6, S), n20: a(by(D.notes, 'note_02')),
     n21: a(by(D.notes, 'note_04')), n22: a(by(D.notes, 'note_05')), n23: a(by(D.notes, 'note_10')), n24: a(by(D.notes, 'note_13')),
     n25: a(by(D.notes, 'note_11')),
   } as Record<string, SpotDef>,

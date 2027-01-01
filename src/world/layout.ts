@@ -436,13 +436,11 @@ export function bePt(s: number, d: number): V2 {
   const f = BE_FRAME;
   return [f.origin[0] + f.s[0] * s + f.d[0] * d, f.origin[1] + f.s[1] * s + f.d[1] * d];
 }
-/** Floor tops of the enterable BE-block core (G = entrance plinth) and the underside of the solid block above it. */
-export const BE_LEVELS = { G: 0.45, F1: 3.95, F2: 7.45, top: 10.65 };
 /**
- * Half-width (s) of the enterable core's room wings (d 10…32). Wide enough for BE classrooms with three columns of
- * benches and two ≥ 2 m aisles; the footprint notch of `bblock` and the `bblock_core` cap use it.
+ * Floor tops of BE's ground, first and second floor (the shell's 3.8 m storeys, so the rooms' windows stand behind the
+ * shell's) and the underside of the solid block above them.
  */
-export const BE_WING = 18.5;
+export const BE_LEVELS = { G: 0.45, F1: 4.25, F2: 8.05, top: 11.55 };
 /**
  * The outside of the BE block in its own frame (src/world/beShell.ts; reference/BE_NOTES.md §7: the 11th-floor plan
  * board, the satellite roof and a camera fit of three 2026 frames). The east face is mirrored about the entrance axis
@@ -460,6 +458,12 @@ export const BE_SHELL = {
   /** The entrance wall stands this far behind the facade line, between the tower's sides. */
   entryD: 1.3,
 };
+/** Inner face of the outer walls round BE's enterable floors, a little inside the panes of the shell: its west side (north part, middle, south wing) and the middle's north side. */
+export const BE_IN = { s: 38.9, d0: 1.1, dN: BE_SHELL.dN - 0.75, dM: BE_SHELL.dM - 1.1, dS: BE_SHELL.dS - 0.75, sN: BE_SHELL.sm0 + 1.05, sS: 31.0 };
+/** Plan of that space, from the entrance wall round by the north, west and south. */
+export const BE_INNER: V2[] = [
+  [-6.5, 1.6], [-11.2, 1.6], [-11.2, BE_IN.d0], [-BE_IN.s, BE_IN.d0], [-BE_IN.s, BE_IN.dN], [BE_IN.sN, BE_IN.dN], [BE_IN.sN, BE_IN.dM], [BE_IN.sS, BE_IN.dM], [BE_IN.sS, BE_IN.dS], [BE_IN.s, BE_IN.dS], [BE_IN.s, BE_IN.d0], [11.2, BE_IN.d0], [11.2, 1.6], [6.5, 1.6],
+];
 
 /**
  * The one lift of the BE block that still works (the middle one of the south bank, reference/TRUTH.md): it runs between the
@@ -720,8 +724,9 @@ export const BUILDINGS: BuildingDef[] = [
   // hand-built (src/world/beShell.ts), so these entries only carry the collision and the plan.
   {
     id: 'bblock', name: 'B-Block (BE block)', style: 'bblock', floors: 12, floorH: BE_SHELL.fh, top: BE_SHELL.top, custom: true, roof: { parapet: 0 }, // (parapets and everything on the roof: beTop.ts)
-    poly: [bePt(BE_SHELL.s0, 0), bePt(-BE_SHELL.tower.s, 0), bePt(-BE_SHELL.tower.s, BE_SHELL.entryD), bePt(-9, BE_SHELL.entryD), bePt(-9, 10), bePt(-BE_WING, 10), bePt(-BE_WING, 32), bePt(BE_WING, 32), bePt(BE_WING, 10), bePt(9, 10), bePt(9, BE_SHELL.entryD), bePt(BE_SHELL.tower.s, BE_SHELL.entryD), bePt(BE_SHELL.tower.s, 0), bePt(BE_SHELL.s1, 0),
-      bePt(BE_SHELL.s1, BE_SHELL.dS), bePt(BE_SHELL.sm1, BE_SHELL.dS), bePt(BE_SHELL.sm1, BE_SHELL.dM), bePt(BE_SHELL.sm0, BE_SHELL.dM), bePt(BE_SHELL.sm0, BE_SHELL.dN), bePt(BE_SHELL.s0, BE_SHELL.dN)],
+    // a ring: the enterable floors stand open to the entrance, bblock_core closes them from above
+    poly: [...([[BE_SHELL.s0, 0], [-BE_SHELL.tower.s, 0], [-BE_SHELL.tower.s, BE_SHELL.entryD], [-6.5, BE_SHELL.entryD], ...BE_INNER, [6.5, BE_SHELL.entryD], [BE_SHELL.tower.s, BE_SHELL.entryD], [BE_SHELL.tower.s, 0], [BE_SHELL.s1, 0],
+      [BE_SHELL.s1, BE_SHELL.dS], [BE_SHELL.sm1, BE_SHELL.dS], [BE_SHELL.sm1, BE_SHELL.dM], [BE_SHELL.sm0, BE_SHELL.dM], [BE_SHELL.sm0, BE_SHELL.dN], [BE_SHELL.s0, BE_SHELL.dN]] as V2[]).map(([s, d]) => bePt(s, d))],
     sign: { text: 'BE BLOCK', sub: 'COMPUTER SCIENCE & ENGG', edge: 9, offset: 0.5, color: '#2f3a40' },
   },
   {
@@ -730,7 +735,7 @@ export const BUILDINGS: BuildingDef[] = [
   },
   {
     id: 'bblock_core', name: 'BE block (over the enterable core)', style: 'bblock', floors: 9, floorH: BE_SHELL.fh, base: BE_LEVELS.top, top: BE_SHELL.top, custom: true, roof: { parapet: 0 },
-    poly: [bePt(-BE_WING, 10), bePt(-9, 10), bePt(-9, 0), bePt(9, 0), bePt(9, 10), bePt(BE_WING, 10), bePt(BE_WING, 32), bePt(-BE_WING, 32)],
+    poly: ([[-BE_SHELL.tower.s, 0], ...BE_INNER.slice(2, -2), [BE_SHELL.tower.s, 0]] as V2[]).map(([s, d]) => bePt(s, d)),
   },
   // OSM "Admission Enquiry" (way 347418529), the white mural building the main gate's south pillar is built into. Its
   // ground floor is an enterable enquiry hall facing the entry walkway (src/world/admissionHall.ts): a walls-only shell
@@ -1236,19 +1241,19 @@ export const STATIONS: StationDef[] = [
   { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: pkAt(10.4, 120.4), y: PARKING.road, face: propToward(pkAt(10.4, 120.4), pkAt(10.4, 122)), cost: 2500, label: 'Innovation Lab crate — Rifle' },
   // GJBC G-05 electronics lab: on the side wall beside the boards, in the aisle in front of the bench rows
   { id: 'buy_shotgun_gjb', kind: 'weapon', item: 'shotgun', pos: [29.9, -93.8], y: 0, face: propToward([29.9, -93.8], [28, -93.8]), cost: 1200, label: 'Electronics lab cabinet — Shotgun' },
-  // BE block 1st floor computer lab (west wing, far half): the strip behind the last bench row
-  { id: 'buy_smg_be', kind: 'weapon', item: 'smg', pos: bePt(-14.0, 30.1), y: BE_LEVELS.F1, face: propToward(bePt(-14.0, 30.1), bePt(-14.0, 32)), cost: 1500, label: 'BE lab store — SMG' },
+  // BE block 1st floor, computer lab 108: beside the board
+  { id: 'buy_smg_be', kind: 'weapon', item: 'smg', pos: bePt(11.6, 42.4), y: BE_LEVELS.F1, face: propToward(bePt(11.6, 42.4), bePt(11.6, 44)), cost: 1500, label: 'BE lab store — SMG' },
   // MRD lobby: on the back wall just south of the passage into the atrium, facing the "real world" wall
   { id: 'buy_shotgun_mrd', kind: 'weapon', item: 'shotgun', pos: mrdAt(-3.3, 6.75), y: MRD_LV.f0, face: propToward(mrdAt(-3.3, 6.75), mrdAt(-3.3, 8.6)), cost: 1200, label: 'MRD lobby strongbox — Shotgun' },
   // south / hostel side: at the north end of the food court's east front
   { id: 'buy_rifle_food', kind: 'weapon', item: 'rifle', pos: [-12.42, 29.2], face: propToward([-12.42, 29.2], [-10.5, 29.07]), cost: 2500, label: 'Food court storeroom — Rifle' },
-  { id: 'ammo_be', kind: 'ammo', pos: bePt(13.98, 19.0), y: BE_LEVELS.F2, face: propToward(bePt(13.98, 19.0), bePt(13.98, 20.9)), cost: 250, label: 'Ammo crate' }, // BE 2nd floor lab, behind the benches
+  { id: 'ammo_be', kind: 'ammo', pos: bePt(10.7, 32.4), y: BE_LEVELS.F2, face: propToward(bePt(10.7, 32.4), bePt(9.2, 32.4)), cost: 250, label: 'Ammo crate' }, // BE 2nd floor, bio lab, north wall
   { id: 'ammo_gjb_l2', kind: 'ammo', pos: [76.5, -82.0], y: GJB_L2, cost: 250, label: 'Ammo crate' }, // GJBC L2 lounge, east of the classroom doors
   { id: 'ammo_mrd', kind: 'ammo', pos: mrdAt(8.4, 6.9), y: MRD_LV.f0, face: propToward(mrdAt(8.4, 6.9), mrdAt(8.4, 8.6)), cost: 250, label: 'Ammo crate' }, // MRD lobby, back wall past the office door
   { id: 'med_huawei', kind: 'health', pos: pkAt(21.4, 115.4), y: PARKING.road, face: propToward(pkAt(21.4, 115.4), pkAt(21.4, 114.2)), cost: 400, label: 'First-aid kit' }, // parking: Robotics lab, by the stair wall
   // grenade crate (tops grenades up; ammo crates do too) at the back gate, which has no ammo crate within 60 m
   { id: 'nades_west', kind: 'grenade', pos: [-175.5, -103], face: propToward([-175.5, -103], [-175.5, -101.4]), cost: 200, label: 'Grenade crate' },
-  { id: 'med_be', kind: 'health', pos: bePt(-16.0, 11.9), y: BE_LEVELS.G, face: propToward(bePt(-16.0, 11.9), bePt(-16.0, 10.02)), cost: 400, label: 'First-aid kit' }, // BE ground floor office, against the front wall
+  { id: 'med_be', kind: 'health', pos: bePt(-17.6, 11.9), y: BE_LEVELS.G, face: propToward(bePt(-17.6, 11.9), bePt(-17.6, 10.7)), cost: 400, label: 'First-aid kit' }, // BE hall, between the class rooms' windows
 ];
 
 /** Play-area bounds (for nav grid & culling). */

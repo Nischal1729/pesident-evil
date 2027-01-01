@@ -4,7 +4,7 @@ import { BE_HALL, BE_TOWER_WINDOWS, buildBETop } from './beTop';
 import { GeoBuffer } from './buildings';
 import { col } from './kit';
 import type { SignUVs } from './signs';
-import { BE_FRAME, BE_LEVELS, BE_SHELL, BE_WING, bePt, type V2 } from './layout';
+import { BE_FRAME, BE_SHELL, bePt, type V2 } from './layout';
 
 /**
  * Outside of the BE block (B-Block): walls, bands, roof. Dimensions from the block's own 11th-floor plan board (outline,
@@ -182,14 +182,7 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
     for (const sg of [-1, 1]) kit.signQuad(signs.west.atm, at[0] + south.t[0] * 0.105 * sg, 3.45, at[1] + south.t[1] * 0.105 * sg, 1.1, 1.3, south.t[0] * sg, south.t[1] * sg, true);
   }
 
-  // ---------------------------------------------------------------- underside over the enterable core and the core's shadow walls
-  const sf = ctx.soffits.get('grey', P(0, 20)[0], P(0, 20)[1]);
-  sf.flatPoly(rect(-BE_WING, BE_WING, 10, 32), BE_LEVELS.top, undefined, 2, true);
-  sf.flatPoly(rect(-B.tower.s, B.tower.s, 0.2, 10), BE_LEVELS.top, undefined, 2, true);
-  // (the notch faces are never seen, the interior has its own walls; they keep the sun out of the rooms)
-  const notch: V2[] = [P(9, 0.6), P(9, 10), P(BE_WING, 10), P(BE_WING, 32), P(-BE_WING, 32), P(-BE_WING, 10), P(-9, 10), P(-9, 0.6)];
-  for (let i = 0; i + 1 < notch.length; i++) { const w = wall(notch[i], notch[i + 1]); w.plain(0, w.len, 0, BE_LEVELS.top); }
-
+  // (the enterable floors' own walls and ceiling, src/world/be/, close the shell from inside)
   buildTower(ctx);
   buildBETop(ctx);
 }

@@ -9,7 +9,7 @@ import { buildLandscape } from './landscape';
 import {
   AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
-  BE_WING, bePt, EAST_YARD, PARKING, pkAt,
+  bePt, EAST_YARD, PARKING, pkAt,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
 import { buildFacadeDetail } from './facadeDetail';
@@ -39,6 +39,7 @@ import { buildFBlock } from './fblock';
 import { buildGBlock } from './gblock';
 import { buildSouthHall } from './gjb/southhall';
 import { buildBENorth } from './beNorth';
+import { VOID as BE_VOID } from './be/plan';
 import { buildBEShell, buildTransformerYard } from './beShell';
 import { buildLandmarksAll, type GateVisual } from './landmarks';
 
@@ -70,6 +71,17 @@ export interface CampusBuild {
 function flatPolyGeometry(poly: V2[], y: number, uvScale: number): THREE.BufferGeometry {
   const b = new GeoBuffer();
   b.flatPoly(poly, y, undefined, uvScale);
+  return b.toGeometry();
+}
+/** The same with the ground left open over BE's basement: the void behind the lobby looks down into it (src/world/be/). `o`: origin of the mesh. */
+function openGroundGeometry(poly: V2[], y: number, uvScale: number, o: V2 = [0, 0]): THREE.BufferGeometry {
+  const [s0, s1, d0, d1] = BE_VOID[0], hole = [bePt(s0, d0), bePt(s1, d0), bePt(s1, d1), bePt(s0, d1)], b = new GeoBuffer(), v2 = (l: V2[]) => l.map(([x, z]) => new THREE.Vector2(x, z));
+  const P = v2(poly), H = v2(hole); // triangulateShape wants the outline anticlockwise and the hole clockwise
+  if (THREE.ShapeUtils.isClockWise(P)) P.reverse();
+  if (!THREE.ShapeUtils.isClockWise(H)) H.reverse();
+  const all = [...P, ...H];
+  for (const p of all) b.vert(p.x - o[0], y, p.y - o[1], 0, 1, 0, p.x / uvScale, -p.y / uvScale);
+  for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(P, [H])) { const up = (all[j].x - all[i].x) * (all[k].y - all[i].y) - (all[j].y - all[i].y) * (all[k].x - all[i].x) < 0; if (up) b.tri(i, j, k); else b.tri(i, k, j); }
   return b.toGeometry();
 }
 
@@ -150,10 +162,7 @@ export class CampusBuilder {
     // outside: red Bengaluru earth
     const soilMat = groundMaterial('soil', { color: 0xd8c8b8, soil: t.soil, city: citySoil() });
     const size = 2400;
-    const soilGeo = new THREE.PlaneGeometry(size, size, 1, 1).rotateX(-Math.PI / 2);
-    const uv = soilGeo.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * size / 5, uv.getY(i) * size / 5);
-    const soil = new THREE.Mesh(soilGeo, soilMat);
+    const e = size / 2, soil = new THREE.Mesh(openGroundGeometry([[60 - e, -40 - e], [60 + e, -40 - e], [60 + e, -40 + e], [60 - e, -40 + e]], 0, 5, [60, -40]), soilMat);
     soil.position.set(60, 0, -40);
     soil.receiveShadow = true;
     soil.matrixAutoUpdate = false; soil.updateMatrix();
@@ -165,7 +174,7 @@ export class CampusBuilder {
     // campus paved ground (interlocking pavers)
     const paverMat = groundMaterial('interlock');
     paverMat.polygonOffset = true; paverMat.polygonOffsetFactor = -1; paverMat.polygonOffsetUnits = -1;
-    const campus = new THREE.Mesh(flatPolyGeometry(CAMPUS_GROUND, 0.02, 2.2), paverMat);
+    const campus = new THREE.Mesh(openGroundGeometry(CAMPUS_GROUND, 0.02, 2.2), paverMat);
     campus.receiveShadow = true;
     campus.matrixAutoUpdate = false; campus.updateMatrix();
     campus.name = 'ground:campus'; campus.userData.noTerrain = true; campus.userData.terrainOverlay = { poly: CAMPUS_GROUND, y: 0.02, uv: 2.2 };
@@ -389,14 +398,15 @@ export class CampusBuilder {
     // (the MRD atrium skylight lantern, MRD_DRUM, sits on the atrium roof and is built with the interior in mrd.ts)
 
     const styleMats = new Map<string, THREE.Material>();
-    const matFor = (key: string): THREE.Material => {
+    const matFor = (k: string): THREE.Material => {
+      const key = k.replace(':glass', ''); // (strips of BE with rooms behind them: same look, a mesh of their own)
       let m = styleMats.get(key);
       if (!m) styleMats.set(key, (m = facadeMaterial(key as FacadeStyle | 'house', t.plaster)));
       // the plain shell gives way to whatever is built in the same plane (piers, bands, copings), which would flicker with it
       m.polygonOffset = true; m.polygonOffsetFactor = 0.5; m.polygonOffsetUnits = 3;
       return m;
     };
-    facades.build(this.group, matFor, { cast: true, receive: true });
+    facades.build(this.group, matFor, (k) => ({ cast: !k.endsWith(':glass'), receive: true }));
     const roofMat = roofMaterial(t.concrete);
     roofMat.polygonOffset = true; roofMat.polygonOffsetFactor = 0.75; roofMat.polygonOffsetUnits = 5;
     const skylightMat = new THREE.MeshStandardMaterial({ color: 0x2a3d4f, roughness: 0.1, metalness: 0.8 });
@@ -623,7 +633,7 @@ export class CampusBuilder {
 
   /** BE is the one block with rooms behind its outer walls on every floor: no crown may reach through them. */
   private crownInBe(x: number, z: number, scale: number): boolean {
-    const c = [[-BE_WING, 0], [BE_WING, 0], [BE_WING, 32], [-BE_WING, 32]].map(([s, d]) => bePt(s, d));
+    const c = [[-18.5, 0], [18.5, 0], [18.5, 32], [-18.5, 32]].map(([s, d]) => bePt(s, d)); // (the entrance and a wing either side; fitCrown keeps the others out)
     return c.some((p, i) => { const q = c[(i + 1) % 4]; return distToSegment(x, z, p[0], p[1], q[0], q[1]) < 8.2 * scale + 0.4; });
   }
 

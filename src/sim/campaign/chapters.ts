@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GATES, GJB_AC, orrPoint, SPAWN_ZONES, STATIONS } from '../../world/layout';
+import { BE_LEVELS, bePt, GATES, GJB_AC, orrPoint, SPAWN_ZONES, STATIONS } from '../../world/layout';
 import { terrainY } from '../../world/terrain';
 import type { Survivor, Zombie, ZombieType } from '../actors';
 import { wake } from '../enemies';
@@ -32,9 +32,9 @@ export const AREAS: Area[] = [
   { id: 'aud', x0: 8, z0: -184, x1: 32, z1: -156, y0: 1.4, y1: 6.6, n: 10, types: { walker: 8, runner: 1, screamer: 0.8 } },
   { id: 'mrd_2', x0: 8, z0: -184, x1: 62, z1: -148, y0: 8.6, y1: 10.6, n: 5 },
   { id: 'oat', x0: 4, z0: -150, x1: 36, z1: -120, y0: -0.5, y1: 4, n: 5 },
-  { id: 'be_g', x0: -44, z0: -180, x1: -11, z1: -139, y0: 0, y1: 1, n: 8 },
-  { id: 'be_1', x0: -44, z0: -180, x1: -11, z1: -139, y0: 3.6, y1: 4.4, n: 7 },
-  { id: 'be_2', x0: -44, z0: -180, x1: -11, z1: -139, y0: 7.1, y1: 7.9, n: 7 },
+  { id: 'be_g', x0: -53, z0: -198, x1: -11, z1: -118, y0: 0.3, y1: 1, n: 10 },
+  { id: 'be_1', x0: -53, z0: -198, x1: -11, z1: -118, y0: 3.9, y1: 4.6, n: 9 },
+  { id: 'be_2', x0: -53, z0: -198, x1: -11, z1: -118, y0: 7.7, y1: 8.4, n: 9 },
   { id: 'west_rd', x0: -62, z0: -118, x1: 18, z1: -100, y0: -0.5, y1: 1, n: 9 },
   { id: 'south_e', x0: 98, z0: -4, x1: 136, z1: 54, y0: -0.5, y1: 1, n: 7 },
   { id: 'south_m', x0: 20, z0: 40, x1: 100, z1: 62, y0: -0.5, y1: 1, n: 8 },
@@ -444,6 +444,8 @@ function* loadShedding(c: Ctx): Gen {
 }
 
 // ------------------------------------------------------------------------------------------------ 3
+/** A point of BE's second floor. */
+const beAt = (s: number, d: number): V3 => { const [x, z] = bePt(s, d); return [x, BE_LEVELS.F2, z]; };
 function* bioLab(c: Ctx): Gen {
   const w = c.w;
   const o = c.objective({ id: 'lab', title: 'Bio Lab: reach the BE block', markers: [S.beDoor.pos] });
@@ -479,8 +481,8 @@ function* bioLab(c: Ctx): Gen {
   yield* c.use({ id: 'centrifuge', prop: 'centrifuge', ...S.centrifuge, label: 'Load the samples and start it', hold: 2.5 });
   c.setState('centrifuge', 'busy');
   c.say('lab_spin');
-  const put = fireTrap(c, 'trap_lab', { pos: [-26.6, 7.45, -165.5], yaw: 1.2 }, 'Light the spirit in the corridor', 400, [[-24.5, 7.45, -161.2, 1.7], [-24.5, 7.45, -158.4, 1.7]]);
-  yield* c.hold(o, S.centrifuge.pos, 60, { tip: 'Stay close until the bar is full. The spirit in the corridor can be lit once', r: 15, perWave: 8, gap: 12, types: { walker: 6, runner: 4, spitter: 0.6, crawler: 0.8 }, beat: (f) => c.setState('centrifuge', 'busy', f), last: ['riot', 'spitter', 'riot'], faults: [
+  const put = fireTrap(c, 'trap_lab', { pos: beAt(21.6, 25.3), yaw: 1.2 }, 'Light the spirit at the two doors', 400, [[...beAt(24.2, 22.4), 1.7], [...beAt(27.9, 28), 1.7]]);
+  yield* c.hold(o, S.centrifuge.pos, 60, { tip: 'Stay close until the bar is full. The spirit at the two doors can be lit once', r: 15, perWave: 8, gap: 12, types: { walker: 6, runner: 4, spitter: 0.6, crawler: 0.8 }, beat: (f) => c.setState('centrifuge', 'busy', f), last: ['riot', 'spitter', 'riot'], faults: [
     { at: 0.45, id: 'centrifuge', title: 'Out of balance: seat the tube again', label: 'Open the lid and seat the tube', hold: 1.8, say: 'lab_shake', after: 'lab_shake2' },
   ] });
   c.setState('centrifuge', 'done');
