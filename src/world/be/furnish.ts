@@ -12,7 +12,7 @@ type Side = 's0' | 's1' | 'd0' | 'd1';
 /** Wall with the board, the side of the windows (−1: towards small s / d, 1: large, 0: none) and where the board's middle stands if not in the wall's middle. */
 const FRONT: Record<string, { front: Side; win: number; mid?: number }> = {
   N1: { front: 's1', win: -1, mid: 5.9 }, N2: { front: 's0', win: -1 }, N3: { front: 's1', win: -1 }, S1: { front: 's1', win: -1 }, S2: { front: 's1', win: -1 }, R6: { front: 'd0', win: 1 },
-  R8: { front: 'd1', win: 0 }, R9: { front: 'd0', win: 0 }, R10A: { front: 's1', win: 1 }, R10B: { front: 's0', win: 1 }, R11: { front: 'd0', win: -1 }, R12: { front: 'd1', win: -1, mid: -34.4 }, O5: { front: 'd0', win: 1 },
+  R8: { front: 'd1', win: 0 }, R9: { front: 'd0', win: 0 }, R10A: { front: 's1', win: 1, mid: 27.6 }, R10B: { front: 's0', win: 1 }, R11: { front: 'd0', win: -1 }, R12: { front: 'd1', win: -1, mid: -34.4 }, O5: { front: 'd0', win: 1 },
 };
 /** Walls between regions are 0.2 thick about their line, outer walls stand outside theirs. */
 const inset = (ax: string, v: number) => ((ax === 's' ? Math.abs(v) === BE_IN.s : v === BE_IN.d0 || v === BE_IN.dN || v === BE_IN.dM || v === BE_IN.dM - 1) ? 0 : 0.1);
@@ -146,7 +146,7 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
   };
   const board = (axis: 's' | 'd', at: number, face: number, u: number, fy: number, key: string, w = 1.6, h = 1.15, frame = C.pvc) => { onWall('paint', axis, at, face, u - w / 2, u + w / 2, 0, 0.03, fy + 1.1, fy + 1.1 + h, frame); const o = at + face * 0.032; decal(key, axis === 's' ? u : o, axis === 's' ? o : u, fy + 1.1 + h / 2, w - 0.08, h - 0.08, wallN(axis, face)); };
   const sign = (key: string, axis: 's' | 'd', at: number, face: number, u: number, y: number, w: number, h: number) => decal(key, axis === 's' ? u : at, axis === 's' ? at : u, y, w, h, wallN(axis, face));
-  const firePoint = (axis: 's' | 'd', at: number, face: number, u: number, fy: number) => { for (const k of [-0.28, 0.28]) { onWall('paint', axis, at, face, u + k - 0.25, u + k + 0.25, 0, 0.2, fy + 0.95, fy + 1.65, C.red); onWall('dark', axis, at, face, u + k - 0.17, u + k + 0.17, 0.2, 0.204, fy + 1.1, fy + 1.55, col('#5a2a2c')); } onWall('paint', axis, at, face, u - 0.09, u + 0.09, 0, 0.06, fy + 1.85, fy + 2.03, C.red); };
+  const firePoint = (axis: 's' | 'd', at: number, face: number, u: number, fy: number) => { for (const k of [-0.28, 0.28]) { onWall('paint', axis, at, face, u + k - 0.25, u + k + 0.25, 0, 0.2, fy + 0.95, fy + 1.65, C.red); onWall('dark', axis, at, face, u + k - 0.17, u + k + 0.17, 0.2, 0.215, fy + 1.1, fy + 1.55, col('#5a2a2c')); } onWall('paint', axis, at, face, u - 0.09, u + 0.09, 0, 0.06, fy + 1.85, fy + 2.03, C.red); };
   /** Pin board in a white steel frame on castors. */
   const stand = (axis: 's' | 'd', s: number, d: number, fy: number, a: string, b: string, half = 1.2) => {
     zone(s, d); const wh = col('#ebeae4'), h = half / 2, y0 = fy + 0.78, y1 = y0 + h * 2 + 0.06;
@@ -162,7 +162,7 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
     for (let k = 0; k < n; k++) {
       const u = (k - (n - 1) / 2) * 0.7, bow = -face * 0.03 * u * u * (4 / len), q = axis === 's' ? P(s + u, d + bow) : P(s + bow, d + u), b = axis === 's' ? P(s + u, d + bow - face * 0.24) : P(s + bow - face * 0.24, d + u), r = ROT + (axis === 's' ? 0 : Math.PI / 2);
       B('dark').box(q[0], fy + 0.43, q[1], 0.72, 0.05, 0.46, r, C.chair); B('wood').box(b[0], fy + 0.68, b[1], 0.72, 0.3, 0.04, r, C.timber);
-      if (k % 2 === 0 || k === n - 1) { B('metal').box(q[0], fy + 0.21, q[1], 0.05, 0.42, 0.4, r, C.legs); B('metal').box(b[0], fy + 0.5, b[1], 0.05, 0.4, 0.04, r, C.legs); }
+      if (k % 2 === 0 || k === n - 1) { const m = B('metal'), at = (o: number): V2 => (axis === 's' ? P(s + u, d + bow + o) : P(s + bow + o, d + u)); for (const o of [-0.17, 0.17]) { const l = at(o); m.box(l[0], fy + 0.21, l[1], 0.035, 0.42, 0.035, r, C.steel); } m.box(q[0], fy + 0.02, q[1], 0.045, 0.035, 0.5, r, C.steel); m.box(b[0], fy + 0.5, b[1], 0.04, 0.4, 0.03, r, C.steel); }
     }
     if (axis === 's') solid(c_, s - len / 2, s + len / 2, d - 0.34, d + 0.34, fy, fy + 0.84, 'prop', 'wood'); else solid(c_, s - 0.34, s + 0.34, d - len / 2, d + len / 2, fy, fy + 0.84, 'prop', 'wood');
   };
@@ -200,7 +200,7 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
     zone(23, 10); firePoint('s', 10.7, 1, 22.87, fy); zone(-22, 10); firePoint('s', 10.7, 1, -22.9, fy);
     zone(-24, 17); screen('d', -25.3, 1, 16.0, fy + 1.55, 1.1, f !== 1); board('s', 12.95 + 0.2, 1, -27.9, fy, `pin${(f + 1) % 3}`, 2.3, 1.2);
     // lockers of the electricians in the stair recesses, lamps of the alarm
-    for (const s of [13.24, -26.0]) { zone(s, 8); const a = s > 0 ? s - 0.45 : s - 0.45, k = s > 0 ? [7.4, 10.1] : [7.4, 10.1]; for (let i = 0; i < 3; i++) { bx(B('paint'), a, a + 0.45, k[0] + i * 0.9 + 0.01, k[0] + i * 0.9 + 0.89, fy + 0.1, fy + 1.95, C.pvc); bx(B('metal'), a - 0.012, a, k[0] + i * 0.9 + 0.7, k[0] + i * 0.9 + 0.74, fy + 0.9, fy + 1.1, C.legs); } solid(c_, a, a + 0.45, k[0], k[1], fy, fy + 1.95, 'be:cupboard', 'metal'); }
+for (const s of [13.24, -26.0]) { zone(s, 8); const a = s - 0.45, k = 8.75; for (let i = 0; i < 2; i++) { bx(B('paint'), a, a + 0.45, k + i * 0.9 + 0.01, k + i * 0.9 + 0.89, fy + 0.1, fy + 1.95, C.pvc); bx(B('metal'), a - 0.012, a, k + i * 0.9 + 0.7, k + i * 0.9 + 0.74, fy + 0.9, fy + 1.1, C.legs); } solid(c_, a, a + 0.45, k, k + 1.8, fy, fy + 1.95, 'be:cupboard', 'metal'); } // (the way to the stair stays free)
     // signs of the toilets and stores, a television on the orange block's back, notices by the doors
     zone(0, 36); sign('#TOILETS', 's', 36.95, -1, 6.4, fy + 2.62, 0.7, 0.3); sign('#ACCESSIBLE TOILET', 's', 36.95, -1, -7.4, fy + 2.62, 0.7, 0.3); sign('#STORE', 's', 36.95, -1, -3.4, fy + 2.62, 0.5, 0.25); sign('#STAIRS', 's', 36.94, -1, 2.9, fy + 2.3, 0.01, 0.005); board('s', 34.75, 1, -2.2, fy, `pin${f}`, 2.3, 1.2); board('s', 34.75, 1, 3.4, fy, 'pin3', 1.8, 1.15);
     // ducts of the air conditioning and a red pipe under the ceiling of the corridor behind the block
@@ -217,15 +217,13 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
   sign('seating', 's', 23.95, -1, 12.3, G + 1.65, 0.6, 0.85); sign('seating', 's', 23.95, -1, 22.4, G + 1.65, 0.6, 0.85);
 
   // ---------------------------------------------------------------- ground floor: what stands about in the hall
-  settle('s', 14.2, 20.2, 4.2, -1, G); settle('d', 9.0, 17.2, 3.5, 1, G); table(17.2, 19.2, 19.2, 20.0, G); table(19.4, 21.4, 19.2, 20.0, G);
-  for (const [s, d, y, c] of [[17.6, 18.75, 0.1, 0], [18.6, 20.5, 3.0, 0], [20.1, 18.7, -0.3, 0], [21.0, 20.45, 3.4, 0]]) { void c; put('chair', s, d, y); }
-  stand('s', 12.2, 14.4, G, 'pin1', 'pin2'); stand('d', -11.0, 17.3, G, 'pin0', 'pin1'); stand('s', -24.0, 18.6, G, 'pin2', 'pin0', 1.0); zone(0, 11);
-  put('biobin', 8.55, 13.55, 0.1, G, 0x2c55a8);
-  // white card models on a table, the stack of cast blocks the architects left (2021 tour 4:18, 4:24)
-  table(-16.6, -14.8, 15.2, 16.1, G); { const fr = B('paint'), y = G + 0.76; for (const [s, d, w, l, h] of [[-16.2, 15.5, 0.42, 0.3, 0.1], [-16.25, 15.48, 0.2, 0.18, 0.26], [-16.05, 15.65, 0.12, 0.2, 0.16], [-15.6, 15.7, 0.36, 0.36, 0.05], [-15.6, 15.7, 0.26, 0.26, 0.14], [-15.6, 15.7, 0.15, 0.15, 0.24], [-15.1, 15.55, 0.3, 0.42, 0.08], [-15.15, 15.45, 0.08, 0.3, 0.2], [-15.03, 15.65, 0.08, 0.2, 0.3]]) bx(fr, s - w / 2, s + w / 2, d - l / 2, d + l / 2, y, y + h, col('#f7f6f2')); }
-  { const S0 = -14.0, D0 = 19.0, b = B('plaster'); let y = G + 0.25; bx(B('granite'), S0 - 0.55, S0 + 0.55, D0 - 0.55, D0 + 0.55, G, G + 0.25, col('#8d8a85'));
-    for (let k = 0; k < 7; k++) { const w = 0.42 + ((k * 37) % 5) * 0.09, h = 0.28 + ((k * 13) % 4) * 0.07, o = ((k * 29) % 7 - 3) * 0.045, q = P(S0 + o, D0 - o * 0.7); b.box(q[0], y + h / 2, q[1], w, h, w * (0.8 + ((k * 17) % 4) * 0.1), ROT + ((k * 53) % 11 - 5) * 0.11, col('#f5f4f0'), 0.5); y += h; }
-    const q = P(S0, D0); c_.addCircle(q[0], q[1], 0.65, y - G, 'concrete', 'be:sculpture', G); }
+  // south half: the long bench under the office's window, the placement cell's banner and table by the column (2026 walk 4:03, 4:08)
+  settle('d', 24.55, 18.3, 4.2, -1, G); table(23.0, 24.8, 21.9, 22.6, G); zone(21, 21); put('chair', 23.9, 23.1, Math.PI + 0.2);
+  bx(B('metal'), 21.42, 21.5, 20.1, 20.95, G, G + 0.07, C.steel); bx(B('paint'), 21.45, 21.47, 20.1, 20.95, G + 0.07, G + 2.05, C.pvc); sign('rollup', 'd', 21.45, -1, 20.525, G + 1.06, 0.83, 1.96); solid(c_, 21.38, 21.54, 20.1, 20.95, G, G + 2.05, 'be:board');
+  settle('s', 14.6, 20.1, 3.5, -1, G); stand('s', 12.2, 14.4, G, 'pin3', 'pin0'); zone(0, 11); put('biobin', 8.55, 13.55, 0.1, G, 0x2c55a8);
+  // north half: tables to sit at, benches, boards
+  table(-21.6, -19.6, 15.0, 15.8, G); table(-19.4, -17.4, 15.0, 15.8, G); for (const [s, d, y] of [[-21.1, 14.5, 0.1], [-20.1, 16.3, 3.0], [-18.9, 14.45, -0.2], [-17.9, 16.25, 3.3]]) put('chair', s, d, y);
+  settle('s', -14.2, 20.2, 4.2, -1, G); settle('d', -10.4, 17.2, 3.5, -1, G); stand('s', -14.6, 15.0, G, 'pin3', 'pin0'); stand('d', -23.4, 18.9, G, 'pin0', 'pin3', 1.0);
   // galleries above: a few benches against the walls, pin boards
   for (const f of [1, 2]) { const fy = FL[f]; settle('d', 25.35, 17.4, 2.8, -1, fy); settle('s', -16.0, 23.55, 2.8, -1, fy); stand('d', -24.9, 17.9, fy, `pin${f - 1}`, 'pin2', 0.9); }
   void vqS; void FH; void HALL_H;

@@ -98,7 +98,7 @@ export function beBlock(s: Stage): void {
   // hall
   s.body('sheet', X(-12.4, 22.4), Z(-12.4, 22.4), 1.2, G); s.body('sheet', X(-13.7, 22.6), Z(-13.7, 22.6), 1.3, G); p('biobin', -17.45, 23.6, 0.05, { solid: 'box' }); p('biobin', -16.8, 23.58, -0.04, { solid: 'box' });
   p('stretcher', 15.6, 22.6, H + 0.15); s.decal('blood_pool', X(15.6, 22.6), Z(15.6, 22.6), 0.3, 1.6, 1.3, { y: G, alpha: 0.8 }); papers(-22.5, 16.5, 2.2, 6, G); things(20.5, 14, 3, 6, G); things(-23, 12, 2, 4, G); papers(3, 35.9, 2, 4, G); things(34, 26, 3, 5, G); papers(28.6, 24, 1.8, 4, G);
-  papers(-34.5, 24, 2, 5, G); papers(17, 42, 3, 7, G); papers(21, 3, 2, 3, G); things(-13, 26.5, 2, 3, G);
+  papers(-34.5, 24, 2, 5, G); papers(17, 40.8, 2, 7, G); papers(21, 3, 2, 3, G); things(-13, 26.5, 2, 3, G);
   // 1st floor: galleries and the class rooms behind them
   papers(-12, 11.9, 3, 6, F1); things(14, 11.9, 2.6, 5, F1); s.trail(T([[2, 11.8], [9.5, 12.0], [17, 11.7], [24.3, 13.5]]), 0.7, F1, 0.75, true); f1('cardbox', -24.9, 20.4, 0.3); f1('biobin', 21.5, 11.0, 0.06, { solid: 'box' }); f1('extinguisher', -8.2, 11.1, 0, { roll: 1.5, y: F1 + 0.087 }); s.fallenChairs('chair', X(-11, 22.6), Z(-11, 22.6), 1.8, 3, F1); f1('barricade_pile', 34.8, 29.4, PI + 0.1, { solid: { h: 1.2, pad: -0.2 } });
   papers(-33, 18, 2, 5, F1); papers(18, 42.6, 2.5, 5, F1); things(28, 24.6, 2.4, 4, F1); s.decal('spill', X(36, 26), Z(36, 26), 0.4, 1.8, 1.4, { y: F1, alpha: 0.9 }); s.body('sheet', X(3, 35.6), Z(3, 35.6), 1.5, F1);

@@ -10,13 +10,13 @@ import { detailMaterial } from '../surfaces/detail';
 import { decalTexture, outsideTexture } from './decals';
 import { D, flight, flightRail, hq, ND, NEG, NS, P, P3at, rail, solid, bx, vqD, vqS } from './frame';
 import { furnishHall, furnishRoom } from './furnish';
-import { COLUMNS, CORES, edges, FH, FL, HALL_H, HEAD, HIGH, LOBBY, OPENINGS, ROOM_H, ROOMS, room, RUN, STAIRS, STUB, TIMBER, TOP, tiles, VOID, well, at as regionAt, type Edge, type Opening, type Region, type Stair } from './plan';
+import { COLUMNS, CORES, edges, FH, FL, HALL_H, HEAD, HIGH, LOBBY, OPENINGS, ROOM_H, ROOMS, room, RUN, STAIRS, STUB, TOP, tiles, VOID, well, at as regionAt, type Edge, type Opening, type Region, type Stair } from './plan';
 
 /** Albedo colours of the interior (vertex colours). */
 export const C = {
-  white: col('#eeece6'), ceiling: col('#f1f0ec'), floor: col('#90938e'), floorRoom: col('#a5a49f'), skirting: col('#26272a'), dado: col('#222326'), kerb: col('#3b3e44'),
+  white: col('#eeece6'), ceiling: col('#f1f0ec'), floor: col('#90938e'), floorRoom: col('#a5a49f'), skirting: col('#26272a'), dado: col('#222326'), kerb: col('#575a63'),
   plum: col('#74544f'), top: col('#a48b75'), cream: col('#e9dfd0'), trim: col('#c08a4c'), pvc: col('#eeeeea'), granite: col('#b9b7b1'), graniteDark: col('#35363a'), black: col('#1d1f22'), steel: col('#a9aeb3'),
-  timber: col('#c08a4e'), timberDark: col('#8e5f33'), orange: col('#dd8f1c'), door: col('#b07b45'), frame: col('#6b4a2c'), desk: col('#b98d5f'), legs: col('#3a3d41'), chair: col('#2e3238'), screen: col('#15181c'), red: col('#b3202c'), step: col('#6f7174'), riser: col('#3d3f42'),
+  timber: col('#c08a4e'), timberDark: col('#8e5f33'), orange: col('#dc8512'), door: col('#b07b45'), frame: col('#6b4a2c'), desk: col('#b98d5f'), legs: col('#3a3d41'), chair: col('#2e3238'), screen: col('#15181c'), red: col('#b3202c'), step: col('#6f7174'), riser: col('#3d3f42'),
 };
 export type Mat = DetailKey | 'lamp' | 'decal' | 'screen' | 'day' | 'hall';
 /** What the furniture builders draw with. */
@@ -45,9 +45,15 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   // ------------------------------------------------------------------------------------------ buffers, by zone and material
   const bufs = new Map<string, GeoBuffer>();
   let zone = 'c';
-  /** c: lobby, void and what shows through the entrance; n / s: the rest of the structure; f0…f2: furniture of a floor's rooms. */
-  const zoneOf = (s: number, d: number) => { zone = Math.abs(s) < 13.3 && d < 24.1 ? 'c' : s < 0 ? 'n' : 's'; };
-  const B = (k: Mat): GeoBuffer => { const q = `${zone}|${k}`; let b = bufs.get(q); if (!b) bufs.set(q, (b = new GeoBuffer({ color: true }))); return b; };
+  /** c: lobby, void and what shows through the entrance; w: the rest of the structure; f0…f2: furniture of a floor's rooms. */
+  const zoneOf = (s: number, d: number) => { zone = (Math.abs(s) < 13.3 && d < 24.1) || (Math.abs(s) < 11 && d < 37.2) ? 'c' : 'w'; };
+  // few meshes: looks that hardly differ share a material, and what is a handful of quads is one mesh for the whole block
+  const LIKE: Partial<Record<Mat, Mat>> = { dark: 'paint', polished: 'hall' }, ONE = new Set<Mat>(['decal', 'lamp', 'screen', 'glass', 'day']);
+  const B = (k: Mat): GeoBuffer => {
+    let m = LIKE[k] ?? k, z = zone;
+    if (ONE.has(m)) z = 'c'; else if (z[0] === 'f' && m !== 'wood' && m !== 'metal') m = 'paint';
+    const q = `${z}|${m}`; let b = bufs.get(q); if (!b) bufs.set(q, (b = new GeoBuffer({ color: true }))); return b;
+  };
   const decal: Draw['decal'] = (key, s, d, y, w, h, n, into = 'decal') => {
     const r = uv[key]; if (!r) { if (import.meta.env.DEV) console.warn('[be] no decal', key); return; }
     const b = B(into), rx = n[2], rz = -n[0], q = P(s, d), x = q[0] + n[0] * 0.012, z = q[1] + n[2] * 0.012;
@@ -120,14 +126,19 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
     return a === 'room' || b === 'room' || (a === 'well' && b === 'well');
   };
   const wallEdge = (e: Edge, f: number, extra = false) => {
-    const fy = FL[f], top = f < 2 ? FL[f + 1] : TOP, outer = e.lo.kind === 'none' ? -1 : e.hi.kind === 'none' ? 1 : 0;
+    const fy = FL[f], top = f < 2 ? FL[f + 1] : TOP, sink = f ? 0.03 : 0, // drawn a hair lower than it stands: no wall top level with the floor in the doorways above
+       outer = e.lo.kind === 'none' ? -1 : e.hi.kind === 'none' ? 1 : 0;
     // thickness: 0.2 about the line between regions, outer walls stand outside it
     const T = outer ? (e.axis === 's' ? (e.at < 2 ? 0.55 : 0.24) : e.at < -30 || e.at > 30 ? 0.35 : 0.2) : 0.1, lo = outer ? (outer < 0 ? e.at - T : e.at) : e.at - 0.1, hi = outer ? (outer < 0 ? e.at : e.at + T) : e.at + 0.1;
     const ext = e.axis === 's' && !extra ? 0.09 : 0, A = e.a - ext, Z = e.b + ext;
     zoneOf(e.axis === 's' ? (e.a + e.b) / 2 : e.at, e.axis === 's' ? e.at : (e.a + e.b) / 2);
     if (e.axis === 's' && f === 0 && e.at > 10 && e.at < 24.2 && e.a < 13.3 && e.b > -13.3) zone = 'c';
-    const box = (m: Mat, u0: number, u1: number, y0: number, y1: number, c: THREE.Color) => { if (u1 - u0 < 0.005 || y1 - y0 < 0.005) return; if (e.axis === 's') bx(B(m), u0, u1, lo, hi, y0, y1, c, 0.5); else bx(B(m), lo, hi, u0, u1, y0, y1, c, 0.5); };
+    const box = (m: Mat, u0: number, u1: number, y0: number, y1: number, c: THREE.Color) => { if (f < 2 && y1 === top) y1 -= 0.03; if (y0 === fy) y0 -= sink; if (u1 - u0 < 0.005 || y1 - y0 < 0.005) return; if (e.axis === 's') bx(B(m), u0, u1, lo, hi, y0, y1, c, 0.5); else bx(B(m), lo, hi, u0, u1, y0, y1, c, 0.5); };
     const stop = (u0: number, u1: number, y0: number, y1: number) => { if (e.axis === 's') wallSolid('s', u0, u1, lo, hi, y0, y1); else wallSolid('d', lo, hi, u0, u1, y0, y1); };
+    if (f && [e.lo, e.hi].some((r) => r.kind === 'void')) { // no wall below it: it hangs down to the ceiling of the walk under it (2026 walk 4:08)
+      const m = (e.a + e.b) / 2, q = (k: number) => (e.axis === 's' ? regionAt(f - 1, m, e.at + k) : regionAt(f - 1, e.at + k, m));
+      if (q(-0.05).kind === 'hall' && q(0.05).kind === 'hall') box('plaster', A, Z, fy - (FH - HALL_H), fy, C.white);
+    }
     const list: { a: number; b: number; y0?: number; y1?: number; o?: Opening; plane?: number }[] = OPENINGS.filter((q) => q.axis === e.axis && Math.abs(q.at - e.at) < 0.02 && q.f.includes(f) && q.a > e.a - 0.01 && q.b < e.b + 0.01).map((q) => ({ a: q.a, b: q.b, o: q }));
     if (outer) for (const w of SHELL_WINDOWS) {
       // the shell's windows that stand in front of this wall, as holes in it
@@ -218,24 +229,14 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   for (let f = 0; f < 3; f++) for (const e of edges(f)) {
     const dn = (r: Region) => r.kind === 'void' || (f > 0 && r.kind === 'lobby'), a = dn(e.lo), b = dn(e.hi);
     if (a === b || (a ? e.hi : e.lo).kind !== 'hall') continue;
-    const fy = FL[f], side = a ? 1 : -1, cut: V2[] = []; // `side`: the floor lies towards +side of the line
+    const fy = FL[f], side = a ? 1 : -1, line = e.at + side * 0.11; // `side`: the floor lies towards +side of the line
     zoneOf(e.axis === 's' ? (e.a + e.b) / 2 : e.at, e.axis === 's' ? e.at : (e.a + e.b) / 2); if (e.axis === 's' && Math.abs(e.a + e.b) < 22) zone = 'c';
-    for (const t of TIMBER) { if (e.axis === 's' && f === t.f + 1 && Math.abs(e.at - t.to) < 0.1) cut.push([t.s0, t.s1]); }
     if (f === 0 && e.axis === 's' && e.at > 20 && e.a > 6) continue; // the wall with the red board stands there
-    const line = e.at + side * 0.11;
-    let u = e.a;
-    for (const [c0, c1] of [...cut, [e.b, e.b] as V2]) {
-      if (c0 - u > 0.05) {
-        if (f === 0) { onWall('granite', e.axis, e.at, side, u - 0.0, c0 + 0.0, -0.01, 0.23, -0.02, fy + 0.32, C.kerb); bars(e.axis, line, u, c0, fy + 0.32, fy + 1.1, 4); }
-        else { bars(e.axis, line, u, c0, fy + 0.24, fy + 1.1, 4); }
-        const p: [number, number] = e.axis === 's' ? [u, line] : [line, u], q: [number, number] = e.axis === 's' ? [c0, line] : [line, c0]; rail(c_, p, q, fy, 1.1);
-      }
-      u = c1;
-    }
-    if (f) { // thick white band under the floor, black coping; round the whole edge, flush with the floor where a stair arrives
-      const own = [[e.a, e.b, 0]] as [number, number, number][];
-      for (const [x0, x1] of own) onWall('plaster', e.axis, e.at, side, x0, x1, 0, 0.2, fy - (FH - HALL_H), fy - 0.002, C.white);
-      let v = e.a; for (const [c0, c1] of [...cut, [e.b, e.b] as V2]) { if (c0 - v > 0.05) { onWall('plaster', e.axis, e.at, side, v, c0, 0, 0.2, fy, fy + 0.18, C.white); onWall('metal', e.axis, e.at, side, v, c0, -0.012, 0.215, fy + 0.18, fy + 0.235, C.black); } v = c1; }
+    if (f === 0 && e.axis === 's') { onWall('granite', 's', e.at, side, e.a, e.b, -0.01, 0.23, -0.02, fy + 0.34, C.kerb); bars('s', line, e.a, e.b, fy + 0.34, fy + 1.1, 4); } // towards the lobby a grey kerb (2024 frame 3:37), at the ends the bars go down to the floor (2026 walk 3:10)
+    else bars(e.axis, line, e.a, e.b, fy + (f ? 0.24 : 0.02), fy + 1.1, f ? 4 : 5);
+    { const p: V2 = e.axis === 's' ? [e.a, line] : [line, e.a], q: V2 = e.axis === 's' ? [e.b, line] : [line, e.b]; rail(c_, p, q, fy, 1.1); }
+    if (f) { // thick white band under the floor and a little above it, black coping
+      onWall('plaster', e.axis, e.at, side, e.a, e.b, 0, 0.2, fy - (FH - HALL_H), fy + 0.18, C.white); onWall('metal', e.axis, e.at, side, e.a, e.b, -0.012, 0.215, fy + 0.18, fy + 0.235, C.black);
     }
     if (f === 2) { const q = e.axis === 's' ? vqS : vqD; q(B('plaster'), e.at, e.a, e.b, FL[2] + HALL_H, HIGH, -side, C.white); }
   }
@@ -244,20 +245,6 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
 
   // ------------------------------------------------------------------------------------------ stairs
   for (const t of STAIRS) buildStair(t);
-  for (const t of TIMBER) {
-    zone = 'n';
-    const y0 = FL[t.f], y1 = FL[t.f + 1], n = 22, run = (t.to - t.from) / n, tb = B('wood'), sm = (t.s0 + t.s1) / 2;
-    flight(c_, 'd', t.from, t.to, t.s0, t.s1, y0, y1, 'stair', 4);
-    for (const s of [t.s0 + 0.1, t.s1 - 0.1]) flightRail(c_, 'd', t.from, t.to, s, y0, y1, 4);
-    for (let i = 0; i < n; i++) { const d = t.from + run * i, yt = y0 + ((y1 - y0) * (i + 1)) / n; bx(tb, t.s0 + 0.05, t.s1 - 0.05, Math.min(d, d + run), Math.max(d, d + run), yt - 0.06, yt, C.timber, 0.5); }
-    tb.beam(P3at(sm, t.from, y0 - 0.25), P3at(sm, t.to, y1 - 0.25), t.s1 - t.s0, 0.38, C.timberDark);
-    for (const s of [t.s0 + 0.03, t.s1 - 0.03]) tb.beam(P3at(s, t.from, y0 + 0.02), P3at(s, t.to, y1 + 0.02), 0.06, 0.5, C.timber);
-    for (const s of [t.s0 + 0.1, t.s1 - 0.1]) slopedRail(t.from, t.to, s, y0, y1);
-  }
-  function slopedRail(a: number, b: number, s: number, y0: number, y1: number): void {
-    const m = B('metal'); for (const [h, k] of [[1.05, 0.05], [0.8, 0.018], [0.55, 0.018]]) m.beam(P3at(s, a, y0 + h), P3at(s, b, y1 + h), k, k, C.black);
-    for (let i = 0; i <= 5; i++) { const d = a + ((b - a) * i) / 5, y = y0 + ((y1 - y0) * i) / 5; bx(m, s - 0.02, s + 0.02, d - 0.02, d + 0.02, y, y + 1.05, C.black); }
-  }
   /** One of the block's six stairs: two flights a storey round a white parapet, half landing at the far end; up to the third floor and down to the basement the way is shut. */
   function buildStair(t: Stair): void {
     zoneOf((t.s0 + t.s1) / 2, t.at);
@@ -311,8 +298,8 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   // ------------------------------------------------------------------------------------------ the hall's shape: columns, beams, basement
   for (const [s, d, f0, f1] of COLUMNS) {
     zoneOf(s, d); if (Math.abs(s) < 14) zone = 'c';
-    const h = 0.33, y0 = FL[f0], y1 = f1 < 2 ? FL[f1 + 1] - 0.3 : HIGH; bx(B('plaster'), s - h, s + h, d - h, d + h, y0, y1, C.cream); solid(c_, s - h, s + h, d - h, d + h, y0, f1 < 2 ? FL[f1 + 1] : TOP, 'be:column');
-    for (let f = f0; f <= f1; f++) { const y = FL[f]; bx(B('paint'), s - h - 0.01, s + h + 0.01, d - h - 0.01, d + h + 0.01, y, y + 0.3, C.skirting); bx(B('paint'), s - h - 0.025, s + h + 0.025, d - h - 0.025, d + h + 0.025, y + 1.0, y + 1.045, C.dado); }
+    const h = 0.33, y0 = FL[f0], y1 = f1 < 2 ? FL[f1 + 1] - 0.3 : HIGH; bx(B('plaster'), s - h, s + h, d - h, d + h, y0, y1, C.white); solid(c_, s - h, s + h, d - h, d + h, y0, f1 < 2 ? FL[f1 + 1] : TOP, 'be:column');
+    for (let f = f0; f <= f1; f++) bx(B('paint'), s - h - 0.01, s + h + 0.01, d - h - 0.01, d + h + 0.01, FL[f], FL[f] + 0.12, C.skirting);
   }
   { // over the void the slab of the third floor on deep beams, with fans and lamps between them (2023 walk 3:12–3:15)
     const [s0, s1, d0, d1] = VOID[2], n = 12, w = (s1 - s0) / n;
@@ -332,7 +319,6 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
     hq(b, e0, s0, f0, d1, -0.5, false, C.ceiling); hq(b, s1, e1, f0, d1, -0.5, false, C.ceiling); hq(b, s0, s1, f0, d0, -0.5, false, C.ceiling);
     for (const s of [s0 - 0.6, s1 + 0.6]) bx(B('plaster'), s - 0.3, s + 0.3, d0 - 0.9, d0 - 0.3, y, -0.5, C.cream); bx(B('paint'), e0, e1, f0, f0 + 0.02, y, y + 0.3, C.skirting);
     for (const s of [-6, -1, 4]) panel(s, d0 - 2.2, -0.5, 0.6, 0.6);
-    hq(B('dark'), e0, e1, d0 - 0.2, d0 - 0.19, -0.5, false, C.black);
   }
 
   // ------------------------------------------------------------------------------------------ lamps of halls and galleries
@@ -361,7 +347,7 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   let lastNight = -1;
   kit.updatables.push(() => { const n = worldUniforms.uNight.value; if (n !== lastNight) { lastNight = n; const k = (1 - n) ** 2; dayMat.color.setRGB(0.018 + 1.15 * k, 0.024 + 1.13 * k, 0.04 + 1.08 * k); } });
   const special: Record<string, THREE.Material> = { lamp, decal: decalMat, screen: screenMat, day: dayMat, hall: hallMat, glass: entrance.mat };
-  const CAST = new Set(['plaster', 'polished', 'hall', 'wood']);
+  const CAST = new Set(['plaster', 'hall', 'wood']);
   const group = new THREE.Group(), parts: Record<string, THREE.Object3D[]> = {};
   group.name = 'be:interior';
   for (const [k, b] of bufs) {
@@ -379,9 +365,11 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   lod.update = (cam: THREE.Camera) => {
     update(cam);
     eye.setFromMatrixPosition(cam.matrixWorld);
-    const [s, d] = toBE([eye.x, eye.z]), inside = s > -40 && s < 40 && d > -0.5 && d < 50 && eye.y < TOP + 0.5, front = inside || (d > -24 && d < 0 && Math.abs(s) < 20 && eye.y < 12);
+    const [s, d] = toBE([eye.x, eye.z]), inside = s > -40 && s < 40 && d > -0.5 && d < 50 && eye.y < TOP + 0.5;
+    // from outside one looks in between the lift banks (s ±6.2 at d 10.6): how far along the hall does that reach at d 24?
+    const k = (24 - d) / (10.6 - d), wide = inside || (d > -24 && d < 1 && eye.y < 12 && Math.abs(s) < 20 && Math.max(Math.abs(s + (6.2 - s) * k), Math.abs(s + (-6.2 - s) * k)) > 13.3);
     const f = eye.y > FL[2] - 0.6 ? 2 : eye.y > FL[1] - 0.6 ? 1 : 0;
-    for (const z in parts) { const on = z === 'c' ? true : z === 'n' || z === 's' ? front : inside && z === `f${f}`; for (const o of parts[z]) o.visible = on; }
+    for (const z in parts) { const on = z === 'c' || (z === 'w' ? wide : inside && z === `f${f}`); for (const o of parts[z]) o.visible = on; }
   };
   kit.group.add(lod);
   if (entrance.buf.vertexCount) { const g = new THREE.Mesh(entrance.buf.toGeometry(), entrance.mat); g.name = 'be:glass'; g.renderOrder = 1; g.receiveShadow = true; g.matrixAutoUpdate = false; g.updateMatrix(); kit.group.add(g); }

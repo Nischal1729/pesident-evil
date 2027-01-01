@@ -74,7 +74,7 @@ export const DRESSING_ANCHORS = {
   // --- Lost & Found (1.6 m wide, back to a wall)
   lostFound: [
     A('lf_safe', 80.7, 10.3, -83.3, 0, undefined, 'safe room'), A('lf_lobby', 60.6, 0, -82.2, H, undefined, 'unused'), A('lf_quad', 57.9, 6, -66.0, -H, undefined, 'east arcade'), M('lf_mrd', 8.9, 29.2, 1.8, SM, undefined, 'atrium'),
-    BE('lf_be', 25.35, 14.9, 0, 's-', 'BE hall, under the television'), A('lf_food', -5.86, 0, 32.74, -H, undefined, 'food court'),
+    BE('lf_be', 12.5, 23.45, 0, 'd-', 'BE hall, by the exam hall'), A('lf_food', -5.86, 0, 32.74, -H, undefined, 'food court'),
   ],
   /** the safe room's free wall spots (GJB L2 lounge, floor 10.3) */
   safeRoom: {

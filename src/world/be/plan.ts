@@ -62,11 +62,6 @@ export const STAIRS: Stair[] = [
   { id: 'E', s0: -29.7, s1: -25.5, at: WN - 6.0, dir: 1, end: WN, up: -1 },
 ];
 export const well = (t: Stair): Rect => [t.s0, t.s1, Math.min(t.at, t.end), Math.max(t.at, t.end)];
-/** Timber flights across the void's north half: floor they start from, s range, d at the foot and at the head. */
-export const TIMBER: { f: number; s0: number; s1: number; from: number; to: number }[] = [
-  { f: 0, s0: -20.9, s1: -18.5, from: 21.05, to: 13.1 },
-  { f: 1, s0: -16.1, s1: -13.7, from: 21.05, to: 13.1 },
-];
 
 const INSIDE: Rect[] = [[-38.9, 38.9, 1.1, WN], [SN, 38.9, WN, WM], [31.0, 38.9, WM, WS]];
 const OUT: Rect[] = [[-11.2, 11.2, 1.1, 1.6], [9.1, 26.45, WX, WM]]; // behind the entrance wall; the open balcony behind 1108
