@@ -141,7 +141,7 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
     const ext = e.axis === 's' && !extra ? 0.09 : 0, A = e.a - ext, Z = e.b + ext;
     zoneOf(e.axis === 's' ? (e.a + e.b) / 2 : e.at, e.axis === 's' ? e.at : (e.a + e.b) / 2);
     if (e.axis === 's' && f === 0 && e.at > 10 && e.at < 24.2 && e.a < 13.3 && e.b > -13.3) zone = 'c';
-    const box = (m: Mat, u0: number, u1: number, y0: number, y1: number, c: THREE.Color) => { if (f < 2 && y1 === top) y1 -= 0.03; if (y0 === fy) y0 -= sink; if (u1 - u0 < 0.005 || y1 - y0 < 0.005) return; if (e.axis === 's') bx(B(m), u0, u1, lo, hi, y0, y1, c, 0.5); else bx(B(m), lo, hi, u0, u1, y0, y1, c, 0.5); };
+    const box = (m: Mat, u0: number, u1: number, y0: number, y1: number, c: THREE.Color) => { GeoBuffer.footless = e.lo.kind === 'well' || e.hi.kind === 'well'; if (f < 2 && y1 === top) y1 -= 0.03; if (y0 === fy) y0 -= f && GeoBuffer.footless ? sink + 0.02 : sink; if (u1 - u0 < 0.005 || y1 - y0 < 0.005) { GeoBuffer.footless = false; return; } if (e.axis === 's') bx(B(m), u0, u1, lo, hi, y0, y1, c, 0.5); else bx(B(m), lo, hi, u0, u1, y0, y1, c, 0.5); GeoBuffer.footless = false; };
     const stop = (u0: number, u1: number, y0: number, y1: number) => { if (e.axis === 's') wallSolid('s', u0, u1, lo, hi, y0, y1); else wallSolid('d', lo, hi, u0, u1, y0, y1); };
     if (f && [e.lo, e.hi].some((r) => r.kind === 'void')) { // no wall below it: it hangs down to the ceiling of the walk under it (2026 walk 4:08)
       const m = (e.a + e.b) / 2, q = (k: number) => (e.axis === 's' ? regionAt(f - 1, m, e.at + k) : regionAt(f - 1, e.at + k, m));

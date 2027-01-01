@@ -40,6 +40,8 @@ export class GeoBuffer {
   private dry: boolean;
   /** The same for everything written while `build` runs, also into the merged outdoor buffers (rooms whose walls live there). */
   private static dryNow = false;
+  /** Walls along a flight of stairs are built storey by storey: nobody stands at the foot of such a piece, so it gets no scuffs and hand marks. */
+  static footless = false;
   static indoors(build: () => void): void { GeoBuffer.dryNow = true; try { build(); } finally { GeoBuffer.dryNow = false; } }
 
   /** Timber (surfaces/detail.ts): UVs in metres whatever the scale asked for, u across the grain and v along it, the grain along the longer side; every box starts at its own place in the texture ('boards': at the corner of a panel). */
@@ -58,7 +60,7 @@ export class GeoBuffer {
     this.pos.push(x, y, z);
     this.nrm.push(nx, ny, nz);
     this.uv.push(u, v);
-    if (this.withColor) { this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1); this.ft.push(this.dry || GeoBuffer.dryNow ? (this.top - this.foot > 1.6 ? -1 - Math.max(0, y - this.foot) : -51) : this.top === this.top ? 1 + this.top - y : 0); }
+    if (this.withColor) { this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1); this.ft.push(this.dry || GeoBuffer.dryNow ? (!GeoBuffer.footless && this.top - this.foot > 1.6 ? -1 - Math.max(0, y - this.foot) : -51) : this.top === this.top ? 1 + this.top - y : 0); }
     if (this.withFacade) { const ff = f ?? [3.5, 3.5, 0, 0]; this.fac.push(ff[0], ff[1], ff[2], ff[3]); this.edge.push(this.curEdge[0], this.curEdge[1]); }
     return this.pos.length / 3 - 1;
   }
