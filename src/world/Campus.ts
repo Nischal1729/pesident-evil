@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GJB_PIT, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
   bePt, EAST_YARD, PARKING, pkAt,
 } from './layout';
@@ -68,20 +68,15 @@ export interface CampusBuild {
   updatables: ((dt: number, t: number) => void)[];
 }
 
-function flatPolyGeometry(poly: V2[], y: number, uvScale: number): THREE.BufferGeometry {
-  const b = new GeoBuffer();
-  b.flatPoly(poly, y, undefined, uvScale);
-  return b.toGeometry();
-}
-/** The same with the ground left open over BE's basement: the void behind the lobby looks down into it (src/world/be/). `o`: origin of the mesh. */
+/** Flat ground, left open over BE's basement (the void behind the lobby looks down into it, src/world/be/) and over GJB's sports hall dug out under the Quad. `o`: origin of the mesh. */
 function openGroundGeometry(poly: V2[], y: number, uvScale: number, o: V2 = [0, 0]): THREE.BufferGeometry {
-  const [s0, s1, d0, d1] = BE_VOID[0], hole = [bePt(s0, d0), bePt(s1, d0), bePt(s1, d1), bePt(s0, d1)], b = new GeoBuffer(), v2 = (l: V2[]) => l.map(([x, z]) => new THREE.Vector2(x, z));
-  const P = v2(poly), H = v2(hole); // triangulateShape wants the outline anticlockwise and the hole clockwise
+  const [s0, s1, d0, d1] = BE_VOID[0], holes: V2[][] = [[bePt(s0, d0), bePt(s1, d0), bePt(s1, d1), bePt(s0, d1)], GJB_PIT.poly], b = new GeoBuffer(), v2 = (l: V2[]) => l.map(([x, z]) => new THREE.Vector2(x, z));
+  const P = v2(poly), H = holes.map(v2); // triangulateShape wants the outline anticlockwise and the holes clockwise
   if (THREE.ShapeUtils.isClockWise(P)) P.reverse();
-  if (!THREE.ShapeUtils.isClockWise(H)) H.reverse();
-  const all = [...P, ...H];
+  for (const h of H) if (!THREE.ShapeUtils.isClockWise(h)) h.reverse();
+  const all = [P, ...H].flat();
   for (const p of all) b.vert(p.x - o[0], y, p.y - o[1], 0, 1, 0, p.x / uvScale, -p.y / uvScale);
-  for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(P, [H])) { const up = (all[j].x - all[i].x) * (all[k].y - all[i].y) - (all[j].y - all[i].y) * (all[k].x - all[i].x) < 0; if (up) b.tri(i, j, k); else b.tri(i, k, j); }
+  for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(P, H)) { const up = (all[j].x - all[i].x) * (all[k].y - all[i].y) - (all[j].y - all[i].y) * (all[k].x - all[i].x) < 0; if (up) b.tri(i, j, k); else b.tri(i, k, j); }
   return b.toGeometry();
 }
 

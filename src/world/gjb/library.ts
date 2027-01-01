@@ -301,17 +301,20 @@ function parkingMouth(kit: WorldKit, signs: SignUVs, o: Opening): void {
  * 3.3 m, a strip of dark blue glass over them, lighter piers standing out of the wall; `blank`: slabs only. Outside = left of
  * p → q.
  */
-export function graniteRoadWall(kit: WorldKit, p: V2, q: V2, top: number, blank = false): void {
+export function graniteRoadWall(kit: WorldKit, p: V2, q: V2, top: number, blank = false, panes: Opening[] = []): void {
   const f: Face = [p, q], L = dist(p, q), y = blank ? top : 3.3, n = Math.max(1, Math.round(L / 5.6)), m = Math.max(2, Math.round(L / 1.5));
-  bar(kit, 'flamed', f, 0, L, 0, y, -0.3, 0, GRANITE, 1);
+  skin(kit, 'flamed', p, q, 0, y, 0.3, panes, GRANITE);
+  for (const o of panes) for (const s of [o.s0, (o.s0 + o.s1) / 2, o.s1]) bar(kit, 'metal', f, s - 0.035, s + 0.035, o.y0, o.y1, -0.2, -0.1, FACE.FRAME);
+  const open = (s: number, w = 0) => panes.some((o) => s > o.s0 - w && s < o.s1 + w);
   if (!blank) curtain(kit, p, q, { s0: 0, s1: L, y0: y, y1: top }, 0.14, [['g', 1.5]], [], { glass: coated(col('#7d98ad')), deep: 0.08 });
   bar(kit, 'flamed', f, 0, L, y, y + 0.06, -0.24, 0.05, col('#c4c2bc'), 1);
   const j = col('#6f6d69');
-  bar(kit, 'dark', f, 0, L, 1.64, 1.652, -0.01, 0.004, j);
-  for (let i = 1; i < m; i++) { const s = (L * i) / m; bar(kit, 'dark', f, s, s + 0.012, 0, 1.64, -0.01, 0.004, j); if (i < m) bar(kit, 'dark', f, s + L / m / 2, s + L / m / 2 + 0.012, 1.65, y, -0.01, 0.004, j); }
+  if (!panes.length) bar(kit, 'dark', f, 0, L, 1.64, 1.652, -0.01, 0.004, j);
+  for (let i = 1; i < m; i++) { const s = (L * i) / m; if (open(s) || open(s + L / m / 2)) continue; bar(kit, 'dark', f, s, s + 0.012, 0, 1.64, -0.01, 0.004, j); if (i < m) bar(kit, 'dark', f, s + L / m / 2, s + L / m / 2 + 0.012, 1.65, y, -0.01, 0.004, j); }
   if (blank) return;
   for (let i = 0; i <= n; i++) {
     const s = 0.45 + ((L - 0.9) * i) / n;
+    if (open(s, 0.45)) continue;
     bar(kit, 'flamed', f, s - 0.45, s + 0.45, 0, top, 0, 0.42, col('#c9c7c1'), 1);
     kit.collision.addPolygon([at(f, s - 0.45, 0), at(f, s + 0.45, 0), at(f, s + 0.45, 0.42), at(f, s - 0.45, 0.42)], top, 'concrete', 'wall');
   }

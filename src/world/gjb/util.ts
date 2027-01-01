@@ -141,6 +141,14 @@ export class GroupKit {
   light(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rot = 0): void {
     this.lights.box(cx, cy, cz, sx, sy, sz, rot);
   }
+  /** The world kit with its boxes and buffers led into this group: for the shared builders (wall, flight, skin …) where all of a room is to be culled with it. */
+  pen(): WorldKit {
+    const k = Object.create(this.kit) as WorldKit;
+    k.box = (key, cx, cy, cz, sx, sy, sz, rot, c, uv) => this.box(key, cx, cy, cz, sx, sy, sz, rot, c, uv);
+    k.segBox = (key, a, b, y0, y1, t, c, off, ext, uv) => this.seg(key, a, b, y0, y1, t, c, off, ext, uv);
+    k.buf = (key) => this.b(key);
+    return k;
+  }
   /** Vertical clear-glass pane along a→b from y0 to y1. */
   pane(a: V2, b: V2, y0: number, y1: number): void {
     this.glass.wallQuad(a, b, y0, y1);

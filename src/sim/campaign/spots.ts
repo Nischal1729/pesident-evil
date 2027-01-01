@@ -19,7 +19,7 @@ const by = (l: Anchor[], id: string): Anchor => l.find((q) => q.id === id)!;
 const R = D.safeRoom;
 const SEARCH: Record<string, string> = {
   s_cabin: 'the cabin', s_tent: 'the stretcher', s_car_blue: 'the car', s_car_white: 'the car', s_stall: 'the stall', s_admission: 'the admission desk', s_bus_luggage: 'the luggage', s_lobby_desk: 'the reception desk',
-  s_g01: 'the lab desk', s_g02: 'the bench', s_g03: 'the cupboard', s_g04: 'the bags', s_g05: 'the lab bench', s_corr_b: 'the bench', s_hall_l1: 'the counter', s_quad_stall: 'the stall', s_quad_exam: 'the bags', s_quad_arcade: 'the bags',
+  s_g01: 'the counter', s_g02: 'the bench', s_g03: 'the racks', s_g04: 'the bags', s_g05: 'the cup table', s_corr_b: 'the chairs', s_hall_l1: 'the counter', s_quad_stall: 'the stall', s_quad_exam: 'the bags', s_quad_arcade: 'the bags',
   s_quad_west: 'the table', s_plaza: 'the counter', s_l2_lockers: 'the lockers', s_park_low: 'the scooter', s_park_store: 'the store shelf', s_park_deck: 'the scooter', s_pil: 'the desk', s_robotics: 'the workbench', s_mrd_lobby: 'the desk',
   s_mrd_atrium: 'the bags', s_mrd_office: 'the office', s_audi_seats: 'the bags', s_audi_stage: 'the flight case', s_mrd_gallery: 'the desk', s_be_hall: 'the desk', s_be_f1: 'the locker', s_be_f2_fridge: 'the fridge', s_thindies: 'the food cart',
   s_food_court: 'the counter', s_yard: 'the scrap', s_hostel_alley: 'the bags', s_hostel_east: 'the bags',
