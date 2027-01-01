@@ -29,8 +29,8 @@ import DECALS from './decals.json';
  * pivot of a moving part with children `…__A` / `…__L`; `<item>__<lamp>__E` an emissive face set.
  */
 const DIR = import.meta.env.BASE_URL;
-/** `more`: items made again later; it stands before the others in the dresser's list, so its version of a name wins. */
-export type KitName = 'dress' | 'room' | 'obj' | 'more';
+/** `more`: items made again later; it stands before the others in the dresser's list, so its version of a name wins. `furn`: built in code (world/furniture). */
+export type KitName = 'dress' | 'room' | 'obj' | 'more' | 'furn';
 export type LabelKey = keyof typeof LABELS;
 export type DecalKey = keyof typeof DECALS;
 const LABEL_SIZE = 2048, DECAL_SIZE = 1024;
@@ -43,7 +43,7 @@ export function labelUV(key: LabelKey): [number, number, number, number] {
 
 export interface KitPart { geo: THREE.BufferGeometry; kind: 'atlas' | 'label' | 'lamp' }
 export interface KitMover { name: string; pivot: THREE.Matrix4; parts: KitPart[] }
-export interface KitItem { name: string; kit: Kit; parts: KitPart[]; movers: KitMover[]; lamps: { name: string; geo: THREE.BufferGeometry }[]; box: THREE.Box3; tris: number }
+export interface KitItem { name: string; kit: Kit; parts: KitPart[]; movers: KitMover[]; lamps: { name: string; geo: THREE.BufferGeometry }[]; box: THREE.Box3; tris: number; /** the same of few triangles, for far away (furniture) */ far?: KitPart[] }
 /** `mat` reads paint from vertex colours (merged cells), `plain` is the same without them (single props). */
 export interface Kit { name: KitName; items: Map<string, KitItem>; mat: THREE.MeshStandardMaterial; plain: THREE.MeshStandardMaterial }
 
@@ -204,9 +204,11 @@ export interface PutOpts {
 export interface DecalOpts { y?: number; alpha?: number; color?: THREE.ColorRepresentation; pitch?: number; roll?: number; big?: boolean }
 
 class Buf {
-  pos: Float32Array[] = []; nrm: Int8Array[] = []; uv: Uint16Array[] = []; col: Uint8Array[] = []; idx: Uint32Array[] = [];
+  pos: Float32Array[] = []; nrm: Int8Array[] = []; uv: Uint16Array[] = []; col: Uint8Array[] = []; fu: Uint8Array[] = []; idx: Uint32Array[] = [];
   nv = 0; ni = 0;
+  /** `own`: the model brings its colours (furniture); `c` is then what its tinted parts take (c[0] < 0: none) and a seed in c[3]. */
   add(g: THREE.BufferGeometry, m: THREE.Matrix4, nm: THREE.Matrix3, c: number[]): void {
+    const own = g.attributes.fu ? (g.attributes.color.array as Uint8Array) : null;
     const P = g.attributes.position.array as Float32Array, N = g.attributes.normal.array as Float32Array, U = g.attributes.uv.array as Float32Array, I = g.index!.array;
     const n = P.length / 3, pos = new Float32Array(P.length), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2), col = new Uint8Array(n * 4);
     const e = m.elements, q = nm.elements;
@@ -219,11 +221,12 @@ class Buf {
       const nx = q[0] * a + q[3] * b + q[6] * d, ny = q[1] * a + q[4] * b + q[7] * d, nz = q[2] * a + q[5] * b + q[8] * d, l = 127 / (Math.hypot(nx, ny, nz) || 1);
       nrm[i * 4] = Math.round(nx * l); nrm[i * 4 + 1] = Math.round(ny * l); nrm[i * 4 + 2] = Math.round(nz * l);
       uv[i * 2] = Math.round(Math.min(1, Math.max(0, U[i * 2])) * 65535); uv[i * 2 + 1] = Math.round(Math.min(1, Math.max(0, U[i * 2 + 1])) * 65535);
-      col[i * 4] = c[0]; col[i * 4 + 1] = c[1]; col[i * 4 + 2] = c[2]; col[i * 4 + 3] = c[3];
+      const k = own && (c[0] < 0 || !own[i * 4 + 3]) ? own : null, o = k ? i * 4 : 0, t = k ?? c;
+      col[i * 4] = t[o]; col[i * 4 + 1] = t[o + 1]; col[i * 4 + 2] = t[o + 2]; col[i * 4 + 3] = c[3];
     }
     const idx = new Uint32Array(I.length);
     for (let i = 0; i < I.length; i++) idx[i] = I[i] + this.nv;
-    this.pos.push(pos); this.nrm.push(nrm); this.uv.push(uv); this.col.push(col); this.idx.push(idx);
+    this.pos.push(pos); this.nrm.push(nrm); this.uv.push(uv); this.col.push(col); this.idx.push(idx); if (own) this.fu.push((g.attributes.fu.array as Uint8Array).slice());
     this.nv += n; this.ni += I.length;
   }
   geometry(): THREE.BufferGeometry {
@@ -233,6 +236,7 @@ class Buf {
     g.setAttribute('normal', new THREE.BufferAttribute(join(this.nrm, new Int8Array(this.nv * 4)), 4, true));
     g.setAttribute('uv', new THREE.BufferAttribute(join(this.uv, new Uint16Array(this.nv * 2)), 2, true));
     g.setAttribute('color', new THREE.BufferAttribute(join(this.col, new Uint8Array(this.nv * 4)), 4, true));
+    if (this.fu.length) g.setAttribute('fu', new THREE.BufferAttribute(join(this.fu, new Uint8Array(this.nv * 4)), 4, false));
     const I = join(this.idx, new Uint32Array(this.ni));
     g.setIndex(new THREE.BufferAttribute(this.nv > 65535 ? I : new Uint16Array(I), 1));
     g.computeBoundingBox();
@@ -242,15 +246,17 @@ class Buf {
 }
 
 const LAMP_RGB = [255, 186, 92, 255];
-type Layer = 'small' | 'big';
+/** Metres at which furniture turns into its simple version (from the edge of its cell). */
+const FURN_NEAR = 12;
+type Layer = 'small' | 'big' | 'furn';
 /** Where the camera must be for a closed room's things to be drawn: one box or several. */
 export type Room = { id: string; boxes: THREE.Box3[] };
 interface Cell { bufs: Map<string, Buf>; layer: Layer; indoor: boolean; room: Room | null }
-interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; shadow: number; parked: boolean; room: Room | null }
+interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; /** not drawn nearer than this (the far version of furniture) */ from: number; shadow: number; parked: boolean; room: Room | null }
 
-const CELL: Record<Layer, number> = { small: 26, big: 44 };
+const CELL: Record<Layer, number> = { small: 26, big: 44, furn: 22 };
 /** Storeys: things on different floors must not share a mesh. */
-const storey = (y: number): number => (y < 3 ? 0 : y < 5.9 ? 1 : y < 10 ? 2 : 3);
+const storey = (y: number, fine = false): number => (y < 3 ? 0 : y < 5.9 ? 1 : y < 10 ? 2 : fine ? 3 + Math.floor((y - 10) / 3.4) : 3);
 const _m = new THREE.Matrix4(), _nm = new THREE.Matrix3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 const sRGB8 = (c: THREE.Color): number[] => [c.r * 255, c.g * 255, c.b * 255, 255].map((v) => Math.max(0, Math.min(255, Math.round(v))));
 
@@ -294,7 +300,7 @@ export class SetDresser {
 
   private cell(layer: Layer, x: number, y: number, z: number): Cell {
     const s = CELL[layer], indoor = this.indoor;
-    const key = `${layer}${indoor ? 'i' : ''}${this.room ? `:${this.room.id}` : ''}|${Math.floor(x / s)}|${Math.floor(z / s)}|${storey(y)}`;
+    const key = `${layer}${indoor ? 'i' : ''}${this.room ? `:${this.room.id}` : ''}|${Math.floor(x / s)}|${Math.floor(z / s)}|${storey(y, layer === 'furn')}`;
     let c = this.cells.get(key);
     if (!c) { c = { bufs: new Map(), layer, indoor, room: this.room }; this.cells.set(key, c); }
     return c;
@@ -330,12 +336,19 @@ export class SetDresser {
     const nm = _nm.getNormalMatrix(m).clone();
     const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
     if (o.repaint) c[3] = 0;
-    const cell = this.cell(big ? 'big' : 'small', x, y, z);
+    const furn = it.kit.name === 'furn';
+    if (furn) { // own colours unless the placement brings one (as written, not linear); a seed shifts the grain
+      if (o.color !== undefined) { const h = _c.set(o.color).getHex(); c[0] = h >> 16; c[1] = (h >> 8) & 255; c[2] = h & 255; } else c[0] = -1;
+      c[3] = Math.floor((Math.abs(Math.sin(x * 12.99 + z * 78.23 + y) * 43758.5) % 1) * 255);
+    }
+    const cell = this.cell(furn ? 'furn' : big ? 'big' : 'small', x, y, z);
+    if (it.far) for (const p of it.far) this.buf(cell, 'furn:far').add(p.geo, m, nm, c);
+    if (furn && this.quality.materialDetail !== 0) for (const p of it.parts) this.buf(cell, 'furn').add(p.geo, m, nm, c);
     const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3) => { for (const p of parts) this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name).add(p.geo, mm, nn, c); };
     // gas cylinders can go up, so each one is its own object (render/TrickView.ts)
     const hot = name === 'lpg' && !!this.col;
     if (hot) { if (!GAS_MODEL.parts.length) GAS_MODEL.parts = it.parts.map((p) => ({ geo: p.geo, mat: p.kind === 'label' ? this.mats.label : it.kit.plain })); }
-    else add(it.parts, m, nm);
+    else if (!furn) add(it.parts, m, nm);
     for (const mv of it.movers) { const mm = m.clone().multiply(mv.pivot); add(mv.parts, mm, new THREE.Matrix3().getNormalMatrix(mm)); }
     if (it.lamps.length && !o.unlit) for (const l of it.lamps) {
       const screen = l.name.startsWith('screen');
@@ -417,9 +430,10 @@ export class SetDresser {
     const k = low ? 0.55 : med ? 0.8 : 1;
     const shadows = q.shadowMapSize > 0;
     let tris = 0;
+    const pair = new Map<string, CellMesh>();
     for (const [key, c] of this.cells) for (const [bk, b] of c.bufs) {
       if (low && c.layer === 'small' && bk === 'decal') continue;
-      const mat = bk === 'label' ? this.mats.label : bk === 'lit' ? this.mats.lit : bk === 'decal' ? this.mats.decal : bk === 'glow' ? this.mats.glow : bk === 'lamp' ? this.mats.lamp : this.kitList.find((x) => x.name === bk)!.mat;
+      const mat = bk === 'label' ? this.mats.label : bk === 'lit' ? this.mats.lit : bk === 'decal' ? this.mats.decal : bk === 'glow' ? this.mats.glow : bk === 'lamp' ? this.mats.lamp : this.kitList.find((x) => x.name === bk.split(':')[0])!.mat;
       const flat = bk === 'decal' || bk === 'glow';
       const geo = b.geometry();
       tris += b.ni / 3;
@@ -432,9 +446,11 @@ export class SetDresser {
       mesh.geometry.boundingSphere = new THREE.Sphere(bs.center.clone(), bs.radius);
       this.meshes.push({
         mesh, box, centre: bs.center.clone(), radius: bs.radius, parked: false, room: c.room,
-        cull: (c.indoor ? (c.layer === 'big' ? 40 : 24) : c.layer === 'big' ? (flat ? 70 : 170) : flat ? 34 : 42) * k,
-        shadow: shadows && !flat && bk !== 'lamp' && c.layer === 'big' && !low ? (q.shadowMapSize >= 4096 ? 34 : 22) : 0,
+        cull: bk === 'furn' ? FURN_NEAR * k : c.layer === 'furn' ? (c.indoor ? 60 : 110) * k : (c.indoor ? (c.layer === 'big' ? 40 : 24) : c.layer === 'big' ? (flat ? 70 : 170) : flat ? 34 : 42) * k,
+        from: bk === 'furn:far' && !low ? FURN_NEAR * k : 0,
+        shadow: shadows && !flat && bk !== 'lamp' && c.layer !== 'small' && !low ? (q.shadowMapSize >= 4096 ? 34 : 22) : 0,
       });
+      if (bk === 'furn' || bk === 'furn:far') { const me = this.meshes[this.meshes.length - 1], o = pair.get(key); if (o) { o.box.union(box); me.box = o.box; } else pair.set(key, me); } // both change over at the same spot
       this.group.add(mesh);
     }
     this.cells.clear();
@@ -464,7 +480,7 @@ export class SetDresser {
   private cull(p: THREE.Vector3): void {
     for (const c of this.meshes) {
       const d = c.box.distanceToPoint(p);
-      const off = d > c.cull || (c.room !== null && !c.room.boxes.some((b) => b.containsPoint(p)));
+      const off = d > c.cull || d <= c.from - 1e-6 || (c.room !== null && !c.room.boxes.some((b) => b.containsPoint(p)));
       if (off !== c.parked) {
         c.parked = off;
         const s = c.mesh.geometry.boundingSphere!;

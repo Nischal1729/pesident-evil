@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { StaticCollision } from '../../sim/Collision';
 import { SHELL_WINDOWS } from '../bayfacade';
 import { GeoBuffer } from '../buildings';
+import { FURNITURE } from '../dressing/furniture';
 import { col, type DetailKey, type WorldKit } from '../kit';
 import { BE_LIFT, type V2 } from '../layout';
 import { mainsPowered, worldUniforms } from '../materials';
@@ -351,7 +352,7 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
     zone = 'c'; for (const s of [-3.7, 0, 3.7]) { bx(B('plaster'), s + 1.7, s + 2.0, 1.7, 10.6, HIGH - 0.35, HIGH, C.ceiling, 0.5); for (const d of [3.2, 6.2, 9.0]) panel(s, d, HIGH, 0.5, 0.5); }
     { const q = P(0, 5.5); kit.lampPoints.push(new THREE.Vector3(q[0], HIGH - 0.6, q[1])); }
   }
-  function fan(s: number, d: number, cy: number): void { const m = B('metal'), w = col('#dcdad4'); bx(m, s - 0.015, s + 0.015, d - 0.015, d + 0.015, cy - 0.5, cy, C.white); bx(m, s - 0.1, s + 0.1, d - 0.1, d + 0.1, cy - 0.6, cy - 0.5, C.white); hq(m, s - 0.62, s + 0.62, d - 0.06, d + 0.06, cy - 0.56, false, w); hq(m, s - 0.06, s + 0.06, d - 0.62, d + 0.62, cy - 0.56, false, w); }
+  function fan(s: number, d: number, cy: number): void { const p = P(s, d); FURNITURE.push({ name: 'fan_ceiling', x: p[0], y: cy, z: p[1], yaw: s * 2.3 + d * 1.7, pitch: 0, roll: 0, shadow: false }); }
   { // the two stairs to −1 in the strip along the orange wall: they start at its ends and meet on the basement floor in the middle
     const [s0, s1, d0, d1] = VOID[0], g = B('granite'), pl = B('plaster'), m = B('metal'), a = d0 + 0.03, b = d1 - 0.12, n = 24, top = FL[0], low = -3.35, h = (top - low) / n, run = 0.3; zone = 'c';
     for (const sg of [1, -1]) { // sg: the way down

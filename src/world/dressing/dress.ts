@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Assets } from '../../core/Assets';
 import type { QualityProfile } from '../../core/Settings';
 import type { StaticCollision } from '../../sim/Collision';
+import { furnitureKit } from '../furniture/kit';
 import { FURNITURE } from './furniture';
 import { loadKit, SetDresser, sharedMaterials, type Kit, type LabelKey } from './kit';
 import { Stage, type PlaceVehicle } from './stage';
@@ -23,7 +24,7 @@ import { parking, south } from './south';
 export async function dressCampus(assets: Assets, col: StaticCollision, quality: QualityProfile, veh: PlaceVehicle): Promise<THREE.Group | null> {
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('nodress')) { FURNITURE.length = 0; return null; } // nav comparison (tools/test/anchors.mjs)
   const [more, dress, room, mats] = await Promise.all([loadKit(assets, 'more'), loadKit(assets, 'dress'), loadKit(assets, 'room'), sharedMaterials(assets)]);
-  const kits = [more, dress, room].filter((k): k is Kit => !!k);
+  const kits = [furnitureKit(), more, dress, room].filter((k): k is Kit => !!k);
   if (!kits.length) return null;
   const d = new SetDresser(kits, mats, col, quality);
   const s = new Stage(d, veh, col);
