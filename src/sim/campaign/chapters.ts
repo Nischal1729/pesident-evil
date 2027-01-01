@@ -810,8 +810,10 @@ function* finalBell(c: Ctx): Gen {
   const o = c.objective({ id: 'quad', title: 'Face the Proctor in the Quad', detail: 'There are two crates with ammunition in there', markers: [S.quadIn.pos] });
   yield () => !!c.near(S.quadIn.pos, 16, 2.5);
   c.mood('boss');
-  const b = w.boss.startFight(...S.quadBoss.pos);
+  const b = w.boss.startFight(...S.quadBoss.pos), refuge = w.safeZones;
+  w.safeZones = []; // no sitting it out in the lounge: he would stand at the door for ever
   yield* c.cutscene('showdown');
+  c.warn('He has the keys to every room: the lounge will not keep him out');
   if (squad(c)) c.say('c4_quad');
   const him = (): V3[] => (w.boss.body ? [[w.boss.body.pos.x, w.boss.body.pos.y + 0.6, w.boss.body.pos.z]] : []);
   c.track(o, him, { title: 'End his exam', detail: undefined, ordered: true, steps: [{ text: 'Shoot him until he is on his knees' }, { text: 'Ring the brass bell before he gets up' }] });
@@ -824,7 +826,7 @@ function* finalBell(c: Ctx): Gen {
   });
   S.quadCrates.forEach((_, i) => crate(i));
   let over = false, half = false, told = false;
-  w.boss.onDefeated = () => { over = true; };
+  w.boss.onDefeated = () => { over = true; w.safeZones = refuge; };
   if (encoreOpen()) c.spawn(encoreQuad(c, () => over));
   const bell = c.thing({ id: 'hand_bell', prop: 'bell', ...S.handBell, label: '', state: 'ready', hold: 2.4, r: 2.4 }, () => {
     if (!w.boss.kneeling) return false;
