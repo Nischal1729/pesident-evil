@@ -388,13 +388,18 @@ export function bePt(s: number, d: number): V2 {
   const f = BE_FRAME;
   return [f.origin[0] + f.s[0] * s + f.d[0] * d, f.origin[1] + f.s[1] * s + f.d[1] * d];
 }
-/** Floor tops of the enterable BE-block core (G = entrance plinth) and the underside of the solid block above it. */
-export const BE_LEVELS = { G: 0.45, F1: 3.95, F2: 7.45, top: 10.65 };
 /**
- * Half-width (s) of the enterable core's room wings (d 10…32). Wide enough for BE classrooms with three columns of
- * benches and two ≥ 2 m aisles; the footprint notch of `bblock` and the `bblock_core` cap use it.
+ * Floor tops of BE's ground, first and second floor (the shell's 3.8 m storeys, so the rooms' windows stand behind the
+ * shell's) and the underside of the solid block above them.
  */
-export const BE_WING = 18.5;
+export const BE_LEVELS = { G: 0.45, F1: 4.25, F2: 8.05, top: 11.55 };
+/**
+ * Inner face of BE's outer walls on those three floors, in the BE frame (src/world/be/plan.ts has the rooms): the whole
+ * plan of the block, 1.1 m inside the shell, from the entrance wall round by the north, west and south.
+ */
+export const BE_INNER: V2[] = [
+  [-6.5, 1.6], [-11.2, 1.6], [-11.2, 1.1], [-38.9, 1.1], [-38.9, 34.8], [-9, 34.8], [-9, 46.6], [32.9, 46.6], [32.9, 49.4], [38.9, 49.4], [38.9, 1.1], [11.2, 1.1], [11.2, 1.6], [6.5, 1.6],
+];
 /**
  * The outside of the BE block in its own frame (src/world/beShell.ts; reference/BE_NOTES.md §7: the 11th-floor plan
  * board, the satellite roof and a camera fit of three 2026 frames). Outline: s0…s1 along the straight east face; the west
@@ -654,8 +659,9 @@ export const BUILDINGS: BuildingDef[] = [
   // hand-built (src/world/beShell.ts), so these entries only carry the collision and the plan.
   {
     id: 'bblock', name: 'B-Block (BE block)', style: 'bblock', floors: 12, floorH: BE_SHELL.fh, top: BE_SHELL.top, custom: true, roof: { parapet: 1.6 },
-    poly: [bePt(BE_SHELL.s0, 0), bePt(-BE_SHELL.tower.s, 0), bePt(-BE_SHELL.tower.s, BE_SHELL.entryD), bePt(-9, BE_SHELL.entryD), bePt(-9, 10), bePt(-BE_WING, 10), bePt(-BE_WING, 32), bePt(BE_WING, 32), bePt(BE_WING, 10), bePt(9, 10), bePt(9, BE_SHELL.entryD), bePt(BE_SHELL.tower.s, BE_SHELL.entryD), bePt(BE_SHELL.tower.s, 0), bePt(BE_SHELL.s1, 0),
-      bePt(BE_SHELL.s1, BE_SHELL.dS), bePt(BE_SHELL.sm1, BE_SHELL.dS), bePt(BE_SHELL.sm1, BE_SHELL.dM), bePt(BE_SHELL.sm0, BE_SHELL.dM), bePt(BE_SHELL.sm0, BE_SHELL.dN), bePt(BE_SHELL.s0, BE_SHELL.dN)],
+    // a ring: the enterable floors stand open to the entrance, bblock_core closes them from above
+    poly: [...([[BE_SHELL.s0, 0], [-BE_SHELL.tower.s, 0], [-BE_SHELL.tower.s, BE_SHELL.entryD], [-6.5, BE_SHELL.entryD], ...BE_INNER, [6.5, BE_SHELL.entryD], [BE_SHELL.tower.s, BE_SHELL.entryD], [BE_SHELL.tower.s, 0], [BE_SHELL.s1, 0],
+      [BE_SHELL.s1, BE_SHELL.dS], [BE_SHELL.sm1, BE_SHELL.dS], [BE_SHELL.sm1, BE_SHELL.dM], [BE_SHELL.sm0, BE_SHELL.dM], [BE_SHELL.sm0, BE_SHELL.dN], [BE_SHELL.s0, BE_SHELL.dN]] as V2[]).map(([s, d]) => bePt(s, d))],
     sign: { text: 'BE BLOCK', sub: 'COMPUTER SCIENCE & ENGG', edge: 9, offset: 0.5, color: '#2f3a40' },
   },
   {
@@ -664,7 +670,7 @@ export const BUILDINGS: BuildingDef[] = [
   },
   {
     id: 'bblock_core', name: 'BE block (over the enterable core)', style: 'bblock', floors: 9, floorH: BE_SHELL.fh, base: BE_LEVELS.top, top: BE_SHELL.top, custom: true, roof: { parapet: 0 },
-    poly: [bePt(-BE_WING, 10), bePt(-9, 10), bePt(-9, 0), bePt(9, 0), bePt(9, 10), bePt(BE_WING, 10), bePt(BE_WING, 32), bePt(-BE_WING, 32)],
+    poly: ([[-BE_SHELL.tower.s, 0], ...BE_INNER.slice(2, -2), [BE_SHELL.tower.s, 0]] as V2[]).map(([s, d]) => bePt(s, d)),
   },
   // OSM "Admission Enquiry" (way 347418529), the white mural building the main gate's south pillar is built into. Its
   // ground floor is an enterable enquiry hall facing the entry walkway (src/world/admissionHall.ts): a walls-only shell
