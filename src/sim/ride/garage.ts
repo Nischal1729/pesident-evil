@@ -138,7 +138,7 @@ get bag(): GarageState {
       if (q === 'cable') p.scrap -= RIDE.repair.scrap; else b[q]--;
       if (q === 'petrol') this.pour(r, RIDE.bottle); else this.met(r, q);
       this.rides.tell(r, q === 'petrol' ? 'fill' : 'fix', 0, p);
-      this.say(p, r.need.length ? `${NEED_TEXT[q].did}. Still: ${this.lacks(r)}` : `${NEED_TEXT[q].did}. The ${this.name(r)} is yours: E to ride`, 'good');
+      this.say(p, r.need.length ? `${NEED_TEXT[q].did}. Still: ${this.lacks(r)}` : `${NEED_TEXT[q].did}. The ${this.name(r)} is yours: E to ${r.m.spec.body ? 'drive' : 'ride'}`, 'good');
     } else if (o.act === 'fill') { b.petrol--; this.pour(r, RIDE.bottle); this.rides.tell(r, 'fill', 0, p); }
     else if (o.act === 'mend') { p.scrap -= RIDE.repair.scrap; r.hp = Math.min(100, r.hp + RIDE.repair.hp); this.rides.tell(r, 'fix', 0, p); this.say(p, `The ${this.name(r)} runs as it should again`, 'good'); }
     this.sync(); this.rides.net.publish(true);
