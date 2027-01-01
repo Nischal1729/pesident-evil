@@ -9,7 +9,7 @@ import { buildLandscape } from './landscape';
 import {
   AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GJB_PIT, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
-  bePt, EAST_YARD, PARKING, pkAt,
+  bePt, EAST_YARD, PARKING, pkAt, TERRAIN,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
 import { buildFacadeDetail } from './facadeDetail';
@@ -37,6 +37,7 @@ import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
 import { buildGBlock } from './gblock';
+import { buildOpera } from './gjb/opera';
 import { buildSouthHall } from './gjb/southhall';
 import { buildBENorth } from './beNorth';
 import { VOID as BE_VOID } from './be/plan';
@@ -321,6 +322,11 @@ export class CampusBuilder {
         }
       }
       for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) buf.quad(rows[r] + k, rows[r] + k + 1, rows[r + 1] + k + 1, rows[r + 1] + k);
+      for (const end of [i === 0 ? -1 : 0, i === pts.length - 2 ? 1 : 0]) { // the run's first and last block show their end face
+        if (!end) continue;
+        const s = end < 0 ? 0.01 : l - 0.01, dy = end < 0 ? dy0 : dy1, v = prof.map(([o, y, , , h]) => buf.vert(a[0] + tx * s + nx * (o + off), y ? y + dy : 0, a[1] + tz * s + nz * (o + off), tx * end, 0, tz * end, i + 0.3 + (o + hw), h, white));
+        for (let k = 1; k < 5; k++) end < 0 ? buf.tri(v[0], v[k + 1], v[k]) : buf.tri(v[0], v[k], v[k + 1]);
+      }
     }
   }
 
@@ -384,6 +390,7 @@ export class CampusBuilder {
     buildFBlock(shell, this.signs);
     buildGBlock(shell, this.signs);
     buildSouthHall(shell);
+    buildOpera(this.kit);
     buildBENorth(shell);
     buildBackGate(shell, this.signs);
     buildHostel(shell, this.signs);
@@ -507,6 +514,9 @@ export class CampusBuilder {
             const f = n ? k / n : 0;
             buf.box(a[0] + dx * f, w.height / 2 + 0.1, a[1] + dz * f, 0.7, w.height + 0.2, 0.7, rot, undefined, 0.5);
           }
+          // a pier where the ground under the wall jumps to the raised level, and the wall with it
+          const X = TERRAIN.orrX0, f = (X - 0.28 - a[0]) / dx;
+          if (f > 0 && f < 1) { const z = a[1] + dz * f, h = TERRAIN.h + w.height + 0.16; buf.box(X - 0.28, h / 2, z, 0.54, h, 1.1, 0, undefined, 0.5); coping.box(X - 0.3, h + 0.05, z, 0.56, 0.1, 1.2, 0, undefined, 0.5); }
         }
       }
     }

@@ -40,6 +40,7 @@ export function buildAdmissionHall(kit: WorldKit): void {
   C.addPolygon(F.poly([[0.3, 13.2], [17.4, 13.2], [17.4, 13.5], [0.3, 13.9]]), H, 'concrete', 'adm:wall');
   k.fbox('plaster', 0.3, 0, 13.2, 17.4, CEIL, 13.35, white, 0.5);
   C.addPolygon(R(17.7, 0, 27.9, 13.3), H, 'concrete', 'adm:solid'); // service rooms behind the gate pillar
+  for (const [s0, s1] of [[0.3, GLAZE[0]], [GLAZE[1], 17.4]] as V2[]) k.fbox('plaster', s0, 0, 0.02, s1, CEIL, 0.16, white, 0.5); // (the block's shell has only an outer face)
   for (const [s0, s1] of [[0, GLAZE[0]], [GLAZE[1], 17.7]] as V2[]) C.addPolygon(R(s0, -0.06, s1, 0.16), H, 'concrete', 'adm:wall');
   k.fflat('plaster', [[0.3, 0.1], [17.4, 0.1], [17.4, 13.2], [0.3, 13.2]], CEIL, white, 2, true);
   // timber-slat ceiling with linear lights between the slats

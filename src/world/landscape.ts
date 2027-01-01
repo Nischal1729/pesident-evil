@@ -531,7 +531,8 @@ function chainLinkTexture(): THREE.CanvasTexture {
 function forecourtPlanters(kit: WorldKit): void {
   for (const [x, z, w, d] of [[102.9, -111.4, 4, 1.4], [103.0, -104, 4, 1.4], [103.1, -96.5, 4, 1.4]] as number[][]) {
     kit.box('stone', x, 0.45, z, d, 0.9, w, 0, col('#a4a19b'));
-    kit.box('stone', x, 0.92, z, d + 0.1, 0.05, w + 0.1, 0, col('#3c3e40'));
+    for (const s of [-1, 1]) { kit.box('stone', x + (s * (d - 0.1)) / 2, 0.92, z, 0.2, 0.05, w + 0.1, 0, col('#3c3e40')); kit.box('stone', x, 0.92, z + (s * (w - 0.1)) / 2, d - 0.3, 0.05, 0.2, 0, col('#3c3e40')); }
+    kit.buf('dark', x, z).flatPoly([[x - d / 2 + 0.1, z - w / 2 + 0.1], [x + d / 2 - 0.1, z - w / 2 + 0.1], [x + d / 2 - 0.1, z + w / 2 - 0.1], [x - d / 2 + 0.1, z + w / 2 - 0.1]], 0.908, col('#43372b'), 1.5);
     mixedBed(kit, [[x - d / 2 + 0.08, z - w / 2 + 0.08], [x + d / 2 - 0.08, z - w / 2 + 0.08], [x + d / 2 - 0.08, z + w / 2 - 0.08], [x - d / 2 + 0.08, z + w / 2 - 0.08]], 0.9, Math.round(x * 7 - z), 0.95, 0.4);
     kit.collision.addPolygon([[x - d / 2, z - w / 2], [x + d / 2, z - w / 2], [x + d / 2, z + w / 2], [x - d / 2, z + w / 2]], 0.9, 'concrete', 'planter');
   }

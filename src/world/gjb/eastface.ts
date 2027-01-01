@@ -5,6 +5,7 @@ import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, GJB_LOBBY, gjbcEastX, type 
 import { collideWallWith, wallWith, type Opening } from '../openings';
 import type { SignUVs } from '../signs';
 import { colonnadeFrom, curtain, dist, FACE, skin, slopedWall } from './faceKit';
+import { PASSAGE } from './operaFoyer';
 import { buildEastVolumes } from './eastupper';
 import { rect } from './util';
 
@@ -89,7 +90,9 @@ function colonnade(kit: WorldKit): void {
     { s0: F.porch, s1: F.s1, solid: [[5.05, L1], [T, soffit]] }, { s0: F.s1, s1: 99, solid: [[5.05, soffit]] },
   ]);
   cells(-84, -76, [{ s0: 0, s1: 99, solid: [[floor, L1 - 0.4]] }]); // (the cafe and the lounge above it: eastblock.ts)
-  cells(-76, upper0, [{ s0: 0, s1: 99, solid: [[L1 - 0.4, soffit]] }]); // (the food hall under it: foodhall.ts)
+  // (the food hall under it: foodhall.ts)
+  { const D = PASSAGE.door, k = dist(P(upper0, glassO), P(-76, glassO)) / (upper0 + 76), d0 = (upper0 - D[1]) * k, d1 = (upper0 - D[0]) * k; // the way out of the passage to the terrace
+    cells(-76, upper0, [{ s0: 0, s1: d0, solid: [[L1 - 0.4, soffit]] }, { s0: d0, s1: d1, solid: [[L1 - 0.4, L1], [8.6, soffit]] }, { s0: d1, s1: 99, solid: [[L1 - 0.4, soffit]] }]); }
   // the wide corner pier at the drive-through, full height
   const oF = COL_O + COL_D / 2, N = driveFootpathZ;
   const xF = E(pierN) + oF, xB = E(pierS) - 0.15, xW = 78.2;
@@ -173,10 +176,12 @@ function porch(kit: WorldKit): void {
   c.addPolygon(strip(zS - 0.4, zS, 0.86, oF), top, 'concrete', 'wall');
   c.addPolygon(strip(zN, zN + 0.4, 0.86, oF), top, 'concrete', 'wall');
   for (const [a, b] of [[P(zS, oF + 0.01), P(zm, oF + 0.01)], [P(n0, oF + 0.01), P(zN, oF + 0.01)], [P(zN - 0.01, oF), P(zN - 0.01, 0.86)]] as [V2, V2][]) kit.segBox('granite', a, b, 0, 0.22, 0.05, GRANITE, 0, 0, 1);
+  for (const [a, b] of [[P(pierS, glassO + 0.16), P(zS, glassO + 0.16)], [P(pierS + 0.03, glassO + 0.1), P(pierS + 0.03, 0.86)]] as [V2, V2][]) kit.segBox('metal', a, b, soff - 0.02, top + 0.02, 0.08, col('#44484e'), 0, 0, 0.5); // closes the roof towards the glass
   // roof slab with a black drip edge, grey soffit with recessed downlights
   for (const down of [false, true]) kit.buf('concrete', 86, -106).flatPoly([...strip(pierS, zS, glassO, oF - 0.05), P(zN, oF - 0.05), P(zN, 0.8), P(pierS, 0.8)], top + (down ? -0.02 : 0.02), ROOF, 2, down);
   for (const [a, b] of [[P(zS, oF), P(zN, oF)], [P(zN, oF), P(zN, 0.86)], [P(zS, 0.86), P(zS, oF)]] as [V2, V2][]) kit.segBox('polished', a, b, top, top + 0.07, 0.14, COPING, -0.05, 0.06, 0.5);
   kit.buf('paint', 86, -106).flatPoly([...strip(pierS, zS, glassO, oF - 0.42), P(zN, oF - 0.42), P(zN, 0.8), P(pierS, 0.8)], soff, col('#8d8a84'), 2, true);
+  skin(kit, 'clad', P(zS, glassO - 0.1), P(zS, 0.86), soff - 0.03, top, 0.4, [], CREAM); // its end over the colonnade
   c.addPolygon(strip(pierS, zS, glassO, oF - 0.42), top - soff, 'concrete', 'porch_roof', soff);
   for (const [z, o] of [[zN + 2.6, 2.6], [zN + 6.0, 2.6], [zS - 2.6, 2.6], [zN + 4.3, -0.9], [zS - 4.0, -0.9]]) {
     kit.box('paint', E(z) + o, soff - 0.01, z, 0.42, 0.02, 0.42, 0, col('#c4c1ba'));
