@@ -23,7 +23,7 @@ function nearSeat(): THREE.BufferGeometry {
   // back: pleats every 9 cm, a smooth head part, the top rolled over
   const front: [number, number, number][] = [[-0.05, 0.4, 0.235], [-0.07, 0.49, 0.24], [-0.072, 0.5, 0.24], [-0.09, 0.59, 0.243], [-0.092, 0.6, 0.243], [-0.108, 0.69, 0.245], [-0.11, 0.7, 0.245], [-0.126, 0.79, 0.245], [-0.128, 0.8, 0.245], [-0.145, 0.92, 0.243], [-0.16, 0.99, 0.225], [-0.185, 1.03, 0.19]];
   sheet(g, front, 1, 0.045, (i) => (i === 2 || i === 4 || i === 6 || i === 8 ? D : i > 8 ? OC.seatLt : S), 6);
-  sheet(g, [[-0.12, 0.38, 0.235], [-0.17, 0.7, 0.245], [-0.215, 0.95, 0.24], [-0.185, 1.03, 0.19]], -1, 0.03, () => OC.shell, 4);
+  sheet(g, [[-0.12, 0.38, 0.235], [-0.17, 0.7, 0.245], [-0.215, 0.95, 0.24], [-0.185, 1.03, 0.19]], -1, 0.03, (i) => shade(OC.seat, 0.72 + 0.1 * i), 4);
   // edges between the two sheets
   for (const sg of [1, -1]) { const a: [number, number, number][] = [[-0.05, 0.4, 0.235], [-0.108, 0.69, 0.245], [-0.145, 0.92, 0.243], [-0.185, 1.03, 0.19]], b: [number, number, number][] = [[-0.12, 0.38, 0.235], [-0.17, 0.7, 0.245], [-0.215, 0.95, 0.24], [-0.186, 1.03, 0.19]]; for (let i = 1; i < 4; i++) { const id = [a[i - 1], b[i - 1], b[i], a[i]].map(([z, y, w]) => g.vert(w * sg, y, z, sg, 0.1, 0, 0, y, OC.seatDk)); sg > 0 ? g.quad(id[0], id[1], id[2], id[3]) : g.quad(id[3], id[2], id[1], id[0]); } }
   // the crest
@@ -40,7 +40,7 @@ function nearSeat(): THREE.BufferGeometry {
 /** The same from afar: sits inside the detailed one, so both may be drawn at once. */
 function farSeat(): THREE.BufferGeometry {
   const g = new GeoBuffer({ color: true }), B: [number, number, number][] = [[-0.075, 0.42, 0.225], [-0.125, 0.78, 0.235], [-0.165, 0.975, 0.205]];
-  sheet(g, B, 1, 0.01, (i) => (i > 1 ? OC.seatLt : OC.seat), 1); sheet(g, B.map(([z, y, w]) => [z - 0.03, y, w]), -1, 0, () => OC.shell, 1);
+  sheet(g, B, 1, 0.01, (i) => (i > 1 ? OC.seatLt : OC.seat), 1); sheet(g, B.map(([z, y, w]) => [z - 0.03, y, w]), -1, 0, (i) => shade(OC.seat, 0.72 + 0.14 * i), 1);
   sheet(g, [[0.1, 0.33, 0.21], [0.172, 0.5, 0.21], [0.11, 0.55, 0.205]], 1, 0, (i) => (i ? OC.seat : OC.seatDk), 1); sheet(g, [[0.075, 0.33, 0.21], [0.1, 0.54, 0.205]], -1, 0, () => OC.seat, 1);
   g.box(-PITCH / 2, 0.63, 0.05, 0.05, 0.024, 0.34, 0, OC.arm, 1, true); g.box(-PITCH / 2, 0.31, 0.02, 0.026, 0.6, 0.22, 0, OC.seatDk, 1, true);
   return g.toGeometry();

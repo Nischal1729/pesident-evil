@@ -83,7 +83,7 @@ export function buildOpera(kit: WorldKit): void {
   {
     const S = STALLS, lvF = (i: number) => S.front.rise * i, lvR = (i: number) => O.level[0] + S.rear.rise * i;
     const step = (t0: number, t1: number, h: number, prev: number, stripe: boolean) => {
-      k.solid(-W, W, t0, t1, 0, h, 'opera:tier'); k.bx('polished', -W, W, t0, t1, prev - 0.06, h, OC.granite); if (stripe) k.bx('granite', -W, W, t0 - 0.003, t0 + 0.3, h - 0.06, h + 0.004, OC.tread);
+      k.solid(-W, W, t0, t1, 0, h, 'opera:tier'); k.bx('polished', -W, W, t0, t1, prev - 0.06, h, OC.granite); if (stripe) for (const [a, b] of [[-W, -AISLE[1]], [-AISLE[0], AISLE[0]], [AISLE[1], W]] as V2[]) k.bx('granite', a, b, t0 - 0.003, t1, prev - 0.02, h + 0.004, OC.tread);
       if (stripe) for (const [a, b] of [[-AISLE[1], -AISLE[0]], [AISLE[0], AISLE[1]]] as V2[]) k.bx('polished', a + 0.03, b - 0.03, t0 - 0.004, t0 + 0.34, h - 0.06, h + 0.005, OC.pale);
     };
     k.flat('polished', -W, W, -0.05, S.front.t, 0.006, OC.granite);
@@ -119,7 +119,7 @@ export function buildOpera(kit: WorldKit): void {
       const P = [q(-u, h0), q(u, h0), q(u, ha), q(-u, ha)].map((p) => [p[0] + e * off, p[1], p[2]] as P3), U = [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]], id = P.map((p, j) => g.vert(p[0], p[1], p[2], e, 0, 0, U[j][0], U[j][1], c)); e > 0 ? g.quad(id[0], id[1], id[2], id[3]) : g.quad(id[3], id[2], id[1], id[0]);
     };
     const v0 = i * 0.27 + (e > 0 ? 0 : 0.5);
-    put(strips, 0.24, 0.02, h1, 0.05, [0, v0, 1, v0 + h1 / 16]); put(halo, 1.5, 0.02, h1, 0.035, [0.004, 0, 0.496, 1], new THREE.Color(0.1, 0.09, 0.17));
+    put(strips, 0.24, 0.02, h1, 0.05, [0, v0, 1, v0 + h1 / 16]); put(halo, 1.5, 0.02, h1, 0.035, [0.004, 0, 0.496, 1], new THREE.Color(0.055, 0.045, 0.09));
     for (const u of [-0.28, 0.28]) k.bx('wood', e * (W - 0.05), e * W, t + u - 0.03, t + u + 0.03, 0, h1, OC.seam);
   });
   ceiling(k, dots);
@@ -137,7 +137,7 @@ export function buildOpera(kit: WorldKit): void {
   const lit = mainsPowered(new THREE.MeshBasicMaterial({ map: art.map, color: new THREE.Color(1.05, 1.05, 1.05), ...off })); add(glow, lit, 'opera:glow signs');
   add(exits, new THREE.MeshBasicMaterial({ map: art.map, color: new THREE.Color(0.8, 0.8, 0.8), ...off }), 'opera:exit signs'); // (on batteries)
   add(dots, mainsPowered(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.62, 1.5) })), 'opera:spot signs');
-  const bar = stripTexture(), sm = mainsPowered(new THREE.MeshBasicMaterial({ map: bar, color: new THREE.Color(0.62, 0.62, 0.62) })); add(strips, sm, 'opera:strip signs'); kit.updatables.push((dt) => { bar.offset.y = (bar.offset.y + dt * 0.012) % 1; });
+  const bar = stripTexture(), sm = mainsPowered(new THREE.MeshBasicMaterial({ map: bar, color: new THREE.Color(0.3, 0.38, 0.46) })); add(strips, sm, 'opera:strip signs'); kit.updatables.push((dt) => { bar.offset.y = (bar.offset.y + dt * 0.012) % 1; });
   add(halo, mainsPowered(new THREE.MeshBasicMaterial({ map: glowTexture(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...off })), 'opera:halo signs', 2);
 
   // (no windows: only from inside the ring of foyers does one see into the hall)
@@ -213,7 +213,7 @@ function balcony(k: OperaKit, b: Tier, idx: number, dots: GeoBuffer): void {
       const B = hs(Math.max(tip, p.in[1])), hh = p.top - B, q = (u: number, v: number): P3 => [e * Math.min(W, p.s - p.o[0] * p.d * u), p.t - p.o[1] * p.d * u, p.top - hh * v];
       return [q(1, 0.035), q(0.94, 0.004), q(0.72, 0.012), q(0.46, 0.05), q(0.24, 0.125), q(0.08, 0.25), q(0, 0.43), q(0.03, 0.6), q(0.14, 0.77), q(0.36, 0.91), q(0.66, 0.98), q(1, 1), q(1.3, 1)];
     };
-    k.loft('paint', L.map(sec), e < 0, (i, j) => shade(OC.bulb, 0.95 + 0.07 * hash(Math.floor(i / 2), 3) - (j > 8 ? 0.16 : 0)));
+    k.loft('paint', L.map(sec), e < 0, (i, j) => shade(OC.bulb, 0.95 + 0.07 * hash(Math.floor(i / 2), 3) - (j > 8 ? 0.4 : 0)));
     for (let i = 1; i < L.length; i++) {
       const p = L[i - 1], q = L[i], a: V2 = [e * p.in[0], p.in[1]], c: V2 = [e * q.in[0], q.in[1]], fa = hf(p.in[1]), fc = hf(q.in[1]), len = Math.hypot(a[0] - c[0], a[1] - c[1]); if (len < 0.02) continue;
       const nn: P3 = [-e * p.o[0], -p.o[1], 0]; k.face('wood', [[a[0], a[1], fa - 0.1], [c[0], c[1], fc - 0.1], [c[0], c[1], q.top - 0.05], [a[0], a[1], p.top - 0.05]], nn, shade(OC.rim, 0.92 + 0.16 * hash(i, 9)));
@@ -222,7 +222,7 @@ function balcony(k: OperaKit, b: Tier, idx: number, dots: GeoBuffer): void {
       const r0: P3 = [a[0] + e * p.o[0] * 0.1, a[1] + p.o[1] * 0.1, p.top + 0.36], r1: P3 = [c[0] + e * q.o[0] * 0.1, c[1] + q.o[1] * 0.1, q.top + 0.36];
       k.beam('metal', r0, r1, 0.06, 0.05, OC.rail);
       if (i % 3 === 1 && i < L.length - 1) { const o = [e * p.o[0], p.o[1]], m = (u: number, h: number): P3 => [a[0] + o[0] * u, a[1] + o[1] * u, p.top + h]; const pts = [m(0.3, -0.01), m(0.34, 0.1), m(0.24, 0.19), m(0.1, 0.22), m(0.1, 0.36)]; for (let j = 1; j < pts.length; j++) k.beam('metal', pts[j - 1], pts[j], 0.032, 0.032, OC.rail); }
-      if (i % 2 === 1) { const m: V2 = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], h = (fa + fc) / 2 + 0.36, t: V2 = [(c[0] - a[0]) / len, (c[1] - a[1]) / len], nx = nn[0] * 0.014, nt = nn[1] * 0.014, y = (u: number, v: number): P3 => k.p(m[0] + t[0] * u + nx, m[1] + t[1] * u + nt, h + v), id = [y(-0.045, -0.03), y(0.045, -0.03), y(0.045, 0.03), y(-0.045, 0.03)].map((v) => dots.vert(v[0], v[1], v[2], 0, 0, 1, 0, 0)); dots.quad(id[0], id[1], id[2], id[3]); dots.quad(id[3], id[2], id[1], id[0]); }
+      if (i % 2 === 1) { const m: V2 = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], h = (fa + fc) / 2 + 0.36, t: V2 = [(c[0] - a[0]) / len, (c[1] - a[1]) / len], nx = nn[0] * 0.014, nt = nn[1] * 0.014, y = (u: number, v: number): P3 => k.p(m[0] + t[0] * u + nx, m[1] + t[1] * u + nt, h + v), id = [y(-0.032, -0.022), y(0.032, -0.022), y(0.032, 0.022), y(-0.032, 0.022)].map((v) => dots.vert(v[0], v[1], v[2], 0, 0, 1, 0, 0)); dots.quad(id[0], id[1], id[2], id[3]); dots.quad(id[3], id[2], id[1], id[0]); }
     }
     // ---- underside of the boxes
     for (let t = end; t < b.arm + 4.2; t += 0.7) { const u = Math.min(b.arm + 4.2, t + 0.7), s0 = Math.min(W, inAt(t)), s1 = Math.min(W, inAt(u)); if (s1 > W - 0.05) continue; k.face('wood', [[e * (s0 - 0.25), t, hs(t) - 0.006], [e * (s1 - 0.25), u, hs(u) - 0.006], [e * W, u, hs(u) - 0.006], [e * W, t, hs(t) - 0.006]], [0, 0, -1], OC.ceil); }
@@ -265,10 +265,10 @@ const col3 = (h: string): THREE.Color => new THREE.Color(h);
 function ceiling(k: OperaKit, dots: GeoBuffer): void {
   const P: [number, number, number, number][] = [[1.15, 6.0, 16.95, 17.45], [6.5, 14.55, 17.95, 18.4], [15.2, 30.3, 18.75, CEIL]];
   const H = (t: number) => { const q = P.find((r) => t <= r[1]) ?? P[2]; return q[2] + ((q[3] - q[2]) * (t - q[0])) / (q[1] - q[0]); };
-  for (const [t0, t1] of P) { const n = Math.round((t1 - t0) / 1.25); for (let i = 0; i < n; i++) { const a = t0 + ((t1 - t0) * i) / n, b = t0 + ((t1 - t0) * (i + 1)) / n; k.face('wood', [[-W, a, H(a)], [W, a, H(a)], [W, b - 0.008, H(b - 0.01)], [-W, b - 0.008, H(b - 0.01)]], [0, 0, -1], shade(OC.ceil, (t0 > 15 ? 0.5 : 1.15) * (0.94 + 0.12 * hash(i, t0)))); } }
+  for (const [t0, t1] of P) { const n = Math.round((t1 - t0) / 1.25); for (let i = 0; i < n; i++) { const a = t0 + ((t1 - t0) * i) / n, b = t0 + ((t1 - t0) * (i + 1)) / n; k.face('wood', [[-W, a, H(a)], [W, a, H(a)], [W, b - 0.008, H(b - 0.01)], [-W, b - 0.008, H(b - 0.01)]], [0, 0, -1], shade(OC.ceil, (t0 > 15 ? 0.42 : 1.5) * (0.94 + 0.12 * hash(i, t0)))); } }
   for (const [a, b] of [[6.0, 6.5], [14.55, 15.2]]) { k.flat('dark', -W, W, a - 0.3, b + 0.3, 19.3, OC.slot, true); for (const [t, n, lo] of [[a, 1, H(a - 0.01)], [b, -1, H(b + 0.01)]]) k.face('dark', [[-W, t, lo], [W, t, lo], [W, t, 19.3], [-W, t, 19.3]], [0, n, 0], OC.slot); for (let s = -12; s <= 12; s += 4) k.bx('metal', s - 0.16, s + 0.16, a + 0.12, a + 0.4, H(a - 0.1) + 0.25, H(a - 0.1) + 0.6, OC.rail); }
   for (const t of [3.2, 8.2, 10.6, 13.1, 17.3, 19.9, 22.5, 25.1, 27.7]) for (let s = -13.2; s <= 13.3; s += 2.4) dot(dots, k, s, t, H(t) - 0.015, 0.06);
-  k.flat('dark', -WT, WT, -2.4, 30.5, O.lid - 0.05, OC.slot, true);
+  k.flat('dark', -WT, WT, -2.4, 30.5, O.lid - 0.05, OC.slot, true); k.face('dark', [[-W, 1.12, 16.9], [W, 1.12, 16.9], [W, 1.12, O.lid], [-W, 1.12, O.lid]], [0, 1, 0], OC.slot);
 }
 
 /** Stage, proscenium with the silver band, the shell of oak round the stage, curtain and LED wall, what stands on the stage. */
@@ -300,7 +300,7 @@ function stage(k: OperaKit, art: ReturnType<typeof operaDecals>, decal: GeoBuffe
   k.face('dark', [[-W, tf - 0.01, 12.62], [W, tf - 0.01, 12.62], [W, 0.2, 16.1], [-W, 0.2, 16.1]], [0, 0.8, -0.5], OC.slot); k.flat('wood', -W, W, 0.2, 1.0, 16.05, OC.wallDk, true); k.face('wood', [[-W, 1.0, 16.05], [W, 1.0, 16.05], [W, 1.0, 17.0], [-W, 1.0, 17.0]], [0, 1, 0], OC.wallDk); k.flat('wood', -W, W, 1.0, 1.2, 16.97, OC.wallDk, true);
   for (let i = 0; i < 15; i++) {
     const s = -14 + i * 2, c = k.p(s, 0.5, 15.6); k.b('metal').cylinder(c[0], c[1], c[2], 0.075, 0.42, 8, OC.rail); dot(dots, k, s, 0.5, 15.595, 0.07);
-    const w = 1.0, pts: P3[] = [[s - w, tf + 0.25, 12.85], [s + w, tf + 0.25, 12.85], [s + w, 0.12, 15.72], [s - w, 0.12, 15.72]], P = pts.map((q) => k.p(q[0], q[1] + 0.02, q[2] - 0.02)), U = [[0.504, 0], [0.996, 0], [0.996, 1], [0.504, 1]], id = P.map((q, j) => halo.vert(q[0], q[1], q[2], 0, 0, -1, U[j][0], U[j][1], new THREE.Color(0.62, 0.5, 0.34))); halo.quad(id[0], id[1], id[2], id[3]); halo.quad(id[3], id[2], id[1], id[0]);
+    const w = 0.8, pts: P3[] = [[s - w, -0.9, 14.35], [s + w, -0.9, 14.35], [s + w, 0.12, 15.72], [s - w, 0.12, 15.72]], P = pts.map((q) => k.p(q[0], q[1] + 0.02, q[2] - 0.02)), U = [[0.504, 0], [0.996, 0], [0.996, 1], [0.504, 1]], id = P.map((q, j) => halo.vert(q[0], q[1], q[2], 0, 0, -1, U[j][0], U[j][1], new THREE.Color(0.62, 0.5, 0.34))); halo.quad(id[0], id[1], id[2], id[3]); halo.quad(id[3], id[2], id[1], id[0]);
   }
   k.extras.push(goldLine(k, gold));
   // ---- the oak shell: splayed sides with a way out to the wings beside the frame, back wall, boards overhead with slots

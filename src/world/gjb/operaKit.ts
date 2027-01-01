@@ -12,9 +12,9 @@ export type P3 = [number, number, number];
 export type Gap = [number, number, number, number];
 
 export const OC = {
-  wall: col('#6e5344'), wallDk: col('#4e382c'), seam: col('#281b14'), bulb: col('#b0907b'), rim: col('#6f5142'), ceil: col('#75594b'), slot: col('#120d0a'),
-  granite: col('#43484e'), graniteDk: col('#33383d'), tread: col('#8b9193'), pale: col('#c2c5c4'), black: col('#1a1b1d'), rail: col('#15161a'),
-  oak: col('#b49a7e'), oakWall: col('#936a52'), oakDk: col('#6b4a37'), velvet: col('#18225e'), white: col('#eceae4'), cream: col('#e3d9c6'),
+  wall: col('#705850'), wallDk: col('#4f3b34'), seam: col('#281b14'), bulb: col('#ab8f82'), rim: col('#6f5142'), ceil: col('#735d54'), slot: col('#120d0a'),
+  granite: col('#43484e'), graniteDk: col('#33383d'), tread: col('#9a9fa0'), pale: col('#c2c5c4'), black: col('#1a1b1d'), rail: col('#15161a'),
+  oak: col('#b49a7e'), oakWall: col('#966f5c'), oakDk: col('#6b4a37'), velvet: col('#18225e'), white: col('#eceae4'), cream: col('#e3d9c6'),
   seat: col('#37406a'), seatLt: col('#465079'), seatDk: col('#1c2138'), arm: col('#9a6d49'), crest: col('#e06a30'), shell: col('#20232c'),
   slate: col('#484e59'), slateDk: col('#2b3038'), red: col('#8b1f26'), amber: col('#c9822e'), steel: col('#b9bdc1'), stone: col('#cbc9c3'),
 };
