@@ -1,0 +1,362 @@
+# How a line is handed to Maya 2 (stage.py): the five tags it acts on ([laughs] [sighs] [whispers] [sad] [excited]), capitals for the word with the weight,
+# dots for a held breath, [pause 0.6s] for a real one. Words stay those of the subtitle. A line that is not here is given as written, with the tag of its direction.
+in_morning | [excited] Good morning, Ring Road campus! Meera here, ninety point four. It is eight oh two... and BOTH F Block lifts are ALREADY full.
+in_fest | [excited] Fest, day TWO! There are free cans at the stall by the lawn. [laughs] FREE! My four... favourite... letters.
+pa_jingle | [excited] Smriti Plus! NEVER forget again! A FREE gift from Chhatri Life Sciences... proud sponsors of your future.
+in_free | Want one? It's FREE!
+in_label | 'May cause thirst.' [pause 0.4s] Rahul... it's a DRINK.
+in_sip | One sip. [pause 0.6s] [sighs] Ugh, okay, NO. That tastes like a LAB accident.
+in_exam | You have THREE hours. [pause 0.6s] No talking. [pause 0.7s] NOBODY leaves... for the first forty-five minutes.
+in_late | I'm late for class. I'm late for class. I'm late for class.
+in_ten | He's been saying that for TEN minutes... [excited] Somebody CALL the clinic!
+in_news1 | Students at FORTY-ONE colleges have collapsed after a free promotional drink. They wake within the hour. [pause 0.6s] [sad] They do not know... their own families.
+in_news2 | [excited] If somebody near you keeps repeating themselves, do NOT go to them! LOCK the doors!
+in_card | Card. [pause 0.6s] Card. [pause 0.7s] YOU again... Where is your card?
+in_jeans | [laughs] Sir, it's in my OTHER jeans, sir?
+in_jeans2 | Then bring... the other jeans.
+in_film | [laughs] Bro... is this part of the FEST?
+in_had | He had THREE of those! I WATCHED him! [pause 0.8s] [sad] I had... one sip.
+in_twice | [excited] ASK the name! If they tell it to you TWICE... SHUT the gate!
+in_lock | [excited] EVERYBODY who is still making SENSE... INSIDE! QUICKLY!!
+in_sense | [whispers] How... how do we KNOW... who's STILL making sense?
+in_new | [sighs] This is Meera... ninety point four. It is five forty-one... in the evening. [pause 0.5s] If you can hear me... say something NEW.
+c1_hello | I can SEE you! On the gate camera! [laughs] Wave... so I know you're PEOPLE.
+c1_rule | Here's what I've worked out. The drink keeps the one thing you've done MOST... and deletes the rest, to make room. [pause 0.5s] Whatever you were in the middle of... you're STILL in the middle of it.
+c1_walk | [sad] About FIFTY of them... were in the middle of walking to college. [pause 0.7s] They have just REACHED the Ring Road.
+c1_rahul | [sighs] So... they're here for attendance.
+c1_gate | No ID card, NO entry. TWENTY years I've said it. [pause 0.5s] Today... I will say it LOUDER.
+c1_more | [excited] DON'T SHOOT! Those two are RUNNING from them!
+c1_srn | STOP there! Name and number. Say it PROPERLY.
+dv_srn | [excited] Divya! Two two C S one four one! And that's ARJUN, he's my lab partner, he's only SCARED... PLEASE open it!
+ar_late | [sad] Is attendance over? Is attendance over? Is... attendance over?
+c1_ask | He has NOT answered me. [pause 0.6s] YOU decide. There are more... behind them.
+dv_thanks | [excited] Thank you! Arjun, LOOK, we're in! [laughs] We're IN! [pause 0.9s] [sad] Arjun...?
+ar_name | [sad] Divya...? [pause 1.0s] Is attendance over?
+dv_new | [whispers] He said my NAME. [pause 0.5s] That was NEW. [pause 0.5s] That was HIM.
+dv_card | [sad] Take my ID card. [pause 0.6s] I don't THINK... I'm going to class.
+dv_alone | [sad] He'd have OPENED it for me. [pause 0.6s] He wouldn't even have asked.
+c1_shut | [sighs] Okay. [pause 0.7s] Okay. It was your gate... so it was YOUR call. [pause 0.5s] [sad] I turned the camera away.
+c1_repair | That was the eight o'clock crowd. The EIGHT-THIRTY crowd is ALWAYS worse! Fix the gate while you can.
+c1_cans | There's a crate of free cans by the stall, next to the gate. They CAN'T walk past one. [pause 0.5s] [sad] Neither could anybody else... this morning.
+c1_roof | [excited] They're on MY GUARD ROOM! TWENTY YEARS, and NOBODY ever got in THAT way!
+c1_brute | Something VERY big is coming... and it's NOT slowing down to show a card!
+c1_fall | [excited] LEAVE it! LEAVE THE GATE! GJB lobby! GO! GO!!
+c1_run | [excited] Golden Jubilee Block, EAST door! I'm OPENING it for you! RUN!!
+c1_lobby | There's a student lounge up the stairs, second floor. We use it on exam nights. NOTHING gets in there... unless YOU let it.
+c1_lounge | [sighs] Sit down for a second. Drink some water. [pause 0.4s] TAP water... please.
+c2_dark | [whispers] There go the lights. No doors, no lifts... no transmitter. I'm on a walkie-talkie from a drawer. I NEED that transmitter back. [pause 0.5s] [sad] I don't do well... with quiet.
+c2_plan | There's a generator in the two-wheeler parking, lower level. It's EMPTY. The drivers hide their diesel all over the place. Everybody knows, nobody knows WHERE. You need TWO cans.
+c2_hum | Smriti Plus... never forget... [pause 0.5s] Oh! Sorry. [laughs] It's stuck in my head.
+c2_since | Since WHEN?
+c2_sip | Since the SIP! [laughs] It was a SMALL sip! STOP looking at me like that!
+c2_torch | [whispers] Torches on. Walk, DON'T run. [pause 0.5s] Look at them... They're standing where they ALWAYS stand.
+c2_can1 | [laughs] ONE can! The drivers will be FURIOUS.
+c2_can2 | [excited] TWO! Now the lower parking. Go in from the LAWN side.
+c2_cars | Careful with the cars. In THIS parking... the alarm goes off if you LOOK at it.
+c2_cars2 | [sighs] And then EVERYBODY comes running. [pause 0.9s] OH! [laughs] And then... EVERYBODY comes running!
+c2_start | This generator is older than ME. Give it one minute. It will wake up... [pause 0.5s] and so will EVERYBODY else.
+c2_loud | [excited] They can hear that on the RING ROAD! HOLD ON until it settles!
+c2_stall | [excited] It's COUGHING! I can hear it cough from HERE! Pull the cord AGAIN!
+c2_stall2 | [excited] That's WATER in the diesel! WHO sells WATER in the diesel?! AGAIN, pull it AGAIN!
+c2_on | [excited] LIGHTS!! I have LIGHTS! [laughs] I have a TRANSMITTER! I have a KETTLE!!
+bell_why | [whispers] Why did they STOP?
+bell_class | [whispers] That's the college BELL... [pause 0.7s] They're going to CLASS.
+bell_meera | [excited] The bell runs off the mains! It'll ring by ITSELF now, every period, like it ALWAYS has! And I've got the timetable here. If you know where they HAVE to be... you know where they WON'T be.
+bell_walk | [whispers] When it rings... they don't look at anything. [pause 0.5s] We could walk RIGHT through them. [pause 0.6s] [whispers] Walk.
+c2_back | Come back up and stock up. The counters have POWER now! [laughs] Then we talk about how you get OUT of here.
+c3_plan | THREE things and you can leave. A driver, a medicine... and ME, on air. Any order you like. [laughs] Think of them as open ELECTIVES.
+c3_bus | BASAVARAJ drives Route Eleven. He's locked in the food court store... and his bus needs a BATTERY.
+c3_lab | Doctor Kamath is in the BE Block labs, second floor. He thinks he can UNDO it. [pause 0.5s] He also says... please HURRY.
+c3_air | And the broadcast desk is in the MRD auditorium. The breakers are locked, and the man with the keys took them into his EXAM. [pause 0.4s] EVERYONE hiding on this campus has a phone with a RADIO in it! They only need a TIME... and a PLACE.
+c3_two | One down! There are NINE people in the lounge now! I told them about you. [pause 0.5s] I told them TWICE... apparently.
+c3_one | [excited] ONE left... and you're OUT of here!
+sq_you | [whispers] She keeps saying 'YOU'. 'YOU can leave.' [pause 0.5s] She never says 'WE'.
+rc_ask | [whispers] Rahul... What is the ONE word... NOBODY on this campus ever sleeps through?
+rc_shout | [excited] ATTENDANCE!!
+rc_wow | [whispers] Hands UP... Every... single... ONE! [pause 0.7s] [laughs] Is THIS what teachers feel like?
+rc_end | Don't get USED to it. It lasts about as long as a REAL one.
+rc_radio | [excited] Try something for me. Shout "ATTENDANCE", as LOUD as you can! [laughs] Trust me. NOBODY on this campus sleeps through it.
+lab_hello | Hello? Kamath, Biotechnology, second floor. The lab opens with a card, and MY card... is with my assistant. [pause 0.7s] [sighs] My assistant is no longer... assisting.
+lab_card | [sad] He'll be on the ground floor in a white coat, filling the cold boxes. He has been filling them since NOON. [pause 0.6s] Please... be QUICK with him.
+lab_got | Thank you. I need THREE culture samples, one from the cold box on EACH floor. They will be in alphabetical order. [pause 0.5s] [sad] He was ALWAYS very good about that.
+lab_s1 | That's one. Keep it UPRIGHT. [pause 0.4s] No! The OTHER upright.
+lab_s2 | Two. [pause 0.4s] You are BETTER... than most of my project students.
+lab_s3 | ALL three! Now the centrifuge, for one minute. [pause 0.4s] It... VIBRATES.
+lab_spin | [excited] They can HEAR it! Keep them OFF the machine!
+lab_shake | [excited] STOP! STOP! One tube is sitting CROOKED! It will walk right OFF the bench! OPEN the lid and SEAT it again!
+lab_shake2 | [sighs] There... One CLEAN note. [pause 0.5s] My wife says I listen to MACHINES... more than to people.
+lab_done | [excited] It works! It ACTUALLY works! [laughs] There is a small dose for EACH of you. If you go down, it will get you up. [pause 0.6s] ONCE.
+lab_one | [sighs] And there is ONE full dose. One. [pause 0.5s] It can put a person back together... or it can go into your bullets, and take one APART. [pause 0.6s] [sad] Think... before you decide. [pause 0.5s] I did not.
+lab_truth | [sighs] The company's paper says it consolidates memory. [pause 0.7s] I signed... as second author. [pause 0.8s] I had read the ABSTRACT. [pause 0.9s] [sad] This morning I wrote them an email. It is still... in my drafts.
+lab_sip | ONE sip? Then you have lost NOTHING you will miss. [pause 0.5s] [laughs] But you will have that tune... for LIFE.
+lab_sip2 | [sighs] Kill me NOW.
+air_hello | I'm in the booth behind the stage. Don't come UP! The lock's jammed and I'm... I'm FINE. I need THREE breakers on: lobby, first floor, atrium. In THAT order... or it trips.
+air_trip | [sighs] It TRIPPED. From the TOP: lobby... first floor... atrium.
+air_exam | [whispers] I can see you on the hall camera. There's an EXAM on. I MEAN it. [pause 0.4s] They sat down at nine... and NOBODY ever told them to stop writing. The keys are on the front table. No running, no shooting. Just... WALK.
+air_keys | [whispers] GOT them. The table's EMPTY... WHERE'S the invigilator?
+air_keys2 | [whispers] GOT them. His chair has NEVER been pulled back. He never sat down. Not ONCE.
+air_sheet | [whispers] Sir... one extra sheet, sir...
+air_hand | [whispers] One of them... has a HAND up.
+air_give | [whispers] Then GIVE them a sheet. [pause 0.7s] Rahul. GIVE them a sheet.
+air_sheet2 | [whispers] Sir... sheet, sir...
+air_stage | That's POWER! The desk is up on the fest stage, next to the trophies. [pause 0.4s] [sad] Day two was meant to end... with prizes.
+air_look | [excited] They've looked UP! They have ALL looked UP!!
+air_quiet | [sighs] Not... ONE... head. [laughs] BEST behaved batch I have EVER seen.
+air_live | This is Meera... on ninety point four. If you can hear this, you are not ALONE. [pause 0.7s] The LAST college bus leaves the main bay before sunrise. [pause 0.5s] Come... when you hear the horn.
+air_hold | [excited] They can hear it TOO! Of COURSE they can hear it, it's the HALL speakers! ONE minute!
+air_cut | [excited] Dead air! I've got DEAD AIR! Somebody's FOOT found the cable! It's under the DESK, push it BACK in!
+air_cut2 | [sighs] And we're BACK. [laughs] Nobody say anything CLEVER.
+air_proctor | [whispers] Silence... in the hall.
+air_who | [whispers] He was invigilating that exam THIS morning. He STILL is. Bullets don't stop him. But he has RULES. Don't run, don't shoot, SHOW him a card, and he moves on. [pause 0.4s] I've watched him do it... for NINE hours.
+air_done | [excited] It's OUT! On a loop! People are ANSWERING! [laughs] People are ALIVE! I've patched in the SIRENS as well. Set one off... and they will ALL go and look!
+bus_hello | WHO is it? If you are a ZOMBIE... go away. If you are HUMAN... bring WATER.
+bus_door | The door is BLOCKED from outside! Somebody put the WHOLE CANTEEN in front of it!
+bus_free | [excited] THANK you, thank you! [laughs] Basavaraj, Route Eleven! Twenty-two YEARS, NOT one accident! [pause 0.7s] Today I reversed over SIX of them. [pause 0.6s] Does that COUNT?
+bus_batt | The bus is FINE, only the BATTERY is dead. I kept a new one... SOMEWHERE behind F Block. By the burnt car... or the sheds. [laughs] ONE of those.
+bus_gas | And PLEASE, NOBODY shoots near the gas cylinders. [pause 0.8s] UNLESS... they are standing NEXT to the gas cylinders. Then PLEASE shoot the gas cylinders.
+bus_got | [excited] That's the ONE! Careful, HEAVY! [laughs] I will walk to the bay along the wall. They NEVER look at the wall.
+hunt_first | [whispers] He's LEFT the hall. The invigilator. He's walking around campus... as if it's ALL one exam. Keep a CARD on you.
+pr_time | Time... is NOT over.
+pr_card | Show me... your ID card.
+pr_ok | You may... continue.
+pr_nocard | NO card. [pause 0.8s] No exam.
+pr_talk | NO talking.
+pr_sit | Remain... SEATED.
+pr_mal | MALPRACTICE.
+pr_good | Good. [pause 0.9s] Good.
+pr_late | You... are LATE.
+pr_leave | NOBODY leaves... for forty-five minutes.
+pr_ten | Last... TEN minutes.
+pr_sheet | You have... THREE hours.
+pr_roll | I... will take the attendance.
+pr_srn | Name... and number... on EVERY page.
+c4_ready | [sighs] That's EVERYTHING. Driver, medicine, broadcast! Twenty-three people in the lounge... and ONE bathroom. [laughs] You move... before sunrise.
+c4_there | [sad] Meera... we're IN the lounge. You told us about it ALREADY. [pause 0.5s] In those EXACT words.
+c4_new | [sad] Meera... [pause 0.8s] Say something NEW.
+c4_ten | [sad] I had one... at ten past eight. [pause 0.7s] It was FREE.
+c4_show | [sad] It leaves the thing you've done MOST. [pause 0.5s] I've done this show every day... for four YEARS. So I locked the booth... and I kept the show going. [sighs] I think... as long as I'm on air... I'm still ME.
+c4_hard | [whispers] It's getting HARD... to find new words.
+c4_kamath | [sad] ONE dose. [pause 0.5s] It can bring her back. Or it goes into your bullets, for HIM. He's in the middle of the Quad, between the lounge and the bus. [pause 0.6s] I'm sorry. [pause 0.5s] It does not divide.
+c4_bul | [sad] That's the RIGHT answer. I'd have said the same. [pause 1.0s] I'd have said the same.
+c4_go | Go. [pause 0.4s] I'll keep talking.
+c4_mee | Then we go and GET her! The booth's behind the stage. [pause 0.4s] HE can keep his COAT.
+booth_who | Three... then two. You READ the rules. [pause 0.7s] [laughs] NOBODY ever reads the rules.
+booth_show | [sad] If I lose today... will you TELL me about it? [pause 0.6s] I think it was a GOOD show.
+booth_back | [sighs] Why am I in the BOOTH? [pause 0.4s] Did I miss the EIGHT o'clock?
+c4_quad | [whispers] THERE he is. Middle of the Quad... in the rain... invigilating NOBODY.
+c4_bags | ALL bags... at the FRONT.
+c4_half | [excited] He's not SLOWING down! He's keeping COUNT!
+c4_kneel | [excited] He'll get up AGAIN! He'll ALWAYS get up! For HIM the exam ISN'T OVER!
+c4_ring | [excited] Then END it! The BRASS BELL! ONE LONG RING!!
+pr_end | Stop... writing.
+c4_sat | [whispers] He SAT down.
+c4_told | [sad] Nobody ever... TOLD him he could.
+c5_grey_m | [excited] Good morning, Ring Road campus! It is eight oh two! [pause 0.9s] [sad] No. Sorry... It's FIVE. The sky's going grey. Everybody DOWN to the bay, NOW.
+c5_grey_a | [sad] No radio. I'd got USED to it. [pause 0.7s] [excited] Sky's going grey! EVERYBODY down to the bay!
+c5_parts | BATTERY at the front, FUSE box on the side, AIR line at the back. TWO minutes! [pause 0.4s] [laughs] I am helping... by NOT getting in the way.
+c5_alive | [excited] She's ALIVE! [laughs] EVERYBODY walk with me! I will go SLOW, you clear the road!
+c5_near | I can't see ANYTHING through this glass! If I can't see YOU... I STOP.
+c5_block | [excited] Road is BLOCKED! Somebody MOVE that thing!
+c5_short | WAIT. I am SIX short. They HEARD the radio! They are RUNNING from the hostel road, I can see their TORCHES!
+c5_wait | EVERY bus, EVERY day, EVERY student. [pause 0.5s] [excited] HOLD the gate! ONE minute!
+c5_in | [excited] That's ALL SIX! [laughs] Now I will show you what THIRD GEAR is for!
+c5_go | [sighs] Twenty-two years. I NEVER left one behind. [pause 0.8s] Sit down, please. [laughs] Everybody, SIT down.
+c5_gate | [excited] That's the GATE! That's the RING ROAD! GO! GO! GO!!
+dv_lost | [sad] Two two C S one four one. Two two C S one four one. Two two...
+dv_know | [sad] I KNOW that number.
+end_reg | [sad] TWENTY years I have written down who comes IN. [pause 0.6s] Today... I write who goes OUT.
+roll_ananya | Ananya?
+yes_ananya | [sighs] Present.
+roll_rahul | Rahul?
+yes_rahul | [laughs] Present, SIR.
+roll_leela | Sister Leela?
+yes_leela | Present! Sit STILL, you!
+roll_shanthamma | Shanthamma?
+yes_shanthamma | [laughs] Present! Have you EATEN?
+roll_zoya | Zoya?
+yes_zoya | [excited] PRESENT!
+roll_kiran | Kiran?
+yes_kiran | [excited] Present! ROBOT also present!
+roll_irfan | Irfan. Canteen... THIRTEENTH floor?
+yes_irfan | [sighs] Present. [laughs] I took the STAIRS.
+roll_nasreen | Nasreen. Lights and sound?
+yes_nasreen | [sighs] Present. House lights... off.
+roll_hegde | Hegde. PARENT. Visitor's pass... for one day only.
+yes_hegde | [sad] Present. [pause 0.9s] For TWO.
+roll_hegde2 | [sad] He did NOT sign out. [pause 0.8s] I will write... seated.
+roll_divya | DIVYA. Two two C S one four one?
+yes_divya | [sad] Present. [pause 0.8s] And ARJUN. [pause 0.3s] PLEASE... write Arjun.
+roll_six | SIX... from the hostel!
+yes_six | [excited] PRESENT!!
+roll_meera | MEERA...? Campus radio.
+yes_meera | Present! [pause 0.9s] Sorry... Do I KNOW you?
+end_know | [laughs] You WILL. [pause 0.4s] [sad] It's a long story... You told MOST of it.
+end_radio | [sad] ...Present.
+end_sent | [sighs] The email. I have pressed SEND. [pause 0.5s] Twenty-two hours LATE.
+end_full | [sighs] Is that above EIGHTY-FIVE percent?
+end_yes | One HUNDRED! [pause 0.5s] FIRST time... in twenty years.
+end_most | It is ABOVE. [pause 0.4s] I checked TWICE.
+end_short | [sad] NO. Write it... as it IS.
+end_bus | [sighs] Next stop... ANYWHERE.
+leela_hi | I have bandages, antiseptic... and NO patience! Get me OUT, and I'll set up in your lounge.
+leela_ok | Good. Now STOP bleeding... on my SHOES.
+shanta_hi | You children have EATEN? NO? Then OPEN this door!
+shanta_ok | [laughs] I will run the counters. HALF price... for whoever opened that door!
+zoya_hi | [excited] Cadet Under Officer ZOYA! I counted FORTY-ONE outside this door! How many did YOU get?
+zoya_ok | [excited] Grenades and bottles are on ME! See you UPSTAIRS!
+kiran_hi | [excited] You FOUND me! I was building a ROBOT! The robot is FINE! I'm ALSO fine! [pause 0.4s] Mostly.
+kiran_ok | [laughs] Bring me scrap... and I can make your guns ILLEGAL in MORE states!
+op_call | [whispers] Listen. Somebody is on my line, and they WON'T talk. They only KNOCK. [pause 0.5s] And behind them... there is... APPLAUSE.
+op_call2 | That is the house phone of the OPERA House. The control room, right at the TOP. [excited] Somebody is ALIVE up there!
+op_sq | [whispers] WHO is CLAPPING... at ten at night?
+op_stop | [whispers] STOP! Don't come in yet. LISTEN to them first.
+op_deaf | [whispers] While they clap, they hear NOTHING. You can run. You can even SHOOT. [pause 0.5s] When it goes QUIET... they can hear a ZIP.
+op_who | [whispers] I'm Nasreen, I do the lights. Uncle and I are in the control room. There is a WHOLE parents' evening... between us and the door.
+op_slide | [sad] See the screen? 'Please remain seated until your row is called.' [pause 0.6s] NOBODY ever called a row.
+op_list | You! On the stage. There is a CLICKER on the lectern. Press it ONCE. The next slide should be... the prize list.
+op_why | [sad] I know why they are sitting. I was sitting ALSO. [pause 0.5s] You clap for everybody ELSE'S child... and you wait... for ONE name.
+op_n1 | Best project, CIVIL. [pause 0.7s] Tejas KULKARNI.
+op_y1 | [sad] That's... MY boy.
+op_up | [excited] He stood UP! Uncle, he stood UP! He ISN'T clapping any more!
+op_n2 | FULL attendance, all FOUR years. [pause 0.7s] Fathima ZAHRA.
+op_y2 | [sad] That's... MY girl.
+op_doors | [excited] The SIDE DOORS! MORE of them, coming to the noise! WAIT for the clapping... THEN shoot!
+op_n3 | University VOLLEYBALL. [pause 0.7s] Joel D'SOUZA.
+op_y3 | [sad] My SON... My son.
+op_n4 | Most IMPROVED. [pause 0.7s] Sneha GOWDA. [pause 0.5s] That is a GOOD prize... most improved.
+op_y4 | [sad] Sneha... That's OURS.
+op_n5 | A HUNDRED out of hundred in Maths. [pause 0.7s] Not POSSIBLE. [laughs] Okay. Harshith RAO!
+op_y5 | [sad] I TOLD you... I told you he WOULD.
+op_n6 | Best SINGER. [pause 0.8s] Lakshmi IYER.
+op_y6 | [sad] That's... my DAUGHTER.
+op_loud | [whispers] TOO LOUD! Stand STILL! Stand still, they are LOOKING!
+op_last | [sad] The next one is... [pause 0.8s] the next one is OURS. [pause 0.6s] NISHA. Third semester.
+op_last2 | [whispers] Uncle, LEAVE it. We can go NOW... while they clap.
+op_last3 | [sad] Her mother is in row H. [pause 0.8s] I don't take sweet things. [pause 0.8s] So I gave HER... my can.
+op_last4 | [sad] If he reads that name... he is NOT coming with us. You came ALL this way. [pause 0.4s] YOU tell him.
+op_a1 | [sad] BEST paper... third semester. [pause 0.9s] Nisha... HEGDE.
+op_a2 | [sad] Nisha...? [pause 0.8s] Did you EAT?
+op_a3 | [sad] She ATE, Vasantha. She ate. [pause 0.9s] Sit. I am COMING down.
+op_a4 | [whispers] That was NEW. [pause 0.5s] They NEVER say anything new.
+op_a5 | [sighs] You people GO. [pause 0.6s] I have... a GOOD seat.
+op_stay | I'll keep the LIGHTS on till your bus comes. They won't hurt me now. [pause 0.7s] And there is a speaker on the porch. [laughs] If it gets BAD outside... I can CLAP for you.
+op_clap1 | TOO many of them. Wait. [pause 0.3s] ONE standing ovation... coming UP!
+op_clap2 | [excited] APPLAUSE! GO!!
+op_b1 | [sad] Okay... [pause 0.7s] Okay. SHE would say the same thing. First see that the child EATS. [pause 0.5s] Then... sit and CRY.
+op_b2 | They have STOPPED clapping. [pause 0.9s] [whispers] WHY have they stopped clapping?
+op_b3 | [sad] Because NOBODY... called row H.
+op_b4 | [excited] We are OUT! Uncle, DON'T look back! GO, GO!
+op_wake | [excited] They are UP! They are coming OVER THE SEATS!!
+op_again | [sad] The ones who are left... have SAT down again. [pause 0.5s] They STILL want to hear the list.
+op_quad_full | The doors of the Opera House are OPEN. [pause 0.5s] The PARENTS are coming out... to see what the noise is.
+op_quad_calm | Nasreen here. The Opera House heard ALL that. [pause 0.5s] NOBODY got up. Not ONE.
+top_flash | Somebody on the ROOF of BE Block is flashing a TORCH. Three short, three LONG, three short. [pause 0.4s] Either that is S O S... [laughs] or he is VERY bored.
+top_tape | EVERY button is taped over... except ground and TWELVE. [pause 0.5s] That's not MAINTENANCE. That's a DECISION.
+top_twelve | [sighs] BAS, the lift stops HERE only. For the top floor we have to take the STAIRS, yaar.
+top_stall | Why have we STOPPED? [pause 1.0s] Rahul. [excited] WHY have we STOPPED?
+top_stall2 | [sighs] It does this EVERY day, between six and seven. You wait... and you think about your ATTENDANCE.
+ir_hi | [excited] Kitchen is CLOSED! [pause 0.9s] OH! You have FACES! [laughs] Come, come! Did YOU send the lift back down?
+ir_who | NOBODY? [pause 0.4s] Then SOMEBODY pressed the button. They forget their names. [pause 0.3s] BUTTONS... they remember.
+ir_time | Down and up takes a MINUTE. I have TIMED it. [sighs] What ELSE to do... four hours alone with eleven plates of SAMOSA.
+ir_ding | [whispers] HEAR that? The lift... ONE floor below us. Now they take the STAIRS. Only ONE staircase is open.
+ir_ok | [sighs] Okay... Okay. [laughs] LESS than the lunch crowd.
+ir_eyes | Listen. From HERE I see the gate, the Quad, the parking... EVERYTHING. You have enough people with guns. Give me a RADIO. [pause 0.4s] I will be your EYES.
+ir_crowd | Irfan here. BIG crowd, coming YOUR way. If I was you... I would be somewhere ELSE.
+ir_crowd2 | IRFAN! They are ALL turning towards you! [laughs] Did you say something RUDE?
+ir_big | Something HEAVY is near you. The kind that holds the lift door... with ONE hand.
+ir_scream | [excited] SCREAMER, CLOSE to you! Finish it BEFORE it finds its breath!
+ir_small | [laughs] From up here you ALL look very SMALL. [pause 0.4s] No offence.
+sq_horde1 | [excited] HERE THEY COME!!
+sq_horde2 | That... is a LOT of footsteps.
+sq_horde3 | [excited] STAY TOGETHER! BACKS to the WALL!
+sq_scream | [excited] SCREAMER! SHUT it UP!
+sq_bloat | [excited] DON'T let the ROUND one near us!
+sq_spit | [excited] That one is SPITTING! KEEP MOVING!
+sq_riot | HELMET on that one! Take it OFF him!
+sq_proctor | [whispers] It's HIM. Slow DOWN. Slow down... and get your CARD out.
+sq_bell | [excited] Bell in TEN SECONDS! HOLD ON till the BELL!
+sq_loop1 | If I'd FINISHED that can... I'd be stuck waiting for the F Block lift. [pause 0.6s] FOREVER.
+sq_loop2 | I'd be refreshing the ATTENDANCE page. [pause 0.5s] I don't even want to THINK about it.
+sq_loop3 | I would be standing at the gate. [pause 0.7s] So... no change.
+sq_blue | [sighs] I had an assignment due TODAY. I even bought... the BLUE book.
+sq_gully | [sighs] NINETY-NINE kinds of dosa outside that gate... and I am in HERE.
+mu_doubt | [whispers] Sir... one doubt...
+mu_seat | [whispers] Is this seat taken... is this seat taken...
+mu_notes | [sad] Send me the notes...
+mu_proxy | [whispers] Proxy... just this once... proxy...
+mu_dosa | [sad] One masala dosa... one masala dosa...
+mu_floor | [sad] Which floor... which floor...
+mu_nine | [sad] Submission is at nine... submission is at nine...
+mu_here | [whispers] I'm here... I'm outside... where are you...
+b_rahul_reloading_0 | [excited] EMPTY! SLOWER than hostel Wi-Fi, this thing!
+b_rahul_reloading_1 | [excited] Somebody stand in FRONT of me! ANYBODY!
+b_ananya_reloading_0 | Changing mags. Talk among YOURSELVES.
+b_ananya_reloading_1 | [excited] I'm OUT! Watch my LEFT!
+b_manjunath_reloading_0 | One MINUTE, please. Loading.
+b_manjunath_reloading_1 | Stand BESIDE me! I am LOADING!
+b_rahul_kill_0 | Attendance shortage. [laughs] DETAINED.
+b_rahul_kill_1 | [laughs] He'll need a MEDICAL certificate for that.
+b_ananya_kill_0 | Down. NEXT.
+b_ananya_kill_1 | [sad] That one... was in MY lab batch.
+b_manjunath_kill_0 | NO entry.
+b_manjunath_kill_1 | [sighs] I asked for his card. I asked... NICELY.
+b_rahul_hurt_0 | [excited] OWW! That's my BOWLING ARM!
+b_ananya_hurt_0 | [excited] I'm HURT! I'm FINE... I'm HURT!
+b_manjunath_hurt_0 | [sighs] It is NOTHING. [pause 0.7s] It is SOMETHING.
+b_rahul_downed_0 | [excited] I'm DOWN! I'm DOWN, COME FAST!!
+b_rahul_downed_1 | [excited] Tell AMMA I was STUDYING!!
+b_ananya_downed_0 | [excited] I can't get UP! Don't make a SPEECH, just COME!
+b_manjunath_downed_0 | I am DOWN! Finish them FIRST... THEN come!
+b_manjunath_downed_1 | [sad] My leg... SOMEBODY... please.
+b_rahul_revive_0 | [excited] UP, up! I'm NOT doing the group project ALONE!
+b_rahul_revive_1 | [excited] DON'T die now! The bus is FREE!
+b_ananya_revive_0 | LOOK at me! Say something NEW!
+b_ananya_revive_1 | Slowly... LEFT foot first.
+b_manjunath_revive_0 | Give me your HAND. NOBODY sleeps on duty.
+b_rahul_thanks_0 | [sighs] I'll sign your attendance... [laughs] till GRADUATION.
+b_rahul_thanks_1 | [sighs] One masala dosa. [laughs] MY treat.
+b_ananya_thanks_0 | [sighs] Thank you. [pause 0.4s] We will NEVER discuss this.
+b_manjunath_thanks_0 | [sighs] Thank you. I will REMEMBER your number.
+b_rahul_spotted_0 | [whispers] Guys... GUYS! They've SEEN us!
+b_rahul_spotted_1 | [excited] That's the WHOLE of THIRD SEM!
+b_ananya_spotted_0 | MORE of them. SAME lanyards.
+b_ananya_spotted_1 | [excited] That's NOT a queue! MOVE!
+b_manjunath_spotted_0 | Visitors. WITHOUT passes.
+b_rahul_hold_0 | [sighs] Okay, sitting HERE. Like a BAG.
+b_ananya_hold_0 | Staying. Come BACK for us.
+b_manjunath_hold_0 | I will stand HERE. I am GOOD at standing.
+b_rahul_follow_0 | COMING, coming!
+b_ananya_follow_0 | Right BEHIND you!
+b_manjunath_follow_0 | Walk. I am WITH you.
+b_rahul_wavestart_0 | [excited] That's the NEXT batch!
+b_ananya_wavestart_0 | [excited] HERE comes the NINE o'clock crowd!
+b_manjunath_wavestart_0 | [sighs] Gate duty AGAIN. COME.
+b_rahul_waveclear_0 | Smriti Plus... never for... NO! STOP it.
+b_ananya_waveclear_0 | [whispers] It's quiet. I DON'T trust it.
+b_manjunath_waveclear_0 | [sighs] Drink some water. TAP water only.
+b_shanthamma_perk_0 | [laughs] Eat it while it's HOT!
+b_leela_heal_0 | Hold STILL. It stings because it WORKS.
+b_kiran_upgrade_0 | [whispers] DON'T tell the lab in-charge!
+b_zoya_grenade_0 | Count to three. [laughs] Then... DON'T be there.
+b_infected_present_0 | [sad] Present... sir.
+b_infected_present_1 | [whispers] Present... sir.
+b_infected_present_2 | [sad] Yes, sir... Present.
+b_infected_present_3 | [sad] Here, sir. Here... sir.
+b_infected_present_4 | [whispers] Present... ma'am.
+b_infected_present_5 | [sad] Forty-two... Present.
+b_infected_present_6 | [whispers] Proxy, sir... Present, sir.
+b_infected_present_7 | [sad] Present, sir.
+b_player_m_attendance_0 | [excited] ATTENDANCE!!
+b_player_m_attendance_1 | [excited] ATTENDANCE!
+b_player_m_attendance_2 | [excited] ATTENDANCE, PLEASE!!
+b_player_f_attendance_0 | [excited] ATTENDANCE!!
+b_player_f_attendance_1 | [excited] ATTENDANCE!
+b_player_f_attendance_2 | [excited] ATTENDANCE, PLEASE!!
+lo_gate | [sighs] Twenty years. [pause 0.7s] I only EVER left that gate for lunch.
+lo_water | [sighs] It tastes of nothing. [pause 0.7s] Best thing I ever drank.
+lo_amma | [whispers] Amma? I'm fine! [pause 0.3s] I'm fine... [pause 1.1s] Yes, Amma. [pause 0.3s] I ate.
+af_jeans | Sir. [pause 0.5s] I brought the other jeans.
+af_ask | Name.
+af_adi | Aditya, sir.
+af_once | Once. [pause 0.8s] [sighs] Good. [pause 0.4s] Go in.
+af_meera | Good morning, Ring Road campus. This is... one second, I have it written down. [pause 0.5s] This is... Meera. It is eight oh two. [pause 0.5s] And I have NEVER said this before.

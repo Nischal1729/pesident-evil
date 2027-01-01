@@ -1,40 +1,36 @@
 """
-Records every spoken line of the game with Maya 2 Native (Apache-2.0, Indian-English voices, run locally on the GPU) and keeps
-all takes in media/tts/takes. pick.py then listens to them, keeps the best one and writes public/audio/vo. Nothing is played.
+Records the spoken lines of the game on the local GPU as the actors' script (direction.txt) and the acted texts (acts.txt) want them, and
+keeps all takes in media/tts/takes2/<way>. pick.py then measures them and puts the best one into public/audio/vo. Nothing is played.
 
   node tools/audio/dump.mjs > media/tts/lines.json
-  media/tts/q3/bin/python tools/audio/voices.py [--takes 5] [id ...]
+  media/tts/q3/bin/python tools/audio/voices.py --way act,tag,vox [--n 6] [--more 1] [id ...]
   media/tts/judge/bin/python tools/audio/pick.py [id ...]
 
-The voices are synthetic personas that ship with the model; nobody's voice is cloned.
+act   Maya 2 with the acted text        tag   Maya 2 with the line as written and one tag        vox   VoxCPM2: the same persona's voice, the acting described in words
+The voices are synthetic personas that ship with Maya 2; nobody's voice is cloned.
 """
-import hashlib, json, os, sys, time
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-T = f'{ROOT}/media/tts'
-os.environ['HF_HOME'] = f'{T}/hf'; os.environ['HF_HUB_OFFLINE'] = '1'
-sys.path.insert(0, os.path.dirname(__file__))
-from cast import job, script
+import hashlib, os, sys, time
+import soundfile as sf
+from cast import CAST, VOICE, cue, say, script
+from direct import D
+from stage import Maya, Vox, T
+
+def tag(d): return '[whispers] ' if d['loud'] == 'whisper' else '[excited] ' if d['energy'] >= 7 else '[sad] ' if d['mood'] <= -3 and d['energy'] <= 4 else ''
 
 def main():
-    a = sys.argv[1:]
-    n = int(a[a.index('--takes') + 1]) if '--takes' in a else 5
-    only = {x for k, x in enumerate(a) if not x.startswith('--') and (k == 0 or a[k - 1] != '--takes')}
-    import numpy as np, soundfile as sf, mlx.core as mx
-    from mlx_audio.tts.utils import load
-    m = load('maya-research/maya2-native')
-    os.makedirs(f'{T}/takes', exist_ok=True)
-    t0, made = time.time(), 0
-    for l in script():
-        if only and l['id'] not in only: continue
-        voice, text, temp = job(l)
-        key = hashlib.sha1(json.dumps([voice, text, temp]).encode()).hexdigest()[:10]
-        for s in range(n):
-            f = f"{T}/takes/{l['id']}_{key}_{s}.wav"
-            if os.path.exists(f): continue
-            mx.random.seed(1000 + s)
-            # a take that will not stop is cut and thrown out by pick.py
-            r = next(m.generate(text, voice=voice, lang_code='en', temperature=temp, max_tokens=int(40 + 9 * len(text.split()) + 25 * text.count('...'))))
-            sf.write(f, np.asarray(r.audio), r.sample_rate); made += 1
-        print(l['id'], voice, made, f'{time.time() - t0:.0f}s', flush=True)
+    a = sys.argv[1:]; opt = {k[2:]: a[a.index(k) + 1] for k in a if k.startswith('--')}; skip = {n + 1 for n, k in enumerate(a) if k.startswith('--')}; only = [x for n, x in enumerate(a) if n not in skip and x[:2] != '--']
+    n, rounds = int(opt.get('n', 6)), int(opt.get('more', 0)); L = {l['id']: l for l in script()}; ids = only or list(L); t0, made = time.time(), 0
+    for way in opt.get('way', 'act').split(','):
+        M = None; os.makedirs(f'{T}/takes2/{way}', exist_ok=True)
+        for i in ids:
+            l, d = L[i], D[i]; v = VOICE.get(i, CAST[l['who']]['v']); text = cue(l) if way == 'act' else tag(d) + say(l['text'].replace(' ... ', ' ')) if way == 'tag' else l['text'].replace(' ... ', '... ').replace('I D ', 'ID ').replace('C S', 'C-S')
+            h = hashlib.sha1(f"{v}{text}{d['how'] if way == 'vox' else ''}".encode()).hexdigest()[:4]; cap = 3.5 + .62 * len(l['text'].split()) + .7 * text.count('...')
+            for r in range(rounds + 1):
+                name = lambda k: f'{T}/takes2/{way}/{i}_{h}{r}{k}.wav'
+                if os.path.exists(name(0)): continue
+                M = M or (Vox() if way == 'vox' else Maya()); kw = dict(n=n, seed=100 * r + 7, max_s=cap)
+                for k, x in enumerate(M.takes(text, f'{T}/refs/{v}.wav', how=d['how'], **kw) if way == 'vox' else M.takes(text, v, **kw)): sf.write(name(k), x, M.sr); made += 1
+                print(way, i, made, f'{time.time() - t0:.0f}s', flush=True)
+        del M
 
-main()
+if __name__ == '__main__': main()
