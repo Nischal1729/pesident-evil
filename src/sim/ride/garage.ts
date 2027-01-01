@@ -5,7 +5,7 @@ import type { Survivor } from '../actors';
 import type { Objective, Step, V3 } from '../shared';
 import type { World } from '../World';
 import type { Offer, Ride, Rides } from './rides';
-import { GARAGE, NEED_TEXT, RIDE, type Need, type Post, type Source } from './tuning';
+import { GARAGE, NEED_TEXT, RIDE, SPECS, type Need, type Post, type Source } from './tuning';
 
 /** The team's bag, and the number that decides what is wrong with every ordinary one in the rows (the same for everybody). */
 export interface GarageState { seed: number; petrol: number; plug: number; key: number; /** ordinary ones somebody has tried (by their place, Garage.key) */ tried: number[] }
@@ -56,7 +56,7 @@ get bag(): GarageState {
   private put(posts: Post[], sources: Source[]): void {
     const R = this.rides, w = this.w;
     for (const q of posts) {
-      const s = R.room(q.x, q.z, q.y ?? terrainY(q.x, q.z)); if (!s) { console.warn('[ride] no room', q.id); continue; }
+      const s = R.room(q.x, q.z, q.y ?? terrainY(q.x, q.z), SPECS[q.kind].body ? SPECS[q.kind].body!.long + 0.1 : 1.1); if (!s) { console.warn('[ride] no room', q.id); continue; }
       const done = !!this.flags?.[`ride_${q.id}`], ready = done || (!!q.easy && w.role === 'host'), need = ready ? [] : [...q.need], waves = w.mode === 'endless';
       const r = R.add(q.kind, s[0], s[1], s[2], q.yaw, { color: q.color, hp: q.hp, marked: waves, known: done || (waves && !need.length), checked: done, need, post: q });
       if (need.includes('petrol')) r.fuel = 0; else if (!waves) r.fuel = Math.min(r.m.spec.tank, RIDE.bottle);
@@ -86,7 +86,7 @@ get bag(): GarageState {
     }
     const r = this.thirsty(s);
     if (r) { this.pour(r, r.m.spec.tank); this.say(p, `The ${this.name(r)} is full`, 'good'); }
-    else { if (b.petrol >= GARAGE.bag) { this.say(p, `${GARAGE.bag} bottles is all you can carry`); return false; } b.petrol++; this.say(p, `A bottle of petrol (${b.petrol} of ${GARAGE.bag}). Hold E at a two-wheeler to pour it in`, 'good'); }
+    else { if (b.petrol >= GARAGE.bag) { this.say(p, `${GARAGE.bag} bottles is all you can carry`); return false; } b.petrol++; this.say(p, `A bottle of petrol (${b.petrol} of ${GARAGE.bag}). Hold E at a vehicle to pour it in`, 'good'); }
     const left = this.stock.get(s.id);
     if (left !== undefined) { this.stock.set(s.id, left - 1); if (left <= 1) { this.spent(s); return true; } }
     if (s.again) { this.spent(s); this.back.set(s.id, w.time + s.again); }

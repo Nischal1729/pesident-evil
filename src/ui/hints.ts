@@ -112,22 +112,24 @@ export class Hints {
     return null;
   }
 
-  /** On a two-wheeler, or beside one that runs. */
+  /** On or in a vehicle, or beside one that runs. */
   private riding(w: World, p: Survivor): ShownHint | null {
     const r = w.rides.of(p);
     if (!r) {
       let near = false, want = false;
       for (const q of w.rides.list) if (!q.seats[0] && !q.m.lie && Math.abs(q.m.y - p.pos.y) < 3 && Math.hypot(q.m.x - p.pos.x, q.m.z - p.pos.z) < 14) { if (q.need.length) want ||= !q.checked; else near ||= q.fuel > 0; }
-      if (this.few('ride_see', w.time, near, 7, 90, 2)) return { id: 'ride_see', title: 'The key is in', text: 'That two-wheeler starts. Walk up to it and press [E]. Yellow dots on the map are ones you can ride', tone: 'good' };
-      if (this.few('ride_want', w.time, want, 7, 90, 2)) return { id: 'ride_want', title: 'That one could run', text: 'Hold [E] beside it to see what it lacks. Ordinary scooters and bikes are all finished', tone: 'info' };
+      if (this.few('ride_see', w.time, near, 7, 90, 2)) return { id: 'ride_see', title: 'The key is in', text: 'That one starts. Walk up to it and press [E]. Yellow dots on the map are ones you can ride', tone: 'good' };
+      if (this.few('ride_want', w.time, want, 7, 90, 2)) return { id: 'ride_want', title: 'That one could run', text: 'Hold [E] beside it to see what it lacks. The others are all finished', tone: 'info' };
       return null;
     }
-    if (r.seats[0] !== p.id) return this.few('ride_back', w.time, true, 7, 300, 1) ? { id: 'ride_back', title: 'On the back seat', text: 'Shoot wherever you like. [E] gets you off when it stands', tone: 'info' } : null;
-    if (r.grab > 0.25) return { id: 'ride_grab', title: 'They are pulling you off', text: 'Open the throttle: [W]', tone: 'danger', bar: Math.min(1, r.grab) };
-    if (!r.fuel) return { id: 'ride_dry', title: 'Out of petrol', text: '[E] gets you off. A bottle of petrol gets it going again: the drum is in the two-wheeler parking', tone: 'warn' };
+    const car = !!r.m.spec.body;
+    if (r.seats[0] !== p.id) return this.few('ride_back', w.time, true, 7, 300, 1) ? { id: 'ride_back', title: car ? 'Along for the ride' : 'On the back seat', text: `Shoot wherever you like. [E] gets you ${car ? 'out' : 'off'} when it stands`, tone: 'info' } : null;
+    if (r.grab > 0.25) return { id: 'ride_grab', title: car ? 'They are dragging you out' : 'They are pulling you off', text: 'Open the throttle: [W]', tone: 'danger', bar: Math.min(1, r.grab) };
+    if (!r.fuel) return { id: 'ride_dry', title: 'Out of petrol', text: '[E] gets you out. A bottle of petrol gets it going again: the drum is in the two-wheeler parking', tone: 'warn' };
     if (this.few('ride_low', w.time, r.fuel < r.m.spec.tank * RIDE.low, 6, 60, 2)) return { id: 'ride_low', title: 'Little petrol left', text: 'Follow the marker to the nearest petrol. Get off beside the drum and hold [E]', tone: 'warn' };
-    if (this.few('ride_worn', w.time, r.hp < RIDE.wornAt, 6, 60, 2)) return { id: 'ride_worn', title: 'The machine is failing', text: 'Falls and collisions wear it down. Get off and hold [E] to repair it with 2 scrap', tone: 'warn' };
-    if (this.few('ride', w.time, true, 9, 600, 2)) return { id: 'ride', title: 'Riding', text: '[W] throttle, [S] brake, [A] [D] steer, [Space] rear brake for a slide, [J] horn, ' + (w.role === 'solo' ? '[X] companion on or off the back seat, ' : 'a friend can get on behind, ') + '[E] get off when it stands', tone: 'info' };
+    if (this.few('ride_worn', w.time, r.hp < RIDE.wornAt, 6, 60, 2)) return { id: 'ride_worn', title: 'The machine is failing', text: 'Falls and collisions wear it down. Get out and hold [E] to repair it with 2 scrap', tone: 'warn' };
+    if (car && this.few('drive', w.time, true, 9, 600, 2)) return { id: 'drive', title: 'Driving', text: '[W] throttle, [S] brake and reverse, [A] [D] steer, [Space] handbrake, [J] horn. ' + (w.role === 'solo' ? 'The squad gets in when it stands beside you, [X] sends them out. ' : 'Friends can get in beside you. ') + '[E] get out when it stands', tone: 'info' };
+    if (!car && this.few('ride', w.time, true, 9, 600, 2)) return { id: 'ride', title: 'Riding', text: '[W] throttle, [S] brake, [A] [D] steer, [Space] rear brake for a slide, [J] horn, ' + (w.role === 'solo' ? '[X] companion on or off the back seat, ' : 'a friend can get on behind, ') + '[E] get off when it stands', tone: 'info' };
     return null;
   }
 

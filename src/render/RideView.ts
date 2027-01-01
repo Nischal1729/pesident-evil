@@ -6,7 +6,7 @@ import type { RideProp } from '../sim/ride/tuning';
 import type { World } from '../sim/World';
 import { plateScale } from '../world/plates';
 import { createPropInstancer, type InstancedProp } from '../world/Props';
-import { lampCode, lampTime, rideWheels } from '../world/vehicleParts';
+import { lampCode, lampTime, rideWheels, ROLLS, UNDER, underShade, underShadeMaterial } from '../world/vehicleParts';
 import type { FxLike } from './fxTypes';
 import type { Physics } from './phys/Physics';
 import { TyreMarks, WheelFx } from './rideFx';
@@ -34,7 +34,7 @@ export class RideView {
   constructor(scene: THREE.Scene) { this.group.name = 'rides'; this.group.add(this.marks.mesh); scene.add(this.group); }
 
   async load(assets: Assets, q: QualityProfile): Promise<void> {
-    for (const n of ['bike', 'motorbike', 'racer', 'classic', 'retro'] as const) {
+    for (const n of ['bike', 'motorbike', 'racer', 'classic', 'retro', 'auto', 'car'] as const) {
       const ip = await createPropInstancer(assets, n, q); if (!ip) continue;
       for (let i = 0; i < MAX; i++) ip.addInstance(_m.makeTranslation(0, -900, 0), new THREE.Color(1, 1, 1), [0, 0]);
       ip.build(); for (let i = 0; i < MAX; i++) ip.setInstance(i, { hide: true });
@@ -42,8 +42,11 @@ export class RideView {
     }
   }
 
-  reset(): void { for (const ip of this.sets.values()) for (let i = 0; i < MAX; i++) ip.setInstance(i, { hide: true }); this.used.clear(); this.marks.clear(); this.wheels.clear(); }
+  reset(): void { for (const ip of this.sets.values()) for (let i = 0; i < MAX; i++) ip.setInstance(i, { hide: true }); this.used.clear(); this.marks.clear(); this.wheels.clear(); for (const q of this.under.values()) { q.removeFromParent(); q.geometry.dispose(); } this.under.clear(); }
   private used = new Map<RideProp, number>();
+  /** the dark patch under each car and auto */
+  private under = new Map<number, THREE.Mesh>();
+  private shade(id: number, prop: 'auto' | 'car'): THREE.Mesh { let q = this.under.get(id); if (!q) { this.under.set(id, (q = new THREE.Mesh(underShade(...UNDER[prop]), underShadeMaterial()))); q.name = 'ride_under'; this.group.add(q); } return q; }
 
   update(dt: number, alpha: number, w: World, physics: Physics | null, fx: FxLike | null): void {
     const list = w.rides.list; if (!list.length && !this.used.size) return;
@@ -60,9 +63,11 @@ export class RideView {
       }
       machinePose(m, alpha, _p, _q);
       if (r.on) { const s = performance.now() * 0.001; _p.y += Math.sin(s * (95 + 60 * m.rpm)) * 0.0011; }
-      ip.setInstance(i, { m: _m.compose(_p, _q, _s.setScalar(plateScale(r.plate))), color: r.color, st: [-m.steer, rideWheels(m.spinF, m.spinR, !!r.seats[0]) + 1e-4], lit: lampCode(r.on && dark ? { head: true } : undefined, 0), hide: false });
-      if (r.on && this.puff <= 0 && m.throttle > 0.5 && m.speed < 5) { _d.set(0.17, 0.34, -0.95).applyQuaternion(_q).add(_p); fx?.smokeColumn?.(_d, 0.05); }
+      ip.setInstance(i, { m: _m.compose(_p, _q, _s.setScalar(plateScale(r.plate))), color: r.color, st: [-m.steer, rideWheels(m.spinF, m.spinR, !!r.seats[0]) + (m.spec.body ? ROLLS : 0) + (m.spec.body ? 1e-3 : 1e-4)], lit: lampCode(r.on && dark ? { head: true } : m.spec.body && r.marked && r.fuel && !r.need.length && !r.seats[0] && !r.on ? { hazard: true } : undefined, 0), hide: false });
+      if (m.spec.body) { const q = this.shade(r.id, m.spec.prop as 'auto' | 'car'); q.position.copy(_p); q.quaternion.copy(_q); q.visible = m.air < 0.3; }
+      if (r.on && this.puff <= 0 && m.throttle > 0.5 && m.speed < 5) { _d.set(0.17, m.spec.body ? 0.24 : 0.34, m.spec.body ? -m.spec.body.long : -0.95).applyQuaternion(_q).add(_p); fx?.smokeColumn?.(_d, 0.05); }
     }
+    if (this.under.size) for (const [id, q] of this.under) if (!list.some((r) => r.id === id)) { q.removeFromParent(); q.geometry.dispose(); this.under.delete(id); }
     if (this.puff <= 0) this.puff = 0.12;
     for (const [k, ip] of this.sets) { for (let i = n.get(k) ?? 0; i < (this.used.get(k) ?? 0); i++) ip.setInstance(i, { hide: true }); }
     this.used = n;

@@ -12,7 +12,7 @@ import type { Sound, SoundName } from './sounds';
 const CH = 3, NEAR = 75;
 /** level of a whole vehicle: at full throttle some 7 dB under a gunshot, at idle about as loud as one's own steps */
 const OWN: Sound = { db: -16, ref: 6, roll: 0.55, rev: 0.3 };
-const HORNS: Record<string, [SoundName, number]> = { scooter: ['horn_scooter', 1], motorcycle: ['horn_bike', 1.06], fast: ['horn_big', 1.05], classic: ['horn_big', 0.92], retro: ['horn_scooter', 0.86] };
+const HORNS: Record<string, [SoundName, number]> = { scooter: ['horn_scooter', 1], motorcycle: ['horn_bike', 1.06], fast: ['horn_big', 1.05], classic: ['horn_big', 0.92], retro: ['horn_scooter', 0.86], auto: ['horn_scooter', 0.74], car: ['horn_big', 1.22] };
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 /** what an engine does beside what its machine says: a start flares up, a failed one coughs, an empty tank splutters */
 interface Turn { kind: 'flare' | 'cough' | 'dry'; t: number }
@@ -58,15 +58,15 @@ export class RideSound {
     void this.load();
     const a = this.a, v = e.v, p: P3 | undefined = own ? undefined : { x: e.position.x, y: e.position.y, z: e.position.z };
     const play = (n: SoundName, volume = 1, pitch = 1, delay = 0): void => { a.play(n, { position: p, volume, pitch, delay }); };
-    const big = e.kind === 'fast' || e.kind === 'classic' ? 0.88 : e.kind === 'scooter' || e.kind === 'retro' ? 1.12 : 1;
+    const car = e.kind === 'car', body = car || e.kind === 'auto', big = e.kind === 'fast' || e.kind === 'classic' ? 0.88 : e.kind === 'scooter' || e.kind === 'retro' ? 1.12 : body ? 0.8 : 1;
     switch (e.act) {
-      case 'on': play('cloth', 1.3); play('latch', 0.55, 1.25 * big, 0.32); break;
-      case 'off': play('latch', 0.55, 1.1 * big); play('cloth', 1.2, 1, 0.15); break;
-      case 'kick': play('kick', 1, big); break;
+      case 'on': if (car) { play('door_metal', 0.5, 1.25); play('bang', 0.45, 0.85, 0.3); play('cloth', 1, 1, 0.1); break; } play('cloth', 1.3); play('latch', 0.55, 1.25 * big, 0.32); break;
+      case 'off': if (car) { play('latch', 0.6, 0.9); play('bang', 0.5, 0.8, 0.35); break; } play('latch', 0.55, 1.1 * big); play('cloth', 1.2, 1, 0.15); break;
+      case 'kick': play('kick', body ? 0.8 : 1, big); if (car) { play('kick', 0.7, 0.9, 0.22); play('kick', 0.7, 0.96, 0.43); } break;
       case 'catch': this.turn.set(e.id, { kind: 'flare', t: 0 }); break;
       case 'fail': this.turn.set(e.id, { kind: 'cough', t: 0 }); break;
       case 'dry': this.turn.set(e.id, { kind: 'dry', t: 0 }); break;
-      case 'bump': play('land', clamp(v / 5, 0.25, 1.1), 0.85 * big); if (v > 2.5) play('steel', clamp(v / 9, 0.2, 0.8), 0.9, 0.03); break;
+      case 'bump': play('land', clamp(v / 5, 0.25, 1.1), 0.85 * big); if (v > 2.5) play('steel', clamp(v / 9, 0.2, 0.8), 0.9, 0.03); if (body && v > 5) { play('gate_hit', clamp(v / 14, 0.4, 1.1), 1.05, 0.01); if (v > 9) play('smash', 0.5, 1.2, 0.05); } break;
       case 'land': play('land', clamp(v / 5, 0.5, 1.4), 0.75); play('bang', clamp((v - 2) / 9, 0.1, 0.7), 0.72); play('steel', clamp(v / 12, 0.15, 0.7), 0.85, 0.05); break;
       case 'ram': play('blow', clamp(v / 12, 0.5, 1.2), 0.8); play('hit_flesh', clamp(v / 10, 0.6, 1.3), 0.75, 0.02); play('steel', clamp(v / 25, 0.1, 0.5), 1, 0.03); break;
       case 'crash': {
@@ -99,7 +99,7 @@ export class RideSound {
     // the ear moves too: what comes closer sounds higher
     const ex = this.ear ? clamp((l.x - this.ear.x) / h, -60, 60) : 0, ez = this.ear ? clamp((l.z - this.ear.z) / h, -60, 60) : 0;
     this.ear = { x: l.x, y: l.y, z: l.z };
-    const heard = list.map((r) => ({ r, own: !calm && (r.seats[0] === me || r.seats[1] === me), d: Math.hypot(r.m.x - l.x, r.m.y - l.y, r.m.z - l.z) }))
+    const heard = list.map((r) => ({ r, own: !calm && r.seats.includes(me), d: Math.hypot(r.m.x - l.x, r.m.y - l.y, r.m.z - l.z) }))
       .filter((q) => q.own || (q.d < NEAR && (q.r.on || q.r.m.speed > 0.4 || this.turn.has(q.r.id)))).sort((p, q) => (q.own ? 1 : 0) - (p.own ? 1 : 0) || p.d - q.d).slice(0, CH);
     // a vehicle keeps its channel as long as it is heard
     for (let i = 0; i < CH; i++) if (this.on[i] && !heard.some((q) => q.r.id === this.on[i])) { this.on[i] = 0; this.sent[i].fill(0); this.send(i); }

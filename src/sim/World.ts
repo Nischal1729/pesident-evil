@@ -2440,7 +2440,7 @@ export class World {
         z.yaw = turnToward(z.yaw, Math.atan2(-dx, -dz), 6 * dt);
         if (z.attackT >= 0.5 && before < 0.5) {
           if (dist < reach + 0.55 && target.alive && !target.downed && !target.dodging) {
-            this.damageSurvivor(target, z.damage, z.pos);
+            this.damageSurvivor(target, z.damage * this.rides.cover(target), z.pos);
             if (z.type === 'brute' || z.type === 'proctor') { this.shoveSurvivor(target, dx / (dist || 1), dz / (dist || 1), z.type === 'proctor' ? 7 : 4.5); this.events.emit('rattle', { playerId: target.id, strength: 0.6 }); }
             this.events.emit('zombieAttack', { id: z.id, targetId: target.id, position: z.pos });
           } else if (target.dodging && target.kind === 'player' && dist < reach + 1.1) {
@@ -2550,7 +2550,7 @@ export class World {
   /** On the back seat: shoots at what the others would shoot at, in any direction a body can turn to. */
   private rideAlong(n: Survivor, b: NpcBrain, target: Zombie | undefined, dt: number): void {
     const r = this.rides.of(n), q = n.anim.mount; if (!r || !r.seats[0]) { this.rides.dismount(n); return; }
-    if (q) q.on = Math.min(1, q.on + dt / 0.45);
+    if (q) q.on = Math.min(1, q.on + dt / RIDE.mount);
     const d = n.def; let aim = false;
     if (target && d.kind === 'gun') {
       const skill = npcSkill(this.skillWave), h = (target.type === 'crawler' ? 0.4 : 1.2) * target.scale, tx = target.pos.x - n.pos.x, tz = target.pos.z - n.pos.z, yaw = Math.atan2(-tx, -tz), dist = Math.hypot(tx, tz);
