@@ -1,34 +1,27 @@
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, type WorldKit } from '../kit';
-import { BUILDINGS, driveFootpathZ, GJB_ARCADE_TOP, GJB_HALL, GJB_INTERIORS, GJB_L1, GJB_L2, gjbcEastX, type V2 } from '../layout';
+import { BUILDINGS, driveFootpathZ, GJB_ARCADE_TOP, GJB_HALL, GJB_INTERIORS, GJB_L1, GJB_L2, GJB_LOBBY as N, type V2 } from '../layout';
+import { clearGlazing, fx } from './eastglass';
 import type { SignUVs } from '../signs';
-import { C, ceiling, classroom, cooler, facultyRoom, floor, lounge, noticeBoard, tube, wall } from './rooms';
+import { C, ceiling, classroom, cooler, facultyRoom, floor, lounge, noticeBoard, oakChair, tube, wall } from './rooms';
 import { GroupKit, raisedPlanter, rect, segPoly } from './util';
 
 /**
- * The GJBC east entrance block over the ground-floor lobby (reference/GJB_NOTES.md §3, §5; GJB tour 7:00–7:30; 2025 tour
- * uxqjCJBCP_g 7:03 / 7:30):
- *  - L1 ADMISSION HALL: speckled granite with white inlay lines, timber-slat ceiling with linear LEDs, oak-panelled
- *    admission counters with blue plates along the north wall, and the atrium void over the lobby's grand stair, ringed
- *    by a white parapet with a dark steel rail, in front of the red feature wall with the gold tree sculpture. It opens
- *    west onto the Quad's east colonnade (which now runs on through under the block).
- *  - a straight granite flight along the south wall up to L2 (GJB_L2);
- *  - L2: an open study lounge over the hall, glazed on the Quad side (it looks across the double-height colonnade into
- *    the Quad) and on the east front, with doors north into two rooms carved out of the east wing's south end:
- *    2-01 classroom (windows onto the colonnade and the Quad) and 2-02 faculty room.
- * Outside, the lobby's cream portal frames the two-storey glazing above the entrance (key_0105).
- * The east wing (gjb_e1) is registered here as solid except those two rooms (layout.ts: collide false).
+ * The middle of the GJB's east wing over the office lounge (reference/GJB_PLAN.md):
+ *  - L1 RED CAFE (gjb_tour 3:20, 6:25; 2025 tour 9:30): red walls, oak tables and chairs, one clear storey from the Quad's east
+ *    colonnade through to the garden front; glass doors to the entrance hall in the north (entrancehall.ts) and, at its
+ *    north-east corner, to the landing of the granite stair from the entrance lobby (nelobby.ts), with a lift beside it;
+ *  - a straight granite flight along the south wall up to L2 (GJB_L2), ours;
+ *  - L2 (seen in no walk, ours): an open study lounge over the cafe, glazed on the Quad side and on the east front, with doors
+ *    north into two rooms: 2-01 classroom (windows onto the colonnade and the Quad) and 2-02 faculty room.
+ * The east wing (gjb_e1) is registered here as solid except those rooms (layout.ts: collide false).
  */
 const L1 = GJB_L1, L2 = GJB_L2, ARC = GJB_ARCADE_TOP;
-const E = gjbcEastX;
-const fx = (z: number) => E(z) - 2.5;
 const I = GJB_INTERIORS.east;
 const X0 = I.x0, Z0 = I.z0, Z1 = I.z1;
 /** slab soffits */
 const S1 = L1 - 0.4, S2 = L2 - 0.35;
-/** grand-stair void over the lobby stair (x range; z from the void edge to the south wall) */
-const VOID: [number, number, number, number] = [61.8, -78.3, 68.4, Z1];
 /** L1 → L2 flight along the south wall (rises east) */
 const FL: [number, number, number, number] = [70.6, -78.3, 77.8, Z1 - 0.2];
 const SOUTH_WALL = Z1 - 0.1; // wall centre line (−76.2 … −76.0)
@@ -39,13 +32,13 @@ const DOOR_201 = 67.5, DOOR_202 = 73.0;
 export function buildEastBlock(kit: WorldKit, signs: SignUVs): void {
   const g = new GroupKit(kit);
   eastWingCollision(kit);
-  hall(kit, g, signs);
+  cafe(kit, g);
   upper(kit, g, signs);
   fronts(kit, g);
   l2Rooms(kit, g);
   const far = new THREE.Group();
   far.add(farGlass(kit));
-  g.build('interior:gjb_east', [71, -80], 62, far);
+  g.build('interior:gjb_east', [71, -84], 64, far);
 }
 
 // ------------------------------------------------------------------------------------------------ gjb_e1 collision
@@ -55,11 +48,10 @@ function eastWingCollision(kit: WorldKit): void {
   if (!b) return;
   const c = kit.collision, tag = 'bld:gjb_e1';
   const top = (b.top ?? (b.floorH ?? 4.4) * b.floors) + 1.1;
-  c.addPolygon(b.poly, L2, 'concrete', tag);
+  c.addPolygon(b.poly, L2 - S2, 'concrete', tag, S2);
   c.addPolygon(b.poly, top - ARC, 'concrete', tag, ARC);
-  // its north end holds the entrance hall on L1 (entrancehall.ts): solid below and above that
+  // its north end holds the entrance hall on L1 (entrancehall.ts): solid above that
   const hz = GJB_HALL.back, end: V2[] = [[59, driveFootpathZ(59)], [80, driveFootpathZ(80)], [fx(hz), hz], [59, hz]];
-  c.addPolygon(end, L1, 'concrete', tag);
   c.addPolygon(end, top - GJB_HALL.top, 'concrete', tag, GJB_HALL.top);
   // the L2 band: the wing's outline minus the rooms rect (the rooms touch its west and south edges)
   const [, rz0, rx1] = ROOMS;
@@ -85,82 +77,66 @@ export function clipPoly(poly: V2[], inside: (p: V2) => boolean, cut: (a: V2, b:
   return out;
 }
 
-// ------------------------------------------------------------------------------------------------ L1 admission hall
+// ------------------------------------------------------------------------------------------------ L1 red cafe
 function slabPoly(notch: [number, number, number, number]): V2[] {
   return [[X0, Z0], [fx(Z0), Z0], [fx(Z1), Z1], [notch[2], Z1], [notch[2], notch[1]], [notch[0], notch[1]], [notch[0], Z1], [X0, Z1]];
 }
 
-function hall(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
-  const c = kit.collision;
-  const l1 = slabPoly(VOID);
-  c.addPolygon(l1, L1 - S1, 'concrete', 'slab', S1);
-  // floor: speckled grey granite with thin white inlay lines running east–west (7:00)
-  floor(g, l1, L1 + 0.03, col('#b7b6b1'));
-  for (let z = Z0 + 1.1; z < VOID[1] - 0.3; z += 1.3) floor(g, rect(X0 + 0.2, z, fx(z) - 0.2, z + 0.06), L1 + 0.034, col('#ecebe7'), 'polished', 1);
-  // the void's slab edges (seen from the lobby) and the white parapet with a dark steel rail round it
-  const white = C.wall;
-  kit.box('white', (VOID[0] + VOID[2]) / 2, (S1 + L1) / 2, VOID[1] - 0.02, VOID[2] - VOID[0] + 0.04, L1 - S1 + 0.02, 0.06, 0, white);
-  kit.box('white', VOID[2] + 0.02, (S1 + L1) / 2, (VOID[1] + VOID[3]) / 2, 0.06, L1 - S1 + 0.02, VOID[3] - VOID[1], 0, white);
-  const parapet = (a: V2, b: V2) => {
-    kit.segBox('white', a, b, L1, L1 + 1.0, 0.2, white);
-    kit.segBox('polished', a, b, L1 + 1.0, L1 + 1.05, 0.26, col('#8f8e8a'), 0, 0, 0.5);
-    for (const y of [L1 + 1.18, L1 + 1.3]) kit.segBox('metal', a, b, y, y + 0.05, 0.05, C.steel);
-    const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5));
-    for (let k = 0; k <= n; k++) {
-      const p: V2 = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
-      kit.box('metal', p[0], L1 + 1.18, p[1], 0.05, 0.3, 0.05, 0, C.steel);
-    }
-    c.addPolygon(segPoly(a, b, 0.2), 1.35, 'concrete', 'parapet', L1);
+function cafe(kit: WorldKit, g: GroupKit): void {
+  const c = kit.collision, zN = GJB_HALL.back, xp = N.passage, zl = N.landing, RED = col('#a8382c'), DEEP = col('#7d2a22'), oak = col('#a5703f'), leg = col('#8a5c30');
+  c.addPolygon([[X0, Z0], [fx(Z0), Z0], [fx(Z1), Z1], [X0, Z1]], L1 - S1, 'concrete', 'slab', S1);
+  // floor: pale granite with a dark band round the room
+  const plan: V2[] = [[X0, zN], [xp, zN], [xp, zl], [fx(zl), zl], [fx(Z1), Z1], [X0, Z1]];
+  floor(g, plan, L1 + 0.05, col('#857b71'));
+  for (const q of [rect(X0 + 0.3, zN + 0.4, X0 + 0.6, Z1 - 0.5), rect(X0 + 0.3, Z1 - 0.8, FL[0] - 0.3, Z1 - 0.5), rect(X0 + 0.3, zN + 0.4, xp - 0.3, zN + 0.7)]) floor(g, q, L1 + 0.056, col('#3b3c3e'), 'polished', 1);
+  floor(g, [[xp, zN], [N.stair[0] - 0.2, zN], [N.stair[0] - 0.2, N.stair[2]], [fx(N.stair[2]), N.stair[2]], [fx(zl), zl], [xp, zl]], L1 + 0.05, col('#9d9a94'));
+  // the wall beside the stair landing: red to the cafe, granite with the lift and a white service door to the landing
+  kit.box('white', xp - 0.02, (L1 + S2) / 2, (zN + zl) / 2, 0.16, S2 - L1, zl - zN, 0, RED, 0.5); kit.box('granite', xp + 0.1, (L1 + S2) / 2, (zN + zl) / 2, 0.08, S2 - L1, zl - zN, 0, col('#cfccc3'), 0.5);
+  c.addPolygon(rect(xp - 0.1, zN, xp + 0.14, zl), S2 - L1, 'concrete', 'wall', L1);
+  g.box('stone', xp + 0.16, L1 + 1.3, -93.4, 0.06, 2.6, 2.0, 0, col('#5d5c5a'), 0.5); g.box('metal', xp + 0.2, L1 + 1.1, -93.4, 0.03, 2.2, 1.2, 0, col('#a7acb0')); g.box('dark', xp + 0.22, L1 + 1.1, -93.4, 0.01, 2.2, 0.012, 0, col('#3c4043')); g.light(xp + 0.2, L1 + 2.42, -93.4, 0.02, 0.09, 0.4);
+  g.box('white', xp + 0.16, L1 + 1.05, -90.0, 0.05, 2.1, 0.95, 0, col('#e8e6e0')); g.box('metal', xp + 0.2, L1 + 1.05, -89.65, 0.04, 0.14, 0.05, 0, col('#9aa0a6'));
+  // glass between the landing and the cafe, double door in it
+  const xe = fx(zl), dm = 76.3, dw = 1.15;
+  for (const [a, b] of [[xp + 0.14, dm - dw], [dm + dw, xe]]) {
+    g.pane([a, zl], [b, zl], L1 + 0.05, S2); c.addPolygon(rect(a, zl - 0.07, b, zl + 0.07), S2 - L1, 'metal', 'glazing', L1);
+    const n = Math.max(1, Math.round((b - a) / 1.3)); for (let k = 0; k <= n; k++) kit.box('metal', a + ((b - a) * k) / n, (L1 + S2) / 2, zl, 0.06, S2 - L1, 0.1, 0, C.steel);
+  }
+  g.pane([dm - dw, zl], [dm + dw, zl], L1 + 2.7, S2); kit.box('metal', (xp + xe) / 2, L1 + 2.66, zl, xe - xp, 0.07, 0.1, 0, C.steel); c.addPolygon(rect(dm - dw, zl - 0.07, dm + dw, zl + 0.07), S2 - L1 - 2.7, 'metal', 'glazing', L1 + 2.7);
+  for (const s of [-1, 1]) g.pane([dm + s * dw, zl + 0.05], [dm + s * dw, zl + 1.1], L1 + 0.06, L1 + 2.6);
+  // south wall in red with a paler field, the counter in front of it
+  kit.box('white', (X0 + fx(Z1)) / 2, (L1 + S2) / 2, SOUTH_WALL - 0.105, fx(Z1) - X0 - 0.1, S2 - L1, 0.01, 0, RED, 0.5);
+  g.box('wood', (X0 + FL[0]) / 2, L1 + 0.5, SOUTH_WALL - 0.13, FL[0] - X0 - 0.3, 1.0, 0.04, 0, leg, 0.5);
+  kit.box('wood', 64.3, L1 + 0.52, -77.35, 7.6, 1.04, 0.62, 0, oak, 0.5); g.box('polished', 64.3, L1 + 1.07, -77.35, 7.7, 0.05, 0.72, 0, col('#2e2c2a'), 0.5); g.box('wood', 64.3, L1 + 0.55, -77.68, 7.2, 0.5, 0.02, 0, DEEP, 0.5);
+  c.addPolygon(rect(60.5, -77.7, 68.1, -77.0), 1.1, 'wood', 'desk', L1);
+  for (const y of [1.5, 2.0, 2.5]) g.box('wood', 64.3, L1 + y, SOUTH_WALL - 0.28, 6.4, 0.04, 0.3, 0, oak, 0.5);
+  for (let k = 0; k < 26; k++) { const y = [1.5, 2.0, 2.5][k % 3]; g.box('paint', 61.4 + ((k * 0.63) % 5.8), L1 + y + 0.12, SOUTH_WALL - 0.28, 0.1, 0.2, 0.1, 0, [col('#e9e4d8'), col('#c9a24a'), col('#5f7a4a'), col('#39424a')][(k * 7) % 4]); }
+  g.box('metal', 66.4, L1 + 1.3, -77.3, 0.55, 0.42, 0.45, 0, col('#a7acb0')); g.box('metal', 62.2, L1 + 1.24, -77.3, 0.34, 0.3, 0.3, 0, col('#2b2d30'));
+  // the red end wall carries a relief of discs and waves, and a dark bulkhead with copper lamps over the counter
+  for (let k = 0; k < 64; k++) { const u = (k * 0.618) % 1, v = ((k * 0.377) % 1), r = 0.1 + ((k * 7) % 5) * 0.05; g.box('paint', X0 + 0.5 + u * 10.4, L1 + 1.25 + v * 2.2, SOUTH_WALL - 0.125, r * 2, r * 2, 0.03 + (k % 3) * 0.012, 0, k % 3 ? DEEP : col('#b9493a'), 0.5); }
+  kit.box('dark', 64.3, L1 + 3.05, -77.3, 8.2, 0.5, 0.5, 0, col('#2a1d19'));
+  for (let x = 61; x < 68; x += 1.1) { g.b('metal').beam([x, L1 + 2.8, -77.3], [x, L1 + 2.45, -77.3], 0.02, 0.02, C.steel); g.box('metal', x, L1 + 2.4, -77.3, 0.2, 0.16, 0.2, 0.78, col('#a8693c')); g.light(x, L1 + 2.31, -77.3, 0.12, 0.02, 0.12); }
+  // leather settees along the garden front (2025 tour 9:12)
+  for (const [x, z] of [[76.9, -87.2], [78.9, -87.2]]) { g.box('wood', x, L1 + 0.2, z, 1.7, 0.14, 0.8, 0, leg, 0.5); g.box('paint', x, L1 + 0.36, z, 1.5, 0.2, 0.7, 0, col('#23262c')); g.box('paint', x, L1 + 0.66, z + 0.32, 1.5, 0.5, 0.14, 0, col('#23262c')); for (const a of [-0.82, 0.82]) g.box('wood', x + a, L1 + 0.4, z, 0.08, 0.55, 0.8, 0, oak, 0.5); }
+  // oak tables for four, oak chairs; the lanes between them lead from door to door
+  const table = (x: number, z: number, turned: boolean) => {
+    const sx = turned ? 0.75 : 1.2, sz = turned ? 1.2 : 0.75;
+    g.box('wood', x, L1 + 0.76, z, sx, 0.05, sz, 0, oak, 0.5);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) g.box('wood', x + a * (sx / 2 - 0.07), L1 + 0.37, z + b * (sz / 2 - 0.07), 0.06, 0.74, 0.06, 0, leg);
+    for (const a of [-1, 1]) for (const s of [-1, 1]) if (((x * 7.3 + z * 3.1 + a * 2 + s * 5) % 9 + 9) % 9 > 0.8) oakChair(g, turned ? x + s * 0.68 : x + a * 0.32, L1, turned ? z + a * 0.32 : z + s * 0.68, (turned ? (s > 0 ? -Math.PI / 2 : Math.PI / 2) : (s > 0 ? Math.PI : 0)) + Math.sin(x * 5 + z * 9 + a * 3 + s) * 0.35);
+    c.addPolygon(rect(x - sx / 2, z - sz / 2, x + sx / 2, z + sz / 2), 0.78, 'wood', 'prop', L1);
   };
-  parapet([VOID[0], VOID[1] - 0.1], [VOID[2] + 0.2, VOID[1] - 0.1]);
-  parapet([VOID[2] + 0.1, VOID[1] - 0.1], [VOID[2] + 0.1, SOUTH_WALL - 0.1]);
-  // gold tree sculpture beside the void (a lattice vase with bare golden branches)
-  const gold = col('#c9a24a'), vx = 66.2, vz = VOID[1] - 1.05;
-  const m = g.b('metal');
-  for (let k = 0; k < 5; k++) m.cylinder(vx, L1 + 0.03 + k * 0.2, vz, 0.2 + Math.sin((k / 4) * Math.PI) * 0.16, 0.2, 10, gold, k === 4); // stands on the floor
-  for (let k = 0; k < 9; k++) {
-    const a = (k / 9) * Math.PI * 2, r = 0.5 + (k % 3) * 0.25, h = 1.6 + (k % 4) * 0.35;
-    m.beam([vx, L1 + 1.0, vz], [vx + Math.cos(a) * r, L1 + h, vz + Math.sin(a) * r], 0.03, 0.03, gold);
-    m.beam([vx + Math.cos(a) * r, L1 + h, vz + Math.sin(a) * r], [vx + Math.cos(a + 0.5) * r * 1.4, L1 + h + 0.4, vz + Math.sin(a + 0.5) * r * 1.4], 0.018, 0.018, gold);
-  }
-  c.addCircle(vx, vz, 0.42, 1.2, 'metal', 'prop', L1);
-  // admission counters along the north wall: oak-panelled base, oak fins, glass screens, blue plates, oak header
-  const oak = col('#c9a26b'), cz = NORTH_WALL + 0.1;
-  const cx0 = 61.6, cx1 = 80.6;
-  kit.box('wood', (cx0 + cx1) / 2, L1 + 0.55, cz + 0.32, cx1 - cx0, 1.1, 0.64, 0, oak);
-  g.box('wood', (cx0 + cx1) / 2, L1 + 1.12, cz + 0.36, cx1 - cx0 + 0.04, 0.05, 0.74, 0, col('#e6dccb'));
-  c.addPolygon(rect(cx0, cz, cx1, cz + 0.68), 1.15, 'wood', 'desk', L1);
-  kit.box('wood', (cx0 + cx1) / 2, L1 + 3.05, cz + 0.2, cx1 - cx0, 0.5, 0.4, 0, oak);
-  const nCtr = 8;
-  for (let k = 0; k <= nCtr; k++) {
-    const x = cx0 + ((cx1 - cx0) * k) / nCtr;
-    kit.box('wood', x, L1 + 1.95, cz + 0.2, 0.3, 1.7, 0.4, 0, oak);
-    if (k === nCtr) break;
-    const xm = x + (cx1 - cx0) / nCtr / 2;
-    g.pane([x + 0.15, cz + 0.12], [x + (cx1 - cx0) / nCtr - 0.15, cz + 0.12], L1 + 1.12, L1 + 2.8);
-    g.box('dark', xm, L1 + 1.9, cz + 0.02, (cx1 - cx0) / nCtr - 0.3, 1.6, 0.02, 0, col('#39424a'));
-    g.box('paint', xm, L1 + 2.62, cz + 0.42, 0.92, 0.26, 0.03, 0, col('#2a3f8f'));
-    kit.signQuad(signs.counters[k], xm, L1 + 2.62, cz + 0.438, 0.9, 0.24, 0, 1, false);
-  }
-  // waiting benches facing the counters, a standee
-  for (const x of [73.5, 77.5]) {
-    g.box('metal', x, L1 + 0.45, -80.4, 1.9, 0.06, 0.55, 0, col('#1e2124'));
-    g.box('metal', x, L1 + 0.75, -80.15, 1.9, 0.55, 0.05, 0, col('#1e2124'));
-    for (const lx of [-0.85, 0.85]) g.box('metal', x + lx, L1 + 0.22, -80.4, 0.05, 0.44, 0.5, 0, col('#1e2124'));
-    c.addPolygon(rect(x - 1.0, -80.72, x + 1.0, -80.08), 0.8, 'metal', 'prop', L1);
-  }
-  g.box('paint', 60.4, L1 + 1.05, -82.8, 0.8, 1.9, 0.04, 0, col('#22418f')); g.box('metal', 60.4, L1 + 0.06, -82.8, 0.84, 0.06, 0.4, 0, col('#1e2124'));
-  for (const n of [1, -1]) kit.signQuad(signs.quadBanner[2 % signs.quadBanner.length], 60.4, L1 + 1.05, -82.8 + n * 0.024, 0.56, 1.8, 0, n, false);
-  // red feature wall on the south wall behind the void (from the lobby floor up to the L2 slab), white beyond
-  kit.box('white', (X0 + FL[0]) / 2, (0.02 + S2) / 2, SOUTH_WALL - 0.105, FL[0] - X0 - 0.2, S2 - 0.02, 0.01, 0, col('#b4432c'));
-  // timber-slat ceiling with linear LEDs (the L2 slab soffit above is dark)
-  const l2 = slabPoly(FL);
-  ceiling(kit, l2, S2 - 0.02, col('#1a1b1d'));
-  for (let z = Z0 + 0.3; z < Z1 - 0.2; z += 0.28) {
-    const xEnd = z > FL[1] - 0.2 ? FL[0] - 0.1 : fx(z) - 0.15;
+  for (const [x, z] of [[61.0, -94.0], [64.0, -94.0], [71.5, -94.0], [64.5, -90.5], [67.5, -90.5], [70.5, -90.5], [61.5, -87.0], [64.5, -87.0], [67.5, -87.0], [70.5, -87.0], [64.5, -83.5], [67.5, -83.5], [70.5, -83.5], [73.5, -84.5], [79.5, -84.5], [73.5, -81.0], [76.5, -81.0], [79.5, -81.0]] as V2[]) table(x, z, x > 79);
+  // timber slats with lines of light under the dark soffit
+  const l2 = slabPoly(FL), up: V2[] = [[X0, zN], [fx(zN), zN], [fx(Z0), Z0], [X0, Z0]];
+  ceiling(kit, l2, S2 - 0.02, col('#1a1b1d')); ceiling(kit, up, S2 - 0.02, col('#1a1b1d'));
+  for (let z = zN + 0.3; z < Z1 - 0.2; z += 0.28) {
+    const xEnd = z > FL[1] - 0.2 ? FL[0] - 0.1 : z < zl ? xp - 0.1 : fx(z) - 0.15;
     g.box('wood', (X0 + 0.15 + xEnd) / 2, S2 - 0.42, z, xEnd - X0 - 0.15, 0.14, 0.07, 0, col('#9a7350'), 0.5);
   }
-  for (let z = Z0 + 1.0; z < FL[1] - 0.3; z += 1.4) g.light((X0 + 0.4 + fx(z) - 0.4) / 2, S2 - 0.5, z, fx(z) - X0 - 0.8, 0.02, 0.05);
+  for (let z = zN + 1.0; z < FL[1] - 0.3; z += 2.0) { const x1 = z < zl ? xp - 0.4 : fx(z) - 0.4; g.light((X0 + 0.4 + x1) / 2, S2 - 0.5, z, x1 - X0 - 0.4, 0.02, 0.05); }
+  for (const p of [[64, -90], [65, -81], [77, -84]]) kit.lampPoints.push(new THREE.Vector3(p[0], S2 - 0.8, p[1]));
+  ceiling(kit, [[xp, zN], [fx(zN), zN], [fx(zl), zl], [xp, zl]], S2 - 0.4, C.ceiling, g);
+  for (const z of [-93.5, -89.6]) tube(g, 75.3, S2 - 0.4, z, 1.2, true);
 }
 
 // ------------------------------------------------------------------------------------------------ flight + L2 lounge
@@ -229,8 +205,7 @@ function upper(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   noticeBoard(g, 67.2, L2 + 1.55, SOUTH_WALL - 0.12, 2.4, 1.1, 0, -1, 17);
   cooler(kit, g, 60.0, -77.0, L2);
   raisedPlanter(kit, fx(-78) - 0.75, -77.0, 0.8, L2);
-  // north wall (L1: behind the counters; L2: doors into the rooms), south wall, both up to the arcade soffit
-  wall(kit, [X0, NORTH_WALL], [fx(Z0), NORTH_WALL], { y0: S1 - 0.05, top: L2, colTop: L2, collide: true, color: C.wall });
+  // north wall of L2 (doors into the rooms), south wall of both storeys, up to the arcade soffit
   wall(kit, [X0, NORTH_WALL], [fx(Z0), NORTH_WALL], { y0: L2, top: ARC, dadoL: C.dadoGrey, dadoR: C.dadoOak, gk: g, leafSide: -1, openings: [
     { at: DOOR_201 - X0, w: 2.0, kind: 'door' }, { at: DOOR_202 - X0, w: 2.0, kind: 'door' },
   ] });
@@ -247,16 +222,17 @@ function upper(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
 function fronts(kit: WorldKit, g: GroupKit): void {
   const c = kit.collision;
   const frame = col('#2b2f33');
-  const glaze = (a: V2, b: V2, y0: number, y1: number, mull: number, door?: [number, number]) => {
+  const glaze = (a: V2, b: V2, y0: number, y1: number, mull: number, doors: [number, number][] = []) => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const at = (s: number): V2 => [a[0] + ((b[0] - a[0]) * s) / len, a[1] + ((b[1] - a[1]) * s) / len];
-    const runs: [number, number][] = door ? [[0, door[0]], [door[1], len]] : [[0, len]];
+    const runs: [number, number][] = [];
+    let from = 0; for (const d of doors) { runs.push([from, d[0]]); from = d[1]; } runs.push([from, len]);
     for (const [s0, s1] of runs) {
       if (s1 - s0 < 0.05) continue;
       g.pane(at(s0), at(s1), y0, y1);
       c.addPolygon(segPoly(at(s0), at(s1), 0.14), y1 - y0, 'metal', 'glazing', y0);
     }
-    if (door) {
+    for (const door of doors) {
       g.pane(at(door[0]), at(door[1]), y0 + 2.6, y1);
       kit.segBox('metal', at(door[0]), at(door[1]), y0 + 2.55, y0 + 2.65, 0.14, frame);
       c.addPolygon(segPoly(at(door[0]), at(door[1]), 0.14), y1 - y0 - 2.6, 'metal', 'glazing', y0 + 2.6);
@@ -270,12 +246,14 @@ function fronts(kit: WorldKit, g: GroupKit): void {
     kit.segBox('metal', a, b, y1 - 0.08, y1, 0.14, frame);
   };
   // west: L1 with a 3.6 m doorway onto the colonnade (glass leaves parked open), L2 floor-to-ceiling glass
-  const wA: V2 = [X0, Z0 + 0.2], wB: V2 = [X0, Z1 - 0.2];
-  glaze(wA, wB, L1, S2, 1.5, [1.6, 5.2]);
+  const wA: V2 = [X0, Z0 + 0.2], wB: V2 = [X0, Z1 - 0.2], wN: V2 = [X0, GJB_HALL.back + 0.1], sh = wA[1] - wN[1];
+  glaze(wN, wB, L1, S2, 1.5, [[3.2, 5.8], [sh + 1.6, sh + 5.2]]);
+  kit.segBox('stone', wN, wA, S2, L2 + 0.05, 0.3, col('#44484e'));
+  clearGlazing(kit, g, 0, GJB_HALL.front.s0, L1, S2, [L1 + 2.6]);
   glaze(wA, wB, L2, ARC - 0.1, 1.5);
   kit.segBox('stone', wA, wB, S2, L2 + 0.05, 0.3, col('#44484e'));
   kit.segBox('stone', wA, wB, ARC - 0.1, ARC + 0.02, 0.3, col('#e6e0d2'));
-  for (const z of [Z0 + 1.9, Z0 + 5.3]) g.pane([X0 + 0.1, z], [X0 + 1.3, z], L1 + 0.05, L1 + 2.5);
+  for (const z of [Z0 + 1.9, Z0 + 5.3, wN[1] + 3.3, wN[1] + 5.7]) g.pane([X0 + 0.1, z], [X0 + 1.2, z], L1 + 0.05, L1 + 2.5);
   // L2: a glass rail inside the Quad-side glazing (the floor-to-ceiling panes start at the slab)
   kit.segBox('metal', [X0 + 0.12, Z0 + 0.2], [X0 + 0.12, Z1 - 0.2], L2 + 1.0, L2 + 1.05, 0.05, C.steelLight);
   // east: two-storey curtain wall above the lobby's glazing, inside the cream portal
@@ -294,6 +272,7 @@ function farGlass(kit: WorldKit): THREE.Mesh {
   for (const [a, b] of [[[X0, Z1 - 0.2], [X0, Z0 + 0.2]], [[fx(Z0 + 0.2), Z0 + 0.2], [fx(Z1 - 0.2), Z1 - 0.2]]] as [V2, V2][]) {
     g.wallQuad(a, b, L1, ARC - 0.1, dark, 1, true);
   }
+  g.wallQuad([X0, Z0], [X0, GJB_HALL.back], L1, S2, dark, 1, true); g.wallQuad([fx(GJB_HALL.back) - 0.1, GJB_HALL.back], [fx(Z0) - 0.1, Z0], L1, S2, dark, 1, true);
   const m = new THREE.Mesh(g.toGeometry(), kit.material('glass'));
   m.name = 'gk:farGlass';
   m.matrixAutoUpdate = false; m.updateMatrix();

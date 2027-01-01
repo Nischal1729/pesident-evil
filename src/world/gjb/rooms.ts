@@ -17,6 +17,14 @@ import { GroupKit, rect, segPoly } from './util';
  * dado in corridors and a light-oak dado in rooms, white panel false ceilings with linear LED tube lights, light-oak
  * door frames with parked-open leaves, rows of long oak bench-desks, green chalkboard + whiteboard, ceiling fans.
  */
+/** Oak chair with a dark cushion and a curved back rail (the red cafe, the 1st-floor hall); `yaw` = the sitter's view. */
+export function oakChair(g: GroupKit, x: number, y: number, z: number, yaw: number): void {
+  const s = Math.sin(yaw), c = Math.cos(yaw), OAK = col('#96633a'), at = (lx: number, lz: number): [number, number] => [x + lx * c + lz * s, z - lx * s + lz * c];
+  for (const [lx, lz, h] of [[-0.21, 0.2, 0.42], [0.21, 0.2, 0.42], [-0.21, -0.2, 0.8], [0.21, -0.2, 0.8]]) { const p = at(lx, lz); g.box('wood', p[0], y + h / 2, p[1], 0.045, h, 0.045, yaw, OAK, 0.5); }
+  const q = at(0, 0), b = at(0, -0.21); g.box('wood', q[0], y + 0.42, q[1], 0.46, 0.035, 0.45, yaw, OAK, 0.5); g.box('paint', q[0], y + 0.462, q[1], 0.42, 0.05, 0.4, yaw, col('#23262c'));
+  g.box('wood', b[0], y + 0.72, b[1], 0.47, 0.17, 0.03, yaw, OAK, 0.5);
+}
+
 export const DOOR_H = 2.5;
 export const WALL_T = 0.2;
 export const C = {

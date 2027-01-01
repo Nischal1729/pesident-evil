@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import type { SignUVs } from '../signs';
 import { col, type WorldKit } from '../kit';
-import { GJB_G, GJB_L1, GJB_PODIUM_PARTS, type V2 } from '../layout';
+import { DRIVE_THROUGH, driveFootpathZ, GJB_G, GJB_L1, GJB_LOBBY, GJB_PODIUM_PARTS, type V2 } from '../layout';
 import { C, ceiling, classroom, computerLab, cooler, electronicsLab, facultyRoom, flight, floor, noticeBoard, tube, wall, WALL_T, type Opening } from './rooms';
 import { plazaEastWall } from './plazahall';
 import { GroupKit, rect } from './util';
@@ -69,8 +69,7 @@ function walls(kit: WorldKit, g: GroupKit): void {
   w([R.g02[0], R.g02[1]], [R.g02[2], R.g02[1]], C.dadoOak, null); // G-02 north (outer)
   // corridor B west wall from the north face south to corridor A: G-02 door
   w([B[0], nf(B[0])], [B[0], A[1]], C.dadoOak, C.dadoGrey, [door(D.g02 - nf(B[0]))], 1);
-  // corridor B east wall: beside the closed podium, then the stair core (full height, see stairCore), then G-03 (door)
-  w([B[2], nf(B[2])], [B[2], S[1]], C.dadoGrey, null);
+  // corridor B east wall: the stair core (full height, see stairCore), then G-03 (door)
   w([B[2], S[3]], [B[2], A[1]], C.dadoGrey, C.dadoOak, [door(D.g03 - S[3])], -1);
   // corridor A north wall: G-05 and G-01 doors; G-03 behind a blank wall
   w([A[0], A[1]], [B[0], A[1]], C.dadoGrey, C.dadoOak, [door(D.g05 - A[0]), door(D.g01 - A[0])], -1);
@@ -91,6 +90,7 @@ function corridors(kit: WorldKit, g: GroupKit): void {
   ceiling(kit, rect(A[0], A[1], A[2], A[3]), CEIL, C.ceiling, g);
   ceiling(kit, bPoly(0.05), CEIL, C.ceiling, g);
   for (let x = A[0] + 1.6; x < A[2] - 0.8; x += 3.1) tube(g, x, CEIL, (A[1] + A[3]) / 2, 1.2, true);
+  vestibule(kit, g);
   const bx = (B[0] + B[2]) / 2;
   for (let z = A[1] - 1.8; z > nf(bx) + 1.2; z -= 3.1) tube(g, bx, CEIL, z, 1.2, false);
   // notice boards, water cooler (the extinguisher cabinets are props: dressing/gjb.ts)
@@ -104,6 +104,24 @@ function corridors(kit: WorldKit, g: GroupKit): void {
   g.box('metal', bx, 2.56, nz, B[2] - B[0] - 0.2, 0.08, 0.12, 0, C.steelLight);
   g.pane([B[0] + 0.1, nz], [B[2] - 0.1, nz], 2.6, 3.4);
   for (const x of [B[0] + 0.2, B[2] - 0.2]) g.pane([x, nz + 0.1], [x, nz + 1.25], 0.05, 2.45);
+}
+
+/**
+ * The vestibule behind the black glass doors to the road (2025 tour 6:30, SmHnHHxbpaE 19:10): granite, a desk for the watch, a
+ * portal to the ramp that rises to the entrance lobby (gjb/nelobby.ts).
+ */
+function vestibule(kit: WorldKit, g: GroupKit): void {
+  const c = kit.collision, [, z1, x1] = G.vestibule, x0 = G.corridorB[2], [p0, p1] = GJB_LOBBY.portal, xc = DRIVE_THROUGH.x0;
+  const n0 = (x: number) => (x < xc ? G.northDoorZ(x) + 0.3 : G.northDoorZ(xc) + 0.3 + ((driveFootpathZ(x1) + 0.35 - G.northDoorZ(xc) - 0.3) * (x - xc)) / (x1 - xc));
+  const poly: V2[] = [[x0, n0(x0)], [xc, n0(xc)], [x1, n0(x1)], [x1, z1], [x0, z1]], GRAN = col('#c4c1b9');
+  floor(g, poly, 0.03, col('#aeaba4')); ceiling(kit, poly, CEIL, C.ceiling, g);
+  for (const [a, b] of [[x0, xc], [xc, x1]]) { kit.segBox('granite', [a, n0(a) - 0.1], [b, n0(b) - 0.1], 0, SOFFIT, 0.2, GRAN, 0, 0, 0.5); c.addPolygon([[a, n0(a) - 0.3], [b, n0(b) - 0.3], [b, n0(b)], [a, n0(a)]], SOFFIT, 'concrete', 'wall'); }
+  kit.box('granite', (x0 + x1) / 2, CEIL / 2, z1 - 0.13, x1 - x0, CEIL, 0.06, 0, GRAN, 0.5);
+  for (const [a, b, y] of [[n0(x1), p0, 0], [p1, z1, 0], [p0, p1, 3.0]]) { kit.box('granite', x1 - 0.1, (y + SOFFIT) / 2, (a + b) / 2, 0.24, SOFFIT - y, b - a, 0, GRAN, 0.5); c.addPolygon(rect(x1 - 0.22, a, x1 + 0.02, b), SOFFIT - y, 'concrete', 'wall', y); }
+  for (const z of [p0 - 0.1, p1 + 0.1]) kit.box('stone', x1 - 0.1, 1.5, z, 0.36, 3.0, 0.2, 0, col('#8f8d88'), 0.5);
+  kit.box('stone', x1 - 0.1, 2.9, (p0 + p1) / 2, 0.36, 0.2, p1 - p0, 0, col('#8f8d88'), 0.5);
+  kit.box('granite', 56.6, 0.52, -108.9, 2.0, 1.04, 0.6, 0, col('#9a9892'), 0.5); g.box('polished', 56.6, 1.06, -108.9, 2.1, 0.05, 0.7, 0, col('#3c3e41'), 0.5); c.addPolygon(rect(55.55, -109.25, 57.65, -108.55), 1.1, 'concrete', 'desk');
+  for (const x of [55.4, 57.6]) tube(g, x, CEIL, -110.6, 1.2, false);
 }
 
 // ------------------------------------------------------------------------------------------------ rooms
