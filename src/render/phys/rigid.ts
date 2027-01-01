@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
-import { CN, SolidSet } from './solids';
+import { CN, SolidSet, TQ } from './solids';
+import { hyp } from './hyp';
 
 /**
  * A small rigid body: a handful of points on its hull against the solid world (solids.ts), with friction, bounce and rest.
@@ -38,14 +39,14 @@ export function shapeOf(geos: { geo: THREE.BufferGeometry; local: THREE.Matrix4 
     for (let i = 0; i < I.length; i += 3) {
       const p = (base + I[i]) * 3, q = (base + I[i + 1]) * 3, r = (base + I[i + 2]) * 3;
       const ux = P[q] - P[p], uy = P[q + 1] - P[p + 1], uz = P[q + 2] - P[p + 2], vx = P[r] - P[p], vy = P[r + 1] - P[p + 1], vz = P[r + 2] - P[p + 2];
-      const w = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx), x = (P[p] + P[q] + P[r]) / 3, y = (P[p + 1] + P[q + 1] + P[r + 1]) / 3, z = (P[p + 2] + P[q + 2] + P[r + 2]) / 3;
+      const w = hyp(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx), x = (P[p] + P[q] + P[r]) / 3, y = (P[p + 1] + P[q + 1] + P[r + 1]) / 3, z = (P[p + 2] + P[q + 2] + P[r + 2]) / 3;
       A += w; cx += x * w; cy += y * w; cz += z * w; tri.push(w, x, y, z);
     }
   }
   A = A || 1; cx /= A; cy /= A; cz /= A;
   let xx = 0, yy = 0, zz = 0;
   for (let i = 0; i < tri.length; i += 4) { const w = tri[i] / A; xx += w * (tri[i + 1] - cx) ** 2; yy += w * (tri[i + 2] - cy) ** 2; zz += w * (tri[i + 3] - cz) ** 2; }
-  const pts: number[] = [], same = Math.max(0.006, 0.035 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]));
+  const pts: number[] = [], same = Math.max(0.006, 0.035 * hyp(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]));
   const sx = hi[0] - lo[0] || 0.01, sy = hi[1] - lo[1] || 0.01, sz = hi[2] - lo[2] || 0.01;
   const dirs: number[][] = [];
   for (const q of [3, 2, 1]) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) if (Math.abs(a) + Math.abs(b) + Math.abs(c) === q) dirs.push([a, b, c]);
@@ -54,11 +55,11 @@ export function shapeOf(geos: { geo: THREE.BufferGeometry; local: THREE.Matrix4 
     for (let i = 0; i < P.length; i += 3) { const v = (P[i] * d[0]) / sx + (P[i + 1] * d[1]) / sy + (P[i + 2] * d[2]) / sz; if (v > best) { best = v; k = i; } }
     const x = P[k] - cx, y = P[k + 1] - cy, z = P[k + 2] - cz;
     let known = false;
-    for (let i = 0; i < pts.length && !known; i += 3) known = Math.hypot(pts[i] - x, pts[i + 1] - y, pts[i + 2] - z) < same;
+    for (let i = 0; i < pts.length && !known; i += 3) known = hyp(pts[i] - x, pts[i + 1] - y, pts[i + 2] - z) < same;
     if (!known) pts.push(x, y, z);
   }
   let reach = 0;
-  for (let i = 0; i < pts.length; i += 3) reach = Math.max(reach, Math.hypot(pts[i], pts[i + 1], pts[i + 2]));
+  for (let i = 0; i < pts.length; i += 3) reach = Math.max(reach, hyp(pts[i], pts[i + 1], pts[i + 2]));
   const t = 4e-4; // nothing is thinner than a few centimetres when it comes to turning
   return {
     pts: new Float32Array(pts), n: pts.length / 3, cx, cy, cz,
@@ -128,7 +129,7 @@ export class Rigid {
 
   /** No faster than things like this fly. */
   limit(v = 9, w = 16): void {
-    const a = Math.hypot(this.vx, this.vy, this.vz), b = Math.hypot(this.wx, this.wy, this.wz);
+    const a = hyp(this.vx, this.vy, this.vz), b = hyp(this.wx, this.wy, this.wz);
     if (a > v) { const k = v / a; this.vx *= k; this.vy *= k; this.vz *= k; }
     if (b > w) { const k = w / b; this.wx *= k; this.wy *= k; this.wz *= k; }
   }
@@ -139,9 +140,9 @@ export class Rigid {
     this.vy -= G * dt;
     const air = 1 - 0.15 * dt, spin = 1 - (this.touching ? 2.2 : 0.4) * dt;
     this.vx *= air; this.vy *= air; this.vz *= air; this.wx *= spin; this.wy *= spin; this.wz *= spin;
-    if (this.base) { const m = Math.hypot(this.vx, this.vz) * dt * 0.4; this.base = this.base > m ? this.base - m : this.base < -m ? this.base + m : 0; }
+    if (this.base) { const m = hyp(this.vx, this.vz) * dt * 0.4; this.base = this.base > m ? this.base - m : this.base < -m ? this.base + m : 0; }
     const b = this.base, vx = this.vx, vy = this.vy, vz = this.vz, wx = this.wx, wy = this.wy, wz = this.wz;
-    const sp = Math.hypot(vx, vy, vz) * dt;
+    const sp = hyp(vx, vy, vz) * dt;
     sol.cover(this.x, this.y - b, this.z, this.reach + 0.05 + sp, 0.5);
     // where the hull touches, or will before the next step
     const r = 0.012, gap = 0.008;
@@ -151,7 +152,8 @@ export class Rigid {
       const rx = R[0] * a + R[1] * c + R[2] * e, ry = R[3] * a + R[4] * c + R[5] * e, rz = R[6] * a + R[7] * c + R[8] * e;
       const ux = vx + wy * rz - wz * ry, uy = vy + wz * rx - wx * rz, uz = vz + wx * ry - wy * rx;
       const X = this.x + rx, Y = this.y + ry - b, Z = this.z + rz;
-      const m = sol.touch(X, Y, Z, r + gap, X - ux * dt, Y - uy * dt, Z - uz * dt);
+      TQ[0] = X; TQ[1] = Y; TQ[2] = Z; TQ[3] = r + gap; TQ[4] = X - ux * dt; TQ[5] = Y - uy * dt; TQ[6] = Z - uz * dt;
+      const m = sol.touch();
       for (let k = 0; k < m && n < MAXC; k++) {
         const nx = CN[k * 4], ny = CN[k * 4 + 1], nz = CN[k * 4 + 2], d = CN[k * 4 + 3] - gap - r + 0.003, o = n * 14; // (the sphere's middle is the hull point: it may come down to the surface)
         const vn = ux * nx + uy * ny + uz * nz;
@@ -162,26 +164,36 @@ export class Rigid {
         C[o + 7] = vn < -0.7 ? -vn * this.e : d < 0 ? d / dt : 0;
         C[o + 8] = C[o + 9] = C[o + 10] = C[o + 11] = 0;
         // across: one number for every direction is good enough
-        const tx = Math.abs(ny) < 0.9 ? 0 : 1, tz = 0, ty = tx ? 0 : 1, q = tx * nx + ty * ny + tz * nz, lx = tx - q * nx, ly = ty - q * ny, lz = tz - q * nz, l = Math.hypot(lx, ly, lz) || 1;
+        const tx = Math.abs(ny) < 0.9 ? 0 : 1, tz = 0, ty = tx ? 0 : 1, q = tx * nx + ty * ny + tz * nz, lx = tx - q * nx, ly = ty - q * ny, lz = tz - q * nz, l = hyp(lx, ly, lz) || 1;
         C[o + 12] = 1 / this.k(rx, ry, rz, lx / l, ly / l, lz / l);
         C[o + 13] = d;
         n++;
       }
     }
     this.touching = n; this.knock = knock;
+    // (push() written out on local numbers: this is the hottest loop here)
+    const I = this.I, im = this.im;
+    let Vx = this.vx, Vy = this.vy, Vz = this.vz, Wx = this.wx, Wy = this.wy, Wz = this.wz;
     for (let it = 0; it < (n > 1 ? 5 : n); it++) for (let i = 0; i < n; i++) {
       const o = i * 14, rx = C[o], ry = C[o + 1], rz = C[o + 2], nx = C[o + 3], ny = C[o + 4], nz = C[o + 5];
-      let ux = this.vx + this.wy * rz - this.wz * ry, uy = this.vy + this.wz * rx - this.wx * rz, uz = this.vz + this.wx * ry - this.wy * rx;
+      const ux = Vx + Wy * rz - Wz * ry, uy = Vy + Wz * rx - Wx * rz, uz = Vz + Wx * ry - Wy * rx;
       const vn = ux * nx + uy * ny + uz * nz, was = C[o + 8], j = Math.max(0, was + (C[o + 7] - vn) * C[o + 6]), dj = j - was;
       C[o + 8] = j;
-      if (dj) { this.push(rx, ry, rz, nx * dj, ny * dj, nz * dj); ux = this.vx + this.wy * rz - this.wz * ry; uy = this.vy + this.wz * rx - this.wx * rz; uz = this.vz + this.wx * ry - this.wy * rx; }
-      const un = ux * nx + uy * ny + uz * nz, K = C[o + 12] * 0.9, ax = C[o + 9], ay = C[o + 10], az = C[o + 11];
-      let fx = ax - (ux - un * nx) * K, fy = ay - (uy - un * ny) * K, fz = az - (uz - un * nz) * K;
-      const f = Math.hypot(fx, fy, fz), most = this.mu * j;
+      if (dj) {
+        const jx = nx * dj, jy = ny * dj, jz = nz * dj, qx = ry * jz - rz * jy, qy = rz * jx - rx * jz, qz = rx * jy - ry * jx;
+        Vx += jx * im; Vy += jy * im; Vz += jz * im;
+        Wx += I[0] * qx + I[1] * qy + I[2] * qz; Wy += I[1] * qx + I[3] * qy + I[4] * qz; Wz += I[2] * qx + I[4] * qy + I[5] * qz;
+      }
+      const tx = Vx + Wy * rz - Wz * ry, ty = Vy + Wz * rx - Wx * rz, tz = Vz + Wx * ry - Wy * rx, un = tx * nx + ty * ny + tz * nz, K = C[o + 12] * 0.9, ax = C[o + 9], ay = C[o + 10], az = C[o + 11];
+      let fx = ax - (tx - un * nx) * K, fy = ay - (ty - un * ny) * K, fz = az - (tz - un * nz) * K;
+      const f = hyp(fx, fy, fz), most = this.mu * j;
       if (f > most) { const k = most / f; fx *= k; fy *= k; fz *= k; }
       C[o + 9] = fx; C[o + 10] = fy; C[o + 11] = fz;
-      this.push(rx, ry, rz, fx - ax, fy - ay, fz - az);
+      const jx = fx - ax, jy = fy - ay, jz = fz - az, qx = ry * jz - rz * jy, qy = rz * jx - rx * jz, qz = rx * jy - ry * jx;
+      Vx += jx * im; Vy += jy * im; Vz += jz * im;
+      Wx += I[0] * qx + I[1] * qy + I[2] * qz; Wy += I[1] * qx + I[3] * qy + I[4] * qz; Wz += I[2] * qx + I[4] * qy + I[5] * qz;
     }
+    this.vx = Vx; this.vy = Vy; this.vz = Vz; this.wx = Wx; this.wy = Wy; this.wz = Wz;
     this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt;
     // out of what it is in
     let mx = 0, my = 0, mz = 0;
@@ -193,7 +205,7 @@ export class Rigid {
     const q = this.q, h = dt / 2, qx = q[0], qy = q[1], qz = q[2], qw = q[3];
     q[0] += h * (this.wx * qw + this.wy * qz - this.wz * qy); q[1] += h * (this.wy * qw + this.wz * qx - this.wx * qz);
     q[2] += h * (this.wz * qw + this.wx * qy - this.wy * qx); q[3] -= h * (this.wx * qx + this.wy * qy + this.wz * qz);
-    const l = 1 / Math.hypot(q[0], q[1], q[2], q[3]);
+    const l = 1 / hyp(q[0], q[1], q[2], q[3]);
     q[0] *= l; q[1] *= l; q[2] *= l; q[3] *= l;
     this.turned();
     // rest

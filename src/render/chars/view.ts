@@ -6,6 +6,7 @@ import type { Crowd, PosePool } from './crowd';
 import { B, NALL, NCORE, Pose, type RigDef } from './rig';
 import { Ragdoll, type Ground } from './ragdoll';
 import type { Physics } from '../phys/Physics';
+import { hyp } from '../phys/hyp';
 
 /** What the views need from the manager. */
 export interface CharContext {
@@ -157,7 +158,7 @@ export abstract class CharView {
     }
     this.yaw = a.prevYaw + wrap(a.yaw - a.prevYaw) * alpha + Math.PI;
     this.root.quaternion.setFromAxisAngle(_up, this.yaw);
-    if (this.tx || this.tz) { const l = Math.hypot(this.tx, this.tz); this.root.quaternion.multiply(_q.setFromAxisAngle(_ax.set(this.tz / l, 0, -this.tx / l), l)); }
+    if (this.tx || this.tz) { const l = hyp(this.tx, this.tz); this.root.quaternion.multiply(_q.setFromAxisAngle(_ax.set(this.tz / l, 0, -this.tx / l), l)); }
     this.dist = p.distanceTo(camPos);
     const f = this.ctx.focus;
     let g = 0;
@@ -186,7 +187,7 @@ export abstract class CharView {
 
   /** It leans into a turn, forward as it sets off and back as it stops. */
   private sway(dt: number): void {
-    const k = Math.min(1, dt * 8), y = this.yaw, sp = Math.hypot(this.mvx, this.mvz), rate = Number.isNaN(this.pyaw) ? 0 : wrap(y - this.pyaw) / dt;
+    const k = Math.min(1, dt * 8), y = this.yaw, sp = hyp(this.mvx, this.mvz), rate = Number.isNaN(this.pyaw) ? 0 : wrap(y - this.pyaw) / dt;
     this.pyaw = y;
     this.turn += (Math.max(-6, Math.min(6, rate)) - this.turn) * k;
     const f = this.mvx * Math.sin(y) + this.mvz * Math.cos(y), a = (f - this.ahead) * Math.min(1, dt * 5);
@@ -265,7 +266,7 @@ export abstract class CharView {
     const yaw = this.doll ? 0 : this.yaw, c = Math.cos(yaw), sn = Math.sin(yaw);
     let R0 = c, R1 = 0, R2 = sn, R3 = 0, R4 = 1, R5 = 0, R6 = -sn, R7 = 0, R8 = c;
     if (!this.doll && (this.tx || this.tz)) {
-      const l = Math.hypot(this.tx, this.tz), ax = this.tz / l, az = -this.tx / l, co = Math.cos(l), si = Math.sin(l), k = 1 - co;
+      const l = hyp(this.tx, this.tz), ax = this.tz / l, az = -this.tx / l, co = Math.cos(l), si = Math.sin(l), k = 1 - co;
       const t0 = ax * ax * k + co, t1 = -az * si, t2 = ax * az * k, t3 = az * si, t5 = -ax * si, t7 = ax * si, t8 = az * az * k + co;
       R0 = c * t0 + sn * t2; R1 = c * t1 + sn * t7; R2 = c * t2 + sn * t8; R3 = t3; R4 = co; R5 = t5; R6 = -sn * t0 + c * t2; R7 = -sn * t1 + c * t7; R8 = -sn * t2 + c * t8;
     }
@@ -337,10 +338,10 @@ function inTheWay(p: THREE.Vector3, scale: number, c: THREE.Vector3, f: THREE.Ve
   // the body is a post from the feet to the crown; take its point nearest to the height of the line of sight
   const t = Math.max(0, Math.min(1, ((p.x - c.x) * ax + (p.z - c.z) * az) / (ax * ax + az * az || 1)));
   const y = Math.max(p.y + 0.2, Math.min(p.y + 1.75 * scale, c.y + ay * t));
-  const own = Math.hypot(p.x - f.x, p.z - f.z) < 0.3; // the player: only when the camera is pressed against the back of the head
-  const near = Math.hypot(p.x - c.x, y - c.y, p.z - c.z);
+  const own = hyp(p.x - f.x, p.z - f.z) < 0.3; // the player: only when the camera is pressed against the back of the head
+  const near = hyp(p.x - c.x, y - c.y, p.z - c.z);
   if (own) return 0.75 * Math.max(0, Math.min(1, (0.75 - near) / 0.4));
-  const side = Math.hypot(c.x + ax * t - p.x, c.z + az * t - p.z, c.y + ay * t - y);
+  const side = hyp(c.x + ax * t - p.x, c.z + az * t - p.z, c.y + ay * t - y);
   const block = Math.sqrt(l2) * (1 - t) > 0.7 ? Math.max(0, Math.min(1, (0.75 - side) / 0.3)) : 0;
   const close = Math.max(0, Math.min(1, (1.15 - near) / 0.45));
   return Math.max(block, close) * 0.82;

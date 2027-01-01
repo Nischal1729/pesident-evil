@@ -419,6 +419,17 @@ export class Fx {
     n.set(nx, ny, nz);
     if (lod <= 0) return;
     const fl = this.floorAt(x, y, z, 1.4) + LIFT * 0.5, sun = this.sunAt(x + nx * 0.2, y + ny * 0.2, z + nz * 0.2);
+    if (kind === 'water') { // a hole in a full bottle: a squirt and drops, and the floor gets wet
+      for (let i = this.count(14, lod); i > 0; i--) {
+        this.cone(_v1, n, 0.7);
+        const p = this.p.reset(), v = rand(0.8, 3.4);
+        p.px = x; p.py = y; p.pz = z; p.vx = _v1.x * v; p.vy = _v1.y * v + rand(0.3, 1.4); p.vz = _v1.z * v; p.gravity = 9.8; p.life = rand(0.35, 0.7); p.size0 = p.size1 = rand(0.01, 0.026);
+        p.r = 0.6; p.g = 0.68; p.b = 0.74; p.a = 0.6; p.sun = sun; p.tile = PT.DROP; p.fadeOut = 0.8;
+        this.alpha.emit(p);
+      }
+      this.puff(this.alpha, x, y, z, nx, ny + 0.3, nz, 0.05, 0.3, 0.35, 0.75, 0.8, 0.84, 0.25, 3, 0.9, fl, sun);
+      return;
+    }
     if (kind === 'm') { this.glow(x, y, z, 0.3, 5, 1, 0.72, 0.4, 0.05); this.sparkBurst(x, y, z, n, this.count(8, lod), 3, 9, 1.25, fl); }
     else if (kind === 'w') this.bits(Chunk.SPLINTER, x, y, z, n, this.count(6, lod), 0.04, 0.11, r, g, b, 0.8, 0, 2, 6, 0.95, fl, 7);
     else this.bits(Chunk.ROCK, x, y, z, n, this.count(kind === 'c' ? 4 : 6, lod), 0.01, 0.028, r, g, b, 0.7, 0, 1.5, kind === 'c' ? 2.5 : 5, 1, fl, 6);

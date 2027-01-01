@@ -9,6 +9,7 @@ import { Loose } from './Loose';
 import { Panes } from './Panes';
 import { Casings, type CaseKind } from './Casings';
 import { drawnLift, SolidSet } from './solids';
+import { hyp } from './hyp';
 
 /**
  * Everything that falls, slides and rolls for its looks only: bodies (chars/ragdoll.ts), spent cases. Each machine works it out for
@@ -126,7 +127,7 @@ export class Physics {
     if (!m || !s) return;
     const e = m.matrixWorld.elements, x = e[12], y = e[13], z = e[14];
     if ((x - this.camX) ** 2 + (z - this.camZ) ** 2 > 22 * 22) return;
-    let dx = -e[8], dz = -e[10]; const dy = -e[9] / (Math.hypot(e[8], e[9], e[10]) || 1), l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    let dx = -e[8], dz = -e[10]; const dy = -e[9] / (hyp(e[8], e[9], e[10]) || 1), l = hyp(dx, dz) || 1; dx /= l; dz /= l;
     const r = Math.random, out = 1.5 + r() * 1.1 + (c.kind === 'hull' ? -0.4 : 0), b = c.back;
     // to the right of the barrel, up, and a little back
     this.casings.spawn(c.kind, x - dx * b - dz * 0.03, y - dy * b + 0.02, z - dz * b + dx * 0.03,
@@ -158,7 +159,7 @@ export class Physics {
     this.loose.blast(x, y, z, R, v);
   }
   private throwOff(d: Ragdoll, b: Blast): void {
-    if (Math.hypot(d.cx - b.x, d.cy - b.y, d.cz - b.z) > b.R + 0.5) return;
+    if (hyp(d.cx - b.x, d.cy - b.y, d.cz - b.z) > b.R + 0.5) return;
     if (!this.col.los(b.x, b.y + 0.25, b.z, d.cx, d.cy + 0.25, d.cz)) return;
     d.blast(b.x, b.y, b.z, b.v, b.R);
   }
@@ -181,7 +182,7 @@ export class Physics {
       const id = this.cause(h), p = PUNCH[id] ?? LIMP;
       hold = Math.min(hold, p.hold);
       head ||= h.head;
-      const l = Math.hypot(h.dx, h.dz) || 1;
+      const l = hyp(h.dx, h.dz) || 1;
       blows.push({ x: h.x, y: h.y, z: h.z, dx: h.dx / l, dy: p.up + h.dy * 0.3, dz: h.dz / l, v: p.v, r: p.r * scale, all: p.all, twist: id === 'bat' ? (a.id % 2 ? 2.4 : -2.4) : 0 });
     }
     if (!blows.length && push) blows.push({ x, y: y + 1.2, z, dx, dy: 0, dz, v: push, r: 0.4, all: push * 0.5 });
@@ -267,7 +268,7 @@ export class Physics {
       for (let k = 0; k < 2; k++) for (const a of k ? w.survivors : w.zombies) {
         const ax = a.pos.x, az = a.pos.z;
         if (!a.alive || Math.abs(ax - d.cx) > d.reach + 0.3 || Math.abs(az - d.cz) > d.reach + 0.3 || Math.abs(a.pos.y - d.cy) > 0.7) continue;
-        const sx = ax - a.prev.x, sz = az - a.prev.z, sp = Math.hypot(sx, sz) * 60;
+        const sx = ax - a.prev.x, sz = az - a.prev.z, sp = hyp(sx, sz) * 60;
         if (sp < 0.5) continue;
         const R = 0.17 + a.radius * 0.25, vx = sx * 60 / sp, vz = sz * 60 / sp;
         let hit = false;

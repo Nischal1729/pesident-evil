@@ -25,16 +25,18 @@ export interface Weight {
   chip?: string; tint?: [number, number, number];
   /** a bullet breaks it: what the bits are made of */
   brittle?: 'glass' | 'china';
+  /** full of water: a bullet lets some of it out */
+  wet?: boolean;
 }
 const CHIPS: Record<string, [string, number, number, number]> = {
   w: ['school_desk desk_exam desk table stool crate fragcrate lathi cricket carrom', 0.6, 0.44, 0.27], c: ['backpack duffel suitcase clothes books booklets newspaper carton carton_open cardbox shoe slippers mat_roll umbrella', 0.5, 0.4, 0.28],
-  m: ['cans can bucket vessel vessel_tipped stove toolbox flightcase trolley cart handtruck iv_stand crutches lantern pc pc_on microscope wheelchair fan', 0.6, 0.6, 0.6],
+  m: ['cans can plates bucket vessel vessel_tipped stove toolbox flightcase trolley cart handtruck iv_stand crutches lantern pc pc_on microscope wheelchair fan', 0.6, 0.6, 0.6],
 };
 export const WEIGHTS: Record<string, Weight> = {
   chair: { kg: 4.5, open: true }, chair_orange: { kg: 3.2, open: true }, stool: { kg: 3.5, open: true }, school_desk: { kg: 16, open: true }, desk_exam: { kg: 14, open: true }, desk: { kg: 22, open: true }, table: { kg: 15, open: true },
   shoe: { kg: 0.4, f: 0.7, e: 0.15 }, slippers: { kg: 0.25, f: 0.7, e: 0.1 }, backpack: { kg: 3, f: 0.8, e: 0.05 }, duffel: { kg: 4, f: 0.8, e: 0.05 }, suitcase: { kg: 7, f: 0.6, e: 0.1 }, helmet: { kg: 1, f: 0.5, e: 0.35 }, clothes: { kg: 0.6, f: 0.9, e: 0, still: true },
   pc: { kg: 7, f: 0.6, e: 0.1, still: true }, pc_on: { kg: 7, f: 0.6, e: 0.1, still: true }, laptop: { kg: 1.6, e: 0.15 }, phones: { kg: 0.4, still: true }, books: { kg: 2.2, f: 0.6, e: 0.05 }, booklets: { kg: 0.8, e: 0.05 }, clipboard: { kg: 0.3, e: 0.1 }, newspaper: { kg: 0.12, f: 0.8, e: 0, still: true },
-  cans: { kg: 0.5, f: 0.35, e: 0.35 }, can: { kg: 0.08, f: 0.35, e: 0.4 }, bottle: { kg: 0.45, f: 0.35, e: 0.3, brittle: 'glass' }, plates: { kg: 1, f: 0.4, e: 0.1, brittle: 'china' }, glassware: { kg: 0.8, f: 0.4, e: 0.1, brittle: 'glass', still: true }, lantern: { kg: 0.9, e: 0.2 }, jug: { kg: 0.7, e: 0.3 },
+  cans: { kg: 0.5, f: 0.35, e: 0.35 }, can: { kg: 0.08, f: 0.35, e: 0.4 }, /* a litre of water in plastic; steel thalis and tumblers; only the laboratory's beakers are glass */ bottle: { kg: 0.7, f: 0.4, e: 0.25, wet: true }, plates: { kg: 1.6, f: 0.4, e: 0.2 }, glassware: { kg: 0.8, f: 0.4, e: 0.1, brittle: 'glass', still: true }, lantern: { kg: 0.9, e: 0.2 }, jug: { kg: 0.7, e: 0.3 },
   carton: { kg: 2, f: 0.55, e: 0.1 }, carton_open: { kg: 0.9, f: 0.55, e: 0.1 }, cardbox: { kg: 1.8, f: 0.55, e: 0.1 }, crate: { kg: 9, f: 0.55, e: 0.12 }, flightcase: { kg: 26, f: 0.5, e: 0.05, still: true }, toolbox: { kg: 7, e: 0.1 }, fragcrate: { kg: 12, e: 0.05 },
   cone: { kg: 2, f: 0.8, e: 0.25 }, wetfloor: { kg: 1.2, e: 0.15, open: true }, bucket: { kg: 0.9, f: 0.4, e: 0.3 }, biobin: { kg: 1.6, e: 0.2 }, trashbag: { kg: 2.5, f: 0.9, e: 0 }, watercan: { kg: 14, f: 0.6, e: 0.05 }, gallon: { kg: 10, e: 0.1 }, vessel: { kg: 5, f: 0.4, e: 0.15 }, vessel_tipped: { kg: 5, f: 0.4, e: 0.15 },
   standee: { kg: 3.5, open: true }, megaphone: { kg: 1.2, e: 0.2 }, microscope: { kg: 4.5, e: 0.05, still: true }, stove: { kg: 7, e: 0.05 }, mat_roll: { kg: 2, f: 0.8, e: 0.1 }, carrom: { kg: 6, e: 0.05 }, cricket: { kg: 2, e: 0.2 }, lathi: { kg: 0.8, e: 0.2 }, crutches: { kg: 1.5, e: 0.15 }, umbrella: { kg: 0.5, e: 0.1 },

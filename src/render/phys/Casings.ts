@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { StaticCollision } from '../../sim/Collision';
-import { CN, CTAG, SolidSet, isStair } from './solids';
+import { CN, CTAG, SolidSet, isStair, TQ } from './solids';
+import { hyp } from './hyp';
 
 /**
  * Spent cases: they fly out of the breech, ring on the floor, roll on and lie there until they fade. Each is a short rod;
@@ -34,7 +35,7 @@ function caseGeometry(kind: CaseKind): THREE.BufferGeometry {
   const g = new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), kind === 'hull' ? 10 : 8);
   const p = g.attributes.position, c = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i), inside = Math.hypot(p.getX(i), p.getZ(i)) < r * 0.82 && y > -h * 0.9;
+    const y = p.getY(i), inside = hyp(p.getX(i), p.getZ(i)) < r * 0.82 && y > -h * 0.9;
     const col = kind === 'hull' ? (y < -h * 0.41 ? [0.7, 0.5, 0.2] : inside ? [0.05, 0.03, 0.03] : [0.42, 0.035, 0.03]) : inside ? [0.1, 0.07, 0.04] : [0.95, 0.64, 0.24];
     c.set(col, i * 3);
   }
@@ -125,7 +126,8 @@ export class Casings {
     if (c.y < -20) { c.on = false; return; }
     S.cover(c.x, c.y, c.z, 0.35, 2);
     // flying it reaches as far down as its slant lets it
-    const n = S.touch(c.x, c.y, c.z, c.state ? r : r + h * 0.8 * Math.abs(c.ay), c.ox, c.oy, c.oz);
+    TQ[0] = c.x; TQ[1] = c.y; TQ[2] = c.z; TQ[3] = c.state ? r : r + h * 0.8 * Math.abs(c.ay); TQ[4] = c.ox; TQ[5] = c.oy; TQ[6] = c.oz;
+    const n = S.touch();
     let floor = false;
     for (let i = 0; i < n; i++) {
       let nx = CN[i * 4], ny = CN[i * 4 + 1], nz = CN[i * 4 + 2]; const d = CN[i * 4 + 3];
@@ -149,7 +151,7 @@ export class Casings {
     }
     if (c.state === 1 && !floor) { if (c.vy < -0.6) c.state = 0; }
     if (c.state === 0) {
-      const w = Math.hypot(c.wx, c.wy, c.wz);
+      const w = hyp(c.wx, c.wy, c.wz);
       if (w > 0.01) turn(c, c.wx / w, c.wy / w, c.wz / w, w * H);
       return;
     }
@@ -157,10 +159,10 @@ export class Casings {
     let t = c.ax * c.nx + c.ay * c.ny + c.az * c.nz;
     const q = t * (1 - Math.exp(-28 * H));
     c.ax -= c.nx * q; c.ay -= c.ny * q; c.az -= c.nz * q;
-    let l = 1 / (Math.hypot(c.ax, c.ay, c.az) || 1); c.ax *= l; c.ay *= l; c.az *= l;
+    let l = 1 / (hyp(c.ax, c.ay, c.az) || 1); c.ax *= l; c.ay *= l; c.az *= l;
     const va = c.vx * c.ax + c.vy * c.ay + c.vz * c.az; // along it: it slides and stops
     let px = c.vx - c.ax * va, py = c.vy - c.ay * va, pz = c.vz - c.az * va; // across it: it rolls
-    const vp = Math.hypot(px, py, pz), sl = Math.max(0, 1 - (4.2 * H) / (Math.abs(va) || 1e-6)), ro = Math.max(0, 1 - (0.75 * H) / (vp || 1e-6));
+    const vp = hyp(px, py, pz), sl = Math.max(0, 1 - (4.2 * H) / (Math.abs(va) || 1e-6)), ro = Math.max(0, 1 - (0.75 * H) / (vp || 1e-6));
     px *= ro; py *= ro; pz *= ro;
     c.vx = px + c.ax * va * sl; c.vy = py + c.ay * va * sl; c.vz = pz + c.az * va * sl;
     // which way it rolls: the tapered end goes round the other
@@ -168,7 +170,7 @@ export class Casings {
     c.wr = (-s * vp * ro) / r; c.roll += c.wr * H;
     c.wy *= 1 - 5 * H;
     turn(c, c.nx, c.ny, c.nz, (c.wy * 0.5 + s * vp * (c.kind === 2 ? 0.4 : 1.6)) * H);
-    t = Math.hypot(c.vx, c.vy, c.vz);
+    t = hyp(c.vx, c.vy, c.vz);
     if (floor && t < 0.07 && Math.abs(c.wy) < 0.8) { c.state = 2; c.vx = c.vy = c.vz = 0; }
   }
 
@@ -199,6 +201,6 @@ export class Casings {
 function turn(c: Case, x: number, y: number, z: number, a: number): void {
   const co = Math.cos(a), s = Math.sin(a), d = (c.ax * x + c.ay * y + c.az * z) * (1 - co);
   const ax = c.ax * co + (y * c.az - z * c.ay) * s + x * d, ay = c.ay * co + (z * c.ax - x * c.az) * s + y * d, az = c.az * co + (x * c.ay - y * c.ax) * s + z * d;
-  const l = 1 / (Math.hypot(ax, ay, az) || 1);
+  const l = 1 / (hyp(ax, ay, az) || 1);
   c.ax = ax * l; c.ay = ay * l; c.az = az * l;
 }

@@ -568,7 +568,7 @@ export class Game {
     const off: (() => void)[] = [];
     const muzzleWorld = new THREE.Vector3();
     const dir = new THREE.Vector3();
-    this.physics.loose.onChip = (x, y, z, nx, ny, nz, w) => { const c = w.tint ?? [0.35, 0.38, 0.45]; if (!w.brittle) this.fx?.chip?.(x, y, z, nx, ny, nz, w.chip ?? 'p', c[0], c[1], c[2]); };
+    this.physics.loose.onChip = (x, y, z, nx, ny, nz, w) => { const c = w.tint ?? [0.35, 0.38, 0.45]; if (!w.brittle) this.fx?.chip?.(x, y, z, nx, ny, nz, w.wet ? 'water' : w.chip ?? 'p', c[0], c[1], c[2]); };
     this.physics.loose.onBreak = (x, y, z, h, dx, dy, dz, kind) => this.fx?.shatter?.(x, y, z, h, dx, dy, dz, kind === 'china');
     let lastRecoilT = -1; // a shotgun trigger pull emits several local 'shot' events in one tick; kick once
     off.push(ev.on('shot', (e) => {

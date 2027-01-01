@@ -4,7 +4,8 @@ import type { World } from '../../sim/World';
 import { LOOSE, WEIGHTS, type LooseThing, type Piece, type Weight } from '../../world/loose';
 import { DOLL_N, DOLL_R, type Ragdoll } from '../chars/ragdoll';
 import { DT, Rigid, shapeOf, type Shape } from './rigid';
-import { CN, drawnLift, SolidSet } from './solids';
+import { CN, drawnLift, SolidSet, TQ } from './solids';
+import { hyp } from './hyp';
 
 /**
  * Chairs, cartons, bags, bottles: what lies about and is in nobody's way (world/loose.ts). At rest each is a few vertices of a big
@@ -134,7 +135,7 @@ export class Loose {
     for (let i = 0, o = at * 3, k = at * 4; i < n; i += 3, o += 3, k += 4) {
       const x = P[i], y = P[i + 1], z = P[i + 2], a = N[i], b = N[i + 1], c = N[i + 2];
       pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
-      const u = e[0] * a + e[4] * b + e[8] * c, v = e[1] * a + e[5] * b + e[9] * c, w = e[2] * a + e[6] * b + e[10] * c, l = 127 / (Math.hypot(u, v, w) || 1);
+      const u = e[0] * a + e[4] * b + e[8] * c, v = e[1] * a + e[5] * b + e[9] * c, w = e[2] * a + e[6] * b + e[10] * c, l = 127 / (hyp(u, v, w) || 1);
       nrm[k] = Math.round(u * l); nrm[k + 1] = Math.round(v * l); nrm[k + 2] = Math.round(w * l);
     }
   }
@@ -149,7 +150,8 @@ export class Loose {
     // stuck inside a cupboard or a pile that is solid?
     b.solids.cover(it.x, it.y, it.z, b.reach + 0.1);
     const mx = it.x + (it.R[0] * h.bx + it.R[1] * h.by + it.R[2] * h.bz) * s, my = it.y + (it.R[3] * h.bx + it.R[4] * h.by + it.R[5] * h.bz) * s, mz = it.z + (it.R[6] * h.bx + it.R[7] * h.by + it.R[8] * h.bz) * s;
-    for (let k = b.solids.touch(mx, my, mz, 0.01, mx, my, mz) - 1; k >= 0; k--) if (CN[k * 4 + 3] > 0.05) { it.fixed = true; return null; }
+    TQ[0] = mx; TQ[1] = my; TQ[2] = mz; TQ[3] = 0.01; TQ[4] = mx; TQ[5] = my; TQ[6] = mz;
+    for (let k = b.solids.touch() - 1; k >= 0; k--) if (CN[k * 4 + 3] > 0.05) { it.fixed = true; return null; }
     // it was set down on the drawn floor by eye: do not let it jump
     let low = 1e9, lx = 0, lz = 0;
     for (let i = 0; i < h.n; i++) { const a = h.pts[i * 3], c = h.pts[i * 3 + 1], e = h.pts[i * 3 + 2], y = it.y + (it.R[3] * a + it.R[4] * c + it.R[5] * e) * s; if (y < low) { low = y; lx = it.x + (it.R[0] * a + it.R[1] * c + it.R[2] * e) * s; lz = it.z + (it.R[6] * a + it.R[7] * c + it.R[8] * e) * s; } }
@@ -226,7 +228,7 @@ export class Loose {
     // the box's axis that lies flattest gives the direction
     let k = 0;
     for (let c = 1; c < 3; c++) if (Math.abs(R[3 + c]) < Math.abs(R[3 + k])) k = c;
-    const l = Math.hypot(R[k], R[6 + k]) || 1, ux = R[k] / l, uz = R[6 + k] / l, H3 = [h.hx, h.hy, h.hz];
+    const l = hyp(R[k], R[6 + k]) || 1, ux = R[k] / l, uz = R[6 + k] / l, H3 = [h.hx, h.hy, h.hz];
     let a = 0, b = 0, ey = 0;
     for (let c = 0; c < 3; c++) { a += Math.abs(R[c] * ux + R[6 + c] * uz) * H3[c]; b += Math.abs(-R[c] * uz + R[6 + c] * ux) * H3[c]; ey += Math.abs(R[3 + c]) * H3[c]; }
     a = a * s * 1.3 + 0.05; b = b * s * 1.3 + 0.05;
@@ -238,7 +240,7 @@ export class Loose {
     for (let i = 0; i < 4; i++) { d[o + i * 3] = cx + ux * c[i][0] - uz * c[i][1]; d[o + i * 3 + 1] = y; d[o + i * 3 + 2] = cz + uz * c[i][0] + ux * c[i][1]; }
     P.addUpdateRange(o, 12); P.needsUpdate = true;
     this.show(p, true);
-    p.home.grow?.(cx, y, cz, Math.hypot(a, b));
+    p.home.grow?.(cx, y, cz, hyp(a, b));
   }
   private reset(it: Item): void {
     it.moved = it.gone = it.fixed = false;
@@ -258,6 +260,16 @@ export class Loose {
     const i0 = Math.floor((x - r) / CELL), i1 = Math.floor((x + r) / CELL), j0 = Math.floor((z - r) / CELL), j1 = Math.floor((z + r) / CELL);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const g = this.grid.get(cellKey(i, j)); if (g) for (let k = g.length - 1; k >= 0; k--) f(g[k]); }
   }
+
+  /** The same as a list (one that is used again: done with it before the next call); no garbage where it runs for everybody every frame. */
+  private pick(x: number, z: number, r: number): Item[] {
+    const i0 = Math.floor((x - r) / CELL), i1 = Math.floor((x + r) / CELL), j0 = Math.floor((z - r) / CELL), j1 = Math.floor((z + r) / CELL), out = this.picked;
+    let n = 0;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const g = this.grid.get(cellKey(i, j)); if (g) for (let k = g.length - 1; k >= 0; k--) out[n++] = g[k]; }
+    out.length = n;
+    return out;
+  }
+  private picked: Item[] = [];
 
   /** Is the point within `m` of the item's box? Fills H. */
   private inside(it: Item, x: number, y: number, z: number, m: number): boolean {
@@ -280,7 +292,7 @@ export class Loose {
     const J = HIT[weapon];
     if (!J || !this.near.length) return;
     let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
-    const L = Math.hypot(dx, dy, dz);
+    const L = hyp(dx, dy, dz);
     if (L < 0.1) return;
     dx /= L; dy /= L; dz /= L;
     const hits: [number, Item][] = [];
@@ -335,8 +347,8 @@ export class Loose {
   /** Something went off. */
   blast(x: number, y: number, z: number, R: number, v: number): void {
     const list: [number, Item][] = [];
-    this.around(x, z, R + 0.5, (it) => { if (!it.gone) { const d = Math.hypot(it.x - x, it.y - y, it.z - z); if (d < R + it.reach) list.push([d, it]); } });
-    for (const it of this.active) if (!list.some((l) => l[1] === it)) { const d = Math.hypot(it.body!.x - x, it.body!.y - y, it.body!.z - z); if (d < R) list.push([d, it]); }
+    this.around(x, z, R + 0.5, (it) => { if (!it.gone) { const d = hyp(it.x - x, it.y - y, it.z - z); if (d < R + it.reach) list.push([d, it]); } });
+    for (const it of this.active) if (!list.some((l) => l[1] === it)) { const d = hyp(it.body!.x - x, it.body!.y - y, it.body!.z - z); if (d < R) list.push([d, it]); }
     list.sort((a, b) => a[0] - b[0]);
     for (const [d, it] of list) {
       const b0 = it.body, px = b0 ? b0.x : it.x, py = b0 ? b0.y : it.y, pz = b0 ? b0.z : it.z;
@@ -347,7 +359,7 @@ export class Loose {
       if (!b) continue;
       // light things go far, heavy ones hardly budge
       const S = it.shape, s = it.t.scale, area = 4 * s * s * (S.hx * S.hy + S.hy * S.hz + S.hx * S.hz) / 1.5, sp = Math.min(v * 0.9, (v * 12 * area * (it.w.open ? 0.4 : 1)) / (it.w.kg + 1.5)) * k;
-      const l = Math.hypot(px - x, pz - z) || 1, nx = (px - x) / l, nz = (pz - z) / l, j = sp * it.w.kg, a = it.reach * 0.35, r = (q: number): number => (((it.t.m.elements[12] * 37 + it.t.m.elements[14] * 11 + q * 7.7) % 1) + 1) % 1 - 0.5;
+      const l = hyp(px - x, pz - z) || 1, nx = (px - x) / l, nz = (pz - z) / l, j = sp * it.w.kg, a = it.reach * 0.35, r = (q: number): number => (((it.t.m.elements[12] * 37 + it.t.m.elements[14] * 11 + q * 7.7) % 1) + 1) % 1 - 0.5;
       b.push(-nx * a + r(1) * a, -a * 0.6 + r(2) * a, -nz * a + r(3) * a, nx * j * 0.85, j * (0.45 + 0.3 * k), nz * j * 0.85);
       b.limit(9, 15);
     }
@@ -359,33 +371,33 @@ export class Loose {
       const ax = a.pos.x, az = a.pos.z;
       if (!a.alive || Math.abs(ax - cx) > 16 || Math.abs(az - cz) > 16) continue;
       if (!g) { const on = a.anim.meleeP >= 0.38 && a.anim.meleeP < 0.7, was = this.swung.get(a.id) ?? false; if (on && !was) this.swing(ax, a.pos.y, az, a.yaw + Math.PI); this.swung.set(a.id, on); }
-      const sx = (ax - a.prev.x) * 60, sz = (az - a.prev.z) * 60, sp = Math.hypot(sx, sz);
+      const sx = (ax - a.prev.x) * 60, sz = (az - a.prev.z) * 60, sp = hyp(sx, sz);
       if (sp < 0.35) continue;
       const big = a.radius > 0.5, r = big ? 0.42 : 0.24, vx = sx / sp, vz = sz / sp, y0 = a.pos.y;
-      this.around(ax, az, 1.3, (it) => {
-        if (it.gone || it.fixed || it.w.still) return;
+      for (const it of this.pick(ax, az, 1.3)) {
+        if (it.gone || it.fixed || it.w.still) continue;
         const b = it.body, ix = b ? b.x : it.x, iy = b ? b.y : it.y, iz = b ? b.z : it.z;
-        if (iy - it.reach > y0 + 1.4 || iy + it.reach < y0 || (ix - ax) ** 2 + (iz - az) ** 2 > (it.reach + r) ** 2) return;
+        if (iy - it.reach > y0 + 1.4 || iy + it.reach < y0 || (ix - ax) ** 2 + (iz - az) ** 2 > (it.reach + r) ** 2) continue;
         // the nearest point of its box to the legs, at the height where they meet
         const hy = Math.max(y0 + 0.05, Math.min(y0 + 0.9, iy)), R = b ? b.R : it.R, h = it.shape, s = it.t.scale, dx = ax - ix, dy = hy - iy, dz = az - iz;
         const u = R[0] * dx + R[3] * dy + R[6] * dz, v = R[1] * dx + R[4] * dy + R[7] * dz, q = R[2] * dx + R[5] * dy + R[8] * dz;
         const cu = Math.max((h.bx - h.hx) * s, Math.min((h.bx + h.hx) * s, u)), cv = Math.max((h.by - h.hy) * s, Math.min((h.by + h.hy) * s, v)), cq = Math.max((h.bz - h.hz) * s, Math.min((h.bz + h.hz) * s, q));
         const px = R[0] * cu + R[1] * cv + R[2] * cq, py = R[3] * cu + R[4] * cv + R[5] * cq, pz = R[6] * cu + R[7] * cv + R[8] * cq;
         let nx = ix + px - ax, nz = iz + pz - az;
-        const d = Math.hypot(nx, nz);
-        if (d >= r || Math.abs(iy + py - hy) > 0.3) return;
-        if (iy + it.reach * 0.5 < y0 + 0.07 && ((ix * 53 + iz * 17) % 1 + 1) % 1 > 0.5) return; // stepped over
-        if (d < 0.05) { nx = vx; nz = vz; } else { nx = nx / d * 0.6 + vx * 0.4; nz = nz / d * 0.6 + vz * 0.4; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; }
-        if (nx * vx + nz * vz < 0.15) return; // brushing past
+        const d = hyp(nx, nz);
+        if (d >= r || Math.abs(iy + py - hy) > 0.3) continue;
+        if (iy + it.reach * 0.5 < y0 + 0.07 && ((ix * 53 + iz * 17) % 1 + 1) % 1 > 0.5) continue; // stepped over
+        if (d < 0.05) { nx = vx; nz = vz; } else { nx = nx / d * 0.6 + vx * 0.4; nz = nz / d * 0.6 + vz * 0.4; const l = hyp(nx, nz) || 1; nx /= l; nz /= l; }
+        if (nx * vx + nz * vz < 0.15) continue; // brushing past
         const body = this.loosen(it);
-        if (!body) return;
+        if (!body) continue;
         const rx = px, ry = Math.max(-it.reach, Math.min(it.reach, py)), rz = pz;
         const ux = body.vx + body.wy * rz - body.wz * ry, uz = body.vz + body.wx * ry - body.wy * rx, want = Math.min(3.2, sp) * (nx * vx + nz * vz) * (big ? 1.25 : 1) - (ux * nx + uz * nz);
-        if (want <= 0) return;
+        if (want <= 0) continue;
         const j = Math.min(want / body.k(rx, ry, rz, nx, 0, nz), (big ? 900 : 420) * dt); // nobody pushes harder than this
         body.push(rx, ry * 0.4, rz, nx * j, j * 0.1, nz * j);
         if (body.asleep) body.wake();
-      });
+      }
     }
   }
   /** The bat. */
@@ -394,7 +406,7 @@ export class Loose {
     let n = 2;
     this.around(x + fx, z + fz, 1.6, (it) => {
       if (n <= 0 || it.gone) return;
-      const b0 = it.body, dx = (b0 ? b0.x : it.x) - x, dz = (b0 ? b0.z : it.z) - z, dy = (b0 ? b0.y : it.y) - y, d = Math.hypot(dx, dz) || 1;
+      const b0 = it.body, dx = (b0 ? b0.x : it.x) - x, dz = (b0 ? b0.z : it.z) - z, dy = (b0 ? b0.y : it.y) - y, d = hyp(dx, dz) || 1;
       if (d > 1.7 + it.reach * 0.5 || dy > 1.7 || dy < 0.1 || (dx * fx + dz * fz) / d < 0.5) return;
       n--;
       if (it.w.brittle) { this.smash(it, fx, 0.2, fz, 3); return; }
@@ -407,10 +419,10 @@ export class Loose {
   doll(d: Ragdoll): void {
     if (d.speed < 0.25 && !this.active.length) return;
     const B = d.box, p = d.p, o = d.o;
-    this.around(d.cx, d.cz, d.reach + 0.6, (it) => {
-      if (it.gone || it.fixed) return;
+    for (const it of this.pick(d.cx, d.cz, d.reach + 0.6)) {
+      if (it.gone || it.fixed) continue;
       const b0 = it.body, ix = b0 ? b0.x : it.x, iy = b0 ? b0.y : it.y, iz = b0 ? b0.z : it.z, e = it.reach;
-      if (ix + e < B[0] || ix - e > B[3] || iy + e < B[1] || iy - e > B[4] || iz + e < B[2] || iz - e > B[5]) return;
+      if (ix + e < B[0] || ix - e > B[3] || iy + e < B[1] || iy - e > B[4] || iz + e < B[2] || iz - e > B[5]) continue;
       const soft = !!it.w.open;
       for (let i = 0; i < DOLL_N; i++) {
         const a = i * 3, r = DOLL_R[i] * d.s * (soft ? 0.5 : 1);
@@ -432,14 +444,14 @@ export class Loose {
         const back = dep * (soft ? 0.03 : 0.12);
         b.x -= nx * back; b.z -= nz * back;
       }
-    });
+    }
   }
 
   /** Something big and hard drives through (a bus, a car): a box at (x, z), its heading, half width, half length, height and speed. */
   plough(x: number, y: number, z: number, yaw: number, hw: number, hl: number, h: number, v: number): void {
     const s = Math.sin(yaw), c = Math.cos(yaw);
     this.budget = Math.max(this.budget, 3);
-    this.around(x, z, Math.hypot(hw, hl) + 0.5, (it) => {
+    this.around(x, z, hyp(hw, hl) + 0.5, (it) => {
       if (it.gone || it.fixed) return;
       const b0 = it.body, dx = (b0 ? b0.x : it.x) - x, dz = (b0 ? b0.z : it.z) - z, dy = (b0 ? b0.y : it.y) - y, a = dx * s + dz * c, l = dx * c - dz * s;
       if (dy < -0.3 || dy > h || Math.abs(l) > hw + it.reach * 0.6 || Math.abs(a) > hl + it.reach * 0.6) return;
@@ -506,7 +518,7 @@ export class Loose {
           if (!e && vn * b.kg < -2.2 && this.t - q.lay > 0.3) { e = this.loosen(q); if (e) continue; } // struck hard enough to go too
           const K = b.k(rx, ry, rz, nx, ny, nz) + (e ? e.k(px, py, pz, nx, ny, nz) : 0);
           if (vn < 0) {
-            const j = (-vn * (vn < -0.8 ? 1.2 : 1)) / K, tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz, l = Math.hypot(tx, ty, tz) || 1, f = Math.min(0.4 * j, (l / K) * 0.6) / l;
+            const j = (-vn * (vn < -0.8 ? 1.2 : 1)) / K, tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz, l = hyp(tx, ty, tz) || 1, f = Math.min(0.4 * j, (l / K) * 0.6) / l;
             const jx = nx * j - tx * f, jy = ny * j - ty * f, jz = nz * j - tz * f;
             b.push(rx, ry, rz, jx, jy, jz);
             if (e) { e.push(px, py, pz, -jx, -jy, -jz); if (e.asleep && j > 0.3) e.wake(); }

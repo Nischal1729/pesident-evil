@@ -5,6 +5,7 @@ import type { Body } from './bodies';
 import { sample, type Clip } from './clips';
 import { B, Pose } from './rig';
 import { CharView, clamp01, damp, lerp, smooth, track, type CharContext, type Skin, type Track, wrap } from './view';
+import { hyp } from '../phys/hyp';
 
 /** How one infected moves: its gait clips and its bad habits. */
 export interface Style {
@@ -138,7 +139,7 @@ export class ZombieView extends CharView {
     if (an.dead) {
       if (!this.doll) {
         if (this.deathAt < 0) { this.deathAt = 1; this.animate(Math.max(this.pending, 1 / 60)); }
-        const l = Math.hypot(an.hitDirX, an.hitDirZ);
+        const l = hyp(an.hitDirX, an.hitDirZ);
         this.collapse(l ? an.hitDirX / l : 0, l ? an.hitDirZ / l : 0, 0.3);
       }
       this.tumble(dt);
@@ -234,7 +235,7 @@ export class ZombieView extends CharView {
     if (ph) this.felt = ph.felt(this.z.id, this.felt, (h, p) => {
       any = true;
       if (h.dmg < 4) return;
-      const l = Math.hypot(h.dx, h.dz) || 1, dx = (h.dx * c - h.dz * sn) / l, dz = (h.dx * sn + h.dz * c) / l;
+      const l = hyp(h.dx, h.dz) || 1, dx = (h.dx * c - h.dz * sn) / l, dz = (h.dx * sn + h.dz * c) / l;
       const rx = h.x - at.x, rz = h.z - at.z, left = (rx * c - rz * sn) / this.scale, ahead = (rx * sn + rz * c) / this.scale, high = (h.y - at.y) / this.scale;
       const v = k * p.v, low = high < 0.88, up = low ? 0.15 : Math.min(1, (high - 0.5) * 1.1);
       q[1] += dx * v * up * 2; q[3] += dz * v * up * 2;
@@ -243,7 +244,7 @@ export class ZombieView extends CharView {
       if (low) { const i = left > 0 ? 0 : 1; this.give[i] = Math.min(1, this.give[i] + k * (0.25 + p.v * 0.13)); this.limp[i] = Math.min(1, this.limp[i] + k * 0.3); }
     });
     if (!any && an.hitT < this.lastHit) { // gas, fire, a hit nobody told of
-      const l = Math.hypot(an.hitDirX, an.hitDirZ) || 1;
+      const l = hyp(an.hitDirX, an.hitDirZ) || 1;
       q[1] += ((an.hitDirX * c - an.hitDirZ * sn) / l) * 5 * k; q[3] += ((an.hitDirX * sn + an.hitDirZ * c) / l) * 5 * k;
     }
   }
