@@ -20,7 +20,7 @@ import { RIM_COLOR, RIM_FRAG_PARS, RIM_NORMAL, RIM_VERT, RIM_VERT_PARS } from '.
  */
 export interface DetailOpts { key: string; kind: 'render' | 'chips' | 'wood'; roughness: number; normalScale?: number; roughVar?: number; dirt: number; grain?: number; env?: number; /** render only: 0..1, how much whites are dulled outdoors (1 = dusty old paint) */ dull?: number;
   /** render: cladding joints (stone panels); flaked paint and hairline cracks over grey plaster. chips: metres per texture repeat; share of the coarse black-and-white crystals. */
-  joints?: number; chips?: number; /** faces between two ground levels: how far in front of the face (m) its ground height is read */ step?: number; /** wood: 'boards', 'parquet'; chips: 'marble' = white slabs with grey veins (dark ones: pale flecks) */ board?: 'boards' | 'parquet' | 'marble' }
+  joints?: number; chips?: number; /** faces between two ground levels: how far in front of the face (m) its ground height is read */ step?: number; /** wood: 'boards', 'parquet', 'block' = glued staves; chips: 'marble' = white slabs with grey veins (dark ones: pale flecks) */ board?: 'boards' | 'parquet' | 'marble' | 'block' }
 
 const PARS = /* glsl */ `
 varying float vKT; varying vec3 vKW; varying vec2 vKUv;
@@ -88,6 +88,13 @@ const MAIN = /* glsl */ `
       float wh = sfHash(wi + 17.0), wr = textureGrad(uSfWood, (vKUv + vec2(floor(wh * 16.0) * 0.1125, wh * 7.0)) / 1.8, dFdx(vKUv) / 1.8, dFdy(vKUv) / 1.8).r * 2.0;
       wr = mix(1.0, wr, uKit.z) * (0.93 + 0.14 * sfHash(wi + 3.0));
       wr *= 1.0 - 0.7 * max(mix(sfLine(we.x, 0.0018, wf.x), 0.006, smoothstep(0.1, 0.5, wf.x)), sfLine(we.y, 0.0018, wf.y));
+    #elif defined(KIT_BLOCK)
+      // staves of 11 x 52 cm glued up to a board, every one from another tree
+      vec2 wq = vKUv / vec2(0.11, 0.52); float wc = floor(wq.x); wq.y += sfHash(vec2(wc, 3.0)) * 5.0;
+      vec2 wi = vec2(wc, floor(wq.y)), we = (0.5 - abs(fract(wq) - 0.5)) * vec2(0.11, 0.52), wf = fwidth(vKUv);
+      float wh = sfHash(wi + 17.0), wr = textureGrad(uSfWood, (vKUv + vec2(floor(wh * 16.0) * 0.1125, wh * 7.0)) / 1.1, dFdx(vKUv) / 1.1, dFdy(vKUv) / 1.1).g * 2.0;
+      wr = mix(1.0, wr, uKit.z) * (0.8 + 0.34 * sfHash(wi + 3.0));
+      wr *= 1.0 - 0.3 * max(sfLine(we.x, 0.0007, wf.x), sfLine(we.y, 0.0007, wf.y));
     #elif defined(KIT_PARQUET)
       float wr = mix(1.0, texture2D(uSfWood, vKUv / vec2(1.37, 2.6)).b * 2.0, uKit.z);
     #else

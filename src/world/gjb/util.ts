@@ -5,6 +5,7 @@ import type { DetailKey, WorldKit } from '../kit';
 import type { StaticCollision } from '../../sim/Collision';
 import { planterCube } from '../landscape';
 import type { V2 } from '../layout';
+import { lampMirror, type Lines } from './mirror';
 
 /** Oriented rectangle along a→b (plan), `thick` wide, shifted `offset` along the left normal (-dz, dx). */
 export function segPoly(a: V2, b: V2, thick: number, offset = 0): V2[] {
@@ -145,6 +146,8 @@ function floorMaterial(src: THREE.Material): THREE.Material {
 export class GroupKit {
   bufs = new Map<string, GeoBuffer>();
   floors = new Map<string, GeoBuffer>();
+  /** lamps that the floor of a key shows in its polish (mirror.ts) */
+  mirror = new Map<string, Lines[]>();
   lights = new GeoBuffer();
   glass = new GeoBuffer();
   ceil = new GeoBuffer({ color: true });
@@ -160,10 +163,10 @@ export class GroupKit {
     if (!g) this.bufs.set(key, (g = new GeoBuffer({ color: true, grain: key })));
     return g;
   }
-  /** Buffer for floors laid over the campus ground (drawn with a polygon offset, see floorMaterial). */
-  fb(key: DetailKey): GeoBuffer {
+  /** Buffer for floors laid over the campus ground (drawn with a polygon offset, see floorMaterial). 'key|name' = the same stone under other lamps. */
+  fb(key: DetailKey | `${DetailKey}|${string}`): GeoBuffer {
     let g = this.floors.get(key);
-    if (!g) this.floors.set(key, (g = new GeoBuffer({ color: true, grain: key })));
+    if (!g) this.floors.set(key, (g = new GeoBuffer({ color: true, grain: key.split('|')[0] })));
     return g;
   }
   box(key: DetailKey, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rot = 0, c?: THREE.Color, uv = 1): void {
@@ -200,7 +203,7 @@ export class GroupKit {
       out.push(m);
     };
     for (const [k, g] of this.bufs) add(g, this.kit.material(k), `gk:${k}`, true);
-    for (const [k, g] of this.floors) add(g, floorMaterial(this.kit.material(k)), `gk:floor:${k}`, true);
+    for (const [k, g] of this.floors) { const src = this.kit.material(k.split('|')[0]), lamps = this.mirror.get(k); add(g, lamps ? lampMirror(src, lamps) : floorMaterial(src), `gk:floor:${k}`, true); }
     if (this.ceil.vertexCount && !ceilHooked) { // the panels only glow as much as the tubes under them
       ceilHooked = true;
       const m = ceilingPanelMaterial();

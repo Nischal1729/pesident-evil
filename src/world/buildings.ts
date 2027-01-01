@@ -49,10 +49,10 @@ export class GeoBuffer {
   static indoors(build: () => void): void { GeoBuffer.dryNow = true; try { build(); } finally { GeoBuffer.dryNow = false; } }
 
   /** Timber (surfaces/detail.ts): UVs in metres whatever the scale asked for, u across the grain and v along it, the grain along the longer side; every box starts at its own place in the texture ('boards': at the corner of a panel). */
-  private grain: '' | 'wood' | 'boards' | 'parquet';
+  private grain: '' | 'wood' | 'boards' | 'parquet' | 'butcher';
   private jig = [0, 0];
   constructor(opts: { color?: boolean; facade?: boolean; dry?: boolean; grain?: string } = {}) {
-    this.grain = opts.grain === 'wood' || opts.grain === 'boards' || opts.grain === 'parquet' ? opts.grain : '';
+    this.grain = opts.grain === 'wood' || opts.grain === 'boards' || opts.grain === 'parquet' || opts.grain === 'butcher' ? opts.grain : '';
     this.withColor = !!opts.color;
     this.withFacade = !!opts.facade;
     this.dry = !!opts.dry;

@@ -83,24 +83,10 @@ export function diamond(B: GeoBuffer, p: [number, number, number], n: V2, r: num
     quadOut(B, pts.map((e) => B.vert(e[0], e[1], e[2], N[0], N[1], N[2], 0, 0, c)), pts, N);
   }
 }
-function quadOut(B: GeoBuffer, ids: number[], p: [number, number, number][], n: [number, number, number]): void {
+export function quadOut(B: GeoBuffer, ids: number[], p: [number, number, number][], n: [number, number, number]): void {
   const a = p[0], b = p[1], c = p[2], e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
   const d = (e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2];
   if (d > 0) B.quad(ids[0], ids[1], ids[2], ids[3]); else B.quad(ids[0], ids[3], ids[2], ids[1]);
-}
-
-const ICO = new THREE.IcosahedronGeometry(1, 1).attributes.position as THREE.BufferAttribute;
-/** Faceted lump (a dented low-poly ball): centre, half sizes, turn about y, lean about x; flat shaded, every facet a different grey: crumpled chrome. */
-export function lump(B: GeoBuffer, c: [number, number, number], r: [number, number, number], yaw: number, lean: number, dent: number, paint: THREE.Color, seed = 1): void {
-  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(lean, yaw, 0, 'YXZ')).scale(new THREE.Vector3(...r)).setPosition(c[0], c[1], c[2]);
-  const P = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), o = new THREE.Vector3(...c), k = new THREE.Vector3();
-  for (let i = 0; i < ICO.count; i += 3) {
-    for (let j = 0; j < 3; j++) { P[j].fromBufferAttribute(ICO, i + j); const h = hash2(Math.round(P[j].x * 50) + seed * 7.3, Math.round(P[j].y * 50) * 3.1 + Math.round(P[j].z * 50)); P[j].multiplyScalar(1 - dent * h).applyMatrix4(m); }
-    n.copy(P[1]).sub(P[0]).cross(k.copy(P[2]).sub(P[0])).normalize();
-    const h = hash2(i * 0.37 + seed, seed * 5.1), q = paint.clone().multiplyScalar(h < 0.3 ? 0.08 + h * 0.5 : h < 0.62 ? 0.4 + h * 0.3 : 1);
-    const id = P.map((p) => B.vert(p.x, p.y, p.z, n.x, n.y, n.z, 0, 0, q));
-    if (k.copy(P[0]).sub(o).dot(n) > 0) B.tri(id[0], id[1], id[2]); else B.tri(id[0], id[2], id[1]);
-  }
 }
 
 /**
