@@ -359,7 +359,8 @@ def make(id):
             h2.add(x0, y0, down(x[y0, x0], 0) + rng.normal(0, 0.30), ln, 0.85 if kind == 'full' else 0.62, rng.uniform(0.45, 1.0) * {'shade': 0.45, 'stubble': 0.75, 'young': 0.7, 'full': 1.0, 'moustache': 0.5, 'grey': 0.8}[kind], rng.normal(0, 0.3))
         A = np.maximum(A, h2.map())
         if kind == 'full':
-            A = np.maximum(A, blur(dens, 2) * amount * 0.68 * np.clip(0.8 + 0.35 * noise(1.2), 0.3, 1.2))
+            C *= 1 - (blur(dens, 2) * amount * 0.42)[..., None]
+            A = np.maximum(A, blur(dens, 2) * amount * 0.84 * np.clip(0.8 + 0.35 * noise(1.2), 0.3, 1.2))
         if kind in ('moustache', 'grey', 'full', 'young'):
             size = {'moustache': 1.0, 'grey': 0.95, 'full': 0.72, 'young': 0.40}[kind]
             m, sh = moustache(H, rng, size, {'moustache': 3600, 'grey': 2200, 'full': 2400, 'young': 1500}[kind], 0.5 if kind == 'young' else 1.0, 0.30 if kind == 'grey' else 0.62)
@@ -378,7 +379,7 @@ def make(id):
             if rng.random() > sb[y0, x0]:
                 continue
             h3.add(x0, y0, np.radians(-90 + 14 * np.sign(x0 - R / 2)) + rng.normal(0, 0.18), rng.uniform(2.0, 4.2) * MM, 0.75, rng.uniform(0.5, 1.0) * (0.45 + 0.55 * sb[y0, x0]), rng.normal(0, 0.2))
-        A = np.maximum(A, np.clip(h3.map() * 1.3, 0, 1))
+        A = np.maximum(A, np.clip(np.maximum(h3.map() * 1.4, blur(sb, 2) * 0.62 * np.clip(0.8 + 0.3 * noise(1.2), 0.3, 1.2)), 0, 1))
     C = np.clip(C, 0, 1)
     # ---- relief
     hp = np.log(np.maximum(blur(C.mean(2), 0.6), 0.02)) - np.log(np.maximum(blur(C.mean(2), 5), 0.02))
@@ -401,7 +402,7 @@ def make(id):
     oil = np.clip(blob(0, 40, 36, 15) * 0.7 + blob(0, -12, 7, 26) * 0.8 + blob(0, -34, 11, 9) * 0.95 + blob(40, -14, 16, 8) * 0.7 + blob(0, -97, 13, 9) * 0.5, 0, 1)
     rough = 0.60 - 0.17 * oil + 0.05 * (1 - oil) * np.clip(noise(6) * 0.5, -1, 1) - np.clip(hp, -0.3, 0.3) * 0.25
     rough = rough * (1 - lip) + (0.53 + 0.08 * lipline - 0.08 * np.exp(-(lx / 0.4) ** 2 - ((yy - 690) / 9) ** 2)) * lip
-    rough = rough * (1 - rim_lo * 0.4 * (lid < 4))
+    rough = rough * (1 - rim_lo * 0.12 * (lid < 4))
     rough = rough * (1 - A) + 0.62 * A
     # ---- where it takes over: the front of the head, without an edge
     e_ = np.minimum(np.minimum(xx, R - 1 - xx), np.minimum(yy, R - 1 - yy))
