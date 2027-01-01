@@ -1,11 +1,19 @@
 /**
  * Close-ups of things at arm's length, in their place and light: the camera goes round each one until nothing stands between.
  *   ITEMS=chair,desk_exam  the dresser's items by name (ALL=1: one of every kind)      AT="sofa:12.3,6,-40.2;rack:1,0,2,1.2"  a name and a place x,y,z(,size)
+ *   SAVE=cams.json keeps the cameras it found, CAMS=cams.json takes them from there (the same pictures of another version)
  *   D=1.5 distance, N=1 pictures of each, NTH=0 which of its places      node tools/test/run.mjs tools/test/closeups.mjs --size 640x480 --out dir
  */
+import { readFileSync, writeFileSync } from 'node:fs';
 export default async (t) => {
-  const { ITEMS = '', AT = '', ALL = '', D = '1.5', N = '1', NTH = '0', TOD = '0.1' } = process.env;
+  const { ITEMS = '', AT = '', ALL = '', D = '1.5', N = '1', NTH = '0', TOD = '0.1', SAVE = '', CAMS = '' } = process.env, kept = [];
   await t.start({ tod: +TOD, hud: false, freeze: true, game: { mode: 'campaign', chapter: 3, difficulty: 'core' } });
+  if (CAMS) {
+    await t.evaluate(() => { const w = window.game.world; w.script.update = () => {}; w.zombies.length = 0; for (const s of w.survivors) s.pos.set(0, -50, 0); });
+    await t.shot('_', 60); // (the exposure settles)
+    for (const [name, c] of JSON.parse(readFileSync(CAMS, 'utf8'))) { await t.cam(c); await t.shot(name, 40); }
+    return;
+  }
   const list = await t.evaluate(async ([items, at, all, nth]) => {
     const url = (re) => performance.getEntriesByType('resource').map((e) => e.name).find((n) => re.test(n));
     window.__T = await import(url(/\/deps\/three\.js/));
@@ -29,6 +37,7 @@ export default async (t) => {
       out.sort((p, q) => q.free - p.free || p.a - q.a);
       return { c: c.toArray(), p: out.slice(0, N).map((q) => q.p) };
     }, [x, y, z, size, +D, +N]);
-    for (const [i, p] of cams.p.entries()) { await t.cam([...p, ...cams.c, 50]); await t.shot(name + (i || ''), 14); }
+    for (const [i, p] of cams.p.entries()) { kept.push([name + (i || ''), [...p, ...cams.c, 50]]); await t.cam(kept.at(-1)[1]); await t.shot(kept.at(-1)[0], kept.length > 1 ? 14 : 60); }
   }
+  if (SAVE) writeFileSync(SAVE, JSON.stringify(kept));
 };

@@ -207,7 +207,16 @@ export interface DecalOpts { y?: number; alpha?: number; color?: THREE.ColorRepr
 class Buf {
   pos: Float32Array[] = []; nrm: Int8Array[] = []; uv: Uint16Array[] = []; col: Uint8Array[] = []; fu: Uint8Array[] = []; idx: Uint32Array[] = [];
   nv = 0; ni = 0;
-  readonly home: Home = { mesh: null, grow: null };
+  home: Home = { mesh: null, grow: null };
+  /** loose things in it, where they must be told when it joins another buffer */
+  pieces: Piece[] = [];
+  /** Takes over all of `b` (the far versions of its things); what it had itself is the first `ni` indices. */
+  append(b: Buf): void {
+    for (const p of b.pieces) { p.home = this.home; p.v0 += this.nv; p.i0 += this.ni; }
+    for (const a of b.idx) for (let i = 0; i < a.length; i++) a[i] += this.nv;
+    for (const k of ['pos', 'nrm', 'uv', 'col', 'fu', 'idx'] as const) (this[k] as unknown[]).push(...b[k]);
+    this.nv += b.nv; this.ni += b.ni;
+  }
   /** `own`: the model brings its colours (furniture); `c` is then what its tinted parts take (c[0] < 0: none) and a seed in c[3]. */
   add(g: THREE.BufferGeometry, m: THREE.Matrix4, nm: THREE.Matrix3, c: number[]): void {
     const own = g.attributes.fu ? (g.attributes.color.array as Uint8Array) : null;
@@ -254,7 +263,9 @@ type Layer = 'small' | 'big' | 'furn';
 /** Where the camera must be for a closed room's things to be drawn: one box or several. */
 export type Room = { id: string; boxes: THREE.Box3[] };
 interface Cell { bufs: Map<string, Buf>; layer: Layer; indoor: boolean; room: Room | null }
-interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; /** not drawn nearer than this (the far version of furniture) */ from: number; shadow: number; parked: boolean; room: Room | null }
+interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; shadow: number;
+  /** furniture: indices of the near version, which stand first, and of the far one; 0 near: there is none. Shadows come from the far one. */
+  furn: { near: number; far: number; close: boolean } | null; parked: boolean; room: Room | null }
 
 const CELL: Record<Layer, number> = { small: 26, big: 44, furn: 22 };
 /** Storeys: things on different floors must not share a mesh. */
@@ -343,11 +354,11 @@ export class SetDresser {
       if (o.color !== undefined) { const h = _c.set(o.color).getHex(); c[0] = h >> 16; c[1] = (h >> 8) & 255; c[2] = h & 255; } else c[0] = -1;
       c[3] = Math.floor((Math.abs(Math.sin(x * 12.99 + z * 78.23 + y) * 43758.5) % 1) * 255);
     }
-    const cell = this.cell(furn ? 'furn' : big ? 'big' : 'small', x, y, z);
+    const cell = this.cell(furn ? 'furn' : big ? 'big' : 'small', x, it.box.max.y < 0.05 ? y - 2.6 : y, z); // (a fan belongs to the floor under it)
     const solid = o.solid ?? SOLID[name] ?? false;
     const loose: LooseThing | null = solid === false && this.col && WEIGHTS[name] ? { name, m, scale: s, pieces: [], shade: null } : null;
     const into = (b: Buf, geo: THREE.BufferGeometry, mm: THREE.Matrix4, nn: THREE.Matrix3, col: number[], local: THREE.Matrix4 | null = null, far = false): void => {
-      loose?.pieces.push({ home: b.home, geo, local, v0: b.nv, i0: b.ni, far });
+      if (loose) { const p: Piece = { home: b.home, geo, local, v0: b.nv, i0: b.ni, far }; loose.pieces.push(p); if (far) b.pieces.push(p); }
       b.add(geo, mm, nn, col);
     };
     const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3, local: THREE.Matrix4 | null = null) => { for (const p of parts) into(this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name), p.geo, mm, nn, c, local); };
@@ -367,7 +378,7 @@ export class SetDresser {
     if (sh !== false) {
       const k = typeof sh === 'number' ? sh : 0.55;
       const cx = ((it.box.min.x + it.box.max.x) / 2) * s, cz = ((it.box.min.z + it.box.max.z) / 2) * s, cs = Math.cos(yaw), sn = Math.sin(yaw);
-      const q = this.decal('shadow_rect', x + cx * cs + cz * sn, z - cx * sn + cz * cs, yaw, size.x * s * 1.35 + 0.12, size.z * s * 1.35 + 0.12, { y, alpha: k, big });
+      const q = this.decal('shadow_rect', x + cx * cs + cz * sn, z - cx * sn + cz * cs, yaw, size.x * s * 1.35 + 0.12, size.z * s * 1.35 + 0.12, { y, alpha: k, big: big && !furn });
       if (loose) loose.shade = q;
     }
     if (loose) LOOSE.push(loose);
@@ -440,8 +451,14 @@ export class SetDresser {
     const k = low ? 0.55 : med ? 0.8 : 1;
     const shadows = q.shadowMapSize > 0;
     let tris = 0;
-    const pair = new Map<string, CellMesh>();
     for (const [key, c] of this.cells) for (const [bk, b] of c.bufs) {
+      let furn: CellMesh['furn'] = null;
+      if (c.layer === 'furn' && bk.startsWith('furn')) {
+        const far = c.bufs.get('furn:far')!, near = c.bufs.get('furn');
+        if (near && bk === 'furn:far') continue; // goes with the near ones
+        furn = { near: near ? near.ni : 0, far: far.ni, close: !!near };
+        near?.append(far);
+      }
       if (low && c.layer === 'small' && bk === 'decal') continue;
       const mat = bk === 'label' ? this.mats.label : bk === 'lit' ? this.mats.lit : bk === 'decal' ? this.mats.decal : bk === 'glow' ? this.mats.glow : bk === 'lamp' ? this.mats.lamp : this.kitList.find((x) => x.name === bk.split(':')[0])!.mat;
       const flat = bk === 'decal' || bk === 'glow';
@@ -456,12 +473,17 @@ export class SetDresser {
       mesh.geometry.boundingSphere = new THREE.Sphere(bs.center.clone(), bs.radius);
       const cell: CellMesh = {
         mesh, box, centre: bs.center.clone(), radius: bs.radius, parked: false, room: c.room,
-        cull: bk === 'furn' ? FURN_NEAR * k : c.layer === 'furn' ? (c.indoor ? 60 : 110) * k : (c.indoor ? (c.layer === 'big' ? 40 : 24) : c.layer === 'big' ? (flat ? 70 : 170) : flat ? 34 : 42) * k,
-        from: bk === 'furn:far' && !low ? FURN_NEAR * k : 0,
+        cull: furn ? (c.indoor ? 42 : 110) * Math.max(k, 0.7) : (c.indoor ? (c.layer === 'big' ? 40 : 24) : c.layer === 'big' ? (flat ? 70 : 170) : flat ? 34 : 42) * k,
+        furn,
         shadow: shadows && !flat && bk !== 'lamp' && c.layer !== 'small' && !low ? (q.shadowMapSize >= 4096 ? 34 : 22) : 0,
       };
       this.meshes.push(cell);
-      if (bk === 'furn' || bk === 'furn:far') { const o = pair.get(key); if (o) { o.box.union(box); cell.box = o.box; } else pair.set(key, cell); } // both change over at the same spot
+      if (furn?.near) {
+        const f = furn, g = geo;
+        mesh.onBeforeShadow = () => g.setDrawRange(f.near, f.far);
+        mesh.onAfterShadow = () => (f.close ? g.setDrawRange(0, f.near) : g.setDrawRange(f.near, f.far));
+        g.setDrawRange(0, f.near);
+      }
       b.home.mesh = mesh;
       b.home.grow = (x, y, z, r) => {
         cell.box.expandByPoint(_v.set(x - r, y - r, z - r)).expandByPoint(_v.set(x + r, y + r, z + r));
@@ -497,7 +519,13 @@ export class SetDresser {
   private cull(p: THREE.Vector3): void {
     for (const c of this.meshes) {
       const d = c.box.distanceToPoint(p);
-      const off = d > c.cull || d <= c.from - 1e-6 || (c.room !== null && !c.room.boxes.some((b) => b.containsPoint(p)));
+      let cull = c.cull;
+      if (c.furn) {
+        const other = c.box.min.y > p.y + 2 || c.box.max.y < p.y - 1.9, f = c.furn, close = f.near > 0 && !other && d < FURN_NEAR; // another floor is never close
+        if (other) cull = Math.min(cull, 30);
+        if (close !== f.close) { f.close = close; if (f.near) { if (close) c.mesh.geometry.setDrawRange(0, f.near); else c.mesh.geometry.setDrawRange(f.near, f.far); } }
+      }
+      const off = d > cull || (c.room !== null && !c.room.boxes.some((b) => b.containsPoint(p)));
       if (off !== c.parked) {
         c.parked = off;
         const s = c.mesh.geometry.boundingSphere!;

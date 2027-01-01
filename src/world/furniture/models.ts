@@ -9,7 +9,7 @@ const STEEL = '#4b5157', BLACK = '#1b1c1e', WHITE = '#dddcd6', TIMBER = '#a07c58
 const deg = Math.PI / 180;
 
 /** Rubber foot under a tube. */
-const glide = (m: Model, x: number, z: number, r = 0.0145, h = 0.028): void => { m.mat('rubber', '#1a1a1a').at([x, 0, z], () => m.lathe([[0, 0], [r * 1.08, 0], [r * 1.12, 0.004], [r, h], [r * 0.8, h]], 10)); };
+const glide = (m: Model, x: number, z: number, r = 0.0145, h = 0.028): void => { if (!m.lod) m.mat('rubber', '#1a1a1a').at([x, 0, z], () => m.lathe([[r * 1.1, 0], [r * 1.02, h], [r * 0.75, h]], 8)); };
 /** Head of a screw or rivet on a face that looks along y (turn with at()). */
 const screw = (m: Model, x: number, y: number, z: number, r = 0.006): void => { if (!m.lod) m.at([x, y, z], () => m.lathe([[r, 0], [r * 0.85, r * 0.35], [0, r * 0.5]], 8)); };
 
@@ -111,7 +111,8 @@ function classBench(m: Model, L = 2.0, wood = '#a48b75', steel = '#c9cac7', shel
     const s = x > 0.01 ? -1 : 1;
     m.box(x, 0.38, 0.255, 0.028, 0.7, 0.05, { r: 0.004, touch: 0.35 }); m.box(x, 0.225, -0.24, 0.028, 0.4, 0.05, { r: 0.004, touch: 0.3 });
     m.box(x, 0.026, -0.01, 0.05, 0.03, 0.84, { r: 0.004, touch: 0.1 }); m.box(x, 0.727, 0.22, 0.03, 0.022, 0.39, { r: 0.003 }); m.box(x, 0.417, -0.25, 0.03, 0.022, 0.26, { r: 0.003 });
-    m.bar([x, 0.6, 0.255], [x, 0.716, 0.13], 0.02, 0.02, { r: 0.003 }); m.bar([x, 0.2, 0.245], [x, 0.2, -0.23], 0.022, 0.026, { r: 0.003, touch: 0.1 });
+    if (!m.lod) m.bar([x, 0.6, 0.255], [x, 0.716, 0.13], 0.02, 0.02, { r: 0.003 }); m.bar([x, 0.2, 0.245], [x, 0.2, -0.23], 0.022, 0.026, { r: 0.003, touch: 0.1 });
+    if (m.lod) continue;
     m.mat('plastic', '#232426'); for (const z of [-0.428, 0.408]) m.box(x, 0.0255, z, 0.054, 0.034, 0.012, { r: 0.003 }); for (const z of [-0.36, 0.34]) m.box(x, 0.006, z, 0.044, 0.012, 0.05, { r: 0.002 });
     m.mat('steel', '#9a9da0'); for (const z of [0.13, 0.33]) screw(m, x + s * 0.0, 0.7702, z, 0.007); for (const z of [-0.33, -0.17]) screw(m, x, 0.4602, z, 0.007); m.mat('paint', steel);
   }
@@ -122,7 +123,7 @@ function desk(m: Model, w = 1.6, d = 0.8, top = '#b98d5f', leg = '#3a3d41', h = 
   m.mat('lam', top, { tint: true, touch: 0.3 }).box(0, h - 0.24, d / 2 - 0.07, w - 0.16, 0.4, 0.018, { r: 0.002 });
   for (const s of [-1, 1]) {
     const x = s * (w / 2 - 0.05); m.mat('paint', leg); m.box(x, 0.02, 0, 0.045, 0.028, d - 0.1, { r: 0.005, touch: 0.1 }); m.box(x, h / 2, d / 2 - 0.13, 0.028, h - 0.06, 0.055, { r: 0.004, touch: 0.35 }); m.box(x, h / 2, -d / 2 + 0.15, 0.028, h - 0.06, 0.055, { r: 0.004, touch: 0.35 }); m.box(x, h - 0.042, 0, 0.032, 0.03, d - 0.12, { r: 0.003 });
-    m.mat('plastic', '#151617'); for (const z of [-d / 2 + 0.06, d / 2 - 0.06]) { m.box(x, 0.02, z, 0.049, 0.032, 0.022, { r: 0.004 }); m.at([x, 0, z * 0.94], () => m.lathe([[0, 0], [0.014, 0], [0.014, 0.008]], 8)); }
+    if (!m.lod) m.mat('plastic', '#151617'); if (!m.lod) for (const z of [-d / 2 + 0.06, d / 2 - 0.06]) { m.box(x, 0.02, z, 0.049, 0.032, 0.022, { r: 0.004 }); m.at([x, 0, z * 0.94], () => m.lathe([[0, 0], [0.014, 0], [0.014, 0.008]], 8)); }
   }
   m.mat('paint', leg).box(0, h - 0.042, d / 2 - 0.09, w - 0.13, 0.03, 0.02, { r: 0.003 }); m.box(0, h - 0.042, -d / 2 + 0.12, w - 0.13, 0.03, 0.02, { r: 0.003 });
   if (!m.lod && w > 1.2) { m.mat('plastic', '#1a1b1d'); for (let i = 0; i < Math.max(1, Math.floor(w / 1.7)); i++) m.at([(i + 0.5) * (w / Math.max(1, Math.floor(w / 1.7))) - w / 2 + 0.3, h, d / 2 - 0.12], () => m.lathe([[0.034, 0], [0.031, 0.003], [0.024, 0.003], [0.022, -0.004], [0, -0.004]], 16)); }
@@ -264,7 +265,7 @@ function palm(m: Model, s = 1, pot = '#8a5743'): void {
 export type Args = number[];
 /** name → model; sizes after `~` in the name come as `a`. */
 export const MODELS: Record<string, (m: Model, a: Args) => void> = {
-  chair: (m) => shellChair(m, '#234a80'), chair_orange: (m) => shellChair(m, '#c2541d'), chair_fold: foldingChair, chair_stack: stackingChair, chair_oak: oakChair, stool,
+  chair: (m) => shellChair(m, '#1f4274'), chair_orange: (m) => shellChair(m, '#c2541d'), chair_fold: foldingChair, chair_stack: stackingChair, chair_oak: oakChair, stool,
   waiting: (m, a) => waiting(m, a[0], a[1]), sofa: (m, a) => sofa(m, a[0]),
   class_bench: (m, a) => classBench(m, a[0]), oak_bench: (m, a) => classBench(m, a[0], '#c09a68', '#2e3236', false), timber_bench: (m, a) => classBench(m, a[0], TIMBER, '#3a3d41', false),
   desk_plain: (m, a) => desk(m, a[0], a[1]), cupboard: (m, a) => cupboard(m, a[0], a[1], a[2]), desk_teacher: (m, a) => teacherDesk(m, a[0], a[1]), table_hall: (m, a) => hallTable(m, a[0], a[1]), table_oak: (m, a) => oakTable(m, a[0], a[1]),

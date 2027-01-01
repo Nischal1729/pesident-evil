@@ -93,17 +93,28 @@ export class Model {
     const keep = { k: this.kind, c: this.rgb }; if (o.mat) this.mat(o.mat, o.hex ?? '#ffffff', { touch: this.touch });
     const tch = (p: P3): number => (typeof o.touch === 'function' ? o.touch(p[0] - x, p[1] - y, p[2] - z) : o.touch ?? this.touch);
     const pt = (n: number, s: number, a: number, sa: number, b: number, sb: number): P3 => { const p: P3 = [0, 0, 0]; p[n] = s * h[n]; p[a] = sa * (h[a] - r); p[b] = sb * (h[b] - r); return [p[0] + x, p[1] + y, p[2] + z]; };
-    const vert = (n: number, s: number, a: number, sa: number, b: number, sb: number, edge: number): number => {
-      const p = pt(n, s, a, sa, b, sb), N: P3 = [0, 0, 0]; N[n] = s;
-      // across, along the grain; end grain squeezed so that it reads as the cut end
-      const d = sub(p, C), al = n === g ? d[(g + 1) % 3] * 0.3 : d[g], ac = n === g ? d[(g + 2) % 3] : d[3 - g - n];
-      return this.v(p, N, ou + ac, ow + al + h[g], edge, tch(p));
+    // the four faces along the grain unroll into one strip (+a, +b, -a, -b), so that the pattern runs on over the rounded edges; `al`: along it
+    const A = (g + 1) % 3, B = (g + 2) % 3, around = (n: number, s: number, d: P3): number => (n === A ? (s > 0 ? d[B] : 2 * h[B] + 2 * h[A] - d[B]) : s > 0 ? h[B] + h[A] - d[A] : 3 * h[B] + 3 * h[A] + d[A]);
+    const face = (n: number, s: number, a: number, sa: number, b: number, sb: number): number => {
+      const p = pt(n, s, a, sa, b, sb), N: P3 = [0, 0, 0], d = sub(p, C); N[n] = s;
+      return n === g ? this.v(p, N, ou + d[B], ow + d[A] * 0.3 + h[g], 0, tch(p)) : this.v(p, N, ou + around(n, s, d), ow + d[g] + h[g], 0, tch(p)); // (end grain squeezed so that it reads as the cut end)
     };
-    for (let n = 0; n < 3; n++) for (const s of [-1, 1]) { const a = (n + 1) % 3, b = (n + 2) % 3; this.q4(vert(n, s, a, -1, b, -1, 0), vert(n, s, a, 1, b, -1, 0), vert(n, s, a, 1, b, 1, 0), vert(n, s, a, -1, b, 1, 0)); }
+    for (let n = 0; n < 3; n++) for (const s of [-1, 1]) { const a = (n + 1) % 3, b = (n + 2) % 3; this.q4(face(n, s, a, -1, b, -1), face(n, s, a, 1, b, -1), face(n, s, a, 1, b, 1), face(n, s, a, -1, b, 1)); }
     if (r > 0) { // the faces' corners once more, as the two sides of every edge: normals of both, so the cut looks round
-      const ids: number[] = [], e1 = (n: number, s: number, q: number[]): number => { const a = (n + 1) % 3, b = (n + 2) % 3, k = n * 8 + (s + 1) * 2 + (q[a] + 1) + (q[b] + 1) / 2; return (ids[k] ??= vert(n, s, a, q[a], b, q[b], 1)); };
-      for (let e = 0; e < 3; e++) { const a = (e + 1) % 3, b = (e + 2) % 3; for (const s of [-1, 1]) for (const t of [-1, 1]) { const c = (k: number) => { const q = [0, 0, 0]; q[e] = k; q[a] = s; q[b] = t; return q; }; this.q4(e1(a, s, c(-1)), e1(a, s, c(1)), e1(b, t, c(1)), e1(b, t, c(-1))); } }
-      for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) { const q = [i, j, k]; this.t(e1(0, i, q), e1(1, j, q), e1(2, k, q)); }
+      const ids: number[] = [];
+      /** corner q of face n; `of`: the face along the grain whose place in the strip it takes (the strip's two ends meet at corner +a -b) */
+      const e1 = (n: number, s: number, q: number[], of: number, os: number): number => {
+        const a = (n + 1) % 3, b = (n + 2) % 3, end = of === B && os < 0 && q[A] > 0 ? 24 : 0, k = n * 8 + (s + 1) * 2 + (q[a] + 1) + (q[b] + 1) / 2 + end;
+        if (ids[k] !== undefined) return ids[k];
+        const p = pt(n, s, a, q[a], b, q[b]), N: P3 = [0, 0, 0], d = sub(p, C); N[n] = s;
+        const c: P3 = [q[0] * h[0], q[1] * h[1], q[2] * h[2]], u = around(of, os, c), slip = n === A ? (d[B] - c[B]) * (s > 0 ? 1 : -1) : n === B ? (d[A] - c[A]) * (s > 0 ? -1 : 1) : 0;
+        return (ids[k] = this.v(p, N, ou + u + slip, ow + d[g] + h[g], 1, tch(p)));
+      };
+      for (let e = 0; e < 3; e++) { const a = (e + 1) % 3, b = (e + 2) % 3; for (const s of [-1, 1]) for (const t of [-1, 1]) {
+        const c = (k: number) => { const q = [0, 0, 0]; q[e] = k; q[a] = s; q[b] = t; return q; }, [of, os] = e === g ? (s > 0 && t < 0 ? [A, 1] : [a, s]) : a === g ? [b, t] : [a, s];
+        this.q4(e1(a, s, c(-1), of, os), e1(a, s, c(1), of, os), e1(b, t, c(1), of, os), e1(b, t, c(-1), of, os));
+      } }
+      for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) { const q = [i, j, k]; this.t(e1(0, i, q, A, q[A]), e1(1, j, q, A, q[A]), e1(2, k, q, A, q[A])); }
     }
     this.kind = keep.k; this.rgb = keep.c;
     return this;
@@ -189,7 +200,8 @@ export class Model {
 
   /** Turned part about +y: profile [radius, height] from bottom to top, sharp where it bends by more than 40°. */
   lathe(prof: P2[], n = 20, o: { touch?: number } = {}): this {
-    const N = this.lod ? Math.max(6, Math.round(n / 2)) : n, [ou, ow] = this.off(), seg = prof.slice(1).map((b, i): P2 => { const a = prof[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; });
+    if (this.lod) prof = prof.filter((p, i) => !i || i === prof.length - 1 || Math.hypot(p[0] - prof[i - 1][0], p[1] - prof[i - 1][1]) > 0.016);
+    const N = this.lod ? Math.max(6, Math.round(n * 0.4)) : n, [ou, ow] = this.off(), seg = prof.slice(1).map((b, i): P2 => { const a = prof[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; });
     let len = 0;
     for (let e = 0; e < seg.length; e++) {
       const a = prof[e], b = prof[e + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-6) continue;
@@ -219,7 +231,8 @@ export class Model {
     for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) if (on(i, j)) for (const [di, dj, a, b] of [[-1, 0, id(i, j), id(i, j + 1)], [1, 0, id(i + 1, j), id(i + 1, j + 1)], [0, -1, id(i, j), id(i + 1, j)], [0, 1, id(i, j + 1), id(i + 1, j + 1)]]) if (!on(i + di, j + dj)) {
       const mid = mad(mad(mad([0, 0, 0], p[id(i, j)], 0.25), p[id(i + 1, j)], 0.25), mad(p[id(i, j + 1)], p[id(i + 1, j + 1)], 1), 0.25);
       const ed = norm(sub(p[b], p[a])), out = (q: number): P3 => { const c = norm(cross(ed, n[q])); return dot(c, sub(mad(mad([0, 0, 0], p[a], 0.5), p[b], 0.5), mid)) < 0 ? mad([0, 0, 0], c, -1) : c; }, oa = out(a), ob = out(b), uw = (q: number): P2 => [ou + ((q % (A + 1)) / A) * W, ow + (Math.floor(q / (A + 1)) / B) * H];
-      const row = (s: number): [number, number] => { const mk = (q: number, d: P3) => this.v(s ? at(q, s) : mad(p[q], d, th * 0.45), s ? mad([0, 0, 0], n[q], s) : d, uw(q)[0] + s * th * 0.5, uw(q)[1] + s * th * 0.5, th < 0.012 ? 1 : 0.4); return [mk(a, oa), mk(b, ob)]; };
+      if (th < 0.012) { const mk = (q: number, d: P3, s: number) => this.v(at(q, s), norm(mad(d, n[q], s * 0.6)), uw(q)[0] + s * th * 0.5, uw(q)[1] + s * th * 0.5, 1), a1 = mk(a, oa, 1), b1 = mk(b, ob, 1), b0 = mk(b, ob, -1), a0 = mk(a, oa, -1); this.q4(a1, b1, b0, a0); continue; }
+      const row = (s: number): [number, number] => { const mk = (q: number, d: P3) => this.v(s ? at(q, s) : mad(p[q], d, th * 0.45), s ? mad([0, 0, 0], n[q], s) : d, uw(q)[0] + s * th * 0.5, uw(q)[1] + s * th * 0.5, 0.4); return [mk(a, oa), mk(b, ob)]; };
       const r0 = row(1), r1 = row(0), r2 = row(-1); this.q4(r0[0], r0[1], r1[1], r1[0]); this.q4(r1[0], r1[1], r2[1], r2[0]);
     }
     return this;
@@ -250,6 +263,7 @@ export class Model {
 
   /** Upholstery: a block with round edges (radius r) whose top swells by `puff`. Centre, then sizes. */
   cushion(x: number, y: number, z: number, sx: number, sy: number, sz: number, r: number, puff = 0.01, o: { touch?: (x: number, z: number) => number } = {}): this {
+    if (this.lod && Math.min(sx, sy, sz) < 0.07) return this.box(x, y, z, sx, sy, sz, { touch: o.touch && ((a, _b, c) => o.touch!(a, c)) });
     const n = this.lod ? 3 : 7, h = [sx / 2, sy / 2, sz / 2], map = new Map<string, number>(), pos: P3[] = [], tri: number[][] = [], [ou, ow] = this.off();
     const c1 = (k: number, a: number): number => { // rows crowd towards the rounded edges
       const t = (k / n) * 2 - 1, q = Math.abs(t), R = Math.min(r, h[a]), e = this.lod ? 0.34 : 0.43; return Math.sign(t) * (q > 1 - e * 2 * 0.999 && !this.lod ? h[a] - R + R * Math.sin(((q - (1 - e * 2)) / (e * 2)) * (Math.PI / 2)) * 1 : this.lod ? q * h[a] : (q / (1 - e * 2)) * (h[a] - R)); };
