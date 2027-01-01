@@ -209,15 +209,16 @@ export class LightGrid {
       rest.sort((a, b) => a.pos.distanceToSquared(eye) - b.pos.distanceToSquared(eye));
       this.jobs.push(...rest);
     }
-    const stop = this.lampI + lamps;
+    let left = lamps; // (a direction of the sky draws the whole campus: as much as four lamps)
     const t0 = performance.now(), r = this.renderer;
     const prev = r.getRenderTarget(), auto = r.autoClear;
     r.autoClear = false;
     const first = this.dirI === 0;
     let resolve = first;
     do {
-      if (this.dirI < DIRS && (first || this.dirI < 40 || this.lampI >= this.jobs.length)) this.sky(this.order[this.dirI++]);
-      else if (this.lampI < this.jobs.length) { if (this.lampI >= stop) break; this.lamp(this.jobs[this.lampI++]); }
+      if (!first && left <= 0) break;
+      if (this.dirI < DIRS && (first || this.dirI < 40 || this.lampI >= this.jobs.length)) { this.sky(this.order[this.dirI++]); left -= 4; }
+      else if (this.lampI < this.jobs.length) { this.lamp(this.jobs[this.lampI++]); left--; }
       if (this.dirI >= DIRS && this.lampI >= this.jobs.length) { this.done = resolve = true; break; }
     } while (performance.now() - t0 < budget);
     if (resolve || (this.sinceResolve += 1) > 20) { this.sinceResolve = 0; this.resolve(); }
