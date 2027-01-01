@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { swayPars, swayUniforms } from './sway';
 import { worldUniforms } from '../materials';
 
 /**
@@ -31,9 +32,11 @@ export const vegTaa = { value: 0 };
 
 export const WIND_DIR = new THREE.Vector2(0.8, 0.6).normalize();
 
-export const windParsVertex = /* glsl */ `
+/** `feet`: gives way to people */
+export const windParsVertex = (feet: boolean): string => /* glsl */ `
 attribute vec4 wind;
 uniform float uTime; uniform float uWind; uniform vec2 uWindDir;
+${swayPars(feet)}
 vec3 vegWind(vec3 p, vec4 w, mat4 inst) {
   vec3 ip = inst[3].xyz;
   float ph = ip.x * 0.071 + ip.z * 0.093;
@@ -45,7 +48,10 @@ vec3 vegWind(vec3 p, vec4 w, mat4 inst) {
   d += (wo * 0.6 + vec3(0.0, 0.8, 0.0)) * b * w.y * 0.07;
   float f = sin(uTime * 7.3 + w.w * 37.0 + p.x * 2.1 + p.z * 1.7) * gust;
   d += vec3(0.35, 1.0, 0.25) * f * w.z * 0.05;
-  return p + d * uWind;
+  d *= uWind;
+  vec3 wp = (inst * vec4(p, 1.0)).xyz, e = blastSway(wp) * (w.x * 0.8 + w.y * 0.6 + w.z * 0.12);
+  ${feet ? 'e += feetSway(wp);' : ''}
+  return p + d + (e * mat3(inst)) / dot(inst[0].xyz, inst[0].xyz);
 }
 `;
 
@@ -70,13 +76,14 @@ export function patchVegetation(mat: THREE.MeshStandardMaterial | THREE.MeshDept
     shader.uniforms.uTime = worldUniforms.uTime;
     shader.uniforms.uWind = worldUniforms.uWind;
     shader.uniforms.uWindDir = { value: WIND_DIR };
+    Object.assign(shader.uniforms, swayUniforms);
     shader.uniforms.uMapSize = { value: mapSize };
     shader.uniforms.uLeafTrans = { value: trans };
     shader.uniforms.uVegTaa = vegTaa;
     let vs = shader.vertexShader;
     let fs = shader.fragmentShader;
     const fadeVarying = o.fade ? 'varying float vFade;\n' : '';
-    vs = vs.replace('#include <common>', `#include <common>\n${o.wind ? windParsVertex : ''}${fadeVarying}`);
+    vs = vs.replace('#include <common>', `#include <common>\n${o.wind ? windParsVertex(!o.fade) : ''}${fadeVarying}`);
     if (o.wind) {
       vs = vs.replace('#include <begin_vertex>', `#include <begin_vertex>\n{\n${instMat}\n  transformed = vegWind(transformed, wind, vegInst);\n}`);
     }

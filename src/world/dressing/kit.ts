@@ -486,7 +486,8 @@ export class SetDresser {
       b.home.grow = (x, y, z, r) => {
         cell.box.expandByPoint(_v.set(x - r, y - r, z - r)).expandByPoint(_v.set(x + r, y + r, z + r));
         cell.radius = Math.max(cell.radius, cell.centre.distanceTo(_v.set(x, y, z)) + r);
-        if (!cell.parked) mesh.geometry.boundingSphere!.radius = cell.radius;
+        if (cell.room && !cell.room.boxes.some((b) => b.containsPoint(_v))) cell.room = null; // something flew out of the room: to be seen from elsewhere too
+        if (cell.parked) last.x = NaN; else mesh.geometry.boundingSphere!.radius = cell.radius; // (hidden: look again in the next picture)
       };
       this.group.add(mesh);
     }

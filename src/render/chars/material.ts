@@ -141,6 +141,11 @@ if (aRegion.y > 0.5 && aRegion.x > 2.5 && aRegion.x < 3.5) { // locks of the cut
 const VSHADOW = /* glsl */ `if (aRegion.x > 2.5 && aRegion.x < 3.5 && aRegion.y > 127.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`;
 /** Long hair and tails lag behind the head (chParam(10).xyz, world space). */
 const VSWAY = 'transformed += chParam(10).xyz * max(aTan.w, 0.0);';
+/** Backpack and ID card hang on the chest and swing (chParam(11), (12): how far, in the space of the unposed body; straps and neck stay). */
+const VHANG = /* glsl */ `if (aRegion.x > 7.5) {
+  if (aRegion.x < 8.5) transformed += chParam(11).xyz * (smoothstep(-0.07, -0.2, position.z) * mix(0.4, 1.0, clamp((1.5 - position.y) * 2.2, 0.0, 1.0)));
+  else if (position.z > 0.0) { float hang = clamp((1.5 - position.y) * 3.6, 0.0, 1.0); transformed += chParam(12).xyz * (hang * hang); }
+}`;
 
 const FPARS = /* glsl */ `
 uniform sampler2D uChMask;
@@ -440,7 +445,7 @@ function skinVertex(shader: THREE.WebGLProgramParametersWithUniforms, shadow: bo
   vs = vs.replace('#include <common>', `#include <common>\n${VPARS(shadow)}${shadow ? '' : VPARS_MAIN}`);
   vs = vs.replace('#include <skinbase_vertex>', 'chSkin();');
   vs = vs.replace('#include <skinnormal_vertex>', 'objectNormal = vec3(dot(chB0.xyz, objectNormal), dot(chB1.xyz, objectNormal), dot(chB2.xyz, objectNormal));');
-  vs = vs.replace('#include <skinning_vertex>', `transformed = vec3(dot(chB0, vec4(transformed, 1.0)), dot(chB1, vec4(transformed, 1.0)), dot(chB2, vec4(transformed, 1.0)));${VSWAY}${shadow ? '' : VMAIN}`);
+  vs = vs.replace('#include <skinning_vertex>', `${VHANG}\ntransformed = vec3(dot(chB0, vec4(transformed, 1.0)), dot(chB1, vec4(transformed, 1.0)), dot(chB2, vec4(transformed, 1.0)));${VSWAY}${shadow ? '' : VMAIN}`);
   const anchor = '#include <clipping_planes_vertex>';
   vs = vs.replace(anchor, `${VHIDE}\n${shadow ? VSHADOW : ''}\n${anchor}`);
   shader.vertexShader = vs;

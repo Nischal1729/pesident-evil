@@ -13,7 +13,7 @@ import type { Chapter, Ctx, Gen } from './run';
 import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
 import { CARS } from '../../world/hot';
-import { encore, encoreOpen, encoreQuad } from './encore';
+import { encore, encoreQuad } from './encore';
 import { thirteenth } from './thirteenth';
 import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, riotCrate, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
 
@@ -731,7 +731,7 @@ function* electives(c: Ctx): Gen {
     c.mood('explore');
   };
   const open = ([['lab', bioLab], ['air', onAir], ['bus', busPass]] as const).filter(([k]) => !c.marked(k));
-  yield c.all(...open.map(([k, f]) => after(k, f(c))), ...(c.marked('encore') || !encoreOpen() ? [] : [last()]));
+  yield c.all(...open.map(([k, f]) => after(k, f(c))), ...(c.marked('encore') ? [] : [last()]));
   const o = c.objective({ id: 'regroup', title: 'Regroup in the lounge', detail: 'Stock up. There is no coming back after this.', markers: [P.lounge] });
   yield () => c.together(P.lounge, 12, 2);
   c.finish(o, 200);
@@ -829,7 +829,7 @@ function* finalBell(c: Ctx): Gen {
   S.quadCrates.forEach((_, i) => crate(i));
   let over = false, half = false, told = false;
   w.boss.onDefeated = () => { over = true; w.safeZones = refuge; };
-  if (encoreOpen()) c.spawn(encoreQuad(c, () => over));
+  c.spawn(encoreQuad(c, () => over));
   const bell = c.thing({ id: 'hand_bell', prop: 'bell', ...S.handBell, label: '', state: 'ready', hold: 2.4, r: 2.4 }, () => {
     if (!w.boss.kneeling) return false;
     bell.state = 'busy'; bell.label = ''; bell.marker = false;
@@ -837,10 +837,10 @@ function* finalBell(c: Ctx): Gen {
     w.boss.endExam();
     return true;
   });
-  w.boss.onKneel = () => {
+  w.boss.onKneel = (secs) => {
     if (!told) { told = true; c.shout('c4_kneel'); c.say('c4_ring'); }
     c.check(o, 0);
-    c.update(o, { title: 'Ring the brass bell', until: w.time + 22, markers: [S.handBell.pos] });
+    c.update(o, { title: 'Ring the brass bell', until: w.time + secs, markers: [S.handBell.pos] });
     bell.label = 'One long ring'; w.touch();
   };
   c.spawn((function* (): Gen { // nobody fights him with empty guns: another crate comes down at the far end of the Quad
