@@ -1,4 +1,5 @@
 import { podiumSouthFace } from './pieRCube';
+import { graniteShaft } from './gjb/faceKit';
 import { coated } from './surfaces/detail';
 import * as THREE from 'three';
 import { addLedgesAt, GeoBuffer } from './buildings';
@@ -113,7 +114,7 @@ function quad(kit: WorldKit, signs: SignUVs): void {
     for (let k = 0; k < n; k++) {
       const z = Q.minZ + Q.colSpacing / 2 + k * Q.colSpacing;
       kit.box('polished', x, y0 + 0.6, z, 1.02, 1.2, 1.02, 0, DARK_GRANITE, 0.5);
-      kit.box('polished', x, y0 + 1.2 + shaftH / 2, z, Q.colSize, shaftH, Q.colSize, 0, WHITE_GRANITE, 0.5);
+      graniteShaft(kit, 'polished', x, z, Q.colSize, y0 + 1.2, y0 + 1.2 + shaftH, WHITE_GRANITE);
       kit.box('stone', x, y0 + Q.colHeight - 0.2, z, 1.0, 0.4, 1.0, 0, col('#e2e0da'));
       kit.collision.addCircle(x, z, 0.62, Q.colHeight, 'concrete', 'column', y0);
       if (k % 2 === 0) kit.signQuad(signs.quadBanner[k % 3], x + face * (Q.colSize / 2 + 0.03), y0 + 4.6, z, 0.78, 2.6, face, 0, false);

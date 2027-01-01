@@ -4,6 +4,9 @@ import type { CharacterManager } from '../render/Characters';
 import type { GlbCharacterLibrary } from '../render/GlbCharacters';
 import type { Post } from '../render/Post';
 import type { Body } from '../render/chars/bodies';
+import { made } from './things';
+import type { TitleShot } from './title';
+import { terrainY } from '../world/terrain';
 import { ClipSet, sample, type Clip } from '../render/chars/clips';
 import { B } from '../render/chars/rig';
 import { deskPose, drivePose, registerPose, ridePose } from '../render/chars/seated';
@@ -21,6 +24,19 @@ import { buildBooth, headphones } from './booth';
 import { buildBusInside, BUS_FLOOR, HEED, loadBusInside, PASSENGERS } from './busride';
 import { L_HEGDE, L_NASREEN } from '../sim/campaign/encore';
 import type { StoryOverlay } from './overlay';
+
+/** The card alone, for a hand: its ribbon stands up in a stiff loop where it lies about on the campus. */
+const cards = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+function noRibbon(m: THREE.Mesh): void {
+  let g = cards.get(m.geometry);
+  if (!g) {
+    g = m.geometry.clone(); cards.set(m.geometry, g);
+    const P = g.getAttribute('position'), I = g.index!, keep: number[] = [];
+    for (let i = 0; i < I.count; i += 3) if (Math.min(P.getZ(I.getX(i)), P.getZ(I.getX(i + 1)), P.getZ(I.getX(i + 2))) > -0.124) keep.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
+    g.setIndex(keep);
+  }
+  m.geometry = g;
+}
 
 const LOOKS: Record<string, Look> = {
   rahul: { body: 'male', skin: '#8d5a3b', hair: '#1f1712', shirt: '#2f5d9b', pants: '#2b3a55', shoes: '#222222', accessory: '#2d59a8', seed: 21 } as Look,
@@ -212,6 +228,27 @@ export class Cutscenes {
     this.d.overlay.shot(sh, t, s, w, dt);
   }
 
+  /** The title screen: no world, no rules, only who is in the picture. */
+  title(m: TitleShot | null, t: number, dt: number, cam: THREE.PerspectiveCamera): void {
+    const { lib, chars } = this.d;
+    if (this.titled !== m) {
+      if (this.titled) this.clear();
+      this.titled = null;
+      if (!m) { chars.still(dt); return; }
+      if (!lib?.ready || !chars.context || !lib.clips?.map.has('danceF')) return; // the movements for scenes come a moment after the start
+      this.titled = m;
+      const ctx: CharContext = { ...chars.context, ground: (x, z) => terrainY(x, z), focus: null };
+      m.cast.forEach((c, k) => { const v = this.actor(c, k, ctx); if (v) this.cast.push(v); });
+      for (const a of this.cast) a.peers = this.cast;
+      chars.extras = this.cast;
+    }
+    if (!m) return;
+    for (const a of this.cast) a.at(t * (m.pace ?? 1), cam.position);
+    if (m.lamp) lightPool.request(_l.set(...m.lamp[0]), 0xffd2a0, m.lamp[1], m.lamp[2], 3);
+    chars.still(dt);
+  }
+  private titled: TitleShot | null = null;
+
   /** The inside of the bus goes where the bus is; whoever is called looks up. */
   private aboard(w: World, dt: number, cue: string, t: number): void {
     const f = this.frame!, b = w.bus, g = this.sets.get('bus')!;
@@ -273,6 +310,7 @@ export class Cutscenes {
     for (const a of this.cast) for (const k of ['L', 'R'] as const) {
       const what = a.def.holds?.[k]; if (!what) continue;
       const H = HOLDS[what], g = H.kit ? this.put({ kit: H.kit as PropDef['kit'], item: H.item, at: [0, 0, 0], s: H.s }) : gadget(H.item);
+      if (g && what === 'card') g.traverse((q) => { if ((q as THREE.Mesh).isMesh) noRibbon(q as THREE.Mesh); });
       if (g) { this.props.add(g); a.held.push({ o: g, what, right: k === 'R' }); }
     }
     for (const a of this.cast) if (a.def.can) { const c = this.put({ kit: 'dress', item: 'can', at: [0, 0, 0] }); if (c) this.cans.push(c); }
@@ -300,6 +338,7 @@ export class Cutscenes {
   }
 
   private put(p: PropDef): THREE.Object3D | null {
+    if (p.kit === 'made') { const o = made(p.item); if (o) { o.position.set(...p.at); o.rotation.set(p.tilt ?? 0, p.yaw ?? 0, 0, 'YXZ'); this.props.add(o); } return o; }
     const more = this.kits.get('more'), kit = more?.items.has(p.item) ? more : this.kits.get(p.kit), it = kit?.items.get(p.item); // items made again: dressing/dress.ts
     if (!kit || !it || !this.mats) return null;
     const g = new THREE.Group();
@@ -392,6 +431,7 @@ export class Cutscenes {
   }
 
   private clear(): void {
+    this.titled = null;
     for (const a of this.cast) a.dispose();
     this.cast = [];
     this.cans = [];

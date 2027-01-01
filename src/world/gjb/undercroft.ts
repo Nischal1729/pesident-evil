@@ -10,7 +10,7 @@ import { segPoly, type GroupKit } from './util';
 /** Colours and pieces shared by the rooms on GJB's ground floor under the plaza and the Quad (admission.ts, sportshall.ts). */
 export const U = {
   WHITE: col('#efeeea'), GRAN: col('#b4b3ad'), SPECK: col('#8f8e89'), STEP: col('#87857f'), DARK: col('#33353a'), SLATE: col('#5d6877'), SLATE_DK: col('#3c434e'), BLACK: col('#15171b'),
-  RAIL: col('#2f343b'), FOOT: col('#b9b4a8'), TERRA: col('#7f3a2b'), TRACK: col('#571a1e'), OAK: col('#d2ae74'), OAK_LT: col('#dfc08a'), OAK_DK: col('#4a2c1c'), SLAT: col('#7d6250'),
+  RAIL: col('#2f343b'), FOOT: col('#d6cebd'), TERRA: col('#7f3a2b'), TRACK: col('#571a1e'), OAK: col('#d2ae74'), OAK_LT: col('#dfc08a'), OAK_DK: col('#4a2c1c'), SLAT: col('#7d6250'),
 };
 export const V3 = (x: number, y: number, z: number): [number, number, number] => [x, y, z];
 
@@ -44,13 +44,13 @@ export function roundRails(kit: WorldKit, a: V2, b: V2, y: number, hs: readonly 
  */
 export function parapet(kit: WorldKit, a: V2, b: V2, y: number, side: number, up = 0.72): void {
   const t = 0.24, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, k = side * (t / 2 + 0.05), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, rot = Math.atan2(-uz, ux);
-  kit.buf('pebble', mx, mz).softBox(mx - uz * k, y + FOOT / 2, mz + ux * k, L, FOOT, 0.13, rot, U.FOOT, 1, 'x', 0.014); kit.segBox('white', a, b, y, y + up, t, U.WHITE, 0, 0, 0.5);
+  kit.buf('granite', mx, mz).softBox(mx - uz * k, y + FOOT / 2, mz + ux * k, L, FOOT, 0.13, rot, U.FOOT, 1.5, 'x', 0.014); kit.segBox('white', a, b, y, y + up, t, U.WHITE, 0, 0, 0.5);
   kit.buf('granite', mx, mz).softBox(mx, y + up + 0.025, mz, L, 0.05, t + 0.08, rot, U.SPECK, 0.5, 'x', 0.01);
   roundRails(kit, a, b, y + up + 0.05);
   kit.collision.addPolygon(segPoly(a, b, t + 0.1, side * 0.03), up + 0.5, 'concrete', 'parapet', y);
 }
 /** height of the granite foot of parapets and columns */
-export const FOOT = 0.34;
+export const FOOT = 0.46;
 
 /** Round handrail on a wall from a to b (both points in space). */
 export function handrail(kit: WorldKit, a: [number, number, number], b: [number, number, number]): void {

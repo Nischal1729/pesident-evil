@@ -10,7 +10,7 @@ import type { GroupKit } from './util';
  * with a cranked arm and black pads, the table with the four cups, the volleyball net on wheeled posts with its umpire's ladder, blue
  * monobloc chairs. Frame as in gymkit.ts: f = to the court / the user's front, s = right, h = up.
  */
-const ARM = col('#3e4852'), PAD = col('#1c1c20'), WHITE = col('#eceded'), TAPE = col('#f2f1ec'), CORD = col('#cfcfc8'), BLUE = col('#1e3fae');
+const ARM = col('#56616b'), PAD = col('#1c1c20'), WHITE = col('#eceded'), TAPE = col('#f2f1ec'), CORD = col('#cfcfc8'), BLUE = col('#1e3fae');
 
 /** Basketball goal before one of the wall's slots: pads on the wall left and right of it, a padded block before the undercarriage, the arm going up behind it and out to the board. */
 export function goal(g: GroupKit, x: number, z: number, y: number, a: number): void {
@@ -22,14 +22,14 @@ export function goal(g: GroupKit, x: number, z: number, y: number, a: number): v
   R.cut('dark', [[0.52, 0.2], [1.25, 0.2], [1.25, 0.5], [0.95, 0.72], [0.52, 0.72]], -0.4, 0.4, col('#26282d'), 0.02);
   R.cut('dark', [[1.36, -0.62], [1.5, -0.62], [1.74, -0.36], [1.74, 0.36], [1.5, 0.62], [1.36, 0.62]].map(([f, s]) => [f, s] as V2), 0.12, 1.92, PAD, 0.02, true);
   for (const h of [0.72, 1.32]) R.cut('dark', [[1.738, -0.36], [1.744, -0.36], [1.744, 0.36], [1.738, 0.36]], h, h + 0.008, col('#0c0c0e'), 0.001, true);
-  // the arm: two square tubes closing in on the board, a lighter pair over them, strut with its spring
+  // the arm (tour 7:46, 7:56): one square tube, up from the box, a tight knee, then all but level to the board; a thin rod along its lower half, two struts to the board's upper corners, a brace under its front half to the lower edge
+  const A: V2[] = [[0.62, 1.5], [1.42, 2.72], [1.5, 2.78], [1.62, 2.82], [2.46, 3.12]], th = 0.075, arm = (p: V2, q: V2) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (-(q[1] - p[1]) / l) * th, ny = ((q[0] - p[0]) / l) * th; R.cut('metal', [[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], -0.06, 0.06, ARM, 0.012); };
+  for (let i = 0; i + 1 < A.length; i++) arm(A[i], A[i + 1]);
   for (const s of [-1, 1]) {
-    R.tube([[1.15, s * 0.3, 0.2], [0.78, s * 0.3, 1.5], [0.72, s * 0.29, 2.05], [0.98, s * 0.27, 2.36], [1.5, s * 0.22, 2.52], [2.42, s * 0.12, 3.16]], 0.042, ARM, 3, 8);
-    R.tube([[0.6, s * 0.3, 0.22], [0.5, s * 0.3, 1.55], [0.55, s * 0.28, 2.3], [0.96, s * 0.25, 2.62], [1.5, s * 0.2, 2.8], [2.42, s * 0.1, 3.52]], 0.026, ARM, 3, 7);
-    R.tube([[1.5, s * 0.22, 2.52], [1.5, s * 0.2, 2.8]], 0.02, ARM); R.tube([[0.98, s * 0.27, 2.36], [0.96, s * 0.25, 2.62]], 0.02, ARM);
-    R.tube([[2.3, s * 0.1, 3.44], [2.5, s * 0.82, 3.9]], 0.014, ARM); R.tube([[2.3, s * 0.12, 3.1], [2.5, s * 0.8, 2.98]], 0.014, ARM);
+    R.tube([[0.98, s * 0.2, 0.3], [0.66, s * 0.16, 1.55], [0.62, s * 0.07, 1.62]], 0.035, ARM, 0, 8);
+    R.tube([[1.98, s * 0.04, 3.0], [2.5, s * 0.84, 3.88]], 0.014, ARM); R.tube([[1.98, s * 0.05, 2.98], [2.5, s * 0.82, 3.34]], 0.014, ARM); R.tube([[1.86, s * 0.05, 2.84], [2.2, s * 0.3, 2.74], [2.5, s * 0.8, 2.86]], 0.018, ARM, 0, 8);
   }
-  for (const [f, h] of [[0.72, 2.05], [1.5, 2.52], [2.0, 2.87]]) R.tube([[f, -0.26, h], [f, 0.26, h]], 0.018, ARM); R.tube([[1.3, 0, 0.72], [1.34, 0, 2.3]], 0.026, Q.STEEL, 0, 9); R.tube([[1.34, 0, 1.5], [1.38, 0, 2.48]], 0.018, Q.CHROME, 0, 8);
+  R.tube([[0.56, 0, 1.96], [1.44, 0, 2.94]], 0.018, ARM, 0, 8); R.cut('metal', [[2.4, 2.98], [2.5, 2.98], [2.5, 3.26], [2.4, 3.26]], -0.13, 0.13, ARM, 0.01); R.tube([[1.16, 0, 0.72], [1.08, 0, 1.5]], 0.032, Q.STEEL, 0, 9); R.tube([[1.08, 0, 1.5], [1.02, 0, 2.1]], 0.018, Q.CHROME, 0, 8);
   // board: clear sheet in a white frame, the little square, foam along its lower edge; ring and net
   const bf = 2.52, L = R.p(bf, -0.9, 0), K = R.p(bf, 0.9, 0); g.pane([L[0], L[2]], [K[0], K[2]], y + 2.9, y + 3.95);
   const bar = (s0: number, s1: number, h0: number, h1: number, c = WHITE, d = 0.022) => R.cut('paint', [[bf - d, h0], [bf + d, h0], [bf + d, h1], [bf - d, h1]], s0, s1, c, 0.004);

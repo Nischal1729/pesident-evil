@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import type { WorldKit } from '../kit';
-import { GJB_OPERA as O, GJB_SOUTH, operaAt, type V2 } from '../layout';
+import { GJB_OPERA as O, GJB_OPERA_LOBBY, GJB_SOUTH, operaAt, type V2 } from '../layout';
 import { mainsPowered } from '../materials';
 import { buildAudi } from './audi';
 import { kitAt, lectern, stageChair } from './operaThings';
-import { buildOperaFoyer, DOOR_E, DOOR_W } from './operaFoyer';
+import { buildOperaFoyer } from './operaFoyer';
+import { seesHall } from './operaLobby';
 import { glowTexture, operaDecals, operaSlide, operaWall } from './operaArt';
 import { buildOperaSigns } from './operaSigns';
 import { dot, hash, line, OC, OPERA_FRAME as F, OperaKit, seal, shade, type P3, sees } from './operaKit';
@@ -18,7 +19,7 @@ import { SEAT_PITCH, seatField, type Seat } from './operaSeats';
  * wide, 43 m long, 19.4 m high. Stalls in two parts with a cross aisle, two balconies whose bulging fronts run on as side boxes
  * towards the stage, four strips of coloured light on each side wall, the silver band round the stage.
  * Kept to the walk map: aisles 2 m, boxes 2.3 m clear, a lane behind the last row of every tier (so each aisle leads on).
- * Not in any picture, made up: the foyers and stairs (operaFoyer.ts), the control room behind its window, the wings.
+ * Not in any picture, made up: the corridors and stairs round it (operaFoyer.ts; the lobbies at its sides: operaLobby.ts), the control room behind its window, the wings.
  */
 const W = O.half, WT = W + O.wall, CEIL = 19.4;
 const AISLE: V2 = [6.2, 8.2];
@@ -151,7 +152,7 @@ export function buildOpera(kit: WorldKit): void {
   // (no windows: only from inside the corridors round it does one see into the hall)
   const lo = operaAt(-O.side - 0.5, O.entry - 0.3), hi = operaAt(O.side + 0.5, 30.7);
   const group = k.build('opera:hall', [O.cx, 8], 1e4), near = group.levels[0].object, far = group.levels[1].object;
-  group.update = (camera: THREE.Camera) => { const m = camera.matrixWorld.elements, inside = m[12] > lo[0] && m[12] < hi[0] && m[14] > lo[1] && m[14] < hi[1] && m[13] > O.floor - 0.5 && m[13] < O.floor + 20, v = inside || (m[14] > -20 && m[14] <= lo[1] && m[13] > O.floor && m[13] < O.floor + 6 && (sees(camera, DOOR_W) || sees(camera, DOOR_E))); near.visible = v; far.visible = !v; seal(0, inside); }; // (from the porch a slit of it shows through the way to the wings)
+  group.update = (camera: THREE.Camera) => { const m = camera.matrixWorld.elements, inside = m[12] > lo[0] && m[12] < hi[0] && m[14] > lo[1] && m[14] < hi[1] && m[13] > O.floor - 0.5 && m[13] < O.floor + 20, v = inside || seesHall(m[12], m[13], m[14], camera); near.visible = v; far.visible = !v; seal(0, inside); }; // (from the porch a slit of it shows through the way to the wings)
   buildOperaFoyer(kit, art); buildOperaSigns(kit); buildAudi(kit, art);
 }
 const b2 = (t: number): number => { const r = TIERS[1].rows; return TIERS[1].lv + r.rise * Math.min(r.n, Math.floor((t - r.t) / r.d) + 1); };
@@ -287,6 +288,7 @@ function stage(k: OperaKit, art: ReturnType<typeof operaDecals>, decal: GeoBuffe
   for (const e of [-1, 1]) {
     const a = e * q0, b = e * q1, s0 = Math.min(a, b), s1 = Math.max(a, b);
     for (let i = 0; i < 5; i++) { k.bx('polished', s0, s1, -2.02, -i * 0.4, i * 0.2 - (i ? 0.02 : 0), (i + 1) * 0.2, OC.graniteDk); k.bx('polished', s0 + 0.02, s1 - 0.02, -i * 0.4 - 0.05, -i * 0.4 + 0.005, (i + 1) * 0.2 - 0.04, (i + 1) * 0.2 + 0.005, OC.pale); }
+    k.bx('wood', e * (sf - 0.05), e * sf, -2.02, 0, 0, H1, OC.oakDk); k.bx('wood', e * (sf - 0.02), e * sf, -0.03, 0.06, H1 - 0.17, H1 - 0.012, OC.oakWall); // the front's cheek beside the steps
     C.addRamp(F.rect(s0, 0.3, s1, -2), operaAt(0, 0.3), operaAt(0, -2), O.floor, O.floor + H1, 'concrete', 'stair', 0.45);
     k.solid(e * q1, e * W, tf, 0, 0, 3.4, 'wall'); k.bx('wood', e * q1, e * W, tf, 0, 0, 1.0, OC.wallDk); k.bx('dark', e * (q1 + 0.2), e * (W - 0.1), -1.5, -0.35, 1.0, 3.4, OC.black); for (let h = 1.2; h < 3.3; h += 0.55) k.bx('metal', e * (q1 + 0.28), e * (W - 0.18), -0.36, -0.33, h, h + 0.46, OC.rail); // loudspeakers
   }
@@ -337,9 +339,9 @@ function goldLine(k: OperaKit, g: GeoBuffer): THREE.Mesh {
 
 /** The block is hollow between the podium and the slab over the hall: everything that is not a wall of its own below. */
 function shellCollision(k: OperaKit): void {
-  const c = k.kit.collision, S = GJB_SOUTH, y1 = O.floor + O.lid, tag = 'bld:gjb_south', [xE, zR] = operaAt(O.side, O.rear), [xR] = operaAt(-O.side, 0), [xW, zW] = operaAt(-O.west, 1.8);
+  const c = k.kit.collision, S = GJB_SOUTH, y1 = O.floor + O.lid, tag = 'bld:gjb_south', [xE, zR] = operaAt(O.side, O.rear), [xR] = operaAt(-O.side, 0), [xW, zW] = operaAt(-O.west, 1.8), h = GJB_OPERA_LOBBY.h;
   c.addPolygon(S.foot, S.roof - y1, 'concrete', tag, y1);
-  c.addPolygon([[xE, -10], [72, -10], [72, 22.2], [75, 22.2], [75, 39.2], [xE, 39.2]], O.lid, 'concrete', tag, O.floor); // rooms east of the hall: shut
-  c.addPolygon([[19, -10], [xR, -10], [xR, zW], [xW, zW], [xW, zR], [19.9, zR], S.foot[8]], O.lid, 'concrete', tag, O.floor); // the west wall
+  // (east of it the lobby and the rooms round that: operaLobby.ts) the west wall, up to the lobby's ceiling only where that lobby ends
+  c.addPolygon([[19, -10], [xR, -10], [xR, zW], [xW, zW], [xW, zR], [19.9, zR], S.foot[8]], O.lid - h, 'concrete', tag, O.floor + h); c.addPolygon([[18.76, zW], [xW, zW], [xW, zR], [19.9, zR], S.foot[8]], h, 'concrete', tag, O.floor);
   c.addPolygon([[19.9, zR], [xE, zR], [xE, 39.2], [S.split, 39.2], [S.split, 42.32], S.foot[7]], 5.5, 'concrete', tag, O.floor); // behind the last foyer: the open corridors of the south side
 }
