@@ -318,9 +318,13 @@ north per metre of height), OSM. Positions below are in game coordinates (x east
   the outside. Plan from eight fitted frames and the aerial. H for the order of things, M for the levels: the ground north and
   east of it is really higher, so the fence looks taller from outside than it is. The fountain is known from OSM only. L.
 * **Food court** (20:33): two storeys, cream, on the west side of the lane, wide mural band, framed windows above, a counter and
-  tiled awning below. It has **no** yellow-column colonnade; that was a canteen in the 2021 tours.
-* Canteens seen in the tours: a hostel canteen with yellow round columns, red plastic chairs on black tables and
-  glass-fronted counters (5bxHqmfj7bE 7:54). A red-chair shed near F-Block (8:26). A mess hall with brick columns
+  tiled awning below. The outside shows no columns, but the **ground floor inside** is
+  the canteen with the yellow round columns (corrected 2027-01; this line used to say the block had none): 5bxHqmfj7bE 7:54-8:02
+  (titled "canteen next to boys hostel"), OqWN0HilKQw 0:34-0:38, rG-Z_RyryiU 2:04-2:34, all with masks and table screens, so about
+  2021. That it is this block is a match, not seen in one take: at 0:37, looking north, three small windows, a grey steel double door
+  and an open door stand in the east wall in the order of the facade of 20:33. M. Counter with glass along the west side, brown
+  granite tables with red shells, windows with white bars, deep white beams. Not in any film: its south end and a second way out.
+* Other canteens seen in the tours: a red-chair shed near F-Block (8:26). A mess hall with brick columns
   (ZyeLAVjgiYk 18:08).
 
 ### 3.7 Small buildings

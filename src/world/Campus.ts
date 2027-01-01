@@ -36,6 +36,7 @@ import { CITY, citySoil } from './city/ground';
 import { POCKET_T } from './city/plan';
 import { buildHostel } from './hostel';
 import { buildHostelRooms } from './hostelRooms';
+import { buildCanteen } from './canteen';
 import { moundAt, moundPoly } from './hostelGarden';
 import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
@@ -412,7 +413,7 @@ export class CampusBuilder {
     buildBENorth(shell);
     buildBackGate(shell, this.signs);
     buildHostel(shell, this.signs); GeoBuffer.indoors(() => buildHostelRooms(this.kit, this.signs));
-    buildSouthBlocks(shell, this.signs);
+    buildSouthBlocks(shell, this.signs); GeoBuffer.indoors(() => buildCanteen(this.kit));
     buildMRDShell(shell, this.signs);
     buildAdmissionHall(this.kit); // enterable ground floor of the gate building (admission_g is its walls-only shell)
     // (the MRD atrium skylight lantern, MRD_DRUM, sits on the atrium roof and is built with the interior in mrd.ts)

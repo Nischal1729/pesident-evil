@@ -5,6 +5,7 @@ import { GeoBuffer } from './buildings';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { arecaClump, norfolkPine } from './landscape';
 import { GJB_L1, SOUTH, type FacadeStyle, type V2 } from './layout';
+import { CANTEEN_IN } from './canteen';
 import { buildHostelGarden } from './hostelGarden';
 import { buildPieRCube } from './pieRCube';
 import { quad3, rubbleWall } from './shapes';
@@ -213,14 +214,14 @@ function foodCourt(ctx: ShellCtx, signs: SignUVs): void {
   const lo: Zone = { y0: 1.1, y1: 2.28 }, hi: Zone = { y0: 4.7, y1: 5.85 }, band = 2.8;
   const frame = (w: BayWall, s: number, e: number, z: Zone) => { const u = (s + e) / 2; for (const y of [z.y0 - 0.24, z.y1]) w.box('paint', u, 0.03, y, y + 0.24, e - s + 0.48, 0.1, K.frame); for (const x of [s - 0.12, e + 0.12]) w.box('paint', x, 0.03, z.y0, z.y1, 0.24, 0.1, K.frame); w.box('plaster', u, 0.06, z.y0 - 0.28, z.y0 - 0.24, e - s + 0.52, 0.14, K.creamDark); };
   const slider = (w: BayWall, s: number, e: number, z: Zone) => { const d = K.rail, u = (s + e) / 2; for (const x of [s + 0.03, u, e - 0.03]) w.box('metal', x, -0.1, z.y0, z.y1, 0.055, 0.05, d); for (const y of [z.y0 + 0.03, z.y1 - 0.03]) w.box('metal', u, -0.1, y - 0.03, y + 0.03, e - s, 0.05, d); };
+  const holes = (w: BayWall, st: Cols, z: Zone) => { for (const [s, e] of st) { frame(w, s, e, z); slider(w, s, e, z); } }; // windows of the canteen: one looks in (canteen.ts)
   const wins = (w: BayWall, st: Cols, z: Zone) => { for (const [s, e] of st) { w.strip(s, e, z, 0.16, null); frame(w, s, e, z); slider(w, s, e, z); } };
   { // east face, u from the south end
-    const L = E.len, up: Cols = Array.from({ length: 7 }, (_, k) => [0.88 + k * 3.22, 2.56 + k * 3.22]), gw: Cols = [[14.2, 15.85], [17.3, 18.95], [20.5, 22.15]], c0 = 1.55, c1 = 5.75, sw: Cols = [[1.95, 3.25], [4.05, 5.35]], dh = 2.25, doors: Cols = [[6.2, 7.8], [10.5, 12.1]];
-    E.field(0, doors[0][0], 0, band, sw, [lo]); E.plain(doors[0][1], doors[1][0], 0, band); for (const [a, b] of doors) E.plain(a, b, dh, band); E.field(doors[1][1], L, 0, band, gw, [lo]); E.field(0, L, band, par, up, [hi]); wins(E, gw, lo); wins(E, sw, lo); wins(E, up, hi);
-    for (const [k, [a, b]] of doors.entries()) { // broad surround of polished granite; the first stands open on a dark store room, the second is a white flush pair
+    const L = E.len, up: Cols = Array.from({ length: 7 }, (_, k) => [0.88 + k * 3.22, 2.56 + k * 3.22]), gw: Cols = CANTEEN_IN.small, c0 = 1.55, c1 = 5.75, sw: Cols = CANTEEN_IN.south, dh = 2.25, doors: Cols = [CANTEEN_IN.store, CANTEEN_IN.door];
+    E.field(0, doors[0][0], 0, band, sw, [lo]); E.plain(doors[0][1], doors[1][0], 0, band); for (const [a, b] of doors) E.plain(a, b, dh, band); E.field(doors[1][1], L, 0, band, gw, [lo]); E.field(0, L, band, par, up, [hi]); holes(E, gw, lo); holes(E, sw, lo); wins(E, up, hi);
+    for (const [k, [a, b]] of doors.entries()) { // broad surround of polished granite; the first stands open on a dark store room, the second leads into the canteen (canteen.ts)
       const u = (a + b) / 2, d = 0.36; for (const x of [a - d / 2, b + d / 2]) E.box('granite', x, 0.03, 0, dh, d, 0.16, K.granite); E.box('granite', u, 0.03, dh, dh + d, b - a + 2 * d, 0.16, K.granite); for (const x of [a - d - 0.02, b + d + 0.02]) E.box('granite', x, 0.05, 0, dh + d, 0.05, 0.2, K.graniteDark); E.box('granite', u, 0.05, dh + d, dh + d + 0.05, b - a + 2 * d + 0.1, 0.2, K.graniteDark); E.box('granite', u, 0.12, 0, 0.12, b - a + 2 * d, 0.36, K.coping);
-      if (k) { E.box('white', u, -0.06, 0.12, dh, b - a, 0.06, K.white); for (const x of [a + 0.03, u, b - 0.03]) E.box('dark', x, -0.025, 0.12, dh, x === u ? 0.012 : 0.06, 0.012, x === u ? K.dark : K.steel); for (const x of [-0.12, 0.12]) { E.box('metal', u + x, 0.02, 0.95, 1.3, 0.03, 0.035, K.dark); for (const y of [0.96, 1.27]) E.box('metal', u + x, -0.01, y, y + 0.03, 0.03, 0.07, K.dark); } }
-      else {
+      if (!k) {
         const dp = 1.5; E.side(a, 0, -dp, 0.12, dh, 1); E.side(b, 0, -dp, 0.12, dh, -1); E.flat(a, b, -dp, 0, 0.12, true); E.flat(a, b, -dp, 0, dh, false); E.box('dark', u, -dp, 0.12, dh, b - a, 0.05, K.dark); // racks of stores just inside
         { const Y = Math.atan2(E.n[0], E.n[1]), wd = b - a - 0.06, H = 1.95, q = E.at(u, -dp + 0.25), shelf = (j: number) => 0.12 + 0.122 + (j * (H - 0.16)) / 3, on = (n: string, x: number, j: number, c?: number, t = 0, y = 0) => { const p = E.at(a + x, -dp + 0.25); pieceAt(n, p[0], shelf(j) + y, p[1], Y + t, c); }, item = (n: string, x: number, j: number, t = 0) => { const p = E.at(a + x, -dp + 0.25); itemAt(n, p[0], shelf(j), p[1], Y + t, 0.1); };
           pieceAt(`shelf_steel~${wd.toFixed(2)}~${H}~4~0.4`, q[0], 0.12, q[1], Y); item('carton', 0.35, 0); item('carton', 1.05, 0, 0.2); item('carton', 0.4, 2); on('crate_plastic~0.44~0.32~0.24', 1.1, 2, 0x3f6f8f, 0.08); on('crate_plastic~0.44~0.32~0.24', 0.45, 1, 0x8a8f86, -0.05); for (let k = 0; k < 4; k++) on('jar', 0.85 + k * 0.17, 1, undefined, k); for (let k = 0; k < 3; k++) on('bottle_small~0', 0.3 + k * 0.1, 3, undefined, k); on('milk_can', 1.15, 3, undefined, 0.4); }
@@ -251,11 +252,13 @@ function foodCourt(ctx: ShellCtx, signs: SignUVs): void {
     E.pipe(5.98, 0, band); E.pipe(13.0, 0, band); E.pipe(L - 0.25, 0, par); 
   }
   { // blank room at the south corner
-    const q = B.annexe, o = outward(q), y = 3.4; o.forEach((a, i) => { const b = o[(i + 1) % o.length], w = new BayWall(ctx, a, b, 'fcOchre', fac); if (w.n[0] < -0.9 && a[0] > -13 || (w.n[1] < -0.9 && Math.min(a[0], b[0]) < -12)) return; w.plain(0, w.len, 0, y); w.box('plaster', w.len / 2, 0.0, y, y + 0.1, w.len + 0.16, 0.26, K.creamDark); w.box('plaster', w.len / 2, 0.02, 0, 0.35, w.len, 0.05, K.creamDark.clone().multiplyScalar(0.8)); }); roofPiece(ctx, q, y, 55);
+    const q = B.annexe, o = outward(q), y = 3.4; o.forEach((a, i) => { const b = o[(i + 1) % o.length], w = new BayWall(ctx, a, b, 'fcOchre', fac); if (w.n[0] < -0.9 && a[0] > -13 || (w.n[1] < -0.9 && Math.min(a[0], b[0]) < -12)) return; w.plain(0, w.len, 0, y); w.box('plaster', w.len / 2, 0.0, y, y + 0.1, w.len + 0.16, 0.26, K.creamDark); w.box('plaster', w.len / 2, 0.02, 0, 0.35, w.len, 0.05, K.creamDark.clone().multiplyScalar(0.8)); }); const r = o.indexOf(q[4]); roofPiece(ctx, [...o.slice(r), ...o.slice(0, r)], y, 55); // (an L: the fan has to start at its inner corner)
   }
-  { const st = row(2, 0.5, N.len - 0.5, 1.6); N.field(0, N.len, 0, FH - 0.2, st, [lo]); N.field(0, N.len, FH - 0.2, par, st, [hi]); wins(N, st, lo); wins(N, st, hi); }
+  { const st = row(2, 0.5, N.len - 0.5, 1.6); N.field(0, N.len, 0, FH - 0.2, st, [lo]); N.field(0, N.len, FH - 0.2, par, st, [hi]); holes(N, st, lo); wins(N, st, hi); }
   { const st = row(5, 0.6, W.len - 0.6, 1.7); W.plain(0, W.len, 0, FH - 0.2); W.field(0, W.len, FH - 0.2, par, st, [hi]); wins(W, st, hi); }
-  { const st = row(2, 0.8, S.len - 0.8, 1.6); S.plain(0, S.len, 0, FH - 0.2); S.field(0, S.len, FH - 0.2, par, st, [hi]); wins(S, st, hi); }
+  { const st = row(2, 0.8, S.len - 0.8, 1.6), [a, b] = CANTEEN_IN.back, h = CANTEEN_IN.doorHead, m = (a + b) / 2; S.plain(0, a, 0, FH - 0.2); S.plain(b, S.len, 0, FH - 0.2); S.plain(a, b, h, FH - 0.2); S.field(0, S.len, FH - 0.2, par, st, [hi]);
+    S.box('concrete', m, 0.3, 0, CANTEEN_IN.f, b - a + 0.7, 0.62, K.conc); kit.collision.addPolygon([S.at(a - 0.35, 0), S.at(b + 0.35, 0), S.at(b + 0.35, 0.61), S.at(a - 0.35, 0.61)], CANTEEN_IN.f, 'concrete', 'landing'); S.box('plaster', m, 0.42, h + 0.22, h + 0.33, b - a + 0.8, 0.86, K.creamDark); // back door of the canteen: a step, a thin canopy
+    wins(S, st, hi); }
   for (const w of [E, N, W, S]) coping(ctx, w, top, par, K.creamDark, 53);
   kit.buf('granite', A[0], A[1]).flatPoly([E.at(0.3, -0.3), E.at(E.len - 0.3, -0.3), W.at(0.3, -0.3), W.at(W.len - 0.3, -0.3)], top, col('#8d5a4c'), 0.5); roofPiece(ctx, B.main, top - 0.05, 53);
   for (const [x, z] of [[-17, 46], [-17.6, 35]] as V2[]) tank(ctx, x, top, z, 0.6, 1.1);

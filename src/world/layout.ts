@@ -964,7 +964,7 @@ export const BUILDINGS: BuildingDef[] = [
   // two-storey lab complex between the back road and the public road (OSM 199314274): drawn by backGate.ts
   { id: 'lab_complex', name: 'Mechanical Lab Complex', style: 'service', floors: 2, floorH: 3.4, custom: true, poly: [[-184.2, -87.4], [-175.4, -88.2], [-166.6, -88.9], [-162.2, -40.1], [-161.9, -32.4], [-134.3, -33.0], [-134.1, -25.0], [-183.9, -18.7]], roof: { parapet: 0 } },
   { id: 'hostel_it', name: 'PES Boys Hostel — IT Block', style: 'hCream', floors: 3, top: 3 * SOUTH.it.fh, custom: true, roof: { parapet: 0.95 }, poly: SOUTH.it.poly },
-  { id: 'food_court', name: 'PES Food Court', style: 'fcOchre', floors: 2, top: 7.1, custom: true, roof: { parapet: 0.6 }, poly: SOUTH.food.main },
+  { id: 'food_court', name: 'PES Food Court', style: 'fcOchre', floors: 2, top: 7.1, custom: true, collide: false, roof: { parapet: 0.6 }, poly: SOUTH.food.main },
   { id: 'food_court_s', name: 'PES Food Court (store)', style: 'fcOchre', floors: 1, top: 3.4, custom: true, roof: { parapet: 0.1 }, poly: SOUTH.food.annexe },
   { id: 'pie_store', name: 'Pie R Cube store', style: 'hCream', floors: 1, top: 4.7, custom: true, roof: { parapet: 0.3 }, poly: SOUTH.store },
   { id: 'food_court_w', name: 'PES Food Court (service)', style: 'fcOchre', floors: 1, top: 4.1, custom: true, roof: { parapet: 0.4 }, poly: SOUTH.food.low },
