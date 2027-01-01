@@ -144,7 +144,7 @@ function plinth(kit: WorldKit): void {
     const zc = G.colZ(k) + G.pitch / 2, h = k % 3 === 1 ? 2.1 : 1.75;
     const a = P(zc + h, 2.1), b = P(zc - h, 2.1);
     kit.segBox('polished', a, b, 0.6, 1.32, 1.5, BLACK, 0, 0, 0.5);
-    mixedBed(kit, strip(zc - h + 0.1, zc + h - 0.1, 1.42, 2.78), 1.3, 60 + k, 0.62, 0.4); // low shrubs that hang over the rim (GJB tour 1:17)
+    mixedBed(kit, strip(zc - h + 0.1, zc + h - 0.1, 1.42, 2.78), 1.3, 60 + k, 0.74, 0.8); // low shrubs that hang over the rim (GJB tour 1:17)
     c.addPolygon(strip(zc - h, zc + h, 1.35, 2.85), 1.32, 'concrete', 'planter');
     for (const d of k % 3 === 0 ? [0.2] : [-1.05, 1.0]) sapling(kit, E(zc + d) + 2.1, zc + d, 'champa', 0.74 + ((k * 13 + (d > 0 ? 3 : 0)) % 7) * 0.025, false);
   }

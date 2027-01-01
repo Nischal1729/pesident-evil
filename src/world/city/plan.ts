@@ -44,6 +44,9 @@ export const HOUSE_FIX: Record<number, { levels?: number; color?: string; move?:
   1361731053: { levels: 5, color: '#cdd0b4' }, 1361731054: { levels: 5, color: '#e9e2cf' }, 347078391: { levels: 5, color: '#d9dcc6' },
   // stands 11 m further west than OSM has it (newest aerial; nothing is built beside the drain's bank)
   347077442: { levels: 4, color: '#efebdf' }, 347078196: { levels: 4, color: '#e8dcb4', move: [-2.4, 0] }, 348866013: { levels: 3, color: '#e6cfa8', move: [-11.5, 2.4] },
+  // over the 2-wheeler parking's roof, seen from the GJB's outside stair (2025 tour 15:10–15:13), from south to north
+  347044272: { levels: 4, color: '#3cbf83' }, 347044023: { levels: 4, color: '#ece2a6' }, 348851481: { levels: 4, color: '#c8c8cd' }, 347044554: { levels: 4, color: '#9a979d' }, 347044127: { levels: 6, color: '#e5a98b' },
+  348851877: { levels: 5, color: '#f1f1ef' }, 347418831: { levels: 4, color: '#a9dfe0' }, 347043881: { levels: 5, color: '#eadcbd' },
   199314274: { skip: true }, // the lab complex by the back gate: backGate.ts
 };
 

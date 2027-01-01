@@ -35,7 +35,7 @@ const PIL_ROWS = [6.3, 11.0], ROB_ROWS = [2.2, 4.4], PIL_DESK: V2 = [2.4, W - 2.
 
 const at = pkAt;
 const R = (u0: number, v0: number, u1: number, v1: number): V2[] => [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)];
-const GREEN = col('#37604f'), WHITE = col('#eceae4'), CONC = col('#a7a39a'), STEEL = col('#26443f'), RUST = col('#43211b'), DARK = col('#1b1e20');
+const GREEN = col('#3d5c43'), WHITE = col('#eceae4'), CONC = col('#a7a39a'), STEEL = col('#26443f'), RUST = col('#371f19'), DARK = col('#1b1e20');
 
 /** Places the campaign and the set dressing use (dressing/anchors.ts, dressing/south.ts): no scooter within r. [u, v, floor y, r] */
 const KEEP: [number, number, number, number][] = [[11.6, 36.4, ROAD, 1.5], [9.5, 15.6, LOW, 1.0], [3.5, 12.4, ROAD, 1.0], [16, 87.2, LOW, 2.9], [22.5, 104, LOW, 3]];
@@ -54,12 +54,14 @@ export function parkingSlots(): ParkingSlot[] {
     for (let v = va, i = 0; v <= vb; v += 0.92, i++) {
       if (skip?.(v) || KEEP.some((k) => k[2] === y && Math.hypot(u - k[0], v - k[1]) < k[3] + 0.5)) continue;
       const yard = y > LOW && v < YV + 9, north = 1 - v / LEN, cluster = hash2(Math.floor(v / 6.5) * 3.1 + u, y + 5.7);
-      if (hash2(u * 3.7 + y, i * 1.3 + va) > (yard ? 0.78 : (y > LOW ? 0.18 : 0.15) + 0.26 * north) + (cluster - 0.5) * (yard ? 0.3 : 0.5)) continue;
+      if (hash2(u * 3.7 + y, i * 1.3 + va) > (yard ? 0.74 : (y > LOW ? 0.15 : 0.13) + 0.26 * north) + (cluster - 0.5) * (yard ? 0.3 : 0.5)) continue;
       const [x, z] = at(u + (hash2(v, u) - 0.5) * 0.16, v);
       out.push({ x, z, yaw: yaw + A, y });
     }
   };
   const col1 = (v: number) => near(v, COLS);
+  // a few left outside, against the yard's wall at the lane's mouth (0:43)
+  for (let i = 0; i < 5; i++) { const v = 0.55 + i * 0.84, [x, z] = at(W + 1.28 + (hash2(i, 3) - 0.5) * 0.14, v); out.push({ x, z, yaw: -H + 0.28 + (hash2(i, 9) - 0.5) * 0.2 + A, y: ROAD - Math.max(0, v - P.lane.vTop) * 0.0645 }); }
   // -1 floor: the way in from the lane (east wall) and the lawn doors stay clear, and the south end round the generator
   row(1.35, 19, 97, -H, LOW, inDoor); row(MID - 0.97, 3, 95, -H, LOW, col1); row(MID + 0.97, 3, 95, H, LOW, col1);
   row(W - 1.35, 2, 49, H, LOW); row(W - 1.35, 62, V2S - 2, H, LOW); row(W2 - 1.35, V2S + 2, 103, H, LOW);
@@ -85,7 +87,8 @@ export function buildParking(kit: WorldKit): void {
   const floor: V2[][] = [...main.map(([a, b]) => R(0, a, W, b)), R(W, V2S, W2, L.v0), R(W, L.v0, L.lobbyU1, L.robV0), R(W, L.robV0, W2, LEN)];
   for (const q of floor) { flat('concrete', q, ROAD, col('#aaa69e'), 3); flat('concrete', q, UNDER, col('#cfcac2'), 3, true); c.addPolygon(q, T, 'concrete', 'deck', UNDER); }
   const roof: V2[][] = [...main.slice(1).map(([a, b]) => R(0, a, W, b)), R(W, V2S, W2, LEN)];
-  for (const q of roof) { flat('concrete', q, ROOF, col('#8f8b83'), 3); flat('concrete', q, CEIL, col('#cfcac2'), 3, true); c.addPolygon(q, T, 'concrete', 'roof', CEIL); gridCover(kit, q, ROOF + 0.6); gridCover(kit, q, ROAD + 0.55); }
+  const tone = ['#8d7d70', '#978774', '#86817b', '#7f7b76']; // brown and tan in the north, grey in the south (satellite)
+  for (const [i, q] of roof.entries()) { flat('concrete', q, ROOF, col(tone[i]), 3); flat('concrete', q, CEIL, col('#cfcac2'), 3, true); c.addPolygon(q, T, 'concrete', 'roof', CEIL); gridCover(kit, q, ROOF + 0.6); gridCover(kit, q, ROAD + 0.55); }
   for (const q of [R(0, 0, W, 1.8), R(0, 1.8, 1.8, YV), R(W - 1.8, 1.8, W, YV)]) gridCover(kit, q, ROAD + 0.55); // under the open yard only along the walls
   // roof: a low parapet round it, an upstand where the lengths meet (satellite: steps at v 45 and 86), the white edge over the screen south of the second
   const cope = col('#6f6c66');
@@ -146,7 +149,7 @@ function paneV(box: BoxFn, u: number, v: number, y: number, w: number, h: number
 /** The yard's edges, the white portal of the covered floor, the bed along the walkway. */
 function northEnd(kit: WorldKit, box: BoxFn, solid: SolidFn): void {
   const c = kit.collision;
-  solid('concrete', 0, -0.3, W, 0, LOW, UNDER, col('#8f8c85')); // the ground held back under the walkway
+  solid('concrete', 0, -0.32, W, 0, LOW, ROAD + 0.006, col('#8f8c85')); // the ground held back under the walkway
   // towards the lawn: green wall, white parapet with a planted trough along its foot, grey coping; the door at its south end
   const [d0, d1] = P.westDoors[0];
   for (const [a, b] of [[-0.3, d0], [d1, P.screen.v0]]) solid('paint', -0.15, a, 0.15, b, LOW, ROAD, GREEN);
@@ -163,6 +166,8 @@ function northEnd(kit: WorldKit, box: BoxFn, solid: SolidFn): void {
   box('white', MID, (y0 + y1) / 2, YV + 0.15, W + 0.3, y1 - y0, 0.34, WHITE); box('concrete', MID, y1 + 0.04, YV + 0.15, W + 0.4, 0.08, 0.46, col('#6f6c66')); box('white', MID, y0 + 0.55, YV - 0.05, W - 0.9, 0.05, 0.08, col('#c7c3b9'));
   kit.collision.addPolygon(R(0, YV, W, YV + 0.3), y1 - y0, 'concrete', 'fascia', y0);
   for (const [a, b] of [[-0.15, 0.5], [W - 0.5, W]]) solid('white', a, YV - 0.05, b, YV + 0.35, ROAD, y0, WHITE, 'pier');
+  // two bulkhead lamps on the portal light the yard
+  for (const u of [3.2, 9.4]) { box('metal', u, y0 + 0.3, YV - 0.1, 0.34, 0.2, 0.18, col('#4a4f52')); box('emissive', u, y0 + 0.3, YV - 0.2, 0.28, 0.14, 0.03, WHITE); const p = at(u, YV - 1.6); kit.lampPoints.push(new THREE.Vector3(p[0], y0 + 0.3, p[1])); }
   // bed between the walkway and the yard (0:41): granite kerb, low shrubs, a few canna leaves; open at its east end
   const bed = R(0.2, -3.0, 7.3, -0.5); kit.buf('stone', ...bed[0]).flatPoly(bed, 0.2, col('#43372b'), 2);
   for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0]]) { kit.segBox('granite', bed[a], bed[b], 0, 0.34, 0.2, col('#8f8c86'), 0, 0.1, 0.5); }
@@ -200,8 +205,10 @@ function lawnSide(kit: WorldKit, box: BoxFn, solid: SolidFn): void {
       if (door) { box('metal', u, 2.5, (d0 + d1) / 2, 0.12, 0.1, d1 - d0, STEEL); c.addPolygon(R(u - 0.1, v0, 0, d0), h, 'metal', 'wall'); c.addPolygon(R(u - 0.1, d1, 0, v1), h, 'metal', 'wall'); c.addPolygon(R(u - 0.1, d0, 0, d1), h - 2.5, 'metal', 'lintel', 2.5); }
       else { box('metal', u + 0.05, 0.12, m, 0.05, 0.07, S.w - 0.1, STEEL); c.addPolygon(R(u - 0.1, v0, 0, v1), h, 'metal', 'wall'); }
       const a = at(u, v0), b = at(u, v1), lush = hash2(k, 17); // (+1 = left of a → b: the lawn)
-      if (!door) creepers(kit, a, b, 0, h * (0.55 + lush * 0.45), 1, 0.06, () => true); else creepers(kit, a, b, 2.9, h, 1, 0.06, (s) => s < 1.2 || s > 2.8);
-      if (lush > 0.55) creepers(kit, a, b, h * 0.35, h, 1, 0.08, (s) => Math.sin(s * 1.9 + k) > -0.2);
+      // most panels show their rods and what is behind them, every third is overgrown (1:22, 15:11)
+      if (door) creepers(kit, a, b, 2.9, h, 1, 0.06, (s) => s < 1.1 || s > 3.1);
+      else if (lush > 0.64) { creepers(kit, a, b, 0, h, 1, 0.06, () => true); creepers(kit, a, b, h * 0.4, h, 1, 0.08, (s) => Math.sin(s * 1.9 + k) > 0); }
+      else creepers(kit, a, b, 0, h * (0.25 + lush * 0.8), 1, 0.06, (s) => Math.sin(s * 1.5 + k * 2.1) > -0.1);
     }
   }
   box('dark', u, ROOF + 0.74, (S.v0 + 86) / 2, 0.16, 0.06, 86 - S.v0, col('#241a15'));
