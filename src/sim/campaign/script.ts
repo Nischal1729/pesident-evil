@@ -76,6 +76,8 @@ export const SCRIPT: Record<string, Line> = {
   c1_run: { who: 'meera', text: "Golden Jubilee Block, east door. I'm opening it for you. Run!" },
   c1_lobby: { who: 'meera', text: "There's a student lounge up the stairs, second floor. We use it on exam nights. Nothing gets in there unless you let it." },
   c1_lounge: { who: 'meera', text: 'Sit down for a second. Drink some water. Tap water, please.' },
+  lo_water: { who: 'rahul', text: 'It tastes of nothing. ... Best thing I ever drank.' },
+  lo_gate: { who: 'manjunath', text: 'Twenty years. ... I only ever left that gate for lunch.' },
   // ---------------------------------------------------------------- 2 Load Shedding
   c2_dark: { who: 'meera', text: "There go the lights. No doors, no lifts, no transmitter. I'm on a walkie-talkie from a drawer. I need that transmitter back. I don't do well with quiet." },
   c2_plan: { who: 'meera', text: "There's a generator in the two-wheeler parking, lower level. It's empty. The drivers hide their diesel all over the place. Everybody knows, nobody knows where. You need two cans." },
@@ -97,6 +99,7 @@ export const SCRIPT: Record<string, Line> = {
   bell_meera: { who: 'meera', text: "The bell runs off the mains. It'll ring by itself now, every period, like it always has. And I've got the timetable here. If you know where they have to be, you know where they won't be." },
   bell_walk: { who: 'ananya', text: "When it rings they don't look at anything. We could walk right through them. Walk." },
   c2_back: { who: 'meera', text: 'Come back up and stock up. The counters have power now. Then we talk about how you get out of here.' },
+  lo_amma: { who: 'student', text: "Amma? I'm fine. I'm fine. ... Yes, Amma. I ate." },
   // ---------------------------------------------------------------- 3 Open Electives
   c3_plan: { who: 'meera', text: 'Three things and you can leave. A driver, a medicine, and me, on air. Any order you like. Think of them as open electives.' },
   c3_bus: { who: 'meera', text: "Basavaraj drives Route Eleven. He's locked in the food court store, and his bus needs a battery." },
@@ -228,6 +231,12 @@ export const SCRIPT: Record<string, Line> = {
   end_most: { who: 'manjunath', text: 'It is above. I checked twice.' },
   end_short: { who: 'manjunath', text: 'No. ... Write it as it is.' },
   end_bus: { who: 'basavaraj', text: 'Next stop, anywhere.' },
+  // the morning after: as little as possible
+  af_jeans: { who: 'student', text: 'Sir. ... I brought the other jeans.' },
+  af_ask: { who: 'manjunath', text: 'Name.' },
+  af_adi: { who: 'student', text: 'Aditya, sir.' },
+  af_once: { who: 'manjunath', text: '... Once. ... Good. Go in.' },
+  af_meera: { who: 'meera', text: 'Good morning, Ring Road campus. This is... one second, I have it written down. This is Meera. It is eight oh two. And I have never said this before.' },
   // ---------------------------------------------------------------- rescues
   leela_hi: { who: 'leela', text: "I have bandages, antiseptic and no patience. Get me out and I'll set up in your lounge." },
   leela_ok: { who: 'leela', text: 'Good. Now stop bleeding on my shoes.' },

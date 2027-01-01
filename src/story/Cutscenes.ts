@@ -4,6 +4,7 @@ import type { CharacterManager } from '../render/Characters';
 import type { GlbCharacterLibrary } from '../render/GlbCharacters';
 import type { Post } from '../render/Post';
 import type { Body } from '../render/chars/bodies';
+import { made } from './things';
 import { ClipSet, sample, type Clip } from '../render/chars/clips';
 import { B } from '../render/chars/rig';
 import { deskPose, drivePose, registerPose, ridePose } from '../render/chars/seated';
@@ -21,6 +22,19 @@ import { buildBooth, headphones } from './booth';
 import { buildBusInside, BUS_FLOOR, HEED, loadBusInside, PASSENGERS } from './busride';
 import { L_HEGDE, L_NASREEN } from '../sim/campaign/encore';
 import type { StoryOverlay } from './overlay';
+
+/** The card alone, for a hand: its ribbon stands up in a stiff loop where it lies about on the campus. */
+const cards = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+function noRibbon(m: THREE.Mesh): void {
+  let g = cards.get(m.geometry);
+  if (!g) {
+    g = m.geometry.clone(); cards.set(m.geometry, g);
+    const P = g.getAttribute('position'), I = g.index!, keep: number[] = [];
+    for (let i = 0; i < I.count; i += 3) if (Math.min(P.getZ(I.getX(i)), P.getZ(I.getX(i + 1)), P.getZ(I.getX(i + 2))) > -0.124) keep.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
+    g.setIndex(keep);
+  }
+  m.geometry = g;
+}
 
 const LOOKS: Record<string, Look> = {
   rahul: { body: 'male', skin: '#8d5a3b', hair: '#1f1712', shirt: '#2f5d9b', pants: '#2b3a55', shoes: '#222222', accessory: '#2d59a8', seed: 21 } as Look,
@@ -273,6 +287,7 @@ export class Cutscenes {
     for (const a of this.cast) for (const k of ['L', 'R'] as const) {
       const what = a.def.holds?.[k]; if (!what) continue;
       const H = HOLDS[what], g = H.kit ? this.put({ kit: H.kit as PropDef['kit'], item: H.item, at: [0, 0, 0], s: H.s }) : gadget(H.item);
+      if (g && what === 'card') g.traverse((q) => { if ((q as THREE.Mesh).isMesh) noRibbon(q as THREE.Mesh); });
       if (g) { this.props.add(g); a.held.push({ o: g, what, right: k === 'R' }); }
     }
     for (const a of this.cast) if (a.def.can) { const c = this.put({ kit: 'dress', item: 'can', at: [0, 0, 0] }); if (c) this.cans.push(c); }
@@ -300,6 +315,7 @@ export class Cutscenes {
   }
 
   private put(p: PropDef): THREE.Object3D | null {
+    if (p.kit === 'made') { const o = made(p.item); if (o) { o.position.set(...p.at); o.rotation.set(p.tilt ?? 0, p.yaw ?? 0, 0, 'YXZ'); this.props.add(o); } return o; }
     const more = this.kits.get('more'), kit = more?.items.has(p.item) ? more : this.kits.get(p.kit), it = kit?.items.get(p.item); // items made again: dressing/dress.ts
     if (!kit || !it || !this.mats) return null;
     const g = new THREE.Group();

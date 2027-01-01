@@ -50,7 +50,7 @@ export function gestures(p: Pose, d: CastDef, t: number, clips: ClipSet, idle: s
 interface Hold { kit: 'dress' | 'room' | 'obj' | 'more' | ''; item: string; at: [number, number, number]; f: [number, number, number]; n: [number, number, number]; grip: number; s?: number; deep: number; pl: number; arm?: [number, number, number, number, number, number] }
 export const HOLDS: Record<Held, Hold> = {
   can: { kit: 'dress', item: 'can', at: [0, 0.06, 0], f: [1, 0, 0.1], n: [0, 0, 1], grip: 0.62, deep: 0.075, pl: 0.05, arm: [-0.35, 0, 0.1, -1.25, 0.2, 0] },
-  bottle: { kit: 'more', item: 'bottle', at: [0, 0.1, 0], f: [1, 0, 0.1], n: [0, 0, 1], grip: 0.6, deep: 0.075, pl: 0.05, arm: [-0.3, 0, 0.1, -1.2, 0.2, 0] },
+  bottle: { kit: 'more', item: 'bottle', at: [0, 0.038, -0.03], f: [1, 0, 0.1], n: [0, 1, 0], grip: 0.6, deep: 0.075, pl: 0.045, arm: [-0.3, 0, 0.1, -1.2, 0.2, 0] },
   phone: { kit: '', item: 'phone', at: [0, 0, 0], f: [0, 1, 0.15], n: [0, 0, 1], grip: 0.45, deep: 0.09, pl: 0.022 },
   card: { kit: 'obj', item: 'id_card', at: [0, 0, 0], f: [0, 1, 0], n: [0, 0, 1], grip: 0.5, deep: 0.13, pl: 0.02, arm: [-0.75, 0, 0.1, -1.15, 0.3, 0] },
   clipboard: { kit: 'room', item: 'clipboard', at: [0, 0, -0.13], f: [0.35, 0.1, 1], n: [0, 1, 0], grip: 0.35, deep: 0.09, pl: 0.03, arm: [-0.45, 0, 0.12, -1.35, 0.5, 0] },
