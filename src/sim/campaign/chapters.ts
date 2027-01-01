@@ -491,7 +491,7 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
   const inside = (p: Survivor) => p.alive && Math.abs(p.pos.y - S.hallY) < 2 && p.pos.x > A[0] + 1.4 && p.pos.x < A[2] && p.pos.z > A[1] + 1.4 && p.pos.z < A[3]; // (a doorway is out)
   yield () => !!c.near(S.hallBags.pos, 34, 3);
   const sat = seatExam(w, S.hallSeats, S.hallFace, S.hallY);
-  c.spawn((function* (): Gen { yield 60; yield () => !w.players.some((p) => p.alive && Math.hypot(p.pos.x - 74, p.pos.z + 46) < 75); for (let i = w.zombies.length - 1; i >= 0; i--) if (w.zombies[i].exam && w.zombies[i].dormant) w.zombies.splice(i, 1); })());
+  c.spawn((function* (): Gen { yield 60; yield () => !w.players.some((p) => p.alive && Math.hypot(p.pos.x + 25, p.pos.z + 69) < 75); for (let i = w.zombies.length - 1; i >= 0; i--) if (w.zombies[i].exam && w.zombies[i].dormant) w.zombies.splice(i, 1); })());
   yield () => !!c.near(S.hallBags.pos, 8, 2.5);
   w.director.clearHordes();
   w.director.relax(90);
@@ -549,7 +549,7 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
 
 function* onAir(c: Ctx): Gen {
   const w = c.w;
-  const o = c.objective({ id: 'air', title: "On Air: the keys are in an exam", detail: 'Assessment Centre, off the Quad', markers: [S.hallBags.pos] });
+  const o = c.objective({ id: 'air', title: "On Air: the keys are in an exam", detail: "Assessment Centre: down the stairs at the end of the Quad's west colonnade", markers: [S.hallBags.pos] });
   yield* examHall(c, o);
   c.update(o, { title: 'On Air: get into the MRD block', detail: undefined, markers: [S.mrdDoor.pos] });
   yield () => !!c.near(S.mrdDoor.pos, 13);

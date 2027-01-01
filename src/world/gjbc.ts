@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { addLedgesAt, GeoBuffer } from './buildings';
 import { buildEastFace } from './gjb/eastface';
 import { buildGround } from './gjb/ground';
-import { buildAssessment } from './gjb/assessment';
+import { buildColonnades } from './gjb/colonnades';
+import { buildExamHalls } from './gjb/examhalls';
 import { buildLibrary, graniteRoadWall } from './gjb/library';
 import { buildGjbInteriors } from './gjb/interiors';
 import { porchWalls, roadDeck } from './gjb/roaddeck';
@@ -15,7 +16,7 @@ import { raisedPlanter, segPoly } from './gjb/util';
 import { col, type WorldKit } from './kit';
 import { heliconiaRow } from './landscape';
 import {
-  BUILDINGS, COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_ARCADE_TOP, GJB_EAST, GJB_G, GJB_GALLERY, GJB_L1, GJB_L1_FLOORS, pesRdZ,
+  BUILDINGS, COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_AC, GJB_ARCADE_TOP, GJB_EAST, GJB_G, GJB_GALLERY, GJB_L1, GJB_L1_FLOORS, pesRdZ,
   plazaParapetZ, QUAD, type V2,
 } from './layout';
 import type { SignUVs } from './signs';
@@ -46,7 +47,8 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
   fascia(kit);
   buildLibrary(kit, signs);
   GeoBuffer.indoors(() => buildGjbInteriors(kit, signs));
-  GeoBuffer.indoors(() => buildAssessment(kit, signs));
+  buildColonnades(kit);
+  GeoBuffer.indoors(() => buildExamHalls(kit, signs));
   buildParking(kit);
   buildEastGarden(kit);
 }
@@ -221,20 +223,21 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
   kit.box('dark', P.minX + 0.5, y0 + 1.62, -99.9, 0.1, 2.72, 8.5, 0, col('#15181d'));
   kit.signQuad(signs.quadStage, P.minX + 0.565, y0 + 1.62, -99.9, 8.46, 2.68, 1, 0, false);
   kit.collision.addPolygon([[P.minX, -104.2], [P.minX + 0.88, -104.2], [P.minX + 0.88, -95.6], [P.minX, -95.6]], 3.0, 'metal', 'prop', y0);
-  // the west arcade's north end, past the stage wall: closed by the same charcoal wall with a shut steel double door (not seen
-  // in any source; it stood open to the hollow behind the road face)
-  { const zE = -95.12, xm = 18, w = 4.1, dw = 1.9, dh = 2.3, G = col('#8b9296'), F = col('#2c3135');
-    kit.box('white', xm, (y0 + GJB_ARCADE_TOP) / 2, zE, w, GJB_ARCADE_TOP - y0, 0.2, 0, col('#41464c'));
-    kit.box('stone', xm, y0 + 0.5, zE + 0.03, w, 1.0, 0.24, 0, CHARCOAL);
+  // the west arcade's north end, past the stage wall: the same charcoal wall with a steel double door, its leaves standing open,
+  // to the landing of the stair down to the exam centre (gjb/examhalls.ts; the place of the stair: plan board, the door: ours)
+  { const zE = -95.12, [d0, d1] = GJB_AC.landingDoor, dw = d1 - d0, xm = (d0 + d1) / 2, dh = 2.35, G = col('#8b9296'), F = col('#2c3135'), GREY = col('#41464c');
+    for (const [a, b] of [[15.95, d0], [d1, 20.05]]) { kit.box('white', (a + b) / 2, (y0 + GJB_ARCADE_TOP) / 2, zE, b - a, GJB_ARCADE_TOP - y0, 0.2, 0, GREY); kit.box('stone', (a + b) / 2, y0 + 0.5, zE + 0.03, b - a, 1.0, 0.24, 0, CHARCOAL); }
+    kit.box('white', xm, (y0 + dh + GJB_ARCADE_TOP) / 2, zE, dw, GJB_ARCADE_TOP - y0 - dh, 0.2, 0, GREY);
     for (const e of [-1, 1]) {
-      const x = xm + e * dw / 4;
-      kit.box('metal', xm + e * (dw / 2 + 0.05), y0 + dh / 2, zE + 0.13, 0.1, dh, 0.14, 0, F);
-      kit.box('metal', x, y0 + dh / 2, zE + 0.13, dw / 2 - 0.012, dh, 0.1, 0, G);
-      kit.box('dark', x, y0 + 1.6, zE + 0.184, 0.2, 0.55, 0.01, 0, col('#14171a'));
-      kit.box('metal', x, y0 + 0.15, zE + 0.184, dw / 2 - 0.1, 0.26, 0.01, 0, col('#b4b9bb'));
-      kit.box('metal', xm + e * 0.1, y0 + 1.05, zE + 0.21, 0.035, 0.36, 0.035, 0, col('#d2d5d6'));
+      const x = xm + e * (dw / 2 - 0.05), xl = xm + e * (dw / 2 + 0.02), zl = zE + 0.16 + dw / 4;
+      kit.box('metal', x, y0 + dh / 2, zE, 0.1, dh, 0.3, 0, F);
+      // the leaves, swung out into the colonnade
+      kit.box('metal', xl, y0 + dh / 2, zl, 0.05, dh - 0.06, dw / 2 - 0.05, 0, G);
+      for (const s of [-1, 1]) { kit.box('dark', xl + s * 0.027, y0 + 1.6, zl, 0.006, 0.55, 0.2, 0, col('#14171a')); kit.box('metal', xl + s * 0.027, y0 + 0.15, zl, 0.006, 0.26, dw / 2 - 0.15, 0, col('#b4b9bb')); kit.box('metal', xl + s * 0.05, y0 + 1.05, zl + dw / 4 - 0.14, 0.035, 0.36, 0.035, 0, col('#d2d5d6')); }
+      kit.collision.addPolygon([[xl - 0.04, zl - dw / 4], [xl + 0.04, zl - dw / 4], [xl + 0.04, zl + dw / 4], [xl - 0.04, zl + dw / 4]], dh, 'metal', 'prop', y0);
     }
-    kit.box('metal', xm, y0 + dh + 0.05, zE + 0.13, dw + 0.2, 0.1, 0.14, 0, F);
+    kit.box('metal', xm, y0 + dh + 0.04, zE, dw, 0.08, 0.3, 0, F);
+    kit.signQuad(signs.acSign, xm, y0 + dh + 0.42, zE + 0.115, 2.6, 0.325, 0, 1, true);
   }
   // (the east side is the front of stair core S1: gjb/ground.ts, gjb/plazahall.ts)
 }

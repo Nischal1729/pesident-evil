@@ -153,7 +153,7 @@ export function wall(kit: WorldKit, a: V2, b: V2, o: WallOpts): void {
 }
 
 /** Oak door frame (jambs + head) in an opening a→b, with two leaves parked open flat against the wall. */
-export function doorFrame(g: GroupKit, a: V2, b: V2, y0: number, h: number, t: number, leafSide = 1): void {
+export function doorFrame(g: GroupKit, a: V2, b: V2, y0: number, h: number, t: number, leafSide = 1, paint: { frame: THREE.Color; leaf: THREE.Color } = { frame: C.frame, leaf: C.oak }): void {
   const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
   const ux = dx / len, uz = dz / len, nx = -uz, nz = ux;
   const fw = 0.08, ft = t + 0.06;
@@ -162,14 +162,14 @@ export function doorFrame(g: GroupKit, a: V2, b: V2, y0: number, h: number, t: n
   for (const p of [a, b]) {
     const s = p === a ? 1 : -1;
     const cx = p[0] + ux * s * fw / 2, cz = p[1] + uz * s * fw / 2;
-    g.box('wood', cx, y0 + h / 2, cz, sx(fw, ft), h, sz(fw, ft), 0, C.frame);
+    g.box('wood', cx, y0 + h / 2, cz, sx(fw, ft), h, sz(fw, ft), 0, paint.frame);
   }
-  g.box('wood', (a[0] + b[0]) / 2, y0 + h - fw / 2, (a[1] + b[1]) / 2, sx(len, ft), fw, sz(len, ft), 0, C.frame);
+  g.box('wood', (a[0] + b[0]) / 2, y0 + h - fw / 2, (a[1] + b[1]) / 2, sx(len, ft), fw, sz(len, ft), 0, paint.frame);
   // leaves: each half the opening, swung 180° flat onto the wall face beside the opening
   const lw = len / 2 - 0.04, off = (t / 2 + 0.04) * leafSide;
   for (const [p, s] of [[a, -1], [b, 1]] as [V2, number][]) {
     const cx = p[0] + ux * s * (lw / 2 + 0.05) + nx * off, cz = p[1] + uz * s * (lw / 2 + 0.05) + nz * off;
-    g.box('wood', cx, y0 + 1.05, cz, sx(lw, 0.045), 2.1, sz(lw, 0.045), 0, C.oak);
+    g.box('wood', cx, y0 + 1.05, cz, sx(lw, 0.045), 2.1, sz(lw, 0.045), 0, paint.leaf);
     // narrow glass vision panel
     g.box('glass', cx + nx * 0.012 * leafSide, y0 + 1.45, cz + nz * 0.012 * leafSide, sx(0.18, 0.05), 0.7, sz(0.18, 0.05), 0, col('#9fb3bd'));
   }

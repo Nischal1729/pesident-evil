@@ -95,14 +95,14 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
   const long = (L: number, n: number, m = 7): V2[] => Array.from({ length: n }, (_, i) => { const p = L / n; return [p * (i + 0.5) - m / 2, p * (i + 0.5) + m / 2] as V2; });
   const side = (f: Face, ws: V2[]) => face(kit, f, 0, ws.flatMap((w) => [...REAR_GRILLES.map((y) => ({ w, y, kind: 'grille' as const })), ...[1, 2, 3, 4, 5, 6, 7].map((k) => ({ w, y: row(k), kind: 'win' as const }))]), [], false);
   side(F.court, long(l(F.court), 6));
-  side(F.wing, long(l(F.wing), 3));
+  side(F.wing, long(l(F.wing), 2));
   side(F.wingEnd, [[2.6, l(F.wingEnd) - 2.6]]);
 
   openStorey(kit);
   roof(kit);
   // the block is hollow (its rear wall runs askew): a core keeps the sun from shining in through the open grilles and out into the court
-  for (const [x0, z0, x1, z1] of [[-57.3, -96.5, 11.5, -51.5], [-55, -51.5, -44.5, -18.5]]) kit.box('dark', (x0 + x1) / 2, 18.7, (z0 + z1) / 2, x1 - x0, 30.6, z1 - z0, 0, col('#1b1b1c'));
-  collision(kit);
+  // (above the exam centre on the ground floor and the rooms on L1; those, and the block's collision: gjb/examhalls.ts)
+  for (const [x0, z0, x1, z1, y] of [[-57.3, -96.5, -3, -42, 5.2], [-3, -96.5, 11.5, -42, 10.6], [-55, -42, -44.5, -18.5, 3.4]]) kit.box('dark', (x0 + x1) / 2, (y + 34) / 2, (z0 + z1) / 2, x1 - x0, 34 - y, z1 - z0, 0, col('#1b1b1c'));
 }
 
 /** White wall from y0 up to the parapet with its windows and grilles, the storey joints, and the top band with its slots. */
@@ -282,10 +282,10 @@ function parkingMouth(kit: WorldKit, signs: SignUVs, o: Opening): void {
   const f = F.road, d = B.mouth.d, dark = col('#4a4946');
   bar(kit, 'clad', f, o.s0 - 1.2, o.s1 + 1.5, o.y1, o.y1 + 0.75, 0, 0.3, WALL);
   for (const [a, b] of [[o.s0 - 1.2, o.s0], [o.s1, o.s1 + 1.5]] as V2[]) bar(kit, 'clad', f, a, b, 0, o.y1, 0, 0.3, WALL);
-  for (const [s, k] of [[o.s0, 1], [o.s1, -1]]) bar(kit, 'plaster', f, Math.min(s, s - k * 1.6), Math.max(s, s - k * 1.6), -0.3, o.y1 + 1.6, -d - 1.6, -T + 0.02, dark);
-  bar(kit, 'plaster', f, o.s0, o.s1, -0.3, o.y1 + 1.6, -d - 1.6, -d, dark);
+  for (const [s, k] of [[o.s0, 1], [o.s1, -1]]) bar(kit, 'plaster', f, Math.min(s, s - k * 1.6), Math.max(s, s - k * 1.6), -0.3, o.y1 + 1.6, -d - 0.3, -T + 0.02, dark);
+  bar(kit, 'plaster', f, o.s0, o.s1, -0.3, o.y1 + 1.6, -d - 0.3, -d, dark);
   bar(kit, 'concrete', f, o.s0, o.s1, o.y1 + 0.25, o.y1 + 1.7, -d - 0.2, -T, col('#6d6b66')); bar(kit, 'concrete', f, o.s0, o.s1, 0, 0.03, -d, 0.3, col('#8b8882'));
-  for (const s of [o.s0 + 2.1, o.s1 - 1.7]) { bar(kit, 'plaster', f, s, s + 0.5, 0, o.y1 + 0.3, -5.2, -4.7, col('#c9c5bb')); bar(kit, 'paint', f, s - 0.01, s + 0.51, 0, 1.1, -5.21, -4.69, col('#d6b21f')); }
+  for (const s of [o.s0 + 2.1, o.s1 - 1.7]) { bar(kit, 'plaster', f, s, s + 0.5, 0, o.y1 + 0.3, 0.45 - d, 0.95 - d, col('#c9c5bb')); bar(kit, 'paint', f, s - 0.01, s + 0.51, 0, 1.1, 0.44 - d, 0.96 - d, col('#d6b21f')); }
   for (const [s, k] of [[o.s0 + 1.6, 2.2], [o.s1 - 2.4, 3.4]]) bar(kit, 'emissive', f, s, s + 1.2, o.y1 + 0.17, o.y1 + 0.22, -k - 0.1, -k, col('#ffffff'));
   // planter at the plaza-side jamb
   bar(kit, 'concrete', f, o.s0 - 2.7, o.s0 - 1.35, 0, 0.32, 0.1, 0.75, col('#a5a29b')); heliconiaRow(kit, at(f, o.s0 - 2.6, 0.42), at(f, o.s0 - 1.45, 0.42), 0.33, 0.5, 1.0);
@@ -294,15 +294,6 @@ function parkingMouth(kit: WorldKit, signs: SignUVs, o: Opening): void {
   for (const s of [o.s0 + 0.5, o.s0 + 3.4]) for (let y = 0.05; y < 2.6; y += 0.13) bar(kit, 'metal', f, s, s + 2.5, y, y + 0.1, -d, -d + 0.05, col('#62656a'));
   const n = [at(f, 0, 1)[0] - at(f, 0)[0], at(f, 0, 1)[1] - at(f, 0)[1]];
   ([[o.s0 + 0.95, 0], [o.s0 + 2.5, 1], [o.s1 - 1.1, 2]] as V2[]).forEach(([s, i]) => { const p = at(f, s, 0.02); bar(kit, 'metal', f, s - 0.28, s + 0.28, o.y1 - 0.56, o.y1, -0.06, 0.005, col('#2b3a6b')); kit.signQuad(signs.parkIcon[i], p[0], o.y1 - 0.28, p[1], 0.52, 0.52, n[0], n[1], false); });
-}
-
-/** One solid block, minus the parking mouth. */
-function collision(kit: WorldKit): void {
-  const M = B.mouth, f = F.road, H = B.roof;
-  const notch = [at(f, M.s1), at(f, M.s1, -M.d), at(f, M.s0, -M.d), at(f, M.s0)];
-  kit.collision.addPolygon([O[0], ...notch, ...O.slice(1)], H, 'concrete', 'bld:gjb_library');
-  kit.collision.addPolygon([at(f, M.s1), at(f, M.s1, -M.d), at(f, M.s0, -M.d), at(f, M.s0)], H - M.h, 'concrete', 'bld:gjb_library', M.h);
-  for (const s of [M.s0 + 2.1, M.s1 - 1.7]) kit.collision.addPolygon([at(f, s, -5.2), at(f, s + 0.5, -5.2), at(f, s + 0.5, -4.7), at(f, s, -4.7)], M.h, 'concrete', 'wall');
 }
 
 /**
