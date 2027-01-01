@@ -278,7 +278,7 @@ const sRGB8 = (c: THREE.Color): number[] => [c.r * 255, c.g * 255, c.b * 255, 25
 export const CLOTH = [0x1d2a44, 0x7a1f24, 0x2d2d30, 0x3f5a3a, 0xb58b2f, 0x6b7f94, 0x8a4a6a, 0xd8d2c4, 0x24616b, 0xa5502b];
 
 /** Everything placed, for tools/test/floaters.mjs (dev builds only). */
-export const PUTS: [string, number, number, number][] = [];
+export const PUTS: [name: string, x: number, y: number, z: number, yaw: number, upright: boolean][] = [];
 /** Development only: every upright poster hung with poster(), for tools/test/posters.mjs. */
 export const POSTERS: [string, number, number, number, number, number, number][] = [];
 
@@ -374,7 +374,7 @@ export class SetDresser {
       into(this.buf(cell, screen ? 'lit' : 'lamp'), l.geo, m, nm, screen ? [255, 255, 255, 255] : LAMP_RGB);
     }
     this.count++;
-    if (import.meta.env.DEV) PUTS.push([name, x, y, z]);
+    if (import.meta.env.DEV) PUTS.push([name, x, y, z, yaw, !o.pitch && !o.roll]);
     const sh = it.hung ? false : o.shadow ?? (size.x * s > 0.3 && size.z * s > 0.3 && !o.pitch && !o.roll);
     if (sh !== false) {
       const k = typeof sh === 'number' ? sh : 0.55;
