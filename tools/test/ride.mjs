@@ -23,7 +23,7 @@ export default async function (t, opt) {
     const p = w.player, r = w.rides.list.find((q) => q.kind === kind);
     window.R = { g, w, p, r, keys: { w: 0, s: 0, a: 0, d: 0, space: 0, e: 0 }, log: [], ev: [], tick: 0 };
     const sample = g.input.sample.bind(g.input);
-    g.input.sample = (o, c) => { const k = window.R.keys; sample(o, c); o.moveZ = k.w - k.s; o.moveX = k.d - k.a; o.brake = !!k.space; o.interact = !!k.e; o.interactPressed = !!k.ep; k.ep = 0; if (k.fire !== undefined) o.fire = !!k.fire; o.jump = !!k.space && !p.rideId; return o; };
+    g.input.sample = (o, c) => { const k = window.R.keys; sample(o, c); o.moveZ = k.w - k.s; o.moveX = k.d - k.a; o.brake = !!k.space; o.horn = !!k.horn; o.interact = !!k.e; o.interactPressed = !!k.ep; k.ep = 0; if (k.fire !== undefined) o.fire = !!k.fire; o.jump = !!k.space && !p.rideId; return o; };
     w.events.on('ride', (e) => window.R.ev.push([+w.time.toFixed(2), e.act, +e.v.toFixed(1)]));
     for (const s of w.survivors) if (s.kind === 'npc') { s.pos.set(100, s.pos.y, -128); }
     /** the rules only, nothing drawn */

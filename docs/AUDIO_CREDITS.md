@@ -30,7 +30,7 @@ down. Pieces of music are excerpts, faded and levelled. The spoken lines are not
 | [14May2008Closethunderclap01.mp3](https://freesound.org/s/53671/) | csengeri | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | thunder |
 | [Thunder6.mp3](https://freesound.org/s/58252/) | csengeri | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | thunder |
 | [Door-Garage_Door-Close-04.wav](https://freesound.org/s/144241/) | D W | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | door_metal |
-| [ODwyers Store metal sliding gate closed & locking.](https://freesound.org/s/203139/) | Daimon-zero | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | latch |
+| [ODwyers Store metal sliding gate closed & locking.](https://freesound.org/s/203139/) | Daimon-zero | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | latch, scrape |
 | [Dropped Spanner 3.](https://freesound.org/s/54264/) | digifishmusic | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | bounce |
 | [20090501.dog.night.](https://freesound.org/s/72261/) | dobroide | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | dogs |
 | [20 Gauge Action Rack 6.](https://freesound.org/s/543591/) | dwightsabeast | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | pump |
@@ -64,7 +64,7 @@ down. Pieces of music are excerpts, faded and levelled. The spoken lines are not
 | [scream5_bosque_julia.mp3](https://freesound.org/s/381805/) | juliabosque | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | z_attack |
 | [Auto Rickshaw - Arrival (Ambulance in Background).](https://freesound.org/s/261053/) | kalhan | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | ambulance |
 | [Auto Rickshaw - Pass By.](https://freesound.org/s/261066/) | kalhan | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | auto |
-| [Auto Rickshaw - Start, Pull Away.](https://freesound.org/s/261065/) | kalhan | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | auto |
+| [Auto Rickshaw - Start, Pull Away.](https://freesound.org/s/261065/) | kalhan | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | auto, ride engines (pull), kick |
 | [Aahu.wav](https://freesound.org/s/209164/) | LukeSharples | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | z_pain |
 | [scream.wav](https://freesound.org/s/220660/) | marionagm90 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | z_pain |
 | [shout.wav](https://freesound.org/s/220657/) | marionagm90 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | z_attack |
@@ -136,7 +136,7 @@ down. Pieces of music are excerpts, faded and levelled. The spoken lines are not
 | [SXP SHOTGUN RACK 02.](https://freesound.org/s/449613/) | dasBUTCHER84 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | pump |
 | [Foot -Steps](https://freesound.org/s/152901/) | davidkyoku | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | step_tile |
 | [Multiple Swish](https://freesound.org/s/395418/) | deleted_user_6479820 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | throw |
-| [Opening Old Garage Door](https://freesound.org/s/383828/) | deleted_user_7146007 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | door_metal |
+| [Opening Old Garage Door](https://freesound.org/s/383828/) | deleted_user_7146007 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | door_metal, scrape |
 | [zombie breath](https://freesound.org/s/426229/) | derjuli | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | z_breath |
 | [Zombie breathing.](https://freesound.org/s/426409/) | Diramus | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | z_groan, z_horde |
 | [Beer can open and drink.](https://freesound.org/s/445239/) | DMDoom | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | can_open |
@@ -218,13 +218,13 @@ down. Pieces of music are excerpts, faded and levelled. The spoken lines are not
 | [Pain part 3: groan, torture, suffering, despair, man, male.](https://freesound.org/s/344680/) | kentspublicdomain | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | z_death, z_groan |
 | [dogfall01.wav](https://freesound.org/s/235929/) | KFerentchak | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | fall |
 | [military_alarm.wav](https://freesound.org/s/96973/) | KIZILSUNGUR | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | siren |
-| [Indian Auto rickshaw, start leave and approach.](https://freesound.org/s/353664/) | Kriaa | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | auto |
+| [Indian Auto rickshaw, start leave and approach.](https://freesound.org/s/353664/) | Kriaa | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | auto, ride engines (idle) |
 | [School bell.](https://freesound.org/s/580573/) | Kriaa | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bell |
-| [auto horn honk real annoyed close slight echo India.](https://freesound.org/s/451319/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | horn |
-| [auto horn honk real nice and throaty motorcycle pass medium speed deep India.](https://freesound.org/s/451320/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | horn |
-| [auto horn honk real nice clean slight street echo India.](https://freesound.org/s/451321/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | horn |
+| [auto horn honk real annoyed close slight echo India.](https://freesound.org/s/451319/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | horn, horn_bike |
+| [auto horn honk real nice and throaty motorcycle pass medium speed deep India.](https://freesound.org/s/451320/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | horn, horn_big |
+| [auto horn honk real nice clean slight street echo India.](https://freesound.org/s/451321/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | horn, horn_scooter |
 | [motorcycle pass bys medium speed throaty cool India.](https://freesound.org/s/451460/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bike |
-| [motorcycle throaty real pull away low farty slow India.](https://freesound.org/s/451461/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bike |
+| [motorcycle throaty real pull away low farty slow India.](https://freesound.org/s/451461/) | kyles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bike, ride engines (thump) |
 | [sodacan.](https://freesound.org/s/413692/) | Leafdroid | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | can_open |
 | [Elevator Ding.wav](https://freesound.org/s/119448/) | lmbubec | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | lift_ding |
 | [Ice Cube Tray Crack.wav](https://freesound.org/s/119452/) | lmbubec | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bat_hit |

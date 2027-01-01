@@ -5,6 +5,7 @@
  */
 type Clip = [offset: number, bytes: number, seconds: number, delay: number];
 type Index = Record<string, Clip[]>;
+type Pack = 'core' | 'world' | 'ride';
 /** a decoded clip and where its sound starts and ends (MP3 adds a few silent milliseconds in front) */
 export interface Take { buf: AudioBuffer; at: number; dur: number }
 
@@ -12,8 +13,8 @@ const BASE = `${import.meta.env.BASE_URL}audio/`;
 const WORLD_LIMIT = 60e6;
 
 export class Bank {
-  private index: Record<'core' | 'world', Index> = { core: {}, world: {} };
-  private bytes: Partial<Record<'core' | 'world', ArrayBuffer>> = {};
+  private index: Record<Pack, Index> = { core: {}, world: {}, ride: {} };
+  private bytes: Partial<Record<Pack, ArrayBuffer>> = {};
   private takes = new Map<string, Take[]>();
   private lazy = new Map<string, Promise<Take | null>>();
   private size = new Map<string, number>();
@@ -22,38 +23,45 @@ export class Bank {
 
   constructor(private ctx: BaseAudioContext) {}
 
-  private async pack(name: 'core' | 'world'): Promise<void> {
+  private async pack(name: Pack): Promise<Record<string, unknown>> {
     // the index is always asked for afresh and names its pack: an old index never meets a new pack after an update
     const i = await fetch(`${BASE}${name}.json`, { cache: 'no-cache' });
     if (!i.ok) throw new Error(`audio index ${name}: ${i.status}`);
-    const { v, clips } = await i.json() as { v: string; clips: Index };
+    const { v, clips, grains } = await i.json() as { v: string; clips: Index; grains?: Record<string, unknown> };
     const b = await fetch(`${BASE}${name}.bin?${v}`);
     if (!b.ok) throw new Error(`audio pack ${name}: ${b.status}`);
     this.index[name] = clips;
     const d = await b.arrayBuffer();
     this.bytes[name] = d; this.fetched += d.byteLength;
+    return grains ?? {};
   }
 
   /** Everything a fight needs. Decoding runs off the main thread, a few clips at a time. */
   async core(onProgress?: (f: number) => void): Promise<void> {
     await this.pack('core');
-    const jobs = Object.entries(this.index.core).flatMap(([n, cs]) => cs.map((c, k) => ({ n, k, c })));
+    await this.all('core', onProgress);
+  }
+  /** A small pack for one thing (the vehicles), fetched when that is first met; returns what its index says besides. */
+  async extra(name: 'ride'): Promise<Record<string, unknown>> { const more = await this.pack(name); await this.all(name); return more; }
+
+  private async all(pack: Pack, onProgress?: (f: number) => void): Promise<void> {
+    const jobs = Object.entries(this.index[pack]).flatMap(([n, cs]) => cs.map((c, k) => ({ n, k, c })));
     let next = 0, done = 0;
     const run = async (): Promise<void> => {
       for (let j = jobs[next++]; j; j = jobs[next++]) {
-        const t = await this.decode('core', j.c);
+        const t = await this.decode(pack, j.c);
         if (t) { let l = this.takes.get(j.n); if (!l) this.takes.set(j.n, (l = [])); l[j.k] = t; }
         onProgress?.(++done / jobs.length);
       }
     };
     await Promise.all(Array.from({ length: 6 }, run));
     for (const [n, l] of this.takes) this.takes.set(n, l.filter(Boolean));
-    delete this.bytes.core;
+    delete this.bytes[pack];
   }
   /** The place. Safe to call again; failure only means a quieter campus. */
-  world(): Promise<void> { return (this.worldJob ??= this.pack('world').catch((e) => { this.worldJob = null; console.warn('[audio]', e); })); }
+  world(): Promise<void> { return (this.worldJob ??= this.pack('world').then(() => undefined).catch((e) => { this.worldJob = null; console.warn('[audio]', e); })); }
 
-  private async decode(pack: 'core' | 'world', c: Clip): Promise<Take | null> {
+  private async decode(pack: Pack, c: Clip): Promise<Take | null> {
     const b = this.bytes[pack];
     if (!b) return null;
     try {

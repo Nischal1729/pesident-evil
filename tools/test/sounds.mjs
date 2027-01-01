@@ -12,6 +12,7 @@ export default async (t, opt) => {
     const G = window.game, A = G.audio.audio, W = G.world;
     W.script = null; W.shared.scene = null; W.shared.lures.length = 0; W.zombies.length = 0; A.voices2.stopAll();
     await A.bank.world();
+    await window.game.audio.rides.load();
     const p = W.player.pos, V3 = p.constructor;
     window.P = (x = 0, y = 0, z = 0) => new V3(p.x + x, p.y + y, p.z + z);
     window.fire = (type, e) => W.events.emit(type, e);
@@ -57,6 +58,7 @@ export default async (t, opt) => {
   for (const act of ['appear', 'retreat', 'check', 'slam', 'kneel']) add(`proctor ${act}`, 'special', { id: 8, type: 'proctor', act, position: [6, 0, 1] });
   for (const n of [0, 1]) add(`bell ${n}`, 'bell', { n, zone: 'x' });
   for (const state of ['new', 'done', 'late']) add(`assignment ${state}`, 'assignment', { id: 'x', title: '', state });
+  for (const act of ['on', 'kick', 'bump', 'land', 'ram', 'crash', 'grab', 'lift', 'off']) add(`ride ${act}`, 'ride', { id: 1, kind: 'motorcycle', act, playerId: me, v: 9, position: [0, 0, 0] });
   for (const kind of ['can', 'siren']) add(`lure ${kind}`, 'lure', { id: 1, kind, position: [5, 0, 0], secs: 2 });
   for (const prop of ['supply_drop', 'door_barricade', 'av_desk', 'workbench', 'siren', 'sample_case', 'note', 'medkit', 'lost_found', 'id_card', 'heal', 'generator', 'fuel_can', 'centrifuge', 'bus_toolbox', 'breaker', 'booth_door', 'battery', 'ammo_box', '', 'something_new']) add(`used ${prop || '(none)'}`, 'used', { thing: 'x', prop, playerId: me, position: [1, 0, 0] });
 
