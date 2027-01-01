@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { injectWorldLighting } from '../materials';
+import { PLANT_AO } from './shaders';
 import type { TreeLOD } from './treeGen';
 
 /**
@@ -22,18 +23,25 @@ export const MAX_VARIANTS = Math.floor((GRID * GRID) / FRAMES);
 const PAD = 0.03;
 
 export interface ImpostorVariant { lod: TreeLOD }
-export interface ImpostorQuad { w: number; h: number; y0: number }
+/** `lo`: how far the plant reaches below its foot (<= 0) */
+export interface ImpostorQuad { w: number; h: number; y0: number; lo: number }
+/** What differs between the trees' atlas and the garden plants' (garden/field.ts). */
+export interface ImpostorRig { frames: number; grid: number; minR: number; minTop: number; /** aLeaf: shade and light through the leaf; leaves below the foot; flat pieces (negative width) that lie in their instance's xy plane */ plant?: boolean }
+const TREES: ImpostorRig = { frames: FRAMES, grid: GRID, minR: 0.3, minTop: 1 };
 
-const bakeVert = /* glsl */ `
-varying vec2 vUv; varying vec3 vN; varying vec3 vCol;
+const bakeVert = (plant?: boolean) => /* glsl */ `
+varying vec2 vUv; varying vec3 vN; varying vec3 vCol; varying float vThru;
+${plant ? 'attribute vec4 aLeaf;' : ''}
 void main() {
-  vUv = uv; vN = normal; vCol = color;
+  vUv = uv; vN = normal; vCol = color.rgb; vThru = 1.0;
+${plant ? `  vThru = aLeaf.y; vCol *= ${PLANT_AO('aLeaf.x')};
+  if (aLeaf.w > 0.55 && dot(normal, transpose(mat3(instanceMatrix)) * vec3(0.0, 0.0, 1.0)) < 0.0) vN = -normal;` : ''}
   gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
 }`;
 
 const bakeFrag = /* glsl */ `
 uniform sampler2D map; uniform float uMode; uniform float uBark;
-varying vec2 vUv; varying vec3 vN; varying vec3 vCol;
+varying vec2 vUv; varying vec3 vN; varying vec3 vCol; varying float vThru;
 void main() {
   vec4 c;
   if (uBark > 0.5) {
@@ -50,7 +58,7 @@ void main() {
     if (c.a < 0.5) discard;
   }
   if (uMode < 0.5) gl_FragColor = vec4(c.rgb * vCol, 1.0);
-  else gl_FragColor = vec4(normalize(vN) * 0.5 + 0.5, uBark > 0.5 ? 0.0 : 1.0);
+  else gl_FragColor = vec4(normalize(vN) * 0.5 + 0.5, uBark > 0.5 ? 0.0 : vThru);
 }`;
 
 export interface BakedImpostors {
@@ -61,27 +69,28 @@ export interface BakedImpostors {
 }
 
 /** Quad size per variant (metres at scale 1) from the lod0 bounds. */
-export function impostorQuads(variants: ImpostorVariant[]): ImpostorQuad[] {
+export function impostorQuads(variants: ImpostorVariant[], rig = TREES): ImpostorQuad[] {
   return variants.map((v) => {
-    let r = 0.3, top = 1;
+    let r = rig.minR, top = rig.minTop, lo = 0;
     for (const g of [v.lod.bark, v.lod.leaves]) {
       const p = g.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < p.count; i++) {
         r = Math.max(r, Math.hypot(p.getX(i), p.getZ(i)));
         top = Math.max(top, p.getY(i));
+        if (rig.plant) lo = Math.min(lo, p.getY(i));
       }
     }
-    const halfW = r * 1.03, h = top * 1.02;
+    const halfW = r * 1.03, h = top * 1.02 - lo;
     const w = (2 * halfW) / (1 - 2 * PAD), qh = h / (1 - 2 * PAD);
-    return { w, h: qh, y0: -PAD * qh };
+    return { w, h: qh, y0: lo - PAD * qh, lo };
   });
 }
 
-export function bakeImpostors(renderer: THREE.WebGLRenderer, variants: ImpostorVariant[], leafTex: THREE.Texture, barkTex: THREE.Texture, size: number): BakedImpostors {
-  const quads = impostorQuads(variants);
+export function bakeImpostors(renderer: THREE.WebGLRenderer, variants: ImpostorVariant[], leafTex: THREE.Texture, barkTex: THREE.Texture, size: number, rig = TREES): BakedImpostors {
+  const quads = impostorQuads(variants, rig), FRAMES = rig.frames, GRID = rig.grid;
   const scene = new THREE.Scene();
   const mk = (map: THREE.Texture, bark: boolean) => new THREE.ShaderMaterial({
-    vertexShader: bakeVert, fragmentShader: bakeFrag, vertexColors: true, side: bark ? THREE.FrontSide : THREE.DoubleSide,
+    vertexShader: bakeVert(rig.plant), fragmentShader: bakeFrag, vertexColors: true, side: bark ? THREE.FrontSide : THREE.DoubleSide,
     uniforms: { map: { value: map }, uMode: { value: 0 }, uBark: { value: bark ? 1 : 0 } },
   });
   const barkMat = mk(barkTex, true), leafMat = mk(leafTex, false);
@@ -98,7 +107,7 @@ export function bakeImpostors(renderer: THREE.WebGLRenderer, variants: ImpostorV
         const phi = (k / FRAMES) * Math.PI * 2;
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -phi);
         s.set((1 - 2 * PAD) / (2 * halfW), (1 - 2 * PAD) / h, (1 - 2 * PAD) / (2 * halfW));
-        pos.set(col + 0.5, row + PAD, 0);
+        pos.set(col + 0.5, row + PAD - quad.lo * s.y, 0);
         m.compose(pos, q, s);
         im.setMatrixAt(k, m);
       }
@@ -144,19 +153,21 @@ export function bakeImpostors(renderer: THREE.WebGLRenderer, variants: ImpostorV
 
 /** Impostor material: MeshStandardMaterial with a billboard vertex stage and two-frame atlas sampling. */
 /** Shared with trees.ts: camera position of the last LOD pass, and the impostor start distance (before the size factor). */
-export const impostorLod = { uLodCam: { value: new THREE.Vector3(1e9, 0, 0) }, uLodR: { value: 100 } };
+export interface ImpostorLod { uLodCam: { value: THREE.Vector3 }; uLodR: { value: number } }
+export const impostorLod: ImpostorLod = { uLodCam: { value: new THREE.Vector3(1e9, 0, 0) }, uLodR: { value: 100 } };
 
-export function impostorMaterial(albedo: THREE.Texture, normal: THREE.Texture, size: number): THREE.MeshStandardMaterial {
+export function impostorMaterial(albedo: THREE.Texture, normal: THREE.Texture, size: number, rig = TREES, lod = impostorLod): THREE.MeshStandardMaterial {
+  const FRAMES = rig.frames, GRID = rig.grid, pl = !!rig.plant;
   const mat = new THREE.MeshStandardMaterial({ map: albedo, alphaTest: 0.5, roughness: 0.82, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
     injectWorldLighting(shader);
     shader.uniforms.uImpNormal = { value: normal };
-    Object.assign(shader.uniforms, impostorLod);
+    Object.assign(shader.uniforms, lod);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aImp; attribute vec2 aLod; // quad w, h, y0, variant; LOD size factor, height of the crown centre
 uniform vec3 uLodCam; uniform float uLodR;
-varying vec2 vImpUv0; varying vec2 vImpUv1; varying float vImpBlend; varying float vFadeI; varying vec2 vImpRot;`)
+varying vec2 vImpUv0; varying vec2 vImpUv1; varying float vImpBlend; varying float vFadeI; ${pl ? 'varying vec3 vImpX; varying vec3 vImpZ;' : 'varying vec2 vImpRot;'}`)
       .replace('#include <begin_vertex>', /* glsl */ `
 vec3 ip = instanceMatrix[3].xyz;
 vec3 c0 = instanceMatrix[0].xyz;
@@ -181,13 +192,18 @@ vec3 right = vec3(dw.y, 0.0, -dw.x);
 vec3 transformed = ip + right * (position.x * aImp.x * isx) + vec3(0.0, (aImp.z + position.y * aImp.y) * isy, 0.0);
 float lr = uLodR * aLod.x, lt = clamp((distance(ip + vec3(0.0, aLod.y, 0.0), uLodCam) - lr * 0.96) / (lr * 0.08), 0.0, 1.0);
 vFadeI = -1.0 - floor((1.0 - lt) * 64.0 + 0.5) / 64.0;
-vImpRot = vec2(cr, sr);`)
+${pl ? `vImpX = vec3(cr, 0.0, -sr); vImpZ = vec3(sr, 0.0, cr);
+if (aImp.x < 0.0) { // a flat piece
+  transformed = (instanceMatrix * vec4(position.x * -aImp.x, aImp.z + position.y * aImp.y, 0.02, 1.0)).xyz;
+  vImpBlend = 0.0; vImpUv0 = vImpUv1 = (vec2(mod(fb, ${GRID.toFixed(1)}), floor(fb / ${GRID.toFixed(1)})) + qd) / ${GRID.toFixed(1)};
+  vImpX = c0 / isx; vImpZ = normalize(instanceMatrix[2].xyz);
+}` : 'vImpRot = vec2(cr, sr);'}`)
       .replace('#include <project_vertex>', 'vec4 mvPosition = viewMatrix * vec4( transformed, 1.0 );\ngl_Position = projectionMatrix * mvPosition;\nif (lt <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);')
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4( transformed, 1.0 );');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D uImpNormal;
-varying vec2 vImpUv0; varying vec2 vImpUv1; varying float vImpBlend; varying float vFadeI; varying vec2 vImpRot;
+varying vec2 vImpUv0; varying vec2 vImpUv1; varying float vImpBlend; varying float vFadeI; ${pl ? 'varying vec3 vImpX; varying vec3 vImpZ;' : 'varying vec2 vImpRot;'}
 float impIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`)
       .replace('#include <map_fragment>', /* glsl */ `
 vec4 sampledDiffuseColor = mix( texture2D( map, vImpUv0 ), texture2D( map, vImpUv1 ), vImpBlend );
@@ -201,10 +217,10 @@ diffuseColor *= sampledDiffuseColor;`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
 { vec4 nS = mix( texture2D( uImpNormal, vImpUv0 ), texture2D( uImpNormal, vImpUv1 ), vImpBlend );
   vec3 nL = normalize( nS.xyz * 2.0 - 1.0 );
-  vec3 nW = vec3( vImpRot.x * nL.x + vImpRot.y * nL.z, nL.y, - vImpRot.y * nL.x + vImpRot.x * nL.z );
+  vec3 nW = ${pl ? 'vImpX * nL.x + cross( vImpZ, vImpX ) * nL.y + vImpZ * nL.z' : 'vec3( vImpRot.x * nL.x + vImpRot.y * nL.z, nL.y, - vImpRot.y * nL.x + vImpRot.x * nL.z )'};
   normal = normalize( ( viewMatrix * vec4( nW, 0.0 ) ).xyz );
   vegTransMask = nS.a; }`);
   };
-  mat.customProgramCacheKey = () => `veg_impostor2_${size}`;
+  mat.customProgramCacheKey = () => `veg_impostor2_${size}_${FRAMES}_${GRID}_${pl}`;
   return mat;
 }

@@ -193,6 +193,7 @@ export class Game {
     this.campus = builder.build();
     for (const [id, g] of this.campus.gates) this.gateBase(id, g.panels);
     this.engine.scene.add(this.campus.group);
+    this.engine.scene.onBeforeRender = (r, _s, cam) => this.campus.plants.update(r as THREE.WebGLRenderer, cam);
     this.menu.setProgress(0.75, 'Dressing the set…');
     await nextFrame();
     const propLoader = Object.values(propModules)[0];

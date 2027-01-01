@@ -4,6 +4,7 @@ import { itemAt, pieceAt } from './dressing/furniture';
 import { rng } from './geom';
 import { col, type WorldKit } from './kit';
 import { cycad, hangingPlants, sapling } from './landscape';
+import { RED_SOIL } from './vegetation/garden/choose';
 import { BUILDINGS, ENTRY_CONES, ENTRY_POST, FORECOURT_STRIP, GATES, MAIN_GATE_PORTAL, ORR_NORMAL, orrPoint, PLAYER_SPAWN, type V2 } from './layout';
 import { INNER_H, INNER_W, MURAL_H, MURAL_W, muralTexture } from './murals';
 import { collideWallWith, wallWith, windowIn, type Opening } from './openings';
@@ -197,7 +198,7 @@ function planter(kit: WorldKit): void {
     }
   }
   kit.segBox('white', [168.9, back], [179.05, back], 0, 1.3, 0.2, WHITE, 0, 0, 0.5);
-  kit.buf('stone', 173, -135.6).flatPoly(poly, 0.78, col('#4a3b2b'), 1);
+  kit.buf('stone', 173, -135.6).flatPoly(poly, 0.78, col(RED_SOIL), 1);
   kit.collision.addPolygon(poly, 0.95, 'concrete', 'planter');
   kit.collision.addSegment([168.9, back], [179.05, back], 0.2, 1.3, 'concrete', 'wall');
   // lime shrubs and crotons along the front, taller dark plants near the guard room, two temple trees
