@@ -6,7 +6,7 @@ in_morning | talk | 6 | 4 | easy | both, already | fall | bright, warm and smili
 in_fest | talk | 7 | 5 | easy | Free, four | fall | delighted and teasing, grinning radio host | Shouts the second "Free!" like a prize, then drops to a dry aside for the four letters.
 pa_jingle | talk | 6 | 3 | easy | Never, free | fall | over-bright, polished, sugary advertising announcer | A loudspeaker advert. The slogan is almost sung; the sponsor line is read with a smile that means nothing.
 in_free | talk | 4 | 3 | quick | free | rise | casual, friendly, offering something to a friend | Holds a can out to Ananya. Throwaway; "free" goes up, it is the whole argument.
-in_label | talk | 4 | 1 | easy | thirst, drink | fall | reading a label aloud flatly, then dry disbelief, one eyebrow up | Reads it off the can, a beat, then looks at him: it's a DRINK, Rahul.
+in_label | talk | 5 | 2 | easy | drink, thirsty | rise | amused disbelief, one eyebrow up, a real question | "Read the warning" is said to him, light. The label is read: flatter, slower, every word clear, a pause before and after, so that one hears it is not her own sentence. Then the question, to him.
 in_sip | talk | 6 | 0 | quick | no, lab | fall | disgusted by an awful taste, grimacing, then a half laugh | Sips, one beat of hope, then the face. "Okay, no" tumbles out; laughs at himself.
 in_exam | raised | 3 | -1 | slow | three, Nobody | fall | stern, slow, bored old examiner whose voice carries through a silent hall | Said a hundred times. Three separate verdicts with silence between them.
 in_late | low | 2 | -2 | easy | late | level | dazed, flat and hollow, like somebody talking in their sleep | To nobody. The same tune every time, no idea that they said it before.
@@ -75,11 +75,11 @@ c3_lab | talk | 4 | -1 | easy | undo, hurry | fall | informative, uneasy at the 
 c3_air | talk | 5 | 2 | easy | phone, time | fall | determined, quietly thrilled by her own idea | Builds: the keys are trouble, the phones are hope. Ends certain.
 c3_two | talk | 5 | 1 | easy | nine, twice | fall | bright, then a small unsettled laugh at herself | The last word slips out. She hears it, and goes cold a little.
 c3_one | talk | 5 | 3 | easy | One, out | fall | encouraging, warm | Means it. Says "you're", not "we're".
-sq_you | low | 4 | -3 | slow | you, we | fall | low, troubled, thinking aloud to a friend | Has been turning it over for an hour. Stresses the small words.
+sq_you | low | 4 | -3 | easy | you, we | fall | quiet, worried, confiding | Out of Meera's hearing. Weight on "you" and on "we": that is the whole line.
 rc_ask | whisper | 4 | 1 | easy | one, nobody | rise | whispering, an idea dawning | Backs against the wall, crowd outside. She already knows the answer.
 rc_shout | shout | 10 | 2 | easy | Attendance | fall | bellowing one word with full lungs, like a teacher | The whole corridor.
 rc_wow | low | 5 | 3 | easy | Every, teachers | rise | astonished, a soft disbelieving laugh | Nobody moves. Then the power goes to his head.
-rc_end | talk | 4 | 1 | easy | used, real | fall | dry, unimpressed, already moving | Pulls him along.
+rc_end | talk | 4 | 2 | easy | used, class | fall | dry, amused, already moving | Pulls him along. "Like in class" is the joke, thrown away.
 rc_radio | talk | 6 | 3 | quick | loud, sleeps | fall | eager, mischievous | Has been saving this one up.
 lab_hello | talk | 3 | -1 | easy | my, no | fall | courteous old professor, dry humour hiding grief | On an intercom. Very correct; the third sentence costs him something and he does not let on.
 lab_card | low | 3 | -3 | slow | noon, quick | fall | gentle and sad, asking for mercy | His assistant. "Please be quick" means: do not let him suffer.
@@ -106,7 +106,7 @@ air_give | whisper | 5 | -2 | easy | sheet | fall | whispering, calm and firm, t
 air_sheet2 | whisper | 2 | -3 | slow | sheet | level | dazed, hoarse, begging in sleep | More urgent, still asleep.
 air_stage | talk | 4 | 1 | easy | power, prizes | fall | pleased, then wistful | Her festival. The last sentence is for the students who were to come.
 air_look | raised | 9 | -5 | rush | up, all | fall | a sharp frightened gasp turning into a cry | Sees two hundred faces turn on a screen.
-air_quiet | low | 4 | 4 | easy | Not, ever | fall | breathless relief, a soft laugh | Lets go of the breath she was holding.
+air_quiet | whisper | 5 | 4 | easy | one, ever | fall | whispering with delight, a soft laugh of relief | Over the radio, as if they could still hear her. Lets go of the breath she was holding.
 air_live | talk | 4 | 2 | slow | alone, last | fall | calm, clear and moving, speaking to everybody who hides in the dark | The broadcast of her life. Every word placed; "you are not alone" is meant for one person at a time.
 air_hold | raised | 8 | -2 | quick | too, minute | fall | wry, rising panic | Realises while she speaks. "One minute!" shouted.
 air_cut | shout | 9 | -3 | rush | air, desk | fall | frantic radio host, shouting | Nothing frightens her like silence. Points with her voice.
@@ -139,14 +139,14 @@ pr_srn | low | 2 | -3 | slow | every | fall | very slow, deep, reciting a rule |
 c4_ready | talk | 5 | 2 | easy | everything, one | fall | proud summary with a joke, then serious | Counts them like her own. "One bathroom" is the old Meera; last sentence is not.
 c4_there | low | 3 | -3 | easy | already, exact | fall | gentle, worried, careful with a friend | Says it as one tells somebody that they are ill.
 c4_new | low | 4 | -4 | slow | new | fall | pleading softly, afraid of the answer | The name, a long breath. The test for a person, and it is for her.
-c4_ten | low | 2 | -4 | slow | free | fall | quiet confession, ashamed, a broken little laugh | No radio voice left. "It was free" is the saddest joke of the day.
+c4_ten | low | 2 | -4 | slow | can, free | fall | quiet confession, ashamed, a broken little laugh | No radio voice left. The second sentence is smaller than the first: the saddest joke of the day.
 c4_show | low | 3 | -2 | slow | every, me | fall | honest and calm, holding herself together, tender | Explains it as she did in chapter 1, but now it is her. Slows down; "I'm still me" wavers.
 c4_hard | whisper | 2 | -5 | slow | new | fall | barely above a whisper, frightened | It is out before she wanted it.
 c4_kamath | low | 3 | -5 | slow | back, sorry | fall | grave old doctor, every sentence costs him | He has done the sum many times. "It does not divide" is arithmetic and an apology.
 c4_bul | low | 3 | -2 | slow | right, same | fall | brave and warm, then the same words again without noticing | The repeat is exactly the same tune. That is the horror.
 c4_go | low | 3 | 0 | easy | talking | fall | brave, soft, final | Sends them off. She will keep her promise as long as she can.
-c4_mee | talk | 6 | 1 | easy | get, coat | fall | resolved, fierce, dry at the end | No vote. Checks her magazine on "coat".
-booth_who | low | 2 | 0 | slow | read, Nobody | fall | faint surprise, a tired smile | Does not turn round at first. Somebody kept to the rules; it touches her.
+c4_mee | talk | 6 | 1 | easy | get, ordinary | fall | resolved, fierce, dry at the end | No vote, moving already. Checks her magazine on "ordinary".
+booth_who | low | 3 | 1 | easy | read, Nobody | fall | relieved, a little surprised, a tired smile | Does not turn round at first. Somebody kept to the rules; the last sentence is to herself.
 booth_show | low | 2 | -2 | slow | tell, good | fall | small, tender, letting go, close to tears | Asks for one favour. "I think it was a good show" is a goodbye to herself.
 booth_back | talk | 4 | 1 | easy | booth, eight | rise | waking up, confused, clear and bright again | Looks round. The voice from the first morning; she is worried about being late.
 c4_quad | low | 4 | -3 | slow | nobody | fall | hushed, bitter awe, in the rain | Three short looks at him.
@@ -213,7 +213,7 @@ shanta_ok | talk | 4 | 4 | easy | Half | fall | pleased, businesslike, warm | Ti
 zoya_hi | talk | 7 | 3 | quick | forty-one, you | rise | cadet reporting, then thrilled and competitive | Report first, in one breath. Then she cannot hold it.
 zoya_ok | talk | 6 | 4 | quick | me | fall | cheerful, confident | Already on the stairs.
 kiran_hi | talk | 8 | 4 | rush | found, robot | fall | talking too fast after hours alone, excited, nervous | Cannot stop talking. "Mostly." is the truth.
-kiran_ok | talk | 5 | 3 | easy | illegal | fall | mischievous, pleased | Rubs his hands.
+kiran_ok | talk | 6 | 4 | quick | things, warranty | fall | proud, quick, pleased, a grin in the voice | Like a mechanic showing off.
 # ---- the parents' evening
 op_call | low | 4 | -3 | slow | knock, applause | fall | hushed, puzzled, uneasy | Presses the phone to her ear. Waits before the last word; it makes no sense.
 op_call2 | talk | 5 | 2 | quick | top, alive | fall | working it out, then hopeful | Finds the line on the plan. "Alive" is a small light.
@@ -221,7 +221,7 @@ op_sq | low | 4 | -2 | easy | clapping | rise | whispering almost, uneasy, half 
 op_stop | whisper | 5 | -2 | easy | Stop, them | fall | hushed, urgent, a voice from the dark | On the house phone. Quick "Stop."; then quieter.
 op_deaf | whisper | 4 | -2 | easy | nothing, zip | fall | whispering, precise, explaining rules | Has watched them for five hours. "Zip" very quietly.
 op_who | whisper | 4 | -1 | easy | whole | fall | whispering, tired, wry | Introduces herself as at a job. The last sentence is an understatement.
-op_slide | low | 3 | -2 | easy | Nobody | fall | low, tired, sad irony | Reads the slide like a cue card, then says what went wrong.
+op_slide | low | 3 | -1 | easy | Nobody, row | fall | close, grim, dry | "See the screen? It says:" to them, the notice in a flat announcement voice, then dry: the saddest joke in the hall.
 op_list | talk | 4 | -1 | easy | clicker, once | fall | formal elderly father, anxious to be exact | Takes the phone. Has thought of it for hours.
 op_why | low | 3 | -3 | slow | sitting, one | fall | quiet, formal, sad, remembering | One of them. Slow on "one name".
 op_n1 | raised | 4 | 2 | slow | Civil, Kulkarni | fall | formal announcer at a prize giving, kind | Reads the prize; pause; gives the name its full weight.
@@ -319,6 +319,7 @@ b_manjunath_hurt_0 | low | 4 | -3 | slow | nothing, something | fall | in pain, 
 b_rahul_downed_0 | shout | 10 | -5 | rush | fast | fall | screaming for help, terrified | -
 b_rahul_downed_1 | shout | 9 | -3 | quick | amma | fall | shouting, desperate, joking at death | -
 b_ananya_downed_0 | raised | 7 | -4 | quick | up, come | fall | in pain, out of breath, impatient | -
+b_ananya_downed_1 | raised | 8 | -4 | quick | down, Quickly | fall | in pain, out of breath, calling for help | -
 b_manjunath_downed_0 | raised | 7 | -3 | easy | first | fall | in pain, still giving orders | -
 b_manjunath_downed_1 | low | 4 | -4 | slow | Somebody | fall | in pain, weak, an old man asking for help | -
 b_rahul_revive_0 | talk | 7 | 1 | quick | alone | fall | urgent, encouraging, scared for a friend | -
@@ -326,21 +327,30 @@ b_rahul_revive_1 | talk | 7 | 0 | quick | free | fall | urgent, pleading, joking
 b_ananya_revive_0 | low | 6 | -3 | quick | new | fall | urgent, close, frightened for a friend | -
 b_ananya_revive_1 | low | 3 | 2 | slow | Left | fall | calm, gentle, steadying | -
 b_manjunath_revive_0 | low | 4 | 2 | easy | hand, Nobody | fall | fatherly, firm, kind | -
+b_manjunath_revive_1 | talk | 5 | 1 | easy | Up, over | fall | gruff, kind, pulling somebody to their feet | -
 b_rahul_thanks_0 | low | 4 | 3 | easy | graduation | fall | out of breath, grateful, joking | -
 b_rahul_thanks_1 | low | 4 | 3 | easy | My | fall | out of breath, grateful, smiling | -
 b_ananya_thanks_0 | low | 3 | 1 | easy | never | fall | embarrassed, dry, grateful | -
+b_ananya_thanks_1 | low | 4 | 3 | easy | Only | fall | out of breath, relieved, dry smile | -
 b_manjunath_thanks_0 | low | 3 | 3 | slow | remember | fall | formal, moved, grateful | -
+b_manjunath_thanks_1 | low | 4 | 3 | easy | bless, hand | fall | moved, then gruff to hide it | -
 b_rahul_spotted_0 | whisper | 7 | -4 | quick | seen | fall | terrified whisper | -
 b_rahul_spotted_1 | talk | 7 | -2 | quick | whole | fall | horrified, half joking | -
 b_ananya_spotted_0 | low | 4 | -2 | easy | Same | fall | cool, grim, observant | -
 b_ananya_spotted_1 | raised | 7 | -2 | quick | not, Move | fall | sharp, urgent | -
 b_manjunath_spotted_0 | low | 4 | -1 | easy | Without | fall | disapproving, calm | -
 b_rahul_hold_0 | talk | 3 | 1 | easy | bag | fall | resigned, sulking a little | -
+b_rahul_hold_1 | talk | 3 | 0 | easy | Fine, Not | fall | giving in, a little nervous | -
 b_ananya_hold_0 | talk | 4 | -1 | easy | back | fall | steady, a little worried | -
+b_ananya_hold_1 | talk | 4 | 0 | easy | door | fall | steady, practical | -
 b_manjunath_hold_0 | talk | 3 | 2 | easy | good | fall | calm, proud | -
+b_manjunath_hold_1 | talk | 3 | 2 | easy | This | fall | dignified, content | -
 b_rahul_follow_0 | talk | 5 | 1 | quick | Coming | fall | hurrying, good-natured | -
+b_rahul_follow_1 | raised | 7 | 0 | quick | Wait | fall | running to catch up, out of breath | -
 b_ananya_follow_0 | talk | 4 | 1 | quick | behind | fall | alert, close | -
+b_ananya_follow_1 | talk | 5 | 1 | quick | Go, back | fall | alert, sure of herself | -
 b_manjunath_follow_0 | talk | 3 | 2 | easy | with | fall | calm, reassuring | -
+b_manjunath_follow_1 | talk | 3 | 2 | easy | Slowly | fall | patient, a smile in it | -
 b_rahul_wavestart_0 | raised | 7 | -2 | quick | next | fall | nervous, bracing | -
 b_ananya_wavestart_0 | raised | 7 | -2 | quick | nine | fall | tense, warning | -
 b_manjunath_wavestart_0 | raised | 5 | 0 | easy | again | fall | resigned, steady | -
