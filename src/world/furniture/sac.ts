@@ -120,7 +120,7 @@ function bust(m: Model, k = 0): void {
     if (k % 3 === 1) o += 0.016 * g(b, 0.85) * ease((-0.42 - y) / 0.25) * (1 + 0.16 * Math.sin(b * 17)); // a beard
     const hair = Math.max(ease((y - 0.5) / 0.12), ease((Math.abs(b) - 1.15) / 0.25) * ease((y + 0.55) / 0.2)); o += hair * (0.01 + 0.0028 * Math.sin(a * 15 + y * 5 + k)) + 0.012 * g(Math.abs(b) - 1.5, 0.12) * g(y - 0.02, 0.2);
     return [c * (q * 0.066 * jaw + o), y * 0.1, s * (q * 0.082 + o)];
-  }, f ? 22 : 26, f ? 18 : 20, 0.003, { one: true }), (rnd(k, 4) - 0.5) * 50);
+  }, f ? 27 : 28, f ? 18 : 20, 0.003, { one: true }), (rnd(k, 4) - 0.5) * 50);
 }
 /** Big-bellied brass or copper jar with a clay pot standing in its mouth; the plant starts at 0.74. */
 function bellyJar(m: Model): void {
