@@ -652,6 +652,7 @@ uniform sampler2D tSrc; uniform sampler2D tBloom; uniform sampler2D tDirt;
 uniform vec2 uPx; uniform float uAspect; uniform float uTime;
 uniform vec4 uLens;   // bloom, dirt, sharpen, chroma
 uniform vec4 uFeel;   // hit, low health, vignette, grain
+uniform float uRush;  // speed: how far the edges are smeared along their way out of the picture
 uniform float uExposure; uniform sampler2D tEye; // adapted exposure (EYE_FRAG)
 uniform vec3 uSlope; uniform vec3 uOffset; uniform vec3 uPower; uniform float uSat; uniform vec3 uShadow; uniform vec3 uHigh;
 uniform vec3 uFade;   // screen fade colour × amount (unused = 0)
@@ -687,6 +688,13 @@ void main() {
     vec2 k = q * r2 * uLens.w;
     c.r = rd( vUv + k ).r; c.b = rd( vUv - k ).b;
   }
+  float fast = uRush * smoothstep( 0.1, 0.75, r2 );
+  if ( fast > 0.0015 ) {
+    float j = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+    c = cv( c );
+    for ( int i = 0; i < 6; i ++ ) c += cv( rd( vUv - q * fast * ( float( i ) + 0.4 + j ) * 0.34 ) );
+    c /= 7.0; c = c / ( 1.0 - min( max( c.r, max( c.g, c.b ) ), 0.997 ) );
+  } else
   // sharpening (CAS-like: weaker where contrast is already high), in tone-compressed space
   if ( uLens.z > 0.0 ) {
     vec3 e = cv( c ), n = cv( rd( vUv + vec2( 0.0, uPx.y ) ) ), s = cv( rd( vUv - vec2( 0.0, uPx.y ) ) ), l = cv( rd( vUv - vec2( uPx.x, 0.0 ) ) ), t = cv( rd( vUv + vec2( uPx.x, 0.0 ) ) );

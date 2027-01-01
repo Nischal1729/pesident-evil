@@ -79,6 +79,8 @@ export class Post {
   private pSsrTime: Pass | null = null;
   private ssrHist: THREE.WebGLRenderTarget[] = [];
   private hitPulse = 0;
+  /** how far the edges of the picture are drawn out towards the middle (riding fast) */
+  rush = 0;
   private expo = 1;
   private prevVP = new THREE.Matrix4();
   private prevPos = new THREE.Vector3();
@@ -164,7 +166,7 @@ export class Post {
     }
     this.pFinal = new Pass('final', FINAL_FRAG, {
       tSrc: u<THREE.Texture | null>(null), tBloom: u<THREE.Texture | null>(null), tDirt: u<THREE.Texture | null>(q.bloom ? lensDirt() : null),
-      uPx: u(new THREE.Vector2()), uAspect: u(1), uTime: u(0), uLens: u(new THREE.Vector4()), uFeel: u(new THREE.Vector4()), uExposure: u(1), tEye: u<THREE.Texture | null>(this.eyeRT.texture),
+      uPx: u(new THREE.Vector2()), uAspect: u(1), uTime: u(0), uLens: u(new THREE.Vector4()), uFeel: u(new THREE.Vector4()), uRush: u(0), uExposure: u(1), tEye: u<THREE.Texture | null>(this.eyeRT.texture),
       uSlope: u(frame.grade.slope), uOffset: u(frame.grade.offset), uPower: u(frame.grade.power), uSat: u(1), uShadow: u(frame.grade.shadow), uHigh: u(frame.grade.high),
       uFade: u(new THREE.Vector3()),
     }, { ...enc, ...(q.bloom ? { BLOOM: 1 } : {}) });
@@ -345,6 +347,7 @@ export class Post {
     f.uExposure.value = g.exposure * this.expo;
     f.uSat.value = g.saturation;
     (f.uLens.value as THREE.Vector4).set(g.bloom * 0.16, 1.4, this.hist ? q.sharpen : 0, this.hitPulse * 0.03 + lowHealth * 0.012);
+    f.uRush.value = this.rush > 0.002 ? this.rush : 0;
     (f.uFeel.value as THREE.Vector4).set(this.hitPulse, lowHealth, g.vignette, q.taa ? 0.022 : 0.016);
     if (this.hist) this.pFinal.render(r, null);
     else if (this.ldr && this.pFxaa && this.pEasu) {

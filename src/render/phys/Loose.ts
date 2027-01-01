@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { StaticCollision } from '../../sim/Collision';
 import type { World } from '../../sim/World';
 import { lean } from '../lean';
+import { KNOCK } from '../../world/topple';
+import { shove } from './toppled';
 import { LOOSE, WEIGHTS, paint, type LooseThing, type Piece, type Weight } from '../../world/loose';
 import { DOLL_N, DOLL_R, type Ragdoll } from '../chars/ragdoll';
 import { DT, Rigid, shapeOf, type Shape } from './rigid';
@@ -90,8 +92,8 @@ export class Loose {
       if (!t.pieces.length || t.pieces.some((p) => !p.home.mesh)) continue;
       let sh = shapes.get(t.name);
       if (!sh) shapes.set(t.name, (sh = shapeOf(t.pieces)));
-      const it: Item = { t, w: WEIGHTS[t.name], shape: sh, x: 0, y: 0, z: 0, R: new Float64Array(9), q: new Float64Array(4), reach: sh.reach * t.scale, body: null, obj: null, fixed: false, gone: false, moved: false, lay: -9, mark: 0, key: -1 };
-      this.stand(it, t.m);
+      const it: Item = { t, w: KNOCK[t.name] && t.topple !== undefined ? KNOCK[t.name] : WEIGHTS[t.name], shape: sh, x: 0, y: 0, z: 0, R: new Float64Array(9), q: new Float64Array(4), reach: sh.reach * t.scale, body: null, obj: null, fixed: false, gone: false, moved: false, lay: -9, mark: 0, key: -1 };
+      this.stand(it, t.m); it.fixed = t.topple !== undefined;
       this.items.push(it);
     }
   }
@@ -254,7 +256,7 @@ export class Loose {
     p.home.grow?.(cx, y, cz, hyp(a, b));
   }
   private reset(it: Item): void {
-    it.moved = it.gone = it.fixed = false;
+    it.moved = it.gone = false; it.fixed = it.t.topple !== undefined;
     it.lay = -9;
     this.stand(it, it.t.m);
     this.place(it, it.t.m, false);
@@ -380,7 +382,7 @@ export class Loose {
   private tread(w: World, cx: number, cz: number, dt: number): void {
     for (let g = 0; g < 2; g++) for (const a of g ? w.zombies : w.survivors) {
       const ax = a.pos.x, az = a.pos.z;
-      if (!a.alive || Math.abs(ax - cx) > 16 || Math.abs(az - cz) > 16) continue;
+      if (!a.alive || (a as { rideId?: number }).rideId || Math.abs(ax - cx) > 16 || Math.abs(az - cz) > 16) continue;
       if (!g) { const on = a.anim.meleeP >= 0.38 && a.anim.meleeP < 0.7, was = this.swung.get(a.id) ?? false; if (on && !was) this.swing(ax, a.pos.y, az, a.yaw + Math.PI); this.swung.set(a.id, on); }
       const sx = (ax - a.prev.x) * 60, sz = (az - a.prev.z) * 60, sp = hyp(sx, sz);
       if (sp < 0.35) continue;
@@ -460,7 +462,7 @@ export class Loose {
   }
 
   /** Something big and hard drives through (a bus, a car): a box at (x, z), its heading, half width, half length, height and speed. */
-  plough(x: number, y: number, z: number, yaw: number, hw: number, hl: number, h: number, v: number): void {
+  plough(x: number, y: number, z: number, yaw: number, hw: number, hl: number, h: number, v: number, most = 10): void {
     const s = Math.sin(yaw), c = Math.cos(yaw);
     this.budget = Math.max(this.budget, 3);
     this.around(x, z, hyp(hw, hl) + 0.5, (it) => {
@@ -470,8 +472,15 @@ export class Loose {
       const b = this.loosen(it);
       if (!b) return;
       const side = l > 0 ? 1 : -1, gx = s * 0.85 + c * side * 0.5, gz = c * 0.85 - s * side * 0.5, want = Math.abs(v) * 1.1 - (b.vx * gx + b.vz * gz);
-      if (want > 0) { b.push(0, -it.reach * 0.3, 0, gx * want * it.w.kg, want * it.w.kg * 0.15, gz * want * it.w.kg); b.limit(10, 14); if (b.asleep) b.wake(); }
+      if (want > 0) { b.push(0, -it.reach * 0.3, 0, gx * want * it.w.kg, want * it.w.kg * 0.15, gz * want * it.w.kg); b.limit(most, most + 4); if (b.asleep) b.wake(); }
     });
+  }
+
+  /** One that stood in the way was struck: from now on it is a loose thing like the others. */
+  topple(n: number, vx: number, vz: number, from: { x: number; y: number; z: number }): void {
+    const it = this.items.find((q) => q.t.topple === n); if (!it || !it.fixed) return;
+    it.fixed = false; it.moved = true;
+    const b = this.loosen(it, true); if (b) shove(b, vx, vz, from);
   }
 
   // ---------------------------------------------------------------- every frame

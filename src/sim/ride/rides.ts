@@ -3,6 +3,7 @@ import type { PlayerInput } from '../../core/Input';
 import type { RideAct } from '../../core/Events';
 import { GATES } from '../../world/layout';
 import { terrainY } from '../../world/terrain';
+import { fell, inTheWay, resetTopple } from '../../world/topple';
 import type { Survivor, Zombie } from '../actors';
 import type { World } from '../World';
 import type { WeaponId } from '../weapons';
@@ -56,7 +57,7 @@ export class Rides {
   private hornT = 0;
   private ctl: Controls = { throttle: 0, brake: 0, rear: false, steer: 0 };
 
-  constructor(private w: World) {}
+  constructor(private w: World) { resetTopple(w.collision); }
 
   add(kind: RideKind, x: number, y: number, z: number, yaw: number, o: Partial<Pick<Ride, 'fuel' | 'hp' | 'marked' | 'color'>> = {}): Ride {
     const m = new Machine(kind); m.place(x, y, z, yaw); if (this.w.mode !== 'endless') m.cap = CAMPAIGN_TOP; m.lean = m.plean = -m.spec.stand; m.steer = -m.spec.lock;
@@ -218,12 +219,25 @@ export class Rides {
     }
     const load = !r.on ? 0 : r.hp < RIDE.wornAt ? RIDE.worn : 1, people = r.seats[1] ? 2 : 1;
     const ox = m.x, oz = m.z;
+    this.sweep(r, dt);
     const k = m.step(c, dt, this.w.collision, load, people, this.w.env.rain);
     this.keepIn(m, ox, oz);
     if (k) { this.throwOff(r, k); return; }
     if (m.bump > 1.2) this.tell(r, 'bump', m.bump);
     if (m.thump > 2) this.tell(r, 'land', m.thump);
     if (m.wedged > 2.5 && m.free()) this.say(p, 'You lift it clear');
+  }
+
+  /** What is light and stands in the way flies off. */
+  private sweep(r: Ride, dt: number): void {
+    const m = r.m, v = m.speed, T = RIDE; if (v < T.sweep) return;
+    const s = Math.sin(m.yaw), c = Math.cos(m.yaw), e = m.spec.half * Math.sign(m.v || 1), k = dt + 0.12 / v;
+    inTheWay(this.w.collision, m.x + s * e, m.z + c * e, m.x - s * e + m.vx * k, m.z - c * e + m.vz * k, 0.3, m.y + 0.05, (i, t) => {
+      fell(this.w.collision, i);
+      this.w.events.emit('topple', { i, vx: m.vx, vz: m.vz, position: new THREE.Vector3(m.x - s * e, m.y + 0.4, m.z - c * e) });
+      const q = 1 - t.kg / (t.kg + T.mass); m.vx *= q; m.vz *= q; m.lean += (this.w.rand() - 0.5) * 0.006 * t.kg;
+      r.hp = Math.max(0, r.hp - t.kg * T.sweepWear);
+    });
   }
 
   /** What holds a player back at a deadly fall or at the end of the map (World.abyss) holds a machine back, at either wheel. */
@@ -309,6 +323,7 @@ export class Rides {
         const dir = _dir.set(-s * 0.9 + (c * Math.sign(a || 1)) * 0.35, 0.1, -c * 0.9 - (s * Math.sign(a || 1)) * 0.35).normalize();
         const dmg = T.runHit + T.runMore * (v - T.runFrom);
         w.damageZombie(z, dmg, by, _at.set(z.pos.x, z.pos.y + 0.8, z.pos.z), dir, false, null, 'ride');
+        if (!z.alive) w.events.emit('special', { id: z.id, type: z.type, act: 'runover', position: z.pos.clone(), vx: m.vx, vz: m.vz });
         this.tell(r, 'ram', v);
         r.hp = Math.max(0, r.hp - T.runWear * (big ? 4 : 1));
         if (big) {

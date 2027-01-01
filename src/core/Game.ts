@@ -71,6 +71,7 @@ const SQUAD: { name: string; voice: 'male' | 'female'; weapon: 'rifle' | 'smg' |
   { name: 'Manjunath (Security)', voice: 'male', weapon: 'shotgun', acc: 0.66, look: { body: 'male', skin: '#6b3f28', hair: '#161210', shirt: '#26324f', pants: '#1f2430', shoes: '#111111', accessory: '#1d2f6f', seed: 45 } },
 ];
 
+const _gateY = new THREE.Vector3(0, 1, 0);
 const _gateX = new THREE.Vector3(1, 0, 0);
 const _gateZ = new THREE.Vector3();
 const _gateQ = new THREE.Quaternion();
@@ -240,7 +241,7 @@ export class Game {
     await this.rideView.load(this.assets, this.q);
     await this.story.load(this.assets);
     this.story.bus = propsGroup?.userData.heroBus ?? null; // the finale drives the bus that stands in the bay
-    this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay });
+    this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay, later: () => [this.stationMarkers] });
     void this.scenes.preload();
     const fxLoader = Object.values(fxModules)[0];
     if (fxLoader) {
@@ -587,7 +588,7 @@ export class Game {
     if (this.fx) this.fx.probe = world.collision;
     this.physics.attach(world);
     this.physics.onRest = (x, y, z, s) => this.fx?.bloodPool?.(new THREE.Vector3(x, y, z), (0.8 + Math.random() * 0.5) * s);
-    this.physics.loose.onKnock = knockSounds(this.audio.audio);
+    this.physics.loose.onKnock = this.physics.toppled.onKnock = knockSounds(this.audio.audio);
     this.physics.onDrip = (x, y, z, size, several) => this.fx?.drip?.(x, y, z, size, several);
     this.detach.push(() => this.physics.detach());
     const ev = world.events;
@@ -866,7 +867,10 @@ export class Game {
   private rideCamera(dt: number, w: World, me: Survivor): void {
     const r = w.rides.of(me), C = RIDE.cam, i = this.input;
     this.rig.ride = r ? 0.001 + Math.min(1, r.m.speed / C.full) : 0;
+    this.post.rush = this.rig.rush * C.rush;
     if (!r) { this.rideYaw = NaN; return; }
+    this.rig.tilt = r.m.lean; this.rig.rough = r.m.air > 0.03 ? 0 : C.rough[r.m.ground] * Math.min(1, r.m.speed / C.full) * 1.1 + (r.m.slip ? 0.0016 : 0);
+    if (r.m.thump > 1.6 || r.m.bump > 2) this.rig.addShake(Math.min(0.5, Math.max(r.m.thump - 1, (r.m.bump - 1.2) * 0.6) * 0.07));
     const m = r.m, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     if (Number.isNaN(this.rideYaw)) { this.rideYaw = m.yaw; i.sinceLook = 0.6; }
     const turned = wrap(m.yaw - this.rideYaw); this.rideYaw = m.yaw;
@@ -985,6 +989,13 @@ export class Game {
     const base = this.gateBase(id, vis.panels);
     const [ix, iz] = gateInward(def.a, def.b);
     vis.panels.forEach((panel, i) => {
+      const open = id === 'main' ? this.scenes?.gate ?? null : null;
+      if (open !== null) { // (a scene has it open, or being shut: both halves of a wing swing in round their post)
+        const post = i < 2 ? def.a : def.b, away = Math.hypot(vis.closedPos[i].x - post[0], vis.closedPos[i].z - post[1]), q = open * 1.5, ux = (def.b[0] - def.a[0]) * (i < 2 ? 1 : -1), uz = (def.b[1] - def.a[1]) * (i < 2 ? 1 : -1), l = Math.hypot(ux, uz);
+        const cx = (ux / l) * Math.cos(q) + ix * Math.sin(q), cz = (uz / l) * Math.cos(q) + iz * Math.sin(q);
+        panel.position.set(post[0] + cx * away, vis.closedPos[i].y, post[1] + cz * away);
+        panel.quaternion.copy(base[i]).premultiply(_gateQ.setFromAxisAngle(_gateY, Math.atan2(ux, uz) * -1 + Math.atan2(cx, cz))); return;
+      }
       if (vis.pose) { vis.pose(panel, i, cur, base[i], vis.closedPos[i]); panel.position.x += shake; return; }
       const fall = cur * (Math.PI / 2 - 0.05) * (i % 2 ? 1 : 0.92);
       // the leaf's local +Z after its base yaw decides which way a +X tilt topples it; always topple inward
