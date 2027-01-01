@@ -266,7 +266,7 @@ interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; r
 
 const CELL: Record<Layer, number> = { small: 26, big: 44, furn: 22 };
 /** Storeys: things on different floors must not share a mesh. */
-const storey = (y: number, fine = false): number => (y < 3 ? 0 : y < 5.9 ? 1 : y < 10 ? 2 : fine ? 3 + Math.floor((y - 10) / 3.4) : 3);
+const storey = (y: number, fine = false): number => (fine && y < -0.4 ? (y < -4 ? -2 : -1) : y < 3 ? 0 : y < 5.9 ? 1 : y < 10 ? 2 : fine ? 3 + Math.floor((y - 10) / 3.4) : 3);
 const _m = new THREE.Matrix4(), _nm = new THREE.Matrix3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 const sRGB8 = (c: THREE.Color): number[] => [c.r * 255, c.g * 255, c.b * 255, 255].map((v) => Math.max(0, Math.min(255, Math.round(v))));
 
