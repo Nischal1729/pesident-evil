@@ -45,7 +45,7 @@ line, oak frames, hanging elephant signs with the room number, LED panels; red s
 ## First floor (Quad level)
 | Room | Where | What | Source | |
 |---|---|---|---|---|
-| **Entrance hall** | over the lobby, x 59…81, z −115…−95 | elephant relief, brown marble, coffered timber ceiling, oak chairs, grand stair; north glass to the plaza ("Peoples Education Society" doors) | gjb_tour 2:53–3:39, tour 8:52–9:47 | H |
+| **Entrance hall** | over the lobby, x 59…81, z −115…−95 | elephant relief, brown marble, coffered timber ceiling, oak chairs, grand stair to a gallery over its south end; north glass to the plaza ("Peoples Education Society" doors) | gjb_tour 2:53–3:39, tour 8:52–9:47 | H |
 | **Red café** | x 59…82, z −95…−77 | red end wall with discs and waves, oak tables and chairs, leather settees at the garden glass, a fluted dark bar just inside the glass screen to the hall, clear glass to the Quad's colonnade and to the garden front; a glass door to the landing of the granite stair | gjb_tour 3:20, 6:25, tour 9:06–9:32 | H |
 | Rooms behind slate walls | x 59…86, z −77…−20 | small dark windows and a door on the colonnade; the inside is never shown | gjb_tour 6:25 | L |
 | Passage to the Law terrace | z −20…−12 | white slat ceiling, TV wall between granite panels, lift, palms | tour 14:20–14:58 | H |
@@ -191,9 +191,15 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 * Ours: overturned tables, bodies, bedding, blood, notices (day two).
 * Doubt: the south dining room (interiors.ts, floor 0) was built from tour 16:36, which shows this hall's railed room. It has no film of its own and is probably a double.
 
-**Entrance hall, 1st floor** (`hall_relief`, `hall_screen`; entrancehall.ts)
-* Done: elephant relief, marble with black squares, slat ceiling, broad stair, glass screen to the café, chairs in rows, showcases (tour 9:20–9:56, gjb_tour 2:53–3:39).
-* Left: the carved coffers of the ceiling's middle (gjb_tour 3:28); where the broad stair leads is not filmed.
+**Entrance hall, 1st floor** (`hall_relief`, `hall_screen`, `hall_stair`, `hall_coffers`, `hall_granite`, `hall_low_way`; entrancehall.ts)
+* Done: elephant relief, brown marble with three rows of black squares along it, chairs in rows facing it, granite pylons on dark blue bases (tour 9:41–9:51, gjb_tour 2:58). Ceiling 7.2 m up:
+  coffers of dark wood in two depths, a carved round field in the middle, rows of three knots in the cells round it and at the edges, small lamps (gjb_tour 3:26–3:35). Opposite the relief a wall of
+  rough granite slabs with copper strips in several courses, carved squares and a copper skirting, white boards in orange frames leaning on it (gjb_tour 3:24–3:38, tour 9:38). Free-standing stair
+  between high bronze cheeks, two flights with a landing (tour 9:30, gjb_tour 3:35–3:38), up to a **gallery** with a slate-blue front, a brown beam and a line of light under it (gjb_tour 3:38). Under
+  the gallery a low way with slats: from the lift and the lobby's stair past the café's glass to a blue-grey wall with two steel cake cases beside a granite pier (tour 9:24–9:28).
+* Left: behind the stair the film has clear glass to the plaza; here stair core S1 stands there, so dark panes in the same rhythm. The gallery goes on as an unfinished lounge in the film
+  (gjb_tour 3:38), here it ends at a glazed wall, and the stair stays barricaded. Under the stair one can look right through in the film; here the part too low to stand in is closed. Between the
+  relief and the garden glass stands 10 m of plain blue-grey wall, in the film about 2 m. Fewer chairs than in the film.
 
 **Red café** (`red_cafe`; redcafe.ts)
 * Done: 1st floor between the Quad and the garden; dark red end wall with embroidery crosses in relief, red counter with the coffee machine before it and two screens over it, coffered walnut ceiling with slats, white strip with round lamps along the Quad, reeded partition bar by the column, oak tables with black chairs, a row of pale tables with grey shells, settee and two black loungers at the garden glass, lift and service door on the landing (tour 9:06–9:32, gjb_tour 7:36).

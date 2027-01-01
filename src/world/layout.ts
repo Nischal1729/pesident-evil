@@ -157,7 +157,7 @@ export const GJB_EAST = {
  * of it. The colonnade's glazing is clear in front of it from s0 to s1, in front of the cafe from 0 to s0 and in front of the
  * entrance lobby's stair from `stair` to `porch` (metres along the glazing northwards from z = −84, on its mullions).
  */
-export const GJB_HALL = { x0: 58.3, relief: 70.6, back: -95.35, step: 0.14, top: GJB_L1 + 6, front: { s0: 11.38, s1: 22.14, stair: 7.12, porch: 19.3 } };
+export const GJB_HALL = { x0: 58.3, relief: 70.6, back: -95.35, step: 0.14, top: GJB_L1 + 7.3, front: { s0: 11.38, s1: 22.14, stair: 7.12, porch: 19.3 } };
 /**
  * The entrance lobby on the ground floor in the north-east corner, behind the porch (gjb/nelobby.ts; plans: reference/GJB_PLAN.md).
  * Floor at the walkway's height. x0 = west wall with the portal (z range) to the way down to the vestibule (GJB_G.toLobby); z1 = south
