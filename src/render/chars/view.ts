@@ -179,7 +179,7 @@ export abstract class CharView {
   protected place(alpha: number, camPos: THREE.Vector3, dt = 0): void {
     const a = this.actor, p = this.root.position;
     p.lerpVectors(a.prev, a.pos, alpha);
-    const mt = this.doll ? null : a.anim.mount;
+    const mt = this.doll ? null : a.anim?.mount; // (a figure can be built before its actor is)
     this.mounted = !!mt;
     if (mt) { // on a two-wheeler it moves with the machine, lean and all
       if (dt > 0) { const k = Math.min(1, dt * 20), vx = mt.m.vx, vz = mt.m.vz; this.mvx += (vx - this.mvx) * k; this.mvz += (vz - this.mvz) * k; this.lx = NaN; this.tx = this.tz = 0; this.liftX = 1e9; }

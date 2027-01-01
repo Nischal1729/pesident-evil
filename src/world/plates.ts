@@ -26,7 +26,7 @@ const SPOTS: Record<string, [Kind, Sheet[], Sheet[]?]> = {
     { y: [1.492, 1.556], cols: [[-0.4036, 0.8411, 0.8262, -0.3915], [-0.3353, 0.8606, 0.8427, -0.3256], [-0.2608, 0.8716, 0.8521, -0.2536], [-0.1819, 0.8772, 0.8568, -0.1773], [-0.098, 0.8792, 0.8586, -0.0959], [0, 0.8796, 0.8589, 0], [0.098, 0.8792, 0.8586, 0.0959], [0.1819, 0.8772, 0.8568, 0.1773], [0.2608, 0.8716, 0.8521, 0.2536], [0.3353, 0.8606, 0.8427, 0.3256], [0.4036, 0.8411, 0.8262, 0.3915]] },
   ]],
 };
-const COLS = 4, ROWS = 8;
+const COLS = 4, ROWS = 8, PLATE_STEP = 0.00002;
 /** What is painted on the back of the hood (colour, words) and on the strip over the screen (paper, ink, words): one row per vehicle. */
 const LETTERS: [string, string, string, string, string][] = [
   ['#9c1a1c', 'ಅಮ್ಮನ ಆಶೀರ್ವಾದ', '#173f8f', '#f6e9b8', 'ಶ್ರೀ ಗಣೇಶ ಪ್ರಸನ್ನ'], ['#1c3f8a', 'ನಮ್ಮ ಬೆಂಗಳೂರು', '#8f1518', '#f2c21a', 'ಜೈ ಕರ್ನಾಟಕ'],
@@ -94,6 +94,10 @@ function printed(kind: Kind): THREE.CanvasTexture {
   return t;
 }
 
+/** The number a vehicle at (x, z) has, and the size of its instance that says so once it is somewhere else. */
+export const plateOf = (x: number, z: number): number => { const n = COLS * ROWS; return (((Math.floor(x * 4 + 0.5) * 37 + Math.floor(z * 4 + 0.5) * 101) % n) + n) % n; };
+export const plateScale = (plate: number): number => 1 + (plate + 1) * PLATE_STEP;
+
 const cache = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.Material } | null>(), mats = new Map<Kind, THREE.Material>();
 /** Geometry and material of the plates of a prop type, null when it has none. */
 export function platesFor(name: string): { geo: THREE.BufferGeometry; mat: THREE.Material } | null {
@@ -111,13 +115,13 @@ export function platesFor(name: string): { geo: THREE.BufferGeometry; mat: THREE
         sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
 #ifdef USE_INSTANCING
   vec2 pq = floor( instanceMatrix[3].xz * 4.0 + 0.5 );
-  float pid = fract( sin( dot( pq, vec2( 12.9898, 78.233 ) ) ) * 437.585 ) * ${(COLS * ROWS).toFixed(1)};
+  float pid = mod( pq.x * 37.0 + pq.y * 101.0, ${(COLS * ROWS).toFixed(1)} ), pk = floor( ( length( instanceMatrix[0].xyz ) - 1.0 ) / ${PLATE_STEP} + 0.5 );
+  if ( pk > 0.5 && pk < ${(COLS * ROWS + 0.5).toFixed(1)} ) pid = pk - 1.0; // (one that moves about keeps its number: plateScale)
   ${auto ? `if ( uv.x > 1.5 ) { // lettering: one row each
-    float pr = mod( floor( pid * 5.0 ), ${LETTERS.length.toFixed(1)} ), pf = step( 3.5, uv.x );
+    float pr = mod( pid, ${LETTERS.length.toFixed(1)} ), pf = step( 3.5, uv.x );
     float py = ${(ROWS * ROW).toFixed(1)} + mix( ${BACK.toFixed(1)} * pr, ${(LETTERS.length * BACK).toFixed(1)} + ${FRONT.toFixed(1)} * pr, pf ), ph = mix( ${BACK.toFixed(1)}, ${FRONT.toFixed(1)}, pf );
     vMapUv = vec2( uv.x - 2.0 - 2.0 * pf, 1.0 - ( py + ( 1.0 - uv.y ) * ph ) / ${HIGH.toFixed(1)} );
   } else ` : ''}{
-    pid = floor( pid );
     vec2 pc = ( uv + vec2( mod( pid, ${COLS.toFixed(1)} ), floor( pid / ${COLS.toFixed(1)} ) ) ) / vec2( ${COLS.toFixed(1)}, ${ROWS.toFixed(1)} );
     vMapUv = vec2( pc.x, 1.0 - ( 1.0 - pc.y ) * ${(auto ? (ROWS * ROW) / HIGH : 1).toFixed(6)} );
   }
@@ -130,7 +134,7 @@ export function platesFor(name: string): { geo: THREE.BufferGeometry; mat: THREE
 #endif`);
         injectWorldLighting(sh);
       };
-      m.customProgramCacheKey = () => `plates_v3_${auto}`;
+      m.customProgramCacheKey = () => `plates_v4_${auto}`;
       mats.set(s[0], mat = m);
     }
     p = { geo: sheetGeo(s[1], s[2]), mat };

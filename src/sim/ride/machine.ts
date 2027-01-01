@@ -221,11 +221,9 @@ export class Machine {
       const e = i ? -h : h, x = this.x - s * e, z = this.z - c * e;
       g[i] = col.groundAt(x, z, at[i] + (this.air > 0.05 ? 0.12 : T.kerb) + 0.02);
       const lead = v >= 0 ? i === 0 : i === 1;
-      if (lead && Math.abs(v) > 0.05 && g[i] > at[i] + 0.004) {
+      if (lead && v) { // the tyre's front edge: steps and too steep a bank are a wall on the way up
         const rise = (col.groundAt(x - s * 0.25 * Math.sign(v), z - c * 0.25 * Math.sign(v), at[i] + 0.5) - g[i]) / 0.25;
-        col.groundAt(x, z, at[i] + T.kerb);
-        if (isStair(col.groundTag) && rise > 0.2) return 'stairs';
-        if (rise > T.steep * 1.6) return 'stairs';
+        if (isStair(col.groundTag) ? rise > 0.15 : rise > T.steep * 1.6 && g[i] > at[i] + 0.004) return 'stairs'; // (a kerb is not a slope)
       }
     }
     for (let i = 0; i < 2; i++) {

@@ -51,5 +51,5 @@ export default async function (t, opt) {
   const api = { t, run, show, put, film, opt, kind };
   const parts = await import('./ride/' + part + '.mjs');
   await parts.default(api);
-  t.log('events', JSON.stringify(await t.evaluate(() => window.R.ev)));
+  if (part !== 'loop') t.log('events', JSON.stringify(await t.evaluate(() => window.R.ev)));
 }

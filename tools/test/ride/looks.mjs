@@ -10,9 +10,9 @@ export default async function ({ t, run, put, opt, kind }) {
   await run({}, 0.5); await around('parked', 1.2, 3.4);
   await t.evaluate(() => { window.R.keys.ep = 1; }); for (const [n, s] of [['on1', 0.15], ['on2', 0.15], ['on3', 0.3]]) { await run({}, s, s); await around(n, 0.9, 3); }
   await put(140, -128, Math.PI / 2); await run({}, 1);
-  await around('side', Math.PI / 2); await around('other', -Math.PI / 2); await around('front', 0.15); await around('back', Math.PI - 0.2);
+  await around('side', Math.PI / 2); await around('plate', Math.PI, 1.6, 0.9); await around('other', -Math.PI / 2); await around('front', 0.15); await around('back', Math.PI - 0.2);
   await run({ w: 1 }, 1.6); await around('go_side', Math.PI / 2); await around('go_34', 0.7); await around('hand', 0.95, 1.1, 1.35, 45);
-  await run({ w: 1, a: 1 }, 0.7); await around('left_front', 0.1); await around('left_back', Math.PI); await around('left_side', -1.4);
+  await run({ w: 1, a: 1 }, 0.7); await around('left_front', 0.1); await around('left_back', Math.PI, 1.8, 0.9); await around('left_side', -1.4);
   await t.evaluate(() => { window.R.g.input.yaw = window.R.r.m.yaw + 0.9; window.R.g.input.sinceLook = 0; window.R.keys.fire = 1; }); await run({ w: 1 }, 0.4); await around('shoot', 0.5); await around('shoot2', -1.2);
   await t.evaluate(() => { window.R.keys.fire = undefined; window.T.cam = null; });
   sheet(files, path.join(t.outDir, `looks_${kind}.jpg`), 4, 640);

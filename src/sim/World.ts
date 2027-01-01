@@ -818,7 +818,7 @@ export class World {
    * the map: a railing can be hopped over, and behind it may be a shaft or the inside of a building nobody ever built. In the air
    * the edge is felt half a metre ahead, so that nobody comes to stand on the railing either.
    */
-  private keepIn(p: Pick<Survivor, 'pos' | 'vel' | 'grounded'>, ox: number, oz: number): void {
+  keepIn(p: Pick<Survivor, 'pos' | 'vel' | 'grounded'>, ox: number, oz: number): void {
     const x = p.pos.x, z = p.pos.z, dx = x - ox, dz = z - oz, d = Math.hypot(dx, dz), y = p.pos.y;
     if (d < 1e-5) return;
     const k = p.grounded ? 0 : 0.55;
@@ -836,7 +836,7 @@ export class World {
   }
 
   /** Does whoever goes from (ox, y, oz) over (x, z) fall to death or out of the map? */
-  private abyss(x: number, y: number, z: number, ox: number, oz: number): boolean {
+  abyss(x: number, y: number, z: number, ox: number, oz: number): boolean {
     const g = this.collision.groundAt(x, z, y + 0.05), fall = y - g;
     if (fall < 2.6) return false;
     if (fall > DEADLY_FALL || !(this.nav instanceof LayeredNav)) return fall > DEADLY_FALL;

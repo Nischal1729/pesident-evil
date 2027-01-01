@@ -26,6 +26,8 @@ export interface Ride {
   /** starts at the first kick, shown from afar */
   marked: boolean;
   color: [number, number, number];
+  /** which number plate (world/plates.ts) */
+  plate: number;
   horn: boolean;
   /** how far they have pulled the rider off, 0..1 */
   grab: number;
@@ -50,13 +52,14 @@ export class Rides {
   private next = 1;
   private hitAt = new Map<number, number>();
   private noiseT = 0;
+  private hornT = 0;
   private ctl: Controls = { throttle: 0, brake: 0, rear: false, steer: 0 };
 
   constructor(private w: World) {}
 
   add(kind: RideKind, x: number, y: number, z: number, yaw: number, o: Partial<Pick<Ride, 'fuel' | 'hp' | 'marked' | 'color'>> = {}): Ride {
     const m = new Machine(kind); m.place(x, y, z, yaw); m.lean = m.plean = -m.spec.stand; m.steer = -m.spec.lock;
-    const r: Ride = { id: this.next++, kind, m, seats: [0, 0], fuel: m.spec.tank * RIDE.marked, hp: 100, on: false, kick: -1, marked: false, color: [0.5, 0.05, 0.04], horn: false, grab: 0, ...o };
+    const r: Ride = { id: this.next++, kind, m, seats: [0, 0], fuel: m.spec.tank * RIDE.marked, hp: 100, on: false, kick: -1, marked: false, color: [0.5, 0.05, 0.04], plate: Math.abs(Math.round(x * 4) * 37 + Math.round(z * 4) * 101) % 32, horn: false, grab: 0, ...o };
     m.fence = (q, rad, yy) => this.fence(r, q, rad, yy);
     this.list.push(r);
     return r;
@@ -74,7 +77,7 @@ export class Rides {
 
   /** Waves: a few that somebody left with the key in. */
   deal(): void {
-    if (this.w.mode !== 'endless') return;
+    if (this.w.mode !== 'endless' || this.w.role !== 'solo') return; // (co-op: once its snapshots carry them)
     for (const [kind, x, z, yaw] of MARKED) {
       const p = this.room(x, z, terrainY(x, z));
       if (p) this.add(kind, p[0], p[1], p[2], yaw, { marked: true, color: kind === 'scooter' ? [0.12, 0.2, 0.42] : [0.42, 0.03, 0.03] });
@@ -213,18 +216,30 @@ export class Rides {
       if (r.kick >= 1) { r.kick = -1; if (r.marked || this.w.rand() < m.spec.start) { r.on = true; this.tell(r, 'catch'); } else this.tell(r, 'fail'); }
     }
     const load = !r.on ? 0 : r.hp < RIDE.wornAt ? RIDE.worn : 1, people = r.seats[1] ? 2 : 1;
+    const ox = m.x, oz = m.z;
     const k = m.step(c, dt, this.w.collision, load, people, this.w.env.rain);
+    this.keepIn(m, ox, oz);
     if (k) { this.throwOff(r, k); return; }
     if (m.bump > 1.2) this.tell(r, 'bump', m.bump);
     if (m.thump > 2) this.tell(r, 'land', m.thump);
     if (m.wedged > 2.5 && m.free()) this.say(p, 'You lift it clear');
   }
 
+  /** What holds a player back at a deadly fall or at the end of the map (World.abyss) holds a machine back, at either wheel. */
+  private keepIn(m: Machine, ox: number, oz: number): void {
+    const d = Math.hypot(m.x - ox, m.z - oz); if (d < 1e-5) return;
+    const e = m.spec.half * (m.v < 0 ? -1 : 1), s = Math.sin(m.yaw), c = Math.cos(m.yaw);
+    if (!this.w.abyss(m.x - s * e, m.y + 0.3, m.z - c * e, ox, oz) && !this.w.abyss(m.x, m.y + 0.3, m.z, ox, oz)) return; // (+0.3: between its wheels a machine may hang below an edge)
+    m.x = ox; m.z = oz; m.vx = m.vz = m.v = 0;
+  }
+
   /** Rolling over the ground after a fall: no control. */
   tumble(p: Survivor, dt: number): void {
     p.tumbleT += dt / RIDE.tumble;
-    const x = p.pos.x + p.vel.x * dt, z = p.pos.z + p.vel.z * dt;
-    p.pos.x = x; p.pos.z = z;
+    const ox = p.pos.x, oz = p.pos.z;
+    p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt;
+    if (this.w.levels) this.w.keepIn(p, ox, oz);
+    const x = p.pos.x, z = p.pos.z;
     this.w.moveBody(p, dt);
     if (Math.hypot(p.pos.x - x, p.pos.z - z) > 0.02) { p.vel.x *= 0.6; p.vel.z *= 0.6; }
     const q = Math.max(0, 1 - dt * (p.grounded ? 3.2 : 0.3)); p.vel.x *= q; p.vel.z *= q;
@@ -245,12 +260,14 @@ export class Rides {
         if (!p) { r.seats[seat] = 0; continue; }
         if (!p.active) { const v = r.m.speed; this.dismount(p, true); if (!seat) r.m.tip(v > 1 ? Math.sign(r.m.lean) || 1 : 1); }
       }
-      if (!r.seats[0]) { r.on = false; r.m.idle(dt, w.collision); continue; }
+      if (!r.seats[0]) { const ox = r.m.x, oz = r.m.z; r.on = false; r.m.idle(dt, w.collision); this.keepIn(r.m, ox, oz); continue; }
       if (r.on) {
         r.fuel = Math.max(0, r.fuel - dt * (0.33 + 0.67 * r.m.throttle));
         if (!r.fuel) { r.on = false; this.tell(r, 'dry'); const p = this.rider(r, 0); if (p) this.say(p, 'Out of petrol', 'warn'); }
       }
     }
+    this.hornT -= dt;
+    for (const r of this.list) if (r.horn && r.seats[0] && this.hornT <= 0) { this.hornT = RIDE.hornEvery; w.noise(_at.set(r.m.x, r.m.y, r.m.z), RIDE.horn, 1); }
     if ((this.noiseT -= dt) <= 0) {
       this.noiseT = RIDE.hearEvery;
       for (const r of this.list) if (r.on) w.noise(_at.set(r.m.x, r.m.y, r.m.z), RIDE.hearIdle + (RIDE.hearFull - RIDE.hearIdle) * Math.max(r.m.throttle, r.m.rpm), 0.9);

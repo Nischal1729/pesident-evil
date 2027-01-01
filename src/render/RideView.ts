@@ -4,13 +4,14 @@ import type { QualityProfile } from '../core/Settings';
 import { type Machine } from '../sim/ride/machine';
 import type { RideSpec } from '../sim/ride/tuning';
 import type { World } from '../sim/World';
+import { plateScale } from '../world/plates';
 import { createPropInstancer, type InstancedProp } from '../world/Props';
 import { lampCode, rideWheels } from '../world/vehicleParts';
 import type { FxLike } from './fxTypes';
 import type { Physics } from './phys/Physics';
 
 const MAX = 12;
-const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _one = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _d = new THREE.Vector3();
+const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _d = new THREE.Vector3();
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Where a machine is drawn between two ticks. Its model looks to +Z with the left side at +X, like the people on it. */
@@ -53,7 +54,7 @@ export class RideView {
       m.lift += (want - m.lift) * Math.min(1, dt * 14);
       machinePose(m, alpha, _p, _q);
       if (r.on) { const s = performance.now() * 0.001; _p.y += Math.sin(s * (95 + 60 * m.rpm)) * 0.0011; }
-      ip.setInstance(i, { m: _m.compose(_p, _q, _one), color: r.color, st: [-m.steer, rideWheels(m.spinF, m.spinR, !!r.seats[0]) + 1e-4], lit: lampCode(r.on && dark ? { head: true } : undefined, 0), hide: false });
+      ip.setInstance(i, { m: _m.compose(_p, _q, _s.setScalar(plateScale(r.plate))), color: r.color, st: [-m.steer, rideWheels(m.spinF, m.spinR, !!r.seats[0]) + 1e-4], lit: lampCode(r.on && dark ? { head: true } : undefined, 0), hide: false });
       if (r.on && this.puff <= 0 && m.throttle > 0.5 && m.speed < 5) { _d.set(0.17, 0.34, -0.95).applyQuaternion(_q).add(_p); fx?.smokeColumn?.(_d, 0.05); }
     }
     if (this.puff <= 0) this.puff = 0.12;
