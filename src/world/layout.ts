@@ -1380,7 +1380,7 @@ export const STATIONS: StationDef[] = [
   // admission / enquiry hall by the main gate: west wall by the entrance (floor slab 5 cm over the raised forecourt)
   { id: 'buy_smg_adm', kind: 'weapon', item: 'smg', pos: [158.1, -118.0], y: TERRAIN.h + 0.05, cost: 1500, label: 'Admissions office locker — SMG' },
   // 2-wheeler parking, PES Innovation Lab: past the desk rows
-  { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: pkAt(10.4, 120.4), y: PARKING.road, face: propToward(pkAt(10.4, 120.4), pkAt(10.4, 122)), cost: 2500, label: 'Innovation Lab crate — Rifle' },
+  { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: pkAt(3.5, 120.4), y: PARKING.road, face: propToward(pkAt(3.5, 120.4), pkAt(3.5, 122)), cost: 2500, label: 'Innovation Lab crate — Rifle' },
   // GJB admission hall: on the west wall, between the dark window and the door to the exam centre
   { id: 'buy_shotgun_gjb', kind: 'weapon', item: 'shotgun', pos: [21.0, -99.1], y: 0, face: propToward([21.0, -99.1], [19, -99.1]), cost: 1200, label: 'Sports office cabinet — Shotgun' },
   // BE block 1st floor, computer lab 108: beside the board

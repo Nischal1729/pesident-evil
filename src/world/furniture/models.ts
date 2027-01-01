@@ -1,6 +1,7 @@
 import { curve, lerp, rrect, type Kind, type Model, type P2, type P3 } from './mesh';
 import { glide, loft, screw } from './parts';
 import { THINGS } from './things';
+import { LAB_THINGS } from './labThings';
 
 /**
  * The furniture of the campus. Every model stands on y = 0 with its middle over the origin; who sits on it, reads from it or
@@ -419,5 +420,5 @@ export const MODELS: Record<string, (m: Model, a: Args) => void> = {
   table_cloth: (m, a) => clothTable(m, a[0], a[1], a[2]), trophy: (m, a) => trophy(m, a[0], a[1]), pin_board: (m, a) => pinBoard(m, a[0], a[1]), board_stand: (m, a) => boardStand(m, a[0], a[1], a[2]),
   canteen_round: canteenRound, chair_board: boardChair, chair_office: officeChair, lockers: (m, a) => lockers(m, a[0]), speaker_wall: wallSpeaker, scrubber,
   palm_pot: (m, a) => palm(m, a[0], a[1]),
-  ...THINGS,
+  ...THINGS, ...LAB_THINGS,
 };

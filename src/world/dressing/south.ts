@@ -1,4 +1,3 @@
-import { labPCs } from '../gjb/parking';
 import { PARKING, pkAt } from '../layout';
 import type { Stage } from './stage';
 
@@ -24,11 +23,13 @@ export function parking(s: Stage): void {
   put('sacks', 16.4, 121.1, PI); put('crate', 18.0, 121.3, 0.2); put('crate', 18.05, 121.3, -0.1, { y: y + 0.26 }); put('crate', 18.9, 121.35, 0.4); put('cardbox', 9.9, 121.4, 0.3); put('bucket', 15.3, 121.4, 0.2); put('tyre', 22.6, 121.2, 0.3); put('pallet', 23.9, 118.2, 0.3); put('barrel_blue', 24.3, 121.2, 1); put('boards', 21.6, 121.5, 0.03); near((x, z) => s.papers(x, z, 3, 4, y), 7, 119.4); near((x, z) => s.lantern(x, z, y), 7.6, 120.1);
   // ground deck
   near((x, z) => s.belongings(x, z, 3, 5, r), 3.6, 21); near((x, z) => s.scatter(['helmet', 'backpack', 'slippers', 'cans', 'papers_a'], x, z, 9, 9, { y: r }), 4, 44); near((x, z) => s.scatter(['helmet', 'papers_a', 'cans', 'slippers'], x, z, 7, 6, { y: r }), 15, 99); trail([[0.9, 22], [3.3, 24.6], [3.6, 30]], 0.7, r); near((x, z) => s.body('blanket', x, z, 0.2, r), 3.5, 32.0);
-  // the labs: a PC at every seat, two still alight, steel racks, lockers and a cupboard along the PIL's west wall
-  labPCs().forEach(([x, z, w, dy], i) => s.put(i === 3 || i === 17 ? 'pc_on' : 'pc', x, z, w + s.span(-0.06, 0.06), { y: dy, solid: false, force: true, shadow: false }));
-  ['rack_loaded', 'rack_loaded', 'lockers', 'lockers', 'rack', 'rack_loaded', 'almirah', 'rack_loaded', 'rack'].forEach((n, i) => put(n, 0.55, 109.3 + i * 1.22, H, { y: r, solid: false, force: true }));
-  put('laptop', 7.7, 108.25, 0.25, { y: 4.11 }); put('toolbox', 8.2, 108.15, 0.3, { y: 4.11 }); put('cable', 7.25, 108.2, 1.4, { y: 4.11 }); put('cardbox', 5.6, 108.2, 0.2, { y: 4.11 });
-  near((x, z) => s.papers(x, z, 1.4, 3, r), 16, 110.6); near((x, z) => s.belongings(x, z, 1.2, 3, r), 17.4, 109.2); near((x, z) => s.papers(x, z, 2.6, 4, r + 0.01), 6, 115.6); put('cable', 8.2, 115.4, 1, { y: r + 0.01 });
+  // the labs (their furniture: gjb/labs.ts): what people left on the desks and beside them
+  const t = 3.966, f = r + 0.01;
+  for (const [u, v, w] of [[4.45, 110.08, 0.1], [5.9, 113.02, -0.15], [5.8, 115.98, 0.05], [10.1, 115.96, 0.2], [7.3, 112.3, PI + 0.1], [4.5, 115.26, PI - 0.1], [8.7, 113.0, 0]]) put('laptop', u, v, w, { y: t, solid: false, force: true });
+  for (const [u, v, w, y] of [[6.65, 115.9, 0.3, t], [9.5, 112.3, 2.6, t], [3.8, 113.75, 1.1, f], [7.9, 116.75, 4, f], [6.2, 110.9, 2, f], [11.7, 117.2, 0.6, f]]) put('backpack', u, v, w, { y, solid: false, force: true });
+  put('helmet', 8.05, 110.1, 0.4, { y: t, solid: false, force: true }); put('helmet', 3.75, 115.9, 2, { y: t, solid: false, force: true }); for (const [u, v] of [[6.4, 110.15], [7.9, 113.1], [3.6, 112.35], [9.3, 115.3]]) put('bottle', u, v, u, { y: t, solid: false, force: true });
+  put('trashbag', 3.95, 107.55, 1, { y: f, solid: false }); put('toolbox', 7.3, 107.45, 0.3, { y: t, solid: false, force: true }); put('cable', 9.25, 110.15, 1.4, { y: t, solid: false, force: true }); put('cable', 11.6, 111.2, 1, { y: f });
+  near((x, z) => s.papers(x, z, 1.4, 3, r), 16, 110.6); near((x, z) => s.belongings(x, z, 1.2, 3, r), 17.4, 109.2); near((x, z) => s.papers(x, z, 2.6, 4, r + 0.01), 6, 115.6);
 }
 
 /** South campus: the paved end of the garden, food court, F-Block yard, hostel yard. */

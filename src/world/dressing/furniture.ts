@@ -17,14 +17,14 @@ const hash = (x: number, z: number, k: number) => { const s = Math.sin(x * 91.7 
  * A chair (or stool) on the floor at (x, y, z), sitter facing `yaw`. Nobody left politely: most are pushed back or turned,
  * some lie on the floor, a few are gone (`mess` 0…1).
  */
-export function chairAt(name: 'chair' | 'chair_orange' | 'stool', x: number, y: number, z: number, yaw: number, mess = 0.5): void {
+export function chairAt(name: 'chair' | 'chair_orange' | 'chair_lab' | 'chair_task' | 'stool', x: number, y: number, z: number, yaw: number, mess = 0.5): void {
   const a = hash(x, z, 1), b = hash(x, z, 2), c = hash(x, z, 3);
   if (a < mess * 0.14) return;
   if (a < mess * 0.42) { // knocked over backwards or sideways
     const back = 0.18 + b * 0.25, side = (c - 0.5) * 0.3;
     const px = x - Math.sin(yaw) * back + Math.cos(yaw) * side, pz = z - Math.cos(yaw) * back - Math.sin(yaw) * side;
     const flip = b < 0.5;
-    put({ name, x: px, y: y + (name === 'stool' ? 0.17 : flip ? 0.22 : 0.215), z: pz, yaw: yaw + (c - 0.5) * 1.6, pitch: flip ? -Math.PI / 2 - (name === 'stool' ? 0 : 0.1) : 0, roll: flip ? 0 : Math.PI / 2, shadow: false });
+    put({ name, x: px, y: y + (name === 'stool' ? 0.17 : name === 'chair_lab' ? (flip ? 0.315 : 0.302) : name === 'chair_task' ? (flip ? 0.29 : 0.272) : flip ? 0.22 : 0.215), z: pz, yaw: yaw + (c - 0.5) * 1.6, pitch: flip ? -Math.PI / 2 - (name === 'stool' ? 0 : 0.1) : 0, roll: flip ? 0 : Math.PI / 2, shadow: false });
     return;
   }
   const push = mess * 0.22 * b;
@@ -38,6 +38,8 @@ export function pieceAt(name: string, x: number, y: number, z: number, yaw: numb
 export function pieceDown(name: string, x: number, y: number, z: number, yaw: number, reach = 0.22, side = false, color?: number): void {
   put({ name, x, y: y + reach, z, yaw, pitch: side ? 0 : -Math.PI / 2 - 0.06, roll: side ? Math.PI / 2 : 0, shadow: false, color });
 }
+/** Something flat that leans with its back against a wall, `lean` rad out of the upright; (x, y, z) is the middle of its lower edge. */
+export function pieceLean(name: string, x: number, y: number, z: number, yaw: number, lean: number): void { put({ name, x, y, z, yaw, pitch: -lean, roll: 0, shadow: false }); }
 /** Something on a table or shelf at height y, turned a little. */
 export function itemAt(name: string, x: number, y: number, z: number, yaw: number, jitter = 0.12): void {
   put({ name, x, y, z, yaw: yaw + (hash(x, z, 4) - 0.5) * 2 * jitter, pitch: 0, roll: 0, shadow: false });
