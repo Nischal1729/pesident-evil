@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { Assets } from '../core/Assets';
 import type { CastDef } from '../sim/campaign/scenes';
+import { loadKit } from '../world/dressing/kit';
+import { busHandle, busRadio, busSeat } from '../world/furniture/busparts';
+import { furnitureGeometry } from '../world/furniture/kit';
+import { furnitureMaterial } from '../world/furniture/material';
 import { injectWorldLighting } from '../world/materials';
 import { isGlass, vehicleGlass } from '../world/vehicleParts';
 
@@ -25,6 +29,27 @@ function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => voi
 const rnd = (() => { let s = 7; return (): number => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
 const SEAT: [number, number][] = [[0.9, 1], [0.47, 1], [-0.47, 1], [-0.9, 1]];
 
+/** Every seat of the model: [x, z, height of its back]. */
+const PLACES: [number, number, number][] = [...ROWS.flatMap((z) => SEAT.map(([x]): [number, number, number] => [x, z, 0.65])), ...[-0.96, -0.48, 0, 0.48, 0.96].map((x): [number, number, number] => [x, -4.85, 0.74]), [-0.62, 3.46, 0.74]];
+/** The model's seats are rounded boxes: they leave it, with the bar hidden in their backs. busparts.ts has better ones. */
+function unseat(geo: THREE.BufferGeometry, place: THREE.Matrix4): THREE.BufferGeometry {
+  const p = geo.getAttribute('position'), ix = geo.getIndex(); if (!ix) return geo;
+  const c = Math.cos(Math.PI / 18), s = Math.sin(Math.PI / 18), v = new THREE.Vector3(), in_ = new Uint32Array(p.count), e = 0.006; // bit per vertex: which seat (+1)
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyMatrix4(place);
+    for (let k = 0; k < PLACES.length; k++) {
+      const [x, z, h] = PLACES[k], dx = v.x - x, dz = v.z - z; if (Math.abs(dx) > 0.214 + e || Math.abs(dz) > 0.5) continue;
+      const a = dz + 0.205, b = v.y - 0.42, up = b * c - a * s, out = a * c + b * s; // in the frame of the leaning back
+      if ((Math.abs(dz - 0.02) < 0.21 + e && Math.abs(v.y - 0.43) < 0.055 + e) || (up > -e && up < h + e && Math.abs(out) < 0.0425 + e)) { in_[i] = k + 1; break; }
+    }
+  }
+  const keep: number[] = []; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), d = ix.getX(i + 2); if (!in_[a] || in_[a] !== in_[b] || in_[a] !== in_[d]) keep.push(a, b, d); }
+  const g = geo.clone(); g.setIndex(keep); return g;
+}
+
+/** Bags on the racks: what, where, turned, colour. */
+const LUGGAGE: [string, number, number, number, number][] = [['duffel', -0.99, 1.5, 1.5, 0x9c4a50], ['backpack', -1.0, 0.55, 1.9, 0x747e8c], ['backpack', 1.0, 2.5, -1.4, 0x869a6c], ['duffel', 1.0, 0.9, 1.65, 0x5c6678], ['backpack', -1.0, -1.0, 1.3, 0xc07a50], ['duffel', -0.99, -2.3, 1.55, 0x7c98b0], ['backpack', 1.0, -1.5, -1.8, 0x5f7cba], ['duffel', 1.0, -3.1, 1.6, 0xa8a686]];
+
 /** The model: tools/props/bus.py `college_bus_ride`, the inside of the bus the squad has just been escorting. */
 let model: Promise<THREE.Group | null> | null = null;
 export function loadBusInside(assets: Assets): Promise<THREE.Group | null> {
@@ -44,6 +69,7 @@ export function loadBusInside(assets: Assets): Promise<THREE.Group | null> {
         mat.customProgramCacheKey = () => 'bus_inside_v1';
         for (const t of [mat.map, mat.roughnessMap]) if (t) t.anisotropy = 8;
       }
+      m.updateWorldMatrix(true, false); m.geometry = unseat(m.geometry, m.matrixWorld);
       m.material = mat;
       m.castShadow = m.receiveShadow = true;
     });
@@ -57,7 +83,6 @@ export function buildBusInside(assets: Assets): THREE.Group {
   g.name = 'bus_inside';
   void loadBusInside(assets).then((m) => { if (m) g.add(m); });
   const std = (o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0, ...o });
-  const put = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rx = 0): void => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.x = rx; q.castShadow = q.receiveShadow = true; g.add(q); };
   // ---- what is written up
   const sign = (w: number, h: number, x: number, y: number, z: number, ry: number, draw: (c: CanvasRenderingContext2D) => void, glow = 0): void => {
     const t = canvas(1024, Math.round((1024 * h) / w), draw), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std({ map: t, roughness: 0.5, ...(glow ? { color: 0x111111, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: glow } : {}) }));
@@ -67,10 +92,20 @@ export function buildBusInside(assets: Assets): THREE.Group {
   // on the partition behind the driver, for the passengers
   sign(0.56, 0.14, -0.76, 0.74, 2.962, Math.PI, (c) => { c.fillStyle = '#b3201a'; c.fillRect(0, 0, 1024, 256); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `700 78px ${KN}`; c.fillText('ಚಾಲಕರೊಂದಿಗೆ ಮಾತನಾಡಬೇಡಿ', 512, 108, 960); c.font = '700 74px "Barlow Condensed",sans-serif'; c.fillText('DO NOT TALK TO THE DRIVER', 512, 206, 960); });
   sign(0.30, 0.13, -0.76, 0.56, 2.962, Math.PI, (c) => { c.fillStyle = '#e8b13c'; c.fillRect(0, 0, 1024, 444); c.fillStyle = '#1c2a4a'; c.textAlign = 'center'; c.font = '900 200px "Barlow Condensed",sans-serif'; c.fillText('ROUTE 11', 512, 210); c.font = '700 116px "Barlow Condensed",sans-serif'; c.fillText('NICE ROAD VIA PES', 512, 360, 960); });
-  // ---- the radio on the tool box beside the driver
-  const dark = std({ color: 0x1b1c1f, roughness: 0.6 }), steel = std({ color: 0xb9bcc0, metalness: 0.95, roughness: 0.32 });
-  put(new THREE.BoxGeometry(0.27, 0.085, 0.13), dark, 0.03, 0.795, 4.53);
-  for (const x of [-0.085, 0.145]) put(new THREE.CylinderGeometry(0.013, 0.013, 0.02, 16), steel, x, 0.793, 4.46, Math.PI / 2);
+  // ---- seats, a handle on the aisle corner of each pair, the radio on the tool box beside the driver
+  const furn = furnitureMaterial(), set = (geo: THREE.BufferGeometry, at: [number, number, number, number][]): void => { const q = new THREE.InstancedMesh(geo, furn, at.length), e = new THREE.Object3D(); at.forEach(([x, y, z, yaw], i) => { e.position.set(x, y, z); e.rotation.y = yaw; e.updateMatrix(); q.setMatrixAt(i, e.matrix); }); q.castShadow = q.receiveShadow = true; q.computeBoundingSphere(); g.add(q); };
+  for (const h of [0.65, 0.74]) set(furnitureGeometry((m) => busSeat(m, h)), PLACES.filter((p) => p[2] === h).map(([x, z], i) => [x, 0, z, 0.012 * Math.sin(i * 7.3)]));
+  for (const e of [1, -1]) set(furnitureGeometry((m) => busHandle(m, 0.65, e)), ROWS.map((z) => [-e * 0.47, 0, z, 0]));
+  set(furnitureGeometry(busRadio), [[0.03, 0.795, 4.53, Math.PI]]);
+  // ---- what they have with them, on the racks
+  void Promise.all([loadKit(assets, 'dress'), loadKit(assets, 'more')]).then((kits) => {
+    const e = new THREE.Object3D(), c = new THREE.Color();
+    for (const name of ['duffel', 'backpack']) for (const k of kits) {
+      const it = k?.items.get(name), list = LUGGAGE.filter((l) => l[0] === name); if (!it) continue;
+      for (const p of it.parts) if (p.kind !== 'label') { const geo = p.geo.clone(); geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(geo.getAttribute('position').count * 4).fill(255), 4, true)); const q = new THREE.InstancedMesh(geo, k!.mat, list.length); list.forEach(([, x, z, yaw, hex], i) => { e.position.set(x, 1.595 - it.box.min.y, z); e.rotation.y = yaw; e.updateMatrix(); q.setMatrixAt(i, e.matrix); q.setColorAt(i, c.set(hex)); }); q.castShadow = q.receiveShadow = true; q.computeBoundingSphere(); g.add(q); }
+      break;
+    }
+  });
   sign(0.17, 0.047, 0.03, 0.798, 4.4635, Math.PI, (c) => { c.fillStyle = '#04110a'; c.fillRect(0, 0, 1024, 283); c.fillStyle = '#6dffb0'; c.font = '700 190px "Barlow Condensed",monospace'; c.fillText('90.4', 60, 205); c.font = '600 82px "Barlow Condensed",sans-serif'; c.fillText('FM   CAMPUS', 480, 130); c.fillRect(480, 170, 440, 10); c.fillRect(740, 150, 12, 50); }, 1.6);
   // ---- dust on the glass: the low sun catches it
   const smear = canvas(256, 256, (c) => { c.clearRect(0, 0, 256, 256); for (let i = 0; i < 130; i++) { const x = rnd() * 256, y = rnd() * 256, r = 6 + rnd() * 40, k = c.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, 'rgba(255,240,215,.13)'); k.addColorStop(1, 'rgba(255,240,215,0)'); c.fillStyle = k; c.fillRect(x - r, y - r, r * 2, r * 2); } });

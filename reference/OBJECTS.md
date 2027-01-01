@@ -61,7 +61,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Remote for the slides on the Opera House lectern (was not there to be seen) | `objectiveProps.ts`, `furniture/goals.ts` | 1 | own model, green light when it can be pressed | 1 | done |
 | Lift car and doors | `lift.ts` | boxes | done |
 | Announcer's booth (title) | `story/booth.ts` | boxes in part | 2, todo |
-| Inside of the bus (opening) | `story/busride.ts` | model, a few boxes | 2, todo |
+| Inside of the bus (last scene): 38 seats, grab handles, radio, luggage on the racks | `story/busride.ts`, models in `furniture/busparts.ts` | own models; shell, rails, dash from the file | done |
 
 ## Gate, forecourt, outside
 
@@ -127,8 +127,9 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 |---|---|---|---|---|---|
 | Canteen sets, waiting benches, desks, desk benches, almirahs, counters, coolers, bins, pin boards, stacked chairs | `mrdInterior.ts` | 80 | kit | 1 | done |
 | Auditorium seats (331), stage lectern, cups, draped table | `mrdHall.ts` | 72 rows | kit | 1 | done |
-| Wall fans | `mrdInterior.ts` | 328 ▫ | boxes | 2 | waits (MRD) |
-| Brass lamp with marigolds, blue letters, basketball boards, loudspeakers | `mrdHall.ts` | 60 ▫ | boxes, cylinders | 2 | waits (MRD) |
+| Wall fans | `mrdParts.ts` wallFan | 5 | kit `fan_wall` | 1 | done |
+| Brass lamp with marigolds, blue letters on the lectern, hung loudspeakers | `mrdHall.ts` | 4 | kit `lamp_brass`, `letters_pesu`, `speaker_hung` | 1 | done |
+| Basketball boards, air duct | `mrdHall.ts` | 20 ▫ | boxes; the duct round | 1 | fine |
 | Doors with long handles, glazing | `mrdInterior.ts` | 600 ▫ | boxes | 1 | waits (MRD) |
 | Theatre side: condensers, canopy, fire exit, meter board | `mrdShell.ts` | 1227 ▫ | kit coolers, window, `box_meter`, door levers; canopy, fire exit boxes | 2 | done; rest edges |
 

@@ -182,12 +182,12 @@ function outdoorUnit(m: Model, boxed = true): void {
   m.mat('rubber', '#26272a').tube([[0.4, 0.34, 0.25], [0.47, 0.33, 0.22], [0.505, 0.44, 0.14], [0.505, 0.5, 0.05], [0.505, 0.5, -0.12]], 0.018, { bend: 0.06, n: 6 }); m.mat('plastic', '#8b897f').tube([[0.3, 0.03, 0.2], [0.33, -0.1, 0.08], [0.35, -0.75, 0.03]], 0.0095, { bend: 0.05, n: 5 });
 }
 /** Lever handle on its plate, lock below; on a leaf whose face is z = 0. `s` 1: the lever points to +x. */
-function lever(m: Model, s = 1): void {
+export function lever(m: Model, s = 1): void {
   m.hung = true; m.mat('steel', '#aeb2b5').at([0, 0, 0], () => m.plate(rrect(0.042, 0.22, 0.01, 3), 0, 0.005, { r: 0.0015 }), 0, 90); m.mat('chrome', '#c1c5c8').at([0, 0.045, 0.005], () => m.lathe([[0.013, 0], [0.011, 0.012], [0.0085, 0.016], [0.0085, 0.05]], 12), 0, 90); m.tube([[0, 0.045, 0.05], [s * 0.012, 0.045, 0.052], [s * 0.118, 0.041, 0.05], [s * 0.126, 0.041, 0.04]], 0.0088, { bend: 0.01, n: 9, touch: 0.95 });
   m.mat('steel', '#8d9195').at([0, -0.05, 0.005], () => m.lathe([[0.011, 0], [0.01, 0.003], [0, 0.003]], 12), 0, 90); m.mat('plastic', '#111').box(0, -0.05, 0.0085, 0.0025, 0.01, 0.001, { r: 0 }); for (const y of [-0.095, 0.095]) { m.mat('chrome', '#9da1a4').at([0, y, 0.005], () => screw(m, 0, 0, 0, 0.005), 0, 90); }
 }
 /** Upright bar handle, `h` long, standing 5 cm off the leaf. */
-function pull(m: Model, h = 0.4, r = 0.012): void { m.hung = true; m.mat('chrome', '#bfc3c6').tube([[0, -h / 2, 0.052], [0, h / 2, 0.052]], r, { n: 12, touch: 0.95 }); for (const s of [-1, 1]) { m.tube([[0, s * h * 0.38, 0], [0, s * h * 0.38, 0.05]], r * 0.75, { n: 9, cap: false }); m.at([0, s * h * 0.38, 0], () => m.lathe([[r * 1.7, 0], [r * 1.6, 0.004], [r, 0.005]], 12), 0, 90); } }
+export function pull(m: Model, h = 0.4, r = 0.012): void { m.hung = true; m.mat('chrome', '#bfc3c6').tube([[0, -h / 2, 0.052], [0, h / 2, 0.052]], r, { n: 12, touch: 0.95 }); for (const s of [-1, 1]) { m.tube([[0, s * h * 0.38, 0], [0, s * h * 0.38, 0.05]], r * 0.75, { n: 9, cap: false }); m.at([0, s * h * 0.38, 0], () => m.lathe([[r * 1.7, 0], [r * 1.6, 0.004], [r, 0.005]], 12), 0, 90); } }
 
 export const STREET: Record<string, (m: Model, a: number[]) => void> = {
   seat_unit: (m) => seatUnit(m), chair_mono: monoChair, counter_inox: (m, a) => inoxCounter(m, a[0], a[1], a[2], a[3]), sink_inox: (m, a) => inoxSink(m, a[0], a[1], a[2], a[3]), trough: (m, a) => trough(m, a[0], a[1], a[2]), pot_ring: (m, a) => potOnRing(m, a[0], a[1], a[2]),
