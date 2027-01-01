@@ -242,6 +242,7 @@ export class SurvivorView extends CharView {
     this.flash = 0;
     if (an.dead) {
       if (!this.doll) {
+        if (this.weapon && this.holder.visible) this.letGo(); // (animate() takes it away)
         this.animate(1 / 60);
         const l = Math.hypot(an.hitDirX, an.hitDirZ) || 1;
         this.collapse(an.hitDirX / l, an.hitDirZ / l, 1);
@@ -254,9 +255,26 @@ export class SurvivorView extends CharView {
     }
     this.getUp();
     this.frame++;
+    const had = this.holder.visible && !!this.weapon;
     if (this.dist < near * 1.5 || this.frame % 2 === 0) { this.animate(this.pending); this.pending = 0; }
     this.write();
+    if (an.downed) { if (had && !this.holder.visible) this.letGo(); } else if (this.laid) { this.ctx.physics?.dropped.take(`gun:${this.s.id}`); this.laid = false; }
+    if (this.shed) { // the hand with the empty magazine is at the belt: let go of it there
+      this.shed = false;
+      if (this.mag && this.dist < 25) this.ctx.physics?.dropped.add(`mag:${this.weaponId}:${this.tier}`, `mag:${this.s.id}`, this.mag, 0.35, this.mvx * 0.8 + (Math.random() - 0.5) * 0.5, -0.5, this.mvz * 0.8 + (Math.random() - 0.5) * 0.5, 30);
+    }
   }
+
+  /** The weapon falls from the hands. */
+  private letGo(): void {
+    if (!this.weapon || this.dist > 40) return;
+    // away from the body, forward and to the right, or it would end up under the legs
+    const f = this.yaw, sx = Math.sin(f), cz = Math.cos(f), out = 0.9 + Math.random() * 0.5, side = 1.3 + Math.random() * 0.5;
+    this.ctx.physics?.dropped.add(`gun:${this.weaponId}:${this.tier}`, `gun:${this.s.id}`, this.weapon, this.hold.kind === 'pistol' ? 0.9 : 3.4, this.mvx * 0.7 + sx * out - cz * side, 0.8, this.mvz * 0.7 + cz * out + sx * side, 45);
+    this.laid = true;
+  }
+  /** its weapon lies on the floor; the empty magazine is to be let go of; it was, in this reload */
+  private laid = false; private shed = false; private emptied = false;
 
   protected animate(dt: number): void {
     const s = this.s, an = s.anim, p = this.pose, bind = 0.895, r = this.rig, n = this.pool.bones;
@@ -610,6 +628,7 @@ export class SurvivorView extends CharView {
     if (this.mag) {
       if (out + belt > 0.001) this.mag.position.set(this.magAt.x + mx + _t.x, this.magAt.y + my + _t.y, this.magAt.z + mz + _t.z); else this.mag.position.copy(this.magAt);
       this.mag.visible = belt < 0.97;
+      if (q < 0.3) this.emptied = false; else if (!this.mag.visible && !this.emptied) { this.emptied = true; this.shed = true; }
     }
     if (this.round) this.round.visible = single && this.ld > 0.5 && q > 0.4 && q < 0.88;
   }
