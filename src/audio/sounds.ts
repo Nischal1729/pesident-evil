@@ -57,6 +57,8 @@ export const SOUNDS = {
   bang: thing(-13, { ref: 5, jit: 0.08, gap: 0.12 }), paw: thing(-21, { jit: 0.1, gap: 0.2 }), latch: thing(-18),
   // ---- things picked up and used
   ammo: part(-19), gear: part(-19), medkit: part(-19), bandage: part(-18), paper: part(-19), keyring: part(-21), steel: thing(-19), gulp: part(-17), breaker: thing(-12, { rev: 0.3 }), pour: thing(-17), toolbox: thing(-17), squelch: thing(-20),
+  // ---- vehicles (pack `ride`; engines, tyres and wind are made by rideCore.ts)
+  kick: thing(-15, { ref: 3, jit: 0.04, prio: 7 }), horn_scooter: thing(-9, { ref: 9, roll: 0.55, jit: 0, lev: 0, max: 2, prio: 8, rev: 0.35 }), horn_bike: thing(-9, { ref: 10, roll: 0.55, jit: 0, lev: 0, max: 2, prio: 8, rev: 0.35 }), horn_big: thing(-8, { ref: 11, roll: 0.55, jit: 0, lev: 0, max: 2, prio: 8, rev: 0.35 }),
   // ---- the lift
   lift_ding: thing(-17, { jit: 0, ref: 3, rev: 0.25 }), lift_open: thing(-16, { jit: 0.02, ref: 3, rev: 0.25 }), lift_shut: thing(-12, { jit: 0.02, ref: 3, rev: 0.25 }), lift_run: thing(-17, { ref: 2.5, jit: 0, max: 1, prio: 7, rev: 0 }), lift_thud: thing(-9, { ref: 4, prio: 8, rev: 0.3 }),
   // ---- the interface: paper, a pen, a stamp. No beeps

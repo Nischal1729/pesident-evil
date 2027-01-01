@@ -194,6 +194,45 @@ def face(c, m, P, uv, tris, reg, meta):
     return oil * (1 - hair)
 
 
+def close_up(c, m, nr, P, uv, tris, reg, meta, d):
+    """Survivors: what facemap.py painted for the close-up goes into the atlas too, small: from further away it is the same face. The rest of the
+    skin of the head (ears, neck, scalp) gets the even tone of it: these heads were photographed in different light."""
+    f, fits = os.path.join(d, 'face.png'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'facemap.json')
+    if meta['kind'] == 'infected' or not os.path.exists(f):
+        return
+    R = c.shape[0]
+    a = np.asarray(Image.open(f), np.float32) / 255
+    fit = json.load(open(fits))[meta['id']]
+    K = a.shape[1]
+    lin = lambda q: np.where(q <= 0.04045, q / 12.92, ((np.maximum(q, 0) + 0.055) / 1.055) ** 2.4)
+    srgb = lambda q: np.where(q <= 0.0031308, q * 12.92, 1.055 * np.maximum(q, 1e-9) ** (1 / 2.4) - 0.055)
+    pos, ok = positions(P, uv, tris[reg[tris[:, 0]] == 3], R)
+    e = P[(reg == 5) & (P[:, 0] > 0)]
+    ey = (e[:, 1].min() + e[:, 1].max()) / 2
+    # ---- even tone
+    w = (m[..., 1] * ok).astype(np.float32)
+    L = lin(c[..., :3])
+    k = np.maximum(ndi.gaussian_filter(w, 14), 1e-4)
+    low = np.stack([ndi.gaussian_filter(w * L[..., q], 14) / k for q in range(3)], -1)
+    warm = smooth(0.064, 0.072, np.abs(pos[..., 0]))[..., None]
+    tone = 0.5 * np.array([0.95, 0.925, 0.90]) * (1 + warm * np.array([0.04, -0.06, -0.08])) * (1 - 0.15 * smooth(-0.095, -0.125, pos[..., 1] - ey))[..., None]
+    ev = np.clip(L * np.clip(tone / np.maximum(low, 0.02), 0.3, 3), 0, 1)
+    c[..., :3] = np.where(ok[..., None], c[..., :3] * (1 - w[..., None]) + srgb(ev) * w[..., None], c[..., :3])
+    # ---- the face
+    yy, xx = np.mgrid[0:R, 0:R].astype(np.float32)
+    x, y = ((xx + 0.5) / R * fit[0] + fit[1]) * K - 0.5, ((yy + 0.5) / R * fit[2] + fit[3]) * K - 0.5
+    inside = ok & (x > 0) & (x < K - 1) & (y > 0) & (y < K - 1)
+    s = fit[0] * K / R / 2.4
+    hi = np.concatenate([lin(a[:K, :, :3]), a[:K, :, 3:]], -1)
+    get = lambda q: np.stack([ndi.map_coordinates(ndi.gaussian_filter(q[..., i], s), [y, x], order=1, mode='nearest') for i in range(q.shape[2])], -1)
+    hi, lo = get(hi), get(a[K:])
+    t = (lo[..., 3] * inside)[..., None]
+    c[..., :3] = np.clip(c[..., :3] * (1 - t) + srgb(hi[..., :3]) * t, 0, 1)
+    m[..., 0] = m[..., 0] * (1 - t[..., 0]) + hi[..., 3] * t[..., 0]
+    m[..., 1] = m[..., 1] * (1 - t[..., 0]) + (1 - hi[..., 3]) * t[..., 0]
+    nr[:] = nr * (1 - t) + lo[..., :3] * 255 * t
+
+
 def main(d, out, mout, nout):
     im = Image.open(os.path.join(d, 'color.png')).convert('RGBA')
     c = np.asarray(im, np.float32) / 255
@@ -219,6 +258,7 @@ def main(d, out, mout, nout):
     nr = np.asarray(nim, np.float32).copy()
     oil = np.asarray(Image.fromarray(oil.astype(np.float32)).resize(nim.size, Image.BILINEAR))
     nr[..., 2] -= oil * 0.27 * 255
+    close_up(c, full, nr, P, uv, tris, reg, meta, d)
     Image.fromarray((np.clip(nr, 0, 255) + 0.5).astype(np.uint8)).save(nout)
     # (only what changed goes back into the mask, at its own size)
     size = mask.size[0]

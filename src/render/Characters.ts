@@ -104,7 +104,7 @@ export class CharacterManager {
     const lib = this.lib!, taken = new Set<string>();
     // players look as they chose; the rest of the squad takes a body nobody else has
     if (s.kind !== 'player') for (const v of this.views.values()) if (v instanceof SurvivorView) taken.add(v.body.id);
-    const b = lib.bodyForLook(s.look, s.name, taken);
+    const b = lib.bodyForLook(s.look, s.kind === 'player' ? '' : s.name, taken);
     return new SurvivorView(s, b, this.ctx!, b.female ? HEIGHT.female : HEIGHT.male, lib.skinForLook(s.look, b.id === 's_guard'), this.weapons);
   }
 
@@ -150,17 +150,19 @@ export class CharacterManager {
       if (!this.hideWorld) this.draw(v, dt);
     }
     if (this.views.size > seen.size) for (const [id, v] of this.views) if (!seen.has(id)) { v.dispose(); this.views.delete(id); }
-    for (const v of this.extras) this.draw(v, dt);
+    // a long lens brings the cast of a scene closer than they stand
+    const zoom = cam && this.extras.length ? Math.min(1, Math.max(0.25, Math.tan(((cam as THREE.PerspectiveCamera).fov * Math.PI) / 360) / 0.52)) : 1;
+    for (const v of this.extras) this.draw(v, dt, zoom);
     crowd.end();
   }
 
   /** Put a character into the batch for its distance, and into the shadow pass when it is close. */
-  private draw(v: CharView, dt: number): void {
+  private draw(v: CharView, dt: number, zoom = 1): void {
     if (v.row < 0 || v.dissolve >= 1) return;
     v.trailHair(dt);
     v.swingBags(dt);
-    const crowd = this.lib!.crowd, d = v.distance, q = this.q, far = v.body.infected ? 1 : 1.5, k = (q.animLodNear / 30) * far;
-    v.liven(dt, 8 * k);
+    const crowd = this.lib!.crowd, d = v.distance * zoom, q = this.q, far = v.body.infected ? 1 : 1.5, k = (q.animLodNear / 30) * far;
+    v.liven(dt, (8 * k) / zoom);
     // the camera is the last frame's: allow for a fast turn
     const p = v.root.position, f = v.fallen;
     if (f) _s.center.set(f.cx, f.cy, f.cz); else _s.center.set(p.x, p.y + 0.9 * v.scale, p.z);

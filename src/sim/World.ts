@@ -94,6 +94,8 @@ export interface NpcBrain {
   trailing: boolean;
   /** seconds without getting anywhere while the player is far off, and where that was */
   lost: number; lostX: number; lostZ: number;
+  /** seconds left behind by a rider */
+  away: number;
 }
 
 export interface InteractPrompt { text: string; progress: number; cost: number; canAfford: boolean }
@@ -110,6 +112,7 @@ const _hitRes = { dist: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, surface: 'grou
 // Follow-mode trail: an NPC stands its ground until it falls too far behind, then walks to its formation slot.
 const TRAIL_REPATH = 10; // m: start walking to the slot once this far from the player
 const TRAIL_STOP = 6; // m: stop trailing once back within this range
+const NEAR_BEHIND = [7, 5, 9], FAR_BEHIND = [19, 16, 13, 10];
 const TRAIL_ARRIVE = 1.5; // m: or once the slot itself is reached
 // Squad only engages what the player can plausibly see fighting near them (measured from the player).
 const NPC_ENGAGE_RANGE = 30, NPC_DARK_RANGE = 14; // (with the mains off at night they only shoot at what they can make out)
@@ -299,7 +302,7 @@ export class World {
     this.brains.set(n.id, {
       mode: 'follow', holdPos: n.pos.clone(), formation: new THREE.Vector2(right, back),
       thinkT: this.rand() * 0.2, targetId: 0, reviveId: 0, accuracy, reaction: 0.25 + this.rand() * 0.2, burst: 0,
-      barkCd: {}, strafeT: 0, strafeDir: 1, trailing: false, lost: 0, lostX: 0, lostZ: 0,
+      barkCd: {}, strafeT: 0, strafeDir: 1, trailing: false, away: 0, lost: 0, lostX: 0, lostZ: 0,
     });
     return n;
   }
@@ -626,6 +629,9 @@ export class World {
       const base = zone.pts[Math.floor(this.rand() * zone.pts.length)];
       const x = base[0] + (this.rand() - 0.5) * 8, z = base[1] + (this.rand() - 0.5) * 8;
       if (this.nav.isBlocked(x, z, terrainY(x, z))) continue;
+      // (behind a wall from the point it was meant for, like the closed part of the cricket ground, it could stand for ever and the wave would not end)
+      const off = Math.hypot(x - base[0], z - base[1]);
+      if (off > 0.3 && this.collision.raycast(base[0], terrainY(base[0], base[1]) + 1, base[1], (x - base[0]) / off, 0, (z - base[1]) / off, off + 0.3)) continue;
       let tooClose = false;
       for (const s of this.survivors) if (s.alive && Math.hypot(s.pos.x - x, s.pos.z - z) < 22) tooClose = true;
       if (tooClose) continue;
@@ -1764,8 +1770,8 @@ export class World {
 
   /** Co-op: a dead player comes back at the end of the wave beside a living teammate, with the starting loadout. */
   /** Put a squad mate who cannot get through on a clear spot behind the player, out of the picture. */
-  private catchUp(n: Survivor, p: Survivor): boolean {
-    for (const r of [7, 5, 9]) for (const da of [0, 0.5, -0.5, 1, -1]) {
+  private catchUp(n: Survivor, p: Survivor, far: readonly number[] = NEAR_BEHIND): boolean {
+    for (const r of far) for (const da of [0, 0.5, -0.5, 1, -1]) {
       const a = p.aimYaw + da, x = p.pos.x + Math.sin(a) * r, z = p.pos.z + Math.cos(a) * r; // the view goes to (-sin, -cos)
       if (this.nav.isBlocked(x, z, p.pos.y) || Math.abs(this.collision.groundAt(x, z, p.pos.y + 1) - p.pos.y) > 1.2 || !this.collision.los(p.pos.x, p.pos.y + 1, p.pos.z, x, p.pos.y + 1, z)) continue;
       n.pos.set(x, this.collision.groundAt(x, z, p.pos.y + 1), z);
@@ -1828,7 +1834,8 @@ export class World {
     }
     if (near) return { kind: 'thing', thing: near, prompt: { text: `${near.hold > 0 ? 'Hold E' : 'E'} · ${near.label}${near.cost ? ` (${near.cost})` : ''}`, progress: p.useId === near.id ? p.useP : 0, cost: near.cost, canAfford: pts >= near.cost } };
     const ride = this.rides.offer(p);
-    if (ride) return { kind: 'ride', ride, prompt: { text: ride.text, progress: p.useId === 'ride' ? p.useP : 0, cost: 0, canAfford: true } };
+    const asks = (o: NonNullable<typeof ride>) => ({ kind: 'ride' as const, ride: o, prompt: o.text ? { text: o.text, progress: p.useId === 'ride' ? p.useP : 0, cost: 0, canAfford: o.can } : null });
+    if (ride) return asks(ride);
     for (const st of STATIONS) {
       if (Math.hypot(st.pos[0] - p.pos.x, st.pos[1] - p.pos.z) > 2.0 || Math.abs(stationY(st) - p.pos.y) > 1.6) continue;
       let text = '';
@@ -1860,11 +1867,12 @@ export class World {
           : `Hold E to rebuild the ${gateName(g.id)} gate (${pct}%)`;
       return { kind: 'repair', gate: g, prompt: { text, progress: g.hp / g.maxHp, cost: 0, canAfford: true } };
     }
-    return { kind: null, prompt: null };
+    const row = p.tumbleT < 0 && p.kind === 'player' ? this.rides.garage.row(p) : null;
+    return row ? asks(row) : { kind: null, prompt: null };
   }
 
   private handleInteract(p: Survivor, input: PlayerInput, dt: number): void {
-    const it = this.getInteract(p);
+    const it = this.getInteract(p), had = p.useId === 'ride' ? p.useP : 0;
     p.anim.reviving = false;
     p.anim.show = false;
     if ((it.kind === 'thing' ? it.thing!.id : it.kind) !== p.useId || !input.interact) { p.useId = ''; p.useP = 0; }
@@ -1872,6 +1880,7 @@ export class World {
       const o = it.ride;
       if (!o) { if (input.interactPressed) this.rides.leave(p); }
       else if (!o.hold) { if (input.interactPressed) this.rides.use(p, o); }
+      else if (o.tap && !input.interact && (input.interactPressed || (had > 0 && had * o.hold < 0.3))) this.rides.use(p, o, true);
       else if (input.interact) {
         p.useId = 'ride'; p.useP += dt / o.hold; p.anim.reviving = true; p.vel.multiplyScalar(0.2);
         if (p.useP >= 1) { p.useId = ''; p.useP = 0; this.rides.use(p, o); }
@@ -2530,7 +2539,32 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   // NPC allies
   // ---------------------------------------------------------------------------------------------
+  /** On the back seat: shoots at what the others would shoot at, in any direction a body can turn to. */
+  private rideAlong(n: Survivor, b: NpcBrain, target: Zombie | undefined, dt: number): void {
+    const r = this.rides.of(n), q = n.anim.mount; if (!r || !r.seats[0]) { this.rides.dismount(n); return; }
+    if (q) q.on = Math.min(1, q.on + dt / 0.45);
+    const d = n.def; let aim = false;
+    if (target && d.kind === 'gun') {
+      const skill = npcSkill(this.skillWave), h = (target.type === 'crawler' ? 0.4 : 1.2) * target.scale, tx = target.pos.x - n.pos.x, tz = target.pos.z - n.pos.z, yaw = Math.atan2(-tx, -tz), dist = Math.hypot(tx, tz);
+      if (Math.abs(angleDiff(r.m.yaw, yaw)) < RIDE.sideArm + 0.25 && dist < effectiveRange(d)) {
+        aim = true; n.aimYaw = turnToward(n.aimYaw, yaw, 8 * dt); n.anim.aimPitch = Math.atan2(target.pos.y + h - (n.pos.y + 1.4), dist);
+        if (Math.abs(angleDiff(n.aimYaw, yaw)) < 0.15 && n.fireCd <= 0 && n.reloadT < 0 && n.switchT < 0 && (q?.on ?? 1) >= 1) {
+          if (n.slot.mag <= 0) this.startReload(n);
+          else {
+            if (b.burst <= 0) b.burst = d.auto ? 3 + Math.floor(this.rand() * 4) : 1;
+            this.fire(n, this.muzzlePos(n, _v2), _v3.set(target.pos.x + target.vel.x * 0.1, target.pos.y + h, target.pos.z + target.vel.z * 0.1), true);
+            n.fireCd = Math.max(n.fireCd, --b.burst <= 0 ? b.reaction + skill.reaction + this.rand() * 0.25 + (d.auto ? 0.2 : 0.3) : (60 / d.rpm) * 1.25);
+          }
+        }
+      }
+    }
+    n.anim.aiming = aim;
+    if (!aim) { n.aimYaw = turnToward(n.aimYaw, r.m.yaw, 4 * dt); n.anim.aimPitch = 0; }
+  }
+
   toggleNpcMode(): 'follow' | 'hold' {
+    const mine = this.player && this.rides.drives(this.player);
+    if (mine) { this.rides.company(mine); return 'follow'; }
     let mode: 'follow' | 'hold' = 'hold';
     const first = [...this.brains.values()][0];
     if (first) mode = first.mode === 'follow' ? 'hold' : 'follow';
@@ -2612,6 +2646,9 @@ export class World {
       if (!target && n.def.kind === 'gun' && n.slot.mag < n.def.mag * 0.5) this.startReload(n);
     }
 
+    if (n.tumbleT >= 0) { this.rides.tumble(n, dt); return; }
+    if (n.rideId) { this.rideAlong(n, b, target, dt); return; }
+
     // decide where to go
     const goal = _v.copy(n.pos);
     let urgent = false;
@@ -2628,6 +2665,9 @@ export class World {
       const distP = cost === INF ? Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : cost / 10;
       if (!b.trailing && distP > TRAIL_REPATH) b.trailing = true;
       // wedged somewhere far behind: they turn up again behind the player's back
+      // left behind by somebody on two wheels: they run, and while nobody looks they have run a good part of it already
+      if (distP < 24) b.away = 0; else if (this.rides.rodeOff(p) && (b.away += dt) > 5 && distP > RIDE.leave && Math.hypot(p.vel.x, p.vel.z) < 4.5 && !(target && Math.hypot(target.pos.x - n.pos.x, target.pos.z - n.pos.z) < 5)
+        && (distP > 70 || !this.collision.los(p.pos.x, p.pos.y + 1.6, p.pos.z, n.pos.x, n.pos.y + 1.5, n.pos.z)) && this.catchUp(n, p, FAR_BEHIND)) { b.away = 0; b.trailing = true; }
       if (this.lift.nextTrip(n, p)) { if (this.catchUp(n, p)) b.lost = 0; } else if (distP < 24 || target || Math.hypot(n.pos.x - b.lostX, n.pos.z - b.lostZ) > 2) { b.lost = 0; b.lostX = n.pos.x; b.lostZ = n.pos.z; } else if ((b.lost += dt) > 9 && this.catchUp(n, p)) b.lost = 0;
       if (b.trailing) {
         const c = Math.cos(p.aimYaw), s = Math.sin(p.aimYaw);
@@ -2644,7 +2684,9 @@ export class World {
     } else {
       goal.copy(b.holdPos);
     }
-    const seat = !urgent && b.mode === 'follow' && p && p.alive ? this.lift.seat(n, p) : null;
+    const follows = !urgent && b.mode === 'follow' && p && p.alive, hop = follows ? this.rides.backSeat(n, p) : null;
+    if (hop === 'on') return;
+    const seat = follows ? hop ?? this.lift.seat(n, p) : null;
     if (seat) goal.copy(seat);
     // push forward into weapon range of a visible target (leashed to the player / hold spot)
     if (!urgent && !seat && target && n.def.kind === 'gun') {
@@ -2676,7 +2718,7 @@ export class World {
     const followingPlayer = !urgent && b.mode === 'follow' && p && p.alive;
     const stopDist = seat ? 0.25 : urgent ? 1.1 : followingPlayer ? 1.4 : 0.8;
     if (gdist > stopDist || (aimClear && gdist > 0.2)) {
-      speed = gdist > 9 || urgent ? 4.6 : gdist > 4 ? 3.4 : 2.2;
+      speed = hop ? 5.2 : gdist > 16 && followingPlayer && this.rides.rodeOff(p!) ? RIDE.chase : gdist > 9 || urgent ? 4.6 : gdist > 4 ? 3.4 : 2.2;
       _dir2.y = -Infinity;
       // a sidestep spot was checked walkable and in plain sight (aimSidestep): go straight there, never via the
       // player field, which leads back down the aim line

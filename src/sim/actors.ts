@@ -97,6 +97,8 @@ export interface Look {
   /** somebody who has settled down: the movement they are in while they stay where they are (render/chars/survivor.ts `settled`) */
   act?: string;
   seed: number;
+  /** what makes a face this person's: folds of age (0..1), a bindi, glasses, which of the body's haircuts */
+  marks?: { age?: number; bindi?: boolean; glasses?: boolean; cut?: number };
 }
 
 export class Survivor extends Actor {

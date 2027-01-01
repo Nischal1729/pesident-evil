@@ -120,7 +120,7 @@ function bust(m: Model, k = 0): void {
     if (k % 3 === 1) o += 0.016 * g(b, 0.85) * ease((-0.42 - y) / 0.25) * (1 + 0.16 * Math.sin(b * 17)); // a beard
     const hair = Math.max(ease((y - 0.5) / 0.12), ease((Math.abs(b) - 1.15) / 0.25) * ease((y + 0.55) / 0.2)); o += hair * (0.01 + 0.0028 * Math.sin(a * 15 + y * 5 + k)) + 0.012 * g(Math.abs(b) - 1.5, 0.12) * g(y - 0.02, 0.2);
     return [c * (q * 0.066 * jaw + o), y * 0.1, s * (q * 0.082 + o)];
-  }, f ? 22 : 26, f ? 18 : 20, 0.003, { one: true }), (rnd(k, 4) - 0.5) * 50);
+  }, f ? 27 : 28, f ? 18 : 20, 0.003, { one: true }), (rnd(k, 4) - 0.5) * 50);
 }
 /** Big-bellied brass or copper jar with a clay pot standing in its mouth; the plant starts at 0.74. */
 function bellyJar(m: Model): void {
@@ -154,7 +154,7 @@ function stove(m: Model): void {
 }
 /** Aluminium cooking pot with a turned rim, two riveted handles and its lid. */
 function cookPot(m: Model, r: number, h: number): void {
-  const f = m.lod, n = f ? 10 : 34; m.mat('steel', '#a3a7a8', { touch: 0.4 }).lathe([[0, 0], [r * 0.86, 0], [r * 0.95, 0.012], [r, 0.04], [r, h - 0.02], [r + 0.014, h - 0.006], [r + 0.016, h], [r + 0.006, h]], n); m.lathe([[r + 0.008, h], [r + 0.008, h + 0.006], [r * 0.7, h + 0.028], [r * 0.2, h + 0.038], [0, h + 0.038]], n); m.at([0, h + 0.036, 0], () => m.lathe([[0.012, 0], [0.01, 0.014], [0.022, 0.02], [0.02, 0.03], [0, 0.033]], f ? 6 : 14)); for (const s of [-1, 1]) m.tube([[s * (r - 0.004), h * 0.74, -0.05], [s * (r + 0.035), h * 0.77, -0.045], [s * (r + 0.035), h * 0.77, 0.045], [s * (r - 0.004), h * 0.74, 0.05]], 0.0055, { bend: 0.016, n: f ? 4 : 8 }); if (!f) for (const s of [-1, 1]) for (const z of [-0.05, 0.05]) m.at([s * r, h * 0.74, z], () => screw(m, 0, 0, 0, 0.006), 0, 0, -s * 90);
+  const f = m.lod, n = f ? 32 : 34; m.mat('steel', '#a3a7a8', { touch: 0.4 }).lathe([[0, 0], [r * 0.86, 0], [r * 0.95, 0.012], [r, 0.04], [r, h - 0.02], [r + 0.014, h - 0.006], [r + 0.016, h], [r + 0.006, h]], n); m.lathe([[r + 0.008, h], [r + 0.008, h + 0.006], [r * 0.7, h + 0.028], [r * 0.2, h + 0.038], [0, h + 0.038]], n); m.at([0, h + 0.036, 0], () => m.lathe([[0.012, 0], [0.01, 0.014], [0.022, 0.02], [0.02, 0.03], [0, 0.033]], f ? 6 : 14)); for (const s of [-1, 1]) m.tube([[s * (r - 0.004), h * 0.74, -0.05], [s * (r + 0.035), h * 0.77, -0.045], [s * (r + 0.035), h * 0.77, 0.045], [s * (r - 0.004), h * 0.74, 0.05]], 0.0055, { bend: 0.016, n: f ? 4 : 8 }); if (!f) for (const s of [-1, 1]) for (const z of [-0.05, 0.05]) m.at([s * r, h * 0.74, z], () => screw(m, 0, 0, 0, 0.006), 0, 0, -s * 90);
 }
 /** The throne of pens (front +z, the back's fan rises from 0.42): bronze barrels with collars, split nibs, coiled grips between them. */
 function pensThrone(m: Model): void {

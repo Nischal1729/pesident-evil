@@ -207,6 +207,8 @@ def credits(R):
         for n, S in sounds.items():
             for c in S['clips']:
                 for L in c: use.setdefault(L['id'] if isinstance(L, dict) else L[0], set()).add(n)
+    # what tools/audio/ride.mjs cut for the vehicles
+    for i, what in json.load(open(os.path.join(ROOT, 'tools', 'audio', 'ride_used.json'))).items(): use.setdefault(int(i), set()).add(what)
     rows = []
     for i, names in use.items():
         m = json.load(open(os.path.join(RAW, str(i), 'meta.json')))
@@ -218,7 +220,7 @@ def credits(R):
     open(os.path.join(ROOT, 'docs', 'AUDIO_CREDITS.md'), 'w').write(
         R.CREDITS_HEAD + '\n## Recordings\n\n| Recording | Author | Licence | Used for |\n|---|---|---|---|\n'
         + '\n'.join(f'| [{esc(t)}]({pg}) | {esc(u)} | {deed(l)} | {n} |' for l, u, t, pg, n in rows)
-        + '\n\n## Music\n\n' + M.table())
+        + '\n\n## Music\n\n' + M.table().rstrip('\n') + '\n' + R.VOICES)
     # the names a CC BY licence asks for, in the README too
     by = sorted({esc(u) for l, u, *_ in rows if not l.startswith('CC0')}, key=str.lower)
     p = os.path.join(ROOT, 'README.md'); old = open(p).read(); x, y = '<!-- sound credits, written by tools/audio/build.py -->\n', '<!-- /sound credits -->'

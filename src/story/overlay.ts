@@ -47,10 +47,13 @@ export class StoryOverlay {
     if (this.skip.innerHTML !== text) this.skip.innerHTML = text;
   }
 
+  /** The story is over: the picture stays black until the marks come. */
+  curtain = false;
+
   sceneOff(): void {
-    this.root.classList.remove('on', 'tv', 'lost');
-    this.hud.classList.remove('cine');
-    this.fade.style.opacity = '0';
+    this.root.classList.remove('tv', 'lost'); this.root.classList.toggle('on', this.curtain);
+    this.hud.classList.toggle('cine', this.curtain); if (this.curtain) { this.skip.innerHTML = ''; this.title.classList.remove('on'); }
+    this.fade.style.opacity = this.curtain ? '1' : '0';
     this.last = '';
   }
 
@@ -65,5 +68,5 @@ export class StoryOverlay {
     const bar = this.choice.querySelector<HTMLElement>('.time i');
     if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, (c.until - w.time) / (c.until - c.t0))).toFixed(3)})`;
   }
-  off(): void { this.sceneOff(); this.choice.classList.remove('on'); this.lastChoice = ''; }
+  off(): void { this.curtain = false; this.sceneOff(); this.choice.classList.remove('on'); this.lastChoice = ''; }
 }

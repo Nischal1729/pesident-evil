@@ -48,6 +48,7 @@ npm run build
 | 1–4 / wheel | Weapons |
 | X | Squad: hold / follow (solo) |
 | C / Z | Swap shoulder / camera distance |
+| On a two-wheeler | W / S throttle and brake, A / D steer, Space rear brake (slide), J horn, X companion on or off the back seat, E get off |
 | N | Start the next wave (Night Shift) |
 | Esc | Menu (in co-op the game keeps running) |
 
@@ -59,6 +60,9 @@ npm run build
 - **Each special breaks a habit of yours**: the Screamer calls a crowd, the Bloater bursts, the riot guard wears a helmet, the
   Spitter punishes standing still, and the Proctor has rules.
 - **Points** come from damage, kills, revives and repairs and pay for doors, ammo, guns, perks, a security vest and gear for the squad; **scrap** upgrades guns.
+- **Two-wheelers can be ridden.** The rows of parked ones are dead (no key, seized, steering locked); look for the three machines
+  that look like somebody cared: the Chameli scooter, the Sarathi 350 and the Toofan 650. Some start at once, others want
+  petrol, a spark plug, a key or a cable; hold E to look one over and the list says what is missing and where it lies.
 - The campus has real levels: walk up the ramp to the Quad, climb onto cars and walls, fall and get hurt. They follow.
 
 The design is in [docs/DESIGN.md](docs/DESIGN.md).

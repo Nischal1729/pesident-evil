@@ -4,6 +4,7 @@ import { BarkPicker } from '../audio/barks';
 import { Crowd, throatOf, underfoot } from '../audio/crowd';
 import { Place } from '../audio/place';
 import { Radio } from '../audio/radio';
+import { RideSound } from '../audio/rides';
 import { Score } from '../audio/score';
 import { situationOf, stageOf } from '../audio/situation';
 import { lineOptions } from '../audio/speakers';
@@ -22,7 +23,7 @@ const SURFACE: Record<string, SoundName> = { concrete: 'hit_concrete', metal: 'h
 const USED: Record<string, SoundName[]> = {
   supply_drop: ['wood', 'gear'], door_barricade: ['wood', 'hammer'], av_desk: ['breaker', 'ui_click'], workbench: ['toolbox'], siren: ['breaker'], sample_case: ['latch', 'steel'], note: ['paper'], medkit: ['medkit'],
   lost_found: ['toolbox', 'cloth'], id_card: ['keyring'], heal: ['bandage'], generator: ['pour', 'gen_start'], fuel_can: ['pour'], centrifuge: ['latch', 'breaker'], bus_toolbox: ['toolbox', 'steel'], breaker: ['breaker'],
-  booth_door: ['door_metal'], bell: [], battery: ['steel', 'breaker'], ammo_box: ['ammo', 'latch'],
+  booth_door: ['door_metal'], bell: [], battery: ['steel', 'breaker'], ammo_box: ['ammo', 'latch'], petrol_drum: ['pour'], plug_box: ['toolbox'], helmet_key: ['keyring'],
 };
 const up = (p: P3, h: number): P3 => ({ x: p.x, y: p.y + h, z: p.z });
 
@@ -37,6 +38,7 @@ export class AudioBridge {
   radio = new Radio(this.audio, this.score.lib);
   private crowd = new Crowd(this.audio);
   private sustain = new Sustain(this.audio);
+  readonly rides = new RideSound(this.audio);
   private manifest = this.audio.voices2.load(this.voDurations);
   private barks = new BarkPicker((id) => this.audio.voices2.has(id));
   private times = new Map<string, number>();
@@ -83,7 +85,7 @@ export class AudioBridge {
     const calm = (id: number): boolean => world.zombies.find((z) => z.id === id)?.type === 'proctor';
     const dist = (p: P3): number => Math.hypot(p.x - a.listener.x, p.y - a.listener.y, p.z - a.listener.z);
     a.solid = world.collision;
-    this.crowd.clear(); this.shut.clear(); this.end = null; this.score.stop(); this.radio.stop();
+    this.crowd.clear(); this.shut.clear(); this.rides.clear(); this.end = null; this.score.stop(); this.radio.stop();
 
     // ------------------------------------------------------------------------------------------ guns
     on('shot', (e) => {
@@ -190,6 +192,7 @@ export class AudioBridge {
 
     // ------------------------------------------------------------------------------------------ the players
     on('footstep', (e) => { const p = e.position; play(underfoot(world, p.x, p.y, p.z), at(e.actorId, p), (isLocal(e.actorId) ? 1 : 0.8) * (e.loud ? 1.5 : 1)); if (e.loud && isLocal(e.actorId)) play('cloth', undefined, 0.7); });
+    on('ride', (e) => this.rides.act(e, isLocal(e.playerId)));
     on('jump', (e) => { if (isLocal(e.actorId)) play('cloth', undefined, 1.2); });
     on('land', (e) => play('land', at(e.actorId, e.position), 0.8));
     on('dodge', (e) => { play('swing', at(e.actorId, e.position), 0.5, { pitch: 0.75 }); play(underfoot(world, e.position.x, e.position.y, e.position.z), at(e.actorId, e.position), 1.6); });
@@ -251,7 +254,7 @@ export class AudioBridge {
       else void V.line(e.id, o);
     }));
     offs.push(ev.on('chapter', (e) => V.prefetchFrom(['', 'c1_hello', 'c2_dark', 'c3_plan', 'c4_ready', 'c5_grey_m'][e.n] ?? '', 14, true)));
-    return () => { offs.forEach((o) => o()); V.stopAll(); this.sustain.stop(); this.score.stop(); this.radio.stop(); this.end = null; this.gas = []; };
+    return () => { offs.forEach((o) => o()); V.stopAll(); this.sustain.stop(); this.rides.clear(); this.score.stop(); this.radio.stop(); this.end = null; this.gas = []; };
   }
 
   /** Per frame: the ear, the place, bodies, lasting sounds, music. */
@@ -265,6 +268,7 @@ export class AudioBridge {
     const t = world.timeOfDay, film = !!sh.scene;
     this.place.update(dt, { time: t, rain: world.env.rain, power: world.env.power, fear: Math.min(1, near / 6), quiet: film });
     if (!film) this.crowd.update(dt, world);
+    this.rides.update(dt, world, film);
     this.radio.update(dt, world, film || this.score.busy || !!this.end);
     if (!!sh.choice !== this.asking) { this.asking = !!sh.choice; if (this.asking) a.play('ui_page', { volume: 1.2 }); }
     this.t -= dt;
@@ -275,6 +279,7 @@ export class AudioBridge {
   /** Every frame, in the menus too. */
   music(dt: number, state: string, w: World | null): void {
     const paused = state === 'paused';
+    this.rides.rest(dt);
     if (state === 'loading' || !this.ready) return; // not before the volumes are set
     if (!w || state === 'menu') { this.score.update(dt, { situation: 'menu' }); return; }
     if (this.end && (this.end === 'death' || state === 'gameover')) { this.score.update(dt, { situation: this.end }); return; }

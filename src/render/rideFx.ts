@@ -74,8 +74,9 @@ export class WheelFx {
     if (!fx?.wheel || air) return;
     const rx = m.x + s * m.spec.half, rz = m.z + c * m.spec.half, y = m.y + m.lift;
     // dust by the metre, more of it the faster and the softer
-    this.dust += dt * v * (wet > 0.4 ? 0.9 : DUST[m.ground]) * clamp((v - 3) / 14, 0, 1);
-    for (let k = 0; this.dust >= 1; k++) { this.dust -= 1; if (k < 3) fx.wheel(wet > 0.4 ? 'spray' : soft ? 'dirt' : 'dust', rx, y, rz, m.vx, m.vz, clamp(v / 22, 0.3, 1.4)); }
+    this.dust += dt * v * (wet > 0.4 ? 3.2 : DUST[m.ground]) * clamp((v - 3) / 14, 0, 1);
+    for (let k = 0; this.dust >= 1; k++) { this.dust -= 1; const u = Math.random() * dt; if (k < 4) fx.wheel(wet > 0.4 ? 'spray' : soft ? 'dirt' : 'dust', rx - m.vx * u, y, rz - m.vz * u, m.vx, m.vz, clamp(v / 22, 0.3, 1.4));
+      if (wet > 0.4 && k === 1) fx.wheel('spray', m.x - s * m.spec.half * 0.7, y, m.z - c * m.spec.half * 0.7, m.vx, m.vz, clamp(v / 40, 0.2, 0.7)); }
     const burn = m.locked && v > 2 ? 1 : slide > 0.2 && v > 4 ? slide : spin && !soft ? 0.7 : 0;
     this.smoke = burn && wet < 0.4 ? this.smoke + dt * (14 + v * 3) * burn : 0;
     for (let k = 0; this.smoke >= 1; k++) { this.smoke -= 1; const u = Math.random() * dt; if (k < 3) fx.wheel(soft ? 'dirt' : 'smoke', rx - m.vx * u, y, rz - m.vz * u, m.vx, m.vz, 0.5 + burn * 0.5); }

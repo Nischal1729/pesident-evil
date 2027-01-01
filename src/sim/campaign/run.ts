@@ -379,6 +379,7 @@ export class Campaign {
       let k = 0;
       for (const s of w.survivors) { const a = k * 2.4, r = k ? 1.6 : 0; s.pos.set(start[0] + Math.cos(a) * r, start[1], start[2] + Math.sin(a) * r); s.vel.set(0, 0, 0); s.teleportSeq++; s.snapshotPrev(); k++; }
     }
+    w.rides.garage.chapter(c.n, this.ctx.flags);
     c.setup?.(this.ctx);
     w.events.emit('chapter', { n: c.n, title: c.title, sub: c.sub });
     w.touch();

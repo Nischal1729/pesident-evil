@@ -3,6 +3,7 @@ import type { Assets } from '../core/Assets';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clicker, goalGeometry, goalScreen } from './furniture/goals';
 import { furnitureGeometry } from './furniture/kit';
+import { RIDE_THINGS, rideThing } from './rideThings';
 import { furnitureMaterial, furnitureMaterialLit } from './furniture/material';
 import { loadKit, sharedMaterials, type Kit, type KitPart, type SharedMats } from './dressing/kit';
 
@@ -29,7 +30,7 @@ export interface ObjectiveProp {
 export const OBJECTIVE_KINDS = [
   'generator', 'fuel_can', 'battery', 'breaker', 'centrifuge', 'sample_case', 'id_card', 'av_desk', 'radio', 'workbench',
   'perk_coffee', 'perk_dosa', 'perk_chai', 'perk_noodles', 'perk_bajji', 'lost_found', 'note', 'scrap_box', 'ammo_box', 'tulsi',
-  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop', 'bell', 'booth_door', 'can_crate', 'vest_rail', 'squad_locker', 'clicker',
+  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop', 'bell', 'booth_door', 'can_crate', 'vest_rail', 'squad_locker', 'clicker', 'petrol_drum', 'plug_box', 'helmet_key',
 ] as const;
 export type ObjectiveKind = (typeof OBJECTIVE_KINDS)[number];
 
@@ -498,6 +499,7 @@ function clickerProp(): ObjectiveProp {
 }
 export function createObjectiveProp(kind: ObjectiveKind | string): ObjectiveProp {
   if (kind === 'clicker') return clickerProp();
+  if (kind in RIDE_THINGS) return { object: rideThing(kind) };
   if (kind === 'vest_rail') return vestRailProp();
   if (kind === 'squad_locker') return squadLockerProp();
   if (kind === 'can_crate') return canCrateProp();

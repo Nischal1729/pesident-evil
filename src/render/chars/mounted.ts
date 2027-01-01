@@ -1,7 +1,8 @@
 import type { Machine } from '../../sim/ride/machine';
+import type { RideProp } from '../../sim/ride/tuning';
 import { B, type Pose, type RigDef } from './rig';
 
-/** Where people touch the two models (tools/props/two_wheelers.py), in metres of the machine: left at +X, looks to +Z. */
+/** Where people touch the models (tools/props/two_wheelers.py, heroes.py), in metres of the machine: left at +X, looks to +Z. */
 interface Saddle {
   /** [height, place] of the seat surface: at the bars, behind */
   seat: [[number, number], [number, number]];
@@ -9,12 +10,15 @@ interface Saddle {
   grip: [number, number, number]; hinge: [number, number, number]; axis: [number, number, number];
   /** ankles [half distance, height, place] and where the knees point, at the bars and behind */
   feet: [[number, number, number], [number, number, number]]; knees: [[number, number, number], [number, number, number]];
-  /** toes down (rad) */
-  toe: number;
+  /** toes down (rad); how much further forward than upright the one at the bars sits (rad) */
+  toe: number; bend: number;
 }
-export const SADDLES: Record<'bike' | 'motorbike', Saddle> = {
-  bike: { seat: [[0.722, -0.13], [0.757, -0.57]], grip: [0.268, 0.968, 0.352], hinge: [0, 0.6, 0.545], axis: [0, 0.9761, -0.2174], feet: [[0.115, 0.375, 0.13], [0.21, 0.375, -0.31]], knees: [[0.22, 0.5, 1], [0.75, 0.5, 1]], toe: 0 },
-  motorbike: { seat: [[0.836, -0.15], [0.852, -0.55]], grip: [0.315, 0.992, 0.366], hinge: [0, 0.84, 0.425], axis: [0, 0.9575, -0.2884], feet: [[0.25, 0.34, -0.09], [0.25, 0.48, -0.45]], knees: [[0.3, 0.6, 1], [0.8, 0.6, 1]], toe: 0.12 },
+export const SADDLES: Record<RideProp, Saddle> = {
+  bike: { seat: [[0.722, -0.13], [0.757, -0.57]], grip: [0.268, 0.968, 0.352], hinge: [0, 0.6, 0.545], axis: [0, 0.9761, -0.2174], feet: [[0.115, 0.375, 0.13], [0.21, 0.375, -0.31]], knees: [[0.22, 0.5, 1], [0.75, 0.5, 1]], toe: 0, bend: 0 },
+  motorbike: { seat: [[0.836, -0.15], [0.852, -0.55]], grip: [0.315, 0.992, 0.366], hinge: [0, 0.84, 0.425], axis: [0, 0.9575, -0.2884], feet: [[0.25, 0.34, -0.09], [0.25, 0.48, -0.45]], knees: [[0.3, 0.6, 1], [0.8, 0.6, 1]], toe: 0.12, bend: -0.06 },
+  racer: { seat: [[0.842, -0.2], [0.868, -0.47]], grip: [0.312, 0.967, 0.36], hinge: [0, 0.84, 0.424], axis: [0, 0.9135, -0.4067], feet: [[0.215, 0.41, -0.31], [0.205, 0.55, -0.55]], knees: [[0.32, 0.6, 1], [0.7, 0.6, 1]], toe: 0.38, bend: 0.26 },
+  classic: { seat: [[0.846, -0.25], [0.846, -0.61]], grip: [0.33, 1.077, 0.296], hinge: [0, 0.84, 0.419], axis: [0, 0.9135, -0.4067], feet: [[0.225, 0.345, -0.08], [0.215, 0.485, -0.51]], knees: [[0.36, 0.6, 1], [0.8, 0.6, 1]], toe: 0.12, bend: 0 },
+  retro: { seat: [[0.788, -0.2], [0.802, -0.56]], grip: [0.288, 0.989, 0.313], hinge: [0, 0.6, 0.478], axis: [0, 0.9761, -0.2174], feet: [[0.125, 0.372, 0.1], [0.255, 0.4, -0.34]], knees: [[0.24, 0.5, 1], [0.85, 0.5, 1]], toe: 0, bend: -0.1 },
 };
 const smooth = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const _f = new Float32Array(8);

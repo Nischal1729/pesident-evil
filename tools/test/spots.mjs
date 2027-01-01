@@ -21,6 +21,9 @@ export default async (t) => {
       else if (v && typeof v === 'object' && v.x0 === undefined) for (const k in v) walk(v[k], name ? `${name}.${k}` : k);
     };
     walk(S, 'S'); walk(P, 'P');
+    // the two-wheelers that can be ridden, and what they want (sim/ride/tuning.ts)
+    const { GARAGE } = await import('/src/sim/ride/tuning.ts'), { terrainY } = await import('/src/world/terrain.ts');
+    for (const [n, g] of [['waves', GARAGE.waves], ...Object.entries(GARAGE.campaign)]) for (const q of [...g.posts, ...g.sources]) list.push([`ride.${n}.${q.id}`, [q.x, q.y ?? terrainY(q.x, q.z), q.z], 1.3]);
     S.hallSeats.forEach(([x, z], i) => list.push([`S.hallSeats[${i}]`, [x, S.hallY, z], 1.2]));
     const bad = [];
     for (const [name, p, r] of list) {
