@@ -166,7 +166,7 @@ const stall: PropDef[] = [
 
 /** The exam hall before anybody forgot anything: every candidate at a desk, a free can on most of them (desks and chairs are the hall's own). */
 const sitters = (): CastDef[] => CAMPAIGN_SPOTS.hallSeats.map(([x, z], i): CastDef => ({ body: i % 5 === 1 || i % 7 === 3 ? 'f' : 'm', at: [x, CAMPAIGN_SPOTS.hallY + 0.05, z], yaw: CAMPAIGN_SPOTS.hallFace + Math.PI, clip: 'desk', t0: i * 1.37, shirt: SHIRTS[(i * 3) % SHIRTS.length] }));
-const deskCans = (): PropDef[] => CAMPAIGN_SPOTS.hallSeats.filter((_, i) => i % 3).map(([x, z], i): PropDef => ({ kit: 'dress', item: 'can', at: [x + 0.4, CAMPAIGN_SPOTS.hallY + 0.82, z + 0.5], yaw: i }));
+const deskCans = (): PropDef[] => CAMPAIGN_SPOTS.hallSeats.filter((_, i) => i % 3).map(([x, z], i): PropDef => ({ kit: 'dress', item: 'can', at: [x + 0.4, CAMPAIGN_SPOTS.hallY + 0.784, z + 0.5], yaw: i }));
 
 /** Where the booth set stands: far below the campus, where no daylight comes. */
 /** Seven on the east lawn: body, a woman's walk, where they come from (z), where the bell stops them (x, z). */

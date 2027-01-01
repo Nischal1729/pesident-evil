@@ -1,5 +1,5 @@
 import { CAMPAIGN_SPOTS } from '../../sim/campaign/spots';
-import { RACK } from '../gjb/examhalls';
+import { FLOOR_Y, RACK } from '../gjb/examhalls';
 import { GJB_AC as A } from '../layout';
 import type { PutOpts } from './kit';
 import type { Stage } from './stage';
@@ -41,7 +41,7 @@ export function assessment(s: Stage): void {
   let n = 0;
   for (const [x0, x1, z0] of RACK.rows.slice().reverse()) for (const [k, y] of RACK.shelves.entries()) for (let x = x0 + 0.5; x < x1 - 0.3 && n < 35; x += k === 2 ? 0.95 : 0.7) {
     n++;
-    put(s.R() < 0.86 ? 'backpack' : 'duffel', x + s.span(-0.05, 0.05), z0 + RACK.depth / 2, s.span(-0.16, 0.16), { y: y + 0.05, solid: false, force: true, shadow: false });
+    put(s.R() < 0.86 ? 'backpack' : 'duffel', x + s.span(-0.05, 0.05), z0 + RACK.depth / 2, s.span(-0.16, 0.16), { y: y + FLOOR_Y, solid: false, force: true, shadow: false });
   }
   const tx = -16.1, tz = -88.8;
   put('table', tx, tz, H, { solid: { h: 0.75 } }); put('phones', tx, tz - 0.25, H, { y: Y + 0.75 }); put('phones', tx + 0.02, tz + 0.42, -H, { y: Y + 0.75 }); put('chair', tx + 0.1, tz + 1.2, 2.6, { solid: false });
