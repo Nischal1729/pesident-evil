@@ -164,6 +164,11 @@ const CLIMB_DUR: Record<'player' | 'npc' | ZombieType, number> = { player: 0.45,
 /** what people on campus call it */
 const gateName = (id: string) => (id === 'west' ? 'back' : id);
 
+/** How much room an infected takes up for a survivor: less when he stands there dazed. */
+const bulk = (z: Zombie): number => (z.stunT > 1 ? z.radius * 0.6 : z.radius);
+/** The Proctor on his knees is in nobody's way: he may have gone down in the only door, and the bell is outside. */
+const passable = (z: Zombie): boolean => z.anim.act === 'kneel';
+
 export class World {
   events = new EventBus<GameEvents>();
   nav: Nav;
@@ -731,16 +736,16 @@ export class World {
     for (const s of this.survivors) {
       if (!s.alive || s.mantle) continue;
       this.forZombiesNear(s.pos.x, s.pos.z, 1.2, (z) => {
-        if (!z.alive || z.mantle || Math.abs(z.pos.y - s.pos.y) > 1.2) return;
+        if (!z.alive || z.mantle || passable(z) || Math.abs(z.pos.y - s.pos.y) > 1.2) return;
         const dx = s.pos.x - z.pos.x, dz = s.pos.z - z.pos.z;
-        const min = s.radius + z.radius;
+        const min = s.radius + bulk(z);
         const d2 = dx * dx + dz * dz;
         if (d2 < min * min && d2 > 1e-6) {
           const d = Math.sqrt(d2);
-          const push = min - d;
-          // survivors get shoved more (zombies are relentless)
-          s.pos.x += (dx / d) * push * 0.6; s.pos.z += (dz / d) * push * 0.6;
-          z.pos.x -= (dx / d) * push * 0.4; z.pos.z -= (dz / d) * push * 0.4;
+          const push = min - d, give = z.stunT > 1 ? 0.15 : 0.6;
+          // survivors get shoved more (zombies are relentless; one who stands there dazed is pushed aside instead)
+          s.pos.x += (dx / d) * push * give; s.pos.z += (dz / d) * push * give;
+          z.pos.x -= (dx / d) * push * (1 - give); z.pos.z -= (dz / d) * push * (1 - give);
         }
       });
       for (const o of this.survivors) {
@@ -1355,7 +1360,7 @@ export class World {
       const d = Math.sqrt(d2);
       p.pos.x += (dx / d) * (min - d) * k; p.pos.z += (dz / d) * (min - d) * k;
     };
-    for (const z of this.zombies) if (z.alive) push(z.pos.x, z.pos.z, z.pos.y, z.radius, 0.6);
+    for (const z of this.zombies) if (z.alive && !passable(z)) push(z.pos.x, z.pos.z, z.pos.y, bulk(z), 0.6);
     for (const o of this.survivors) if (o !== p && o.alive) push(o.pos.x, o.pos.z, o.pos.y, o.radius, 0.5);
     if (this.levels) {
       this.collision.resolveBody(p.pos, p.radius, p.pos.y, p.height);
