@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { frame } from './frame';
 import { Pass, target, u } from './post/pass';
-import { GRID_HI, GRID_HI_GLSL, GRID_HI_LAYER } from './post/shaders';
+import { GRID_HI, GRID_HI_GLSL, GRID_HI_LAYER, GRID_MID, GRID_MID_LAYER } from './post/shaders';
 import { StaticScene } from './StaticScene';
 
 /**
@@ -17,15 +17,15 @@ import { StaticScene } from './StaticScene';
  * so walls and floors block light properly. A coarse version exists before the first frame; the rest is spread over
  * the following frames.
  *
- * The layers inside the solid part of the BE block carry its 13th floor, GRID_HI m higher (post/shaders.ts).
+ * The layers inside the solid part of the BE block carry its 13th floor, GRID_HI m higher, and its 12th (post/shaders.ts).
  */
 export const GRID_MIN = new THREE.Vector3(-75, -4.5, -220);
 const NX = 280, NY = 29, NZ = 340, COLS = 6, ROWS = 5;
 const AW = NX * COLS, AH = NZ * ROWS;
 const DIRS = 80;
 const LAMP_R = 17, HALL_R = 20;
-/** World box of the 13th floor: min x, y, z, max x, y, z. */
-const HI = [-60, 46, -194, -4, 58, -126], HI_FLOOR = 46.05;
+/** World box of the 12th and 13th floor: min x, y, z, max x, y, z. */
+const HI = [-60, 40, -194, -4, 58, -126], HI_FLOOR = 46.05;
 
 const VOX = /* glsl */ `
 ${GRID_HI_GLSL}
@@ -36,7 +36,7 @@ vec4 voxel( vec2 frag ) {
   ivec2 p = ivec2( frag ), t = p / N.xz, q = p - t * N.xz;
   int y = t.y * ${COLS} + t.x;
   vec3 c = GMIN + vec3( q.x, y, q.y ) + 0.5;
-  if ( y >= ${GRID_HI_LAYER} && gridHiIn( gridHi( c.xz ) ) ) c.y += ${GRID_HI.toFixed(1)};
+  if ( y >= ${GRID_HI_LAYER} ) { vec2 f = gridHi( c.xz ); if ( y >= ${GRID_MID_LAYER} && gridMidIn( f ) ) c.y += ${GRID_MID.toFixed(1)}; else if ( gridHiIn( f ) ) c.y += ${GRID_HI.toFixed(1)}; }
   return vec4( c, y < N.y ? 1.0 : 0.0 );
 }`;
 
@@ -77,7 +77,7 @@ void main() {
   }
   float R = vA.x;
   float y = position.z, cy = ${GRID_MIN.y.toFixed(1)} + y + 0.5;
-  if ( uL.y > 44.5 ) cy = y > ${GRID_HI_LAYER - 0.5} ? cy + ${GRID_HI.toFixed(1)} : - 99.0;
+  if ( uL.y > 40.0 ) cy = y > ${GRID_MID_LAYER - 0.5} ? cy + ${GRID_MID.toFixed(1)} : y > ${GRID_HI_LAYER - 0.5} ? cy + ${GRID_HI.toFixed(1)} : - 99.0;
   bool on = y < ${NY}.0 && cy < uL.y + 1.5 && cy > uL.y - R;
   vec2 c = uL.xz - vec2( ${GRID_MIN.x.toFixed(1)}, ${GRID_MIN.z.toFixed(1)} );
   vec2 lo = clamp( c - R, vec2( 0.0 ), vec2( ${NX}.0, ${NZ}.0 ) ), hi = clamp( c + R, vec2( 0.0 ), vec2( ${NX}.0, ${NZ}.0 ) );
@@ -277,7 +277,7 @@ export class LightGrid {
     const p = this.lampMat.uniforms;
     (p.uM.value as THREE.Matrix4).multiplyMatrices(this.bias, c.projectionMatrix).multiply(c.matrixWorldInverse);
     (p.uL.value as THREE.Vector4).set(j.pos.x, j.pos.y, j.pos.z, j.room ? HALL_R : LAMP_R);
-    const hh = Math.max(2.6, Math.min(j.pos.y - 1 - (j.pos.y > HI[1] ? HI_FLOOR : 0), 6)); // a street lamp gives irradiance 1 a metre above the ground below it
+    const hh = Math.max(2.6, Math.min(j.pos.y - 1 - (j.pos.y > HI_FLOOR ? HI_FLOOR : 0), 6)); // a street lamp gives irradiance 1 a metre above the ground below it
     (p.uP.value as THREE.Vector4).set(j.k * (j.room ? 0.55 : 1), j.room ? 2.2 : hh * hh, j.room ? 1 : 0, j.warm ? 0 : 1);
     r.setRenderTarget(this.lampA);
     r.render(this.lampScene, c);
