@@ -3,6 +3,7 @@ import { glide, loft, screw } from './parts';
 import { FIXTURES } from './fixtures';
 import { DOORS } from './doors';
 import { HALLS } from './halls';
+import { SAC } from './sac';
 import { STREET } from './street';
 import { THINGS } from './things';
 import { LAB_THINGS } from './labThings';
@@ -424,5 +425,5 @@ export const MODELS: Record<string, (m: Model, a: Args) => void> = {
   table_cloth: (m, a) => clothTable(m, a[0], a[1], a[2]), trophy: (m, a) => trophy(m, a[0], a[1]), pin_board: (m, a) => pinBoard(m, a[0], a[1]), board_pvc: (m, a) => pinBoard(m, a[0], a[1], a[2] ? '#d8742a' : '#dcdcd6', 1), board_stand: (m, a) => boardStand(m, a[0], a[1], a[2]),
   canteen_round: canteenRound, chair_board: boardChair, chair_office: officeChair, lockers: (m, a) => lockers(m, a[0]), speaker_wall: wallSpeaker, scrubber,
   palm_pot: (m, a) => palm(m, a[0], a[1]),
-  ...THINGS, ...STREET, ...FIXTURES, ...HALLS, ...DOORS, ...LAB_THINGS,
+  ...THINGS, ...STREET, ...FIXTURES, ...HALLS, ...SAC, ...DOORS, ...LAB_THINGS,
 };
