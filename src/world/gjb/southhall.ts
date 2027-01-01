@@ -134,7 +134,7 @@ function quadSide(kit: WorldKit): void {
   const tops: Opening[] = [31.7, 34.05].map((y) => ({ s0: 1.2, s1: l - 1.4, y0: y, y1: y + 1.05 })); skin(kit, 'clad', a, b, 30.3, S.roof, 0.6, tops, WHITE);
   for (const o of tops) kit.segBox('paint', [59 - o.s0, z + 0.34], [59 - o.s1, z + 0.34], o.y0, o.y1, 0.06, col('#8b8d8f'));
   for (const y of [28.35, 28.85]) kit.segBox('metal', [59, z + 0.2], [19, z + 0.2], y - 0.02, y + 0.02, 0.04, FRAME);
-  kit.buf('concrete', 39, z).flatPoly([a, b, rb, ra], 27.8, ROOF, 2);
+  kit.buf('roof', 39, z).flatPoly([a, b, rb, ra], 27.8, ROOF, 2);
   lid(kit, [[a, b, S.roof]], 0.7);
 }
 

@@ -8,6 +8,8 @@ import { BLOCK_VEHICLES, LANE_BAGS, POCKET_T, RING_BAGS } from './city/plan';
 import { AREAS, BUILDINGS, BUS_AWAY, BUS_ROUTE, GATES, GLOBE_POS, GLOBE_Y, ORR, orrPoint, PLAYER_SPAWN, QUAD, ROADS, AUTO_STAND, SPAWN_ZONES, STATIONS, STEP_STACKS, type GateDef, type StationDef, type V2, BIKE_ROWS, NO_CARS } from './layout';
 import { parkingSlots } from './gjb/parking';
 import { injectWorldLighting } from './materials';
+import { mirrorAround } from './surfaces/around';
+import { closeDetail } from './surfaces/close';
 import { platesFor } from './plates';
 import { liftY } from './terrain';
 import { groundTop } from './groundTop';
@@ -19,7 +21,7 @@ import { dressCampus } from './dressing/dress';
 import { stationAt } from './dressing/furniture';
 import { vehicleLight, warmLight } from './dressing/warm';
 import { createHeroBus, HERO_BUS, type HeroBus } from './dressing/heroBus';
-import { loadKit, sharedMaterials } from './dressing/kit';
+import { atlasMaterial, loadKit, sharedMaterials } from './dressing/kit';
 import { initObjectiveProps } from './objectiveProps';
 
 /**
@@ -83,6 +85,7 @@ function makeFlatMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   m.name = 'prop_flat';
   m.onBeforeCompile = (sh) => {
+    closeDetail(sh); // first: it hooks into includes that are replaced below
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 pbr;\nvarying vec3 vPbr;')
       .replace('vColor.rgb *= instanceColor.rgb;', 'vColor.rgb *= mix( vec3( 1.0 ), instanceColor.rgb, pbr.w );')
@@ -94,7 +97,7 @@ function makeFlatMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vPbr.z;');
     injectWorldLighting(sh); // street-lamp light map at night (materials.ts)
   };
-  m.customProgramCacheKey = () => 'prop_flat_pbr_v2';
+  m.customProgramCacheKey = () => 'prop_flat_pbr_v3';
   return m;
 }
 
@@ -194,16 +197,20 @@ function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean, 
     m.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <color_fragment>',
-        '#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
-      );
+        'float paintK = 0.0;\n#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n\tpaintK = smoothstep( 0.05, 0.3, sampledDiffuseColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
+      ).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  // enamel under clear varnish mirrors more than bare plastic does
+  material.specularColor *= 1.0 + 1.1 * paintK; material.specularColorBlended *= 1.0 + 1.1 * paintK;`);
       if (moving) movingVertex(sh, moving);
       if (lamps) lampShader(sh, lamps, 'sampledDiffuseColor.a');
+      mirrorAround(sh, 'paintK * 1.4');
       injectWorldLighting(sh);
     };
-    m.customProgramCacheKey = () => `prop_tex_tint_v5_${!!moving}_${!!lamps}`;
-  } else if (lamps) {
-    m.onBeforeCompile = (sh) => { lampShader(sh, lamps, '0.0'); injectWorldLighting(sh); };
-    m.customProgramCacheKey = () => 'prop_tex_lamps_v1';
+    m.customProgramCacheKey = () => `prop_tex_tint_v7_${!!moving}_${!!lamps}`;
+  } else {
+    const enamel = /bus|rickshaw|car_|bike/.test(src.name); // smooth paint mirrors, everything else shows its grain
+    m.onBeforeCompile = (sh) => { if (lamps) lampShader(sh, lamps, '0.0'); if (enamel) mirrorAround(sh, 'smoothstep( 0.5, 0.25, roughnessFactor ) * 1.2'); else closeDetail(sh); injectWorldLighting(sh); };
+    m.customProgramCacheKey = () => `prop_tex_v5_${enamel}_${!!lamps}`;
   }
   return m;
 }
@@ -1914,13 +1921,14 @@ let sharedFlat: THREE.MeshStandardMaterial | null = null;
 const protoCache = new Map<string, Promise<Proto | null>>();
 /** Props whose model comes from the dressing kit's atlas instead of a GLB of their own. */
 const KIT_PROPS: Record<string, string[]> = { sandbags: ['sandbag_a', 'sandbag_b', 'sandbag_c'], stackbags: ['sandbag_a', 'sandbag_b', 'sandbag_c'], bin: ['bin_blue'], bin_wet: ['bin_green'] };
+let sackMat: THREE.MeshStandardMaterial | null = null;
 async function kitProto(assets: Assets, name: string): Promise<Proto | null> {
   const kit = await loadKit(assets, 'dress');
   const geos = KIT_PROPS[name].flatMap((n) => kit?.items.get(n)?.parts.filter((q) => q.kind === 'atlas').map((q) => q.geo) ?? []);
   if (!kit || !geos.length) return null;
   const wall = name.endsWith('bags'), geo = wall ? bagWall(geos) : geos.length === 1 ? geos[0] : mergeTextured(geos);
   geo.computeBoundingBox(); geo.computeBoundingSphere();
-  return { name, parts: [{ name: 'tex', geo, mat: wall ? kit.mat : kit.plain, tinted: false }], hull: new Float32Array(geo.attributes.position.array), box: geo.boundingBox!.clone(), shadow: wall ? 2 : 1, lodParts: null };
+  return { name, parts: [{ name: 'tex', geo, mat: wall ? (sackMat ??= atlasMaterial(kit.mat, 'sacks', 4, true)) : kit.plain, tinted: false }], hull: new Float32Array(geo.attributes.position.array), box: geo.boundingBox!.clone(), shadow: wall ? 2 : 1, lodParts: null };
 }
 /** Four courses of filled bags, stretchers and headers in turn; every bag its own shade, dark where bags touch. */
 function bagWall(src: THREE.BufferGeometry[]): THREE.BufferGeometry {

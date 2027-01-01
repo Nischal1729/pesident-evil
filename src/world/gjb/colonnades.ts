@@ -22,7 +22,7 @@ export function buildColonnades(kit: WorldKit): void {
     c.addPolygon(poly, 0.4, 'concrete', tag, L1 - 0.4); // a slab: the food hall under it has its own floor and walls (foodhall.ts)
     c.addPolygon(id === 'gjb_e3' ? [poly[0], poly[1], [gjbcEastX(PASSAGE.z0) + GJB_EAST.glassO, PASSAGE.z0], [59, PASSAGE.z0]] : poly, top - L1, 'concrete', tag, L1); // (south of it the passage: operaFoyer.ts)
     // the block is hollow (its rear wall runs askew)
-    kit.buf('concrete', 70, (poly[0][1] + poly[3][1]) / 2).flatPoly(poly, top - 0.03, FACE.ROOF, 2);
+    kit.buf('roof', 70, (poly[0][1] + poly[3][1]) / 2).flatPoly(poly, top - 0.03, FACE.ROOF, 2);
   }
   // end faces towards the entrance block and the cafeteria
   kit.segBox('white', [59, -75.99], [82.9, -75.99], L1 - 0.4, top - 0.05, 0.02, C.wall);

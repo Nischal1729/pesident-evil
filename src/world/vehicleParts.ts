@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { frame } from '../render/frame';
 import { injectWorldLighting } from './materials';
+import { mirrorAround } from './surfaces/around';
 
 /**
  * Window glass of vehicles: the `glass` material of the models in public/models/props (tools/props `Baker.glass`). One
@@ -21,9 +22,10 @@ export function vehicleGlass(): THREE.MeshStandardMaterial {
   float paneA = mix( vPane, 0.9, paneF );
   gl_FragColor = vec4( totalDiffuse * paneA + totalSpecular, paneA );`)
       .replace('#include <premultiplied_alpha_fragment>', '');
+    mirrorAround(sh, '1.3');
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => 'vehicle_glass_v1';
+  m.customProgramCacheKey = () => 'vehicle_glass_v2';
   return m;
 }
 export const isGlass = (m: THREE.Material): boolean => m.name.startsWith('glass');

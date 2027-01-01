@@ -29,20 +29,27 @@ export class GeoBuffer {
   edge: number[] = [];
   /** u range of the wall being written (facade buffers: attribute aFEdge). */
   curEdge: [number, number] = [0, 1];
-  /** Per vertex (vertex-coloured buffers): 1 + metres below the top edge of its box / wall, 0 = unknown (surfaces/detail.ts). */
+  /** Per vertex (vertex-coloured buffers): 1 + metres below the top edge of its box / wall, 0 = unknown; indoors -1 - metres above the foot of the wall (-51 = none). See surfaces/detail.ts. */
   ft: number[] = [];
-  private top = NaN;
+  top = NaN;
+  private foot = NaN;
   idx: number[] = [];
   withColor: boolean;
   withFacade: boolean;
 
-  /** Indoors: no rain streaks under the top edges. */
+  /** Indoors: no rain, no flaking paint, clean walls. */
   private dry: boolean;
   /** The same for everything written while `build` runs, also into the merged outdoor buffers (rooms whose walls live there). */
   private static dryNow = false;
+  /** Walls along a flight of stairs are built storey by storey: nobody stands at the foot of such a piece, so it gets no scuffs and hand marks. */
+  static footless = false;
   static indoors(build: () => void): void { GeoBuffer.dryNow = true; try { build(); } finally { GeoBuffer.dryNow = false; } }
 
-  constructor(opts: { color?: boolean; facade?: boolean; dry?: boolean } = {}) {
+  /** Timber (surfaces/detail.ts): UVs in metres whatever the scale asked for, u across the grain and v along it, the grain along the longer side; every box starts at its own place in the texture ('boards': at the corner of a panel). */
+  private grain: '' | 'wood' | 'boards' | 'parquet';
+  private jig = [0, 0];
+  constructor(opts: { color?: boolean; facade?: boolean; dry?: boolean; grain?: string } = {}) {
+    this.grain = opts.grain === 'wood' || opts.grain === 'boards' || opts.grain === 'parquet' ? opts.grain : '';
     this.withColor = !!opts.color;
     this.withFacade = !!opts.facade;
     this.dry = !!opts.dry;
@@ -54,7 +61,7 @@ export class GeoBuffer {
     this.pos.push(x, y + RAISE.y, z);
     this.nrm.push(nx, ny, nz);
     this.uv.push(u, v);
-    if (this.withColor) { this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1); this.ft.push(this.top === this.top && !this.dry && !GeoBuffer.dryNow ? 1 + this.top - y : 0); }
+    if (this.withColor) { this.col.push(c ? c.r : 1, c ? c.g : 1, c ? c.b : 1); this.ft.push(this.dry || GeoBuffer.dryNow ? (!GeoBuffer.footless && this.top - this.foot > 1.6 ? -1 - Math.max(0, y - this.foot) : -51) : this.top === this.top ? 1 + this.top - y : 0); }
     if (this.withFacade) { const ff = f ?? [3.5, 3.5, 0, 0]; this.fac.push(ff[0], ff[1], ff[2], ff[3]); this.edge.push(this.curEdge[0], this.curEdge[1]); }
     return this.pos.length / 3 - 1;
   }
@@ -80,15 +87,22 @@ export class GeoBuffer {
       { n: [0, 0, 1], v: [[-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]], w: sx, h: sy },
       { n: [0, 0, -1], v: [[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]], w: sx, h: sy },
     ];
-    this.top = cy + hy;
+    this.top = cy + hy; this.foot = cy - hy;
     for (let fi = 0; fi < 6; fi++) {
       if (skipBottom && fi === 3) continue;
       const f = faces[fi];
       const nx = f.n[0] * cs + f.n[2] * sn, nz = -f.n[0] * sn + f.n[2] * cs;
+      const lay = this.grain !== '' && f.w > f.h * (fi === 2 || fi === 3 ? 1 : 1.5); // timber lying down
+      if (this.grain) {
+        const q = Math.sin(cx * 12.99 + cy * 37.7 + cz * 78.23 + fi * 3.1) * 43758.5, a = q - Math.floor(q), b = q * 7.3 - Math.floor(q * 7.3);
+        this.jig = this.grain === 'boards' ? [Math.floor(a * 40) * 0.62, Math.floor(b * 9) * 2.44] : [a * 1.7, b * 2.3];
+      }
       const ids = f.v.map(([x, y, z], i) => {
         const [wx, wz] = tr(x, z);
-        const u = (i === 1 || i === 2 ? f.w : 0) * uvScale;
-        const v = (i >= 2 ? f.h : 0) * uvScale;
+        let u = (i === 1 || i === 2 ? f.w : 0) * (this.grain ? 1 : uvScale);
+        let v = (i >= 2 ? f.h : 0) * (this.grain ? 1 : uvScale);
+        if (lay) [u, v] = [v, u];
+        u += this.jig[0]; v += this.jig[1];
         return this.vert(wx, cy + y, wz, nx, f.n[1], nz, u, v, c);
       });
       this.quad(ids[0], ids[1], ids[2], ids[3]);
@@ -176,11 +190,13 @@ export class GeoBuffer {
       P.clone().sub(s).sub(t), P.clone().add(s).sub(t), P.clone().add(s).add(t), P.clone().sub(s).add(t),
     ];
     const A = corners(P0), B = corners(P1);
-    const e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+    const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), s2 = s.clone().normalize(), t2 = t.clone().normalize();
     const face = (q: THREE.Vector3[], n: THREE.Vector3) => {
       e1.subVectors(q[1], q[0]); e2.subVectors(q[3], q[0]);
       if (e1.cross(e2).dot(n) < 0) q = [q[0], q[3], q[2], q[1]];
-      const ids = q.map((v, i) => this.vert(v.x, v.y, v.z, n.x, n.y, n.z, i === 1 || i === 2 ? len : 0, i >= 2 ? 1 : 0, c));
+      const ids = q.map((v, i) => this.grain
+        ? this.vert(v.x, v.y, v.z, n.x, n.y, n.z, v.dot(s2) + v.dot(t2), v.dot(ax), c)
+        : this.vert(v.x, v.y, v.z, n.x, n.y, n.z, i === 1 || i === 2 ? len : 0, i >= 2 ? 1 : 0, c));
       this.quad(ids[0], ids[1], ids[2], ids[3]);
     };
     const sn = s.clone().normalize(), tn = t.clone().normalize();
@@ -195,7 +211,7 @@ export class GeoBuffer {
   /** Upright round shape, `r` at the foot and `r1` at the top. Thin discs (rims, lids, plates) are closed below too: they overhang what they lie on. */
   cylinder(cx: number, y0: number, cz: number, r: number, h: number, seg: number, c?: THREE.Color, capTop = true, r1 = r): void {
     const base = this.vertexCount, sl = Math.hypot(h, r - r1) || 1, nh = h / sl, ny = (r - r1) / sl;
-    this.top = y0 + h;
+    this.top = y0 + h; this.foot = y0;
     for (let i = 0; i <= seg; i++) {
       const a = (i / seg) * Math.PI * 2;
       const x = Math.cos(a), z = Math.sin(a);
@@ -225,7 +241,8 @@ export class GeoBuffer {
     const tris = THREE.ShapeUtils.triangulateShape(p.map(([x, z]) => new THREE.Vector2(x, z)), []);
     const base = this.vertexCount, bb = polyBounds(poly);
     y += hair((bb.maxX - bb.minX) * (bb.maxZ - bb.minZ)) * (down ? -1 : 1);
-    for (const [x, z] of p) this.vert(x, y, z, 0, down ? -1 : 1, 0, x / uvScale, -z / uvScale, c);
+    const lay = bb.maxX - bb.minX > bb.maxZ - bb.minZ;
+    for (const [x, z] of p) this.vert(x, y, z, 0, down ? -1 : 1, 0, this.grain ? (lay ? z : x) : x / uvScale, this.grain ? (lay ? x : z) : -z / uvScale, c);
     for (const [a, b, cc] of tris) {
       const cross = (p[b][0] - p[a][0]) * (p[cc][1] - p[a][1]) - (p[b][1] - p[a][1]) * (p[cc][0] - p[a][0]);
       const up = cross < 0;
@@ -239,7 +256,7 @@ export class GeoBuffer {
     const len = Math.hypot(dx, dz);
     if (len < 1e-5) return;
     const nx = -dz / len, nz = dx / len;
-    const e = hair(len * (y1 - y0));
+    const e = hair(len * (y1 - y0)); if (this.grain) uvScale = 1;
     const put = (sgn: number) => {
       const ex = nx * sgn * e, ez = nz * sgn * e;
       const i0 = this.vert(a[0] + ex, y0, a[1] + ez, nx * sgn, 0, nz * sgn, u0 * uvScale, y0 * uvScale, c);
@@ -248,7 +265,7 @@ export class GeoBuffer {
       const i3 = this.vert(a[0] + ex, y1, a[1] + ez, nx * sgn, 0, nz * sgn, u0 * uvScale, y1 * uvScale, c);
       if (sgn > 0) this.quad(i0, i1, i2, i3); else this.quad(i0, i3, i2, i1);
     };
-    this.top = y1;
+    this.top = y1; this.foot = y0;
     put(1);
     if (doubleSided) put(-1);
     this.top = NaN;
@@ -506,7 +523,7 @@ export class InteriorKit {
   b(key: DetailKey): GeoBuffer {
     const k = this.alias[key] ?? key;
     let g = this.bufs.get(k);
-    if (!g) this.bufs.set(k, (g = new GeoBuffer({ color: true, dry: true })));
+    if (!g) this.bufs.set(k, (g = new GeoBuffer({ color: true, dry: true, grain: k })));
     return g;
   }
   /** World-space box (rot about Y). */

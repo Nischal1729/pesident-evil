@@ -134,7 +134,7 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
 - Map data © OpenStreetMap contributors, licensed under ODbL.
 - Firearm base models: bumstrum, timothyhsu, frankestudios71, gluma, Artem.Goyko (Sketchfab, CC BY 4.0), modified; full list in `public/models/weapons/CREDITS.md`.
 - PBR textures from Poly Haven (CC0, https://polyhaven.com): aerial_asphalt_01, leafy_grass, red_dirt_mud_01,
-  stone_wall_04, painted_plaster_wall, white_stucco, concrete_floor_02, concrete_wall_008 (1K JPG).
+  stone_wall_05 (Charlotte Baglioni; recoloured by `tools/surfaces/build_stonewall.py`), painted_plaster_wall, white_stucco, concrete_floor_02, concrete_wall_008 (1K JPG).
 - Skies (`public/textures/sky/`, prepared by `tools/assets/sky.mjs`): Poly Haven "puresky" HDRIs (CC0,
   https://polyhaven.com): farm_field (Dimitrios Savva, Jarod Guest), kloppenheim_06 (Greg Zaal, Jarod Guest),
   belfast_sunset (Greg Zaal, Dimitrios Savva, Jarod Guest), qwantani_dusk_2 (Greg Zaal, Jarod Guest), overcast_soil
@@ -143,7 +143,9 @@ Quality presets (low → ultra) scale resolution, shadows, AO, view distance, zo
 - The low preset's upscaler follows AMD FidelityFX Super Resolution 1 (EASU, MIT, https://github.com/GPUOpen-Effects/FidelityFX-FSR).
 - Weathered surfaces (`public/textures/surf/`, packed by `tools/surfaces/build_*.py`): ambientCG by Lennart Demes (CC0,
   https://ambientcg.com) Asphalt031, Asphalt026C, Concrete034, Grass004, Leaking003 / 004 / 007 / 009 and
-  SurfaceImperfections017; Poly Haven concrete_floor_02 and aerial_asphalt_01. `chips.jpg` and `stains.webp` are generated.
+  SurfaceImperfections017, WoodFloor040, Wood058, WoodFloor051 (`wood.jpg`), Granite002A and Marble012 (`chips.jpg`);
+  Poly Haven concrete_floor_02 and aerial_asphalt_01. `stains.webp` is generated; `around.webp` is photographed in the game
+  itself (`tools/surfaces/capture_around.mjs`, then `build_around.py`).
 - Vegetation textures (`public/textures/foliage/`, composited by `tools/trees/build_leaves.py`), all CC0: ambientCG
   LeafSet001 / 002 / 004 / 013 / 018 / 020 / 022 / 023 / 024, Foliage006 / 008 and Bark001 / 006 / 007; Poly Haven
   leaf / blade textures from the jacaranda_tree, pachira_aquatica_01, grass_medium_02 and fern_02 models and the
