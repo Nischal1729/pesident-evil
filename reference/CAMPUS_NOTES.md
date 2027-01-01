@@ -297,17 +297,28 @@ ceiling, a brick-red wall.
 * North of the gate (outside view): a low white building with a curved white planter wall; beyond it the brief
   mentions blue perforated jali panels (not clearly seen). Planters, grey interlocking pavers outside the gate.
 
-### 3.6b Boys' hostels, the food court (2026-09 pass)
-*Sources: 2021 hostel tour `web_1OVI1TlGEho` (1OVI1TlGEho), 2021 campus tour `web_5bxHqmfj7bE`, the 2010 Wikimedia hostel
-photo (`frames/hostel/`), OSM, satellite.*
-* The hostel has five named blocks: **IT, NB, NBX, MM, IH**. MM / NB / NBX are terracotta with cream balcony bands. The
-  east end is a **white curved block** with open galleries round a semicircular court and parking under it (Wikimedia
-  2010, ZyeLAVjgiYk 19:30). The **IT-Block** is cream with a **stepped / crenellated parapet** of merlons (tour 3:16,
-  satellite).
-* Added from OSM: `hostel_it` (way 1182315666, 3 floors, merlon parapet in `src/world/blocks.ts`), `hostel_s` (347418355,
-  3 floors), and the **PES Food Court** `food_court` (351160549, 2 floors; OSM "PES Food Court" restaurant node inside;
-  yellow-column canteen colonnade on its Pie R Cube side, after the hostel canteens in the 2021 tours). Conf. H for the
-  footprints, L for the facades.
+### 3.6b Boys' hostels, Pie R Cube, the food court (rewritten after the 2024 and 2026 walks)
+*Sources, newest first: cFQAKKwyeWY 10:30-10:57 (March 2026, from GJB's rear block), ZyeLAVjgiYk 19:54-20:53 (March 2024),
+1OVI1TlGEho (2021 hostel tour), south aerial `frames/campus/gsat_south.jpg` (0.291 m/px; roofs lean 0.35 m west and 0.33 m
+north per metre of height), OSM. Positions below are in game coordinates (x east, z south).*
+* **PES Boys Hostel**: white, five storeys of 3.085 m over a 5.15 m ground floor, two bars and a quarter-round corner. From the
+  10:53.6 frame (camera (71.5, 8.55, 40.5), 46 degrees; 0.3 m): two square white columns at (47.8, 82.2) and (42.7, 75.6);
+  on the two upper floors the room wall stands on the column line, on the two lower floors the terrace runs back to a chamfer
+  (46.5, 85.8)-(36.7, 74.6) with one glazed and one dark door. H. In front of it the mess under a curved white sheet canopy.
+* Its **porch** (20:12-20:15): opening 0.5-5 m from the corner on the west side, brown ceiling between cream beams, dark glazing
+  at the south end over a small shutter and a grille; window pairs on the ground floor sit 2.4 m above the lane. H.
+* **Round stair tower** at the back (1:41-1:51): a level bay per storey with a two-pane window between two fields of dark red
+  perforated blocks, white piers, then a field that steps down with the flight (small steps above, large ones below). H; the
+  turn of the tower and the heights are fitted by eye. M.
+* **IT-Block** (2:36-2:42, 20:10-20:23): cream, flat parapet, door set back in a light court with six steps, a hung slab and
+  wooden windows; a smooth terracotta wall with a dark plate beside the gate. Bay pattern of the north-east corner only roughly. M.
+* NB / NBX are terracotta-red below and white above; the second mess has a pan-tiled awning.
+* **Pie R Cube** (20:30-20:53): an open plaza of several levels, 1.2-2.06 m above the lane in the game: lower terrace with a
+  black sail on white masts, three flights, a store counter on the south-west, an upper paved floor with trees, sheet fences on
+  the outside. Plan from eight fitted frames and the aerial. H for the order of things, M for the levels: the ground north and
+  east of it is really higher, so the fence looks taller from outside than it is. The fountain is known from OSM only. L.
+* **Food court** (20:33): two storeys, cream, on the west side of the lane, wide mural band, framed windows above, a counter and
+  tiled awning below. It has **no** yellow-column colonnade; that was a canteen in the 2021 tours.
 * Canteens seen in the tours: a hostel canteen with yellow round columns, red plastic chairs on black tables and
   glass-fronted counters (5bxHqmfj7bE 7:54). A red-chair shed near F-Block (8:26). A mess hall with brick columns
   (ZyeLAVjgiYk 18:08).

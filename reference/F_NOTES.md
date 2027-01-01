@@ -29,7 +29,8 @@ the south and east faces from the ground: their window rows and panels are read 
 | ZyeL 19:54 | (60.3, -3.4, 62.8) | 33.4° |
 | tour 15:35.5 | (94.0, 6.8, 5.0) | 59.7° |
 | tour 15:34 | (93.1, 9.4, 4.5), looser fit (2 px) | 59.7° |
-| cFQA 10:30 | (71.9, 2.1, 33.2) | 57.4° |
+| cFQA 10:30 | (71.9, 8.55, 40.5), looking at (63.9, 7.55, 69.4): the upper floor of GJB's rear block | 57.4° |
+| cFQA 10:53.6 | (71.5, 8.55, 40.5), axis 43.4° west of south (fixed by the two ends of the hostel's galleries) | 46° |
 
 ## Known differences
 * **Ground level.** In reality the ground falls: about 1 m along the court towards the inside corner, and 4.2 m down a ramp
