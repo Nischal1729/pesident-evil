@@ -4,7 +4,7 @@ type UV = [number, number, number, number];
 const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif', HAND = '"Marker Felt", "Comic Sans MS", "Segoe Print", cursive';
 
 /** Signs of the hackathon room over GJB's admission hall (gjb/pesu52.ts) and of the meeting rooms beside it. All of it is ours. */
-export interface Signs52 { /** the room's name, letters for a white wall / plate over its door */ name: UV; plate: UV; /** screens with code */ code: UV[]; clock: UV; teams: UV; /** sketches on white boards */ boards: UV[]; meet: UV[]; coffee: UV; menu: UV; snacks: UV }
+export interface Signs52 { /** the room's name, letters for a white wall / plate over its door */ name: UV; plate: UV; /** screens with code */ code: UV[]; clock: UV; teams: UV; /** sketches on white boards */ boards: UV[]; meet: UV[]; /** number of a meeting room in the frosted band of its pane; sheet of the brochure stand */ nums: UV[]; sheet: UV; coffee: UV; menu: UV; snacks: UV }
 
 export function drawSigns52(A: SignAtlas): Signs52 {
   const text = (g: CanvasRenderingContext2D, t: string, x: number, y: number, size: number, c: string, weight = '700', face = SANS) => { g.font = `${weight} ${size}px ${face}`; g.fillStyle = c; g.fillText(t, x, y); };
@@ -66,5 +66,10 @@ export function drawSigns52(A: SignAtlas): Signs52 {
     for (let k = 0, d = 0; k < 14; k++) { d = Math.max(0, Math.min(3, d + Math.round(r() * 2.4 - 1.2))); let x = 52 + d * 12; for (let q = 0; q < 1 + r() * 4; q++) { const l = 10 + r() * 34; if (x + l > w - 6) break; g.fillStyle = C[Math.floor(r() * 5)]; g.fillRect(x, 19 + k * 8, l, 3.4); x += l + 5; } }
     g.fillStyle = v ? '#4a1d1c' : '#1d3a2a'; g.fillRect(42, h - 15, w, 15); left(g); text(g, v ? '1 test failed: is_human()' : 'build passed', 49, h - 7, 9, v ? '#ff9a86' : '#9be0b0', '600');
   }));
-  return { name, plate, code, clock, teams, boards, meet, coffee, menu, snacks };
+  const nums = Array.from({ length: 6 }, (_, k) => A.add(60, 38, (g, w, h) => { g.fillStyle = '#aab5b2'; g.fillRect(0, 0, w, h); mid(g); text(g, String(k + 1).padStart(2, '0'), w / 2, h / 2 + 2, 30, '#22292b', '700'); }));
+  const sheet = A.add(96, 90, (g, w, h) => {
+    g.fillStyle = '#f1f0ea'; g.fillRect(0, 0, w, h); g.strokeStyle = '#22262b'; g.lineWidth = 7; g.beginPath(); g.arc(w / 2, 46, 27, 0, 7); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(w / 2, 46, 17, 0, 7); g.stroke();
+    g.fillStyle = '#22262b'; for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r = i % 2 ? 9 : 15; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * r, 46 + Math.sin(a) * r); g.lineTo(w / 2 + Math.cos(a + 0.5) * 4, 46 + Math.sin(a + 0.5) * 4); g.lineTo(w / 2 + Math.cos(a - 0.5) * 4, 46 + Math.sin(a - 0.5) * 4); g.fill(); } g.fillRect(12, 7, 50, 4); g.fillRect(12, 81, 72, 3);
+  });
+  return { name, plate, code, clock, teams, boards, meet, nums, sheet, coffee, menu, snacks };
 }

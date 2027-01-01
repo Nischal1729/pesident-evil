@@ -85,10 +85,10 @@ function colonnade(kit: WorldKit): void {
   };
   const F = GJB_HALL.front, T = GJB_HALL.top, cafeT = L1 + 3.95;
   cells(pierS, -84, [
-    { s0: 0, s1: F.stair, solid: [[floor, L1], [cafeT, soffit]] }, { s0: F.stair, s1: F.s0, solid: [[cafeT, soffit]] }, { s0: F.s0, s1: F.porch, solid: [[T, soffit]] },
+    { s0: 0, s1: 5.5, solid: [[L1 - 0.4, L1], [cafeT, soffit]], open: [[floor, L1 - 0.4]] }, { s0: 5.5, s1: F.stair, solid: [[floor, L1], [cafeT, soffit]] }, { s0: F.stair, s1: F.s0, solid: [[cafeT, soffit]] }, { s0: F.s0, s1: F.porch, solid: [[T, soffit]] },
     { s0: F.porch, s1: F.s1, solid: [[5.05, L1], [T, soffit]] }, { s0: F.s1, s1: 99, solid: [[5.05, soffit]] },
   ]);
-  cells(-84, -76, [{ s0: 0, s1: 99, solid: [[floor, L1 - 0.4]] }]); // (the cafe and the lounge above it: eastblock.ts)
+  cells(-84, -76, [{ s0: 0, s1: 99, solid: [], open: [[floor, L1 - 0.4]] }]); // (the cafe and the lounge above it: eastblock.ts)
   // (the food hall under it: foodhall.ts)
   { // the hall before the Opera House behind the south end: clear panes up to its ceiling, the way out to the terrace
     const { terrace: D, hall: [n0], h } = GJB_OPERA_LOBBY, k = dist(P(upper0, glassO), P(-76, glassO)) / (upper0 + 76), s = (z: number) => (upper0 - z) * k, hi: [number, number] = [L1 + h, soffit], pane: [number, number] = [L1, L1 + h], sill: [number, number] = [L1 - 0.4, L1];

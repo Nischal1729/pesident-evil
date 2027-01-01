@@ -171,7 +171,7 @@ export const GJB_LOBBY = {
   x0: 61.6, z1: -100.3, floor: 0.9, ceil: 4.62, portal: [-112.8, -109.9] as V2, doors: [-110.6, -107.5] as V2,
   slat: [71, -106.6] as V2,
   stair: [77.1, -101, -91] as [number, number, number], landing: -88, voidZ: -99.2, passage: 73.4,
-  lounge: { x0: 59.2, z0: -106.6, z1: -76, ceil: 4.3, aisle: [63.2, 69.0] as V2, front: [64.6, 67.0] as V2, west: [-83.4, -81.0] as V2, south: [66.4, 68.8] as V2 },
+  lounge: { x0: 59.2, z0: -106.6, z1: -91.2, ceil: 4.3, aisle: [63.2, 69.0] as V2, front: [64.6, 67.0] as V2, south: [66.5, 68.85] as V2 },
 };
 /**
  * The food hall on the ground floor behind the garden glazing, under the Assessment Centre (gjb/foodhall.ts; sources and what is
@@ -185,6 +185,8 @@ export const GJB_FOOD = {
   x0: 51.9, z0: -76, z1: -18.6, floor: 0.9, soffit: GJB_L1 - 0.4, aisle: [67.8, 72.1] as V2,
   east: { x: 72.55, z0: -74.75, dz: 9, n: 6 }, west: { x: 53.75, z0: -74.75, dz: 4.5, n: 11 }, pier: 0.9,
   /** rooms along the east side (z): counters with the staff passage behind them, blocks, the railed dining room, the queue */
+  /** its north end beside the meeting rooms' aisle: west wall, end wall with the glass door, where the railed dining room along the garden begins */
+  north: { x0: 63.3, z0: -91.1, zE: -89.45 },
   counter2: [-74.25, -66.25] as V2, block2: [-65.25, -56.65] as V2, dining: [-56.65, -43.5] as V2, queue: [-43.5, -39.2] as V2, counter1: [-38.25, -30.25] as V2, block1: [-29.25, -18.6] as V2,
   /** store in the south-west corner [x1, z0]; the south door (x); doors in the garden glazing (z) */
   store: [67.5, -25.6] as V2, door: [68.7, 71.3] as V2, glassDoors: [[-72.6, -70.4], [-42.5, -40.3]] as V2[],
@@ -306,7 +308,7 @@ export const GJB_G = {
 export const GJB_P52 = {
   y: GJB_G.up1, top: 3.05, room: [22.9, -103.2, 54, -91.4] as [number, number, number, number], split: 34, gaps: [[-102, -99], [-95, -93]] as V2[],
   nook: [25.4, -106.5, 33.88, -103.2] as [number, number, number, number], bay: [47.12, -108.25, 53.85, -103.2] as [number, number, number, number],
-  bridge: [54, -97.35, 58.4, -91.4] as [number, number, number, number], east: [58.4, 63.2] as V2, door: [-96, -93] as V2, front: 63.2,
+  bridge: [54, -97.35, 58.4, -91.4] as [number, number, number, number], east: [58.4, 63.2] as V2, door: [-94.3, -91.5] as V2, front: 63.2,
   west: { x: [22.9, 25.2] as V2, z: [-106.2, -103.2] as V2 },
 };
 /**
