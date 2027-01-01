@@ -21,7 +21,7 @@ export function closeDetail(sh: THREE.WebGLProgramParametersWithUniforms, weave 
     int k = ca.y > max(ca.x, ca.z) ? 1 : (ca.x > ca.z ? 0 : 2);
     vec2 q = k == 1 ? vClP.xz : k == 0 ? vClP.zy : vClP.xy, qx = k == 1 ? cx.xz : k == 0 ? cx.zy : cx.xy, qy = k == 1 ? cy.xz : k == 0 ? cy.zy : cy.xy;
     vec4 a = textureGrad(uSfNoise, q / 0.11, qx / 0.11, qy / 0.11) - 0.5, b = textureGrad(uSfNoise, q / 0.47 + 0.3, qx / 0.47, qy / 0.47) - 0.5;
-    float t = a.r * 0.13 + b.g * 0.16; vec2 n = a.ba * 0.07;
+    float t = a.r * 0.1 + b.g * 0.11; vec2 n = a.ba * 0.07;
 ${weave ? `    vec2 s1 = vec2(0.34, 0.02), s2 = vec2(0.02, 0.34);
     float u1 = textureGrad(uSfNoise, q / s1, qx / s1, qy / s1).b - 0.5, u2 = textureGrad(uSfNoise, q / s2, qx / s2, qy / s2).b - 0.5;
     vec2 th = q * 785.4, fw = (abs(qx) + abs(qy)) * 785.4; float near = 1.0 - smoothstep(1.2, 3.0, max(fw.x, fw.y));

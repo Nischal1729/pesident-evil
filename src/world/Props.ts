@@ -207,8 +207,9 @@ function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean, 
     };
     m.customProgramCacheKey = () => `prop_tex_tint_v6_${!!moving}`;
   } else {
-    m.onBeforeCompile = (sh) => { closeDetail(sh); injectWorldLighting(sh); };
-    m.customProgramCacheKey = () => 'prop_tex_v3';
+    const enamel = /bus|rickshaw|car_|bike/.test(src.name); // smooth paint mirrors, everything else shows its grain
+    m.onBeforeCompile = (sh) => { if (enamel) mirrorAround(sh, 'smoothstep( 0.5, 0.25, roughnessFactor ) * 1.2'); else closeDetail(sh); injectWorldLighting(sh); };
+    m.customProgramCacheKey = () => `prop_tex_v4_${enamel}`;
   }
   return m;
 }

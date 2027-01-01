@@ -112,7 +112,7 @@ export function buildBENorth(ctx: ShellCtx): void {
   // ---------------------------------------------------------------- BE's footpath: small pink pavers behind a white drain ledge
   {
     const { h, east, north, ledge } = N.walk, s0 = BE_SHELL.s0, sO = s0 - north, d1 = BE_SHELL.dN;
-    const gr = kit.buf('white', bePt(s0, 0)[0], bePt(s0, 0)[1]); // (the pavers: AREAS be_walk_ne)
+    const gr = kit.buf('concrete', bePt(s0, 0)[0], bePt(s0, 0)[1]); // (the pavers: AREAS be_walk_ne)
     gr.flatPoly([bePt(sO, -east), bePt(sO + ledge, -east), bePt(sO + ledge, d1), bePt(sO, d1)], h + 0.012, C.ledge, 0.5);
     gr.flatPoly([bePt(sO + ledge, -east), bePt(s0, -east), bePt(s0, -east + ledge), bePt(sO + ledge, -east + ledge)], h + 0.012, C.ledge, 0.5);
     gr.wallQuad(bePt(s0, -east), bePt(sO, -east), 0, h + 0.012, C.ledge, 0.5);
@@ -137,7 +137,7 @@ export function buildBENorth(ctx: ShellCtx): void {
       K.addPolygon([a, b, b2, a2], 0.16, 'concrete', 'be:walk');
     }
     const [a, b] = N.drain, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, at = (u: number, o = 0): V2 => [a[0] + ux * u - uz * o, a[1] + uz * u + ux * o];
-    kit.segBox('white', at(1.0), b, 0, 0.3, 0.95, C.ledge); kit.segBox('concrete', at(1.0, 0.58), at(L, 0.58), 0, 0.22, 0.24, C.foot);
+    kit.segBox('concrete', at(1.0), b, 0, 0.3, 0.95, C.ledge); kit.segBox('concrete', at(1.0, 0.58), at(L, 0.58), 0, 0.22, 0.24, C.foot);
     K.addSegment(a, b, 0.95, 0.3, 'concrete', 'be:walk');
     // its open end: the cover is off, a few planks lie across
     for (const o of [-0.42, 0.42]) kit.segBox('concrete', at(0, o), at(1.0, o), 0, 0.26, 0.12, C.foot);
