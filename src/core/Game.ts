@@ -45,6 +45,7 @@ import { Lips } from '../story/lips';
 import { StoryOverlay } from '../story/overlay';
 import { Hud } from '../ui/Hud';
 import { Menu, type BoardRow, type MenuScreen } from '../ui/Menu';
+import { watchForUpdate } from './update';
 
 type GameState = 'loading' | 'menu' | 'playing' | 'paused' | 'gameover';
 
@@ -166,6 +167,7 @@ export class Game {
       if (e.code === 'KeyC') this.rig.shoulderSide *= -1;
       if (e.code === 'KeyZ') this.rig.view = (this.rig.view + 1) % CAM_VIEWS.length;
     });
+    watchForUpdate(() => this.menu.setNewer());
     this.applySettings(this.settings, false);
 
     let stage = 'Loading textures';

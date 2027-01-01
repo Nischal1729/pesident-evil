@@ -87,7 +87,7 @@ function ring(kit: WorldKit, art: OperaArt): void {
     backstage(k, art, decal, e);
   }
   // ---- hall end: the back wall of the stalls carries the name, photographs; sofas, columns, the desk for passes
-  k.bx('wood', -SD, SD, 22.9, 22.93, 0, CF, OC.wall); for (let s = -15.6; s < 15.7; s += 1.22) k.bx('wood', s, s + 0.02, 22.93, 22.94, 0, CF, OC.seam);
+  k.bx('wood', -WT - 0.03, WT + 0.03, 22.9, 22.93, 0, CF, OC.wall); for (let s = -15.6; s < 15.7; s += 1.22) k.bx('wood', s, s + 0.02, 22.93, 22.94, 0, CF, OC.seam);
   k.pic(decal, art.name, 0, 22.94, 3.9, 6.4, 0.96, 0, 1);
   for (let i = 0; i < 9; i++) { const s = -12 + i * 3; k.bx('wood', s - 0.62, s + 0.62, 22.94, 22.98, 1.35, 2.3, P.frame); k.bx('plaster', s - 0.56, s + 0.56, 22.98, 22.985, 1.41, 2.24, shade(col(['#4b5a72', '#6e5a48', '#3f5647', '#70493f'][i % 4]), 0.9 + 0.3 * hash(i))); k.bx('plaster', s - 0.3, s + 0.34, 22.985, 22.989, 1.45, 1.8 + 0.1 * (i % 3), shade(P.cushion, 0.7)); }
   for (const s of [-13.8, -4.6, 4.6, 13.8]) { k.tube('plaster', s, 27.6, 0.34, 0, CF, OC.white, 16); k.tube('polished', s, 27.6, 0.4, 0, 0.9, OC.black, 16); const q = operaAt(s, 27.6); kit.collision.addCircle(q[0], q[1], 0.4, CF, 'concrete', 'column', O.floor); }

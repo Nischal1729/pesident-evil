@@ -6,6 +6,7 @@ import { mainsPowered } from '../materials';
 import { buildAudi } from './audi';
 import { buildOperaFoyer } from './operaFoyer';
 import { glowTexture, operaDecals } from './operaArt';
+import { buildOperaSigns } from './operaSigns';
 import { dot, hash, line, OC, OPERA_FRAME as F, OperaKit, seal, shade, type P3 } from './operaKit';
 import { SEAT_PITCH, seatField, type Seat } from './operaSeats';
 
@@ -144,7 +145,7 @@ export function buildOpera(kit: WorldKit): void {
   const lo = operaAt(O.side + 0.5, O.north + 0.3), hi = operaAt(-O.side - 0.5, -14);
   const group = k.build('opera:hall', [O.cx, 8], 1e4), near = group.levels[0].object, far = group.levels[1].object;
   group.update = (camera: THREE.Camera) => { const m = camera.matrixWorld.elements, v = m[12] > lo[0] && m[12] < hi[0] && m[14] > lo[1] && m[14] < hi[1] && m[13] > O.floor - 0.5 && m[13] < O.floor + 20; near.visible = v; far.visible = !v; seal(0, v); };
-  buildOperaFoyer(kit, art); buildAudi(kit, art);
+  buildOperaFoyer(kit, art); buildOperaSigns(kit); buildAudi(kit, art);
 }
 const b2 = (t: number): number => { const r = TIERS[1].rows; return TIERS[1].lv + r.rise * Math.min(r.n, Math.floor((t - r.t) / r.d) + 1); };
 
