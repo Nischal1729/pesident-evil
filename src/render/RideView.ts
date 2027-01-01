@@ -9,6 +9,7 @@ import { createPropInstancer, type InstancedProp } from '../world/Props';
 import { lampCode, rideWheels } from '../world/vehicleParts';
 import type { FxLike } from './fxTypes';
 import type { Physics } from './phys/Physics';
+import { TyreMarks, WheelFx } from './rideFx';
 
 const MAX = 12;
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _d = new THREE.Vector3();
@@ -28,8 +29,9 @@ export class RideView {
   readonly group = new THREE.Group();
   private sets = new Map<RideSpec['prop'], InstancedProp>();
   private puff = 0;
+  private marks = new TyreMarks(); private wheels = new Map<number, WheelFx>();
 
-  constructor(scene: THREE.Scene) { this.group.name = 'rides'; scene.add(this.group); }
+  constructor(scene: THREE.Scene) { this.group.name = 'rides'; this.group.add(this.marks.mesh); scene.add(this.group); }
 
   async load(assets: Assets, q: QualityProfile): Promise<void> {
     for (const n of ['bike', 'motorbike'] as const) {
@@ -40,18 +42,22 @@ export class RideView {
     }
   }
 
-  reset(): void { for (const ip of this.sets.values()) for (let i = 0; i < MAX; i++) ip.setInstance(i, { hide: true }); this.used.clear(); }
+  reset(): void { for (const ip of this.sets.values()) for (let i = 0; i < MAX; i++) ip.setInstance(i, { hide: true }); this.used.clear(); this.marks.clear(); this.wheels.clear(); }
   private used = new Map<RideSpec['prop'], number>();
 
   update(dt: number, alpha: number, w: World, physics: Physics | null, fx: FxLike | null): void {
     const list = w.rides.list; if (!list.length && !this.used.size) return;
     const n = new Map<RideSpec['prop'], number>(), dark = w.timeOfDay > 0.3 && w.timeOfDay < 1.45;
-    this.puff -= dt;
+    this.puff -= dt; this.marks.tick(dt);
     for (const r of list) {
       const m = r.m, ip = this.sets.get(m.spec.prop), i = n.get(m.spec.prop) ?? 0; if (!ip || i >= MAX) continue;
       n.set(m.spec.prop, i + 1);
       const f = physics ? physics.floor(m.x, m.z, m.y + 0.3) - m.y : 0, want = f > 0 && f < 0.2 && m.air < 0.05 ? f : 0;
       m.lift += (want - m.lift) * Math.min(1, dt * 14);
+      if (physics && dt > 0 && m.speed > 0.3) {
+        let q = this.wheels.get(r.id); if (!q) this.wheels.set(r.id, (q = new WheelFx()));
+        q.update(m, dt, w.env.rain, this.marks, fx, (x, z, y) => physics.floor(x, z, y));
+      }
       machinePose(m, alpha, _p, _q);
       if (r.on) { const s = performance.now() * 0.001; _p.y += Math.sin(s * (95 + 60 * m.rpm)) * 0.0011; }
       ip.setInstance(i, { m: _m.compose(_p, _q, _s.setScalar(plateScale(r.plate))), color: r.color, st: [-m.steer, rideWheels(m.spinF, m.spinR, !!r.seats[0]) + 1e-4], lit: lampCode(r.on && dark ? { head: true } : undefined, 0), hide: false });

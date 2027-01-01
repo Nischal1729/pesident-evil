@@ -587,7 +587,7 @@ export class Game {
     if (this.fx) this.fx.probe = world.collision;
     this.physics.attach(world);
     this.physics.onRest = (x, y, z, s) => this.fx?.bloodPool?.(new THREE.Vector3(x, y, z), (0.8 + Math.random() * 0.5) * s);
-    this.physics.loose.onKnock = knockSounds(this.audio.audio);
+    this.physics.loose.onKnock = this.physics.toppled.onKnock = knockSounds(this.audio.audio);
     this.physics.onDrip = (x, y, z, size, several) => this.fx?.drip?.(x, y, z, size, several);
     this.detach.push(() => this.physics.detach());
     const ev = world.events;
@@ -866,7 +866,10 @@ export class Game {
   private rideCamera(dt: number, w: World, me: Survivor): void {
     const r = w.rides.of(me), C = RIDE.cam, i = this.input;
     this.rig.ride = r ? 0.001 + Math.min(1, r.m.speed / C.full) : 0;
+    this.post.rush = this.rig.rush * C.rush;
     if (!r) { this.rideYaw = NaN; return; }
+    this.rig.tilt = r.m.lean; this.rig.rough = r.m.air > 0.03 ? 0 : C.rough[r.m.ground] * Math.min(1, r.m.speed / C.full) * 1.1 + (r.m.slip ? 0.0016 : 0);
+    if (r.m.thump > 1.6 || r.m.bump > 2) this.rig.addShake(Math.min(0.5, Math.max(r.m.thump - 1, (r.m.bump - 1.2) * 0.6) * 0.07));
     const m = r.m, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     if (Number.isNaN(this.rideYaw)) { this.rideYaw = m.yaw; i.sinceLook = 0.6; }
     const turned = wrap(m.yaw - this.rideYaw); this.rideYaw = m.yaw;

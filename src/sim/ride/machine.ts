@@ -84,6 +84,8 @@ export class Machine {
    * 0…1. Returns the knock that throws the rider off, or null. Lesser knocks are left in `bump` (speed into the obstacle).
    */
   bump = 0; thump = 0;
+  /** the way out of what it touched */
+  bumpX = 0; bumpZ = 0;
   step(c: Controls, dt: number, col: StaticCollision, load: number, people: number, wet: number): Knock | null {
     this.bump = this.thump = 0; this.ivx = this.vx; this.ivz = this.vz;
     const n = Math.max(1, Math.ceil((this.speed * dt) / 0.11));
@@ -173,6 +175,10 @@ export class Machine {
       this.x = ox; this.z = oz; this.vx -= f2x * v * 1.1; this.vz -= f2z * v * 1.1;
       if (!hit || hit.v < into) hit = { kind: 'wall', v: into, nx: -f2x * sp, nz: -f2z * sp };
     }
+    else if (hit && this.speed > 2) { // along a wall it swings round to where the wall goes, instead of rubbing on into it
+      const sp = Math.sign(v) || 1, hn = -(f2x * hit.nx + f2z * hit.nz) * sp;
+      if (hn > 0 && hn < 0.8) { const tx = f2x * sp + hit.nx * (hn + 0.04), tz = f2z * sp + hit.nz * (hn + 0.04); this.yaw = wrap(this.yaw + wrap(Math.atan2(-tx * sp, -tz * sp) - this.yaw) * Math.min(1, dt * T.scrape)); }
+    }
     this.v = this.vx * f2x + this.vz * f2z;
     this.spinF += (this.v / S.rf) * dt; if (!this.locked) this.spinR += ((this.v + (this.throttle > 0.9 && soft && this.v < 3 ? 2 : 0)) / S.rr) * dt;
     const lo = this.gear ? S.gears[this.gear - 1] * 0.55 : 0, hi = S.gears.length ? S.gears[this.gear] ?? S.top : S.top;
@@ -180,7 +186,7 @@ export class Machine {
     this.rpm += (wantR * (load > 0 ? 1 : 0) - this.rpm) * Math.min(1, dt * (this.shift > 0 ? 14 : 7));
     this.springs(dt, (this.v - v0) / dt);
 
-    if (hit) { this.bump = Math.max(this.bump, hit.v); if (hit.v > T.crash + T.crashV * Math.hypot(this.ivx, this.ivz)) return hit; } // (a fast one may scrape along a wall at a wider angle)
+    if (hit) { this.bump = Math.max(this.bump, hit.v); this.bumpX = hit.nx; this.bumpZ = hit.nz; if (hit.v > T.crash + T.crashV * Math.hypot(this.ivx, this.ivz)) return hit; } // (a fast one may scrape along a wall at a wider angle)
     if (typeof fall === 'number') { this.thump = Math.max(this.thump, fall); if (fall > T.land) return { kind: 'land', v: fall, nx: 0, nz: 0 }; }
     if (this.slipT > T.slipT) return { kind: 'slip', v: this.speed * 0.6, nx: 0, nz: 0 };
     this.remember(dt, col);

@@ -2,7 +2,7 @@
 export default async function ({ t, opt, film }) {
   const rows = await t.evaluate(() => {
     const { w, r, p, keys, ev } = window.R, out = [], C = w.collision;
-    const spots = { 'down the entry road': [138, -128, Math.PI / 2, 60, 99], 'front ramp up': [106, -134.1, Math.PI / 2, 32, 4], 'up the dip': [34, -116.6, Math.PI / 2 - 0.13, 40, 1], 'front ramp down': [70, -134.1, -Math.PI / 2, 45, 7], 'kerb at 45 deg': [120, -127, Math.PI / 2 + 0.7, 14, 99] };
+    const spots = { 'down the entry road': [138, -128, Math.PI / 2, 60, 99], 'front ramp up': [106, -134.1, Math.PI / 2, 32, 4], 'up the dip': [30, -116.2, Math.PI / 2, 30, 1], 'front ramp down': [70, -134.1, -Math.PI / 2, 45, 7], 'kerb at 45 deg': [120, -127, Math.PI / 2 + 0.7, 14, 99] };
     for (const [name, [x, z, yaw, len, y]] of Object.entries(spots)) for (const v of [8, 14, 20, 25, 32]) {
       window.R.put(x, z, yaw, y); p.health = 100; ev.length = 0; r.m.vx = -Math.sin(yaw) * v; r.m.vz = -Math.cos(yaw) * v; keys.w = 1;
       let air = 0, best = 0, high = 0, n = 0, land = 0, dist = 0, x0 = 0, z0 = 0, pit = 0;

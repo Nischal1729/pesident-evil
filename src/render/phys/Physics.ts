@@ -5,7 +5,9 @@ import type { World } from '../../sim/World';
 import type { Pose, RigDef } from '../chars/rig';
 import { DOLL_N, DOLL_R, Ragdoll, type Blow } from '../chars/ragdoll';
 import type * as THREE from 'three';
+import { TOPPLE } from '../../world/topple';
 import { Loose } from './Loose';
+import { Toppled } from './toppled';
 import { BUS_HALF } from '../../sim/bus';
 import { Drips } from './Drips';
 import { swayBlast, swayFeet } from '../../world/vegetation/sway';
@@ -72,7 +74,9 @@ export class Physics {
   private full: number;
   private hits: Hit[] = [];
   private blasts: Blast[] = [];
-  private ran = new Map<number, number>();
+  /** run over: when, and by something that went with (dx, dz) m/s */
+  readonly toppled = new Toppled();
+  private ran = new Map<number, { t: number; dx: number; dz: number }>();
   private pooled = new WeakSet<Ragdoll>();
   private camX = 0; private camZ = 0; private camY = 0;
   private live = 0;
@@ -92,7 +96,7 @@ export class Physics {
     this.detach();
     this.world = w;
     this.col = w.collision;
-    this.loose.attach(w.collision);
+    this.toppled.reset(); this.loose.attach(w.collision);
     this.dropped.setCollision(w.collision);
     if (!this.panes.count) this.panes.build(this.scene);
     const ev = w.events, off = this.off;
@@ -108,10 +112,11 @@ export class Physics {
     off.push(ev.on('shot', (e) => this.eject(w, e.shooterId, e.weapon, !!e.predicted)));
     off.push(ev.on('shot', (e) => { if (w.role !== 'client' || e.shooterId !== w.localPlayerId || e.predicted) this.loose.shot(e.origin, e.end, e.weapon); }));
     off.push(ev.on('shot', (e) => { for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (this.t - h.t > 0.06) break; if (h.by === e.shooterId && !h.weapon) h.weapon = e.weapon; } }));
+    off.push(ev.on('topple', (e) => { const t = TOPPLE[e.i]; if (!t) return; if (t.set) this.toppled.throw(this.col, t.set, t.i, e.vx, e.vz, e.position); else this.loose.topple(e.i, e.vx, e.vz, e.position); }));
     off.push(ev.on('grenadeExplode', (e) => this.blast(e.position.x, e.position.y, e.position.z, e.radius * 1.12, e.cause === 'lpg' ? BLAST_V * 1.15 : BLAST_V)));
     off.push(ev.on('special', (e) => {
       const p = e.position;
-      if (e.act === 'runover') this.ran.set(e.id, this.t);
+      if (e.act === 'runover') this.ran.set(e.id, { t: this.t, dx: e.vx ?? 0, dz: e.vz ?? 0 });
       else if (e.act === 'burst') this.blast(p.x, p.y + 0.5, p.z, 4.6, 7);
       else if (e.act === 'slam') this.blast(p.x, p.y, p.z, 4.5, 4);
     }));
@@ -208,11 +213,13 @@ export class Physics {
     if (!blows.length && push) blows.push({ x, y: y + 1.2, z, dx, dy: 0, dz, v: push, r: 0.4, all: push * 0.5 });
     if (head) hold = Math.min(hold, 0.1); // the lights go out at once
     const ran = this.ran.get(a.id);
-    if (ran !== undefined && this.t - ran < 0.2) {
+    if (ran !== undefined && this.t - ran.t < 0.2) {
       this.ran.delete(a.id);
-      const b = blows[0], dx = b?.dx ?? 0, dz = b?.dz ?? 1;
+      const b = blows[0], dx = b?.dx ?? 0, dz = b?.dz ?? 1, v = hyp(ran.dx, ran.dz);
       blows.length = 0; hold = 0;
-      blows.push({ x, y: y + 0.7, z, dx, dy: 0.42, dz, v: 2.5, r: 0.5, all: 6.4, twist: a.id % 2 ? 4 : -4 });
+      // (a two-wheeler takes the legs away: up over the bars or off to the side, the further the faster it came)
+      if (v) blows.push({ x, y: y + 0.55, z, dx, dy: 0.3 + 0.25 * ((a.id * 0.37) % 1), dz, v: 3, r: 0.5, all: Math.min(11, 2.2 + v * 0.34), twist: (a.id % 2 ? 1 : -1) * Math.min(7, 2 + v * 0.2) });
+      else blows.push({ x, y: y + 0.7, z, dx, dy: 0.42, dz, v: 2.5, r: 0.5, all: 6.4, twist: a.id % 2 ? 4 : -4 });
     }
     const d = new Ragdoll(rig, pose, x, y, z, yaw, scale, vx, vz, vm, blows, hold, heavy, (a.id * 0.618) % 1, new SolidSet(this.col));
     for (const b of this.blasts) if (this.t - b.t < late + 0.05) this.throwOff(d, b);
@@ -254,8 +261,10 @@ export class Physics {
     for (let i = this.due.length - 1; i >= 0; i--) if (this.due[i].t <= this.t) { const q = this.due[i]; this.due.splice(i, 1); this.throwCase(q.id, q.weapon); }
     this.casings.update(dt);
     this.dropped.update(dt, cam.x, cam.z);
+    this.toppled.update(dt);
     if (this.world && this.dolls.length) this.trample(dt);
     if (this.world?.bus.active) this.drive(this.world.bus, dt);
+    if (this.world) for (const r of this.world.rides.list) { const m = r.m; if (!m.lie && Math.abs(m.v) > 0.8) this.loose.plough(m.x, m.y, m.z, m.yaw + (m.v > 0 ? Math.PI : 0), 0.24, 0.8, 1.3, m.v, 17); }
     this.loose.update(dt, this.world, cam);
     if (this.world && this.full > 4) this.drips.update(dt, this.world, cam.x, cam.z);
     if (this.world) { this.crowd[0] = this.world.survivors; this.crowd[1] = this.world.zombies; swayFeet(this.crowd, cam.x, cam.z, this.full > 4 ? 8 : 0); }

@@ -14,6 +14,9 @@ import { platesFor } from './plates';
 import { liftY } from './terrain';
 import { groundTop } from './groundTop';
 import { isGlass, lampCode, lampShader, lampsOf, leftOn, type Lights, MOVING, movingDepth, movingVertex, UNDER, underOf, underShade, underShadeMaterial, vehicleGlass } from './vehicleParts';
+import { addTopple, KNOCK } from './topple';
+import { shapeOf } from '../render/phys/rigid';
+import { ROWS } from '../render/phys/toppled';
 import { AUTOS, CARS, clearHot, hotKey } from './hot';
 import { grenadeAssets } from '../render/Grenades';
 
@@ -1018,7 +1021,7 @@ class Dresser {
     if (o.lights && upright) vehicleLight(setName, x, y, z, yaw, o.lights, hash(6));
     this.sets.set(setName, list);
     const P: Placed = { x, z, yaw, cx, cz, w: f.w, l: f.l, h: f.h + (o.y ?? 0), y };
-    const sol = o.solid;
+    const sol = o.solid, p0 = this.col.prisms.length, c0 = this.col.cyls.length;
     if (name === 'auto' && !o.roll) AUTOS.push({ x: cx, y: liftY(cx, cz, y) + y + 1, z: cz });
     if (sol && (name === 'car' || name === 'car_open') && !o.pitch && !o.roll) CARS.push({ key: hotKey(x, z), x: cx, z: cz, y: liftY(cx, cz, y) + y, yaw, hw: f.w / 2, hl: f.l / 2, h: f.h });
     if (sol) {
@@ -1038,6 +1041,7 @@ class Dresser {
         const b = along ? local(cx, cz, yaw, 0, half) : local(cx, cz, yaw, half, 0);
         this.col.addSegment(a, b, th, h, sol.surface, 'prop', base);
       }
+      if (KNOCK[setName] && !o.y) addTopple(this.col, p0, c0, KNOCK[setName].kg, setName, list.length - 1);
     } else {
       this.occ.addPolygon(rectPoly(cx, cz, yaw, f.w, f.l), Math.max(0.2, P.h), 'wood', 'decor');
     }
@@ -1074,6 +1078,7 @@ class Dresser {
       const ip = new InstancedProp(`prop:${name}`, levels, proto.box, proto.parts.some((p) => p.tinted));
       for (const it of list) ip.addInstance(it.m, it.color, it.st, it.lit);
       ip.build();
+      if (KNOCK[name]) ROWS.set(name, { row: ip, shape: shapeOf(proto.parts.map((p) => ({ geo: p.geo, local: null }))) });
       this.group.add(ip);
       calls += ip.drawCalls;
       instances += list.length;

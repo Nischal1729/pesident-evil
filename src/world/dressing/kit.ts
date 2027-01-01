@@ -10,6 +10,7 @@ import { closeDetail } from '../surfaces/close';
 import { liftY } from '../terrain';
 import { GAS, GAS_MODEL, hotKey } from '../hot';
 import { LOOSE, WEIGHTS, paint, type Home, type LooseThing, type Piece } from '../loose';
+import { addTopple, HEAVY, KNOCK, TOPPLE } from '../topple';
 import { inTheWay } from './clear';
 import { EYE, WarmLights } from './warm';
 import LABELS from './labels.json';
@@ -353,14 +354,14 @@ export class SetDresser {
     }
     const cell = this.cell(furn ? 'furn' : big ? 'big' : 'small', x, it.box.max.y < 0.05 ? y - 2.6 : y, z); // (a fan belongs to the floor under it)
     const solid = o.solid ?? SOLID[name] ?? false;
-    const loose: LooseThing | null = solid === false && this.col && WEIGHTS[name] ? { name, m, scale: s, pieces: [], shade: null } : null;
+    const hot = name === 'lpg' && !!this.col, kg = (KNOCK[name] ?? WEIGHTS[name])?.kg ?? 99, light = solid !== false && !!this.col && !hot && kg < HEAVY && !this.room && !this.indoor;
+    const loose: LooseThing | null = light || (solid === false && this.col && WEIGHTS[name]) ? { name, m, scale: s, pieces: [], shade: null } : null;
     const into = (b: Buf, geo: THREE.BufferGeometry, mm: THREE.Matrix4, nn: THREE.Matrix3, col: number[], local: THREE.Matrix4 | null = null, far = false): void => {
       if (loose) { const p: Piece = { home: b.home, geo, local, v0: b.nv, i0: b.ni, col, far }; loose.pieces.push(p); if (far) b.pieces.push(p); }
       b.add(geo, mm, nn, col);
     };
     const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3, local: THREE.Matrix4 | null = null) => { for (const p of parts) into(this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name), p.geo, mm, nn, c, local); };
     // gas cylinders can go up, so each one is its own object (render/TrickView.ts)
-    const hot = name === 'lpg' && !!this.col;
     if (hot) { if (!GAS_MODEL.parts.length) GAS_MODEL.parts = it.parts.map((p) => ({ geo: p.geo, mat: p.kind === 'label' ? this.mats.label : it.kit.plain })); }
     else if (!furn || this.quality.materialDetail !== 0) add(it.parts, m, nm);
     if (it.far) for (const p of it.far) into(this.buf(cell, 'furn:far'), p.geo, m, nm, c, null, true);
@@ -379,8 +380,9 @@ export class SetDresser {
       if (loose) loose.shade = q;
     }
     if (loose) LOOSE.push(loose);
-    const n0 = this.col?.cyls.length ?? 0;
+    const n0 = this.col?.cyls.length ?? 0, p0 = this.col?.prisms.length ?? 0;
     if (solid !== false && this.col) this.solid(it, x, z, yaw, y, s, hot ? 'round' : solid);
+    if (light && loose && addTopple(this.col!, p0, n0, kg, '', 0)) loose.topple = TOPPLE.length - 1;
     if (hot) {
       const mid = it.box.getCenter(_v).applyMatrix4(m);
       GAS.push({ key: hotKey(x, z), x: mid.x, y: mid.y, z: mid.z, m, cyl: this.col!.cyls.length > n0 ? n0 : -1 });
