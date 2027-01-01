@@ -113,7 +113,7 @@ function north(kit: WorldKit, g: GroupKit, wash: GeoBuffer): void {
   const plan: V2[] = [[XW - 0.05, z0], [AE + 0.05, z0], [AE + 0.05, zE], [xe(zE), zE], [xe(Z0), Z0], [XW - 0.05, Z0]];
   kit.buf('dark', 72, -80).flatPoly(plan, TOP - 0.01, DECK, 2, true); g.fb('terrazzo').flatPoly(plan, F + 0.012, FLOOR, 0.5);
   c.addPolygon([[59, z0 - 0.1], [GX(z0), z0 - 0.1], [GX(Z0), Z0], [59, Z0]], F, 'concrete', 'floor');
-  c.addPolygon(rect(59, z0 - 0.1, XW, Z0), TOP, 'concrete', 'wall'); c.addPolygon([[AE, z0 - 0.1], [GX(z0), z0 - 0.1], [GX(zE) + 0.12, zE], [AE, zE]], TOP, 'concrete', 'wall');
+  c.addPolygon([[AE, z0 - 0.1], [GX(z0), z0 - 0.1], [GX(zE) + 0.12, zE], [AE, zE]], TOP, 'concrete', 'wall');
   // frameless glass door, both leaves pushed open into the hall, a black lock box on each
   for (const [x, s] of [[d0, 1], [d1, -1]]) {
     g.pane([x + s * 0.05, z + 0.06], [x + s * 0.05, z + 1.2], F + 0.02, F + 2.42); g.box('metal', x + s * 0.05, F + 1.15, z + 1.1, 0.07, 0.3, 0.2, 0, K.black);
