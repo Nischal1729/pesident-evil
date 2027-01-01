@@ -1,4 +1,4 @@
-import { BE_LEVELS, BE_LIFT, type V2 } from '../layout';
+import { BE_IN, BE_LEVELS, BE_LIFT, type V2 } from '../layout';
 
 /**
  * Plan of the BE block's ground, first and second floor in the BE frame (s south, d west, metres), after the plan board
@@ -12,6 +12,8 @@ export const FH = FL[1] - FL[0];
 /** Ceilings above the floor: rooms under the slab, halls and galleries under a flat false ceiling; `HIGH` closes void and lobby. */
 export const ROOM_H = 3.5, HALL_H = 2.85, HIGH = TOP - 0.2;
 export const HEAD = 2.4;
+/** Inner face of the west walls: north part, middle, south wing (they follow the shell, layout.ts). 1108 ends at WX, before the open balcony. */
+const { dN: WN, dM: WM, dS: WS, sN: SN } = BE_IN, WX = WM - 1.0;
 
 export type Rect = [number, number, number, number]; // s0, s1, d0, d1
 export type RoomKind = 'class' | 'office' | 'lab' | 'exam' | 'bio' | 'seminar' | 'wc';
@@ -29,19 +31,19 @@ export const ROOMS: Room[] = [
   { id: 'S2', no: '04', r: [[17.75, 25.9, 1.1, 10.6]], kind: ['class', 'class', 'class'] },
   { id: 'O5', no: '05', r: [[30.35, 38.9, 1.1, 21.15], [25.9, 30.35, 13.15, 21.15]], kind: ['office', 'office', 'office'] },
   { id: 'R6', no: '06', r: [[31.0, 38.9, 32.85, 42.5]], kind: ['class', 'class', 'class'] },
-  { id: 'R8', no: '08', r: [[9.1, 26.45, 24.05, 45.4]], r1: [[9.1, 26.45, 24.05, 45.4], [9.1, 21.9, 21.05, 24.05]], kind: ['exam', 'lab', 'bio'] },
-  { id: 'R9', no: '09', r: [[-6.35, 6.65, 21.05, 34.65]], kind: ['seminar', 'lab', 'seminar'] },
-  { id: 'R10A', no: '10A', r: [[-17.2, -8.9, 24.05, 34.8]], kind: ['class', 'class', 'class'] },
-  { id: 'R10B', no: '10B', r: [[-25.5, -17.2, 24.05, 34.8]], kind: ['class', 'class', 'class'] },
-  { id: 'R11', no: '11', r: [[-38.9, -29.7, 21.05, 34.8]], kind: ['lab', 'class', 'lab'] },
+  { id: 'R8', no: '08', r: [[9.1, 26.45, 24.05, WX]], r1: [[9.1, 26.45, 24.05, WX], [9.1, 21.9, 21.05, 24.05]], kind: ['exam', 'lab', 'bio'] },
+  { id: 'R9', no: '09', r: [[-6.3, 6.65, 21.05, 34.65]], kind: ['seminar', 'lab', 'seminar'] },
+  { id: 'R10A', no: '10A', r: [[-17.2, -8.9, 24.05, WN]], kind: ['class', 'class', 'class'] },
+  { id: 'R10B', no: '10B', r: [[-25.5, -17.2, 24.05, WN]], kind: ['class', 'class', 'class'] },
+  { id: 'R11', no: '11', r: [[-38.9, -29.7, 21.05, WN]], kind: ['lab', 'class', 'lab'] },
   { id: 'R12', no: '12', r: [[-38.9, -25.4, 13.05, 21.05]], kind: ['lab', 'class', 'class'] },
-  { id: 'WC', no: '', r: [[3.95, 9.1, 37.05, 46.6]], kind: ['wc', 'wc', 'wc'] },
+  { id: 'WC', no: '', r: [[3.95, 9.1, 37.05, WM]], kind: ['wc', 'wc', 'wc'] },
 ];
 export const room = (id: string): Room => ROOMS.find((r) => r.id === id)!;
 
 /** Solid parts: lift banks, service lift, ducts and the closed rooms (stores, accessible WC, 1107). */
 export const CORES: Rect[] = [
-  [-9.4, -6.2, 1.6, 10.6], [6.2, 9.3, 1.6, 10.6], [31.0, 33.7, 27.5, 30.6], [-9, -0.45, 37.05, 46.6], [31.0, 38.9, 42.5, 49.4], [26.45, 31.0, 43.35, 46.6],
+  [-9.4, -6.2, 1.6, 10.6], [6.2, 9.3, 1.6, 10.6], [31.0, 33.7, 27.5, 30.6], [SN, -0.45, 37.05, WM], [31.0, 38.9, 42.5, WS], [26.45, 31.0, 43.35, WM],
 ];
 
 /**
@@ -56,8 +58,8 @@ export const STAIRS: Stair[] = [
   { id: 'B', s0: 25.9, s1: 30.35, at: 6.9, dir: -1, end: 1.1, up: -1 },
   { id: 'F', s0: -30.35, s1: -25.9, at: 6.9, dir: -1, end: 1.1, up: 1 },
   { id: 'C', s0: 26.45, s1: 31.0, at: 37.5, dir: 1, end: 43.35, up: 1 },
-  { id: 'D', s0: -0.45, s1: 3.95, at: 40.6, dir: 1, end: 46.6, up: -1 },
-  { id: 'E', s0: -29.7, s1: -25.5, at: 28.8, dir: 1, end: 34.8, up: -1 },
+  { id: 'D', s0: -0.45, s1: 3.95, at: WM - 6.0, dir: 1, end: WM, up: -1 },
+  { id: 'E', s0: -29.7, s1: -25.5, at: WN - 6.0, dir: 1, end: WN, up: -1 },
 ];
 export const well = (t: Stair): Rect => [t.s0, t.s1, Math.min(t.at, t.end), Math.max(t.at, t.end)];
 /** Timber flights across the void's north half: floor they start from, s range, d at the foot and at the head. */
@@ -66,8 +68,8 @@ export const TIMBER: { f: number; s0: number; s1: number; from: number; to: numb
   { f: 1, s0: -16.1, s1: -13.7, from: 21.05, to: 13.1 },
 ];
 
-const INSIDE: Rect[] = [[-38.9, 38.9, 1.1, 34.8], [-9, 38.9, 34.8, 46.6], [32.9, 38.9, 46.6, 49.4]];
-const OUT: Rect[] = [[-11.2, 11.2, 1.1, 1.6], [9.1, 26.45, 45.4, 46.6]]; // behind the entrance wall; the open balcony behind 1108
+const INSIDE: Rect[] = [[-38.9, 38.9, 1.1, WN], [SN, 38.9, WN, WM], [31.0, 38.9, WM, WS]];
+const OUT: Rect[] = [[-11.2, 11.2, 1.1, 1.6], [9.1, 26.45, WX, WM]]; // behind the entrance wall; the open balcony behind 1108
 
 export type Kind = 'none' | 'core' | 'lobby' | 'void' | 'well' | 'hall' | 'room';
 export interface Region { kind: Kind; id: string }
@@ -150,7 +152,7 @@ export const OPENINGS: Opening[] = [
   o(ALL, 's', 24.05, 'door', -25.1, -23.1, ['side', 'flat']), o(ALL, 's', 24.05, 'win', -21.8, -20.0), o(ALL, 's', 24.05, 'win', -19.6, -17.8),
   o(ALL, 's', 24.05, 'door', -11.3, -9.3, ['flat', 'side']), o(ALL, 's', 24.05, 'win', -16.6, -14.8), o(ALL, 's', 24.05, 'win', -14.4, -12.6), o(ALL, 'd', -8.9, 'door', 31.4, 33.4, ['flat', 'flat']),
   // 1109
-  o(ALL, 'd', -6.35, 'door', 26.0, 28.0, ['flat', 'flat']), o(ALL, 'd', 6.65, 'door', 26.0, 28.0, ['flat', 'flat']), o(ALL, 'd', -6.35, 'win', 30.0, 31.8), o(ALL, 'd', 6.65, 'win', 30.0, 31.8),
+  o(ALL, 'd', -6.3, 'door', 26.0, 28.0, ['flat', 'flat']), o(ALL, 'd', 6.65, 'door', 26.0, 28.0, ['flat', 'flat']), o(ALL, 'd', -6.3, 'win', 30.0, 31.8), o(ALL, 'd', 6.65, 'win', 30.0, 31.8),
   // 1108
   o([0], 's', 24.05, 'door', 9.5, 11.5, ['side', 'flat']), o([0], 's', 24.05, 'win', 13.4, 15.4), o([0], 's', 24.05, 'win', 16.2, 18.2), o([0], 's', 24.05, 'win', 19.0, 21.0), o(ALL, 's', 24.05, 'door', 23.2, 25.2, ['', 'flat']),
   o(ALL, 'd', 9.1, 'door', 34.9, 36.8, ['flat', 'flat']), o(ALL, 'd', 26.45, 'door', 27.0, 29.0, ['flat', 'flat']),

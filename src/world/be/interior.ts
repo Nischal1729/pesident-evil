@@ -122,7 +122,7 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   const wallEdge = (e: Edge, f: number, extra = false) => {
     const fy = FL[f], top = f < 2 ? FL[f + 1] : TOP, outer = e.lo.kind === 'none' ? -1 : e.hi.kind === 'none' ? 1 : 0;
     // thickness: 0.2 about the line between regions, outer walls stand outside it
-    const T = outer ? (e.axis === 's' ? (e.at < 2 ? 0.55 : 0.4) : 0.35) : 0.1, lo = outer ? (outer < 0 ? e.at - T : e.at) : e.at - 0.1, hi = outer ? (outer < 0 ? e.at : e.at + T) : e.at + 0.1;
+    const T = outer ? (e.axis === 's' ? (e.at < 2 ? 0.55 : 0.24) : e.at < -30 || e.at > 30 ? 0.35 : 0.2) : 0.1, lo = outer ? (outer < 0 ? e.at - T : e.at) : e.at - 0.1, hi = outer ? (outer < 0 ? e.at : e.at + T) : e.at + 0.1;
     const ext = e.axis === 's' && !extra ? 0.09 : 0, A = e.a - ext, Z = e.b + ext;
     zoneOf(e.axis === 's' ? (e.a + e.b) / 2 : e.at, e.axis === 's' ? e.at : (e.a + e.b) / 2);
     if (e.axis === 's' && f === 0 && e.at > 10 && e.at < 24.2 && e.a < 13.3 && e.b > -13.3) zone = 'c';

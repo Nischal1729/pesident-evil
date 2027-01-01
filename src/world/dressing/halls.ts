@@ -1,4 +1,4 @@
-import { bePt, mrdAt } from '../layout';
+import { BE_LEVELS, bePt, mrdAt, type V2 } from '../layout';
 import type { PutOpts } from './kit';
 import type { Stage } from './stage';
 
@@ -87,54 +87,30 @@ function festHall(s: Stage, p: (n: string, a: number, t: number, yaw?: number, o
   for (let k = 0; k < 9; k++) { const [x, z] = W(-5.4 + s.span(-4.6, 4.6), 39.4 + Math.floor(s.R() * 2.4) + 0.55); const fy = s.col.groundAt(x, z, 2.3); if (fy > 0.9) s.put(s.pick(['backpack', 'bottle', 'helmet', 'papers_b', 'cans', 'slippers', 'shoe']), x, z, s.turn(), { y: fy + 0.01 }); }
 }
 
-/** BE block: Dr. Kamath's floor is at the top; below it the building did not hold. */
+/** BE block, inside (src/world/be/ builds the rooms and their furniture): what the night left behind. Positions in the block's own frame. */
 export function beBlock(s: Stage): void {
-  const G = 0.454, F1 = 3.954, F2 = 7.454;
-  const p = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => s.put(n, x, z, yaw + 0.0626, { y: G, ...o });
+  const [G, F1, F2] = [BE_LEVELS.G, BE_LEVELS.F1, BE_LEVELS.F2].map((y) => y + 0.004), on = (y: number) => (n: string, a: number, d: number, yaw = 0, o: PutOpts = {}) => { const [x, z] = bePt(a, d); s.put(n, x, z, yaw + 0.0626, { y, ...o }); };
+  const p = on(G), f1 = on(F1), f2 = on(F2), T = (l: V2[]) => l.map(([a, d]) => bePt(a, d)), X = (a: number, d: number) => bePt(a, d)[0], Z = (a: number, d: number) => bePt(a, d)[1];
+  const papers = (a: number, d: number, r: number, n: number, y: number) => s.papers(X(a, d), Z(a, d), r, n, y), things = (a: number, d: number, r: number, n: number, y: number) => s.belongings(X(a, d), Z(a, d), r, n, y);
+  // lobby: desks thrown against the glass, the way people ran
+  p('barricade_pile', -3.55, 2.35, H, { solid: { h: 1.2, pad: -0.15 } }); things(0.2, -1, 1.8, 4, G); papers(0, 4.9, 2, 5, G); s.fallenChairs('chair', X(-3.4, 8), Z(-3.4, 8), 2, 4, G); p('police_barrier', 0.9, 11.2, H + 0.2); p('wheelchair', -4.6, 5.2, 0.8);
+  s.trail(T([[0.2, 1.8], [-1.6, 7.4], [-6.4, 11.8], [-14.6, 12.4]]), 0.75, G); s.trail(T([[8.2, 11.9], [14.2, 16.4], [20.4, 17.2]]), 0.7, G, 0.7, true);
   // hall
-  p('barricade_pile', -13.0, -162.9, H, { solid: { h: 1.2, pad: -0.15 } }); s.belongings(-9.4, -159.2, 1.8, 4, G); s.papers(-15.4, -159.4, 2, 5, G); s.fallenChairs('chair', -18.6, -162.4, 2, 4, G);
-  s.trail([[-12.2, -159.4], [-17.2, -161.2], [-20.0, -163.8], [-26.4, -163.9]], 0.75, G); s.trail([[-28.2, -158.6], [-31.4, -157.8], [-36.6, -156.6]], 0.7, G, 0.7, true); s.body('sheet', -33.0, -154.6, 1.2, G); s.body('sheet', -34.2, -154.3, 1.3, G);
-  p('biobin', -25.82, -165.67, 0.05, { solid: 'box' }); p('biobin', -25.17, -165.71, -0.04, { solid: 'box' }); p('police_barrier', -21.4, -157.8, H + 0.2); p('wheelchair', -15.6, -163.3, 0.8); p('stretcher', -36.4, -162.6, 0.6); s.decal('blood_pool', -36.4, -162.6, 0.3, 1.6, 1.3, { y: G, alpha: 0.8 });
-  s.papers(-38, -170, 3.6, 6, G); s.belongings(-34, -147, 3, 5, G); s.belongings(-22.2, -172, 2, 3, G);
-  classRooms(s);
-  // 1st floor
-  const f1 = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => p(n, x, z, yaw, { y: F1, ...o });
-  s.papers(-30, -164.2, 4, 6, F1); s.belongings(-39, -163, 2.4, 5, F1); s.trail([[-37.4, -155.4], [-39.0, -160.4], [-34.8, -163.8]], 0.7, F1, 0.75, true); f1('cardbox', -26.8, -164.2, 0.3); f1('biobin', -36.05, -165.03, 0.06, { solid: 'box' }); f1('extinguisher', -22.3, -164.0, 0, { roll: 1.5, y: F1 + 0.087 }); s.fallenChairs('chair', -28.5, -152.2, 1.8, 3, F1); f1('barricade_pile', -36.9, -151.7, PI + 0.1, { solid: { h: 1.2, pad: -0.2 } });
-  f1('microscope', -40.6, -175.2, 1.4, { y: F1 + 0.76 }); f1('glassware', -37.6, -172.8, 0.4, { y: F1 + 0.76 }); s.decal('spill', -39.0, -172.3, 0.4, 1.8, 1.4, { y: F1, alpha: 0.9 });
-  // 2nd floor: the bio lab (north-east room) and its cold store
-  const f2 = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => p(n, x, z, yaw, { y: F2, ...o });
-  s.papers(-26, -164.3, 3, 4, F2); s.belongings(-22.4, -160, 2, 4, F2); f2('biobin', -29.95, -165.33, 0.05, { solid: 'box' }); f2('biobin', -30.86, -165.36, -0.06, { solid: 'box' }); f2('trashbag', -31.60, -165.19, 0.6); f2('trashbag', -32.20, -165.10, 1.6); f2('almirah', -36.6, -164.55, PI, { roll: 0, solid: { h: 1.9 } });
-  { const a = bePt(-7.475, 10.55), b = bePt(-7.475, 17.9); s.d.poster('biohaz', a[0], F2 + 1.75, a[1], 0.0626, 0.5); s.d.poster('notice_out', b[0], F2 + 1.65, b[1], 0.0626, 0.8); }
-  f2('fridge', -31.55, -176.0, H, { solid: 'box' }); f2('fridge', -31.5, -175.3, H, { solid: 'box' }); f2('rack_loaded', -31.45, -169.2, H, { solid: 'box' }); f2('biobin', -31.5, -174.4, H, { solid: 'box' }); f2('biobin', -31.45, -168.3, H, { solid: 'box' });
-  for (const [n, x, z] of [['microscope', -29.4, -176.0], ['glassware', -29.45, -174.4], ['glassware', -26.8, -176.0], ['microscope', -26.85, -174.2], ['glassware', -26.6, -170.4], ['clipboard', -29.2, -170.6], ['glassware', -23.75, -170.6], ['microscope', -23.7, -168.9], ['books', -26.5, -168.6]] as const) f2(n, x, z, s.span(1.2, 2), { y: F2 + 0.76 });
-  s.decal('spill', -25.2, -173.2, 0.8, 2.2, 1.7, { y: F2, alpha: 0.95 }); s.decal('glass', -25.6, -172.6, 0.2, 1.3, 1, { y: F2 }); s.trail([[-22.4, -166.8], [-22.2, -170.8], [-24.6, -172.6]], 0.7, F2); s.body('sheet', -21.9, -174.6, 0.1, F2);
-  f2('floodlight', -30.8, -166.8, 0.6, { scale: 0.9 }); f2('cable', -29.9, -167.0, 0.4); s.d.decal('glow', -28.2, -172.0, 0, 7, 5, { y: F2, alpha: 0.18, color: 0x7dffe0 });
-  f2('bed_c', -30.9, -140.9, 0.1); f2('stove', -30.6, -142.6, 0.4); f2('watercan', -30.9, -143.4, 0.4); s.lantern(-30.0, -141.6, F2);
-}
-
-/**
- * Class rooms: the rows stand as bblock.ts draws them; a few more benches were dragged into the dead corner between the
- * first row and the dais (window side, so both aisles and the way from the door stay free) or thrown over a row.
- * Room frame: x metres in from the outer wall, k metres from the board (bblock.ts buildRoom).
- */
-function classRooms(s: Stage): void {
-  const o = bePt(0, 0), e = bePt(0, 1), yaw0 = Math.atan2(e[0] - o[0], e[1] - o[1]);
-  const FY = [0.454, 3.954, 7.454];
-  for (const [f, sg, half, how] of [[0, -1, 1, 0], [0, 1, 1, 1], [1, -1, 0, 2], [1, 1, 0, 0], [1, 1, 1, 3], [2, -1, 1, 2], [2, 1, 1, 0]] as const) {
-    const at = (x: number, k: number) => bePt(sg * (18.48 - x), (half ? 21.1 : 10.02) + k), y = FY[f];
-    const bench = (x: number, k: number, turn: number, how: 'stands' | 'fell' | 'over', lift = 0) => {
-      const p = at(x, k), yaw = yaw0 + turn;
-      if (how === 'fell') { // on the edge of its desk top; the item's height now runs along the floor, so its origin moves half of that
-        const c = 0.385; s.put('be_bench', p[0] - Math.sin(yaw) * c, p[1] - Math.cos(yaw) * c, yaw, { y: y + 0.427 + lift, pitch: H, solid: false, shadow: false, force: true });
-        if (!lift) { const cs = Math.cos(yaw), sn = Math.sin(yaw), q = (a: number, b: number): [number, number] => [p[0] + a * cs + b * sn, p[1] - a * sn + b * cs]; s.col.addPolygon([q(-1, -0.385), q(1, -0.385), q(1, 0.385), q(-1, 0.385)], 0.85, 'wood', 'prop', y); }
-      } else s.put('be_bench', p[0], p[1], yaw, how === 'over' ? { y: y + 1.545 + lift, roll: PI, solid: false, shadow: false, force: true } : { y, solid: { h: 0.77 } });
-    };
-    if (how === 0) { bench(1.45, 2.42, 0.16, 'stands'); bench(1.36, 5.85, -0.07, 'over'); }
-    else if (how === 1) { bench(1.42, 2.36, -0.12, 'fell'); bench(9.45, 8.72, 0.09, 'over'); }
-    else if (how === 3) { bench(1.5, 6.9, 0.08, 'over'); bench(9.4, 4.86, -0.1, 'over'); } // (sample_f1_class of the campaign is on this floor: nothing on it)
-    else { bench(1.4, 2.4, -0.1, 'stands'); bench(1.5, 2.36, 0.1, 'over'); bench(5.4, 6.86, 0.12, 'over'); }
-    const [px, pz] = at(2.6, 2.5); s.papers(px, pz, 1.4, 3, y); // thin things, no collision
-  }
+  s.body('sheet', X(-12.4, 22.4), Z(-12.4, 22.4), 1.2, G); s.body('sheet', X(-13.7, 22.6), Z(-13.7, 22.6), 1.3, G); p('biobin', -17.45, 23.6, 0.05, { solid: 'box' }); p('biobin', -16.8, 23.58, -0.04, { solid: 'box' });
+  p('stretcher', 15.6, 22.6, H + 0.15); s.decal('blood_pool', X(15.6, 22.6), Z(15.6, 22.6), 0.3, 1.6, 1.3, { y: G, alpha: 0.8 }); papers(-22.5, 16.5, 2.2, 6, G); things(20.5, 14, 3, 6, G); things(-23, 12, 2, 4, G); papers(3, 35.9, 2, 4, G); things(34, 26, 3, 5, G); papers(28.6, 24, 1.8, 4, G);
+  papers(-34.5, 24, 2, 5, G); papers(17, 42, 3, 7, G); papers(21, 3, 2, 3, G); things(-13, 26.5, 2, 3, G);
+  // 1st floor: galleries and the class rooms behind them
+  papers(-12, 11.9, 3, 6, F1); things(14, 11.9, 2.6, 5, F1); s.trail(T([[2, 11.8], [9.5, 12.0], [17, 11.7], [24.3, 13.5]]), 0.7, F1, 0.75, true); f1('cardbox', -24.9, 20.4, 0.3); f1('biobin', 21.5, 11.0, 0.06, { solid: 'box' }); f1('extinguisher', -8.2, 11.1, 0, { roll: 1.5, y: F1 + 0.087 }); s.fallenChairs('chair', X(-11, 22.6), Z(-11, 22.6), 1.8, 3, F1); f1('barricade_pile', 34.8, 29.4, PI + 0.1, { solid: { h: 1.2, pad: -0.2 } });
+  papers(-33, 18, 2, 5, F1); papers(18, 42.6, 2.5, 5, F1); things(28, 24.6, 2.4, 4, F1); s.decal('spill', X(36, 26), Z(36, 26), 0.4, 1.8, 1.4, { y: F1, alpha: 0.9 }); s.body('sheet', X(3, 35.6), Z(3, 35.6), 1.5, F1);
+  // 2nd floor: galleries, then the bio lab (208) with its cold corner
+  papers(-15, 11.9, 3, 4, F2); things(16, 11.9, 2, 4, F2); f2('trashbag', 21.1, 11.15, 0.6); f2('trashbag', 21.75, 11.1, 1.6); f2('biobin', 22.5, 23.7, 0.05, { solid: 'box' }); papers(24, 22.4, 1.2, 4, F2);
+  { const a = bePt(22.0, 23.92), b = bePt(26.58, 26.2); s.d.poster('biohaz', a[0], F2 + 1.75, a[1], 0.0626 + H, 0.5); s.d.poster('notice_out', b[0], F2 + 1.65, b[1], 0.0626, 0.8); }
+  f2('fridge', 9.62, 21.7, 0, { solid: 'box' }); f2('fridge', 9.62, 22.5, 0, { solid: 'box' }); f2('rack_loaded', 9.55, 23.75, 0, { solid: 'box' }); f2('biobin', 15.05, 21.5, H, { solid: 'box' }); f2('biobin', 15.75, 21.5, H, { solid: 'box' });
+  for (const [n, a, d] of [['microscope', 12.3, 28.5], ['glassware', 14.2, 27.85], ['glassware', 20.2, 28.5], ['microscope', 22.4, 27.85], ['clipboard', 23.5, 28.5], ['glassware', 13.2, 35.45], ['microscope', 20.6, 36.1], ['books', 22.4, 35.45], ['glassware', 12.5, 40.1], ['microscope', 21.2, 39.45]] as const) f2(n, a, d, s.span(1.2, 2), { y: F2 + 0.886 });
+  s.decal('spill', X(18.4, 32.4), Z(18.4, 32.4), 0.8, 2.2, 1.7, { y: F2, alpha: 0.95 }); s.decal('glass', X(17.6, 31.7), Z(17.6, 31.7), 0.2, 1.3, 1, { y: F2 }); s.trail(T([[24.2, 24.8], [25.3, 30.2], [19.4, 32.4]]), 0.7, F2); s.body('sheet', X(13.4, 31.6), Z(13.4, 31.6), 0.1, F2);
+  f2('floodlight', 18.0, 25.3, 0.6, { scale: 0.9 }); f2('cable', 18.9, 25.6, 0.4); s.d.decal('glow', X(20, 32.4), Z(20, 32.4), 0, 7, 5, { y: F2, alpha: 0.18, color: 0x7dffe0 });
+  // somebody lived behind the service lift for a while
+  f2('bed_c', 37.7, 29.3, 0.1); f2('stove', 35.9, 28.6, 0.4); f2('watercan', 35.4, 28.3, 0.4); s.lantern(X(36.3, 29.4), Z(36.3, 29.4), F2);
 }
 
 /** Open Air Theatre: people sat here between two shows. Cones and bins at the low wall as in March 2026, dry almond leaves on the plaza. */

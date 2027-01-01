@@ -394,13 +394,6 @@ export function bePt(s: number, d: number): V2 {
  */
 export const BE_LEVELS = { G: 0.45, F1: 4.25, F2: 8.05, top: 11.55 };
 /**
- * Inner face of BE's outer walls on those three floors, in the BE frame (src/world/be/plan.ts has the rooms): the whole
- * plan of the block, 1.1 m inside the shell, from the entrance wall round by the north, west and south.
- */
-export const BE_INNER: V2[] = [
-  [-6.5, 1.6], [-11.2, 1.6], [-11.2, 1.1], [-38.9, 1.1], [-38.9, 34.8], [-9, 34.8], [-9, 46.6], [32.9, 46.6], [32.9, 49.4], [38.9, 49.4], [38.9, 1.1], [11.2, 1.1], [11.2, 1.6], [6.5, 1.6],
-];
-/**
  * The outside of the BE block in its own frame (src/world/beShell.ts; reference/BE_NOTES.md §7: the 11th-floor plan
  * board, the satellite roof and a camera fit of three 2026 frames). The east face is mirrored about the entrance axis
  * (the owner: "symmetric about the middle"); `top` is also the floor of the 13th storey (beTop.ts). Outline: s0…s1 along the straight east face; the west
@@ -417,6 +410,12 @@ export const BE_SHELL = {
   /** The entrance wall stands this far behind the facade line, between the tower's sides. */
   entryD: 1.3,
 };
+/** Inner face of the outer walls round BE's enterable floors, a little inside the panes of the shell: its west side (north part, middle, south wing) and the middle's north side. */
+export const BE_IN = { s: 38.9, d0: 1.1, dN: BE_SHELL.dN - 0.75, dM: BE_SHELL.dM - 1.1, dS: BE_SHELL.dS - 0.75, sN: BE_SHELL.sm0 + 1.05, sS: 31.0 };
+/** Plan of that space, from the entrance wall round by the north, west and south. */
+export const BE_INNER: V2[] = [
+  [-6.5, 1.6], [-11.2, 1.6], [-11.2, BE_IN.d0], [-BE_IN.s, BE_IN.d0], [-BE_IN.s, BE_IN.dN], [BE_IN.sN, BE_IN.dN], [BE_IN.sN, BE_IN.dM], [BE_IN.sS, BE_IN.dM], [BE_IN.sS, BE_IN.dS], [BE_IN.s, BE_IN.dS], [BE_IN.s, BE_IN.d0], [11.2, BE_IN.d0], [11.2, 1.6], [6.5, 1.6],
+];
 
 /**
  * The one lift of the BE block that still works (the middle one of the south bank, reference/TRUTH.md): it runs between the
@@ -1166,19 +1165,19 @@ export const STATIONS: StationDef[] = [
   { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: [124.4, -31.9], y: PARKING.road, cost: 2500, label: 'Innovation Lab crate — Rifle' },
   // GJBC G-05 electronics lab: on the side wall beside the boards, in the aisle in front of the bench rows
   { id: 'buy_shotgun_gjb', kind: 'weapon', item: 'shotgun', pos: [29.9, -93.8], y: 0, face: propToward([29.9, -93.8], [28, -93.8]), cost: 1200, label: 'Electronics lab cabinet — Shotgun' },
-  // BE block 1st floor computer lab (west wing, far half): the strip behind the last bench row
-  { id: 'buy_smg_be', kind: 'weapon', item: 'smg', pos: bePt(-14.0, 30.1), y: BE_LEVELS.F1, face: propToward(bePt(-14.0, 30.1), bePt(-14.0, 32)), cost: 1500, label: 'BE lab store — SMG' },
+  // BE block 1st floor, computer lab 108: beside the board
+  { id: 'buy_smg_be', kind: 'weapon', item: 'smg', pos: bePt(11.6, 42.4), y: BE_LEVELS.F1, face: propToward(bePt(11.6, 42.4), bePt(11.6, 44)), cost: 1500, label: 'BE lab store — SMG' },
   // MRD lobby: on the back wall just south of the passage into the atrium, facing the "real world" wall
   { id: 'buy_shotgun_mrd', kind: 'weapon', item: 'shotgun', pos: mrdAt(-3.3, 6.75), y: MRD_LV.f0, face: propToward(mrdAt(-3.3, 6.75), mrdAt(-3.3, 8.6)), cost: 1200, label: 'MRD lobby strongbox — Shotgun' },
   // south / hostel side: at the north end of the food court's east front
   { id: 'buy_rifle_food', kind: 'weapon', item: 'rifle', pos: [-12.42, 29.2], face: propToward([-12.42, 29.2], [-10.5, 29.07]), cost: 2500, label: 'Food court storeroom — Rifle' },
-  { id: 'ammo_be', kind: 'ammo', pos: bePt(13.98, 19.0), y: BE_LEVELS.F2, face: propToward(bePt(13.98, 19.0), bePt(13.98, 20.9)), cost: 250, label: 'Ammo crate' }, // BE 2nd floor lab, behind the benches
+  { id: 'ammo_be', kind: 'ammo', pos: bePt(10.7, 32.4), y: BE_LEVELS.F2, face: propToward(bePt(10.7, 32.4), bePt(9.2, 32.4)), cost: 250, label: 'Ammo crate' }, // BE 2nd floor, bio lab, north wall
   { id: 'ammo_gjb_l2', kind: 'ammo', pos: [76.5, -82.0], y: GJB_L2, cost: 250, label: 'Ammo crate' }, // GJBC L2 lounge, east of the classroom doors
   { id: 'ammo_mrd', kind: 'ammo', pos: mrdAt(8.4, 6.9), y: MRD_LV.f0, face: propToward(mrdAt(8.4, 6.9), mrdAt(8.4, 8.6)), cost: 250, label: 'Ammo crate' }, // MRD lobby, back wall past the office door
   { id: 'med_huawei', kind: 'health', pos: [133.5, -31.9], y: PARKING.road, face: propToward([133.5, -31.9], [133.5, -30]), cost: 400, label: 'First-aid kit' }, // parking: Robotics lab, back wall
   // grenade crate (tops grenades up; ammo crates do too) at the back gate, which has no ammo crate within 60 m
   { id: 'nades_west', kind: 'grenade', pos: [-175.5, -103], face: propToward([-175.5, -103], [-175.5, -101.4]), cost: 200, label: 'Grenade crate' },
-  { id: 'med_be', kind: 'health', pos: bePt(-16.0, 11.9), y: BE_LEVELS.G, face: propToward(bePt(-16.0, 11.9), bePt(-16.0, 10.02)), cost: 400, label: 'First-aid kit' }, // BE ground floor office, against the front wall
+  { id: 'med_be', kind: 'health', pos: bePt(-17.6, 11.9), y: BE_LEVELS.G, face: propToward(bePt(-17.6, 11.9), bePt(-17.6, 10.7)), cost: 400, label: 'First-aid kit' }, // BE hall, between the class rooms' windows
 ];
 
 /** Play-area bounds (for nav grid & culling). */

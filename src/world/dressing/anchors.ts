@@ -1,4 +1,4 @@
-import { mrdAt } from '../layout';
+import { BE_LEVELS, bePt, mrdAt } from '../layout';
 
 /**
  * Named spots for the campaign. `pos` is on the walkable floor in TRUE world metres (terrain lift included), `yaw` is the
@@ -13,6 +13,8 @@ export interface DoorAnchor { id: string; a: [number, number]; b: [number, numbe
 const PI = Math.PI, H = PI / 2;
 const A = (id: string, x: number, y: number, z: number, yaw = 0, table?: number, note?: string): Anchor => ({ id, pos: [+x.toFixed(2), y, +z.toFixed(2)], yaw, ...(table !== undefined ? { table } : {}), ...(note ? { note } : {}) });
 const M = (id: string, s: number, t: number, y: number, yaw: number, table?: number, note?: string): Anchor => { const [x, z] = mrdAt(s, t); return A(id, x, y, z, yaw, table, note); };
+/** BE block: (s, d) in its frame, floor 0…2; faces along +s (south), −s, +d (west) or −d (src/world/be/plan.ts has the rooms). */
+const BE = (id: string, s: number, d: number, f: 0 | 1 | 2, face: 's+' | 's-' | 'd+' | 'd-', note?: string): Anchor => { const [x, z] = bePt(s, d); return A(id, x, [BE_LEVELS.G, BE_LEVELS.F1, BE_LEVELS.F2][f], z, 0.0626 + { 's+': 0, 's-': PI, 'd+': -H, 'd-': H }[face], undefined, note); };
 const D = (id: string, a: [number, number], b: [number, number], y: number, yaw: number, kind: DoorAnchor['kind'], note: string): DoorAnchor => ({ id, a, b, y, yaw, kind, note });
 /** MRD frame: facing into the building, out, +s, −s */
 const IN = -2.114, OUT = 1.027, SP = 2.598, SM = -0.543;
@@ -28,12 +30,12 @@ export const DRESSING_ANCHORS = {
   breakers: [M('breaker_lobby', -0.6, 7.95, 1.8, IN, undefined, 'lobby, back of the poster wall'), M('breaker_atrium', 9.05, 25.2, 1.8, SM, undefined, 'atrium, far wall'), M('breaker_gallery', -7.4, 32.95, 6.2, OUT, undefined, '1st-floor gallery')],
   avDesk: M('av_desk', -9.4, 60.75, 1.0, IN, undefined, 'on the auditorium stage; the user looks over it at the doors'),
   // --- Bio Lab
-  idCard: A('id_card', -17.4, 0.45, -157.4, H, undefined, 'BE hall, by the reception desk'),
-  centrifuge: A('centrifuge', -31.05, 7.45, -171.9, H, undefined, 'BE 2nd floor, north-east lab'),
+  idCard: BE('id_card', -16.5, 12.6, 0, 'd+', 'BE ground floor, north half of the hall'),
+  centrifuge: BE('centrifuge', 25.85, 32.6, 2, 's-', 'BE 2nd floor, bio lab (208), south wall'),
   samples: [
-    A('sample_g_class', -34.4, 0.45, -170.4, -H, undefined, 'ground, north-west classroom'), A('sample_g_office', -23.0, 0.45, -146.4, -H, undefined, 'ground, south-east lab'),
-    A('sample_f1_lab', -42.6, 3.95, -169.0, H, undefined, '1st floor, north-west lab'), A('sample_f1_class', -32.4, 3.95, -141.0, H, undefined, '1st floor, south-west classroom'),
-    A('sample_f2_class', -34.2, 7.6, -173.4, -H, undefined, '2nd floor, north-west classroom'), A('sample_f2_lab', -20.9, 7.45, -145.6, -H, undefined, '2nd floor, south-east lab'),
+    BE('sample_g_class', -11.4, 28.6, 0, 's-', 'ground, class room G10A, in front of the board'), BE('sample_g_office', 16.2, 40.9, 0, 'd-', 'ground, exam hall G08, in front of the tables'),
+    BE('sample_f1_lab', 20.4, 42.7, 1, 'd-', '1st floor, computer lab 108, by the board'), BE('sample_f1_class', -33.2, 18.7, 1, 'd-', '1st floor, class room 112, by the board'),
+    BE('sample_f2_class', 23.7, 5.0, 2, 's-', '2nd floor, class room 204, by the board'), BE('sample_f2_lab', -34.2, 22.4, 2, 'd+', '2nd floor, lab 211, by the board'),
   ],
   // --- Bus Pass
   storeDoor: A('store_door', -11.86, 0, 45.31, H - 0.066, undefined, "Basavaraj's store room: the dark granite-lined door in the food court's east wall"),
@@ -51,7 +53,7 @@ export const DRESSING_ANCHORS = {
   notes: [
     A('note_01', 156.6, 3.2, -139.4, 0.3, undefined, 'by the guard room'), A('note_02', 136.2, 3.2, -139.2, 0.4, undefined, 'triage tent'), A('note_03', 134.4, 3.2, -118.4, PI, undefined, 'the Chhatri stall'), A('note_04', 70.8, 0, -81.2, PI, undefined, 'lobby reception'),
     A('note_05', 42.7, 0, -88.4, 0.6, undefined, 'computer lab G-01'), A('note_06', 29.4, 6, -49.2, PI, undefined, "the invigilator's table"), A('note_07', 31.0, 6, -95.4, PI, undefined, 'the wall of the missing'), A('note_08', 70.3, 10.3, -82.4, 0, undefined, 'safe room whiteboard'),
-    A('note_09', 124.2, 0, -54.2, 0.4, undefined, 'parking -1, the mattress'), M('note_10', 5.2, 4.6, 1.8, OUT, undefined, 'MRD lobby'), M('note_11', -12.0, 62.8, 1.0, IN, undefined, 'backstage'), A('note_12', -25.6, 7.45, -167.0, 0, undefined, 'bio lab'),
+    A('note_09', 124.2, 0, -54.2, 0.4, undefined, 'parking -1, the mattress'), M('note_10', 5.2, 4.6, 1.8, OUT, undefined, 'MRD lobby'), M('note_11', -12.0, 62.8, 1.0, IN, undefined, 'backstage'), BE('note_12', 17.6, 30.4, 2, 'd+', 'bio lab'),
     A('note_13', -8.7, 0, 44.9, H, undefined, 'food court'), A('note_14', -4.8, 0, 102.2, H, undefined, 'hostel yard'),
   ],
   // --- 40 places to search
@@ -61,7 +63,7 @@ export const DRESSING_ANCHORS = {
     A('s_corr_b', 52.4, 0, -103.6, -H), A('s_hall_l1', 72.0, 6, -81.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -58.0, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
     A('s_park_low', 131.0, 0, -96.0, H), A('s_park_store', 124.4, 0, -37.6, PI), A('s_park_deck', 124.6, 3.2, -98.0, -H), A('s_pil', 121.6, 3.2, -45.8, -H), A('s_robotics', 129.6, 3.2, -36.0, -H),
     A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.4, 57.55, 0.07, IN), M('s_audi_stage', 0.2, 62.6, 1.0, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
-    A('s_be_hall', -24.4, 0.45, -163.4, PI), A('s_be_f1', -37.6, 3.95, -164.0, PI), A('s_be_f2_fridge', -29.9, 7.45, -172.4, H), A('s_thindies', 131.2, 0, -14.2, H),
+    BE('s_be_hall', 3.3, 7.35, 0, 'd-'), BE('s_be_f1', 12.35, 8.75, 1, 's-'), BE('s_be_f2_fridge', 10.6, 22.2, 2, 's+'), A('s_thindies', 131.2, 0, -14.2, H),
     A('s_food_court', -8.87, 0, 47.42, -H), A('s_yard', 134.2, 0, 14.6, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
   ],
   // --- 12 open places a crate can fall to
@@ -72,7 +74,7 @@ export const DRESSING_ANCHORS = {
   // --- Lost & Found (1.6 m wide, back to a wall)
   lostFound: [
     A('lf_safe', 80.7, 10.3, -83.3, 0, undefined, 'safe room'), A('lf_lobby', 60.6, 0, -82.2, H, undefined, 'unused'), A('lf_quad', 57.9, 6, -66.0, -H, undefined, 'east arcade'), M('lf_mrd', 8.9, 29.2, 1.8, SM, undefined, 'atrium'),
-    A('lf_be', -19.4, 0.45, -164.6, 0, undefined, 'BE hall'), A('lf_food', -5.86, 0, 32.74, -H, undefined, 'food court'),
+    BE('lf_be', 25.35, 14.9, 0, 's-', 'BE hall, under the television'), A('lf_food', -5.86, 0, 32.74, -H, undefined, 'food court'),
   ],
   /** the safe room's free wall spots (GJB L2 lounge, floor 10.3) */
   safeRoom: {

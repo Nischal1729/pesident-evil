@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { chairAt, FURNITURE, paperAt } from '../dressing/furniture';
 import type { GeoBuffer } from '../buildings';
 import { col } from '../kit';
-import type { V2 } from '../layout';
+import { BE_IN, type V2 } from '../layout';
 import { pottedPlant, type P3 } from '../shapes';
 import { bx, hq, ND, NEG, NS, P, ROT, solid, vqD, vqS } from './frame';
 import { C, type Draw } from './interior';
@@ -14,8 +14,8 @@ const FRONT: Record<string, { front: Side; win: number; mid?: number }> = {
   N1: { front: 's1', win: -1, mid: 5.9 }, N2: { front: 's0', win: -1 }, N3: { front: 's1', win: -1 }, S1: { front: 's1', win: -1 }, S2: { front: 's1', win: -1 }, R6: { front: 'd0', win: 1 },
   R8: { front: 'd1', win: 0 }, R9: { front: 'd0', win: 0 }, R10A: { front: 's1', win: 1 }, R10B: { front: 's0', win: 1 }, R11: { front: 'd0', win: -1 }, R12: { front: 'd1', win: -1, mid: -34.4 }, O5: { front: 'd0', win: 1 },
 };
-const OUTER = new Set(['s-38.9', 's38.9', 'd1.1', 'd34.8', 'd45.4', 'd46.6', 'd49.4']);
-const inset = (ax: string, v: number) => (OUTER.has(ax + v) ? 0 : 0.1);
+/** Walls between regions are 0.2 thick about their line, outer walls stand outside theirs. */
+const inset = (ax: string, v: number) => ((ax === 's' ? Math.abs(v) === BE_IN.s : v === BE_IN.d0 || v === BE_IN.dN || v === BE_IN.dM || v === BE_IN.dM - 1) ? 0 : 0.1);
 
 export function furnishRoom(g: Draw, r: Room, f: number): void {
   const kind = r.kind[f], fy = FL[f], cy = f < 2 ? fy + ROOM_H : HIGH, [S0, S1, D0, D1] = r.r[0];
@@ -33,7 +33,7 @@ export function furnishRoom(g: Draw, r: Room, f: number): void {
   const doors: Rect[] = OPENINGS.filter((o) => o.f.includes(f) && ['door', 'gap', 'glazed'].includes(o.kind)).flatMap((o): Rect[] => { const D = 2.1; return o.axis === 's' ? [[o.a - 0.1, o.b + 0.1, o.at - D, o.at + D]] : [[o.at - D, o.at + D, o.a - 0.1, o.b + 0.1]]; });
   const clear = (x0: number, x1: number, k0: number, k1: number) => { const [a, e] = at(x0, k0), [p, q] = at(x1, k1), q0 = Math.min(a, p), q1 = Math.max(a, p), e0 = Math.min(e, q), e1 = Math.max(e, q); return !doors.some((d) => q0 < d[1] && q1 > d[0] && e0 < d[3] && e1 > d[2]); };
   const chair = (x: number, k: number, kFace: number, mess = 0.8) => { const p = P(...at(x, k)), q = P(...at(x, kFace)); chairAt('chair', p[0], fy + 0.004, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), mess); };
-  const put = (name: string, x: number, k: number, yaw = 0, y = 0.004, shadow = true) => { const p = P(...at(x, k)); FURNITURE.push({ name, x: p[0], y: fy + y, z: p[1], yaw: ROT + yaw, pitch: 0, roll: 0, shadow }); };
+  const put = (name: string, x: number, k: number, yaw = 0, y = 0.004, shadow = true, roll = 0) => { const p = P(...at(x, k)); FURNITURE.push({ name, x: p[0], y: fy + y, z: p[1], yaw: ROT + yaw, pitch: 0, roll, shadow }); };
   // lamps and fans
   { const nx = Math.max(2, Math.round(W / 3.6)), nk = Math.max(1, Math.round(L / 3.6)); for (let i = 0; i < nx; i++) for (let j = 0; j < nk; j++) { const [s, d] = at(((i + 0.5) * W) / nx, ((j + 0.5) * L) / nk); g.tube(s, d, cy, !along, 1.3); }
     if (kind !== 'lab' && kind !== 'bio') for (let i = 0; i < nx - 1; i++) for (let j = 0; j < nk; j += 2) { const [s, d] = at(((i + 1) * W) / nx, ((j + 0.5) * L) / nk), m = B('metal'), w = col('#dcdad4'); bx(m, s - 0.015, s + 0.015, d - 0.015, d + 0.015, cy - 0.45, cy, C.white); bx(m, s - 0.1, s + 0.1, d - 0.1, d + 0.1, cy - 0.55, cy - 0.45, C.white); hq(m, s - 0.6, s + 0.6, d - 0.06, d + 0.06, cy - 0.5, false, w); hq(m, s - 0.06, s + 0.06, d - 0.6, d + 0.6, cy - 0.5, false, w); } }
@@ -58,7 +58,7 @@ export function furnishRoom(g: Draw, r: Room, f: number): void {
   /** Three columns of benches with two aisles, as in every class room of the block. */
   const rows = (k0: number, pitch: number, cMax: number, paper: number) => {
     const edge = 0.15, cw = Math.min(cMax, (W - 2 * edge - 3.6) / 3), aisle = (W - 2 * edge - 3 * cw) / 2, nr = Math.floor((L - k0 - 0.3) / pitch);
-    for (let i = 0; i < nr; i++) for (let j = 0; j < 3; j++) { const x = edge + j * (cw + aisle), k = k0 + i * pitch; if (clear(x, x + cw, k - 0.1, k + 0.95)) bench(x, x + cw, k, i * 3 + j, paper, i === nr - 1 && hs(i * 3 + j + 9) < 0.4 ? Math.max(0, Math.min(1, L - k - 1.5)) : 0); }
+    for (let i = 0; i < nr; i++) for (let j = 0; j < 3; j++) { const x = edge + j * (cw + aisle), k = k0 + i * pitch; if (!clear(x, x + cw, k - 0.1, k + 0.95)) continue; if (i === 1 + (f % 2) && kind === 'class' && hs(j + 31) < 0.34) put('be_bench', x + cw / 2, k + 0.45, (along ? 0 : Math.PI / 2) + 0.12, 1.545, false, Math.PI); bench(x, x + cw, k, i * 3 + j, paper, i === nr - 1 && hs(i * 3 + j + 9) < 0.4 ? Math.max(0, Math.min(1, L - k - 1.5)) : 0); }
   };
   const teacher = () => { const a = wx(0.8), b = wx(2.2), x0 = Math.min(a, b), x1 = Math.max(a, b); fx(B('wood'), x0, x1, 0.75, 1.4, 0.72, 0.76, col('#eceae4')); fx(B('paint'), x0 + 0.05, x1 - 0.05, 0.78, 1.1, 0, 0.72, col('#dddcd6')); fsolid(x0, x1, 0.75, 1.4, 0.76); chair((x0 + x1) / 2, 0.35, 2); };
   const pin = (x: number, v: number) => { const [s, d] = at(x, L - 0.03), m: P3 = [-n[0], 0, -n[2]]; fx(B('paint'), x - 1.17, x + 1.17, L - 0.03, L, 1.15, 2.35, C.pvc); decal(`pin${v}`, s, d, fy + 1.75, 2.24, 1.1, m); };
@@ -115,14 +115,14 @@ export function furnishRoom(g: Draw, r: Room, f: number): void {
     // (k runs from the west wall: three rows of two islands, 2.4 m and more round each of them)
     for (const k of [3.6, 7.6, 15.2]) for (const x of [1.9, 9.9]) island(x, x + 5.4, k);
     // wall bench along the north wall, between the doors
-    fx(B('paint'), 0, 0.62, 1.2, 7.9, 0.08, 0.84, body); fx(B('dark'), 0, 0.66, 1.1, 8.0, 0.84, 0.89, top); fsolid(0, 0.66, 1.1, 8.0, 0.89); fx(B('metal'), 0, 0.3, 1.4, 7.6, 1.5, 1.95, body);
+    fx(B('paint'), 0, 0.62, 1.2, 5.7, 0.08, 0.84, body); fx(B('dark'), 0, 0.66, 1.1, 5.8, 0.84, 0.89, top); fsolid(0, 0.66, 1.1, 5.8, 0.89); fx(B('metal'), 0, 0.3, 1.4, 5.5, 1.5, 1.95, body);
     // fume hood and cupboards by the west wall, pin board on the long wall
     fx(B('metal'), 13.2, 15.0, 0, 0.8, 0, 2.3, col('#c9ced0')); fx(B('dark'), 13.3, 14.9, 0.78, 0.805, 0.95, 1.7, col('#223')); fsolid(13.2, 15.0, 0, 0.8, 2.3, 'be:cupboard', 'metal'); almirah(2.0, 0.05, 2);
   }
 
   function toilet(): void {
     const tile = col('#cfdadd'), fl = B('paint');
-    hq(B('polished'), s0, s1, d0, d1, fy + 0.008, true, col('#b9c2c4'), 0.5); for (const d of [39, 42.5, 45]) g.tube(s0 + 1.8, d, cy, false, 1.2);
+    hq(B('polished'), s0, s1, d0, d1, fy + 0.008, true, col('#b9c2c4'), 0.5); for (const d of [38.6, 41.2, 43.8]) g.tube(s0 + 1.8, d, cy, false, 1.2);
     // five cubicles on the south side, basins and a mirror on the north side
     const a = s1 - 1.45, n = 5, w = 1.0, t0 = d0 + 2.6;
     for (let i = 0; i <= n; i++) bx(fl, a, s1, t0 + i * w - 0.02, t0 + i * w + 0.02, fy + 0.12, fy + 2.05, tile);
