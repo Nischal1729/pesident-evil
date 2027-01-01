@@ -81,13 +81,13 @@ uniform highp sampler2D uPose;
 vec4 chB0, chB1, chB2;
 vec4 chParam(int k) { return texelFetch(uPose, ivec2(CH_BONES * 3 + k, int(${shadow ? 'aRowS' : 'aRow'} + 0.5)), 0); }
 #ifdef CH_FACE
-attribute float aFace;              // column of the face texture + 1; 0: does not move
+attribute vec2 aFace;               // column of the face texture + 1 (0: does not move), part of the mouth (faces.ts)
 uniform highp sampler2D uFaceTex;   // two rows a shape: where it goes, how the normal turns (faces.ts)
 uniform float uFaceK[CH_FACE];      // metres at full deflection
 vec3 chFaceP, chFaceN;
 void chFace() {
   chFaceP = chFaceN = vec3(0.0);
-  int c = int(aFace + 0.5) - 1, row = int(${shadow ? 'aRowS' : 'aRow'} + 0.5), o = CH_BONES * 3 + CH_PARAMS;
+  int c = int(aFace.x + 0.5) - 1, row = int(${shadow ? 'aRowS' : 'aRow'} + 0.5), o = CH_BONES * 3 + CH_PARAMS;
   if (c < 0 || texelFetch(uPose, ivec2(o + 1, row), 0).x <= 0.0) return;
   for (int i = 0; i < CH_FACE / 4; i++) {
     vec4 w = texelFetch(uPose, ivec2(o + 2 + i, row), 0);
@@ -127,6 +127,9 @@ varying vec4 vChRest;      // bind-pose position, stump
 varying vec4 vChTan;       // hair: strand (view space), light that gets down to it. Scalp: say of the hairline, height above it.
                            // Cloth: shade of what lies close on it, woven pattern (shirts), how far the joint under it is bent
 flat varying vec4 vChCard; // hair: 0 = not a card, random number of the lock, cut off beyond; row of the pose texture
+#ifdef CH_FACE
+flat varying float vChPart;
+#endif
 `;
 
 const VMAIN = /* glsl */ `
@@ -149,6 +152,9 @@ const VMAIN = /* glsl */ `
     vChTan = vec4(1.0 - (1.0 - aRegion.z / 255.0) * (1.0 - aRegion.w / 255.0 * chParam(8).a), p7.w, 0.0, clamp(1.0 - (dot(chB0.xyz, chB0.xyz) + dot(chB1.xyz, chB1.xyz) + dot(chB2.xyz, chB2.xyz)) / (3.0 * s2), 0.0, 0.5));
   } else vChTan = vec4(aRegion.y > 0.5 ? (viewMatrix * vec4(st, 0.0)).xyz : vec3(aRegion.z / 255.0, 0.0, 0.0), aRegion.w / 255.0);
   vChCard = vec4(aRegion.y, aRegion.z / 255.0, fract(chParam(10).w), aRow);
+  #ifdef CH_FACE
+  vChPart = aFace.y;
+  #endif
 }
 `;
 
@@ -186,6 +192,10 @@ flat varying vec4 vChFx3;
 varying vec4 vChRest;
 varying vec4 vChTan;
 flat varying vec4 vChCard;
+#ifdef CH_FACE
+flat varying float vChPart; // behind the lips: 1 upper teeth, 2 lower teeth, 3 tongue, 4 walls
+uniform vec4 uChMouth;      // edges of the teeth (y), front of the upper ones (z), half their width
+#endif
 uniform sampler2D uChHair;
 uniform float uChTaa;
 float chHair;      // 1 on a lock of hair
@@ -320,7 +330,7 @@ if (abs(vChFx3.x - 5.0) < 0.5) { // ---- the eye, drawn on the eyeball where it 
   float di = max(length(ei), 0.01), pup = mix(1.75, 2.6, uChNight);
   float fib = texture2D( uChNoise, ei / di * 0.42 + di * 0.012 + so ).a, fib2 = texture2D( uChNoise, ei / di * 0.19 + di * 0.03 + so.yx ).r;
   float light = 0.55 + 0.9 * fract(vChFx.x * 7.31); // nobody's brown is another's
-  vec3 ir = mix(vec3(0.020, 0.0085, 0.0038), vec3(0.085, 0.037, 0.0135) * light, smoothstep(5.6, 2.4, di + (fib2 - 0.5) * 1.6) * (0.35 + 1.0 * fib));
+  vec3 ir = mix(vec3(0.020, 0.0085, 0.0038), vec3(0.060, 0.0245, 0.0090) * light, smoothstep(5.6, 2.4, di + (fib2 - 0.5) * 1.6) * (0.35 + 1.0 * fib));
   ir *= mix(1.0, 0.22, smoothstep(4.6, 6.0, di)) * (0.62 + 0.75 * smoothstep(2.5, -4.5, ei.y)); // dark ring; light falls in from above and lights the lower half
   ir = mix(vec3(0.0018), ir, smoothstep(pup - aa * 0.7, pup + aa * 0.7 + 0.15, di));
   // the white is ivory, warmer and veined towards the corners
@@ -330,7 +340,7 @@ if (abs(vChFx3.x - 5.0) < 0.5) { // ---- the eye, drawn on the eyeball where it 
   white = mix(white, vec3(0.30, 0.105, 0.075), smoothstep(-8.3, -10.2, e0.x)); // the pink corner by the nose
   white *= mix(0.72, 1.0, smoothstep(6.0, 7.1, d)); // soft edge of the iris
   // lids and lashes keep the light off: a deep shade under the upper one that goes with it
-  float shut = sd > 0.0 ? lw.x : lw.y, top = 3.3 + lw.z * 1.6 - max(shut, 0.0) * 8.2 - 0.030 * (e0.x - 1.5) * (e0.x - 1.5), low = -5.4 + 0.028 * (e0.x - 1.5) * (e0.x - 1.5);
+  float shut = sd > 0.0 ? lw.x : lw.y, top = 2.9 + lw.z * 1.6 - max(shut, 0.0) * 8.2 - 0.030 * (e0.x - 1.5) * (e0.x - 1.5), low = -5.4 + 0.028 * (e0.x - 1.5) * (e0.x - 1.5);
   float ao = mix(0.20, 1.0, smoothstep(-0.4, 4.4, top - e0.y)) * mix(0.55, 1.0, smoothstep(-0.2, 2.2, e0.y - low));
   chC = mix(white, ir, chIris) * ao;
   chRough = mix(0.24, 0.055, smoothstep(6.6, 5.6, d));
@@ -340,6 +350,30 @@ if (abs(vChFx3.x - 5.0) < 0.5) { // ---- the eye, drawn on the eyeball where it 
   vec3 nr = normalize(mix(nb, eu * nc.x + ev * nc.y + dir * nc.z, smoothstep(6.9, 5.4, d)) + vec3(0.0, 0.0, 0.0));
   chEyeN = normalize(mat3(viewMatrix) * (nr * toHead));
 }
+#ifdef CH_FACE
+bool chInMouth = vChPart > 0.5;
+if (chInMouth) { // ---- teeth, tongue and cheeks (millimetres behind the front teeth; the texture has twenty texels for a row of teeth)
+  vec3 q = (vChRest.xyz - vec3(0.0, 0.0, uChMouth.z)) * 1000.0;
+  float wide = uChMouth.w * 1000.0 / 25.0, back = max(0.0, -q.z), deep = smoothstep(2.0, 26.0 * wide, back + abs(q.x) * 0.35);
+  if (vChPart < 2.5) {
+    float upper = vChPart < 1.5 ? 1.0 : 0.0, edge = (upper > 0.5 ? vChRest.y - uChMouth.x : uChMouth.y - vChRest.y) * 1000.0 / wide; // from the biting edge to the gum
+    // along the arch: a half circle in front, straight behind it
+    float r = 21.0 * wide, zc = q.z + r, s = (zc > 0.0 ? atan(abs(q.x), zc) * r : 1.5708 * r - zc) / wide;
+    float w1 = upper > 0.5 ? 8.4 : 5.4, w2 = upper > 0.5 ? 6.6 : 5.9, a = s < w1 ? s / w1 : s < w1 + w2 ? (s - w1) / w2 : fract((s - w1 - w2) / 7.3), w = s < w1 ? w1 : s < w1 + w2 ? w2 : 7.3;
+    float n = s < w1 ? 0.0 : s < w1 + w2 ? 1.0 : 2.0 + floor((s - w1 - w2) / 7.3), gap = min(a, 1.0 - a) * w; // millimetres to the next tooth
+    float px = max(fwidth(s), 0.05), tall = (upper > 0.5 ? (n == 1.0 ? 8.6 : n == 2.0 ? 9.8 : 9.4) : 8.0) - 1.5 * pow(abs(a - 0.5) * 2.0, 2.5), gum = smoothstep(tall - 0.35, tall + 0.35, edge);
+    vec3 tooth = vec3(0.50, 0.435, 0.335) * (1.0 - 0.10 * smoothstep(1.5, 3.5, n)) * mix(vec3(0.86, 0.90, 0.95), vec3(1.0), smoothstep(0.0, 1.8, edge)) * mix(vec3(1.0), vec3(0.96, 0.86, 0.70), smoothstep(5.0, 9.0, edge));
+    tooth *= mix(1.0, mix(0.42, 1.0, smoothstep(0.0, 0.75 + px, gap + px * 0.3)), 1.0 / (1.0 + px)); // the dark line between two of them, and their rounding
+    chC = mix(tooth, vec3(0.30, 0.105, 0.085), gum) * mix(1.0, 0.72, n * 0.25 * (1.0 - gum));
+    chRough = mix(0.22, 0.32, gum);
+  } else if (vChPart < 3.5) { chC = vec3(0.34, 0.125, 0.105) * (0.8 + 0.4 * n2.a); chRough = 0.42; }
+  else { chC = mix(vec3(0.30, 0.090, 0.075), vec3(0.085, 0.016, 0.014), smoothstep(-6.0, 6.0, back)); chRough = 0.38; }
+  float ao = mix(1.0, 0.025, sqrt(deep)) * (vChPart > 2.5 ? 0.55 : 0.80);
+  chC *= ao; chSky = 0.22 * ao * ao; chSkinM = 0.0; chLive = 0.0; chH = 0.0;
+}
+#else
+const bool chInMouth = false;
+#endif
 if (chHair > 0.5) { // black hair is dark brown where the light gets into it
   float lit = vChTan.w * (0.55 + 0.45 * chLock.b);
   chC = (vChTint * 1.5 + vec3(0.0085, 0.0062, 0.0046)) * (0.35 + 1.3 * chLock.r) * lit * (0.75 + 0.5 * vChCard.y);
@@ -438,7 +472,7 @@ if (chHair > 0.5) {
   vec3 v = normalize(vViewPosition), across = normalize(v - chStrand * dot(v, chStrand));
   chFlat = normalize(mix(normal, across, 0.6));
 } else {
-  normal = abs(vChFx3.x - 5.0) < 0.5 ? chEyeN : normalize( tbn * mapN );
+  normal = abs(vChFx3.x - 5.0) < 0.5 ? chEyeN : chInMouth ? normal : normalize( tbn * mapN );
   chFlat = normal;
 }
 #ifdef CH_INFECTED
@@ -460,7 +494,7 @@ const FRIM = /* glsl */ `
   vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
   float sky = 0.45 + 0.55 * dot(normal, up);
   vec3 amb = irradiance * RECIPROCAL_PI;
-  reflectedLight.indirectDiffuse += amb * rim * (0.35 + 0.65 * sky) * ((chHair > 0.5 ? 0.05 * chLock.r * vChTan.w : abs(vChFx3.x - 3.0) < 0.5 ? 0.012 : 0.05) + diffuseColor.rgb * 1.4);
+  if (!chInMouth) reflectedLight.indirectDiffuse += amb * rim * (0.35 + 0.65 * sky) * ((chHair > 0.5 ? 0.05 * chLock.r * vChTan.w : abs(vChFx3.x - 3.0) < 0.5 ? 0.012 : 0.05) + diffuseColor.rgb * 1.4);
   reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.10, 0.97, 0.92), chSkinM);
   #ifdef CH_INFECTED
   totalEmissiveRadiance += vec3(1.0, 0.3, 0.1) * (0.55 * uChHighlight * smoothstep(0.2, 0.3, vChFx2.x) * (0.05 + pow(1.0 - nv, 1.6))); // "easier to see" option
@@ -509,7 +543,7 @@ function skinVertex(shader: THREE.WebGLProgramParametersWithUniforms, shadow: bo
 }
 
 /** the movements of a face */
-const faceUniforms = (b: Body): Record<string, { value: unknown }> => { if (!b.face) return {}; const k = new Float32Array(SHAPES); k.set(b.face.scale); return { uFaceTex: { value: b.face.tex }, uFaceK: { value: k } }; };
+const faceUniforms = (b: Body): Record<string, { value: unknown }> => { if (!b.face) return {}; const k = new Float32Array(SHAPES); k.set(b.face.scale); return { uChMouth: { value: b.face.mouth }, uFaceTex: { value: b.face.tex }, uFaceK: { value: k } }; };
 
 const GLOW: Record<string, string> = { z_bloater: '#b6e23a', z_spitter: '#9be02c', z_proctor: '#ff4a1c' };
 
@@ -537,7 +571,7 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
     fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(chRough, 0.05, 1.0);');
     fs = fs.replace('#include <normal_fragment_maps>', FNORMAL);
     fs = fs.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += chEmit;\n#include <emissivemap_fragment>');
-    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (chHair > 0.5) { material.specularColorBlended = vec3(0.036, 0.031, 0.027) * vChTan.w * (0.12 + 3.2 * chLock.r * chLock.r); material.specularF90 = 0.30; } else if (abs(vChFx3.x - 3.0) < 0.5 && chSkinM < 0.5) { material.specularColorBlended *= 0.45; material.specularF90 = 0.35; } // hair: dull at grazing angles\nelse if (abs(vChFx3.x - 3.0) < 0.5) { float cav = smoothstep(0.08, 0.60, dot(chT.rgb, vec3(0.333))); material.specularColorBlended *= cav; material.specularF90 = 0.65 * cav; } // no sky in the line of the mouth, the nostrils, the folds of the lids\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= mix(0.55, 1.0, chIris); material.specularF90 = 0.20; }`);
+    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (chHair > 0.5) { material.specularColorBlended = vec3(0.036, 0.031, 0.027) * vChTan.w * (0.12 + 3.2 * chLock.r * chLock.r); material.specularF90 = 0.30; } else if (abs(vChFx3.x - 3.0) < 0.5 && chSkinM < 0.5) { material.specularColorBlended *= 0.45; material.specularF90 = 0.35; } // hair: dull at grazing angles\nelse if (abs(vChFx3.x - 3.0) < 0.5) { float cav = smoothstep(0.08, 0.60, dot(chT.rgb, vec3(0.333))); material.specularColorBlended *= cav; material.specularF90 = 0.65 * cav; } // no sky in the line of the mouth, the nostrils, the folds of the lids\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= mix(0.55, 1.0, chIris); material.specularF90 = 0.20; }\nif (chInMouth) { material.specularColorBlended *= chSky * 3.0; material.specularF90 = 0.12 * chSky; }`);
     fs = fs.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRIM}`);
     fs = fs.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )', 'getIBLRadiance( geometryViewDir, chFlat, material.roughness ) * chSky'));
     shader.fragmentShader = fs;

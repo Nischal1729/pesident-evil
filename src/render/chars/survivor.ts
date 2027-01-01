@@ -751,8 +751,15 @@ export class SurvivorView extends CharView {
     if (an.hitT < this.lastHit) {
       const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), l = Math.hypot(an.hitDirX, an.hitDirZ) || 1;
       this.hx = (an.hitDirX * c - an.hitDirZ * sn) / l; this.hz = (an.hitDirX * sn + an.hitDirZ * c) / l; this.hv += 5.5;
+      this.face?.flash('pain', 0.9, 0.35);
     }
     this.lastHit = an.hitT;
+    const f = this.face;
+    if (f) { // not while the cheek is on the stock; out of breath after a run
+      const runs = an.speed > 5 || an.downed;
+      f.free = (1 - Math.max(this.aim, this.hot)) * (1 - this.down) * (1 - this.spr * 0.6) * (an.reloading || an.dodgeP >= 0 || an.mount ? 0.15 : 1);
+      f.effort = damp(f.effort, runs ? 1 : 0, runs ? 0.35 : 0.14, dt);
+    }
     this.hv += (-this.hp * 200 - this.hv * 18) * dt;
     this.hp = Math.max(-0.4, Math.min(0.5, this.hp + this.hv * dt));
     if (Math.abs(this.hp) < 0.003) return;

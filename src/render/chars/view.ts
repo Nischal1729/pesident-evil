@@ -68,6 +68,8 @@ export abstract class CharView {
   /** eyes, expression and speech; null: a body without (the infected) */
   readonly face: Face | null = null;
   private faceDt = 1 / 60;
+  /** somebody in a scene: seen through long lenses */
+  protected long = false;
   readonly row: number;
   protected pool: PosePool;
   /** metres per model unit */
@@ -378,7 +380,7 @@ export abstract class CharView {
 
   /** hips displacement of the clips is in male proportions */
   protected fk(): void {
-    if (this.mouth > 0.01) { this.pose.turn(B.Jaw, this.mouth * 0.13); this.pose.turn(B.Head, -this.mouth * 0.035); }
+    if (this.mouth > 0.01 && !this.face) { this.pose.turn(B.Jaw, this.mouth * 0.13); this.pose.turn(B.Head, -this.mouth * 0.035); }
     const k = this.rig.hip / 0.895, h = this.pose.hip;
     if (k !== 1) { h[0] *= k; h[1] *= k; h[2] *= k; }
     if (this.looseHands && this.pool.bones > NCORE) {
@@ -387,7 +389,7 @@ export abstract class CharView {
     }
     this.pose.fk(this.rig, this.pool.bones);
     const f = this.face, p = this.root.position;
-    if (f && this.dist < 14 && f.turn(this.pose, p.x, p.y, p.z, this.yaw, this.scale, this.faceDt)) for (let b = B.Neck; b <= B.Jaw; b++) this.pose.fk1(this.rig, b);
+    if (f && this.dist < (this.long ? 40 : 14) && f.turn(this.pose, p.x, p.y, p.z, this.yaw, this.scale, this.faceDt)) for (let b = B.Neck; b <= B.Jaw; b++) this.pose.fk1(this.rig, b);
   }
 
   dispose(): void {
