@@ -110,7 +110,11 @@ const mats: (THREE.MeshStandardMaterial | undefined)[] = [];
 /** `near`: threads, creases, scratches and relief too, which nobody can see from a few metres on. */
 export function furnitureMaterial(near = true): THREE.MeshStandardMaterial {
   const fine = near && getMaterialDetail() > 0;
-  if (mats[+fine]) return mats[+fine]!;
+  return (mats[+fine] ??= make(fine));
+}
+/** One of its own for a thing that is lit by its own lamps: set `emissive` to their colour (it is multiplied by the thing's). */
+export const furnitureMaterialLit = (): THREE.MeshStandardMaterial => make(getMaterialDetail() > 0);
+function make(fine: boolean): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
   m.name = fine ? 'kit:furn' : 'kit:furn:far';
   m.onBeforeCompile = (sh) => {
@@ -121,12 +125,13 @@ export function furnitureMaterial(near = true): THREE.MeshStandardMaterial {
       .replace('#include <color_fragment>', colour(fine))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(fuR, 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(fuM, 0.0, 1.0);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= diffuseColor.rgb;')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectSpecular *= fuO * fuO; reflectedLight.directSpecular *= 0.35 + 0.65 * fuO;');
     if (fine) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec3 e0 = cross(dFdy(-vViewPosition), normal), e1 = cross(normal, dFdx(-vViewPosition)), T = e0 * fuX.x + e1 * fuY.x, B = e0 * fuX.y + e1 * fuY.y;
   float d = max(dot(T, T), dot(B, B)); if (d > 0.0) normal = normalize(normal + (T * fuN.x + B * fuN.y) * inversesqrt(d) * faceDirection); }`);
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => `furn_v7_${fine}`;
-  return (mats[+fine] = m);
+  m.customProgramCacheKey = () => `furn_v8_${fine}`;
+  return m;
 }
