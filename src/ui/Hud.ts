@@ -414,8 +414,11 @@ export class Hud {
   private updateMarkers(world: World, p: Survivor, cam: THREE.PerspectiveCamera): void {
     const list: { at: V3; kind: string; label: string }[] = [];
     let first = true;
+    // several jobs at once ("Bio Lab: …", "Bus Pass: …"): each marker says which one it belongs to
+    const jobs = world.shared.objectives.filter((o) => !o.done && !o.optional && o.markers?.length && o.title.includes(': ')).length > 1;
     for (const o of world.shared.objectives) if (!o.done) {
-      for (const m of o.markers ?? []) list.push({ at: m, kind: o.optional ? 'opt' : first ? 'main' : 'main more', label: '' });
+      const job = jobs && !o.optional && o.title.includes(': ') ? o.title.split(': ')[0] : '';
+      for (const m of o.markers ?? []) list.push({ at: m, kind: o.optional ? 'opt' : first ? 'main' : 'main more', label: job });
       if (!o.optional && o.markers?.length) first = false;
     }
     for (const id in world.shared.things) { const t = world.shared.things[id]; if (t.marker && t.state === 'ready') list.push({ at: t.pos, kind: 'item', label: '' }); }

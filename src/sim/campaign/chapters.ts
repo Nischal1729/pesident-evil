@@ -362,7 +362,7 @@ function* loadShedding(c: Ctx): Gen {
   c.say('c2_torch');
   for (const s of w.survivors) if (s.kind === 'npc' && !s.civil) s.flashlight = true;
   c.tip('F: torch. Infected standing about in the dark have not noticed you: walk, or put one down with a clean headshot.');
-  const o = c.objective({ id: 'fuel', title: 'Find two cans of diesel', detail: 'The drivers hide them near the buses, the lawn wall, the parking and behind F-Block', count: [0, 2] });
+  const o = c.objective({ id: 'fuel', title: 'Find two cans of diesel', detail: 'The drivers hide them all over the campus. Any two will do', count: [0, 2] });
   w.director.running = true;
   w.director.relax(25);
   c.mood('explore');
@@ -383,8 +383,7 @@ function* loadShedding(c: Ctx): Gen {
     yield 7;
     c.tip('A shot, a punch or a grenade sets a car alarm off. Everything in earshot goes there first.');
   })());
-  // no luck for a while: show where one is
-  c.spawn((function* (): Gen { yield 150; while (cans < 2) { const left = spots.map((_, i) => w.shared.things[`fuel${i}`]).filter(Boolean); if (left.length) c.update(o, { markers: [left[0].pos] }); yield 5; } })());
+  c.track(o, () => c.lying('fuel0', 'fuel1', 'fuel2', 'fuel3'));
   yield () => cans >= 2;
   c.finish(o, 300);
   const o2 = c.objective({ id: 'gen', title: 'Start the generator', detail: 'Two-wheeler parking, lower level, far end', markers: [S.generator.pos] });
@@ -437,17 +436,16 @@ function* bioLab(c: Ctx): Gen {
   const o = c.objective({ id: 'lab', title: 'Bio Lab: reach the BE block', markers: [S.beDoor.pos] });
   yield () => !!c.near(S.beDoor.pos, 14);
   c.say('lab_hello', 'lab_card');
-  c.update(o, { title: "Bio Lab: find the assistant's ID card", detail: 'White coat, ground floor', markers: [] });
   let card = false;
   const a = S.beCard.pos;
   const z = w.spawnAt('spitter', a[0], a[1], a[2], { dormant: true, act: 'eat', area: 'be_assistant' });
   z.maxHealth *= 2; z.health = z.maxHealth;
-  const drop = (at: V3) => w.addThing({ id: 'id_card', prop: 'id_card', pos: at, label: 'Take the ID card', glow: true, marker: true }, () => { card = true; w.removeThing('id_card'); return true; });
+  c.track(o, () => (w.shared.things.id_card ? c.lying('id_card') : [w.zombies.includes(z) ? [z.pos.x, z.pos.y, z.pos.z] : a]), { title: "Bio Lab: get the assistant's ID card", detail: 'White coat, ground floor' });
+  const drop = (at: V3) => w.addThing({ id: 'id_card', prop: 'id_card', pos: at, label: 'Take the ID card', glow: true }, () => { card = true; w.removeThing('id_card'); return true; });
   yield () => !z.alive || !w.zombies.includes(z);
   drop(z.pos.y > -1 && w.zombies.includes(z) ? [z.pos.x, z.pos.y, z.pos.z] : a);
   yield () => card;
   c.say('lab_got');
-  c.update(o, { title: 'Bio Lab: collect the culture samples', detail: 'One cold box on each floor', count: [0, 3] });
   let got = 0;
   S.samples.forEach((floor, i) => {
     const s = c.pickOne(floor);
@@ -461,6 +459,7 @@ function* bioLab(c: Ctx): Gen {
       return true;
     });
   });
+  c.track(o, () => c.lying('sample0', 'sample1', 'sample2'), { title: 'Bio Lab: collect the culture samples', detail: 'One cold box on each floor', count: [0, 3] });
   yield () => got >= 3;
   c.update(o, { title: 'Bio Lab: run the centrifuge', detail: '2nd floor lab', count: undefined, markers: [S.centrifuge.pos] });
   yield* c.use({ id: 'centrifuge', prop: 'centrifuge', ...S.centrifuge, label: 'Load the samples and start it', hold: 2.5 });
@@ -713,7 +712,7 @@ function fillGuns(p: Survivor): void { for (const q of p.weapons) { const d = sl
 function* oneDose(c: Ctx): Gen {
   const w = c.w;
   // she has started to repeat herself: the same recordings as in the first chapter
-  const hear = c.objective({ id: 'hear', title: 'Get ready while Meera talks', detail: 'Buy, patch up and work on your guns now. The Proctor is next' });
+  const hear = c.objective({ id: 'hear', title: 'Get ready while Meera talks', detail: 'Buy, patch up and work on your guns now. The Proctor is next', markers: [S.loungeSpots.workbench.pos, S.loungeSpots.ammo.pos, S.loungeSpots.med.pos] });
   yield* c.speak('c4_ready');
   yield 1.2;
   yield* c.speak('c1_lobby', 'c4_there');
@@ -769,7 +768,8 @@ function* finalBell(c: Ctx): Gen {
   const b = w.boss.startFight(...S.quadBoss.pos);
   yield* c.cutscene('showdown');
   if (squad(c)) c.say('c4_quad');
-  c.update(o, { title: 'Bring down the Proctor', detail: 'He calls exam rules. Keep one and he looks down to write. Break one and he charges: let him hit a wall', markers: [] });
+  const him = (): V3[] => (w.boss.body ? [[w.boss.body.pos.x, w.boss.body.pos.y + 0.6, w.boss.body.pos.z]] : []);
+  c.track(o, him, { title: 'Bring down the Proctor', detail: 'He calls exam rules. Keep one and he looks down to write. Break one and he charges: let him hit a wall' });
   S.quadCrates.forEach((s, i) => w.addThing({ id: `quad_crate${i}`, prop: 'supply_drop', ...s, label: 'Open the crate', hold: 1, glow: true }, (p) => {
     p.grenades = Math.max(p.grenades, 3); p.heals = Math.max(p.heals, 2);
     for (const q of w.players) fillGuns(q);
@@ -796,7 +796,7 @@ function* finalBell(c: Ctx): Gen {
       yield () => over || (!w.boss.kneeling && !!bell.label);
       if (over) return;
       bell.label = ''; bell.marker = false;
-      c.update(o, { title: 'Bring down the Proctor', detail: 'He gets up as long as the exam goes on', until: undefined, markers: [] });
+      c.track(o, him, { title: 'Bring down the Proctor', detail: 'He gets up as long as the exam goes on', until: undefined });
     }
   })());
   c.spawn((function* (): Gen {
@@ -913,7 +913,7 @@ function* attendance(c: Ctx): Gen {
   c.finish(o, again ? 0 : 800);
   c.mark('bus', S.busBay.pos);
   c.say('c5_alive', 'c5_near');
-  const o2 = c.objective({ id: 'escort', title: 'Escort the bus out of the main gate', progress: 0 });
+  const o2 = c.objective({ id: 'escort', title: 'Escort the bus out of the main gate', progress: 0, markers: [[bus.x, bus.y + 1, bus.z]] });
   // two barricades on the way
   const stops = [bus.length * 0.3, bus.length * 0.56];
   bus.blocks = [...stops];

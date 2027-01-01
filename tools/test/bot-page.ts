@@ -75,6 +75,16 @@ export class Bot {
     w.events.on('special', (e) => { if (!/^(spit|scream|slam|helmet)$/.test(e.act)) this.say(`${e.type} ${e.act}`); });
   }
 
+  /** Goals that leave the player without a place to go to: seconds without a marker, by title. */
+  private bare = new Map<string, number>();
+  checkMarkers(dt: number): void {
+    if (this.w.shared.scene) return;
+    for (const o of this.w.shared.objectives) if (!o.done && !o.markers?.length) {
+      const t = (this.bare.get(o.title) ?? 0) + dt;
+      this.bare.set(o.title, t);
+      if (t >= 3 && t - dt < 3) this.say(`NO MARKER: ${o.title}`);
+    }
+  }
   say(t: string): void { const p = this.w.player; this.log.push(`${this.w.time.toFixed(0).padStart(5)}s hp ${String(Math.round(p?.health ?? 0)).padStart(3)} pts ${this.w.points.get(p?.id ?? 0)} | ${t}`); }
 
   private goal(): { x: number; y: number; z: number; r: number; key: string; use?: string } | null {
@@ -108,6 +118,7 @@ export class Bot {
   private canSee(z: Zombie): boolean { const p = this.w.player!; return this.w.collision.los(p.pos.x, p.pos.y + 1.55, p.pos.z, z.pos.x, z.pos.y + 1.2, z.pos.z); }
 
   tick(dt: number): boolean {
+    this.checkMarkers(dt);
     const w = this.w, p = w.player!, i = this.pin, s = this.stats;
     i.fire = i.aim = i.sprint = i.interact = i.interactPressed = i.jump = i.reload = i.melee = i.heal = i.dodge = i.torch = i.grenade = false;
     i.weaponSlot = -1; i.moveX = i.moveZ = 0;
