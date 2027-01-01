@@ -278,7 +278,7 @@ export const SCRIPT: Record<string, Line> = {
   // ---------------------------------------------------------------- the 13th floor (thirteenth.ts)
   top_flash: { who: 'meera', text: 'Somebody on the roof of BE block is flashing a torch. Three short, three long, three short. Either that is S O S, or he is very bored.' },
   top_tape: { who: 'rahul', text: "Every button is taped over except ground and twelve. That's not maintenance. That's a decision." },
-  top_twelve: { who: 'rahul', text: 'Twelve. The lift has never gone to thirteen. From here we walk, like everybody.' },
+  top_twelve: { who: 'rahul', text: 'Bas, the lift stops here only. For the top floor we have to take the stairs, yaar.' },
   top_stall: { who: 'ananya', text: 'Why have we stopped? ... Rahul. Why have we stopped?' },
   top_stall2: { who: 'rahul', text: 'It does this every day, between six and seven. You wait, and you think about your attendance.' },
   ir_hi: { who: 'irfan', text: 'Kitchen is closed! ... Oh. You have faces. Come, come. Did you send the lift back down?' },
