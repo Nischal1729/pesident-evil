@@ -272,7 +272,7 @@ export function buildMrdAuditorium(kit: WorldKit): void {
 
   // ---------------------------------------------------------------- under the lower balcony: lit doorway, oak lining left and right of it
   {
-    const t = (s: number) => 39.94 + (s - 0.92) * 0.2037 + H.wall, door = (s: number) => { const q = t(s) - 0.02; k.fbox('metal', s - 0.62, F0, q - 0.1, s + 0.62, F0 + 2.3, q + 0.16, BLACK); k.fbox('wood', s - 0.53, F0 + 0.02, q + 0.1, s + 0.53, F0 + 2.18, q + 0.19, col('#4b3322')); k.fbox('metal', s + 0.32, F0 + 1.0, q + 0.19, s + 0.44, F0 + 1.06, q + 0.25, col('#b8bcc0')); };
+    const t = (s: number) => 39.94 + (s - 0.92) * 0.2037 + H.wall, door = (s: number) => { const q = t(s) - 0.02; k.fbox('metal', s - 0.62, F0, q - 0.1, s + 0.62, F0 + 2.3, q + 0.16, BLACK); k.fbox('wood', s - 0.53, F0 + 0.02, q + 0.1, s + 0.53, F0 + 2.18, q + 0.19, col('#4b3322')); piece('leaf_gear~-1~1.06~33~2.16', s - 0.53, q + 0.19, F0 + 0.02, 1); };
     for (const s of [-11.4, -1.0]) door(s);
     for (const s of [-15.5, -9, -1.5, 3]) k.flight(s, 4.72, 43.6, 1.2, 0.3);
   }

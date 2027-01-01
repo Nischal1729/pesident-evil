@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { SurfaceKind } from '../../core/Events';
 import type { StaticCollision } from '../../sim/Collision';
 import type { GeoBuffer } from '../buildings';
+import { leafGear } from '../dressing/furniture';
 import { BE_FRAME, bePt, type V2 } from '../layout';
 import { quad3, type P3 } from '../shapes';
 
@@ -32,6 +33,10 @@ export function vqS(b: GeoBuffer, d: number, s0: number, s1: number, y0: number,
 /** Vertical quad on the line s = const (running along d), facing +s (face 1) or −s (face −1). */
 export function vqD(b: GeoBuffer, s: number, d0: number, d1: number, y0: number, y1: number, face: number, c?: THREE.Color, uv = 0.5): void {
   quad3(b, [P3at(s, d0, y0), P3at(s, d1, y0), P3at(s, d1, y1), P3at(s, d0, y1)], face > 0 ? NS : NEG(NS), c, uv);
+}
+/** What is screwed on a door leaf (leafGear): its face lies on the line `at` and looks to `sg`, hinged at u and reaching to u + dir · w. */
+export function gear(axis: 's' | 'd', at: number, sg: number, u: number, dir: number, w: number, y: number, has: number, h: number): void {
+  const q = axis === 's' ? P(u, at) : P(at, u), n = axis === 's' ? D : S, t = axis === 's' ? S : D; leafGear(q[0], y, q[1], [n[0] * sg, n[1] * sg], [t[0] * dir, t[1] * dir], w, has, h);
 }
 export function solid(c: StaticCollision, s0: number, s1: number, d0: number, d1: number, y0: number, y1: number, tag: string, surface: SurfaceKind = 'concrete'): void {
   c.addPolygon(rect(Math.min(s0, s1), Math.max(s0, s1), Math.min(d0, d1), Math.max(d0, d1)), y1 - y0, surface, tag, y0);

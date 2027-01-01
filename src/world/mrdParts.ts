@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuffer, InteriorKit, PlanFrame } from './buildings';
-import { itemAt, pieceAt } from './dressing/furniture';
+import { itemAt, leafGear, pieceAt } from './dressing/furniture';
 import { col, type DetailKey } from './kit';
 import { MRD_FRAME, type V2 } from './layout';
 import { marbleSheet } from './mrdShell';
@@ -86,7 +86,7 @@ export class Face {
     const w = (o.w ?? 1.0) / 2, f = 0.06; for (const e of [-1, 1]) this.soft('metal', u + e * (w + f / 2) - f / 2, u + e * (w + f / 2) + f / 2, y, y + 2.62, 0, 0.07, INK, 0.008);
     this.box('metal', u - w, u + w, y + 2.56, y + 2.62, 0, 0.07, INK); this.box('metal', u - w, u + w, y + 2.14, y + 2.2, 0, 0.07, INK); this.box('glass', u - w, u + w, y + 2.2, y + 2.56, 0, 0.02, GLASS);
     this.box('wood', u - w, u + w, y + 0.012, y + 2.14, 0, 0.045, LEAF); this.box('metal', u + w * 0.02, u + w * 0.2, y + 0.45, y + 1.86, 0.045, 0.056, STEEL); this.box('metal', u + w * 0.09, u + w * 0.13, y + 0.45, y + 1.86, 0.056, 0.06, LEAF);
-    this.box('metal', u - w + 0.07, u - w + 0.11, y + 0.94, y + 1.12, 0.045, 0.06, STEEL); this.pipe(u - w + 0.09, y + 1.05, 0.085, u - w + 0.21, y + 1.05, 0.085, 0.011, STEEL);
+    { const q = this.at(u + w, 0.045); leafGear(q[0], y + 0.012, q[1], [this.nx, this.nz], [-this.ux, -this.uz], w * 2, 33, 2.12); }
     if (o.emblem) { const p = this.at(u, 0.03); gear(this, p, y + 2.38); }
     if (uv) this.plate(uv, u, y + 2.77); if (o.mat !== false) this.box('dark', u - w - 0.02, u + w + 0.02, y + 0.008, y + 0.022, 0.08, 0.72, col('#26221f'));
   }

@@ -9,7 +9,7 @@ import { mainsPowered, worldUniforms } from '../materials';
 import { type P3 } from '../shapes';
 import { detailMaterial } from '../surfaces/detail';
 import { decalTexture, outsideTexture } from './decals';
-import { D, flight, flightRail, hq, ND, NEG, NS, P, P3at, rail, solid, bx, vqD, vqS } from './frame';
+import { D, flight, flightRail, gear, hq, ND, NEG, NS, P, P3at, rail, solid, bx, vqD, vqS } from './frame';
 import { furnishHall, furnishRoom } from './furnish';
 import { COLUMNS, CORES, edges, FH, FL, HALL_H, HEAD, HIGH, LOBBY, OPENINGS, ROOM_H, ROOMS, room, RUN, STAIRS, STUB, TOP, tiles, VOID, well, at as regionAt, type Edge, type Opening, type Region, type Stair } from './plan';
 
@@ -120,12 +120,13 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
     // a timber leaf 1 m wide with a tall vision panel, folded back flat on the wall or standing open at a right angle
     const H1 = HEAD - 0.05, pan = col('#4f5a60'), o0 = 0.11, t = 0.042;
     if (mode === 'flat') {
-      const u0 = Math.min(hinge, hinge + dir * 0.96), u1 = Math.max(hinge, hinge + dir * 0.96), m = (u0 + u1) / 2, h = hinge + dir * 0.86;
-      onWall('wood', axis, at, inS, u0, u1, o0, o0 + t, fy + 0.02, fy + H1, C.door); onWall('dark', axis, at, inS, m - 0.07, m + 0.07, o0 + t, o0 + t + 0.004, fy + 0.8, fy + 1.95, pan); onWall('metal', axis, at, inS, h - 0.015, h + 0.015, o0 + t, o0 + t + 0.045, fy + 0.95, fy + 1.15, C.steel);
+      const u0 = Math.min(hinge, hinge + dir * 0.96), u1 = Math.max(hinge, hinge + dir * 0.96), m = (u0 + u1) / 2;
+      onWall('wood', axis, at, inS, u0, u1, o0, o0 + t, fy + 0.02, fy + H1, C.door); onWall('dark', axis, at, inS, m - 0.07, m + 0.07, o0 + t, o0 + t + 0.004, fy + 0.8, fy + 1.95, pan); gear(axis, at + inS * (o0 + t), inS, hinge, dir, 0.96, fy + 0.02, 15, HEAD - 0.07);
     } else if (mode === 'side') {
       const u = hinge + dir * 0.02;
       onWall('wood', axis, at, inS, Math.min(u, u + dir * t), Math.max(u, u + dir * t), o0, o0 + 0.96, fy + 0.02, fy + H1, C.door);
-      onWall('dark', axis, at, inS, Math.min(u - dir * 0.004, u + dir * (t + 0.004)), Math.max(u - dir * 0.004, u + dir * (t + 0.004)), o0 + 0.42, o0 + 0.56, fy + 0.8, fy + 1.95, pan);
+      onWall('dark', axis, at, inS, Math.min(u - dir * 0.004, u + dir * (t + 0.004)), Math.max(u - dir * 0.004, u + dir * (t + 0.004)), o0 + 0.41, o0 + 0.55, fy + 0.8, fy + 1.95, pan);
+      for (const [v, e, has] of [[u, -dir, 15], [u + dir * t, dir, 14]]) gear(axis === 's' ? 'd' : 's', v, e, at + inS * o0, inS, 0.96, fy + 0.02, has, HEAD - 0.07);
     }
   };
   const isWall = (e: Edge): boolean => {
@@ -212,7 +213,7 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
       if (kind === 'shut') {
         box('plaster', a, b, fy, fy + HEAD, C.white);
         const n = b - a > 1.5 ? 2 : 1, w = (b - a) / n;
-        for (const [, s, sg] of faces) for (let k = 0; k < n; k++) { onWall('wood', e.axis, s, sg, a + k * w + 0.02, a + (k + 1) * w - 0.01, 0, 0.035, fy + 0.01, fy + HEAD - 0.02, C.door); onWall('metal', e.axis, s, sg, a + (k ? k * w + 0.08 : (k + 1) * w - 0.14), a + (k ? k * w + 0.12 : (k + 1) * w - 0.1), 0.035, 0.08, fy + 0.95, fy + 1.15, C.steel); }
+        for (const [, s, sg] of faces) for (let k = 0; k < n; k++) { onWall('wood', e.axis, s, sg, a + k * w + 0.02, a + (k + 1) * w - 0.01, 0, 0.035, fy + 0.01, fy + HEAD - 0.02, C.door); gear(e.axis, s + sg * 0.035, sg, k ? b - 0.01 : a + 0.02, k ? -1 : 1, w - 0.03, fy + 0.01, k || n < 2 ? 29 : 5, HEAD - 0.03); }
       } else if (o!.leaf) { leaf(e.axis, e.at, roomSide, a, -1, o!.leaf[0], fy); leaf(e.axis, e.at, roomSide, b, 1, o!.leaf[1], fy); }
       // plate beside the door on the hall's side
       const hs = faces.find(([r]) => r.kind !== 'room'), rs = faces.find(([r]) => r.kind === 'room');
