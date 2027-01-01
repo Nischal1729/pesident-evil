@@ -122,11 +122,11 @@ export class BayWall {
    */
   loggia(u0: number, u1: number, floors: number[], fh: number, depth: number, wallC: THREE.Color, glazed: (i: number) => boolean): void {
     const yA = floors[0], yB = floors[floors.length - 1] + fh, w = u1 - u0, u = (u0 + u1) / 2;
-    const back = wallC.clone().multiplyScalar(0.62), rail = col('#23211f'), dark = col('#1b1c1e');
+    const back = wallC.clone().multiplyScalar(0.3), cheek = wallC.clone().multiplyScalar(0.45), rail = col('#23211f'), dark = col('#1b1c1e');
     const m = this.at(u, -depth), g = this.ctx.kit.buf('plaster', m[0], m[1]);
     g.wallQuad(this.at(u0, -depth), this.at(u1, -depth), yA, yB, back, 0.5);
-    this.side(u0, 0, -depth, yA, yB, 1);
-    this.side(u1, 0, -depth, yA, yB, -1);
+    // (the corridors are in deep shade: in every photo the openings read almost black)
+    g.wallQuad(this.at(u0), this.at(u0, -depth), yA, yB, cheek, 0.5); g.wallQuad(this.at(u1, -depth), this.at(u1), yA, yB, cheek, 0.5);
     floors.forEach((y, i) => {
       this.slab(u0, u1, -depth, 0, y - 0.42, y + 0.05, wallC.clone().multiplyScalar(0.96), 'plaster');
       if (glazed(i)) {
@@ -138,7 +138,10 @@ export class BayWall {
       } else {
         this.box('dark', u - w * 0.16, -depth + 0.03, y + 0.05, y + 2.15, Math.min(1.7, w * 0.5), 0.05, dark);
         for (const dy of [0.35, 0.65, 1.02]) this.box('metal', u, -0.08, y + dy, y + dy + 0.04, w, 0.04, rail);
-        for (let k = 0; k <= 2; k++) this.box('metal', u0 + 0.05 + ((w - 0.1) * k) / 2, -0.08, y, y + 1.04, 0.04, 0.04, rail);
+        // slim black frames to the beam above: for the bird net (2024 walk 24:30)
+        const nm = Math.max(2, Math.round(w / 1.15));
+        for (let k = 0; k <= nm; k++) this.box('metal', u0 + 0.05 + ((w - 0.1) * k) / nm, -0.08, y, y + fh - 0.42, 0.045, 0.045, rail);
+        this.box('metal', u, -0.08, y + fh - 0.47, y + fh - 0.42, w, 0.05, rail);
       }
     });
     this.slab(u0, u1, -depth, 0, yB - 0.42, yB, wallC, 'plaster');

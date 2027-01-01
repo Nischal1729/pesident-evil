@@ -67,7 +67,7 @@ export function buildBETop(ctx: ShellCtx): void {
   const out = new OuterKit(kit, F), near = new InteriorKit(kit, F), far = new InteriorKit(kit, F);
   near.alias = { paint: 'plaster', stone: 'plaster', glass: 'dark', concrete: 'plaster' };
   far.alias = {};
-  const roofGlass = new GeoBuffer(), decal = new GeoBuffer(), glow = new GeoBuffer(), day = new GeoBuffer({ color: true });
+  const roofGlass = new GeoBuffer(), leaves = new GeoBuffer(), decal = new GeoBuffer(), glow = new GeoBuffer(), day = new GeoBuffer({ color: true });
   const art = topDecals();
 
   // ---------------------------------------------------------------- helpers (local heights)
@@ -185,7 +185,11 @@ export function buildBETop(ctx: ShellCtx): void {
       r(a - 0.1, a, 0, y1 + 0.1); r(b, b + 0.1, 0, y1 + 0.1); r(a, b, y1, y1 + 0.1);
     }
     // louvred vents high up on the court and canteen side
-    for (const d of sg > 0 ? [26.6, 33.9] : [29.6]) { box(out, 'dark', sg * (M.s + M.t) - 0.02, sg * (M.s + M.t) + 0.04, d - 0.5, d + 0.5, 3.05, 4.9, col('#7f7a70')); for (let k = 0; k < 18; k++) box(out, 'paint', sg * (M.s + M.t) - 0.02, sg * (M.s + M.t) + 0.07, d - 0.485, d + 0.485, 3.07 + k * 0.1, 3.11 + k * 0.1, col('#a79f90')); box(out, 'paint', sg * (M.s + M.t) - 0.02, sg * (M.s + M.t) + 0.08, d - 0.03, d + 0.03, 3.05, 4.9, col('#a79f90')); }
+    for (const d of sg > 0 ? [24.62, 34.08] : [29.6]) { // (either side of the letters, from their top edge up)
+      const f = sg * (M.s + M.t), b = (o0: number, o1: number): [number, number] => (sg > 0 ? [f + o0, f + o1] : [f - o1, f - o0]);
+      box(out, 'dark', ...b(-0.05, 0.03), d - 0.5, d + 0.5, 3.2, 5.05, col('#7f7a70')); box(out, 'paint', ...b(-0.04, 0.15), d - 0.03, d + 0.03, 3.2, 5.05, col('#8d8677'));
+      for (let k = 0; k < 18; k++) box(out, 'paint', ...b(-0.03, 0.09), d - 0.485, d + 0.485, 3.22 + k * 0.1, 3.26 + k * 0.1, col('#a79f90'));
+    }
   }
   box(out, 'concrete', B.sm0 + 0.05, M.s + M.t + 0.04, 5.0, B.dM - 0.05, hc, hr, C.frame);
   roofPiece(ctx, F.rect(B.sm0, 5.2, M.s + M.t, B.dM), Y + hr + 0.01, SEED);
@@ -317,7 +321,7 @@ export function buildBETop(ctx: ShellCtx): void {
     const { s, d1 } = READ, w = C.mahogany;
     for (const sg of [1, -1]) { wall(near, 'white', 'd', Math.min(sg * (s + 0.1), sg * (s + 0.2)), Math.max(sg * (s + 0.1), sg * (s + 0.2)), 24.3, d1, 0, hc, C.white); box(near, 'wood', Math.min(sg * s, sg * (s + 0.1)), Math.max(sg * s, sg * (s + 0.1)), 24.3, d1, 0, 4.6, w); box(near, 'white', Math.min(sg * s, sg * (s + 0.1)), Math.max(sg * s, sg * (s + 0.1)), 24.3, d1, 4.6, hc, C.pale); }
     wall(near, 'wood', 's', d1, LOBBY.d0, -s - 0.2, s + 0.2, 0, hc, w, [[-1.1, 1.1, 0, 2.3]]);
-    wall(near, 'wood', 's', 24.3, 24.36, -s, s, 0, 4.6, w, [[-1.25, 1.25, 0, 2.5]], false);
+    wall(near, 'wood', 's', 24.3, 24.36, -s, s, 0, 6.2, w, [[-1.25, 1.25, 0, 2.5]], false);
     // pilasters, mouldings
     for (const d of [24.9, 27.4, 29.5, 31.6, 34.1]) for (const sg of [1, -1]) { box(near, 'wood', sg * (s - 0.06) - 0.06, sg * (s - 0.06) + 0.06, d - 0.16, d + 0.16, 0, 2.75, C.wood); }
     for (const sg of [1, -1]) box(near, 'wood', sg * (s - 0.03) - 0.03, sg * (s - 0.03) + 0.03, 24.3, d1, 0.9, 1.0, C.wood);
@@ -335,18 +339,29 @@ export function buildBETop(ctx: ShellCtx): void {
     for (const sg of [1, -1]) for (const d of [in0, (in0 + in1) / 2, in1]) { box(near, 'wood', sg * is - 0.09, sg * is + 0.09, d - 0.09, d + 0.09, 0, g0, w); cl.addCircle(...P(sg * is, d), 0.12, g0, 'wood', 'lamp', Y); }
     // busts on the ledge, brackets between them
     for (let k = 0; k < 6; k++) for (const sg of [1, -1]) { const d = 25.6 + k * 1.6, p = piece(near, sg * (s - 0.16), d, 0); p('white', 0, 4.68, 0, 0.16, 0.16, 0.2, C.white); p('white', 0, 4.82, 0, 0.15, 0.17, 0.14, C.white); p('white', 0, 4.97, 0, 0.13, 0.16, 0.12, C.white); }
+    for (const e of [24.52, d1 - 0.16]) for (const x of [-4.4, -2.2, 0, 2.2, 4.4]) { const p = piece(near, x, e, 0); p('white', 0, 4.68, 0, 0.16, 0.16, 0.2, C.white); p('white', 0, 4.82, 0, 0.17, 0.17, 0.14, C.white); p('white', 0, 4.97, 0, 0.16, 0.16, 0.12, C.white); }
+    box(near, 'wood', -s, s, d1 - 0.26, d1, 4.5, 4.6, C.wood); box(near, 'wood', -s, s, 24.36, 24.62, 4.5, 4.6, C.wood);
     for (const sg of [1, -1]) box(near, 'wood', sg * (s - 0.13) - 0.13, sg * (s - 0.13) + 0.13, 24.36, d1, 4.5, 4.6, C.wood);
     // shallow vault with its stamped panels
     const V = near.b('white'), vy = (x: number) => 6.22 - 0.8 * (Math.abs(x) / s) ** 2.2;
     for (let k = 0; k < 10; k++) { const a = -s + (2 * s * k) / 10, b = -s + (2 * s * (k + 1)) / 10, q = [v3(a, 24.3, vy(a)), v3(b, 24.3, vy(b)), v3(b, d1, vy(b)), v3(a, d1, vy(a))], c = C.pale.clone().multiplyScalar(k % 2 ? 1 : 0.95), i = q.map((p) => V.vert(p[0], p[1], p[2], 0, -1, 0, p[0], p[2], c)); V.quad(i[0], i[1], i[2], i[3]); }
-    for (let d = 25.4; d < d1; d += 1.3) for (let k = 0; k < 10; k++) { const a = -s + (2 * s * (k + 0.5)) / 10; box(near, 'white', a - 0.2, a + 0.2, d - 0.2, d + 0.2, vy(a) - 0.05, vy(a) - 0.02, C.white); }
+    for (let m = 0, n = Math.round((d1 - 24.36) / 1.28), l = (d1 - 24.36) / n; m < n; m++) for (let k = 0; k < 10; k++) {
+      const a = -s + (2 * s * k) / 10, b = a + (2 * s) / 10, d = 24.36 + m * l, u = art.stamp, i = ([[a, d, 0, 1], [b, d, 2, 1], [b, d + l, 2, 3], [a, d + l, 0, 3]] as [number, number, number, number][]).map(([x, y, p, q]) => { const o = v3(x, y, vy(x) - 0.015); return decal.vert(o[0], o[1], o[2], 0, -1, 0, u[p], u[q]); });
+      decal.quad(i[0], i[1], i[2], i[3]);
+    }
     // three chandeliers
-    for (const d of [26.9, 29.5, 32.1]) {
-      for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2, x = Math.cos(a), z = Math.sin(a); beam(near, 'metal', [x * 0.55, d + z * 0.55, 4.5], [Math.cos(a + 0.52) * 0.55, d + Math.sin(a + 0.52) * 0.55, 4.5], 0.03, 0.08, C.pale); if (k % 2 === 0) { const c = P(x * 0.55, d + z * 0.55); near.lights.box(c[0], Y + 4.64, c[1], 0.045, 0.16, 0.045); beam(near, 'metal', [x * 0.55, d + z * 0.55, 4.5], [0, d, 5.2], 0.014, 0.014, C.pale); } }
-      beam(near, 'metal', [0, d, 5.1], [0, d, 6.2], 0.02, 0.02, C.pale);
+    for (const d of [27.1, 31.9]) {
+      const at = (k: number, r: number): [number, number] => [Math.cos((k / 14) * Math.PI * 2) * r, d + Math.sin((k / 14) * Math.PI * 2) * r];
+      for (let k = 0; k < 14; k++) {
+        const a = at(k, 0.78), b = at(k + 1, 0.78), e = at(k, 0.26), f = at(k + 1, 0.26);
+        for (const y of [4.62, 4.42]) beam(near, 'metal', [...a, y], [...b, y], 0.025, y > 4.5 ? 0.05 : 0.03, C.pale); beam(near, 'metal', [...a, 4.62], [...b, 4.42], 0.012, 0.012, C.pale); beam(near, 'metal', [...b, 4.62], [...a, 4.42], 0.012, 0.012, C.pale);
+        beam(near, 'metal', [...a, 4.42], [...e, 4.08], 0.016, 0.016, C.pale); beam(near, 'metal', [...e, 4.08], [...f, 4.08], 0.03, 0.03, C.pale);
+        if (k % 2 === 0) { const c = P(...a); near.lights.box(c[0], Y + 4.76, c[1], 0.05, 0.2, 0.05); beam(near, 'metal', [...a, 4.62], [0, d, 5.5], 0.012, 0.012, C.pale); }
+      }
+      beam(near, 'metal', [0, d, 5.4], [0, d, 6.2], 0.03, 0.03, C.pale); kit.lampPoints.push(new THREE.Vector3(...v3(0, d, 3.9)));
     }
     // the green clock in its carved frame on the far gallery
-    { const q = P(0, in1 - 0.1); for (const [r, t, c] of [[0.42, 0.06, C.wood], [0.34, 0.09, C.mahogany]] as [number, number, THREE.Color][]) for (let k = 0; k < 8; k++) near.b('wood').beam([q[0] - BE_FRAME.d[0] * t, Y + 3.68, q[1] - BE_FRAME.d[1] * t], [q[0] - BE_FRAME.d[0] * t + BE_FRAME.s[0] * Math.cos((k * Math.PI) / 4) * r, Y + 3.68 + Math.sin((k * Math.PI) / 4) * r, q[1] - BE_FRAME.d[1] * t + BE_FRAME.s[1] * Math.cos((k * Math.PI) / 4) * r], 0.05, 0.3, c); pic(glow, art.clock, 0, in1 - 0.22, 3.68, 0.52, 0.52, 'd-', 0.03); }
+    { const d = in1 - 0.16, y = 3.72, ring = (k: number, r: number): [number, number, number] => [Math.cos((k * Math.PI) / 8) * r * 0.92, d, y + Math.sin((k * Math.PI) / 8) * r]; for (let k = 0; k < 16; k++) { beam(near, 'wood', ring(k, 0.5), ring(k + 1, 0.5), 0.14, 0.26, k % 2 ? C.mahogany : C.wood); beam(near, 'wood', ring(k, 0.56), ring(k + 0.02, k % 4 ? 0.7 : 0.82), 0.1, 0.16, C.wood); } box(near, 'dark', -0.4, 0.4, d, d + 0.03, y - 0.42, y + 0.42, C.black); pic(glow, art.clock, 0, d - 0.02, y, 0.8, 0.8, 'd-', 0.03); }
     // two rows of long tables under bar lamps
     for (const sg of [1, -1]) {
       const c = sg * 3.05;
@@ -539,9 +554,9 @@ export function buildBETop(ctx: ShellCtx): void {
     solid(s0, s1, d0, d1, 0, 2.86, 'wall', 'metal'); solid(s1, s1 + 0.32, d0 + 0.3, d1 - 0.3, 0, 0.97, 'be:counter', 'metal');
     pic(decal, art.canteen, s1, (d0 + d1) / 2, 2.33, 2.6, 0.3, 's+', 0.02); pic(decal, art.menu, s1, d1 - 0.27, 1.55, 0.42, 0.62, 's+', 0.02);
     // four big letters with a galaxy painted over them
-    for (let i = 0; i < 12; i++) pic(decal, i === 11 ? art.pesu : art.pesuBack, s0, 30.4, 2.25, 6.2, 1.55, 's+', 0.015 + i * 0.024);
+    for (let i = 0; i < 12; i++) pic(decal, i === 11 ? art.pesu : art.pesuBack, s0, 29.35, 2.2, 8.2, 2.05, 's+', 0.015 + i * 0.03);
     // sketches of the city over a long bench with sockets
-    box(near, 'dark', K.s0 - 0.03, K.s0, 26.4, 40.4, 1.28, 2.72, C.black); pic(decal, art.city, K.s0 - 0.03, 33.4, 2.0, 13.8, 1.36, 's-');
+    box(near, 'dark', K.s0 - 0.03, K.s0, 26.4, 40.4, 1.17, 2.74, C.black); pic(decal, art.city, K.s0 - 0.03, 33.4, 1.96, 13.8, 1.5, 's-');
     box(near, 'white', K.s0 - 0.5, K.s0, 25.2, 45.3, 0.36, 0.42, C.white); box(near, 'white', K.s0 - 0.45, K.s0 - 0.38, 25.2, 45.3, 0, 0.36, C.dado); box(near, 'white', K.s0 - 0.12, K.s0, 25.2, 45.3, 0.42, 1.12, C.white); for (let d = 26.6; d < 45; d += 2.3) box(near, 'metal', K.s0 - 0.14, K.s0 - 0.12, d - 0.15, d + 0.15, 0.74, 0.84, C.steel);
     solid(K.s0 - 0.5, K.s0, 25.2, 45.3, 0, 0.42, 'be:bench', 'wood');
     for (const s of [13.3, 15.0, 16.7, 18.4, 20.1, 21.8, 23.5]) potted(s, 45.05, 'box');
@@ -616,7 +631,7 @@ export function buildBETop(ctx: ShellCtx): void {
     }
     box(near, 'polished', -15.2, -11.2, 30.2, 31.4, 0.7, 0.76, C.black); for (const s of [-14.6, -11.8]) box(near, 'metal', s - 0.3, s + 0.3, 30.6, 31, 0.1, 0.7, C.steel); for (let k = 0; k < 5; k++) for (const g of [-1, 1]) chair(-14.8 + k * 0.8, 30.8 + g * 0.95, g > 0 ? Math.PI : 0, 'black');
     near.flight(-13.2, Y + hh - 0.05, 30.8, 2.4, 0.14);
-    box(near, 'dark', -K.s0, -K.s0 + 0.03, 24.9, 33.5, 1.28, 2.72, C.black); pic(decal, art.world, -K.s0 + 0.03, 29.2, 2.0, 8.4, 1.36, 's+');
+    box(near, 'dark', -K.s0, -K.s0 + 0.03, 24.9, 33.5, 1.17, 2.74, C.black); pic(decal, art.world, -K.s0 + 0.03, 29.2, 1.96, 8.44, 1.5, 's+');
     box(near, 'white', -K.s0, -K.s0 + 0.5, 24.8, 33.8, 0.36, 0.42, C.white); box(near, 'white', -K.s0 + 0.38, -K.s0 + 0.45, 24.8, 33.8, 0, 0.36, C.dado); box(near, 'white', -K.s0, -K.s0 + 0.12, 24.8, 33.8, 0.42, 1.12, C.white); solid(-K.s0, -K.s0 + 0.5, 24.8, 33.8, 0, 0.42, 'be:bench', 'wood');
     for (const [s, d] of [[-22.2, 26.6], [-22.2, 31.6], [-18.6, 32.2]]) { box(near, 'polished', s - 0.45, s + 0.45, d - 1.1, d + 1.1, 0.7, 0.76, col('#3a4046')); box(near, 'metal', s - 0.05, s + 0.05, d - 0.8, d + 0.8, 0.1, 0.2, C.steel); for (const k of [-0.7, 0.7]) box(near, 'metal', s - 0.05, s + 0.05, d + k - 0.05, d + k + 0.05, 0, 0.7, C.steel); solid(s - 0.6, s + 0.6, d - 1.1, d + 1.1, 0, 0.77, 'prop', 'metal'); for (const k of [-0.6, 0.2]) for (const g of [-1, 1]) chair(s + g * 0.72, d + k + 0.2, g > 0 ? -Math.PI / 2 : Math.PI / 2, 'black'); }
     for (const [s, d] of [[-24.0, 33.4], [-18.0, 33.4], [-10.0, 24.9]]) potted(s, d, 'urn');
@@ -686,8 +701,8 @@ export function buildBETop(ctx: ShellCtx): void {
       const a = (k / n) * Math.PI * (tall ? 7.8 : 4) + hash(s, k) * 0.7, l = r * (0.8 + 0.4 * hash(k, d)), lift = tall ? 0.25 + 1.0 * (k / n) : 0, up = tall ? 0.35 : k % 2 ? 0.95 : 0.5, w = tall ? l * 0.5 : l * 0.17, ca = Math.cos(a), sa = Math.sin(a);
       const pt = (f: number, e: number): [number, number, number] => [o[0] + ca * l * f * (tall ? 0.85 : 1) - sa * e * w, Y + y + lift + l * (up * f * 1.25 - (up + (tall ? 0.55 : 0.35)) * 0.62 * f * f) - Math.abs(e) * w * 0.12, o[1] + sa * l * f * (tall ? 0.85 : 1) + ca * e * w];
       for (let q = 0; q < 3; q++) for (const g of [1, -1]) {
-        const f0 = q / 3, f1 = (q + 1) / 3, V = (f: number, e: number) => decal.vert(...pt(f, e), 0, g * 0.9, 0, u[0] + (u[2] - u[0]) * f, e < 0 ? u[1] : u[3]), v = [V(f0, -1), V(f1, -1), V(f1, 1), V(f0, 1)];
-        if (g > 0) decal.quad(v[3], v[2], v[1], v[0]); else decal.quad(v[0], v[1], v[2], v[3]);
+        const f0 = q / 3, f1 = (q + 1) / 3, V = (f: number, e: number) => leaves.vert(...pt(f, e), ca * 0.55, g * 0.8, sa * 0.55, u[0] + (u[2] - u[0]) * f, e < 0 ? u[1] : u[3]), v = [V(f0, -1), V(f1, -1), V(f1, 1), V(f0, 1)];
+        if (g > 0) leaves.quad(v[3], v[2], v[1], v[0]); else leaves.quad(v[0], v[1], v[2], v[3]);
       }
       if (tall && k % 2 === 0) beam(near, 'dark', [s + (ca * 0.06) / 1, d, y], [s + ca * 0.1, d + sa * 0.1, y + lift + 0.05], 0.02, 0.02, C.leafDark);
     }
@@ -737,6 +752,7 @@ export function buildBETop(ctx: ShellCtx): void {
   up.name = 'beTop:near'; down.name = 'beTop:far'; lod.name = 'beTop:lod';
   for (const m of near.meshes()) up.add(m);
   // (names with "decal" and "glass" in them are left out of the light grid: pictures and blinds block nothing)
+  { const o = mesh(leaves, new THREE.MeshStandardMaterial({ map: art.tex, alphaTest: 0.4, roughness: 1, envMapIntensity: 0.5 }), 'beTop:decalLeaves'); o.receiveShadow = true; up.add(o); }
   up.add(mesh(decal, dMat, 'beTop:decal'), mesh(glow, gMat, 'beTop:decalGlow'), mesh(day, dayMat, 'beTop:glassDay'));
   { const o = mesh(roofGlass, new THREE.MeshStandardMaterial({ color: 0xd3dddb, roughness: 0.35, metalness: 0, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }), 'beTop:glassRoof'); o.receiveShadow = false; up.add(o); }
   for (const m of far.meshes()) { m.name = 'beTop:farGlass'; m.castShadow = false; down.add(m); }

@@ -15,7 +15,7 @@ const fit = (g: G, t: string, w: number, px: number, font: string) => { let s = 
  * the throne of pens, plates and notices. All drawn here.
  */
 export function topDecals() {
-  const W = 2048, H = 1536, cv = document.createElement('canvas');
+  const W = 2048, H = 2048, cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d')!;
   const at = (x: number, y: number, w: number, h: number, draw: (g: G, w: number, h: number) => void): DecalRect => {
@@ -26,12 +26,15 @@ export function topDecals() {
   const plate = (x: number, y: number, w: number, h: number, t: string, bg: string, fg: string, sub = '') => at(x, y, w, h, (c) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); text(c, t, w / 2, sub ? h * 0.4 : h / 2 + 1, h * (sub ? 0.5 : 0.62), fg, undefined, undefined, w * 0.92); if (sub) text(c, sub, w / 2, h * 0.78, h * 0.22, fg, `500 $px ${SANS}`, undefined, w * 0.92); });
 
   // four letters: once as plain dark blocks (the depth), once with the galaxy on them
-  const letters = (c: G, w: number, h: number) => { c.font = `900 ${h * 1.28}px "Arial Black", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 7; 'PESU'.split('').forEach((t, i) => { const x = w * (0.125 + i * 0.25); c.strokeText(t, x, h * 0.54, w * 0.205); c.fillText(t, x, h * 0.54, w * 0.205); }); };
+  const letters = (c: G, w: number, h: number) => {
+    c.font = `900 200px "Arial Black", Arial, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 7;
+    'PESU'.split('').forEach((t, i) => { const m = c.measureText(t), bw = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, bh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, lw = w * 0.212, lh = h - 22; c.save(); c.translate(w * (0.125 + i * 0.25) - lw / 2, 11); c.scale(lw / bw, lh / bh); c.translate(m.actualBoundingBoxLeft, m.actualBoundingBoxAscent); c.strokeText(t, 0, 0); c.fillText(t, 0, 0); c.restore(); });
+  };
   const pesuBack = at(0, 0, 1000, 250, (c, w, h) => { c.fillStyle = c.strokeStyle = '#0c100e'; letters(c, w, h); });
   const pesu = at(0, 250, 1000, 250, (c, w, h) => {
     c.fillStyle = c.strokeStyle = '#1b2a26'; letters(c, w, h); c.globalCompositeOperation = 'source-atop';
     const r = rand(11), blob = (x: number, y: number, q: number, t: string) => { const s = c.createRadialGradient(x, y, 0, x, y, q); s.addColorStop(0, t); s.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = s; c.fillRect(0, 0, w, h); };
-    for (let k = 0; k < 40; k++) blob(r() * w, r() * h, 40 + r() * 100, ['rgba(112,136,150,.34)', 'rgba(60,120,80,.3)', 'rgba(20,34,40,.5)', 'rgba(70,92,112,.34)'][k % 4]);
+    for (let k = 0; k < 40; k++) blob(r() * w, r() * h, 40 + r() * 100, ['rgba(122,144,158,.55)', 'rgba(60,120,80,.3)', 'rgba(20,34,40,.5)', 'rgba(70,92,112,.34)'][k % 4]);
     for (let k = 0; k < 16; k++) blob(w * 0.5 + r() * w * 0.24, r() * h, 24 + r() * 60, 'rgba(150,160,30,.36)'); // the S burns yellow
     for (const [x, y] of [[0.07, 0.3], [0.3, 0.2], [0.33, 0.72], [0.38, 0.84], [0.28, 0.5]]) blob(w * x, h * y, 46, 'rgba(70,210,110,.42)');
     c.strokeStyle = 'rgba(232,170,40,.85)'; c.lineWidth = 4; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(w * 0.56, h * 0.27, 10 + k * 11, 0.3 * k, 3.6 + 0.3 * k); c.stroke(); } blob(w * 0.56, h * 0.27, 34, 'rgba(240,180,60,.7)'); blob(w * 0.67, h * 0.2, 34, 'rgba(240,130,30,.85)');
@@ -50,32 +53,47 @@ export function topDecals() {
     else if (kind === 2) { c.fillRect(-36, -8, 72, 16); for (const k of [-36, -12, 12, 36]) { c.fillRect(k - 5, -24, 10, 30); line(k - 6, -24, k, -33, k + 6, -24); } c.globalCompositeOperation = 'destination-out'; for (let k = -3; k < 4; k++) c.fillRect(k * 9 - 2, -2, 4, 7); c.globalCompositeOperation = 'source-over'; } // palace
     else if (kind === 3) { line(-46, 2, 46, -8); line(-46, 6, 46, -4); for (let k = -4; k <= 4; k++) line(k * 10, 2 - k, k * 10, 14); c.fillRect(-30, -12, 52, 9); } // metro on its viaduct
     else if (kind === 4) { for (let k = 0; k < 6; k++) { const q = 34 - k * 5.6; line(-q, 8 - k * 6, q, 8 - k * 6, q - 4, 2 - k * 6, -q + 4, 2 - k * 6, -q, 8 - k * 6); } c.beginPath(); c.arc(0, -30, 4, 0, 7); c.fill(); } // gopura
-    else if (kind === 5) { for (let k = 0; k < 9; k++) { c.beginPath(); c.arc(-34 + k * 8.5, -12 - (k % 3) * 5, 9, 0, 7); c.stroke(); } for (const k of [-20, 0, 20]) line(k, 10, k + 2, -6); } // rain trees
+    else if (kind === 5) { for (const [k, q] of [[-30, 11], [-16, 14], [0, 16], [16, 13], [30, 11]]) { c.fillRect(k - 1.5, -6, 3, 15); c.globalAlpha = 0.5; for (let j = 0; j < 7; j++) { c.beginPath(); c.arc(k + Math.cos(j * 2.4) * q * 0.55, -12 + Math.sin(j * 2.4) * q * 0.5, q * 0.45, 0, 7); c.fill(); } c.globalAlpha = 0.85; } line(-42, 9, 42, 9); } // rain trees
+    else if (kind === 7) { c.globalAlpha = 0.35; for (const [a, b, e] of [[-46, -18, 20], [-20, -28, 46], [4, -14, 48]]) { c.beginPath(); c.moveTo(a, 8); c.quadraticCurveTo((a + e) / 2, b * 2, e, 8); c.fill(); c.stroke(); } c.globalAlpha = 0.85; for (let k = 0; k < 9; k++) line(-40 + k * 10, 8, -36 + k * 10, 2 - (k % 3) * 4); } // hills
+    else if (kind === 8) { c.fillRect(-26, -20, 7, 28); c.fillRect(19, -20, 7, 28); c.fillRect(-31, -27, 62, 7); c.beginPath(); c.arc(0, -27, 9, Math.PI, 0); c.fill(); c.beginPath(); c.arc(0, -4, 16, Math.PI, 0); c.stroke(); line(-16, -4, -16, 8); line(16, -4, 16, 8); } // gateway
+    else if (kind === 9) { c.beginPath(); c.moveTo(-22, 2); c.lineTo(-20, -16); c.lineTo(8, -18); c.lineTo(20, -4); c.lineTo(22, 4); c.lineTo(-22, 4); c.closePath(); c.stroke(); c.globalAlpha = 0.5; c.fillRect(-20, -16, 28, 6); c.globalAlpha = 0.85; line(-22, -3, 20, -3); for (const k of [-13, 15]) { c.beginPath(); c.arc(k, 6, 5, 0, 7); c.fill(); } } // auto rickshaw
+    else if (kind === 10) { line(-44, 8, 44, 8); for (let k = 0; k < 5; k++) line(-40 + k * 18, 8 + k, -22 + k * 18, 6 + k); c.beginPath(); c.moveTo(-20, 4); c.quadraticCurveTo(0, 14, 24, 4); c.closePath(); c.fill(); line(2, 4, 2, -24); c.beginPath(); c.moveTo(4, -22); c.lineTo(20, 0); c.lineTo(4, 0); c.closePath(); c.stroke(); } // boat on the lake
     else { c.fillRect(-9, -2, 18, 10); line(-13, 8, 13, 8); c.beginPath(); c.arc(12, 2, 4, -1.5, 1.5); c.stroke(); for (const k of [-4, 1, 5]) line(k, -5, k + 2, -10, k, -14); } // filter coffee
     c.restore();
   };
-  const city = at(0, 500, 1560, 156, (c, w, h) => {
-    c.fillStyle = '#d6dad4'; c.fillRect(0, 0, w, h);
-    const r = rand(5); for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(90,96,90,${r() * 0.07})`; c.fillRect(r() * w, r() * h, 2 + r() * 20, 1 + r() * 3); }
-    ([['CRICKET GROUND', 0], ['VIDHANA SOUDHA', 1], ['BANGALORE PALACE', 2], ['NAMMA METRO', 3], ['BASAVANAGUDI', 4], ['CUBBON PARK', 5], ['FILTER COFFEE', 6], ['CENTRAL LIBRARY', 1], ['LALBAGH', 5], ['THE OLD TEMPLE', 4]] as [string, number][]).forEach(([t, k], i) => { const x = 78 + (i % 5) * 160, y = i < 5 ? 44 : 112; sketch(c, x, y, 0.95, k, '#2b2d2b'); text(c, t, x, y + 23, 12, '#33352f', `600 $px ${SERIF}`, 'center', 120); });
-    text(c, 'A JOURNEY IS BEST MEASURED IN FRIENDS', 1170, 38, 31, '#33352f', `600 $px ${SERIF}`, 'center', 700); text(c, 'RATHER THAN MILES', 1170, 68, 22, '#33352f', `500 $px ${SERIF}`);
-    for (let k = 0; k < 5; k++) sketch(c, 890 + k * 140, 118, 0.9, [3, 6, 2, 0, 4][k], ['#2b2d2b', '#9c3b2a', '#2b2d2b', '#3b6a86', '#2b2d2b'][k]);
+  const scribble = (c: G, r: () => number, x: number, y: number, w: number, n: number) => { c.fillStyle = 'rgba(50,52,48,.5)'; for (let k = 0; k < n; k++) for (let q = 0, l = w * (0.7 + r() * 0.3); q < l;) { const d = 2 + r() * 6; c.fillRect(x - w / 2 + q, y + k * 4, d, 1); q += d + 2; } };
+  const city = at(0, 1540, 2048, 240, (c, w, h) => {
+    c.fillStyle = '#d3d7d0'; c.fillRect(0, 0, w, h);
+    const r = rand(5); for (let k = 0; k < 1400; k++) { c.fillStyle = `rgba(90,96,90,${r() * 0.06})`; c.fillRect(r() * w, r() * h, 2 + r() * 24, 1 + r() * 3); }
+    // left half: two uneven rows of ink drawings with a few lines of writing under each; right half: smaller ones under the sentence
+    const big: [string, number][] = [['Cricket Ground', 0], ['Bangalore Palace', 2], ['Namma Metro', 3], ['Basavanagudi', 4], ['Cubbon Park', 5], ['The Old Gate', 8], ['Vidhana Soudha', 1], ['Nandi Hills', 7], ['Town Hall', 1], ['Filter Coffee', 6], ['Lalbagh', 5], ['The High Court', 2]], small: [string, number][] = [['Ulsoor Lake', 10], ['Majestic', 3], ['Meter Haaki', 9], ['Malleshwaram', 4], ['Savandurga', 7], ['One By Two', 6], ['Hesaraghatta', 10], ['Sankey Tank', 5], ['Central Library', 1]];
+    const draw = (x: number, y: number, k: number, q: number, t: string, ink = '#232523') => { const b = c.createRadialGradient(x, y, 4, x, y, 52 * q); b.addColorStop(0, 'rgba(60,62,58,.34)'); b.addColorStop(1, 'rgba(60,62,58,0)'); c.fillStyle = b; c.fillRect(x - 60 * q, y - 40 * q, 120 * q, 80 * q); sketch(c, x, y, q, k, ink); sketch(c, x + 1, y + 1, q, k, ink); text(c, t, x, y + 19 * q, 13, '#2c2e2a', `italic 700 $px ${SERIF}`, 'center', 150); scribble(c, r, x, y + 19 * q + 9, 74, 3); };
+    for (let i = 0; i < 12; i++) draw(74 + (i % 6) * 142 + (r() - 0.5) * 30, (i < 6 ? 58 : 168) + (r() - 0.5) * 22, big[i][1], 1.15 + r() * 0.35, big[i][0]);
+    c.save(); c.translate(1420, 46); c.rotate(0.012); text(c, 'A JOURNEY IS BEST MEASURED IN FRIENDS', 0, 0, 40, '#232523', `italic 600 $px ${SERIF}`, 'center', 980); text(c, 'RATHER THAN MILES', 420, 36, 24, '#232523', `italic 600 $px ${SERIF}`, 'center', 300); c.restore();
+    for (let i = 0; i < 9; i++) draw(930 + i * 126 + (r() - 0.5) * 24, (i % 2 ? 190 : 122) + (r() - 0.5) * 8, small[i][1], 0.95 + r() * 0.3, small[i][0]);
+    // the few spots of colour: a dancer's mask, a lamp, a flower seller, a bus
+    { const x = 1620, y = 128; for (const [q, t] of [[30, '#a3272f'], [22, '#c9402f'], [13, '#e0a24a']] as [number, string][]) { c.fillStyle = t; c.beginPath(); c.ellipse(x, y, q * 0.8, q * 1.2, 0, 0, 7); c.fill(); } c.fillStyle = '#2f4f9a'; c.beginPath(); c.moveTo(x - 20, y - 30); c.lineTo(x, y - 54); c.lineTo(x + 20, y - 30); c.fill(); c.fillStyle = '#1c1c1c'; for (const e of [-6, 6]) c.fillRect(x + e - 2, y - 5, 4, 4); c.fillRect(x - 6, y + 8, 12, 2); }
+    for (const [x, y, t] of [[560, 112, '#c96a2a'], [840, 196, '#b23a2c'], [1010, 206, '#3a78a8'], [1300, 176, '#c9802a'], [1950, 200, '#3a8a6a']] as [number, number, string][]) { c.fillStyle = t; c.globalAlpha = 0.8; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); c.fillRect(x - 10, y + 6, 20, 8); c.globalAlpha = 1; }
   });
-  const world = at(1000, 0, 1040, 170, (c, w, h) => {
+  const world = at(0, 1790, 1240, 236, (c, w, h) => {
     const s = c.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#2f86bb'); s.addColorStop(1, '#8cc4dd'); c.fillStyle = s; c.fillRect(0, 0, w, h);
     const r = rand(23), tone = ['#f4e4c2', '#e5673d', '#f1b532', '#d9407a', '#3f6e3b', '#ffffff', '#274a78'];
     for (let k = 0; k < 60; k++) { c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(r() * w, r() * h, 20 + r() * 50, 4 + r() * 8, 0, 0, 7); c.fill(); }
-    for (let k = 0; k < 24; k++) {
-      const x = 40 + (k % 12) * 84 + (k > 11 ? 38 : 0), y = k < 12 ? 62 : 138, q = tone[Math.floor(r() * tone.length)]; c.fillStyle = q; c.strokeStyle = q; c.lineWidth = 3;
-      const t = k % 6; c.beginPath();
-      if (t === 0) { c.moveTo(x - 30, y + 16); c.lineTo(x, y - 24); c.lineTo(x + 30, y + 16); c.fill(); } // pyramid
-      else if (t === 1) { c.moveTo(x - 12, y + 16); c.lineTo(x, y - 40); c.lineTo(x + 12, y + 16); c.stroke(); c.fillRect(x - 9, y - 4, 18, 4); } // iron tower
-      else if (t === 2) { for (const e of [-24, -8, 8, 24]) c.fillRect(x + e - 3, y - 14, 6, 30); c.fillRect(x - 32, y - 22, 64, 8); } // gate
-      else if (t === 3) { c.arc(x, y - 4, 16, Math.PI, 0); c.fill(); c.fillRect(x - 24, y - 4, 48, 20); for (const e of [-30, 30]) c.fillRect(x + e - 2, y - 26, 4, 42); } // domed tomb
-      else if (t === 4) { for (let j = 0; j < 4; j++) { c.beginPath(); c.moveTo(x - 30 + j * 16, y + 14); c.quadraticCurveTo(x - 22 + j * 16, y - 26, x - 6 + j * 16, y + 14); c.fill(); } } // sails
-      else { c.moveTo(x - 36, y + 14); c.lineTo(x - 12, y - 16); c.lineTo(x + 4, y + 2); c.lineTo(x + 16, y - 10); c.lineTo(x + 38, y + 14); c.fill(); } // mountains
-    }
-    c.fillStyle = '#16324c'; c.save(); c.translate(w * 0.5, 24); c.rotate(-0.02); text(c, 'IF NOT NOW, THEN WHEN?', 0, 0, 30, '#16324c', `900 italic $px ${SANS}`); c.restore();
+    // three crowded rows of sights, each with a dark outline and a name
+    const shape = (x: number, y: number, t: number, q: string) => {
+      c.fillStyle = q; c.strokeStyle = '#1d3346'; c.lineWidth = 2; c.lineJoin = 'round'; const fs = () => { c.fill(); c.stroke(); }, box = (a: number, b: number, e: number, f: number) => { c.beginPath(); c.rect(x + a, y + b, e, f); fs(); };
+      c.beginPath();
+      if (t === 0) { c.moveTo(x - 32, y + 16); c.lineTo(x, y - 24); c.lineTo(x + 32, y + 16); c.closePath(); fs(); c.beginPath(); c.moveTo(x, y - 24); c.lineTo(x + 8, y + 16); c.stroke(); } // pyramid
+      else if (t === 1) { c.moveTo(x - 14, y + 16); c.quadraticCurveTo(x - 2, y - 4, x, y - 38); c.quadraticCurveTo(x + 2, y - 4, x + 14, y + 16); c.lineTo(x + 7, y + 16); c.lineTo(x, y + 2); c.lineTo(x - 7, y + 16); c.closePath(); fs(); } // iron tower
+      else if (t === 2) { for (const e of [-26, -10, 6, 22]) box(e - 2, -12, 7, 28); box(-34, -22, 68, 9); c.beginPath(); c.moveTo(x - 34, y - 22); c.lineTo(x, y - 34); c.lineTo(x + 34, y - 22); c.closePath(); fs(); } // temple front
+      else if (t === 3) { box(-26, -4, 52, 20); c.beginPath(); c.arc(x, y - 4, 15, Math.PI, 0); c.closePath(); fs(); for (const e of [-33, 29]) box(e, -26, 4, 42); } // domed tomb
+      else if (t === 4) { for (let j = 0; j < 4; j++) { c.beginPath(); c.moveTo(x - 32 + j * 16, y + 14); c.quadraticCurveTo(x - 24 + j * 16, y - 28, x - 6 + j * 16, y + 14); c.closePath(); fs(); } } // sails
+      else if (t === 5) { c.moveTo(x - 38, y + 14); c.lineTo(x - 12, y - 18); c.lineTo(x + 4, y + 2); c.lineTo(x + 16, y - 10); c.lineTo(x + 38, y + 14); c.closePath(); fs(); } // mountains
+      else if (t === 6) { for (let j = 0; j < 5; j++) { const a = (j / 5) * 6.283; c.beginPath(); c.arc(x + Math.cos(a) * 10, y + Math.sin(a) * 10, 9, 0, 7); fs(); } c.fillStyle = '#f1b532'; c.beginPath(); c.arc(x, y, 7, 0, 7); fs(); } // flower
+      else { for (let j = 0; j < 4; j++) box(-24 + j * 5, 8 - j * 9, 48 - j * 10, 8); } // pagoda
+    };
+    for (let k = 0; k < 42; k++) { const row = Math.floor(k / 14), x = 48 + (k % 14) * 88 + (row % 2) * 30 + (r() - 0.5) * 12, y = 74 + row * 62 + (r() - 0.5) * 8; if (x > w - 30) continue; shape(x, y, [0, 1, 2, 3, 4, 5, 6, 7][Math.floor(r() * 8)], tone[Math.floor(r() * tone.length)]); c.fillStyle = 'rgba(18,40,62,.65)'; for (let q = -18; q < 16; q += 7) c.fillRect(x + q, y + 20, 5, 2); }
+    c.fillStyle = '#16324c'; c.save(); c.translate(w * 0.5, 22); c.rotate(-0.012); text(c, 'IF NOT NOW, THEN WHEN?', 0, 0, 38, '#16324c', `900 italic $px ${SANS}`); c.restore();
   });
 
   // the wall behind the throne: a night sky over grey mountains, two golden pens
@@ -117,7 +135,7 @@ export function topDecals() {
   const clock = at(1560, 656, 128, 128, (c) => { c.fillStyle = '#16c26a'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.strokeStyle = '#073a20'; c.lineWidth = 4; for (let k = 0; k < 12; k++) { const a = (k * Math.PI) / 6; c.beginPath(); c.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); c.lineTo(64 + Math.cos(a) * 55, 64 + Math.sin(a) * 55); c.stroke(); } c.lineWidth = 5; c.beginPath(); c.moveTo(64, 64); c.lineTo(64 + 26, 64 + 12); c.moveTo(64, 64); c.lineTo(64 - 8, 64 - 42); c.stroke(); });
   const reading = plate(700, 950, 420, 72, 'silent reflections', '#15100d', '#cfc5ae');
   const quiet = [0, 1].map((i) => at(1220 + i * 110, 750, 100, 148, (c, w, h) => { c.fillStyle = i ? '#16324c' : '#e9e7e0'; c.fillRect(0, 0, w, h); c.fillStyle = i ? '#e9e7e0' : '#15171a'; if (!i) { c.beginPath(); c.moveTo(0, 50); c.bezierCurveTo(30, 20, 60, 80, w, 40); c.lineTo(w, 104); c.bezierCurveTo(60, 130, 40, 84, 0, 112); c.fill(); text(c, 'silent', w / 2, 74, 20, '#e9e7e0'); text(c, 'PHONES OFF', w / 2, 132, 12, '#15171a'); } else { text(c, 'READING ROOM', w / 2, 20, 12, '#ffffff', undefined, undefined, 90); for (let k = 0; k < 9; k++) c.fillRect(14, 40 + k * 11, 40 + ((k * 37) % 34), 3); } }));
-  const noLift = at(1450, 750, 168, 120, (c, w, h) => { c.fillStyle = '#f1ecdc'; c.fillRect(0, 0, w, h); text(c, 'LIFT NOT WORKING', w / 2, 34, 22, '#a81c14', undefined, undefined, w * 0.9); text(c, 'Use the middle one', w / 2, 66, 15, '#22252a', `500 $px ${SANS}`); text(c, 'opposite', w / 2, 88, 15, '#22252a', `500 $px ${SANS}`); });
+  const noLift = at(1450, 790, 168, 120, (c, w, h) => { c.fillStyle = '#f1ecdc'; c.fillRect(0, 0, w, h); text(c, 'LIFT NOT WORKING', w / 2, 34, 22, '#a81c14', undefined, undefined, w * 0.9); text(c, 'Use the middle one', w / 2, 66, 15, '#22252a', `500 $px ${SANS}`); text(c, 'opposite', w / 2, 88, 15, '#22252a', `500 $px ${SANS}`); });
   const stairs = at(1630, 790, 190, 132, (c, w, h) => { c.fillStyle = '#b3201a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f7f2e6'; c.fillRect(6, 6, w - 12, h - 12); text(c, 'STAIR CLOSED', w / 2, 38, 26, '#b3201a', undefined, undefined, w * 0.88); text(c, 'Gate locked after 6 pm', w / 2, 74, 15, '#22252a', `500 $px ${SANS}`); text(c, 'Key: security, ground floor', w / 2, 98, 13, '#22252a', `500 $px ${SANS}`, undefined, w * 0.9); });
   const menu = at(1850, 430, 190, 280, (c, w, h) => { c.fillStyle = '#20242a'; c.fillRect(0, 0, w, h); text(c, 'TODAY', w / 2, 30, 26, '#f2c14b'); ([['Idli vada', '40'], ['Masala dosa', '50'], ['Lemon rice', '40'], ['Puliyogare', '40'], ['Veg puff', '20'], ['Filter coffee', '15'], ['Chai', '12']]).forEach(([a, b], i) => { text(c, a, 14, 70 + i * 29, 17, '#f1efe6', `500 $px ${SANS}`, 'left'); text(c, b, w - 14, 70 + i * 29, 17, '#f1efe6', undefined, 'right'); }); });
   const doodles = Array.from({ length: 12 }, (_, i) => at((i % 12) * 84, 1290, 80, 80, (c) => {
@@ -126,10 +144,12 @@ export function topDecals() {
   }));
   // leaves, cut out: a cycad's feather and a fan of palm blades (root on the left)
   const leaf = (c: G, x0: number, y0: number, x1: number, y1: number, w: number, t: string) => { const a = Math.atan2(y1 - y0, x1 - x0), nx = -Math.sin(a) * w, ny = Math.cos(a) * w, mx = (x0 + x1) / 2, my = (y0 + y1) / 2; c.fillStyle = t; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx + nx, my + ny, x1, y1); c.quadraticCurveTo(mx - nx, my - ny, x0, y0); c.fill(); };
-  const frond = at(1100, 1230, 420, 96, (c, w, h) => { const r = rand(77); for (let k = 0; k < 58; k++) { const f = 0.06 + 0.92 * (k / 58), l = (h * 0.5 - 2) * Math.min(1, 0.45 + f * 2.2) * Math.min(1, (1.03 - f) * 3.2), x = f * w; for (const e of [-1, 1]) leaf(c, x, h / 2, x + l * 0.55, h / 2 + e * l, 2.9, ['#3c6a2c', '#4b7d34', '#335c27', '#5c8c3c'][Math.floor(r() * 4)]); } c.strokeStyle = '#8d9a4a'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w * 0.96, h / 2); c.stroke(); });
+  const frond = at(1100, 1230, 420, 96, (c, w, h) => { const r = rand(77); for (let k = 0; k < 58; k++) { const f = 0.06 + 0.92 * (k / 58), l = (h * 0.5 - 2) * Math.min(1, 0.45 + f * 2.2) * Math.min(1, (1.03 - f) * 3.2), x = f * w; for (const e of [-1, 1]) leaf(c, x, h / 2, x + l * 0.55, h / 2 + e * l, 2.9, ['#2c5522', '#386529', '#25491d', '#447430'][Math.floor(r() * 4)]); } c.strokeStyle = '#8d9a4a'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w * 0.96, h / 2); c.stroke(); });
   const fan = at(1530, 1230, 300, 200, (c, w, h) => { const r = rand(31); c.strokeStyle = '#5c7a35'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w * 0.34, h / 2); c.stroke(); for (let k = 0; k < 11; k++) { const a = -1.25 + 0.25 * k, l = w * 0.64 * (1 - 0.1 * Math.abs(a)); leaf(c, w * 0.32, h / 2, Math.min(w - 2, w * 0.32 + Math.cos(a) * l), h / 2 + Math.sin(a) * Math.min(l, h * 0.52), 10, ['#5f9a3e', '#4d8a34', '#71a948', '#438030'][Math.floor(r() * 4)]); } });
+  // one stamped plate of the reading room's ceiling
+  const stamp = at(1260, 1790, 120, 120, (c, w) => { c.fillStyle = '#e3dcc8'; c.fillRect(0, 0, w, w); const ring = (q: number, a: string, b: string) => { c.lineWidth = 3; c.strokeStyle = a; c.beginPath(); c.arc(w / 2 - 1, w / 2 - 1, q, 2.4, 5.5); c.stroke(); c.strokeStyle = b; c.beginPath(); c.arc(w / 2 + 1, w / 2 + 1, q, -0.8, 2.4); c.stroke(); }; c.strokeStyle = '#b9b09a'; c.lineWidth = 3; c.strokeRect(1, 1, w - 2, w - 2); c.strokeStyle = '#f4eee0'; c.strokeRect(5, 5, w - 10, w - 10); ring(36, '#f8f3e6', '#a79d86'); ring(25, '#a79d86', '#f8f3e6'); ring(11, '#f8f3e6', '#a79d86'); for (const e of [18, w - 18]) for (const f of [18, w - 18]) { c.fillStyle = '#b9b09a'; c.beginPath(); c.arc(e + 1, f + 1, 6, 0, 7); c.fill(); c.fillStyle = '#f4eee0'; c.beginPath(); c.arc(e - 1, f - 1, 5, 0, 7); c.fill(); } });
   const res = {
-    doodles, frond, fan,
+    doodles, frond, fan, stamp,
     pesu, pesuBack, city, world, throne, map, spiral, sac, fret, ovals, blue, clock, reading, quiet, noLift, stairs, menu,
     canteen: plate(0, 1060, 620, 72, 'SOL CANTEEN', '#23282e', '#f1efe6'), sol: plate(0, 1136, 620, 136, 'SOL SAC', '#173944', '#e9f2f0', 'student activity centre  ·  13th floor'),
     stand: plate(640, 1060, 330, 70, '1411  SOL STAND', '#16324c', '#ffffff'), faculty: plate(640, 1136, 330, 70, '1410  FACULTY ZONE', '#16324c', '#ffffff'), wc: plate(980, 1060, 260, 70, 'WASH ROOM', '#16324c', '#ffffff'), kitchen: plate(980, 1136, 260, 70, 'KITCHEN', '#16324c', '#ffffff'),

@@ -83,11 +83,11 @@ export const FACADE_STYLES: Record<FacadeStyle | 'house', FacadeParams> = {
   mrd: S({ wall: C('#cdd8e7'), band: C('#d3d0ca'), frame: C('#1d2023'), glass: C('#20282d'), bayW: 1.6, winW: 1, sill: 0.95, winH: 1.9, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e6e3dd'), glassRough: 0.05, glassMetal: 0.75, litChance: 0.35, dirt: 0.42, reveal: 0.06, centre: 1 }),
   // B-Block: cream render over a three-storey pink-grey stone base. The bays are geometry (beShell.ts): every window
   // strip is one bay whose window (white two-pane slider) fills it; everything else is plain wall
-  bblock: S({ wall: C('#ded1bd'), band: C('#d9ccb8'), frame: C('#e9e8e3'), glass: C('#6f838f'), bayW: 2.35, winW: 1, sill: 1.26, winH: 1.45, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d8cab4'), baseH: 11.4, baseMode: 2, baseColor: C('#9d9187'), glassRough: 0.05, glassMetal: 0.7, dirt: 0.5, reveal: 0.1, centre: 1 }),
+  bblock: S({ wall: C('#e9d6c7'), band: C('#e4d1c2'), frame: C('#e9e8e3'), glass: C('#6f838f'), bayW: 2.35, winW: 1, sill: 1.26, winH: 1.45, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e3cfbe'), baseH: 11.4, baseMode: 2, baseColor: C('#9d9187'), glassRough: 0.05, glassMetal: 0.7, dirt: 0.5, reveal: 0.1, centre: 1 }),
   // the top three storeys: tall windows with a transom, dark frames
-  bblockTop: S({ wall: C('#ded1bd'), band: C('#d9ccb8'), frame: C('#4c5257'), glass: C('#7d93a0'), bayW: 2.35, winW: 1, sill: 0.84, winH: 2.44, bandH: 0, mullions: 1, topBand: 0, topColor: C('#d8cab4'), glassRough: 0.05, glassMetal: 0.8, dirt: 0.45, reveal: 0.1, centre: 1 }),
+  bblockTop: S({ wall: C('#e9d6c7'), band: C('#e4d1c2'), frame: C('#4c5257'), glass: C('#7d93a0'), bayW: 2.35, winW: 1, sill: 0.84, winH: 2.44, bandH: 0, mullions: 1, topBand: 0, topColor: C('#e3cfbe'), glassRough: 0.05, glassMetal: 0.8, dirt: 0.45, reveal: 0.1, centre: 1 }),
   // B-Block entrance tower: buff stone panels, no windows (the small paired ones under the coping are geometry)
-  bblockTower: S({ wall: C('#c2ad97'), band: C('#bba88c'), frame: C('#3a3a36'), glass: C('#3a434a'), bayW: 3.6, winW: 0.3, sill: 1.2, winH: 1.25, bandH: 0, mullions: 1, topBand: 0, topColor: C('#b8a386'), panel: [1.2, 0.6], litChance: 0.25, reveal: 0.3, centre: 1, dirt: 0.55 }),
+  bblockTower: S({ wall: C('#c8b3a2'), band: C('#bfad95'), frame: C('#3a3a36'), glass: C('#3a434a'), bayW: 3.6, winW: 0.3, sill: 1.2, winH: 1.25, bandH: 0, mullions: 1, topBand: 0, topColor: C('#bca890'), panel: [1.2, 0.6], litChance: 0.25, reveal: 0.3, centre: 1, dirt: 0.55 }),
   // F-Block: terracotta render / cream render. Every window sits in a recess built by fblock.ts (bayfacade.ts), one bay
   // of the style fills it: dark aluminium sliders
   nbRed: S({ wall: C('#75504f'), band: C('#cdb891'), frame: C('#3a3d42'), glass: C('#1f262d'), bayW: 1.4, winW: 1, sill: 1.05, winH: 1.22, bandH: 0, mullions: 1, topBand: 0, topColor: C('#603f40'), litChance: 0.4, centre: 1, dirt: 0.5, reveal: 0.06 }),
