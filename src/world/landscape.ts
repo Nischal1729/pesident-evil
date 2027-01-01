@@ -420,7 +420,7 @@ export function buildLandscape(kit: WorldKit): void {
 
   // the steel trench drain running N–S across the promenade just east of the ramp foot (2025 tour 2:08); the plaza itself
   // is in gjb/eastplaza.ts
-  kit.box('dark', 112.6, 0.072, -136.5, 0.34, 0.02, 6.2, 0, col('#2f3133')); for (let z = -139.4; z < -133.5; z += 0.16) kit.box('metal', 112.6, 0.084, z, 0.3, 0.006, 0.05, 0, col('#6b6e70'));
+  kit.box('dark', 112.6, 0.072, -137.06, 0.34, 0.02, 6.44, 0, col('#2f3133')); for (let z = -140.12; z < -133.95; z += 0.16) /* from kerb to kerb */ kit.box('metal', 112.6, 0.084, z, 0.3, 0.006, 0.05, 0, col('#6b6e70'));
   pesLawnUnderstorey(kit);
 
   // east lawn: low grey concrete kerb along the promenade edge
@@ -433,7 +433,7 @@ export function buildLandscape(kit: WorldKit): void {
 
   // white low walls in front of the corten boundary
   for (const w of LOW_WALLS) {
-    kit.segBox('paint', w.a, w.b, 0, w.height, 0.35, col('#ffffff'), 0, 0, 0.5); // smooth white, earth splashed up its foot (GJB tour 1:22)
+    kit.buf('paint', w.a[0], w.a[1]).rakedBox(w.a, w.b, 0.35, [0, 0], [w.height, w.height], col('#ffffff'), 0.5); // smooth white, earth splashed up its foot (GJB tour 1:22)
     kit.segBox('paint', w.a, w.b, 0, 0.14, 0.36, col('#b8a98f'), 0, 0.005);
     kit.collision.addSegment(w.a, w.b, 0.4, w.height, 'concrete', 'wall');
   }

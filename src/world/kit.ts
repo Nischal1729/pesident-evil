@@ -18,7 +18,7 @@ function easedEdges(key: string, sx: number, sy: number, sz: number, run: boolea
   if (!MASONRY.has(key)) return null;
   const L = Math.max(sx, sz), W = Math.min(sx, sz);
   if (W < 0.1 || sy < 0.05) return null;
-  if (run) return sy <= 1.7 && L > 0.5 ? 'x' : null;
+  if (run) return sy <= 2.0 && L > 0.5 ? 'x' : null;
   if (L <= 1.9 && W >= 0.16 && sy >= 0.3) return 'y';
   return sy <= 1.7 && L > 0.5 && L > W * 1.3 && W < 1.6 ? (sx > sz ? 'x' : 'z') : null;
 }

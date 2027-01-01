@@ -557,7 +557,13 @@ export class CampusBuilder {
   private buildLamps(): void {
     const pole = col('#3a3e43');
     const pools: THREE.Vector3[] = [];
+    // pole and both arms have to stand over ground of one height: across an edge of the terrain the arms would be lifted without the pole
+    const level = (x: number, z: number, dx: number, dz: number) => [-1.35, -0.6, 0.6, 1.4].every((d) => Math.abs(liftY(x + dx * d, z + dz * d) - liftY(x, z)) < 0.06);
     const place = (x: number, z: number, dirX: number, dirZ: number) => {
+      if (!level(x, z, dirX, dirZ)) {
+        const k = [0.8, -0.8, 1.6, -1.6, 2.4, -2.4].find((d) => level(x - dirZ * d, z + dirX * d, dirX, dirZ));
+        if (k !== undefined) { x -= dirZ * k; z += dirX * k; } else if (level(x, z, -dirZ, dirX)) [dirX, dirZ] = [-dirZ, dirX];
+      }
       if (this.collision.blocked(x, z, 0.45) || this.onScooterRoad(x, z) || this.underDeck(x, z, 0.3) || BUS_ROUTE.some((q, i) => i > 0 && distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) < 2.6)) return;
       const b = this.kit.buf('metal', x, z);
       b.box(x, 3.2, z, 0.16, 6.4, 0.16, Math.atan2(-dirZ, dirX), pole);

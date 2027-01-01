@@ -293,6 +293,16 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
   harmless. Two rules that came out of it: a face within a centimetre of a border of the raised ground or of an `EXCLUDE`
   rectangle (terrain.ts) may be lifted in two halves, so keep walls clear of those lines; and `buildEdges` draws no
   retaining face where either side is excluded: whoever builds there has to close the step.
+- **Hanging things**: `tools/test/islands.mjs --quality low` fills the static scene into 25 cm cells and lists every group that is not
+  connected to the ground, and large undersides low over open ground (that is how a second copy of a room in the yard was
+  found). A lamp, pole or sign whose parts stand over ground of different height is lifted in pieces: check `liftY` first
+  (`level` in `Campus.buildLamps`).
+- **Eased edges**: `WorldKit.box` and `segBox` give masonry (`MASONRY` in kit.ts) a 2 cm arris that is shaded round
+  (`GeoBuffer.softBox`): the two long upper edges of walls, kerbs and copings up to 2 m, all four uprights of piers and blocks.
+  `GeoBuffer.rakedBox` does the same for walls with a sloping top. `GeoBuffer.cylinder` takes a second radius `r1` for pots
+  and trunks. It costs about 1 % more triangles; other keys (metal, wood, paint) stay sharp.
+- **Loose ground**: an area with `loose: true` in `AREAS` (grass or earth nobody edged) is drawn with a frayed outline
+  (`frayed` in geom.ts); walls, parapets and building feet within 0.4 m hold the line.
 
 ## Cutscenes — `src/story/Cutscenes.ts`, `src/sim/campaign/scenes.ts`
 
