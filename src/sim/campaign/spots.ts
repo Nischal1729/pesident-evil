@@ -39,7 +39,7 @@ export const CAMPAIGN_SPOTS = {
   },
   /** what is left of the free cans: by the gate's stalls, on the lawn, in the Quad, in the MRD plaza */
   cans: [s(131.6, H, -119.6, N), s(107.6, 0, -59.6, E), s(25.6, 6, -83.2, E), s(94, 0, -129.4, S)],
-  fuel: D.fuel.map((q) => a(q)),
+  fuel: D.fuel.map((q) => a(q, q.id)),
   generator: a(D.generator),
   /** the can that lights the spilled diesel, and the pools [x, y, z, radius] between the second bay and the rest of the floor */
   genTrap: { at: pk(18.2, 104.8, 0, 0.6), fire: ([[13.0, 92.4], [13.4, 97.4]] as [number, number][]).map(([u, v]): [number, number, number, number] => { const [x, z] = pkAt(u, v); return [x, 0, z, 2.4]; }) },

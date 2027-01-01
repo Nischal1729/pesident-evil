@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Hints } from './hints';
 import type { GameEvents } from '../core/Events';
 import type { Survivor } from '../sim/actors';
 import { NOTES, SCRIPT, SPEAKERS, lineSeconds } from '../sim/campaign/script';
@@ -15,7 +16,16 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: 
   if (html !== undefined) e.innerHTML = html;
   return e;
 };
-const MK_ORDER: Record<string, number> = { down: 0, main: 1, 'main more': 1.5, item: 2, opt: 3 };
+/** Night Shift, before the first waves: what the time is for. */
+const PREP = '<ol><li><i></i>Buy a gun at a green ring</li><li><i></i>Hold <kbd>E</kbd> at the main gate to repair it</li><li><i></i>Search what glows: scrap, tulsi, ID cards</li></ol>';
+/** [E] becomes a drawn key. */
+const keys = (t: string): string => esc(t).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>');
+/** A goal's parts: what is done is ticked, and in a row that has an order the next one stands out. */
+const steps = (o: Objective): string => {
+  const next = o.ordered ? o.steps!.findIndex((s) => !s.done) : -1;
+  return `<ol class="${o.ordered ? 'num' : ''}">${o.steps!.map((s, i) => `<li class="${s.done ? 'ok' : i === next ? 'now' : ''}"><i>${s.done ? '✓' : o.ordered ? i + 1 : ''}</i>${keys(s.text)}</li>`).join('')}</ol>`;
+};
+const MK_ORDER: Record<string, number> = { down: 0, foe: 0.5, main: 1, 'main more': 1.5, item: 2, opt: 3 };
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Set only what changed: the HUD runs every frame, the DOM should not. */
 const set = (e: HTMLElement, html: string): void => { const q = e as HTMLElement & { _h?: string }; if (q._h !== html) { q._h = html; e.innerHTML = html; } };
@@ -74,7 +84,10 @@ export class Hud {
   private vignette = el('div', 'hud-vignette');
   private bossBar = el('div', 'hud-boss');
   private bossLag = 1;
-  private rule = el('div', 'hud-rule');
+  private hint = el('div', 'hud-hint');
+  private hints = new Hints();
+  /** hints on (Settings); the rules the Proctor calls are always shown */
+  showHints = true;
   private down = el('div', 'hud-down');
   private reload = el('div', 'hud-reload');
   private fps = el('div', 'hud-fps');
@@ -105,7 +118,7 @@ export class Hud {
     this.offs.push(() => removeEventListener('resize', fit));
     this.root.append(
       this.vignette, this.damageLayer, this.markers, this.plates, this.tracker, this.msgs, this.banner, this.cross, this.hitmark, this.reload, this.chain,
-      this.prompt, this.bossBar, this.rule, this.down, this.popups, this.squad, this.fps, this.sub, this.paper, this.card,
+      this.prompt, this.bossBar, this.hint, this.down, this.popups, this.squad, this.fps, this.sub, this.paper, this.card,
     );
     this.squad.append(this.board);
     this.prompt.append(this.promptKey, this.promptTxt);
@@ -303,11 +316,12 @@ export class Hud {
       (bar.firstChild as HTMLElement).style.transform = `scaleX(${this.bossLag})`;
       (bar.lastChild as HTMLElement).style.transform = `scaleX(${f})`;
     }
-    const rule = b?.rule;
-    this.rule.classList.toggle('on', !!rule);
-    if (rule) {
-      set(this.rule, `<b>${esc(rule.text)}</b><i></i>`);
-      (this.rule.lastChild as HTMLElement).style.transform = `scaleX(${Math.max(0, Math.min(1, (rule.until - world.time) / (rule.until - rule.from))).toFixed(3)})`;
+    const h = this.hints.update(world, p, this.showHints);
+    const cls = h ? `hud-hint on ${h.tone}${b ? ' low' : ''}${h.bar !== undefined ? ' bar' : ''}` : 'hud-hint';
+    if (this.hint.className !== cls) this.hint.className = cls;
+    if (h) {
+      set(this.hint, `<b>${esc(h.title)}</b><p>${keys(h.text)}</p><i></i>`);
+      if (h.bar !== undefined) (this.hint.lastChild as HTMLElement).style.transform = `scaleX(${h.bar.toFixed(3)})`;
     }
     if (p.downed) {
       show(this.down, true);
@@ -339,7 +353,7 @@ export class Hud {
     let html = '';
     if (world.mode === 'endless') {
       if (world.state === 'prep') {
-        html = `<h2>${world.wave === 0 ? 'Get ready' : `Wave ${world.wave + 1} is coming`}</h2><p>${Math.max(0, Math.ceil(world.stateT))} s${world.role === 'client' ? '' : ' · <kbd>N</kbd> start now'}</p>`;
+        html = `<h2>${world.wave === 0 ? 'Get ready' : `Wave ${world.wave + 1} is coming`}</h2><p>${Math.max(0, Math.ceil(world.stateT))} s${world.role === 'client' ? '' : ' · <kbd>N</kbd> start now'}</p>${world.wave < 3 && this.showHints ? PREP : ''}`;
       } else if (world.state === 'active') {
         let alive = 0;
         for (const z of world.zombies) if (z.alive) alive++;
@@ -352,7 +366,7 @@ export class Hud {
       const ob = (o: Objective, main: boolean, same = 1) => {
         const left = o.until !== undefined ? Math.max(0, Math.ceil(o.until - world.time)) : -1;
         const tail = same > 1 ? `<em>×${same}</em>` : o.count ? `<em>${o.count[0]}/${o.count[1]}</em>` : left >= 0 ? `<em>${left} s</em>` : '';
-        return `<div class="ob${main ? ' main' : ''}${o.optional ? ' opt' : ''}${o.done ? ' done' : ''}"><b>${esc(o.title)}${tail}</b>${o.detail && !o.done ? `<p>${esc(o.detail)}</p>` : ''}${o.progress !== undefined && !o.done ? `<div class="pr"><i style="width:${Math.round(o.progress * 100)}%"></i></div>` : ''}</div>`;
+        return `<div class="ob${main ? ' main' : ''}${o.optional ? ' opt' : ''}${o.done ? ' done' : ''}"><b>${esc(o.title)}${tail}</b>${o.detail && !o.done ? `<p>${keys(o.detail)}</p>` : ''}${o.steps && !o.done ? steps(o) : ''}${o.progress !== undefined && !o.done ? `<div class="pr"><i style="width:${Math.round(o.progress * 100)}%"></i></div>` : ''}</div>`;
       };
       const g = world.gates.find((q) => q.id === 'main');
       const gate = g && s.chapter === 1 && !g.broken && world.time - g.lastHitT < 6 ? `<div class="ob"><b>Main gate</b><div class="pr bad"><i style="width:${Math.round((g.hp / g.maxHp) * 100)}%"></i></div></div>` : '';
@@ -418,11 +432,18 @@ export class Hud {
     const jobs = world.shared.objectives.filter((o) => !o.done && !o.optional && o.markers?.length && o.title.includes(': ')).length > 1;
     for (const o of world.shared.objectives) if (!o.done) {
       const job = jobs && !o.optional && o.title.includes(': ') ? o.title.split(': ')[0] : '';
-      for (const m of o.markers ?? []) list.push({ at: m, kind: o.optional ? 'opt' : first ? 'main' : 'main more', label: job });
+      for (const m of o.markers ?? []) {
+        // parts to be done in order carry their number; only the next one is big
+        const i = o.ordered && o.steps ? o.steps.findIndex((s) => s.at && Math.abs(s.at[0] - m[0]) + Math.abs(s.at[2] - m[2]) < 0.1) : -1;
+        const later = i >= 0 && o.steps!.some((s, k) => k < i && !s.done);
+        list.push({ at: m, kind: o.optional ? 'opt' : first && !later ? 'main' : 'main more', label: i >= 0 ? `${job ? `${job} ` : ''}${i + 1}.` : job });
+      }
       if (!o.optional && o.markers?.length) first = false;
     }
     for (const id in world.shared.things) { const t = world.shared.things[id]; if (t.marker && t.state === 'ready') list.push({ at: t.pos, kind: 'item', label: '' }); }
     for (const s of world.survivors) if (s !== p && s.alive && s.downed) list.push({ at: [s.pos.x, s.pos.y - 0.6, s.pos.z], kind: 'down', label: s.name.split(' ')[0] });
+    // he walks about between the goals: where he is, while he is near
+    if (world.shared.proctor && this.showHints) for (const z of world.zombies) if (z.type === 'proctor' && z.alive && Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) < 48) list.push({ at: [z.pos.x, z.pos.y + 0.9, z.pos.z], kind: 'foe', label: 'Proctor' });
     if (p.downed) list.length = 0;
     list.sort((a, b) => MK_ORDER[a.kind] - MK_ORDER[b.kind]);
     if (this.fpsN === 0 || !this.panel) this.panel = [this.tracker.offsetLeft + this.tracker.offsetWidth, this.tracker.offsetTop + this.tracker.offsetHeight + 24];
@@ -592,6 +613,10 @@ export class Hud {
       if (!z.alive || (z.dormant && !eyes)) continue; // what hasn't noticed you isn't on the map either, unless Irfan is up there
       if (Math.abs(z.pos.x - p.pos.x) > 90 || Math.abs(z.pos.z - p.pos.z) > 90) continue;
       if (z.dormant) { g.strokeStyle = 'rgba(224,110,90,.75)'; g.lineWidth = 1.6; g.beginPath(); g.arc(tx(z.pos.x), tz(z.pos.z), 3, 0, Math.PI * 2); g.stroke(); continue; }
+      if (z.type === 'proctor') { // a cross: nobody else on the map looks like that
+        g.save(); g.translate(tx(z.pos.x), tz(z.pos.z)); g.rotate(Math.PI / 4); g.fillStyle = '#fff'; g.fillRect(-9, -4, 18, 8); g.fillRect(-4, -9, 8, 18); g.fillStyle = '#d3241c'; g.fillRect(-7.5, -2.5, 15, 5); g.fillRect(-2.5, -7.5, 5, 15); g.restore();
+        continue;
+      }
       g.fillStyle = z.type === 'brute' ? '#ff3b3b' : '#e0443f';
       g.beginPath(); g.arc(tx(z.pos.x), tz(z.pos.z), z.type === 'brute' ? 5 : 3, 0, Math.PI * 2); g.fill();
     }
