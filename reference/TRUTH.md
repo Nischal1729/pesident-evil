@@ -111,3 +111,7 @@ on the right."
 | G+1 | east (towards the two-wheeler parking): lobby with **meeting rooms**, then the **cafeteria**; middle, right above the side entrance and a little further in: **PESU 52 hackathon room**; west: **exam halls** |
 | stairs | from the side entrance: **left (east) up to the cafeteria side, right (west) up to the exam halls** |
 | (G+2) | the open quadrangle, and behind it the Opera House (his earlier word "2nd floor") |
+
+Owner, a little later, on our first version of that entrance (one narrow door at road level, picture media/r2/side.jpg): "the side entrance in that new screenshot
+is small and not quite right, it comes at a height and there's some plants and stuff in between that and road." So: a WIDE entrance, its floor (G) stands ABOVE
+the road, and between the road's edge and the entrance there is planting (and "stuff": steps, low walls; exact form still to be found in the films).
