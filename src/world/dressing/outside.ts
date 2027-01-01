@@ -93,7 +93,7 @@ export function ringRoad(s: Stage): void {
   const dy = Math.atan2(ORR.dir[0], ORR.dir[1]);
   const half = (ORR.width - ORR.median) / 2;
   const lane = [0.5, 1.5, 2.5].map((k) => ORR.median / 2 + (half / 3) * k);
-  const paint = [0xe9e9e6, 0xb9bdc2, 0x8f1a1c, 0x24385c, 0x5d6166, 0xe4e3dd, 0x6f6459];
+  const paint = [0xe9e9e6, 0xb9bdc2, 0x741618, 0x24385c, 0x5d6166, 0xe4e3dd, 0x6f6459];
   const at = (t: number, off: number) => orrPoint(t, off);
   // burnt-out city bus across the near carriageway: the end of the street, seen from the gate
   const jam = (t0: number, t1: number, side: number, dens: number) => {
