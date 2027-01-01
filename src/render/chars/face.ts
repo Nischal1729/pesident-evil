@@ -184,7 +184,7 @@ export class Face {
     const calm = 1 - Math.min(1, speaks * 2);
     add('browIn', Math.max(0, Math.sin(t * 0.37 + this.seed * 7) * Math.sin(t * 0.83)) * 0.12 + this.out * 0.22);
     add('brow', this.out * (0.20 + 0.14 * Math.sin(t * 0.9)));
-    if (this.mood === 'calm') { add('browIn', 0.07); add('smile', 0.05 * calm); } // (a face at rest is not a stern one)
+    if (this.mood === 'calm') { add('browIn', 0.15); add('wide', 0.28); add('smile', 0.13 * calm); } // (a face at rest is not a stern one)
     add('press', Math.max(0, Math.sin(t * 0.21 + this.seed * 31) - 0.82) * 1.8 * calm);
     add('smile', Math.sin(t * 0.29 + this.seed * 3) * 0.03);
     const br = Math.sin(t * (1.5 + 3.4 * this.effort));

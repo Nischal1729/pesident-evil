@@ -37,7 +37,7 @@ WHO = {
     's_m3': dict(brow=(9.5, 560, -0.5, 6), beard=('full', 1.0), lip=(0.74, 0.55, 0.54)), # Irfan
     's_m4': dict(brow=(8.0, 460, 0, 7), beard=('young', 0.8), lip=(0.76, 0.57, 0.55)), # Rahul
     's_guard': dict(brow=(9.0, 540, -1, 6), beard=('moustache', 1.0), lip=(0.66, 0.50, 0.50), age=0.45), # Manjunath
-    's_driver': dict(brow=(9.5, 480, -1, 6), beard=('grey', 0.9), lip=(0.64, 0.49, 0.49), age=1.0), # Basavaraj
+    's_driver': dict(brow=(9.5, 480, -1, 6), beard=('grey', 0.9), grey=0.55, lip=(0.64, 0.49, 0.49), age=1.0), # Basavaraj
     's_f1': dict(brow=(4.6, 300, 2.0, 9), lip=(0.82, 0.49, 0.48), kajal=0.6, hair=16), # Divya
     's_f2': dict(brow=(5.2, 330, 1.5, 8), lip=(0.79, 0.49, 0.48), kajal=0.5), # Ananya
     's_f3': dict(brow=(4.4, 290, 2.5, 9), lip=(0.80, 0.41, 0.42), kajal=1.0), # Zoya
@@ -89,9 +89,13 @@ class Hairs:
     """Draws tapering hairs, four times as fine as the map."""
     S = 4
 
-    def __init__(self):
+    def __init__(self, grey=0.0, rng=None):
         self.im = Image.new('L', (R * self.S, R * self.S), 0)
         self.d = ImageDraw.Draw(self.im)
+        self.grey, self.rng = grey, rng # how many of them are white: a second picture says where those lie
+        if grey:
+            self.white = Image.new('L', self.im.size, 0)
+            self.dw = ImageDraw.Draw(self.white)
 
     def add(self, x, y, angle, length, width, strength=1.0, bend=0.0):
         """x, y, length, width in texels; angle: 0 to the right, positive upwards (radians)."""
@@ -100,12 +104,18 @@ class Hairs:
         for i in range(n):
             a = angle + bend * (i + 0.5) / n
             p.append((p[-1][0] + np.cos(a) * length * S / n, p[-1][1] - np.sin(a) * length * S / n))
+        white = 255 if self.grey and self.rng.random() < self.grey else 0
         for i in range(n):
             w = max(1, int(round(width * S * (1 - 0.7 * i / (n - 1)))))
             self.d.line([p[i], p[i + 1]], fill=int(255 * strength * (1 - 0.35 * i / (n - 1))), width=w)
+            if self.grey:
+                self.dw.line([p[i], p[i + 1]], fill=white, width=w)
 
     def map(self):
         return np.asarray(self.im.resize((R, R), Image.BOX), np.float32) / 255
+
+    def whites(self):
+        return np.asarray(self.white.resize((R, R), Image.BOX), np.float32) / 255
 
 
 def head(id):
@@ -296,7 +306,8 @@ def make(id):
     shade = np.zeros((R, R), np.float32)
     mmx = lambda a, b: nearest(H, a, b) # a place on the face (mm) as texel
     th, count, lift, gap = W['brow']
-    hh = Hairs()
+    grey, white = W.get('grey', 0.0), np.zeros((R, R), np.float32)
+    hh = Hairs(grey * 0.6, np.random.default_rng(3))
     # where the brows of the photograph are: the middle of what is dark there, as a smooth curve
     dk = np.clip(1 - L / np.maximum(blur(L, 26), 1e-3), 0, 1) * inside * smooth(8, 10.5, v) * smooth(32, 28, v)
     own = {}
@@ -342,6 +353,8 @@ def make(id):
             hh.add(p[0], p[1], aa, ln, rng.uniform(0.7, 1.05) * (0.9 if female else 1.15), rng.uniform(0.6, 1.0), (-0.45 if sd > 0 else 0.45) * rng.uniform(0.3, 1.2))
     A = np.maximum(A, np.clip(np.maximum(hh.map() * 1.5, shade * (0.34 if female else 0.42)), 0, 1))
     C *= (1 - shade * (0.42 if female else 0.50))[..., None]
+    if grey:
+        white = np.maximum(white, hh.whites())
     # ---- beard: shadow under the skin, stubble, and hairs
     kind, amount = W.get('beard', ('', 0.0))
     if kind:
@@ -350,26 +363,32 @@ def make(id):
         soul = 1 - 0.65 * smooth(16, 10, np.abs(u - 15)) * smooth(-100, -94, v) * smooth(-80, -84, v) # thinner beside the chin
         chinm = np.maximum(smooth(30, 20, u) * smooth(-80, -92, v), smooth(30, 24, u) * smooth(-43, -47, v) * smooth(-63, -58, v)) # chin and upper lip grow more
         dens = jaw * soul * (0.55 + 0.45 * chinm)
+        if kind == 'full': # thin where it begins on the cheek and behind the jaw, thick on chin and jaw
+            runs = smooth(2, -26, v - cheekline + noise(7) * 5)
+            dens = jaw * soul * np.clip(0.10 + 0.90 * runs, 0, 1) * (0.90 + 0.10 * chinm)
         C *= 1 - (blur(dens, 3) * amount * {'shade': 0.5, 'stubble': 0.85, 'young': 0.55, 'full': 1.0, 'moustache': 0.55, 'grey': 0.45}[kind])[..., None] * np.array([0.34, 0.30, 0.25])
         down = lambda a, b: np.radians(-90 + (30 * np.sign(a)) * min(1, abs(a) / 40)) # the way beards grow
-        h2 = Hairs()
+        h2 = Hairs(grey, np.random.default_rng(4))
         ys2, xs2 = np.nonzero(dens > 0.08)
         nst = {'shade': 9000, 'stubble': 16000, 'young': 9000, 'full': 60000, 'moustache': 9000, 'grey': 12000}[kind]
         for i in rng.integers(0, len(ys2), nst):
             y0, x0 = ys2[i], xs2[i]
             if rng.random() > dens[y0, x0]:
                 continue
-            ln = {'shade': 0.45, 'stubble': 1.1, 'young': 0.8, 'full': 3.4, 'moustache': 0.5, 'grey': 1.2}[kind] * rng.uniform(0.6, 1.4) * MM
-            h2.add(x0, y0, down(x[y0, x0], 0) + rng.normal(0, 0.30), ln, 0.85 if kind == 'full' else 0.62, rng.uniform(0.45, 1.0) * {'shade': 0.45, 'stubble': 0.75, 'young': 0.7, 'full': 1.0, 'moustache': 0.5, 'grey': 0.8}[kind], rng.normal(0, 0.3))
+            ln = {'shade': 0.45, 'stubble': 1.1, 'young': 0.8, 'full': 4.6, 'moustache': 0.5, 'grey': 1.2}[kind] * rng.uniform(0.6, 1.4) * MM
+            h2.add(x0, y0, down(x[y0, x0], 0) + rng.normal(0, 0.30), ln, 1.15 if kind == 'full' else 0.62, rng.uniform(0.45, 1.0) * {'shade': 0.45, 'stubble': 0.75, 'young': 0.7, 'full': 1.0, 'moustache': 0.5, 'grey': 0.8}[kind], rng.normal(0, 0.3))
         A = np.maximum(A, h2.map())
+        if grey:
+            white = np.maximum(white, h2.whites())
         if kind == 'full':
-            full = blur(dens, 2) ** 0.6 * amount
-            C *= 1 - (full * 0.45)[..., None]
-            A = np.maximum(A, np.minimum(full * 0.78 * np.clip(0.95 + 0.14 * noise(1.2), 0.5, 1.15), 0.84))
+            full = blur(dens, 2) ** 1.25 * amount
+            C *= 1 - (full * 0.50)[..., None] * np.array([0.9, 1.0, 1.05])
+            A = np.maximum(A, np.minimum(full * 1.02 * np.clip(0.92 + 0.22 * noise(1.0), 0.45, 1.1), 0.95))
         if kind in ('moustache', 'grey', 'full', 'young'):
             size = {'moustache': 1.0, 'grey': 0.95, 'full': 0.72, 'young': 0.40}[kind]
-            m, sh = moustache(H, rng, size, {'moustache': 3600, 'grey': 2200, 'full': 2400, 'young': 1500}[kind], 0.5 if kind == 'young' else 1.0, 0.30 if kind == 'grey' else 0.62)
+            m, sh, mw = moustache(H, rng, size, {'moustache': 3600, 'grey': 2200, 'full': 2400, 'young': 1500}[kind], 0.5 if kind == 'young' else 1.0, 0.30 if kind == 'grey' else 0.62, grey)
             A = np.maximum(A, m)
+            white = np.maximum(white, mw)
             C *= (1 - sh * 0.5 * min(1, size * 1.2))[..., None]
     # short hairs in front of the ears (men): they run out downwards and towards the cheek
     if not female:
@@ -377,7 +396,7 @@ def make(id):
         front = np.interp(v, [end, 0, 20, 40], [-71, -61, -54, -46])
         sb = smooth(-2, 9, front - z + noise(5) * 1.6) * smooth(-90 - 20 * smooth(0, 10, v), -82 - 20 * smooth(0, 10, v), z) * smooth(end - 8, end + 12, v + noise(6) * 2) * smooth(60, 50, v) * (u > 50) * inside
         C *= 1 - (blur(sb, 4) * 0.45)[..., None] * np.array([0.9, 1.0, 1.0])
-        h3 = Hairs()
+        h3 = Hairs(grey, np.random.default_rng(5))
         ys3, xs3 = np.nonzero(sb > 0.06)
         for i in rng.integers(0, max(1, len(ys3)), 9000 if len(ys3) else 0):
             y0, x0 = ys3[i], xs3[i]
@@ -385,6 +404,8 @@ def make(id):
                 continue
             h3.add(x0, y0, np.radians(-90 + 14 * np.sign(x0 - R / 2)) + rng.normal(0, 0.18), rng.uniform(2.0, 4.2) * MM, 0.75, rng.uniform(0.5, 1.0) * (0.45 + 0.55 * sb[y0, x0]), rng.normal(0, 0.2))
         A = np.maximum(A, np.clip(np.maximum(h3.map() * 1.4, blur(sb, 2) * 0.62 * np.clip(0.8 + 0.3 * noise(1.2), 0.3, 1.2)), 0, 1))
+        if grey:
+            white = np.maximum(white, h3.whites())
     C = np.clip(C, 0, 1)
     # ---- relief
     hp = np.log(np.maximum(blur(C.mean(2), 0.6), 0.02)) - np.log(np.maximum(blur(C.mean(2), 5), 0.02))
@@ -413,7 +434,7 @@ def make(id):
     e_ = np.minimum(np.minimum(xx, R - 1 - xx), np.minimum(yy, R - 1 - yy))
     over = 14 * smooth(0, 14, v) # over the ears there is hair
     take = smooth(6, 60, e_) * smooth(-86 - over, -70 - over, z) * smooth(78 + over, 71 + over, u) * smooth(-132, -112, v)
-    C = C * (1 - A[..., None]) + 0.45 * A[..., None] # (the colour of the hair does the rest)
+    C = C * (1 - A[..., None]) + (0.16 + 0.84 * white if grey else 0.45 + 0 * white)[..., None] * A[..., None] # (the colour of the hair does the rest)
     top = np.concatenate([srgb(C), A[..., None]], -1)
     low_ = np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, rough, take], -1)
     im = (np.clip(np.concatenate([top, low_], 0), 0, 1) * 255 + 0.5).astype(np.uint8)
@@ -436,9 +457,9 @@ def nearest(H, a, b):
     return float(xs[i]), float(ys[i])
 
 
-def moustache(H, rng, size, n, soft=1.0, fill=0.62):
-    """Hair by hair from under the nose outwards and down over the edge of the lip. Returns how much hair there is, and the shade under it."""
-    h = Hairs()
+def moustache(H, rng, size, n, soft=1.0, fill=0.62, grey=0.0):
+    """Hair by hair from under the nose outwards and down over the edge of the lip. Returns how much hair there is, the shade under it, and the white ones."""
+    h = Hairs(grey, np.random.default_rng(6))
     S_ = [0, 0.3, 0.6, 0.85, 1.05]
     top, bot = np.array([608, 604, 614, 637, 660.0]), np.array([637, 634, 644, 658, 668.0])
     top = bot - 4 - (bot - top - 4) * size
@@ -454,7 +475,7 @@ def moustache(H, rng, size, n, soft=1.0, fill=0.62):
         a = np.radians(-np.interp(q, [0, 0.25, 0.6, 1], [82, 58, 34, 22]) + rng.normal(0, 9))
         h.add(x_, y - 4, a if sd > 0 else np.pi - a, rng.uniform(3.0, 5.5) * MM * (0.5 + 0.5 * size) * (1 - 0.35 * q) * (0.5 + 0.5 * soft), rng.uniform(0.75, 1.15) * (0.4 + 0.6 * soft), rng.uniform(0.6, 1.0) * soft, sd * -0.25 * rng.uniform(0, 1))
     grain = 0.6 + 0.4 * np.clip(blur(rng.standard_normal((R, R)).astype(np.float32), 0.7) * 2, -1, 1)
-    return np.clip(np.maximum(h.map() * 1.5, blur(area, 2) * grain * min(1, size) * fill), 0, 1), blur(area, 3)
+    return np.clip(np.maximum(h.map() * 1.5, blur(area, 2) * grain * min(1, size) * fill), 0, 1), blur(area, 3), h.whites() if grey else np.zeros((R, R), np.float32)
 
 
 def lines():
