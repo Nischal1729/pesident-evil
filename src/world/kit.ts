@@ -30,7 +30,7 @@ function easedEdges(key: string, sx: number, sy: number, sz: number, run: boolea
 function rimmed(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   if (getMaterialDetail() === 0) return m;
   m.onBeforeCompile = (shader) => { injectRim(shader); injectWorldLighting(shader); };
-  m.customProgramCacheKey = () => 'kit_rimmed';
+  m.customProgramCacheKey = () => 'kit_rimmed2';
   return m;
 }
 
@@ -257,7 +257,7 @@ export class WorldKit {
           if (getMaterialDetail() > 0) injectRim(shader, '1.0', '0.15 + 0.5 * smoothstep(0.5, 0.8, wlNoise(wlWorldPos().xz * 9.0 + wlWorldPos().y * 7.0))');
           injectWorldLighting(shader);
         };
-        mm.customProgramCacheKey = () => `kit_metal2_${getMaterialDetail() > 0}`;
+        mm.customProgramCacheKey = () => `kit_metal3_${getMaterialDetail() > 0}`;
         m = mm;
         break;
       }

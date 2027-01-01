@@ -1,3 +1,4 @@
+import { getMaterialDetail } from '../materials';
 import { curve, lerp, rrect, type Kind, type Model, type P2, type P3 } from './mesh';
 import { glide, loft, screw } from './parts';
 
@@ -273,24 +274,24 @@ function steelShelf(m: Model, w = 1.2, h = 2, n = 4, d = 0.45): void {
 
 /** Seat of the big halls, tipped up: pleated back with a rolled head, crest, its own left side panel with the arm pad (the neighbour brings the right one). Colours: cloth, light head, dark parts, shell, arm, crest. */
 export function hallSeat(m: Model, [seat, lt, dk, back, arm, crest]: string[], pitch = 0.56): void {
-  const n = m.lod ? 2 : 6, F = [[-0.05, 0.4, 0.232], [-0.07, 0.49, 0.24], [-0.09, 0.59, 0.243], [-0.108, 0.69, 0.245], [-0.126, 0.79, 0.245], [-0.145, 0.91, 0.243], [-0.157, 0.975, 0.236], [-0.178, 1.022, 0.215], [-0.2, 1.036, 0.2]];
+  const low = !m.lod && getMaterialDetail() === 0, n = m.lod ? 2 : low ? 2 : 6, F = [[-0.05, 0.4, 0.232], [-0.07, 0.49, 0.24], [-0.09, 0.59, 0.243], [-0.108, 0.69, 0.245], [-0.126, 0.79, 0.245], [-0.145, 0.91, 0.243], [-0.157, 0.975, 0.236], [-0.178, 1.022, 0.215], [-0.2, 1.036, 0.2]];
   // the front in five pleats: between two seams the cloth swells
-  m.mat('cloth', seat); const P = (u: number, v: number): P3 => { const [z, y, w] = curve(F, v), x = u * 2 - 1, q = v * 8, pleat = q < 5 ? Math.abs(Math.sin(Math.PI * q)) ** 0.5 : 1, side = 1 - Math.abs(x) ** 4; return [-x * w, y + 0.02 * (1 - x * x) * Math.max(0, v - 0.6), z + (0.012 + 0.02 * pleat) * side * (1 - Math.max(0, v - 0.8) * 4)]; };
-  if (m.lod) { m.sheet(P, 2, 3, 0.03, { su: 0.47, sv: 0.66 }); } else { m.sheet((u, v) => P(u, v * 0.625), n, 15, 0.03, { su: 0.47, sv: 0.42, touch: () => 0.55 }); m.mat('cloth', lt).sheet((u, v) => P(u, 0.625 + v * 0.375), n, 7, 0.034, { su: 0.47, sv: 0.24, touch: () => 0.8 }); }
-  m.mat('plastic', back).sheet((u, v) => { const [z, y, w] = curve([[-0.115, 0.37, 0.236], [-0.165, 0.68, 0.247], [-0.208, 0.94, 0.24], [-0.214, 0.985, 0.226]], v), x = u * 2 - 1; return [x * w, y, z - 0.018 * (1 - x ** 4)]; }, m.lod ? 1 : 4, m.lod ? 1 : 5, 0.005, { su: 0.47, sv: 0.62 });
-  { const q = P(0.5, 0.8), d = P(0.5, 0.84), z = q[2] + (m.lod ? 0.016 : 0.019), lean = (Math.atan2(d[1] - q[1], q[2] - d[2]) * 180) / Math.PI; m.mat('steel', crest).at([0, q[1], z], () => m.lod ? m.lathe([[0.024, 0.003], [0, 0.0045]], 6) : m.lathe([[0.024, 0], [0.023, 0.003], [0.017, 0.004], [0, 0.0045]], m.lod ? 8 : 14), 0, lean); }
+  m.mat('cloth', seat); const P = (u: number, v: number): P3 => { const [z, y, w] = curve(F, v), x = u * 2 - 1, q = v * 8, pleat = low ? 1 : q < 5 ? Math.abs(Math.sin(Math.PI * q)) ** 0.5 : 1, side = 1 - Math.abs(x) ** 4; return [-x * w, y + 0.02 * (1 - x * x) * Math.max(0, v - 0.6), z + (0.012 + 0.02 * pleat) * side * (1 - Math.max(0, v - 0.8) * 4)]; };
+  if (m.lod) { m.sheet(P, 2, 3, 0.03, { su: 0.47, sv: 0.66 }); } else { m.sheet((u, v) => P(u, v * 0.625), n, low ? 5 : 15, 0.03, { su: 0.47, sv: 0.42, touch: () => 0.55 }); m.mat('cloth', lt).sheet((u, v) => P(u, 0.625 + v * 0.375), n, low ? 3 : 7, 0.034, { su: 0.47, sv: 0.24, touch: () => 0.8 }); }
+  m.mat('plastic', back).sheet((u, v) => { const [z, y, w] = curve([[-0.115, 0.37, 0.236], [-0.165, 0.68, 0.247], [-0.208, 0.94, 0.24], [-0.214, 0.985, 0.226]], v), x = u * 2 - 1; return [x * w, y, z - 0.018 * (1 - x ** 4)]; }, m.lod ? 1 : low ? 2 : 4, m.lod ? 1 : low ? 2 : 5, 0.005, { su: 0.47, sv: 0.62 });
+  { const q = P(0.5, 0.8), d = P(0.5, 0.84), z = q[2] + (m.lod ? 0.016 : 0.019), lean = (Math.atan2(d[1] - q[1], q[2] - d[2]) * 180) / Math.PI; m.mat('steel', crest).at([0, q[1], z], () => m.lod ? m.lathe([[0.024, 0.003], [0, 0.0045]], 6) : m.lathe([[0.024, 0], [0.023, 0.003], [0.017, 0.004], [0, 0.0045]], low ? 7 : 14), 0, lean); }
   const x = -pitch / 2;
   if (m.lod) { // (a thousand of them may be in sight; all of it lies inside the detailed one)
     m.mat('plastic', dk).box(0, 0.435, 0.135, 0.43, 0.22, 0.06, { r: 0 }); m.mat('cloth', dk).box(x, 0.46, 0.04, 0.03, 0.29, 0.28, { r: 0 }); m.mat('paint', BLACK).box(x, 0.155, 0, 0.045, 0.31, 0.11, { r: 0 }); m.mat('wood', arm, { touch: 0.9 }).box(x, 0.632, 0.06, 0.054, 0.032, 0.375, { r: 0 }); return;
   }
   // the seat folded up against it
   const S = [[0.085, 0.3, 0.222], [0.165, 0.39, 0.228], [0.198, 0.5, 0.228], [0.182, 0.56, 0.224]];
-  m.mat('plastic', dk).sheet((u, v) => { const [z, y, w] = curve(S, v), x = u * 2 - 1; return [-x * w, y, z + 0.012 * (1 - x ** 4)]; }, 4, 5, 0.006, { su: 0.45, sv: 0.3 });
-  m.mat('cloth', seat).at([0, 0.435, 0.108], () => m.box(0, 0, 0, 0.445, 0.085, 0.3, { r: 0.026, touch: 0.85 }), 0, -76 - 180);
-  { m.mat('steel', '#4b5157'); for (const e of [-1, 1]) m.at([e * 0.226, 0.405, 0.03], () => m.lathe([[0.02, -0.008], [0.02, 0.008]], 10), 0, 0, 90); }
-  m.mat('cloth', dk).at([x, 0, 0], () => m.plate([[0.31, -0.11], [0.31, 0.15], [0.44, 0.19], [0.61, 0.2], [0.61, -0.12]], -0.017, 0.017, { r: 0.008, touch: () => 0.35 }), 0, 0, 90); // (turned upright)
-  m.mat('paint', BLACK).box(x, 0.16, -0.01, 0.045, 0.31, 0.09, { r: 0.006, grain: 'y', touch: 0.2 }); m.box(x, 0.012, 0.02, 0.06, 0.024, 0.26, { r: 0.005, touch: 0.15 });
-  m.mat('wood', arm, { touch: 0.9 }).at([x, 0.632, 0.06], () => m.plate(rrect(0.062, 0.4, 0.026, 4), -0.017, 0.017, { r: 0.008, touch: () => 0.92 }));
+  m.mat('plastic', dk).sheet((u, v) => { const [z, y, w] = curve(S, v), x = u * 2 - 1; return [-x * w, y, z + 0.012 * (1 - x ** 4)]; }, low ? 2 : 4, low ? 3 : 5, 0.006, { su: 0.45, sv: 0.3 });
+  m.mat('cloth', seat).at([0, 0.435, 0.108], () => m.box(0, 0, 0, 0.445, 0.085, 0.3, { r: low ? 0 : 0.026, touch: 0.85 }), 0, -76 - 180);
+  if (!low) { m.mat('steel', '#4b5157'); for (const e of [-1, 1]) m.at([e * 0.226, 0.405, 0.03], () => m.lathe([[0.02, -0.008], [0.02, 0.008]], 10), 0, 0, 90); }
+  m.mat('cloth', dk).at([x, 0, 0], () => m.plate([[0.31, -0.11], [0.31, 0.15], [0.44, 0.19], [0.61, 0.2], [0.61, -0.12]], -0.017, 0.017, { r: low ? 0 : 0.008, touch: () => 0.35 }), 0, 0, 90); // (turned upright)
+  m.mat('paint', BLACK).box(x, 0.16, -0.01, 0.045, 0.31, 0.09, { r: low ? 0 : 0.006, grain: 'y', touch: 0.2 }); m.box(x, 0.012, 0.02, 0.06, 0.024, 0.26, { r: low ? 0 : 0.005, touch: 0.15 });
+  m.mat('wood', arm, { touch: 0.9 }).at([x, 0.632, 0.06], () => m.plate(rrect(0.062, 0.4, 0.026, low ? 1 : 4), -0.017, 0.017, { r: low ? 0 : 0.008, touch: () => 0.92 }));
 }
 /** Stage monitor: a wedge with a grille that lies on the floor and looks up at the performer (+z). */
 function wedge(m: Model): void {

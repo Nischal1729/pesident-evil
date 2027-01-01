@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Kit, KitItem } from '../dressing/kit';
+import { getMaterialDetail } from '../materials';
 import { furnitureMaterial } from './material';
 import { Model } from './mesh';
 import { MODELS } from './models';
@@ -20,9 +21,9 @@ class Shelf extends Map<string, KitItem> {
     return it;
   }
 }
-/** One model as plain geometry, for sets that are instanced elsewhere (planters on the Quad, the halls' seats): use with furnitureMaterial(). */
+/** One model as plain geometry, for sets that are instanced elsewhere (planters on the Quad, the halls' seats): use with furnitureMaterial(). Named models come as the far version at Low. */
 export function furnitureGeometry(f: string | ((m: Model) => void), lod: 0 | 1 = 0): THREE.BufferGeometry {
-  const m = new Model(lod); if (typeof f === 'string') { const [n, ...a] = f.split('~'); MODELS[n](m, a.map(Number)); } else f(m);
+  const m = new Model(typeof f === 'string' && getMaterialDetail() === 0 ? 1 : lod); if (typeof f === 'string') { const [n, ...a] = f.split('~'); MODELS[n](m, a.map(Number)); } else f(m);
   return m.finish();
 }
 let kit: Kit | null = null;
