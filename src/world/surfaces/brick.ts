@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { injectWorldLighting } from '../materials';
+import { getMaterialDetail, injectWorldLighting } from '../materials';
+import { surfUniforms } from './common';
 
 /**
  * Facing brick indoors (the GJB food hall): running bond of 228 × 73 mm bricks with 12 mm joints raked out deep, so the joints
- * read as shadow lines. One drawn tile of 4 × 12 bricks, UVs in metres; the vertex colour is the brick's albedo.
+ * read as shadow lines. One drawn tile of 4 × 12 bricks, UVs in metres; the vertex colour is the brick's albedo. Every brick
+ * of the wall gets its own tone in the shader (red, brown, purple-grey, now and then a dark burnt one), so nothing repeats.
  */
 const W = 0.96, H = 1.02, NX = 4, NY = 12, S = 512;
 const rnd = (a: number, b: number, c = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -25,9 +27,9 @@ function bake(): { map: THREE.DataTexture; normal: THREE.DataTexture } {
     const ex = (Math.min(fx, 1 - fx) - jx) * (W / NX), ey = (Math.min(fy, 1 - fy) - jy) * (H / NY); // metres inside the brick's edge
     const e = Math.min(ex, ey) + (rough - 0.5) * 0.004, b = Math.min(1, Math.max(0, e / 0.005 + 0.5)), i = y * S + x;
     h[i] = b * (1 + (rough - 0.5) * 0.22 + (noise(u, v, 24, 5) - 0.5) * 0.2);
-    const tone = 0.84 + 0.3 * rnd(cx, row, 1), spot = noise(u, v, 40, 6), dark = spot > 0.8 ? 1 - (spot - 0.8) * 1.6 : 1, t = tone * dark * (0.9 + 0.2 * rough), red = 1 + (rnd(cx, row, 2) - 0.5) * 0.14;
+    const tone = 1, spot = noise(u, v, 40, 6), dark = spot > 0.8 ? 1 - (spot - 0.8) * 1.6 : 1, t = tone * dark * (0.9 + 0.2 * rough);
     const m = [0.3 + 0.08 * rough, 0.34 + 0.08 * rough, 0.4 + 0.1 * rough]; // joint: cement in the brick's own shadow
-    [t * red, t, t * (2 - red)].forEach((c, k) => { map[i * 4 + k] = Math.round(Math.min(1, (m[k] + (c - m[k]) * b) * 0.86) * 255); });
+    [t, t, t].forEach((c, k) => { map[i * 4 + k] = Math.round(Math.min(1, (m[k] + (c - m[k]) * b) * 0.86) * 255); });
     map[i * 4 + 3] = 255;
   }
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
@@ -43,7 +45,24 @@ function bake(): { map: THREE.DataTexture; normal: THREE.DataTexture } {
 
 export function brickMaterial(): THREE.MeshStandardMaterial {
   const { map, normal } = bake(), m = new THREE.MeshStandardMaterial({ map, normalMap: normal, vertexColors: true, roughness: 0.88, metalness: 0, color: new THREE.Color(1.16, 1.16, 1.16) });
-  m.onBeforeCompile = (shader) => injectWorldLighting(shader);
-  m.customProgramCacheKey = () => 'kit_brick';
+  const detail = getMaterialDetail();
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uSfConc = surfUniforms.uSfConc;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uSfConc; float bkR;\nvec4 bkHash(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(0.1031, 0.1030, 0.0973, 0.1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec2 b = vMapUv * vec2(${NX}.0, ${NY}.0); float row = floor(b.y); b.x += 0.5 * mod(row, 2.0);
+  vec4 h = bkHash(vec2(floor(b.x), row) + 31.0); float near = 1.0 - smoothstep(0.35, 0.9, fwidth(b.y));
+  vec3 tone = mix(vec3(1.12, 0.9, 0.82), vec3(0.74, 0.86, 0.96), h.x) * (0.8 + 0.36 * h.y) * (h.z > 0.9 ? 0.62 : 1.0);
+  float gr = 1.0;
+  #if ${detail} > 0
+  gr = texture2D(uSfConc, vMapUv * vec2(${W}, ${H}) / 0.42 + h.xy).r * 2.0;
+  #endif
+  diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), diffuseColor.rgb, 0.8) * mix(vec3(0.94), tone, near) * mix(1.0, gr, 0.45);
+  bkR = 1.0 + 0.25 * (h.w - 0.5) + 0.2 * (1.0 - gr); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * bkR, 0.5, 1.0);');
+    injectWorldLighting(shader);
+  };
+  m.customProgramCacheKey = () => `kit_brick2_${detail}`;
   return m;
 }
