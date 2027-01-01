@@ -308,7 +308,7 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
       const wn = t.dir > 0 ? NEG(ND) : ND; decal(`floor${f}`, t.up > 0 ? a1 - 0.7 : a0 + 0.7, t.end - t.dir * (t.end < 2 ? (t.id === 'A' ? 0.51 : 0.012) : t.id === 'C' ? 0.1 : 0.012), m + 1.5, 0.6, 0.6, wn);
       // daylight: where the shell has only louvres here, a high louvred light on the landing's wall
       if (t.id !== 'A' && t.id !== 'E') {
-        const d = t.end - t.dir * (t.id === 'C' ? 0.11 : 0.02), p0 = a0 + 0.55, p1 = a1 - 0.55, Y0 = m + 1.35, Y1 = m + 1.75, day = B('day'), q = ([[p0, Y0, 0, 0.5], [p1, Y0, 0.1, 0.5], [p1, Y1, 0.1, 0.56], [p0, Y1, 0, 0.56]] as const).map(([s, y, u, v]) => { const w = P(s, d); return day.vert(w[0], y, w[1], -D[0] * t.dir, 0, -D[1] * t.dir, 0.07 + u, v, C.white); });
+        const d = t.end - t.dir * (t.id === 'C' ? 0.11 : 0.02), p0 = a0 + 0.55, p1 = a1 - 0.55, Y0 = m + 1.95, Y1 = m + 2.35, day = B('day'), q = ([[p0, Y0, 0, 0.5], [p1, Y0, 0.1, 0.5], [p1, Y1, 0.1, 0.56], [p0, Y1, 0, 0.56]] as const).map(([s, y, u, v]) => { const w = P(s, d); return day.vert(w[0], y, w[1], -D[0] * t.dir, 0, -D[1] * t.dir, 0.07 + u, v, C.white); });
         if (t.dir > 0) day.quad(q[1], q[0], q[3], q[2]); else day.quad(q[0], q[1], q[2], q[3]);
         for (const [s0, s1, v0, v1] of [[p0 - 0.05, p1 + 0.05, Y0 - 0.05, Y0], [p0 - 0.05, p1 + 0.05, Y1, Y1 + 0.05], [p0 - 0.05, p0, Y0, Y1], [p1, p1 + 0.05, Y0, Y1], [mid - 0.03, mid + 0.03, Y0, Y1]]) bx(B('paint'), s0, s1, Math.min(d, d - t.dir * 0.05), Math.max(d, d - t.dir * 0.05), v0, v1, C.pvc);
         for (let k = 1; k < 4; k++) bx(B('metal'), p0, p1, Math.min(d, d - t.dir * 0.035), Math.max(d, d - t.dir * 0.035), Y0 + k * 0.1, Y0 + k * 0.1 + 0.012, C.pvc);
