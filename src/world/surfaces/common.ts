@@ -22,7 +22,9 @@ export const surfUniforms = {
   uSfGrunge: { value: flat(0, 128, 0) as THREE.Texture },
   /** Walls: R run-off streaks from the top edge, G damp / splash from the bottom edge, B dust with drip marks. */
   uSfWall: { value: flat(0, 0, 128) as THREE.Texture },
-  /** Speckled granite: R chips, G finer aggregate, B gloss (generated, tools/surfaces/build_chips.py). */
+  /** Timber, ratios (0.5 = mean), grain along v: R knotty pine boards 1.8 m, G veneer, B parquet strips (tools/surfaces/build_wood_granite.py). */
+  uSfWood: { value: flat(128, 128, 128) as THREE.Texture },
+  /** Granite, ratios: R black and white crystals, G finer and calmer, B veins of white marble (same script). */
   uSfChips: { value: flat(128, 128, 128) as THREE.Texture },
   uSfNoise: { value: null as THREE.Texture | null },
   uSfSite: { value: flat(0, 0, 0, 0) as THREE.Texture },

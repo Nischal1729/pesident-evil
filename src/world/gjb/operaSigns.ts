@@ -39,7 +39,7 @@ export function buildOperaSigns(kit: WorldKit): void {
   quad(mid, y + 4.05, z, 11.2, 1.64, 0, -1, BAN, 24, 0.07); quad(mid, y + 4.05, z + 0.012, 11.2, 1.64, 0, 1, BACK, 24, 0.07);
   for (const e of [-1, 1]) for (const v of [-0.78, 0.78]) kit.box('dark', mid + e * 5.84, y + 4.05 + v, z + 0.03, 0.56, 0.014, 0.014, 0, col('#2a2622'));
   // over the door at the porch's west end, and over the way into the passage in the corner
-  const door = operaAt((O.front[0] + O.front[1]) / 2, 0)[0];
+  const door = operaAt(-(O.front[0] + O.front[1]) / 2, 0)[0];
   kit.box('dark', door, y + 3.28, -10.16, 3.7, 0.74, 0.1, 0, col('#0d1014')); quad(door, y + 3.28, -10.215, 3.6, 0.68, 0, -1, PLATE);
   kit.box('dark', 58.9, y + 3.86, -15.9, 0.1, 0.74, 3.7, 0, col('#0d1014')); quad(58.845, y + 3.86, -15.9, 3.6, 0.68, -1, 0, PLATE);
 

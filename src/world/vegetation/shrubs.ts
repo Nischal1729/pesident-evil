@@ -18,6 +18,7 @@ class G {
   /** Colour factor of the vertices added next. */
   dye: [number, number, number] = [1, 1, 1];
   v(p: THREE.Vector3, n: THREE.Vector3, u: number, w: number, c: number, fl: number, ph: number): number {
+    if (c < 1) c = 0.94 * c ** 1.7; // little light reaches the heart of a plant
     this.pos.push(p.x, p.y, p.z); this.nrm.push(n.x, n.y, n.z); this.uv.push(u, w); this.col.push(c * this.dye[0], c * this.dye[1], c * this.dye[2]); this.wnd.push(0, 0, fl, ph);
     return this.pos.length / 3 - 1;
   }

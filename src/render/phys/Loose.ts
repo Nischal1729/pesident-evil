@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { StaticCollision } from '../../sim/Collision';
 import type { World } from '../../sim/World';
-import { LOOSE, WEIGHTS, type LooseThing, type Piece, type Weight } from '../../world/loose';
+import { LOOSE, WEIGHTS, paint, type LooseThing, type Piece, type Weight } from '../../world/loose';
 import { DOLL_N, DOLL_R, type Ragdoll } from '../chars/ragdoll';
 import { DT, Rigid, shapeOf, type Shape } from './rigid';
 import { CN, drawnLift, SolidSet, TQ } from './solids';
@@ -164,16 +164,17 @@ export class Loose {
     obj.matrixAutoUpdate = false;
     for (const p of it.t.pieces) {
       this.show(p, false);
-      const src = p.home.mesh!, U = p.geo.attributes.uv.array, n = p.geo.attributes.position.count, g = new THREE.BufferGeometry();
-      const pos = new Float32Array(n * 3), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2), col = new Uint8Array(n * 4);
-      // (as SetDresser wrote them: the merged mesh no longer has its own in memory)
+      if (p.far && it.t.pieces.some((q) => !q.far)) continue; // the near version flies
+      const src = p.home.mesh!, A = p.geo.attributes, U = A.uv.array, n = A.position.count, g = new THREE.BufferGeometry();
+      const pos = new Float32Array(n * 3), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2);
+      // (as SetDresser wrote them: of the merged mesh only what still changes is in memory, see render/lean.ts)
       for (let i = 0; i < n * 2; i++) uv[i] = Math.round(Math.min(1, Math.max(0, U[i])) * 65535);
-      for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) col[i * 4 + k] = p.col[k];
       this.bake(p, p.local ?? _n.identity(), pos, nrm, 0);
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(nrm, 4, true));
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
-      g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
+      g.setAttribute('color', new THREE.BufferAttribute(paint(p.geo, p.col), 4, true));
+      if (A.fu) g.setAttribute('fu', new THREE.BufferAttribute((A.fu.array as Uint8Array).slice(), 4, false));
       g.setIndex(p.geo.index);
       g.computeBoundingSphere();
       const k = new THREE.Mesh(g, src.material);

@@ -361,7 +361,7 @@ export class Game {
     const gp = new Map<string, number[]>();
     for (const [id, g] of this.campus.gates) gp.set(id, g.prismIds);
     world.init(gp, this.doorPrisms);
-    if (!drawnFloor.ready && world.nav instanceof LayeredNav) { const r = drawnFloor.build(this.engine.scene, world.nav.g, (x, z, y) => this.campus.collision.groundAt(x, z, y)); console.info(`[floor] ${r.raised} of ${r.nodes} cells drawn higher than walked on, ${r.ms} ms`); }
+    if (!drawnFloor.ready && world.nav instanceof LayeredNav && world.nav.g) { const r = drawnFloor.build(this.engine.scene, world.nav.g, (x, z, y) => this.campus.collision.groundAt(x, z, y)); console.info(`[floor] ${r.raised} of ${r.nodes} cells drawn higher than walked on, ${r.ms} ms`); }
     return world;
   }
 
@@ -392,9 +392,10 @@ export class Game {
       this.post.hit(Math.min(1, e.amount / 30));
     });
     // the floor map and the panes have been read from it: the campus' geometry may leave the memory. Where loose things
-    // lie among merged props their places are still written (phys/Loose.ts)
-    const homes = new Set<unknown>(LOOSE.flatMap((t) => [...t.pieces, t.shade].map((p) => p?.home.mesh)));
-    lean.release(this.engine.scene.children.filter((o) => o.name === 'campus' || o.name === 'props'), (m, n) => homes.has(m) && (n === 'position' || n === 'normal' || n === 'index'));
+    // lie among merged props their places are still written (phys/Loose.ts), and the models they were made from are read
+    const homes = new Set<unknown>(), models = new Set<unknown>();
+    for (const t of LOOSE) for (const p of [...t.pieces, t.shade]) if (p) { homes.add(p.home.mesh); models.add(p.geo); }
+    lean.release(this.engine.scene.children.filter((o) => o.name === 'campus' || o.name === 'props'), (m, n) => models.has(m.geometry) || (homes.has(m) && (n === 'position' || n === 'normal' || n === 'index')));
     this.hud.show(true);
     this.menu.show('none');
     this.state = 'playing';
@@ -463,7 +464,7 @@ export class Game {
       onJoinFailed: () => {
         this.joinFailures++;
         this.refreshLobby();
-        if (this.world) this.hud.message("A player couldn't connect: no network path between you (they can try again; a relay server fixes this — see README)", 'warn');
+        if (this.world) this.hud.message("A player couldn't connect: no network path between you. They can try again; it is easier once somebody else is in the room", 'warn');
       },
       onError: (msg) => { this.leaveRoom(false); this.menu.coopFailed(msg); },
       onJoinInGame: (m) => this.hostAddMember(m),
@@ -501,7 +502,7 @@ export class Game {
   private refreshLobby(): void {
     const c = this.coop;
     if (!c) { this.menu.setLobby(null); return; }
-    const failed = this.joinFailures ? ` · ${this.joinFailures} join attempt${this.joinFailures > 1 ? 's' : ''} couldn't connect (no network path between you and them — they can retry; see README for a relay server)` : '';
+    const failed = this.joinFailures ? ` · ${this.joinFailures} join attempt${this.joinFailures > 1 ? 's' : ''} couldn't connect (no network path between you; they can try again, and it is easier once somebody else is in the room)` : '';
     if (c.role === 'host') this.menu.setLobby({ role: 'host', code: c.code, players: c.roster(), status: (c.net.status || (c.code ? 'Share the code with your friends, then press Start.' : 'Contacting the matchmaking server…')) + failed, inGame: c.inGame });
     else this.menu.setLobby({ role: 'client', code: this.joinCode, players: c.roster, status: c.link ? (this.clientStatus.startsWith('Connected') ? this.clientStatus : '') : this.clientStatus || 'Connecting…', inGame: false });
   }

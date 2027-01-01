@@ -55,11 +55,23 @@ reference/           tour-video frames, CAMPUS_NOTES.md (layout + look reference
   walls, desks, blinds / curtains) and emissive (daylight by day, room lights at night). Punched windows have a
   parallax reveal (`reveal`, metres). Walls get rain streaks, splash-back grime and ground-contact darkening
   (`dirt`). `QualityProfile.materialDetail` (0/1/2) turns off the reveal / rooms / furniture on low / medium.
-* Kit detail keys (`WorldKit.material(key)`, `DetailKey`): vertex colour is the albedo for every key; textures are
-  normalised per channel and only add grain. `stone`, `plaster`, `paint` (white_stucco), `wood` (fine_grained_wood),
-  `polished` / `granite` (granite_tile_03, polished vs honed), `concrete` (concrete_wall_008), `metal`, `glass`
-  (tinted reflective glazing), `dark` (untextured). Boxes built with uv scale 0 get a world-space projection in
-  `flush()`.
+* Kit detail keys (`WorldKit.material(key)`, `DetailKey`): vertex colour is the albedo for every key; textures are ratios
+  around 1 and only add grain (`surfaces/detail.ts`, shared inputs in `surfaces/common.ts`). `stone`, `clad`, `plaster`,
+  `white`, `paint` (white_stucco), `concrete` (concrete_wall_008), `metal`, `glass`, `dark` (untextured); `surf/chips.jpg`
+  (R coarse granite, G fine granite, B marble veins) feeds `granite`, `flamed`, `terrazzo`, `pebble`, `polished` and `marble`;
+  `surf/wood.jpg` (R knotty pine boards, G veneer, B strip floor) feeds `boards` (laminate panels with joints), `wood` and
+  `parquet`; `roof` is bare screed on flat roofs (`surfaces/roof.ts`). Boxes built with uv scale 0 get a world-space projection in `flush()`.
+* Timber: a `GeoBuffer` made with `grain` writes UVs in metres, v along the grain (the longer side of each face), and gives
+  every piece its own cut of the sheet; `uvScale` is ignored there.
+* `aFT` per vertex says how a wall ages: 1 + metres below its top edge (rain runs down from there), 0 = unknown, and indoors
+  (`dry` buffers) −1 − metres above its foot, −51 = none: even paint, scuffed at the skirting, touched at hand height. `GeoBuffer.footless`
+  switches that off while walls along a flight of stairs are built.
+* Coated glass (`coated(colour)` on the `glass` key), car enamel and vehicle windows mirror the campus: `surfaces/around.ts`
+  looks up `surf/around.webp`, six panoramas taken in the game (radiance over the sky's ambient light, alpha = open sky). After
+  large changes outdoors run `tools/surfaces/capture_around.mjs` and `build_around.py` again.
+* `surfaces/close.ts` adds grain to props at arm's length (and the weave of sandbags), `surfaces/sheet.ts` draws the hoarding.
+* Judging surfaces: `tools/test/surfaces.mjs` takes 52 fixed pictures at player height, `tools/test/pick.mjs` says which mesh,
+  key and colour stands at a place of one of them.
 * Street lamps (`setLampLights` / `addLampLights`) light the world through the light grid (next section).
   `injectWorldLighting(shader)` adds the campus lighting (and the wet look, `worldUniforms.uWet`,
   or `?wet=1` in the URL) inside an `onBeforeCompile` hook. It is the default hook of every MeshStandardMaterial;

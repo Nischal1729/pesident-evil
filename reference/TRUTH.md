@@ -132,6 +132,8 @@ How the rooms join (compass added by us: entering the side entrance you face sou
 | meeting rooms area, going on south | door on the right (west) | **PESU 52** |
 | meeting rooms area, going on south | door in front (south) | **cafeteria** |
 | side entrance (G) | right (west), up the stairs | G+1, **exam halls** |
+And: "basketball courts is also visible from caferia." (From the cafeteria on G+1 one looks down on the courts as well. In the film SmHn 17:05 the cafeteria's west side is a white parapet with a rail, behind it dark panes between grey columns: that is the glass over the courts.)
+
 So the lobby, meeting rooms, PESU 52, cafeteria and exam halls share one level, G+1. In the film the rise is only about 9 steps (our estimate ≈ 1.4 m), not a storey:
 the building stands on a slope.
 

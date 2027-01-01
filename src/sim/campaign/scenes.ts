@@ -93,7 +93,7 @@ const H = TERRAIN.h, Q = 6;
 const op = (s: number, t: number, h: number): V3 => { const [x, z] = operaAt(s, t); return [x, Q + h, z]; };
 /** the two in the control room, at the window */
 const BOOTH_TWO: CastDef[] = [
-  { id: 'hegde', body: 'hegde', at: op(0.5, 25.55, 9.9), yaw: 0, float: true, says: true }, { id: 'nasreen', body: 'nasreen', at: op(-0.75, 25.8, 9.9), yaw: 0.25, float: true, says: true, t0: 2 },
+  { id: 'hegde', body: 'hegde', at: op(0.5, 25.55, 9.9), yaw: Math.PI, float: true, says: true }, { id: 'nasreen', body: 'nasreen', at: op(-0.75, 25.8, 9.9), yaw: Math.PI + 0.25, float: true, says: true, t0: 2 },
 ];
 const SHIRTS = ['#e8e4da', '#3d6ea8', '#a33b32', '#2f6b52', '#d9b04a', '#5a4b7c', '#1f2937', '#c98a9b', '#7d8fa3', '#d9743a'];
 /** Students strolling between two points, spread sideways: the same crowd every time. */

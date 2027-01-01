@@ -2,7 +2,7 @@ import { heap } from '../backGate';
 import { BayWall, parapetFace, roofPiece, type ShellCtx } from '../bayfacade';
 import { acUnit } from '../facadeDetail';
 import { col, type WorldKit } from '../kit';
-import { GJB_SOUTH, type V2 } from '../layout';
+import { GJB_OPERA as O, GJB_SOUTH, operaAt, type V2 } from '../layout';
 import type { Opening } from '../openings';
 import { coated } from '../surfaces/detail';
 import { curtain, dist, FACE, lid, skin } from './faceKit';
@@ -68,12 +68,15 @@ export function buildSouthHall(ctx: ShellCtx): void {
   // ---- side walls: blank, with the same joint lines; pipes and a cable ladder on the east side (aerial: dark lines)
   const P36: V2 = [19.94, S.back], Q36: V2 = [S.x1, S.back];
   for (const [a, b, y0, y1] of [[[19, S.north], [19, -10], 15, S.roof], [[19, -10], [18.5, 16], 0, S.roof], [[18.5, 16], P36, 0, S.roof], [P36, A, 0, S.box], [B, Q36, S.soffit, S.box], [RB, Q36, 0, S.soffit], [Q36, [S.x1, 22.2], 0, S.roof], [[59, 22.2], [59, S.north], 27, S.roof]] as [V2, V2, number, number][]) {
-    const w = lines(a, b, 12.15, y1 - 0.5); kit.buf('white', a[0], a[1]).wallQuad(a, b, y0, y1, C.wall, 0.5);
+    const w = lines(a, b, y0 < 12 ? 12.15 : y0 + 0.9, y1 - 0.5); kit.buf('white', a[0], a[1]).wallQuad(a, b, y0, y1, C.wall, 0.5);
     if (y0 < 1) w.box('plaster', w.len / 2, 0.02, 0, 0.7, w.len, 0.06, C.base);
     if (w.len > 6) for (let s = 3; s < w.len - 1; s += 8.5) w.pipe(s, y0, y1 - 0.3);
   }
   for (const [y, z] of [[4.2, 27], [7.9, 27], [4.2, 32], [7.9, 32]]) { kit.box('dark', S.x1 + 0.01, y, z, 0.05, 1.1, 2.2, 0, C.hole); kit.box('plaster', S.x1 + 0.04, y - 0.6, z, 0.12, 0.08, 2.4, 0, C.joint); }
-  kit.collision.addPolygon([[P36[0], S.back], Q36, B, A], S.box - S.soffit, 'concrete', 'bld:gjb_south', S.soffit);
+  { // solid, but for the upper balcony of the Opera House (gjb/opera.ts), whose last rows reach into the box
+    const c = kit.collision, a = O.half + O.wall + 0.1, [x0, zb] = operaAt(-a, 30.6), [x1] = operaAt(a, 0), y0 = O.floor + 5.5, y1 = O.floor + O.lid, zf = (x: number) => at(x)[1], hit = (p: V2[], lo: number, hi: number) => c.addPolygon(p, hi - lo, 'concrete', 'bld:gjb_south', lo), all: V2[] = [[P36[0], S.back], Q36, B, A];
+    hit(all, S.soffit, y0); hit(all, y1, S.box); hit([[P36[0], S.back], [x0, S.back], [x0, zf(x0)], A], y0, y1); hit([[x1, S.back], Q36, B, [x1, zf(x1)]], y0, y1); hit([[x0, zb], [x1, zb], [x1, zf(x1)], [x0, zf(x0)]], y0, y1);
+  }
 
   // ---- roofs: sheet roof on the box, the main roof with the three long skylights
   const top = S.roof - 0.8, SU: V2[] = [[19, S.north], [59, S.north], [59, 22.2], [S.x1, 22.2], Q36, P36, [18.5, 16]];
@@ -131,7 +134,7 @@ function quadSide(kit: WorldKit): void {
   const tops: Opening[] = [31.7, 34.05].map((y) => ({ s0: 1.2, s1: l - 1.4, y0: y, y1: y + 1.05 })); skin(kit, 'clad', a, b, 30.3, S.roof, 0.6, tops, WHITE);
   for (const o of tops) kit.segBox('paint', [59 - o.s0, z + 0.34], [59 - o.s1, z + 0.34], o.y0, o.y1, 0.06, col('#8b8d8f'));
   for (const y of [28.35, 28.85]) kit.segBox('metal', [59, z + 0.2], [19, z + 0.2], y - 0.02, y + 0.02, 0.04, FRAME);
-  kit.buf('concrete', 39, z).flatPoly([a, b, rb, ra], 27.8, ROOF, 2);
+  kit.buf('roof', 39, z).flatPoly([a, b, rb, ra], 27.8, ROOF, 2);
   lid(kit, [[a, b, S.roof]], 0.7);
 }
 
