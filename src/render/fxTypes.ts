@@ -10,6 +10,8 @@ export interface FxLike {
   impact(point: THREE.Vector3, normal: THREE.Vector3, surface: string): void;
   blood(point: THREE.Vector3, dir: THREE.Vector3, amount?: number, headshot?: boolean): void;
   bloodPool?(pos: THREE.Vector3, scale?: number): void;
+  chip?(x: number, y: number, z: number, nx: number, ny: number, nz: number, kind: string, r: number, g: number, b: number): void;
+  shatter?(x: number, y: number, z: number, h: number, dx: number, dy: number, dz: number, china: boolean): void;
   melee?(point: THREE.Vector3, dir: THREE.Vector3): void;
   gateHit?(point: THREE.Vector3): void;
   explosion?(pos: THREE.Vector3, floorY?: number): void;

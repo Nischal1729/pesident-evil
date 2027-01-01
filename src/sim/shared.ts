@@ -84,6 +84,8 @@ export interface Shared {
   attendance: [number, number] | null;
   /** what is drawing the infected right now (tricks.ts) */
   lures: Lure[];
+  /** what the big screen of the Opera House shows (world/gjb/operaArt.ts SLIDES) */
+  slide: number;
   /** cylinders gone up and car alarms run flat, by key (world/hot.ts) */
   spent: string[];
   /** cylinders about to go up */
@@ -96,9 +98,9 @@ export interface Shared {
   /** student ID cards by player id: the Proctor takes one instead of you */
   cards: Record<string, number>;
 }
-export interface Lure { id: number; kind: 'can' | 'alarm' | 'siren'; x: number; y: number; z: number; /** how far it works */ r: number; from: number; until: number; /** a car: its heading and half sizes */ yaw?: number; hw?: number; hl?: number }
+export interface Lure { id: number; kind: 'can' | 'alarm' | 'siren' | 'applause'; x: number; y: number; z: number; /** how far it works */ r: number; from: number; until: number; /** a car: its heading and half sizes */ yaw?: number; hw?: number; hl?: number }
 export interface Choice { id: string; title: string; options: { label: string; text: string }[]; votes: Record<string, number>; t0: number; until: number }
 
 export function newShared(mode: Shared['mode']): Shared {
-  return { v: 1, mode, chapter: 0, chapterTitle: '', objectives: [], things: {}, locked: {}, lift: { at: 0, to: 0, phase: 'open', t0: 0, stall: false }, boss: null, proctor: null, music: 'explore', rescued: [], notes: [], quiz: null, scene: null, choice: null, choices: {}, bell: null, attendance: null, lures: [], spent: [], hissing: [], task: null, submitted: 0, cards: {} };
+  return { v: 1, mode, chapter: 0, chapterTitle: '', objectives: [], things: {}, locked: {}, lift: { at: 0, to: 0, phase: 'open', t0: 0, stall: false }, boss: null, proctor: null, music: 'explore', rescued: [], notes: [], quiz: null, scene: null, choice: null, choices: {}, bell: null, attendance: null, lures: [], spent: [], hissing: [], task: null, submitted: 0, cards: {}, slide: 0 };
 }

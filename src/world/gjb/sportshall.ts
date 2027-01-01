@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hash2 } from '../geom';
 import { col, type WorldKit } from '../kit';
-import { GJB_AUDI, GJB_G, GJB_L1, GJB_LOBBY, GJB_PIT, type V2 } from '../layout';
+import { GJB_AUDI, GJB_G, GJB_L1, GJB_P52, GJB_LOBBY, GJB_PIT, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
 import { chairAt } from '../dressing/furniture';
 import { skin } from './faceKit';
@@ -19,7 +19,8 @@ import { carve, rect, type GroupKit } from './util';
  * Sources: tour 7:38–8:02, SmHnHHxbpaE 17:38–17:54 (2025), ZyeLAVjgiYk 17:02–17:20 (2024). Depth from the net posts and the players:
  * the parapets stand 7 m over the court. Ours: that stair, the gallery's west side, what lies behind the shut doors.
  */
-const G = GJB_G, [X0, X1] = G.pit, [ZN, ZS] = G.rails, LOW = G.low, Y = G.court, SOFFIT = GJB_L1 - G.slab, XE = G.wallE, XW = G.hall[0], HS = G.hall[3], S = G.south;
+/** heights count from the storey's floor (GJB_G.y, world/raise.ts) */
+const G = GJB_G, [X0, X1] = G.pit, [ZN, ZS] = G.rails, LOW = G.low - G.y, Y = G.court - G.y, SOFFIT = GJB_L1 - G.slab - G.y, XE = G.wallE, XW = G.wallW, HS = G.hall[3], S = G.south;
 const PITCH = (ZS - ZN) / G.bays, Z = (k: number): number => ZN + PITCH * k, CEIL = 3.45, FLOOR = 0.03, PIERS = [X0 + (X1 - X0) / 3, X1 - (X1 - X0) / 3];
 const ROWS = G.rows, D = G.rowD, H = G.rowH, [SN, SS] = G.stands, FOOT_N = SN + ROWS * D, FOOT_S = SS - ROWS * D;
 /** the tall slots in the walls */
@@ -116,7 +117,11 @@ function slateColumn(kit: WorldKit, x: number, z: number, collide = true): void 
 }
 function galleries(kit: WorldKit, g: GroupKit): void {
   const [h0, h1, z0h] = G.stairS, F = g.fb('polished'), L = GJB_LOBBY.lounge, c = kit.collision;
-  for (const r of carve([20, HS + 0.1, XE, S], [[X0, ZN, X1, ZS], [h0, z0h, h1, S]])) F.flatPoly(rect(...r), FLOOR, LINO, 2);
+  for (const r of carve([20, HS + 0.1, XE, S], [[X0, ZN, X1, ZS], [h0, z0h, h1, S], [21.8, G.toAudi, 24.2, S]])) F.flatPoly(rect(...r), FLOOR, LINO, 2);
+  F.flatPoly(rect(20, G.link.z1 + 0.1, G.hall[0], HS + 0.1), FLOOR, LINO, 2);
+  // two steps down to the small halls' lobby (audi.ts), a strip of pale granite on each
+  for (const [z0, z1, y] of [[G.toAudi, G.toAudi + 0.35, -G.y / 2], [G.toAudi + 0.35, S + 0.1, -G.y]]) { F.flatPoly(rect(21.8, z0, 24.2, z1), y + FLOOR, U.SPECK, 2); kit.box('granite', 23, y + G.y / 4 + FLOOR, z0 - 0.01, 2.4, G.y / 2, 0.02, 0, U.STEP, 0.5); kit.box('granite', 23, y + G.y / 2 + FLOOR - 0.006, z0 - 0.035, 2.4, 0.014, 0.06, 0, U.DARK); }
+  for (const x of [21.79, 24.21]) kit.box('granite', x, -G.y / 2, (G.toAudi + S) / 2, 0.02, G.y, S - G.toAudi, 0, U.SPECK, 0.5);
   // running track: a loop along the parapets
   const t = 2.3, m = 0.85, B = g.fb('paint'), tr = (q: readonly [number, number, number, number]) => B.flatPoly(rect(...q), FLOOR + 0.005, U.TRACK, 1);
   for (const r of carve([X0 - m - t, ZN - m - t, X1 + m + t, ZS + m + t], [[X0 - m, ZN - m, X1 + m, ZS + m]])) tr(r);
@@ -133,8 +138,12 @@ function galleries(kit: WorldKit, g: GroupKit): void {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / d, uz = (b[1] - a[1]) / d; let s = 0;
     for (const [at, w] of [...ops, [d, 0, 0]] as [number, number, number][]) { const e = at - w / 2; if (e - s > 0.05) { const p: V2 = [a[0] + ux * s, a[1] + uz * s], q: V2 = [a[0] + ux * e, a[1] + uz * e]; kit.segBox('granite', p, q, 0, 0.3, 0.05, U.SPECK, side * 0.115, 0, 0.5); kit.segBox('dark', p, q, 1.06, 1.075, 0.03, col('#8b8b87'), side * 0.1); } s = at + w / 2; }
   };
-  W([XW - 0.1, HS + 0.5], [XW - 0.1, S], [], -1);
-  W([XE, G.core[3]], [XE, S], [[(L.west[0] + L.west[1]) / 2 - G.core[3], L.west[1] - L.west[0] + 0.1, 2.5]], 1);
+  W([XW - 0.1, G.link.z1 + 0.2], [XW - 0.1, S], [], -1); W([XW - 0.1, G.link.z1 + 0.1], [G.hall[0], G.link.z1 + 0.1], [], -1);
+  // (between z = P52.door it is low: over it the stair from the meeting rooms to PESU 52 comes through, boxed in under the slats)
+  const [p0, p1] = GJB_P52.door, pm = (p0 + p1) / 2, pw = p1 - p0, eh = GJB_P52.east[0], lo = 2.35 - G.y;
+  W([XE, G.core[3]], [XE, p0], [], 1); W([XE, p1], [XE, S], [[(L.west[0] + L.west[1]) / 2 - p1, L.west[1] - L.west[0] + 0.1, 2.5]], 1);
+  kit.box('white', XE, lo / 2, pm, 0.2, lo, pw, 0, U.WHITE, 0.5); kit.box('granite', XE - 0.11, 0.15, pm, 0.03, 0.3, pw, 0, U.SPECK, 0.5);
+  kit.box('white', eh - 0.015, lo + 0.35, pm, 0.03, 0.72, pw + 0.06, 0, U.WHITE, 0.5); kit.box('white', (eh + XE) / 2, lo + 0.005, pm, XE - eh, 0.03, pw + 0.06, 0, U.WHITE, 0.5); for (const z of [p0 - 0.015, p1 + 0.015]) kit.box('white', (eh + XE) / 2, lo + 0.35, z, XE - eh, 0.72, 0.03, 0, U.WHITE, 0.5);
   W([XW - 0.1, S + 0.1], [XE, S + 0.1], [[(GJB_AUDI.link[0] + GJB_AUDI.link[2]) / 2 - XW + 0.1, GJB_AUDI.link[2] - GJB_AUDI.link[0], 2.5]], -1);
   for (let k = 0; k < G.bays; k++) {
     const z = Z(k + 0.5);
@@ -145,7 +154,7 @@ function galleries(kit: WorldKit, g: GroupKit): void {
   for (const x of [36.4, 39.6, 42.8, 46, 49.2, 52.6, 56.4]) shutDoor(g, [x, S], [0, -1], 0, 1.0, U.SLATE_DK);
   void c;
   // ceilings: black, with trays and red pipes along the long sides; lines of light
-  for (const r of carve([20, HS, XE, S + 0.1], [[X0, ZN, X1, ZS]])) ceiling(kit, rect(...r), CEIL, col('#4a2320'), g);
+  for (const r of [...carve([20, HS, XE, S + 0.1], [[X0, ZN, X1, ZS]]), [XW, G.link.z1 + 0.2, G.hall[0], HS] as const]) ceiling(kit, rect(r[0], r[1], r[2], r[3]), CEIL, col('#4a2320'), g);
   for (let k = 0; k < G.bays; k++) for (const x of [X0 - 2.0, X1 + 2.0, 57.3]) { const z = Z(k + 0.5); g.box('metal', x, CEIL - 0.09, z, 0.14, 0.05, 1.3, 0, C.white); g.light(x, CEIL - 0.125, z, 0.09, 0.02, 1.24); }
   for (const z of [(HS + ZN) / 2, ZS + 2.0, S - 2.2]) for (let k = 0; k < 6; k++) { const x = X0 + 2.2 + k * 4.32; if (z > ZS + 3 && x < h1 + 0.6) continue; g.box('metal', x, CEIL - 0.09, z, 1.3, 0.05, 0.14, 0, C.white); g.light(x, CEIL - 0.125, z, 1.24, 0.02, 0.09); }
   for (const z of [S - 1.5, S - 4.6]) { g.box('metal', 23, CEIL - 0.09, z, 1.3, 0.05, 0.14, 0, C.white); g.light(23, CEIL - 0.125, z, 1.24, 0.02, 0.09); } // (before the way to the small halls)

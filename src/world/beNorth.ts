@@ -4,6 +4,7 @@ import type { ShellCtx } from './bayfacade';
 import { FURNITURE } from './dressing/furniture';
 import { quad3 } from './shapes';
 import { rng } from './geom';
+import { earthKey } from './heaps';
 import { col } from './kit';
 import { tuftSet } from './landscape';
 import { BE_NORTH, BE_SHELL, bePt, type V2 } from './layout';
@@ -60,29 +61,50 @@ export function buildBENorth(ctx: ShellCtx): void {
   }
   // earth heaped between it and the ring road's wall: a rough bank with grass and bushes, no way in behind the wall
   {
-    const B = N.bank, g = kit.buf('concrete', 20, -212), y1 = 2.1, soil = [col('#6b5b3c'), col('#5c5a34'), col('#74603f')], r = rng(4711), tufts = tuftSet(kit, false), bush = kit.instSet('shrubLeafy', () => ({ geo: leafyShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
+    const B = N.bank, y1 = 2.1, r = rng(4711), tufts = tuftSet(kit, false), bush = kit.instSet('shrubLeafy', () => ({ geo: leafyShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
+    type P3 = [number, number, number];
+    const wave = (x: number, z: number) => Math.sin(x * 0.9 + z * 0.35) * Math.sin(z * 1.15 - x * 0.4) * 0.15 + Math.sin(x * 2.3 - z * 0.8) * Math.sin(z * 2.1 + x * 0.5) * 0.05;
+    // one sheet with shared corners: points by place, smooth normals from the faces, colour from brown earth to thin grass
+    const at3: P3[] = [], nor: P3[] = [], foot: number[] = [], id = new Map<string, number>(), tris: number[] = [];
+    const put = (p: P3, edge = 1): number => { const k = p.map((v) => v.toFixed(2)).join(); let q = id.get(k); if (q === undefined) { q = at3.length; id.set(k, q); at3.push(p); nor.push([0, 0, 0]); foot.push(edge); } return q; };
+    const tri = (a: number, b: number, c: number) => {
+      if (a === b || b === c || a === c) return;
+      const [p, q, s] = [at3[a], at3[b], at3[c]], u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [s[0] - p[0], s[1] - p[1], s[2] - p[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], up = n[1] >= 0 ? 1 : -1;
+      tris.push(a, ...(up > 0 ? [b, c] : [c, b])); for (const i of [a, b, c]) for (let k = 0; k < 3; k++) nor[i][k] += n[k] * up;
+    };
+    const sheet = (rows: number[][]) => rows.slice(1).forEach((w, j) => w.slice(1).forEach((_, i) => { const o = rows[j]; tri(o[i], o[i + 1], w[i + 1]); tri(o[i], w[i + 1], w[i]); }));
+    const S = [0.01, 0.16, 0.32, 0.5, 0.68, 0.85, 1], inner = (s: number) => Math.min(1, s * 6, (1 - s) * 6 + 0.25); // no waves where it meets the two walls
     for (let i = 0; i + 1 < pts.length; i++) {
-      const a = pts[i], b = pts[i + 1], c = B[i], d = B[i + 1], n = Math.max(1, Math.round((pos[i + 1] - pos[i]) / 2)), P = (t: number, s: number): [number, number, number] => {
-        const w = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], e = [c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t], h = a[2] + (b[2] - a[2]) * t - 0.45, k = Math.sin(t * n * 2.1 + s * 5 + i) * 0.18 * (s > 0 && s < 1 ? 1 : 0);
-        return [w[0] + (e[0] - w[0]) * s, Math.max(0.3, h + (Math.min(h, y1) - h) * s ** 0.8 + k), w[1] + (e[1] - w[1]) * s];
+      const a = pts[i], b = pts[i + 1], c = B[i], d = B[i + 1], n = Math.max(1, Math.round((pos[i + 1] - pos[i]) / 1.3)), P = (t: number, s: number): P3 => {
+        const w = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], e = [c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t], h = a[2] + (b[2] - a[2]) * t - 0.45, x = w[0] + (e[0] - w[0]) * s, z = w[1] + (e[1] - w[1]) * s;
+        return [x, Math.max(0.3, h + (Math.min(h, y1) - h) * s ** 0.8 + wave(x, z) * inner(s)), z];
       };
-      for (let k = 0; k < n; k++) for (const [s0, s1] of [[0.02, 0.35], [0.35, 0.7], [0.7, 1]]) quad3(g, [P(k / n, s0), P((k + 1) / n, s0), P((k + 1) / n, s1), P(k / n, s1)], [0, 1, 0], soil[(k * 3 + Math.round(s0 * 10)) % 3], 0.5);
+      sheet(Array.from({ length: n + 1 }, (_, k) => S.map((s) => put(P(k / n, s)))));
       for (let k = 0; k < (pos[i + 1] - pos[i]) * 1.6; k++) { const p = P(r(), 0.06 + r() * 0.9), q = r(), v = new Vector3(p[0], p[1] - 0.05, p[2]); if (q < 0.16) { const h = 0.7 + r() * 0.9; kit.addInst(bush, v, r() * 6.28, new Vector3(h, h * 1.1, h), new Color(0.75, 0.95, 0.6).multiplyScalar(0.7 + r() * 0.4)); } else { const w = 0.7 + r() * 0.6; kit.addInst(tufts, v, r() * 6.28, new Vector3(w, 0.5 + r() * 0.5, w), new Color(1.35, 1.2, 0.7).multiplyScalar(0.7 + r() * 0.4)); } }
       K.addPolygon([[a[0], a[1]], [b[0], b[1]], d, c], Math.min(y1, Math.max(a[2], b[2]) - 0.45), 'ground', 'bank');
     }
     // its west end runs out in a slope, rounded off round the end of the wall
     {
-      const a = pts[0], b = pts[1], c = B[0], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, h = a[2] - 0.45;
-      const top = (s: number): [number, number, number] => [a[0] + (c[0] - a[0]) * s, h + (Math.min(h, y1) - h) * s ** 0.8 + Math.sin(s * 5) * 0.18 * (s > 0 && s < 1 ? 1 : 0), a[1] + (c[1] - a[1]) * s]; // = the bank's first row
-      const foot = (s: number): [number, number, number] => [a[0] - 3.2 + (c[0] - 0.2 - a[0]) * s, 0.03, a[1] - 0.6 + (c[1] + 0.4 - a[1]) * s];
-      const rows = [0, 0.02, 0.35, 0.7, 1];
-      for (let k = 0; k + 1 < rows.length; k++) quad3(g, [top(rows[k]), top(rows[k + 1]), foot(rows[k + 1]), foot(rows[k])], [-0.5, 0.85, 0], soil[(k + 1) % 3], 0.5);
-      const at = (u: number, o: number, y = 0.03): [number, number, number] => [a[0] + ux * u - uz * o, y, a[1] + uz * u + ux * o], nose = [foot(0), at(-1.9, 0.35), at(-0.7, 0.62), at(0.4, 0.55), at(1.5, 0.004)], tip = at(0, 0.004, h);
-      for (let k = 0; k + 1 < nose.length; k++) { const p = nose[k], q = nose[k + 1], m = Math.hypot(p[0] + q[0] - 2 * a[0], p[2] + q[2] - 2 * a[1]) || 1, n: [number, number, number] = [(p[0] + q[0] - 2 * a[0]) / m * 0.5, 0.85, (p[2] + q[2] - 2 * a[1]) / m * 0.5]; g.tri(...([p, q, tip].map((v) => g.vert(v[0], v[1], v[2], n[0], n[1], n[2], v[0] * 0.5, v[2] * 0.5, soil[k % 3])) as [number, number, number])); }
-      kit.buf('concrete', a[0], a[1]).wallQuad([at(0, -WALL_T)[0], at(0, -WALL_T)[2]], [a[0], a[1]], 0, a[2], C.bare, 0.5); // the wall's own end
+      const a = pts[0], b = pts[1], c = B[0], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, h = a[2] - 0.45, F = [0, 0.12, 0.26, 0.42, 0.6, 0.8, 1];
+      const top = (s: number): P3 => { const x = a[0] + (c[0] - a[0]) * s, z = a[1] + (c[1] - a[1]) * s; return [x, h + (Math.min(h, y1) - h) * s ** 0.8 + wave(x, z) * inner(s), z]; }; // = the bank's first row
+      const end = (s: number): V2 => [a[0] - 3.2 + (c[0] - 0.2 - a[0]) * s - 0.35 * Math.sin(s * 9), a[1] - 0.6 + (c[1] + 0.4 - a[1]) * s];
+      const slope = (t: P3, e: V2, f: number): P3 => { const x = t[0] + (e[0] - t[0]) * f, z = t[2] + (e[1] - t[2]) * f; return [x, 0.015 + (t[1] - 0.015) * (1 - f) ** 1.25 * (1 + 0.5 * f * (1 - f)) + wave(x, z) * 4 * f * (1 - f) * 0.6, z]; }; // a slumped foot
+      sheet(F.map((f) => S.map((s) => put(f ? slope(top(s), end(s), f) : top(s), f === 1 ? 0 : 1))));
+      const at = (u: number, o: number): V2 => [a[0] + ux * u - uz * o, a[1] + uz * u + ux * o], e0 = end(S[0]), t0 = Math.atan2(e0[1] - a[1], e0[0] - a[0]), tip = top(S[0]);
+      // the nose: rays from the slope's edge round to the wall's face, shorter and shorter
+      const face = Math.atan2(uz, ux), turn = ((face - t0) % 6.2832 + 6.2832) % 6.2832, way = turn - 6.2832 /* round by the road's side */, R0 = Math.hypot(e0[0] - a[0], e0[1] - a[1]), ray = (k: number): V2 => { const q = k / 9, t = t0 + way * q, R = R0 + (1.15 - R0) * Math.min(1, q * 1.5) ** 0.7; return k ? [a[0] + Math.cos(t) * R, a[1] + Math.sin(t) * R] : e0; };
+      sheet(F.map((f) => Array.from({ length: 10 }, (_, k) => put(f ? slope(tip, ray(k), f) : tip, f === 1 ? 0 : 1))));
+      for (let k = 0; k < 9; k++) { const e = ray(r() * 8), p = slope(tip, e, 0.25 + 0.6 * Math.sqrt(r())), w = 0.45 + r() * 0.45; kit.addInst(tufts, new Vector3(p[0], p[1] - 0.05, p[2]), r() * 6.28, new Vector3(w, 0.4 + r() * 0.35, w), new Color(1.3, 1.15, 0.7).multiplyScalar(0.7 + r() * 0.4)); }
+      kit.buf('concrete', a[0], a[1]).wallQuad(at(0, -WALL_T), [a[0], a[1]], 0, a[2], C.bare, 0.5); // the wall's own end
       // one can step onto its foot, no further
-      const q = (f: number): [V2, V2] => [0, 1].map((s) => { const t = top(s), b0 = foot(s); return [t[0] + (b0[0] - t[0]) * f, t[2] + (b0[2] - t[2]) * f] as V2; }) as [V2, V2], [a0, c0] = q(0), [a1, c1] = q(0.72), [a2, c2] = q(1), mid = (p: V2, r1: V2): V2 => [(p[0] + r1[0]) / 2, (p[1] + r1[1]) / 2];
-      K.addPolygon([a0, c0, c1, a1], 1.2, 'ground', 'bank'); K.addRamp([a1, c1, c2, a2], mid(a2, c2), mid(a1, c1), 0, 0.42, 'ground', 'bank');
+      const q = (f: number): [V2, V2] => [0, 1].map((s) => { const t = top(s), e = end(s); return [t[0] + (e[0] - t[0]) * f, t[2] + (e[1] - t[2]) * f] as V2; }) as [V2, V2], [a0, c0] = q(0), [a1, c1] = q(0.72), [a2, c2] = q(1), mid = (p: V2, r1: V2): V2 => [(p[0] + r1[0]) / 2, (p[1] + r1[1]) / 2];
+      K.addPolygon([a0, c0, c1, a1], 1.2, 'ground', 'bank'); K.addRamp([a1, c1, c2, a2], mid(a2, c2), mid(a1, c1), 0, 0.3, 'ground', 'bank');
+      K.addPolygon([a0, ...[0, 2, 4, 6, 8, 9].map((k): V2 => { const e = ray(k); return [a[0] + (e[0] - a[0]) * 0.8, a[1] + (e[1] - a[1]) * 0.8]; })], 1.2, 'ground', 'bank');
+    }
+    {
+      const g = kit.buf(earthKey(kit), 20, -212), brown = col('#7a664a'), green = col('#66683e'), t = new Color();
+      const v = at3.map((p, i) => { const n = nor[i], l = Math.hypot(...n) || 1, m = Math.sin(p[0] * 0.42 + 1) * Math.sin(p[2] * 0.6 + p[0] * 0.15) + 0.35 * Math.sin(p[0] * 1.7 - p[2] * 1.3); t.copy(brown).lerp(green, Math.min(1, Math.max(0, 0.45 + m * 0.6)) * (foot[i] ? 1 : 0.3)).multiplyScalar(0.94 + 0.1 * Math.sin(p[0] * 3.1 + p[2] * 2.3)); return g.vert(p[0], p[1], p[2], n[0] / l, n[1] / l, n[2] / l, foot[i], 0, t); });
+      for (let i = 0; i < tris.length; i += 3) g.tri(v[tris[i]], v[tris[i + 1]], v[tris[i + 2]]);
     }
     for (let k = 0; k < 26; k++) { const t = r(), s = r(); kit.addInst(tufts, new Vector3(pts[0][0] + (B[0][0] - pts[0][0]) * t - s * 3, (1 - s) * 1.45, pts[0][1] + (B[0][1] - pts[0][1]) * t), r() * 6.28, new Vector3(1, 0.7, 1), new Color(1.3, 1.2, 0.7).multiplyScalar(0.7 + r() * 0.4)); }
   }

@@ -102,7 +102,7 @@ export function buildAdmissionHall(kit: WorldKit): void {
   }
   for (const [sc, c] of [[5.9, '#1f2b45'], [10.1, '#e8622a']] as [number, string][]) {
     k.fbox('plaster', sc - 0.4, 0.06, 1.2, sc + 0.4, 1.95, 1.24, col(c), 0.5);
-    k.fbox('metal', sc - 0.3, 0.02, 1.05, sc + 0.3, 0.06, 1.4, frame);
+    k.fbox('metal', sc - 0.3, 0.02, 1.05, sc + 0.3, 0.06, 1.4, frame); C.addPolygon(R(sc - 0.4, 1.1, sc + 0.4, 1.34), 1.95, 'wood', 'prop');
   }
   for (const [sc, tc] of [[0.9, 0.9], [16.8, 0.9], [16.8, 12.4]] as V2[]) { const p = F.at(sc, tc); pottedPlant(kit, p[0], 0.05, p[1], 0.9); C.addCircle(p[0], p[1], 0.3, 1.0, 'concrete', 'prop'); }
   { const p = F.at(0.8, 11.2); k.fbox('plaster', 0.55, 0.05, 10.95, 1.05, 1.05, 11.45, col('#e8e8e4'), 0.5); k.b('glass').cylinder(p[0], 1.05, p[1], 0.17, 0.44, 10, col('#6fa0c8')); C.addCircle(p[0], p[1], 0.3, 1.5, 'metal', 'prop'); }

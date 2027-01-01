@@ -2,6 +2,7 @@ import { mainsPowered, worldUniforms } from '../materials';
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import type { DetailKey, WorldKit } from '../kit';
+import type { StaticCollision } from '../../sim/Collision';
 import { planterCube } from '../landscape';
 import type { V2 } from '../layout';
 
@@ -14,6 +15,14 @@ export function segPoly(a: V2, b: V2, thick: number, offset = 0): V2[] {
 }
 
 export const rect = (x0: number, z0: number, x1: number, z1: number): V2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+
+/**
+ * Walking surface of a flight of `n` steps up from `from` (y0) to `to` (y1), the top of step i at y0 + (i + 1) rises: a slope through the middle
+ * of the treads, so a foot is never more than half a rise off what is drawn.
+ */
+export function stairSlope(c: StaticCollision, poly: V2[], from: V2, to: V2, y0: number, y1: number, n: number, thickness = Infinity): void {
+  const k = 1 - 0.5 / n; c.addRamp(poly, from, [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k], y0 + (y1 - y0) / n / 2, y1, 'concrete', 'stair', thickness);
+}
 
 /** The rest of a rectangle once the holes are taken out, as few rectangles as a plain sweep finds (they meet without gaps). */
 export function carve([X0, Z0, X1, Z1]: readonly number[], holes: readonly (readonly number[])[]): [number, number, number, number][] {

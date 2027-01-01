@@ -46,9 +46,9 @@ export default async (t, opt) => {
     scene.traverse((o) => {
       if (!o.isMesh) return; let p = o, on = true, top = ''; while (p) { if (!p.visible && !p.parent?.isLOD) on = false; /* (the renderer switches LODs by itself) */ if (/characters|story|cutscene|sky|warm|fx|weapon|view|hedge|^props$/i.test(p.name)) on = false; if (p.name && p.parent) top = p.name; p = p.parent; }
       const ms = Array.isArray(o.material) ? o.material : [o.material], was = o.visible;
-      if (!on || o.isSkinnedMesh || /glass/.test(o.name) /* panes are one-sided on purpose */ || ms.every(bad)) { undo.push(() => { o.visible = was; }); redo.push(() => { o.visible = false; }); o.visible = false; return; }
+      if (!on || o.isSkinnedMesh || ms.every(bad)) { undo.push(() => { o.visible = was; }); redo.push(() => { o.visible = false; }); o.visible = false; return; }
       names.push(`${top}/${(o.name || ms[0].name || ms[0].type).replace(/\|[-\d|]+$/, '')}`); const id = names.length, old = o.material, br = o.onBeforeRender, fc = o.frustumCulled;
-      o.material = Array.isArray(old) ? ms.map((m) => { const q = dbg(id, bad(m) ? { side: 2 } : m); if (bad(m)) q.visible = false; return q; }) : dbg(id, ms[0]); o.onBeforeRender = () => {};
+      o.material = Array.isArray(old) ? ms.map((m) => { const q = dbg(id, bad(m) ? { side: 2 } : m); if (bad(m)) q.visible = false; return q; }) : dbg(id, ms[0]); if (/glass/.test(o.name)) o.material.side = T.FrontSide; /* panes: a wall from outside, open from inside, on purpose */ o.onBeforeRender = () => {};
       const now = o.material; undo.push(() => { o.material = old; o.onBeforeRender = br; o.frustumCulled = fc; }); redo.push(() => { o.material = now; o.onBeforeRender = () => {}; });
     });
     const N = 112, rt = new T.WebGLRenderTarget(N, N, { type: T.FloatType, format: T.RGBAFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), px = new Float32Array(N * N * 4), cam = new T.PerspectiveCamera(90, 1, 0.03, 160);

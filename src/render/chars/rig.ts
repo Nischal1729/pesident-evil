@@ -1,3 +1,5 @@
+import { hyp } from '../phys/hyp';
+
 /**
  * The shared skeleton and its maths, on flat arrays (no objects per frame).
  *
@@ -51,7 +53,7 @@ export function qrot(out: A, o: number, q: A, i: number, x: number, y: number, z
 }
 
 export function qnorm(a: A, i: number): void {
-  const l = 1 / (Math.hypot(a[i], a[i + 1], a[i + 2], a[i + 3]) || 1);
+  const l = 1 / (hyp(a[i], a[i + 1], a[i + 2], a[i + 3]) || 1);
   a[i] *= l; a[i + 1] *= l; a[i + 2] *= l; a[i + 3] *= l;
 }
 
@@ -108,11 +110,11 @@ function qcols(out: A, o: number, xx: number, xy: number, xz: number, yx: number
 
 /** Orthonormal frame [a, b', a×b'] as a quaternion (b is made perpendicular to a). */
 export function qframe(out: A, o: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number): void {
-  let l = 1 / (Math.hypot(ax, ay, az) || 1);
+  let l = 1 / (hyp(ax, ay, az) || 1);
   ax *= l; ay *= l; az *= l;
   const d = ax * bx + ay * by + az * bz;
   bx -= ax * d; by -= ay * d; bz -= az * d;
-  l = 1 / (Math.hypot(bx, by, bz) || 1);
+  l = 1 / (hyp(bx, by, bz) || 1);
   bx *= l; by *= l; bz *= l;
   qcols(out, o, ax, ay, az, bx, by, bz, ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
 }
@@ -148,7 +150,7 @@ export class RigDef {
       qframe(q0, 0, ux, uy, uz, hx, hy, hz);
       qframe(q0, 4, fx, fy, fz, hx, hy, hz);
       q0[0] *= -1; q0[1] *= -1; q0[2] *= -1; q0[4] *= -1; q0[5] *= -1; q0[6] *= -1; // stored inverted
-      this.limb.push({ a, b, c, lu: Math.hypot(ux, uy, uz), lf: Math.hypot(fx, fy, fz), q0 });
+      this.limb.push({ a, b, c, lu: hyp(ux, uy, uz), lf: hyp(fx, fy, fz), q0 });
     }
     this.curl = new Float32Array(this.n * 3);
     this.palm = new Float32Array(6);
@@ -162,7 +164,7 @@ export class RigDef {
       const hand = s ? B.RHand : B.LHand, base = s ? B.RThumb1 : B.LThumb1;
       const v = (a: number, b: number): number[] => [J[a * 3] - J[b * 3], J[a * 3 + 1] - J[b * 3 + 1], J[a * 3 + 2] - J[b * 3 + 2]];
       const cr = (a: number[], b: number[]): number[] => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-      const no = (a: number[]): number[] => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+      const no = (a: number[]): number[] => { const l = hyp(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
       // the palm normal from the wrist and the index and middle finger bases, on the side the fingers already bend to
       let n = no(cr(v(base + 3, hand), v(base + 6, hand)));
       const d1 = no(v(base + 7, base + 6)), d2 = no(v(base + 8, base + 7));
@@ -252,17 +254,17 @@ export class Pose {
     const { a, b, c, lu, lf, q0 } = r.limb[limb], { D, P } = this;
     if (w < 1) { x = P[c * 3] + (x - P[c * 3]) * w; y = P[c * 3 + 1] + (y - P[c * 3 + 1]) * w; z = P[c * 3 + 2] + (z - P[c * 3 + 2]) * w; }
     let dx = x - P[a * 3], dy = y - P[a * 3 + 1], dz = z - P[a * 3 + 2];
-    let d = Math.hypot(dx, dy, dz) || 1e-4;
+    let d = hyp(dx, dy, dz) || 1e-4;
     dx /= d; dy /= d; dz /= d;
     d = Math.min(Math.max(d, Math.abs(lu - lf) + 0.02), (lu + lf) * 0.998);
     if (w < 1) { // keep the current elbow direction for the part that is not blended in
-      const ex = P[b * 3] - P[a * 3], ey = P[b * 3 + 1] - P[a * 3 + 1], ez = P[b * 3 + 2] - P[a * 3 + 2], l = Math.hypot(ex, ey, ez) || 1, pl = Math.hypot(px, py, pz) || 1;
+      const ex = P[b * 3] - P[a * 3], ey = P[b * 3 + 1] - P[a * 3 + 1], ez = P[b * 3 + 2] - P[a * 3 + 2], l = hyp(ex, ey, ez) || 1, pl = hyp(px, py, pz) || 1;
       px = (ex / l) * (1 - w) + (px / pl) * w; py = (ey / l) * (1 - w) + (py / pl) * w; pz = (ez / l) * (1 - w) + (pz / pl) * w;
     }
     const k = px * dx + py * dy + pz * dz;
     px -= dx * k; py -= dy * k; pz -= dz * k;
-    let l = Math.hypot(px, py, pz);
-    if (l < 1e-4) { px = 0; py = -dz; pz = dy; l = Math.hypot(py, pz) || 1; }
+    let l = hyp(px, py, pz);
+    if (l < 1e-4) { px = 0; py = -dz; pz = dy; l = hyp(py, pz) || 1; }
     px /= l; py /= l; pz /= l;
     const ca = Math.min(1, Math.max(-1, (lu * lu + d * d - lf * lf) / (2 * lu * d))), sa = Math.sqrt(1 - ca * ca);
     const ux = dx * ca + px * sa, uy = dy * ca + py * sa, uz = dz * ca + pz * sa;
@@ -290,7 +292,7 @@ export class Pose {
   private untwist(r: RigDef, b: number, c: number): void {
     const D = this.D, O = r.O;
     qmulInv(_q, 16, D, b * 4, D, c * 4); // hand relative to forearm (bind axes)
-    const l = 1 / (Math.hypot(O[c * 3], O[c * 3 + 1], O[c * 3 + 2]) || 1);
+    const l = 1 / (hyp(O[c * 3], O[c * 3 + 1], O[c * 3 + 2]) || 1);
     const ax = O[c * 3] * l, ay = O[c * 3 + 1] * l, az = O[c * 3 + 2] * l;
     let t = 2 * Math.atan2(_q[16] * ax + _q[17] * ay + _q[18] * az, _q[19]);
     if (t > Math.PI) t -= 2 * Math.PI; else if (t < -Math.PI) t += 2 * Math.PI;
@@ -316,7 +318,7 @@ export class Pose {
   shoulder(c: number, a: number, x: number, y: number, z: number, ang: number): void {
     const { D, P } = this, bx = P[a * 3] - P[c * 3], by = P[a * 3 + 1] - P[c * 3 + 1], bz = P[a * 3 + 2] - P[c * 3 + 2];
     x -= P[c * 3]; y -= P[c * 3 + 1]; z -= P[c * 3 + 2];
-    const nx = by * z - bz * y, ny = bz * x - bx * z, nz = bx * y - by * x, l = Math.hypot(nx, ny, nz);
+    const nx = by * z - bz * y, ny = bz * x - bx * z, nz = bx * y - by * x, l = hyp(nx, ny, nz);
     if (l < 1e-5) return;
     qaxis(_q, 0, nx / l, ny / l, nz / l, ang);
     qrot(_v, 0, _q, 0, bx, by, bz);
@@ -335,7 +337,7 @@ export class Pose {
       const i = a + k, ix = index && k > 2 && k < 6;
       qaxis(_q, 0, C[i * 3], C[i * 3 + 1], C[i * 3 + 2], ix ? q[k] + (index![k - 3] - q[k]) * t : q[k]);
       let o = 0;
-      if (k === 0) { const x = J[m] - J[h], y = J[m + 1] - J[h + 1], z = J[m + 2] - J[h + 2], l = 1 / (Math.hypot(x, y, z) || 1); qaxis(_q, 4, x * l, y * l, z * l, q[9]); qmul(_q, 8, _q, 4, _q, 0); qaxis(_q, 4, r.palm[s], r.palm[s + 1], r.palm[s + 2], q[11]); qmul(_q, 12, _q, 4, _q, 8); o = 12; }
+      if (k === 0) { const x = J[m] - J[h], y = J[m + 1] - J[h + 1], z = J[m + 2] - J[h + 2], l = 1 / (hyp(x, y, z) || 1); qaxis(_q, 4, x * l, y * l, z * l, q[9]); qmul(_q, 8, _q, 4, _q, 0); qaxis(_q, 4, r.palm[s], r.palm[s + 1], r.palm[s + 2], q[11]); qmul(_q, 12, _q, 4, _q, 8); o = 12; }
       else if (k === 3) { qaxis(_q, 4, r.palm[s], r.palm[s + 1], r.palm[s + 2], index ? q[10] + (index[3] - q[10]) * t : q[10]); qmul(_q, 8, _q, 4, _q, 0); o = 8; }
       qblend(this.L, i * 4, _q, o, w);
     }

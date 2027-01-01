@@ -43,6 +43,12 @@ const LEAF_SVG = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5.3 1h3.
 
 interface Marker { root: HTMLElement; dist: HTMLElement; arrow: HTMLElement; last: string }
 
+/** Names on the small map [x, z]. */
+const MAP_NAMES: [string, number, number][] = [
+  ['Main gate', 157, -131], ['MRD Block', 38, -164], ['Admissions', 168, -116], ['BE Block', -22, -159], ['GJB', 74, -66], ['Library', -17, -64], ['Quad', 37, -52], ['Opera House', 42, 10],
+  ['F Block', 110, 47], ['Hostel', 47, 77], ['Food court', -18, 40], ['Parking', 123, -61],
+];
+
 export class Hud {
   root = el('div', 'hud');
   private tracker = el('div', 'hud-track');
@@ -650,6 +656,17 @@ export class Hud {
     for (const pk of world.pickups) {
       g.fillStyle = pk.kind === 'ammo' ? '#f2b233' : pk.kind === 'scrap' ? '#b9c0c6' : '#ff6b6b';
       g.fillRect(tx(pk.pos.x) - 2, tz(pk.pos.z) - 2, 4, 4);
+    }
+    g.restore();
+    // what the blocks are called
+    g.save();
+    g.translate(W / 2, H / 2); g.beginPath(); g.arc(0, 0, W / 2 - 2, 0, Math.PI * 2); g.clip();
+    g.font = "600 12.5px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const cy = Math.cos(camYaw), sy = Math.sin(camYaw), K = S * zoom;
+    for (const [name, x, z] of MAP_NAMES) {
+      const dx = (x - p.pos.x) * K, dz = (z - p.pos.z) * K, mx = dx * cy - dz * sy, mz = dx * sy + dz * cy;
+      if (mx * mx + mz * mz > (W / 2 - 16) ** 2) continue;
+      g.lineWidth = 3; g.strokeStyle = 'rgba(12,14,18,.85)'; g.strokeText(name, mx, mz); g.fillStyle = '#fff3d6'; g.fillText(name, mx, mz);
     }
     g.restore();
     // player arrow (always up)

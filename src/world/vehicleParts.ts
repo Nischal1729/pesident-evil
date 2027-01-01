@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { frame } from '../render/frame';
 import { injectWorldLighting } from './materials';
 import { mirrorAround } from './surfaces/around';
 
@@ -102,4 +103,69 @@ export function movingDepth(name: string): THREE.MeshDepthMaterial {
     depths.set(name, m);
   }
   return m;
+}
+
+/**
+ * Lamps and reflectors. The models carry no lamp parts of their own, everything is in one texture; the shader knows a lens by
+ * its look (unpainted, glossy, pure red or amber) and a head lamp by its place besides. So every lens throws the player's
+ * torch back, at every distance level, and a vehicle whose `lights` are on burns them: no extra meshes or draw calls.
+ */
+export interface Lights {
+  /** head and tail lamps on a tired battery */
+  head?: boolean;
+  /** all winkers blink */
+  hazard?: boolean;
+  /** lamp in the roof, for an open door (only the light it gives, dressing/warm.ts) */
+  cabin?: boolean;
+}
+export const BLINK = 1.35; // per second
+/** Head lamps [x from, x to, y from, y to, z from] (x without sign) and where light leaves the vehicle [half width, height, front z, rear z]. */
+export const LAMPS: Record<string, { box: readonly [number, number, number, number, number]; at: readonly [number, number, number, number] }> = {
+  car: { box: [0.4, 0.95, 0.63, 0.84, 1.4], at: [0.62, 0.7, 2.1, -2.05] }, auto: { box: [0, 0.1, 0.4, 0.62, 1.2], at: [0, 0.55, 1.45, -1.45] },
+  bus: { box: [0.78, 1.2, 0.96, 1.16, 4.6], at: [0.95, 1.05, 5.5, -5.6] },
+  bike: { box: [0, 0.12, 0.88, 1.01, 0.5], at: [0, 0.95, 0.8, -1.1] }, motorbike: { box: [0, 0.12, 0.78, 0.96, 0.5], at: [0, 0.87, 0.85, -1.05] },
+  lorry: { box: [0, 0, 0, 0, 99], at: [0.86, 1.13, 5.6, -5.8] }, // built in city/lorry.ts, its lenses are of the kit's 'battery' material
+};
+export const lampsOf = (name: string): string | null => name.endsWith('burnt') ? null : name.includes('bus') ? 'bus' : name.startsWith('car') ? 'car' : LAMPS[name] ? name : null;
+/** What was left burning on a vehicle somebody ran from: about one in five blinks, one in ten has its head lamps on. From the place, so it never changes. */
+export function leftOn(x: number, z: number, open = false): Lights | undefined {
+  const h = Math.abs(Math.sin(x * 7.13 + z * 3.71) * 5417.3) % 1;
+  return h < 0.2 ? { hazard: true, cabin: open } : h < 0.31 ? { head: true, cabin: open } : open ? { cabin: true } : undefined;
+}
+/** What the shader gets per instance: 1 head, 2 hazard, and the blinking's phase behind the point. */
+export const lampCode = (l: Lights | undefined, phase: number): number => l ? (l.head ? 1 : 0) + (l.hazard ? 2 : 0) + Math.min(0.99, Math.max(0, phase)) : 0;
+/** Brightness of a winker now, 0…1: the same curve in the shader below and for the light it throws (warm.ts). */
+export const blink = (t: number, phase: number): number => { const f = (t * BLINK + phase) % 1, s = (a: number, b: number) => { const k = Math.min(1, Math.max(0, (f - a) / (b - a))); return k * k * (3 - 2 * k); }; return s(0, 0.14) * (1 - s(0.48, 0.66)); };
+const now = { get value() { return frame.time; } };
+/** `paint`: GLSL for how much of the pixel is body paint (never a lens). Call after anything else that edits the vertex shader. */
+export function lampShader(sh: THREE.WebGLProgramParametersWithUniforms, name: string, paint: string): void {
+  const k = lampsOf(name); if (!k) return;
+  const b = LAMPS[k].box;
+  Object.assign(sh.uniforms, { uNow: now, lampA: { value: new THREE.Vector4(b[0], b[1], b[2], b[3]) }, lampZ: { value: b[4] } });
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', `#include <common>
+attribute float iLamp; uniform float uNow; varying vec3 vLens; varying vec2 vLit;`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+vLens = position;
+float lf = fract( uNow * ${BLINK} + fract( iLamp ) );
+vLit = vec2( mod( floor( iLamp ), 2.0 ), step( 2.0, iLamp ) * smoothstep( 0.0, 0.14, lf ) * ( 1.0 - smoothstep( 0.48, 0.66, lf ) ) );`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec4 lampA; uniform float lampZ; varying vec3 vLens; varying vec2 vLit;')
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  {
+    vec3 lc = diffuseColor.rgb; float lr = max( lc.r, 1e-3 );
+    float gloss = smoothstep( 0.27, 0.19, roughnessFactor ) * ( 1.0 - ${paint} ), pure = gloss * smoothstep( 0.05, 0.12, lc.r ) * smoothstep( 0.16, 0.07, lc.b / lr );
+    float gr = lc.g / lr, red = pure * smoothstep( 0.13, 0.07, gr ), amber = pure * smoothstep( 0.10, 0.15, gr ) * smoothstep( 0.38, 0.32, gr );
+    float ax = abs( vLens.x ), head = step( lampZ, vLens.z ) * step( lampA.x, ax ) * step( ax, lampA.y ) * step( lampA.z, vLens.y ) * step( vLens.y, lampA.w ) * gloss * smoothstep( 0.25, 0.45, min( lc.r, lc.b ) );
+    if ( red + amber + head > 0.01 ) {
+      float ahead = clamp( dot( normal, geometryViewDir ), 0.0, 1.0 ), marker = step( abs( vLens.z ), lampZ ) * step( 3.0, lampZ ); // a bus's side lamps burn with the head lamps
+      vec3 lensC = red * vec3( 1.0, 0.012, 0.004 ) + amber * vec3( 1.0, 0.27, 0.012 ) + head * vec3( 1.0, 0.86, 0.62 );
+      float lit = ( red * step( vLens.z, 0.0 ) * ( 0.35 + 0.5 * ahead * ahead ) + amber * marker * 1.2 + head * ( 0.5 + 3.5 * ahead * ahead ) ) * vLit.x + amber * ( 1.0 - marker ) * 3.0 * vLit.y;
+      #if NUM_SPOT_LIGHTS > 0
+        IncidentLight torch; getSpotLightInfo( spotLights[ 0 ], geometryPosition, torch );
+        if ( torch.visible ) lit += ( red + amber + head * 0.35 ) * ( 1.0 - exp( - 0.8 * max( torch.color.r, 0.0 ) ) ) * 1.3 * smoothstep( 0.1, 0.6, ahead );
+      #endif
+      totalEmissiveRadiance += lensC * lit;
+    }
+  }`);
 }
