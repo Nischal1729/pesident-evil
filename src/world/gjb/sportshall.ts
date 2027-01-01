@@ -183,7 +183,7 @@ function roof(kit: WorldKit, g: GroupKit): void {
 
 // ------------------------------------------------------------------------------------------------ the court
 function court(kit: WorldKit, g: GroupKit): void {
-  const c = kit.collision, y = Y + 0.02, xm = (X0 + X1) / 2, F = g.fb('wood'), P = g.fb('paint'), BLUE = col('#33409a'), WHITE = col('#eef0ee'), ORANGE = col('#d98b45');
+  const c = kit.collision, y = Y + 0.02, xm = (X0 + X1) / 2, F = g.fb('parquet'), P = g.fb('paint'), BLUE = col('#33409a'), WHITE = col('#eef0ee'), ORANGE = col('#d98b45');
   // maple in strips of slightly different tone
   for (let i = 0; i < 13; i++) { const a = X0 + (i * (X1 - X0)) / 13, b = X0 + ((i + 1) * (X1 - X0)) / 13; F.flatPoly(rect(a, FOOT_N - 0.05, b, FOOT_S + 0.05), y, col('#e2c48c').multiplyScalar(0.96 + 0.08 * hash2(i, 5.5)), 1.5); }
   const line = (x0: number, z0: number, x1: number, z1: number, q: THREE.Color, w = 0.05, up = 0.006) => P.flatPoly(rect(Math.min(x0, x1) - w / 2, Math.min(z0, z1) - w / 2, Math.max(x0, x1) + w / 2, Math.max(z0, z1) + w / 2), y + up, q, 1);

@@ -123,13 +123,13 @@ export class GroupKit {
   constructor(public kit: WorldKit) {}
   b(key: DetailKey): GeoBuffer {
     let g = this.bufs.get(key);
-    if (!g) this.bufs.set(key, (g = new GeoBuffer({ color: true })));
+    if (!g) this.bufs.set(key, (g = new GeoBuffer({ color: true, grain: key })));
     return g;
   }
   /** Buffer for floors laid over the campus ground (drawn with a polygon offset, see floorMaterial). */
   fb(key: DetailKey): GeoBuffer {
     let g = this.floors.get(key);
-    if (!g) this.floors.set(key, (g = new GeoBuffer({ color: true })));
+    if (!g) this.floors.set(key, (g = new GeoBuffer({ color: true, grain: key })));
     return g;
   }
   box(key: DetailKey, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rot = 0, c?: THREE.Color, uv = 1): void {

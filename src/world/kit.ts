@@ -18,7 +18,7 @@ export class Chunked {
   get(key: string, x: number, z: number): GeoBuffer {
     const k = `${key}|${Math.floor(x / this.chunk)}|${Math.floor(z / this.chunk)}`;
     let b = this.map.get(k);
-    if (!b) this.map.set(k, (b = new GeoBuffer(this.opts)));
+    if (!b) this.map.set(k, (b = new GeoBuffer({ ...this.opts, grain: key })));
     return b;
   }
   build(group: THREE.Group, matFor: (key: string) => THREE.Material, shadows: { cast: boolean; receive: boolean } | ((key: string) => { cast: boolean; receive: boolean })): number {
@@ -46,13 +46,15 @@ export class Chunked {
  * (floors, columns), granite = honed / flamed granite (steps, plinths, copings), concrete = exposed concrete,
  * paint = smooth satin paint (fascias, canopies, railings), dark = untextured matte (markings, voids).
  * mesh = galvanised chain-link netting (uv in metres, cut-out, both sides). brick = facing brick with raked joints (uv in metres).
+ * boards = laminate panels printed with knotty pine (the GJB columns and soffits), parquet = lacquered strip floor.
+ * marble = polished white slabs with grey veins (MRD).
  * terrazzo = polished floor of coarse granite chips, pebble = the same stone rough on piers (both: GJB food hall).
  * Vertex colours are the albedo for every key; textures only add grain.
  */
-export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh' | 'brick' | 'terrazzo' | 'pebble';
+export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'paint' | 'boards' | 'parquet' | 'marble' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh' | 'brick' | 'terrazzo' | 'pebble';
 
 /** Keys whose texture needs real UVs: triangles with zero UV area get a world-space box projection in flush(). */
-const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
+const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'boards', 'parquet', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
 
 /** Replace degenerate (zero-area) UVs with a world-space projection (1 UV unit per metre), leaving good UVs alone. */
 function fixDegenerateUVs(b: GeoBuffer): void {
@@ -208,10 +210,13 @@ export class WorldKit {
       case 'clad': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.72, normalScale: 0.2, dirt: 0.16, joints: 1, dull: 0.45 }); break; // new cladding, hardly weathered (GJB's outside)
       case 'plaster': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.9, chips: 1 }); break;
       case 'white': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.78, normalScale: 0.3, dirt: 0.42 }); break;
-      case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.68, dirt: 0.25 }); break;
-      case 'polished': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.35, grain: 0.75, dirt: 0.5, env: 0.42 }); break;
-      case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.7, dirt: 0.8 }); break;
-      case 'flamed': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.7, roughVar: 0.12, grain: 0.85, dirt: 0.12, joints: 0.72 }); break; // new granite wall cladding
+      case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.6, dirt: 0.25 }); break;
+      case 'boards': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.5, dirt: 0.12, board: 'boards' }); break;
+      case 'parquet': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.3, grain: 0.75, dirt: 0.2, env: 0.6, board: 'parquet' }); break;
+      case 'polished': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.35, grain: 0.75, chips: 0.5, dirt: 0.5, env: 0.42 }); break;
+      case 'marble': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.15, roughVar: 0.25, grain: 1, dirt: 0.25, env: 0.55, board: 'marble' }); break;
+      case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.95, chips: 1, joints: 1.7, dirt: 0.5 }); break;
+      case 'flamed': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.7, roughVar: 0.12, grain: 0.85, chips: 0.4, dirt: 0.12, joints: 1 }); break; // new granite wall cladding
       case 'concrete': m = detailMaterial(t.concreteWall, { key, kind: 'render', roughness: 0.85, normalScale: 0.6, dirt: 0.9, chips: 0.4 }); break;
       case 'metal': {
         const mm = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.48 });
@@ -233,8 +238,8 @@ export class WorldKit {
         break;
       }
       case 'brick': m = brickMaterial(); break;
-      case 'terrazzo': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.15, roughVar: 0.3, grain: 1.5, dirt: 0.4, env: 0.5, joints: 2.3 }); break;
-      case 'pebble': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.6, roughVar: 0.12, grain: 1.15, dirt: 0.1, joints: 2.9 }); break;
+      case 'terrazzo': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.15, roughVar: 0.3, grain: 1.1, chips: 1, dirt: 0.4, env: 0.5, joints: 2.3 }); break;
+      case 'pebble': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.6, roughVar: 0.12, grain: 1, chips: 1, dirt: 0.1, joints: 2.9 }); break;
       case 'corten': m = new THREE.MeshStandardMaterial({ map: cortenTexture(), vertexColors: true, roughness: 0.85, metalness: 0.15 }); break;
       case 'kerb': m = kerbMaterial(); break;
       case 'mesh': m = new THREE.MeshStandardMaterial({ map: nettingTexture(), alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true, metalness: 0.4, roughness: 0.55 }); break;

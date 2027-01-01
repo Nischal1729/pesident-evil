@@ -291,7 +291,7 @@ export function buildMrdAuditorium(kit: WorldKit): void {
   {
     const st = clipBand(outline, T, 200), [s0, s1] = spanAt(hall, T), deep = clipBand(hall, T, H.ledT + 0.1);
     C.addPolygon(F.poly(st), H1, 'concrete', 'landing'); // a tag that can be climbed: nobody stays stuck under the stage front
-    k.fflat('wood', deep, H1 + 0.004, FLOOR, 1);
+    k.fflat('parquet', deep, H1 + 0.004, FLOOR, 1);
     k.fbox('plaster', s0, F0, T - 0.03, s1, H1 - 0.01, T, OAKD, 0.5);
     for (let s = H.steps[0][1] + 0.05; s < H.steps[1][0] - 0.1; s += 0.16) k.fbox('wood', s, F0 + 0.08, T - 0.055, s + 0.125, H1 - 0.08, T - 0.03, OAK); // fluted front
     k.fbox('wood', s0, H1 - 0.06, T - 0.08, s1, H1 + 0.006, T + 0.02, col('#a77c50'), 0.5);
@@ -351,7 +351,7 @@ export function buildMrdAuditorium(kit: WorldKit): void {
   for (const [y, u] of [[F0, L.u1], [L.f1, L.u2], [L.f2, L.u3]]) {
     const poly: Pt[] = [[d0, pt0], [d1, pt0], [d1, tw(d1) + 0.3], [d0, tw(d0) + 0.3]], flat: Pt[] = [[d0, pt0], [d1, pt0], [d1, tw(d1) + 0.01], [d0, tw(d0) + 0.01]];
     C.addPolygon(F.poly(poly), y > F0 ? 0.35 : F0, 'concrete', 'mrd:floor', y > F0 ? y - 0.35 : 0);
-    k.fflat('polished', flat, y + 0.006, MARBLE, 2); k.fflat('plaster', flat, u - 0.02, CEIL, 2, true);
+    k.fflat('marble', flat, y + 0.006, MARBLE, 2); k.fflat('plaster', flat, u - 0.02, CEIL, 2, true);
     // linings 4 cm inside: on the outline they were coplanar with the central wings' façades and flickered
     k.fbox('plaster', d0, y, pt0, d0 + 0.04, u, 38.4, YELLOW, 0.5); k.fbox('plaster', d1 - 0.04, y, pt0, d1, u, 38.9, YELLOW, 0.5); k.fbox('plaster', d0 + 0.04, y + 2.6, 38.1, d1 - 0.04, u, 38.3, YELLOW, 0.5);
     for (const e of [-1, 1]) { const s = (d0 + d1) / 2 + e * 1.13; k.fbox('wood', s - 0.025, y + 0.01, 37.05, s + 0.025, y + 2.55, 38.2, BLACK, 0.5); k.fbox('metal', s - e * 0.05 - 0.015, y + 0.7, 37.2, s - e * 0.05 + 0.015, y + 1.5, 37.24, col('#c9b487')); }

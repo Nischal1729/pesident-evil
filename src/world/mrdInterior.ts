@@ -201,8 +201,8 @@ export function buildMrdInterior(kit: WorldKit): void {
   // ================================================================ lobby (t 0…8.6) behind the east glazing
   const yl = F0 + 0.006;
   // charcoal granite bands: one along the glazing, diagonals across the lobby (frames 4:12–4:20)
-  k.fflat('polished', [[-12.5, 0.9], [12.3, 0.9], [12.3, 1.15], [-12.5, 1.15]], yl + 0.006, BAND, 2);
-  for (const s of [-9, -3, 3, 9]) k.fflat('polished', [[s - 0.12, 1.15], [s + 0.12, 1.15], [s + 3.1, 8.6], [s + 2.86, 8.6]], yl + 0.006, BAND, 2);
+  k.fflat('marble', [[-12.5, 0.9], [12.3, 0.9], [12.3, 1.15], [-12.5, 1.15]], yl + 0.006, BAND, 2);
+  for (const s of [-9, -3, 3, 9]) k.fflat('marble', [[s - 0.12, 1.15], [s + 0.12, 1.15], [s + 3.1, 8.6], [s + 2.86, 8.6]], yl + 0.006, BAND, 2);
   // end walls with the photo mosaics (north: PES UNIVERSITY letters, south: the compass emblem)
   fwall(k, 'plaster', 12.3, 0, 12.5, 8.8, F0, U1, CREAM);
   fwall(k, 'plaster', -12.7, 0, -12.5, 8.8, F0, U1, CREAM);
@@ -248,12 +248,12 @@ export function buildMrdInterior(kit: WorldKit): void {
   // ================================================================ passage (s ±1.6) and the administrative office
   fwall(k, 'plaster', -1.8, 8.8, -1.6, 15.3, F0, U1, CREAM);
   fwall(k, 'plaster', 1.6, 8.8, 1.8, 15.3, F0, U1, CREAM);
-  k.fflat('polished', [[-0.12, 8.8], [0.12, 8.8], [0.12, 15.3], [-0.12, 15.3]], yl + 0.006, BAND, 2);
+  k.fflat('marble', [[-0.12, 8.8], [0.12, 8.8], [0.12, 15.3], [-0.12, 15.3]], yl + 0.006, BAND, 2);
   for (const t of [10.2, 13.4]) { k.fbox('wood', -1.6, F0, t - 0.55, -1.57, F0 + 2.3, t + 0.55, DOOR, 0.5); k.flight(0, U1 - 0.03, t, 0.6, 1.2); }
   // office: s 1.8…12.3, t 8.8…15.1 (door from the lobby corridor)
   fwall(k, 'plaster', 1.8, 15.1, 12.3, 15.3, F0, U1, CREAM);
   fwall(k, 'plaster', 12.3, 8.8, 12.5, 15.1, F0, U1, CREAM);
-  k.fflat('polished', [[1.8, 8.8], [12.3, 8.8], [12.3, 15.1], [1.8, 15.1]], yl, col('#d2cfc6'), 2);
+  k.fflat('marble', [[1.8, 8.8], [12.3, 8.8], [12.3, 15.1], [1.8, 15.1]], yl, col('#d2cfc6'), 2);
   // one row of desks with ≥ 2 m walkways all round: the frame is turned ~59° to the 1 m nav grid, so a 1.8 m gap
   // between the desks, the counter and the cupboards left the corner behind them unreachable
   for (const [s, t] of [[4.7, 11.8], [8.0, 11.8]] as V2[]) desk(k, C, s, t, F0);
@@ -351,7 +351,7 @@ export function buildMrdInterior(kit: WorldKit): void {
   // charcoal bands framing the space under the void (frame 5:02: dark bands with a white marble field)
   for (let i = 0; i < 8; i++) {
     const a = mrdOctagon(L.voidR + 0.3)[i], b = mrdOctagon(L.voidR + 0.3)[(i + 1) % 8], a2 = oct5[i], b2 = oct5[(i + 1) % 8];
-    k.fflat('polished', [a2, b2, b, a], yl + 0.006, BAND, 2);
+    k.fflat('marble', [a2, b2, b, a], yl + 0.006, BAND, 2);
   }
   // 1st-floor slab: the atrium footprint minus the void (four pieces) minus the stairwell (south-west strip)
   const h5 = L.voidR * Math.tan(Math.PI / 8);
@@ -367,7 +367,7 @@ export function buildMrdInterior(kit: WorldKit): void {
   for (const [f, u] of [[F1, U1], [F2, U2]]) slabs.forEach((p, i) => {
     if (i === 4 && f === F2) return; // the corridor's wing has no 2nd floor to walk on
     C.addPolygon(F.poly(p), f - u, 'concrete', 'mrd:slab', u);
-    k.fflat('polished', p, f + 0.005, MARBLE, 2);
+    k.fflat('marble', p, f + 0.005, MARBLE, 2);
     k.fflat('plaster', p, u, CEIL, 2, true);
   });
   // slab edge fascia round the void and the stairwell
@@ -389,7 +389,7 @@ export function buildMrdInterior(kit: WorldKit): void {
     for (let i = 0; i < 8; i++) {
       const p = [ring[i], ring[(i + 1) % 8], oct5[(i + 1) % 8], oct5[i]];
       C.addPolygon(F.poly(p), top - und, 'concrete', 'mrd:gallery', und);
-      k.fflat('polished', p, top + 0.005, col('#d8d6cf'), 2);
+      k.fflat('marble', p, top + 0.005, col('#d8d6cf'), 2);
       k.fflat('plaster', p, und, CEIL, 2, true);
     }
     edgeRun(oct5, und, top, true);
@@ -491,8 +491,8 @@ export function buildMrdInterior(kit: WorldKit): void {
     const run = (sw.t1 - sw.t0) / n, rise = (y1 - y0) / n, low = y0 === F0, mb = k.b('metal'), rs = sw.s1 - 0.06, railC = col('#1e2023');
     for (let i = 0; i < n; i++) {
       const t0 = sw.t0 + i * run, y = y0 + (i + 1) * rise, foot = low ? F0 : Math.max(y0 - 0.02, y - 0.42);
-      k.fbox('polished', sw.s0, foot - 0.01, t0, sw.s1, y, t0 + run + 0.005, col('#e4e2dc'), 0.5);
-      k.fbox('polished', sw.s0, y - 0.004, t0 - 0.004, sw.s1, y + 0.004, t0 + 0.03, BAND); // dark nosing
+      k.fbox('marble', sw.s0, foot - 0.01, t0, sw.s1, y, t0 + run + 0.005, col('#e4e2dc'), 0.5);
+      k.fbox('marble', sw.s0, y - 0.004, t0 - 0.004, sw.s1, y + 0.004, t0 + 0.03, BAND); // dark nosing
       k.fbox('plaster', sw.s1, foot, t0, sw.s1 + 0.015, y - 0.03, t0 + run, WHITE, 0.5); // painted side towards the hall
     }
     // the upper flight in short pieces: one long ramp is solid down to its foot and would close the head of the flight below
@@ -588,7 +588,7 @@ export function buildMrdInterior(kit: WorldKit): void {
     // the bay: side wall, floor, black diamonds in the marble, a pin board on legs and a plant by the window, a bench
     k.wall('plaster', sa, at0, fa[0], at0, F0, U2, 0.2, CREAM, [], 'mrd:wall', -1);
     C.addPolygon(F.poly([[sa, at0], [sa, cz0 + 0.01], [fs(cz0), cz0 + 0.01], fa]), F0, 'concrete', 'mrd:floor');
-    const dia = (s: number, t: number, r: number, c: THREE.Color) => k.fflat('polished', [[s - r, t], [s, t - r], [s + r, t], [s, t + r]], yl + 0.006, c, 2);
+    const dia = (s: number, t: number, r: number, c: THREE.Color) => k.fflat('marble', [[s - r, t], [s, t - r], [s + r, t], [s, t + r]], yl + 0.006, c, 2);
     dia(-17.0, 17.25, 0.85, BLACK); dia(-18.7, 17.25, 0.85, BLACK); dia(-17.85, 16.2, 0.24, col('#3d4a44')); dia(-17.85, 18.3, 0.24, col('#3d4a44'));
     k.fbox('polished', -19.9, F0, at0 + 0.2, sa, F0 + 0.12, at0 + 0.24, SKIRT); k.fbox('polished', -20.1, F0, cz0 - 0.04, sa, F0 + 0.12, cz0, SKIRT);
     k.fbox('wood', -18.9, F0 + 0.75, cz0 - 0.2, -17.5, F0 + 1.95, cz0 - 0.15, col('#a8713c'), 0.5); for (const s of [-18.8, -17.6]) { k.fbox('wood', s - 0.03, F0, cz0 - 0.22, s + 0.03, F0 + 2.0, cz0 - 0.14, col('#6d4526')); k.fbox('wood', s - 0.03, F0, cz0 - 0.42, s + 0.03, F0 + 0.05, cz0 - 0.02, col('#6d4526')); }

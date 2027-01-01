@@ -52,7 +52,7 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   const B = (k: Mat): GeoBuffer => {
     let m = LIKE[k] ?? k, z = zone;
     if (ONE.has(m)) z = 'c'; else if (z[0] === 'f' && m !== 'wood') m = 'paint';
-    const q = `${z}|${m}`; let b = bufs.get(q); if (!b) bufs.set(q, (b = new GeoBuffer({ color: true }))); return b;
+    const q = `${z}|${m}`; let b = bufs.get(q); if (!b) bufs.set(q, (b = new GeoBuffer({ color: true, dry: true, grain: m }))); return b;
   };
   const decal: Draw['decal'] = (key, s, d, y, w, h, n, into = 'decal') => {
     const r = uv[key]; if (!r) { if (import.meta.env.DEV) console.warn('[be] no decal', key); return; }

@@ -9,22 +9,24 @@ import { SURF_PARS, surfUniforms } from './common';
  *     the top edge; geometry without it, 0, gets none), drip marks elsewhere,
  *   - damp, algae and mud rising from the ground (ground height from the site map),
  *   - grime and scuffs on horizontal faces,
- *   - sheltered or indoor places (site map A) stay cleaner.
+ *   - sheltered places (site map A) stay cleaner; indoors (aFT < 0, GeoBuffer `dry`) walls are clean roller-painted
+ *     plaster, only scuffed a little at the foot and touched at hand height.
  *   render    plaster / stone cladding / satin paint: normalised texture grain
- *   chips     speckled granite, honed or polished: slabs with slight tone steps and thin joints on floors
- *   wood      veneer and timber: long grain along the length, satin
+ *   chips     speckled granite, honed or polished (photographed, surf/chips.jpg): slabs with slight tone steps and thin joints on floors
+ *   wood      photographed grain (surf/wood.jpg) along the length of every piece, UVs in metres (GeoBuffer `grain`): veneer,
+ *             `boards` = laminate panels printed with knotty pine, `parquet` = lacquered strip floor
  */
 export interface DetailOpts { key: string; kind: 'render' | 'chips' | 'wood'; roughness: number; normalScale?: number; roughVar?: number; dirt: number; grain?: number; env?: number; /** render only: 0..1, how much whites are dulled outdoors (1 = dusty old paint) */ dull?: number;
-  /** render only: cladding joints (stone panels); flaked paint and hairline cracks over grey plaster. */
-  joints?: number; chips?: number; /** faces between two ground levels: how far in front of the face (m) its ground height is read */ step?: number }
+  /** render: cladding joints (stone panels); flaked paint and hairline cracks over grey plaster. chips: metres per texture repeat; share of the coarse black-and-white crystals. */
+  joints?: number; chips?: number; /** faces between two ground levels: how far in front of the face (m) its ground height is read */ step?: number; /** wood: 'boards', 'parquet'; chips: 'marble' = white slabs with grey veins (dark ones: pale flecks) */ board?: 'boards' | 'parquet' | 'marble' }
 
 const PARS = /* glsl */ `
 varying float vKT; varying vec3 vKW; varying vec2 vKUv;
-uniform vec4 uKit; // roughness variation, dirt, texture grain, joints (chips: metres per texture repeat, 0 = 0.82: crystals of about 6 mm)
+uniform vec4 uKit; // roughness variation, dirt, texture grain, joints (chips: metres per texture repeat, 0 = 1.3: crystals of about 1 cm)
 uniform float uKitChips, uKitDull;
-uniform sampler2D uSfWall; uniform sampler2D uSfPlace; uniform sampler2D uSfChips;
+uniform sampler2D uSfWall; uniform sampler2D uSfPlace; uniform sampler2D uSfChips; uniform sampler2D uSfWood;
 ${SURF_PARS}
-float kRough; vec3 kN;
+float kRough, kIn; vec3 kN, kBump;
 `;
 
 const MAIN = /* glsl */ `
@@ -40,7 +42,8 @@ const MAIN = /* glsl */ `
   #ifdef KIT_STEP
   pl.g = texture2D(uSfPlace, sUv + kN.xz * KIT_STEP * uSfSiteB.zw).g; // a wall between two levels: the ground in front of it
   #endif
-  float yg = P.y - pl.g * 3.4, outd = 1.0 - pl.a * 0.85;
+  kIn = step(vKT, -0.5); kBump = vec3(0.0);
+  float yg = P.y - pl.g * 3.4, outd = (1.0 - pl.a * 0.85) * (1.0 - kIn);
   vec4 n1 = texture2D(uSfNoise, P.xz / 13.0 + P.y * 0.043), n2 = texture2D(uSfNoise, mix(vec2(along, P.y), P.zx, step(0.5, hz)) / 3.7);
   float K = uKit.y;
   kRough = 1.0;
@@ -48,16 +51,26 @@ const MAIN = /* glsl */ `
     // speckled granite: chip texture in the plane of the face; slabs with thin joints on the floors
     vec2 cp = hz > 0.5 ? P.xz : vec2(along, P.y);
     vec2 cx = dFdx(cp), cy = dFdy(cp);
-    float cs = uKit.w > 0.0 ? uKit.w : 0.82;
+    float cs = uKit.w > 0.0 ? uKit.w : 1.3;
+    vec2 sz = vec2(1.2, 0.6);
+    #ifdef KIT_MARBLE
+    // every slab is its own cut of the sheet, half of them turned round
+    sz = vec2(1.22, 0.76); vec2 mc = cp / sz; mc.x += 0.5 * mod(floor(mc.y), 2.0);
+    vec4 mh = sfHash4(floor(mc) + 7.0); float mf = mh.z < 0.5 ? -1.0 : 1.0;
+    float mr = textureGrad(uSfChips, vec2(cp.x * 0.8 - cp.y * 0.6, cp.x * 0.6 + cp.y * 0.8) * mf / 2.2 + mh.xy, vec2(cx.x * 0.8 - cx.y * 0.6, cx.x * 0.6 + cx.y * 0.8) / 2.2, vec2(cy.x * 0.8 - cy.y * 0.6, cy.x * 0.6 + cy.y * 0.8) / 2.2).b * 2.0;
+    vec3 ch = vec3(0.6);
+    { float dk = smoothstep(0.2, 0.08, vColor.g); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.03, mr, 0.72), diffuseColor.rgb * 0.8 + vec3(0.09, 0.11, 0.1) * smoothstep(0.04, 0.34, 1.0 - mr), dk); }
+    #else
     vec3 ch = texture2D(uSfChips, cp / cs).rgb;
     #if KIT_DETAIL > 0
     ch = mix(ch, texture2D(uSfChips, vec2(0.8 * cp.x - 0.6 * cp.y, 0.6 * cp.x + 0.8 * cp.y) / (cs * 0.806) + 0.31).rgb, step(0.5, n1.b));
     #endif
-    diffuseColor.rgb *= mix(1.0, ch.r * 2.0, uKit.z * (hz > 0.5 ? 0.62 : 0.8));
+    diffuseColor.rgb *= mix(1.0, mix(ch.g, ch.r, uKitChips) * 2.0, uKit.z * (hz > 0.5 ? 0.8 : 1.0));
+    #endif
     if (hz > 0.5) { diffuseColor.rgb *= vec3(0.76, 0.74, 0.7); kRough *= 1.7; }
-    kRough *= 0.85 + 0.4 * (1.0 - ch.b);
+    kRough *= 1.18 - 0.28 * min(ch.r * 1.6, 1.0); // dark mica is duller
     if (hz > 0.5) {
-      vec2 sz = vec2(1.2, 0.6); vec2 c = cp / sz; c.x += 0.5 * mod(floor(c.y), 2.0);
+      vec2 c = cp / sz; c.x += 0.5 * mod(floor(c.y), 2.0);
       vec2 e = (0.5 - abs(fract(c) - 0.5)) * sz, fw = abs(cx) + abs(cy);
       float h = sfHash(floor(c));
       diffuseColor.rgb *= 0.94 + 0.12 * h;
@@ -65,17 +78,26 @@ const MAIN = /* glsl */ `
       diffuseColor.rgb *= 1.0 - 0.55 * j; kRough *= 0.9 + 0.35 * h; kRough = mix(kRough, 4.0, j);
     }
   #elif KIT_KIND == 2
-    // timber: grain runs up vertical faces and along u on horizontal ones
-    vec2 wp = hz > 0.5 ? vKUv.yx : vec2(along, P.y);
-    float g1 = texture2D(uSfNoise, wp / vec2(0.42, 5.5)).r, g2 = texture2D(uSfNoise, wp / vec2(1.7, 9.0) + 0.3).g;
-    float fig = 0.5 + 0.5 * sin(wp.x * 46.0 + g2 * 17.0);
-    float gr = g1 * 0.66 + fig * 0.1 + g2 * 0.24;
-    diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.86, 0.82, 0.76), diffuseColor.rgb * vec3(1.06, 1.05, 1.04), smoothstep(0.1, 0.9, gr));
-    kRough *= 0.85 + 0.35 * g1;
+    // timber: the grain runs along v
+    #if KIT_KIND == 2 && defined(KIT_BOARDS)
+      // laminate panels of 0.62 x 2.44 m with a print of knotty pine, the rows shifted against each other, dark open joints
+      vec2 wq = vKUv / vec2(0.62, 2.44); float wc = floor(wq.x); wq.y += fract(wc * 0.382);
+      vec2 wi = vec2(wc, floor(wq.y)), we = (0.5 - abs(fract(wq) - 0.5)) * vec2(0.62, 2.44), wf = fwidth(vKUv);
+      float wh = sfHash(wi + 17.0), wr = textureGrad(uSfWood, (vKUv + vec2(floor(wh * 16.0) * 0.1125, wh * 7.0)) / 1.8, dFdx(vKUv) / 1.8, dFdy(vKUv) / 1.8).r * 2.0;
+      wr = mix(1.0, wr, uKit.z) * (0.93 + 0.14 * sfHash(wi + 3.0));
+      wr *= 1.0 - 0.7 * max(mix(sfLine(we.x, 0.0018, wf.x), 0.006, smoothstep(0.1, 0.5, wf.x)), sfLine(we.y, 0.0018, wf.y));
+    #elif defined(KIT_PARQUET)
+      float wr = mix(1.0, texture2D(uSfWood, vKUv / vec2(1.37, 2.6)).b * 2.0, uKit.z);
+    #else
+      float wr = mix(1.0, texture2D(uSfWood, vKUv / vec2(0.8, 1.5)).g * 2.0, uKit.z) * (0.93 + 0.14 * n2.g);
+    #endif
+    diffuseColor.rgb *= pow(vec3(wr), vec3(0.88, 1.04, 1.18)); // the dark of the grain is redder
+    kRough *= 1.25 - 0.25 * min(wr, 1.6);
   #else
-    diffuseColor.rgb *= 0.955 + 0.09 * (n1.a * 0.6 + n2.a * 0.4);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb, kIn); // indoors: an even coat of paint
+    diffuseColor.rgb *= 0.955 + 0.09 * (n1.a * 0.6 + n2.a * 0.4) * (1.0 - 0.5 * kIn) + 0.02 * kIn;
     // outdoor whites are dusty: compress albedo above 0.42 so nothing comes near 1
-    { float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), t = 0.42 + max(l - 0.42, 0.0) * 0.42; diffuseColor.rgb *= mix(1.0, min(1.0, t / max(l, 1e-3)), (0.35 + 0.65 * outd) * uKitDull); }
+    { float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), t = 0.42 + max(l - 0.42, 0.0) * 0.42; diffuseColor.rgb *= mix(1.0, min(1.0, t / max(l, 1e-3)), mix((0.35 + 0.65 * outd) * uKitDull, 0.15, kIn)); }
     #if KIT_DETAIL > 0
     float wft = vKT > 0.5 ? vKT - 1.0 : 50.0;
     if (hz < 0.5 && uKit.w > 0.0 && wft < 49.0) {
@@ -86,9 +108,28 @@ const MAIN = /* glsl */ `
       float jn = max(sfLine(je.x, 0.003, jw.x), wft > 0.2 ? sfLine(je.y, 0.003, jw.y) : 0.0);
       diffuseColor.rgb *= mix(1.0, (1.0 + (0.09 * sfHash(vec2(floor(jp.x), row)) - 0.05) * uKitDull) * (1.0 - 0.5 * jn), smoothstep(0.04, 0.09, vColor.r - vColor.b));
     }
+    #ifdef KIT_JOINTS
+    { // the dark grey pieces of this key (plinths, fascias, parapets) are flamed granite
+      float dk = smoothstep(0.13, 0.09, dot(vColor.rgb, vec3(0.3333)));
+      diffuseColor.rgb *= mix(1.0, texture2D(uSfChips, mix(vec2(along, P.y), P.xz, step(0.5, hz)) / 0.9).g * 2.0, dk * 0.9);
+      K *= 1.0 - 0.7 * dk;
+    }
+    #endif
+    vec4 n3 = texture2D(uSfNoise, mix(vec2(along, P.y), P.xz, step(0.5, hz)) / 0.83);
+    { // indoors: the trowel's and the roller's marks
+      vec2 kb = (n3.rg - 0.5) * 0.05 * kIn * smoothstep(0.03, 0.1, roughness - 0.4);
+      kBump = hz > 0.5 ? vec3(kb.x, 0.0, kb.y) : vec3(kT.x * kb.x, kb.y, kT.y * kb.x);
+      kRough *= 1.0 - 0.22 * kIn;
+      // scuffs along the skirting, hands at the height of hands
+      float ab = -vKT - 1.0;
+      if (kIn > 0.5 && hz < 0.5 && ab < 2.0) {
+        float sc = smoothstep(0.34, 0.0, ab) * smoothstep(0.35, 0.9, n3.b * 0.5 + n2.r * 0.5), ha = smoothstep(0.45, 0.0, abs(ab - 1.15)) * smoothstep(0.55, 0.95, n2.g * 0.7 + n3.a * 0.3);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.58, 0.52), clamp(sc * 0.6 + ha * 0.28, 0.0, 1.0) * (0.3 + 0.7 * step(0.1, vColor.g)));
+        kRough *= 1.0 - 0.12 * ha;
+      }
+    }
     if (hz < 0.5 && uKitChips > 0.0) {
       // paint flaking off near the ground and along top edges, hairline cracks
-      vec4 n3 = texture2D(uSfNoise, vec2(along, P.y) / 0.83);
       float low = smoothstep(1.1, 0.0, yg), topE = smoothstep(0.12, 0.0, wft), fl = smoothstep(0.77, 0.8, n2.g * 0.42 + n3.r * 0.42 + 0.27 * max(low, topE)) * uKitChips * outd;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.255, 0.23) * (0.8 + 0.4 * n3.b), fl * 0.85);
       diffuseColor.rgb *= 1.0 - 0.4 * uKitChips * outd * smoothstep(0.5, 0.8, texture2D(uSfGrunge, vec2(along, P.y) / 5.3).r) * step(0.45, n1.r);
@@ -110,7 +151,7 @@ const MAIN = /* glsl */ `
       diffuseColor.rgb *= mix(vec3(1.0), vec3(0.37, 0.38, 0.34), st);
       if (yg > -0.2 && yg < 2.0) {
         float bs = textureGrad(uSfWall, vec2(along / 4.1 + 0.37, clamp(yg / 1.5, 0.01, 0.99)), vec2(dp.x / 4.1, dq.x / 1.5), vec2(dp.y / 4.1, dq.y / 1.5)).g;
-        float kb = K * mix(1.0, 0.5, pl.a);
+        float kb = K * mix(1.0, 0.5, pl.a) * (1.0 - kIn);
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.42, 0.42, 0.34), clamp(bs * kb * (0.4 + 0.9 * n1.r), 0.0, 0.8));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.225, 0.16, 0.11), smoothstep(0.35, 0.0, yg - 0.18 * n2.b) * 0.55 * kb);
       }
@@ -122,7 +163,7 @@ const MAIN = /* glsl */ `
       diffuseColor.rgb *= 1.0 - 0.34 * K * gm;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.17, 0.125), K * 0.3 * smoothstep(0.35, 0.8, texture2D(uSfSite, sUv).r * 0.8 + n2.r * 0.35) * outd);
       kRough *= 1.0 + K * (0.9 * gm + 0.5 * gr.b);
-    } else diffuseColor.rgb *= 1.0 - 0.2 * K * (0.2 + 0.8 * outd) * smoothstep(0.5, 0.9, n1.r); // damp patches on undersides, hardly any indoors
+    } else diffuseColor.rgb *= 1.0 - 0.2 * K * outd * smoothstep(0.5, 0.9, n1.r); // damp patches on undersides, hardly any indoors
   }
   #endif
 }`;
@@ -155,12 +196,15 @@ export function detailMaterial(set: PBRSet, o: DetailOpts): THREE.MeshStandardMa
 #endif
   vKW = (modelMatrix * kw).xyz; }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define KIT_KIND ${kind}\n#define KIT_DETAIL ${detail}\n${o.step ? `#define KIT_STEP ${o.step.toFixed(2)}\n` : ''}${PARS}`)
+      .replace('#include <common>', `#include <common>\n#define KIT_KIND ${kind}\n#define KIT_DETAIL ${detail}\n${o.kind === 'render' && o.joints ? '#define KIT_JOINTS\n' : ''}${o.board ? `#define KIT_${o.board.toUpperCase()}\n` : ''}${o.step ? `#define KIT_STEP ${o.step.toFixed(2)}\n` : ''}${PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${MAIN}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * kRough, 0.04, 1.0);');
+    if (kind === 0 && detail > 0) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `vec3 kGeo = normal;
+#include <normal_fragment_maps>
+normal = normalize(mix(normal, kGeo, kIn * 0.75) + (viewMatrix * vec4(kBump, 0.0)).xyz);`);
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => `kit2_${kind}_${detail}_${useMap ? 1 : 0}_${o.step ?? 0}`;
+  m.customProgramCacheKey = () => `kit3_${kind}_${detail}_${useMap ? 1 : 0}_${o.step ?? 0}_${o.kind === 'render' && o.joints ? 1 : 0}_${o.board ?? ''}`;
   return m;
 }
 
@@ -183,18 +227,18 @@ export function kerbMaterial(): THREE.MeshStandardMaterial {
   float pt = mix(odd, 0.5, far);
   vec3 paint = mix(vec3(0.035, 0.034, 0.033), vec3(0.56, 0.54, 0.49), pt) * (0.85 + 0.3 * b.r);
   float je = min(f, 1.0 - f), top = smoothstep(0.7, 1.0, vKUv.y);
-  // wear on the arris and near joints, whole flakes elsewhere
-  kWear = smoothstep(0.56, 0.7, a.g * 0.5 + b.g * 0.3 + g.b * 0.12 + 0.16 * smoothstep(0.09, 0.0, je) + 0.16 * (1.0 - abs(vKUv.y - 0.88) * 8.0) * step(abs(vKUv.y - 0.88), 0.125) + (h - 0.5) * 0.22);
-  vec3 c = mix(paint, conc, kWear * 0.9);
-  c = mix(c, vec3(0.03), smoothstep(0.62, 0.8, texture2D(uSfNoise, vec2(q.x / 2.3, vKW.y * 3.1)).r) * (1.0 - top) * 0.55); // tyre rub
-  c = mix(c, vec3(0.17, 0.125, 0.085), smoothstep(0.62, 0.0, vKUv.y - 0.35 * a.r) * 0.72); // mud splash
-  c *= 1.0 - 0.3 * top * smoothstep(0.45, 0.8, b.b);
+  // repainted every year: worn on the arris and at the joints, a few small flakes, dust from the road
+  kWear = smoothstep(0.66, 0.78, a.g * 0.42 + b.g * 0.28 + g.b * 0.2 + 0.1 * smoothstep(0.06, 0.0, je) + 0.13 * (1.0 - abs(vKUv.y - 0.88) * 8.0) * step(abs(vKUv.y - 0.88), 0.125) + (h - 0.5) * 0.12);
+  vec3 c = mix(paint, conc, kWear * 0.85);
+  c = mix(c, vec3(0.035), smoothstep(0.78, 0.92, texture2D(uSfNoise, vec2(q.x / 2.3, vKW.y * 3.1)).r) * (1.0 - top) * 0.45); // tyre rub
+  c = mix(c, vec3(0.2, 0.16, 0.12), 0.06 + smoothstep(0.34, 0.0, vKUv.y - 0.22 * a.r) * 0.5); // road dust, splashed at the foot
+  c *= 1.0 - 0.16 * top * smoothstep(0.45, 0.8, b.b);
   c *= 1.0 - 0.75 * smoothstep(0.03, 0.012, je) * (1.0 - far);
   diffuseColor.rgb *= c; }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.62, 0.95, kWear);');
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => 'kit_kerb2';
+  m.customProgramCacheKey = () => 'kit_kerb3';
   return m;
 }
 

@@ -280,8 +280,8 @@ export async function loadWorldTextures(assets: Assets) {
     assets.pbr('concrete_wall_008'), // exposed concrete (metro piers, service structures)
   ]);
   // packed inputs of the weathered surfaces (src/world/surfaces/common.ts, tools/surfaces/build_ground.py)
-  const [grain, conc, grunge, turf, wall, chips, leafy, soil, stains] = await Promise.all([
-    ...['asphalt', 'concrete', 'grunge', 'turf', 'wall', 'chips'].map((f) => assets.texture(`${base}surf/${f}.jpg`, { srgb: f === 'turf' })),
+  const [grain, conc, grunge, turf, wall, chips, wood, leafy, soil, stains] = await Promise.all([
+    ...['asphalt', 'concrete', 'grunge', 'turf', 'wall', 'chips', 'wood'].map((f) => assets.texture(`${base}surf/${f}.jpg`, { srgb: f === 'turf' })),
     assets.texture(`${base}leafy_grass/diff.jpg`, { srgb: true }), assets.texture(`${base}red_dirt_mud_01/diff.jpg`, { srgb: true }),
     assets.texture(`${base}surf/stains.webp`, { srgb: false, repeat: false }),
   ]);
@@ -290,6 +290,7 @@ export async function loadWorldTextures(assets: Assets) {
   if (grunge) surfUniforms.uSfGrunge.value = grunge;
   if (turf) surfUniforms.uSfTurf.value = turf;
   if (chips) surfUniforms.uSfChips.value = chips;
+  if (wood) surfUniforms.uSfWood.value = wood;
   if (wall) surfUniforms.uSfWall.value = wall;
   if (leafy) surfUniforms.uSfLeafy.value = leafy;
   setFacadeRender(stucco); setDetailRender(stucco);

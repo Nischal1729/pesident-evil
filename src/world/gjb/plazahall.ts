@@ -32,7 +32,7 @@ export function plazaCeiling(kit: WorldKit, colsX: number[], colsZ: number[]): v
     for (const [z0, z1] of [[colsZ[0] + 0.47, zS - 0.42], [colsZ[1] + 0.47, colsZ[0] - 0.47], [NaN, colsZ[1] - 0.47]]) {
       const na = z0 === z0 ? z0 : zN(a) + 0.2, nb = z0 === z0 ? z0 : zN(b) + 0.2;
       if (z1 - Math.max(na, nb) < 0.5) continue;
-      kit.buf('wood', m, z1).flatPoly([[a, na], [b, nb], [b, z1], [a, z1]], ROOF - 0.14, PANEL, 1.4, true);
+      kit.buf('boards', m, z1).flatPoly([[a, na], [b, nb], [b, z1], [a, z1]], ROOF - 0.14, PANEL, 1.4, true);
       for (const z of z1 - na > 3 ? [na + 1.2, z1 - 1.2] : [(na + z1) / 2]) kit.box('emissive', m, ROOF - 0.145, z, 0.11, 0.012, 0.11, 0, col('#ffffff'));
     }
   }
