@@ -35,16 +35,7 @@ export function buildEastPlaza(kit: WorldKit): void {
 // ------------------------------------------------------------------------------------------------ helpers
 /** Wall a → b whose bottom and top run straight from the heights at a to those at b. */
 function raked(kit: WorldKit, key: DetailKey, a: V2, b: V2, thick: number, bot: [number, number], top: [number, number], c: THREE.Color, uv = 0.5): void {
-  const [p, q, r, s] = segPoly(a, b, thick), g = kit.buf(key, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, n: P3 = [-uz, 0, ux], m: P3 = [uz, 0, -ux];
-  const at = (v: V2, y: number): P3 => [v[0], y, v[1]];
-  quad3(g, [at(p, bot[0]), at(q, bot[1]), at(q, top[1]), at(p, top[0])], m, c, uv);
-  quad3(g, [at(s, bot[0]), at(r, bot[1]), at(r, top[1]), at(s, top[0])], n, c, uv);
-  const k = (top[1] - top[0]) / l, up = new THREE.Vector3(-k * ux, 1, -k * uz).normalize();
-  quad3(g, [at(p, top[0]), at(q, top[1]), at(r, top[1]), at(s, top[0])], [up.x, up.y, up.z], c, uv);
-  quad3(g, [at(p, bot[0]), at(q, bot[1]), at(r, bot[1]), at(s, bot[0])], [0, -1, 0], c, uv);
-  quad3(g, [at(p, bot[0]), at(s, bot[0]), at(s, top[0]), at(p, top[0])], [-ux, 0, -uz], c, uv);
-  quad3(g, [at(q, bot[1]), at(r, bot[1]), at(r, top[1]), at(q, top[1])], [ux, 0, uz], c, uv);
+  kit.buf(key, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2).rakedBox(a, b, thick, bot, top, c, uv);
 }
 /** Wall with a coping that oversails it on both sides. */
 function capped(kit: WorldKit, a: V2, b: V2, thick: number, bot: [number, number], top: [number, number], c: THREE.Color, key: DetailKey = 'white', cap = CAP): void {

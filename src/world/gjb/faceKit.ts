@@ -61,25 +61,7 @@ export function colonnadeFrom(s: number): Rhythm {
 
 /** Upright wall a → b with a sloped top and/or foot: [foot, top] height at each end. */
 export function slopedWall(kit: WorldKit, key: DetailKey, a: V2, b: V2, ya: V2, yb: V2, t: number, c: THREE.Color): void {
-  const B = kit.buf(key, a[0], a[1]);
-  const l = dist(a, b), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, h = t / 2;
-  for (const s of [1, -1]) {
-    const q: [V2, number, number][] = [[a, ya[0], 0], [b, yb[0], l], [b, yb[1], l], [a, ya[1], 0]];
-    const ids = q.map(([p, y, u]) => B.vert(p[0] + nx * h * s, y, p[1] + nz * h * s, nx * s, 0, nz * s, u * 0.5, y * 0.5, c));
-    if (s > 0) B.quad(ids[0], ids[1], ids[2], ids[3]); else B.quad(ids[0], ids[3], ids[2], ids[1]);
-  }
-  const cap = (pts: [number, number, number][], n: [number, number, number]) => {
-    const e1 = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]], e2 = [pts[2][0] - pts[0][0], pts[2][1] - pts[0][1], pts[2][2] - pts[0][2]];
-    const d = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2];
-    const q = d < 0 ? [pts[0], pts[3], pts[2], pts[1]] : pts, flat = Math.abs(n[1]) > 0.5;
-    const ids = q.map((p) => B.vert(p[0], p[1], p[2], n[0], n[1], n[2], (flat ? p[0] : p[0] * Math.abs(n[2]) + p[2] * Math.abs(n[0])) * 0.5, (flat ? p[2] : p[1]) * 0.5, c));
-    B.quad(ids[0], ids[1], ids[2], ids[3]);
-  };
-  const L = (p: V2, y: number, s: number): [number, number, number] => [p[0] + nx * h * s, y, p[1] + nz * h * s];
-  cap([L(a, ya[0], 1), L(a, ya[0], -1), L(a, ya[1], -1), L(a, ya[1], 1)], [-nz, 0, nx]);
-  cap([L(b, yb[0], 1), L(b, yb[0], -1), L(b, yb[1], -1), L(b, yb[1], 1)], [nz, 0, -nx]);
-  const rise = (yb[1] - ya[1]) / l, m = Math.hypot(1, rise);
-  cap([L(a, ya[1], 1), L(b, yb[1], 1), L(b, yb[1], -1), L(a, ya[1], -1)], [(-rise * nz) / m, 1 / m, (rise * nx) / m]);
+  kit.buf(key, a[0], a[1]).rakedBox(a, b, t, [ya[0], yb[0]], [ya[1], yb[1]], c);
 }
 
 /** Dark metal copings along outer faces (left-hand side out), each at its height. */

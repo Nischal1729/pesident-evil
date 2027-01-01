@@ -84,7 +84,8 @@ function road(kit: WorldKit): void {
   granite(kit, [-97, wz(-97) + 0.23], [-88.4, wz(-88.4) + 0.23], 3.0);
   // steps up to the house between the granite wall and the transformer yard
   for (let k = 0; k < 4; k++) kit.box('concrete', -86.6, 0.1 + k * 0.1, -108.2 - k * 0.45, 3.4, 0.2 + k * 0.2, 0.45, 0, CONC.clone().multiplyScalar(0.92), 0.5);
-  kit.collision.addPolygon([[-88.3, -110.1], [-84.9, -110.1], [-84.9, -109.3], [-88.3, -109.3]], 0.6, 'concrete', 'landing');
+  kit.collision.addPolygon([[-88.3, -109.8], [-84.9, -109.8], [-84.9, -109.3], [-88.3, -109.3]], 0.8, 'concrete', 'landing');
+  kit.collision.addRamp([[-88.3, -109.3], [-84.9, -109.3], [-84.9, -107.85], [-88.3, -107.85]], [-86.6, -109.3], [-86.6, -107.85], 0.8, 0, 'concrete', 'stair');
   const n: V2[] = [-88.6, -97, -103, -120, -135, -176].map((x): V2 => [x, wz(x) + (x > -100 ? 0.75 : 0)]);
   for (let i = 1; i < n.length; i++) {
     const a = n[i - 1], b = n[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.round(len / 1.25);
