@@ -29,8 +29,8 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Meter boxes | `backGate.ts` road, `mrdShell.ts` northYard, `southBlocks.ts` | 10 ▫ | boxes | 2 | todo |
 | Water tanks on roofs, solar heaters | `Campus.ts`, `city/nearHouses.ts` | instanced | cylinders | 3 | fine (only from afar) |
 | Street lamps | `Campus.ts` buildLamps | 502 ▫ | beams, boxes | 2 | waits (edges helper) |
-| Potted palm | `shapes.ts` pottedPlant; `hostel.ts` areca; `hostelGarden.ts` pot | 92 + 44 + 75 ▫ | zigzag leaves | 1 | todo: kit `palm_pot` |
-| Cube planter with cycad | `landscape.ts` planterCube | 46 ▫ | boxes, cone stems | 1 | todo |
+| Potted palm | `shapes.ts` pottedPlant; `hostel.ts` areca; `hostelGarden.ts` pot | 92 + 44 + 75 ▫ | kit `palm_pot`, `pot_clay` | 1 | done |
+| Cube planter with cycad | `landscape.ts` planterCube | 46 ▫ | kit `planter_cube`, plants as they were | 1 | done |
 | Doors, leaves, handles | every builder | ~900 ▫ | boxes | 1 | todo: kit door furniture + edges |
 | Window frames, mullions | `gjb/faceKit.ts`, `openings.ts`, `bayfacade.ts` | ~3300 ▫ | boxes | 2 | edges |
 | Railings, hand rails | every builder | ~2500 ▫ | beams | 1 | edges |
@@ -97,12 +97,12 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 
 | Object | Where | Number | Made of | Pr | State |
 |---|---|---|---|---|---|
-| Opera House: speakers' chairs, lectern, sofas | `gjb/operaThings.ts` | new | own models | 1 | todo: compare with the kit |
-| Opera House: foyer desk, seats along boards, green room, wings | `gjb/operaFoyer.ts` | 1448 ▫ | boxes | 1 | todo |
-| Opera House: seats | `gjb/operaSeats.ts` | instanced | boxes near and far | 1 | todo |
-| Opera House: control room (consoles, screens) | `gjb/opera.ts` controlRoom | 236 ▫ | boxes | 2 | todo |
-| Coffee stall: machine, grinder, cakes, cups, bin, shelves, high tables | `gjb/coffee.ts` | 297 ▫ | boxes, cylinders | 1 | todo |
-| PESU 52: tables, chairs, boards, shelves | `gjb/pesu52.ts` | 366 ▫ | boxes | 1 | todo |
+| Opera House: speakers' chairs, lectern, sofas | `gjb/operaThings.ts` | new | kit `chair_gold`, `sofa`; lectern own model | 1 | done |
+| Opera House: foyer desk, seats along boards, green room, wings | `gjb/operaFoyer.ts` | 1448 ▫ | kit: counter, benches, lamp mirrors, clothes rail, shelves, switch cabinet, stand lamps | 1 | done; wall frames edges |
+| Opera House: seats | `gjb/operaSeats.ts` | instanced | kit `hallSeat`, near and far | 1 | done |
+| Opera House: control room (consoles, screens) | `gjb/opera.ts` controlRoom | 236 ▫ | kit: consoles, screens, racks, chairs, cupboards | 2 | done |
+| Coffee stall: machine, grinder, cakes, cups, bin, shelves, high tables | `gjb/coffee.ts` | 297 ▫ | kit | 1 | done |
+| PESU 52: tables, chairs, boards, shelves | `gjb/pesu52.ts` | 366 ▫ | kit: chairs, bean bags, lockers, printers, lamps, boards, loudspeakers, coolers | 1 | done; long desks edges |
 | Admission hall: counters, linked chairs, standees | `gjb/admission.ts` | 220 ▫ | boxes | 1 | waits (GJB) |
 | Admission hall: gold letter tree, elephant | `gjb/admission.ts` | 1498 ▫ | strokes, few boxes | 2 | waits (GJB) |
 | North-east lobby: reception, linked chairs, glass case, lounge | `gjb/nelobby.ts` | 1133 ▫ | boxes | 1 | todo |
@@ -113,7 +113,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Class and lab rooms: bench desks, teacher's table, lab benches, cubicles, almirahs, oak chairs | `gjb/rooms.ts` | 1313 ▫ | boxes | 1 | todo |
 | Parking: labs, store, pipes, signs, wheel stops | `gjb/parking.ts` | 2347 ▫ | boxes | 1 | todo |
 | Cafeteria at the lawn: tables, chairs, ring lamps | `gjb/interiors.ts` | 155 ▫ | boxes | 1 | todo |
-| Gym G-1, sports hall: stands, hoops, mats | `gjb/sportshall.ts` | 1116 ▫ | boxes | 2 | waits (GJB) |
+| Gym G-1, sports hall: stands, hoops, mats | `gjb/sportshall.ts` | 1116 ▫ | machines of its own, curved (`gjb/gym.ts`, `gjb/gymkit.ts`); stands boxes | 2 | gym done; sports hall stands waits (GJB) |
 | Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | boxes | 2 | todo |
 | Auditorium foyer, road deck, porches | `gjb/audi.ts`, `roaddeck.ts`, `eastface.ts` | 1163 ▫ | boxes | 2 | edges; inlet, planter todo |
 | Library's walk: hose, junction box | `gjb/library.ts` | 13 ▫ | boxes | 2 | todo |

@@ -1,5 +1,5 @@
 import { curve, lerp, rrect, type Kind, type Model, type P2, type P3 } from './mesh';
-import { glide, loft, screw } from './models';
+import { glide, loft, screw } from './parts';
 
 /**
  * More of the furniture kit (models.ts has the rules: origin on the floor or the table top, who uses it looks to +z, or faces
@@ -59,7 +59,7 @@ function goldChair(m: Model): void {
   m.mat('steel', G); for (const [z, h] of [[0.205, 0.36], [-0.222, 0.36]]) m.tube([[-0.21, h, z], [0.21, h, z]], 0.008, { n: 6, cap: false });
   m.mat('wood', '#4a3320').box(0, 0.437, 0.01, 0.41, 0.012, 0.42, { r: 0.004 });
   m.mat('cloth', C, { tint: true }).cushion(0, 0.468, 0.015, 0.44, 0.056, 0.45, 0.026, 0.024, { touch: (x, z) => 0.95 - 1.4 * Math.hypot(x, z) });
-  const B = (u: number, v: number): P3 => { const x = u * 2 - 1, d = [[-0.5, 0.5], [0.5, 0.5], [0, 0.22], [0, 0.78]].reduce((a, [p, q]) => Math.max(a, Math.exp(-(((x - p) / 0.16) ** 2 + ((v - q) / 0.13) ** 2))), 0); return [-x * (0.196 - 0.012 * v), 0.53 + 0.33 * v + 0.02 * (1 - x * x) * v, -0.222 - 0.06 * v + 0.03 * x * x + 0.018 * (1 - x ** 4) * Math.sin(Math.PI * v) ** 0.5 - 0.012 * d]; };
+  const B = (u: number, v: number): P3 => { const x = u * 2 - 1, d = [[-0.5, 0.5], [0.5, 0.5], [0, 0.22], [0, 0.78]].reduce((a, [p, q]) => Math.max(a, Math.exp(-(((x - p) / 0.16) ** 2 + ((v - q) / 0.13) ** 2))), 0); return [-x * (0.196 - 0.012 * v), 0.53 + 0.33 * v + 0.02 * (1 - x * x) * v, -0.222 - 0.06 * v + 0.03 * x * x + 0.018 * (1 - x ** 4) * (1 - (2 * v - 1) ** 4) - 0.012 * d]; };
   m.sheet(B, 16, 14, 0.026, { su: 0.4, sv: 0.34, touch: (_u, v) => 0.5 + 0.3 * v });
   if (!m.lod) for (const [u, v] of [[0.25, 0.5], [0.75, 0.5], [0.5, 0.22], [0.5, 0.78]]) { const p = B(u, v); m.at([p[0], p[1], p[2] + 0.012], () => m.lathe([[0.009, 0], [0.007, 0.004], [0, 0.005]], 10), 0, 90); }
 }
@@ -273,18 +273,22 @@ function steelShelf(m: Model, w = 1.2, h = 2, n = 4, d = 0.45): void {
 
 /** Seat of the big halls, tipped up: pleated back with a rolled head, crest, its own left side panel with the arm pad (the neighbour brings the right one). Colours: cloth, light head, dark parts, shell, arm, crest. */
 export function hallSeat(m: Model, [seat, lt, dk, back, arm, crest]: string[], pitch = 0.56): void {
-  const n = m.lod ? 2 : 8, F = [[-0.05, 0.4, 0.232], [-0.07, 0.49, 0.24], [-0.09, 0.59, 0.243], [-0.108, 0.69, 0.245], [-0.126, 0.79, 0.245], [-0.145, 0.91, 0.243], [-0.157, 0.975, 0.236], [-0.178, 1.022, 0.215], [-0.2, 1.036, 0.2]];
+  const n = m.lod ? 2 : 6, F = [[-0.05, 0.4, 0.232], [-0.07, 0.49, 0.24], [-0.09, 0.59, 0.243], [-0.108, 0.69, 0.245], [-0.126, 0.79, 0.245], [-0.145, 0.91, 0.243], [-0.157, 0.975, 0.236], [-0.178, 1.022, 0.215], [-0.2, 1.036, 0.2]];
   // the front in five pleats: between two seams the cloth swells
   m.mat('cloth', seat); const P = (u: number, v: number): P3 => { const [z, y, w] = curve(F, v), x = u * 2 - 1, q = v * 8, pleat = q < 5 ? Math.abs(Math.sin(Math.PI * q)) ** 0.5 : 1, side = 1 - Math.abs(x) ** 4; return [-x * w, y + 0.02 * (1 - x * x) * Math.max(0, v - 0.6), z + (0.012 + 0.02 * pleat) * side * (1 - Math.max(0, v - 0.8) * 4)]; };
-  if (m.lod) { m.sheet(P, 2, 3, 0.03, { su: 0.47, sv: 0.66 }); } else { m.sheet((u, v) => P(u, v * 0.625), n, 20, 0.03, { su: 0.47, sv: 0.42, touch: () => 0.55 }); m.mat('cloth', lt).sheet((u, v) => P(u, 0.625 + v * 0.375), n, 9, 0.034, { su: 0.47, sv: 0.24, touch: () => 0.8 }); }
-  m.mat('plastic', back).sheet((u, v) => { const [z, y, w] = curve([[-0.115, 0.37, 0.236], [-0.165, 0.68, 0.247], [-0.208, 0.94, 0.24], [-0.214, 0.985, 0.226]], v), x = u * 2 - 1; return [x * w, y, z - 0.018 * (1 - x ** 4)]; }, m.lod ? 1 : 6, m.lod ? 2 : 7, 0.005, { su: 0.47, sv: 0.62 });
-  if (!m.lod) m.mat('steel', crest).at([0, 0.925, -0.109], () => m.lathe([[0.024, 0], [0.023, 0.003], [0.017, 0.004], [0, 0.0045]], 14), 0, 82);
+  if (m.lod) { m.sheet(P, 2, 3, 0.03, { su: 0.47, sv: 0.66 }); } else { m.sheet((u, v) => P(u, v * 0.625), n, 15, 0.03, { su: 0.47, sv: 0.42, touch: () => 0.55 }); m.mat('cloth', lt).sheet((u, v) => P(u, 0.625 + v * 0.375), n, 7, 0.034, { su: 0.47, sv: 0.24, touch: () => 0.8 }); }
+  m.mat('plastic', back).sheet((u, v) => { const [z, y, w] = curve([[-0.115, 0.37, 0.236], [-0.165, 0.68, 0.247], [-0.208, 0.94, 0.24], [-0.214, 0.985, 0.226]], v), x = u * 2 - 1; return [x * w, y, z - 0.018 * (1 - x ** 4)]; }, m.lod ? 1 : 4, m.lod ? 1 : 5, 0.005, { su: 0.47, sv: 0.62 });
+  { const q = P(0.5, 0.8), d = P(0.5, 0.84), z = q[2] + (m.lod ? 0.016 : 0.019), lean = (Math.atan2(d[1] - q[1], q[2] - d[2]) * 180) / Math.PI; m.mat('steel', crest).at([0, q[1], z], () => m.lod ? m.lathe([[0.024, 0.003], [0, 0.0045]], 6) : m.lathe([[0.024, 0], [0.023, 0.003], [0.017, 0.004], [0, 0.0045]], m.lod ? 8 : 14), 0, lean); }
+  const x = -pitch / 2;
+  if (m.lod) { // (a thousand of them may be in sight; all of it lies inside the detailed one)
+    m.mat('plastic', dk).box(0, 0.435, 0.135, 0.43, 0.22, 0.06, { r: 0 }); m.mat('cloth', dk).box(x, 0.46, 0.04, 0.03, 0.29, 0.28, { r: 0 }); m.mat('paint', BLACK).box(x, 0.155, 0, 0.045, 0.31, 0.11, { r: 0 }); m.mat('wood', arm, { touch: 0.9 }).box(x, 0.632, 0.06, 0.054, 0.032, 0.375, { r: 0 }); return;
+  }
   // the seat folded up against it
   const S = [[0.085, 0.3, 0.222], [0.165, 0.39, 0.228], [0.198, 0.5, 0.228], [0.182, 0.56, 0.224]];
-  m.mat('plastic', dk).sheet((u, v) => { const [z, y, w] = curve(S, v), x = u * 2 - 1; return [-x * w, y, z + 0.012 * (1 - x ** 4)]; }, m.lod ? 1 : 5, m.lod ? 2 : 7, 0.006, { su: 0.45, sv: 0.3 });
-  m.mat('cloth', seat); if (m.lod) m.box(0, 0.45, 0.115, 0.44, 0.27, 0.1, { r: 0.01 }); else m.at([0, 0.435, 0.108], () => m.cushion(0, 0, 0, 0.445, 0.085, 0.3, 0.036, 0.014, { touch: () => 0.85 }), 0, -76 - 180);
-  if (!m.lod) { m.mat('steel', '#4b5157'); for (const e of [-1, 1]) m.at([e * 0.226, 0.405, 0.03], () => m.lathe([[0.02, -0.008], [0.02, 0.008]], 10), 0, 0, 90); }
-  const x = -pitch / 2; m.mat('cloth', dk).at([x, 0, 0], () => m.plate([[0.31, -0.11], [0.31, 0.15], [0.44, 0.19], [0.61, 0.2], [0.61, -0.12]], -0.017, 0.017, { r: 0.008, touch: () => 0.35 }), 0, 0, 90); // (turned upright)
+  m.mat('plastic', dk).sheet((u, v) => { const [z, y, w] = curve(S, v), x = u * 2 - 1; return [-x * w, y, z + 0.012 * (1 - x ** 4)]; }, 4, 5, 0.006, { su: 0.45, sv: 0.3 });
+  m.mat('cloth', seat).at([0, 0.435, 0.108], () => m.box(0, 0, 0, 0.445, 0.085, 0.3, { r: 0.026, touch: 0.85 }), 0, -76 - 180);
+  { m.mat('steel', '#4b5157'); for (const e of [-1, 1]) m.at([e * 0.226, 0.405, 0.03], () => m.lathe([[0.02, -0.008], [0.02, 0.008]], 10), 0, 0, 90); }
+  m.mat('cloth', dk).at([x, 0, 0], () => m.plate([[0.31, -0.11], [0.31, 0.15], [0.44, 0.19], [0.61, 0.2], [0.61, -0.12]], -0.017, 0.017, { r: 0.008, touch: () => 0.35 }), 0, 0, 90); // (turned upright)
   m.mat('paint', BLACK).box(x, 0.16, -0.01, 0.045, 0.31, 0.09, { r: 0.006, grain: 'y', touch: 0.2 }); m.box(x, 0.012, 0.02, 0.06, 0.024, 0.26, { r: 0.005, touch: 0.15 });
   m.mat('wood', arm, { touch: 0.9 }).at([x, 0.632, 0.06], () => m.plate(rrect(0.062, 0.4, 0.026, 4), -0.017, 0.017, { r: 0.008, touch: () => 0.92 }));
 }
@@ -305,7 +309,7 @@ function rack(m: Model, h = 1.75, d = 0.7, seed = 1): void {
     m.mat('steel', c).box(0, y1, Z - 0.004, 0.482, hh - 0.003, 0.006, { r: 0.0015 }); m.mat('paint', '#1f2124').box(0, y1, Z - 0.2, 0.44, hh - 0.006, 0.38, { r: 0 });
     if (!m.lod) {
       for (const s of [-1, 1]) { m.mat('chrome', '#9a9da0'); if (u > 1) m.tube([[s * 0.222, y1 - hh * 0.3, Z], [s * 0.222, y1 - hh * 0.3, Z + 0.026], [s * 0.222, y1 + hh * 0.3, Z + 0.026], [s * 0.222, y1 + hh * 0.3, Z]], 0.0038, { bend: 0.008, n: 6, touch: 0.9 }); for (const q of [-1, 1]) m.at([s * 0.234, y1 + q * (hh / 2 - 0.008), Z], () => m.lathe([[0.0042, 0], [0.003, 0.0022], [0, 0.0025]], 6), 0, 90); }
-      if (k < 0.35) for (let j = 0; j < 12; j++) { m.mat('plastic', '#08090a').box(-0.15 + j * 0.026, y1 - 0.004, Z + 0.0005, 0.018, 0.014, 0.003, { r: 0 }); m.mat('gloss', odd(j, i) < 0.6 ? '#3f9a52' : '#c98d2e').box(-0.154 + j * 0.026, y1 + 0.0095, Z + 0.001, 0.005, 0.003, 0.002, { r: 0 }); if (odd(j, i + 2) < 0.5) m.mat('rubber', ['#2f63a8', '#c8a23a', '#8f9396'][j % 3]).tube([[-0.15 + j * 0.026, y1 - 0.004, Z], [-0.15 + j * 0.026, y1 - 0.01, Z + 0.035], [-0.15 + j * 0.026 + 0.02, y1 - 0.05 - 0.03 * odd(j), Z + 0.04], [0.2, y1 - 0.07, Z + 0.03], [0.25, y1 - 0.12, Z + 0.01]], 0.0028, { bend: 0.02, n: 5 }); }
+      if (k < 0.35) for (let j = 0; j < 12; j++) { m.mat('plastic', '#08090a').box(-0.15 + j * 0.026, y1 - 0.004, Z + 0.0005, 0.018, 0.014, 0.003, { r: 0 }); m.mat('gloss', odd(j, i) < 0.6 ? '#3f9a52' : '#c98d2e').box(-0.154 + j * 0.026, y1 + 0.0095, Z + 0.001, 0.005, 0.003, 0.002, { r: 0 }); if (odd(j, i + 2) < 0.3) m.mat('rubber', ['#2f63a8', '#c8a23a', '#8f9396'][j % 3]).tube([[-0.15 + j * 0.026, y1 - 0.004, Z], [-0.15 + j * 0.026, y1 - 0.01, Z + 0.035], [-0.15 + j * 0.026 + 0.02, y1 - 0.05 - 0.03 * odd(j), Z + 0.04], [0.2, y1 - 0.07, Z + 0.03], [0.25, y1 - 0.12, Z + 0.01]], 0.0028, { bend: 0.012, n: 4, cap: false }); }
       else if (k < 0.75) { for (let j = 0; j < 9; j++) m.mat('plastic', '#0a0b0c').box(-0.07 + j * 0.02, y1, Z + 0.0005, 0.009, hh * 0.62, 0.002, { r: 0 }); m.mat('gloss', '#274a5c').box(-0.15, y1, Z + 0.001, 0.07, hh * 0.4, 0.002, { r: 0 }); m.mat('plastic', '#c9ccce').at([0.15, y1, Z], () => m.lathe([[0.014, 0], [0.013, 0.012], [0, 0.013]], 14), 0, 90); }
       else for (let j = 0; j < 5; j++) m.mat('plastic', '#101113').box(-0.15 + j * 0.075, y1, Z + 0.002, 0.066, hh * 0.78, 0.006, { r: 0.002 });
     }
@@ -334,12 +338,12 @@ function standLamp(m: Model, h = 1.95): void {
   m.mat('rubber', '#141414').tube([[0.0, h, -0.14], [0.03, h - 0.3, -0.1], [0.02, 0.7, 0.02], [0.15, 0.02, -0.1], [0.5, 0.006, -0.3]], 0.006, { bend: 0.1, n: 5 });
 }
 /** Round clay pot with its rim and earth, 0.42 high: plants go on top (at 0.39). */
-function clayPot(m: Model): void { m.mat('clay', '#8a5743', { tint: true }).lathe([[0, 0], [0.15, 0], [0.156, 0.008], [0.212, 0.3], [0.216, 0.318], [0.24, 0.322], [0.244, 0.336], [0.244, 0.37], [0.238, 0.38], [0.222, 0.38], [0.214, 0.368], [0.206, 0.33]], 28, { touch: 0.35 }); m.mat('soil', '#3a2c22').lathe([[0.209, 0.335], [0.15, 0.343], [0.06, 0.352], [0, 0.35]], 16); }
+function clayPot(m: Model): void { m.mat('clay', '#8a5743', { tint: true }).lathe([[0, 0], [0.15, 0], [0.156, 0.008], [0.212, 0.3], [0.216, 0.318], [0.24, 0.322], [0.244, 0.336], [0.244, 0.37], [0.238, 0.38], [0.222, 0.38], [0.214, 0.368], [0.206, 0.33]], 20, { touch: 0.35 }); m.mat('soil', '#3a2c22').lathe([[0.209, 0.335], [0.15, 0.343], [0, 0.352]], 12); }
 /** Black cube planter of one metre: moulded, with a folded rim, a shadow gap at the foot, earth 3 cm below. */
 function cubePlanter(m: Model): void {
   m.mat('plastic', '#0e0f10').box(0, 0.02, 0, 0.9, 0.04, 0.9, { r: 0 }); const o = (v: number): [number, number, number, number] => [0.472 + 0.028 * v, 0.472 + 0.028 * v, 0.03 + 0.97 * v, 0.03];
-  const ring = (q: number, y: number): P3[] => rrect(q * 2, q * 2, 0.035, m.lod ? 2 : 5).map(([x, z]) => [x, y, z]), at = (r: P3[], u: number): P3 => { const t = (1 - u) * r.length, i = Math.floor(t) % r.length, j = (i + 1) % r.length, f = t - Math.floor(t); return [lerp(r[i][0], r[j][0], f), r[i][1], lerp(r[i][2], r[j][2], f)]; };
-  const nu = ring(0.5, 0).length; m.mat('stone', '#26282b', { tint: true }); m.sheet((u, v) => { const [a, , y] = o(v); return at(ring(a, y), u); }, nu, 3, 0.004, { su: 4, sv: 1, touch: (_u, v) => 0.3 + 0.35 * v }); m.sheet((u, v) => { const [q, y] = curve([[0.5, 0.998], [0.497, 1.0045], [0.455, 1.0045], [0.45, 0.998], [0.45, 0.93]], v); return at(ring(q, y), u); }, nu, m.lod ? 3 : 8, 0.003, { su: 4, sv: 0.15, touch: () => 0.6 });
+  const ring = (q: number, y: number): P3[] => rrect(q * 2, q * 2, 0.035, m.lod ? 2 : 3).map(([x, z]) => [x, y, z]), at = (r: P3[], u: number): P3 => { const t = (1 - u) * r.length, i = Math.floor(t) % r.length, j = (i + 1) % r.length, f = t - Math.floor(t); return [lerp(r[i][0], r[j][0], f), r[i][1], lerp(r[i][2], r[j][2], f)]; };
+  const nu = ring(0.5, 0).length; m.mat('stone', '#26282b', { tint: true }); m.sheet((u, v) => { const [a, , y] = o(v); return at(ring(a, y), u); }, nu, 3, 0.004, { su: 4, sv: 1, touch: (_u, v) => 0.3 + 0.35 * v }); m.sheet((u, v) => { const [q, y] = curve([[0.5, 0.998], [0.497, 1.0045], [0.455, 1.0045], [0.45, 0.998], [0.45, 0.93]], v); return at(ring(q, y), u); }, nu, m.lod ? 3 : 5, 0.003, { su: 4, sv: 0.15, touch: () => 0.6 });
   m.mat('soil', '#3a2c22').plate(rrect(0.9, 0.9, 0.03, 2), 0.93, 0.962, { r: 0.01 });
 }
 

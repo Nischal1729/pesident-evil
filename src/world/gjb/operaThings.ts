@@ -12,6 +12,8 @@ const way = (p: At, f: number, l: number, h: number): P3 => { const a = p(0, 0, 
 
 /** Which way a piece at (s, t) turned by `yaw` looks, as the furniture kit counts it. */
 const look = (p: At): number => { const d = way(p, 1, 0, 0); return Math.atan2(d[0], d[2]); };
+/** A piece of the furniture kit at (s, t): yaw 0 looks at the seats (+t). */
+export function kitAt(k: OperaKit, name: string, s: number, t: number, h: number, yaw = 0, color?: number, shadow = true): void { const p = frame(k, s, t, h, yaw), q = p(0, 0, 0); pieceAt(name, q[0], q[1], q[2], look(p), color, shadow); }
 /** A speaker's chair: bent tube in old gold, a padded seat and back. `down`: it lies on its back. */
 export function stageChair(k: OperaKit, s: number, t: number, h: number, yaw: number, down = false): void {
   const p = frame(k, s, t, h, yaw), q = p(down ? -0.1 : 0, 0, 0); if (down) pieceDown('chair_gold', q[0], q[1], q[2], look(p), 0.29); else pieceAt('chair_gold', q[0], q[1], q[2], look(p));

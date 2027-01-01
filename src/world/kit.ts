@@ -245,7 +245,7 @@ export class WorldKit {
       case 'parquet': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.3, grain: 0.75, dirt: 0.2, env: 0.6, board: 'parquet' }); break;
       case 'polished': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.35, grain: 0.75, chips: 0.5, dirt: 0.5, env: 0.42 }); break;
       case 'marble': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.15, roughVar: 0.25, grain: 1, dirt: 0.25, env: 0.55, board: 'marble' }); break;
-      case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.95, chips: 1, joints: 1.7, dirt: 0.5 }); break;
+      case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.6, chips: 1, joints: 1.7, dirt: 0.5 }); break;
       case 'flamed': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.7, roughVar: 0.12, grain: 0.85, chips: 0.4, dirt: 0.12, joints: 1 }); break; // new granite wall cladding
       case 'concrete': m = detailMaterial(t.concreteWall, { key, kind: 'render', roughness: 0.85, normalScale: 0.6, dirt: 0.9, chips: 0.4 }); break;
       case 'roof': m = roofMaterial(t.concreteWall, true); break;
