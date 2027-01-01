@@ -342,7 +342,7 @@ b_manjunath_spotted_0 | low | 4 | -1 | easy | Without | fall | disapproving, cal
 b_rahul_hold_0 | talk | 3 | 1 | easy | bag | fall | resigned, sulking a little | -
 b_rahul_hold_1 | talk | 3 | 0 | easy | Fine, Not | fall | giving in, a little nervous | -
 b_ananya_hold_0 | talk | 4 | -1 | easy | back | fall | steady, a little worried | -
-b_ananya_hold_1 | talk | 4 | 0 | easy | door | fall | steady, practical | -
+b_ananya_hold_1 | talk | 4 | 0 | easy | here, long | fall | steady, practical | -
 b_manjunath_hold_0 | talk | 3 | 2 | easy | good | fall | calm, proud | -
 b_manjunath_hold_1 | talk | 3 | 2 | easy | This | fall | dignified, content | -
 b_rahul_follow_0 | talk | 5 | 1 | quick | Coming | fall | hurrying, good-natured | -

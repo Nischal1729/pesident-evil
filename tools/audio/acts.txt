@@ -306,7 +306,7 @@ b_manjunath_hurt_0 | [sighs] It is NOTHING. [pause 0.7s] It is SOMETHING.
 b_rahul_downed_0 | [excited] I'm DOWN! I'm DOWN, COME FAST!!
 b_rahul_downed_1 | [excited] Tell AMMA I was STUDYING!!
 b_ananya_downed_0 | [excited] I can't get UP! Don't make a SPEECH, just COME!
-b_ananya_downed_1 | I'm DOWN! By the wall. QUICKLY!
+b_ananya_downed_1 | I'm DOWN! Somebody... QUICKLY!
 b_manjunath_downed_0 | I am DOWN! Finish them FIRST... THEN come!
 b_manjunath_downed_1 | [sad] My leg... SOMEBODY... please.
 b_rahul_revive_0 | [excited] UP, up! I'm NOT doing the group project ALONE!
@@ -329,7 +329,7 @@ b_manjunath_spotted_0 | Visitors. WITHOUT passes.
 b_rahul_hold_0 | [sighs] Okay, sitting HERE. Like a BAG.
 b_rahul_hold_1 | FINE. [pause 0.3s] Not moving.
 b_ananya_hold_0 | Staying. Come BACK for us.
-b_ananya_hold_1 | I'll watch the DOOR.
+b_ananya_hold_1 | I'll stay HERE. Don't take LONG.
 b_manjunath_hold_0 | I will stand HERE. I am GOOD at standing.
 b_manjunath_hold_1 | THIS is my post now.
 b_rahul_follow_0 | COMING, coming!

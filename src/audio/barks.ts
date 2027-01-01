@@ -29,7 +29,7 @@ export const BARKS: Record<string, Bark> = {
   b_rahul_downed_0: { who: 'rahul', text: "I'm down! I'm down, come fast!", mood: 'shouted' },
   b_rahul_downed_1: { who: 'rahul', text: 'Tell amma I was studying!', mood: 'shouted' },
   b_ananya_downed_0: { who: 'ananya', text: "I can't get up. Don't make a speech, just come.", mood: 'urgent' },
-  b_ananya_downed_1: { who: 'ananya', text: "I'm down. By the wall. Quickly!", mood: 'urgent' },
+  b_ananya_downed_1: { who: 'ananya', text: "I'm down! Somebody, quickly!", mood: 'urgent' },
   b_manjunath_downed_0: { who: 'manjunath', text: 'I am down. Finish them first, then come.', mood: 'urgent' },
   b_manjunath_downed_1: { who: 'manjunath', text: 'My leg. Somebody, please.', mood: 'tired' },
 
@@ -56,7 +56,7 @@ export const BARKS: Record<string, Bark> = {
   b_rahul_hold_0: { who: 'rahul', text: 'Okay, sitting here. Like a bag.', mood: 'calm' },
   b_rahul_hold_1: { who: 'rahul', text: 'Fine. Not moving.', mood: 'calm' },
   b_ananya_hold_0: { who: 'ananya', text: 'Staying. Come back for us.', mood: 'calm' },
-  b_ananya_hold_1: { who: 'ananya', text: "I'll watch the door.", mood: 'calm' },
+  b_ananya_hold_1: { who: 'ananya', text: "I'll stay here. Don't take long.", mood: 'calm' },
   b_manjunath_hold_0: { who: 'manjunath', text: 'I will stand here. I am good at standing.', mood: 'calm' },
   b_manjunath_hold_1: { who: 'manjunath', text: 'This is my post now.', mood: 'calm' },
   b_rahul_follow_0: { who: 'rahul', text: 'Coming, coming.', mood: 'calm' },

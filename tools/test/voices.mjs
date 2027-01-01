@@ -22,5 +22,13 @@ export default async (t) => {
   out.push(await t.evaluate(() => { const V = window.game.audio.audio.voices2; return ['cut in', V.speaking, V.active]; }));
   await new Promise((r) => setTimeout(r, 6000));
   out.push(await t.evaluate(() => { const V = window.game.audio.audio.voices2; return ['end', V.active, V.decoded.size, V.files.size, V.stats]; }));
+  // the player's own shout: every voice, twice
+  const shout = await t.evaluate(async () => {
+    const A = window.game.audio.audio, w = window.game.world, p = w.players?.[0] ?? w.survivors.find((q) => q.kind === 'player'), got = [], call = A.voices2.call.bind(A.voices2);
+    A.voices2.call = async (id, o) => { const ok = await call(id, o); got.push([id, ok]); return ok; };
+    for (const voice of ['male', 'female', 'male', 'female']) { w.events.emit('shout', { playerId: p.id, position: p.pos.clone(), voice, answered: 0, hall: false }); await new Promise((r) => setTimeout(r, 1900)); }
+    A.voices2.call = call; return got.filter((g) => g[0].includes('attendance'));
+  });
+  out.push(['shout', ...shout]);
   return out.map((o) => JSON.stringify(o)).join('\n');
 };

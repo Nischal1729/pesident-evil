@@ -441,9 +441,13 @@ Effects, ambience and music are recordings; nothing of them is synthesised at ru
 * **`radio.ts`**: the campus radio, one broadcast that runs whether heard or not, on small loudspeakers (lounge, food counter,
   an auto inside the gate, Meera's booth) and the fest stage. Silent in fights, scenes and while the score plays an urgent
   piece; mains sets are silent in a power cut.
-* **Making the lines.** `tools/audio/cast.py` gives each role a voice persona and marks up its text; `voices.py` renders
-  several takes per line with Maya 2 Native (local, nobody's voice cloned); `pick.py` transcribes and measures every take,
-  drops those that miss words, mumble or drift from the role's voice, and writes the best to `public/audio/vo`.
+* **Making the lines.** `tools/audio/cast.py` gives each role a voice persona; `direction.txt` says how each line is meant (loudness,
+  energy, mood, pace, the words that carry the weight, the end of the melody, a description), `acts.txt` holds the text marked up
+  for the actor. `voices.py` records takes three ways: Maya 2 Native with the acted text (`act`) or one tag (`tag`), and VoxCPM2
+  with the persona as the example and the description as the direction (`vox`). All local, nobody's voice cloned. `tempo.py` sets the
+  pauses, `ear.py` and `measure.py` measure every take, `fit.py` compares it with the direction (0 is best), and `pick.py` masters
+  the best into `public/audio/vo`; the file in the game stays unless a take is better by `--margin`. A new line needs a row in
+  `script.ts` or `barks.ts` (squad calls: also `calls.txt`), `direction.txt` and `acts.txt`.
 * **Speech.** `voices.ts` plays `public/audio/vo/<id>.mp3` listed in `vo.json`: one story line at a time (`line`), squad calls
   and roll-call answers beside it (`call`). `speakers.ts` says who speaks from where and through what; `barks.ts` holds the
   squad's lines. No recording means silence.
