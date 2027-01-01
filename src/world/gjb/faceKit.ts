@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { GeoBuffer } from '../buildings';
 import { col, type DetailKey, type WorldKit } from '../kit';
 import type { V2 } from '../layout';
 import { coated } from '../surfaces/detail';
@@ -49,14 +50,21 @@ export function curtain(kit: WorldKit, a: V2, b: V2, op: Opening, inset: number,
   for (const y of transoms) kit.segBox('metal', at(s0, -inset + dp / 2 - 0.01), at(s1, -inset + dp / 2 - 0.01), y - 0.035, y + 0.035, dp - 0.02, FACE.FRAME);
 }
 
-/** Square column of sawn granite blocks (tour 14:30–14:31): courses of one stone and of two in turn, dark open joints. */
-export function graniteShaft(kit: WorldKit, key: DetailKey, x: number, z: number, w: number, y0: number, y1: number, c: THREE.Color): void {
+/**
+ * Square column of sawn granite blocks (tour 14:30–14:31): courses of one stone and of two in turn, dark open joints.
+ * `into`: the blocks go there instead of the kit, once with eased edges and once plain (a long row of them: gjbc.ts); their dark core stays in the kit and casts the shadow.
+ */
+export function graniteShaft(kit: WorldKit, key: DetailKey, x: number, z: number, w: number, y0: number, y1: number, c: THREE.Color, into?: { near: GeoBuffer; far: GeoBuffer }): void {
+  const block = (bx: number, by: number, bz: number, sx: number, sy: number, sz: number, k: THREE.Color): void => {
+    if (!into) { kit.box(key, bx, by, bz, sx, sy, sz, 0, k, 0.5); return; }
+    into.near.softBox(bx, by, bz, sx, sy, sz, 0, k, 0.5, 'y', Math.min(0.026, Math.min(sx, sy, sz) * 0.14)); into.far.box(bx, by, bz, sx, sy, sz, 0, k, 0.5);
+  };
   const n = Math.max(1, Math.round((y1 - y0) / 0.64)), h = (y1 - y0) / n, j = 0.005;
   kit.box('dark', x, (y0 + y1) / 2, z, w - 0.024, y1 - y0, w - 0.024, 0, FACE.PANEL);
   for (let i = 0; i < n; i++) {
     const y = y0 + h * (i + 0.5), v = (k: number) => c.clone().multiplyScalar(0.94 + 0.1 * Math.abs(Math.sin(x * 12.7 + z * 7.3 + i * 4.1 + k * 2.3)));
-    if (i % 2) kit.box(key, x, y, z, w, h - 2 * j, w, 0, v(0), 0.5);
-    else for (const e of [-1, 1]) { const a = (e * w) / 4, along = i % 4 === 0; kit.box(key, x + (along ? a : 0), y, z + (along ? 0 : a), along ? w / 2 - j : w, h - 2 * j, along ? w : w / 2 - j, 0, v(e), 0.5); }
+    if (i % 2) block(x, y, z, w, h - 2 * j, w, v(0));
+    else for (const e of [-1, 1]) { const a = (e * w) / 4, along = i % 4 === 0; block(x + (along ? a : 0), y, z + (along ? 0 : a), along ? w / 2 - j : w, h - 2 * j, along ? w : w / 2 - j, v(e)); }
   }
 }
 
