@@ -80,7 +80,9 @@ function stands(kit: WorldKit, g: GroupKit): void {
   c.addPolygon(rect(X0, G.voidZ, X1, ZN + 0.2), G.slab, 'concrete', 'slab', -G.slab);
   const south = carve([X0, ZS - 0.2, X1, S], [[h0, h2, h1, S + 1]]);
   for (const r of south) c.addPolygon(rect(...r), G.slab, 'concrete', 'slab', -G.slab);
-  for (const r of [[X0, G.voidZ + 0.2, X1, ZN] as const, ...south]) ceiling(kit, rect(r[0], r[1], r[2], r[3]), soff, col('#d9d8d3'), g);
+  // the slab's edge round the head of the stair
+  for (const [a, b] of [[[h0 + 0.03, h2], [h0 + 0.03, S]], [[h1 - 0.03, h2], [h1 - 0.03, S]], [[h0, h2 - 0.03], [h1, h2 - 0.03]]] as [V2, V2][]) kit.segBox('granite', a, b, -G.slab - 0.04, 0.02, 0.06, U.SPECK, 0, 0, 0.5);
+  for (const r of [[X0, G.voidZ + 0.05, X1, ZN] as const, ...south]) ceiling(kit, rect(r[0], r[1], r[2], r[3]), soff, col('#d9d8d3'), g);
   for (const z of [G.flight[3] + 1.9, SS + 1.3]) for (let k = 0; k < 6; k++) { const x = X0 + 2.2 + k * 4.32; g.box('metal', x, soff - 0.03, z, 1.3, 0.05, 0.14, 0, C.white); g.light(x, soff - 0.065, z, 1.24, 0.02, 0.09); }
 }
 
