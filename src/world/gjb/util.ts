@@ -88,6 +88,15 @@ class ZoneLOD extends THREE.LOD {
   }
 }
 
+let hotMat: THREE.MeshBasicMaterial | null = null;
+const hotMaterial = (): THREE.MeshBasicMaterial => (hotMat ??= mainsPowered(new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9.2, 9) })));
+let dayMat: THREE.MeshBasicMaterial | null = null;
+function dayMaterial(kit: WorldKit): THREE.MeshBasicMaterial {
+  if (dayMat) return dayMat;
+  const m = (dayMat = new THREE.MeshBasicMaterial({ vertexColors: true }));
+  kit.updatables.push(() => { const n = worldUniforms.uNight.value; m.color.setRGB(1.25 - 1.235 * n, 1.28 - 1.26 * n, 1.3 - 1.27 * n); });
+  return m;
+}
 /** Always-on light panels (unlit, slightly over-bright so they read as lamps in daylight and bloom at night). */
 let lightMat: THREE.MeshBasicMaterial | null = null;
 export function interiorLightMaterial(): THREE.MeshBasicMaterial {
@@ -139,6 +148,9 @@ export class GroupKit {
   lights = new GeoBuffer();
   glass = new GeoBuffer();
   ceil = new GeoBuffer({ color: true });
+  /** faces of floodlights, far brighter than a panel; windows on which the day stands, dark at night (vertex colour = how bright, 1 = the sky) */
+  hot = new GeoBuffer();
+  day = new GeoBuffer({ color: true });
   /** `coarse`: the same things again with few facets, no bevels and nothing solid, for a view from another storey (gymkit.ts Rig, courtkit.ts). */
   constructor(public kit: WorldKit, readonly coarse = false) {
     if (coarse) { this.kit = Object.create(kit) as WorldKit; this.kit.collision = Object.assign(Object.create(kit.collision), { addPolygon() {}, addRamp() {} }); }
@@ -196,6 +208,8 @@ export class GroupKit {
     }
     add(this.ceil, ceilingPanelMaterial(), 'gk:ceil', true);
     add(this.lights, interiorLightMaterial(), 'gk:lights', false);
+    add(this.hot, hotMaterial(), 'gk:hot', false);
+    add(this.day, dayMaterial(this.kit), 'gk:day', false);
     const glass = this.glass.vertexCount ? this.glass : null;
     if (glass) {
       const m = new THREE.Mesh(glass.toGeometry(), clearGlassMaterial());
