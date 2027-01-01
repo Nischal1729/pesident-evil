@@ -80,7 +80,8 @@ function standBoard(m: Model, w = 1.8, h = 1.25, y = 0.78): void {
 }
 
 /** Serving counter, `L` long, its front (black polished stone) to +z: steel top with sunk food pans, a rail for the trays, white steel uprights that carry the glass. */
-function serveCounter(m: Model, L = 4, front = '#17181b', frame = '#2a2c2f'): void {
+function serveCounter(m: Model, L = 4): void {
+  const front = '#17181b', frame = '#2a2c2f';
   m.mat('stone', front, { touch: 0.5 }).box(0, 0.43, 0.02, L, 0.86, 0.62, { r: 0.006, grain: 'x' }); m.mat('rubber', '#111213').box(0, 0.04, 0.0, L - 0.02, 0.08, 0.56, { r: 0.002 }); m.mat('steel', INOX).box(0, 0.877, 0, L + 0.02, 0.034, 0.72, { r: 0.01, grain: 'x', touch: 0.7 });
   if (!m.lod) { m.mat('stone', '#0c0d0e'); const k = Math.round(L / 1.0); for (let i = 1; i < k; i++) m.box(-L / 2 + (i * L) / k, 0.45, 0.331, 0.004, 0.8, 0.002, { r: 0 }); }
   const n = Math.max(1, Math.floor((L - 0.3) / 0.62)), s0 = -((n - 1) * 0.62) / 2, FOOD = ['#8f4f1d', '#c9a04a', '#d9d4c0', '#6f3a1a', '#4f5c26', '#b9b9ae'];
@@ -88,6 +89,49 @@ function serveCounter(m: Model, L = 4, front = '#17181b', frame = '#2a2c2f'): vo
   m.mat('steel', '#c3c7c9'); for (const z of [0.42, 0.48, 0.54]) m.tube([[-L / 2 + 0.04, 0.8, z], [L / 2 - 0.04, 0.8, z]], 0.011, { n: 6 });
   const k = Math.max(1, Math.round(L / 1.15)); for (let i = 0; i <= k; i++) { const x = -L / 2 + 0.03 + (i * (L - 0.06)) / k; m.mat('steel', '#a9adaf').bar([x, 0.78, 0.33], [x, 0.785, 0.55], 0.014, 0.02, { r: 0.002 }); m.mat('paint', frame, { touch: 0.5 }).box(x, 1.13, 0.27, 0.03, 0.48, 0.03, { r: 0.004, grain: 'y' }); m.bar([x, 1.36, 0.28], [x, 1.43, -0.06], 0.026, 0.026, { r: 0.004 }, [0, 1, 0]); m.box(x, 1.16, -0.06, 0.026, 0.54, 0.026, { r: 0.004, grain: 'y' }); }
   for (const [y, z] of [[1.37, 0.27], [1.0, 0.27], [1.435, -0.06]]) m.box(0, y, z, L, 0.026, 0.026, { r: 0.004, grain: 'x' });
+}
+/** Canteen table with `n` red shells on either side, long side along x: a slab of brown granite on a black frame, the shells on a beam each side with white glides under its legs. */
+function seatRow(m: Model, n = 4, pitch = 0.6): void {
+  const L = n * pitch + 0.06, X = L / 2 - 0.36, Z = 0.76;
+  m.mat('stone', '#4b3128', { touch: 0.8 }).plate(rrect(L, 0.74, 0.012, 3), 0.734, 0.762, { r: 0.005, grain: 'x', side: ['stone', '#3a251e'], touch: (_x, z) => 0.45 + 0.9 * Math.abs(z) });
+  const P = (): Model => m.mat('paint', BLACK, { touch: 0.4 }); P(); for (const z of [-0.3, 0.3]) m.box(0, 0.716, z, L - 0.12, 0.035, 0.035, { r: 0.004, grain: 'x' });
+  for (const x of [-X, X]) { P(); for (const z of [-0.2, 0.2]) m.box(x, 0.54, z, 0.045, 0.36, 0.045, { r: 0.005, grain: 'y' }); m.box(x, 0.716, 0, 0.045, 0.035, 0.6, { r: 0.004, grain: 'z' }); m.box(x, 0.35, 0, 0.05, 0.05, 2 * Z, { r: 0.006, grain: 'z', touch: 0.2 }); }
+  for (const s of [-1, 1]) {
+    P().box(0, 0.35, s * Z, L - 0.1, 0.05, 0.05, { r: 0.006, grain: 'x' });
+    for (const x of [-X, X]) { P().box(x, 0.19, s * Z, 0.05, 0.3, 0.05, { r: 0.006, grain: 'y', touch: 0.2 }); m.mat('plastic', '#dfdfd8').at([x, 0, s * Z], () => m.lathe([[0, 0], [0.026, 0], [0.03, 0.006], [0.028, 0.03], [0.02, 0.045], [0, 0.045]], m.lod ? 8 : 14)); }
+    for (let i = 0; i < n; i++) m.at([(i + 0.5) * pitch - (n * pitch) / 2, 0, s * Z], () => {
+      const S = [[0.2, 0.395, 0.16], [0.17, 0.425, 0.195], [0.05, 0.428, 0.212], [-0.1, 0.418, 0.215], [-0.175, 0.44, 0.215], [-0.215, 0.52, 0.215], [-0.235, 0.64, 0.212], [-0.255, 0.755, 0.19], [-0.262, 0.795, 0.15], [-0.264, 0.806, 0.1]];
+      m.mat('plastic', '#b51d27', { tint: true }); m.sheet((u, v) => { const [q, h, w] = curve(S, v), x = u * 2 - 1, k = Math.max(0, Math.abs(x) - 0.55) / 0.45, back = Math.min(1, Math.max(0, (v - 0.4) * 5)); return [-x * w, h + 0.03 * k * k * (1 - back), q + 0.04 * x * x * back]; }, m.lod ? 3 : 8, m.lod ? 5 : 13, 0.006, { su: 0.43, sv: 0.66, touch: (u, v) => (v < 0.5 ? 0.9 - Math.abs(u - 0.5) * 0.6 : 0.7) });
+      P().box(0, 0.4, -0.02, 0.2, 0.014, 0.22, { r: 0.003 }); m.box(0, 0.385, 0, 0.09, 0.03, 0.09, { r: 0.004 });
+    }, s > 0 ? 180 : 0);
+  }
+}
+/** The canteen's long counter, front to +z: red-brown granite a metre high, the wells behind it lower, a frame of white square tube for the glass up to 1.76 with a brace back from every second post. */
+function graniteCounter(m: Model, L = 5): void {
+  const C = '#6d3c30', k = Math.max(2, Math.round(L / 1.25)), W = '#dedfda', FOOD = ['#8f4f1d', '#c9a04a', '#d9d4c0', '#6f3a1a', '#b9b9ae'];
+  m.mat('stone', C, { touch: 0.5 }).box(0, 0.5, 0.25, L, 0.96, 0.16, { r: 0.004, grain: 'x' }); m.box(0, 0.995, 0.19, L + 0.01, 0.034, 0.36, { r: 0.008, grain: 'x', touch: 0.9 }); m.mat('rubber', '#1b1311').box(0, 0.03, 0.245, L - 0.01, 0.06, 0.14, { r: 0.002 });
+  if (!m.lod) { m.mat('stone', '#3f221b'); for (let i = 1; i < k; i++) m.box(-L / 2 + (i * L) / k, 0.5, 0.331, 0.005, 0.9, 0.002, { r: 0 }); }
+  m.mat('steel', INOX, { touch: 0.6 }).box(0, 0.845, -0.14, L, 0.03, 0.44, { r: 0.006, grain: 'x' }); m.mat('steel', '#8d9193').box(0, 0.42, -0.16, L - 0.04, 0.8, 0.36, { r: 0.004, grain: 'x' });
+  const n = Math.floor((L - 0.3) / 0.66); for (let i = 0; i < n; i++) if (i % 5 !== 4) m.at([-((n - 1) * 0.66) / 2 + i * 0.66, 0.861, -0.14], () => { m.mat('steel', '#cdd1d2', { touch: 0.8 }); for (const s of [-1, 1]) { m.box(0, 0.004, s * 0.165, 0.54, 0.014, 0.03, { r: 0.004, grain: 'x' }); m.box(s * 0.255, 0.004, 0, 0.03, 0.014, 0.33, { r: 0.004, grain: 'z' }); } if (i % 3 === 2) m.mat('steel', '#c3c7c9').box(0, 0.016, 0, 0.5, 0.012, 0.32, { r: 0.005, grain: 'x' }); else m.mat('soil', FOOD[i % 5], { touch: 0.6 }).cushion(0, 0.006, 0, 0.46, 0.012, 0.28, 0.005, 0.008); });
+  m.mat('paint', W, { touch: 0.5 }); for (let i = 0; i <= k; i++) { const x = -L / 2 + 0.02 + (i * (L - 0.04)) / k; m.box(x, 1.385, 0.06, 0.034, 0.75, 0.034, { r: 0.004, grain: 'y' }); m.box(x, 1.015, 0.06, 0.08, 0.008, 0.08, { r: 0.002 }); if (i % 2 === 0) m.bar([x, 1.74, 0.05], [x, 1.3, -0.33], 0.028, 0.028, { r: 0.003 }, [1, 0, 0]); }
+  for (const y of [1.33, 1.745]) m.box(0, y, 0.06, L, 0.034, 0.034, { r: 0.004, grain: 'x' }); m.box(0, 1.3, -0.33, L, 0.026, 0.026, { r: 0.004, grain: 'x' }); for (const s of [-1, 1]) m.box(s * (L / 2 - 0.02), 1.08, -0.33, 0.026, 0.44, 0.026, { r: 0.004, grain: 'y' });
+}
+/** Twin tube fixture with a louvre, 1.25 long (x); its top at the origin, two rods up to the ceiling `r` above. The tubes are the room's lamps (canteen.ts). */
+function louvreLamp(m: Model, r = 0.6): void {
+  m.mat('paint', '#e9e9e4', { touch: 0.3 }).box(0, -0.014, 0, 1.25, 0.028, 0.16, { r: 0.006, grain: 'x' }); for (const s of [-1, 1]) { m.at([0, -0.05, s * 0.115], () => m.box(0, 0, 0, 1.25, 0.006, 0.12, { r: 0.002, grain: 'x' }), 0, s * 48); m.box(s * 0.62, -0.05, 0, 0.008, 0.08, 0.28, { r: 0.002 }); }
+  m.mat('steel', '#c9cdcf'); const n = m.lod ? 5 : 13; for (let i = 0; i < n; i++) m.box(-0.56 + (i * 1.12) / (n - 1), -0.082, 0, 0.004, 0.026, 0.27, { r: 0 }); m.box(0, -0.082, 0, 1.22, 0.026, 0.004, { r: 0 }); m.mat('paint', '#e9e9e4'); for (const s of [-1, 1]) m.bar([s * 0.45, 0, 0], [s * 0.45, r, 0], 0.01, 0.01, { r: 0 }, [0, 0, 1]);
+}
+/** Leaf of a steel door, hinged at x = 0 and reaching to +x, `w` × `h`: two raised panels a side, a long pull, a kick plate. To be seen from both sides. */
+function steelLeaf(m: Model, w = 0.93, h = 2.1): void {
+  m.mat('paint', '#7d868a', { tint: true, touch: 0.4 }).box(w / 2, h / 2 + 0.01, 0, w, h - 0.02, 0.042, { r: 0.004, grain: 'y', touch: (x, y) => 0.4 + 0.4 * Math.exp(-((y + 0.05) ** 2) * 6) * (x > 0 ? 1 : 0.4) });
+  for (const s of [-1, 1]) { m.mat('paint', '#727b7f', { tint: true }); for (const [y0, y1] of [[0.34, 0.96], [1.14, h - 0.14]]) m.box(w / 2, (y0 + y1) / 2, s * 0.023, w - 0.2, y1 - y0, 0.01, { r: 0.004, grain: 'y' }); m.mat('steel', '#a9adaf', { touch: 0.2 }).box(w / 2, 0.15, s * 0.0225, w - 0.06, 0.24, 0.005, { r: 0.002, grain: 'x' });
+    m.mat('steel', INOX, { touch: 0.9 }).tube([[w - 0.09, 0.9, s * 0.02], [w - 0.09, 0.9, s * 0.06], [w - 0.09, 1.2, s * 0.06], [w - 0.09, 1.2, s * 0.02]], 0.009, { bend: 0.02, n: 7 }); }
+  if (!m.lod) { m.mat('steel', '#8b8e90'); for (const y of [0.25, h / 2, h - 0.25]) m.at([0, y - 0.05, 0], () => m.lathe([[0.012, 0], [0.012, 0.1], [0, 0.1]], 10)); m.mat('steel', '#6f7375').box(w - 0.02, h - 0.3, 0.03, 0.02, 0.3, 0.014, { r: 0.002, grain: 'y' }); }
+}
+/** Inside of a window, `w` × `h`, its lower edge at the origin: black frame with a mullion, white flat bars across. The pane is the room's. */
+function barWindow(m: Model, w = 1.6, h = 1.18): void {
+  m.hung = true; m.mat('paint', '#1d1f21', { touch: 0.3 }); for (const s of [-1, 1]) { m.box(s * (w / 2 - 0.025), h / 2, 0, 0.05, h, 0.06, { r: 0.004, grain: 'y' }); m.box(0, h / 2 + s * (h / 2 - 0.025), 0, w - 0.1, 0.05, 0.06, { r: 0.004, grain: 'x' }); } m.box(0, h / 2, -0.008, 0.045, h - 0.1, 0.04, { r: 0.004, grain: 'y' });
+  m.mat('paint', '#e4e5e0', { touch: 0.2 }); const n = Math.round((h - 0.1) / 0.125); for (let i = 1; i < n; i++) m.box(0, 0.05 + (i * (h - 0.1)) / n, 0.022, w - 0.1, 0.026, 0.007, { r: 0.0015, grain: 'x' }); for (const s of [-1, 1]) m.box((s * w) / 4, h / 2, 0.029, 0.022, h - 0.1, 0.006, { r: 0.0015, grain: 'y' });
 }
 /** Deep steel pot with two lugs and its lid, `r` wide, `h` high; `k` 1 without the lid, a ladle in it. */
 function stockPot(m: Model, r = 0.2, h = 0.3, k = 0): void {
@@ -168,7 +212,7 @@ function glassBoard(m: Model, w = 1.2, h = 0.9): void {
 
 export const MESS_THINGS: Record<string, (m: Model, a: number[]) => void> = {
   linked: (m, a) => linked(m, a[0], a[1]), table_mess: (m, a) => messTable(m, a[0], a[1]), table_long: (m, a) => longTable(m, a[0], a[1], a[2]), bench_back: (m, a) => backBench(m, a[0]), gate_flap: (m, a) => flapGate(m, a[0]), board_rest: (m, a) => standBoard(m, a[0], a[1], a[2]),
-  counter_serve: (m, a) => serveCounter(m, a[0]), counter_red: (m, a) => serveCounter(m, a[0], '#5d2320', '#dcdcd6'), pot_stock: (m, a) => stockPot(m, a[0], a[1], a[2]), stand_rub: rubStand, fridge_steel: (m, a) => fridge(m, a[0], a[1], a[2]), case_snack: (m, a) => snackCase(m, a[0]),
+  counter_serve: (m, a) => serveCounter(m, a[0]), counter_granite: (m, a) => graniteCounter(m, a[0]), seat_row: (m, a) => seatRow(m, a[0], a[1]), lamp_louvre: (m, a) => louvreLamp(m, a[0]), leaf_steel: (m, a) => steelLeaf(m, a[0], a[1]), window_bars: (m, a) => barWindow(m, a[0], a[1]), pot_stock: (m, a) => stockPot(m, a[0], a[1], a[2]), stand_rub: rubStand, fridge_steel: (m, a) => fridge(m, a[0], a[1], a[2]), case_snack: (m, a) => snackCase(m, a[0]),
   gate_fold: (m, a) => foldGate(m, a[0], a[1]), table_wall: (m, a) => wallTable(m, a[0]), posts_clear: (m, a) => clearPosts(m, a[0], a[1], a[2]), kiosk: (m, a) => kiosk(m, a[0], a[1]),
   door_panel: (m, a) => panelDoor(m, a[0], a[1], a[2]), door_pair: (m, a) => pairDoor(m, a[0], a[1], a[2]), vent_dark: (m, a) => darkVent(m, a[0], a[1]), board_glass: (m, a) => glassBoard(m, a[0], a[1]),
 };

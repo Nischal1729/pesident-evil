@@ -354,7 +354,7 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
   - Place one with `pieceAt('name~size~size', x, y, z, yaw, colour?, shadow?)` or `leafGear(...)` (door leaves), both in `dressing/furniture.ts`; collision
     stays with whoever places it. The dresser merges them per cell like its other items: near version up to 12 m, far version
     (`lod` 1, few triangles) beyond it, and only the far one at Low. So a new model costs triangles, hardly any draw call. Halls longer than the
-    indoor culling distance have a `Room` instead (`p52.ts`, `dressing/foodhall.ts`, `dressing/hostelRooms.ts`): drawn whole whenever the camera stands in one of its boxes.
+    indoor culling distance have a `Room` instead (`p52.ts`, `dressing/foodhall.ts`, `dressing/hostelRooms.ts`, `dressing/canteen.ts`): drawn whole whenever the camera stands in one of its boxes.
   - Elsewhere (cutscene sets, the halls' instanced seats): `furnitureGeometry(name or function, lod)` with `furnitureMaterial()`.
   - Front is +z at yaw 0. Parts thinner than 4 mm on another surface vanish into it at a distance.
   - What is done and what is still plain: `reference/OBJECTS.md`, counted by `tools/test/inventory.mjs`. Pictures at arm's length, in place:
@@ -480,6 +480,7 @@ Effects, ambience and music are recordings; nothing of them is synthesised at ru
   The hostel's ground floor (`hostelRooms.ts`) works without them: walls that stand at an angle are `RoomLine`s (`roomLine.ts`, things on
   them by metres along and into the room), shell in the shared buffers, the rest in two `GroupKit`s drawn from where one can look in,
   signs on a sheet of their own (`signsHostel.ts`), which is drawn with the room.
+  The canteen of the food court block (`canteen.ts`, openings in `CANTEEN_IN`, which `southBlocks.ts` cuts into the facade) is made the same way.
 
 ## Combat effects (`src/render/Fx.ts`, `src/render/fx/`)
 
