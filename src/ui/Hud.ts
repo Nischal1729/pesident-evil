@@ -367,6 +367,18 @@ export class Hud {
   private updateTracker(world: World): void {
     const s = world.shared;
     let html = '';
+    // one task is spelled out: the one whose marker is nearest (it stays until another is clearly nearer). The others are a line each; a new one says what it is for a while
+    const me = world.player, far = (o: Objective): number => Math.min(...(o.markers ?? []).map((m) => (me ? Math.hypot(m[0] - me.pos.x, (m[1] - me.pos.y) * 3, m[2] - me.pos.z) : 0)), 1e4);
+    const open = s.objectives.filter((o) => !o.done);
+    for (const o of open) if (!this.taskSince.has(o.id)) this.taskSince.set(o.id, world.time);
+    const mains = open.filter((o) => !o.optional), near = open.length > 2 ? [...open].sort((a, b) => far(a) - far(b))[0] : undefined, cur = open.find((o) => o.id === this.taskId);
+    if (near && (!cur || far(near) < far(cur) * 0.7)) this.taskId = near.id;
+    const full = (o: Objective): boolean => open.length <= 2 || o.id === this.taskId || (mains.length === 1 && o === mains[0]) || world.time - (this.taskSince.get(o.id) ?? 0) < 9;
+    const ob = (o: Objective, main: boolean, same = 1) => {
+      const left = o.until !== undefined ? Math.max(0, Math.ceil(o.until - world.time)) : -1;
+      const tail = same > 1 ? `<em>×${same}</em>` : o.count ? `<em>${o.count[0]}/${o.count[1]}</em>` : left >= 0 ? `<em>${left} s</em>` : '';
+      return `<div class="ob${main ? ' main' : ''}${o.optional ? ' opt' : ''}${o.done ? ' done' : ''}"><b>${esc(o.title)}${tail}</b>${o.detail && !o.done && full(o) ? `<p>${keys(o.detail)}</p>` : ''}${o.steps && !o.done && full(o) ? steps(o) : ''}${o.progress !== undefined && !o.done ? `<div class="pr"><i style="width:${Math.round(o.progress * 100)}%"></i></div>` : ''}</div>`;
+    };
     if (world.mode === 'endless') {
       if (world.state === 'prep') {
         html = `<h2>${world.wave === 0 ? 'Get ready' : `Wave ${world.wave + 1} is coming`}</h2><p>${Math.max(0, Math.ceil(world.stateT))} s${world.role === 'client' ? '' : ' · <kbd>N</kbd> start now'}</p>${world.wave < 3 && this.showHints ? PREP : ''}`;
@@ -378,19 +390,8 @@ export class Hud {
       if (s.quiz) html += `<div class="ob"><b>${esc(s.quiz.title)}</b><p>${esc(s.quiz.text)}</p></div>`;
       const g = world.gates.find((q) => q.id === 'main');
       if (g && world.time - g.lastHitT < 5) html += `<div class="ob"><b>Main gate</b><div class="pr bad"><i style="width:${Math.round((g.hp / g.maxHp) * 100)}%"></i></div></div>`;
+      for (const o of s.objectives) html += ob(o, false);
     } else {
-      // one task is spelled out: the one whose marker is nearest (it stays until another is clearly nearer). The others are a line each; a new one says what it is for a while
-      const me = world.player, far = (o: Objective): number => Math.min(...(o.markers ?? []).map((m) => (me ? Math.hypot(m[0] - me.pos.x, (m[1] - me.pos.y) * 3, m[2] - me.pos.z) : 0)), 1e4);
-      const open = s.objectives.filter((o) => !o.done);
-      for (const o of open) if (!this.taskSince.has(o.id)) this.taskSince.set(o.id, world.time);
-      const mains = open.filter((o) => !o.optional), near = open.length > 2 ? [...open].sort((a, b) => far(a) - far(b))[0] : undefined, cur = open.find((o) => o.id === this.taskId);
-      if (near && (!cur || far(near) < far(cur) * 0.7)) this.taskId = near.id;
-      const full = (o: Objective): boolean => open.length <= 2 || o.id === this.taskId || (mains.length === 1 && o === mains[0]) || world.time - (this.taskSince.get(o.id) ?? 0) < 9;
-      const ob = (o: Objective, main: boolean, same = 1) => {
-        const left = o.until !== undefined ? Math.max(0, Math.ceil(o.until - world.time)) : -1;
-        const tail = same > 1 ? `<em>×${same}</em>` : o.count ? `<em>${o.count[0]}/${o.count[1]}</em>` : left >= 0 ? `<em>${left} s</em>` : '';
-        return `<div class="ob${main ? ' main' : ''}${o.optional ? ' opt' : ''}${o.done ? ' done' : ''}"><b>${esc(o.title)}${tail}</b>${o.detail && !o.done && full(o) ? `<p>${keys(o.detail)}</p>` : ''}${o.steps && !o.done && full(o) ? steps(o) : ''}${o.progress !== undefined && !o.done ? `<div class="pr"><i style="width:${Math.round(o.progress * 100)}%"></i></div>` : ''}</div>`;
-      };
       const g = world.gates.find((q) => q.id === 'main');
       const gate = g && s.chapter === 1 && !g.broken && world.time - g.lastHitT < 6 ? `<div class="ob"><b>Main gate</b><div class="pr bad"><i style="width:${Math.round((g.hp / g.maxHp) * 100)}%"></i></div></div>` : '';
       // two supply crates on the ground are one line
@@ -661,8 +662,9 @@ export class Hud {
       g.fillStyle = s.downed ? '#ffb020' : '#4fa3ff';
       g.beginPath(); g.arc(tx(s.pos.x), tz(s.pos.z), 4, 0, Math.PI * 2); g.fill();
     }
-    g.fillStyle = '#ffd24a';
-    for (const r of world.rides.list) if (r.marked && !r.seats[0]) { g.beginPath(); g.arc(tx(r.m.x), tz(r.m.z), 3.4, 0, Math.PI * 2); g.fill(); }
+    // two-wheelers: a dot for one that runs, a ring for one that still lacks something
+    g.fillStyle = g.strokeStyle = '#ffd24a'; g.lineWidth = 1.8;
+    for (const r of world.rides.list) if (r.known && !r.seats[0]) { g.beginPath(); g.arc(tx(r.m.x), tz(r.m.z), 3.4, 0, Math.PI * 2); if (r.need.length || !r.fuel || !r.hp) g.stroke(); else g.fill(); }
     for (const id in world.shared.things) {
       const t = world.shared.things[id];
       if (!t.prop || t.state !== 'ready' || t.prop === 'note' || Math.hypot(t.pos[0] - p.pos.x, t.pos[2] - p.pos.z) > 40) continue;

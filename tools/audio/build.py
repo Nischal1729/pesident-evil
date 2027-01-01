@@ -207,6 +207,8 @@ def credits(R):
         for n, S in sounds.items():
             for c in S['clips']:
                 for L in c: use.setdefault(L['id'] if isinstance(L, dict) else L[0], set()).add(n)
+    # what tools/audio/ride.mjs cut for the vehicles
+    for i, what in json.load(open(os.path.join(ROOT, 'tools', 'audio', 'ride_used.json'))).items(): use.setdefault(int(i), set()).add(what)
     rows = []
     for i, names in use.items():
         m = json.load(open(os.path.join(RAW, str(i), 'meta.json')))

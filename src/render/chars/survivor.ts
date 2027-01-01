@@ -432,7 +432,7 @@ export class SurvivorView extends CharView {
     this.arm = damp(this.arm, shows ? 1 : 0, 12, dt);
     this.twist = damp(this.twist, Math.max(-2.1, Math.min(2.1, want)) * Math.max(up, driver ? 0 : 0.5), 14, dt);
     this.glance = damp(this.glance, Math.max(-0.8, Math.min(0.8, want)) * 0.45 - m.steer * 0.25 - m.lean * 0.25, 7, dt);
-    this.fwd = damp(this.fwd, (driver ? 0.34 : 0.14) + m.brake * 0.12 - m.throttle * 0.05 + Math.min(0.14, m.speed * 0.012) + (driver ? m.spec.tuck * clamp01((m.speed - 12) / 14) * (0.4 + 0.6 * m.throttle) * (1 - this.arm) : 0), 5, dt);
+    this.fwd = damp(this.fwd, (driver ? 0.34 + S.bend : 0.14) + m.brake * 0.12 - m.throttle * 0.05 + Math.min(0.14, m.speed * 0.012) + (driver ? m.spec.tuck * clamp01((m.speed - 12) / 14) * (0.4 + 0.6 * m.throttle) * (1 - this.arm) : 0), 5, dt);
     saddlePose(p, r, m, k, { seat: mt.seat, on: mt.on, down: this.foot, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * (1 - 0.4) * up + this.glance * (1 - up), t: this.t, fwd: this.fwd });
     this.hitT0(dt);
     this.loose = 0;

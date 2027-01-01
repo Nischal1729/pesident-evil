@@ -32,7 +32,10 @@ const m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), ps = new THREE.Vector3
 /** between them these use every material of the story's objects */
 const SAMPLE_KINDS = ['generator', 'radio', 'workbench', 'perk_chai', 'perk_noodles', 'lost_found', 'note', 'scrap_box', 'medkit', 'door_metal', 'siren', 'supply_drop', 'battery', 'centrifuge', 'sample_case', 'id_card', 'clicker', 'can_crate', 'vest_rail', 'squad_locker'];
 
+const ON_GROUND = new Set(['fuel_can', 'petrol_drum', 'plug_box', 'helmet_key']);
+
 export class StoryView {
+  floor: ((x: number, z: number, y: number) => number) | null = null;
   private create: ((kind: string) => ObjectiveProp) | null = null;
   private things = new Map<string, View>();
   private doors = new Map<string, ObjectiveProp>();
@@ -117,7 +120,9 @@ export class StoryView {
 
   private place(v: View, t: Thing): void {
     if (!v.prop) return;
-    v.prop.object.position.set(t.pos[0], t.pos[1], t.pos[2]);
+    // what stands on the ground stands on the ground as it is drawn (phys/Physics.ts floor), which is a few cm higher in places
+    const f = t.prop && ON_GROUND.has(t.prop) ? (this.floor?.(t.pos[0], t.pos[2], t.pos[1] + 0.3) ?? t.pos[1]) - t.pos[1] : 0;
+    v.prop.object.position.set(t.pos[0], t.pos[1] + (f > 0 && f < 0.15 ? f : 0), t.pos[2]);
     v.prop.object.rotation.y = t.yaw;
   }
 
