@@ -28,7 +28,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Split-AC indoor unit | `gjb/examhalls.ts` hall (MRD and BE have none of boxes) | 16 ▫ | kit `ac_indoor` | 2 | done |
 | Meter boxes | `backGate.ts` road, `mrdShell.ts` northYard, `southBlocks.ts` | 10 ▫ | kit `box_meter` (road, MRD yard); southBlocks boxes | 2 | done; `southBlocks.ts` waits (second helper) |
 | Water tanks on roofs, solar heaters | `Campus.ts`, `city/nearHouses.ts` | instanced | cylinders | 3 | fine (only from afar) |
-| Street lamps | `Campus.ts` buildLamps | 502 ▫ | beams, boxes | 2 | waits (edges helper) |
+| Street lamps | `Campus.ts` buildLamps | 502 ▫ | `lampPost`, `lampHead`: round tapering pole on a foot plate, curved arms, cast heads | 2 | done |
 | Potted palm | `shapes.ts` pottedPlant; `hostel.ts` areca; `hostelGarden.ts` pot | 92 + 44 + 75 ▫ | kit `palm_pot`, `pot_clay` | 1 | done |
 | Cube planter with cycad | `landscape.ts` planterCube | 46 ▫ | kit `planter_cube`, plants as they were | 1 | done |
 | Doors, leaves, handles | BE, its 12th and 13th floor, MRD; GJB | ~900 ▫ | kit `leaf_gear` (hinges, beaded pane, pull, bolt, padlock, lever, kick plate) | 1 | BE, MRD, GJB rooms, food hall and exam centre done; other GJB doors have handles of their own |
@@ -87,12 +87,12 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Object | Where | Number | Made of | Pr | State |
 |---|---|---|---|---|---|
 | Quad wall lamps, columns' bases | `gjbc.ts` quad | 248 ▫ | boxes | 1 | edges |
-| Wall of the missing (pin board on legs) | `gjbc.ts` coveredPlaza | 9 ▫ | boxes | 1 | after version 2.0 |
-| Founders on their bench, sitting figure | `gjb/eastplaza.ts` | 27 ▫ | limbs | 2 | waits for a look |
+| Wall of the missing (pin board on legs) | `gjbc.ts` coveredPlaza | 9 ▫ | kit `wall_notice`: cloth boards in a timber frame, steel legs with braces | 1 | done |
+| Founders on their bench, sitting figure | `gjb/eastplaza.ts` | 27 ▫ | kit `founder`, `founder~1` (no likeness) | 2 | done |
 | Long black beds, soil pits, palm beds | `gjb/eastGarden.ts` | 393 ▫ | boxes | 2 | edges |
 | Theatre: globe lamps, kiosk with shutters, board, hose, pots, stone planters | `oat.ts` | 376 ▫ | kit `shutter`, `ac_tower`, `pot_bag`, `pot_clay`, `hose_garden`; lamps cylinders | 1 | done; lamps and board edges |
 | Gandhi with staff, shawl and dhoti (it was taken for a soldier; the films of 2021, 2024 and 2026 show Gandhi, the owner says so too), plaque below it | `oat.ts` | 1 | kit `statue_gandhi`, `plaque_wall` | 2 | done |
-| Yoga figure | `gjb/eastGarden.ts` | 1 | limbs | 2 | todo |
+| Yoga figure | `gjb/eastGarden.ts` | 1 | kit `reader_stone`: somebody reading, cross-legged | 2 | done |
 | Fountain | `landmarks.ts` | 45 ▫ | boxes | 2 | edges |
 | Broken stones, heaps | `heaps.ts`, `shapes.ts` rubbleWall | 1060 ▫ | split stones with uneven fronts, broken bricks | 3 | done |
 
@@ -106,9 +106,9 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Opera House: control room (consoles, screens) | `gjb/opera.ts` controlRoom | 236 ▫ | kit: consoles, screens, racks, chairs, cupboards | 2 | done |
 | Coffee stall: machine, grinder, cakes, cups, bin, shelves, high tables | `gjb/coffee.ts` | 297 ▫ | kit | 1 | done |
 | PESU 52: tables, chairs, boards, shelves | `gjb/pesu52.ts` | 366 ▫ | kit: chairs, bean bags, lockers, printers, lamps, boards, loudspeakers, coolers | 1 | done; long desks edges |
-| Admission hall: counters, linked chairs, standees | `gjb/admission.ts` | 220 ▫ | boxes | 1 | after version 2.0 |
-| Admission hall: gold letter tree, elephant | `gjb/admission.ts` | 1498 ▫ | strokes, few boxes | 2 | after version 2.0 |
-| North-east lobby: reception, linked chairs, glass case, lounge | `gjb/nelobby.ts` | 1133 ▫ | boxes | 1 | after version 2.0 |
+| Admission hall: counters, linked chairs, standees | `gjb/admission.ts` | 220 ▫ | kit `waiting`, `rack_forms`, `board_cert`, `bin_dome`; counters: eased oak, joints (built in the wall) | 1 | done |
+| Admission hall: gold letter tree, elephant | `gjb/admission.ts` | 1498 ▫ | made of letters, petals and tubes by the GJB helper | 2 | fine |
+| North-east lobby: reception, linked chairs, glass case, lounge | `gjb/nelobby.ts` | 1133 ▫ | kit `waiting`, `computer`, `counter_oak`, `cupboard`; reception: real slabs | 1 | done |
 | Entrance hall: oak chairs in rows, glass cases | `gjb/entrancehall.ts` | 150 ▫ | boxes | 1 | after version 2.0 |
 | Café: counter, bar, settees, oak tables and chairs | `gjb/eastblock.ts` | 393 ▫ | chairs kit `chair_oak`; counter, bar, settees, tables boxes with a bevel | 1 | chairs done; rest after version 2.0 |
 | Food hall: tables, benches, chairs, counters, buffet, cake cases, coolers, bins, screens, hoses, fountains, basins, posts, trolleys, steel doors | `gjb/foodhall.ts`, `gjb/foodkit.ts` | 700 placed | kit: `chair_net`, `table_loop`, `bench_slat`, `chafer`, `plates_pile`, `case_cakes`, `bin_sort`, `fountain_wall`, `tv_hung`, `easel_board`, `screen_stand`, `trolley_trays`, `switch_panel`, `basin_slab`, `post_belt`, `jug_steel`, `trays_pile` (`furniture/dining.ts`), `cab_hose`, `stove_gas`, `pot_cook`, `visicooler`, `fridge`, `leaf_gear` | 1 | done; ribbed counters, hoods, light rings, trellis rails: bars as in the film |
@@ -118,8 +118,8 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Parking: storeys, lane, store | `gjb/parking.ts`, `gjb/labParts.ts` | ▫ | beams, fins, walls with real openings, round pipes, plates from one sheet | 1 | done; edges |
 | Cafeteria at the lawn: tables, chairs, ring lamps | `gjb/interiors.ts` | 155 ▫ | boxes | 1 | waits (second helper, rooms from footage) |
 | Gym G-1, sports hall: stands, hoops, mats | `gjb/gym.ts`, `gjb/sportshall.ts` | 1116 ▫ | gym: machines of its own, curved (`gjb/gymkit.ts`), kit `bookcase_low`; stands of the sports hall boxes | 2 | gym done; stands: granite steps, plain in reality too |
-| Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | boxes | 2 | after version 2.0 |
-| Auditorium foyer, road deck, porches | `gjb/audi.ts`, `roaddeck.ts`, `eastface.ts` | 1163 ▫ | boxes | 2 | after version 2.0 |
+| Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | rack with outdoor units (kit); the rest is masonry | 2 | fine |
+| Auditorium foyer, road deck, porches | `gjb/audi.ts`, `roaddeck.ts`, `eastface.ts` | 1163 ▫ | kit `desk_ask`, `seat_beam`, `cab_hose`, `lectern`, `speaker_hung`, `stage_block`, `ac_tower`; round pipes and pulls | 2 | done |
 | Library's walk: hose, junction box | `gjb/library.ts` | 13 ▫ | boxes | 2 | after version 2.0 |
 
 ## MRD
@@ -164,4 +164,4 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | π R cube, lattice ring, blocks | `pieRCube.ts` | 768 ▫ | boxes | 2 | edges |
 | F lobby: table, bins, name plates, cameras, notices, dish | `fblock.ts` | 420 ▫ | table, bins, handle, cameras from the kit; plates, notices, dish boxes | 1 | done; rest edges |
 | G lobby: class benches, partition, doors; workshop lean-to | `gblock.ts` | 528 ▫ | kit `bench_dark`, camera; partition and doors bars | 1 | done; rest edges |
-| Admission hall at the road: counters, monitors, gold tree, benches | `admissionHall.ts` | 134 ▫ | boxes | 1 | after version 2.0 |
+| Admission hall at the road: counters, monitors, gold tree, benches | `admissionHall.ts` | 134 ▫ | kit `counter_oak`, `computer`, `waiting`, `tree_gold`, `cooler`; glass leaves | 1 | done |

@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
+import { pieceAt } from '../dressing/furniture';
 import { col, type DetailKey, type WorldKit } from '../kit';
 import { GJB_AUDI as A, GJB_G, GJB_L1, GJB_SOUTH, type V2 } from '../layout';
 import { mainsPowered } from '../materials';
 import { glowTexture, type OperaArt } from './operaArt';
 import { dot, hash, OC, OperaKit, seal, sees, shade, type P3 } from './operaKit';
+import { tube } from './sculpt';
 import { SEAT_PITCH, seatField, type Seat } from './operaSeats';
 import { carve, rect } from './util';
 
@@ -119,7 +121,7 @@ function hall(kit: WorldKit, art: OperaArt): void {
     const [s0, s1] = X(e, SW + 0.06, W); k.ramp(s0, s1, 1.2, 0, 0, H1, Infinity); for (let i = 0; i < 5; i++) { k.bx('polished', s0, s1, 0, 1.2 - i * 0.24, i * 0.17, (i + 1) * 0.17, OC.graniteDk); k.bx('granite', s0, s1, 1.14 - i * 0.24, 1.205 - i * 0.24, (i + 1) * 0.17 - 0.04, (i + 1) * 0.17 + 0.005, P.nose); }
     k.bx('wood', ...X(e, 6.9, W), -2.3, -1.3, H1, C, P.back); k.tube('wood', e * 6.9, -1.8, 0.5, H1, C, P.back, 20); k.solid(...X(e, 6.4, W), -2.3, -1.3, H1, C);
     k.bx('wood', ...X(e, 7.0, 7.1), SB, -2.3, H1, C, P.back); k.solid(...X(e, 7.0, W), SB, -2.3, H1, C);
-    k.bx('dark', ...X(e, 6.2, 7.3), 0.15, 0.6, 4.3, 4.85, OC.black); for (const s of [6.4, 7.1]) k.beam('metal', [e * s, 0.37, 4.85], [e * s, 0.37, C], 0.015, 0.015, OC.rail); // loudspeaker on its rods
+    { const q = k.p(e * 6.75, 0.375, 4.88); pieceAt(`speaker_hung~1.1~0.55~0.45~${(C - 4.88).toFixed(2)}`, q[0], q[1], q[2], A.turn > 0 ? 0 : Math.PI, undefined, false); } // loudspeaker on its ropes
   }
   k.bx('dark', ...X(-1, 6.96, 7.0), -4.9, -3.8, H1, H1 + 2.2, P.dk); // (a door behind the left pier)
   k.bx('wood', -W, W, -1.65, -1.3, 4.35, C, shade(P.back, 0.9)); k.solid(-W, W, -1.65, -1.3, 4.35, C); k.flat('wood', -7.0, 7.0, SB, -1.65, 4.95, P.ceil, true); k.face('dark', [[-5, -1.67, 4.4], [5, -1.67, 4.4], [5, -2.5, 4.9], [-5, -2.5, 4.9]], [0, 0, -1], P.rib);
@@ -127,8 +129,8 @@ function hall(kit: WorldKit, art: OperaArt): void {
   for (let i = 0; i < 10; i++) { const a = -7 + i * 1.4; k.face('wood', [[a + 0.004, SB, H1], [a + 1.396, SB, H1], [a + 1.396, SB, 4.95], [a + 0.004, SB, 4.95]], [0, 1, 0], shade(P.back, 0.95 + 0.1 * hash(i, 3)), 1); } k.solid(-W, W, SB - 0.4, SB, 0, C);
   k.bx('dark', -2.96, 2.96, SB, SB + 0.09, H1 + 0.86, H1 + 4.0 - 0.02, OC.black); k.pic(glow, art.doubts, 0, SB + 0.09, H1 + 2.42, 5.8, 3.06, 0, 1, 0.008);
   for (const s of [-2.4, 0.2, 2.8]) k.bx('plaster', s - 0.12, s + 0.12, SB, SB + 0.012, H1 + 0.22, H1 + 0.34, OC.white);
-  { const p = k.piece(4.7, -1.0, H1, 0); p('wood', 0, 0.05, 0, 0.74, 0.1, 0.52, OC.oakWall); p('wood', 0, 0.56, 0, 0.6, 0.94, 0.4, P.back); p('wood', 0, 1.06, -0.02, 0.8, 0.06, 0.54, OC.oak); p('metal', 0.14, 1.24, -0.06, 0.012, 0.32, 0.012, OC.rail); k.solid(4.3, 5.1, -1.28, -0.72, H1, H1 + 1.1, 'prop', 'wood'); }
-  k.bx('wood', -5.6, -4.3, -2.3, -1.7, H1, H1 + 0.55, OC.oak); k.solid(-5.6, -4.3, -2.3, -1.7, H1, H1 + 0.55, 'prop', 'wood');
+  { const q = k.p(4.7, -1.0, H1 + 0.004); pieceAt('lectern', q[0], q[1], q[2], A.turn > 0 ? 0 : Math.PI); k.solid(4.3, 5.1, -1.28, -0.72, H1, H1 + 1.1, 'prop', 'wood'); }
+  { const q = k.p(-4.95, -2.0, H1 + 0.004); pieceAt('stage_block~1.3~0.6~0.55', q[0], q[1], q[2], 0); } k.solid(-5.6, -4.3, -2.3, -1.7, H1, H1 + 0.55, 'prop', 'wood');
 
   // ---- side door by the stage: open, its leaf against the wall of the corridor
   { const [d0, d1] = A.side; for (const t of [d0, d1]) k.bx('dark', W - 0.03, WT + 0.02, t - 0.05, t + 0.03, 0, 2.4, P.dk); k.bx('dark', W - 0.03, WT + 0.02, d0 - 0.05, d1 + 0.03, 2.32, 2.4, P.dk); k.pic(exits, art.exit, W, (d0 + d1) / 2, 2.6, 0.5, 0.21, -1, 0, 0.03); k.flat('polished', W, WT, d0, d1, 0.035, OC.graniteDk); }
@@ -155,7 +157,7 @@ function square(g: GeoBuffer, k: OperaKit, s: number, t: number, h: number, r: n
 /** A pair of closed doors on a wall, flush with its boards: (ns, nt) is the wall's front. */
 function shut(k: OperaKit, s: number, t: number, h: number, ns: number, nt: number, w: number, c = P.dk, hh = 2.3): void {
   const B = (key: DetailKey, a: number, b: number, lo: number, hi: number, d: number, cc: THREE.Color) => (ns ? k.bx(key, Math.min(s, s + ns * d), Math.max(s, s + ns * d), t + a, t + b, h + lo, h + hi, cc) : k.bx(key, s + a, s + b, Math.min(t, t + nt * d), Math.max(t, t + nt * d), h + lo, h + hi, cc));
-  B('dark', -w / 2 - 0.07, w / 2 + 0.07, 0, hh + 0.07, 0.03, P.rib); for (const e of sgn) { B('wood', e > 0 ? 0.008 : -w / 2, e > 0 ? w / 2 : -0.008, 0.01, hh, 0.05, c); B('metal', e * 0.13 - 0.018, e * 0.13 + 0.018, 0.75, 1.55, 0.1, OC.steel); }
+  B('dark', -w / 2 - 0.07, w / 2 + 0.07, 0, hh + 0.07, 0.03, P.rib); for (const e of sgn) { B('wood', e > 0 ? 0.008 : -w / 2, e > 0 ? w / 2 : -0.008, 0.01, hh, 0.05, c); const H = (o: number): V2 => (ns ? [s + ns * o, t + e * 0.13] : [s + e * 0.13, t + nt * o]), [u, v] = H(0.1); k.tube('metal', u, v, 0.014, h + 0.72, h + 1.58, OC.steel, 10); for (const y of [0.8, 1.5]) k.beam('metal', [...H(0.045), h + y], [...H(0.1), h + y], 0.016, 0.016, OC.steel); } // pull bars on two stays
 }
 /** A bronze figure, half a metre high, sitting on the wall with a book: limbs as tapered tubes. */
 function reader(k: OperaKit, e: number, t: number, h: number, pose: number): void {
@@ -203,8 +205,8 @@ function lobby(kit: WorldKit, art: OperaArt): void {
   door(50.4, z0 + 0.05, 0, 0, 1, 1.8, col('#5b636b')); pic(decal, art.hallStore, 50.4, z0 + 0.05, 2.52, 0.8, 0.2, 0, 1, 0.03); pic(decal, art.audiSheet, 28.0, z0 + 0.06, 1.85, 0.62, 0.87, 0, 1, 0.03); pic(decal, art.notice, 29.2, z0 + 0.06, 1.85, 0.6, 0.67, 0, 1, 0.03); [0, 1, 2].forEach((i) => pic(decal, art.posters[i], 32.5 + i * 1.5, z0 + 0.06, 1.95, 1.0, 1.43, 0, 1, 0.03));
   pic(decal, art.toCourts, 23, z0 + 0.03, 2.9, 1.1, 0.27, 0, 1, 0.02); pic(exits, art.exit, 22.6, z1 - 0.03, 3.4, 0.56, 0.235, 0, -1, 0.02); pic(decal, art.toYard, 22.6, z1 - 0.03, 3.78, 1.1, 0.27, 0, -1, 0.02);
   for (const [x, z] of [[27.0, -12.2], [39.4, -12.2], [46.0, -12.6]]) { k.tube('plaster', A.cx - x, A.edge - z, 0.34, 0, C, OC.white, 16); k.tube('polished', A.cx - x, A.edge - z, 0.4, 0, 0.9, OC.black, 16); c.addCircle(x, z, 0.4, C, 'concrete', 'column', 0); }
-  for (const x of [38.5, 41.5, 54.2]) { for (let i = 0; i < 3; i++) { B('plaster', x - 0.86 + i * 0.58, x - 0.34 + i * 0.58, z0 + 0.25, z0 + 0.7, 0.4, 0.45, col('#9c4a24')); B('plaster', x - 0.86 + i * 0.58, x - 0.34 + i * 0.58, z0 + 0.2, z0 + 0.24, 0.48, 0.88, col('#9c4a24')); } B('dark', x - 0.9, x + 0.9, z0 + 0.42, z0 + 0.5, 0.33, 0.4, OC.rail); for (const e of [-0.7, 0.7]) B('dark', x + e - 0.03, x + e + 0.03, z0 + 0.25, z0 + 0.68, 0, 0.36, OC.rail); hit(x - 0.92, x + 0.92, z0 + 0.1, z0 + 0.74, 0, 0.5, 'prop'); }
-  B('wood', 51.2, 53.6, -12.9, -12.3, 0, 0.74, OC.oakWall); B('wood', 51.1, 53.7, -13.0, -12.2, 0.74, 0.78, OC.oak); hit(51.1, 53.7, -13, -12.2, 0, 0.78, 'prop'); pic(decal, art.tickets, 52.4, -13.0, 0.44, 1.0, 0.26, 0, -1, 0.11);
+  for (const x of [38.5, 41.5, 54.2]) { pieceAt('seat_beam~3', x, 0.035, z0 + 0.5, 0, 0x9c4a24); hit(x - 0.92, x + 0.92, z0 + 0.1, z0 + 0.74, 0, 0.5, 'prop'); }
+  pieceAt('desk_ask~2.6~0.8~0.745', 52.4, 0.035, -12.6, Math.PI); hit(51.1, 53.7, -13, -12.2, 0, 0.78, 'prop'); pic(decal, art.tickets, 52.4, -12.91, 0.45, 1.0, 0.26, 0, -1, 0.006);
   for (let x = 22; x < 58; x += 4) lamp(x, C - 0.02, -15.9, 1.2, 0.3); for (let x = 22; x < 47; x += 4) lamp(x, C - 0.02, -11.4, 1.2, 0.3); for (const x of [27, 33.2, 39.4, 43.4]) lamp(x, C - 0.02, -8.1, 1.2, 0.3); for (const x of [49.5, 54]) lamp(x, C - 0.02, -11.2, 1.2, 0.3); lamp(23, 2.68, -21.3, 0.3, 1.2);
   // ---- the way to the indoor courts: two-coloured walls
   const two = (x: number, a: number, b: number, e: number, top: number) => { B('plaster', x, x + e * 0.03, a, b, 0, 1.25, P.corrLo); B('plaster', x, x + e * 0.03, a, b, 1.25, top, P.corr); B('dark', x, x + e * 0.04, a, b, 0, 0.1, OC.rail); };
@@ -213,9 +215,9 @@ function lobby(kit: WorldKit, art: OperaArt): void {
   const [d0, d1] = [A.edge - A.side[1], A.edge - A.side[0]]; two(p0, z1, 42.6, 1, 3.15); two(p1, z1, d0 - 0.05, -1, 3.15); two(p1, d1 + 0.05, 42.6, -1, 3.15); B('plaster', p1 - 0.03, p1, d0 - 0.05, d1 + 0.05, 2.4, 3.15, P.corr); for (const z of [d0 - 0.06, d1 + 0.02]) B('dark', p1 - 0.06, p1 + 0.1, z, z + 0.05, 0, 2.42, P.dk); B('dark', p1 - 0.06, p1, d0 - 0.06, d1 + 0.07, 2.36, 2.43, P.dk);
   B('wood', p1 - 0.11, p1 - 0.05, d0 - 1.15, d0 - 0.1, 0.01, 2.3, P.dk); B('wood', p1 - 0.11, p1 - 0.05, d1 + 0.1, d1 + 1.15, 0.01, 2.3, P.dk); pic(decal, art.audi[0], p1 - 0.03, (d0 + d1) / 2, 2.66, 0.84, 0.34, -1, 0, 0.02);
   for (const [z, r] of [[2.4, art.hallStore], [11.5, art.switchRoom], [31.0, art.hallStore]] as const) { door(p0 + 0.03, z, 0, 1, 0, 1.5, col('#5b636b')); pic(decal, r, p0 + 0.03, z, 2.52, 0.8, 0.2, 1, 0, 0.03); }
-  for (const [x, y, r] of [[p0 + 0.3, 2.92, 0.07], [p0 + 0.5, 2.95, 0.045], [p0 + 0.66, 2.95, 0.045]]) k.beam('dark', W3([x, y, z1 + 0.1]), W3([x, y, 42.4]), r * 2, r * 2, y > 2.94 ? col('#8e1f22') : P.steel); B('dark', p1 - 0.75, p1 - 0.35, z1 + 0.1, 42.4, 2.86, 2.9, P.steel);
+  for (const [x, y, r] of [[p0 + 0.3, 2.92, 0.07], [p0 + 0.5, 2.95, 0.045], [p0 + 0.66, 2.95, 0.045]]) { const c0 = y > 2.94 ? col('#8e1f22') : P.steel; tube(k.b('dark'), [[x, y, z1 + 0.1], [x, y, 42.4]], r, r, c0, 10); for (let z = z1 + 1.2; z < 42; z += 2.9) { tube(k.b('dark'), [[x, y, z - 0.02], [x, y, z + 0.02]], r + 0.008, r + 0.008, OC.rail, 10); k.beam('dark', W3([x, y + r, z]), W3([x, 3.16, z]), 0.014, 0.014, OC.rail); } } // pipes on their clamps B('dark', p1 - 0.75, p1 - 0.35, z1 + 0.1, 42.4, 2.86, 2.9, P.steel);
   for (let z = -4; z < 42; z += 5.1) lamp((p0 + p1) / 2, 3.12, z, 0.16, 1.2);
-  for (const z of [15.0, 36.5]) { B('plaster', p0 + 0.03, p0 + 0.25, z - 0.35, z + 0.35, 0.9, 1.75, col('#a31f24')); pic(exits, art.exit, p0 + 0.03, z + 1.4, 2.5, 0.5, 0.21, 1, 0, 0.02); }
+  for (const z of [15.0, 36.5]) { pieceAt('cab_hose~0.7~0.85~0.22', p0 + 0.03, 0.9, z, Math.PI / 2, undefined, false); pic(exits, art.exit, p0 + 0.03, z + 1.4, 2.5, 0.5, 0.21, 1, 0, 0.02); }
   B('plaster', p0, A.shutter[0], 42.6, 42.68, 0, 3.15, P.corr); B('plaster', p0, 25.1, 42.58, 42.7, 2.35, 3.15, P.corr); B('plaster', p1, 25.06, 42.6, 42.95, 0, 2.5, P.corr); B('dark', A.shutter[0] - 0.05, 25.02, 42.68, 42.95, 1.98, 2.38, P.steel); for (const x of [A.shutter[0], p1]) B('dark', x - 0.03, x + 0.05, 42.66, 42.74, 0, 2.2, OC.rail); pic(exits, art.exit, 22.9, 42.58, 2.66, 0.56, 0.235, 0, -1, 0.02);
 
   const add = adder(k, 'audi:lobby '), off = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };

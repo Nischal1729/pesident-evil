@@ -10,7 +10,7 @@
  * plans: reference/GJB_PLAN.md. Ours: the rooms behind the doors are shut.
  */
 import * as THREE from 'three';
-import { chairAt, itemAt } from '../dressing/furniture';
+import { chairAt, itemAt, pieceAt } from '../dressing/furniture';
 import { col, type WorldKit } from '../kit';
 import { driveFootpathZ, GJB_EAST, GJB_G, GJB_HALL, GJB_L1, GJB_L2, GJB_LOBBY as N, GJB_P52, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
@@ -103,7 +103,7 @@ function lobby(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   kit.box('wood', rx + 0.27, F + 0.76, rz0 + 1.4, 0.3, 0.2, 3.1, 0, LEDGE, 0.5); kit.box('wood', rx + 0.06, F + 0.76, rz0 - 0.1, 0.72, 0.2, 0.22, 0, LEDGE, 0.5);
   g.b('speckle').softBox(rx, F + 1.095, rm, 0.47, 0.035, rz1 - rz0 + 0.05, 0, col('#b5b2aa'), 0.9, 'z', 0.008); g.b('speckle').softBox(rx - 0.77, F + 1.095, rz1 - 0.21, 1.1, 0.035, 0.47, 0, col('#b5b2aa'), 0.9, 'x', 0.008);
   g.box('wood', rx - 0.55, F + 0.74, rm - 0.2, 0.62, 0.04, rz1 - rz0 - 0.5, 0, LEDGE, 0.5);
-  for (const z of [rm - 1.0, rm + 0.8]) { g.box('dark', rx - 0.45, F + 1.0, z, 0.03, 0.32, 0.5, 0, col('#15171a')); g.box('metal', rx - 0.47, F + 0.8, z, 0.06, 0.12, 0.06, 0, STEEL); chairAt('chair', rx - 1.2, F, z, Math.PI / 2, 0.2); }
+  for (const z of [rm - 1.0, rm + 0.8]) { itemAt('computer', rx - 0.46, F + 0.762, z, -Math.PI / 2); chairAt('chair', rx - 1.2, F, z, Math.PI / 2, 0.2); }
   c.addPolygon(rect(rx - 0.85, rz0 - 0.15, rx + 0.42, rz1 + 0.02), 1.12, 'concrete', 'desk', F); c.addPolygon(rect(rx - 1.3, rz1 - 0.42, rx - 0.85, rz1), 1.12, 'concrete', 'desk', F);
   // the wall to the road from inside: dark paint with one big window to a bay (tour 5:59, 2024 walk 26:18, 2026 walk 6:51), under a dark beam that runs over the columns
   const W = (s: number, o: number): V2 => roadWallAt(s, -0.35 - o), lin = (s0: number, s1: number, y0: number, y1: number) => kit.segBox('white', W(s0, LINING / 2), W(s1, LINING / 2), y0, y1, LINING, PAINT, 0, 0, 0.5);
@@ -206,9 +206,9 @@ function ramp(kit: WorldKit, g: GroupKit): void {
   g.fb('polished').flatPoly([[xo, gz(xo)], [x1, gz(x1)], [x1, zb], [xo, zb]], fl, C.roomFloor, 2); ceiling(kit, [[xo, gz(xo)], [x1, gz(x1)], [x1, zb], [xo, zb]], HC, C.ceiling, g);
   kit.box('white', (xo + x1) / 2, (F + SOFFIT) / 2, zb, x1 - xo, SOFFIT - F, 0.06, 0, C.white, 0.5); kit.box('white', xo + 0.03, (F + SOFFIT) / 2, (gz(xo) + zb) / 2, 0.06, SOFFIT - F, zb - gz(xo), 0, C.white, 0.5);
   const xm = (xo + x1) / 2;
-  g.box('wood', xm + 0.1, fl + 0.5, zb - 1.35, x1 - xo - 2.0, 1.0, 0.5, 0, C.oak, 0.5);
-  for (const x of [xo + 1.6, xm + 0.4, x1 - 1.3]) { g.box('dark', x, fl + 1.2, zb - 1.32, 0.5, 0.32, 0.03, 0, col('#15171a')); chairAt('chair', x, fl, zb - 0.66, Math.PI, 0.1); }
-  for (const x of [xo + 0.62, xo + 1.7]) g.box('metal', x, fl + 1.0, zb - 0.27, 1.0, 2.0, 0.42, 0, col('#8f979c'));
+  pieceAt(`counter_oak~${(x1 - xo - 2).toFixed(2)}~0.5~1`, xm + 0.1, fl, zb - 1.35, Math.PI);
+  for (const x of [xo + 1.6, xm + 0.4, x1 - 1.3]) { itemAt('computer', x, fl + 1.002, zb - 1.4, 0); chairAt('chair', x, fl, zb - 0.66, Math.PI, 0.1); }
+  for (const x of [xo + 0.62, xo + 1.7]) pieceAt('cupboard', x, fl, zb - 0.27, Math.PI, 0x98a4a8);
   for (const x of [xm - 2, xm + 2]) tube(g, x, HC, gz(x) + 1.0, 1.2, true);
 }
 

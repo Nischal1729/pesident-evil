@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
+import { pieceAt } from '../dressing/furniture';
 import { rng } from '../geom';
 import { col, type DetailKey, type WorldKit } from '../kit';
 import { cycad, GRASS_TINT, hangingPlants, hedgeBox, heliconiaRow, tuftSet } from '../landscape';
@@ -41,29 +42,6 @@ function raked(kit: WorldKit, key: DetailKey, a: V2, b: V2, thick: number, bot: 
 function capped(kit: WorldKit, a: V2, b: V2, thick: number, bot: [number, number], top: [number, number], c: THREE.Color, key: DetailKey = 'white', cap = CAP): void {
   raked(kit, key, a, b, thick, bot, top, c);
   raked(kit, 'polished', a, b, thick + 0.1, top, [top[0] + 0.06, top[1] + 0.06], cap);
-}
-function ellipsoid(b: GeoBuffer, c: P3, r: P3, k: THREE.Color, nu = 8, nv = 6): void {
-  const id: number[][] = [];
-  for (let i = 0; i <= nv; i++) {
-    const t = (i / nv) * Math.PI, row: number[] = [];
-    for (let j = 0; j <= nu; j++) {
-      const p = (j / nu) * Math.PI * 2, n: P3 = [Math.sin(t) * Math.cos(p), Math.cos(t), Math.sin(t) * Math.sin(p)], v = new THREE.Vector3(n[0] / r[0], n[1] / r[1], n[2] / r[2]).normalize();
-      row.push(b.vert(c[0] + n[0] * r[0], c[1] + n[1] * r[1], c[2] + n[2] * r[2], v.x, v.y, v.z, j / nu, i / nv, k));
-    }
-    id.push(row);
-  }
-  for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) b.quad(id[i][j], id[i][j + 1], id[i + 1][j + 1], id[i + 1][j]);
-}
-/** Bronze figure sitting on a bench, facing +x. */
-function seated(kit: WorldKit, x: number, y: number, z: number, lean: number): void {
-  const b = kit.buf('metal', x, z), k = col('#55585a');
-  ellipsoid(b, [x, y + 0.36, z], [0.16, 0.34, 0.22], k); ellipsoid(b, [x + 0.02, y + 0.62, z], [0.14, 0.13, 0.25], k);
-  ellipsoid(b, [x + 0.05, y + 0.9 + lean * 0.02, z + lean * 0.05], [0.115, 0.14, 0.1], k); b.cylinder(x + 0.03, y + 0.7, z, 0.06, 0.12, 8, k);
-  for (const s of [-1, 1]) {
-    b.beam([x, y + 0.1, z + s * 0.11], [x + 0.45, y + 0.12, z + s * 0.14], 0.17, 0.16, k); b.beam([x + 0.45, y + 0.14, z + s * 0.14], [x + 0.42, y - 0.42, z + s * 0.15], 0.13, 0.14, k); b.box(x + 0.5, y - 0.44, z + s * 0.15, 0.27, 0.09, 0.11, 0, k);
-    const hand: P3 = s === lean ? [x + 0.34, y + 0.24, z + s * 0.3] : [x + 0.3, y + 0.22, z + s * 0.12];
-    b.beam([x + 0.02, y + 0.62, z + s * 0.25], [x + 0.06, y + 0.32, z + s * 0.3], 0.1, 0.1, k); b.beam([x + 0.06, y + 0.32, z + s * 0.3], hand, 0.085, 0.085, k);
-  }
 }
 
 // ------------------------------------------------------------------------------------------------ ramp + landing
@@ -130,7 +108,7 @@ function landing(kit: WorldKit): void {
   C.addPolygon(rect(69.9, -136.8, 71.85, -132.4), 0.3, 'concrete', 'step', L1);
   kit.box('flamed', 70.45, L1 + 0.56, -134.75, 0.56, 0.52, 2.9, 0, col('#c9c8c4'), 1);
   C.addPolygon(rect(70.1, -136.2, 71.0, -133.3), 1.7, 'metal', 'statue', L1);
-  seated(kit, 70.5, L1 + 0.84, -133.95, -1); seated(kit, 70.5, L1 + 0.84, -134.75, 1);
+  pieceAt('founder', 70.42, L1 + 0.82, -133.95, Math.PI / 2); pieceAt('founder~1', 70.42, L1 + 0.82, -134.75, Math.PI / 2);
   kit.box('white', wx + 0.24, L1 + 2.2, -136.5, 0.16, 0.09, 0.26, 0, WHITE);
   kit.lampPoints.push(new THREE.Vector3(76, L1 + 3.4, -133.2));
 }

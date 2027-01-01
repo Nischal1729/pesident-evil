@@ -12,7 +12,7 @@ import {
   type BuildingDef, type FacadeStyle, type V2,
   bePt, EAST_YARD, F_COURT, PARKING, pkAt, TERRAIN,
 } from './layout';
-import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
+import { getMaterialDetail, pbrMaterial, setLampLights, type WorldTextures } from './materials';
 import { buildFacadeDetail } from './facadeDetail';
 import { roofMaterial } from './surfaces/roof';
 import { sheetMaterial } from './surfaces/sheet';
@@ -566,15 +566,9 @@ export class CampusBuilder {
         if (k !== undefined) { x -= dirZ * k; z += dirX * k; } else if (level(x, z, -dirZ, dirX)) [dirX, dirZ] = [-dirZ, dirX];
       }
       if (this.collision.blocked(x, z, 0.45) || this.onScooterRoad(x, z) || this.underDeck(x, z, 0.3) || BUS_ROUTE.some((q, i) => i > 0 && distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) < 2.6)) return;
-      const b = this.kit.buf('metal', x, z);
-      b.box(x, 3.2, z, 0.16, 6.4, 0.16, Math.atan2(-dirZ, dirX), pole);
       const hx = x + dirX * 1.0, hz = z + dirZ * 1.0;
-      b.box((x + hx) / 2, 6.35, (z + hz) / 2, 1.1, 0.1, 0.14, Math.atan2(-dirZ, dirX), pole);
-      // second, shorter arm on the other side, lower down and tilted up (2026 videos: all lamps from the gate to F-Block)
-      b.beam([x, 4.55, z], [x - dirX * 1.15, 4.92, z - dirZ * 1.15], 0.09, 0.14, pole);
-      b.beam([x - dirX * 0.62, 4.735, z - dirZ * 0.62], [x - dirX * 1.25, 4.94, z - dirZ * 1.25], 0.07, 0.26, pole);
-      b.box(hx, 6.28, hz, 0.7, 0.12, 0.3, Math.atan2(-dirZ, dirX), pole);
-      this.kit.box('emissive', hx, 6.21, hz, 0.6, 0.02, 0.24, Math.atan2(-dirZ, dirX), col('#ffffff'));
+      lampPost(this.kit.buf('metal', x, z), x, z, dirX, dirZ, pole);
+      this.kit.box('emissive', hx, 6.226, hz, 0.5, 0.012, 0.2, Math.atan2(-dirZ, dirX), col('#ffffff'));
       this.collision.addCircle(x, z, 0.12, 6.4, 'metal', 'lamp');
       const p = new THREE.Vector3(hx, 6.1, hz);
       this.lamps.push({ pos: p });
@@ -604,9 +598,8 @@ export class CampusBuilder {
       // B-Block's drawn wall stands behind its collision, the tech park's lowest floors in front of it
       const off = hit.tag === 'bld:bblock' ? -0.32 : !floor && hit.tag.startsWith('bld:gjb_techpark') ? 0.49 : 0, wx = hit.x + nx * off, wz = hit.z + nz * off;
       const b = this.kit.buf('metal', wx, wz), at = (d: number): [number, number] => [wx + nx * d, wz + nz * d];
-      b.box(at(0.03)[0], y, at(0.03)[1], 0.06, 0.26, 0.18, yaw, pole);
-      b.beam([at(0.05)[0], y + 0.04, at(0.05)[1]], [at(0.5)[0], y + 0.16, at(0.5)[1]], 0.045, 0.045, pole);
-      b.box(at(0.62)[0], y + 0.15, at(0.62)[1], 0.34, 0.09, 0.42, yaw, pole);
+      b.softBox(at(0.02)[0], y, at(0.02)[1], 0.04, 0.26, 0.16, yaw, pole, 0.5, 'y', 0.008); lampPipe(b, [[...at(0.03), y - 0.05], [...at(0.16), y + 0.1], [...at(0.3), y + 0.16], [...at(0.5), y + 0.165]].map(([p, q, h]) => [p, h, q]), [0.022, 0.022, 0.022, 0.022], 6, pole);
+      lampHead(b, at(0.64)[0], y + 0.15, at(0.64)[1], nx, nz, 0.34, 0.42, 0.1, pole);
       this.kit.box('emissive', at(0.62)[0], y + 0.095, at(0.62)[1], 0.28, 0.02, 0.34, yaw, col('#ffffff'));
       const p = new THREE.Vector3(at(0.75)[0], y, at(0.75)[1]);
       this.lamps.push({ pos: p }); pools.push(p);
@@ -819,4 +812,42 @@ export class CampusBuilder {
     this.trees.addMany(cityTrees().filter(([sp, x, z, scale]) => { const v = verge(x, z); if (v) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree'); return v || hash2(x * 3.1, z * 2.7) <= this.quality.treeDensity; }).map(([sp, x, z, scale]) => ({ sp, x, z, scale, rot: hash2(x, z) * Math.PI * 2, y: 0 })));
     void polyBounds; void CAMPUS_BOUNDS;
   }
+}
+
+/** Round tube through `pts`, radius `r` at each of them. */
+function lampPipe(b: GeoBuffer, pts: number[][], r: number[], n: number, c: THREE.Color): void {
+  const sub = (p: number[], q: number[]) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], unit = (p: number[]) => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0] / l, p[1] / l, p[2] / l]; }, cross = (p: number[], q: number[]) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  let side: number[] | null = null, last = -1, run = 0;
+  pts.forEach((p, i) => {
+    const t = unit(sub(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)])), s0: number[] = side ?? (Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]), d = s0[0] * t[0] + s0[1] * t[1] + s0[2] * t[2], s = unit([s0[0] - t[0] * d, s0[1] - t[1] * d, s0[2] - t[2] * d]), e = cross(t, s);
+    side = s; if (i) run += Math.hypot(...(sub(p, pts[i - 1]) as [number, number, number])); let first = -1;
+    for (let k = 0; k <= n; k++) { const a = (k / n) * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), m = [s[0] * x + e[0] * y, s[1] * x + e[1] * y, s[2] * x + e[2] * y], v = b.vert(p[0] + m[0] * r[i], p[1] + m[1] * r[i], p[2] + m[2] * r[i], m[0], m[1], m[2], k / n, run, c); if (!k) first = v; }
+    if (last >= 0) for (let k = 0; k < n; k++) b.quad(last + k, last + k + 1, first + k + 1, first + k);
+    last = first;
+  });
+}
+/** Lamp head of cast metal, `l` long in the direction (dx, dz), `w` wide, `h` high: a flat tray, its back drawn in and rounded; (x, y, z) is its middle. */
+function lampHead(b: GeoBuffer, x: number, y: number, z: number, dx: number, dz: number, l: number, w: number, h: number, c: THREE.Color): void {
+  const ring = (f: number, yy: number): [number, number, number][] => { const o: [number, number, number][] = []; for (const [su, sv] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) for (const [a, e] of su * sv > 0 ? [[1, 0.62], [0.82, 1]] : [[0.82, 1], [1, 0.62]]) { const u = (su * a * f * l) / 2, v = (sv * e * f * w) / 2; o.push([x + dx * u - dz * v, yy, z + dz * u + dx * v]); } return o; };
+  const R = [ring(0.94, y - h / 2), ring(1, y - h / 2 + 0.008), ring(1, y - h * 0.1), ring(0.9, y + h * 0.28), ring(0.62, y + h / 2)];
+  const face = (q: [number, number, number][], n: [number, number, number]) => { const p = q.map((v) => b.vert(v[0], v[1], v[2], n[0], n[1], n[2], v[0] + v[2], v[1], c)), [A, B, C] = q, k = [(B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1]), (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]), (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])], up = k[0] * n[0] + k[1] * n[1] + k[2] * n[2] > 0; for (let i = 1; i < p.length - 1; i++) if (up) b.tri(p[0], p[i], p[i + 1]); else b.tri(p[0], p[i + 1], p[i]); };
+  for (let i = 1; i < R.length; i++) for (let k = 0; k < 8; k++) { const q = (k + 1) % 8, A = R[i - 1][k], B = R[i - 1][q], C = R[i][q], D = R[i][k], mx = (A[0] + B[0]) / 2 - x, mz = (A[2] + B[2]) / 2 - z, m = Math.hypot(mx, mz) || 1, up = [0, 0.1, 0.45, 1.5][i - 1], t = Math.hypot(1, up); face([A, B, C, D], [mx / m / t, up / t, mz / m / t]); }
+  face(R[4], [0, 1, 0]); face(R[0], [0, -1, 0]);
+}
+/**
+ * Lamp post of the campus roads, 6.4 m: tapering round pole on a foot plate with a door for the fuses, a curved arm with the lamp over the
+ * road, a shorter one on the other side lower down, tilted up (2026 videos: all lamps from the gate to F-Block).
+ */
+function lampPost(b: GeoBuffer, x: number, z: number, dx: number, dz: number, c: THREE.Color, fine = getMaterialDetail() > 0): void {
+  const n = fine ? 10 : 6, na = fine ? 6 : 4, P = (u: number, y: number, v = 0): number[] => [x + dx * u - dz * v, y, z + dz * u + dx * v], yaw = Math.atan2(-dz, dx);
+  lampPipe(b, [P(0, 0), P(0, 0.9), P(0, 0.93), P(0, 3.6), P(0, 6.4), P(0, 6.43)], [0.095, 0.092, 0.078, 0.066, 0.054, 0.002], n, c);
+  if (fine) { const d = P(-0.088, 0.55); b.box(x, 0.012, z, 0.34, 0.024, 0.34, yaw, c); b.box(d[0], d[1], d[2], 0.016, 0.34, 0.085, yaw, c); } // foot plate, door of the fuses
+  lampPipe(b, [P(0.03, 6.0), P(0.16, 6.14), P(0.36, 6.25), P(0.6, 6.29), P(0.78, 6.29)], [0.032, 0.03, 0.028, 0.027, 0.027], na, c); lampHead(b, P(1.0, 0)[0], 6.285, P(1.0, 0)[2], dx, dz, 0.66, 0.28, 0.11, c);
+  if (fine) for (const [y, r] of [[5.97, 0.067], [4.47, 0.076]]) lampPipe(b, [P(0, y), P(0, y + 0.09)], [r, r], n, c);
+  lampPipe(b, [P(-0.03, 4.52), P(-0.3, 4.62), P(-0.68, 4.755)], [0.03, 0.028, 0.026], na, c);
+  // the lower lamp: a flat head along its arm
+  const k = 0.325, s = Math.sin(k), e = Math.cos(k), H = (u: number, h: number, v: number): [number, number, number] => { const p = P(-0.94 - u * e + h * s, 4.85 + u * s + h * e, v); return [p[0], p[1], p[2]]; };
+  const S = [[-0.31, -0.028, 0.09], [-0.31, 0.02, 0.075], [-0.2, 0.05, 0.115], [0.24, 0.046, 0.125], [0.33, 0.014, 0.1], [0.33, -0.022, 0.1], [0.24, -0.032, 0.125]];
+  for (let i = 0; i < S.length; i++) { const a = S[i], q = S[(i + 1) % S.length], n: number[] = [-(q[1] - a[1]), q[0] - a[0]], l = Math.hypot(n[0], n[1]) || 1, nu = n[0] / l, nh = n[1] / l, o = H(nu, nh, 0), w = H(0, 0, 0), N: [number, number, number] = [o[0] - w[0], o[1] - w[1], o[2] - w[2]], id = [H(a[0], a[1], -a[2]), H(a[0], a[1], a[2]), H(q[0], q[1], q[2]), H(q[0], q[1], -q[2])].map((v) => b.vert(v[0], v[1], v[2], N[0], N[1], N[2], v[0], v[1], c)); b.quad(id[0], id[1], id[2], id[3]); b.quad(id[3], id[2], id[1], id[0]); }
+  for (const g of [1, -1]) { const N = P(0, 0, g), id = S.map(([u, h, v]) => { const p = H(u, h, g * v); return b.vert(p[0], p[1], p[2], N[0] - x, 0, N[2] - z, u, h, c); }); for (let i = 1; i < id.length - 1; i++) { b.tri(id[0], id[i], id[i + 1]); b.tri(id[0], id[i + 1], id[i]); } }
 }
