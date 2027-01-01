@@ -211,6 +211,7 @@ class Form {
     return (m[e * NA + (i % NA)] * (1 - u) + m[e * NA + j] * u) * (1 - v) + (m[(e + 1) * NA + (i % NA)] * (1 - u) + m[(e + 1) * NA + j] * u) * v;
   }
   skull(d: V3): number { return this.at(this.R, d); }
+  get capped(): boolean { return this.hat.some((v) => v > 0.05); }
   hatted(d: V3): boolean { return this.at(this.hat, d) > this.skull(d) - 0.012; }
 
   /** height above the painted hairline of the scalp in direction d */
@@ -358,7 +359,7 @@ class Barber {
       const y = 1 - (2 * (i + 0.5)) / N, a = i * 2.399963 + r() * 0.5, q = Math.sqrt(1 - y * y), d = unit([Math.cos(a) * q + (r() - 0.5) * 0.10, y + (r() - 0.5) * 0.10, Math.sin(a) * q + (r() - 0.5) * 0.10]);
       const h = f.above(d), front = d[2] > 0.35 && d[1] > 0;
       const clip = front || !c.clip ? (tie || front ? 0.007 + 0.008 * r() : 0.001) : c.clip * (0.60 + 0.8 * r());
-      if (d[1] < -0.72 || h < clip + 0.004 * r() || f.hatted(d)) continue;
+      if (d[1] < -0.72 || h < clip + 0.004 * r() || f.hatted(d) || (f.capped && d[2] > 0.05)) continue;
       if (c.thin && d[1] > 0.45 && r() < c.thin * ss(0.45, 0.85, d[1])) continue;
       if (c.thin && front && h < 0.030 * c.thin * (0.6 + 0.8 * r())) continue;
       if (line && off(d) < 0.006) continue; // (rows of their own)
@@ -397,7 +398,7 @@ class Barber {
   /** Where the hair starts: rows of thin locks along the hairline and along both sides of the parting, and single hairs that go their own way. */
   private seams(tie: V3 | undefined, long: boolean, line: boolean, LONG: number): void {
     const { c, f, r } = this, put = (d: V3, len: number, lift: number, bend: number, o: Partial<Lock> & { w: number }, segs: number): void => {
-      if (f.hatted(d)) return;
+      if (f.hatted(d) || (f.capped && d[2] > 0.05)) return; // (between a cap and the brows the clipped hair is painted)
       const s = this.strand(d, len, lift, segs, bend);
       this.locks.push({ ...s, tip: 0.6, col: c.curls && r() < 0.7 ? 12 : 7 + Math.floor(r() * 2), ao: [0.80, 1], id: r(), fly: false, sway: long ? 1 : 0.1, root: 1, rank: r(), soft: s.p.length > 6, ...o });
     };

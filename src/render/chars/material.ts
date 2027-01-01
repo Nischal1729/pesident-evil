@@ -230,11 +230,11 @@ if (vChFx3.y > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * 
 vec4 chT = texture2D( map, vMapUv );
 chPaint = 0.0; chComb = 0.0; chLit = vChTan.w;
 chHair = vChCard.x > 0.5 && abs(vChFx3.x - 3.0) < 0.5 ? 1.0 : 0.0;
-chLock = texture2D( uChHair, vMapUv );
+chLock = texture2D( uChHair, vMapUv, 0.5 ); // (a little smaller than it need be: thin strands stay in one piece)
 if (chHair > 0.5) {
   if (vMapUv.y > 1.0 - vChCard.z * (0.75 + 0.5 * vChCard.y)) discard;
   float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uChTaa, vec2(0.06711056, 0.00583715))));
-  if (chLock.a < (uChTaa > 0.5 ? 0.34 + 0.32 * n : 0.5)) discard;
+  if (chLock.a < (uChTaa > 0.5 ? 0.46 + 0.08 * n : 0.5)) discard; // (the temporal filter keeps little history on people: a wide dither would stay as dots)
   chT = vec4(vec3(0.5), 1.0);
 }
 #ifdef CH_ALPHA
@@ -293,10 +293,10 @@ if (chHair < 0.5 && abs(vChFx3.x - 3.0) < 0.5) { // the scalp: hair thins out ha
   float front = smoothstep(0.15, 0.55, pd.z), mm = up + (n1.g - 0.5) * 0.006 * (1.0 - 0.5 * front);
   float thick = smoothstep(-0.002, mix(0.020, 0.0095, pa.w < 0.0 ? 1.0 : front), mm + (streak - 0.5) * mix(0.013, 0.003, nape));
   thick = mix(thick, smoothstep(0.25, 0.75, thick + (streak - 0.5) * 0.6), mix(0.6, 0.25, nape)) * mix(mix(0.80, 0.94, front), 1.0, smoothstep(0.008, 0.034, up)); // clipped hair: skin shows between
-  thick *= pa.w > 0.0 ? smoothstep(pa.w * 0.5, pa.w * 2.3, off + (st2 - 0.5) * pa.w * 1.1) : 1.0; // the line of skin
+  if (pa.w > 0.0) thick *= 1.0 - (1.0 - smoothstep(pa.w * 0.5, pa.w * 2.3, off + (st2 - 0.5) * pa.w * 1.1)) * (0.45 + 0.55 * smoothstep(0.35, 0.65, texture2D( uChNoise, vec2(ph * 2.3, 0.37) ).g)); // the line of skin; here and there hairs lie across it
   chM.rg = mix(chM.rg, vec2(thick, 1.0 - thick), vChTan.x);
   chRough = mix(chRough, 0.85, chM.r * step(0.01, vChTan.x)); // the locks shine, not the head under them
-  chT.rgb = mix(chT.rgb, mix(vec3(0.47 + 0.06 * n2.a) * (0.72 + 0.28 * smoothstep(0.0, 0.008, off)), min(chT.rgb, vec3(0.6)) * mix(1.0, 0.55, smoothstep(0.010, 0.050, up)) * (0.35 + 1.3 * streak), thick), vChTan.x);
+  chT.rgb = mix(chT.rgb, mix(vec3(0.47 + 0.06 * n2.a) * (pa.w > 0.0 ? 0.50 + 0.50 * smoothstep(0.0, 0.008, off) : 1.0), min(chT.rgb, vec3(0.6)) * mix(1.0, 0.55, smoothstep(0.010, 0.050, up)) * (0.35 + 1.3 * streak), thick), vChTan.x);
   chT.rgb *= 1.0 - vec3(0.34, 0.40, 0.42) * (pa.w < 0.0 ? 0.4 : 1.0) * front * smoothstep(-0.017, 0.0, up) * (1.0 - thick * vChTan.x); // the hair throws a soft shadow on the skin in front of it
   chPaint = smoothstep(0.55, 0.95, thick * vChTan.x); chComb = pa.w < 0.0 ? -off : off; chLock = vec4(0.25 + 0.5 * streak, 0.5, 0.7, 1.0); chLit = 0.42;
 }
