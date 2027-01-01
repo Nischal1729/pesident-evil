@@ -122,6 +122,9 @@ export function blockedMessage(relay: boolean, net?: NetCheck): string {
  * our own heartbeat every 4 s and re-registers the same code whenever the broker link drops. Once the room is open,
  * broker trouble is never fatal: players already connected talk to us directly and stay.
  */
+/** A page that closes says so: else the others wait for half a minute before they know. */
+function byeOnLeave(bye: () => void): void { if (typeof addEventListener === 'function') addEventListener('pagehide', bye); }
+
 export class NetHost {
   peer: Peer | null = null;
   code = '';
@@ -142,6 +145,7 @@ export class NetHost {
   private opened = false;
   private stopped = false;
   private stopTick: (() => void) | null = null;
+  constructor() { byeOnLeave(() => this.destroy()); }
 
   start(): void {
     void this.register(newRoomCode());
@@ -252,6 +256,7 @@ export class NetClient {
   onStatus: (status: string) => void = () => {};
   private destroyed = false;
   private host = '';
+  constructor() { byeOnLeave(() => this.destroy()); }
   private timers: number[] = [];
   private bridges: { close(): void }[] = [];
 

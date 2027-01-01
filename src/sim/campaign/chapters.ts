@@ -149,7 +149,7 @@ function* banter(c: Ctx): Gen {
   const say = (id: string, gap: number, ...more: string[]): boolean => {
     const who = SPEAKERS[SCRIPT[id].who].name;
     const s = w.survivors.find((q) => q.kind === 'npc' && q.name.startsWith(who));
-    if (!s?.active || !c.silent || !c.near([s.pos.x, s.pos.y, s.pos.z], 30, 8)) return false;
+    if (c.engaged || !s?.active || !c.silent || !c.near([s.pos.x, s.pos.y, s.pos.z], 30, 8)) return false;
     c.say(id, ...more);
     next = w.time + gap;
     return true;
@@ -162,7 +162,7 @@ function* banter(c: Ctx): Gen {
     yield 1;
     const b = w.shared.bell;
     if (b && b.until - w.time < 10.5 && b.until - w.time > 8 && c.hunters() > 9 && !seen.has('bell') && say('sq_bell', 15)) seen.add('bell');
-    if (w.time > mutterAt && c.silent && c.hunters() < 2) {
+    if (!c.engaged && w.time > mutterAt && c.silent && c.hunters() < 2) {
       const z = w.zombies.find((q) => q.alive && q.dormant && q.type === 'walker' && !!c.near([q.pos.x, q.pos.y, q.pos.z], 8, 1.5));
       if (z) { if (!mutters.length) mutters = c.shuffle(MUTTERS); c.say(mutters.pop()!); mutterAt = w.time + 28 + w.rand() * 20; continue; }
     }
