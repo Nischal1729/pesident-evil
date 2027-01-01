@@ -58,7 +58,7 @@ export function south(s: Stage): void {
   s.beacon(133.2, 20.2, 0.34); s.beacon(126.2, 31.6);
   // passage between the GJB and F-Block
   s.beacon(102.9, 26.4); s.beacon(100.4, 51.2);
-  s.belongings(101.5, 30, 4, 7); s.belongings(104, 47, 4, 5); s.papers(99, 18, 4, 4); s.veh('car_open', 102.4, 38.2, 0.4, { color: 0xb9bdc2 }); s.body('sheet', 103.4, 25.0, 0.5); s.veh('auto', 95.8, 58.4, 2.2, { roll: H }); s.put('police_barrier', 100.6, 11.4, 0.2); s.put('police_barrier', 98.2, 11.0, -0.1);
+  s.belongings(101.5, 30, 4, 7); s.belongings(104, 47, 4, 5); s.papers(99, 18, 4, 4); s.veh('car_open', 102.4, 38.2, 0.4, { color: 0xb9bdc2, lights: { head: true, cabin: true } }); s.body('sheet', 103.4, 25.0, 0.5); s.veh('auto', 95.8, 58.4, 2.2, { roll: H }); s.put('police_barrier', 100.6, 11.4, 0.2); s.put('police_barrier', 98.2, 11.0, -0.1);
 
   // --- service court behind the tech park: discarded lab furniture and rubbish
   s.put('barricade_pile', -39.4, -46.6, 0.9, { solid: { h: 1.2, pad: -0.1 } }); s.put('almirah', -34.6, -49.68, 0.02, { solid: 'box' }); s.put('table', -32.5, -49.35, 0.06, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); s.fallenChairs('chair_orange', -35.4, -45.6, 1.8, 4);
@@ -74,7 +74,7 @@ export function south(s: Stage): void {
   s.belongings(2, 82.6, 6, 9); s.put('suitcase', 9.6, 82.0, 0.4); s.put('trolley', 7.8, 83.4, 1, { pitch: -H, y: 0.18 }); s.put('trolley', 11.0, 84.4, 2); s.put('mattress', 17.4, 81.4, 0.2); s.body('sheet', 0.4, 86.4, 0.5); s.papers(-6, 85, 3, 3);
   s.put('coveredcar', 67.4, 98.6, 0.9); s.put('trashbag', 74.6, 97.6, 1); s.put('trashbag', 74.4, 98.4, 2); s.put('trashcan', 73.4, 97.2, 1);
   // the yard in front of the mess: the college bus that never left, a few bikes under the shed's edge (2026 tour 10:54)
-  s.veh('college_bus', 57.8, 51.0, -2.61); s.belongings(53, 47.6, 3, 5); s.papers(63, 48.5, 3, 3);
+  s.veh('college_bus', 57.8, 51.0, -2.61, { lights: { hazard: true } }); s.belongings(53, 47.6, 3, 5); s.papers(63, 48.5, 3, 3);
   // --- west drive and MRD drive
-  s.belongings(70, -126.5, 3, 5); s.veh('car_open', 74.8, -133.6, 1.2, { color: 0xa3161a }); s.papers(60, -128, 3, 3); s.belongings(-4, -150, 3, 6); s.body('sheet', -5.6, -146.2, 0.4); s.veh('car', -3.2, -172.4, 0.2, { color: 0x5d6166 }); s.belongings(-56, -104, 4, 6); s.put('police_barrier', -66.8, -101.4, 1.5); s.put('police_barrier', -66.5, -104.2, 1.7); s.body('bag', -60.6, -107.2, 1.5);
+  s.belongings(70, -126.5, 3, 5); s.veh('car_open', 74.8, -133.6, 1.2, { color: 0xa3161a, lights: { cabin: true } }); s.papers(60, -128, 3, 3); s.belongings(-4, -150, 3, 6); s.body('sheet', -5.6, -146.2, 0.4); s.veh('car', -3.2, -172.4, 0.2, { color: 0x5d6166, lights: { head: true } }); s.belongings(-56, -104, 4, 6); s.put('police_barrier', -66.8, -101.4, 1.5); s.put('police_barrier', -66.5, -104.2, 1.7); s.body('bag', -60.6, -107.2, 1.5);
 }
