@@ -790,6 +790,14 @@ function* finalBell(c: Ctx): Gen {
     c.update(o, { title: 'End the exam: ring the brass bell', detail: 'Before he gets up again', until: w.time + 22, markers: [S.handBell.pos] });
     bell.label = 'One long ring'; bell.marker = true; w.touch();
   };
+  c.spawn((function* (): Gen { // the moment he is up again the bell is no use: back to the fight
+    while (!over) {
+      yield () => over || (!w.boss.kneeling && !!bell.label);
+      if (over) return;
+      bell.label = ''; bell.marker = false;
+      c.update(o, { title: 'Bring down the Proctor', detail: 'He gets up as long as the exam goes on', until: undefined, markers: [] });
+    }
+  })());
   c.spawn((function* (): Gen {
     const order = c.shuffle(['pr_time', 'pr_late', 'pr_leave', 'pr_srn']);
     let k = 0;
@@ -797,7 +805,6 @@ function* finalBell(c: Ctx): Gen {
       yield 17;
       if (over) return;
       if (!w.boss.kneeling) {
-        if (bell.label) { bell.label = ''; bell.marker = false; c.update(o, { title: 'Bring down the Proctor', detail: 'He gets up as long as the exam goes on', until: undefined, markers: [] }); }
         if (!w.shared.boss?.rule && c.silent) c.shout(half && k % 3 === 1 ? 'pr_ten' : order[k % order.length]);
         k++;
       }
