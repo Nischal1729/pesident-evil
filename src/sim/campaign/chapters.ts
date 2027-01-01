@@ -432,6 +432,7 @@ function* loadShedding(c: Ctx): Gen {
   w.heat = Math.max(w.heat, 0.8);
   w.timeOfDay = 0.5;
   breakGate(w);
+  lounge(c, 3); // (the people of chapter 1, also for whoever starts here)
   c.spawn(c.dayTo(0.95, 330));
   c.spawn(c.weatherTo(0.35, 0, 60));
   yield 2;
