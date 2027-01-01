@@ -4,7 +4,7 @@ type UV = [number, number, number, number];
 const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif', FAT = '"Impact", "Arial Narrow", "Helvetica Neue", sans-serif';
 
 /** Signs of the gym under GJB's admission hall (gjb/gym.ts): laid out like the ones in gjb_tour 9:18–10:11, words our own. */
-export interface SignsGym { /** letters on the navy wall behind the desk */ name: UV; /** the two big wall pictures, 4 : 2.9 */ words: UV; quote: UV; fit: UV; /** for the orange columns */ slogans: UV[]; /** for the white ones, upright word in a double line */ virtues: UV[]; rules: UV; /** the hall's banners, 1 : 4.6: orange, purple */ banners: UV[] }
+export interface SignsGym { /** letters on the navy wall behind the desk */ name: UV; /** the two big wall pictures, 4 : 2.9 */ words: UV; quote: UV; fit: UV; /** for the orange columns */ slogans: UV[]; /** for the white ones, upright word in a double line */ virtues: UV[]; rules: UV; /** the hall's banners, 1 : 4.6: orange, purple */ banners: UV[]; /** folding board of the admission hall, 16 : 9 */ board: UV }
 
 export function drawSignsGym(atlas: SignAtlas): SignsGym {
   // k: canvas pixels per unit of the drawing; a breath of white behind it all, so that letters on clear ground keep clean edges
@@ -42,17 +42,26 @@ export function drawSignsGym(atlas: SignAtlas): SignsGym {
     g.fillStyle = '#f4f2ec'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0822a'; g.fillRect(0, 0, w, 34); g.textAlign = 'left'; g.textBaseline = 'middle'; text(g, 'HOUSE RULES', 10, 18, 20, '#1b1b1f', '800');
     ['Wipe the bench', 'Re-rack your weights', 'Shoes on', 'No chalk clouds', 'No biting'].forEach((t, i) => { text(g, `${i + 1}`, 10, 58 + i * 32, 17, '#e0822a', '800'); text(g, t, 30, 58 + i * 32, 16, i === 4 ? '#b3261e' : '#2a2e33', i === 4 ? '800' : '600'); });
   });
-  const banners = [['#d9541f', '#4a3d78', '#8d86a0'], ['#3b2a72', '#8f83c4', '#c9c4d8']].map(([c, ink, skin]) => A.add(122, 560, 1, (g, w, h) => {
-    g.fillStyle = c; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.03)'; g.fillRect(0, (i * 97.3) % h, w, 3); }
-    g.fillStyle = '#f1ece2'; for (const x of [21, w - 26]) g.fillRect(x, 0, 5, h - 74);
-    mid(g); [['G', 46], ['O', 96], ['H', 318], ['E', 366], ['R', 414], ['D', 462]].forEach(([t, y]) => text(g, t as string, w / 2, y as number, 46, ink, '800', FAT)); text(g, 'CAMPUS GAMES', w / 2, h - 24, 15, '#f1ece2', '800');
-    // an elephant's head from the front
-    g.save(); g.translate(w / 2, 186); g.lineJoin = 'round'; g.strokeStyle = '#2a2336'; g.lineWidth = 3;
+  /** an elephant's head from the front, 130 high, its brow at (x, y) */
+  const elephant = (g: CanvasRenderingContext2D, x: number, y: number, k: number, skin: string) => {
+    g.save(); g.translate(x, y); g.scale(k, k); g.lineJoin = 'round'; g.strokeStyle = '#2a2336'; g.lineWidth = 3;
     for (const s of [-1, 1]) { g.fillStyle = '#efeaf0'; g.beginPath(); g.moveTo(s * 12, -36); g.bezierCurveTo(s * 32, -60, s * 46, -34, s * 42, -8); g.bezierCurveTo(s * 40, 14, s * 26, 24, s * 16, 12); g.closePath(); g.fill(); g.stroke(); g.fillStyle = skin; g.beginPath(); g.moveTo(s * 15, -30); g.bezierCurveTo(s * 28, -46, s * 37, -28, s * 34, -8); g.bezierCurveTo(s * 32, 8, s * 24, 15, s * 17, 6); g.closePath(); g.fill(); }
     g.fillStyle = skin; g.beginPath(); g.moveTo(-20, -34); g.bezierCurveTo(-14, -52, 14, -52, 20, -34); g.bezierCurveTo(25, -14, 20, 10, 12, 24); g.bezierCurveTo(9, 44, 10, 62, 16, 72); g.bezierCurveTo(12, 84, -4, 84, -6, 70); g.bezierCurveTo(-8, 54, -9, 40, -12, 24); g.bezierCurveTo(-20, 10, -25, -14, -20, -34); g.fill(); g.stroke();
     g.lineWidth = 2; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-8 + i * 0.5, 30 + i * 9); g.quadraticCurveTo(1, 34 + i * 9, 9 + i * 0.5, 30 + i * 9); g.stroke(); }
     for (const s of [-1, 1]) { g.fillStyle = '#f6f2ea'; g.beginPath(); g.moveTo(s * 12, 16); g.quadraticCurveTo(s * 20, 34, s * 30, 36); g.quadraticCurveTo(s * 26, 22, s * 18, 8); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#1c1826'; g.beginPath(); g.ellipse(s * 11, -12, 3.2, 4.4, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(s * 5, -18); g.lineTo(s * 18, -24); g.stroke(); }
     g.restore();
+  };
+  const board = A.add(400, 226, 1.4, (g, w, h) => { // (416–430 of the tour: elephant, wheel, name, a gold bar under it)
+    g.fillStyle = '#f4f3ef'; g.fillRect(0, 0, w, h); elephant(g, 74, 92, 0.86, '#b9b6bd'); mid(g);
+    g.translate(184, 104); for (const [r, c] of [[52, '#25305e'], [47, '#f4f3ef'], [43, '#d4572a'], [15, '#f4f3ef'], [11, '#25305e']] as [number, string][]) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
+    g.strokeStyle = '#f4f3ef'; g.lineWidth = 5; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832; g.beginPath(); g.moveTo(Math.cos(a) * 14, Math.sin(a) * 14); g.lineTo(Math.cos(a) * 43, Math.sin(a) * 43); g.stroke(); } g.translate(-184, -104);
+    g.textAlign = 'left'; text(g, 'CAMPUS', 246, 86, 36, '#25305e', '800', SANS, 140); text(g, 'ADMISSIONS', 247, 116, 20, '#25305e', '700', SANS, 138); g.fillStyle = '#cf9a2c'; g.fillRect(150, 176, 234, 20); text(g, 'QUEUE STARTS HERE', 196, 187, 13, '#fbf8f0', '700');
+  });
+  const banners = [['#d9541f', '#4a3d78', '#8d86a0'], ['#3b2a72', '#8f83c4', '#c9c4d8']].map(([c, ink, skin]) => A.add(122, 560, 1, (g, w, h) => {
+    g.fillStyle = c; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.03)'; g.fillRect(0, (i * 97.3) % h, w, 3); }
+    g.fillStyle = '#f1ece2'; for (const x of [21, w - 26]) g.fillRect(x, 0, 5, h - 74);
+    mid(g); [['G', 46], ['O', 96], ['H', 318], ['E', 366], ['R', 414], ['D', 462]].forEach(([t, y]) => text(g, t as string, w / 2, y as number, 46, ink, '800', FAT)); text(g, 'CAMPUS GAMES', w / 2, h - 24, 15, '#f1ece2', '800');
+    elephant(g, w / 2, 186, 1, skin);
   }));
-  return { banners, name, words, quote, fit, slogans, virtues, rules };
+  return { board, banners, name, words, quote, fit, slogans, virtues, rules };
 }

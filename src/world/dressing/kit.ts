@@ -172,7 +172,9 @@ export function sharedMaterials(assets: Assets): Promise<SharedMats> {
     lit.name = 'kit:labels_lit';
     const decal = new THREE.MeshStandardMaterial({ map: dec, roughness: 0.62, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, vertexColors: true });
     decal.name = 'kit:decals';
-    const glow = new THREE.MeshBasicMaterial({ map: dec, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexColors: true });
+    const glow = new THREE.MeshBasicMaterial({ map: dec, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexColors: true,
+      // light on top of light; the picture's alpha stays as it is: it says how smooth a floor is, and with it raised the reflections broke off along the slabs in jagged patches
+      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
     glow.name = 'kit:glow';
     const lamp = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
     lamp.color.setScalar(3.2);
