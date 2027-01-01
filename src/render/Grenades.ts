@@ -3,6 +3,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { World } from '../sim/World';
+import type { RayHit } from '../sim/Collision';
+import { drawnLift } from './phys/solids';
 
 /**
  * Frag grenade model (~14 cm tall, origin at its centre): olive segmented body, steel fuse head with lever and
@@ -95,6 +97,7 @@ async function loadThrowable(id: 'grenade' | 'molotov'): Promise<{ geometry: THR
   } catch { console.warn(`[throwables] ${id}.glb missing`); return null; }
 }
 
+const _hit: RayHit = { dist: 0, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, surface: 'ground', tag: '' };
 const _m = new THREE.Matrix4();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3(1, 1, 1);
@@ -158,9 +161,11 @@ export class GrenadeView {
         else s.q.premultiply(_dq.setFromAxisAngle(_up, 6 * dt));
       }
       _p.set(g.px + (g.x - g.px) * alpha, g.py + (g.y - g.py) * alpha, g.pz + (g.z - g.pz) * alpha);
-      // lying down the body is 4.5 cm in radius while the sim centre sits at the 7 cm collision radius; drawn a little
-      // proud of the collision floor, since campus ground and road meshes sit 2-6 cm above it
-      if (s.lying) _p.y -= 0.012;
+      // lying down the body is 4.5 cm in radius while the sim centre sits at the 7 cm collision radius; paving and polished floors are
+      // drawn a few centimetres above what it rolls on
+      if (s.lying) _p.y -= 0.025;
+      const f = world!.collision.raycast(_p.x, _p.y + 0.12, _p.z, 0, -1, 0, 0.4, _hit, true);
+      if (f) _p.y = Math.max(_p.y, f.y + drawnLift(_p.x, _p.z, f.y, f.tag) + 0.044);
       this.mesh.setMatrixAt(i, _m.compose(_p, s.q, _s));
     }
     this.mesh.count = n;
