@@ -17,9 +17,18 @@ from stage import Maya, Vox, T
 
 def tag(d): return '[whispers] ' if d['loud'] == 'whisper' else '[excited] ' if d['energy'] >= 7 and (d['mood'] >= -2 or d['loud'] in ('raised', 'shout')) else '[sad] ' if d['mood'] <= -3 and d['energy'] <= 4 else ''
 
+SAMPLE = 'So listen. The last bus leaves from the main gate at half past six only. After that you have to walk till the signal and catch an auto, and those people will ask for double.'
+def refs(voices):
+    """VoxCPM2 learns a persona from an example: a plain reading by Maya, media/tts/refs/<persona>.wav. Missing ones are made here (a better reading may take its place by hand)."""
+    todo = [v for v in sorted(voices) if not os.path.exists(f'{T}/refs/{v}.wav')]
+    if not todo: return
+    os.makedirs(f'{T}/refs', exist_ok=True); M = Maya()
+    for v in todo: sf.write(f'{T}/refs/{v}.wav', M.takes(SAMPLE, v, n=1, seed=50, max_s=14)[0], M.sr)
+
 def main():
     a = sys.argv[1:]; opt = {k[2:]: a[a.index(k) + 1] for k in a if k.startswith('--')}; skip = {n + 1 for n, k in enumerate(a) if k.startswith('--')}; only = [x for n, x in enumerate(a) if n not in skip and x[:2] != '--']
     n, rounds = int(opt.get('n', 6)), int(opt.get('more', 0)); L = {l['id']: l for l in script()}; ids = only or list(L); t0, made = time.time(), 0
+    if 'vox' in opt.get('way', ''): refs({VOICE.get(i, CAST[L[i]['who']]['v']) for i in ids})
     for way in opt.get('way', 'act').split(','):
         M = None; os.makedirs(f'{T}/takes2/{way}', exist_ok=True)
         for i in ids:
