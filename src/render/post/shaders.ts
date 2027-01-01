@@ -14,33 +14,50 @@ const f2 = (v: readonly number[]) => `vec2( ${v.map((q) => q.toFixed(5)).join(',
 /**
  * The light grid ends at y 24.5, the 13th floor of the BE block lies at 46. Between y 12.5 and 24.5 the block is solid, so the
  * grid's layers there carry the 13th floor instead: GRID_HI m higher, for points inside the block's outline.
- * gridHi: [s, d] in the BE frame (layout.ts). gridHiIn: does the voxel at [s, d] belong to the 13th floor?
+ * The topmost four of them (54 m and up there, above every roof) carry the 12th floor where its rooms are, GRID_MID m higher.
+ * gridHi: [s, d] in the BE frame (layout.ts). gridHiIn, gridMidIn: does the voxel at [s, d] belong to the 13th, the 12th floor?
  */
-export const GRID_HI = 33, GRID_HI_LAYER = 17;
+export const GRID_HI = 33, GRID_HI_LAYER = 17, GRID_MID = 21.5, GRID_MID_LAYER = 25;
 export const GRID_HI_GLSL = /* glsl */ `
 vec2 gridHi( vec2 p ) { p -= ${f2(BE_FRAME.origin)}; return vec2( dot( p, ${f2(BE_FRAME.s)} ), dot( p, ${f2(BE_FRAME.d)} ) ); }
-bool gridHiIn( vec2 q ) { float a = abs( q.x ); return a < 30.6 && q.y > ( a < 4.2 ? 2.2 : a < 10.1 ? - 2.3 : 0.6 ) && q.y < ( q.x > - 9.7 ? 45.9 : 34.3 ); }
+bool gridHiIn( vec2 q ) { float a = abs( q.x ); return a < 31.0 && q.y > ( a < 4.2 ? 2.2 : a < 10.1 ? - 2.3 : 0.6 ) && q.y < ( q.x > - 9.7 ? 45.9 : 34.3 ); }
+bool gridMidIn( vec2 q ) { return q.y > 0.3 && ( q.x > 25.0 && q.x < 31.5 && q.y < 14.2 || abs( q.x ) < 27.0 && q.y > 9.6 && q.y < 25.1 || q.x > - 7.2 && q.x < 9.8 && q.y < 10.8 ); } // (a metre into the solid round them)
 `;
 export const GRID_GLSL = GRID_HI_GLSL + /* glsl */ `
 uniform highp sampler3D uGrid;
 uniform vec4 uGridMin; // xyz world min, w on
 uniform vec4 uGridInv; // xyz 1 / size, w half a texel in y (normalised)
+vec4 gridAt( vec3 p, float layer ) { vec3 q = ( p - uGridMin.xyz ) * uGridInv.xyz; return textureLod( uGrid, vec3( q.x, q.z, ( clamp( q.y, uGridInv.w, 1.0 - uGridInv.w ) + layer ) * 0.5 ), 0.0 ); }
+/** In the BE block's 12th floor or the voids below it (the 13th floor begins at 45.9)? */
+bool gridMid( vec3 p ) { return p.y > 34.0 && p.y < 45.9 && gridMidIn( gridHi( p.xz ) ); }
 vec4 gridTap( vec3 p, float layer ) {
   float hi = 1.0;
+  vec4 stair = vec4( 0.0 ); float st = 0.0; // the open stairwell goes through both floors
+  if ( p.y > 34.0 && p.y < 47.0 ) {
+    vec2 f = gridHi( p.xz ); bool well = f.x > 25.0 && f.x < 31.5 && f.y > 0.3 && f.y < 7.2;
+    if ( well || p.y < 45.9 && gridMidIn( f ) ) { // this side of the walls, room by room: lobby and lift, hall before the stair, round the voids
+      if ( f.y < ( abs( f.x ) < 6.2 ? 10.8 : 10.55 ) && f.x < 9.8 && f.x > - 7.2 ) f = vec2( clamp( f.x, - 5.4, f.y > 4.9 && f.y < 7.5 ? 8.6 : 5.4 ), max( f.y, 2.4 ) );
+      else if ( f.x > 24.0 && f.y < 13.15 ) f = vec2( clamp( f.x, f.y > 10.8 ? 24.0 : 26.6, 29.6 ), clamp( f.y, 1.9, 12.4 ) );
+      else f = vec2( clamp( f.x, - 25.2, 25.2 ), clamp( f.y, 11.3, 23.3 ) );
+      stair = gridAt( vec3( ${f2(BE_FRAME.origin)} + ${f2(BE_FRAME.s)} * f.x + ${f2(BE_FRAME.d)} * f.y, clamp( p.y, 42.5, 45.5 ) - ${GRID_MID.toFixed(1)} ).xzy, layer );
+      st = well ? clamp( ( 47.0 - p.y ) / 1.5, 0.0, 1.0 ) : 1.0;
+      if ( st >= 1.0 ) return stair;
+    }
+  }
   if ( p.y > 44.5 ) {
     vec2 f = gridHi( p.xz ); float a = abs( f.x ), e = min( f.y - ( a < 10.1 ? - 2.3 : 0.2 ), ( f.x > - 9.9 ? 46.02 : 34.5 ) - f.y );
-    hi = a < 10.1 ? step( 0.0, e ) : clamp( min( e, 30.6 - a ) * 1.6, 0.0, 1.0 );
+    hi = a < 10.1 ? step( 0.0, e ) : clamp( min( e, 31.0 - a ) * 1.6, 0.0, 1.0 );
     if ( hi <= 0.0 ) return layer < 0.5 ? vec4( 0.5, 1.0, 0.5, 1.0 ) : vec4( 0.0, 0.5, 0.5, 0.0 );
-    // under the thin roofs (corridors; passages, wash room, kitchen; the hall) never read the layer above the ceiling
-    if ( p.y < 48.98 && ( a > 25.0 && a < 29.6 || a < 9.3 && ( f.y > 34.7 || a > 6.1 && f.y > 24.1 ) ) ) p.y = min( p.y, 48.0 ); else if ( p.y < 52.5 && a < 9.3 && f.y > 5.0 ) p.y = min( p.y, 51.0 );
-    // and stay on this side of the walls: two voxels apart, light would come through a 0.25 m wall (s of the walls: 9.22, 25.2, 29.35; the corridors open at d 13 … 21)
-    bool gap = f.y > 12.5 && f.y < 21.5;
+    // under the thin roofs (corridors; passages, wash room, kitchen; the gallery and boxes of the hall; the hall) never read the layer above the ceiling
+    if ( p.y < 48.98 && ( a > 25.0 && a < 30.6 || a < 9.3 && ( f.y > 34.7 || a > 6.1 && f.y > 24.1 || p.y < 48.4 && ( f.y < 4.6 || a > 6.1 && f.y < 10.6 ) ) ) ) p.y = min( p.y, 48.0 ); else if ( p.y < 52.5 && a < 9.3 && f.y > 5.0 ) p.y = min( p.y, 51.0 );
+    // and stay on this side of the walls: two voxels apart, light would come through a 0.25 m wall (s of the walls: 9.22, 25.2, 30.35; the corridors open at d 13 or 16.3 … 24.4, the south one beside its stairs too)
+    bool gap = f.y > ( f.x > 0.0 ? 12.5 : 15.8 ) && f.y < 24.9 || f.x > 0.0 && abs( f.y - 8.25 ) < 1.2;
     f.y = clamp( f.y, a < 5.2 ? 3.2 : a < 10.1 ? - 1.3 : 1.6, f.x > - 9.7 ? 44.8 : 33.3 );
-    f.x = sign( f.x ) * ( f.y < 4.9 && a < 10.1 ? min( a, 9.2 ) : a < 9.3 ? min( a, 8.4 ) : a < 25.3 ? clamp( a, 10.3, gap ? 25.2 : 24.3 ) : clamp( a, gap ? 25.3 : 26.3, 28.5 ) );
-    p = vec3( ${f2(BE_FRAME.origin)} + ${f2(BE_FRAME.s)} * f.x + ${f2(BE_FRAME.d)} * f.y, max( p.y - ${GRID_HI.toFixed(1)}, 14.0 ) ).xzy;
+    f.x = sign( f.x ) * ( f.y < 4.9 && a < 10.1 ? min( a, 9.2 ) : a < 9.3 ? min( a, 8.4 ) : a < 25.3 ? clamp( a, 10.3, gap ? 25.2 : 24.3 ) : clamp( a, gap ? 25.3 : 26.3, 29.5 ) );
+    p = vec3( ${f2(BE_FRAME.origin)} + ${f2(BE_FRAME.s)} * f.x + ${f2(BE_FRAME.d)} * f.y, clamp( p.y - ${GRID_HI.toFixed(1)}, 14.0, 20.0 ) ).xzy; // (not into the layers of the 12th floor)
   }
-  vec3 q = ( p - uGridMin.xyz ) * uGridInv.xyz;
-  vec4 g = textureLod( uGrid, vec3( q.x, q.z, ( clamp( q.y, uGridInv.w, 1.0 - uGridInv.w ) + layer ) * 0.5 ), 0.0 );
+  vec4 g = gridAt( p, layer );
+  if ( st > 0.0 ) return mix( g, stair, st );
   return hi < 1.0 ? mix( layer < 0.5 ? vec4( 0.5, 1.0, 0.5, 1.0 ) : vec4( 0.0, 0.5, 0.5, 0.0 ), g, hi ) : g;
 }
 `;

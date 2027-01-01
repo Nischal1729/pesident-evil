@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ZombieType } from './actors';
 import { ENEMIES } from './enemies';
 import type { LayeredNav } from './LayeredNav';
+import { Lift } from './lift';
 import type { World } from './World';
 
 /** Part of the campus with its own resident infected (dormant until disturbed). Rect in x/z, floor range in y. */
@@ -140,6 +141,7 @@ export class Director {
     for (let k = 0; k < 7; k++) {
       if (!nav.randomSpot(w.rand, c.x, c.z, 14, 50, 230 - k * 8, 620 + k * 40, _spot)) continue;
       if (w.inSafeZone(_spot.x, _spot.y, _spot.z, 4) || this.seen(_spot.x, _spot.y, _spot.z, ENEMIES[type].height)) continue;
+      if (Lift.top(_spot)) { w.lift.climbers(1, type); return true; } // nobody appears on BE's roof: they come up the stairs
       const z = w.spawnAt(type, _spot.x, _spot.y, _spot.z);
       z.alerted = true;
       return true;

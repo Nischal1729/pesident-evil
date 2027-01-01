@@ -34,14 +34,15 @@ function art(): THREE.CanvasTexture {
     g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot);
     g.font = `${o.b ?? '600'} ${px}px ${o.f ?? 'Arial, Helvetica, sans-serif'}`; g.fillStyle = c; g.textAlign = o.al ?? 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 0); g.restore();
   };
-  // the button panel: two columns of round buttons, G and 13 worn, the rest under brown tape
+  // the button panel: two columns of round buttons, G and 12 worn, the rest under brown tape
   {
     const [x, y, w, h] = ART.panel;
     const b = g.createLinearGradient(x, 0, x + w, 0); b.addColorStop(0, '#8d9193'); b.addColorStop(0.5, '#b4b8ba'); b.addColorStop(1, '#878b8d');
     g.fillStyle = b; g.fillRect(x, y, w, h);
     g.globalAlpha = 0.12; for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? '#fff' : '#000'; g.fillRect(x, y + (i * 37) % h, w, 1); } g.globalAlpha = 1;
-    const label = ['13', '12', '11', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', 'G'];
+    const label = ['12', '11', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', '', 'G'];
     label.forEach((t, i) => {
+      if (!t) return;
       const cx = x + (i % 2 ? 152 : 68), cy = y + 130 + Math.floor(i / 2) * 84;
       const r = g.createRadialGradient(cx - 8, cy - 8, 3, cx, cy, 32); r.addColorStop(0, '#e6e8e9'); r.addColorStop(1, '#6e7274');
       g.fillStyle = '#303436'; g.beginPath(); g.arc(cx, cy, 35, 0, 7); g.fill();
@@ -53,7 +54,7 @@ function art(): THREE.CanvasTexture {
       g.fillStyle = k % 2 ? '#a9773c' : '#b08046'; g.fillRect(-104 + (k === 0 ? 62 : 0), -33, k === 5 ? 146 : k === 0 ? 146 : 208, 68);
       g.globalAlpha = 0.25; g.fillStyle = '#fff'; g.fillRect(-100, -26, 200, 5); g.fillStyle = '#000'; g.fillRect(-100, 20, 200, 3); g.restore();
     }
-    text('G + 13 ONLY', x + w / 2, y + 420, 30, '#1c1408', { b: '700 italic', rot: -0.06, f: '"Comic Sans MS", "Marker Felt", cursive' });
+    text('G + 12 ONLY', x + w / 2, y + 420, 30, '#1c1408', { b: '700 italic', rot: -0.06, f: '"Comic Sans MS", "Marker Felt", cursive' });
     for (const [t, cx, c] of [['◄►', 60, '#1b1d1e'], ['►◄', 112, '#1b1d1e'], ['ALARM', 166, '#8c1206']] as const) {
       g.fillStyle = '#303436'; g.beginPath(); g.arc(x + cx, y + 762, 24, 0, 7); g.fill();
       g.fillStyle = t === 'ALARM' ? '#e7c21c' : '#cfd2d3'; g.beginPath(); g.arc(x + cx, y + 762, 21, 0, 7); g.fill();
@@ -64,14 +65,14 @@ function art(): THREE.CanvasTexture {
   {
     const [x, y, w, h] = ART.stops; sheet(ART.stops, '#f1ead9');
     text('NOTICE', x + w / 2, y + 40, 36, '#a01810', { b: '800' });
-    ['This lift stops at', 'GROUND and 13th only.', 'For all other floors please', 'use the stairs. It is healthy.'].forEach((t, i) => text(t, x + w / 2, y + 92 + i * 36, i === 1 ? 29 : 25, '#1d1d1d', { b: i === 1 ? '800' : '500' }));
+    ['This lift stops at', 'GROUND and 12th only.', 'For all others, 13th also,', 'use the stairs. It is healthy.'].forEach((t, i) => text(t, x + w / 2, y + 92 + i * 36, i === 1 ? 29 : 25, '#1d1d1d', { b: i === 1 ? '800' : '500' }));
     text('Estate Office', x + w - 24, y + h - 24, 20, '#2a3b8a', { al: 'right', b: 'italic 500' });
   }
   {
     const [x, y, w, h] = ART.menu; sheet(ART.menu, '#fff6dc');
     g.fillStyle = '#b5301b'; g.fillRect(x, y, w, 96);
     text('13th FLOOR CANTEEN', x + w / 2, y + 36, 29, '#fff3d0', { b: '800' });
-    text('the view is free', x + w / 2, y + 71, 21, '#ffd98a', { b: 'italic 500' });
+    text('one flight up. The view is free', x + w / 2, y + 71, 21, '#ffd98a', { b: 'italic 500' });
     ([['Masala dosa', '50'], ['Idli vada', '40'], ['Lemon rice', '40'], ['Maggi', '35'], ['Egg puff', '25'], ['Filter coffee', '15'], ['Chai', '12']] as const).forEach(([a, p], i) => {
       text(a, x + 28, y + 138 + i * 47, 27, '#2b2013', { al: 'left', b: '500' }); text(p, x + w - 28, y + 138 + i * 47, 27, '#2b2013', { al: 'right', b: '700' });
     });
@@ -83,7 +84,7 @@ function art(): THREE.CanvasTexture {
     text('IN CASE OF FIRE', x + w / 2, y + 62, 38, '#c3201a', { b: '800' }); text('DO NOT USE THE LIFT', x + w / 2, y + 112, 31, '#1b1b1b', { b: '800' });
     text('ಬೆಂಕಿ ಬಿದ್ದಾಗ ಲಿಫ್ಟ್ ಬಳಸಬೇಡಿ', x + w / 2, y + 166, 25, '#1b1b1b', { b: '600' }); text('USE STAIRS', x + w / 2, y + 212, 28, '#c3201a', { b: '800' });
   }
-  { const [x, y, w, h] = ART.plate; g.fillStyle = '#23282b'; g.fillRect(x, y, w, h); text('LIFT 2', x + w / 2, y + 46, 46, '#e9ecee', { b: '700' }); text('G · 13', x + w / 2, y + 96, 32, '#ffb648', { b: '700' }); }
+  { const [x, y, w, h] = ART.plate; g.fillStyle = '#23282b'; g.fillRect(x, y, w, h); text('LIFT 2', x + w / 2, y + 46, 46, '#e9ecee', { b: '700' }); text('G · 12', x + w / 2, y + 96, 32, '#ffb648', { b: '700' }); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
@@ -118,14 +119,14 @@ function pic(r: R, x: number, y: number, z: number, w: number, n: [number, numbe
   return g;
 }
 
-/** 0…13: where the cabin is on its way (stuck for a while at 6½ when it stalls). */
+/** 0…12: where the cabin is on its way (stuck for a while at 6 when it stalls). */
 export function liftFloor(l: LiftState, now: number): number {
-  if (l.phase !== 'run') return l.at ? 13 : 0;
+  if (l.phase !== 'run') return l.at ? 12 : 0;
   let t = now - l.t0;
   const from = l.to ? 0 : 1, k = LIFT.run * 0.46;
   if (l.stall && t > k) t = t < k + LIFT.stall ? k : t - LIFT.stall;
   const u = THREE.MathUtils.clamp(t / LIFT.run, 0, 1), e = u < 0.14 ? (u * u) / 0.2408 : u > 0.86 ? 1 - ((1 - u) * (1 - u)) / 0.2408 : (u - 0.07) / 0.86;
-  return 13 * (from ? 1 - e : e);
+  return 12 * (from ? 1 - e : e);
 }
 
 export class LiftView {

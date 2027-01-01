@@ -507,24 +507,43 @@ export const BE_INNER: V2[] = [
 
 /**
  * The one lift of the BE block that still works (the middle one of the south bank, reference/TRUTH.md): it runs between the
- * ground floor and the 13th only. The shaft (s0 … s1, d0 … d1, BE frame) stays free of geometry at both stops, the wall at
- * s0 has an opening (door, d range, `doorH` high) towards the lift lobby; cabin, leaves and the ride are made by src/world/lift.ts.
+ * ground floor and the 12th only (the owner: no lift goes to the 13th). The shaft (s0 … s1, d0 … d1, BE frame) stays free of
+ * geometry at both stops, the wall at s0 has an opening (door, d range, `doorH` high) towards the lift lobby; cabin, leaves
+ * and the ride are made by src/world/lift.ts.
  */
-export const BE_LIFT = { s0: 6.3, s1: 9.2, d0: 4.75, d1: 7.65, door: [5.3, 7.1] as V2, doorH: 2.3, stops: [{ name: 'G', y: 0.45 }, { name: '13', y: 46.05 }] };
+export const BE_LIFT = { s0: 6.3, s1: 9.2, d0: 4.75, d1: 7.65, door: [5.3, 7.1] as V2, doorH: 2.3, stops: [{ name: 'G', y: 0.45 }, { name: '12', y: BE_SHELL.top - BE_SHELL.fh }] };
+/**
+ * The 12th floor as far as one can walk it (src/world/beTwelve.ts): both lift landings round the open lobby, the gallery
+ * along the void, the hall at the south-east stair; the plan is the one of the floors below (src/world/be/plan.ts).
+ * Rectangles are [s0, s1, d0, d1]. `hall` and `high`: ceilings over the floor. The voids are open down to the 10th floor
+ * (`low`); skylights (`shaft`, one in each glazed court of the 13th) bring daylight into them. `stair`: two lanes of a
+ * dog-leg between s0 and s1, from the floor at d `at` to a half landing (`run` metres on, up to `end`) and back: the lane
+ * towards −s goes up first, the other one arrives on the 13th floor. Down, it is open as far as the next half landing.
+ * `shut`: the gallery's grille (s) and the south gallery's (d).
+ */
+export const BE_TWELVE = {
+  y: BE_LIFT.stops[1].y, hall: 2.85, high: 3.5, eleven: BE_LIFT.stops[1].y - BE_SHELL.fh, low: BE_LIFT.stops[1].y - 2 * BE_SHELL.fh,
+  lobby: [-6.1, 6.1, 1.6, 10.6], gap: 3.5, void: [-22.6, 22.4, 13.1, 21.05], ring: [-25.9, 25.9, 10.6, 24.05], stairHall: [25.9, 30.35, 6.9, 13.15],
+  shaft: [9.7, 20.3, 15.4, 20.4],
+  stair: { s0: 25.9, s1: 30.35, at: 6.9, end: 1.1, run: 4 },
+  shut: { s: -6.3, d: 13.3 },
+};
 /**
  * The 13th floor (src/world/beTop.ts) after its own plan board, "SOL SAC", in the 2021 walk 5:08. All places are [s, d] in
- * the BE frame on the floor at `y` (bePt makes world x, z of them). Spawns: the dark ends in front of the locked stair heads
- * (south-east, south-west, north-east, north-west, the one behind the reading room), then the wash room and the study corner
- * under the gallery. Loot: canteen store, till, cook's locker, crates of the SOL Stand. `who` hides behind the canteen's
- * counter. `view` is in world x, y, z: from the terrace between the gazebos over the plaza to the gate.
+ * the BE frame on the floor at `y` (bePt makes world x, z of them). One comes up to it by the stairs from the 12th floor
+ * (`arrive`). Spawns: the dark ends in front of the locked stair heads (south-west, north-east, north-west, the one behind
+ * the reading room), then the wash room and the study corner under the gallery; `below`: the half landing under the 12th
+ * floor, on the stairs that are open. Loot: canteen store, till, cook's locker, crates of the SOL Stand. `who` hides behind
+ * the canteen's counter. `view` is in world x, y, z: from the terrace between the gazebos over the plaza to the gate.
  */
 export const BE_TOP = {
-  y: BE_LIFT.stops[1].y,
-  spawns: [[27.4, 7.4], [27.4, 34.6], [-27.4, 7.4], [-27.4, 24.8], [1.8, 39.2], [-6.4, 41.6], [-8.4, 0.2]] as V2[],
+  y: BE_SHELL.top,
+  arrive: [29.2, 7.6] as V2, below: [29.2, 2.0, BE_TWELVE.y - BE_SHELL.fh / 2] as [number, number, number],
+  spawns: [[27.4, 34.6], [-27.4, 8.4], [-27.4, 24.8], [1.8, 39.2], [-6.4, 41.6], [-8.4, 0.2]] as V2[],
   loot: [[6.9, 44.6], [13.0, 41.8], [5.6, 39.2], [-21.4, 3.3]] as V2[],
   station: { at: [-4.4, 22.4] as V2, yaw: Math.PI / 2 + 0.0626 }, bench: { at: [4.4, 23.2] as V2, yaw: Math.PI / 2 + 0.0626 },
   who: [11, 44.3] as V2, whoYaw: 0.0626,
-  view: { from: [bePt(17.6, 3.2)[0], BE_LIFT.stops[1].y + 3.7, bePt(17.6, 3.2)[1]] as [number, number, number], to: [bePt(6, -90)[0], BE_LIFT.stops[1].y - 24, bePt(6, -90)[1]] as [number, number, number] },
+  view: { from: [bePt(17.6, 3.2)[0], BE_SHELL.top + 3.7, bePt(17.6, 3.2)[1]] as [number, number, number], to: [bePt(6, -90)[0], BE_SHELL.top - 24, bePt(6, -90)[1]] as [number, number, number] },
 };
 
 /**
@@ -800,7 +819,7 @@ export const BUILDINGS: BuildingDef[] = [
   // B-Block = "BE block" (reference/BE_NOTES.md). Outline from the block's 11th-floor plan board and the satellite roof
   // (BE_SHELL). The buff-stone entrance tower stands over the main door on the east face, entrance axis z ≈ −159.5. The
   // footprint is notched for the enterable core behind the entrance (lobby, atrium, G/1st/2nd-floor rooms, built in
-  // src/world/bblock.ts); bblock_core and bblock_tower cover the notch from BE_LEVELS.top up. Walls, bands and roof are
+  // src/world/bblock.ts); bblock_core covers the notch from BE_LEVELS.top to the 10th floor, src/world/beTwelve.ts from there to the roof. Walls, bands and roof are
   // hand-built (src/world/beShell.ts), so these entries only carry the collision and the plan.
   {
     id: 'bblock', name: 'B-Block (BE block)', style: 'bblock', floors: 12, floorH: BE_SHELL.fh, top: BE_SHELL.top, custom: true, roof: { parapet: 0 }, // (parapets and everything on the roof: beTop.ts)
@@ -814,7 +833,7 @@ export const BUILDINGS: BuildingDef[] = [
     poly: [bePt(-BE_SHELL.tower.s, BE_SHELL.tower.d0), bePt(BE_SHELL.tower.s, BE_SHELL.tower.d0), bePt(BE_SHELL.tower.s, BE_SHELL.tower.d1), bePt(-BE_SHELL.tower.s, BE_SHELL.tower.d1)],
   },
   {
-    id: 'bblock_core', name: 'BE block (over the enterable core)', style: 'bblock', floors: 9, floorH: BE_SHELL.fh, base: BE_LEVELS.top, top: BE_SHELL.top, custom: true, roof: { parapet: 0 },
+    id: 'bblock_core', name: 'BE block (over the enterable core)', style: 'bblock', floors: 6, floorH: BE_SHELL.fh, base: BE_LEVELS.top, top: BE_TWELVE.low, custom: true, roof: { parapet: 0 },
     poly: ([[-BE_SHELL.tower.s, 0], ...BE_INNER.slice(2, -2), [BE_SHELL.tower.s, 0]] as V2[]).map(([s, d]) => bePt(s, d)),
   },
   // OSM "Admission Enquiry" (way 347418529), the white mural building the main gate's south pillar is built into. Its
