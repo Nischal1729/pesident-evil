@@ -184,6 +184,11 @@ The corridor does not open into the -1 floor: three doors lock that floor in the
 Light: the thin tubes give the light grid hardly any area. `labs:gridlights` and `parking:gridlights` are meshes that are never
 drawn; the grid reads from them what white walls and beams pass on.
 
+**Bodies and ways (checked with `tools/test/parkwalk.mjs`).** The desk rows end at u 2.74 and 10.7 (their length is an estimate from the film): with that
+both aisles carry a line of nav cells past every row. Pane and bars of each window have a body (`Side.window`); the partitions' bodies end at 1.04 m so
+that whoever stands on one fits under the ceiling. In front of an empty place the other scooter rows leave a way out: nobody gets over a scooter under
+these ceilings. GJB moved one floor down (G −2.6) without touching this building: −1 floor 0 = lawn and promenade, ground floor 3.2 = entry walkway.
+
 ## 8. Read frame by frame (January 2027)
 
 `pil_uoXCB68Tbqs.webm`, August 2022:

@@ -42,7 +42,7 @@ export interface ParkingSlot { x: number; z: number; yaw: number; y: number }
  * first bays, thinner to the south. yaw 0 = facing +Z.
  */
 export function parkingSlots(): ParkingSlot[] {
-  const out: ParkingSlot[] = [], H = Math.PI / 2;
+  const out: ParkingSlot[] = [], rowOf: V2[] = [], H = Math.PI / 2; // (rowOf: the row's u and the place in it, of each slot)
   const pier = (v: number): boolean => LINES.some((c) => Math.abs(v - c) < 0.56);
   const inDoor = (v: number) => P.westDoors.some(([a, b]) => v > a - 1.3 && v < b + 1.3), ramp = (v: number) => v > 49.5 && v < 61.5, lawnDoor = (v: number) => v > 79 && v < 86.5;
   const row = (u: number, va: number, vb: number, yaw: number, y: number, k: number, skip?: (v: number) => boolean) => {
@@ -51,7 +51,7 @@ export function parkingSlots(): ParkingSlot[] {
       const yard = y > LOW && v < YV + 9, north = 1 - v / LEN, cluster = hash2(Math.floor(v / 6.5) * 3.1 + u, y + 5.7);
       if (hash2(u * 3.7 + y, i * 1.3 + va) > ((yard ? 0.74 : (y > LOW ? 0.15 : 0.13) + 0.26 * north) + (cluster - 0.5) * (yard ? 0.3 : 0.5)) * k) continue;
       const [x, z] = at(u + (hash2(v, u) - 0.5) * 0.16, v);
-      out.push({ x, z, yaw: yaw + A + (hash2(u, v) - 0.5) * 0.08, y });
+      out.push({ x, z, yaw: yaw + A + (hash2(u, v) - 0.5) * 0.08, y }); rowOf[out.length - 1] = [u, v];
     }
   };
   // a few left outside, against the yard's wall at the lane's mouth (0:43)
@@ -63,7 +63,19 @@ export function parkingSlots(): ParkingSlot[] {
   row(1.4, 2.4, YV - 1, -H, ROAD, 1); row(MID - 0.97, 3.2, YV - 1.4, -H, ROAD, 1); row(MID + 0.97, 3.2, YV - 1.4, H, ROAD, 1); row(W - 1.5, 4.2, YV - 1, H, ROAD, 1);
   row(1.45, YV + 1, L.v0 - 4, -H, ROAD, 1.35, pier); row(W - 1.5, YV + 1, V2S - 1, H, ROAD, 1.5, pier); row(W - 3.35, YV + 1.3, L.v0 - 7, H, ROAD, 1.25); row(W - 5.2, YV + 2, 66, H, ROAD, 0.9);
   row(W2 - 1.5, V2S + 2, L.v0 - 4, H, ROAD, 1.1, pier); row(W2 - 3.35, V2S + 2, L.v0 - 6, H, ROAD, 1);
-  return out;
+  // Nobody is parked in: in front of an empty place the other rows leave a way out. (Under these ceilings no one gets over a scooter, and who stands
+  // in such a pocket would never leave it.)
+  const gone = new Set<number>(), BODY = 0.92;
+  for (const y of [LOW, ROAD]) for (const rows of [[W - 1.5, W - 3.35, W - 5.2], [W2 - 1.5, W2 - 3.35]]) for (let r = 0; r + 1 < rows.length; r++) {
+    const at_ = (u: number): number[] => out.map((_, i) => i).filter((i) => out[i].y === y && !gone.has(i) && rowOf[i]?.[0] === u).sort((i, j) => rowOf[i][1] - rowOf[j][1]), own = at_(rows[r]);
+    for (let k = 1; k < own.length; k++) {
+      const a = rowOf[own[k - 1]][1] + BODY, b = rowOf[own[k]][1] - BODY; if (b < a - 0.05) continue;
+      const front = rows.slice(r + 1).flatMap(at_), blocks = (c: number): number[] => front.filter((i) => Math.abs(rowOf[i][1] - c) < BODY - 0.05);
+      let best = blocks((a + b) / 2); for (let c = a; c <= b && best.length; c += 0.23) { const q = blocks(c); if (q.length < best.length) best = q; } // the way that costs the fewest places
+      for (const i of best) gone.add(i);
+    }
+  }
+  return out.filter((_, i) => !gone.has(i));
 }
 
 export function buildParking(kit: WorldKit): void {

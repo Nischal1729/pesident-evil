@@ -116,6 +116,8 @@ export class Side {
     if (transom) this.glass(d0 + 0.04, d1 - 0.04, transom, y1 - 0.03, m);
     for (let y = y0 + bar; y < y1 - 0.05; y += bar) this.tube(d0, y, m + 0.075, d1, y, m + 0.075, 0.0062, col('#3a3f42'), 5); const k = Math.round((d1 - d0) / 1.1); for (let i = 1; i < k; i++) { const d = d0 + ((d1 - d0) * i) / k; this.box('metal', d - 0.012, d + 0.012, y0, y1, m + 0.068, m + 0.074, col('#3a3f42')); }
     this.box('polished', d0 - 0.03, d1 + 0.03, y0 - 0.03, y0 + 0.002, m + 0.05, 0.05, col('#b9b5aa'), 0.008);
+    // (pane and bars stop a body: the opening in the wall behind is a real one)
+    this.s.kit.collision.addPolygon([this.at(d0, m - 0.05), this.at(d1, m - 0.05), this.at(d1, m + 0.09), this.at(d0, m + 0.09)], y1 - y0, 'metal', 'window', y0);
   }
   glass(d0: number, d1: number, y0: number, y1: number, o: number): void { this.s.room?.glass.wallQuad(this.at(d0, o), this.at(d1, o), y0, y1); }
 }

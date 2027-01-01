@@ -97,8 +97,11 @@ function shows(g: GeoBuffer, k: LabSign, u: number, v: number, y: number, yaw: n
 /** Batten on a face, facing the room. */
 const on = (f: Side, d: number, y: number, len: number, lamp: Lamp): void => f.batten(d, y, len, lamp);
 
-/** Rows of desks: their middle lines; each of two desks of 4.3 m, sat at from both sides. The aisle along the lawn side and the one by the door stay open. */
-const ROWS = [109.72, 112.66, 115.62], DESK_L = 4.3, DESKS = [2.3 + DESK_L / 2, 2.3 + DESK_L * 1.5], DT = 0.752;
+/**
+ * Rows of desks: their middle lines; each of two desks of 4 m, sat at from both sides. The aisle along the lawn side and the one by the door stay
+ * open: with the ends at DU[0] and DU[1] both have a line of nav cells past every row (the cells are 1 m, 3.9° askew to the room).
+ */
+const ROWS = [109.72, 112.66, 115.62], DU: V2 = [2.74, 10.7], DESK_L = (DU[1] - DU[0]) / 2, DESKS = [DU[0] + DESK_L / 2, DU[0] + DESK_L * 1.5], DT = 0.752;
 
 function pil(s: Sink, lamp: Lamp, glowing: GeoBuffer): void {
   const g = s.room!, k = s.kit, c = k.collision, skirt = col('#c9c4b8');
@@ -119,7 +122,7 @@ function pil(s: Sink, lamp: Lamp, glowing: GeoBuffer): void {
   put('cupboard~0.9~0.48~1.95', 0.46, 108.45, E, 0, 0x5f83b8); solid(s, inW, 107.97, 0.74, 108.93, 1.95);
   for (const [u, v, n_, t, y] of [[1.35, 107.5, 'carton~0.5~0.36~0.4~0', 0.1, 0], [1.4, 107.48, 'carton~0.46~0.3~0.36~0', -0.12, 0.365], [1.34, 107.5, 'carton~0.36~0.24~0.3~1', 0.3, 0.67], [2.0, 107.46, 'carton~0.56~0.42~0.42~0', -0.05, 0], [2.03, 107.44, 'screen~0.44~2', 0.25, 0.428], [2.66, 107.5, 'carton~0.44~0.3~0.36~1', 0.2, 0], [3.3, 107.42, 'pc_tower~1', 0.1, 0], [3.52, 107.44, 'pc_tower~0', -0.05, 0], [3.42, 107.42, 'pc_tower~0', 0.06, 0.424]] as [number, number, string, number, number][]) put(n_, u, v, t, y); solid(s, 1.05, L.v0 + 0.1, 2.95, 107.78, 0.8); solid(s, 3.15, L.v0 + 0.1, 3.7, 107.72, 0.85);
   // ---- the desks; who sat there left most of it
-  for (const v of ROWS) { DESKS.forEach((u, i) => put(`desk_lab~${DESK_L}~1~${i + 1 + Math.round(v)}`, u, v, 0)); solid(s, DESKS[0] - DESK_L / 2, v - 0.66, DESKS[1] + DESK_L / 2, v + 0.66, 0.8); c.addPolygon(R(2.3, v - 0.03, 10.9, v + 0.03), 1.2, 'wood', 'prop', Y); }
+  for (const v of ROWS) { DESKS.forEach((u, i) => put(`desk_lab~${DESK_L}~1~${i + 1 + Math.round(v)}`, u, v, 0)); solid(s, DESKS[0] - DESK_L / 2, v - 0.66, DESKS[1] + DESK_L / 2, v + 0.66, 0.8); c.addPolygon(R(DU[0], v - 0.03, DU[1], v + 0.03), 1.04, 'wood', 'prop', Y); /* (whoever stands on it still fits under the ceiling) */ }
   const seat = (row: number, sd: number, i: number): [number, number, number] => [DESKS[i < 3 ? 0 : 1] - DESK_L / 3 + (i % 3) * (DESK_L / 3), ROWS[row] + sd * 0.27, sd > 0 ? 0 : N]; // … facing who sits there
   const mon = (row: number, sd: number, i: number, o: { x?: number; w?: number; t?: number; show?: LabSign; y?: number; k?: number; keys?: boolean } = {}): void => { const [u, v, a] = seat(row, sd, i), x = u + (o.x ?? 0), t = a + (o.t ?? 0), y = DT + (o.y ?? 0), ww = o.w ?? 0.52; put(`screen~${ww}~${o.k ?? 0}`, x, v, t, y); if (o.show) shows(glowing, o.show, x, v, y, t, ww); if (o.keys !== false && !o.y) put('keyboard', x + 0.02, v + sd * 0.24, a + (o.t ?? 0) * 0.5, DT); };
   const pc = (row: number, sd: number, i: number, x: number, kk = 0, t = 0): void => { const [u, v, a] = seat(row, sd, i); put(`pc_tower~${kk}`, u + x, v + sd * 0.0, a + t, DT); };
