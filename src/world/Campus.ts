@@ -37,6 +37,7 @@ import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
 import { buildGBlock } from './gblock';
+import { buildOpera } from './gjb/opera';
 import { buildSouthHall } from './gjb/southhall';
 import { buildBENorth } from './beNorth';
 import { VOID as BE_VOID } from './be/plan';
@@ -389,6 +390,7 @@ export class CampusBuilder {
     buildFBlock(shell, this.signs);
     buildGBlock(shell, this.signs);
     buildSouthHall(shell);
+    buildOpera(this.kit);
     buildBENorth(shell);
     buildBackGate(shell, this.signs);
     buildHostel(shell, this.signs);

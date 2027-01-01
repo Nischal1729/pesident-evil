@@ -686,6 +686,28 @@ export const GJB_SOUTH = {
   face: [[20.4, 43.1], [75, 41.6]] as [V2, V2], split: 48.7, recess: 39.2, back: 36.5,
   sill: 3.3, storey: 3.7, soffit: 9.0, box: 29.5, roof: 37.4, north: -12.6, x1: 75,
 };
+
+/**
+ * The PESU Opera House in that block (gjb/opera.ts; sizes: joint fit of six frames of the seat maker's film, reference/GJB_PLAN.md):
+ * own frame, s to the audience's right (west), t from the front edge of the stage towards the back rows (north), h above the
+ * front stalls, whose floor is the Quad's.
+ */
+export const GJB_OPERA = {
+  cx: 42.5, edge: 22.3, floor: L1, /** half width of the hall; thickness of its side walls */ half: 15.9, wall: 0.3,
+  /** outer face of the foyers on both sides and of the rooms beside the stage */ side: 23.2, back: 22.2,
+  /** solid above the hall */ lid: 19.7, /** the ring's north wall (the porch's back wall) */ north: 32.3,
+  /** doors from the foyers: [t0, t1] per storey */ door: [[11.05, 13.25], [11.05, 13.25], [15.8, 17.95]] as [number, number][],
+  /** floors of the stalls' cross aisle, of both balconies' walkways */ level: [0.85, 6.15, 13.0],
+  /** the doors of the porch and of the passage, |s| */ front: [18.5, 21.5] as [number, number],
+  /** lamps without a panel of their own [s, t, h, strength]: stage floods, house lamps, under both balconies, beside the strips */
+  lamps: [
+    [-8, -6, 9.6, 2.4], [0, -5, 9.6, 2.6], [8, -6, 9.6, 2.4], [-5, -10.5, 9, 1.9], [5, -10.5, 9, 1.9], [-8, 1, 14.5, 1.2], [8, 1, 14.5, 1.2],
+    [-9, 4, 15.0, 0.8], [0, 4, 15.0, 0.8], [9, 4, 15.0, 0.8], [-9, 11, 15.8, 0.8], [0, 11, 15.8, 0.8], [9, 11, 15.8, 0.8], [-9, 20, 15.8, 0.5], [0, 20, 15.8, 0.5], [9, 20, 15.8, 0.5], [-9, 26.5, 17.0, 0.35], [9, 26.5, 17.0, 0.35],
+    [-10.5, 18.3, 4.7, 0.7], [0, 18.3, 4.7, 0.7], [10.5, 18.3, 4.7, 0.7], [-10.5, 22.2, 11.3, 0.7], [0, 21.8, 11.3, 0.7], [10.5, 22.2, 11.3, 0.7],
+    [-15, 5.2, 9, 0.8], [15, 5.2, 9, 0.8], [-15, 10.4, 4, 0.6], [15, 10.4, 4, 0.6], [-15, 15.4, 4, 0.6], [15, 15.4, 4, 0.6],
+  ] as [number, number, number, number][],
+};
+export function operaAt(s: number, t: number): V2 { return [GJB_OPERA.cx - s, GJB_OPERA.edge - t]; }
 export const BUILDINGS: BuildingDef[] = [
   // --- Golden Jubilee Block complex (GJBC) ---
   // the tall white library block, from the back road to the plaza's west end: outside and collision in gjb/library.ts
@@ -714,10 +736,11 @@ export const BUILDINGS: BuildingDef[] = [
   { id: 'gjb_e3', name: 'GJBC East Wing (south)', style: 'gjbc', floors: 6, floorH: 4.4, top: GJB_EAST.beam1, custom: true, collide: false, roof: { parapet: 0 }, poly: [[59, -60], [E(-60) - 2.5, -60], [E(-10) - 2.5, -10], [59, -10]] },
   { id: 'gjb_e_arc_n', name: 'GJBC Quad East Arcade (middle)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 25.4, soffit: 'red', poly: [[55 + GJB_GALLERY, -76], [59, -76], [59, -62.4], [55 + GJB_GALLERY, -62.4]] },
   { id: 'gjb_e_arc', name: 'GJBC Quad East Arcade (south)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: 27.8, soffit: 'red', poly: [[55 + GJB_GALLERY, -62.4], [59, -62.4], [59, -15], [55 + GJB_GALLERY, -15]] },
-  { id: 'gjb_quad_s', name: 'GJBC Quad South Gallery', style: 'gjbcCurtain', floors: 2, floorH: 4.5, top: L1 + 9, poly: [[20, -15], [59, -15], [59, -10], [20, -10]] },
+  // (the porch at the Quad's south end, in front of the Opera House: gjb/operaFront.ts)
+  { id: 'gjb_quad_s', name: 'GJBC Quad South Porch', style: 'gjbcCurtain', floors: 2, floorH: 4.5, top: L1 + 9, custom: true, collide: false, roof: { parapet: 0 }, poly: [[20, -15], [59, -15], [59, -10], [20, -10]] },
   {
     id: 'gjb_south', name: 'GJBC South Block (halls under the skylights)', style: 'gjbc', floors: 8, floorH: 4.4,
-    custom: true, top: GJB_SOUTH.roof, roof: { parapet: 0 }, poly: GJB_SOUTH.foot,
+    custom: true, collide: false, top: GJB_SOUTH.roof, roof: { parapet: 0 }, poly: GJB_SOUTH.foot, // (hollow: collision in gjb/opera.ts)
   },
   // the enterable G-floor cafeteria (gjb/interiors.ts, GJB_INTERIORS.cafe) sits under these two (base = its ceiling)
   { id: 'gjb_cafe_top', name: 'GJBC East Wing (over the cafeteria)', style: 'gjbc', floors: 4, floorH: 4.0, base: 4.5, top: GJB_EAST.beam1, soffit: 'grey', plain: [1], roof: { parapet: 0 }, poly: [[72, -10], [E(-10) + 0.35, -10], [E(22) + 0.35, 22], [72, 22]] },

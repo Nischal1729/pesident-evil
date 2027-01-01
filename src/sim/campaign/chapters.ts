@@ -14,7 +14,7 @@ import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
 import { CARS } from '../../world/hot';
 import { thirteenth } from './thirteenth';
-import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
+import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, riotCrate, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
 export const AREAS: Area[] = [
@@ -27,6 +27,8 @@ export const AREAS: Area[] = [
   { id: 'gjb_low', x0: 26, z0: -88, x1: 50, z1: -35, y0: -6.3, y1: -5.7, n: 7 },
   { id: 'quad_n', x0: 18, z0: -110, x1: 58, z1: -62, y0: 5.6, y1: 6.6, n: 9 },
   { id: 'quad_s', x0: 18, z0: -62, x1: 58, z1: -17, y0: 5.6, y1: 6.6, n: 8 },
+  { id: 'opera', x0: 27, z0: -1, x1: 58, z1: 36, y0: 5.6, y1: 7.4, n: 9, types: { walker: 9, runner: 0.6, screamer: 0.7 } },
+  { id: 'opera_up', x0: 27, z0: -4, x1: 58, z1: 20, y0: 11.5, y1: 22, n: 4 },
   { id: 'cafe', x0: 73, z0: -9, x1: 97, z1: 21, y0: -0.3, y1: 0.8, n: 6 },
   { id: 'foodhall', x0: 62, z0: -75, x1: 83, z1: -20, y0: 0.7, y1: 1.5, n: 7 },
   { id: 'mrd_l', x0: 48, z0: -166, x1: 74, z1: -140, y0: 1.4, y1: 2.4, n: 7 },
@@ -119,6 +121,7 @@ export function setupWorld(c: Ctx): void {
   // a different two thirds of the search spots every run
   c.shuffle(S.search).slice(0, Math.ceil(S.search.length * 0.66)).forEach((s, i) => searchSpot(c, `search${i}`, s, s.what));
   lostFound(c, 'lf_out', c.pickOne(S.lostFound));
+  riotCrate(c, 'opera_crate', S.operaCrate);
   const spots = c.shuffle(S.rescues);
   RESCUES.forEach((r, i) => { if (!w.shared.rescued.includes(r.id) && spots[i]) c.spawn(rescue(c, r, spots[i], () => openServices(c)) as Gen); });
   for (const p of w.players) w.shared.cards[p.id] ??= 1;
