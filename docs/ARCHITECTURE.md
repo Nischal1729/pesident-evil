@@ -310,7 +310,7 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
   `material.ts` the one material for all of them (kind, wear and grain sit in vertex attributes; kinds: paint chrome steel wood lam plastic
   cloth hide rubber ply leaf perf clay soil gloss keys stone glass mirror). Models by file: `things.ts` chairs, desks, cupboards;
   `street.ts` lamps, meters, pumps; `fixtures.ts` lights, fans, wash rooms; `halls.ts` halls, the BE floor seats; `doors.ts` hinges, panes, handles,
-  bolts, padlocks; `goals.ts` campaign things; `labThings.ts`; `busparts.ts`; all names in `models.ts`.
+  bolts, padlocks; `goals.ts` campaign things; `labThings.ts`; `busparts.ts`; `studio.ts` the title's radio booth; all names in `models.ts`.
   - Place one with `pieceAt('name~size~size', x, y, z, yaw, colour?, shadow?)` or `leafGear(...)` (door leaves), both in `dressing/furniture.ts`; collision
     stays with whoever places it. The dresser merges them per cell like its other items: near version up to 12 m, far version
     (`lod` 1, few triangles) beyond it, and only the far one at Low. So a new model costs triangles, hardly any draw call.

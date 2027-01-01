@@ -60,7 +60,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Objective things, the other 25: generator, fuel can, breaker, AV desk, radio, bell, medkit, tool box, workbench, stalls, doors … | `objectiveProps.ts` | 25 | models | 1 | fine (photographed one by one) |
 | Remote for the slides on the Opera House lectern (was not there to be seen) | `objectiveProps.ts`, `furniture/goals.ts` | 1 | own model, green light when it can be pressed | 1 | done |
 | Lift car and doors | `lift.ts` | boxes | done |
-| Announcer's booth (title) | `story/booth.ts` | boxes in part | 2, todo |
+| Announcer's booth (title): mixing desk, microphone on its arm, lamp, screen, door, shelf | `story/booth.ts`, models in `furniture/studio.ts` | 7 | own models; room, table, notes stay | 2, done |
 | Inside of the bus (last scene): 38 seats, grab handles, radio, luggage on the racks | `story/busride.ts`, models in `furniture/busparts.ts` | own models; shell, rails, dash from the file | done |
 
 ## Gate, forecourt, outside
