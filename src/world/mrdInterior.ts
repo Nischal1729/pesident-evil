@@ -78,7 +78,7 @@ export function buildMrdInterior(kit: WorldKit): void {
       for (const [h, r] of [[1.06, 0.025], [0.88, 0.014], [0.72, 0.014]]) g.pipe(q0, f + h, -0.1, q1, f + h, -0.1, r, INK); const n = Math.max(1, Math.round((q1 - q0) / 1.3)); for (let j = 0; j <= n; j++) { const v = q0 + 0.12 + ((q1 - q0 - 0.24) * j) / n; g.pipe(v, f + 0.5, -0.1, v, f + 1.06, -0.1, 0.018, INK); }
       g.box('polished', q0, q1, f, f + 0.1, -0.222, -0.2, SKIRT);
     }
-    if (f === F1 && i % 2) { const p = g.at(g.len / 2, 0.01); wallFan(m, [p[0], f + 0.12, p[1]], [g.nx, g.nz]); fans.push(i); }
+    if (f === F1 && i % 2) { const p = g.at(g.len / 2, 0.01); wallFan([p[0], f + 0.12, p[1]], [g.nx, g.nz]); fans.push(i); }
     if (f < F3 && (i === 2 || i === 6)) { const p = g.at(g.len * 0.3, 0.16); k.box('metal', p[0], f - 0.02, p[1], 0.3, 0.2, 0.06, g.rot, INK); k.box('dark', p[0] + g.nx * 0.034, f - 0.02, p[1] + g.nz * 0.034, 0.25, 0.15, 0.01, g.rot, col('#c9cdc8')); g.box('metal', g.len * 0.3 - 0.02, g.len * 0.3 + 0.02, f - 0.06, f + 0.02, 0, 0.14, INK); }
   }
   for (const u of [U1, U2, U3]) for (const [i, s, t] of [[2, WN, 20.8], [3, WN, 27], [4, 3.1, WW], [5, -3.1, WW], [6, WS, 27], [7, WS, 20.8], [0, -ST.core, 15.0], [1, ST.core, 15.0]] as number[][]) {

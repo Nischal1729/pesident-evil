@@ -10,7 +10,7 @@ import type * as THREE from 'three';
 export interface Home { mesh: THREE.Mesh | null; /** grow what the cell is culled by */ grow: ((x: number, y: number, z: number, r: number) => void) | null }
 /** A run of vertices and indices in a merged mesh; `geo` is what they were made from, `local` its place within the item, `col` the colour it was painted with (see paint()); `far`: the simple version shown from afar in place of the others. */
 export interface Piece { home: Home; geo: THREE.BufferGeometry; local: THREE.Matrix4 | null; v0: number; i0: number; col: number[]; far?: boolean }
-export interface LooseThing { name: string; m: THREE.Matrix4; scale: number; pieces: Piece[]; shade: Piece | null }
+export interface LooseThing { name: string; m: THREE.Matrix4; scale: number; pieces: Piece[]; shade: Piece | null; /** it stands in the way until something knocks it over: number in topple.ts */ topple?: number }
 
 /** Vertex colours of a part: `c` for all of it, or the model's own (furniture), where `c` is what its tinted parts take (c[0] < 0: none) and a seed in c[3]. */
 export function paint(g: THREE.BufferGeometry, c: number[]): Uint8Array {

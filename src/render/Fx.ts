@@ -689,6 +689,26 @@ export class Fx {
     this.decals.emit(d);
   }
 
+  /** Behind the wheels of something that drives. */
+  wheel(kind: 'dust' | 'dirt' | 'smoke' | 'spray' | 'leaves' | 'sparks', x: number, y: number, z: number, vx: number, vz: number, k: number): void {
+    const lod = this.lod(_v2.set(x, y, z)); if (lod < 0.5) return;
+    const sun = this.sunAt(x, y + 0.5, z), fl = y + LIFT, a = rand(-0.12, 0.12), b = rand(-0.12, 0.12), s = rand(0.8, 1.15);
+    if (kind === 'dust') this.puff(this.alpha, x + a, y + 0.06, z + b, vx * 0.22 + a * 3, rand(0.1, 0.45), vz * 0.22 + b * 3, 0.14, rand(0.7, 1.25) * k, rand(0.6, 1.1), 0.36 * s, 0.32 * s, 0.27 * s, 0.13 + 0.07 * k, 2.2, -0.05, fl, sun);
+    else if (kind === 'dirt') {
+      this.puff(this.alpha, x + a, y + 0.06, z + b, vx * 0.15 + a * 3, rand(0.3, 0.9), vz * 0.15 + b * 3, 0.12, rand(0.6, 1.1) * k, rand(0.6, 1.1), 0.24 * s, 0.18 * s, 0.12 * s, 0.34, 2.4, 0.2, fl, sun);
+      _v3.set(-vx, 9, -vz).normalize(); this.bits(Chunk.ROCK, x, y + 0.05, z, _v3, 1, 0.01, 0.03, 0.12, 0.085, 0.05, 1, 0, 1.5, 4.5, 0.6, fl, 2);
+    } else if (kind === 'smoke') this.puff(this.alpha, x + a * 0.5, y + 0.05, z + b * 0.5, vx * rand(0.1, 0.4) + a * 4, rand(0.2, 0.7), vz * rand(0.1, 0.4) + b * 4, 0.22, rand(0.9, 1.7) * k, rand(0.7, 1.5), 0.6, 0.6, 0.62, 0.11 * k, 2.2, -0.25, fl, sun, 0, 0.12);
+    else if (kind === 'spray') this.puff(this.alpha, x + a, y + 0.08, z + b, vx * 0.35 + a * 4, rand(0.8, 1.9), vz * 0.35 + b * 4, 0.1, rand(0.4, 0.7) * k, rand(0.3, 0.55), 0.5, 0.52, 0.55, 0.22, 2.6, 5, fl, sun);
+    else if (kind === 'sparks') { _v3.set(vx, 3, vz).normalize(); this.sparkBurst(x, y, z, _v3, this.count(5, lod), 2, 8, 0.5, fl, 0.014); }
+    else for (let i = 0; i < 2; i++) {
+      const p = this.p.reset(), dry = Math.random() < 0.65;
+      p.px = x + rand(-0.4, 0.4); p.py = y + 0.05; p.pz = z + rand(-0.4, 0.4); p.vx = vx * rand(0.25, 0.5) + rand(-1, 1); p.vy = rand(1, 2.4); p.vz = vz * rand(0.25, 0.5) + rand(-1, 1);
+      p.life = rand(1, 1.9); p.size0 = p.size1 = rand(0.05, 0.1); p.rot = Math.random() * TAU; p.spin = rand(-9, 9); p.gravity = 1.7; p.drag = 1.6; p.sun = sun; p.floor = fl; p.fadeOut = 0.2; p.tile = PT.CHIP;
+      if (dry) { p.r = 0.24 * s; p.g = 0.15 * s; p.b = 0.05 * s; } else { p.r = 0.1 * s; p.g = 0.16 * s; p.b = 0.04 * s; }
+      this.alpha.emit(p);
+    }
+  }
+
   /** Someone patched up: a soft ring on the floor and a few rising motes. */
   heal(pos: THREE.Vector3): void {
     if (this.lod(pos) <= 0) return;

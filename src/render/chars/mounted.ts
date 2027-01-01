@@ -29,7 +29,7 @@ export function saddlePose(p: Pose, r: RigDef, m: Machine, s: number, o: { seat:
   p.reset();
   const hx = (1 - k) * 0.62, hy = ((sy + 0.085 + bob) / s) * k + O[1] * (1 - k) + Math.sin(Math.PI * k) * 0.1, hz = sz / s;
   p.hip[0] = hx - O[0]; p.hip[1] = hy - O[1]; p.hip[2] = hz - O[2];
-  const f = o.fwd * k, roll = -lean * 0.16, tw = o.twist / 3;
+  const f = o.fwd * k, roll = -lean * (0.16 - 0.3 * Math.min(1, Math.max(0, m.speed - 9) / 14)), tw = o.twist / 3;
   p.turn(B.Hips, 0.02 * k, 0, 0);
   p.turn(B.Spine, f * 0.42, tw * 0.9, roll); p.turn(B.Spine1, f * 0.36 + br, tw, roll); p.turn(B.Spine2, f * 0.22 - br, tw * 1.1, roll * 0.6);
   p.turn(B.Neck, -f * 0.4 - 0.05, o.look * 0.4, roll); p.turn(B.Head, -f * 0.45, o.look * 0.6, roll * 1.2);

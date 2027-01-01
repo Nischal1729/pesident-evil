@@ -1,6 +1,6 @@
 import type { StaticCollision } from '../sim/Collision';
 import * as THREE from 'three';
-import { bx, flight, flightRail, hq, ND, NEG, NS, P, P3at, rail, solid, vqD, vqS } from './be/frame';
+import { bx, flight, flightRail, gear, hq, ND, NEG, NS, P, P3at, rail, solid, vqD, vqS } from './be/frame';
 import { C } from './be/interior';
 import type { topDecals, DecalRect } from './beTopArt';
 import type { GeoBuffer, InteriorKit } from './buildings';
@@ -70,8 +70,8 @@ export function buildBETwelve(k: TwelveKit): void {
   /** Shut timber door with two narrow panes; a wide window with white frames and bars. */
   const door = (axis: Axis, at: number, sg: number, u: number, fy: number, f: number, plate?: DecalRect) => {
     on('wood', axis, at, sg, u - 0.98, u + 0.98, 0, 0.05, fy, fy + 2.48, tone(C.frame, f)); on('wood', axis, at, sg, u - 0.9, u + 0.9, 0.05, 0.075, fy + 0.02, fy + 2.4, tone(C.door, f)); on('dark', axis, at, sg, u - 0.006, u + 0.006, 0.075, 0.08, fy + 0.02, fy + 2.4, C.black);
-    for (const e of [-0.42, 0.42]) on('dark', axis, at, sg, u + e - 0.08, u + e + 0.08, 0.075, 0.08, fy + 1.15, fy + 1.95, col('#4f5a60')); if (f < 1) return;
-    for (const e of [-0.1, 0.1]) on('metal', axis, at, sg, u + e - 0.015, u + e + 0.015, 0.08, 0.13, fy + 0.95, fy + 1.15, C.steel);
+    for (const e of [-0.45, 0.45]) on('dark', axis, at, sg, u + e - 0.07, u + e + 0.07, 0.075, 0.079, fy + 0.8, fy + 1.95, col('#4f5a60')); if (f < 1) return;
+    for (const e of [-1, 1]) gear(axis, at + sg * 0.075, sg, u + e * 0.9, -e, 0.9, fy, e > 0 ? 15 : 7, 2.38);
     if (plate) { const q: V2 = axis === 's' ? [u + 1.35, at] : [at, u + 1.35]; sign(k.decal, plate, q[0], q[1], fy + 1.75, 0.42, 0.2, face(axis, sg)); }
   };
   const win = (axis: Axis, at: number, sg: number, a: number, b: number, fy: number, f: number) => {
