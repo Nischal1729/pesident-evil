@@ -111,3 +111,34 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 **Lift lobby, 1st floor** (x 0…16, z −59…−51; examhalls.ts)
 * Done: stair and two lifts of the board's south-east corner come up here; way out to the Quad's west colonnade.
 * Left: it is a plain white stub. In the real block this is the edge of the big yellow-column hall, which is the next larger step.
+
+## PESU Opera House (south block, behind the Quad)
+
+Code: `src/world/gjb/opera.ts` (hall), `operaFoyer.ts` (foyer, stairs, rooms beside the stage, porch, passage), `operaSeats.ts`, `operaArt.ts`,
+`operaKit.ts`; sizes in `GJB_OPERA` (layout.ts); things lying about in `dressing/opera.ts`. Frame: s to the audience's right (west), t from
+the stage edge to the back rows (north), heights above the front stalls. World x = 42.5 − s, y = 6 + h, z = 22.3 − t.
+
+**Where.** The owner: "right behind the open quadrangle in GJB 2nd floor (towards hostel/F block)". Read as: the Quad's own level (y 6) is the
+floor people call 2nd (ground floor under it = 1st), so the front stalls lie level with the Quad and the hall fills the windowless white box
+south of it. If "2nd" was meant as one storey above the Quad, the hall would not fit: its ceiling is 19.4 m over the front stalls and the box ends at 36.6.
+
+**Measured** (seat maker's film of the finished hall, 0:26–3:02; six frames solved together with the camera, 2026 convocation stream as a check):
+half width 15.9; stage 1.0 high, front 21.8 wide, opening 27.6 × 9.5, 13.5 deep; silver band round it with PESU / ಪಿಇಎಸ್ ಯು; leaning wall above with
+fifteen spots and the golden line; stalls 9 + 7 rows with the cross aisle between; two balconies with the swelling fronts, their side arms
+running down to the stage; ceiling in three steps; four strips of light per side wall, red to pale blue; two columns on the upper balcony;
+long window of the control room over the lower balcony; seats blue with an orange crest, pale wood arm pads, letters on the row ends.
+Blue curtain: film. LED wall on feet, lectern, red carpet: convocation stream.
+
+**From the 2026 walk (6:48–7:06) and the tour (11:44, 14:20–15:08):** porch at the Quad's south end (slate wall, rough plinth, two ribbons of
+windows, two columns, red-brown underside); passage to the east terrace with granite panels, white slats, six screens, glazed waiting room.
+
+**Guessed** (no picture found): plan and looks of the foyer behind the porch wall, and that its doors are where they are; both stair cores (only
+that there are doors at each storey of the side walls is seen); the stair to the control room; wings, green room, stores; the exact shell of the
+passage; number of seats per row from the pitch of 0.56 m; what the speakers' event was (the slide is ours).
+
+**In the game.** Ways in: porch (west door), passage (east doors), both ends of the cross aisle, both stairs, both sides of the stage; every storey
+has a loop. Residents `opera` 9, `opera_up` 4; search spots `s_opera_*` 4; the riot unit's crate in the stores (campaign once, endless every fourth
+wave); note n26. Without windows the haze of outdoors is off inside (`frame.sealed`). The hall is drawn only from inside the ring of foyers, the
+foyer and the passage only when one of their openings is in the picture.
+Against `overnight` outside views gain 0–18 draw calls; the two views straight into the lit openings +26 and +33.
+

@@ -24,7 +24,8 @@ const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 
 /** Building blocks in the hall's own frame; heights count from the front stalls. */
 export class OperaKit extends InteriorKit {
-  constructor(kit: WorldKit) { super(kit, OPERA_FRAME); this.alias = { stone: 'plaster', glass: 'dark', concrete: 'plaster', white: 'plaster' }; }
+  /** `lean`: metal drawn with the dark stuff, two draw calls less where one looks in from outside. */
+  constructor(kit: WorldKit, lean = false) { super(kit, OPERA_FRAME); this.alias = { stone: 'plaster', glass: 'dark', concrete: 'plaster', white: 'plaster', ...(lean ? { metal: 'dark' } : {}) }; }
   /** World point of (s, t, h). */
   p(s: number, t: number, h: number): P3 { const q = operaAt(s, t); return [q[0], O.floor + h, q[1]]; }
   bx(key: DetailKey, s0: number, s1: number, t0: number, t1: number, h0: number, h1: number, c: THREE.Color, uv = 0.5): void { this.fbox(key, s0, O.floor + h0, t0, s1, O.floor + h1, t1, c, uv); }

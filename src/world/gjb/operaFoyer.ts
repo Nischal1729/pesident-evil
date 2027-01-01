@@ -33,7 +33,7 @@ export function buildOperaFoyer(kit: WorldKit, art: OperaArt): void {
 }
 
 function ring(kit: WorldKit, art: OperaArt): void {
-  const k = new OperaKit(kit), decal = new GeoBuffer(), exits = new GeoBuffer();
+  const k = new OperaKit(kit, true), decal = new GeoBuffer(), exits = new GeoBuffer();
   const sgn = [1, -1] as const, door = O.front;
   // ================================================================ solids and walls
   k.run('plaster', 's', N - 0.4, N - 0.34, -SD, SD, 0, CF, P.wall, [[-door[1], -door[0], 0, 2.7], [door[0], door[1], 0, 2.7]], false);
@@ -102,8 +102,19 @@ function ring(kit: WorldKit, art: OperaArt): void {
   // from afar the doors are dark
   const far = new THREE.Group(); { const g = new GeoBuffer({ color: true }); for (const e of sgn) { const a = operaAt((e * (door[0] + door[1])) / 2, N - 0.3); g.box(a[0], O.floor + 1.35, a[1], 3, 2.7, 0.04, 0, col('#15110d')); } const m = new THREE.Mesh(g.toGeometry(), kit.material('dark')); m.name = 'opera:doors decal'; far.add(m); }
   const group = k.build('opera:foyer', [O.cx, 0], 1e4, far), near = group.levels[0].object;
-  group.update = (camera: THREE.Camera) => { const m = camera.matrixWorld.elements, v = m[13] > O.floor - 0.5 && m[13] < 27 && m[12] > 14 && m[12] < 92 && m[14] > -50 && m[14] < 38; near.visible = v; far.visible = !v; };
+  group.update = (camera: THREE.Camera) => {
+    const [x, y, z] = eye(camera), inside = x > DOOR_W.min.x - 3 && x < DOOR_E.max.x + 2.5 && z > -10.6 && z < 37 && y > O.floor - 0.5 && y < 27;
+    const v = inside || (z <= -10.6 && y > 4 && y < 24 && ((z > -60 && x > 14 && x < 60 && sees(camera, DOOR_W)) || (x > 30 && x < 88 && z > -62 && (x >= 59 || z < -10 - 0.4 * (64.5 - x)) && sees(camera, DOOR_E))));
+    near.visible = v; far.visible = !v;
+  };
 }
+
+/** The two doorways of the foyer: from the porch and from the passage. */
+const doorBox = (e: 1 | -1): THREE.Box3 => { const a = operaAt(e * O.front[0], 0)[0], b = operaAt(e * O.front[1], 0)[0]; return new THREE.Box3(new THREE.Vector3(Math.min(a, b), O.floor, -10.3), new THREE.Vector3(Math.max(a, b), O.floor + 2.7, -9.7)); };
+const DOOR_W = doorBox(1), DOOR_E = doorBox(-1), FR = new THREE.Frustum(), PV = new THREE.Matrix4();
+const eye = (c: THREE.Camera): [number, number, number] => { const m = c.matrixWorld.elements; return [m[12], m[13], m[14]]; };
+/** Is the opening in the picture? */
+const sees = (c: THREE.Camera, b: THREE.Box3): boolean => FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)).intersectsBox(b);
 
 /** Rooms beside the stage: the wings behind the oak shell, the green room (east), the stores (west). */
 function backstage(k: OperaKit, art: OperaArt, decal: GeoBuffer, e: 1 | -1): void {
@@ -167,7 +178,7 @@ function porch(kit: WorldKit): void {
 /** z range of the way through the colonnade's back wall, and of the door to the terrace. */
 export const PASSAGE = { way: [-19.6, -12.2] as V2, door: [-18.2, -15.7] as V2, z0: -20, z1: -10, h: 3.4 };
 function passage(kit: WorldKit, art: OperaArt): void {
-  const k = new OperaKit(kit), c = kit.collision, L1 = GJB_L1, H = PASSAGE.h, { z0, z1 } = PASSAGE, E = (z: number) => gjbcEastX(z) + GJB_EAST.glassO, g: V2[] = [[59, z0], [E(z0), z0], [E(z1), z1], [59, z1]], decal = new GeoBuffer(), glow = new GeoBuffer(), exits = new GeoBuffer();
+  const k = new OperaKit(kit, true), c = kit.collision, L1 = GJB_L1, H = PASSAGE.h, { z0, z1 } = PASSAGE, E = (z: number) => gjbcEastX(z) + GJB_EAST.glassO, g: V2[] = [[59, z0], [E(z0), z0], [E(z1), z1], [59, z1]], decal = new GeoBuffer(), glow = new GeoBuffer(), exits = new GeoBuffer();
   const B = (key: Parameters<OperaKit['box']>[0], x0: number, x1: number, za: number, zb: number, h0: number, h1: number, cc: THREE.Color, uv = 0.5) => k.box(key, (x0 + x1) / 2, L1 + (h0 + h1) / 2, (za + zb) / 2, x1 - x0, h1 - h0, Math.abs(zb - za), 0, cc, uv), hit = (x0: number, x1: number, za: number, zb: number, h0: number, h1: number, tag = 'wall') => c.addPolygon(rect(x0, Math.min(za, zb), x1, Math.max(za, zb)), h1 - h0, 'concrete', tag, L1 + h0);
   const granite = col('#8d8b86'), pale = col('#dfdcd4'), T0 = 70.2, T1 = 72, R1 = 84, zr = -16.3;
   c.addPolygon(g, GJB_EAST.beam1 - L1 - H, 'concrete', 'bld:gjb_e3', L1 + H);
@@ -196,5 +207,9 @@ function passage(kit: WorldKit, art: OperaArt): void {
   extra(decal, new THREE.MeshStandardMaterial({ map: art.map, roughness: 0.7, ...off }), 'opera:passage decal'); extra(glow, mainsPowered(new THREE.MeshBasicMaterial({ map: art.map, ...off })), 'opera:passage screens signs'); extra(exits, new THREE.MeshBasicMaterial({ map: art.map, color: new THREE.Color(0.8, 0.8, 0.8), ...off }), 'opera:passage exit signs');
   const far = new THREE.Group(); { const b = new GeoBuffer({ color: true }); b.box(59.4, L1 + 1.6, -15.9, 0.05, 3.2, 7.4, 0, col('#3a3936')); const m = new THREE.Mesh(b.toGeometry(), kit.material('dark')); m.name = 'opera:passage far decal'; far.add(m); }
   const group = k.build('opera:passage', [72, -15], 1e4, far), near = group.levels[0].object;
-  group.update = (camera: THREE.Camera) => { const m = camera.matrixWorld.elements, x = m[12], y = m[13], z = m[14], v = y > 1 && y < 20 && ((x > 14 && x < 88 && z > -62 && z < 8 && y > 5.5) || (x >= 86 && x < 112 && z > -42 && z < 8)); near.visible = v; far.visible = !v; };
+  const gap = new THREE.Box3(new THREE.Vector3(58.9, L1, PASSAGE.way[0]), new THREE.Vector3(59.1, L1 + 3.3, PASSAGE.way[1])), out = new THREE.Box3(new THREE.Vector3(86.8, L1, PASSAGE.door[0]), new THREE.Vector3(87.6, L1 + 2.7, PASSAGE.door[1]));
+  group.update = (camera: THREE.Camera) => {
+    const [x, y, z] = eye(camera), v = (x >= 58.8 && x < 87.6 && z > z0 - 0.2 && z < z1 + 0.2 && y > L1 - 0.5 && y < 12) || (x < 59 && x > 14 && z > -62 && z < -10 && y > 5.5 && y < 20 && sees(camera, gap)) || (x > 57 && x < 67 && z >= z1 && z < 12 && y > 5.5 && y < 11 && sees(camera, DOOR_E)) || (x > 87.2 && x < 112 && y > 1 && y < 20 && (x - 87.2) > 0.1 * Math.abs(z + 17) && sees(camera, out));
+    near.visible = v; far.visible = !v;
+  };
 }
