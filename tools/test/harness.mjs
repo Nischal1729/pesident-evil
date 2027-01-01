@@ -28,7 +28,7 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
     await server.listen();
     url = `http://127.0.0.1:${server.httpServer.address().port}/`;
   }
-  const browser = await puppeteer.launch({
+  const launch = () => puppeteer.launch({
     executablePath: CHROME,
     headless: true,
     pipe: true,
@@ -36,7 +36,17 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
     args: ['--mute-audio', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
       '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--hide-scrollbars', '--js-flags=--max-old-space-size=8192', ...chromeArgs],
   });
-  const page = await browser.newPage();
+  // when several browsers start at the same moment, one sometimes never opens its page: give that one up and start another
+  let browser = null, page = null;
+  for (let k = 0; !page; k++) {
+    browser = await launch();
+    page = await Promise.race([browser.newPage().catch(() => null), new Promise((ok) => setTimeout(ok, 25000, null))]);
+    if (page) break;
+    browser.process()?.kill('SIGKILL');
+    if (k >= 4) throw new Error('the browser does not open a page (machine too busy?)');
+    console.log(`(the browser did not open a page, another try: ${k + 1})`);
+    await new Promise((ok) => setTimeout(ok, 1000 + Math.random() * 3000));
+  }
   page.setDefaultTimeout(180000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
