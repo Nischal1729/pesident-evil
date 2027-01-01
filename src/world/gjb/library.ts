@@ -3,12 +3,13 @@ import { col, type WorldKit } from '../kit';
 import { pieceAt } from '../dressing/furniture';
 import { heliconiaRow } from '../landscape';
 import { DIP_FOOT } from '../dip';
-import { GJB_L1, GJB_LIB, plazaParapetZ, type V2 } from '../layout';
+import { GJB_L1, GJB_LIB, GJB_TIMBER, plazaParapetZ, type V2 } from '../layout';
 import { placed } from '../raise';
 import type { Opening } from '../openings';
 import type { SignUVs } from '../signs';
 import { coated } from '../surfaces/detail';
 import { curtain, dist, FACE, lid, skin, type Rhythm } from './faceKit';
+import { carve } from './util';
 
 /**
  * The tall white library block in GJB's north-west corner: one flat slab over a dozen storeys, seen from the back road,
@@ -58,13 +59,15 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
   const cols: V2[] = [[3.2, 10.3], [13, 15.3], [17.9, 20], [23, 25.2], [27.8, 35], [37.9, 40.3], [42.9, 45.4], [47.6, 50.1], [52.8, 60.3], [63.7, 71], [76, 78.6]];
   const rear: Hole[] = [];
   const BOX1: Opening = { s0: 22, s1: 63.2, y0: B.row1 + 1.9, y1: B.row1 + 10 }, BOX2: Opening = { s0: 47.8, s1: 75, y0: B.row1 + 16.7, y1: 35.5 };
+  // the garden window of the museum's lobby (timberhall.ts), under the lower glass box
+  const su = dist(...F.rear) / (F.rear[1][1] - F.rear[0][1]), MUSEUM: Opening = { s0: (GJB_TIMBER.window[0] - F.rear[0][1]) * su, s1: (GJB_TIMBER.window[1] - F.rear[0][1]) * su, y0: GJB_TIMBER.windowY[0], y1: GJB_TIMBER.windowY[1] };
   const hit = (w: V2, y: V2, b: Opening) => w[1] > b.s0 - 0.1 && w[0] < b.s1 + 0.1 && y[1] > b.y0 - 0.3 && y[0] < b.y1 + 0.3;
   for (const w of cols) {
-    for (const y of REAR_GRILLES) rear.push({ w, y, kind: 'grille' });
-    for (let k = 1; k <= 7; k++) if (!hit(w, row(k), BOX1) && !hit(w, row(k), BOX2)) rear.push({ w, y: row(k), kind: 'win' });
+    for (const y of REAR_GRILLES) if (!hit(w, y, MUSEUM)) rear.push({ w, y, kind: 'grille' });
+    for (let k = 1; k <= 7; k++) if (!hit(w, row(k), BOX1) && !hit(w, row(k), BOX2) && !hit(w, row(k), MUSEUM)) rear.push({ w, y: row(k), kind: 'win' });
   }
   const service: Opening[] = [[3.1, 4.3, 0.9], [5.5, 6.6, 0], [7.6, 8.4, 0.9], [8.9, 10.3, 0.9], [12.9, 16.9, 0.7]].map(([s0, s1, y0]) => ({ s0, s1, y0, y1: 2.05 }));
-  face(kit, F.rear, 0, rear, service);
+  face(kit, F.rear, 0, rear, [...service, MUSEUM]);
   for (const o of service) { bar(kit, 'dark', F.rear, o.s0, o.s1, o.y0, o.y1, -0.5, -0.3, SLOT); serviceOpening(kit, o); }
   glassBox(kit, F.rear, BOX1, 'gg');
   glassBox(kit, F.rear, BOX2, 'ggp');
@@ -103,7 +106,11 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
   roof(kit);
   // the block is hollow (its rear wall runs askew): a core keeps the sun from shining in through the open grilles and out into the court
   // (above the exam centre on the ground floor and the rooms on L1; those, and the block's collision: gjb/examhalls.ts)
-  for (const [x0, z0, x1, z1, y] of [[-57.3, -96.5, -3, -42, 5.38], [-3, -96.5, 11.5, -42, 10.6], [-55, -42, -44.5, -18.5, 3.4]]) kit.box('dark', (x0 + x1) / 2, (y + 34) / 2, (z0 + z1) / 2, x1 - x0, 34 - y, z1 - z0, 0, col('#1b1b1c'));
+  const core = (r: readonly number[], y0: number, y1: number): void => { const [x0, z0, x1, z1] = r; kit.box('dark', (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, 0, col('#1b1b1c')); };
+  const R = GJB_TIMBER, o = 0.35, h = R.hall, lid = R.top + 0.1, grow = (r: readonly number[]): number[] => [r[0] - o, r[1] - o, r[2] + o, r[3] + o], rooms = [grow(h), grow(R.lib), grow(R.museum)];
+  for (const r of carve([-57.3, -96.5, -3, -42], rooms)) core(r, 5.38, lid);
+  for (const r of carve([-3, -96.5, 11.5, -42], rooms)) core(r, 10.6, lid);
+  core([-57.3, -96.5, 11.5, -42], lid, 34); core([-55, -42, -44.5, -18.5], 3.4, 34); core([R.museum[0] + 0.2, R.museum[1] - o, -43.35, R.museum[3] + o], R.museumTop + 0.12, lid);
 }
 
 /** White wall from y0 up to the parapet with its windows and grilles, the storey joints, and the top band with its slots. */

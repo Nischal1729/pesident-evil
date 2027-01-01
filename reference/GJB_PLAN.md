@@ -65,7 +65,7 @@ violinist. The order is from the walks, the places are loose.
 2. Sports hall missing; invented classrooms G-01…G-05 under the Quad.
 3. No food hall along the east front; an opaque curtain wall there. (Built: gjb/foodhall.ts.)
 4. Lobby in the middle of the east side, with its stair rising west.
-5. Yellow-column hall, library front and museum lobby missing.
+5. Yellow-column hall, library front and museum lobby missing. (Built: gjb/timberhall.ts.)
 6. Admission counters on L1 over the lobby instead of on G under the covered plaza.
 7. Red café missing, grand stair in the L1 hall ended at a shut door, no passage to the Law terrace.
 
@@ -197,9 +197,13 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 * Left: room signs are plain discs (the real ones are the exam centre's elephant mark); the real light is brighter and greener; the floor's speckle is coarser.
 * Ours, no source: the inside of N05 + N07 + N13 + N15 as one hall with 48 desks (folding walls drawn back; the board draws four rooms), N04 cleared for the bags, the west, south and east corridors (the board gives their places, nobody films them), where the stairs turn, and the door from the stair to the north end of the Quad's west colonnade.
 
-**Lift lobby, 1st floor** (x 0…16, z −59…−51; examhalls.ts)
-* Done: stair and two lifts of the board's south-east corner come up here; way out to the Quad's west colonnade.
-* Left: it is a plain white stub. In the real block this is the edge of the big yellow-column hall, which is the next larger step.
+**Yellow-column hall, library front, museum lobby, 1st floor** (`GJB_TIMBER` in layout.ts; timberhall.ts, what is solid in examhalls.ts, traces of day two in dressing/timber.ts)
+* Done: nave and aisles between 24 oak-clad columns on dark granite feet, pale granite piers in front (tour 12:02–12:12, cFQA 8:56–9:08), coffered timber ceiling with dark and red panels, small square lamps and the long black frame (SmHn 3:20–3:25), speckled floor with dark mats (SmHn 4:00), gallery on the south and west, lifts, grey doors and the broad dark stair under it (SmHn 4:00–4:30, ZyeL 15:42–15:46), dark glass of the upper library floor on the north.
+* Done: library behind its glass: blue plates over the doors, stand with the hours, book alarm, desk, low shelves, wall of books, reading tables, grid ceiling with open rectangles of light (SmHn 3:42–3:50, gjb_tour 4:13–4:40). Nobody gets in.
+* Done: museum lobby: slat screen, oak portal with glass leaves, chequered floor, ribbed oak squares, rings of light, garden window with lattice at both ends, heliconias, seven old pillars, decorators' tower (gjb_tour 3:44–4:05).
+* Ways: the whole east side is open to the colonnade (24 m); the exam centre's south stair comes up under the gallery; into the museum through the portal and through a broken pane.
+* Left: level with the colonnade (really 2–3 steps up: SmHn 3:11; that needs the whole colonnade raised); about 10 m shorter than the real hall; 2nd floor only to look at; the library is one room without its stair void; the garden window lies under the rear's lower glass box, in the real block it probably is that box (the ground there is 4.6 m lower).
+* Ours: the folding gate and the note on the stair, the note on the library's glass, where desk and shelves stand, the broken pane.
 
 ## PESU Opera House (south block, behind the Quad)
 

@@ -120,6 +120,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Gym G-1, sports hall: stands, hoops, mats | `gjb/gym.ts`, `gjb/sportshall.ts` | 1116 ▫ | gym: machines of its own, curved (`gjb/gymkit.ts`), kit `bookcase_low`; stands of the sports hall boxes | 2 | gym done; stands: granite steps, plain in reality too |
 | Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | rack with outdoor units (kit); the rest is masonry | 2 | fine |
 | Auditorium foyer, road deck, porches | `gjb/audi.ts`, `roaddeck.ts`, `eastface.ts` | 1163 ▫ | kit `desk_ask`, `seat_beam`, `cab_hose`, `lectern`, `speaker_hung`, `stage_block`, `ac_tower`; round pipes and pulls | 2 | done |
+| Yellow-column hall, library front, museum lobby: columns, coffers, rails, grey doors, desk, shelves, portal, pillars, tower | `gjb/timberhall.ts` | new | columns, beams, shelves and books in code (one buffer a material); kit `gate_fold`, `stand_hours`, `alarm_books`, `pillar_old`, `tower_deck` (`furniture/study.ts`), `settee_plank`, `lounger`, `table_read`, `chair_net`, `cab_hose`, `lift_front` | 1 | done; books are single boards behind glass, grey doors flat leaves |
 | Library's walk: air units, hydrant post, leads, rear doors and louvres | `gjb/library.ts` | 13 ▫ | kit `unit_air`, `leads`, `standpipe`, `door_lever`; frames and blades in code | 2 | done |
 | Food hall's north end: screens, panel with prints, door bars, traces of day two | `gjb/foodhall.ts`, `dressing/foodhall.ts` | empty corner | kit `tv_hung`, `panel_art` | 2 | done |
 

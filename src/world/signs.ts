@@ -1,4 +1,5 @@
 import { drawSigns52, type Signs52 } from './signs52';
+import { drawTimberSigns, type SignsTimber } from './signsTimber';
 import { drawFoodSigns, type FoodSigns } from './signsFood';
 import { drawWestSigns, type WestSign } from './signsWest';
 import { rng } from './geom';
@@ -47,7 +48,7 @@ export interface SignUVs {
   west: Record<WestSign, UV>;
   /** GJB food hall (signsFood.ts). */
   food: FoodSigns;
-  s52: Signs52;
+  s52: Signs52; timber: SignsTimber;
 }
 
 /** Draw every sign / mural into the atlas. */
@@ -361,7 +362,7 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.fillStyle = '#1d1c1b'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f0ea'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = `600 25px "Noto Sans Kannada", "Kannada Sangam MN", ${SANS}`; g.fillText('ಸಭಾಂಗಣ', w / 2, 22); g.font = `700 25px ${SANS}`; g.fillText('Auditorium', w / 2, 51);
   });
-  const west = drawWestSigns(A), food = drawFoodSigns(A), s52 = drawSigns52(A);
+  const west = drawWestSigns(A), food = drawFoodSigns(A), s52 = drawSigns52(A), timber = drawTimberSigns(A);
   const parkIcon = [0, 1, 2].map((k) => A.add(96, 96, (g, w, h) => {
     g.fillStyle = k === 2 ? '#c4322c' : '#2355a8'; g.fillRect(0, 0, w, h);
     g.strokeStyle = g.fillStyle = '#ffffff'; g.lineWidth = 9; g.lineCap = 'round';
@@ -370,5 +371,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { s52, gjbSide, acFan, gateLogo, gateKannada, gatePesu, gateEntry, studentEntry, bikeParking, food, admission, sportBanner, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, counters, gjbRooms, gjbWay, lobbyName, officeName, speedLed, west };
+  return { s52, timber, gjbSide, acFan, gateLogo, gateKannada, gatePesu, gateEntry, studentEntry, bikeParking, food, admission, sportBanner, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, counters, gjbRooms, gjbWay, lobbyName, officeName, speedLed, west };
 }
