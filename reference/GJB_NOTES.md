@@ -128,10 +128,9 @@ triangles as four young ones.
 |---|---|---|---|---|
 | **Entrance lobby** (north-east corner), ramp, admissions lounge, red café over them | G, L1 | – | places, look and sources: GJB_PLAN.md; `gjb/nelobby.ts`, `gjb/entrancehall.ts`, `gjb/eastblock.ts` | yes |
 | **Cafeteria** | G (under the Law terrace) | ≈19 × 32 m, 4.5 m ceiling | full glass wall to the promenade/lawn; long light-oak tables; grey chairs; **square LED ring lights**; exposed black ceiling; brick-red wall (old 1636) | yes |
-| Admission counters + atrium void | L1 | ≈24 × 8 m in the game (≈30 × 15 m real) | oak-panelled counters with blue "ADMISSION" plates, timber-slat ceiling, granite floor with white inlay lines, red wall + gold tree sculpture, white parapet + dark steel rail round the void, stair down to G (7:00–7:30; uxqjCJBCP_g 7:03, 7:30) | yes (over the lobby, eastblock.ts) |
 | L2 lounge + classroom 2-01 + faculty room 2-02 | L2 (L1 + 4.3) | 24 × 8 m + two rooms ≈10 × 9 m | study tables, glazing to the Quad colonnade; classroom windows onto the colonnade (plausible layout, §10) | yes |
-| Ground-floor wing: corridors A/B, G-01 computer lab, G-02 classroom, G-03 faculty room, G-04 seminar hall, G-05 electronics lab, stair core S1 | G | ≈31 × 43 m | corridors from the assessment-centre walk (8:32–9:10), classrooms from 11:10 (plausible layout, §10) | yes (ground.ts) |
-| Indoor sports hall | G/L1 double height | ≈30 × 60 m | maple floor with court lines, white walls with door fins, dark steel roof beams, spectator galleries on both long sides (8:02–8:30) | later |
+| **Admission hall, atrium, vestibule** | G, under the covered plaza | ≈32 × 16 m | GJB_PLAN.md; `gjb/admission.ts`; stair core S1 in `gjb/ground.ts` is ours | yes |
+| **Sports hall** | court 6 m below G, galleries on G, under the Quad | court 26 × 54 m | GJB_PLAN.md; `gjb/sportshall.ts` | yes |
 | L1 halls behind the porte-cochère | L1 | ≈20 × 12 m | peacock metal sculpture on a stone wall, big east window over the entry road and gate (3:04–3:18); "museum" lobby with carved temple pillars, checker floor and oak panels (3:44–4:10) | later |
 | **Assessment Centre** (exam halls) | G of the library block | ≈60 × 50 m | GJB_PLAN.md; `gjb/examhalls.ts` | yes |
 | Central Library, gym, food hall, classrooms | see GJB_PLAN.md | – | 4:10, 9:10, 10:10, 11:10 | library: front only |

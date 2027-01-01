@@ -52,15 +52,15 @@ export const DRESSING_ANCHORS = {
   // --- 14 notes
   notes: [
     A('note_01', 156.6, 3.2, -139.4, 0.3, undefined, 'by the guard room'), A('note_02', 136.2, 3.2, -139.2, 0.4, undefined, 'triage tent'), A('note_03', 134.4, 3.2, -118.4, PI, undefined, 'the Chhatri stall'), A('note_04', 74.6, 0.9, -104.3, H, undefined, 'lobby reception'),
-    A('note_05', 42.7, 0, -88.4, 0.6, undefined, 'computer lab G-01'), A('note_06', 29.4, 6, -49.2, PI, undefined, "the invigilator's table"), A('note_07', 31.0, 6, -95.4, PI, undefined, 'the wall of the missing'), A('note_08', 70.3, 10.3, -82.4, 0, undefined, 'safe room whiteboard'),
+    A('note_05', 52.0, 0, -104.3, H, undefined, 'admission hall, on the ledge of counter 3'), A('note_06', 29.4, 6, -49.2, PI, undefined, "the invigilator's table"), A('note_07', 31.0, 6, -95.4, PI, undefined, 'the wall of the missing'), A('note_08', 70.3, 10.3, -82.4, 0, undefined, 'safe room whiteboard'),
     P('note_09', 2.9, 111.4, 0, 0.4, undefined, 'parking -1, the mattress'), M('note_10', 5.2, 4.6, 1.8, OUT, undefined, 'MRD lobby'), M('note_11', -12.0, 62.8, 2.8, IN, undefined, 'backstage'), A('note_12', -25.6, 7.45, -167.0, 0, undefined, 'bio lab'),
     A('note_13', -8.7, 0, 44.9, H, undefined, 'food court'), A('note_14', -4.8, 0, 102.2, H, undefined, 'hostel yard'),
   ],
   // --- 40 places to search
   search: [
     A('s_cabin', 162.2, 3.2, -141.6, -H), A('s_tent', 137.5, 3.2, -140.9, -H), A('s_car_blue', 137.6, 3.2, -132.6, PI), A('s_car_white', 125.0, 3.2, -132.4, PI), A('s_stall', 130.4, 3.2, -118.0, PI), A('s_admission', 166.0, 3.25, -112.0, 0),
-    A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0.9, -102.6, H), A('s_g01', 48.0, 0, -89.4, -H), A('s_g02', 42.6, 0, -99.4, -H), A('s_g03', 55.4, 0, -94.0, H), A('s_g04', 57.4, 0, -74.0, -H), A('s_g05', 33.9, 0, -88.2, PI),
-    A('s_corr_b', 52.4, 0, -103.6, -H), A('s_hall_l1', 64.6, 6, -78.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -62.2, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
+    A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0.9, -102.6, H), A('s_g01', 51.9, 0, -100.6, H), A('s_g02', 40.5, 0, -106.0, 0), A('s_g03', 48.7, 0, -106.2, PI), A('s_g04', 33.7, -6, -38.4, PI), A('s_g05', 39.9, -6, -69.2, PI),
+    A('s_corr_b', 48.3, 0, -94.9, -H), A('s_hall_l1', 64.6, 6, -78.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -62.2, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
     P('s_park_low', 9.5, 15.6, 0, H), P('s_park_store', 4.4, 120.9, 0, PI), P('s_park_deck', 3.5, 12.4, 3.2, -H), P('s_pil', 11.0, 113.3, 3.2, -H), P('s_robotics', 21.2, 120.2, 3.2, 0),
     A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.4, 57.55, 1.82, IN), M('s_audi_stage', 0.2, 62.6, 2.8, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
     A('s_be_hall', -24.4, 0.45, -163.4, PI), A('s_be_f1', -37.6, 3.95, -164.0, PI), A('s_be_f2_fridge', -29.9, 7.45, -172.4, H), P('s_thindies', -2.4, 98.6, 0, H),
@@ -102,9 +102,9 @@ export const DOOR_ANCHORS: DoorAnchor[] = [
   D('mrd_auditorium', mrdAt(-6.6, 38.7), mrdAt(-4.2, 38.7), 1.8, OUT, 'door_metal', 'passage into the auditorium, 2.4 m'),
   D('mrd_hall_exit', mrdAt(12.2, 49.76), mrdAt(10.41, 48.16), 1.8, SP, 'door_metal', 'fire exit of the auditorium to the north drive, 2.4 m'),
   D('gjb_lobby_w', [61.6, -112.8], [61.6, -109.9], 0.9, H, 'door_metal', 'portal from the GJB lobby to the ramp down to the vestibule, 2.9 m'),
-  D('corridor_b_road', [51.3, -112.9], [53.9, -112.9], 0, 0, 'door_barricade', 'corridor B to the entry road, 2.6 m'),
-  D('core_s1', [54, -99.7], [54, -97.7], 0, -H, 'door_metal', 'stair core S1, ground floor, 2 m'),
-  D('core_s1_l1', [54, -99.7], [54, -97.7], 6, -H, 'door_metal', 'stair core S1, 1st floor, 2 m'),
+  D('corridor_b_road', [38.5, -111.1], [42.3, -111.7], 0, 0, 'door_barricade', 'black glass doors of the vestibule to the entry road, 3.8 m'),
+  D('core_s1', [55, -97.5], [57.4, -97.5], 0, 0, 'door_metal', 'stair core S1, ground floor, 2.4 m'),
+  D('core_s1_l1', [54, -100.1], [54, -97.7], 6, -H, 'door_metal', 'stair core S1, 1st floor, 2.4 m'),
   D('l2_stairs', [77.9, -78.3], [77.9, -76.2], 10.3, H, 'door_barricade', 'top of the flight into the L2 lounge, 2.1 m'),
   D('l1_hall_w', [59, -82.2], [59, -78.6], 6, -H, 'door_barricade', 'red cafe (L1) to the Quad, 3.6 m'),
   D('parking_w_n', pkAt(0, PARKING.westDoors[0][0]), pkAt(0, PARKING.westDoors[0][1]), 0, -H + PARKING.a, 'door_chained', 'parking -1, door under the yard, 2.8 m'),

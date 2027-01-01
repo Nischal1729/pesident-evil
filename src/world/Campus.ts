@@ -7,7 +7,7 @@ import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
+  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GJB_PIT, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
   BE_WING, bePt, EAST_YARD, PARKING, pkAt,
 } from './layout';
@@ -67,9 +67,13 @@ export interface CampusBuild {
   updatables: ((dt: number, t: number) => void)[];
 }
 
-function flatPolyGeometry(poly: V2[], y: number, uvScale: number): THREE.BufferGeometry {
-  const b = new GeoBuffer();
-  b.flatPoly(poly, y, undefined, uvScale);
+function flatPolyGeometry(poly: V2[], y: number, uvScale: number, holes: V2[][] = []): THREE.BufferGeometry {
+  const b = new GeoBuffer(), v2 = (p: V2) => new THREE.Vector2(p[0], p[1]), pts = [poly, ...holes].flat();
+  for (const [x, z] of pts) b.vert(x, y, z, 0, 1, 0, x / uvScale, -z / uvScale);
+  for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(poly.map(v2), holes.map((h) => h.map(v2)))) {
+    const up = (pts[j][0] - pts[i][0]) * (pts[k][1] - pts[i][1]) - (pts[j][1] - pts[i][1]) * (pts[k][0] - pts[i][0]) < 0;
+    if (up) b.tri(i, j, k); else b.tri(i, k, j);
+  }
   return b.toGeometry();
 }
 
@@ -150,11 +154,8 @@ export class CampusBuilder {
     // outside: red Bengaluru earth
     const soilMat = groundMaterial('soil', { color: 0xd8c8b8, soil: t.soil, city: citySoil() });
     const size = 2400;
-    const soilGeo = new THREE.PlaneGeometry(size, size, 1, 1).rotateX(-Math.PI / 2);
-    const uv = soilGeo.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * size / 5, uv.getY(i) * size / 5);
-    const soil = new THREE.Mesh(soilGeo, soilMat);
-    soil.position.set(60, 0, -40);
+    const sx = 60, sz = -40, h = size / 2, pits = [GJB_PIT.poly]; // (dug out under the Quad: GJB's sports hall)
+    const soil = new THREE.Mesh(flatPolyGeometry([[sx - h, sz - h], [sx + h, sz - h], [sx + h, sz + h], [sx - h, sz + h]], 0, 5, pits), soilMat);
     soil.receiveShadow = true;
     soil.matrixAutoUpdate = false; soil.updateMatrix();
     // stays flat: src/world/terrain.ts covers the raised ground with its own soil surface in this material
@@ -165,7 +166,7 @@ export class CampusBuilder {
     // campus paved ground (interlocking pavers)
     const paverMat = groundMaterial('interlock');
     paverMat.polygonOffset = true; paverMat.polygonOffsetFactor = -1; paverMat.polygonOffsetUnits = -1;
-    const campus = new THREE.Mesh(flatPolyGeometry(CAMPUS_GROUND, 0.02, 2.2), paverMat);
+    const campus = new THREE.Mesh(flatPolyGeometry(CAMPUS_GROUND, 0.02, 2.2, pits), paverMat);
     campus.receiveShadow = true;
     campus.matrixAutoUpdate = false; campus.updateMatrix();
     campus.name = 'ground:campus'; campus.userData.noTerrain = true; campus.userData.terrainOverlay = { poly: CAMPUS_GROUND, y: 0.02, uv: 2.2 };
