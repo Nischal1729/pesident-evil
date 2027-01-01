@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { col, type WorldKit } from '../kit';
 import { cycad, mixedBed, sapling } from '../landscape';
-import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, GJB_LOBBY, gjbcEastX, type V2 } from '../layout';
+import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, GJB_LOBBY, GJB_OPERA_LOBBY, gjbcEastX, type V2 } from '../layout';
 import { collideWallWith, wallWith, type Opening } from '../openings';
 import type { SignUVs } from '../signs';
 import { colonnadeFrom, curtain, dist, FACE, skin, slopedWall } from './faceKit';
-import { PASSAGE } from './operaFoyer';
 import { buildEastVolumes } from './eastupper';
 import { rect } from './util';
 
@@ -76,11 +75,11 @@ function colonnade(kit: WorldKit): void {
   }
   // glass wall of the walkway: tall panes with one transom and dark infill strips. Where there are rooms to look into, the clear
   // glazing is theirs: the entrance lobby and its stair (gjb/nelobby.ts), the hall over it (entrancehall.ts), the red cafe (eastblock.ts), the food hall (foodhall.ts)
-  const cells = (z0: number, z1: number, list: { s0: number; s1: number; solid: [number, number][] }[]) => {
+  const cells = (z0: number, z1: number, list: { s0: number; s1: number; solid: [number, number][]; /** frames only, the clear panes come with the room behind */ open?: [number, number][] }[]) => {
     const a = P(z1, glassO), b = P(z0, glassO), L = dist(a, b), z = (s: number) => a[1] + ((b[1] - a[1]) * s) / L; // left-hand side = east
-    for (const c of list) for (const [ya, yb] of c.solid) {
-      const s1 = Math.min(c.s1, L);
-      curtain(kit, a, b, { s0: c.s0, s1, y0: ya, y1: yb }, -0.14, colonnadeFrom(c.s0), ya < 8.6 && yb > 8.6 ? [8.6] : [], { glass: GLASS_DK, panel: PANEL_DK, deep: 0.08, mull: 0.045 });
+    for (const c of list) for (const [ya, yb] of [...c.solid, ...(c.open ?? [])]) {
+      const s1 = Math.min(c.s1, L), open = !!c.open?.some((q) => q[0] === ya);
+      curtain(kit, a, b, { s0: c.s0, s1, y0: ya, y1: yb }, -0.14, colonnadeFrom(c.s0), ya < 8.6 && yb > 8.6 ? [8.6] : [], { glass: GLASS_DK, panel: PANEL_DK, deep: 0.08, mull: 0.045, open });
       kit.collision.addPolygon(strip(z(s1), z(c.s0), glassO - 0.1, glassO + 0.2), yb - ya + 0.2, 'metal', 'glazing', Math.max(0, ya - 0.2));
     }
   };
@@ -91,8 +90,10 @@ function colonnade(kit: WorldKit): void {
   ]);
   cells(-84, -76, [{ s0: 0, s1: 99, solid: [[floor, L1 - 0.4]] }]); // (the cafe and the lounge above it: eastblock.ts)
   // (the food hall under it: foodhall.ts)
-  { const D = PASSAGE.door, k = dist(P(upper0, glassO), P(-76, glassO)) / (upper0 + 76), d0 = (upper0 - D[1]) * k, d1 = (upper0 - D[0]) * k; // the way out of the passage to the terrace
-    cells(-76, upper0, [{ s0: 0, s1: d0, solid: [[L1 - 0.4, soffit]] }, { s0: d0, s1: d1, solid: [[L1 - 0.4, L1], [8.6, soffit]] }, { s0: d1, s1: 99, solid: [[L1 - 0.4, soffit]] }]); }
+  { // the hall before the Opera House behind the south end: clear panes up to its ceiling, the way out to the terrace
+    const { terrace: D, hall: [n0], h } = GJB_OPERA_LOBBY, k = dist(P(upper0, glassO), P(-76, glassO)) / (upper0 + 76), s = (z: number) => (upper0 - z) * k, hi: [number, number] = [L1 + h, soffit], pane: [number, number] = [L1, L1 + h], sill: [number, number] = [L1 - 0.4, L1];
+    cells(-76, upper0, [{ s0: 0, s1: s(D[1]), solid: [sill, hi], open: [pane] }, { s0: s(D[1]), s1: s(D[0]), solid: [sill, hi] }, { s0: s(D[0]), s1: s(n0), solid: [sill, hi], open: [pane] }, { s0: s(n0), s1: 99, solid: [[L1 - 0.4, soffit]] }]);
+  }
   // the wide corner pier at the drive-through, full height
   const oF = COL_O + COL_D / 2, N = driveFootpathZ;
   const xF = E(pierN) + oF, xB = E(pierS) - 0.15, xW = 78.2;

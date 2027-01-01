@@ -91,7 +91,7 @@ class ZoneLOD extends THREE.LOD {
 let hotMat: THREE.MeshBasicMaterial | null = null;
 const hotMaterial = (): THREE.MeshBasicMaterial => (hotMat ??= mainsPowered(new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9.2, 9) })));
 let dayMat: THREE.MeshBasicMaterial | null = null;
-function dayMaterial(kit: WorldKit): THREE.MeshBasicMaterial {
+export function dayMaterial(kit: WorldKit): THREE.MeshBasicMaterial {
   if (dayMat) return dayMat;
   const m = (dayMat = new THREE.MeshBasicMaterial({ vertexColors: true }));
   kit.updatables.push(() => { const n = worldUniforms.uNight.value; m.color.setRGB(1.25 - 1.235 * n, 1.28 - 1.26 * n, 1.3 - 1.27 * n); });

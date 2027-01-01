@@ -370,7 +370,7 @@ export class CampusBuilder {
         const mids = (ids ?? []).map((i) => { const a = b.poly[i], q = b.poly[(i + 1) % b.poly.length]; return [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2]; });
         return mids.length ? (a: V2, q: V2) => mids.some(([mx, mz]) => Math.hypot((a[0] + q[0]) / 2 - mx, (a[1] + q[1]) / 2 - mz) < 0.02) : undefined;
       };
-      const skipEdge = edgeSet(b.shell?.skip), plainEdge = edgeSet(b.plain);
+      const skipEdge = edgeSet(b.shell?.skip ?? b.skip), plainEdge = edgeSet(b.plain);
       extrudeBuilding(b.poly, { base, height, floorH, floors: b.floors, seed, parapet, bottom: base > 0 && !b.shell, roof: !b.shell, skipEdge }, facades.get(b.style, c[0], c[1]), roofs.get('roof', c[0], c[1]), soffits.get(b.soffit ?? 'grey', c[0], c[1]));
       if (b.shell) return; // the hand-built interior adds the roof, ledges and collision
       const ledge = this.kit.buf('stone', c[0], c[1]);
