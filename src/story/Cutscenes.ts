@@ -17,6 +17,7 @@ import { lightPool } from '../render/LightPool';
 import { RESCUES } from '../sim/campaign/services';
 import { buildBooth, headphones } from './booth';
 import { buildBusInside, BUS_FLOOR, HEED, loadBusInside, PASSENGERS } from './busride';
+import { L_HEGDE, L_NASREEN } from '../sim/campaign/encore';
 import type { StoryOverlay } from './overlay';
 
 const LOOKS: Record<string, Look> = {
@@ -26,6 +27,7 @@ const LOOKS: Record<string, Look> = {
   manjunath: { body: 'male', skin: '#8d5a3b', hair: '#1f1712', shirt: '#6f7f95', pants: '#2b3345', shoes: '#1b1b1b', seed: 5 } as Look,
   basavaraj: { body: 'male', skin: '#6b3f28', hair: '#4a4a4a', shirt: '#a48f5f', pants: '#8a764c', shoes: '#3a2a1c', seed: 6 } as Look,
   divya: { body: 'female', skin: '#a36a45', hair: '#0e0c0b', shirt: '#4a7f78', pants: '#2b3a55', shoes: '#4a3a2e', accessory: '#2d59a8', seed: 44 } as Look,
+  nasreen: L_NASREEN as Look, hegde: L_HEGDE as Look,
   ...Object.fromEntries(RESCUES.map((r) => [r.id, r.look])),
 };
 const SKINS = ['#8d5a3b', '#a36a45', '#c68e62', '#6b3f28', '#b77b52'];

@@ -81,7 +81,7 @@ function cafeteria(kit: WorldKit): void {
   const [d0, d1] = GJB_FOOD.south; // the way up to the food hall
   for (const [a, b] of [[x0, d0], [d1, fx(z0)]]) g.box('white', (a + b) / 2, h / 2, z0 + 0.1, b - a, h, 0.2, 0, col('#e8e5de'), 0.5);
   g.box('white', (d0 + d1) / 2, (h + 2.6) / 2, z0 + 0.1, d1 - d0, h - 2.6, 0.2, 0, col('#e8e5de'), 0.5);
-  g.box('white', (x0 + fx(z1)) / 2, h / 2, z1 - 0.1, fx(z1) - x0, h, 0.2, 0, col('#9a3b2e'), 0.5);
+  g.box('white', (x0 + fx(z1)) / 2, h / 2, z1 - 0.1, fx(z1) - x0, h, 0.2, 0, col('#9a3b2e'), 0.5); kit.collision.addPolygon(rect(x0, z1 - 0.2, fx(z1), z1), h, 'concrete', 'wall');
   g.box('white', x0 + 0.1, h / 2, cz, 0.2, h, z1 - z0, 0, col('#e8e5de'), 0.5);
   // servery counter along the red wall
   g.box('polished', 80, 0.52, z1 - 1.4, 12, 1.04, 0.9, 0, col('#e3e1dc'), 0.5);

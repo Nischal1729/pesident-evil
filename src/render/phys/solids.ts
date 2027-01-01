@@ -1,4 +1,5 @@
 import { isStair, type Cyl, type Prism, type StaticCollision } from '../../sim/Collision';
+import { drawnFloor } from '../../world/drawnFloor';
 import { groundTop } from '../../world/groundTop';
 import { hyp } from './hyp';
 
@@ -17,6 +18,10 @@ function groundLift(x: number, z: number): number {
 
 /** How far the drawn floor lies above the one the simulation walks on (roads, paving and polished floors are layers on top of it). */
 export function drawnLift(x: number, z: number, y: number, tag: string): number {
+  if (tag === 'ramp') return 0.055;
+  if (isStair(tag)) return 0.05;
+  const sheet = drawnFloor.sheet(x, y, z); if (sheet >= 0) return sheet;
+  // not measured: nobody walks there, or the map is not finished
   if (tag === 'ground' || tag === 'terrain') {
     if (y < -0.5) return 0.025; // the floor of a pit
     if (tag === 'ground' && x > -20 && x < 76 && z > -112 && z < 4 && y < 0.5) return 0.047; // ground floor of GJB and its quad
@@ -24,9 +29,7 @@ export function drawnLift(x: number, z: number, y: number, tag: string): number 
   }
   if (tag === 'podium' || tag === 'slab' || tag === 'bld:gjb_library') return 0.046;
   if (tag === 'deck') return x < 75 ? 0.045 : 0.001;
-  if (tag === 'ramp') return 0.055;
   if (tag === 'landing') return x > 60 && z > -140 ? 0.06 : 0.005;
-  if (isStair(tag)) return 0.05;
   return 0.006;
 }
 export { isStair };

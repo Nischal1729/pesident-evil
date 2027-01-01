@@ -122,9 +122,15 @@ export function platesFor(name: string): { geo: THREE.BufferGeometry; mat: THREE
     vMapUv = vec2( pc.x, 1.0 - ( 1.0 - pc.y ) * ${(auto ? (ROWS * ROW) / HIGH : 1).toFixed(6)} );
   }
 #endif`);
+        // plates throw a torch back, lettering does not
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+#if NUM_SPOT_LIGHTS > 0
+  { IncidentLight torch; getSpotLightInfo( spotLights[ 0 ], geometryPosition, torch );
+    if ( torch.visible${auto ? ` && vMapUv.y > ${(1 - (ROWS * ROW) / HIGH).toFixed(4)}` : ''} ) totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - exp( - 0.7 * max( torch.color.r, 0.0 ) ) ) * 0.7 * smoothstep( 0.1, 0.6, dot( normal, geometryViewDir ) ); }
+#endif`);
         injectWorldLighting(sh);
       };
-      m.customProgramCacheKey = () => `plates_v2_${auto}`;
+      m.customProgramCacheKey = () => `plates_v3_${auto}`;
       mats.set(s[0], mat = m);
     }
     p = { geo: sheetGeo(s[1], s[2]), mat };

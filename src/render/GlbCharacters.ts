@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Assets } from '../core/Assets';
-import { newAnim, type Look, type Survivor, type Zombie } from '../sim/actors';
+import { CROWD_N, newAnim, SCENE_BODY, type Look, type Survivor, type Zombie } from '../sim/actors';
 import type { WeaponModels } from './Characters';
 import { loadBody, shrinkTextures, type Body } from './chars/bodies';
 import { ClipSet } from './chars/clips';
@@ -109,6 +109,7 @@ export class GlbCharacterLibrary {
   bodyForZombie(z: Zombie): Body {
     const sp = SPECIAL[z.type as keyof typeof SPECIAL];
     if (sp && this.bodies.has(sp)) return this.bodies.get(sp)!;
+    if (z.variant >= SCENE_BODY) { const b = this.bodies.get(CROWD[(z.variant - SCENE_BODY) % CROWD_N]); if (b) return b; } // chosen for a scene (encore.ts)
     // numbers follow one another as they come: taken in turn, nobody stands beside a twin
     const n = this.crowdIds.length;
     if (n) return this.bodies.get(this.crowdIds[(Math.abs(z.id) * stride(n)) % n])!;

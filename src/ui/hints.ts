@@ -97,6 +97,11 @@ export class Hints {
   private goal(w: World): ShownHint | null {
     for (const o of w.shared.objectives) {
       if (o.done || !o.hint) continue;
+      if (o.hint.id === 'hush') { // the Opera House between two rounds of applause
+        let up = 0;
+        for (const z of w.zombies) if (z.alive && z.dormant && z.anim.act === 'seat' && z.anim.actP < 0.6) up = Math.max(up, z.anim.actP * 2);
+        return up > 0.25 ? { id: 'hush', title: 'They are listening', text: 'Stand still. Do not shoot', tone: 'danger', bar: Math.min(1, up) } : o.hint;
+      }
       if (o.hint.id !== 'exam') return o.hint;
       let up = 0;
       for (const z of w.zombies) if (z.alive && z.dormant && z.anim.act === 'write') up = Math.max(up, z.anim.actP);

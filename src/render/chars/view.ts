@@ -154,8 +154,8 @@ export abstract class CharView {
     if (dt > 0) {
       if (Math.abs(p.x - this.liftX) + Math.abs(p.z - this.liftZ) > 0.25) this.sound(p);
       if (this.lift !== this.liftTo) this.lift += (this.liftTo - this.lift) * Math.min(1, dt * 14);
-      if (this.lift) p.y += this.lift;
     }
+    if (this.lift) p.y += this.lift; // (also while time stands still)
     this.yaw = a.prevYaw + wrap(a.yaw - a.prevYaw) * alpha + Math.PI;
     this.root.quaternion.setFromAxisAngle(_up, this.yaw);
     if (this.tx || this.tz) { const l = hyp(this.tx, this.tz); this.root.quaternion.multiply(_q.setFromAxisAngle(_ax.set(this.tz / l, 0, -this.tx / l), l)); }

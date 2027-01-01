@@ -1,12 +1,13 @@
 import type { Timetable } from './campaign/timetable';
 import * as THREE from 'three';
+import { drawnFloor } from '../world/drawnFloor';
 import { EventBus, type GameEvents, type SurfaceKind } from '../core/Events';
 import type { PlayerInput } from '../core/Input';
 import { GATES, NPC_SPAWNS, PLAYER_SPAWN, PLAYER_SPAWN_YAW, SPAWN_ZONES, STATIONS, WORLD_BOUNDS, type StationDef, type V2 } from '../world/layout';
 import { distToSegment, rng } from '../world/geom';
 import { terrainY } from '../world/terrain';
 import { CAM, cameraPose, forwardFromYawPitch, rightFromYaw } from './aim';
-import { CORPSE_FADE_DUR, CORPSE_FADE_START, Survivor, Zombie, type Look, type ThrowKind, type ZombieType } from './actors';
+import { CORPSE_FADE_DUR, CORPSE_FADE_START, SCENE_BODY, Survivor, Zombie, type Look, type ThrowKind, type ZombieType } from './actors';
 import { CLIMB_MAX, isStair, STEP_UP, type StaticCollision } from './Collision';
 import { INF } from './flowfield';
 import { LayeredNav } from './LayeredNav';
@@ -331,7 +332,7 @@ export class World {
       if (!z.dormant || !z.alive) continue;
       const d = Math.hypot(z.pos.x - at.x, z.pos.z - at.z) + Math.abs(z.pos.y - at.y) * 4;
       // the parents hear nothing over their own clapping; in between a shot turns heads, and the second or third one is too many
-      if (z.anim.act === 'seat') { if (d < radius && !z.called && z.heed < 1 && (this.time < this.applause[0] || this.time > this.applause[1])) { z.heed = Math.min(1, z.heed + 0.42 * (1 - (0.6 * d) / radius)); const rel = Math.atan2(z.pos.x - at.x, z.pos.z - at.z) - z.yaw; z.anim.localX = Math.atan2(Math.sin(rel), Math.cos(rel)) / Math.PI; } continue; }
+      if (z.anim.act === 'seat') { if (d < radius && !z.called && !z.kept && z.heed < 1 && (this.time < this.applause[0] || this.time > this.applause[1])) { z.heed = Math.min(1, z.heed + 0.42 * (1 - (0.6 * d) / radius)); const rel = Math.atan2(z.pos.x - at.x, z.pos.z - at.z) - z.yaw; z.anim.localX = Math.atan2(Math.sin(rel), Math.cos(rel)) / Math.PI; } continue; }
       if (z.exam && d < radius && !this.collision.los(at.x, at.y + 1.4, at.z, z.pos.x, z.pos.y + 1.1, z.pos.z)) continue; // the hall doors are thick
       if (d < radius) wake(this, z, delay * (0.4 + this.rand()) + d * 0.02);
     }
@@ -364,6 +365,8 @@ export class World {
     s.route = path.map((p) => [...p] as V3); s.routeSpeed = speed; s.routeField = find;
     if (find && path.length) { const [x, y, z] = path[path.length - 1]; this.nav.request('class', [{ x, y, z }]); }
   }
+  /** He or she has gone off somewhere safe. */
+  removeCivil(s: Survivor): void { this.removeSurvivor(s.id); this.events.emit('civil', { id: s.id, gone: true, name: s.name, look: s.look, voice: s.voice }); }
   private get npcSight(): number { return this.mode === 'campaign' && this.env.power < 0.5 && this.timeOfDay > 0.45 && this.timeOfDay < 1.35 ? NPC_DARK_RANGE : NPC_ENGAGE_RANGE; }
 
   /** The squad leaves the shooting to a player who is doing fine, and hits hard when one is in trouble. */
@@ -629,7 +632,7 @@ export class World {
     const d = ENEMIES[type];
     const q = new Zombie();
     q.type = type;
-    q.variant = Math.floor(this.rand() * 1000);
+    q.variant = Math.floor(this.rand() * SCENE_BODY);
     q.speed = d.speed + this.rand() * d.speedVar + (type === 'walker' ? Math.min(0.8, (this.mode === 'campaign' ? this.heat * 1.6 : this.wave) * 0.06) : 0);
     q.maxHealth = d.hp * (type === 'proctor' ? 1 : this.hpScale());
     q.health = q.maxHealth;
@@ -2766,7 +2769,7 @@ const _w = new THREE.Vector3();
 
 /** Ray vs zombie hit volumes (head sphere + body capsule). Returns nearest t or null. */
 export function rayZombie(z: Zombie, o: THREE.Vector3, d: THREE.Vector3, maxT: number): { t: number; head: boolean } | null {
-  const s = z.scale;
+  const s = z.scale, y = z.pos.y + drawnFloor.lift(z.pos.x, z.pos.y, z.pos.z);
   const crawl = z.type === 'crawler';
   // quick reject: distance from ray to zombie axis
   const px = z.pos.x - o.x, pz = z.pos.z - o.z;
@@ -2775,7 +2778,7 @@ export function rayZombie(z: Zombie, o: THREE.Vector3, d: THREE.Vector3, maxT: n
   if (tAxis < -1 || tAxis > maxT + 1) return null;
   // head
   const fx = -Math.sin(z.yaw), fz = -Math.cos(z.yaw);
-  const hx = z.pos.x + fx * 0.12 * s, hy = z.pos.y + (crawl ? 0.45 : 1.58) * s, hz = z.pos.z + fz * 0.12 * s;
+  const hx = z.pos.x + fx * 0.12 * s, hy = y + (crawl ? 0.45 : 1.58) * s, hz = z.pos.z + fz * 0.12 * s;
   const hr = 0.16 * s;
   let best: { t: number; head: boolean } | null = null;
   const th = raySphere(o, d, hx, hy, hz, hr);
@@ -2785,7 +2788,7 @@ export function rayZombie(z: Zombie, o: THREE.Vector3, d: THREE.Vector3, maxT: n
   const ys = crawl ? [0.25, 0.3, 0.3] : [0.5, 0.9, 1.25];
   for (let i = 0; i < 3; i++) {
     const lean = crawl ? (i - 1) * 0.35 : (i * 0.05);
-    const t = raySphere(o, d, z.pos.x + fx * lean * s, z.pos.y + ys[i] * s, z.pos.z + fz * lean * s, crawl ? 0.28 * s : bodyR * (i === 0 ? 0.9 : 1));
+    const t = raySphere(o, d, z.pos.x + fx * lean * s, y + ys[i] * s, z.pos.z + fz * lean * s, crawl ? 0.28 * s : bodyR * (i === 0 ? 0.9 : 1));
     if (t !== null && t < maxT && (!best || t < best.t - 0.02)) best = { t, head: false };
   }
   return best;

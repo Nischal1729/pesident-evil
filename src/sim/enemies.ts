@@ -129,10 +129,13 @@ const SEAT_TOP = 0.88;
  */
 function applaud(w: World, z: Zombie, dt: number): void {
   const a = z.anim, late = ((z.id * 0.618) % 1) * 1.1;
+  // (a little forward, off the seat)
+  const fz = z.homeZ + (z.called ? 0.2 : 0);
+  z.pos.z += (fz - z.pos.z) * Math.min(1, dt * 2.5);
   if (z.called) { z.heed = 0; a.actP = 1; return; }
   if (w.time > w.applause[0] + late && w.time < w.applause[1] + late * 0.9) { z.heed = 0; a.actP = 0.75; a.localX = 0; return; }
   let up = 0;
-  for (const s of w.players) {
+  if (!z.kept) for (const s of w.players) {
     if (!s.alive) continue;
     const dx = s.pos.x - z.pos.x, dz = s.pos.z - z.pos.z, d = Math.hypot(dx, dz);
     if (d > 12 || Math.abs(s.pos.y - z.pos.y) > 3) continue;

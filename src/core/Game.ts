@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { drawnFloor } from '../world/drawnFloor';
+import { LayeredNav } from '../sim/LayeredNav';
 import { Assets } from './Assets';
 import { AudioBridge } from './AudioBridge';
 import { Engine } from './Engine';
@@ -45,6 +47,9 @@ import { Lips } from '../story/lips';
 import { StoryOverlay } from '../story/overlay';
 import { Hud } from '../ui/Hud';
 import { Menu, type BoardRow, type MenuScreen } from '../ui/Menu';
+import { frame as renderFrame } from '../render/frame';
+import { operaSlide } from '../world/gjb/operaArt';
+import { watchForUpdate } from './update';
 
 type GameState = 'loading' | 'menu' | 'playing' | 'paused' | 'gameover';
 
@@ -128,7 +133,7 @@ export class Game {
   private preview: { root: THREE.Object3D; mixer: THREE.AnimationMixer; key: string } | null = null;
 
   async boot(): Promise<void> {
-    (window as unknown as { game: Game }).game = this;
+    Object.assign(window, { game: this, drawnFloor });
     const ui = document.getElementById('ui')!;
     this.engine = new Engine(document.getElementById('app')!, this.q, this.settings.fov);
     this.assets.maxAnisotropy = Math.min(8, this.engine.renderer.capabilities.getMaxAnisotropy());
@@ -166,6 +171,7 @@ export class Game {
       if (e.code === 'KeyC') this.rig.shoulderSide *= -1;
       if (e.code === 'KeyZ') this.rig.view = (this.rig.view + 1) % CAM_VIEWS.length;
     });
+    watchForUpdate(() => this.menu.setNewer());
     this.applySettings(this.settings, false);
 
     let stage = 'Loading textures';
@@ -350,6 +356,7 @@ export class Game {
     const gp = new Map<string, number[]>();
     for (const [id, g] of this.campus.gates) gp.set(id, g.prismIds);
     world.init(gp, this.doorPrisms);
+    if (!drawnFloor.ready && world.nav instanceof LayeredNav) { const r = drawnFloor.build(this.engine.scene, world.nav.g, (x, z, y) => this.campus.collision.groundAt(x, z, y)); console.info(`[floor] ${r.raised} of ${r.nodes} cells drawn higher than walked on, ${r.ms} ms`); }
     return world;
   }
 
@@ -808,6 +815,10 @@ export class Game {
       this.sky.setEnvironment(film ? film.env(w.env) : w.env, dt);
       this.fx?.update(dt);
       this.sky.prepare(this.engine.camera);
+      { // where they are drawn (between two steps of the rules), and whether anything about them moves
+        const at = this.chars.view(me.id)?.root.position ?? me.pos, h = me.anim, still = h.speed < 0.15 && h.fireT > 0.5 && h.hitT > 0.5 && !h.reloading && h.meleeP < 0 && h.switchP < 0 && !h.airborne && Math.abs(me.yaw - me.prevYaw) < 0.002;
+        renderFrame.body.set(at.x, at.y, at.z, me.alive && p === me && !film ? (still ? 2 : 1) : 0);
+      }
       this.post.render(dt, me.alive ? THREE.MathUtils.clamp(1 - me.health / 40, 0, 1) : p !== me ? 0.35 : 1);
     } else {
       this.menuT += dt;
@@ -821,6 +832,7 @@ export class Game {
       this.post.render(dt, 0);
     }
     this.audio.music(dt, this.state, w);
+    operaSlide.n = this.world?.shared.slide ?? 0;
     for (const u of this.campus.updatables) u(dt, this.lastTod);
     this.pulseStations();
     this.preview?.mixer.update(dt);

@@ -5,7 +5,7 @@ import { noteTooSlow } from '../core/autoQuality';
 import { DynamicResolution } from './DynamicResolution';
 import { blankShadow, frame } from './frame';
 import { Pass, target, u } from './post/pass';
-import { DOF_FRAG, DOF_MIX_FRAG, SSR_FRAG, SSRBLUR_FRAG,
+import { DOF_FRAG, DOF_MIX_FRAG, SSR_FRAG, SSRBLUR_FRAG, SSRTIME_FRAG,
   BLOOM_DOWN0_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, COMBINE_FRAG, EASU_FRAG, EYE_FRAG, FINAL_FRAG, FX_FRAG, FXAA_FRAG, FXBLUR_FRAG, HALFZ_FRAG, TAA_FRAG,
 } from './post/shaders';
 
@@ -74,6 +74,10 @@ export class Post {
   private frameNo = 0;
   private jitterN = 16;
   private reset = true;
+  private prevBody = new THREE.Vector4();
+  /** reflections averaged over time: two half-size targets in turns */
+  private pSsrTime: Pass | null = null;
+  private ssrHist: THREE.WebGLRenderTarget[] = [];
   private hitPulse = 0;
   private expo = 1;
   private prevVP = new THREE.Matrix4();
@@ -129,7 +133,7 @@ export class Post {
       this.pTaa = new Pass('taa', TAA_FRAG, {
         tCur: u<THREE.Texture | null>(null), tDepth: u<THREE.Texture | null>(null), tHist: u<THREE.Texture | null>(null),
         uRes: u(new THREE.Vector4()), uOut: u(new THREE.Vector4()), uJit: u(new THREE.Vector2()), uReproj: u(new THREE.Matrix4()),
-        uReset: u(1), uMinA: u(0.05), uKern: u(new THREE.Vector2(2.2, 0.25)),
+        uReset: u(1), uMinA: u(0.05), uKern: u(new THREE.Vector2(2.2, 0.25)), uInv: u(new THREE.Matrix4()), uBody: u(new THREE.Vector4()), uShift: u(new THREE.Vector4()),
       });
     } else {
       this.ldr = [target(4, 4, { name: 'ldrA', type: THREE.UnsignedByteType }), target(4, 4, { name: 'ldrB', type: THREE.UnsignedByteType })];
@@ -153,6 +157,8 @@ export class Post {
         uP: u(new THREE.Vector4()), uNoise: u(new THREE.Vector2()), uSky: u(new THREE.Color()), uCam: u(new THREE.Vector3()), uGrid: u<THREE.Texture | null>(null), uGridMin: u(new THREE.Vector4()), uGridInv: u(new THREE.Vector4()),
       }, { SSR_STEPS: q.ssrSteps });
       this.pSsrBlur = new Pass('ssrBlur', SSRBLUR_FRAG, { tFx: u<THREE.Texture | null>(null), tZ: u<THREE.Texture | null>(null), uRes: u(new THREE.Vector4()), uNoise: u(0) });
+      this.pSsrTime = new Pass('ssrTime', SSRTIME_FRAG, { tCur: u<THREE.Texture | null>(null), tHist: u<THREE.Texture | null>(null), tZ: u<THREE.Texture | null>(null), uRes: u(new THREE.Vector4()), uProj: u(new THREE.Vector4()), uPrev: u(new THREE.Matrix4()), uReset: u(1) });
+      this.ssrHist = [target(4, 4, { name: 'ssrHistA' }), target(4, 4, { name: 'ssrHistB' })];
       this.ssrRT = target(4, 4, { name: 'ssr', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       this.pComb.mat.defines.SSR = 1;
     }
@@ -170,7 +176,7 @@ export class Post {
   /** Start compiling every post program in parallel (call early; the first render waits for whatever is left). */
   compileAsync(): Promise<unknown> {
     this.dofPasses();
-    const all = [this.pDof, this.pDofMix, this.pSsr, this.pSsrBlur, this.pZ, this.pFx, this.pBlur, this.pComb, this.pTaa, this.pB0, this.pBd, this.pBu, this.pEye, this.pFinal, this.pFxaa, this.pEasu].filter((p): p is Pass => !!p);
+    const all = [this.pDof, this.pDofMix, this.pSsr, this.pSsrBlur, this.pSsrTime, this.pZ, this.pFx, this.pBlur, this.pComb, this.pTaa, this.pB0, this.pBd, this.pBu, this.pEye, this.pFinal, this.pFxaa, this.pEasu].filter((p): p is Pass => !!p);
     // the colour space of the target is part of the program: only the last pass draws to the canvas
     const r = this.renderer, last = this.pEasu ?? this.pFxaa ?? this.pFinal, prev = r.getRenderTarget();
     const jobs = all.map((p) => { r.setRenderTarget(p === last ? null : this.sceneRT); return p.compile(r); });
@@ -280,6 +286,11 @@ export class Post {
       this.prevPos.copy(cam.position); this.prevDir.copy(this.dir);
       const m = t.uReproj.value as THREE.Matrix4;
       m.copy(this.vp).invert();
+      (t.uInv.value as THREE.Matrix4).copy(m);
+      { // the player's own step since the last frame
+        const b = frame.body, B = t.uBody.value as THREE.Vector4, s = t.uShift.value as THREE.Vector4, on = b.w > 0 && this.prevBody.w > 0 && Math.hypot(b.x - this.prevBody.x, b.y - this.prevBody.y, b.z - this.prevBody.z) < 1;
+        B.copy(b); B.w = on ? Math.min(b.w, this.prevBody.w) : 0; s.set(b.x - this.prevBody.x, b.y - this.prevBody.y, b.z - this.prevBody.z, 0).applyMatrix4(this.prevVP); this.prevBody.copy(b);
+      }
       m.premultiply(this.prevVP);
       this.prevVP.copy(this.vp);
       t.tCur.value = src; t.tDepth.value = this.sceneRT.depthTexture; t.tHist.value = this.hist[0].texture;
@@ -411,7 +422,12 @@ export class Post {
     const b = this.pSsrBlur!.u;
     b.tFx.value = rt.texture; b.tZ.value = this.zRT.texture; b.uRes.value = f.uRes.value; b.uNoise.value = (f.uNoise.value as THREE.Vector2).x;
     this.pSsrBlur!.render(this.renderer, this.fxB); // free again after the AO blur
-    this.pComb.u.tSsr.value = this.fxB.texture;
+    const s = this.pSsrTime!.u, H = this.ssrHist, fresh = this.reset || H[1].width !== hw || H[1].height !== hh || this.prevPos.distanceToSquared(cam.position) > 9;
+    for (const q of H) q.setSize(hw, hh);
+    s.tCur.value = this.fxB.texture; s.tHist.value = H[0].texture; s.tZ.value = this.zRT.texture; s.uRes.value = f.uRes.value; s.uProj.value = f.uProj.value; s.uReset.value = fresh ? 1 : 0;
+    (s.uPrev.value as THREE.Matrix4).multiplyMatrices(this.prevVP, cam.matrixWorld);
+    this.pSsrTime!.render(this.renderer, H[1]); H.reverse();
+    this.pComb.u.tSsr.value = H[0].texture;
   }
 
   private dofFocus = 0;

@@ -102,7 +102,7 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
   roof(kit);
   // the block is hollow (its rear wall runs askew): a core keeps the sun from shining in through the open grilles and out into the court
   // (above the exam centre on the ground floor and the rooms on L1; those, and the block's collision: gjb/examhalls.ts)
-  for (const [x0, z0, x1, z1, y] of [[-57.3, -96.5, -3, -42, 5.2], [-3, -96.5, 11.5, -42, 10.6], [-55, -42, -44.5, -18.5, 3.4]]) kit.box('dark', (x0 + x1) / 2, (y + 34) / 2, (z0 + z1) / 2, x1 - x0, 34 - y, z1 - z0, 0, col('#1b1b1c'));
+  for (const [x0, z0, x1, z1, y] of [[-57.3, -96.5, -3, -42, 5.38], [-3, -96.5, 11.5, -42, 10.6], [-55, -42, -44.5, -18.5, 3.4]]) kit.box('dark', (x0 + x1) / 2, (y + 34) / 2, (z0 + z1) / 2, x1 - x0, 34 - y, z1 - z0, 0, col('#1b1b1c'));
 }
 
 /** White wall from y0 up to the parapet with its windows and grilles, the storey joints, and the top band with its slots. */
