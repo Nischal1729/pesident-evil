@@ -88,7 +88,7 @@ export const CAMPAIGN_SPOTS = {
   lostFound: ['lf_quad', 'lf_mrd', 'lf_be', 'lf_food'].map((i) => a(by(D.lostFound, i))),
   drops: D.drops.map((q) => a(q)),
   /** Opera House, stores beside the stage: what the riot unit carried in and never used */
-  operaCrate: s(21.4, 7, 5.6, E),
+  operaCrate: s(20.7, 7, 1.15, E),
   notes: {
     n01: a(by(D.notes, 'note_03')), n02: a(by(D.notes, 'note_01')), n03: s(-16.3, GJB_AC.y, -88.6, W), n04: a(by(D.notes, 'note_12')),
     n05: at(bePt(-13.5, 22.6), BE_LEVELS.F2), n06: a(by(D.notes, 'note_09')), n07: pk(-2.3, 96.6, 0, S), n08: a(by(D.notes, 'note_08')),

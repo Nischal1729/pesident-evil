@@ -30,6 +30,8 @@ const SL0 = Y + 0.4, SL1 = -0.9;
 /** basketball goals stand before every fourth of them (SmHnHHxbpaE 17:48–17:52), red hose boxes beside two others, banners on fins of the northern half */
 const HOOPS = [2, 6, 10], HOSES = [4, 8], BANNERS = [1, 3, 5];
 const LINO = col('#a9a8a2'), BAND = [CAP - 0.35, CAP + 0.42] as V2;
+/** the hall's own black ceiling, level with that of the storey over the galleries: its beams end little over the band (tour 7:46, 7:56) */
+const LID = 3.92 - G.y, DEEP = 1.3;
 /** how far the clerestory stands back from the court's edge: round it, and in the east (the food hall's glass) */
 const BACK = 1.5, BE = GJB_FOOD.x0 - X1;
 
@@ -62,18 +64,18 @@ function shell(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
     }
     for (const z of mid) {
       const h = SL1 - SL0, ym = (SL0 + SL1) / 2, xg = x - s * 0.2;
-      kit.box('glass', xg - s * 0.03, ym, z, 0.03, h, 0.76, 0, col('#4a4447'));
+      if (s > 0) slotLight(g, xg - 0.03, z); else kit.box('glass', xg - s * 0.03, ym, z, 0.03, h, 0.76, 0, col('#4a4447'));
       for (const e of [-1, 1]) kit.box('white', x - s * 0.13, ym, z + e * 0.375, 0.24, h, 0.016, 0, U.WHITE, 0.5), kit.box('metal', xg, ym, z + e * 0.345, 0.06, h, 0.05, 0, U.RAIL);
       kit.box('white', x - s * 0.13, SL0 + 0.008, z, 0.28, 0.02, 0.77, 0, U.WHITE, 0.5); kit.box('white', x - s * 0.13, SL1 - 0.008, z, 0.24, 0.016, 0.76, 0, U.WHITE, 0.5);
       for (const y of [SL0 + 0.035, Y + 2.1, SL1 - 0.035]) kit.box('metal', xg, y, z, 0.06, 0.05, 0.66, 0, U.RAIL);
     }
     for (let k = 0; k <= G.bays; k++) {
-      const z = Z(k), x1 = x + s * 0.34, w = 0.58;
-      kit.buf(BK, x, z).softBox((x + x1) / 2, (Y + 0.72) / 2, z, 0.34, 0.72 - Y, 2 * w, 0, U.WHITE, 0.5, 'y', 0.012); kit.collision.addPolygon(rect(Math.min(x, x1), z - w, Math.max(x, x1), z + w), 1.0 - Y, 'concrete', 'wall', Y);
-      kit.buf('granite', x, z).softBox((x + x1) / 2, 0.745, z, 0.42, 0.05, 2 * w + 0.08, 0, U.SPECK, 0.5, 'y', 0.01); // (the parapet's cap runs on over the fin)
+      const z = Z(k), x1 = x + s * 0.37, w = 0.58;
+      kit.buf(BK, x, z).softBox((x + x1) / 2, (Y + 0.72) / 2, z, 0.37, 0.72 - Y, 2 * w, 0, U.WHITE, 0.5, 'y', 0.012); kit.collision.addPolygon(rect(Math.min(x, x1), z - w, Math.max(x, x1), z + w), 1.0 - Y, 'concrete', 'wall', Y);
+      kit.buf('granite', x, z).softBox((x + x1) / 2, 0.745, z, 0.45, 0.05, 2 * w + 0.08, 0, U.SPECK, 0.5, 'y', 0.01); // (the parapet's cap runs on over the fin)
       const q = BANNERS.indexOf(k); if (q >= 0) banner(kit, g, gymSigns(kit).banners[(q + (s > 0 ? 1 : 0)) % 2], x1, z, s);
     }
-    for (const k of HOSES) hoseBox(kit, x + s * 0.34, Z(k) + 0.3, s);
+    for (const k of HOSES) hoseBox(kit, x + s * 0.37, Z(k) + 0.3, s);
     kit.box('concrete', x + s * 0.02, Y + 0.1, (FOOT_N + FOOT_S) / 2, 0.05, 0.2, FOOT_S - FOOT_N, 0, U.DARK);
   }
   // south wall of the passage (the foyer's north wall is the gym's, gjb/gym.ts)
@@ -82,6 +84,26 @@ function shell(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
 }
 
 /** Banner of heavy cloth on a fin, hung from the parapet's cap: a little belly and two soft folds. */
+/** Sheet facing the court on which the day stands, `y0` … `y1`, z0 … z1. */
+function dayQuad(g: GroupKit, x: number, z0: number, z1: number, y0: number, y1: number, k: number, tint: readonly [number, number, number] = [1, 1, 1]): void {
+  const B = g.day, c = col('#ffffff').setRGB(k * tint[0], k * tint[1], k * tint[2]), v = (z: number, y: number) => B.vert(x, y, z, 1, 0, 0, z, y, c); B.quad(v(z1, y0), v(z0, y0), v(z0, y1), v(z1, y1));
+}
+/** What the slots of the west wall show (SmHnHHxbpaE 17:49–17:52): a passage with painted block walls in daylight, here a column, there louvres or bars; paler at its foot. */
+function slotLight(g: GroupKit, x: number, z: number): void {
+  const i = Math.round((z - Z(0.5)) / PITCH), a = z - 0.38, b = z + 0.38, foot = SL0 + 0.95, k = 0.62 + 0.16 * hash2(i, 4.4);
+  dayQuad(g, x, a, b, foot, SL1, k); dayQuad(g, x, a, b, SL0, foot, k * 0.62, [1, 0.98, 0.94]);
+  if (i === 8 || i === 9) { const e = i === 8 ? 0.02 : -0.06; dayQuad(g, x + 0.004, z + e - 0.34, z + e, SL0 + 0.3, SL1, 0.2, [0.86, 0.95, 1.15]); }
+  else if (i === 7) for (let y = foot + 0.2; y < SL1; y += 0.085) g.box('metal', x + 0.02, y, z, 0.02, 0.02, 0.76, 0, col('#b9bdbf'));
+  else if (i === 6) for (let q = a + 0.07; q < b; q += 0.1) g.box('metal', x + 0.02, (foot + SL1) / 2, q, 0.02, SL1 - foot, 0.018, 0, col('#9aa0a3'));
+  else for (let y = SL0 + 0.4; y < SL1 - 0.1; y += 0.4) g.box('white', x + 0.006, y, z, 0.008, 0.01, 0.76, 0, col('#c4c6c6'), 0.5);
+}
+/** Window in the west gallery's outer wall: dark frame, a bar across or upright bars, the day on it. */
+function dayWindow(g: GroupKit, x: number, z: number, w: number, y0: number, y1: number, bars = 0): void {
+  dayQuad(g, x + 0.03, z - w / 2, z + w / 2, y0, y1, 0.95); const F = col('#3a3f46'), ym = (y0 + y1) / 2;
+  for (const s of [-1, 1]) { g.box('metal', x + 0.03, ym, z + s * w / 2, 0.08, y1 - y0 + 0.06, 0.055, 0, F); g.box('metal', x + 0.03, s > 0 ? y1 : y0, z, 0.08, 0.055, w, 0, F); }
+  if (bars) for (let q = z - w / 2 + bars; q < z + w / 2 - 0.03; q += bars) g.box('metal', x + 0.045, ym, q, 0.02, y1 - y0, 0.018, 0, F); else g.box('metal', x + 0.04, y0 + (y1 - y0) * 0.68, z, 0.05, 0.035, w, 0, F);
+}
+
 function banner(kit: WorldKit, g: GroupKit, uv: [number, number, number, number], x: number, z: number, s: number): void {
   const w = 0.84, h = 3.9, M = g.b(GSIGN), W = col('#ffffff'), nu = 8, nv = 10, id: number[][] = [], [u0, v0, u1, v1] = uv;
   for (let j = 0; j <= nv; j++) { id.push([]); for (let i = 0; i <= nu; i++) { const a = i / nu, b = j / nv, d = 0.02 + 0.03 * Math.sin(b * Math.PI) * (0.6 + 0.4 * Math.sin(a * 9 + z)) + 0.012 * Math.cos(a * 12 + z) * (1 - b), e = 0.012 * 12 * Math.sin(a * 12 + z) * (1 - b) / w, l = Math.hypot(1, e);
@@ -148,9 +170,9 @@ function ends(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
 }
 
 // ------------------------------------------------------------------------------------------------ galleries on the road level
-function slateColumn(kit: WorldKit, x: number, z: number, to = SOFFIT): void {
-  const h = 0.37, top = 0.72, bf = (key: 'pebble' | 'white' | 'granite', r: number, y0: number, y1: number, c: THREE.Color, uv: number, e: number) => kit.buf(key, x, z).softBox(x, (y0 + y1) / 2, z, 2 * r, y1 - y0, 2 * r, 0, c, uv, 'y', e);
-  bf('pebble', h + 0.1, 0, FOOT, U.FOOT, 1, 0.014); bf('white', h + 0.05, FOOT, top, U.WHITE, 0.5, 0.012); bf('granite', h + 0.075, top, top + 0.05, U.SPECK, 0.5, 0.01); bf('white', h, top + 0.05, to, U.SLATE, 0.5, 0.018);
+function slateColumn(kit: WorldKit, x: number, z: number, to = LID): void {
+  const h = 0.37, top = 0.72, bf = (key: 'white' | 'granite', r: number, y0: number, y1: number, c: THREE.Color, uv: number, e: number) => kit.buf(key, x, z).softBox(x, (y0 + y1) / 2, z, 2 * r, y1 - y0, 2 * r, 0, c, uv, 'y', e);
+  bf('granite', h + 0.1, 0, FOOT, U.FOOT, 1.5, 0.014); bf('white', h + 0.05, FOOT, top, U.WHITE, 0.5, 0.012); bf('granite', h + 0.075, top, top + 0.05, U.SPECK, 0.5, 0.01); bf('white', h, top + 0.05, to, U.SLATE, 0.5, 0.018);
   kit.collision.addPolygon(rect(x - h - 0.08, z - h - 0.08, x + h + 0.08, z + h + 0.08), to, 'concrete', 'column');
 }
 function galleries(kit: WorldKit, g: GroupKit, near: GroupKit): void {
@@ -164,7 +186,7 @@ function galleries(kit: WorldKit, g: GroupKit, near: GroupKit): void {
     for (const [x, s] of [[a0, 1], [a1, -1]]) { kit.box('white', x - s * 0.05, H / 2, (S + h) / 2, 0.1, H, h - S, 0, LO, 0.5); handrail(kit, V3(x + s * 0.08, 0.92, f), V3(x + s * 0.08, H + 0.92, h)); }
     kit.box('white', am, (2.5 + H + 2.7) / 2, S + 0.22, a1 - a0, H + 0.2, 0.05, 0, U.WHITE, 0.5); }
   // running track: a loop along the parapets
-  const t = 2.3, m = 0.85, B = g.fb('paint'); for (const r of carve([X0 - m - t, ZN - m - t, X1 + m + t, ZS + m + t], [[X0 - m, ZN - m, X1 + m, ZS + m]])) B.flatPoly(rect(...r), FLOOR + 0.005, U.TRACK, 1);
+  const t = 2.6, m = 0.48, B = g.fb('paint'); for (const r of carve([X0 - m - t, ZN - m - t, X1 + m + t, ZS + m + t], [[X0 - m, ZN - m, X1 + m, ZS + m]])) B.flatPoly(rect(...r), FLOOR + 0.005, U.TRACK, 1);
   // parapets, columns on them; a second row in the wide east gallery
   for (const x of [X0, X1]) {
     const e = x === X0 ? -0.12 : 0.12;
@@ -183,9 +205,11 @@ function galleries(kit: WorldKit, g: GroupKit, near: GroupKit): void {
   W([XW - 0.1, S + 0.1], [XE, S + 0.1], [[(GJB_AUDI.link[0] + GJB_AUDI.link[2]) / 2 - XW + 0.1, GJB_AUDI.link[2] - GJB_AUDI.link[0], 2.5]], -1);
   for (let k = 0; k < G.bays; k++) {
     const z = Z(k + 0.5);
-    if (k % 2) shutDoor(near, [XW, z], [1, 0], 0, 1.0, col('#6a7580'));
+    if ([1, 3, 8, 9].includes(k)) shutDoor(near, [XW, z], [1, 0], 0, 1.0, col('#3f4650'));
     if (k !== 1 && k !== 0 && k % 4 !== 2) shutDoor(near, [XE - 0.1, z + 0.6], [-1, 0], 0, k % 3 ? 1.0 : 1.8, U.SLATE_DK);
   }
+  // daylight on the west side (SmHnHHxbpaE 17:49–17:52, from the south end): two windows, doors with narrow panes beside them, a barred one, blank wall, a wide one
+  for (const [k, o, w, b] of [[11, 0, 1.7, 0], [10, 0, 1.7, 0], [9, 0.95, 0.5, 0], [8, 0.95, 0.5, 0], [8, -0.95, 0.5, 0], [7, -0.3, 2.0, 0.13], [7, 1.35, 0.4, 0], [4, 0.2, 2.2, 0], [12, 0, 1.7, 0]]) dayWindow(g, XW, Z(k + 0.5) + o, w, 0.95, 2.35, b);
   // south side: the open way to the small halls (audi.ts), the doors seen behind the rail in tour 7:50
   for (const x of [36.4, 39.6, 42.8, 46, 49.2, 52.6, 56.4]) shutDoor(near, [x, S], [0, -1], 0, 1.0, U.SLATE_DK);
   void c;
@@ -209,58 +233,72 @@ function galleries(kit: WorldKit, g: GroupKit, near: GroupKit): void {
 /** Over the court: terracotta band, dark clerestory with a rail, beams with floodlights. */
 function roof(kit: WorldKit, g: GroupKit): void {
   const xm = (X0 + X1) / 2, zm = (ZN + ZS) / 2, [b0, b1] = BAND;
-  const pale = col('#4c5f6e'), zE = GJB_FOOD.z0;
+  const pale = col('#4c5f6e'), zE = GJB_FOOD.z0, M = g.b('metal');
   for (const [x, s, o] of [[X0, -1, BACK], [X1, 1, BE]]) {
     kit.box('white', x + s * 0.2, (b0 + b1) / 2, zm, 0.3, b1 - b0, ZS - ZN + 0.6, 0, U.TERRA, 0.5); kit.box('dark', x + s * (0.35 + o) / 2, b1 - 0.03, zm, o - 0.3, 0.05, ZS - ZN + 1, 0, U.BLACK);
-    // (the glass in the east is the food hall's from its north wall on)
-    const z0 = ZN - BACK, z1 = s > 0 ? zE : ZS + BACK; kit.box('glass', x + s * o, (b1 + SOFFIT) / 2, (z0 + z1) / 2, 0.06, SOFFIT - b1, z1 - z0, 0, pale);
-    for (let z = ZN + 1.3; z < Math.min(ZS, z1); z += 2.015) kit.box('metal', x + s * (o - 0.06), (b1 + SOFFIT) / 2, z, 0.08, SOFFIT - b1, 0.06, 0, U.RAIL); kit.box('metal', x + s * (o - 0.06), (b1 + SOFFIT) / 2 + 0.3, (z0 + z1) / 2, 0.08, 0.07, z1 - z0, 0, U.RAIL);
-    for (const y of [b1 + 0.45, b1 + 0.85]) pipe(kit.buf('metal', x, zm), [[x + s * 0.3, y, ZN], [x + s * 0.3, y, ZS]], 0.024, U.RAIL, 8);
+    for (const y of [b1 + 0.16, b1 + 0.5, b1 + 0.84]) pipe(kit.buf('metal', x, zm), [[x + s * 0.3, y, ZN], [x + s * 0.3, y, ZS]], 0.018, U.RAIL, 7);
+    if (s < 0) { upperWalk(g, x - o); continue; }
+    // (the glass in the east is the food hall's from its north wall on; over the lid a black board behind it)
+    const z0 = ZN - BACK, z1 = zE; kit.box('glass', x + o, (b1 + LID) / 2, (z0 + z1) / 2, 0.06, LID - b1, z1 - z0, 0, pale);
+    for (let z = ZN + 1.3; z < z1; z += 2.015) kit.box('metal', x + o - 0.06, (b1 + LID) / 2, z, 0.08, LID - b1, 0.06, 0, U.RAIL);
+    kit.box('dark', x + o - 0.05, (LID + SOFFIT) / 2, (zE + ZS) / 2 + 0.4, 0.04, SOFFIT - LID, ZS - zE + 0.9, 0, U.BLACK);
   }
   for (const [z, s] of [[ZN, -1], [ZS, 1]]) {
-    kit.box('white', xm, (b0 + b1) / 2, z + s * 0.2, X1 - X0, b1 - b0, 0.3, 0, U.TERRA, 0.5); kit.box('glass', (X0 - BACK + X1 + BE) / 2, (b1 + SOFFIT) / 2, z + s * BACK, X1 - X0 + BACK + BE, SOFFIT - b1, 0.06, 0, pale); kit.box('dark', xm, b1 - 0.03, z + s * 0.9, X1 - X0 + 1, 0.05, 1.2, 0, U.BLACK);
-    for (let x = X0 - 0.4; x < X1 + 0.6; x += 2.03) kit.box('metal', x, (b1 + SOFFIT) / 2, z + s * (BACK - 0.06), 0.06, SOFFIT - b1, 0.08, 0, U.RAIL); kit.box('metal', xm, (b1 + SOFFIT) / 2 + 0.3, z + s * (BACK - 0.06), X1 - X0 + 2, 0.07, 0.08, 0, U.RAIL);
-    for (const y of [b1 + 0.45, b1 + 0.85]) pipe(kit.buf('metal', xm, z), [[X0, y, z + s * 0.3], [X1, y, z + s * 0.3]], 0.024, U.RAIL, 8);
+    kit.box('white', xm, (b0 + b1) / 2, z + s * 0.2, X1 - X0, b1 - b0, 0.3, 0, U.TERRA, 0.5); kit.box('glass', (X0 - BACK + X1 + BE) / 2, (b1 + LID) / 2, z + s * BACK, X1 - X0 + BACK + BE, LID - b1, 0.06, 0, pale); kit.box('dark', xm, b1 - 0.03, z + s * 0.9, X1 - X0 + 1, 0.05, 1.2, 0, U.BLACK);
+    for (let x = X0 - 0.4; x < X1 + 0.6; x += 2.03) kit.box('metal', x, (b1 + LID) / 2, z + s * (BACK - 0.06), 0.06, LID - b1, 0.08, 0, U.RAIL);
+    for (const y of [b1 + 0.16, b1 + 0.5, b1 + 0.84]) pipe(kit.buf('metal', xm, z), [[X0, y, z + s * 0.3], [X1, y, z + s * 0.3]], 0.018, U.RAIL, 7);
   }
-  ceiling(kit, rect(X0 - BACK, ZN - BACK, X1 + BE, ZS + BACK), SOFFIT - 0.02, col('#2a2d33'));
+  ceiling(kit, rect(X0 - BACK, ZN - BACK, X1 + BE, ZS + BACK), LID, col('#15171b'));
   // one deep beam from column to column, its lower arrises pale; floodlights in yokes under every second one, a conduit along them
-  const BEAM = col('#66717f'), PALE = col('#b3b6b6'), xa = X0 - BACK + 0.05, xb = X1 + BE - 0.04, M = g.b('metal');
+  const BEAM = col('#5a6575'), PALE = col('#a19a92'), xa = X0 - BACK + 0.05, xb = X1 + BE - 0.08;
   for (let k = 0; k <= G.bays; k++) {
-    const z = Z(k), lo = SOFFIT - 1.3, hw = 0.27, e = 0.07, W = kit.buf('white', xm, z), face = (p: V2, q: V2, n: V2, c: THREE.Color) => W.quad(...([[xa, p], [xb, p], [xb, q], [xa, q]] as [number, V2][]).map(([x, w]) => W.vert(x, w[1], w[0], 0, n[1], n[0], x * 0.5, (w[0] + w[1]) * 0.5, c)) as [number, number, number, number]);
-    face([z + hw, lo + e], [z + hw, SOFFIT], [1, 0], BEAM); face([z + hw - e, lo], [z + hw, lo + e], [0.7, -0.7], PALE); face([z - hw + e, lo], [z + hw - e, lo], [0, -1], PALE); face([z - hw, lo + e], [z - hw + e, lo], [-0.7, -0.7], PALE); face([z - hw, SOFFIT], [z - hw, lo + e], [-1, 0], BEAM);
-    for (const x of [xa + 0.02, xb - 0.02]) { kit.box('white', x, (lo + e + SOFFIT) / 2, z, 0.04, SOFFIT - lo - e, hw * 2 - 0.004, 0, BEAM); kit.box('white', x, lo + e / 2 + 0.002, z, 0.04, e, (hw - e / 2) * 2 - 0.01, 0, PALE); } // (their ends are seen from the cafeteria)
+    const z = Z(k), lo = LID - DEEP, hw = 0.27, e = 0.07, W = kit.buf('white', xm, z), face = (p: V2, q: V2, n: V2, c: THREE.Color) => W.quad(...([[xa, p], [xb, p], [xb, q], [xa, q]] as [number, V2][]).map(([x, w]) => W.vert(x, w[1], w[0], 0, n[1], n[0], x * 0.5, (w[0] + w[1]) * 0.5, c)) as [number, number, number, number]);
+    face([z + hw, lo + e], [z + hw, LID], [1, 0], BEAM); face([z + hw - e, lo], [z + hw, lo + e], [0.7, -0.7], PALE); face([z - hw + e, lo], [z + hw - e, lo], [0, -1], PALE); face([z - hw, lo + e], [z - hw + e, lo], [-0.7, -0.7], PALE); face([z - hw, LID], [z - hw, lo + e], [-1, 0], BEAM);
+    for (const x of [xa + 0.02, xb - 0.02]) { kit.box('white', x, (lo + e + LID) / 2, z, 0.04, LID - lo - e, hw * 2 - 0.004, 0, BEAM); kit.box('white', x, lo + e / 2 + 0.002, z, 0.04, e, (hw - e / 2) * 2 - 0.01, 0, PALE); } // (their ends are seen from the cafeteria)
     if (!FLOODS.includes(k)) continue;
     pipe(M, [[X0 + 0.6, lo - 0.02, z - 0.1], [X1 - 0.6, lo - 0.02, z - 0.1]], 0.014, col('#8d9294'), 6);
     for (let i = 0; i < 8; i++) flood(g, X0 + 2.0 + (i * (X1 - X0 - 4)) / 7, lo, z);
   }
 }
 const FLOODS = [1, 3, 5, 8, 10, 12];
+/** What one sees over the band in the west (SmHnHHxbpaE 17:49–17:52): the walk of the storey above, pale wall and ceiling, a duct, tubes of light; the windows stand over those of the gallery. */
+function upperWalk(g: GroupKit, x: number): void {
+  const z0 = ZN - BACK, z1 = ZS + BACK, zm = (z0 + z1) / 2, b = BAND[1], top = LID - 0.16, wide = X0 - x, P = col('#c3cfcf'), M = g.b('metal');
+  g.box('white', x - 0.05, (b + LID) / 2, zm, 0.1, LID - b, z1 - z0, 0, P, 0.5); g.box('white', x + wide / 2, top + 0.04, zm, wide - 0.2, 0.08, z1 - z0, 0, col('#dfe6e4'), 0.5);
+  pipe(M, [[x + 0.5, top - 0.3, z0], [x + 0.5, top - 0.3, z1]], 0.17, col('#a7aeb0'), 12); for (let z = z0 + 1.2; z < z1; z += 1.5) pipe(M, [[x + 0.5, top - 0.3, z - 0.02], [x + 0.5, top - 0.3, z + 0.02]], 0.185, col('#8f979a'), 12);
+  for (let k = 0; k < G.bays; k++) { const z = Z(k + 0.5); g.box('metal', x + 1.0, top - 0.03, z, 0.14, 0.05, 1.3, 0, C.white); g.light(x + 1.0, top - 0.065, z, 0.09, 0.02, 1.24); }
+  for (const [k, o, w, bar] of [[11, 0, 2.2, 0.13], [10, 0, 2.2, 0.13], [7, -0.3, 2.2, 0.13], [4, 0.2, 2.2, 0]]) dayWindow(g, x, Z(k + 0.5) + o, w, b + 0.45, b + 1.75, bar);
+}
 /** Square LED flood under a beam: ribbed back, yoke, bright face. */
 function flood(g: GroupKit, x: number, y: number, z: number): void {
   const M = g.b('metal'), K = col('#26282c'), h = y - 0.3;
   pipe(M, [[x - 0.2, h + 0.05, z], [x - 0.2, h + 0.17, z], [x - 0.15, h + 0.22, z], [x + 0.15, h + 0.22, z], [x + 0.2, h + 0.17, z], [x + 0.2, h + 0.05, z]], 0.014, K, 6); g.box('metal', x, y - 0.045, z, 0.12, 0.09, 0.12, 0, col('#8d9294'));
   g.b('dark').softBox(x, h + 0.03, z, 0.37, 0.06, 0.3, 0, K, 1, 'y', 0.02); for (let i = -3; i <= 3; i++) g.box('dark', x + i * 0.045, h + 0.085, z, 0.008, 0.05, 0.24, 0, K); g.box('metal', x, h - 0.012, z, 0.37, 0.024, 0.3, 0, col('#3b3e44'));
-  g.light(x, h - 0.026, z, 0.31, 0.006, 0.24); for (let i = 0; i < 6; i++) g.light(x, h + 0.02 - i * 0.004, z, 0.3, 0.002, 0.24); // (the hidden ones only count towards its strength: render/StaticScene.ts)
+  g.hot.box(x, h - 0.026, z, 0.31, 0.006, 0.24); for (let i = 0; i < 20; i++) g.light(x, h + 0.03 - i * 0.002, z, 0.3, 0.002, 0.24); // (the hidden ones only count towards its strength: render/StaticScene.ts)
 }
 
 // ------------------------------------------------------------------------------------------------ the court
 function court(kit: WorldKit, g: GroupKit): void {
-  const c = kit.collision, y = Y + 0.02, xm = (X0 + X1) / 2, F = g.fb('parquet'), P = g.fb('paint'), BLUE = col('#33409a'), WHITE = col('#eef0ee'), ORANGE = col('#d98b45');
+  const c = kit.collision, y = Y + 0.02, xm = (X0 + X1) / 2, F = g.fb('maple'), P = g.fb('paint'), BLUE = col('#33409a'), WHITE = col('#eef0ee'), ORANGE = col('#d98b45');
   // maple in strips of slightly different tone
-  for (let i = 0; i < 13; i++) { const a = X0 + (i * (X1 - X0)) / 13, b = X0 + ((i + 1) * (X1 - X0)) / 13; F.flatPoly(rect(a, FOOT_N - 0.05, b, FOOT_S + 0.05), y, col('#e2c48c').multiplyScalar(0.96 + 0.08 * hash2(i, 5.5)), 1.5); }
+  for (let i = 0; i < 13; i++) { const a = X0 + (i * (X1 - X0)) / 13, b = X0 + ((i + 1) * (X1 - X0)) / 13; F.flatPoly(rect(a, FOOT_N - 0.05, b, FOOT_S + 0.05), y, col('#ffffff').multiplyScalar(0.95 + 0.05 * hash2(i, 5.5)), 1); }
   const line = (x0: number, z0: number, x1: number, z1: number, q: THREE.Color, w = 0.05, up = 0.006) => P.flatPoly(rect(Math.min(x0, x1) - w / 2, Math.min(z0, z1) - w / 2, Math.max(x0, x1) + w / 2, Math.max(z0, z1) + w / 2), y + up, q, 1);
   const frame = (x0: number, z0: number, x1: number, z1: number, q: THREE.Color, up: number) => { line(x0, z0, x1, z0, q, 0.05, up); line(x0, z1, x1, z1, q, 0.05, up); line(x0, z0, x0, z1, q, 0.05, up); line(x1, z0, x1, z1, q, 0.05, up); };
-  const arc = (cx: number, cz: number, r: number, a0: number, a1: number, q: THREE.Color, up = 0.006) => { const n = Math.ceil((Math.abs(a1 - a0) * r) / 0.45), e = (k: number, d: number): V2 => { const a = a0 + ((a1 - a0) * k) / n; return [cx + Math.cos(a) * (r + d), cz + Math.sin(a) * (r + d)]; }; for (let k = 0; k < n; k++) P.flatPoly([e(k, -0.025), e(k + 1, -0.025), e(k + 1, 0.025), e(k, 0.025)], y + up, q, 1); };
+  const arc = (cx: number, cz: number, r: number, a0: number, a1: number, q: THREE.Color, up = 0.006) => { const n = Math.ceil((Math.abs(a1 - a0) * r) / 0.24), e = (k: number, d: number): V2 => { const a = a0 + ((a1 - a0) * k) / n; return [cx + Math.cos(a) * (r + d), cz + Math.sin(a) * (r + d)]; }; for (let k = 0; k < n; k++) P.flatPoly([e(k, -0.025), e(k + 1, -0.025), e(k + 1, 0.025), e(k, 0.025)], y + up, q, 1); };
   const mids = HOOPS.map((k) => Z(k + 0.5));
   for (const [i, z] of mids.entries()) {
     const a = X0 + 1.1, b = X1 - 1.1, h = 7.4;
     frame(a, z - h, b, z + h, BLUE, 0.006); line(xm, z - h, xm, z + h, BLUE); arc(xm, z, 1.8, 0, Math.PI * 2, BLUE);
     for (const [x, s] of [[a, 1], [b, -1]]) { frame(Math.min(x, x + s * 5.8), z - 2.45, Math.max(x, x + s * 5.8), z + 2.45, BLUE, 0.007); arc(x + s * 5.8, z, 1.8, -Math.PI / 2, s * Math.PI - Math.PI / 2, BLUE, 0.007); arc(x + s * 1.3, z, 6.6, s > 0 ? -1.3 : Math.PI - 1.3, s > 0 ? 1.3 : Math.PI + 1.3, BLUE, 0.008); }
     frame(xm - 9, z - 4.5, xm + 9, z + 4.5, WHITE, 0.009); for (const s of [-3, 3]) line(xm + s, z - 4.5, xm + s, z + 4.5, WHITE, 0.05, 0.009);
-    if (i !== 1) for (const s of [-1, 1]) { frame(xm + s * 6.2 - 3, z - 6.7, xm + s * 6.2 + 3, z + 6.7, ORANGE, 0.01); line(xm + s * 6.2 - 3, z, xm + s * 6.2 + 3, z, ORANGE, 0.05, 0.01); line(xm + s * 6.2, z - 6.7, xm + s * 6.2, z - 2, ORANGE, 0.05, 0.01); line(xm + s * 6.2, z + 2, xm + s * 6.2, z + 6.7, ORANGE, 0.05, 0.01); }
+    // ticks and the solid block on the lane's sides, the small arc under the basket (tour 7:56)
+    for (const [x, s] of [[a, 1], [b, -1]]) { for (const e of [-1, 1]) { for (const t of [3.0, 3.85, 4.7]) line(x + s * t, z + e * 2.45, x + s * t, z + e * 2.58, BLUE, 0.05, 0.007); P.flatPoly(rect(Math.min(x + s * 1.75, x + s * 2.15), z + e * 2.51 - 0.06, Math.max(x + s * 1.75, x + s * 2.15), z + e * 2.51 + 0.06), y + 0.007, BLUE, 1); } arc(x + s * 1.58, z, 1.25, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? Math.PI / 2 : Math.PI * 1.5, BLUE, 0.007); }
+    if (i === 2) for (const s of [-1, 1]) { frame(xm + s * 6.2 - 3, z - 6.7, xm + s * 6.2 + 3, z + 6.7, ORANGE, 0.01); line(xm + s * 6.2 - 3, z, xm + s * 6.2 + 3, z, ORANGE, 0.05, 0.01); line(xm + s * 6.2, z - 6.7, xm + s * 6.2, z - 2, ORANGE, 0.05, 0.01); line(xm + s * 6.2, z + 2, xm + s * 6.2, z + 6.7, ORANGE, 0.05, 0.01); }
   }
+  // dark joint along the walls, a strip of concrete outside it
+  for (const [x, s] of [[X0, 1], [X1, -1]]) { line(x + s * 0.72, FOOT_N, x + s * 0.72, FOOT_S, col('#2b2c2e'), 0.03, 0.005); P.flatPoly(rect(Math.min(x, x + s * 0.5), FOOT_N, Math.max(x, x + s * 0.5), FOOT_S), y + 0.004, col('#77797a'), 1); }
   // red carpet round the north court: across the hall, along the west wall, back along the stands (tour 7:46–7:56); the table with the cups on it, a second bare one
-  const zc = (mids[0] + mids[1]) / 2, CARPET = col('#a81d2f');
+  const zc = (mids[0] + mids[1]) / 2, CARPET = col('#c01f33');
   P.flatPoly(rect(X0 + 1, zc - 0.8, X1 - 0.5, zc + 0.8), y + 0.014, CARPET, 1); P.flatPoly(rect(X0 + 1, FOOT_N + 1.8, X0 + 2.5, zc - 0.8), y + 0.014, CARPET, 1); P.flatPoly(rect(X0 + 1, FOOT_N + 0.3, xm - 2, FOOT_N + 1.8), y + 0.014, CARPET, 1);
   // pink and blue mats at the south end (SmHn 17:50, 2025; a year before they lay at the north end, ZyeL 17:14)
   const mx0 = X0 + 1.4, mx1 = mx0 + 10, mz1 = FOOT_S - 0.5, mz0 = mz1 - 10.5;

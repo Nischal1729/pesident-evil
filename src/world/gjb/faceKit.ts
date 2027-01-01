@@ -49,6 +49,25 @@ export function curtain(kit: WorldKit, a: V2, b: V2, op: Opening, inset: number,
   for (const y of transoms) kit.segBox('metal', at(s0, -inset + dp / 2 - 0.01), at(s1, -inset + dp / 2 - 0.01), y - 0.035, y + 0.035, dp - 0.02, FACE.FRAME);
 }
 
+/** Square column of sawn granite blocks (tour 14:30–14:31): courses of one stone and of two in turn, dark open joints. */
+export function graniteShaft(kit: WorldKit, key: DetailKey, x: number, z: number, w: number, y0: number, y1: number, c: THREE.Color): void {
+  const n = Math.max(1, Math.round((y1 - y0) / 0.64)), h = (y1 - y0) / n, j = 0.005;
+  kit.box('dark', x, (y0 + y1) / 2, z, w - 0.024, y1 - y0, w - 0.024, 0, FACE.PANEL);
+  for (let i = 0; i < n; i++) {
+    const y = y0 + h * (i + 0.5), v = (k: number) => c.clone().multiplyScalar(0.94 + 0.1 * Math.abs(Math.sin(x * 12.7 + z * 7.3 + i * 4.1 + k * 2.3)));
+    if (i % 2) kit.box(key, x, y, z, w, h - 2 * j, w, 0, v(0), 0.5);
+    else for (const e of [-1, 1]) { const a = (e * w) / 4, along = i % 4 === 0; kit.box(key, x + (along ? a : 0), y, z + (along ? 0 : a), along ? w / 2 - j : w, h - 2 * j, along ? w : w / 2 - j, 0, v(e), 0.5); }
+  }
+}
+
+/** Window in an oak frame, its outer face on the plane `inset` behind a → b: one pane, the frame stands proud of the wall. */
+export function oakWindow(kit: WorldKit, a: V2, b: V2, op: Opening, glass = FACE.GLASS_DK): void {
+  const { s0, s1, y0, y1 } = op, L = dist(a, b), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz, nz = ux, at = (s: number, k: number): V2 => [a[0] + ux * s + nx * k, a[1] + uz * s + nz * k], oak = col('#a58c6c');
+  kit.segBox('glass', at(s0, -0.09), at(s1, -0.09), y0, y1, 0.04, glass);
+  for (const s of [s0 + 0.045, s1 - 0.045]) kit.segBox('wood', at(s - 0.045, -0.03), at(s + 0.045, -0.03), y0, y1, 0.12, oak, 0, 0, 0.5);
+  for (const y of [y0 + 0.045, y1 - 0.045]) kit.segBox('wood', at(s0 + 0.09, -0.03), at(s1 - 0.09, -0.03), y - 0.045, y + 0.045, 0.12, oak, 0, 0, 0.5);
+}
+
 /** Pane rhythm of the east colonnade's glazing, from its south end (z = −84) northwards. */
 export const COLONNADE: Rhythm = [['p', 0.62], ['g', 1.12], ['g', 1.12], ['p', 0.3], ['g', 1.12], ['g', 1.1]];
 /** The rhythm from `s` metres on (`s` = one of its joints). */

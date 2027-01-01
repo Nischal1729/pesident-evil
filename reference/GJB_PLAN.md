@@ -153,7 +153,8 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 **Sports hall** (`sports_gallery`, `sports_rail`, `sports_west`, `sports_court`, `sports_cups`, `sports_south_end`, `sports_north_end`, `sports_mats`, `sports_axis`, `sports_gallery_north`; sportshall.ts)
 * Done: depth, three cross courts with their lines, wheeled goals on black pads, tall slots, pilasters, banners, slate beams with floodlights, terracotta band and dark strip under the roof, stands at both ends with piers, painted wall and doors behind the south ones (ZyeL 17:14); red carpet round the north court, cups at its south edge beside the net post, second table (tour 7:46–8:01); mats at the south end (SmHn 17:50; a year earlier at the north end, ZyeL 17:14); gallery with red track, slate columns on white and granite feet, red pipes, grey trays (tour 7:39).
 * The courts are also seen from the cafeteria (owner): one looks through the glass with the rail above the terracotta band, a storey over the gallery (tour 7:50 from below, SmHn 17:05 from above); the railed opening in the gallery that the low cafeteria had needed is gone.
-* Walls of painted blocks (tour 7:46). Left: they are darker than in the film (#CBC8C1), which has more flood lights; its floor is yellower with short mottled strips; daylight falls in under the roof on the west side (SmHn 17:50), ours has a dark strip.
+* Second round: the black ceiling hangs at +3.9 (it was under the Quad, at 5.7), so that the slate beams end little above the terracotta band and the opening over it is a low strip with three thin rails (tour 7:46, 7:56); behind it in the west the pale walk of the storey above with a duct (SmHn 17:50, 17:52). Daylight on the west side (SmHn 17:49–17:52): bright slots (a column in two, louvres and bars in two others), windows in the gallery's and the upper walk's wall; dark at night. Floor of short maple strips laid across the hall (tour 7:56), lane marks and the small arc, no orange lines on the north courts, dark joint and a strip of concrete along the walls. Goals: one square arm with a tight knee, nearly level to the board, struts to its upper corners, a brace to its lower edge (tour 7:46). Granite foot of parapets and columns 46 cm with finer chips, white only above it; the track runs close to it (tour 7:39).
+* Walls of painted blocks (tour 7:46). Left: the film's lamps burn out into stars and its walls come out whiter (#CBC8C1 … white; ours #C1BDB2); the north bay of the west wall has a wider slot and a dark opening at court level (tour 7:56).
 * Ours: the west gallery's wall with its doors, what lies behind shut doors, the passage behind the south stands.
 
 **Gym** (`gym_turf`, `gym_bikes`, `gym_down`, `gym_desk`, `gym_wall`, `gym_racks`, `gym_row`; gym.ts, gymkit.ts, signsGym.ts, dressing/gym.ts)
@@ -201,8 +202,8 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 
 ## PESU Opera House (south block, behind the Quad)
 
-Code: `src/world/gjb/opera.ts` (hall), `operaFoyer.ts` (corridors, stairs, rooms beside the stage, porch, passage), `operaThings.ts` (lectern, chairs, sofas), `operaSeats.ts`,
-`operaArt.ts`, `operaPhotos.ts`, `operaKit.ts`; sizes in `GJB_OPERA` (layout.ts); things lying about in `dressing/opera.ts`. Frame: s to the audience's right (east), t from
+Code: `src/world/gjb/opera.ts` (hall), `operaLobby.ts` (the lobbies at its sides, the hall and the waiting room before the east one), `operaFoyer.ts` (corridors, stairs, rooms beside the stage, porch), `operaThings.ts` (lectern, chairs, sofas), `operaSeats.ts`,
+`operaArt.ts`, `operaPhotos.ts`, `operaKit.ts`; sizes in `GJB_OPERA` (layout.ts); lobbies in `GJB_OPERA_LOBBY`; things lying about in `dressing/opera.ts`. Frame: s to the audience's right (east), t from
 the stage edge to the back rows (south), heights above the front stalls. World x = 42.5 + s, y = 6 + h, z = 8.4 + t.
 
 **Where.** The owner: "right behind the open quadrangle in GJB 2nd floor (towards hostel/F block)". Read as: the Quad's own level (y 6) is the
@@ -210,11 +211,28 @@ floor people call 2nd (ground floor under it = 1st), so the front stalls lie lev
 south of it. If "2nd" was meant as one storey above the Quad, the hall would not fit: its ceiling is 19.4 m over the front stalls and the box ends at 36.6.
 
 **Which way round.** The owner (2027-01-01): "I believe the stage should be towards quadrangle and seating it away from quadrangle and towards
-F/hostel. am I correct?" No picture shows it, so his word decides; until then the game had it the other way round. Hence: behind the stage a
-corridor along the porch's wall (4.3 m deep, both doors open on it, the stair down to the small halls comes up in it), from there past the
-stage on both sides (steps up to the stage's height, ways to the wings, green room east, stores west), under the balcony stairs to the
-cross aisle, down the ramps and round behind the back rows. The upper balcony's last rows reach into the white box over the recess.
-He also says "there are multiple entrances in reality"; where the others are is not known yet.
+F/hostel. am I correct?" No picture shows it, so his word decides; until then the game had it the other way round.
+
+**The ways in.** The owner (2027-01-01): "opera house entrances are currently facing quadgrangle, but they should be from sides of opera house, there
+are lobbies to enter that from the sides, which are outside of the quadrangle facing edges." So no door for the audience in the porch's wall; a lobby on
+either side of the house, entered from the Quad's south corners, the doors in the house's side walls.
+
+| What | Source | State |
+|---|---|---|
+| No audience door towards the Quad; the porch's wall has two ribbons of windows, a long grille, a plinth, and in a recess of its west half one narrow amber door | tour 14:20–14:32 | proven |
+| Corner of the Quad: high grey-blue walls with square windows in oak frames, under them the edge of a low slatted ceiling (navy band, white nosing) | tour 14:33–14:36 | proven |
+| Hall behind it: granite slabs, copper lines, one square pillar, wall of six upright screens between frosted panes, glazed waiting room, panes and palms at its east end | tour 14:36–14:48 | proven; its size ± 3 m |
+| Right of the screens a lobby runs south to a bright window; its west wall is deep blue, blue pillars on granite feet, amber double doors with big dark handles: the house's side | tour 14:36–14:42 | proven; 25–35 m long, one door per two bays seen |
+| How far south that lobby starts: in the film it lies some metres further south than here (the cafeteria's block stands there in the game) | tour 14:40 | not exact |
+| Which of the doors lead where; desk for passes, seats, posters, plates, lamps in the slats | none | ours |
+| A lobby on the west side at all | the owner's word; satellite: a low dark sheet roof about 5 × 14 m along the block's west wall, z −8…+16 | place hinted |
+| The west lobby's looks: mirrored from the east one; glazed towards the inner court | none | ours |
+
+East lobby x 66–72, z −11.3…31.4, doors at z −9.2…−6.8 (corridor behind the stage), 20–22.4 (five steps up, then straight into the hall at the cross aisle),
+27.4–29.8 (back foyer). West lobby x 12.6–18.4, z −14.7…16, doors at z −9.2…−6.8 (corridor behind the stage) and 2.6–5.0 (six steps up, corridor beside the
+stage); further south the ground falls away there, so no door opposite the cross aisle. Behind the stage the corridor joins both (4.3 m deep; the stair down to
+the small halls comes up in it), from there past the stage on both sides (ways to the wings, green room east, stores west), under the balcony stairs to the cross
+aisle, down the ramps and round behind the back rows. The upper balcony's last rows reach into the white box over the recess.
 
 **Measured** (seat maker's film of the finished hall, 0:26–3:02; six frames solved together with the camera, 2026 convocation stream as a check):
 half width 15.9; stage 1.0 high, front 21.8 wide, opening 27.6 × 9.5, 13.5 deep; silver band round it with PESU / ಪಿಇಎಸ್ ಯು; leaning wall above with
@@ -224,17 +242,16 @@ long window of the control room over the lower balcony; seats blue with an orang
 Blue curtain: film. LED wall on feet, lectern, red carpet: convocation stream.
 
 **From the 2026 walk (6:48–7:06) and the tour (11:44, 14:20–15:08):** porch at the Quad's south end (slate wall, rough plinth, two ribbons of
-windows, two columns, red-brown underside); passage to the east terrace with granite panels, white slats, six screens, glazed waiting room.
+windows, columns of granite blocks, red-brown underside) and what the table above says.
 
-**Guessed** (no picture found): plan and looks of all corridors and foyers round the hall, and that the doors are where they are; the photographs in them; both stair cores (only
-that there are doors at each storey of the side walls is seen); the stair to the control room; wings, green room, stores; the exact shell of the
-passage; number of seats per row from the pitch of 0.56 m; what the speakers' event was (the slide is ours).
+**Guessed** (no picture found): plan and looks of all corridors and foyers between the lobbies and the hall; the photographs in them; both stair cores (only
+that there are doors at each storey of the side walls is seen); the stair to the control room; wings, green room, stores; number of seats per row from the pitch of 0.56 m; what the speakers' event was (the slide is ours).
 
-**In the game.** Ways in: porch (west door), passage (east doors), both ends of the cross aisle, both stairs, both sides of the stage; every storey
+**In the game.** Ways in: three doors from the east lobby, two from the west one, both ends of the cross aisle, both stairs, both sides of the stage; every storey
 has a loop. Residents `opera` 9, `opera_up` 4; search spots `s_opera_*` 4; the riot unit's crate in the stores (campaign once, endless every fourth
-wave); note n26. Without windows the haze of outdoors is off inside (`frame.sealed`). The hall is drawn only from inside the ring of corridors (and from the porch while a door is in view), the
-foyer and the passage only when one of their openings is in the picture.
-Against `overnight` outside views gain 0–18 draw calls; the two views straight into the lit openings +26 and +33.
+wave); note n26. Without windows the haze of outdoors is off inside (`frame.sealed`). The hall is drawn only from inside the ring of corridors
+and through the east lobby's middle door, the ring only when a door is in the picture, each lobby only from where one looks into it (from afar dark panes).
+Signs (ours): banner with arrows to both lobbies between the porch's columns, plates over both ways in, finger plates on the corner columns and the porch's wall.
 
 ## The small auditoriums on the ground floor ("Audi 1A", 1B, 2A, 2B)
 
