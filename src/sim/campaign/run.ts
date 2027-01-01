@@ -138,6 +138,25 @@ export class Ctx {
     return o;
   }
   update(o: Objective, p: Partial<Objective>): void { Object.assign(o, p); this.w.touch(); }
+  /**
+   * Keeps the goal's markers on things that come, go or walk about (`at` is asked twice a second), until the goal is done or gets
+   * other markers by hand. Every goal has a marker at all times: "find it" without a place on the map only loses people.
+   */
+  track(o: Objective, at: () => V3[], p: Partial<Objective> = {}): void {
+    const c = this;
+    let mine = at();
+    this.update(o, { ...p, markers: mine });
+    this.spawn((function* () {
+      while (!o.done && o.markers === mine) {
+        yield 0.5;
+        if (o.done || o.markers !== mine) return;
+        const next = at();
+        if (next.length !== mine.length || next.some((q, i) => Math.hypot(q[0] - mine[i][0], q[1] - mine[i][1], q[2] - mine[i][2]) > 0.7)) { mine = next; c.update(o, { markers: mine }); }
+      }
+    })());
+  }
+  /** Where things lie that are still there to be taken. */
+  lying(...ids: string[]): V3[] { return ids.map((id) => this.w.shared.things[id]).filter((t) => t && t.state === 'ready').map((t) => t.pos); }
   /** Take it off the list without ceremony. */
   drop(o: Objective): void { this.w.shared.objectives = this.w.shared.objectives.filter((q) => q !== o); this.w.touch(); }
   finish(o: Objective, points = 0): void {

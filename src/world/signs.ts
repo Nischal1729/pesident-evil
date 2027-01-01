@@ -32,7 +32,7 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 }
 
 export interface SignUVs {
-  gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; /** hump, 15 km/h, keep left, speed board */ roadSigns: UV[];
+  gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; studentEntry: UV; bikeParking: UV; gateExit: UV; gatePillarText: UV; /** hump, 15 km/h, keep left, speed board */ roadSigns: UV[];
   pesPanel: UV; festBanner: UV; hallPlate: UV; mcaSign: UV; wheel: UV; bblockCrest: UV; pesSociety: UV; porteBanner: UV;
   quadBanner: UV[]; /** the event backdrop on the Quad's covered stage; the stair sign beside it */ quadStage: UV; stairSign: UV; /** LED speed displays over the drive-through */ speedLed: UV[]; /** plates over the eight admission counters; GJB room plates by number */ counters: UV[]; gjbRooms: Record<string, UV>; /** over the corridor from the lobby */ gjbWay: UV; /** gold letters beside the compass in the GJB's entrance lobby */ lobbyName: UV; /** on the glass front of the admissions office */ officeName: UV; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
@@ -59,6 +59,13 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   });
   const gatePesu = A.add(256, 64, (g, w, h) => { drawPesLogo(g, 34, h / 2, 26, '#b6402f'); g.fillStyle = '#39406f'; g.font = `800 50px ${SANS}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('PES', 72, h / 2 + 2); g.fillStyle = '#b23a34'; g.fillText('U', 72 + g.measureText('PES').width, h / 2 + 2); });
   const gateEntry = A.add(384, 80, (g, w, h) => { g.fillStyle = '#232c52'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9cfe0'; g.lineWidth = 2; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#f2f2f2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 25px ${SANS}`; g.fillText('PEDESTRIAN ENTRY', w / 2, 28); g.font = `600 18px ${SANS}`; g.fillText('No ID card, no entry', w / 2, 56); });
+  const studentEntry = A.add(384, 80, (g, w, h) => { g.fillStyle = '#232c52'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9cfe0'; g.lineWidth = 2; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#f2f2f2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 26px ${SANS}`; g.fillText('STUDENT ENTRY', w / 2, 27); g.font = `600 22px ${KN}`; g.fillText('ವಿದ್ಯಾರ್ಥಿಗಳ ಪ್ರವೇಶ', w / 2, 56); });
+  const bikeParking = A.add(256, 150, (g, w, h) => { // blue board: P, arrow to the left, two languages
+    g.fillStyle = '#1b4f9c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12);
+    g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = `800 62px ${SANS}`; g.fillText('P', 196, 48);
+    g.lineWidth = 11; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(148, 47); g.lineTo(44, 47); g.moveTo(72, 22); g.lineTo(44, 47); g.lineTo(72, 72); g.stroke();
+    g.font = `700 21px ${SANS}`; g.fillText('2-WHEELER PARKING', w / 2, 97); g.font = `600 20px ${KN}`; g.fillText('ದ್ವಿಚಕ್ರ ವಾಹನ ನಿಲುಗಡೆ', w / 2, 125);
+  });
   const gateExit = A.add(128, 48, (g, w, h) => { g.fillStyle = '#1f3f86'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 30px ${SANS}`; g.fillText('EXIT', w / 2, h / 2 + 1); });
   // "PES UNIVERSITY" down the pillar's edge strip (drawn horizontally; the quad is rotated to read upward)
   const gatePillarText = A.add(1024, 128, (g, w, h) => {
@@ -341,5 +348,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, counters, gjbRooms, gjbWay, lobbyName, officeName, speedLed, west };
+  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, studentEntry, bikeParking, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, counters, gjbRooms, gjbWay, lobbyName, officeName, speedLed, west };
 }

@@ -900,7 +900,7 @@ export const MAIN_GATE_PORTAL = {
   pillar: { z0: -124.0, z1: -120.5, boxX: GX + 6.15, boxZ: -123.72, boxH: 3.95 },
   opening: { z0: -133.6, z1: -124.0 },
   guard: { x0: GX + 0.1, x1: GX + 5.0, z0: -137.3, z1: -133.62, h: 2.6 },
-  low: { x0: GX - 1, x1: GX + 10.6, z0: -145.8, z1: -139.4, h: 3.6 },
+  low: { x0: GX - 1, x1: GX + 10.6, z0: -145.8, z1: -140.1, h: 3.6 },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -972,6 +972,9 @@ export const ROADS: RoadDef[] = [
   // Bus drop-off lane into the GJBC east forecourt (buses park on the pavers by the colonnade)
   { id: 'bus_bay', kind: 'paver', width: 8, pts: [[98.4, -120], [97.2, -111], [96.6, -104], [96.8, -94]] },
   // (the lanes south of GJBC and round the hostels are plain concrete yards without kerbs: AREAS south_yard)
+  // The small road for the two-wheelers (owner; GJB tour 0:30–0:42, tour 2026 19:30–19:44): left off the entry road just inside the
+  // gate, over the footpath at the mural's foot, then between the planted trough and the mesh shelter down to the parking's yard
+  { id: 'scooter_rd', kind: 'asphalt', width: 3.4, pts: [[152.0, -125.6], [152.0, -121.5], [151.5, -119.2], [150.2, -117.6], [148.2, -116.5], [145, -115.6], [140, -114.6], [137, -114.05], [134.2, -113.6]] },
 ];
 
 /**
@@ -1011,6 +1014,8 @@ export function southFloorY(x: number, z: number): number {
 /** Parked two-wheelers in the south yards: first bike, step to the next one, count, heading. */
 export const BIKE_ROWS: [number, number, number, number, number, number][] = [
   [63.5, 65.2, 0.75, 0.8, 7, -2.36], [75.2, 84.6, 0.95, 0.5, 5, 2.68], [16.4, 58.6, 0.02, 1.05, 5, Math.PI / 2], [-27.6, 18.0, -1.25, 0.2, 5, 1.9], [-21.0, 16.9, 0.95, 0, 4, 0.2], [-31.6, 57.6, 1.05, -0.02, 5, 0], [-39.6, 47.2, 0.05, 1.05, 6, Math.PI / 2],
+  // beside the small road from the gate: nosed to the boundary wall, one at the foot of the mural building
+  [139.9, -111.98, 0.8, 0, 4, Math.PI], [155.7, -117.6, 0, 1.95, 2, 0.05],
 ];
 /** Lamp posts of the south yards: position, direction of the arm. */
 /** Cars that ran into the grass bed beside the entry road (x, z, yaw): dressing puts them there, the planting keeps clear of them. */
@@ -1094,7 +1099,11 @@ export const AREAS: AreaDef[] = [
   // 2-wheeler parking: the lower floor; the court round the pool; the strip between the entry walkway and the yard
   { id: 'parking_floor', kind: 'concrete', poly: PARKING_FOOTPRINT },
   { id: 'parking_apron', kind: 'beigeslab', poly: [[104, -110.6], [119.4, -110.6], pkAt(-0.5, 2), pkAt(-0.5, GARDEN.lawnN), [104, -101.25]] },
-  { id: 'parking_entry', kind: 'greypaver', poly: [[119.4, -115.3], [137, -117.2], pkAt(PARKING.lane.u1, 0), pkAt(0, 0)] },
+  { id: 'parking_entry', kind: 'concrete', poly: [[119.4, -115.3], [137, -117.2], pkAt(PARKING.lane.u1, 0), pkAt(0, 0)] },
+  // concrete on both sides of the small road, paving from the gate pillar to where the beds start, the ficus's ground behind the shelter
+  { id: 'scooter_strip', kind: 'concrete', poly: [[137, -117.2], [149.6, -119.35], [156.2, -120.44], [156.2, -115.4], [150.6, -114.3], [150.6, -110.6], [pkAt(PARKING.lane.u1, 0)[0], -110.6], pkAt(PARKING.lane.u1, 0)] },
+  { id: 'gate_paving', kind: 'plaza', poly: [[149.4, -124.9], [159, -124.9], [163.5, -124.05], [163.5, -123.9], [156, -123.9], [149.4, -122.9]] },
+  { id: 'shelter_soil', kind: 'soil', poly: [[150.6, -114.3], [156.2, -115.4], [156.2, -110.6], [150.6, -110.6]] },
   // Open Air Theatre lawn
   // Open Air Theatre ground (paved; tiers, stage, terrace are geometry in src/world/oat.ts). Kind is not lawn any more.
   { id: 'oat_lawn', kind: 'concrete', poly: [[4.0, -120.5], [3.7, -149.7], [12.5, -150.2], [21.4, -146.4], [27.6, -138.6], [31.5, -123.6], [10.4, -121.3]] },
@@ -1240,7 +1249,7 @@ export const STATIONS: StationDef[] = [
   { id: 'med_admission', kind: 'health', pos: [GX - 6.5, -122.3], cost: 400, label: 'First-aid kit' },
   // moved from the Quad (45.5, −78) into the enterable G-floor cafeteria; belongs back in the Quad's east arcade on L1 once levels land
   { id: 'med_court', kind: 'health', pos: [74.8, 4], cost: 400, label: 'First-aid kit' },
-  { id: 'buy_shotgun', kind: 'weapon', item: 'shotgun', pos: [GX - 1.9, -138.4], face: -Math.PI / 2, cost: 1200, label: 'Security locker — Shotgun' },
+  { id: 'buy_shotgun', kind: 'weapon', item: 'shotgun', pos: [GX - 1.9, -141.6], face: -Math.PI / 2, cost: 1200, label: 'Security locker — Shotgun' },
   { id: 'buy_smg', kind: 'weapon', item: 'smg', pos: pkAt(-2.4, 106.2), face: propToward(pkAt(-2.4, 106.2), pkAt(-0.6, 106.2)), cost: 1500, label: 'Canteen stash — SMG' },
   { id: 'buy_rifle', kind: 'weapon', item: 'rifle', pos: [50, -124.2], cost: 2500, label: 'NCC armoury — Rifle' },
   // inside the enterable interiors (`y` = the floor the player stands on; Props fits the prop within that storey)

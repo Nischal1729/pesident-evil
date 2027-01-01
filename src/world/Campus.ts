@@ -533,11 +533,17 @@ export class CampusBuilder {
   }
 
   // -----------------------------------------------------------------------------------------------
+  /** The mouth of the small road to the two-wheeler parking stays free of posts. */
+  private onScooterRoad(x: number, z: number): boolean {
+    const r = ROADS.find((q) => q.id === 'scooter_rd')!;
+    return r.pts.some((p, i) => i > 0 && distToSegment(x, z, r.pts[i - 1][0], r.pts[i - 1][1], p[0], p[1]) < r.width / 2 + 0.5);
+  }
+
   private buildLamps(): void {
     const pole = col('#3a3e43');
     const pools: THREE.Vector3[] = [];
     const place = (x: number, z: number, dirX: number, dirZ: number) => {
-      if (this.collision.blocked(x, z, 0.45) || this.underDeck(x, z, 0.3) || BUS_ROUTE.some((q, i) => i > 0 && distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) < 2.6)) return;
+      if (this.collision.blocked(x, z, 0.45) || this.onScooterRoad(x, z) || this.underDeck(x, z, 0.3) || BUS_ROUTE.some((q, i) => i > 0 && distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) < 2.6)) return;
       const b = this.kit.buf('metal', x, z);
       b.box(x, 3.2, z, 0.16, 6.4, 0.16, Math.atan2(-dirZ, dirX), pole);
       const hx = x + dirX * 1.0, hz = z + dirZ * 1.0;
@@ -722,7 +728,7 @@ export class CampusBuilder {
     // yellow copperpods along the ring-road wall behind the PES Lawn
     for (const s of samplePolyline([[104, -176.5], [150, -154], [GX - 4, -149.6]], 9, 0, 4)) tryTree(r() < 0.75 ? 'copperpod' : 'rain', s.p[0] + (r() - 0.5), s.p[1] + (r() - 0.5), 0.85 + r() * 0.3);
     // big dense ficus at the gate (south side, over the shelter) and a rain tree by the north pillar
-    this.addTree('ficus', 152, -113.5, 0.8);
+    this.addTree('ficus', 152.1, -112.5, 0.8);
     this.addTree('rain', GX - 6.6, -142.6, 0.85); // over the guard room (2026 videos, seen through the portal)
     this.addTree('rain', GX - 8.5, -151.6, 1.3); // the big old one right of the opening (crossed bearings, March 2026 walk 0:20, 0:21 and 0:24)
     // PES Lawn: a garden grove under an almost closed canopy (Google satellite), not an open lawn: mature rain trees,

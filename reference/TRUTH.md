@@ -28,6 +28,13 @@ they disagree with this file, they are wrong.
 12. "2 wheeler parking lot is off, it's supposed to go till F block and no other BS in between. PIL is like right beside the end of F block."
     (2027-01-01)
 13. "autos look a bit off / not natural." "good work on back side of campus." (2027-01-01)
+14. "there is supposed to be no stairs inside mrd audi ground floor. there are balconies with seats in 1st and 2nd floor." The MRD
+    auditorium was upgraded (2027-01-01)
+15. "the opera house is GJB not mrd"; "it's right behind the open quadrangle in GJB 2nd floor (towards hostel/F block)" (2027-01-01)
+16. "the one with red/orange seats are smaller auditoriums in GJB ground floor" (2027-01-01)
+17. "near entrance front gate, when you enter there should be small road to 2 wheeler parking." (2027-01-01; built: ROADS scooter_rd)
+18. "from front gate, there is also a student entrance to the right side of gate through footpath, apart from the one through left."
+    (2027-01-01; built: gate.ts studentWalk, behind the curved planter)
 
 ## Reading the satellite
 

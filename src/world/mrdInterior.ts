@@ -495,7 +495,11 @@ export function buildMrdInterior(kit: WorldKit): void {
       k.fbox('polished', sw.s0, y - 0.004, t0 - 0.004, sw.s1, y + 0.004, t0 + 0.03, BAND); // dark nosing
       k.fbox('plaster', sw.s1, foot, t0, sw.s1 + 0.015, y - 0.03, t0 + run, WHITE, 0.5); // painted side towards the hall
     }
-    C.addRamp(R(sw.s0, sw.t0, sw.s1, sw.t1), F.at((sw.s0 + sw.s1) / 2, sw.t0), F.at((sw.s0 + sw.s1) / 2, sw.t1), y0, y1, 'concrete', 'mrd:stair', low ? Infinity : 0.35);
+    // the upper flight in short pieces: one long ramp is solid down to its foot and would close the head of the flight below
+    for (let i = 0, m = low ? 1 : 8; i < m; i++) {
+      const a = sw.t0 + ((sw.t1 - sw.t0) * i) / m, b = sw.t0 + ((sw.t1 - sw.t0) * (i + 1)) / m, c = (sw.s0 + sw.s1) / 2;
+      C.addRamp(R(sw.s0, a, sw.s1, b), F.at(c, a), F.at(c, b), y0 + ((y1 - y0) * i) / m, y0 + ((y1 - y0) * (i + 1)) / m, 'concrete', 'mrd:stair', low ? Infinity : 0.3);
+    }
     // black steel railing on the open side of the flight (collision in short pieces following the slope)
     const p0 = F.at(rs, sw.t0), p1 = F.at(rs, sw.t1);
     mb.beam([p0[0], y0 + 1.0, p0[1]], [p1[0], y1 + 1.0, p1[1]], 0.05, 0.05, railC);
