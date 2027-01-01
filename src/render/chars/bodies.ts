@@ -3,6 +3,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Assets } from '../../core/Assets';
 import { RigDef } from './rig';
 import { growHair } from './hair';
+import { FaceMap } from './facemap';
 import type { FaceGeo, FaceSet } from './faces';
 
 /** Garment region of a vertex (tools/characters/build_bodies.py REG). */
@@ -29,6 +30,8 @@ export interface Body {
   /** the movements of its face (people only) */
   face: FaceGeo | null;
   faces: FaceSet | null;
+  /** its skin in close-up */
+  skinMap: FaceMap | null;
   /** haircuts its mesh carries */
   cuts: number;
   /** average colours of the source clothing (what an untinted body looks like) */
@@ -48,7 +51,7 @@ function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, size
   return new THREE.BufferAttribute(out, pad, norm);
 }
 
-const VER = 11;
+const VER = 12;
 
 function eyeOf(g: THREE.BufferGeometry): THREE.Vector3 {
   const p = g.getAttribute('position'), r = g.getAttribute('aRegion'), b = new THREE.Box3(), v = new THREE.Vector3();
@@ -103,10 +106,10 @@ export async function loadBody(assets: Assets, id: string, faces: Promise<FaceSe
   for (const t of [map, nrm, mask]) { t.anisotropy = t === mask ? 1 : 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.channel = 0; }
   const avg: Body['avg'] = {};
   for (const [r, h] of Object.entries(meta.avg)) avg[r as keyof Body['avg']] = new THREE.Color(h);
-  const b: Body = { id, cuts: 1, infected: meta.kind === 'infected', female: meta.female, height: meta.height, rig: new RigDef(meta.bind), lods, tris: meta.tris, map, nrm, mask, eye: eyeOf(lods[0]), ball: ballOf(lods[0]), alpha: meta.alpha, avg, face: null, faces: null };
+  const b: Body = { id, cuts: 1, infected: meta.kind === 'infected', female: meta.female, height: meta.height, rig: new RigDef(meta.bind), lods, tris: meta.tris, map, nrm, mask, eye: eyeOf(lods[0]), ball: ballOf(lods[0]), alpha: meta.alpha, avg, face: null, faces: null, skinMap: null };
   const own = lods[0].getAttribute('position').count;
   growHair(b);
-  if (!b.infected && faces && (b.faces = await faces)) b.face = b.faces.fit(id, b.lods, own, b.eye);
+  if (!b.infected && faces && (b.faces = await faces)) { b.face = b.faces.fit(id, b.lods, own, b.eye); if (b.face) b.skinMap = new FaceMap(`${import.meta.env.BASE_URL}models/characters/face_${id}.webp?v=1`, id); }
   return b;
 }
 

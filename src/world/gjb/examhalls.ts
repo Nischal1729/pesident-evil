@@ -393,7 +393,7 @@ function southSide(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   blind(g, [-28.2, z1], [0, -1], 3.0); roomDoor(kit, g, [-31.6, z1], [0, -1], warm, { num: 14, dir: -1, signs });
   roomDoor(kit, g, [-21.6, z1], [0, -1], warm, { num: 16, dir: -1, signs });
   blind(g, [-7.6, z1], [0, -1], 3.0); roomDoor(kit, g, [-11.2, z1], [0, -1], warm, { num: 18, dir: -1, signs });
-  cooler(kit, B[0] + T + 0.36, B[3] - T - 0.24, 0.047, Math.PI); // (it stood inside the lift shaft)
+  cooler(kit, B[0] + T + 0.3, B[3] - T - 0.21, 0.047, Math.PI); // (in the corner beside the lifts)
   // in front of the lifts
   acWall(kit, g, [B[0], z1], [B[0], B[3]], top, [], false, true);
   acWall(kit, g, [B[0], B[3]], [A.corrE[2], B[3]], top, [{ at: 11.1, w: 2.0, h: 2.4 }], false, true);

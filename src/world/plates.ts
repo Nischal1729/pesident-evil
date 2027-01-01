@@ -17,6 +17,9 @@ const SPOTS: Record<string, [Kind, Sheet[], Sheet[]?]> = {
   car_sedan: ['car', [CAR_FRONT, flat(0.25, 0.7275, 0.8425, -2.042)]],
   bike: ['two', [flat(0.1, 0.3915, 0.4885, -0.984, -1.0082)]],
   motorbike: ['two', [flat(0.1, 0.4958, 0.5942, -0.9302, -0.9476)]],
+  racer: ['two', [flat(0.1, 0.5508, 0.647, -0.9281, -0.9556)]],
+  classic: ['two', [flat(0.1, 0.4283, 0.5261, -1.0198, -1.0406)]],
+  retro: ['two', [flat(0.1, 0.3451, 0.4435, -0.8972, -0.9146)]],
   // the auto's front plate and the strip over its screen lie on the curved cowl (printed by tools/props/auto.py)
   auto: ['auto', [
     { y: [0.445, 0.565], cols: [[-0.352, -1.2625, -1.2625], [-0.588, -1.2625, -1.2625]] },

@@ -55,13 +55,13 @@ const MODEL_DIR = `${import.meta.env.BASE_URL}models/`;
  * stretches the shadow frustum ~400 m, so this keeps the shadow pass to props near the camera.
  */
 /** distance (m, camera to instance) at which protos with a low-poly `_lod` model switch to it */
-const LOD_DIST: Record<string, number> = { car: 38, car_sedan: 38, car_open: 38, car_burnt: 38, bus_burnt: 42, auto: 24, bike: 13, motorbike: 13, college_bus: 45, bus: 45, barricade: 30 };
+const LOD_DIST: Record<string, number> = { car: 38, car_sedan: 38, car_open: 38, car_burnt: 38, bus_burnt: 42, auto: 24, bike: 13, motorbike: 13, racer: 26, classic: 26, retro: 26, college_bus: 45, bus: 45, barricade: 30 };
 /** distance at which protos with a `_mid` model (the same without small parts, simplified) switch to that one */
-const MID_DIST: Record<string, number> = { car: 11, car_sedan: 11, car_open: 11, car_burnt: 11, bus_burnt: 19, auto: 10, college_bus: 19, bus: 19, bike: 5, motorbike: 5 };
+const MID_DIST: Record<string, number> = { car: 11, car_sedan: 11, car_open: 11, car_burnt: 11, bus_burnt: 19, auto: 10, college_bus: 19, bus: 19, bike: 5, motorbike: 5, racer: 8, classic: 8, retro: 8 };
 const CHUNK: Record<string, [number, number, number]> = {
   // [cell m (unused), shadow-casting distance m, draw distance m]; LOD'd types cast shadows only from the full model
   // (shadow distance = LOD distance), so each costs two bands (≤ 2 draw calls + 1 shadow draw) when in view
-  bike: [32, 13, 120], motorbike: [32, 13, 120], bench: [48, 35, 120], bin: [40, 25, 95], bin_wet: [40, 25, 95], chair: [40, 0, 80], cooler: [40, 25, 95], ammo: [40, 25, 110],
+  bike: [32, 13, 120], motorbike: [32, 13, 120], racer: [32, 26, 190], classic: [32, 26, 190], retro: [32, 26, 190], bench: [48, 35, 120], bin: [40, 25, 95], bin_wet: [40, 25, 95], chair: [40, 0, 80], cooler: [40, 25, 95], ammo: [40, 25, 110],
   w_shotgun: [40, 0, 45], w_smg: [40, 0, 45], w_rifle: [40, 0, 45],
   medkit: [40, 0, 80], table: [48, 35, 120], sandbags: [48, 50, 170], stackbags: [48, 20, 60], barricade: [48, 30, 170], metro: [64, 55, 240],
   car: [64, 38, 280], car_sedan: [64, 38, 280], car_open: [64, 38, 280], car_burnt: [64, 38, 280], bus_burnt: [96, 42, 420], auto: [64, 24, 240], bus: [96, 45, 420], college_bus: [96, 45, 380], globe: [128, 120, 420],
@@ -526,6 +526,7 @@ export class InstancedProp extends THREE.Group {
     this.last[0] = NaN;
   }
   matrixOf(i: number, out: THREE.Matrix4): THREE.Matrix4 { return out.fromArray(this.matArr, i * 16); }
+  get count(): number { return this.matArr.length / 16; }
 
   /** World positions (instance origins) — debugging. */
   positions(): number[][] {
@@ -1910,6 +1911,7 @@ const W = (f: string) => `${MODEL_DIR}weapons/${f}.glb`;
 const PROP_DEFS: Record<string, [string, LoadOpts]> = {
   bike: [P('bike'), { tint: true, shadow: 1, lod: P('bike_lod'), mid: P('bike_mid') }],
   motorbike: [P('motorbike'), { tint: true, shadow: 1, lod: P('motorbike_lod'), mid: P('motorbike_mid') }],
+  ...Object.fromEntries(['racer', 'classic', 'retro'].map((n) => [n, [P(n), { tint: true, shadow: 1, lod: P(`${n}_lod`), mid: P(`${n}_mid`) }] as [string, LoadOpts]])),
   car: [P('car_hatchback'), { tint: true, lod: P('car_hatchback_lod'), mid: P('car_hatchback_mid') }],
   car_sedan: [P('car_sedan'), { tint: true, lod: P('car_sedan_lod'), mid: P('car_sedan_mid') }],
   auto: [P('auto_rickshaw'), { tint: true, lod: P('auto_rickshaw_lod'), mid: P('auto_rickshaw_mid') }],

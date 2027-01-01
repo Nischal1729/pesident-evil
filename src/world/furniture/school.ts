@@ -5,7 +5,7 @@ import { glide } from './parts';
  * Class rooms, staff rooms and the exam centre of the Golden Jubilee Block (gjb/rooms.ts, gjb/examhalls.ts), after gjb_tour 8:33–9:14 and 11:26–11:46 and
  * TbxCjSdhUVk 6:50. Things on walls: back at z = 0, looking to +z; who works at a desk sits at −z and looks to +z.
  */
-const OAK = '#c2a67a', BEAD = '#9a7448', INOX = '#aeb3b6';
+const OAK = '#c2a67a', BEAD = '#9a7448';
 const knob = (m: Model, x: number, y: number, z: number, prof: P2[], n = 14): void => { m.at([x, y, z], () => m.lathe(prof, n), 0, 90); };
 const rnd = (s: number, k: number): number => { const v = Math.sin(s * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
@@ -44,17 +44,6 @@ function corkBoard(m: Model, w = 2.4, h = 1.1, seed = 1): void {
     }, 0, 0, (rnd(seed, k + 21) - 0.5) * 7);
     k++;
   }
-}
-/** Drinking-water cooler of steel, 0.5 × 0.45 × 1.18: two taps in a recess over a drip tray, louvres, the top takes a bottle. */
-function steelCooler(m: Model): void {
-  const w = 0.5, d = 0.45, h = 1.18, z = d / 2, y0 = 0.72, y1 = 1.0; m.mat('steel', INOX, { touch: 0.4 });
-  m.box(0, (y0 + 0.06) / 2, 0, w, y0 - 0.06, d, { r: 0.01, grain: 'y' }); m.box(0, (y1 + h) / 2, 0, w, h - y1, d, { r: 0.01, grain: 'x' }); for (const s of [-1, 1]) m.box(s * (w / 2 - 0.02), (y0 + y1) / 2, 0, 0.04, y1 - y0 + 0.02, d, { r: 0.004, grain: 'y' });
-  m.mat('steel', '#8f9497', { touch: 0.1 }).box(0, (y0 + y1) / 2, z - 0.15, w - 0.06, y1 - y0 + 0.01, 0.01, { r: 0 }); m.mat('steel', '#c0c4c6', { touch: 0.7 }).box(0, y0 + 0.004, z - 0.07, w - 0.08, 0.012, 0.13, { r: 0.002, grain: 'x' });
-  m.box(0, h + 0.008, 0, w + 0.012, 0.018, d + 0.012, { r: 0.006, grain: 'x', touch: 0.7 }); m.mat('plastic', '#26292c'); for (const x of [-1, 1]) for (const q of [-1, 1]) m.at([x * (w / 2 - 0.045), 0, q * (d / 2 - 0.045)], () => m.lathe([[0.022, 0], [0.018, 0.02], [0.018, 0.07]], 10));
-  for (const [x, c] of [[-0.1, '#2a62b0'], [0.1, '#b3262a']] as [number, string][]) { m.mat('chrome', '#c4c8ca', { touch: 0.6 }).tube([[x, y1 - 0.07, z - 0.146], [x, y1 - 0.07, z - 0.075], [x, y1 - 0.135, z - 0.07]], 0.011, { bend: 0.02, n: 9 }); m.at([x, y1 - 0.066, z - 0.09], () => m.lathe([[0.013, 0], [0.013, 0.014], [0.006, 0.018], [0.006, 0.028]], 10)); m.mat('plastic', c).box(x, y1 - 0.036, z - 0.078, 0.016, 0.008, 0.05, { r: 0.003 }); }
-  if (m.lod) return;
-  m.mat('plastic', '#33373a'); for (let i = 0; i < 9; i++) m.box(0, 0.16 + i * 0.022, z + 0.0006, w * 0.62, 0.007, 0.002, { r: 0 }); for (let i = 0; i < 6; i++) m.box(-0.1 + i * 0.04, y0 + 0.0106, z - 0.07, 0.02, 0.001, 0.1, { r: 0 });
-  m.mat('plastic', '#e7e7e2').box(0, 1.09, z + 0.001, 0.16, 0.05, 0.002, { r: 0 }); m.mat('plastic', '#2a62b0').box(-0.045, 1.09, z + 0.0026, 0.035, 0.03, 0.001, { r: 0 }); m.mat('steel', '#6d7275'); for (const y of [0.42, 0.68]) for (const s of [-1, 1]) knob(m, s * (w / 2 - 0.03), y, z, [[0.006, 0], [0.005, 0.002], [0, 0.003]], 8);
 }
 /** Staff desk along x: laminate top with a dark edge, panel leg on one side, pedestal of three drawers on the other (`side` ±1), low front panel. */
 function staffDesk(m: Model, w = 1.3, d = 0.7, side = 1): void {
@@ -112,6 +101,6 @@ function bagRack(m: Model, w = 2, d = 0.46): void {
 }
 
 export const SCHOOL: Record<string, (m: Model, a: number[]) => void> = {
-  boards_class: (m, a) => classBoards(m, a[0], a[1], a[2]), board_cork: (m, a) => corkBoard(m, a[0], a[1], a[2]), cooler_steel: steelCooler, desk_staff: (m, a) => staffDesk(m, a[0], a[1], a[2]), partition: (m, a) => partition(m, a[0], a[1], a[2]),
+  boards_class: (m, a) => classBoards(m, a[0], a[1], a[2]), board_cork: (m, a) => corkBoard(m, a[0], a[1], a[2]), desk_staff: (m, a) => staffDesk(m, a[0], a[1], a[2]), partition: (m, a) => partition(m, a[0], a[1], a[2]),
   table_meet: (m, a) => meetTable(m, a[0], a[1]), table_square: (m, a) => squareTable(m, a[0]), cubicle: (m, a) => cubicle(m, a[0], a[1]), rack_bags: (m, a) => bagRack(m, a[0], a[1]),
 };

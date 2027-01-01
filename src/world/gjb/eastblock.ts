@@ -213,7 +213,7 @@ function upper(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   // lounge: study tables, a notice board, a water cooler, a planter
   lounge(kit, [[67.4, -79.95]], L2);
   noticeBoard(g, 67.2, L2 + 1.55, SOUTH_WALL - 0.12, 2.4, 1.1, 0, -1, 17);
-  cooler(kit, 60.0, SOUTH_WALL - 0.34, L2 + 0.03, Math.PI);
+  cooler(kit, 60.0, SOUTH_WALL - 0.31, L2 + 0.03, Math.PI);
   raisedPlanter(kit, fx(-78) - 0.75, -77.0, 0.8, L2);
   // north wall of L2 (doors into the rooms), south wall of both storeys, up to the arcade soffit
   wall(kit, [X0, NORTH_WALL], [fx(Z0), NORTH_WALL], { y0: L2, top: ARC, dadoL: C.dadoGrey, dadoR: C.dadoOak, gk: g, leafSide: -1, openings: [

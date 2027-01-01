@@ -31,6 +31,8 @@ export interface PlayOptions {
   /** skip the check for a wall in between */
   open?: boolean;
 }
+/** A sound that is made and not played back (an engine): `put` says where it is, null for at the player's own body. */
+export interface Live { put(p: P3 | null): void; open(on: boolean): void }
 export interface Handle { readonly over: boolean; move(p: P3): void; volume(v: number, secs?: number): void; stop(fade?: number): void }
 
 interface Shot { name: SoundName; S: Sound; src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; pan: PannerNode | null; air: BiquadFilterNode | null; dist: GainNode | null; vol: number; eff: number; end: number; over: boolean; muffled: number }
@@ -219,6 +221,29 @@ export class AudioManager {
       move: (q) => { if (!s.over && s.pan) this.put(s, q, 0.05); },
       volume: (v, secs = 0.05) => { if (!s.over) { s.vol = db(S.db) * v; gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setTargetAtTime(s.vol, ctx.currentTime, secs / 3); } },
       stop: (fade = 0.08) => this.kill(s, fade),
+    };
+  }
+
+  /** Brings an output of a node that makes sound into the world, with the distance, walls and echo every recording gets. */
+  source(node: AudioNode, output: number, S: Sound): Live {
+    const ctx = this.ctx!, g = (v: number): GainNode => { const n = ctx.createGain(); n.gain.value = v; return n; };
+    const level = g(db(S.db)), own = g(0), air = ctx.createBiquadFilter(), dist = g(0), pan = ctx.createPanner(), echo = { out: g(0), room: g(0), hall: g(0) };
+    air.type = 'lowpass'; air.Q.value = 0.4; pan.panningModel = 'equalpower'; pan.distanceModel = 'linear'; pan.rolloffFactor = 0;
+    level.connect(own).connect(this.sfx); level.connect(air).connect(dist).connect(pan).connect(this.sfx);
+    for (const k of ['out', 'room', 'hall'] as const) { own.connect(echo[k]); dist.connect(echo[k]); echo[k].connect(this.rev[k]); }
+    let on = false, look = 0, dull = 1;
+    return {
+      put: (p) => {
+        const t = ctx.currentTime, sp = this.space, hall = sp.hall, room = Math.max(0, sp.indoor - hall), d = p ? Math.hypot(p.x - this.l.x, p.y - this.l.y, p.z - this.l.z) : 0, f = p ? far(d, S) : 1;
+        own.gain.setTargetAtTime(p ? 0 : 1, t, 0.04);
+        // walls are asked for five times a second
+        if (p && --look <= 0) { look = 12; dull = d > 3 && this.blocked(p, d, 1.2) ? 0.5 : 1; }
+        dist.gain.setTargetAtTime(p ? f * dull : 0, t, 0.05); air.frequency.setTargetAtTime(dull < 1 ? Math.min(1400, airHz(d)) : airHz(d), t, 0.06);
+        if (p && pan.positionX) { pan.positionX.setTargetAtTime(p.x, t, 0.03); pan.positionY.setTargetAtTime(p.y, t, 0.03); pan.positionZ.setTargetAtTime(p.z, t, 0.03); } else if (p) (pan as unknown as { setPosition(x: number, y: number, z: number): void }).setPosition(p.x, p.y, p.z);
+        const wet = (S.rev ?? 0) * (p ? Math.min(2.2, 1 / Math.sqrt(Math.max(0.2, f))) : 1);
+        echo.out.gain.setTargetAtTime(wet * Math.max(0, 1 - sp.indoor) * (0.25 + 0.75 * sp.walls), t, 0.2); echo.room.gain.setTargetAtTime(wet * room, t, 0.2); echo.hall.gain.setTargetAtTime(wet * hall, t, 0.2);
+      },
+      open: (v) => { if (v === on) return; on = v; if (v) node.connect(level, output); else node.disconnect(level, output); },
     };
   }
 

@@ -49,6 +49,7 @@ export class Boss {
   /** seconds of this fight, and how often he got up again because nobody rang */
   private fightT = 0;
   private missed = 0;
+  private praised = 0;
   /** the antiserum makes him vulnerable */
   weakened = false;
   onDefeated: (() => void) | null = null;
@@ -264,7 +265,7 @@ export class Boss {
     this.ruleT = 12 - this.phase * 1.5;
     this.setRule(null);
     if (!this.ruleOk || !w.players.some((p) => p.active)) return;
-    this.say?.('pr_good');
+    if (this.praised++ % 3 === 0) this.say?.('pr_good'); // (a man who praises every time is a machine)
     this.act(b, 'stagger', 4);
     for (const p of w.players) if (p.active) w.addPoints(p, 150, 'Rule kept');
   }

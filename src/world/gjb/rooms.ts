@@ -340,10 +340,10 @@ export function lounge(kit: WorldKit, spots: V2[], y0: number): void {
   }
 }
 
-/** Drinking-water cooler of steel with a spare bottle on top; `yaw` = where its taps look. */
+/** Drinking water: dispenser with a bottle on top, its back to a wall; taps towards `yaw` (0 = +z). */
 export function cooler(kit: WorldKit, x: number, z: number, y0: number, yaw: number): void {
-  pieceAt('cooler_steel', x, y0, z, yaw); itemAt('watercan', x, y0 + 1.197, z, yaw, 0.6);
-  kit.collision.addCircle(x, z, 0.32, 1.5, 'metal', 'prop', y0);
+  itemAt('cooler', x, y0, z, yaw, 0.03);
+  kit.collision.addCircle(x, z, 0.24, 1.35, 'metal', 'prop', y0);
 }
 
 /**

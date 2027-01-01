@@ -1,3 +1,4 @@
+import { glasses } from './glasses';
 import * as THREE from 'three';
 import type { Body } from './bodies';
 import { B } from './rig';
@@ -340,6 +341,8 @@ class Barber {
         s = this.strand(d, len, lift * (0.35 + 0.65 * edge), Math.max(2, Math.ceil(len / 0.032)), bend, tie);
       } else {
         let len = this.zone(c.len, d) * (0.80 + 0.30 * r() + 0.12 * this.far(d)) * (layer === 2 ? 1.08 : 1), low = 1;
+        // in front of the parting the two sides leave a gap: what starts there would hang down the forehead in a clump
+        if (c.part && len < 0.12 && d[2] > 0.35) len *= 1 - 0.62 * ss(0.945, 0.985, dot(d, unit(add(dirOf(c.part[0]), [0, -0.10, 0.06]))));
         if (c.clip && d[2] < 0.35) { // clipped: short and flat towards the neck and the ears, so that it fades into the stubble
           const h = f.above(d), t = ss(0.35, 0.05, d[2]);
           low = 1 - t * (1 - ss(0, 0.045, h - c.clip * 0.6));
@@ -482,8 +485,8 @@ export function growHair(b: Body): void {
       });
     });
   }
-  if (!b.infected) lashes(outs[0], b.lods[0].getAttribute('position').count, b);
-  b.lods.forEach((g, l) => { if (f) edges(g, f, names.length ? CUTS[names[0]] : undefined); append(g, outs[l]); });
+  if (!b.infected) { lashes(outs[0], b.lods[0].getAttribute('position').count, b); glasses(b, outs[0]); }
+  b.lods.forEach((g, l) => { if (f) edges(g, f, names.length ? CUTS[names[0]] : undefined, b.id === 's_f1' ? 0.009 : 0); /* (the skull of this one is not hers: the seam lies under the hair) */ append(g, outs[l]); });
 }
 
 /** edge of the upper lid, millimetres from the middle of the eyeball: outwards, up, forwards (men and women share a head each) */
@@ -515,11 +518,11 @@ function lashes(out: Out, base: number, b: Body): void {
  * What the scalp needs to thin out softly at the hairline: how far each vertex of the head lies above it (aRegion.w, 0.5 mm steps
  * round 128), and how much that counts against the painted edge (aRegion.z: not in the face; under tied hair the temples are cleared of painted locks).
  */
-function edges(g: THREE.BufferGeometry, f: Form, cut?: Cut): void {
+function edges(g: THREE.BufferGeometry, f: Form, cut?: Cut, low = 0): void {
   const p = g.getAttribute('position').array as Float32Array, r = g.getAttribute('aRegion').array as Uint8Array;
   for (let i = 0; i < r.length / 4; i++) {
     if (r[i * 4] !== 3) continue;
-    const x = p[i * 3], y = p[i * 3 + 1] - f.eye[1], z = p[i * 3 + 2] - f.o[2], az = Math.abs(Math.atan2(x, z) / DEG), h = y - hairline(az);
+    const x = p[i * 3], y = p[i * 3 + 1] - f.eye[1], z = p[i * 3 + 2] - f.o[2], az = Math.abs(Math.atan2(x, z) / DEG), h = y - hairline(az) + low * ss(82, 55, az);
     const ear = Math.abs(x) > 0.070 && Math.abs(y + 0.012) < 0.040 && az < 118; // the shell of the ear stays skin
     r[i * 4 + 2] = Math.round(255 * (ear ? 0 : Math.max(cut?.tie ? Math.max(ss(54, 68, az) * ss(-0.045, -0.025, y), ss(38, 48, az) * ss(-0.004, 0.008, y)) : 0, ss(70, 100, az), ss(-0.004, 0.004, h) * ss(0.02, 0.05, y))));
     const bare = cut?.thin ? cut.thin * 0.045 * ss(0.03, 0.09, y) * ss(130, 70, az) : 0; // a thinning top

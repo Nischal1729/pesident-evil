@@ -81,6 +81,10 @@ const CAR: Moving = { steer: [[0.72, 0.305, 1.18], [0, 1, 0]], pair: true };
 export const MOVING: Record<string, Moving> = {
   auto: { steer: [[0, 0.62, 0.9], [0, 0.9063, -0.4226]], lid: [[0, 0.868, -1.248], [1, 0, 0]] },
   bike: { steer: [[0, 0.6, 0.545], [0, 0.9761, -0.2174]], wheels: [[0.233, 0.63, 0.2345, 0.0505], [0.217, -0.63, 0.2195, 0.058]], stand: [[0.103, 0.01, -0.14], [0.25, 0.16, -0.01], [0.185, -0.03]] }, motorbike: { steer: [[0, 0.84, 0.425], [0, 0.9575, -0.2884]], wheels: [[0.3, 0.618, 0.3015, 0.0435], [0.3, -0.618, 0.3015, 0.05]], stand: [[0.103, 0.01, -0.19], [0.3, 0.228, -0.045], [0.215, -0.06]] },
+  // the ones to ride (tools/props/heroes.py)
+  racer: { steer: [[0, 0.84, 0.424], [0, 0.9135, -0.4067]], wheels: [[0.3, 0.705, 0.3015, 0.058], [0.312, -0.7, 0.3135, 0.0785]], stand: [[0.2, 0.01, -0.24], [0.3, 0.1, -0.14], [0.19, -0.09]] },
+  classic: { steer: [[0, 0.84, 0.419], [0, 0.9135, -0.4067]], wheels: [[0.322, 0.69, 0.3235, 0.052], [0.316, -0.67, 0.3175, 0.064]], stand: [[0.2, 0.01, -0.2], [0.3, 0.1, -0.1], [0.225, -0.06]] },
+  retro: { steer: [[0, 0.6, 0.478], [0, 0.9761, -0.2174]], wheels: [[0.226, 0.6, 0.2275, 0.0505], [0.226, -0.59, 0.2275, 0.0505]], stand: [[0.19, 0.01, -0.21], [0.28, 0.1, -0.12], [0.24, -0.095]] },
   car: CAR, car_sedan: CAR, car_open: CAR, car_burnt: CAR,
 };
 /** Both wheels' angles in the one number an instance has for them: the rear one in 256 steps, the front one exactly; 2048 more folds the stand. */
@@ -142,6 +146,7 @@ export const LAMPS: Record<string, { box: readonly [number, number, number, numb
   car: { box: [0.4, 0.95, 0.63, 0.84, 1.4], at: [0.62, 0.7, 2.1, -2.05] }, auto: { box: [0, 0.1, 0.4, 0.62, 1.2], at: [0, 0.55, 1.45, -1.45] },
   bus: { box: [0.78, 1.2, 0.96, 1.16, 4.6], at: [0.95, 1.05, 5.5, -5.6] },
   bike: { box: [0, 0.12, 0.88, 1.01, 0.5], at: [0, 0.95, 0.8, -1.1] }, motorbike: { box: [0, 0.12, 0.78, 0.96, 0.5], at: [0, 0.87, 0.85, -1.05] },
+  racer: { box: [0, 0.082, 0.8, 0.98, 0.592], at: [0, 0.89, 0.8, -1] }, classic: { box: [0, 0.078, 0.835, 0.992, 0.566], at: [0, 0.92, 0.78, -1.15] }, retro: { box: [0, 0.064, 0.884, 1.012, 0.502], at: [0, 0.95, 0.72, -1.05] },
   lorry: { box: [0, 0, 0, 0, 99], at: [0.86, 1.13, 5.6, -5.8] }, // built in city/lorry.ts, its lenses are of the kit's 'battery' material
 };
 export const lampsOf = (name: string): string | null => name.endsWith('burnt') ? null : name.includes('bus') ? 'bus' : name.startsWith('car') ? 'car' : LAMPS[name] ? name : null;
@@ -150,6 +155,8 @@ export function leftOn(x: number, z: number, open = false): Lights | undefined {
   const h = Math.abs(Math.sin(x * 7.13 + z * 3.71) * 5417.3) % 1;
   return h < 0.2 ? { hazard: true, cabin: open } : h < 0.31 ? { head: true, cabin: open } : open ? { cabin: true } : undefined;
 }
+/** Dark enough to ride with the lamps on. */
+export const lampTime = (tod: number): boolean => tod > 0.3 && tod < 1.45;
 /** What the shader gets per instance: 1 head, 2 hazard, and the blinking's phase behind the point. */
 export const lampCode = (l: Lights | undefined, phase: number): number => l ? (l.head ? 1 : 0) + (l.hazard ? 2 : 0) + Math.min(0.99, Math.max(0, phase)) : 0;
 /** Brightness of a winker now, 0…1: the same curve in the shader below and for the light it throws (warm.ts). */

@@ -197,6 +197,19 @@ function lounge(c: Ctx, n: number): void {
   }
   residents(c);
 }
+/** After a scene in the lounge everybody is where the scene left them: round the table, and whoever was after them has lost them. */
+function atTheTable(c: Ctx): void {
+  const w = c.w, y = S.loungeSpots.ammo.pos[1], at: [number, number][] = [[67.3, -78.3], [69.4, -79.0], [65.6, -78.9], [69.6, -81.0], [66.4, -81.9], [71.2, -81.9], [64.9, -81.4], [73.0, -80.9], [74.9, -81.6], [68.3, -82.6], [76.9, -80.6], [70.4, -77.6]];
+  let i = 0;
+  for (const s of w.survivors) {
+    if (s.civil || !s.alive || Math.hypot(s.pos.x - 70, s.pos.z + 80) > 26) continue;
+    while (i < at.length && w.nav.isBlocked(at[i][0], at[i][1], y)) i++;
+    if (i >= at.length) break;
+    const [x, z] = at[i++];
+    s.pos.set(x, w.collision.groundAt(x, z, y + 1), z); s.vel.set(0, 0, 0); s.vy = 0; s.mantle = null; s.teleportSeq++; s.snapshotPrev();
+  }
+  for (const z of w.zombies) if (z.alive && !z.dormant && Math.hypot(z.pos.x - 70, z.pos.z + 80) < 60 && !w.survivors.some((s) => s.alive && s.pos.distanceToSquared(z.pos) < 9)) w.loseInterest(z);
+}
 /** Whoever was brought in is there, next to what they do for everybody. */
 export function residents(c: Ctx): void {
   const w = c.w, y = S.loungeSpots.ammo.pos[1], at: Record<string, [number, number, number, string]> = { leela: [64.1, -77.75, 2.9, 'noteF'], shanthamma: [63.0, -82.35, Math.PI, 'waitF'], zoya: [72.9, -82.5, 2.6, 'waitF'], kiran: [66.15, -77.75, Math.PI, 'workM'], divya: [64.45, -78.55, 2.4, 'crouchF'] };
@@ -378,6 +391,7 @@ function* noEntry(c: Ctx): Gen {
   c.mood('safe');
   lounge(c, 3);
   yield* c.cutscene('lounge', sitDown(c));
+  atTheTable(c);
   yield 1.5;
 }
 
@@ -486,7 +500,7 @@ function* loadShedding(c: Ctx): Gen {
     if (!w.nav.isBlocked(x, z, 0)) w.spawnAt(w.rand() < 0.15 ? 'crawler' : 'walker', x, terrainY(x, z), z, { dormant: true, act: 'idle', area: 'lawn' });
   }
   const scene = c.spawn(c.cutscene('bell'));
-  yield 3.4;
+  yield 1.6; // it stops them in mid run
   tt.ring(0);
   yield () => scene.done;
   c.say('bell_meera', 'bell_walk');
@@ -499,6 +513,7 @@ function* loadShedding(c: Ctx): Gen {
   c.finish(o3, 100);
   c.mood('safe');
   yield* c.cutscene('lights', sockets(c));
+  atTheTable(c);
 }
 
 // ------------------------------------------------------------------------------------------------ 3
@@ -1006,6 +1021,9 @@ export function* register(c: Ctx): Gen {
   yield 11;
 }
 
+/** The scene after the title card is ready but not in the game yet: whoever asked for it sees the film first. */
+const MORNING_AFTER = false;
+
 /** The same gate, the same light. Whoever was not saved is still on the radio: the recording goes out every morning. */
 export function* theMorningAfter(c: Ctx): Gen {
   c.cue('gate');
@@ -1123,7 +1141,7 @@ function* attendance(c: Ctx): Gen {
   c.mood('finale');
   yield* c.cutscene('finale', register(c));
   c.mood('none');
-  yield* c.cutscene('after', theMorningAfter(c));
+  if (MORNING_AFTER) yield* c.cutscene('after', theMorningAfter(c));
   w.events.emit('ending', { won: true, time: 0, rescued: w.shared.rescued.length, notes: w.shared.notes.length });
   yield 3;
 }

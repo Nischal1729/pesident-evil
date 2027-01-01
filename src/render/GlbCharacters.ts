@@ -24,8 +24,10 @@ const PEOPLE = { male: ['s_m1', 's_m2', 's_m3', 's_m4'], female: ['s_f1', 's_f2'
 const CROWD = ['z_polo', 'z_tee', 'z_track', 'z_shirt', 'z_denim', 'z_staff', 'z_office', 'z_lab_m', 'z_garden', 'z_cardi', 'z_blouse', 'z_top', 'z_teacher', 'z_lab_f', 'z_cook'];
 const SPECIAL = { spitter: 'z_spitter', screamer: 'z_screamer', bloater: 'z_bloater', riot: 'z_riot', brute: 'z_brute', crawler: 'z_crawler', proctor: 'z_proctor' } as const;
 const GUARD = 's_guard', ROLES = ['s_driver', 's_nurse', 's_aunty'];
+/** the faces of Rahul and Ananya, who are always beside the player: nobody else's */
+const SQUAD = new Set(['s_m4', 's_f2']);
 /** first names of the cast -> bodies in order of preference */
-const CAST: Record<string, string[]> = { Manjunath: [GUARD], Irfan: ['s_m3', 's_m1'], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'], Meera: ['s_f4'], Sister: ['s_nurse'], Leela: ['s_nurse'], Shanthamma: ['s_aunty'], Zoya: ['s_f3'], Kiran: ['s_m2'], Divya: ['s_f1'], Basavaraj: ['s_driver'] };
+const CAST: Record<string, string[]> = { Hegde: ['s_m1'], 'Mr.': ['s_m1'], Nasreen: ['s_f5', 's_f3'], Manjunath: [GUARD], Irfan: ['s_m3', 's_m1'], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'], Meera: ['s_f4'], Sister: ['s_nurse'], Leela: ['s_nurse'], Shanthamma: ['s_aunty'], Zoya: ['s_f3'], Kiran: ['s_m2'], Divya: ['s_f1'], Basavaraj: ['s_driver'] };
 
 export function lookColors(look: Look, _zombie: boolean): LookColors {
   const c = (h: string): THREE.Color => new THREE.Color(h);
@@ -82,8 +84,8 @@ export class GlbCharacterLibrary {
   bodyForLook(look: Look, name = '', taken?: Set<string>): Body {
     const has = (id: string): boolean => this.bodies.has(id), free = (id: string): boolean => !taken?.has(id);
     const cast = CAST[name.split(' ')[0]]?.filter(has);
-    if (cast?.length) return this.bodies.get(cast.find(free) ?? cast[0])!;
-    const own = (PEOPLE[look.body] as readonly string[]).filter(has), l = own.length ? own : [...this.bodies.keys()].filter((id) => id.startsWith('s_'));
+    if (cast?.length) return this.bodies.get(cast[0])!; // always their own face, in scenes and in play
+    const own = (PEOPLE[look.body] as readonly string[]).filter((id) => has(id) && !SQUAD.has(id)), l = own.length ? own : [...this.bodies.keys()].filter((id) => id.startsWith('s_'));
     const at = Math.abs(Math.floor(look.seed ?? 0)) % l.length;
     for (let i = 0; i < l.length; i++) { const id = l[(at + i) % l.length]; if (free(id)) return this.bodies.get(id)!; }
     return this.bodies.get(l[at])!;
@@ -93,10 +95,12 @@ export class GlbCharacterLibrary {
     const s = newSkin();
     s.skin.set(look.skin); s.hair.set(look.hair); s.shirt.set(look.shirt); s.pants.set(look.pants); s.shoes.set(look.shoes);
     s.skin.multiplyScalar(0.74); // the swatches are sRGB colours of a lit face
+    const sl = s.skin.r * 0.21 + s.skin.g * 0.72 + s.skin.b * 0.07; if (sl < 0.12) s.skin.multiplyScalar((0.056 + sl * 0.533) / sl); // (no skin is as dark as the darkest swatches would make it)
     for (const c of [s.shirt, s.pants, s.shoes]) { const l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07; c.lerp(_grey.setRGB(l, l, l), 0.12).multiplyScalar(0.85); }
     s.hat.set(guard ? look.shirt : (look.accessory ?? look.pants));
     s.seed = ((look.seed ?? 0) * 0.137) % 1;
-    s.cut = Math.floor(rnd(look.seed ?? 0, 5) * 12);
+    s.age = look.marks?.age ?? 0; s.bindi = !!look.marks?.bindi; s.glasses = !!look.marks?.glasses;
+    s.cut = look.marks?.cut ?? Math.floor(rnd(look.seed ?? 0, 5) * 12);
     if (look.body === 'female') s.trim = 0.3 * rnd(look.seed ?? 0, 6);
     if (!guard) {
       if (look.accessory) s.lanyard = new THREE.Color(look.accessory);

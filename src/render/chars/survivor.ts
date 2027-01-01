@@ -432,7 +432,7 @@ export class SurvivorView extends CharView {
     this.arm = damp(this.arm, shows ? 1 : 0, 12, dt);
     this.twist = damp(this.twist, Math.max(-2.1, Math.min(2.1, want)) * Math.max(up, driver ? 0 : 0.5), 14, dt);
     this.glance = damp(this.glance, Math.max(-0.8, Math.min(0.8, want)) * 0.45 - m.steer * 0.25 - m.lean * 0.25, 7, dt);
-    this.fwd = damp(this.fwd, (driver ? 0.34 : 0.14) + m.brake * 0.12 - m.throttle * 0.05 + Math.min(0.14, m.speed * 0.012) + (driver ? m.spec.tuck * clamp01((m.speed - 12) / 14) * (0.4 + 0.6 * m.throttle) * (1 - this.arm) : 0), 5, dt);
+    this.fwd = damp(this.fwd, (driver ? 0.34 + S.bend : 0.14) + m.brake * 0.12 - m.throttle * 0.05 + Math.min(0.14, m.speed * 0.012) + (driver ? m.spec.tuck * clamp01((m.speed - 12) / 14) * (0.4 + 0.6 * m.throttle) * (1 - this.arm) : 0), 5, dt);
     saddlePose(p, r, m, k, { seat: mt.seat, on: mt.on, down: this.foot, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * (1 - 0.4) * up + this.glance * (1 - up), t: this.t, fwd: this.fwd });
     this.hitT0(dt);
     this.loose = 0;
@@ -763,8 +763,15 @@ export class SurvivorView extends CharView {
     if (an.hitT < this.lastHit) {
       const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), l = Math.hypot(an.hitDirX, an.hitDirZ) || 1;
       this.hx = (an.hitDirX * c - an.hitDirZ * sn) / l; this.hz = (an.hitDirX * sn + an.hitDirZ * c) / l; this.hv += 5.5;
+      this.face?.flash('pain', 0.9, 0.35);
     }
     this.lastHit = an.hitT;
+    const f = this.face;
+    if (f) { // not while the cheek is on the stock; out of breath after a run
+      const runs = an.speed > 5 || an.downed;
+      f.free = (1 - Math.max(this.aim, this.hot)) * (1 - this.down) * (1 - this.spr * 0.6) * (an.reloading || an.dodgeP >= 0 || an.mount ? 0.15 : 1);
+      f.effort = damp(f.effort, runs ? 1 : 0, runs ? 0.35 : 0.14, dt);
+    }
     this.hv += (-this.hp * 200 - this.hv * 18) * dt;
     this.hp = Math.max(-0.4, Math.min(0.5, this.hp + this.hv * dt));
     if (Math.abs(this.hp) < 0.003) return;
