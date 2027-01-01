@@ -278,12 +278,13 @@ export const SCRIPT: Record<string, Line> = {
   // ---------------------------------------------------------------- the 13th floor (thirteenth.ts)
   top_flash: { who: 'meera', text: 'Somebody on the roof of BE block is flashing a torch. Three short, three long, three short. Either that is S O S, or he is very bored.' },
   top_tape: { who: 'rahul', text: "Every button is taped over except ground and twelve. That's not maintenance. That's a decision." },
+  top_twelve: { who: 'rahul', text: 'Twelve. The lift has never gone to thirteen. From here we walk, like everybody.' },
   top_stall: { who: 'ananya', text: 'Why have we stopped? ... Rahul. Why have we stopped?' },
   top_stall2: { who: 'rahul', text: 'It does this every day, between six and seven. You wait, and you think about your attendance.' },
   ir_hi: { who: 'irfan', text: 'Kitchen is closed! ... Oh. You have faces. Come, come. Did you send the lift back down?' },
   ir_who: { who: 'irfan', text: 'Nobody? Then somebody pressed the button. They forget their names. Buttons, they remember.' },
   ir_time: { who: 'irfan', text: 'Down and up takes a minute. I have timed it. What else to do, four hours alone with eleven plates of samosa.' },
-  ir_ding: { who: 'irfan', text: "That's the lift. Stand to the side, not in front. I have seen this door open at lunch time." },
+  ir_ding: { who: 'irfan', text: 'Hear that? The lift, one floor below us. Now they take the stairs. Only one staircase is open.' },
   ir_ok: { who: 'irfan', text: 'Okay. Okay. Less than the lunch crowd.' },
   ir_eyes: { who: 'irfan', text: 'Listen. From here I see the gate, the Quad, the parking, everything. You have enough people with guns. Give me a radio. I will be your eyes.' },
   ir_crowd: { who: 'irfan', text: 'Irfan here. Big crowd, coming your way. If I was you, I would be somewhere else.' },
@@ -349,5 +350,7 @@ export const NOTES: Record<string, Note> = {
   n25: { title: 'Cue sheet, 90.4', from: 'Backstage', text: 'IF I REPEAT MYSELF, PLAY TRACK 2.\nIF I REPEAT MYSELF, PLAY TRACK 2.\nIF I REPEAT MYSELF, PLAY\n\nThe rest of the page is the frequency, written forty times, very neatly.' },
   n26: { title: 'Usher\'s sheet', from: 'PESU Opera House', text: 'Parents\' evening, doors 6:00\n6:45  Asked everyone to please remain seated.\n7:30  Programme over. Nobody has stood up.\n7:40  Asked row H to leave by the east doors. They clapped.\n7:41  Asked again. They clapped again, exactly as long.\n\nI have stopped asking. I am going out through the stores.' },
   n27: { title: 'Attendance sheet', from: 'Audi 1A, ground floor', text: 'Revision class, Unit 5\n6 pm   61 present.\n8 pm   61 present. Nobody wanted a break.\n10 pm  61 present. Unit 5 is finished. I have said so twice.\n12 am  Called the roll. All 61 said present. Together.\n2 am   Counted heads. 74.\n\nI am leaving the slide on. They seem to like the slide.' },
+  n28: { title: 'Commit log', from: 'PESU 52, above the admission hall', text: 'hour 31  fix login\nhour 38  fix the fix\nhour 44  team 7 went down for coffee\nhour 45  team 7 is back. They are not talking. Good, finally.\nhour 47  they are not typing either\nhour 49  merge everything, sort it out after the demo\nhour 51  do NOT open the door to the exam side\n\nhour 52  submitted. We win if anyone is left to judge.' },
+  n29: { title: 'Order pad', from: 'third cup, admission hall', text: '1 filter coffee, token 41\n1 filter coffee, token 41 again. Still waiting, he says\n4 cold coffee for team 7, on credit\n1 tea for the guard. Keep the change, keep the door shut\n1 black, no sugar, for the one at the glass\nHe does not pay. He does not blink.\n\nBack in 5 minutes' },
   n14: { title: 'Siren maintenance card', from: 'Campus works', text: 'Tested monthly. Dogs, birds and first-years all run TOWARDS it, please study this.\nWill keep ringing about twenty seconds, then needs two minutes to charge.' },
 };

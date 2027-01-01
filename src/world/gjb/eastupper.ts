@@ -107,9 +107,11 @@ function southBlock(kit: WorldKit): void {
   curtain(kit, a, b, op, 0.55, CURTAIN, [0.62, 1, 1.62, 2, 2.62].map((f) => op.y0 + fh * f), { panel: PANEL_DK, deep: 0.12 });
   skin(kit, 'clad', b, [xw, zN], y0, y1, 0.5, [], WHITE);
   const box: V2[] = [[xw, zN], b, a, [xw, zS]];
-  kit.buf('clad', 75, -20).flatPoly(box, y0, col('#c9c6bf'), 3, true);
-  kit.buf('concrete', 75, -20).flatPoly(box, y1, ROOF, 3);
-  const sA: V2 = [xw, zS], sOps = slots(sA, a, y0, y1, 4, 4); // south end: white wall with a stack of dark slots
+  // (south of z −10 the Opera House's block stands against it as far as x 72: nothing of this one is drawn inside that, its stairs go up there)
+  const sA: V2 = [72, zS], open: V2[] = [[xw, zN], b, a, sA, [72, -10], [xw, -10]];
+  kit.buf('clad', 75, -20).flatPoly(open, y0, col('#c9c6bf'), 3, true);
+  kit.buf('concrete', 75, -20).flatPoly(open, y1, ROOF, 3);
+  const sOps = slots(sA, a, y0, y1, 2, 4); // south end: white wall with a stack of dark slots
   skin(kit, 'clad', sA, a, y0, y1, 0.5, sOps, WHITE);
   for (const s of sOps) curtain(kit, sA, a, s, 0.3, [['g', 1.4]], [], { glass: GLASS_DK });
   // dark ribbon storey, set back all round
@@ -147,8 +149,8 @@ function southBlock(kit: WorldKit): void {
     kit.box('clad', (x0 + x1) / 2, t1 - 0.8 + h / 2, zc, x1 - x0, h, z1 - z0, 0, col('#d6d2c9'));
   }
   // solid, but for the corner the Opera House's east stair goes up in (operaFoyer.ts)
-  { const x = operaAt(-GJB_OPERA.side, 0)[0] + 0.1, za = operaAt(0, 19.0)[1], zb = operaAt(0, 2.0)[1], yt = GJB_OPERA.floor + 16.7, zs = box.map((p) => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs), xs = Math.min(...box.map((p) => p[0])), e = (z: number) => { const r = box.filter((p) => p[0] > xs + 5).sort((a, b) => a[1] - b[1]); return r[0][0] + ((r[1][0] - r[0][0]) * (z - r[0][1])) / (r[1][1] - r[0][1]); };
-    for (const q of [[[xs, z0], [e(z0), z0], [e(za), za], [xs, za]], [[x, za], [e(za), za], [e(zb), zb], [x, zb]], [[xs, zb], [e(zb), zb], [e(z1), z1], [xs, z1]]] as V2[][]) c.addPolygon(q, yt - y0, 'concrete', 'bld:gjb_mid', y0);
+  { const x = operaAt(GJB_OPERA.side, 0)[0] + 0.1, za = operaAt(0, 2.0)[1], zb = Math.min(operaAt(0, 19.0)[1], Math.max(...box.map((p) => p[1]))), yt = GJB_OPERA.floor + 16.7, zs = box.map((p) => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs), xs = Math.min(...box.map((p) => p[0])), e = (z: number) => { const r = box.filter((p) => p[0] > xs + 5).sort((a, b) => a[1] - b[1]); return r[0][0] + ((r[1][0] - r[0][0]) * (z - r[0][1])) / (r[1][1] - r[0][1]); };
+    for (const q of [[[xs, z0], [e(z0), z0], [e(za), za], [xs, za]], [[x, za], [e(za), za], [e(zb), zb], [x, zb]], [[xs, zb], [e(zb), zb], [e(z1), z1], [xs, z1]]] as V2[][]) if (q[3][1] - q[0][1] > 0.05) c.addPolygon(q, yt - y0, 'concrete', 'bld:gjb_mid', y0);
     c.addPolygon(box, y1 - yt, 'concrete', 'bld:gjb_mid', yt); }
   c.addPolygon(tb, t1 - y1, 'concrete', 'bld:gjb_mid', y1);
 }

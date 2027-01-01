@@ -115,6 +115,12 @@ export class StaticCollision {
     this.pits.push({ pts: Float64Array.from(p.flat()), n: p.length, y, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) });
   }
 
+  /** Is any pit within this box? */
+  pitNear(x0: number, z0: number, x1: number, z1: number): boolean {
+    for (const P of this.pits) if (P.minX <= x1 && P.maxX >= x0 && P.minZ <= z1 && P.maxZ >= z0) return true;
+    return false;
+  }
+
   /** Height of the bare ground: 0, or the floor of a pit. */
   baseAt(x: number, z: number): number {
     for (const P of this.pits) if (x > P.minX && x < P.maxX && z > P.minZ && z < P.maxZ && pointInPolygon(x, z, P.pts, P.n)) return P.y;
@@ -361,6 +367,9 @@ export class StaticCollision {
     return this.grid.get(this.key(Math.floor(x / CELL), Math.floor(z / CELL)));
   }
 
+  /** what the last groundAt() found */
+  groundTag = 'ground';
+
   /**
    * Highest walkable surface under (x,z) that is at or below maxY (at least the bare ground, see baseAt). Surfaces whose outline passes within
    * GROUND_TOL count as underfoot, so hairline seams between adjacent solids (tier rings, stacked slabs) never open a
@@ -369,6 +378,7 @@ export class StaticCollision {
    */
   groundAt(x: number, z: number, maxY: number): number {
     let best = this.baseAt(x, z);
+    this.groundTag = 'ground';
     const cell = this.cellAt(x, z);
     if (!cell) return best;
     const T = GROUND_TOL;
@@ -378,14 +388,14 @@ export class StaticCollision {
       if (x < P.minX - T || x > P.maxX + T || z < P.minZ - T || z > P.maxZ + T) continue;
       const top = this.topAt(P, x, z);
       if (top <= best || top > maxY) continue;
-      if (pointInPolygon(x, z, P.pts, P.n) || this.nearestEdge(P, x, z) < T * T) best = top;
+      if (pointInPolygon(x, z, P.pts, P.n) || this.nearestEdge(P, x, z) < T * T) { best = top; this.groundTag = P.tag; }
     }
     for (const ci of cell.c) {
       const C = this.cyls[ci];
       if (!C.enabled) continue;
       const top = C.base + C.height;
       if (top <= best || top > maxY) continue;
-      if ((x - C.x) ** 2 + (z - C.z) ** 2 < C.r * C.r) best = top;
+      if ((x - C.x) ** 2 + (z - C.z) ** 2 < C.r * C.r) { best = top; this.groundTag = C.tag; }
     }
     return best;
   }

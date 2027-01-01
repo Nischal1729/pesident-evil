@@ -358,6 +358,8 @@ export class SurvivorView extends CharView {
     const stance = armed * (1 - this.move) * (1 - this.air) * (1 - this.kneel) * (1 - this.down) * (an.dodgeP >= 0 || s.mantle ? 0 : 1) * (0.55 + 0.45 * up);
     if (stance > 0.02) this.stand(stance);
     if (this.land > 0.02 && !an.airborne && this.kneel < 0.1 && this.down < 0.1) this.plant(this.land * 0.13);
+    if (!an.airborne && !s.mantle && an.dodgeP < 0 && this.kneel < 0.1 && this.down < 0.1) this.footing(dt);
+    this.leans = 0.55 * (1 - up) * (1 - this.down);
 
     // ---- arms
     this.loose = damp(this.loose, free > 0.5 ? 1 : 0, 14, dt);

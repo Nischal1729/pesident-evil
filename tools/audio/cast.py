@@ -30,7 +30,7 @@ ACT = {
 # the only tags the voice acts on (measured): a real whisper, a slower and heavier reading, a breath before it starts
 TAG = {i: '[whispers]' for i in 'dv_new bell_walk sq_proctor b_rahul_spotted_0 b_kiran_upgrade_0 mu_doubt mu_seat mu_proxy mu_here air_sheet air_sheet2 air_exam air_keys air_keys2 air_hand air_give rc_ask b_infected_present_1 b_infected_present_4 b_infected_present_6'.split()}
 TAG |= {i: '[sad]' for i in 'dv_card dv_alone c4_ten c4_hard booth_show ar_name dv_lost c4_told c4_sat end_radio sq_you lab_truth c4_kamath end_know b_ananya_kill_1 mu_notes mu_nine in_late ar_late'.split()}
-TAG |= {i: '[whispers]' for i in 'op_stop op_deaf op_who op_slide op_up op_loud op_last2'.split()}
+TAG |= {i: '[whispers]' for i in 'op_deaf op_who op_slide op_loud op_last2'.split()}
 TAG |= {i: '[sad]' for i in 'op_last op_last3 op_a2 op_a3 op_a5 op_b1 op_b3 yes_hegde roll_hegde2'.split()}
 TAG |= {i: '[sighs]' for i in 'c1_shut c1_lounge c2_dark lab_sip2 c4_ready c5_grey_m b_manjunath_downed_1 sq_blue'.split()}
 TAG |= {i: '[laughs]' for i in 'bus_free c2_on air_done'.split()}

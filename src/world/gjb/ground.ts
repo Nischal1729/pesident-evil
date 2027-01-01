@@ -2,6 +2,7 @@ import type { SignUVs } from '../signs';
 import { col, type WorldKit } from '../kit';
 import { GJB_AC, GJB_G, GJB_L1, GJB_PODIUM_PARTS, type V2 } from '../layout';
 import { raised } from '../raise';
+import { buildPesu52 } from './pesu52';
 import { buildAdmission, vestibuleWallZ } from './admission';
 import { darkGlass } from './eastglass';
 import { buildExamWay } from './examway';
@@ -28,7 +29,7 @@ export function buildGround(kit: WorldKit, signs: SignUVs): void {
   // the storey's floor over the road, open over the sports hall and its stairs, two steps down to the small halls in the south
   const W = vestibuleWallZ, H = G.flight[0], [sx0, sx1] = G.sides, [px0, px1] = G.pit, A = G.toAudi, flr = (p: V2[], h = G.y) => c.addPolygon(p, h, 'concrete', 'floor');
   flr([[20, W(20)], [33.59, W(33.59)], [33.6, W(33.6)], [47.19, W(47.19)], [47.2, W(47.2)], [59, W(59)], [59, H], [20, H]]);
-  for (const r of carve([20, H, 59, G.south], [[sx0, H, sx1, G.flight[3]], [px0, G.flight[3], px1, G.south], [21.8, A, 24.2, G.south]])) flr(rect(...r));
+  for (const r of carve([20, H, 59, G.south], [[sx0, H, sx1, G.flight[3]], [px0, G.flight[3], px1, G.south], [px1 - 0.1, G.well.z[0], G.well.x, G.well.z[1]], [21.8, A, 24.2, G.south]])) flr(rect(...r));
   flr(rect(21.8, A, 24.2, A + 0.35), G.y / 2);
   // what fills the corner between the lobby's way and the counters
   const zs = G.toLobby.z[1] + 0.1;
@@ -39,7 +40,8 @@ export function buildGround(kit: WorldKit, signs: SignUVs): void {
   raised(GJB_AC.y, () => buildExamWay(pen, g));
   sideEntryGlass(g);
   const b = G.bounds;
-  g.build('interior:gjb_ground', [38, -70], 1e9, darkGlass(kit, 'gk:farSide', [[SIDE_GLASS[0], SIDE_GLASS[1], G.y, SOFFIT - 0.25]]), (cam) => cam.y < SOFFIT && cam.x > b[0] - 9 && cam.x < b[2] + 17 && cam.z > b[1] - 22 && cam.z < b[3] + 4);
+  g.build('interior:gjb_ground', [38, -70], 1e9, darkGlass(kit, 'gk:farSide', [[SIDE_GLASS[0], SIDE_GLASS[1], G.y, SOFFIT - 0.25], [[59.25, G.well.panes[9]], [59.25, G.well.panes[0]], G.well.sill, G.well.head]]), (cam) => cam.y < SOFFIT && cam.x > b[0] - 9 && cam.x < b[2] + (cam.z > -76 && cam.z < -19 ? 24 : 17) && cam.z > b[1] - 22 && cam.z < b[3] + 4);
+  buildPesu52(kit, signs); // the hackathon room between this storey's ceiling and the Quad
   // the stair core's fittings: also seen from the covered plaza through its L1 door
   const gs = new GroupKit(kit), S = G.core, sx = (S[0] + S[2]) / 2, sz = (S[1] + S[3]) / 2;
   raised(G.y, () => stairCore(kit, gs, signs));

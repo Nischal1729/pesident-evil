@@ -356,7 +356,7 @@ export class Game {
     const gp = new Map<string, number[]>();
     for (const [id, g] of this.campus.gates) gp.set(id, g.prismIds);
     world.init(gp, this.doorPrisms);
-    if (!drawnFloor.ready && world.nav instanceof LayeredNav) { const r = drawnFloor.build(this.engine.scene, world.nav.g, (x, z, y) => this.campus.collision.groundAt(x, z, y)); console.info(`[floor] ${r.raised} of ${r.nodes} cells drawn higher than walked on, ${r.ms} ms`); }
+    if (!drawnFloor.ready && world.nav instanceof LayeredNav && world.nav.g) { const r = drawnFloor.build(this.engine.scene, world.nav.g, (x, z, y) => this.campus.collision.groundAt(x, z, y)); console.info(`[floor] ${r.raised} of ${r.nodes} cells drawn higher than walked on, ${r.ms} ms`); }
     return world;
   }
 
@@ -575,6 +575,8 @@ export class Game {
     const off: (() => void)[] = [];
     const muzzleWorld = new THREE.Vector3();
     const dir = new THREE.Vector3();
+    this.physics.loose.onChip = (x, y, z, nx, ny, nz, w) => { const c = w.tint ?? [0.35, 0.38, 0.45]; if (!w.brittle) this.fx?.chip?.(x, y, z, nx, ny, nz, w.wet ? 'water' : w.chip ?? 'p', c[0], c[1], c[2]); };
+    this.physics.loose.onBreak = (x, y, z, h, dx, dy, dz, kind) => this.fx?.shatter?.(x, y, z, h, dx, dy, dz, kind === 'china');
     let lastRecoilT = -1; // a shotgun trigger pull emits several local 'shot' events in one tick; kick once
     off.push(ev.on('shot', (e) => {
       // a co-op client drew its own shots already (World.predictShot): skip the host's echo of them
@@ -591,7 +593,10 @@ export class Game {
       this.fx.muzzleFlash(muzzleWorld, dir, e.weapon);
       this.fx.tracer(muzzleWorld, e.end, e.weapon === 'shotgun' ? 0.6 : 1);
     }));
-    off.push(ev.on('impact', (e) => this.fx?.impact(e.point, e.normal, e.surface)));
+    off.push(ev.on('impact', (e) => {
+      const q = this.physics.panes, a = e.point, b = e.normal;
+      if (e.surface !== 'flesh' && q.at(a.x, a.y, a.z, b.x, b.y, b.z)) this.fx?.impact(q.p, q.n, 'glass'); else this.fx?.impact(a, b, e.surface);
+    }));
     off.push(ev.on('hit', (e) => {
       if (!this.fx || e.surface !== 'flesh') return;
       const d = e.normal.clone().negate();

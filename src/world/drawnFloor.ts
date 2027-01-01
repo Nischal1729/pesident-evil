@@ -63,13 +63,20 @@ class DrawnFloor {
     return { nodes: n, raised, ms: Math.round(performance.now() - t0) };
   }
 
+  /** The sheet on the ground at height y under (x, z): its thickness, or -1 where nobody can stand (not measured). */
+  sheet(x: number, y: number, z: number): number {
+    const i = Math.floor(x) - this.x0, j = Math.floor(z) - this.z0; if (i < 0 || j < 0 || i >= this.w || j >= this.h) return -1;
+    const c = j * this.w + i; for (let k = this.start[c]; k < this.start[c + 1]; k++) if (Math.abs(this.y[k] - y) < 0.06) return this.up[k];
+    return -1;
+  }
+
   /** How much higher than y the floor under someone standing at (x, y, z) is drawn. */
   lift(x: number, y: number, z: number): number {
     const i = Math.floor(x) - this.x0, j = Math.floor(z) - this.z0; if (i < 0 || j < 0 || i >= this.w || j >= this.h) return 0;
     const c = j * this.w + i; let best = -1, bd = 0.7;
     for (let k = this.start[c]; k < this.start[c + 1]; k++) { const d = Math.abs(this.y[k] - y); if (d < bd) { bd = d; best = k; } }
     if (best < 0) return 0;
-    const u = this.up[best]; return this.level[best] ? Math.max(0, Math.min(u, this.y[best] + u - y)) : u;
+    const u = this.up[best]; return this.level[best] ? Math.max(0, Math.min(u, this.y[best] + u - y)) : Math.min(u, 0.055); // (steps are walked on as a slope)
   }
 }
 export const drawnFloor = new DrawnFloor();

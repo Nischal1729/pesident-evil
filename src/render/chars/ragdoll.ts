@@ -1,5 +1,6 @@
-import { CN, CTAG, SolidSet, isStair } from '../phys/solids';
+import { CN, CTAG, SolidSet, isStair, TQ } from '../phys/solids';
 import { B, PARENT, NCORE, qblend, qframe, qmul, qmulInv, qnorm, type Pose, type RigDef } from './rig';
+import { hyp } from '../phys/hyp';
 
 /** Height of the floor under a point (the campus collision world). */
 export type Ground = (x: number, z: number, y: number) => number;
@@ -120,7 +121,8 @@ export class Ragdoll {
       const i3 = i * 3;
       let px = x + mx * c + mz * sn, py = y + my, pz = z - mx * sn + mz * c;
       if (solids) { // an arm that stood in a wall starts on this side of it
-        const n = solids.touch(px, py, pz, DOLL_R[i] * s, x, Math.max(py, y + 0.1), z);
+        TQ[0] = px; TQ[1] = py; TQ[2] = pz; TQ[3] = DOLL_R[i] * s; TQ[4] = x; TQ[5] = Math.max(py, y + 0.1); TQ[6] = z;
+        const n = solids.touch();
         for (let k = 0; k < n; k++) if (CN[k * 4 + 1] > 0.7 && CN[k * 4 + 3] < 0.16) sink = Math.max(sink, CN[k * 4 + 3]); else { px += CN[k * 4] * CN[k * 4 + 3]; py += CN[k * 4 + 1] * CN[k * 4 + 3]; pz += CN[k * 4 + 2] * CN[k * 4 + 3]; }
       }
       p[i3] = px; p[i3 + 1] = py; p[i3 + 2] = pz;
@@ -137,11 +139,11 @@ export class Ragdoll {
     this.sink = sink;
     // sticks keep the skeleton's own lengths, not the animated distances
     const bind = (i: number, a: number): number => (J[i] >= 0 ? rig.J[J[i] * 3 + a] : rig.J[B.Head * 3 + a] + (a === 1 ? 0.17 : 0)) * s;
-    const dist = (a: number, b: number): number => Math.hypot(bind(a, 0) - bind(b, 0), bind(a, 1) - bind(b, 1), bind(a, 2) - bind(b, 2));
+    const dist = (a: number, b: number): number => hyp(bind(a, 0) - bind(b, 0), bind(a, 1) - bind(b, 1), bind(a, 2) - bind(b, 2));
     LINKS.forEach(([a, b], i) => { this.rest[i] = dist(a, b); });
     RANGE.forEach(([a, b, k, m], i) => { const d = dist(a, b); this.lo[i] = d * k; this.hi[i] = d * m; });
     SPRAWL.forEach(([a, b, k2], i) => { this.wide[i] = dist(a, b) * k2 * (1 - 0.3 * ((rnd * 37.7 + i * 0.37) % 1) ** 2); }); // one knee drawn up, one arm under: each a little differently
-    TONE.forEach(([a, b], i) => { this.tone[i] = Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]); });
+    TONE.forEach(([a, b], i) => { this.tone[i] = hyp(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]); });
     // the frames of pelvis, chest and head in the bind pose, inverted
     const fr = (k: number, up0: number, up1: number, l: number, r: number): void => {
       qframe(this.frames, k * 4, bind(up1, 0) - bind(up0, 0), bind(up1, 1) - bind(up0, 1), bind(up1, 2) - bind(up0, 2), bind(l, 0) - bind(r, 0), bind(l, 1) - bind(r, 1), bind(l, 2) - bind(r, 2));
@@ -154,7 +156,7 @@ export class Ragdoll {
       let hx = (Q[b + 1] - Q[a + 1]) * (Q[e + 2] - Q[b + 2]) - (Q[b + 2] - Q[a + 2]) * (Q[e + 1] - Q[b + 1]);
       let hy = (Q[b + 2] - Q[a + 2]) * (Q[e] - Q[b]) - (Q[b] - Q[a]) * (Q[e + 2] - Q[b + 2]);
       let hz = (Q[b] - Q[a]) * (Q[e + 1] - Q[b + 1]) - (Q[b + 1] - Q[a + 1]) * (Q[e] - Q[b]);
-      const n = Math.hypot(hx, hy, hz) || 1; hx /= n; hy /= n; hz /= n;
+      const n = hyp(hx, hy, hz) || 1; hx /= n; hy /= n; hz /= n;
       this.bend[i * 3] = hx * c + hz * sn; this.bend[i * 3 + 1] = hy; this.bend[i * 3 + 2] = -hx * sn + hz * c;
     });
     this.middle();
@@ -193,7 +195,8 @@ export class Ragdoll {
         const q = MIDS[i - N], u = q[0] * 3, v = q[1] * 3; a = q[0]; b = q[1]; r = q[2] * s;
         x = (p[u] + p[v]) / 2; y = (p[u + 1] + p[v + 1]) / 2; z = (p[u + 2] + p[v + 2]) / 2; ox = (o[u] + o[v]) / 2; oy = (o[u + 1] + o[v + 1]) / 2; oz = (o[u + 2] + o[v + 2]) / 2;
       }
-      const k = S.touch(x, y, z, r, ox, oy, oz);
+      TQ[0] = x; TQ[1] = y; TQ[2] = z; TQ[3] = r; TQ[4] = ox; TQ[5] = oy; TQ[6] = oz;
+      const k = S.touch();
       if (k && i < N) this.touching++;
       for (let j = 0; j < k && n < MAXC; j++, n++) {
         const nx = CN[j * 4], ny = CN[j * 4 + 1], nz = CN[j * 4 + 2];
@@ -300,7 +303,7 @@ export class Ragdoll {
       if (this.gave & (1 << e) || this.t < this.hold[e]) continue;
       this.gave |= 1 << e;
       const k = (e ? P.rl : P.ll) * 3, Lx = p[l] - p[r], Ly = p[l + 1] - p[r + 1], Lz = p[l + 2] - p[r + 2], Ux = p[be] - p[hp], Uy = p[be + 1] - p[hp + 1], Uz = p[be + 2] - p[hp + 2];
-      const Fx = Ly * Uz - Lz * Uy, Fy = Lz * Ux - Lx * Uz, Fz = Lx * Uy - Ly * Ux, v = (1.5 * H) / (Math.hypot(Fx, Fy, Fz) || 1);
+      const Fx = Ly * Uz - Lz * Uy, Fy = Lz * Ux - Lx * Uz, Fz = Lx * Uy - Ly * Ux, v = (1.5 * H) / (hyp(Fx, Fy, Fz) || 1);
       o[k] -= Fx * v; o[k + 1] -= Fy * v; o[k + 2] -= Fz * v;
     }
   }
@@ -363,7 +366,7 @@ export class Ragdoll {
     this.wake();
     this.t = 0.3;
     for (let i = 0; i < N * 3; i += 3) {
-      const dx = p[i] - x, dy = p[i + 1] - y + 0.35, dz = p[i + 2] - z, d = Math.hypot(dx, dy, dz) || 1, k = Math.max(0, 1 - d / R), f = (v * k * k * this.light * H) / d;
+      const dx = p[i] - x, dy = p[i + 1] - y + 0.35, dz = p[i + 2] - z, d = hyp(dx, dy, dz) || 1, k = Math.max(0, 1 - d / R), f = (v * k * k * this.light * H) / d;
       o[i] -= dx * f; o[i + 1] -= dy * f + v * 0.16 * k * k * this.light * H; o[i + 2] -= dz * f;
     }
   }
@@ -410,7 +413,7 @@ export class Ragdoll {
       const [a, b, c] = LIMBS[i], l = rig.limb[i];
       const ux = g(b, 0) - g(a, 0), uy = g(b, 1) - g(a, 1), uz = g(b, 2) - g(a, 2), fx = g(c, 0) - g(b, 0), fy = g(c, 1) - g(b, 1), fz = g(c, 2) - g(b, 2);
       let hx = uy * fz - uz * fy, hy = uz * fx - ux * fz, hz = ux * fy - uy * fx;
-      const n = Math.hypot(hx, hy, hz), sharp = n / (l.lu * l.lf * s * s);
+      const n = hyp(hx, hy, hz), sharp = n / (l.lu * l.lf * s * s);
       const m = this.bend, j = i * 3;
       if (n > 1e-6) { hx /= n; hy /= n; hz /= n; if (hx * m[j] + hy * m[j + 1] + hz * m[j + 2] < 0) { hx = -hx; hy = -hy; hz = -hz; } }
       const w = Math.min(0.25, sharp * 0.4); // the bending plane turns slowly while the limb is nearly straight

@@ -4,9 +4,9 @@ import type { Body } from './bodies';
 import type { ClipSet } from './clips';
 import type { Crowd, PosePool } from './crowd';
 import { B, NALL, NCORE, Pose, type RigDef } from './rig';
-import { drawnFloor } from '../../world/drawnFloor';
 import { Ragdoll, type Ground } from './ragdoll';
 import type { Physics } from '../phys/Physics';
+import { hyp } from '../phys/hyp';
 
 /** What the views need from the manager. */
 export interface CharContext {
@@ -58,8 +58,6 @@ export function track(out: Float32Array, k: Track, t: number): void {
 /** Common part of survivors and infected: placement, pose texture row, collapse into a ragdoll, dissolve. */
 export abstract class CharView {
   readonly root = new THREE.Group();
-  /** how far the floor under the feet is drawn above the one that is walked on */
-  private up = NaN;
   /** stand-in kept for callers that look for a mesh; the bodies are drawn in batches */
   readonly mesh = new THREE.Object3D();
   muzzle: THREE.Object3D | null = null;
@@ -78,6 +76,15 @@ export abstract class CharView {
   /** the joints of the pose before this one, and how long ago that was */
   private was = new Float32Array(NCORE * 3);
   private wasDt = 0;
+  /** the drawn floor above the simulated one; whether it is anything but flat around the feet */
+  private liftTo = 0; private lift = NaN; private liftX = 1e9; private liftZ = 0;
+  protected rough = false;
+  /** lean of the whole body (to the left, forward) and how much of it this one shows */
+  private tx = 0; private tz = 0;
+  protected leans = 1;
+  private pyaw = NaN; private turn = 0; private ahead = 0;
+  /** each foot above where the clip has it, and the hips below */
+  private fo = new Float32Array(3);
   protected dist = 0;
   protected frame = Math.floor(Math.random() * 4);
   protected pending = 0;
@@ -138,21 +145,91 @@ export abstract class CharView {
   protected place(alpha: number, camPos: THREE.Vector3, dt = 0): void {
     const a = this.actor, p = this.root.position;
     p.lerpVectors(a.prev, a.pos, alpha);
-    // the floor as it is drawn lies a little over the one that is walked on
-    const up = drawnFloor.lift(p.x, p.y, p.z); this.up += (up - this.up) * (Number.isNaN(this.up) || dt <= 0 ? 1 : Math.min(1, dt * 14)); if (Number.isNaN(this.up)) this.up = up; p.y += this.up;
     if (dt > 0 && !this.doll && !a.anim.dead) {
       const k = Math.min(1, dt * 20), vx = (p.x - this.lx) / dt, vz = (p.z - this.lz) / dt;
       if (Math.abs(vx) + Math.abs(vz) < 16) { this.mvx += (vx - this.mvx) * k; this.mvz += (vz - this.mvz) * k; } else if (Number.isNaN(vx)) this.mvx = this.mvz = 0;
       this.lx = p.x; this.lz = p.z;
+      this.sway(dt);
     }
+    if (dt > 0) {
+      if (Math.abs(p.x - this.liftX) + Math.abs(p.z - this.liftZ) > 0.25) this.sound(p);
+      if (this.lift !== this.liftTo) this.lift += (this.liftTo - this.lift) * Math.min(1, dt * 14);
+    }
+    if (this.lift) p.y += this.lift; // (also while time stands still)
     this.yaw = a.prevYaw + wrap(a.yaw - a.prevYaw) * alpha + Math.PI;
-    this.root.rotation.y = this.yaw;
+    this.root.quaternion.setFromAxisAngle(_up, this.yaw);
+    if (this.tx || this.tz) { const l = hyp(this.tx, this.tz); this.root.quaternion.multiply(_q.setFromAxisAngle(_ax.set(this.tz / l, 0, -this.tx / l), l)); }
     this.dist = p.distanceTo(camPos);
     const f = this.ctx.focus;
     let g = 0;
     if (f && this.dist < 7 && !this.doll) g = inTheWay(p, this.scale, camPos, f);
     this.ghost += (g - this.ghost) * 0.25;
     if (this.ghost < 0.01) this.ghost = 0;
+  }
+
+  /** sits or lies on furniture that was set up for the plain floor */
+  protected get seated(): boolean { return false; }
+
+  /** Every few steps: paving, roads and polished floors are drawn a few centimetres above what it walks on; is the ground even? */
+  private sound(p: THREE.Vector3): void {
+    const ph = this.ctx.physics;
+    this.liftX = p.x; this.liftZ = p.z;
+    if (!ph) { this.lift = this.liftTo = 0; return; }
+    const g = ph.floor(p.x, p.z, p.y + 0.3), d = g - p.y;
+    this.liftTo = this.seated ? 0 : d > 0 && d < 0.2 ? d : Number.isNaN(this.lift) ? 0 : this.liftTo;
+    if (Number.isNaN(this.lift)) this.lift = this.liftTo;
+    this.rough = false;
+    if (this.dist < 30) for (let i = 0; i < 4 && !this.rough; i++) {
+      const q = Math.abs(ph.floor(p.x + (i === 0 ? 0.4 : i === 1 ? -0.4 : 0), p.z + (i === 2 ? 0.4 : i === 3 ? -0.4 : 0), p.y + 0.42) - g);
+      this.rough = q > 0.012 && q < 0.45;
+    }
+  }
+
+  /** It leans into a turn, forward as it sets off and back as it stops. */
+  private sway(dt: number): void {
+    const k = Math.min(1, dt * 8), y = this.yaw, sp = hyp(this.mvx, this.mvz), rate = Number.isNaN(this.pyaw) ? 0 : wrap(y - this.pyaw) / dt;
+    this.pyaw = y;
+    this.turn += (Math.max(-6, Math.min(6, rate)) - this.turn) * k;
+    const f = this.mvx * Math.sin(y) + this.mvz * Math.cos(y), a = (f - this.ahead) * Math.min(1, dt * 5);
+    this.ahead += a;
+    const q = this.leans, tx = q * Math.max(-0.2, Math.min(0.2, sp > 0.6 ? sp * this.turn * 0.045 : 0)), tz = q * Math.max(-0.14, Math.min(0.14, (f - this.ahead) * 0.055));
+    this.tx += (tx - this.tx) * k; this.tz += (tz - this.tz) * k;
+    if (Math.abs(this.tx) + Math.abs(this.tz) < 0.003) this.tx = this.tz = 0;
+  }
+
+  /**
+   * Feet on the ground that is there: on steps, slopes and kerbs each foot finds its own height and the hips sink to the lower one.
+   * (bx, by, bz): the body is pushed that far off its feet (a blow, a leg that gives way). Needs an up-to-date fk.
+   */
+  protected footing(dt: number, bx = 0, by = 0, bz = 0): void {
+    const ph = this.ctx.physics, feel = this.rough && !!ph, o0 = this.fo;
+    if (!feel && !bx && !by && !bz && Math.abs(o0[0]) + Math.abs(o0[1]) + Math.abs(o0[2]) < 0.008) return;
+    const p = this.pose, P = p.P, D = p.D, o = this.fo, s = this.scale, at = this.root.position, c = Math.cos(this.yaw), sn = Math.sin(this.yaw), k = 1 - Math.exp(-16 * dt);
+    for (let i = 0; i < 2; i++) {
+      let g = 0;
+      if (feel) {
+        const a = (i ? B.RFoot : B.LFoot) * 3, t = a + 3, x = (P[a] * 0.6 + P[t] * 0.4) * s, z = (P[a + 2] * 0.6 + P[t + 2] * 0.4) * s;
+        g = (ph!.floor(at.x + x * c + z * sn, at.z - x * sn + z * c, at.y + 0.42) - at.y) / s;
+        if (g < -0.45) g = 0; // over an edge
+      }
+      o[i] += (g - o[i]) * k;
+    }
+    o[2] += (Math.min(0, o[0], o[1]) - o[2]) * k;
+    by += o[2];
+    if (Math.abs(o[0]) + Math.abs(o[1]) + Math.abs(by) + Math.abs(bx) + Math.abs(bz) < 0.008) return;
+    for (let i = 0; i < 2; i++) { const a = (i ? B.RFoot : B.LFoot) * 3; for (let e = 0; e < 3; e++) _f[i * 3 + e] = P[a + e]; for (let e = 0; e < 4; e++) _fd[i * 4 + e] = D[(a / 3) * 4 + e]; }
+    for (let i = 0; i < this.pool.bones * 3; i += 3) { P[i] += bx; P[i + 1] += by; P[i + 2] += bz; }
+    for (let i = 0; i < 2; i++) { // the knee keeps the side it points to
+      const l = this.rig.limb[2 + i], a = l.a * 3, b = l.b * 3, q = l.c * 3;
+      const kx = P[b] - (P[a] + P[q]) / 2, ky = P[b + 1] - (P[a + 1] + P[q + 1]) / 2, kz = P[b + 2] - (P[a + 2] + P[q + 2]) / 2;
+      p.ik(this.rig, 2 + i, _f[i * 3], _f[i * 3 + 1] + o[i], _f[i * 3 + 2], kx * 4 + (i ? -0.1 : 0.1), ky * 4, kz * 4 + 0.6, 1, _fd, i * 4);
+    }
+  }
+
+  /** How far ahead (model units) the arms can go before they meet a wall. */
+  protected room(far: number): number {
+    const ph = this.ctx.physics, at = this.root.position, s = this.scale;
+    return ph ? ph.reach(at.x, at.y + 1.25 * s, at.z, Math.sin(this.yaw), Math.cos(this.yaw), far * s) / s : far;
   }
 
   /** Bend the pose; the base class turns it into matrices. */
@@ -166,15 +243,15 @@ export abstract class CharView {
     const p = this.root.position, P = this.pose.P, vm = _vm, dt = this.wasDt;
     for (let i = 0; i < NCORE * 3; i++) vm[i] = dt > 0.004 ? Math.max(-3, Math.min(3, ((P[i] - this.was[i]) / dt) * 0.7)) : 0;
     const ph = this.ctx.physics;
-    this.doll = ph ? ph.fall(this.actor, this.rig, this.pose, p.x, p.y - this.up, p.z, this.yaw, this.scale, this.mvx, this.mvz, vm, dx, dz, push)
-      : new Ragdoll(this.rig, this.pose, p.x, p.y - this.up, p.z, this.yaw, this.scale, this.mvx, this.mvz, vm, [], 0.4, 1, 0.5, null);
+    this.doll = ph ? ph.fall(this.actor, this.rig, this.pose, p.x, p.y, p.z, this.yaw, this.scale, this.mvx, this.mvz, vm, dx, dz, push)
+      : new Ragdoll(this.rig, this.pose, p.x, p.y, p.z, this.yaw, this.scale, this.mvx, this.mvz, vm, [], 0.4, 1, 0.5, null);
   }
   /** One frame of the falling body; returns whether it moved. */
   protected tumble(dt: number): boolean {
     const d = this.doll!, slept = d.asleep, p = this.root.position;
     if (this.ctx.physics) this.ctx.physics.step(d, dt); else d.step(dt);
     if (slept && d.asleep && d.age > 0.5) return false;
-    d.write(this.pose, p.x, p.y - this.up, p.z, this.yaw); // (bodies fall onto the floor of the rules)
+    d.write(this.pose, p.x, p.y, p.z, this.yaw);
     return true;
   }
   protected getUp(): void { if (this.doll) { this.ctx.physics?.drop(this.doll); this.doll = null; this.lx = NaN; } }
@@ -185,7 +262,14 @@ export abstract class CharView {
   protected write(): void {
     if (this.row < 0) return;
     const { D, P } = this.pose, J = this.rig.J, d = this.pool.data, n = this.pool.bones, s = this.scale, p = this.root.position;
+    // yaw, then the lean: a plain 3x3 matrix
     const yaw = this.doll ? 0 : this.yaw, c = Math.cos(yaw), sn = Math.sin(yaw);
+    let R0 = c, R1 = 0, R2 = sn, R3 = 0, R4 = 1, R5 = 0, R6 = -sn, R7 = 0, R8 = c;
+    if (!this.doll && (this.tx || this.tz)) {
+      const l = hyp(this.tx, this.tz), ax = this.tz / l, az = -this.tx / l, co = Math.cos(l), si = Math.sin(l), k = 1 - co;
+      const t0 = ax * ax * k + co, t1 = -az * si, t2 = ax * az * k, t3 = az * si, t5 = -ax * si, t7 = ax * si, t8 = az * az * k + co;
+      R0 = c * t0 + sn * t2; R1 = c * t1 + sn * t7; R2 = c * t2 + sn * t8; R3 = t3; R4 = co; R5 = t5; R6 = -sn * t0 + c * t2; R7 = -sn * t1 + c * t7; R8 = -sn * t2 + c * t8;
+    }
     let o = this.pool.at(this.row);
     for (let b = 0; b < n; b++) {
       const q = b * 4, x = D[q], y = D[q + 1], z = D[q + 2], w = D[q + 3];
@@ -194,12 +278,12 @@ export abstract class CharView {
       const b0 = 2 * (xy + wz), b1 = 1 - 2 * (xx + zz), b2 = 2 * (yz - wx);
       const c0 = 2 * (xz - wy), c1 = 2 * (yz + wx), c2 = 1 - 2 * (xx + yy);
       const j = b * 3, jx = J[j], jy = J[j + 1], jz = J[j + 2], tx = P[j], ty = P[j + 1], tz = P[j + 2];
-      const m0 = (c * a0 + sn * c0) * s, m1 = (c * a1 + sn * c1) * s, m2 = (c * a2 + sn * c2) * s;
-      const n0 = b0 * s, n1 = b1 * s, n2 = b2 * s;
-      const r0 = (-sn * a0 + c * c0) * s, r1 = (-sn * a1 + c * c1) * s, r2 = (-sn * a2 + c * c2) * s;
-      d[o] = m0; d[o + 1] = m1; d[o + 2] = m2; d[o + 3] = p.x + (c * tx + sn * tz) * s - (m0 * jx + m1 * jy + m2 * jz);
-      d[o + 4] = n0; d[o + 5] = n1; d[o + 6] = n2; d[o + 7] = p.y + ty * s - (n0 * jx + n1 * jy + n2 * jz);
-      d[o + 8] = r0; d[o + 9] = r1; d[o + 10] = r2; d[o + 11] = p.z + (-sn * tx + c * tz) * s - (r0 * jx + r1 * jy + r2 * jz);
+      const m0 = (R0 * a0 + R1 * b0 + R2 * c0) * s, m1 = (R0 * a1 + R1 * b1 + R2 * c1) * s, m2 = (R0 * a2 + R1 * b2 + R2 * c2) * s;
+      const n0 = (R3 * a0 + R4 * b0 + R5 * c0) * s, n1 = (R3 * a1 + R4 * b1 + R5 * c1) * s, n2 = (R3 * a2 + R4 * b2 + R5 * c2) * s;
+      const r0 = (R6 * a0 + R7 * b0 + R8 * c0) * s, r1 = (R6 * a1 + R7 * b1 + R8 * c1) * s, r2 = (R6 * a2 + R7 * b2 + R8 * c2) * s;
+      d[o] = m0; d[o + 1] = m1; d[o + 2] = m2; d[o + 3] = p.x + (R0 * tx + R1 * ty + R2 * tz) * s - (m0 * jx + m1 * jy + m2 * jz);
+      d[o + 4] = n0; d[o + 5] = n1; d[o + 6] = n2; d[o + 7] = p.y + (R3 * tx + R4 * ty + R5 * tz) * s - (n0 * jx + n1 * jy + n2 * jz);
+      d[o + 8] = r0; d[o + 9] = r1; d[o + 10] = r2; d[o + 11] = p.z + (R6 * tx + R7 * ty + R8 * tz) * s - (r0 * jx + r1 * jy + r2 * jz);
       o += 12;
     }
     if (this.stump) { this.shrink(B.Head, B.Neck, 0.3, 0.12); this.shrink(B.Jaw, B.Neck, 0.3, 0.12); }
@@ -245,6 +329,8 @@ export abstract class CharView {
 }
 void NALL;
 const _vm = new Float32Array(NCORE * 3);
+const _f = new Float32Array(6), _fd = new Float32Array(8);
+const _up = new THREE.Vector3(0, 1, 0), _ax = new THREE.Vector3(), _q = new THREE.Quaternion();
 
 /** How see-through a body at `p` must be for the camera at `c` to keep the player's head at `f` in view. */
 function inTheWay(p: THREE.Vector3, scale: number, c: THREE.Vector3, f: THREE.Vector3): number {
@@ -252,10 +338,10 @@ function inTheWay(p: THREE.Vector3, scale: number, c: THREE.Vector3, f: THREE.Ve
   // the body is a post from the feet to the crown; take its point nearest to the height of the line of sight
   const t = Math.max(0, Math.min(1, ((p.x - c.x) * ax + (p.z - c.z) * az) / (ax * ax + az * az || 1)));
   const y = Math.max(p.y + 0.2, Math.min(p.y + 1.75 * scale, c.y + ay * t));
-  const own = Math.hypot(p.x - f.x, p.z - f.z) < 0.3; // the player: only when the camera is pressed against the back of the head
-  const near = Math.hypot(p.x - c.x, y - c.y, p.z - c.z);
+  const own = hyp(p.x - f.x, p.z - f.z) < 0.3; // the player: only when the camera is pressed against the back of the head
+  const near = hyp(p.x - c.x, y - c.y, p.z - c.z);
   if (own) return 0.75 * Math.max(0, Math.min(1, (0.75 - near) / 0.4));
-  const side = Math.hypot(c.x + ax * t - p.x, c.z + az * t - p.z, c.y + ay * t - y);
+  const side = hyp(c.x + ax * t - p.x, c.z + az * t - p.z, c.y + ay * t - y);
   const block = Math.sqrt(l2) * (1 - t) > 0.7 ? Math.max(0, Math.min(1, (0.75 - side) / 0.3)) : 0;
   const close = Math.max(0, Math.min(1, (1.15 - near) / 0.45));
   return Math.max(block, close) * 0.82;

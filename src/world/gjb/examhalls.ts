@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { col, type WorldKit } from '../kit';
 import { GJB_AC, GJB_ARCADE_TOP, GJB_G, GJB_L1, GJB_LIB, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
+import { taskChair } from './seats';
 import { itemAt } from '../dressing/furniture';
 import { slopedWall } from './faceKit';
 import { C, ceiling, cooler, doorFrame, fan, flight, floor, noticeBoard, wall, WALL_T, type Opening } from './rooms';
@@ -181,14 +182,6 @@ function cubicles(g: GroupKit, x: number, z0: number, z1: number, sg: number, zw
     itemAt('pc', x + sg * 0.24, 0.76, z, sg > 0 ? Math.PI / 2 : -Math.PI / 2, 0.12);
     taskChair(g, x + sg * (0.84 + 0.1 * Math.sin(i * 2.3 + x)), z + 0.05 * Math.sin(i * 5 + x), -sg, 0.35 * Math.sin(i * 7.1 + x * 3));
   }
-}
-/** Black mesh chair on a cantilever frame (GJB tour 9:12), the sitter facing `dir` along x, turned a little by `turn`. */
-function taskChair(g: GroupKit, x: number, z: number, dir: number, turn: number): void {
-  const a = (dir > 0 ? 0 : Math.PI) + turn, ux = Math.cos(a), uz = -Math.sin(a), blk = col('#17181b'), st = col('#3b3e42');
-  const box = (f: number, s: number, y: number, sf: number, sy: number, ss: number, c: THREE.Color, k: 'paint' | 'metal' = 'paint') => g.box(k, x + ux * f - uz * s, 0.03 + y, z + uz * f + ux * s, sf, sy, ss, a, c, 0.5);
-  box(0, 0, 0.45, 0.44, 0.06, 0.44, blk); box(-0.22, 0, 0.78, 0.045, 0.5, 0.42, blk);
-  for (const s of [-0.23, 0.23]) { box(0.2, s, 0.22, 0.025, 0.44, 0.025, st, 'metal'); box(-0.02, s, 0.012, 0.46, 0.024, 0.025, st, 'metal'); box(-0.02, s, 0.66, 0.3, 0.03, 0.045, blk); box(-0.2, s, 0.55, 0.025, 0.24, 0.025, st, 'metal'); }
-  box(-0.24, 0, 0.012, 0.025, 0.024, 0.46, st, 'metal');
 }
 /** A shut room seen through its window: cream floor, painted walls, rows of cubicles running away from the window wall (at z = zw), everybody facing west. */
 function lookInto(kit: WorldKit, g: GroupKit, r: R4, zw: number, tone: THREE.Color, near = 2, ceil = CEIL + 0.1): void {
@@ -439,7 +432,7 @@ function dogleg(kit: WorldKit, P: (u: number, v: number) => V2, W: number, U: nu
   c.addRamp(q(land, w + 0.2, far, W), P(land, lo), P(far, lo), 0, ym, 'concrete', 'stair');
   c.addRamp(q(land, 0, far, w), P(far, up), P(land, up), ym, L1, 'concrete', 'stair');
   const box = (key: 'polished' | 'white', r: V2[], y0: number, y1: number, k: THREE.Color) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]), a = Math.min(...xs), b = Math.max(...xs), d = Math.min(...zs), e = Math.max(...zs); kit.box(key, (a + b) / 2, (y0 + y1) / 2, (d + e) / 2, b - a, y1 - y0, e - d, 0, k, 0.5); };
-  box('polished', q(far, 0, U, W), 0, ym, C.granite); c.addPolygon(q(far, 0, U, W), ym, 'concrete', 'landing');
+  box('polished', q(far, 0.008, U, W - 0.008), 0, ym, C.granite); c.addPolygon(q(far, 0, U, W), ym, 'concrete', 'landing');
   // the slab's edge over the lower flight, and the wall that closes the space under the upper one towards the ground-floor landing
   box('white', q(land - 0.06, w + 0.1, land + 0.02, W), CEIL, L1, WHITE); box('white', q(land - 0.1, 0, land - 0.02, w + 0.1), 0, CEIL, WHITE);
   // spine: a parapet that climbs with the upper flight
