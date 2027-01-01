@@ -22,7 +22,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Screen, keyboard, mouse | BE, MRD | 227 | kit `computer` | 1 | done |
 | Screen with tower (`pc`, `pc_on`) | GJB exam halls | 117 | model | 2 | fine |
 | Ceiling fan | BE | 101 | kit `fan_ceiling` | 2 | done |
-| Ceiling fan, dark | `gjb/foodkit.ts` darkFan, `gjb/rooms.ts` | 30 ▫ + | boxes | 2 | todo (G block's halls have none) |
+| Ceiling fan, dark | `gjb/foodkit.ts` darkFan, `gjb/rooms.ts` | 30 ▫ + | food hall: kit `fan_ceiling` in dark grey | 2 | food hall done; `gjb/rooms.ts` todo |
 | Flat ceiling light, LED line | every builder, `flight`, `light` | 700 ▫ | boxes | 3 | edges |
 | Split-AC outdoor unit | `facadeDetail.ts` condenser, `mrdShell.ts` ac, `oat.ts`, `gjb/eastupper.ts` | 150 ▫ | kit `ac_outdoor` on façades and MRD; towers in `oat.ts`, rows on `gjb/eastupper.ts` boxes | 2 | done; the last two edges |
 | Split-AC indoor unit | `gjb/examhalls.ts` hall (MRD and BE have none of boxes) | 16 ▫ + | boxes | 2 | todo |
@@ -111,7 +111,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | North-east lobby: reception, linked chairs, glass case, lounge | `gjb/nelobby.ts` | 1133 ▫ | boxes | 1 | waits (GJB) |
 | Entrance hall: oak chairs in rows, glass cases | `gjb/entrancehall.ts` | 150 ▫ | boxes | 1 | waits (GJB) |
 | Café: counter, bar, settees, oak tables and chairs | `gjb/eastblock.ts` | 393 ▫ | boxes | 1 | waits (GJB) |
-| Food hall: tables, benches, chairs, counters, buffet, cake cases, coolers | `gjb/foodhall.ts`, `gjb/foodkit.ts` | 1700 ▫ | boxes, cylinders | 1 | waits (GJB) |
+| Food hall: tables, benches, chairs, counters, buffet, cake cases, coolers, bins, screens, hoses, fountains, basins, posts, trolleys, steel doors | `gjb/foodhall.ts`, `gjb/foodkit.ts` | 700 placed | kit: `chair_net`, `table_loop`, `bench_slat`, `chafer`, `plates_pile`, `case_cakes`, `bin_sort`, `fountain_wall`, `tv_hung`, `easel_board`, `screen_stand`, `trolley_trays`, `switch_panel`, `basin_slab`, `post_belt`, `jug_steel`, `trays_pile` (`furniture/dining.ts`), `cab_hose`, `stove_gas`, `pot_cook`, `visicooler`, `fridge`, `leaf_gear` | 1 | done; ribbed counters, hoods, light rings, trellis rails: bars as in the film |
 | Exam centre: cubicles, oak doors, racks, task chairs, lift front | `gjb/examhalls.ts` | 1728 ▫ | boxes | 1 | waits (GJB) |
 | Class and lab rooms: bench desks, teacher's table, lab benches, cubicles, almirahs, oak chairs | `gjb/rooms.ts` | 1313 ▫ | boxes | 1 | waits (GJB) |
 | Parking: labs (PIL, lobby, Robotics) | `gjb/labs.ts` | 251 placed | kit `desk_lab`, `chair_lab`, `counter_lab`, `pc_tower`, `screen`, `keyboard`, `drives`, `carton`, `printer`, `projector_mount`, `lamp_bay`, `cabinet_lab`, `curtain`, `board_black`, `panel_back`, `arm_robot`, `drone` (`furniture/labThings.ts`) | 1 | done |

@@ -45,6 +45,8 @@ export function leafGear(x: number, y: number, z: number, n: readonly [number, n
 export function pieceDown(name: string, x: number, y: number, z: number, yaw: number, reach = 0.22, side = false, color?: number): void {
   put({ name, x, y: y + reach, z, yaw, pitch: side ? 0 : -Math.PI / 2 - 0.06, roll: side ? Math.PI / 2 : 0, shadow: false, color });
 }
+/** Thrown over or tipped: turned by `pitch` (about its own x) and `roll` (its z) round its origin at (x, y, z). */
+export function pieceTurned(name: string, x: number, y: number, z: number, yaw: number, pitch: number, roll = 0, color?: number): void { put({ name, x, y, z, yaw, pitch, roll, shadow: false, color }); }
 /** Something flat that leans with its back against a wall, `lean` rad out of the upright; (x, y, z) is the middle of its lower edge. */
 export function pieceLean(name: string, x: number, y: number, z: number, yaw: number, lean: number): void { put({ name, x, y, z, yaw, pitch: -lean, roll: 0, shadow: false }); }
 /** Something on a table or shelf at height y, turned a little. */

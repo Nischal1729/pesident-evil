@@ -43,6 +43,7 @@ const LOOK: Record<Kind, Look> = {
   veneer: { rough: 0.4, metal: 0, bump: 0.03, mottle: 0.1, wood: 1, wear: '#8a5f42', worn: 0.24, through: 0.5, dust: 0.45 },
   brass: { rough: 0.33, metal: 0.72, bump: 0.05, mottle: 0.2, wear: '#a58c56', worn: 0.35, wornMetal: 0.8, dust: 0.5 },
   concrete: { rough: 0.93, metal: 0, bump: 0.08, mottle: 0.075, wear: '#b9b3a6', worn: 0.5, through: 0.6, dust: 0.8 },
+  net: { rough: 0.52, metal: 0, bump: 0.04, mottle: 0.07, wear: '#b9b4aa', worn: 0.22, through: 0.85, dust: 0.5 },
   keys: { rough: 0.55, metal: 0, bump: 0.03, mottle: 0.05, wear: '#8d8f92', worn: 0.2, through: 0.8, dust: 0.7 },
 };
 const N = Object.keys(K).length, A: THREE.Vector4[] = [], B: THREE.Vector4[] = [], C: THREE.Vector4[] = [], D: THREE.Vector4[] = [];
@@ -85,7 +86,12 @@ const colour = (fine: boolean): string => `
   if (k == ${K.perf}) { // round holes, 5 mm every 9
     vec2 h = vec2(q.x, q.y); h.x += step(0.5, fract(q.y / 0.018)) * 0.0045; h = (fract(h / 0.009) - 0.5) * 0.009; float nr = 1.0 - smoothstep(0.003, 0.009, fw), d = length(h);
     float hole = mix(0.24, 1.0 - smoothstep(0.0022, 0.0022 + max(fw, 0.0004), d), nr) * (1.0 - smoothstep(0.35, 0.6, edge)); c *= 1.0 - 0.93 * hole; fuR = mix(fuR, 1.0, hole);
+  }
+  if (k == ${K.net}) { // moulded net: slots of 9 × 4 mm in staggered rows, a solid rim
+    vec2 h = vec2(q.x + step(0.5, fract(q.y / 0.017)) * 0.0065, q.y); h = (fract(h / vec2(0.013, 0.0085)) - 0.5) * vec2(0.013, 0.0085); float nr = 1.0 - smoothstep(0.0028, 0.008, fw), d = length(vec2(max(abs(h.x) - 0.0022, 0.0), h.y));
+    float hole = mix(0.3, 1.0 - smoothstep(0.002, 0.002 + max(fw, 0.0005), d), nr) * (1.0 - smoothstep(0.2, 0.5, edge)); c *= 1.0 - 0.9 * hole; fuR = mix(fuR, 1.0, hole); fuN += nr * (1.0 - hole) * normalize(h + 1e-5) * 0.12;
   }` : ''}
+  ${fine ? '' : `if (k == ${K.net}) c *= 0.74; // (its holes, from afar)`}
   if (k == ${K.stone}) { // granite: crystals of a few millimetres, a slow drift between them
     c *= 0.86 + 0.28 * n.b;${fine ? `
     vec2 h = floor(q * 310.0), h2 = floor(vec2(q.x + q.y, q.x - q.y) * 170.0); float nr = 1.0 - smoothstep(0.0012, 0.005, fw), a = fract(sin(dot(h, vec2(12.9898, 78.233))) * 43758.5453), b = fract(sin(dot(h2, vec2(39.346, 11.135))) * 24634.6345);
@@ -135,6 +141,6 @@ function make(fine: boolean): THREE.MeshStandardMaterial {
   float d = max(dot(T, T), dot(B, B)); if (d > 0.0) normal = normalize(normal + (T * fuN.x + B * fuN.y) * inversesqrt(d) * faceDirection); }`);
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => `furn_v10_${fine}`;
+  m.customProgramCacheKey = () => `furn_v11_${fine}`;
   return m;
 }

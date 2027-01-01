@@ -337,12 +337,13 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
 * **Furniture kit** (`src/world/furniture/`): models built in code, no files. `mesh.ts` is the modeller (`mat(kind, colour)`, `box`, `bar`,
   `tube`, `sweep`, `lathe`, `plate`, `sheet`, `cushion`; every edge can be rounded), `parts.ts` small parts (glides, screws, lofts),
   `material.ts` the one material for all of them (kind, wear and grain sit in vertex attributes; kinds: paint chrome steel wood lam plastic
-  cloth hide rubber ply leaf perf clay soil gloss keys stone glass mirror). Models by file: `things.ts` chairs, desks, cupboards;
-  `street.ts` lamps, meters, pumps; `fixtures.ts` lights, fans, wash rooms; `halls.ts` halls, the BE floor seats; `sac.ts` the rest of BE's 13th floor; `yard.ts` folding tables and building-site things; `figures.ts` statues; `doors.ts` hinges, panes, handles,
+  cloth hide rubber ply leaf perf clay soil gloss keys stone glass mirror veneer brass concrete net). Models by file: `things.ts` chairs, desks, cupboards;
+  `street.ts` lamps, meters, pumps; `fixtures.ts` lights, fans, wash rooms; `halls.ts` halls, the BE floor seats; `sac.ts` the rest of BE's 13th floor; `yard.ts` folding tables and building-site things; `dining.ts` the GJB food hall (shell chairs, loop tables, chafers, cake cases); `figures.ts` statues; `doors.ts` hinges, panes, handles,
   bolts, padlocks; `goals.ts` campaign things; `labThings.ts`; `busparts.ts`; `studio.ts` the title's radio booth; all names in `models.ts`.
   - Place one with `pieceAt('name~size~size', x, y, z, yaw, colour?, shadow?)` or `leafGear(...)` (door leaves), both in `dressing/furniture.ts`; collision
     stays with whoever places it. The dresser merges them per cell like its other items: near version up to 12 m, far version
-    (`lod` 1, few triangles) beyond it, and only the far one at Low. So a new model costs triangles, hardly any draw call.
+    (`lod` 1, few triangles) beyond it, and only the far one at Low. So a new model costs triangles, hardly any draw call. Halls longer than the
+    indoor culling distance have a `Room` instead (`p52.ts`, `dressing/foodhall.ts`): drawn whole whenever the camera stands in one of its boxes.
   - Elsewhere (cutscene sets, the halls' instanced seats): `furnitureGeometry(name or function, lod)` with `furnitureMaterial()`.
   - Front is +z at yaw 0. Parts thinner than 4 mm on another surface vanish into it at a distance.
   - What is done and what is still plain: `reference/OBJECTS.md`, counted by `tools/test/inventory.mjs`. Pictures at arm's length, in place:
