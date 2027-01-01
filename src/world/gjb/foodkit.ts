@@ -11,7 +11,7 @@ import type { GroupKit } from './util';
  * jali railings, wall lamps with their light on the granite. Sources: SmHnHHxbpaE 16:24–17:28, tour 16:38–16:42, cFQA 11:16–11:36.
  */
 export const K = {
-  chair: col('#666b6f'), chairLeg: col('#3b3e42'), steel: col('#3c4045'), top: col('#58432f'), topDark: col('#6f5a46'),
+  chair: col('#4a4e52'), chairLeg: col('#3b3e42'), steel: col('#3c4045'), top: col('#52443a'), topDark: col('#6f5a46'),
   black: col('#17191b'), rib: col('#24272a'), slab: col('#2c2d2f'), inox: col('#aeb4b8'), bench: col('#b8532c'), red: col('#b3221f'), white: col('#eceae4'),
 };
 const hash = (x: number, z: number, k: number): number => { const s = Math.sin(x * 91.7 + z * 47.3 + k * 13.1) * 43758.5453; return s - Math.floor(s); };

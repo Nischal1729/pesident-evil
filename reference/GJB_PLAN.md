@@ -28,7 +28,7 @@ L: seen, place unsure. Sources: `tour` = tour.mp4 (2025, same film as uxqjCJBCP_
 | Sports hall | x 25…51, z −93…−24, under the Quad | court 4.5 m **below** the road, galleries with a red track at road level, white fins, dark steel beams | tour 7:38, SmHn 17:30, ZyeL 17:01 | H look, M size |
 | **Assessment Centre** | library block | see below | gjb_tour 8:33, tour 8:10, SmHn 19:40 | H |
 | Admissions lounge | x 63…69, z −106…−94 | behind the glass front with a jagged band of white squares: white walls with dark-framed windows and doors on both sides, linked chairs in the middle, a big screen on the end wall 11 m in, left of it a glass door into the food hall (granite columns with lamps show through it) | ZyeL 26:20–26:48, cFQA 6:40–6:48 | H look, M length |
-| **Food hall** | x 60…86, z −76…−15 | behind the east colonnade: granite columns with lamps, brick-red piers, black ceiling with square LED rings, black ribbed counter with a steel hood | SmHn 16:24–17:28, cFQA 11:16, ZyeL 18:03 | H look, M ends |
+| **Food hall** | x 60…86, z ≈ −93.5…−18.6 (ours starts at −76) | behind the east colonnade: a 4–4.5 m aisle, west of it tables under a round duct and a row of granite piers with lamps every 4.5 m, a white parapet with orange benches; east of it piers every 9 m, two black ribbed counters under hoods of perforated steel with brick work counters behind, a brick block with a wash room, drinking water and a stair door, a railed dining room at the glass; black ceiling with pipes, square LED rings of 2.3 m | SmHn 16:24–17:28, cFQA 11:16–11:36, ZyeL 18:03–18:36 and 26:44–26:48, tour 16:30–16:46 | H look and order, M lengths |
 | Food court lobby, industry labs | south of it | "FOOD COURT", corridor to F-Block's side | ZyeL 18:36, SmHn 12:22 | L |
 
 ### Assessment Centre
@@ -58,7 +58,7 @@ violinist. The order is from the walks, the places are loose.
 ## What the game had, by size
 1. Library block 9.5 m too short and solid; the exam centre stood on L1 in the east wing.
 2. Sports hall missing; invented classrooms G-01…G-05 under the Quad.
-3. No food hall along the east front; an opaque curtain wall there.
+3. No food hall along the east front; an opaque curtain wall there. (Built: gjb/foodhall.ts.)
 4. Lobby in the middle of the east side, with its stair rising west.
 5. Yellow-column hall, library front and museum lobby missing.
 6. Admission counters on L1 over the lobby instead of on G under the covered plaza.
@@ -93,7 +93,14 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 
 **Admissions lounge** (`admissions_lounge`, `admissions_glass`; nelobby.ts)
 * Done: white walls, dark base, framed windows and doors, number boxes, linked chairs, tray of light, screen on the end wall (ZyeL 26:22–26:44).
-* Left: 30 m long instead of about 12: its south part belongs to the food hall. The door to the ground-floor corridor is ours.
+* Left: 30 m long instead of about 12: its south part belongs to the food hall, whose north wall stands at z −76 until then (`northWall` in foodhall.ts can be dropped and `GJB_FOOD.z0` moved). The door to the ground-floor corridor is ours.
+
+**Food hall** (`media/pairs/foodhall/`: `south`, `zone1`, `counter1`, `counter2`, `block2`, `queue`, `west`, `north`, `glass`, `lounge`, `night_*`; src/world/gjb/foodhall.ts, foodkit.ts, signsFood.ts, dressing/foodhall.ts)
+* Done: order from south to north along the aisle: brick passage, easel and hose cabinet, counter 1, queue with a red belt, railed dining room, brick block, counter 2 (SmHn 16:26–17:16, read backwards in ZyeL 18:06–18:32). Granite piers, ribbed above 2.4 m, lamps up and down (SmHn 16:59); ribbed counter, hood, brick work counter (cFQA 11:19, SmHn 17:16); cake case and queue (cFQA 11:34–11:36); wash room with a chequered floor and a free pier, drinking water (SmHn 17:09–17:11); railing of offset bars and bins (SmHn 16:47); parapet, orange benches, dark hall behind (SmHn 17:05); long tables towards the glass (tour 16:39); glass door from the lounge (ZyeL 26:47); white lobby with "FOOD COURT" (ZyeL 18:36).
+* Left: the hall is cut at z −76, the real one runs about 17 m further with a second railed room north of counter 2 (ZyeL 26:47). Screens are off or show notices. Signs have no company names.
+* Guessed: where the two glass doors to the garden walkway are; width of the staff passages; what lies behind the stair door and the grey doors in the north wall; the hall west of x 60 is only hinted (piers on a dark wall), a further dining hall there is not built; the lobby z −18.6…−10.1 with six steps down to the south dining room.
+* Ours: overturned tables, bodies, bedding, blood, notices (day two).
+* Doubt: the south dining room (interiors.ts, floor 0) was built from tour 16:36, which shows this hall's railed room. It has no film of its own and is probably a double.
 
 **Entrance hall, 1st floor** (`hall_relief`, `hall_screen`; entrancehall.ts)
 * Done: elephant relief, marble with black squares, slat ceiling, broad stair, glass screen to the café, chairs in rows, showcases (tour 9:20–9:56, gjb_tour 2:53–3:39).

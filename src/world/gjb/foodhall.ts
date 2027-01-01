@@ -49,6 +49,13 @@ export function buildFoodHall(kit: WorldKit, signs: SignUVs): void {
     return cam.y < TOP && cam.x > 59 && cam.z > -101 && cam.z < 8; // the hall, the lounge's aisle, the south dining room
   });
   (lod.levels[0].object as THREE.Group).add(washMesh(wash), perfMesh(perf));
+  // the lounge behind its glass door, as one sees it from far down the aisle (nelobby.ts draws it only from z = -62 on)
+  const [l0, l1] = GJB_LOBBY.lounge.aisle, q = new GroupKit(kit), lz = Z0 - 14, W = q.b('paint');
+  for (const x of [l0 - 0.05, l1 + 0.05]) { W.box(x, F + 1.5, (Z0 + lz) / 2, 0.1, 3, 14, 0, C.white); for (let z = Z0 - 2; z > lz; z -= 4) W.box(x, F + 1.5, z, 0.16, 1.9, 2.2, 0, col('#59636a')); }
+  W.box((l0 + l1) / 2, F + 1.5, lz, l1 - l0, 3, 0.1, 0, C.white); W.box((l0 + l1) / 2, F + 1.7, lz + 0.1, 1.7, 1.0, 0.1, 0, K.black);
+  W.box((l0 + l1) / 2, F + 3.05, (Z0 + lz) / 2, l1 - l0, 0.1, 14, 0, C.white); W.box((l0 + l1) / 2, F - 0.05, (Z0 + lz) / 2, l1 - l0, 0.1, 14, 0, col('#85857f'));
+  q.light((l0 + l1) / 2, F + 2.98, (Z0 + lz) / 2, 0.5, 0.02, 12);
+  q.build('interior:gjb_food_lounge', [68, -83], 1e9, undefined, (cam) => cam.y < TOP && cam.y > -1 && cam.z > -62 && cam.z < 8 && cam.x > 59 && cam.x < 80);
 }
 
 // ------------------------------------------------------------------------------------------------ walls, floor, ceiling
@@ -278,7 +285,7 @@ function eastSide(kit: WorldKit, g: GroupKit, signs: SignUVs, wash: GeoBuffer, p
     const n = posts[i + 1]; if (n && i !== 2 && i !== 3) g.b('paint').beam([x, F + 0.93, z], [n[0], F + 0.93, n[1]], 0.006, 0.05, K.red);
   });
   // sorted bins beside the piers: paper, plastic, compost
-  for (const [x, z, nx] of [[AE - 0.28, pierE[3], -1], [AE - 0.28, -58.1, -1]] as [number, number, number][]) {
+  for (const [x, z, nx] of [[AE - 0.28, pierE[3], -1]] as [number, number, number][]) {
     const tone = [col('#2a3f9c'), col('#c03a34'), col('#2e7b43')];
     tone.forEach((t, k) => { const q = z + (k - 1) * 0.44; g.box('paint', x, F + 0.5, q, 0.46, 0.92, 0.43, 0, t); g.box('paint', x, F + 0.965, q, 0.3, 0.02, 0.3, 0, K.black); kit.signQuad(S.bins[k], x + nx * 0.235, F + 0.52, q, 0.4, 0.8, nx, 0, false); });
     g.box('paint', x, F + 0.02, z, 0.4, 0.04, 1.3, 0, K.black); kit.collision.addPolygon(rect(x - 0.23, z - 0.66, x + 0.23, z + 0.66), 0.98, 'metal', 'prop', F);
@@ -411,11 +418,11 @@ function easel(kit: WorldKit, g: GroupKit, signs: SignUVs, x: number, z: number)
 // ------------------------------------------------------------------------------------------------ link to the south dining room
 /** White lobby south of the steel door (ZyeL 18:36, SmHn 16:18): granite dado, piers with lamps, six steps down to the old floor. */
 function link(kit: WorldKit, g: GroupKit, signs: SignUVs, wash: GeoBuffer): void {
-  const [x0, z0, x1, z1] = H.link, [s0, s1] = H.steps, [o0, o1] = H.south, c = kit.collision, top = F + 3.6, xm = (x0 + x1) / 2, DADO = col('#77797a');
+  const [x0, z0, x1, z1] = H.link, [s0, s1] = H.steps, [o0, o1] = H.south, c = kit.collision, top = 4.42, xm = (x0 + x1) / 2, DADO = col('#77797a');
   kit.buf('white', xm, z0).flatPoly(rect(x0, z0 + 0.2, x1, z1), top, C.ceiling, 2, true);
   g.fb('terrazzo').flatPoly(rect(x0, z0, x1, s0), F + 0.012, col('#a9a7a0'), 2); g.fb('terrazzo').flatPoly(rect(x0, s1, x1, z1 + 0.15), 0.03, col('#a9a7a0'), 2);
   c.addPolygon(rect(x0, z0, x1, s0), F, 'concrete', 'floor'); c.addRamp(rect(x0, s0, x1, s1), [xm, s0], [xm, s1], F, 0, 'concrete', 'stair');
-  for (let k = 0; k < 6; k++) { const a = s0 + ((s1 - s0) * k) / 6, y = (F * (5 - k)) / 6; if (y > 0.01) kit.box('granite', xm, y / 2, (a + s1) / 2, x1 - x0, y, s1 - a, 0, col('#b9b8b4')); kit.box('granite', xm, y + F / 6 - 0.012, a - 0.02, x1 - x0, 0.034, 0.07, 0, FACE.NOSE); }
+  for (let k = 0; k < 6; k++) { const t = (s1 - s0) / 6, a = s0 + t * k, y = (F * (5 - k)) / 6; if (y > 0.01) kit.box('granite', xm, y / 2, a + t / 2, x1 - x0, y, t, 0, col('#b9b8b4')); kit.box('granite', xm, y + F / 6 - 0.012, a - 0.02, x1 - x0, 0.034, 0.07, 0, FACE.NOSE); }
   const side = (xa: number, za: number, xb: number, zb: number) => { kit.segBox('white', [xa, za], [xb, zb], 0, TOP, 0.16, C.white, 0, 0, 0.5); kit.segBox('granite', [xa, za], [xb, zb], 0, F + 0.9, 0.2, DADO, 0, 0, 0.5); };
   side(x0 - 0.02, z0 + 0.3, x0 - 0.02, z1); side(x1 + 0.02, z1, x1 + 0.02, z0 + 0.3);
   // back of the hall's wall, the way out in the south wall
