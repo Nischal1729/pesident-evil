@@ -203,6 +203,7 @@ export class Hud {
   }
 
   message(text: string, kind: 'info' | 'warn' | 'good'): void {
+    if (this.showHints && text === 'The Proctor is here') return; // (the banner says so, and what to do)
     for (const q of this.msgs.children) if ((q as HTMLElement).dataset.t === text && !q.classList.contains('fade')) return; // it says so already
     const m = el('div', `hud-msg ${kind}`);
     m.textContent = text;
@@ -457,17 +458,20 @@ export class Hud {
 
   /** Objective markers: over the place when in view, on the edge of the screen when not. */
   private updateMarkers(world: World, p: Survivor, cam: THREE.PerspectiveCamera): void {
-    const list: { at: V3; kind: string; label: string }[] = [];
+    const list: { at: V3; kind: string; label: string; of?: string; aside?: boolean }[] = [];
     let first = true;
     // several jobs at once ("Bio Lab: …", "Bus Pass: …"): each marker says which one it belongs to
     const jobs = world.shared.objectives.filter((o) => !o.done && !o.optional && o.markers?.length && o.title.includes(': ')).length > 1;
+    // somebody who is busy at one place isn't told from every edge of the screen about the others: those stay on the map
+    const reach = (m: V3): number => Math.hypot(m[0] - p.pos.x, m[1] - p.pos.y, m[2] - p.pos.z), busy = world.shared.objectives.find((o) => o.id === this.taskId && !o.done && !!o.markers?.some((m) => reach(m) < 32));
     for (const o of world.shared.objectives) if (!o.done) {
+      const close = Math.min(...(o.markers ?? []).map(reach));
       const job = jobs && !o.optional && o.title.includes(': ') ? o.title.split(': ')[0] : '';
       for (const m of o.markers ?? []) {
         // parts to be done in order carry their number; only the next one is big
         const i = o.ordered && o.steps ? o.steps.findIndex((s) => s.at && Math.abs(s.at[0] - m[0]) + Math.abs(s.at[2] - m[2]) < 0.1) : -1;
         const later = i >= 0 && o.steps!.some((s, k) => k < i && !s.done);
-        list.push({ at: m, kind: o.optional ? 'opt' : first && !later ? 'main' : 'main more', label: i >= 0 ? `${job ? `${job} ` : ''}${i + 1}.` : job });
+        list.push({ at: m, kind: o.optional ? 'opt' : first && !later ? 'main' : 'main more', label: i >= 0 ? `${job ? `${job} ` : ''}${i + 1}.` : job, of: o.id, aside: (!!busy && o !== busy) || (o.optional && reach(m) > 60) || (!o.ordered && o !== busy && reach(m) > close + 0.1) });
       }
       if (!o.optional && o.markers?.length) first = false;
     }
@@ -481,17 +485,9 @@ export class Hud {
     const placed: number[] = [];
     const W = this.root.clientWidth || innerWidth, H = this.root.clientHeight || innerHeight;
     let n = 0;
-    for (const { at, kind, label } of list) {
+    for (const { at, kind, label, aside } of list) {
       const d = Math.hypot(at[0] - p.pos.x, at[1] - p.pos.y, at[2] - p.pos.z);
       if (d < 2.2 || n >= 12) continue;
-      let m = this.markerEls[n];
-      if (!m) {
-        const root = el('div', 'hud-mk', '<i></i><span></span><u></u>');
-        this.markers.append(root);
-        m = { root, arrow: root.children[0] as HTMLElement, dist: root.children[1] as HTMLElement, last: '' };
-        this.markerEls.push(m);
-      }
-      n++;
       _mk.set(at[0], at[1] + 1.5, at[2]).applyMatrix4(cam.matrixWorldInverse);
       const behind = _mk.z > -0.1;
       if (behind) _mk.z = -0.1;
@@ -500,6 +496,15 @@ export class Hud {
       if (behind) { const l = Math.hypot(x, y) || 1; x = (x / l) * 9; y = (y / l) * 9; }
       const ex = 0.86, ey = 0.74, k = Math.max(Math.abs(x) / ex, Math.abs(y) / ey);
       const off = k > 1;
+      if (off && aside) continue;
+      let m = this.markerEls[n];
+      if (!m) {
+        const root = el('div', 'hud-mk', '<i></i><span></span><u></u>');
+        this.markers.append(root);
+        m = { root, arrow: root.children[0] as HTMLElement, dist: root.children[1] as HTMLElement, last: '' };
+        this.markerEls.push(m);
+      }
+      n++;
       if (off) { x /= k; y /= k; }
       const up = at[1] - p.pos.y;
       const floor = Math.abs(up) > 2.4 ? (up > 0 ? ' ↑' : ' ↓') : '';

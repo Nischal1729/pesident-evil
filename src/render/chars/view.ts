@@ -418,7 +418,7 @@ function inTheWay(p: THREE.Vector3, scale: number, c: THREE.Vector3, f: THREE.Ve
   const y = Math.max(p.y + 0.2, Math.min(p.y + 1.75 * scale, c.y + ay * t));
   const own = hyp(p.x - f.x, p.z - f.z) < 0.3; // the player: only when the camera is pressed against the back of the head
   const near = hyp(p.x - c.x, y - c.y, p.z - c.z);
-  if (own) return 0.75 * Math.max(0, Math.min(1, (0.75 - near) / 0.4));
+  if (own) return 0.85 * Math.max(0, Math.min(1, (0.95 - near) / 0.42));
   const side = hyp(c.x + ax * t - p.x, c.z + az * t - p.z, c.y + ay * t - y);
   const block = Math.sqrt(l2) * (1 - t) > 0.7 ? Math.max(0, Math.min(1, (0.75 - side) / 0.3)) : 0;
   const close = Math.max(0, Math.min(1, (1.15 - near) / 0.45));
