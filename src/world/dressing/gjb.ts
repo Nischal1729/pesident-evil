@@ -20,14 +20,14 @@ export function gjbGround(s: Stage): void {
   // entrance lobby: the reception as a last stand, the way to the stairs drawn in red
   const F = GJB_LOBBY.floor + 0.02;
   s.trail([[83.6, -109.4], [81.2, -109.0]], 0.75, GJB_EAST.floor + 0.01); s.trail([[79.4, -108.8], [77.4, -107.2], [77.6, -104.4], [78.6, -102.0]], 0.75, F); s.decal('blood_pool', 77.2, -106.4, 0.5, 1.7, 1.5, { y: F, alpha: 0.85 });
-  s.fallenChairs('chair', 71.6, -106.4, 2.0, 4, F); s.papers(72.5, -106.6, 2.8, 5, F); s.belongings(75.4, -108.6, 2.0, 6, F); s.cans(68.8, -103.2, 1.2, 3, F);
-  s.put('barricade_pile', 70.1, -106.2, H + 0.12, { y: F, solid: { h: 1.2, pad: -0.1 } });
-  s.put('standee', 67.0, -101.4, 0.5, { y: F }); s.put('standee', 77.9, -112.9, PI + 0.5, { y: F, pitch: -H + 0.05 });
-  s.put('balloons', 71.0, -102.4, 0.4, { y: F + 1.75 }); s.put('balloons', 75.3, -102.5, 1.4, { y: F + 1.7 }); s.put('bunting', 73.4, -100.7, 0, { y: F + 1.95 });
-  s.put('phones', 72.0, -102.9, 0.2, { y: F + 1.11 }); s.put('clipboard', 73.4, -102.9, 0.5, { y: F + 1.11 }); s.put('can', 74.2, -102.85, 0, { y: F + 1.11 }); s.lantern(75.2, -102.9, F + 1.11, F);
-  s.body('blanket', 74.6, -111.6, 1.2, F); s.put('wheelchair', 78.2, -107.9, 2.2, { y: F });
-  // office lounge: a line that never moved on
-  s.papers(68.4, -93.5, 2.4, 5, F); s.papers(68.4, -79.5, 2.2, 3, F); s.belongings(73.8, -96.6, 1.6, 4, F); s.fallenChairs('chair', 68.6, -97.4, 1.2, 2, F); s.trail([[68.2, -99.0], [68.0, -92.0], [67.6, -84.4], [64.2, -82.3]], 0.65, F);
+  s.papers(74.8, -108.0, 2.6, 5, F); s.belongings(75.6, -109.6, 1.6, 5, F); s.cans(67.0, -108.6, 1.2, 3, F); s.fallenChairs('chair', 76.4, -103.4, 1.0, 2, F);
+  s.put('barricade_pile', 78.0, -111.0, 0.5, { y: F, solid: { h: 1.2, pad: -0.1 } });
+  s.put('standee', 70.0, -109.2, PI - 0.4, { y: F }); s.put('standee', 71.6, -112.6, PI + 0.5, { y: F, pitch: -H + 0.05 });
+  s.put('balloons', 73.5, -101.9, 1.4, { y: F + 1.7 }); s.put('bunting', 71.25, -103.4, H, { y: F + 1.5 });
+  s.put('phones', 73.5, -104.6, 0.2 + H, { y: F + 1.12 }); s.put('clipboard', 73.5, -103.5, 0.5, { y: F + 1.12 }); s.put('can', 73.45, -103.0, 0, { y: F + 1.12 }); s.lantern(73.5, -102.4, F + 1.12, F);
+  s.body('blanket', 73.0, -113.6, 1.5, F); s.put('wheelchair', 78.4, -106.4, 2.2, { y: F });
+  // admissions lounge: a line that never moved on
+  s.papers(64.4, -100.4, 1.2, 3, F); s.papers(67.9, -90.4, 1.2, 4, F); s.belongings(64.2, -90.6, 0.9, 4, F); s.belongings(68.1, -96.6, 0.8, 3, F); s.trail([[65.6, -107.6], [64.5, -104.6], [64.3, -96.0], [64.6, -90.6], [65.2, -84.2], [62.8, -82.2]], 0.65, F);
   s.put('toran', 58.7, -82.2, H, { y: 2.55 });
   // corridor A
   s.trail([[57.6, -82.0], [52.8, -81.8], [47.4, -82.6], [44.2, -81.9]], 0.7, G); s.papers(49.5, -82.1, 3.2, 5, G); s.papers(36.5, -82.2, 4.2, 5, G); s.belongings(43.5, -82.2, 3, 5, G); s.belongings(31.6, -82.3, 2.2, 3, G);
@@ -117,7 +117,7 @@ export function gjbHall(s: Stage): void {
   const y = 6.14;
   s.put('barricade_pile', 60.8, -109.0, PI + 0.06, { y, solid: { h: 1.2, pad: -0.15 } });
   s.papers(66.5, -106.8, 3.4, 6, y); s.belongings(72.5, -103.3, 3.0, 5, y); s.belongings(63.6, -111.2, 1.6, 3, y);
-  s.fallenChairs('chair', 76.6, -103.4, 1.4, 2, y); s.put('standee', 68.3, -101.0, PI + 0.12, { y });
+  s.fallenChairs('chair', 76.6, -103.4, 1.4, 2, y); s.put('standee', 72.2, -101.6, PI + 0.3, { y });
   s.trail([[68.9, -107.0], [66.2, -108.6], [63.8, -111.4], [62.6, -113.4]], 0.7, y); s.body('sheet', 78.4, -104.6, 1.5, y);
 }
 

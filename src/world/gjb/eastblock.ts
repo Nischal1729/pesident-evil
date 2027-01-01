@@ -83,11 +83,11 @@ function slabPoly(notch: [number, number, number, number]): V2[] {
 }
 
 function cafe(kit: WorldKit, g: GroupKit): void {
-  const c = kit.collision, zN = GJB_HALL.back, xp = N.passage, zl = N.landing, RED = col('#a8382c'), DEEP = col('#7d2a22'), oak = col('#a5703f'), leg = col('#8a5c30');
+  const c = kit.collision, zN = GJB_HALL.back, xp = N.passage, zl = N.landing, RED = col('#9c3430'), DEEP = col('#742725'), oak = col('#a5703f'), leg = col('#8a5c30');
   c.addPolygon([[X0, Z0], [fx(Z0), Z0], [fx(Z1), Z1], [X0, Z1]], L1 - S1, 'concrete', 'slab', S1);
   // floor: pale granite with a dark band round the room
   const plan: V2[] = [[X0, zN], [xp, zN], [xp, zl], [fx(zl), zl], [fx(Z1), Z1], [X0, Z1]];
-  floor(g, plan, L1 + 0.05, col('#857b71'));
+  floor(g, plan, L1 + 0.05, col('#6f655c'));
   for (const q of [rect(X0 + 0.3, zN + 0.4, X0 + 0.6, Z1 - 0.5), rect(X0 + 0.3, Z1 - 0.8, FL[0] - 0.3, Z1 - 0.5), rect(X0 + 0.3, zN + 0.4, xp - 0.3, zN + 0.7)]) floor(g, q, L1 + 0.056, col('#3b3c3e'), 'polished', 1);
   floor(g, [[xp, zN], [N.stair[0] - 0.2, zN], [N.stair[0] - 0.2, N.stair[2]], [fx(N.stair[2]), N.stair[2]], [fx(zl), zl], [xp, zl]], L1 + 0.05, col('#9d9a94'));
   // the wall beside the stair landing: red to the cafe, granite with the lift and a white service door to the landing
@@ -115,6 +115,13 @@ function cafe(kit: WorldKit, g: GroupKit): void {
   for (let k = 0; k < 64; k++) { const u = (k * 0.618) % 1, v = ((k * 0.377) % 1), r = 0.1 + ((k * 7) % 5) * 0.05; g.box('paint', X0 + 0.5 + u * 10.4, L1 + 1.25 + v * 2.2, SOUTH_WALL - 0.125, r * 2, r * 2, 0.03 + (k % 3) * 0.012, 0, k % 3 ? DEEP : col('#b9493a'), 0.5); }
   kit.box('dark', 64.3, L1 + 3.05, -77.3, 8.2, 0.5, 0.5, 0, col('#2a1d19'));
   for (let x = 61; x < 68; x += 1.1) { g.b('metal').beam([x, L1 + 2.8, -77.3], [x, L1 + 2.45, -77.3], 0.02, 0.02, C.steel); g.box('metal', x, L1 + 2.4, -77.3, 0.2, 0.16, 0.2, 0.78, col('#a8693c')); g.light(x, L1 + 2.31, -77.3, 0.12, 0.02, 0.12); }
+  // the bar just inside the glass to the entrance hall: fluted dark timber under a stone top, a granite column at its end
+  const UMB = col('#4b2f24');
+  kit.box('wood', 69.6, L1 + 0.55, -91.3, 6.0, 1.1, 0.7, 0, UMB, 0.5); g.box('polished', 69.6, L1 + 1.12, -91.3, 6.1, 0.05, 0.84, 0, col('#6b625a'), 0.5);
+  for (let x = 66.7; x < 72.56; x += 0.12) g.box('wood', x, L1 + 0.55, -91.67, 0.06, 1.04, 0.05, 0, col('#5f3c2d'), 0.5);
+  for (let z = -91.6; z < -90.98; z += 0.12) for (const x of [66.57, 72.63]) g.box('wood', x, L1 + 0.55, z, 0.05, 1.04, 0.06, 0, col('#5f3c2d'), 0.5);
+  c.addPolygon(rect(66.5, -91.75, 72.7, -90.9), 1.15, 'wood', 'desk', L1);
+  g.box('metal', 68.2, L1 + 1.38, -91.2, 0.7, 0.46, 0.46, 0, col('#a7acb0')); g.box('dark', 71.2, L1 + 1.3, -91.2, 0.34, 0.3, 0.05, 0.2, col('#15171a'));
   // leather settees along the garden front (2025 tour 9:12)
   for (const [x, z] of [[76.9, -87.2], [78.9, -87.2]]) { g.box('wood', x, L1 + 0.2, z, 1.7, 0.14, 0.8, 0, leg, 0.5); g.box('paint', x, L1 + 0.36, z, 1.5, 0.2, 0.7, 0, col('#23262c')); g.box('paint', x, L1 + 0.66, z + 0.32, 1.5, 0.5, 0.14, 0, col('#23262c')); for (const a of [-0.82, 0.82]) g.box('wood', x + a, L1 + 0.4, z, 0.08, 0.55, 0.8, 0, oak, 0.5); }
   // oak tables for four, oak chairs; the lanes between them lead from door to door
@@ -125,14 +132,15 @@ function cafe(kit: WorldKit, g: GroupKit): void {
     for (const a of [-1, 1]) for (const s of [-1, 1]) if (((x * 7.3 + z * 3.1 + a * 2 + s * 5) % 9 + 9) % 9 > 0.8) oakChair(g, turned ? x + s * 0.68 : x + a * 0.32, L1, turned ? z + a * 0.32 : z + s * 0.68, (turned ? (s > 0 ? -Math.PI / 2 : Math.PI / 2) : (s > 0 ? Math.PI : 0)) + Math.sin(x * 5 + z * 9 + a * 3 + s) * 0.35);
     c.addPolygon(rect(x - sx / 2, z - sz / 2, x + sx / 2, z + sz / 2), 0.78, 'wood', 'prop', L1);
   };
-  for (const [x, z] of [[61.0, -94.0], [64.0, -94.0], [71.5, -94.0], [64.5, -90.5], [67.5, -90.5], [70.5, -90.5], [61.5, -87.0], [64.5, -87.0], [67.5, -87.0], [70.5, -87.0], [64.5, -83.5], [67.5, -83.5], [70.5, -83.5], [73.5, -84.5], [79.5, -84.5], [73.5, -81.0], [76.5, -81.0], [79.5, -81.0]] as V2[]) table(x, z, x > 79);
+  for (const [x, z] of [[61.0, -94.0], [63.6, -93.6], [61.6, -90.4], [61.5, -87.0], [64.5, -87.0], [67.5, -87.0], [70.5, -87.0], [64.5, -83.5], [67.5, -83.5], [70.5, -83.5], [73.5, -84.3], [79.6, -84.2], [62.4, -84.6], [73.5, -81.0], [76.5, -81.0], [79.6, -81.0], [61.4, -80.4], [67.5, -80.6], [70.5, -80.6]] as V2[]) table(x, z, x > 79);
   // timber slats with lines of light under the dark soffit
   const l2 = slabPoly(FL), up: V2[] = [[X0, zN], [fx(zN), zN], [fx(Z0), Z0], [X0, Z0]];
   ceiling(kit, l2, S2 - 0.02, col('#1a1b1d')); ceiling(kit, up, S2 - 0.02, col('#1a1b1d'));
   for (let z = zN + 0.3; z < Z1 - 0.2; z += 0.28) {
     const xEnd = z > FL[1] - 0.2 ? FL[0] - 0.1 : z < zl ? xp - 0.1 : fx(z) - 0.15;
-    g.box('wood', (X0 + 0.15 + xEnd) / 2, S2 - 0.42, z, xEnd - X0 - 0.15, 0.14, 0.07, 0, col('#9a7350'), 0.5);
+    g.box('wood', (X0 + 0.15 + xEnd) / 2, S2 - 0.42, z, xEnd - X0 - 0.15, 0.14, 0.07, 0, col('#6d4936'), 0.5);
   }
+  for (let x = X0 + 1.2; x < 80.5; x += 2.4) g.box('wood', x, S2 - 0.33, (Math.max(zN, x > xp ? zl : zN) + 0.2 + (x > FL[0] - 0.2 ? FL[1] : Z1) - 0.2) / 2, 0.08, 0.12, (x > FL[0] - 0.2 ? FL[1] : Z1) - 0.4 - Math.max(zN, x > xp ? zl : zN), 0, col('#5d3d2d'), 0.5);
   for (let z = zN + 1.0; z < FL[1] - 0.3; z += 2.0) { const x1 = z < zl ? xp - 0.4 : fx(z) - 0.4; g.light((X0 + 0.4 + x1) / 2, S2 - 0.5, z, x1 - X0 - 0.4, 0.02, 0.05); }
   for (const p of [[64, -90], [65, -81], [77, -84]]) kit.lampPoints.push(new THREE.Vector3(p[0], S2 - 0.8, p[1]));
   ceiling(kit, [[xp, zN], [fx(zN), zN], [fx(zl), zl], [xp, zl]], S2 - 0.4, C.ceiling, g);
@@ -152,6 +160,7 @@ function upper(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   }
   c.addRamp(rect(x0, z0, x1, z1), [x0, zc], [x1, zc], L1, L2, 'concrete', 'stair', L1 - S1);
   // solid white balustrade wall on the open (north) side, following the flight up to the L2 slab soffit; stepped collision
+  const FLANK = col('#5b2b28');
   const side = new GeoBuffer({ color: true });
   const zs = z0 - 0.1;
   const q = (x: number) => L1 + ((L2 - L1) * (x - x0)) / (x1 - x0);
@@ -159,20 +168,20 @@ function upper(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const topAt = (x: number) => Math.min(q(x) + 1.0, S2);
   for (const [xa, xb] of [[x0, xk], [xk, x1]]) {
     for (const [zf, nz] of [[zs - 0.1, -1], [zs + 0.1, 1]] as [number, number][]) {
-      const i0 = side.vert(xa, L1 - 0.02, zf, 0, 0, nz, 0, 0, C.wall), i1 = side.vert(xb, L1 - 0.02, zf, 0, 0, nz, 1, 0, C.wall);
-      const i2 = side.vert(xb, topAt(xb), zf, 0, 0, nz, 1, 1, C.wall), i3 = side.vert(xa, topAt(xa), zf, 0, 0, nz, 0, 1, C.wall);
+      const i0 = side.vert(xa, L1 - 0.02, zf, 0, 0, nz, 0, 0, FLANK), i1 = side.vert(xb, L1 - 0.02, zf, 0, 0, nz, 1, 0, FLANK);
+      const i2 = side.vert(xb, topAt(xb), zf, 0, 0, nz, 1, 1, FLANK), i3 = side.vert(xa, topAt(xa), zf, 0, 0, nz, 0, 1, FLANK);
       if (nz > 0) side.quad(i0, i1, i2, i3); else side.quad(i0, i3, i2, i1);
     }
-    const t0 = side.vert(xa, topAt(xa), zs - 0.1, 0, 1, 0, 0, 0, C.wall), t1 = side.vert(xb, topAt(xb), zs - 0.1, 0, 1, 0, 1, 0, C.wall);
-    const t2 = side.vert(xb, topAt(xb), zs + 0.1, 0, 1, 0, 1, 1, C.wall), t3 = side.vert(xa, topAt(xa), zs + 0.1, 0, 1, 0, 0, 1, C.wall);
+    const t0 = side.vert(xa, topAt(xa), zs - 0.1, 0, 1, 0, 0, 0, FLANK), t1 = side.vert(xb, topAt(xb), zs - 0.1, 0, 1, 0, 1, 0, FLANK);
+    const t2 = side.vert(xb, topAt(xb), zs + 0.1, 0, 1, 0, 1, 1, FLANK), t3 = side.vert(xa, topAt(xa), zs + 0.1, 0, 1, 0, 0, 1, FLANK);
     side.quad(t0, t3, t2, t1);
   }
-  const e0 = side.vert(x0, L1, zs - 0.1, -1, 0, 0, 0, 0, C.wall), e1 = side.vert(x0, L1, zs + 0.1, -1, 0, 0, 1, 0, C.wall);
-  const e2 = side.vert(x0, topAt(x0), zs + 0.1, -1, 0, 0, 1, 1, C.wall), e3 = side.vert(x0, topAt(x0), zs - 0.1, -1, 0, 0, 0, 1, C.wall);
+  const e0 = side.vert(x0, L1, zs - 0.1, -1, 0, 0, 0, 0, FLANK), e1 = side.vert(x0, L1, zs + 0.1, -1, 0, 0, 1, 0, FLANK);
+  const e2 = side.vert(x0, topAt(x0), zs + 0.1, -1, 0, 0, 1, 1, FLANK), e3 = side.vert(x0, topAt(x0), zs - 0.1, -1, 0, 0, 0, 1, FLANK);
   side.quad(e0, e1, e2, e3);
   // east end (seen from the nook under the L2 landing)
-  const f0 = side.vert(x1, L1, zs - 0.1, 1, 0, 0, 0, 0, C.wall), f1 = side.vert(x1, L1, zs + 0.1, 1, 0, 0, 1, 0, C.wall);
-  const f2 = side.vert(x1, topAt(x1), zs + 0.1, 1, 0, 0, 1, 1, C.wall), f3 = side.vert(x1, topAt(x1), zs - 0.1, 1, 0, 0, 0, 1, C.wall);
+  const f0 = side.vert(x1, L1, zs - 0.1, 1, 0, 0, 0, 0, FLANK), f1 = side.vert(x1, L1, zs + 0.1, 1, 0, 0, 1, 0, FLANK);
+  const f2 = side.vert(x1, topAt(x1), zs + 0.1, 1, 0, 0, 1, 1, FLANK), f3 = side.vert(x1, topAt(x1), zs - 0.1, 1, 0, 0, 0, 1, FLANK);
   side.quad(f0, f3, f2, f1);
   mergeInto(kit.buf('white', x0, z0), side);
   kit.buf('metal', x0, z0).beam([x0, q(x0) + 1.1, zs + 0.13], [xk, S2 + 0.1, zs + 0.13], 0.05, 0.05, C.steel);

@@ -10,7 +10,7 @@ export const P = {
   gate: [156, H, -131] as V3,
   spawn: [128, H, -126] as V3,
   lobbyDoor: [89.5, 0, -109] as V3,
-  lobby: [72, 0.9, -107] as V3,
+  lobby: [75.5, 0.9, -108.4] as V3,
   lounge: [72, GJB_L2, -80.5] as V3,
   quadIn: [37, 6, -88] as V3,
 };

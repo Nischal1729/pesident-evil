@@ -208,9 +208,9 @@ function porch(kit: WorldKit): void {
   kit.segBox('polished', pa, pb, 1.75, 1.8, 1.1, COPING, 0, 0, 0.5);
   mixedBed(kit, strip(st1 + 0.45, rz1 - 0.1, 1.2, 2.04), 1.78, 59, 0.7, 0.36);
   c.addPolygon(strip(st1 + 0.35, rz1, 1.1, 2.14), 1.8, 'concrete', 'planter');
-  // glass doors behind: a tall dark header over the sliding leaves, which stand open in the middle (panes: gjb/nelobby.ts)
+  // glass doors behind, glazed up to the soffit; the sliding leaves stand open in the middle (panes: gjb/nelobby.ts)
   const dz0 = pierS + 0.6, dz1 = zS - 1.45, oD = glassO + 0.32, [o0, o1] = GJB_LOBBY.doors;
-  kit.segBox('metal', P(dz1, oD), P(dz0, oD), 3.55, soff, 0.12, col('#17191c'));
+  for (const [y0, y1] of [[3.5, 3.6], [soff - 0.22, soff]]) kit.segBox('metal', P(dz1, oD), P(dz0, oD), y0, y1, 0.12, col('#17191c'));
   for (const z of [dz0, dz0 + 1.03, o0 - 0.04, o0 + 0.06, o1 - 0.06, o1 + 0.04, o1 + 1.35, o1 + 2.7, dz1]) kit.box('metal', E(z) + oD, (floor + soff) / 2, z, 0.08, soff - floor, 0.07, 0, FRAME);
   for (const z of [o0 - 0.2, o1 + 0.2]) kit.box('metal', E(z) + oD + 0.1, floor + 1.15, z, 0.05, 1.2, 0.05, 0, col('#a9adb0'));
   for (const [za, zb] of [[pierS, dz0], [dz1, dz1 + 0.06]]) kit.segBox('metal', P(zb, oD), P(za, oD), floor, soff, 0.1, col('#17191c'));

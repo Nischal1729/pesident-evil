@@ -106,22 +106,26 @@ function corridors(kit: WorldKit, g: GroupKit): void {
   for (const x of [B[0] + 0.2, B[2] - 0.2]) g.pane([x, nz + 0.1], [x, nz + 1.25], 0.05, 2.45);
 }
 
+/** Inner face of the north wall between the road door and the east wing (x 54…59), on the line of the lobby's north wall beyond it. */
+export function vestibuleWallZ(x: number): number {
+  const xc = DRIVE_THROUGH.x0, z0 = G.northDoorZ(xc) + 0.3;
+  return x < xc ? G.northDoorZ(x) + 0.3 : x < 59 ? z0 + ((driveFootpathZ(59) + 0.35 - z0) * (x - xc)) / (59 - xc) : driveFootpathZ(x) + 0.35;
+}
 /**
- * The vestibule behind the black glass doors to the road (2025 tour 6:30, SmHnHHxbpaE 19:10): granite, a desk for the watch, a
- * portal to the ramp that rises to the entrance lobby (gjb/nelobby.ts).
+ * The vestibule behind the black glass doors to the road (2025 tour 6:30, SmHnHHxbpaE 19:10): granite, a desk for the watch;
+ * from it the ramp rises east to the entrance lobby (gjb/nelobby.ts).
  */
 function vestibule(kit: WorldKit, g: GroupKit): void {
-  const c = kit.collision, [, z1, x1] = G.vestibule, x0 = G.corridorB[2], [p0, p1] = GJB_LOBBY.portal, xc = DRIVE_THROUGH.x0;
-  const n0 = (x: number) => (x < xc ? G.northDoorZ(x) + 0.3 : G.northDoorZ(xc) + 0.3 + ((driveFootpathZ(x1) + 0.35 - G.northDoorZ(xc) - 0.3) * (x - xc)) / (x1 - xc));
+  const c = kit.collision, [, z1, x1] = G.vestibule, x0 = G.corridorB[2], xc = DRIVE_THROUGH.x0, zo = GJB_LOBBY.portal[1] + 0.1, n0 = vestibuleWallZ;
   const poly: V2[] = [[x0, n0(x0)], [xc, n0(xc)], [x1, n0(x1)], [x1, z1], [x0, z1]], GRAN = col('#c4c1b9');
   floor(g, poly, 0.03, col('#aeaba4')); ceiling(kit, poly, CEIL, C.ceiling, g);
-  for (const [a, b] of [[x0, xc], [xc, x1]]) { kit.segBox('granite', [a, n0(a) - 0.1], [b, n0(b) - 0.1], 0, SOFFIT, 0.2, GRAN, 0, 0, 0.5); c.addPolygon([[a, n0(a) - 0.3], [b, n0(b) - 0.3], [b, n0(b)], [a, n0(a)]], SOFFIT, 'concrete', 'wall'); }
+  for (const [a, b] of [[x0, xc], [xc, 59]]) { kit.segBox('granite', [a, n0(a) - 0.1], [b, n0(b) - 0.1], 0, SOFFIT, 0.2, GRAN, 0, 0, 0.5); c.addPolygon([[a, n0(a) - 0.3], [b, n0(b) - 0.3], [b, n0(b)], [a, n0(a)]], SOFFIT, 'concrete', 'wall'); }
   kit.box('granite', (x0 + x1) / 2, CEIL / 2, z1 - 0.13, x1 - x0, CEIL, 0.06, 0, GRAN, 0.5);
-  for (const [a, b, y] of [[n0(x1), p0, 0], [p1, z1, 0], [p0, p1, 3.0]]) { kit.box('granite', x1 - 0.1, (y + SOFFIT) / 2, (a + b) / 2, 0.24, SOFFIT - y, b - a, 0, GRAN, 0.5); c.addPolygon(rect(x1 - 0.22, a, x1 + 0.02, b), SOFFIT - y, 'concrete', 'wall', y); }
-  for (const z of [p0 - 0.1, p1 + 0.1]) kit.box('stone', x1 - 0.1, 1.5, z, 0.36, 3.0, 0.2, 0, col('#8f8d88'), 0.5);
-  kit.box('stone', x1 - 0.1, 2.9, (p0 + p1) / 2, 0.36, 0.2, p1 - p0, 0, col('#8f8d88'), 0.5);
-  kit.box('granite', 56.6, 0.52, -108.9, 2.0, 1.04, 0.6, 0, col('#9a9892'), 0.5); g.box('polished', 56.6, 1.06, -108.9, 2.1, 0.05, 0.7, 0, col('#3c3e41'), 0.5); c.addPolygon(rect(55.55, -109.25, 57.65, -108.55), 1.1, 'concrete', 'desk');
-  for (const x of [55.4, 57.6]) tube(g, x, CEIL, -110.6, 1.2, false);
+  // beside the ramp: the end of the admission office; over its foot the step up to the higher ceiling
+  kit.box('granite', x1 + 0.1, SOFFIT / 2, (zo + z1) / 2, 0.24, SOFFIT, z1 - zo, 0, GRAN, 0.5); c.addPolygon(rect(x1 - 0.02, zo, x1 + 0.22, z1), SOFFIT, 'concrete', 'wall');
+  kit.box('stone', x1 + 0.1, (CEIL + SOFFIT) / 2 - 0.1, (n0(x1) + zo) / 2, 0.24, SOFFIT - CEIL + 0.3, zo - n0(x1), 0, col('#8f8d88'), 0.5);
+  kit.box('granite', 54.75, 0.52, -108.7, 0.6, 1.04, 1.7, 0, col('#9a9892'), 0.5); g.box('polished', 54.75, 1.06, -108.7, 0.7, 0.05, 1.8, 0, col('#3c3e41'), 0.5); c.addPolygon(rect(54.4, -109.6, 55.1, -107.8), 1.1, 'concrete', 'desk');
+  tube(g, 54.8, CEIL, -111.2, 1.2, false);
 }
 
 // ------------------------------------------------------------------------------------------------ rooms

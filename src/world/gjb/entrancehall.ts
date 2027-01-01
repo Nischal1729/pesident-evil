@@ -19,7 +19,7 @@ import { PORCH_DOORS } from './roaddeck';
 import { gridCover, GroupKit, rect } from './util';
 
 const S = driveFootpathZ, L1 = GJB_L1, H = GJB_HALL, Y = L1 + H.step, TOP = H.top;
-const MARBLE = col('#98948d'), BLACKSQ = col('#1d1e20'), GRANITE = col('#cfccc3'), BASE = col('#4a4f55'), SLATE = col('#84888f'), BROWN = col('#5a4236'), DARKST = col('#2c2826');
+const MARBLE = col('#7d7972'), BLACKSQ = col('#1d1e20'), GRANITE = col('#cfccc3'), BASE = col('#4a4f55'), SLATE = col('#84888f'), BROWN = col('#5a4236'), DARKST = col('#2c2826');
 /** where the relief's wall ends and the south-east part of the hall begins */
 const ZB = -106.07;
 /** the relief's wall stands between the pylon beside the doors and the one at its other end, turned about 110° to the doors (2025 tour 9:38, 9:54) */

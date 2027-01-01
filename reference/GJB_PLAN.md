@@ -19,15 +19,15 @@ L: seen, place unsure. Sources: `tour` = tour.mp4 (2025, same film as uxqjCJBCP_
 | Room | Where | What | Source | |
 |---|---|---|---|---|
 | Porch | x 80…86, z −116…−100 | 7 granite steps (+1.1 m), cream portal box, sliding glass doors facing east | tour 5:40, cFQA 6:38 | H |
-| **Entrance lobby** | x 66…80, z −115…−97 | reception of granite with a walnut strip and the **walnut slat wall with the gold compass** on the left coming in; black steel chairs along the north windows over the drive-through; white ceiling with black slots | tour 5:46–6:15, ZyeL 26:04, cFQA 6:38–7:02 | H |
+| **Entrance lobby** | x 60…81, z −115…−100 | the **walnut slat wall with the gold compass faces the doors** (x ≈ 71, z −107…−100), reception of pale granite in front of it; left a granite wall with copper strips and the stair; right of the slat wall the lobby runs on west past the glass front "OFFICE OF ADMISSIONS"; granite columns and black steel chairs along the north windows over the drive-through; white ceiling with black slots | tour 5:57–6:15, ZyeL 26:08–26:20, cFQA 6:38–7:02 | H |
 | Stair to L1 | x 77…81, z −102…−91 | granite, rises **south** along the east front | tour 6:02 | H |
-| Ramp down | x 59…66, z −114…−109 | 1.1 m between granite parapets, glazed admission office on its south | tour 6:20 | H |
-| Vestibule | x 52…59, z −113…−103 | black glass doors to the road's footpath, granite portals | tour 6:30, SmHn 19:10 | H |
+| Ramp down | x 52…62, z −113…−110 | 1.1 m between granite parapets, lattice ceiling with LED lines, a glazed office on its south, windows to the road on its north; at its foot 6 steps up to the atrium and a black glass door to the road | tour 6:17–6:32 | H |
+| Vestibule | x 52…56, z −113…−107 | black glass doors to the road's footpath, granite | tour 6:30, SmHn 19:10 | H |
 | Atrium | south of it | red wall with the gold tree, chrome elephant, white parapets, stairs beside | tour 7:01, SmHn 6:30, 18:42 | H look, M place |
 | **Admission hall** | x 20…52, z −109…−97, under the covered plaza | 8 oak counters with blue plates at the **east** end, slat ceiling with LED lines, oak-clad columns, racks and a maroon board on the north wall; open south to the sports hall | tour 7:12, SmHn 18:42, ZyeL 16:36 | H |
 | Sports hall | x 25…51, z −93…−24, under the Quad | court 4.5 m **below** the road, galleries with a red track at road level, white fins, dark steel beams | tour 7:38, SmHn 17:30, ZyeL 17:01 | H look, M size |
 | **Assessment Centre** | library block | see below | gjb_tour 8:33, tour 8:10, SmHn 19:40 | H |
-| Counselling lounge | x 60…82, z −97…−76 | frosted-pixel glass front, numbered cabins on both sides, door on into the food hall | ZyeL 26:20–26:48 | M |
+| Admissions lounge | x 63…69, z −106…−94 | behind the glass front with a jagged band of white squares: white walls with dark-framed windows and doors on both sides, linked chairs in the middle, a big screen on the end wall 11 m in, left of it a glass door into the food hall (granite columns with lamps show through it) | ZyeL 26:20–26:48, cFQA 6:40–6:48 | H look, M length |
 | **Food hall** | x 60…86, z −76…−15 | behind the east colonnade: granite columns with lamps, brick-red piers, black ceiling with square LED rings, black ribbed counter with a steel hood | SmHn 16:24–17:28, cFQA 11:16, ZyeL 18:03 | H look, M ends |
 | Food court lobby, industry labs | south of it | "FOOD COURT", corridor to F-Block's side | ZyeL 18:36, SmHn 12:22 | L |
 
@@ -42,7 +42,7 @@ line, oak frames, hanging elephant signs with the room number, LED panels; red s
 | Room | Where | What | Source | |
 |---|---|---|---|---|
 | **Entrance hall** | over the lobby, x 59…81, z −115…−95 | elephant relief, brown marble, coffered timber ceiling, oak chairs, grand stair; north glass to the plaza ("Peoples Education Society" doors) | gjb_tour 2:53–3:39, tour 8:52–9:47 | H |
-| **Red café** | x 59…82, z −95…−77 | red walls, oak chairs, clear glass to the Quad's colonnade and to the garden front | gjb_tour 3:20, 6:25, tour 9:30 | H |
+| **Red café** | x 59…82, z −95…−77 | red end wall with discs and waves, oak tables and chairs, leather settees at the garden glass, a fluted dark bar just inside the glass screen to the hall, clear glass to the Quad's colonnade and to the garden front; a glass door to the landing of the granite stair | gjb_tour 3:20, 6:25, tour 9:06–9:32 | H |
 | Rooms behind slate walls | x 59…86, z −77…−20 | small dark windows and a door on the colonnade; the inside is never shown | gjb_tour 6:25 | L |
 | Passage to the Law terrace | z −20…−12 | white slat ceiling, TV wall between granite panels, lift, palms | tour 14:20–14:58 | H |
 | Covered plaza, terrace | z −121…−95 | yellow-wood columns, steel footbridge, cone lamps | gjb_tour 2:10–2:36 | H |
@@ -63,3 +63,42 @@ violinist. The order is from the walks, the places are loose.
 5. Yellow-column hall, library front and museum lobby missing.
 6. Admission counters on L1 over the lobby instead of on G under the covered plaza.
 7. Red café missing, grand stair in the L1 hall ended at a shut door, no passage to the Law terrace.
+
+## Floors: what proves them
+| Room | Floor | Proof | Sure? |
+|---|---|---|---|
+| Entrance lobby, lounge, ramp, vestibule | G, 0.9 m up | the porch's 7 steps rise from the drive (tour 5:49); the ramp goes down to the road's level (tour 6:17) | yes |
+| Entrance hall, red café, covered plaza, Quad | 1st | one walk without steps from the hall through the glass doors to the plaza and the Quad (tour 9:20–10:24, gjb_tour 2:36–6:31); the lobby's stair ends at the café's door (tour 8:54–9:12) | yes |
+| Admission hall, atrium, sports hall galleries | G | the door to the road is a few steps from the atrium (tour 6:30–7:01); the court lies one flight lower (tour 7:38) | yes |
+| Assessment Centre | G | its plan board hangs at the foot of the library block's lifts, one flight below the yellow-column hall (gjb_tour 8:33) | yes; the board's outline is the block's |
+| Food hall | G | level with the lounge's door (ZyeL 26:44) and with the east walkway (SmHn 16:24) | yes |
+| Yellow-column hall, museum lobby, library's lower floor | 1st | 2–3 steps up from the Quad's west colonnade (SmHn 3:11) | yes |
+| Seminar halls "GJBC 1A, 1B, 2A, 2B" | 1st and 2nd | names on the university's event pages | floors yes, **place in the building not shown anywhere: open** |
+| Students' lounge with rooms 201 and 202 | 2nd | – | **ours**, no source |
+
+## Room by room: the game against the footage
+Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`, left the frame, right the game from the same place. "Left" = known and still different.
+
+**Entrance lobby** (`lobby_reception`, `lobby_from_the_doors`, `lobby_portal`, `lobby_looking_out`, `lobby_porch`; src/world/gjb/nelobby.ts)
+* Done: NE corner (owner); slat wall faces the doors (tour 5:57–6:02: its near end is the right one); reception with a ledge of orange wood (tour 6:02); granite wall with two copper strips between slat wall and stair (tour 6:01); stair foot left of it (cFQA 6:54); granite columns with dark bases and caps, chairs between them, black squares along the windows (ZyeL 26:17); glass to the ceiling at the doors (cFQA 6:51); glass case with a plant (ZyeL 26:13); mat and jagged white squares on the office glass (cFQA 6:40–6:48); dark steel soffit over the portal (tour 6:17).
+* Left: real ceiling about 4.0 m, ours 4.35; the floor's speckle is finer.
+
+**Ramp, vestibule** (`lobby_ramp`; nelobby.ts, ground.ts)
+* Done: parapets, lattice ceiling with lights, glazed office (tour 6:21–6:32).
+* Left: the 6 steps up to the atrium at its foot (tour 6:25) come with the atrium; the windows on its right are a wall here (the cladding outside has none west of x 59); the planted ledge is ours.
+
+**Granite stair** (`lobby_stair`; nelobby.ts)
+* Done: granite wall with copper strips on the right, granite parapet under the glazing on the left (tour 8:54), landing with glass doors to the café, lift and way to the hall on the right (tour 9:00–9:24).
+* Left: one straight flight here; nobody films whether the real one has a landing half-way.
+
+**Admissions lounge** (`admissions_lounge`, `admissions_glass`; nelobby.ts)
+* Done: white walls, dark base, framed windows and doors, number boxes, linked chairs, tray of light, screen on the end wall (ZyeL 26:22–26:44).
+* Left: 30 m long instead of about 12: its south part belongs to the food hall. The door to the ground-floor corridor is ours.
+
+**Entrance hall, 1st floor** (`hall_relief`, `hall_screen`; entrancehall.ts)
+* Done: elephant relief, marble with black squares, slat ceiling, broad stair, glass screen to the café, chairs in rows, showcases (tour 9:20–9:56, gjb_tour 2:53–3:39).
+* Left: the carved coffers of the ceiling's middle (gjb_tour 3:28); where the broad stair leads is not filmed.
+
+**Red café** (`red_cafe`; eastblock.ts)
+* Done: 1st floor between the Quad and the garden; red end wall with relief, bar, oak tables and chairs, settees (tour 9:06–9:32).
+* Left: fewer tables than real (walkers need lanes); the flight to the 2nd floor on its south wall is ours.

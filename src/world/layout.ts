@@ -158,15 +158,18 @@ export const GJB_EAST = {
 export const GJB_HALL = { x0: 58.3, relief: 70.6, back: -95.35, step: 0.14, top: GJB_L1 + 6, front: { s0: 11.38, s1: 22.14, stair: 7.12, porch: 19.3 } };
 /**
  * The entrance lobby on the ground floor in the north-east corner, behind the porch (gjb/nelobby.ts; plans: reference/GJB_PLAN.md).
- * Floor at the walkway's height. x0 = west wall with the portal (z range) to the ramp down to the vestibule (x = 59), z1 = south
- * wall with the slat wall and the glass door to the office lounge; `stair` [x0, z foot, z head] rises south along the glazing
+ * Floor at the walkway's height. x0 = west wall with the portal (z range) to the `ramp` (x range) down to the vestibule; z1 = south
+ * wall beside the stair; `slat` = the walnut slat wall that faces the doors: [x of its face, z of its north end], past which the
+ * lobby runs on west along the glass front of the admissions office. `stair` [x0, z foot, z head] rises south along the glazing
  * to the 1st floor, where its landing runs to z `landing`; `voidZ` = north edge of the opening over it. `doors`: open part of
- * the porch's glass front. `lounge`: the office lounge south of it [x0, z0, z1], its west door (z range) and the way to the food hall (x range).
+ * the porch's glass front. `lounge`: the admissions lounge [x0, z0, z1] with its aisle (x), the gap in its glass front (x), its
+ * west door (z) and the way to the food hall (x).
  */
 export const GJB_LOBBY = {
-  x0: 66, z1: -100.3, floor: 0.9, ceil: 5.25, portal: [-112.9, -110.5] as V2, doors: [-110.6, -107.5] as V2,
+  x0: 61.6, z1: -100.3, floor: 0.9, ceil: 5.25, portal: [-112.8, -109.9] as V2, ramp: [55.6, 61.6] as V2, doors: [-110.6, -107.5] as V2,
+  slat: [71, -106.6] as V2,
   stair: [77.1, -101, -91] as [number, number, number], landing: -88, voidZ: -99.2, passage: 73.4,
-  lounge: { x0: 59.2, z0: -100.2, z1: -76, ceil: 4.3, west: [-83.4, -81.0] as V2, south: [67.0, 69.6] as V2 },
+  lounge: { x0: 59.2, z0: -106.6, z1: -76, ceil: 4.3, aisle: [63.2, 69.0] as V2, front: [64.6, 67.0] as V2, west: [-83.4, -81.0] as V2, south: [66.4, 68.8] as V2 },
 };
 /** Depth of the open gallery on top of the Quad colonnades (the upper floors stand back this far from the column line). */
 export const GJB_GALLERY = 1.8;
@@ -236,8 +239,8 @@ export const GJB_G = {
   coreLanding: 2.2,
   coreRun: 5.0,
   coreTop: GJB_L1 + 8.5,
-  /** the vestibule between the road door and the ramp up to the entrance lobby: everything north of stair core S1 */
-  vestibule: [51.2, -107.5, 59] as [number, number, number],
+  /** the vestibule between the road door and the ramp up to the entrance lobby, north of stair core S1: x0, south wall, foot of the ramp */
+  vestibule: [51.2, -107.5, 55.6] as [number, number, number],
   /** z of the podium's north face at x (the road door is at corridor B) */
   northDoorZ: (x: number): number => PPZ(x),
   bounds: [28, -113.6, 59, -70.8] as [number, number, number, number],
@@ -1176,8 +1179,8 @@ export function propToward(stand: V2, wall: V2): number {
 }
 export const STATIONS: StationDef[] = [
   { id: 'ammo_gate', kind: 'ammo', pos: [150, -121], cost: 250, label: 'Ammo crate' },
-  // entrance lobby, west wall beside the portal
-  { id: 'ammo_court', kind: 'ammo', pos: [67.1, -105], y: GJB_LOBBY.floor, face: Math.PI / 2, cost: 250, label: 'Ammo crate' },
+  // entrance lobby, beside the glass front of the admissions office
+  { id: 'ammo_court', kind: 'ammo', pos: [69.6, -107.7], y: GJB_LOBBY.floor, face: Math.PI, cost: 250, label: 'Ammo crate' },
   // the paved south end of the garden before the parking
   { id: 'ammo_food', kind: 'ammo', pos: pkAt(-15.2, 98.7), face: propToward(pkAt(-15.2, 98.7), pkAt(-15.2, 100.3)), cost: 250, label: 'Ammo crate' },
   { id: 'ammo_bblock', kind: 'ammo', pos: [-30, -116.9], cost: 250, label: 'Ammo crate' },
