@@ -1,4 +1,4 @@
-import { mrdAt } from '../layout';
+import { mrdAt, PARKING, pkAt } from '../layout';
 
 /**
  * Named spots for the campaign. `pos` is on the walkable floor in TRUE world metres (terrain lift included), `yaw` is the
@@ -13,6 +13,8 @@ export interface DoorAnchor { id: string; a: [number, number]; b: [number, numbe
 const PI = Math.PI, H = PI / 2;
 const A = (id: string, x: number, y: number, z: number, yaw = 0, table?: number, note?: string): Anchor => ({ id, pos: [+x.toFixed(2), y, +z.toFixed(2)], yaw, ...(table !== undefined ? { table } : {}), ...(note ? { note } : {}) });
 const M = (id: string, s: number, t: number, y: number, yaw: number, table?: number, note?: string): Anchor => { const [x, z] = mrdAt(s, t); return A(id, x, y, z, yaw, table, note); };
+/** in the 2-wheeler parking's frame: u east, v south along it (layout.ts PARKING) */
+const P = (id: string, u: number, v: number, y: number, yaw: number, table?: number, note?: string): Anchor => { const [x, z] = pkAt(u, v); return A(id, x, y, z, yaw + PARKING.a, table, note); };
 const D = (id: string, a: [number, number], b: [number, number], y: number, yaw: number, kind: DoorAnchor['kind'], note: string): DoorAnchor => ({ id, a, b, y, yaw, kind, note });
 /** MRD frame: facing into the building, out, +s, −s */
 const IN = -2.114, OUT = 1.027, SP = 2.598, SM = -0.543;
@@ -20,10 +22,10 @@ const IN = -2.114, OUT = 1.027, SP = 2.598, SM = -0.543;
 export const DRESSING_ANCHORS = {
   // --- chapter 2
   fuel: [
-    A('fuel_bay', 93.2, 0, -108.6, H, undefined, 'bus bay, by the kerb'), A('fuel_deck', 131.9, 3.2, -74.6, -H, undefined, 'parking ground deck'), A('fuel_thindies', 131.6, 0, -6.2, -H, undefined, 'food point, behind the sacks'),
+    A('fuel_bay', 93.2, 0, -108.6, H, undefined, 'bus bay, by the kerb'), P('fuel_deck', 11.6, 36.4, 3.2, -H, undefined, 'parking ground deck, east wall'), A('fuel_thindies', 127.9, 0, 17.6, -H, undefined, 'behind F-Block, by the shutter of the shed at the end of the parking'),
     A('fuel_entry', 124.2, 3.2, -115.8, PI, undefined, 'entry road, behind the fest stalls'), A('fuel_lawn', 111.6, 0, -62.4, H, undefined, 'east lawn'), A('fuel_mrd', 71.6, 0, -129.8, 0, undefined, 'MRD drive'),
   ],
-  generator: A('generator', 130.95, 0, -50.15, PI, undefined, 'parking -1, caged bay; the hold is fought between z -50 and -62'),
+  generator: P('generator', 22.6, 105.9, 0, PI, undefined, 'parking -1, far end of the second bay, caged; the hold is fought north and west of it (z -25 … -5)'),
   // --- On Air
   breakers: [M('breaker_lobby', -0.6, 7.95, 1.8, IN, undefined, 'lobby, back of the poster wall'), M('breaker_atrium', 9.05, 25.2, 1.8, SM, undefined, 'atrium, far wall'), M('breaker_gallery', -7.4, 32.95, 6.2, OUT, undefined, '1st-floor gallery')],
   avDesk: M('av_desk', -9.4, 60.75, 1.0, IN, undefined, 'on the auditorium stage; the user looks over it at the doors'),
@@ -38,40 +40,40 @@ export const DRESSING_ANCHORS = {
   // --- Bus Pass
   storeDoor: A('store_door', -11.86, 0, 45.31, H - 0.066, undefined, "Basavaraj's store room: the dark granite-lined door in the food court's east wall"),
   basavaraj: A('basavaraj', -10.41, 0, 45.2, H, undefined, 'where he steps out'),
-  batteries: [A('battery_yard', 126.4, 0, 16.6, H, undefined, 'next to the burnt car'), A('battery_store', 143.2, 0, 14.0, PI, undefined, 'caged scrap corner behind the HPC block'), A('battery_fblock', 122.75, 0, 33.6, H, undefined, 'against F-Block')],
+  batteries: [A('battery_yard', 128.5, 0, 45.4, H, undefined, 'F-Block yard, next to the burnt car'), A('battery_store', 133.9, 0, 19.7, 0, undefined, 'caged scrap corner behind the sheds'), A('battery_fblock', 122.75, 0, 33.6, H, undefined, 'against F-Block')],
   // --- the bus (see heroBus.ts; stands at the start of sim/bus.ts BUS_ROUTE); fitting points: engine flap, battery box, front wheel
   bus: A('bus', 98, 0, -98.5, PI),
   busPoints: [A('bus_engine', 98, 0, -104.5, 0, 1.0, 'engine flap (front)'), A('bus_battery', 99.85, 0, -98.6, -H, 0.5, 'battery box, driver side'), A('bus_wheel', 96.15, 0, -101.8, H, 0.5, 'front wheel, door side')],
   // --- people
   rescues: [
-    A('rescue_leela', 137.4, 3.2, -138.6, 0, undefined, 'triage tent'), A('rescue_shanthamma', 131.0, 0, -4.2, -2.4, undefined, 'food point kitchen side'),
-    A('rescue_zoya', -9.6, 0, 113.6, PI, undefined, 'hostel yard, end of the alley'), A('rescue_kiran', 131.0, 3.2, -31.6, PI, undefined, 'Robotics Innovation Lab, behind the last row'),
+    A('rescue_leela', 137.4, 3.2, -138.6, 0, undefined, 'triage tent'), P('rescue_shanthamma', 8.6, 120.8, 0, PI, undefined, 'the store below the PIL, behind the shelves'),
+    A('rescue_zoya', -9.6, 0, 113.6, PI, undefined, 'hostel yard, end of the alley'), P('rescue_kiran', 15.2, 120.9, 3.2, PI, undefined, 'Robotics Innovation Lab, behind the last row'),
   ],
   // --- 14 notes
   notes: [
-    A('note_01', 156.6, 3.2, -139.4, 0.3, undefined, 'by the guard room'), A('note_02', 136.2, 3.2, -139.2, 0.4, undefined, 'triage tent'), A('note_03', 134.4, 3.2, -118.4, PI, undefined, 'the Chhatri stall'), A('note_04', 70.8, 0, -81.2, PI, undefined, 'lobby reception'),
+    A('note_01', 156.6, 3.2, -139.4, 0.3, undefined, 'by the guard room'), A('note_02', 136.2, 3.2, -139.2, 0.4, undefined, 'triage tent'), A('note_03', 134.4, 3.2, -118.4, PI, undefined, 'the Chhatri stall'), A('note_04', 74.6, 0.9, -104.3, H, undefined, 'lobby reception'),
     A('note_05', 42.7, 0, -88.4, 0.6, undefined, 'computer lab G-01'), A('note_06', 29.4, 6, -49.2, PI, undefined, "the invigilator's table"), A('note_07', 31.0, 6, -95.4, PI, undefined, 'the wall of the missing'), A('note_08', 70.3, 10.3, -82.4, 0, undefined, 'safe room whiteboard'),
-    A('note_09', 124.2, 0, -54.2, 0.4, undefined, 'parking -1, the mattress'), M('note_10', 5.2, 4.6, 1.8, OUT, undefined, 'MRD lobby'), M('note_11', -12.0, 62.8, 1.0, IN, undefined, 'backstage'), A('note_12', -25.6, 7.45, -167.0, 0, undefined, 'bio lab'),
+    P('note_09', 2.9, 111.4, 0, 0.4, undefined, 'parking -1, the mattress'), M('note_10', 5.2, 4.6, 1.8, OUT, undefined, 'MRD lobby'), M('note_11', -12.0, 62.8, 1.0, IN, undefined, 'backstage'), A('note_12', -25.6, 7.45, -167.0, 0, undefined, 'bio lab'),
     A('note_13', -8.7, 0, 44.9, H, undefined, 'food court'), A('note_14', -4.8, 0, 102.2, H, undefined, 'hostel yard'),
   ],
   // --- 40 places to search
   search: [
     A('s_cabin', 162.2, 3.2, -141.6, -H), A('s_tent', 137.5, 3.2, -140.9, -H), A('s_car_blue', 137.6, 3.2, -132.6, PI), A('s_car_white', 125.0, 3.2, -132.4, PI), A('s_stall', 130.4, 3.2, -118.0, PI), A('s_admission', 166.0, 3.25, -112.0, 0),
-    A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0, -81.4, -H), A('s_g01', 48.0, 0, -89.4, -H), A('s_g02', 42.6, 0, -99.4, -H), A('s_g03', 55.4, 0, -94.0, H), A('s_g04', 57.4, 0, -74.0, -H), A('s_g05', 33.9, 0, -88.2, PI),
-    A('s_corr_b', 52.4, 0, -103.6, -H), A('s_hall_l1', 72.0, 6, -81.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -58.0, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
-    A('s_park_low', 131.0, 0, -96.0, H), A('s_park_store', 124.4, 0, -37.6, PI), A('s_park_deck', 124.6, 3.2, -98.0, -H), A('s_pil', 121.6, 3.2, -45.8, -H), A('s_robotics', 129.6, 3.2, -36.0, -H),
+    A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0.9, -102.6, H), A('s_g01', 48.0, 0, -89.4, -H), A('s_g02', 42.6, 0, -99.4, -H), A('s_g03', 55.4, 0, -94.0, H), A('s_g04', 57.4, 0, -74.0, -H), A('s_g05', 33.9, 0, -88.2, PI),
+    A('s_corr_b', 52.4, 0, -103.6, -H), A('s_hall_l1', 64.6, 6, -78.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -58.0, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
+    P('s_park_low', 9.5, 15.6, 0, H), P('s_park_store', 4.4, 120.9, 0, PI), P('s_park_deck', 3.5, 12.4, 3.2, -H), P('s_pil', 11.0, 113.3, 3.2, -H), P('s_robotics', 21.2, 120.2, 3.2, 0),
     A('s_mrd_lobby', 55.7, 1.8, -146.4, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), A('s_mrd_office', 45.4, 6.2, -170.4, SM), M('s_audi_seats', -6.4, 57.55, 0.07, IN), M('s_audi_stage', 0.2, 62.6, 1.0, SP), M('s_mrd_gallery', -9.8, 18.0, 6.2, OUT),
-    A('s_be_hall', -24.4, 0.45, -163.4, PI), A('s_be_f1', -37.6, 3.95, -164.0, PI), A('s_be_f2_fridge', -29.9, 7.45, -172.4, H), A('s_thindies', 131.2, 0, -14.2, H),
-    A('s_food_court', -8.87, 0, 47.42, -H), A('s_yard', 134.2, 0, 14.6, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
+    A('s_be_hall', -24.4, 0.45, -163.4, PI), A('s_be_f1', -37.6, 3.95, -164.0, PI), A('s_be_f2_fridge', -29.9, 7.45, -172.4, H), P('s_thindies', -2.4, 98.6, 0, H),
+    A('s_food_court', -8.87, 0, 47.42, -H), A('s_yard', 131.2, 0, 20.4, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
   ],
   // --- 12 open places a crate can fall to
   drops: [
-    A('drop_road', 122.0, 3.2, -129.8, 0), A('drop_forecourt', 184.0, 3.2, -130.5, 0), A('drop_bay', 89.4, 0, -122.6, 0), A('drop_quad_n', 33.0, 6, -66.0, 0), A('drop_quad_s', 37.0, 6, -24.0, 0), A('drop_lawn', 108.0, 0, -80.0, 0),
-    A('drop_lawn_s', 106.0, 0, -44.0, 0), A('drop_mrd', 80.0, 0, -148.0, 0), A('drop_be', -5.0, 0, -156.0, 0), A('drop_food', 10.15, 1.61, 42.98, 0), A('drop_yard', 130.0, 0, 38.0, 0), A('drop_hostel', 52.0, 0, 107.5, 0),
+    A('drop_road', 122.0, 3.2, -129.8, 0), A('drop_forecourt', 184.0, 3.2, -130.5, 0), A('drop_bay', 89.4, 0, -122.6, 0), A('drop_quad_n', 33.0, 6, -66.0, 0), A('drop_quad_s', 37.0, 6, -24.0, 0), A('drop_lawn', 109.5, 0, -64.5, 0),
+    A('drop_lawn_s', 106.0, 0, -44.0, 0), A('drop_mrd', 80.0, 0, -148.0, 0), A('drop_be', -5.0, 0, -156.0, 0), A('drop_food', 10.15, 1.61, 42.98, 0), A('drop_yard', 128.8, 0, 37.6, 0), A('drop_hostel', 52.0, 0, 107.5, 0),
   ],
   // --- Lost & Found (1.6 m wide, back to a wall)
   lostFound: [
-    A('lf_safe', 80.7, 10.3, -83.3, 0, undefined, 'safe room'), A('lf_lobby', 60.6, 0, -82.2, H, undefined, 'unused'), A('lf_quad', 57.9, 6, -66.0, -H, undefined, 'east arcade'), M('lf_mrd', 8.9, 29.2, 1.8, SM, undefined, 'atrium'),
+    A('lf_safe', 80.7, 10.3, -83.3, 0, undefined, 'safe room'), A('lf_lobby', 64.6, 0.9, -108.6, H, undefined, 'unused'), A('lf_quad', 57.9, 6, -66.0, -H, undefined, 'east arcade'), M('lf_mrd', 8.9, 29.2, 1.8, SM, undefined, 'atrium'),
     A('lf_be', -19.4, 0.45, -164.6, 0, undefined, 'BE hall'), A('lf_food', -5.86, 0, 32.74, -H, undefined, 'food court'),
   ],
   /** the safe room's free wall spots (GJB L2 lounge, floor 10.3) */
@@ -85,7 +87,7 @@ export const DRESSING_ANCHORS = {
   /** where players start or respawn in the safe room */
   safeSpawn: [A('safe_spawn_0', 66.0, 10.3, -82.2, 0), A('safe_spawn_1', 68.8, 10.3, -81.6, 0), A('safe_spawn_2', 70.8, 10.3, -80.6, 0), A('safe_spawn_3', 73.0, 10.3, -81.6, 0)],
   /** bases of tall smoke columns beyond the gate and over the city (effects) */
-  smoke: [A('smoke_bus', 173.6, 3.2, -166.2, 0), A('smoke_car', 128.6, 0, 15.6, 0), A('smoke_far_n', 120, 3.2, -290, 0), A('smoke_far_e', 330, 3.2, -120, 0), A('smoke_far_s', 230, 0, 150, 0)],
+  smoke: [A('smoke_bus', 173.6, 3.2, -166.2, 0), A('smoke_car', 130.8, 0, 42.6, 0), A('smoke_far_n', 120, 3.2, -290, 0), A('smoke_far_e', 330, 3.2, -120, 0), A('smoke_far_s', 230, 0, 150, 0)],
 };
 
 /** The last bus's way out (layout.ts) stays free of dressing. */
@@ -99,18 +101,18 @@ export const DOOR_ANCHORS: DoorAnchor[] = [
   D('mrd_side', mrdAt(-16, 19.2), mrdAt(-16, 21.8), 1.8, SM, 'door_metal', 'atrium side door to the west drive, 2.6 m (with the two lobby doors and mrd_hall_exit: locks all of MRD)'),
   D('mrd_auditorium', mrdAt(-6.6, 38.7), mrdAt(-4.2, 38.7), 1.8, OUT, 'door_metal', 'passage into the auditorium, 2.4 m'),
   D('mrd_hall_exit', mrdAt(12.2, 49.76), mrdAt(10.41, 48.16), 0.05, SP, 'door_metal', 'fire exit of the auditorium to the north drive, 2.4 m'),
-  D('gjb_lobby_w', [59, -83.4], [59, -81.0], 0, H, 'door_metal', 'GJB lobby to corridor A, 2.4 m'),
+  D('gjb_lobby_w', [61.6, -112.8], [61.6, -109.9], 0.9, H, 'door_metal', 'portal from the GJB lobby to the ramp down to the vestibule, 2.9 m'),
   D('corridor_b_road', [51.3, -112.9], [53.9, -112.9], 0, 0, 'door_barricade', 'corridor B to the entry road, 2.6 m'),
   D('core_s1', [54, -99.7], [54, -97.7], 0, -H, 'door_metal', 'stair core S1, ground floor, 2 m'),
   D('core_s1_l1', [54, -99.7], [54, -97.7], 6, -H, 'door_metal', 'stair core S1, 1st floor, 2 m'),
   D('l2_stairs', [77.9, -78.3], [77.9, -76.2], 10.3, H, 'door_barricade', 'top of the flight into the L2 lounge, 2.1 m'),
-  D('l1_hall_w', [59, -82.2], [59, -78.6], 6, -H, 'door_barricade', 'admission hall (L1) to the Quad, 3.6 m'),
-  D('parking_w_n', [120, -92.0], [120, -88.0], 0, -H, 'door_chained', 'parking -1, north west door, 4 m'),
-  D('parking_w_s', [120, -66.0], [120, -62.0], 0, -H, 'door_chained', 'parking -1, south west door, 4 m'),
-  D('parking_ramp', [133.4, -72.6], [137.4, -72.6], 0, PI, 'door_chained', 'foot of the ramp down from the entry road, 4 m (with the two west doors: locks parking -1)'),
-  D('parking_w_store', [120, -42.0], [120, -40.0], 0, -H, 'door_metal', 'parking -1, south store room, 2 m'),
-  D('pil', [128.75, -48.9], [128.75, -47.1], 3.2, H, 'door_metal', 'PES Innovation Lab, 1.8 m'),
-  D('robotics', [130.1, -42.4], [131.9, -42.4], 3.2, PI, 'door_metal', 'Robotics Innovation Lab, 1.8 m'),
+  D('l1_hall_w', [59, -82.2], [59, -78.6], 6, -H, 'door_barricade', 'red cafe (L1) to the Quad, 3.6 m'),
+  D('parking_w_n', pkAt(0, PARKING.westDoors[0][0]), pkAt(0, PARKING.westDoors[0][1]), 0, -H + PARKING.a, 'door_chained', 'parking -1, door under the yard, 2.8 m'),
+  D('parking_w_s', pkAt(-PARKING.screen.off, PARKING.westDoors[1][0]), pkAt(-PARKING.screen.off, PARKING.westDoors[1][1]), 0, -H + PARKING.a, 'door_chained', 'parking -1, door in the screen, 2.8 m'),
+  D('parking_ramp', pkAt(PARKING.w, PARKING.lane.vFoot), pkAt(PARKING.lane.u1, PARKING.lane.vFoot), 0, PI + PARKING.a, 'door_chained', 'foot of the lane down from the entry road, 4.6 m (with the two west doors: locks parking -1)'),
+  D('parking_w_store', pkAt(0.1, PARKING.labs.store[0]), pkAt(0.1, PARKING.labs.store[1]), 0, -H + PARKING.a, 'door_metal', 'store below the PIL, 2 m'),
+  D('pil', pkAt(PARKING.labs.uMid, PARKING.labs.v0 + 1), pkAt(PARKING.labs.uMid, PARKING.labs.v0 + 2.8), 3.2, H + PARKING.a, 'door_metal', 'PES Innovation Lab, 1.8 m'),
+  D('robotics', pkAt(PARKING.labs.uMid + 1.5, PARKING.labs.robV0), pkAt(PARKING.labs.uMid + 3.3, PARKING.labs.robV0), 3.2, PI + PARKING.a, 'door_metal', 'Robotics Innovation Lab, 1.8 m'),
   D('cafeteria_n', [90.66, -1.2], [90.82, 1.2], 0, H, 'door_chained', 'cafeteria, north doors, 2.4 m'),
   D('cafeteria_s', [91.55, 10.8], [91.72, 13.2], 0, H, 'door_chained', 'cafeteria, south doors, 2.4 m'),
 ];

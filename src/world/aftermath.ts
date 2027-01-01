@@ -22,9 +22,9 @@ export function placeAftermath(): void {
   floor('tyre', 143.5, -128.4, 7.5, Math.PI + 0.09, { aspect: 0.16, alpha: 0.75 }); floor('tyre', 143.7, -130.5, 7.5, Math.PI + 0.09, { aspect: 0.16, alpha: 0.75 });
   floor('scorch', 129.5, -130.6, 3.4, 2.1);
   floor('pool2', 117.2, -124.2, 1.25, 2.4); floor('drag2', 114.9, -123.9, 3.7, Math.PI - 0.1); floor('splat', 118.6, -125.6, 1.1, 1.1, { alpha: 0.75 });
-  // GJBC east lobby: hands on the glass, dragged back inside, one set of prints running for the lawn
-  wall('handsmear', 82.93, 2.02, -77.15, 1, -0.07, 0.52, 0.1); wall('hand', 82.9, 2.4, -77.62, 1, -0.07, 0.23, -0.3); wall('hand2', 82.58, 2.28, -81.7, 1, -0.07, 0.22, 0.2);
-  floor('pool', 85.3, -78.9, 1.35, 1.9, { y: 0.91 }); floor('drag', 83.2, -79.6, 3.6, Math.PI + 0.1, { y: 0.91 }); floor('steps', 92.4, -80.5, 3.2, -0.12);
+  // GJB entrance lobby, under the porch: hands on the glass, dragged back inside, one set of prints running for the lawn
+  wall('handsmear', 80.78, 2.02, -111.3, 1, -0.07, 0.52, 0.1); wall('hand', 80.82, 2.4, -110.95, 1, -0.07, 0.23, -0.3); wall('hand2', 81.09, 2.28, -106.5, 1, -0.07, 0.22, 0.2);
+  floor('pool', 83.2, -109.8, 1.35, 1.9, { y: 0.915 }); floor('drag', 81.6, -109.3, 3.4, Math.PI + 0.1, { y: 0.915 }); floor('steps', 92.6, -108.6, 3.2, -0.12);
   // MRD forecourt (floor at 1.8 m)
   const M = 1.824;
   floor('pool2', 68.6, -150.2, 1.2, 0.4, { y: M }); floor('drag2', 67.3, -149.9, 2.6, Math.PI + 0.35, { y: M });

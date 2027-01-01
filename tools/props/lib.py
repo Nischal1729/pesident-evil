@@ -368,9 +368,10 @@ class Proj:
 
 
 def proj_material(name, proj, views, *, sharp=6.0, uv_weight=1.0, grime=0.0, grime_z=(0.0, 0.5),
-                  grime_col='#6e5f4c', base_rough=0.4, fallback=None):
+                  grime_col='#6e5f4c', base_rough=0.4, fallback=None, film=None):
     """views: {'L': layers, 'R': layers, 'F': ..., 'B': ..., 'T': ...} where layers = Canvas.save() result
-    (dict albedo/rough/metal/tint image paths). Blends the views by the (object-space) normal."""
+    (dict albedo/rough/metal/tint image paths). Blends the views by the (object-space) normal.
+    film: (amount, dust colour, amount, sun-bleached colour): soft clouds of both, mostly on what faces the sky."""
     m, nt = new_material(name)
     if nt is None:
         return m
@@ -418,6 +419,11 @@ def proj_material(name, proj, views, *, sharp=6.0, uv_weight=1.0, grime=0.0, gri
         g = nb.math('MULTIPLY', g, grime, clamp=True)
         albedo = nb.mix(g, albedo, col(grime_col))
         rough = nb.mixf(g, rough, 0.85)
+    if film:
+        up = nb.math('ADD', 0.25, nb.math('MULTIPLY', nb.math('MAXIMUM', nz, 0.0), 0.75))
+        for amount, colour, scale in ((film[2], film[3], 2.1), (film[0], film[1], 3.7)):
+            g = nb.math('MULTIPLY', nb.math('MULTIPLY', nb.ramp(nb.noise(scale, 7.0, 0.62), 0.0, 1.0, 0.44, 0.66), up), amount, clamp=True)
+            albedo, rough = nb.mix(g, albedo, col(colour)), nb.mixf(g, rough, 0.8)
     # subtle large-scale variation so flat paint isn't CG-flat
     nz = nb.noise(3.0, 4.0, 0.6)
     albedo = nb.mix(1.0, albedo, nb.math('ADD', 0.97, nb.math('MULTIPLY', nz, 0.06)), 'MULTIPLY')
@@ -1511,7 +1517,7 @@ def export_mid(ob, path, mid):
     (nuts, wires, what is out of sight) left out, the rest simplified. Geometry only, on the full model's texture."""
     kept, rest = take_groups(ob, {1}, 'mid', 'mid'), take_groups(ob, {0}, 'mid_rest', 'mid')
     tmp = path.replace('.glb', '_tmp.glb')
-    kw = dict(export_format='GLB', use_selection=True, export_materials='NONE', export_yup=True, export_animations=False, export_normals=True, export_texcoords=True)
+    kw = dict(export_format='GLB', use_selection=True, export_materials='NONE', export_yup=True, export_animations=False, export_normals=True, export_texcoords=True, export_attributes=True)
     select_only([rest], rest)
     bpy.ops.export_scene.gltf(filepath=tmp, **kw)
     bpy.data.objects.remove(rest, do_unlink=True)
@@ -1525,6 +1531,9 @@ def export_mid(ob, path, mid):
     simple.data.transform(simple.matrix_world)
     simple.parent, simple.matrix_world = None, Matrix()
     simple.data.uv_layers[0].name = 'atlas'
+    for a in list(simple.data.attributes):
+        if a.name.lower() == '_st' and a.name != '_st':
+            a.name = '_st'
     for o in new:
         if o is not simple:
             bpy.data.objects.remove(o, do_unlink=True)
@@ -1550,7 +1559,7 @@ def export_nodes(path, nodes):
         o.location = piv
     select_only([o for o, _ in nodes], nodes[0][0])
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_materials='NONE', export_yup=True,
-                              export_animations=False, export_normals=True, export_texcoords=True)
+                              export_animations=False, export_normals=True, export_texcoords=True, export_attributes=True)
     pack(path)
     log(os.path.basename(path), [(o.name, tri_count(o)) for o, _ in nodes], os.path.getsize(path) // 1024, 'KB')
     for o, _ in nodes:
@@ -1665,7 +1674,7 @@ def _export(obs, path):
     """Export the objects alone as GLB, then swap the PNG textures for WebP (EXT_texture_webp)."""
     select_only(obs, obs[0])
     kw = dict(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
-              export_texcoords=True, export_normals=True, export_materials='EXPORT', export_image_format='AUTO',
+              export_texcoords=True, export_normals=True, export_attributes=True, export_materials='EXPORT', export_image_format='AUTO',
               export_cameras=False, export_lights=False, export_extras=False, export_animations=False,
               export_skins=False, export_morph=False)
     try:

@@ -3,7 +3,7 @@
  * chest height, a band of dark glass up to the soffit, a planted strip at its foot, one red hydrant cabinet on a post in a
  * bed of its own on the footpath. In front of the deck above it: two LED speed displays between the plants.
  * Sources: old tour 5:36–5:41 and March 2024 walk 10:38–10:42 (the same in both); positions along the wall measured in the
- * 2024 frame, scaled to our 19 m. Not seen in the 2026 video. The rooms behind the glass are never shown.
+ * 2024 frame, scaled to our 19 m. Not seen in the 2026 video. Behind the glass: the entrance lobby and its ramp.
  */
 import * as THREE from 'three';
 import type { WorldKit } from '../kit';
@@ -15,16 +15,25 @@ import { curtain, dist, FACE, skin } from './faceKit';
 
 const col = (c: string) => new THREE.Color(c);
 
+const xE = 78.2, xW = 59, WA: V2 = [xE, driveFootpathZ(xE)], WB: V2 = [xW, driveFootpathZ(xW)], WL = dist(WA, WB);
+/** Openings of the wall, metres along it from its east end. */
+export const ROAD_WINDOWS = { band: { s0: 1.7, s1: WL - 0.05, y0: 3.0, y1: DRIVE_THROUGH.clear - 0.02 }, slots: [{ s0: 1.7, s1: 6.7, y0: 0.6, y1: 1.3 }, { s0: 9.1, s1: 14.7, y0: 0.62, y1: 1.9 }] };
+/** Point `s` metres along the wall from its east end, `o` metres in front of its outer face. */
+export function roadWallAt(s: number, o: number): V2 {
+  const n: V2 = [(WB[1] - WA[1]) / WL, -(WB[0] - WA[0]) / WL]; // into the building
+  return [WA[0] + ((WB[0] - WA[0]) * s) / WL - n[0] * o, WA[1] + ((WB[1] - WA[1]) * s) / WL - n[1] * o];
+}
+
 export function roadWall(kit: WorldKit, signs: SignUVs): void {
-  const S = driveFootpathZ, C = DRIVE_THROUGH.clear, xE = 78.2, xW = 59;
-  const a: V2 = [xE, S(xE)], b: V2 = [xW, S(xW)], L = dist(a, b), n: V2 = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L]; // n: into the building
-  const at = (s: number, o: number): V2 => [a[0] + ((b[0] - a[0]) * s) / L - n[0] * o, a[1] + ((b[1] - a[1]) * s) / L - n[1] * o];
-  const band = { s0: 1.7, s1: L - 0.05, y0: 3.0, y1: C - 0.02 };
-  const slots = [{ s0: 1.7, s1: 6.7, y0: 0.6, y1: 1.3 }, { s0: 9.1, s1: 14.7, y0: 0.62, y1: 1.9 }];
+  const S = driveFootpathZ, C = DRIVE_THROUGH.clear;
+  const a = WA, b = WB, L = WL, n: V2 = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L], at = roadWallAt; // n: into the building
+  const { band, slots } = ROAD_WINDOWS;
   skin(kit, 'clad', a, b, 0, C + 0.05, 0.35, [...slots, band], FACE.CREAM);
   skin(kit, 'clad', b, [DRIVE_THROUGH.x0, plazaParapetZ(DRIVE_THROUGH.x0)], 0, C + 0.05, 0.35, [], FACE.CREAM);
-  curtain(kit, a, b, band, 0.16, [['g', 1.6]], [], { glass: FACE.GLASS_DK });
-  for (const s of slots) curtain(kit, a, b, s, 0.24, [['g', 1.7]], [], { glass: FACE.GLASS_DK });
+  // (the glass itself is clear: the entrance lobby's windows, gjb/nelobby.ts)
+  curtain(kit, a, b, band, 0.16, [['g', 1.6]], [], { open: true });
+  for (const s of slots) curtain(kit, a, b, s, 0.24, [['g', 1.7]], [], { open: true });
+  kit.collision.addPolygon([at(0, 0), at(L, 0), at(L, -0.4), at(0, -0.4)], C + 0.1, 'concrete', 'wall');
   for (let k = 0; k < 3; k++) kit.segBox('metal', at(15.45, 0.01), at(16.15, 0.01), 1.0 + k * 0.42, 1.26 + k * 0.42, 0.04, col('#4b4037'));
 
   // planted strip at the foot of the wall, and the bed with the hydrant near the kerb

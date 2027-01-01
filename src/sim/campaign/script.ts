@@ -141,7 +141,7 @@ export const SCRIPT: Record<string, Line> = {
   bus_hello: { who: 'basavaraj', text: 'Who is it? If you are a zombie, go away. If you are human, bring water.' },
   bus_door: { who: 'basavaraj', text: 'The door is blocked from outside. Somebody put the whole canteen in front of it.' },
   bus_free: { who: 'basavaraj', text: 'Thank you, thank you! Basavaraj, Route Eleven, twenty-two years, not one accident. Today I reversed over six of them. Does that count?' },
-  bus_batt: { who: 'basavaraj', text: 'The bus is fine, only the battery is dead. I kept a new one somewhere behind F Block. Or by the computing lab. One of those.' },
+  bus_batt: { who: 'basavaraj', text: 'The bus is fine, only the battery is dead. I kept a new one somewhere behind F Block. By the burnt car, or the sheds. One of those.' },
   bus_gas: { who: 'basavaraj', text: 'And please, nobody shoots near the gas cylinders. ... Unless they are standing next to the gas cylinders. Then please shoot the gas cylinders.' },
   bus_got: { who: 'basavaraj', text: "That's the one! Careful, heavy. I will walk to the bay along the wall. They never look at the wall." },
   // the Proctor
@@ -278,7 +278,7 @@ export const NOTES: Record<string, Note> = {
   n03: { title: 'Exam seating chart', from: 'GJB Assessment Centre', text: 'Invigilator: absent, replaced by Mr. ——.\nScribbled below: he had a full crate under the desk. "To stay sharp." He never sat down once. Nobody dared to ask for extra sheets.' },
   n04: { title: 'Lab notebook, p. 41', from: 'BE block', text: 'Mice given S+ solve the maze in 9 seconds. On day 3 they solve it in 4.\nOn day 5 they no longer look for the exit. They look for the other mice.' },
   n05: { title: 'Unsent email', from: 'Dr. Kamath', text: 'I must ask that my name be removed. The compound does not strengthen memory, it overwrites it with one instruction. I believe the instruction is hunger.\n\n(Draft saved 08:12. Never sent.)' },
-  n06: { title: 'Sticky note on a scooter', from: 'Parking', text: 'Uncle whoever keeps borrowing petrol: I KNOW.\nDiesel cans are the drivers\', they hide them near the buses, the lawn wall and the food point. Take theirs.' },
+  n06: { title: 'Sticky note on a scooter', from: 'Parking', text: 'Uncle whoever keeps borrowing petrol: I KNOW.\nDiesel cans are the drivers\', they hide them near the buses, the lawn wall and behind F Block. Take theirs.' },
   n07: { title: 'Canteen account book', from: 'South Thindies', text: '12 dosa, 9 coffee, 40 cans of that blue drink FREE.\nFree things are never free. Told the girls not to touch it. They are all fine. We are locking the shutters now.' },
   n08: { title: 'Whiteboard photo', from: 'Student lounge', text: 'RULES\n1. Knock: three, then two.\n2. Nobody sleeps near the door.\n3. If someone says they are "just thirsty", watch them.\n4. Whoever finishes the biscuits goes to the gate.' },
   n09: { title: 'NCC store slip', from: 'Hostel yard', text: 'Issued to Cdt Zoya: 1 x crate training grenades (they are NOT training grenades, do not tell the Major).\nKeep dry. Keep away from first years.' },

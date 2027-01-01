@@ -34,7 +34,7 @@ function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: 
 export interface SignUVs {
   gateLogo: UV; gateKannada: UV; gatePesu: UV; gateEntry: UV; gateExit: UV; gatePillarText: UV; /** hump, 15 km/h, keep left, speed board */ roadSigns: UV[];
   pesPanel: UV; festBanner: UV; hallPlate: UV; mcaSign: UV; wheel: UV; bblockCrest: UV; pesSociety: UV; porteBanner: UV;
-  quadBanner: UV[]; /** the event backdrop on the Quad's covered stage; the stair sign beside it */ quadStage: UV; stairSign: UV; /** LED speed displays over the drive-through */ speedLed: UV[]; /** plates over the eight admission counters; GJB room plates by number */ counters: UV[]; gjbRooms: Record<string, UV>; /** over the corridor from the lobby */ gjbWay: UV; lawSign: UV; guardBooth: UV;
+  quadBanner: UV[]; /** the event backdrop on the Quad's covered stage; the stair sign beside it */ quadStage: UV; stairSign: UV; /** LED speed displays over the drive-through */ speedLed: UV[]; /** plates over the eight admission counters; GJB room plates by number */ counters: UV[]; gjbRooms: Record<string, UV>; /** over the corridor from the lobby */ gjbWay: UV; /** gold letters beside the compass in the GJB's entrance lobby */ lobbyName: UV; /** on the glass front of the admissions office */ officeName: UV; lawSign: UV; guardBooth: UV;
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; pinkGranite: UV; oatMural: UV; generalStores: UV; acFan: UV;
@@ -294,6 +294,13 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.fillStyle = '#1f2b45'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f2ee'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = `800 40px ${SANS}`; g.fillText(n, w / 2, 34); fitText(g, t, w - 14, 18, '600', SANS); g.fillText(t, w / 2, 68);
   });
+  const lobbyName = A.add(320, 148, (g, w, h) => {
+    g.fillStyle = '#d9b25c'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `800 112px ${SANS}`; g.fillText('PES', 4, 54);
+    fitText(g, 'UNIVERSITY', 226, 44, '600', SANS); g.fillText('UNIVERSITY', 6, h - 26);
+  });
+  const officeName = A.add(320, 40, (g, w, h) => {
+    g.fillStyle = 'rgba(40,48,52,0.92)'; g.fillRect(0, 0, w, h); g.fillStyle = '#e7ecea'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, 'OFFICE OF ADMISSIONS', w - 16, 27, '700', SANS); g.fillText('OFFICE OF ADMISSIONS', w / 2, h / 2 + 1);
+  });
   const gjbWay = A.add(408, 72, (g, w, h) => {
     g.fillStyle = '#1f2b45'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f2ee'; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.lineWidth = 7; g.strokeStyle = '#f2c230'; g.beginPath(); g.moveTo(36, 56); g.lineTo(36, 18); g.moveTo(20, 34); g.lineTo(36, 17); g.lineTo(52, 34); g.stroke();
@@ -330,5 +337,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, counters, gjbRooms, gjbWay, speedLed, west };
+  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, counters, gjbRooms, gjbWay, lobbyName, officeName, speedLed, west };
 }

@@ -31,11 +31,11 @@ export const RIBBON: Rhythm = [['g', 1.3], ['g', 1.3], ['p', 1.25], ['g', 1.3], 
  * Glazing in the opening `op` of the face a → b, set back `inset`: one sheet of glass, mullions, infill panels where the
  * rhythm says so (its widths repeat until the opening is full), transoms at the given heights.
  */
-export function curtain(kit: WorldKit, a: V2, b: V2, op: Opening, inset: number, rhythm: Rhythm, transoms: number[] = [], o: { glass?: THREE.Color; panel?: THREE.Color; deep?: number; mull?: number } = {}): void {
+export function curtain(kit: WorldKit, a: V2, b: V2, op: Opening, inset: number, rhythm: Rhythm, transoms: number[] = [], o: { glass?: THREE.Color; panel?: THREE.Color; deep?: number; mull?: number; /** frames only: the clear panes belong to the room behind */ open?: boolean } = {}): void {
   const { s0, s1, y0, y1 } = op, L = dist(a, b), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz, nz = ux;
   const at = (s: number, k: number): V2 => [a[0] + ux * s + nx * k, a[1] + uz * s + nz * k];
   const dp = o.deep ?? 0.1, w2 = (o.mull ?? 0.06) / 2;
-  kit.segBox('glass', at(s0, -inset - 0.03), at(s1, -inset - 0.03), y0, y1, 0.04, o.glass ?? FACE.GLASS);
+  if (!o.open) kit.segBox('glass', at(s0, -inset - 0.03), at(s1, -inset - 0.03), y0, y1, 0.04, o.glass ?? FACE.GLASS);
   const list: Rhythm = [];
   let sum = 0;
   for (let i = 0; sum < s1 - s0 - 0.3; i++) { const p = rhythm[i % rhythm.length]; list.push(p); sum += p[1]; }
@@ -47,6 +47,16 @@ export function curtain(kit: WorldKit, a: V2, b: V2, op: Opening, inset: number,
     s += w * k;
   }
   for (const y of transoms) kit.segBox('metal', at(s0, -inset + dp / 2 - 0.01), at(s1, -inset + dp / 2 - 0.01), y - 0.035, y + 0.035, dp - 0.02, FACE.FRAME);
+}
+
+/** Pane rhythm of the east colonnade's glazing, from its south end (z = −84) northwards. */
+export const COLONNADE: Rhythm = [['p', 0.62], ['g', 1.12], ['g', 1.12], ['p', 0.3], ['g', 1.12], ['g', 1.1]];
+/** The rhythm from `s` metres on (`s` = one of its joints). */
+export function colonnadeFrom(s: number): Rhythm {
+  let i = 0;
+  for (let q = 0; q < s - 0.05; i++) q += COLONNADE[i % COLONNADE.length][1];
+  i %= COLONNADE.length;
+  return [...COLONNADE.slice(i), ...COLONNADE.slice(0, i)];
 }
 
 /** Upright wall a → b with a sloped top and/or foot: [foot, top] height at each end. */

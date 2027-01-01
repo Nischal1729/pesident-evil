@@ -18,7 +18,7 @@ export const ORR_LINE: V2[] = [
 export const CAMPUS_HULL: V2[] = [
   [165, -145.7], [164.4, -153], [150.6, -160.4], [108, -181.8], [70.6, -200.6], [42.4, -215.8], [26.2, -222.8], [-4.2, -221.8], [-46.4, -216.8], [-73.8, -206], [-73.8, -120.4], [-86, -120.4], [-86, -110.6],
   [-120, -111.4], [-184.6, -114.4], [-184.6, -88], [-184.6, -18], [-133, -23.5], [-91.4, -4], [-86.8, 14], [-81.8, 34], [-81, 43], [-75.8, 46], [-70, 67], [-62.4, 89.4], [-48, 107], [-38.4, 113.2], [-32, 140.2], [26.6, 140.2], [74, 102.4], [85, 93],
-  [85, 86], [129, 64], [156, 12.6], [156, -31.6], [139.4, -31.6], [139.4, -106], [214.4, -106], [214.4, -122.6], [165, -122.6],
+  [85, 86], [129, 64], [135.4, 51], [138.7, 40.4], [138.4, 22.4], [155, 20], [153.6, -6], [152.2, -29.4], [143.4, -29.4], [142, -40], [138.6, -106], [214.4, -106], [214.4, -122.6], [165, -122.6],
 ];
 
 /** Everything a player can walk to outside the walls: the street in front of the main gate and the lane at the back gate. */
@@ -44,6 +44,9 @@ export const HOUSE_FIX: Record<number, { levels?: number; color?: string; move?:
   1361731053: { levels: 5, color: '#cdd0b4' }, 1361731054: { levels: 5, color: '#e9e2cf' }, 347078391: { levels: 5, color: '#d9dcc6' },
   // stands 11 m further west than OSM has it (newest aerial; nothing is built beside the drain's bank)
   347077442: { levels: 4, color: '#efebdf' }, 347078196: { levels: 4, color: '#e8dcb4', move: [-2.4, 0] }, 348866013: { levels: 3, color: '#e6cfa8', move: [-11.5, 2.4] },
+  // over the 2-wheeler parking's roof, seen from the GJB's outside stair (2025 tour 15:10–15:13), from south to north
+  347044272: { levels: 4, color: '#3cbf83' }, 347044023: { levels: 4, color: '#ece2a6' }, 348851481: { levels: 4, color: '#c8c8cd' }, 347044554: { levels: 4, color: '#9a979d' }, 347044127: { levels: 6, color: '#e5a98b' },
+  348851877: { levels: 5, color: '#f1f1ef' }, 347418831: { levels: 4, color: '#a9dfe0' }, 347043881: { levels: 5, color: '#eadcbd' },
   199314274: { skip: true }, // the lab complex by the back gate: backGate.ts
 };
 
