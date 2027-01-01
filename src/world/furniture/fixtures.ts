@@ -48,6 +48,33 @@ function gong(m: Model): void {
   m.mat('gloss', '#b02019'); knob(m, 0, 0, 0.026, [[0.084, 0], [0.092, 0.002], [0.092, 0.008], [0.084, 0.016], [0.06, 0.024], [0.03, 0.028], [0, 0.029]], m.lod ? 14 : 28);
   m.mat('chrome', '#b8bcbf'); knob(m, 0, 0, 0.054, [[0.013, 0], [0.011, 0.005], [0, 0.006]], 10); m.mat('plastic', '#2b2c2e').box(0, -0.055, 0.014, 0.05, 0.06, 0.026, { r: 0.004 });
 }
+/**
+ * Air handling unit, `w` × `h` × `d`: cream panels in a rounded aluminium frame with black corner caps, a narrow door with the flange of its fan, a wide one
+ * with latches and a blank plate; a duct wrapped in foil goes up from it (to `up`), a drain from its side. Front at +z (2025 walk 19:34, 19:50).
+ */
+function airUnit(m: Model, w = 1.55, h = 1.0, d = 0.63, up = 1.3): void {
+  const C = '#d9d6cb', F = '#b9bbb8', e = 0.045, x1 = -w / 2 + e + 0.5, zf = d / 2; m.hung = true;
+  m.mat('steel', '#70757a').box(0, 0.03, 0, w - 0.1, 0.06, d - 0.08, { r: 0.004 });
+  m.mat('paint', C, { touch: 0.45 }); m.box(0, 0.06 + (h - 0.06) / 2, 0, w - 0.02, h - 0.07, d - 0.024, { r: 0 });
+  m.mat('steel', F); for (const s of [-1, 1]) { for (const t of [-1, 1]) m.box(s * (w / 2 - e / 2), 0.06 + (h - 0.06) / 2, t * (d / 2 - e / 2), e, h - 0.06 - 2 * e, e, { r: 0.012, grain: 'y' }); for (const y of [0.06 + e / 2, h - e / 2]) { m.box(0, y, s * (d / 2 - e / 2), w - 2 * e, e, e, { r: 0.012, grain: 'x' }); m.box(s * (w / 2 - e / 2), y, 0, e, e, d - 2 * e, { r: 0.012, grain: 'z' }); } }
+  m.mat('plastic', '#1f2123'); for (const s of [-1, 1]) for (const t of [-1, 1]) for (const y of [0.06 + e / 2, h - e / 2]) m.box(s * (w / 2 - e / 2), y, t * (d / 2 - e / 2), e + 0.002, e + 0.002, e + 0.002, { r: 0.01 });
+  m.mat('steel', F).box(x1, 0.06 + (h - 0.06) / 2, zf - 0.008, 0.03, h - 0.06 - 2 * e, 0.016, { r: 0.004, grain: 'y' });
+  // flange of the fan: a ring, the dark hole with the edge of the wheel in it
+  const cx = -w / 2 + e + 0.24, cy = 0.33; m.at([cx, cy, zf - 0.012], () => { m.mat('steel', '#9da1a2').lathe([[0.105, 0], [0.105, 0.045], [0.118, 0.045], [0.145, 0.03], [0.15, 0]], 26); m.mat('plastic', '#0f1011').lathe([[0.104, 0.006], [0, 0.006]], 18); m.mat('steel', '#5d6164').lathe([[0.055, 0.008], [0.05, 0.03], [0.02, 0.034], [0, 0.034]], 14); }, 0, 90);
+  m.mat('paint', '#3d6f9c', { touch: 0.6 }).at([x1 + 0.42, h - 0.19, zf - 0.0115], () => m.plate(rrect(0.13, 0.06, 0.029, m.lod ? 2 : 5), 0, 0.0015, { r: 0 }), 0, 90); m.mat('paint', '#eceae2').box(x1 + 0.2, h - 0.2, zf - 0.011, 0.09, 0.06, 0.002, { r: 0 });
+  if (!m.lod) {
+    m.mat('plastic', '#1b1d1f'); for (const [x, y] of [[x1 - 0.05, 0.3], [x1 - 0.05, 0.75], [x1 + 0.06, 0.3], [x1 + 0.06, 0.75], [w / 2 - e - 0.05, 0.52]]) { m.box(x, y, zf - 0.005, 0.028, 0.11, 0.014, { r: 0.005 }); m.box(x, y + 0.012, zf + 0.008, 0.018, 0.075, 0.014, { r: 0.006 }); }
+    m.mat('steel', '#9a9d9e'); for (const x of [-w / 2 + e + 0.01, w / 2 - e - 0.01]) for (const y of [0.22, h - 0.2]) { const q = Math.abs(x) > 0 ? x : 0; m.box(q, y, zf - 0.006, 0.02, 0.07, 0.012, { r: 0.004 }); }
+  }
+  m.mat('steel', '#8c9093').tube([[w / 2 - 0.02, 0.14, 0.1], [w / 2 + 0.07, 0.14, 0.1], [w / 2 + 0.07, 0.02, 0.1]], 0.013, { bend: 0.03, n: 7 });
+  if (up > h) { const y = (h + up) / 2; m.mat('steel', '#c3c6c6').box(w * 0.12, y, -0.08, 0.6, up - h, 0.34, { r: 0.03, grain: 'y', touch: 0.7 }); if (!m.lod) for (let k = 0.12; k < up - h; k += 0.16) m.box(w * 0.12, h + k, -0.08, 0.606, 0.012, 0.346, { r: 0.003 }); }
+}
+/** Two thin leads hanging down a wall from a vent, bent as they fell; origin at their top, the wall at z = 0. */
+function leads(m: Model, l = 2.35): void {
+  m.hung = true; m.mat('rubber', '#3c3d3f', { touch: 0.45 });
+  const P = [[[0, 0], [0.04, -0.34], [0.0, -0.64], [0.14, -0.86], [-0.1, -0.95], [0.07, -1]], [[0.1, 0], [0.22, -0.3], [0.17, -0.6], [0.31, -0.77]]], n = m.lod ? 6 : 20;
+  for (const p of P) m.tube(Array.from({ length: n + 1 }, (_, i) => { const q = curve(p, i / n); return [q[0], q[1] * l, 0.012 + 0.03 * Math.sin((i / n) * 2.6)] as P3; }), 0.006, { n: 5 });
+}
 /** Hydrant standpipe with two landing valves and their caps on chains; looks to +z. */
 function standpipe(m: Model, h = 1.15): void {
   m.mat('paint', RED); m.lathe([[0.095, 0], [0.095, 0.014], [0.058, 0.018], [0.055, 0.03], [0.055, h - 0.1], [0.07, h - 0.095], [0.07, h - 0.055], [0.055, h - 0.05], [0.055, h - 0.02], [0.03, h], [0, h]], m.lod ? 12 : 22);
@@ -264,7 +291,7 @@ function coveredCar(m: Model): void {
 }
 
 export const FIXTURES: Record<string, (m: Model, a: number[]) => void> = {
-  cab_hose: (m, a) => hoseCab(m, a[0], a[1], a[2]), gong, standpipe: (m, a) => standpipe(m, a[0]), box_meter: (m, a) => meterBox(m, a[0], a[1], a[2], a[3], a[4]), window_slide: (m, a) => guardWindow(m, a[0], a[1], a[2]), shutter: (m, a) => shutter(m, a[0], a[1], a[2]),
+  unit_air: (m, a) => airUnit(m, a[0], a[1], a[2], a[3]), leads: (m, a) => leads(m, a[0]), cab_hose: (m, a) => hoseCab(m, a[0], a[1], a[2]), gong, standpipe: (m, a) => standpipe(m, a[0]), box_meter: (m, a) => meterBox(m, a[0], a[1], a[2], a[3], a[4]), window_slide: (m, a) => guardWindow(m, a[0], a[1], a[2]), shutter: (m, a) => shutter(m, a[0], a[1], a[2]),
   ac_tower: (m, a) => coolerTower(m, a[0], a[1], a[2]), vent_box: (m, a) => ventBox(m, a[0], a[1], a[2]), bin_wheels: (m, a) => wheelieBin(m, a[0], a[1]), stand_castor: (m, a) => castorStand(m, a[0], a[1], a[2]), screen_wall: (m, a) => wallScreen(m, a[0], a[1]), lift_front: (m, a) => liftFront(m, a[0], a[1], a[2], a[3]),
   lab_island: (m, a) => labIsland(m, a[0], a[1], a[2]), lab_bench: (m, a) => labBench(m, a[0], a[1], a[2]), cab_wall: (m, a) => wallCab(m, a[0], a[1], a[2]), fume_hood: (m, a) => fumeHood(m, a[0], a[1], a[2], a[3]), wc_row: (m, a) => wcRow(m, a[0], a[1], a[2], a[3]), wash_row: (m, a) => washRow(m, a[0], a[1], a[2], a[3]), mirror_wall: (m, a) => wallMirror(m, a[0], a[1]),
   pot_bag: (m, a) => bagPot(m, a[0], a[1]), hose_garden: gardenHose, car_cover: coveredCar,
