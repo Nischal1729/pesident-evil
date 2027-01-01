@@ -494,12 +494,12 @@ export function buildBETop(ctx: ShellCtx): void {
     { // the skylight's walls: cream, louvred windows all round, a coping the glass rests on
       const { s1, d0, d1, h: top } = SKY, t = 0.2, cream2 = C.cream, lo = 0.95, hi = 1.6, wins: [number, number, number, number][] = [0, 1, 2, 3].map((k) => [a + 0.55 + k * 2.65, a + 0.55 + k * 2.65 + 2.0, lo, hi]), side = wins.map(([u, v, y0, y1]): [number, number, number, number] => [...q2(u, v), y0, y1]);
       for (const [p0, p1, g] of [[d0, d0 + t, -1], [d1 - t, d1, 1]] as const) {
-        wall(near, 'plaster', 's', p0, p1, ...q2(a, s1), 0, top, cream2, side, false); solid(...q2(a, s1), p0, p1, 0, top);
+        wall(near, 'plaster', 's', p0, p1, ...q2(a, s1), 0, top, cream2, side, false);
         for (const [u, v] of side) { const f = g > 0 ? d1 : d0, r = (x0: number, x1: number, o0: number, o1: number, y0: number, y1: number, c: THREE.Color) => box(near, 'paint', x0, x1, Math.min(f + g * o0, f + g * o1), Math.max(f + g * o0, f + g * o1), y0, y1, c); for (let y = lo + 0.03; y < hi - 0.03; y += 0.085) r(u, v, -0.1, -0.02, y, y + 0.05, C.slat); for (const x of [u, (u + v) / 2, v]) r(x - 0.03, x + 0.03, -0.12, 0.015, lo, hi, C.frame); r(u - 0.05, v + 0.05, -0.02, 0.05, lo - 0.05, lo, C.frame); }
         box(near, 'granite', ...q2(a, s1 + 0.01), Math.min(p0, p1) - 0.012, Math.max(p0, p1) + 0.012, 0, 0.14, C.pale); box(near, 'plaster', ...q2(a, s1 + 0.04), p0 - 0.04, p1 + 0.04, top, top + 0.08, C.pale);
       }
-      wall(near, 'plaster', 'd', ...q2(s1 - t, s1), d0 + t, d1 - t, 0, top, cream2, [], true); box(near, 'plaster', ...q2(s1 - t - 0.04, s1 + 0.04), d0, d1, top, top + 0.08, C.pale); box(near, 'granite', ...q2(s1 - 0.1, s1 + 0.012), d0, d1, 0, 0.14, C.pale);
-      solid(...q2(a, s1), d0, d1, top, top + 0.3, 'roof', 'metal');
+      wall(near, 'plaster', 'd', ...q2(s1 - t, s1), d0 + t, d1 - t, 0, top, cream2, [], false); box(near, 'plaster', ...q2(s1 - t - 0.04, s1 + 0.04), d0, d1, top, top + 0.08, C.pale); box(near, 'granite', ...q2(s1 - 0.1, s1 + 0.012), d0, d1, 0, 0.14, C.pale);
+      solid(...q2(a, s1), d0, d1, 0, top); solid(...q2(a, s1), d0, d1, top, top + 0.3, 'roof', 'metal'); // (one block: nobody can get pushed inside)
     }
     if (sg < 0) { // along the corridor's wall a low white guard with pipes behind it; at its end a yellow scaffold left from the painters (6:44)
       const s = -b + 0.34; for (const y of [0.16, 0.56]) { beam(near, 'paint', [s, 12.6, y], [s, 16.0, y], 0.05, 0.05, C.frame); beam(near, 'paint', [s - 0.16, 12.6, y - 0.03], [s - 0.16, 16.0, y - 0.03], 0.07, 0.07, C.gutter); } for (let d = 12.6; d < 16.1; d += 0.85) box(near, 'paint', s - 0.025, s + 0.025, d - 0.025, d + 0.025, 0, 0.58, C.frame); solid(-b, s + 0.05, 12.55, 16.05, 0, 0.6, 'prop', 'metal');

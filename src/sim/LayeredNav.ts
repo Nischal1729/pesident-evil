@@ -457,7 +457,7 @@ export class LayeredNav {
     // line (round the parapet between two flights): pressed flat against it a body would stay there
     if (b2 >= 0 && Math.abs(g.nodeY[b2] - g.nodeY[bm]) <= STEP_UP + 0.02 && Math.abs(g.nodeY[bm] - y) <= STEP_UP + 0.02) {
       const mx = (tx + g.nodeX[b2]) * 0.5, mz = (tz + g.nodeZ[b2]) * 0.5, l = Math.hypot(mx - x, mz - z), q = l > 0.5 ? 0.5 / l : 1;
-      const end = Math.abs(g.nodeY[b2] - g.nodeY[k0]) > 0.1 && this.col?.blockedBand(x + (mx - x) * q, z + (mz - z) * q, 0.15, y + STEP_UP, y + AGENT_HEIGHT - 0.1, notGate);
+      const end = Math.abs(g.nodeY[b2] - g.nodeY[k0]) > 0.4 && this.col?.blockedBand(x + (mx - x) * q, z + (mz - z) * q, 0.15, y + STEP_UP, y + AGENT_HEIGHT - 0.1, notGate);
       if (!end) { tx = mx; tz = mz; }
     }
     const dx = tx - x, dz = tz - z;
