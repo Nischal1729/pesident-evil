@@ -58,6 +58,8 @@ const HUSH: Hint = { id: 'hush', title: 'It is quiet', text: 'Walk. Do not run a
 export const L_NASREEN = { body: 'female' as const, skin: '#a36a45', hair: '#120e0c', shirt: '#23262b', pants: '#2b2f38', shoes: '#e8e8e8', accessory: '#2d59a8', seed: 57 };
 export const L_HEGDE = { body: 'male' as const, skin: '#8d5a3b', hair: '#6a6660', shirt: '#dfe3e6', pants: '#4a4238', shoes: '#2a1f18', seed: 64 };
 
+/** At one of the side doors: on the way in that is inside, on the way out it is outside (nobody has to find the exact line). */
+const atDoor = (p: Survivor): boolean => p.alive && ENCORE.doors.some((d) => Math.hypot(p.pos.x - d[0], p.pos.z - d[2]) < 2.2 && Math.abs(p.pos.y - d[1]) < 2);
 const inHall = (p: Survivor): boolean => { const s = p.pos.x - O.cx, t = p.pos.z - O.edge; return p.alive && Math.abs(s) < O.half && t > -13 && t < 22.6 && p.pos.y < F + 3; };
 
 /** What goes on in the hall while the scene lasts. */
@@ -158,7 +160,7 @@ export function* encore(c: Ctx): Gen {
   for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor' && !w.players.some((p) => p.pos.distanceTo(z.pos) < 12)) w.loseInterest(z);
   c.say('op_stop', 'op_deaf', 'op_who');
   c.update(o, { title: 'Encore: cross the hall to the stage', detail: 'Wait at a side door. Go when they clap', markers: ENCORE.doors });
-  yield () => w.players.some(inHall);
+  yield () => w.players.some((p) => inHall(p) || atDoor(p));
   c.update(o, { title: 'Encore: go up on the stage', detail: 'There is a lectern on the left', markers: [ENCORE.lectern] });
   yield () => !!c.near(ENCORE.lectern, 7, 2.5);
 
@@ -310,7 +312,7 @@ function* leaves(c: Ctx, o: Objective, house: House): Gen {
   w.hush = false;
   c.mood('horde');
   c.shout('op_wake');
-  yield () => !w.players.some(inHall);
+  yield () => !w.players.some((p) => inHall(p) && !atDoor(p)) || w.time > woke + 75;
   c.update(o, { title: 'Encore: bring them out through the porch', detail: 'To the Quad', markers: [ENCORE.porch] });
   const out = (p: Survivor): boolean => p.pos.z < O.edge + O.entry - 1.5;
   yield () => (w.players.filter((p) => p.active).every(out) && w.players.some((p) => p.active)) || w.time > woke + 90;
