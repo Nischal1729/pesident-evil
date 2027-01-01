@@ -31,7 +31,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Street lamps | `Campus.ts` buildLamps | 502 ▫ | beams, boxes | 2 | waits (edges helper) |
 | Potted palm | `shapes.ts` pottedPlant; `hostel.ts` areca; `hostelGarden.ts` pot | 92 + 44 + 75 ▫ | kit `palm_pot`, `pot_clay` | 1 | done |
 | Cube planter with cycad | `landscape.ts` planterCube | 46 ▫ | kit `planter_cube`, plants as they were | 1 | done |
-| Doors, leaves, handles | every builder | ~900 ▫ | boxes | 1 | todo: kit door furniture + edges |
+| Doors, leaves, handles | BE, its 12th and 13th floor, MRD; GJB | ~900 ▫ | kit `leaf_gear` (hinges, beaded pane, pull, bolt, padlock, lever, kick plate) | 1 | BE, MRD done; GJB waits (GJB) |
 | Window frames, mullions | `gjb/faceKit.ts`, `openings.ts`, `bayfacade.ts` | ~3300 ▫ | boxes | 2 | edges |
 | Railings, hand rails | every builder | ~2500 ▫ | beams | 1 | edges |
 | Stair nosings, skirtings, copings | every builder | ~1500 ▫ | boxes | 2 | edges |
@@ -130,7 +130,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Wall fans | `mrdParts.ts` wallFan | 5 | kit `fan_wall` | 1 | done |
 | Brass lamp with marigolds, blue letters on the lectern, hung loudspeakers | `mrdHall.ts` | 4 | kit `lamp_brass`, `letters_pesu`, `speaker_hung` | 1 | done |
 | Basketball boards, air duct | `mrdHall.ts` | 20 ▫ | boxes; the duct round | 1 | fine |
-| Doors with long handles, glazing | `mrdInterior.ts` | 600 ▫ | boxes | 1 | waits (MRD) |
+| Doors with long handles, glazing | `mrdInterior.ts`, `mrdParts.ts`, `mrdHall.ts` | 600 ▫ | kit `leaf_gear` | 1 | done |
 | Theatre side: condensers, canopy, fire exit, meter board | `mrdShell.ts` | 1227 ▫ | kit coolers, window, `box_meter`, door levers; canopy, fire exit boxes | 2 | done; rest edges |
 
 ## B / BE
@@ -142,7 +142,8 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Wash rooms: cubicles, basins, mirror | `be/furnish.ts` | 81 ▫ | kit `wc_row`, `wash_row`, `mirror_wall` | 2 | done |
 | Notice stands, security desk, table with water, lift fronts | `be/furnish.ts` furnishHall | 87 ▫ | kit `stand_castor`, `counter`, `lift_front`, `screen_wall`, `board_pvc` | 1 | done |
 | Fire points, collapsible gates, padlocks | `be/interior.ts` | 1170 ▫ | kit `cab_hose`, `gong`; gates bars | 1 | fire points done; gates edges |
-| 13th floor: everything | `beTop.ts` | 5331 ▫ | boxes | 1 | waits (BE) |
+| 13th floor: seats without legs and low tables under the gallery, entrance doors | `beTop.ts` | 62 | kit `seat_floor`, `table_floor`, `leaf_gear` | 1 | done |
+| 13th floor: everything else (long tables, black and red chairs, booths, reading room, canteen, gazebos) | `beTop.ts` | 5200 ▫ | boxes | 1 | todo |
 | Front: pots, vent boxes, bins, louvres | `bblock.ts` | 180 ▫ | kit `vent_box`, `bin_wheels`, palms; louvres boxes | 1 | done; louvres edges |
 | Hydrant cabinet, ATM sign, transformer yard | `beShell.ts` | 180 ▫ | dresser `hosebox`, kit `standpipe`; rest boxes | 1 | hydrants done; rest edges |
 | North side: barricade, planks, drain covers | `beNorth.ts` | 134 ▫ | boxes | 3 | todo |
