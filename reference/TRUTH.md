@@ -117,3 +117,4 @@ is small and not quite right, it comes at a height and there's some plants and s
 the road, and between the road's edge and the entrance there is planting (and "stuff": steps, low walls; exact form still to be found in the films).
 And: "on the left when you enter through side entrance is the admissions counters." (Entering you face south, so left = east: our eight counters at the admission
 hall's east end are on the correct side. Keep them there, visible from the entrance.)
+And: "on the right there's a cafe coffee day." (Right of the side entrance = west. In the game a coffee counter of the same kind, with an INVENTED name: no real brands.)
