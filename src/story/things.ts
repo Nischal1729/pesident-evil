@@ -30,12 +30,40 @@ function vial(m: Model): void {
   m.mat('plastic', '#2c3e78'); for (let i = 0; i < 5; i++) m.at([0, 0.0192 - (i % 2) * 0.004, 0], () => m.box(0, 0, 0.01158, 0.0032, 0.0014, 0.0002, { r: 0 }), -28 + i * 14);
 }
 
-const MADE: Record<string, (m: Model) => void> = { radio, vial }, geos = new Map<string, THREE.BufferGeometry>();
+/** A can of Smriti Plus for a close shot: shoulders, rim, ring pull; the print is a skin of its own (made). 12.2 cm, origin in the middle. */
+function labelcan(m: Model): void {
+  m.mat('steel', '#c9ced1', { touch: 0.4 }).lathe([[0, -0.0575], [0.0225, -0.0565], [0.0245, -0.0605], [0.0262, -0.0595], [0.0325, -0.051], [0.0326, 0.047], [0.0285, 0.0555], [0.0272, 0.0585], [0.0268, 0.0605], [0.0258, 0.0602], [0.0255, 0.0575], [0, 0.0572]], 56);
+  m.mat('chrome', '#d5dadd').at([0, 0.0582, 0.004], () => { m.box(0, 0, 0, 0.0125, 0.0009, 0.0195, { r: 0.0004 }); m.box(0, 0.0006, -0.0095, 0.0062, 0.0012, 0.0062, { r: 0.0005 }); });
+}
+/** The print round the can: the umbrella and the name on one side, what nobody reads on the other. */
+function canPrint(): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d')!, teal = '#0e8f8a', deep = '#0a6c6a', white = '#f3f5f0', F = '"Barlow Condensed","Arial Narrow",sans-serif';
+  x.fillStyle = teal; x.fillRect(0, 0, 2048, 1024); x.fillStyle = deep; x.fillRect(0, 0, 2048, 60); x.fillRect(0, 964, 2048, 60);
+  x.textAlign = 'center';
+  const front = (X: number): void => {
+    x.fillStyle = white; x.beginPath(); x.arc(X, 330, 168, Math.PI, 0); for (let i = 0; i < 4; i++) x.arc(X + 126 - i * 84, 330, 42, 0, Math.PI, true); x.fill();
+    x.fillRect(X - 7, 330, 14, 150); x.lineWidth = 14; x.strokeStyle = white; x.beginPath(); x.arc(X - 28, 480, 28, 0, Math.PI); x.stroke();
+    x.font = `800 210px ${F}`; x.fillText('SMRITI+', X, 720); x.font = `600 74px ${F}`; x.fillText('NEVER FORGET AGAIN', X, 816); x.font = `500 46px ${F}`; x.fillText('Memory drink  ·  250 ml', X, 890);
+  };
+  front(512);
+  const X = 1536; x.fillStyle = white; x.fillRect(X - 400, 150, 800, 724);
+  x.fillStyle = '#12181b'; x.font = `600 50px ${F}`; x.fillText('FREE SAMPLE. NOT FOR SALE.', X, 226); x.fillRect(X - 350, 256, 700, 5);
+  x.fillStyle = '#b3241b'; x.font = `800 104px ${F}`; x.fillText('WARNING', X, 370);
+  x.fillStyle = '#12181b'; x.font = `800 142px ${F}`; x.fillText('MAY CAUSE', X, 520); x.fillText('THIRST', X, 660);
+  x.fillRect(X - 350, 704, 700, 5); x.font = `500 40px ${F}`; x.fillText('Keep cool. Shake well. Do not exceed one can a day.', X, 764); x.fillText('Chhatri Life Sciences, Bengaluru', X, 820);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+const MADE: Record<string, (m: Model) => void> = { radio, vial, labelcan }, geos = new Map<string, THREE.BufferGeometry>();
 /** a thing by name; the lit dial is its own little mesh */
 export function made(name: string): THREE.Object3D | null {
   const f = MADE[name]; if (!f) return null;
   let g = geos.get(name); if (!g) geos.set(name, (g = furnitureGeometry(f)));
   const o = new THREE.Group(), q = new THREE.Mesh(g, furnitureMaterial()); q.castShadow = q.receiveShadow = true; o.add(q);
+  if (name === 'labelcan') {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.0328, 0.0328, 0.096, 64, 1, true), new THREE.MeshStandardMaterial({ map: canPrint(), roughness: 0.32, metalness: 0.25 }));
+    s.position.y = -0.002; s.rotation.y = 1.72; s.castShadow = s.receiveShadow = true; o.add(s);
+  }
   if (name === 'radio') {
     const c = document.createElement('canvas'); c.width = 904; c.height = 64; const x = c.getContext('2d')!;
     x.fillStyle = '#1a0d04'; x.fillRect(0, 0, 904, 64); x.fillStyle = '#ffb65c'; x.font = '600 26px "Barlow Condensed",sans-serif'; x.textAlign = 'center';

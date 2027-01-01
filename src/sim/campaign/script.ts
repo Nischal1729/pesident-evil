@@ -35,7 +35,7 @@ export const SCRIPT: Record<string, Line> = {
   in_fest: { who: 'meera', text: "Fest, day two. There are free cans at the stall by the lawn. Free! My four favourite letters." },
   pa_jingle: { who: 'pa', text: 'Smriti Plus. Never forget again. A free gift from Chhatri Life Sciences, proud sponsors of your future.' },
   in_free: { who: 'rahul', text: "Want one? It's free." },
-  in_label: { who: 'ananya', text: "'May cause thirst.' Rahul, it's a drink." },
+  in_label: { who: 'ananya', text: "Read the warning. 'May cause thirst.' Rahul, what kind of drink makes you thirsty?" },
   in_sip: { who: 'rahul', text: 'One sip. ... Okay, no. That tastes like a lab accident.' },
   in_exam: { who: 'invigilator', text: 'You have three hours. No talking. Nobody leaves for the first forty-five minutes.' },
   in_card: { who: 'manjunath', text: 'Card. ... Card. ... You again. Where is your card?' },

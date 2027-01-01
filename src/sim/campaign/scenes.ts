@@ -54,7 +54,7 @@ export interface CastDef {
   eyes?: [number, V3 | string | null, number?][];
 }
 export type FaceMood = 'calm' | 'smile' | 'laugh' | 'sad' | 'worried' | 'afraid' | 'angry' | 'surprised' | 'tired' | 'pain' | 'stern' | 'disgust' | 'focused';
-export type Held = 'can' | 'bottle' | 'phone' | 'card' | 'clipboard' | 'mic';
+export type Held = 'can' | /** the can with print one can read */ 'label' | 'bottle' | 'phone' | 'card' | 'clipboard' | 'mic';
 export interface PropDef { /** 'made': src/story/things.ts */ kit: 'dress' | 'room' | 'obj' | 'more' | 'made'; item: string; at: V3; yaw?: number; s?: number; tilt?: number }
 /** a lamp of the set, in candela */
 export interface LightDef { at: V3; color: number; cd: number; r: number }
@@ -69,6 +69,8 @@ export interface ShotDef {
   along?: string;
   /** the camera keeps this one in the picture instead of looking at `l`: who, and how far from the middle (−1 left edge … 1 right edge), how far above the middle */
   on?: [string, number?, number?];
+  /** the camera looks at what this one holds in their hand (+ `l`, metres), and the lens is focused on it */
+  thing?: string;
   /** whom the lens is focused on, from which second; it pulls from one to the other */
   sharp?: [number, string][];
   /** the camera's points are relative to this one (x right, y up, z ahead) */
@@ -271,8 +273,13 @@ export const SCENES: Record<string, SceneDef> = {
       // ---- one sip
       { d: 2.5, a: { p: [112.2, 1.6, -69.3], l: [110, 1.45, -66.9], f: 32 }, b: { p: [112.0, 1.58, -69.1], l: [110, 1.46, -66.9], f: 31 }, tod: 0, morning: true, sharp: [[0, 'rahul']], props: stall, say: [[0.5, 'in_free']], shake: 0.15,
         cast: [RAHUL({ says: true, acts: [[0, 'easyM', 2]], can: true, mood: [[0, 'smile', 0.8]], eyes: [[0, 'ananya']] }), ANANYA({ acts: [[0, 'listen']], mood: [[0, 'smile', 0.3]], eyes: [[0, [110.0, 1.2, -66.9], 0.5]] }), ...LAWN] },
-      { d: 3.9, a: { p: [109.2, 1.58, -68.15], l: [110.5, 1.45, -66.6], f: 29 }, b: { p: [109.3, 1.57, -68.0], l: [110.5, 1.45, -66.6], f: 27 }, tod: 0, morning: true, on: ['ananya', -0.16, 0.14], sharp: [[0, 'ananya']], props: stall, say: [[0.2, 'in_label']], shake: 0.15,
-        cast: [ANANYA({ says: true, acts: [[0, 'idleF']], can: true, mood: [[0, 'focused', 0.5], [1.5, 'stern', 0.35], [2.7, 'smile', 0.5]], eyes: [[0, [110.15, 1.05, -66.95], 0.9], [1.55, 'rahul', 0.7]] }), RAHUL({ can: true, mood: [[0, 'smile', 0.5]], eyes: [[0, 'ananya']] }), ...LAWN] },
+      { d: 1.35, a: { p: [109.2, 1.58, -68.15], l: [110.5, 1.45, -66.6], f: 29 }, b: { p: [109.23, 1.58, -68.1], l: [110.5, 1.45, -66.6], f: 28.4 }, tod: 0, morning: true, on: ['ananya', -0.16, 0.14], sharp: [[0, 'ananya']], props: stall, say: [[0.1, 'in_label']], shake: 0.15,
+        cast: [ANANYA({ says: true, holds: { R: 'label' }, mood: [[0, 'smile', 0.35]], eyes: [[0, 'rahul'], [0.55, [110.15, 1.05, -66.95], 0.9]] }), RAHUL({ can: true, mood: [[0, 'smile', 0.5]], eyes: [[0, 'ananya']] }), ...LAWN] },
+      // what she reads, as she sees it
+      { d: 1.75, along: 'ananya', thing: 'ananya', a: { p: [-0.04, 1.5, 0.12], l: [0, 0, 0], f: 26 }, b: { p: [-0.05, 1.48, 0.13], l: [0, 0, 0], f: 24 }, tod: 0, morning: true, props: stall, shake: 0.2,
+        cast: [ANANYA({ says: true, holds: { R: 'label' } }), RAHUL({ can: true }), ...LAWN] },
+      { d: 2.7, a: { p: [109.2, 1.58, -68.15], l: [110.5, 1.45, -66.6], f: 27 }, b: { p: [109.3, 1.57, -68.0], l: [110.5, 1.45, -66.6], f: 26 }, tod: 0, morning: true, on: ['ananya', -0.16, 0.14], sharp: [[0, 'ananya']], props: stall, shake: 0.15,
+        cast: [ANANYA({ says: true, holds: { R: 'label' }, mood: [[0, 'surprised', 0.3], [1.2, 'smile', 0.55]], eyes: [[0, [110.15, 1.05, -66.95], 0.9], [0.25, 'rahul', 0.7]] }), RAHUL({ can: true, mood: [[0, 'smile', 0.5]], eyes: [[0, 'ananya']] }), ...LAWN] },
       { d: 5.9, a: { p: [111.1, 1.62, -68.4], l: [109.5, 1.5, -67.1], f: 29 }, b: { p: [110.95, 1.6, -68.25], l: [109.5, 1.5, -67.1], f: 26 }, tod: 0, morning: true, on: ['rahul', 0.16, 0.14], sharp: [[0, 'rahul']], props: stall, say: [[0.1, 'in_sip']], shake: 0.15,
         cast: [RAHUL({ says: true, clip: 'drink', before: 'idleM', t0: 0.5, can: true, mood: [[0, 'smile', 0.6], [2.9, 'disgust', 0.85, 0.35], [5.0, 'smile', 0.4]], eyes: [[0, 'ananya'], [0.8, null], [3.3, [109.9, 1.1, -67.5], 0.5], [4.6, 'ananya']] }), ANANYA({ eyes: [[0, 'rahul']] }), ...LAWN] },
       { d: 2.7, a: { p: [112.2, 1.6, -69.3], l: [110, 1.45, -66.9], f: 31 }, tod: 0, morning: true, sharp: [[0, 'ananya']], props: stall, shake: 0.15,

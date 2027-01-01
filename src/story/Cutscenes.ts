@@ -365,13 +365,15 @@ export class Cutscenes {
     if (sh.rel) { this.relative(sh.rel, w, cam.position); this.relative(sh.rel, w, this.look); }
     const f = (a.f ?? 45) + ((b.f ?? a.f ?? 45) - (a.f ?? 45)) * k;
     cam.up.set(0, 1, 0);
+    const held = sh.thing ? this.who(sh.thing) : null;
     const star = sh.on ? this.who(sh.on[0]) : null;
     if (star) {
       // the head of a person who moves is followed softly, not nailed to its place
       star.eyesAt(_l); if (this.eye.x === Infinity) this.eye.copy(_l); else this.eye.lerp(_l, 1 - Math.exp(-this.dt * 5));
       this.look.copy(this.eye); cam.lookAt(this.look);
       const v = (f * Math.PI) / 360; cam.rotateY(Math.atan((sh.on![1] ?? 0) * Math.tan(v) * cam.aspect)); cam.rotateX(-Math.atan((sh.on![2] ?? 0.2) * Math.tan(v)));
-    } else cam.lookAt(this.look);
+    } else if (held) { const q = held.held[0].o.position, L = sh.a.l; this.look.set(q.x + L[0], q.y + L[1], q.z + L[2]); cam.up.set(0, 1, 0).applyQuaternion(held.held[0].o.quaternion); cam.up.y += 0.2; cam.lookAt(this.look); } // (one holds the head so that one can read it)
+    else cam.lookAt(this.look);
     if (sh.shake) {
       const t = this.shotT, n = (f: number, o: number): number => Math.sin(t * f + o) * 0.6 + Math.sin(t * f * 2.3 + o * 1.7) * 0.4;
       cam.rotateX(n(2.9, 1) * 0.012 * sh.shake); cam.rotateY(n(2.3, 4) * 0.014 * sh.shake); cam.rotateZ(n(1.7, 2) * 0.01 * sh.shake);
@@ -379,7 +381,7 @@ export class Cutscenes {
     if (Math.abs(cam.fov - f) > 1e-3) { cam.fov = f; cam.updateProjectionMatrix(); }
     if (sh.key) this.light(cam.position, sh.key);
     for (const l of sh.lights ?? []) { _l.set(...l.at); if (this.frame) this.inFrame(_l); lightPool.request(_l, l.color, l.cd, l.r, 4, undefined, undefined, 0); }
-    this.d.post.setDof(this.sharp(sh, cam.position) ?? sh.focus ?? null, 1.2);
+    this.d.post.setDof(held ? this.look.distanceTo(cam.position) : this.sharp(sh, cam.position) ?? sh.focus ?? null, 1.2);
   }
 
   private who(id: string): ActorView | null { return this.cast.find((q) => q.def.id === id) ?? this.cast.find((q) => q.def.body === id) ?? null; }
