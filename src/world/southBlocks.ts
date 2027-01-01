@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { itemAt, pieceAt } from './dressing/furniture';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { GeoBuffer } from './buildings';
 import { col, type DetailKey, type WorldKit } from './kit';
@@ -157,9 +158,9 @@ function itEntrance(ctx: ShellCtx, signs: SignUVs, w: BayWall, par: number, zone
     for (const o of [-1.7, d + 0.1]) w.box('white', (u0 + u1) / 2, o, ce - 0.42, ce, u1 - u0, 0.24, yellowDark); w.box('metal', 1.3, -1.0, ce - 0.12, ce - 0.09, 1.6, 0.03, K.white);
     // the room behind the court: dark, a table, an almirah, a white chair
     w.box('white', 1.4, e - 3.4, fl, 4.2, 6, 0.1, col('#6b6750')); for (const u of [-1.6, 4.4]) w.box('white', u, e - 1.7, fl, 4.2, 0.1, 3.4, col('#7d7859')); w.box('polished', 1.4, e - 1.7, fl - 0.06, fl, 6, 3.4, gray); w.box('white', 1.4, e - 1.7, 3.6, 3.7, 6, 3.4, yellowDark);
-    w.box('wood', 2.0, e - 1.6, fl + 0.72, fl + 0.77, 1.3, 0.65, K.wood); for (const u of [1.42, 2.58]) w.box('wood', u, e - 1.6, fl, fl + 0.72, 0.05, 0.55, K.wood); w.box('metal', 1.2, e - 3.0, fl, fl + 1.9, 0.9, 0.45, col('#4d5a52')); w.box('metal', 3.3, e - 3.0, fl, fl + 1.9, 0.9, 0.45, col('#4d5a52'));
+    const Y = Math.atan2(w.n[0], w.n[1]), put = (n: string, u: number, o: number, c?: number, y = Y) => { const q = w.at(u, o); pieceAt(n, q[0], fl, q[1], y, c); }; put('table_oak~1.3~0.65', 2.0, e - 1.6, 0x5a4636); put('cupboard~0.9~0.45~1.9', 1.2, e - 3.0, 0x4d5a52); put('cupboard~0.9~0.45~1.9', 3.3, e - 3.0, 0x4d5a52);
   });
-  { const c = col('#ece9e0'); for (const [x, o] of [[1.08, e + 0.3], [1.48, e + 0.3], [1.08, e + 0.68], [1.48, e + 0.68]]) w.box('paint', x, o, fl, fl + (o < e + 0.4 ? 0.84 : 0.42), 0.035, 0.035, c); w.box('paint', 1.28, e + 0.49, fl + 0.42, fl + 0.45, 0.44, 0.42, c); w.box('paint', 1.28, e + 0.29, fl + 0.55, fl + 0.88, 0.42, 0.03, c); for (const x of [1.07, 1.49]) w.box('paint', x, e + 0.5, fl + 0.62, fl + 0.65, 0.04, 0.42, c); }
+  { const q = w.at(1.28, e + 0.49); pieceAt('chair_mono', q[0], fl, q[1], Math.atan2(w.n[0], w.n[1]) + 0.15); }
   // the court itself lies open to the sky
   const cw = -0.1, ch = 5.45, mid = (d + e) / 2;
   w.box('concrete', (cw + ch) / 2, mid, fl - 0.1, fl - 0.03, ch - cw, d - e + 0.3, col('#c9c5b8'));
@@ -221,16 +222,18 @@ function foodCourt(ctx: ShellCtx, signs: SignUVs): void {
       if (k) { E.box('white', u, -0.06, 0.12, dh, b - a, 0.06, K.white); for (const x of [a + 0.03, u, b - 0.03]) E.box('dark', x, -0.025, 0.12, dh, x === u ? 0.012 : 0.06, 0.012, x === u ? K.dark : K.steel); for (const x of [-0.12, 0.12]) { E.box('metal', u + x, 0.02, 0.95, 1.3, 0.03, 0.035, K.dark); for (const y of [0.96, 1.27]) E.box('metal', u + x, -0.01, y, y + 0.03, 0.03, 0.07, K.dark); } }
       else {
         const dp = 1.5; E.side(a, 0, -dp, 0.12, dh, 1); E.side(b, 0, -dp, 0.12, dh, -1); E.flat(a, b, -dp, 0, 0.12, true); E.flat(a, b, -dp, 0, dh, false); E.box('dark', u, -dp, 0.12, dh, b - a, 0.05, K.dark); // racks of stores just inside
-        for (const y of [0.5, 0.95, 1.4, 1.85]) E.box('metal', u, -dp + 0.24, y, y + 0.03, b - a - 0.1, 0.36, K.metal); for (const x of [a + 0.08, b - 0.08]) E.box('metal', x, -dp + 0.4, 0.12, 2.0, 0.04, 0.04, K.metal); [[0.25, 0.53, 0.34, '#8a6a45'], [0.72, 0.53, 0.28, '#b9bdb8'], [1.2, 0.53, 0.36, '#7d5f3f'], [0.3, 0.98, 0.3, '#b8b2a2'], [0.85, 0.98, 0.36, '#94744d'], [1.3, 0.98, 0.24, '#3f6f8f'], [0.45, 1.43, 0.3, '#a58255'], [1.05, 1.43, 0.34, '#c2bba8']].forEach(([x, y, h, c]) => E.box('plaster', a + (x as number), -dp + 0.25, y as number, (y as number) + (h as number), 0.36, 0.28, col(c as string)));
+        { const Y = Math.atan2(E.n[0], E.n[1]), wd = b - a - 0.06, H = 1.95, q = E.at(u, -dp + 0.25), shelf = (j: number) => 0.12 + 0.122 + (j * (H - 0.16)) / 3, on = (n: string, x: number, j: number, c?: number, t = 0, y = 0) => { const p = E.at(a + x, -dp + 0.25); pieceAt(n, p[0], shelf(j) + y, p[1], Y + t, c); }, item = (n: string, x: number, j: number, t = 0) => { const p = E.at(a + x, -dp + 0.25); itemAt(n, p[0], shelf(j), p[1], Y + t, 0.1); };
+          pieceAt(`shelf_steel~${wd.toFixed(2)}~${H}~4~0.4`, q[0], 0.12, q[1], Y); item('carton', 0.35, 0); item('carton', 1.05, 0, 0.2); item('carton', 0.4, 2); on('crate_plastic~0.44~0.32~0.24', 1.1, 2, 0x3f6f8f, 0.08); on('crate_plastic~0.44~0.32~0.24', 0.45, 1, 0x8a8f86, -0.05); for (let k = 0; k < 4; k++) on('jar', 0.85 + k * 0.17, 1, undefined, k); for (let k = 0; k < 3; k++) on('bottle_small~0', 0.3 + k * 0.1, 3, undefined, k); on('milk_can', 1.15, 3, undefined, 0.4); }
         for (const x of [a + 0.03, b - 0.03]) E.box('metal', x, -0.05, 0.12, dh, 0.07, 0.09, K.white); E.box('metal', u, -0.05, dh - 0.07, dh, b - a, 0.09, K.white);
       }
     }
     // the counter: steel table, sink, a pot on its ring; a raised kerb where the lane's concrete ends
     const kb = (k: DetailKey, u: number, o: number, y0: number, y1: number, w: number, d: number, c: THREE.Color) => E.box(k, u, o, y0, y1, w, d, c), um = (c0 + c1) / 2, cw = c1 - c0, solidAt = (u: number, o: number, w: number, d: number, h: number) => kit.collision.addPolygon([E.at(u - w / 2, o - d / 2), E.at(u + w / 2, o - d / 2), E.at(u + w / 2, o + d / 2), E.at(u - w / 2, o + d / 2)], h, 'metal', 'prop');
-    for (const [u, w] of [[4.7, 1.7]] as const) { kb('metal', u, 1.95, 0.12, 0.82, w - 0.1, 0.62, K.steel); kb('metal', u, 1.95, 0.82, 0.87, w, 0.72, K.metal); for (const x of [-0.27, 0.27]) kb('dark', u + x * w, 2.265, 0.16, 0.78, 0.012, 0.006, K.dark); for (const x of [-1, 1]) for (const o of [-0.25, 0.25]) kb('metal', u + x * (w / 2 - 0.1), 1.95 + o, 0, 0.12, 0.05, 0.05, K.metal); kit.collision.addPolygon([E.at(u - w / 2, 1.59), E.at(u + w / 2, 1.59), E.at(c1 + 0.1, 2.55), E.at(c1 - 0.02, 2.65), E.at(u - w / 2, 2.31)], 0.87, 'metal', 'prop'); } // takes in the corner post: nobody gets wedged between the two
-    kb('metal', 2.55, 0.42, 0.78, 0.92, 0.75, 0.5, K.steel); kb('metal', 2.55, 0.18, 0.92, 1.35, 0.75, 0.03, K.steel); kb('dark', 2.55, 0.42, 0.915, 0.925, 0.6, 0.36, K.metal); for (const x of [-0.32, 0.32]) kb('metal', 2.55 + x, 0.6, 0, 0.8, 0.04, 0.04, K.metal); solidAt(2.55, 0.42, 0.75, 0.5, 0.92);
-    { const q = E.at(3.75, 0.62), g = kit.buf('metal', q[0], q[1]); kb('metal', 3.75, 0.62, 0.36, 0.42, 0.66, 0.6, K.rail); for (const x of [-0.28, 0.28]) for (const o of [-0.24, 0.24]) kb('metal', 3.75 + x, 0.62 + o, 0, 0.38, 0.04, 0.04, K.rail); g.cylinder(q[0], 0.42, q[1], 0.29, 0.34, 16, K.metal); g.cylinder(q[0], 0.76, q[1], 0.31, 0.025, 16, K.steel); kit.buf('dark', q[0], q[1]).cylinder(q[0], 0.77, q[1], 0.27, 0.02, 16, col('#3c2a1c')); solidAt(3.75, 0.62, 0.66, 0.6, 0.78); }
-    { const q = E.at(1.95, 2.3), r = E.at(2.35, 2.15), p = kit.buf('paint', q[0], q[1]); for (const c of [q, r]) { p.cylinder(c[0], 0, c[1], 0.17, 0.5, 12, K.blue); p.cylinder(c[0], 0.5, c[1], 0.09, 0.07, 10, K.blue); } const m = E.at(1.62, 2.55); kit.buf('metal', m[0], m[1]).cylinder(m[0], 0, m[1], 0.15, 0.36, 12, K.metal); kit.buf('metal', m[0], m[1]).cylinder(m[0], 0.36, m[1], 0.09, 0.13, 12, K.metal); }
+    const EY = Math.atan2(E.n[0], E.n[1]), kt = (n: string, u: number, o: number, y = 0, t = 0) => { const q = E.at(u, o); pieceAt(n, q[0], y, q[1], EY + t); };
+    for (const [u, w] of [[4.7, 1.7]] as const) { kt('counter_inox~1.7~0.72~0.87', u, 1.95, 0.0); kit.collision.addPolygon([E.at(u - w / 2, 1.59), E.at(u + w / 2, 1.59), E.at(c1 + 0.1, 2.55), E.at(c1 - 0.02, 2.65), E.at(u - w / 2, 2.31)], 0.87, 'metal', 'prop'); } // takes in the corner post: nobody gets wedged between the two
+    kt('sink_inox~0.75~0.5~0.92~0.43', 2.55, 0.42); solidAt(2.55, 0.42, 0.75, 0.5, 0.92);
+    { kt('pot_ring~0.29~0.34~0.42', 3.75, 0.62, 0, 0.1); solidAt(3.75, 0.62, 0.66, 0.6, 0.78); }
+    { for (const [u, o, t] of [[1.95, 2.3, 0], [2.35, 2.15, 1]]) { const q = E.at(u, o); itemAt('watercan', q[0], 0, q[1], t); } kt('milk_can', 1.62, 2.55, 0, 0.6); }
     { const q = [E.at(c0, 0), E.at(c1, 0), E.at(c1, 2.8), E.at(c0, 2.8)]; kit.buf('concrete', q[0][0], q[0][1]).flatPoly(q, 0.062, col('#a08a7c'), 0.5); kb('concrete', c0 - 0.1, 1.45, 0, 0.17, 0.3, 2.9, K.conc); }
     // lean-to: corrugated sheet on white posts; the banner hangs in the northern two thirds of its front, the rest is an empty frame
     const co = 2.65, yi = 2.76, yo = 2.46, a = E.at(c0 - 0.25, 0.03), b = E.at(c1 + 0.12, 0.03), a1 = E.at(c0 - 0.25, co), b1 = E.at(c1 + 0.12, co), g = kit.buf('metal', a[0], a[1]), n: V2 = E.n, dn = [n[0] * 0.11, 0.99, n[1] * 0.11], bn = c0 + 1.55;
@@ -295,7 +298,7 @@ function serviceCourt(ctx: ShellCtx): void {
   for (const x of [-30.75, -28.95]) { tank(ctx, x, h - 0.19, (z0 + z1) / 2, 0.75, 1.5); m.beam([x, h + 0.2, z1 - 0.2], [x, h + 0.2, z1 + 0.18], 0.05, 0.05, pipe); }
   m.beam([-30.75, h + 0.2, z1 + 0.18], [-27.1, h + 0.2, z1 + 0.18], 0.05, 0.05, pipe); m.beam([-27.1, h + 0.2, z1 + 0.18], [-27.1, 0.34, z1 + 0.18], 0.05, 0.05, pipe); m.beam([-27.1, 0.34, z1 + 0.18], [-27.1, 0.34, -40.0], 0.05, 0.05, pipe);
   // pump on its block, riser up the wall between two windows
-  kit.box('concrete', -27.1, 0.09, -40.2, 0.9, 0.18, 0.5, 0, K.conc, 0.5); kit.buf('paint', -27, -40).beam([-27.45, 0.34, -40.2], [-26.95, 0.34, -40.2], 0.26, 0.26, K.blue); kit.box('metal', -26.8, 0.34, -40.2, 0.16, 0.32, 0.3, 0, K.rail, 0.5);
+  kit.box('concrete', -27.1, 0.09, -40.2, 0.9, 0.18, 0.5, 0, K.conc, 0.5); pieceAt('pump', -26.96, 0.18, -40.18, 0);
   m.beam([-26.8, 0.45, -40.2], [-26.8, 0.7, -40.2], 0.05, 0.05, pipe); m.beam([-26.8, 0.7, -40.2], [-26.8, 0.7, -38.12], 0.05, 0.05, pipe); m.beam([-26.8, 0.7, -38.12], [-28.4, 0.7, -38.12], 0.05, 0.05, pipe); m.beam([-28.4, 0.7, -38.12], [-28.4, SOUTH.tech.topN + 0.9, -38.12], 0.05, 0.05, pipe);
   kit.collision.addPolygon([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 2.2, 'concrete', 'planter'); kit.collision.addPolygon([[-27.6, -40.5], [-26.6, -40.5], [-26.6, -39.9], [-27.6, -39.9]], 0.6, 'metal', 'planter');
 }

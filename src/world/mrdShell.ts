@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pieceAt } from './dressing/furniture';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { GeoBuffer } from './buildings';
 import { polyCentroid, rng } from './geom';
@@ -184,9 +185,7 @@ const M4 = new THREE.Matrix4(), Q0 = new THREE.Quaternion();
 const tank = (ctx: ShellCtx, x: number, y: number, z: number) => { ctx.tanks.push(M4.compose(new THREE.Vector3(x, y + 0.25, z), Q0, new THREE.Vector3(0.75, 1.4, 0.75)).clone()); };
 /** Split-AC condenser on a wall. */
 function ac(w: BayWall, u: number, y: number): void {
-  w.box('white', u, 0.24, y, y + 0.58, 0.84, 0.3, K.shade); w.box('dark', u - 0.12, 0.395, y + 0.07, y + 0.51, 0.44, 0.01, K.black);
-  for (const s of [-0.32, 0.32]) w.box('metal', u + s, 0.2, y - 0.05, y, 0.03, 0.4, K.grey);
-  w.box('dark', u + 0.5, 0.03, y - 1.2, y + 0.3, 0.03, 0.03, K.shade);
+  const q = w.at(u, 0); pieceAt('ac_outdoor', q[0], y, q[1], Math.atan2(w.n[0], w.n[1]));
 }
 
 // ============================================================================================== entrance
