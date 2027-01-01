@@ -12,7 +12,7 @@ export type GrainSets = Record<string, { data: Float32Array; at: [start: number,
 export interface Core { set(ch: number, p: ArrayLike<number>): void; render(ch: number, out: Float32Array): boolean }
 /** what `set` takes, in this order */
 export const P = { on: 0, rpm: 1, load: 2, kind: 3, doppler: 4, wind: 5, v: 6, ground: 7, wet: 8, skid: 9, scrape: 10, miss: 11, n: 12 } as const;
-export const VOICE_OF: Record<string, number> = { scooter: 0, motorcycle: 1, fast: 2, classic: 3 };
+export const VOICE_OF: Record<string, number> = { scooter: 0, motorcycle: 1, fast: 2, classic: 3, retro: 0 };
 export const GROUND_OF: Record<string, number> = { asphalt: 0, concrete: 1, paver: 2, smooth: 3, grass: 4, soil: 5 };
 
 export function rideCore(sr: number, sets: GrainSets): Core {

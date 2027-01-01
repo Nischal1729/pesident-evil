@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 importlib.reload(lib)
 
-MODULES = ['two_wheelers', 'bus', 'car', 'auto', 'street', 'furniture']
+MODULES = ['two_wheelers', 'heroes', 'bus', 'car', 'auto', 'street', 'furniture']
 REGISTRY = {}
 for mname in MODULES:
     try:

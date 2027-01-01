@@ -2,14 +2,16 @@
  * Every number that decides how the vehicles feel and what they are good for, in one place. Lengths in metres, speeds in m/s
  * (× 3.6 = km/h), times in seconds, angles in radians. tools/test/ride.mjs measures what comes of them.
  */
-export type RideKind = 'scooter' | 'motorcycle' | 'fast';
+export type RideKind = 'scooter' | 'motorcycle' | 'fast' | 'classic' | 'retro';
+/** the models in Props.ts: the two ordinary ones that stand in every row, and the ones of their own (tools/props/heroes.py) */
+export type RideProp = 'bike' | 'motorbike' | 'racer' | 'classic' | 'retro';
 
 /** One type of vehicle. Three and four wheels will need their own `steering` (no lean) in machine.ts; the rest is shared. */
 export interface RideSpec {
   /** what the player reads */
   name: string;
   /** the model in Props.ts */
-  prop: 'bike' | 'motorbike';
+  prop: RideProp;
   /** speed on the flat with one rider, and the pull at a standstill (m/s²) */
   top: number; pull: number;
   /** how the pull fades towards the top speed: a belt drive keeps pulling, a small engine with gears runs out */
@@ -30,13 +32,20 @@ export interface RideSpec {
   stand: number; lock: number;
   /** how far the rider ducks behind the bars at speed (rad) */
   tuck: number;
+  /** share of the usual speed it loses per infected run over, of the usual wear; how far it is heard (× RIDE.hear…) */
+  plough: number; wear: number; loud: number;
 }
 
 export const SPECS: Record<RideKind, RideSpec> = {
-  // 70, 90 and 130 km/h. The campus is 300 m across, so the pull matters as much as the top: 60 km/h after 4.5, 3.2 and 2.3 s
-  scooter: { name: 'scooter', prop: 'bike', top: 19.5, pull: 5.4, fade: 1.7, gears: [], shift: 0, half: 0.63, rf: 0.233, rr: 0.217, turn: 1.5, quick: 11.5, grip: 8.6, tank: 260, start: 0.75, stand: 0.125, lock: 0.5, tuck: 0.08 },
-  motorcycle: { name: 'motorcycle', prop: 'motorbike', top: 24.6, pull: 7.4, fade: 1.5, gears: [6, 11.5, 17.5], shift: 0.13, half: 0.618, rf: 0.3, rr: 0.3, turn: 1.8, quick: 10.5, grip: 9, tank: 300, start: 0.6, stand: 0.15, lock: 0.42, tuck: 0.3 },
-  fast: { name: 'fast motorcycle', prop: 'motorbike', top: 36.2, pull: 10, fade: 1.6, gears: [9, 16, 23, 30], shift: 0.09, half: 0.618, rf: 0.3, rr: 0.3, turn: 1.9, quick: 11, grip: 9.6, tank: 240, start: 0.6, stand: 0.15, lock: 0.42, tuck: 0.48 },
+  // 70, 90 and 130 km/h, the classic 100, the steel scooter 75. The campus is 300 m across, so the pull matters as much as the top: 60 km/h after 4.5, 3.2 and 2.3 s
+  scooter: { name: 'scooter', prop: 'bike', top: 19.5, pull: 5.4, fade: 1.7, gears: [], shift: 0, half: 0.63, rf: 0.233, rr: 0.217, turn: 1.5, quick: 11.5, grip: 8.6, tank: 260, start: 0.75, stand: 0.125, lock: 0.5, tuck: 0.08, plough: 1.15, wear: 1.2, loud: 0.8 },
+  motorcycle: { name: 'motorcycle', prop: 'motorbike', top: 24.6, pull: 7.4, fade: 1.5, gears: [6, 11.5, 17.5], shift: 0.13, half: 0.618, rf: 0.3, rr: 0.3, turn: 1.8, quick: 10.5, grip: 9, tank: 300, start: 0.6, stand: 0.15, lock: 0.42, tuck: 0.3, plough: 1, wear: 1, loud: 1 },
+  // the quick one: a twin with open pipes; wants room, hates crowds, drinks
+  fast: { name: 'Toofan 650', prop: 'racer', top: 36.2, pull: 10, fade: 1.6, gears: [9, 16, 23, 30], shift: 0.09, half: 0.7025, rf: 0.3, rr: 0.312, turn: 1.9, quick: 11, grip: 9.6, tank: 240, start: 0.6, stand: 0.112, lock: 0.42, tuck: 0.48, plough: 1.1, wear: 1.2, loud: 1.25 },
+  // the heavy one: goes through a crowd like a cow through a hedge, turns when it feels like it, everybody hears it
+  classic: { name: 'Sarathi 350', prop: 'classic', top: 27.5, pull: 7.8, fade: 1.35, gears: [7, 13, 19.5], shift: 0.16, half: 0.68, rf: 0.322, rr: 0.316, turn: 2.05, quick: 9.4, grip: 8.9, tank: 420, start: 0.55, stand: 0.112, lock: 0.42, tuck: 0.12, plough: 0.55, wear: 0.6, loud: 1.35 },
+  // the friendly one: slips through everything, quiet, always starts
+  retro: { name: 'Chameli scooter', prop: 'retro', top: 20.8, pull: 6.3, fade: 1.5, gears: [5.5, 10.5, 15.5], shift: 0.11, half: 0.595, rf: 0.226, rr: 0.226, turn: 1.4, quick: 12.5, grip: 8.7, tank: 300, start: 0.8, stand: 0.113, lock: 0.5, tuck: 0.08, plough: 1, wear: 0.9, loud: 0.75 },
 };
 /** In the campaign nothing is faster than this (65 km/h): its distances and its crowds are made for people on foot. */
 export const CAMPAIGN_TOP = 18;

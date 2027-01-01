@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Assets } from '../core/Assets';
 import type { QualityProfile } from '../core/Settings';
 import { type Machine } from '../sim/ride/machine';
-import type { RideSpec } from '../sim/ride/tuning';
+import type { RideProp } from '../sim/ride/tuning';
 import type { World } from '../sim/World';
 import { plateScale } from '../world/plates';
 import { createPropInstancer, type InstancedProp } from '../world/Props';
@@ -27,14 +27,14 @@ export function machinePose(m: Machine, alpha: number, pos: THREE.Vector3, quat:
 /** The machines that are live, drawn with the parked ones' models: two instanced props, empty until somebody gets on one. */
 export class RideView {
   readonly group = new THREE.Group();
-  private sets = new Map<RideSpec['prop'], InstancedProp>();
+  private sets = new Map<RideProp, InstancedProp>();
   private puff = 0;
   private marks = new TyreMarks(); private wheels = new Map<number, WheelFx>();
 
   constructor(scene: THREE.Scene) { this.group.name = 'rides'; this.group.add(this.marks.mesh); scene.add(this.group); }
 
   async load(assets: Assets, q: QualityProfile): Promise<void> {
-    for (const n of ['bike', 'motorbike'] as const) {
+    for (const n of ['bike', 'motorbike', 'racer', 'classic', 'retro'] as const) {
       const ip = await createPropInstancer(assets, n, q); if (!ip) continue;
       for (let i = 0; i < MAX; i++) ip.addInstance(_m.makeTranslation(0, -900, 0), new THREE.Color(1, 1, 1), [0, 0]);
       ip.build(); for (let i = 0; i < MAX; i++) ip.setInstance(i, { hide: true });
@@ -43,11 +43,11 @@ export class RideView {
   }
 
   reset(): void { for (const ip of this.sets.values()) for (let i = 0; i < MAX; i++) ip.setInstance(i, { hide: true }); this.used.clear(); this.marks.clear(); this.wheels.clear(); }
-  private used = new Map<RideSpec['prop'], number>();
+  private used = new Map<RideProp, number>();
 
   update(dt: number, alpha: number, w: World, physics: Physics | null, fx: FxLike | null): void {
     const list = w.rides.list; if (!list.length && !this.used.size) return;
-    const n = new Map<RideSpec['prop'], number>(), dark = w.timeOfDay > 0.3 && w.timeOfDay < 1.45;
+    const n = new Map<RideProp, number>(), dark = w.timeOfDay > 0.3 && w.timeOfDay < 1.45;
     this.puff -= dt; this.marks.tick(dt);
     for (const r of list) {
       const m = r.m, ip = this.sets.get(m.spec.prop), i = n.get(m.spec.prop) ?? 0; if (!ip || i >= MAX) continue;

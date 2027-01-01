@@ -12,7 +12,7 @@ import type { Sound, SoundName } from './sounds';
 const CH = 3, NEAR = 75;
 /** level of a whole vehicle: at full throttle some 7 dB under a gunshot, at idle about as loud as one's own steps */
 const OWN: Sound = { db: -16, ref: 6, roll: 0.55, rev: 0.3 };
-const HORNS: Record<string, [SoundName, number]> = { scooter: ['horn_scooter', 1], motorcycle: ['horn_bike', 1.06], fast: ['horn_big', 1.05], classic: ['horn_big', 0.92] };
+const HORNS: Record<string, [SoundName, number]> = { scooter: ['horn_scooter', 1], motorcycle: ['horn_bike', 1.06], fast: ['horn_big', 1.05], classic: ['horn_big', 0.92], retro: ['horn_scooter', 0.86] };
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 /** what an engine does beside what its machine says: a start flares up, a failed one coughs, an empty tank splutters */
 interface Turn { kind: 'flare' | 'cough' | 'dry'; t: number }
@@ -58,7 +58,7 @@ export class RideSound {
     void this.load();
     const a = this.a, v = e.v, p: P3 | undefined = own ? undefined : { x: e.position.x, y: e.position.y, z: e.position.z };
     const play = (n: SoundName, volume = 1, pitch = 1, delay = 0): void => { a.play(n, { position: p, volume, pitch, delay }); };
-    const big = e.kind === 'fast' ? 0.88 : e.kind === 'scooter' ? 1.12 : 1;
+    const big = e.kind === 'fast' || e.kind === 'classic' ? 0.88 : e.kind === 'scooter' || e.kind === 'retro' ? 1.12 : 1;
     switch (e.act) {
       case 'on': play('cloth', 1.3); play('latch', 0.55, 1.25 * big, 0.32); break;
       case 'off': play('latch', 0.55, 1.1 * big); play('cloth', 1.2, 1, 0.15); break;

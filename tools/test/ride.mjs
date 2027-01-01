@@ -20,7 +20,7 @@ export default async function (t, opt) {
   await t.start({ tod: 0.05, hud: !!opt.hud, game: { mode: 'endless' } });
   await t.evaluate((kind) => {
     const g = window.game, w = g.world; w.state = 'rest'; w.stateT = 1e9; w.zombies.length = 0;
-    const p = w.player, r = w.rides.list.find((q) => q.kind === kind);
+    const p = w.player, r = w.rides.list.find((q) => q.kind === kind) ?? w.rides.add(kind, 128, w.collision.groundAt(128, -126, 9), -126, 1.5, { marked: true });
     window.R = { g, w, p, r, keys: { w: 0, s: 0, a: 0, d: 0, space: 0, e: 0 }, log: [], ev: [], tick: 0 };
     const sample = g.input.sample.bind(g.input);
     g.input.sample = (o, c) => { const k = window.R.keys; sample(o, c); o.moveZ = k.w - k.s; o.moveX = k.d - k.a; o.brake = !!k.space; o.horn = !!k.horn; o.interact = !!k.e; o.interactPressed = !!k.ep; k.ep = 0; if (k.fire !== undefined) o.fire = !!k.fire; o.jump = !!k.space && !p.rideId; return o; };

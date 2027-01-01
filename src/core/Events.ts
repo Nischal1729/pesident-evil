@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three';
 import type { Look } from '../sim/actors';
+import type { RideKind } from '../sim/ride/tuning';
 
 export type SurfaceKind = 'flesh' | 'concrete' | 'metal' | 'wood' | 'ground';
 
@@ -66,7 +67,7 @@ export interface GameEvents {
   /** campaign finished: the numbers behind the grade sheet */
   ending: { won: boolean; time: number; rescued: number; notes: number };
   /** something happened with a two-wheeler: on, off, kick, catch (engine runs), fail, stop, bump, land, crash, ram, grab, dry; `v` how fast or hard */
-  ride: { id: number; kind: 'scooter' | 'motorcycle' | 'fast'; act: RideAct; playerId: number; v: number; position: Vector3 };
+  ride: { id: number; kind: RideKind; act: RideAct; playerId: number; v: number; position: Vector3 };
   jump: { actorId: number; position: Vector3 };
   dryFire: { actorId: number; position: Vector3 };
   land: { actorId: number; position: Vector3 };

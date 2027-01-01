@@ -35,8 +35,8 @@ export interface Ride {
 }
 
 /** Waves: where the ones that start at once stand (kind, x, z, which way they look). */
-const MARKED: [RideKind, number, number, number][] = [['motorcycle', 123.2, -122.6, 1.45], ['scooter', 120.2, -122.3, 1.5], ['fast', 139, -115.2, 1.7]];
-const PAINT: Record<RideKind, [number, number, number]> = { scooter: [0.12, 0.2, 0.42], motorcycle: [0.42, 0.03, 0.03], fast: [0.02, 0.022, 0.026] };
+const MARKED: [RideKind, number, number, number][] = [['classic', 123.2, -122.6, 1.45], ['retro', 120.2, -122.3, 1.5], ['fast', 139, -115.2, 1.7]];
+const PAINT: Record<RideKind, [number, number, number]> = { scooter: [0.12, 0.2, 0.42], motorcycle: [0.42, 0.03, 0.03], fast: [0.52, 0.1, 0.018], classic: [0.2, 0.012, 0.016], retro: [0.2, 0.42, 0.36] };
 /** What can be fired with one hand. */
 export const ONE_HAND: WeaponId[] = ['pistol', 'revolver', 'smg'];
 const BIG = new Set<Zombie['type']>(['brute', 'riot', 'proctor']);
@@ -285,7 +285,7 @@ export class Rides {
     for (const r of this.list) if (r.horn && r.seats[0] && this.hornT <= 0) { this.hornT = RIDE.hornEvery; w.noise(_at.set(r.m.x, r.m.y, r.m.z), RIDE.horn, 1); }
     if ((this.noiseT -= dt) <= 0) {
       this.noiseT = RIDE.hearEvery;
-      for (const r of this.list) if (r.on) w.noise(_at.set(r.m.x, r.m.y, r.m.z), RIDE.hearIdle + (RIDE.hearFull - RIDE.hearIdle) * Math.max(r.m.throttle, r.m.rpm), 0.9);
+      for (const r of this.list) if (r.on) w.noise(_at.set(r.m.x, r.m.y, r.m.z), (RIDE.hearIdle + (RIDE.hearFull - RIDE.hearIdle) * Math.max(r.m.throttle, r.m.rpm)) * r.m.spec.loud, 0.9);
     }
   }
 
@@ -325,14 +325,14 @@ export class Rides {
         w.damageZombie(z, dmg, by, _at.set(z.pos.x, z.pos.y + 0.8, z.pos.z), dir, false, null, 'ride');
         if (!z.alive) w.events.emit('special', { id: z.id, type: z.type, act: 'runover', position: z.pos.clone(), vx: m.vx, vz: m.vz });
         this.tell(r, 'ram', v);
-        r.hp = Math.max(0, r.hp - T.runWear * (big ? 4 : 1));
+        r.hp = Math.max(0, r.hp - T.runWear * m.spec.wear * (big ? 4 : 1));
         if (big) {
           const fall = v > T.bigFall; z.stunT = Math.max(z.stunT, z.type === 'proctor' ? 0.2 : 0.7);
           m.ivx = m.vx; m.ivz = m.vz;
           if (fall) { m.vx *= 0.1; m.vz *= 0.1; this.throwOff(r, { kind: 'wall', v: v * 0.85, nx: -dx / (Math.hypot(dx, dz) || 1), nz: -dz / (Math.hypot(dx, dz) || 1) }); } else { m.vx *= 1 - T.bigCost; m.vz *= 1 - T.bigCost; }
           return;
         }
-        const cost = Math.max(0.04, T.runCost - T.runCostV * v); m.vx *= 1 - cost; m.vz *= 1 - cost;
+        const cost = Math.max(0.04, T.runCost - T.runCostV * v) * m.spec.plough; m.vx *= 1 - cost; m.vz *= 1 - cost;
         m.lean += (w.rand() - 0.5) * 0.12;
         if (z.alive) { z.stunT = Math.max(z.stunT, 1.3); z.knock.set(dir.x * 3, 0, dir.z * 3); if (z.state === 'attack') { z.attackT = -1; z.anim.attackP = -1; } }
         return;
