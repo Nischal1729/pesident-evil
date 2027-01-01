@@ -1,9 +1,17 @@
+import { Box3, Vector3 } from 'three';
+import { fx } from '../gjb/eastglass';
 import { GJB_FOOD as H } from '../layout';
+import type { Room } from './kit';
 import type { Stage } from './stage';
 
 const PI = Math.PI, Q = PI / 2;
 /** drawn floor; tops of the ribbed counters and of the tables */
 const F = H.floor + 0.02, BAR = H.floor + 1.095, TAB = H.floor + 0.757;
+
+const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
+/** From where the hall's furniture is seen: the hall itself with the lounge's aisle and the south dining room, the walkway and the lawn before its glass (gjb/foodhall.ts shows the room itself there) */
+export const FOOD: Room = { id: 'food', boxes: [box(H.x0 - 0.3, H.floor - 0.5, -101, 90, H.soffit, 8), ...Array.from({ length: 10 }, (_, i) => { const a = -104 + i * 10; return box(Math.max(fx(a), fx(a + 10)) - 0.3, -1, a, 118, 13, a + 10); })] };
+export const inFood = (x: number, y: number, z: number): boolean => x > H.x0 && x < fx(z) && z > H.z0 && z < H.z1 && y > H.floor - 0.3 && y < H.soffit + 0.1;
 
 /**
  * The GJB food hall on day two (pots, plates and coolers belong to the room: gjb/foodhall.ts). Lunch was being served when it

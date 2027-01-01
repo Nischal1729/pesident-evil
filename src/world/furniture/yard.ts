@@ -73,5 +73,5 @@ function siteBarrier(m: Model, w = 1.4, h = 1.15): void {
 }
 
 export const YARD: Record<string, (m: Model, a: number[]) => void> = {
-  table: (m) => foldTable(m), desk: (m) => benchDesk(m), desk_exam: (m) => benchDesk(m, 1), slabs: (m, a) => slabStack(m, a[0], a[1], a[2], a[3]), pipes: (m, a) => pipes(m, a[0], a[1]), lid_drain: (m, a) => drainLid(m, a[0], a[1]), planks: (m, a) => planks(m, a[0]), barrier_site: (m) => siteBarrier(m),
+  table: (m) => foldTable(m), table_fold: (m, a) => foldTable(m, a[0], a[1]), desk: (m) => benchDesk(m), desk_exam: (m) => benchDesk(m, 1), slabs: (m, a) => slabStack(m, a[0], a[1], a[2], a[3]), pipes: (m, a) => pipes(m, a[0], a[1]), lid_drain: (m, a) => drainLid(m, a[0], a[1]), planks: (m, a) => planks(m, a[0]), barrier_site: (m) => siteBarrier(m),
 };

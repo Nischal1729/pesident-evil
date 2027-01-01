@@ -3,17 +3,19 @@ import type { GeoBuffer } from '../buildings';
 import { col } from '../kit';
 import type { V2 } from '../layout';
 import { mainsPowered } from '../materials';
+import { pieceAt, pieceTurned } from '../dressing/furniture';
 import type { GroupKit } from './util';
 
 /**
- * Furniture and fittings of the GJB food hall (foodhall.ts), all drawn into the hall's own merged buffers so that three
- * hundred chairs cost no draw call: moulded armchairs, tables with steel loop legs, square light rings, ribbed counters,
- * jali railings, wall lamps with their light on the granite. Sources: SmHnHHxbpaE 16:24–17:28, tour 16:38–16:42, cFQA 11:16–11:36.
+ * Furniture and fittings of the GJB food hall (foodhall.ts). Chairs, tables, pots and plates are models of the furniture kit (furniture/dining.ts), put in
+ * place here; square light rings, ribbed counters, jali railings, wall lamps with their light on the granite are drawn into the hall's own buffers. Sources: SmHnHHxbpaE 16:24–17:28, tour 16:38–16:42, cFQA 11:16–11:36.
  */
 export const K = {
   chair: col('#4a4e52'), chairLeg: col('#3b3e42'), steel: col('#3c4045'), top: col('#52443a'), topDark: col('#6f5a46'),
   black: col('#17191b'), rib: col('#24272a'), slab: col('#2c2d2f'), inox: col('#aeb4b8'), bench: col('#b8532c'), red: col('#b3221f'), white: col('#eceae4'),
 };
+/** brown boards of the tables, lighter ones, oak in the railed room */
+export const TOP_BROWN = 0x544840, TOP_PALE = 0x7a6450, TOP_OAK = 0x624c3a;
 const hash = (x: number, z: number, k: number): number => { const s = Math.sin(x * 91.7 + z * 47.3 + k * 13.1) * 43758.5453; return s - Math.floor(s); };
 
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Euler();
@@ -48,73 +50,21 @@ export function rib(B: GeoBuffer, x: number, z: number, nx: number, nz: number, 
 }
 
 // ------------------------------------------------------------------------------------------------ kitchen
-/** Open steel pot (or a plate stack, a jug) as a low cylinder with a dark mouth. */
-export function pot(g: GroupKit, x: number, y: number, z: number, r: number, h: number, c = K.inox, mouth: THREE.Color | null = K.black, n = 12): void {
-  const B = g.b(c === K.inox ? 'metal' : 'paint'); B.cylinder(x, y, z, r, h, n, c); if (mouth) g.b('paint').cylinder(x, y + h - 0.012, z, r * 0.9, 0.014, n, mouth);
-}
-export function plates(g: GroupKit, x: number, y: number, z: number, n: number): void {
-  const B = g.b('paint'); for (let i = 0; i < n; i += 4) B.cylinder(x + Math.sin(i * 3.1 + z) * 0.007, y + i * 0.016, z + Math.cos(i * 1.7) * 0.007, 0.13, 0.054, 12, i % 8 ? K.white : col('#dcd9d0'), i + 4 >= n);
-}
-/** Gas range with two burners, pots on it. */
-export function range(g: GroupKit, x: number, y: number, z: number, len: number): void {
-  g.box('metal', x, y + 0.07, z, 0.6, 0.14, len, 0, K.inox); g.box('paint', x, y + 0.145, z, 0.5, 0.012, len - 0.08, 0, K.black); for (let i = 0; i < 3; i++) g.box('paint', x - 0.31, y + 0.07, z - len / 2 + 0.2 + i * 0.2, 0.02, 0.04, 0.04, 0, K.black);
-  pot(g, x, y + 0.152, z - len * 0.24, 0.21, 0.24); pot(g, x + 0.02, y + 0.152, z + len * 0.24, 0.17, 0.14, K.inox, col('#a8752f'));
-}
-/** Upright cooler with a glass door and bottles on its shelves; front towards (0, nz). */
-export function cooler(g: GroupKit, x: number, y: number, z: number, nz: number, body: THREE.Color, glass = true): void {
-  const w = 0.68, d = 0.66, h = 1.95, f = z + (nz * d) / 2; g.box('paint', x, y + h / 2, z - nz * 0.03, w, h, d - 0.06, 0, body);
-  if (!glass) { g.box('metal', x - 0.26, y + 1.15, f + nz * 0.02, 0.025, 0.7, 0.03, 0, K.inox); g.box('paint', x, y + 0.62, f - nz * 0.025, w - 0.02, 0.012, 0.02, 0, K.black); return; }
-  g.box('paint', x, y + 0.95, f - nz * 0.028, w - 0.1, 1.5, 0.02, 0, col('#20262a')); g.pane([x - w / 2 + 0.04, f], [x + w / 2 - 0.04, f], y + 0.2, y + 1.72); g.box('paint', x, y + 1.83, f - nz * 0.02, w - 0.04, 0.2, 0.03, 0, K.white);
-  const C = ['#c9781f', '#8c2a1c', '#2f6f3d', '#d8d4c8']; for (let s = 0; s < 4; s++) { g.box('metal', x, y + 0.24 + s * 0.37, f - nz * 0.012, w - 0.12, 0.014, 0.024, 0, K.inox); for (let i = 0; i < 6; i++) if (hash(x + i, s, 5) > 0.35) g.box('paint', x - 0.25 + i * 0.1, y + 0.36 + s * 0.37, f - nz * 0.01, 0.06, 0.2, 0.016, 0, col(C[(s + (i >> 1)) % 4])); }
-}
+export const pot = (x: number, y: number, z: number, r: number, h: number): void => pieceAt(`pot_cook~${r}~${+h.toFixed(3)}`, x, y, z, x * 7 + z * 3);
+export const plates = (x: number, y: number, z: number, n: number): void => pieceAt(`plates_pile~${n}`, x, y, z, x * 5 + z);
+/** Gas range with two burners, pots on it; the cook at −x. */
+export function range(x: number, y: number, z: number): void { pieceAt('stove_gas', x, y, z, -Math.PI / 2); pot(x + 0.02, y + 0.125, z - 0.19, 0.17, 0.2); pot(x + 0.02, y + 0.125, z + 0.19, 0.14, 0.12); }
 
-/** Profile of the chair's shell from the front edge of the seat to the top of the back: [z, y, half width, how far the sides rise, and flare]. */
-const SHELL = [[0.24, 0.425, 0.19, 0.0, 0], [0.13, 0.44, 0.215, 0.05, 0.015], [-0.02, 0.43, 0.225, 0.215, 0.045], [-0.17, 0.455, 0.225, 0.25, 0.045], [-0.235, 0.63, 0.215, 0.15, 0.03], [-0.285, 0.83, 0.2, -0.055, 0]];
-const ACROSS = [-1, -0.84, -0.45, 0.45, 0.84, 1], RISE = [1, 0.3, 0, 0, 0.3, 1];
-function shellAt(i: number, j: number): [number, number, number] {
-  const [z, y, w, up, out] = SHELL[i], u = ACROSS[j], k = RISE[j];
-  return [u * w + Math.sign(u) * k * out, y + up * k, z + k * (i > 2 ? 0.075 : 0)];
-}
-const SHELL_P = SHELL.map((_, i) => ACROSS.map((_q, j) => shellAt(i, j))), NI = SHELL.length - 1, NJ = ACROSS.length - 1;
-const SHELL_N = SHELL_P.map((r, i) => r.map((_, j) => {
-  const a = SHELL_P[Math.min(NI, i + 1)][j], b = SHELL_P[Math.max(0, i - 1)][j], c = r[Math.min(NJ, j + 1)], d = r[Math.max(0, j - 1)];
-  const e = new THREE.Vector3(a[0] - b[0], a[1] - b[1], a[2] - b[2]), f = new THREE.Vector3(c[0] - d[0], c[1] - d[1], c[2] - d[2]);
-  return f.cross(e).normalize().toArray() as [number, number, number];
-}));
-/** Moulded armchair (124 triangles), the sitter looks along +z of the frame. */
-export function shellChair(B: GeoBuffer, M: THREE.Matrix4, tone = 1): void {
-  const c = K.chair.clone().multiplyScalar(tone), leg = K.chairLeg;
-  for (const s of [1, -1]) {
-    const id = SHELL_P.map((r, i) => r.map((p, j) => { const n = SHELL_N[i][j], shade = s > 0 ? 1 : 0.72; return put(B, M, p[0], p[1], p[2], n[0] * s, n[1] * s, n[2] * s, p[0], p[1] + p[2], shade < 1 ? leg : c); }));
-    for (let i = 0; i < NI; i++) for (let j = 0; j < NJ; j++) { const q = [id[i][j], id[i][j + 1], id[i + 1][j + 1], id[i + 1][j]]; if (s > 0) B.quad(q[0], q[1], q[2], q[3]); else B.quad(q[0], q[3], q[2], q[1]); }
-  }
-  for (const [x, z] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { // tapered legs, three sides each
-    const tx = x * 0.15, tz = z > 0 ? 0.13 : -0.13, bx = x * 0.23, bz = z > 0 ? 0.24 : -0.25, r = 0.026, q = 0.014, ring = [0, 1, 2].map((k) => (k / 3) * Math.PI * 2);
-    for (let k = 0; k < 3; k++) {
-      const a = ring[k], b = ring[(k + 1) % 3] || Math.PI * 2, m = (a + b) / 2, N: [number, number, number] = [Math.sin(m), 0.1, Math.cos(m)];
-      const v = [[bx + Math.sin(a) * q, 0, bz + Math.cos(a) * q], [bx + Math.sin(b) * q, 0, bz + Math.cos(b) * q], [tx + Math.sin(b) * r, 0.43, tz + Math.cos(b) * r], [tx + Math.sin(a) * r, 0.43, tz + Math.cos(a) * r]].map((p) => put(B, M, p[0], p[1], p[2], N[0], N[1], N[2], 0, p[1], leg));
-      B.quad(v[0], v[1], v[2], v[3]);
-    }
-  }
-}
 /** A chair at a table on the floor y. Day two: most are pushed back, `mess` of them lie on the floor or are gone. */
-export function chair(g: GroupKit, x: number, y: number, z: number, yaw: number, mess = 0.35): void {
-  const a = hash(x, z, 1), b = hash(x, z, 2), c = hash(x, z, 3), B = g.b('paint'), tone = 0.9 + 0.22 * hash(x, z, 4);
+export function chair(x: number, y: number, z: number, yaw: number, mess = 0.35): void {
+  const a = hash(x, z, 1), b = hash(x, z, 2), c = hash(x, z, 3);
   if (a < mess * 0.3) return;
-  if (a < mess * 0.62) { const back = 0.2 + b * 0.3; shellChair(B, c < 0.5 ? pose(x - Math.sin(yaw) * back, y + 0.285, z - Math.cos(yaw) * back, yaw + (b - 0.5) * 1.8, -Math.PI / 2 + 0.06) : pose(x - Math.sin(yaw) * back, y + 0.285, z - Math.cos(yaw) * back, yaw + b * 6, 0, Math.PI / 2 - 0.05), tone); return; }
+  if (a < mess * 0.62) { const back = 0.2 + b * 0.3, px = x - Math.sin(yaw) * back, pz = z - Math.cos(yaw) * back; if (c < 0.5) pieceTurned('chair_net', px, y + 0.285, pz, yaw + (b - 0.5) * 1.8, -Math.PI / 2 + 0.06); else pieceTurned('chair_net', px, y + 0.285, pz, yaw + b * 6, 0, Math.PI / 2 - 0.05); return; }
   const push = b * (0.05 + mess * 0.3);
-  shellChair(B, pose(x - Math.sin(yaw) * push, y, z - Math.cos(yaw) * push, yaw + (c - 0.5) * (b < 0.3 ? 2.4 : 0.5) * mess * 1.4), tone);
+  pieceAt('chair_net', x - Math.sin(yaw) * push, y, z - Math.cos(yaw) * push, yaw + (c - 0.5) * (b < 0.3 ? 2.4 : 0.5) * mess * 1.4);
 }
-
-/** Table with a laminate top on two steel loops, long axis = x of the frame (96 triangles). */
-export function table(g: GroupKit, M: THREE.Matrix4, len = 1.8, w = 0.8, c = K.top): void {
-  obox(g.b('wood'), M, 0, 0.74, 0, len, 0.032, w, c);
-  const B = g.b('paint');
-  for (const s of [-1, 1]) {
-    const x = s * (len / 2 - 0.13), a = (z0: number, y0: number, z1: number, y1: number) => { const l = Math.hypot(z1 - z0, y1 - y0); obox(B, M.clone().multiply(pose(x, (y0 + y1) / 2, (z0 + z1) / 2, 0, -Math.atan2(y1 - y0, z1 - z0))), 0, 0, 0, 0.055, 0.03, l, K.steel); };
-    a(-w / 2 + 0.1, 0.03, w / 2 - 0.1, 0.03); a(-w / 2 + 0.1, 0.03, -w / 2 + 0.04, 0.725); a(w / 2 - 0.1, 0.03, w / 2 - 0.04, 0.725);
-  }
-}
+/** Table with a laminate top on steel loops, long side along x when `yaw` is 0. */
+export const table = (x: number, y: number, z: number, yaw: number, len = 1.8, w = 0.8, c = TOP_BROWN): void => pieceAt(`table_loop~${len}~${w}`, x, y, z, yaw, c);
 
 /** Square ring of light hanging from the ceiling; `dead` = its driver is gone, `tilt` = one of its wires too. */
 export function ring(g: GroupKit, x: number, y: number, z: number, side: number, ceil: number, dead = false, tilt = 0): void {
@@ -127,12 +77,8 @@ export function ring(g: GroupKit, x: number, y: number, z: number, side: number,
   for (const [sx, sz] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) { if (tilt && sx * tilt < 0) continue; _p.set(sx * h, 0.05, sz * h).applyMatrix4(M); g.b('paint').box(_p.x, (_p.y + ceil) / 2, _p.z, 0.012, ceil - _p.y, 0.012, 0, K.black); }
 }
 
-/** Ceiling fan as they hang here: dark, short rod. */
-export function darkFan(g: GroupKit, x: number, y: number, z: number, seed: number): void {
-  const B = g.b('paint'), c = col('#33373b');
-  B.box(x, y + 0.3, z, 0.03, 0.6, 0.03, 0, c); B.cylinder(x, y - 0.06, z, 0.1, 0.12, 8, c);
-  for (let k = 0; k < 3; k++) { const a = seed + (k / 3) * Math.PI * 2; B.box(x + Math.cos(a) * 0.38, y, z - Math.sin(a) * 0.38, 0.6, 0.012, 0.13, a, c); }
-}
+/** Ceiling fan as they hang here: dark, its blades at height y, on a rod from the ceiling. */
+export function darkFan(g: GroupKit, x: number, y: number, z: number, seed: number, ceil: number): void { pieceAt('fan_ceiling', x, y + 0.5, z, seed, 0x3c4044, false); if (ceil > y + 0.5) g.b('paint').cylinder(x, y + 0.42, z, 0.011, ceil - y - 0.42, 8, col('#3c4044')); }
 
 /** Counter clad in black ribbed sheet along a → b (left side = customers), `d` deep behind that line, black stone top. */
 export function ribbed(g: GroupKit, a: V2, b: V2, y: number, d = 0.62, h = 1.05): void {
@@ -173,7 +119,7 @@ function washMaterial(): THREE.MeshBasicMaterial {
 }
 /** Lamp on the face at (x, z) with the normal (nx, nz): a black cylinder that lights up and down. */
 export function sconce(g: GroupKit, wash: GeoBuffer, x: number, y: number, z: number, nx: number, nz: number, lit = true): void {
-  g.b('paint').cylinder(x + nx * 0.1, y - 0.13, z + nz * 0.1, 0.045, 0.26, 8, K.black); g.box('paint', x + nx * 0.04, y, z + nz * 0.04, nx ? 0.08 : 0.05, 0.05, nz ? 0.08 : 0.05, 0, K.black);
+  g.b('paint').cylinder(x + nx * 0.1, y - 0.13, z + nz * 0.1, 0.045, 0.26, 16, K.black); g.box('paint', x + nx * 0.04, y, z + nz * 0.04, nx ? 0.08 : 0.05, 0.05, nz ? 0.08 : 0.05, 0, K.black);
   if (!lit) return;
   for (const s of [-1, 1]) g.light(x + nx * 0.1, y + s * 0.133, z + nz * 0.1, 0.05, 0.006, 0.05);
   const q = (up: number, h: number, w: number) => {

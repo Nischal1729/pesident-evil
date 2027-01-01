@@ -17,7 +17,8 @@ import { GJB_EAST, GJB_FOOD as H, GJB_G, GJB_L1, GJB_LOBBY, type V2 } from '../l
 import type { SignUVs } from '../signs';
 import { darkGlass, fx } from './eastglass';
 import { COLONNADE, FACE } from './faceKit';
-import { chair, cooler, darkFan, jali, K, obox, perfMesh, plates, pose, pot, range, rib, ribbed, ring, sconce, table, washMesh } from './foodkit';
+import { leafGear, pieceAt, pieceTurned } from '../dressing/furniture';
+import { chair, darkFan, jali, K, obox, perfMesh, plates, pose, pot, range, rib, ribbed, ring, sconce, table, TOP_BROWN, TOP_OAK, TOP_PALE, washMesh } from './foodkit';
 import { C, wall } from './rooms';
 import { pipe } from './seats';
 import { GroupKit, rect } from './util';
@@ -42,7 +43,7 @@ export function buildFoodHall(kit: WorldKit, signs: SignUVs): void {
   piers(kit, g, wash);
   overhead(kit, g);
   westSide(kit, g);
-  tables(kit, g);
+  tables(kit);
   eastSide(kit, g, signs, wash, perf);
   link(kit, g, signs, wash);
   const far = darkGlass(kit, 'gk:farFood', [...FOOD_GLASS.map(([a, b]): [V2, V2, number, number] => [[GX(b), b], [GX(a), a], F, TOP]), [[X0 + 0.06, ZG], [X0 + 0.06, Z0], F, TOP]]);
@@ -108,7 +109,7 @@ function northWall(kit: WorldKit, g: GroupKit): void {
   }
   g.box('metal', (d0 + d1) / 2, F + h - 0.03, z, d1 - d0, 0.06, 0.16, 0, K.black);
   // grey double door of the electrical room west of it, its plate
-  for (const s of [-1, 1]) g.box('paint', 63.0 + s * 0.5, F + 1.08, z + 0.07, 0.97, 2.16, 0.05, 0, col('#7d8489')); g.box('paint', 63.0, F + 1.12, z + 0.055, 2.16, 2.26, 0.03, 0, col('#5d646a')); g.box('metal', 63.08, F + 1.05, z + 0.11, 0.03, 0.4, 0.03, 0, K.inox);
+  for (const s of [-1, 1]) g.box('paint', 63.0 + s * 0.5, F + 1.08, z + 0.07, 0.97, 2.16, 0.05, 0, col('#7d8489')); g.box('paint', 63.0, F + 1.12, z + 0.055, 2.16, 2.26, 0.03, 0, col('#5d646a')); for (const s of [-1, 1]) leafGear(63.0 + s * 0.985, F + 0.01, z + 0.096, [0, 1], [-s, 0], 0.97, s > 0 ? 69 : 9, 2.14);
 }
 
 /** Lower storey of the colonnade's glazing from the lounge to where the stair outside has closed it: clear where a room lies behind. */
@@ -153,7 +154,8 @@ function glazing(kit: WorldKit, g: GroupKit): void {
 /** Granite pier: smooth up to 2.35 m, fluted above, then the bare dark column; lamps on the faces [nx, nz]. */
 function pier(kit: WorldKit, g: GroupKit, wash: GeoBuffer, x: number, z: number, faces: V2[], lit = true): void {
   const w = H.pier;
-  g.box('pebble', x, F + 1.18, z, w, 2.36, w, 0, GRAN); g.box('pebble', x, (F + 2.36 + GRAN_TOP) / 2, z, w - 0.03, GRAN_TOP - F - 2.36, w - 0.03, 0, col('#77746c'));
+  g.box('pebble', x, F + 1.18, z, w + 0.008, 2.36, w + 0.008, 0, GRAN); // (a hair before the brick it stands in)
+  g.box('pebble', x, (F + 2.36 + GRAN_TOP) / 2, z, w - 0.03, GRAN_TOP - F - 2.36, w - 0.03, 0, col('#77746c'));
   kit.box('paint', x, (GRAN_TOP + TOP) / 2, z, w - 0.06, TOP - GRAN_TOP, w - 0.06, 0, BEAM);
   for (let i = 0; i < 16; i++) for (const s of [-1, 1]) { const o = ((i + 0.5) / 16 - 0.5) * (w - 0.02), e = w / 2 - 0.015; rib(g.b('pebble'), x + o, z + s * e, 0, s, 0.034, 0.014, F + 2.36, F + 3.5, GRAN); rib(g.b('pebble'), x + s * e, z + o, s, 0, 0.034, 0.014, F + 2.36, F + 3.5, GRAN); }
   kit.collision.addPolygon(rect(x - T, z - T, x + T, z + T), TOP, 'concrete', 'wall');
@@ -187,7 +189,7 @@ function overhead(kit: WorldKit, g: GroupKit): void {
   let i = 0;
   for (let z = -72.5; z < Z1 - 1.5; z += 4.5) at(69.95, z, i++);
   for (let z = -72.5; z < sz - 1; z += 4.5) { at(64.6, z, i++); at(58.6, z, i++); }
-  for (const z of [-54.0, -49.5, -45.0, -40.9]) for (const x of [75.4, 80.6]) { at(x, z, i++); if (z < -44) darkFan(g, x, F + 3.55, z, z); }
+  for (const z of [-54.0, -49.5, -45.0, -40.9]) for (const x of [75.4, 80.6]) { at(x, z, i++); if (z < -44) darkFan(g, x, F + 3.55, z, z, TOP); }
   at(81.8, -71.0, i++); at(83.6, -34.5, i++);
   const V = (x: number, z: number, y = F + 3.3) => kit.lampPoints.push(new THREE.Vector3(x, y, z));
   for (let z = -72.5; z < Z1; z += 9) { V(69.95, z); if (z + 4.5 < sz) { V(64.0, z + 4.5); V(57.0, z + 2); } }
@@ -222,42 +224,40 @@ function westSide(kit: WorldKit, g: GroupKit): void {
   // benches between the piers, each with a table in front
   for (let i = 0; i < pierW.length - 1; i++) {
     const z = pierW[i] + 2.25, x = px + 0.34; if (z > z1 - 1.5) continue;
-    for (const k of [0, 1, 2]) { g.box('wood', x - 0.13 + k * 0.14, F + 0.45, z, 0.12, 0.035, 2.7, 0, K.bench); g.box('wood', x - 0.215 + k * -0.012, F + 0.58 + k * 0.13, z, 0.03, 0.105, 2.7, 0, K.bench); }
-    for (const s of [-1, 0, 1]) { g.box('paint', x, F + 0.22, z + s * 1.2, 0.36, 0.42, 0.05, 0, K.steel); }
+    pieceAt('bench_slat~2.7', x, F, z, Math.PI / 2);
     kit.collision.addPolygon(rect(px + 0.08, z - 1.36, x + 0.24, z + 1.36), 0.48, 'wood', 'prop', F);
     if (i % 5 === 3) continue;
-    const q = z + Math.sin(i * 2.7) * 0.3; table(g, pose(px + 1.02, F, q, Math.PI / 2 + Math.sin(i * 5.1) * 0.04), 1.8, 0.7); kit.collision.addPolygon(rect(px + 0.67, q - 0.9, px + 1.37, q + 0.9), 0.76, 'wood', 'prop', F);
+    const q = z + Math.sin(i * 2.7) * 0.3; table(px + 1.02, F, q, Math.PI / 2 + Math.sin(i * 5.1) * 0.04, 1.8, 0.7); kit.collision.addPolygon(rect(px + 0.67, q - 0.9, px + 1.37, q + 0.9), 0.76, 'wood', 'prop', F);
   }
 }
 
 // ------------------------------------------------------------------------------------------------ tables
 /** Two tables end to end per row, chairs on both long sides, blocks of four rows with a lane of 2.2 m between them. */
-function tables(kit: WorldKit, g: GroupKit): void {
+function tables(kit: WorldKit): void {
   const blocks = [-70.9, -61.7, -52.5, -43.3, -34.1], gone = new Set(['1:1:1', '3:3:1', '0:0:0']);
   blocks.forEach((z0, b) => {
     for (let r = 0; r < 4; r++) for (const s of [0, 1]) {
       if (gone.has(`${b}:${r}:${s}`)) continue;
-      row(kit, g, 65.32 + s * 1.68, z0 + r * 1.72, 1.6, 0.8, 2, K.top, 0.34);
-      if ((b * 3 + r + s) % 5 !== 2) row(kit, g, 58.96 + s * 1.68, z0 + r * 1.72, 1.6, 0.8, 2, r % 3 ? K.top : col('#8a6a48'), 0.42);
+      row(kit, 65.32 + s * 1.68, z0 + r * 1.72, 1.6, 0.8, 2, TOP_BROWN, 0.34);
+      if ((b * 3 + r + s) % 5 !== 2) row(kit, 58.96 + s * 1.68, z0 + r * 1.72, 1.6, 0.8, 2, r % 3 ? TOP_BROWN : TOP_PALE, 0.42);
     }
   });
   // the railed room: four long tables in a row along the glass, two deep, oak in the garden light
-  const OAK = col('#694e35');
   for (const z of [-54.9, -52.7, -50.5, -48.3, -46.1]) for (const [x, n] of [[75.5, 1], [80.6, 0]]) {
-    if (z < -54 && !n) { row(kit, g, x + 0.1, z, 2.7, 0.8, 4, OAK, 0.5); continue; }
-    row(kit, g, x, z, n ? 3.2 : 2.8, 0.8, 4, OAK, 0.3);
+    if (z < -54 && !n) { row(kit, x + 0.1, z, 2.7, 0.8, 4, TOP_OAK, 0.5); continue; }
+    row(kit, x, z, n ? 3.2 : 2.8, 0.8, 4, TOP_OAK, 0.3);
   }
   // tables thrown over as breastworks across the aisle, each leaving one side open
   for (const [x, z, yaw] of [[69.2, -60.4, 0.5], [69.1, -45.3, -0.16], [71.1, -27.2, 0.08], [68.6, -21.6, 0.9]] as [number, number, number][]) {
-    table(g, pose(x, F + 0.4, z, yaw, -Math.PI / 2).multiply(pose(0, -0.74, 0)), 1.8, 0.8);
+    pieceTurned('table_loop~1.8~0.8', x + Math.sin(yaw) * 0.74, F + 0.4, z + Math.cos(yaw) * 0.74, yaw, -Math.PI / 2, 0, TOP_BROWN);
     const c = Math.cos(yaw), s = Math.sin(yaw), P = (u: number, v: number): V2 => [x + u * c + v * s, z - u * s + v * c];
     kit.collision.addPolygon([P(-0.9, -0.12), P(0.9, -0.12), P(0.9, 0.5), P(-0.9, 0.5)], 0.82, 'wood', 'prop', F);
   }
 }
-function row(kit: WorldKit, g: GroupKit, x: number, z: number, len: number, w: number, perSide: number, c: THREE.Color, mess: number): void {
+function row(kit: WorldKit, x: number, z: number, len: number, w: number, perSide: number, c: number, mess: number): void {
   const t = Math.sin(x * 7.1 + z * 3.3) * 0.025;
-  table(g, pose(x, F, z, t), len, w, c);
-  for (let k = 0; k < perSide; k++) for (const s of [-1, 1]) chair(g, x + ((k + 0.5) / perSide - 0.5) * (len - 0.1), F, z + s * (w / 2 + 0.16), s > 0 ? Math.PI : 0, mess);
+  table(x, F, z, t, len, w, c);
+  for (let k = 0; k < perSide; k++) for (const s of [-1, 1]) chair(x + ((k + 0.5) / perSide - 0.5) * (len - 0.1), F, z + s * (w / 2 + 0.16), s > 0 ? Math.PI : 0, mess);
   kit.collision.addPolygon(rect(x - len / 2, z - w / 2, x + len / 2, z + w / 2), 0.76, 'wood', 'prop', F);
 }
 
@@ -267,8 +267,8 @@ function eastSide(kit: WorldKit, g: GroupKit, signs: SignUVs, wash: GeoBuffer, p
   // block 1 (store): brick towards the aisle and the passage, a red hose cabinet, drinking water round the corner
   const [sz0, sz1] = H.block1;
   brick(g, AE, sz0, AE + 0.25, sz1, { solid: false }); brick(g, AE + 0.25, sz0, GX(sz0) + 0.05, sz0 + 0.25, { solid: false });
-  hose(kit, g, AE, sz0 + 1.35);
-  for (const x of [74.7, 76.0]) fountain(kit, g, x, sz0, 0, -1);
+  hose(kit, AE, sz0 + 1.35);
+  for (const x of [74.7, 76.0]) fountain(kit, x, sz0, 0, -1);
   // block 2, its walls: north towards the passage of counter 2, south with the dining room, west with three recesses
   brick(g, AE + 0.9, bz0, GX(bz0) + 0.05, bz0 + 0.25, { solid: false }); brick(g, AE + 0.9, bz1 - 0.25, GX(bz1) + 0.05, bz1, { solid: false });
   recesses(kit, g, signs, wash);
@@ -278,45 +278,44 @@ function eastSide(kit: WorldKit, g: GroupKit, signs: SignUVs, wash: GeoBuffer, p
   // railed dining room
   const xr = H.east.x, rails: [V2, V2][] = [[[xr, dz0], [xr, pierE[3] - T]], [[xr, pierE[3] + T], [xr, dz1]], [[xr, dz1], [77.2, dz1]], [[79.3, dz1], [82.0, dz1]]];
   for (const [a, b] of rails) { jali(g, a, b, F); kit.collision.addSegment(a, b, 0.07, 1.05, 'metal', 'prop', F); }
-  for (const z of [-55.55, -55.2]) for (const x of [75.2, 78.4, 81.4]) kit.box('white', x, F + 1.5 + (z > -55.4 ? 0.14 : -0.14), bz1 + 0.02, 0.5, 0.2, 0.02, 0, K.white); // switch panels on the brick
+  for (const z of [-55.55, -55.2]) for (const x of [75.2, 78.4, 81.4]) pieceAt('switch_panel', x, F + 1.5 + (z > -55.4 ? 0.14 : -0.14), bz1 + 0.001, 0, undefined, false); // switch panels on the brick
   // the queue: posts with red belts in front of counter 1's north side, a sign on a stand
   const posts: V2[] = [[74.2, -41.6], [76.3, -41.5], [78.4, -41.6], [74.0, -40.0], [76.2, -39.9], [78.5, -40.0]];
   posts.forEach(([x, z], i) => {
-    if (i === 4) { const B = g.b('metal'); obox(B, pose(x, F + 0.05, z, 0.7, Math.PI / 2), 0, 0.45, 0, 0.05, 0.95, 0.05, K.inox); B.cylinder(x, F + 0.02, z, 0.16, 0.04, 12, K.inox); return; }
-    g.b('metal').cylinder(x, F, z, 0.16, 0.035, 12, K.inox); g.b('metal').cylinder(x, F + 0.03, z, 0.028, 0.95, 8, K.inox); g.b('paint').cylinder(x, F + 0.9, z, 0.034, 0.09, 8, K.black);
-    const n = posts[i + 1]; if (n && i !== 2 && i !== 3) g.b('paint').beam([x, F + 0.93, z], [n[0], F + 0.93, n[1]], 0.006, 0.05, K.red);
+    if (i === 4) { pieceTurned('post_belt', x, F + 0.164, z, 0.7, Math.PI / 2 + 0.134); return; }
+    pieceAt('post_belt', x, F, z, i * 0.5);
+    const n = posts[i + 1]; if (n && i !== 2 && i !== 3) g.b('paint').beam([x, F + 0.922, z], [n[0], F + 0.922, n[1]], 0.004, 0.05, K.red);
   });
   // sorted bins beside the piers: paper, plastic, compost
   for (const [x, z, nx] of [[AE - 0.28, pierE[3], -1]] as [number, number, number][]) {
-    const tone = [col('#2a3f9c'), col('#c03a34'), col('#2e7b43')];
-    tone.forEach((t, k) => { const q = z + (k - 1) * 0.44; g.box('paint', x, F + 0.5, q, 0.46, 0.92, 0.43, 0, t); g.box('paint', x, F + 0.965, q, 0.3, 0.02, 0.3, 0, K.black); kit.signQuad(S.bins[k], x + nx * 0.235, F + 0.52, q, 0.4, 0.8, nx, 0, false); });
-    g.box('paint', x, F + 0.02, z, 0.4, 0.04, 1.3, 0, K.black); kit.collision.addPolygon(rect(x - 0.23, z - 0.66, x + 0.23, z + 0.66), 0.98, 'metal', 'prop', F);
+    [0x2a3f9c, 0xb8362f, 0x2e7b43].forEach((t, k) => { const q = z + (k - 1) * 0.44; pieceAt('bin_sort', x, F, q, Math.atan2(nx, 0), t); kit.signQuad(S.bins[k], x + nx * 0.235, F + 0.52, q, 0.4, 0.8, nx, 0, false); });
+    kit.collision.addPolygon(rect(x - 0.23, z - 0.66, x + 0.23, z + 0.66), 0.98, 'metal', 'prop', F);
   }
   // the buffet that was still being served: folding tables along the railing with chafing dishes and plates
   for (const [z, k] of [[-52.2, 0], [-50.3, 1]] as V2[]) {
-    const x = 71.45; kit.box('white', x, F + 0.75, z, 0.72, 0.035, 1.8, 0, K.white, 0.5); for (const s of [-1, 1]) { for (const t of [-0.28, 0.28]) g.box('paint', x + t, F + 0.37, z + s * 0.75, 0.03, 0.74, 0.03, 0, K.steel); g.box('paint', x, F + 0.24, z + s * 0.75, 0.56, 0.03, 0.03, 0, K.steel); }
-    for (const s of k ? [-0.5, 0.15] : [-0.45, 0.2]) { g.box('metal', x, F + 0.9, z + s, 0.36, 0.12, 0.54, 0, K.inox); obox(g.b('metal'), pose(x + 0.2, F + 0.97, z + s, 0, 0, s > 0 ? -1.15 : 0), -0.18, 0.05, 0, 0.36, 0.1, 0.52, K.inox); for (const t of [-0.22, 0.22]) g.box('metal', x, F + 0.81, z + s + t, 0.3, 0.08, 0.03, 0, K.steel); }
-    if (!k) for (let i = 0; i < 9; i++) g.b('white').cylinder(x + Math.sin(i * 2.1) * 0.012, F + 0.77 + i * 0.03, z - 0.8 + 0.02, 0.13, 0.022, 12, K.white, i === 8);
+    const x = 71.45; pieceAt('table_fold~1.8~0.72', x, F, z, Math.PI / 2);
+    for (const q of k ? [-0.5, 0.15] : [-0.35, 0.3]) pieceAt(`chafer~${q > 0 ? 1 : 0}`, x, F + 0.75, z + q, -Math.PI / 2); if (!k) { plates(x + 0.02, F + 0.75, z - 0.77, 22); } else plates(x - 0.05, F + 0.75, z + 0.66, 9);
     kit.collision.addPolygon(rect(x - 0.36, z - 0.9, x + 0.36, z + 0.9), 0.78, 'metal', 'prop', F);
   }
   // behind the counters along the glass: a tray trolley, tables pushed together
-  table(g, pose(81.3, F, -74.6, 0), 1.8, 0.8); kit.collision.addPolygon(rect(80.4, -75.0, 82.2, -74.2), 0.76, 'wood', 'prop', F);
-  trolley(kit, g, 79.92, -69.9, Math.PI / 2); trolley(kit, g, 80.9, -32.9, 0.2);
+  table(81.3, F, -74.6, 0); kit.collision.addPolygon(rect(80.4, -75.0, 82.2, -74.2), 0.76, 'wood', 'prop', F);
+  trolley(kit, 79.92, -69.9, Math.PI / 2); trolley(kit, 80.9, -32.9, 0.2);
   // television panels over the piers along the tables, two still run
   for (const [i, z] of [[0, -66.0], [1, -57.0], [2, -48.0], [3, -39.0], [4, -30.0]] as V2[]) {
-    const x = 63.5, y = F + 2.98; g.box('paint', x, y, z + 0.9, 0.05, 0.72, 1.24, 0, K.black); g.b('paint').box(x - 0.03, (y + 0.3 + TOP) / 2, z + 0.9, 0.05, TOP - y - 0.3, 0.05, 0, K.black);
+    const x = 63.5, y = F + 2.98; pieceAt(`tv_hung~${+(TOP - y).toFixed(2)}`, x + 0.028, y, z + 0.9, Math.PI / 2, undefined, false);
     if (i === 1 || i === 3) kit.signQuad(S.screen[i >> 1], x + 0.032, y, z + 0.9, 1.18, 0.66, 1, 0, true);
   }
   // easel at the store's corner, a screen on a stand
-  easel(kit, g, signs, 65.9, H.store[1] - 0.75);
-  kit.box('dark', 61.4, F + 1.45, H.store[1] - 0.5, 0.78, 1.3, 0.06, 0, K.black); g.box('metal', 61.4, F + 0.45, H.store[1] - 0.46, 0.07, 0.9, 0.05, 0, K.black); g.box('metal', 61.4, F + 0.06, H.store[1] - 0.5, 0.9, 0.05, 0.5, 0, K.black); kit.collision.addPolygon(rect(60.95, -24.75, 61.85, -24.2), 1.9, 'metal', 'prop', F);
+  easel(kit, signs, 65.9, H.store[1] - 0.75);
+  pieceAt('screen_stand', 61.4, F, H.store[1] - 0.5, Math.PI); kit.collision.addPolygon(rect(60.95, -24.75, 61.85, -24.2), 1.9, 'metal', 'prop', F);
 }
 
 /** Counter at the aisle: black ribbed front and north side, brick work counter under a steel hood, staff gap of 2.1 m at its south end. */
 function counter(kit: WorldKit, g: GroupKit, signs: SignUVs, z0: number, z1: number, xe: number, second: boolean, perf: GeoBuffer): void {
   const c = kit.collision, x0 = AE + 0.02, d = 0.64, S = signs.food, xn = second ? xe - 2.2 : xe - 2.2, z0n = z0 + (second ? 0.3 : 0);
   ribbed(g, [x0, z0n], [x0, z1], F, d); c.addPolygon(rect(x0, z0n, x0 + d, z1), 1.07, 'metal', 'prop', F);
-  if (!second) { ribbed(g, [xn, z0], [x0 + d, z0], F, d); c.addPolygon(rect(x0, z0, xn, z0 + d), 1.07, 'metal', 'prop', F); }
+  if (!second) { ribbed(g, [xn, z0], [78.0, z0], F, d); ribbed(g, [75.35, z0], [x0 + d, z0], F, d); // (the cake cases stand between them)
+    c.addPolygon(rect(x0, z0, xn, z0 + d), 1.07, 'metal', 'prop', F); }
   // hinged half doors, hanging open
   for (const [x, yaw] of [[x0 + 0.2, 1.25]] as V2[]) { const w = 0.9, M = pose(x, F, z1 + 0.02, yaw); obox(g.b('paint'), M, w / 2, 0.52, 0, w, 0.95, 0.05, K.black); for (let i = 0; i < 7; i++) obox(g.b('paint'), M, (i + 0.5) * (w / 7), 0.52, 0.04, 0.06, 0.93, 0.03, K.rib); }
   // work counter: brick, steel top, shelf over it, the hood with perforated sides
@@ -347,22 +346,18 @@ function counter(kit: WorldKit, g: GroupKit, signs: SignUVs, z0: number, z1: num
   g.box('paint', wx1 + 0.06, F + 1.5, z1 - 1.15, 0.05, 1.15, 2.1, 0, K.black);
   // what stands in it: ranges with pots, plate stacks, jugs, coolers on the far side, a steel table with trays
   const BAR = F + 1.094, WORK = F + 0.971, SLAB = F + 1.045, bar = x0 + 0.34;
-  range(g, wx0 + 0.42, WORK, wz0 + 0.7, 1.0); pot(g, wx0 + 0.4, WORK, wz0 + 1.6, 0.2, 0.3); plates(g, wx0 + 0.4, WORK, wz0 + 2.15, 16);
-  for (const [z, n] of [[1.0, 28], [1.36, 12], [2.4, 20]]) plates(g, bar, BAR, z0 + z + 0.3, n);
-  pot(g, bar - 0.05, BAR, z0 + 3.5, 0.075, 0.24); pot(g, bar + 0.08, BAR, z0 + 3.75, 0.075, 0.24); g.box('paint', bar + 0.05, BAR + 0.15, z1 - 0.9, 0.36, 0.26, 0.34, -0.15, K.white); g.box('paint', bar - 0.1, BAR + 0.3, z1 - 0.9, 0.05, 0.2, 0.3, -0.15, K.black);
-  for (const [z, r] of [[1.6, 0.16], [2.3, 0.2], [3.5, 0.14]]) pot(g, bx - 0.15, SLAB, z0 + z, r, r * 0.9); plates(g, bx - 0.1, SLAB, z0 + 2.9, 12);
-  const sx = second ? 77.6 : 78.6, sz = z0 + (second ? 1.9 : 3.2); g.box('metal', sx, F + 0.86, sz, 1.5, 0.04, 0.7, 0, K.inox); g.box('metal', sx, F + 0.28, sz, 1.4, 0.03, 0.6, 0, K.inox); for (const a of [-1, 1]) for (const b of [-1, 1]) g.box('metal', sx + a * 0.7, F + 0.43, sz + b * 0.3, 0.04, 0.86, 0.04, 0, K.inox);
-  g.box('paint', sx - 0.25, F + 0.95, sz, 0.66, 0.14, 0.46, 0.12, col('#2340a0')); pot(g, sx + 0.5, F + 0.88, sz - 0.1, 0.16, 0.2); pot(g, sx + 0.3, F + 0.3, sz, 0.22, 0.3); c.addPolygon(rect(sx - 0.75, sz - 0.35, sx + 0.75, sz + 0.35), 0.9, 'metal', 'prop', F);
-  const cz = second ? z0 + 0.45 : z0 + 1.05, cx = second ? 78.3 : 77.4, cn = 1; [0, 0.74].forEach((o, i) => cooler(g, cx - o, F, cz, cn, i ? col('#c9ccc9') : col(second ? '#a9afb2' : '#9c2b22'), !i || second)); c.addPolygon(rect(cx - 1.1, cz - 0.34, cx + 0.36, cz + 0.34), 1.95, 'metal', 'prop', F);
+  range(wx0 + 0.42, WORK, wz0 + 0.7); pot(wx0 + 0.4, WORK, wz0 + 1.6, 0.2, 0.26); plates(wx0 + 0.4, WORK, wz0 + 2.15, 16);
+  for (const [z, n] of [[1.0, 28], [1.36, 12], [2.4, 20]]) plates(bar, BAR, z0 + z + 0.3, n);
+  pieceAt('jug_steel', bar - 0.05, BAR, z0 + 3.5, 0.8); pieceAt('jug_steel', bar + 0.08, BAR, z0 + 3.75, 2.9); pieceAt('till', bar + 0.02, BAR, z1 - 0.9, Math.PI / 2 - 0.15);
+  for (const [z, r] of [[1.6, 0.16], [2.3, 0.2], [3.5, 0.14]]) pot(bx - 0.15, SLAB, z0 + z, r, r * 0.9); plates(bx - 0.1, SLAB, z0 + 2.9, 12);
+  const sx = second ? 77.6 : 78.6, sz = z0 + (second ? 1.9 : 3.2); pieceAt('counter_inox~1.5~0.7~0.88', sx, F, sz, 0); pieceAt('trays_pile~7', sx - 0.25, F + 0.88, sz, 0.12); pot(sx + 0.5, F + 0.88, sz - 0.1, 0.16, 0.2); c.addPolygon(rect(sx - 0.75, sz - 0.35, sx + 0.75, sz + 0.35), 0.9, 'metal', 'prop', F);
+  const cz = second ? z0 + 0.45 : z0 + 1.05, cx = second ? 78.3 : 77.4; [0, 0.74].forEach((o, i) => pieceAt(i && !second ? 'fridge' : 'visicooler', cx - o, F, cz, 0)); c.addPolygon(rect(cx - 1.1, cz - 0.34, cx + 0.36, cz + 0.34), 1.95, 'metal', 'prop', F);
 }
 
 /** Glass case for cakes on the counter's front, a few left. */
 function cakeCase(g: GroupKit, x: number, z: number, w: number): void {
-  const y = F + 0.2, h = 1.12, d = 0.62, B = g.b('metal'), fr = col('#2c3033');
-  for (const s of [-1, 1]) for (const t of [-1, 1]) B.box(x + (s * w) / 2, y + h / 2, z + (t * d) / 2, 0.03, h, 0.03, 0, fr);
-  for (const q of [0, h]) B.box(x, y + q, z, w + 0.03, 0.04, d + 0.03, 0, fr); for (const q of [0.34, 0.66]) B.box(x, y + q, z, w - 0.04, 0.014, d - 0.06, 0, K.inox);
-  for (const t of [-1, 1]) g.pane([x - w / 2, z + (t * d) / 2], [x + w / 2, z + (t * d) / 2], y + 0.03, y + h); g.light(x, y + h - 0.04, z, w - 0.1, 0.02, 0.05);
-  const P = g.b('paint'), tone = [col('#c9a06a'), col('#7a4a2e'), col('#e2c9a0')]; for (let i = 0; i < 7; i++) { const s = Math.sin(i * 12.9 + x) * 43.7, r = s - Math.floor(s); P.box(x - w / 2 + 0.14 + (i % 4) * 0.27, y + [0.03, 0.36, 0.68][i % 3] + 0.03, z + (r - 0.5) * 0.3, 0.1 + r * 0.06, 0.06, 0.1, r, tone[i % 3]); }
+  const y = F + 0.2, h = 1.12, d = 0.62; pieceAt(`case_cakes~${w}`, x, F, z, Math.PI);
+  for (const t of [-1, 1]) g.pane([x - w / 2, z + (t * d) / 2], [x + w / 2, z + (t * d) / 2], y + 0.03, y + h); g.light(x, y + h - 0.045, z, w - 0.1, 0.02, 0.05);
 }
 
 /** West side of block 2, north to south: wash room with a chequered floor, drinking water, the shut stair, a hose cabinet. */
@@ -384,37 +379,33 @@ function recesses(kit: WorldKit, g: GroupKit, signs: SignUVs, wash: GeoBuffer): 
   for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const w = (x1 - 0.1 - AE - 0.05) / 6, e = (b - a) / 6; FL.flatPoly(rect(AE + 0.05 + i * w, a + j * e, AE + 0.05 + (i + 1) * w, a + (j + 1) * e), F + 0.02, (i + j) % 2 ? col('#35373a') : col('#d4d1c8'), 1); }
   brick(g, AE, a + 0.72, AE + 0.5, a + 1.2); // (2.1 m of free way south of it)
   const SLAB = col('#5a5d60'); kit.box('polished', x1 - 0.36, F + 0.82, (a + b) / 2, 0.52, 0.09, b - a, 0, SLAB, 0.5); kit.box('polished', x1 - 0.12, F + 0.98, (a + b) / 2, 0.04, 0.24, b - a, 0, SLAB, 0.5);
-  for (let i = 0; i < 3; i++) { const z = a + (b - a) * ((i + 0.5) / 3); g.box('paint', x1 - 0.37, F + 0.868, z, 0.34, 0.012, 0.46, 0, col('#9da4a8')); g.b('metal').box(x1 - 0.14, F + 1.14, z, 0.1, 0.03, 0.03, 0, K.inox); g.box('metal', x1 - 0.3, F + 0.68, z, 0.3, 0.2, 0.4, 0, K.inox); }
-  c.addPolygon(rect(x1 - 0.62, a, x1, b), 0.9, 'concrete', 'desk', F); g.box('paint', AE + 1.5, F + 1.6, b - 0.02, 0.9, 0.6, 0.03, 0, col('#9fb0b8'));
+  for (let i = 0; i < 3; i++) { const z = a + (b - a) * ((i + 0.5) / 3); pieceAt('basin_slab', x1 - 0.36, F + 0.8655, z, -Math.PI / 2, undefined, false); g.box('metal', x1 - 0.3, F + 0.68, z, 0.3, 0.2, 0.4, 0, K.inox); }
+  c.addPolygon(rect(x1 - 0.62, a, x1, b), 0.9, 'concrete', 'desk', F); pieceAt('mirror_wall~0.9~0.6', AE + 1.5, F + 1.3, b - 0.002, Math.PI, undefined, false);
   // drinking water
-  fountain(kit, g, AE + 0.75, (P.water[0] + P.water[1]) / 2, -1, 0);
+  fountain(kit, AE + 0.75, (P.water[0] + P.water[1]) / 2, -1, 0);
   for (const s of [-1, 1]) kit.signQuad(signs.food.water, AE - 0.45, F + 3.05, (P.water[0] + P.water[1]) / 2 + s * 0.012, 0.95, 0.42, 0, s, false); g.box('metal', AE - 0.45, F + 3.3, (P.water[0] + P.water[1]) / 2, 0.8, 0.05, 0.02, 0, K.steel); for (const s of [-0.35, 0.35]) g.box('metal', AE - 0.45 + s, (F + 3.3 + TOP) / 2, (P.water[0] + P.water[1]) / 2, 0.02, TOP - F - 3.3, 0.02, 0, K.steel);
   // steel double door to the stair core, shut
-  const zs = (P.stair[0] + P.stair[1]) / 2, xd = AE + 0.93; for (const s of [-1, 1]) { g.box('paint', xd, F + 1.1, zs + s * 0.39, 0.05, 2.2, 0.76, 0, col('#8b9297')); kit.box('glass', xd - 0.028, F + 1.45, zs + s * 0.2, 0.01, 0.8, 0.14, 0, col('#2a3238')); g.box('metal', xd - 0.07, F + 1.05, zs + s * 0.08, 0.03, 0.42, 0.03, 0, K.inox); }
-  hose(kit, g, AE, z1 - 0.55); sconce(g, wash, AE - 0.01, F + 2.5, z1 - 1.3, -1, 0);
+  const zs = (P.stair[0] + P.stair[1]) / 2, xd = AE + 0.93; for (const s of [-1, 1]) { g.box('paint', xd, F + 1.1, zs + s * 0.39, 0.05, 2.2, 0.76, 0, col('#8b9297')); kit.box('glass', xd - 0.028, F + 1.45, zs + s * 0.2, 0.01, 0.8, 0.14, 0, col('#2a3238')); leafGear(xd - 0.026, F + 0.01, zs + s * 0.77, [-1, 0], [0, -s], 0.76, 69, 2.18); }
+  hose(kit, AE, z1 - 0.55); sconce(g, wash, AE - 0.01, F + 2.5, z1 - 1.3, -1, 0);
 }
 
-/** Red hose cabinet with two dark panes on a wall that faces west. */
-function hose(kit: WorldKit, g: GroupKit, x: number, z: number): void {
-  g.box('paint', x - 0.13, F + 1.35, z, 0.26, 1.95, 0.72, 0, K.red); for (const y of [0.95, 1.8]) kit.box('glass', x - 0.265, F + y, z, 0.01, 0.66, 0.46, 0, col('#2b3238'));
+/** Red hose cabinet with two panes, one over the other, on a wall that faces west. */
+function hose(kit: WorldKit, x: number, z: number): void {
+  for (const y of [0.375, 1.353]) pieceAt('cab_hose~0.72~0.965~0.25', x, F + y, z, -Math.PI / 2, undefined, false);
   kit.collision.addPolygon(rect(x - 0.26, z - 0.36, x, z + 0.36), 2.35, 'metal', 'prop', F);
 }
 /** Steel drinking fountain on a wall, its front towards (nx, nz). */
-function fountain(kit: WorldKit, g: GroupKit, x: number, z: number, nx: number, nz: number): void {
-  const q = (d: number): V2 => [x + nx * d, z + nz * d], sx = (a: number, b: number) => (nx ? a : b), B = g.b('metal');
-  let p = q(0.16); B.box(p[0], F + 1.32, p[1], sx(0.3, 0.46), 0.62, sx(0.46, 0.3), 0, K.inox); p = q(0.24); B.box(p[0], F + 0.9, p[1], sx(0.48, 0.5), 0.2, sx(0.5, 0.48), 0, col('#c6cbce')); g.box('paint', p[0], F + 1.002, p[1], sx(0.34, 0.38), 0.01, sx(0.38, 0.34), 0, col('#6d7478'));
-  p = q(0.3); B.box(p[0], F + 1.1, p[1], 0.03, 0.12, 0.03, 0, K.inox); p = q(0.1); B.box(p[0], F + 0.4, p[1], 0.05, 0.8, 0.05, 0, col('#c9b98a'));
-  const a = q(0), b = q(0.5); kit.collision.addPolygon(nx ? rect(Math.min(a[0], b[0]), z - 0.25, Math.max(a[0], b[0]), z + 0.25) : rect(x - 0.25, Math.min(a[1], b[1]), x + 0.25, Math.max(a[1], b[1])), 1.6, 'metal', 'prop', F);
+function fountain(kit: WorldKit, x: number, z: number, nx: number, nz: number): void {
+  pieceAt('fountain_wall', x, F, z, Math.atan2(nx, nz)); const a: V2 = [x, z], b: V2 = [x + nx * 0.5, z + nz * 0.5];
+  kit.collision.addPolygon(nx ? rect(Math.min(a[0], b[0]), z - 0.25, Math.max(a[0], b[0]), z + 0.25) : rect(x - 0.25, Math.min(a[1], b[1]), x + 0.25, Math.max(a[1], b[1])), 1.6, 'metal', 'prop', F);
 }
-function trolley(kit: WorldKit, g: GroupKit, x: number, z: number, yaw: number): void {
-  const M = pose(x, F, z, yaw), B = g.b('metal'); for (const s of [-1, 1]) for (const t of [-1, 1]) obox(B, M, s * 0.36, 0.72, t * 0.25, 0.03, 1.3, 0.03, K.inox);
-  for (let i = 0; i < 6; i++) { obox(B, M, 0, 0.2 + i * 0.21, 0, 0.7, 0.02, 0.5, K.inox); if (i % 2) obox(g.b('paint'), M, 0.03 * i - 0.06, 0.235 + i * 0.21, 0.01, 0.44, 0.045, 0.34, col('#2340a0')); }
+function trolley(kit: WorldKit, x: number, z: number, yaw: number): void {
+  pieceAt('trolley_trays', x, F, z, yaw);
   const c = Math.cos(yaw), s = Math.sin(yaw), P = (u: number, v: number): V2 => [x + u * c + v * s, z - u * s + v * c]; kit.collision.addPolygon([P(-0.4, -0.28), P(0.4, -0.28), P(0.4, 0.28), P(-0.4, 0.28)], 1.4, 'metal', 'prop', F);
 }
 /** Poster of the new counter on a wooden easel. */
-function easel(kit: WorldKit, g: GroupKit, signs: SignUVs, x: number, z: number): void {
-  const B = g.b('wood'), W = col('#6b4630'); for (const s of [-1, 1]) B.beam([x + s * 0.42, F, z - 0.26], [x + s * 0.1, F + 1.95, z + 0.06], 0.05, 0.04, W); B.beam([x, F, z + 0.5], [x, F + 1.7, z + 0.05], 0.05, 0.04, W);
-  kit.box('white', x, F + 1.28, z - 0.12, 0.86, 1.22, 0.03, 0, K.white); kit.signQuad(signs.food.easel, x, F + 1.28, z - 0.137, 0.84, 1.2, 0, -1, false); kit.collision.addCircle(x, z + 0.05, 0.4, 1.9, 'wood', 'prop', F);
+function easel(kit: WorldKit, signs: SignUVs, x: number, z: number): void {
+  pieceAt('easel_board', x, F, z, Math.PI); kit.signQuad(signs.food.easel, x, F + 1.28, z - 0.137, 0.84, 1.2, 0, -1, false); kit.collision.addCircle(x, z + 0.05, 0.4, 1.9, 'wood', 'prop', F);
 }
 
 // ------------------------------------------------------------------------------------------------ link to the south dining room
