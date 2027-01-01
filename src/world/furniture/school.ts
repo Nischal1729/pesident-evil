@@ -73,10 +73,10 @@ function meetTable(m: Model, l = 2.4, w = 1.1): void {
   if (m.lod) return;
   m.mat('steel', '#4a4e52').box(0, 0.767, 0, 0.3, 0.005, 0.12, { r: 0.002, grain: 'x', touch: 0.8 }); m.mat('plastic', '#17181a').box(0, 0.7699, 0.0, 0.27, 0.0008, 0.004, { r: 0 }); m.box(0, 0.7699, 0.052, 0.05, 0.0008, 0.012, { r: 0 });
 }
-/** Square café table: rounded laminate top with a dark edge, steel column on a cast plate. */
-function squareTable(m: Model, s = 1.1): void {
-  m.mat('lam', '#bfa27a', { tint: true }).plate(rrect(s, s, 0.05, m.lod ? 2 : 5), 0.732, 0.76, { r: 0.004, side: ['plastic', '#3e3229'], touch: (x, z) => 0.5 + 0.35 * Math.min(1, Math.max(Math.abs(x), Math.abs(z)) / (s / 2)) });
-  m.mat('paint', '#2c2f33', { touch: 0.4 }); for (const r of [0, 90]) m.at([0, 0.722, 0], () => m.box(0, 0, 0, s * 0.62, 0.02, 0.05, { r: 0.004, grain: 'x' }), r); m.at([0, 0, 0], () => m.lathe([[0.038, 0.025], [0.038, 0.69], [0.07, 0.712]], m.lod ? 20 : 18));
+/** Square café table, `h` high: rounded laminate top with a dark edge, steel column on a cast plate. */
+function squareTable(m: Model, s = 1.1, h = 0.76): void {
+  m.mat('lam', '#bfa27a', { tint: true }).plate(rrect(s, s, 0.05, m.lod ? 2 : 5), h - 0.028, h, { r: 0.004, side: ['plastic', '#3e3229'], touch: (x, z) => 0.5 + 0.35 * Math.min(1, Math.max(Math.abs(x), Math.abs(z)) / (s / 2)) });
+  m.mat('paint', '#2c2f33', { touch: 0.4 }); for (const r of [0, 90]) m.at([0, h - 0.038, 0], () => m.box(0, 0, 0, s * 0.62, 0.02, 0.05, { r: 0.004, grain: 'x' }), r); m.at([0, 0, 0], () => m.lathe([[0.038, 0.025], [0.038, h - 0.07], [0.07, h - 0.048]], m.lod ? 20 : 18));
   m.plate(rrect(0.6, 0.6, 0.03, 3), 0.006, 0.024, { r: 0.006, touch: (x, z) => (Math.max(Math.abs(x), Math.abs(z)) > 0.22 ? 1 : 0.85) }); m.at([0, 0.02, 0], () => m.lathe([[0.075, 0], [0.07, 0.014], [0.04, 0.022]], 18)); for (const x of [-1, 1]) for (const z of [-1, 1]) glide(m, x * 0.26, z * 0.26, 0.016, 0.008);
 }
 /** One bay of a row of exam cubicles, `p` wide along x: back panel at z = 0, oak side walls 1.25 m high with a rounded front edge, desk between; the row's last bay (`last`) has both walls. */
@@ -125,5 +125,5 @@ function lowBookcase(m: Model, w = 1.3, h = 0.91, d = 0.36, seed = 1): void {
 
 export const SCHOOL: Record<string, (m: Model, a: number[]) => void> = {
   boards_class: (m, a) => classBoards(m, a[0], a[1], a[2]), board_cork: (m, a) => corkBoard(m, a[0], a[1], a[2]), desk_staff: (m, a) => staffDesk(m, a[0], a[1], a[2]), partition: (m, a) => partition(m, a[0], a[1], a[2]),
-  table_meet: (m, a) => meetTable(m, a[0], a[1]), table_square: (m, a) => squareTable(m, a[0]), cubicle: (m, a) => cubicle(m, a[0], a[1]), rack_bags: (m, a) => bagRack(m, a[0], a[1]), bookcase_low: (m, a) => lowBookcase(m, a[0], a[1], a[2], a[3]),
+  table_meet: (m, a) => meetTable(m, a[0], a[1]), table_square: (m, a) => squareTable(m, a[0], a[1]), cubicle: (m, a) => cubicle(m, a[0], a[1]), rack_bags: (m, a) => bagRack(m, a[0], a[1]), bookcase_low: (m, a) => lowBookcase(m, a[0], a[1], a[2], a[3]),
 };

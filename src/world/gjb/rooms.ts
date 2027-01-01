@@ -332,7 +332,7 @@ export function facultyRoom(kit: WorldKit, g: GroupKit, r: [number, number, numb
 /** Study lounge: square tables with four chairs, a water cooler. */
 export function lounge(kit: WorldKit, spots: V2[], y0: number): void {
   for (const [x, z] of spots) {
-    pieceAt('table_square~1.1', x, y0 + UP, z, 0);
+    pieceAt(`table_square~1.1~${0.76 - UP}`, x, y0 + UP, z, 0); // its top stays where the things on it lie
     for (const [dx, dz] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]] as V2[]) {
       chairAt('chair', x + dx, y0 + UP, z + dz, Math.atan2(-dx, -dz), 0.12);
     }
