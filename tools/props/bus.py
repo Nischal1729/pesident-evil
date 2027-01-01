@@ -1,6 +1,6 @@
 """
-Buses: `college_bus` (the PES University college bus, body from the campus footage, livery of March 2026: amber with two navy
-stripes, white PESU name band across the glass at both ends, bowed one-piece windscreen, full-height glass door ahead of
+Buses: `college_bus` (the PES University college bus, body from the campus footage, livery of March 2026: amber, one broad navy
+band with the address in it over a thin bright yellow line, the name in large letters above it, white PESU name band across the glass at both ends, bowed one-piece windscreen, full-height glass door ahead of
 the front axle, black window band with smoked quarter lights over barred sliding windows, KA 51 plates), `college_bus_hero` (the same bus
 in pieces: engine flap with the engine behind it, door leaves, wheels) and `bmtc_bus` (a city bus: cream over blue, two
 doors, route board).
@@ -78,7 +78,7 @@ def stick(ob, p, n, off=0.0):
 
 # ------------------------------------------------------------------------------------------------ livery drawings
 C = {
-    'yellow': '#eb9c00', 'green': '#2b7f6c', 'navy': '#182554', 'black': '#121416', 'alu': '#b9bdc0', 'white': '#f1f1ee',
+    'yellow': '#e99300', 'green': '#2b7f6c', 'navy': '#182554', 'black': '#121416', 'alu': '#b9bdc0', 'white': '#f1f1ee',
     'orange': '#f07a1a', 'red': '#a5151b', 'amber': '#e8961e', 'blue': '#1d4f9e', 'cream': '#e9e5d8', 'joint': '#925d00',
 }
 
@@ -115,26 +115,26 @@ def pes_side(proj, view):
     c.rect(U1 + 0.02, 1.685, 6.0 if left else U0, 2.945, M('black', 0.35))      # window band
     c.rect(U0, 1.60, 6.0, 3.0, M('yellow', 0.30))
     c.rect(U0, 0.855, 6.0, 0.905, M('#c9ccce', 0.3, 0.4))
-    c.rect(-L2, 1.16, U0 + (0.0 if left else -0.82), 1.30, M('navy', 0.32))
-    c.rect(-L2, 1.60, U0 + (0.0 if left else -0.82), 1.685, M('navy', 0.32))
+    c.rect(-L2, 1.165, U0, 1.335, M('navy', 0.32))
     c.line(-L2, 1.095, U0, 1.095, j, 0.008)
     c.line(-L2, 1.140, U0, 1.140, j, 0.006)
-    c.line(-L2, 1.118, U0, 1.118, M('#ffb21e', 0.28), 0.030)                     # pressed rib
+    c.line(-L2, 1.118, U0, 1.118, M('#ffd21e', 0.25), 0.036)                     # pressed rib under a strip of reflective yellow
     for u in (-3.6, 1.9):
         c.line(u, 0.42, u, 1.09, j, 0.005)
     if left:
-        pes_logo(c, 1.55, 1.45, 0.120)
-        c.stext(0.02, 1.45, 'ಪಿಇಎಸ್ ವಿಶ್ವವಿದ್ಯಾಲಯ', 0.245, M('navy', 0.35))
-        c.stext(0.0, 1.235, '೧೦೦ ಅಡಿ ವರ್ತುಲ ರಸ್ತೆ, ಬನಶಂಕರಿ ೩ನೇ ಹಂತ, ಬೆಂಗಳೂರು ೫೬೦೦೮೫', 0.06, M('white', 0.35))
+        pes_logo(c, 1.72, 1.505, 0.135)
+        c.stext(0.02, 1.505, 'ಪಿಇಎಸ್ ವಿಶ್ವವಿದ್ಯಾಲಯ', 0.285, M('navy', 0.35), font='KannadaSangamMN-Bold')
+        c.stext(0.0, 1.25, '೧೦೦ ಅಡಿ ವರ್ತುಲ ರಸ್ತೆ, ಬನಶಂಕರಿ ೩ನೇ ಹಂತ, ಬೆಂಗಳೂರು ೫೬೦೦೮೫', 0.085, M('white', 0.35))
         for a, b in ((0.35, 1.12), (-0.45, 0.32)):                               # luggage and battery hatches
             frame_line(c, a, 0.46, b, 1.02, j)
             c.rect((a + b) / 2 - 0.05, 0.49, (a + b) / 2 + 0.05, 0.53, M('black', 0.4), r=0.01)
         c.text(-4.12, 0.56, 'KA 51 AG 1834', 0.055, M('black', 0.4), font='arialb')
     else:
-        pes_logo(c, 1.85, 1.45, 0.120)
-        c.text(0.05, 1.45, 'PES  UNIVERSITY', 0.17, M('navy', 0.35), font='arialblack')
-        c.text(0.3, 1.235, '100 ft Ring Road, Banashankari 3rd Stage', 0.055, M('white', 0.35), font='arialb')
-        c.text(-1.35, 1.235, 'Bengaluru 560085', 0.055, M('white', 0.35), font='arialb')
+        c.stext(-2.05, 1.505, 'ಪಿಇಎಸ್ ವಿಶ್ವವಿದ್ಯಾಲಯ', 0.27, M('navy', 0.35), font='KannadaSangamMN-Bold')      # seen from the kerb: Kannada, logo, English, tail to nose
+        pes_logo(c, -0.30, 1.505, 0.135)
+        c.text(1.50, 1.505, 'PES UNIVERSITY', 0.215, M('navy', 0.35), font='arialblack')
+        c.stext(-2.05, 1.25, '೧೦೦ ಅಡಿ ವರ್ತುಲ ರಸ್ತೆ, ಬನಶಂಕರಿ ೩ನೇ ಹಂತ, ಬೆಂಗಳೂರು ೫೬೦೦೮೫', 0.08, M('white', 0.35))
+        c.text(1.50, 1.25, '100 ft Ring Road, Banashankari 3rd Stage, Bengaluru-560085', 0.068, M('white', 0.35), font='arialb')
         frame_line(c, -0.28, 0.46, 0.46, 1.02, j)                                # battery hatch
         c.rect(0.04, 0.49, 0.14, 0.53, M('black', 0.4), r=0.01)
         frame_line(c, 0.55, 0.78, 0.82, 1.04, j)                                 # fuel flap
@@ -283,7 +283,7 @@ def materials(liv, lod):
     else:
         views = {'L': city_side(proj, 'L'), 'R': city_side(proj, 'R'), 'F': city_front(proj), 'B': city_rear(proj)}
     w = lambda k: {'uv_weight': k}
-    seat = '#1e3557' if liv == 'pes' else '#1c4a52'
+    seat = '#1a2b47' if liv == 'pes' else '#1c4a52'
     return {
         'body': lib.proj_material(f'{liv}_body', proj, views, sharp=7.0, uv_weight=1.45, grime=0.45, grime_z=(0.35, 1.0), grime_col='#7b6a52'),
         'roof': lib.pbr(f'{liv}_roof', C['yellow'] if liv == 'pes' else C['cream'], 0.40, var=0.10, var_scale=3, **w(0.35)),
@@ -292,7 +292,7 @@ def materials(liv, lod):
         'lining': lib.pbr('bus_lining', '#a9a698', 0.62, var=0.08, var_scale=8, grime=0.5, grime_z=(0.9, 1.4), **w(0.35)),
         'ceil': lib.pbr('bus_ceil', '#cfcabb', 0.7, var=0.06, var_scale=6, **w(0.28)),
         'floor': lib.pbr('bus_floor', '#2e2d2b', 0.85, var=0.12, var_scale=10, stripes=(0, 0.06, 0.4, '#232220'), **w(0.35)),
-        'seat': lib.pbr('bus_seat', seat, 0.58, var=0.10, var_scale=50, **w(0.38)),
+        'seat': lib.pbr('bus_seat', seat, 0.50, var=0.16, var_scale=14, rough_var=0.16, grime=0.35, grime_z=(1.2, 2.0), grime_col='#6b6250', **w(0.38)),
         'shell': lib.solid('bus_shell', '#161819', 0.6),
         'steel': lib.solid('bus_steel', '#8f9396', 0.34, 0.85),
         'yellow': lib.solid('bus_yellow', '#c98a12', 0.45),
@@ -374,7 +374,7 @@ def build_shell(liv, m, lod, P, G):
                 P.append((lib.box('track', (0.024, c - a, 0.024), loc=V(um, sg * (sd - 0.022), bb), mat=frame), 0))
             if k == 's':
                 for q in range(3):
-                    P.append((lib.box('bar', (0.014, c - a + 0.03, 0.014), loc=V(um, sg * (sd + 0.012), b + 0.075 + q * 0.105), mat=frame), 0))
+                    P.append((lib.box('bar', (0.018, c - a + 0.03, 0.018), loc=V(um, sg * (sd + 0.012), b + 0.075 + q * 0.105), mat=frame), 0))
                 for uu in (a + 0.004, c - 0.004):
                     P.append((lib.box('barfoot', (0.016, 0.020, 0.27), loc=V(uu, sg * (sd + 0.006), b + 0.18), mat=frame), 0))
         # raised ribs, side lamps, rubber lips round the arches, mud flaps
@@ -385,7 +385,7 @@ def build_shell(liv, m, lod, P, G):
             P.append((lib.box('marker', (0.022, 0.105, 0.045), loc=V(u, sg * 1.252, 0.72 if u > 1 else 0.66), mat=m['amber']), 0))
         for uc, r in ((FA, AF), (RA, AR)):
             P.append((arc_part('lip', uc, RT, r - 0.006, r + 0.040, 0.034, -8, 188, 13, m['black'], s0=sg * 1.250), 0))
-            P.append((arc_part('well', uc, RT, r - 0.022, r - 0.004, 0.57, -4, 184, 9, m['chassis'], s0=sg * 0.95), 0))
+            P.append((vlib.well('well', uc, RT, r - 0.004, sg, 0.66, lambda u, z: 1.236, -8, 188, 12, m['chassis']), 0))
             P.append((lib.box('flap', (0.46, 0.014, 0.56), loc=V(uc - r - 0.02, sg * 1.0, 0.45), mat=m['black']), 0))
             P.append((lib.box('wellside', (0.02, 2 * r + 0.10, 0.78), loc=V(uc, sg * 0.66, 0.72), mat=m['chassis']), 0))
         P.append((lib.tube('gutter', [V(U1 - 0.05, sg * (HW(EDGE) + 0.004), EDGE), V(U0 + 0.05, sg * (HW(EDGE) + 0.004), EDGE)], 0.016, 6, m['roof']), 0))
@@ -777,8 +777,8 @@ def college_bus():
     P, G = build_bus('pes', hero=True)
     for p, g in P:
         bk.add(p, grp=g)
-    for g, a, k in G:
-        bk.glass(g, alpha=a, grp=k)
+    for g, a, k in G:                                                  # tinted side windows: seats show, not much more
+        bk.glass(g, alpha={'slide': 0.60, 'quarter': 0.84}.get(g.name.split('.')[0], a), grp=k)
 
     def hero(ob, panes):
         nodes = [(lib.take_groups(ob, {0}, 'body'), V(0, 0, 0)), (lib.take_groups(ob, {ENGINE}, 'engine'), V(0, 0, 0))]

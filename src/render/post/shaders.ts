@@ -670,7 +670,7 @@ void main() {
 }`;
 
 /**
- * The eye: one texel holding the exposure it has settled on. 48 taps of the picture (moved every frame) give its mean log
+ * The eye: one texel holding the exposure it has settled on. 192 taps of the picture (moved every frame) give its mean log
  * brightness, the middle counts more; blending with the texel's old value makes it take its time.
  */
 export const EYE_FRAG = /* glsl */ `
@@ -681,8 +681,8 @@ ${DEC_GLSL}
 out vec4 o;
 void main() {
   float s = 0.0, n = 0.0;
-  for ( int y = 0; y < 6; y ++ ) for ( int x = 0; x < 8; x ++ ) {
-    vec2 uv = ( vec2( x, y ) + uJit ) / vec2( 8.0, 6.0 ), q = uv - 0.5;
+  for ( int y = 0; y < 12; y ++ ) for ( int x = 0; x < 16; x ++ ) {
+    vec2 uv = ( vec2( x, y ) + uJit ) / vec2( 16.0, 12.0 ), q = uv - 0.5;
     vec3 c = textureLod( tSrc, uv, 0.0 ).rgb;
     #ifdef ENCODED
       c = decT( c );

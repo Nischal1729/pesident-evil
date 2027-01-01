@@ -86,6 +86,10 @@ export function buildParking(kit: WorldKit): void {
   const main: V2[] = [[0, YV], [YV, 45], [45, 86], [86, LEN]];
   const floor: V2[][] = [...main.map(([a, b]) => R(0, a, W, b)), R(W, V2S, W2, L.v0), R(W, L.v0, L.lobbyU1, L.robV0), R(W, L.robV0, W2, LEN)];
   for (const q of floor) { flat('concrete', q, ROAD, col('#aaa69e'), 3); flat('concrete', q, UNDER, col('#cfcac2'), 3, true); c.addPolygon(q, T, 'concrete', 'deck', UNDER); }
+  { // the slab's edges round the PIL stair
+    const y = (UNDER + ROAD) / 2, h = T - 0.012, u = (L.lobbyU1 + W2) / 2, w = W2 - L.lobbyU1, edge = col('#b9b5ab');
+    box('concrete', L.lobbyU1, y, (L.v0 + L.robV0) / 2, 0.08, h, L.robV0 - L.v0, edge); for (const v of [L.v0, L.robV0]) box('concrete', u, y, v, w, h, 0.08, edge);
+  }
   const roof: V2[][] = [...main.slice(1).map(([a, b]) => R(0, a, W, b)), R(W, V2S, W2, LEN)];
   const tone = ['#8d7d70', '#978774', '#86817b', '#7f7b76']; // brown and tan in the north, grey in the south (satellite)
   for (const [i, q] of roof.entries()) { flat('concrete', q, ROOF, col(tone[i]), 3); flat('concrete', q, CEIL, col('#cfcac2'), 3, true); c.addPolygon(q, T, 'concrete', 'roof', CEIL); gridCover(kit, q, ROOF + 0.6); gridCover(kit, q, ROAD + 0.55); }
@@ -283,9 +287,9 @@ function seventeen(box: BoxFn, u: number, y: number, v: number): void {
  */
 function poolCourt(kit: WorldKit): void {
   const c = kit.collision, G = P.retainingWall, n = Math.ceil((G.x1 - G.x0) / 2), dark = col('#5f6163');
-  for (let k = 0; k < n; k++) {
-    const xa = G.x0 + ((G.x1 - G.x0) * k) / n, xb = G.x0 + ((G.x1 - G.x0) * (k + 1)) / n;
-    kit.segBox('concrete', [xa, G.z], [xb, G.z], 0, G.h, 0.35, dark, 0, 0.01, 0.5); kit.segBox('granite', [xa, G.z], [xb, G.z], G.h, G.h + 0.08, 0.45, col('#2c2e30'), 0, 0.01);
+  for (let k = 0; k < n; k++) { // (the walkway's slope starts at x0 and ends 2 dm south of z: nothing of the parapet may stand across those lines, or it is lifted in two halves)
+    const xa = G.x0 + (k ? ((G.x1 - G.x0) * k) / n : 0.06), xb = G.x0 + ((G.x1 - G.x0) * (k + 1)) / n;
+    kit.segBox('concrete', [xa, G.z], [xb, G.z], 0, G.h, 0.35, dark, 0, 0.01, 0.5); kit.segBox('granite', [xa, G.z], [xb, G.z], G.h, G.h + 0.08, 0.4, col('#2c2e30'), -0.015, 0);
     c.addSegment([xa, G.z], [xb, G.z], 0.35, G.h + 0.08, 'concrete', 'wall');
   }
   const set = tuftSet(kit, false);

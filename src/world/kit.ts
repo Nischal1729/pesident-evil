@@ -4,6 +4,7 @@ import { GeoBuffer } from './buildings';
 import type { V2 } from './layout';
 import type { TreeSpecies } from './trees';
 import { cortenTexture, hedgeTexture, injectWorldLighting, worldUniforms, type WorldTextures } from './materials';
+import { brickMaterial } from './surfaces/brick';
 import { detailMaterial, kerbMaterial, kitGlassMaterial } from './surfaces/detail';
 
 export const CHUNK = 128;
@@ -44,10 +45,11 @@ export class Chunked {
  * glass = tinted glazing (dielectric, reflective), wood = fine-grain timber / veneer, polished = polished granite
  * (floors, columns), granite = honed / flamed granite (steps, plinths, copings), concrete = exposed concrete,
  * paint = smooth satin paint (fascias, canopies, railings), dark = untextured matte (markings, voids).
- * mesh = galvanised chain-link netting (uv in metres, cut-out, both sides).
+ * mesh = galvanised chain-link netting (uv in metres, cut-out, both sides). brick = facing brick with raked joints (uv in metres).
+ * terrazzo = polished floor of coarse granite chips, pebble = the same stone rough on piers (both: GJB food hall).
  * Vertex colours are the albedo for every key; textures only add grain.
  */
-export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh';
+export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh' | 'brick' | 'terrazzo' | 'pebble';
 
 /** Keys whose texture needs real UVs: triangles with zero UV area get a world-space box projection in flush(). */
 const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
@@ -230,6 +232,9 @@ export class WorldKit {
         m = new THREE.MeshStandardMaterial({ map, color: new THREE.Color(1.7, 1.7, 1.7), vertexColors: true, roughness: 0.9 });
         break;
       }
+      case 'brick': m = brickMaterial(); break;
+      case 'terrazzo': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.15, roughVar: 0.3, grain: 1.5, dirt: 0.4, env: 0.5, joints: 2.3 }); break;
+      case 'pebble': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.6, roughVar: 0.12, grain: 1.15, dirt: 0.1, joints: 2.9 }); break;
       case 'corten': m = new THREE.MeshStandardMaterial({ map: cortenTexture(), vertexColors: true, roughness: 0.85, metalness: 0.15 }); break;
       case 'kerb': m = kerbMaterial(); break;
       case 'mesh': m = new THREE.MeshStandardMaterial({ map: nettingTexture(), alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true, metalness: 0.4, roughness: 0.55 }); break;

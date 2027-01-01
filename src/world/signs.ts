@@ -1,3 +1,4 @@
+import { drawFoodSigns, type FoodSigns } from './signsFood';
 import { drawWestSigns, type WestSign } from './signsWest';
 import { rng } from './geom';
 import type { SignAtlas } from './kit';
@@ -39,9 +40,11 @@ export interface SignUVs {
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; pinkGranite: UV; oatMural: UV; generalStores: UV; acFan: UV;
   /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–19. */
-  acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV; /** footpath, lift, no entry: over the library's parking mouth */ parkIcon: UV[];
+  /** plates over the admission counters; banners in the sports hall */ admission: UV[]; sportBanner: UV[]; acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV; /** footpath, lift, no entry: over the library's parking mouth */ parkIcon: UV[];
   /** West half of the campus (signsWest.ts). */
   west: Record<WestSign, UV>;
+  /** GJB food hall (signsFood.ts). */
+  food: FoodSigns;
 }
 
 /** Draw every sign / mural into the atlas. */
@@ -315,8 +318,19 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   const gjbWay = A.add(408, 72, (g, w, h) => {
     g.fillStyle = '#1f2b45'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f2ee'; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.lineWidth = 7; g.strokeStyle = '#f2c230'; g.beginPath(); g.moveTo(36, 56); g.lineTo(36, 18); g.moveTo(20, 34); g.lineTo(36, 17); g.lineTo(52, 34); g.stroke();
-    g.font = `800 30px ${SANS}`; g.fillText('G-01 to G-05', 74, 26); g.font = `600 17px ${SANS}`; g.fillText('Labs  ·  Seminar Hall  ·  Faculty', 74, 54);
+    g.font = `800 30px ${SANS}`; g.fillText('Admission Hall', 74, 26); g.font = `600 17px ${SANS}`; g.fillText('Sports Hall  ·  Assessment Centre', 74, 54);
   });
+  const admission = Array.from({ length: 8 }, (_, i) => A.add(196, 46, (g, w, h) => {
+    g.fillStyle = '#1e2a52'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2572b'; g.fillRect(12, 14, 22, 24);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 30px ${SANS}`; g.fillText(String(i + 1), 22, 20);
+    g.textAlign = 'left'; g.font = `700 21px ${SANS}`; g.fillText('ADMISSION', 54, h / 2 + 2);
+  }));
+  const sportBanner = ['#2b2350', '#d2552a'].map((c, i) => A.add(64, 300, (g, w, h) => {
+    g.fillStyle = c; g.fillRect(0, 0, w, h); g.strokeStyle = i ? '#2b2350' : '#d2552a'; g.lineWidth = 5; g.strokeRect(4, 4, w - 8, h - 8);
+    g.fillStyle = i ? '#f6efe4' : '#e9763f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 30px ${SANS}`;
+    [...'GAMES'].forEach((ch, k) => g.fillText(ch, w / 2, 122 + k * 36));
+    g.fillStyle = '#f2efe8'; g.beginPath(); g.arc(w / 2, 56, 20, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(w / 2 - 12, 62); g.lineTo(w / 2, 42); g.lineTo(w / 2 + 12, 62); g.fill();
+  }));
 
   const building = new Map<string, UV>();
   for (const s of buildingSigns) {
@@ -339,7 +353,7 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.fillStyle = '#1d1c1b'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f0ea'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = `600 25px "Noto Sans Kannada", "Kannada Sangam MN", ${SANS}`; g.fillText('ಸಭಾಂಗಣ', w / 2, 22); g.font = `700 25px ${SANS}`; g.fillText('Auditorium', w / 2, 51);
   });
-  const west = drawWestSigns(A);
+  const west = drawWestSigns(A), food = drawFoodSigns(A);
   const parkIcon = [0, 1, 2].map((k) => A.add(96, 96, (g, w, h) => {
     g.fillStyle = k === 2 ? '#c4322c' : '#2355a8'; g.fillRect(0, 0, w, h);
     g.strokeStyle = g.fillStyle = '#ffffff'; g.lineWidth = 9; g.lineCap = 'round';
@@ -348,5 +362,5 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     else { g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c4322c'; g.fillRect(28, 42, 40, 12); }
   }));
   A.pack();
-  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, studentEntry, bikeParking, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, counters, gjbRooms, gjbWay, lobbyName, officeName, speedLed, west };
+  return { acFan, gateLogo, gateKannada, gatePesu, gateEntry, studentEntry, bikeParking, food, admission, sportBanner, gateExit, gatePillarText, roadSigns, pesPanel, festBanner, hallPlate, mcaSign, wheel, bblockCrest, pesSociety, porteBanner, quadBanner, lawSign, guardBooth, building, beLogo, pinkGranite, oatMural, generalStores, acPanel, acPlate, acSign, acNum, acBoard,  parkIcon, quadStage, stairSign, counters, gjbRooms, gjbWay, lobbyName, officeName, speedLed, west };
 }

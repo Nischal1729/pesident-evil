@@ -1,4 +1,4 @@
-import { bePt, GJB_AC, GJB_L1, GJB_L2, mrdAt, MRD_LV, PARKING, pkAt, TERRAIN } from '../../world/layout';
+import { BE_LEVELS, bePt, GJB_AC, GJB_L1, GJB_L2, mrdAt, MRD_LV, PARKING, pkAt, TERRAIN } from '../../world/layout';
 import { DRESSING_ANCHORS as D, type Anchor } from '../../world/dressing/anchors';
 import type { V3 } from '../shared';
 import { LOUNGE } from './places';
@@ -19,7 +19,7 @@ const by = (l: Anchor[], id: string): Anchor => l.find((q) => q.id === id)!;
 const R = D.safeRoom;
 const SEARCH: Record<string, string> = {
   s_cabin: 'the cabin', s_tent: 'the stretcher', s_car_blue: 'the car', s_car_white: 'the car', s_stall: 'the stall', s_admission: 'the admission desk', s_bus_luggage: 'the luggage', s_lobby_desk: 'the reception desk',
-  s_g01: 'the lab desk', s_g02: 'the bench', s_g03: 'the cupboard', s_g04: 'the bags', s_g05: 'the lab bench', s_corr_b: 'the bench', s_hall_l1: 'the counter', s_quad_stall: 'the stall', s_quad_exam: 'the bags', s_quad_arcade: 'the bags',
+  s_g01: 'the counter', s_g02: 'the bench', s_g03: 'the racks', s_g04: 'the bags', s_g05: 'the cup table', s_corr_b: 'the chairs', s_hall_l1: 'the counter', s_quad_stall: 'the stall', s_quad_exam: 'the bags', s_quad_arcade: 'the bags',
   s_quad_west: 'the table', s_plaza: 'the counter', s_l2_lockers: 'the lockers', s_park_low: 'the scooter', s_park_store: 'the store shelf', s_park_deck: 'the scooter', s_pil: 'the desk', s_robotics: 'the workbench', s_mrd_lobby: 'the desk',
   s_mrd_atrium: 'the bags', s_mrd_office: 'the office', s_audi_seats: 'the bags', s_audi_stage: 'the flight case', s_mrd_gallery: 'the desk', s_be_hall: 'the desk', s_be_f1: 'the locker', s_be_f2_fridge: 'the fridge', s_thindies: 'the food cart',
   s_food_court: 'the counter', s_yard: 'the scrap', s_hostel_alley: 'the bags', s_hostel_east: 'the bags',
@@ -40,7 +40,7 @@ export const CAMPAIGN_SPOTS = {
   },
   /** what is left of the free cans: by the gate's stalls, on the lawn, in the Quad, in the MRD plaza */
   cans: [s(131.6, H, -119.6, N), s(107.6, 0, -59.6, E), s(25.6, 6, -83.2, E), s(94, 0, -129.4, S)],
-  fuel: D.fuel.map((q) => a(q)),
+  fuel: D.fuel.map((q) => a(q, q.id)),
   generator: a(D.generator),
   /** the can that lights the spilled diesel, and the pools [x, y, z, radius] between the second bay and the rest of the floor */
   genTrap: { at: pk(18.2, 104.8, 0, 0.6), fire: ([[13.0, 92.4], [13.4, 97.4]] as [number, number][]).map(([u, v]): [number, number, number, number] => { const [x, z] = pkAt(u, v); return [x, 0, z, 2.4]; }) },
@@ -88,10 +88,10 @@ export const CAMPAIGN_SPOTS = {
   operaCrate: s(23.3, 7, 29.4, E),
   notes: {
     n01: a(by(D.notes, 'note_03')), n02: a(by(D.notes, 'note_01')), n03: s(-16.3, 0, -88.6, W), n04: a(by(D.notes, 'note_12')),
-    n05: at(bePt(-15, 28), 7.45), n06: a(by(D.notes, 'note_09')), n07: pk(-2.3, 96.6, 0, S), n08: a(by(D.notes, 'note_08')),
+    n05: at(bePt(-13.5, 22.6), BE_LEVELS.F2), n06: a(by(D.notes, 'note_09')), n07: pk(-2.3, 96.6, 0, S), n08: a(by(D.notes, 'note_08')),
     n09: a(by(D.notes, 'note_14')), n10: pk(9.8, 111, PARKING.road, S), n11: a(by(D.notes, 'note_07')), n12: s(171.4, H, -131.8, W),
-    n13: s(101.2, 0, -96, W), n14: s(102.0, 0, -61, S), n15: at(bePt(12, 14), 3.95), n16: s(99, 0, 58, S),
-    n17: at(bePt(-12, 20), 7.45), n18: s(-28, 0, 58, S), n19: s(48.2, 6, -84.6, S), n20: a(by(D.notes, 'note_02')),
+    n13: s(101.2, 0, -96, W), n14: s(102.0, 0, -61, S), n15: at(bePt(12, 11.9), BE_LEVELS.F1), n16: s(99, 0, 58, S),
+    n17: at(bePt(-24.2, 12), BE_LEVELS.F2), n18: s(-28, 0, 58, S), n19: s(48.2, 6, -84.6, S), n20: a(by(D.notes, 'note_02')),
     n21: a(by(D.notes, 'note_04')), n22: a(by(D.notes, 'note_05')), n23: a(by(D.notes, 'note_10')), n24: a(by(D.notes, 'note_13')),
     n25: a(by(D.notes, 'note_11')), n26: s(44.9, 7, 25.7, N),
   } as Record<string, SpotDef>,

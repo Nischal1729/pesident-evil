@@ -59,7 +59,7 @@ ${CLOUD_FIELD_GLSL}
 vec4 wlV = vec4( 0.0, 1.0, 0.0, 1.0 ); // sky visibility here: B, A
 vec3 wlWorldPos() { return ( ( vec4( - vViewPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz; }
 /** Fades the grid out at its border (open air beyond; gridTap does it itself round the BE block's 13th floor). */
-float wlInside( vec3 p ) { if ( p.y > 44.5 ) return uGridMin.w; vec3 q = abs( ( p - uGridMin.xyz ) * uGridInv.xyz - 0.5 ); return uGridMin.w * clamp( ( 0.5 - max( q.x, q.z ) ) * 24.0, 0.0, 1.0 ) * clamp( ( 0.56 - q.y ) * 16.0, 0.0, 1.0 ); }
+float wlInside( vec3 p ) { if ( p.y > 44.5 ) return uGridMin.w; vec3 r = ( p - uGridMin.xyz ) * uGridInv.xyz - 0.5, q = abs( r ); return uGridMin.w * clamp( ( 0.5 - max( q.x, q.z ) ) * 24.0, 0.0, 1.0 ) * clamp( ( 0.56 - r.y ) * 16.0, 0.0, 1.0 ); } // (below it, in GJB's sports hall, its lowest layer goes on)
 void wlVisAt( vec3 p, vec3 n ) {
   vec4 g = gridTap( p + n * ( 1.05 + 0.5 * clamp( - 2.0 * n.y - 0.6, 0.0, 1.0 ) ), 0.0 ); // (undersides look further down: the sky must not come through a thin slab)
   if ( n.y < - 0.6 && p.y < 44.5 ) { // under a high deck hardly any sky gets through close by, in blotches: what is seen from further down counts too

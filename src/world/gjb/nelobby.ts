@@ -13,12 +13,12 @@
 import * as THREE from 'three';
 import { chairAt } from '../dressing/furniture';
 import { col, type WorldKit } from '../kit';
-import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, GJB_L2, GJB_LOBBY as N, type V2 } from '../layout';
+import { driveFootpathZ, GJB_EAST, GJB_G, GJB_HALL, GJB_L1, GJB_L2, GJB_LOBBY as N, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
 import { clearGlazing, darkGlass, fx, glassAt } from './eastglass';
 import { dist, FACE, slopedWall } from './faceKit';
 import { ROAD_WINDOWS, roadWallAt } from './roadwall';
-import { vestibuleWallZ } from './ground';
+import { vestibuleWallZ } from './admission';
 import { C, ceiling, doorFrame, tube, wall } from './rooms';
 import { GroupKit, raisedPlanter, rect, segPoly } from './util';
 
@@ -168,36 +168,43 @@ function stair(kit: WorldKit, g: GroupKit): void {
 
 // ------------------------------------------------------------------------------------------------ ramp to the vestibule, glazed office
 function ramp(kit: WorldKit, g: GroupKit): void {
-  const c = kit.collision, [x0, xr] = N.ramp, x1 = xr - 0.15, xm = (x0 + x1) / 2, H = N.ceil, zs = PZ1 + 0.1, W = vestibuleWallZ, zb = -107.62;
-  const B = g.fb('granite'), v = (x: number, z: number, y: number) => B.vert(x, y, z, 0, 1, 0, x, z, col('#a9a7a1'));
-  const q = [v(x0, PZ1, 0.032), v(xr, PZ1, F + 0.015), v(xr, PZ0, F + 0.015), v(x0, PZ0, 0.032)]; B.quad(q[0], q[1], q[2], q[3]);
-  c.addRamp([[x0, W(x0)], [xr, W(xr)], [xr, PZ1], [x0, PZ1]], [x0, zs], [xr, zs], 0, F, 'concrete', 'ramp');
-  // granite parapets on both sides; over the southern one the office's glass
-  slopedWall(kit, 'granite', [x0, PZ1 + 0.1], [x1, PZ1 + 0.1], [0, 1.0], [0, F + 1.0], 0.2, GRANITE);
-  slopedWall(kit, 'granite', [x0, PZ0 - 0.1], [x1, PZ0 - 0.1], [0, 1.0], [0, F + 1.0], 0.2, GRANITE);
-  // (between the northern parapet and the wall runs a planted ledge)
-  const ledge: V2[] = [[x0, W(x0)], [59, W(59)], [x1, W(x1)], [x1, PZ0], [x0, PZ0]];
-  kit.buf('dark', x0, PZ0).flatPoly([[x0, W(x0)], [59, W(59)], [x1, W(x1)], [x1, PZ0 - 0.2], [x0, PZ0 - 0.2]], 0.72, col('#3a2f25'), 1); kit.box('granite', x0 + 0.05, 0.5, (W(x0) + PZ0) / 2, 0.1, 1.0, PZ0 - W(x0), 0, GRANITE, 0.5);
-  c.addPolygon(ledge, 1.5, 'concrete', 'wall');
-  for (let x = x0 + 0.5; x < x1 - 0.2; x += 0.42) kit.buf('murraya', x, PZ0).box(x, 1.05, (W(x) + PZ0 - 0.2) / 2, 0.42, 0.66, 0.24, x * 7, col('#5f7f48'));
+  const c = kit.collision, [x0, xr] = N.ramp, x1 = xr - 0.15, H = N.ceil, W = vestibuleWallZ, [fn, fs] = GJB_G.rampFoot, xo = 53.3, zb = -107.62;
+  const k = (x: number) => (x - x0) / (xr - x0), zN = (x: number) => fn + (PZ0 - fn) * k(x), zS = (x: number) => fs + (PZ1 - fs) * k(x), y = (x: number) => F * k(x);
+  const B = g.fb('granite'), v = (x: number, z: number, h: number) => B.vert(x, h, z, 0, 1, 0, x, z, col('#a9a7a1'));
+  const q = [v(x0, fs, 0.032), v(xr, PZ1, F + 0.015), v(xr, PZ0, F + 0.015), v(x0, fn, 0.032)]; B.quad(q[0], q[1], q[2], q[3]);
+  c.addRamp([[x0, W(x0)], [55, W(55)], [59, W(59)], [xr, W(xr)], [xr, PZ1], [x0, fs]], [x0, fs], [xr, fs], 0, F, 'concrete', 'ramp');
+  // granite parapets on both sides, over the southern one the office's glass; between the northern one and the windows a planted ledge
+  slopedWall(kit, 'granite', [x0 + 0.2, zS(x0) + 0.1], [x1, zS(x1) + 0.1], [0, 1.0], [0, F + 1.0], 0.2, GRANITE);
+  slopedWall(kit, 'granite', [x0, zN(x0) - 0.1], [x1, zN(x1) - 0.1], [0, 0.95], [0, F + 0.95], 0.2, GRANITE);
+  const xs = [x0, 51, 55, 57, 59, x1], wallLine = xs.map((x): V2 => [x, W(x)]);
+  for (let i = 1; i < xs.length; i++) {
+    const a = xs[i - 1], b = xs[i], top = Math.min(y(a), y(b)) + 0.78;
+    c.addRamp([[a, W(a)], [b, W(b)], [b, zN(b)], [a, zN(a)]], [a, zN(a)], [b, zN(a)], y(a) + 0.97, y(b) + 0.97, 'concrete', 'wall');
+    if (zN(a) - W(a) < 0.6) { kit.buf('granite', a, W(a)).flatPoly([[a, W(a)], [b, W(b)], [b, zN(b) - 0.15], [a, zN(a) - 0.15]], top + 0.06, GRANITE, 2); continue; }
+    kit.buf('dark', a, W(a)).flatPoly([[a, W(a)], [b, W(b)], [b, zN(b) - 0.2], [a, zN(a) - 0.2]], top, col('#3a2f25'), 1);
+    for (let x = a + 0.3; x < b - 0.1; x += 0.42) kit.buf('murraya', x, PZ0).box(x, top + 0.24, (W(x) + zN(x) - 0.2) / 2, 0.42, 0.5, Math.min(0.5, zN(x) - W(x) - 0.3), x * 7, col('#5f7f48'));
+  }
   // lattice ceiling of dark slats
-  ceiling(kit, [[x0, W(x0)], [59, W(59)], [x1, W(x1)], [x1, zs], [x0, zs]], H, col('#26282a'));
-  for (let x = x0 + 0.3; x < x1; x += 0.4) g.box('wood', x, H - 0.3, (PZ0 + PZ1) / 2 - 0.2, 0.06, 0.16, 3.0, 0, WALNUT, 0.5);
-  for (let z = PZ0 - 0.3; z < zs; z += 0.5) g.box('wood', xm, H - 0.3, z, x1 - x0, 0.15, 0.05, 0, WALNUT, 0.5);
-  for (const x of [x0 + 1.5, x1 - 1.5]) g.light(x, H - 0.4, (PZ0 + PZ1) / 2, 1.3, 0.03, 0.12);
-  kit.lampPoints.push(new THREE.Vector3(xm, H - 0.7, (PZ0 + PZ1) / 2));
+  ceiling(kit, [...wallLine, [x1, zS(x1) + 0.1], [x0, zS(x0) + 0.1]], H, col('#26282a'));
+  for (let x = x0 + 0.3; x < x1; x += 0.4) g.box('wood', x, H - 0.3, (W(x) + zS(x)) / 2, 0.06, 0.16, zS(x) - W(x) - 0.1, 0, WALNUT, 0.5);
+  for (let z = -112.9; z < PZ1 + 0.4; z += 0.5) { const a = z < W(x0) + 0.1 ? 49.5 : x0; g.box('wood', (a + x1) / 2, H - 0.3, z, x1 - a, 0.15, 0.05, 0, WALNUT, 0.5); }
+  for (const x of [49.4, 53, 56.8, 60]) g.light(x, H - 0.4, (zN(x) + zS(x)) / 2, 1.3, 0.03, 0.12);
+  for (const x of [51, 58.5]) kit.lampPoints.push(new THREE.Vector3(x, H - 0.7, (zN(x) + zS(x)) / 2));
+  // west of the office: granite up to the ceiling
+  const g0 = x0 + 0.2; kit.segBox('granite', [g0, zS(g0) + 0.16], [xo, zS(xo) + 0.16], 0.9, H + 0.1, 0.12, GRANITE, 0, 0, 0.5);
   // office behind the glass (2025 tour 6:21): a counter, chairs, screens, steel cupboards
-  const xo = x0 + 0.24;
-  g.pane([xo, zs], [x1, zs], 1.0, H);
-  for (let k = 0; k <= 4; k++) kit.box('metal', xo + ((x1 - xo) * k) / 4, (1.0 + H) / 2, zs, 0.06, H - 1.0, 0.1, 0, FACE.FRAME);
-  kit.box('metal', (xo + x1) / 2, 3.4, zs, x1 - xo, 0.08, 0.1, 0, FACE.FRAME);
-  c.addPolygon(rect(x0 + 0.1, zs - 0.1, x1, zb), SOFFIT, 'metal', 'glazing');
-  g.fb('polished').flatPoly(rect(xo, zs, x1, zb), F, C.roomFloor, 2); ceiling(kit, rect(xo, zs, x1, zb), H - 0.9, C.ceiling, g);
-  kit.box('white', (xo + x1) / 2, SOFFIT / 2, zb, x1 - xo, SOFFIT, 0.06, 0, C.white, 0.5);
-  g.box('wood', xm + 0.1, F + 0.5, zs + 0.8, x1 - x0 - 1.6, 1.0, 0.5, 0, C.oak, 0.5);
-  for (const x of [x0 + 1.5, x1 - 1.3]) { g.box('dark', x, F + 1.2, zs + 0.85, 0.5, 0.32, 0.03, 0, col('#15171a')); chairAt('chair', x, F, zs + 1.6, Math.PI, 0.1); }
-  for (const x of [x0 + 2.4, x0 + 3.5]) g.box('metal', x, F + 1.0, zb - 0.27, 1.0, 2.0, 0.42, 0, col('#8f979c'));
-  tube(g, xm, H - 0.9, (zs + zb) / 2, 1.2, true);
+  const gz = (x: number) => zS(x) + 0.1, fl = F;
+  g.pane([xo, gz(xo)], [x1, gz(x1)], 1.0, H);
+  for (let i = 0; i <= 5; i++) { const x = xo + ((x1 - xo) * i) / 5; kit.box('metal', x, (1.0 + H) / 2, gz(x), 0.06, H - 1.0, 0.1, 0, FACE.FRAME); }
+  kit.segBox('metal', [xo, gz(xo)], [x1, gz(x1)], 3.36, 3.44, 0.1, FACE.FRAME);
+  c.addPolygon([[x0 + 0.2, zS(x0 + 0.2)], [x1, zS(x1)], [x1, zb], [xo, zb], [xo, zS(xo) + 0.4], [x0 + 0.2, zS(x0 + 0.2) + 0.25]], SOFFIT, 'metal', 'glazing');
+  g.fb('polished').flatPoly([[xo, gz(xo)], [x1, gz(x1)], [x1, zb], [xo, zb]], fl, C.roomFloor, 2); ceiling(kit, [[xo, gz(xo)], [x1, gz(x1)], [x1, zb], [xo, zb]], H - 0.9, C.ceiling, g);
+  kit.box('white', (xo + x1) / 2, SOFFIT / 2, zb, x1 - xo, SOFFIT, 0.06, 0, C.white, 0.5); kit.box('white', xo + 0.03, SOFFIT / 2, (gz(xo) + zb) / 2, 0.06, SOFFIT, zb - gz(xo), 0, C.white, 0.5);
+  const xm = (xo + x1) / 2;
+  g.box('wood', xm + 0.1, fl + 0.5, zb - 1.35, x1 - xo - 2.0, 1.0, 0.5, 0, C.oak, 0.5);
+  for (const x of [xo + 1.6, xm + 0.4, x1 - 1.3]) { g.box('dark', x, fl + 1.2, zb - 1.32, 0.5, 0.32, 0.03, 0, col('#15171a')); chairAt('chair', x, fl, zb - 0.66, Math.PI, 0.1); }
+  for (const x of [xo + 0.62, xo + 1.7]) g.box('metal', x, fl + 1.0, zb - 0.27, 1.0, 2.0, 0.42, 0, col('#8f979c'));
+  for (const x of [xm - 2, xm + 2]) tube(g, x, H - 0.9, gz(x) + 1.0, 1.2, true);
 }
 
 /** Panes of the windows to the drive-through and of the porch's doors. */
@@ -224,7 +231,7 @@ function lounge(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   ceiling(kit, rect(O.x0, O.z0, ax1 + 0.1, z1), H, C.ceiling, g);
   // walls: west (door to the ground-floor corridor), south (glass door to the food hall)
   wall(kit, [LX + 0.1, N.z1], [LX + 0.1, z1], { y0: 0, top: SOFFIT, gk: g, dadoL: null, dadoR: null, leafSide: -1, openings: [{ at: (wz0 + wz1) / 2 - N.z1, w: wz1 - wz0, kind: 'door' }] });
-  wall(kit, [LX, z1], [fx(z1), z1], { y0: 0, top: SOFFIT });
+  wall(kit, [LX, z1], [fx(z1), z1], { y0: 0, top: SOFFIT, openings: [{ at: (dx0 + dx1) / 2 - LX, w: dx1 - dx0, h: F + 2.5, kind: 'open' }] }); // its brick side and the glass leaves: foodhall.ts
   // white walls on both sides of the aisle with dark-framed windows (blinds) and frosted doors, a screen with the number between them
   const west: V2[] = [[z0, -102.1], [-102.1, -97.6], [-97.6, -93.0], [-93.0, -88.4], [-88.4, wz0 - 0.3], [wz1 + 0.3, z1 - 0.1]], east: V2[] = [[z0, -102.2], [-102.2, -98.0], [-98.0, -93.8], [-93.8, -89.6], [-89.6, -85.4], [-85.4, -81.2], [-81.2, z1 - 0.1]];
   const front = (x: number, n: number, za: number, zb: number, no: number) => {
@@ -257,5 +264,4 @@ function lounge(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   // end wall: the big screen, the glass door to the food hall; the sign over the west door
   g.box('dark', ax0 + 1.55, F + 1.75, z1 - 0.14, 2.5, 1.4, 0.08, 0, col('#121417')); kit.box('stone', (ax0 + dx0) / 2, F + 0.17, z1 - 0.12, dx0 - ax0, 0.34, 0.04, 0, BASE, 0.5);
   g.box('paint', LX + 0.24, 2.87, (wz0 + wz1) / 2, 0.03, 0.32, 1.72, 0, col('#1f2b45')); kit.signQuad(signs.gjbWay, LX + 0.258, 2.87, (wz0 + wz1) / 2, 1.7, 0.3, 1, 0, false);
-  doorFrame(g, [dx0, z1], [dx1, z1], F, 2.5, 0.24, -1);
 }

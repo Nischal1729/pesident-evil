@@ -155,6 +155,18 @@ export class Ctx {
       }
     })());
   }
+  /** Ticks a step off (or back on); steps that lie somewhere take their marker with them. */
+  check(o: Objective, i: number, done = true): void {
+    if (!o.steps?.[i] || !!o.steps[i].done === done) return;
+    o.steps[i].done = done;
+    this.marks(o);
+  }
+  /** The goal's markers are the steps still to do. */
+  marks(o: Objective, p: Partial<Objective> = {}): void {
+    Object.assign(o, p);
+    if (o.steps?.some((s) => s.at)) o.markers = o.steps.filter((s) => s.at && !s.done).map((s) => s.at!);
+    this.w.touch();
+  }
   /** Where things lie that are still there to be taken. */
   lying(...ids: string[]): V3[] { return ids.map((id) => this.w.shared.things[id]).filter((t) => t && t.state === 'ready').map((t) => t.pos); }
   /** Take it off the list without ceremony. */
@@ -165,6 +177,8 @@ export class Ctx {
     o.markers = [];
     o.until = undefined;
     o.progress = undefined;
+    o.steps = undefined;
+    o.hint = undefined;
     this.w.events.emit('objective', { id: o.id, title: o.title, state: 'done' });
     if (points) for (const p of this.w.players) this.w.addPoints(p, points, 'Objective');
     this.w.touch();
@@ -204,7 +218,7 @@ export class Ctx {
    * machine stops, and the clock with it, until somebody goes to it and sets it right. Every wave is a little bigger and
    * faster than the one before; `last` comes on top when three quarters are done.
    */
-  *hold(o: Objective, at: V3, seconds: number, h: { r: number; perWave: number; gap: number; types?: Partial<Record<ZombieType, number>>; beat?: (f: number) => void; faults?: Fault[]; last?: ZombieType[] }): Gen {
+  *hold(o: Objective, at: V3, seconds: number, h: { /** what to do meanwhile */ tip?: string; r: number; perWave: number; gap: number; types?: Partial<Record<ZombieType, number>>; beat?: (f: number) => void; faults?: Fault[]; last?: ZombieType[] }): Gen {
     const w = this.w, c = new THREE.Vector3(...at), faults = [...(h.faults ?? [])];
     let t = 0, waveT = 1, last = w.time, beat = 0, k = 0, fault: Fault | null = null, big = h.last;
     const n = w.players.length;
@@ -241,7 +255,8 @@ export class Ctx {
       if (beat >= 0.5) {
         beat = 0;
         const f = Math.min(1, t / seconds);
-        this.update(o, { progress: f, detail: fault ? fault.title : present ? undefined : 'Get back in there: it stops while nobody is close' });
+        this.update(o, { progress: f, detail: fault ? fault.title : h.tip ?? 'Stay close until the bar is full',
+          hint: fault ? { id: 'fault', title: fault.title.split(':')[0], text: `Go to the marker and hold [E]: ${fault.label.toLowerCase()}`, tone: 'danger' } : present ? undefined : { id: 'away', title: 'Too far away', text: 'The bar only fills while somebody stands close. Go back to the marker', tone: 'danger' } });
         if (!fault) h.beat?.(f);
       }
       return t >= seconds;
