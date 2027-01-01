@@ -155,6 +155,8 @@ export function leftOn(x: number, z: number, open = false): Lights | undefined {
   const h = Math.abs(Math.sin(x * 7.13 + z * 3.71) * 5417.3) % 1;
   return h < 0.2 ? { hazard: true, cabin: open } : h < 0.31 ? { head: true, cabin: open } : open ? { cabin: true } : undefined;
 }
+/** Dark enough to ride with the lamps on. */
+export const lampTime = (tod: number): boolean => tod > 0.3 && tod < 1.45;
 /** What the shader gets per instance: 1 head, 2 hazard, and the blinking's phase behind the point. */
 export const lampCode = (l: Lights | undefined, phase: number): number => l ? (l.head ? 1 : 0) + (l.hazard ? 2 : 0) + Math.min(0.99, Math.max(0, phase)) : 0;
 /** Brightness of a winker now, 0…1: the same curve in the shader below and for the light it throws (warm.ts). */

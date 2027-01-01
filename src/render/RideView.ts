@@ -6,7 +6,7 @@ import type { RideProp } from '../sim/ride/tuning';
 import type { World } from '../sim/World';
 import { plateScale } from '../world/plates';
 import { createPropInstancer, type InstancedProp } from '../world/Props';
-import { lampCode, rideWheels } from '../world/vehicleParts';
+import { lampCode, lampTime, rideWheels } from '../world/vehicleParts';
 import type { FxLike } from './fxTypes';
 import type { Physics } from './phys/Physics';
 import { TyreMarks, WheelFx } from './rideFx';
@@ -47,7 +47,7 @@ export class RideView {
 
   update(dt: number, alpha: number, w: World, physics: Physics | null, fx: FxLike | null): void {
     const list = w.rides.list; if (!list.length && !this.used.size) return;
-    const n = new Map<RideProp, number>(), dark = w.timeOfDay > 0.3 && w.timeOfDay < 1.45;
+    const n = new Map<RideProp, number>(), dark = lampTime(w.timeOfDay);
     this.puff -= dt; this.marks.tick(dt);
     for (const r of list) {
       const m = r.m, ip = this.sets.get(m.spec.prop), i = n.get(m.spec.prop) ?? 0; if (!ip || i >= MAX) continue;

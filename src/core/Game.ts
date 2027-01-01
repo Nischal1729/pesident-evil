@@ -832,7 +832,7 @@ export class Game {
       const film = this.scenes?.active ? this.scenes : null;
       this.chars.focus = film ? null : this.rig.focus;
       if (film) film.camera(e.camera, w); else this.scenes?.restore(e.camera);
-      this.torches.update(w, e.camera, dt);
+      this.torches.update(w, e.camera, dt, alpha);
       this.updateGates(dt, w);
       this.audio.update(dt, w, e.camera);
       this.hud.update(dt, w, e.camera, this.input.yaw);

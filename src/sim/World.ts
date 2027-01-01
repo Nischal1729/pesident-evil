@@ -629,6 +629,9 @@ export class World {
       const base = zone.pts[Math.floor(this.rand() * zone.pts.length)];
       const x = base[0] + (this.rand() - 0.5) * 8, z = base[1] + (this.rand() - 0.5) * 8;
       if (this.nav.isBlocked(x, z, terrainY(x, z))) continue;
+      // (behind a wall from the point it was meant for, like the closed part of the cricket ground, it could stand for ever and the wave would not end)
+      const off = Math.hypot(x - base[0], z - base[1]);
+      if (off > 0.3 && this.collision.raycast(base[0], terrainY(base[0], base[1]) + 1, base[1], (x - base[0]) / off, 0, (z - base[1]) / off, off + 0.3)) continue;
       let tooClose = false;
       for (const s of this.survivors) if (s.alive && Math.hypot(s.pos.x - x, s.pos.z - z) < 22) tooClose = true;
       if (tooClose) continue;
