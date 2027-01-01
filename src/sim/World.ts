@@ -323,11 +323,15 @@ export class World {
   get objectives(): Objective[] { return this.shared.objectives; }
   get players(): Survivor[] { return this.survivors.filter((s) => s.kind === 'player'); }
 
+  /** when the Opera House claps: from, until (campaign/encore.ts) */
+  applause: [number, number] = [-1, -1];
   /** Something loud: dormant infected within reach wake (less through floors). */
   noise(at: THREE.Vector3, radius: number, delay = 0.6): void {
     for (const z of this.zombies) {
       if (!z.dormant || !z.alive) continue;
       const d = Math.hypot(z.pos.x - at.x, z.pos.z - at.z) + Math.abs(z.pos.y - at.y) * 4;
+      // the parents hear nothing over their own clapping; in between a shot turns heads, and the second or third one is too many
+      if (z.anim.act === 'seat') { if (d < radius && !z.called && z.heed < 1 && (this.time < this.applause[0] || this.time > this.applause[1])) { z.heed = Math.min(1, z.heed + 0.42 * (1 - (0.6 * d) / radius)); const rel = Math.atan2(z.pos.x - at.x, z.pos.z - at.z) - z.yaw; z.anim.localX = Math.atan2(Math.sin(rel), Math.cos(rel)) / Math.PI; } continue; }
       if (z.exam && d < radius && !this.collision.los(at.x, at.y + 1.4, at.z, z.pos.x, z.pos.y + 1.1, z.pos.z)) continue; // the hall doors are thick
       if (d < radius) wake(this, z, delay * (0.4 + this.rand()) + d * 0.02);
     }

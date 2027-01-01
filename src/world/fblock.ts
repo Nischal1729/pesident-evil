@@ -138,7 +138,7 @@ export function buildFBlock(ctx: ShellCtx, signs: SignUVs): void {
     g.flatPoly(P, y0, C.soffit, 0.4, true); kit.buf('concrete', m[0], m[1]).flatPoly(P, fl(2) + 0.48, C.slab, 0.4);
     for (const [p, q] of [[z, a], [a, b]] as [V2, V2][]) { // outside and inside faces of its parapet
       const w = wall(q, p, 'fWing'), v = wall(p, q, 'fWing'), out2 = new BayWall(ctx, w.n[0] * (a[0] - elbow[0]) + w.n[1] * (a[1] - elbow[1]) > 0 ? w.a : v.a, w.n[0] * (a[0] - elbow[0]) + w.n[1] * (a[1] - elbow[1]) > 0 ? w.b : v.b, 'fWing', fac), in2 = new BayWall(ctx, out2.b, out2.a, 'fWing', fac);
-      out2.plain(0, out2.len, y0, y1); in2.plain(0, in2.len, fl(2) + 0.48, y1, -0.16); out2.box('paint', out2.len / 2, -0.08, y1, y1 + 0.03, out2.len, 0.2, C.cream);
+      out2.plain(0, out2.len, y0, y1); in2.plain(0, in2.len, fl(2) + 0.48, y1, 0.16); out2.box('paint', out2.len / 2, -0.08, y1, y1 + 0.03, out2.len, 0.2, C.cream);
     }
     for (const [p, q] of [[z, a], [a, b]] as [V2, V2][]) kit.segBox('metal', p, q, y1 + 0.12, y1 + 0.17, 0.05, C.rail);
   }

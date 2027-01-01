@@ -5,7 +5,7 @@ import type { WeaponDef, WeaponId, WeaponSlot } from './weapons';
 export type ActorKind = 'player' | 'npc' | 'zombie';
 export type ZombieType = 'walker' | 'runner' | 'brute' | 'crawler' | 'spitter' | 'screamer' | 'bloater' | 'riot' | 'proctor';
 /** What a zombie is doing besides walking and hitting (drives its body and its sounds). */
-export type ZombieAct = 'none' | 'idle' | 'wander' | 'eat' | 'sit' | 'rise' | 'scream' | 'spit' | 'slam' | 'charge' | 'stagger' | 'write' | 'answer' | 'kneel';
+export type ZombieAct = 'none' | 'idle' | 'wander' | 'eat' | 'sit' | 'rise' | 'scream' | 'spit' | 'slam' | 'charge' | 'stagger' | 'write' | 'answer' | 'kneel' | /** in the Opera House's rows (encore.ts) */ 'seat';
 
 /** What the render layer needs to animate an actor. Plain data (networkable). */
 export interface AnimHints {
@@ -263,6 +263,8 @@ export class Zombie extends Actor {
   heed = 0;
   /** part of a counted attack: it never settles down for good */
   siege = false;
+  /** somebody read out their child's name: on their feet, done waiting (encore.ts) */
+  called = false;
   /** sitting the exam with a hand up: it wants another sheet */
   hand = false;
   /** drawn to something (tricks.ts): 1 from standing about, 2 from hunting; and its hammering on it */

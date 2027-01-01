@@ -131,7 +131,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
   // ---------------------------------------------------------------- the steps; the two upper ones run on past the statue planter
   {
     // tread concrete in the upper half of the texture (9 m × 1.1 m bands), grimy risers in the lower one
-    const g = new GeoBuffer({ color: true }), one = new THREE.Color(1, 1, 1), B = 9;
+    const g = new GeoBuffer({ color: true }), one = new THREE.Color(1, 1, 1), B = 9, E = 0.022;
     const face = (p: P3[], n: P3, u0: number, u1: number, v0: number, v1: number, q: number): void => {
       const c0 = one.clone().multiplyScalar(q), v = p.map((a, k) => g.vert(a[0], a[1], a[2], n[0], n[1], n[2], k === 1 || k === 2 ? u1 : u0, k > 1 ? v1 : v0, c0)), e = new THREE.Vector3(...p[1]).sub(new THREE.Vector3(...p[0])).cross(new THREE.Vector3(...p[2]).sub(new THREE.Vector3(...p[0])));
       if (e.x * n[0] + e.y * n[1] + e.z * n[2] > 0) g.quad(v[0], v[1], v[2], v[3]); else g.quad(v[0], v[3], v[2], v[1]);
@@ -140,8 +140,9 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
       const r0 = stageR + k * tread, r1 = r0 + tread, y0 = k * riser, y1 = y0 + riser, t1 = k < 6 ? ST.t : Q, n = Math.ceil((t1 * r1) / 1.1), band = (k % 3) / 6, o = r() * 5;
       for (let i = 0; i < n; i++) {
         const f = (t1 * i) / n, h = (t1 * (i + 1)) / n, m = (f + h) / 2, nx = -Math.cos(m), nz = Math.sin(m), u0 = o + (f * r0) / B, u1 = o + (h * r0) / B, q = 0.96 + r() * 0.06;
-        face([P(r0, f, y1), P(r0, h, y1), P(r1, h, y1), P(r1, f, y1)], [0, 1, 0], u0, u1, 0.5 + band + 0.004, 0.5 + band + 1 / 6 - 0.004, q);
-        face([P(r0, f, y0), P(r0, h, y0), P(r0, h, y1), P(r0, f, y1)], [nx, 0, nz], u0, u1, band + 0.004, band + 1 / 6 - 0.004, q);
+        face([P(r0 + E, f, y1), P(r0 + E, h, y1), P(r1, h, y1), P(r1, f, y1)], [0, 1, 0], u0, u1, 0.5 + band + 0.004, 0.5 + band + 1 / 6 - 0.004, q);
+        face([P(r0, f, y0), P(r0, h, y0), P(r0, h, y1 - E), P(r0, f, y1 - E)], [nx, 0, nz], u0, u1, band + 0.004, band + 1 / 6 - 0.004, q);
+        face([P(r0, f, y1 - E), P(r0, h, y1 - E), P(r0 + E, h, y1), P(r0 + E, f, y1)], [nx * 0.71, 0.71, nz * 0.71], u0, u1, 0.5 + band + 0.004, 0.5 + band + 0.012, q * 0.97); // the nosing, worn round
       }
       for (const [t, e] of [[0, -1], [t1, 1]] as V2[]) quad3(buf, [P(r0, t, 0), P(r1, t, 0), P(r1, t, y1), P(r0, t, y1)], [-Math.sin(t) * e, 0, -Math.cos(t) * e], sideC);
       K.addPolygon(sector(r0, r1, 0, t1), k === 1 ? y1 + 0.02 : y1, 'concrete', 'oat:tier'); // over a step's height, else the ground under it stays walkable
@@ -157,8 +158,9 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     const stage: V2[] = [chordB, arcPt(c, platformR, 0)];
     for (let i = 1; i < 14; i++) stage.push(arcPt(c, platformR, (i / 14) * Q));
     stage.push(arcPt(c, platformR, Q), chordA);
-    kit.buf('stone', c[0] + 5, c[1] - 5).flatPoly(stage, SH, col('#b5afa3'), 1.5);
-    for (let i = 0; i < 14; i++) { const a = arcPt(c, platformR, (i / 14) * Q), b = arcPt(c, platformR, ((i + 1) / 14) * Q), m = ((i + 0.5) / 14) * Q; quad3(buf, [y3(a, 0), y3(b, 0), y3(b, SH), y3(a, SH)], [Math.cos(m), 0, -Math.sin(m)], riseC); }
+    const E = 0.02, inn: V2[] = [chordB, arcPt(c, platformR - E, 0), ...Array.from({ length: 13 }, (_, i) => arcPt(c, platformR - E, ((i + 1) / 14) * Q)), arcPt(c, platformR - E, Q), chordA];
+    kit.buf('stone', c[0] + 5, c[1] - 5).flatPoly(inn, SH, col('#b5afa3'), 1.5);
+    for (let i = 0; i < 14; i++) { const a = arcPt(c, platformR, (i / 14) * Q), b = arcPt(c, platformR, ((i + 1) / 14) * Q), m = ((i + 0.5) / 14) * Q; quad3(buf, [y3(a, 0), y3(b, 0), y3(b, SH - E), y3(a, SH - E)], [Math.cos(m), 0, -Math.sin(m)], riseC); quad3(buf, [y3(a, SH - E), y3(b, SH - E), y3(arcPt(c, platformR - E, ((i + 1) / 14) * Q), SH), y3(arcPt(c, platformR - E, (i / 14) * Q), SH)], [Math.cos(m) * 0.71, 0.71, -Math.sin(m) * 0.71], col('#b5afa3')); }
     K.addPolygon(stage, SH, 'concrete', 'landing');
     const mx = (chordA[0] + chordB[0]) / 2, mz = (chordA[1] + chordB[1]) / 2, len = Math.hypot(chordB[0] - chordA[0], chordB[1] - chordA[1]), rot = Math.atan2(-(chordB[1] - chordA[1]), chordB[0] - chordA[0]), n = Math.SQRT1_2;
     for (const [a, b] of [[[c[0] + 0.1, c[1] - 10.4], chordA], [chordA, chordB], [chordB, [c[0] + 10.2, c[1] - 0.1]]] as [V2, V2][]) {
@@ -204,7 +206,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     kit.group.add(m);
   }
   K.addPolygon(terr, T, 'concrete', 'oat:terrace');
-  for (const [pts, seed] of [[EDGE.south, 400], [EDGE.east, 451]] as [V2[], number][]) for (let i = 1; i < pts.length; i++) {
+  for (const [pts, seed] of [[EDGE.south, 400], [[...EDGE.east, [45.0, -126.0]], 451]] as [V2[], number][]) for (let i = 1; i < pts.length; i++) {
     const [a, b] = [pts[i - 1], pts[i]], n = outwardNormal(terr, a, b), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     rubbleWall(kit, a, b, n, 0, T + 0.5, seed + i * 17); kit.segBox('stone', a, b, T + 0.5, T + 0.58, 0.56, coping, -0.24, 0.02, 0.5);
     K.addPolygon(segQuad([a[0] - n[0] * 0.25, a[1] - n[1] * 0.25], [b[0] - n[0] * 0.25, b[1] - n[1] * 0.25], 0.5), 0.58, 'concrete', 'oat:parapet', T);
@@ -291,6 +293,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     const { l0, r0, l1, r1 } = RAMP, n = 7, mix = (a: V2, b: V2, f: number): V2 => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], rb = kit.buf('stone', 36, -125), len = Math.hypot(l1[0] - l0[0], l1[1] - l0[1]);
     for (let i = 0; i < n; i++) { const f = i / n, g = (i + 1) / n; quad3(rb, [y3(mix(l0, l1, f), T * f + 0.02), y3(mix(r0, r1, f), T * f + 0.02), y3(mix(r0, r1, g), T * g + 0.02), y3(mix(l0, l1, g), T * g + 0.02)], [0, Math.cos(Math.atan(T / len)), Math.sin(Math.atan(T / len))], col('#b4aea2').multiplyScalar(0.96 + (i % 2) * 0.05), 1.5); }
     K.addRamp([l0, r0, r1, l1], mix(l0, r0, 0.5), mix(l1, r1, 0.5), 0, T, 'concrete', 'ramp');
+    for (const [a, b, s] of [[l0, l1, -1], [r0, r1, 1]] as [V2, V2, number][]) { const m = mix(a, b, 0.285), h = T * 0.285 + 0.02; quad3(rb, [y3(a, 0), y3(m, 0), y3(m, h), y3(a, 0.02)], [s, 0, 0], coping); } // its sides, up to where the cheeks start
     const e = 0.3; // the cheeks stand on the terrace side of the edge
     for (const [a, b, s] of [[mix(l0, l1, 0.277), l1, -1], [mix(r0, r1, 0.262), r1, 1]] as [V2, V2, number][]) {
       rubbleWall(kit, a, b, [-s * 0.98, s * 0.2], 0, T + 0.42, 520 + s, 0.4, 0.6);
@@ -312,7 +315,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     for (let i = 0; i < 3; i++) {
       const w = 0.4 + (i * Math.PI * 2) / 3, q = (o: number, yy: number): P3 => [p[0] + Math.cos(w) * o, yy, p[1] + Math.sin(w) * o];
       g.beam(q(0.05, h - 0.35), q(0.42, h - 0.2), 0.05, 0.05, green); g.beam(q(0.42, h - 0.22), q(0.5, h), 0.045, 0.045, green); const f = q(0.5, 0); g.cylinder(f[0], h, f[2], 0.09, 0.07, 10, gold);
-      for (let k = 0; k < 6; k++) { const a0 = -1.2 + (k * 2.5) / 6, a1 = -1.2 + ((k + 1) * 2.5) / 6, R = 0.19, rr = (Math.cos(a0) + Math.cos(a1)) / 2 * R; (k < 3 ? e : w3).cylinder(f[0], h + 0.25 + Math.sin(a0) * R, f[2], rr, (Math.sin(a1) - Math.sin(a0)) * R + 0.002, 14, col('#f3efe4')); }
+      for (let k = 0; k < 6; k++) { const a0 = -1.2 + (k * 2.5) / 6, a1 = -1.2 + ((k + 1) * 2.5) / 6, R = 0.19; (k < 3 ? e : w3).cylinder(f[0], h + 0.25 + Math.sin(a0) * R, f[2], Math.cos(a0) * R, (Math.sin(a1) - Math.sin(a0)) * R + 0.001, 14, col('#f3efe4'), k === 5, Math.cos(a1) * R); }
     }
     kit.lampPoints.push(new THREE.Vector3(p[0], h + 0.1, p[1]));
   }
@@ -360,7 +363,7 @@ function garden(kit: WorldKit, beds: V2[][], paths: V2[][], y: number, soil: THR
     for (let s = 0.2; s < l; s += 0.42 + r() * 0.3) {
       const o = e * (1.02 + r() * 0.16), x = a[0] + dx * s - dz * o, z = a[1] + dz * s + dx * o, k = 0.5 + r() * 0.24, qx = x - dz * e * 0.6, qz = z + dx * e * 0.6;
       if (toPath(x, z) < 0 || !beds.some((q) => pointInPoly(x, z, q) || pointInPoly(qx, qz, q)) || r() < 0.12) continue;
-      kit.buf('stone', x, z).cylinder(x, y - 0.07, z, 0.17 * k * 1.3, 0.36 * k, 9, col(r() < 0.8 ? '#8a5a45' : '#2a2c2e')); kit.buf('stone', x, z).cylinder(x, y - 0.07 + 0.34 * k, z, 0.2 * k * 1.3, 0.06 * k, 9, col('#7d4f3c'));
+      kit.buf('stone', x, z).cylinder(x, y - 0.07, z, 0.135 * k * 1.3, 0.36 * k, 12, col(r() < 0.8 ? '#8a5a45' : '#2a2c2e'), false, 0.19 * k * 1.3); kit.buf('stone', x, z).cylinder(x, y - 0.07 + 0.34 * k, z, 0.208 * k * 1.3, 0.06 * k, 12, col('#7d4f3c'));
       const at = y - 0.07 + 0.36 * k; if (r() < 0.65) put(big, x, z, 0.5 + r() * 0.3, 0.6 + r() * 0.3, new C(0.085, 0.185, 0.035), at); else put(fronds, x, z, 0.4 + r() * 0.2, 0.42 + r() * 0.15, green(), at);
     }
   }

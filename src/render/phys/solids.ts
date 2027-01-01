@@ -17,6 +17,7 @@ function groundLift(x: number, z: number): number {
 /** How far the drawn floor lies above the one the simulation walks on (roads, paving and polished floors are layers on top of it). */
 export function drawnLift(x: number, z: number, y: number, tag: string): number {
   if (tag === 'ground' || tag === 'terrain') {
+    if (y < -0.5) return 0.025; // the floor of a pit
     if (tag === 'ground' && x > -20 && x < 76 && z > -112 && z < 4 && y < 0.5) return 0.047; // ground floor of GJB and its quad
     return groundLift(x, z);
   }
@@ -85,6 +86,8 @@ export class SolidSet {
   P: Prism[] = [];
   C: Cyl[] = [];
   private whole: number[] = [];
+  /** the ground is dug out somewhere near */
+  private pit = false;
   private x0 = 1; private x1 = 0; private z0 = 0; private z1 = 0; private y0 = 0; private y1 = 0;
   /** the drawn ground counts (bodies and bits lie on it), not only the one that is walked on */
   constructor(private col: StaticCollision) {}
@@ -95,6 +98,7 @@ export class SolidSet {
     const m = r + spare;
     this.x0 = x - m; this.x1 = x + m; this.z0 = z - m; this.z1 = z + m; this.y0 = y - m; this.y1 = y + m;
     this.col.collect(this.x0, this.z0, this.x1, this.z1, this.y0, this.y1, this.P, this.C);
+    this.pit = this.col.pitNear(this.x0, this.z0, this.x1, this.z1);
     // most of them are floors that reach across the whole box, or big things whose corner only is near: sort that out once
     const P = this.P;
     let n = 0;
@@ -124,7 +128,9 @@ export class SolidSet {
    */
   touch(x: number, y: number, z: number, r: number, ox: number, oy: number, oz: number): number {
     cn = 0;
-    if (y < r + 0.2) { const g = drawnLift(x, z, y, 'ground'); if (y < r + g) put(0, 1, 0, r + g - y, 'ground'); }
+    const b = this.pit ? this.col.baseAt(x, z) : 0;
+    // (beside a pit and below the ground: that is its wall, the way out is sideways)
+    if (y < b + r + 0.2 && !(this.pit && y < b - 0.4)) { const g = b + drawnLift(x, z, b, 'ground'); if (y < g + r) put(0, 1, 0, r + g - y, 'ground'); }
     const L = this.P, whole = this.whole;
     for (let q = 0; q < L.length; q++) {
       const P = L[q];

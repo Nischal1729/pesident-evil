@@ -134,7 +134,7 @@ export class LayeredNav {
         const c = j * w + i;
         cellStart[c] = ys.length;
         cand.length = 0;
-        add(0, x, z, 0, -1, 0);
+        add(col.baseAt(x, z), x, z, 0, -1, 0);
         col.forTopsAt(x, z, (t, p, cl) => add(t, x, z, 0, p, cl ? 1 : 0));
         const tl = thin.get(c);
         if (tl) for (const t of tl) add(t.y, t.x, t.z, 1, t.p, 1);

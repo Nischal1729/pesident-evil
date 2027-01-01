@@ -200,6 +200,6 @@ export class Rigid {
     const v2 = this.vx * this.vx + this.vy * this.vy + this.vz * this.vz + (this.wx * this.wx + this.wy * this.wy + this.wz * this.wz) * this.reach * this.reach * 0.4, calm = this.held || this.age > 3 ? 0.03 : 0.006, on = n > 0 || this.held;
     this.held = false;
     if (on && v2 < calm) { this.quiet += dt; if (this.quiet > 0.35) { this.asleep = true; this.vx = this.vy = this.vz = this.wx = this.wy = this.wz = 0; } } else this.quiet = 0;
-    if (this.y < -5 || this.age > 14) this.asleep = true;
+    if (this.y < -30 || this.age > 14) this.asleep = true;
   }
 }

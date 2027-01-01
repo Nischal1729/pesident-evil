@@ -47,6 +47,16 @@ export function gridCover(kit: WorldKit, poly: V2[], y: number): void {
 }
 
 /**
+ * The rest of a floor that is only a sheet: its underside at y0 and its edges up to y1, so that nobody looks through it from below.
+ * In the block's shell (a fit-out group's floor may be culled while its edge is still seen from outside).
+ */
+export function underFloor(kit: WorldKit, poly: V2[], y0: number, y1: number, c: THREE.Color, key: 'concrete' | 'granite' | 'white' = 'concrete', under = true): void {
+  const n = poly.length, area = poly.reduce((s, p, i) => s + p[0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * p[1], 0), B = kit.buf(key, poly[0][0], poly[0][1]);
+  if (under) B.flatPoly(poly, y0, c, 2, true);
+  for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; if (area > 0) B.wallQuad(b, a, y0, y1, c, 0.5); else B.wallQuad(a, b, y0, y1, c, 0.5); }
+}
+
+/**
  * A planter cube standing on a raised floor (L1). landscape.ts `planterCube` registers its collision cylinder from the
  * ground up, which would plant a solid pillar through the enterable ground floor under the Quad; re-base it on `y`.
  */
@@ -140,6 +150,14 @@ export class GroupKit {
   }
   light(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rot = 0): void {
     this.lights.box(cx, cy, cz, sx, sy, sz, rot);
+  }
+  /** The world kit with its boxes and buffers led into this group: for the shared builders (wall, flight, skin …) where all of a room is to be culled with it. */
+  pen(): WorldKit {
+    const k = Object.create(this.kit) as WorldKit;
+    k.box = (key, cx, cy, cz, sx, sy, sz, rot, c, uv) => this.box(key, cx, cy, cz, sx, sy, sz, rot, c, uv);
+    k.segBox = (key, a, b, y0, y1, t, c, off, ext, uv) => this.seg(key, a, b, y0, y1, t, c, off, ext, uv);
+    k.buf = (key) => this.b(key);
+    return k;
   }
   /** Vertical clear-glass pane along a→b from y0 to y1. */
   pane(a: V2, b: V2, y0: number, y1: number): void {

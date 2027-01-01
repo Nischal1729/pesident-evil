@@ -4,6 +4,7 @@ import { DIFFICULTIES, loadCampaign, type Difficulty } from '../core/Save';
 import type { StartOptions } from '../core/Game';
 import { CHAPTER_LIST, RESCUE_NAMES } from '../sim/campaign/list';
 import type { GradeSheet } from '../sim/campaign/grades';
+import { GUIDE } from './hints';
 import { MAX_PLAYERS, type Profile, type RosterEntry } from '../net/protocol';
 
 export type MenuScreen = 'loading' | 'main' | 'pause' | 'settings' | 'controls' | 'gameover' | 'character' | 'coop' | 'lobby' | 'campaign' | 'ending' | 'none';
@@ -276,6 +277,7 @@ export class Menu {
       }
       case 'controls':
         html = `<div class="m-panel m-center"><h2>Controls</h2><table class="m-controls">${CONTROLS.map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}</table>
+          <h3>Good to remember</h3><dl class="m-guide">${GUIDE.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
           <div class="m-buttons"><button data-a="back" class="primary">Back</button></div></div>`;
         break;
       case 'settings': {
@@ -288,6 +290,7 @@ export class Menu {
           <label>Master volume <input type="range" min="0" max="1" step="0.01" data-s="masterVolume" value="${s.masterVolume}"><output>${Math.round(s.masterVolume * 100)}</output></label>
           <label>Music volume <input type="range" min="0" max="1" step="0.01" data-s="musicVolume" value="${s.musicVolume}"><output>${Math.round(s.musicVolume * 100)}</output></label>
           <label>Effects volume <input type="range" min="0" max="1" step="0.01" data-s="sfxVolume" value="${s.sfxVolume}"><output>${Math.round(s.sfxVolume * 100)}</output></label>
+          <label>Hints on screen: what to do now <input type="checkbox" data-s="hints" ${s.hints ? 'checked' : ''}></label>
           <label>Squad calls during fights <input type="checkbox" data-s="npcVoices" ${s.npcVoices ? 'checked' : ''}></label>
           <label>Glowing edge on the infected (easier to see) <input type="checkbox" data-s="outlines" ${s.outlines ? 'checked' : ''}></label>
           <label>Show FPS <input type="checkbox" data-s="showFps" ${s.showFps ? 'checked' : ''}></label>

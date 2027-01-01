@@ -39,7 +39,7 @@ export function buildSouthHall(ctx: ShellCtx): void {
   const mid: Opening[] = bays.map(([a, b]) => ({ s0: u(a), s1: u(b), y0: S1, y1: S1 + HEAD })), long = { s0: u(30.6), s1: u(48.3), y0: S2, y1: S.soffit - 0.12 };
   skin(kit, 'white', A, E, 0, S.soffit, 0.35, [door, ...low, ...mid, long], C.wall);
   for (const o of low) jali(kit, A, B, o, 11);
-  curtain(kit, A, B, door, 0.25, [['p', 0.4]], [], { panel: C.shutter });
+  // (the shutter is rolled up: behind it the corridor to the small halls, gjb/audi.ts)
   const inA = at(A[0] + 0.2, -3.1), inE: V2 = [S.split - 0.2, S.recess - 0.2];
   corridor(kit, inA, inE, [[S1, S1 + HEAD + 0.35], [S2, S.soffit - 0.02]], [at(A[0] + 0.3, -0.35), at(S.split - 0.3, -0.35)]);
   for (const o of [...mid, long]) rails(kit, A, B, o);
@@ -67,7 +67,7 @@ export function buildSouthHall(ctx: ShellCtx): void {
 
   // ---- side walls: blank, with the same joint lines; pipes and a cable ladder on the east side (aerial: dark lines)
   const P36: V2 = [19.94, S.back], Q36: V2 = [S.x1, S.back];
-  for (const [a, b, y0, y1] of [[[19, S.north], [19, -10], 15, S.roof], [[19, -10], [18.5, 16], 0, S.roof], [[18.5, 16], P36, 0, S.roof], [P36, A, 0, S.box], [B, Q36, S.soffit, S.box], [RB, Q36, 0, S.soffit], [Q36, [S.x1, 22.2], 0, S.roof]] as [V2, V2, number, number][]) {
+  for (const [a, b, y0, y1] of [[[19, S.north], [19, -10], 15, S.roof], [[19, -10], [18.5, 16], 0, S.roof], [[18.5, 16], P36, 0, S.roof], [P36, A, 0, S.box], [B, Q36, S.soffit, S.box], [RB, Q36, 0, S.soffit], [Q36, [S.x1, 22.2], 0, S.roof], [[59, 22.2], [59, S.north], 27, S.roof]] as [V2, V2, number, number][]) {
     const w = lines(a, b, 12.15, y1 - 0.5); kit.buf('white', a[0], a[1]).wallQuad(a, b, y0, y1, C.wall, 0.5);
     if (y0 < 1) w.box('plaster', w.len / 2, 0.02, 0, 0.7, w.len, 0.06, C.base);
     if (w.len > 6) for (let s = 3; s < w.len - 1; s += 8.5) w.pipe(s, y0, y1 - 0.3);

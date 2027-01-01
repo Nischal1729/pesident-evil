@@ -3,7 +3,7 @@ import { Lift } from '../lift';
 import { PERK_IDS, slotDef } from '../progress';
 import type { World } from '../World';
 import { Ctx } from './run';
-import { ammoBox, canCrate, lostFound, perkCounter, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
+import { ammoBox, canCrate, lostFound, perkCounter, riotCrate, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
 import { CAMPAIGN_SPOTS as S } from './spots';
 
 /**
@@ -55,6 +55,7 @@ export class NightShift {
     // the 13th floor is worth the ride: the canteen's stores, and every third wave a full crate
     const up = ([s, d]: readonly number[]): [number, number, number] => { const [x, z] = bePt(s, d); return [x, BE_TOP.y, z]; };
     BE_TOP.loot.forEach((q, i) => searchSpot(this.ctx, `search${w.wave}_top${i}`, { pos: up(q), yaw: 0 }, ['Search the canteen store', 'Search the till', 'Search the cook\'s locker', 'Search the crates'][i % 4]));
+    if (w.wave % 4 === 2) riotCrate(this.ctx, 'opera_crate', S.operaCrate);
     if (w.wave % 3 === 0) {
       const id = 'top_crate';
       w.removeThing(id);

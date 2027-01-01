@@ -3,7 +3,7 @@ import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import { pointInPoly } from './geom';
 import { renderWallMaterial } from './surfaces/detail';
-import { EAST_PLAZA, FRONT_RAMP, loopKerbX, PARKING, PARKING_SITE, pkAt, slopeY, TERRAIN, WALLS, type V2 } from './layout';
+import { EAST_PLAZA, FRONT_RAMP, loopKerbX, PARKING, PARKING_SITE, pkAt, slopeY, STAIR_SIDE, TERRAIN, WALLS, type V2 } from './layout';
 
 /**
  * The campus slope (layout.ts TERRAIN; the user, 2026-09-25): the ground falls from the main gate towards GJB, so the
@@ -106,9 +106,10 @@ const EXCLUDE: [number, number, number, number][] = [
   [FRONT_RAMP.xTop - 0.4, -136.8, FRONT_RAMP.xFoot + 0.05, -131.55], // front ramp
   [FRONT_RAMP.landing.x0 - 3, -137.19, FRONT_RAMP.xTop + 0.2, -124], // the L1 landing at its top
   [EP.steps.x0 - 0.1, EP.path.z0 - 0.05, EP.steps.x1 + 0.02, EP.path.z1 + 0.45], // garden steps
+  [GLOW(EP.path.z1) - 0.35, EP.path.z1 - 0.06, EP.steps.x0, EP.path.z1 + 0.45], // the foot of their cheek wall
   [89.8, -164.7, EP.block.se[0] + 0.1, EP.path.z0 + 0.02], // globe block
   [EP.pool.x0 - 0.62, EP.pool.z0 - 0.3, EP.pool.x1 + 0.3, EP.pool.z1 + 0.3], // pool
-  [EP.stair.x0 - 0.7, EP.stair.zEnd - 0.4, EP.stair.x1 + 0.7, EP.stair.zFoot + 0.02], // the granite stair and its portal
+  [EP.stair.x0 - STAIR_SIDE, EP.stair.zEnd - 0.4, EP.stair.x1 + STAIR_SIDE, EP.stair.zFoot + 0.02], // the granite stair and its portal
 ];
 const REGION_X0 = Math.min(TERRAIN.slopeX0, TERRAIN.orrX0, GLOW(EP.slope.zS)) - 0.1, REGION_Z1 = -100;
 const EAST_X0 = eastEdge(-110.48)[0];
@@ -447,8 +448,10 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
         const p0: V2 = [a[0] + dx * u0, a[1] + dz * u0], p1: V2 = [a[0] + dx * u1, a[1] + dz * u1];
         const m: V2 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
         if (excluded(m[0] - nx * e, m[1] - nz * e) || excluded(m[0] + nx * e, m[1] + nz * e)) continue;
-        const hi0 = terrainY(p0[0] - nx * e, p0[1] - nz * e), lo0 = terrainY(p0[0] + nx * e, p0[1] + nz * e);
-        const hi1 = terrainY(p1[0] - nx * e, p1[1] - nz * e), lo1 = terrainY(p1[0] + nx * e, p1[1] + nz * e);
+        // at the polygon's corners the heights are taken just before the corner: beyond it the ground is another one, and the face ended in a triangle with a hole beside it
+        const q0: V2 = s ? p0 : [p0[0] + (dx / len) * e, p0[1] + (dz / len) * e], q1: V2 = s < steps - 1 ? p1 : [p1[0] - (dx / len) * e, p1[1] - (dz / len) * e];
+        const hi0 = terrainY(q0[0] - nx * e, q0[1] - nz * e), lo0 = terrainY(q0[0] + nx * e, q0[1] + nz * e);
+        const hi1 = terrainY(q1[0] - nx * e, q1[1] - nz * e), lo1 = terrainY(q1[0] + nx * e, q1[1] + nz * e);
         if (hi0 - lo0 < 0.03 && hi1 - lo1 < 0.03) continue;
         // quad facing outward (+n) from lo to hi
         const i0 = face.vert(p0[0], lo0, p0[1], nx, 0, nz, 0, lo0, wallCol), i1 = face.vert(p1[0], lo1, p1[1], nx, 0, nz, len * (u1 - u0), lo1, wallCol);
@@ -478,6 +481,13 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
   for (let k = 0; k < 10; k++) {
     const at = (f: number): V2 => [ROAD_EDGE[0][0] + (ROAD_EDGE[1][0] - ROAD_EDGE[0][0]) * f, ROAD_EDGE[0][1] + (ROAD_EDGE[1][1] - ROAD_EDGE[0][1]) * f], p = at(k / 10), q = at((k + 1) / 10);
     face.segBox(p, q, slopeY(p[0]) - 0.1, H + 0.1, 0.24, wallCol, 0, 0.01); face.segBox(p, q, H + 0.1, H + 0.17, 0.32, copeCol, 0, 0.01);
+  }
+  // where the plaza garden ends against the ramp and the landing (left out above: an exclusion zone begins there) a navy
+  // wall like the ramp's holds the soil, its coping a hand above the planting; a short return meets the ramp's own wall
+  {
+    const navy = new THREE.Color('#555d66'), cap = new THREE.Color('#2c2e30'), z = EP.slope.zS, x0 = GLOW(z) - 0.35, x1 = GTOP(z), up = 0.22;
+    face.rakedBox([x0, z], [x1 + 0.14, z], 0.28, [-0.05, -0.05], [up, H + up], navy); face.rakedBox([x0 - 0.04, z], [x1 + 0.18, z], 0.36, [up, H + up], [up + 0.06, H + up + 0.06], cap);
+    face.segBox([x1, z + 0.14], [x1, -136.58], -0.05, H + up, 0.28, navy); face.segBox([x1, z + 0.18], [x1, -136.58], H + up, H + up + 0.06, 0.36, cap);
   }
   // low stone kerb wall where the bay's ground stands above the pool court and the lawn
   for (let z = -110.2; z < BAY.poly[2][1] - 1.5; z += 1.4) {

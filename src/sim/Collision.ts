@@ -71,6 +71,8 @@ export class StaticCollision {
   cyls: Cyl[] = [];
   /** Ramp / stair-flight metadata for the upcoming multi-level movement (see addRamp). */
   ramps: { prism: number; poly: V2[]; from: V2; to: V2; y0: number; y1: number; thickness: number }[] = [];
+  /** Places dug below the campus (y = 0): outline, floor, bounds. Their side walls are ordinary prisms up to 0. */
+  private pits: { pts: Float64Array; n: number; y: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
   private grid = new Map<number, { p: number[]; c: number[] }>();
   private stampCounter = 1;
 
@@ -105,17 +107,35 @@ export class StaticCollision {
     return id;
   }
 
+  /** Dig the ground out to `y` (< 0) inside an outline. */
+  addPit(poly: V2[], y: number): void {
+    const p = normalizeWinding(poly), xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
+    this.pits.push({ pts: Float64Array.from(p.flat()), n: p.length, y, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) });
+  }
+
+  /** Is any pit within this box? */
+  pitNear(x0: number, z0: number, x1: number, z1: number): boolean {
+    for (const P of this.pits) if (P.minX <= x1 && P.maxX >= x0 && P.minZ <= z1 && P.maxZ >= z0) return true;
+    return false;
+  }
+
+  /** Height of the bare ground: 0, or the floor of a pit. */
+  baseAt(x: number, z: number): number {
+    for (const P of this.pits) if (x > P.minX && x < P.maxX && z > P.minZ && z < P.maxZ && pointInPolygon(x, z, P.pts, P.n)) return P.y;
+    return 0;
+  }
+
   /**
    * Sloped walkable solid: ramps AND stair flights (collide stairs as a ramp, draw the steps visually).
    * Surface height at p = y0 + (y1 − y0) · clamp01(dot(p − from, to − from) / |to − from|²); the solid spans from
-   * (surface − thickness) up to the surface (default thickness: down to y = 0).
+   * (surface − thickness) up to the surface (default thickness: down to y = 0, in a pit to its foot).
    * The sim is still flat (multi-level movement is planned): for now the ramp is recorded in `ramps` and collides
    * as a plain prism up to max(y0, y1). Register raised geometry the way it physically is — podiums/decks as
    * prisms (tops become walkable later), ramps/stairs with this — so it works unchanged once levels land.
    */
   addRamp(poly: V2[], from: V2, to: V2, y0: number, y1: number, surface: SurfaceKind = 'concrete', tag = 'ramp', thickness = Infinity): number {
     const top = Math.max(y0, y1);
-    const base = Number.isFinite(thickness) ? Math.max(0, Math.min(y0, y1) - thickness) : 0;
+    const base = Number.isFinite(thickness) ? Math.max(0, Math.min(y0, y1) - thickness) : Math.min(0, y0, y1);
     const id = this.addPolygon(poly, top - base, surface, tag, base);
     this.ramps.push({ prism: id, poly: poly.map((p) => [p[0], p[1]] as V2), from, to, y0, y1, thickness });
     const dx = to[0] - from[0], dz = to[1] - from[1];
@@ -347,13 +367,13 @@ export class StaticCollision {
   groundTag = 'ground';
 
   /**
-   * Highest walkable surface under (x,z) that is at or below maxY (0 = terrain). Surfaces whose outline passes within
+   * Highest walkable surface under (x,z) that is at or below maxY (at least the bare ground, see baseAt). Surfaces whose outline passes within
    * GROUND_TOL count as underfoot, so hairline seams between adjacent solids (tier rings, stacked slabs) never open a
    * hole to fall through. Gate and compound-wall ('boundary') tops count. Tops of 'wall' prisms (hoardings, low and
    * parking walls) never do: they are too thin or too tall to stand on.
    */
   groundAt(x: number, z: number, maxY: number): number {
-    let best = 0;
+    let best = this.baseAt(x, z);
     this.groundTag = 'ground';
     const cell = this.cellAt(x, z);
     if (!cell) return best;
@@ -607,7 +627,11 @@ export class StaticCollision {
     const res = out ?? { dist: 0, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, surface: 'ground' as SurfaceKind, tag: '' };
     // ground plane
     if (dy < -1e-6) {
-      const t = -oy / dy;
+      let t = -oy / dy;
+      if (this.pits.length && (t <= 0 || this.baseAt(ox + dx * t, oz + dz * t) < 0)) {
+        t = 0;
+        for (const P of this.pits) { const tp = (P.y - oy) / dy; if (tp > 0 && this.baseAt(ox + dx * tp, oz + dz * tp) === P.y) t = tp; }
+      }
       if (t > 0 && t < bestT) {
         bestT = t;
         res.nx = 0; res.ny = 1; res.nz = 0; res.surface = 'ground'; res.tag = 'ground';

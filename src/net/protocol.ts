@@ -119,7 +119,7 @@ export const weaponAt = (i: number): WeaponId | null => (i === 255 ? null : WEAP
 
 export const ZTYPES = ['walker', 'runner', 'brute', 'crawler', 'spitter', 'screamer', 'bloater', 'riot', 'proctor'] as const;
 export const ZSTATES = ['chase', 'attack', 'gate', 'dead', 'stagger'] as const;
-export const ZACTS = ['none', 'idle', 'wander', 'eat', 'sit', 'rise', 'scream', 'spit', 'slam', 'charge', 'stagger', 'write', 'answer', 'kneel'] as const;
+export const ZACTS = ['none', 'idle', 'wander', 'eat', 'sit', 'rise', 'scream', 'spit', 'slam', 'charge', 'stagger', 'write', 'answer', 'kneel', 'seat'] as const;
 export const HAZARDS = ['acid', 'gas', 'fire'] as const;
 export const PICKUPS = ['ammo', 'health', 'scrap'] as const;
 export const DSTATES = ['intro', 'prep', 'active', 'gameover'] as const;

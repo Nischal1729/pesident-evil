@@ -13,8 +13,8 @@ const CARD_RANGE = 3, CHECK_TIME = 2.6;
 export const SHOW = { range: 5.5, time: CHECK_TIME / 2 };
 /** The rules he calls out in the fight. */
 export const RULES = {
-  silence: { line: 'pr_talk', text: 'NO TALKING: whoever fires is charged', broke: (p: Survivor, since: number) => p.anim.fireT < since || p.sinceShout < since },
-  still: { line: 'pr_sit', text: 'REMAIN SEATED: nobody runs', broke: (p: Survivor, _since: number) => Math.hypot(p.vel.x, p.vel.z) > 5.2 },
+  silence: { line: 'pr_talk', text: 'No talking', broke: (p: Survivor, since: number) => p.anim.fireT < since || p.sinceShout < since },
+  still: { line: 'pr_sit', text: 'Remain seated', broke: (p: Survivor, _since: number) => Math.hypot(p.vel.x, p.vel.z) > 5.2 },
 } as const;
 type RuleId = keyof typeof RULES;
 
@@ -115,6 +115,16 @@ export class Boss {
     if (this.body) { const i = w.zombies.indexOf(this.body); if (i >= 0) w.zombies.splice(i, 1); }
     this.body = null;
     if (w.shared.boss) { w.shared.boss = null; w.touch(); }
+    this.tell();
+  }
+
+  /** What the players' screens say about him (ui/hints.ts). */
+  private tell(): void {
+    const s = this.w.shared, b = this.fight ? null : this.body, mood = this.leaving ? 'leaves' : this.anger > 0 ? 'angry' : 'comes';
+    if (!b) { if (s.proctor) { s.proctor = null; this.w.touch(); } return; }
+    if (s.proctor?.mood === mood && s.proctor.who === b.targetId) return;
+    s.proctor = { mood, who: b.targetId };
+    this.w.touch();
   }
 
   private act(b: Zombie, a: Zombie['anim']['act'], dur: number): void {
@@ -161,6 +171,9 @@ export class Boss {
         this.kneelT = 22;
         this.setRule(null);
         this.act(b, 'kneel', 24);
+        // the class falls silent with him: a few seconds of open floor to reach the bell
+        w.director.clearHordes();
+        for (const z of w.zombies) if (z !== b && z.alive && z.pos.distanceToSquared(b.pos) < 60 * 60) z.stunT = Math.max(z.stunT, 6 + w.rand() * 2);
         w.events.emit('special', { id: b.id, type: 'proctor', act: 'kneel', position: b.pos.clone() });
         this.onKneel?.(false);
         return;
@@ -188,6 +201,7 @@ export class Boss {
       return;
     }
     this.presentT += dt;
+    this.tell();
     // whoever goes down in front of him is marked absent, and he moves on to the next name
     if (!this.leaving && w.players.some((p) => p.downed && p.pos.distanceTo(b.pos) < 14)) { this.leaving = true; w.events.emit('special', { id: b.id, type: 'proctor', act: 'retreat', position: b.pos.clone() }); }
     if (this.presentT > 95 && !this.leaving) { this.leaving = true; w.events.emit('special', { id: b.id, type: 'proctor', act: 'retreat', position: b.pos.clone() }); }
@@ -309,7 +323,7 @@ export class Boss {
       this.slamCd = 5;
       this.chargeCd = 8;
       w.events.emit('special', { id: b.id, type: 'proctor', act: 'appear', position: b.pos.clone() });
-      for (const q of ps) w.events.emit('message', w.shared.cards[q.id] ? { text: 'The Proctor is here. Let him come, then hold E to show your ID card', kind: 'info', to: q.id } : { text: 'The Proctor is here, and you have no ID card. Walk, do not run or shoot near him', kind: 'warn', to: q.id });
+      w.events.emit('message', { text: 'The Proctor is here', kind: 'warn' });
       return;
     }
     this.nextT = 4;

@@ -166,7 +166,7 @@ export function arecaClump(kit: WorldKit, x: number, y: number, z: number, h: nu
 /** Norfolk pine: straight stem with flat tiers of branches that get shorter to the top (instanced rosettes). */
 export function norfolkPine(kit: WorldKit, x: number, z: number, h: number): void {
   const g = kit.buf('concrete', x, z), bark = col('#6a5d50'), n = Math.round(h * 1.15), set = kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
-  for (let i = 0; i < 4; i++) g.cylinder(x, (h * i) / 4, z, 0.24 - i * 0.055, h / 4, 7, bark, false);
+  for (let i = 0; i < 2; i++) g.cylinder(x, (h * i) / 2, z, 0.26 - i * 0.12, h / 2, 8, bark, false, 0.14 - i * 0.12);
   for (let i = 0; i < n; i++) { const f = i / (n - 1), y = 3 + (h - 3) * f, r = 2.9 * Math.pow(1 - f, 0.8) + 0.35, t = 0.55 + hash2(i, h) * 0.2; kit.addInst(set, new THREE.Vector3(x, y - 0.05 * r, z), i * 2.4, new THREE.Vector3(r * 1.3, r * 0.42, r * 1.3), new THREE.Color(0.72 * t, 0.95 * t, 0.7 * t)); }
   kit.collision.addCircle(x, z, 0.28, h, 'wood', 'tree');
 }
@@ -420,7 +420,7 @@ export function buildLandscape(kit: WorldKit): void {
 
   // the steel trench drain running N–S across the promenade just east of the ramp foot (2025 tour 2:08); the plaza itself
   // is in gjb/eastplaza.ts
-  kit.box('dark', 112.6, 0.072, -136.5, 0.34, 0.02, 6.2, 0, col('#2f3133')); for (let z = -139.4; z < -133.5; z += 0.16) kit.box('metal', 112.6, 0.084, z, 0.3, 0.006, 0.05, 0, col('#6b6e70'));
+  kit.box('dark', 112.6, 0.072, -137.06, 0.34, 0.02, 6.44, 0, col('#2f3133')); for (let z = -140.12; z < -133.95; z += 0.16) /* from kerb to kerb */ kit.box('metal', 112.6, 0.084, z, 0.3, 0.006, 0.05, 0, col('#6b6e70'));
   pesLawnUnderstorey(kit);
 
   // east lawn: low grey concrete kerb along the promenade edge
@@ -433,7 +433,7 @@ export function buildLandscape(kit: WorldKit): void {
 
   // white low walls in front of the corten boundary
   for (const w of LOW_WALLS) {
-    kit.segBox('paint', w.a, w.b, 0, w.height, 0.35, col('#ffffff'), 0, 0, 0.5); // smooth white, earth splashed up its foot (GJB tour 1:22)
+    kit.buf('paint', w.a[0], w.a[1]).rakedBox(w.a, w.b, 0.35, [0, 0], [w.height, w.height], col('#ffffff'), 0.5); // smooth white, earth splashed up its foot (GJB tour 1:22)
     kit.segBox('paint', w.a, w.b, 0, 0.14, 0.36, col('#b8a98f'), 0, 0.005);
     kit.collision.addSegment(w.a, w.b, 0.4, w.height, 'concrete', 'wall');
   }
@@ -531,7 +531,8 @@ function chainLinkTexture(): THREE.CanvasTexture {
 function forecourtPlanters(kit: WorldKit): void {
   for (const [x, z, w, d] of [[102.9, -111.4, 4, 1.4], [103.0, -104, 4, 1.4], [103.1, -96.5, 4, 1.4]] as number[][]) {
     kit.box('stone', x, 0.45, z, d, 0.9, w, 0, col('#a4a19b'));
-    kit.box('stone', x, 0.92, z, d + 0.1, 0.05, w + 0.1, 0, col('#3c3e40'));
+    for (const s of [-1, 1]) { kit.box('stone', x + (s * (d - 0.1)) / 2, 0.92, z, 0.2, 0.05, w + 0.1, 0, col('#3c3e40')); kit.box('stone', x, 0.92, z + (s * (w - 0.1)) / 2, d - 0.3, 0.05, 0.2, 0, col('#3c3e40')); }
+    kit.buf('dark', x, z).flatPoly([[x - d / 2 + 0.1, z - w / 2 + 0.1], [x + d / 2 - 0.1, z - w / 2 + 0.1], [x + d / 2 - 0.1, z + w / 2 - 0.1], [x - d / 2 + 0.1, z + w / 2 - 0.1]], 0.908, col('#43372b'), 1.5);
     mixedBed(kit, [[x - d / 2 + 0.08, z - w / 2 + 0.08], [x + d / 2 - 0.08, z - w / 2 + 0.08], [x + d / 2 - 0.08, z + w / 2 - 0.08], [x - d / 2 + 0.08, z + w / 2 - 0.08]], 0.9, Math.round(x * 7 - z), 0.95, 0.4);
     kit.collision.addPolygon([[x - d / 2, z - w / 2], [x + d / 2, z - w / 2], [x + d / 2, z + w / 2], [x - d / 2, z + w / 2]], 0.9, 'concrete', 'planter');
   }

@@ -5,6 +5,7 @@ import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, GJB_LOBBY, gjbcEastX, type 
 import { collideWallWith, wallWith, type Opening } from '../openings';
 import type { SignUVs } from '../signs';
 import { colonnadeFrom, curtain, dist, FACE, skin, slopedWall } from './faceKit';
+import { PASSAGE } from './operaFoyer';
 import { buildEastVolumes } from './eastupper';
 import { rect } from './util';
 
@@ -74,7 +75,7 @@ function colonnade(kit: WorldKit): void {
     if (zl < upper0) kit.box('emissive', E(zl) - 1.1, soffit - 0.015, zl, 0.16, 0.03, 0.16, 0, col('#ffffff'));
   }
   // glass wall of the walkway: tall panes with one transom and dark infill strips. Where there are rooms to look into, the clear
-  // glazing is theirs: the entrance lobby and its stair (gjb/nelobby.ts), the hall over it (entrancehall.ts), the red cafe (eastblock.ts)
+  // glazing is theirs: the entrance lobby and its stair (gjb/nelobby.ts), the hall over it (entrancehall.ts), the red cafe (eastblock.ts), the food hall (foodhall.ts)
   const cells = (z0: number, z1: number, list: { s0: number; s1: number; solid: [number, number][] }[]) => {
     const a = P(z1, glassO), b = P(z0, glassO), L = dist(a, b), z = (s: number) => a[1] + ((b[1] - a[1]) * s) / L; // left-hand side = east
     for (const c of list) for (const [ya, yb] of c.solid) {
@@ -89,7 +90,9 @@ function colonnade(kit: WorldKit): void {
     { s0: F.porch, s1: F.s1, solid: [[5.05, L1], [T, soffit]] }, { s0: F.s1, s1: 99, solid: [[5.05, soffit]] },
   ]);
   cells(-84, -76, [{ s0: 0, s1: 99, solid: [[floor, L1 - 0.4]] }]); // (the cafe and the lounge above it: eastblock.ts)
-  cells(-76, upper0, [{ s0: 0, s1: 99, solid: [[floor, soffit]] }]);
+  // (the food hall under it: foodhall.ts)
+  { const D = PASSAGE.door, k = dist(P(upper0, glassO), P(-76, glassO)) / (upper0 + 76), d0 = (upper0 - D[1]) * k, d1 = (upper0 - D[0]) * k; // the way out of the passage to the terrace
+    cells(-76, upper0, [{ s0: 0, s1: d0, solid: [[L1 - 0.4, soffit]] }, { s0: d0, s1: d1, solid: [[L1 - 0.4, L1], [8.6, soffit]] }, { s0: d1, s1: 99, solid: [[L1 - 0.4, soffit]] }]); }
   // the wide corner pier at the drive-through, full height
   const oF = COL_O + COL_D / 2, N = driveFootpathZ;
   const xF = E(pierN) + oF, xB = E(pierS) - 0.15, xW = 78.2;
@@ -173,10 +176,12 @@ function porch(kit: WorldKit): void {
   c.addPolygon(strip(zS - 0.4, zS, 0.86, oF), top, 'concrete', 'wall');
   c.addPolygon(strip(zN, zN + 0.4, 0.86, oF), top, 'concrete', 'wall');
   for (const [a, b] of [[P(zS, oF + 0.01), P(zm, oF + 0.01)], [P(n0, oF + 0.01), P(zN, oF + 0.01)], [P(zN - 0.01, oF), P(zN - 0.01, 0.86)]] as [V2, V2][]) kit.segBox('granite', a, b, 0, 0.22, 0.05, GRANITE, 0, 0, 1);
+  for (const [a, b] of [[P(pierS, glassO + 0.16), P(zS, glassO + 0.16)], [P(pierS + 0.03, glassO + 0.1), P(pierS + 0.03, 0.86)]] as [V2, V2][]) kit.segBox('metal', a, b, soff - 0.02, top + 0.02, 0.08, col('#44484e'), 0, 0, 0.5); // closes the roof towards the glass
   // roof slab with a black drip edge, grey soffit with recessed downlights
-  kit.buf('concrete', 86, -106).flatPoly([...strip(pierS, zS, glassO, oF - 0.05), P(zN, oF - 0.05), P(zN, 0.8), P(pierS, 0.8)], top + 0.02, ROOF, 2);
+  for (const down of [false, true]) kit.buf('concrete', 86, -106).flatPoly([...strip(pierS, zS, glassO, oF - 0.05), P(zN, oF - 0.05), P(zN, 0.8), P(pierS, 0.8)], top + (down ? -0.02 : 0.02), ROOF, 2, down);
   for (const [a, b] of [[P(zS, oF), P(zN, oF)], [P(zN, oF), P(zN, 0.86)], [P(zS, 0.86), P(zS, oF)]] as [V2, V2][]) kit.segBox('polished', a, b, top, top + 0.07, 0.14, COPING, -0.05, 0.06, 0.5);
   kit.buf('paint', 86, -106).flatPoly([...strip(pierS, zS, glassO, oF - 0.42), P(zN, oF - 0.42), P(zN, 0.8), P(pierS, 0.8)], soff, col('#8d8a84'), 2, true);
+  skin(kit, 'clad', P(zS, glassO - 0.1), P(zS, 0.86), soff - 0.03, top, 0.4, [], CREAM); // its end over the colonnade
   c.addPolygon(strip(pierS, zS, glassO, oF - 0.42), top - soff, 'concrete', 'porch_roof', soff);
   for (const [z, o] of [[zN + 2.6, 2.6], [zN + 6.0, 2.6], [zS - 2.6, 2.6], [zN + 4.3, -0.9], [zS - 4.0, -0.9]]) {
     kit.box('paint', E(z) + o, soff - 0.01, z, 0.42, 0.02, 0.42, 0, col('#c4c1ba'));
@@ -241,6 +246,10 @@ function southStair(kit: WorldKit, signs: SignUVs): void {
   kit.buf('granite', 91, 5).flatPoly(strip(u1, end, 0.85, oW), Y2, GRANITE_LT, 1);
   kit.buf('paint', 91, 5).flatPoly(strip(upper0, end, -0.45, oW), arcade.soffit, col('#8d8a84'), 2, true);
   c.addPolygon(strip(u1, end, -0.5, oW), Y2 - arcade.soffit, 'concrete', 'landing', arcade.soffit);
+  // the space under the first flight is walled off from the arcade: cream plaster, a grey steel door with louvres
+  { const z = upper0 - 0.11, xd = E(z) + 1.6; kit.segBox('clad', P(z, glassO), P(z, oW), 0, L1 + 0.6, 0.2, CREAM, 0, 0, 0.5); c.addPolygon(strip(upper0 - 0.21, upper0, glassO, oW), L1, 'concrete', 'wall');
+    kit.box('metal', xd, 1.09, upper0 + 0.01, 1.16, 2.18, 0.05, 0, col('#4d5256')); kit.box('metal', xd, 1.07, upper0 + 0.035, 1.02, 2.08, 0.04, 0, col('#8a9094')); for (let k = 0; k < 7; k++) kit.box('metal', xd, 0.3 + k * 0.07, upper0 + 0.065, 0.66, 0.045, 0.02, 0, col('#70767a')); kit.box('metal', xd + 0.4, 1.08, upper0 + 0.08, 0.05, 0.16, 0.05, 0, col('#26292c'));
+    kit.segBox('polished', P(upper0 + 0.012, oW), P(upper0 + 0.012, glassO), 0, 0.12, 0.024, BLACK, 0, 0, 0.5); }
   // outer wall: a black coping follows both flights; tall openings into the arcade
   const top = (z: number): number => (z <= z0 ? 0.95 : z < z1 ? 0.95 + (L1 * (z - z0)) / (z1 - z0) : z < u0 ? L1 + 0.95 : z < u1 ? L1 + 0.95 + ((Y2 - L1) * (z - u0)) / (u1 - u0) : Y2 + 0.95);
   const cuts: [number, number, number][] = [[z0, z1, 0], [z1, u0, 0], [u0, upper0, 0], [upper0, u1, 4.2], [u1, end, 4.2]];

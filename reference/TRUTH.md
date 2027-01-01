@@ -91,3 +91,56 @@ fit the rest to it. (The game had s −40 … +44.5 until now; that is the "wide
 * On the ground floor the whole middle (d 10.6 … 24, s −25 … 26) is one long polished hall under the void, with the floating timber stairs
   crossing it (2021 tour 4:55–4:57, 2023 and 2026 walks).
 * Left on the board = south, right = north (the north half is the shallower one on the satellite too).
+
+## Owner, 2027-01-01
+* **BE block, ground floor:** no big opening in front of the orange wall. The railing stands close to the orange wall; the gap behind it is only as wide
+  as the **stairways going down to −1**. (Film of 2021, `mrdbe_cWKYL` 3:34–3:38, shows the same: wide grey floor, grey kerb, black rail right at the wall.)
+* **The Thinker:** a statue of the Thinker stands in the garden on the right when you come in through the front gate.
+* Lighting is "great now": work on textures, corners and edges, physics.
+
+## Owner, 2027-01-01, GJB floors seen from the side entrance (his screenshot: north wall under the covered road, x ≈ 20…45, z ≈ −111)
+His words: "GJB supposed to have a large side entrance here, which opens to G floor, overlooking basketball on G-2, gym is on G-1, G+1 has cafeteria towards
+2 wheeler parking, and exam hall towards west. stairs go on left and right to those respectively from this side entrance. […] and right above you when you walk
+through this side entrance and go front a bit is PESU 52 hackathon room, which lies between the meetings rooms lobby before cafeteria on left and exam halls
+on the right."
+| Level | What |
+|---|---|
+| G | the **large side entrance** from the covered road; you look down on the basketball courts |
+| G−1 | gym |
+| G−2 | basketball courts |
+| G+1 | east (towards the two-wheeler parking): lobby with **meeting rooms**, then the **cafeteria**; middle, right above the side entrance and a little further in: **PESU 52 hackathon room**; west: **exam halls** |
+| stairs | from the side entrance: **left (east) up to the cafeteria side, right (west) up to the exam halls** |
+| (G+2) | the open quadrangle, and behind it the Opera House (his earlier word "2nd floor") |
+
+Owner, a little later, on our first version of that entrance (one narrow door at road level, picture media/r2/side.jpg): "the side entrance in that new screenshot
+is small and not quite right, it comes at a height and there's some plants and stuff in between that and road." So: a WIDE entrance, its floor (G) stands ABOVE
+the road, and between the road's edge and the entrance there is planting (and "stuff": steps, low walls; exact form still to be found in the films).
+And: "on the left when you enter through side entrance is the admissions counters." (Entering you face south, so left = east: our eight counters at the admission
+hall's east end are on the correct side. Keep them there, visible from the entrance.)
+And: "on the right there's a cafe coffee day." (Right of the side entrance = west. In the game a coffee counter of the same kind, with an INVENTED name: no real brands.)
+
+Owner, on the tour film at 6:15 to 6:35: "in that vid you clearly see him standing on the meeting rooms/lobby side of stairs looking at exam hall side of
+stairs. btw the lobby in front is connected to these stairs and meeting rooms for which you have to take right when you come from stairs, go straight from
+stairs for the front lobby (lobby is hence in G+1 relative to the side entrance if we take that as G). floors with GJB bit confusing as it's on a slope.
+when you continue through the meeting rooms area, there's a door on the right from pesu 52, and door to the front to cafeteria."
+How the rooms join (compass added by us: entering the side entrance you face south):
+| From | Go | To |
+|---|---|---|
+| side entrance (G) | left (east), up the stairs | G+1, the lobby side |
+| top of those stairs, facing east | straight | **front lobby** (the north-east lobby) |
+| top of those stairs, facing east | right (south) | **meeting rooms** area |
+| meeting rooms area, going on south | door on the right (west) | **PESU 52** |
+| meeting rooms area, going on south | door in front (south) | **cafeteria** |
+| side entrance (G) | right (west), up the stairs | G+1, **exam halls** |
+So the lobby, meeting rooms, PESU 52, cafeteria and exam halls share one level, G+1. In the film the rise is only about 9 steps (our estimate ≈ 1.4 m), not a storey:
+the building stands on a slope.
+
+## Owner, 2027-01-01, BE block's 13th floor
+"13th floor actually doesn't have lift, it only goes upto 12th floor. so we need to walk up stairs from 12 to 13. 13 layout is pretty good but not fully
+accurate. the throne faces the entrance from stairs not to the right. and few other inaccuracies."
+| What | True |
+|---|---|
+| Lift | ground to the **12th** floor only |
+| 12 → 13 | on foot, by the stairs; they are the entrance to the 13th floor |
+| Throne | **faces** whoever comes in from the stairs (ours stood turned to the right) |
+| Rest | "pretty good", a few more things are off: he did not say which, so compare with the films again |

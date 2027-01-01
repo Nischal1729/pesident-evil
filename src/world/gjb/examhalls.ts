@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { col, type WorldKit } from '../kit';
-import { GJB_AC, GJB_ARCADE_TOP, GJB_L1, GJB_LIB, type V2 } from '../layout';
+import { GJB_AC, GJB_ARCADE_TOP, GJB_G, GJB_L1, GJB_LIB, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
 import { itemAt } from '../dressing/furniture';
 import { slopedWall } from './faceKit';
@@ -19,7 +19,7 @@ import { carve, GroupKit, rect, segPoly } from './util';
  * which way the two stairs turn. The desks and everything loose come from dressing/assessment.ts.
  */
 type R4 = readonly [number, number, number, number];
-const A = GJB_AC, L1 = GJB_L1, T = WALL_T / 2;
+const A = GJB_AC, L1 = GJB_L1, T = WALL_T / 2, ADM = GJB_G.toExam;
 const CEIL = A.ceil, HALL = A.hallCeil, FOYER = 3.5;
 /** ceiling of the rooms on L1, and the top of the storey that is solid round them */
 const UP = L1 + 3.2, TOP1 = L1 + 4.5;
@@ -41,7 +41,7 @@ export function buildExamHalls(kit: WorldKit, signs: SignUVs): void {
   // drawn from inside the floor only: its stairs are the only ways in
   const on = (cam: THREE.Vector3) => cam.y < A.top && cam.x > -44 && cam.x < 16 && cam.z > -104 && cam.z < -41;
   const near = (cam: THREE.Vector3, x: number, z: number) => cam.y < UP && Math.hypot(cam.x - x, cam.z - z) < 13;
-  g.build('interior:gjb_ac', [-15, -84], 1e9, undefined, (cam) => (on(cam) && (cam.z < -69 || cam.x < -39 || cam.x > 10)) || near(cam, 11, -99));
+  g.build('interior:gjb_ac', [-15, -84], 1e9, undefined, (cam) => (on(cam) && (cam.z < -69 || cam.x < -39 || cam.x > 10)) || near(cam, 11, -99) || (cam.y < 5 && cam.x > 15 && cam.x < 40 && cam.z > -108 && cam.z < -86));
   h.build('interior:gjb_ac_hall', [-25, -69], 1e9, undefined, (cam) => on(cam) && cam.x < 2);
   u.build('interior:gjb_ac_up', [12, -77], 1e9, undefined, (cam) => cam.x > -1 && cam.x < 40 && cam.z > -104 && cam.z < -36 && cam.y > 1.5 && cam.y < GJB_ARCADE_TOP);
   s.build('interior:gjb_ac_south', [-15, -54], 1e9, undefined, (cam) => (on(cam) && (cam.z > -71 || cam.x < -39 || cam.x > 10)) || near(cam, 10, -49));
@@ -66,7 +66,8 @@ function solids(kit: WorldKit): void {
   // the rest storey by storey
   const sn: R4 = [4.5, -103, 15, -98.6], ss: R4 = [7.4, -51.2, 12.4, -41.3], out: R4[] = [[O[0][0], -103, 4.5, N], [16, -95, 20, S]];
   const fill = (holes: R4[], y0: number, y1: number) => { for (const [x0, z0, x1, z1] of carve([O[0][0], -103, 20, S], [...out, ...holes])) c.addPolygon(x0 === O[0][0] ? [[west(z0), z0], [x1, z0], [x1, z1], [west(z1), z1]] : rect(x0, z0, x1, z1), y1 - y0, 'concrete', tag, y0); };
-  fill([A.foyer, A.bay, A.corrE, A.corrN, A.corrW, A.corrS, A.baySouth, A.bags, A.hall, sn, ss], 0, A.top);
+  // (and the way from the east corridor to the admission hall, gjb/admission.ts)
+  fill([A.foyer, A.bay, A.corrE, A.corrN, A.corrW, A.corrS, A.baySouth, A.bags, A.hall, sn, ss, [15.9, ADM[0], 20, ADM[1]]], 0, A.top);
   const [n0, n1, n2, n3] = A.stairN, [s0, s1, s2, s3] = A.stairS;
   fill([[n0, n1, n2 - LAND_N, n3], [s0, s1 + LAND_S, s2, s3]], A.top, L1); // the slab, open over the flights
   fill([sn, ss, A.landing, A.lobby], L1, TOP1);
@@ -223,7 +224,7 @@ function foyer(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   acWall(kit, g, [x1, E[1]], [x1, z0], top, [], false, true); acWall(kit, g, [x1, z1], [x1, A.corrS[1]], top, [], false, true);
   acWall(kit, g, [x1, E[1]], [E[2], E[1]], top, [{ at: 13.2, w: 2.2, h: 2.4 }], true, false);
   doorFrame(g, [12.1, E[1]], [14.3, E[1]], 0, 2.4, WALL_T, 1, LEAF);
-  acWall(kit, g, [E[2], E[1]], [E[2], E[3]], top, [], true, false);
+  acWall(kit, g, [E[2], E[1]], [E[2], E[3]], top, [{ at: (ADM[0] + ADM[1]) / 2, w: ADM[1] - ADM[0], h: 2.5 }], true, false); // (to the admission hall)
   const yE = CEIL + 0.15, fE = E[2] - T - 0.02;
   panelCeiling(kit, g, E, yE, true); c.addPolygon(rect(...(E as R4)), A.top - yE, 'concrete', 'slab', yE);
   for (let z = E[1] + 2; z < E[3] - 1; z += 3.1) { const x = (E[0] + E[2]) / 2; g.box('metal', x, yE - 0.015, z, 1.2, 0.02, 0.33, 0, C.white); g.light(x, yE - 0.03, z, 1.15, 0.015, 0.28); }
@@ -231,7 +232,6 @@ function foyer(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
     g.box('glass', fE, 1.95, (a + b) / 2, 0.03, 1.1, b - a, 0, col('#171b20')); g.box('metal', fE - 0.02, 1.37, (a + b) / 2, 0.07, 0.06, b - a + 0.1, 0, C.steel); g.box('metal', fE - 0.02, 2.53, (a + b) / 2, 0.07, 0.06, b - a + 0.1, 0, C.steel);
     for (let z = a; z < b + 0.1; z += (b - a) / 6) g.box('metal', fE - 0.02, 1.95, z, 0.06, 1.2, 0.05, 0, C.steel);
   }
-  for (const d of [-0.52, 0.52]) roomDoor(kit, g, [E[2], -95.6 + d], [-1, 0], null, { grey: true });
   noticeBoard(g, x1 + T + 0.03, 1.75, -75.5, 3.2, 1.2, 1, 0, 53);
   // south wall: the big window right beside the double door, the board, a second window at the corner
   acWall(kit, g, [x0, z1], [x1, z1], top, [{ at: -2.05, w: 3.1, h: 3.25, sill: 0.45 }, { at: 9.0, w: 3.2, h: 3.25, sill: 0.45 }], false, true);

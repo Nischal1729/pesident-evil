@@ -50,7 +50,7 @@ function itBlock(ctx: ShellCtx, signs: SignUVs): void {
   const { kit } = ctx, B = SOUTH.it, FH = B.fh, top = 3 * FH, par = top + 0.95, fac = { floorH: FH, top: 60, seed: 41 }, p = outward(B.poly);
   const zones: Zone[] = [0, 1, 2].map((f) => ({ y0: f * FH + 0.95, y1: f * FH + 2.86 }));
   p.forEach((a, i) => {
-    const b = p[(i + 1) % p.length], w = new BayWall(ctx, a, b, 'hCream', fac), ent = w.n[1] > 0.9 && a[0] < -4 && b[0] < -4 && a[1] < 77, bath = w.n[1] > 0.9 && w.len > 10 && Math.min(a[0], b[0]) > 2; // the way in lies in the recess on the south side, the washrooms east of it (2021 tour 2:12, 2:36)
+    const b = p[(i + 1) % p.length], w = new BayWall(ctx, a, b, 'hCream', fac), ent = w.n[1] > 0.9 && w.len > 3 && a[0] < -4 && b[0] < -4 && a[1] < 77, /* not the short jog in the west face */ bath = w.n[1] > 0.9 && w.len > 10 && Math.min(a[0], b[0]) > 2; // the way in lies in the recess on the south side, the washrooms east of it (2021 tour 2:12, 2:36)
     const n = w.len < 2.2 || (Math.abs(w.n[0]) > 0.9 && a[1] > 76 && Math.min(a[0], b[0]) > -10 && Math.max(a[0], b[0]) < -4) ? 0 : /* plain walls either side of the entrance recess */ Math.max(1, Math.round(w.len / 3.3)), st = ent ? [[1.15, 2.3], [3.55, 4.7]] as Cols : n ? (w.len < 4 ? row(n, 0, w.len, 1.05) : row(n, 0.2, w.len - 0.2, 1.15)) : [], door = ent ? 0 : -1;
     if (bath) return washrooms(ctx, w, top, par);
     const use = st.filter((_, k) => k !== door);
@@ -303,7 +303,7 @@ function serviceCourt(ctx: ShellCtx): void {
 function techPark(ctx: ShellCtx): void {
   const { kit } = ctx, T = SOUTH.tech, FH = T.fh, DY = T.dy, K2 = kit.collision;
   const rowAt = (f: number): Zone => ({ y0: DY + f * FH + 1.95, y1: DY + f * FH + 3.3 });
-  const pilaster = (w: BayWall, u: number, top: number) => w.box('plaster', u, 0.24, 0, top - 0.5, 0.5, 0.5, K.tech);
+  const pilaster = (w: BayWall, u: number, top: number) => { w.box('plaster', u, 0.24, 0, top - 0.5, 0.5, 0.5, K.tech); kit.collision.addSegment(w.at(u - 0.25, 0.24), w.at(u + 0.25, 0.24), 0.5, 4, 'concrete', 'column'); };
   const front = (w: BayWall, top: number, par: number) => { // the lane side (2021 walk 8:27-8:30): pairs of dark windows between pilasters, sill and lintel slabs right across every bay, a half basement behind the rail
     const bays: Cols = [[-0.3, 6.3], [6.3, 12.9], [12.9, 19.5]], st = bays.flatMap(([a]) => [[a + 0.75, a + 3.05], [a + 3.55, a + 5.85]] as Cols), zones = [0, 1, 2, 3].map(rowAt), [d0, d1] = [20.05, 21.15];
     w.field(0, d0, 0, par, st, zones); for (const [q, e] of st) for (const z of zones) w.strip(q, e, z, 0.16, null);

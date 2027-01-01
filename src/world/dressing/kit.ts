@@ -241,8 +241,10 @@ class Buf {
 
 const LAMP_RGB = [255, 186, 92, 255];
 type Layer = 'small' | 'big';
-interface Cell { bufs: Map<string, Buf>; layer: Layer; indoor: boolean }
-interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; shadow: number; parked: boolean }
+/** Where the camera must be for a closed room's things to be drawn: one box or several. */
+export type Room = { id: string; boxes: THREE.Box3[] };
+interface Cell { bufs: Map<string, Buf>; layer: Layer; indoor: boolean; room: Room | null }
+interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; shadow: number; parked: boolean; room: Room | null }
 
 const CELL: Record<Layer, number> = { small: 26, big: 44 };
 /** Storeys: things on different floors must not share a mesh. */
@@ -268,6 +270,8 @@ export class SetDresser {
   R = rng(20260);
   /** what is placed now stands inside a building: nobody sees it from far away */
   indoor = false;
+  /** what is placed now lies in this closed room (no windows): drawn only while the camera is in its boxes */
+  room: Room | null = null;
   private seeds = 0;
   /** placements dropped because they were inside something solid */
   blocked: string[] = [];
@@ -288,9 +292,9 @@ export class SetDresser {
 
   private cell(layer: Layer, x: number, y: number, z: number): Cell {
     const s = CELL[layer], indoor = this.indoor;
-    const key = `${layer}${indoor ? 'i' : ''}|${Math.floor(x / s)}|${Math.floor(z / s)}|${storey(y)}`;
+    const key = `${layer}${indoor ? 'i' : ''}${this.room ? `:${this.room.id}` : ''}|${Math.floor(x / s)}|${Math.floor(z / s)}|${storey(y)}`;
     let c = this.cells.get(key);
-    if (!c) { c = { bufs: new Map(), layer, indoor }; this.cells.set(key, c); }
+    if (!c) { c = { bufs: new Map(), layer, indoor, room: this.room }; this.cells.set(key, c); }
     return c;
   }
   private buf(c: Cell, key: string): Buf { let b = c.bufs.get(key); if (!b) c.bufs.set(key, (b = new Buf())); return b; }
@@ -434,7 +438,7 @@ export class SetDresser {
       const box = geo.boundingBox!.clone(), bs = geo.boundingSphere!;
       mesh.geometry.boundingSphere = new THREE.Sphere(bs.center.clone(), bs.radius);
       const cell: CellMesh = {
-        mesh, box, centre: bs.center.clone(), radius: bs.radius, parked: false,
+        mesh, box, centre: bs.center.clone(), radius: bs.radius, parked: false, room: c.room,
         cull: (c.indoor ? (c.layer === 'big' ? 40 : 24) : c.layer === 'big' ? (flat ? 70 : 170) : flat ? 34 : 42) * k,
         shadow: shadows && !flat && bk !== 'lamp' && c.layer === 'big' && !low ? (q.shadowMapSize >= 4096 ? 34 : 22) : 0,
       };
@@ -474,7 +478,7 @@ export class SetDresser {
   private cull(p: THREE.Vector3): void {
     for (const c of this.meshes) {
       const d = c.box.distanceToPoint(p);
-      const off = d > c.cull;
+      const off = d > c.cull || (c.room !== null && !c.room.boxes.some((b) => b.containsPoint(p)));
       if (off !== c.parked) {
         c.parked = off;
         const s = c.mesh.geometry.boundingSphere!;

@@ -14,7 +14,7 @@ import { CAMPAIGN_SPOTS as S } from './spots';
 export interface ClassZone { id: string; name: string; areas: string[]; at: V3[] }
 export const ZONES: ClassZone[] = [
   { id: 'be', name: 'BE Block', areas: ['be_g', 'be_1', 'be_2'], at: [S.beDoor.pos] },
-  { id: 'quad', name: 'the Quad', areas: ['quad_n', 'quad_s', 'gjb_g'], at: [[37, 6, -56], [37, 6, -84]] },
+  { id: 'quad', name: 'the Quad', areas: ['quad_n', 'quad_s', 'gjb_g', 'gjb_low'], at: [[37, 6, -56], [37, 6, -84]] },
   { id: 'mrd', name: 'MRD Block', areas: ['mrd_l', 'mrd_a', 'oat'], at: [S.mrdDoor.pos] },
   { id: 'lawn', name: 'the lawn', areas: ['lawn', 'forecourt', 'plaza', 'park_low', 'park_up'], at: [[105, 0, -46], [102, 0, -88]] },
   { id: 'food', name: 'the food court', areas: ['south_e', 'south_m', 'south_w', 'cafe', 'west_rd', 'hostel'], at: [[-20, 0, 50], [60, 0, 50]] },

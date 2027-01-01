@@ -197,7 +197,7 @@ export class Loose {
     it.body = null;
     this.strip(it);
     it.lay = this.t;
-    if (it.y < -4) { it.gone = true; return; }
+    if (it.y < -30) { it.gone = true; return; }
     this.file(it);
     this.place(it, this.matrix(it, _m), true);
   }

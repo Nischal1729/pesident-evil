@@ -77,8 +77,12 @@ export class Bot {
 
   /** Goals that leave the player without a place to go to: seconds without a marker, by title. */
   private bare = new Map<string, number>();
+  private idle = 0;
   checkMarkers(dt: number): void {
     if (this.w.shared.scene) return;
+    // nothing to do on the screen for long: the player stands there and wonders
+    this.idle = this.w.shared.chapter && !this.w.shared.objectives.some((o) => !o.done) ? this.idle + dt : 0;
+    if (this.idle >= 12 && this.idle - dt < 12) this.say('NO GOAL for 12 s');
     for (const o of this.w.shared.objectives) if (!o.done && !o.markers?.length) {
       const t = (this.bare.get(o.title) ?? 0) + dt;
       this.bare.set(o.title, t);
@@ -107,6 +111,7 @@ export class Bot {
       let n = 0; for (const z of w.zombies) if (z.alive && !z.dormant && Math.hypot(z.pos.x - t.pos[0], z.pos.z - t.pos[2]) < 16) n++;
       if (n >= 6) return { x: t.pos[0], y: t.pos[1], z: t.pos[2], r: 1.5, key: id, use: id };
     }
+    if (w.boss.fight && p.weapons.reduce((k, q) => k + q.mag + q.reserve, 0) < 60) { const t = Object.values(sh.things).filter((q) => q.id.startsWith('quad_crate')).sort((a, b) => Math.hypot(a.pos[0] - p.pos.x, a.pos[2] - p.pos.z) - Math.hypot(b.pos[0] - p.pos.x, b.pos[2] - p.pos.z))[0]; if (t) return { x: t.pos[0], y: t.pos[1], z: t.pos[2], r: 1.5, key: t.id, use: t.id }; }
     if (w.boss.fight && w.boss.body) { const b = w.boss.body.pos; const d = Math.hypot(b.x - p.pos.x, b.z - p.pos.z); if (d > 14) return { x: b.x, y: b.y, z: b.z, r: 10, key: `boss${Math.round(b.x / 4)},${Math.round(b.z / 4)}` }; return null; }
     const main = sh.objectives.find((o) => !o.done && !o.optional);
     const m = main?.markers?.[0];

@@ -160,7 +160,8 @@ kbd { font: 600 0.8em var(--cond); padding: 1px 6px 2px; border-radius: 3px; bac
 .hud-mk span { position: absolute; top: 12px; left: 0; transform: translateX(-50%); font: 600 15px/1 var(--cond); white-space: nowrap; }
 .hud-mk.opt i, .hud-mk.item i { background: var(--teal); }
 .hud-mk.item i { width: 8px; height: 8px; left: -4px; top: -4px; }
-.hud-mk.down i { background: var(--danger); }
+.hud-mk.down i, .hud-mk.foe i { background: var(--danger); }
+.hud-mk.foe span { color: #ff8f86; }
 .hud-mk.off i { opacity: 0.85; }
 .hud-mk.more i { width: 8px; height: 8px; left: -4px; top: -4px; }
 .hud-mk.more span { font-size: 13px; color: var(--dim); }
@@ -224,6 +225,9 @@ kbd { font: 600 0.8em var(--cond); padding: 1px 6px 2px; border-radius: 3px; bac
 .m-controls { margin: 0 auto; border-collapse: collapse; text-align: left; column-count: 2; }
 .m-controls td { padding: 5px 12px; font-size: 15px; }
 .m-controls td:first-child { text-align: right; }
+.m-guide { margin: 0 auto; max-width: 860px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; text-align: left; }
+.m-guide dt { font: 600 17px/1.2 var(--cond); color: var(--accent); }
+.m-guide dd { margin: 2px 0 0; font-size: 14px; line-height: 1.4; color: var(--dim); }
 .m-form { display: flex; flex-direction: column; gap: 12px; text-align: left; min-width: 420px; }
 .m-form label { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 15px; }
 .m-form input[type=range] { flex: 0 0 200px; margin-left: auto; accent-color: var(--accent); }
@@ -355,7 +359,27 @@ kbd { font: 600 0.8em var(--cond); padding: 1px 6px 2px; border-radius: 3px; bac
 .hud-bell span { font-size: 13.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .hud-bell.soon b, .hud-bell.soon span { color: var(--accent); }
 .hud-bell.rang { background: rgba(120, 88, 20, 0.8); }
-.hud-rule { position: absolute; top: 88px; left: 50%; transform: translateX(-50%); display: none; text-align: center; padding: 7px 20px 9px; background: rgba(110, 18, 14, 0.85); }
-.hud-rule.on { display: block; }
-.hud-rule b { font: 700 26px/1 var(--cond); }
-.hud-rule i { display: block; height: 3px; margin-top: 7px; background: #fff; transform-origin: 0 50%; }
+/* what to do about what is happening now (ui/hints.ts): top middle, under the boss bar when there is one */
+.hud-hint { --c: var(--teal); position: absolute; top: 30px; left: 50%; transform: translateX(-50%); display: none; width: max-content; max-width: min(560px, 42vw); padding: 9px 20px 11px; text-align: center; background: rgba(9, 11, 14, 0.78); border-top: 3px solid var(--c); text-wrap: balance; }
+.hud-hint.on { display: block; animation: hint-in 0.22s ease-out; }
+.hud-hint.low { top: 88px; }
+.hud-hint.warn { --c: var(--accent); }
+.hud-hint.good { --c: var(--ok); }
+.hud-hint.danger { --c: var(--danger); background: rgba(74, 14, 12, 0.86); }
+.hud-hint b { display: block; font: 700 23px/1.1 var(--cond); }
+.hud-hint p { margin: 4px 0 0; font-size: 16.5px; line-height: 1.35; }
+.hud-hint i { display: none; height: 4px; margin-top: 9px; background: #fff; transform-origin: 0 50%; }
+.hud-hint.bar i { display: block; }
+@keyframes hint-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+@media (prefers-reduced-motion: reduce) { .hud-hint.on { animation: none; } }
+/* news of finished goals stays clear of it */
+.hud:has(.hud-hint.on) .hud-banner { top: max(17%, 142px); }
+.hud:has(.hud-hint.low.on) .hud-banner { top: max(21%, 196px); }
+/* a goal's parts */
+.hud-track ol { list-style: none; margin: 7px 0 0; padding: 0; display: grid; gap: 4px; }
+.hud-track li { display: flex; gap: 8px; font-size: 15px; line-height: 1.3; color: var(--dim); }
+.hud-track li i { flex: none; width: 17px; height: 17px; margin-top: 1px; box-sizing: border-box; border: 1.5px solid currentColor; display: grid; place-items: center; font: 700 12px/1 var(--cond); font-style: normal; }
+.hud-track li.now { color: var(--ink); font-weight: 600; }
+.hud-track li.now i { background: var(--accent); border-color: var(--accent); color: #17130a; text-shadow: none; }
+.hud-track li.ok { opacity: 0.6; }
+.hud-track li.ok i { border-color: var(--ok); color: var(--ok); }

@@ -35,7 +35,7 @@ const rollingShutter = (w: BayWall, u: number, y0: number, y1: number, wd: numbe
 /** Bushy areca palm in a terracotta pot, about 1.7 m tall (instanced fronds): `s` 0.16 … 0.26 as in the first plan. */
 export function areca(kit: WorldKit, x: number, y: number, z: number, s = 0.22): void {
   const g = kit.buf('stone', x, z), c = col('#7c4636'), k = s / 0.22, h = hash2(x * 7.7, z * 3.3);
-  g.cylinder(x, y, z, 0.19, 0.34, 10, c); g.cylinder(x, y + 0.34, z, 0.22, 0.06, 10, c);
+  g.cylinder(x, y, z, 0.15, 0.34, 12, c, false, 0.205); g.cylinder(x, y + 0.34, z, 0.22, 0.06, 12, c);
   const set = kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
   for (let i = 0; i < 4; i++) { const a = h * 6 + i * 2.1, t = 0.62 + ((h * 7 + i * 0.37) % 1) * 0.42; kit.addInst(set, new THREE.Vector3(x + Math.cos(a) * 0.12, y + 0.34 + i * 0.2 * k, z + Math.sin(a) * 0.12), a, new THREE.Vector3((1.7 - i * 0.16) * k, (0.95 + i * 0.22) * k, (1.7 - i * 0.16) * k), new THREE.Color(1.2 * t, 1.06 * t, 0.5 * t)); }
 }
@@ -140,6 +140,7 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
     for (const [a, b] of [[P(1.9, dS), P(-3.3, dS)], [P(6.5, dS), P(end.len, dS)], [P(end.len, dS), P(end.len, DP)]] as [V2, V2][]) kit.collision.addSegment(a, b, 0.12, 0.95, 'metal', 'railing', G);
     // entrance front: dark framed glazing with a double door, the reception desk behind the west window
     const front = new BayWall(ctx, P(-3.3, DP - 0.4), P(end.len, DP - 0.4), 'hWhite', fac); front.plain(0, front.len, G, 4.5);
+    { const a = P(-3.27, DP - 0.45), b: V2 = [39.47, 60.52]; kit.segBox('white', a, b, 0, 4.55, 0.14, K.inner, 0, 0, 0.5); kit.collision.addSegment(a, b, 0.14, 4.5, 'concrete', 'wall'); } // closes the slot between it and the mess hall's round wall
     for (const [u, w] of [[1.7, 2.6], [end.len + 0.9, 3.6]]) { front.box('glass', u, 0.05, G + 0.9, 4.0, w, 0.06, K.pane); for (let k = 0; k <= 4; k++) front.box('metal', u - w / 2 + (w * k) / 4, 0.1, G + 0.9, 4.0, 0.05, 0.05, K.rail); for (const y of [G + 0.92, 3.1, 3.97]) front.box('metal', u, 0.1, y, y + 0.05, w, 0.05, K.rail); for (const [e, y, a, b] of [[-0.3, 2.5, 0.3, 0.42], [0.15, 2.62, 0.21, 0.3], [0.3, 2.45, 0.21, 0.3]]) front.box('white', u + e * w * 0.8, 0.09, y, y + b, a, 0.006, K.sheet); }
     front.box('glass', 7.4, 0.05, G, 4.0, 4.6, 0.06, K.pane); for (let k = 0; k <= 4; k++) front.box('metal', 5.1 + 1.15 * k, 0.1, G, 4.0, 0.07, 0.07, K.rail); for (const y of [G + 0.02, G + 0.95, G + 2.2, 3.94]) front.box('metal', 7.4, 0.1, y, y + (y > G + 2 ? 0.1 : 0.06), 4.6, 0.07, K.rail);
     // what shows through the glass: the lobby's back wall with a door and a notice board, the reception desk, two tubes
@@ -251,6 +252,8 @@ function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: num
   const at = (r: number, a: number): V2 => hostelArc(r, a, a, 0)[0], rot = (a: number) => (-a * Math.PI) / 180; // a = degrees east of north
   const nv = kit.buf('paint', C[0] + 18, C[1] - 18), wh = kit.buf('white', C[0] + 18, C[1] - 18), A0 = 5.5, A1 = 88, cols = [11, 23.75, 36.5, 49.25, 62, 74.75, 87.4];
   const arcQuad = (g: typeof nv, r: number, a: number, b: number, y0: number, y1: number, c: THREE.Color) => { const n = Math.max(1, Math.round((b - a) / 3.2)); for (let i = 0; i < n; i++) g.wallQuad(at(r, b - ((b - a) * i) / n), at(r, b - ((b - a) * (i + 1)) / n), y0, y1, c, 0.5); };
+  /** The same, seen from inside the curve. */
+  const arcIn = (g: typeof nv, r: number, a: number, b: number, y0: number, y1: number, c: THREE.Color) => { const n = Math.max(1, Math.round((b - a) / 3.2)); for (let i = 0; i < n; i++) g.wallQuad(at(r, a + ((b - a) * i) / n), at(r, a + ((b - a) * (i + 1)) / n), y0, y1, c, 0.5); };
   const band = (g: typeof nv, r0: number, r1: number, a: number, b: number, y0: number, y1: number, c: THREE.Color, down = false) => { // conical / flat ring between radii r0 (inner, height y0) and r1 (outer, y1)
     const n = Math.max(1, Math.round((b - a) / 3.2)), s = down ? -1 : 1;
     for (let i = 0; i < n; i++) {
@@ -278,7 +281,7 @@ function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: num
       const f = at(R + 2.0, m), y = 3.95; g.cylinder(f[0], y, f[1], 0.018, ys(R + 2) - y, 6, K.cab); g.cylinder(f[0], y - 0.1, f[1], 0.12, 0.13, 12, K.cab); for (let j = 0; j < 3; j++) { const b = j * 2.094 + k; g.beam([f[0] + Math.cos(b) * 0.12, y - 0.05, f[1] + Math.sin(b) * 0.12], [f[0] + Math.cos(b) * 0.66, y - 0.05, f[1] + Math.sin(b) * 0.66], 0.13, 0.015, K.cab); }
     }
   }
-  arcQuad(nv, E, A0, A1, 3.62, 4.52, K.navy); arcQuad(nv, E - 0.18, A0, A1, 3.62, 4.4, K.navyDark); band(nv, E - 0.18, E, A0, A1, 3.62, 3.62, K.navyDark, true);
+  arcQuad(nv, E, A0, A1, 3.62, 4.52, K.navy); arcIn(nv, E - 0.18, A0, A1, 3.62, 4.6, K.navyDark); band(nv, E - 0.18, E, A0, A1, 3.62, 3.62, K.navyDark, true);
   { const g = kit.buf('white', C[0] + 18, C[1] - 18); for (let a = A0 + 0.4; a < A1; a += 0.85) { const p = at(R + 0.05, a), q = at(E + 0.12, a); g.beam([p[0], 5.215, p[1]], [q[0], 4.565, q[1]], 0.05, 0.035, a % 5 < 0.85 ? K.shade : K.sheet); } }
   { const g = kit.buf('paint', C[0] + 18, C[1] - 18); for (const a of cols) { const p = at(R, a), q = at(E - 0.15, a); g.beam([p[0], 4.3, p[1]], [q[0], 4.0, q[1]], 0.25, 0.45, K.beam); } }
   // front: sill wall and dark glazing between the pilasters, the double door in the fourth bay
