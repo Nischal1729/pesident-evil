@@ -310,6 +310,8 @@ export class Game {
     this.physics.prewarm(true);
     this.tricks.prewarm(true);
     splitPrograms(scene);
+    lean.gl = renderer.getContext() as WebGL2RenderingContext;
+    for (const t of LOOSE) for (const p of [...t.pieces, t.shade]) if (p?.home.mesh) lean.watch(p.home.mesh.geometry, ['position', 'normal', 'index']); // loose things are put back into these
     renderer.setRenderTarget(this.post.composer.inputBuffer);
     // hand every program to the driver at once, then wait without blocking the page (KHR_parallel_shader_compile)
     const compiled = renderer.compileAsync(scene, camera);
@@ -391,11 +393,9 @@ export class Game {
       this.rig.addShake(Math.min(0.6, e.amount / 40));
       this.post.hit(Math.min(1, e.amount / 30));
     });
-    // the floor map and the panes have been read from it: the campus' geometry may leave the memory. Where loose things
-    // lie among merged props their places are still written (phys/Loose.ts), and the models they were made from are read
-    const homes = new Set<unknown>(), models = new Set<unknown>();
-    for (const t of LOOSE) for (const p of [...t.pieces, t.shade]) if (p) { homes.add(p.home.mesh); models.add(p.geo); }
-    lean.release(this.engine.scene.children.filter((o) => o.name === 'campus' || o.name === 'props'), (m, n) => models.has(m.geometry) || (homes.has(m) && (n === 'position' || n === 'normal' || n === 'index')));
+    // the floor map and the panes have been read from it: the campus' geometry may leave the memory (not the models loose things are made from)
+    const models = new Set<unknown>(LOOSE.flatMap((t) => t.pieces.map((p) => p.geo)));
+    lean.release(this.engine.scene.children.filter((o) => o.name === 'campus' || o.name === 'props'), (m) => models.has(m.geometry));
     this.hud.show(true);
     this.menu.show('none');
     this.state = 'playing';

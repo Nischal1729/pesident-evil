@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { StaticCollision } from '../../sim/Collision';
 import type { World } from '../../sim/World';
+import { lean } from '../lean';
 import { LOOSE, WEIGHTS, paint, type LooseThing, type Piece, type Weight } from '../../world/loose';
 import { DOLL_N, DOLL_R, type Ragdoll } from '../chars/ragdoll';
 import { DT, Rigid, shapeOf, type Shape } from './rigid';
@@ -36,6 +37,8 @@ const _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _p = new THREE.Vector3
 const cellKey = (i: number, j: number): number => (i + 512) * 1024 + j + 512;
 
 /** nearest point of an item's box: how far inside (negative: outside), the way out and the point */
+/** what is about to be written into a merged mesh: indices, places, normals */
+let IX = new Uint32Array(1024), BP = new Float32Array(3072), BN = new Int8Array(4096);
 /** what inside() is asked: x, y, z, margin */
 const IQ = new Float64Array(4);
 const H = { d: 0, nx: 0, ny: 0, nz: 0, x: 0, y: 0, z: 0 };
@@ -125,10 +128,10 @@ export class Loose {
 
   // ---------------------------------------------------------------- in and out of the merged meshes
   private show(p: Piece, on: boolean): void {
-    const g = p.home.mesh!.geometry, ix = g.index!, a = ix.array, I = p.geo.index!.array;
-    for (let i = 0; i < I.length; i++) a[p.i0 + i] = on ? I[i] + p.v0 : p.v0;
-    ix.addUpdateRange(p.i0, I.length);
-    ix.needsUpdate = true;
+    const I = p.geo.index!.array, n = I.length;
+    if (IX.length < n) IX = new Uint32Array(n * 2);
+    for (let i = 0; i < n; i++) IX[i] = on ? I[i] + p.v0 : p.v0;
+    lean.write(p.home.mesh!.geometry.index!, p.i0, IX, n);
   }
 
   /** Vertices of a part, turned and placed by m, into positions and normals from vertex `at` on. */
@@ -219,9 +222,10 @@ export class Loose {
   private place(it: Item, m: THREE.Matrix4, shade: boolean): void {
     for (const p of it.t.pieces) {
       const g = p.home.mesh!.geometry, P = g.attributes.position as THREE.BufferAttribute, N = g.attributes.normal as THREE.BufferAttribute, n = p.geo.attributes.position.count;
-      this.bake(p, p.local ? _n.multiplyMatrices(m, p.local) : m, P.array as Float32Array, N.array as Int8Array, p.v0);
-      P.addUpdateRange(p.v0 * 3, n * 3); P.needsUpdate = true;
-      N.addUpdateRange(p.v0 * 4, n * 4); N.needsUpdate = true;
+      if (BP.length < n * 3) { BP = new Float32Array(n * 6); BN = new Int8Array(n * 8); }
+      this.bake(p, p.local ? _n.multiplyMatrices(m, p.local) : m, BP, BN, 0);
+      lean.write(P, p.v0 * 3, BP, n * 3);
+      lean.write(N, p.v0 * 4, BN, n * 4);
       this.show(p, true);
       p.home.grow?.(it.x, it.y, it.z, it.reach);
     }
@@ -241,11 +245,11 @@ export class Loose {
     a = a * s * 1.3 + 0.05; b = b * s * 1.3 + 0.05;
     const cx = it.x + (R[0] * h.bx + R[1] * h.by + R[2] * h.bz) * s, cy = it.y + (R[3] * h.bx + R[4] * h.by + R[5] * h.bz) * s, cz = it.z + (R[6] * h.bx + R[7] * h.by + R[8] * h.bz) * s, low = cy - ey * s;
     for (const [x, z] of [[a, b], [a, -b], [-a, b], [-a, -b], [0, 0]]) if (Math.abs(this.floor(cx + ux * x - uz * z, cz + uz * x + ux * z, low + 0.2) - low) > 0.05) return;
-    const P = p.home.mesh.geometry.attributes.position as THREE.BufferAttribute, d = P.array as Float32Array, o = p.v0 * 3, y = low + 0.012;
+    const P = p.home.mesh.geometry.attributes.position as THREE.BufferAttribute, d = BP, y = low + 0.012;
     // corners in the order of SetDresser.quad: (-,+) (+,+) (+,-) (-,-), seen from above
     const c = [[-a, b], [a, b], [a, -b], [-a, -b]];
-    for (let i = 0; i < 4; i++) { d[o + i * 3] = cx + ux * c[i][0] - uz * c[i][1]; d[o + i * 3 + 1] = y; d[o + i * 3 + 2] = cz + uz * c[i][0] + ux * c[i][1]; }
-    P.addUpdateRange(o, 12); P.needsUpdate = true;
+    for (let i = 0; i < 4; i++) { d[i * 3] = cx + ux * c[i][0] - uz * c[i][1]; d[i * 3 + 1] = y; d[i * 3 + 2] = cz + uz * c[i][0] + ux * c[i][1]; }
+    lean.write(P, p.v0 * 3, d, 12);
     this.show(p, true);
     p.home.grow?.(cx, y, cz, hyp(a, b));
   }
