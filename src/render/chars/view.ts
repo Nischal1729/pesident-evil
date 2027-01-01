@@ -5,6 +5,7 @@ import type { ClipSet } from './clips';
 import type { Crowd, PosePool } from './crowd';
 import { B, NALL, NCORE, Pose, type RigDef } from './rig';
 import { Ragdoll, type Ground } from './ragdoll';
+import type { Physics } from '../phys/Physics';
 
 /** What the views need from the manager. */
 export interface CharContext {
@@ -13,6 +14,8 @@ export interface CharContext {
   ground: Ground;
   /** the player's head while the shoulder camera is on: bodies between it and the camera turn see-through */
   focus: THREE.Vector3 | null;
+  /** bodies and loose things (src/render/phys) */
+  physics: Physics | null;
 }
 
 /** Colours and effect parameters of one character (see the parameter texels in material.ts). */
@@ -66,6 +69,12 @@ export abstract class CharView {
   protected t = Math.random() * 60;
   protected doll: Ragdoll | null = null;
   protected yaw = 0;
+  /** how fast the body has been moving (m/s, smoothed): it falls with that speed */
+  protected mvx = 0; protected mvz = 0;
+  private lx = NaN; private lz = 0;
+  /** the joints of the pose before this one, and how long ago that was */
+  private was = new Float32Array(NCORE * 3);
+  private wasDt = 0;
   protected dist = 0;
   protected frame = Math.floor(Math.random() * 4);
   protected pending = 0;
@@ -123,9 +132,14 @@ export abstract class CharView {
     }
   }
 
-  protected place(alpha: number, camPos: THREE.Vector3): void {
+  protected place(alpha: number, camPos: THREE.Vector3, dt = 0): void {
     const a = this.actor, p = this.root.position;
     p.lerpVectors(a.prev, a.pos, alpha);
+    if (dt > 0 && !this.doll && !a.anim.dead) {
+      const k = Math.min(1, dt * 20), vx = (p.x - this.lx) / dt, vz = (p.z - this.lz) / dt;
+      if (Math.abs(vx) + Math.abs(vz) < 16) { this.mvx += (vx - this.mvx) * k; this.mvz += (vz - this.mvz) * k; } else if (Number.isNaN(vx)) this.mvx = this.mvz = 0;
+      this.lx = p.x; this.lz = p.z;
+    }
     this.yaw = a.prevYaw + wrap(a.yaw - a.prevYaw) * alpha + Math.PI;
     this.root.rotation.y = this.yaw;
     this.dist = p.distanceTo(camPos);
@@ -139,10 +153,28 @@ export abstract class CharView {
   /** Bend the pose; the base class turns it into matrices. */
   protected abstract animate(dt: number): void;
 
-  protected collapse(vx: number, vz: number, dx: number, dz: number, k: number, high: boolean): void {
-    const p = this.root.position;
-    this.doll = new Ragdoll(this.rig, this.pose, p.x, p.y, p.z, this.yaw, this.scale, vx, vz, dx, dz, k, high, (this.actor.id * 0.618) % 1, this.ctx.ground);
+  /** Before the pose changes: remember where the joints were. */
+  protected remember(dt: number): void { this.was.set(this.pose.P.subarray(0, NCORE * 3)); this.wasDt = dt; }
+
+  /** The body falls: from the pose it is in, with the speed it had, thrown by what hit it. (dx, dz): where a blow nobody reported came from. */
+  protected collapse(dx: number, dz: number, push: number): void {
+    const p = this.root.position, P = this.pose.P, vm = _vm, dt = this.wasDt;
+    for (let i = 0; i < NCORE * 3; i++) vm[i] = dt > 0.004 ? Math.max(-3, Math.min(3, ((P[i] - this.was[i]) / dt) * 0.7)) : 0;
+    const ph = this.ctx.physics;
+    this.doll = ph ? ph.fall(this.actor, this.rig, this.pose, p.x, p.y, p.z, this.yaw, this.scale, this.mvx, this.mvz, vm, dx, dz, push)
+      : new Ragdoll(this.rig, this.pose, p.x, p.y, p.z, this.yaw, this.scale, this.mvx, this.mvz, vm, [], 0.4, 1, 0.5, null);
   }
+  /** One frame of the falling body; returns whether it moved. */
+  protected tumble(dt: number): boolean {
+    const d = this.doll!, slept = d.asleep, p = this.root.position;
+    if (this.ctx.physics) this.ctx.physics.step(d, dt); else d.step(dt);
+    if (slept && d.asleep && d.age > 0.5) return false;
+    d.write(this.pose, p.x, p.y, p.z, this.yaw);
+    return true;
+  }
+  protected getUp(): void { if (this.doll) { this.ctx.physics?.drop(this.doll); this.doll = null; this.lx = NaN; } }
+  /** the body on the ground, when it is no longer standing where its actor is */
+  get fallen(): Ragdoll | null { return this.doll; }
 
   /** World matrices of all bones into the pose texture. */
   protected write(): void {
@@ -199,6 +231,7 @@ export abstract class CharView {
   }
 
   dispose(): void {
+    this.getUp();
     this.root.removeFromParent();
     this.pool.release(this.row);
   }
@@ -206,6 +239,7 @@ export abstract class CharView {
   get distance(): number { return this.dist; }
 }
 void NALL;
+const _vm = new Float32Array(NCORE * 3);
 
 /** How see-through a body at `p` must be for the camera at `c` to keep the player's head at `f` in view. */
 function inTheWay(p: THREE.Vector3, scale: number, c: THREE.Vector3, f: THREE.Vector3): number {
