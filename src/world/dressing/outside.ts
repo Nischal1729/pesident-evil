@@ -62,7 +62,7 @@ export function gateAndRoad(s: Stage): void {
     s.put('table', 126.3, -114.8, 0.3, { roll: PI / 2, y: 0.4, solid: { h: 0.75 } }); s.fallenChairs('chair', 125.6, -116.2, 1.7, 3);
     s.put('umbrella', 121.4, -116.4, 0.7); s.put('speaker', 137.4, -117.3, PI + 0.3); s.put('balloons', 135.9, -117.75, 0.4, { y: 2.4 }); s.put('balloons', 133.2, -117.75, 1.4, { y: 2.45 });
     s.put('banner_torn', 122.6, -113.2, PI, { y: 2.75 }); for (const x of [120.7, 124.45]) s.pole(x, -113.2, 2.85);
-    s.put('banner', 129.7, -112.0, PI, { y: 3.05 }); for (const x of [127.8, 131.6]) s.pole(x, -112.0, 3.15);
+    s.put('banner', 129.7, -112.8, PI, { y: 3.05 }); for (const x of [127.8, 131.6]) s.pole(x, -112.8, 3.15);
     for (const [x, z] of [[122.2, -121.8], [120.4, -119.2]]) s.put('jersey_plain', x, z, 0.3, { solid: 'box' });
   }
   // --- road towards the GJB: a river of dropped things that thins out

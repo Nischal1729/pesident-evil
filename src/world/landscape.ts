@@ -424,9 +424,8 @@ export function buildLandscape(kit: WorldKit): void {
 
   // white low walls in front of the corten boundary
   for (const w of LOW_WALLS) {
-    kit.segBox('plaster', w.a, w.b, 0, w.height, 0.35, col('#edede9'), 0, 0, 0.5);
-    kit.segBox('plaster', w.a, w.b, 0, 0.12, 0.4, col('#8f7f6c'), 0, 0);
-    kit.segBox('concrete', w.a, w.b, w.height - 0.07, w.height, 0.43, col('#a8a49a'), 0, 0.04); // coping with an overhang
+    kit.segBox('paint', w.a, w.b, 0, w.height, 0.35, col('#e9e9e4'), 0, 0, 0.5); // smooth white, earth splashed up its foot (GJB tour 1:22)
+    kit.segBox('paint', w.a, w.b, 0, 0.14, 0.36, col('#b8a98f'), 0, 0.005);
     kit.collision.addSegment(w.a, w.b, 0.4, w.height, 'concrete', 'wall');
   }
 
@@ -523,7 +522,7 @@ function forecourtPlanters(kit: WorldKit): void {
   for (const [x, z, w, d] of [[102.9, -111.4, 4, 1.4], [103.0, -104, 4, 1.4], [103.1, -96.5, 4, 1.4]] as number[][]) {
     kit.box('stone', x, 0.45, z, d, 0.9, w, 0, col('#a4a19b'));
     kit.box('stone', x, 0.92, z, d + 0.1, 0.05, w + 0.1, 0, col('#3c3e40'));
-    hedgeBox(kit, 'lime', [x, z - w / 2 + 0.3], [x, z + w / 2 - 0.3], 0.9, 1.6, d - 0.3);
+    mixedBed(kit, [[x - d / 2 + 0.08, z - w / 2 + 0.08], [x + d / 2 - 0.08, z - w / 2 + 0.08], [x + d / 2 - 0.08, z + w / 2 - 0.08], [x - d / 2 + 0.08, z + w / 2 - 0.08]], 0.9, Math.round(x * 7 - z), 0.95, 0.4);
     kit.collision.addPolygon([[x - d / 2, z - w / 2], [x + d / 2, z - w / 2], [x + d / 2, z + w / 2], [x - d / 2, z + w / 2]], 0.9, 'concrete', 'planter');
   }
 }

@@ -1,43 +1,46 @@
 import { labPCs } from '../gjb/parking';
+import { PARKING, pkAt } from '../layout';
 import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2;
 
-/** Parking: the ground deck is a scooter graveyard, −1 is where the generator sleeps. */
+/** Parking: the ground deck is a scooter graveyard, −1 is where the generator sleeps. Everything in the building's own frame (u east, v south: layout.ts PARKING). */
 export function parking(s: Stage): void {
-  const y = 0.045, put = (n: string, x: number, z: number, yaw = 0, o = {}) => s.put(n, x, z, yaw, { y, ...o });
-  // generator bay in the south-east corner of −1, caged on one side (the generator itself is an objective prop at anchors.generator)
-  put('cage', 133.05, -51.0, H, { solid: { h: 2.2, l: 0.08 } }); put('cage', 129.0, -50.75, H, { solid: { h: 2.2, l: 0.08 }, scale: 1 });
-  put('barrel_red', 129.6, -50.05, 0.3); put('barrel_blue', 129.75, -50.85, 1.1); put('barrel_red', 126.9, -50.2, 2, {}); put('gallon', 132.5, -51.9, 0.4); put('gallon', 132.55, -52.25, 1.4); put('toolbox', 132.35, -52.7, 2.4); put('handtruck', 126.0, -50.4, 0.5);
-  s.decal('oil', 130.9, -51.6, 0.4, 3.0, 2.2, { y, alpha: 0.95 }); s.decal('oil', 127.4, -52.0, 1.4, 1.8, 1.4, { y, alpha: 0.8 }); s.decal('dust', 125, -56, 0.4, 5, 4, { y, alpha: 0.5 }); put('cable', 130.2, -52.6, 0.4); put('cable', 128.3, -53.1, 2.0); put('tyre', 124.1, -50.6, 0.4); put('tyre', 124.15, -50.55, 1.2, { y: y + 0.17, solid: false }); put('tyre', 123.3, -50.4, 2.2);
-  s.d.poster('hv', 131.0, 2.0, -49.72, PI, 0.42); s.d.poster('stencil', 127.2, 1.75, -49.72, PI, 1.0);
+  const a = PARKING.a, y = 0.045, r = 3.215, put = (n: string, u: number, v: number, yaw = 0, o = {}) => { const [x, z] = pkAt(u, v); s.put(n, x, z, yaw + a, { y, ...o }); };
+  const near = (f: (x: number, z: number) => void, u: number, v: number) => f(...pkAt(u, v)), decal = (k: Parameters<Stage['decal']>[0], u: number, v: number, yaw: number, sx: number, sz: number, o: Parameters<Stage['decal']>[6]) => near((x, z) => s.decal(k, x, z, yaw, sx, sz, o), u, v);
+  const poster = (k: Parameters<Stage['d']['poster']>[0], u: number, h: number, v: number, yaw: number, size: number) => near((x, z) => s.d.poster(k, x, h, z, yaw + a, size), u, v), trail = (p: [number, number][], w: number, h: number) => s.trail(p.map(([u, v]) => pkAt(u, v)), w, h);
+  // generator bay at the far end of −1's second bay, caged on one side (the generator itself is an objective prop at anchors.generator)
+  put('cage', 20.5, 105.7, H, { solid: { h: 2.2, l: 0.08 } }); put('barrel_red', 20.95, 106.35, 0.3); put('barrel_blue', 24.2, 106.3, 1.1); put('barrel_red', 24.25, 105.55, 2); put('gallon', 24.3, 104.9, 0.4); put('gallon', 24.35, 104.55, 1.4); put('toolbox', 23.9, 104.3, 2.4); put('handtruck', 19.3, 106.4, 0.5);
+  decal('oil', 22.5, 104.4, 0.4, 3.0, 2.2, { y, alpha: 0.95 }); decal('oil', 17.0, 103.0, 1.4, 1.8, 1.4, { y, alpha: 0.8 }); decal('oil', 13.2, 95.0, 0.9, 2.6, 3.4, { y, alpha: 0.9 }); decal('dust', 15, 99, 0.4, 5, 4, { y, alpha: 0.5 }); put('cable', 21.8, 103.4, 0.4); put('cable', 20.0, 102.4, 2.0); put('tyre', 19.9, 113.4, 0.4); put('tyre', 19.95, 113.45, 1.2, { y: y + 0.17, solid: false }); put('tyre', 19.1, 113.5, 2.2);
+  poster('hv', 22.6, 2.0, 106.86, PI, 0.42); poster('stencil', 15.4, 1.75, 114.06, PI, 1.0);
   // someone hid down here
-  put('mattress', 122.4, -52.4, 0.2); put('blankets', 122.3, -53.1, 0.5, { y: y + 0.12 }); s.candles(123.5, -52.2, y); put('bottle', 123.3, -53.2, 0.4); s.body('sheet', 122.9, -58.0, 0.3, y);
-  s.trail([[123.6, -58.4], [125.2, -63.8], [124.4, -70.4], [125.6, -78.6]], 0.7, y); s.decal('blood_splat1', 125.8, -79.4, 0.6, 1.8, 1.7, { y, alpha: 0.85 }); s.belongings(125.2, -66, 3.4, 6, y); s.belongings(125, -90, 3.4, 7, y); s.papers(125, -99, 3, 3, y); s.scatter(['helmet', 'helmet', 'slippers'], 125, -80, 8, 7, { y });
-  put('trashcan', 132.2, -94.4, 0.6, { solid: false }); put('trashbag', 132.6, -95.4, 1); put('trashbag', 132.5, -96.1, 2.2); put('cardbox', 132.4, -101.6, 0.3); put('pallet', 132.3, -104.3, 0.1); put('barrel_blue', 132.6, -105.8, 1); put('planks', 131.8, -98.6, 1.5);
-  s.veh('car_open', 131.6, -60.4, 0.25, { color: 0x2f3b2d }); s.decal('glass', 130.2, -60.0, 0.4, 1.4, 1.1, { y });
-  // south room of −1
-  put('rack_loaded', 122.0, -30.7, PI, { solid: 'box' }); put('rack', 123.1, -30.7, PI, { solid: 'box' }); put('almirah', 126.2, -30.65, PI, { solid: 'box' }); put('cardbox', 124.4, -30.9, 0.3); put('cardbox', 124.5, -30.9, 0.5, { y: y + 0.38 }); put('crate', 131.4, -31.0, 0.2); put('crate', 131.45, -31.0, -0.1, { y: y + 0.26 }); put('tyre', 134.6, -31.4, 0.3); put('bucket', 129.6, -31.2, 0.2); put('pallet', 135.6, -34.6, 0.3); put('barrel_blue', 136.1, -36.4, 1); s.papers(128, -35, 3, 4, y); s.lantern(127.6, -31.1, y);
+  put('mattress', 1.5, 112.2, 0.2); put('blankets', 1.4, 111.4, 0.5, { y: y + 0.12 }); near((x, z) => s.candles(x, z, y), 2.7, 112.7); put('bottle', 2.4, 110.9, 0.4); near((x, z) => s.body('sheet', x, z, 0.3, y), 3.3, 105.4);
+  trail([[3.6, 105], [5.0, 99.4], [3.8, 92.6], [4.9, 84.6]], 0.7, y); decal('blood_splat1', 4.9, 83.8, 0.6, 1.8, 1.7, { y, alpha: 0.85 });
+  for (const [v, n] of [[97, 5], [70, 6], [44, 6], [24, 6]]) near((x, z) => s.belongings(x, z, 3.2, n, y), 4, v); near((x, z) => s.papers(x, z, 3, 3, y), 4, 30); near((x, z) => s.scatter(['helmet', 'helmet', 'slippers'], x, z, 8, 7, { y }), 4, 60); near((x, z) => s.belongings(x, z, 2.4, 5, y), 15.5, 110.6);
+  put('pallet', 11.0, 0.8, 0.1); put('barrel_blue', 9.9, 0.7, 1); put('cardbox', 8.9, 0.6, 0.3); put('planks', 6.8, 0.7, 1.5); put('trashcan', 0.9, 1.0, 0.6, { solid: false }); put('trashbag', 1.7, 0.7, 1); put('trashbag', 2.4, 0.8, 2.2);
+  near((x, z) => s.veh('car_open', x, z, H + a + 0.06, { color: 0x2f3b2d }), 15.6, 87.1); decal('glass', 17.6, 88.6, 0.4, 1.4, 1.1, { y });
+  // the store below the PIL: shelves along its south wall, old furniture at the far end
+  ['rack_loaded', 'rack', 'rack_loaded', 'almirah'].forEach((n, i) => put(n, 2.6 + i * 1.25, 121.45, PI, { solid: 'box' })); ['almirah', 'rack_loaded', 'rack'].forEach((n, i) => put(n, 10.9 + i * 1.3, 121.45, PI, { solid: 'box' }));
+  put('sacks', 16.4, 121.1, PI); put('crate', 18.0, 121.3, 0.2); put('crate', 18.05, 121.3, -0.1, { y: y + 0.26 }); put('crate', 18.9, 121.35, 0.4); put('cardbox', 9.9, 121.4, 0.3); put('bucket', 15.3, 121.4, 0.2); put('tyre', 22.6, 121.2, 0.3); put('pallet', 23.9, 118.2, 0.3); put('barrel_blue', 24.3, 121.2, 1); put('boards', 21.6, 121.5, 0.03); near((x, z) => s.papers(x, z, 3, 4, y), 7, 119.4); near((x, z) => s.lantern(x, z, y), 7.6, 120.1);
   // ground deck
-  const r = 3.215;
-  s.belongings(125, -92, 3, 5, r); s.scatter(['helmet', 'backpack', 'slippers', 'cans', 'papers_a'], 125, -72, 9, 9, { y: r }); s.trail([[121.2, -90.2], [124.6, -88.4], [125.8, -82.4]], 0.7, r); s.body('blanket', 125.6, -80.8, 0.2, r);
+  near((x, z) => s.belongings(x, z, 3, 5, r), 3.6, 21); near((x, z) => s.scatter(['helmet', 'backpack', 'slippers', 'cans', 'papers_a'], x, z, 9, 9, { y: r }), 4, 44); near((x, z) => s.scatter(['helmet', 'papers_a', 'cans', 'slippers'], x, z, 7, 6, { y: r }), 15, 99); trail([[0.9, 22], [3.3, 24.6], [3.6, 30]], 0.7, r); near((x, z) => s.body('blanket', x, z, 0.2, r), 3.5, 32.0);
   // the labs: a PC at every seat, two still alight, steel racks, lockers and a cupboard along the PIL's west wall
   labPCs().forEach(([x, z, w, dy], i) => s.put(i === 3 || i === 17 ? 'pc_on' : 'pc', x, z, w + s.span(-0.06, 0.06), { y: dy, solid: false, force: true, shadow: false }));
-  ['rack_loaded', 'rack_loaded', 'lockers', 'lockers', 'rack', 'rack_loaded', 'almirah', 'rack_loaded', 'rack', 'rack_loaded', 'lockers', 'almirah', 'rack_loaded'].forEach((n, i) => s.put(n, 120.52, -47.1 + i * 1.22, H, { y: r, solid: false, force: true }));
-  s.put('laptop', 125.9, -48.2, 0.25, { y: 4.11 }); s.put('toolbox', 126.35, -48.35, 0.3, { y: 4.11 }); s.put('cable', 125.42, -48.3, 1.4, { y: 4.11 }); s.put('cardbox', 123.8, -48.35, 0.2, { y: 4.11 });
-  s.papers(131, -46, 1.4, 3, r); s.belongings(131, -44.4, 1.2, 3, r); s.papers(125, -39, 2.6, 4, r + 0.01); s.put('cable', 127.0, -41.4, 1, { y: r + 0.01 });
+  ['rack_loaded', 'rack_loaded', 'lockers', 'lockers', 'rack', 'rack_loaded', 'almirah', 'rack_loaded', 'rack'].forEach((n, i) => put(n, 0.55, 109.3 + i * 1.22, H, { y: r, solid: false, force: true }));
+  put('laptop', 7.7, 108.25, 0.25, { y: 4.11 }); put('toolbox', 8.2, 108.15, 0.3, { y: 4.11 }); put('cable', 7.25, 108.2, 1.4, { y: 4.11 }); put('cardbox', 5.6, 108.2, 0.2, { y: 4.11 });
+  near((x, z) => s.papers(x, z, 1.4, 3, r), 16, 110.6); near((x, z) => s.belongings(x, z, 1.2, 3, r), 17.4, 109.2); near((x, z) => s.papers(x, z, 2.6, 4, r + 0.01), 6, 115.6); put('cable', 8.2, 115.4, 1, { y: r + 0.01 });
 }
 
-/** South campus: food point, food court, HPC and F-Block yard, hostel yard. */
+/** South campus: the paved end of the garden, food court, F-Block yard, hostel yard. */
 export function south(s: Stage): void {
-  // --- South Thindies and the food apron: lunch was being served
-  for (const [x, z, a] of [[123.4, -21.6, 0.4], [127.6, -16.0, 2.1], [123.2, -10.4, 1.2]]) { s.put('table', x, z, a, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); s.scatter(['plates', 'bottle', 'can', 'papers_b'], x + 0.8, z + 0.6, 1.4, 4); }
-  s.fallenChairs('chair_orange', 126, -13, 5.5, 7); s.belongings(127.4, -8.6, 3.6, 7); s.belongings(125.6, -24.2, 2.6, 5); s.decal('blood_pool', 127.0, -18.8, 0.4, 2, 1.7, { alpha: 0.85 }); s.trail([[127, -18.8], [130.2, -20.6], [133.0, -24.0], [136.2, -26.2]], 0.7); s.body('sheet', 137.2, -26.8, 1.0);
-  s.put('lpg', 132.6, -9.6, 0.2); s.put('lpg', 132.65, -9.05, 1.2); s.put('lpg', 132.1, -8.4, 1, { roll: H, y: 0.206, solid: false }); s.put('stove', 132.55, -10.6, -H); s.put('vessel', 131.9, -11.3, 0.3); s.put('vessel_tipped', 131.1, -10.4, 1, { y: 0.045 }); s.put('sacks', 132.4, -7.2, -H); s.put('crate', 132.5, -14.0, 0.2); s.put('crate', 132.5, -14.0, 0.4, { y: 0.31 }); s.put('watercan', 132.4, -14.7, 0.2, { solid: 'round' });
-  s.put('boards', 134.2, -8.2, -H - 0.03, { y: 0.05 }); s.put('cart', 124.3, -18.7, 0.5, { solid: 'box' }); s.put('umbrella', 129.4, -23.2, 1);
-  s.put('trashcan', 143.2, -4.4, 0.2); s.put('trashbag', 142.4, -4.0, 1); s.put('trashbag', 141.7, -3.6, 2.1); s.put('cardbox', 139.6, -3.4, 0.2); s.put('cardbox', 140.2, -3.6, 0.8, { roll: H, y: 0.3 });
+  // --- the garden's paved south end: lunch was being served from a cart beside the parking's screen
+  const a = PARKING.a, k = (n: string, u: number, v: number, yaw = 0, o = {}) => { const [x, z] = pkAt(u, v); s.put(n, x, z, yaw + a, o); }, near = (f: (x: number, z: number) => void, u: number, v: number) => f(...pkAt(u, v));
+  for (const [u, v, w] of [[-13.0, 98.3, 0.4], [-18.6, 105.8, 2.1], [-6.6, 105.5, 1.2]]) { k('table', u, v, w, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); near((x, z) => s.scatter(['plates', 'bottle', 'can', 'papers_b'], x, z, 1.4, 4), u + 0.9, v); }
+  near((x, z) => s.fallenChairs('chair_orange', x, z, 3.2, 4), -15, 98.6); near((x, z) => s.fallenChairs('chair_orange', x, z, 2.6, 3), -8, 105.6); near((x, z) => s.belongings(x, z, 3, 6), -7.6, 98.6); near((x, z) => s.belongings(x, z, 2.6, 4), -19, 98.4); near((x, z) => s.decal('blood_pool', x, z, 0.4, 2, 1.7, { alpha: 0.85 }), -10.4, 105.4);
+  s.trail([pkAt(-10.4, 105.2), pkAt(-10.3, 101), pkAt(-8.4, 98.6), pkAt(-5.0, 98.2)], 0.7); near((x, z) => s.body('sheet', x, z, 1.0), -5.2, 98.0);
+  k('cart', -1.35, 98.6, H, { solid: 'box' }); k('lpg', -1.0, 100.3, 0.2); k('lpg', -1.0, 100.75, 1.2); k('stove', -1.1, 96.9, -H); k('vessel', -1.2, 96.1, 0.3); k('vessel_tipped', -2.6, 100.2, 1, { y: 0.05 }); k('sacks', -1.05, 95.2, -H); k('crate', -1.0, 94.2, 0.2); k('crate', -1.0, 94.2, 0.4, { y: 0.31 }); k('watercan', -1.0, 101.4, 0.2, { solid: 'round' }); k('umbrella', -2.7, 94.6, 1);
 
-  s.beacon(131.5, -12.6); s.beacon(126.1, -19.9);
+  near((x, z) => s.beacon(x, z), -1.0, 102.1); near((x, z) => s.beacon(x, z), -12.0, 106.6);
 
   // --- food court: Basavaraj inside the open store door (anchors.storeDoor), the juice counter under its lean-to beside it, tables and chairs all over the lane
   s.put('barricade_pile', -9.5, 52.4, H + 0.15, { solid: { h: 1.2, pad: -0.1 } }); s.put('table', -8.4, 43.4, H + 0.3, { solid: { h: 0.75 } }); s.put('table', -9.3, 36.6, 0.7, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); s.put('table', -10.4, 40.6, 2.2, { roll: H, y: 0.42, solid: { h: 0.75, l: 0.7 } }); s.put('table', -9.4, 30.6, 0.1, { solid: { h: 0.75 } });
@@ -48,10 +51,11 @@ export function south(s: Stage): void {
 
   s.beacon(-8.7, 50.3); s.beacon(-11.3, 34.2);
 
-  // --- HPC / F-Block yard: the maintenance yard, good for batteries
-  s.veh('car_burnt', 128.6, 15.6, 0.7); s.decal('scorch', 128.6, 15.6, 0.7, 6, 4.4, { alpha: 0.85, big: true }); s.put('coveredcar', 134.2, 17.6, 0.12); s.put('coveredcar', 137.2, 17.9, 0.05); s.veh('car', 140.4, 17.4, 0.1, { color: 0x7a5a2c }); s.veh('auto', 124.4, 21.8, 2.6);
-  for (const [x, z, h] of [[131.4, 13.0, 0], [131.45, 13.0, 0.17], [131.4, 13.05, 0.34], [130.4, 12.7, 0]]) s.put('tyre', x, z, s.turn(), { y: 0.05 + h, ...(h ? { solid: false } : {}) }); s.put('pallet', 133.8, 12.6, 0.1); s.put('pallet', 133.8, 12.6, 0.3, { y: 0.19 }); s.put('barrel_blue', 135.4, 12.2, 1); s.put('barrel_red', 136.1, 12.4, 1); s.put('barrel_blue', 136.0, 13.2, 1, { roll: H, y: 0.3, solid: false }); s.put('small_gen', 138.0, 12.3, 0.4); s.put('handtruck', 139.6, 12.2, 0.3); s.put('planks', 141.8, 13.2, 0.4); s.put('cage', 144.4, 12.3, 0.04, { solid: { h: 2.2, l: 0.08 } }); s.put('cage', 146.8, 12.35, 0.02, { solid: { h: 2.2, l: 0.08 } }); s.decal('oil', 127.0, 19.4, 0.5, 2.4, 1.8, { alpha: 0.9 }); s.belongings(127, 27, 4, 6); s.body('bag', 126.0, 31.2, 0.2); s.body('bag', 127.3, 31.4, 0.15); s.trail([[131.4, 24.6], [127.4, 29.6]], 0.65);
-  s.beacon(133.6, 12.5, 0.34); s.beacon(126.0, 19.6);
+  // --- F-Block yard: the maintenance yard behind the annexe and the sheds, good for batteries
+  s.veh('car_burnt', 130.8, 42.6, 0.7); s.decal('scorch', 130.8, 42.6, 0.7, 6, 4.4, { alpha: 0.85, big: true }); s.put('coveredcar', 133.5, 47.4, 0.32); s.veh('auto', 130.2, 33.4, 0.08);
+  for (const [x, z, h] of [[130.0, 19.9, 0], [130.05, 19.9, 0.17], [130.0, 19.95, 0.34], [129.5, 20.5, 0]]) s.put('tyre', x, z, s.turn(), { y: 0.05 + h, ...(h ? { solid: false } : {}) }); s.put('pallet', 135.3, 19.5, 0.1); s.put('pallet', 135.3, 19.5, 0.3, { y: 0.19 }); s.put('barrel_blue', 136.2, 20.4, 1); s.put('barrel_red', 136.1, 21.2, 1); s.put('barrel_blue', 132.2, 20.0, 1, { roll: H, y: 0.3, solid: false }); s.put('small_gen', 132.3, 19.5, 0.1); s.put('cage', 134.7, 20.1, H, { solid: { h: 2.2, l: 0.08 } });
+  s.put('planks', 127.0, 30.0, 0.4); s.put('handtruck', 124.0, 29.0, 0.3); s.put('trashcan', 126.3, 29.0, 0.2); s.put('trashbag', 125.9, 28.7, 1); s.put('trashbag', 125.2, 29.1, 2.1); s.put('cardbox', 131.2, 56.4, 0.2); s.put('cardbox', 131.5, 55.6, 0.8, { roll: H, y: 0.3 }); s.decal('oil', 127.4, 24.4, 0.5, 2.4, 1.8, { alpha: 0.9 }); s.belongings(127.4, 27, 2.4, 6); s.body('bag', 126.6, 36.4, 0.2); s.body('bag', 127.8, 36.6, 0.15); s.trail([[128.0, 24.6], [127.4, 34.6]], 0.65);
+  s.beacon(133.2, 20.2, 0.34); s.beacon(126.2, 31.6);
   // passage between the GJB and F-Block
   s.beacon(102.9, 26.4); s.beacon(100.4, 51.2);
   s.belongings(101.5, 30, 4, 7); s.belongings(104, 47, 4, 5); s.papers(99, 18, 4, 4); s.veh('car_open', 102.4, 38.2, 0.4, { color: 0xb9bdc2 }); s.body('sheet', 103.4, 25.0, 0.5); s.veh('auto', 95.8, 58.4, 2.2, { roll: H }); s.put('police_barrier', 100.6, 11.4, 0.2); s.put('police_barrier', 98.2, 11.0, -0.1);

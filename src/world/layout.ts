@@ -63,7 +63,7 @@ export interface BuildingDef {
 }
 
 export interface RoadDef { pts: V2[]; width: number; kind: 'asphalt' | 'paver'; kerb?: boolean; /** kerb samples inside this polygon are bare concrete, not painted */ plainKerb?: V2[]; center?: boolean; median?: number; id?: string }
-export type AreaKind = 'lawn' | 'redsoil' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'buffpaver' | 'marble' | 'bed' | 'blocks' | 'pinkpaver';
+export type AreaKind = 'lawn' | 'redsoil' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'buffpaver' | 'marble' | 'bed' | 'blocks' | 'pinkpaver' | 'beigeslab';
 export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height of a raised lawn or pavement (its kerb is drawn by the owner) */ y?: number; /** concrete poured over a road */ over?: boolean; /** heaped earth: height of the mounds (m) */ mound?: number; /** concrete cast in one go: pale, dusty, no joints */ bare?: boolean }
 export interface WallDef { pts: V2[]; height: number; kind: 'stone' | 'plaster' | 'hoarding' | 'railing' | 'corten' | 'lowwhite' | 'fence'; /** drawn in this colour on smooth plaster (back road) */ tint?: string }
 export interface GateDef { id: string; a: V2; b: V2; hp: number; activeFromWave: number }
@@ -293,13 +293,6 @@ export const GJB_AC = {
   seats: { x0: 68.5, dx: 2.0, files: 7, z0: -40.0, dz: -2.0, rows: 7, taken: 5 },
 };
 /**
- * 2-wheeler parking (reference/GJB_NOTES.md §4; user's Google Maps + reference/sat_east_grid.jpg): a long 2-level
- * N–S structure right opposite GJBC's east wing, with the east lawn between it and GJBC. Its lawn-facing (west) side is
- * the corten + green-mesh screen; its back (east) wall is the campus boundary. Ground floor at y = 0 (walkable now),
- * open upper deck at `deck` (slab prism with base > 1.5 → walk under it). Vehicle ramp at the north end off the entry
- * walkway, pedestrian stair at the south end by the food court, white-roofed covered bay on the deck at the north end.
- */
-/**
  * The campus slope (user, 2026-09-25): the ground falls from the main gate towards GJB. The entry corridor (road,
  * walkways, the 2-wheeler parking's yard), the gate forecourt, the PES Lawn and the Ring Road near the gate sit one
  * storey (`h`) above GJB level; the entry road, its walkways and the PES Lawn promenade descend to GJB level between
@@ -312,34 +305,67 @@ export function slopeY(x: number): number {
   return TERRAIN.h * Math.min(1, Math.max(0, (x - TERRAIN.slopeX0) / (TERRAIN.slopeX1 - TERRAIN.slopeX0)));
 }
 /**
- * 2-wheeler parking (user's description 2026-09-25; GJB tour 0:40–0:47): the campus falls from the main gate towards
- * GJB, so the -1 floor sits at GJB / lawn level (`low`) and the ground floor one storey up at the level of the entry
- * walkway it opens off (`road`). Above the covered part of the ground floor is an empty roof (`roof`).
+ * The 2-wheeler parking (the owner's words in reference/TRUTH.md; satellite 2026 with the lean taken out; GJB tour 0:37–0:47; 2025 tour
+ * 15:10–15:14): one straight building, 122 m long, along the whole east lawn from the entry walkway to beside F-Block, with the lawn between it and GJB. It stands
+ * 3.9° off the grid, like the promenade and GJB's east face. Everything in it is given in its own frame, (u, v) = metres east / south of
+ * the north-west corner (pkAt). The campus falls from the main gate to GJB, so the -1 floor lies level with the lawn (`low`) and the
+ * ground floor level with the entry walkway (`road`); over the covered part is an empty roof (`roof`).
+ *  - v 0 … yardV: open yard of the ground floor, straight off the walkway; v yardV … len covered;
+ *  - east of it, outside the building, the vehicle lane to the -1 floor: from the walkway down along the green east wall to the middle;
+ *  - from v2 on a second bay of the same width stands against the east side;
+ *  - the south end holds the innovation labs (the owner's sketch): PIL across the west bay with its door in its east wall, in the east
+ *    bay the lobby, open to the parking on its north side, the Robotics lab south of it and the stair down to the -1 floor east of it;
+ *    from the stair's foot a corridor runs west below the PIL to an exit beside F-Block.
  */
 export const PARKING = {
-  x0: 120, x1: 137.5, z0: -111, z1: -30,
+  o: [119.5, -111] as V2, a: 0.068,
+  w: 12.4, len: 122, w2: 25, v2: 85,
   low: 0, road: TERRAIN.h, roof: TERRAIN.h + 3.2, slabT: 0.35,
-  /** open-air north yard of the ground floor (z0 … yardZ), straight off the walkway; covered floor south of it */
-  yardZ: -97,
-  /** vehicle lane to the -1 floor: branches left (east) off the yard and runs south along the back wall, down from
-   * road level at z0 to the -1 floor at rampZ, in the middle of the parking (x laneX … x1) */
-  laneX: 134, rampZ: -72,
-  /** walk-in doors from the lawn into the -1 floor (z ranges in the corten screen) */
-  westDoors: [[-92, -88], [-66, -62]] as V2[],
-  /**
-   * PES Innovation Lab block across the ground floor's south end (the user's sketch, 2026-09-25): the PIL along the west
-   * half (z0 … z1), the Robotics innovation lab in the south-east (huaZ0 … z1), and between the Robotics lab and the parking
-   * a lobby (xMid … lobbyX1) opening north onto the parking, with the PIL door in its west wall and the Robotics door in
-   * its south wall, and the stair down to the -1 floor east of it (lobbyX1 … x1).
-   */
-  labs: { z0: -49.5, xMid: 128.75, lobbyX1: 133.5, huaZ0: -42.4 },
+  yardV: 17.6,
+  /** lane: outer edge (face of the boundary wall), where it starts to fall, where it is down, the opening in the building's east wall */
+  lane: { u1: 17, vTop: 2.4, vFoot: 52, door: [52.6, 58.6] as V2, vEnd: 59.4 },
+  /** the lawn-side screen stands `off` in front of the building; its panels (v0, number, width): rusty steel sheets and green rods in turn */
+  screen: { off: 0.55, v0: 18, n: 23, w: 96 / 23 },
+  /** walk-in doors from the lawn into the -1 floor: in the green wall under the yard, and in a rod panel of the screen */
+  westDoors: [[14.2, 17.0], [81.3, 84.1]] as V2[],
+  labs: { v0: 107, uMid: 12.4, lobbyU1: 20.5, robV0: 114.2, corrV1: 117, exit: [114.5, 116.7] as V2, store: [118.4, 120.4] as V2 },
   /** reflecting pool at the north end of the east lawn, under the entry walkway's tall grey retaining wall */
   pool: { x0: 105, x1: 117.5, z0: -108.4, z1: -105.4 },
-  retainingWall: { x0: 104, x1: 119.6, z: -110.4, h: 1.0 }, // parapet above the raised walkway (its face to the pool is terrain)
-  /** campus east boundary line (the parking's back wall), z range */
-  backX: 137.72, backZ0: -110.8, backZ1: -30.3,
+  retainingWall: { x0: 104, x1: 119.4, z: -110.4, h: 1.0 }, // parapet above the raised walkway (its face to the pool is terrain)
 };
-export const PARKING_FOOTPRINT: V2[] = [[PARKING.x0, PARKING.z0], [PARKING.x1, PARKING.z0], [PARKING.x1, PARKING.z1], [PARKING.x0, PARKING.z1]];
+/** Point (u, v) of the parking's own frame on the map. */
+export function pkAt(u: number, v: number): V2 {
+  const c = Math.cos(PARKING.a), s = Math.sin(PARKING.a);
+  return [+(PARKING.o[0] + c * u + s * v).toFixed(3), +(PARKING.o[1] - s * u + c * v).toFixed(3)];
+}
+/** Point of the map in the parking's frame. */
+export function pkUV(x: number, z: number): V2 {
+  const c = Math.cos(PARKING.a), s = Math.sin(PARKING.a), dx = x - PARKING.o[0], dz = z - PARKING.o[1];
+  return [c * dx - s * dz, s * dx + c * dz];
+}
+/** Outline of the building; with the lane, the strip in front of the screen and the retaining edges round it. */
+export const PARKING_FOOTPRINT: V2[] = [pkAt(0, 0), pkAt(PARKING.w, 0), pkAt(PARKING.w, PARKING.v2), pkAt(PARKING.w2, PARKING.v2), pkAt(PARKING.w2, PARKING.len), pkAt(0, PARKING.len)];
+export const PARKING_SITE: V2[] = [pkAt(-0.8, -0.35), pkAt(PARKING.lane.u1 + 0.3, -0.35), pkAt(PARKING.lane.u1 + 0.3, PARKING.v2 - 0.3), pkAt(PARKING.w2 + 0.4, PARKING.v2 - 0.3), pkAt(PARKING.w2 + 0.4, PARKING.len + 0.4), pkAt(-0.8, PARKING.len + 0.4)];
+/**
+ * South of the parking (satellite 2026): a low row of sheds under grey sheets across its end, F-Block's red-roofed annexe against the
+ * tower's east wall with a lane of about 3 m to the parking, a blue-roofed shed in the yard behind, and the wall to the houses.
+ */
+export const EAST_YARD = {
+  sheds: [[pkAt(0.5, 122), pkAt(8.2, 122), pkAt(8.2, 130.4), pkAt(0.5, 130.4)], [pkAt(8.2, 122), pkAt(17, 122), pkAt(17, 130), pkAt(8.2, 130)], [pkAt(17, 122), pkAt(24.9, 122), pkAt(24.9, 129.2), pkAt(17, 129.2)]] as V2[][], shedH: [3.1, 2.7, 3.3],
+  annexe: [[115.6, 6.72], [123.9, 5.5], [125.4, 27.9], [120.78, 28.2], [118.15, 12.66], [116.75, 12.86]] as V2[], annexeH: 3.5,
+  blue: [[131.8, 29.8], [136.9, 29.8], [137.1, 39.8], [132.2, 39.8]] as V2[], blueH: 3.4,
+  wall: [[128.6, 62.2], [133.9, 50.5], [137.2, 40], [136.9, 21.4], pkAt(8.6, 130.6), pkAt(25, 129.5), pkAt(25, 122.2)] as V2[],
+};
+/**
+ * The garden between GJB's promenade and the parking, in the parking's frame (its rows run square to it: fit of the 2025 tour 15:12 on
+ * F-Block, satellite 2026 with the lean taken out). u: w promenade kerb, e the kerb of the path along the screen; v from the north: pool
+ * court, planted garden, cross path, open lawn, trees, then three rows of black granite planters with paved aisles between them,
+ * a strip of soil and the worn concrete path to the way out of the parking, along F-Block's palm bed.
+ */
+export const GARDEN = {
+  w: -23.3, e: -3.7, lawnN: 8.8, court: [-14.6, 21, -7.6, 25.6] as [number, number, number, number], cross: [37.6, 39.4] as V2, lawnS: 89.6,
+  rows: [[92.2, 96.8], [100.3, 104.0], [107.2, 110.4]] as V2[], lane: [112.4, 115.6] as V2,
+};
 /**
  * The front ramp and the L1 landing at its top (gjb/eastplaza.ts; March 2026 walk 2:46–2:58, satellite 2026). The ramp
  * rises west from the plaza to the landing, a wide paved deck over the mouth of the MRD loop road: porch frame on its
@@ -372,10 +398,10 @@ export const NO_CARS: V2[][] = [
 ];
 /** Areas where the campus tree scatter must not put trees (the parking floor is walkable, so collision alone won't stop it). */
 export const NO_TREE_ZONES: V2[][] = [
-  // the parking (and the paved strip along its corten face) + its north entry strip
-  [[PARKING.x0 - 1.7, PARKING.z0 - 4.5], [PARKING.backX + 0.5, PARKING.z0 - 4.5], [PARKING.backX + 0.5, PARKING.z1 + 1.2], [PARKING.x0 - 1.7, PARKING.z1 + 1.2]],
+  // the parking with its lane and north entry strip; the yard behind it
+  [pkAt(-1.2, -5), pkAt(PARKING.lane.u1 + 0.5, -5), pkAt(PARKING.lane.u1 + 0.5, PARKING.v2), pkAt(PARKING.w2 + 1, PARKING.v2), pkAt(PARKING.w2 + 1, PARKING.len + 9), pkAt(-3.5, PARKING.len + 9), pkAt(-3.5, 113)],
   // reflecting pool + its paved court and the retaining wall
-  [[PARKING.retainingWall.x0, PARKING.retainingWall.z - 0.6], [PARKING.x0, PARKING.retainingWall.z - 0.6], [PARKING.x0, PARKING.pool.z1 + 1], [PARKING.retainingWall.x0, PARKING.pool.z1 + 1]],
+  [[PARKING.retainingWall.x0, PARKING.retainingWall.z - 0.6], [PARKING.o[0], PARKING.retainingWall.z - 0.6], [PARKING.o[0], PARKING.pool.z1 + 1], [PARKING.retainingWall.x0, PARKING.pool.z1 + 1]],
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -517,8 +543,6 @@ export const SOUTH = {
   },
   /** the Pie R Cube: see PIE below */
   store: [[4.55, 50.0], [14.2, 49.53], [14.36, 53.05], [4.72, 53.53]] as V2[],
-  /** one flat roof from the parking's south end over the food point's open hall; the rooms stand under and beside it */
-  point: { slab: [121.9, -29.8, 134.3, -1.4] as [number, number, number, number], y: 6.1, bay: 5.2 },
   tech: {
     fh: 3.6, /** a half basement carries four storeys: height of the first floor's storey line, roofs */ dy: 1.25, top: 16.5, topN: 13.0,
     /** the front stands 17.5 m from G-Block (camera fit of the 2021 walk, satellite); a covered notch court lies between it and the seating hall */
@@ -693,12 +717,6 @@ export const BUILDINGS: BuildingDef[] = [
     id: 'gblock', name: 'G-Block', style: 'gTower', floors: G_BLOCK.floors, floorH: G_BLOCK.fh, top: G_BLOCK.top, custom: true, roof: { parapet: 0 },
     poly: [G_BLOCK.nw, G_BLOCK.ne, gbPt(12.55), gbPt(12.55, -1.6), gbPt(18.45, -1.6), gbPt(18.45), G_BLOCK.se, G_BLOCK.sw],
   },
-  {
-    id: 'thindies', name: 'South Thindies (Food Point)', style: 'service', floors: 2, floorH: 3.2, roof: { parapet: 0.6 },
-    poly: [[134.3, -26.5], [147.6, -26.8], [147.9, -5.5], [134.3, -5.5]],
-    sign: { text: 'SOUTH THINDIES', sub: 'FOOD POINT', edge: 3, offset: 0.5, color: '#b3261e', y: 3.2, w: 5.6 },
-  },
-  { id: 'hpc', name: 'High Performance Computing Lab', style: 'service', floors: 2, floorH: 3.2, roof: { parapet: 0.6 }, poly: [[123.3, -1.1], [147.9, -1.9], [147.5, 10.3], [123.6, 10.5]] },
   // Boys Hostel, white complex: outside in src/world/hostel.ts; these entries carry the collision
   { id: 'hostel1', name: 'PES Boys Hostel', style: 'hWhite', floors: 5, top: HOSTEL.top, custom: true, roof: { parapet: 0.8 }, poly: [[36.18, 58.76], [27.18, 59.06], [27.8, 77.8], [48.6, 95.25], [74.68, 94.4], [74.36, 84.84], ...HOSTEL.drum.slice().reverse()] },
   { id: 'hostel1_n', name: 'PES Boys Hostel (over the porch)', style: 'hWhite', floors: 5, base: 4.5, top: HOSTEL.top, custom: true, roof: { parapet: 0.8 }, poly: [[35.86, 48.95], [26.87, 49.25], [27.18, 59.06], [36.18, 58.76]] },
@@ -854,17 +872,16 @@ export const WALLS: WallDef[] = [
   // 5bxHqmfj7bE 10:20), then behind the hostels and along the apartments' grove to F-Block (OSM 687921106)
   { kind: 'plaster', tint: '#b3aea2', height: 2.6, pts: SOUTH_WALL.slice(0, 10) },
   { kind: 'stone', height: 2.5, pts: SOUTH_WALL.slice(9) },
-  // east: from just inside F-Block's east corner (no gap to squeeze through) around the HPC lab / food point (granite),
-  // then the 2-wheeler parking's back wall (the parking's lawn-facing corten + green-mesh screen is built with the
-  // parking, src/world/gjb/parking.ts), then to the gate building
-  { kind: 'stone', height: 2.5, pts: [[128.6, 62.2], [154, 12], [154, PARKING.backZ1], [PARKING.backX, PARKING.backZ1]] },
-  { kind: 'plaster', height: PARKING.roof + 1.0, pts: [[PARKING.backX, PARKING.backZ1], [PARKING.backX, PARKING.backZ0]] },
-  { kind: 'plaster', height: 2.6, pts: [[PARKING.backX + 0.46, PARKING.backZ0], [156.2, PARKING.backZ0]] }, // starts clear of the parking's wall, on the raised ground
+  // east: from just inside F-Block's east corner (no gap to squeeze through) between its yard and the houses, round the sheds to the
+  // parking, whose own east wall and lane wall (gjb/parking.ts) close the campus from there on; then from the lane to the gate building
+  { kind: 'plaster', tint: '#b9b3a4', height: 2.7, pts: EAST_YARD.wall },
+  { kind: 'plaster', height: 2.6, pts: [[pkAt(PARKING.lane.u1 + 0.6, 0)[0], -110.8], [156.2, -110.8]] }, // starts clear of the lane's wall, on the raised ground
 ];
 /** White free-standing low walls on the east lawn, in front of the parking's corten face (not part of the boundary). */
 export const LOW_WALLS: { a: V2; b: V2; height: number }[] = [
-  { a: [116.6, -84], b: [116.6, -70], height: 1.3 },
-  { a: [116.6, -58], b: [116.6, -42], height: 1.3 },
+  // two lengths that overlap, the southern one set back and a little lower (GJB tour 1:22–1:26, 2025 tour 15:10)
+  { a: [115.2, -71.2], b: [116.3, -57.4], height: 1.85 },
+  { a: [116.75, -58.4], b: [117.6, -44], height: 1.65 },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -942,14 +959,14 @@ export const YARD_LAMPS: [number, number, number, number][] = [[GJB_LIB.lamp[0],
  * walkable open ground, 16 m a lamp; some corners stay dark on purpose.
  */
 export const NIGHT_LIGHTS: [number, number, number, number, number?][] = [
-  [247.5, -137.5, -0.71, -0.71], [-57.5, -16.5, -0.71, 0.71], [199.5, -160.5, 0, 1], [134.5, 22.5, 0, -1], [172.5, -174.5, -0.71, 0.71], [-184.5, -111.5, -0.71, 0.71, -1],
+  [247.5, -137.5, -0.71, -0.71], [-57.5, -16.5, -0.71, 0.71], [199.5, -160.5, 0, 1], [130.4, 41, 1, 0], [172.5, -174.5, -0.71, 0.71], [-184.5, -111.5, -0.71, 0.71, -1],
   [147.5, -188.5, -1, 0], [-33, -38.5, 0, -1], [-59.3, -48.5, -1, 0], [-45.5, -8.6, 0, -1], [18.5, 29.5, -1, 0], [44.5, -181.5, 0.71, -0.71],
   [-11.5, 39.1, 1, 0], [223.5, -147.5, 0, 1], [-0.5, -208.5, 0, 1], [97.5, 22.5, 0.71, 0.71], [-38.5, 82.5, -0.71, 0.71], [202.5, -122.5, 0, -1],
   [-79.5, 1.5, 0, 1], [-60.7, -76.5, -1, 0], [99.5, 61.5, -0.71, -0.71], [261.5, -114.5, -1, 0], [175.5, -146.5, 0.71, -0.71], [-6.5, -1.5, 1, 0, 6],
   [14.5, 76.5, 0.71, 0.71], [130.5, -167.2, -0.71, 0.71, -1], [24.5, 126, 1, 0], [40.5, -135.5, -1, 0], [-149.5, -109.5, 0, 1], [-111.5, -100.5, 0, -1],
-  [75.5, 39.5, 0.71, 0.71], [-64.5, 76.5, 1, 0], [-11.5, -183.5, 1, 0], [118.5, -92.5, -1, 0], [-186.5, -88.5, -0.71, -0.71], [-7.71, -137.33, 1, 0],
-  [-196.5, -133.5, 1, 0], [-79.5, 34.5, 1, 0], [17.5, 10.5, -1, 0, 6], [-35.5, -102.5, 0, -1], [127.5, 44.5, 1, 0], [148.5, -1.5, 1, 0],
-  [-19.5, 133.5, 0, 1], [-48.5, 29.5, 0, -1], [122.5, 3, -1, 0], [119.5, -29.5, -0.71, 0.71], [-48.5, -177, -1, 0], [266.5, -140.5, -0.71, 0.71],
+  [75.5, 39.5, 0.71, 0.71], [-64.5, 76.5, 1, 0], [-11.5, -183.5, 1, 0], [-186.5, -88.5, -0.71, -0.71], [-7.71, -137.33, 1, 0],
+  [-196.5, -133.5, 1, 0], [-79.5, 34.5, 1, 0], [17.5, 10.5, -1, 0, 6], [-35.5, -102.5, 0, -1], [127.5, 44.5, 1, 0], [135.8, 22.8, -0.71, 0.71],
+  [-19.5, 133.5, 0, 1], [-48.5, 29.5, 0, -1], [109.5, -19.5, 0, 1], [117.5, -76.5, 0, 1], [108.5, -99.5, 0, 1], [-48.5, -177, -1, 0], [266.5, -140.5, -0.71, 0.71],
   [32.5, 89.5, -0.71, 0.71], [109.5, 41.5, -1, 0], [-2.5, 120.5, 0, 1], [-17.5, -49.5, 0, 1], [112.0, -156.6, -0.71, 0.71, -1],
   [-20.5, 61.4, 0, -1],
 ];
@@ -979,9 +996,6 @@ export const PATHS: PathDef[] = [
   { id: 'entry_south_walkway', surface: 'plaza', width: 3.5, pts: [[GX - 2, -122.2], [156, -122.2], [150, -121.3], [140, -119.3], [120, -117.1], [104, -115.6]] },
   // GJBC east promenade (grey two-tone pavers), forecourt → Law terrace stair → F-Block
   { id: 'east_promenade', surface: 'buffpaver', width: 9, pts: [[90.5, -113], [92, -95], [95, -60], [98.5, -10], [100.2, 11.6]] },
-  // diagonal path across the east lawn
-  // diagonal path across the east lawn to the parking's middle door
-  { id: 'lawn_diagonal', surface: 'greypaver', width: 3, pts: [[100.6, -50], [118.4, -64]] },
   // footway round the Open Air Theatre
   { id: 'oat_footway', surface: 'paver', width: 2.5, pts: [[37.6, -117.5], [37.3, -120.6]] },
 ];
@@ -1003,11 +1017,11 @@ export const AREAS: AreaDef[] = [
   { id: 'loop_verge', kind: 'lawn', poly: [[loopKerbX(-164.4) + 0.4, -164.4], [96, -164.4], [96, -173.5], [93.8, -172.6]] },
   // east lawn (Student Lounge + garden) between GJBC's east promenade and the 2-wheeler parking: young trees, white low
   // walls; the reflecting pool at its north end, the parking's corten face on its east side (reference/GJB_NOTES.md §4)
-  { id: 'east_lawn', kind: 'lawn', poly: [[104, -104.2], [118.4, -104.2], [118.4, -30.5], [121.2, -30.5], [121.2, -4], [103.5, -3], [103.1, -10], [99.6, -60], [97.0, -90], [96.7, -94], [104, -94]] },
-  // 2-wheeler parking: concrete ground floor under the deck; paved pool court + strip along the corten face; north entry strip
+  { id: 'east_lawn', kind: 'lawn', poly: [pkAt(GARDEN.w, GARDEN.cross[1]), pkAt(GARDEN.e, GARDEN.cross[1]), pkAt(GARDEN.e, GARDEN.lawnS), pkAt(GARDEN.w, GARDEN.lawnS)] },
+  // 2-wheeler parking: the lower floor; the court round the pool; the strip between the entry walkway and the yard
   { id: 'parking_floor', kind: 'concrete', poly: PARKING_FOOTPRINT },
-  { id: 'parking_apron', kind: 'greypaver', poly: [[101, -110.6], [PARKING.x0, -110.6], [PARKING.x0, -30.5], [118.4, -30.5], [118.4, -104.2], [100.9, -104.2]] },
-  { id: 'parking_entry', kind: 'greypaver', poly: [[119.6, -115.3], [PARKING.backX, -117.2], [PARKING.backX, PARKING.z0], [119.6, PARKING.z0]] },
+  { id: 'parking_apron', kind: 'beigeslab', poly: [[104, -110.6], [119.4, -110.6], pkAt(-0.5, 2), pkAt(-0.5, GARDEN.lawnN), [104, -101.25]] },
+  { id: 'parking_entry', kind: 'greypaver', poly: [[119.4, -115.3], [137, -117.2], pkAt(PARKING.lane.u1, 0), pkAt(0, 0)] },
   // Open Air Theatre lawn
   // Open Air Theatre ground (paved; tiers, stage, terrace are geometry in src/world/oat.ts). Kind is not lawn any more.
   { id: 'oat_lawn', kind: 'concrete', poly: [[4.0, -120.5], [3.7, -149.7], [12.5, -150.2], [21.4, -146.4], [27.6, -138.6], [31.5, -123.6], [10.4, -121.3]] },
@@ -1061,8 +1075,6 @@ export const AREAS: AreaDef[] = [
   // F-Block's court: the same large grey slabs with darker bands as the promenade (2024 walk 19:16–19:22)
   { id: 'f_court', kind: 'buffpaver', poly: F_COURT.paving },
   { id: 'f_court_slab', kind: 'concrete', bare: true, poly: F_COURT.slab },
-  // food point apron
-  { id: 'food_apron', kind: 'concrete', poly: [[121.5, -30], [133.4, -30], [133.4, -3], [121.5, -3]] },
   // outside forecourt (grey interlocking pavers) between the gate and the ORR service road
   { id: 'gate_forecourt', kind: 'concrete', poly: [[GX - 1, -151.4], [GX, -145.7], [GX, -120.6], [184, -120.8], [214, -122], [216, -122.4], [216, -128.4], [196, -139], [182, -146.6], [172, -148.8]] },
   // pedestrian path strips
@@ -1088,6 +1100,13 @@ export const AREAS: AreaDef[] = [
   { id: 'hy_back', kind: 'lawn', y: 0.05, poly: [[45.0, 99.6], [73.0, 99.0], [71.6, 101.0], [27.5, 136.4], [26.6, 134.8], [44.6, 121.6]] },
   { id: 'frangipani_garden_w', kind: 'lawn', poly: [[loopKerbX(EAST_PLAZA.pool.z1) + 2.5, EAST_PLAZA.pool.z1], [EAST_PLAZA.pool.x0, EAST_PLAZA.pool.z1], [EAST_PLAZA.pool.x0, EAST_PLAZA.pool.z0], [loopKerbX(EAST_PLAZA.pool.z0) + 2.5, EAST_PLAZA.pool.z0]] },
   { id: 'frangipani_garden_e', kind: 'lawn', poly: [[EAST_PLAZA.pool.x1, EAST_PLAZA.pool.z1], [103.3, EAST_PLAZA.pool.z1], [103.3, EAST_PLAZA.pool.z0], [EAST_PLAZA.pool.x1, EAST_PLAZA.pool.z0]] },
+  // the garden before the parking (gjb/eastGarden.ts): its planted north part, the paths, the paved south end, the yard behind F-Block
+  { id: 'east_garden_n', kind: 'lawn', poly: [[104, -101.25], pkAt(GARDEN.e, GARDEN.lawnN), pkAt(GARDEN.e, GARDEN.cross[0]), pkAt(GARDEN.w, GARDEN.cross[0]), [97.0, -90], [96.7, -94], [104, -94]] },
+  { id: 'east_garden_path', kind: 'beigeslab', poly: [pkAt(GARDEN.e, GARDEN.lawnN), pkAt(-0.5, GARDEN.lawnN), pkAt(-0.5, GARDEN.lawnS), pkAt(GARDEN.e, GARDEN.lawnS)] },
+  { id: 'east_garden_cross', kind: 'beigeslab', poly: [pkAt(GARDEN.w, GARDEN.cross[0]), pkAt(GARDEN.e, GARDEN.cross[0]), pkAt(GARDEN.e, GARDEN.cross[1]), pkAt(GARDEN.w, GARDEN.cross[1])] },
+  { id: 'east_garden_s', kind: 'beigeslab', poly: [pkAt(GARDEN.w, GARDEN.lawnS), pkAt(-0.5, GARDEN.lawnS), pkAt(-0.5, 110.6), pkAt(GARDEN.w, 110.6)] },
+  { id: 'hy_east_soil', kind: 'redsoil', y: 0.05, poly: [pkAt(GARDEN.w, 110.6), pkAt(-0.5, 110.6), pkAt(-0.5, GARDEN.lane[0]), pkAt(GARDEN.w, GARDEN.lane[0])] },
+  { id: 'f_yard', kind: 'concrete', bare: true, poly: [pkAt(GARDEN.w, GARDEN.lane[0]), pkAt(0.05, GARDEN.lane[0]), pkAt(0.05, 122), pkAt(0.5, 122), pkAt(0.5, 130.4), pkAt(8.6, 130.5), [136.8, 21.4], [137.1, 40], [133.8, 50.5], [128.6, 62], [124.7, 34.8], [122.1, 35.15], [118.3, 12.7], [116.9, 12.8], [115.7, 6.7], [104.4, 8.2]] },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -1142,19 +1161,20 @@ export const STATIONS: StationDef[] = [
   { id: 'ammo_gate', kind: 'ammo', pos: [150, -121], cost: 250, label: 'Ammo crate' },
   // moved from the Quad (22.5, −33) into the enterable G-floor east lobby; belongs back in the Quad's SW arcade on L1 once levels land
   { id: 'ammo_court', kind: 'ammo', pos: [64, -81], cost: 250, label: 'Ammo crate' },
-  { id: 'ammo_food', kind: 'ammo', pos: [127, -27.5], cost: 250, label: 'Ammo crate' },
+  // the paved south end of the garden before the parking
+  { id: 'ammo_food', kind: 'ammo', pos: pkAt(-15.2, 98.7), face: propToward(pkAt(-15.2, 98.7), pkAt(-15.2, 100.3)), cost: 250, label: 'Ammo crate' },
   { id: 'ammo_bblock', kind: 'ammo', pos: [-30, -108.6], cost: 250, label: 'Ammo crate' },
   { id: 'med_admission', kind: 'health', pos: [GX - 6.5, -122.3], cost: 400, label: 'First-aid kit' },
   // moved from the Quad (45.5, −78) into the enterable G-floor cafeteria; belongs back in the Quad's east arcade on L1 once levels land
   { id: 'med_court', kind: 'health', pos: [74.8, 4], cost: 400, label: 'First-aid kit' },
   { id: 'buy_shotgun', kind: 'weapon', item: 'shotgun', pos: [GX - 1.9, -138.4], face: -Math.PI / 2, cost: 1200, label: 'Security locker — Shotgun' },
-  { id: 'buy_smg', kind: 'weapon', item: 'smg', pos: [133, -24.5], cost: 1500, label: 'Canteen stash — SMG' },
+  { id: 'buy_smg', kind: 'weapon', item: 'smg', pos: pkAt(-2.4, 106.2), face: propToward(pkAt(-2.4, 106.2), pkAt(-0.6, 106.2)), cost: 1500, label: 'Canteen stash — SMG' },
   { id: 'buy_rifle', kind: 'weapon', item: 'rifle', pos: [50, -124.2], cost: 2500, label: 'NCC armoury — Rifle' },
   // inside the enterable interiors (`y` = the floor the player stands on; Props fits the prop within that storey)
   // admission / enquiry hall by the main gate: west wall by the entrance (floor slab 5 cm over the raised forecourt)
   { id: 'buy_smg_adm', kind: 'weapon', item: 'smg', pos: [158.1, -118.0], y: TERRAIN.h + 0.05, cost: 1500, label: 'Admissions office locker — SMG' },
-  // 2-wheeler parking, PES Innovation Lab: the open south end past the desk rows
-  { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: [124.4, -31.9], y: PARKING.road, cost: 2500, label: 'Innovation Lab crate — Rifle' },
+  // 2-wheeler parking, PES Innovation Lab: past the desk rows
+  { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: pkAt(10.4, 120.4), y: PARKING.road, face: propToward(pkAt(10.4, 120.4), pkAt(10.4, 122)), cost: 2500, label: 'Innovation Lab crate — Rifle' },
   // GJBC G-05 electronics lab: on the side wall beside the boards, in the aisle in front of the bench rows
   { id: 'buy_shotgun_gjb', kind: 'weapon', item: 'shotgun', pos: [29.9, -93.8], y: 0, face: propToward([29.9, -93.8], [28, -93.8]), cost: 1200, label: 'Electronics lab cabinet — Shotgun' },
   // BE block 1st floor computer lab (west wing, far half): the strip behind the last bench row
@@ -1166,7 +1186,7 @@ export const STATIONS: StationDef[] = [
   { id: 'ammo_be', kind: 'ammo', pos: bePt(13.98, 19.0), y: BE_LEVELS.F2, face: propToward(bePt(13.98, 19.0), bePt(13.98, 20.9)), cost: 250, label: 'Ammo crate' }, // BE 2nd floor lab, behind the benches
   { id: 'ammo_gjb_l2', kind: 'ammo', pos: [76.5, -82.0], y: GJB_L2, cost: 250, label: 'Ammo crate' }, // GJBC L2 lounge, east of the classroom doors
   { id: 'ammo_mrd', kind: 'ammo', pos: mrdAt(8.4, 6.9), y: MRD_LV.f0, face: propToward(mrdAt(8.4, 6.9), mrdAt(8.4, 8.6)), cost: 250, label: 'Ammo crate' }, // MRD lobby, back wall past the office door
-  { id: 'med_huawei', kind: 'health', pos: [133.5, -31.9], y: PARKING.road, face: propToward([133.5, -31.9], [133.5, -30]), cost: 400, label: 'First-aid kit' }, // parking: Robotics lab, back wall
+  { id: 'med_huawei', kind: 'health', pos: pkAt(21.4, 115.4), y: PARKING.road, face: propToward(pkAt(21.4, 115.4), pkAt(21.4, 114.2)), cost: 400, label: 'First-aid kit' }, // parking: Robotics lab, by the stair wall
   // grenade crate (tops grenades up; ammo crates do too) at the back gate, which has no ammo crate within 60 m
   { id: 'nades_west', kind: 'grenade', pos: [-175.5, -103], face: propToward([-175.5, -103], [-175.5, -101.4]), cost: 200, label: 'Grenade crate' },
   { id: 'med_be', kind: 'health', pos: bePt(-16.0, 11.9), y: BE_LEVELS.G, face: propToward(bePt(-16.0, 11.9), bePt(-16.0, 10.02)), cost: 400, label: 'First-aid kit' }, // BE ground floor office, against the front wall
