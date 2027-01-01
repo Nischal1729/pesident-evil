@@ -55,8 +55,8 @@ export const ENCORE = {
 const DEAF: Hint = { id: 'clap', title: 'They are clapping', text: 'They hear nothing now: run, shoot, do what you have to', tone: 'good' };
 const HUSH: Hint = { id: 'hush', title: 'It is quiet', text: 'Walk. Do not run and do not shoot until they clap again', tone: 'warn' };
 
-export const L_NASREEN = { body: 'female' as const, skin: '#a36a45', hair: '#120e0c', shirt: '#23262b', pants: '#2b2f38', shoes: '#e8e8e8', accessory: '#2d59a8', seed: 57 };
-export const L_HEGDE = { body: 'male' as const, skin: '#8d5a3b', hair: '#6a6660', shirt: '#dfe3e6', pants: '#4a4238', shoes: '#2a1f18', seed: 64 };
+export const L_NASREEN = { body: 'female' as const, skin: '#a36a45', hair: '#120e0c', shirt: '#23262b', pants: '#2b2f38', shoes: '#e8e8e8', accessory: '#2d59a8', seed: 57, marks: { glasses: true, age: 0.2 } };
+export const L_HEGDE = { body: 'male' as const, skin: '#8d5a3b', hair: '#6a6660', shirt: '#dfe3e6', pants: '#4a4238', shoes: '#2a1f18', seed: 64, marks: { glasses: true, age: 0.95 } };
 
 /** At one of the side doors: on the way in that is inside, on the way out it is outside (nobody has to find the exact line). */
 const atDoor = (p: Survivor): boolean => p.alive && ENCORE.doors.some((d) => Math.hypot(p.pos.x - d[0], p.pos.z - d[2]) < 2.2 && Math.abs(p.pos.y - d[1]) < 2);

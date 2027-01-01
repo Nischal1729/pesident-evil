@@ -95,6 +95,8 @@ export interface Look {
   shoes: string;
   accessory?: string;
   seed: number;
+  /** what makes a face this person's: folds of age (0..1), a bindi, glasses, which of the body's haircuts */
+  marks?: { age?: number; bindi?: boolean; glasses?: boolean; cut?: number };
 }
 
 export class Survivor extends Actor {

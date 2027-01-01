@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { injectWorldLighting } from '../../world/materials';
 import type { Body } from './bodies';
 import { PARAMS, type PosePool } from './crowd';
-import { SHAPES } from './faces';
+import { FACE_HEAD, SHAPES } from './faces';
+import { FaceMap } from './facemap';
 import { B } from './rig';
 import { strandTexture } from './hair';
 
@@ -90,7 +91,7 @@ void chFace() {
   int c = int(aFace.x + 0.5) - 1, row = int(${shadow ? 'aRowS' : 'aRow'} + 0.5), o = CH_BONES * 3 + CH_PARAMS;
   if (c < 0 || texelFetch(uPose, ivec2(o + 1, row), 0).x <= 0.0) return;
   for (int i = 0; i < CH_FACE / 4; i++) {
-    vec4 w = texelFetch(uPose, ivec2(o + 2 + i, row), 0);
+    vec4 w = texelFetch(uPose, ivec2(o + CH_HEAD + i, row), 0);
     for (int k = 0; k < 4; k++) {
       if (abs(w[k]) < 0.004) continue;
       int s = i * 4 + k;
@@ -139,7 +140,7 @@ const VMAIN = /* glsl */ `
   vec4 tc = chParam(reg < 4 ? reg : reg == 4 ? 5 : reg == 8 ? 8 : reg == 9 ? 9 : 0);
   vec4 sk = chParam(4);
   vChTint = tc.rgb;
-  vChSkin = mix(vec3(dot(sk.rgb, vec3(0.2126, 0.7152, 0.0722))), sk.rgb, 0.90) * vec3(0.985, 1.0, 0.93);
+  vChSkin = mix(vec3(dot(sk.rgb, vec3(0.2126, 0.7152, 0.0722))), sk.rgb, 0.84) * vec3(1.0, 0.985, 0.95);
   vChFx = vec4(chParam(0).a, chParam(1).a, chParam(2).a, chParam(3).a);
   vChFx2 = vec4(sk.a, chParam(5).a, p6.x, p6.y);
   vChFx3 = vec4(float(reg), p6.w, p7.y, p7.z);
@@ -159,8 +160,11 @@ const VMAIN = /* glsl */ `
 `;
 
 /** Riot helmets, backpacks and lanyards are part of the mesh and folded away when not worn. */
-const VHIDE = /* glsl */ `if (aRegion.x > 6.5) {
+const VHIDE = (shadow: boolean): string => /* glsl */ `if (aRegion.x > 6.5) {
   float worn = aRegion.x < 7.5 ? chParam(6).z : aRegion.x < 8.5 ? chParam(8).a : chParam(9).a;
+  #ifdef CH_FACE
+  if (aRegion.x > 11.5) worn = texelFetch(uPose, ivec2(CH_BONES * 3 + CH_PARAMS + 3, int(${shadow ? 'aRowS' : 'aRow'} + 0.5)), 0).y;
+  #endif
   if (worn < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }
 if (aRegion.y > 0.5 && aRegion.x > 2.5 && aRegion.x < 3.5) { // locks of the cuts this one does not wear; heads that are gone
@@ -174,7 +178,7 @@ const VSWAY = 'transformed += chParam(10).xyz * max(aTan.w, 0.0);';
 /** Backpack and ID card hang on the chest and swing (chParam(11), (12): how far, in the space of the unposed body; straps and neck stay). */
 const VHANG = /* glsl */ `if (aRegion.x > 7.5) {
   if (aRegion.x < 8.5) transformed += chParam(11).xyz * (smoothstep(-0.07, -0.2, position.z) * mix(0.4, 1.0, clamp((1.5 - position.y) * 2.2, 0.0, 1.0)));
-  else if (position.z > 0.0) { float hang = clamp((1.5 - position.y) * 3.6, 0.0, 1.0); transformed += chParam(12).xyz * (hang * hang); }
+  else if (position.z > 0.0 && aRegion.x < 11.5) { float hang = clamp((1.5 - position.y) * 3.6, 0.0, 1.0); transformed += chParam(12).xyz * (hang * hang); }
 }`;
 
 const FPARS = /* glsl */ `
@@ -194,6 +198,11 @@ varying vec4 vChTan;
 flat varying vec4 vChCard;
 #ifdef CH_FACE
 flat varying float vChPart; // behind the lips: 1 upper teeth, 2 lower teeth, 3 tongue, 4 walls
+uniform sampler2D uFaceMap; // skin in close-up (facemap.ts): colour, hair | normal, roughness, how much it takes over
+uniform vec4 uFaceFit;      // from the atlas to it
+uniform float uFaceOn;
+uniform sampler2D uFaceLines; // folds: forehead, frown, smile, age
+vec3 chFold;                // how deep here, and the slope
 uniform vec4 uChMouth;      // edges of the teeth (y), front of the upper ones (z), half their width
 #endif
 uniform sampler2D uChHair;
@@ -228,6 +237,28 @@ else if (chT.a < 0.42) discard;
 vec4 chN = texture2D( normalMap, vNormalMapUv );
 vec3 chM = texture2D( uChMask, vMapUv ).rgb;
 if (chHair > 0.5) { chN = vec4(0.5, 0.5, 0.55, 1.0); chM = vec3(1.0, 0.0, 0.12); }
+float chTake = 0.0;
+#ifdef CH_FACE
+{ // the front of the head has a map of its own, five texels a millimetre
+  vec2 q = vMapUv * uFaceFit.xz + uFaceFit.yw, gx = dFdx(vMapUv) * uFaceFit.xz * vec2(1.0, 0.5), gy = dFdy(vMapUv) * uFaceFit.xz * vec2(1.0, 0.5);
+  if (uFaceOn > 0.0 && chHair < 0.5 && abs(vChFx3.x - 3.0) < 0.5 && q.x > 0.0 && q.x < 1.0 && q.y > 0.004 && q.y < 0.996) {
+    vec4 lo = textureGrad( uFaceMap, vec2(q.x, q.y * 0.5 + 0.5), gx, gy ), hi = textureGrad( uFaceMap, vec2(q.x, q.y * 0.5), gx, gy );
+    chTake = lo.a * uFaceOn;
+    chT.rgb = mix(chT.rgb, hi.rgb * (hi.rgb * (hi.rgb * 0.305306011 + 0.682171111) + 0.012522878), chTake);
+    chM.rg = mix(chM.rg, vec2(hi.a, 1.0 - hi.a), chTake);
+    chN.xyz = mix(chN.xyz, lo.xyz, chTake);
+    // folds come with the expression and stay with age
+    vec4 ln = texelFetch(uPose, ivec2(CH_BONES * 3 + CH_PARAMS + 2, int(vChCard.w + 0.5)), 0);
+    ln = vec4(min(vec3(1.0), ln.rgb * (0.75 + 0.5 * ln.a) + ln.a * vec3(0.45, 0.35, 0.60)), ln.a * 0.8) * chTake * (1.0 - hi.a);
+    if (dot(ln, vec4(1.0)) > 0.01) {
+      vec2 fx = gx * vec2(1.0, 2.0), fy = gy * vec2(1.0, 2.0);
+      float f0 = dot(textureGrad( uFaceLines, q, fx, fy ), ln), f1 = dot(textureGrad( uFaceLines, q + vec2(0.0024, 0.0), fx, fy ), ln), f2 = dot(textureGrad( uFaceLines, q + vec2(0.0, 0.0024), fx, fy ), ln);
+      chN.xy += vec2(f1 - f0, f0 - f2) * 0.85;
+      chT.rgb *= 1.0 - vec3(0.24, 0.29, 0.30) * min(f0, 1.0);
+    }
+  }
+}
+#endif
 chRough = chN.b;
 chSkinM = chM.g;
 chWetBlood = 0.0;
@@ -245,6 +276,7 @@ if (chHair < 0.5 && abs(vChFx3.x - 3.0) < 0.5) { // the scalp: hair thins out ha
   float up = (vChTan.w * 255.0 - 128.0) * 0.0005, thick = smoothstep(-0.002, 0.020, up + (n2.r - 0.5) * 0.010 + (n1.g - 0.5) * 0.006);
   thick = mix(thick, smoothstep(0.25, 0.75, thick + (n2.a - 0.5) * 0.5), 0.5) * mix(0.80, 1.0, smoothstep(0.008, 0.034, up)); // clipped hair: skin shows between
   chM.rg = mix(chM.rg, vec2(thick, 1.0 - thick), vChTan.x);
+  chRough = mix(chRough, 0.85, chM.r * step(0.01, vChTan.x)); // the locks shine, not the head under them
   chT.rgb = mix(chT.rgb, mix(vec3(0.47 + 0.06 * n2.a), min(chT.rgb, vec3(0.6)) * mix(1.0, 0.55, smoothstep(0.010, 0.050, up)), thick), vChTan.x);
 }
 vec3 chC = chT.rgb * (2.0 * (chM.r * vChTint + chM.g * vChSkin) + chRest);
@@ -300,7 +332,7 @@ if (vChFx3.x < 2.5 || abs(vChFx3.x - 6.0) < 0.5) { // ---- clothes
 }
 // ---- skin from close by: pores and fine lines break up the shine
 float chPore = texture2D( uChNoise, vMapUv * 31.0 ).a - 0.5;
-float chLive = chHair < 0.5 && (abs(vChFx3.x - 3.0) < 0.5 || vChFx3.x < 2.5 || abs(vChFx3.x - 6.0) < 0.5) ? smoothstep(0.5, 0.95, chM.g) : 0.0;
+float chLive = chHair < 0.5 && (abs(vChFx3.x - 3.0) < 0.5 || vChFx3.x < 2.5 || abs(vChFx3.x - 6.0) < 0.5) ? smoothstep(0.5, 0.95, chM.g) * (1.0 - 0.8 * chTake) : 0.0;
 chC *= 1.0 + chLive * chPore * 0.16;
 chRough = clamp(chRough + chLive * (chPore * 0.22 + (n2.a - 0.5) * 0.10), 0.05, 1.0);
 chH += chLive * chPore * 0.020;
@@ -315,7 +347,7 @@ if (abs(vChFx3.x - 5.0) < 0.5) { // ---- the eye, drawn on the eyeball where it 
   #ifdef CH_FACE
   vec4 gz = texelFetch(uPose, ivec2(CH_BONES * 3 + CH_PARAMS, row), 0);
   st = texelFetch(uPose, ivec2(CH_BONES * 3 + CH_PARAMS + 1, row), 0);
-  lw = texelFetch(uPose, ivec2(CH_BONES * 3 + CH_PARAMS + 2, row), 0); // the first four shapes: lids left, right, wide, narrowed
+  lw = texelFetch(uPose, ivec2(CH_BONES * 3 + CH_PARAMS + CH_HEAD, row), 0); // the first four shapes: lids left, right, wide, narrowed
   if (st.x > 0.0) g = (sd > 0.0 ? gz.xy : gz.zw) * st.x * 0.012 / uChBall.w; // (the eyeballs of these heads are larger than real ones: the iris moves as far as a real one's)
   #endif
   vec3 dir = vec3(sin(g.x) * cos(g.y), sin(g.y), cos(g.x) * cos(g.y)), eu = normalize(vec3(dir.z, 0.0, -dir.x)), ev = cross(dir, eu);
@@ -352,7 +384,13 @@ if (abs(vChFx3.x - 5.0) < 0.5) { // ---- the eye, drawn on the eyeball where it 
 }
 #ifdef CH_FACE
 bool chInMouth = vChPart > 0.5;
-if (chInMouth) { // ---- teeth, tongue and cheeks (millimetres behind the front teeth; the texture has twenty texels for a row of teeth)
+if (chTake > 0.0 && texelFetch(uPose, ivec2(CH_BONES * 3 + CH_PARAMS + 3, int(vChCard.w + 0.5)), 0).x > 0.5) { // ---- a bindi between the brows
+  float r = length((vChRest.xy - vec2(0.0, uChBall.y + 0.0185)) * vec2(1000.0, 940.0)), px = max(fwidth(r), 0.05), dot_ = smoothstep(3.1 + px, 3.1 - px, r);
+  chC = mix(chC, vec3(0.120, 0.003, 0.008), dot_); chRough = mix(chRough, 0.60, dot_); chSkinM *= 1.0 - dot_;
+}
+if (vChFx3.x > 11.5) { // ---- the frame of a pair of glasses
+  chC = vec3(0.014, 0.011, 0.010); chRough = 0.24; chSkinM = 0.0; chInMouth = true;
+} else if (chInMouth) { // ---- teeth, tongue and cheeks (millimetres behind the front teeth; the texture has twenty texels for a row of teeth)
   vec3 q = (vChRest.xyz - vec3(0.0, 0.0, uChMouth.z)) * 1000.0;
   float wide = uChMouth.w * 1000.0 / 25.0, back = max(0.0, -q.z), deep = smoothstep(2.0, 26.0 * wide, back + abs(q.x) * 0.35);
   if (vChPart < 2.5) {
@@ -382,7 +420,9 @@ if (chHair > 0.5) { // black hair is dark brown where the light gets into it
 {
   float inf = vChFx2.x;
   bool eye = abs(vChFx3.x - 5.0) < 0.5;
+  #ifndef CH_FACE
   chC = mix(chC, max(chC, vChSkin * 0.66), chM.g * (1.0 - smoothstep(0.05, 0.25, inf))); // before it all: no bruised sockets, no dark lips
+  #endif
   // ---- dead skin: the warmth drains to an ashen, waxy grey, lividity pools, veins darken
   float l = dot(chC, vec3(0.2126, 0.7152, 0.0722));
   vec3 dead = mix(vec3(l) * vec3(1.06, 1.04, 0.90), chC, 0.42);
@@ -496,6 +536,12 @@ const FRIM = /* glsl */ `
   vec3 amb = irradiance * RECIPROCAL_PI;
   if (!chInMouth) reflectedLight.indirectDiffuse += amb * rim * (0.35 + 0.65 * sky) * ((chHair > 0.5 ? 0.05 * chLock.r * vChTan.w : abs(vChFx3.x - 3.0) < 0.5 ? 0.012 : 0.05) + diffuseColor.rgb * 1.4);
   reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.10, 0.97, 0.92), chSkinM);
+  #ifdef CH_FACE
+  if (abs(vChFx3.x - 5.0) < 0.5 && !chInMouth) { // the brightest part of the sky (or of the room) in the wet of the eye: what makes it alive
+    vec3 r = reflect(-normalize(vViewPosition), normal), d = normalize(up * 0.62 + vec3(-0.34, 0.0, 0.85));
+    reflectedLight.indirectSpecular += amb * 1.5 * smoothstep(0.962, 0.985, dot(r, d)) * smoothstep(0.30, 0.75, chSky);
+  }
+  #endif
   #ifdef CH_INFECTED
   totalEmissiveRadiance += vec3(1.0, 0.3, 0.1) * (0.55 * uChHighlight * smoothstep(0.2, 0.3, vChFx2.x) * (0.05 + pow(1.0 - nv, 1.6))); // "easier to see" option
   #endif
@@ -511,6 +557,7 @@ float chLobe(vec3 t, vec3 h, float e) { float d = dot(t, h); return smoothstep(-
 vec3 chHairSpec(vec3 n, vec3 v, vec3 l) {
   vec3 h = normalize(l + v), a = normalize(chStrand - n * 0.10), b = normalize(chStrand + n * 0.14);
   float vis = clamp(dot(n, l) * 1.3 + 0.35, 0.0, 1.0) * vChTan.w;
+  if (vChCard.x > 254.5) return vec3(0.0); // lashes
   return vis * (vec3(0.055) * chLobe(a, h, 90.0) * (0.15 + 3.2 * chLock.r * chLock.r) + vec3(0.085, 0.052, 0.034) * chLobe(b, h, 22.0) + vec3(0.050, 0.026, 0.014) * pow(clamp(dot(-v, l), 0.0, 1.0), 6.0));
 }
 float chLampSpec(vec3 n, vec3 v, vec3 l, float r) { return chHair > 0.5 ? dot(chHairSpec(n, v, l), vec3(0.333)) * 7.0 : wlSpec(n, v, l, r); }
@@ -538,12 +585,12 @@ function skinVertex(shader: THREE.WebGLProgramParametersWithUniforms, shadow: bo
   vs = vs.replace('#include <skinnormal_vertex>', '\n#ifdef CH_FACE\nobjectNormal = normalize(objectNormal + chFaceN);\n#endif\nobjectNormal = vec3(dot(chB0.xyz, objectNormal), dot(chB1.xyz, objectNormal), dot(chB2.xyz, objectNormal));');
   vs = vs.replace('#include <skinning_vertex>', `${VHANG}\n#ifdef CH_FACE\ntransformed += chFaceP;\n#endif\ntransformed = vec3(dot(chB0, vec4(transformed, 1.0)), dot(chB1, vec4(transformed, 1.0)), dot(chB2, vec4(transformed, 1.0)));${VSWAY}${shadow ? '' : VMAIN}`);
   const anchor = '#include <clipping_planes_vertex>';
-  vs = vs.replace(anchor, `${VHIDE}\n${shadow ? VSHADOW : ''}\n${anchor}`);
+  vs = vs.replace(anchor, `${VHIDE(shadow)}\n${shadow ? VSHADOW : ''}\n${anchor}`);
   shader.vertexShader = vs;
 }
 
 /** the movements of a face */
-const faceUniforms = (b: Body): Record<string, { value: unknown }> => { if (!b.face) return {}; const k = new Float32Array(SHAPES); k.set(b.face.scale); return { uChMouth: { value: b.face.mouth }, uFaceTex: { value: b.face.tex }, uFaceK: { value: k } }; };
+const faceUniforms = (b: Body): Record<string, { value: unknown }> => { if (!b.face) return {}; const k = new Float32Array(SHAPES); k.set(b.face.scale); return { ...b.skinMap?.uniforms, uFaceLines: { value: FaceMap.lines(`${import.meta.env.BASE_URL}models/characters/face_lines.webp?v=1`) }, uChMouth: { value: b.face.mouth }, uFaceTex: { value: b.face.tex }, uFaceK: { value: k } }; };
 
 const GLOW: Record<string, string> = { z_bloater: '#b6e23a', z_spitter: '#9be02c', z_proctor: '#ff4a1c' };
 
@@ -554,7 +601,7 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
   m.side = THREE.DoubleSide;
   if (!b.alpha) m.shadowSide = THREE.BackSide;
   m.defines = { ...m.defines, CH_BONES: pool.bones, CH_PARAMS: PARAMS };
-  if (b.face) m.defines.CH_FACE = SHAPES;
+  if (b.face) { m.defines.CH_FACE = SHAPES; m.defines.CH_HEAD = FACE_HEAD; }
   const glows = !!GLOW[b.id];
   m.defines.CH_INFECTED = 1; // everyone: people can be hurt and can turn
   if (glows) m.defines.CH_GLOW = 1;
@@ -571,7 +618,7 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
     fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(chRough, 0.05, 1.0);');
     fs = fs.replace('#include <normal_fragment_maps>', FNORMAL);
     fs = fs.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += chEmit;\n#include <emissivemap_fragment>');
-    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (chHair > 0.5) { material.specularColorBlended = vec3(0.036, 0.031, 0.027) * vChTan.w * (0.12 + 3.2 * chLock.r * chLock.r); material.specularF90 = 0.30; } else if (abs(vChFx3.x - 3.0) < 0.5 && chSkinM < 0.5) { material.specularColorBlended *= 0.45; material.specularF90 = 0.35; } // hair: dull at grazing angles\nelse if (abs(vChFx3.x - 3.0) < 0.5) { float cav = smoothstep(0.08, 0.60, dot(chT.rgb, vec3(0.333))); material.specularColorBlended *= cav; material.specularF90 = 0.65 * cav; } // no sky in the line of the mouth, the nostrils, the folds of the lids\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= mix(0.55, 1.0, chIris); material.specularF90 = 0.20; }\nif (chInMouth) { material.specularColorBlended *= chSky * 3.0; material.specularF90 = 0.12 * chSky; }`);
+    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (chHair > 0.5) { material.specularColorBlended = vec3(0.036, 0.031, 0.027) * (vChCard.x > 254.5 ? 0.05 : vChTan.w) * (0.12 + 3.2 * chLock.r * chLock.r); material.specularF90 = 0.30; } else if (abs(vChFx3.x - 3.0) < 0.5 && chSkinM < 0.5) { material.specularColorBlended *= 0.22; material.specularF90 = 0.14; } // hair: dull at grazing angles\nelse if (abs(vChFx3.x - 3.0) < 0.5) { float cav = smoothstep(0.08, 0.60, dot(chT.rgb, vec3(0.333))); material.specularColorBlended *= cav * 0.62; /* skin: 2.5 % */ material.specularF90 = 0.65 * cav; } // no sky in the line of the mouth, the nostrils, the folds of the lids\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= mix(0.55, 1.0, chIris); material.specularF90 = 0.20; }\nif (chInMouth) { material.specularColorBlended *= chSky * 3.0; material.specularF90 = 0.12 * chSky; }`);
     fs = fs.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRIM}`);
     fs = fs.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )', 'getIBLRadiance( geometryViewDir, chFlat, material.roughness ) * chSky'));
     shader.fragmentShader = fs;

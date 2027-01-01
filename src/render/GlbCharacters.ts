@@ -25,7 +25,7 @@ const CROWD = ['z_polo', 'z_tee', 'z_track', 'z_shirt', 'z_denim', 'z_staff', 'z
 const SPECIAL = { spitter: 'z_spitter', screamer: 'z_screamer', bloater: 'z_bloater', riot: 'z_riot', brute: 'z_brute', crawler: 'z_crawler', proctor: 'z_proctor' } as const;
 const GUARD = 's_guard', ROLES = ['s_driver', 's_nurse', 's_aunty'];
 /** first names of the cast -> bodies in order of preference */
-const CAST: Record<string, string[]> = { Manjunath: [GUARD], Irfan: ['s_m3', 's_m1'], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'], Meera: ['s_f4'], Sister: ['s_nurse'], Leela: ['s_nurse'], Shanthamma: ['s_aunty'], Zoya: ['s_f3'], Kiran: ['s_m2'], Divya: ['s_f1'], Basavaraj: ['s_driver'] };
+const CAST: Record<string, string[]> = { Hegde: ['s_m1'], 'Mr.': ['s_m1'], Nasreen: ['s_f5', 's_f3'], Manjunath: [GUARD], Irfan: ['s_m3', 's_m1'], Ananya: ['s_f2', 's_f3'], Rahul: ['s_m4', 's_m1', 's_m2'], Meera: ['s_f4'], Sister: ['s_nurse'], Leela: ['s_nurse'], Shanthamma: ['s_aunty'], Zoya: ['s_f3'], Kiran: ['s_m2'], Divya: ['s_f1'], Basavaraj: ['s_driver'] };
 
 export function lookColors(look: Look, _zombie: boolean): LookColors {
   const c = (h: string): THREE.Color => new THREE.Color(h);
@@ -96,7 +96,8 @@ export class GlbCharacterLibrary {
     for (const c of [s.shirt, s.pants, s.shoes]) { const l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07; c.lerp(_grey.setRGB(l, l, l), 0.12).multiplyScalar(0.85); }
     s.hat.set(guard ? look.shirt : (look.accessory ?? look.pants));
     s.seed = ((look.seed ?? 0) * 0.137) % 1;
-    s.cut = Math.floor(rnd(look.seed ?? 0, 5) * 12);
+    s.age = look.marks?.age ?? 0; s.bindi = !!look.marks?.bindi; s.glasses = !!look.marks?.glasses;
+    s.cut = look.marks?.cut ?? Math.floor(rnd(look.seed ?? 0, 5) * 12);
     if (look.body === 'female') s.trim = 0.3 * rnd(look.seed ?? 0, 6);
     if (!guard) {
       if (look.accessory) s.lanyard = new THREE.Color(look.accessory);

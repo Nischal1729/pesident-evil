@@ -4,6 +4,7 @@ import type { Body } from './bodies';
 import type { ClipSet } from './clips';
 import { PARAMS, type Crowd, type PosePool } from './crowd';
 import { Face } from './face';
+import { FACE_TEXELS } from './faces';
 import { B, NALL, NCORE, Pose, type RigDef } from './rig';
 import { Ragdoll, type Ground } from './ragdoll';
 import type { Physics } from '../phys/Physics';
@@ -34,11 +35,13 @@ export interface Skin {
   cut: number; trim: number;
   /** woven into the shirt: 0 nothing, 1 plaid, 2 small checks, 3 pin stripes, 4 broad stripes */
   pattern: number;
+  /** folds of the face that stay (0 young .. 1 sixty), a bindi, glasses (bodies that have some: glasses.ts) */
+  age: number; bindi: boolean; glasses: boolean;
 }
 
 export const newSkin = (): Skin => ({
   shirt: new THREE.Color(1, 1, 1), pants: new THREE.Color(1, 1, 1), shoes: new THREE.Color(1, 1, 1), hair: new THREE.Color(1, 1, 1), skin: new THREE.Color(1, 1, 1), hat: new THREE.Color(1, 1, 1),
-  seed: 0, grime: 0, blood: 0, wound: 0, infection: 0, eyes: 0, pack: null, lanyard: null, cut: 0, trim: 0, pattern: 0,
+  seed: 0, grime: 0, blood: 0, wound: 0, infection: 0, eyes: 0, pack: null, lanyard: null, cut: 0, trim: 0, pattern: 0, age: 0, bindi: false, glasses: false,
 });
 
 export const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -129,6 +132,7 @@ export abstract class CharView {
     }
     o += 8; // effects, written every frame
     for (const c of [s.pack, s.lanyard]) { d[o++] = c?.r ?? 0; d[o++] = c?.g ?? 0; d[o++] = c?.b ?? 0; d[o++] = c ? 1 : 0; }
+    if (this.body.face) { const q = this.pool.paramsAt(this.row) + PARAMS * 4; d.fill(0, q, q + FACE_TEXELS * 4); d[q + 11] = s.age; d[q + 12] = s.bindi ? 1 : 0; d[q + 13] = s.glasses ? 1 : 0; }
     d[o + 3] = (s.cut < 0 ? 99 : Math.floor(s.cut) % this.body.cuts) + Math.min(0.99, s.trim);
   }
 
@@ -141,6 +145,7 @@ export abstract class CharView {
     this.faceDt = dt;
     const o = this.pool.paramsAt(this.row) + PARAMS * 4, on = this.doll ? 0 : Math.min(1, Math.max(0, (near - this.dist) / (near * 0.25))), p = this.root.position;
     if (on <= 0) { this.pool.data[o + 4] = 0; return; }
+    if (this.dist < near * 0.75) this.body.skinMap?.want(dt);
     f.tick(dt, on, this.pose, p.x, p.y, p.z, this.yaw, this.scale, hyp(this.mvx, this.mvz), this.pool.data, o);
     f.force(this.pool.data, o, this.body.faces!);
   }

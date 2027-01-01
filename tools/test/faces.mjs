@@ -67,6 +67,7 @@ export default async (t) => {
       }
     }, { cast, x, z, lamp: light === 'lamp', look: env.LOOK ? env.LOOK.split(',').map(Number) : null, say: env.SAY ?? '', face0: env.FACE ?? '', still: !env.MOVE });
     await t.evaluate(([w, h]) => { const c = (window.SHEET = document.createElement('canvas')); c.width = w; c.height = h; window.SCTX = c.getContext('2d'); window.SCTX.imageSmoothingQuality = 'high'; }, [cols * cw, cast.length * ch]);
+    await t.evaluate(async () => { for (const v of window.LAB) v.body.skinMap?.want(0); await new Promise((r) => setTimeout(r, 1500)); }); // (the close-up skin)
     await t.step(3);
     for (let i = 0; i < cast.length; i++) for (let f = 0; f < faces.length; f++) for (let k = 0; k < views.length; k++) {
       const [n, deg, up] = views[k];

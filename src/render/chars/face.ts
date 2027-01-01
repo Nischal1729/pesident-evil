@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { VISEMES, type Viseme } from '../../audio/visemes';
-import { SHAPES, type FaceSet } from './faces';
+import { FACE_HEAD, SHAPES, type FaceSet } from './faces';
 import { B, qmul, type Pose, type RigDef } from './rig';
 import type { FaceMood } from '../../sim/campaign/scenes';
 
@@ -74,11 +74,11 @@ export class Face {
   constructor(set: FaceSet, eye: THREE.Vector3, private rig: RigDef, private seed: number) {
     const J = rig.J, h = B.Head * 3;
     this.eyeX = eye.x; this.eyeY = eye.y - J[h + 1]; this.eyeZ = eye.z - J[h + 2];
-    this.heavy = 0.10 + 0.07 * Math.abs(Math.sin(seed * 37.3));
+    this.heavy = 0.05 + 0.07 * Math.abs(Math.sin(seed * 37.3));
     this.lop = Math.sin(seed * 91.7) * 0.5; // nobody smiles with both corners alike
     const at = (n: string): number[] => { const a = set.index.get(n); return a !== undefined ? [a] : [`${n}L`, `${n}R`].map((q) => set.index.get(q)).filter((q): q is number => q !== undefined); };
     for (const m of Object.values(MOODS)) for (const k of Object.keys(m)) this.name.set(k, at(k));
-    for (const k of ['blink', 'wide', 'browIn', 'brow', 'browDown', 'jaw', 'nostril', 'smile', 'press', 'suck', ...VISEMES]) this.name.set(k, at(k));
+    for (const k of ['blink', 'wide', 'browIn', 'brow', 'browDown', 'knit', 'sneer', 'cheek', 'squint', 'stretch', 'jaw', 'nostril', 'smile', 'press', 'suck', ...VISEMES]) this.name.set(k, at(k));
     for (const k of VISEMES) this.ix.push(at(k));
   }
 
@@ -184,6 +184,7 @@ export class Face {
     const calm = 1 - Math.min(1, speaks * 2);
     add('browIn', Math.max(0, Math.sin(t * 0.37 + this.seed * 7) * Math.sin(t * 0.83)) * 0.12 + this.out * 0.22);
     add('brow', this.out * (0.20 + 0.14 * Math.sin(t * 0.9)));
+    if (this.mood === 'calm') { add('browIn', 0.07); add('smile', 0.05 * calm); } // (a face at rest is not a stern one)
     add('press', Math.max(0, Math.sin(t * 0.21 + this.seed * 31) - 0.82) * 1.8 * calm);
     add('smile', Math.sin(t * 0.29 + this.seed * 3) * 0.03);
     const br = Math.sin(t * (1.5 + 3.4 * this.effort));
@@ -238,7 +239,10 @@ export class Face {
     // ---- out
     out[o] = this.ey - verge; out[o + 1] = this.ex; out[o + 2] = this.ey + verge; out[o + 3] = this.ex;
     out[o + 4] = on; out[o + 5] = this.tears; out[o + 6] = this.flush; out[o + 7] = this.sweat;
-    for (let i = 0; i < SHAPES; i++) out[o + 8 + i] = clamp(w[i], -1, 1.2) * on;
+    const of = (k: string): number => { const a = n.get(k)!; let s = 0; for (const i of a) s += w[i]; return Math.max(0, s / (a.length || 1)); };
+    out[o + 8] = Math.min(1, of('browIn') * 0.95 + of('brow') * 0.9) * on; out[o + 9] = Math.min(1, of('browDown') * 0.75 + of('knit') * 1.3 + of('sneer') * 0.9) * on;
+    out[o + 10] = Math.min(1, of('smile') * 0.95 + of('cheek') * 0.55 + of('squint') * 0.25 + of('stretch') * 0.3) * on;
+    for (let i = 0; i < SHAPES; i++) out[o + FACE_HEAD * 4 + i] = clamp(w[i], -1, 1.2) * on;
   }
 
   /** Fixed values, for pictures: 'smile=0.7+blink=1' (moods or shapes). */
@@ -249,6 +253,6 @@ export class Face {
   }
   private fixed = new Map<string, number>();
   /** (after tick) */
-  force(out: Float32Array, o: number, set: FaceSet): void { for (const [k, v] of this.fixed) { const i = set.index.get(k); if (i !== undefined) out[o + 8 + i] = v; else if (k === 'still') { this.next = 9; this.bt = -1; } } }
+  force(out: Float32Array, o: number, set: FaceSet): void { for (const [k, v] of this.fixed) { const i = set.index.get(k); if (i !== undefined) out[o + FACE_HEAD * 4 + i] = v; else if (k === 'still') { this.next = 9; this.bt = -1; } } }
 }
 void qmul;

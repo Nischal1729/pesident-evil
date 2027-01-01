@@ -17,8 +17,9 @@ interface Head { shapes: string[]; bodies: Record<string, { map: [number, number
 
 /** weights a character can carry: what the file holds, filled up to whole texels */
 export const SHAPES = 40;
-/** texels after the other parameters: where the eyes point, state of the skin, weights */
-export const FACE_TEXELS = 2 + SHAPES / 4;
+/** texels after the other parameters: where the eyes point; near, tears, flush, sweat; folds (forehead, frown, smile) and age; bindi, glasses; then the weights */
+export const FACE_HEAD = 4;
+export const FACE_TEXELS = FACE_HEAD + SHAPES / 4;
 
 export class FaceSet {
   /** name of a shape -> its place */
