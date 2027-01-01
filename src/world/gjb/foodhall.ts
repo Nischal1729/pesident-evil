@@ -1,12 +1,13 @@
 /**
  * The food hall: the long room on the ground floor of the Golden Jubilee Block behind the garden glazing, under the Assessment
- * Centre. Plan: GJB_FOOD in layout.ts. You come in from the admissions lounge in the north or through the steel door in the south.
+ * Centre. Plan: GJB_FOOD in layout.ts. You come in from the meeting rooms in the north (gjb/meetings.ts) or through the steel door in the south.
  *  - an aisle under square rings of light from door to door; west of it tables under a fat round duct and a row of granite piers
  *    with lamps (up and down) in front of a white parapet with orange benches and the dark of the podium behind it;
  *  - east of the aisle, between piers every 9 m: counter 2, the brick block with the wash room and the shut stair, the railed
  *    dining room with long oak tables along the garden glass, the queue, counter 1 with the cake cases, the store block.
+ *  - at the north end, east of PESU 52, the hall is narrower: tables in the west, a second railed dining room along the garden glass.
  * Sources: 2026 walk mrdbe_SmHnHHxbpaE 16:24–17:28 (south door northwards on the right, back along the same side), 2024 walk
- * gjbx_ZyeLAVjgiYk 18:03–18:36 (looking south) and 26:44–26:48 (through the lounge's door), 2026 walk gjbx_cFQAKKwyeWY
+ * gjbx_ZyeLAVjgiYk 18:03–18:36 (looking south) and 26:44–26:48 (through the meeting rooms' door: pier, railed room and counter on the left, tables on the right), 2026 walk gjbx_cFQAKKwyeWY
  * 11:16–11:36 (counter 1, queue, railed room), 2025 tour.mp4 16:30–16:46 (through the garden glass).
  * Ours: where the glass doors are, the staff passages wide enough to fight through, the link down to the south dining room.
  */
@@ -33,12 +34,13 @@ const pierE = Array.from({ length: H.east.n }, (_, i) => H.east.z0 + i * H.east.
 
 /** Stretches of the garden glazing with a room behind them [z north, z south]; elsewhere it stays the dark glass of the face. */
 export const FOOD_GLASS: V2[] = [[Z0, H.block2[0]], [H.block2[1], H.block1[0]]];
+const NO = H.north, XW = NO.x0;
 const GX = (z: number): number => fx(z);
 
 export function buildFoodHall(kit: WorldKit, signs: SignUVs): void {
   const g = new GroupKit(kit), wash = new GeoBuffer(), perf = new GeoBuffer({ color: true });
   shell(kit, g);
-  northWall(kit, g);
+  north(kit, g, wash);
   glazing(kit, g);
   piers(kit, g, wash);
   overhead(kit, g);
@@ -46,11 +48,11 @@ export function buildFoodHall(kit: WorldKit, signs: SignUVs): void {
   tables(kit);
   eastSide(kit, g, signs, wash, perf);
   link(kit, g, signs, wash);
-  const far = darkGlass(kit, 'gk:farFood', [...FOOD_GLASS.map(([a, b]): [V2, V2, number, number] => [[GX(b), b], [GX(a), a], F, TOP]), [[X0 + 0.06, ZG], [X0 + 0.06, Z0], F, TOP]]);
+  const far = darkGlass(kit, 'gk:farFood', [...FOOD_GLASS.map(([a, b]): [V2, V2, number, number] => [[GX(b), b], [GX(a), a], F, TOP]), [[X0 + 0.06, ZG], [X0 + 0.06, Z0], F, TOP], [[GX(Z0), Z0], [GX(NO.zE), NO.zE], F, TOP]]);
   const lod = g.build('interior:gjb_food', [74, -48], 1e9, far, (cam) => {
     if (cam.y < -1 || cam.y > 13) return false;
     if (cam.x > GX(cam.z) - 0.3) return cam.x < 118 && cam.z > -104 && cam.z < -4; // on the walkway, the lawn and the garden
-    return cam.y < TOP && cam.y > F - 0.5 && cam.x > X0 - 0.3 && cam.z > -101 && cam.z < 8; // the hall, the lounge's aisle, the south dining room
+    return cam.y < TOP && cam.y > F - 0.5 && cam.x > X0 - 0.3 && cam.z > -107 && cam.z < 8; // the hall, the meeting rooms' aisle, the south dining room
   });
   (lod.levels[0].object as THREE.Group).add(washMesh(wash), perfMesh(perf));
 }
@@ -92,24 +94,53 @@ function shell(kit: WorldKit, g: GroupKit): void {
   void lz1;
 }
 
+/** Brick wall of the hall's north side at z, seen from the south, from xa to xb; `door`: a gap in it up to 2.5 m. */
+function northWall(kit: WorldKit, g: GroupKit, xa: number, xb: number, z: number, door?: V2): void {
+  const h = 2.5, runs: V2[] = door ? [[xa, door[0]], [door[1], xb]] : [[xa, xb]];
+  for (const [a, b] of runs) { g.box('brick', (a + b) / 2, (F + BRICK_TOP) / 2, z, b - a, BRICK_TOP - F, 0.1, 0, BRICK_N); kit.box('granite', (a + b) / 2, F + 0.2, z + 0.01, b - a, 0.4, 0.11, 0, BASE, 0.5); kit.collision.addPolygon(rect(a, z - 0.15, b, z + 0.06), TOP - F + 0.3, 'concrete', 'wall', F - 0.3); }
+  if (door) { g.box('brick', (door[0] + door[1]) / 2, (F + h + BRICK_TOP) / 2, z, door[1] - door[0], BRICK_TOP - F - h, 0.1, 0, BRICK_N); kit.collision.addPolygon(rect(door[0], z - 0.15, door[1], z + 0.06), TOP - F - h, 'concrete', 'wall', F + h); }
+  kit.box('paint', (xa + xb) / 2, (BRICK_TOP + TOP) / 2, z, xb - xa, TOP - BRICK_TOP, 0.09, 0, BEAM);
+}
+
 /**
- * The hall's north wall for now, on the south side of the lounge's end wall (nelobby.ts) with the glass door between them. In
- * the real block the lounge ends at about z = −93.5 and the hall runs on to there: a second railed dining room north of counter 2.
- * To join them, drop this function and the lounge's wall, move GJB_FOOD.z0 and add piers; nothing else hangs on it.
+ * The narrow north end beside the meeting rooms (owner: their aisle is short, its end wall has the glass door to the hall; ZyeL 26:44–26:48: right
+ * behind the door a granite pier, the railed dining room and a counter on the left, tables on the right under the duct). Its length is a reading.
  */
-function northWall(kit: WorldKit, g: GroupKit): void {
-  const [d0, d1] = GJB_LOBBY.lounge.south, z = Z0 + 0.15, xe = GX(Z0) + 0.05, h = 2.5;
-  for (const [a, b] of [[X0, d0], [d1, xe]]) { g.box('brick', (a + b) / 2, (F + BRICK_TOP) / 2, z, b - a, BRICK_TOP - F, 0.1, 0, BRICK_N); kit.box('granite', (a + b) / 2, F + 0.2, z + 0.01, b - a, 0.4, 0.11, 0, BASE, 0.5); }
-  g.box('brick', (d0 + d1) / 2, (F + h + BRICK_TOP) / 2, z, d1 - d0, BRICK_TOP - F - h, 0.1, 0, BRICK_N); kit.box('paint', (X0 + xe) / 2, (BRICK_TOP + TOP) / 2, z, xe - X0, TOP - BRICK_TOP, 0.09, 0, BEAM);
-  kit.collision.addPolygon(rect(59, Z0, d0, z + 0.06), TOP, 'concrete', 'wall'); kit.collision.addPolygon(rect(X0, Z0, 59, z + 0.06), TOP - F, 'concrete', 'wall', F); kit.collision.addPolygon(rect(d1, Z0, xe, z + 0.06), TOP, 'concrete', 'wall');
+function north(kit: WorldKit, g: GroupKit, wash: GeoBuffer): void {
+  const c = kit.collision, { z0, zE } = NO, xe = (z: number) => GX(z) + 0.1, [d0, d1] = GJB_LOBBY.lounge.south, z = z0 + 0.05;
+  northWall(kit, g, X0, XW, Z0 + 0.15); northWall(kit, g, XW, AE, z, [d0, d1]); northWall(kit, g, AE, xe(zE), zE - 0.05); brick(g, AE, z0, AE + 0.1, zE, { solid: false });
+  brick(g, XW - 0.1, z0, XW, Z0 + 0.2, { solid: false });
+  const plan: V2[] = [[XW - 0.05, z0], [AE + 0.05, z0], [AE + 0.05, zE], [xe(zE), zE], [xe(Z0), Z0], [XW - 0.05, Z0]];
+  kit.buf('dark', 72, -80).flatPoly(plan, TOP - 0.01, DECK, 2, true); g.fb('terrazzo').flatPoly(plan, F + 0.012, FLOOR, 0.5);
+  c.addPolygon([[59, z0 - 0.1], [GX(z0), z0 - 0.1], [GX(Z0), Z0], [59, Z0]], F, 'concrete', 'floor');
+  c.addPolygon(rect(59, z0 - 0.1, XW, Z0), TOP, 'concrete', 'wall'); c.addPolygon([[AE, z0 - 0.1], [GX(z0), z0 - 0.1], [GX(zE) + 0.12, zE], [AE, zE]], TOP, 'concrete', 'wall');
   // frameless glass door, both leaves pushed open into the hall, a black lock box on each
   for (const [x, s] of [[d0, 1], [d1, -1]]) {
     g.pane([x + s * 0.05, z + 0.06], [x + s * 0.05, z + 1.2], F + 0.02, F + 2.42); g.box('metal', x + s * 0.05, F + 1.15, z + 1.1, 0.07, 0.3, 0.2, 0, K.black);
     for (const y of [0.05, 2.4]) g.box('metal', x + s * 0.05, F + y, z + 0.63, 0.05, 0.08, 1.14, 0, K.inox);
   }
-  g.box('metal', (d0 + d1) / 2, F + h - 0.03, z, d1 - d0, 0.06, 0.16, 0, K.black);
-  // grey double door of the electrical room west of it, its plate
-  for (const s of [-1, 1]) g.box('paint', 63.0 + s * 0.5, F + 1.08, z + 0.07, 0.97, 2.16, 0.05, 0, col('#7d8489')); g.box('paint', 63.0, F + 1.12, z + 0.055, 2.16, 2.26, 0.03, 0, col('#5d646a')); for (const s of [-1, 1]) leafGear(63.0 + s * 0.985, F + 0.01, z + 0.096, [0, 1], [-s, 0], 0.97, s > 0 ? 69 : 9, 2.14);
+  g.box('metal', (d0 + d1) / 2, F + 2.47, z, d1 - d0, 0.06, 0.16, 0, K.black);
+  // grey double door of the electrical room in the hall's old north wall, its plate
+  const q = Z0 + 0.15, xd = 61.0; for (const s of [-1, 1]) g.box('paint', xd + s * 0.5, F + 1.08, q + 0.07, 0.97, 2.16, 0.05, 0, col('#7d8489')); g.box('paint', xd, F + 1.12, q + 0.055, 2.16, 2.26, 0.03, 0, col('#5d646a')); for (const s of [-1, 1]) leafGear(xd + s * 0.985, F + 0.01, q + 0.096, [0, 1], [-s, 0], 0.97, s > 0 ? 69 : 9, 2.14);
+  // the garden glass: frames as all along the walkway (eastface.ts), the panes are this room's
+  g.pane([GX(Z0), Z0], [GX(zE), zE], F + 0.04, TOP);
+  // pier where the rail begins, one before the glass; the beam over them, pipes, sprinklers, duct
+  const zp = H.east.z0 - H.east.dz, x1 = (q1: number) => GX(q1) - 0.1, B = g.b('paint');
+  pier(kit, g, wash, H.east.x, zp, [[-1, 0], [0, 1], [0, -1]]); pier(kit, g, wash, GX(zp) - 1.2, zp, [[-1, 0], [0, 1]]);
+  kit.box('dark', (XW + x1(zp)) / 2, TOP - 0.3, zp, x1(zp) - XW, 0.58, 0.42, 0, BEAM); kit.box('dark', H.east.x, TOP - 0.24, (zE + Z0) / 2, 0.42, 0.46, Z0 - zE, 0, BEAM);
+  for (let y = Z0 - 1.15; y > z0 + 0.3; y -= 2.25) { const b = y < zE ? AE : x1(y); B.box((XW + b) / 2, GRID_Y + 0.08, y, b - XW, 0.05, 0.05, 0, PIPE); }
+  for (const x of [65.2, 69.1, 71.3]) B.box(x, GRID_Y, (z0 + Z0) / 2, 0.05, 0.05, Z0 - z0, 0, PIPE); for (const x of [74.6, 77.0, 79.4]) B.box(x, GRID_Y, (zE + Z0) / 2, 0.05, 0.05, Z0 - zE, 0, PIPE);
+  B.box(70.2, GRID_Y + 0.24, (z0 + Z0) / 2, 0.055, 0.055, Z0 - z0, 0, SPRINK); for (const y of [Z0 - 1.9, Z0 - 6.4, Z0 - 10.9]) B.box((XW + x1(y)) / 2, GRID_Y + 0.24, y, x1(y) - XW, 0.035, 0.035, 0, SPRINK);
+  B.box(71.75, GRID_Y + 0.12, (z0 + Z0) / 2, 0.34, 0.08, Z0 - z0, 0, col('#4a5056'));
+  for (const y of [Z0 - 1.5, Z0 - 6, Z0 - 10.5]) for (const k of [0, 1, 2]) g.box('paint', 66.7 + Math.cos(0.55 - k * 0.1) * 0.515, F + 3.62 + Math.sin(0.55 - k * 0.1) * 0.515, y, 0.03, 0.022, 0.9, 0, K.black);
+  // light: rings over the aisle, the tables and the railed room
+  for (const y of [-77.0, -81.5, -86.0]) { ring(g, 69.95, RING_Y, y, 2.3, TOP); ring(g, 65.2, RING_Y, y, 2.3, TOP, y === -81.5); } for (const y of [-79.2, -87.2]) for (const x of [75.4, 79.7]) ring(g, x, RING_Y, y, 2.3, TOP, y < -80 && x > 78, y < -80 && x > 78 ? 0.28 : 0);
+  for (const y of [-81.3, -85.4]) darkFan(g, 77.4, F + 3.55, y, y, TOP);
+  for (const [x, y] of [[69.95, -79.2], [69.95, -87.5], [65.2, -83.5], [77.6, -79.0], [77.6, -86.8]]) kit.lampPoints.push(new THREE.Vector3(x, F + 3.3, y));
+  // tables along the brick in the west, the railed room with two ways in
+  for (const y of [-89.0, -87.2, -83.4, -81.6, -79.8, -78.0]) row(kit, 65.3, y, 1.9, 0.8, 2, TOP_BROWN, 0.3);
+  const xr = H.east.x; for (const [a, b] of [[[xr, zE], [xr, -87.1]], [[xr, -84.7], [xr, zp - T]], [[xr, zp + T], [xr, -79.2]], [[xr, -76.8], [xr, -76.5]], [[xr, -76.5], [79.9, -76.5]]] as [V2, V2][]) { jali(g, a, b, F); c.addSegment(a, b, 0.07, 1.05, 'metal', 'prop', F); }
+  for (const y of [-88.0, -85.9, -81.9, -79.8, -77.9]) for (const x of [75.6, 79.6]) row(kit, x, y, 2.8, 0.8, 4, TOP_OAK, 0.34);
 }
 
 /** Lower storey of the colonnade's glazing from the lounge to where the stair outside has closed it: clear where a room lies behind. */
@@ -182,7 +213,7 @@ function overhead(kit: WorldKit, g: GroupKit): void {
   for (let z = Z0 + 2.6; z < Z1; z += 4.5) D.box((west(z) + room(z)) / 2, GRID_Y + 0.24, z, room(z) - west(z), 0.035, 0.035, 0, SPRINK);
   B.box(71.75, GRID_Y + 0.12, zc, 0.34, 0.08, Z1 - Z0, 0, col('#4a5056'));
   // the duct: a fat tube with slot outlets towards the aisle, straps every 3 m
-  duct(D, 66.7, F + 3.98, Z0 + 0.3, sz + 0.1, 0.52);
+  duct(D, 66.7, F + 3.98, NO.z0 + 0.3, sz + 0.1, 0.52);
   for (let z = Z0 + 3; z < sz - 1; z += 4.5) { const a = 0.55; for (const k of [0, 1, 2]) g.box('paint', 66.7 + Math.cos(a - k * 0.1) * 0.515, F + 3.98 + Math.sin(a - k * 0.1) * 0.515 - 0.36, z, 0.03, 0.022, 0.9, 0, K.black); }
   // rings of light: one per half bay over the aisle and over the tables, two rows in the railed room, over the queue, behind the glass
   const at = (x: number, z: number, i: number) => { const q = Math.abs(Math.sin(x * 12.9 + z * 7.7)), dead = q < 0.17; ring(g, x, RING_Y, z, 2.3, TOP, dead, dead && i % 2 ? 0.28 : 0); };

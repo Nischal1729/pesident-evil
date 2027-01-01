@@ -26,8 +26,8 @@ export function gjbGround(s: Stage): void {
   s.put('balloons', 73.5, -101.9, 1.4, { y: F + 1.7 }); s.put('bunting', 71.25, -103.4, H, { y: F + 1.5 });
   s.put('phones', 73.5, -104.6, 0.2 + H, { y: F + 1.12 }); s.put('clipboard', 73.5, -103.5, 0.5, { y: F + 1.12 }); s.put('can', 73.45, -103.0, 0, { y: F + 1.12 }); s.lantern(73.5, -102.4, F + 1.12, F);
   s.body('blanket', 73.0, -113.6, 1.5, F); s.put('wheelchair', 78.4, -106.4, 2.2, { y: F });
-  // admissions lounge: a line that never moved on
-  s.papers(64.4, -100.4, 1.2, 3, F); s.papers(67.9, -90.4, 1.2, 4, F); s.belongings(64.2, -90.6, 0.9, 4, F); s.belongings(68.1, -96.6, 0.8, 3, F); s.trail([[65.6, -107.6], [64.5, -104.6], [64.3, -96.0], [64.6, -90.6], [65.2, -84.2], [62.8, -82.2]], 0.65, F);
+  // the meeting rooms' aisle: a line that never moved on, a way to PESU 52
+  s.papers(64.4, -100.4, 1.2, 3, F); s.papers(67.6, -94.0, 1.2, 4, F); s.belongings(64.3, -97.0, 0.9, 4, F); s.belongings(68.1, -96.6, 0.8, 3, F); s.trail([[65.6, -107.6], [64.5, -104.6], [64.3, -98.0], [64.2, -94.6], [62.8, -93.0]], 0.65, F);
   // vestibule: a queue for a desk that is not there any more; the way out to the road
   s.trail([[41.2, -111.2], [41.6, -109.0], [44.6, -106.8], [47.4, -105.5], [50.2, -104.2]], 0.65, G, 0.75, true); s.papers(39.4, -106.8, 2.6, 5, G); s.belongings(44.4, -107.6, 1.6, 4, G); s.put('cardbox', 46.2, -108.1, 0.3, { y: G }); s.put('trashcan', 45.9, -105.2, 0.6, { y: G, solid: false });
   s.body('sheet', 36.6, -107.9, 0.4, G); s.put('wetfloor', 43.4, -107.4, 0.6, { y: G });

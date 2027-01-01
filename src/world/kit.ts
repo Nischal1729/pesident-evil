@@ -82,10 +82,10 @@ export class Chunked {
  * boards = laminate panels printed with knotty pine (the GJB columns and soffits), parquet = lacquered strip floor.
  * marble = polished white slabs with grey veins (MRD).
  * terrazzo = polished floor of coarse granite chips, pebble = the same stone rough on piers (both: GJB food hall); finestone = fine-grained pale granite, polished (GJB side entrance);
- * speckle = black-and-white granite ground to a mirror (GJB admission hall), butcher = boards glued up of short staves (its columns).
+ * speckle = black-and-white granite ground to a mirror (GJB admission hall, entrance lobby), salt = the same stone rough, on steps (the lobby's porch), butcher = boards glued up of short staves (its columns).
  * Vertex colours are the albedo for every key; textures only add grain.
  */
-export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'roof' | 'paint' | 'boards' | 'parquet' | 'marble' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'battery' | 'mesh' | 'brick' | 'blockwork' | 'terrazzo' | 'finestone' | 'pebble' | 'coursed' | 'maple' | 'speckle' | 'butcher';
+export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'roof' | 'paint' | 'boards' | 'parquet' | 'marble' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'battery' | 'mesh' | 'brick' | 'blockwork' | 'terrazzo' | 'finestone' | 'pebble' | 'coursed' | 'maple' | 'speckle' | 'salt' | 'butcher';
 
 /** Keys whose texture needs real UVs: triangles with zero UV area get a world-space box projection in flush(). */
 const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'boards', 'parquet', 'butcher', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
@@ -301,6 +301,7 @@ export class WorldKit {
       case 'coursed': m = coursedMaterial(); break;
       case 'maple': m = mapleMaterial(); break;
       case 'finestone': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.2, roughVar: 0.25, grain: 0.8, chips: 0.36, dirt: 0.25, env: 0.5, joints: 1 }); break;
+      case 'salt': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.66, roughVar: 0.15, grain: 1.35, chips: 1.25, dirt: 0.25, joints: 1.5 }); break;
       case 'speckle': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.055, roughVar: 0.15, grain: 1.6, chips: 1, dirt: 0.12, env: 0.55, joints: 1.5 }); break;
       case 'butcher': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.42, grain: 0.7, dirt: 0.1, board: 'block' }); break;
       case 'terrazzo': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.15, roughVar: 0.3, grain: 1.1, chips: 1, dirt: 0.4, env: 0.5, joints: 2.3 }); break;
