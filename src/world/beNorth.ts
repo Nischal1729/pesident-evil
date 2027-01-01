@@ -39,26 +39,19 @@ export function buildBENorth(ctx: ShellCtx): void {
       const [p, q, r, s] = [at(u0), at(u1), at(u0, -WALL_T), at(u1, -WALL_T)];
       // three lifts of formwork on the bare part, one sheet of paint elsewhere
       const lifts = base === C.bare ? [0, 1.25, 2.5, 3.75, 99] : [0, 99];
+      face.top = (t0 + t1) / 2; // the material runs black water down from the coping
       for (let j = 0; j + 1 < lifts.length; j++) {
         const y0 = lifts[j], a1 = Math.min(lifts[j + 1], t0), b1 = Math.min(lifts[j + 1], t1);
         if (a1 - y0 < 0.02 && b1 - y0 < 0.02) break;
         quad3(face, [[p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], Math.max(b1, y0), q[1]], [p[0], Math.max(a1, y0), p[1]]], [-uz, 0, ux], tone(j), 0.5);
       }
+      face.top = NaN;
       quad3(face, [[r[0], 0, r[1]], [s[0], 0, s[1]], [s[0], t1, s[1]], [r[0], t0, r[1]]], [uz, 0, -ux], base, 0.5);
       if (base === C.bare) { // joint lines between the lifts and sheets
         for (const y of lifts.slice(1, 4)) if (y < Math.min(t0, t1) - 0.1) mt.wallQuad(at(u0, 0.008), at(u1, 0.008), y - 0.015, y + 0.015, C.bareDk, 1);
         mt.wallQuad(at(u0, 0.008), at(u0 + 0.03, 0.008), 0, Math.min(t0, t1) - 0.05, C.bareDk, 1);
       }
       mt.beam([(p[0] + r[0]) / 2, t0 + 0.05, (p[1] + r[1]) / 2], [(q[0] + s[0]) / 2, t1 + 0.05, (q[1] + s[1]) / 2], WALL_T + 0.14, 0.1, C.cope);
-    }
-    // black run-off under the coping, heavier towards the MRD side: bands that fade downwards, each with its own length
-    for (let u = 0.02, k = 0; u < len - 0.3; k++) {
-      const w = 0.25 + 0.5 * Math.abs(Math.sin(k * 5.1 + i)), u1 = Math.min(len - 0.02, u + w), xm = ax + ux * u, heavy = xm > N.lime[1] ? 1 : xm > N.lime[0] ? 0.55 : 0.4;
-      const run = (0.35 + 2.4 * Math.abs(Math.sin(k * 2.3 + i * 1.7)) ** 3) * (0.5 + 0.5 * heavy), tone = xm < N.lime[0] ? C.bare : xm < N.lime[1] ? C.lime : C.grey, ink = tone.clone().multiplyScalar(1 - 0.72 * heavy), mid = tone.clone().multiplyScalar(1 - 0.4 * heavy);
-      const a = at(u, 0.005), b = at(u1, 0.005), ya = top(u), yb = top(u1), m = run * 0.35;
-      const rows = [[ya, yb, ink], [ya - m, yb - m, mid], [ya - run, yb - run, tone]].map(([p, q, c]) => [face.vert(a[0], p as number, a[1], -uz, 0, ux, u * 0.5, (p as number) * 0.5, c as THREE.Color), face.vert(b[0], q as number, b[1], -uz, 0, ux, u1 * 0.5, (q as number) * 0.5, c as THREE.Color)]);
-      for (let r = 0; r < 2; r++) face.quad(rows[r + 1][0], rows[r + 1][1], rows[r][1], rows[r][0]);
-      u = u1;
     }
     K.addSegment(at(0, -WALL_T / 2), at(len, -WALL_T / 2), WALL_T, Math.max(ah, bh), 'concrete', 'wall');
     // a concrete strip with a low kerb along the foot of the bare stretch

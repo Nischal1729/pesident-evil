@@ -17,6 +17,7 @@ for f in sorted(src.glob('*.raw'), key=lambda p: int(p.stem)):
         kk, cc = (K, C) if s == 0 else (gaussian_filter(K, s, mode=('nearest', 'wrap')), gaussian_filter(C, (s, s, 0), mode=('nearest', 'wrap', 'nearest')))
         v = cc / np.maximum(kk, 1e-4)[..., None]
         col = v if s == 0 else np.where((ok > 0.02)[..., None], col, v); ok = kk if s == 0 else np.where(ok > 0.02, ok, kk)
+    col = col * 0.72 + (col @ np.array([0.2126, 0.7152, 0.0722]))[..., None] * 0.28   # foliage of the game is greener than its mirror image should be
     r = np.dstack([np.clip(col, 0, 1) ** (1 / 2.2), K])
     r = np.vstack([np.repeat(r[:1], G, 0), r, np.repeat(r[-1:], G, 0)])
     rows.append(r)

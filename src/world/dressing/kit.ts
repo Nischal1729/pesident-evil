@@ -6,6 +6,7 @@ import type { StaticCollision } from '../../sim/Collision';
 import { rng } from '../geom';
 import type { V2 } from '../layout';
 import { injectWorldLighting } from '../materials';
+import { closeDetail } from '../surfaces/close';
 import { liftY } from '../terrain';
 import { GAS, GAS_MODEL, hotKey } from '../hot';
 import { inTheWay } from './clear';
@@ -70,7 +71,7 @@ function plain(src: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometr
 }
 
 /** Atlas material: vertex or instance colour multiplies only where the albedo alpha (paint mask) is set; vertex alpha 0 (PutOpts.repaint) recolours all of it by its lightness. */
-function atlasMaterial(src: THREE.MeshStandardMaterial, name: string, aniso: number): THREE.MeshStandardMaterial {
+export function atlasMaterial(src: THREE.MeshStandardMaterial, name: string, aniso: number, weave = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     map: src.map, normalMap: src.normalMap, aoMap: src.aoMap, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap,
     roughness: 1, metalness: 1, vertexColors: true, side: THREE.DoubleSide,
@@ -78,13 +79,14 @@ function atlasMaterial(src: THREE.MeshStandardMaterial, name: string, aniso: num
   m.name = `kit:${name}`;
   for (const t of [src.map, src.normalMap]) if (t) t.anisotropy = aniso;
   m.onBeforeCompile = (sh) => {
+    closeDetail(sh, weave); // first: the next line replaces an include it hooks into
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <color_fragment>',
       '#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, sampledDiffuseColor.a );\n#endif\n#if defined( USE_COLOR_ALPHA )\n\tdiffuseColor.rgb = mix( vColor.rgb * dot( sampledDiffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), diffuseColor.rgb, vColor.a );\n#endif\n\tdiffuseColor.a = 1.0;',
     );
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => 'kit_atlas_v2';
+  m.customProgramCacheKey = () => `kit_atlas_v3_${weave}`;
   return m;
 }
 
@@ -104,6 +106,8 @@ async function parseKit(assets: Assets, name: KitName): Promise<Kit | null> {
   if (!src) return null;
   const mat = atlasMaterial(src, name, 4);
   const plainMat = new THREE.MeshStandardMaterial({ map: mat.map, normalMap: mat.normalMap, aoMap: mat.aoMap, roughnessMap: mat.roughnessMap, metalnessMap: mat.metalnessMap, roughness: 1, metalness: 1, side: THREE.DoubleSide });
+  plainMat.onBeforeCompile = (sh) => { closeDetail(sh); injectWorldLighting(sh); };
+  plainMat.customProgramCacheKey = () => 'kit_plain_v3';
   plainMat.name = `kit:${name}:plain`;
   const kit: Kit = { name, items: new Map(), mat, plain: plainMat };
   const item = (n: string): KitItem => {

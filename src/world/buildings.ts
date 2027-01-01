@@ -30,7 +30,7 @@ export class GeoBuffer {
   curEdge: [number, number] = [0, 1];
   /** Per vertex (vertex-coloured buffers): 1 + metres below the top edge of its box / wall, 0 = unknown; indoors -1 - metres above the foot of the wall (-51 = none). See surfaces/detail.ts. */
   ft: number[] = [];
-  private top = NaN;
+  top = NaN;
   private foot = NaN;
   idx: number[] = [];
   withColor: boolean;

@@ -131,9 +131,9 @@ const MAIN = /* glsl */ `
     }
     if (hz < 0.5 && uKitChips > 0.0) {
       // paint flaking off near the ground and along top edges, hairline cracks
-      float low = smoothstep(1.1, 0.0, yg), topE = smoothstep(0.12, 0.0, wft), fl = smoothstep(0.77, 0.8, n2.g * 0.42 + n3.r * 0.42 + 0.27 * max(low, topE)) * uKitChips * outd;
+      float low = smoothstep(1.1, 0.0, yg), topE = smoothstep(0.12, 0.0, wft), fl = smoothstep(0.77, 0.8, n2.g * 0.42 + n3.r * 0.42 + 0.31 * max(low, topE) - 0.05) * uKitChips * outd;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.255, 0.23) * (0.8 + 0.4 * n3.b), fl * 0.85);
-      diffuseColor.rgb *= 1.0 - 0.4 * uKitChips * outd * smoothstep(0.5, 0.8, texture2D(uSfGrunge, vec2(along, P.y) / 5.3).r) * step(0.45, n1.r);
+      diffuseColor.rgb *= 1.0 - 0.26 * uKitChips * outd * smoothstep(0.5, 0.8, texture2D(uSfGrunge, vec2(along, P.y) / 5.3).r) * step(0.45, n1.r);
       kRough += fl * 0.4;
     }
     #endif

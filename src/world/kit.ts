@@ -209,7 +209,7 @@ export class WorldKit {
       case 'stone': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.8, normalScale: 0.35, dirt: 0.85, joints: 1 }); break;
       case 'clad': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.72, normalScale: 0.2, dirt: 0.16, joints: 1, dull: 0.45 }); break; // new cladding, hardly weathered (GJB's outside)
       case 'plaster': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.9, normalScale: 0.7, dirt: 0.9, chips: 1 }); break;
-      case 'white': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.78, normalScale: 0.3, dirt: 0.42 }); break;
+      case 'white': m = detailMaterial(t.stucco, { key, kind: 'render', roughness: 0.78, normalScale: 0.3, dirt: 0.2 }); break;
       case 'wood': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.6, dirt: 0.25 }); break;
       case 'boards': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.5, dirt: 0.12, board: 'boards' }); break;
       case 'parquet': m = detailMaterial(t.stucco, { key, kind: 'wood', roughness: 0.3, grain: 0.75, dirt: 0.2, env: 0.6, board: 'parquet' }); break;
