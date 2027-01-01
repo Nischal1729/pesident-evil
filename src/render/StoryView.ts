@@ -179,6 +179,7 @@ export class StoryView {
     for (const [id, v] of this.things) if (!s.things[id]) { v.prop?.object.removeFromParent(); this.things.delete(id); }
     // locked doorways
     for (const d of DOORS) {
+      if (d.look === 'lift') continue; // world/lift.ts
       const shut = !!s.locked[d.id];
       let v = this.doors.get(d.id);
       if (shut && !v) {

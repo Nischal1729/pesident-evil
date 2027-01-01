@@ -13,7 +13,7 @@ import { DSTATES, HAZARDS, MSG_SNAPSHOT, PICKUPS, Reader, weaponAt, weaponIndex,
 export interface SurvSnap {
   id: number; x: number; y: number; z: number; yaw: number;
   health: number; maxHealth: number; alive: boolean; downed: boolean; aiming: boolean; reloading: boolean; airborne: boolean;
-  reviving: boolean; waving: boolean; hold: boolean; bleedout: number; revive: number; points: number; score: number; kills: number;
+  reviving: boolean; showing: boolean; waving: boolean; hold: boolean; bleedout: number; revive: number; points: number; score: number; kills: number;
   tele: number; current: number; weapons: { id: string; mag: number; reserve: number; tier: number }[];
   aimPitch: number; fireT: number; reloadP: number; meleeP: number; switchP: number; hitT: number; hitDirX: number; hitDirZ: number;
   deadT: number; deathVariant: number; speed: number; localX: number; localZ: number; bloom: number;
@@ -63,7 +63,7 @@ export function writeSnapshot(w: Writer, world: World, seq: number): ArrayBuffer
     const hold = world.brains.get(s.id)?.mode === 'hold';
     w.u16((s.alive ? 1 : 0) | (s.downed ? 2 : 0) | (a.aiming ? 4 : 0) | (a.reloading ? 8 : 0) | (a.airborne ? 16 : 0) | (a.reviving ? 32 : 0) | (a.wave ? 64 : 0) | (hold ? 128 : 0)
       | (s.flashlight ? 256 : 0) | (s.throwKind === 'molotov' ? 512 : 0) | (s.selfRevive ? 1024 : 0)
-      | (s.throwKind === 'can' ? 2048 : 0) | (s.reloadTry > 0 ? 4096 : 0) | (s.reloadTry < 0 ? 8192 : 0));
+      | (s.throwKind === 'can' ? 2048 : 0) | (s.reloadTry > 0 ? 4096 : 0) | (s.reloadTry < 0 ? 8192 : 0) | (a.show ? 16384 : 0));
     w.u16(Math.max(0, s.bleedout) * 10);
     w.frac(s.reviveProgress);
     w.i32(world.points.get(s.id) ?? 0);
@@ -143,7 +143,7 @@ export function readSnapshot(r: Reader, at: number): Snapshot {
     const chain = r.u8(), chainT = r.secs(), cans = r.u8(), sinceShout = r.u8() / 5, hot = r.u8(), vest = r.u8();
     surv.push({
       id, x, y, z, yaw, health, maxHealth, alive: !!(fl & 1), downed: !!(fl & 2), aiming: !!(fl & 4), reloading: !!(fl & 8), airborne: !!(fl & 16),
-      reviving: !!(fl & 32), waving: !!(fl & 64), hold: !!(fl & 128), bleedout, revive, points, score, kills, tele, current, weapons,
+      reviving: !!(fl & 32), showing: !!(fl & 16384), waving: !!(fl & 64), hold: !!(fl & 128), bleedout, revive, points, score, kills, tele, current, weapons,
       aimPitch, fireT, reloadP, meleeP, switchP, hitT, hitDirX, hitDirZ, deadT, deathVariant, speed, localX, localZ, bloom, grenades, throwP,
       flashlight: !!(fl & 256), molotov: !!(fl & 512), selfRevive: !!(fl & 1024), stamina, perks, scrap, heals, molotovs, healP, useP, dodgeP, dodgeX, dodgeZ, chain, chainT,
       can: !!(fl & 2048), cans, sinceShout, hot, vest, reloadTry: fl & 4096 ? 1 : fl & 8192 ? -1 : 0,
@@ -359,7 +359,7 @@ function applySurvivorState(world: World, s: Survivor, sn: SurvSnap, local: bool
   const an = s.anim;
   an.fireT = sn.fireT; an.reloading = sn.reloading; an.reloadP = sn.reloadP; an.meleeP = sn.meleeP; an.switchP = sn.switchP;
   an.hitT = sn.hitT; an.hitDirX = sn.hitDirX; an.hitDirZ = sn.hitDirZ; an.dead = !sn.alive; an.deadT = sn.deadT;
-  an.deathVariant = sn.deathVariant; an.downed = sn.downed; an.reviving = sn.reviving; an.wave = sn.waving; an.throwP = sn.throwP;
+  an.deathVariant = sn.deathVariant; an.downed = sn.downed; an.reviving = sn.reviving; an.show = sn.showing; an.wave = sn.waving; an.throwP = sn.throwP;
   an.weapon = s.weapons[s.current]?.id ?? null;
   an.healP = sn.healP;
   if (!local) {

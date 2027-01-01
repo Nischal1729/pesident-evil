@@ -13,6 +13,7 @@ import type { Chapter, Ctx, Gen } from './run';
 import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
 import { CARS } from '../../world/hot';
+import { thirteenth } from './thirteenth';
 import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
@@ -252,7 +253,7 @@ function* stragglers(c: Ctx): Gen {
     yield* c.speak('dv_alone', 'dv_card');
   }
   for (const p of w.players) w.shared.cards[p.id] = (w.shared.cards[p.id] ?? 0) + 1;
-  c.tip('You got an ID card. Somebody on this campus will want to see it.');
+  c.tip('You got an ID card. When the Proctor walks up to you, stand still and hold E to show it.');
   w.touch();
   w.walkCivil(d, [P3(30, 5), P3(60, 12)], 2.6);
   c.spawn((function* (): Gen { yield () => !d.route.length || !c.near([d.pos.x, d.pos.y, d.pos.z], 32, 9); gone(c, d); })());
@@ -681,6 +682,7 @@ function* electives(c: Ctx): Gen {
     if (done === 2) { lounge(c, 8); c.say('c3_one'); if (squad(c)) c.say('sq_you'); }
     supplyDrop(c);
   };
+  c.spawn(thirteenth(c, () => done > 0));
   const open = ([['lab', bioLab], ['air', onAir], ['bus', busPass]] as const).filter(([k]) => !c.marked(k));
   if (open.length) yield c.all(...open.map(([k, f]) => after(k, f(c))));
   const o = c.objective({ id: 'regroup', title: 'Regroup in the lounge', detail: 'Stock up. There is no coming back after this.', markers: [P.lounge] });
@@ -817,7 +819,7 @@ function* finalBell(c: Ctx): Gen {
 // ------------------------------------------------------------------------------------------------ 5
 /** The register: whoever was saved answers. */
 export function* register(c: Ctx): Gen {
-  const w = c.w, have = (id: string) => w.shared.rescued.includes(id), names = ['leela', 'shanthamma', 'zoya', 'kiran', 'divya'];
+  const w = c.w, have = (id: string) => w.shared.rescued.includes(id), names = ['leela', 'shanthamma', 'zoya', 'kiran', 'irfan', 'divya'];
   const all = 2 + names.length + 6 + 1, here = 2 + names.filter(have).length + (have('six') ? 6 : 0) + (have('meera') ? 1 : 0);
   w.shared.attendance = [here, all]; // before the first word: whoever skips the scene still gets the count
   w.touch();

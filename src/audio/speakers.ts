@@ -7,6 +7,8 @@ import { mouth } from './voices';
 const RADIO: Partial<Record<Speaker, Treat>> = { meera: 'radio', kamath: 'phone', basavaraj: 'walkie', news: 'tv', pa: 'horn', invigilator: 'hall', proctor: 'proctor' };
 /** before the transmitter is back she talks through a walkie-talkie from a drawer */
 const WALKIE = new Set(['c2_dark', 'c2_plan', 'c2_can1', 'c2_can2', 'c2_loud']);
+/** Irfan on the walkie-talkie they left him */
+const TOWER = new Set(['ir_crowd', 'ir_crowd2', 'ir_big', 'ir_scream', 'ir_small']);
 /** somebody behind a locked door */
 const DOOR = new Set(['bus_hello', 'bus_door', 'leela_hi', 'shanta_hi', 'zoya_hi', 'kiran_hi']);
 /** radio people who are in the room after all */
@@ -25,7 +27,7 @@ export function lineOptions(world: World, id: string): LineOptions {
     const z = best;
     return { treat: 'mutter', follow: z ? () => mouth(z.pos) : undefined };
   }
-  if (WALKIE.has(id)) return { treat: 'walkie' };
+  if (WALKIE.has(id) || TOWER.has(id)) return { treat: 'walkie' };
   if (DOOR.has(id)) return { treat: 'door', follow: person(world, who) };
   const over = RADIO[who];
   if (over && !HERE.has(id)) {

@@ -68,7 +68,7 @@ export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height o
 export interface WallDef { pts: V2[]; height: number; kind: 'stone' | 'plaster' | 'hoarding' | 'railing' | 'corten' | 'lowwhite' | 'fence'; /** drawn in this colour on smooth plaster (back road) */ tint?: string }
 export interface GateDef { id: string; a: V2; b: V2; hp: number; activeFromWave: number }
 /** A doorway the campaign can lock (src/sim/doors.ts): the opening's end points on its floor at height y. */
-export interface DoorDef { id: string; a: V2; b: V2; y: number; h?: number; look: 'metal' | 'barricade' | 'chained'; name: string }
+export interface DoorDef { id: string; a: V2; b: V2; y: number; h?: number; look: 'metal' | 'barricade' | 'chained' | 'lift'; name: string }
 /** Pedestrian paths (not driveable). `surface`: 'plaza' = striped "barcode" pavers, 'greypaver' = two-tone grey, 'buffpaver' = the same units in pale buff (GJB's promenade). */
 export interface PathDef { id: string; pts: V2[]; width: number; surface: 'plaza' | 'greypaver' | 'buffpaver' | 'paver' }
 
@@ -418,6 +418,8 @@ export const BE_SHELL = {
  * s0 has an opening (door, d range, `doorH` high) towards the lift lobby; cabin, leaves and the ride are made by src/world/lift.ts.
  */
 export const BE_LIFT = { s0: 6.3, s1: 9.2, d0: 4.75, d1: 7.65, door: [5.3, 7.1] as V2, doorH: 2.3, stops: [{ name: 'G', y: 0.45 }, { name: '13', y: 46.05 }] };
+/** The 13th floor for the game's rules (BE frame: [s, d]): the stair heads the infected come out of. */
+export const BE_TOP = { y: BE_LIFT.stops[1].y, spawns: [[11, 8], [-11, 8], [28, 4.5], [-27, 4.5], [1.7, 40], [-27, 29]] as V2[], loot: [[20, 6], [-20, 6], [20, 24], [-16, 28]] as V2[], station: { at: [0, 12] as V2, yaw: 0 }, bench: { at: [-6, 12] as V2, yaw: 0 }, who: [14, 12] as V2, whoYaw: 0, view: { from: [2, 8, 2.2] as [number, number, number], to: [10, 20, 1.5] as [number, number, number] } };
 
 /**
  * Behind and beside BE's north-east corner (beNorth.ts; walk of March 2026, 5:35–5:55, checked against the west aerial with
