@@ -268,12 +268,12 @@ export const GJB_G = {
   /** the admission hall: west wall, face of the counters, north wall (in the west `nw`, beside the stair), south edge (columns, then the red track) */
   hall: [22.8, 52.6, -107.4, -91.2] as [number, number, number, number], nw: -106,
   /** the sports hall: inner faces of its walls x0, x1; west wall of the galleries; parapets of the north and south gallery; the south wall; bays along it */
-  pit: [25, 51] as V2, wallW: 20.25, rails: [-87.8, -35.4] as V2, south: -25.6, bays: 10, wallE: 59,
+  pit: [25, 51] as V2, wallW: 20.25, rails: [-87.8, -35.4] as V2, south: -25.6, bays: 13, wallE: 59,
   /**
    * Opening in the east gallery under the food hall's windows, so that one looks down on the courts from there (owner): x of its east edge,
    * z range (between the gallery's columns), floor in it (the court's wall ends there too), head of the windows; `panes`: piers between them (z)
    */
-  well: { x: 55.05, z: [-71.96, -51.24] as V2, y: -1.5, head: 3.6, sill: 1.0, panes: [-72.5, -68, -63.5, -59, -54.5, -50, -45.5, -41, -36.5, -32] as number[] },
+  well: { x: 55.05, z: [-71.57, -51.63] as V2, y: -1.5, head: 3.6, sill: 1.0, panes: [-72.5, -68, -63.5, -59, -54.5, -50, -45.5, -41, -36.5, -32] as number[] },
   /** the stands: back edge (at `low`) of the north and the south one, rows, depth and height of a row */
   stands: [-93.2, -30] as V2, rows: 6, rowD: 0.8, rowH: 0.4,
   /** the stair from the south passage to the gallery: x of its head, of its foot, z range (ours) */

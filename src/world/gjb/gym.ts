@@ -3,8 +3,8 @@ import { GeoBuffer } from '../buildings';
 import { col, SignAtlas, type WorldKit } from '../kit';
 import { GJB_GYM, type V2 } from '../layout';
 import { mainsPowered, worldUniforms } from '../materials';
-import { drawSignsGym, type SignsGym } from '../signsGym';
-import { barbell, bench, benchPress, bumperRow, cableTower, crossTrainer, dumbbellRack, dumbbellTower, GRASS, GSIGN, gymMaterials, kettlebell, legPress, PERF, plateTree, powerRack, pressMachine, Q, Rig, rollerBench, rowBench, rower, RUB, sled, spinBike, stackMachine, treadmill, type P3 } from './gymkit';
+import type { SignsGym } from '../signsGym';
+import { barbell, bench, benchPress, bumperRow, cableTower, crossTrainer, dumbbellRack, dumbbellTower, GRASS, GSIGN, gymMaterials, gymSigns, kettlebell, legPress, PERF, plateTree, powerRack, pressMachine, Q, Rig, rollerBench, rowBench, rower, RUB, sled, spinBike, stackMachine, treadmill, type P3 } from './gymkit';
 import { pipe } from './seats';
 import { block, shutDoor, U } from './undercroft';
 import { carve, GroupKit, rect, stairSlope } from './util';
@@ -33,8 +33,7 @@ const MIRR: V2[] = [[11.4, 34.8], [46.2, 54.9]], MH = (y: number): V2 => [y + 0.
 
 export function buildGym(kit: WorldKit, pen: WorldKit, gg: GroupKit): void {
   gymMaterials(kit);
-  const atlas = new SignAtlas(2048, 1200), S = drawSignsGym(atlas); atlas.pack();
-  const tex = new THREE.CanvasTexture(atlas.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; kit.mats.set(GSIGN, new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const S = gymSigns(kit);
   solids(kit);
   front(pen, gg);
   const g = new GroupKit(kit), p = g.pen();
