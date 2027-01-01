@@ -131,7 +131,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
   // ---------------------------------------------------------------- the steps; the two upper ones run on past the statue planter
   {
     // tread concrete in the upper half of the texture (9 m × 1.1 m bands), grimy risers in the lower one
-    const g = new GeoBuffer({ color: true }), one = new THREE.Color(1, 1, 1), B = 9;
+    const g = new GeoBuffer({ color: true }), one = new THREE.Color(1, 1, 1), B = 9, E = 0.022;
     const face = (p: P3[], n: P3, u0: number, u1: number, v0: number, v1: number, q: number): void => {
       const c0 = one.clone().multiplyScalar(q), v = p.map((a, k) => g.vert(a[0], a[1], a[2], n[0], n[1], n[2], k === 1 || k === 2 ? u1 : u0, k > 1 ? v1 : v0, c0)), e = new THREE.Vector3(...p[1]).sub(new THREE.Vector3(...p[0])).cross(new THREE.Vector3(...p[2]).sub(new THREE.Vector3(...p[0])));
       if (e.x * n[0] + e.y * n[1] + e.z * n[2] > 0) g.quad(v[0], v[1], v[2], v[3]); else g.quad(v[0], v[3], v[2], v[1]);
@@ -140,8 +140,9 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
       const r0 = stageR + k * tread, r1 = r0 + tread, y0 = k * riser, y1 = y0 + riser, t1 = k < 6 ? ST.t : Q, n = Math.ceil((t1 * r1) / 1.1), band = (k % 3) / 6, o = r() * 5;
       for (let i = 0; i < n; i++) {
         const f = (t1 * i) / n, h = (t1 * (i + 1)) / n, m = (f + h) / 2, nx = -Math.cos(m), nz = Math.sin(m), u0 = o + (f * r0) / B, u1 = o + (h * r0) / B, q = 0.96 + r() * 0.06;
-        face([P(r0, f, y1), P(r0, h, y1), P(r1, h, y1), P(r1, f, y1)], [0, 1, 0], u0, u1, 0.5 + band + 0.004, 0.5 + band + 1 / 6 - 0.004, q);
-        face([P(r0, f, y0), P(r0, h, y0), P(r0, h, y1), P(r0, f, y1)], [nx, 0, nz], u0, u1, band + 0.004, band + 1 / 6 - 0.004, q);
+        face([P(r0 + E, f, y1), P(r0 + E, h, y1), P(r1, h, y1), P(r1, f, y1)], [0, 1, 0], u0, u1, 0.5 + band + 0.004, 0.5 + band + 1 / 6 - 0.004, q);
+        face([P(r0, f, y0), P(r0, h, y0), P(r0, h, y1 - E), P(r0, f, y1 - E)], [nx, 0, nz], u0, u1, band + 0.004, band + 1 / 6 - 0.004, q);
+        face([P(r0, f, y1 - E), P(r0, h, y1 - E), P(r0 + E, h, y1), P(r0 + E, f, y1)], [nx * 0.71, 0.71, nz * 0.71], u0, u1, 0.5 + band + 0.004, 0.5 + band + 0.012, q * 0.97); // the nosing, worn round
       }
       for (const [t, e] of [[0, -1], [t1, 1]] as V2[]) quad3(buf, [P(r0, t, 0), P(r1, t, 0), P(r1, t, y1), P(r0, t, y1)], [-Math.sin(t) * e, 0, -Math.cos(t) * e], sideC);
       K.addPolygon(sector(r0, r1, 0, t1), k === 1 ? y1 + 0.02 : y1, 'concrete', 'oat:tier'); // over a step's height, else the ground under it stays walkable
@@ -157,8 +158,9 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     const stage: V2[] = [chordB, arcPt(c, platformR, 0)];
     for (let i = 1; i < 14; i++) stage.push(arcPt(c, platformR, (i / 14) * Q));
     stage.push(arcPt(c, platformR, Q), chordA);
-    kit.buf('stone', c[0] + 5, c[1] - 5).flatPoly(stage, SH, col('#b5afa3'), 1.5);
-    for (let i = 0; i < 14; i++) { const a = arcPt(c, platformR, (i / 14) * Q), b = arcPt(c, platformR, ((i + 1) / 14) * Q), m = ((i + 0.5) / 14) * Q; quad3(buf, [y3(a, 0), y3(b, 0), y3(b, SH), y3(a, SH)], [Math.cos(m), 0, -Math.sin(m)], riseC); }
+    const E = 0.02, inn: V2[] = [chordB, arcPt(c, platformR - E, 0), ...Array.from({ length: 13 }, (_, i) => arcPt(c, platformR - E, ((i + 1) / 14) * Q)), arcPt(c, platformR - E, Q), chordA];
+    kit.buf('stone', c[0] + 5, c[1] - 5).flatPoly(inn, SH, col('#b5afa3'), 1.5);
+    for (let i = 0; i < 14; i++) { const a = arcPt(c, platformR, (i / 14) * Q), b = arcPt(c, platformR, ((i + 1) / 14) * Q), m = ((i + 0.5) / 14) * Q; quad3(buf, [y3(a, 0), y3(b, 0), y3(b, SH - E), y3(a, SH - E)], [Math.cos(m), 0, -Math.sin(m)], riseC); quad3(buf, [y3(a, SH - E), y3(b, SH - E), y3(arcPt(c, platformR - E, ((i + 1) / 14) * Q), SH), y3(arcPt(c, platformR - E, (i / 14) * Q), SH)], [Math.cos(m) * 0.71, 0.71, -Math.sin(m) * 0.71], col('#b5afa3')); }
     K.addPolygon(stage, SH, 'concrete', 'landing');
     const mx = (chordA[0] + chordB[0]) / 2, mz = (chordA[1] + chordB[1]) / 2, len = Math.hypot(chordB[0] - chordA[0], chordB[1] - chordA[1]), rot = Math.atan2(-(chordB[1] - chordA[1]), chordB[0] - chordA[0]), n = Math.SQRT1_2;
     for (const [a, b] of [[[c[0] + 0.1, c[1] - 10.4], chordA], [chordA, chordB], [chordB, [c[0] + 10.2, c[1] - 0.1]]] as [V2, V2][]) {
