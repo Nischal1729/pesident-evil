@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hyp } from './phys/hyp';
 import { lightPool } from './LightPool';
 import { DropProps } from './dropProps';
 import type { HeroBus } from '../world/dressing/heroBus';
@@ -21,7 +22,8 @@ const CABIN = new THREE.Vector3(), WARM = new THREE.Color(1, 0.78, 0.5);
 const VIEW = 75;
 const GLINT = 24;
 
-interface View { prop: ObjectiveProp | null; key: string; sent: string }
+interface View { prop: ObjectiveProp | null; name: string | null; x: number; y: number; z: number; yaw: number; state: string; p: number }
+const m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
 
 /**
  * Draws the story layer of a World from its shared state: usable things, lockable doors, the bus, hazard pools, and a
@@ -123,23 +125,22 @@ export class StoryView {
     this.t += dt;
     const s = w.shared;
     // things
-    const m4 = new THREE.Matrix4(), q = cam.quaternion, sc = new THREE.Vector3(), ps = new THREE.Vector3();
+    const q = cam.quaternion;
     let n = 0;
     for (const id in s.things) {
       const t = s.things[id];
       let v = this.things.get(id);
-      const key = `${t.prop}|${t.pos}|${t.yaw}`;
-      if (!v || v.key !== key) {
+      if (!v || v.name !== t.prop || v.x !== t.pos[0] || v.y !== t.pos[1] || v.z !== t.pos[2] || v.yaw !== t.yaw) {
         v?.prop?.object.removeFromParent();
-        v = { prop: t.prop ? this.make(t.prop, t.w) : null, key, sent: '' };
+        v = { prop: t.prop ? this.make(t.prop, t.w) : null, name: t.prop, x: t.pos[0], y: t.pos[1], z: t.pos[2], yaw: t.yaw, state: '', p: NaN };
         this.things.set(id, v);
         this.place(v, t);
       }
-      const d = Math.hypot(t.pos[0] - cam.position.x, t.pos[1] - cam.position.y, t.pos[2] - cam.position.z);
+      const d = hyp(t.pos[0] - cam.position.x, t.pos[1] - cam.position.y, t.pos[2] - cam.position.z);
       if (v.prop) {
         v.prop.object.visible = d < VIEW;
-        const st = `${t.state}|${t.p.toFixed(2)}`;
-        if (st !== v.sent) { v.sent = st; v.prop.setState?.(t.state, t.p); }
+        const pp = Math.round(t.p * 100);
+        if (t.state !== v.state || pp !== v.p) { v.state = t.state; v.p = pp; v.prop.setState?.(t.state, t.p); }
         if (v.prop.object.visible) v.prop.update?.(dt);
       }
       if (t.glow && t.state === 'ready' && d < GLINT && n < 64) {

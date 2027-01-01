@@ -26,7 +26,10 @@ export class Assets {
     let p = this.gltfCache.get(url);
     if (!p) {
       p = this.track(
-        this.gltfLoader.loadAsync(url).catch((err) => {
+        this.gltfLoader.loadAsync(url).then((g) => {
+          (g as { parser: unknown }).parser = null; // it holds on to the whole file (25 MB for all models), and nobody asks it again
+          return g;
+        }).catch((err) => {
           console.warn(`[assets] missing model ${url}`, err?.message ?? err);
           return null;
         }),

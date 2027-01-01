@@ -51,14 +51,17 @@ export class StaticScene {
   /** Ceiling panels and other always-lit surfaces, clustered to a few hundred points. */
   readonly emitters: Emitter[] = [];
   readonly box = new THREE.Box3();
+  /** the same for instanced meshes (one material in two programs is worked out anew at every change, see programs.ts) */
+  private many: THREE.ShaderMaterial;
 
   constructor(root: THREE.Scene) {
     this.scene.matrixWorldAutoUpdate = false;
     this.scene.matrixAutoUpdate = false;
     const mat = depthMat(null);
+    this.many = depthMat(null);
     const cells = new Map<string, Cell>();
     const visit = (o: THREE.Object3D, inside: boolean): void => {
-      if (o.name === 'trees') { this.trees(o, mat); return; }
+      if (o.name === 'trees') { this.trees(o); return; }
       const lod = o as THREE.LOD;
       if (lod.isLOD) { if (lod.levels[0]) visit(lod.levels[0].object, true); return; }
       const m = o as THREE.Mesh;
@@ -83,7 +86,7 @@ export class StaticScene {
     const im = src as THREE.InstancedMesh;
     let p: THREE.Mesh;
     if (im.isInstancedMesh) {
-      const q = new THREE.InstancedMesh(im.geometry, mat, im.count);
+      const q = new THREE.InstancedMesh(im.geometry, this.many, im.count);
       q.instanceMatrix = im.instanceMatrix;
       p = q;
     } else p = new THREE.Mesh(src.geometry, mat);
@@ -109,14 +112,14 @@ export class StaticScene {
   }
 
   /** Every tree at its middle level of detail, instanced per species variant (the game's own batch follows the camera). */
-  private trees(group: THREE.Object3D, mat: THREE.Material): void {
+  private trees(group: THREE.Object3D): void {
     group.updateWorldMatrix(true, false);
     for (const c of group.children) {
       const b = c as THREE.BatchedMesh;
       if (!b.isBatchedMesh) continue;
       const leaves = /leaves/.test(b.name);
       const map = (b.material as THREE.MeshStandardMaterial).map;
-      const m = leaves && map ? depthMat(map) : mat;
+      const m = leaves && map ? depthMat(map) : this.many;
       const by = new Map<number, THREE.Matrix4[]>();
       for (let i = 1; i < b.instanceCount; i += 2) { // TreeSystem adds (full, reduced) pairs
         const g = b.getGeometryIdAt(i);

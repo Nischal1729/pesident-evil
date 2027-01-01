@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { StaticCollision } from '../../sim/Collision';
 import type { World } from '../../sim/World';
-import { LOOSE, WEIGHTS, type LooseThing, type Piece, type Weight } from '../../world/loose';
+import { lean } from '../lean';
+import { LOOSE, WEIGHTS, paint, type LooseThing, type Piece, type Weight } from '../../world/loose';
 import { DOLL_N, DOLL_R, type Ragdoll } from '../chars/ragdoll';
 import { DT, Rigid, shapeOf, type Shape } from './rigid';
 import { CN, drawnLift, SolidSet, TQ } from './solids';
@@ -36,6 +37,10 @@ const _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _p = new THREE.Vector3
 const cellKey = (i: number, j: number): number => (i + 512) * 1024 + j + 512;
 
 /** nearest point of an item's box: how far inside (negative: outside), the way out and the point */
+/** what is about to be written into a merged mesh: indices, places, normals */
+let IX = new Uint32Array(1024), BP = new Float32Array(3072), BN = new Int8Array(4096);
+/** what inside() is asked: x, y, z, margin */
+const IQ = new Float64Array(4);
 const H = { d: 0, nx: 0, ny: 0, nz: 0, x: 0, y: 0, z: 0 };
 
 export class Loose {
@@ -123,10 +128,10 @@ export class Loose {
 
   // ---------------------------------------------------------------- in and out of the merged meshes
   private show(p: Piece, on: boolean): void {
-    const g = p.home.mesh!.geometry, ix = g.index!, a = ix.array, I = p.geo.index!.array;
-    for (let i = 0; i < I.length; i++) a[p.i0 + i] = on ? I[i] + p.v0 : p.v0;
-    ix.addUpdateRange(p.i0, I.length);
-    ix.needsUpdate = true;
+    const I = p.geo.index!.array, n = I.length;
+    if (IX.length < n) IX = new Uint32Array(n * 2);
+    for (let i = 0; i < n; i++) IX[i] = on ? I[i] + p.v0 : p.v0;
+    lean.write(p.home.mesh!.geometry.index!, p.i0, IX, n);
   }
 
   /** Vertices of a part, turned and placed by m, into positions and normals from vertex `at` on. */
@@ -163,14 +168,16 @@ export class Loose {
     for (const p of it.t.pieces) {
       this.show(p, false);
       if (p.far && it.t.pieces.some((q) => !q.far)) continue; // the near version flies
-      const src = p.home.mesh!, A = src.geometry.attributes, n = p.geo.attributes.position.count, g = new THREE.BufferGeometry();
-      const pos = new Float32Array(n * 3), nrm = new Int8Array(n * 4);
+      const src = p.home.mesh!, A = p.geo.attributes, U = A.uv.array, n = A.position.count, g = new THREE.BufferGeometry();
+      const pos = new Float32Array(n * 3), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2);
+      // (as SetDresser wrote them: of the merged mesh only what still changes is in memory, see render/lean.ts)
+      for (let i = 0; i < n * 2; i++) uv[i] = Math.round(Math.min(1, Math.max(0, U[i])) * 65535);
       this.bake(p, p.local ?? _n.identity(), pos, nrm, 0);
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(nrm, 4, true));
-      g.setAttribute('uv', new THREE.BufferAttribute((A.uv.array as Uint16Array).slice(p.v0 * 2, (p.v0 + n) * 2), 2, true));
-      g.setAttribute('color', new THREE.BufferAttribute((A.color.array as Uint8Array).slice(p.v0 * 4, (p.v0 + n) * 4), 4, true));
-      if (A.fu) g.setAttribute('fu', new THREE.BufferAttribute((A.fu.array as Uint8Array).slice(p.v0 * 4, (p.v0 + n) * 4), 4, false));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
+      g.setAttribute('color', new THREE.BufferAttribute(paint(p.geo, p.col), 4, true));
+      if (A.fu) g.setAttribute('fu', new THREE.BufferAttribute((A.fu.array as Uint8Array).slice(), 4, false));
       g.setIndex(p.geo.index);
       g.computeBoundingSphere();
       const k = new THREE.Mesh(g, src.material);
@@ -187,7 +194,8 @@ export class Loose {
     const top = it.y + it.reach;
     this.around(it.x, it.z, it.reach + 0.4, (o) => {
       if (o === it || o.body || o.y < it.y + 0.05 || o.y > top + 0.5) return;
-      if (this.inside(it, o.x, o.y - Math.min(o.reach, 0.3), o.z, 0.06)) this.loosen(o, true);
+      IQ[0] = o.x; IQ[1] = o.y - Math.min(o.reach, 0.3); IQ[2] = o.z; IQ[3] = 0.06;
+      if (this.inside(it)) this.loosen(o, true);
     });
     return b;
   }
@@ -214,9 +222,10 @@ export class Loose {
   private place(it: Item, m: THREE.Matrix4, shade: boolean): void {
     for (const p of it.t.pieces) {
       const g = p.home.mesh!.geometry, P = g.attributes.position as THREE.BufferAttribute, N = g.attributes.normal as THREE.BufferAttribute, n = p.geo.attributes.position.count;
-      this.bake(p, p.local ? _n.multiplyMatrices(m, p.local) : m, P.array as Float32Array, N.array as Int8Array, p.v0);
-      P.addUpdateRange(p.v0 * 3, n * 3); P.needsUpdate = true;
-      N.addUpdateRange(p.v0 * 4, n * 4); N.needsUpdate = true;
+      if (BP.length < n * 3) { BP = new Float32Array(n * 6); BN = new Int8Array(n * 8); }
+      this.bake(p, p.local ? _n.multiplyMatrices(m, p.local) : m, BP, BN, 0);
+      lean.write(P, p.v0 * 3, BP, n * 3);
+      lean.write(N, p.v0 * 4, BN, n * 4);
       this.show(p, true);
       p.home.grow?.(it.x, it.y, it.z, it.reach);
     }
@@ -236,11 +245,11 @@ export class Loose {
     a = a * s * 1.3 + 0.05; b = b * s * 1.3 + 0.05;
     const cx = it.x + (R[0] * h.bx + R[1] * h.by + R[2] * h.bz) * s, cy = it.y + (R[3] * h.bx + R[4] * h.by + R[5] * h.bz) * s, cz = it.z + (R[6] * h.bx + R[7] * h.by + R[8] * h.bz) * s, low = cy - ey * s;
     for (const [x, z] of [[a, b], [a, -b], [-a, b], [-a, -b], [0, 0]]) if (Math.abs(this.floor(cx + ux * x - uz * z, cz + uz * x + ux * z, low + 0.2) - low) > 0.05) return;
-    const P = p.home.mesh.geometry.attributes.position as THREE.BufferAttribute, d = P.array as Float32Array, o = p.v0 * 3, y = low + 0.012;
+    const P = p.home.mesh.geometry.attributes.position as THREE.BufferAttribute, d = BP, y = low + 0.012;
     // corners in the order of SetDresser.quad: (-,+) (+,+) (+,-) (-,-), seen from above
     const c = [[-a, b], [a, b], [a, -b], [-a, -b]];
-    for (let i = 0; i < 4; i++) { d[o + i * 3] = cx + ux * c[i][0] - uz * c[i][1]; d[o + i * 3 + 1] = y; d[o + i * 3 + 2] = cz + uz * c[i][0] + ux * c[i][1]; }
-    P.addUpdateRange(o, 12); P.needsUpdate = true;
+    for (let i = 0; i < 4; i++) { d[i * 3] = cx + ux * c[i][0] - uz * c[i][1]; d[i * 3 + 1] = y; d[i * 3 + 2] = cz + uz * c[i][0] + ux * c[i][1]; }
+    lean.write(P, p.v0 * 3, d, 12);
     this.show(p, true);
     p.home.grow?.(cx, y, cz, hyp(a, b));
   }
@@ -273,9 +282,9 @@ export class Loose {
   }
   private picked: Item[] = [];
 
-  /** Is the point within `m` of the item's box? Fills H. */
-  private inside(it: Item, x: number, y: number, z: number, m: number): boolean {
-    const b = it.body, R = b ? b.R : it.R, h = it.shape, s = it.t.scale;
+  /** Is the point IQ (x, y, z) within IQ[3] of the item's box? Fills H. */
+  private inside(it: Item): boolean {
+    const x = IQ[0], y = IQ[1], z = IQ[2], m = IQ[3], b = it.body, R = b ? b.R : it.R, h = it.shape, s = it.t.scale;
     const dx = x - (b ? b.x : it.x), dy = y - (b ? b.y : it.y), dz = z - (b ? b.z : it.z);
     if (dx * dx + dy * dy + dz * dz > (it.reach + m) * (it.reach + m)) return false;
     const a = R[0] * dx + R[3] * dy + R[6] * dz - h.bx * s, c = R[1] * dx + R[4] * dy + R[7] * dz - h.by * s, e = R[2] * dx + R[5] * dy + R[8] * dz - h.bz * s;
@@ -428,7 +437,8 @@ export class Loose {
       const soft = !!it.w.open;
       for (let i = 0; i < DOLL_N; i++) {
         const a = i * 3, r = DOLL_R[i] * d.s * (soft ? 0.5 : 1);
-        if (!this.inside(it, p[a], p[a + 1], p[a + 2], r)) continue;
+        IQ[0] = p[a]; IQ[1] = p[a + 1]; IQ[2] = p[a + 2]; IQ[3] = r;
+        if (!this.inside(it)) continue;
         const { nx, ny, nz } = H, dep = H.d;
         let vx = (p[a] - o[a]) * 90, vy = (p[a + 1] - o[a + 1]) * 90, vz = (p[a + 2] - o[a + 2]) * 90;
         let b = it.body;
@@ -504,13 +514,14 @@ export class Loose {
       if (b.asleep) continue;
       const S = it.shape, s = it.t.scale, R = b.R;
       this.mark++;
-      this.around(b.x, b.z, it.reach + 0.8, (q) => {
-        if (q === it || q.gone) return;
+      for (const q of this.pick(b.x, b.z, it.reach + 0.8)) {
+        if (q === it || q.gone) continue;
         const c = q.body, dx = (c ? c.x : q.x) - b.x, dy = (c ? c.y : q.y) - b.y, dz = (c ? c.z : q.z) - b.z, m = it.reach + q.reach;
-        if (dx * dx + dy * dy + dz * dz > m * m) return;
+        if (dx * dx + dy * dy + dz * dz > m * m) continue;
         for (let i = 0; i < S.n; i++) {
           const u = S.pts[i * 3] * s, v = S.pts[i * 3 + 1] * s, w = S.pts[i * 3 + 2] * s, rx = R[0] * u + R[1] * v + R[2] * w, ry = R[3] * u + R[4] * v + R[5] * w, rz = R[6] * u + R[7] * v + R[8] * w;
-          if (!this.inside(q, b.x + rx, b.y + ry, b.z + rz, 0)) continue;
+          IQ[0] = b.x + rx; IQ[1] = b.y + ry; IQ[2] = b.z + rz; IQ[3] = 0;
+          if (!this.inside(q)) continue;
           const { nx, ny, nz, d } = H;
           let e = q.body;
           const px = e ? b.x + rx - e.x : 0, py = e ? b.y + ry - e.y : 0, pz = e ? b.z + rz - e.z : 0;
@@ -530,7 +541,7 @@ export class Loose {
           if (e) { e.x -= nx * k * (1 - t); e.y -= ny * k * (1 - t); e.z -= nz * k * (1 - t); }
           b.held = true;
         }
-      });
+      }
     }
   }
 }

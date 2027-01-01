@@ -4,7 +4,7 @@
  * should not be there. Cloth, plants and things seen only from afar are left out; glass is listed by itself.
  *   node tools/test/run.mjs tools/test/hollow.mjs --quality low        TOP=80 places
  */
-export const options = { size: '320x180' };
+export const options = { size: '320x180', query: 'keepgeo' }; // (it reads the geometry after the start)
 export default async (t) => {
   await t.start({ hud: false, freeze: true, game: { mode: 'endless' } });
   const r = await t.evaluate(({ TOP }) => {
