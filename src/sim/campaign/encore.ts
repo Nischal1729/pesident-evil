@@ -142,9 +142,6 @@ class House {
   close(): void { this.over = true; this.c.w.hush = false; this.c.w.applause = [-1, -1]; }
 }
 
-/** Not open to the public yet: the hall is being turned round first. Tests set window.encoreTest. */
-export const encoreOpen = (): boolean => !!(globalThis as { encoreTest?: boolean }).encoreTest;
-
 export function* encore(c: Ctx): Gen {
   const w = c.w, squad = w.survivors.some((s) => s.kind === 'npc' && !s.civil && s.alive);
   yield () => c.silent && c.hunters() < 5;

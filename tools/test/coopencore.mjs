@@ -10,7 +10,7 @@ export default async (t) => {
   B.on('pageerror', (e) => t.errors.push(`client pageerror: ${e.message}`)); B.on('console', (m) => { if (m.type() === 'error') t.errors.push(`client: ${m.text()}`); });
   await B.goto(t.url, { waitUntil: 'domcontentloaded' });
   await t.ready(); await B.waitForFunction(() => window.game?.menu?.current === 'main', { polling: 200 });
-  for (const p of [t.page, B]) await p.evaluate(() => { globalThis.encoreTest = true; window.requestAnimationFrame = () => 0; const g = window.game; g.pause = () => {}; let last = 0; setInterval(() => { const n = performance.now(); if (n - last > 15) { last = n; g.frame?.(n); } }, 16); });
+  for (const p of [t.page, B]) await p.evaluate(() => { window.requestAnimationFrame = () => 0; const g = window.game; g.pause = () => {}; let last = 0; setInterval(() => { const n = performance.now(); if (n - last > 15) { last = n; g.frame?.(n); } }, 16); });
   await t.evaluate(() => window.game.hostRoom()); await t.page.waitForFunction(() => window.game.coop?.code, { polling: 100, timeout: 30000 });
   const code = await t.evaluate(() => window.game.coop.code); await B.evaluate((c) => { window.game.profile.name = 'Second'; window.game.joinRoom(c); }, code);
   await t.page.waitForFunction(() => window.game.coop.members.size, { polling: 200, timeout: 60000 }); t.log('joined');
