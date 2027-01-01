@@ -278,7 +278,7 @@ export const SCRIPT: Record<string, Line> = {
   // ---------------------------------------------------------------- the 13th floor (thirteenth.ts)
   top_flash: { who: 'meera', text: 'Somebody on the roof of BE block is flashing a torch. Three short, three long, three short. Either that is S O S, or he is very bored.' },
   top_tape: { who: 'rahul', text: "Every button is taped over except ground and twelve. That's not maintenance. That's a decision." },
-  top_twelve: { who: 'rahul', text: 'Twelve. The lift has never gone to thirteen. From here we walk, like everybody.' },
+  top_twelve: { who: 'rahul', text: 'Bas, the lift stops here only. For the top floor we have to take the stairs, yaar.' },
   top_stall: { who: 'ananya', text: 'Why have we stopped? ... Rahul. Why have we stopped?' },
   top_stall2: { who: 'rahul', text: 'It does this every day, between six and seven. You wait, and you think about your attendance.' },
   ir_hi: { who: 'irfan', text: 'Kitchen is closed! ... Oh. You have faces. Come, come. Did you send the lift back down?' },
@@ -352,5 +352,6 @@ export const NOTES: Record<string, Note> = {
   n27: { title: 'Attendance sheet', from: 'Audi 1A, ground floor', text: 'Revision class, Unit 5\n6 pm   61 present.\n8 pm   61 present. Nobody wanted a break.\n10 pm  61 present. Unit 5 is finished. I have said so twice.\n12 am  Called the roll. All 61 said present. Together.\n2 am   Counted heads. 74.\n\nI am leaving the slide on. They seem to like the slide.' },
   n28: { title: 'Commit log', from: 'PESU 52, above the admission hall', text: 'hour 31  fix login\nhour 38  fix the fix\nhour 44  team 7 went down for coffee\nhour 45  team 7 is back. They are not talking. Good, finally.\nhour 47  they are not typing either\nhour 49  merge everything, sort it out after the demo\nhour 51  do NOT open the door to the exam side\n\nhour 52  submitted. We win if anyone is left to judge.' },
   n29: { title: 'Order pad', from: 'third cup, admission hall', text: '1 filter coffee, token 41\n1 filter coffee, token 41 again. Still waiting, he says\n4 cold coffee for team 7, on credit\n1 tea for the guard. Keep the change, keep the door shut\n1 black, no sugar, for the one at the glass\nHe does not pay. He does not blink.\n\nBack in 5 minutes' },
+  n30: { title: 'Gym register', from: 'desk, lower floor of the gym', text: '06:10  in  (cardio)\n06:15  in  (legs)\n06:20  in  (says he is only here for the mirror)\n06:40  somebody bit the spotter. Membership suspended\n06:42  the spotter bit somebody. Also suspended\n06:50  please re-rack your weights. AGAINST THE DOOR\n07:05  the one on treadmill 9 has not stopped since yesterday. Form is excellent\n\nLeg day is over. Everybody run.' },
   n14: { title: 'Siren maintenance card', from: 'Campus works', text: 'Tested monthly. Dogs, birds and first-years all run TOWARDS it, please study this.\nWill keep ringing about twenty seconds, then needs two minutes to charge.' },
 };

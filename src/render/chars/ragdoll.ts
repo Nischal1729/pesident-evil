@@ -1,5 +1,5 @@
 import { CN, CTAG, SolidSet, isStair, TQ } from '../phys/solids';
-import { B, PARENT, NCORE, qblend, qframe, qmul, qmulInv, qnorm, type Pose, type RigDef } from './rig';
+import { B, PARENT, NCORE, qblend, qframe, qframeQ, QF, qmul, qmulInv, qnorm, type Pose, type RigDef } from './rig';
 import { hyp } from '../phys/hyp';
 
 /** Height of the floor under a point (the campus collision world). */
@@ -393,9 +393,9 @@ export class Ragdoll {
       _q[16] = 0; _q[17] = Math.sin(yaw / 2); _q[18] = 0; _q[19] = Math.cos(yaw / 2);
       for (let i = 0; i < NCORE; i++) qmul(this.off, i * 4, _q, 16, D, i * 4);
     }
-    const g = (i: number, a: number): number => p[i * 3 + a];
     const frame = (o: number, f: number, up0: number, up1: number, l: number, r: number): void => { // model axes from an up line and a right-to-left line
-      qframe(_q, 0, g(up1, 0) - g(up0, 0), g(up1, 1) - g(up0, 1), g(up1, 2) - g(up0, 2), g(l, 0) - g(r, 0), g(l, 1) - g(r, 1), g(l, 2) - g(r, 2));
+      for (let c = 0; c < 3; c++) { QF[c] = p[up1 * 3 + c] - p[up0 * 3 + c]; QF[3 + c] = p[l * 3 + c] - p[r * 3 + c]; }
+      qframeQ(_q, 0);
       qmul(D, o * 4, _q, 0, this.frames, f * 4);
       qnorm(D, o * 4);
     };
@@ -411,25 +411,29 @@ export class Ragdoll {
     // limbs
     for (let i = 0; i < 4; i++) {
       const [a, b, c] = LIMBS[i], l = rig.limb[i];
-      const ux = g(b, 0) - g(a, 0), uy = g(b, 1) - g(a, 1), uz = g(b, 2) - g(a, 2), fx = g(c, 0) - g(b, 0), fy = g(c, 1) - g(b, 1), fz = g(c, 2) - g(b, 2);
+      const a3 = a * 3, b3 = b * 3, c3 = c * 3, ux = p[b3] - p[a3], uy = p[b3 + 1] - p[a3 + 1], uz = p[b3 + 2] - p[a3 + 2], fx = p[c3] - p[b3], fy = p[c3 + 1] - p[b3 + 1], fz = p[c3 + 2] - p[b3 + 2];
       let hx = uy * fz - uz * fy, hy = uz * fx - ux * fz, hz = ux * fy - uy * fx;
       const n = hyp(hx, hy, hz), sharp = n / (l.lu * l.lf * s * s);
       const m = this.bend, j = i * 3;
       if (n > 1e-6) { hx /= n; hy /= n; hz /= n; if (hx * m[j] + hy * m[j + 1] + hz * m[j + 2] < 0) { hx = -hx; hy = -hy; hz = -hz; } }
       const w = Math.min(0.25, sharp * 0.4); // the bending plane turns slowly while the limb is nearly straight
       m[j] += (hx - m[j]) * w; m[j + 1] += (hy - m[j + 1]) * w; m[j + 2] += (hz - m[j + 2]) * w;
-      qframe(_q, 0, ux, uy, uz, m[j], m[j + 1], m[j + 2]);
+      QF[0] = ux; QF[1] = uy; QF[2] = uz; QF[3] = m[j]; QF[4] = m[j + 1]; QF[5] = m[j + 2];
+      qframeQ(_q, 0);
       qmul(D, l.a * 4, _q, 0, l.q0, 0);
-      qframe(_q, 0, fx, fy, fz, m[j], m[j + 1], m[j + 2]);
+      QF[0] = fx; QF[1] = fy; QF[2] = fz; QF[3] = m[j]; QF[4] = m[j + 1]; QF[5] = m[j + 2];
+      qframeQ(_q, 0);
       qmul(D, l.b * 4, _q, 0, l.q0, 4);
       for (let e = 0; e < 4; e++) D[l.c * 4 + e] = D[l.b * 4 + e];
       if (i >= 2) { // the foot points at its toe
         const q = i === 2 ? P.lo : P.ro, O = rig.O, tb = (l.c + 1) * 3;
-        qframe(_q, 0, g(q, 0) - g(c, 0), g(q, 1) - g(c, 1), g(q, 2) - g(c, 2), m[j], m[j + 1], m[j + 2]);
+        for (let e = 0; e < 3; e++) { QF[e] = p[q * 3 + e] - p[c3 + e]; QF[3 + e] = m[j + e]; }
+        qframeQ(_q, 0);
         // the same frame in the bind pose: toe direction and the knee's axis
         const q0 = l.q0; // inverted frame of the shin: its second axis is the knee's
         const hx0 = 2 * (-q0[4] * -q0[5] - q0[7] * -q0[6]), hy0 = 1 - 2 * (q0[4] * q0[4] + q0[6] * q0[6]), hz0 = 2 * (-q0[5] * -q0[6] + q0[7] * -q0[4]);
-        qframe(_q, 4, O[tb], O[tb + 1], O[tb + 2], hx0, hy0, hz0);
+        QF[0] = O[tb]; QF[1] = O[tb + 1]; QF[2] = O[tb + 2]; QF[3] = hx0; QF[4] = hy0; QF[5] = hz0;
+        qframeQ(_q, 4);
         _q[4] *= -1; _q[5] *= -1; _q[6] *= -1;
         qmul(D, l.c * 4, _q, 0, _q, 4);
         for (let e = 0; e < 4; e++) D[(l.c + 1) * 4 + e] = D[l.c * 4 + e];
@@ -452,7 +456,7 @@ export class Ragdoll {
       }
     }
     // positions: the hips where they are, the rest from their parents
-    Q[0] = (g(P.hips, 0) - x) * k; Q[1] = (g(P.hips, 1) - y) * k; Q[2] = (g(P.hips, 2) - z) * k;
+    Q[0] = (p[P.hips * 3] - x) * k; Q[1] = (p[P.hips * 3 + 1] - y) * k; Q[2] = (p[P.hips * 3 + 2] - z) * k;
     const last = rig.n > NCORE ? rig.n : NCORE;
     for (let i = 1; i < last; i++) {
       const par = PARENT[i];

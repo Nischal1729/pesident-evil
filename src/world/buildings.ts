@@ -55,7 +55,9 @@ export class GeoBuffer {
     this.dry = !!opts.dry;
   }
 
-  get vertexCount(): number { return this.pos.length / 3; }
+  /** how many vertices went into the finished geometry (0: not built yet) */
+  private spent = 0;
+  get vertexCount(): number { return this.spent || this.pos.length / 3; }
 
   vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, c?: THREE.Color, f?: [number, number, number, number]): number {
     this.pos.push(x, y + RAISE.y, z);
@@ -282,7 +284,19 @@ export class GeoBuffer {
     g.setIndex(idx);
     g.computeBoundingSphere();
     g.computeBoundingBox();
+    this.release();
     return g;
+  }
+
+  /**
+   * The lists are done with once the geometry is made. Builders live on in maps and closures, and plain number lists take far more room than
+   * the geometry itself: all together they held some 280 MB for the whole game.
+   */
+  private release(): void {
+    if (this.spent) { console.error('GeoBuffer: built twice, the second geometry is empty'); return; }
+    this.spent = this.pos.length / 3;
+    this.pos = []; this.nrm = []; this.uv = []; this.col = []; this.fac = []; this.edge = []; this.ft = []; this.idx = [];
+    this.vert = () => { console.error('GeoBuffer: written to after it was built'); return 0; };
   }
 }
 

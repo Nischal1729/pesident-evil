@@ -9,7 +9,7 @@ import { injectWorldLighting } from '../materials';
 import { closeDetail } from '../surfaces/close';
 import { liftY } from '../terrain';
 import { GAS, GAS_MODEL, hotKey } from '../hot';
-import { LOOSE, WEIGHTS, type Home, type LooseThing, type Piece } from '../loose';
+import { LOOSE, WEIGHTS, paint, type Home, type LooseThing, type Piece } from '../loose';
 import { inTheWay } from './clear';
 import { EYE, WarmLights } from './warm';
 import LABELS from './labels.json';
@@ -217,11 +217,10 @@ class Buf {
     for (const k of ['pos', 'nrm', 'uv', 'col', 'fu', 'idx'] as const) (this[k] as unknown[]).push(...b[k]);
     this.nv += b.nv; this.ni += b.ni;
   }
-  /** `own`: the model brings its colours (furniture); `c` is then what its tinted parts take (c[0] < 0: none) and a seed in c[3]. */
+  /** `c`: its colour, see paint() */
   add(g: THREE.BufferGeometry, m: THREE.Matrix4, nm: THREE.Matrix3, c: number[]): void {
-    const own = g.attributes.fu ? (g.attributes.color.array as Uint8Array) : null;
     const P = g.attributes.position.array as Float32Array, N = g.attributes.normal.array as Float32Array, U = g.attributes.uv.array as Float32Array, I = g.index!.array;
-    const n = P.length / 3, pos = new Float32Array(P.length), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2), col = new Uint8Array(n * 4);
+    const n = P.length / 3, pos = new Float32Array(P.length), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2), col = paint(g, c);
     const e = m.elements, q = nm.elements;
     for (let i = 0; i < n; i++) {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
@@ -232,12 +231,10 @@ class Buf {
       const nx = q[0] * a + q[3] * b + q[6] * d, ny = q[1] * a + q[4] * b + q[7] * d, nz = q[2] * a + q[5] * b + q[8] * d, l = 127 / (Math.hypot(nx, ny, nz) || 1);
       nrm[i * 4] = Math.round(nx * l); nrm[i * 4 + 1] = Math.round(ny * l); nrm[i * 4 + 2] = Math.round(nz * l);
       uv[i * 2] = Math.round(Math.min(1, Math.max(0, U[i * 2])) * 65535); uv[i * 2 + 1] = Math.round(Math.min(1, Math.max(0, U[i * 2 + 1])) * 65535);
-      const k = own && (c[0] < 0 || !own[i * 4 + 3]) ? own : null, o = k ? i * 4 : 0, t = k ?? c;
-      col[i * 4] = t[o]; col[i * 4 + 1] = t[o + 1]; col[i * 4 + 2] = t[o + 2]; col[i * 4 + 3] = c[3];
     }
     const idx = new Uint32Array(I.length);
     for (let i = 0; i < I.length; i++) idx[i] = I[i] + this.nv;
-    this.pos.push(pos); this.nrm.push(nrm); this.uv.push(uv); this.col.push(col); this.idx.push(idx); if (own) this.fu.push((g.attributes.fu.array as Uint8Array).slice());
+    this.pos.push(pos); this.nrm.push(nrm); this.uv.push(uv); this.col.push(col); this.idx.push(idx); if (g.attributes.fu) this.fu.push((g.attributes.fu.array as Uint8Array).slice());
     this.nv += n; this.ni += I.length;
   }
   geometry(): THREE.BufferGeometry {
@@ -358,7 +355,7 @@ export class SetDresser {
     const solid = o.solid ?? SOLID[name] ?? false;
     const loose: LooseThing | null = solid === false && this.col && WEIGHTS[name] ? { name, m, scale: s, pieces: [], shade: null } : null;
     const into = (b: Buf, geo: THREE.BufferGeometry, mm: THREE.Matrix4, nn: THREE.Matrix3, col: number[], local: THREE.Matrix4 | null = null, far = false): void => {
-      if (loose) { const p: Piece = { home: b.home, geo, local, v0: b.nv, i0: b.ni, far }; loose.pieces.push(p); if (far) b.pieces.push(p); }
+      if (loose) { const p: Piece = { home: b.home, geo, local, v0: b.nv, i0: b.ni, col, far }; loose.pieces.push(p); if (far) b.pieces.push(p); }
       b.add(geo, mm, nn, col);
     };
     const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3, local: THREE.Matrix4 | null = null) => { for (const p of parts) into(this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name), p.geo, mm, nn, c, local); };
@@ -426,7 +423,7 @@ export class SetDresser {
     const m = this.matrix(x, y, z, yaw, o.pitch ?? 0, o.roll ?? 0, 1, true).clone();
     const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
     c[3] = Math.round((o.alpha ?? 1) * 255);
-    const b = this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), key === 'glow' ? 'glow' : 'decal'), at: Piece = { home: b.home, geo, local: null, v0: b.nv, i0: b.ni };
+    const b = this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), key === 'glow' ? 'glow' : 'decal'), at: Piece = { home: b.home, geo, local: null, v0: b.nv, i0: b.ni, col: c };
     b.add(geo, m, new THREE.Matrix3().getNormalMatrix(m), c);
     return at;
   }
