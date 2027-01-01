@@ -22,12 +22,13 @@ const TINT: Record<string, [number, number, number, number]> = {
 const TINT_OF: Partial<Record<StainKind, string>> = { scorch: 'soot', soot: 'soot', mud: 'mud', tyre: 'rubber' };
 export interface StainOpts { /** height above the ground (floors, plinths) */ y?: number; alpha?: number; /** stretch across the long side */ aspect?: number; tint?: 'blood' | 'soot' | 'mud' | 'rubber' | 'rust' }
 
-interface Buf { pos: number[]; nrm: number[]; uv: number[]; col: number[]; wet: number[]; idx: number[] }
-const fresh = (): Buf => ({ pos: [], nrm: [], uv: [], col: [], wet: [], idx: [] });
+interface Buf { pos: number[]; nrm: number[]; uv: number[]; col: number[]; wet: number[]; idx: number[]; /** what the day itself left: blood and soot (drawn last, so that a scene of the morning can leave it out) */ late: number[] }
+const fresh = (): Buf => ({ pos: [], nrm: [], uv: [], col: [], wet: [], idx: [], late: [] });
 let q = fresh();
 
 function patch(kind: StainKind, o: THREE.Vector3, u: THREE.Vector3, v: THREE.Vector3, n: THREE.Vector3, w: number, h: number, cell: number, opt: StainOpts): void {
   const [tx, ty, tw, th] = TILES[kind], t = TINT[opt.tint ?? TINT_OF[kind] ?? 'blood'];
+  const to = t === TINT.blood || t === TINT.soot ? q.late : q.idx;
   const nx = Math.max(1, Math.ceil(w / cell)), ny = Math.max(1, Math.ceil(h / cell)), base = q.pos.length / 3;
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
     const a = (i / nx - 0.5) * w, b = (j / ny - 0.5) * h;
@@ -36,7 +37,7 @@ function patch(kind: StainKind, o: THREE.Vector3, u: THREE.Vector3, v: THREE.Vec
     q.uv.push((tx + 1 + (i / nx) * (tw - 2)) / 1024, 1 - (ty + th - 1 - (j / ny) * (th - 2)) / 1024);
     q.col.push(t[0], t[1], t[2], opt.alpha ?? 0.9); q.wet.push(t[3]);
   }
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = base + j * (nx + 1) + i, b = a + nx + 1; q.idx.push(a, a + 1, b + 1, a, b + 1, b); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = base + j * (nx + 1) + i, b = a + nx + 1; to.push(a, a + 1, b + 1, a, b + 1, b); }
 }
 
 /** Stain on the floor, `size` metres along its long side, turned by `rot` (0: the long side runs along +x). */
@@ -69,14 +70,14 @@ export function addWallDecal(kind: StainKind, x: number, y: number, z: number, n
 /** One mesh of everything queued so far; empties the queue. Null when there is nothing. */
 export function buildStains(map: THREE.Texture): THREE.Mesh | null {
   const b = q; q = fresh();
-  if (!b.idx.length) return null;
+  if (!b.idx.length && !b.late.length) return null;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 4));
   g.setAttribute('aWet', new THREE.Float32BufferAttribute(b.wet, 1));
-  g.setIndex(b.idx);
+  g.setIndex([...b.idx, ...b.late]);
   const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, metalness: 0, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 });
   m.name = 'decal:stains';
   const hi = getMaterialDetail() > 0;
@@ -93,7 +94,7 @@ export function buildStains(map: THREE.Texture): THREE.Mesh | null {
   };
   m.customProgramCacheKey = () => `surf_stains${hi ? 1 : 0}`;
   const mesh = new THREE.Mesh(g, m);
-  mesh.name = 'decal:stains'; mesh.receiveShadow = true; mesh.castShadow = false;
+  mesh.name = 'decal:stains'; mesh.userData.clean = b.idx.length; mesh.receiveShadow = true; mesh.castShadow = false;
   mesh.renderOrder = 3; // after the panes it may sit on
   return mesh;
 }
