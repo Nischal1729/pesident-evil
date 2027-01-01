@@ -107,7 +107,7 @@ export const SCRIPT: Record<string, Line> = {
   c3_air: { who: 'meera', text: 'And the broadcast desk is in the M R D auditorium. The breakers are locked, and the man with the keys took them into his exam. Everyone hiding on this campus has a phone with a radio in it. They only need a time and a place.' },
   c3_two: { who: 'meera', text: 'One down. There are nine people in the lounge now. I told them about you. I told them twice, apparently.' },
   c3_one: { who: 'meera', text: "One left, and you're out of here." },
-  sq_you: { who: 'ananya', text: "She keeps saying 'you'. 'You can leave.' She never says 'we'." },
+  sq_you: { who: 'ananya', text: 'Did you notice? She always says, you can leave. Never, we can leave.' },
   // what still works on them
   rc_ask: { who: 'ananya', text: 'Rahul. What is the one word nobody on this campus ever sleeps through?' },
   rc_shout: { who: 'rahul', text: 'Attendance!' },
@@ -245,7 +245,7 @@ export const SCRIPT: Record<string, Line> = {
   zoya_hi: { who: 'zoya', text: 'Cadet Under Officer Zoya. I counted forty-one outside this door. How many did you get?' },
   zoya_ok: { who: 'zoya', text: 'Grenades and bottles are on me. See you upstairs.' },
   kiran_hi: { who: 'kiran', text: "You found me! I was building a robot. The robot is fine. I'm also fine. Mostly." },
-  kiran_ok: { who: 'kiran', text: 'Bring me scrap and I can make your guns illegal in more states.' },
+  kiran_ok: { who: 'kiran', text: "Bring me scrap, and I'll do things to your guns that no warranty covers." },
   // ---------------------------------------------------------------- the parents' evening (encore.ts)
   op_call: { who: 'meera', text: "Listen. Somebody is on my line, and they won't talk. They only knock. And behind them there is ... applause." },
   op_call2: { who: 'meera', text: 'That is the house phone of the Opera House. The control room, right at the top. Somebody is alive up there.' },
@@ -253,7 +253,7 @@ export const SCRIPT: Record<string, Line> = {
   op_stop: { who: 'nasreen', text: "Stop. Don't come in yet. Listen to them first." },
   op_deaf: { who: 'nasreen', text: 'While they clap, they hear nothing. You can run. You can even shoot. When it goes quiet, they can hear a zip.' },
   op_who: { who: 'nasreen', text: "I'm Nasreen, I do the lights. Uncle and I are in the control room. There is a whole parents' evening between us and the door." },
-  op_slide: { who: 'nasreen', text: 'See the screen? Please remain seated until your row is called. Nobody ever called a row.' },
+  op_slide: { who: 'nasreen', text: 'See the screen? It says: please remain seated until your row is called. Nobody ever called a row.' },
   op_list: { who: 'hegde', text: 'You, on the stage. There is a clicker on the lectern. Press it once. The next slide should be the prize list.' },
   op_why: { who: 'hegde', text: "I know why they are sitting. I was sitting also. You clap for everybody else's child, and you wait for one name." },
   op_n1: { who: 'hegde', text: 'Best project, Civil. ... Tejas Kulkarni.' },

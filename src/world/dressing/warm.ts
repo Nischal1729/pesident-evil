@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { frame } from '../../render/frame';
 import { lightPool } from '../../render/LightPool';
+import { worldUniforms } from '../materials';
 import { liftY } from '../terrain';
 import { blink, LAMPS as VEHICLE, lampsOf, type Lights } from '../vehicleParts';
 
@@ -8,7 +9,7 @@ import { blink, LAMPS as VEHICLE, lampsOf, type Lights } from '../vehicleParts';
  * Real light from the dressing's candles, lanterns, stoves and string lights: pooled lights, asked for only while the
  * camera is near. Lowest priority, so torches, fires and explosions always win a slot.
  */
-interface Warm { x: number; y: number; z: number; cd: number; r: number; color: THREE.Color; flick: number; seed: number; dir?: THREE.Vector3; angle?: number; haze?: number; blink?: number }
+interface Warm { x: number; y: number; z: number; cd: number; r: number; color: THREE.Color; flick: number; seed: number; dir?: THREE.Vector3; angle?: number; haze?: number; blink?: number; mains?: boolean }
 const LAMPS: Warm[] = [];
 /** Camera of the last perspective render, written by SetDresser's hook mesh. */
 export const EYE = new THREE.Vector3(0, -1e4, 0);
@@ -16,6 +17,11 @@ export const EYE = new THREE.Vector3(0, -1e4, 0);
 /** y is the authored flat height, like everything in the dressing. `flick` 0 = electric … 1 = open flame in a draught. */
 export function warmLight(x: number, y: number, z: number, cd: number, r: number, color: THREE.ColorRepresentation = 0xffa65c, flick = 0): void {
   LAMPS.push({ x, y: y + liftY(x, z, y), z, cd, r, color: new THREE.Color(color), flick, seed: LAMPS.length * 1.7 });
+}
+
+/** A street lamp that hangs west of the area the light grid covers (LightGrid.ts GRID_MIN): a real light while one is near. */
+export function poleLight(x: number, z: number): void {
+  LAMPS.push({ x, y: liftY(x, z) + 6.5, z, cd: 260, r: 21, color: new THREE.Color(0xffd6a0), flick: 0, seed: 0, dir: new THREE.Vector3(0, -1, 0), angle: 1.12, haze: 0.5, mains: true });
 }
 
 /** Light from a vehicle's own lamps (Lights in vehicleParts.ts): x, z its middle, y the road's height above the flat ground. */
@@ -44,7 +50,7 @@ export class WarmLights extends THREE.Object3D {
       const far = l.r >= 10 ? 48 : 26; // yard lamps lead the way, the rest only matters close by
       if (d > far) continue;
       const f = l.flick ? 1 - l.flick * (0.13 + 0.1 * Math.sin(t * 9.1 + l.seed) + 0.09 * Math.sin(t * 23.7 + l.seed * 3.1) * Math.sin(t * 3.3 + l.seed)) : 1;
-      lightPool.request(l, l.color, l.cd * f * (l.blink === undefined ? 1 : blink(t, l.blink)) * (l.dir ? 0.1 + 0.9 * frame.night : 1) * Math.min(1, (far - d) / 5), l.r, l.blink === undefined ? 0.3 : 0.2, l.dir, l.angle ?? 0.5, l.haze ?? 1); // a winker never takes a slot from a steady light
+      lightPool.request(l, l.color, l.cd * f * (l.blink === undefined ? 1 : blink(t, l.blink)) * (l.mains ? frame.night * worldUniforms.uPower.value : l.dir ? 0.1 + 0.9 * frame.night : 1) * Math.min(1, (far - d) / 5), l.r, l.blink === undefined ? 0.3 : 0.2, l.dir, l.angle ?? 0.5, l.haze ?? 1); // a winker never takes a slot from a steady light
     }
   }
 }

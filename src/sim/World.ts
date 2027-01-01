@@ -808,7 +808,8 @@ export class World {
       const ceil = c.ceilingAt(a.pos.x, a.pos.z, y0 + a.height - 0.05);
       if (a.pos.y + a.height > ceil) { a.pos.y = ceil - a.height; a.vy = 0; }
     }
-    const g = c.groundAt(a.pos.x, a.pos.z, Math.max(y0, a.pos.y) + 0.05);
+    // on the way down the query reaches as high as resolveBody lets a body over a top, else one sinks into the solid under it
+    const g = c.groundAt(a.pos.x, a.pos.z, Math.max(y0, a.pos.y) + (a.vy < 0 ? STEP_UP : 0.05));
     if (a.pos.y <= g) {
       const v = -a.vy;
       a.pos.y = g;
@@ -1744,7 +1745,10 @@ export class World {
       s.vel.set(0, 0, 0);
       this.events.emit('downed', { id: s.id, kind: s.kind === 'player' ? 'player' : 'npc', position: s.pos.clone() });
       if (s.kind === 'npc') this.bark(s, 'downed', 0);
-      else this.events.emit('message', { text: "You're down! Hold on — your friends can revive you.", kind: 'warn', to: s.id });
+      else {
+        const help = this.survivors.some((o) => o !== s && o.alive && !o.downed);
+        this.events.emit('message', { text: help ? "You're down! Hold on, a friend can get you up." : s.selfRevive ? "You're down! Your second wind gets you up in a moment." : "You're down!", kind: 'warn', to: s.id });
+      }
     }
   }
 

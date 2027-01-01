@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { pieceAt, stationAt } from './dressing/furniture';
+import { poleLight } from './dressing/warm';
 import type { ShellCtx } from './bayfacade';
 import { rng } from './geom';
 import { heap } from './heaps';
@@ -236,7 +237,10 @@ function beyond(kit: WorldKit, signs: SignUVs): void {
   const poles: V2[] = [[-187.0, -150], [-187.0, -119], [-187.0, -97.5], [-187.0, -62], [-187.0, -26]], side: V2[] = [[-187.0, -97.5], [-150, -100.8], [-112, -98.9], [-80, -95.7]], wire = col('#17181a'), steel = col('#7e7a72');
   for (const [x, z] of [...poles, ...side.slice(1)]) {
     kit.buf('metal', x, z).cylinder(x, 0, z, 0.11, 8.6, 6, steel); kit.box('metal', x, 8.0, z, 0.1, 0.1, 1.7, 0, steel);
-    kit.buf('metal', x, z).beam([x, 7.0, z], [x + 1.5, 7.5, z + 0.4], 0.06, 0.06, steel); kit.box('metal', x + 1.7, 7.5, z + 0.45, 0.6, 0.12, 0.26, 0, col('#b9bcbc'));
+    // the lamp hangs over the road: poles of the back road stand on its south side
+    const over = x > -180, hx = over ? x + 0.1 : x + 1.7, hz = over ? z - 1.9 : z + 0.45, yaw = over ? Math.PI / 2 : 0;
+    kit.buf('metal', x, z).beam([x, 7.0, z], over ? [hx, 7.5, hz + 0.2] : [hx - 0.2, 7.5, hz], 0.06, 0.06, steel); kit.box('metal', hx, 7.5, hz, 0.6, 0.12, 0.26, yaw, col('#b9bcbc'));
+    kit.box('emissive', hx, 7.43, hz, 0.5, 0.02, 0.2, yaw, col('#ffffff')); poleLight(hx, hz);
   }
   for (const [line, o] of [[poles, 0.7], [poles, -0.7], [side, 0.6], [side, -0.6]] as [V2[], number][]) for (let i = 1; i < line.length; i++) {
     const a = line[i - 1], b = line[i], n = 5, P = (t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, 8.08 - 1.1 * 4 * t * (1 - t) * 0.6, a[1] + (b[1] - a[1]) * t + o];

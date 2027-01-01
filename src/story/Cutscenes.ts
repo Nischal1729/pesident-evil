@@ -197,6 +197,7 @@ export class Cutscenes {
     this.mats = await sharedMaterials(this.d.assets);
     void ClipSet.load(`${import.meta.env.BASE_URL}models/characters/acting.bin?v=1`).then((c) => { if (c && this.d.lib?.clips) for (const [k, v] of c.map) this.d.lib.clips.map.set(k, v); });
     for (const k of ['more', 'dress', 'room', 'obj'] as const) { const kit = await loadKit(this.d.assets, k); if (kit) this.kits.set(k, kit); }
+    setTimeout(() => { if (!this.sets.has('booth')) this.sets.set('booth', buildBooth()); }, 400); // its papers are drawn on canvases: not in the middle of the story
   }
 
   get active(): boolean { return !!this.shot; }

@@ -292,7 +292,7 @@ function maroonHedge(kit: WorldKit, a: V2, b: V2, y0: number, y1: number, thick:
     X.set(0, 1, 0).cross(Z); if (X.lengthSq() < 1e-3) X.set(dx, 0, dz); X.normalize(); Y.crossVectors(Z, X);
     q.setFromRotationMatrix(m.makeBasis(X, Y, Z)).multiply(roll.setFromAxisAngle(zAxis, r() * Math.PI * 2));
     const deep = 0.62 + 0.38 * Math.min(1, h / (H * 0.7)), v = (0.72 + r() * 0.4) * deep, red = r();
-    kit.addLeaves('hedgePurple', Math.floor(s * 17 + h * 29 + red * 5), m.compose(new THREE.Vector3(a[0] + dx * s - dz * o, y0 + h, a[1] + dz * s + dx * o), q, new THREE.Vector3(size, size, size)).clone(), new THREE.Color(0.84 + red * 0.24, 0.7 + red * 0.1, 1 - red * 0.16).multiplyScalar(v));
+    kit.addLeaves('hedgePurple', Math.floor(s * 17 + h * 29 + red * 5), m.compose(new THREE.Vector3(a[0] + dx * s - dz * o, y0 + h, a[1] + dz * s + dx * o), q, new THREE.Vector3(size, size, size)).clone(), new THREE.Color(1.62 + red * 0.5, 1.2 + red * 0.2, 1.6 - red * 0.3).multiplyScalar(v));
   };
   const step = 0.27, half = thick / 2 - 0.1, size = () => 0.72 + r() * 0.2, j = () => (r() - 0.5) * 0.1;
   for (let h = 0.08; h < H - 0.03; h += step) {
