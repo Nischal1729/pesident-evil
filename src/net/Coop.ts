@@ -2,12 +2,14 @@ import { emptyInput, type PlayerInput } from '../core/Input';
 import type { Survivor } from '../sim/actors';
 import type { Shared, Thing } from '../sim/shared';
 import type { World } from '../sim/World';
+import type { Route } from './ice';
 import { Link, NetClient, NetHost } from './Net';
 import {
   canCompress, decodeEvents, EventBatch, MAX_PLAYERS, MSG_EVENTS_Z, MSG_INPUT, MSG_SNAPSHOT, MSG_SNAPSHOT_Z, newCounters, pack, PROTOCOL,
   readInput, Reader, unpack, writeInput, Writer,
   type CtrlMsg, type InputCounters, type InputPacket, type Profile, type RosterEntry, type StartSurvivor,
 } from './protocol';
+import { mismatch, VERSION } from './version';
 import { ApplyCache, applySnapshot, readSnapshot, writeSnapshot, type Snapshot } from './snapshot';
 
 /** Snapshot every SNAP_EVERY host ticks (60 Hz / 3 = 20 Hz); clients draw INTERP seconds behind the newest one. */
@@ -22,7 +24,7 @@ export interface Member {
   last: InputPacket | null;
   primed: boolean;
   seen: InputCounters;
-  route: 'direct' | 'relay' | 'unknown';
+  route: Route;
   scroll: number;
   fall: number;
   pin: PlayerInput;
@@ -65,8 +67,18 @@ export class CoopHost {
     this.net.onError = (msg) => hooks.onError(msg);
     this.net.onStatus = (s) => hooks.onStatus(s);
     this.net.onJoinFailed = () => hooks.onJoinFailed();
+    this.net.onHard = (who) => this.askFriend(who);
     this.net.onLink = (link) => this.accept(link);
     this.net.start();
+  }
+
+  private helper = 0;
+  /** Somebody cannot reach us: a player in the room who can passes their data on, each in turn. */
+  private askFriend(who: string): boolean {
+    const able = [...this.members.values()].filter((m) => !m.link.bridged && m.peer !== who);
+    if (!able.length) return false;
+    this.post(able[this.helper++ % able.length].link, { t: 'bridge', to: who });
+    return true;
   }
 
   /** Send a control message in order with the (asynchronously compressed) event batches. */
@@ -78,9 +90,10 @@ export class CoopHost {
     let m: Member | null = null;
     link.onCtrl = (msg) => {
       if (msg.t === 'hello' && !m) {
-        if (msg.v !== PROTOCOL) { link.send({ t: 'reject', reason: 'Different game version — both players need to reload the page.' }); setTimeout(() => link.close(), 500); return; }
+        const other = msg.v === PROTOCOL ? mismatch(VERSION, msg.ver) : mismatch({ ...VERSION, r: '' }, msg.ver);
+        if (other) { link.send({ t: 'reject', reason: other }); setTimeout(() => link.close(), 500); return; }
         if (this.members.size + 1 >= MAX_PLAYERS) { link.send({ t: 'reject', reason: `The room is full (${MAX_PLAYERS} players).` }); setTimeout(() => link.close(), 500); return; }
-        m = { link, peer: link.conn.peer, profile: sanitize(msg.profile), survivorId: 0, last: null, primed: false, seen: newCounters(), route: 'unknown', scroll: 0, fall: 0, pin: emptyInput(), rtt: 0 };
+        m = { link, peer: link.id, profile: sanitize(msg.profile), survivorId: 0, last: null, primed: false, seen: newCounters(), route: 'unknown', scroll: 0, fall: 0, pin: emptyInput(), rtt: 0 };
         this.members.set(m.peer, m);
         this.broadcastRoster();
         const mm = m;
@@ -330,8 +343,8 @@ export class CoopClient {
       link.onCtrl = (m) => { this.inQ = this.inQ.then(() => this.onCtrl(m)); };
       link.onBinary = (b) => this.onBinary(b);
       link.onClose = () => this.end('Lost connection to the host.');
-      link.send({ t: 'hello', v: PROTOCOL, profile: this.profile });
-      setTimeout(() => link.route().then((r) => { if (r !== 'unknown') this.hooks.onStatus(r === 'relay' ? 'Connected via the relay server.' : 'Connected directly to the host.'); }), 1500);
+      link.send({ t: 'hello', v: PROTOCOL, ver: VERSION, profile: this.profile });
+      setTimeout(() => link.route().then((r) => { if (r !== 'unknown') this.hooks.onStatus(r === 'relay' ? 'Connected via the relay server.' : r === 'friend' ? 'Connected: a friend in the room passes your data on.' : 'Connected directly to the host.'); }), 1500);
     };
     this.net.connect(code);
   }
@@ -346,11 +359,14 @@ export class CoopClient {
     switch (m.t) {
       case 'roster': this.roster = m.players; this.hooks.onRoster(m.players, m.inGame); break;
       case 'reject': this.end(m.reason); break;
-      case 'start': this.hooks.onStart(m); break;
+      case 'start':
+        try { this.hooks.onStart(m); } catch (e) { console.error('[net] the game did not start here', e); this.end('The game could not start on your side. Reload the page (Ctrl + Shift + R) and join again.'); }
+        break;
       case 'join': this.hooks.onJoin(m.survivor); break;
       case 'leave': this.hooks.onLeave(m.id); break;
       case 'ping': this.link?.send({ t: 'pong', c: m.c }); break;
       case 'rtt': this.rtt = new Map(Object.entries(m.ms).map(([k, v]) => [Number(k), v])); break;
+      case 'bridge': this.net.bridge(m.to); break;
       case 'end': this.end(m.reason); break;
       case 'sh': if (this.world) applyShared(this.world, m); break;
       case 'ev': {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuffer, InteriorKit, PlanFrame } from './buildings';
+import { itemAt, pieceAt } from './dressing/furniture';
 import { col, type DetailKey } from './kit';
 import { MRD_FRAME, type V2 } from './layout';
 import { marbleSheet } from './mrdShell';
@@ -178,48 +179,28 @@ export function marbleMesh(m: Mrd, tex = marbleSheet()): void {
 /** Strip of black-green marble inlaid in the floor. */
 export function inlay(m: Mrd, a: V2, b: V2, w: number, y: number, c = BAND): void { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (-(b[1] - a[1]) / l) * (w / 2), z = ((b[0] - a[0]) / l) * (w / 2); m.k.fflat('polished', [[a[0] + x, a[1] + z], [b[0] + x, b[1] + z], [b[0] - x, b[1] - z], [a[0] - x, a[1] - z]], y + 0.005, c, 2); }
 
-/** Moulded red shell of a canteen seat: origin under its front edge, looking along +d (away from the table); k = plan axes. */
-function shell(g: GeoBuffer, o: P3, d: V2, c: THREE.Color): void {
-  const rows = [[-0.02, 0.405, 0.33], [0.015, 0.435, 0.41], [0.2, 0.415, 0.44], [0.33, 0.43, 0.45], [0.4, 0.5, 0.46], [0.435, 0.62, 0.44], [0.455, 0.72, 0.39], [0.465, 0.785, 0.28], [0.468, 0.805, 0.14]], E = [-1, -0.72, -0.3, 0.3, 0.72, 1];
-  const V = (q: number, e: number): P3 => { const [f, h, w] = rows[q], a = Math.abs(e), rim = a * a * a, up = q > 4 ? 0 : 0.055 * rim, fw = q > 3 ? 0.055 * rim : 0; return [o[0] + d[0] * (f - fw) - d[1] * ((e * w) / 2), o[1] + h + up, o[2] + d[1] * (f - fw) + d[0] * ((e * w) / 2)]; };
-  const N = rows.map((_, q) => E.map((e) => { const a = V(Math.max(0, q - 1), e), b = V(Math.min(rows.length - 1, q + 1), e), l = V(q, Math.max(-1, e - 0.28)), r = V(q, Math.min(1, e + 0.28)); return new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(new THREE.Vector3(r[0] - l[0], r[1] - l[1], r[2] - l[2])).normalize(); }));
-  for (const side of [1, -1]) { const id = rows.map((_, q) => E.map((e, i) => { const p = V(q, e), n = N[q][i]; return g.vert(p[0], p[1], p[2], n.x * side, n.y * side, n.z * side, 0, 0, c); })); for (let q = 0; q + 1 < rows.length; q++) for (let i = 0; i + 1 < E.length; i++) if (side > 0) g.quad(id[q][i], id[q + 1][i], id[q + 1][i + 1], id[q][i + 1]); else g.quad(id[q][i], id[q][i + 1], id[q + 1][i + 1], id[q + 1][i]); }
+/** A piece of the furniture kit at (s, t): who sits on it, reads from it or stands at it looks along (ds, dt). */
+export function piece(name: string, s: number, t: number, y: number, ds: number, dt: number, color?: number): void {
+  const p = F.at(s, t); pieceAt(name, p[0], y, p[1], Math.atan2(F.u[0] * ds + F.n[0] * dt, F.u[1] * ds + F.n[1] * dt), color);
 }
-const frameC = col('#1d1f22');
-/** Black granite table with six red seats on its steel frame, long side along s (tour 4:51). */
+/** Something put down on a table or shelf at height y. */
+export function item(name: string, s: number, t: number, y: number, turn = 0): void { const p = F.at(s, t); itemAt(name, p[0], y, p[1], F.rot + turn); }
+/** Black canteen table with six red seats on its steel frame, long side along s (tour 4:51). */
 export function tableSet(m: Mrd, s: number, t: number, y: number): void {
-  const { k } = m, g = k.b('metal'), p = F.at(s, t); k.b('polished').softBox(p[0], y + 0.735, p[1], 1.85, 0.035, 0.82, F.rot, col('#121314'), 0.5, 'x', 0.008);
-  for (const ds of [-0.62, 0.62]) { k.fbox('metal', s + ds - 0.035, y + 0.03, t - 0.035, s + ds + 0.035, y + 0.71, t + 0.035, frameC); k.fbox('metal', s + ds - 0.03, y + 0.66, t - 0.34, s + ds + 0.03, y + 0.71, t + 0.34, frameC); k.fbox('metal', s + ds - 0.03, y + 0.02, t - 0.56, s + ds + 0.03, y + 0.07, t + 0.56, frameC); for (const e of [-0.52, 0.52]) { const q = F.at(s + ds, t + e); g.cylinder(q[0], y, q[1], 0.035, 0.02, 8, STEEL); } }
-  k.fbox('metal', s - 0.9, y + 0.3, t - 0.03, s + 0.9, y + 0.36, t + 0.03, frameC);
-  for (const e of [-1, 1]) for (const ds of [-0.62, 0, 0.62]) { k.fbox('metal', s + ds - 0.025, y + 0.3, t + e * 0.03, s + ds + 0.025, y + 0.35, t + e * 0.8, frameC); k.fbox('metal', s + ds - 0.1, y + 0.35, t + e * 0.62, s + ds + 0.1, y + 0.405, t + e * 0.84, frameC); const q = F.at(s + ds, t + e * 0.52), d: V2 = [F.n[0] * e, F.n[1] * e]; shell(g, [q[0], y, q[1]], d, RED); }
-  k.kit.collision.addPolygon(R(s - 1.0, t - 1.0, s + 1.0, t + 1.0), 0.8, 'metal', 'prop', y);
+  piece('canteen_set', s, t, y, 0, 1); m.k.kit.collision.addPolygon(R(s - 1.0, t - 1.0, s + 1.0, t + 1.0), 0.8, 'metal', 'prop', y);
 }
 /** Round glass table with six red seats. */
 export function roundSet(m: Mrd, s: number, t: number, y: number): void {
-  const { k } = m, g = k.b('metal'), p = F.at(s, t); k.b('glass').cylinder(p[0], y + 0.72, p[1], 0.62, 0.014, 28, col('#7f948c')); k.b('metal').cylinder(p[0], y + 0.712, p[1], 0.2, 0.01, 12, frameC);
-  g.cylinder(p[0], y, p[1], 0.045, 0.71, 10, frameC, false);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, d: V2 = [Math.cos(a), Math.sin(a)], at = (r: number, h: number): P3 => [p[0] + d[0] * r, y + h, p[1] + d[1] * r]; g.beam(at(0.04, 0.33), at(1.0, 0.33), 0.05, 0.05, frameC); g.beam(at(0.84, 0.38), at(1.02, 0.38), 0.2, 0.05, frameC); if (i % 2) { g.beam(at(0.05, 0.05), at(0.72, 0.05), 0.05, 0.05, frameC); const q = at(0.7, 0); g.cylinder(q[0], y, q[2], 0.035, 0.03, 8, STEEL); } shell(g, at(0.74, 0), d, RED); }
-  k.kit.collision.addCircle(p[0], p[1], 1.05, 0.8, 'metal', 'prop', y);
+  const p = F.at(s, t); piece('canteen_round', s, t, y, 0.3, 1); m.k.kit.collision.addCircle(p[0], p[1], 1.05, 0.8, 'metal', 'prop', y);
 }
-
-/** Row of black perforated steel seats on a beam (waiting hall 4:37), against a face. */
-export function seatRow(f: Face, u: number, n: number, y: number, d = 0.1): void {
-  const g = f.m.k.b('metal'), c = col('#2b2f33'), w = 0.56, L = n * w, P = (a: number, h: number, o: number): P3 => { const p = f.at(a, o); return [p[0], y + h, p[1]]; };
-  g.beam(P(u - L / 2 + 0.1, 0.34, d + 0.34), P(u + L / 2 - 0.1, 0.34, d + 0.34), 0.06, 0.05, c);
-  for (let i = 0; i < n; i++) { // a pan that turns up into the back
-    const a = u - L / 2 + i * w + 0.03, b = a + w - 0.06, prof: V2[] = [[d + 0.6, 0.415], [d + 0.55, 0.435], [d + 0.2, 0.4], [d + 0.13, 0.44], [d + 0.03, 0.82], [d, 0.85]];
-    for (let q = 0; q + 1 < prof.length; q++) { const [A, B] = [prof[q], prof[q + 1]], n3 = new THREE.Vector3(f.nx * (B[1] - A[1]), A[0] - B[0], f.nz * (B[1] - A[1])).normalize(); for (const e of [1, -1]) quad3(g, [P(a, A[1], A[0]), P(b, A[1], A[0]), P(b, B[1], B[0]), P(a, B[1], B[0])], [n3.x * e, n3.y * e, n3.z * e], c); }
-    for (const e of [a - 0.02, b + 0.02]) if (i === 0 || e > b) { tube(g, P(e, 0.34, d + 0.3), P(e, 0.62, d + 0.34), 0.014, c); tube(g, P(e, 0.62, d + 0.14), P(e, 0.62, d + 0.52), 0.018, c); }
-  }
-  for (const a of [u - L / 2 + 0.3, u + L / 2 - 0.3]) { g.beam(P(a, 0.05, d + 0.34), P(a, 0.34, d + 0.34), 0.05, 0.05, c); g.beam(P(a, 0.03, d + 0.05), P(a, 0.03, d + 0.62), 0.05, 0.04, c); }
-  f.block(u - L / 2, u + L / 2, y, y + 0.85, 0, d + 0.62, 'prop', 'metal');
+/** Row of black perforated steel seats on a beam (waiting hall 4:37), its back to a face. */
+export function seatRow(f: Face, u: number, n: number, y: number, d = 0.02): void {
+  const p = f.at(u, d + 0.35), L = n * 0.6; pieceAt(`waiting~${n}`, p[0], y, p[1], Math.atan2(f.nx, f.nz)); f.block(u - L / 2, u + L / 2, y, y + 0.85, 0, d + 0.6, 'prop', 'metal');
 }
-/** Stack of black plastic chairs, or some turned over on each other (`n` chairs). */
+/** `n` black plastic chairs stacked in each other. */
 export function chairStack(m: Mrd, s: number, t: number, y: number, n: number, yaw = 0, solidBlock = true): void {
-  const g = m.k.b('dark'), c = col('#1a1b1e'), cs = Math.cos(yaw), sn = Math.sin(yaw), q = F.at(s, t), P = (a: number, h: number, b: number): P3 => [q[0] + a * cs - b * sn, y + h, q[1] + a * sn + b * cs];
-  for (let i = 0; i < n; i++) { const z = i * 0.085, pf: [number, number][] = [[0.24, 0.43], [0.2, 0.45], [-0.14, 0.43], [-0.2, 0.47], [-0.25, 0.8], [-0.27, 0.86]]; for (let j = 0; j + 1 < pf.length; j++) { const [a, b] = [pf[j], pf[j + 1]], nn = new THREE.Vector3(...P(-0.22, a[1] + z, a[0])), e1 = new THREE.Vector3(...P(0.22, a[1] + z, a[0])).sub(nn), e2 = new THREE.Vector3(...P(-0.22, b[1] + z, b[0])).sub(nn), v = e1.cross(e2).normalize(); for (const e of [1, -1]) quad3(g, [P(-0.22, a[1] + z, a[0]), P(0.22, a[1] + z, a[0]), P(0.22, b[1] + z, b[0]), P(-0.22, b[1] + z, b[0])], [v.x * e, v.y * e, v.z * e], c); } }
-  for (const a of [-0.2, 0.2]) for (const b of [-0.19, 0.2]) tube(g, P(a * 1.1, 0, b * 1.15), P(a, 0.44 + (n - 1) * 0.085, b), 0.014, c, 5);
-  if (solidBlock) m.k.kit.collision.addCircle(q[0], q[1], 0.3, 0.85 + n * 0.07, 'wood', 'chair', y);
+  const c = Math.cos(yaw), e = Math.sin(yaw), p = F.at(s, t); for (let i = 0; i < n; i++) piece('chair', s + e * i * 0.012 + 0.006 * Math.sin(i * 5.1 + s), t + c * i * 0.012, y + i * 0.078, e, c, 0x1c1d20);
+  if (solidBlock) m.k.kit.collision.addCircle(p[0], p[1], 0.3, 0.85 + n * 0.07, 'wood', 'chair', y);
 }
 /** Black wall fan with a green hub on a bracket, tilted down. `p` its foot on the wall, `d` the way it looks. */
 export function wallFan(m: Mrd, p: P3, d: V2): void {
@@ -229,9 +210,7 @@ export function wallFan(m: Mrd, p: P3, d: V2): void {
   for (let q = 0; q < 14; q++) { const a = (q / 14) * 6.2832, b = ((q + 1) / 14) * 6.2832; tube(g, at(a, 0.31, 0.02), at(b, 0.31, 0.02), 0.01, INK, 4); tube(g, at(a, 0.2, 0.085), at(b, 0.2, 0.085), 0.004, INK, 3); tube(g, at(a, 0.05, 0.1), at(a, 0.31, 0.03), 0.0045, INK, 3); tube(g, at(a + 0.22, 0.07, -0.12), at(a + 0.22, 0.31, 0.01), 0.0045, INK, 3); }
   for (let q = 0; q < 3; q++) { const a = (q / 3) * 6.2832 + p[0], u = at(a - 0.2, 0.05, 0.01), v = at(a + 0.42, 0.05, 0.04), w = at(a + 0.5, 0.27, 0.045), x = at(a - 0.12, 0.27, 0.0); for (const e of [1, -1]) quad3(g, [u, v, w, x], [n[0] * e, n[1] * e, n[2] * e], col('#3c4247')); }
 }
-/** Blue swing-top bin. */
-export function bin(m: Mrd, s: number, t: number, y: number, c = col('#1d4a9c')): void { const p = F.at(s, t), b = m.k.b('metal'); b.cylinder(p[0], y, p[1], 0.17, 0.5, 14, c, false, 0.21); b.cylinder(p[0], y + 0.5, p[1], 0.225, 0.05, 14, c, false, 0.225); b.cylinder(p[0], y + 0.55, p[1], 0.22, 0.16, 14, c, true, 0.09); m.k.kit.collision.addCircle(p[0], p[1], 0.22, 0.7, 'metal', 'prop', y); }
-export function waterCooler(m: Mrd, s: number, t: number, y: number): void {
-  const p = F.at(s, t); solid(m, 'white', [[s - 0.17, t - 0.17], [s + 0.17, t - 0.17], [s + 0.17, t + 0.17], [s - 0.17, t + 0.17]], y, y + 0.98, WHITE, { cap: true, tag: null }); m.k.b('glass').cylinder(p[0], y + 0.99, p[1], 0.135, 0.36, 14, col('#7db4dc')); m.k.fbox('dark', s - 0.1, y + 0.6, t - 0.2, s + 0.1, y + 0.82, t - 0.17, INK);
-  m.k.kit.collision.addCircle(p[0], p[1], 0.26, 1.35, 'metal', 'prop', y);
-}
+/** Swing-top bin, its flap towards (ds, dt). */
+export function bin(m: Mrd, s: number, t: number, y: number, ds = 0, dt = 1): void { const p = F.at(s, t); piece('bin_swing', s, t, y, ds, dt); m.k.kit.collision.addCircle(p[0], p[1], 0.26, 0.7, 'metal', 'prop', y); }
+/** Bottle water cooler, its taps towards (ds, dt). */
+export function waterCooler(m: Mrd, s: number, t: number, y: number, ds: number, dt: number): void { const p = F.at(s, t); piece('cooler', s, t, y, ds, dt); m.k.kit.collision.addCircle(p[0], p[1], 0.26, 1.35, 'metal', 'prop', y); }

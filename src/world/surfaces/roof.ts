@@ -6,10 +6,10 @@ import { SURF_PARS, surfUniforms } from './common';
  * Flat terraces as seen from upper floors and the air. The finish differs per building (uv.x = its seed): lime-washed
  * screed, bare cement screed, terracotta weathering tiles or faded cream paint. On top: screed bays with joints, ponding
  * rings, algae where water stands along the parapets (site map R marks the building outline), patched membrane, and
- * run-off lines toward the edges. uv.y = height above the terrace: 0 on the floor, > 0 on the parapet's inner face / cap.
+ * run-off lines toward the edges. `painted`: for kit geometry (key 'roof'), cement screed in the vertex colour. uv.y = height above the terrace: 0 on the floor, > 0 on the parapet's inner face / cap.
  */
-export function roofMaterial(set: PBRSet): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, normalMap: getMaterialDetail() > 0 ? set.normalMap : null });
+export function roofMaterial(set: PBRSet, painted = false): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: painted, roughness: 0.92, metalness: 0, normalMap: getMaterialDetail() > 0 ? set.normalMap : null });
   m.normalScale.setScalar(0.35);
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, surfUniforms);
@@ -21,13 +21,14 @@ export function roofMaterial(set: PBRSet): THREE.MeshStandardMaterial {
       .replace('#include <common>', `#include <common>\nvarying vec3 vRfW; varying vec3 vRfN; varying vec2 vRfU; uniform sampler2D uSfWall;\n${SURF_PARS}`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
 {
-  vec2 w = vRfW.xz; float sd = floor(vRfU.x + 0.5), k = sfHash(vec2(sd, 3.7)), k2 = sfHash(vec2(sd, 9.1));
+  vec2 w = vRfW.xz; float ht = ${painted ? 'vRfN.y > 0.5 ? 0.0 : 1.0' : 'vRfU.y'}, sd = ${painted ? '5.0' : 'floor(vRfU.x + 0.5)'}, k = ${painted ? '0.5' : 'sfHash(vec2(sd, 3.7))'}, k2 = sfHash(vec2(sd, 9.1));
   vec4 a = texture2D(uSfNoise, w / 23.0 + k2), b = texture2D(uSfNoise, w / 5.3 + k), d = texture2D(uSfNoise, w / 1.31);
   vec3 gr = texture2D(uSfGrunge, w / 6.1).rgb;
   vec3 lime = vec3(0.5, 0.485, 0.45), screed = vec3(0.3, 0.29, 0.27), cream = vec3(0.42, 0.375, 0.3);
   vec3 c = k < 0.42 ? lime : (k < 0.74 ? screed : (k < 0.88 ? cream : vec3(0.27, 0.15, 0.1)));
+  ${painted ? 'c = vColor.rgb; screed = c * vec3(0.72, 0.73, 0.74);' : ''}
   c *= 0.9 + 0.2 * k2;
-  if (vRfU.y < 0.01) {
+  if (ht < 0.01) {
     vec2 fw = fwidth(w);
     // the wash wears through to grey cement in traffic lanes and patches
     float worn = smoothstep(0.5, 0.78, a.r * 0.45 + b.g * 0.35 + d.a * 0.2);
@@ -58,12 +59,12 @@ export function roofMaterial(set: PBRSet): THREE.MeshStandardMaterial {
     float al = dot(w, normalize(vec2(vRfN.z, -vRfN.x) + 1e-4));
     float st = cap ? b.g : texture2D(uSfWall, vec2(al / 4.3, vRfW.y / 3.7)).b;
     c = mix(c, lime * 0.9, 0.5);
-    c *= 1.0 - 0.55 * smoothstep(0.45, 0.95, st) - (cap ? 0.25 : 0.5 * smoothstep(0.35, 0.0, vRfU.y - 0.15 * d.r));
+    c *= 1.0 - 0.55 * smoothstep(0.45, 0.95, st) - (cap ? 0.25 : 0.5 * smoothstep(0.35, 0.0, ht - 0.15 * d.r));
   }
   diffuseColor.rgb = c;
 }`);
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => 'surf_roof';
+  m.customProgramCacheKey = () => `surf_roof2_${painted}`;
   return m;
 }

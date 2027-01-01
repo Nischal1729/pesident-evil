@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuffer, InteriorKit, PlanFrame } from './buildings';
+import { pieceAt } from './dressing/furniture';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { BUILDINGS, MRD_EXIT, MRD_FRAME, MRD_HALL as H, MRD_LV as L, MRD_TOP, type V2 } from './layout';
 import { worldUniforms } from './materials';
@@ -23,7 +24,7 @@ const P = (s: number, y: number, t: number): P3 => { const q = F.at(s, t); retur
 
 const BLACK = col('#1b1c1e'), INDIGO = col('#202b56'), MAG = col('#a83263'), WHITE = col('#e9e6de'), SOFFIT = col('#a9a8a4'), YELLOW = col('#e0b22c');
 const OAK = col('#c9a478'), OAKD = col('#8f6b46'), FLOOR = col('#b98f62'), PANEL = col('#7d827b'), PIL = col('#34373a'), STEP = col('#6d7277'), RISER = col('#3d5088');
-const CARPET = col('#762a2d'), STEEL = col('#3a3d42'), SEAT = col('#e6b424'), CEIL = col('#f3f1ec'), MARBLE = col('#dddbd4');
+const CARPET = col('#762a2d'), STEEL = col('#3a3d42'), CEIL = col('#f3f1ec'), MARBLE = col('#dddbd4');
 
 export interface Balcony { y: number; rise: number; rows: number; back: number; d: number; front: number; fas: [number, number]; sof: [number, number] }
 /** Raked balconies: entered at the top of the rake from the gallery of their floor, rows step down to a walkway along the front. */
@@ -98,18 +99,9 @@ function soffit(k: InteriorKit, pts: Pt[], yOf: (t: number) => number, c: THREE.
   for (let i = 1; i < id.length - 1; i++) area > 0 ? g.tri(id[0], id[i], id[i + 1]) : g.tri(id[0], id[i + 1], id[i]);
 }
 
-/** One moulded shell chair facing the stage (+t): a bent sheet with a grip hole in the back, on the row's beam. */
-const SHELL: [number, number, number][] = [[0.25, 0.4, 0.38], [0.2, 0.44, 0.43], [0.04, 0.415, 0.45], [-0.11, 0.41, 0.45], [-0.18, 0.45, 0.45], [-0.215, 0.56, 0.45], [-0.25, 0.72, 0.44], [-0.28, 0.85, 0.36]];
-function shellSeat(g: GeoBuffer, s: number, y: number, t: number, c: THREE.Color, hole: THREE.Color): void {
-  const nrm = SHELL.map((_, i) => { const a = SHELL[Math.max(0, i - 1)], b = SHELL[Math.min(SHELL.length - 1, i + 1)], df = b[0] - a[0], dh = b[1] - a[1], l = Math.hypot(df, dh); return [dh / l, -df / l]; }); // (forward, up), the side one sits on
-  for (const side of [1, -1]) {
-    const id = SHELL.map(([f, h, w], i) => [-1, 1].map((e) => { const p = P(s + (e * w) / 2, y + h - (side < 0 ? 0.012 : 0), t + f), n = nrm[i]; return g.vert(p[0], p[1], p[2], F.n[0] * n[0] * side, n[1] * side, F.n[1] * n[0] * side, e * w, h, c); }));
-    for (let i = 0; i < SHELL.length - 1; i++) side > 0 ? g.quad(id[i][0], id[i][1], id[i + 1][1], id[i + 1][0]) : g.quad(id[i][1], id[i][0], id[i + 1][0], id[i + 1][1]);
-  }
-  for (const side of [1, -1]) { // the grip hole
-    const f = (h: number) => -0.25 - ((h - 0.72) / 0.13) * 0.03 + side * 0.006, pts: P3[] = [P(s - 0.09, y + 0.72, t + f(0.72)), P(s + 0.09, y + 0.72, t + f(0.72)), P(s + 0.075, y + 0.785, t + f(0.785)), P(s - 0.075, y + 0.785, t + f(0.785))];
-    quad3(g, pts, [F.n[0] * side, 0, F.n[1] * side], hole);
-  }
+/** A piece of furniture at (s, t), who uses it looking along +t (1) or −t (−1). */
+function piece(name: string, s: number, t: number, y: number, dt: number, color?: number): void {
+  const p = F.at(s, t); pieceAt(name, p[0], y, p[1], Math.atan2(F.n[0] * dt, F.n[1] * dt), color);
 }
 
 /** What the LED wall shows: the fest's title card, frozen, with a few dead panels and the switcher's message. */
@@ -206,7 +198,6 @@ export function buildMrdAuditorium(kit: WorldKit): void {
   }
 
   // ---------------------------------------------------------------- the two balconies
-  const seats = k.b('plaster'), HOLE = col('#3a2c10');
   MRD_BALCONIES.forEach((b, lvl) => {
     const low = levelOf(b, b.rows), yS = (t: number) => b.sof[0] + ((b.sof[1] - b.sof[0]) * (t - b.back)) / (b.front - b.back), under = (t: number) => (t < b.back ? b.sof[0] : yS(t));
     for (let q = 0; q <= b.rows; q++) {
@@ -245,8 +236,7 @@ export function buildMrdAuditorium(kit: WorldKit): void {
         if (!q && wallT(s1) > ts - 1.5) s1 = Math.min(s1, 0.92 + (ts - 1.5 - 39.94 - H.wall) / 0.2037);
         const m = Math.floor((s1 - s0) / 0.52); if (m < 2) continue;
         const pad = (s1 - s0 - m * 0.52) / 2; s0 += pad; s1 -= pad;
-        for (let j = 0; j < m; j++) shellSeat(seats, s0 + (j + 0.5) * 0.52, y, ts, SEAT, HOLE);
-        k.fbox('metal', s0, y + 0.3, ts - 0.06, s1, y + 0.37, ts + 0.02, BLACK); for (let s = s0 + 0.5; s < s1; s += 2.08) { k.fbox('metal', s - 0.03, y, ts - 0.05, s + 0.03, y + 0.3, ts + 0.01, BLACK); k.fbox('metal', s - 0.03, y, ts - 0.26, s + 0.03, y + 0.04, ts + 0.2, BLACK); }
+        for (let j = 0; j < m; ) { const left = m - j, n = left <= 6 ? left : left < 10 ? Math.ceil(left / 2) : 6; piece(`seat_beam~${n}`, s0 + (j + n / 2) * 0.52, ts, y, 1); j += n; } // rows in lengths of at most six seats
         C.addPolygon(R(s0, ts - 0.3, s1, ts + 0.26), 0.86, 'wood', 'chair', y);
       }
     }
@@ -291,7 +281,7 @@ export function buildMrdAuditorium(kit: WorldKit): void {
   {
     const st = clipBand(outline, T, 200), [s0, s1] = spanAt(hall, T), deep = clipBand(hall, T, H.ledT + 0.1);
     C.addPolygon(F.poly(st), H1, 'concrete', 'landing'); // a tag that can be climbed: nobody stays stuck under the stage front
-    k.fflat('wood', deep, H1 + 0.004, FLOOR, 1);
+    k.fflat('parquet', deep, H1 + 0.004, FLOOR, 1);
     k.fbox('plaster', s0, F0, T - 0.03, s1, H1 - 0.01, T, OAKD, 0.5);
     for (let s = H.steps[0][1] + 0.05; s < H.steps[1][0] - 0.1; s += 0.16) k.fbox('wood', s, F0 + 0.08, T - 0.055, s + 0.125, H1 - 0.08, T - 0.03, OAK); // fluted front
     k.fbox('wood', s0, H1 - 0.06, T - 0.08, s1, H1 + 0.006, T + 0.02, col('#a77c50'), 0.5);
@@ -351,7 +341,7 @@ export function buildMrdAuditorium(kit: WorldKit): void {
   for (const [y, u] of [[F0, L.u1], [L.f1, L.u2], [L.f2, L.u3]]) {
     const poly: Pt[] = [[d0, pt0], [d1, pt0], [d1, tw(d1) + 0.3], [d0, tw(d0) + 0.3]], flat: Pt[] = [[d0, pt0], [d1, pt0], [d1, tw(d1) + 0.01], [d0, tw(d0) + 0.01]];
     C.addPolygon(F.poly(poly), y > F0 ? 0.35 : F0, 'concrete', 'mrd:floor', y > F0 ? y - 0.35 : 0);
-    k.fflat('polished', flat, y + 0.006, MARBLE, 2); k.fflat('plaster', flat, u - 0.02, CEIL, 2, true);
+    k.fflat('marble', flat, y + 0.006, MARBLE, 2); k.fflat('plaster', flat, u - 0.02, CEIL, 2, true);
     // linings 4 cm inside: on the outline they were coplanar with the central wings' façades and flickered
     k.fbox('plaster', d0, y, pt0, d0 + 0.04, u, 38.4, YELLOW, 0.5); k.fbox('plaster', d1 - 0.04, y, pt0, d1, u, 38.9, YELLOW, 0.5); k.fbox('plaster', d0 + 0.04, y + 2.6, 38.1, d1 - 0.04, u, 38.3, YELLOW, 0.5);
     for (const e of [-1, 1]) { const s = (d0 + d1) / 2 + e * 1.13; k.fbox('wood', s - 0.025, y + 0.01, 37.05, s + 0.025, y + 2.55, 38.2, BLACK, 0.5); k.fbox('metal', s - e * 0.05 - 0.015, y + 0.7, 37.2, s - e * 0.05 + 0.015, y + 1.5, 37.24, col('#c9b487')); }
@@ -373,15 +363,11 @@ function ledQuad(g: GeoBuffer, id: number[], n: P3): void {
 
 /** Set for the prizes: cups on a cloth-covered table beside the desk, the oak lectern with blue letters, the brass lamp. */
 function stageProps(k: InteriorKit, C: WorldKit['collision'], H1: number): void {
-  const gold = col('#d8a22a'), base = col('#241a14'), cup = (s: number, y: number, t: number, z: number): void => {
-    const [x, zz] = F.at(s, t), b = k.b('metal'), sil = z < 0.8 ? col('#c9cbce') : gold;
-    b.cylinder(x, y, zz, 0.075 * z, 0.09 * z, 10, base); b.cylinder(x, y + 0.09 * z, zz, 0.018 * z, 0.14 * z, 6, sil); b.cylinder(x, y + 0.23 * z, zz, 0.07 * z, 0.05 * z, 10, sil); b.cylinder(x, y + 0.28 * z, zz, 0.095 * z, 0.17 * z, 10, sil);
-    for (const e of [-1, 1]) k.fbox('metal', s + e * 0.1 * z, y + 0.3 * z, t - 0.012, s + e * 0.14 * z, y + 0.42 * z, t + 0.012, sil);
-  };
-  k.fbox('plaster', -13.3, H1, 61.0, -11.7, H1 + 0.78, 61.7, col('#5a1f34'), 0.4); C.addPolygon(R(-13.3, 61, -11.7, 61.7), 0.78, 'wood', 'prop', H1);
+  const cup = (s: number, y: number, t: number, z: number): void => piece(`trophy~${+(z * 1.19).toFixed(2)}~${z < 0.8 ? 1 : 0}`, s, t, y, -1);
+  piece('table_cloth~1.6~0.7~0.78', -12.5, 61.35, H1, -1); C.addPolygon(R(-13.3, 61, -11.7, 61.7), 0.78, 'wood', 'prop', H1);
   [[-13.05, 61.25, 0.9], [-12.72, 61.42, 1.35], [-12.3, 61.36, 1.7], [-11.95, 61.44, 1.2]].forEach(([s, t, z]) => cup(s, H1 + 0.78, t, z)); [[-12.85, 61.12], [-12.5, 61.14], [-12.1, 61.13]].forEach(([s, t]) => cup(s, H1 + 0.78, t, 0.6));
   // the lectern (convocation 2026): pale oak, curved front, raised blue letters
-  k.fbox('wood', -4.25, H1, 59.7, -3.05, H1 + 0.1, 60.25, OAKD, 0.5); k.fbox('wood', -4.1, H1 + 0.1, 59.78, -3.2, H1 + 1.02, 60.18, OAK, 0.5); k.fbox('wood', -4.28, H1 + 1.02, 59.62, -3.02, H1 + 1.1, 60.26, OAK, 0.5); C.addPolygon(R(-4.25, 59.65, -3.05, 60.25), 1.12, 'wood', 'prop', H1);
+  piece('lectern_stage', -3.65, 59.98, H1, -1); C.addPolygon(R(-4.25, 59.65, -3.05, 60.25), 1.12, 'wood', 'prop', H1);
   const blue = col('#2b50c8'), bar = (s0: number, y0: number, s1: number, y1: number) => k.fbox('plaster', s0, H1 + y0, 59.74, s1, H1 + y1, 59.78, blue); // P E S U, read from the hall (s grows to the reader's right)
   let x = -3.98; for (const ch of ['P', 'E', 'S', 'U']) { const w = 0.14, a = x, b = x + w, q = 0.035; if (ch === 'P') { bar(a, 0.5, a + q, 0.78); bar(a, 0.745, b, 0.78); bar(a, 0.62, b, 0.655); bar(b - q, 0.62, b, 0.78); } if (ch === 'E') { bar(a, 0.5, a + q, 0.78); for (const y of [0.5, 0.62, 0.745]) bar(a, y, b, y + q); } if (ch === 'S') { for (const y of [0.5, 0.62, 0.745]) bar(a, y, b, y + q); bar(a, 0.62, a + q, 0.78); bar(b - q, 0.5, b, 0.655); } if (ch === 'U') { bar(a, 0.5, a + q, 0.78); bar(b - q, 0.5, b, 0.78); bar(a, 0.5, b, 0.535); } x += 0.2; }
   { const [x, z] = F.at(-1.6, 60.0), b = k.b('metal'), brass = col('#b98a2c'), mari = col('#e98a1c'), pl = k.b('plaster'); // lamp with marigolds

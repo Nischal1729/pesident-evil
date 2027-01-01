@@ -34,9 +34,11 @@ export function furnishRoom(g: Draw, r: Room, f: number): void {
   const clear = (x0: number, x1: number, k0: number, k1: number) => { const [a, e] = at(x0, k0), [p, q] = at(x1, k1), q0 = Math.min(a, p), q1 = Math.max(a, p), e0 = Math.min(e, q), e1 = Math.max(e, q); return !doors.some((d) => q0 < d[1] && q1 > d[0] && e0 < d[3] && e1 > d[2]); };
   const chair = (x: number, k: number, kFace: number, mess = 0.8) => { const p = P(...at(x, k)), q = P(...at(x, kFace)); chairAt('chair', p[0], fy + 0.004, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), mess); };
   const put = (name: string, x: number, k: number, yaw = 0, y = 0.004, shadow = true, roll = 0) => { const p = P(...at(x, k)); FURNITURE.push({ name, x: p[0], y: fy + y, z: p[1], yaw: ROT + yaw, pitch: 0, roll, shadow }); };
+  /** model of the furniture kit, its front (+z) towards larger k (`away`) or towards the board */
+  const model = (name: string, x: number, k: number, away: boolean, y = 0, color?: THREE.Color) => { const p = P(...at(x, k)), q = P(...at(x, k + (away ? 1 : -1))); FURNITURE.push({ name, x: p[0], y: fy + y, z: p[1], yaw: Math.atan2(q[0] - p[0], q[1] - p[1]), pitch: 0, roll: 0, shadow: y === 0, color: color?.getHex() }); };
   // lamps and fans
   { const nx = Math.max(2, Math.round(W / 3.6)), nk = Math.max(1, Math.round(L / 3.6)); for (let i = 0; i < nx; i++) for (let j = 0; j < nk; j++) { const [s, d] = at(((i + 0.5) * W) / nx, ((j + 0.5) * L) / nk); g.tube(s, d, cy, !along, 1.3); }
-    if (kind !== 'lab' && kind !== 'bio') for (let i = 0; i < nx - 1; i++) for (let j = 0; j < nk; j += 2) { const [s, d] = at(((i + 1) * W) / nx, ((j + 0.5) * L) / nk), m = B('metal'), w = col('#dcdad4'); bx(m, s - 0.015, s + 0.015, d - 0.015, d + 0.015, cy - 0.45, cy, C.white); bx(m, s - 0.1, s + 0.1, d - 0.1, d + 0.1, cy - 0.55, cy - 0.45, C.white); hq(m, s - 0.6, s + 0.6, d - 0.06, d + 0.06, cy - 0.5, false, w); hq(m, s - 0.06, s + 0.06, d - 0.6, d + 0.6, cy - 0.5, false, w); } }
+    if (kind !== 'lab' && kind !== 'bio') for (let i = 0; i < nx - 1; i++) for (let j = 0; j < nk; j += 2) { const [s, d] = at(((i + 1) * W) / nx, ((j + 0.5) * L) / nk), p = P(s, d); FURNITURE.push({ name: 'fan_ceiling', x: p[0], y: cy, z: p[1], yaw: s * 2.3 + d * 1.7, pitch: 0, roll: 0, shadow: false }); } }
   const board = (w: number) => { // green, white, green in a timber frame (2026 walk 4:22)
     fx(B('wood'), mid - w / 2, mid + w / 2, 0, 0.04, 1.0, 1.0 + w / 6 + 0.06, C.trim); const [s, d] = at(mid, 0.042); decal(`board${(f + r.id.length + Math.round(Math.abs(s0))) % 3}`, s, d, fy + 1.03 + w / 12, w - 0.12, w / 6 - 0.02, n); fx(B('wood'), mid - w / 2, mid + w / 2, 0.04, 0.12, 0.98, 1.01, C.trim);
   };
@@ -48,36 +50,34 @@ export function furnishRoom(g: Draw, r: Room, f: number): void {
     const q0 = hs(seed), q1 = hs(seed + 40), q2 = hs(seed + 80), push = (q1 - 0.5) * 0.07 + loose * (0.3 + 0.3 * q1), side = (q2 - 0.5) * 0.16, turn = (loose ? (q2 - 0.5) * 0.3 : (q0 - 0.5) * 0.045) * (along ? 1 : 1);
     const o = P(...at((x0 + x1) / 2, k0 + 0.45)), c0 = P(...at((x0 + x1) / 2 + side, k0 + 0.45 + push)), cs = Math.cos(turn), sn = Math.sin(turn);
     const place = (x: number, k: number): V2 => { const p = P(...at(x, k)), a = p[0] - o[0], b = p[1] - o[1]; return [c0[0] + a * cs + b * sn, c0[1] - a * sn + b * cs]; };
-    const part = (b: GeoBuffer, a: number, e: number, k1: number, k2: number, y0: number, y1: number, c: THREE.Color) => { const p = place((a + e) / 2, k0 + (k1 + k2) / 2), w = Math.abs(e - a), l = k2 - k1; b.box(p[0], fy + (y0 + y1) / 2, p[1], along ? w : l, y1 - y0, along ? l : w, ROT + turn, c); };
-    const w = B('wood'), m = B('metal'), st = col('#d5d6d4');
-    part(w, x0, x1, 0, 0.45, 0.72, 0.77, C.top); part(w, x0, x1, 0.05, 0.09, 0.35, 0.72, C.top); part(w, x0, x1, 0.55, 0.85, 0.42, 0.46, C.top);
-    for (const x of x1 - x0 > 2.8 ? [x0 + 0.18, (x0 + x1) / 2, x1 - 0.18] : [x0 + 0.18, x1 - 0.18]) { part(m, x - 0.025, x + 0.025, 0.18, 0.25, 0.04, 0.72, st); part(m, x - 0.025, x + 0.025, 0.66, 0.73, 0.04, 0.42, st); part(m, x - 0.025, x + 0.025, 0.02, 0.88, 0, 0.045, st); }
+    { const len = Math.round((x1 - x0) * 50) / 50, a = P(...at(0, 0)), b = P(...at(0, 1)); FURNITURE.push({ name: `class_bench~${len}`, x: c0[0], y: fy, z: c0[1], yaw: Math.atan2(a[0] - b[0], a[1] - b[1]) + turn, pitch: 0, roll: 0, shadow: true }); }
     c_.addPolygon([place(x0, k0), place(x1, k0), place(x1, k0 + 0.85), place(x0, k0 + 0.85)], 0.77, 'wood', 'prop', fy);
     const seats = Math.round((x1 - x0) / 0.62); for (let i = 0; i < seats; i++) { const x = x0 + ((i + 0.5) * (x1 - x0)) / seats, p = place(x, k0 + 0.22), q = place(x, k0 + 1); paperAt(p[0], fy + 0.77, p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), paper); }
   };
   /** Three columns of benches with two aisles, as in every class room of the block. */
   const rows = (k0: number, pitch: number, cMax: number, paper: number) => {
     const edge = 0.15, cw = Math.min(cMax, (W - 2 * edge - 3.6) / 3), aisle = (W - 2 * edge - 3 * cw) / 2, nr = Math.floor((L - k0 - 0.3) / pitch);
-    for (let i = 0; i < nr; i++) for (let j = 0; j < 3; j++) { const x = edge + j * (cw + aisle), k = k0 + i * pitch; if (!clear(x, x + cw, k - 0.1, k + 0.95)) continue; if (i === 1 + (f % 2) && kind === 'class' && hs(j + 31) < 0.34) put('be_bench', x + cw / 2, k + 0.45, (along ? 0 : Math.PI / 2) + 0.12, 1.545, false, Math.PI); bench(x, x + cw, k, i * 3 + j, paper, i === nr - 1 && hs(i * 3 + j + 9) < 0.4 ? Math.max(0, Math.min(1, L - k - 1.5)) : 0); }
+    for (let i = 0; i < nr; i++) for (let j = 0; j < 3; j++) { const x = edge + j * (cw + aisle), k = k0 + i * pitch; if (!clear(x, x + cw, k - 0.1, k + 0.95)) continue; if (i === 1 + (f % 2) && kind === 'class' && hs(j + 31) < 0.34) put('class_bench~2', x + cw / 2, k + 0.45, (along ? 0 : Math.PI / 2) + 0.12, 1.545, false, Math.PI); bench(x, x + cw, k, i * 3 + j, paper, i === nr - 1 && hs(i * 3 + j + 9) < 0.4 ? Math.max(0, Math.min(1, L - k - 1.5)) : 0); }
   };
-  const teacher = () => { const a = wx(0.8), b = wx(2.2), x0 = Math.min(a, b), x1 = Math.max(a, b); fx(B('wood'), x0, x1, 0.75, 1.4, 0.72, 0.76, col('#eceae4')); fx(B('paint'), x0 + 0.05, x1 - 0.05, 0.78, 1.1, 0, 0.72, col('#dddcd6')); fsolid(x0, x1, 0.75, 1.4, 0.76); chair((x0 + x1) / 2, 0.35, 2); };
+  const teacher = () => { const a = wx(0.8), b = wx(2.2), x0 = Math.min(a, b), x1 = Math.max(a, b); model(`desk_teacher~${(x1 - x0).toFixed(2)}~0.65`, (x0 + x1) / 2, 1.075, true); fsolid(x0, x1, 0.75, 1.4, 0.76); chair((x0 + x1) / 2, 0.35, 2); };
   const pin = (x: number, v: number) => { const [s, d] = at(x, L - 0.03), m: P3 = [-n[0], 0, -n[2]]; fx(B('paint'), x - 1.17, x + 1.17, L - 0.03, L, 1.15, 2.35, C.pvc); decal(`pin${v}`, s, d, fy + 1.75, 2.24, 1.1, m); };
   const pinFree = (x: number) => clear(x - 1.2, x + 1.2, L - 0.3, L) && !OPENINGS.some((o) => { if (!o.f.includes(f)) return false; const [s, d] = at(x, L + 0.1); return o.axis === (along ? 's' : 'd') && Math.abs(o.at - (along ? d : s)) < 0.15 && (along ? s : d) > o.a - 1.3 && (along ? s : d) < o.b + 1.3; });
-  const almirah = (x: number, k: number, m = 1) => { for (let i = 0; i < m; i++) { fx(B('metal'), x + i * 0.95, x + i * 0.95 + 0.9, k, k + 0.48, 0, 1.95, col(['#b8bcc0', '#a7b0b3', '#c3c2bb'][(i + f) % 3])); fx(B('dark'), x + i * 0.95 + 0.445, x + i * 0.95 + 0.455, k - 0.002, k + 0.482, 0.1, 1.9, C.legs); } fsolid(x, x + m * 0.95, k, k + 0.48, 1.95, 'be:cupboard', 'metal'); };
-  const desk = (x0: number, x1: number, k0: number, k1: number, c = C.desk) => { fx(B('wood'), x0, x1, k0, k1, 0.72, 0.76, c); for (const x of [x0 + 0.03, x1 - 0.07]) fx(B('metal'), x, x + 0.04, k0 + 0.05, k1 - 0.05, 0, 0.72, C.legs); fx(B('wood'), x0 + 0.08, x1 - 0.08, k0 + 0.06, k0 + 0.08, 0.3, 0.72, c); fsolid(x0, x1, k0, k1, 0.76); };
+  const almirah = (x: number, k: number, m = 1) => { for (let i = 0; i < m; i++) { model('cupboard', x + i * 0.95 + 0.45, k + 0.24, k < L / 2, 0, col(['#a9afb4', '#98a4a8', '#b9b6aa'][(i + f) % 3])); } fsolid(x, x + m * 0.95, k, k + 0.48, 1.95, 'be:cupboard', 'metal'); };
+  /** `away`: whoever sits at it looks away from the board */
+  const desk = (x0: number, x1: number, k0: number, k1: number, c = C.desk, away = false) => { model(`desk_plain~${(x1 - x0).toFixed(2)}~${(k1 - k0).toFixed(2)}`, (x0 + x1) / 2, (k0 + k1) / 2, away, 0, c); fsolid(x0, x1, k0, k1, 0.76); };
   const monitor = (x: number, k: number, on: number) => { // screen towards larger k
-    const d = B('dark'); fx(d, x - 0.28, x + 0.28, k, k + 0.04, 0.88, 1.22, C.screen); fx(d, x - 0.03, x + 0.03, k - 0.03, k, 0.76, 1.0, C.screen); fx(d, x - 0.11, x + 0.11, k - 0.08, k + 0.08, 0.76, 0.775, C.screen); fx(d, x - 0.22, x + 0.22, k + 0.16, k + 0.3, 0.76, 0.78, C.screen);
+    model('computer', x, k + 0.043, true, 0.76);
     if (on < 4) { const [s, e] = at(x, k + 0.041); decal(`screen${on}`, s, e, fy + 1.05, 0.52, 0.3, n, 'screen'); }
   };
 
   if (kind === 'class') { board(Math.min(6, W - 1.8)); teacher(); rows(2.9, 1.02, 2.6, 0.3); if (pinFree(wx(2.4))) pin(wx(2.4), (f + r.id.length) % 3); }
   else if (kind === 'exam') {
     // the block's largest hall: three columns of long benches, answer books still on them, tables for the invigilators in front
-    board(6); for (const x of [3.4, 8.2, 12.6]) { desk(x, x + 1.8, 1.6, 2.35, col('#cdb48a')); chair(x + 0.9, 1.1, 3); paperAt(...xyz(x + 0.5, 2.0, 0.76), 0, 1); paperAt(...xyz(x + 1.2, 1.9, 0.76), 0.6, 1); }
+    board(6); for (const x of [3.4, 8.2, 12.6]) { desk(x, x + 1.8, 1.6, 2.35, col('#cdb48a'), true); chair(x + 0.9, 1.1, 3); paperAt(...xyz(x + 0.5, 2.0, 0.76), 0, 1); paperAt(...xyz(x + 1.2, 1.9, 0.76), 0.6, 1); }
     rows(3.9, 1.14, 3.5, 0.62); screenBox(3); almirah(0.1, 0.1, 2); const [s, d] = at(W - 2.2, 0.03); decal('seating', s, d, fy + 1.8, 0.6, 0.85, n);
   } else if (kind === 'seminar') {
     fx(B('paint'), mid - 2.0, mid + 2.0, 0.01, 0.04, 1.1, 3.1, col('#f4f4f1')); fx(B('dark'), mid - 2.05, mid + 2.05, 0.0, 0.03, 1.05, 3.15, C.legs); fx(B('metal'), mid - 2.1, mid + 2.1, 0.02, 0.12, 3.12, 3.24, C.pvc);
-    fx(B('wood'), W - 3.2, W - 2.4, 0.9, 1.4, 0, 1.12, C.timberDark); fx(B('wood'), W - 3.25, W - 2.35, 0.85, 1.45, 1.12, 1.16, C.timber); fsolid(W - 3.25, W - 2.35, 0.85, 1.45, 1.16); desk(mid - 2.4, mid + 1.0, 1.3, 2.0, C.timber); for (const x of [-1.8, -0.9, 0.2]) chair(mid + x, 0.85, 3);
+    model('lectern', W - 2.8, 1.15, true); fsolid(W - 3.25, W - 2.35, 0.85, 1.45, 1.16); desk(mid - 2.4, mid + 1.0, 1.3, 2.0, C.timber, true); for (const x of [-1.8, -0.9, 0.2]) chair(mid + x, 0.85, 3);
     rows(3.2, 1.1, 3.0, 0.14); if (pinFree(3)) pin(3, 1); if (pinFree(W - 3)) pin(W - 3, 2);
   } else if (kind === 'lab') {
     // computers: rows of benches with an aisle between the columns and 1.9 m between the rows
@@ -158,15 +158,10 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
   };
   /** Long bench: black seat on steel legs, curved timber back (2026 walk 4:03). `face`: side the sitters look to. */
   const settle = (axis: 's' | 'd', s: number, d: number, len: number, face: number, fy: number) => {
-    zone(s, d); const n = Math.round(len / 0.7);
-    for (let k = 0; k < n; k++) {
-      const u = (k - (n - 1) / 2) * 0.7, bow = -face * 0.03 * u * u * (4 / len), q = axis === 's' ? P(s + u, d + bow) : P(s + bow, d + u), b = axis === 's' ? P(s + u, d + bow - face * 0.24) : P(s + bow - face * 0.24, d + u), r = ROT + (axis === 's' ? 0 : Math.PI / 2);
-      B('dark').box(q[0], fy + 0.43, q[1], 0.72, 0.05, 0.46, r, C.chair); B('wood').box(b[0], fy + 0.68, b[1], 0.72, 0.3, 0.04, r, C.timber);
-      if (k % 2 === 0 || k === n - 1) { const m = B('metal'), at = (o: number): V2 => (axis === 's' ? P(s + u, d + bow + o) : P(s + bow + o, d + u)); for (const o of [-0.17, 0.17]) { const l = at(o); m.box(l[0], fy + 0.21, l[1], 0.035, 0.42, 0.035, r, C.steel); } m.box(q[0], fy + 0.02, q[1], 0.045, 0.035, 0.5, r, C.steel); m.box(b[0], fy + 0.5, b[1], 0.04, 0.4, 0.03, r, C.steel); }
-    }
+    put(`settle~${len}`, s, d, axis === 's' ? (face > 0 ? 0 : Math.PI) : (face * Math.PI) / 2, fy);
     if (axis === 's') solid(c_, s - len / 2, s + len / 2, d - 0.34, d + 0.34, fy, fy + 0.84, 'prop', 'wood'); else solid(c_, s - 0.34, s + 0.34, d - len / 2, d + len / 2, fy, fy + 0.84, 'prop', 'wood');
   };
-  const table = (s0: number, s1: number, d0: number, d1: number, fy: number) => { zone(s0, d0); const wh = col('#efeee9'), y = fy + 0.76; bx(B('paint'), s0, s1, d0, d1, y - 0.03, y, wh); for (const s of [s0 + 0.06, s1 - 0.06]) for (const d of [d0 + 0.06, d1 - 0.06]) bx(B('paint'), s - 0.02, s + 0.02, d - 0.02, d + 0.02, fy, y - 0.03, wh); solid(c_, s0, s1, d0, d1, fy, y, 'prop', 'wood'); };
+  const table = (s0: number, s1: number, d0: number, d1: number, fy: number) => { const y = fy + 0.76; put(`table_hall~${(s1 - s0).toFixed(2)}~${(d1 - d0).toFixed(2)}`, (s0 + s1) / 2, (d0 + d1) / 2, 0, fy); solid(c_, s0, s1, d0, d1, fy, y, 'prop', 'wood'); };
 
   // ---------------------------------------------------------------- lobby: two banks of three lifts in speckled granite, a dark band with a television over them
   zone(0, 5);
@@ -221,7 +216,7 @@ for (const s of [13.24, -26.0]) { zone(s, 8); const a = s - 0.45, k = 8.5; for (
   settle('d', 24.55, 18.3, 4.2, -1, G); table(23.0, 24.8, 21.9, 22.6, G); zone(21, 21); put('chair', 23.9, 23.1, Math.PI + 0.2);
   bx(B('metal'), 21.42, 21.5, 20.1, 20.95, G, G + 0.07, C.steel); bx(B('paint'), 21.45, 21.47, 20.1, 20.95, G + 0.07, G + 2.05, C.pvc); sign('rollup', 'd', 21.45, -1, 20.525, G + 1.06, 0.83, 1.96); solid(c_, 21.38, 21.54, 20.1, 20.95, G, G + 2.05, 'be:board');
   // a bench of a class room by the column, otherwise the south half stands empty (2023 walk 4:13, 2026 walk 4:03)
-  { const s = 15.45, d = 20.75, wd = B('wood'), m = B('metal'); zone(s, d); bx(wd, s - 0.85, s + 0.85, d - 0.2, d + 0.16, G + 0.72, G + 0.75, C.desk); bx(wd, s - 0.85, s + 0.85, d + 0.36, d + 0.62, G + 0.42, G + 0.45, C.desk); bx(wd, s - 0.85, s + 0.85, d - 0.17, d - 0.15, G + 0.42, G + 0.72, C.desk); for (const k of [-0.72, 0.72]) { bx(m, s + k - 0.02, s + k + 0.02, d - 0.18, d - 0.14, G, G + 0.72, C.black); bx(m, s + k - 0.02, s + k + 0.02, d + 0.47, d + 0.51, G, G + 0.42, C.black); bx(m, s + k - 0.02, s + k + 0.02, d - 0.2, d + 0.6, G + 0.02, G + 0.05, C.black); } solid(c_, s - 0.85, s + 0.85, d - 0.2, d + 0.62, G, G + 0.75, 'prop', 'wood'); }
+  { const s = 15.45, d = 20.75; put('class_bench~1.7', s, d + 0.25, Math.PI); solid(c_, s - 0.85, s + 0.85, d - 0.2, d + 0.62, G, G + 0.75, 'prop', 'wood'); }
   zone(0, 11); put('biobin', 8.55, 13.55, 0.1, G, 0x2c55a8);
   // north half: tables to sit at, benches, boards
   table(-21.6, -19.6, 15.0, 15.8, G); table(-19.4, -17.4, 15.0, 15.8, G); for (const [s, d, y] of [[-21.1, 14.5, 0.1], [-20.1, 16.3, 3.0], [-18.9, 14.45, -0.2], [-17.9, 16.25, 3.3]]) put('chair', s, d, y);

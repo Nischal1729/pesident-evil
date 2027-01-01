@@ -1,6 +1,7 @@
+import { pieceAt } from './dressing/furniture';
 import { col } from './kit';
 import { MRD_LV as L, MRD_STAIR as ST, type V2 } from './layout';
-import { BAND, bin, CEIL, column, CREAM, F, Face, GLASS, inlay, INK, LEAF, marble, NAVY_D, R, seatRow, SKIRT, solid, STEEL, waterCooler, WHITE, type Mrd } from './mrdParts';
+import { BAND, bin, CEIL, column, CREAM, F, Face, GLASS, inlay, INK, item, LEAF, marble, NAVY_D, piece, R, seatRow, SKIRT, solid, STEEL, waterCooler, WHITE, type Mrd } from './mrdParts';
 import { mrdSigns, type UV } from './mrdSigns';
 import { quad3, type P3 } from './shapes';
 
@@ -46,7 +47,7 @@ export function buildMrdLobby(m: Mrd): void {
     solid(m, 'polished', ring(1.0, 0.72), F0, F0 + 1.02, col('#101113'), { tag: null, r: 0.012 }); solid(m, 'polished', ring(1.05, 0.6), F0 + 1.02, F0 + 1.075, col('#191b1d'), { tag: null, cap: true, foot: true, r: 0.02 });
     solid(m, 'polished', ring(0.9, 0.3), F0 + 0.72, F0 + 0.75, col('#3b3c3e'), { tag: null, cap: true, foot: true, r: 0.01 });
     C.addPolygon(F.poly([[x(6.95), 5.1], ...arc(1.0), [x(9.3), 6.95], [x(9.3), 5.1]]), 1.1, 'concrete', 'desk', F0);
-    column(m, x(8.02), 5.95, F0, U1, 0.36); { const p = F.at(x(8.75), 6.45), q = F.at(x(8.75), 5.6); k.box('dark', p[0], F0 + 0.97, p[1], 0.52, 0.32, 0.03, F.rot, LEAF); k.box('metal', p[0], F0 + 0.79, p[1], 0.06, 0.1, 0.06, F.rot, LEAF); k.b('dark').cylinder(q[0], F0 + 0.44, q[1], 0.25, 0.07, 14, LEAF, true); k.b('metal').cylinder(q[0], F0, q[1], 0.03, 0.44, 8, STEEL, false); k.fbox('dark', x(8.75) - 0.22, F0 + 0.55, 5.33, x(8.75) + 0.22, F0 + 1.0, 5.38, LEAF); }
+    column(m, x(8.02), 5.95, F0, U1, 0.36); piece('computer', x(8.72), 6.4, F0 + 0.752, 0, -1); piece('chair_office', x(8.7), 5.62, F0, x(0.3), 1); item(e < 0 ? 'phones' : 'papers', x(7.45), 5.3, F0 + 0.752, 0.3);
     solid(m, 'plaster', [[x(9.3), 6.55], [x(9.3), 7.0], [x(9.75), 7.0], [x(9.75), 6.55]], F0, U1, CREAM); { const a = new Face(m, [x(9.3), 7.0], [x(9.75), 7.0], [x(9.5), 9]), b = new Face(m, [x(9.3), 6.55], [x(9.3), 7.0], [0, 6.8]), c = new Face(m, [x(9.75), 6.55], [x(9.75), 7.0], [x(13), 6.8]), d = new Face(m, [x(9.3), 6.55], [x(9.75), 6.55], [x(9.5), 3]); for (const f of [a, b, c, d]) f.skirt([], F0); a.plate(S.reception, 0.225, F0 + 2.62, 0.72, 0.25); b.plate(S.reception, 0.225, F0 + 2.62, 0.72, 0.25); }
     // ---- waiting hall
     const wall = new Face(m, [out(HALL.t0), HALL.t0], [out(HALL.t1), HALL.t1], mid), back = new Face(m, [x(9.3), HALL.t0], [out(HALL.t0), HALL.t0], [x(10), 8]); wall.wall(F0, U1, 0.1, CREAM, [], null); wall.skirt([], F0); back.skirt([], F0);
@@ -60,15 +61,15 @@ export function buildMrdLobby(m: Mrd): void {
       back.board(S.frames[1], back.len - 1.1, F0 + 1.75, 0.55, 0.73, INK); back.board(S.frames[2], back.len - 2.0, F0 + 1.75, 0.55, 0.73, INK); seatRow(back, back.len - 1.55, 3, F0);
     } else { // north: three long maroon pin boards over the benches (4:19, 1:37 of 2021)
       for (const u of [0.75, 2.05, 3.3]) pin(wall, u, F0 + 1.72, 1.12, 0.92, u > 3 ? null : S.notes[u > 1 ? 1 : 0]); seatRow(wall, 1.6, 4, F0);
-      offices.door(0.98, F0, S.plates[6]); offices.board(S.notes[1], 2.7, F0 + 1.82, 1.2, 0.95); offices.skirt([[0.4, 1.56]], F0); pin(back, back.len - 1.35, F0 + 1.72, 1.2, 0.92, null); waterCooler(m, 12.1, 5.42, F0);
+      offices.door(0.98, F0, S.plates[6]); offices.board(S.notes[1], 2.7, F0 + 1.82, 1.2, 0.95); offices.skirt([[0.4, 1.56]], F0); pin(back, back.len - 1.35, F0 + 1.72, 1.2, 0.92, null); waterCooler(m, 12.1, 5.38, F0, 0, 1);
     }
     k.flight(x(7.4), U1 - 0.03, 8.1, 1.1, 0.55); k.flight(x(e < 0 ? 14.9 : 9.0), U1 - 0.03, e < 0 ? 7.9 : 8.4, 1.1, 0.4); k.flight(x(6.4), U1 - 0.03, 12.6, 0.55, 1.1);
     skyTriangle(m, (e < 0 ? [[-11.3, 6.0], [-14.3, 6.2], [-12.8, 7.5]] : [[9.7, 6.0], [11.9, 6.1], [10.9, 7.3]]) as V2[], U1 - 0.03);
     column(m, x(4.72), 6.95, F0, U1, 0.4);
     // black box of a speaker, a swing bin by the corner (5:26)
-    bin(m, x(5.35), 7.15, F0);
+    bin(m, x(5.35), 7.15, F0, x(1), -0.4);
   }
-  { const a = new Face(m, [-6.85, 0.3], [-6.85, 2], mid), p = a.at(0.55, 0.45); k.box('dark', p[0], F0 + 0.45, p[1], 0.46, 0.05, 0.46, F.rot + 0.2, LEAF); k.box('dark', p[0] - 0.2 * F.u[0], F0 + 0.72, p[1] - 0.2 * F.u[1], 0.05, 0.5, 0.44, F.rot + 0.2, LEAF); for (const [q, w] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) k.box('metal', p[0] + q, F0 + 0.22, p[1] + w, 0.03, 0.44, 0.03, 0, LEAF); C.addCircle(p[0], p[1], 0.3, 0.8, 'wood', 'prop', F0); }
+  { const p = F.at(-6.4, 0.85); piece('chair', -6.4, 0.85, F0, 1, 0.25, 0x1c1d20); C.addCircle(p[0], p[1], 0.3, 0.8, 'wood', 'prop', F0); }
 
   // ================================================================ office block
   solid(m, 'plaster', OFFICE, F0, U1, CREAM, { skip: [0] });
@@ -80,15 +81,14 @@ export function buildMrdLobby(m: Mrd): void {
   }
   for (const [a, b, e] of [[2, 3, 1], [8, 9, -1]] as number[][]) { // three barred windows beside the column (1:40 of 2021, 4:13)
     const f = edge(a, b), u = (q: number): number => (e > 0 ? q : f.len - q); for (const q of [0.42, 1.08, 1.74]) f.window(u(q) - 0.21, u(q) + 0.21, F0 + 1.05, F0 + 2.5, { w: 1, bars: 'v', d: 0.06 });
-    f.ribbon(0.05, f.len - 0.05, RY0, RY1, 1.1); f.skirt([], F0); f.soft('dark', u(1.08) - 0.13, u(1.08) + 0.13, F0 + 2.85, F0 + 3.15, 0, 0.16, LEAF);
+    f.ribbon(0.05, f.len - 0.05, RY0, RY1, 1.1); f.skirt([], F0); { const v = f.at(u(1.08), 0); pieceAt('speaker_wall', v[0], F0 + 3.14, v[1], Math.atan2(f.nx, f.nz)); }
   }
   for (const [a, b, e] of [[3, 4, 1], [7, 8, -1]] as number[][]) { // the offices' door and window, towards the passage (4:45, 5:24–5:28)
     const f = edge(a, b), u = (q: number): number => (e > 0 ? q : f.len - q); f.door(u(1.55), F0, e > 0 ? S.plates[7] : S.admin, { emblem: true }); f.window(Math.min(u(2.65), u(3.7)), Math.max(u(2.65), u(3.7)), F0 + 0.95, F0 + 2.45, { w: 0.52, sill: true, paper: e > 0 ? 4 : 2 }); f.ribbon(0.05, f.len - 0.1, RY0, RY1, 1.5); f.skirt([e > 0 ? [0.98, 2.12] : [f.len - 2.12, f.len - 0.98]], F0);
-    if (e < 0) { const p = f.at(u(3.35), 0.02); k.b('glass').cylinder(p[0], F0 + 1.05, p[1], 0.11, 0.3, 10, col('#7db4dc')); }
   }
   { // towards the void: two serving windows over a long shelf, a pair of loudspeakers (4:52, 5:07)
     const f = edge(5, 6), u = (s: number): number => 3.1 - s; // (s → u: this face runs from north to south)
-    for (const [s0, s1] of [[-2.75, 0.0], [0.72, 2.6]] as V2[]) { f.window(u(s1), u(s0), F0 + 1.14, F0 + 2.42, { w: 0.92, transom: F0 + 1.55, d: 0.08, c: col('#3c4642') }); for (let q = 0; q < 2; q++) { const v = u((s0 + s1) / 2) + (q - 0.5) * 0.3; if (q) { f.soft('dark', v - 0.3, v - 0.02, F0 + 2.78, F0 + 3.16, 0.1, 0.34, LEAF, 0.02); f.pipe(v - 0.16, F0 + 2.97, 0, v - 0.16, F0 + 2.97, 0.12, 0.025, INK); f.box('metal', v - 0.34, v + 0.02, F0 + 2.95, F0 + 2.99, 0.08, 0.13, INK); } } }
+    for (const [s0, s1] of [[-2.75, 0.0], [0.72, 2.6]] as V2[]) { f.window(u(s1), u(s0), F0 + 1.14, F0 + 2.42, { w: 0.92, transom: F0 + 1.55, d: 0.08, c: col('#3c4642') }); const v = f.at(u((s0 + s1) / 2), 0); pieceAt('speaker_wall', v[0], F0 + 3.2, v[1], Math.atan2(f.nx, f.nz)); }
     f.soft('polished', 0.45, f.len - 0.3, F0 + 1.02, F0 + 1.065, 0, 0.3, col('#23272a'), 0.01); for (const q of [0.8, 2.2, 3.6, 5.0]) f.box('metal', q - 0.015, q + 0.015, F0 + 0.84, F0 + 1.02, 0, 0.24, INK);
     f.ribbon(0.45, f.len - 0.45, RY0, RY1, 1.35); f.skirt([], F0);
   }

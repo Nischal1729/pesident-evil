@@ -454,7 +454,7 @@ export class Game {
       onJoinFailed: () => {
         this.joinFailures++;
         this.refreshLobby();
-        if (this.world) this.hud.message("A player couldn't connect: no network path between you (they can try again; a relay server fixes this — see README)", 'warn');
+        if (this.world) this.hud.message("A player couldn't connect: no network path between you. They can try again; it is easier once somebody else is in the room", 'warn');
       },
       onError: (msg) => { this.leaveRoom(false); this.menu.coopFailed(msg); },
       onJoinInGame: (m) => this.hostAddMember(m),
@@ -492,7 +492,7 @@ export class Game {
   private refreshLobby(): void {
     const c = this.coop;
     if (!c) { this.menu.setLobby(null); return; }
-    const failed = this.joinFailures ? ` · ${this.joinFailures} join attempt${this.joinFailures > 1 ? 's' : ''} couldn't connect (no network path between you and them — they can retry; see README for a relay server)` : '';
+    const failed = this.joinFailures ? ` · ${this.joinFailures} join attempt${this.joinFailures > 1 ? 's' : ''} couldn't connect (no network path between you; they can try again, and it is easier once somebody else is in the room)` : '';
     if (c.role === 'host') this.menu.setLobby({ role: 'host', code: c.code, players: c.roster(), status: (c.net.status || (c.code ? 'Share the code with your friends, then press Start.' : 'Contacting the matchmaking server…')) + failed, inGame: c.inGame });
     else this.menu.setLobby({ role: 'client', code: this.joinCode, players: c.roster, status: c.link ? (this.clientStatus.startsWith('Connected') ? this.clientStatus : '') : this.clientStatus || 'Connecting…', inGame: false });
   }

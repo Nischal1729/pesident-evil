@@ -201,7 +201,7 @@ function openStorey(kit: WorldKit): void {
 /** Roof: sand-coloured screed, a big glass roof with white ribs over the atrium, lift and tank houses. */
 function roof(kit: WorldKit): void {
   const y = B.roof - 0.9, [x0, z0, x1, z1] = B.skylight;
-  kit.buf('concrete', -20, -75).flatPoly(O.slice(), y, FACE.ROOF, 2);
+  kit.buf('roof', -20, -75).flatPoly(O.slice(), y, FACE.ROOF, 2);
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
   kit.box('plaster', cx, y + 0.6, cz, w + 1, 1.2, d + 1, 0, CREAM, 0.5);
   kit.box('glass', cx, y + 1.26, cz, w, 0.08, d, 0, coated(col('#6f8aa6')));

@@ -1,6 +1,6 @@
 import { col } from './kit';
 import { MRD_LV as L, MRD_STAIR as ST, type V2 } from './layout';
-import { CEIL, column, CREAM, F, Face, GLASS, INK, LEAF, R, railing, solid, STEEL, WHITE, type Mrd } from './mrdParts';
+import { CEIL, column, CREAM, F, Face, INK, item, LEAF, piece, R, type Mrd } from './mrdParts';
 import { mrdSigns } from './mrdSigns';
 import { pottedPlant } from './shapes';
 
@@ -45,20 +45,22 @@ export function buildMrdLibrary(m: Mrd): void {
   const shelf = (s: number, t: number, len: number, rows: number, alongT = false): void => {
     const h = rows * 0.36 + 0.14, d = 0.24, P = (u: number, o: number): V2 => (alongT ? [s + o, t + u] : [s + u, t + o]);
     for (const e of [-1, 1]) {
-      const f = new Face(m, P(-len / 2, e * 0.02), P(len / 2, e * 0.02), P(0, e * 3)), n = Math.round(len / 0.95); for (let r = 0; r < rows; r++) { const y = F1 + 0.1 + r * 0.36; f.soft('wood', 0, len, y, y + 0.028, 0, d, LEAF, 0.006); for (let i = 0; i < n; i++) { const u0 = (len * i) / n, B = S.books[(i * 7 + r * 3 + (e > 0 ? 1 : 0)) % 3 === 0 ? 1 : 0], x = ((i * 5 + r * 2 + (e > 0 ? 3 : 0)) % 6) / 6, w0 = B[2] - B[0]; f.sign([B[0] + w0 * x * 0.84, B[1], B[0] + w0 * (x * 0.84 + 0.14), B[3]], u0 + len / n / 2, y + 0.028 + 0.15, len / n - 0.05, 0.3, d - 0.05); } }
+      const f = new Face(m, P(-len / 2, e * 0.002), P(len / 2, e * 0.002), P(0, e * 3)), n = Math.round(len / 0.95); for (let r = 0; r < rows; r++) { const y = F1 + 0.1 + r * 0.36; f.soft('wood', 0, len, y, y + 0.028, 0, d, LEAF, 0.006); for (let i = 0; i < n; i++) { const u0 = (len * i) / n, B = S.books[(i * 7 + r * 3 + (e > 0 ? 1 : 0)) % 3 === 0 ? 1 : 0], x = ((i * 5 + r * 2 + (e > 0 ? 3 : 0)) % 6) / 6, w0 = B[2] - B[0]; f.sign([B[0] + w0 * x * 0.84, B[1], B[0] + w0 * (x * 0.84 + 0.14), B[3]], u0 + len / n / 2, y + 0.028 + 0.15, len / n - 0.05, 0.3, d - 0.05); } }
       for (let i = 0; i <= n; i++) { const u = (len * i) / n; f.box('wood', Math.max(0, u - 0.014), Math.min(len, u + 0.014), F1, F1 + h, 0, d, LEAF); } f.box('wood', 0, len, F1, F1 + 0.1, 0, d - 0.04, LEAF);
     }
     const p = P(0, 0), q = F.at(p[0], p[1]); k.b('wood').softBox(q[0], F1 + h + 0.018, q[1], alongT ? 0.58 : len + 0.06, 0.036, alongT ? len + 0.06 : 0.58, F.rot, rows < 4 ? TOP : LEAF, 0.6, alongT ? 'z' : 'x', 0.01);
     C.addPolygon(alongT ? R(s - 0.27, t - len / 2, s + 0.27, t + len / 2) : R(s - len / 2, t - 0.27, s + len / 2, t + 0.27), h + 0.03, 'wood', 'shelf', F1);
   };
   for (const s of [-9.9, -7.5]) shelf(s, 6.3, 3.8, 6, true); for (const s of [7.5, 9.9]) shelf(s, 6.3, 3.8, 6, true); shelf(-2.5, 9.2, 2.8, 3); shelf(2.5, 9.2, 2.8, 3); shelf(-2.6, 7.0, 2.6, 3); shelf(2.6, 7.0, 2.6, 3);
-  { const f = new Face(m, [-9.6, 6.3 + 1.9], [-7.8, 6.3 + 1.9], [-8.7, 11]); void f; }
   // ---- reading tables by the windows and in the neck, the counter
-  const table = (s: number, t: number, len: number): void => { const p = F.at(s, t); k.b('wood').softBox(p[0], F1 + 0.735, p[1], len, 0.035, 0.95, F.rot, TOP, 0.6, 'x', 0.01); for (const a1 of [-len / 2 + 0.1, len / 2 - 0.1]) for (const t1 of [-0.38, 0.38]) k.fbox('metal', s + a1 - 0.022, F1, t + t1 - 0.022, s + a1 + 0.022, F1 + 0.72, t + t1 + 0.022, INK); k.fbox('metal', s - len / 2 + 0.1, F1 + 0.66, t - 0.02, s + len / 2 - 0.1, F1 + 0.71, t + 0.02, INK); C.addPolygon(R(s - len / 2, t - 0.48, s + len / 2, t + 0.48), 0.76, 'wood', 'table', F1); for (let u = -len / 2 + 0.5; u < len / 2; u += 0.85) for (const e of [-1, 1]) chair(s + u, t + e * 0.68, e); };
-  const chair = (s: number, t: number, e: number): void => { const p = F.at(s, t), q = F.at(s, t + e * 0.2); k.b('dark').softBox(p[0], F1 + 0.45, p[1], 0.42, 0.045, 0.42, F.rot, LEAF, 0.5, 'x', 0.015); k.b('dark').softBox(q[0], F1 + 0.74, q[1], 0.42, 0.26, 0.035, F.rot, LEAF, 0.5, 'x', 0.012); for (const a1 of [-0.18, 0.18]) for (const t1 of [-0.18, 0.18]) k.fbox('metal', s + a1 - 0.012, F1, t + t1 - 0.012, s + a1 + 0.012, F1 + (t1 * e > 0 ? 0.84 : 0.44), t + t1 + 0.012, STEEL); C.addPolygon(R(s - 0.2, t - 0.2, s + 0.2, t + 0.2), 0.85, 'metal', 'chair', F1); };
+  const table = (s: number, t: number, len: number): void => {
+    piece(`table_hall~${len}~0.95`, s, t, F1, 0, 1, 0xc89a62); C.addPolygon(R(s - len / 2, t - 0.48, s + len / 2, t + 0.48), 0.76, 'wood', 'table', F1);
+    for (let u = -len / 2 + 0.5, i = 0; u < len / 2; u += 0.85, i++) for (const e of [-1, 1]) { const q = Math.sin(s * 7 + t * 3 + i * 5 + e), a = s + u + q * 0.04, b = t + e * (0.62 + Math.abs(q) * 0.16); piece('chair', a, b, F1, q * 0.3, -e, 0x1c1d20); C.addPolygon(R(a - 0.2, b - 0.2, a + 0.2, b + 0.2), 0.85, 'metal', 'chair', F1); }
+    for (const [u, e, n] of [[-0.7, 1, 'books'], [0.35, -1, 'booklets'], [0.9, 1, 'papers']] as [number, number, string][]) if (Math.sin(s * 3 + u * 9) > -0.4) item(n, s + u, t + e * 0.2, F1 + 0.762, u);
+  };
   table(-8.6, 3.35, 2.6); table(-2.6, 4.6, 2.6); table(2.6, 4.6, 2.6); table(8.6, 3.35, 2.6); table(0, 14.3, 2.6);
-  solid(m, 'wood', [[-1.7, 10.35], [1.7, 10.35], [1.7, 10.85], [-1.7, 10.85]], F1, F1 + 1.05, LEAF, { tag: 'desk', mat: 'wood', r: 0.02 }); { const p = F.at(0, 10.6); k.b('wood').softBox(p[0], F1 + 1.07, p[1], 3.5, 0.045, 0.62, F.rot, TOP, 0.6, 'x', 0.012); const f = new Face(m, [-1.7, 10.85], [1.7, 10.85], [0, 14]); f.sign(S.label, 1.7, F1 + 0.66, 1.3, 0.26, 0.012); const q = F.at(0.7, 10.6); k.box('dark', q[0], F1 + 1.3, q[1], 0.5, 0.31, 0.03, F.rot, LEAF); k.box('metal', q[0], F1 + 1.11, q[1], 0.07, 0.12, 0.07, F.rot, LEAF); new Face(m, [0.46, 10.58], [0.94, 10.58], [0.7, 5]).sign(S.screen, 0.24, F1 + 1.3, 0.45, 0.27, 0.0); }
+  piece('counter~3.4~0.58~1.07', 0, 10.6, F1, 0, 1, 0x1a1b1d); C.addPolygon(R(-1.7, 10.3, 1.7, 10.9), 1.08, 'wood', 'desk', F1); { const f = new Face(m, [-1.7, 10.89], [1.7, 10.89], [0, 14]); f.sign(S.label, 1.7, F1 + 0.66, 1.3, 0.26, 0.004); }
+  piece('computer', 0.75, 10.6, F1 + 1.072, 0, -1); item('books', -0.5, 10.6, F1 + 1.072, 0.4); item('booklets', -1.2, 10.55, F1 + 1.072, 0.1); piece('chair_office', 0.5, 9.95, F1, -0.3, 1);
   for (const s of [-8.7, 8.7]) for (const t of [4.4, 9.6]) k.flight(s, U2 - 0.03, t, 1.2, 0.5); for (const s of [-2.6, 2.6]) for (const t of [5.7, 10]) k.flight(s, U2 - 0.03, t, 1.2, 0.5); k.flight(0, U2 - 0.03, 14.4, 0.5, 1.2);
-  void GLASS; void WHITE; void railing;
 }
 const R4 = (s0: number, t0: number, s1: number, t1: number): V2[] => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];

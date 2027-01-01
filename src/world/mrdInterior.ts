@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { GeoBuffer, InteriorKit } from './buildings';
+import { itemAt, pieceAt } from './dressing/furniture';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { MRD_DRUM, MRD_FRONT, MRD_LV as L, MRD_STAIR as ST, mrdGallery, mrdOctagon, type V2 } from './layout';
 import { worldUniforms } from './materials';
 import { buildMrdLibrary } from './mrdLibrary';
 import { buildMrdLobby } from './mrdLobby';
-import { bin, CEIL, chairStack, column, CREAM, F, Face, GLASS, inlay, INK, LEAF, marble, marbleMesh, NAVY, NAVY_D, R, railing, roundSet, seatRow, SKIRT, solid, STEEL, tableSet, TREAD, tube, wallFan, waterCooler, WHITE, xyz, YELLOW, type Mrd } from './mrdParts';
+import { bin, CEIL, chairStack, column, CREAM, F, Face, GLASS, inlay, INK, LEAF, marble, marbleMesh, NAVY, NAVY_D, piece, R, railing, roundSet, seatRow, SKIRT, solid, STEEL, tableSet, TREAD, tube, wallFan, waterCooler, WHITE, xyz, YELLOW, type Mrd } from './mrdParts';
 import { mrdSigns, mulberry } from './mrdSigns';
 import { pottedPlant, quad3, type P3 } from './shapes';
 
@@ -89,7 +90,7 @@ export function buildMrdInterior(kit: WorldKit): void {
   // ================================================================ furniture of the hall (4:41–5:07)
   for (const [s, t] of [[-3.7, 21.3], [3.5, 21.2], [3.3, 26.3], [-12.6, 23.9], [5.0, 31.2]] as V2[]) tableSet(m, s, t, F0);
   for (const [s, t] of [[-0.1, 24.0], [-3.9, 26.2]] as V2[]) roundSet(m, s, t, F0);
-  waterCooler(m, WS + 0.3, 25.6, F0); bin(m, WS + 0.35, 24.9, F0); bin(m, 9.7, 32.9, F0);
+  waterCooler(m, WS + 0.26, 25.6, F0, 1, 0); bin(m, WS + 0.33, 24.9, F0, 1, 0); bin(m, 7.1, 32.95, F0, 0, -1);
 
   // ================================================================ meshes of their own: signs, daylight, marble, the stand-in from afar
   for (const t of [20.2, 24, 28]) k.flight(-11.4, U1 - 0.03, t, 1.2, 0.3); for (const t of [22.6, 25.4]) k.flight(8.3, U1 - 0.03, t, 0.3, 1.2); for (const s of [-5.4, 0, 5.2]) k.flight(s, U1 - 0.03, 31.9, 1.2, 0.3); for (const e of [-1, 1]) k.flight(e * 5.3, U1 - 0.03, 19.2, 0.3, 1.2);
@@ -212,7 +213,7 @@ function ground(m: Mrd): void {
   // north-west: the same, smaller, with black lockers in front (5:02)
   solid(m, 'plaster', [[WN + 0.1, 28.0], [8.3, WW + 0.1], [WN + 0.1, WW + 0.1]], F0, U1, YELLOW, { skip: [1, 2] });
   const c = new Face(m, [WN, 28.3], [8.35, WW], mid); c.skirt([], F0); c.ribbon(0.1, c.len - 0.1, R0, R1, 1.3); c.board(S.collage[2], 3.9, F0 + 1.75, 1.6, 1.02, STEEL);
-  for (let i = 0; i < 4; i++) { const u0 = 0.45 + i * 0.62; c.soft('metal', u0, u0 + 0.6, F0 + 0.06, F0 + 1.9, 0, 0.45, col('#1e2124'), 0.015); for (const y of [0.1, 1.0]) { c.box('metal', u0 + 0.03, u0 + 0.57, F0 + y, F0 + y + 0.86, 0.45, 0.458, col('#2a2e32')); for (let q = 0; q < 4; q++) c.box('dark', u0 + 0.16, u0 + 0.44, F0 + y + 0.66 + q * 0.035, F0 + y + 0.675 + q * 0.035, 0.458, 0.461, LEAF); c.box('metal', u0 + 0.48, u0 + 0.505, F0 + y + 0.36, F0 + y + 0.5, 0.458, 0.476, STEEL); } } c.block(0.45, 2.93, F0, F0 + 1.9, 0, 0.45, 'prop', 'metal');
+  { const p = c.at(1.69, 0.245); pieceAt('lockers~4', p[0], F0, p[1], Math.atan2(c.nx, c.nz)); } c.block(0.45, 2.93, F0, F0 + 1.9, 0, 0.45, 'prop', 'metal');
   // west: yellow, boards of the clubs' posters, the auditorium's black double doors under their plate (5bx 1:28)
   const w = new Face(m, [-9.05, WW], [8.4, WW], mid), u = (s: number): number => s + 9.05; w.wall(F0, U1, 0.2, YELLOW, [[u(AUD[0]), u(AUD[1]), F0, F0 + 2.6]]); w.skirt([[u(AUD[0]) - 0.1, u(AUD[1]) + 0.1]], F0); w.ribbon(0.1, w.len - 0.1, R0, R1, 1.35);
   for (const [s, i] of [[-2.9, 3], [-0.7, 0], [3.1, 1]] as V2[]) w.board(S.collage[i], u(s), F0 + 1.75, 1.75, 1.12, STEEL); w.door(u(1.25), F0, S.plates[2]); w.board(S.notes[1], u(6.9), F0 + 1.72, 1.35, 0.95); w.window(u(4.5), u(5.9), F0 + 1.0, F0 + 2.3, { w: 0.7, paper: 3, sill: true });
@@ -222,8 +223,8 @@ function ground(m: Mrd): void {
   // south, beside the window hall
   const s = seg([WS, 22], [WS, 26.6], CREAM); s.skirt([], F0); s.ribbon(0.2, s.len - 0.1, R0, R1, 1.4); s.board(S.notes[1], 1.0, F0 + 1.72, 1.35, 0.95); s.window(2.1, 3.3, F0 + 1.0, F0 + 2.3, { w: 0.6, paper: 6, sill: true });
   // bags along the yellow wall, a scrubbing machine in the corner (4:55, 5:03)
-  const r = mulberry(55); for (const q of [0.6, 1.05, 1.6, 2.5, 3.1, 3.55, 4.3]) { const p = a.at(q, 0.24), h = 0.34 + r() * 0.12, tone = [INK, col('#23324a'), INK, col('#5a1e26'), INK, col('#2d3a2c'), INK][Math.round(q) % 7], yaw = a.rot + (r() - 0.5) * 0.5; k.b('dark').softBox(p[0], F0 + h / 2 + 0.006, p[1], 0.34, h, 0.2, yaw, tone, 0.5, 'x', 0.06); k.b('dark').softBox(p[0] + a.nx * 0.12, F0 + h * 0.34, p[1] + a.nz * 0.12, 0.25, h * 0.5, 0.08, yaw, tone, 0.5, 'x', 0.03); }
-  { const p = F.at(WS + 0.55, 23.0), mt = k.b('metal'), box = (o: number, y: number, x: number, h: number, z: number, cc: THREE.Color): void => k.b('dark').softBox(p[0] + F.u[0] * o, F0 + y, p[1] + F.u[1] * o, x, h, z, F.rot, cc, 0.5, 'x', 0.04); box(0, 0.3, 0.78, 0.42, 0.5, col('#a8232a')); box(0.08, 0.6, 0.5, 0.22, 0.44, INK); box(0.3, 0.1, 0.3, 0.1, 0.6, INK); for (const o of [-0.2, 0.2]) { const q = F.at(WS + 0.3, 23.0 + o); mt.cylinder(q[0], F0, q[1], 0.1, 0.2, 12, INK); } tube(mt, xyz(WS + 0.2, F0 + 0.5, 22.85), xyz(WS + 0.14, F0 + 1.02, 22.85), 0.018, INK); tube(mt, xyz(WS + 0.2, F0 + 0.5, 23.15), xyz(WS + 0.14, F0 + 1.02, 23.15), 0.018, INK); tube(mt, xyz(WS + 0.14, F0 + 1.02, 22.75), xyz(WS + 0.14, F0 + 1.02, 23.25), 0.022, INK); k.kit.collision.addCircle(p[0], p[1], 0.45, 1, 'metal', 'prop', F0); }
+  for (const [q, name, yaw] of [[0.55, 'backpack', 0.2], [1.0, 'duffel', 0], [1.75, 'backpack', -0.4], [2.3, 'backpack', 0.5], [3.05, 'suitcase', 0.1], [3.6, 'backpack', -0.1], [4.25, 'duffel', 0.15]] as [number, string, number][]) { const p = a.at(q, 0.26); itemAt(name, p[0], F0 + 0.005, p[1], Math.atan2(a.nx, a.nz) + yaw); }
+  { const p = F.at(WS + 0.62, 23.0); piece('scrubber', WS + 0.62, 23.0, F0, 1, 0); k.kit.collision.addCircle(p[0], p[1], 0.45, 1, 'metal', 'prop', F0); }
   seatRow(w, u(4.6), 3, F0); pottedPlant(k.kit, ...xyz(7.7, F0, 32.8), 1.2, true); pottedPlant(k.kit, ...xyz(-8.5, F0, 32.7), 1.1, true);
 }
 /** Steel linings, a black frame, the two leaves folded back into the passage and the plate over the auditorium's doors. */
@@ -253,27 +254,15 @@ function upperWalls(m: Mrd, f: number, u: number): void {
   // the short wall towards the entrance block, beside the stair
   const e = new Face(m, [first ? -19.9 : WS, 15.5], [-ST.outS, 15.5], [-14, 20]), lw = new Face(m, [-ST.outS - 0.15, 15.3], [-ST.outS - 0.15, ST.b1 + 0.2], [-16, 17]); e.wall(f, u, 0.2, CREAM); e.skirt([], f); lw.paint(0, lw.len, f, u, CREAM, 0); lw.skirt([], f); e.ribbon(0.2, e.len - 0.2, R0, R1, 1.45); e.board(S.notes[first ? 1 : 0], e.len - 1.3, f + 1.7, 1.3, 0.92);
   // furniture put away along the rails: brown benches upside down on each other (1st floor, 4:50), black office chairs (2nd)
-  if (first) { for (let t = 21.3; t < 26.8; t += 0.52) { classChair(m, -6.95, t, f, -1); if (t < 22 || t > 22.9) classChair(m, 6.95, t, f, 1); } for (let q = 0; q < 6; q++) { classChair(m, -5.9 + q * 0.38, 28.0 + q * 0.38, f, -1, 0.785); classChair(m, 5.9 - q * 0.38, 28.0 + q * 0.38, f, 1, 0.785); } seatRow(e, 1.7, 4, f); desk(m, -13.6, 16.6, f); waterCooler(m, WN - 0.3, 29.6, f); bin(m, WS + 0.35, 22.6, f); }
-  else { for (const [a, b, c] of [[-7.1, 21.6, 1], [-7.15, 22.3, 2], [-7.05, 23.1, 1], [-7.15, 26.0, 3], [7.15, 22.9, 1], [7.1, 23.7, 2], [-14.9, 16.1, 7], [-14.2, 16.1, 5], [-13.5, 16.1, 8]] as [number, number, number][]) chairStack(m, a, b, f, c, a * b); for (const t of [24.4, 25.1, 26.1]) officeChair(m, 7.15, t, f, t * 3); bin(m, WN - 0.35, 32.7, f); }
+  if (first) { for (let t = 21.3; t < 26.8; t += 0.52) { classChair(m, -6.95, t, f, -1); if (t < 22 || t > 22.9) classChair(m, 6.95, t, f, 1); } for (let q = 0; q < 6; q++) { classChair(m, -5.9 + q * 0.38, 28.0 + q * 0.38, f, -1, 0.785); classChair(m, 5.9 - q * 0.38, 28.0 + q * 0.38, f, 1, 0.785); } seatRow(e, 1.7, 4, f); desk(m, -13.6, 16.6, f); waterCooler(m, WN - 0.26, 29.95, f, -1, 0); bin(m, WS + 0.33, 22.5, f, 1, 0); }
+  else { for (const [a, b, c] of [[-7.1, 21.6, 1], [-7.15, 22.3, 2], [-7.05, 23.1, 1], [-7.15, 26.0, 3], [7.15, 22.9, 1], [7.1, 23.7, 2], [-14.9, 16.1, 7], [-14.2, 16.1, 5], [-13.5, 16.1, 8]] as [number, number, number][]) chairStack(m, a, b, f, c, a * b); for (const t of [24.4, 25.1, 26.1]) officeChair(m, 7.15, t, f, t * 3); bin(m, WN - 0.33, 32.95, f, -1, 0); }
   void k;
 }
-/** Classroom chair put away against the rail (4:49): brown board seat and back on a black frame, its back to the void. `e` = the side of the void it stands on, `turn` against the plan's axes. */
-function classChair(m: Mrd, s: number, t: number, y: number, e: number, turn = 0): void {
-  const k = m.k, W = col('#70442a'), p = F.at(s, t), cs = Math.cos(turn), sn = Math.sin(turn), at = (a: number, b: number): V2 => F.at(s + e * (a * cs) - b * sn * e, t + a * sn * 1 + b * cs), rot = F.rot + turn * e, q = (a: number, b: number, h: number): P3 => { const w = at(a, b); return [w[0], y + h, w[1]]; };
-  k.b('wood').softBox(p[0], y + 0.45, p[1], 0.4, 0.03, 0.4, rot, W, 0.7, 'x', 0.01); const bk = at(-0.2, 0); k.b('wood').softBox(bk[0], y + 0.78, bk[1], 0.03, 0.2, 0.4, rot, W, 0.7, 'z', 0.01);
-  for (const b of [-0.18, 0.18]) { tube(k.b('metal'), q(-0.19, b, 0), q(-0.2, b, 0.88), 0.012, INK, 4); tube(k.b('metal'), q(0.18, b, 0), q(0.17, b, 0.44), 0.012, INK, 4); } k.kit.collision.addCircle(p[0], p[1], 0.24, 0.9, 'wood', 'chair', y);
-}
-/** A teacher's desk somebody carried out to the gallery: wooden top, a steel pedestal with three drawers. */
-function desk(m: Mrd, s: number, t: number, y: number): void {
-  const k = m.k, p = F.at(s, t), G = col('#5d6468'); k.b('wood').softBox(p[0], y + 0.745, p[1], 1.4, 0.035, 0.68, F.rot, col('#8a5a34'), 0.6, 'x', 0.012); for (const a of [-0.64, 0.64]) for (const b of [-0.28, 0.28]) k.fbox('metal', s + a - 0.02, y, t + b - 0.02, s + a + 0.02, y + 0.73, t + b + 0.02, INK);
-  const f = new Face(m, [s + 0.14, t - 0.25], [s + 0.6, t - 0.25], [s, t - 5]), g = new Face(m, [s + 0.14, t + 0.27], [s + 0.6, t + 0.27], [s, t + 5]); g.box('metal', 0, 0.46, y + 0.12, y + 0.72, -0.52, 0, G); for (const h of [0.14, 0.34, 0.54]) { g.soft('metal', 0.015, 0.445, y + h, y + h + 0.175, 0, 0.014, col('#6d757a'), 0.006); g.pipe(0.16, y + h + 0.1, 0.03, 0.3, y + h + 0.1, 0.03, 0.007, STEEL); } void f;
-  k.kit.collision.addPolygon(R(s - 0.7, t - 0.34, s + 0.7, t + 0.34), 0.77, 'wood', 'desk', y);
-}
-function officeChair(m: Mrd, s: number, t: number, y: number, yaw: number): void {
-  const k = m.k, p = F.at(s, t), g = k.b('metal'), D = k.b('dark'), cs = Math.cos(yaw), sn = Math.sin(yaw); D.softBox(p[0], y + 0.47, p[1], 0.48, 0.09, 0.46, -yaw, INK, 0.5, 'x', 0.03); D.softBox(p[0] - sn * 0.24, y + 0.83, p[1] + cs * 0.24, 0.44, 0.52, 0.06, -yaw, INK, 0.5, 'x', 0.025); g.cylinder(p[0], y + 0.1, p[1], 0.025, 0.34, 8, STEEL, false);
-  tube(g, [p[0] - sn * 0.1, y + 0.44, p[1] + cs * 0.1], [p[0] - sn * 0.25, y + 0.66, p[1] + cs * 0.25], 0.02, INK); for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283 + yaw; tube(g, [p[0], y + 0.11, p[1]], [p[0] + Math.cos(a) * 0.28, y + 0.07, p[1] + Math.sin(a) * 0.28], 0.018, INK, 5); D.cylinder(p[0] + Math.cos(a) * 0.28, y, p[1] + Math.sin(a) * 0.28, 0.03, 0.06, 7, INK); }
-  k.kit.collision.addCircle(p[0], p[1], 0.3, 0.95, 'metal', 'chair', y);
-}
+/** Classroom chair put away against the rail (4:49), its back to the void. `e` = the side of the void it stands on, `turn` against the plan's axes. */
+function classChair(m: Mrd, s: number, t: number, y: number, e: number, turn = 0): void { const p = F.at(s, t); piece('chair_board', s, t, y, e * Math.cos(turn), Math.sin(turn), ((s * 31 + t * 17) | 0) % 4 ? 0x7a4a2c : 0x6a3f28); m.k.kit.collision.addCircle(p[0], p[1], 0.24, 0.9, 'wood', 'chair', y); }
+/** A teacher's desk somebody carried out to the gallery. */
+function desk(m: Mrd, s: number, t: number, y: number): void { piece('desk_teacher~1.4~0.68~1', s, t, y, 0, -1); m.k.kit.collision.addPolygon(R(s - 0.7, t - 0.34, s + 0.7, t + 0.34), 0.77, 'wood', 'desk', y); }
+function officeChair(m: Mrd, s: number, t: number, y: number, yaw: number): void { const p = F.at(s, t); piece('chair_office', s, t, y, Math.cos(yaw), Math.sin(yaw)); m.k.kit.collision.addCircle(p[0], p[1], 0.3, 0.95, 'metal', 'chair', y); }
 
 // ------------------------------------------------------------------------------------------------ 3rd-floor gallery (seen from below only) and the roof with its skylight
 function thirdFloor(m: Mrd, G: V2[]): void {
@@ -358,10 +347,11 @@ function outside(): THREE.CanvasTexture {
   const dab = (x: number, y: number, q: number, c: string): void => { g.fillStyle = c; for (const dx of [-W, 0, W]) { g.beginPath(); g.ellipse(x + dx, y, q, q * 0.55, r() * 3, 0, 7); g.fill(); } };
   for (let i = 0; i < 15; i++) { // crowns: dark inside, leaf by leaf lighter towards the sky
     const cx = (i + r() * 0.8) * (W / 15), cy = H * (0.5 + r() * 0.3), q = 50 + r() * 62, hue = 70 + r() * 36; g.strokeStyle = '#4b4236'; g.lineWidth = 5 + r() * 6; g.beginPath(); g.moveTo(cx, H); g.quadraticCurveTo(cx + 10, cy + 50, cx + (r() - 0.5) * 50, cy); g.stroke();
-    for (let n = 0; n < 430; n++) { const a = r() * 6.28, d = Math.sqrt(r()) * q, x = cx + Math.cos(a) * d * 1.15, y = cy + Math.sin(a) * d * 0.8, l = 20 + 26 * (0.5 - (y - cy) / (2 * q)) + r() * 20; dab(x, y, 3 + r() * 7, `hsla(${hue + r() * 14},${28 + r() * 16}%,${l}%,0.75)`); }
+    const tuft = Array.from({ length: 26 }, () => { const a = r() * 6.28, d = Math.sqrt(r()) * q; return [cx + Math.cos(a) * d * 1.1, cy + Math.sin(a) * d * 0.72, 10 + r() * 17]; }); tuft.sort((u, v) => v[1] - u[1]);
+    for (const [x, y, k] of tuft) { dab(x, y + 4, k, `hsla(${hue},30%,15%,0.55)`); for (let n = 0; n < 75; n++) { const a = r() * 6.28, d = Math.sqrt(r()) * k, v = Math.sin(a) * d * 0.7; dab(x + Math.cos(a) * d, y + v, 1 + r() * 2.1, `hsla(${hue + r() * 12},${26 + r() * 16}%,${23 - (v / k) * 15 + r() * 15}%,0.8)`); } }
   }
-  for (let i = 0; i < 1500; i++) dab(r() * W, H - r() * r() * 92, 3 + r() * 8, `hsla(${75 + r() * 45},${26 + r() * 18}%,${16 + r() * 30}%,0.8)`); // shrubs
-  g.globalAlpha = 0.3; g.fillStyle = '#eef2f2'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; // dusty panes, bright day
+  for (let i = 0; i < 3600; i++) { const h = r() * r(); dab(r() * W, H - h * 95, 1.5 + r() * 3, `hsla(${75 + r() * 45},${26 + r() * 18}%,${14 + h * 22 + r() * 14}%,0.8)`); } // shrubs
+  g.globalAlpha = 0.22; g.fillStyle = '#eef2f2'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; // dusty panes, bright day
   blur = new THREE.CanvasTexture(cv); blur.colorSpace = THREE.SRGBColorSpace; blur.wrapS = THREE.RepeatWrapping; return blur;
 }
 

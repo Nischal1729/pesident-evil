@@ -162,6 +162,7 @@ export class Loose {
     obj.matrixAutoUpdate = false;
     for (const p of it.t.pieces) {
       this.show(p, false);
+      if (p.far && it.t.pieces.some((q) => !q.far)) continue; // the near version flies
       const src = p.home.mesh!, A = src.geometry.attributes, n = p.geo.attributes.position.count, g = new THREE.BufferGeometry();
       const pos = new Float32Array(n * 3), nrm = new Int8Array(n * 4);
       this.bake(p, p.local ?? _n.identity(), pos, nrm, 0);
@@ -169,6 +170,7 @@ export class Loose {
       g.setAttribute('normal', new THREE.BufferAttribute(nrm, 4, true));
       g.setAttribute('uv', new THREE.BufferAttribute((A.uv.array as Uint16Array).slice(p.v0 * 2, (p.v0 + n) * 2), 2, true));
       g.setAttribute('color', new THREE.BufferAttribute((A.color.array as Uint8Array).slice(p.v0 * 4, (p.v0 + n) * 4), 4, true));
+      if (A.fu) g.setAttribute('fu', new THREE.BufferAttribute((A.fu.array as Uint8Array).slice(p.v0 * 4, (p.v0 + n) * 4), 4, false));
       g.setIndex(p.geo.index);
       g.computeBoundingSphere();
       const k = new THREE.Mesh(g, src.material);

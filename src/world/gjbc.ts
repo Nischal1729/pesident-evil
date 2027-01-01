@@ -159,7 +159,7 @@ function coveredPlaza(kit: WorldKit, signs: SignUVs): void {
   for (const x of colsX) for (const z of colsZ) {
     if (z < plazaParapetZ(x) + P.pergolaDepth + 0.8) continue;
     kit.box('stone', x, y0 + 0.55, z, 1.34, 1.1, 1.34, 0, col('#4a4f55'));
-    kit.box('wood', x, (y0 + 1.1 + roofY) / 2, z, 1.2, roofY - y0 - 1.1, 1.2, 0, YELLOW_WOOD, 0.4);
+    kit.box('boards', x, (y0 + 1.1 + roofY) / 2, z, 1.2, roofY - y0 - 1.1, 1.2, 0, YELLOW_WOOD, 0.4);
     for (const [dx, dz] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) kit.box('dark', x + dx, (y0 + 1.1 + roofY) / 2, z + dz, dx ? 0.006 : 0.014, roofY - y0 - 1.1, dz ? 0.006 : 0.014, 0, SEAM, 0); // veneer panel seams
     kit.collision.addCircle(x, z, 0.8, roofY - y0, 'wood', 'column', y0);
   }
@@ -221,8 +221,8 @@ function nePorch(kit: WorldKit, signs: SignUVs): void {
   // soffit, a flat grey slab over a terracotta picture frame that is as high as the colonnade's beam (cFQA 0:37)
   const xR = 71, rY = 12.4, rT = 1.7;
   const roof: V2[] = [[x0, NO(x0) - 0.3], [xR, NO(xR) - 0.3], [xR, FS(xR)], [59, FS(59)], [x0, plazaParapetZ(x0)]];
-  kit.buf('concrete', cx, cz).flatPoly(roof, rY + rT, col('#a39f96'), 2);
-  kit.buf('wood', cx, cz).flatPoly(roof, rY, col('#94624c'), 2, true);
+  kit.buf('roof', cx, cz).flatPoly(roof, rY + rT, col('#a39f96'), 2);
+  kit.buf('boards', cx, cz).flatPoly(roof, rY, col('#94624c'), 2, true);
   kit.segBox('white', roof[0], roof[1], rY, rY + rT, 0.3, col('#8d9093'), 0.15, 0.3);
   kit.segBox('white', roof[0], roof[4], rY, rY + rT, 0.3, col('#8d9093'), 0.15, 0.3);
   kit.collision.addPolygon(roof, rT, 'concrete', 'porch_roof', rY);
@@ -235,9 +235,9 @@ function nePorch(kit: WorldKit, signs: SignUVs): void {
   // red-brown wood frame on the roof's east edge, its legs on a charcoal granite foot, and the grey slab that sails over it
   const fz0 = NO(xR) - 0.4, fz1 = FS(xR) - 0.05, fzc = (fz0 + fz1) / 2, fl = fz1 - fz0;
   const WOODRED = col('#65463f');
-  kit.box('wood', xR + 0.35, rY + rT - 0.88, fzc, 1.3, 1.76, fl, 0, WOODRED, 0.5); // (its underside just below the soffit)
+  kit.box('boards', xR + 0.35, rY + rT - 0.88, fzc, 1.3, 1.76, fl, 0, WOODRED, 0.5); // (its underside just below the soffit)
   for (const z of [fz0 + 0.6, fz1 - 0.6]) {
-    kit.box('wood', xR + 0.35, (L1 + 1.3 + rY) / 2, z, 1.3, rY - L1 - 1.3, 1.2, 0, WOODRED, 0.5);
+    kit.box('boards', xR + 0.35, (L1 + 1.3 + rY) / 2, z, 1.3, rY - L1 - 1.3, 1.2, 0, WOODRED, 0.5);
     kit.box('stone', xR + 0.35, L1 + 0.65, z, 1.34, 1.3, 1.24, 0, col('#4b4e52'), 0.5);
     for (const y of [L1 + 3.4, L1 + 5.0]) kit.box('dark', xR + 0.35, y, z, 1.312, 0.014, 1.212, 0, col('#40231c'));
   }

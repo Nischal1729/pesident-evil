@@ -96,14 +96,14 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): EntranceGlass {
     for (const [s0, s1] of [[BE_SHELL.s0, PL.s0], [PL.s1, BE_SHELL.s1 - 0.1]] as V2[]) {
       // small pink pavers and a white drain ledge along the road (2026); round the north corner beNorth.ts goes on
       const WD = s1 < 0 ? -BE_NORTH.walk.east : -3.1;
-      hq(kit.buf('white', P(s0, WD)[0], P(s0, WD)[1]), s0, s1, WD, WD + LG, WH + 0.012, true, white, 0.5); // the pavers: AREAS be_walk_*
+      hq(kit.buf('concrete', P(s0, WD)[0], P(s0, WD)[1]), s0, s1, WD, WD + LG, WH + 0.012, true, white, 0.5); // the pavers: AREAS be_walk_*
       for (let s = s0 + 1.4; s < s1; s += 3.1) bx(kit.buf('dark', P(s, WD)[0], P(s, WD)[1]), s, s + 0.16, WD - 0.012, WD, 0.02, WH - 0.05, col('#1b1a18'));
       { // inside the entrance recess, beside the plinth
         const a = s1 < 0 ? -TOWER.s : s0, b = s1 < 0 ? s1 : TOWER.s;
         hq(wb, a, b, 0, TOWER.d0, WH, true, col('#a5a39d'), 0.5);
         kit.collision.addPolygon(rect(a, b, 0, TOWER.d0), WH, 'concrete', 'be:walk');
       }
-      vqS(kit.buf('white', P(s0, WD)[0], P(s0, WD)[1]), WD, s0, s1, 0, WH + 0.012, -1, white);
+      vqS(kit.buf('concrete', P(s0, WD)[0], P(s0, WD)[1]), WD, s0, s1, 0, WH + 0.012, -1, white);
       vqD(wb, s0, WD, 0, 0, WH, -1, white);
       vqD(wb, s1, WD, 0, 0, WH, 1, white);
       kit.collision.addPolygon(rect(s0, s1, WD, 0), WH, 'concrete', 'be:walk');
