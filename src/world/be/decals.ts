@@ -126,15 +126,17 @@ export function decalTexture(plates: string[]): { tex: THREE.CanvasTexture; uv: 
   // ---- the rest of the sheet
   function notices(): void {
     // room plates: orange-red, white number and name; the grey ones are the black enamel signs of toilets and stairs
-    const PW = 160, PH = 80;
-    plates.forEach((t, i) => {
-      const x = 1024 + (i % 6) * 170, y = 256 + Math.floor(i / 6) * (PH + 4), dark = t[0] === '#';
-      g.fillStyle = dark ? '#202226' : '#e0532c'; g.fillRect(x, y, PW, PH); g.strokeStyle = dark ? '#6a6d72' : '#f0a184'; g.lineWidth = 2; g.strokeRect(x + 3, y + 3, PW - 6, PH - 6);
-      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const [num, ...rest] = (dark ? t.slice(1) : t).split(' ');
-      if (rest.length && !dark) { g.font = `800 34px ${SANS}`; g.fillText(num, x + PW / 2, y + 28); fitFont(g, rest.join(' '), PW - 16, 17, '600', SANS); g.fillText(rest.join(' '), x + PW / 2, y + 60); }
-      else { fitFont(g, [num, ...rest].join(' '), PW - 18, 28, '700', SANS); g.fillText([num, ...rest].join(' '), x + PW / 2, y + 41); }
-      reg(t, x, y, PW, PH);
+    const dark = plates.filter((t) => t[0] === '#'), up = plates.filter((t) => t[0] !== '#');
+    up.forEach((t, i) => {
+      const w = 96, h = 136, x = 1024 + (i % 10) * 102, y = 256 + Math.floor(i / 10) * 142, [num, ...rest] = t.split(' ');
+      g.fillStyle = '#e4572a'; g.fillRect(x, y, w, h); g.fillStyle = '#c9461e'; g.fillRect(x, y + 50, w, 2); g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.font = `800 33px ${SANS}`; g.fillText(num, x + 9, y + 28); rest.forEach((q, k) => { fitFont(g, q, w - 18, 17, '600', SANS); g.fillText(q, x + 9, y + 70 + k * 21); });
+      reg(t, x, y, w, h);
+    });
+    dark.forEach((t, i) => {
+      const w = 160, h = 80, x = 1024 + (i % 6) * 170, y = 256 + Math.ceil(up.length / 10) * 142 + Math.floor(i / 6) * 84;
+      g.fillStyle = '#202226'; g.fillRect(x, y, w, h); g.strokeStyle = '#6a6d72'; g.lineWidth = 2; g.strokeRect(x + 3, y + 3, w - 6, h - 6);
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, t.slice(1), w - 18, 28, '700', SANS); g.fillText(t.slice(1), x + w / 2, y + 41); reg(t, x, y, w, h);
     });
     // red directory boards beside the lifts and the orange wall, one per floor
     const KNF = ['ನೆಲ ಮಹಡಿ', 'ಮೊದಲ ಮಹಡಿ', 'ಎರಡನೇ ಮಹಡಿ'];

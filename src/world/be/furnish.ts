@@ -220,11 +220,15 @@ for (const s of [13.24, -26.0]) { zone(s, 8); const a = s - 0.45, k = 8.75; for 
   // south half: the long bench under the office's window, the placement cell's banner and table by the column (2026 walk 4:03, 4:08)
   settle('d', 24.55, 18.3, 4.2, -1, G); table(23.0, 24.8, 21.9, 22.6, G); zone(21, 21); put('chair', 23.9, 23.1, Math.PI + 0.2);
   bx(B('metal'), 21.42, 21.5, 20.1, 20.95, G, G + 0.07, C.steel); bx(B('paint'), 21.45, 21.47, 20.1, 20.95, G + 0.07, G + 2.05, C.pvc); sign('rollup', 'd', 21.45, -1, 20.525, G + 1.06, 0.83, 1.96); solid(c_, 21.38, 21.54, 20.1, 20.95, G, G + 2.05, 'be:board');
-  settle('s', 14.6, 20.1, 3.5, -1, G); stand('s', 12.2, 14.4, G, 'pin3', 'pin0'); zone(0, 11); put('biobin', 8.55, 13.55, 0.1, G, 0x2c55a8);
+  // a bench of a class room by the column, otherwise the south half stands empty (2023 walk 4:13, 2026 walk 4:03)
+  { const s = 15.45, d = 20.75, wd = B('wood'), m = B('metal'); zone(s, d); bx(wd, s - 0.85, s + 0.85, d - 0.2, d + 0.16, G + 0.72, G + 0.75, C.desk); bx(wd, s - 0.85, s + 0.85, d + 0.36, d + 0.62, G + 0.42, G + 0.45, C.desk); bx(wd, s - 0.85, s + 0.85, d - 0.17, d - 0.15, G + 0.42, G + 0.72, C.desk); for (const k of [-0.72, 0.72]) { bx(m, s + k - 0.02, s + k + 0.02, d - 0.18, d - 0.14, G, G + 0.72, C.black); bx(m, s + k - 0.02, s + k + 0.02, d + 0.47, d + 0.51, G, G + 0.42, C.black); bx(m, s + k - 0.02, s + k + 0.02, d - 0.2, d + 0.6, G + 0.02, G + 0.05, C.black); } solid(c_, s - 0.85, s + 0.85, d - 0.2, d + 0.62, G, G + 0.75, 'prop', 'wood'); }
+  zone(0, 11); put('biobin', 8.55, 13.55, 0.1, G, 0x2c55a8);
   // north half: tables to sit at, benches, boards
   table(-21.6, -19.6, 15.0, 15.8, G); table(-19.4, -17.4, 15.0, 15.8, G); for (const [s, d, y] of [[-21.1, 14.5, 0.1], [-20.1, 16.3, 3.0], [-18.9, 14.45, -0.2], [-17.9, 16.25, 3.3]]) put('chair', s, d, y);
   settle('s', -14.2, 20.2, 4.2, -1, G); settle('d', -10.4, 17.2, 3.5, -1, G); stand('s', -14.6, 15.0, G, 'pin3', 'pin0'); stand('d', -23.4, 18.9, G, 'pin0', 'pin3', 1.0);
   // galleries above: a few benches against the walls, pin boards
   for (const f of [1, 2]) { const fy = FL[f]; settle('d', 25.35, 17.4, 2.8, -1, fy); settle('s', -16.0, 23.55, 2.8, -1, fy); stand('d', -24.9, 17.9, fy, `pin${f - 1}`, 'pin2', 0.9); }
+  // a club's poster between door and window, clear of the room plate
+  for (let f = 0; f < 3; f++) [[10.7, 1, -12.62], [23.95, -1, -12.2], [23.95, -1, -22.25]].forEach(([at, face, s], k) => sign(`club${(f * 3 + k) % 8}`, 's', at, face, s, FL[f] + 1.74, 0.4, 0.56));
   void vqS; void FH; void HALL_H;
 }

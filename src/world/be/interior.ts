@@ -15,8 +15,8 @@ import { COLUMNS, CORES, edges, FH, FL, HALL_H, HEAD, HIGH, LOBBY, OPENINGS, ROO
 /** Albedo colours of the interior (vertex colours). */
 export const C = {
   white: col('#eeece6'), ceiling: col('#f1f0ec'), floor: col('#90938e'), floorRoom: col('#a5a49f'), skirting: col('#26272a'), dado: col('#222326'), kerb: col('#575a63'),
-  plum: col('#74544f'), top: col('#a48b75'), cream: col('#e9dfd0'), trim: col('#c08a4c'), pvc: col('#eeeeea'), granite: col('#b9b7b1'), graniteDark: col('#35363a'), black: col('#1d1f22'), steel: col('#a9aeb3'),
-  timber: col('#c08a4e'), timberDark: col('#8e5f33'), orange: col('#dc8512'), door: col('#b07b45'), frame: col('#6b4a2c'), desk: col('#b98d5f'), legs: col('#3a3d41'), chair: col('#2e3238'), screen: col('#15181c'), red: col('#b3202c'), step: col('#6f7174'), riser: col('#3d3f42'),
+  plum: col('#74544f'), top: col('#a48b75'), cream: col('#e9dfd0'), trim: col('#c08a4c'), pvc: col('#eeeeea'), mat: col('#2f2d2c'), switch: col('#b9bbb8'), granite: col('#b9b7b1'), graniteDark: col('#35363a'), black: col('#1d1f22'), steel: col('#a9aeb3'),
+  timber: col('#c08a4e'), timberDark: col('#8e5f33'), orange: col('#dc8512'), door: col('#b07b45'), frame: col('#6b4a2c'), desk: col('#b98d5f'), legs: col('#3a3d41'), chair: col('#2e3238'), screen: col('#15181c'), red: col('#b3202c'), step: col('#85878a'), riser: col('#3d3f42'),
 };
 export type Mat = DetailKey | 'lamp' | 'decal' | 'screen' | 'day' | 'hall';
 /** What the furniture builders draw with. */
@@ -100,7 +100,10 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   const finish = (r: Region, f: number, axis: 's' | 'd', at: number, face: number, a: number, b: number) => {
     if (b - a < 0.04 || r.kind === 'void' || r.kind === 'lobby' || r.kind === 'well' || (f === 0 && axis === 'd' && Math.abs(Math.abs(at) - 6.1) < 0.05)) return;
     const fy = FL[f], q = axis === 's' ? vqS : vqD, pt = B('paint'), kind = r.kind === 'room' ? room(r.id).kind[f] : 'hall';
-    if (kind === 'hall') { q(pt, at + face * 0.008, a, b, fy, fy + 0.3, face, C.skirting); onWall('paint', axis, at, face, a, b, 0, 0.028, fy + 1.0, fy + 1.045, C.dado); return; }
+    if (kind === 'hall') { // where shoes, mops and trolleys touch the wall it is greyer; the dirt runs out half a metre up
+      const n = Math.max(1, Math.round((b - a) / 0.8)), g = B('plaster'), nv: P3 = axis === 's' ? (face > 0 ? ND : NEG(ND)) : face > 0 ? NS : NEG(NS), o = at + face * 0.01, w = (u: number) => (axis === 's' ? P(u, o) : P(o, u)), dirt = (u: number) => { const h = Math.abs(Math.sin(u * 12.9898 + at * 78.233 + f * 37.7) * 43758.5453) % 1; return C.white.clone().multiplyScalar(0.72 + 0.24 * h); };
+      for (let k = 0; k < n; k++) { const u0 = a + ((b - a) * k) / n, u1 = a + ((b - a) * (k + 1)) / n, [p0, p1] = [w(u0), w(u1)], v = [g.vert(p0[0], fy + 0.3, p0[1], ...nv, u0, 0.3, dirt(u0)), g.vert(p1[0], fy + 0.3, p1[1], ...nv, u1, 0.3, dirt(u1)), g.vert(p1[0], fy + 0.78, p1[1], ...nv, u1, 0.78, C.white), g.vert(p0[0], fy + 0.78, p0[1], ...nv, u0, 0.78, C.white)], left = (p1[0] - p0[0]) * nv[2] - (p1[1] - p0[1]) * nv[0] < 0; if (left) g.quad(v[1], v[0], v[3], v[2]); else g.quad(v[0], v[1], v[2], v[3]); }
+      q(pt, at + face * 0.008, a, b, fy, fy + 0.3, face, C.skirting); onWall('paint', axis, at, face, a, b, 0, 0.028, fy + 1.0, fy + 1.045, C.dado); return; }
     if (kind === 'wc') { q(B('polished'), at + face * 0.008, a, b, fy, fy + 2.1, face, col('#cfdadd')); return; }
     q(pt, at + face * 0.01, a, b, fy, fy + 0.1, face, C.skirting);
     if (kind === 'class' || kind === 'seminar' || kind === 'exam') { q(pt, at + face * 0.008, a, b, fy + 0.1, fy + 1.05, face, C.plum); onWall('wood', axis, at, face, a, b, 0, 0.022, fy + 1.05, fy + 1.09, C.trim); }
@@ -158,7 +161,12 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
     if (!isCore(e.lo)) faces.push([e.lo, lo, -1]); if (!isCore(e.hi)) faces.push([e.hi, hi, 1]);
     const roomSide = e.lo.kind === 'room' ? (e.hi.kind === 'room' && !list.some((q) => q.o && q.o.leaf) ? 1 : -1) : 1; // leaves open into the room
     let u = A, su = A;
-    const dress = (a: number, b: number) => { for (const [r, s, n] of faces) finish(r, f, e.axis, s, n, a, b); };
+    const isWin = (q?: { o?: Opening }) => !!q?.o && (q.o.kind === 'win' || q.o.kind === 'hatch');
+    const dress = (a: number, b: number) => { for (const [r, s, n] of faces) { // between two windows a flat pillar stands out of the hall's wall, skirting and rail run round it (2026 walk 4:14)
+      const k = list.findIndex((q) => Math.abs(q.b - a) < 0.01), pier = r.kind === 'hall' && k >= 0 && isWin(list[k]) && isWin(list[k + 1]) && Math.abs(list[k + 1].a - b) < 0.01;
+      if (!pier) { finish(r, f, e.axis, s, n, a, b); continue; }
+      onWall('plaster', e.axis, s, n, a + 0.02, b - 0.02, -0.01, 0.1, fy + 0.3, fy + HALL_H, C.white); onWall('paint', e.axis, s, n, a + 0.015, b - 0.015, -0.01, 0.106, fy, fy + 0.3, C.skirting); onWall('paint', e.axis, s, n, a + 0.0, b - 0.0, 0, 0.128, fy + 1.0, fy + 1.045, C.dado);
+    } };
     for (const q of [...list, null]) {
       const a = q ? q.a : Z, b = q ? q.b : Z;
       box('plaster', u, a, fy, top, C.white); dress(u, a);
@@ -210,7 +218,14 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
       if (hs && kind !== 'shut') {
         const id = rs ? rs[0].id : '', right = list.every((w) => w === q || w.a > b + 0.95 || w.b < b) && b + 0.9 < e.b, pu = right ? b + 0.5 : a - 0.5, n: P3 = e.axis === 's' ? (hs[2] > 0 ? ND : NEG(ND)) : hs[2] > 0 ? NS : NEG(NS);
         const pl = id === 'WC' ? '#TOILETS' : id ? plateOf(id, f) : '';
-        if (pl && pu > e.a + 0.3 && pu < e.b - 0.3) decal(pl, e.axis === 's' ? pu : hs[1], e.axis === 's' ? hs[1] : pu, fy + 1.72, 0.56, 0.28, n);
+        const flat = pl[0] === '#', pq = flat ? pu : right ? b + 0.33 : a - 0.33;
+        if (pl && pu > e.a + 0.3 && pu < e.b - 0.3) decal(pl, e.axis === 's' ? pq : hs[1], e.axis === 's' ? hs[1] : pq, fy + 1.78, flat ? 0.56 : 0.36, flat ? 0.28 : 0.51, n);
+        const mat = (o0: number, o1: number) => { const x0 = Math.min(hs[1] + hs[2] * o0, hs[1] + hs[2] * o1), x1 = Math.max(hs[1] + hs[2] * o0, hs[1] + hs[2] * o1), m = (a + b) / 2; if (e.axis === 's') hq(B('dark'), m - 0.6, m + 0.6, x0, x1, fy + 0.012, true, C.mat); else hq(B('dark'), x0, x1, m - 0.6, m + 0.6, fy + 0.012, true, C.mat); };
+        if (id && id !== 'WC') mat(0.12, 0.82); // rubber mat (2021 tour 4:14)
+        const su0 = right ? a - 0.2 : b + 0.2; if (id && su0 > e.a + 0.15 && su0 < e.b - 0.15 && !list.some((w) => w !== q && su0 > w.a - 0.12 && su0 < w.b + 0.12)) { // switch board, its conduit runs up to the ceiling
+          onWall('paint', e.axis, hs[1], hs[2], su0 - 0.09, su0 + 0.09, 0, 0.03, fy + 1.28, fy + 1.42, C.pvc); for (const k of [-0.045, 0, 0.045]) onWall('paint', e.axis, hs[1], hs[2], su0 + k - 0.014, su0 + k + 0.014, 0.03, 0.036, fy + 1.32, fy + 1.38, C.switch);
+          onWall('paint', e.axis, hs[1], hs[2], su0 - 0.011, su0 + 0.011, 0, 0.022, fy + 1.42, fy + HALL_H, C.pvc);
+        }
       }
     }
     stop(su, Z, fy, top);
@@ -271,15 +286,23 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
       steps(U, t.at, top, y0, m);
       hq(g, a0, a1, e0, e1, m + 0.003, true, C.step, 0.5); hq(pl, a0, a1, e0, e1, m - 0.3, false, C.ceiling); vqS(pl, top, a0, a1, m - 0.3, m, -t.dir, C.white);
       // parapet between the flights: white, a flat black rail on it
-      pl.beam(P3at(mid, t.at, y0 + 0.28), P3at(mid, top, m + 0.28), 0.16, 1.1, C.white); B('metal').beam(P3at(mid, t.at, y0 + 0.92), P3at(mid, top, m + 0.92), 0.1, 0.05, C.black);
+      const rail = (d0: number, d1: number, ya: number, yb: number) => {
+        pl.beam(P3at(mid, d0, ya + 0.1), P3at(mid, d1, yb + 0.1), 0.14, 0.74, C.white); B('paint').beam(P3at(mid, d0, ya + 0.49), P3at(mid, d1, yb + 0.49), 0.17, 0.04, C.skirting);
+        const M = B('metal'); M.beam(P3at(mid, d0, ya + 0.97), P3at(mid, d1, yb + 0.97), 0.06, 0.045, C.black); M.beam(P3at(mid, d0, ya + 0.74), P3at(mid, d1, yb + 0.74), 0.022, 0.022, C.black);
+        for (const k of [0.04, 0.35, 0.66, 0.96]) { const d = d0 + (d1 - d0) * k, y = ya + (yb - ya) * k; bx(M, mid - 0.018, mid + 0.018, d - 0.018, d + 0.018, y + 0.48, y + 0.96, C.black); }
+      };
+      const side = (s: number, d0: number, d1: number, ya: number, yb: number) => { B('paint').beam(P3at(s, d0, ya + 0.2), P3at(s, d1, yb + 0.2), 0.03, 0.32, C.skirting); B('metal').beam(P3at(s, d0, ya + 0.95), P3at(s, d1, yb + 0.95), 0.05, 0.05, C.black); };
+      const sU = U[1] > mid + 0.2 ? a1 : a0, sW = sU === a1 ? a0 : a1, wall = t.end - t.dir * (t.end < 2 ? (t.id === 'A' ? 0.5 : 0) : t.id === 'C' ? 0.09 : 0);
+      side(sU, t.at, top, y0, m); rail(t.at, top, y0, m);
+      bx(B('paint'), a0, a1, Math.min(wall, wall - t.dir * 0.02), Math.max(wall, wall - t.dir * 0.02), m, m + 0.3, C.skirting); for (const s of [a0, a1]) bx(B('paint'), s - 0.012, s + 0.012, e0, e1, m, m + 0.3, C.skirting);
+      if (t.id === 'B' || t.id === 'D' || t.id === 'E') { const q = P(sW + (sW === a0 ? 0.12 : -0.12), wall - t.dir * 0.14); B('paint').cylinder(q[0], m, q[1], 0.055, FH / 2 + 1.3, 8, C.pvc); for (const k of [0.5, 1.7]) B('paint').cylinder(q[0], m + k, q[1], 0.066, 0.05, 8, C.pvc); }
       if (f < 2) {
-        steps(W, top, t.at, m, y1); pl.beam(P3at(mid, top, m + 0.28), P3at(mid, t.at, y1 + 0.28), 0.16, 1.1, C.white); B('metal').beam(P3at(mid, top, m + 0.92), P3at(mid, t.at, y1 + 0.92), 0.1, 0.05, C.black);
+        steps(W, top, t.at, m, y1); side(sW, top, t.at, m, y1); rail(top, t.at, m, y1);
         flight(c_, 'd', t.at, top, U[0], U[1], y0, m, 'stair'); flight(c_, 'd', top, t.at, W[0], W[1], m, y1, 'stair');
         solid(c_, a0, a1, e0, e1, m - 0.3, m, 'landing');
         flightRail(c_, 'd', t.at, top - t.dir * 0.3, mid, y0, m - 0.14); flightRail(c_, 'd', top - t.dir * 0.3, t.at, mid, m + 0.14, y1);
       }
-      // handrail on the outer walls, a tube over the landing and one over the foot
-      for (const [l, s] of [[U, U === lane(true) && t.up > 0 ? a1 - 0.05 : a0 + 0.05]] as [V2, number][]) { void l; B('metal').beam(P3at(s, t.at, y0 + 0.95), P3at(s, top, m + 0.95), 0.05, 0.05, C.black); }
+      // a tube over the landing and one over the foot
       tube(mid, (e0 + e1) / 2, f < 2 ? y1 + FH / 2 - 0.3 - (f === 1 ? 0 : 0) : HIGH, true);
       // black sign of the stair, floor number on the landing's wall
       const wn = t.dir > 0 ? NEG(ND) : ND; decal(`floor${f}`, t.up > 0 ? a1 - 0.7 : a0 + 0.7, t.end - t.dir * (t.end < 2 ? (t.id === 'A' ? 0.51 : 0.012) : t.id === 'C' ? 0.1 : 0.012), m + 1.5, 0.6, 0.6, wn);
