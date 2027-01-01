@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import type { GeoBuffer } from './buildings';
+import { pieceAt } from './dressing/furniture';
+import { furnitureGeometry } from './furniture/kit';
+import { furnitureMaterial } from './furniture/material';
 import { rng } from './geom';
 import { col, type WorldKit } from './kit';
 import { cycad } from './landscape';
@@ -69,18 +72,15 @@ export function rubbleWall(kit: WorldKit, a: V2, b: V2, n: V2, y0: number, y1: n
   }
 }
 
-/** Terracotta pot with a leafy plant (instanced cycad clump). */
+/** Clay pots of the furniture kit, one instanced set: `s` 1 = 0.49 m across the rim, 0.38 m high. `c`: glazed or painted ones. */
+export function clayPot(kit: WorldKit, x: number, y: number, z: number, s = 1, c?: THREE.Color): void {
+  const h = c?.getHex() ?? 0x8a5743; // (the model's own colour is #8a5743; the material reads colours as sRGB)
+  kit.addInst(kit.instSet('pot', () => ({ geo: furnitureGeometry('pot_clay'), mat: furnitureMaterial(), colored: true })), new THREE.Vector3(x, y, z), x * 7.7 + z * 3.3, s, new THREE.Color().setRGB((h >> 16) / 0x8a, ((h >> 8) & 255) / 0x57, (h & 255) / 0x43, THREE.LinearSRGBColorSpace));
+}
+/** Clay pot with a leafy plant (instanced cycad clump), or with an areca palm of the furniture kit. */
 export function pottedPlant(kit: WorldKit, x: number, y: number, z: number, s = 1, palm = false): void {
-  if (palm) { // a small areca palm in a round clay pot
-    const b = kit.buf('stone', x, z), clay = col('#8a5743');
-    b.cylinder(x, y, z, 0.165 * s, 0.35 * s, 16, clay, false, 0.23 * s);
-    b.cylinder(x, y + 0.34 * s, z, 0.25 * s, 0.06 * s, 16, col('#7d4d3b'), true, 0.258 * s); b.cylinder(x, y + 0.396 * s, z, 0.215 * s, 0.01 * s, 16, col('#43352a'));
-    cycad(kit, x, y + 0.38 * s, z, 0.62 * s, undefined, true); cycad(kit, x + 0.03, y + 0.66 * s, z + 0.02, 0.55 * s, undefined, true);
-    return;
-  }
-  kit.box('stone', x, y + 0.2 * s, z, 0.42 * s, 0.4 * s, 0.42 * s, 0, col('#7f5140'), 0.5);
-  kit.box('stone', x, y + 0.41 * s, z, 0.48 * s, 0.05 * s, 0.48 * s, 0, col('#75493a'), 0.5);
-  cycad(kit, x, y + 0.42 * s, z, 0.75 * s);
+  if (palm) { pieceAt(`palm_pot~${s}`, x, y, z, x * 7.7 + z * 3.3); return; }
+  clayPot(kit, x, y, z, s * 1.05); cycad(kit, x, y + 0.36 * s, z, 0.75 * s);
 }
 
 /** Point on an arc around centre c at radius r and angle t (t measured from +X towards north, i.e. −Z). */

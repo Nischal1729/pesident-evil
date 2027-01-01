@@ -6,10 +6,11 @@ import { mainsPowered } from '../materials';
 import type { Opening } from '../openings';
 import { curtain, FACE, skin } from './faceKit';
 import type { OperaArt } from './operaArt';
-import { chairAt } from '../dressing/furniture';
+import { chairAt, itemAt, pieceAt } from '../dressing/furniture';
 import { pottedPlant } from '../shapes';
 import { hash, OC, OperaKit, sees, shade, WORLD } from './operaKit';
-import { sofa } from './operaThings';
+import { kitAt, sofa } from './operaThings';
+import { shell } from './seats';
 import { carve, rect } from './util';
 
 /**
@@ -139,7 +140,7 @@ function entry(k: OperaKit, art: OperaArt, decal: GeoBuffer, exits: GeoBuffer): 
     for (const s of [door[0] - 0.03, door[1] + 0.03]) { k.bx('wood', ...X(s - 0.03, s + 0.03), t0 + 0.02, t0 + 1.45, 0.02, 2.62, OC.amber); k.bx('metal', ...X(s - 0.06, s + 0.06), t0 + 1.3, t0 + 1.35, 0.95, 1.5, OC.steel); k.solid(...X(s - 0.04, s + 0.04), t0, t0 + 1.45, 0, 2.62, 'door', 'wood'); } // leaves folded back into the corridor
   }
   // the desk for passes, seats along the boards
-  { const a = -3.3, b = 3.3, q0 = N + 0.95, q1 = N + 1.8; k.bx('wood', a + 0.1, b - 0.1, q0 + 0.05, q1 - 0.1, 0, 1.05, P.dado); k.bx('wood', a + 0.16, b - 0.16, q0 + 0.1, q1 - 0.06, 0, 0.1, OC.seam); for (let s = a + 1.2; s < b - 0.5; s += 1.1) k.bx('wood', s - 0.01, s + 0.01, q1 - 0.1, q1 - 0.094, 0.1, 1.05, OC.seam); k.bx('polished', a, b, q0, q1, 1.05, 1.095, OC.black); k.solid(a, b, q0, q1, 0, 1.1, 'prop', 'wood'); k.pic(decal, art.tickets, 0, q1 - 0.094, 0.62, 1.3, 0.34, 0, 1); }
+  { const a = -3.3, b = 3.3, q0 = N + 0.95, q1 = N + 1.8; kitAt(k, 'counter_stone~6.54~0.78~1.095', 0, q1 - 0.48, 0, 0, P.dado.getHex()); kitAt(k, 'computer', -1.5, q1 - 0.5, 1.095, Math.PI + 0.15); kitAt(k, 'files~4~3', 1.9, q1 - 0.62, 1.095, 0); kitAt(k, 'cup_paper~1', -0.9, q1 - 0.66, 1.095, 1); k.solid(a, b, q0, q1, 0, 1.1, 'prop', 'wood'); k.pic(decal, art.tickets, 0, q1 - 0.094, 0.62, 1.3, 0.34, 0, 1); }
   for (const s of [-10.2, -7.2, 7.4]) { sofa(k, s, BK - 0.52, Math.PI, P.cushion); k.solid(s - 1.17, s + 1.17, BK - 0.95, BK, 0, 0.5, 'prop', 'wood'); }
   for (const s of [-13.6, 12.6]) palm(k, s, BK - 0.5);
   for (let s = -21; s <= 21.1; s += 4.2) k.flight(s, O.floor + CF - 0.03, (t0 + t1) / 2, 1.2, 0.3);
@@ -169,6 +170,8 @@ function picture(k: OperaKit, g: GeoBuffer, art: OperaArt, i: number, s: number,
   k.pic(g, art.photos[i], s, t + nt * 0.018, h, w - 0.2, hh - 0.2, 0, nt, 0.004);
 }
 
+/** Where the bulbs of `mirror_lamps~w~h` sit: [from the middle, above the lower edge]. */
+const bulbs = (w: number, h: number): V2[] => { const n = Math.max(2, Math.round(h / 0.22)), m = Math.max(2, Math.round(w / 0.25)), o: V2[] = []; for (let i = 0; i < n; i++) for (const s of [-1, 1]) o.push([s * (w / 2 - 0.045), 0.05 + (i * (h - 0.1)) / (n - 1)]); for (let i = 1; i < m; i++) o.push([-w / 2 + 0.045 + (i * (w - 0.09)) / m, h - 0.05]); return o; };
 /** A palm in a clay pot, as tall as a man. */
 function palm(k: OperaKit, s: number, t: number): void { const q = k.xz(s, t); pottedPlant(k.kit, q[0], O.floor + 0.01, q[1], 1.25, true); k.kit.collision.addCircle(q[0], q[1], 0.32, 1.2, 'wood', 'prop', O.floor); }
 
@@ -192,19 +195,20 @@ function side(k: OperaKit, art: OperaArt, decal: GeoBuffer, e: 1 | -1): void {
   for (const t of [-11, -6.5, -2]) k.flight(e * (A0 + SD) / 2, O.floor + CB - 0.03, t, 1.2, 0.3);
   // ---- the wings: ropes at the wall, switch cabinet, flight cases
   for (let i = 0; i < 5; i++) { const s = e * (W - 0.12), t = -9.2 - i * 0.28; k.beam('metal', [s, t, H + 0.4], [s, t, 9.4], 0.025, 0.025, OC.pale); } box('metal', W - 0.25, W - 0.02, -10.5, -9.0, H + 0.36, H + 0.46, OC.rail);
-  box('metal', W - 0.3, W - 0.01, -12.6, -11.5, H + 0.5, H + 2.2, OC.slateDk); for (let i = 0; i < 4; i++) box('dark', W - 0.32, W - 0.3, -12.5 + i * 0.25, -12.34 + i * 0.25, H + 1.2, H + 1.9, i % 2 ? OC.red : OC.black);
-  for (const [s, t, w, l, h] of [[14.6, -12.7, 1.1, 0.7, 0.75], [14.55, -12.65, 0.8, 0.6, 1.35]]) { k.bx('dark', e * s - w / 2, e * s + w / 2, t - l / 2, t + l / 2, H, H + h, OC.slateDk); for (const q of [-w / 2, w / 2]) k.bx('metal', e * s + q - 0.02, e * s + q + 0.02, t - l / 2 - 0.01, t + l / 2 + 0.01, H, H + h + 0.01, OC.steel); } k.solid(e * 14.6 - 0.56, e * 14.6 + 0.56, -13.1, -12.3, H, H + 1.35, 'prop', 'metal');
+  kitAt(k, 'box_switch~1.1~1.7~0.28~1~1', e * (W - 0.01), -12.05, H + 0.5, -e * Math.PI / 2);
+  { const q = operaAt(e * 14.6, -12.7); itemAt('flightcase', q[0], O.floor + H, q[1], 0, 0.1); itemAt('flightcase', q[0] + 0.04, O.floor + H + 0.62, q[1] - 0.03, 0, 0.16); } k.solid(e * 14.6 - 0.56, e * 14.6 + 0.56, -13.1, -12.3, H, H + 1.35, 'prop', 'metal');
   if (e > 0) { // green room: mirrors with lamps, chairs, a clothes rail, a sofa
-    for (let i = 0; i < 4; i++) { const t = -12.1 + i * 1.7; box('wood', s0 - 0.55, s0, t - 0.75, t + 0.75, H + 0.72, H + 0.78, OC.oakDk); box('metal', s0 - 0.03, s0 - 0.01, t - 0.55, t + 0.55, H + 1.0, H + 1.95, col('#aeb9bf')); for (const u of [-0.62, 0.62]) for (let j = 0; j < 4; j++) { const q = operaAt(e * (s0 - 0.05), t + u); k.lights.box(q[0], O.floor + H + 1.08 + j * 0.26, q[1], 0.05, 0.06, 0.06); } const a = operaAt(e * (s0 - 0.95), t); chairAt('chair_orange', a[0], O.floor + H + 0.006, a[1], Math.PI / 2, 0.4); }
+    for (let i = 0; i < 4; i++) { const t = -12.1 + i * 1.7; box('wood', s0 - 0.55, s0, t - 0.75, t + 0.75, H + 0.72, H + 0.78, OC.oakDk); kitAt(k, 'mirror_lamps~1.3~1', e * s0, t, H + 0.9, -e * Math.PI / 2); for (const [u, h] of bulbs(1.3, 1)) { const q = operaAt(e * (s0 - 0.086), t + u), y = O.floor + H + 0.9 + h; shell(k.lights, (a, b) => { const A = a * Math.PI * 2, B = b * Math.PI; return [q[0] + Math.cos(A) * Math.sin(B) * 0.0315, y - Math.cos(B) * 0.0315, q[1] + Math.sin(A) * Math.sin(B) * 0.0315]; }, 9, 6, 0, 'out', OC.white); } const a = operaAt(e * (s0 - 0.95), t); chairAt('chair_orange', a[0], O.floor + H + 0.006, a[1], Math.PI / 2, 0.4); }
     k.solid(...X(s0 - 0.6, s0), -12.9, -6.2, H, H + 0.8, 'prop', 'wood');
-    const r0 = -3.2, r1 = -0.8, rs = SD - 0.5; k.beam('metal', [e * rs, r0, H + 1.75], [e * rs, r1, H + 1.75], 0.035, 0.035, OC.steel); for (const t of [r0, r1]) { k.beam('metal', [e * rs, t, H + 0.05], [e * rs, t, H + 1.75], 0.035, 0.035, OC.steel); k.beam('metal', [e * (rs - 0.25), t, H + 0.05], [e * (rs + 0.25), t, H + 0.05], 0.035, 0.035, OC.steel); }
-    for (let i = 0; i < 11; i++) { const t = r0 + 0.2 + i * 0.2; k.bx('plaster', ...X(rs - 0.22, rs + 0.22), t - 0.03, t + 0.03, H + 0.55 + 0.2 * hash(i, 2), H + 1.68, shade(col(['#a8263a', '#c98a1f', '#2d5d8a', '#3c7a4b', '#6d2f78', '#d8cfc0'][i % 6]), 0.9)); } k.solid(...X(rs - 0.28, rs + 0.28), r0, r1, H, H + 1.75, 'prop', 'wood');
+    const r0 = -3.2, r1 = -0.8, rs = SD - 0.5; kitAt(k, 'rail_clothes~2.3~11', e * rs, (r0 + r1) / 2, H, Math.PI / 2);
+    k.solid(...X(rs - 0.28, rs + 0.28), r0, r1, H, H + 1.75, 'prop', 'wood');
     { const a = e * (A0 + 0.52), t = -10.4; sofa(k, a, t, e * Math.PI / 2, P.cushion, 3, H); k.solid(...X(A0, A0 + 0.95), t - 1.2, t + 1.2, H, H + 0.5, 'prop', 'wood'); }
   } else { // stores: shelves, lamps on stands, painted flats leaning against the wall
-    for (let i = 0; i < 2; i++) { const t = -12.0 + i * 2.5; for (const q of [-1.1, 1.1]) for (const u of [0.05, 0.55]) k.beam('metal', [e * (s0 - u), t + q, H], [e * (s0 - u), t + q, H + 2], 0.04, 0.04, OC.rail); for (let j = 0; j < 4; j++) { box('metal', s0 - 0.58, s0 - 0.02, t - 1.12, t + 1.12, H + 0.15 + j * 0.6, H + 0.18 + j * 0.6, OC.steel); for (let m = 0; m < 3; m++) { const w = 0.3 + 0.3 * hash(i * 9 + j, m), h = 0.2 + 0.25 * hash(j, m + i * 4), y = H + 0.18 + j * 0.6, tt = t - 0.8 + m * 0.75; if (hash(m, i * 5 + j) < 0.25) continue; box('plaster', s0 - 0.5, s0 - 0.1, tt - w / 2, tt + w / 2, y, y + h, shade(col(['#9a7b52', '#4c5660', '#7f3830'][(i + j + m) % 3]), 0.9)); } } }
+    for (let i = 0; i < 2; i++) { const t = -12.0 + i * 2.5, y = (j: number) => H + 0.122 + (j * 1.84) / 3; kitAt(k, 'shelf_steel~2.24~2~4~0.52', e * (s0 - 0.3), t, H, -e * Math.PI / 2);
+      for (let j = 0; j < 4; j++) for (let m = 0; m < 3; m++) { if (hash(m, i * 5 + j) < 0.25) continue; const q = operaAt(e * (s0 - 0.3), t - 0.72 + m * 0.72), a = hash(j * 3 + m, i), yy = O.floor + y(j); if (a < 0.4) itemAt('carton', q[0], yy, q[1], Math.PI / 2, 0.2); else if (a < 0.65) kitAt(k, 'crate_plastic~0.5~0.36~0.24', e * (s0 - 0.3), t - 0.72 + m * 0.72, y(j), -e * Math.PI / 2 + (a - 0.5), [0x9a7b52, 0x4c5660, 0x7f3830][m]); else if (a < 0.85) kitAt(k, `files~${5 + m}~${j + i}`, e * (s0 - 0.3), t - 0.72 + m * 0.72, y(j), -e * Math.PI / 2); else kitAt(k, 'monitor_stage', e * (s0 - 0.3), t - 0.72 + m * 0.72, y(j), -e * Math.PI / 2 + 0.2); } }
     k.solid(...X(s0 - 0.6, s0), -13.2, -8.3, H, H + 2, 'prop', 'metal');
     for (let i = 0; i < 3; i++) k.face('plaster', [[e * (A0 + 0.7 - i * 0.13), -12.9 + i * 0.5, H], [e * (A0 + 0.7 - i * 0.13), -9.4 + i * 0.4, H], [e * (A0 + 0.1), -9.4 + i * 0.4, H + 3.1], [e * (A0 + 0.1), -12.9 + i * 0.5, H + 3.1]], [e, 0, 0.1], col(['#6f8fa8', '#7c8b52', '#b18a5a'][i])); k.solid(...X(A0, A0 + 0.7), -12.9, -8.6, H, H + 2.6, 'prop', 'wood');
-    for (const t of [-1.6, -0.6]) { k.tube('metal', e * 22.5, t, 0.03, H, H + 1.9, OC.rail, 8); k.bx('dark', e * 22.5 - 0.16, e * 22.5 + 0.16, t - 0.2, t + 0.2, H + 1.9, H + 2.2, OC.black); for (let j = 0; j < 3; j++) { const a = (j / 3) * Math.PI * 2; k.beam('metal', [e * 22.5, t, H + 0.35], [e * 22.5 + Math.cos(a) * 0.4, t + Math.sin(a) * 0.4, H], 0.025, 0.025, OC.rail); } const q = operaAt(e * 22.5, t); c.addCircle(q[0], q[1], 0.3, 1.9, 'metal', 'prop', O.floor + H); }
+    for (const t of [-1.6, -0.6]) { kitAt(k, 'lamp_stage~1.95', e * 22.5, t, H, e * (1.9 + t)); const q = operaAt(e * 22.5, t); c.addCircle(q[0], q[1], 0.3, 1.9, 'metal', 'prop', O.floor + H); }
   }
 }
 
@@ -256,7 +260,7 @@ function passage(kit: WorldKit, art: OperaArt): void {
   const gz = zr, dz: V2 = [76.2, 78.4]; for (const [a, b] of [[T1, dz[0]], [dz[1], R1]] as V2[]) { k.glass.wallQuad([a, gz], [b, gz], L1 + 0.1, L1 + H); hit(a, b, gz - 0.06, gz + 0.06, 0, H, 'glazing'); B('metal', a, b, gz - 0.05, gz + 0.05, 0, 0.1, FACE.FRAME); for (let x = a; x <= b + 0.01; x += (b - a) / Math.round((b - a) / 1.4)) B('metal', x - 0.03, x + 0.03, gz - 0.05, gz + 0.05, 0, H, FACE.FRAME); B('metal', a, b, gz - 0.04, gz + 0.04, 2.3, 2.36, FACE.FRAME); } B('metal', dz[0], dz[1], gz - 0.05, gz + 0.05, 2.3, 2.4, FACE.FRAME);
   k.glass.wallQuad([R1, gz], [R1, z1 - 0.2], L1 + 0.1, L1 + H); hit(R1 - 0.06, R1 + 0.06, gz, z1, 0, H, 'glazing'); for (let z = gz; z < z1; z += 1.5) B('metal', R1 - 0.05, R1 + 0.05, z, z + 0.06, 0, H, FACE.FRAME);
   B('plaster', T1, E(z1) - 0.1, z1 - 0.14, z1 - 0.02, 0, H + 0.2, P.wall); hit(T0, E(z1), z1 - 0.14, z1, 0, H); B('plaster', T1, T1 + 0.05, gz, z1, 0, H + 0.2, P.wall); wpic(decal, art.law, 75, gz - 0.06, 1.75, 0.9, 0.23, 0, -1, 0.02); wpic(decal, art.notice, 82, z1 - 0.14, 1.7, 0.5, 0.56, 0, -1);
-  for (const [x, z, r] of [[74.2, -11.0, 0], [77.3, -11.0, 0], [80.6, -11.0, 0], [74.2, -13.6, 0], [81.4, -13.6, 0]]) { const q = k.piece(x, z, 0, r); for (const o of [-0.58, 0, 0.58]) { q('metal', o, 0.42, 0, 0.52, 0.03, 0.46, OC.steel); q('metal', o, 0.68, -0.22, 0.52, 0.42, 0.03, OC.steel); } q('metal', 0, 0.36, 0, 1.7, 0.05, 0.06, OC.rail); for (const o of [-0.75, 0.75]) { q('metal', o, 0.18, 0, 0.05, 0.36, 0.05, OC.rail); q('metal', o, 0.02, 0, 0.06, 0.04, 0.5, OC.rail); } hit(x - 0.9, x + 0.9, z - 0.26, z + 0.28, 0, 0.5, 'prop'); }
+  for (const [x, z, r] of [[74.2, -11.0, 0], [77.3, -11.0, 0], [80.6, -11.0, 0], [74.2, -13.6, 0], [81.4, -13.6, 0]]) { pieceAt('waiting~3~0.58', x, L1, z, r + 0.02 * Math.sin(x * 7), 0x9aa0a4); hit(x - 0.9, x + 0.9, z - 0.26, z + 0.28, 0, 0.5, 'prop'); }
   for (const [x, z] of [[60.0, -19.3], [69.6, -16.9], [85.3, -19.3], [85.4, -11.2], [72.8, -10.9]]) palm(k, x, z);
   B('dark', 84.9, 86.7, -17.8, -16.1, 0.008, 0.02, OC.slateDk); wpic(exits, art.exit, 86.9, (PASSAGE.door[0] + PASSAGE.door[1]) / 2, 2.85, 0.56, 0.235, -1, 0); wpic(exits, art.exit, 59.06, -15.9, 3.15, 0.56, 0.235, 1, 0);
   const lamp = (x: number, z: number) => k.flight(x, L1 + H - 0.012, z, 1.2, 0.18); for (let x = 61; x < 86; x += 3.1) lamp(x, -18.2); for (const x of [61.5, 64.6, 67.7]) lamp(x, -13); for (const x of [75, 78.5, 82]) lamp(x, -12.6); lamp(85.6, -13);
