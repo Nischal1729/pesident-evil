@@ -5,7 +5,7 @@ import { PARAMS, type PosePool } from './crowd';
 import { FACE_HEAD, SHAPES } from './faces';
 import { FaceMap } from './facemap';
 import { B } from './rig';
-import { strandTexture } from './hair';
+import { comb, strandTexture } from './hair';
 
 /** Shared by every character material. */
 export interface CharacterUniforms {
@@ -153,7 +153,7 @@ const VMAIN = /* glsl */ `
     float s2 = dot(texelFetch(uPose, ivec2(0, int(aRow + 0.5)), 0).xyz, texelFetch(uPose, ivec2(0, int(aRow + 0.5)), 0).xyz);
     vChTan = vec4(1.0 - (1.0 - aRegion.z / 255.0) * (1.0 - aRegion.w / 255.0 * chParam(8).a), p7.w, 0.0, clamp(1.0 - (dot(chB0.xyz, chB0.xyz) + dot(chB1.xyz, chB1.xyz) + dot(chB2.xyz, chB2.xyz)) / (3.0 * s2), 0.0, 0.5));
   } else vChTan = vec4(aRegion.y > 0.5 ? (viewMatrix * vec4(st, 0.0)).xyz : vec3(aRegion.z / 255.0, 0.0, 0.0), aRegion.w / 255.0);
-  vChCard = vec4(aRegion.y, aRegion.z / 255.0, fract(chParam(10).w), aRow);
+  vChCard = vec4(aRegion.y, aRegion.y > 0.5 ? aRegion.z / 255.0 : floor(chParam(10).w), fract(chParam(10).w), aRow); // (the scalp: which cut is worn)
   #ifdef CH_FACE
   vChPart = aFace.y;
   #endif
@@ -188,6 +188,8 @@ uniform sampler2D uChNoise;
 uniform float uChTime, uChHighlight, uChNight;
 uniform vec3 uChGlow;
 uniform vec4 uChBall;  // left eyeball: middle, radius (bind pose, metres)
+uniform vec3 uChSkull; // middle of the skull; the parting of each cut (comb in hair.ts)
+uniform vec4 uChPartA[2], uChPartB[2];
 uniform highp sampler2D uPose;
 flat varying vec3 vChTint;
 flat varying vec3 vChSkin;
@@ -209,6 +211,8 @@ uniform vec4 uChMouth;      // edges of the teeth (y), front of the upper ones (
 uniform sampler2D uChHair;
 uniform float uChTaa;
 float chHair;      // 1 on a lock of hair
+float chPaint, chComb; // painted hair on the scalp: how much, how far along the strands (m)
+float chLit;       // light that gets down to the hair here
 vec3 chStrand;     // its direction, view space
 vec3 chFlat;       // normal for reflections of the surroundings
 vec4 chLock;
@@ -224,12 +228,13 @@ vec3 chEyeN;
 const FMAP = /* glsl */ `
 if (vChFx3.y > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * floor(mod(uChTime * 60.0, 16.0)), vec2(0.06711056, 0.00583715)))) < vChFx3.y) discard;
 vec4 chT = texture2D( map, vMapUv );
+chPaint = 0.0; chComb = 0.0; chLit = vChTan.w;
 chHair = vChCard.x > 0.5 && abs(vChFx3.x - 3.0) < 0.5 ? 1.0 : 0.0;
 chLock = texture2D( uChHair, vMapUv );
 if (chHair > 0.5) {
   if (vMapUv.y > 1.0 - vChCard.z * (0.75 + 0.5 * vChCard.y)) discard;
   float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uChTaa, vec2(0.06711056, 0.00583715))));
-  if (chLock.a < (uChTaa > 0.5 ? 0.24 + 0.46 * n : 0.42)) discard;
+  if (chLock.a < (uChTaa > 0.5 ? 0.34 + 0.32 * n : 0.5)) discard;
   chT = vec4(vec3(0.5), 1.0);
 }
 #ifdef CH_ALPHA
@@ -274,11 +279,26 @@ vec2 so = vChFx.x * vec2(0.373, 0.711);
 vec4 n1 = texture2D( uChNoise, vMapUv * 1.7 + so );
 vec4 n2 = texture2D( uChNoise, vMapUv * 6.3 + so.yx );
 if (chHair < 0.5 && abs(vChFx3.x - 3.0) < 0.5) { // the scalp: hair thins out hair by hair towards the neck, the temples and the forehead
-  float up = (vChTan.w * 255.0 - 128.0) * 0.0005, thick = smoothstep(-0.002, 0.020, up + (n2.r - 0.5) * 0.010 + (n1.g - 0.5) * 0.006);
-  thick = mix(thick, smoothstep(0.25, 0.75, thick + (n2.a - 0.5) * 0.5), 0.5) * mix(0.80, 1.0, smoothstep(0.008, 0.034, up)); // clipped hair: skin shows between
+  float up = (vChTan.w * 255.0 - 128.0) * 0.0005;
+  // combed as the locks are (Barber.flow in hair.ts): away from the parting, round a whorl or a knot, down at the nape; "across" counts the strands
+  vec3 pd = normalize(vChRest.xyz - uChSkull);
+  int cut = clamp(int(vChCard.y + 0.5), 0, 1);
+  vec4 pa = uChPartA[cut], pb = uChPartB[cut];
+  vec3 pn = cross(pa.xyz, pb.xyz);
+  float ph = atan(dot(pd, pb.xyz), dot(pd, pa.xyz)), pt = clamp(ph, 0.0, pb.w);
+  vec3 pp = pa.xyz * cos(pt) + pb.xyz * sin(pt), ax = cross(pn, pp);
+  float off = acos(clamp(dot(pd, pp), -1.0, 1.0)) * 0.095, sd = dot(pd, pn), nape = smoothstep(0.05, -0.30, pd.y) * step(0.0, pa.w);
+  vec2 sq = vec2(pt * 0.095 + atan(dot(pd, ax), abs(sd)) * 0.055 + (sd > 0.0 ? 3.71 : 0.0), off), sn = vec2(atan(pd.x, pd.z) * 0.090, pd.y * 0.095);
+  float st2 = mix(texture2D( uChNoise, sq * vec2(3.1, 0.45) ).a, texture2D( uChNoise, sn * vec2(3.1, 0.45) ).a, nape), streak = clamp((mix(texture2D( uChNoise, sq * vec2(9.0, 0.30) ).a, texture2D( uChNoise, sn * vec2(9.0, 0.30) ).a, nape) * 0.6 + st2 * 0.4 - 0.5) * 1.9 + 0.5, 0.0, 1.0);
+  float front = smoothstep(0.15, 0.55, pd.z), mm = up + (n1.g - 0.5) * 0.006 * (1.0 - 0.5 * front);
+  float thick = smoothstep(-0.002, mix(0.020, 0.0095, pa.w < 0.0 ? 1.0 : front), mm + (streak - 0.5) * mix(0.013, 0.003, nape));
+  thick = mix(thick, smoothstep(0.25, 0.75, thick + (streak - 0.5) * 0.6), mix(0.6, 0.25, nape)) * mix(mix(0.80, 0.94, front), 1.0, smoothstep(0.008, 0.034, up)); // clipped hair: skin shows between
+  thick *= pa.w > 0.0 ? smoothstep(pa.w * 0.5, pa.w * 2.3, off + (st2 - 0.5) * pa.w * 1.1) : 1.0; // the line of skin
   chM.rg = mix(chM.rg, vec2(thick, 1.0 - thick), vChTan.x);
   chRough = mix(chRough, 0.85, chM.r * step(0.01, vChTan.x)); // the locks shine, not the head under them
-  chT.rgb = mix(chT.rgb, mix(vec3(0.47 + 0.06 * n2.a), min(chT.rgb, vec3(0.6)) * mix(1.0, 0.55, smoothstep(0.010, 0.050, up)), thick), vChTan.x);
+  chT.rgb = mix(chT.rgb, mix(vec3(0.47 + 0.06 * n2.a) * (0.72 + 0.28 * smoothstep(0.0, 0.008, off)), min(chT.rgb, vec3(0.6)) * mix(1.0, 0.55, smoothstep(0.010, 0.050, up)) * (0.35 + 1.3 * streak), thick), vChTan.x);
+  chT.rgb *= 1.0 - vec3(0.34, 0.40, 0.42) * (pa.w < 0.0 ? 0.4 : 1.0) * front * smoothstep(-0.017, 0.0, up) * (1.0 - thick * vChTan.x); // the hair throws a soft shadow on the skin in front of it
+  chPaint = smoothstep(0.55, 0.95, thick * vChTan.x); chComb = pa.w < 0.0 ? -off : off; chLock = vec4(0.25 + 0.5 * streak, 0.5, 0.7, 1.0); chLit = 0.42;
 }
 vec3 chDye = vChTint;
 #ifdef CH_FACE
@@ -420,9 +440,12 @@ if (vChFx3.x > 11.5) { // ---- the frame of a pair of glasses
 #else
 const bool chInMouth = false;
 #endif
-if (chHair > 0.5) { // black hair is dark brown where the light gets into it
-  float lit = vChTan.w * (0.55 + 0.45 * chLock.b);
-  chC = (vChTint * 1.5 + vec3(0.0085, 0.0062, 0.0046)) * (0.35 + 1.3 * chLock.r) * lit * (0.75 + 0.5 * vChCard.y);
+if (chHair > 0.5 || chPaint > 0.0) { // black hair is dark brown where the light gets into it
+  float lit = chLit * (0.55 + 0.45 * chLock.b), rnd = chHair > 0.5 ? vChCard.y : 0.5;
+  float rs = mix(chLock.r, 0.5, smoothstep(0.35, 1.3, fwidth(vMapUv.x) * 1248.0 / 6.0)); // from further away one tone, no flicker of single strands
+  vec3 hc = (vChTint * 1.5 + vec3(0.0085, 0.0062, 0.0046)) * (0.35 + 1.3 * rs) * lit * (0.85 + 0.3 * rnd);
+  hc += (vChTint * 1.2 + vec3(0.026, 0.015, 0.0085)) * smoothstep(0.60, 0.95, rs) * lit; // some strands are lighter
+  chC = mix(chC, hc, max(chHair, chPaint));
 }
 #ifdef CH_INFECTED
 {
@@ -505,6 +528,8 @@ diffuseColor.rgb = chC;
 
 const FNORMAL = /* glsl */ `
 vec3 mapN = vec3(chN.xy * 2.0 - 1.0, 0.0);
+vec2 chAlong = vec2(dFdx(chComb), dFdy(chComb));
+vec3 chDx = dFdx(vViewPosition), chDy = dFdy(vViewPosition);
 mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy)));
 mapN.xy *= normalScale * (vChFx3.x < 1.5 ? 1.0 + 0.35 * chM.r : 1.0); // cloth: deeper folds
 mapN.xy *= min(1.0, 0.98 / max(length(mapN.xy), 1e-3));
@@ -515,13 +540,19 @@ if (chHair > 0.5) {
   // the locks are seen from both sides: always lit as the outside of the head of hair
   normal = normalize(vNormal);
   side = normalize(cross(chStrand, normal));
-  normal = normalize(normal + side * ((chLock.g * 2.0 - 1.0) * 0.6 + (vChCard.y - 0.5) * 0.25));
-  chStrand = normalize(chStrand + normal * ((chLock.r - 0.5) * 0.30 + (vChCard.y - 0.5) * 0.16)); // every strand catches the light a little higher or lower
+  normal = normalize(normal + side * ((chLock.g * 2.0 - 1.0) * 0.6 + (vChCard.y - 0.5) * 0.12));
+  chStrand = normalize(chStrand + normal * ((chLock.r - 0.5) * 0.34 + (vChCard.y - 0.5) * 0.07)); // every strand catches the light a little higher or lower
   vec3 v = normalize(vViewPosition), across = normalize(v - chStrand * dot(v, chStrand));
   chFlat = normalize(mix(normal, across, 0.6));
 } else {
   normal = abs(vChFx3.x - 5.0) < 0.5 ? chEyeN : chInMouth ? normal : normalize( tbn * mapN );
   chFlat = normal;
+  if (chPaint > 0.0) { // the way the painted strands run, from how the distance along them grows on the screen
+    normal = normalize(mix(normal, normalize(vNormal), 0.7));
+    vec3 r1 = cross(chDy, normal), r2 = cross(normal, chDx);
+    chStrand = normalize((chAlong.x * r1 + chAlong.y * r2) * -sign(dot(chDx, r1)) + vec3(1e-9)) * -1.0;
+    chStrand = normalize(chStrand + normal * (chLock.r - 0.5) * 0.34);
+  }
 }
 #ifdef CH_INFECTED
 { // relief of wounds, blood and veins from the painted height
@@ -564,11 +595,11 @@ const HAIR = /* glsl */ `
 float chLobe(vec3 t, vec3 h, float e) { float d = dot(t, h); return smoothstep(-1.0, 0.0, d) * pow(max(1.0 - d * d, 0.0), e * 0.5); }
 vec3 chHairSpec(vec3 n, vec3 v, vec3 l) {
   vec3 h = normalize(l + v), a = normalize(chStrand - n * 0.10), b = normalize(chStrand + n * 0.14);
-  float vis = clamp(dot(n, l) * 1.3 + 0.35, 0.0, 1.0) * vChTan.w;
+  float vis = clamp(dot(n, l) * 1.3 + 0.35, 0.0, 1.0) * chLit;
   if (vChCard.x > 254.5) return vec3(0.0); // lashes
   return vis * (vec3(0.055) * chLobe(a, h, 90.0) * (0.15 + 3.2 * chLock.r * chLock.r) + vec3(0.085, 0.052, 0.034) * chLobe(b, h, 22.0) + vec3(0.050, 0.026, 0.014) * pow(clamp(dot(-v, l), 0.0, 1.0), 6.0));
 }
-float chLampSpec(vec3 n, vec3 v, vec3 l, float r) { return chHair > 0.5 ? dot(chHairSpec(n, v, l), vec3(0.333)) * 7.0 : wlSpec(n, v, l, r); }
+float chLampSpec(vec3 n, vec3 v, vec3 l, float r) { float h = max(chHair, chPaint); return h > 0.0 ? mix(h > 0.99 ? 0.0 : wlSpec(n, v, l, r), dot(chHairSpec(n, v, l), vec3(0.333)) * 4.5, h) : wlSpec(n, v, l, r); }
 void chDirect(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
   if (chHair < 0.5) {
     RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
@@ -576,6 +607,7 @@ void chDirect(const in IncidentLight directLight, const in vec3 geometryPosition
       float c = dot(geometryNormal, directLight.direction);
       reflectedLight.directDiffuse += directLight.color * vec3(0.115, 0.030, 0.014) * smoothstep(-0.38, 0.08, c) * smoothstep(0.65, 0.10, c) * RECIPROCAL_PI * mix(material.diffuseContribution, vec3(0.30), 0.25) * chSkinM;
     }
+    if (chPaint > 0.0) reflectedLight.directSpecular += directLight.color * chHairSpec(geometryNormal, geometryViewDir, directLight.direction) * chPaint;
     return;
   }
   float nl = dot(geometryNormal, directLight.direction);
@@ -614,7 +646,7 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
   m.defines.CH_INFECTED = 1; // everyone: people can be hurt and can turn
   if (glows) m.defines.CH_GLOW = 1;
   if (b.alpha) m.defines.CH_ALPHA = 1;
-  const own = { uPose: { value: pool.tex }, uChMask: { value: b.mask }, uChGlow: { value: new THREE.Color(GLOW[b.id] ?? '#d9c98a') }, uChBall: { value: b.ball }, ...faceUniforms(b) };
+  const k = comb(b), own = { uPose: { value: pool.tex }, uChMask: { value: b.mask }, uChGlow: { value: new THREE.Color(GLOW[b.id] ?? '#d9c98a') }, uChBall: { value: b.ball }, uChSkull: { value: k.o }, uChPartA: { value: k.a }, uChPartB: { value: k.b }, ...faceUniforms(b) };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, own, u);
     skinVertex(shader, false);
@@ -626,7 +658,7 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
     fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(chRough, 0.05, 1.0);');
     fs = fs.replace('#include <normal_fragment_maps>', FNORMAL);
     fs = fs.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += chEmit;\n#include <emissivemap_fragment>');
-    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (chHair > 0.5) { material.specularColorBlended = vec3(0.036, 0.031, 0.027) * (vChCard.x > 254.5 ? 0.05 : vChTan.w) * (0.12 + 3.2 * chLock.r * chLock.r); material.specularF90 = 0.30; } else if (abs(vChFx3.x - 3.0) < 0.5) { float cav = smoothstep(0.08, 0.60, dot(chT.rgb, vec3(0.333))), sk = smoothstep(0.2, 0.9, chSkinM); material.specularColorBlended *= mix(0.22, cav * 0.62, sk); /* skin: 2.5 %; painted hair: dull */ material.specularF90 = mix(0.14, 0.65 * cav, sk); } // no sky in the line of the mouth, the nostrils, the folds of the lids\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= mix(0.55, 1.0, chIris); material.specularF90 = 0.20; }\nif (chInMouth) { material.specularColorBlended *= chSky * 3.0; material.specularF90 = 0.12 * chSky; }`);
+    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (chHair > 0.5) { material.specularColorBlended = vec3(0.036, 0.031, 0.027) * (vChCard.x > 254.5 ? 0.05 : vChTan.w) * (0.12 + 3.2 * chLock.r * chLock.r); material.specularF90 = 0.30; } else if (abs(vChFx3.x - 3.0) < 0.5) { float cav = smoothstep(0.08, 0.60, dot(chT.rgb, vec3(0.333))), sk = smoothstep(0.2, 0.9, chSkinM); material.specularColorBlended *= mix(0.22, cav * 0.62, sk); /* skin: 2.5 %; painted hair: dull */ material.specularF90 = mix(0.14, 0.65 * cav, sk); if (chPaint > 0.0) { material.specularColorBlended = mix(material.specularColorBlended, vec3(0.036, 0.031, 0.027) * chLit * (0.12 + 3.2 * chLock.r * chLock.r), chPaint); material.specularF90 = mix(material.specularF90, 0.30, chPaint); } } // no sky in the line of the mouth, the nostrils, the folds of the lids\nif (abs(vChFx3.x - 5.0) < 0.5) { material.specularColorBlended *= mix(0.55, 1.0, chIris); material.specularF90 = 0.20; }\nif (chInMouth) { material.specularColorBlended *= chSky * 3.0; material.specularF90 = 0.12 * chSky; }`);
     fs = fs.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FRIM}`);
     fs = fs.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )', 'getIBLRadiance( geometryViewDir, chFlat, material.roughness ) * chSky'));
     shader.fragmentShader = fs;
