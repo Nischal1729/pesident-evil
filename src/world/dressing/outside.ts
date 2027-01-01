@@ -57,10 +57,10 @@ export function gateAndRoad(s: Stage): void {
     s.put('stall_up', 134.6, -116.6, PI + 0.06); s.col.addPolygon([[133.3, -117.3], [135.9, -117.3], [135.9, -116.5], [133.3, -116.5]], 1.0, 'wood', 'prop');
     s.put('stall_fallen', 129.6, -115.6, PI - 0.35, { solid: false });
     s.put('standee', 132.0, -118.4, PI + 0.25); s.put('standee', 126.9, -117.7, PI - 0.6, { pitch: -PI / 2 + 0.05, y: 0.1 });
-    for (const [x, z, h] of [[136.6, -114.6, 0], [136.6, -114.6, 0.26], [136.2, -114.55, 0], [136.95, -114.4, 0], [133.2, -114.4, 0], [133.25, -114.4, 0.26]]) s.put('carton', x, z, PI + s.span(-0.2, 0.2), { y: 0.05 + h });
+    for (const [x, z, h] of [[132.5, -116.4, 0], [132.5, -116.4, 0.26], [132.1, -116.35, 0], [132.85, -116.2, 0], [131.4, -116.4, 0], [131.45, -116.4, 0.26]]) s.put('carton', x, z, PI + s.span(-0.2, 0.2), { y: 0.05 + h });
     s.cans(132.4, -119.2, 3.4, 15); s.cans(128.4, -118.4, 3.0, 9); s.scatter(['can', 'cans'], 127, -121.0, 5.5, 9);
     s.put('table', 126.3, -114.8, 0.3, { roll: PI / 2, y: 0.4, solid: { h: 0.75 } }); s.fallenChairs('chair', 125.6, -116.2, 1.7, 3);
-    s.put('umbrella', 121.4, -116.4, 0.7); s.put('speaker', 137.4, -117.3, PI + 0.3); s.put('balloons', 135.9, -117.75, 0.4, { y: 2.4 }); s.put('balloons', 133.2, -117.75, 1.4, { y: 2.45 });
+    s.put('umbrella', 121.4, -116.4, 0.7); s.put('speaker', 136.1, -117.5, PI + 0.3); s.put('balloons', 135.9, -117.75, 0.4, { y: 2.4 }); s.put('balloons', 133.2, -117.75, 1.4, { y: 2.45 });
     s.put('banner_torn', 122.6, -113.2, PI, { y: 2.75 }); for (const x of [120.7, 124.45]) s.pole(x, -113.2, 2.85);
     s.put('banner', 129.7, -112.8, PI, { y: 3.05 }); for (const x of [127.8, 131.6]) s.pole(x, -112.8, 3.15);
     for (const [x, z] of [[122.2, -121.8], [120.4, -119.2]]) s.put('jersey_plain', x, z, 0.3, { solid: 'box' });
@@ -72,7 +72,7 @@ export function gateAndRoad(s: Stage): void {
   s.veh('auto', 107.4, -119.6, 2.2, { steer: 0.42 }); s.put('duffel', 105.9, -120.7, 0.7); s.put('trolley', 109.3, -121.3, 1.5, { pitch: -PI / 2, y: 0.18 });
   s.put('banner', 99.2, -131.42, 0, { y: 3.72 }); s.put('banner_torn', 94.6, -131.42, 0, { y: 4.9 }); // on the ramp's south parapet
   // --- last line inside the gate
-  s.put('jersey', 153.4, -135.7, 1.15, { solid: 'box' }); s.put('jersey_plain', 151.9, -123.2, 1.75, { solid: 'box' });
+  s.put('jersey', 153.4, -135.7, 1.15, { solid: 'box' }); s.put('jersey_plain', 158.4, -123.6, 1.66, { solid: 'box' });
   s.scatter(['bottle', 'can', 'cardbox', 'newspaper'], 153.6, -137.8, 2.6, 6); s.put('floodlight', 161.4, -139.9, PI / 2 + 0.25); s.put('small_gen', 160.6, -141.0, 0.2);
   s.put('chair', 154.2, -136.6, 1.9); s.put('watercan', 162.4, -143.6, 1); s.put('stretcher', 157.6, -138.0, 0.25); s.decal('blood_pool', 157.6, -138.0, 1, 1.4, 1.1, { alpha: 0.7 });
 

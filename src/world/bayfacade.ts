@@ -23,6 +23,10 @@ export interface Zone { y0: number; y1: number; style?: FacadeStyle; depth?: num
 
 const PLAIN: [number, number] = [0, 0];
 let stripId = 0;
+/** Panes of BE's three enterable floors as the shell draws them (world plan points, sill and head): src/world/be/ cuts its walls there. */
+export const SHELL_WINDOWS: { a: V2; b: V2; y0: number; y1: number }[] = [];
+/** Strips up to this height have rooms behind them (BE only): drawn by a mesh of their own that lets daylight through. */
+const ROOMS_TO = 11.6;
 
 export class BayWall {
   readonly len: number;
@@ -42,9 +46,9 @@ export class BayWall {
   }
   /** Plan point u metres along the wall, `out` metres outside it (negative = into the building). */
   at(u: number, out = 0): V2 { return [this.a[0] + this.t[0] * u + this.n[0] * out, this.a[1] + this.t[1] * u + this.n[1] * out]; }
-  private buf(style: FacadeStyle): GeoBuffer { return this.ctx.facades.get(style, (this.a[0] + this.b[0]) / 2, (this.a[1] + this.b[1]) / 2); }
-  private face(p: V2, q: V2, n: [number, number, number], y0: number, y1: number, u0: number, u1: number, edge: [number, number], style: FacadeStyle): void {
-    const g = this.buf(style), f: [number, number, number, number] = [this.fac.floorH, this.fac.top, this.fac.seed, 0];
+  private buf(style: FacadeStyle, glass = false): GeoBuffer { return this.ctx.facades.get(glass ? `${style}:glass` : style, (this.a[0] + this.b[0]) / 2, (this.a[1] + this.b[1]) / 2); }
+  private face(p: V2, q: V2, n: [number, number, number], y0: number, y1: number, u0: number, u1: number, edge: [number, number], style: FacadeStyle, glass = false): void {
+    const g = this.buf(style, glass), f: [number, number, number, number] = [this.fac.floorH, this.fac.top, this.fac.seed, 0];
     const v0 = y0 - (this.fac.dy ?? 0), v1 = y1 - (this.fac.dy ?? 0);
     g.curEdge = edge;
     g.quad(g.vert(p[0], y0, p[1], n[0], n[1], n[2], u0, v0, undefined, f), g.vert(q[0], y0, q[1], n[0], n[1], n[2], u1, v0, undefined, f), g.vert(q[0], y1, q[1], n[0], n[1], n[2], u1, v1, undefined, f), g.vert(p[0], y1, p[1], n[0], n[1], n[2], u0, v1, undefined, f));
@@ -76,8 +80,9 @@ export class BayWall {
   strip(u0: number, u1: number, z: Zone, depth: number, lintel: THREE.Color | null, lt = 0.09, cheek: THREE.Color | null = null): void {
     const style = z.style ?? this.style, P = FACADE_STYLES[style], d = z.depth ?? depth;
     const W = P.bayW, w = u1 - u0 + (cheek ? 0.05 : -0.04), k = (W * P.winW) / w, c = 40 + (stripId++ % 400) * 7.0, h = (u1 - u0) / 2 * k;
-    const e: [number, number] = [c - W / 2 - 0.26, c + W / 2 + 0.26];
-    this.face(this.at(u0, -d), this.at(u1, -d), [this.n[0], 0, this.n[1]], z.y0, z.y1, c - h, c + h, e, style);
+    const e: [number, number] = [c - W / 2 - 0.26, c + W / 2 + 0.26], open = style === 'bblock' && z.y1 < ROOMS_TO;
+    if (open) for (let f = 0, dy = this.fac.dy ?? 0; f < 3; f++) { const y = dy + f * this.fac.floorH + P.sill; if (y > z.y0 - 0.1 && y + P.winH < z.y1 + 0.1) SHELL_WINDOWS.push({ a: this.at(u0, -d), b: this.at(u1, -d), y0: y, y1: y + P.winH }); }
+    this.face(this.at(u0, -d), this.at(u1, -d), [this.n[0], 0, this.n[1]], z.y0, z.y1, c - h, c + h, e, style, open);
     if (cheek) { // reveals of a dark render: in their own, darker shade, as they look in every photo
       const m = this.at((u0 + u1) / 2, -d / 2), g = this.ctx.kit.buf('plaster', m[0], m[1]), q = [this.at(u0), this.at(u1), this.at(u1, -d), this.at(u0, -d)];
       g.wallQuad(q[0], q[3], z.y0, z.y1, cheek, 0.5); g.wallQuad(q[2], q[1], z.y0, z.y1, cheek, 0.5);

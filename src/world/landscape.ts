@@ -301,9 +301,9 @@ function maroonHedge(kit: WorldKit, a: V2, b: V2, y0: number, y1: number, thick:
 function entrySouthBed(kit: WorldKit, pts: V2[], half: number): void {
   const set = kit.instSet('grassMound', () => ({ geo: grassMoundGeometry(), mat: foliageMaterial('grass'), cast: false, colored: true })), r = rng(13), soil = col('#4a3d30');
   const at = (x: number): { z0: number; z1: number } => { const z1 = walkPathZ(pts, x) - half - 0.1; let z0 = z1; while (z0 > z1 - 2.6 && !inRoad(x, z0 - 0.1, 0.2)) z0 -= 0.1; return { z0, z1 }; };
-  const hedges: V2[] = [[108.2, 110.4], [121.5, 124.6], [133.4, 135.6], [146, 148.6]];
+  const hedges: V2[] = [[108.2, 110.4], [121.5, 124.6], [133.4, 135.6], [145.6, 148.0]]; // east of x 149.6 it is paved up to the kerb
   let p = at(104.6);
-  for (let x = 105.6; x <= 157; x += 1) {
+  for (let x = 105.6; x <= 149.7; x += 1) {
     const q = at(x), w = Math.min(p.z1 - p.z0, q.z1 - q.z0);
     kit.segBox('stone', [x - 1, p.z1], [x, q.z1], 0, 0.2, 0.14, col('#a5a39d'), 0, 0.02);
     if (w > 0.35) kit.buf('stone', x, q.z1).flatPoly([[x - 1, p.z0], [x, q.z0], [x, q.z1], [x - 1, p.z1]], 0.07, soil, 2);
@@ -314,7 +314,7 @@ function entrySouthBed(kit: WorldKit, pts: V2[], half: number): void {
     if (w < 0.4) continue;
     maroonHedge(kit, [x0, (a.z0 + a.z1) / 2], [x1, (b.z0 + b.z1) / 2], 0.05, 0.95, w);
   }
-  for (let x = 105.4; x < 156.8; x += 1.0 + r() * 0.65) {
+  for (let x = 105.4; x < 149.0; x += 1.0 + r() * 0.65) {
     const b = at(x), w = b.z1 - b.z0;
     if (w < 0.6 || hedges.some((h) => x > h[0] - 0.5 && x < h[1] + 0.5)) continue;
     const zc = b.z0 + 0.45 + r() * Math.max(0, w - 0.9), size = 0.98 + r() * 0.4;
@@ -389,7 +389,7 @@ export function buildLandscape(kit: WorldKit): void {
   // entry strip; the mesh shelter stands behind its east run
   entrySouthBed(kit, walkway.pts, walkway.width / 2);
   mantalyBed(kit, walkway.pts, walkway.width / 2);
-  const troughRuns: [number, number][] = [[138.6, 155.9]];
+  const troughRuns: [number, number][] = [[138.5, 147.6]];
   const tufts = tuftSet(kit, false);
   for (const [x0, x1] of troughRuns) {
     const zo = walkway.width / 2 + 0.62;
@@ -405,6 +405,15 @@ export function buildLandscape(kit: WorldKit): void {
       const h = 0.75 + r() * 0.55, w = 0.7 + r() * 0.3;
       kit.addInst(tufts, new THREE.Vector3(a[0] + dx * t - dz * o, 0.56, a[1] + dz * t + dx * o), r() * Math.PI * 2, new THREE.Vector3(w, h, w), GRASS_TINT.clone().multiplyScalar(0.85 + r() * 0.25));
     }
+  }
+  // the trough ends at the parking's yard in a thick block of washed granite chips, at the road in a planted granite tub (tour 2026 19:12, GJB tour 0:31)
+  {
+    const zo = walkway.width / 2 + 0.62, za = walkPathZ(walkway.pts, 137.5) + zo, ze = walkPathZ(walkway.pts, 148.3) + zo;
+    kit.segBox('flamed', [136.6, za - 0.02], [138.5, za + 0.2], 0, 1.12, 1.1, col('#b9b6ae'), 0, 0, 1); kit.segBox('flamed', [136.6, za - 0.02], [138.5, za + 0.2], 1.12, 1.17, 1.18, col('#8f8d87'), 0, 0.01, 1);
+    kit.collision.addSegment([136.6, za], [138.5, za + 0.18], 1.1, 1.17, 'concrete', 'planter');
+    kit.buf('granite', 148.3, ze).cylinder(148.3, 0, ze, 0.58, 0.72, 20, col('#8f8b84')); kit.buf('stone', 148.3, ze).cylinder(148.3, 0.7, ze, 0.5, 0.03, 16, col('#3d3226'));
+    for (let k = 0; k < 7; k++) cycad(kit, 148.3 + Math.cos(k * 2.4) * 0.14 * Math.sqrt(k), 0.7, ze + Math.sin(k * 2.4) * 0.14 * Math.sqrt(k), 0.55 + (k % 3) * 0.12);
+    kit.collision.addCircle(148.3, ze, 0.56, 0.75, 'concrete', 'planter');
   }
   // entry-road north verge: grass bed between the road and the promenade
   // (covered by the promenade's south bed)
@@ -476,15 +485,16 @@ function shelters(kit: WorldKit): void {
   // steel mesh shelter on a raised plinth near the gate walkway (2026 tour 1920, GJB tour 2:02): a light cage of white
   // square-tube posts and rails with chain-link panels, a flat sheet roof with a white fascia
   {
-    const x0 = 145.5, x1 = 155.3, z0 = -117.2, z1 = -111.2, h = 3.2;
+    const x0 = 143.2, x1 = 150.4, z0 = -113.75, z1 = -111.1, h = 3.3, P0 = 0.85;
     const frame = col('#dcdedf');
-    kit.box('stone', (x0 + x1) / 2, 0.25, (z0 + z1) / 2, x1 - x0, 0.5, z1 - z0, 0, col('#b3aea6'));
+    // the plinth stands 85 cm over the small road: lime wash gone yellow and black with damp, a cement coping
+    kit.box('plaster', (x0 + x1) / 2, P0 / 2 - 0.02, (z0 + z1) / 2, x1 - x0 + 0.1, P0 - 0.04, z1 - z0 + 0.1, 0, col('#d9c9a0'), 0.6); kit.box('concrete', (x0 + x1) / 2, P0 - 0.03, (z0 + z1) / 2, x1 - x0 + 0.16, 0.06, z1 - z0 + 0.16, 0, col('#a9a59c'));
     kit.box('metal', (x0 + x1) / 2, h + 0.03, (z0 + z1) / 2, x1 - x0 + 0.6, 0.06, z1 - z0 + 0.6, 0, col('#b9bdc0'));
     for (const z of [z0 - 0.3, z1 + 0.3]) kit.box('metal', (x0 + x1) / 2, h - 0.05, z, x1 - x0 + 0.6, 0.22, 0.05, 0, frame);
     for (const x of [x0 - 0.3, x1 + 0.3]) kit.box('metal', x, h - 0.05, (z0 + z1) / 2, 0.05, 0.22, z1 - z0 + 0.6, 0, frame);
-    for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 4) for (const z of [z0, z1]) kit.box('metal', x, h / 2 + 0.25, z, 0.08, h - 0.5, 0.08, 0, frame);
-    for (const z of [(z0 + z1) / 2]) kit.box('metal', x0, h / 2 + 0.25, z, 0.08, h - 0.5, 0.08, 0, frame);
-    for (const y of [0.55, 1.6, h - 0.12]) {
+    for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 4) for (const z of [z0, z1]) kit.box('metal', x, (h + P0) / 2, z, 0.08, h - P0, 0.08, 0, frame);
+    for (const z of [(z0 + z1) / 2]) kit.box('metal', x0, (h + P0) / 2, z, 0.08, h - P0, 0.08, 0, frame);
+    for (const y of [P0 + 0.05, P0 + 1.25, h - 0.12]) {
       for (const z of [z0, z1]) kit.box('metal', (x0 + x1) / 2, y, z, x1 - x0, 0.05, 0.05, 0, frame);
       kit.box('metal', x0, y, (z0 + z1) / 2, 0.05, 0.05, z1 - z0, 0, frame);
     }
@@ -495,7 +505,7 @@ function shelters(kit: WorldKit): void {
       return { geo: g, mat: m, cast: true };
     });
     for (const [cx, cz, w, rot] of [[(x0 + x1) / 2, z0, x1 - x0, 0], [(x0 + x1) / 2, z1, x1 - x0, 0], [x0, (z0 + z1) / 2, z1 - z0, Math.PI / 2]] as number[][]) {
-      const m = new THREE.Matrix4().compose(new THREE.Vector3(cx, 0.5 + (h - 0.5) / 2, cz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(w, h - 0.6, 1));
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(cx, P0 + 0.65, cz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(w, 1.2, 1));
       kit.addInstMatrix(mesh, m);
     }
     kit.collision.addPolygon([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], h, 'metal', 'shelter');
@@ -513,7 +523,7 @@ function chainLinkTexture(): THREE.CanvasTexture {
   for (let k = -S; k < S * 2; k += 8) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + S, S); g.stroke(); g.beginPath(); g.moveTo(k + S, 0); g.lineTo(k, S); g.stroke(); }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(6, 4);
+  t.repeat.set(6, 2);
   return t;
 }
 

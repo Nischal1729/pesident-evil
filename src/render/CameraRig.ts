@@ -89,7 +89,8 @@ export class CameraRig {
       const c = this.camera.position, q = this.collision.raycast(c.x, c.y, c.z, v.x * sg, v.y * sg, v.z * sg, m, _hit as any, true);
       if (q && q.tag !== 'ground') c.addScaledVector(v, -sg * (m - q.dist));
     }
-    if (this.camera.position.y < 0.3) this.camera.position.y = 0.3;
+    const low = this.collision.baseAt(this.camera.position.x, this.camera.position.z) + 0.3;
+    if (this.camera.position.y < low) this.camera.position.y = low;
     // shake
     if (this.shake > 0.001) {
       const s = this.shake * this.shake * 0.08;

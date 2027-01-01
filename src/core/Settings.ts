@@ -13,6 +13,8 @@ export interface Settings {
   musicVolume: number;
   sfxVolume: number;
   npcVoices: boolean;
+  /** one line at the top of the screen about what is happening and what to do */
+  hints: boolean;
   showFps: boolean;
   /** Orange outline around live zombies (off by default: it breaks the horror look). */
   outlines: boolean;
@@ -73,6 +75,7 @@ const DEFAULTS: Settings = {
   musicVolume: 0.5,
   sfxVolume: 0.9,
   npcVoices: true,
+  hints: true,
   showFps: false,
   outlines: false,
 };

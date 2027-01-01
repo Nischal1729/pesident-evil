@@ -20,7 +20,8 @@ export class Pass<T extends U = U> {
   constructor(name: string, frag: string, public u: T, defines: Record<string, string | number> = {}, blending: THREE.Blending = THREE.NoBlending) {
     this.mat = new THREE.ShaderMaterial({
       name, glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader: frag, uniforms: u, defines,
-      depthTest: false, depthWrite: false, blending, toneMapped: false, fog: false,
+      // three draws NormalBlending without any blending unless the material is transparent (the eye's exposure jumped every frame)
+      depthTest: false, depthWrite: false, blending, transparent: blending !== THREE.NoBlending, toneMapped: false, fog: false,
     });
   }
   render(r: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget | null, clear = false): void {

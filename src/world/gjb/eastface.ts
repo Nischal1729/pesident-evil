@@ -74,7 +74,7 @@ function colonnade(kit: WorldKit): void {
     if (zl < upper0) kit.box('emissive', E(zl) - 1.1, soffit - 0.015, zl, 0.16, 0.03, 0.16, 0, col('#ffffff'));
   }
   // glass wall of the walkway: tall panes with one transom and dark infill strips. Where there are rooms to look into, the clear
-  // glazing is theirs: the entrance lobby and its stair (gjb/nelobby.ts), the hall over it (entrancehall.ts), the red cafe (eastblock.ts)
+  // glazing is theirs: the entrance lobby and its stair (gjb/nelobby.ts), the hall over it (entrancehall.ts), the red cafe (eastblock.ts), the food hall (foodhall.ts)
   const cells = (z0: number, z1: number, list: { s0: number; s1: number; solid: [number, number][] }[]) => {
     const a = P(z1, glassO), b = P(z0, glassO), L = dist(a, b), z = (s: number) => a[1] + ((b[1] - a[1]) * s) / L; // left-hand side = east
     for (const c of list) for (const [ya, yb] of c.solid) {
@@ -89,7 +89,7 @@ function colonnade(kit: WorldKit): void {
     { s0: F.porch, s1: F.s1, solid: [[5.05, L1], [T, soffit]] }, { s0: F.s1, s1: 99, solid: [[5.05, soffit]] },
   ]);
   cells(-84, -76, [{ s0: 0, s1: 99, solid: [[floor, L1 - 0.4]] }]); // (the cafe and the lounge above it: eastblock.ts)
-  cells(-76, upper0, [{ s0: 0, s1: 99, solid: [[floor, soffit]] }]);
+  cells(-76, upper0, [{ s0: 0, s1: 99, solid: [[L1 - 0.4, soffit]] }]); // (the food hall under it: foodhall.ts)
   // the wide corner pier at the drive-through, full height
   const oF = COL_O + COL_D / 2, N = driveFootpathZ;
   const xF = E(pierN) + oF, xB = E(pierS) - 0.15, xW = 78.2;

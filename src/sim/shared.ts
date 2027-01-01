@@ -18,7 +18,15 @@ export interface Objective {
   markers?: V3[];
   optional?: boolean;
   done?: boolean;
+  /** its parts, ticked off one by one under the title; in order: numbered, and the numbers stand on the markers too */
+  steps?: Step[];
+  ordered?: boolean;
+  /** one line at the top of the screen for as long as it holds (ui/hints.ts) */
+  hint?: Hint;
 }
+export interface Step { text: string; done?: boolean; at?: V3 }
+/** [X] in the text is drawn as a key */
+export interface Hint { id: string; title: string; text: string; tone: 'danger' | 'warn' | 'good' | 'info' }
 
 export type ThingState = 'off' | 'ready' | 'busy' | 'done';
 /** Something in the world a survivor can use (E). `prop` is an objective prop kind (world/objectiveProps.ts). */
@@ -57,6 +65,8 @@ export interface Shared {
   /** door id → locked */
   locked: Record<string, boolean>;
   boss: { name: string; hp: number; max: number; /** the exam rule he has just called: break it and he comes for you */ rule?: { id: 'silence' | 'still'; text: string; from: number; until: number } | null } | null;
+  /** the Proctor walking about between the goals: what he is up to, and with whom */
+  proctor: { mood: 'comes' | 'angry' | 'leaves'; who: number } | null;
   music: MusicMood;
   rescued: string[];
   notes: string[];
@@ -90,5 +100,5 @@ export interface Lure { id: number; kind: 'can' | 'alarm' | 'siren'; x: number; 
 export interface Choice { id: string; title: string; options: { label: string; text: string }[]; votes: Record<string, number>; t0: number; until: number }
 
 export function newShared(mode: Shared['mode']): Shared {
-  return { v: 1, mode, chapter: 0, chapterTitle: '', objectives: [], things: {}, locked: {}, lift: { at: 0, to: 0, phase: 'open', t0: 0, stall: false }, boss: null, music: 'explore', rescued: [], notes: [], quiz: null, scene: null, choice: null, choices: {}, bell: null, attendance: null, lures: [], spent: [], hissing: [], task: null, submitted: 0, cards: {} };
+  return { v: 1, mode, chapter: 0, chapterTitle: '', objectives: [], things: {}, locked: {}, lift: { at: 0, to: 0, phase: 'open', t0: 0, stall: false }, boss: null, proctor: null, music: 'explore', rescued: [], notes: [], quiz: null, scene: null, choice: null, choices: {}, bell: null, attendance: null, lures: [], spent: [], hissing: [], task: null, submitted: 0, cards: {} };
 }
