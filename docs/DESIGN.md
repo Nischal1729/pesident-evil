@@ -19,7 +19,9 @@ with threats that need different answers and choices that matter. Endless surviv
 
 See [STORY.md](STORY.md): the rule behind the infected, the people, the choices and the five chapters. Time of day follows
 the story: golden hour → dusk → a powerless night → lit night → rain at midnight → blue hour → dawn. Solo runs checkpoint at
-each chapter ("Continue"); a chapter picked from the menu starts with a fair kit.
+each chapter and at points inside them (`Ctx.mark`: after the diesel, the samples, the exam's keys, the store, each finished job);
+"Continue" goes back there. A chapter picked from the menu starts with a fair kit. Length: a person takes about two hours (the owner's
+own run), three times as long as the play bot; "Time Management" on the grade sheet is measured against that.
 
 Ending: the bus on the Ring Road at sunrise, then a **grade sheet** (S, A, B, C…) for combat, survival, teamwork and
 exploration, an SGPA, and the leaderboard in co-op.

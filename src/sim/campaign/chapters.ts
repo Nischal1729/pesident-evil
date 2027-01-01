@@ -426,25 +426,9 @@ export function* sockets(c: Ctx): Gen {
 }
 
 // ------------------------------------------------------------------------------------------------ 2
-function* loadShedding(c: Ctx): Gen {
+/** Two cans, from any two of four places. */
+function* diesel(c: Ctx): Gen {
   const w = c.w;
-  c.mood('safe');
-  w.heat = Math.max(w.heat, 0.8);
-  w.timeOfDay = 0.5;
-  breakGate(w);
-  lounge(c, 3); // (the people of chapter 1, also for whoever starts here)
-  c.spawn(c.dayTo(0.95, 330));
-  c.spawn(c.weatherTo(0.35, 0, 60));
-  yield 2;
-  w.env.power = 0;
-  w.touch();
-  yield 1.2;
-  yield* c.speak('c2_dark');
-  c.say('c2_plan');
-  if (squad(c)) c.say('c2_hum', 'c2_since', 'c2_sip');
-  c.say('c2_torch');
-  for (const s of w.survivors) if (s.kind === 'npc' && !s.civil) s.flashlight = true;
-  c.tip('F: torch. Infected standing about in the dark have not noticed you: walk, or put one down with a clean headshot.');
   const o = c.objective({ id: 'fuel', title: 'Find two cans of diesel', detail: 'Any two of these places will do', count: [0, 2] });
   w.director.running = true;
   w.director.relax(25);
@@ -470,6 +454,30 @@ function* loadShedding(c: Ctx): Gen {
   c.marks(o, { steps: spots.map((s) => ({ text: FUEL_AT[s.what ?? ''] ?? 'Somewhere on campus', at: s.pos })) });
   yield () => cans >= 2;
   c.finish(o, 300);
+}
+
+function* loadShedding(c: Ctx): Gen {
+  const w = c.w, again = c.marked('diesel');
+  c.mood('safe');
+  w.heat = Math.max(w.heat, 0.8);
+  w.timeOfDay = 0.5;
+  breakGate(w);
+  lounge(c, 3); // (the people of chapter 1, also for whoever starts here)
+  c.spawn(c.dayTo(0.95, 330));
+  c.spawn(c.weatherTo(0.35, 0, 60));
+  yield 2;
+  w.env.power = 0;
+  w.touch();
+  yield 1.2;
+  if (!again) {
+    yield* c.speak('c2_dark');
+    c.say('c2_plan');
+    if (squad(c)) c.say('c2_hum', 'c2_since', 'c2_sip');
+    c.say('c2_torch');
+  }
+  for (const s of w.survivors) if (s.kind === 'npc' && !s.civil) s.flashlight = true;
+  c.tip('F: torch. Infected standing about in the dark have not noticed you: walk, or put one down with a clean headshot.');
+  if (!again) { yield* diesel(c); c.mark('diesel'); } else { w.director.running = true; w.director.relax(25); c.mood('explore'); }
   const o2 = c.objective({ id: 'gen', title: 'Start the generator', detail: 'Two-wheeler parking, lower level, far end', markers: [S.generator.pos] });
   yield* c.use({ id: 'generator', prop: 'generator', ...S.generator, label: 'Fill it and start it', hold: 4, r: 2.4 });
   c.setState('generator', 'busy');
@@ -519,9 +527,9 @@ function* loadShedding(c: Ctx): Gen {
 // ------------------------------------------------------------------------------------------------ 3
 /** A point of BE's second floor. */
 const beAt = (s: number, d: number): V3 => { const [x, z] = bePt(s, d); return [x, BE_LEVELS.F2, z]; };
-function* bioLab(c: Ctx): Gen {
+/** The assistant's card, then a cold box from each floor. */
+function* samples(c: Ctx, o: Objective): Gen {
   const w = c.w;
-  const o = c.objective({ id: 'lab', title: 'Bio Lab: reach the BE block', markers: [S.beDoor.pos] });
   yield () => !!c.near(S.beDoor.pos, 14);
   c.say('lab_hello', 'lab_card');
   let card = false;
@@ -550,6 +558,12 @@ function* bioLab(c: Ctx): Gen {
   });
   c.marks(o, { title: 'Bio Lab: collect the culture samples', detail: 'A cold box on each floor, in any order. Taking one is loud', count: [0, 3], steps: ['Ground floor', '1st floor', '2nd floor'].map((text, i) => ({ text, at: w.shared.things[`sample${i}`].pos })) });
   yield () => got >= 3;
+}
+
+function* bioLab(c: Ctx): Gen {
+  const w = c.w;
+  const o = c.objective({ id: 'lab', title: 'Bio Lab: reach the BE block', markers: [S.beDoor.pos] });
+  if (!c.marked('samples')) { yield* samples(c, o); c.mark('samples'); }
   c.update(o, { title: 'Bio Lab: run the centrifuge', detail: 'In the lab on the 2nd floor. It is loud, so reload first', count: undefined, steps: undefined, markers: [S.centrifuge.pos] });
   yield* c.use({ id: 'centrifuge', prop: 'centrifuge', ...S.centrifuge, label: 'Load the samples and start it', hold: 2.5 });
   c.setState('centrifuge', 'busy');
@@ -639,7 +653,7 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
 function* onAir(c: Ctx): Gen {
   const w = c.w;
   const o = c.objective({ id: 'air', title: "On Air: the keys are in an exam", detail: "Assessment Centre: down the stairs at the end of the Quad's west colonnade", markers: [S.hallBags.pos] });
-  yield* examHall(c, o);
+  if (!c.marked('keys')) { yield* examHall(c, o); c.mark('keys'); }
   c.update(o, { title: 'On Air: get into the MRD block', detail: undefined, markers: [S.mrdDoor.pos] });
   yield () => !!c.near(S.mrdDoor.pos, 13);
   c.mood('explore');
@@ -690,9 +704,9 @@ function* onAir(c: Ctx): Gen {
   S.sirens.forEach((s, i) => siren(c, `siren${i}`, s));
 }
 
-function* busPass(c: Ctx): Gen {
+/** Basavaraj, behind a blocked door. He leaves once nobody is near. */
+function* storeDoor(c: Ctx, o: Objective): Gen {
   const w = c.w;
-  const o = c.objective({ id: 'bus', title: 'Bus Pass: find Basavaraj', detail: 'Locked in the food court store', markers: [S.store.pos] });
   yield () => !!c.near(S.store.pos, 13);
   c.say('bus_hello', 'bus_door');
   c.update(o, { title: 'Bus Pass: clear the blocked store door', detail: 'Hold [E] at the door. It is loud, so reload first' });
@@ -707,9 +721,15 @@ function* busPass(c: Ctx): Gen {
   c.mood('explore');
   const d = w.addCivil('Basavaraj', 'male', { body: 'male', skin: '#6b3f28', hair: '#4a4a4a', shirt: '#a48f5f', pants: '#8a764c', shoes: '#3a2a1c', seed: 61 }, S.store.pos, S.store.yaw);
   c.say('bus_free', 'bus_gas', 'bus_batt');
+  c.spawn((function* (): Gen { yield () => !c.near(S.store.pos, 26, 30); w.removeSurvivor(d.id); w.events.emit('civil', { id: d.id, gone: true, name: d.name, look: d.look, voice: d.voice }); })());
+}
+
+function* busPass(c: Ctx): Gen {
+  const w = c.w;
+  const o = c.objective({ id: 'bus', title: 'Bus Pass: find Basavaraj', detail: 'Locked in the food court store', markers: [S.store.pos] });
+  if (!c.marked('store')) { yield* storeDoor(c, o); c.mark('store'); }
   const spots = c.shuffle(S.battery);
   c.update(o, { title: 'Bus Pass: find the bus battery', detail: 'In the yard behind F-Block. It lies in one of these places', steps: S.battery.map((b, i) => ({ text: BATTERY_AT[i], at: b.pos })), markers: S.battery.map((b) => b.pos) });
-  c.spawn((function* (): Gen { yield () => !c.near(S.store.pos, 26, 30); w.removeSurvivor(d.id); w.events.emit('civil', { id: d.id, gone: true, name: d.name, look: d.look, voice: d.voice }); })());
   let got = false;
   w.addThing({ id: 'battery', prop: 'battery', ...spots[0], label: 'Take the battery', hold: 1, glow: true }, () => { got = true; w.removeThing('battery'); return true; });
   // a place somebody has looked at comes off the list

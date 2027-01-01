@@ -14,12 +14,12 @@ const score = (v: number, pass: number, best: number): number => Math.max(4, Mat
 export function gradeSheet(w: World, p: Survivor, time: number): GradeSheet {
   const row = (code: string, title: string, credits: number, pts: number, detail: string): GradeRow => { const [g, gp] = letter(pts); return { code, title, credits, grade: g, points: gp, detail }; };
   const acc = p.kills ? p.headshots / p.kills : 0;
-  const mins = time / 60;
+  const mins = time / 60; // (somebody who listens and looks around takes about two hours: a B)
   const rows = [
     row('UE25ZB501', 'Applied Pest Control', 4, score(p.kills, 60, 320), `${p.kills} infected`),
     row('UE25ZB502', 'Human Anatomy (Practical)', 4, score(acc, 0.12, 0.55), `${Math.round(acc * 100)}% headshots`),
     row('UE25ZB503', 'Occupational Safety', 4, score(-p.downs, -8, 0), p.downs ? `down ${p.downs} time${p.downs === 1 ? '' : 's'}` : 'never down'),
-    row('UE25ZB504', 'Time Management', 3, score(-mins, -95, -45), `${Math.floor(mins)} min`),
+    row('UE25ZB504', 'Time Management', 3, score(-mins, -210, -75), `${Math.floor(mins)} min`),
     row('UE25ZB505', 'Attendance', 5, score((w.shared.attendance?.[0] ?? 0) / (w.shared.attendance?.[1] ?? 1), 0.45, 1), `${w.shared.attendance?.[0] ?? 0} of ${w.shared.attendance?.[1] ?? 0} present`),
     row('UE25ZB506', 'Library Studies', 2, score(w.shared.notes.length, 1, Object.keys(NOTES).length - 1), `${w.shared.notes.length} of ${Object.keys(NOTES).length} files`),
   ];
