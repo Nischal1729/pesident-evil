@@ -36,7 +36,7 @@ function room(s: Stage): void {
   t('clipboard', 60.9, -90.45, 0.2, C); t('phones', 61.3, -90.3, 1.4, C); t('toolbox', 62.75, -84.5, H + 0.1, W); t('microscope', 62.8, -82.5, -H, W); t('carton', 62.8, -82.0, 0.2, W);
   // somebody's night camp in the nook, one more in the small room that stands open
   q('mattress', 26.7, -105.3, 0.05); q('blankets', 26.7, -105.4, 0.6); q('shoe', 27.6, -104.2, 0.4); q('backpack', 27.8, -106.0, 1.1); s.belongings(31.0, -103.7, 0.8, 4, Y); s.papers(30.5, -99.2, 1.4, 6, Y); q('blankets', 30.3, -93.0, 0.3); q('clothes', 47.9, -94.4, 0.5);
-  q('whiteboard', 31.9, -98.4, H + 0.25);
+  q('whiteboard', 31.9, -98.4, H + 0.25, { solid: { h: 1.9, l: 0.3 } });
   // begun and not finished: a barricade for the door to the exam foyer, still beside it; a trail through that door
   q('table', 23.55, -98.3, H + 0.05); q('chair', 24.5, -99.9, 0.8); q('carton', 23.4, -100.3, 0.3);
   s.trail([[20.6, -94.6], [22.9, -95.1], [25.6, -95.0], [28.6, -94.9], [32.0, -94.6]], 0.7, Y + 0.004); s.body('blanket', 40.6, -94.4, 0.1, Y + 0.004); s.body('sheet', 56.6, -95.9, H, Y + 0.004); s.lantern(50.7, -104.0, Y);
