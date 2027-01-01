@@ -1021,6 +1021,9 @@ export function* register(c: Ctx): Gen {
   yield 11;
 }
 
+/** The scene after the title card is ready but not in the game yet: whoever asked for it sees the film first. */
+const MORNING_AFTER = false;
+
 /** The same gate, the same light. Whoever was not saved is still on the radio: the recording goes out every morning. */
 export function* theMorningAfter(c: Ctx): Gen {
   c.cue('gate');
@@ -1138,7 +1141,7 @@ function* attendance(c: Ctx): Gen {
   c.mood('finale');
   yield* c.cutscene('finale', register(c));
   c.mood('none');
-  yield* c.cutscene('after', theMorningAfter(c));
+  if (MORNING_AFTER) yield* c.cutscene('after', theMorningAfter(c));
   w.events.emit('ending', { won: true, time: 0, rescued: w.shared.rescued.length, notes: w.shared.notes.length });
   yield 3;
 }
