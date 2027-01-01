@@ -388,7 +388,7 @@ export const GJB_INTERIORS = {
  * with the lifts and a stair in the north-east → glazed double door → north corridor → west corridor → south corridor →
  * lifts and a second stair in the south-east; the east corridor closes the ring. Ours: the middle rooms N05, N07, N13 and N15 opened into one hall of single
  * desks (`hall`), and the bags on racks in N04 (`bags`). The other rooms are seen through their windows.
- * L1 over it: the landing behind the west colonnade's north end and the lift lobby of the second stair.
+ * L1 over it: the landing behind the west colonnade's north end and the timber hall (GJB_TIMBER), into which the second stair comes up.
  */
 export const GJB_AC = {
   /** underside of the slab under L1 (world height), ceilings of the rooms and of the hall (over the floor `y`) */
@@ -424,9 +424,29 @@ export const GJB_AC = {
   seats: { x0: -30.5, dx: 2.0, files: 7, z0: -62.0, dz: -2.0, rows: 7, taken: 5 },
   /** inside faces of the stairs: the landings' end is +x (north) / −z (south); door widths and places in the code */
   stairN: [4.6, -102.9, 14.9, -98.7] as [number, number, number, number], stairS: [7.5, -51.1, 12.3, -41.4] as [number, number, number, number],
-  /** L1: the landing north of the west colonnade and its door (x); the lift lobby and its opening to the colonnade (z) */
+  /** L1: the landing north of the west colonnade and its door (x); the south stair comes up in the timber hall (GJB_TIMBER) */
   landing: [15, -103, 19.8, -95] as [number, number, number, number], landingDoor: [16.9, 19.1] as V2,
-  lobby: [0, -59.2, 16, -51.2] as [number, number, number, number], lobbyDoor: [-58.2, -53.2] as V2,
+};
+/**
+ * L1 of the library block (gjb/timberhall.ts; sources: reference/GJB_PLAN.md "Yellow-column hall"): the two-storey hall with the
+ * oak-clad columns, open to the Quad's west colonnade over its whole width; the library behind its glass front on the north
+ * side; the museum's lobby behind the west end. Rects [x0, z0, x1, z1] on the inside faces. Ours: level with the colonnade (really
+ * three steps up), about 10 m shorter than the real one, the upper storey only looked at.
+ */
+export const GJB_TIMBER = {
+  hall: [-43.3, -75.6, 16, -51.2] as [number, number, number, number],
+  /** the open middle ends here: x of the west gallery's edge, z of the south gallery's edge */
+  nave: -36.3, gallery: -55.3,
+  /** ceiling under the galleries and the library's, floor of the galleries, underside of the coffers, top of the storey */
+  soffit: GJB_L1 + 3.2, deck: GJB_L1 + 4.2, ceil: GJB_L1 + 7.7, top: GJB_ARCADE_TOP,
+  /** middle of the nave (z); the columns: x, and z of the free rows (a fourth stands in the library's glass) */
+  axis: -65.75, cols: [11.6, 1.95, -7.7, -17.35, -27, -36.3], rows: [-70.25, -61.25, -56.75],
+  museum: [-57.9, -71.75, -43.7, -59.75] as [number, number, number, number], museumTop: GJB_L1 + 5.2,
+  /** the museum's garden window (z, heights), the glass between it and the hall (z) */
+  window: [-69.28, -62.22] as V2, windowY: [GJB_L1 + 0.5, GJB_L1 + 5.1] as V2, portal: [-71.2, -60.3] as V2,
+  lib: [-34, -92, 12.6, -76] as [number, number, number, number],
+  /** the closed flight to the 2nd floor on the south wall: foot in the east */
+  stair: [-29.4, -53.8, -20.4, -51.2] as [number, number, number, number],
 };
 /**
  * The campus slope (user, 2026-09-25): the ground falls from the main gate towards GJB. The entry corridor (road,

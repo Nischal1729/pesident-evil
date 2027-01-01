@@ -15,6 +15,7 @@ import { HOSTEL_HALL, hostelRooms, MESS } from './hostelRooms';
 import { inHostelHall, inMess } from '../hostelRooms';
 import { CANTEEN, canteenRoom } from './canteen';
 import { inCanteen } from '../canteen';
+import { timberHall } from './timber';
 import { gjbGround, gjbQuad, roadWalk, safeRoom, gjbHall } from './gjb';
 import { beBlock, mrd, theatre } from './halls';
 import { beTopFloor } from './beTop';
@@ -43,4 +44,4 @@ export async function dressCampus(assets: Assets, col: StaticCollision, quality:
   console.log('[dressing]', JSON.stringify(g.userData.stats));
   return g;
 }
-const ZONES: [(s: Stage) => void, boolean][] = [[gateAndRoad, false], [ringRoad, false], [gjbGround, true], [gjbQuad, false], [safeRoom, true], [mrd, true], [theatre, false], [beBlock, true], [beTopFloor, true], [parking, true], [south, false], [assessment, true], [roadWalk, false], [gjbHall, true], [foodHall, true], [hostelRooms, true], [canteenRoom, true], [operaHouse, true], [audi, true], [pesu52, true], [gym, true]];
+const ZONES: [(s: Stage) => void, boolean][] = [[gateAndRoad, false], [ringRoad, false], [gjbGround, true], [gjbQuad, false], [safeRoom, true], [mrd, true], [theatre, false], [beBlock, true], [beTopFloor, true], [parking, true], [south, false], [assessment, true], [roadWalk, false], [gjbHall, true], [foodHall, true], [timberHall, true], [hostelRooms, true], [canteenRoom, true], [operaHouse, true], [audi, true], [pesu52, true], [gym, true]];

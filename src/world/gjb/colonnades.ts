@@ -1,5 +1,5 @@
 import { col, type WorldKit } from '../kit';
-import { BUILDINGS, GJB_AC, GJB_ARCADE_TOP, GJB_EAST, GJB_L1, GJB_OPERA_LOBBY as PASSAGE, gjbcEastX, QUAD, type V2 } from '../layout';
+import { BUILDINGS, GJB_ARCADE_TOP, GJB_EAST, GJB_L1, GJB_OPERA_LOBBY as PASSAGE, GJB_TIMBER, gjbcEastX, QUAD, type V2 } from '../layout';
 import { collideWallWith, type Opening as Cut } from '../openings';
 import { curtain, FACE, skin, oakWindow } from './faceKit';
 import { C } from './rooms';
@@ -26,9 +26,9 @@ export function buildColonnades(kit: WorldKit): void {
   // end faces towards the entrance block and the cafeteria
   kit.segBox('white', [59, -75.99], [82.9, -75.99], L1 - 0.4, top - 0.05, 0.02, C.wall);
   for (const [y0, y1] of [[L1 - 0.4, L1], [L1 + PASSAGE.h, top - 0.05]]) kit.segBox('white', [59, -10.01], [88, -10.01], y0, y1, 0.02, C.wall); // (between them the Opera House's lobby: operaLobby.ts)
-  const D = GJB_AC.lobbyDoor;
+  const [, h0, , h1] = GJB_TIMBER.hall;
   backWall(kit, [59, -76], [59, -10], [PASSAGE.way], [[-69.75, -66.35], [-29.85, -27.75]]);
-  backWall(kit, [16, -24], [16, -95], [[D[0], D[1]]], [[-80.4, -77.2]]);
+  backWall(kit, [16, -24], [16, h1], [], []); backWall(kit, [16, h0], [16, -95], [], [[-80.4, -77.2]]); // (between them the hall with the timber columns: timberhall.ts)
 }
 
 /** Back wall of a colonnade along z, outer face on a → b (left-hand side out); `open` / `shut`: z ranges of ways in and of closed glazed doors. */

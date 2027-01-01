@@ -8,6 +8,7 @@ import { buildEastFace } from './gjb/eastface';
 import { buildGround } from './gjb/ground';
 import { buildColonnades } from './gjb/colonnades';
 import { buildExamHalls } from './gjb/examhalls';
+import { buildTimberHall } from './gjb/timberhall';
 import { buildLibrary, graniteRoadWall } from './gjb/library';
 import { buildGjbInteriors } from './gjb/interiors';
 import { placed } from './raise';
@@ -54,6 +55,7 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
   placed(() => GeoBuffer.indoors(() => buildGjbInteriors(kit, signs)));
   buildColonnades(kit);
   placed(() => GeoBuffer.indoors(() => buildExamHalls(kit, signs)));
+  placed(() => GeoBuffer.indoors(() => buildTimberHall(kit, signs)));
   buildParking(kit);
   buildEastGarden(kit);
 }
