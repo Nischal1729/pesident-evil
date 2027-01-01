@@ -173,6 +173,8 @@ export class Survivor extends Actor {
   healT = -1;
   /** the machine they sit on (ride/rides.ts, 0 none), and being thrown off one: progress 0..1, -1 none */
   rideId = 0;
+  /** co-op: how often the host has changed this one's seat; the last time by a fall (ride/net.ts) */
+  rideSeq = 0; rideThrown = false;
   tumbleT = -1;
   /** one self-revive (the antiserum) */
   selfRevive = false;

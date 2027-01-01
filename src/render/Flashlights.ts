@@ -17,6 +17,8 @@ import { machinePose } from './RideView';
  * the torch (if it is on) becomes a cone like everybody else's. Head lamps of other machines are cones too.
  */
 const _q = new THREE.Quaternion();
+/** torch: half angle of the cone, how far it is followed; a head lamp at full speed: narrower, further, stronger */
+const CONE = 0.62, FAR = 48, LAMP = { from: 9, full: 23, cone: 0.4, far: 90, power: 3.4, tilt: -0.028, tiltFast: -0.006 };
 const WARM = new THREE.Color(1.0, 0.93, 0.8);
 const POWER = 420; // candela on the axis
 
@@ -36,7 +38,7 @@ export class Flashlights {
   private riding = false;
 
   constructor(scene: THREE.Scene, q: QualityProfile) {
-    const l = this.light = new THREE.SpotLight(WARM, 0, 48, 0.62, 1, 1.7);
+    const l = this.light = new THREE.SpotLight(WARM, 0, FAR, CONE, 1, 1.7);
     l.castShadow = (q.materialDetail ?? 2) > 0;
     l.shadow.mapSize.setScalar((q.materialDetail ?? 2) > 1 ? 1024 : 512);
     l.shadow.camera.near = 0.25;
@@ -59,6 +61,8 @@ export class Flashlights {
     if (!!lamp !== this.riding) { this.riding = !!lamp; this.fresh = true; }
     const want = lamp || (me && me.flashlight && me.alive && !me.downed) ? 1 : 0;
     this.on = want ? Math.min(1, this.on + dt * 14) : Math.max(0, this.on - dt * 18);
+    const fast = lamp ? THREE.MathUtils.smoothstep(lamp.m.speed, LAMP.from, LAMP.full) : 0;
+    l.angle = CONE + (LAMP.cone - CONE) * fast; l.distance = FAR + (LAMP.far - FAR) * fast;
     if (lamp) {
       this.headlamp(lamp, alpha); this.beam.copy(this.dir);
       l.position.copy(this.pos); l.target.position.copy(this.pos).addScaledVector(this.dir, 10);
@@ -89,7 +93,7 @@ export class Flashlights {
       this.spill.copy(p).addScaledVector(d, r);
       if (this.reach < 24) lightPool.request(this.spill, WARM, 13 * this.on * dip * Math.min(1, this.reach / 5), 14, 2, undefined, 0, 0);
     }
-    l.intensity = POWER * this.on * dip * Math.min(1, 0.2 + this.reach / 14);
+    l.intensity = POWER * (1 + (LAMP.power - 1) * fast) * this.on * dip * Math.min(1, 0.2 + this.reach / 14);
     l.shadow.autoUpdate = this.on > 0;
     if (!world) return;
     if (dark) for (const r of world.rides.list) if (r.on && r !== lamp) { this.headlamp(r, alpha); lightPool.request(this.pos, WARM, 130, 30, 1, this.dir, 0.46); }
@@ -103,10 +107,10 @@ export class Flashlights {
 
   /** The head lamp of a machine: where it sits, and along the front wheel, a little down. */
   private headlamp(r: Ride, alpha: number): void {
-    const m = r.m, at = LAMPS[m.spec.prop].at;
+    const m = r.m, at = LAMPS[m.spec.prop].at, fast = THREE.MathUtils.smoothstep(m.speed, LAMP.from, LAMP.full);
     machinePose(m, alpha, this.pos, _q);
     const k = Math.sin(m.steer) * 0.7;
-    this.dir.set(-k, -0.028, 1).normalize().applyQuaternion(_q);
+    this.dir.set(-k, LAMP.tilt + (LAMP.tiltFast - LAMP.tilt) * fast, 1).normalize().applyQuaternion(_q);
     this.pos.add(this.at.set(0, at[1], at[2] + 0.06).applyQuaternion(_q));
   }
   private readonly at = new THREE.Vector3();

@@ -3,7 +3,9 @@ import { Zombie, type Survivor } from '../sim/actors';
 import type { Grenade, NpcBrain, Pickup, World } from '../sim/World';
 import type { Hazard } from '../sim/hazards';
 import { PERK_IDS } from '../sim/progress';
-import { DSTATES, HAZARDS, MSG_SNAPSHOT, PICKUPS, Reader, weaponAt, weaponIndex, wrapAngle, Writer, ZACTS, ZSTATES, ZTYPES } from './protocol';
+import type { RideSnap } from '../sim/ride/net';
+import type { Ride } from '../sim/ride/rides';
+import { DSTATES, HAZARDS, MSG_SNAPSHOT, PICKUPS, readRide, Reader, writeRide, weaponAt, weaponIndex, wrapAngle, Writer, ZACTS, ZSTATES, ZTYPES } from './protocol';
 
 /**
  * World snapshots: the host serialises the parts of World that clients draw, hear or show in the HUD (~3 KB for
@@ -21,6 +23,7 @@ export interface SurvSnap {
   flashlight: boolean; molotov: boolean; selfRevive: boolean; vest: number; stamina: number; perks: number; scrap: number; heals: number; molotovs: number;
   healP: number; useP: number; dodgeP: number; dodgeX: number; dodgeZ: number; chain: number; chainT: number;
   can: boolean; cans: number; sinceShout: number; hot: number; reloadTry: number;
+  aimYaw: number; /** two-wheelers: which one, which seat, number of the last change, and whether it was a fall; rolling on the ground */ ride: number; seat: 0 | 1; rideSeq: number; thrown: boolean; tumbleP: number;
 }
 export interface ZombSnap {
   id: number; x: number; y: number; z: number; yaw: number; type: number; state: number; alive: boolean; airborne: boolean;
@@ -36,11 +39,13 @@ export interface Snapshot {
   grenades: GrenSnap[];
   hazards: Hazard[];
   bus: BusSnap;
+  rides: RideSnap[];
   /** receive time (client clock, ms) */
   at: number;
 }
 
 // ------------------------------------------------------------------------------------------------ host: write
+export const rideSnap = (r: Ride): RideSnap => ({ ...r.m.now(), id: r.id, on: r.on, kick: r.kick >= 0, horn: r.horn, lie: r.m.lie, fuel: r.fuel, hp: r.hp, grab: r.grab });
 export function writeSnapshot(w: Writer, world: World, seq: number): ArrayBuffer {
   w.reset();
   w.u8(MSG_SNAPSHOT);
@@ -91,6 +96,7 @@ export function writeSnapshot(w: Writer, world: World, seq: number): ArrayBuffer
     w.u8(Math.min(255, s.scrap)); w.u8(s.heals); w.u8(s.molotovs); w.frac(s.healT); w.frac(s.useP); w.frac(s.dodgeT); w.i8(a.dodgeX * 127); w.i8(a.dodgeZ * 127);
     w.u8(Math.min(255, s.chain)); w.secs(s.chainT);
     w.u8(s.cans); w.u8(Math.min(255, s.sinceShout * 5)); w.u8(Math.min(255, s.hot)); w.u8(Math.ceil(s.vest));
+    w.i16(wrapAngle(s.aimYaw) * 10000); w.u8(s.rideId); w.u8((s.anim.mount?.seat ?? 0) | (s.rideThrown ? 2 : 0)); w.u8(s.rideSeq & 255); w.frac(s.tumbleT);
   }
   w.u16(world.zombies.length);
   for (const z of world.zombies) {
@@ -123,6 +129,8 @@ export function writeSnapshot(w: Writer, world: World, seq: number): ArrayBuffer
   const b = world.bus;
   w.u8((b.active ? 1 : 0) | (b.running ? 2 : 0));
   if (b.active) { w.f32(b.s); w.u8(b.speed * 50); }
+  w.u8(world.rides.list.length);
+  for (const r of world.rides.list) writeRide(w, rideSnap(r));
   return w.bytes();
 }
 
@@ -141,12 +149,13 @@ export function readSnapshot(r: Reader, at: number): Snapshot {
     const localX = r.i8() / 127, localZ = r.i8() / 127, bloom = r.u8() / 50, grenades = r.u8(), throwP = r.frac();
     const stamina = r.u8(), perks = r.u8(), scrap = r.u8(), heals = r.u8(), molotovs = r.u8(), healP = r.frac(), useP = Math.max(0, r.frac()), dodgeP = r.frac(), dodgeX = r.i8() / 127, dodgeZ = r.i8() / 127;
     const chain = r.u8(), chainT = r.secs(), cans = r.u8(), sinceShout = r.u8() / 5, hot = r.u8(), vest = r.u8();
+    const aimYaw = r.i16() / 10000, ride = r.u8(), rf = r.u8(), rideSeq = r.u8(), tumbleP = r.frac();
     surv.push({
       id, x, y, z, yaw, health, maxHealth, alive: !!(fl & 1), downed: !!(fl & 2), aiming: !!(fl & 4), reloading: !!(fl & 8), airborne: !!(fl & 16),
       reviving: !!(fl & 32), showing: !!(fl & 16384), waving: !!(fl & 64), hold: !!(fl & 128), bleedout, revive, points, score, kills, tele, current, weapons,
       aimPitch, fireT, reloadP, meleeP, switchP, hitT, hitDirX, hitDirZ, deadT, deathVariant, speed, localX, localZ, bloom, grenades, throwP,
       flashlight: !!(fl & 256), molotov: !!(fl & 512), selfRevive: !!(fl & 1024), stamina, perks, scrap, heals, molotovs, healP, useP, dodgeP, dodgeX, dodgeZ, chain, chainT,
-      can: !!(fl & 2048), cans, sinceShout, hot, vest, reloadTry: fl & 4096 ? 1 : fl & 8192 ? -1 : 0,
+      can: !!(fl & 2048), cans, sinceShout, hot, vest, reloadTry: fl & 4096 ? 1 : fl & 8192 ? -1 : 0, aimYaw, ride, seat: rf & 1 ? 1 : 0, thrown: !!(rf & 2), rideSeq, tumbleP,
     });
   }
   const zomb: ZombSnap[] = [];
@@ -166,7 +175,8 @@ export function readSnapshot(r: Reader, at: number): Snapshot {
   for (let i = 0, n = r.u8(); i < n; i++) hazards.push({ id: r.u16(), kind: HAZARDS[r.u8()] ?? 'acid', x: r.i16() / 64, y: r.i16() / 256, z: r.i16() / 64, r: r.u8() / 20, ttl: r.u8() / 10, age: r.u8() / 10, owner: 0 });
   const bf = r.u8();
   const bus: BusSnap = { active: !!(bf & 1), running: !!(bf & 2), s: bf & 1 ? r.f32() : 0, speed: bf & 1 ? r.u8() / 50 : 0 };
-  return { seq, time, tod, power, fog, rain, wave, state, stateT, toSpawn, totalKills, surv, zomb, gates, pickups, grenades, hazards, bus, at };
+  const rides: RideSnap[] = []; for (let i = 0, n = r.u8(); i < n; i++) rides.push(readRide(r));
+  return { seq, time, tod, power, fog, rain, wave, state, stateT, toSpawn, totalKills, surv, zomb, gates, pickups, grenades, hazards, bus, rides, at };
 }
 
 // ------------------------------------------------------------------------------------------------ client: apply
@@ -209,7 +219,7 @@ function zombById(s: Snapshot): Map<number, ZombSnap> {
  * prev, so the renderer's own tick alpha has no effect on remote actors. The local player keeps its own pose and
  * locomotion (it moves on this machine) unless the host moved it (teleport counter changed).
  */
-export function applySnapshot(world: World, a: Snapshot | null, b: Snapshot, t: number, localTele: { seq: number }, cache: ApplyCache): void {
+export function applySnapshot(world: World, a: Snapshot | null, b: Snapshot, t: number, localTele: { seq: number }, cache: ApplyCache, dt = 0): void {
   if (cache.a !== a || cache.b !== b) syncPair(world, a, b, localTele, cache);
   const bus = world.bus;
   bus.active = b.bus.active; bus.running = b.bus.running; bus.speed = b.bus.speed; bus.moving = b.bus.speed > 0.05;
@@ -220,9 +230,11 @@ export function applySnapshot(world: World, a: Snapshot | null, b: Snapshot, t: 
       s.pos.set(pa.x + (sn.x - pa.x) * t, pa.y + (sn.y - pa.y) * t, pa.z + (sn.z - pa.z) * t);
       s.yaw = lerpAngle(pa.yaw, sn.yaw, t);
     } else { s.pos.set(sn.x, sn.y, sn.z); s.yaw = sn.yaw; }
+    s.aimYaw = pa ? lerpAngle(pa.aimYaw, sn.aimYaw, t) : sn.aimYaw;
     s.prev.copy(s.pos);
     s.prevYaw = s.yaw;
   }
+  world.rides.net.frame(t, dt);
   for (const { z, zn, pa } of cache.zomb) {
     if (pa) {
       z.pos.set(pa.x + (zn.x - pa.x) * t, pa.y + (zn.y - pa.y) * t, pa.z + (zn.z - pa.z) * t);
@@ -271,6 +283,7 @@ function syncPair(world: World, a: Snapshot | null, b: Snapshot, localTele: { se
     }
     applySurvivorState(world, s, sn, local);
   }
+  world.rides.net.sync(a?.rides ?? null, b.rides, b.surv.map((q) => ({ id: q.id, ride: q.ride, seat: q.seat, thrown: q.thrown, seq: q.rideSeq })));
   // zombies: create, update, drop
   const prevZ = a ? zombById(a) : null;
   const zmap = cache.zmap;
@@ -367,6 +380,7 @@ function applySurvivorState(world: World, s: Survivor, sn: SurvSnap, local: bool
     s.stamina = sn.stamina; s.dodgeT = an.dodgeP = sn.dodgeP; an.dodgeX = sn.dodgeX; an.dodgeZ = sn.dodgeZ;
     // remote bodies animate from the host's hints; the local body computes its own (World.predictLocal)
     s.aiming = sn.aiming;
+    s.tumbleT = an.tumbleP = sn.tumbleP;
     an.aiming = sn.aiming; an.aimPitch = sn.aimPitch; an.airborne = sn.airborne; an.speed = sn.speed; an.localX = sn.localX; an.localZ = sn.localZ;
   }
   if (s.kind === 'npc') {

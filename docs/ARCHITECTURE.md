@@ -119,6 +119,8 @@ Presets are in `core/Settings.ts`. Throughput at 1920×1080, 40 zombies on scree
   never their number.
 - **Spread work**: the light grid bakes a few lamps per frame, nearest first; the far shadow map is drawn in 6 slices;
   reflections of the sky are refiltered only when its brightness has changed by a sixth.
+- **Light grid**: baked while one plays, at a pace that follows the frame time (`Sky.gridPace`); measure only after `grid.done`. It covers x -75 … 205;
+  a lamp west of it needs `poleLight` (`dressing/warm.ts`), a real light while the camera is near.
 - **Measuring**: `node tools/test/run.mjs tools/test/perf.mjs` waits for the GPU after every frame, which adds latency:
   good for A/B, too high as an absolute number. For throughput, draw many frames per wait. Repeat when other programs use
   the GPU.
@@ -149,7 +151,13 @@ Presets are in `core/Settings.ts`. Throughput at 1920×1080, 40 zombies on scree
 * Models: `tools/props/two_wheelers.py` (the parked kinds), `heroes.py` (the three worth finding). Sound: `public/audio/ride.bin`,
   made by `tools/audio/ride.mjs`, played by `audio/rides.ts`.
 * Tests: `tools/test/ride.mjs --part <name>` (drill, loop, jumps, wall, hits, speed, states, mates, lamps, cost …), `ridestory.mjs`
-  for the chapters. In co-op no machines are dealt yet: snapshots do not carry them.
+  for the chapters, `coopride.mjs` for two players.
+* Co-op (`src/sim/ride/net.ts`): the host says who sits where, what a machine lacks, its petrol and wear, and hurts the infected it
+  meets. Whoever holds the bars moves the machine on their own computer: its state goes along in their input packets (33 bytes), the
+  host follows it (`RideNet.pose`). Starter, knocks and falls go to the host as reliable `ride` messages; a fall carries place and speed, so
+  that it slides the same way everywhere. Everybody else sees machines from the snapshots. Seats change only with `Survivor.rideSeq`, so
+  that an old snapshot cannot put somebody back on. `World.shared.rides` lists the machines, `World.shared.felled` what they have
+  knocked over (both also for whoever joins late).
 
 ### Co-op (`src/net/`)
 
@@ -385,6 +393,17 @@ props, lights and a built set (`booth`, `bus`). The script runs in the simulatio
 through `shared.scene`; `Ctx.cue(id)` cuts to the shot of that name when the script reaches a line. `lips.ts` moves the speaker's lips with
 the words of the recording. `mood: [[0, 'worried', 0.6], [4.2, 'smile', 0.5, 1.2]]` and `eyes: [[0, 'nasreen'], [3, 'camera', 0], [5, null]]` give the cast
 expressions and somebody to look at (seconds of the shot; see "Living faces"). Solo: hold E to skip; co-op: everybody has to.
+
+- **Acting**: `acts: [[second, clip, offset]]` strings gestures together (`models/characters/acting.bin`, loaded only for scenes), `holds: { R: 'label' }`
+  puts a thing into a hand (`src/story/things.ts` makes them, `HOLDS` in `acting.ts` poses the arm), `at`/`to`/`speed` walks somebody,
+  `float: true` takes the height as written (stands on slabs `terrainY` does not know: the Quad, the lounge).
+- **Camera**: `along: id` makes the points relative to a person (x left, y up, z ahead), `on: [id, x, y]` keeps them at that place in the picture,
+  `thing: id` looks at what they hold, in focus and the right way up, `sharp: [[second, id]]` pulls the focus.
+- Whatever a line quotes has to be on screen or be announced ("It says: ..."): many players hear the line before they read it.
+- **Sets** (`booth`, `bus`) are built ahead (`Cutscenes.preload`, `prepare`), not at the cut.
+- **Film of a scene**: `tools/test/film.mjs` renders it frame by frame with everything the screen shows, and once more in real time for the sound
+  (nothing is played aloud). Header of the file: how to call it.
+- `MORNING_AFTER` in `chapters.ts` switches the short scene after the bus ending.
 
 ## Sound — `src/audio/`, `src/core/AudioBridge.ts`
 

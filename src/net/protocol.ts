@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GameEvents } from '../core/Events';
 import type { Look } from '../sim/actors';
 import { WEAPONS, type WeaponId } from '../sim/weapons';
+import type { RideReport, RideSnap } from '../sim/ride/net';
 import type { Route } from './ice';
 import type { Version } from './version';
 
@@ -12,7 +13,7 @@ import type { Version } from './version';
  *   and binary player inputs (client → host, 30 Hz). A lost packet is simply superseded by the next one, so every
  *   one-shot action in an input travels as a wrapping press counter rather than a flag.
  */
-export const PROTOCOL = 9;
+export const PROTOCOL = 10;
 export const MAX_PLAYERS = 10;
 
 export interface Profile { name: string; look: Look }
@@ -32,6 +33,8 @@ export type CtrlMsg =
   | { t: 'ev'; s: string[]; e: unknown[][] }
   /** changed parts of World.shared (all of it for someone who just joined): plain keys, and things by id (null = gone) */
   | { t: 'sh'; k: Record<string, unknown>; th: Record<string, unknown>; full?: boolean }
+  /** client → host: what a driver's own computer has decided about the machine (ride/net.ts) */
+  | { t: 'ride'; q: RideReport[] }
   | { t: 'ping'; c: number }
   | { t: 'pong'; c: number }
   | { t: 'rtt'; ms: Record<number, number> }
@@ -173,6 +176,21 @@ export class Reader {
 /** Wrap an angle to (-π, π] for 16-bit transport. */
 export const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
+// ------------------------------------------------------------------------------------------------ two-wheelers
+/** 33 bytes: in snapshots and in the packets of whoever drives one */
+export function writeRide(w: Writer, q: RideSnap): void {
+  w.u8(q.id);
+  w.u8((q.on ? 1 : 0) | (q.kick ? 2 : 0) | (q.horn ? 4 : 0) | (q.locked ? 8 : 0) | (q.air ? 16 : 0) | (q.lie < 0 ? 32 : q.lie > 0 ? 64 : 0));
+  w.f32(q.x); w.f32(q.y); w.f32(q.z); w.i16(wrapAngle(q.yaw) * 10000); w.i16(q.vx * 400); w.i16(q.vz * 400);
+  w.i8(q.lean * 90); w.i8(q.pitch * 90); w.i8(q.steer * 120); w.i8(q.slip * 80); w.u8(q.throttle * 250); w.u8(q.brake * 250); w.u8(q.rpm * 250); w.u8(q.gear);
+  w.u16(q.fuel * 50); w.u8(q.hp * 2.5); w.frac(Math.min(1, Math.max(0, q.grab)));
+}
+export function readRide(r: Reader): RideSnap {
+  const id = r.u8(), f = r.u8(), x = r.f32(), y = r.f32(), z = r.f32(), yaw = r.i16() / 10000, vx = r.i16() / 400, vz = r.i16() / 400;
+  const lean = r.i8() / 90, pitch = r.i8() / 90, steer = r.i8() / 120, slip = r.i8() / 80, throttle = r.u8() / 250, brake = r.u8() / 250, rpm = r.u8() / 250, gear = r.u8(), fuel = r.u16() / 50, hp = r.u8() / 2.5, grab = r.frac();
+  return { id, x, y, z, yaw, vx, vz, lean, pitch, steer, slip, throttle, brake, rpm, gear, fuel, hp, grab, on: !!(f & 1), kick: !!(f & 2), horn: !!(f & 4), locked: !!(f & 8), air: !!(f & 16), lie: f & 32 ? -1 : f & 64 ? 1 : 0 };
+}
+
 // ------------------------------------------------------------------------------------------------ input packet
 /** Wrapping press counters: the host applies (new − old) & 255 presses, so a lost packet loses nothing. */
 export interface InputCounters { fire: number; reload: number; interact: number; melee: number; command: number; slot: number; scroll: number; jump: number; land: number; grenade: number; torch: number; heal: number; swap: number; shout: number; dodge: number }
@@ -183,7 +201,9 @@ export interface InputPacket {
   px: number; py: number; pz: number; vx: number; vy: number; vz: number; pyaw: number;
   yaw: number; pitch: number; camX: number; camY: number; camZ: number;
   moveX: number; moveZ: number;
-  fire: boolean; aim: boolean; sprint: boolean; interact: boolean; grounded: boolean; climb: boolean;
+  fire: boolean; aim: boolean; sprint: boolean; interact: boolean; grounded: boolean; climb: boolean; tumbling: boolean;
+  /** the machine this player drives */
+  ride: RideSnap | null;
   c: InputCounters;
   reloadAt: number; // reload progress at the last press of R, as the player saw it (-1 = none)
   slot: number; // last requested weapon slot
@@ -198,7 +218,7 @@ export function writeInput(w: Writer, p: InputPacket): ArrayBuffer {
   w.u32(p.seq);
   for (const v of [p.px, p.py, p.pz, p.vx, p.vy, p.vz, p.pyaw, p.yaw, p.pitch, p.camX, p.camY, p.camZ]) w.f32(v);
   w.i8(p.moveX * 127); w.i8(p.moveZ * 127);
-  w.u8((p.fire ? 1 : 0) | (p.aim ? 2 : 0) | (p.sprint ? 4 : 0) | (p.interact ? 8 : 0) | (p.grounded ? 16 : 0) | (p.climb ? 32 : 0));
+  w.u8((p.fire ? 1 : 0) | (p.aim ? 2 : 0) | (p.sprint ? 4 : 0) | (p.interact ? 8 : 0) | (p.grounded ? 16 : 0) | (p.climb ? 32 : 0) | (p.tumbling ? 64 : 0) | (p.ride ? 128 : 0));
   const c = p.c;
   for (const v of [c.fire, c.reload, c.interact, c.melee, c.command, c.slot, c.scroll, c.jump, c.land, c.grenade, c.torch, c.heal, c.swap, c.dodge, c.shout]) w.u8(v & 255);
   w.frac(p.reloadAt);
@@ -206,6 +226,7 @@ export function writeInput(w: Writer, p: InputPacket): ArrayBuffer {
   w.u8(p.scrollSum & 255);
   w.u16(p.fallTotal & 65535);
   w.u8(p.tele & 255);
+  if (p.ride) writeRide(w, p.ride);
   return w.bytes();
 }
 
@@ -220,9 +241,10 @@ export function readInput(r: Reader): InputPacket {
   const scrollSum = r.u8();
   const fallTotal = r.u16();
   const tele = r.u8();
+  const ride = fl & 128 ? readRide(r) : null;
   return {
     seq, px: f[0], py: f[1], pz: f[2], vx: f[3], vy: f[4], vz: f[5], pyaw: f[6], yaw: f[7], pitch: f[8], camX: f[9], camY: f[10], camZ: f[11],
-    moveX, moveZ, fire: !!(fl & 1), aim: !!(fl & 2), sprint: !!(fl & 4), interact: !!(fl & 8), grounded: !!(fl & 16), climb: !!(fl & 32),
+    moveX, moveZ, fire: !!(fl & 1), aim: !!(fl & 2), sprint: !!(fl & 4), interact: !!(fl & 8), grounded: !!(fl & 16), climb: !!(fl & 32), tumbling: !!(fl & 64), ride,
     c: { fire: cs[0], reload: cs[1], interact: cs[2], melee: cs[3], command: cs[4], slot: cs[5], scroll: cs[6], jump: cs[7], land: cs[8], grenade: cs[9], torch: cs[10], heal: cs[11], swap: cs[12], dodge: cs[13], shout: cs[14] },
     reloadAt, slot, scrollSum, fallTotal, tele,
   };

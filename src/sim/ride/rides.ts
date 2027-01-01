@@ -9,6 +9,7 @@ import type { World } from '../World';
 import type { WeaponId } from '../weapons';
 import { Machine, type Controls, type Knock } from './machine';
 import { Garage } from './garage';
+import { RideNet } from './net';
 import { CAMPAIGN_TOP, RIDE, type Need, type Post, type RideKind } from './tuning';
 
 /** A machine that is live: somebody rides it, has ridden it, or may take it at once. All others are scenery (world/parked.ts). */
@@ -63,8 +64,9 @@ export class Rides {
   private ctl: Controls = { throttle: 0, brake: 0, rear: false, steer: 0 };
 
   readonly garage: Garage;
+  readonly net: RideNet;
 
-  constructor(private w: World) { resetTopple(w.collision); this.garage = new Garage(w, this); }
+  constructor(private w: World) { resetTopple(w.collision); this.garage = new Garage(w, this); this.net = new RideNet(w, this); }
 
   add(kind: RideKind, x: number, y: number, z: number, yaw: number, o: Partial<Pick<Ride, 'fuel' | 'hp' | 'marked' | 'color' | 'known' | 'checked' | 'need' | 'post'>> = {}): Ride {
     const m = new Machine(kind); m.place(x, y, z, yaw); if (this.w.mode !== 'endless') m.cap = CAMPAIGN_TOP; m.lean = m.plean = -m.spec.stand; m.steer = -m.spec.lock;
@@ -84,8 +86,8 @@ export class Rides {
     return null;
   }
 
-  /** Waves begin: the special ones are put out. (Co-op: once its snapshots carry them. The campaign: Campaign.enter.) */
-  deal(): void { if (this.w.mode === 'endless' && this.w.role === 'solo') this.garage.waves(); }
+  /** Waves begin: the special ones are put out. (The campaign: Campaign.enter.) */
+  deal(): void { if (this.w.mode === 'endless' && this.w.role !== 'client') this.garage.waves(); }
   clear(): void { for (const s of this.w.survivors) if (s.rideId) this.dismount(s, true); this.list = []; }
 
   of(s: Survivor): Ride | null { return s.rideId ? this.list.find((r) => r.id === s.rideId) ?? null : null; }
@@ -94,7 +96,9 @@ export class Rides {
 
   tell(r: Ride, act: RideAct, v = 0, p: Survivor | null = this.rider(r, 0)): void {
     this.w.events.emit('ride', { id: r.id, kind: r.kind, act, playerId: p?.id ?? 0, v, position: new THREE.Vector3(r.m.x, r.m.y + 0.5, r.m.z) });
+    if (this.w.role === 'client') this.net.report(r, act, v, this.knock);
   }
+  private knock: Knock | null = null;
   private say(p: Survivor, text: string, kind: 'info' | 'warn' | 'good' = 'info'): void { this.w.events.emit('message', { text, kind, to: p.id }); }
 
   // ---------------------------------------------------------------------------------------------
@@ -127,12 +131,14 @@ export class Rides {
 
   mount(p: Survivor, r: Ride, seat: 0 | 1): void {
     if (r.seats[seat] || p.rideId) return;
-    r.seats[seat] = p.id; p.rideId = r.id; r.grab = 0;
+    r.seats[seat] = p.id; p.rideId = r.id; p.rideSeq++; p.rideThrown = false; r.grab = 0;
     p.vel.set(0, 0, 0); p.vy = 0; p.grounded = true; p.dodgeT = -1; p.reloadT = p.meleeT = p.throwT = p.healT = -1; p.shoveX = p.shoveZ = 0;
     p.anim.mount = { m: r.m, seat, on: 0 };
     r.known = r.checked = true;
-    if (!seat) { r.m.lie = 0; this.oneHand(p); }
-    this.tell(r, 'on', 0, p);
+    if (!seat) r.m.lie = 0;
+    if (this.w.role === 'client') return; // (the host has told it)
+    if (!seat) this.oneHand(p);
+    this.tell(r, 'on', 0, p); this.net.publish(true);
   }
 
   /** With one hand on the bars only small guns can be used: take one. */
@@ -151,11 +157,11 @@ export class Rides {
 
   /** Off it: on a free spot beside it, or behind. */
   dismount(p: Survivor, quiet = false): void {
-    const r = this.of(p); p.rideId = 0; p.anim.mount = null;
+    const r = this.of(p); p.rideId = 0; p.anim.mount = null; p.rideSeq++; p.rideThrown = false;
     if (!r) return;
     const seat = r.seats[0] === p.id ? 0 : 1;
     r.seats[seat] = 0;
-    if (!seat) { r.on = false; r.horn = false; r.kick = -1; r.m.vx *= 0.3; r.m.vz *= 0.3; this.rode.set(p.id, this.w.time); }
+    if (!seat) { r.on = false; r.horn = false; r.kick = -1; r.m.vx *= 0.3; r.m.vz *= 0.3; this.rode.set(p.id, this.w.time); this.net.let(r); }
     const c = this.w.collision, m = r.m, s = Math.sin(m.yaw), k = Math.cos(m.yaw);
     for (const [a, f] of [[-0.72, 0], [0.72, 0], [-0.72, -0.5], [0.72, -0.5], [0, -1.35], [0, 1.4], [0, 0]]) {
       const x = m.x + k * a - s * f, z = m.z - s * a - k * f, g = c.groundAt(x, z, m.y + 0.45);
@@ -164,7 +170,7 @@ export class Rides {
     }
     p.yaw = m.yaw; p.vel.set(m.vx, 0, m.vz); p.vy = 0; p.grounded = true;
     if (!quiet) this.tell(r, 'off', 0, p);
-    const q = seat ? null : this.rider(r, 1); if (q?.kind === 'npc') this.dismount(q, true); // a companion gets off with the driver
+    const q = seat || this.w.role === 'client' ? null : this.rider(r, 1); if (q?.kind === 'npc') this.dismount(q, true); // a companion gets off with the driver
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -194,25 +200,33 @@ export class Rides {
     this.say(p, r.alone ? 'You ride alone. X: somebody may get on behind' : 'The next one beside you gets on behind');
   }
 
-  /** Thrown off, with everybody on it. */
-  private throwOff(r: Ride, k: Knock | null, why: 'crash' | 'grab' = 'crash'): void {
-    const m = r.m, w = this.w, v = k?.v ?? 0, side = m.lean > 0.05 ? 1 : m.lean < -0.05 ? -1 : w.rand() < 0.5 ? -1 : 1;
-    const vx = m.ivx, vz = m.ivz;
-    this.tell(r, why, v);
+  /**
+   * Thrown off, with everybody on it. Co-op: the driver's own computer decides a fall and throws the driver, the host throws
+   * everybody else (`told`: the driver has reported it) and has them fly on their own computers (Survivor.rideThrown).
+   */
+  throwOff(r: Ride, k: Knock | null, why: 'crash' | 'grab' = 'crash', told = false): void {
+    const m = r.m, w = this.w, v = k?.v ?? 0, side = m.lean > 0.05 ? 1 : m.lean < -0.05 ? -1 : Math.sin(m.x * 7 + m.z * 3) < 0 ? -1 : 1; // (not by chance: it falls to the same side everywhere)
+    this.knock = k; this.tell(r, why, v); this.knock = null;
     for (const seat of [0, 1] as const) {
       const p = this.rider(r, seat); if (!p) continue;
-      this.dismount(p, true);
-      const q = k?.kind === 'slip' ? 0.75 : k?.kind === 'land' ? 0.7 : 0.5;
-      p.pos.set(m.x - Math.sin(m.yaw) * SEAT_Z[seat], m.y + 0.35, m.z - Math.cos(m.yaw) * SEAT_Z[seat]);
-      if (k?.kind === 'wall') { p.pos.x += k.nx * 0.25; p.pos.z += k.nz * 0.25; }
-      p.vel.set(vx * q, 0, vz * q); p.vy = k ? Math.min(4, 1.2 + v * 0.25) : 1; p.grounded = false; p.tumbleT = why === 'grab' ? 0.35 : 0;
-      p.yaw = Math.hypot(vx, vz) > 1 ? Math.atan2(-vx, -vz) : m.yaw;
+      if (w.role === 'client' && p.id !== w.localPlayerId) continue;
+      const far = this.net.remote(p);
+      if (far) { this.dismount(p, true); p.rideThrown = !(told && !seat); } else this.fling(r, p, k);
       const dmg = why === 'grab' ? RIDE.grabHurt : Math.min(RIDE.hurtMost, Math.max(0, v - RIDE.hurtFrom) * RIDE.hurt);
-      if (dmg > 0) this.hurt(p, Math.round(dmg));
+      if (dmg > 0 && !(far && told && !seat)) this.hurt(p, Math.round(dmg));
     }
     r.on = false; r.kick = -1; r.grab = 0; r.horn = false;
     r.hp = Math.max(0, r.hp - v * RIDE.knock);
     m.tip(side);
+  }
+  /** One of them flies off; `k` null: pulled off. */
+  fling(r: Ride, p: Survivor, k: Knock | null): void {
+    const m = r.m, v = k?.v ?? 0, vx = m.ivx, vz = m.ivz, seat = p.anim.mount?.seat ?? 0, q = k?.kind === 'slip' ? 0.75 : k?.kind === 'land' ? 0.7 : 0.5;
+    this.dismount(p, true);
+    p.pos.set(m.x - Math.sin(m.yaw) * SEAT_Z[seat], m.y + 0.35, m.z - Math.cos(m.yaw) * SEAT_Z[seat]);
+    if (k?.kind === 'wall') { p.pos.x += k.nx * 0.25; p.pos.z += k.nz * 0.25; }
+    p.vel.set(vx * q, 0, vz * q); p.vy = k ? Math.min(4, 1.2 + v * 0.25) : 1; p.grounded = false; p.tumbleT = k ? 0 : 0.35;
+    p.yaw = Math.hypot(vx, vz) > 1 ? Math.atan2(-vx, -vz) : m.yaw;
   }
   private hurt(p: Survivor, dmg: number): void {
     if (p.kind === 'npc') dmg *= RIDE.hurtMate;
@@ -234,7 +248,7 @@ export class Rides {
       const n = p.weapons.length; let t = h.weaponSlot >= 0 ? h.weaponSlot : -1;
       if (h.weaponScroll) for (let q = 1; q < n && t < 0; q++) { const c = (p.current + h.weaponScroll * q + n * q) % n; if (ONE_HAND.includes(p.weapons[c].id)) t = c; }
       h.weaponScroll = 0; h.weaponSlot = t;
-      if (t >= 0 && p.weapons[t] && !ONE_HAND.includes(p.weapons[t].id)) { h.weaponSlot = -1; this.say(p, 'One hand stays on the bars: pistol, revolver or SMG', 'warn'); }
+      if (t >= 0 && p.weapons[t] && !ONE_HAND.includes(p.weapons[t].id)) { h.weaponSlot = -1; if (this.w.role !== 'client') this.say(p, 'One hand stays on the bars: pistol, revolver or SMG', 'warn'); }
     }
     return h;
   }
@@ -242,11 +256,11 @@ export class Rides {
   /** One tick at the bars (or behind, where there is nothing to do). Runs on the rider's own machine. */
   drive(p: Survivor, i: PlayerInput, dt: number): void {
     const r = this.of(p); if (!r) { p.rideId = 0; return; }
-    const mt = p.anim.mount; if (mt) mt.on = Math.min(1, mt.on + dt / 0.45);
+    const mt = p.anim.mount; if (mt) mt.on = Math.min(1, mt.on + dt / RIDE.mount);
     if (r.seats[0] !== p.id) return;
     const m = r.m, c = this.ctl, ready = !mt || mt.on >= 1;
     c.throttle = ready && i.moveZ > 0 ? i.moveZ : 0; c.brake = ready && i.moveZ < 0 ? -i.moveZ : 0; c.rear = i.brake; c.steer = i.moveX;
-    r.horn = i.horn;
+    r.horn = i.horn; if (!r.fuel) r.on = false;
     // the starter: by itself once somebody sits on it or opens the throttle
     if (!r.on && ready && r.kick < 0 && (c.throttle > 0 || (r.marked && m.speed < 1)) && r.fuel > 0 && r.hp > 0 && !r.need.length) { r.kick = 0; this.tell(r, 'kick'); }
     if (r.kick >= 0) {
@@ -265,11 +279,11 @@ export class Rides {
   }
 
   /** What is light and stands in the way flies off. */
-  private sweep(r: Ride, dt: number): void {
+  sweep(r: Ride, dt: number): void {
     const m = r.m, v = m.speed, T = RIDE; if (v < T.sweep) return;
     const s = Math.sin(m.yaw), c = Math.cos(m.yaw), e = m.spec.half * Math.sign(m.v || 1), k = dt + 0.12 / v;
     inTheWay(this.w.collision, m.x + s * e, m.z + c * e, m.x - s * e + m.vx * k, m.z - c * e + m.vz * k, 0.3, m.y + 0.05, (i, t) => {
-      fell(this.w.collision, i);
+      fell(this.w.collision, i); if (this.w.role === 'host') { this.w.shared.felled.push(i); this.w.touch(); }
       this.w.events.emit('topple', { i, vx: m.vx, vz: m.vz, position: new THREE.Vector3(m.x - s * e, m.y + 0.4, m.z - c * e) });
       const q = 1 - t.kg / (t.kg + T.mass); m.vx *= q; m.vz *= q; m.lean += (this.w.rand() - 0.5) * 0.006 * t.kg;
       r.hp = Math.max(0, r.hp - t.kg * T.sweepWear);
@@ -305,11 +319,11 @@ export class Rides {
   /** Before the survivors act. */
   update(dt: number): void {
     const w = this.w;
-    this.garage.update(dt);
+    this.garage.update(dt); this.net.publish();
     for (const r of this.list) {
       for (const seat of [0, 1] as const) {
         const p = this.rider(r, seat);
-        if (!p) { r.seats[seat] = 0; continue; }
+        if (!p) { if (r.seats[seat] && !seat && r.m.speed > 1) r.m.tip(Math.sign(r.m.lean) || 1); r.seats[seat] = 0; continue; } // (they have left the game)
         if (!p.active) { const v = r.m.speed; this.dismount(p, true); if (!seat) r.m.tip(v > 1 ? Math.sign(r.m.lean) || 1 : 1); }
       }
       if (!r.seats[0]) { const ox = r.m.x, oz = r.m.z; r.on = false; r.m.idle(dt, w.collision); this.keepIn(r.m, ox, oz); continue; }
@@ -335,6 +349,9 @@ export class Rides {
     }
   }
 
+  /** Co-op, the rider's own computer: what its machine runs into is felt here at once; what it does to them, the host says. */
+  settleOwn(p: Survivor): void { const r = this.drives(p); if (r) { this.ram(r); if (this.of(p)) this.seat(r); } }
+
   seat(r: Ride): void {
     const m = r.m;
     for (const seat of [0, 1] as const) {
@@ -348,10 +365,11 @@ export class Rides {
 
   /** Infected in front of the wheel: knocked over at speed, a dead stop against the big ones, pushed aside when slow. */
   private ram(r: Ride): void {
-    const w = this.w, m = r.m, T = RIDE, s = Math.sin(m.yaw), c = Math.cos(m.yaw), by = this.rider(r, 0);
-    w.forZombiesNear(m.x, m.z, 2.4, (z) => {
+    const w = this.w, m = r.m, T = RIDE, s = Math.sin(m.yaw), c = Math.cos(m.yaw), by = this.rider(r, 0), here = w.role === 'client', far = this.net.remote(by), wide = far ? 0.2 : 0; // (a guest meets them where they were a moment ago)
+    const near = (f: (z: Zombie) => void): void => { if (!here) w.forZombiesNear(m.x, m.z, 2.4, f); else for (const z of w.zombies) if (Math.abs(z.pos.x - m.x) < 2.4 && Math.abs(z.pos.z - m.z) < 2.4) f(z); };
+    near((z) => {
       if (!z.alive || z.mantle || Math.abs(z.pos.y - m.y) > 1.2) return;
-      const dx = z.pos.x - m.x, dz = z.pos.z - m.z, f = -dx * s - dz * c, a = dx * c - dz * s, L = 0.85 + z.radius, W = 0.26 + z.radius;
+      const dx = z.pos.x - m.x, dz = z.pos.z - m.z, f = -dx * s - dz * c, a = dx * c - dz * s, L = 0.85 + z.radius + wide, W = 0.26 + z.radius + wide;
       if (Math.abs(f) > L || Math.abs(a) > W) return;
       const v = Math.abs(m.v), ahead = f * Math.sign(m.v || 1) > 0, big = BIG.has(z.type);
       if (v >= T.runFrom && ahead && !r.m.lie) {
@@ -359,12 +377,12 @@ export class Rides {
         this.hitAt.set(z.id, w.time);
         const dir = _dir.set(-s * 0.9 + (c * Math.sign(a || 1)) * 0.35, 0.1, -c * 0.9 - (s * Math.sign(a || 1)) * 0.35).normalize();
         const dmg = T.runHit + T.runMore * (v - T.runFrom);
-        w.damageZombie(z, dmg, by, _at.set(z.pos.x, z.pos.y + 0.8, z.pos.z), dir, false, null, 'ride');
-        if (!z.alive) w.events.emit('special', { id: z.id, type: z.type, act: 'runover', position: z.pos.clone(), vx: m.vx, vz: m.vz });
+        if (!here) w.damageZombie(z, dmg, by, _at.set(z.pos.x, z.pos.y + 0.8, z.pos.z), dir, false, null, 'ride');
+        if (!z.alive && !here) w.events.emit('special', { id: z.id, type: z.type, act: 'runover', position: z.pos.clone(), vx: m.vx, vz: m.vz });
         this.tell(r, 'ram', v);
         r.hp = Math.max(0, r.hp - T.runWear * m.spec.wear * (big ? 4 : 1));
         if (big) {
-          const fall = v > T.bigFall; z.stunT = Math.max(z.stunT, z.type === 'proctor' ? 0.2 : 0.7);
+          const fall = v > T.bigFall && !far; z.stunT = Math.max(z.stunT, z.type === 'proctor' ? 0.2 : 0.7);
           m.ivx = m.vx; m.ivz = m.vz;
           if (fall) { m.vx *= 0.1; m.vz *= 0.1; this.throwOff(r, { kind: 'wall', v: v * 0.85, nx: -dx / (Math.hypot(dx, dz) || 1), nz: -dz / (Math.hypot(dx, dz) || 1) }); } else { m.vx *= 1 - T.bigCost; m.vz *= 1 - T.bigCost; }
           return;
@@ -377,7 +395,7 @@ export class Rides {
       // slow: shoulder against shoulder
       const ow = W - Math.abs(a), ol = L - Math.abs(f), k = big ? 0.15 : 0.55;
       const nx = ow < ol ? c * Math.sign(a || 1) * ow : -s * Math.sign(f) * ol, nz = ow < ol ? -s * Math.sign(a || 1) * ow : -c * Math.sign(f) * ol;
-      z.pos.x += nx * k; z.pos.z += nz * k; w.collision.resolveBody(z.pos, z.radius, z.pos.y, z.height);
+      if (!here) { z.pos.x += nx * k; z.pos.z += nz * k; w.collision.resolveBody(z.pos, z.radius, z.pos.y, z.height); }
       if (ol <= ow || ahead) { m.vx *= 0.97; m.vz *= 0.97; }
       if (ol <= ow) { m.x -= nx * (1 - k) * 0.5; m.z -= nz * (1 - k) * 0.5; }
     });
