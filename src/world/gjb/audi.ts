@@ -227,7 +227,7 @@ function lobby(kit: WorldKit, art: OperaArt): void {
     const m = camera.matrixWorld.elements, x = m[12], y = m[13], z = m[14], low = y > -0.5 && y < L1 - 0.3;
     const v = (low && ((z > nz0 - 0.3 && z < z1 + 0.5 && x > x0 - 0.3 && x < x1 + 0.3) || (x > p0 - 0.3 && x < p1 + 0.5 && z >= z1 && z < 43.2) || (x > up[0] - 0.5 && x < up[1] && z > zu && z < 28)))
       || (y >= L1 - 0.3 && y < 12 && x > 44 && x < 66 && z > -10.5 && z < 2 && sees(camera, well)) || (z > 43 && z < 95 && y < 16 && x > -10 && x < 60 && sees(camera, yard)) || (z <= nz0 && z > -66 && y > -8 && y < 5.5 && x > 16 && x < 60 && sees(camera, north));
-    near.visible = v; far.visible = !v;
+    near.visible = v; far.visible = !v && z > 42.9 && y < 24;
   };
 }
 /** Three corners in the world as vertices of a triangle facing north. */

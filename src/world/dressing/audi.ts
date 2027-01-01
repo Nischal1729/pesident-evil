@@ -1,15 +1,19 @@
 import { GJB_AUDI as A } from '../layout';
-import type { PutOpts } from './kit';
+import { Box3, Vector3 } from 'three';
+import type { PutOpts, Room } from './kit';
 import type { Stage } from './stage';
 
-const PI = Math.PI, H = PI / 2;
+const PI = Math.PI, H = PI / 2, box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
+/** the rooms themselves, the gallery before the way in, the yard before the shutter, the foyer round the stair */
+const ROOM: Room = { id: 'audi', boxes: [box(16, -1, -36, 60, 5.8, 46), box(8, -1, 42, 42, 6, 66), box(44, 5.7, -10, 66, 9.5, 2)] };
 
 /**
  * Audi 1A and the lobby of the small halls (gjb/audi.ts): a revision class that nobody left. Bags and books on the seats, a last
  * slide still up, a trail to the side door; in the lobby somebody has pushed furniture against the doors of 2A and 2B, from outside.
  * Places in the hall are [s, t] in its frame, heights above the road. Aisles, doors, steps and the middle of the corridor stay free.
  */
-export function audi(s: Stage): void {
+export function audi(s: Stage): void { s.d.room = ROOM; rooms(s); s.d.room = null; }
+function rooms(s: Stage): void {
   const e = 0.004, ST = 0.854, MID = A.mid, row = (k: number): [number, number] => (k < A.front.n ? [A.front.t + k * A.front.d + 0.5, A.front.rise * (k + 1)] : [A.rear.t + (k - A.front.n) * A.rear.d + 0.5, MID + A.rear.rise * (k - A.front.n + 1)]);
   const p = (n: string, a: number, t: number, h: number, yaw = 0, o: PutOpts = {}) => s.put(n, A.cx - a, A.edge - t, yaw, { y: h + e, ...o }), q = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => s.put(n, x, z, yaw, { y: 0.04, ...o });
   const near = (f: 'papers' | 'belongings' | 'cans', a: number, t: number, h: number, r: number, n: number) => s[f](A.cx - a, A.edge - t, r, n, h + e);
