@@ -14,7 +14,7 @@ os.environ['HF_HOME'] = f'{T}/hf'; os.environ['HF_HUB_OFFLINE'] = '1'
 import numpy as np, soundfile as sf, torch
 import torch.nn as nn, torch.nn.functional as F
 from scipy import signal
-DEV = 'mps' if torch.backends.mps.is_available() else 'cpu'
+DEV = os.environ.get('EAR_DEV') or ('mps' if torch.backends.mps.is_available() else 'cpu')
 SER = ['Arousal', 'Valence', 'Fear', 'Sadness', 'Amusement', 'Elation', 'Distress', 'Shame', 'Anger', 'Authenticity', 'Monotone_vs._Expressive', 'Confident_vs._Hesitant', 'Fatigue_Exhaustion', 'Relief', 'Pride', 'Warm_vs._Cold']
 
 def snap(repo): return glob.glob(f"{T}/hf/hub/models--{repo.replace('/', '--')}/snapshots/*/")[0]
@@ -85,7 +85,7 @@ class Ear:
         p = snap('dima806/english_accents_classification'); s.acc = AutoModelForAudioClassification.from_pretrained(p).eval().to(DEV); s.af = AutoFeatureExtractor.from_pretrained(p); s.ind = [k for k, v in s.acc.config.id2label.items() if v == 'indian'][0]
         p = snap('microsoft/wavlm-base-plus-sv'); s.spk = WavLMForXVector.from_pretrained(p).eval().to(DEV); s.sf = AutoFeatureExtractor.from_pretrained(p)
         s.clap = Clap().to(DEV)
-        p = snap('laion/BUD-E-Whisper'); s.bud = WhisperModel.from_pretrained(p).encoder.eval().to(DEV); s.bf = WhisperFeatureExtractor(feature_size=80); s.heads = {h: {k: v.float().to(DEV) for k, v in load_file(f'{T}/ser/{h}.safetensors').items()} for h in SER}
+        p = snap('laion/BUD-E-Whisper'); s.bud = WhisperModel.from_pretrained(p).encoder.eval().to(DEV); s.bf = WhisperFeatureExtractor(feature_size=80); s.heads = {h: {k: v.float().to(DEV) for k, v in load_file(f'{T}/ser/{h}.safetensors').items()} for h in SER if os.path.exists(f'{T}/ser/{h}.safetensors')}
         import distillmos; s.mos = distillmos.ConvTransformerSQAModel(); s.mos.eval()
 
     @torch.inference_mode()

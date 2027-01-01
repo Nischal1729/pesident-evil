@@ -13,7 +13,7 @@ CAST = {
 # the infected are many people
 VOICE = {'mu_doubt': 'Abhay', 'mu_seat': 'Tanushree', 'mu_notes': 'Vrinda', 'mu_proxy': 'Nakul', 'mu_dosa': 'Vaidehi', 'mu_floor': 'Anirban', 'mu_nine': 'Akshat', 'mu_here': 'Nivedita',
          'op_y1': 'Sreekar', 'op_y2': 'Jahnavi', 'op_y3': 'Vasant', 'op_y4': 'Malini', 'op_y5': 'Anirban', 'op_y6': 'Nivedita', 'op_a2': 'Malini',
-         'yes_six': 'Satvik', 'air_sheet': 'Nakul', 'air_sheet2': 'Vrinda', 'b_infected_present_0': 'Abhay', 'b_infected_present_1': 'Vrinda', 'b_infected_present_2': 'Anirban', 'b_infected_present_3': 'Ahana',
+         'yes_six': 'Satvik', 'in_jeans': 'Nakul', 'in_film': 'Satvik', 'air_sheet': 'Nakul', 'air_sheet2': 'Vrinda', 'b_infected_present_0': 'Abhay', 'b_infected_present_1': 'Vrinda', 'b_infected_present_2': 'Anirban', 'b_infected_present_3': 'Ahana',
          'b_infected_present_4': 'Jahnavi', 'b_infected_present_5': 'Akshat', 'b_infected_present_6': 'Nakul', 'b_infected_present_7': 'Sreekar'}
 # how the text is handed to the voice where the subtitle alone would be read flat
 ACT = {

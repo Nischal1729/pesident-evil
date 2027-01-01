@@ -6,15 +6,21 @@ in_morning | talk | 6 | 4 | easy | both, already | fall | bright, warm and smili
 in_fest | talk | 7 | 5 | easy | Free, four | fall | delighted and teasing, grinning radio host | Shouts the second "Free!" like a prize, then drops to a dry aside for the four letters.
 pa_jingle | talk | 6 | 3 | easy | Never, free | fall | over-bright, polished, sugary advertising announcer | A loudspeaker advert. The slogan is almost sung; the sponsor line is read with a smile that means nothing.
 in_free | talk | 4 | 3 | quick | free | rise | casual, friendly, offering something to a friend | Holds a can out to Ananya. Throwaway; "free" goes up, it is the whole argument.
-in_label | talk | 4 | 1 | easy | thirst, drink | fall | reading a label aloud, then amused disbelief | Reads the label flatly, a beat, then looks at him: it's a DRINK, Rahul.
-in_sip | talk | 6 | 1 | quick | no, lab | fall | tastes something awful, a disgusted half laugh, talking to a friend | Sips, one beat of hope, then the face. "Okay, no" tumbles out; laughs at himself.
+in_label | talk | 4 | 1 | easy | thirst, drink | fall | reading a label aloud flatly, then dry disbelief, one eyebrow up | Reads it off the can, a beat, then looks at him: it's a DRINK, Rahul.
+in_sip | talk | 6 | 0 | quick | no, lab | fall | disgusted by an awful taste, grimacing, then a half laugh | Sips, one beat of hope, then the face. "Okay, no" tumbles out; laughs at himself.
 in_exam | raised | 3 | -1 | slow | three, Nobody | fall | stern, slow, bored old examiner whose voice carries through a silent hall | Said a hundred times. Three separate verdicts with silence between them.
 in_late | low | 2 | -2 | easy | late | level | dazed, flat and hollow, like somebody talking in their sleep | To nobody. The same tune every time, no idea that they said it before.
 in_ten | raised | 7 | -3 | quick | ten, clinic | rise | worried, then calling out to the people around for help | First half to Rahul, low and scared; the second half over her shoulder to the whole quad.
 in_news1 | talk | 5 | -3 | easy | forty-one, own | fall | grave, controlled television news reader, shaken at the end | Reads it clean until the last sentence; "their own families" gets to her.
 in_news2 | raised | 7 | -4 | quick | not, Lock | cut | urgent television news warning, fighting to stay calm | Goes off the prompter. Faster and faster, cut off in the middle.
+in_card | talk | 3 | 0 | easy | card | level | flat, bored, dry old gate guard, then slowly amused at catching somebody | At the gate at eight, students streaming past. "Card" as a man says it for the forty thousandth time, a beat after each; then he knows a face: unhurried, a little pleased to have caught him.
+in_jeans | talk | 5 | 2 | quick | other | rise | embarrassed, grinning, wheedling student, quick, going up at the end | Nineteen, caught again. Both "sir" are short; the grin is to be heard.
+in_jeans2 | talk | 2 | 0 | slow | other | fall | completely deadpan, flat, unhurried old guard | After a pause. No joke in the voice at all.
+in_film | talk | 5 | 2 | easy | fest | rise | amused, curious, half laughing young man, unsure, to a friend beside him | Phone in his hand, filming somebody on the ground. Half a laugh, and he really does not know.
+in_had | low | 4 | -3 | easy | three, one | fall | worried, quick, then the voice drops as he realises it about himself | The can in his hand, somebody on the floor. A quick worried report; 0.8 s in which it reaches him; the last sentence slower and quieter, nearly to himself.
+in_twice | shout | 8 | -2 | quick | twice, shut | fall | out of breath, loud and hard, giving a short order over a crowd | He has decided it this second. The weight is on "twice".
 in_lock | shout | 9 | -2 | quick | sense, inside | fall | shouting an urgent order across a gate, rough and commanding, out of breath | To a running crowd. Big breath before "inside!"; "Quickly!" cracks.
-in_sense | raised | 7 | -2 | rush | who's | rise | running, panting, out of breath, a nervous joke | Shoved through the gate with the others. Asks it between two breaths; half a laugh at the end.
+in_sense | low | 7 | -4 | quick | know, who's | rise | breathless, frightened, close, a real question | Shoved through the gate with the others, face to face with Ananya. Between two breaths; no joke in it, he is afraid of the answer.
 in_new | low | 3 | -1 | slow | new | rise | quiet, tired and alone at a microphone, holding on to hope | Six hours later, lights off. Time read like a habit; then she leans in and asks for it, small and honest.
 # ---- 1 No ID, No Entry
 c1_hello | talk | 5 | 3 | easy | see, people | fall | relieved and warm, a small laugh in the voice, close to the microphone | First living faces in hours. The joke is how she keeps from crying.
