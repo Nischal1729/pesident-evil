@@ -20,6 +20,7 @@ import { grenadeAssets } from '../render/Grenades';
 import { dressCampus } from './dressing/dress';
 import { stationAt } from './dressing/furniture';
 import { vehicleLight, warmLight } from './dressing/warm';
+import { createThinker } from './thinker';
 import { createHeroBus, HERO_BUS, type HeroBus } from './dressing/heroBus';
 import { atlasMaterial, loadKit, sharedMaterials } from './dressing/kit';
 import { initObjectiveProps } from './objectiveProps';
@@ -2068,6 +2069,8 @@ export async function buildProps(assets: Assets, collision: StaticCollision, opt
   const busMat = protos.get('college_bus')?.parts[0]?.mat as THREE.MeshStandardMaterial | undefined;
   const heroBus = busMat ? await createHeroBus(assets, busMat, await sharedMaterials(assets), collision) : null;
   if (heroBus) d.group.add(heroBus.object);
+  const thinker = await createThinker(assets);
+  if (thinker) d.group.add(thinker);
   await initObjectiveProps(assets);
   const st = d.group.userData.stats as { meshes: number; instances: number; rejected: number; counts: Record<string, number> };
   console.log(`[props] ${st.instances} instances in ${st.meshes} meshes, ${d.anchors.size} stations, ${st.rejected} spots rejected, ${(performance.now() - t0).toFixed(0)} ms`, st.counts);
