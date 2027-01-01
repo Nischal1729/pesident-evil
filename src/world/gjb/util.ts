@@ -139,7 +139,10 @@ export class GroupKit {
   lights = new GeoBuffer();
   glass = new GeoBuffer();
   ceil = new GeoBuffer({ color: true });
-  constructor(public kit: WorldKit) {}
+  /** `coarse`: the same things again with few facets, no bevels and nothing solid, for a view from another storey (gymkit.ts Rig, courtkit.ts). */
+  constructor(public kit: WorldKit, readonly coarse = false) {
+    if (coarse) { this.kit = Object.create(kit) as WorldKit; this.kit.collision = Object.assign(Object.create(kit.collision), { addPolygon() {}, addRamp() {} }); }
+  }
   b(key: DetailKey): GeoBuffer {
     let g = this.bufs.get(key);
     if (!g) this.bufs.set(key, (g = new GeoBuffer({ color: true, grain: key })));

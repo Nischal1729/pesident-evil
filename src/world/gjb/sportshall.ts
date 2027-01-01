@@ -33,15 +33,17 @@ const LINO = col('#a9a8a2'), BAND = [CAP - 0.35, CAP + 0.42] as V2;
 /** how far the clerestory stands back from the court's edge: round it, and in the east (the food hall's glass) */
 const BACK = 1.5, BE = GJB_FOOD.x0 - X1;
 
-export function buildSportsHall(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
+/** `near`: what is only seen from the hall's own storeys; `twin`: the courts' equipment once more, coarse, for the view from the cafeteria. */
+export function buildSportsHall(kit: WorldKit, g: GroupKit, near: GroupKit, twin: GroupKit, signs: SignUVs): void {
   for (const p of GJB_PIT.parts) kit.collision.addPit(p.poly, p.y);
   gymMaterials(kit);
   shell(kit, g, signs);
   stands(kit, g);
-  ends(kit, g, signs);
-  galleries(kit, g);
+  ends(near.pen(), near, signs);
+  galleries(kit, g, near);
   roof(kit, g);
   court(kit, g);
+  equipment(near.pen(), near); equipment(twin.pen(), twin);
 }
 
 // ------------------------------------------------------------------------------------------------ the pit's walls
@@ -151,7 +153,7 @@ function slateColumn(kit: WorldKit, x: number, z: number, to = SOFFIT): void {
   bf('pebble', h + 0.1, 0, FOOT, U.FOOT, 1, 0.014); bf('white', h + 0.05, FOOT, top, U.WHITE, 0.5, 0.012); bf('granite', h + 0.075, top, top + 0.05, U.SPECK, 0.5, 0.01); bf('white', h, top + 0.05, to, U.SLATE, 0.5, 0.018);
   kit.collision.addPolygon(rect(x - h - 0.08, z - h - 0.08, x + h + 0.08, z + h + 0.08), to, 'concrete', 'column');
 }
-function galleries(kit: WorldKit, g: GroupKit): void {
+function galleries(kit: WorldKit, g: GroupKit, near: GroupKit): void {
   const [h0, h1, z0h] = G.stairS, F = g.fb('polished'), c = kit.collision;
   for (const r of carve([20, HS + 0.1, XE, S], [[X0, ZN, X1, ZS], [h0, z0h, h1, S]])) F.flatPoly(rect(...r), FLOOR, LINO, 2);
   F.flatPoly(rect(20, G.link.z1 + 0.1, G.hall[0], HS + 0.1), FLOOR, LINO, 2);
@@ -181,11 +183,11 @@ function galleries(kit: WorldKit, g: GroupKit): void {
   W([XW - 0.1, S + 0.1], [XE, S + 0.1], [[(GJB_AUDI.link[0] + GJB_AUDI.link[2]) / 2 - XW + 0.1, GJB_AUDI.link[2] - GJB_AUDI.link[0], 2.5]], -1);
   for (let k = 0; k < G.bays; k++) {
     const z = Z(k + 0.5);
-    if (k % 2) shutDoor(g, [XW, z], [1, 0], 0, 1.0, col('#6a7580'));
-    if (k !== 1 && k !== 0 && k % 4 !== 2) shutDoor(g, [XE - 0.1, z + 0.6], [-1, 0], 0, k % 3 ? 1.0 : 1.8, U.SLATE_DK);
+    if (k % 2) shutDoor(near, [XW, z], [1, 0], 0, 1.0, col('#6a7580'));
+    if (k !== 1 && k !== 0 && k % 4 !== 2) shutDoor(near, [XE - 0.1, z + 0.6], [-1, 0], 0, k % 3 ? 1.0 : 1.8, U.SLATE_DK);
   }
   // south side: the open way to the small halls (audi.ts), the doors seen behind the rail in tour 7:50
-  for (const x of [36.4, 39.6, 42.8, 46, 49.2, 52.6, 56.4]) shutDoor(g, [x, S], [0, -1], 0, 1.0, U.SLATE_DK);
+  for (const x of [36.4, 39.6, 42.8, 46, 49.2, 52.6, 56.4]) shutDoor(near, [x, S], [0, -1], 0, 1.0, U.SLATE_DK);
   void c;
   // ceilings: black, with trays and red pipes along the long sides; lines of light
   for (const r of [...carve([20, HS, XE, S + 0.1], [[X0, ZN, X1, ZS]]), [XW, G.link.z1 + 0.2, G.hall[0], HS] as const]) ceiling(kit, rect(r[0], r[1], r[2], r[3]), CEIL, col('#4a2320'), g);
@@ -193,13 +195,13 @@ function galleries(kit: WorldKit, g: GroupKit): void {
   for (const z of [(HS + ZN) / 2, ZS + 2.0, S - 2.2]) for (let k = 0; k < 6; k++) { const x = X0 + 2.2 + k * 4.32; if (z > ZS + 3 && x < h1 + 0.6) continue; g.box('metal', x, CEIL - 0.09, z, 1.3, 0.05, 0.14, 0, C.white); g.light(x, CEIL - 0.125, z, 1.24, 0.02, 0.09); }
   for (const z of [S - 1.5, S - 4.6]) { g.box('metal', 23, CEIL - 0.09, z, 1.3, 0.05, 0.14, 0, C.white); g.light(23, CEIL - 0.125, z, 1.24, 0.02, 0.09); } // (before the way to the small halls)
   // over the track (tour 7:38–7:42): two perforated trays, three red pipes on black hangers, a galvanised duct, slate cross beams
-  const M = g.b('metal'), PIPE = col('#9a2024'), ZINC = col('#a3a8aa');
+  const M = near.b('metal'), PIPE = col('#9a2024'), ZINC = col('#a3a8aa');
   for (const [x, s] of [[X0, -1], [X1, 1]]) {
     const X = (d: number) => x + s * d, za = HS + 0.1, far = Math.abs((s > 0 ? XE : XW) - x);
     for (const [d, y, r] of [[2.3, CEIL - 0.39, 0.085], [2.56, CEIL - 0.4, 0.07], [2.8, CEIL - 0.41, 0.055]]) { pipe(M, [[X(d), y, za], [X(d), y, S]], r, PIPE, 12); for (let z = za + 2.4; z < S; z += 6) pipe(M, [[X(d), y, z - 0.07], [X(d), y, z + 0.07]], r + 0.014, PIPE, 12); }
-    for (const d of [0.86, 1.4]) { g.box(PERF, X(d), CEIL - 0.31, (za + S) / 2, 0.42, 0.012, S - za, 0, col('#c9c7ba')); for (const e of [-0.21, 0.21]) g.box('metal', X(d + e), CEIL - 0.28, (za + S) / 2, 0.012, 0.07, S - za, 0, ZINC); }
-    if (far > 6) { g.box('metal', X(3.55), CEIL - 0.33, (za + S) / 2, 0.62, 0.34, S - za, 0, ZINC); for (let z = za + 1.2; z < S; z += 1.5) g.box('metal', X(3.55), CEIL - 0.33, z, 0.68, 0.4, 0.035, 0, col('#8d9294')); }
-    for (let z = HS + 1; z < S; z += 2.015) { for (const d of [0.62, 1.1, 1.17, 1.63, 2.17, 2.92]) pipe(M, [[X(d), CEIL - (d > 2 ? 0.5 : 0.35), z], [X(d), CEIL, z]], 0.008, U.RAIL, 5); g.box('metal', X(1.12), CEIL - 0.35, z, 1.04, 0.035, 0.035, 0, U.RAIL); g.box('metal', X(2.54), CEIL - 0.5, z, 0.8, 0.04, 0.04, 0, U.RAIL); }
+    for (const d of [0.86, 1.4]) { near.box(PERF, X(d), CEIL - 0.31, (za + S) / 2, 0.42, 0.012, S - za, 0, col('#c9c7ba')); for (const e of [-0.21, 0.21]) near.box('metal', X(d + e), CEIL - 0.28, (za + S) / 2, 0.012, 0.07, S - za, 0, ZINC); }
+    if (far > 6) { near.box('metal', X(3.55), CEIL - 0.33, (za + S) / 2, 0.62, 0.34, S - za, 0, ZINC); for (let z = za + 1.2; z < S; z += 1.5) near.box('metal', X(3.55), CEIL - 0.33, z, 0.68, 0.4, 0.035, 0, col('#8d9294')); }
+    for (let z = HS + 1; z < S; z += 2.015) { for (const d of [0.62, 1.1, 1.17, 1.63, 2.17, 2.92]) pipe(M, [[X(d), CEIL - (d > 2 ? 0.5 : 0.35), z], [X(d), CEIL, z]], 0.008, U.RAIL, 5); near.box('metal', X(1.12), CEIL - 0.35, z, 1.04, 0.035, 0.035, 0, U.RAIL); near.box('metal', X(2.54), CEIL - 0.5, z, 0.8, 0.04, 0.04, 0, U.RAIL); }
     for (let k = 0; k <= G.bays; k++) kit.box('white', (x + (s > 0 ? XE : XW)) / 2, CEIL - 0.09, Z(k), far, 0.18, 0.5, 0, U.SLATE, 0.5);
   }
 }
@@ -256,20 +258,25 @@ function court(kit: WorldKit, g: GroupKit): void {
     for (const [x, s] of [[a, 1], [b, -1]]) { frame(Math.min(x, x + s * 5.8), z - 2.45, Math.max(x, x + s * 5.8), z + 2.45, BLUE, 0.007); arc(x + s * 5.8, z, 1.8, -Math.PI / 2, s * Math.PI - Math.PI / 2, BLUE, 0.007); arc(x + s * 1.3, z, 6.6, s > 0 ? -1.3 : Math.PI - 1.3, s > 0 ? 1.3 : Math.PI + 1.3, BLUE, 0.008); }
     frame(xm - 9, z - 4.5, xm + 9, z + 4.5, WHITE, 0.009); for (const s of [-3, 3]) line(xm + s, z - 4.5, xm + s, z + 4.5, WHITE, 0.05, 0.009);
     if (i !== 1) for (const s of [-1, 1]) { frame(xm + s * 6.2 - 3, z - 6.7, xm + s * 6.2 + 3, z + 6.7, ORANGE, 0.01); line(xm + s * 6.2 - 3, z, xm + s * 6.2 + 3, z, ORANGE, 0.05, 0.01); line(xm + s * 6.2, z - 6.7, xm + s * 6.2, z - 2, ORANGE, 0.05, 0.01); line(xm + s * 6.2, z + 2, xm + s * 6.2, z + 6.7, ORANGE, 0.05, 0.01); }
-    goal(g, X0, z, Y, 0); goal(g, X1, z, Y, Math.PI);
   }
   // red carpet round the north court: across the hall, along the west wall, back along the stands (tour 7:46–7:56); the table with the cups on it, a second bare one
   const zc = (mids[0] + mids[1]) / 2, CARPET = col('#a81d2f');
   P.flatPoly(rect(X0 + 1, zc - 0.8, X1 - 0.5, zc + 0.8), y + 0.014, CARPET, 1); P.flatPoly(rect(X0 + 1, FOOT_N + 1.8, X0 + 2.5, zc - 0.8), y + 0.014, CARPET, 1); P.flatPoly(rect(X0 + 1, FOOT_N + 0.3, xm - 2, FOOT_N + 1.8), y + 0.014, CARPET, 1);
+  // pink and blue mats at the south end (SmHn 17:50, 2025; a year before they lay at the north end, ZyeL 17:14)
+  const mx0 = X0 + 1.4, mx1 = mx0 + 10, mz1 = FOOT_S - 0.5, mz0 = mz1 - 10.5;
+  g.fb('paint').flatPoly(rect(mx0, mz0, mx1, mz1), y + 0.035, col('#2f62a8'), 1);
+  for (const [a, b] of [[mx0 + 0.9, mx0 + 4.75], [mx0 + 5.25, mx1 - 0.9]]) P.flatPoly(rect(a, mz0 + 0.9, b, mz1 - 0.9), y + 0.039, col('#b8385a'), 1);
+  for (const [a, b] of [[mx0 + 1.6, mx0 + 4.1], [mx0 + 5.9, mx1 - 1.6]]) for (const x of [a, b]) P.flatPoly(rect(x - 0.03, mz0 + 1.2, x + 0.03, mz1 - 1.2), y + 0.043, WHITE, 1);
+}
+
+/** Goals, tables with the cups, chairs and the net. */
+function equipment(kit: WorldKit, g: GroupKit): void {
+  const c = kit.collision, mids = HOOPS.map((k) => Z(k + 0.5)), zc = (mids[0] + mids[1]) / 2, xm = (X0 + X1) / 2;
+  for (const z of mids) { goal(g, X0, z, Y, 0); goal(g, X1, z, Y, Math.PI); }
   // tables in pleated cloth, one with the four cups; blue plastic chairs; the net across the north court
   dressedTable(kit, g, 30.4, FOOT_N + 1.05, Y, 2.0, 0.6, '#c9a89c', '#8a2740'); plasticChair(g, 31.9, FOOT_N + 1.3, Y, -2.5);
   const tx = 39.6; dressedTable(kit, g, tx, zc, Y, 2.9, 0.72, '#c9a89c', '#7c1f38'); for (let i = 0; i < 4; i++) cup(g, tx - 1.15 + i * 0.4, zc + 0.05, Y + 0.77, -Math.PI / 2 + 0.08 * Math.sin(i * 5));
   plasticChair(g, tx - 1.95, zc + 0.1, Y, 2.9); for (const [x, z] of [[tx - 1.95, zc + 0.1], [31.9, FOOT_N + 1.3]]) c.addPolygon(rect(x - 0.24, z - 0.24, x + 0.24, z + 0.24), 0.8, 'wood', 'prop', Y);
   { const x = X0 + 0.95, z = mids[0] + 1.3; plasticChair(g, x, z, Y, 0.1, 5); c.addPolygon(rect(x - 0.26, z - 0.26, x + 0.26, z + 0.26), 1.3, 'wood', 'prop', Y); }
   volleyNet(kit, g, xm, mids[0], Y);
-  // pink and blue mats at the south end (SmHn 17:50, 2025; a year before they lay at the north end, ZyeL 17:14)
-  const mx0 = X0 + 1.4, mx1 = mx0 + 10, mz1 = FOOT_S - 0.5, mz0 = mz1 - 10.5;
-  g.fb('paint').flatPoly(rect(mx0, mz0, mx1, mz1), y + 0.035, col('#2f62a8'), 1);
-  for (const [a, b] of [[mx0 + 0.9, mx0 + 4.75], [mx0 + 5.25, mx1 - 0.9]]) P.flatPoly(rect(a, mz0 + 0.9, b, mz1 - 0.9), y + 0.039, col('#b8385a'), 1);
-  for (const [a, b] of [[mx0 + 1.6, mx0 + 4.1], [mx0 + 5.9, mx1 - 1.6]]) for (const x of [a, b]) P.flatPoly(rect(x - 0.03, mz0 + 1.2, x + 0.03, mz1 - 1.2), y + 0.043, WHITE, 1);
 }

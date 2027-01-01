@@ -72,6 +72,13 @@ export function rubbleWall(kit: WorldKit, a: V2, b: V2, n: V2, y0: number, y1: n
   }
 }
 
+/** Wall of low courses of split stone (surfaces/coursed.ts), its face along a→b towards `n`; the same arguments as rubbleWall. */
+export function coursedWall(kit: WorldKit, a: V2, b: V2, n: V2, y0: number, y1: number, thick = 0.34, c = COURSED): void {
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.1) return;
+  const o = -thick / 2; kit.segBox('coursed', [a[0] + n[0] * o, a[1] + n[1] * o], [b[0] + n[0] * o, b[1] + n[1] * o], y0, y1, thick, c, 0, 0, 1);
+}
+const COURSED = col('#ffffff');
+
 /** Clay pots of the furniture kit, one instanced set: `s` 1 = 0.49 m across the rim, 0.38 m high. `c`: glazed or painted ones. */
 export function clayPot(kit: WorldKit, x: number, y: number, z: number, s = 1, c?: THREE.Color): void {
   const h = c?.getHex() ?? 0x8a5743; // (the model's own colour is #8a5743; the material reads colours as sRGB)
