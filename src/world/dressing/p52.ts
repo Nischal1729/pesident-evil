@@ -5,10 +5,10 @@ import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2, box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
 /** G+1 from the exam centre's corridor to the lobby, and the strip before its door in the meeting rooms; the side entrance under it, from whose stairs one looks in */
-export const ROOM: Room = { id: 'p52', boxes: [box(20, R.y - 0.4, -113, 60, R.y + 4.3, -84), box(60, R.y - 0.4, -98.5, 69, R.y + 4.3, -91), box(20, R.y - 3.6, -113, 36, R.y - 0.4, -103.5), box(46, R.y - 3.6, -113, 59, R.y - 0.4, -103.5)] };
+export const ROOM: Room = { id: 'p52', boxes: [box(20, R.y - 0.4, -113, 52, R.y + 4.3, -89), box(52, R.y - 0.4, -113, 60, R.y + 4.3, -76.1), box(60, R.y - 0.4, -98.5, 69, R.y + 4.3, -91), box(60, R.y - 0.4, -91, 63.2, R.y + 4.3, -76.1), box(20, R.y - 3.6, -113, 36, R.y - 0.4, -103.5), box(46, R.y - 3.6, -113, 59, R.y - 0.4, -103.5)] };
 
 /** the modelled furniture standing in it hides with the rest (dress.ts) */
-export const inP52 = (x: number, y: number, z: number): boolean => y > R.y - 0.2 && y < R.top + 0.3 && [R.room, R.nook, R.bay, R.bridge].some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
+export const inP52 = (x: number, y: number, z: number): boolean => y > R.y - 0.2 && y < R.top + 0.3 && [R.room, R.booths, R.nook, R.bay, R.link, R.hall].some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 
 /**
  * PESU 52 (gjb/pesu52.ts): a 52-hour hackathon that stopped somewhere in its last night. Screens still on, cans, cables, blankets under the
@@ -16,24 +16,24 @@ export const inP52 = (x: number, y: number, z: number): boolean => y > R.y - 0.2
  */
 export function pesu52(s: Stage): void { s.d.room = ROOM; room(s); s.d.room = null; }
 function room(s: Stage): void {
-  const Y = R.y + 0.012, T = R.y + 0.755, B = R.y + 1.065;
+  const Y = R.y + 0.014, T = R.y + 0.76, C = R.y + 1.046, W = R.y + 0.821;
   const q = (n: string, x: number, z: number, yaw = 0, o: PutOpts = {}) => s.put(n, x, z, yaw, { y: Y, ...o }), t = (n: string, x: number, z: number, yaw = 0, y = T) => s.put(n, x, z, yaw, { y, solid: false });
-  // the two long tables: people face each other over them (north side looks +z)
-  for (const [n, x, z, y] of [['laptop', 36.75, -101.36, 0.1], ['laptop', 39.0, -101.4, 0.3], ['laptop', 41.3, -101.36, -0.15], ['laptop', 36.8, -100.62, PI], ['laptop', 38.1, -100.66, PI - 0.3], ['laptop', 42.5, -100.6, PI + 0.2],
-    ['laptop', 36.7, -96.95, 0.2], ['laptop', 39.05, -96.98, -0.2], ['laptop', 42.5, -96.95, 0.1], ['laptop', 39.1, -96.22, PI + 0.3], ['laptop', 41.5, -96.25, PI - 0.1]] as [string, number, number, number][]) t(n, x, z, n === 'laptop' ? y + PI : y);
-  for (const [n, x, z, y] of [['books', 40.2, -101.3, 0.4], ['phones', 39.2, -100.75, 0.2], ['bottle', 41.6, -100.72, 0], ['bottle', 37.4, -96.5, 0], ['books', 38.0, -96.3, 1.2], ['plates', 40.4, -96.4, 0.3], ['toolbox', 41.4, -96.95, 0.2]] as [string, number, number, number][]) t(n, x, z, y);
-  for (const [x, z, n] of [[40.9, -101.1, 3], [37.4, -100.9, 2], [38.5, -96.7, 3], [42.0, -96.5, 2]]) s.cans(x, z, 0.28, n, T + 0.004);
+  /** on table i: `u` along it from its middle, `v` across (+ = towards its east, or south, side) */
+  const at = (i: number, u: number, v: number): [number, number] => { const [x, z, a] = R.tables[i]; return a ? [x + u, z + v] : [x + v, z + u]; }, on = (n: string, i: number, u: number, v: number, yaw: number) => t(n, ...at(i, u, v), yaw), cans = (i: number, u: number, v: number, n: number) => s.cans(...at(i, u, v), 0.24, n, T + 0.003);
+  const lap = (i: number, k: number, e: number, j = 0) => on('laptop', i, k * 0.7, e * 0.27, (R.tables[i][2] ? (e > 0 ? 0 : PI) : e * H) + j);
+  // at work until it stopped: laptops, cans, books, cables
+  for (const [i, k, e, j] of [[0, 0, 1, 0.1], [1, -1, -1, 0.2], [2, 1, 1, -0.2], [3, 0, -1, 0.1], [3, 1, 1, 0.3], [4, -1, 1, -0.1], [4, 0, -1, 0.15], [5, 1, -1, 0], [6, 0, 1, -0.3], [7, -1, -1, 0.2], [9, 1, 1, 0.1], [10, 0, -1, -0.2], [10, -1, 1, 0.1], [11, 1, -1, 0.2], [12, 0, 1, 0], [12, -1, -1, -0.15], [13, 1, 1, 0.3], [14, 0, -1, 0.1], [15, -1, 1, 0], [16, 0, 1, 0.1], [17, 1, -1, 0.2], [18, 0, 1, -0.2], [19, 1, -1, 0.1], [20, -1, 1, 0.1], [21, 0, -1, 0], [22, 1, 1, 0.2], [24, 0, -1, -0.1], [26, -1, 1, 0.3], [27, 1, -1, 0]] as number[][]) lap(i, k, e, j);
+  for (const [n, i, u, v, y] of [['books', 1, 0.5, 0.2, 0.4], ['phones', 3, -0.4, 0.3, 0.2], ['bottle', 4, 0.75, 0.1, 0], ['bottle', 11, -0.2, 0.25, 0], ['books', 12, 0.55, -0.25, 1.2], ['plates', 6, -0.6, -0.15, 0.3], ['toolbox', 14, 0.7, 0.1, 0.2], ['books', 17, -0.4, 0.2, 2.0], ['plates', 22, -0.3, -0.2, 0.9], ['clipboard', 26, 0.4, -0.1, 0.5], ['bottle', 20, 0.5, 0.2, 0], ['jug', 13, -0.5, -0.1, 0.4]] as [string, number, number, number, number][]) on(n, i, u, v, y);
+  for (const [i, u, v, n] of [[2, -0.3, 0, 3], [5, -0.4, 0.15, 2], [10, 0.6, 0, 3], [15, 0.4, -0.1, 2], [19, -0.5, 0, 3], [24, 0.6, 0.15, 2]]) cans(i, u, v, n);
   // under and beside them
-  q('backpack', 37.3, -99.85, 0.4); q('backpack', 41.2, -102.35, 2.1); q('backpack', 38.7, -95.1, 1.0); q('cable', 43.9, -101.6, 0.3, { solid: false }); q('cable', 44.0, -96.1, 1.4, { solid: false }); s.papers(39.8, -98.8, 1.6, 7, Y); s.cans(43.0, -99.0, 0.8, 4, Y); q('trashcan', 44.6, -98.9, 0.2);
-  // high tables: what there was to eat and drink
-  t('plates', 45.7, -94.7, 0.2, B); t('laptop', 46.5, -94.75, 2.6, B); s.cans(46.9, -94.5, 0.25, 3, B + 0.004); t('jug', 45.7, -102.1, 0.2, B); t('cans', 46.6, -101.95, 0.4, B);
-  q('visicooler', 53.3, -98.7, -H); q('carton', 53.2, -102.3, 0.2); q('carton', 53.25, -101.7, 1.5); q('watercan', 52.3, -92.1, 0.4); q('trashbag', 51.5, -91.95, 0.9); q('trashbag', 50.9, -92.3, 2.0); s.cans(52.2, -93.3, 0.7, 5, Y);
-  // the bay: models on the shelf, a low table, somebody's night camp
-  t('toolbox', 50.6, -107.8, 0.1, R.y + 0.815); t('microscope', 51.3, -107.8, 2.9, R.y + 0.815); t('carton', 53.3, -107.85, 0.2, R.y + 0.815); t('laptop', 51.4, -106.0, 0.5, R.y + 0.375); q('blankets', 48.2, -104.3, 0.3); q('bottle', 48.9, -103.8);
-  // the desk, the nook, the lockers
-  t('clipboard', 27.3, -100.8, H + 0.2, R.y + 1.045); t('phones', 27.5, -102.2, 0.4, R.y + 1.045); q('mattress', 26.6, -104.9, 0.05); q('blankets', 26.6, -105.1, 0.6); q('shoe', 27.5, -104.1, 0.4); q('backpack', 27.7, -105.4, 1.1); s.belongings(31.2, -103.9, 0.9, 4, Y); s.papers(30.5, -99.2, 1.4, 6, Y); q('clothes', 29.1, -92.6, 0.5);
-  q('whiteboard', 31.6, -98.2, H + 0.25);
+  q('backpack', 31.6, -102.1, 0.4); q('backpack', 41.6, -102.3, 2.1); q('backpack', 38.3, -96.4, 1.0); q('backpack', 55.6, -87.2, 0.6); q('cable', 35.0, -98.5, 0.3, { solid: false }); q('cable', 44.7, -97.6, 1.4, { solid: false }); s.papers(39.8, -99.3, 1.6, 7, Y); s.papers(55.4, -89.8, 1.5, 6, Y); s.cans(43.0, -99.4, 0.8, 4, Y); q('trashcan', 44.9, -102.2, 0.2);
+  // what there was to eat and drink; the counter and the workbench
+  q('visicooler', 53.5, -102.4, -H); q('carton', 53.4, -99.9, 0.2); q('watercan', 62.7, -92.0, 0.4); q('trashbag', 58.5, -96.8, 0.9); q('trashbag', 57.9, -97.0, 2.0); s.cans(53.0, -95.2, 0.7, 5, Y);
+  t('clipboard', 60.9, -90.45, 0.2, C); t('phones', 61.3, -90.3, 1.4, C); t('toolbox', 62.75, -84.5, H + 0.1, W); t('microscope', 62.8, -82.5, -H, W); t('carton', 62.8, -82.0, 0.2, W);
+  // somebody's night camp in the nook, one more in the small room that stands open
+  q('mattress', 26.7, -105.3, 0.05); q('blankets', 26.7, -105.4, 0.6); q('shoe', 27.6, -104.2, 0.4); q('backpack', 27.8, -106.0, 1.1); s.belongings(31.0, -103.7, 0.8, 4, Y); s.papers(30.5, -99.2, 1.4, 6, Y); q('blankets', 30.3, -93.0, 0.3); q('clothes', 47.9, -94.4, 0.5);
+  q('whiteboard', 31.9, -98.4, H + 0.25);
   // begun and not finished: a barricade before the stair to the exam centre (one walks round its east end), a trail past it
-  q('table', 25.9, -100.6, H + 0.1); q('chair', 25.6, -99.2, 0.8); q('carton', 26.0, -98.5, 0.3);
-  s.trail([[24.0, -102.6], [24.4, -98.2], [27.6, -96.4], [32.6, -94.1], [35.4, -94.2]], 0.7, Y + 0.004); s.body('blanket', 35.6, -92.6, 0.1, Y + 0.004); s.body('sheet', 55.9, -96.3, H, Y + 0.004); s.lantern(50.9, -105.0, Y);
+  q('table', 24.4, -101.4, 0.1); q('chair', 25.3, -100.4, 0.8); q('carton', 23.4, -100.3, 0.3);
+  s.trail([[25.2, -102.9], [25.4, -99.4], [28.2, -97.6], [28.6, -94.9], [32.0, -94.6]], 0.7, Y + 0.004); s.body('blanket', 40.6, -94.4, 0.1, Y + 0.004); s.body('sheet', 56.6, -95.9, H, Y + 0.004); s.lantern(50.7, -104.0, Y);
 }

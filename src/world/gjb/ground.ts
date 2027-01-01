@@ -2,7 +2,7 @@ import type { SignUVs } from '../signs';
 import { col, type WorldKit } from '../kit';
 import { GJB_AC, GJB_FOOD, GJB_G, GJB_L1, GJB_P52, GJB_PODIUM_PARTS, type V2 } from '../layout';
 import { raised } from '../raise';
-import { buildPesu52 } from './pesu52';
+import { buildPesu52, seesCourts } from './pesu52';
 import { buildGym } from './gym';
 import { buildAdmission, vestibuleWallZ } from './admission';
 import { darkGlass } from './eastglass';
@@ -38,8 +38,8 @@ export function buildGround(kit: WorldKit, signs: SignUVs): void {
   for (const r of carve([20, H, 59, G.south], [[sx0, H, sx1, G.flight[3]], [px0, G.flight[3], px1, G.south]])) flr(rect(...r));
   flr(rect(A.x[0], G.south, A.x[1], A.z[0]));
   // the rooms round the sports hall on the lobby's level stay shut: dark glass towards the court (gjb/sportshall.ts); its floor edge inside that glass
-  const [zn, zs1] = G.rails, e = 1.5, z52 = GJB_P52.room[3] + 0.2, f0 = GJB_FOOD.z0, xf = GJB_FOOD.x0;
-  for (const r of ([[20, z52, 59, zn - e], [20, zn - e, px0 - e, zs1 + e], [20, zs1 + e, xf, G.south], [xf, zn - e, 59, f0]] as R4[])) c.addPolygon(rect(...r), SOFFIT - CAP, 'concrete', 'wall', CAP);
+  const [zn, zs1] = G.rails, e = 1.5, z52 = G.hall[3], f0 = GJB_FOOD.z0, xf = GJB_FOOD.x0, x52 = GJB_P52.booths[0] - 0.2;
+  for (const r of ([[20, z52, x52, zn - e], [20, zn - e, px0 - e, zs1 + e], [20, zs1 + e, xf, G.south]] as R4[])) c.addPolygon(rect(...r), SOFFIT - CAP, 'concrete', 'wall', CAP);
   for (const r of ([[px0 - e, zn - e, px0, zs1 + e], [px1, zn - e, xf, zs1 + e], [px0, zn - e, px1, zn], [px0, zs1, px1, zs1 + e]] as R4[])) c.addPolygon(rect(...r), G.slab, 'concrete', 'wall', CAP);
   // what fills the corner between the stair to the lobby and the counters
   const zs = G.toLobby.z[1] + 0.1;
@@ -53,9 +53,9 @@ export function buildGround(kit: WorldKit, signs: SignUVs): void {
   buildGym(kit, pen, g); // under the admission hall, behind the foyer of the sports hall
   const b = G.bounds;
   const here = (cam: V3Like): boolean => cam.y < SOFFIT && cam.x > b[0] - 9 && cam.x < b[2] + (cam.z > -76 && cam.z < -19 ? 24 : 17) && cam.z > b[1] - 22 && (cam.z < b[3] + 4 || (cam.z < -6 && Math.abs(cam.x - (G.toAudi.x[0] + G.toAudi.x[1]) / 2) < 3)); // (down the stair from the small halls' lobby)
-  // from the road nobody sees the sports hall, on the lobby's level only the cafeteria looks into it; the admission hall shows at the stair's head, in PESU 52's wing and through the clerestory from close by
-  const inHall = (cam: V3Like): boolean => cam.z > (cam.y < CAP ? -113 : -78);
-  g.build('interior:gjb_ground', [38, -99], 1e9, darkGlass(kit, 'gk:farSide', SIDE_GLASS), (cam) => here(cam) && (cam.y < CAP || cam.x < 57.6 || cam.z < -101.5));
+  // from the road nobody sees the sports hall, on the lobby's level only the cafeteria and PESU 52's south and east side look into it; the admission hall shows at the stair's head, in PESU 52's wing and through the clerestory from close by
+  const inHall = (cam: V3Like): boolean => cam.z > (cam.y < CAP ? -113 : -78) || seesCourts(cam);
+  g.build('interior:gjb_ground', [38, -99], 1e9, darkGlass(kit, 'gk:farSide', SIDE_GLASS), (cam) => here(cam) && (cam.y < CAP || cam.z < -101.5 || (cam.x < 57.6 && (cam.z < -93.6 || cam.x < G.hall[0]))));
   gs2.build('interior:gjb_hall', [38, -61], 1e9, undefined, (cam) => here(cam) && inHall(cam));
   gn.build('interior:gjb_hallNear', [38, -61], 1e9, undefined, (cam) => cam.y < CAP && here(cam));
   gt.build('interior:gjb_hallFar', [38, -61], 1e9, undefined, (cam) => cam.y >= CAP && here(cam) && inHall(cam));

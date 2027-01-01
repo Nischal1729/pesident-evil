@@ -299,17 +299,26 @@ export const GJB_G = {
 };
 /**
  * PESU 52, the hackathon room on G+1 over the admission hall, between the meeting rooms (east) and the exam centre (west)
- * (gjb/pesu52.ts). That it lies there is a reading of the owner's words (reference/GJB_PLAN.md); that a room with these lamps stands on the level of the
- * stairs' heads behind glass over the west stair is in the 2025 tour (6:26–6:33).
- * `top`: its ceiling (over `y`); `room`: x0, z0, x1, z1; `split`: partition (x) with two openings (z); `nook`, `bay`: the parts with glass to the exam centre's and to
- * the lobby's stair; `bridge`: over the corner of the gallery to `east`: the way from the meeting rooms' aisle [x0, x1], `door` (z, in
- * the aisle's west front at x `front`); `west`: the way from the head of the exam centre's stair [x0, x1], [north, south] (z)
+ * (gjb/pesu52.ts). Its door stands at the end of the meeting rooms' aisle beside the cafeteria's (owner); behind glass over the parapets of both stairs
+ * one sees its tables and drum lamps (2025 tour 6:20–6:33), and a film of a hackathon in it looks out through the same glass (ANMYt700YF0 5:15–5:35).
+ * `top`: its ceiling, `beam`: underside of the beams (over `y`). Rects are x0, z0, x1, z1: `room`; `booths`: the row of small meeting rooms on its
+ * south side over the edge of the courts, `cuts` the partitions between them (x), `open` the one that stands open; `nook`, `bay`: the parts with
+ * glass to the exam centre's and to the lobby's stair; `link`: past stair S1 to `hall`, the part beside the courts' clerestory. `door`: way in from
+ * the aisle's west front (z, at x `front`); `west`: the way from the head of the exam centre's stair [x0, x1], [north, south] (z). `niche`: the long
+ * window in the north wall (x). `tables`: middles of the numbered tables, 2.2 × 1.15 m; 1 = their long side along x, else along z
  */
 export const GJB_P52 = {
-  y: GJB_G.up1, top: 3.05, room: [22.9, -103.2, 54, -91.4] as [number, number, number, number], split: 34, gaps: [[-102, -99], [-95, -93]] as V2[],
+  y: GJB_G.up1, top: 3.62, beam: 3.05, room: [22.9, -103.2, 54, -93.6] as [number, number, number, number], booths: [22.9, -93.6, 51.9, -89.35] as [number, number, number, number],
+  cuts: [25.4, 29.53, 33.67, 38, 42.33, 46.47, 50.6], open: 1,
   nook: [25.4, -106.5, 33.88, -103.2] as [number, number, number, number], bay: [47.12, -108.25, 53.85, -103.2] as [number, number, number, number],
-  bridge: [54, -97.35, 58.4, -91.4] as [number, number, number, number], east: [58.4, 63.2] as V2, door: [-94.3, -91.5] as V2, front: 63.2,
-  west: { x: [22.9, 25.2] as V2, z: [-106.2, -103.2] as V2 },
+  link: [54, -97.35, 59, -93.6] as [number, number, number, number], hall: [51.9, -93.6, 63.1, -76.25] as [number, number, number, number], door: [-94.3, -91.5] as V2, front: 63.2,
+  west: { x: [22.9, 25.2] as V2, z: [-106.2, -103.2] as V2 }, niche: [34.5, 46.7] as V2,
+  tables: [
+    ...[27.0, 30.2, 33.4, 36.6, 39.8, 43.0, 46.2, 51.4].map((x) => [x, -101.7, 0]), ...[26.2, 30.4, 33.6, 36.8, 40.0, 43.2, 46.4, 51.0].map((x) => [x, -97.1, 0]),
+    [29.2, -105.45, 1], [32.2, -105.45, 1], [49.2, -105.9, 0], [52.1, -105.9, 0], [53.9, -87.7, 0], [57.1, -87.7, 0], [60.3, -87.7, 0], [53.9, -83.7, 0], [60.3, -83.7, 0], [53.9, -79.7, 0], [57.1, -79.7, 0], [60.3, -79.7, 0],
+  ] as [number, number, number][],
+  /** the lit columns */
+  lit: [[28.6, -99.6], [48.9, -98.9], [57.1, -83.7]] as V2[],
 };
 /**
  * The gym under the admission hall, two storeys (gjb/gym.ts; gjb_tour 9:18–10:11, ZyeL 17:03–17:21): north of the sports hall's foyer, seen
