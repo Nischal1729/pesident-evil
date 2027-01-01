@@ -22,9 +22,9 @@ interface Look {
   dust: number;
 }
 const LOOK: Record<Kind, Look> = {
-  paint: { rough: 0.46, metal: 0, bump: 0.05, mottle: 0.1, wear: '#7d756b', worn: 0.6, wornMetal: 0.4, dust: 0.55 },
+  paint: { rough: 0.46, metal: 0, bump: 0.05, mottle: 0.065, wear: '#7d756b', worn: 0.6, wornMetal: 0.4, dust: 0.55 },
   chrome: { rough: 0.2, metal: 0.7, bump: 0.03, mottle: 0.1, wear: '#7a6a58', worn: 0.35, wornMetal: 0.5, dust: 0.4 },
-  steel: { rough: 0.36, metal: 0.6, bump: 0.05, mottle: 0.12, wear: '#8d8f92', worn: 0.3, wornMetal: 0.6, dust: 0.45 },
+  steel: { rough: 0.35, metal: 0.42, bump: 0.05, mottle: 0.06, wear: '#8d8f92', worn: 0.3, wornMetal: 0.6, dust: 0.45 },
   wood: { rough: 0.48, metal: 0, bump: 0.05, mottle: 0.14, wood: 1, wear: '#c2a27a', worn: 0.7, through: 0.45, dust: 0.45 },
   lam: { rough: 0.38, metal: 0, bump: 0.025, mottle: 0.06, wear: '#8a6a4a', worn: 0.28, through: 0.3, dust: 0.5 },
   plastic: { rough: 0.5, metal: 0, bump: 0.07, mottle: 0.08, wear: '#b9b4aa', worn: 0.25, through: 0.85, dust: 0.6 },
@@ -38,6 +38,8 @@ const LOOK: Record<Kind, Look> = {
   soil: { rough: 0.98, metal: 0, bump: 0.5, mottle: 0.6, wear: '#5d4a3a', worn: 0, dust: 0 },
   gloss: { rough: 0.12, metal: 0, bump: 0.01, mottle: 0.03, wear: '#55585c', worn: 0.1, through: 0.8, dust: 0.9 },
   stone: { rough: 0.2, metal: 0, bump: 0.008, mottle: 0.1, wear: '#8a8782', worn: 0.15, through: 0.9, dust: 0.5 },
+  glass: { rough: 0.06, metal: 0.1, bump: 0.004, mottle: 0.02, wear: '#55585c', worn: 0, dust: 0.16 },
+  mirror: { rough: 0.05, metal: 0.55, bump: 0.002, mottle: 0.015, wear: '#4a4d50', worn: 0.1, dust: 0.1 },
   keys: { rough: 0.55, metal: 0, bump: 0.03, mottle: 0.05, wear: '#8d8f92', worn: 0.2, through: 0.8, dust: 0.7 },
 };
 const N = Object.keys(K).length, A: THREE.Vector4[] = [], B: THREE.Vector4[] = [], C: THREE.Vector4[] = [], D: THREE.Vector4[] = [];
@@ -92,7 +94,7 @@ const colour = (fine: boolean): string => `
   if (k == ${K.leaf}) { c = mix(c, C.rgb, smoothstep(0.72, 0.98, edge) * 0.55); c *= 0.8 + 0.4 * n.b; c = mix(c, vec3(0.33, 0.24, 0.09), smoothstep(0.9, 0.99, n.g) * 0.8); }
   // polish and grease where hands and trousers go; kicks, scuffs and dried mop water below
   fuR = mix(fuR, fuR * 0.72, rub * (0.5 + n.b * 0.5) * (1.0 - B.y)); c = mix(c, c * mix(vec3(0.74, 0.68, 0.6), vec3(1.16, 1.14, 1.1), step(0.5, B.y)), rub * smoothstep(0.35, 0.8, n.a * 0.7 + n.g * 0.3) * 0.5);
-  float sc = smoothstep(0.35, 0.75, g.b + dirt * 0.25) * (0.22 + 0.6 * dirt); c = mix(c, c * 0.55 + vec3(0.012), sc * (1.0 - B.y)); fuR = mix(fuR, 0.75, sc * 0.6);
+  float sc = smoothstep(0.35, 0.75, g.b + dirt * 0.25) * (0.22 + 0.6 * dirt) * (1.0 - A.y); c = mix(c, c * 0.55 + vec3(0.012), sc * (1.0 - B.y)); fuR = mix(fuR, 0.75, sc * 0.6);
   // paint and varnish gone from the edges
   float e = smoothstep(0.62, 1.0, edge * (0.1 + 0.9 * n.g + 0.16 * m.b) + rub * 0.1 + dirt * 0.12) * C.w * step(0.5, edge) * (k == ${K.leaf} ? 0.0 : 1.0);
   c = mix(c, mix(C.rgb, c * 1.5 + 0.018, D.z) * fig * (0.75 + 0.5 * n.a), e); fuM = mix(fuM, D.x, e); fuR = mix(fuR, 0.55, e * 0.7);
@@ -125,6 +127,6 @@ export function furnitureMaterial(near = true): THREE.MeshStandardMaterial {
   float d = max(dot(T, T), dot(B, B)); if (d > 0.0) normal = normalize(normal + (T * fuN.x + B * fuN.y) * inversesqrt(d) * faceDirection); }`);
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => `furn_v4_${fine}`;
+  m.customProgramCacheKey = () => `furn_v7_${fine}`;
   return (mats[+fine] = m);
 }

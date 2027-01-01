@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { BE_FRAME, BE_LIFT, BE_TOP, bePt } from '../world/layout';
 import type { StaticCollision } from './Collision';
-import type { Survivor, Zombie } from './actors';
+import type { Survivor, Zombie, ZombieType } from './actors';
 import type { LayeredNav } from './LayeredNav';
 import type { World } from './World';
 
 /**
- * The BE block's one working lift: ground floor and 13th, nothing in between (the buttons for the other floors are taped
- * over). The cabin looks the same at both stops and nobody can see out of it, so the ride is a wait behind closed doors;
+ * The BE block's one working lift: ground floor and 12th, nothing in between (the buttons for the other floors are taped
+ * over); from there stairs lead up to the 13th. The cabin looks the same at both stops and nobody can see out of it, so the ride is a wait behind closed doors;
  * halfway through everyone inside is moved up or down the shaft. The state is plain JSON in `Shared`, timed by
  * World.time: host and clients draw the same ride from it.
  */
@@ -48,13 +48,13 @@ export class Lift {
   private thingT = 0;
   private stairT = 0;
   private strandT = 0;
-  /** infected on their way up the stairs: id → when they come out at the top */
+  /** infected on their way up the block's stairs: id → when they come in sight near the top */
   private climbing = new Map<number, number>();
   /** infected who ride up in it next time: new ones, or (endless) whoever is left below */
   private cargo = 0;
   /** the story wants it shut (cutscenes, the exam) */
   outOfUse = '';
-  /** somebody has reached the top for the first time */
+  /** somebody has come out on the 12th floor for the first time */
   onTop: (() => void) | null = null;
 
   constructor(private w: World) {}
@@ -68,7 +68,7 @@ export class Lift {
     const [s, d] = beSD(p.x, p.z);
     return s > CABIN.s0 - 0.1 - pad && s < CABIN.s1 + pad && d > CABIN.d0 - pad && d < CABIN.d1 + pad;
   }
-  /** Up on the 13th floor. */
+  /** Up on the 12th or 13th floor. */
   static top(p: { y: number }): boolean { return p.y > BE_LIFT.stops[1].y - 6; }
 
   reset(): void {
@@ -123,7 +123,7 @@ export class Lift {
       });
     };
     const Y = BE_LIFT.stops, [px, pz] = bePt(CABIN.s0 + 0.35, CABIN.d1 - 0.3);
-    put('lift_panel', [px, Y[l.at].y, pz], idle ? say(l.at ? 'Lift: down to the ground floor' : 'Lift: up to the 13th floor') : '', () => this.go(this.state.at ? 0 : 1, LIFT.board));
+    put('lift_panel', [px, Y[l.at].y, pz], idle ? say(l.at ? 'Lift: down to the ground floor' : 'Lift: up to the 12th floor') : '', () => this.go(this.state.at ? 0 : 1, LIFT.board));
     for (const i of [0, 1] as const) {
       const [x, z] = bePt(BE_LIFT.s0 - 0.5, BE_LIFT.door[1] + 0.35);
       put(`lift_call_${i}`, [x, Y[i].y, z], idle && l.at !== i ? say('Call the lift') : '', () => this.go(i, 0.4));
@@ -193,8 +193,9 @@ export class Lift {
   nextTrip(n: Survivor, p: Survivor): boolean { return this.w.time > this.strandT && Lift.top(n.pos) !== Lift.top(p.pos) && this.state.phase === 'open'; }
 
   /**
-   * Nobody is safe up there for good: infected with no way to the team take the thirteen floors of stairs, and come out
-   * of the stair heads a while later. Left behind up there, they are out of the game.
+   * Nobody is safe up there for good: infected with no way to the team take the stairs of the whole block. Most of them
+   * come up the one that is open, past the 12th floor; a few come out of the other heads on the 13th. Left behind up
+   * there, they are out of the game.
    */
   private stairs(dt: number): void {
     if ((this.stairT -= dt) > 0) return;
@@ -203,12 +204,12 @@ export class Lift {
     if (!alive.length || !w.levels) return;
     const up = alive.filter((p) => Lift.top(p.pos)), someBelow = up.length < alive.length;
     if (!up.length) this.sent.length = 0;
-    while (this.sent.length && w.time > this.sent[0]) {
-      const at = this.head(up);
-      if (!at) { if (this.noHead++ > 8) this.sent.shift(); else this.sent[0] = w.time + 2; break; }
+    while (this.sent.length && w.time > this.sent[0].t && w.director.hunters() < w.opts.maxZombies) {
+      const next = this.sent[0], at = this.head(up);
+      if (!at) { if (this.noHead++ > 8) this.sent.shift(); else next.t = w.time + 2; break; }
       this.noHead = 0;
       this.sent.shift();
-      w.spawnAt(w.director.pick(), at[0], at[1], at[2]).alerted = true;
+      w.spawnAt(next.type ?? w.director.pick(), at[0], at[1], at[2]).alerted = true;
     }
     let onTop = 0;
     for (const z of w.zombies) if (z.alive && Lift.top(z.pos)) onTop++;
@@ -223,7 +224,7 @@ export class Lift {
       if (!z.alive || Lift.top(z.pos) || z.exam || (z.dormant && w.mode === 'campaign')) continue;
       const [s, d] = beSD(z.pos.x, z.pos.z), far = Math.hypot(Math.max(0, Math.abs(s) - 30), Math.max(0, Math.abs(d - 20) - 20));
       const t = this.climbing.get(z.id);
-      if (t === undefined) { if (far < 140) this.climbing.set(z.id, w.time + 12 + w.rand() * 22 + far * 0.25); continue; }
+      if (t === undefined) { if (far < 140 || w.mode === 'endless') this.climbing.set(z.id, w.time + 12 + w.rand() * 22 + Math.min(45, far * 0.25)); continue; } // (endless: a wave stands at the far end of the campus and comes all the same)
       if (w.time < t || onTop >= room) continue;
       const at = this.head(up);
       if (!at) continue;
@@ -235,21 +236,26 @@ export class Lift {
     }
   }
 
-  private sent: number[] = [];
+  private sent: { t: number; type?: ZombieType }[] = [];
   private noHead = 0;
-  /** So many more on their way up, out of the stair heads over the next seconds (the story's share). */
-  climbers(n: number): void { for (let i = 0; i < n; i++) this.sent.push(this.w.time + 4 + i * 1.6 + this.w.rand() * 2); }
+  /** So many more on their way up, in sight over the next seconds: the story's share, and the director's while the team is up there. */
+  climbers(n: number, type?: ZombieType): void { for (let i = 0; i < n; i++) this.sent.push({ t: this.w.time + 4 + i * 1.6 + this.w.rand() * 2, type }); this.sent.sort((a, b) => a.t - b.t); }
   get stillClimbing(): number { return this.sent.length; }
 
-  /** A stair head none of them is standing next to, unseen if there is one. */
+  /** Where the next one comes in sight: seven in ten on the open stairs below the 12th floor, else at a stair head up there; none of the team next to it, unseen if possible. */
   private head(up: Survivor[]): [number, number, number] | null {
     const w = this.w, nav = w.nav as LayeredNav, ok: [number, number, number][] = [], hidden: [number, number, number][] = [];
-    for (const [s, d] of BE_TOP.spawns) {
-      const [x, z] = bePt(s, d), y = nav.surfaceY(x, z, BE_TOP.y);
-      if (y === null || up.some((p) => Math.hypot(p.pos.x - x, p.pos.z - z) < 9)) continue;
+    const look = (s: number, d: number, h: number): boolean => {
+      const [x, z] = bePt(s, d), y = nav.surfaceY(x, z, h);
+      if (y === null || Math.abs(y - h) > 0.6 || up.some((p) => Math.hypot(p.pos.x - x, p.pos.z - z) < 9 && Math.abs(p.pos.y - y) < 4)) return false;
       ok.push([x, y, z]);
-      if (!w.director.seen(x, y, z, 1.6)) hidden.push([x, y, z]);
-    }
+      // (below the 12th floor two landings are between them and whoever holds the top: what counts is whether one can look down there)
+      if (h < BE_TOP.y - 1 ? up.some((p) => [0.5, 1.6].some((v) => w.collision.los(p.pos.x, p.pos.y + 1.7, p.pos.z, x, y + v, z))) : w.director.seen(x, y, z, 1.6)) return false;
+      hidden.push([x, y, z]);
+      return true;
+    };
+    if (look(...BE_TOP.below) && w.rand() < 0.7) return hidden[0];
+    for (const [s, d] of BE_TOP.spawns) look(s, d, BE_TOP.y);
     const from = hidden.length ? hidden : ok;
     return from.length ? from[Math.floor(w.rand() * from.length)] : null;
   }

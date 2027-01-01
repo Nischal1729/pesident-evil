@@ -240,7 +240,7 @@ function whiteBoard(m: Model, w = 2.4, h = 1.2): void {
 /** Dressing table mirror with bulbs round it: back at z = 0, lower edge at y = 0. */
 function lampMirror(m: Model, w = 1.0, h = 0.9): void {
   m.hung = true; m.mat('wood', '#3a2a20', { tint: true }); for (const s of [-1, 1]) { m.box(s * (w / 2 - 0.045), h / 2, 0.018, 0.09, h, 0.034, { r: 0.006, grain: 'y' }); m.box(0, h / 2 + s * (h / 2 - 0.045), 0.018, w - 0.18, 0.09, 0.033, { r: 0.006, grain: 'x' }); }
-  m.mat('gloss', '#8b979c').box(0, h / 2, 0.012, w - 0.17, h - 0.17, 0.006, { r: 0.001 });
+  m.mat('mirror', '#c3cdd0').box(0, h / 2, 0.012, w - 0.17, h - 0.17, 0.006, { r: 0.001 });
   const B = (x: number, y: number): void => { m.at([x, y, 0.035], () => { m.mat('plastic', '#d9d5c8').lathe([[0.021, 0], [0.02, 0.012], [0.014, 0.014]], 12); m.mat('gloss', '#f3ead4').lathe([[0.012, 0.012], [0.018, 0.024], [0.029, 0.044], [0.03, 0.056], [0.022, 0.074], [0.008, 0.082], [0, 0.083]], 14); }, 0, 90); };
   const n = Math.max(2, Math.round(h / 0.22)), k = Math.max(2, Math.round(w / 0.25)); for (let i = 0; i < n; i++) for (const s of [-1, 1]) B(s * (w / 2 - 0.045), 0.05 + (i * (h - 0.1)) / (n - 1)); for (let i = 1; i < k; i++) B(-w / 2 + 0.045 + (i * (w - 0.09)) / k, h - 0.05);
 }
@@ -352,6 +352,6 @@ export const THINGS: Record<string, (m: Model, a: number[]) => void> = {
   espresso, grinder, kettle, cup_paper: (m, a) => paperCup(m, a[0]), cup_china: cupShape, till, jar, cakes: (m, a) => cakes(m, a[0], a[1], a[2]), bottle_small: (m, a) => bottle(m, a[0]),
   table_round: (m, a) => roundTable(m, a[0], a[1]), bin_dome: domeBin, files: (m, a) => files(m, a[0], a[1]), crate_plastic: (m, a) => crate(m, a[0], a[1], a[2]),
   locker: (m, a) => locker(m, a[0]), printer3d, lamp_drum: (m, a) => drumLamp(m, a[0], a[1], a[2]), speaker_box: (m, a) => speakerBox(m, a[0], a[1], a[2]), ac_indoor: (m, a) => acIndoor(m, a[0], a[1]), board_white: (m, a) => whiteBoard(m, a[0], a[1]),
-  monitor_stage: wedge, rack_server: (m, a) => rack(m, a[0], a[1], a[2]), box_switch: (m, a) => switchBox(m, a[0], a[1], a[2], a[3], a[4]), lamp_stage: (m, a) => standLamp(m, a[0]), pot_clay: clayPot, planter_cube: cubePlanter,
+  monitor_stage: wedge, rack_server: (m, a) => rack(m, a[0], a[1], a[2]), box_switch: (m, a) => switchBox(m, a[0], a[1], a[2], a[3], a[4]), lamp_stage: (m, a) => standLamp(m, a[0]), pot_clay: (m, a) => { if (a[0]) m.scale(a[0], () => clayPot(m)); else clayPot(m); }, planter_cube: cubePlanter,
   mirror_lamps: (m, a) => lampMirror(m, a[0], a[1]), rail_clothes: (m, a) => clothesRail(m, a[0], a[1]), console_sound: (m, a) => console_(m, a[0], 0), console_light: (m, a) => console_(m, a[0], 1), shelf_steel: (m, a) => steelShelf(m, a[0], a[1], a[2], a[3]),
 };

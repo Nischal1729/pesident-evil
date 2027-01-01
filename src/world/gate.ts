@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuffer } from './buildings';
+import { itemAt, pieceAt } from './dressing/furniture';
 import { rng } from './geom';
 import { col, type WorldKit } from './kit';
 import { cycad, hangingPlants, sapling } from './landscape';
@@ -102,8 +103,7 @@ function gateHouse(kit: WorldKit, signs: SignUVs): void {
   bx(kit, 'white', x0 + 0.24, ceil - 0.03, S.z0 + 0.3, xb - T, ceil, zi, col('#d9dcc2'));
   bx(kit, 'granite', x0 - 0.1, 0.02, S.z0 + 0.3, xb - T, 0.06, zi, col('#a9a69e'));
   for (const x of [x0 + 1.7, x0 + 4.4]) { bx(kit, 'emissive', x - 0.55, ceil - 0.08, -122.3, x + 0.55, ceil - 0.05, -122.2, col('#ffffff')); }
-  bx(kit, 'wood', 167.5, 0.72, S.z0 + 0.32, 168.75, 0.76, S.z0 + 0.92, col('#7a5a3c')); for (const [x, z] of [[167.55, S.z0 + 0.37], [168.7, S.z0 + 0.37], [167.55, S.z0 + 0.87], [168.7, S.z0 + 0.87]]) bx(kit, 'metal', x - 0.02, 0.06, z - 0.02, x + 0.02, 0.72, z + 0.02, STEEL);
-  bx(kit, 'paint', 167.75, 0.76, S.z0 + 0.45, 168.05, 0.785, S.z0 + 0.7, col('#a03228')); bx(kit, 'paint', 168.2, 0.76, S.z0 + 0.42, 168.52, 0.8, S.z0 + 0.72, col('#e9e6da')); // register, visitor slips
+  pieceAt('desk_plain~1.25~0.6', 168.125, 0.06, S.z0 + 0.62, Math.PI, 0x8a6a48); itemAt('booklets', 167.85, 0.82, S.z0 + 0.56, 1.4, 0.1); pieceAt('files~3~5', 168.5, 0.82, S.z0 + 0.45, Math.PI); pieceAt('cup_china', 168.2, 0.82, S.z0 + 0.72, 0.5); // register, visitor slips
   C.addPolygon(rectP(167.5, S.z0 + 0.3, 168.75, S.z0 + 0.92), 0.78, 'wood', 'prop');
   // front openings: the slatted steel door is shut, the window has bars; both are solid
   const dz0 = -123.38, dz1 = -121.95, xd = xb - T + 0.06;
@@ -117,8 +117,8 @@ function gateHouse(kit: WorldKit, signs: SignUVs): void {
   // plates, floodlight and camera on the box corner, rain-water pipe in the corner with the mural
   kit.signQuad(signs.gateEntry, xb + 0.03, 2.98, -122.55, 1.35, 0.28, 1, 0);
   kit.signQuad(signs.gateExit, x0 - 0.02, 2.86, -122.4, 0.55, 0.21, -1, 0);
-  kit.box('metal', xb + 0.1, S.boxH + 0.12, S.boxZ + 0.2, 0.12, 0.26, 0.36, 0.35, BLACK); kit.box('emissive', xb + 0.165, S.boxH + 0.12, S.boxZ + 0.18, 0.01, 0.2, 0.28, 0.35, col('#ffffff'));
-  kit.box('metal', xb + 0.03, 3.45, S.boxZ + 0.18, 0.2, 0.09, 0.09, -0.4, col('#d8d8d4'));
+  pieceAt('flood_led~0.34~0.26~0', xb, S.boxH - 0.22, S.boxZ + 0.28, Math.PI / 2); kit.box('emissive', xb + 0.1595, S.boxH - 0.22, S.boxZ + 0.28, 0.003, 0.19, 0.27, 0, col('#ffffff'));
+  pieceAt('camera_bullet~14~-20~0.12', xb, 3.3, S.boxZ + 0.28, Math.PI / 2);
   kit.buf('paint', xb, S.z1).cylinder(xb + 0.08, 0, S.z1 - 0.1, 0.055, S.boxH - 0.15, 8, col('#8f9296'), false);
   kit.lampPoints.push(new THREE.Vector3(xb + 1.4, 4.2, S.boxZ - 0.6));
 }
@@ -133,7 +133,7 @@ function guardRoom(kit: WorldKit, signs: SignUVs): void {
   windowIn(kit, [R.x1 - 0.1, R.z1 - 1.4], [R.x1 - 0.1, R.z1 - 0.75], 1.0, 2.15, 0, { nx: 1, ny: 2, glass: col('#15191c') });
   const w: Opening[] = [{ s0: 0.5, s1: 1.4, y0: 0, y1: 2.1 }, { s0: 2.0, s1: 3.1, y0: 1.0, y1: 2.1 }];
   wallWith(kit, 'white', [R.x0 + 0.1, R.z0], [R.x0 + 0.1, R.z1], 0, R.h, 0.2, w, WHITE);
-  bx(kit, 'metal', R.x0 + 0.08, 0.02, R.z0 + 0.5, R.x0 + 0.12, 2.1, R.z0 + 1.4, STEEL); bx(kit, 'metal', R.x0 + 0.04, 1.0, R.z0 + 1.22, R.x0 + 0.08, 1.06, R.z0 + 1.34, col('#a9adb0'));
+  bx(kit, 'metal', R.x0 + 0.08, 0.02, R.z0 + 0.5, R.x0 + 0.12, 2.1, R.z0 + 1.4, STEEL); pieceAt('door_lever~-1', R.x0 + 0.08, 1.02, R.z0 + 1.3, -Math.PI / 2);
   windowIn(kit, [R.x0 + 0.1, R.z0 + 2.0], [R.x0 + 0.1, R.z0 + 3.1], 1.0, 2.1, 0, { nx: 2, bars: 7, glass: col('#1d2429') });
   bx(kit, 'dark', R.x0 + 0.24, 0, R.z0 + 0.2, R.x1 - 0.24, R.h, R.z1 - 0.24, col('#14171a'));
   // roof planter: a white fascia 0.75 m high all round, standing out over the walls, planted to the brim
@@ -177,10 +177,9 @@ function studentWalk(kit: WorldKit, signs: SignUVs): void {
     b.box(xw, 0.52, (z0 + z1) / 2, 0.02, 0.8, w - 0.12, 0, SHEET);
     for (let i = 1; i < 7; i++) b.box(xw, 1.6, z0 + 0.03 + ((w - 0.1) * i) / 7, 0.025, 1.26, 0.025, 0, STEEL);
   }
-  for (let i = 0; i < 7; i++) b.box(xw + 0.045, 1.08 - Math.sin((i / 6) * Math.PI) * 0.13, mid - 0.15 + i * 0.05, 0.02, 0.03, 0.045, 0, col('#9aa0a6'));
-  kit.box('metal', xw + 0.06, 0.9, mid, 0.03, 0.075, 0.06, 0, col('#b08d3a'));
+  pieceAt('chain_lock~0.075', xw, 1.12, mid, Math.PI / 2);
   // ID card reader on a post by the low building's wall, a bench for the guard opposite
-  kit.box('metal', 165.9, 0.55, za + 0.2, 0.1, 1.1, 0.1, 0, col('#8d9296')); kit.box('dark', 165.95, 1.16, za + 0.2, 0.16, 0.24, 0.05, 0.2, BLACK); kit.box('emissive', 165.96, 1.18, za + 0.229, 0.1, 0.07, 0.005, 0.2, col('#3f8f5a'));
+  pieceAt('reader_post', 165.9, 0.095, za + 0.2, 0.2);
   C.addPolygon(rectP(R.x0 - 0.25, za, 168.6, zb), 0.36, 'concrete', 'wall', H);
   C.setLip(C.addSegment([xw, za], [xw, zb], 0.2, H, 'concrete', 'wall'), 1, 0);
 }
@@ -267,28 +266,23 @@ function forecourtWalk(kit: WorldKit): void {
 function booms(kit: WorldKit, signs: SignUVs): void {
   const red = col('#b8281e'), white = col('#eceae4'), pole = col('#5b6268');
   for (const [x, z, h] of [[148.9, -124.3, 4.6], [150.6, -137.1, 4.8]]) {
-    kit.box('paint', x, 0.5, z, 0.32, 1.0, 0.28, 0, red); kit.box('dark', x, 1.02, z, 0.36, 0.06, 0.32, 0, BLACK);
-    for (let k = 0; k < 7; k++) kit.box('paint', x + 0.05 + k * 0.012, 0.95 + ((k + 0.5) * h) / 7, z, 0.07, h / 7, 0.09, 0, k % 2 ? white : red);
+    pieceAt(`boom~${h}`, x, 0.06, z, z > -130 ? Math.PI / 2 : -Math.PI / 2);
     kit.collision.addCircle(x, z, 0.2, 1.1, 'metal', 'prop');
   }
-  { const [x, z] = [147.4, -123.7]; kit.box('metal', x, 1.55, z, 0.08, 3.1, 0.08, 0, pole); kit.box('metal', x + 0.05, 2.62, z, 0.03, 0.84, 1.64, 0, pole); kit.signQuad(signs.roadSigns[3], x + 0.07, 2.62, z, 1.6, 0.8, 1, 0, false); kit.collision.addCircle(x, z, 0.08, 3, 'metal', 'prop'); }
+  { const [x, z] = [147.4, -123.7]; pieceAt('sign_board~1.64~0.84~2.62~3.1', x + 0.055, 0, z, Math.PI / 2); kit.signQuad(signs.roadSigns[3], x + 0.07, 2.62, z, 1.6, 0.8, 1, 0, false); kit.collision.addCircle(x, z, 0.08, 3, 'metal', 'prop'); }
   // where the small road to the two-wheeler parking turns off: a blue board for those who come through the gate
-  { const [x, z] = [149.75, -124.0]; kit.box('metal', x, 1.35, z, 0.07, 2.7, 0.07, 0, pole); kit.box('metal', x + 0.045, 2.25, z, 0.025, 0.9, 1.5, 0, pole); kit.signQuad(signs.bikeParking, x + 0.062, 2.25, z, 1.46, 0.86, 1, 0, false); kit.collision.addCircle(x, z, 0.08, 2.7, 'metal', 'prop'); }
-  { const [x, z] = ENTRY_POST; kit.box('dark', x, 0.07, z, 0.7, 0.14, 0.7, 0, col('#2b2d30')); kit.box('metal', x, 1.35, z, 0.07, 2.6, 0.07, 0, pole);
-    for (const [k, y, s] of [[0, 2.72, 0.82], [1, 2.02, 0.68], [2, 1.32, 0.68]]) { kit.signQuad(signs.roadSigns[k], x + 0.05, y, z, s, s, 1, 0); kit.box('metal', x + 0.035, y, z, 0.012, 0.12, s * 0.5, 0, pole); }
+  { const [x, z] = [149.75, -124.0]; pieceAt('sign_board~1.5~0.9~2.25~2.74', x + 0.048, 0, z, Math.PI / 2); kit.signQuad(signs.bikeParking, x + 0.062, 2.25, z, 1.46, 0.86, 1, 0, false); kit.collision.addCircle(x, z, 0.08, 2.7, 'metal', 'prop'); }
+  { const [x, z] = ENTRY_POST; pieceAt('sign_post', x + 0.036, 0.06, z, Math.PI / 2);
+    for (const [k, y, s] of [[0, 2.72, 0.82], [1, 2.02, 0.68], [2, 1.32, 0.68]]) { kit.signQuad(signs.roadSigns[k], x + 0.05, y, z, s, s, 1, 0); }
     kit.collision.addCircle(x, z, 0.2, 2.8, 'metal', 'prop'); }
-  { const pts = [ENTRY_POST, ...ENTRY_CONES.slice(0, 8)], b = kit.buf('paint', 142, -132); // plastic chain, red and white by turns, sagging
-    for (let i = 1; i < pts.length; i++) { const [p, q] = [pts[i - 1], pts[i]], at = (f: number): [number, number, number] => [p[0] + (q[0] - p[0]) * f, 0.74 - Math.sin(f * Math.PI) * 0.17, p[1] + (q[1] - p[1]) * f]; for (let k = 0; k < 8; k++) b.beam(at(k / 8), at((k + 1) / 8), 0.026, 0.026, k % 2 ? white : red); } }
-  for (const x of [148.9, 145.6]) for (let z = -136.6; z < -125.4; z += 0.5) kit.box('dark', x, 0.085, z + 0.25, 0.34, 0.035, 0.47, 0, col(Math.round((z + 136.6) * 2) % 2 ? '#2a2a29' : '#4b4534'));
+  { const pts = [ENTRY_POST, ...ENTRY_CONES.slice(0, 8)], n = pts.length; // plastic chain, red and white by turns, sagging
+    for (let i = 1; i < n; i++) { const [p, q] = [pts[i - 1], pts[i]], L = Math.hypot(q[0] - p[0], q[1] - p[1]); pieceAt(`chain~${L.toFixed(2)}~0.17`, (p[0] + q[0]) / 2, 0.74, (p[1] + q[1]) / 2, Math.atan2(p[1] - q[1], q[0] - p[0])); } }
+  for (const x of [148.9, 145.6]) for (const [z, n] of [[-135.6, 4], [-133.6, 4], [-131.6, 4], [-129.6, 4], [-127.6, 4], [-126.1, 2]]) pieceAt(`hump~${n}`, x, 0.066, z, Math.PI / 2);
 }
 
 /** Folding lattice barriers in orange and maroon: drawn out in a line on the paver strip between the forecourt and the service road (March 2026 walk 0:20), two packed ones by the planter. */
 function lattices(kit: WorldKit): void {
-  const orange = col('#d08a1e'), maroon = col('#8c2f2a'), foot = (a: V2, dir: V2) => {
-    const b = kit.buf('paint', a[0], a[1]), n: V2 = [-dir[1], dir[0]];
-    b.box(a[0], 0.62, a[1], 0.09, 0.98, 0.09, 0, orange); b.cylinder(a[0], 1.1, a[1], 0.085, 0.09, 8, orange);
-    for (const s of [-1, 1]) { const e: V2 = [a[0] + n[0] * s * 0.34, a[1] + n[1] * s * 0.34]; b.beam([a[0], 0.3, a[1]], [e[0], 0.09, e[1]], 0.06, 0.05, orange); b.box(e[0], 0.05, e[1], 0.08, 0.1, 0.08, 0, col('#2a2a29')); }
-  };
+  const orange = col('#d08a1e'), maroon = col('#8c2f2a'), foot = (a: V2, dir: V2) => pieceAt('foot_lattice', a[0], 0.06, a[1], Math.atan2(-dir[1], dir[0]));
   const drawn = (a: V2, e: V2) => {
     const L = Math.hypot(e[0] - a[0], e[1] - a[1]), d: V2 = [(e[0] - a[0]) / L, (e[1] - a[1]) / L], n = Math.round(L / 0.29), b = kit.buf('paint', a[0], a[1]);
     foot(a, d); foot(e, d);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GeoBuffer } from './buildings';
 import { col, type WorldKit } from './kit';
-import { FURNITURE } from './dressing/furniture';
+import { FURNITURE, pieceAt } from './dressing/furniture';
 import { buildBEBridge } from './beShell';
 import { D, hq, P, P3at, rect, ROT, S, vqD, vqS, bx } from './be/frame';
 import { buildBEInterior, type EntranceGlass } from './be/interior';
@@ -92,7 +92,6 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): EntranceGlass {
   {
     const WH = BE_NORTH.walk.h, LG = BE_NORTH.walk.ledge, pink = col('#a58c80'), white = col('#d9d8d2'); void pink;
     const wb = kit.buf('granite', P(0, -1)[0], P(0, -1)[1]);
-    const stoneB = kit.buf('stone', P(0, -1)[0], P(0, -1)[1]);
     for (const [s0, s1] of [[BE_SHELL.s0, PL.s0], [PL.s1, BE_SHELL.s1 - 0.1]] as V2[]) {
       // small pink pavers and a white drain ledge along the road (2026); round the north corner beNorth.ts goes on
       const WD = s1 < 0 ? -BE_NORTH.walk.east : -3.1;
@@ -114,8 +113,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): EntranceGlass {
         const q = P(s, -0.45);
         if (k < (dir > 0 ? 2 : 1)) pottedPlant(kit, q[0], WH, q[1], 1.0, true); // (2026: a few pots by the entrance, none further along)
         if (dir > 0 && k % 6 === 4) { // ventilation box between the pots (the low white boxes with grilles)
-          bx(stoneB, s - 0.7, s + 0.7, -1.75, -0.95, WH, WH + 0.5, col('#f1efea'), 0.5);
-          bx(stoneB, s - 0.55, s + 0.55, -1.77, -1.74, WH + 0.1, WH + 0.35, col('#55585c'), 0.5);
+          { const q = P(s, -1.35); pieceAt('vent_box', q[0], WH, q[1], Math.atan2(-D[0], -D[1])); }
           kit.collision.addPolygon(rect(s - 0.7, s + 0.7, -1.75, -0.95), WH + 0.5, 'concrete', 'prop', 0);
         }
       }
@@ -186,7 +184,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): EntranceGlass {
   {
     // litter bins by the kerb
     for (const [x, z, c] of [[0.35, -171.2, '#2c5a42'], [0.4, -172.1, '#2c5a42'], [0.5, -173.2, '#c9a61f']] as [number, number, string][]) {
-      kit.box('paint', x, 0.5, z, 0.58, 0.95, 0.58, 0.1, col(c)); kit.box('paint', x, 1.0, z, 0.66, 0.08, 0.66, 0.1, col(c).multiplyScalar(0.8));
+      pieceAt('bin_wheels', x, 0.02, z, -Math.PI / 2 + Math.sin(z * 7) * 0.12, parseInt(c.slice(1), 16));
       kit.collision.addCircle(x, z, 0.36, 1.0, 'metal', 'prop');
     }
   }

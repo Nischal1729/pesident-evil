@@ -53,7 +53,7 @@ export function south(s: Stage): void {
   s.beacon(-8.7, 50.3); s.beacon(-11.3, 34.2);
 
   // --- F-Block yard: the maintenance yard behind the annexe and the sheds, good for batteries
-  s.veh('car_burnt', 130.8, 42.6, 0.7); s.decal('scorch', 130.8, 42.6, 0.7, 6, 4.4, { alpha: 0.85, big: true }); s.put('coveredcar', 133.5, 47.4, 0.32); s.veh('auto', 130.2, 33.4, 0.08);
+  s.veh('car_burnt', 130.8, 42.6, 0.7); s.decal('scorch', 130.8, 42.6, 0.7, 6, 4.4, { alpha: 0.85, big: true }); s.put('car_cover', 132.85, 47.2, 0.32, { color: 0x7d8790 }); s.veh('auto', 130.2, 33.4, 0.08);
   for (const [x, z, h] of [[130.0, 19.9, 0], [130.05, 19.9, 0.17], [130.0, 19.95, 0.34], [129.5, 20.5, 0]]) s.put('tyre', x, z, s.turn(), { y: 0.05 + h, ...(h ? { solid: false } : {}) }); s.put('pallet', 135.3, 19.5, 0.1); s.put('pallet', 135.3, 19.5, 0.3, { y: 0.19 }); s.put('barrel_blue', 136.2, 20.4, 1); s.put('barrel_red', 136.1, 21.2, 1); s.put('barrel_blue', 132.2, 20.0, 1, { roll: H, y: 0.3, solid: false }); s.put('small_gen', 132.3, 19.5, 0.1); s.put('cage', 134.7, 20.1, H, { solid: { h: 2.2, l: 0.08 } });
   s.put('planks', 127.0, 30.0, 0.4); s.put('handtruck', 124.0, 29.0, 0.3); s.put('trashcan', 126.3, 29.0, 0.2); s.put('trashbag', 125.9, 28.7, 1); s.put('trashbag', 125.2, 29.1, 2.1); s.put('cardbox', 131.2, 56.4, 0.2); s.put('cardbox', 131.5, 55.6, 0.8, { roll: H, y: 0.3 }); s.decal('oil', 127.4, 24.4, 0.5, 2.4, 1.8, { alpha: 0.9 }); s.belongings(127.4, 27, 2.4, 6); s.body('bag', 126.6, 36.4, 0.2); s.body('bag', 127.8, 36.6, 0.15); s.trail([[128.0, 24.6], [127.4, 34.6]], 0.65);
   s.beacon(133.2, 20.2, 0.34); s.beacon(126.2, 31.6);
@@ -73,7 +73,7 @@ export function south(s: Stage): void {
   for (const [x, z, a] of [[48, 101.4, 0.05], [53.2, 101.0, -0.04], [58.4, 101.6, 0.06], [49.6, 106.6, 0.02]]) s.put('clothesline', x, z, a, { solid: false });
   s.put('carrom', 54.4, 104.6, 0.4, { y: 0.45 }); s.put('crate', 54.4, 104.6, 0.4); s.put('stool', 55.2, 104.9, 1); s.put('stool', 53.7, 105.0, 1, { roll: H, y: 0.22 }); s.put('cricket', 46.2, 108.6, 0.2); s.scatter(['clothes', 'slippers', 'bucket', 'bottle', 'books'], 53, 103, 5, 12); s.put('watercan', 49.6, 97.0, 1, { solid: 'round' }); s.put('watercan', 50.0, 97.4, 1, { solid: 'round' }); s.put('dispenser', 49.4, 98.4, H, { solid: 'round' }); s.put('mattress', 62.6, 97.2, 1.3); s.put('bed_a', 64.8, 96.8, 1.5); s.belongings(20, 82.4, 0.01, 0);
   s.belongings(2, 82.6, 6, 9); s.put('suitcase', 9.6, 82.0, 0.4); s.put('trolley', 7.8, 83.4, 1, { pitch: -H, y: 0.18 }); s.put('trolley', 11.0, 84.4, 2); s.put('mattress', 17.4, 81.4, 0.2); s.body('sheet', 0.4, 86.4, 0.5); s.papers(-6, 85, 3, 3);
-  s.put('coveredcar', 67.4, 98.6, 0.9); s.put('trashbag', 74.6, 97.6, 1); s.put('trashbag', 74.4, 98.4, 2); s.put('trashcan', 73.4, 97.2, 1);
+  s.put('car_cover', 67.4, 98.6, 0.9, { color: 0xa39a86 }); s.put('trashbag', 74.6, 97.6, 1); s.put('trashbag', 74.4, 98.4, 2); s.put('trashcan', 73.4, 97.2, 1);
   // the yard in front of the mess: the college bus that never left, a few bikes under the shed's edge (2026 tour 10:54)
   s.veh('college_bus', 57.8, 51.0, -2.61, { lights: { hazard: true } }); s.belongings(53, 47.6, 3, 5); s.papers(63, 48.5, 3, 3);
   // --- west drive and MRD drive
