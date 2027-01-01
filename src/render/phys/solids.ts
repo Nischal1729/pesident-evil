@@ -26,7 +26,7 @@ function lift(tag: string): void {
   let up = 0.006;
   // not measured: nobody walks there, or the map is not finished
   if (tag === 'ground' || tag === 'terrain') {
-    if (y < -0.5) up = 0.025; // the floor of a pit
+    if (tag === 'ground' && y < -0.5) up = 0.025; // the floor of a pit
     else if (tag === 'ground' && x > -20 && x < 76 && z > -112 && z < 4 && y < 0.5) up = 0.047; // ground floor of GJB and its quad
     else up = groundLift(x, z);
   } else if (tag === 'podium' || tag === 'slab' || tag === 'bld:gjb_library') up = 0.046;

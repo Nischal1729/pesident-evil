@@ -373,7 +373,7 @@ export class Sky {
       this.world = new StaticScene(this.scene);
       if (this.world.outer.length) {
         this.far = new FarShadow(this.renderer, this.world, this.farSize);
-        const lamps = lampLights().map((p) => ({ x: p.x, y: p.y + liftY(p.x, p.z), z: p.z }));
+        const lamps = lampLights().map((p) => ({ x: p.x, y: p.y + liftY(p.x, p.z, p.y), z: p.z }));
         this.rainFx = new Rain(this.renderer, this.scene, this.world, this.farSize >= 4096 ? 2 : this.farSize >= 2048 ? 1 : 0);
         this.grid = new LightGrid(this.renderer, this.world, lamps, ROOM_LIGHTS);
       }

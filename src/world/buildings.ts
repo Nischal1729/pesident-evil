@@ -58,11 +58,14 @@ export class GeoBuffer {
     this.dry = !!opts.dry;
   }
 
+  /** where runs of vertices begin and end that stand at their final heights (raise.ts `placed`) */
+  private marks: number[] = [];
   /** how many vertices went into the finished geometry (0: not built yet) */
   private spent = 0;
   get vertexCount(): number { return this.spent || this.pos.length / 3; }
 
   vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, c?: THREE.Color, f?: [number, number, number, number]): number {
+    if (RAISE.placed !== (this.marks.length % 2 === 1)) this.marks.push(this.pos.length / 3);
     this.pos.push(x, y + RAISE.y, z);
     this.nrm.push(nx, ny, nz);
     this.uv.push(u, v);
@@ -290,6 +293,7 @@ export class GeoBuffer {
     g.setIndex(idx);
     g.computeBoundingSphere();
     g.computeBoundingBox();
+    if (this.marks.length) g.userData.placed = this.marks;
     this.release();
     return g;
   }

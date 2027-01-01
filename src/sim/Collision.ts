@@ -23,6 +23,8 @@ export interface Prism {
   ramp: { ax: number; az: number; dx: number; dz: number; inv: number; y0: number; y1: number; slope: number } | null;
   /** boundary lip (see setLip): outward unit normal, outer plane dot(p, n) = off, extent along (−nz, nx) in [u0, u1] */
   lip: { nx: number; nz: number; off: number; u0: number; u1: number } | null;
+  /** stands at its final height already (world/raise.ts `placed`) */
+  placed: boolean;
 }
 
 export interface Cyl {
@@ -33,6 +35,7 @@ export interface Cyl {
   enabled: boolean;
   tag: string;
   stamp: number;
+  placed: boolean;
 }
 
 export interface RayHit {
@@ -104,7 +107,7 @@ export class StaticCollision {
       minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
     });
     const id = this.prisms.length;
-    this.prisms.push({ id, pts, n: p.length, base, height, minX, maxX, minZ, maxZ, surface, enabled: true, tag, stamp: 0, passBullets: tag.startsWith('gate:'), ramp: null, lip: null });
+    this.prisms.push({ id, pts, n: p.length, base, height, minX, maxX, minZ, maxZ, surface, enabled: true, tag, stamp: 0, passBullets: tag.startsWith('gate:'), ramp: null, lip: null, placed: RAISE.placed });
     this.cellsFor(minX, maxX, minZ, maxZ, (c) => c.p.push(id));
     return id;
   }
@@ -162,7 +165,7 @@ export class StaticCollision {
   addCircle(x: number, z: number, r: number, height: number, surface: SurfaceKind = 'wood', tag = '', base = 0): number {
     base += RAISE.y;
     const id = this.cyls.length;
-    this.cyls.push({ id, x, z, r, base, height, surface, enabled: true, tag, stamp: 0 });
+    this.cyls.push({ id, x, z, r, base, height, surface, enabled: true, tag, stamp: 0, placed: RAISE.placed });
     this.cellsFor(x - r, x + r, z - r, z + r, (c) => c.c.push(id));
     return id;
   }

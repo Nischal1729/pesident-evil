@@ -7,6 +7,8 @@
  */
 import * as THREE from 'three';
 import type { WorldKit } from '../kit';
+import { DIP_FOOT } from '../dip';
+import { placed } from '../raise';
 import { heliconiaRow, tuftSet } from '../landscape';
 import { rng } from '../geom';
 import type { SignUVs } from '../signs';
@@ -28,13 +30,15 @@ export function roadWall(kit: WorldKit, signs: SignUVs): void {
   const S = driveFootpathZ, C = DRIVE_THROUGH.clear;
   const a = WA, b = WB, L = WL, n: V2 = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L], at = roadWallAt; // n: into the building
   const { band, slots } = ROAD_WINDOWS;
-  skin(kit, 'clad', a, b, 0, C + 0.05, 0.35, [...slots, band], FACE.CREAM);
+  placed(() => {
+  skin(kit, 'clad', a, b, DIP_FOOT, C + 0.05, 0.35, [...slots, band], FACE.CREAM); kit.segBox('flamed', at(0, 0.03), at(L, 0.03), DIP_FOOT, 0.12, 0.1, FACE.GRANITE, 0, 0, 1); kit.segBox('polished', at(0, 0.04), at(L, 0.04), 0.12, 0.17, 0.14, FACE.NOSE);
   // (from x 59 on west: gjb/sideentry.ts)
   // (the glass itself is clear: the entrance lobby's windows, gjb/nelobby.ts)
   curtain(kit, a, b, band, 0.16, [['g', 1.6]], [], { open: true });
   for (const s of slots) curtain(kit, a, b, s, 0.24, [['g', 1.7]], [], { open: true });
-  kit.collision.addPolygon([at(0, 0), at(L, 0), at(L, -0.4), at(0, -0.4)], C + 0.1, 'concrete', 'wall');
+  kit.collision.addPolygon([at(0, 0), at(L, 0), at(L, -0.4), at(0, -0.4)], C + 0.1 - DIP_FOOT, 'concrete', 'wall', DIP_FOOT);
   for (let k = 0; k < 3; k++) kit.segBox('metal', at(15.45, 0.01), at(16.15, 0.01), 1.0 + k * 0.42, 1.26 + k * 0.42, 0.04, col('#4b4037'));
+  });
 
   // planted strip at the foot of the wall, and the bed with the hydrant near the kerb
   const tufts = tuftSet(kit, false), r = rng(77), soil = col('#3d3226'), KERB = col('#b9b7b1');

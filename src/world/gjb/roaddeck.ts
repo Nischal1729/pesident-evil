@@ -1,36 +1,40 @@
 /**
  * The open terrace on L1 north of the covered plaza. Its deck lies over PES University Rd between the plaza's west edge
- * and the north-east porch, so the road runs under the building for its whole length here.
+ * and the north-east porch, so the road runs under the building for its whole length here. It hangs lower than the porch's (ROAD_DECK.clear), as one soffit
+ * with the side entrance's, over the lowest stretch of the road (ROAD_DIP).
  * Sources: tour 9:56–10:52 (pergola, floor, walls); satellite 2026 (paving and five pairs of beams over the road,
- * x 18…50); March 2024 walk 24:36 (the deck and the pergola from the west); March 2026 walk 8:28–8:40 (on the terrace:
+ * x 18…50); March 2024 walk 24:36 (the deck and the pergola from the west); 2025 tour 6:36–6:45 (soffit of red-brown boards with pale joints, granite piers in slabs with a
+ * dark cap and a small lamp towards the building); March 2026 walk 8:28–8:40 (on the terrace:
  * grey granite floor, dark planter with heliconia).
  * Not seen in any source: the north planter's far half and the soffit's lights.
  */
 import * as THREE from 'three';
+import { placed } from '../raise';
 import type { WorldKit } from '../kit';
 import { heliconiaRow } from '../landscape';
+import { SOFFIT_BOARD, SOFFIT_STRIP } from './sideentry';
 import type { SignUVs } from '../signs';
 import { coated } from '../surfaces/detail';
-import { COVERED_PLAZA, driveFootpathZ, driveNorthZ, GJB_L1, plazaParapetZ, pesRdZ, ROAD_DECK, type V2 } from '../layout';
+import { COVERED_PLAZA, DRIVE_THROUGH, driveFootpathZ, driveNorthZ, GJB_L1, plazaParapetZ, pesRdZ, ROAD_DECK, roadDipY, type V2 } from '../layout';
 
 const col = (c: string) => new THREE.Color(c);
-const FASCIA = col('#6d7276'), CAP = col('#2c2e30'), STRIP = col('#97694c'), SOFFIT = col('#34322f'), BEAM = col('#74838f'), PIER = col('#d3cfc4');
+const FASCIA = col('#6d7276'), CAP = col('#2c2e30'), STRIP = col('#97694c'), BROWN = col('#34322f'), BEAM = col('#74838f'), PIER = col('#d3cfc4'), SLAB = col('#c9c7c1');
 
 export function roadDeck(kit: WorldKit): void {
   const { x0, x1, clear, piers, beams, beamY } = ROAD_DECK, L1 = GJB_L1, N = driveNorthZ, S = plazaParapetZ, C = kit.collision, xm = 38;
   const top = L1 + 0.95, edge: V2[] = [[x0, N(x0)], [xm, N(xm)], [x1, N(x1)]];
   const deck: V2[] = [...edge, [x1, S(x1)], [xm, S(xm)], [x0, S(x0)]], cz = N(xm) + 5;
   kit.buf('polished', xm, cz).flatPoly(deck, L1 + 0.045, col('#aeafab'), 2);
-  // soffit in long dark panels, joints across the road
-  kit.buf('stone', xm, cz).flatPoly(deck, clear, SOFFIT, 2, true);
-  for (let x = x0 + 2.4; x < x1; x += 2.4) kit.box('dark', x, clear - 0.004, (N(x) + S(x)) / 2, 0.02, 0.008, S(x) - N(x), 0, col('#1a1918'));
+  // soffit: red-brown boards along the road, pale metal joints across it
+  kit.buf('boards', xm, cz).flatPoly(deck, clear, SOFFIT_BOARD, 1, true);
+  for (let x = x0 + 3; x < x1; x += 3) kit.box('metal', x, clear - 0.004, (N(x) + S(x)) / 2, 0.03, 0.009, S(x) - N(x), 0, SOFFIT_STRIP);
   C.addPolygon(deck, L1 - clear, 'concrete', 'deck', clear);
   // the floor edge of the podium over the glass strip of its road wall (seen from the road the one-sided floor let the sky through)
-  for (const [xa, xb] of [[x0, xm], [xm, x1]]) kit.segBox('stone', [xa, S(xa)], [xb, S(xb)], L1 - 0.72, L1 + 0.02, 0.3, SOFFIT, 0.18, 0.05);
+  for (const [xa, xb] of [[x0, xm], [xm, x1]]) kit.segBox('stone', [xa, S(xa)], [xb, S(xb)], L1 - 0.72, L1 + 0.02, 0.3, BROWN, 0.18, 0.05);
   // edges: a dark granite band as high as the planter behind it, over a brown strip set back a little
   const band = (a: V2, b: V2) => {
-    kit.segBox('stone', a, b, clear - 0.04, clear + 0.6, 0.3, STRIP, 0.05);
-    kit.segBox('stone', a, b, clear + 0.6, top, 0.3, FASCIA, -0.08, 0.02, 0.5);
+    kit.segBox('stone', a, b, clear - 0.04, clear + 0.9, 0.3, STRIP, 0.05);
+    kit.segBox('stone', a, b, clear + 0.9, top, 0.3, FASCIA, -0.08, 0.02, 0.5);
   };
   band(edge[0], edge[1]); band(edge[1], edge[2]); band([x0, S(x0)], [x0, N(x0)]);
   // planters along both open edges
@@ -44,13 +48,19 @@ export function roadDeck(kit: WorldKit): void {
   };
   plant(edge[0], edge[1]); plant(edge[1], edge[2]);
   plant([x0, S(x0)], [x0, N(x0) + 1.4]);
-  // white stone piers on the north kerb
-  for (const x of piers) {
-    const z = N(x) + 0.55;
-    kit.box('polished', x, clear / 2, z, 1.0, clear, 0.95, 0, PIER, 0.5);
-    C.addCircle(x, z, 0.62, clear, 'concrete', 'column');
-  }
-  { const x = piers[0] - 0.62, z = N(piers[0]) + 0.6; kit.box('metal', x, 3.4, z, 0.2, 0.5, 0.34, 0, col('#5b5148')); kit.box('emissive', x - 0.11, 3.4, z, 0.02, 0.36, 0.22, 0, col('#ffffff')); } // lantern on the corner pier
+  // to the higher soffit of the drive-through its end stands as a beam of the same boards
+  kit.segBox('boards', [x1 - 0.02, N(x1)], [x1 - 0.02, driveFootpathZ(x1)], clear - 0.02, DRIVE_THROUGH.clear + 0.05, 0.08, SOFFIT_BOARD, 0, 0, 1); kit.segBox('metal', [x1 + 0.03, N(x1)], [x1 + 0.03, driveFootpathZ(x1)], clear - 0.03, clear + 0.05, 0.03, SOFFIT_STRIP);
+  // piers of granite slabs on the north kerb, a dark cap under the soffit, a small lamp towards the building
+  placed(() => {
+    for (const x of piers) {
+      const z = N(x) + 0.55, y0 = roadDipY(x) - 0.3, h = clear - 0.16 - y0;
+      kit.box('flamed', x, y0 + h / 2, z, 1.0, h, 0.95, 0, SLAB, 1); kit.box('metal', x, clear - 0.08, z, 0.9, 0.18, 0.85, 0, col('#39414b'));
+      for (let y = y0 + 1.45; y < clear - 0.5; y += 1.15) kit.box('dark', x, y, z, 1.006, 0.012, 0.956, 0, col('#77746e'));
+      kit.box('metal', x, roadDipY(x) + 4.6, z + 0.55, 0.16, 0.34, 0.16, 0, col('#2a2d30')); kit.box('emissive', x, roadDipY(x) + 4.5, z + 0.635, 0.1, 0.1, 0.012, 0, col('#ffe9c4'));
+      C.addCircle(x, z, 0.62, clear - y0, 'concrete', 'column', y0);
+    }
+    const x = piers[0] - 0.62, z = N(piers[0]) + 0.6, y = roadDipY(x) + 4.6; kit.box('metal', x, y, z, 0.2, 0.5, 0.34, 0, col('#5b5148')); kit.box('emissive', x - 0.11, y, z, 0.02, 0.36, 0.22, 0, col('#ffffff')); // lantern on the corner pier
+  });
   // pergola (tour 10:16–10:52): grey box frames, a post under every beam behind the north planter, the south ends on one long deep
   // beam that spans free between a post at each end of the terrace; the beams run on to the roof of the covered plaza
   const b = kit.buf('metal', xm, cz), zp = (x: number) => N(x) + 1.85, zl = (x: number) => S(x) + 0.5;

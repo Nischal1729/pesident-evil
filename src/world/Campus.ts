@@ -268,7 +268,7 @@ export class CampusBuilder {
         if (!found) { y = a.y ?? 0; found = true; }
         if (a.mound) { mound = a; break; }
       }
-      return liftY(x, z) + y + moundAt(mound, x, z);
+      return liftY(x, z, y) + y + moundAt(mound, x, z);
     };
     bakeSiteMap({ bounds: { minX: B.minX - 8, minZ: B.minZ - 30, maxX: B.maxX + 8, maxZ: B.maxZ + 8 }, edges, lawns: this.lawnPolys, roofs, trees: this.trees.crowns(), paths: PATHS, height });
     for (const m of buildGroundCover()) this.group.add(m);

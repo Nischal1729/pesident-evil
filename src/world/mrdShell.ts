@@ -5,7 +5,9 @@ import { GeoBuffer } from './buildings';
 import { polyCentroid, rng } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { BUILDINGS, MRD_EXIT, MRD_FRONT, MRD_LV, MRD_NE, MRD_SE, MRD_TOP, mrdAt, type V2 } from './layout';
+import { DIP_FOOT } from './dip';
 import { cycad, mixedBed } from './landscape';
+import { placed } from './raise';
 import { outwardNormal, pottedPlant, quad3, type P3 } from './shapes';
 import type { SignUVs } from './signs';
 import { roofWithHoles } from './southBlocks';
@@ -130,7 +132,7 @@ export function buildMRDShell(ctx: ShellCtx, signs: SignUVs): void {
   const rails = new Rails(ctx.kit);
   entrance(ctx, signs, rails);
   tower(ctx, rails, 1);
-  tower(ctx, rails, -1);
+  placed(() => tower(ctx, rails, -1)); // (PES University Rd falls along it: world/dip.ts)
   mainWing(ctx, signs, rails);
   auditorium(ctx);
   westCorner(ctx.kit, signs);
@@ -353,6 +355,8 @@ function tower(ctx: ShellCtx, rails: Rails, e: 1 | -1): void {
       s.forEach(([c, d], i) => { [zone(0, 0, 2.9), zone(1, 0.35, 2.55), zone(2, 0.35, 2.3)].forEach((z, f) => pane(q, c, d, z, f === 0)); for (const f of [1, 2]) if ((f + i) % 2) ac(q, c + 0.6, 1.95 + f * FH); });
     }
     for (const [x, z] of [[48, -132], [50, -131.4]] as V2[]) tank(ctx, x, FR, z);
+    // foot of granite slabs down to the falling pavement
+    for (const [a, b] of [[P[3], P[4]], [P[4], P[5]]]) { const q = wall(ctx, a, b), l = q.len; q.box('flamed', l / 2, 0.05, DIP_FOOT, 0.2, l + 0.1, 0.12, K.granite); q.box('polished', l / 2, 0.06, 0.2, 0.26, l + 0.14, 0.17, K.graniteDark); q.box('dark', l / 2, 0.05, -1.3, -1.288, l + 0.1, 0.128, K.grey); for (let s = 1.5; s < l; s += 1.5) q.box('dark', s, 0.05, DIP_FOOT, 0.2, 0.012, 0.128, K.grey); }
   }
   // ---------------------------------------------------------------- roof: patterned rail round the edge, condensers behind the splayed face
   roofWithHoles(ctx, P.slice(), [], FR, SEED + 1);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
+import { applyDip, dipShift, dipY } from './dip';
 import { pointInPoly } from './geom';
 import { renderWallMaterial } from './surfaces/detail';
 import { EAST_PLAZA, FRONT_RAMP, loopKerbX, PARKING, PARKING_SITE, pkAt, slopeY, STAIR_SIDE, TERRAIN, WALLS, type V2 } from './layout';
@@ -115,8 +116,9 @@ const REGION_X0 = Math.min(TERRAIN.slopeX0, TERRAIN.orrX0, GLOW(EP.slope.zS)) - 
 const EAST_X0 = eastEdge(-110.48)[0];
 const outside = (x: number, z: number, m = 0) => (x < REGION_X0 - m || z > REGION_Z1 + m) && (x < EAST_X0 - m || z > -40 + m);
 
-/** Ground height of the campus at (x, z): 0 at GJB level, H on the raised ground, in between on the slopes. */
-export function terrainY(x: number, z: number): number {
+/** Ground height of the campus at (x, z): 0 at GJB level, H on the raised ground, in between on the slopes, less where PES University Rd falls (dip.ts). */
+export function terrainY(x: number, z: number): number { return raisedY(x, z) || dipY(x, z); }
+function raisedY(x: number, z: number): number {
   if (!enabled || outside(x, z)) return 0;
   if (pointInPoly(x, z, PLATEAU)) return H;
   if (pointInPoly(x, z, SLOPE)) return slopeY(x);
@@ -131,10 +133,12 @@ function excluded(x: number, z: number): boolean {
   for (const [x0, z0, x1, z1] of EXCLUDE) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return true;
   return false;
 }
-/** How far something standing at (x, z) on the flat-authored world is lifted (0 inside the exclusion zones). */
-export function liftY(x: number, z: number): number {
-  return excluded(x, z) ? 0 : terrainY(x, z);
+/** How far something standing at (x, z) on the flat-authored world is lifted (0 inside the exclusion zones); `y`: its height there (what is high over the dip stays). */
+export function liftY(x: number, z: number, y = 0): number {
+  return (excluded(x, z) ? 0 : raisedY(x, z)) || dipShift(x, y, z); // (the two regions do not touch; the landing over the front ramp spans the dip)
 }
+/** The same without the dip, which dip.ts has dealt with. */
+const upY = (x: number, z: number): number => (excluded(x, z) ? 0 : raisedY(x, z));
 
 // ------------------------------------------------------------------------------------------------ collision
 function liftCollision(col: StaticCollision): void {
@@ -146,7 +150,7 @@ function liftCollision(col: StaticCollision): void {
     if (excluded(cx, cz)) continue;
     if (P.ramp) {
       const R = P.ramp; // top = y0 at (ax, az) … y1 at (ax + dx, az + dz)
-      const d0 = liftY(R.ax, R.az), d1 = liftY(R.ax + R.dx, R.az + R.dz);
+      const d0 = upY(R.ax, R.az), d1 = upY(R.ax + R.dx, R.az + R.dz);
       if (!d0 && !d1) continue;
       const solid = P.base === 0;
       R.y0 += d0; R.y1 += d1;
@@ -155,17 +159,17 @@ function liftCollision(col: StaticCollision): void {
       else { P.base += Math.min(d0, d1); P.height = Math.max(R.y0, R.y1) - P.base; }
       continue;
     }
-    const dy = terrainY(cx, cz);
+    const dy = raisedY(cx, cz);
     if (P.tag === 'house' && P.base === 0) { // may stand across a step in the ground: closed down to its lowest corner
       let lo = dy;
-      for (let i = 0; i < P.n; i++) lo = Math.min(lo, terrainY(P.pts[i * 2], P.pts[i * 2 + 1]));
+      for (let i = 0; i < P.n; i++) lo = Math.min(lo, raisedY(P.pts[i * 2], P.pts[i * 2 + 1]));
       P.base = lo; P.height += dy - lo;
       continue;
     }
     if (dy) P.base += dy;
   }
   for (const C of col.cyls) {
-    const dy = liftY(C.x, C.z);
+    const dy = upY(C.x, C.z);
     if (dy) C.base += dy;
   }
 }
@@ -346,7 +350,7 @@ function translationOnly(m: THREE.Matrix4): boolean {
 }
 
 /** Objects with their own terrain hook (their instance buffers are rebuilt from source matrices at run time). */
-export interface TerrainHooked { applyTerrain(f: (x: number, z: number) => number): void }
+export interface TerrainHooked { applyTerrain(f: (x: number, z: number, y?: number) => number): void }
 function hooked(o: THREE.Object3D): o is THREE.Object3D & TerrainHooked {
   return typeof (o as unknown as TerrainHooked).applyTerrain === 'function';
 }
@@ -368,7 +372,7 @@ function liftObject(root: THREE.Object3D): { meshes: number; verts: number; adde
       for (let i = 0; i < im.count; i++) {
         im.getMatrixAt(i, _m);
         _v.setFromMatrixPosition(_m).applyMatrix4(im.matrixWorld);
-        const dy = liftY(_v.x, _v.z);
+        const dy = upY(_v.x, _v.z);
         if (!dy) continue;
         const sy = im.matrixWorld.elements[5] || 1;
         _m.elements[13] += dy / sy;
@@ -383,7 +387,7 @@ function liftObject(root: THREE.Object3D): { meshes: number; verts: number; adde
       if (!outside(_box.max.x, _box.min.z)) {
         if ((users.get(g) ?? 0) > 1) {
           _v.setFromMatrixPosition(mesh.matrixWorld);
-          const dy = liftY(_v.x, _v.z);
+          const dy = upY(_v.x, _v.z);
           if (dy) { mesh.position.y += dy; mesh.updateMatrix(); mesh.updateMatrixWorld(true); }
         } else {
           const e = mesh.matrixWorld.elements;
@@ -391,7 +395,7 @@ function liftObject(root: THREE.Object3D): { meshes: number; verts: number; adde
           if (translationOnly(mesh.matrixWorld) && (g.index || n0 % 3 === 0)) {
             const tx = e[12], tz = e[14];
             const before = g.attributes.position;
-            const added = !tx && !tz && !g.groups.length && isGroundSheet(g) ? liftSheet(g) : liftGeometry(g, (x, z) => liftY(x + tx, z + tz));
+            const added = !tx && !tz && !g.groups.length && isGroundSheet(g) ? liftSheet(g) : liftGeometry(g, (x, z) => upY(x + tx, z + tz));
             if (g.attributes.position !== before) {
               g.computeBoundingBox(); g.computeBoundingSphere();
               stats.meshes++; stats.verts += g.attributes.position.count; stats.added += added;
@@ -403,7 +407,7 @@ function liftObject(root: THREE.Object3D): { meshes: number; verts: number; adde
             let any = false;
             for (let i = 0; i < p.count; i++) {
               _v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
-              const dy = liftY(_v.x, _v.z);
+              const dy = upY(_v.x, _v.z);
               if (!dy) continue;
               _v.y += dy;
               _v.applyMatrix4(_inv);
@@ -450,8 +454,8 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
         if (excluded(m[0] - nx * e, m[1] - nz * e) || excluded(m[0] + nx * e, m[1] + nz * e)) continue;
         // at the polygon's corners the heights are taken just before the corner: beyond it the ground is another one, and the face ended in a triangle with a hole beside it
         const q0: V2 = s ? p0 : [p0[0] + (dx / len) * e, p0[1] + (dz / len) * e], q1: V2 = s < steps - 1 ? p1 : [p1[0] - (dx / len) * e, p1[1] - (dz / len) * e];
-        const hi0 = terrainY(q0[0] - nx * e, q0[1] - nz * e), lo0 = terrainY(q0[0] + nx * e, q0[1] + nz * e);
-        const hi1 = terrainY(q1[0] - nx * e, q1[1] - nz * e), lo1 = terrainY(q1[0] + nx * e, q1[1] + nz * e);
+        const hi0 = raisedY(q0[0] - nx * e, q0[1] - nz * e), lo0 = raisedY(q0[0] + nx * e, q0[1] + nz * e);
+        const hi1 = raisedY(q1[0] - nx * e, q1[1] - nz * e), lo1 = raisedY(q1[0] + nx * e, q1[1] + nz * e);
         if (hi0 - lo0 < 0.03 && hi1 - lo1 < 0.03) continue;
         // quad facing outward (+n) from lo to hi
         const i0 = face.vert(p0[0], lo0, p0[1], nx, 0, nz, 0, lo0, wallCol), i1 = face.vert(p1[0], lo1, p1[1], nx, 0, nz, len * (u1 - u0), lo1, wallCol);
@@ -505,7 +509,7 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
 }
 /** Ground height just on the high side of a parapet line point (max of the two sides). */
 function hiSide(p: V2): number {
-  return Math.max(terrainY(p[0] + 0.2, p[1]), terrainY(p[0] - 0.2, p[1]), terrainY(p[0], p[1] + 0.2), terrainY(p[0], p[1] - 0.2));
+  return Math.max(raisedY(p[0] + 0.2, p[1]), raisedY(p[0] - 0.2, p[1]), raisedY(p[0], p[1] + 0.2), raisedY(p[0], p[1] - 0.2));
 }
 
 // ------------------------------------------------------------------------------------------------ raised ground surfaces
@@ -571,6 +575,7 @@ function buildOverlays(group: THREE.Group): void {
 export function applyTerrain(opts: { roots: THREE.Object3D[]; collision: StaticCollision; hooks?: TerrainHooked[]; edgeGroup: THREE.Group }): { ms: number; meshes: number; verts: number; added: number } {
   const t0 = performance.now();
   const stats = { ms: 0, meshes: 0, verts: 0, added: 0 };
+  applyDip(opts.roots, opts.collision);
   if (!enabled) return stats;
   liftCollision(opts.collision);
   for (const r of opts.roots) {

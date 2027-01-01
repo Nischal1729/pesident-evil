@@ -69,6 +69,7 @@ function kiosk(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   pieceAt('jar', X1 - 0.2, TOP, -99.64, 0.5);
   // the frame round the recess, dark blue, flush with the white wall beside it
   g.box('paint', BX - 0.05, 1.33, BZ + 0.09, 0.14, 2.64, 0.12, 0, NAVY); g.box('paint', BX - 0.05, 2.545, (BZ - 95.06) / 2, 0.14, 0.21, -95.06 - BZ, 0, NAVY); g.box('paint', (X0 + BX) / 2, 2.545, -95.11, BX - X0, 0.21, 0.1, 0, NAVY);
+  g.box('paint', BX - 0.05, 2.84, (BZ - 95.06) / 2, 0.1, 0.38, -95.06 - BZ, 0, col('#efeeea')); g.box('paint', (X0 + BX) / 2, 2.84, -95.11, BX - X0, 0.38, 0.06, 0, col('#efeeea')); // (white over the frame, up to the slats)
   g.box('dark', (X0 + BX) / 2, 2.64, (BZ + ZS) / 2, BX - X0 - 0.1, 0.02, ZS - BZ, 0, DARK); // (the slats end at the frame)
   kit.lampPoints.push(new THREE.Vector3(X1 - 0.1, GJB_G.y + 1.95, ym + 0.1));
   // the bin in the gap beside it: brown, a bag over its rim, a grey domed lid with a flap
