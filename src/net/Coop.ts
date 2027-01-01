@@ -258,6 +258,9 @@ export class CoopHost {
   }
 }
 
+/** how long a guest waits for a silent host (s): in the game, and before its first word. A closed connection is noticed at once, whatever these say. */
+const HOST_QUIET = 25, HOST_LOADING = 120;
+
 /** What changed in World.shared since the last send (compared as JSON, only when its version moved). */
 class SharedDiff {
   private v = -1;
@@ -329,7 +332,12 @@ export class CoopClient {
   private prevFire = false;
   private tele = { seq: -1 };
   private cache = new ApplyCache();
-  private lastSnapAt = 0;
+  /**
+   * Seconds without a word from the host, counted in drawn frames and not by the clock: when this page itself stands still (building
+   * the campus, compiling shaders, a laptop that slept) what the host sent is waiting in line, and the host is not to blame.
+   */
+  private quiet = 0;
+  private heard = false;
   private ended = false;
   /** reliable messages are handled in arrival order, compressed event batches included */
   private inQ: Promise<void> = Promise.resolve();
@@ -340,7 +348,7 @@ export class CoopClient {
     this.net.onLink = (link) => {
       this.link = link;
       this.hooks.onStatus('');
-      link.onCtrl = (m) => { this.inQ = this.inQ.then(() => this.onCtrl(m)); };
+      link.onCtrl = (m) => { this.quiet = 0; this.inQ = this.inQ.then(() => this.onCtrl(m)); };
       link.onBinary = (b) => this.onBinary(b);
       link.onClose = () => this.end('Lost connection to the host.');
       link.send({ t: 'hello', v: PROTOCOL, ver: VERSION, profile: this.profile });
@@ -384,6 +392,7 @@ export class CoopClient {
 
   private onBinary(b: ArrayBuffer): void {
     if (!b.byteLength) return;
+    this.quiet = 0;
     const type = new Uint8Array(b, 0, 1)[0];
     if (type === MSG_EVENTS_Z) {
       const dec = unpack(b);
@@ -403,7 +412,7 @@ export class CoopClient {
     if (last && s.seq <= last.seq) return; // late (unordered channel)
     this.snaps.push(s);
     if (this.snaps.length > 12) this.snaps.shift();
-    this.lastSnapAt = s.at;
+    this.heard = true;
   }
 
   beginGame(world: World): void {
@@ -412,7 +421,8 @@ export class CoopClient {
     this.renderT = -1;
     this.tele.seq = -1;
     this.cache = new ApplyCache();
-    this.lastSnapAt = performance.now();
+    this.quiet = 0;
+    this.heard = false;
   }
 
   endGame(): void { this.world = null; this.snaps = []; }
@@ -455,7 +465,10 @@ export class CoopClient {
   interpolate(dt: number): void {
     const w = this.world;
     if (!w) return;
-    if (performance.now() - this.lastSnapAt > 8000) { this.end('The host stopped responding.'); return; }
+    const was = this.quiet, limit = this.heard ? HOST_QUIET : HOST_LOADING;
+    this.quiet += Math.min(dt, 0.1);
+    if (this.quiet > limit) { this.end('The host stopped responding.'); return; }
+    if (this.quiet > 5 && Math.floor(this.quiet / 5) > Math.floor(was / 5)) w.events.emit('message', { text: this.heard ? 'Nothing from the host for a moment. Hold on…' : 'The host is still loading the campus. Hold on…', kind: 'warn' });
     const n = this.snaps.length;
     if (!n) return;
     const latest = this.snaps[n - 1];

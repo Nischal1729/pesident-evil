@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { furnitureGeometry } from './furniture/kit';
+import { furnitureMaterial } from './furniture/material';
 import { distToSegment, hash2, pointInPoly, polylineToStrip, rng, samplePolyline, scatterInPolygon, signedArea } from './geom';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { AREAS, BED_WRECKS, BUILDINGS, EAST_PLAZA, LOW_WALLS, PARKING, PATHS, ROADS, type V2 } from './layout';
@@ -10,12 +12,8 @@ import { broadleafGeometry, foliageMaterial, fountainGrassGeometry, frondShrubGe
 
 /** Black cube planter with a cycad / dracaena (instanced) + collision. */
 export function planterCube(kit: WorldKit, x: number, z: number, size = 0.8, y = 0): void {
-  const s = kit.instSet('planterCube', () => ({
-    geo: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
-    mat: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.35, metalness: 0.15 }),
-  }));
-  kit.addInst(s, new THREE.Vector3(x, y, z), 0, size);
-  kit.box('dark', x, y + size + 0.005, z, size - 0.1, 0.02, size - 0.1, 0, col('#372b22')); // soil
+  const s = kit.instSet('planterCube', () => ({ geo: furnitureGeometry('planter_cube'), mat: furnitureMaterial() }));
+  kit.addInst(s, new THREE.Vector3(x, y, z), Math.floor(hash2(x, z) * 4) * Math.PI / 2 + (hash2(z, x) - 0.5) * 0.05, size);
   const bush = isLeafy(x, z);
   if (bush) for (const [a, b, h] of [[0.05, 0.03, 0.42], [-0.07, 0.05, 0.36], [0.01, -0.08, 0.39]]) kit.box('wood', x + a, y + size + h / 2, z + b, 0.035, h, 0.035, a * 9, col('#8a7a66')); // its stems
   cycad(kit, x, y + size - (bush ? 0.12 : 0.02), z, 0.9 + hash2(x * 3, z * 7) * 0.3);

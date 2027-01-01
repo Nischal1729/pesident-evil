@@ -153,6 +153,7 @@ export function* encore(c: Ctx): Gen {
   if (squad) c.say('op_sq');
   yield () => !!c.near(ENCORE.foyer, 46, 5);
   const house = new House(c, o);
+  c.engaged = true;
   w.director.running = false;
   yield () => !!c.near(ENCORE.foyer, 15, 3) || w.players.some(inHall);
   c.mood('tension');
@@ -220,6 +221,7 @@ export function* encore(c: Ctx): Gen {
   for (const z of w.zombies) if (z.alive && !z.dormant && z.type !== 'proctor') w.loseInterest(z);
   if (r === 0) yield* stays(c, o, house); else yield* leaves(c, o, house);
   house.close();
+  c.engaged = false;
   w.shared.rescued.push('nasreen');
   c.finish(o, r === 0 ? 700 : 500);
   for (const p of w.players) w.addPoints(p, 600, r === 0 ? 'Nobody got up' : 'Both out alive');

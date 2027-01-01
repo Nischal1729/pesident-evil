@@ -20,7 +20,7 @@ export function* thirteenth(c: Ctx, ready: () => boolean): Gen {
   if (w.shared.rescued.includes('irfan')) { c.spawn(lookout(c)); return; }
   yield ready;
   yield 40;
-  yield () => c.silent && c.hunters() < 4;
+  yield () => !c.engaged && c.silent && c.hunters() < 4;
   const [gx, gz] = bePt(BE_LIFT.s0 - 1, 6.2), o = c.objective({ id: 'top', title: 'Somebody is signalling from the 13th floor of BE block', detail: 'One lift still works. It goes to the 12th floor, then take the stairs', optional: true, markers: [[gx, BE_LIFT.stops[0].y, gz]] });
   c.say('top_flash');
   const seat = top(...BE_TOP.who), he = w.addCivil('Irfan', 'male', L_IRFAN, seat, BE_TOP.whoYaw);

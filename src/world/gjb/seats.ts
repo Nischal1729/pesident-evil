@@ -1,7 +1,8 @@
 /** Seats with real curves for GJB's rooms: bent tube, curved shells. Sizes in metres; `a` turns the sitter's forward axis from +x (counter-clockwise seen from above). */
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import type { GeoBuffer } from '../buildings';
-import { col, type WorldKit } from '../kit';
+import { pieceAt } from '../dressing/furniture';
+import type { WorldKit } from '../kit';
 import type { GroupKit } from './util';
 
 type P3 = [number, number, number];
@@ -42,31 +43,9 @@ export function shell(M: GeoBuffer, f: (u: number, v: number) => P3, nu: number,
   edge(R(nu).map((i) => [0, i])); edge(R(nv).map((j) => [j, nu])); edge(R(nu).reverse().map((i) => [nv, i])); edge(R(nv).reverse().map((j) => [j, 0]));
 }
 
-const BLACK = col('#1a1b1e'), TUBE = col('#33363a');
-const frame = (x: number, y: number, z: number, a: number) => { const ux = Math.cos(a), uz = -Math.sin(a); return (f: number, s: number, h: number): P3 => [x + ux * f - uz * s, y + h, z + uz * f + ux * s]; };
-
-/** Black mesh chair on a bent cantilever frame (2025 tour 6:21, 9:12): back flared to the top, arms of the same tube. The sitter faces `dir` along x, turned a little by `turn`. */
-export function taskChair(g: GroupKit, x: number, z: number, dir: number, turn: number, y = 0.03): void {
-  const a = (dir > 0 ? 0 : Math.PI) + turn, p = frame(x, y, z, a), M = g.b('metal'), S = g.b('paint'), up: P3 = [0, 1, 0], back = sub(p(1, 0, 0), p(0, 0, 0));
-  shell(S, (u, v) => { const s = u * 2 - 1; return p(-0.2 - 0.075 * v + 0.045 * s * s, s * (0.195 + 0.04 * v * v), 0.5 + 0.44 * v + 0.014 * s * s * v); }, 6, 5, 0.014, back, BLACK, 4);
-  shell(S, (u, v) => { const s = u * 2 - 1, r = Math.max(0, (v - 0.7) / 0.3); return p(-0.2 + 0.45 * v, s * (0.215 - 0.02 * r * r), 0.455 + 0.012 * s * s - 0.035 * r * r); }, 5, 6, 0.036, up, BLACK, 4);
-  const half = (s: number): P3[] => [p(-0.235, s, 0.7), p(-0.19, s, 0.705), p(0.12, s, 0.69), p(0.19, s, 0.66), p(0.215, s, 0.59), p(0.235, s, 0.08), p(0.215, s, 0.03), p(0.16, s, 0.013), p(-0.2, s, 0.013), p(-0.235, s * 0.95, 0.013)];
-  pipe(M, [...half(0.245), ...half(-0.245).reverse()], 0.0125, TUBE);
-  for (const s of [-0.245, 0.245]) { pipe(M, [p(0.222, s, 0.43), p(0.1, s * 0.86, 0.432), p(-0.18, s * 0.86, 0.436)], 0.011, TUBE, 5); shell(S, (u, v) => p(-0.18 + 0.27 * v, s + (u - 0.5) * 0.05, 0.722 - 0.012 * v), 1, 3, 0.02, up, BLACK); }
-}
+/** Black mesh chair on a bent cantilever frame (2025 tour 6:21, 9:12). The sitter faces `dir` along x, turned a little by `turn`. */
+export function taskChair(_g: GroupKit, x: number, z: number, dir: number, turn: number, y = 0.03): void { pieceAt('chair_task', x, y, z, (dir > 0 ? 0 : Math.PI) + turn + Math.PI / 2); }
 /** High chair of the same family on four splayed legs with a foot ring. */
-export function highChair(g: GroupKit, x: number, z: number, a: number): void {
-  const p = frame(x, 0.02, z, a), M = g.b('metal'), S = g.b('paint'), q = (k: number, h: number) => 0.165 + k * (0.74 - h) * 0.12;
-  for (const f of [-1, 1]) for (const s of [-1, 1]) pipe(M, [p(f * q(1, 0), s * q(1, 0), 0), p(f * 0.165, s * 0.165, 0.735)], 0.013, TUBE, 5);
-  const r = q(1, 0.27); pipe(M, [p(r, -r, 0.27), p(r, r, 0.27), p(-r, r, 0.27), p(-r, -r, 0.27), p(r, -r, 0.27)], 0.009, TUBE, 5);
-  shell(S, (u, v) => { const s = u * 2 - 1, b = Math.min(1, v / 0.55), t = Math.max(0, (v - 0.55) / 0.45), k = Math.max(0, 1 - b) ** 2; return p(0.21 - 0.39 * b - 0.05 * t * t, s * (0.2 + 0.015 * t), 0.752 - 0.025 * k + 0.015 * s * s + 0.33 * t * t * (1.25 - 0.25 * t)); }, 5, 10, 0.026, [0, 1, 0], BLACK, 3);
-}
+export function highChair(_g: GroupKit, x: number, z: number, a: number): void { pieceAt('chair_high', x, 0.02, z, a + Math.PI / 2); }
 /** Bean bag: a soft drop that leans back, dented where one sits. */
-export function beanBag(g: GroupKit, c: WorldKit['collision'], x: number, z: number, a: number, k: THREE.Color): void {
-  const p = frame(x, 0.01, z, a);
-  shell(g.b('white'), (u, v) => {
-    const q = u * Math.PI * 2, w = Math.sin(Math.min(1, v * 1.02) * Math.PI), r = 0.03 + 0.47 * Math.pow(w, 0.55) * (1 - 0.34 * v * v) * (v > 0.97 ? 1 - (v - 0.97) * 12 : 1), h = 0.68 * (1 - Math.cos(v * Math.PI)) / 2, front = Math.max(0, Math.cos(q)) ** 1.5, hi = Math.max(0, h - 0.24);
-    const fold = 1 + 0.018 * Math.sin(q * 6 + x * 3) * v + 0.012 * Math.sin(q * 11 + z + v * 5) * v; return p(Math.cos(q) * r * fold - 0.3 * hi * hi * 2.2 - front * hi * 0.42, Math.sin(q) * r * fold, h * (1 - front * hi * 0.55));
-  }, 22, 12, 0, 'out', k, 3);
-  c.addCircle(x, z, 0.4, 0.42, 'wood', 'prop');
-}
+export function beanBag(_g: GroupKit, c: WorldKit['collision'], x: number, z: number, a: number, k: THREE.Color): void { pieceAt('beanbag', x, 0.01, z, a + Math.PI / 2, k.getHex()); c.addCircle(x, z, 0.4, 0.42, 'wood', 'prop'); }

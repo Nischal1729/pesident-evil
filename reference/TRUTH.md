@@ -137,6 +137,18 @@ And: "basketball courts is also visible from caferia." (From the cafeteria on G+
 So the lobby, meeting rooms, PESU 52, cafeteria and exam halls share one level, G+1. In the film the rise is only about 9 steps (our estimate ≈ 1.4 m), not a storey:
 the building stands on a slope.
 
+### Correction by the owner, 2027-01-01 (this one counts): G lies ONE FULL FLOOR under G+1
+"side entrance should be one full flow below the lobby/cafeteria/exam hall floor. side entrance floor has admissions stuff, ccd and that artwork which leads down. and
+down there is the floor with gym and some rooms and art. and even one floor down is sports, the 3 basketball coarts in middle, and on the corridoors there's
+different sports(you can ignore these or if you find proper reference videos/images you can add)."
+| Level | What |
+|---|---|
+| G+1 | lobby, meeting rooms, cafeteria, PESU 52, exam halls: one level |
+| G | side entrance, admission counters, coffee counter, the artwork with the stairs down. A full storey (about 3.5 m) under G+1 |
+| G−1 | gym, some rooms, art |
+| G−2 | sports: three basketball courts in the middle, other sports along the corridors round them (only after real footage) |
+In the game until now: G 0.3, lobby and cafeteria 0.9, exam centre 1.65, PESU 52 3.15 (our estimate "9 steps, no storey" was wrong). The real road falls about 2.5 m along this front.
+
 ## Owner, 2027-01-01, BE block's 13th floor
 "13th floor actually doesn't have lift, it only goes upto 12th floor. so we need to walk up stairs from 12 to 13. 13 layout is pretty good but not fully
 accurate. the throne faces the entrance from stairs not to the right. and few other inaccuracies."

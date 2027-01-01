@@ -5,6 +5,7 @@
  *   D=1.5 distance, N=1 pictures of each, NTH=0 which of its places      node tools/test/run.mjs tools/test/closeups.mjs --size 640x480 --out dir
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+export const options = { query: 'keepgeo' }; // (it looks for a free view after the start)
 export default async (t) => {
   const { ITEMS = '', AT = '', ALL = '', D = '1.5', N = '1', NTH = '0', TOD = '0.1', SAVE = '', CAMS = '' } = process.env, kept = [];
   await t.start({ tod: +TOD, hud: false, freeze: true, game: { mode: 'campaign', chapter: 3, difficulty: 'core' } });
@@ -37,7 +38,7 @@ export default async (t) => {
       out.sort((p, q) => q.free - p.free || p.a - q.a);
       return { c: c.toArray(), p: out.slice(0, N).map((q) => q.p) };
     }, [x, y, z, size, +D, +N]);
-    for (const [i, p] of cams.p.entries()) { kept.push([name + (i || ''), [...p, ...cams.c, 50]]); await t.cam(kept.at(-1)[1]); await t.shot(kept.at(-1)[0], kept.length > 1 ? 14 : 60); }
+    for (const [i, p] of cams.p.entries()) { kept.push([name + (i || ''), [...p, ...cams.c, 50]]); await t.cam(kept.at(-1)[1]); await t.shot(kept.at(-1)[0], kept.length > 1 ? 36 : 60); }
   }
   if (SAVE) writeFileSync(SAVE, JSON.stringify(kept));
 };
