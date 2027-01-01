@@ -4,7 +4,7 @@ import glob, os, re, sys
 import soundfile as sf
 from ear import Ear, ROOT, T, words
 from fit import load_store, save_store
-from cast import act, script, spoken
+from cast import act, full, script, spoken
 from direct import D
 from tempo import tempo
 
@@ -15,7 +15,7 @@ def run(todo, ear=None, log=True):
     ear = ear or Ear()
     for n, (k, f, t) in enumerate(todo):
         if k[:4] != 'now/' and isinstance(t, dict):  # a take as it came from the voice: t is the line
-            x, sr = sf.read(f, dtype='float32'); a = act(t) if k[:4] == 'act/' or words(spoken(t)) == words(t['text']) else t['text'].replace(' ... ', ' [pause 0.7s] '); y = tempo(ear, x, sr, a, D[t['id']]['pace']); len(y) != len(x) and sf.write(f, y, sr); t = re.sub(r'\[[^]]*\]', ' ', a)
+            x, sr = sf.read(f, dtype='float32'); a = act(t) if k[:4] == 'act/' or words(spoken(t)) == words(full(t)) else full(t).replace(' ... ', ' [pause 0.7s] '); y = tempo(ear, x, sr, a, D[t['id']]['pace']); len(y) != len(x) and sf.write(f, y, sr); t = re.sub(r'\[[^]]*\]', ' ', a)
         S[k] = ear(f, t)
         if n % 25 == 24 or n == len(todo) - 1: save_store(S); log and print(n + 1, 'of', len(todo), flush=True)
     return S

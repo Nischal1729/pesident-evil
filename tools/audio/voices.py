@@ -11,11 +11,11 @@ The voices are synthetic personas that ship with Maya 2; nobody's voice is clone
 """
 import hashlib, os, sys, time
 import soundfile as sf
-from cast import CAST, VOICE, cue, say, script
+from cast import CAST, VOICE, cue, full, say, script
 from direct import D
 from stage import Maya, Vox, T
 
-def tag(d): return '[whispers] ' if d['loud'] == 'whisper' else '[excited] ' if d['energy'] >= 7 else '[sad] ' if d['mood'] <= -3 and d['energy'] <= 4 else ''
+def tag(d): return '[whispers] ' if d['loud'] == 'whisper' else '[excited] ' if d['energy'] >= 7 and (d['mood'] >= -2 or d['loud'] in ('raised', 'shout')) else '[sad] ' if d['mood'] <= -3 and d['energy'] <= 4 else ''
 
 def main():
     a = sys.argv[1:]; opt = {k[2:]: a[a.index(k) + 1] for k in a if k.startswith('--')}; skip = {n + 1 for n, k in enumerate(a) if k.startswith('--')}; only = [x for n, x in enumerate(a) if n not in skip and x[:2] != '--']
@@ -23,13 +23,15 @@ def main():
     for way in opt.get('way', 'act').split(','):
         M = None; os.makedirs(f'{T}/takes2/{way}', exist_ok=True)
         for i in ids:
-            l, d = L[i], D[i]; v = VOICE.get(i, CAST[l['who']]['v']); text = cue(l) if way == 'act' else tag(d) + say(l['text'].replace(' ... ', ' ')) if way == 'tag' else l['text'].replace(' ... ', '... ').replace('I D ', 'ID ').replace('C S', 'C-S')
+            l, d = L[i], D[i]; v = VOICE.get(i, CAST[l['who']]['v']); text = cue(l) if way == 'act' else tag(d) + say(full(l).replace(' ... ', ' ')) if way == 'tag' else full(l).replace(' ... ', '... ').replace('I D ', 'ID ').replace('C S', 'C-S')
+            if way == 'tag' and text == cue(l) and os.path.isdir(f'{T}/takes2/act'): continue  # the same words as the acted way
             h = hashlib.sha1(f"{v}{text}{d['how'] if way == 'vox' else ''}".encode()).hexdigest()[:4]; cap = 3.5 + .62 * len(l['text'].split()) + .7 * text.count('...')
             for r in range(rounds + 1):
                 name = lambda k: f'{T}/takes2/{way}/{i}_{h}{r}{k}.wav'
                 if os.path.exists(name(0)): continue
                 M = M or (Vox() if way == 'vox' else Maya()); kw = dict(n=n, seed=100 * r + 7, max_s=cap)
-                for k, x in enumerate(M.takes(text, f'{T}/refs/{v}.wav', how=d['how'], **kw) if way == 'vox' else M.takes(text, v, **kw)): sf.write(name(k), x, M.sr); made += 1
+                got = M.takes(text, v, **kw) if way != 'vox' else [x for c in (2., 3.) for x in M.takes(text, f'{T}/refs/{v}.wav', how=d['how'], cfg=c, **{**kw, 'n': (n + 1) // 2})]  # close to the persona, close to the description
+                for k, x in enumerate(got): sf.write(name(k), x, M.sr); made += 1
                 print(way, i, made, f'{time.time() - t0:.0f}s', flush=True)
         del M
 

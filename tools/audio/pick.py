@@ -7,7 +7,7 @@ game) and the lengths in public/audio/vo.json. Nothing is played: ear.py measure
 The file that is in the game already takes part as one more candidate: a line that did not get better stays as it is.
 --dry only lists. media/tts/chosen.json remembers what was taken and why.
 """
-import collections, glob, json, os, subprocess, sys
+import shutil, collections, glob, json, os, subprocess, sys
 import numpy as np, soundfile as sf
 from scipy import signal
 from cast import CAST, VOICE, script
@@ -59,7 +59,7 @@ def write(l, y, sr):
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', wav, '-codec:a', 'libmp3lame', '-b:a', '56k', '-ac', '1', f"{OUT}/{l['id']}.mp3"], check=True); return round(len(y) / sr, 2)
 
 def main():
-    a = sys.argv[1:]; dry = '--dry' in a; only = {x for x in a if x[0] != '-'}; L = {l['id']: l for l in script()}
+    a = sys.argv[1:]; margin = float(next((x[9:] for x in a if x.startswith('--margin=')), MARGIN)); dry = '--dry' in a; only = {x for x in a if x[0] != '-'}; L = {l['id']: l for l in script()}
     take = collections.defaultdict(list)
     for f in sorted(glob.glob(f'{TAKES}/*/*.wav')): take[os.path.basename(f).rsplit('_', 1)[0]].append(f)
     S = run([(f'{os.path.basename(os.path.dirname(f))}/{os.path.basename(f)[:-4]}', f, L[i]) for i in take if i in L and (not only or i in only) for f in take[i]])
@@ -67,10 +67,14 @@ def main():
     for i, l in L.items():
         if (only and i not in only) or not take[i] or (chosen.get(i, {}).get('by') == 'hand' and '--all' not in a): continue  # chosen by hand stays
         v = persona(l); c = [(*F(i, S[k], v), k, f) for f in take[i] if (k := f'{os.path.basename(os.path.dirname(f))}/{os.path.basename(f)[:-4]}') in S]; c.sort(key=lambda q: q[0])
-        now = F(i, S[f'now/{i}'], v) if f'now/{i}' in S and i in man else (99, {}); best = c[0]; keep = best[0] > now[0] - MARGIN
+        now = F(i, S[f'now/{i}'], v) if f'now/{i}' in S and i in man else (99, {}); best = c[0]; keep = best[0] > now[0] - margin
         rep.append((i, now, best, keep))
-        if dry or keep: continue
-        x, sr = sf.read(best[3]); man[i] = write(l, *master(l, x, sr)); chosen[i] = dict(take=best[2], score=round(best[0], 2), before=round(now[0], 2))
+        if dry: continue
+        if keep:
+            if i in chosen and os.path.exists(old := f'{T}/old_vo/{i}.mp3'): shutil.copy(old, f'{OUT}/{i}.mp3'); man[i] = round(float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', old], capture_output=True, text=True).stdout), 2); del chosen[i]  # an earlier round had replaced it
+            continue
+        x, sr = sf.read(best[3]); x = x if i != 'in_news2' else x[:int((S[best[2]]['al'][-1][1] - .03) * sr)]  # cut off before the last word
+        man[i] = write(l, *master(l, x, sr)); chosen[i] = dict(take=best[2], score=round(best[0], 2), before=round(now[0], 2))
     if not dry:
         order = {i: n for n, i in enumerate(L)}
         json.dump(dict(sorted(((k, v) for k, v in man.items() if k in order), key=lambda e: order[e[0]])), open(man_path, 'w'), separators=(',', ':')); json.dump(chosen, open(f'{T}/chosen.json', 'w'), indent=0)
