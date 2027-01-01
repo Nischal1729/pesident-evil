@@ -14,6 +14,7 @@ import {
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
 import { buildFacadeDetail } from './facadeDetail';
 import { roofMaterial } from './surfaces/roof';
+import { sheetMaterial } from './surfaces/sheet';
 import { buildStains } from './surfaces/stains';
 import { placeAftermath } from './aftermath';
 import { facadeMaterial, FACADE_STYLES } from './surfaces/facade';
@@ -464,9 +465,9 @@ export class CampusBuilder {
 
   // -----------------------------------------------------------------------------------------------
   private buildWalls(): void {
-    const stoneMat = pbrMaterial(this.tex.stone, { color: 0xb3ada4, macro: 0.4 });
+    const stoneMat = pbrMaterial(this.tex.stone, { macro: 0.3 });
     const plasterMat = pbrMaterial(this.tex.plaster, { color: 0xf2f0ea });
-    const hoardMat = new THREE.MeshStandardMaterial({ map: this.hoardingTexture(), roughness: 0.6, metalness: 0.3 });
+    const hoardMat = sheetMaterial({ color: '#2f6fa7', height: 3.2, bands: [[0.48, 0.74, '#e6e4de'], [-1, 0.48, '#d8a51f']] });
     const copingMat = pbrMaterial(this.tex.concrete, { color: 0xd8d4cc });
     const stone = new GeoBuffer(), plaster = new GeoBuffer(), hoard = new GeoBuffer(), coping = new GeoBuffer(), corten = new GeoBuffer({ color: true });
     for (const w of WALLS) {
@@ -492,7 +493,7 @@ export class CampusBuilder {
         const buf = w.kind === 'stone' ? stone : w.kind === 'hoarding' ? hoard : plaster;
         const th = w.kind === 'hoarding' ? 0.12 : 0.45;
         if (w.tint) this.kit.segBox('white', a, b, 0, w.height, th, col(w.tint), 0, 0, 0.33);
-        else buf.box(cx, w.height / 2, cz, len + th, w.height, th, rot, undefined, w.kind === 'stone' ? 0.5 : 0.33);
+        else buf.box(cx, w.height / 2, cz, len + th, w.height, th, rot, undefined, w.kind === 'stone' ? 0.5 : w.kind === 'hoarding' ? 1 : 0.33);
         if (w.kind !== 'hoarding') coping.box(cx, w.height + 0.06, cz, len + 0.6, 0.12, 0.6, rot, undefined, 0.5);
         // collision in ≤ 3 m pieces, so each piece stands at the ground height where it is (src/world/terrain.ts lifts
         // prisms by their centre, and the Ring Road wall steps down where the raised PES Lawn ends)
@@ -527,20 +528,6 @@ export class CampusBuilder {
       m.matrixAutoUpdate = false; m.updateMatrix();
       this.group.add(m);
     }
-  }
-
-  private hoardingTexture(): THREE.CanvasTexture {
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 128;
-    const g = c.getContext('2d')!;
-    g.fillStyle = '#2f6fa7'; g.fillRect(0, 0, 256, 128);
-    for (let x = 0; x < 256; x += 8) { g.fillStyle = x % 16 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)'; g.fillRect(x, 0, 4, 128); }
-    g.fillStyle = '#f2f2f2'; g.fillRect(0, 96, 256, 12);
-    g.fillStyle = '#e4b21f'; g.fillRect(0, 108, 256, 20);
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
   }
 
   // -----------------------------------------------------------------------------------------------

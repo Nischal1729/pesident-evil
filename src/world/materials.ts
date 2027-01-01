@@ -273,7 +273,7 @@ export function hedgeTexture(kind: 'green' | 'lime' | 'white' = 'green'): THREE.
 export async function loadWorldTextures(assets: Assets) {
   const base = `${import.meta.env.BASE_URL}textures/`;
   const [stone, plaster, concrete, stucco, concreteWall] = await Promise.all([
-    assets.pbr('stone_wall_04'),
+    assets.pbr('stone_wall_05'),
     assets.pbr('painted_plaster_wall'),
     assets.pbr('concrete_floor_02'),
     assets.pbr('white_stucco'), // fine painted render: facades, plaster / stone detail
