@@ -154,6 +154,8 @@ const GRAVITY = 16;
 const DAMAGE_PER_POINT = 5;
 /** Falls higher than this hurt survivors. */
 const SAFE_FALL = 4;
+/** Nobody jumps or walks off an edge with a fall of more than this. */
+const DEADLY_FALL = 8.8;
 /** Seconds one timed climb (a rise of at most CLIMB_MAX) takes. */
 const CLIMB_DUR: Record<'player' | 'npc' | ZombieType, number> = { player: 0.45, npc: 0.6, walker: 0.9, runner: 0.55, brute: 1.2, crawler: 1.4, spitter: 0.9, screamer: 0.7, bloater: 1.3, riot: 1.1, proctor: 0.9 };
 
@@ -251,6 +253,7 @@ export class World {
   init(gatePrisms: Map<string, number[]>, doorPrisms = new Map<string, number[]>()): void {
     this.doorPrisms = doorPrisms;
     if (this.role !== 'client') this.nav.build(this.collision, GATES, DOORS); else if (this.levels) (this.nav as LayeredNav).map(this.collision, GATES, DOORS);
+    if (this.nav instanceof LayeredNav) this.nav.region(0, 0, 0); // (divides the map now, 10 ms, not at somebody's first hop: see abyss)
     for (const d of DOORS) this.setDoor(d.id, false, true);
     if (this.role !== 'client') this.lift.reset();
     GATES.forEach((g, i) => {
@@ -802,6 +805,37 @@ export class World {
     return 0;
   }
 
+  /**
+   * A player's step from (ox, oz) to their present position ends at the edge of a deadly fall and of places that are not part of
+   * the map: a railing can be hopped over, and behind it may be a shaft or the inside of a building nobody ever built. In the air
+   * the edge is felt half a metre ahead, so that nobody comes to stand on the railing either.
+   */
+  private keepIn(p: Pick<Survivor, 'pos' | 'vel' | 'grounded'>, ox: number, oz: number): void {
+    const x = p.pos.x, z = p.pos.z, dx = x - ox, dz = z - oz, d = Math.hypot(dx, dz), y = p.pos.y;
+    if (d < 1e-5) return;
+    const k = p.grounded ? 0 : 0.55;
+    const bad = (ax: number, az: number, ux: number, uz: number): boolean => {
+      if (this.abyss(ax, y, az, ox, oz)) return true;
+      for (let i = 0; k && i < 8; i++) { const vx = Math.cos(i * Math.PI / 4), vz = Math.sin(i * Math.PI / 4); if (vx * ux + vz * uz > 0.6 && this.abyss(ax + vx * k, y, az + vz * k, ox, oz)) return true; }
+      return false;
+    };
+    if (!bad(x, z, dx / d, dz / d) || this.abyss(ox, y, oz, ox, oz)) return;
+    // along the edge, if one of the two directions is clear
+    if (Math.abs(dx) > 1e-5 && !bad(x, oz, Math.sign(dx), 0)) { p.pos.z = oz; p.vel.z = 0; return; }
+    p.pos.x = ox; p.vel.x = 0;
+    if (Math.abs(dz) > 1e-5 && !bad(ox, z, 0, Math.sign(dz))) return;
+    p.pos.z = oz; p.vel.z = 0;
+  }
+
+  /** Does whoever goes from (ox, y, oz) over (x, z) fall to death or out of the map? */
+  private abyss(x: number, y: number, z: number, ox: number, oz: number): boolean {
+    const g = this.collision.groundAt(x, z, y + 0.05), fall = y - g;
+    if (fall < 2.6) return false;
+    if (fall > DEADLY_FALL || !(this.nav instanceof LayeredNav)) return fall > DEADLY_FALL;
+    const part = this.nav.region(x, g, z);
+    return part < 0 || (part !== this.nav.region(PLAYER_SPAWN[0], terrainY(PLAYER_SPAWN[0], PLAYER_SPAWN[1]), PLAYER_SPAWN[1]) && part !== this.nav.region(ox, y, oz));
+  }
+
   /** Horizontal collision for AI bodies (flat: legacy 2D push-out; levels: body collision + ground following). */
   collideWalker(a: Walker, dt: number): void {
     if (this.safeZones.length && a instanceof Zombie) {
@@ -1235,10 +1269,14 @@ export class World {
       p.vy = 5.0;
     }
     if (this.levels) {
+      const ox = p.pos.x, oz = p.pos.z;
       p.pos.x += p.vel.x * dt;
       p.pos.z += p.vel.z * dt;
+      this.keepIn(p, ox, oz);
       const wasAir = !p.grounded;
       const fell = this.moveBody(p, dt);
+      // (pushed out of a railing on its far side)
+      if (this.abyss(p.pos.x, p.pos.y, p.pos.z, ox, oz) && !this.abyss(ox, p.pos.y, oz, ox, oz)) { p.pos.x = ox; p.pos.z = oz; }
       if (wasAir && p.grounded) {
         this.events.emit('land', { actorId: p.id, position: p.pos });
         p.netLanded = true;

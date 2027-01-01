@@ -28,6 +28,8 @@ interface Graph {
   rStart: Int32Array;
   rList: Int32Array;
   rCost: Uint8Array;
+  /** connected part of the map each node belongs to (see region) */
+  parts?: Int32Array;
 }
 
 /** Static geometry never changes between games, so the (expensive) graph is built once per collision world. */
@@ -408,6 +410,33 @@ export class LayeredNav {
   surfaceY(x: number, z: number, y = 0): number | null {
     const k = this.nodeAt(x, y, z);
     return k < 0 ? null : this.g.nodeY[k];
+  }
+
+  /**
+   * The connected part of the map at (x, y, z): the campus is one, the land outside another, and so is every place nobody walks
+   * to (a floor only the lift reaches, the bottom of a shaft); −1: no walkable surface within a metre.
+   */
+  region(x: number, y: number, z: number): number {
+    const g = this.g, parts = (g.parts ??= this.divide());
+    let k = this.nodeAt(x, y, z);
+    // (right at a wall the cell has no surface: the next one counts, if it is at the same height)
+    if (k < 0 || Math.abs(g.nodeY[k] - y) > 1) { k = this.nodeAt(x, y, z, true); if (k < 0 || Math.abs(g.nodeY[k] - y) > 0.5) return -1; }
+    return parts[k];
+  }
+
+  private divide(): Int32Array {
+    const g = this.g, n = g.nodeY.length, S = g.nbr.length / n, parts = new Int32Array(n), stack: number[] = [];
+    let id = 0;
+    for (let i = 0; i < n; i++) {
+      if (parts[i]) continue;
+      parts[i] = ++id; stack.push(i);
+      while (stack.length) {
+        const a = stack.pop()!;
+        for (let q = 0; q < S; q++) { const b = g.nbr[a * S + q]; if (b >= 0 && !parts[b]) { parts[b] = id; stack.push(b); } }
+        for (let q = g.rStart[a]; q < g.rStart[a + 1]; q++) { const b = g.rList[q]; if (!parts[b]) { parts[b] = id; stack.push(b); } }
+      }
+    }
+    return parts;
   }
 
   /** Is the body at (x, y, z) on a thin top (wall, gate or strip centreline node)? */
