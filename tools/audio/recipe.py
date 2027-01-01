@@ -8,8 +8,26 @@ CREDITS_HEAD = '''# Audio credits
 Written by `tools/audio/build.py` from the recipe and the licence of each download; do not edit by hand.
 
 Every sound in the game starts from one of these recordings. All were changed: cut, levelled, equalised, some layered or slowed
-down. Pieces of music are excerpts, faded and levelled. The spoken lines are not in this list.
+down. Pieces of music are excerpts, faded and levelled. The spoken lines are generated speech: see [Voices](#voices).
 '''
+
+VOICES = """
+## Voices
+
+Every spoken line is synthetic speech, made once on a local machine and shipped as a file. No real person's voice was cloned: each
+role is one of the made-up Indian personas that ship with Maya 2, or a blend of two of them.
+
+| Model | By | Licence | Used for |
+|---|---|---|---|
+| [Maya 2 Native](https://huggingface.co/maya-research/maya2-native) | Maya Research | Apache-2.0 | the personas; quiet, sad and everyday lines |
+| [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) | OpenBMB | Apache-2.0 | shouted and urgent lines: the same personas (a Maya recording is the example), the acting described in words |
+| [Moshiko, its codec Mimi only](https://huggingface.co/kyutai/moshiko-pytorch-bf16) | Kyutai | CC BY 4.0 | turns what Maya writes into sound |
+
+Takes are compared by machines, none of which is heard in the game: faster-whisper small.en and wav2vec2-base-960h (the words and
+when they are said), Praat (melody, effort), BUD-E-Whisper with Empathic Insight Voice and VoiceCLAP by LAION (feeling, fit to the
+direction), Distill-MOS (clean sound), WavLM (is it the same person), an accent classifier by dima806. `tools/audio/direction.txt`
+is the script they are compared with.
+"""
 
 
 def c(i, a=0, b=None, **o): return [dict(id=i, a=a, b=b, **o)]

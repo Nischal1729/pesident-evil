@@ -367,10 +367,10 @@ b_player_f_attendance_1 | shout | 10 | 0 | easy | Attendance | fall | shouting o
 b_player_f_attendance_2 | shout | 10 | 1 | easy | Attendance | fall | shouting like a strict teacher | -
 # ---- the lounge, the lights, nineteen days later
 lo_gate | low | 3 | -3 | slow | only, lunch | fall | quiet old guard talking to himself, tired, no self-pity | At the window of the lounge, looking down at the gate that has fallen. He is hardly over being out of breath. A fact, said to the glass.
-lo_water | low | 4 | 3 | easy | nothing, Best | fall | hoarse, out of breath, then a small surprised laugh | After gulping plain water. The first half is a finding; in the second he is surprised how happy it makes him.
-lo_amma | low | 5 | -2 | easy | fine, ate | fall | a young girl on the phone to her mother, fighting tears, then half laughing and half crying | The first call that goes through. She holds on for two sentences; then her mother asks the one thing mothers ask, and she lies.
+lo_water | low | 3 | 2 | easy | nothing, Best | fall | out of breath, hoarse and quiet, a small smile at the end | Water cans in the lounge: he has drunk for the first time in hours, looks at the bottle, then at Ananya. Nothing big.
+lo_amma | whisper | 4 | -2 | easy | fine, ate | fall | a young girl whispering on the phone to her mother, trying to sound fine, close to tears, tender | The first call that goes through, while the others sleep. The first "I'm fine" is too quick, the second quieter; then her mother asks the one thing mothers ask, and the last sentence is a lie told gently.
 af_jeans | low | 3 | 2 | easy | brought, other | fall | shy young man, quiet, a little proud | The same boy, nineteen days later, holding them up. Hardly played at all.
 af_ask | talk | 2 | 0 | easy | Name | fall | dry, flat, official old guard | As ever; but he means it now.
 af_adi | talk | 3 | 0 | easy | Aditya | fall | a puzzled young man, simple and polite | He says it once.
-af_once | low | 2 | 2 | slow | Once, in | fall | low, quiet old guard, held back, a breath of relief, warm at the very end | He has waited for a second time that does not come. The relief is only in the breath before "Good".
-af_meera | low | 3 | 2 | easy | Meera, never | fall | quiet, careful, reading from a sheet of paper, shy, a small wonder at the end | Her first day back. No radio sparkle; she reads her own name as if it belonged to somebody she would like to meet.
+af_once | low | 2 | 2 | slow | Once, in | fall | low, quiet old guard, held back, warm but brief at the end | Reads the card; waits for a second time that does not come. The relief is only in the breath before "Good".
+af_meera | low | 4 | 3 | easy | Meera, never | fall | light, awake, a little nervous, smiling, reading from a sheet of paper | Nineteen days later, her first morning back. No radio sparkle. "One second" is real searching; she reads her own name with curiosity; the last sentence is a small wonder.

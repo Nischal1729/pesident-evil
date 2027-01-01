@@ -1,4 +1,4 @@
-"""Sets the pauses of new takes (tempo.py), measures recordings with ear.py and keeps the numbers in media/tts/ear.pkl.  judge/bin/python measure.py now            the files in the game (key now/<id>)
+"""Sets the pauses of new takes (tempo.py), measures recordings with ear.py and keeps the numbers in media/tts/ear.pkl.  judge/bin/python measure.py now            the files in the game before the new round, media/tts/old_vo (key now/<id>)
                                                                                  judge/bin/python measure.py dir/<id>_*.wav ...   takes (key dir/name)"""
 import glob, os, re, sys
 import soundfile as sf
@@ -22,5 +22,5 @@ def run(todo, ear=None, log=True):
 
 if __name__ == '__main__':
     L = {l['id']: l for l in script()}
-    if sys.argv[1] == 'now': run([(f'now/{i}', f'{ROOT}/public/audio/vo/{i}.mp3', l['text']) for i, l in L.items() if os.path.exists(f'{ROOT}/public/audio/vo/{i}.mp3')])
+    if sys.argv[1] == 'now': run([(f'now/{i}', next(f for f in q if os.path.exists(f)), l['text']) for i, l in L.items() if any(map(os.path.exists, q := [f'{T}/old_vo/{i}.mp3', f'{ROOT}/public/audio/vo/{i}.mp3']))])
     else: run([(f'{os.path.basename(os.path.dirname(f))}/{os.path.basename(f)[:-4]}', f, L[os.path.basename(f).rsplit('_', 1)[0]]) for f in sys.argv[1:]])

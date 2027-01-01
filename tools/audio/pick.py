@@ -20,7 +20,10 @@ MARGIN = .35  # so much better must a new take be than the file in the game
 
 def edges(x, sr):
     e = np.sqrt(np.convolve(x * x, np.ones(480) / 480, 'same')); on = np.nonzero(e > max(.0025, e.max() * .018))[0]
-    return (on[0], on[-1]) if len(on) else (0, len(x) - 1)
+    if not len(on): return 0, len(x) - 1
+    a = on[0]; gap = np.nonzero(np.diff(on) > .3 * sr)[0]
+    if len(gap) and on[gap[0]] - a < 1.2 * sr and e[a:on[gap[0]] + 1].max() < e.max() * .05: a = on[gap[0] + 1]  # a breath nobody would hear, then nothing: start with the word
+    return a, on[-1]
 
 def persona(l): return VOICE.get(l['id'], CAST[l['who']]['v'])
 
@@ -62,7 +65,7 @@ def main():
     S = run([(f'{os.path.basename(os.path.dirname(f))}/{os.path.basename(f)[:-4]}', f, L[i]) for i in take if i in L and (not only or i in only) for f in take[i]])
     F = judge(L, S, captions(L)); man_path = f'{ROOT}/public/audio/vo.json'; man = json.load(open(man_path)); chosen = json.load(open(f'{T}/chosen.json')) if os.path.exists(f'{T}/chosen.json') else {}; rep = []
     for i, l in L.items():
-        if (only and i not in only) or not take[i]: continue
+        if (only and i not in only) or not take[i] or (chosen.get(i, {}).get('by') == 'hand' and '--all' not in a): continue  # chosen by hand stays
         v = persona(l); c = [(*F(i, S[k], v), k, f) for f in take[i] if (k := f'{os.path.basename(os.path.dirname(f))}/{os.path.basename(f)[:-4]}') in S]; c.sort(key=lambda q: q[0])
         now = F(i, S[f'now/{i}'], v) if f'now/{i}' in S and i in man else (99, {}); best = c[0]; keep = best[0] > now[0] - MARGIN
         rep.append((i, now, best, keep))
