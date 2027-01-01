@@ -481,11 +481,11 @@ export class InstancedProp extends THREE.Group {
    * Lift every instance by f(x, z) (the campus terrain, src/world/terrain.ts) and lean it to the slope under its
    * footprint; the bands rebuild from these matrices.
    */
-  applyTerrain(f: (x: number, z: number) => number): void {
+  applyTerrain(lift: (x: number, z: number, y?: number) => number): void {
     const upright = /lamp|globe|metro|:w_/.test(this.name), half = _cv.clone().subVectors(this.box.max, this.box.min).multiplyScalar(0.36);
     const M = new THREE.Matrix4(), R = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3();
     for (let i = 0; i < this.cx.length; i++) {
-      const o = i * 16, a = this.mats, x = a[o + 12], z = a[o + 14], c = f(x, z);
+      const o = i * 16, a = this.mats, x = a[o + 12], z = a[o + 14], f = (p: number, q: number) => lift(p, q, a[o + 13]), c = f(x, z);
       let dy = c;
       if (!upright) {
         // height differences along the two horizontal extents of the thing (steps and walls next to it do not count)
@@ -1019,8 +1019,8 @@ class Dresser {
     this.sets.set(setName, list);
     const P: Placed = { x, z, yaw, cx, cz, w: f.w, l: f.l, h: f.h + (o.y ?? 0), y };
     const sol = o.solid;
-    if (name === 'auto' && !o.roll) AUTOS.push({ x: cx, y: liftY(cx, cz) + y + 1, z: cz });
-    if (sol && (name === 'car' || name === 'car_open') && !o.pitch && !o.roll) CARS.push({ key: hotKey(x, z), x: cx, z: cz, y: liftY(cx, cz) + y, yaw, hw: f.w / 2, hl: f.l / 2, h: f.h });
+    if (name === 'auto' && !o.roll) AUTOS.push({ x: cx, y: liftY(cx, cz, y) + y + 1, z: cz });
+    if (sol && (name === 'car' || name === 'car_open') && !o.pitch && !o.roll) CARS.push({ key: hotKey(x, z), x: cx, z: cz, y: liftY(cx, cz, y) + y, yaw, hw: f.w / 2, hl: f.l / 2, h: f.h });
     if (sol) {
       const h = sol.h ?? f.h, base = o.y ?? 0; // on an upper floor the shape starts at that floor
       const pad = sol.pad ?? 0;
@@ -1150,7 +1150,7 @@ class Dresser {
       let [x, z] = s.pos;
       const storey = s.y !== undefined;
       // floor in the flat-authored frame (applyTerrain lifts props, collision included, afterwards)
-      const fy = storey ? s.y! - liftY(x, z) : 0;
+      const fy = storey ? s.y! - liftY(x, z, s.y) : 0;
       const blocked = storey ? (px: number, pz: number, r: number) => this.col.blockedBand(px, pz, r, fy + 0.1, fy + 1.9) : (px: number, pz: number, r: number) => this.col.blocked(px, pz, r);
       if (blocked(x, z, 0.4)) {
         const q = this.nudge(x, z, 0.45, blocked);

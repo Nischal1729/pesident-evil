@@ -8,6 +8,7 @@ import { buildColonnades } from './gjb/colonnades';
 import { buildExamHalls } from './gjb/examhalls';
 import { buildLibrary, graniteRoadWall } from './gjb/library';
 import { buildGjbInteriors } from './gjb/interiors';
+import { placed } from './raise';
 import { porchWalls, roadDeck } from './gjb/roaddeck';
 import { roadWall } from './gjb/roadwall';
 import { sideEntry } from './gjb/sideentry';
@@ -48,9 +49,9 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
   buildEastFace(kit, signs);
   fascia(kit);
   buildLibrary(kit, signs);
-  GeoBuffer.indoors(() => buildGjbInteriors(kit, signs));
+  placed(() => GeoBuffer.indoors(() => buildGjbInteriors(kit, signs)));
   buildColonnades(kit);
-  GeoBuffer.indoors(() => buildExamHalls(kit, signs));
+  placed(() => GeoBuffer.indoors(() => buildExamHalls(kit, signs)));
   buildParking(kit);
   buildEastGarden(kit);
 }
@@ -61,7 +62,7 @@ export function buildGJBC(kit: WorldKit, signs: SignUVs): void {
  * floors, and every face of it that shows at ground level.
  */
 function podium(kit: WorldKit, signs: SignUVs): void {
-  GeoBuffer.indoors(() => buildGround(kit, signs));
+  placed(() => GeoBuffer.indoors(() => buildGround(kit, signs)));
   for (const f of GJB_L1_FLOORS) {
     const c = f.poly.reduce((s, p) => [s[0] + p[0] / f.poly.length, s[1] + p[1] / f.poly.length], [0, 0]);
     kit.buf('polished', c[0], c[1]).flatPoly(f.poly, L1 + 0.045, col('#aeafab'), 2);

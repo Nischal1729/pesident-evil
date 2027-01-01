@@ -10,7 +10,7 @@ export default async (t, opt) => {
     const { liftY } = await import('/src/world/terrain.ts'), { PUTS } = await import('/src/world/dressing/kit.ts'), C = window.game.world.collision, out = [];
     for (const [n, x, y, z] of PUTS) {
       if (box && (x < box[0] || z < box[1] || x > box[2] || z > box[3])) continue;
-      const w = y + liftY(x, z), at = (h) => Math.max(...[[0, 0], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12]].map(([a, b]) => C.groundAt(x + a, z + b, h))), under = at(w + 0.1), over = at(w + 0.45);
+      const w = y + liftY(x, z, y), at = (h) => Math.max(...[[0, 0], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12]].map(([a, b]) => C.groundAt(x + a, z + b, h))), under = at(w + 0.1), over = at(w + 0.45);
       if (w - under > 0.22) out.push(`${n} ${x.toFixed(1)},${w.toFixed(2)},${z.toFixed(1)} hangs ${(w - under).toFixed(2)}`); else if (over - w > 0.12) out.push(`${n} ${x.toFixed(1)},${w.toFixed(2)},${z.toFixed(1)} sunk ${(over - w).toFixed(2)}`);
     }
     return { n: PUTS.length, out };

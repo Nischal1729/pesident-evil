@@ -28,7 +28,6 @@ export function gjbGround(s: Stage): void {
   s.body('blanket', 73.0, -113.6, 1.5, F); s.put('wheelchair', 78.4, -106.4, 2.2, { y: F });
   // admissions lounge: a line that never moved on
   s.papers(64.4, -100.4, 1.2, 3, F); s.papers(67.9, -90.4, 1.2, 4, F); s.belongings(64.2, -90.6, 0.9, 4, F); s.belongings(68.1, -96.6, 0.8, 3, F); s.trail([[65.6, -107.6], [64.5, -104.6], [64.3, -96.0], [64.6, -90.6], [65.2, -84.2], [62.8, -82.2]], 0.65, F);
-  s.put('toran', 58.9, -82.2, H, { y: 2.85 });
   // vestibule: a queue for a desk that is not there any more; the way out to the road
   s.trail([[41.2, -111.2], [41.6, -109.0], [44.6, -106.8], [47.4, -105.5], [50.2, -104.2]], 0.65, G, 0.75, true); s.papers(39.4, -106.8, 2.6, 5, G); s.belongings(44.4, -107.6, 1.6, 4, G); s.put('cardbox', 46.2, -108.1, 0.3, { y: G }); s.put('trashcan', 45.9, -105.2, 0.6, { y: G, solid: false });
   s.body('sheet', 36.6, -107.9, 0.4, G); s.put('wetfloor', 43.4, -107.4, 0.6, { y: G });
@@ -36,12 +35,12 @@ export function gjbGround(s: Stage): void {
   s.papers(50.2, -100.6, 3.2, 8, G); s.papers(31.5, -94.6, 4.4, 6, G); s.papers(26.4, -102.4, 3.6, 4, G); s.belongings(47.7, -101.2, 2.2, 6, G); s.belongings(46.6, -93.2, 2.0, 5, G); s.belongings(26.2, -97.4, 1.6, 4, G);
   s.fallenChairs('chair', 31.4, -101.2, 1.4, 2, G); s.papers(26.2, -100.6, 1.3, 4, G); s.cans(26.3, -101.9, 0.7, 2, G); s.put('stretcher', 25.2, -96.4, 0.5, { y: G }); s.trail([[50.6, -99.6], [47.2, -96.4], [40.2, -94.2], [31.4, -95.2], [25.4, -93.9], [22.2, -93.0]], 0.7, G);
   s.decal('blood_pool', 38.2, -93.9, 0.5, 1.8, 1.5, { y: G, alpha: 0.85 });
-  s.put('whiteboard', 32.5, -105.55, -0.1, { y: G }); s.put('extinguisher', 33.0, -99.0, 1, { y: G + 0.087, roll: 1.5 }); s.decal('blood_hand', 29.0, -105.97, 0, 0.5, 0.5, { y: 1.65, pitch: H, alpha: 0.9 });
+  s.put('whiteboard', 32.5, -105.55, -0.1, { y: G }); s.put('extinguisher', 33.0, -99.0, 1, { y: G + 0.087, roll: 1.5 }); s.decal('blood_hand', 29.0, -105.97, 0, 0.5, 0.5, { y: G + 1.32, pitch: H, alpha: 0.9 });
   // galleries: the ones who watched from above
   s.trail([[53.2, -88.4], [54.4, -80.2], [57.4, -73.0], [57.2, -60.6]], 0.7, G); s.papers(56.9, -76.0, 2.4, 3, G); s.belongings(56.8, -55.4, 2.2, 5, G); s.belongings(22.6, -66.0, 1.6, 4, G); s.body('blanket', 57.6, -47.8, 1.4, G); s.papers(37.5, -29.6, 4, 4, G); s.belongings(47.2, -28.6, 2.2, 4, G);
   s.fallenChairs('chair', 56.6, -90.2, 1.2, 2, G); s.put('barricade_pile', 57.2, -33.6, 0.5, { y: G, solid: { h: 1.2, pad: -0.15 } }); s.lantern(36.0, -33.2, G); s.cans(36.6, -32.8, 0.8, 4, G);
   // court and foyer: beds for the night in rows on the mats, the cup table still set
-  const K = -5.97, M = -3.17;
+  const K = GJB_G.court + 0.03, M = GJB_G.low + 0.03;
   for (const [x, z, r] of [[28.6, -41.5, 0.06], [30.9, -41.3, -0.05], [33.6, -41.6, 0.08], [28.5, -38.3, -0.1], [31.2, -38.1, 0.04]]) s.put('mattress', x, z, r, { y: K }); for (const [x, z, r] of [[28.5, -40.5, 0.4], [33.4, -40.5, 1.2], [31.1, -37.2, 0.2]]) s.put('blankets', x, z, r, { y: K });
   s.belongings(31.0, -39.7, 3.2, 8, K); s.cans(29.2, -46.6, 1.2, 4, K); s.lantern(30.1, -39.8, K); s.body('sheet', 46.8, -80.8, 0.2, K); s.body('sheet', 48.3, -80.6, 0.1, K); s.body('blanket', 47.4, -77.9, 1.5, K);
   s.papers(39.5, -58.4, 5, 5, K); s.trail([[46.9, -79.6], [44.2, -74.6], [41.0, -70.2], [33.2, -64.0], [31.4, -55.6]], 0.75, K); s.decal('blood_pool', 31.0, -54.6, 0.2, 2.0, 1.7, { y: K, alpha: 0.85 }); s.belongings(42.0, -44.0, 4.2, 5, K); s.fallenChairs('chair', 45.8, -69.6, 1.4, 3, K);

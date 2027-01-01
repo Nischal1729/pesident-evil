@@ -17,7 +17,7 @@ const f2 = (v: readonly number[]) => `vec2( ${v.map((q) => q.toFixed(5)).join(',
  * The topmost four of them (54 m and up there, above every roof) carry the 12th floor where its rooms are, GRID_MID m higher.
  * gridHi: [s, d] in the BE frame (layout.ts). gridHiIn, gridMidIn: does the voxel at [s, d] belong to the 13th, the 12th floor?
  */
-export const GRID_HI = 33, GRID_HI_LAYER = 17, GRID_MID = 21.5, GRID_MID_LAYER = 25;
+export const GRID_HI = 33, GRID_HI_LAYER = 22, GRID_MID = 21.5, GRID_MID_LAYER = 30; // (layers counted from LightGrid's GRID_MIN.y, -9.5)
 export const GRID_HI_GLSL = /* glsl */ `
 vec2 gridHi( vec2 p ) { p -= ${f2(BE_FRAME.origin)}; return vec2( dot( p, ${f2(BE_FRAME.s)} ), dot( p, ${f2(BE_FRAME.d)} ) ); }
 bool gridHiIn( vec2 q ) { float a = abs( q.x ); return a < 31.0 && q.y > ( a < 4.2 ? 2.2 : a < 10.1 ? - 2.3 : 0.6 ) && q.y < ( q.x > - 9.7 ? 45.9 : 34.3 ); }

@@ -10,8 +10,8 @@ export default async (t, opt) => {
   await t.start({ hud: false, game: { mode: 'endless' } });
   const box = opt.box?.split(',').map(Number) ?? [-92, -222, 166, 142];
   const r = await t.evaluate(async ({ box, TOP, MIN }) => {
-    const { liftY } = await import('/src/world/terrain.ts'), { BUILDINGS } = await import('/src/world/layout.ts'), { pointInPoly } = await import('/src/world/geom.ts');
-    const S = window.game.engine.scene, V = S.position.constructor, C = 0.25, X0 = box[0], Z0 = box[1], Y0 = -8, nx = Math.ceil((box[2] - X0) / C), nz = Math.ceil((box[3] - Z0) / C), ny = Math.ceil(70 / C);
+    const { liftY } = await import('/src/world/terrain.ts'), { BUILDINGS, GJB_PIT } = await import('/src/world/layout.ts'), { pointInPoly } = await import('/src/world/geom.ts');
+    const S = window.game.engine.scene, V = S.position.constructor, C = 0.25, X0 = box[0], Z0 = box[1], Y0 = -10, nx = Math.ceil((box[2] - X0) / C), nz = Math.ceil((box[3] - Z0) / C), ny = Math.ceil(70 / C);
     const bits = new Uint32Array(Math.ceil((nx * ny * nz) / 32)), owner = new Map(), names = [], id = (i, j, k) => (k * nx + i) * ny + j, has = (q) => (bits[q >>> 5] >>> (q & 31)) & 1;
     const a = new V(), b = new V(), c = new V(), n = new V(), e = new V(), f = new V(), low = new Map(); let M; S.updateMatrixWorld(true);
     const tri = (me) => {
@@ -45,7 +45,7 @@ export default async (t, opt) => {
       }
       if (!root && cnt >= MIN) out.push({ cnt, B, who: Object.entries(who).sort((p, q) => q[1] - p[1]).slice(0, 3).map((p) => p[0]).join(' + ') });
     }
-    const W = window.game.world.collision, solid = (o) => { const g = liftY(o.x, o.z); return W.groundAt(o.x, o.z, g + o.h + 0.6) > g + 0.15 || W.blockedBand(o.x, o.z, 0.1, g + 0.05, g + o.h); }, inside = (x, z) => BUILDINGS.some((q) => pointInPoly(x, z, q.poly));
+    const W = window.game.world.collision, solid = (o) => { const g = liftY(o.x, o.z); return W.groundAt(o.x, o.z, g + o.h + 0.6) > g + 0.15 || W.blockedBand(o.x, o.z, 0.1, g + 0.05, g + o.h); }, inside = (x, z) => pointInPoly(x, z, GJB_PIT.poly) || BUILDINGS.some((q) => pointInPoly(x, z, q.poly));
     return { cells, out: out.sort((p, q) => q.cnt - p.cnt).slice(0, TOP).map((o) => `${String(o.cnt).padStart(6)} cells  (${o.B.slice(0, 3).map((v) => v.toFixed(1)).join(', ')}) … (${o.B.slice(3).map((v) => v.toFixed(1)).join(', ')})  ${o.who}`), n: out.length,
       low: [...low.values()].filter((o) => o.ar > 0.5 && !inside(o.x, o.z) && !solid(o)).sort((p, q) => q.ar - p.ar).slice(0, TOP).map((o) => `${o.ar.toFixed(1).padStart(6)} m2  at (${o.x.toFixed(1)}, ${o.h.toFixed(2)} over the ground, ${o.z.toFixed(1)})  ${names[o.me]}`) };
   }, { box, TOP: +(process.env.TOP ?? 60), MIN: +(process.env.MIN ?? 6) });

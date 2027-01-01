@@ -4,8 +4,8 @@ import type { PutOpts, Room } from './kit';
 import type { Stage } from './stage';
 
 const PI = Math.PI, H = PI / 2, box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
-/** the room, the meeting rooms' aisle, the lobby's stair, the way to the exam centre */
-const ROOM: Room = { id: 'p52', boxes: [box(21, 2.6, -110, 64, 6, -90), box(56, 0.5, -104, 72, 5.2, -84), box(46, 0, -114, 66, 5.2, -107.5), box(20, 0, -113, 36, 5.2, -105)] };
+/** G+1 from the exam centre's corridor to the meeting rooms' aisle and the lobby; the side entrance under it, from whose stairs one looks in */
+const ROOM: Room = { id: 'p52', boxes: [box(20, R.y - 0.4, -113, 72, R.y + 4.3, -84), box(20, R.y - 3.6, -113, 36, R.y - 0.4, -103.5), box(46, R.y - 3.6, -113, 59, R.y - 0.4, -103.5)] };
 
 /**
  * PESU 52 (gjb/pesu52.ts): a 52-hour hackathon that stopped somewhere in its last night. Screens still on, cans, cables, blankets under the

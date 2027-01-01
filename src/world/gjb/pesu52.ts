@@ -1,9 +1,10 @@
 /**
  * PESU 52: the hackathon room over GJB's admission hall (layout GJB_P52, heights counted from its floor).
  *
- * Where: the owner's words only ("right above you when you walk through the side entrance and go front a bit … between the meeting rooms
- * and the exam halls"; from the meeting rooms a door on the right). No film shows its door or its name: the place is a reading.
- * Look: the room behind the glass beside the lobby's stair (2025 tour 6:20–6:24), taken for this one: cream floor tiles, ribbed pale
+ * Where: the owner's words ("right above you when you walk through the side entrance and go front a bit … between the meeting rooms
+ * and the exam halls"; from the meeting rooms a door on the right). On the lobby's level it lies over the admission hall, level with the heads of both
+ * stairs. No film shows its door or its name: that this room is PESU 52 is a reading.
+ * Look: the rooms behind the glass beside the lobby's stair and over the exam centre's (2025 tour 6:20–6:33), taken for this one: cream floor tiles, ribbed pale
  * ceiling with thin lines of light, drum lamps in cream, orange and red on dark stems, pale square columns, black mesh chairs on
  * cantilever frames at long dark tables, tables' ends and partitions of pale wood, high tables with high chairs, a counter of pale wood
  * with a rust-coloured top, dark boxes of loudspeakers and coolers on the walls. Ours: everything of the hackathon.
@@ -12,7 +13,7 @@ import * as THREE from 'three';
 import { hash2 } from '../geom';
 import { pieceAt } from '../dressing/furniture';
 import { col, type WorldKit } from '../kit';
-import { GJB_AC, GJB_G, GJB_L1, GJB_LOBBY, GJB_P52, type V2 } from '../layout';
+import { GJB_G, GJB_L1, GJB_LOBBY, GJB_P52, type V2 } from '../layout';
 import { raised } from '../raise';
 import type { SignUVs } from '../signs';
 import { G_COLS } from './admission';
@@ -20,31 +21,31 @@ import { darkGlass } from './eastglass';
 import { led } from './examhalls';
 import { C, ceiling, floor } from './rooms';
 import { beanBag, highChair, taskChair } from './seats';
-import { handrail, U, V3 } from './undercroft';
-import { GroupKit, rect, stairSlope } from './util';
+import { U } from './undercroft';
+import { GroupKit, rect } from './util';
 
 type R4 = readonly [number, number, number, number];
 const P = GJB_P52, Y = P.y, [X0, Z0, X1, Z1] = P.room, N = P.nook, B = P.bay, D = P.bridge, [D0, D1] = P.door, [EH, EF] = P.east, W = P.west;
-/** underside of the Quad's floor, of the ribs */
-const TOP = GJB_L1 - GJB_G.slab - Y, RIB = 2.44;
+/** its ceiling; underside of the ribs; underside of the Quad's floor (walls are solid up to there); ceiling over the glass to the stairs */
+const TOP = P.top, RIB = TOP - 0.16, SOFFIT = GJB_L1 - GJB_G.slab - Y, LID = GJB_G.lid;
 const CREAM = col('#cdc6b6'), WALL = col('#ebe9e3'), DARKW = col('#4a4745'), PALE = col('#c9bda6'), RUST = col('#7c3a20'), COLM = col('#cfccc4'), TABLE = col('#2c2b2b'), STEEL = col('#3b3f44'), GLASS0 = 0.06;
 /** glass: beside the lobby's stair (its line follows the parapet, nelobby.ts), over the granite beside the way to the exam centre */
-const PANES: [V2, V2, number, number][] = [[[48.9, -108.34], [53.2, -108.82], Y + GLASS0, GJB_LOBBY.ceil - 0.02], [[25.6, -106.13], [31.0, -106.13], Y + GLASS0, 5.42]];
+const PANES: [V2, V2, number, number][] = [[[48.9, -108.34], [53.2, -108.82], Y + GLASS0, LID - 0.02], [[25.6, -106.13], [31.0, -106.13], Y + GLASS0, LID - 0.02]];
 
 export function buildPesu52(world: WorldKit, signs: SignUVs): void {
   const g = new GroupKit(world), kit = g.pen();
   raised(Y, () => { shell(kit, g); ways(kit, g, signs); tables(kit, g, signs); fittings(kit, g, signs); });
   for (const [a, b, y0, y1] of PANES) g.pane(a, b, y0, y1);
-  for (const [x, z] of [[29.5, -101], [39, -98.6], [45.5, -94.5], [50.5, -105]]) world.lampPoints.push(new THREE.Vector3(x, Y + 2.1, z));
-  const inside = (c: THREE.Vector3) => c.y > 2.6 && c.y < GJB_L1 && c.x > 22 && c.x < 64 && c.z > -110 && c.z < -91;
+  for (const [x, z] of [[29.5, -101], [39, -98.6], [45.5, -94.5], [50.5, -105]]) world.lampPoints.push(new THREE.Vector3(x, Y + 2.6, z));
+  const inside = (c: THREE.Vector3) => c.y > Y - 0.4 && c.y < GJB_L1 && c.x > 22 && c.x < 64 && c.z > -110 && c.z < -91;
   g.build('interior:gjb_p52', [42, -98], 1e9, darkGlass(world, 'gk:farP52', PANES.map(([a, b, y0, y1]) => [a, b, y0, y1])), (c) => inside(c)
-    || (c.y < 5.2 && ((c.x > 57 && c.x < 70 && c.z > -101 && c.z < -88) || (c.x > 46 && c.x < 66 && c.z < -107.5 && c.z > -113.5) || (c.x > 20 && c.x < 36 && c.z < -106 && c.z > -113))));
+    || (c.y < 5.2 && c.y > GJB_G.y - 0.4 && ((c.x > 57 && c.x < 70 && c.z > -101 && c.z < -88) || (c.x > 20 && c.x < 66 && c.z < -103.5 && c.z > -113.5)))); // (from the lounge's aisle; from both stairs and the vestibule between them)
 }
 
 // ------------------------------------------------------------------------------------------------ shell
 function shell(kit: WorldKit, g: GroupKit): void {
   const c = kit.collision, parts: R4[] = [P.room, N, B, D];
-  for (const r of parts) { floor(g, rect(...r), 0.01, CREAM, 'polished', 1.2); c.addPolygon(rect(...r), 0.14, 'concrete', 'floor', -0.14); ceiling(kit, rect(...r), TOP - 0.02, col('#8d8b87'), g); }
+  for (const r of parts) { floor(g, rect(...r), 0.01, CREAM, 'polished', 1.2); c.addPolygon(rect(...r), GJB_G.slab, 'concrete', 'floor', -GJB_G.slab); ceiling(kit, rect(...r), TOP - 0.02, col('#8d8b87'), g); }
   // ribs along the room, lines of light between them, every second one over the tables
   const ribs = g.b('white'), rib = col('#d6d3cb');
   const run = (x0: number, x1: number, z0: number, z1: number) => { for (let z = z0 + 0.1; z < z1; z += 0.19) ribs.box((x0 + x1) / 2, (RIB + TOP) / 2, z, x1 - x0, TOP - RIB, 0.06, 0, rib, 0.5); };
@@ -52,61 +53,48 @@ function shell(kit: WorldKit, g: GroupKit): void {
   for (const [x, z, l] of [[28.6, -104.8, 5], [28.4, -101.2, 6], [28.4, -97.2, 6], [28.4, -93.6, 6], [37.4, -101.0, 5], [43.4, -101.0, 5], [37.4, -96.6, 5], [43.4, -96.6, 5], [38.2, -93.0, 5], [45.5, -93.0, 5], [51.5, -101.2, 3.6], [51.8, -95.2, 3.4], [50.5, -106.2, 4.4], [56.4, -94.5, 3.4]]) led(g, x, RIB + 0.02, z, l, true);
   // walls: white, a dark band of skirting; towards the vestibule and the stairs the granite is theirs
   const wall = (a: V2, b: V2, side: number, k = WALL, y0 = 0, y1 = TOP) => { kit.segBox('white', a, b, y0, y1, 0.05, k, 0, 0, 0.5); if (!y0) kit.segBox('polished', a, b, 0, 0.12, 0.02, STEEL, side * 0.03, 0, 0.5); };
-  wall([X0, Z1 + 0.03], [D[2], Z1 + 0.03], 1); c.addPolygon(rect(22.7, Z1 + 0.05, D[2], Z1 + 0.2), TOP, 'concrete', 'wall');
-  wall([X0 - 0.02, W.z[1]], [X0 - 0.02, Z1], 1);
+  wall([X0, Z1 + 0.03], [D[2], Z1 + 0.03], 1); c.addPolygon(rect(22.7, Z1 + 0.05, D[2], Z1 + 0.2), SOFFIT, 'concrete', 'wall');
+  kit.box('granite', (N[0] + N[2]) / 2, -0.1, (GJB_G.up.zs + N[1]) / 2 + 0.06, N[2] - N[0], 0.2, N[1] - GJB_G.up.zs + 0.1, 0, WALL, 0.5); // the floor's edge up to the wall over the exam centre's stair
+  wall([X0 - 0.02, W.z[1]], [X0 - 0.02, Z1], 1); c.addPolygon(rect(X0 - 0.3, W.z[1], X0, Z1 + 0.1), SOFFIT, 'concrete', 'wall');
   wall([N[0] - 0.03, N[1]], [N[0] - 0.03, N[3]], 1); wall([N[2] + 0.03, N[1]], [N[2] + 0.03, N[3]], -1); wall([N[2], Z0 - 0.03], [B[0], Z0 - 0.03], -1);
   wall([N[0], N[1] - 0.03], [N[2], N[1] - 0.03], -1, WALL, 0, GLASS0); wall([31.0, N[1] - 0.03], [N[2], N[1] - 0.03], -1, WALL, 0.001);
   wall([B[0] - 0.03, B[1]], [B[0] - 0.03, B[3]], 1, DARKW); wall([B[2] + 0.03, B[1]], [B[2] + 0.03, Z0], -1, DARKW); wall([X1 - 0.03, Z0], [X1 - 0.03, D[1]], -1, DARKW);
-  wall([X1, D[1] + 0.03], [D[2], D[1] + 0.03], -1);
+  { const [q0, q1] = GJB_G.coreDoorG, z = D[1] + 0.03; wall([X1, z], [q0, z], -1); wall([q1, z], [D[2], z], -1); wall([q0, z], [q1, z], -1, WALL, 2.4); } // (between them the door of stair S1)
   // (what is solid behind them where nothing else stands: the vestibule's upper half, the edge of the bay)
-  c.addPolygon(rect(N[2], Z0 - 0.3, B[0], Z0), TOP, 'concrete', 'wall'); c.addPolygon(rect(N[2], N[1] - 0.3, 34.2, Z0), TOP, 'concrete', 'wall'); c.addPolygon(rect(47, B[1], B[0], Z0), TOP, 'concrete', 'wall');
-  c.addPolygon(rect(N[0], N[1] - 0.3, N[2], N[1]), TOP, 'concrete', 'wall'); c.addPolygon(rect(X1, D[1], D[2], D[1] + 0.06), TOP, 'concrete', 'wall'); c.addPolygon(rect(B[2], -109.2, 54.1, D[1]), TOP, 'concrete', 'wall');
+  c.addPolygon(rect(N[2], Z0 - 0.3, B[0], Z0), SOFFIT, 'concrete', 'wall'); c.addPolygon(rect(N[2], N[1] - 0.3, 34.2, Z0), SOFFIT, 'concrete', 'wall'); c.addPolygon(rect(47, B[1], B[0], Z0), SOFFIT, 'concrete', 'wall');
+  c.addPolygon(rect(N[0], N[1] - 0.3, N[2], N[1]), SOFFIT, 'concrete', 'wall'); c.addPolygon(rect(X1, D[1], GJB_G.coreDoorG[0], D[1] + 0.06), SOFFIT, 'concrete', 'wall'); c.addPolygon(rect(GJB_G.coreDoorG[1], D[1], D[2], D[1] + 0.06), SOFFIT, 'concrete', 'wall'); c.addPolygon(rect(B[2], -109.2, 54.1, D[1]), SOFFIT, 'concrete', 'wall');
   // columns over those of the hall, pale with a joint
   for (const [x, z] of G_COLS) { kit.box('white', x, TOP / 2, z, 1.1, TOP, 1.1, 0, COLM, 0.5); for (const y of [0.9, 1.8]) kit.box('dark', x, y, z, 1.108, 0.012, 1.108, 0, col('#8e8b84')); }
   // partition with two openings: pale wood below, glass in dark frames above
   const xs = P.split, runs: V2[] = [[Z0, P.gaps[0][0]], [P.gaps[0][1], P.gaps[1][0]], [P.gaps[1][1], Z1]];
   for (const [a, b] of runs) {
-    c.addPolygon(rect(xs - 0.06, a, xs + 0.06, b), TOP, 'metal', 'glazing');
+    c.addPolygon(rect(xs - 0.06, a, xs + 0.06, b), SOFFIT, 'metal', 'glazing');
     g.box('wood', xs, 0.5, (a + b) / 2, 0.09, 1.0, b - a, 0, PALE, 0.5); g.pane([xs, a], [xs, b], 1.0, RIB);
     for (const y of [1.02, RIB - 0.03]) g.box('metal', xs, y, (a + b) / 2, 0.1, 0.06, b - a, 0, STEEL);
     const n = Math.max(1, Math.round((b - a) / 1.3)); for (let k = 0; k <= n; k++) g.box('metal', xs, (1 + RIB) / 2, a + 0.03 + ((b - a - 0.06) * k) / n, 0.1, RIB - 1, 0.06, 0, STEEL);
   }
 }
 
-// ------------------------------------------------------------------------------------------------ the two ways up
-function steps(kit: WorldKit, alongX: boolean, a: number, b: number, m: number, w: number, y0: number, y1: number, n: number, base: (u: number, top: number) => number): void {
-  const run = (b - a) / n, r = (y1 - y0) / n;
-  for (let i = 0; i < n; i++) {
-    const u = a + (i + 0.5) * run, top = y0 + r * (i + 1), lo = base(u, top), k = i % 4 < 2 ? col('#77756f') : col('#a9a69e'), d = Math.abs(run) + 0.004;
-    if (alongX) { kit.box('granite', u, (lo + top) / 2, m, d, top - lo, w, 0, k, 0.5); kit.box('dark', u - run / 2 - Math.sign(run) * 0.003, top - r / 2 - 0.02, m, 0.006, r - 0.05, w, 0, col('#3a3936')); }
-    else { kit.box('granite', m, (lo + top) / 2, u, w, top - lo, d, 0, k, 0.5); kit.box('dark', m, top - r / 2 - 0.02, u - run / 2 - Math.sign(run) * 0.003, w, r - 0.05, 0.006, 0, col('#3a3936')); }
-  }
-}
+// ------------------------------------------------------------------------------------------------ the two ways in
 function ways(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
-  const c = kit.collision, F = GJB_LOBBY.floor - Y, zm = (D0 + D1) / 2, w = D1 - D0, slab = 0.32, XL = 59.2;
-  // from the meeting rooms: through the aisle's west front and up over the corner of the sports hall's gallery
-  const at = (x: number) => F + (-F * (EF - x)) / (EF - EH);
-  steps(kit, true, EF, EH, zm, w - 0.02, F, 0, P.steps, (x, top) => (x > XL ? F : top - slab - 0.15));
-  stairSlope(c, rect(XL, D0, EF, D1), [EF, zm], [EH, zm], F, 0, P.steps, 3); const half = (EF - EH) / P.steps / 2; c.addRamp(rect(EH, D0, XL, D1), [XL, zm], [EH + half, zm], at(XL) - F / P.steps / 2, 0, 'concrete', 'stair', slab);
-  const fr = GJB_LOBBY.lounge, H = fr.ceil - Y, hd = F + 2.6, px = P.front;
-  for (const [z, s] of [[D0, 1], [D1, -1]]) { kit.box('white', (EH + px) / 2, (F + TOP) / 2, z + s * 0.02, px - EH, TOP - F, 0.04, 0, WALL, 0.5); handrail(kit, V3(EF + 0.1, F + 0.92, z + s * 0.09), V3(EH, 0.92, z + s * 0.09)); }
-  kit.box('polished', (EF + px) / 2, F + 0.006, zm, px - EF, 0.012, w, 0, col('#8f8f8c'), 0.5);
-  kit.box('white', px, (hd + H) / 2, zm, 0.1, H - hd, w, 0, WALL, 0.5); kit.box('white', px - 0.1, (hd + TOP) / 2, zm, 0.1, TOP - hd, w, 0, WALL, 0.5); c.addPolygon(rect(px - 0.16, D0, px + 0.06, D1), TOP - hd, 'concrete', 'wall', hd);
-  for (const z of [D0 + 0.05, D1 - 0.05]) g.box('wood', px - 0.04, F + 1.3, z, 0.3, 2.6, 0.1, 0, PALE, 0.5); g.box('wood', px - 0.04, hd - 0.04, zm, 0.3, 0.1, w, 0, PALE, 0.5);
-  // (from x 59 on the floor of the hall on the Quad's level hangs lower)
-  const lc = 5.24 - Y; ceiling(kit, rect(59, D0, px - 0.1, D1), lc, C.ceiling, g); kit.box('white', 58.98, (lc + TOP) / 2, zm, 0.06, TOP - lc, w, 0, WALL, 0.5); ceiling(kit, rect(EH, D0, 59, D1), TOP - 0.03, C.ceiling, g); for (const x of [60.2, 61.9]) led(g, x, lc, zm, 1.2, true);
+  const c = kit.collision, zm = (D0 + D1) / 2, w = D1 - D0, px = P.front, fr = GJB_LOBBY.lounge, H = fr.ceil - Y, hd = 2.6;
+  // from the meeting rooms: a door in the aisle's west front, a short passage between two of them, past the head of stair S1
+  floor(g, rect(EH, D0, px, D1), 0.01, CREAM, 'polished', 1.2); c.addPolygon(rect(EH, D0, 59.01, D1), GJB_G.slab, 'concrete', 'floor', -GJB_G.slab);
+  for (const [z, s] of [[D0, 1], [D1, -1]]) { kit.box('white', (EH + px) / 2, TOP / 2, z + s * 0.02, px - EH, TOP, 0.04, 0, WALL, 0.5); kit.box('polished', (EH + px) / 2, 0.06, z + s * 0.045, px - EH, 0.12, 0.02, 0, STEEL, 0.5); }
+  kit.box('white', px, (hd + H) / 2, zm, 0.1, H - hd, w, 0, WALL, 0.5); kit.box('white', px - 0.1, (hd + TOP) / 2, zm, 0.1, TOP - hd, w, 0, WALL, 0.5); c.addPolygon(rect(px - 0.16, D0, px + 0.06, D1), SOFFIT - hd, 'concrete', 'wall', hd);
+  for (const z of [D0 + 0.05, D1 - 0.05]) g.box('wood', px - 0.04, 1.3, z, 0.3, 2.6, 0.1, 0, PALE, 0.5); g.box('wood', px - 0.04, hd - 0.04, zm, 0.3, 0.1, w, 0, PALE, 0.5);
+  ceiling(kit, rect(EH, D0, px - 0.1, D1), TOP - 0.03, C.ceiling, g); for (const x of [59.6, 61.9]) led(g, x, TOP - 0.03, zm, 1.2, true);
   kit.signQuad(signs.s52.plate, px + 0.066, hd + 0.34, zm, 2.2, 0.39, 1, 0, true);
-  // the stretch of the bridge's edge left and right of the stair's head, up to the lounge's wall
-  for (const [a, b] of [[D[1], D0], [D1, Z1]]) { kit.box('white', D[2] + 0.03, TOP / 2, (a + b) / 2, 0.06, TOP, b - a, 0, WALL, 0.5); c.addPolygon(rect(D[2], a, D[2] + 0.1, b), TOP, 'concrete', 'wall'); }
-  for (const [z, s] of [[D0, -1], [D1, 1]]) c.addPolygon(rect(EH, Math.min(z, z + s * 0.08), px, Math.max(z, z + s * 0.08)), TOP - F, 'concrete', 'wall', F);
-
-  // from the way to the exam centre, south of its stair's head
-  const A = GJB_AC.y - Y, [x0, x1] = W.x, [f, h] = W.z, xm = (x0 + x1) / 2;
-  steps(kit, false, f, h, xm, x1 - x0, A, 0, W.steps, () => A - 0.05);
-  stairSlope(c, rect(x0 - 0.1, f, x1 + 0.1, h), [xm, f], [xm, h], A, 0, W.steps, 3);
-  for (const [x, s] of [[x0 - 0.02, 1], [x1 + 0.06, -1]]) { kit.box('white', x, (A + TOP) / 2, (f + h) / 2, 0.08, TOP - A, h - f, 0, WALL, 0.5); handrail(kit, V3(x + s * 0.1, A + 0.92, f + 0.1), V3(x + s * 0.1, 0.92, h)); }
+  // the bridge's east end beside the passage, the passage's sides
+  for (const [a, b] of [[D[1], D0], [D1, Z1]]) { kit.box('white', D[2] + 0.03, TOP / 2, (a + b) / 2, 0.06, TOP, b - a, 0, WALL, 0.5); c.addPolygon(rect(D[2], a, D[2] + 0.1, b), SOFFIT, 'concrete', 'wall'); }
+  for (const [z, s] of [[D0, -1], [D1, 1]]) c.addPolygon(rect(EH, Math.min(z, z + s * 0.08), px, Math.max(z, z + s * 0.08)), SOFFIT, 'concrete', 'wall');
+  // from the head of the exam centre's stair, past the glass over it
+  const [x0, x1] = W.x, [f, h] = W.z, xm = (x0 + x1) / 2;
+  floor(g, rect(x0, f - 0.05, x1, h + 0.01), 0.011, CREAM, 'polished', 1.2);
+  for (const [x, s] of [[x0 - 0.02, 1], [x1 + 0.06, -1]]) { kit.box('white', x, TOP / 2, (f + h) / 2, 0.08, TOP, h - f, 0, WALL, 0.5); c.addPolygon(rect(x - 0.08, f, x + 0.04, h), SOFFIT, 'concrete', 'wall'); void s; }
+  c.addPolygon(rect(x0, f - 0.02, x1, f + 0.12), SOFFIT - 2.5, 'concrete', 'wall', 2.5);
   ceiling(kit, rect(x0, f, x1, h), TOP - 0.03, C.ceiling, g); led(g, xm, TOP - 0.03, -104.7, 1.6, false);
-  kit.signQuad(signs.s52.plate, xm, 1.02, f - 0.02, 2.0, 0.35, 0, -1, true);
+  kit.signQuad(signs.s52.plate, xm, 2.76, f - 0.02, 1.9, 0.33, 0, -1, true);
 }
 
 // ------------------------------------------------------------------------------------------------ tables and seats
@@ -150,7 +138,7 @@ function printer(g: GroupKit, x: number, y: number, z: number): void {
 
 // ------------------------------------------------------------------------------------------------ lamps, boards, screens
 function drum(g: GroupKit, x: number, z: number, k: THREE.Color): void {
-  const y = 2.02, h = 0.2; pieceAt(`lamp_drum~${(TOP - y - h).toFixed(2)}~0.27~${h}`, x, TOP, z, 0, k.getHex(), false); const q: V2[] = Array.from({ length: 24 }, (_, i) => [x + Math.cos((i / 24) * 6.2832) * 0.262, z + Math.sin((i / 24) * 6.2832) * 0.262]); g.b('white').flatPoly(q, y + 0.006, col('#f3ead6'), 1, true); g.light(x, y - 0.002, z, 0.16, 0.012, 0.16);
+  const y = 2.1, h = 0.2; pieceAt(`lamp_drum~${(TOP - y - h).toFixed(2)}~0.27~${h}`, x, TOP, z, 0, k.getHex(), false); const q: V2[] = Array.from({ length: 24 }, (_, i) => [x + Math.cos((i / 24) * 6.2832) * 0.262, z + Math.sin((i / 24) * 6.2832) * 0.262]); g.b('white').flatPoly(q, y + 0.006, col('#f3ead6'), 1, true); g.light(x, y - 0.002, z, 0.16, 0.012, 0.16);
 }
 function fittings(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const S = signs.s52, K = [col('#e4dac2'), col('#c4562a'), col('#a83a32')];

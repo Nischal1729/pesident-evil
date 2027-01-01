@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, type DetailKey, type WorldKit } from '../kit';
-import { GJB_AUDI as A, GJB_L1, GJB_SOUTH, type V2 } from '../layout';
+import { GJB_AUDI as A, GJB_G, GJB_L1, GJB_SOUTH, type V2 } from '../layout';
 import { mainsPowered } from '../materials';
 import { glowTexture, type OperaArt } from './operaArt';
 import { dot, hash, OC, OperaKit, seal, sees, shade, type P3 } from './operaKit';
@@ -176,7 +176,7 @@ function lobby(kit: WorldKit, art: OperaArt): void {
   const B = (key: DetailKey, a: number, b: number, za: number, zb: number, y0: number, y1: number, cc: THREE.Color, uv = 0.5) => k.box(key, (a + b) / 2, (y0 + y1) / 2, (za + zb) / 2, Math.abs(b - a), y1 - y0, Math.abs(zb - za), 0, cc, uv), hit = (a: number, b: number, za: number, zb: number, y0: number, y1: number, tag = 'wall') => c.addPolygon(rect(Math.min(a, b), Math.min(za, zb), Math.max(a, b), Math.max(za, zb)), y1 - y0, 'concrete', tag, y0);
   const pic = (g: GeoBuffer, r: Parameters<OperaKit['pic']>[1], x: number, z: number, y: number, w: number, h: number, nx: number, nz: number, off = 0.012) => k.pic(g, r, A.cx - x, A.edge - z, y, w, h, -nx, -nz, off), door = (x: number, z: number, y: number, nx: number, nz: number, w = 1.8, cc = P.dk) => shut(k, A.cx - x, A.edge - z, y, -nx, -nz, w, cc), lamp = (x: number, y: number, z: number, w: number, l: number) => k.flight(A.cx - x, y, A.edge - z, w, l);
   // ---- floors and ceilings
-  const fl = k.b('polished'); fl.flatPoly(rect(x0, z0, x1, z1), 0.035, P.floor, 1); for (const z of [z0 + 0.35, -14.9]) B('polished', x0 + 0.3, x1 - 0.3, z, z + 0.22, 0, 0.04, P.band); fl.flatPoly(rect(nx0, nz0 - 0.1, nx1, z0), 0.035, P.floor, 1); fl.flatPoly(rect(p0, z1, p1, 42.6), 0.035, shade(P.floor, 0.82), 1); fl.flatPoly(rect(A.shutter[0], 42.6, 25, 43.06), 0.035, shade(P.floor, 0.8), 1);
+  const fl = k.b('polished'); fl.flatPoly(rect(x0, z0, x1, z1), 0.035, P.floor, 1); for (const z of [z0 + 0.35, -14.9]) B('polished', x0 + 0.3, x1 - 0.3, z, z + 0.22, 0, 0.04, P.band); fl.flatPoly(rect(nx0, GJB_G.toAudi.z[1], nx1, z0), 0.035, P.floor, 1); fl.flatPoly(rect(p0, z1, p1, 42.6), 0.035, shade(P.floor, 0.82), 1); fl.flatPoly(rect(A.shutter[0], 42.6, 25, 43.06), 0.035, shade(P.floor, 0.8), 1);
   for (const r of carve([x0, z0, x1, z1], [[S.open, S.z[0], S.head, S.z[1]]])) k.b('plaster').flatPoly(rect(...r), C, P.cream, 2, true);
   k.b('plaster').flatPoly(rect(nx0, nz0, nx1, z0), 2.7, P.cream, 2, true); k.b('plaster').flatPoly(rect(p0, z1, p1, 43), 3.15, col('#a9aaa6'), 2, true);
   // ---- walls: grey stone to shoulder height, cream above; the halls' side in timber with two lines of light
@@ -222,9 +222,9 @@ function lobby(kit: WorldKit, art: OperaArt): void {
   add(decal, new THREE.MeshStandardMaterial({ map: art.map, roughness: 0.7, ...off }), 'decal'); add(exits, new THREE.MeshBasicMaterial({ map: art.map, color: new THREE.Color(0.8, 0.8, 0.8), ...off }), 'exit signs');
   const far = new THREE.Group(); { const g = new GeoBuffer({ color: true }); g.box(23.3, 1.1, 42.8, 3.3, 2.2, 0.04, 0, col('#191a1b')); const m = new THREE.Mesh(g.toGeometry(), kit.material('dark')); m.name = 'audi:shutter decal'; far.add(m); }
   const group = k.build('audi:lobby', [38, -12], 1e4, far), near = group.levels[0].object, box = (a: number, b: number, y0: number, y1: number, za: number, zb: number) => new THREE.Box3(new THREE.Vector3(a, y0, za), new THREE.Vector3(b, y1, zb));
-  const yard = box(A.shutter[0], 25, 0, 2.35, 42.6, 43.1), north = box(nx0, nx1, 0, 2.7, nz0 - 0.1, nz0 + 0.1), well = box(S.open, S.head, L1 - 1, L1, S.z[0], S.z[1]), up = [A.cx - W, A.cx + W], zu = A.edge - A.back;
+  const yard = box(A.shutter[0], 25, 0, 2.35, 42.6, 43.1), north = box(nx0, nx1, GJB_G.y, 2.7, nz0 - 0.1, nz0 + 0.1), well = box(S.open, S.head, L1 - 1, L1, S.z[0], S.z[1]), up = [A.cx - W, A.cx + W], zu = A.edge - A.back;
   group.update = (camera: THREE.Camera) => {
-    const m = camera.matrixWorld.elements, x = m[12], y = m[13], z = m[14], low = y > -0.5 && y < L1 - 0.3;
+    const m = camera.matrixWorld.elements, x = m[12], y = m[13], z = m[14], low = y > (z < z0 ? GJB_G.y - 0.5 : -0.5) && y < L1 - 0.3;
     const v = (low && ((z > nz0 - 0.3 && z < z1 + 0.5 && x > x0 - 0.3 && x < x1 + 0.3) || (x > p0 - 0.3 && x < p1 + 0.5 && z >= z1 && z < 43.2) || (x > up[0] - 0.5 && x < up[1] && z > zu && z < 28)))
       || (y >= L1 - 0.3 && y < 12 && x > 44 && x < 66 && z > -10.5 && z < 2 && sees(camera, well)) || (z > 43 && z < 95 && y < 16 && x > -10 && x < 60 && sees(camera, yard)) || (z <= nz0 && z > -66 && y > -8 && y < 5.5 && x > 16 && x < 60 && sees(camera, north));
     near.visible = v; far.visible = !v && z > 42.9 && y < 24;
