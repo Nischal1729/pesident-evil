@@ -1373,12 +1373,12 @@ export const STATIONS: StationDef[] = [
   // BE block 1st floor, computer lab 108: beside the board
   { id: 'buy_smg_be', kind: 'weapon', item: 'smg', pos: bePt(11.6, 42.4), y: BE_LEVELS.F1, face: propToward(bePt(11.6, 42.4), bePt(11.6, 44)), cost: 1500, label: 'BE lab store — SMG' },
   // MRD lobby: in the south waiting hall, against the wall of the offices
-  { id: 'buy_shotgun_mrd', kind: 'weapon', item: 'shotgun', pos: mrdAt(-14.6, 8.72), y: MRD_LV.f0, face: propToward(mrdAt(-14.6, 8.72), mrdAt(-14.6, 9.1)), cost: 1200, label: 'MRD lobby strongbox — Shotgun' },
+  { id: 'buy_shotgun_mrd', kind: 'weapon', item: 'shotgun', pos: mrdAt(-14.6, 7.3), y: MRD_LV.f0, face: propToward(mrdAt(-14.6, 7.3), mrdAt(-14.6, 9.1)), cost: 1200, label: 'MRD lobby strongbox — Shotgun' },
   // south / hostel side: at the north end of the food court's east front
   { id: 'buy_rifle_food', kind: 'weapon', item: 'rifle', pos: [-12.42, 29.2], face: propToward([-12.42, 29.2], [-10.5, 29.07]), cost: 2500, label: 'Food court storeroom — Rifle' },
   { id: 'ammo_be', kind: 'ammo', pos: bePt(10.7, 32.4), y: BE_LEVELS.F2, face: propToward(bePt(10.7, 32.4), bePt(9.2, 32.4)), cost: 250, label: 'Ammo crate' }, // BE 2nd floor, bio lab, north wall
   { id: 'ammo_gjb_l2', kind: 'ammo', pos: [76.5, -82.0], y: GJB_L2, cost: 250, label: 'Ammo crate' }, // GJBC L2 lounge, east of the classroom doors
-  { id: 'ammo_mrd', kind: 'ammo', pos: mrdAt(11.0, 8.7), y: MRD_LV.f0, face: propToward(mrdAt(11.0, 8.7), mrdAt(11.0, 9.1)), cost: 250, label: 'Ammo crate' }, // MRD lobby, north waiting hall
+  { id: 'ammo_mrd', kind: 'ammo', pos: mrdAt(11.2, 7.3), y: MRD_LV.f0, face: propToward(mrdAt(11.2, 7.3), mrdAt(11.2, 9.1)), cost: 250, label: 'Ammo crate' }, // MRD lobby, north waiting hall
   { id: 'med_huawei', kind: 'health', pos: pkAt(21.4, 115.4), y: PARKING.road, face: propToward(pkAt(21.4, 115.4), pkAt(21.4, 114.2)), cost: 400, label: 'First-aid kit' }, // parking: Robotics lab, by the stair wall
   // grenade crate (tops grenades up; ammo crates do too) at the back gate, which has no ammo crate within 60 m
   { id: 'nades_west', kind: 'grenade', pos: [-175.5, -103], face: propToward([-175.5, -103], [-175.5, -101.4]), cost: 200, label: 'Grenade crate' },

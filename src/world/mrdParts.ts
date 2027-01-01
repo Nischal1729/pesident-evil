@@ -13,9 +13,9 @@ export const R = (s0: number, t0: number, s1: number, t1: number): V2[] => F.rec
 export const xyz = (s: number, y: number, t: number): P3 => { const p = F.at(s, t); return [p[0], y, p[1]]; };
 
 // palette, from frames in daylight (2025 tour 4:13–5:28). The render material darkens bright paint a little: these are set above it
-const bright = (h: string, k = 1.13): THREE.Color => col(h).multiplyScalar(k);
+const bright = (h: string, k = 1.24): THREE.Color => col(h).multiplyScalar(k);
 export const CREAM = bright('#f2e7cd'), COLUMN = bright('#f3e7c8'), WHITE = bright('#f6f4ef'), CEIL = bright('#f4f2ec'), YELLOW = bright('#e9b62b', 1.05);
-export const NAVY = col('#263a5e'), NAVY_D = col('#1b2a47'), INK = col('#131416'), SKIRT = col('#1c211f'), BAND = col('#27302c'), LEAF = col('#17181a'), STEEL = col('#9aa1a6'), RAIL = col('#191b1e'), GLASS = col('#59655f'), TREAD = col('#474d4b'), RED = col('#c41f33');
+export const NAVY = col('#2c394e'), NAVY_D = col('#15191f'), INK = col('#131416'), SKIRT = col('#1c211f'), BAND = col('#27302c'), LEAF = col('#17181a'), STEEL = col('#9aa1a6'), RAIL = col('#191b1e'), GLASS = col('#59655f'), TREAD = col('#474d4b'), RED = col('#c41f33');
 
 /** Objects every part writes into: the merged kit, the sign quads and the windows that show daylight. */
 export interface Mrd { k: InteriorKit; signs: GeoBuffer; view: GeoBuffer; marble: GeoBuffer }

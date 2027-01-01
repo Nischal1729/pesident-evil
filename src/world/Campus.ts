@@ -242,7 +242,7 @@ export class CampusBuilder {
     for (const r of ROADS) for (const s of [-1, 1]) edges.push({ pts: samplePolyline(r.pts, 2, s * (r.width / 2), 0).map((q) => q.p), half: 0.55, k: 1 });
     for (const p of PATHS) for (const s of [-1, 1]) edges.push({ pts: samplePolyline(p.pts, 2, s * (p.width / 2), 0).map((q) => q.p), half: 0.3, k: 0.75 });
     for (const w of WALLS) edges.push({ pts: w.pts, half: 1.0, k: 1 });
-    const roofs: V2[][] = [GJB_AUDI_ROOMS];
+    const roofs: V2[][] = [GJB_AUDI_ROOMS, ...INTERIOR_ZONES];
     for (const b of BUILDINGS) {
       const base = b.base ?? 0;
       if (base < 0.5 || b.shell) edges.push({ pts: b.poly, closed: true, half: 0.7, k: 0.95 });

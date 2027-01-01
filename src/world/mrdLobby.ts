@@ -55,15 +55,15 @@ export function buildMrdLobby(m: Mrd): void {
     const offices = new Face(m, [x(ROOM.in0), HALL.t1], [out(HALL.t1), HALL.t1], [x(10), 7]), side = new Face(m, [x(ROOM.in0), HALL.t1], [x(ROOM.in1), ROOM.t1], mid), O = offices.len;
     side.window(0.3, 1.62, F0 + 0.98, F0 + 2.3, { w: 0.66, bars: 'x', sill: true }); side.skirt([], F0);
     if (e < 0) { // south: doors and the big notice board, benches under pictures and curtained windows (4:33–4:39)
-      offices.board(S.notes[0], 1.25, F0 + 1.72, 1.55, 1.1); offices.door(2.95, F0, S.plates[0]); offices.door(4.45, F0, S.plates[1]); offices.window(5.9, 7.6, F0 + 1.05, F0 + 2.35, { bars: 'v', c: col('#4c3a52') }); offices.skirt([[2.37, 3.53], [3.87, 5.03]], F0);
-      wall.door(wall.len - 0.95, F0, S.plates[7]); wall.skirt([], F0); seatRow(wall, 1.35, 3, F0); wall.board(S.frames[0], 0.5, F0 + 1.75, 0.5, 0.67, INK); wall.window(1.0, 2.75, F0 + 1.35, F0 + 2.25, { bars: 'v', c: col('#5a3f58') });
+      offices.board(S.notes[0], 1.25, F0 + 1.72, 1.55, 1.1); offices.door(2.95, F0, S.plates[0]); offices.door(4.45, F0, S.plates[1]); offices.skirt([[2.37, 3.53], [3.87, 5.03]], F0);
+      wall.door(wall.len - 0.75, F0, S.plates[7]); seatRow(wall, 1.55, 4, F0); wall.window(0.3, 1.02, F0 + 1.3, F0 + 2.3, { w: 0.4, bars: 'v', c: col('#5a3f58') }); wall.board(S.frames[0], 1.52, F0 + 1.82, 0.6, 0.8, col('#4a2c1c')); wall.window(2.02, 2.76, F0 + 1.3, F0 + 2.3, { w: 0.4, bars: 'v', c: col('#5a3f58') }); wall.soft('polished', 0.2, 2.9, F0 + 1.2, F0 + 1.24, 0, 0.16, SKIRT);
       back.board(S.frames[1], back.len - 1.1, F0 + 1.75, 0.55, 0.73, INK); back.board(S.frames[2], back.len - 2.0, F0 + 1.75, 0.55, 0.73, INK); seatRow(back, back.len - 1.55, 3, F0);
     } else { // north: three long maroon pin boards over the benches (4:19, 1:37 of 2021)
       for (const u of [0.75, 2.05, 3.3]) pin(wall, u, F0 + 1.72, 1.12, 0.92, u > 3 ? null : S.notes[u > 1 ? 1 : 0]); seatRow(wall, 1.6, 4, F0);
-      offices.door(1.35, F0, S.plates[6]); offices.board(S.notes[1], 2.85, F0 + 1.72, 1.2, 0.95); offices.skirt([[0.77, 1.93]], F0); pin(back, back.len - 0.9, F0 + 1.72, 1.2, 0.92, null); waterCooler(m, 11.9, 8.7, F0);
+      offices.door(0.98, F0, S.plates[6]); offices.board(S.notes[1], 2.7, F0 + 1.82, 1.2, 0.95); offices.skirt([[0.4, 1.56]], F0); pin(back, back.len - 1.35, F0 + 1.72, 1.2, 0.92, null); waterCooler(m, 12.1, 5.42, F0);
     }
-    for (const t of [7.9]) k.flight(x(e < 0 ? 12.5 : 11.1), U1 - 0.03, t, 1.1, 0.55); k.flight(x(6.9), U1 - 0.03, 8.0, 0.55, 1.1); k.flight(x(6.4), U1 - 0.03, 12.6, 0.55, 1.1);
-    { const q = e < 0 ? [[-11.3, 6.0], [-14.7, 6.3], [-13.0, 7.7]] : null; if (q) skyTriangle(m, q as V2[], U1 - 0.03); }
+    k.flight(x(7.4), U1 - 0.03, 8.1, 1.1, 0.55); k.flight(x(e < 0 ? 14.9 : 9.0), U1 - 0.03, e < 0 ? 7.9 : 8.4, 1.1, 0.4); k.flight(x(6.4), U1 - 0.03, 12.6, 0.55, 1.1);
+    skyTriangle(m, (e < 0 ? [[-11.3, 6.0], [-14.3, 6.2], [-12.8, 7.5]] : [[9.7, 6.0], [11.9, 6.1], [10.9, 7.3]]) as V2[], U1 - 0.03);
     column(m, x(4.72), 6.95, F0, U1, 0.4);
     // black box of a speaker, a swing bin by the corner (5:26)
     bin(m, x(5.35), 7.15, F0);
@@ -75,7 +75,7 @@ export function buildMrdLobby(m: Mrd): void {
   const inn = (a: V2, b: V2): V2 => { const q: V2 = [b[1] - a[1], a[0] - b[0]], c: V2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], far = (c[0] + q[0]) ** 2 + (c[1] + q[1] - 12) ** 2 > c[0] ** 2 + (c[1] - 12) ** 2; return far ? [c[0] + q[0], c[1] + q[1]] : [c[0] - q[0], c[1] - q[1]]; }, edge = (i: number, j: number): Face => new Face(m, OFFICE[i], OFFICE[j], inn(OFFICE[i], OFFICE[j]));
   const RY0 = F0 + 3.38, RY1 = U1 - 0.07;
   { // the wall: a slate-grey panel 6 cm in front of the block, glass over it with a column behind
-    const f = edge(0, 1), c = col('#4d5359'); f.box('plaster', 0, f.len, F0, U1, -0.2, -0.02, CREAM); f.soft('paint', 0, f.len, F0 + 0.1, F0 + 3.34, -0.02, 0.06, c, 0.01); f.sign(S.edu, f.len / 2, F0 + 1.74, 8.36, 3.16, 0.066); f.ribbon(0.12, 5.1, RY0 + 0.04, RY1, 1.25, col('#3a403e')); f.ribbon(5.62, f.len - 0.12, RY0 + 0.04, RY1, 1.25, col('#3a403e'));
+    const f = edge(0, 1), c = col('#5a6067'); f.box('plaster', 0, f.len, F0, U1, -0.2, -0.02, CREAM); f.soft('paint', 0, f.len, F0 + 0.1, F0 + 3.34, -0.02, 0.06, c, 0.01); f.sign(S.edu, f.len / 2, F0 + 1.74, 8.36, 3.16, 0.066); f.ribbon(0.12, 5.1, RY0 + 0.04, RY1, 1.25, col('#3a403e')); f.ribbon(5.62, f.len - 0.12, RY0 + 0.04, RY1, 1.25, col('#3a403e'));
     f.box('plaster', 5.14, 5.58, F0 + 3.34, U1, -0.02, 0.03, CREAM); f.box('polished', 0, f.len, F0, F0 + 0.12, 0, 0.082, SKIRT); f.block(0, f.len, F0, F0 + 3.4, 0, 0.06, 'mrd:wall');
   }
   for (const [a, b, e] of [[2, 3, 1], [8, 9, -1]] as number[][]) { // three barred windows beside the column (1:40 of 2021, 4:13)
@@ -93,15 +93,19 @@ export function buildMrdLobby(m: Mrd): void {
     f.ribbon(0.45, f.len - 0.45, RY0, RY1, 1.35); f.skirt([], F0);
   }
   // ---- ceiling lights of the lobby
-  for (const s of [-4.4, 0, 4.4]) k.flight(s, U1 - 0.03, 2.9, 0.9, 0.9);
+  for (const s of [-5.2, -2.6, 0, 2.6, 5.2]) k.flight(s, U1 - 0.03, 3.1, 1.2, 0.6);
   void BAND; void CEIL; void GLASS; void NAVY_D; void R; void WHITE;
 }
 /** Maroon felt board in an aluminium frame, with or without sheets. */
 function pin(f: Face, u: number, y: number, w: number, h: number, uv: UV | null): void {
   f.soft('metal', u - w / 2 - 0.03, u + w / 2 + 0.03, y - h / 2 - 0.03, y + h / 2 + 0.03, 0, 0.02, STEEL, 0.006); f.box('plaster', u - w / 2, u + w / 2, y - h / 2, y + h / 2, 0.02, 0.024, col('#6a1a2c')); if (uv) f.sign(uv, u, y + 0.02, w * 0.78, h * 0.72, 0.028);
 }
-/** Three-cornered roof light (4:37): a white reveal round a bright pane. */
+/** Three-cornered roof light (4:37): a bright pane, white ribs below the ceiling that fold down from it to the corners of the room. */
 function skyTriangle(m: Mrd, q: V2[], y: number): void {
-  const P = q.map((p) => F.at(p[0], p[1])), g = m.view, i = P.map((p) => g.vert(p[0], y, p[1], 0, -1, 0, 0.5, 0.97)); g.tri(i[0], i[1], i[2]); g.tri(i[0], i[2], i[1]);
-  const c = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3], o = P.map((p) => [c[0] + (p[0] - c[0]) * 1.14, c[1] + (p[1] - c[1]) * 1.14]); for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, pt = (p: number[], h: number): P3 => [p[0], h, p[1]]; quad3(m.k.b('plaster'), [pt(P[a], y - 0.005), pt(P[b], y - 0.005), pt(o[b], y + 0.02), pt(o[a], y + 0.02)], [0, -1, 0], WHITE); }
+  const P = q.map((p) => F.at(p[0], p[1])), g = m.view, i = P.map((p) => g.vert(p[0], y, p[1], 0, -1, 0, 0.5, 0.97)), b = m.k.b('plaster'); g.tri(i[0], i[1], i[2]); g.tri(i[0], i[2], i[1]);
+  const c = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3], out = (k: number): V2[] => P.map((p) => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k]), A = out(1.02), B = out(1.5), D = out(1.62), pt = (p: number[], h: number): P3 => [p[0], h, p[1]];
+  for (let a = 0; a < 3; a++) {
+    const e = (a + 1) % 3, s: [V2[], number, V2[], number][] = [[A, y - 0.004, B, y - 0.26], [B, y - 0.26, D, y - 0.26], [D, y - 0.26, D, y + 0.03]];
+    for (const [U, h0, V, h1] of s) { const p = [pt(U[a], h0), pt(U[e], h0), pt(V[e], h1), pt(V[a], h1)] as P3[], x = P[e][0] - P[a][0], z = P[e][1] - P[a][1], l = Math.hypot(x, z), n2 = [-z / l, x / l], o = (n2[0] * (P[a][0] - c[0]) + n2[1] * (P[a][1] - c[1])) > 0 ? 1 : -1, w = U === V ? [n2[0] * o, 0, n2[1] * o] : h0 === h1 ? [0, -1, 0] : [-n2[0] * o * 0.35, -0.94, -n2[1] * o * 0.35]; quad3(b, p, w as P3, WHITE); }
+  }
 }

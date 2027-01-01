@@ -96,7 +96,7 @@ export function buildMrdInterior(kit: WorldKit): void {
   for (const u of [U2, U3]) { for (const t of [23.9, 30]) k.flight(-11.4, u - 0.03, t, 1.2, 0.3); k.flight(-14, u - 0.03, 17.6, 1.2, 0.3); for (const s of [-5.4, 5.2]) k.flight(s, u - 0.03, 31.9, 1.2, 0.3); k.flight(8.3, u - 0.03, 23.9, 0.3, 1.2); for (const e of [-1, 1]) k.flight(e * 5.4, u - 0.03, 14.6, 0.3, 1.2); }
   {
     const mat = new THREE.MeshStandardMaterial({ map: outside(), emissiveMap: outside(), emissive: 0xffffff, color: 0x30343a, roughness: 0.25, metalness: 0, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 3 }), o = new THREE.Mesh(m.view.toGeometry(), mat);
-    o.name = 'mrd:glassView'; o.matrixAutoUpdate = false; o.updateMatrix(); k.extras.push(o); kit.updatables.push(() => { mat.emissiveIntensity = 0.02 + 0.72 * (1 - worldUniforms.uNight.value) ** 2; });
+    o.name = 'mrd:glassView'; o.matrixAutoUpdate = false; o.updateMatrix(); k.extras.push(o); kit.updatables.push(() => { mat.emissiveIntensity = 0.02 + 1.05 * (1 - worldUniforms.uNight.value) ** 2; });
     const q = new THREE.Mesh(m.signs.toGeometry(), new THREE.MeshStandardMaterial({ map: S.tex, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); q.name = 'mrd:signs'; q.receiveShadow = true; q.matrixAutoUpdate = false; q.updateMatrix(); k.extras.push(q);
     marbleMesh(m);
   }
@@ -218,7 +218,7 @@ function ground(m: Mrd): void {
   for (const [s, i] of [[-2.9, 3], [-0.7, 0], [3.1, 1]] as V2[]) w.board(S.collage[i], u(s), F0 + 1.75, 1.75, 1.12, STEEL); w.door(u(1.25), F0, S.plates[2]); w.board(S.notes[1], u(6.9), F0 + 1.72, 1.35, 0.95); w.window(u(4.5), u(5.9), F0 + 1.0, F0 + 2.3, { w: 0.7, paper: 3, sill: true });
   w.board(S.frames[3], u(-8.2), F0 + 1.75, 0.55, 0.73, INK); audDoors(w, u(AUD[0]), u(AUD[1]), F0);
   // north: tall windows with daylight (4:42, 5:04), a navy-boxed way out that is shut
-  const n = seg([WN, ST.b1 + 0.2], [WN, 28.35], CREAM), v = (t: number): number => t - ST.b1 - 0.2; n.skirt([[v(21.2), v(22.7)]], F0); [[18.45, 20.75, 0], [23.0, 25.2, 1], [25.65, 27.85, 2]].forEach(([p, q, i]) => n.outlook(v(p), v(q), F0 + 0.55, F0 + 3.5, [F0 + 1.3, F0 + 2.5], 3, i + 1)); exitDoor(n, v(21.95), F0);
+  const n = seg([WN, ST.b1 + 0.2], [WN, 28.35], CREAM), v = (t: number): number => t - ST.b1 - 0.2; n.skirt([[v(26.2), v(27.7)]], F0); n.outlook(v(18.45), v(19.9), F0 + 0.55, F0 + 3.5, [F0 + 1.3, F0 + 2.5], 2, 1); n.outlook(v(20.9), v(25.2), F0 + 0.55, F0 + 3.5, [F0 + 1.3, F0 + 2.5], 4, 2); exitDoor(n, v(26.95), F0);
   // south, beside the window hall
   const s = seg([WS, 22], [WS, 26.6], CREAM); s.skirt([], F0); s.ribbon(0.2, s.len - 0.1, R0, R1, 1.4); s.board(S.notes[1], 1.0, F0 + 1.72, 1.35, 0.95); s.window(2.1, 3.3, F0 + 1.0, F0 + 2.3, { w: 0.6, paper: 6, sill: true });
   // bags along the yellow wall, a scrubbing machine in the corner (4:55, 5:03)
@@ -233,8 +233,8 @@ function audDoors(w: Face, u0: number, u1: number, y: number): void {
 }
 /** Glazed double door that is shut, a navy box over it, a pane above (5:12, 5:02). */
 function exitDoor(f: Face, u: number, y: number): void {
-  const w = 0.72; for (const e of [-1, 1]) f.soft('metal', u + e * w - 0.04, u + e * w + 0.04, y, y + 2.3, 0, 0.08, INK, 0.008); f.box('metal', u - w, u + w, y + 2.2, y + 2.3, 0, 0.08, INK); f.box('glass', u - w, u + w, y + 0.02, y + 2.2, 0, 0.03, GLASS); f.box('metal', u - 0.03, u + 0.03, y, y + 2.2, 0.03, 0.06, INK); for (const e of [-1, 1]) { f.box('metal', u + (e * w) / 2 - w / 2 + 0.03, u + (e * w) / 2 + w / 2 - 0.03, y, y + 0.22, 0.03, 0.05, INK); f.pipe(u + e * 0.1, y + 0.75, 0.09, u + e * 0.1, y + 1.45, 0.09, 0.014, STEEL); }
-  f.soft('plaster', u - w - 0.1, u + w + 0.1, y + 2.32, y + 2.92, 0, 0.34, NAVY, 0.02); f.sign(mrdSigns().exit, u, y + 2.62, 0.72, 0.25, 0.346); f.box('glass', u - w, u + w, y + 2.95, y + 3.5, 0, 0.02, GLASS); for (const h of [2.95, 3.5]) f.box('metal', u - w - 0.03, u + w + 0.03, y + h - 0.025, y + h + 0.025, 0, 0.05, INK);
+  const w = 0.72; for (const e of [-1, 1]) f.soft('metal', u + e * w - 0.04, u + e * w + 0.04, y, y + 2.3, 0, 0.08, INK, 0.008); f.box('metal', u - w, u + w, y + 2.2, y + 2.3, 0, 0.08, INK); f.outlook(u - w, u + w, y + 0.06, y + 2.16, [], 2, 3, false); f.box('metal', u - 0.03, u + 0.03, y, y + 2.2, 0.03, 0.06, INK); for (const e of [-1, 1]) { f.box('metal', u + (e * w) / 2 - w / 2 + 0.03, u + (e * w) / 2 + w / 2 - 0.03, y, y + 0.22, 0.03, 0.05, INK); f.pipe(u + e * 0.1, y + 0.75, 0.09, u + e * 0.1, y + 1.45, 0.09, 0.014, STEEL); }
+  f.soft('plaster', u - w - 0.1, u + w + 0.1, y + 2.32, y + 2.92, 0, 0.34, NAVY, 0.02); f.sign(mrdSigns().exit, u, y + 2.62, 0.72, 0.25, 0.346); f.outlook(u - w, u + w, y + 2.97, y + 3.5, [], 2, 3, false);
 }
 
 // ------------------------------------------------------------------------------------------------ galleries of the 1st and 2nd floor (2021: 1:10–1:27, 1:46–1:53; 2025: 4:50–5:05 from below)
@@ -245,7 +245,7 @@ function upperWalls(m: Mrd, f: number, u: number): void {
   for (const [a, b] of first ? [[-11.3, -8.2], [-0.9, 0.9], [5.5, 8.3]] : [[-14.8, -12.4], [-3.4, -0.2], [3.0, 5.2]]) w.window(q(a), q(b), f + 0.95, f + 2.35, { w: 0.72, paper: 3 + Math.round(a), sill: true }); w.board(S.notes[first ? 0 : 1], q(first ? 2.3 : -7.7), f + 1.7, 1.3, 0.92); if (first) w.board(S.collage[2], q(-14.4), f + 1.7, 1.6, 1.02);
   // north: windows to the daylight and two doors
   const n = new Face(m, [WN, ST.b1 + 0.2], [WN, WW], mid), v = (t: number): number => t - ST.b1 - 0.2, N = first ? [22.3, 30.6] : [20.4, 28.9]; n.wall(f, u, 0.2, CREAM); n.skirt(N.map((t) => [v(t) - 0.58, v(t) + 0.58] as V2), f); N.forEach((t, i) => n.door(v(t), f, S.plates[first ? i * 2 + 1 : i + 2])); n.ribbon(0.2, n.len - 0.2, R0, R1, 1.4);
-  for (const [a, b] of first ? [[18.5, 21.2], [23.5, 26.3], [27.0, 29.6]] : [[21.5, 24.2], [24.9, 27.8], [30.0, 32.6]]) n.window(v(a), v(b), f + 0.95, f + 2.35, { w: 0.68, bars: first ? 'v' : undefined, paper: Math.round(a), sill: true });
+  (first ? [[18.5, 21.4], [23.3, 26.3], [26.8, 29.6]] : [[21.3, 24.3], [24.9, 27.9], [29.8, 32.8]]).forEach(([a, b], i) => n.outlook(v(a), v(b), f + 0.6, u - 0.95, [f + 1.3], 3, i + 2 + (first ? 0 : 3), false));
   // south: behind the window hall a wall with boards; higher up the tall windows over the theatre's garden
   const s = new Face(m, [WS, first ? 22 : 15.5], [WS, WW], mid), z = (t: number): number => t - (first ? 22 : 15.5); s.wall(f, u, 0.2, CREAM); s.skirt(first ? [[z(29.0) - 0.58, z(29.0) + 0.58]] : [], f);
   if (first) { s.ribbon(0.2, s.len - 0.2, R0, R1, 1.45); s.door(z(29.0), f, S.plates[0]); s.window(z(24.6), z(27.9), f + 0.95, f + 2.35, { w: 0.7, paper: 8, sill: true }); s.board(S.notes[1], z(23.3), f + 1.7, 1.3, 0.92); s.board(S.collage[3], z(31.2), f + 1.7, 1.6, 1.02); }
@@ -253,15 +253,21 @@ function upperWalls(m: Mrd, f: number, u: number): void {
   // the short wall towards the entrance block, beside the stair
   const e = new Face(m, [first ? -19.9 : WS, 15.5], [-ST.outS, 15.5], [-14, 20]), lw = new Face(m, [-ST.outS - 0.15, 15.3], [-ST.outS - 0.15, ST.b1 + 0.2], [-16, 17]); e.wall(f, u, 0.2, CREAM); e.skirt([], f); lw.paint(0, lw.len, f, u, CREAM, 0); lw.skirt([], f); e.ribbon(0.2, e.len - 0.2, R0, R1, 1.45); e.board(S.notes[first ? 1 : 0], e.len - 1.3, f + 1.7, 1.3, 0.92);
   // furniture put away along the rails: brown benches upside down on each other (1st floor, 4:50), black office chairs (2nd)
-  if (first) { benches(m, -7.1, 22.2, f); benches(m, -7.1, 25.0, f); benches(m, 7.1, 24.4, f); seatRow(e, 3.4, 4, f); waterCooler(m, WN - 0.3, 29.6, f); bin(m, WS + 0.35, 22.6, f); }
+  if (first) { for (let t = 21.3; t < 26.8; t += 0.52) { classChair(m, -6.95, t, f, -1); if (t < 22 || t > 22.9) classChair(m, 6.95, t, f, 1); } for (let q = 0; q < 6; q++) { classChair(m, -5.9 + q * 0.38, 28.0 + q * 0.38, f, -1, 0.785); classChair(m, 5.9 - q * 0.38, 28.0 + q * 0.38, f, 1, 0.785); } seatRow(e, 1.7, 4, f); desk(m, -13.6, 16.6, f); waterCooler(m, WN - 0.3, 29.6, f); bin(m, WS + 0.35, 22.6, f); }
   else { for (const [a, b, c] of [[-7.1, 21.6, 1], [-7.15, 22.3, 2], [-7.05, 23.1, 1], [-7.15, 26.0, 3], [7.15, 22.9, 1], [7.1, 23.7, 2], [-14.9, 16.1, 7], [-14.2, 16.1, 5], [-13.5, 16.1, 8]] as [number, number, number][]) chairStack(m, a, b, f, c, a * b); for (const t of [24.4, 25.1, 26.1]) officeChair(m, 7.15, t, f, t * 3); bin(m, WN - 0.35, 32.7, f); }
   void k;
 }
-/** A pair of brown school benches with the upper one turned over, black steel legs in the air. */
-function benches(m: Mrd, s: number, t: number, y: number): void {
-  const k = m.k, W = col('#6f4526'), p = F.at(s, t), top = (h: number, o: number, w: number): void => { const q = F.at(s + o, t); k.b('wood').softBox(q[0], y + h, q[1], w, 0.03, 1.8, F.rot, W, 0.7, 'z', 0.008); };
-  top(0.74, 0, 0.42); top(0.45, 0.34 * Math.sign(s), 0.28); top(0.775, 0, 0.42); for (const e of [-0.72, 0.72]) for (const o of [-0.15, 0.15]) { tube(k.b('metal'), xyz(s + o, y, t + e), xyz(s + o, y + 0.73, t + e), 0.014, INK, 5); tube(k.b('metal'), xyz(s + o, y + 0.79, t + e), xyz(s + o * 1.1, y + 1.5, t + e), 0.014, INK, 5); } for (const e of [-0.72, 0.72]) { tube(k.b('metal'), xyz(s - 0.15, y + 1.48, t + e), xyz(s + 0.17, y + 1.48, t + e), 0.014, INK, 5); tube(k.b('metal'), xyz(s, y + 0.2, t + e), xyz(s + 0.34 * Math.sign(s), y + 0.44, t + e), 0.014, INK, 5); }
-  top(1.24, 0.3 * Math.sign(s), 0.26); k.kit.collision.addPolygon(R(s - 0.3, t - 0.92, s + 0.42, t + 0.92), 1.3, 'wood', 'bench', y); void p;
+/** Classroom chair put away against the rail (4:49): brown board seat and back on a black frame, its back to the void. `e` = the side of the void it stands on, `turn` against the plan's axes. */
+function classChair(m: Mrd, s: number, t: number, y: number, e: number, turn = 0): void {
+  const k = m.k, W = col('#70442a'), p = F.at(s, t), cs = Math.cos(turn), sn = Math.sin(turn), at = (a: number, b: number): V2 => F.at(s + e * (a * cs) - b * sn * e, t + a * sn * 1 + b * cs), rot = F.rot + turn * e, q = (a: number, b: number, h: number): P3 => { const w = at(a, b); return [w[0], y + h, w[1]]; };
+  k.b('wood').softBox(p[0], y + 0.45, p[1], 0.4, 0.03, 0.4, rot, W, 0.7, 'x', 0.01); const bk = at(-0.2, 0); k.b('wood').softBox(bk[0], y + 0.78, bk[1], 0.03, 0.2, 0.4, rot, W, 0.7, 'z', 0.01);
+  for (const b of [-0.18, 0.18]) { tube(k.b('metal'), q(-0.19, b, 0), q(-0.2, b, 0.88), 0.012, INK, 4); tube(k.b('metal'), q(0.18, b, 0), q(0.17, b, 0.44), 0.012, INK, 4); } k.kit.collision.addCircle(p[0], p[1], 0.24, 0.9, 'wood', 'chair', y);
+}
+/** A teacher's desk somebody carried out to the gallery: wooden top, a steel pedestal with three drawers. */
+function desk(m: Mrd, s: number, t: number, y: number): void {
+  const k = m.k, p = F.at(s, t), G = col('#5d6468'); k.b('wood').softBox(p[0], y + 0.745, p[1], 1.4, 0.035, 0.68, F.rot, col('#8a5a34'), 0.6, 'x', 0.012); for (const a of [-0.64, 0.64]) for (const b of [-0.28, 0.28]) k.fbox('metal', s + a - 0.02, y, t + b - 0.02, s + a + 0.02, y + 0.73, t + b + 0.02, INK);
+  const f = new Face(m, [s + 0.14, t - 0.25], [s + 0.6, t - 0.25], [s, t - 5]), g = new Face(m, [s + 0.14, t + 0.27], [s + 0.6, t + 0.27], [s, t + 5]); g.box('metal', 0, 0.46, y + 0.12, y + 0.72, -0.52, 0, G); for (const h of [0.14, 0.34, 0.54]) { g.soft('metal', 0.015, 0.445, y + h, y + h + 0.175, 0, 0.014, col('#6d757a'), 0.006); g.pipe(0.16, y + h + 0.1, 0.03, 0.3, y + h + 0.1, 0.03, 0.007, STEEL); } void f;
+  k.kit.collision.addPolygon(R(s - 0.7, t - 0.34, s + 0.7, t + 0.34), 0.77, 'wood', 'desk', y);
 }
 function officeChair(m: Mrd, s: number, t: number, y: number, yaw: number): void {
   const k = m.k, p = F.at(s, t), g = k.b('metal'), D = k.b('dark'), cs = Math.cos(yaw), sn = Math.sin(yaw); D.softBox(p[0], y + 0.47, p[1], 0.48, 0.09, 0.46, -yaw, INK, 0.5, 'x', 0.03); D.softBox(p[0] - sn * 0.24, y + 0.83, p[1] + cs * 0.24, 0.44, 0.52, 0.06, -yaw, INK, 0.5, 'x', 0.025); g.cylinder(p[0], y + 0.1, p[1], 0.025, 0.34, 8, STEEL, false);
@@ -291,7 +297,8 @@ function skylight(kit: WorldKit, m: Mrd, G: V2[]): void {
     const a = P[i], b = P[(i + 1) % 4], n = new THREE.Vector3(c[0] - a[0], apex - y1, c[1] - a[1]).cross(new THREE.Vector3(b[0] - a[0], 0, b[1] - a[1])).normalize(); if (n.y < 0) n.negate();
     const I = [pg.vert(a[0], y1, a[1], n.x, n.y, n.z, 0, 0), pg.vert(b[0], y1, b[1], n.x, n.y, n.z, 1, 0), pg.vert(c[0], apex, c[1], n.x, n.y, n.z, 0.5, 1)]; pg.tri(I[0], I[1], I[2]); pg.tri(I[0], I[2], I[1]);
     const at = (u: number, v: number): P3 => [a[0] + (b[0] - a[0]) * u + (c[0] - (a[0] + (b[0] - a[0]) * u)) * v, y1 + (apex - y1) * v - 0.03, a[1] + (b[1] - a[1]) * u + (c[1] - (a[1] + (b[1] - a[1]) * u)) * v]; // (bars under the panes)
-    for (const u of [0, 0.2, 0.4, 0.6, 0.8]) tube(bar, at(u, 0), u === 0 ? at(0, 1) : at(0.5 + (u - 0.5) * 0.25, 0.75 - Math.abs(u - 0.5) * 0.2), u === 0 ? 0.045 : 0.022, u === 0 ? WHITE : STEEL, 5); for (const v of [0.33, 0.66]) tube(bar, at(0, v), at(1, v), 0.022, STEEL, 5);
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), up = (d: number, x: number): P3 => at((x - d) / Math.max(1e-3, len - 2 * d), (2 * d) / len); // d in from the eaves, x along them: the bars run square to the sides up to the hips
+    tube(bar, at(0, 0), at(0, 1), 0.05, WHITE, 5); for (let q = 1; q < 8; q++) { const x = (len * q) / 8, d = Math.min(x, len - x) * 0.995; tube(bar, up(0, x), up(d, x), 0.018, STEEL, 4); if (q < 4) tube(bar, up(x, x), up(x, len - x), 0.018, STEEL, 4); }
   }
   tube(bar, xyz(-H, y1 - 0.06, CT), xyz(H, y1 - 0.06, CT), 0.05, WHITE); tube(bar, xyz(CS, y1 - 0.06, CT - H), xyz(CS, y1 - 0.06, CT + H), 0.05, WHITE);
   const mat = new THREE.MeshStandardMaterial({ color: 0xf2f4f5, emissive: new THREE.Color(0.55, 0.57, 0.58), roughness: 0.35, metalness: 0, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false }), o = new THREE.Mesh(pg.toGeometry(), mat);
@@ -345,14 +352,16 @@ let blur: THREE.CanvasTexture | null = null;
 /** What lies behind the tall windows: sky, tree crowns, a pale building between them, all out of focus. */
 function outside(): THREE.CanvasTexture {
   if (blur) return blur;
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d')!, r = mulberry(77), sky = g.createLinearGradient(0, 0, 0, 256);
-  sky.addColorStop(0, '#eef2f4'); sky.addColorStop(0.55, '#dfe5e2'); sky.addColorStop(1, '#9aa58c'); g.fillStyle = sky; g.fillRect(0, 0, 512, 256);
-  g.fillStyle = 'rgba(214,205,190,0.9)'; g.fillRect(300, 92, 120, 130); g.fillStyle = 'rgba(120,122,120,0.5)'; for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) g.fillRect(308 + i * 19, 102 + j * 28, 11, 14);
-  for (let i = 0; i < 520; i++) {
-    const x = r() * 512, y = 256 - r() ** 1.5 * 190, rad = 7 + r() * 20, h = 72 + r() * 40, l = 26 + (1 - y / 256) * 34 + r() * 16; // lighter where the sky shines through the crowns
-    for (const dx of [-512, 0, 512]) { const c = g.createRadialGradient(x + dx, y, 0, x + dx, y, rad); c.addColorStop(0, `hsla(${h},24%,${l}%,0.5)`); c.addColorStop(1, `hsla(${h},24%,${l}%,0)`); g.fillStyle = c; g.fillRect(x + dx - rad, y - rad, rad * 2, rad * 2); }
+  const W = 1024, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!, r = mulberry(77), sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#f2f5f7'); sky.addColorStop(0.5, '#e6ebeb'); sky.addColorStop(1, '#b9c0b0'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (const [x, y, w, h, c] of [[585, 150, 270, 330, '#cfc3ae'], [840, 215, 150, 265, '#b98f7c'], [60, 250, 210, 230, '#c9cccb']] as [number, number, number, number, string][]) { g.fillStyle = c; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(70,80,88,0.55)'; for (let i = 0; i < w / 42 - 1; i++) for (let j = 0; j < h / 62 - 1; j++) g.fillRect(x + 14 + i * 42, y + 20 + j * 62, 24, 30); g.fillStyle = 'rgba(60,60,60,0.25)'; for (let j = 1; j < h / 62; j++) g.fillRect(x, y + j * 62 - 4, w, 4); }
+  const dab = (x: number, y: number, q: number, c: string): void => { g.fillStyle = c; for (const dx of [-W, 0, W]) { g.beginPath(); g.ellipse(x + dx, y, q, q * 0.55, r() * 3, 0, 7); g.fill(); } };
+  for (let i = 0; i < 15; i++) { // crowns: dark inside, leaf by leaf lighter towards the sky
+    const cx = (i + r() * 0.8) * (W / 15), cy = H * (0.5 + r() * 0.3), q = 50 + r() * 62, hue = 70 + r() * 36; g.strokeStyle = '#4b4236'; g.lineWidth = 5 + r() * 6; g.beginPath(); g.moveTo(cx, H); g.quadraticCurveTo(cx + 10, cy + 50, cx + (r() - 0.5) * 50, cy); g.stroke();
+    for (let n = 0; n < 430; n++) { const a = r() * 6.28, d = Math.sqrt(r()) * q, x = cx + Math.cos(a) * d * 1.15, y = cy + Math.sin(a) * d * 0.8, l = 20 + 26 * (0.5 - (y - cy) / (2 * q)) + r() * 20; dab(x, y, 3 + r() * 7, `hsla(${hue + r() * 14},${28 + r() * 16}%,${l}%,0.75)`); }
   }
-  g.fillStyle = 'rgba(118,112,98,0.8)'; g.fillRect(0, 236, 512, 20);
+  for (let i = 0; i < 1500; i++) dab(r() * W, H - r() * r() * 92, 3 + r() * 8, `hsla(${75 + r() * 45},${26 + r() * 18}%,${16 + r() * 30}%,0.8)`); // shrubs
+  g.globalAlpha = 0.3; g.fillStyle = '#eef2f2'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; // dusty panes, bright day
   blur = new THREE.CanvasTexture(cv); blur.colorSpace = THREE.SRGBColorSpace; blur.wrapS = THREE.RepeatWrapping; return blur;
 }
 
