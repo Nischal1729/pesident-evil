@@ -121,9 +121,10 @@ get bag(): GarageState {
     const bottle = this.bag.petrol > 0 && r.fuel + RIDE.bottle * 0.6 < r.m.spec.tank, mend = r.hp < RIDE.wornAt + 15 && p.scrap >= RIDE.repair.scrap;
     if (r.fuel <= 0) return bottle ? o('Hold E to fill the tank', 'fill', RIDE.fillHold) : o(`${cap(n)}: out of petrol`, 'none', 0, false);
     if (r.hp <= 0) return mend ? o(`Hold E to repair the ${n} (${RIDE.repair.scrap} scrap)`, 'mend', RIDE.repair.hold) : o(`${cap(n)}: broken. ${RIDE.repair.scrap} scrap mends it`, 'none', 0, false);
-    if (bottle && r.fuel < r.m.spec.tank * 0.5) return o(`E · Ride the ${n}, or hold to fill it up`, 'fill', RIDE.fillHold, true, true);
-    if (mend) return o(`E · Ride the ${n}, or hold to repair it (${RIDE.repair.scrap} scrap)`, 'mend', RIDE.repair.hold, true, true);
-    return o(`E · Ride the ${n}`, 'mount');
+    const go = r.m.spec.body ? 'Drive' : 'Ride';
+    if (bottle && r.fuel < r.m.spec.tank * 0.5) return o(`E · ${go} the ${n}, or hold to fill it up`, 'fill', RIDE.fillHold, true, true);
+    if (mend) return o(`E · ${go} the ${n}, or hold to repair it (${RIDE.repair.scrap} scrap)`, 'mend', RIDE.repair.hold, true, true);
+    return o(`E · ${go} the ${n}`, 'mount');
   }
 
   use(p: Survivor, o: Offer): void {
