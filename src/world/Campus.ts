@@ -614,7 +614,7 @@ export class CampusBuilder {
     if (this.crownInBe(x, z, scale)) return;
     scale = this.fitCrown(sp, x, z, scale, planted); if (!scale) return;
     if (collide) this.collision.addCircle(x, z, this.trees.trunkRadius(sp, scale), 4, 'wood', 'tree');
-    const keep = sp === 'palm' || sp === 'cloud' || sp === 'frangipani' || sp === 'sapling' || sp === 'maroon' || sp === 'ficus';
+    const keep = sp === 'palm' || sp === 'cloud' || sp === 'frangipani' || sp === 'sapling' || sp === 'maroon' || sp === 'ficus' || sp === 'shade';
     if (!keep && hash2(x * 3.1, z * 2.7) > this.quality.treeDensity) return; // visual thinning only
     // the drawn species adds variety the layout does not name: neem among the copperpods, champa on the lawn, royal palms
     const h = hash2(z * 1.9, x * 5.3);
