@@ -181,7 +181,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     for (const [x, z] of scatterInPolygon(p, 26, 0.55, seed)) cycad(kit, x, h - 0.1, z, 0.7 + r() * 0.55);
   }
   { const p = arcPt(c, 14.2, ST.t + 0.11); soldier(kit, p[0], 1.9, p[1], Math.PI * 0.85); }
-  for (const t of [ST.t + 0.035, Q - 0.03]) { const p = arcPt(c, 14.5, t); kit.addTree('copperpod', p[0], p[1], 1.15); }
+  for (const [t, k] of [[ST.t + 0.035, 1.12], [Q - 0.03, 1.02]]) { const p = arcPt(c, 14.5, t); kit.addTree('shade', p[0], p[1], k); }
 
   // ---------------------------------------------------------------- the big tree at the east end, in a bed of creepers across two steps
   {
@@ -190,7 +190,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     kit.buf('dark', bed[0][0], bed[0][1]).flatPoly(bed, h - 0.05, soil, 1);
     K.addPolygon(bed, h, 'concrete', 'oat:planter');
     for (const [x, z] of scatterInPolygon(bed, 40, 0.42, 31)) cycad(kit, x, h - 0.12, z, 0.45 + r() * 0.25, new THREE.Color(0.95, 1.15, 0.8));
-    const p = arcPt(c, (r0 + r1) / 2, (t0 + t1) / 2); kit.addTree('copperpod', p[0], p[1], 1.4);
+    const p = arcPt(c, (r0 + r1) / 2, (t0 + t1) / 2); kit.addTree('shade', p[0], p[1], 1.2);
   }
 
   // ---------------------------------------------------------------- plaza floor and its outer faces

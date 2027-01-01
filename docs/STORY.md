@@ -19,6 +19,10 @@ rest to make room. The infected are not random: each is stuck in one routine, pl
 1. **No ID, No Entry** – the crowd was walking to college when it took hold, so it comes to the gate. Choice `gate`: open for both / only for Divya / nobody.
 2. **Load Shedding** – diesel, generator, and then the bell rings and they all go to class.
 3. **Open Electives** – lab (BE Block), broadcast (keys from the exam in GJB, then the breakers and the fest stage in MRD), driver (food court), in any order, planned around the timetable. The lab makes small doses for the team and **one** full dose.
+   *Encore* (after the three errands, before the lounge): the Opera House, where a parents' evening never ended. Forty parents sit and clap, always the same applause; while
+   they clap they hear nothing, in between they hear a zip. Nasreen (lights) and Mr. Hegde (a parent) are shut in the control room. He reads the prize list, and whoever's child
+   is called stands up and is done waiting. The last name is his own daughter's; her mother sits in row H. Choice `encore`: let him read it (he sits down beside her, nobody gets
+   up any more, and in the Quad Nasreen claps for you over the porch speaker) or get him out first (nobody calls row H, the hall wakes, and it comes out to the Quad later).
 4. **The Last Bell** – Meera repeats herself. Choice `dose`: bring her back (the Proctor keeps his coat) or load it into the bullets (she stays on air). Quad. End the exam.
 5. **Attendance** – bus. Choice `wait`: hold the open gate for six people running from the hostel, or go. Ending: Manjunath reads the gate register; whoever you saved answers, the rest is silence.
 

@@ -28,15 +28,15 @@ const side = (r: number, i: number, e: number): V3 => { const w = r < 9 ? 4.15 +
 
 /** bodies by their place in the crowd list (render/GlbCharacters.ts CROWD): a parents' evening, not a lecture */
 const BODY = { polo: 0, shirt: 3, denim: 4, staff: 5, office: 6, cardi: 9, blouse: 10, top: 11, teacher: 12 };
-const MEN = [BODY.office, BODY.shirt, BODY.staff, BODY.polo, BODY.office, BODY.denim], WOMEN = [BODY.teacher, BODY.cardi, BODY.blouse, BODY.teacher, BODY.top];
+const MEN = [BODY.office, BODY.shirt, BODY.staff, BODY.polo, BODY.office, BODY.denim], WOMEN = [BODY.cardi, BODY.blouse, BODY.top];
 
 /** The list: seat of the one who gets up for each name, line by line. */
 const CALLED: { at: V3; body: number }[] = [
-  { at: mid(2, 6), body: BODY.office }, { at: mid(4, 16), body: BODY.teacher },
+  { at: mid(2, 6), body: BODY.office }, { at: mid(4, 16), body: BODY.top },
   { at: side(3, 2, 1), body: BODY.staff }, { at: mid(1, 13), body: BODY.cardi },
   { at: mid(5, 3), body: BODY.shirt }, { at: side(2, 2, -1), body: BODY.blouse },
 ];
-/** Vasantha Hegde, row H, on the aisle; the seat beside her is his */
+/** Vasantha Hegde, row H, on the aisle; the seat beside her is his. Nobody else in the hall is dressed like her (BODY.teacher) */
 const HER = mid(7, 21), HIS = mid(7, 20);
 /** where each of them speaks from (audio/speakers.ts) */
 export const ENCORE_VOICES: Record<string, V3> = { ...Object.fromEntries(CALLED.map((q, i) => [`op_y${i + 1}`, q.at])), op_a2: HER };
