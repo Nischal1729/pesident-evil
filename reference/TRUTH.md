@@ -134,3 +134,13 @@ How the rooms join (compass added by us: entering the side entrance you face sou
 | side entrance (G) | right (west), up the stairs | G+1, **exam halls** |
 So the lobby, meeting rooms, PESU 52, cafeteria and exam halls share one level, G+1. In the film the rise is only about 9 steps (our estimate ≈ 1.4 m), not a storey:
 the building stands on a slope.
+
+## Owner, 2027-01-01, BE block's 13th floor
+"13th floor actually doesn't have lift, it only goes upto 12th floor. so we need to walk up stairs from 12 to 13. 13 layout is pretty good but not fully
+accurate. the throne faces the entrance from stairs not to the right. and few other inaccuracies."
+| What | True |
+|---|---|
+| Lift | ground to the **12th** floor only |
+| 12 → 13 | on foot, by the stairs; they are the entrance to the 13th floor |
+| Throne | **faces** whoever comes in from the stairs (ours stood turned to the right) |
+| Rest | "pretty good", a few more things are off: he did not say which, so compare with the films again |
