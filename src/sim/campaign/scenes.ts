@@ -417,7 +417,7 @@ export const SCENES: Record<string, SceneDef> = {
     shots: [{ d: 4, a: { p: lo(66, 1.3, -81.3), l: lo(67.4, 1.1, -79.3), f: 34 }, black: true }],
     lines: [],
     cues: {
-      ask: { d: 9, a: { p: lo(66.3, 1.32, -81.25), l: lo(67.4, 1.12, -79.13), f: 34 }, b: { p: lo(66.55, 1.28, -80.95), l: lo(67.4, 1.14, -79.13), f: 28 }, on: ['ananya', -0.1, 0.16], sharp: [[0, 'ananya']], key: 4, shake: 0.1, props: RADIO, cast: NIGHT },
+      ask: { d: 9, a: { p: lo(66.05, 1.38, -81.7), l: lo(67.4, 1.3, -79.13), f: 37 }, b: { p: lo(66.5, 1.28, -81.0), l: lo(67.4, 1.14, -79.13), f: 28 }, on: ['ananya', -0.1, -0.06], sharp: [[0, 'ananya']], key: 4, shake: 0.1, props: RADIO, cast: NIGHT },
       // ten past eight, the same morning
       flash: { d: 2.3, set: 'booth', a: { p: bo(0.72, 0.97, 1.12), l: bo(0.16, 0.9, 0.3), f: 31 }, b: { p: bo(0.69, 0.96, 1.08), l: bo(0.17, 0.89, 0.3), f: 29 }, tod: 1, power: 1, focus: 0.68, key: 3.2, lights: DAY_BOOTH, props: [{ kit: 'dress', item: 'can', at: bo(0.34, 0.76, 0.56), yaw: 3.6 }],
         cast: [{ ...MEERA, gaze: [[0, 1, 0.3]], mood: [[0, 'smile', 0.9], [1.1, 'laugh', 0.5]], eyes: [[0, bo(0.5, 1.15, 0.95), 0], [1.3, bo(0.34, 0.85, 0.56), 0]] }] },
