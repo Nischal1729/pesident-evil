@@ -1,5 +1,6 @@
 import { isStair, type Cyl, type Prism, type StaticCollision } from '../../sim/Collision';
 import { groundTop } from '../../world/groundTop';
+import { hyp } from './hyp';
 
 /**
  * Contacts of small spheres with the campus (sim/Collision.ts: upright prisms, ramps, cylinders, the ground at y = 0).
@@ -17,6 +18,7 @@ function groundLift(x: number, z: number): number {
 /** How far the drawn floor lies above the one the simulation walks on (roads, paving and polished floors are layers on top of it). */
 export function drawnLift(x: number, z: number, y: number, tag: string): number {
   if (tag === 'ground' || tag === 'terrain') {
+    if (y < -0.5) return 0.025; // the floor of a pit
     if (tag === 'ground' && x > -20 && x < 76 && z > -112 && z < 4 && y < 0.5) return 0.047; // ground floor of GJB and its quad
     return groundLift(x, z);
   }
@@ -31,6 +33,8 @@ export { isStair };
 
 /** the contacts found by the last touch(): normal (3), depth */
 export const CN = new Float32Array(16);
+/** What SolidSet.touch() is asked: x, y, z, radius, and where it was a step ago (fractions passed as arguments would each be boxed). */
+export const TQ = new Float64Array(7);
 export const CTAG: string[] = ['', '', '', ''];
 const MAXC = 3;
 let near2 = 0, nearX = 0, nearZ = 0, nearNX = 0, nearNZ = 0;
@@ -48,7 +52,7 @@ function outline(P: Prism, x: number, z: number): boolean {
     if (d < best) { best = d; nearX = qx; nearZ = qz; bi = j; }
   }
   near2 = best;
-  const j = (bi + 1) % n, ex = p[j * 2] - p[bi * 2], ez = p[j * 2 + 1] - p[bi * 2 + 1], l = Math.hypot(ex, ez) || 1;
+  const j = (bi + 1) % n, ex = p[j * 2] - p[bi * 2], ez = p[j * 2 + 1] - p[bi * 2 + 1], l = hyp(ex, ez) || 1;
   nearNX = -ez / l; nearNZ = ex / l;
   return inside;
 }
@@ -63,7 +67,7 @@ function crossed(P: Prism, ox: number, oz: number, x: number, z: number): boolea
     if (Math.abs(den) < 1e-12) continue;
     const t = ((ax - ox) * ez - (az - oz) * ex) / den, u = ((ax - ox) * dz - (az - oz) * dx) / den;
     if (t < -1e-6 || t > 1 || u < -1e-6 || u > 1 + 1e-6 || t >= best) continue;
-    const l = Math.hypot(ex, ez) || 1, nx = -ez / l, nz = ex / l;
+    const l = hyp(ex, ez) || 1, nx = -ez / l, nz = ex / l;
     if (nx * dx + nz * dz > 0) continue; // on its way out
     best = t; crossNX = nx; crossNZ = nz; crossD = (ax - x) * nx + (az - z) * nz;
   }
@@ -85,6 +89,8 @@ export class SolidSet {
   P: Prism[] = [];
   C: Cyl[] = [];
   private whole: number[] = [];
+  /** the ground is dug out somewhere near */
+  private pit = false;
   private x0 = 1; private x1 = 0; private z0 = 0; private z1 = 0; private y0 = 0; private y1 = 0;
   /** the drawn ground counts (bodies and bits lie on it), not only the one that is walked on */
   constructor(private col: StaticCollision) {}
@@ -95,6 +101,7 @@ export class SolidSet {
     const m = r + spare;
     this.x0 = x - m; this.x1 = x + m; this.z0 = z - m; this.z1 = z + m; this.y0 = y - m; this.y1 = y + m;
     this.col.collect(this.x0, this.z0, this.x1, this.z1, this.y0, this.y1, this.P, this.C);
+    this.pit = this.col.pitNear(this.x0, this.z0, this.x1, this.z1);
     // most of them are floors that reach across the whole box, or big things whose corner only is near: sort that out once
     const P = this.P;
     let n = 0;
@@ -122,9 +129,12 @@ export class SolidSet {
    * Sphere of radius r at (x, y, z) that was at (ox, oy, oz) a moment ago. Fills CN / CTAG with up to three contacts
    * (the way out and how deep) and returns their number. The side it came from decides the way out of something thin.
    */
-  touch(x: number, y: number, z: number, r: number, ox: number, oy: number, oz: number): number {
+  touch(): number {
+    const x = TQ[0], y = TQ[1], z = TQ[2], r = TQ[3], ox = TQ[4], oy = TQ[5], oz = TQ[6];
     cn = 0;
-    if (y < r + 0.2) { const g = drawnLift(x, z, y, 'ground'); if (y < r + g) put(0, 1, 0, r + g - y, 'ground'); }
+    const b = this.pit ? this.col.baseAt(x, z) : 0;
+    // (beside a pit and below the ground: that is its wall, the way out is sideways)
+    if (y < b + r + 0.2 && !(this.pit && y < b - 0.4)) { const g = b + drawnLift(x, z, b, 'ground'); if (y < g + r) put(0, 1, 0, r + g - y, 'ground'); }
     const L = this.P, whole = this.whole;
     for (let q = 0; q < L.length; q++) {
       const P = L[q];
@@ -171,11 +181,11 @@ export class SolidSet {
       }
     }
     for (const C of this.C) {
-      const dx = x - C.x, dz = z - C.z, d = Math.hypot(dx, dz), top = C.base + C.height;
+      const dx = x - C.x, dz = z - C.z, d = hyp(dx, dz), top = C.base + C.height;
       if (d >= C.r + r || y - r > top || y + r < C.base) continue;
       const hx = d > 1e-5 ? dx / d : 1, hz = d > 1e-5 ? dz / d : 0;
       if (y > top && d < C.r) { put(0, 1, 0, r - (y - top), C.tag); continue; }
-      if (y > top) { const s = d - C.r, e = y - top, l = Math.hypot(s, e) || 1e-5; if (l < r) put((hx * s) / l, e / l, (hz * s) / l, r - l, C.tag); continue; }
+      if (y > top) { const s = d - C.r, e = y - top, l = hyp(s, e) || 1e-5; if (l < r) put((hx * s) / l, e / l, (hz * s) / l, r - l, C.tag); continue; }
       if (oy >= top - 0.03 && d < C.r) put(0, 1, 0, top - y + r, C.tag); else put(hx, 0, hz, C.r + r - d, C.tag);
     }
     return cn;

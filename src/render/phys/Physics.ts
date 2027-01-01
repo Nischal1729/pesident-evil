@@ -5,8 +5,11 @@ import type { World } from '../../sim/World';
 import type { Pose, RigDef } from '../chars/rig';
 import { DOLL_N, DOLL_R, Ragdoll, type Blow } from '../chars/ragdoll';
 import type * as THREE from 'three';
+import { Loose } from './Loose';
+import { Panes } from './Panes';
 import { Casings, type CaseKind } from './Casings';
-import { SolidSet } from './solids';
+import { drawnLift, SolidSet } from './solids';
+import { hyp } from './hyp';
 
 /**
  * Everything that falls, slides and rolls for its looks only: bodies (chars/ragdoll.ts), spent cases. Each machine works it out for
@@ -14,7 +17,7 @@ import { SolidSet } from './solids';
  */
 
 /** What a hit does to a body: m/s at the wound, m/s for the whole body, lift, radius (m), seconds the legs hold on. */
-interface Punch { v: number; all: number; up: number; r: number; hold: number }
+export interface Punch { v: number; all: number; up: number; r: number; hold: number }
 const PUNCH: Record<string, Punch> = {
   pistol: { v: 2.6, all: 0.5, up: 0, r: 0.24, hold: 0.42 },
   smg: { v: 2.0, all: 0.4, up: 0, r: 0.24, hold: 0.36 },
@@ -38,12 +41,14 @@ const EJECT: Record<string, { kind: CaseKind; wait: number; back: number }> = {
 /** blast: speed next to it (m/s) */
 const BLAST_V = 10.5;
 
-interface Hit { t: number; id: number; by: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; head: boolean; dmg: number; weapon: string }
+export interface Hit { t: number; id: number; by: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; head: boolean; dmg: number; weapon: string }
 interface Blast { t: number; x: number; y: number; z: number; R: number; v: number }
 
 export class Physics {
   dolls: Ragdoll[] = [];
   readonly casings: Casings;
+  readonly loose: Loose;
+  readonly panes = new Panes();
   /** the muzzle of somebody's weapon */
   muzzleOf: ((id: number) => THREE.Object3D | null) | null = null;
   private due: { t: number; id: number; weapon: string }[] = [];
@@ -62,10 +67,11 @@ export class Physics {
   private camX = 0; private camZ = 0; private camY = 0;
   private live = 0;
 
-  constructor(scene: THREE.Scene, col: StaticCollision, q: QualityProfile) {
+  constructor(private scene: THREE.Scene, col: StaticCollision, q: QualityProfile) {
     this.col = col; this.full = FULL[q.name];
     this.casings = new Casings(CASES[q.name], col);
-    scene.add(this.casings.group);
+    this.loose = new Loose(q.name, col);
+    scene.add(this.casings.group, this.loose.group);
   }
 
   setQuality(q: QualityProfile): void { this.full = FULL[q.name]; }
@@ -74,6 +80,8 @@ export class Physics {
     this.detach();
     this.world = w;
     this.col = w.collision;
+    this.loose.attach(w.collision);
+    if (!this.panes.count) this.panes.build(this.scene);
     const ev = w.events, off = this.off;
     off.push(ev.on('hit', (e) => {
       if (this.hits.length > 90) this.hits.splice(0, 40);
@@ -82,6 +90,7 @@ export class Physics {
     }));
     // the shot is reported after what it hit
     off.push(ev.on('shot', (e) => this.eject(w, e.shooterId, e.weapon, !!e.predicted)));
+    off.push(ev.on('shot', (e) => { if (w.role !== 'client' || e.shooterId !== w.localPlayerId || e.predicted) this.loose.shot(e.origin, e.end, e.weapon); }));
     off.push(ev.on('shot', (e) => { for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (this.t - h.t > 0.06) break; if (h.by === e.shooterId && !h.weapon) h.weapon = e.weapon; } }));
     off.push(ev.on('grenadeExplode', (e) => this.blast(e.position.x, e.position.y, e.position.z, e.radius * 1.12, e.cause === 'lpg' ? BLAST_V * 1.15 : BLAST_V)));
     off.push(ev.on('special', (e) => {
@@ -118,7 +127,7 @@ export class Physics {
     if (!m || !s) return;
     const e = m.matrixWorld.elements, x = e[12], y = e[13], z = e[14];
     if ((x - this.camX) ** 2 + (z - this.camZ) ** 2 > 22 * 22) return;
-    let dx = -e[8], dz = -e[10]; const dy = -e[9] / (Math.hypot(e[8], e[9], e[10]) || 1), l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    let dx = -e[8], dz = -e[10]; const dy = -e[9] / (hyp(e[8], e[9], e[10]) || 1), l = hyp(dx, dz) || 1; dx /= l; dz /= l;
     const r = Math.random, out = 1.5 + r() * 1.1 + (c.kind === 'hull' ? -0.4 : 0), b = c.back;
     // to the right of the barrel, up, and a little back
     this.casings.spawn(c.kind, x - dx * b - dz * 0.03, y - dy * b + 0.02, z - dz * b + dx * 0.03,
@@ -127,15 +136,30 @@ export class Physics {
   private velX(a: Actor): number { return (a.pos.x - a.prev.x) * 60; }
   private velZ(a: Actor): number { return (a.pos.z - a.prev.z) * 60; }
 
+  /** The drawn floor under (x, z), not higher than y. */
+  floor(x: number, z: number, y: number): number {
+    const c = this.col, g = c.groundAt(x, z, y);
+    return g + drawnLift(x, z, g, c.groundTag);
+  }
+  /** How far it is to the next wall (at most `far`); bars let hands through. */
+  reach(x: number, y: number, z: number, dx: number, dz: number, far: number): number { return this.col.raycast(x, y, z, dx, 0, dz, far, undefined, true)?.dist ?? far; }
+
+  /** The hits somebody took after the time `since`, and what each does to a body. Returns the time now. */
+  felt(id: number, since: number, f: (h: Hit, p: Punch) => void): number {
+    for (let i = this.hits.length - 1; i >= 0 && this.hits[i].t > since; i--) { const h = this.hits[i]; if (h.id === id) f(h, PUNCH[this.cause(h)] ?? LIMP); }
+    return this.t;
+  }
+
   /** Something went off: bodies that lie about (or have just been killed by it) fly. */
   blast(x: number, y: number, z: number, R: number, v: number): void {
     const b: Blast = { t: this.t, x, y, z, R, v };
     this.blasts.push(b);
     if (this.blasts.length > 12) this.blasts.shift();
     for (const d of this.dolls) this.throwOff(d, b);
+    this.loose.blast(x, y, z, R, v);
   }
   private throwOff(d: Ragdoll, b: Blast): void {
-    if (Math.hypot(d.cx - b.x, d.cy - b.y, d.cz - b.z) > b.R + 0.5) return;
+    if (hyp(d.cx - b.x, d.cy - b.y, d.cz - b.z) > b.R + 0.5) return;
     if (!this.col.los(b.x, b.y + 0.25, b.z, d.cx, d.cy + 0.25, d.cz)) return;
     d.blast(b.x, b.y, b.z, b.v, b.R);
   }
@@ -158,7 +182,7 @@ export class Physics {
       const id = this.cause(h), p = PUNCH[id] ?? LIMP;
       hold = Math.min(hold, p.hold);
       head ||= h.head;
-      const l = Math.hypot(h.dx, h.dz) || 1;
+      const l = hyp(h.dx, h.dz) || 1;
       blows.push({ x: h.x, y: h.y, z: h.z, dx: h.dx / l, dy: p.up + h.dy * 0.3, dz: h.dz / l, v: p.v, r: p.r * scale, all: p.all, twist: id === 'bat' ? (a.id % 2 ? 2.4 : -2.4) : 0 });
     }
     if (!blows.length && push) blows.push({ x, y: y + 1.2, z, dx, dy: 0, dz, v: push, r: 0.4, all: push * 0.5 });
@@ -201,10 +225,12 @@ export class Physics {
     for (let i = this.due.length - 1; i >= 0; i--) if (this.due[i].t <= this.t) { const q = this.due[i]; this.due.splice(i, 1); this.throwCase(q.id, q.weapon); }
     this.casings.update(dt);
     if (this.world && this.dolls.length) this.trample(dt);
+    this.loose.update(dt, this.world, cam);
   }
 
   /** Bodies do not lie in one another. */
   private meet = (d: Ragdoll): void => {
+    this.loose.doll(d);
     const p = d.p, o = d.o, D = d.box, mr = 0.14 * (d.s + 1.3);
     for (const e of this.dolls) {
       const E = e.box;
@@ -242,7 +268,7 @@ export class Physics {
       for (let k = 0; k < 2; k++) for (const a of k ? w.survivors : w.zombies) {
         const ax = a.pos.x, az = a.pos.z;
         if (!a.alive || Math.abs(ax - d.cx) > d.reach + 0.3 || Math.abs(az - d.cz) > d.reach + 0.3 || Math.abs(a.pos.y - d.cy) > 0.7) continue;
-        const sx = ax - a.prev.x, sz = az - a.prev.z, sp = Math.hypot(sx, sz) * 60;
+        const sx = ax - a.prev.x, sz = az - a.prev.z, sp = hyp(sx, sz) * 60;
         if (sp < 0.5) continue;
         const R = 0.17 + a.radius * 0.25, vx = sx * 60 / sp, vz = sz * 60 / sp;
         let hit = false;
