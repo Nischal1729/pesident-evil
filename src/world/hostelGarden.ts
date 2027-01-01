@@ -143,7 +143,11 @@ export function buildHostelGarden(ctx: ShellCtx, signs: SignUVs): void {
     const n = 21, X0 = 14.9, zs = 83.4, sw = 1.5; // steps along the mess wall, up to the bridge
     for (let k = 0; k < n; k++) { const x = X0 + ((x0 - X0) * (k + 0.5)) / n, h = (y * (k + 1)) / n; box('granite', x, zs, Math.max(0, h - 0.42), h, (x0 - X0) / n + 0.02, sw, k % 2 ? K.stone : K.stoneDark); }
     for (const e2 of [-1, 1]) { const z = zs + (e2 * sw) / 2; for (const h of [0.45, 0.9]) m.beam([X0, h, z], [x0, y + h, z], 0.045, 0.045, K.rail); for (let k = 0; k <= 6; k++) { const x = X0 + ((x0 - X0) * k) / 6, h = (y * k) / 6; m.beam([x, h, z], [x, h + 0.9, z], 0.04, 0.04, K.rail); } }
-    quad3(kit.buf('white', X0, zs), [[X0 + 0.7, 0.02, zs - sw / 2], [x0, y - 0.45, zs - sw / 2], [x0, y - 0.45, zs + sw / 2], [X0 + 0.7, 0.02, zs + sw / 2]], [0, -1, 0], K.white);
+    { // the flight's white underside, its two cheeks up to the steps
+      const g = kit.buf('white', X0, zs), x2 = X0 + 0.7, y2 = y - 0.45, up = 0.3;
+      quad3(g, [[x2, 0.02, zs - sw / 2], [x0, y2, zs - sw / 2], [x0, y2, zs + sw / 2], [x2, 0.02, zs + sw / 2]], [0.5, -0.85, 0], K.white);
+      for (const e2 of [-1, 1]) { const z = zs + e2 * (sw / 2 - 0.01); quad3(g, [[x2, 0.02, z], [x0, y2, z], [x0, y2 + up, z], [x2, 0.02 + up, z]], [0, 0, e2], K.white); }
+    }
     kit.collision.addPolygon([[X0 + 0.1, zs - sw / 2], [x0, zs - sw / 2], [x0, zs + sw / 2], [X0 + 0.1, zs + sw / 2]], 4.4, 'concrete', 'wall'); void z1;
   }
   // ---------------------------------------------------------------- way into the IT block: cactus, pots, signs on the corner walls

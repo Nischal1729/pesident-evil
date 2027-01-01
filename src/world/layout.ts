@@ -198,6 +198,7 @@ export const KERB_GAPS: V2[][] = [
   [[-50, -203.4], [-9.6, -203.4], [-6.4, -204], [-6, -166], [-11, -166], [-11, -197], [-50, -195]], [[-2.4, -204], [3.4, -204], [3.4, -181], [-1.4, -181]],
   [[-8, -212.5], [24, -214], [24, -201.5], [-8, -201.5]],
   [[84.4, -152.4], [87.4, -152.4], [94, -165], [90.6, -165]], // the steps and the garage below the gold globe
+  [[35.8, -122.5], [38.8, -122.5], [38.8, -118.5], [35.8, -118.5]], // the foot of the ramp up to the MCA garden (oat.ts)
 ];
 
 /**
@@ -446,6 +447,8 @@ export const EAST_PLAZA = {
   pool: { x0: 92.5, x1: 99, z0: -146.7, z1: -139.6 },
   stair: { x0: 103.4, x1: 108.9, zFoot: -157.9, flights: [7, 7, 6, 6], riser: 0.1615, tread: 0.3, rest: 1.1, zEnd: -174.2 },
 };
+/** Outer face of the granite stair's side walls: the zone built at its raised height ends here (no face may lie within a centimetre of it). */
+export const STAIR_SIDE = 0.536;
 /** Kerbs and pavements where the footage shows no parked cars: the link road past the BE entrance, the bank corner. */
 export const NO_CARS: V2[][] = [
   [[-50, -214], [54, -214], [54, -196], [5, -201.5], [5, -114], [-9, -114], [-12, -200], [-50, -198]], [[-76, -114], [-52, -114], [-52, -104.5], [-76, -103.4]],

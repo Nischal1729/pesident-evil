@@ -77,9 +77,21 @@ export function buildBENorth(ctx: ShellCtx): void {
       for (let k = 0; k < (pos[i + 1] - pos[i]) * 1.6; k++) { const p = P(r(), 0.06 + r() * 0.9), q = r(), v = new Vector3(p[0], p[1] - 0.05, p[2]); if (q < 0.16) { const h = 0.7 + r() * 0.9; kit.addInst(bush, v, r() * 6.28, new Vector3(h, h * 1.1, h), new Color(0.75, 0.95, 0.6).multiplyScalar(0.7 + r() * 0.4)); } else { const w = 0.7 + r() * 0.6; kit.addInst(tufts, v, r() * 6.28, new Vector3(w, 0.5 + r() * 0.5, w), new Color(1.35, 1.2, 0.7).multiplyScalar(0.7 + r() * 0.4)); } }
       K.addPolygon([[a[0], a[1]], [b[0], b[1]], d, c], Math.min(y1, Math.max(a[2], b[2]) - 0.45), 'ground', 'bank');
     }
-    // its west end runs out in a slope
-    const [a, c] = [pts[0], B[0]]; quad3(g, [[a[0], a[2] - 0.45, a[1]], [c[0], y1 - 0.4, c[1]], [c[0] - 3.4, 0.03, c[1] - 0.2], [a[0] - 3.2, 0.03, a[1] - 0.6]], [-0.5, 0.85, 0], soil[1], 0.5); K.addPolygon([[a[0], a[1]], [c[0], c[1]], [c[0] - 1.6, c[1]], [a[0] - 1.5, a[1] - 0.3]], 1.2, 'ground', 'bank');
-    for (let k = 0; k < 26; k++) { const t = r(), s = r(); kit.addInst(tufts, new Vector3(a[0] + (c[0] - a[0]) * t - s * 3, (1 - s) * 1.45, a[1] + (c[1] - a[1]) * t), r() * 6.28, new Vector3(1, 0.7, 1), new Color(1.3, 1.2, 0.7).multiplyScalar(0.7 + r() * 0.4)); }
+    // its west end runs out in a slope, rounded off round the end of the wall
+    {
+      const a = pts[0], b = pts[1], c = B[0], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, h = a[2] - 0.45;
+      const top = (s: number): [number, number, number] => [a[0] + (c[0] - a[0]) * s, h + (Math.min(h, y1) - h) * s ** 0.8 + Math.sin(s * 5) * 0.18 * (s > 0 && s < 1 ? 1 : 0), a[1] + (c[1] - a[1]) * s]; // = the bank's first row
+      const foot = (s: number): [number, number, number] => [a[0] - 3.2 + (c[0] - 0.2 - a[0]) * s, 0.03, a[1] - 0.6 + (c[1] + 0.4 - a[1]) * s];
+      const rows = [0, 0.02, 0.35, 0.7, 1];
+      for (let k = 0; k + 1 < rows.length; k++) quad3(g, [top(rows[k]), top(rows[k + 1]), foot(rows[k + 1]), foot(rows[k])], [-0.5, 0.85, 0], soil[(k + 1) % 3], 0.5);
+      const at = (u: number, o: number, y = 0.03): [number, number, number] => [a[0] + ux * u - uz * o, y, a[1] + uz * u + ux * o], nose = [foot(0), at(-1.9, 0.35), at(-0.7, 0.62), at(0.4, 0.55), at(1.5, 0.004)], tip = at(0, 0.004, h);
+      for (let k = 0; k + 1 < nose.length; k++) { const p = nose[k], q = nose[k + 1], m = Math.hypot(p[0] + q[0] - 2 * a[0], p[2] + q[2] - 2 * a[1]) || 1, n: [number, number, number] = [(p[0] + q[0] - 2 * a[0]) / m * 0.5, 0.85, (p[2] + q[2] - 2 * a[1]) / m * 0.5]; g.tri(...([p, q, tip].map((v) => g.vert(v[0], v[1], v[2], n[0], n[1], n[2], v[0] * 0.5, v[2] * 0.5, soil[k % 3])) as [number, number, number])); }
+      kit.buf('concrete', a[0], a[1]).wallQuad([at(0, -WALL_T)[0], at(0, -WALL_T)[2]], [a[0], a[1]], 0, a[2], C.bare, 0.5); // the wall's own end
+      // one can step onto its foot, no further
+      const q = (f: number): [V2, V2] => [0, 1].map((s) => { const t = top(s), b0 = foot(s); return [t[0] + (b0[0] - t[0]) * f, t[2] + (b0[2] - t[2]) * f] as V2; }) as [V2, V2], [a0, c0] = q(0), [a1, c1] = q(0.72), [a2, c2] = q(1), mid = (p: V2, r1: V2): V2 => [(p[0] + r1[0]) / 2, (p[1] + r1[1]) / 2];
+      K.addPolygon([a0, c0, c1, a1], 1.2, 'ground', 'bank'); K.addRamp([a1, c1, c2, a2], mid(a2, c2), mid(a1, c1), 0, 0.42, 'ground', 'bank');
+    }
+    for (let k = 0; k < 26; k++) { const t = r(), s = r(); kit.addInst(tufts, new Vector3(pts[0][0] + (B[0][0] - pts[0][0]) * t - s * 3, (1 - s) * 1.45, pts[0][1] + (B[0][1] - pts[0][1]) * t), r() * 6.28, new Vector3(1, 0.7, 1), new Color(1.3, 1.2, 0.7).multiplyScalar(0.7 + r() * 0.4)); }
   }
   for (const [x, z, size, rot, a] of [[1.5, -206.2, 5.5, 0.4, 0.4], [6.5, -207.8, 4.2, 1.7, 0.45], [12, -205.6, 6.5, 2.6, 0.36], [-3.4, -207.4, 4.4, 3.4, 0.4], [18.5, -207.6, 5.5, 0.9, 0.36], [-5.8, -204.4, 3.6, 5.1, 0.28]]) addGroundDecal('mud', x, z, size, rot, { y: 0.08, alpha: a, tint: 'rust' });
   // ---------------------------------------------------------------- dark glazed stalls along the wall's foot

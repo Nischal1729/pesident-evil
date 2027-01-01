@@ -12,7 +12,7 @@ import { GeoBuffer } from '../buildings';
 import { rng } from '../geom';
 import { col, type DetailKey, type WorldKit } from '../kit';
 import { cycad, GRASS_TINT, hangingPlants, hedgeBox, heliconiaRow, tuftSet } from '../landscape';
-import { driveNorthZ, EAST_PLAZA, FRONT_RAMP, GJB_L1, GLOBE_POS, loopKerbX, slopeY, TERRAIN, type V2 } from '../layout';
+import { driveNorthZ, EAST_PLAZA, FRONT_RAMP, GJB_L1, GLOBE_POS, loopKerbX, slopeY, STAIR_SIDE, TERRAIN, type V2 } from '../layout';
 import { quad3, type P3 } from '../shapes';
 import { groundMaterial } from '../surfaces/ground';
 import { goldGlobe } from './globe';
@@ -90,10 +90,10 @@ function ramp(kit: WorldKit): void {
   m.name = 'gjb:landing-paving'; m.receiveShadow = true; m.userData.noTerrain = true; m.matrixAutoUpdate = false; m.updateMatrix();
   kit.group.add(m);
   // parapets in one colour with a granite skirting and a tube handrail inside; the south one stands clear of a recess
-  // with piers under the ramp's high end, the north one goes down to the garden
+  // with piers under the ramp's high end, the north one goes down to the drive and holds the garden's ground
   for (const s of [-1, 1] as const) {
     const z = s < 0 ? z0 - 0.15 : z1 + 0.15, zi = z - s * 0.16, zr = z - s * 0.27;
-    capped(kit, [xTop, z], [xFoot, z], 0.3, s < 0 ? [H - 0.3, H - 0.3] : [slope(xTop) - 0.6, slope(xFoot) - 0.6], [slope(xTop) + 1.0, slope(xFoot) + 1.0], WALL);
+    capped(kit, [xTop, z], [xFoot, z], 0.3, s < 0 ? [-0.05, -0.05] : [slope(xTop) - 0.6, slope(xFoot) - 0.6], [slope(xTop) + 1.0, slope(xFoot) + 1.0], WALL);
     raked(kit, 'stone', [xTop, zi], [xFoot, zi], 0.04, [slope(xTop), slope(xFoot)], [slope(xTop) + 0.16, slope(xFoot) + 0.16], DARK);
     const b = kit.buf('metal', (xFoot + xTop) / 2, z), rail = col('#30353b'), y = (x: number) => slope(x) + 0.8;
     b.beam([xTop + 0.6, y(xTop + 0.6), zr], [xFoot - 0.6, y(xFoot - 0.6), zr], 0.05, 0.05, rail);
@@ -101,7 +101,9 @@ function ramp(kit: WorldKit): void {
     for (let k = 0; k < 5; k++) { const xa = xTop + ((xFoot - xTop) * k) / 5, xb = xTop + ((xFoot - xTop) * (k + 1)) / 5; C.addPolygon(segPoly([xa, z], [xb, z], 0.3), slope(xa) + 1.06, 'concrete', 'parapet'); }
     for (const x of [91.5, 97.5, 103.5]) kit.box('emissive', x, slope(x) + 0.34, z - s * 0.17, 0.24, 0.06, 0.03, 0, col('#ffffff'));
   }
+  kit.segBox('white', [xTop + 0.02, z0 - 0.28], [xTop + 0.02, z1 - 1.22], -0.05, L1 - 0.48, 0.3, WALL); // closes the hollow under the ramp towards the drive
   raked(kit, 'stone', [xTop, z1 - 1.3], [105.5, z1 - 1.3], 0.2, [0, slopeY(105.5) - 0.2], [slope(xTop), slope(105.5)], DARK);
+  kit.segBox('stone', [105.46, z1 - 1.35], [105.46, z1 - 0.02], slopeY(105.5) - 0.3, slope(105.5) - 0.04, 0.1, DARK); // the step between the two walls
   raked(kit, 'stone', [105.5, z1 - 0.1], [xFoot, z1 - 0.1], 0.3, [slopeY(105.5) - 0.2, slopeY(xFoot) - 0.2], [slope(105.5), slope(xFoot)], WALL);
   raked(kit, 'stone', [xTop, z1 - 0.65], [105.5, z1 - 0.65], 1.4, [slope(xTop) - 0.6, slope(105.5) - 0.6], [slope(xTop) - 0.05, slope(105.5) - 0.05], DARK);
   for (const x of [88.2, 92.6, 97, 101.4]) kit.box('white', x, (slopeY(x) + slope(x) - 0.5) / 2 - 0.1, z1 - 0.25, 0.45, slope(x) - slopeY(x) - 0.2, 0.6, 0, WALL);
@@ -155,11 +157,12 @@ function westStair(kit: WorldKit): void {
   const b = kit.buf('granite', 66, -130);
   b.flatPoly(land, top, dark[0], 0.8); kit.buf('stone', 66, -130).flatPoly(land, L1 - 0.5, DARK, 2, true);
   C.addPolygon(land, rise + 0.5, 'concrete', 'landing', L1 - 0.5);
-  kit.segBox('stone', [x1 + 0.05, zn], [66.65, -131.6], L1 - 0.5, top + 0.02, 0.1, DARK);
+  kit.segBox('stone', [x1 + 0.05, zn], [66.65, -131.6], L1 - 0.5, top + 0.02, 0.1, DARK); kit.segBox('stone', [66.65, -131.6], [63.4, -130.7], L1 - 0.5, top + 0.02, 0.1, DARK);
   // side towards the road below, end of the landing with a planter
   raked(kit, 'white', [x1, zn - 0.12], [wallX, zn - 0.12], 0.24, [L1 - 0.5, L1 - 0.5], [top + 1.0, L1 + 1.6], NAVY);
   C.addPolygon(segPoly([x1, zn - 0.12], [wallX, zn - 0.12], 0.24), rise + 1.5, 'concrete', 'parapet', L1 - 0.5);
   kit.box('white', 63.5, top - 0.6, -129.3, 0.3, 3.2, 3.4, 0, WALL); C.addPolygon(rect(63.35, -131, 63.65, -127.6), 3.2, 'concrete', 'wall', top - 2.2);
+  kit.segBox('white', [63.5, -127.65], [63.5, zw(63.5) + 0.2], L1 - 0.5, top + 1.0, 0.3, WALL);
   kit.box('stone', 64.05, top + 0.25, -129.3, 0.8, 0.5, 2.6, 0, DARK); C.addPolygon(rect(63.6, -130.6, 64.5, -128), 0.5, 'concrete', 'planter', top);
   heliconiaRow(kit, [64.05, -130.4], [64.05, -128.2], top + 0.5, 0.7, 1.4);
   kit.box('polished', 68.4, (L1 - 0.5) / 2, -128.9, 0.8, L1 - 0.5, 0.8, 0, col('#b9b7b1'), 0.5); C.addCircle(68.2, -128.9, 0.5, L1 - 0.5, 'concrete', 'column');
@@ -207,9 +210,10 @@ function gardenSteps(kit: WorldKit): void {
   const { x0, x1, n } = EP.steps, { z0, z1 } = EP.path, C = kit.collision, t = (x1 - x0) / n, zc = (z0 + z1) / 2, tone = [col('#b9b8b3'), col('#a8a7a2')];
   for (let k = 0; k < n; k++) { const h = (H * (k + 1)) / n; kit.box('granite', x0 + t * (k + 0.5), h / 2, zc, t + 0.004, h, z1 - z0, 0, tone[k % 2], 0.8); }
   C.addRamp(rect(x0, z0, x1, z1), [x0, zc], [x1, zc], 0, H, 'concrete', 'stair');
-  // low granite cheek on the garden side
-  raked(kit, 'flamed', [x0 - 0.3, z1 + 0.17], [x1, z1 + 0.17], 0.34, [0, 0], [0.42, H + 0.42], col('#c4c2bc'), 1);
-  for (let k = 0; k < 4; k++) { const xa = x0 + ((x1 - x0) * k) / 4, xb = x0 + ((x1 - x0) * (k + 1)) / 4; C.addPolygon(rect(xa, z1, xb, z1 + 0.34), (H * (k + 1)) / 4 + 0.42, 'concrete', 'wall'); }
+  // low granite cheek on the garden side: it holds the planted slope, which starts further down than the steps
+  const g0 = loopKerbX(z1) + EP.slope.low - 0.3;
+  raked(kit, 'flamed', [g0, z1 + 0.15], [x1, z1 + 0.15], 0.38, [0, 0], [0.3, H + 0.42], col('#c4c2bc'), 1);
+  for (let k = 0; k < 6; k++) { const xa = g0 + ((x1 - g0) * k) / 6, xb = g0 + ((x1 - g0) * (k + 1)) / 6; C.addPolygon(rect(xa, z1, xb, z1 + 0.34), 0.3 + ((H + 0.12) * (k + 1)) / 6, 'concrete', 'wall'); }
 }
 
 // ------------------------------------------------------------------------------------------------ granite stair + portal
@@ -279,7 +283,7 @@ function beds(kit: WorldKit): void {
   // the band north of the ramp: shrubs and trees as high as the landing, a grass corner towards the plaza
   soil([[88.6, -139.4], [106.6, -139.4], [106.6, -136.7], [88.6, -136.7]]);
   for (const [sp, x, z, s] of [['champa', 90.6, -138.2, 1.5], ['gulmohar', 94.6, -138.3, 0.55], ['copperpod', 99.2, -138.4, 0.62], ['champa', 103.2, -138.2, 1.25]] as ['champa' | 'gulmohar' | 'copperpod', number, number, number][]) kit.addTree(sp, x, z, s, false);
-  fill(88.8, -139.1, 104.6, -137, 1.6, (x, z) => cycad(kit, x, 0.05, z, 1.1 + r() * 0.8));
+  fill(88.8, -139.3, 104.6, -137.9, 2.2, (x, z) => cycad(kit, x, 0.05, z, 1.1 + r() * 0.8));
   fill(103.6, -140.2, 107, -137, 1.7, (x, z) => { if (x + (z + 137) * 0.6 < 106.2) grass(x, z); });
   edge([[103.3, -140.5], [105.4, -140.5], [106.9, -138.4], [106.9, -136.7]]);
   // corner bed between the promenade and the plaza, beds along the plaza's east side
@@ -295,15 +299,14 @@ function beds(kit: WorldKit): void {
     for (let i = 0; i < 46; i++) { e.set((r() - 0.5) * 1.2, r() * 6.28, r() * 6.28); q.setFromEuler(e); const s = 0.1 + r() * 0.07; kit.addInstMatrix(red, new THREE.Matrix4().compose(new THREE.Vector3(97.8 + r() * 4.7, 0.35 + r() * (h - 0.25), za + w * 0.52 + r() * 0.1), q, new THREE.Vector3(s, s, s)), RED); }
   }
   // raised bed west of the granite stair behind a low concrete wall, the long white wall at its back; the same wall on the east
-  { // the last half metre lies in the stair's zone, which is authored at its raised height (terrain.ts EXCLUDE)
-    const xz = EP.stair.x0 - 0.7, xe = EP.stair.x0 - 0.48;
-    for (const [x0, x1, y] of [[97.33, xz - 0.003, 0], [xz + 0.003, xe, TERRAIN.h]]) {
-      kit.segBox('concrete', [x0, -158.1], [x1, -158.1], y, y + 1.05, 0.24, col('#9c9a93'), 0, 0, 0.5);
-      kit.box('stone', (Math.max(x0, 97.35) + x1) / 2, y + 0.48, -161.3, x1 - Math.max(x0, 97.35), 0.96, 6.2, 0, SOIL);
-    }
+  { // (up to the stair's cheek wall, where its exclusion zone begins: terrain.ts EXCLUDE)
+    const xe = EP.stair.x0 - STAIR_SIDE - 0.012;
+    kit.segBox('concrete', [97.33, -158.1], [xe, -158.1], 0, 1.05, 0.24, col('#9c9a93'), 0, 0, 0.5);
+    kit.box('stone', (97.35 + xe) / 2, 0.48, -161.3, xe - 97.35, 0.96, 6.2, 0, SOIL);
   }
+  kit.box('white', 96.12, 1.63, -164.535, 0.26, 3.26, 0.3, 0, WHITE, 0.5); // between the lawn's retaining wall and the garage
   C.addPolygon(rect(97.3, -164.5, 102.9, -158), 1.0, 'concrete', 'planter');
-  kit.segBox('white', [96.3, -164.85], [102.87, -164.85], 0, 3.5, 0.3, WHITE, 0, 0, 0.5); C.addSegment([96.3, -164.85], [102.87, -164.85], 0.3, 3.5, 'concrete', 'wall');
+  kit.segBox('white', [96.3, -164.88], [102.84, -164.88], 0, 3.5, 0.3, WHITE, 0, 0, 0.5); C.addSegment([96.3, -164.88], [102.84, -164.88], 0.3, 3.5, 'concrete', 'wall');
   fill(97.7, -164.2, 102.5, -158.5, 0.9, (x, z) => cycad(kit, x, 0.95, z, 0.9 + r() * 0.7)); hangingPlants(kit, [102.6, -158.23], [97.5, -158.23], 1.05, 0.7, 47, (s) => Math.sin(s * 2.1) > -0.2);
   kit.box('concrete', 111.7, 0.45, -158.6, 4.5, 0.9, 1.3, 0, col('#9c9a93'), 0.5); kit.box('stone', 111.7, 0.9, -158.6, 4.2, 0.05, 1.05, 0, SOIL);
   for (const [x, z, w, d] of [[111.7, -159.19, 4.5, 0.12], [111.7, -158.01, 4.5, 0.12], [109.51, -158.6, 0.12, 1.06], [113.89, -158.6, 0.12, 1.06]]) kit.box('concrete', x, 0.95, z, w, 0.1, d, 0, col('#9c9a93'), 0.5); // rim above the soil
@@ -320,7 +323,7 @@ function beds(kit: WorldKit): void {
     on(k + s.low + 3.7 + j(), (x, zz) => cycad(kit, x, 0.05, zz, 0.7 + r() * 0.25, MAROON));
     for (const o of [4.8, 6.0, 7.2]) on(k + s.low + o + j(), (x, zz) => (r() < 0.35 ? grass(x, zz, false) : cycad(kit, x, 0.05, zz, 0.9 + r() * 0.5)));
   }
-  for (const o of [s.low + 0.05, s.low + 3.2, s.low + 5.4]) { const a: V2 = [loopKerbX(-152) + o, -152], b: V2 = [loopKerbX(-137.6) + o, -137.6]; kit.segBox('stone', a, b, 0, 0.16, 0.18, KERB); }
+  for (const o of [s.low + 0.05, s.low + 3.2, s.low + 5.4]) { const a: V2 = [loopKerbX(-151.9) + o, -151.9], b: V2 = [loopKerbX(-137.6) + o, -137.6]; kit.segBox('stone', a, b, 0, 0.16, 0.18, KERB); }
   for (const [x, z, t] of [[93.6, -149.8, 0.95], [96.6, -149.0, 0.9], [88.6, -139.4, 0.9]] as [number, number, number][]) kit.addTree('frangipani', x, z, t, false);
   // grass between the ramp and the road
   for (let x = 88.6; x < 107; x += 0.55) grass(x + (r() - 0.5) * 0.3, -131.25 + (x - 88) * 0.004 - r() * 0.15, false, 0.8);

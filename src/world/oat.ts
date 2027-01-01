@@ -204,7 +204,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     kit.group.add(m);
   }
   K.addPolygon(terr, T, 'concrete', 'oat:terrace');
-  for (const [pts, seed] of [[EDGE.south, 400], [EDGE.east, 451]] as [V2[], number][]) for (let i = 1; i < pts.length; i++) {
+  for (const [pts, seed] of [[EDGE.south, 400], [[...EDGE.east, [45.0, -126.0]], 451]] as [V2[], number][]) for (let i = 1; i < pts.length; i++) {
     const [a, b] = [pts[i - 1], pts[i]], n = outwardNormal(terr, a, b), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     rubbleWall(kit, a, b, n, 0, T + 0.5, seed + i * 17); kit.segBox('stone', a, b, T + 0.5, T + 0.58, 0.56, coping, -0.24, 0.02, 0.5);
     K.addPolygon(segQuad([a[0] - n[0] * 0.25, a[1] - n[1] * 0.25], [b[0] - n[0] * 0.25, b[1] - n[1] * 0.25], 0.5), 0.58, 'concrete', 'oat:parapet', T);
@@ -291,6 +291,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     const { l0, r0, l1, r1 } = RAMP, n = 7, mix = (a: V2, b: V2, f: number): V2 => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], rb = kit.buf('stone', 36, -125), len = Math.hypot(l1[0] - l0[0], l1[1] - l0[1]);
     for (let i = 0; i < n; i++) { const f = i / n, g = (i + 1) / n; quad3(rb, [y3(mix(l0, l1, f), T * f + 0.02), y3(mix(r0, r1, f), T * f + 0.02), y3(mix(r0, r1, g), T * g + 0.02), y3(mix(l0, l1, g), T * g + 0.02)], [0, Math.cos(Math.atan(T / len)), Math.sin(Math.atan(T / len))], col('#b4aea2').multiplyScalar(0.96 + (i % 2) * 0.05), 1.5); }
     K.addRamp([l0, r0, r1, l1], mix(l0, r0, 0.5), mix(l1, r1, 0.5), 0, T, 'concrete', 'ramp');
+    for (const [a, b, s] of [[l0, l1, -1], [r0, r1, 1]] as [V2, V2, number][]) { const m = mix(a, b, 0.285), h = T * 0.285 + 0.02; quad3(rb, [y3(a, 0), y3(m, 0), y3(m, h), y3(a, 0.02)], [s, 0, 0], coping); } // its sides, up to where the cheeks start
     const e = 0.3; // the cheeks stand on the terrace side of the edge
     for (const [a, b, s] of [[mix(l0, l1, 0.277), l1, -1], [mix(r0, r1, 0.262), r1, 1]] as [V2, V2, number][]) {
       rubbleWall(kit, a, b, [-s * 0.98, s * 0.2], 0, T + 0.42, 520 + s, 0.4, 0.6);
