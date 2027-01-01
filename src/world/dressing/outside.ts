@@ -45,7 +45,7 @@ export function gateAndRoad(s: Stage): void {
   s.veh('car_open', ...BED_WRECKS[0], { color: 0x1f4aa0 });
   s.decal('glass', 139.4, -134.0, 0.4, 1.6, 1.3); s.decal('oil', 136.4, -133.9, 0.2, 1.8, 1.3, { alpha: 0.8 });
   s.put('trolley', 134.6, -132.6, 0.6, { pitch: -PI / 2, y: 0.18 }); s.put('trolley', 133.9, -133.8, 2.0); s.put('duffel', 135.3, -132.1, 1.1); s.put('clothes', 134.2, -132.0, 0.4); s.put('clothes', 133.3, -132.6, 2.4);
-  s.veh('auto', 131.2, -123.2, 2.5);
+  s.veh('auto', 131.2, -123.2, 2.5, { steer: -0.55, flat: 1 }); s.decal('oil', 132.2, -124.0, 0.6, 1.2, 0.9, { alpha: 0.8 });
   s.decal('glass', 129.9, -124.6, 1.2, 1.4, 1.1); s.belongings(128.6, -123.9, 1.8, 4);
   s.veh('car_open', ...BED_WRECKS[1], { color: 0xe9e9e6 });
   s.trail([[125.4, -132.9], [122.8, -132.2], [119.6, -133.4]], 0.65); s.body('sheet', 118.8, -133.9, 1.1);
@@ -69,7 +69,7 @@ export function gateAndRoad(s: Stage): void {
   s.belongings(114.0, -126.5, 3.6, 8); s.belongings(106.5, -124.6, 3.6, 8); s.belongings(99.0, -127.2, 3.4, 7); s.papers(103.0, -128.6, 4.5, 6);
   s.scatter(['slippers', 'shoe', 'helmet', 'cans', 'bottle'], 110, -128.4, 8, 12);
   s.body('blanket', 104.4, -121.8, 0.6); s.trail([[108.6, -123.0], [105.4, -122.1]], 0.65);
-  s.veh('auto', 107.4, -119.6, 2.2); s.put('duffel', 105.9, -120.7, 0.7); s.put('trolley', 109.3, -121.3, 1.5, { pitch: -PI / 2, y: 0.18 });
+  s.veh('auto', 107.4, -119.6, 2.2, { steer: 0.42 }); s.put('duffel', 105.9, -120.7, 0.7); s.put('trolley', 109.3, -121.3, 1.5, { pitch: -PI / 2, y: 0.18 });
   s.put('banner', 99.2, -131.42, 0, { y: 3.72 }); s.put('banner_torn', 94.6, -131.42, 0, { y: 4.9 }); // on the ramp's south parapet
   // --- last line inside the gate
   s.put('jersey', 153.4, -135.7, 1.15, { solid: 'box' }); s.put('jersey_plain', 151.9, -123.2, 1.75, { solid: 'box' });
@@ -119,6 +119,9 @@ export function ringRoad(s: Stage): void {
   for (const [x, z, y] of [[-195.4, -80.6, 0.08], [-192.2, -80.9, -0.06], [-188.6, -80.4, 0.12], [-194.8, -138.9, -0.1], [-188.4, -138.4, 0.14]]) s.put('police_barrier', x, z, y);
   // a white car left on the verge across the service road (satellite 2026)
   { const [x, z] = at(134, -16.3); s.veh('car', x, z, dy, { color: 0xe9e9e6, margin: 0.02 }); }
+  // the auto stand (layout.ts AUTO_STAND): under the raised engine lid, and where the drivers sat
+  { const [x, z] = at(122.3, -27.3); s.decal('oil', x, z, dy, 1.3, 1.0, { alpha: 0.85 }); const p = at(122.9, -28.0), q = at(121.9, -26.5), r = at(118.6, -28.9);
+    s.put('bucket', ...p, 0.4); s.put('tyre', ...q, 0.9, { scale: 0.62 }); s.put('stool', ...r, 0.3); s.put('stool', ...at(119.5, -29.2), 1.2, { roll: PI / 2, y: 0.22 }); s.put('newspaper', ...at(119.0, -28.3), 1.0); s.put('bottle', ...at(118.1, -28.3), 0.5); }
   // the forecourt mouth
   s.papers(173, -130.6, 3.2, 4); s.belongings(171.5, -127, 2.8, 7); s.belongings(181, -131, 3.4, 5); s.put('chair', 169.7, -132.7, 1.3); s.put('chair', 170.9, -132.9, 1.9, { roll: PI / 2, y: 0.28 }); s.body('blanket', 171.8, -124.2, 1.2); s.trail([[176, -122.6], [172.6, -124]], 0.6);
 }
