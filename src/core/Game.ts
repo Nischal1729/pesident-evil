@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { drawnFloor } from '../world/drawnFloor';
 import { lean } from '../render/lean';
+import { flatUniforms, splitPrograms } from '../render/programs';
 import { LOOSE } from '../world/loose';
 import { LayeredNav } from '../sim/LayeredNav';
 import { Assets } from './Assets';
@@ -308,6 +309,7 @@ export class Game {
     this.grenades.prewarm(true);
     this.physics.prewarm(true);
     this.tricks.prewarm(true);
+    splitPrograms(scene);
     renderer.setRenderTarget(this.post.composer.inputBuffer);
     // hand every program to the driver at once, then wait without blocking the page (KHR_parallel_shader_compile)
     const compiled = renderer.compileAsync(scene, camera);
@@ -838,6 +840,7 @@ export class Game {
       this.sky.prepare(this.engine.camera);
       this.post.render(dt, 0);
     }
+    flatUniforms(e.renderer);
     this.audio.music(dt, this.state, w);
     operaSlide.n = this.world?.shared.slide ?? 0;
     for (const u of this.campus.updatables) u(dt, this.lastTod);

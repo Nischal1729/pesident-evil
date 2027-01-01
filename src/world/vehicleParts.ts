@@ -56,7 +56,7 @@ export function underShade(hw: number, hl: number): THREE.BufferGeometry {
 }
 /** the offset beats the one asphalt and pavers have against the ground (Campus.ts, -4) */
 let shade: THREE.MeshBasicMaterial | null = null;
-export const underShadeMaterial = (): THREE.MeshBasicMaterial => shade ??= Object.assign(new THREE.MeshBasicMaterial({ color: 0x000000, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -10 }), { name: 'under_shade' });
+export const underShadeMaterial = (): THREE.MeshBasicMaterial => shade ??= Object.assign(new THREE.MeshBasicMaterial({ color: 0x000000, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true /* flat: its two sides never lie over each other */, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -10 }), { name: 'under_shade' });
 /** half width and length of the patch under each vehicle type */
 export const UNDER: Record<string, [number, number]> = { car: [0.86, 1.95], auto: [0.62, 1.3], bus: [1.24, 5.3] };
 export const underOf = (prop: string): string | null => prop.includes('bus') ? 'bus' : prop === 'auto' ? 'auto' : prop.startsWith('car') ? 'car' : null;

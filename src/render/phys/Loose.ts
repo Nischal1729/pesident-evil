@@ -36,6 +36,8 @@ const _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _p = new THREE.Vector3
 const cellKey = (i: number, j: number): number => (i + 512) * 1024 + j + 512;
 
 /** nearest point of an item's box: how far inside (negative: outside), the way out and the point */
+/** what inside() is asked: x, y, z, margin */
+const IQ = new Float64Array(4);
 const H = { d: 0, nx: 0, ny: 0, nz: 0, x: 0, y: 0, z: 0 };
 
 export class Loose {
@@ -188,7 +190,8 @@ export class Loose {
     const top = it.y + it.reach;
     this.around(it.x, it.z, it.reach + 0.4, (o) => {
       if (o === it || o.body || o.y < it.y + 0.05 || o.y > top + 0.5) return;
-      if (this.inside(it, o.x, o.y - Math.min(o.reach, 0.3), o.z, 0.06)) this.loosen(o, true);
+      IQ[0] = o.x; IQ[1] = o.y - Math.min(o.reach, 0.3); IQ[2] = o.z; IQ[3] = 0.06;
+      if (this.inside(it)) this.loosen(o, true);
     });
     return b;
   }
@@ -274,9 +277,9 @@ export class Loose {
   }
   private picked: Item[] = [];
 
-  /** Is the point within `m` of the item's box? Fills H. */
-  private inside(it: Item, x: number, y: number, z: number, m: number): boolean {
-    const b = it.body, R = b ? b.R : it.R, h = it.shape, s = it.t.scale;
+  /** Is the point IQ (x, y, z) within IQ[3] of the item's box? Fills H. */
+  private inside(it: Item): boolean {
+    const x = IQ[0], y = IQ[1], z = IQ[2], m = IQ[3], b = it.body, R = b ? b.R : it.R, h = it.shape, s = it.t.scale;
     const dx = x - (b ? b.x : it.x), dy = y - (b ? b.y : it.y), dz = z - (b ? b.z : it.z);
     if (dx * dx + dy * dy + dz * dz > (it.reach + m) * (it.reach + m)) return false;
     const a = R[0] * dx + R[3] * dy + R[6] * dz - h.bx * s, c = R[1] * dx + R[4] * dy + R[7] * dz - h.by * s, e = R[2] * dx + R[5] * dy + R[8] * dz - h.bz * s;
@@ -429,7 +432,8 @@ export class Loose {
       const soft = !!it.w.open;
       for (let i = 0; i < DOLL_N; i++) {
         const a = i * 3, r = DOLL_R[i] * d.s * (soft ? 0.5 : 1);
-        if (!this.inside(it, p[a], p[a + 1], p[a + 2], r)) continue;
+        IQ[0] = p[a]; IQ[1] = p[a + 1]; IQ[2] = p[a + 2]; IQ[3] = r;
+        if (!this.inside(it)) continue;
         const { nx, ny, nz } = H, dep = H.d;
         let vx = (p[a] - o[a]) * 90, vy = (p[a + 1] - o[a + 1]) * 90, vz = (p[a + 2] - o[a + 2]) * 90;
         let b = it.body;
@@ -505,13 +509,14 @@ export class Loose {
       if (b.asleep) continue;
       const S = it.shape, s = it.t.scale, R = b.R;
       this.mark++;
-      this.around(b.x, b.z, it.reach + 0.8, (q) => {
-        if (q === it || q.gone) return;
+      for (const q of this.pick(b.x, b.z, it.reach + 0.8)) {
+        if (q === it || q.gone) continue;
         const c = q.body, dx = (c ? c.x : q.x) - b.x, dy = (c ? c.y : q.y) - b.y, dz = (c ? c.z : q.z) - b.z, m = it.reach + q.reach;
-        if (dx * dx + dy * dy + dz * dz > m * m) return;
+        if (dx * dx + dy * dy + dz * dz > m * m) continue;
         for (let i = 0; i < S.n; i++) {
           const u = S.pts[i * 3] * s, v = S.pts[i * 3 + 1] * s, w = S.pts[i * 3 + 2] * s, rx = R[0] * u + R[1] * v + R[2] * w, ry = R[3] * u + R[4] * v + R[5] * w, rz = R[6] * u + R[7] * v + R[8] * w;
-          if (!this.inside(q, b.x + rx, b.y + ry, b.z + rz, 0)) continue;
+          IQ[0] = b.x + rx; IQ[1] = b.y + ry; IQ[2] = b.z + rz; IQ[3] = 0;
+          if (!this.inside(q)) continue;
           const { nx, ny, nz, d } = H;
           let e = q.body;
           const px = e ? b.x + rx - e.x : 0, py = e ? b.y + ry - e.y : 0, pz = e ? b.z + rz - e.z : 0;
@@ -531,7 +536,7 @@ export class Loose {
           if (e) { e.x -= nx * k * (1 - t); e.y -= ny * k * (1 - t); e.z -= nz * k * (1 - t); }
           b.held = true;
         }
-      });
+      }
     }
   }
 }
