@@ -1422,13 +1422,13 @@ export const STATIONS: StationDef[] = [
   // moved from the Quad (45.5, −78) into the enterable G-floor cafeteria; belongs back in the Quad's east arcade on L1 once levels land
   { id: 'med_court', kind: 'health', pos: [74.8, 4], cost: 400, label: 'First-aid kit' },
   { id: 'buy_shotgun', kind: 'weapon', item: 'shotgun', pos: [GX - 1.9, -141.6], face: -Math.PI / 2, cost: 1200, label: 'Security locker — Shotgun' },
-  { id: 'buy_smg', kind: 'weapon', item: 'smg', pos: pkAt(-2.4, 106.2), face: propToward(pkAt(-2.4, 106.2), pkAt(-0.6, 106.2)), cost: 1500, label: 'Canteen stash — SMG' },
+  { id: 'buy_smg', kind: 'weapon', item: 'smg', pos: pkAt(-1.6, 106.2), face: propToward(pkAt(-1.6, 106.2), pkAt(0.2, 106.2)), cost: 1500, label: 'Canteen stash — SMG' },
   { id: 'buy_rifle', kind: 'weapon', item: 'rifle', pos: [50, -124.2], cost: 2500, label: 'NCC armoury — Rifle' },
   // inside the enterable interiors (`y` = the floor the player stands on; Props fits the prop within that storey)
   // admission / enquiry hall by the main gate: west wall by the entrance (floor slab 5 cm over the raised forecourt)
   { id: 'buy_smg_adm', kind: 'weapon', item: 'smg', pos: [158.1, -118.0], y: TERRAIN.h + 0.05, cost: 1500, label: 'Admissions office locker — SMG' },
   // 2-wheeler parking, PES Innovation Lab: past the desk rows
-  { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: pkAt(10.4, 120.4), y: PARKING.road, face: propToward(pkAt(10.4, 120.4), pkAt(10.4, 122)), cost: 2500, label: 'Innovation Lab crate — Rifle' },
+  { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: pkAt(3.5, 120.4), y: PARKING.road, face: propToward(pkAt(3.5, 120.4), pkAt(3.5, 122)), cost: 2500, label: 'Innovation Lab crate — Rifle' },
   // GJB admission hall: on the west wall, between the dark window and the door to the exam centre
   { id: 'buy_shotgun_gjb', kind: 'weapon', item: 'shotgun', pos: [22.1, -62.0], y: GJB_G.y, face: propToward([22.1, -62.0], [20.25, -62.0]), cost: 1200, label: 'Sports office cabinet — Shotgun' },
   // BE block 1st floor, computer lab 108: beside the board

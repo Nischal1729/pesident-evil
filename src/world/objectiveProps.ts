@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import type { Assets } from '../core/Assets';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { clicker, goalGeometry, goalScreen } from './furniture/goals';
+import { furnitureGeometry } from './furniture/kit';
+import { furnitureMaterial, furnitureMaterialLit } from './furniture/material';
 import { loadKit, sharedMaterials, type Kit, type KitPart, type SharedMats } from './dressing/kit';
 
 /**
@@ -26,7 +29,7 @@ export interface ObjectiveProp {
 export const OBJECTIVE_KINDS = [
   'generator', 'fuel_can', 'battery', 'breaker', 'centrifuge', 'sample_case', 'id_card', 'av_desk', 'radio', 'workbench',
   'perk_coffee', 'perk_dosa', 'perk_chai', 'perk_noodles', 'perk_bajji', 'lost_found', 'note', 'scrap_box', 'ammo_box', 'tulsi',
-  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop', 'bell', 'booth_door', 'can_crate', 'vest_rail', 'squad_locker',
+  'medkit', 'door_metal', 'door_barricade', 'door_chained', 'bus_toolbox', 'siren', 'supply_drop', 'bell', 'booth_door', 'can_crate', 'vest_rail', 'squad_locker', 'clicker',
 ] as const;
 export type ObjectiveKind = (typeof OBJECTIVE_KINDS)[number];
 
@@ -275,6 +278,8 @@ class PropRig implements ObjectiveProp, Rig {
   private lamps = new Map<string, Lamp>();
   private glowMat: THREE.MeshBasicMaterial | null = null;
   private litMat: THREE.MeshStandardMaterial | null = null;
+  /** the same for parts from the furniture kit */
+  private litFurn: THREE.MeshStandardMaterial | null = null;
   private snap = true;
   private touched = false;
   private built = false;
@@ -299,18 +304,24 @@ class PropRig implements ObjectiveProp, Rig {
       this.litMat.emissive.set(gl[0]);
       this.litMat.emissiveIntensity = 0;
     }
-    const mesh = (p: KitPart, parent: THREE.Object3D) => {
-      const m = new THREE.Mesh(p.geo, p.kind === 'label' ? mats.label : this.litMat ?? kit.plain);
-      m.castShadow = p.kind === 'atlas';
+    const own = goalGeometry(this.kind); // some have their plain parts from the furniture kit
+    if (own && gl) { this.litFurn = furnitureMaterialLit(); this.litFurn.emissive.set(gl[0]); this.litFurn.emissiveIntensity = 0; }
+    const mesh = (p: { geo: THREE.BufferGeometry; kind: KitPart['kind'] | 'furn' }, parent: THREE.Object3D) => {
+      if (own && p.kind === 'atlas') return;
+      const m = new THREE.Mesh(p.geo, p.kind === 'label' ? mats.label : p.kind === 'furn' ? this.litFurn ?? furnitureMaterial() : this.litMat ?? kit.plain);
+      m.castShadow = p.kind === 'atlas' || p.kind === 'furn';
       m.receiveShadow = true;
       parent.add(m);
     };
     for (const p of it.parts) mesh(p, this.body);
+    if (own) mesh({ geo: own.base, kind: 'furn' }, this.body);
     for (const mv of it.movers) {
       const g = new THREE.Group();
       g.name = mv.name;
       mv.pivot.decompose(g.position, g.quaternion, g.scale);
       for (const p of mv.parts) mesh(p, g);
+      const mine = own?.parts.get(mv.name);
+      if (mine) { mesh({ geo: mine, kind: 'furn' }, g); g.children[g.children.length - 1].position.copy(g.position).negate(); }
       // rotations are written on an inner group, so the pivot stays put
       const inner = new THREE.Group();
       while (g.children.length) inner.add(g.children[0]);
@@ -325,13 +336,14 @@ class PropRig implements ObjectiveProp, Rig {
       const c = new THREE.Color(LAMP_COLOR[l.name] ?? 0xffffff);
       if (printed) {
         const m = mats.lit.clone();
-        const q = new THREE.Mesh(l.geo, m), on = this.kind === 'booth_door' && l.name === 'screen_window' ? this.parts.get('leaf') : undefined;
+        const to = goalScreen(this.kind), moved = to?.name === l.name ? l.geo.clone().translate(-to.from[0], -to.from[1], -to.from[2]).rotateX(to.rx).translate(...to.to) : l.geo;
+        const q = new THREE.Mesh(moved, m), on = this.kind === 'booth_door' && l.name === 'screen_window' ? this.parts.get('leaf') : undefined;
         if (on) { q.position.copy(on.parent!.position).negate(); on.add(q); } else this.body.add(q);
         this.lamps.set(l.name, { set: (v) => { m.emissiveIntensity = v; }, color: () => {} });
       } else {
         const m = new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
         let v = 1;
-        this.body.add(new THREE.Mesh(l.geo, m));
+        this.body.add(new THREE.Mesh(own?.lamps.get(l.name) ?? l.geo, m));
         this.lamps.set(l.name, { set: (x) => { v = x; m.color.copy(c).multiplyScalar(Math.max(0.02, x)); }, color: (h) => { c.set(h); m.color.copy(c).multiplyScalar(Math.max(0.02, v)); } });
       }
     }
@@ -359,7 +371,7 @@ class PropRig implements ObjectiveProp, Rig {
   }
   part(name: string): THREE.Object3D { return this.parts.get(name) ?? NO; }
   lamp(name: string): Lamp { return this.lamps.get(name) ?? NOLAMP; }
-  glow(v: number): void { if (this.glowMat) this.glowMat.opacity = Math.min(1, v); if (this.litMat) this.litMat.emissiveIntensity = Math.min(1.6, v) * (this.kind === 'bell' ? 0.42 : 0.28); }
+  glow(v: number): void { if (this.glowMat) this.glowMat.opacity = Math.min(1, v); for (const q of [this.litMat, this.litFurn]) if (q) q.emissiveIntensity = Math.min(1.6, v) * (this.kind === 'bell' ? 0.42 : 0.28); }
 
   setState(s: ObjectiveState, p: number): void {
     this.snap = !this.touched;
@@ -477,7 +489,15 @@ function squadLockerProp(): ObjectiveProp {
   return { object: collapse(object) };
 }
 
+/** The remote for the slides, on the slanted top of the Opera House lectern (gjb/operaThings.ts) beside the speech. Origin 5 cm inside it, front to the seats. */
+function clickerProp(): ObjectiveProp {
+  const object = new THREE.Group(), lie = new THREE.Group(), body = new THREE.Mesh(furnitureGeometry(clicker), furnitureMaterial()), m = new THREE.MeshBasicMaterial(), led = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 12, 8), m);
+  body.castShadow = body.receiveShadow = true; led.position.set(0, 0.0164, 0.042); lie.add(body, led);
+  lie.position.set(0.2, 0.0665 - 0.04 * 0.3, -0.04); lie.rotation.set(-Math.atan(0.3), 0.3, 0, 'XYZ'); object.add(lie);
+  return { object, setState: (s) => { m.color.set(s === 'ready' ? GREEN : 0x2a0806).multiplyScalar(s === 'ready' ? 2.2 : 1); } };
+}
 export function createObjectiveProp(kind: ObjectiveKind | string): ObjectiveProp {
+  if (kind === 'clicker') return clickerProp();
   if (kind === 'vest_rail') return vestRailProp();
   if (kind === 'squad_locker') return squadLockerProp();
   if (kind === 'can_crate') return canCrateProp();

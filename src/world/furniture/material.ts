@@ -40,6 +40,8 @@ const LOOK: Record<Kind, Look> = {
   stone: { rough: 0.2, metal: 0, bump: 0.008, mottle: 0.1, wear: '#8a8782', worn: 0.15, through: 0.9, dust: 0.5 },
   glass: { rough: 0.06, metal: 0.1, bump: 0.004, mottle: 0.02, wear: '#55585c', worn: 0, dust: 0.16 },
   mirror: { rough: 0.05, metal: 0.55, bump: 0.002, mottle: 0.015, wear: '#4a4d50', worn: 0.1, dust: 0.1 },
+  veneer: { rough: 0.4, metal: 0, bump: 0.03, mottle: 0.1, wood: 1, wear: '#8a5f42', worn: 0.24, through: 0.5, dust: 0.45 },
+  brass: { rough: 0.33, metal: 0.72, bump: 0.05, mottle: 0.2, wear: '#a58c56', worn: 0.35, wornMetal: 0.8, dust: 0.5 },
   keys: { rough: 0.55, metal: 0, bump: 0.03, mottle: 0.05, wear: '#8d8f92', worn: 0.2, through: 0.8, dust: 0.7 },
 };
 const N = Object.keys(K).length, A: THREE.Vector4[] = [], B: THREE.Vector4[] = [], C: THREE.Vector4[] = [], D: THREE.Vector4[] = [];
@@ -110,7 +112,11 @@ const mats: (THREE.MeshStandardMaterial | undefined)[] = [];
 /** `near`: threads, creases, scratches and relief too, which nobody can see from a few metres on. */
 export function furnitureMaterial(near = true): THREE.MeshStandardMaterial {
   const fine = near && getMaterialDetail() > 0;
-  if (mats[+fine]) return mats[+fine]!;
+  return (mats[+fine] ??= make(fine));
+}
+/** One of its own for a thing that is lit by its own lamps: set `emissive` to their colour (it is multiplied by the thing's). */
+export const furnitureMaterialLit = (): THREE.MeshStandardMaterial => make(getMaterialDetail() > 0);
+function make(fine: boolean): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
   m.name = fine ? 'kit:furn' : 'kit:furn:far';
   m.onBeforeCompile = (sh) => {
@@ -121,12 +127,13 @@ export function furnitureMaterial(near = true): THREE.MeshStandardMaterial {
       .replace('#include <color_fragment>', colour(fine))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(fuR, 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(fuM, 0.0, 1.0);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= diffuseColor.rgb;')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectSpecular *= fuO * fuO; reflectedLight.directSpecular *= 0.35 + 0.65 * fuO;');
     if (fine) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec3 e0 = cross(dFdy(-vViewPosition), normal), e1 = cross(normal, dFdx(-vViewPosition)), T = e0 * fuX.x + e1 * fuY.x, B = e0 * fuX.y + e1 * fuY.y;
   float d = max(dot(T, T), dot(B, B)); if (d > 0.0) normal = normalize(normal + (T * fuN.x + B * fuN.y) * inversesqrt(d) * faceDirection); }`);
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => `furn_v7_${fine}`;
-  return (mats[+fine] = m);
+  m.customProgramCacheKey = () => `furn_v9_${fine}`;
+  return m;
 }

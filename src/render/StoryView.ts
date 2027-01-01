@@ -30,7 +30,7 @@ const m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), ps = new THREE.Vector3
  * faint glint on small pickups so they can be found in the dark. Knows nothing about rules; safe on a co-op client.
  */
 /** between them these use every material of the story's objects */
-const SAMPLE_KINDS = ['generator', 'radio', 'workbench', 'perk_chai', 'perk_noodles', 'lost_found', 'note', 'scrap_box', 'medkit', 'door_metal', 'siren', 'supply_drop', 'can_crate', 'vest_rail', 'squad_locker'];
+const SAMPLE_KINDS = ['generator', 'radio', 'workbench', 'perk_chai', 'perk_noodles', 'lost_found', 'note', 'scrap_box', 'medkit', 'door_metal', 'siren', 'supply_drop', 'battery', 'centrifuge', 'sample_case', 'id_card', 'clicker', 'can_crate', 'vest_rail', 'squad_locker'];
 
 export class StoryView {
   private create: ((kind: string) => ObjectiveProp) | null = null;

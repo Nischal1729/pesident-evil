@@ -3,6 +3,7 @@ import type { Look } from '../sim/actors';
 
 export type SurfaceKind = 'flesh' | 'concrete' | 'metal' | 'wood' | 'ground';
 
+export type RideAct = 'on' | 'off' | 'kick' | 'catch' | 'fail' | 'stop' | 'bump' | 'land' | 'crash' | 'ram' | 'grab' | 'dry' | 'lift' | 'try';
 /** Gameplay events. Payloads are plain data so they can be networked later. */
 export interface GameEvents {
   shot: { shooterId: number; weapon: string; origin: Vector3; end: Vector3; hitSurface: SurfaceKind | null; /** co-op client: drawn locally ahead of the host's */ predicted?: boolean };
@@ -30,7 +31,9 @@ export interface GameEvents {
   playerDamaged: { playerId: number; amount: number; fromDir: Vector3 | null; health: number };
   gameOver: { wave: number; kills: number; points: number };
   /** a special infected did something worth hearing and seeing: scream, spit, slam, charge, burst, helmet, molotov, stagger, retreat, appear */
-  special: { id: number; type: string; act: string; position: Vector3 };
+  /** something light (world/topple.ts, by number) was knocked over by what came with (vx, vz) m/s from `position` */
+  topple: { i: number; vx: number; vz: number; position: Vector3 };
+  special: { id: number; type: string; act: string; position: Vector3; /** run over by a two-wheeler: its speed */ vx?: number; vz?: number };
   /** "Attendance!": `answered` infected put a hand up, `hall` of them sitting an exam */
   shout: { playerId: number; position: Vector3; voice: 'male' | 'female'; answered: number; hall: number };
   /** something started or stopped drawing the infected */
@@ -62,6 +65,8 @@ export interface GameEvents {
   arc: { points: Vector3[] };
   /** campaign finished: the numbers behind the grade sheet */
   ending: { won: boolean; time: number; rescued: number; notes: number };
+  /** something happened with a two-wheeler: on, off, kick, catch (engine runs), fail, stop, bump, land, crash, ram, grab, dry; `v` how fast or hard */
+  ride: { id: number; kind: 'scooter' | 'motorcycle' | 'fast'; act: RideAct; playerId: number; v: number; position: Vector3 };
   jump: { actorId: number; position: Vector3 };
   dryFire: { actorId: number; position: Vector3 };
   land: { actorId: number; position: Vector3 };

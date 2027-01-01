@@ -63,7 +63,7 @@ export const DRESSING_ANCHORS = {
     A('s_cabin', 162.2, 3.2, -141.6, -H), A('s_tent', 137.5, 3.2, -140.9, -H), A('s_car_blue', 137.6, 3.2, -132.6, PI), A('s_car_white', 125.0, 3.2, -132.4, PI), A('s_stall', 130.4, 3.2, -118.0, PI), A('s_admission', 166.0, 3.25, -112.0, 0),
     A('s_bus_luggage', 94.2, 0, -94.0, H), A('s_lobby_desk', 74.6, 0.9, -102.6, H), A('s_g01', 51.9, -2.6, -100.6, H), A('s_g02', 40.5, -2.6, -105.0, 0), A('s_g03', 48.7, -2.6, -106.2, PI), A('s_g04', 33.7, -8.9, -38.4, PI), A('s_g05', 39.9, -8.9, -69.2, PI),
     A('s_corr_b', 48.3, -2.6, -94.9, -H), A('s_hall_l1', 64.6, 6, -78.6, PI), A('s_quad_stall', 24.6, 6, -86.0, -H), A('s_quad_exam', 28.4, 6, -40.8, 0), A('s_quad_arcade', 56.8, 6, -52.6, H), A('s_quad_west', 18.4, 6, -62.2, -H), A('s_plaza', 24.8, 6, -104.6, PI), A('s_l2_lockers', 75.4, 10.3, -91.4, PI),
-    P('s_park_low', 9.5, 15.6, 0, H), P('s_park_store', 4.4, 120.9, 0, PI), P('s_park_deck', 3.5, 12.4, 3.2, -H), P('s_pil', 11.0, 113.3, 3.2, -H), P('s_robotics', 21.2, 120.2, 3.2, 0),
+    P('s_park_low', 9.5, 15.6, 0, H), P('s_park_store', 4.4, 120.9, 0, PI), P('s_park_deck', 3.5, 12.4, 3.2, -H), P('s_pil', 11.35, 112.7, 3.2, -H), P('s_robotics', 21.2, 120.2, 3.2, 0),
     M('s_mrd_lobby', -8.6, 7.5, 1.8, IN), M('s_mrd_atrium', 6.6, 22.8, 1.8, SP), M('s_mrd_office', -0.9, 11.35, 6.2, IN), M('s_audi_seats', -6.4, 57.55, 1.82, IN), M('s_audi_stage', 0.2, 62.6, 2.8, SP), M('s_mrd_gallery', -13.6, 17.3, 6.2, IN),
     BE('s_be_hall', 3.3, 7.35, 0, 'd-'), BE('s_be_f1', 12.35, 8.75, 1, 's-'), BE('s_be_f2_fridge', 10.6, 22.2, 2, 's+'), P('s_thindies', -2.4, 98.6, 0, H),
     A('s_food_court', -8.87, 0, 47.42, -H), A('s_yard', 131.2, 0, 20.4, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),

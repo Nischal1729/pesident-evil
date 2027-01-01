@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 import { SCENES_BOOTH as AT } from '../sim/campaign/scenes';
+import { furnitureGeometry } from '../world/furniture/kit';
+import { furnitureMaterial } from '../world/furniture/material';
+import type { Model, P3 } from '../world/furniture/mesh';
+import { DOORS } from '../world/furniture/doors';
+import { joinery, LAMP, micArm, MIXER, mixer, neckLamp, workPlace } from '../world/furniture/studio';
 
 /**
  * The radio booth behind the stage: a film set, only there while the camera is in it (far below the campus, where no daylight
@@ -61,10 +66,12 @@ export function buildBooth(): THREE.Group {
     to.add(q);
     return q;
   };
+  /** A piece of the furniture kit (world/furniture/studio.ts). */
+  const made = (f: (m: Model) => void, to: THREE.Object3D = g, x = 0, y = 0, z = 0): THREE.Mesh => add(furnitureGeometry(f), furnitureMaterial(), x, y, z, 0, 0, 0, to);
   const W = 1.75, D = 1.45, H = 2.45, D0 = -1.6;
   // ---- the room
   const foamMat = (w: number, h: number): THREE.MeshStandardMaterial => { const a = f.map.clone(), b = f.normal.clone(); a.repeat.set(w / 0.4, h / 0.4); b.repeat.copy(a.repeat); return std({ map: a, normalMap: b, roughness: 0.96 }); };
-  const wood = std({ color: 0x4a3222, roughness: 0.55 }), dark = std({ color: 0x15161a, roughness: 0.5 }), plaster = std({ color: 0x6d675c, roughness: 0.92 });
+  const plaster = std({ color: 0x6d675c, roughness: 0.92 });
   const box = (w: number, h: number, d: number): THREE.BufferGeometry => new THREE.BoxGeometry(w, h, d);
   add(box(2 * W, 0.1, D - D0), std({ color: 0x23252b, roughness: 1 }), 0, -0.05, (D + D0) / 2);
   add(box(2 * W, 0.1, D - D0), std({ color: 0x3a3834, roughness: 0.95 }), 0, H + 0.05, (D + D0) / 2);
@@ -74,10 +81,7 @@ export function buildBooth(): THREE.Group {
   add(box(2 * W, 1.02, 0.1), plaster, 0, 0.51, D + 0.05);
   add(box(2 * W, 0.7, 0.1), plaster, 0, 1.37, D + 0.05);
   add(box(2 * W, H - 1.72, 0.1), foamMat(2 * W, 0.8), 0, 1.72 + (H - 1.72) / 2, D + 0.05);
-  add(box(2 * W, 0.05, 0.16), wood, 0, 1.03, D - 0.02);
-  // the door in the back corner, bolted
-  add(box(0.86, 2.05, 0.05), wood, 1.05, 1.025, D0 + 0.03); add(box(0.96, 2.12, 0.03), dark, 1.05, 1.06, D0 + 0.012);
-  add(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 10), std({ color: 0x9a9a9a, metalness: 1, roughness: 0.35 }), 0.75, 1.15, D0 + 0.075, 0, 0, Math.PI / 2);
+  made((m) => joinery(m, W, D, D0)); made((m) => DOORS.leaf_gear(m, [-1, 0.8, 13, 2.05]), g, 1.45, 0.01, D0 + 0.034); // (the door in the back corner is bolted)
   // ---- on the wall
   const paper = (text: string, x: number, y: number, tilt: number, tint: string, size: number): void => {
     const t = canvas(256, 256, (c) => {
@@ -99,7 +103,6 @@ export function buildBooth(): THREE.Group {
   add(new THREE.PlaneGeometry(0.5, 0.7), std({ map: poster, roughness: 0.75 }), -W + 0.004, 1.5, 0.1, 0, Math.PI / 2, 0.015);
   // ---- ON AIR
   const air = canvas(512, 192, (c) => { c.fillStyle = '#2a0504'; c.fillRect(0, 0, 512, 192); c.fillStyle = '#ff3b22'; c.font = '900 132px "Barlow Condensed",Impact,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff5a3c'; c.shadowBlur = 14; c.fillText('ON AIR', 256, 102); });
-  add(box(0.5, 0.2, 0.07), dark, 0, 2.08, D - 0.04);
   const sign = add(new THREE.PlaneGeometry(0.46, 0.165), std({ map: air, emissiveMap: air, emissive: 0xffffff, emissiveIntensity: 1.3, roughness: 0.4 }), 0, 2.08, D - 0.077, 0, Math.PI, 0);
   sign.name = 'onair'; sign.castShadow = false;
   // ---- the mixing desk
@@ -107,10 +110,10 @@ export function buildBooth(): THREE.Group {
     c.fillStyle = '#23262d'; c.fillRect(0, 0, 1024, 512);
     for (let i = 0; i < 16; i++) {
       const x = 34 + i * 54; c.fillStyle = i % 2 ? '#262a31' : '#1f2228'; c.fillRect(x - 25, 0, 50, 512);
-      for (let k = 0; k < 4; k++) { c.fillStyle = ['#c94b3a', '#4b8fd0', '#d9b64c', '#7fb069'][k]; c.beginPath(); c.arc(x, 40 + k * 46, 12, 0, 7); c.fill(); c.strokeStyle = '#eee'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, 40 + k * 46); c.lineTo(x + Math.sin(i * 2 + k) * 11, 40 + k * 46 - Math.cos(i * 3 + k) * 11); c.stroke(); }
+      c.strokeStyle = '#8b9099'; c.lineWidth = 1.5; for (let k = 0; k < 4; k++) for (let q = 0; q < 11; q++) { const a = ((q / 10) * 270 + 135) * (Math.PI / 180), r0 = 13.5, r1 = q % 5 ? 16 : 18; c.beginPath(); c.moveTo(x + Math.cos(a) * r0, 40 + k * 46 + Math.sin(a) * r0); c.lineTo(x + Math.cos(a) * r1, 40 + k * 46 + Math.sin(a) * r1); c.stroke(); }
+      c.fillStyle = '#9aa0aa'; c.font = '600 9px sans-serif'; c.textAlign = 'center'; ['HI', 'MID', 'LOW', 'PAN'].forEach((n, k) => c.fillText(n, x, 64 + k * 46)); c.fillText(String(i + 1), x + 14, 246);
       c.fillStyle = '#08090b'; c.fillRect(x - 3, 250, 6, 220);
       c.strokeStyle = '#6b7079'; c.lineWidth = 1; for (let k = 0; k < 11; k++) { c.beginPath(); c.moveTo(x - 14, 256 + k * 20.8); c.lineTo(x - 7, 256 + k * 20.8); c.stroke(); }
-      c.fillStyle = '#d8dadf'; c.fillRect(x - 11, 270 + ((i * 67) % 150), 22, 36); c.fillStyle = '#555'; c.fillRect(x - 11, 286 + ((i * 67) % 150), 22, 3);
     }
     c.fillStyle = '#15171b'; c.fillRect(884, 0, 140, 512);
   });
@@ -122,18 +125,10 @@ export function buildBooth(): THREE.Group {
   const mix = new THREE.Group();
   mix.position.set(0.4, 0.75, 0.62); mix.rotation.y = Math.PI + 0.16;
   g.add(mix);
-  add(box(0.72, 0.07, 0.42), dark, 0, 0.05, 0, 0.12, 0, 0, mix);
-  add(new THREE.PlaneGeometry(0.7, 0.4), std({ map: top, emissiveMap: glow, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: 0.5 }), 0, 0.0865, 0.004, -Math.PI / 2 + 0.12, 0, 0, mix);
+  made(mixer, mix);
+  add(new THREE.PlaneGeometry(MIXER.w, MIXER.d), std({ map: top, emissiveMap: glow, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: 0.5 }), 0, MIXER.y, 0, -Math.PI / 2 + (MIXER.tilt * Math.PI) / 180, 0, 0, mix);
   // ---- the microphone on its arm
-  const steel = std({ color: 0x33363c, metalness: 0.8, roughness: 0.38 });
-  const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number): void => { const l = a.distanceTo(b), m = add(new THREE.CylinderGeometry(r, r, l, 10), steel, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); };
-  const base = new THREE.Vector3(-0.68, 0.76, 0.84), elbow = new THREE.Vector3(-0.55, 1.42, 0.86), head = new THREE.Vector3(-0.07, 1.24, 0.43);
-  rod(base, elbow, 0.011); rod(elbow, head, 0.011);
-  rod(base.clone().add(new THREE.Vector3(0.03, 0, 0)), elbow.clone().add(new THREE.Vector3(0.03, 0, 0)), 0.004);
-  add(new THREE.SphereGeometry(0.022, 12, 10), steel, elbow.x, elbow.y, elbow.z);
-  add(new THREE.CylinderGeometry(0.024, 0.024, 0.15, 18), dark, head.x + 0.005, head.y - 0.045, head.z - 0.035, 1.05, 0, 0);
-  add(new THREE.SphereGeometry(0.041, 20, 14), std({ color: 0x24262a, roughness: 1 }), head.x + 0.005, head.y - 0.082, head.z - 0.103);
-  add(new THREE.TorusGeometry(0.056, 0.004, 8, 28), steel, head.x + 0.005, head.y - 0.05, head.z - 0.045, 1.05 - Math.PI / 2, 0, 0);
+  made((m) => micArm(m, [-0.68, 0.76, 0.84] as P3, [-0.55, 1.42, 0.86], [-0.07, 1.24, 0.43]));
   // ---- the computer: tonight's recording, and the jingle she plays when she catches herself
   const screen = canvas(1024, 600, (c) => {
     c.fillStyle = '#10141c'; c.fillRect(0, 0, 1024, 600); c.fillStyle = '#1b2230'; c.fillRect(0, 0, 1024, 54); c.fillStyle = '#c9d3e6'; c.font = '600 28px "Barlow Condensed",sans-serif'; c.fillText('CAMPUS RADIO 90.4   LIVE', 22, 37); c.fillStyle = '#ff4a38'; c.beginPath(); c.arc(980, 27, 11, 0, 7); c.fill();
@@ -147,12 +142,15 @@ export function buildBooth(): THREE.Group {
   const pc = new THREE.Group();
   pc.position.set(-0.5, 0.75, 0.8); pc.rotation.y = Math.PI - 0.42;
   g.add(pc);
-  add(box(0.6, 0.37, 0.03), dark, 0, 0.3, 0, -0.06, 0, 0, pc); add(box(0.05, 0.14, 0.03), dark, 0, 0.07, -0.02, 0, 0, 0, pc); add(box(0.24, 0.012, 0.17), dark, 0, 0.006, 0, 0, 0, 0, pc);
-  add(new THREE.PlaneGeometry(0.57, 0.335), std({ color: 0x050505, emissiveMap: screen, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.25 }), 0, 0.3, 0.0165, -0.06, 0, 0, pc).castShadow = false;
-  add(box(0.4, 0.018, 0.13), dark, 0.02, 0.01, 0.24, 0.03, 0.05, 0, pc);
-  // ---- a lamp clipped to the desk
-  add(new THREE.CylinderGeometry(0.006, 0.006, 0.5, 8), steel, 0.7, 1.0, 0.86); add(new THREE.ConeGeometry(0.075, 0.1, 20, 1, true), std({ color: 0x7a1f1a, roughness: 0.4, side: THREE.DoubleSide }), 0.66, 1.24, 0.8, -0.5, 0, 0.35);
-  add(new THREE.SphereGeometry(0.024, 12, 10), std({ color: 0xffffff, emissive: 0xffc27a, emissiveIntensity: 12 }), 0.65, 1.215, 0.785).castShadow = false;
+  made(workPlace, pc);
+  add(new THREE.PlaneGeometry(0.574, 0.33), std({ color: 0x050505, emissiveMap: screen, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.25 }), 0, 0.315, -0.001, 0, 0, 0, pc).castShadow = false;
+  // ---- a lamp on the desk
+  made((m) => neckLamp(m, [0.7, 0.75, 0.88], [0.66, 1.235, 0.805]));
+  {
+    const turn = new THREE.Euler((LAMP.tip * Math.PI) / 180, (LAMP.yaw * Math.PI) / 180, 0, 'YXZ'), down = new THREE.Vector3(0, -1, 0).applyEuler(turn), at = (q: number): [number, number, number] => [0.66 + down.x * q, 1.235 + down.y * q, 0.805 + down.z * q];
+    add(new THREE.SphereGeometry(0.024, 12, 10), std({ color: 0xffffff, emissive: 0xffc27a, emissiveIntensity: 12 }), ...at(0.018)).castShadow = false;
+    const white = add(new THREE.CylinderGeometry(0.019, 0.0745, 0.1, 24, 1, true), std({ color: 0xf3e6cf, emissive: 0xffb46a, emissiveIntensity: 0.9, side: THREE.BackSide }), ...at(0.0)); white.rotation.copy(turn); white.castShadow = false; // the shade's enamelled inside
+  }
   return g;
 }
 

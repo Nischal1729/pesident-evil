@@ -656,7 +656,7 @@ def build(bid):
     wt /= wt.sum(1, keepdims=True)
     bind = rig.BIND_F if female else rig.BIND_M
     geo = dict(pos=P1[used], nrm=N1[used], uv=UV[used], reg=regv[used], joints=order[used].astype(np.uint8), weights=wt[used].astype(np.float32), tris=remap[tris], grp=grp[used],
-               src=P0[used], bind=bind[:W.shape[1]])
+               src=P0[used], vid=vsrc[used].astype(np.uint32), bind=bind[:W.shape[1]])
     if cfg.get('nape'):  # shoulder-length hair modelled into the skull goes, down to the neck
         q = (regv[used] == REG['hair']) & ~card[used]
         v = geo['pos']
@@ -689,7 +689,7 @@ def build(bid):
     meta['extra'] = geo.get('extra', {})
     with open(os.path.join(o, 'geo.bin'), 'wb') as f:
         meta['geo'] = {}
-        for key_, ty in (('pos', '<f4'), ('nrm', '<f4'), ('uv', '<f4'), ('weights', '<f4'), ('tris', '<u4'), ('joints', 'u1'), ('reg', 'u1'), ('piece', 'u1')):
+        for key_, ty in (('pos', '<f4'), ('nrm', '<f4'), ('uv', '<f4'), ('weights', '<f4'), ('tris', '<u4'), ('joints', 'u1'), ('reg', 'u1'), ('piece', 'u1'), ('vid', '<u4')):
             if key_ in geo:
                 b_ = np.ascontiguousarray(geo[key_]).astype(ty).tobytes()
                 meta['geo'][key_] = [f.tell(), len(b_)]

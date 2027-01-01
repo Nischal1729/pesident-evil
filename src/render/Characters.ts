@@ -113,6 +113,16 @@ export class CharacterManager {
     return new ZombieView(z, b, this.ctx!, lib.heightForZombie(z, b), lib.skinForZombie(z, b));
   }
 
+  /** No game is on: only the cast of the title (Cutscenes.title). */
+  still(dt: number): void {
+    const { ctx, lib } = this; if (!ctx || !lib) return;
+    lib.uniforms.uChTime.value = (lib.uniforms.uChTime.value + dt) % 1000; lib.uniforms.uChNight.value = worldUniforms.uNight.value; lib.uniforms.uChTaa.value = frame.taa ? 1 + (frame.no % 16) : 0;
+    lib.crowd.begin();
+    const cam = lib.crowd.camera; if (cam) this.frustum.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    for (const v of this.extras) this.draw(v, dt);
+    lib.crowd.end();
+  }
+
   sync(world: World, alpha: number, dt: number, camPos: THREE.Vector3): void {
     const ctx = this.ctx, lib = this.lib;
     if (!ctx || !lib) return;
@@ -150,6 +160,7 @@ export class CharacterManager {
     v.trailHair(dt);
     v.swingBags(dt);
     const crowd = this.lib!.crowd, d = v.distance, q = this.q, far = v.body.infected ? 1 : 1.5, k = (q.animLodNear / 30) * far;
+    v.liven(dt, 8 * k);
     // the camera is the last frame's: allow for a fast turn
     const p = v.root.position, f = v.fallen;
     if (f) _s.center.set(f.cx, f.cy, f.cz); else _s.center.set(p.x, p.y + 0.9 * v.scale, p.z);

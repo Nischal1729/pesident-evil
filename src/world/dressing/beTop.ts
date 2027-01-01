@@ -20,8 +20,8 @@ export function beTopFloor(s: Stage): void {
   const light = (a: number, d: number, up = 0) => { const [x, z] = at(a, d); s.lantern(x, z, Y + up, Y); };
   const candles = (a: number, d: number, up = 0) => { const [x, z] = at(a, d); s.candles(x, z, Y + up, Y); };
 
-  // House of SAC: in by the south door, across the hall and out again on the other side
-  drag([[8.8, 13.9], [5.8, 12.9], [1.6, 13.8], [0.4, 17.0], [0.2, 21.0]], 0.75); drag([[-3.4, 11.4], [-5.8, 13.3], [-8.9, 14.0]], 0.6, 0.7, true);
+  // House of SAC: in from the canteen, between the long tables and out again on the other side (the glass doors at d 14 are locked)
+  drag([[8.9, 22.4], [5.9, 22.1], [2.2, 20.4], [0.6, 17.2], [0.3, 13.4]], 0.75); drag([[-1.7, 14.6], [-1.9, 18.4], [-4.6, 21.5], [-8.9, 22.3]], 0.6, 0.7, true);
   body('sheet', -1.9, 12.4, 0.5); near('belongings', -2.2, 9.6, 2.2, 7); near('papers', 1.0, 19.4, 3.0, 8); near('papers', -5.6, 22.6, 1.6, 4); fell('chair', 2.0, 21.8, 1.0, 2); near('cans', 7.0, 22.2, 1.0, 3);
   p('wetfloor', 2.2, 11.8, 0.6, { solid: false }); p('suitcase', -5.4, 1.1, 0.5); p('trolley', -4.6, 0.9, 1.3); light(-6.3, -1.2); p('mat_roll', -7.0, 0.9, 0.3); p('blankets', -6.3, 0.4, 0.2);
   // the gallery: a look-out with a view of both doors of the hall, chairs along the balustrade
@@ -39,7 +39,7 @@ export function beTopFloor(s: Stage): void {
   // canteen: lunch of a Tuesday, then a fortnight. Between the counter and the lattice somebody has made a place to hide
   for (const [n, a, d] of [['plates', 17.5, 26.2], ['plates', 17.4, 28.3], ['bottle', 22.3, 27.0], ['plates', 22.3, 32.0], ['jug', 22.3, 33.5], ['books', 22.2, 34.4], ['laptop', 12.9, 27.0], ['bottle', 12.9, 33.6], ['plates', 17.5, 38.2], ['can', 22.4, 38.6], ['cans', 17.6, 39.9]] as const) p(n, a, d, d * 2.3, { y: Y + 0.757 });
   p('mat_roll', 9.9, 43.3, 0.2); p('blankets', 9.9, 44.0, 0.4); p('backpack', 9.8, 44.9, 1.2); p('bottle', 10.6, 45.1, 0); p('cans', 12.0, 43.2, 0.4); p('radio', 10.1, 43.0, 0.4); near('cans', 11.8, 44.7, 0.3, 2);
-  near('papers', 15.2, 30.6, 2.2, 5); near('belongings', 19.9, 41.6, 1.6, 5); near('cans', 14.7, 36.6, 1.2, 4); drag([[14.9, 25.6], [15.3, 30.6], [14.8, 35.6], [13.4, 36.2]], 0.7, 0.75, true); body('blanket', 19.8, 36.2, 1.6); p('trashcan', 12.6, 36.8, 0); p('trashbag', 12.7, 35.9, 0.4); candles(22.3, 42.6, 0.757);
+  near('papers', 15.2, 30.6, 2.2, 5); near('belongings', 19.9, 41.6, 1.6, 5); near('cans', 14.7, 36.6, 1.2, 4); drag([[14.9, 25.6], [15.3, 30.6], [14.8, 35.2], [14.9, 37.6]], 0.7, 0.75, true); body('blanket', 19.8, 36.2, 1.6); p('trashcan', 12.6, 36.8, 0); p('trashbag', 12.7, 35.9, 0.4); candles(22.3, 42.6, 0.757);
 
   // south court: mats in rows, washing, a box of water
   for (const [a, d, r] of [[21.6, 13.6, 0.05], [22.9, 13.7, -0.06], [24.2, 13.6, 0.1], [21.7, 21.9, 0.08], [23.0, 22.0, -0.12]] as const) p('mattress', a, d, r, { solid: false });
@@ -52,13 +52,13 @@ export function beTopFloor(s: Stage): void {
   // north court: what the clubs had ready for the fest, pushed together as a wall and given up
   const pile = (a: number, d: number, yaw: number) => p('flightcase', a, d, yaw, { solid: 'box' });
   pile(-21.2, 16.0, H + 0.1); pile(-21.3, 17.3, H - 0.06); p('speaker', -21.2, 18.5, H + 0.2); p('speaker', -21.1, 14.9, 1.4); p('crate', -21.2, 19.5, 0.4, { solid: 'box' }); p('crate', -21.2, 19.5, 0.1, { y: Y + 0.31, solid: 'box' }); p('boards', -21.0, 20.6, 0.2 + H, { solid: { h: 1.1, pad: -0.1 } });
-  p('table', -17.2, 21.1, 0, { solid: { h: 0.75 } }); p('table', -14.2, 14.7, 0, { solid: { h: 0.75 } }); fell('chair', -15.0, 22.4, 1.6, 5); near('papers', -16.4, 22.8, 1.8, 7); near('belongings', -12.4, 13.4, 1.2, 4); p('standee', -12.4, 20.95, PI, { solid: false }); p('standee', -24.5, 23.4, 2.4, { solid: false }); p('cricket', -10.2, 12.3, 0.4); p('floodlight', -23.2, 13.2, 0.6); p('cable', -22.0, 13.6, 0.4); body('sheet', -19.9, 22.7, 0.4); drag([[-9.6, 13.9], [-15.0, 13.4], [-22.2, 14.0], [-22.8, 19.6], [-20.4, 22.4]], 0.7);
+  p('table', -17.2, 21.1, 0, { solid: { h: 0.75 } }); p('table', -14.2, 14.7, 0, { solid: { h: 0.75 } }); fell('chair', -15.0, 22.4, 1.6, 5); near('papers', -16.4, 22.8, 1.8, 7); near('belongings', -12.4, 13.4, 1.2, 4); p('standee', -12.4, 20.95, PI, { solid: false }); p('standee', -24.5, 23.4, 2.4, { solid: false }); p('cricket', -10.2, 12.3, 0.4); p('floodlight', -23.2, 13.2, 0.6); p('cable', -22.0, 13.6, 0.4); body('sheet', -19.9, 22.7, 0.4); drag([[-9.6, 22.4], [-12.6, 22.9], [-16.4, 23.2], [-19.5, 22.8]], 0.7);
 
   // SOL Stand: the crates of the last delivery
   p('crate', -23.6, 2.7, 0.1, { solid: 'box' }); p('crate', -22.9, 2.6, -0.1, { solid: 'box' }); p('crate', -23.3, 2.65, 0.25, { y: Y + 0.31, solid: 'box' }); p('crate', -23.5, 3.5, 0.5, { solid: 'box' }); p('cardbox', -22.7, 3.4, 0.2); p('plates', -19.2, 3.1, 0, { y: Y + 0.765 }); p('bottle', -15.2, 7.5, 0, { y: Y + 0.765 }); p('books', -11.5, 3.1, 0.6, { y: Y + 0.765 }); near('cans', -17.2, 5.3, 1.6, 4); light(-15.0, 3.0, 0.765);
 
   // faculty zone, passages, corridors: the way to the stairs, tried and given up
-  near('papers', -20.6, 27.0, 1.8, 4); p('books', -22.2, 26.2, 0.3, { y: Y + 0.765 }); near('papers', 7.6, 29.2, 0.9, 3); near('papers', -7.6, 31.0, 0.9, 3);
+  near('papers', -20.6, 27.0, 1.8, 4); p('books', -22.2, 26.2, 0.3, { y: Y + 0.765 }); near('papers', 7.6, 29.2, 0.9, 3);
   for (const [a, d, y0] of [[29.8, 15.6, 0.05], [28.5, 31.2, 2.6], [-26.4, 10.4, 0.5], [-28.4, 21.6, 2.4]] as const) p('police_barrier', a, d, y0);
   drag([[29.2, 7.0], [29.0, 9.6], [27.6, 14.0], [24.2, 15.6]], 0.75); drag([[27.4, 34.4], [27.1, 29.8], [27.4, 24.6]], 0.7, 0.8, true); drag([[-27.3, 7.0], [-27.1, 12.6], [-24.4, 16.8]], 0.75); drag([[1.8, 39.0], [1.6, 36.4], [0.4, 34.0]], 0.7);
   body('bag', 28.4, 12.8, 0.1); near('belongings', 27.2, 26.8, 1.2, 4); near('papers', -27.4, 17.6, 1.2, 4); near('belongings', -27.2, 13.2, 1.0, 3);

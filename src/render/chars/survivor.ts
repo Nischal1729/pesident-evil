@@ -8,6 +8,7 @@ import type { Body } from './bodies';
 import { sample, type Clip } from './clips';
 import { GRIPS, type Grip } from './grips';
 import { B, Pose, qblend, qeuler, qframe, qmul, qrot } from './rig';
+import { SADDLES, saddlePose } from './mounted';
 import { audiencePose } from './seated';
 import { CharView, clamp01, damp, lerp, smooth, track, type CharContext, type Skin, type Track, wrap } from './view';
 
@@ -277,6 +278,17 @@ export class SurvivorView extends CharView {
   /** its weapon lies on the floor; the empty magazine is to be let go of; it was, in this reload */
   private laid = false; private shed = false; private emptied = false;
 
+  /** People in the lounge: on a chair, on the phone, asleep. `act` is the name of a clip; `lie` is the end of the fall, breathing. */
+  private settled(act: string, bind: number, n: number): void {
+    const p = this.pose, r = this.rig, c = this.ctx.clips.map.get(act === 'lie' ? 'collapse' : act); // (the movements for scenes come a moment after the start)
+    if (!c) return;
+    p.reset();
+    sample(p, c, act === 'lie' ? c.dur - 0.01 : this.t + (this.s.look.seed * 1.37) % 7, 1, bind);
+    if (act === 'lie') { const b = Math.sin(this.t * 1.25 + this.s.look.seed) * 0.022; p.turn(B.Spine1, b, 0, 0); p.turn(B.Spine2, -b * 0.6, 0, 0); }
+    p.fk(r, n);
+    if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); }
+  }
+
   /** somebody brought along who has sat down (a civilian who "aims", encore.ts) */
   private sit = 0;
 
@@ -303,6 +315,9 @@ export class SurvivorView extends CharView {
     this.kneel = damp(this.kneel, (an.reviving || (s as { useId?: string }).useId) && !an.show ? 1 : 0, 7, dt);
     this.show = damp(this.show, an.show ? 1 : 0, 9, dt);
     this.down = damp(this.down, an.downed ? 1 : 0, 6, dt);
+
+    if (an.mount) { this.ride(an.mount, up, dt); return; }
+    this.twist = 0; this.oneHand = false;
 
     // ---- legs: walk / run / sprint in step, turned towards the direction of travel, backwards when backing off
     const v = this.speed / this.scale;
@@ -369,6 +384,7 @@ export class SurvivorView extends CharView {
     if (this.kneel > 0.01) { this.kneelPose(); free = Math.max(free, this.kneel); }
     if (this.down > 0.01) { this.downPose(an.weapon); free = Math.max(free, this.down * (H.kind === 'pistol' ? 0 : 1)); }
     if (an.dodgeP >= 0) { this.roll(an.dodgeP, an.dodgeX, an.dodgeZ); free = 1; }
+    if (an.tumbleP >= 0) { this.fallPose(an.tumbleP); free = 1; }
     if (s.mantle) free = 1;
     if (H.kind !== 'bat' && an.meleeP >= 0) free = 0;
     if (n > 23) { this.pose.fingers(r, true, 0.45, 0.7, 0.95); this.pose.fingers(r, false, 0.4, 0.75, 0.9); }
@@ -401,9 +417,61 @@ export class SurvivorView extends CharView {
     if (this.show > 0.02) this.showPose(this.show); else if (this.card) this.card.visible = false;
     if (s.mantle) this.climb(s.mantle.t);
     if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); if (this.round?.visible) this.pinch(); }
+    if (civil && !an.dead && this.speed < 0.25 && s.look?.act) this.settled(s.look.act, bind, n);
     this.sit = damp(this.sit, civil && an.aiming ? 1 : 0, 9, dt);
     if (this.sit > 0.5) { p.reset(); audiencePose(p, r, this.t, 0.37, 0.3, 0.5, 0, 0); if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); } }
     if (this.arrow) this.arrow.visible = an.reloading ? an.reloadP > 0.88 : (s.weapons?.[s.current]?.mag ?? 1) > 0; // shot away until the next bolt lies on the rail
+  }
+
+  /** on a two-wheeler: the left foot is on the road, the arm comes up to shoot, how far the upper body is turned, one hand on the gun */
+  private foot = 1; private arm = 0; private twist = 0; private oneHand = false; private fwd = 0.2; private glance = 0;
+  private ride(mt: NonNullable<Survivor['anim']['mount']>, up: number, dt: number): void {
+    const s = this.s, an = s.anim, m = mt.m, p = this.pose, r = this.rig, n = this.pool.bones, S = SADDLES[m.spec.prop], k = this.scale, driver = mt.seat === 0;
+    const want = wrap(s.aimYaw - m.yaw), shows = !!this.weapon && (!driver || an.aiming || an.fireT < 0.9 || an.reloading);
+    this.foot = damp(this.foot, driver && m.speed < 1.1 && m.air < 0.1 ? 1 : 0, 9, dt);
+    this.arm = damp(this.arm, shows ? 1 : 0, 12, dt);
+    this.twist = damp(this.twist, Math.max(-2.1, Math.min(2.1, want)) * Math.max(up, driver ? 0 : 0.5), 14, dt);
+    this.glance = damp(this.glance, Math.max(-0.8, Math.min(0.8, want)) * 0.45 - m.steer * 0.25 - m.lean * 0.25, 7, dt);
+    this.fwd = damp(this.fwd, (driver ? 0.34 : 0.14) + m.brake * 0.12 - m.throttle * 0.05 + Math.min(0.14, m.speed * 0.012) + (driver ? m.spec.tuck * clamp01((m.speed - 12) / 14) * (0.4 + 0.6 * m.throttle) * (1 - this.arm) : 0), 5, dt);
+    saddlePose(p, r, m, k, { seat: mt.seat, on: mt.on, down: this.foot, twist: Math.max(-1.15, Math.min(1.15, this.twist)), look: this.twist * (1 - 0.4) * up + this.glance * (1 - up), t: this.t, fwd: this.fwd });
+    this.hitT0(dt);
+    this.loose = 0;
+    const wp = this.wp, on = clamp01((mt.on - 0.3) / 0.7);
+    if (driver) {
+      // hands on the bars, which turn with the fork
+      const a = -m.steer / 2, sn = Math.sin(a), H = S.hinge, q = [S.axis[0] * sn, S.axis[1] * sn, S.axis[2] * sn, Math.cos(a)];
+      for (let i = 0; i < 4; i++) wp[3 + i] = q[i];
+      qrot(_v, 0, wp, 3, H[0], H[1], H[2]);
+      for (let i = 0; i < 3; i++) wp[i] = (H[i] - _v[i]) / k;
+      const [gx, gy, gz] = S.grip;
+      this.grab(false, gx / k, gy / k, gz / k, -0.12, -0.42, 0.9, 0.05, -0.9, -0.43, on, 0.75, -0.65, -0.35, 0.085, 0.034);
+      const right = on * (1 - this.arm);
+      if (right > 0.01) this.grab(true, -gx / k, gy / k, gz / k, 0.12, -0.42, 0.9, -0.05, -0.9, -0.43, right, -0.75, -0.65, -0.35, 0.085, 0.034);
+      if (n > 23) { p.fingers(r, false, 0.55, 0.75, 1.25); p.fingers(r, true, 0.55, 0.85, 1.25); }
+    }
+    this.oneHand = driver;
+    this.holder.visible = !!this.weapon && this.arm > 0.25 && !(this.hold.kind === 'bat' && driver);
+    if (this.weapon && this.holder.visible) {
+      if (this.slide) this.slide.position.z = this.slideZ + 0.035 * (1 - smooth(an.fireT, 0.02, 0.09));
+      this.weaponPose(up, dt);
+      if (driver) {
+        const g = this.gr, side = this.twist;
+        if (g) { this.take(true, g, this.arm, -0.55 - 0.3 * Math.sin(side), -1, -0.25 + 0.4 * Math.abs(Math.sin(side))); p.hand(r, true, g.q); }
+      } else this.hands(1);
+      this.holder.position.set(wp[0], wp[1], wp[2]); this.holder.quaternion.set(wp[3], wp[4], wp[5], wp[6]);
+    } else if (!driver) { // holds on to the one in front
+      p.ik(r, 0, 0.2, p.P[B.Spine1 * 3 + 1] - 0.06, p.P[B.Spine1 * 3 + 2] + 0.36, 0.9, -0.5, -0.3); p.ik(r, 1, -0.2, p.P[B.Spine1 * 3 + 1] - 0.06, p.P[B.Spine1 * 3 + 2] + 0.36, -0.9, -0.5, -0.3);
+    }
+    if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); }
+    if (this.grenade) this.grenade.visible = false; if (this.card) this.card.visible = false; if (this.round) this.round.visible = false;
+  }
+  private hitT0(_dt: number): void { /* (a blow shows in the machine's own lurch) */ }
+
+  /** Thrown off: over the shoulder, flat on the ground, back up on hands and knees. */
+  private fallPose(q: number): void {
+    if (q < 0.55) this.roll(0.05 + (q / 0.55) * 0.8, 0, 1);
+    const w = smooth(q, 0.36, 0.55) * (1 - smooth(q, 0.74, 0.98)); if (w < 0.01) return;
+    const d = this.down; this.down = w; this.downPose(null); this.down = d;
   }
 
   private center(): void {
@@ -444,6 +512,7 @@ export class SurvivorView extends CharView {
     let x = lerp(H.ready[0], H.aim[0], up), y = lerp(H.ready[1], H.aim[1], up), z = lerp(H.ready[2], H.aim[2], up);
     if (H.kind === 'long' && this.body.female) z -= this.weaponId === 'shotgun' ? 0.055 : 0.035; // shorter arms
     let down = H.rest[0] * (1 - up), left = H.rest[1] * (1 - up), cant = H.rest[2] * (1 - up);
+    if (this.oneHand) { x = lerp(0.24, 0.17, up); y = lerp(-0.34, 0.03, up); z = lerp(0.12, H.kind === 'long' ? 0.42 : 0.5, up); down = 1.1 * (1 - up); left = 0; cant = 0.12; }
     // at a run: held across the chest, or low at the side for hand guns
     if (H.kind === 'long') { x = lerp(x, 0.16, spr); y = lerp(y, -0.24, spr); z = lerp(z, 0.2, spr); down = lerp(down, -0.55, spr); left = lerp(left, 0.95, spr); cant = lerp(cant, 0.25, spr); }
     else { x = lerp(x, 0.2, spr); y = lerp(y, -0.36, spr); z = lerp(z, 0.24, spr); down = lerp(down, 0.35, spr); left = lerp(left, 0.35, spr); }
@@ -458,7 +527,7 @@ export class SurvivorView extends CharView {
     y += bob; x += swayX;
     // aim direction: the character's facing, pitched by the camera
     const pit = this.pitch * lerp(0.5, 1, up) * (1 - spr);
-    qeuler(_q, 0, -pit, 0, 0);
+    qeuler(_q, 0, -pit, this.twist * up, 0);
     qrot(_v, 0, _q, 0, -x, y, z);
     wp[0] = cx + _v[0]; wp[1] = cy + _v[1]; wp[2] = cz + _v[2];
     // weapon axes: barrel −Z is the line of aim (+Z of the body): half a turn about Y, then the attitude

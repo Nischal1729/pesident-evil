@@ -13,11 +13,14 @@ import { worldUniforms } from '../materials';
  *            translucency term added to every direct light (back-lit leaves glow, sun and street lamps alike).
  *  barkAtlas bark UVs carry the atlas column in uv.x (col * 16 + u); sampled with textureGrad so the column
  *            wrap has no mip seam.
+ *  plant     garden plants (garden/plants.ts): instanced with a fade code each (`aFade`) and what the light does to every leaf
+ *            (`aLeaf`: light that reaches it, light through it, gloss, blade or twig); single blades have two sides; people part them.
  */
 export interface VegPatch {
   wind?: boolean;
   fade?: boolean;
   leaf?: boolean;
+  plant?: boolean;
   barkAtlas?: boolean;
   /** Leaf translucency strength (0..1). */
   trans?: number;
@@ -83,14 +86,15 @@ export function patchVegetation(mat: THREE.MeshStandardMaterial | THREE.MeshDept
     let vs = shader.vertexShader;
     let fs = shader.fragmentShader;
     const fadeVarying = o.fade ? 'varying float vFade;\n' : '';
-    vs = vs.replace('#include <common>', `#include <common>\n${o.wind ? windParsVertex(!o.fade) : ''}${fadeVarying}`);
+    vs = vs.replace('#include <common>', `#include <common>\n${o.wind ? windParsVertex(!o.fade || !!o.plant) : ''}${fadeVarying}${o.plant ? 'attribute float aFade; attribute vec4 aLeaf; varying vec4 vLeaf;\n' : ''}`);
     if (o.wind) {
       vs = vs.replace('#include <begin_vertex>', `#include <begin_vertex>\n{\n${instMat}\n  transformed = vegWind(transformed, wind, vegInst);\n}`);
     }
+    if (o.plant) vs = vs.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFade = aFade; vLeaf = aLeaf;');
     if (o.fade) {
       // capture the batching colour alpha (LOD fade code) and keep it out of the diffuse alpha
       const cap = `\n#ifdef USE_BATCHING_COLOR\n  vFade = getBatchingColor( getIndirectIndex( gl_DrawID ) ).a;\n  vColor.a = 1.0;\n#else\n  vFade = 1.0;\n#endif\n`;
-      if (vs.includes('#include <color_vertex>')) vs = vs.replace('#include <color_vertex>', `#include <color_vertex>${cap}`);
+      if (o.plant) { /* above */ } else if (vs.includes('#include <color_vertex>')) vs = vs.replace('#include <color_vertex>', `#include <color_vertex>${cap}`);
       else vs = vs.replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_BATCHING_COLOR\n  vFade = getBatchingColor( getIndirectIndex( gl_DrawID ) ).a;\n#else\n  vFade = 1.0;\n#endif\n`);
       fs = fs.replace('#include <common>', `#include <common>\n${fadeVarying}${ign}`);
       const fadeCode = `\n{ float n = vegIgn(gl_FragCoord.xy);\n  if (vFade >= 0.0) { if (n >= vFade) discard; } else { if (n < -1.0 - vFade) discard; } }\n`;
@@ -114,14 +118,22 @@ ${o.depth ? `  vec4 sampledDiffuseColor = texture2D( map, vMapUv );
       if (fs.includes('#include <normal_fragment_begin>')) {
         fs = fs.replace('#include <normal_fragment_begin>', ShaderChunkNoFlip());
       }
+      if (o.plant) {
+        fs = fs.replace('#include <common>', '#include <common>\nvarying vec4 vLeaf;');
+        // little light reaches the heart of a plant; the gloss is the blade's own
+        fs = fs.replace('#include <color_fragment>', `#include <color_fragment>\n  diffuseColor.rgb *= ${PLANT_AO('vLeaf.x')};`);
+        fs = fs.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix( 0.9, 0.44, vLeaf.z ); vegTransMask = vLeaf.y; vegSpec = mix( 0.16, 0.7, vLeaf.z * vLeaf.w ) * vLeaf.x; vegOcc = vLeaf.x * vLeaf.x;');
+        // whoever looks at a blade from below sees its underside
+        fs = fs.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if ( vLeaf.w > 0.55 && dot( normal, vViewPosition ) < 0.0 ) normal = - normal;');
+      }
       if (fs.includes('#include <lights_physical_pars_fragment>')) {
         fs = fs.replace('#include <lights_physical_pars_fragment>', /* glsl */ `#include <lights_physical_pars_fragment>
-float vegTransMask = 1.0;
+float vegTransMask = 1.0, vegSpec = 0.22, vegOcc = 1.0;
 void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
   vec3 spec0 = reflectedLight.directSpecular;
   RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
   // crown normals are not blade normals: a full highlight would light whole cards at grazing angles
-  reflectedLight.directSpecular = spec0 + ( reflectedLight.directSpecular - spec0 ) * 0.22;
+  reflectedLight.directSpecular = spec0 + ( reflectedLight.directSpecular - spec0 ) * vegSpec;
   // light coming through the blade: yellower than the reflected light, strongest looking toward the lamp or the sun
   float back = pow( saturate( dot( geometryViewDir, - directLight.direction ) ), 3.0 );
   float thru = saturate( dot( - geometryNormal, directLight.direction ) * 0.75 + 0.25 );
@@ -133,7 +145,7 @@ vec3 leafSky( const in vec3 irr ) {
 }
 void RE_IndirectSpecular_Leaf( const in vec3 radiance, const in vec3 irradiance, const in vec3 clearcoatRadiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
   // the environment's diffuse part comes through here too; its mirror part on crown normals would grey the leaves
-  RE_IndirectSpecular_Physical( radiance * mix( 1.0, 0.3, vegTransMask ), leafSky( irradiance ), clearcoatRadiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+  RE_IndirectSpecular_Physical( radiance * mix( 1.0, 0.3, vegTransMask ) * vegOcc, leafSky( irradiance ), clearcoatRadiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 }
 #undef RE_IndirectSpecular
 #define RE_IndirectSpecular RE_IndirectSpecular_Leaf
@@ -170,10 +182,13 @@ vec2 barkAuv = vec2( 0.0 ); vec2 barkGx = vec2( 0.0 ); vec2 barkGy = vec2( 0.0 )
     shader.vertexShader = vs;
     shader.fragmentShader = fs;
   };
-  const key = `veg_${o.wind ? 1 : 0}${o.fade ? 1 : 0}${o.leaf ? 1 : 0}${o.barkAtlas ? 1 : 0}${o.depth ? 1 : 0}_${trans}`;
+  const key = `veg_${o.wind ? 1 : 0}${o.fade ? 1 : 0}${o.leaf ? 1 : 0}${o.barkAtlas ? 1 : 0}${o.depth ? 1 : 0}${o.plant ? 1 : 0}_${trans}`;
   const prevKey = mat.customProgramCacheKey.bind(mat);
   mat.customProgramCacheKey = () => `${prevKey()}|${key}`;
 }
+
+/** GLSL: how dark a leaf is that gets the share `a` of the light; the same for the near forms and their far pictures. */
+export const PLANT_AO = (a: string): string => `( ${a} * ( 0.35 + 0.65 * ${a} ) )`;
 
 /** normal_fragment_begin without the back-face flip (leaf cards carry outward canopy normals). */
 function ShaderChunkNoFlip(): string {

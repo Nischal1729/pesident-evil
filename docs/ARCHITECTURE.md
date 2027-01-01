@@ -212,6 +212,14 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
 * Faces (`material.ts`): iris, pupil, whites and the shade of the lids are drawn round the axis of the eyeball (`Body.eye`); the texture has six
   texels for an iris. Pores and an oily sheen on skin, light that goes a little way round into the shade, and no reflections in painted hollows
   (line of the mouth, nostrils). Survivors have lashes (`lashes` in `hair.ts`, first level of detail only).
+* **Living faces** (`chars/face.ts`, `faces.ts`; survivors only): 36 shapes per head (lids, brows, cheeks, mouth, speech) from the avatars' facial files,
+  written by `dump_faces.py` (Blender) and `faces.py` into `faces.bin` (313 KB for all thirteen; after `pack.mjs` run `faces.py` again and raise its `?v=`).
+  They move the vertices of the first level of detail in the vertex shader (`CH_FACE`); weights and gaze stand in the character's row of the pose
+  texture, nothing is added to the draw calls, and nobody beyond that level is worked out. Blinking, small jumps of the eyes, breath and restless brows come by themselves.
+  `view.face` (null on the infected): `look(point | null, head = 0.6)` eyes, and the head by that share (the vector is kept: move it and they follow);
+  `set(mood, weight = 1, seconds = 0.5, add = false)`, `close(0..1, seconds)`, `blink()`, `say(mouth shapes | null, loudness)` (fed by `lips.ts`), and the numbers `tears`, `effort`
+  (out of breath), `free` (how much the head may turn). `view.eyesAt(out)`: the point between somebody's eyes. In a scene: `CastDef.mood` and `CastDef.eyes`.
+  Pictures: `tools/test/faces.mjs` (any cast, lens, light, expression).
 * The infected: body and shirt colour are taken in turn by `z.id` (no twins in a row), the rest comes from `z.variant`. `Skin.pattern` weaves plaid,
   checks or stripes into a shirt. Blood follows a baked field, opened up per person by large patches of noise and streaked along gravity; where the
   field peaks a wound is cut in, with a torn rim and a dark hole (relief from the same height as folds and pores).
@@ -297,6 +305,20 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
 * All items of a 26 m (small things) or 44 m (big things) cell and storey merge into one mesh per material; indoor cells are
   culled at 24/40 m. `warm.ts` lends lanterns, candles and stoves a pooled light while the camera is near.
 * `furniture.ts`: interiors only note where a chair, computer or supply station stands; the dresser places the model.
+* **Furniture kit** (`src/world/furniture/`): models built in code, no files. `mesh.ts` is the modeller (`mat(kind, colour)`, `box`, `bar`,
+  `tube`, `sweep`, `lathe`, `plate`, `sheet`, `cushion`; every edge can be rounded), `parts.ts` small parts (glides, screws, lofts),
+  `material.ts` the one material for all of them (kind, wear and grain sit in vertex attributes; kinds: paint chrome steel wood lam plastic
+  cloth hide rubber ply leaf perf clay soil gloss keys stone glass mirror). Models by file: `things.ts` chairs, desks, cupboards;
+  `street.ts` lamps, meters, pumps; `fixtures.ts` lights, fans, wash rooms; `halls.ts` halls, the BE floor seats; `sac.ts` the rest of BE's 13th floor; `doors.ts` hinges, panes, handles,
+  bolts, padlocks; `goals.ts` campaign things; `labThings.ts`; `busparts.ts`; `studio.ts` the title's radio booth; all names in `models.ts`.
+  - Place one with `pieceAt('name~size~size', x, y, z, yaw, colour?, shadow?)` or `leafGear(...)` (door leaves), both in `dressing/furniture.ts`; collision
+    stays with whoever places it. The dresser merges them per cell like its other items: near version up to 12 m, far version
+    (`lod` 1, few triangles) beyond it, and only the far one at Low. So a new model costs triangles, hardly any draw call.
+  - Elsewhere (cutscene sets, the halls' instanced seats): `furnitureGeometry(name or function, lod)` with `furnitureMaterial()`.
+  - Front is +z at yaw 0. Parts thinner than 4 mm on another surface vanish into it at a distance.
+  - What is done and what is still plain: `reference/OBJECTS.md`, counted by `tools/test/inventory.mjs`. Pictures at arm's length, in place:
+    `AT="name:x,y,z,size;…" D=1.2 node tools/test/run.mjs tools/test/closeups.mjs --size 800x600 --out dir`; models in a row: `tools/test/showroom.mjs`.
+* **Worn edges** of building parts: `src/world/surfaces/rim.ts` marks the free edges of every box and beam, the shader rounds and wears them (not at Low).
 * `objectiveProps.ts`: `createObjectiveProp(kind)` for everything the campaign lets you use (see docs/DESIGN.md).
   `heroBus.ts`: the last bus, parked in the bay with flap and door open; `drive()` moves it and drops its parked collision,
   `setRoll()` turns the wheels and shuts the door, `park()` puts it back. `src/story/busride.ts` is its inside for the last
@@ -328,7 +350,8 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
 A scene is data: shots (camera path, lens, length), `cast` (who stands where, which clip, what they wear, `need`: only if rescued),
 props, lights and a built set (`booth`, `bus`). The script runs in the simulation (`Ctx.cutscene`), so a co-op client sees the same scene
 through `shared.scene`; `Ctx.cue(id)` cuts to the shot of that name when the script reaches a line. `lips.ts` opens the speaker's jaw with
-the loudness of the recording. Solo: hold E to skip; co-op: everybody has to.
+the loudness of the recording. `mood: [[0, 'worried', 0.6], [4.2, 'smile', 0.5, 1.2]]` and `eyes: [[0, 'nasreen'], [3, 'camera', 0], [5, null]]` give the cast
+expressions and somebody to look at (seconds of the shot; see "Living faces"). Solo: hold E to skip; co-op: everybody has to.
 
 ## Sound — `src/audio/`, `src/core/AudioBridge.ts`
 

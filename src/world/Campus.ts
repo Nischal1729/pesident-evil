@@ -26,6 +26,7 @@ import { bakeSiteMap } from './surfaces/site';
 import { liftY } from './terrain';
 import { drawSigns, type SignUVs } from './signs';
 import { CROWN, TreeSystem, type TreeSpecies } from './trees';
+import type { PlantField } from './vegetation/garden/field';
 import { buildAdmissionHall } from './admissionHall';
 import type { ShellCtx } from './bayfacade';
 import { buildBackGate } from './backGate';
@@ -76,6 +77,8 @@ export interface CampusBuild {
   roadPolys: V2[][];
   lawnPolys: V2[][];
   updatables: ((dt: number, t: number) => void)[];
+  /** shrubs, beds and pot plants: update() before every frame (Game.ts) */
+  plants: PlantField;
 }
 
 /** Flat ground, left open over BE's basement (the void behind the lobby looks down into it, src/world/be/) and over GJB's sports hall dug out under the Quad. `o`: origin of the mesh. */
@@ -156,9 +159,10 @@ export class CampusBuilder {
     if (stains) this.group.add(stains);
     this.group.add(buildPowerLines(this.kit, streetWires));
     this.kit.flush(); lap('flush');
+    this.group.add(this.kit.plants.build(this.quality.viewDistance)); lap('plants');
     if (import.meta.env.DEV) this.group.userData.crowns = this.trees.crowns(); // tools/test/treewall.mjs
     this.group.add(this.trees.build({ viewDistance: this.quality.viewDistance })); lap('trees');
-    return { group: this.group, collision: this.collision, lamps: this.lamps, gates: this.gates, roadPolys: this.roadPolys, lawnPolys: this.lawnPolys, updatables: this.kit.updatables };
+    return { group: this.group, collision: this.collision, lamps: this.lamps, gates: this.gates, roadPolys: this.roadPolys, lawnPolys: this.lawnPolys, updatables: this.kit.updatables, plants: this.kit.plants };
   }
 
   // -----------------------------------------------------------------------------------------------

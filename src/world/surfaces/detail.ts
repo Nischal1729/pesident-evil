@@ -178,7 +178,7 @@ const MAIN = /* glsl */ `
 }`;
 
 /** Arrises (rim.ts) by kind, render / chips / wood: width and wear. Plaster and paint chip unevenly, polished stone hardly at all. */
-const RIM_WIDE = ['0.7 + 0.9 * texture2D(uSfNoise, vKW.xy * 1.7 + vKW.z * 1.3).g', '0.9', '1.0'], RIM_WEAR = ['0.5 * smoothstep(0.35, 0.8, texture2D(uSfNoise, vKW.zy * 2.3 + vKW.x).r)', '0.12', '0.1 + 0.5 * smoothstep(0.4, 0.8, texture2D(uSfNoise, vKW.xy * 1.9 + vKW.z * 2.1).r)'];
+const RIM_WIDE = ['0.7 + 0.9 * textureLod(uSfNoise, vKW.xy * 1.7 + vKW.z * 1.3, rimL).g', '0.9', '1.0'], RIM_WEAR = ['0.5 * smoothstep(0.35, 0.8, textureLod(uSfNoise, vKW.zy * 2.3 + vKW.x, rimL).r)', '0.12', '0.1 + 0.5 * smoothstep(0.4, 0.8, textureLod(uSfNoise, vKW.xy * 1.9 + vKW.z * 2.1, rimL).r)'];
 
 let wallSet: PBRSet | null = null;
 export function setDetailRender(s: PBRSet | null): void { wallSet = s; }
@@ -217,7 +217,7 @@ normal = normalize(mix(normal, kGeo, kIn * 0.75) + (viewMatrix * vec4(kBump, 0.0
     if (detail > 0) shader.fragmentShader = shader.fragmentShader.replace(kind === 0 ? '(viewMatrix * vec4(kBump, 0.0)).xyz);' : '#include <normal_fragment_maps>', (q) => q + RIM_NORMAL);
     injectWorldLighting(shader);
   };
-  m.customProgramCacheKey = () => `kit4_${kind}_${detail}_${useMap ? 1 : 0}_${o.step ?? 0}_${o.kind === 'render' && o.joints ? 1 : 0}_${o.board ?? ''}`;
+  m.customProgramCacheKey = () => `kit5_${kind}_${detail}_${useMap ? 1 : 0}_${o.step ?? 0}_${o.kind === 'render' && o.joints ? 1 : 0}_${o.board ?? ''}`;
   return m;
 }
 

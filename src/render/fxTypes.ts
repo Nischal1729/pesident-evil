@@ -27,6 +27,8 @@ export interface FxLike {
   arc?(points: THREE.Vector3[]): void;
   sparks?(point: THREE.Vector3, dir: THREE.Vector3): void;
   smokeColumn?(pos: THREE.Vector3, amount?: number): void;
+  /** what a wheel throws up at (x, y, z) while it goes with (vx, vz) */
+  wheel?(kind: 'dust' | 'dirt' | 'smoke' | 'spray' | 'leaves' | 'sparks', x: number, y: number, z: number, vx: number, vz: number, k: number): void;
   heal?(pos: THREE.Vector3): void;
   shockwave?(pos: THREE.Vector3, radius: number): void;
   molotov?(from: THREE.Vector3, to: THREE.Vector3, dur: number): void;

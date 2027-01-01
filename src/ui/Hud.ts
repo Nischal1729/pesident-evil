@@ -3,6 +3,7 @@ import { Hints } from './hints';
 import type { GameEvents } from '../core/Events';
 import type { Survivor } from '../sim/actors';
 import { NOTES, SCRIPT, SPEAKERS, lineSeconds } from '../sim/campaign/script';
+import { RIDE } from '../sim/ride/tuning';
 import { CHAIN, chainMult, defOf, HEAL, MOLOTOV_MAX, PERKS, slotDef, staminaMax, reloadZone, VEST } from '../sim/progress';
 import { CAN, ROLL } from '../sim/tricks';
 import type { Objective, V3 } from '../sim/shared';
@@ -72,6 +73,8 @@ export class Hud {
   private healthLag = el('div', 'hud-health-lag');
   private healthTxt = el('div', 'hud-health-txt');
   private stamina = el('div', 'hud-stamina');
+  /** on a machine: how fast, petrol, what state it is in */
+  private ride = el('div', 'hud-ride');
   private vest = el('div', 'hud-vest');
   private kit = el('div', 'hud-kit');
   private squad = el('div', 'hud-squad');
@@ -141,6 +144,9 @@ export class Hud {
     top.append(this.nameEl, this.healthTxt);
     vit.append(top, this.vest, this.health, this.stamina, this.kit);
     this.root.append(vit);
+    this.ride.innerHTML = '<div><b>0</b><small>km/h</small></div><span>Petrol</span><i class="fuel"><u></u></i><span>Machine</span><i class="state"><u></u></i>';
+    show(this.ride, false);
+    this.root.append(this.ride);
     this.cross.innerHTML = '<i></i><i></i><i></i><i></i><b></b>';
     this.minimap.width = this.minimap.height = 220;
     this.root.append(this.minimap);
@@ -276,6 +282,7 @@ export class Hud {
     this.updateTracker(world);
     this.updateWeapon(world, p);
     this.updateVitals(dt, p, world.shared.cards[p.id] ?? 0);
+    this.updateRide(world, p);
     // crosshair & hitmarker: the gap blooms with the sim's next-shot spread (world.playerSpread()), but it is an
     // indicator, not the cone: SPREAD_MAX is divided back out and the old 420 px/rad scale kept, since the
     // worst-case bound drew the ring about 2.6x wider than where shots cluster
@@ -404,6 +411,15 @@ export class Hud {
     const icons = (n: number, max: number, svg: string) => { let h = ''; for (let i = 0; i < max; i++) h += `<i class="${i < n ? 'on' : ''}">${svg}</i>`; return h; };
     set(this.throws, `<div class="${kind === 'grenade' ? 'sel' : ''}">${icons(p.grenades, GRENADE.max, NADE_SVG)}</div>${p.molotovs || kind === 'molotov' ? `<div class="fire ${kind === 'molotov' ? 'sel' : ''}">${icons(p.molotovs, MOLOTOV_MAX, BOTTLE_SVG)}</div>` : ''}${p.cans || kind === 'can' ? `<div class="tin ${kind === 'can' ? 'sel' : ''}">${icons(p.cans, CAN.max, CAN_SVG)}</div>` : ''}`);
     set(this.points, `${(world.points.get(p.id) ?? 0).toLocaleString('en-IN')}<small>points</small>${p.scrap ? `<b>${p.scrap}<small>scrap</small></b>` : ''}`);
+  }
+
+  private updateRide(world: World, p: Survivor): void {
+    const r = world.rides.of(p);
+    show(this.ride, !!r);
+    if (!r) return;
+    const q = this.ride.children, v = Math.round(r.m.speed * 3.6), f = r.fuel / r.m.spec.tank, h = r.hp / 100;
+    set(q[0].firstChild as HTMLElement, String(v));
+    for (const [i, k, low] of [[2, f, RIDE.low], [4, h, 0.35]] as const) { const u = q[i].firstChild as HTMLElement; u.style.transform = `scaleX(${Math.max(0, Math.min(1, k)).toFixed(3)})`; u.classList.toggle('low', k < low); }
   }
 
   private updateVitals(dt: number, p: Survivor, cards: number): void {
@@ -631,6 +647,8 @@ export class Hud {
       g.fillStyle = s.downed ? '#ffb020' : '#4fa3ff';
       g.beginPath(); g.arc(tx(s.pos.x), tz(s.pos.z), 4, 0, Math.PI * 2); g.fill();
     }
+    g.fillStyle = '#ffd24a';
+    for (const r of world.rides.list) if (r.marked && !r.seats[0]) { g.beginPath(); g.arc(tx(r.m.x), tz(r.m.z), 3.4, 0, Math.PI * 2); g.fill(); }
     for (const id in world.shared.things) {
       const t = world.shared.things[id];
       if (!t.prop || t.state !== 'ready' || t.prop === 'note' || Math.hypot(t.pos[0] - p.pos.x, t.pos[2] - p.pos.z) > 40) continue;

@@ -5,7 +5,7 @@ import { furnitureGeometry } from './furniture/kit';
 import { furnitureMaterial } from './furniture/material';
 import { rng } from './geom';
 import { col, type WorldKit } from './kit';
-import { cycad } from './landscape';
+import { potMix } from './vegetation/garden/choose';
 import type { V2 } from './layout';
 
 /**
@@ -84,10 +84,10 @@ export function clayPot(kit: WorldKit, x: number, y: number, z: number, s = 1, c
   const h = c?.getHex() ?? 0x8a5743; // (the model's own colour is #8a5743; the material reads colours as sRGB)
   kit.addInst(kit.instSet('pot', () => ({ geo: furnitureGeometry('pot_clay'), mat: furnitureMaterial(), colored: true })), new THREE.Vector3(x, y, z), x * 7.7 + z * 3.3, s, new THREE.Color().setRGB((h >> 16) / 0x8a, ((h >> 8) & 255) / 0x57, (h & 255) / 0x43, THREE.LinearSRGBColorSpace));
 }
-/** Clay pot with a leafy plant (instanced cycad clump), or with an areca palm of the furniture kit. */
+/** Clay pot with a leafy plant (which one: by place), or with an areca palm of the furniture kit. */
 export function pottedPlant(kit: WorldKit, x: number, y: number, z: number, s = 1, palm = false): void {
   if (palm) { pieceAt(`palm_pot~${s}`, x, y, z, x * 7.7 + z * 3.3); return; }
-  clayPot(kit, x, y, z, s * 1.05); cycad(kit, x, y + 0.36 * s, z, 0.75 * s);
+  clayPot(kit, x, y, z, s * 1.05); const [key, v] = potMix(x, z); kit.addPlant(key, x, y + 0.34 * s, z, Math.max(0.62, 0.85 * s) * (key === 'cordyline' || key === 'dumbcane' ? 0.8 : 1), { v });
 }
 
 /** Point on an arc around centre c at radius r and angle t (t measured from +X towards north, i.e. −Z). */

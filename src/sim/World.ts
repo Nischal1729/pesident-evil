@@ -22,6 +22,8 @@ import { Assignments } from './assignments';
 import { Hazards } from './hazards';
 import { CAN, Tricks } from './tricks';
 import { AMMO_PRICE, CHAIN, chainMult, defOf, DODGE, HEAL, reloadZone, slotDef, STAMINA, staminaMax, VEST } from './progress';
+import { Rides } from './ride/rides';
+import { RIDE } from './ride/tuning';
 import { Bus } from './bus';
 import { newShared, type Objective, type Shared, type Thing, type V3 } from './shared';
 
@@ -145,7 +147,7 @@ export type ThingHandler = (p: Survivor, t: Thing) => boolean | void;
 /** Anything that walks: survivors and zombies share the vertical state used in multi-level mode. */
 type Walker = { pos: THREE.Vector3; prev: THREE.Vector3; radius: number; height: number; vy: number; grounded: boolean };
 
-export type DamageCause = 'weapon' | 'grenade' | 'fire' | 'gas' | 'lpg';
+export type DamageCause = 'weapon' | 'grenade' | 'fire' | 'gas' | 'lpg' | 'ride';
 /** How far a shot wakes dormant infected (m). */
 const NOISE: Partial<Record<WeaponId, number>> = { pistol: 28, smg: 32, rifle: 40, shotgun: 42, revolver: 42, lmg: 45, crossbow: 5, arcgun: 24 };
 const SPECIAL_NAMES: Partial<Record<ZombieType, string>> = { brute: 'Brute', spitter: 'Spitter', screamer: 'Silenced', bloater: 'Popped', riot: 'Riot guard', proctor: 'Exam over' };
@@ -201,6 +203,7 @@ export class World {
   director = new Director(this);
   bus = new Bus(this);
   lift = new Lift(this);
+  rides = new Rides(this);
   /** the running campaign or endless extras (set by Game): ticked by the host */
   /** the college bell, once the campaign has started it */
   timetable: Timetable | null = null;
@@ -463,6 +466,7 @@ export class World {
     this.time += dt;
     for (const s of this.survivors) s.snapshotPrev();
     for (const z of this.zombies) z.snapshotPrev();
+    this.rides.snapshotPrev();
     const scene = this.shared.scene;
     if (scene) this.updateSkips(scene, inputs, dt);
     if (scene && !scene.live) { this.script?.update(dt); return; } // time stands still behind a cutscene
@@ -478,6 +482,7 @@ export class World {
     this.lift.update(dt);
     this.updateFields(dt);
     this.rebuildSpatial();
+    this.rides.update(dt);
     // survivors act one after another; the starting one rotates every tick, so when two players' shots would both
     // finish a zombie in the same tick, nobody (the host, the first to join) always gets the kill
     const ns = this.survivors.length;
@@ -492,6 +497,7 @@ export class World {
     }
     for (let i = 0; i < this.zombies.length; i++) this.updateZombie(this.zombies[i], i, dt);
     this.separate();
+    this.rides.settle(dt);
     this.updateGrenades(dt);
     this.hazards.update(dt);
     this.tricks.update(dt);
@@ -534,6 +540,7 @@ export class World {
   startGame(): void {
     this.state = this.mode === 'campaign' ? 'active' : 'prep';
     this.stateT = 25;
+    if (this.role !== 'client') this.rides.deal();
     if (this.mode === 'endless') this.events.emit('message', { text: 'Classes are cancelled. Something is coming down the Ring Road. Hold the main gate!', kind: 'warn' });
   }
 
@@ -737,7 +744,8 @@ export class World {
     }
     // a climbing body is on a scripted path and is left alone
     for (const s of this.survivors) {
-      if (!s.alive || s.mantle) continue;
+      if (!s.alive || s.mantle || s.rideId) continue;
+      this.rides.pushOut(s);
       this.forZombiesNear(s.pos.x, s.pos.z, 1.2, (z) => {
         if (!z.alive || z.mantle || passable(z) || Math.abs(z.pos.y - s.pos.y) > 1.2) return;
         const dx = s.pos.x - z.pos.x, dz = s.pos.z - z.pos.z;
@@ -752,7 +760,7 @@ export class World {
         }
       });
       for (const o of this.survivors) {
-        if (o === s || !o.alive || o.id < s.id || o.mantle || Math.abs(o.pos.y - s.pos.y) > 1.2) continue;
+        if (o === s || !o.alive || o.id < s.id || o.mantle || o.rideId || Math.abs(o.pos.y - s.pos.y) > 1.2) continue;
         const dx = o.pos.x - s.pos.x, dz = o.pos.z - s.pos.z;
         const min = s.radius + o.radius;
         const d2 = dx * dx + dz * dz;
@@ -810,7 +818,7 @@ export class World {
    * the map: a railing can be hopped over, and behind it may be a shaft or the inside of a building nobody ever built. In the air
    * the edge is felt half a metre ahead, so that nobody comes to stand on the railing either.
    */
-  private keepIn(p: Pick<Survivor, 'pos' | 'vel' | 'grounded'>, ox: number, oz: number): void {
+  keepIn(p: Pick<Survivor, 'pos' | 'vel' | 'grounded'>, ox: number, oz: number): void {
     const x = p.pos.x, z = p.pos.z, dx = x - ox, dz = z - oz, d = Math.hypot(dx, dz), y = p.pos.y;
     if (d < 1e-5) return;
     const k = p.grounded ? 0 : 0.55;
@@ -828,7 +836,7 @@ export class World {
   }
 
   /** Does whoever goes from (ox, y, oz) over (x, z) fall to death or out of the map? */
-  private abyss(x: number, y: number, z: number, ox: number, oz: number): boolean {
+  abyss(x: number, y: number, z: number, ox: number, oz: number): boolean {
     const g = this.collision.groundAt(x, z, y + 0.05), fall = y - g;
     if (fall < 2.6) return false;
     if (fall > DEADLY_FALL || !(this.nav instanceof LayeredNav)) return fall > DEADLY_FALL;
@@ -967,6 +975,7 @@ export class World {
       }
     }
     a.healP = s.healT;
+    a.tumbleP = s.tumbleT;
     if (s.downed && s.selfRevive && s.bleedout < 26.5) {
       s.selfRevive = false;
       this.revive(s, s.id);
@@ -1032,7 +1041,7 @@ export class World {
     // footsteps
     const sp = Math.hypot(s.vel.x, s.vel.z);
     a.speed = sp;
-    if (sp > 0.5 && s.grounded) {
+    if (sp > 0.5 && s.grounded && !s.rideId && s.tumbleT < 0) {
       s.stepAcc += sp * dt;
       const stride = sp > 5 ? 1.8 : sp > 3 ? 1.5 : 1.0;
       if (s.stepAcc > stride) {
@@ -1054,6 +1063,7 @@ export class World {
     a.localZ = (s.vel.x * fx + s.vel.z * fz) / ref;
     a.localX = (s.vel.x * rx + s.vel.z * rz) / ref;
     a.airborne = !s.grounded;
+    if (s.rideId) a.speed = a.localX = a.localZ = 0;
   }
 
   private startReload(s: Survivor): void {
@@ -1101,6 +1111,7 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   private updatePlayer(p: Survivor, input: PlayerInput | undefined, dt: number): void {
     if (!input) return;
+    if (p.rideId) input = this.rides.hands(p, input);
     p.aimYaw = input.yaw;
     p.aimPitch = input.pitch;
     p.anim.aimPitch = input.pitch;
@@ -1204,6 +1215,8 @@ export class World {
    */
   private movePlayer(p: Survivor, input: PlayerInput, dt: number, sprinting: boolean, wantsAim: boolean): boolean {
     // mantle in progress: scripted climb, no collision, movement, firing or interaction
+    if (p.tumbleT >= 0) { this.rides.tumble(p, dt); return true; }
+    if (p.rideId) { this.rides.drive(p, input, dt); return p.tumbleT >= 0; }
     if (p.mantle) {
       this.stepClimb(p, dt);
       if (!p.mantle) { this.events.emit('land', { actorId: p.id, position: p.pos }); p.netLanded = true; }
@@ -1407,11 +1420,11 @@ export class World {
   }
 
   muzzlePos(s: Survivor, out: THREE.Vector3): THREE.Vector3 {
-    const yaw = s.yaw;
+    const yaw = s.rideId ? s.aimYaw : s.yaw;
     const f = forwardFromYawPitch(yaw, 0, _muzF);
     const r = rightFromYaw(yaw, _dirR);
     const pistol = s.def.anim === 'pistol';
-    return out.set(s.pos.x, s.pos.y + (pistol ? 1.42 : 1.38), s.pos.z).addScaledVector(r, pistol ? 0.18 : 0.22).addScaledVector(f, pistol ? 0.62 : 0.78);
+    return out.set(s.pos.x, s.pos.y + (pistol ? 1.42 : 1.38) - (s.rideId ? 0.08 : 0), s.pos.z).addScaledVector(r, pistol ? 0.18 : 0.22).addScaledVector(f, pistol ? 0.62 : 0.78);
   }
 
   /**
@@ -1443,6 +1456,7 @@ export class World {
     const moving = Math.hypot(s.vel.x, s.vel.z) > 0.8;
     let spread = aiming ? s.def.spreadAim : s.def.spreadHip;
     spread *= (moving ? 1.5 : 1) * (1 + s.bloom) * (s.grounded ? 1 : 2);
+    const ride = this.rides.drives(s); if (ride) spread *= RIDE.wobble * (1 + RIDE.wobbleV * ride.m.speed / ride.m.spec.top);
     return spread;
   }
 
@@ -1657,7 +1671,7 @@ export class World {
         if (head) by.headshots++;
         const mult = chainMult(by.chain) * (this.quizRule === 'sprint' || this.quizRule === 'grace' ? 2 : 1);
         const base = def.bounty + (head ? 40 : 0) + (d?.kind === 'melee' ? 30 : 0) + (answering ? 25 : 0);
-        const label = isSpecial(z.type) ? SPECIAL_NAMES[z.type] ?? 'Kill' : answering ? 'Struck off the roll' : head ? 'Headshot' : d?.kind === 'melee' ? 'Sixer!' : cause === 'grenade' ? 'Grenade kill' : cause === 'fire' ? 'Roasted' : cause === 'lpg' ? 'Gas' : 'Kill';
+        const label = isSpecial(z.type) ? SPECIAL_NAMES[z.type] ?? 'Kill' : answering ? 'Struck off the roll' : head ? 'Headshot' : d?.kind === 'melee' ? 'Sixer!' : cause === 'ride' ? 'Run over' : cause === 'grenade' ? 'Grenade kill' : cause === 'fire' ? 'Roasted' : cause === 'lpg' ? 'Gas' : 'Kill';
         this.addPoints(by, Math.round(base * mult), mult > 1 ? `${label} ×${mult}` : label);
         this.assignments.kill({ z, by, head, melee: d?.kind === 'melee', cause, unaware, answering });
         if (def.scrap) for (const q of this.survivors) if (q.kind === 'player') q.scrap += def.scrap;
@@ -1788,8 +1802,9 @@ export class World {
   // ---------------------------------------------------------------------------------------------
   // Interactions: revive, stations, gate repair
   // ---------------------------------------------------------------------------------------------
-  getInteract(p: Survivor): { kind: 'revive' | 'card' | 'thing' | 'station' | 'repair' | null; target?: Survivor; thing?: Thing; station?: StationDef; gate?: GateState; prompt: InteractPrompt | null } {
-    if (!p.active) return { kind: null, prompt: null };
+  getInteract(p: Survivor): { kind: 'revive' | 'card' | 'thing' | 'station' | 'repair' | 'ride' | null; ride?: NonNullable<ReturnType<Rides['offer']>>; target?: Survivor; thing?: Thing; station?: StationDef; gate?: GateState; prompt: InteractPrompt | null } {
+    if (!p.active || p.tumbleT >= 0) return { kind: null, prompt: null };
+    if (p.rideId) return { kind: 'ride', prompt: null };
     for (const o of this.survivors) {
       if (o === p || !o.alive || !o.downed) continue;
       if (Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < 2.0 && Math.abs(o.pos.y - p.pos.y) < 1.5) {
@@ -1812,6 +1827,8 @@ export class World {
       if (w < nd) { nd = w; near = t; }
     }
     if (near) return { kind: 'thing', thing: near, prompt: { text: `${near.hold > 0 ? 'Hold E' : 'E'} · ${near.label}${near.cost ? ` (${near.cost})` : ''}`, progress: p.useId === near.id ? p.useP : 0, cost: near.cost, canAfford: pts >= near.cost } };
+    const ride = this.rides.offer(p);
+    if (ride) return { kind: 'ride', ride, prompt: { text: ride.text, progress: p.useId === 'ride' ? p.useP : 0, cost: 0, canAfford: true } };
     for (const st of STATIONS) {
       if (Math.hypot(st.pos[0] - p.pos.x, st.pos[1] - p.pos.z) > 2.0 || Math.abs(stationY(st) - p.pos.y) > 1.6) continue;
       let text = '';
@@ -1851,6 +1868,15 @@ export class World {
     p.anim.reviving = false;
     p.anim.show = false;
     if ((it.kind === 'thing' ? it.thing!.id : it.kind) !== p.useId || !input.interact) { p.useId = ''; p.useP = 0; }
+    if (it.kind === 'ride') {
+      const o = it.ride;
+      if (!o) { if (input.interactPressed) this.rides.leave(p); }
+      else if (!o.hold) { if (input.interactPressed) this.rides.use(p, o); }
+      else if (input.interact) {
+        p.useId = 'ride'; p.useP += dt / o.hold; p.anim.reviving = true; p.vel.multiplyScalar(0.2);
+        if (p.useP >= 1) { p.useId = ''; p.useP = 0; this.rides.use(p, o); }
+      }
+    }
     if (it.kind === 'card' && input.interact) {
       p.useId = 'card';
       p.useP = Math.min(1, p.useP + dt / SHOW.time);

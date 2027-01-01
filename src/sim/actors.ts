@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { slotDef, type PerkId } from './progress';
+import type { Machine } from './ride/machine';
 import type { WeaponDef, WeaponId, WeaponSlot } from './weapons';
 
 export type ActorKind = 'player' | 'npc' | 'zombie';
@@ -43,6 +44,9 @@ export interface AnimHints {
   dodgeX: number; // dodge direction relative to facing (right +)
   dodgeZ: number; // (forward +)
   healP: number; // using a healing item 0..1, -1 none
+  /** sits on this machine: 0 at the bars, 1 behind; `on` 0..1 while getting on */
+  mount: { m: Machine; seat: 0 | 1; on: number } | null;
+  tumbleP: number; // thrown off a machine: rolling 0..1, -1 none
 }
 
 export function newAnim(): AnimHints {
@@ -50,7 +54,7 @@ export function newAnim(): AnimHints {
     speed: 0, localX: 0, localZ: 0, aiming: false, aimPitch: 0, fireT: 99, reloading: false, reloadP: 0, meleeP: -1, switchP: -1,
     airborne: false, hitT: 99, hitDirX: 0, hitDirZ: 0, dead: false, deadT: 0, deathVariant: 0, downed: false, reviving: false, show: false,
     attackP: -1, throwP: -1, weapon: null, wave: false,
-    act: 'none', actP: -1, gib: 0, armor: 0, dodgeP: -1, dodgeX: 0, dodgeZ: 0, healP: -1,
+    act: 'none', actP: -1, gib: 0, armor: 0, dodgeP: -1, dodgeX: 0, dodgeZ: 0, healP: -1, mount: null, tumbleP: -1,
   };
 }
 
@@ -90,6 +94,8 @@ export interface Look {
   pants: string;
   shoes: string;
   accessory?: string;
+  /** somebody who has settled down: the movement they are in while they stay where they are (render/chars/survivor.ts `settled`) */
+  act?: string;
   seed: number;
 }
 
@@ -163,6 +169,9 @@ export class Survivor extends Actor {
   /** the shot being fired is one of them */
   hotShot = false;
   healT = -1;
+  /** the machine they sit on (ride/rides.ts, 0 none), and being thrown off one: progress 0..1, -1 none */
+  rideId = 0;
+  tumbleT = -1;
   /** one self-revive (the antiserum) */
   selfRevive = false;
   /** using something that takes time (E held): thing id and progress 0..1 */

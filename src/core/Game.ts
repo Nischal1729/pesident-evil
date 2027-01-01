@@ -41,11 +41,14 @@ import { addDoorPrisms } from '../sim/doors';
 import { knockSounds } from './knocks';
 import { addLiftPrisms } from '../sim/lift';
 import { LiftView } from '../world/lift';
+import { RideView } from '../render/RideView';
+import { RIDE } from '../sim/ride/tuning';
 import { CHAPTERS, setupWorld } from '../sim/campaign/chapters';
 import { BUS_HALF } from '../sim/bus';
 import { NightShift } from '../sim/campaign/night';
 import { Campaign, type Checkpoint } from '../sim/campaign/run';
 import { gradeSheet } from '../sim/campaign/grades';
+import { TITLE } from '../story/title';
 import { Cutscenes } from '../story/Cutscenes';
 import { Lips } from '../story/lips';
 import { StoryOverlay } from '../story/overlay';
@@ -69,19 +72,13 @@ const SQUAD: { name: string; voice: 'male' | 'female'; weapon: 'rifle' | 'smg' |
   { name: 'Manjunath (Security)', voice: 'male', weapon: 'shotgun', acc: 0.66, look: { body: 'male', skin: '#6b3f28', hair: '#161210', shirt: '#26324f', pants: '#1f2430', shoes: '#111111', accessory: '#1d2f6f', seed: 45 } },
 ];
 
+const _gateY = new THREE.Vector3(0, 1, 0);
 const _gateX = new THREE.Vector3(1, 0, 0);
 const _gateZ = new THREE.Vector3();
 const _gateQ = new THREE.Quaternion();
 const _camO = new THREE.Vector3();
 const _menuTo = new THREE.Vector3();
 const MENU_ENV = { power: 1, fog: 0, rain: 0 };
-/** Title shots: from, to, looking at, field of view, hour. */
-const MENU_SHOTS: { a: V3; b: V3; at: V3; fov: number; tod: number }[] = [
-  { a: [205, 5.1, -134], b: [197, 5.3, -131.5], at: [150, 8.8, -117], fov: 50, tod: 0.35 },
-  { a: [41, 7.8, -61.5], b: [45.5, 7.9, -64], at: [64, 9.4, -82], fov: 58, tod: 0.42 },
-  { a: [133, 4.9, -125.4], b: [126, 5.1, -126], at: [90, 9.2, -117], fov: 56, tod: 0.32 },
-  { a: [101, 43, -22], b: [95, 39, -31], at: [200, 6, -120], fov: 52, tod: 0.5 },
-];
 
 export class Game {
   engine!: Engine;
@@ -99,6 +96,7 @@ export class Game {
   story!: StoryView;
   tricks!: TrickView;
   private lift!: LiftView;
+  private rideView!: RideView;
   private doorPrisms = new Map<string, number[]>();
   private campaign: Campaign | null = null;
   /** what the running (or last) game was started with, for "try again" */
@@ -193,6 +191,7 @@ export class Game {
     this.campus = builder.build();
     for (const [id, g] of this.campus.gates) this.gateBase(id, g.panels);
     this.engine.scene.add(this.campus.group);
+    this.engine.scene.onBeforeRender = (r, _s, cam) => this.campus.plants.update(r as THREE.WebGLRenderer, cam);
     this.menu.setProgress(0.75, 'Dressing the set…');
     await nextFrame();
     const propLoader = Object.values(propModules)[0];
@@ -232,9 +231,11 @@ export class Game {
     this.tricks = new TrickView(this.engine.scene);
     this.lift = new LiftView(this.engine.scene);
     this.tricks.build();
+    this.rideView = new RideView(this.engine.scene);
+    await this.rideView.load(this.assets, this.q);
     await this.story.load(this.assets);
     this.story.bus = propsGroup?.userData.heroBus ?? null; // the finale drives the bus that stands in the bay
-    this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay });
+    this.scenes = new Cutscenes({ scene: this.engine.scene, assets: this.assets, lib: this.charLib, chars: this.chars, sky: this.sky, post: this.post, overlay: this.overlay, later: () => [this.stationMarkers] });
     void this.scenes.preload();
     const fxLoader = Object.values(fxModules)[0];
     if (fxLoader) {
@@ -581,7 +582,7 @@ export class Game {
     if (this.fx) this.fx.probe = world.collision;
     this.physics.attach(world);
     this.physics.onRest = (x, y, z, s) => this.fx?.bloodPool?.(new THREE.Vector3(x, y, z), (0.8 + Math.random() * 0.5) * s);
-    this.physics.loose.onKnock = knockSounds(this.audio.audio);
+    this.physics.loose.onKnock = this.physics.toppled.onKnock = knockSounds(this.audio.audio);
     this.physics.onDrip = (x, y, z, size, several) => this.fx?.drip?.(x, y, z, size, several);
     this.detach.push(() => this.physics.detach());
     const ev = world.events;
@@ -719,6 +720,7 @@ export class Game {
     this.chars.sync({ survivors: [], zombies: [] } as unknown as World, 1, 0, this.engine.camera.position);
     this.grenades.update(null, 1, 0);
     this.tricks.reset();
+    this.rideView.reset();
     this.story.reset(this.fx);
     this.scenes?.end(this.engine.camera);
     this.overlay.off();
@@ -801,8 +803,10 @@ export class Game {
       const cs = e.renderer.domElement.style;
       if (cs.opacity !== '1') cs.opacity = '1'; // the title fades between its shots
       this.lips.update(dt, w, this.chars);
+      this.scenes?.title(null, 0, 0, e.camera);
       this.scenes?.prepare(w, dt, e.camera.position);
       this.overlay.decide(w);
+      this.rideView.update(dt, alpha, w, this.physics, this.fx);
       this.chars.sync(w, alpha, dt, e.camera.position);
       this.physics.update(dt, e.camera.position);
       this.grenades.update(w, alpha, dt);
@@ -811,6 +815,7 @@ export class Game {
       const jolt = this.lift.update(w, dt, e.camera, p.pos, w.env.power);
       if (jolt) this.rig.addShake(jolt);
       const pp = new THREE.Vector3().lerpVectors(p.prev, p.pos, p === me ? alpha : 1);
+      this.rideCamera(dt, w, me);
       const sprinting = this.pin.sprint && this.pin.moveZ > 0 && Math.hypot(p.vel.x, p.vel.z) > 5;
       this.rig.blocks.length = 0;
       if (w.bus?.active) this.rig.blocks.push({ x: w.bus.x, y: w.bus.y, z: w.bus.z, yaw: w.bus.yaw, len: BUS_HALF.l * 2, wide: BUS_HALF.w * 2, high: 3.1 });
@@ -835,7 +840,7 @@ export class Game {
       this.post.render(dt, me.alive ? THREE.MathUtils.clamp(1 - me.health / 40, 0, 1) : p !== me ? 0.35 : 1);
     } else {
       this.menuT += dt;
-      if (this.preview) { this.previewCamera(); this.engine.renderer.domElement.style.opacity = '1'; } else this.menuCamera(this.menuT);
+      if (this.preview) { this.scenes?.title(null, 0, dt, this.engine.camera); this.previewCamera(); this.engine.renderer.domElement.style.opacity = '1'; } else this.menuCamera(this.menuT, dt);
       this.sky.follow(this.engine.camera.position);
       this.setTime(this.preview ? 0.06 : this.menuTod);
       this.sky.setEnvironment(MENU_ENV, dt);
@@ -852,6 +857,25 @@ export class Game {
     this.preview?.mixer.update(dt);
     if (!this.rafId) this.rafId = requestAnimationFrame(this.frame);
   };
+
+  /** On a machine the view turns with it and looks into the bend, unless the mouse is being used; the rest is up to the rig. */
+  private rideCamera(dt: number, w: World, me: Survivor): void {
+    const r = w.rides.of(me), C = RIDE.cam, i = this.input;
+    this.rig.ride = r ? 0.001 + Math.min(1, r.m.speed / C.full) : 0;
+    this.post.rush = this.rig.rush * C.rush;
+    if (!r) { this.rideYaw = NaN; return; }
+    this.rig.tilt = r.m.lean; this.rig.rough = r.m.air > 0.03 ? 0 : C.rough[r.m.ground] * Math.min(1, r.m.speed / C.full) * 1.1 + (r.m.slip ? 0.0016 : 0);
+    if (r.m.thump > 1.6 || r.m.bump > 2) this.rig.addShake(Math.min(0.5, Math.max(r.m.thump - 1, (r.m.bump - 1.2) * 0.6) * 0.07));
+    const m = r.m, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    if (Number.isNaN(this.rideYaw)) { this.rideYaw = m.yaw; i.sinceLook = 0.6; }
+    const turned = wrap(m.yaw - this.rideYaw); this.rideYaw = m.yaw;
+    if (me.aiming || me.sinceFire < 1 || i.sinceLook < C.after || m.v < -0.2) return;
+    const k = Math.min(1, dt * C.follow) * Math.min(1, m.speed / 2.5) * Math.min(1, i.sinceLook - C.after);
+    const want = m.yaw - m.lean * C.into;
+    i.yaw += turned * Math.min(1, k * 8) * 0.5 + wrap(want - i.yaw) * k;
+    i.pitch += (C.pitch + m.pitch * 0.5 - i.pitch) * k * 0.5;
+  }
+  private rideYaw = NaN;
 
   /** Debug/testing: advance the simulation synchronously (works in background tabs). */
   debugStep(seconds: number, input?: Partial<PlayerInput>): void {
@@ -932,12 +956,14 @@ export class Game {
   }
 
   /** Behind the title: four slow moves over the campus at the hour the story starts, with a dip to black between them. */
-  private menuCamera(t: number): void {
-    const cam = this.engine.camera, T = 17, k = Math.floor(t / T) % MENU_SHOTS.length, f = (t % T) / T, m = MENU_SHOTS[k];
+  private menuCamera(t: number, dt = 0): void {
+    const cam = this.engine.camera, T = 17, k = Math.floor(t / T) % TITLE.length, f = (t % T) / T, m = TITLE[k];
     cam.position.set(m.a[0], m.a[1], m.a[2]).lerp(_menuTo.set(m.b[0], m.b[1], m.b[2]), f);
     cam.lookAt(m.at[0], m.at[1], m.at[2]);
     if (Math.abs(cam.fov - m.fov) > 0.1) { cam.fov = m.fov; cam.updateProjectionMatrix(); }
     this.menuTod = m.tod + f * 0.02;
+    cam.updateMatrixWorld();
+    this.scenes?.title(m, f * T, dt, cam);
     const e = Math.min(1, Math.min(f * T, T - f * T) / 0.9);
     this.engine.renderer.domElement.style.opacity = String(Math.round(Math.max(t < 1 ? 1 : 0.02, e) * 50) / 50);
   }
@@ -960,6 +986,13 @@ export class Game {
     const base = this.gateBase(id, vis.panels);
     const [ix, iz] = gateInward(def.a, def.b);
     vis.panels.forEach((panel, i) => {
+      const open = id === 'main' ? this.scenes?.gate ?? null : null;
+      if (open !== null) { // (a scene has it open, or being shut: both halves of a wing swing in round their post)
+        const post = i < 2 ? def.a : def.b, away = Math.hypot(vis.closedPos[i].x - post[0], vis.closedPos[i].z - post[1]), q = open * 1.5, ux = (def.b[0] - def.a[0]) * (i < 2 ? 1 : -1), uz = (def.b[1] - def.a[1]) * (i < 2 ? 1 : -1), l = Math.hypot(ux, uz);
+        const cx = (ux / l) * Math.cos(q) + ix * Math.sin(q), cz = (uz / l) * Math.cos(q) + iz * Math.sin(q);
+        panel.position.set(post[0] + cx * away, vis.closedPos[i].y, post[1] + cz * away);
+        panel.quaternion.copy(base[i]).premultiply(_gateQ.setFromAxisAngle(_gateY, Math.atan2(ux, uz) * -1 + Math.atan2(cx, cz))); return;
+      }
       if (vis.pose) { vis.pose(panel, i, cur, base[i], vis.closedPos[i]); panel.position.x += shake; return; }
       const fall = cur * (Math.PI / 2 - 0.05) * (i % 2 ? 1 : 0.92);
       // the leaf's local +Z after its base yaw decides which way a +X tilt topples it; always topple inward

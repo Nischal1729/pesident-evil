@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cameraPivot, cameraPose, CAM_VIEWS, forwardFromYawPitch, type CamView } from '../sim/aim';
 import type { StaticCollision } from '../sim/Collision';
+import { RIDE } from '../sim/ride/tuning';
 
 const _desired = new THREE.Vector3();
 const _dir = new THREE.Vector3();
@@ -44,6 +45,14 @@ export class CameraRig {
 
   constructor(private camera: THREE.PerspectiveCamera, private collision: StaticCollision) {}
 
+  /** 0..1: sits on a machine; and how fast that is, in shares of its top speed: the camera stands further back and sees more */
+  ride = 0; private rideK = 0; private pace = 0;
+  /** how rough the ground is under it, and how far it leans: a little of both is felt in the picture */
+  rough = 0; tilt = 0; private tiltS = 0; private roughS = 0;
+  /** 0..1 how much the edges of the picture rush by (Post.rush) */
+  get rush(): number { return this.rideK * this.pace * this.pace; }
+  private rideView: CamView = { dist: 0, shoulder: 0, up: 0 };
+
   addShake(a: number): void { this.shake = Math.min(1.2, this.shake + a); }
 
   private pivotY: number | null = null;
@@ -60,6 +69,9 @@ export class CameraRig {
     this.easedView.dist += (tv.dist - this.easedView.dist) * ve;
     this.easedView.shoulder += (tv.shoulder - this.easedView.shoulder) * ve;
     this.easedView.up += (tv.up - this.easedView.up) * ve;
+    this.rideK += ((this.ride > 0 ? 1 : 0) - this.rideK) * Math.min(1, dt * 3.5); this.pace += (Math.max(0, this.ride - 0.001) - this.pace) * Math.min(1, dt * 2.2);
+    let view = this.easedView;
+    if (this.rideK > 0.002) { const C = RIDE.cam, k = this.rideK; view = Object.assign(this.rideView, view); view.dist += (C.back + C.backV * this.pace) * k; view.up += (C.up + C.upV * this.pace) * k; view.shoulder *= 1 - 0.75 * k; }
     this.shake = Math.max(0, this.shake - dt * 2.2);
     const tgt = _pivot.copy(target);
     // smooth the pivot height so snapping up steps / onto ramps doesn't jolt the camera (jumps still read)
@@ -67,8 +79,8 @@ export class CameraRig {
     else this.pivotY += (tgt.y - this.pivotY) * Math.min(1, dt * 14);
     tgt.y = this.pivotY;
     if (downed) tgt.y -= 0.9;
-    cameraPose(tgt, yaw, pitch, this.aimBlend, _desired, _dir, this.shoulderS, this.easedView);
-    cameraPivot(tgt, yaw, this.aimBlend, _pivot, this.shoulderS, this.easedView);
+    cameraPose(tgt, yaw, pitch, this.aimBlend * (1 - 0.55 * this.rideK), _desired, _dir, this.shoulderS, view);
+    cameraPivot(tgt, yaw, this.aimBlend, _pivot, this.shoulderS, view);
     // collision pull-in (sphere-ish: test a few rays)
     const toCam = _desired.clone().sub(_pivot);
     const full = toCam.length();
@@ -97,11 +109,18 @@ export class CameraRig {
       this.camera.position.x += Math.sin(this.t * 61) * s;
       this.camera.position.y += Math.sin(this.t * 47 + 1) * s;
     }
-    this.camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    let pj = 0, rj = 0;
+    if (this.rideK > 0.002) {
+      this.tiltS += (this.tilt - this.tiltS) * Math.min(1, dt * 5); this.roughS += (this.rough - this.roughS) * Math.min(1, dt * 9);
+      const n = this.roughS * this.rideK, t = this.t;
+      pj = n * (Math.sin(t * 71) * 0.6 + Math.sin(t * 43 + 2) * 0.4); rj = n * 0.8 * Math.sin(t * 57 + 1) - this.tiltS * RIDE.cam.tilt * this.rideK;
+      this.camera.position.y += n * 1.2 * Math.sin(t * 64 + 0.5);
+    } else this.tiltS = this.roughS = 0;
+    this.camera.rotation.set(pitch + pj, yaw, rj, 'YXZ');
     forwardFromYawPitch(yaw, pitch, _dir);
     this.offAlong = _desired.subVectors(this.camera.position, target).dot(_dir);
     this.offRest.copy(_desired).addScaledVector(_dir, -this.offAlong).applyAxisAngle(_up, -yaw);
-    const fov = this.baseFov * THREE.MathUtils.lerp(1, 0.72, this.aimBlend) + (sprinting ? 5 : 0);
+    const fov = this.baseFov * THREE.MathUtils.lerp(1, 0.72, this.aimBlend) + (sprinting ? 5 : 0) + RIDE.cam.fov * this.pace * this.rideK;
     if (Math.abs(this.camera.fov - fov) > 0.05) {
       this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 10);
       this.camera.updateProjectionMatrix();

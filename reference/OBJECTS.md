@@ -20,7 +20,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Edges of every building part, frame, rail, step, counter | `buildings.ts` box / beam, `surfaces/rim.ts` | 66575 | rounded, worn arris in the shader, no triangles | 1 | done |
 | Plastic shell chair, orange chair, stool | by name, all buildings | 662 + 37 + 40 | kit `chair`, `chair_orange`, `stool` | 1 | done |
 | Screen, keyboard, mouse | BE, MRD | 227 | kit `computer` | 1 | done |
-| Screen with tower (`pc`, `pc_on`) | GJB exam halls, labs | 117 | model | 2 | fine |
+| Screen with tower (`pc`, `pc_on`) | GJB exam halls | 117 | model | 2 | fine |
 | Ceiling fan | BE | 101 | kit `fan_ceiling` | 2 | done |
 | Ceiling fan, dark | `gjb/foodkit.ts` darkFan, `gjb/rooms.ts`, `gjb/examhalls.ts`, `gblock.ts` | 30 ▫ + | boxes | 2 | todo |
 | Flat ceiling light, LED line | every builder, `flight`, `light` | 700 ▫ | boxes | 3 | edges |
@@ -31,7 +31,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Street lamps | `Campus.ts` buildLamps | 502 ▫ | beams, boxes | 2 | waits (edges helper) |
 | Potted palm | `shapes.ts` pottedPlant; `hostel.ts` areca; `hostelGarden.ts` pot | 92 + 44 + 75 ▫ | kit `palm_pot`, `pot_clay` | 1 | done |
 | Cube planter with cycad | `landscape.ts` planterCube | 46 ▫ | kit `planter_cube`, plants as they were | 1 | done |
-| Doors, leaves, handles | every builder | ~900 ▫ | boxes | 1 | todo: kit door furniture + edges |
+| Doors, leaves, handles | BE, its 12th and 13th floor, MRD; GJB | ~900 ▫ | kit `leaf_gear` (hinges, beaded pane, pull, bolt, padlock, lever, kick plate) | 1 | BE, MRD done; GJB waits (GJB) |
 | Window frames, mullions | `gjb/faceKit.ts`, `openings.ts`, `bayfacade.ts` | ~3300 ▫ | boxes | 2 | edges |
 | Railings, hand rails | every builder | ~2500 ▫ | beams | 1 | edges |
 | Stair nosings, skirtings, copings | every builder | ~1500 ▫ | boxes | 2 | edges |
@@ -56,10 +56,12 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Campus bins (`bin`, `bin_wet`), bench, café set, water cooler | `Props.ts` | models | fine |
 | Supply stations: armoury, perks, workbench, prize box, stores | 9 | models | fine |
 | Gun stands, ammunition crate, medkit | `Props.ts`, `render/dropProps.ts` | models, rounded boxes | fine |
-| Objective things: radio, screens, standee, generator parts | `objectiveProps.ts` | boxes and cylinders in part | 1, todo: photograph each |
+| Objective things, weak ones: battery, centrifuge, sample case, ID card, weight on the note, siren, relief crate with its parachute | `objectiveProps.ts`, models in `furniture/goals.ts` | 7 | own models (lettering, lamps and pivots from `kit_obj.glb`) | 1 | done |
+| Objective things, the other 25: generator, fuel can, breaker, AV desk, radio, bell, medkit, tool box, workbench, stalls, doors … | `objectiveProps.ts` | 25 | models | 1 | fine (photographed one by one) |
+| Remote for the slides on the Opera House lectern (was not there to be seen) | `objectiveProps.ts`, `furniture/goals.ts` | 1 | own model, green light when it can be pressed | 1 | done |
 | Lift car and doors | `lift.ts` | boxes | done |
-| Announcer's booth (title) | `story/booth.ts` | boxes in part | 2, todo |
-| Inside of the bus (opening) | `story/busride.ts` | model, a few boxes | 2, todo |
+| Announcer's booth (title): mixing desk, microphone on its arm, lamp, screen, door, shelf | `story/booth.ts`, models in `furniture/studio.ts` | 7 | own models; room, table, notes stay | 2, done |
+| Inside of the bus (last scene): 38 seats, grab handles, radio, luggage on the racks | `story/busride.ts`, models in `furniture/busparts.ts` | own models; shell, rails, dash from the file | done |
 
 ## Gate, forecourt, outside
 
@@ -111,7 +113,8 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Food hall: tables, benches, chairs, counters, buffet, cake cases, coolers | `gjb/foodhall.ts`, `gjb/foodkit.ts` | 1700 ▫ | boxes, cylinders | 1 | waits (GJB) |
 | Exam centre: cubicles, oak doors, racks, task chairs, lift front | `gjb/examhalls.ts` | 1728 ▫ | boxes | 1 | waits (GJB) |
 | Class and lab rooms: bench desks, teacher's table, lab benches, cubicles, almirahs, oak chairs | `gjb/rooms.ts` | 1313 ▫ | boxes | 1 | waits (GJB) |
-| Parking: labs, store, pipes, signs, wheel stops | `gjb/parking.ts` | 2347 ▫ | boxes | 1 | waits (second helper, rooms from footage) |
+| Parking: labs (PIL, lobby, Robotics) | `gjb/labs.ts` | 251 placed | kit `desk_lab`, `chair_lab`, `counter_lab`, `pc_tower`, `screen`, `keyboard`, `drives`, `carton`, `printer`, `projector_mount`, `lamp_bay`, `cabinet_lab`, `curtain`, `board_black`, `panel_back`, `arm_robot`, `drone` (`furniture/labThings.ts`) | 1 | done |
+| Parking: storeys, lane, store | `gjb/parking.ts`, `gjb/labParts.ts` | ▫ | beams, fins, walls with real openings, round pipes, plates from one sheet | 1 | done; edges |
 | Cafeteria at the lawn: tables, chairs, ring lamps | `gjb/interiors.ts` | 155 ▫ | boxes | 1 | waits (second helper, rooms from footage) |
 | Gym G-1, sports hall: stands, hoops, mats | `gjb/sportshall.ts` | 1116 ▫ | machines of its own, curved (`gjb/gym.ts`, `gjb/gymkit.ts`); stands boxes | 2 | gym done; sports hall stands waits (GJB) |
 | Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | boxes | 2 | waits (GJB) |
@@ -124,9 +127,10 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 |---|---|---|---|---|---|
 | Canteen sets, waiting benches, desks, desk benches, almirahs, counters, coolers, bins, pin boards, stacked chairs | `mrdInterior.ts` | 80 | kit | 1 | done |
 | Auditorium seats (331), stage lectern, cups, draped table | `mrdHall.ts` | 72 rows | kit | 1 | done |
-| Wall fans | `mrdInterior.ts` | 328 ▫ | boxes | 2 | waits (MRD) |
-| Brass lamp with marigolds, blue letters, basketball boards, loudspeakers | `mrdHall.ts` | 60 ▫ | boxes, cylinders | 2 | waits (MRD) |
-| Doors with long handles, glazing | `mrdInterior.ts` | 600 ▫ | boxes | 1 | waits (MRD) |
+| Wall fans | `mrdParts.ts` wallFan | 5 | kit `fan_wall` | 1 | done |
+| Brass lamp with marigolds, blue letters on the lectern, hung loudspeakers | `mrdHall.ts` | 4 | kit `lamp_brass`, `letters_pesu`, `speaker_hung` | 1 | done |
+| Basketball boards, air duct | `mrdHall.ts` | 20 ▫ | boxes; the duct round | 1 | fine |
+| Doors with long handles, glazing | `mrdInterior.ts`, `mrdParts.ts`, `mrdHall.ts` | 600 ▫ | kit `leaf_gear` | 1 | done |
 | Theatre side: condensers, canopy, fire exit, meter board | `mrdShell.ts` | 1227 ▫ | kit coolers, window, `box_meter`, door levers; canopy, fire exit boxes | 2 | done; rest edges |
 
 ## B / BE
@@ -138,7 +142,10 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Wash rooms: cubicles, basins, mirror | `be/furnish.ts` | 81 ▫ | kit `wc_row`, `wash_row`, `mirror_wall` | 2 | done |
 | Notice stands, security desk, table with water, lift fronts | `be/furnish.ts` furnishHall | 87 ▫ | kit `stand_castor`, `counter`, `lift_front`, `screen_wall`, `board_pvc` | 1 | done |
 | Fire points, collapsible gates, padlocks | `be/interior.ts` | 1170 ▫ | kit `cab_hose`, `gong`; gates bars | 1 | fire points done; gates edges |
-| 13th floor: everything | `beTop.ts` | 5331 ▫ | boxes | 1 | waits (BE) |
+| 13th floor: seats without legs and low tables under the gallery, entrance doors | `beTop.ts` | 62 | kit `seat_floor`, `table_floor`, `leaf_gear` | 1 | done |
+| 13th floor: red canteen chairs, padded study chairs, woven armchairs, swivel stools | `beTop.ts` | 208 | kit `chair_tub`, `chair_pad`, `chair_woven`, `stool_swivel` | 1 | done |
+| 13th floor: canteen tables (one turned over), glass study tables, reading tables with bar lamps, high and terrace tables, booths | `beTop.ts` | 42 | kit `table_canteen`, `table_glass`, `table_read`, `lamp_bar`, `table_high`, `table_picnic`, `booth_bench`, `booth_table` | 1 | done |
+| 13th floor: jars, planters and urns (the plants are others' work), busts, shelf goods, gas stoves, pots, throne of pens | `beTop.ts` | 49 | kit `jar_belly`, `planter_box`, `urn_tall`, `bust`, `goods`, `stove_gas`, `pot_cook`, `throne_pens` | 1–2 | done |
 | Front: pots, vent boxes, bins, louvres | `bblock.ts` | 180 ▫ | kit `vent_box`, `bin_wheels`, palms; louvres boxes | 1 | done; louvres edges |
 | Hydrant cabinet, ATM sign, transformer yard | `beShell.ts` | 180 ▫ | dresser `hosebox`, kit `standpipe`; rest boxes | 1 | hydrants done; rest edges |
 | North side: barricade, planks, drain covers | `beNorth.ts` | 134 ▫ | boxes | 3 | todo |

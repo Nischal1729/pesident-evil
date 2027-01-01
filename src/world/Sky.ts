@@ -363,7 +363,25 @@ export class Sky {
   private world: StaticScene | null = null;
   private far: FarShadow | null = null;
   private grid: LightGrid | null = null;
-  private gridFrames = 0; // the first frames belong to the menu: work faster there
+  private pace = 12;
+  private paceAt = 0;
+  private paceSum = 0;
+  private paceN = 0;
+  private paceBest = 1e3;
+  /**
+   * Work on the light grid for this frame, in lamps. The card does it, so only the time between frames tells what it can
+   * take: more every few frames, half as much as soon as the frames get a quarter longer than they were at their best.
+   */
+  private gridPace(): number {
+    const now = performance.now(), dt = now - this.paceAt; this.paceAt = now;
+    if (dt > 400) return this.pace; // the first frame, or the page was away
+    this.paceSum += dt;
+    if (++this.paceN < 5) return this.pace;
+    const avg = this.paceSum / this.paceN; this.paceSum = this.paceN = 0;
+    this.paceBest = Math.min(this.paceBest * 1.01, avg);
+    this.pace = avg > Math.max(12, this.paceBest) * 1.25 ? Math.max(1, this.pace >> 1) : Math.min(16, this.pace + 1);
+    return this.pace;
+  }
   private rainFx: Rain | null = null;
   private readonly farSize: number;
   private readonly tmp = new THREE.Vector3();
@@ -379,7 +397,7 @@ export class Sky {
       }
     }
     this.far?.update(this.lightDir);
-    if (this.grid && !this.grid.done) this.grid.update(frame.grid.on ? 2.5 : 60, ++this.gridFrames < 90 ? 16 : 6, this.camera?.position);
+    if (this.grid && !this.grid.done) this.grid.update(frame.grid.on ? 2.5 : 60, this.gridPace(), this.camera?.position);
     syncWorldLight();
   }
 
