@@ -5,6 +5,7 @@ import { driveFootpathZ, GJB_EAST, GJB_HALL, GJB_L1, GJB_LOBBY, gjbcEastX, type 
 import { collideWallWith, wallWith, type Opening } from '../openings';
 import type { SignUVs } from '../signs';
 import { colonnadeFrom, curtain, dist, FACE, skin, slopedWall } from './faceKit';
+import { PASSAGE } from './operaFoyer';
 import { buildEastVolumes } from './eastupper';
 import { rect } from './util';
 
@@ -89,7 +90,8 @@ function colonnade(kit: WorldKit): void {
     { s0: F.porch, s1: F.s1, solid: [[5.05, L1], [T, soffit]] }, { s0: F.s1, s1: 99, solid: [[5.05, soffit]] },
   ]);
   cells(-84, -76, [{ s0: 0, s1: 99, solid: [[floor, L1 - 0.4]] }]); // (the cafe and the lounge above it: eastblock.ts)
-  cells(-76, upper0, [{ s0: 0, s1: 99, solid: [[floor, soffit]] }]);
+  { const D = PASSAGE.door, k = dist(P(upper0, glassO), P(-76, glassO)) / (upper0 + 76), d0 = (upper0 - D[1]) * k, d1 = (upper0 - D[0]) * k; // the way out of the passage to the terrace
+    cells(-76, upper0, [{ s0: 0, s1: d0, solid: [[floor, soffit]] }, { s0: d0, s1: d1, solid: [[floor, L1], [8.6, soffit]] }, { s0: d1, s1: 99, solid: [[floor, soffit]] }]); }
   // the wide corner pier at the drive-through, full height
   const oF = COL_O + COL_D / 2, N = driveFootpathZ;
   const xF = E(pierN) + oF, xB = E(pierS) - 0.15, xW = 78.2;

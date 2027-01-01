@@ -54,6 +54,8 @@ export const frame = {
   night: 0,
   /** Average radiance of the open sky as the reflections see it. */
   sky: new THREE.Color(),
+  /** 1 while the camera is in a closed hall without windows (gjb/opera.ts): no outdoor haze between its walls. */
+  sealed: 0,
   /** Lightning flash brightness this frame. */
   flashSky: 0,
 };
