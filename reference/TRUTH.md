@@ -118,3 +118,19 @@ the road, and between the road's edge and the entrance there is planting (and "s
 And: "on the left when you enter through side entrance is the admissions counters." (Entering you face south, so left = east: our eight counters at the admission
 hall's east end are on the correct side. Keep them there, visible from the entrance.)
 And: "on the right there's a cafe coffee day." (Right of the side entrance = west. In the game a coffee counter of the same kind, with an INVENTED name: no real brands.)
+
+Owner, on the tour film at 6:15 to 6:35: "in that vid you clearly see him standing on the meeting rooms/lobby side of stairs looking at exam hall side of
+stairs. btw the lobby in front is connected to these stairs and meeting rooms for which you have to take right when you come from stairs, go straight from
+stairs for the front lobby (lobby is hence in G+1 relative to the side entrance if we take that as G). floors with GJB bit confusing as it's on a slope.
+when you continue through the meeting rooms area, there's a door on the right from pesu 52, and door to the front to cafeteria."
+How the rooms join (compass added by us: entering the side entrance you face south):
+| From | Go | To |
+|---|---|---|
+| side entrance (G) | left (east), up the stairs | G+1, the lobby side |
+| top of those stairs, facing east | straight | **front lobby** (the north-east lobby) |
+| top of those stairs, facing east | right (south) | **meeting rooms** area |
+| meeting rooms area, going on south | door on the right (west) | **PESU 52** |
+| meeting rooms area, going on south | door in front (south) | **cafeteria** |
+| side entrance (G) | right (west), up the stairs | G+1, **exam halls** |
+So the lobby, meeting rooms, PESU 52, cafeteria and exam halls share one level, G+1. In the film the rise is only about 9 steps (our estimate ≈ 1.4 m), not a storey:
+the building stands on a slope.
