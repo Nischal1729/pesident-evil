@@ -133,7 +133,8 @@ triangles as four young ones.
 | Ground-floor wing: corridors A/B, G-01 computer lab, G-02 classroom, G-03 faculty room, G-04 seminar hall, G-05 electronics lab, stair core S1 | G | ≈31 × 43 m | corridors from the assessment-centre walk (8:32–9:10), classrooms from 11:10 (plausible layout, §10) | yes (ground.ts) |
 | Indoor sports hall | G/L1 double height | ≈30 × 60 m | maple floor with court lines, white walls with door fins, dark steel roof beams, spectator galleries on both long sides (8:02–8:30) | later |
 | L1 halls behind the porte-cochère | L1 | ≈20 × 12 m | peacock metal sculpture on a stone wall, big east window over the entry road and gate (3:04–3:18); "museum" lobby with carved temple pillars, checker floor and oak panels (3:44–4:10) | later |
-| Central Library, gym, assessment centre, food hall, classrooms | L1–L3 | – | 4:10, 9:10, 8:32, 10:10, 11:10 | no |
+| **Assessment Centre** (exam halls) | G of the library block | ≈60 × 50 m | GJB_PLAN.md; `gjb/examhalls.ts` | yes |
+| Central Library, gym, food hall, classrooms | see GJB_PLAN.md | – | 4:10, 9:10, 10:10, 11:10 | library: front only |
 
 ## 6. Materials and signage (additions to CAMPUS_NOTES §3.1)
 

@@ -38,7 +38,7 @@ export interface SignUVs {
   building: Map<string, UV>;
   /** MRD/BE agent: BE-block glass logo, PES food point plate, Open Air Theatre stage mural. */
   beLogo: UV; pinkGranite: UV; oatMural: UV; generalStores: UV; acFan: UV;
-  /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–06. */
+  /** GJB Assessment Centre: the plan panel in the foyer, door plate, outside sign, numbers 01–19. */
   acPanel: UV; acPlate: UV; acSign: UV; acNum: UV[]; acBoard: UV; /** footpath, lift, no entry: over the library's parking mouth */ parkIcon: UV[];
   /** West half of the campus (signsWest.ts). */
   west: Record<WestSign, UV>;
@@ -208,25 +208,29 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
   });
 
   // GJB Assessment Centre (GJB tour 8:41–8:52): indigo glass panel with a white line plan of the floor, door plate
-  const acPanel = A.add(768, 384, (g, w, h) => {
-    const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#1b1236'); bg.addColorStop(1, '#2b1a4e');
+  const acPanel = A.add(1184, 384, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#0d081b'); bg.addColorStop(1, '#170e2b');
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    drawPesLogo(g, 60, 52, 26, '#e9e6f2');
+    drawPesLogo(g, 300, 62, 26, '#e9e6f2');
     g.fillStyle = '#f1eff7'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.font = `800 34px ${SANS}`; g.fillText('PES', 96, 44); g.font = `600 13px ${SANS}`; g.fillText('UNIVERSITY', 97, 70);
-    g.font = `700 24px ${SANS}`; g.fillText('ASSESSMENT CENTRE', 28, h - 36);
+    g.font = `800 34px ${SANS}`; g.fillText('PES', 336, 54); g.font = `600 13px ${SANS}`; g.fillText('UNIVERSITY', 337, 80);
+    g.font = `700 27px ${SANS}`; g.fillText('ASSESSMENT CENTRE', 268, h - 48);
     g.strokeStyle = '#f1eff7'; g.lineWidth = 2; g.textAlign = 'center'; g.font = `600 11px ${SANS}`;
     const room = (x: number, y: number, rw: number, rh: number, t = ''): void => { g.strokeRect(x, y, rw, rh); if (t) g.fillText(t, x + rw / 2, y + rh / 2); };
-    const X = 306, Y = 40; // rooms round a corridor, the hall in the middle
-    g.lineWidth = 3; g.strokeRect(X - 5, Y - 5, 310, 312); g.lineWidth = 2;
-    room(X, Y, 70, 44, '01'); room(X + 78, Y, 70, 44, '02'); room(X + 156, Y, 70, 44, '03'); room(X + 234, Y, 66, 44, '04');
-    for (let i = 0; i < 5; i++) { room(X, Y + 58 + i * 48, 52, 42, `0${i + 5}`); room(X + 248, Y + 58 + i * 48, 52, 42, `${i + 10}`); }
-    room(X + 78, Y + 58, 144, 186, 'EXAM HALL');
-    for (let i = 0; i < 6; i++) room(X + 78 + i * 24, Y + 254, 20, 34);
+    // the floor as the board in the foyer shows it: up is west, right is north
+    const X = 600, Y = 24, line = (pts: number[][]) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(X + x, Y + y) : g.moveTo(X + x, Y + y))); g.closePath(); g.stroke(); };
+    const R = (x: number, y: number, rw: number, rh: number, t = ''): void => room(X + x, Y + y, rw, rh, t);
+    const steps = (x: number, y: number, rw: number, rh: number) => { for (let i = 0; i < 6; i++) g.fillRect(X + x, Y + y + (i * rh) / 6, rw, rh / 12); };
+    g.lineWidth = 3; line([[0, 0], [336, 0], [336, 336], [116, 336], [116, 88], [0, 88]]); g.lineWidth = 2;
+    R(8, 8, 56, 64, 'N12'); R(64, 8, 56, 64, 'N11'); R(120, 8, 56, 80, 'N10'); steps(182, 26, 14, 34); R(202, 8, 62, 74, 'N09'); steps(269, 26, 14, 34); R(288, 8, 40, 68, 'N08');
+    for (const [x, l] of [[124, ['', 'N14', 'N16', 'N18']], [284, ['', 'N06', 'N04', 'N02']]] as [number, string[]][]) { l.forEach((t, i) => R(x, i ? 78 + i * 42 : 96, 44, i ? 42 : 24, t)); for (let i = 0; i < 3; i++) R(x + i * 14, 268, 14, 16); steps(x + 12, 290, 18, 32); }
+    for (let i = 0; i < 6; i++) R(180 + i * 15.3, 98, 15.3, 20);
+    for (const [x, l] of [[180, ['N13', 'N15', 'N17']], [226, ['N07', 'N05', 'N03']]] as [number, string[]][]) l.forEach((t, i) => R(x, 122 + i * 42, 46, 42, t));
+    R(180, 248, 46, 72, 'N19'); R(226, 248, 46, 72, 'N01'); g.beginPath(); g.arc(X + 278, Y + 276, 3, 0, Math.PI * 2); g.fill(); g.font = `600 8px ${SANS}`; g.fillText('YOU ARE HERE', X + 302, Y + 260);
     // the compass star in outline
-    g.lineWidth = 4; g.beginPath(); g.arc(692, 168, 44, 0, Math.PI * 2); g.stroke();
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, q = i % 2 ? 24 : 36; g.beginPath(); g.moveTo(692 + Math.cos(a) * 8, 168 + Math.sin(a) * 8); g.lineTo(692 + Math.cos(a) * q, 168 + Math.sin(a) * q); g.stroke(); }
-    g.font = `700 17px ${SANS}`; g.fillText('TEST CENTRE', 692, 236);
+    g.lineWidth = 4; g.beginPath(); g.arc(1072, 168, 44, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, q = i % 2 ? 24 : 36; g.beginPath(); g.moveTo(1072 + Math.cos(a) * 8, 168 + Math.sin(a) * 8); g.lineTo(1072 + Math.cos(a) * q, 168 + Math.sin(a) * q); g.stroke(); }
+    g.font = `700 17px ${SANS}`; g.fillText('TEST CENTRE', 1072, 236);
   });
   const acPlate = A.add(320, 56, (g, w, h) => {
     g.fillStyle = '#26348c'; g.fillRect(0, 0, w * 0.66, h); g.fillStyle = '#f6f5f1'; g.fillRect(w * 0.66, 0, w * 0.34, h);
@@ -237,9 +241,9 @@ export function drawSigns(atlas: SignAtlas, buildingSigns: { id: string; text: s
     g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     fitText(g, 'ASSESSMENT CENTRE', w * 0.94, 48, '700', SANS); g.fillText('ASSESSMENT CENTRE', w / 2, h / 2 + 2);
   });
-  const acNum = Array.from({ length: 6 }, (_, i) => A.add(64, 64, (g, w, h) => {
+  const acNum = Array.from({ length: 19 }, (_, i) => A.add(64, 64, (g, w, h) => {
     g.beginPath(); g.arc(w / 2, h / 2, 30, 0, Math.PI * 2); g.fillStyle = '#17181a'; g.fill();
-    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 30px ${SANS}`; g.fillText(`0${i + 1}`, w / 2, h / 2 + 2);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 30px ${SANS}`; g.fillText(String(i + 1).padStart(2, '0'), w / 2, h / 2 + 2);
   }));
 
   // the whiteboard of the exam hall, in marker: seats, times, rules

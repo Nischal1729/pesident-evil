@@ -189,13 +189,13 @@ export const KERB_GAPS: V2[][] = [
  * road face (metres from the plaza end, height, depth); glass roof [x0, z0, x1, z1]; roof houses [x, z, sx, sz, h].
  */
 export const GJB_LIB = {
-  outline: [[-60, -99], [20, -106.6], [20, -95], [13, -95], [13, -50], [-43, -50], [-43, -17], [-56.5, -17]] as V2[],
+  outline: [[-60, -99], [20, -106.6], [20, -95], [13, -95], [13, -40.5], [-43, -40.5], [-43, -17], [-56.5, -17]] as V2[],
   row1: 9.6, storey: 3.8, win: 1.26, parapet: 35.0, band: 37.9, roof: 45.8, setback: 2.4,
-  mouth: { s0: 20.6, s1: 27, h: 2.9, d: 8 },
+  mouth: { s0: 20.6, s1: 27, h: 2.9, d: 5.3 },
   /** street lamp with a sign on the walk west of the mouth */
   lamp: [-13.0, -105.0] as V2,
-  skylight: [-38, -85, -6.5, -64] as [number, number, number, number],
-  houses: [[-51, -88, 8, 5, 3.2], [-50, -66, 8, 5, 3.2], [2, -99, 8, 9, 3.4], [6, -57, 8, 7, 3.4]] as [number, number, number, number, number][],
+  skylight: [-30, -82, 1, -60] as [number, number, number, number],
+  houses: [[-51, -88, 8, 5, 3.2], [-50, -66, 8, 5, 3.2], [2, -99, 8, 9, 3.4], [6, -48, 8, 7, 3.4]] as [number, number, number, number, number][],
 };
 
 const FS = driveFootpathZ; // south edge of the drive-through footpath
@@ -273,33 +273,46 @@ export const GJB_INTERIORS = {
   east: { x0: 59, z0: -84, z1: -76, l2Rooms: [59, -93.2, 80.6, -84] as [number, number, number, number] },
 };
 /**
- * Assessment Centre on L1 behind the Quad's east colonnade (gjb/assessment.ts; look: GJB tour 8:32–9:10). Rects are
- * [x0, z0, x1, z1] on wall centre lines. Foyer (open to the colonnade) → glazed double door → corridor running south past
- * the bag lobby (racks, the exam hall's double back door) and the hall's side door at the front, then west to `exit`, the
- * second door to the colonnade. `offices` (west of the corridor) and `test` are seen through glass only.
+ * Assessment Centre: the ground floor of the tall library block (gjb/examhalls.ts), after the plan board in its foyer (GJB
+ * tour 8:33, laid on the block's outline: reference/GJB_PLAN.md). Rects are [x0, z0, x1, z1] on wall centre lines. Foyer
+ * with the lifts and a stair in the north-east → glazed double door → north corridor → west corridor → south corridor →
+ * lifts and a second stair in the south-east; the east corridor closes the ring. Ours: the middle rooms N05, N07, N13 and N15 opened into one hall of single
+ * desks (`hall`), and the bags on racks in N04 (`bags`). The other rooms are seen through their windows.
+ * L1 over it: the landing behind the west colonnade's north end and the lift lobby of the second stair.
  */
 export const GJB_AC = {
-  /** underside of the solid wing above */
-  top: GJB_L1 + 4.5,
-  hallCeil: 4.3, ceil: 3.05,
-  foyer: [59.1, -73, 65.6, -61.6] as [number, number, number, number],
-  test: [65.6, -73, 76.6, -61.6] as [number, number, number, number],
-  corridor: [62.4, -61.6, 65.6, -27.2] as [number, number, number, number],
-  offices: [59.1, -61.6, 62.4, -30.4] as [number, number, number, number],
-  exit: [59.1, -30.4, 62.4, -27.2] as [number, number, number, number],
-  bags: [65.6, -61.6, 80.4, -58] as [number, number, number, number],
-  hall: [65.6, -58, 83.3, -33.8] as [number, number, number, number],
-  /** openings in the colonnade's back wall (z ranges): the foyer and the exit door */
-  entry: [-69.75, -66.35] as V2, exitDoor: [-29.85, -27.75] as V2,
-  /** hall doors: centre + width, back (x, in the wall to the bag lobby) and front (z, in the wall to the corridor) */
-  back: [74.5, 2.4] as V2, front: [-37.5, 1.8] as V2,
+  /** underside of the slab under L1, ceilings of the rooms and of the hall */
+  top: GJB_L1 - 0.6, ceil: 3.05, hallCeil: 3.75,
+  foyer: [-4, -90, 11, -82.6] as [number, number, number, number],
+  /** the lifts' niche, and the way that runs past the foyer's open east end from the north stair to the south one */
+  bay: [2.6, -95, 8.4, -90] as [number, number, number, number], corrE: [11, -98.6, 15.9, -51.2] as [number, number, number, number],
+  corrN: [-43.2, -85.5, -4, -82.6] as [number, number, number, number],
+  corrW: [-43.2, -82.6, -40.2, -55.7] as [number, number, number, number],
+  corrS: [-43.2, -55.7, 11, -52.8] as [number, number, number, number],
+  /** in front of the south lifts */
+  baySouth: [1.6, -52.8, 11, -51.2] as [number, number, number, number],
+  n01: [-4, -82.6, 11, -69.3] as [number, number, number, number],
+  n02: [-15, -98.6, -4, -85.5] as [number, number, number, number],
+  n03: [-14.7, -82.6, -4, -69.3] as [number, number, number, number],
+  n06: [-35, -98.6, -25, -85.5] as [number, number, number, number],
+  n16: [-25, -52.8, -15, -41] as [number, number, number, number],
+  n17: [-14.7, -69.3, -4, -55.7] as [number, number, number, number],
+  bags: [-25, -98.6, -15, -85.5] as [number, number, number, number],
+  hall: [-34.9, -82.6, -14.7, -55.7] as [number, number, number, number],
+  /** hall doors: centre (x) + width, back in the north corridor, front (by the dais) in the south corridor; the bag room's door */
+  back: [-24.5, 2.4] as V2, front: [-16.9, 2.0] as V2, bagDoor: [-21.9, 2.4] as V2,
   /** front edge and height of the invigilator's dais (against the south wall) */
-  dais: [70.0, -36.3, 79.4, -33.9, 0.2] as [number, number, number, number, number],
+  dais: [-29, -58.3, -19.6, -55.8, 0.2] as [number, number, number, number, number],
   /**
    * seats: files (x of the first, pitch, count), rows (z of the front row, pitch going back, count), occupied rows. The
    * nav grid has its nodes at .5 m: with these numbers one runs through the middle of every gap between two files.
    */
-  seats: { x0: 68.5, dx: 2.0, files: 7, z0: -40.0, dz: -2.0, rows: 7, taken: 5 },
+  seats: { x0: -30.5, dx: 2.0, files: 7, z0: -62.0, dz: -2.0, rows: 7, taken: 5 },
+  /** inside faces of the stairs: the landings' end is +x (north) / −z (south); door widths and places in the code */
+  stairN: [4.6, -102.9, 14.9, -98.7] as [number, number, number, number], stairS: [7.5, -51.1, 12.3, -41.4] as [number, number, number, number],
+  /** L1: the landing north of the west colonnade and its door (x); the lift lobby and its opening to the colonnade (z) */
+  landing: [15, -103, 19.8, -95] as [number, number, number, number], landingDoor: [16.9, 19.1] as V2,
+  lobby: [0, -59.2, 16, -51.2] as [number, number, number, number], lobbyDoor: [-58.2, -53.2] as V2,
 };
 /**
  * The campus slope (user, 2026-09-25): the ground falls from the main gate towards GJB. The entry corridor (road,
@@ -633,10 +646,9 @@ export const BUILDINGS: BuildingDef[] = [
   // the tall white library block, from the back road to the plaza's west end: outside and collision in gjb/library.ts
   { id: 'gjb_library', name: 'GJBC Central Library', style: 'library', floors: 12, floorH: GJB_LIB.storey, top: GJB_LIB.roof, custom: true, collide: false, roof: { parapet: 0 }, poly: GJB_LIB.outline },
   // the lower wing between it and the Quad
-  {
-    id: 'gjb_west', name: 'GJBC West Wing', style: 'gjbcQuad', floors: 6, floorH: 4.4,
-    poly: [[13, -95], [16, -95], [16, -24], [-8, -24], [-8, -50], [13, -50]],
-  },
+  // (the strip behind the Quad's west colonnade: L1 wall, rooms and collision in gjb/colonnades.ts and gjb/examhalls.ts)
+  { id: 'gjb_west', name: 'GJBC West Wing', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: GJ_H, soffit: 'grey', poly: [[13, -95], [16, -95], [16, -24], [-8, -24], [-8, -40.5], [13, -40.5]] },
+  { id: 'gjb_west_low', name: 'GJBC West Wing (lower floors)', style: 'gjbcQuad', floors: 3, floorH: ARC / 3, top: ARC, roof: { parapet: 0 }, poly: [[-8, -40.5], [16, -40.5], [16, -24], [-8, -24]] },
   // the upper floors over the Quad colonnades stand back GJB_GALLERY m behind the column line: the colonnade carries an
   // open gallery with a dark railing on top (gjbc.ts quad(); tour frames key_1150, uxqjCJBCP_g 11:33)
   { id: 'gjb_west_arc', name: 'GJBC Quad West Arcade (upper floors over the L1 colonnade)', style: 'gjbcQuad', floors: 6, floorH: 4.4, base: ARC, top: GJ_H, soffit: 'red', poly: [[16, -95], [20 - GJB_GALLERY, -95], [20 - GJB_GALLERY, -15], [16, -15]] },
@@ -1102,7 +1114,7 @@ export const AREAS: AreaDef[] = [
   { id: 'west_dug', kind: 'soil', poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
   { id: 'g_bed', kind: 'lawn', poly: G_BED, y: 0.27 },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
-  { id: 'south_yard', kind: 'concrete', bare: true, poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -50], [-8, -50], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
+  { id: 'south_yard', kind: 'concrete', bare: true, poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -40.5], [-8, -40.5], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
   // the unpaved yard between GJB's south block, the Law terrace and the wall round F-Block's court (2025 tour, 2026 walk)
   { id: 'gjb_yard', kind: 'soil', poly: [[57.5, 38.8], [74.6, 38.8], [74.6, 21.8], [96.75, 21.8], ...F_COURT.parapet, ...F_COURT.ramp, [75.4, 58.2], [73.2, 55.2], [69.5, 50.6], [62.4, 48.2], [57.5, 44.6]] },
   // F-Block's court: the same large grey slabs with darker bands as the promenade (2024 walk 19:16–19:22)

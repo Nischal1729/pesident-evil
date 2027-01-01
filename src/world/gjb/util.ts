@@ -15,6 +15,25 @@ export function segPoly(a: V2, b: V2, thick: number, offset = 0): V2[] {
 
 export const rect = (x0: number, z0: number, x1: number, z1: number): V2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
+/** The rest of a rectangle once the holes are taken out, as few rectangles as a plain sweep finds (they meet without gaps). */
+export function carve([X0, Z0, X1, Z1]: readonly number[], holes: readonly (readonly number[])[]): [number, number, number, number][] {
+  const cuts = (lo: number, hi: number, i: number, j: number) => [...new Set([lo, hi, ...holes.flatMap((h) => [h[i], h[j]])].filter((v) => v >= lo && v <= hi))].sort((a, b) => a - b);
+  const xs = cuts(X0, X1, 0, 2), zs = cuts(Z0, Z1, 1, 3), out: [number, number, number, number][] = [];
+  for (let j = 1; j < zs.length; j++) {
+    const z = (zs[j - 1] + zs[j]) / 2;
+    let from = -1;
+    for (let i = 1; i <= xs.length; i++) {
+      const x = i < xs.length ? (xs[i - 1] + xs[i]) / 2 : NaN, free = i < xs.length && !holes.some((h) => x > h[0] && x < h[2] && z > h[1] && z < h[3]);
+      if (free && from < 0) from = i - 1;
+      if (free || from < 0) continue;
+      const r: [number, number, number, number] = [xs[from], zs[j - 1], xs[i - 1], zs[j]], up = out.find((q) => q[0] === r[0] && q[2] === r[2] && q[3] === r[1]);
+      if (up) up[3] = r[3]; else out.push(r);
+      from = -1;
+    }
+  }
+  return out;
+}
+
 /**
  * Invisible cover for the light grid (render/LightGrid.ts) only: its sky test lets light 0.56 m into a surface, so under a
  * thin slab the 1 m cell below the ceiling counts as open sky and draws a bright band along the tops of the walls. A
