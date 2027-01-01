@@ -16,7 +16,7 @@ import { clearGlazing, fx } from './eastglass';
 import { FACE } from './faceKit';
 import { buildRelief } from './relief';
 import { PORCH_DOORS } from './roaddeck';
-import { gridCover, GroupKit, rect } from './util';
+import { gridCover, GroupKit, rect, underFloor } from './util';
 
 const S = driveFootpathZ, L1 = GJB_L1, H = GJB_HALL, Y = L1 + H.step, TOP = H.top;
 const MARBLE = col('#7d7972'), BLACKSQ = col('#1d1e20'), GRANITE = col('#cfccc3'), BASE = col('#4a4f55'), SLATE = col('#84888f'), BROWN = col('#5a4236'), DARKST = col('#2c2826');
@@ -47,6 +47,7 @@ function shell(kit: WorldKit, g: GroupKit): void {
   const V = GJB_LOBBY, xv = V.stair[0] - 0.2, zv = V.voidZ - 0.2;
   const plan: V2[] = [[xW, S(xW) - 0.9], [xR, S(xR) - 0.05], [xR, ZB], [fx(ZB), ZB], [fx(zv), zv], [xv, zv], [xv, H.back], [59, H.back], [59, -107.5], [xW, -107.5]];
   g.fb('polished').flatPoly(plan, Y + 0.012, MARBLE, 0.4);
+  underFloor(kit, plan, GJB_LOBBY.ceil + 0.02, Y, col('#4a4d50'));
   for (let r = 0; r < 3; r++) for (let k = 0; k < 12; k++) { // three rows of black squares from the doors towards the garden front
     const z = -112.6 + k * 1.02, x = 64.3 + r * 1.02 + k * 0.12;
     if (z < -101) g.fb('polished').flatPoly(rect(x, z, x + 0.72, z + 0.72), Y + 0.018, BLACKSQ, 1);

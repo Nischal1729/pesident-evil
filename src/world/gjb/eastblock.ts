@@ -5,7 +5,7 @@ import { BUILDINGS, driveFootpathZ, GJB_ARCADE_TOP, GJB_HALL, GJB_INTERIORS, GJB
 import { clearGlazing, fx } from './eastglass';
 import type { SignUVs } from '../signs';
 import { C, ceiling, classroom, cooler, facultyRoom, floor, lounge, noticeBoard, oakChair, tube, wall } from './rooms';
-import { GroupKit, raisedPlanter, rect, segPoly } from './util';
+import { GroupKit, raisedPlanter, rect, segPoly, underFloor } from './util';
 
 /**
  * The middle of the GJB's east wing over the office lounge (reference/GJB_PLAN.md):
@@ -87,9 +87,10 @@ function cafe(kit: WorldKit, g: GroupKit): void {
   c.addPolygon([[X0, Z0], [fx(Z0), Z0], [fx(Z1), Z1], [X0, Z1]], L1 - S1, 'concrete', 'slab', S1);
   // floor: pale granite with a dark band round the room
   const plan: V2[] = [[X0, zN], [xp, zN], [xp, zl], [fx(zl), zl], [fx(Z1), Z1], [X0, Z1]];
-  floor(g, plan, L1 + 0.05, col('#6f655c'));
+  floor(g, plan, L1 + 0.05, col('#6f655c')); underFloor(kit, plan, L1 - 0.3, L1 + 0.04, col('#4a4d50'));
   for (const q of [rect(X0 + 0.3, zN + 0.4, X0 + 0.6, Z1 - 0.5), rect(X0 + 0.3, Z1 - 0.8, FL[0] - 0.3, Z1 - 0.5), rect(X0 + 0.3, zN + 0.4, xp - 0.3, zN + 0.7)]) floor(g, q, L1 + 0.056, col('#3b3c3e'), 'polished', 1);
   floor(g, [[xp, zN], [N.stair[0] - 0.2, zN], [N.stair[0] - 0.2, N.stair[2]], [fx(N.stair[2]), N.stair[2]], [fx(zl), zl], [xp, zl]], L1 + 0.05, col('#9d9a94'));
+  underFloor(kit, [[xp, zN], [N.stair[0] - 0.2, zN], [N.stair[0] - 0.2, N.stair[2]], [fx(N.stair[2]), N.stair[2]], [fx(zl), zl], [xp, zl]], L1 - 0.3, L1 + 0.04, col('#4a4d50'));
   // the wall beside the stair landing: red to the cafe, granite with the lift and a white service door to the landing
   kit.box('white', xp - 0.02, (L1 + S2) / 2, (zN + zl) / 2, 0.16, S2 - L1, zl - zN, 0, RED, 0.5); kit.box('granite', xp + 0.1, (L1 + S2) / 2, (zN + zl) / 2, 0.08, S2 - L1, zl - zN, 0, col('#cfccc3'), 0.5);
   c.addPolygon(rect(xp - 0.1, zN, xp + 0.14, zl), S2 - L1, 'concrete', 'wall', L1);

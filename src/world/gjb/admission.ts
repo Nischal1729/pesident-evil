@@ -48,7 +48,9 @@ function vestibule(kit: WorldKit, g: GroupKit): void {
   const c = kit.collision, n = vestibuleWallZ, [dx0, dx1] = G.roadDoor, xc = DRIVE_THROUGH.x0, [ue, , uf, us] = G.up;
   const poly: V2[] = [[VX0, n(VX0)], [38, n(38)], [VX1, n(VX1)], [VX1, VS], [VX0, VS]];
   g.fb('polished').flatPoly(poly, FLOOR, col('#a5a29b'), 2);
-  ceiling(kit, [[ue, n(ue)], [VX0, n(VX0)], [38, n(38)], [VX1, n(VX1)], [VX1, VS], [VX0, VS], [VX0, us], [ue, us]], TOP, col('#e2e1dc'), g);
+  ceiling(kit, poly, TOP, col('#e2e1dc'), g); ceiling(kit, [[ue - 0.1, n(ue)], [VX0 + 0.05, n(VX0)], [VX0 + 0.05, us + 0.1], [ue - 0.1, us + 0.1]], TOP, col('#e2e1dc'), g);
+  // the plaza's floor over all this is only a sheet: a dark deck under it
+  kit.buf('concrete', 40, -104).flatPoly([[20, n(20)], [38, n(38)], [xc, n(xc)], [59, n(59)], [59, HS], [20, HS]], SOFFIT + 0.03, col('#3d4043'), 2, true);
   for (const [x, z] of [[36, -106.6], [39, -106.6], [42, -106.6], [45, -106.6], [36.6, -109.3], [40, -109.8], [43.4, -109.8]]) { g.box('metal', x, TOP - 0.03, z, 1.3, 0.05, 0.16, 0, C.white); g.light(x, TOP - 0.065, z, 1.24, 0.02, 0.1); }
   // the road wall is the podium's own (gjbc.ts groundFace): solid here, clear panes in its openings, a strip over its slabs
   for (const [a, b] of [[ue, dx0], [dx1, xc], [xc, 59]]) c.addPolygon([[a, n(a) - 0.3], [b, n(b) - 0.3], [b, n(b)], [a, n(a)]], SOFFIT, 'concrete', 'wall');
@@ -89,6 +91,7 @@ function steps(kit: WorldKit, g: GroupKit): void {
   c.addRamp([[ut, n(ut)], [uf, n(uf)], [uf, us], [ut, us]], [uf, us], [ut, us], 0, h, 'concrete', 'stair');
   c.addPolygon([[ue, n(ue)], [ut, n(ut)], [ut, us], [ue, us]], h, 'concrete', 'landing');
   block(kit, 'white', ue - 0.2, n(ue) - 0.1, ue, us + 0.2, 0, SOFFIT, W);
+  kit.box('white', (ue + VX0) / 2, (2.4 + SOFFIT) / 2, us + 0.05, VX0 - ue + 0.2, SOFFIT - 2.4, 0.1, 0, U.WHITE, 0.5); // (over the hall's wall, up to the plaza's slab)
   shutDoor(g, [ue, (n(ue) + us) / 2], [1, 0], h, 1.0, col('#6f7a85'));
   handrail(kit, V3(uf, 0.95, us - 0.06), V3(ut, h + 0.95, us - 0.06));
   g.box('metal', 30, TOP - 0.03, -108.6, 1.3, 0.05, 0.16, 0, C.white); g.light(30, TOP - 0.065, -108.6, 1.24, 0.02, 0.1);
@@ -128,7 +131,7 @@ function atrium(kit: WorldKit, g: GroupKit): void {
     parapet(kit, [x + s * 0.12, zg], [x + s * 0.12, G.voidZ + 0.12], 0, -s);
     handrail(kit, V3(x - s * 0.06, 0.9, FZ0), V3(x - s * 0.06, LAND + 0.9, FZ1)); handrail(kit, V3(x - s * 0.06, LAND + 0.9, FZ2), V3(x - s * 0.06, low + 0.9, FZ3));
   }
-  parapet(kit, [SX0 - 0.24, G.voidZ + 0.12], [SX1 + 0.24, G.voidZ + 0.12], 0, 1);
+  parapet(kit, [SX0 - 0.24, G.voidZ + 0.12], [SX1 + 0.24, G.voidZ + 0.12], 0, 1); kit.segBox('granite', [SX0, G.voidZ + 0.03], [SX1, G.voidZ + 0.03], -G.slab - 0.04, 0.02, 0.06, U.SPECK, 0, 0, 0.5);
   g.fb('polished').flatPoly(rect(SX0, FZ3 - (FZ3 - FZ2) / 5, SX1, FZ3), low + 0.02, col('#a9a8a2'), 2);
   goldTree(g, xm + 0.1, LAND, FZ0 + 0.98);
   c.addCircle(xm + 0.1, FZ0 + 0.98, 0.82, 1.5, 'metal', 'prop', LAND);

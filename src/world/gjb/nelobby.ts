@@ -20,7 +20,7 @@ import { dist, FACE, slopedWall } from './faceKit';
 import { ROAD_WINDOWS, roadWallAt } from './roadwall';
 import { vestibuleWallZ } from './admission';
 import { C, ceiling, doorFrame, tube, wall } from './rooms';
-import { GroupKit, raisedPlanter, rect, segPoly } from './util';
+import { GroupKit, raisedPlanter, rect, segPoly, underFloor } from './util';
 
 const S = (x: number) => driveFootpathZ(x) + 0.35, L1 = GJB_L1, F = N.floor, SOFFIT = L1 - 0.4;
 const GRANITE = col('#cfccc3'), SPECK = col('#b9b8b4'), DARK = col('#3e4143'), WALNUT = col('#5b3a26'), STEEL = col('#1e2124'), GOLD = col('#c9a24a');
@@ -66,7 +66,7 @@ function waiting(g: GroupKit, x: number, z: number, n: number, yaw: number): voi
 function lobby(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const c = kit.collision, x0 = N.x0, z1 = N.z1, H = N.ceil, pn = GJB_EAST.pierS;
   const floorP: V2[] = [[x0, S(x0)], [79.9, S(79.9)], [fx(pn) + 0.32, pn], [fx(z1) + 0.32, z1], [SL, z1], [SL, SN], [x0, SN]];
-  g.fb('polished').flatPoly(floorP, F + 0.012, col('#73726f'), 2);
+  g.fb('polished').flatPoly(floorP, F + 0.012, col('#73726f'), 2); underFloor(kit, floorP, 0, F, col('#8d8c87'), 'granite', false);
   // black squares let into the floor along the windows
   for (let x = x0 + 0.5; x < 78.6; x += 0.68) for (let j = 0; j < 3; j++) { const z = S(x) + 0.3 + j * 0.66; g.fb('polished').flatPoly(rect(x, z, x + 0.46, z + 0.46), F + 0.018, DARK, 1); }
   // white panels with long black slots that run towards the portal, half of them lit
