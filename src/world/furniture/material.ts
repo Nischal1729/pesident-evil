@@ -22,7 +22,7 @@ interface Look {
   dust: number;
 }
 const LOOK: Record<Kind, Look> = {
-  paint: { rough: 0.46, metal: 0, bump: 0.05, mottle: 0.1, wear: '#7d756b', worn: 0.6, wornMetal: 0.4, dust: 0.55 },
+  paint: { rough: 0.46, metal: 0, bump: 0.05, mottle: 0.065, wear: '#7d756b', worn: 0.6, wornMetal: 0.4, dust: 0.55 },
   chrome: { rough: 0.2, metal: 0.7, bump: 0.03, mottle: 0.1, wear: '#7a6a58', worn: 0.35, wornMetal: 0.5, dust: 0.4 },
   steel: { rough: 0.35, metal: 0.42, bump: 0.05, mottle: 0.06, wear: '#8d8f92', worn: 0.3, wornMetal: 0.6, dust: 0.45 },
   wood: { rough: 0.48, metal: 0, bump: 0.05, mottle: 0.14, wood: 1, wear: '#c2a27a', worn: 0.7, through: 0.45, dust: 0.45 },
@@ -38,6 +38,8 @@ const LOOK: Record<Kind, Look> = {
   soil: { rough: 0.98, metal: 0, bump: 0.5, mottle: 0.6, wear: '#5d4a3a', worn: 0, dust: 0 },
   gloss: { rough: 0.12, metal: 0, bump: 0.01, mottle: 0.03, wear: '#55585c', worn: 0.1, through: 0.8, dust: 0.9 },
   stone: { rough: 0.2, metal: 0, bump: 0.008, mottle: 0.1, wear: '#8a8782', worn: 0.15, through: 0.9, dust: 0.5 },
+  glass: { rough: 0.06, metal: 0.1, bump: 0.004, mottle: 0.02, wear: '#55585c', worn: 0, dust: 0.16 },
+  mirror: { rough: 0.05, metal: 0.55, bump: 0.002, mottle: 0.015, wear: '#4a4d50', worn: 0.1, dust: 0.1 },
   keys: { rough: 0.55, metal: 0, bump: 0.03, mottle: 0.05, wear: '#8d8f92', worn: 0.2, through: 0.8, dust: 0.7 },
 };
 const N = Object.keys(K).length, A: THREE.Vector4[] = [], B: THREE.Vector4[] = [], C: THREE.Vector4[] = [], D: THREE.Vector4[] = [];
@@ -125,6 +127,6 @@ export function furnitureMaterial(near = true): THREE.MeshStandardMaterial {
   float d = max(dot(T, T), dot(B, B)); if (d > 0.0) normal = normalize(normal + (T * fuN.x + B * fuN.y) * inversesqrt(d) * faceDirection); }`);
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => `furn_v6_${fine}`;
+  m.customProgramCacheKey = () => `furn_v7_${fine}`;
   return (mats[+fine] = m);
 }

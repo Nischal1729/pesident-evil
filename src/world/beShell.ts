@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { itemAt, pieceAt } from './dressing/furniture';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { BE_HALL, BE_TOWER_WINDOWS, buildBETop } from './beTop';
 import { GeoBuffer } from './buildings';
@@ -176,7 +177,7 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
     for (let k = 0; k < 14; k++) w.box('metal', E - 9.75, 0.07, 0.12 + k * 0.19, 0.14 + k * 0.19, 2.66, 0.03, col('#55504d'));
     for (const u of [E - 5.6, E - 3.6]) w.box('paint', u, 0.03, 1.7, 2.0, 0.24, 0.03, col('#f0efe9'));
     // hose cabinets and hydrants on the pavement: at the bank, on the south side, by the south-east corner
-    hydrant(kit, w.at(E - 4.4, 1.5), w.rot); hydrant(kit, P(B.s1 + 1.3, 4.5), south.rot); hydrant(kit, P(B.s1 - 9, -1.7), ROT);
+    hydrant(kit, w.at(E - 4.4, 1.5), w.rot); hydrant(kit, P(B.s1 + 1.3, 4.5), south.rot); hydrant(kit, P(B.s1 - 9, -1.7), ROT + Math.PI);
     const at = south.at(0.4, 0.62); // projecting ATM box sign at the corner, over the pavement
     kit.box('paint', at[0], 3.45, at[1], 0.2, 1.3, 1.1, south.rot, col('#1b63b4'), 0.5);
     for (const sg of [-1, 1]) kit.signQuad(signs.west.atm, at[0] + south.t[0] * 0.105 * sg, 3.45, at[1] + south.t[1] * 0.105 * sg, 1.1, 1.3, south.t[0] * sg, south.t[1] * sg, true);
@@ -187,12 +188,9 @@ export function buildBEShell(ctx: ShellCtx, signs: SignUVs): void {
   buildBETop(ctx);
 }
 
-/** Red fire hose cabinet on two legs with a hydrant standpipe beside it. */
-function hydrant(kit: ShellCtx['kit'], at: V2, rot: number): void {
-  const red = col('#a3201c'), c = Math.cos(rot), s = Math.sin(rot), P2 = (u: number): V2 => [at[0] + c * u, at[1] - s * u];
-  for (const u of [-0.26, 0.26]) { const p = P2(u); kit.box('paint', p[0], 0.45, p[1], 0.06, 0.9, 0.06, rot, red); }
-  kit.box('paint', at[0], 1.2, at[1], 0.78, 0.68, 0.3, rot, red); kit.box('paint', at[0], 1.57, at[1], 0.86, 0.06, 0.38, rot, red);
-  const q = P2(-0.95); kit.buf('paint', q[0], q[1]).cylinder(q[0], 0, q[1], 0.055, 1.15, 8, red); kit.box('paint', q[0], 1.08, q[1], 0.3, 0.12, 0.14, rot, red);
+/** Red fire hose cabinet on two legs with a hydrant standpipe beside it, looking along `yaw`. */
+function hydrant(kit: ShellCtx['kit'], at: V2, yaw: number): void {
+  itemAt('hosebox', at[0], 0, at[1], yaw, 0); pieceAt('standpipe', at[0] - 0.95 * Math.cos(yaw), 0, at[1] + 0.95 * Math.sin(yaw), yaw);
   kit.collision.addCircle(at[0], at[1], 0.35, 1.5, 'metal', 'lamp');
 }
 
