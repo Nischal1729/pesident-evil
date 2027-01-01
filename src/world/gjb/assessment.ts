@@ -48,7 +48,7 @@ function shell(kit: WorldKit, signs: SignUVs): void {
   const c = kit.collision, top = GJB_EAST.beam1;
   for (const id of ['gjb_e2', 'gjb_e3']) {
     const poly = BUILDINGS.find((b) => b.id === id)!.poly, tag = `bld:${id}`;
-    c.addPolygon(poly, L1, 'concrete', tag);
+    c.addPolygon(poly, 0.4, 'concrete', tag, L1 - 0.4); // slab; the food hall under it has its own floor and walls (foodhall.ts)
     c.addPolygon(poly, top - A.top, 'concrete', tag, A.top);
     // the L1 storey is solid round the rooms (and where they are only looked into)
     const F = A.foyer, H = A.hall, K = A.corridor, B = A.bags, O = A.offices;
@@ -61,8 +61,8 @@ function shell(kit: WorldKit, signs: SignUVs): void {
     kit.buf('concrete', 70, (poly[0][1] + poly[3][1]) / 2).flatPoly(poly, top - 0.03, FACE.ROOF, 2);
   }
   // end faces towards the entrance block and the cafeteria
-  kit.segBox('white', [59, -75.99], [82.9, -75.99], 0, top - 0.05, 0.02, C.wall);
-  kit.segBox('white', [59, -10.01], [88, -10.01], 0, top - 0.05, 0.02, C.wall);
+  kit.segBox('white', [59, -75.99], [82.9, -75.99], L1 - 0.4, top - 0.05, 0.02, C.wall);
+  kit.segBox('white', [59, -10.01], [88, -10.01], L1 - 0.4, top - 0.05, 0.02, C.wall);
 
   // back wall of the colonnade, outer face on x = 59 looking west
   const a: V2 = [59, -76], b: V2 = [59, -10], S = (z: number) => z - a[1];

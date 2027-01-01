@@ -2,16 +2,17 @@ import * as THREE from 'three';
 import { GeoBuffer } from '../buildings';
 import { col, type WorldKit } from '../kit';
 import { chairAt } from '../dressing/furniture';
-import { GJB_INTERIORS, gjbcEastX, type V2 } from '../layout';
+import { GJB_FOOD, GJB_INTERIORS, gjbcEastX, type V2 } from '../layout';
 import { buildEastBlock } from './eastblock';
 import { buildEntranceHall } from './entrancehall';
+import { buildFoodHall } from './foodhall';
 import { buildNeLobby } from './nelobby';
 import type { SignUVs } from '../signs';
 import { GroupKit, rect, segPoly } from './util';
 
 /**
  * Enterable GJBC interiors on the east side (reference/GJB_PLAN.md): the entrance lobby in the north-east corner with the
- * office lounge (nelobby.ts), the hall over the lobby (entrancehall.ts), the red cafe and the L2 lounge (eastblock.ts), and here
+ * office lounge (nelobby.ts), the hall over the lobby (entrancehall.ts), the red cafe and the L2 lounge (eastblock.ts), the food hall (foodhall.ts), and here
  * the cafeteria under the Faculty of Law terrace (glass front to the promenade, long oak tables, LED ring lights). It sits under
  * `gjb_cafe_top` (base = 4.5), so the extruded building leaves that floor open and the walls, glazing, floor and ceiling are
  * built by hand. When the camera is far away an opaque dark-glass stand-in closes the glazed front instead.
@@ -23,6 +24,7 @@ export function buildGjbInteriors(kit: WorldKit, signs: SignUVs): void {
   buildNeLobby(kit, signs);
   buildEastBlock(kit, signs);
   buildEntranceHall(kit);
+  buildFoodHall(kit, signs);
   cafeteria(kit);
 }
 
@@ -76,7 +78,9 @@ function cafeteria(kit: WorldKit): void {
   g.b('dark').flatPoly(floor, h - 0.05, col('#1b1c1e'), 2, true);
   // walls: plaster north + west, brick-red feature wall on the south
   const cz = (z0 + z1) / 2;
-  g.box('white', (x0 + fx(z0)) / 2, h / 2, z0 + 0.1, fx(z0) - x0, h, 0.2, 0, col('#e8e5de'), 0.5);
+  const [d0, d1] = GJB_FOOD.south; // the way up to the food hall
+  for (const [a, b] of [[x0, d0], [d1, fx(z0)]]) g.box('white', (a + b) / 2, h / 2, z0 + 0.1, b - a, h, 0.2, 0, col('#e8e5de'), 0.5);
+  g.box('white', (d0 + d1) / 2, (h + 2.6) / 2, z0 + 0.1, d1 - d0, h - 2.6, 0.2, 0, col('#e8e5de'), 0.5);
   g.box('white', (x0 + fx(z1)) / 2, h / 2, z1 - 0.1, fx(z1) - x0, h, 0.2, 0, col('#9a3b2e'), 0.5);
   g.box('white', x0 + 0.1, h / 2, cz, 0.2, h, z1 - z0, 0, col('#e8e5de'), 0.5);
   // servery counter along the red wall
