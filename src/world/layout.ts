@@ -688,6 +688,10 @@ export const MRD_HALL = { stage: 1.0, stageT: 59, ledT: 64.2, ceil: 14.7, truss:
 export const MRD_DECK: V2[] = [mrdAt(13.145, 0), mrdAt(-13.145, 0), [57.59, -139.54], [71.66, -162.81]];
 /** Entrance towers: the inner face splays from beside the doors to the prow. Prows from the satellite tile of 2026, the inner corner from a camera solved on the stair risers (gjbx_cFQAKKwyeWY 3:10). */
 export const MRD_FRONT = { recess: 7.15, steps: 9.6, portal: 6.85 };
+/** The atrium's footprint, its void (see MRD_LV) and the two stairs beside the lift cores, mirrored about s = 0 (plan frame mrdAt; fitted to the 2025 tour, reference/MRD_NOTES.md §5). */
+const MRD_ATRIUM = { s0: -16, s1: 10.3, t0: 15.3, t1: 33.5 }, MRD_VOID = { c: [0, 23.9] as [number, number], r: 6.4, half: 3.1, ring: 8.4 };
+/** In s: foot and end of the flights, outer wall of the landings (north, south), front and back of the lift core; in t: the open well, first flight, lift core, second flight. */
+export const MRD_STAIR = { foot: 7.0, end: 10.25, outN: 11.95, outS: 12.05, core: 8.15, coreEnd: 9.65, t0: 11.6, a0: 12.05, a1: 14.2, b0: 15.75, b1: 17.9 };
 export const MRD_NE: V2[] = [mrdAt(MRD_FRONT.recess, 0), mrdAt(14.3, -8), [80.8, -163.9], [79.4, -167.0], [74.4, -180.3], [62.8, -176.0], [59.3, -169.6], mrdAt(13.145, 0)];
 export const MRD_SE: V2[] = [mrdAt(-13.145, 0), [43.6, -141.0], [40.9, -137.6], [45.0, -126.0], [66.4, -131.7], [67.0, -135.9], mrdAt(-MRD_FRONT.recess, 0)];
 
@@ -796,19 +800,22 @@ export const BUILDINGS: BuildingDef[] = [
   // whose walls, ceiling and collision are hand-built.
   { id: 'mrd', name: 'Prof. MRD Block — auditorium', style: 'mrd', floors: 4, floorH: 4.5, custom: true, collide: false, roof: { parapet: 0.3 }, poly: MRD_AUD },
   // The entrance block and the central wings are hollowed out for the enterable interior (src/world/mrdInterior.ts,
-  // plan in the local frame of mrdAt(): lobby behind the east glazing, the atrium under the octagonal skylight,
-  // a corridor out to the Open Air Theatre side). mrd_fan keeps the outer wings full height (C-shape round the atrium);
+  // plan in the local frame of mrdAt(): lobby behind the east glazing, the atrium under the square skylight, the window
+  // hall towards the Open Air Theatre). mrd_fan keeps the outer wings full height (C-shape round the atrium);
   // the atrium's 3rd floor are the four mrd_up_* pieces around the gallery ring (base = 3rd-floor slab underside).
   // (split by the passage from the atrium into the auditorium: local s −6.6…−4.2 from the atrium's west wall)
   { id: 'mrd_fan', name: 'Prof. MRD Block — central wings', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
-    poly: [[31.1, -183.2], [34.8, -180.9], [59.3, -169.6], mrdAt(12.512, 15.3), mrdAt(9.6, 15.3), mrdAt(9.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), [33.0, -172.0]] },
+    poly: [[31.1, -183.2], [34.8, -180.9], [59.3, -169.6], mrdAt(12.512, 15.3), mrdAt(11.95, 15.3), mrdAt(11.95, 18.1), mrdAt(10.3, 18.1), mrdAt(10.3, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), [33.0, -172.0]] },
   { id: 'mrd_fan_w', name: 'Prof. MRD Block — central wings (OAT side)', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
     poly: [mrdAt(-6.6, 33.5), mrdAt(-16, 33.5), mrdAt(-16, 22), mrdAt(-20.95, 22), [15.0, -154.0], [28.0, -158.0], mrdAt(-6.6, 38.407)] },
   { id: 'mrd_fan_pass', name: 'Prof. MRD Block — over the auditorium passages', style: 'mrd', floors: 1, floorH: 3.75, base: 13.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, plain: [0, 1, 2, 3], poly: [mrdAt(-6.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), mrdAt(-6.6, 38.407)] },
   { id: 'mrd_fan_s', name: 'Prof. MRD Block — over the window bay of the atrium', style: 'mrd', floors: 2, floorH: 4, base: 9.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 }, poly: [mrdAt(-20.176, 15.3), mrdAt(-16, 15.3), mrdAt(-16, 19), mrdAt(-20.602, 19)] },
   ...mrdUpperPieces(),
-  { id: 'mrd_east', name: 'Prof. MRD Block — east entrance block (Silver Jubilee Complex)', style: 'mrd', floors: 3, floorH: 4.0, base: 5.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
-    poly: [mrdAt(12.512, 15.3), MRD_DECK[3], MRD_DECK[2], [43.6, -141.0], mrdAt(-20.176, 15.3)] },
+  // over the Central Library (1st floor), then the strip with the two stairs, open up to the 2nd floor's ceiling
+  { id: 'mrd_east', name: 'Prof. MRD Block — east entrance block (Silver Jubilee Complex)', style: 'mrd', floors: 2, floorH: 4.0, base: 9.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
+    poly: [mrdAt(12.665, MRD_STAIR.t0), MRD_DECK[3], MRD_DECK[2], mrdAt(-18.603, MRD_STAIR.t0)] },
+  { id: 'mrd_east_st', name: 'Prof. MRD Block — over the stairs', style: 'mrd', floors: 1, floorH: 3.75, base: 13.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
+    poly: [mrdAt(12.512, 15.3), mrdAt(12.665, MRD_STAIR.t0), mrdAt(-18.603, MRD_STAIR.t0), [43.6, -141.0], mrdAt(-20.176, 15.3)] },
   { id: 'mrd_deck', name: 'Prof. MRD Block — terrace over the entrance', style: 'mrd', floors: 2, floorH: 4.0, base: 5.85, top: MRD_TOP.front, custom: true, roof: { parapet: 0 }, poly: MRD_DECK },
   { id: 'mrd_ne', name: 'Prof. MRD Block — north-east tower', style: 'mrd', floors: 3, floorH: 4.4, top: MRD_TOP.front, custom: true, roof: { parapet: 1 }, poly: MRD_NE },
   { id: 'mrd_se', name: 'Prof. MRD Block — south-east tower', style: 'mrd', floors: 3, floorH: 4.4, top: MRD_TOP.front, custom: true, roof: { parapet: 1 }, poly: MRD_SE },
@@ -891,31 +898,36 @@ export function mrdAt(s: number, t: number): V2 {
 export const MRD_FRAME = { origin: [66.7, -150.55] as V2, u: [0.51729, -0.85581] as V2, n: [-0.85581, -0.51729] as V2 };
 /**
  * MRD interior levels (m): ground floor at the forecourt level, 1st and 2nd floor, the (not walkable) 3rd-floor gallery, roof.
- * `u*` = slab undersides. The atrium (local s −16…9.6, t 15.3…33.5) has its void centred at `c` (octagon apothem
- * `voidR`, gallery ring apothem `ringR`), mrdUpperPieces() fill the atrium footprint minus the ring from `u3` up.
+ * `u*` = slab undersides. The atrium (local s −16…10.3, t 15.3…33.5) has its void centred at `c`: an octagon with apothem
+ * `voidR`, whose sides parallel to s and t are 2 × `half` long (tour 2025 4:58: they are longer than the slanting ones);
+ * `ringR` = walls of the 3rd-floor gallery. mrdUpperPieces() fill the atrium footprint minus that gallery from `u3` up.
  */
 export const MRD_LV = {
   f0: 1.8, f1: 6.2, u1: 5.85, f2: 10.2, u2: 9.85, f3: 14.2, u3: 13.85, roof: MRD_TOP.main, roofU: MRD_TOP.main - 0.4,
-  atrium: { s0: -16, s1: 9.6, t0: 15.3, t1: 33.5 }, c: [-3.2, 24.4] as [number, number], voidR: 5.0, ringR: 7.4,
+  atrium: MRD_ATRIUM, c: MRD_VOID.c, voidR: MRD_VOID.r, ringR: MRD_VOID.ring,
 };
-/** Octagon (frame coordinates, sides parallel to s / t) with apothem r round the atrium centre, counter-clockwise from −t. */
+/** Octagon (frame coordinates, sides parallel to s / t) with apothem r round the atrium's void, counter-clockwise from −t; its sides keep one distance from the void's edge. */
 export function mrdOctagon(r: number): [number, number][] {
-  const h = r * Math.tan(Math.PI / 8), [cs, ct] = [-3.2, 24.4];
+  const h = MRD_VOID.half + (r - MRD_VOID.r) * Math.tan(Math.PI / 8), [cs, ct] = MRD_VOID.c;
   return [[-h, -r], [h, -r], [r, -h], [r, h], [h, r], [-h, r], [-r, h], [-r, -h]].map(([a, b]) => [cs + a, ct + b] as [number, number]);
 }
-/** The atrium's 3rd floor: the atrium footprint minus the gallery ring, as four extruded pieces. */
+/** The 3rd-floor gallery's outline: the ring of mrdOctagon, cut off at the void's east edge, where the rooms come flush up to it. */
+export function mrdGallery(): [number, number][] {
+  const o = mrdOctagon(MRD_VOID.ring), e = MRD_VOID.c[1] - MRD_VOID.r, k = MRD_VOID.ring - MRD_VOID.r; // (the slanting sides run at 45°)
+  return [[o[0][0] - k, e], [o[1][0] + k, e], o[2], o[3], o[4], o[5], o[6], o[7]];
+}
+/** The atrium's 3rd floor: the atrium footprint minus the gallery, as four extruded pieces. */
 function mrdUpperPieces(): BuildingDef[] {
-  const [cs, ct] = [-3.2, 24.4], hs = 12.8, ht = 9.1, g = 7.4, h = g * Math.tan(Math.PI / 8);
-  const P = (pts: [number, number][]): V2[] => pts.map(([a, b]) => mrdAt(cs + a, ct + b));
+  const { s0, s1, t0, t1 } = MRD_ATRIUM, g = mrdGallery();
   const piece = (id: string, name: string, pts: [number, number][]): BuildingDef => ({
-    id, name, style: 'oldCream', floors: 1, floorH: 3.75, base: 13.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, poly: P(pts),
+    id, name, style: 'oldCream', floors: 1, floorH: 3.75, base: 13.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, poly: pts.map(([a, b]) => mrdAt(a, b)),
   });
   return [
-    piece('mrd_up_s', 'Prof. MRD Block — atrium upper floors (south)', [[-hs, -ht], [-hs, ht], [-h, g], [-g, h], [-g, -h], [-h, -g]]),
-    piece('mrd_up_n', 'Prof. MRD Block — atrium upper floors (north)', [[hs, ht], [hs, -ht], [h, -g], [g, -h], [g, h], [h, g]]),
-    piece('mrd_up_e', 'Prof. MRD Block — atrium upper floors (east)', [[-hs, -ht], [-h, -g], [h, -g], [hs, -ht]]),
-    piece('mrd_up_w', 'Prof. MRD Block — atrium upper floors (west)', [[hs, ht], [h, g], [-h, g], [-hs, ht]]),
-    // over the corridor to the Open Air Theatre side (its façade below is hand-built round the door)
+    piece('mrd_up_s', 'Prof. MRD Block — atrium upper floors (south)', [[s0, t0], [s0, t1], g[5], g[6], g[7], g[0], [g[0][0], t0]]),
+    piece('mrd_up_n', 'Prof. MRD Block — atrium upper floors (north)', [[s1, t1], [s1, t0], [g[1][0], t0], g[1], g[2], g[3], g[4]]),
+    piece('mrd_up_e', 'Prof. MRD Block — atrium upper floors (east)', [[g[0][0], t0], g[0], g[1], [g[1][0], t0]]),
+    piece('mrd_up_w', 'Prof. MRD Block — atrium upper floors (west)', [[s1, t1], g[4], g[5], [s0, t1]]),
+    // over the south end of the window hall (its façade below is hand-built round the door)
     { id: 'mrd_up_corr', name: 'Prof. MRD Block — over the OAT-side corridor', style: 'mrd', floors: 2, floorH: 4.0, base: 9.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
       poly: [mrdAt(-16, 19), mrdAt(-16, 22), mrdAt(-20.95, 22), [37.7, -143.7], mrdAt(-20.602, 19)] },
   ];
@@ -925,8 +937,8 @@ function mrdUpperPieces(): BuildingDef[] {
  * corridor with the window bay beside it and auditorium passage. Facade ledges are not drawn on building faces that front one of these.
  */
 export const INTERIOR_ZONES: V2[][] = [
-  [mrdAt(-12.7, 0), mrdAt(12.5, 0), mrdAt(12.5, 15.3), mrdAt(-12.7, 15.3)],
-  [mrdAt(-16, 15.3), mrdAt(9.6, 15.3), mrdAt(9.6, 33.5), mrdAt(-16, 33.5)],
+  [mrdAt(-13.145, 0), mrdAt(12.7, 0), mrdAt(12.5, 15.3), mrdAt(-20.176, 15.3)],
+  [mrdAt(-16, 15.3), mrdAt(11.95, 15.3), mrdAt(11.95, 18.1), mrdAt(10.3, 18.1), mrdAt(10.3, 33.5), mrdAt(-16, 33.5)],
   [mrdAt(-16, 15.3), mrdAt(-16, 22), mrdAt(-20.95, 22), mrdAt(-20.176, 15.3)],
   [mrdAt(-6.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), mrdAt(-6.6, 38.407)],
 ];
@@ -935,10 +947,10 @@ export function admissionPoly(): V2[] {
   return [[156.2, -120.5], [158.2, -120.51], [170.2, -120.54], [184, -120.6], [184.1, -107.3], [156.2, -106.6]];
 }
 /**
- * Octagonal skylight lantern over the MRD atrium void (tour 2026 4:40–5:00: pyramid glazing on a white frame). Built by
- * mrd.ts on the roof slab round the void (`base` = MRD_LV.roof); centre = the atrium void centre.
+ * Square skylight over the MRD atrium (tour 2025 4:54–5:05: a glazed pyramid on a pinkish upstand with slots, about 8 m
+ * wide; the satellites of 2026 show the same square). Built with the interior on the roof round it (`base` = MRD_LV.roof).
  */
-export const MRD_DRUM = { center: mrdAt(-3.2, 24.4), radius: 5.0, base: MRD_TOP.main, height: 1.3, sides: 8 };
+export const MRD_DRUM = { center: mrdAt(...MRD_VOID.c), half: 3.9, base: MRD_TOP.main, height: 0.95 };
 
 // ---------------------------------------------------------------------------------------------
 // Gates (breakable). Zombies must break them; players can repair.
@@ -1340,13 +1352,13 @@ export const STATIONS: StationDef[] = [
   { id: 'buy_shotgun_gjb', kind: 'weapon', item: 'shotgun', pos: [21.0, -99.1], y: 0, face: propToward([21.0, -99.1], [19, -99.1]), cost: 1200, label: 'Sports office cabinet — Shotgun' },
   // BE block 1st floor, computer lab 108: beside the board
   { id: 'buy_smg_be', kind: 'weapon', item: 'smg', pos: bePt(11.6, 42.4), y: BE_LEVELS.F1, face: propToward(bePt(11.6, 42.4), bePt(11.6, 44)), cost: 1500, label: 'BE lab store — SMG' },
-  // MRD lobby: on the back wall just south of the passage into the atrium, facing the "real world" wall
-  { id: 'buy_shotgun_mrd', kind: 'weapon', item: 'shotgun', pos: mrdAt(-3.3, 6.75), y: MRD_LV.f0, face: propToward(mrdAt(-3.3, 6.75), mrdAt(-3.3, 8.6)), cost: 1200, label: 'MRD lobby strongbox — Shotgun' },
+  // MRD lobby: in the south waiting hall, against the wall of the offices
+  { id: 'buy_shotgun_mrd', kind: 'weapon', item: 'shotgun', pos: mrdAt(-14.6, 8.72), y: MRD_LV.f0, face: propToward(mrdAt(-14.6, 8.72), mrdAt(-14.6, 9.1)), cost: 1200, label: 'MRD lobby strongbox — Shotgun' },
   // south / hostel side: at the north end of the food court's east front
   { id: 'buy_rifle_food', kind: 'weapon', item: 'rifle', pos: [-12.42, 29.2], face: propToward([-12.42, 29.2], [-10.5, 29.07]), cost: 2500, label: 'Food court storeroom — Rifle' },
   { id: 'ammo_be', kind: 'ammo', pos: bePt(10.7, 32.4), y: BE_LEVELS.F2, face: propToward(bePt(10.7, 32.4), bePt(9.2, 32.4)), cost: 250, label: 'Ammo crate' }, // BE 2nd floor, bio lab, north wall
   { id: 'ammo_gjb_l2', kind: 'ammo', pos: [76.5, -82.0], y: GJB_L2, cost: 250, label: 'Ammo crate' }, // GJBC L2 lounge, east of the classroom doors
-  { id: 'ammo_mrd', kind: 'ammo', pos: mrdAt(8.4, 6.9), y: MRD_LV.f0, face: propToward(mrdAt(8.4, 6.9), mrdAt(8.4, 8.6)), cost: 250, label: 'Ammo crate' }, // MRD lobby, back wall past the office door
+  { id: 'ammo_mrd', kind: 'ammo', pos: mrdAt(11.0, 8.7), y: MRD_LV.f0, face: propToward(mrdAt(11.0, 8.7), mrdAt(11.0, 9.1)), cost: 250, label: 'Ammo crate' }, // MRD lobby, north waiting hall
   { id: 'med_huawei', kind: 'health', pos: pkAt(21.4, 115.4), y: PARKING.road, face: propToward(pkAt(21.4, 115.4), pkAt(21.4, 114.2)), cost: 400, label: 'First-aid kit' }, // parking: Robotics lab, by the stair wall
   // grenade crate (tops grenades up; ammo crates do too) at the back gate, which has no ammo crate within 60 m
   { id: 'nades_west', kind: 'grenade', pos: [-175.5, -103], face: propToward([-175.5, -103], [-175.5, -101.4]), cost: 200, label: 'Grenade crate' },
