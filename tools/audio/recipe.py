@@ -140,6 +140,8 @@ THINGS = {
     'genset': S(c(516759, 40, 48), lufs=-20, loop=1.0, kbps=48),
     'arcgun': S(c(39643, .41, .95, fo=.15, lp=5500), c(39639, .25, .8, fo=.15, lp=6000), c(39645, .0, .55, raw=1, fo=.15, lp=6000), lufs=-15, hs=-4),
     'bell': S(c(580573, .04, 4.0, fo=1.0), lufs=-14, hs=-4, eq=[(3100, -3)]),
+    # a whole round of applause in a real hall, from the first hands to the last: the Opera House plays exactly this one every time
+    'applause': S(c(478414, .55, 12.1, raw=1, fi=.15, fo=.8), lufs=-17, kbps=64),
     'bell_long': S(c(466652, .54, 4.8, raw=1, pitch=.55, fo=3.5, dn=.6), lufs=-14),
     'lift_ding': S(c(119448, 2.24, 3.75, hp=380, dn=1, fo=.5), lufs=-18, hs=-3),
     'lift_open': S(c(556699, .72, 3.2, fo=.5), lufs=-18, hs=-2),

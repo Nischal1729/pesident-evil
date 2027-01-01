@@ -14,7 +14,7 @@ import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
 import { CARS } from '../../world/hot';
 import { thirteenth } from './thirteenth';
-import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
+import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, riotCrate, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
 export const AREAS: Area[] = [
@@ -27,6 +27,10 @@ export const AREAS: Area[] = [
   { id: 'gjb_low', x0: 26, z0: -88, x1: 50, z1: -35, y0: -6.3, y1: -5.7, n: 7 },
   { id: 'quad_n', x0: 18, z0: -110, x1: 58, z1: -62, y0: 5.6, y1: 6.6, n: 9 },
   { id: 'quad_s', x0: 18, z0: -62, x1: 58, z1: -17, y0: 5.6, y1: 6.6, n: 8 },
+  { id: 'opera', x0: 27, z0: -1, x1: 58, z1: 36, y0: 5.6, y1: 7.4, n: 9, types: { walker: 9, runner: 0.6, screamer: 0.7 } },
+  { id: 'opera_up', x0: 27, z0: -4, x1: 58, z1: 20, y0: 11.5, y1: 22, n: 4 },
+  { id: 'audi1', x0: 25, z0: -6.4, x1: 41.6, z1: 27.6, y0: -0.3, y1: 2.9, n: 7, types: { walker: 9, runner: 0.6, screamer: 0.5 } },
+  { id: 'audi_lobby', x0: 20, z0: -16.8, x1: 58, z1: -7, y0: -0.3, y1: 2.9, n: 5 },
   { id: 'cafe', x0: 73, z0: -9, x1: 97, z1: 21, y0: -0.3, y1: 0.8, n: 6 },
   { id: 'foodhall', x0: 62, z0: -75, x1: 83, z1: -20, y0: 0.7, y1: 1.5, n: 7 },
   { id: 'mrd_l', x0: 48, z0: -166, x1: 74, z1: -140, y0: 1.4, y1: 2.4, n: 7 },
@@ -119,6 +123,7 @@ export function setupWorld(c: Ctx): void {
   // a different two thirds of the search spots every run
   c.shuffle(S.search).slice(0, Math.ceil(S.search.length * 0.66)).forEach((s, i) => searchSpot(c, `search${i}`, s, s.what));
   lostFound(c, 'lf_out', c.pickOne(S.lostFound));
+  riotCrate(c, 'opera_crate', S.operaCrate);
   const spots = c.shuffle(S.rescues);
   RESCUES.forEach((r, i) => { if (!w.shared.rescued.includes(r.id) && spots[i]) c.spawn(rescue(c, r, spots[i], () => openServices(c)) as Gen); });
   for (const p of w.players) w.shared.cards[p.id] ??= 1;
@@ -214,6 +219,7 @@ function* stragglers(c: Ctx): Gen {
   const d = w.addCivil('Divya', 'female', L_DIVYA, P3(-24, 3), yawIn), a = w.addCivil('Arjun', 'male', L_ARJUN, P3(-26.5, 2.4), yawIn);
   w.walkCivil(d, [P3(-1.5, 0.7)], 3.6);
   w.walkCivil(a, [P3(-1.7, -0.8)], 3.3);
+  const o = c.objective({ id: 'gate_two', title: 'Two people are running to the gate', detail: 'Hold your fire and listen. You decide who comes in', markers: [P.gate] });
   c.say('c1_more');
   yield () => !d.route.length && !a.route.length;
   d.yaw = a.yaw = yawIn;
@@ -224,6 +230,7 @@ function* stragglers(c: Ctx): Gen {
     { label: 'Keep it shut', text: 'Nobody else gets hurt tonight. Nobody in here.' },
   ], 20, 1);
   if (r === 2) {
+    c.drop(o);
     c.say('c1_shut');
     w.walkCivil(d, [P3(-9, 3), P3(-30, 6)], 3); w.walkCivil(a, [P3(-4, 0)], 0.6);
     yield 9;
@@ -233,6 +240,7 @@ function* stragglers(c: Ctx): Gen {
     return;
   }
   c.flags.divya = 1;
+  c.update(o, { title: 'Hear what Divya has to say', detail: 'Stay near the gate' });
   w.shared.rescued.push('divya');
   w.touch();
   w.walkCivil(d, [P3(1.6, 0.7), P3(9, 2.5)], 1.7);
@@ -255,6 +263,7 @@ function* stragglers(c: Ctx): Gen {
     w.spawnAt('walker', at.x, at.y, at.z);
     yield* c.speak('dv_alone', 'dv_card');
   }
+  c.drop(o);
   for (const p of w.players) w.shared.cards[p.id] = (w.shared.cards[p.id] ?? 0) + 1;
   c.tip('You got an ID card. When the Proctor walks up to you, stand still and hold E to show it.');
   w.touch();
@@ -794,13 +803,14 @@ function* finalBell(c: Ctx): Gen {
   if (squad(c)) c.say('c4_quad');
   const him = (): V3[] => (w.boss.body ? [[w.boss.body.pos.x, w.boss.body.pos.y + 0.6, w.boss.body.pos.z]] : []);
   c.track(o, him, { title: 'End his exam', detail: undefined, ordered: true, steps: [{ text: 'Shoot him until he is on his knees' }, { text: 'Ring the brass bell before he gets up' }] });
-  S.quadCrates.forEach((s, i) => w.addThing({ id: `quad_crate${i}`, prop: 'supply_drop', ...s, label: 'Open the crate', hold: 1, glow: true }, (p) => {
+  const crate = (i: number): void => void w.addThing({ id: `quad_crate${i}`, prop: 'supply_drop', ...S.quadCrates[i], label: 'Open the crate', hold: 1, glow: true }, (p) => {
     p.grenades = Math.max(p.grenades, 3); p.heals = Math.max(p.heals, 2);
     for (const q of w.players) fillGuns(q);
     w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'crate' });
     w.removeThing(`quad_crate${i}`);
     return true;
-  }));
+  });
+  S.quadCrates.forEach((_, i) => crate(i));
   let over = false, half = false, told = false;
   w.boss.onDefeated = () => { over = true; };
   const bell = c.thing({ id: 'hand_bell', prop: 'bell', ...S.handBell, label: '', state: 'ready', hold: 2.4, r: 2.4 }, () => {
@@ -816,6 +826,17 @@ function* finalBell(c: Ctx): Gen {
     c.update(o, { title: 'Ring the brass bell', until: w.time + 22, markers: [S.handBell.pos] });
     bell.label = 'One long ring'; w.touch();
   };
+  c.spawn((function* (): Gen { // nobody fights him with empty guns: another crate comes down at the far end of the Quad
+    const dry = (p: Survivor): boolean => p.active && p.weapons.reduce((k, g) => k + g.mag + g.reserve, 0) < 45;
+    for (let k = 0; !over; k++) {
+      yield 4;
+      if (over || w.boss.kneeling || S.quadCrates.some((_, i) => w.shared.things[`quad_crate${i}`]) || !w.players.some(dry)) continue;
+      const at = w.boss.body?.pos, far = (q: V3): number => (at ? Math.hypot(q[0] - at.x, q[2] - at.z) : 0), i = far(S.quadCrates[0].pos) > far(S.quadCrates[1].pos) ? 0 : 1;
+      crate(i);
+      c.warn('Out of bullets? There is another crate in the Quad: look for the glow.');
+      yield 20;
+    }
+  })());
   c.spawn((function* (): Gen { // the moment he is up again the bell is no use: back to the fight
     while (!over) {
       yield () => over || (!w.boss.kneeling && !!bell.label);

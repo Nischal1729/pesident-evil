@@ -1,7 +1,8 @@
 import { col, type WorldKit } from '../kit';
-import { BUILDINGS, GJB_AC, GJB_ARCADE_TOP, GJB_EAST, GJB_L1, QUAD, type V2 } from '../layout';
+import { BUILDINGS, GJB_AC, GJB_ARCADE_TOP, GJB_EAST, GJB_L1, gjbcEastX, QUAD, type V2 } from '../layout';
 import { collideWallWith, type Opening as Cut } from '../openings';
 import { curtain, FACE, skin } from './faceKit';
+import { PASSAGE } from './operaFoyer';
 import { C } from './rooms';
 import { rect } from './util';
 
@@ -19,15 +20,15 @@ export function buildColonnades(kit: WorldKit): void {
   for (const id of ['gjb_e2', 'gjb_e3']) {
     const poly = BUILDINGS.find((b) => b.id === id)!.poly, tag = `bld:${id}`;
     c.addPolygon(poly, 0.4, 'concrete', tag, L1 - 0.4); // a slab: the food hall under it has its own floor and walls (foodhall.ts)
-    c.addPolygon(poly, top - L1, 'concrete', tag, L1);
+    c.addPolygon(id === 'gjb_e3' ? [poly[0], poly[1], [gjbcEastX(PASSAGE.z0) + GJB_EAST.glassO, PASSAGE.z0], [59, PASSAGE.z0]] : poly, top - L1, 'concrete', tag, L1); // (south of it the passage: operaFoyer.ts)
     // the block is hollow (its rear wall runs askew)
     kit.buf('roof', 70, (poly[0][1] + poly[3][1]) / 2).flatPoly(poly, top - 0.03, FACE.ROOF, 2);
   }
   // end faces towards the entrance block and the cafeteria
   kit.segBox('white', [59, -75.99], [82.9, -75.99], L1 - 0.4, top - 0.05, 0.02, C.wall);
-  kit.segBox('white', [59, -10.01], [88, -10.01], L1 - 0.4, top - 0.05, 0.02, C.wall);
+  for (const [y0, y1] of [[L1 - 0.4, L1], [L1 + PASSAGE.h, top - 0.05]]) kit.segBox('white', [59, -10.01], [88, -10.01], y0, y1, 0.02, C.wall); // (between them the passage to the Opera House: operaFoyer.ts)
   const D = GJB_AC.lobbyDoor;
-  backWall(kit, [59, -76], [59, -10], [], [[-69.75, -66.35], [-29.85, -27.75]]);
+  backWall(kit, [59, -76], [59, -10], [PASSAGE.way], [[-69.75, -66.35], [-29.85, -27.75]]);
   backWall(kit, [16, -24], [16, -95], [[D[0], D[1]]], [[-80.4, -77.2]]);
 }
 

@@ -141,6 +141,26 @@ export function hash2(x: number, z: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/**
+ * Outline of ground nobody edged (grass, loose earth) as it really runs: every side broken up, the corners worn round.
+ * `firm(x, z)` holds the line where a wall, a kerb or a building does; `out` shifts the whole line outwards (m).
+ */
+export function frayed(poly: V2[], firm: (x: number, z: number) => boolean, amp = 0.26, out = 0): V2[] {
+  const P = normalizeWinding(poly), sgn = signedArea(P) > 0 ? 1 : -1, seed = Math.round(P[0][0] * 7 + P[0][1] * 13), raw: V2[] = [], hold: number[] = [];
+  P.forEach((a, i) => {
+    const b = P[(i + 1) % P.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.3));
+    for (let k = 0; k < n; k++) { const q: V2 = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]; raw.push(q); hold.push(firm(q[0], q[1]) ? 1 : 0); }
+  });
+  const N = raw.length, at = (i: number) => (i + N) % N, wave = (s: number, k: number) => { const i = Math.floor(s), f = s - i, u = f * f * (3 - 2 * f); return (hash2(i, seed + k) * (1 - u) + hash2(i + 1, seed + k) * u) * 2 - 1; };
+  let q = raw;
+  for (let r = 0; r < 5; r++) q = q.map((p, i) => (hold[i] ? p : [(q[at(i - 1)][0] + p[0] * 2 + q[at(i + 1)][0]) / 4, (q[at(i - 1)][1] + p[1] * 2 + q[at(i + 1)][1]) / 4]));
+  return q.map((p, i) => {
+    const a = q[at(i - 1)], b = q[at(i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, free = 1 - Math.max(hold[i], 0.5 * Math.max(hold[at(i - 1)], hold[at(i + 1)]));
+    const d = free * (out + amp * (0.6 * wave(i * 0.21, 0) + 0.28 * wave(i * 0.63, 1) + 0.12 * wave(i * 1.7, 2)));
+    return [p[0] + ((b[1] - a[1]) / l) * d * sgn, p[1] - ((b[0] - a[0]) / l) * d * sgn];
+  });
+}
+
 export function distToSegment(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax, dz = bz - az;
   const l2 = dx * dx + dz * dz;

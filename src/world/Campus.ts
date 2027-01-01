@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { buildPowerLines } from './powerline';
 import { StaticCollision } from '../sim/Collision';
 import { addLedges, addLedgesAt, extrudeBuilding, GeoBuffer, roofClutter } from './buildings';
-import { distToSegment, hash2, normalizeWinding, pointInPoly, polyBounds, polyCentroid, polylineToStrip, rng, samplePolyline, scatterInPolygon } from './geom';
+import { distToSegment, frayed, hash2, normalizeWinding, pointInPoly, polyBounds, polyCentroid, polylineToStrip, rng, samplePolyline, scatterInPolygon } from './geom';
 import { buildGJBC } from './gjbc';
 import { Chunked, col, WorldKit } from './kit';
 import { buildLandscape } from './landscape';
 import {
-  AREAS, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GJB_PIT, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
+  AREAS, BE_MAT, BUILDINGS, BUS_ROUTE, CAMPUS_BOUNDS, EAST_PLAZA, GJB_AUDI_ROOMS, GJB_PIT, GLOBE_POS, INTERIOR_ZONES, KERB_GAPS, MAIN_GATE_X, MRD_DRUM, NIGHT_LIGHTS, NO_TREE_ZONES, ORR, ORR_NORMAL, orrPoint, PATHS, QUAD, ROADS, SOUTH_WALL, WALLS, WEST_SHEETS, DRAIN_RAIL, YARD_LAMPS, BACK_WALL_N,
   type BuildingDef, type FacadeStyle, type V2,
-  bePt, EAST_YARD, PARKING, pkAt, TERRAIN,
+  bePt, EAST_YARD, F_COURT, PARKING, pkAt, TERRAIN,
 } from './layout';
 import { pbrMaterial, setLampLights, type WorldTextures } from './materials';
 import { buildFacadeDetail } from './facadeDetail';
@@ -38,6 +38,7 @@ import { buildSouthBlocks } from './southBlocks';
 import { buildMRDShell } from './mrdShell';
 import { buildFBlock } from './fblock';
 import { buildGBlock } from './gblock';
+import { buildOpera } from './gjb/opera';
 import { buildSouthHall } from './gjb/southhall';
 import { buildBENorth } from './beNorth';
 import { VOID as BE_VOID } from './be/plan';
@@ -70,8 +71,8 @@ export interface CampusBuild {
 }
 
 /** Flat ground, left open over BE's basement (the void behind the lobby looks down into it, src/world/be/) and over GJB's sports hall dug out under the Quad. `o`: origin of the mesh. */
-function openGroundGeometry(poly: V2[], y: number, uvScale: number, o: V2 = [0, 0]): THREE.BufferGeometry {
-  const [s0, s1, d0, d1] = BE_VOID[0], holes: V2[][] = [[bePt(s0, d0), bePt(s1, d0), bePt(s1, d1), bePt(s0, d1)], GJB_PIT.poly], b = new GeoBuffer(), v2 = (l: V2[]) => l.map(([x, z]) => new THREE.Vector2(x, z));
+function openGroundGeometry(poly: V2[], y: number, uvScale: number, o: V2 = [0, 0], more: V2[][] = []): THREE.BufferGeometry {
+  const [s0, s1, d0, d1] = BE_VOID[0], holes: V2[][] = [[bePt(s0, d0), bePt(s1, d0), bePt(s1, d1), bePt(s0, d1)], GJB_PIT.poly, ...more], b = new GeoBuffer(), v2 = (l: V2[]) => l.map(([x, z]) => new THREE.Vector2(x, z));
   const P = v2(poly), H = holes.map(v2); // triangulateShape wants the outline anticlockwise and the holes clockwise
   if (THREE.ShapeUtils.isClockWise(P)) P.reverse();
   for (const h of H) if (!THREE.ShapeUtils.isClockWise(h)) h.reverse();
@@ -170,7 +171,7 @@ export class CampusBuilder {
     // campus paved ground (interlocking pavers)
     const paverMat = groundMaterial('interlock');
     paverMat.polygonOffset = true; paverMat.polygonOffsetFactor = -1; paverMat.polygonOffsetUnits = -1;
-    const campus = new THREE.Mesh(openGroundGeometry(CAMPUS_GROUND, 0.02, 2.2), paverMat);
+    const campus = new THREE.Mesh(openGroundGeometry(CAMPUS_GROUND, 0.02, 2.2, [0, 0], [GJB_AUDI_ROOMS]), paverMat);
     campus.receiveShadow = true;
     campus.matrixAutoUpdate = false; campus.updateMatrix();
     campus.name = 'ground:campus'; campus.userData.noTerrain = true; campus.userData.terrainOverlay = { poly: CAMPUS_GROUND, y: 0.02, uv: 2.2 };
@@ -195,10 +196,14 @@ export class CampusBuilder {
     const bufs = new Map<string, { buf: GeoBuffer; mat: THREE.Material }>();
     const get = (k: string, mat: THREE.Material) => { let e = bufs.get(k); if (!e) bufs.set(k, (e = { buf: new GeoBuffer(), mat })); return e.buf; };
     const pathIds = new Set(PATHS.map((p) => p.id));
+    // what holds the edge of loose ground: a wall, a low parapet, a building's foot
+    const lines = [...WALLS.map((w) => w.pts), F_COURT.parapet, F_COURT.ramp, ...BUILDINGS.filter((b) => (b.base ?? 0) < 0.5).map((b) => [...b.poly, b.poly[0]])];
+    const firm = (x: number, z: number) => lines.some((l) => l.some((p, i) => i > 0 && distToSegment(x, z, l[i - 1][0], l[i - 1][1], p[0], p[1]) < 0.4));
+    get('mat', off(new THREE.MeshStandardMaterial({ color: 0x2b2c2d, roughness: 0.92 }), -8)).flatPoly(BE_MAT, 0.085);
     for (const a of AREAS) {
       if (a.id && pathIds.has(a.id)) continue;
       switch (a.kind) {
-        case 'lawn': { const east = !!a.id?.startsWith('east_'); get(east ? 'lawnE' : 'lawn', east ? grassEMat : grassMat).flatPoly(a.poly, a.y ?? 0.045, undefined, 3.5); this.lawnPolys.push(a.poly); break; }
+        case 'lawn': { const east = !!a.id?.startsWith('east_'); const q = a.loose ? frayed(a.poly, firm) : a.poly; get(east ? 'lawnE' : 'lawn', east ? grassEMat : grassMat).flatPoly(q, a.y ?? 0.045, undefined, 3.5); this.lawnPolys.push(q); break; }
         case 'concrete':
           if (a.over) get('concOver', concOver).flatPoly(a.poly, 0.075, undefined, 4);
           else if (a.bare) get('concBare', concBare).flatPoly(a.poly, 0.04, undefined, 4);
@@ -210,7 +215,7 @@ export class CampusBuilder {
         case 'beigeslab': get('beige', beigeMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'buffpaver': get('buff', buffMat).flatPoly(a.poly, 0.05, undefined, 6); break;
         case 'blocks': get('blocks', blockMat).flatPoly(a.poly, 0.065, undefined, 2.2); break;
-        case 'soil': get('soil', dugMat).flatPoly(a.poly, 0.04, undefined, 4); break;
+        case 'soil': get('soil', dugMat).flatPoly(a.loose ? frayed(a.poly, firm, 0.2, 0.12) : a.poly, a.loose ? 0.048 : 0.04, undefined, 4); break; // trodden and washed out over the paving
         case 'redsoil': moundPoly(get('redsoil', redMat), a, 4); break;
         case 'pinkpaver': get('pink', pinkMat).flatPoly(a.poly, a.y ?? 0.04, undefined, 2.2); break;
         case 'marble': get('marble', marbleMat).flatPoly(a.poly, 0.05, undefined, 2); break;
@@ -238,7 +243,7 @@ export class CampusBuilder {
     for (const r of ROADS) for (const s of [-1, 1]) edges.push({ pts: samplePolyline(r.pts, 2, s * (r.width / 2), 0).map((q) => q.p), half: 0.55, k: 1 });
     for (const p of PATHS) for (const s of [-1, 1]) edges.push({ pts: samplePolyline(p.pts, 2, s * (p.width / 2), 0).map((q) => q.p), half: 0.3, k: 0.75 });
     for (const w of WALLS) edges.push({ pts: w.pts, half: 1.0, k: 1 });
-    const roofs: V2[][] = [];
+    const roofs: V2[][] = [GJB_AUDI_ROOMS];
     for (const b of BUILDINGS) {
       const base = b.base ?? 0;
       if (base < 0.5 || b.shell) edges.push({ pts: b.poly, closed: true, half: 0.7, k: 0.95 });
@@ -390,6 +395,7 @@ export class CampusBuilder {
     buildFBlock(shell, this.signs);
     buildGBlock(shell, this.signs);
     buildSouthHall(shell);
+    buildOpera(this.kit);
     buildBENorth(shell);
     buildBackGate(shell, this.signs);
     buildHostel(shell, this.signs);
@@ -540,7 +546,13 @@ export class CampusBuilder {
   private buildLamps(): void {
     const pole = col('#3a3e43');
     const pools: THREE.Vector3[] = [];
+    // pole and both arms have to stand over ground of one height: across an edge of the terrain the arms would be lifted without the pole
+    const level = (x: number, z: number, dx: number, dz: number) => [-1.35, -0.6, 0.6, 1.4].every((d) => Math.abs(liftY(x + dx * d, z + dz * d) - liftY(x, z)) < 0.06);
     const place = (x: number, z: number, dirX: number, dirZ: number) => {
+      if (!level(x, z, dirX, dirZ)) {
+        const k = [0.8, -0.8, 1.6, -1.6, 2.4, -2.4].find((d) => level(x - dirZ * d, z + dirX * d, dirX, dirZ));
+        if (k !== undefined) { x -= dirZ * k; z += dirX * k; } else if (level(x, z, -dirZ, dirX)) [dirX, dirZ] = [-dirZ, dirX];
+      }
       if (this.collision.blocked(x, z, 0.45) || this.onScooterRoad(x, z) || this.underDeck(x, z, 0.3) || BUS_ROUTE.some((q, i) => i > 0 && distToSegment(x, z, BUS_ROUTE[i - 1][0], BUS_ROUTE[i - 1][1], q[0], q[1]) < 2.6)) return;
       const b = this.kit.buf('metal', x, z);
       b.box(x, 3.2, z, 0.16, 6.4, 0.16, Math.atan2(-dirZ, dirX), pole);

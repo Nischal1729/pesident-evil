@@ -176,6 +176,7 @@ export class AudioBridge {
         case 'runover': play('bang', p, 1.4, { pitch: 0.8 }); play('fall', p, 1.3, { delay: 0.12 }); break;
         case 'hiss': this.gas.push({ at: up(p, 0), until: performance.now() / 1000 + 12 }); break;
         case 'missed': play('swing', up(p, 1.2), 1, { pitch: 0.8 }); throat('z_breath', e.id, p, 1.2, 0.25); break;
+        case 'applause': play('applause', p, 1, { open: e.type === 'porch' }); break; // (encore.ts) from the seats, or over the porch's speaker
         case 'bang': play('bang', up(p, 1)); break;
         case 'paw': play('paw', up(p, 0.6)); break;
       }

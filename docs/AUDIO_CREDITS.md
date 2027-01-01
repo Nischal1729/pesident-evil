@@ -270,6 +270,7 @@ down. Pieces of music are excerpts, faded and levelled. The spoken lines are not
 | [cocking gun.](https://freesound.org/s/588735/) | TampaJoey | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | clean, rack_pistol |
 | [Dry Fire.](https://freesound.org/s/588733/) | TampaJoey | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | dry |
 | [LoadMagazine.](https://freesound.org/s/588734/) | TampaJoey | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | ammo |
+| [Concert audience applause 1](https://freesound.org/s/478414/) | thaighaudio | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | applause |
 | [field recording  kitchen jangle.clinking.cabinet.wav](https://freesound.org/s/397270/) | thebraindrinker | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | vessels |
 | [Open & Close Car Door in Large Shed.wav](https://freesound.org/s/379916/) | theneedle.tv | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | bang, gate_hit, slam |
 | [Guy retching water and gasping for air.wav](https://freesound.org/s/157835/) | Tonsofpaperbrokenpen | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | z_retch |

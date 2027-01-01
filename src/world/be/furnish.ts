@@ -225,7 +225,7 @@ for (const s of [13.24, -26.0]) { zone(s, 8); const a = s - 0.45, k = 8.5; for (
   zone(0, 11); put('biobin', 8.55, 13.55, 0.1, G, 0x2c55a8);
   // north half: tables to sit at, benches, boards
   table(-21.6, -19.6, 15.0, 15.8, G); table(-19.4, -17.4, 15.0, 15.8, G); for (const [s, d, y] of [[-21.1, 14.5, 0.1], [-20.1, 16.3, 3.0], [-18.9, 14.45, -0.2], [-17.9, 16.25, 3.3]]) put('chair', s, d, y);
-  settle('s', -14.2, 20.2, 4.2, -1, G); settle('d', -10.4, 17.2, 3.5, -1, G); stand('s', -14.6, 15.0, G, 'pin3', 'pin0'); stand('d', -23.4, 18.9, G, 'pin0', 'pin3', 1.0);
+  settle('s', -14.2, 20.2, 4.2, -1, G); settle('d', -10.9, 15.6, 3.5, -1, G); stand('s', -14.6, 15.0, G, 'pin3', 'pin0'); stand('d', -23.4, 18.9, G, 'pin0', 'pin3', 1.0);
   // galleries above: a few benches against the walls, pin boards
   for (const f of [1, 2]) { const fy = FL[f]; settle('d', 25.35, 17.4, 2.8, -1, fy); settle('s', -16.0, 23.55, 2.8, -1, fy); stand('d', -24.9, 17.9, fy, `pin${f - 1}`, 'pin2', 0.9); }
   // a club's poster between door and window, clear of the room plate

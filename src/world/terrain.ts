@@ -428,18 +428,6 @@ function signedArea(poly: V2[]): number {
   return a / 2;
 }
 
-/** Wall a → b of even thickness whose bottom and top run straight between the heights at its ends. */
-function rakedWall(g: GeoBuffer, a: V2, b: V2, thick: number, bot: V2, top: V2, c: THREE.Color): void {
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, nx = -uz * thick / 2, nz = ux * thick / 2, k = (top[1] - top[0]) / l, kl = Math.hypot(k, 1);
-  const q = (p: [V2, number, number, number][], n: [number, number, number]) => { const v = p.map(([e, s, y, u]) => g.vert(e[0] + nx * s, y, e[1] + nz * s, n[0], n[1], n[2], u, y, c)); g.quad(v[0], v[1], v[2], v[3]); };
-  q([[a, 1, bot[0], 0], [b, 1, bot[1], l], [b, 1, top[1], l], [a, 1, top[0], 0]], [-uz, 0, ux]);
-  q([[b, -1, bot[1], l], [a, -1, bot[0], 0], [a, -1, top[0], 0], [b, -1, top[1], l]], [uz, 0, -ux]);
-  q([[a, 1, top[0], 0], [b, 1, top[1], l], [b, -1, top[1], l], [a, -1, top[0], 0]], [-k * ux / kl, 1 / kl, -k * uz / kl]);
-  q([[a, -1, bot[0], 0], [b, -1, bot[1], l], [b, 1, bot[1], l], [a, 1, bot[0], 0]], [0, -1, 0]);
-  q([[a, -1, bot[0], 0], [a, 1, bot[0], thick], [a, 1, top[0], thick], [a, -1, top[0], 0]], [-ux, 0, -uz]);
-  q([[b, 1, bot[1], 0], [b, -1, bot[1], thick], [b, -1, top[1], thick], [b, 1, top[1], 0]], [ux, 0, uz]);
-}
-
 /** Vertical faces where the ground steps down, parapets along the public drops. */
 function buildEdges(group: THREE.Group, col: StaticCollision): void {
   const face = new GeoBuffer({ color: true });
@@ -498,7 +486,7 @@ function buildEdges(group: THREE.Group, col: StaticCollision): void {
   // wall like the ramp's holds the soil, its coping a hand above the planting; a short return meets the ramp's own wall
   {
     const navy = new THREE.Color('#555d66'), cap = new THREE.Color('#2c2e30'), z = EP.slope.zS, x0 = GLOW(z) - 0.35, x1 = GTOP(z), up = 0.22;
-    rakedWall(face, [x0, z], [x1 + 0.14, z], 0.28, [-0.05, -0.05], [up, H + up], navy); rakedWall(face, [x0 - 0.04, z], [x1 + 0.18, z], 0.36, [up, H + up], [up + 0.06, H + up + 0.06], cap);
+    face.rakedBox([x0, z], [x1 + 0.14, z], 0.28, [-0.05, -0.05], [up, H + up], navy); face.rakedBox([x0 - 0.04, z], [x1 + 0.18, z], 0.36, [up, H + up], [up + 0.06, H + up + 0.06], cap);
     face.segBox([x1, z + 0.14], [x1, -136.58], -0.05, H + up, 0.28, navy); face.segBox([x1, z + 0.18], [x1, -136.58], H + up, H + up + 0.06, 0.36, cap);
   }
   // low stone kerb wall where the bay's ground stands above the pool court and the lawn

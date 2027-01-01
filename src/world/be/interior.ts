@@ -255,6 +255,9 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
     const fy = FL[f], side = a ? 1 : -1, line = e.at + side * 0.11; // `side`: the floor lies towards +side of the line
     zoneOf(e.axis === 's' ? (e.a + e.b) / 2 : e.at, e.axis === 's' ? e.at : (e.a + e.b) / 2); if (e.axis === 's' && Math.abs(e.a + e.b) < 22) zone = 'c';
     if (f === 0 && e.axis === 's' && e.at > 20 && e.a > 6) continue; // the wall with the red board stands there
+    if (f === 0 && e.axis === 'd') { // the head of a stair to −1: shut by a collapsible gate
+      grille('d', e.at, e.a, e.b, fy); const lo = Math.min(e.at, e.at + side * 0.2); solid(c_, lo, lo + 0.2, e.a, e.b, fy, fy + 2.3, 'be:wall', 'metal'); continue;
+    }
     if (f === 0 && e.axis === 's') { onWall('granite', 's', e.at, side, e.a, e.b, -0.01, 0.23, -0.02, fy + 0.34, C.kerb); bars('s', line, e.a, e.b, fy + 0.34, fy + 1.1, 4); } // towards the lobby a grey kerb (2024 frame 3:37), at the ends the bars go down to the floor (2026 walk 3:10)
     else bars(e.axis, line, e.a, e.b, fy + (f ? 0.24 : 0.02), fy + 1.1, f ? 4 : 5);
     { const p: V2 = e.axis === 's' ? [e.a, line] : [line, e.a], q: V2 = e.axis === 's' ? [e.b, line] : [line, e.b]; rail(c_, p, q, fy, 1.1); }
@@ -266,6 +269,14 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   // wells: the edge of the gallery's floor and the step up to the high ceiling beside them
   for (const t of STAIRS) for (let f = 1; f < 3; f++) { zoneOf((t.s0 + t.s1) / 2, t.at); vqS(B('plaster'), t.at, t.s0, t.s1, FL[f] - (FH - HALL_H), FL[f], t.dir, C.white); if (f === 2) vqS(B('plaster'), t.at, t.s0, t.s1, FL[2] + HALL_H, HIGH, t.dir, C.white); }
 
+  /** Collapsible steel gate with a padlock, shut, along s or d at `at`. */
+  function grille(axis: 's' | 'd', at: number, a: number, b: number, fy: number, h = 2.3): void {
+    const m = B('metal'), L = b - a - 0.06, n = Math.round(L / 0.16), w = L / n, box = (u0: number, u1: number, t: number, y0: number, y1: number, c = C.black) => (axis === 's' ? bx(m, u0, u1, at - t, at + t, y0, y1, c) : bx(m, at - t, at + t, u0, u1, y0, y1, c)), q = (u: number, y: number) => (axis === 's' ? P3at(u, at, y) : P3at(at, u, y));
+    for (let k = 0; k <= n; k++) { const u = a + 0.03 + w * k; box(u - 0.012, u + 0.012, 0.02, fy, fy + h); if (k < n) for (const y of [0.45, 1.2, 1.95]) for (const s of [-1, 1]) m.beam(q(u, fy + y - s * 0.16), q(u + w, fy + y + s * 0.16), 0.014, 0.01, C.black); }
+    for (const y of [fy + 0.01, fy + h - 0.02]) box(a, b, 0.025, y, y + 0.035);
+    for (const u of [a + 0.03, b - 0.03]) box(u - 0.03, u + 0.03, 0.03, fy, fy + h + 0.04);
+    box((a + b) / 2 - 0.05, (a + b) / 2 + 0.05, 0.06, fy + 0.95, fy + 1.1, col('#b99a3c'));
+  }
   // ------------------------------------------------------------------------------------------ stairs
   for (const t of STAIRS) buildStair(t);
   /** One of the block's six stairs: two flights a storey round a white parapet, half landing at the far end; up to the third floor and down to the basement the way is shut. */
@@ -341,6 +352,24 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
     { const q = P(0, 5.5); kit.lampPoints.push(new THREE.Vector3(q[0], HIGH - 0.6, q[1])); }
   }
   function fan(s: number, d: number, cy: number): void { const m = B('metal'), w = col('#dcdad4'); bx(m, s - 0.015, s + 0.015, d - 0.015, d + 0.015, cy - 0.5, cy, C.white); bx(m, s - 0.1, s + 0.1, d - 0.1, d + 0.1, cy - 0.6, cy - 0.5, C.white); hq(m, s - 0.62, s + 0.62, d - 0.06, d + 0.06, cy - 0.56, false, w); hq(m, s - 0.06, s + 0.06, d - 0.62, d + 0.62, cy - 0.56, false, w); }
+  { // the two stairs to −1 in the strip along the orange wall: they start at its ends and meet on the basement floor in the middle
+    const [s0, s1, d0, d1] = VOID[0], g = B('granite'), pl = B('plaster'), m = B('metal'), a = d0 + 0.03, b = d1 - 0.12, n = 24, top = FL[0], low = -3.35, h = (top - low) / n, run = 0.3; zone = 'c';
+    for (const sg of [1, -1]) { // sg: the way down
+      const head = sg > 0 ? s0 : s1, foot = head + sg * (0.35 + n * run), at = (k: number) => head + sg * (0.35 + k * run);
+      hq(g, Math.min(head, at(0)), Math.max(head, at(0)), a, b, top, true, C.step, 0.5);
+      for (let k = 0; k < n; k++) {
+        const y = top - h * (k + 1), u0 = at(k), u1 = at(k + 1);
+        if (k < n - 1) hq(g, Math.min(u0, u1), Math.max(u0, u1), a, b, y, true, C.step, 0.5);
+        vqD(g, u0, a, b, y, y + h - 0.03, sg, C.riser); vqD(g, u0 + sg * 0.015, a, b, y + h - 0.035, y + h, sg, C.step);
+        vqS(pl, a, Math.min(u0, u1), Math.max(u0, u1), Math.max(low, y - 0.42), y, -1, C.white); // the string on the open side
+      }
+      pl.beam(P3at(head, (a + b) / 2, top - 0.5), P3at(foot, (a + b) / 2, low - 0.3), b - a, 0.04, C.ceiling);
+      // hand rails on both sides
+      for (const d of [a + 0.06, b - 0.07]) { m.beam(P3at(at(0), d, top + 0.9), P3at(foot, d, low + 0.9), 0.05, 0.05, C.black); if (d < 20) m.beam(P3at(at(0), d, top + 0.5), P3at(foot, d, low + 0.5), 0.022, 0.022, C.black); for (let k = 0; k <= n; k += 4) { const u = at(k), y = top - h * k; if (d < 20) bx(m, u - 0.018, u + 0.018, d - 0.018, d + 0.018, y - 0.04, y + 0.9, C.black); else bx(m, u - 0.012, u + 0.012, d, b + 0.01, y + 0.82, y + 0.87, C.black); } }
+      flight(c_, 's', at(0), foot, a, b, top, low, 'stair');
+    }
+    panel((s0 + s1) / 2, d0 - 1.1, -0.5, 0.6, 0.6);
+  }
   { // the basement seen over the kerb (Campus.ts leaves the ground open here): grey floor running on under the hall, white walls, the orange one
     const y = -3.35, [s0, s1, d0, d1] = VOID[0], b = B('plaster'), e0 = s0 - 5, e1 = s1 + 5, f0 = d0 - 5; zone = 'c';
     hq(B('hall'), e0, e1, f0, d1, y, true, col('#8c97a4'), 0.5);

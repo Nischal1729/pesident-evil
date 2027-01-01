@@ -10,7 +10,7 @@ import { Rain } from '../render/Rain';
 import { StaticScene } from '../render/StaticScene';
 import { syncWorldLight, wl, worldLightUniforms } from '../render/worldLight';
 import { LOOKS, newKey, sampleKeys, sunAt, type Key, type LookName } from '../render/sky/keys';
-import { MRD_LV, mrdAt } from './layout';
+import { GJB_AUDI, GJB_OPERA, MRD_LV, mrdAt, operaAt } from './layout';
 import { lampLights, syncPower, worldUniforms } from './materials';
 import { lightPool } from '../render/LightPool';
 import { liftY } from './terrain';
@@ -27,8 +27,10 @@ const rad = THREE.MathUtils.degToRad;
  *  - The fog colours are part of the script, and the dome fades into the same fog, so the horizon is seamless.
  *  - `render/frame.ts` carries the values the post pipeline needs (volumetrics, grade).
  */
-/** Indoor lights without a visible panel: floods over the auditorium stage (behind the proscenium header), the lantern over the MRD atrium. */
-const ROOM_LIGHTS = [[-11.5, 61.5, 9.2, 4.2], [-7.5, 61.5, 9.2, 4.2], [-3.5, 61.5, 9.2, 4.2], [-3.6, 24.4, MRD_LV.f2 + 0.8, 3.4]].map(([s, t, y, k]) => { const p = mrdAt(s, t); return { x: p[0], y, z: p[1], k }; });
+/** Indoor lights without a visible panel: floods over the auditorium stage (behind the proscenium header), the lantern over the MRD atrium, the Opera House's lamps. */
+const ROOM_LIGHTS = [[-11.5, 61.5, 9.2, 4.2], [-7.5, 61.5, 9.2, 4.2], [-3.5, 61.5, 9.2, 4.2], [-3.6, 24.4, MRD_LV.f2 + 0.8, 3.4]].map(([s, t, y, k]) => { const p = mrdAt(s, t); return { x: p[0], y, z: p[1], k }; })
+  .concat(GJB_OPERA.lamps.map(([s, t, h, k]) => { const p = operaAt(s, t); return { x: p[0], y: GJB_OPERA.floor + h, z: p[1], k }; }))
+  .concat(GJB_AUDI.lamps.map(([s, t, h, k]) => ({ x: GJB_AUDI.cx - s, y: h, z: GJB_AUDI.edge - t, k })));
 
 export class Sky {
   readonly mesh: THREE.Mesh;
@@ -243,7 +245,7 @@ export class Sky {
     const fogL = lum(k.fog) * 0.8 + skyL * 0.25, w = Math.min(1, over * 0.75 + mist * 0.55);
     const fc = (v: number, tint: number) => (v * (1 - w) + fogL * tint * w) + flash * 0.12;
     atm[0] = k.haze[0] * (1 + 0.8 * over + 1.5 * mist); atm[1] = k.haze[1] * (1 - 0.35 * mist); atm[2] = 3; atm[3] = 1;
-    atm[4] = fc(k.fog[0], 0.94); atm[5] = fc(k.fog[1], 1.0); atm[6] = fc(k.fog[2], 1.1); atm[7] = 0.985;
+    atm[4] = fc(k.fog[0], 0.94); atm[5] = fc(k.fog[1], 1.0); atm[6] = fc(k.fog[2], 1.1); atm[7] = 0.985 * (1 - frame.sealed);
     const gl = (1 - 0.9 * over) * (1 - 0.45 * mist);
     atm[8] = k.fogSun[0] * gl; atm[9] = k.fogSun[1] * gl; atm[10] = k.fogSun[2] * gl; atm[11] = this.shaftsOn ? 60 : 4;
     const gd = moonL > 0 && !useSun ? this.moonDir : this.sunDir;
@@ -255,7 +257,7 @@ export class Sky {
 
     // ---- volumetrics
     const v = frame.vol, sh = k.shafts[0];
-    v.density = atm[0]; v.falloff = atm[1]; v.base = atm[2]; v.mist = atm[16]; v.mistFalloff = atm[17];
+    v.density = atm[0] * (1 - 0.7 * frame.sealed); v.falloff = atm[1]; v.base = atm[2]; v.mist = atm[16] * (1 - frame.sealed); v.mistFalloff = atm[17];
     v.sun.copy(this.sun.color).multiplyScalar(sh * 0.9 * (1 - 0.3 * mist));
     v.sunPhase = useSun ? 0.62 : 0.5;
     const lamp = smooth(night, 0.3, 0.75) * this.power * k.shafts[1];

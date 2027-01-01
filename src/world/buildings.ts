@@ -109,6 +109,62 @@ export class GeoBuffer {
     this.top = NaN;
   }
 
+  /**
+   * The same box with its edges eased: real kerbs, copings, piers and blocks have a rounded or chamfered arris that catches
+   * the light. `soft` 'x' / 'z': the two long upper edges of a piece running that way (pieces set end to end stay closed);
+   * 'y': the four upright edges, and the upper ones too when it is a low block. `b` = width of the chamfer; the normals run
+   * over it from face to face, so it is shaded round.
+   */
+  softBox(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rotY: number, c: THREE.Color | undefined, k: number, soft: 'x' | 'y' | 'z', b: number): void {
+    const e = hair(Math.max(sx * sy, sy * sz, sx * sz), Math.min(sx, sy, sz)), hx = sx / 2 + e, hy = sy / 2 + e, hz = sz / 2 + e, cs = Math.cos(rotY), sn = Math.sin(rotY);
+    type P3 = [number, number, number];
+    const put = (p: P3, n: P3, u: number, v: number) => this.vert(cx + p[0] * cs + p[2] * sn, cy + p[1], cz - p[0] * sn + p[2] * cs, n[0] * cs + n[2] * sn, n[1], -n[0] * sn + n[2] * cs, u * k, v * k, c);
+    // section [a, b] around the piece, each side with its outward normal; a chamfer (ch) takes those of its neighbours
+    const up = soft === 'y', ha = soft === 'x' ? hz : hx, hb = up ? hz : hy, h = soft === 'x' ? hx : up ? hy : hz;
+    const S: { p: V2; n: V2; ch?: boolean }[] = up
+      ? [{ p: [ha, -hb + b], n: [1, 0] }, { p: [ha, hb - b], n: [0, 0], ch: true }, { p: [ha - b, hb], n: [0, 1] }, { p: [-ha + b, hb], n: [0, 0], ch: true }, { p: [-ha, hb - b], n: [-1, 0] }, { p: [-ha, -hb + b], n: [0, 0], ch: true }, { p: [-ha + b, -hb], n: [0, -1] }, { p: [ha - b, -hb], n: [0, 0], ch: true }]
+      : [{ p: [ha, -hb], n: [1, 0] }, { p: [ha, hb - b], n: [0, 0], ch: true }, { p: [ha - b, hb], n: [0, 1] }, { p: [-ha + b, hb], n: [0, 0], ch: true }, { p: [-ha, hb - b], n: [-1, 0] }, { p: [-ha, -hb], n: [0, -1] }];
+    const at = ([p, q]: V2, t: number): P3 => (up ? [p, t, q] : soft === 'x' ? [t, q, p] : [p, q, t]), N = S.length, flip = up || soft === 'x';
+    const low = up && sy < 2.2, t1 = low ? h - b : h;
+    this.top = cy + hy; let run = 0;
+    const quad = (i: [number, number, number, number], f: boolean) => (f ? this.quad(i[0], i[3], i[2], i[1]) : this.quad(i[0], i[1], i[2], i[3]));
+    for (let i = 0; i < N; i++) {
+      const s = S[i], q = S[(i + 1) % N], n0 = s.ch ? S[(i + N - 1) % N].n : s.n, n1 = s.ch ? q.n : s.n, l = Math.hypot(q.p[0] - s.p[0], q.p[1] - s.p[1]), A = at(n0, 0), B = at(n1, 0);
+      const uv = (o: number, t: number): V2 => (up ? [o, t + h] : [t + h, o]), r1 = run + l, v = (p: V2, t: number, n: P3, o: number) => { const w = uv(o, t); return put(at(p, t), n, w[0], w[1]); };
+      quad([v(s.p, -h, A, run), v(q.p, -h, B, r1), v(q.p, t1, B, r1), v(s.p, t1, A, run)], flip);
+      if (low) { // upper edge: in towards the top
+        const inn = (p: V2): V2 => [p[0] - Math.sign(p[0]) * b * (Math.abs(p[0]) > ha - 1e-4 ? 1 : 0.42), p[1] - Math.sign(p[1]) * b * (Math.abs(p[1]) > hb - 1e-4 ? 1 : 0.42)], U: P3 = [0, 1, 0];
+        quad([v(s.p, t1, A, run), v(q.p, t1, B, r1), put(at(inn(q.p), h), U, r1 * 1, h * 2), put(at(inn(s.p), h), U, run, h * 2)], flip); s.p = s.p; (s as { q?: V2 }).q = inn(s.p);
+      }
+      run = r1;
+    }
+    for (const d of [-1, 1]) { // ends
+      const n = at([0, 0], d), ids = S.map((s) => { const p = d > 0 && low ? (s as { q?: V2 }).q! : s.p, w = at(p, d * h); return put(w, n, up || soft === 'z' ? w[0] + hx : w[2] + hz, up ? w[2] + hz : w[1] + hy); });
+      for (let i = 1; i + 1 < N; i++) if ((d > 0) === flip) this.tri(ids[0], ids[i + 1], ids[i]); else this.tri(ids[0], ids[i], ids[i + 1]);
+    }
+    this.top = NaN;
+  }
+
+  /** Wall a → b whose bottom and top run straight from the heights [at a, at b]; its two upper edges are eased like softBox's. */
+  rakedBox(a: V2, b: V2, thick: number, bot: V2, top: V2, c?: THREE.Color, k = 0.5): void {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-4) return;
+    const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, h = thick / 2, e = Math.min(0.02, Math.min(thick, Math.max(top[0] - bot[0], top[1] - bot[1])) * 0.14), slope = (top[1] - top[0]) / l, m = Math.hypot(1, slope);
+    type N3 = [number, number, number];
+    const up: N3 = [(-slope * ux) / m, 1 / m, (-slope * uz) / m], low = [Math.max(bot[0], top[0] - e), Math.max(bot[1], top[1] - e)];
+    const v = (end: 0 | 1, o: number, y: number, n: N3, u: number, w: number) => { const p = end ? b : a; return this.vert(p[0] - uz * o, y, p[1] + ux * o, n[0], n[1], n[2], u * k, w * k, c); };
+    for (const s of [1, -1]) {
+      const n: N3 = [-uz * s, 0, ux * s], f = (i: number[]) => (s > 0 ? this.quad(i[0], i[1], i[2], i[3]) : this.quad(i[0], i[3], i[2], i[1]));
+      f([v(0, h * s, bot[0], n, 0, bot[0]), v(1, h * s, bot[1], n, l, bot[1]), v(1, h * s, low[1], n, l, low[1]), v(0, h * s, low[0], n, 0, low[0])]);
+      f([v(0, h * s, low[0], n, 0, low[0]), v(1, h * s, low[1], n, l, low[1]), v(1, (h - e) * s, top[1], up, l, top[1] + e), v(0, (h - e) * s, top[0], up, 0, top[0] + e)]);
+    }
+    this.quad(v(0, h - e, top[0], up, 0, h), v(1, h - e, top[1], up, l, h), v(1, e - h, top[1], up, l, -h), v(0, e - h, top[0], up, 0, -h));
+    this.quad(v(0, -h, bot[0], [0, -1, 0], 0, -h), v(1, -h, bot[1], [0, -1, 0], l, -h), v(1, h, bot[1], [0, -1, 0], l, h), v(0, h, bot[0], [0, -1, 0], 0, h));
+    for (const q of [0, 1] as const) {
+      const d = q ? 1 : -1, n: N3 = [ux * d, 0, uz * d], i = ([[-h, bot[q]], [h, bot[q]], [h, low[q]], [h - e, top[q]], [e - h, top[q]], [-h, low[q]]] as V2[]).map(([o, y]) => v(q, o, y, n, o, y));
+      for (let j = 1; j < 5; j++) if (q) this.tri(i[0], i[j + 1], i[j]); else this.tri(i[0], i[j], i[j + 1]);
+    }
+  }
+
   /** Box spanning segment a→b (plan), from y0 to y1, `thick` wide, centred on the segment (offset shifts it sideways). */
   segBox(a: V2, b: V2, y0: number, y1: number, thick: number, c?: THREE.Color, offset = 0, extend = 0, uvScale = 1): void {
     const dx = b[0] - a[0], dz = b[1] - a[1];
@@ -151,28 +207,30 @@ export class GeoBuffer {
     face([B[0], B[1], B[2], B[3]], ax);
   }
 
-  cylinder(cx: number, y0: number, cz: number, r: number, h: number, seg: number, c?: THREE.Color, capTop = true): void {
-    const base = this.vertexCount;
+  /** Upright round shape, `r` at the foot and `r1` at the top. Thin discs (rims, lids, plates) are closed below too: they overhang what they lie on. */
+  cylinder(cx: number, y0: number, cz: number, r: number, h: number, seg: number, c?: THREE.Color, capTop = true, r1 = r): void {
+    const base = this.vertexCount, sl = Math.hypot(h, r - r1) || 1, nh = h / sl, ny = (r - r1) / sl;
     this.top = y0 + h; this.foot = y0;
     for (let i = 0; i <= seg; i++) {
       const a = (i / seg) * Math.PI * 2;
       const x = Math.cos(a), z = Math.sin(a);
-      this.vert(cx + x * r, y0, cz + z * r, x, 0, z, (i / seg) * 2 * Math.PI * r, 0, c);
-      this.vert(cx + x * r, y0 + h, cz + z * r, x, 0, z, (i / seg) * 2 * Math.PI * r, h, c);
+      this.vert(cx + x * r, y0, cz + z * r, x * nh, ny, z * nh, (i / seg) * 2 * Math.PI * r, 0, c);
+      this.vert(cx + x * r1, y0 + h, cz + z * r1, x * nh, ny, z * nh, (i / seg) * 2 * Math.PI * r, h, c);
     }
     for (let i = 0; i < seg; i++) {
       const a = base + i * 2;
       this.quad(a, a + 1, a + 3, a + 2);
     }
     this.top = NaN;
-    if (capTop) {
-      const center = this.vert(cx, y0 + h, cz, 0, 1, 0, 0, 0, c);
+    for (const [on, y, rr, n] of [[capTop, y0 + h, r1, 1], [capTop && h <= 0.1, y0, r, -1]] as [boolean, number, number, number][]) {
+      if (!on) continue;
+      const center = this.vert(cx, y, cz, 0, n, 0, 0, 0, c);
       const ring: number[] = [];
       for (let i = 0; i <= seg; i++) {
         const a = (i / seg) * Math.PI * 2;
-        ring.push(this.vert(cx + Math.cos(a) * r, y0 + h, cz + Math.sin(a) * r, 0, 1, 0, Math.cos(a) * r, Math.sin(a) * r, c));
+        ring.push(this.vert(cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr, 0, n, 0, Math.cos(a) * rr, Math.sin(a) * rr, c));
       }
-      for (let i = 0; i < seg; i++) this.tri(center, ring[i + 1], ring[i]);
+      for (let i = 0; i < seg; i++) if (n > 0) this.tri(center, ring[i + 1], ring[i]); else this.tri(center, ring[i], ring[i + 1]);
     }
   }
 

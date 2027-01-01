@@ -63,6 +63,7 @@ export const SOUNDS = {
   ui_click: ui(-27), ui_page: ui(-25), ui_stamp: ui(-16), ui_tick: ui(-25, { jit: 0 }),
   // ---- events in the place
   bell: { db: -8, ref: 22, roll: 0.45, jit: 0, lev: 0, max: 2, prio: 9, rev: 0.4 } as Sound, bell_long: { db: -6, ref: 30, roll: 0.35, jit: 0, lev: 0, max: 1, prio: 10, rev: 0.45 } as Sound,
+  applause: { db: -9, ref: 16, roll: 0.55, jit: 0, lev: 0, max: 1, prio: 9, rev: 0.45 } as Sound,
   can_open: thing(-12, { ref: 4 }), slurp: thing(-17, { ref: 4, roll: 0.9 }), can_hiss: thing(-24, { ref: 3 }), alarm: thing(-13, { ref: 9, roll: 0.6, jit: 0, max: 2, prio: 8, rev: 0.35 }), siren: thing(-10, { ref: 25, roll: 0.45, jit: 0, max: 1, prio: 8, rev: 0.4 }), gas: thing(-15, { ref: 4, max: 2, prio: 8 }),
   genset: thing(-13, { ref: 5, roll: 0.75, jit: 0, max: 1, prio: 8, rev: 0.2 }), gen_start: thing(-10, { ref: 6, prio: 9 }), fire: thing(-17, { ref: 3.5, max: 3, prio: 5 }),
   // ---- Bangalore

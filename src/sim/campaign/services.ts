@@ -177,6 +177,18 @@ export function canCrate(c: Ctx, id: string, at: Spot): void {
   });
 }
 
+/** A riot unit's crate, good for one visit: guns full, grenades and medkits for the whole team. */
+export function riotCrate(c: Ctx, id: string, at: Spot): void {
+  const w = c.w;
+  w.removeThing(id);
+  w.addThing({ id, prop: 'supply_drop', pos: at.pos, yaw: at.yaw, label: 'Open the riot unit\'s crate', hold: 1.5, glow: true, r: 2.2 }, () => {
+    for (const p of w.players) { p.grenades = Math.max(p.grenades, 3); p.heals = Math.max(p.heals, 2); for (const q of p.weapons) { const d = slotDef(q); if (d.kind === 'gun') { q.reserve = d.reserve; q.mag = d.mag; } } }
+    w.events.emit('message', { text: 'Guns full, grenades and medkits for everyone', kind: 'good' });
+    w.removeThing(id);
+    return true;
+  });
+}
+
 /** Search spots: desks, lockers, bikes. What they hold depends a little on what the searcher lacks. */
 export function searchSpot(c: Ctx, id: string, at: Spot, what = 'Search'): void {
   const w = c.w;

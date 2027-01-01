@@ -1,5 +1,5 @@
 import { col, type WorldKit } from '../kit';
-import { driveFootpathZ, GJB_EAST, gjbcEastX, type V2 } from '../layout';
+import { driveFootpathZ, GJB_EAST, GJB_OPERA, gjbcEastX, operaAt, type V2 } from '../layout';
 import type { Opening } from '../openings';
 import { coated } from '../surfaces/detail';
 import { curtain, dist, FACE, lid, RIBBON, skin, slots, type Rhythm } from './faceKit';
@@ -146,6 +146,9 @@ function southBlock(kit: WorldKit): void {
     const zc = (z0 + z1) / 2, x0 = E(zc) + o0, x1 = E(zc) + o1;
     kit.box('clad', (x0 + x1) / 2, t1 - 0.8 + h / 2, zc, x1 - x0, h, z1 - z0, 0, col('#d6d2c9'));
   }
-  c.addPolygon(box, y1 - y0, 'concrete', 'bld:gjb_mid', y0);
+  // solid, but for the corner the Opera House's east stair goes up in (operaFoyer.ts)
+  { const x = operaAt(-GJB_OPERA.side, 0)[0] + 0.1, za = operaAt(0, 19.0)[1], zb = operaAt(0, 2.0)[1], yt = GJB_OPERA.floor + 16.7, zs = box.map((p) => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs), xs = Math.min(...box.map((p) => p[0])), e = (z: number) => { const r = box.filter((p) => p[0] > xs + 5).sort((a, b) => a[1] - b[1]); return r[0][0] + ((r[1][0] - r[0][0]) * (z - r[0][1])) / (r[1][1] - r[0][1]); };
+    for (const q of [[[xs, z0], [e(z0), z0], [e(za), za], [xs, za]], [[x, za], [e(za), za], [e(zb), zb], [x, zb]], [[xs, zb], [e(zb), zb], [e(z1), z1], [xs, z1]]] as V2[][]) c.addPolygon(q, yt - y0, 'concrete', 'bld:gjb_mid', y0);
+    c.addPolygon(box, y1 - yt, 'concrete', 'bld:gjb_mid', yt); }
   c.addPolygon(tb, t1 - y1, 'concrete', 'bld:gjb_mid', y1);
 }

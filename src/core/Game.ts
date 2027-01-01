@@ -19,6 +19,7 @@ import type { V3 } from '../sim/shared';
 import { Post } from '../render/Post';
 import { CameraRig } from '../render/CameraRig';
 import { CharacterManager, WeaponModels } from '../render/Characters';
+import { Physics } from '../render/phys/Physics';
 import { lookColors } from '../render/GlbCharacters';
 import { GlbCharacterLibrary } from '../render/GlbCharacters';
 import { GrenadeView } from '../render/Grenades';
@@ -84,6 +85,7 @@ export class Game {
   post!: Post;
   rig!: CameraRig;
   chars!: CharacterManager;
+  physics!: Physics;
   grenades!: GrenadeView;
   story!: StoryView;
   tricks!: TrickView;
@@ -211,6 +213,9 @@ export class Game {
     this.rig = new CameraRig(this.engine.camera, this.campus.collision);
     this.rig.baseFov = this.settings.fov;
     this.chars = new CharacterManager(this.engine.scene, this.weapons, this.q, this.charLib);
+    this.physics = new Physics(this.engine.scene, this.campus.collision, this.q);
+    this.physics.muzzleOf = (id) => this.chars.view(id)?.muzzle ?? null;
+    this.chars.physics = this.physics;
     this.grenades = new GrenadeView(this.engine.scene);
     this.story = new StoryView(this.engine.scene);
     this.tricks = new TrickView(this.engine.scene);
@@ -292,6 +297,7 @@ export class Game {
     warm.traverse((o) => { o.castShadow = true; });
     scene.add(warm);
     this.grenades.prewarm(true);
+    this.physics.prewarm(true);
     this.tricks.prewarm(true);
     renderer.setRenderTarget(this.post.composer.inputBuffer);
     // hand every program to the driver at once, then wait without blocking the page (KHR_parallel_shader_compile)
@@ -307,6 +313,7 @@ export class Game {
     for (const o of culled) o.frustumCulled = true;
     warm.removeFromParent();
     this.grenades.prewarm(false);
+    this.physics.prewarm(false);
     this.tricks.prewarm(false);
   }
 
@@ -554,6 +561,9 @@ export class Game {
 
   private attachFx(world: World): void {
     if (this.fx) this.fx.probe = world.collision;
+    this.physics.attach(world);
+    this.physics.onRest = (x, y, z, s) => this.fx?.bloodPool?.(new THREE.Vector3(x, y, z), (0.8 + Math.random() * 0.5) * s);
+    this.detach.push(() => this.physics.detach());
     const ev = world.events;
     const off: (() => void)[] = [];
     const muzzleWorld = new THREE.Vector3();
@@ -573,10 +583,6 @@ export class Game {
       dir.copy(e.end).sub(muzzleWorld).normalize();
       this.fx.muzzleFlash(muzzleWorld, dir, e.weapon);
       this.fx.tracer(muzzleWorld, e.end, e.weapon === 'shotgun' ? 0.6 : 1);
-      if (e.weapon !== 'shotgun') {
-        const right = new THREE.Vector3(dir.z, 0, -dir.x).normalize().negate();
-        this.fx.shellEject?.(muzzleWorld.clone().addScaledVector(dir, -0.35), right, e.weapon);
-      }
     }));
     off.push(ev.on('impact', (e) => this.fx?.impact(e.point, e.normal, e.surface)));
     off.push(ev.on('hit', (e) => {
@@ -587,7 +593,6 @@ export class Game {
       if (shooter?.def.kind === 'melee') this.fx.melee?.(e.point, d) ?? this.fx.blood(e.point, d, 1.5, false);
       else this.fx.blood(e.point, d, e.headshot ? 1.6 : 1, e.headshot);
     }));
-    off.push(ev.on('death', (e) => { if (e.kind === 'zombie') setTimeout(() => this.fx?.bloodPool?.(e.position, 0.8 + Math.random() * 0.5), 700); }));
     off.push(ev.on('death', (e) => { if (e.gib) this.fx?.gib?.(e.position.clone().setY(e.position.y + 1.6), new THREE.Vector3(Math.random() - 0.5, 0.6, Math.random() - 0.5).normalize()); }));
     off.push(ev.on('lob', (e) => { if (e.kind === 'acid') this.fx?.acidSpit?.(e.from, e.to, e.dur); else (this.fx?.molotov ?? this.fx?.acidSpit)?.call(this.fx, e.from, e.to, e.dur); }));
     off.push(ev.on('arc', (e) => this.fx?.arc?.(e.points)));
@@ -774,6 +779,7 @@ export class Game {
       this.scenes?.prepare(w, dt, e.camera.position);
       this.overlay.decide(w);
       this.chars.sync(w, alpha, dt, e.camera.position);
+      this.physics.update(dt, e.camera.position);
       this.grenades.update(w, alpha, dt);
       this.story.update(dt, w, e.camera, this.fx);
       this.tricks.update(dt, alpha, w, e.camera, this.fx);

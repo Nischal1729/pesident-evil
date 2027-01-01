@@ -73,8 +73,8 @@ export function rubbleWall(kit: WorldKit, a: V2, b: V2, n: V2, y0: number, y1: n
 export function pottedPlant(kit: WorldKit, x: number, y: number, z: number, s = 1, palm = false): void {
   if (palm) { // a small areca palm in a round clay pot
     const b = kit.buf('stone', x, z), clay = col('#8a5743');
-    for (let k = 0; k < 4; k++) b.cylinder(x, y + 0.085 * k * s, z, (0.165 + 0.02 * k) * s, 0.09 * s, 14, clay, false);
-    b.cylinder(x, y + 0.34 * s, z, 0.255 * s, 0.06 * s, 14, col('#7d4d3b')); b.cylinder(x, y + 0.4 * s, z, 0.215 * s, 0.006 * s, 14, col('#43352a'));
+    b.cylinder(x, y, z, 0.165 * s, 0.35 * s, 16, clay, false, 0.23 * s);
+    b.cylinder(x, y + 0.34 * s, z, 0.25 * s, 0.06 * s, 16, col('#7d4d3b'), true, 0.258 * s); b.cylinder(x, y + 0.396 * s, z, 0.215 * s, 0.01 * s, 16, col('#43352a'));
     cycad(kit, x, y + 0.38 * s, z, 0.62 * s, undefined, true); cycad(kit, x + 0.03, y + 0.66 * s, z + 0.02, 0.55 * s, undefined, true);
     return;
   }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hash2 } from '../geom';
 import { col, type WorldKit } from '../kit';
-import { GJB_G, GJB_L1, GJB_LOBBY, GJB_PIT, type V2 } from '../layout';
+import { GJB_AUDI, GJB_G, GJB_L1, GJB_LOBBY, GJB_PIT, type V2 } from '../layout';
 import type { SignUVs } from '../signs';
 import { chairAt } from '../dressing/furniture';
 import { skin } from './faceKit';
@@ -80,7 +80,9 @@ function stands(kit: WorldKit, g: GroupKit): void {
   c.addPolygon(rect(X0, G.voidZ, X1, ZN + 0.2), G.slab, 'concrete', 'slab', -G.slab);
   const south = carve([X0, ZS - 0.2, X1, S], [[h0, h2, h1, S + 1]]);
   for (const r of south) c.addPolygon(rect(...r), G.slab, 'concrete', 'slab', -G.slab);
-  for (const r of [[X0, G.voidZ + 0.2, X1, ZN] as const, ...south]) ceiling(kit, rect(r[0], r[1], r[2], r[3]), soff, col('#d9d8d3'), g);
+  // the slab's edge round the head of the stair
+  for (const [a, b] of [[[h0 + 0.03, h2], [h0 + 0.03, S]], [[h1 - 0.03, h2], [h1 - 0.03, S]], [[h0, h2 - 0.03], [h1, h2 - 0.03]]] as [V2, V2][]) kit.segBox('granite', a, b, -G.slab - 0.04, 0.02, 0.06, U.SPECK, 0, 0, 0.5);
+  for (const r of [[X0, G.voidZ + 0.05, X1, ZN] as const, ...south]) ceiling(kit, rect(r[0], r[1], r[2], r[3]), soff, col('#d9d8d3'), g);
   for (const z of [G.flight[3] + 1.9, SS + 1.3]) for (let k = 0; k < 6; k++) { const x = X0 + 2.2 + k * 4.32; g.box('metal', x, soff - 0.03, z, 1.3, 0.05, 0.14, 0, C.white); g.light(x, soff - 0.065, z, 1.24, 0.02, 0.09); }
 }
 
@@ -133,20 +135,20 @@ function galleries(kit: WorldKit, g: GroupKit): void {
   };
   W([XW - 0.1, HS + 0.5], [XW - 0.1, S], [], -1);
   W([XE, G.core[3]], [XE, S], [[(L.west[0] + L.west[1]) / 2 - G.core[3], L.west[1] - L.west[0] + 0.1, 2.5]], 1);
-  W([XW - 0.1, S + 0.1], [XE, S + 0.1], [], -1);
+  W([XW - 0.1, S + 0.1], [XE, S + 0.1], [[(GJB_AUDI.link[0] + GJB_AUDI.link[2]) / 2 - XW + 0.1, GJB_AUDI.link[2] - GJB_AUDI.link[0], 2.5]], -1);
   for (let k = 0; k < G.bays; k++) {
     const z = Z(k + 0.5);
     if (k % 2) shutDoor(g, [XW, z], [1, 0], 0, 1.0, col('#6a7580'));
     if (k !== 1 && k !== 0) shutDoor(g, [XE - 0.1, z + 0.6], [-1, 0], 0, k % 3 ? 1.0 : 1.8, U.SLATE_DK);
   }
-  // south side: the way to the small halls (x 21.8 … 24.2; shut for now), the doors seen behind the rail in tour 7:50
-  shutDoor(g, [23, S], [0, -1], 0, 1.8, col('#7a5a3c'));
+  // south side: the open way to the small halls (audi.ts), the doors seen behind the rail in tour 7:50
   for (const x of [36.4, 39.6, 42.8, 46, 49.2, 52.6, 56.4]) shutDoor(g, [x, S], [0, -1], 0, 1.0, U.SLATE_DK);
   void c;
   // ceilings: black, with trays and red pipes along the long sides; lines of light
   for (const r of carve([20, HS, XE, S + 0.1], [[X0, ZN, X1, ZS]])) ceiling(kit, rect(...r), CEIL, col('#4a2320'), g);
   for (let k = 0; k < G.bays; k++) for (const x of [X0 - 2.0, X1 + 2.0, 57.3]) { const z = Z(k + 0.5); g.box('metal', x, CEIL - 0.09, z, 0.14, 0.05, 1.3, 0, C.white); g.light(x, CEIL - 0.125, z, 0.09, 0.02, 1.24); }
   for (const z of [(HS + ZN) / 2, ZS + 2.0, S - 2.2]) for (let k = 0; k < 6; k++) { const x = X0 + 2.2 + k * 4.32; if (z > ZS + 3 && x < h1 + 0.6) continue; g.box('metal', x, CEIL - 0.09, z, 1.3, 0.05, 0.14, 0, C.white); g.light(x, CEIL - 0.125, z, 1.24, 0.02, 0.09); }
+  for (const z of [S - 1.5, S - 4.6]) { g.box('metal', 23, CEIL - 0.09, z, 1.3, 0.05, 0.14, 0, C.white); g.light(23, CEIL - 0.125, z, 1.24, 0.02, 0.09); } // (before the way to the small halls)
   const M = g.b('metal'), PIPE = col('#8e1f22');
   for (const [x, s] of [[X0, -1], [X1, 1]]) {
     for (const [d, y, r] of [[3.35, 3.2, 0.1], [3.62, 3.28, 0.07], [3.84, 3.24, 0.06]]) M.beam(V3(x + s * d, y, HS + 0.1), V3(x + s * d, y, S), r * 2, r * 2, PIPE);
