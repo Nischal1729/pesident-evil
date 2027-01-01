@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Body } from './bodies';
 import { NCORE } from './rig';
+import { FACE_TEXELS } from './faces';
 import { characterMaterial, characterDepth, type CharacterUniforms } from './material';
 
 /** Texels per character after its bone matrices: colours and effect parameters (see material.ts). */
@@ -17,8 +18,9 @@ export class PosePool {
   private free: number[] = [];
   private top = 0;
 
-  constructor(readonly bones: number, readonly rows: number) {
-    this.width = bones * 3 + PARAMS;
+  /** `extra`: texels after the parameters (people: their faces, see face.ts) */
+  constructor(readonly bones: number, readonly rows: number, extra = 0) {
+    this.width = bones * 3 + PARAMS + extra;
     this.data = new Float32Array(this.width * rows * 4);
     this.tex = new THREE.DataTexture(this.data, this.width, rows, THREE.RGBAFormat, THREE.FloatType);
     this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter;
@@ -110,7 +112,7 @@ export class Crowd {
 
   constructor(uniforms: CharacterUniforms, peopleBones: number, peopleRows = 64) {
     this.uniforms = uniforms;
-    this.people = new PosePool(peopleBones, peopleRows);
+    this.people = new PosePool(peopleBones, peopleRows, FACE_TEXELS);
     this.group.name = 'characters';
     this.group.matrixAutoUpdate = false;
   }

@@ -44,6 +44,9 @@ export class ActorView extends CharView {
   set: { pos: THREE.Vector3; yaw: number } | null = null;
   /** how much they listen, and which way they look then */
   heed: [number, number] = [0, 0];
+  /** the others in the shot: they can be looked at (CastDef.eyes) */
+  peers: ActorView[] = [];
+  private mk = -1; private ek = -1; private aim = new THREE.Vector3();
   constructor(readonly def: CastDef, body: Body, ctx: CharContext, height: number, skin: Skin, id: number) {
     const v = (): THREE.Vector3 => new THREE.Vector3();
     super({ id, pos: v(), prev: v(), vel: v(), yaw: 0, prevYaw: 0, scale: 1 } as unknown as Actor, body, ctx, height, skin);
@@ -99,6 +102,7 @@ export class ActorView extends CharView {
     if (d.body.startsWith('z_') && !d.infected) p.turn(B.Jaw, -0.2); // these heads were cast with the mouth open
     this.fk();
     this.write();
+    if (this.face) this.act(t, camPos);
     if (this.worn) {
       const j = B.Head * 3, q = B.Head * 4, P = p.P, D = p.D, s = this.scale;
       this.worn.quaternion.set(D[q], D[q + 1], D[q + 2], D[q + 3]).premultiply(_q.setFromAxisAngle(_up, yaw));
@@ -109,6 +113,17 @@ export class ActorView extends CharView {
       const j = B.RHand * 3, P = p.P, s = this.scale, c = Math.cos(yaw), sn = Math.sin(yaw);
       this.hand.set(a.pos.x + (c * P[j] + sn * P[j + 2]) * s, a.pos.y + P[j + 1] * s, a.pos.z + (-sn * P[j] + c * P[j + 2]) * s);
     }
+  }
+  /** Expressions and eyes as the scene says (CastDef.mood, .eyes). */
+  private act(t: number, cam: THREE.Vector3): void {
+    const f = this.face!, { mood: M, eyes: E } = this.def, last = (k: { [i: number]: unknown }[]): number => { let i = -1; while (i + 1 < k.length && t >= (k[i + 1][0] as number)) i++; return i; };
+    if (M) { const i = last(M); if (i !== this.mk) { const [s = 0, m = 'calm', w = 1, d = 0.6] = M[i] ?? []; f.set(m, w, t - s > d + 0.5 || (i === 0 && s <= 0) ? 0.01 : d); this.mk = i; } }
+    if (!E) return;
+    const i = last(E), to = E[i]?.[1] ?? null;
+    if (to === 'camera') this.aim.copy(cam);
+    else if (typeof to === 'string') { const a = this.peers.find((q) => q !== this && (q.def.id === to || q.def.body === to)); if (a) a.eyesAt(this.aim); }
+    else if (to) { this.aim.set(to[0], to[1], to[2]); const q = this.set; if (q) { const c = Math.cos(q.yaw), s = Math.sin(q.yaw); this.aim.set(q.pos.x + c * to[0] + s * to[2], q.pos.y + to[1], q.pos.z - s * to[0] + c * to[2]); } }
+    if (i !== this.ek) { f.look(to ? this.aim : null, E[i]?.[2] ?? 0.6); this.ek = i; }
   }
   protected animate(): void { /* posed by at() */ }
 }
@@ -214,6 +229,7 @@ export class Cutscenes {
       const ctx: CharContext = { ...chars.context, ground: (x, z, y) => w.collision.groundAt(x, z, y) };
       (sh.set === 'bus' ? PASSENGERS.filter((c) => !c.need || w.shared.rescued.includes(c.need)) : sh.cast ?? []).forEach((c, k) => { const v = this.actor(c, k, ctx); if (v) this.cast.push(v); });
     }
+    for (const a of this.cast) a.peers = this.cast;
     chars.extras = this.cast;
     for (const p of sh.props ?? []) this.put(p);
     const real = this.d.scene.getObjectByName('hero_bus');

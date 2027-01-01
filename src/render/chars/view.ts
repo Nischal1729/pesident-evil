@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Actor } from '../../sim/actors';
 import type { Body } from './bodies';
 import type { ClipSet } from './clips';
-import type { Crowd, PosePool } from './crowd';
+import { PARAMS, type Crowd, type PosePool } from './crowd';
+import { Face } from './face';
 import { B, NALL, NCORE, Pose, type RigDef } from './rig';
 import { Ragdoll, type Ground } from './ragdoll';
 import type { Physics } from '../phys/Physics';
@@ -64,6 +65,9 @@ export abstract class CharView {
   muzzle: THREE.Object3D | null = null;
   readonly pose = new Pose();
   readonly rig: RigDef;
+  /** eyes, expression and speech; null: a body without (the infected) */
+  readonly face: Face | null = null;
+  private faceDt = 1 / 60;
   readonly row: number;
   protected pool: PosePool;
   /** metres per model unit */
@@ -110,6 +114,7 @@ export abstract class CharView {
     this.radius = 1.25 * this.scale;
     this.root.add(this.mesh);
     this.root.scale.setScalar(this.scale);
+    if (body.faces && body.face) this.face = new Face(body.faces, body.eye, this.rig, skin.seed);
     this.writeSkin();
   }
 
@@ -123,6 +128,25 @@ export abstract class CharView {
     o += 8; // effects, written every frame
     for (const c of [s.pack, s.lanyard]) { d[o++] = c?.r ?? 0; d[o++] = c?.g ?? 0; d[o++] = c?.b ?? 0; d[o++] = c ? 1 : 0; }
     d[o + 3] = (s.cut < 0 ? 99 : Math.floor(s.cut) % this.body.cuts) + Math.min(0.99, s.trim);
+  }
+
+  /**
+   * The face of this frame (CharacterManager.draw). `near`: metres at which the first level of detail ends; expressions fade before that.
+   */
+  liven(dt: number, near: number): void {
+    const f = this.face;
+    if (!f || this.row < 0) return;
+    this.faceDt = dt;
+    const o = this.pool.paramsAt(this.row) + PARAMS * 4, on = this.doll ? 0 : Math.min(1, Math.max(0, (near - this.dist) / (near * 0.25))), p = this.root.position;
+    if (on <= 0) { this.pool.data[o + 4] = 0; return; }
+    f.tick(dt, on, this.pose, p.x, p.y, p.z, this.yaw, this.scale, hyp(this.mvx, this.mvz), this.pool.data, o);
+    f.force(this.pool.data, o, this.body.faces!);
+  }
+
+  /** The point between the eyes, in the world (as last posed). */
+  eyesAt(out: THREE.Vector3): THREE.Vector3 {
+    const d = this.pool.data, o = this.pool.at(Math.max(0, this.row)) + B.Head * 12, { y, z } = this.body.eye;
+    return out.set(d[o + 1] * y + d[o + 2] * z + d[o + 3], d[o + 5] * y + d[o + 6] * z + d[o + 7], d[o + 9] * y + d[o + 10] * z + d[o + 11]);
   }
 
   /** where the head was, how far its hair lags behind, how fast */
@@ -362,6 +386,8 @@ export abstract class CharView {
       for (let i = 0; i < 2; i++) this.pose.fingers(this.rig, i === 1, 0.15 + g[i] * 0.55, g[i] * 0.95, 0.08 + g[i] * 1.05);
     }
     this.pose.fk(this.rig, this.pool.bones);
+    const f = this.face, p = this.root.position;
+    if (f && this.dist < 14 && f.turn(this.pose, p.x, p.y, p.z, this.yaw, this.scale, this.faceDt)) for (let b = B.Neck; b <= B.Jaw; b++) this.pose.fk1(this.rig, b);
   }
 
   dispose(): void {

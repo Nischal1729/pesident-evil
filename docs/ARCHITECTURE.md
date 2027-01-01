@@ -212,6 +212,14 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
 * Faces (`material.ts`): iris, pupil, whites and the shade of the lids are drawn round the axis of the eyeball (`Body.eye`); the texture has six
   texels for an iris. Pores and an oily sheen on skin, light that goes a little way round into the shade, and no reflections in painted hollows
   (line of the mouth, nostrils). Survivors have lashes (`lashes` in `hair.ts`, first level of detail only).
+* **Living faces** (`chars/face.ts`, `faces.ts`; survivors only): 36 shapes per head (lids, brows, cheeks, mouth, speech) from the avatars' facial files,
+  written by `dump_faces.py` (Blender) and `faces.py` into `faces.bin` (313 KB for all thirteen; after `pack.mjs` run `faces.py` again and raise its `?v=`).
+  They move the vertices of the first level of detail in the vertex shader (`CH_FACE`); weights and gaze stand in the character's row of the pose
+  texture, nothing is added to the draw calls, and nobody beyond that level is worked out. Blinking, small jumps of the eyes, breath and restless brows come by themselves.
+  `view.face` (null on the infected): `look(point | null, head = 0.6)` eyes, and the head by that share (the vector is kept: move it and they follow);
+  `set(mood, weight = 1, seconds = 0.5, add = false)`, `close(0..1, seconds)`, `blink()`, `say(mouth shapes | null, loudness)` (fed by `lips.ts`), and the numbers `tears`, `effort`
+  (out of breath), `free` (how much the head may turn). `view.eyesAt(out)`: the point between somebody's eyes. In a scene: `CastDef.mood` and `CastDef.eyes`.
+  Pictures: `tools/test/faces.mjs` (any cast, lens, light, expression).
 * The infected: body and shirt colour are taken in turn by `z.id` (no twins in a row), the rest comes from `z.variant`. `Skin.pattern` weaves plaid,
   checks or stripes into a shirt. Blood follows a baked field, opened up per person by large patches of noise and streaked along gravity; where the
   field peaks a wound is cut in, with a torn rim and a dark hole (relief from the same height as folds and pores).
@@ -328,7 +336,8 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
 A scene is data: shots (camera path, lens, length), `cast` (who stands where, which clip, what they wear, `need`: only if rescued),
 props, lights and a built set (`booth`, `bus`). The script runs in the simulation (`Ctx.cutscene`), so a co-op client sees the same scene
 through `shared.scene`; `Ctx.cue(id)` cuts to the shot of that name when the script reaches a line. `lips.ts` opens the speaker's jaw with
-the loudness of the recording. Solo: hold E to skip; co-op: everybody has to.
+the loudness of the recording. `mood: [[0, 'worried', 0.6], [4.2, 'smile', 0.5, 1.2]]` and `eyes: [[0, 'nasreen'], [3, 'camera', 0], [5, null]]` give the cast
+expressions and somebody to look at (seconds of the shot; see "Living faces"). Solo: hold E to skip; co-op: everybody has to.
 
 ## Sound — `src/audio/`, `src/core/AudioBridge.ts`
 
