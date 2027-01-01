@@ -54,7 +54,9 @@ export class Machine {
   /** no faster than this, whatever it could do (the campaign) */
   cap = Infinity;
 
-  private yF = 0; private yR = 0; private vF = 0; private vR = 0;
+  private yF = 0; private yR = 0;
+  /** front and rear wheel: speed upwards while it flies, how fast the ground has been rising under it over the last metre, its height a moment ago */
+  private vy = [0, 0]; private up = [0, 0]; private gp = [0, 0]; private fly = [false, false];
   private leanV = 0; private yawV = 0; private susFv = 0; private susRv = 0;
   private shift = 0; private backT = 0; private slipT = 0; private groundT = 0; private lieV = 0;
   /** velocity as the tick began: what a rider who is thrown off keeps */
@@ -69,7 +71,7 @@ export class Machine {
 
   place(x: number, y: number, z: number, yaw: number): void {
     this.x = this.px = x; this.y = this.py = this.yF = this.yR = y; this.z = this.pz = z; this.yaw = this.pyaw = yaw;
-    this.vx = this.vz = this.v = this.slip = this.vF = this.vR = this.leanV = this.yawV = 0;
+    this.vx = this.vz = this.v = this.slip = this.leanV = this.yawV = 0; this.vy = [0, 0]; this.up = [0, 0]; this.gp = [y, y]; this.fly = [false, false];
     this.pitch = this.ppitch = 0; this.safe.length = 0;
   }
 
@@ -218,32 +220,43 @@ export class Machine {
   private wheels(dt: number, col: StaticCollision, v: number): number | 'stairs' | null {
     const T = RIDE, h = this.spec.half, s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     let land = 0, off = 0, cost = 0;
-    const g = [0, 0], at = [this.yF, this.yR], vy = [this.vF, this.vR];
+    const g = [0, 0], at = [this.yF, this.yR], { vy, up, gp, fly } = this, av = Math.abs(v), steepest = av * 0.5 + 0.2, over = Math.min(1, (av * dt) / T.flyOver);
     for (let i = 0; i < 2; i++) {
       const e = i ? -h : h, x = this.x - s * e, z = this.z - c * e;
-      g[i] = col.groundAt(x, z, at[i] + (this.air > 0.05 ? 0.12 : T.kerb) + 0.02);
+      g[i] = col.groundAt(x, z, at[i] + T.kerb + 0.02);
       const lead = v >= 0 ? i === 0 : i === 1;
       if (lead && v) { // the tyre's front edge: steps and too steep a bank are a wall on the way up
         const rise = (col.groundAt(x - s * 0.25 * Math.sign(v), z - c * 0.25 * Math.sign(v), at[i] + 0.5) - g[i]) / 0.25;
         if (isStair(col.groundTag) ? rise > 0.15 : rise > T.steep * 1.6 && g[i] > at[i] + 0.004) return 'stairs'; // (a kerb is not a slope)
       }
     }
+    if (fly[0] && fly[1]) { // in the air the nose follows the way it goes, and no more
+      const mean = (vy[0] + vy[1]) / 2, want = clamp(Math.atan2(mean, Math.max(av, 4)) * 0.6, -0.3, 0.3), q = Math.min(1, dt * 10), e = (vy[0] - vy[1]) * (1 - q) + (want - this.pitch) * h * 2 * 5 * q;
+      vy[0] = mean + e / 2; vy[1] = mean - e / 2;
+    }
     for (let i = 0; i < 2; i++) {
-      const d = g[i] - at[i];
-      if (d > 0) {
-        const most = (Math.abs(v) * 0.9 + 1) * dt, step = d > most;
-        if (vy[i] < -2.2) land = Math.max(land, -vy[i]);
-        if (step) { cost = Math.max(cost, d); this.press(i, Math.min(0.03, d * 0.25)); }
-        at[i] += Math.min(d, most);
-        vy[i] = step ? Math.min(T.pop, T.popV * Math.abs(v) * Math.min(1, d / 0.1)) : Math.min(3, d / dt);
-      } else if (d > -0.035 && vy[i] < 0.55) { at[i] = g[i]; if (vy[i] < -2.2) land = Math.max(land, -vy[i]); vy[i] = Math.max(0, Math.min(vy[i], 0)); }
-      else { vy[i] -= T.gravity * dt; at[i] += vy[i] * dt; if (at[i] <= g[i]) { land = Math.max(land, -vy[i]); at[i] = g[i]; vy[i] = 0; } else off++; }
+      const rise = clamp((g[i] - gp[i]) / dt, -steepest, steepest); gp[i] = g[i];
+      // the top of a slope at speed: the wheel goes on as it went, and the ground falls away under it
+      const d0 = g[i] - at[i];
+      if (!fly[i] && d0 < 0) {
+        const go = vy[i] > 0.55 ? vy[i] : av > T.flyFrom ? Math.min(T.fly, up[i]) : -9;
+        if (go * dt - 0.5 * T.gravity * dt * dt > d0 + 0.0015 && go > -9) { fly[i] = true; vy[i] = go; } else if (d0 < -0.035) { fly[i] = true; vy[i] = Math.min(0, up[i]); }
+      }
+      if (fly[i]) {
+        vy[i] -= T.gravity * dt; at[i] += vy[i] * dt;
+        if (at[i] > g[i]) { off++; up[i] = 0; continue; }
+        land = Math.max(land, rise - vy[i]); fly[i] = false; vy[i] = 0; up[i] = rise;
+      }
+      const d = g[i] - at[i], most = (av * 0.9 + 1) * dt;
+      up[i] += (rise - up[i]) * over; vy[i] = 0;
+      if (d > most) { cost = Math.max(cost, d); this.press(i, Math.min(0.03, d * 0.25)); at[i] += most; vy[i] = Math.min(T.pop, T.popV * av * Math.min(1, d / 0.1)); } // a kerb
+      else at[i] = g[i];
     }
     if (cost) { const q = 1 - Math.min(0.5, T.kerbCost * cost * (5 / Math.max(3, Math.abs(v)))); this.vx *= q; this.vz *= q; }
     if (land > 1.2) { this.press(0, land * 0.011); this.press(1, land * 0.011); }
     // the frame cannot bend: a wheel never hangs further below or above the other than the wheelbase allows
     const m = h * 2 * 0.75; if (at[0] - at[1] > m) at[0] = at[1] + m; if (at[1] - at[0] > m) at[1] = at[0] + m;
-    this.yF = at[0]; this.yR = at[1]; this.vF = vy[0]; this.vR = vy[1];
+    this.yF = at[0]; this.yR = at[1];
     this.air = off === 2 ? this.air + dt : 0;
     this.y = (at[0] + at[1]) / 2; this.pitch = Math.atan2(at[0] - at[1], h * 2);
     return land > 1.2 ? land : null;

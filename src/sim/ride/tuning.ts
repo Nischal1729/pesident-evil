@@ -72,6 +72,8 @@ export const RIDE = {
   wet: 0.3,
   /** kerbs it climbs; what the front wheel leaves the edge with (share of the speed, at most); how hard a fall it takes */
   kerb: 0.3, popV: 0.11, pop: 2.2, gravity: 13, land: 7.2,
+  /** faster than this it takes off at the top of a slope: with how much at most (m/s upwards), and over how many metres the slope has to go on */
+  flyFrom: 7, fly: 5, flyOver: 1.1,
   /** what a kerb costs: share of the speed per metre of height at 5 m/s */
   kerbCost: 0.5,
   /** the steepest way up it takes; stairs only down */
