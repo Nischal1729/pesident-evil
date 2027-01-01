@@ -146,7 +146,7 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
   };
   const board = (axis: 's' | 'd', at: number, face: number, u: number, fy: number, key: string, w = 1.6, h = 1.15, frame = C.pvc) => { onWall('paint', axis, at, face, u - w / 2, u + w / 2, 0, 0.03, fy + 1.1, fy + 1.1 + h, frame); const o = at + face * 0.032; decal(key, axis === 's' ? u : o, axis === 's' ? o : u, fy + 1.1 + h / 2, w - 0.08, h - 0.08, wallN(axis, face)); };
   const sign = (key: string, axis: 's' | 'd', at: number, face: number, u: number, y: number, w: number, h: number) => decal(key, axis === 's' ? u : at, axis === 's' ? at : u, y, w, h, wallN(axis, face));
-  const firePoint = (axis: 's' | 'd', at: number, face: number, u: number, fy: number) => { for (const k of [-0.28, 0.28]) { onWall('paint', axis, at, face, u + k - 0.25, u + k + 0.25, 0, 0.2, fy + 0.95, fy + 1.65, C.red); onWall('dark', axis, at, face, u + k - 0.17, u + k + 0.17, 0.2, 0.215, fy + 1.1, fy + 1.55, col('#5a2a2c')); } onWall('paint', axis, at, face, u - 0.09, u + 0.09, 0, 0.06, fy + 1.85, fy + 2.03, C.red); };
+  const firePoint = (axis: 's' | 'd', at: number, face: number, u: number, fy: number, one = false) => { for (const k of one ? [0] : [-0.28, 0.28]) { onWall('paint', axis, at, face, u + k - 0.25, u + k + 0.25, 0, 0.2, fy + 0.95, fy + 1.65, C.red); onWall('dark', axis, at, face, u + k - 0.17, u + k + 0.17, 0.2, 0.215, fy + 1.1, fy + 1.55, col('#5a2a2c')); } onWall('paint', axis, at, face, u - 0.09, u + 0.09, 0, 0.06, fy + 1.85, fy + 2.03, C.red); };
   /** Pin board in a white steel frame on castors. */
   const stand = (axis: 's' | 'd', s: number, d: number, fy: number, a: string, b: string, half = 1.2) => {
     zone(s, d); const wh = col('#ebeae4'), h = half / 2, y0 = fy + 0.78, y1 = y0 + h * 2 + 0.06;
@@ -197,7 +197,7 @@ export function furnishHall(g: Draw, zone: (s: number, d: number) => void): void
   for (let f = 0; f < 3; f++) {
     const fy = FL[f]; zone(20, 17); screen('d', 25.8, -1, 14.9, fy + 1.5, 1.6, ['tvA', 'tvB', 'tv'][f]); board('d', 25.8, -1, 20.35, fy, f ? `pin${f}` : 'pin3', 1.3, 1.15, f === 1 ? col('#d8742a') : C.pvc);
     onWall('dark', 'd', 25.8, -1, 16.55, 16.75, 0, 0.05, fy + 1.25, fy + 1.5, C.black); sign('#EXIT', 'd', 25.79, -1, 16.65, fy + 2.3, 0.5, 0.25);
-    zone(23, 10); firePoint('s', 10.7, 1, 22.87, fy); zone(-22, 10); firePoint('s', 10.7, 1, -22.9, fy);
+    zone(23, 10); firePoint('s', 10.7, 1, 22.49, fy, true); zone(-22, 10); firePoint('s', 10.7, 1, -22.49, fy, true);
     zone(-24, 17); screen('d', -25.3, 1, 16.0, fy + 1.55, 1.1, f === 1 ? 'screen3' : 'tv'); board('s', 12.95 + 0.2, 1, -27.9, fy, `pin${(f + 1) % 3}`, 2.3, 1.2);
     // lockers of the electricians in the stair recesses, lamps of the alarm
 for (const s of [13.24, -26.0]) { zone(s, 8); const a = s - 0.45, k = 8.75; for (let i = 0; i < 2; i++) { bx(B('paint'), a, a + 0.45, k + i * 0.9 + 0.01, k + i * 0.9 + 0.89, fy + 0.1, fy + 1.95, C.pvc); bx(B('metal'), a - 0.012, a, k + i * 0.9 + 0.7, k + i * 0.9 + 0.74, fy + 0.9, fy + 1.1, C.legs); } solid(c_, a, a + 0.45, k, k + 1.8, fy, fy + 1.95, 'be:cupboard', 'metal'); } // (the way to the stair stays free)

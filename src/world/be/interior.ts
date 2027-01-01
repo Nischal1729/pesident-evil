@@ -48,10 +48,10 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   /** c: lobby, void and what shows through the entrance; w: the rest of the structure; f0…f2: furniture of a floor's rooms. */
   const zoneOf = (s: number, d: number) => { zone = (Math.abs(s) < 13.3 && d < 24.1) || (Math.abs(s) < 11 && d < 37.2) ? 'c' : 'w'; };
   // few meshes: looks that hardly differ share a material, and what is a handful of quads is one mesh for the whole block
-  const LIKE: Partial<Record<Mat, Mat>> = { dark: 'paint', polished: 'hall' }, ONE = new Set<Mat>(['decal', 'lamp', 'screen', 'glass', 'day']);
+  const LIKE: Partial<Record<Mat, Mat>> = { dark: 'paint', polished: 'hall' }, ONE = new Set<Mat>(['decal', 'lamp', 'screen', 'glass', 'day', 'granite']);
   const B = (k: Mat): GeoBuffer => {
     let m = LIKE[k] ?? k, z = zone;
-    if (ONE.has(m)) z = 'c'; else if (z[0] === 'f' && m !== 'wood' && m !== 'metal') m = 'paint';
+    if (ONE.has(m)) z = 'c'; else if (z[0] === 'f' && m !== 'wood') m = 'paint';
     const q = `${z}|${m}`; let b = bufs.get(q); if (!b) bufs.set(q, (b = new GeoBuffer({ color: true }))); return b;
   };
   const decal: Draw['decal'] = (key, s, d, y, w, h, n, into = 'decal') => {
@@ -355,7 +355,7 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   let lastNight = -1;
   kit.updatables.push(() => { const n = worldUniforms.uNight.value; if (n !== lastNight) { lastNight = n; const k = (1 - n) ** 2; dayMat.color.setRGB(0.018 + 1.15 * k, 0.024 + 1.13 * k, 0.04 + 1.08 * k); } });
   const special: Record<string, THREE.Material> = { lamp, decal: decalMat, screen: screenMat, day: dayMat, hall: hallMat, glass: entrance.mat };
-  const CAST = new Set(['plaster', 'hall', 'wood']);
+  const CAST = new Set(['plaster', 'wood']); // (a floor's shadow is the one of the ceiling under it)
   const group = new THREE.Group(), parts: Record<string, THREE.Object3D[]> = {};
   group.name = 'be:interior';
   for (const [k, b] of bufs) {
