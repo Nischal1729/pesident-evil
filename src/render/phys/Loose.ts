@@ -162,13 +162,16 @@ export class Loose {
     obj.matrixAutoUpdate = false;
     for (const p of it.t.pieces) {
       this.show(p, false);
-      const src = p.home.mesh!, A = src.geometry.attributes, n = p.geo.attributes.position.count, g = new THREE.BufferGeometry();
-      const pos = new Float32Array(n * 3), nrm = new Int8Array(n * 4);
+      const src = p.home.mesh!, U = p.geo.attributes.uv.array, n = p.geo.attributes.position.count, g = new THREE.BufferGeometry();
+      const pos = new Float32Array(n * 3), nrm = new Int8Array(n * 4), uv = new Uint16Array(n * 2), col = new Uint8Array(n * 4);
+      // (as SetDresser wrote them: the merged mesh no longer has its own in memory)
+      for (let i = 0; i < n * 2; i++) uv[i] = Math.round(Math.min(1, Math.max(0, U[i])) * 65535);
+      for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) col[i * 4 + k] = p.col[k];
       this.bake(p, p.local ?? _n.identity(), pos, nrm, 0);
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(nrm, 4, true));
-      g.setAttribute('uv', new THREE.BufferAttribute((A.uv.array as Uint16Array).slice(p.v0 * 2, (p.v0 + n) * 2), 2, true));
-      g.setAttribute('color', new THREE.BufferAttribute((A.color.array as Uint8Array).slice(p.v0 * 4, (p.v0 + n) * 4), 4, true));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
+      g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
       g.setIndex(p.geo.index);
       g.computeBoundingSphere();
       const k = new THREE.Mesh(g, src.material);

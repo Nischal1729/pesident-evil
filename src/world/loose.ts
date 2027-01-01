@@ -9,7 +9,7 @@ import type * as THREE from 'three';
 /** The merged mesh a part went into (filled in by SetDresser.build). */
 export interface Home { mesh: THREE.Mesh | null; /** grow what the cell is culled by */ grow: ((x: number, y: number, z: number, r: number) => void) | null }
 /** A run of vertices and indices in a merged mesh; `geo` is what they were made from, `local` its place within the item. */
-export interface Piece { home: Home; geo: THREE.BufferGeometry; local: THREE.Matrix4 | null; v0: number; i0: number }
+export interface Piece { home: Home; geo: THREE.BufferGeometry; local: THREE.Matrix4 | null; v0: number; i0: number; /** its colour, one for all its vertices (0 to 255, four numbers) */ col: number[] }
 export interface LooseThing { name: string; m: THREE.Matrix4; scale: number; pieces: Piece[]; shade: Piece | null }
 
 export interface Weight {

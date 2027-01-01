@@ -5,7 +5,7 @@
  * Signs on thin wires, lamps and leaves show up too, so read the list, it is not a pass / fail test.
  *   node tools/test/run.mjs tools/test/islands.mjs --quality low [--box x0,z0,x1,z1]     TOP=60 places, MIN=6 cells
  */
-export const options = { size: '640x360' };
+export const options = { size: '640x360', query: 'keepgeo' }; // (it reads the geometry after the start)
 export default async (t, opt) => {
   await t.start({ hud: false, game: { mode: 'endless' } });
   const box = opt.box?.split(',').map(Number) ?? [-92, -222, 166, 142];

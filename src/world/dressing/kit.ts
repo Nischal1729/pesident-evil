@@ -332,7 +332,7 @@ export class SetDresser {
     const solid = o.solid ?? SOLID[name] ?? false;
     const loose: LooseThing | null = solid === false && this.col && WEIGHTS[name] ? { name, m, scale: s, pieces: [], shade: null } : null;
     const into = (b: Buf, geo: THREE.BufferGeometry, mm: THREE.Matrix4, nn: THREE.Matrix3, col: number[], local: THREE.Matrix4 | null = null): void => {
-      loose?.pieces.push({ home: b.home, geo, local, v0: b.nv, i0: b.ni });
+      loose?.pieces.push({ home: b.home, geo, local, v0: b.nv, i0: b.ni, col });
       b.add(geo, mm, nn, col);
     };
     const add = (parts: KitPart[], mm: THREE.Matrix4, nn: THREE.Matrix3, local: THREE.Matrix4 | null = null) => { for (const p of parts) into(this.buf(cell, p.kind === 'label' ? 'label' : it.kit.name), p.geo, mm, nn, c, local); };
@@ -399,7 +399,7 @@ export class SetDresser {
     const m = this.matrix(x, y, z, yaw, o.pitch ?? 0, o.roll ?? 0, 1, true).clone();
     const c = sRGB8(o.color !== undefined ? _c.set(o.color) : _c.setRGB(1, 1, 1));
     c[3] = Math.round((o.alpha ?? 1) * 255);
-    const b = this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), key === 'glow' ? 'glow' : 'decal'), at: Piece = { home: b.home, geo, local: null, v0: b.nv, i0: b.ni };
+    const b = this.buf(this.cell(o.big ? 'big' : 'small', x, y, z), key === 'glow' ? 'glow' : 'decal'), at: Piece = { home: b.home, geo, local: null, v0: b.nv, i0: b.ni, col: c };
     b.add(geo, m, new THREE.Matrix3().getNormalMatrix(m), c);
     return at;
   }

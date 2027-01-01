@@ -41,6 +41,8 @@ export async function launch({ size = '1600x900', quality = 'high', out = 'media
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); if (process.env.VERBOSE) console.log(`[${m.type()}]`, m.text()); });
+  // geometry given away after the start (src/render/lean.ts): in tests a late reader is to fail, not to find nothing. Tools that read it: query 'keepgeo'
+  await page.evaluateOnNewDocument(() => { window.__strictGeo = true; });
   await page.evaluateOnNewDocument((q) => {
     const K = 'pesident-evil.settings.v1';
     try { const s = JSON.parse(localStorage.getItem(K) ?? '{}'); localStorage.setItem(K, JSON.stringify({ ...s, quality: q })); } catch { /* storage blocked */ }

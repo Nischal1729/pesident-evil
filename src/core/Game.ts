@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { drawnFloor } from '../world/drawnFloor';
+import { lean } from '../render/lean';
+import { LOOSE } from '../world/loose';
 import { LayeredNav } from '../sim/LayeredNav';
 import { Assets } from './Assets';
 import { AudioBridge } from './AudioBridge';
@@ -158,6 +160,7 @@ export class Game {
     this.menu.show('loading');
     this.hud = new Hud(ui);
     this.overlay = new StoryOverlay(ui, this.hud.element);
+    this.engine.renderer.domElement.addEventListener('webglcontextlost', () => { void lean.restore(); });
     this.input = new Input(this.engine.renderer.domElement);
     this.input.onPause = () => { if (this.state === 'playing') this.pause(); else if (this.state === 'paused' && this.menu.current === 'pause') this.resume(); };
     this.input.onLockChange = (locked) => {
@@ -386,6 +389,10 @@ export class Game {
       this.rig.addShake(Math.min(0.6, e.amount / 40));
       this.post.hit(Math.min(1, e.amount / 30));
     });
+    // the floor map and the panes have been read from it: the campus' geometry may leave the memory. Where loose things
+    // lie among merged props their places are still written (phys/Loose.ts)
+    const homes = new Set<unknown>(LOOSE.flatMap((t) => [...t.pieces, t.shade].map((p) => p?.home.mesh)));
+    lean.release(this.engine.scene.children.filter((o) => o.name === 'campus' || o.name === 'props'), (m, n) => homes.has(m) && (n === 'position' || n === 'normal' || n === 'index'));
     this.hud.show(true);
     this.menu.show('none');
     this.state = 'playing';
@@ -735,7 +742,7 @@ export class Game {
     const client = this.coop?.role === 'client' ? this.coop : null;
     // co-op can't pause: behind the pause menu the game keeps running (with no input from this player)
     const ticking = this.state === 'playing' || (!!this.coop && this.state === 'paused');
-    const headless = document.hidden; // hidden co-op host: simulate and stream, draw nothing
+    const headless = document.hidden || lean.busy; // hidden co-op host: simulate and stream, draw nothing
     if (w && (ticking || this.state === 'gameover')) {
       if (ticking) {
         this.acc += dt;
