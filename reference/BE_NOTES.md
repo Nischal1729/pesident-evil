@@ -82,31 +82,46 @@ Frames: `reference/frames/be/` — `be21_*`, `be23_*`, `sheets23/` (2023, incl. 
 * **Food point opposite**: the PES FOOD POINT shop row (red plate, yellow fascias, rolling shutters, "Campus Book Mart")
   in MRD's west face across the drive (`mrd.ts`, MRD agent).
 
-## 3. Interior (enterable core, `buildBEInterior`) — content H, layout M
+## 3. Interior (ground, 1st and 2nd floor, `src/world/be/`) — layout M-H, content M-H
 
-Built again in January 2027 from the walk of March 2026 (cFQA 3:56–4:44: lobby, west side of the hall, classroom through
-its window, corridor, lift), the 2021 tour (cWKYL 3:28–6:10) and the 2023 ones; plausible fill where nothing shows it.
-* **Lobby** (s −6.9…6.9, d 1.6…10, G): triple height; three steel lifts on the north wall under a dark band with a TV; the
-  **orange wall** on the lift core at ground level with a long black bench (2026 3:58); the **"MAHATMA GANDHI" frieze** on the
-  edge of the first gallery (y 3.05–4.44); an orange notice board on a stand and a timber desk behind the glass. No source
-  shows the stair along the south wall (ours; the way up to the first gallery).
-* **Atrium** (void s ±4.8, d 15…25): two floating golden-timber stairs, white gallery bands with black railings, square columns
-  at the corners, the CSE sign on the edge of the first gallery and the ECE sign on the second, both on the west side facing
-  the entrance; under them on every floor a white wall (s −2.5…3.4, d 27.5) with a black TV, a white sliding window and a
-  notice board (2026 4:02–4:10), which hides the concrete stair; a curved timber-backed bench in front of it; white
-  stacked-block sculpture, models on a table and felt boards on castors.
-* **Walls** everywhere: white, black skirting 0.3 m, thin black rail at 1 m. Classrooms: plum paint to 1.05 m under a timber
-  line, windows to the outside in timber surrounds behind level black bars, green–white–green board on a dais, white desk,
-  wooden 3-seater benches in **three columns** (user, 2026-09-25), fans, tube lights. The rooms lie inside the block's mass,
-  so what is seen through their windows is painted (`outsideTexture`), darker at night.
-* **Rooms**: north and south wings s ±7.6…±18.5 = `BE_WING` in layout.ts, two per wing per floor, 10.8 × 10.9 m; G01 CSE
-  office, CSE labs (two columns of monitor benches), orange room plates.
-* **Stair core** (west end): dog-leg flights with half landings behind the wall, entered from the landing at its north end;
-  the wall between the flights stops 0.4 m short of the half landings (walkers used to stick at its end); WC block.
-* Hidden casters stand 0.6 m outside the rooms and over them, since the block's faces are single-sided and let the sun in.
+Built new in January 2027 after the owner called the old inside wrong. Sources: the plan board at the 11th floor (ring of rooms
+round a long void, lifts on the east side), the walk of March 2026 (cFQA 3:56–4:44), the 2021 tour (cWKYL 3:28–6:10), the 2023
+walks (rYvZ 0:41–17:36, stair 15:32–15:47) and the 2024 one. Coordinates are the block's own (s south, d west from the entrance).
+Files: `plan.ts` rooms, stairs, openings, columns · `interior.ts` walls, floors, stairs, lamps, meshes · `furnish.ts` furniture ·
+`decals.ts` everything printed · floors `BE_LEVELS` 0.45 / 4.25 / 8.05, ceiling 11.55.
 
-Physical model: floors are prisms (G podium, 0.3 m slabs at 3.65 / 7.15), flights are segmented `addRamp`s (flat
-undersides per segment so flights stack), doorways 2 m, galleries ≥ 2.4 m, headroom 3.2 m, railings as 'wall' prisms.
+**Seen in the walks**
+* **Lobby**: three storeys high, so the lifts have no landing on 1 and 2. Two banks of three lifts in speckled granite under a dark band
+  with a television. The frieze on the first gallery's edge: map, marchers in line drawing, wheel on a tricolour ribbon, "150 /
+  MAHATMA GANDHI". One lift works (`BE_LIFT`, south bank, middle): G and 13 only.
+* **Hall and void**: a long hall with an opening to the basement behind a grey kerb with black rails; an orange wall stands in the
+  opening and goes up past the galleries. Over the void a closed ceiling on deep beams with fans (no glass roof at this height).
+* **South end**: wall with television, barred office window with upright blinds, full notice board; a long orange-backed bench; the red sign of the
+  department on the gallery's edge; the yellow roll-up banner by the column; otherwise empty (2026). A class room bench by the
+  columns (2023).
+* **Walls**: white, black skirting 0.3 m, thin black rail at 1 m, flat pillars between the windows with both running round
+  them. Windows to class rooms with level black bars. Orange upright plates beside the doors: number in
+  the top slat, name in the second, the rest plain ("G01 Research Laboratory", 2023 walk 3:48); rubber mats; pale switch boards.
+  Small round lamps under halls and galleries, tubes in rooms and stairs.
+* **Class rooms**: plum paint under a timber line, green–white–green board, white desk, timber benches in **three columns**
+  (user, 2026-09-25), fans.
+* **Stairs**: dark steps, white parapet with a black steel rail, dark skirting climbing with the steps, drain pipe on the landing.
+
+**Ours, because no source shows it**
+* Which room lies where on G–2, its use and number (pattern 01–14 per floor as on the plan board), the six stairs' exact places (A–F), toilets,
+  service lift, office and laboratory furniture, blinds colour, club posters, switch boards, the television pictures.
+* The basement is only seen from above; its gates are shut. The gates to the third floor are shut too.
+
+**Left out on purpose**: sculptures, models on tables, the wave relief, the horse, the timber flights across the void and the racing
+car. The walks show them on the design, architecture and mechanical floors higher up ("Floor of design", 2021 4:01), not on G–2.
+
+**For whoever changes this**
+* Light: the hall's lamps are small discs; the light itself comes from a plate hidden just above the ceiling, because the light grid goes
+  by lamp area. Pictures are right only after `game.sky.grid.done`.
+* Daylight comes through the shell's own windows (`SHELL_WINDOWS` in `bayfacade.ts`); the outer walls are cut exactly there.
+* Meshes are `be:<zone>:<material>`: `c` lobby and void (always), `w` the rest (inside, or from outside when one looks in at a slant),
+  `f0`…`f2` the rooms' furniture of the floor the eye is on.
+* Checks: `tools/test/bestairs.mjs` (stairs by nav and on foot, doors, every room reachable), then spots, anchors, posters.
 
 ## 4. Skybridges — M-H
 

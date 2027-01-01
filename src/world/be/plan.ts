@@ -133,10 +133,10 @@ export const OPENINGS: Opening[] = [
   // east rooms, doors on the gallery
   o(ALL, 's', 10.6, 'door', -25.55, -23.55, ['side', 'flat']), o(ALL, 's', 10.6, 'win', -22.2, -20.4), o(ALL, 's', 10.6, 'win', -20.0, -18.2),
   o(ALL, 's', 10.6, 'door', -11.75, -9.75, ['flat', 'side']), o(ALL, 's', 10.6, 'win', -17.0, -15.2), o(ALL, 's', 10.6, 'win', -14.8, -13.0),
-  o(ALL, 's', 10.6, 'door', 13.7, 15.7, ['side', '']), o(ALL, 's', 10.6, 'win', 16.05, 17.35),
+  o(ALL, 's', 10.6, 'door', 13.95, 15.95, ['side', '']), o(ALL, 's', 10.6, 'win', 16.3, 17.5),
   o(ALL, 's', 10.6, 'win', 18.2, 20.0), o(ALL, 's', 10.6, 'win', 20.4, 22.2), o(ALL, 's', 10.6, 'door', 23.55, 25.55, ['flat', 'side']),
   // the ends of the gallery: 1113 in the north, the timber and glass screen of the department office in the south
-  o(ALL, 'd', -30.35, 'door', 10.85, 12.75, ['', 'side']), o(ALL, 'd', 30.35, 'glazed', 10.75, 13.0),
+  o(ALL, 'd', -30.35, 'door', 10.6, 12.6, ['', 'side']), o(ALL, 'd', 30.35, 'glazed', 10.75, 13.0),
   // south end of the hall: barred window of the office
   o(ALL, 'd', 25.9, 'hatch', 17.3, 19.5), o(ALL, 's', 21.15, 'door', 32.0, 34.0, ['flat', 'flat']),
   // 1112, 1113, 1111
@@ -147,13 +147,13 @@ export const OPENINGS: Opening[] = [
   o(ALL, 's', 24.05, 'door', -25.1, -23.1, ['side', 'flat']), o(ALL, 's', 24.05, 'win', -21.8, -20.0), o(ALL, 's', 24.05, 'win', -19.6, -17.8),
   o(ALL, 's', 24.05, 'door', -11.3, -9.3, ['flat', 'side']), o(ALL, 's', 24.05, 'win', -16.6, -14.8), o(ALL, 's', 24.05, 'win', -14.4, -12.6), o(ALL, 'd', -8.9, 'door', 31.4, 33.4, ['flat', 'flat']),
   // 1109
-  o(ALL, 'd', -6.3, 'door', 26.0, 28.0, ['flat', 'flat']), o(ALL, 'd', 6.65, 'door', 26.0, 28.0, ['flat', 'flat']), o(ALL, 'd', -6.3, 'win', 30.0, 31.8), o(ALL, 'd', 6.65, 'win', 30.0, 31.8),
+  o(ALL, 'd', -6.3, 'door', 26.25, 28.25, ['flat', 'flat']), o(ALL, 'd', 6.65, 'door', 26.0, 28.0, ['flat', 'flat']), o(ALL, 'd', -6.3, 'win', 30.0, 31.8), o(ALL, 'd', 6.65, 'win', 30.0, 31.8),
   // 1108
-  o([0], 's', 24.05, 'door', 9.5, 11.5, ['side', 'flat']), o([0], 's', 24.05, 'win', 13.4, 15.4), o([0], 's', 24.05, 'win', 16.2, 18.2), o([0], 's', 24.05, 'win', 19.0, 21.0), o(ALL, 's', 24.05, 'door', 23.2, 25.2, ['', 'flat']),
+  o([0], 's', 24.05, 'door', 9.5, 11.5, ['side', 'flat']), o([0], 's', 24.05, 'win', 13.4, 15.4), o([0], 's', 24.05, 'win', 16.2, 18.2), o([0], 's', 24.05, 'win', 19.0, 21.0), o(ALL, 's', 24.05, 'door', 22.95, 24.95, ['', 'flat']),
   o(ALL, 'd', 9.1, 'door', 34.9, 36.8, ['flat', 'flat']), o(ALL, 'd', 26.45, 'door', 27.0, 29.0, ['flat', 'flat']),
   ...[10.1, 13.1, 16.1, 19.1].map((s) => o(UP, 's', 21.05, 'high', s, s + 1.9)),
   // 1106, toilets, and doors that stay shut: service lift, stores, accessible toilet, 1107
-  o(ALL, 'd', 31.0, 'door', 33.4, 35.4, ['side', 'flat']), o(ALL, 's', 37.05, 'gap', 5.4, 7.4),
+  o(ALL, 'd', 31.0, 'door', 33.4, 35.4, ['side', 'flat']), o(ALL, 's', 37.05, 'gap', 5.1, 7.1),
   o(ALL, 's', 37.05, 'shut', -7.9, -6.9), o(ALL, 's', 37.05, 'shut', -4.4, -2.4), o(ALL, 's', 42.5, 'shut', 34.2, 36.2),
 ];
 /** Wall piece beside the orange wall at the foot of the void, with the red directory board (2021 tour 3:36). */

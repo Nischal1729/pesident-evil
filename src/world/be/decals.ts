@@ -82,13 +82,18 @@ export function decalTexture(plates: string[]): { tex: THREE.CanvasTexture; uv: 
       const w = cw * (0.78 + r() * (v === 3 ? 0.24 : 0.1)), h = ch * (0.78 + r() * (v === 3 ? 0.24 : 0.1)), x = x0 + 10 + c * cw + (cw - w) / 2, y = y0 + 10 + q * ch + (ch - h) / 2;
       g.save(); g.translate(x + w / 2, y + h / 2); g.rotate((r() - 0.5) * 0.05); g.translate(-w / 2, -h / 2);
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(2, 3, w, h);
-      if (v === 0) { // poster studies in black, white and red
-        const inv = r() < 0.5; g.fillStyle = inv ? '#17171a' : '#f4f2ec'; g.fillRect(0, 0, w, h); g.fillStyle = inv ? '#f4f2ec' : '#17171a';
-        const t = Math.floor(r() * 4);
-        if (t === 0) { g.beginPath(); g.arc(w / 2, h * 0.42, w * 0.3, 0, 7); g.fill(); g.fillStyle = '#b3272d'; g.fillRect(w * 0.2, h * 0.75, w * 0.6, h * 0.1); }
-        else if (t === 1) for (let k = 0; k < 6; k++) g.fillRect(w * 0.12, h * (0.1 + k * 0.14), w * (0.3 + r() * 0.5), h * 0.07);
-        else if (t === 2) { g.beginPath(); g.moveTo(w * 0.1, h * 0.9); g.lineTo(w * 0.5, h * 0.12); g.lineTo(w * 0.9, h * 0.9); g.fill(); }
-        else { g.beginPath(); g.arc(w * 0.5, h, w * 0.45, Math.PI, 0); g.fill(); g.beginPath(); g.arc(w * 0.5, h * 0.4, w * 0.16, 0, 7); g.fill(); }
+      if (v === 0) { // black and white studies: one drawing in four panes, turned and inverted, on a white sheet (2021 tour 4:24)
+        g.fillStyle = '#f3f1eb'; g.fillRect(0, 0, w, h); const t = Math.floor(r() * 4), pw = (w - 9) / 2, ph = (h - 13) / 2, k1 = 0.25 + r() * 0.5, k2 = 0.25 + r() * 0.5;
+        for (let m = 0; m < 4; m++) {
+          g.save(); g.translate(3 + (m % 2) * (pw + 3), 3 + (m >> 1) * (ph + 3)); g.beginPath(); g.rect(0, 0, pw, ph); g.clip(); const dark = m === 0 || m === 3, a = dark ? '#1a1a1d' : '#dcdad4', b = dark ? '#eceae4' : '#222226';
+          g.fillStyle = a; g.fillRect(0, 0, pw, ph); g.fillStyle = g.strokeStyle = b; if (m % 2) { g.translate(pw, 0); g.scale(-1, 1); } if (m > 1) { g.translate(0, ph); g.scale(1, -1); }
+          if (t === 0) { g.lineWidth = ph * 0.09; for (let q2 = 0; q2 < 5; q2++) { g.beginPath(); g.arc(pw * k1 * 0.4, ph, ph * (0.2 + q2 * 0.22), 0, 7); g.stroke(); } }
+          else if (t === 1) { g.beginPath(); g.moveTo(0, ph * k1); g.bezierCurveTo(pw * 0.3, -ph * 0.3, pw * 0.6, ph * 1.2, pw, ph * k2); g.lineTo(pw, ph); g.lineTo(0, ph); g.fill(); g.fillStyle = a; g.beginPath(); g.arc(pw * k2, ph * 0.72, ph * 0.13, 0, 7); g.fill(); }
+          else if (t === 2) for (let q2 = 0; q2 < 6; q2++) { g.beginPath(); g.moveTo(pw * k1, ph * k2); g.arc(pw * k1, ph * k2, pw * 1.5, q2 * 1.047, q2 * 1.047 + 0.52); g.fill(); }
+          else { g.beginPath(); g.ellipse(pw * 0.5, ph * 0.55, pw * 0.17, ph * 0.4, 0.5, 0, 7); g.fill(); g.beginPath(); g.ellipse(pw * 0.3, ph * 0.4, pw * 0.12, ph * 0.28, -0.7, 0, 7); g.fill(); g.lineWidth = 1.5; g.beginPath(); g.moveTo(pw * 0.5, ph); g.lineTo(pw * k1, 0); g.stroke(); }
+          g.restore();
+        }
+        g.fillStyle = '#77736a'; g.fillRect(3, h - 5, w * 0.35, 1.5);
       } else if (v === 1) { // drawing sheets: elevations and sketch perspectives
         g.fillStyle = '#efeadd'; g.fillRect(0, 0, w, h); g.strokeStyle = '#55524c'; g.lineWidth = 1;
         const n = 3 + Math.floor(r() * 4); let bx0 = w * 0.1; for (let k = 0; k < n; k++) { const bw = (w * 0.8) / n, bh = h * (0.2 + r() * 0.45); g.strokeRect(bx0, h * 0.78 - bh, bw, bh); for (let m = 1; m < 4; m++) { g.beginPath(); g.moveTo(bx0, h * 0.78 - (bh * m) / 4); g.lineTo(bx0 + bw, h * 0.78 - (bh * m) / 4); g.stroke(); } bx0 += bw; }
@@ -97,7 +102,7 @@ export function decalTexture(plates: string[]): { tex: THREE.CanvasTexture; uv: 
         const p2 = [['#d9a13b', '#7c3f22'], ['#3f6f8f', '#c9d8e0'], ['#c44536', '#f0d9b5'], ['#4d7c57', '#e6e2c8'], ['#5b4a7a', '#d9b8d4']][Math.floor(r() * 5)];
         g.fillStyle = '#f6f5f1'; g.fillRect(0, 0, w, h); g.fillStyle = p2[0]; g.fillRect(3, 3, w - 6, h * 0.62); g.fillStyle = p2[1]; g.beginPath(); g.arc(w * (0.3 + r() * 0.4), h * 0.4, h * 0.17, 0, 7); g.fill(); g.fillRect(3, h * 0.5, w - 6, h * 0.14); g.fillStyle = '#8b8b88'; for (let k = 0; k < 3; k++) g.fillRect(5, h * (0.72 + k * 0.09), w * (0.45 + r() * 0.4), 1.5);
       } else { // notices by the entrance
-        g.fillStyle = ['#f7f5ee', '#f7f5ee', '#f2df3a', '#f3e2a6', '#dfeaf2'][Math.floor(r() * 5)]; g.fillRect(0, 0, w, h); g.fillStyle = '#8a1d28'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 10px ${SANS}`; g.fillText(['TIMETABLE', 'HACKATHON', 'LOST & FOUND', 'ISA SEATING', 'BLOOD CAMP', 'BUS ROUTES', 'WORKSHOP', 'NOTICE'][(c * 2 + q) % 8], w / 2, h * 0.14);
+        g.fillStyle = ['#f7f5ee', '#f7f5ee', '#f2df3a', '#f3e2a6', '#dfeaf2'][Math.floor(r() * 5)]; g.fillRect(0, 0, w, h); g.fillStyle = '#8a1d28'; g.textAlign = 'center'; g.textBaseline = 'middle'; const tt = ['TIMETABLE', 'HACKATHON', 'LOST & FOUND', 'ISA SEATING', 'BLOOD CAMP', 'BUS ROUTES', 'WORKSHOP', 'NOTICE'][(c * 2 + q) % 8]; fitFont(g, tt, w - 8, 10, '800', SANS); g.fillText(tt, w / 2, h * 0.14);
         g.fillStyle = '#6a6a6a'; for (let k = 0; k < 8; k++) g.fillRect(w * 0.1, h * (0.28 + k * 0.08), w * (0.45 + r() * 0.35), 2);
       }
       g.restore();
@@ -129,8 +134,8 @@ export function decalTexture(plates: string[]): { tex: THREE.CanvasTexture; uv: 
     const dark = plates.filter((t) => t[0] === '#'), up = plates.filter((t) => t[0] !== '#');
     up.forEach((t, i) => {
       const w = 96, h = 136, x = 1024 + (i % 10) * 102, y = 256 + Math.floor(i / 10) * 142, [num, ...rest] = t.split(' ');
-      g.fillStyle = '#e4572a'; g.fillRect(x, y, w, h); g.fillStyle = '#c9461e'; g.fillRect(x, y + 50, w, 2); g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.font = `800 33px ${SANS}`; g.fillText(num, x + 9, y + 28); rest.forEach((q, k) => { fitFont(g, q, w - 18, 17, '600', SANS); g.fillText(q, x + 9, y + 70 + k * 21); });
+      g.fillStyle = '#d9541f'; g.fillRect(x, y, w, h); g.fillStyle = '#cf5a3c'; g.fillRect(x, y, w, 72); g.fillStyle = '#8d3a22'; g.fillRect(x, y + 32, w, 2); g.fillRect(x, y + 72, w, 2); g.fillStyle = '#c9ccce'; g.fillRect(x, y, 2, h); g.fillRect(x + w - 2, y, 2, h);
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 26px ${SANS}`; g.fillText(num, x + w / 2, y + 17); rest.forEach((q, k) => { fitFont(g, q, w - 10, 15, '700', SANS); g.fillText(q, x + w / 2, y + (rest.length > 1 ? 45 : 53) + k * 17); });
       reg(t, x, y, w, h);
     });
     dark.forEach((t, i) => {
@@ -140,7 +145,7 @@ export function decalTexture(plates: string[]): { tex: THREE.CanvasTexture; uv: 
     });
     // red directory boards beside the lifts and the orange wall, one per floor
     const KNF = ['ನೆಲ ಮಹಡಿ', 'ಮೊದಲ ಮಹಡಿ', 'ಎರಡನೇ ಮಹಡಿ'];
-    [['GROUND FLOOR', 'G01  Staff room', 'G04  Class room', 'G05  CSE office', 'G06  Class room', 'G08  Exam hall', 'G09  Seminar hall', 'G10  Class rooms', 'G11  Lab', 'G13  Class room', 'Toilets', 'Lift to 13'],
+    [['GROUND FLOOR', 'G01  Research lab', 'G04  Class room', 'G05  CSE office', 'G06  Class room', 'G08  Exam hall', 'G09  Seminar hall', 'G10  Class rooms', 'G11  Lab', 'G13  Class room', 'Toilets', 'Lift to 13'],
       ['FIRST FLOOR', '103  Staff room', '104  Class room', '105  Faculty', '108  Computer lab', '109  Electronics lab', '110  Class rooms', '111  Class room', '112  Class room', '114  Class room', 'Toilets', 'Stairs only'],
       ['SECOND FLOOR', '203  Staff room', '204  Class room', '205  Faculty', '208  Bio lab', '209  Seminar hall', '210  Class rooms', '211  Lab', '212  Class room', '214  Class room', 'Toilets', 'Stairs only']].forEach((l, i) => {
       if (!i) {

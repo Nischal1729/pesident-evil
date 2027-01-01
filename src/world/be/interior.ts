@@ -33,8 +33,8 @@ export interface Draw {
   onWall: (m: Mat, axis: 's' | 'd', at: number, face: number, u0: number, u1: number, o0: number, o1: number, y0: number, y1: number, c: THREE.Color) => void;
 }
 /** Plate texts: every door of every floor, then the black signs (#). */
-const NAMES: Record<string, string> = { class: 'CLASS ROOM', office: 'OFFICE', lab: 'LAB', exam: 'EXAM HALL', bio: 'BIO LAB', seminar: 'SEMINAR HALL', wc: '' };
-const plateOf = (id: string, f: number): string => { const r = room(id); return `${['G', '1', '2'][f]}${f || r.no.length > 2 ? r.no : r.no} ${id === 'O5' ? (f ? 'FACULTY' : 'CSE OFFICE') : id === 'S1' ? 'STAFF ROOM' : id === 'R8' && f === 1 ? 'COMPUTER LAB' : NAMES[r.kind[f]]}`; };
+const NAMES: Record<string, string> = { class: 'Class Room', office: 'Office', lab: 'Laboratory', exam: 'Examination Hall', bio: 'Biology Laboratory', seminar: 'Seminar Hall', wc: '' };
+const plateOf = (id: string, f: number): string => { const r = room(id); return id === 'S1' && !f ? 'G01 Research Laboratory' /* 2023 walk 3:48 */ : `${['G', '1', '2'][f]}${r.no} ${id === 'O5' ? (f ? 'Faculty' : 'Department Office') : id === 'S1' ? 'Staff Room' : id === 'R8' && f === 1 ? 'Computer Laboratory' : NAMES[r.kind[f]]}`; };
 
 export interface EntranceGlass { buf: GeoBuffer; mat: THREE.Material }
 
@@ -100,9 +100,9 @@ export function buildBEInterior(kit: WorldKit, entrance: EntranceGlass): void {
   const finish = (r: Region, f: number, axis: 's' | 'd', at: number, face: number, a: number, b: number) => {
     if (b - a < 0.04 || r.kind === 'void' || r.kind === 'lobby' || r.kind === 'well' || (f === 0 && axis === 'd' && Math.abs(Math.abs(at) - 6.1) < 0.05)) return;
     const fy = FL[f], q = axis === 's' ? vqS : vqD, pt = B('paint'), kind = r.kind === 'room' ? room(r.id).kind[f] : 'hall';
-    if (kind === 'hall') { // where shoes, mops and trolleys touch the wall it is greyer; the dirt runs out half a metre up
-      const n = Math.max(1, Math.round((b - a) / 0.8)), g = B('plaster'), nv: P3 = axis === 's' ? (face > 0 ? ND : NEG(ND)) : face > 0 ? NS : NEG(NS), o = at + face * 0.01, w = (u: number) => (axis === 's' ? P(u, o) : P(o, u)), dirt = (u: number) => { const h = Math.abs(Math.sin(u * 12.9898 + at * 78.233 + f * 37.7) * 43758.5453) % 1; return C.white.clone().multiplyScalar(0.72 + 0.24 * h); };
-      for (let k = 0; k < n; k++) { const u0 = a + ((b - a) * k) / n, u1 = a + ((b - a) * (k + 1)) / n, [p0, p1] = [w(u0), w(u1)], v = [g.vert(p0[0], fy + 0.3, p0[1], ...nv, u0, 0.3, dirt(u0)), g.vert(p1[0], fy + 0.3, p1[1], ...nv, u1, 0.3, dirt(u1)), g.vert(p1[0], fy + 0.78, p1[1], ...nv, u1, 0.78, C.white), g.vert(p0[0], fy + 0.78, p0[1], ...nv, u0, 0.78, C.white)], left = (p1[0] - p0[0]) * nv[2] - (p1[1] - p0[1]) * nv[0] < 0; if (left) g.quad(v[1], v[0], v[3], v[2]); else g.quad(v[0], v[1], v[2], v[3]); }
+    if (kind === 'hall') { // where shoes, mops and trolleys touch the wall it is greyer; the dirt runs out half a metre up, where it meets the wall
+      const n = Math.max(1, Math.round((b - a) / 0.8)), g = B('plaster'), nv: P3 = axis === 's' ? (face > 0 ? ND : NEG(ND)) : face > 0 ? NS : NEG(NS), w = (u: number, out = 0.01) => (axis === 's' ? P(u, at + face * out) : P(at + face * out, u)), dirt = (u: number) => { const h = Math.abs(Math.sin(u * 12.9898 + at * 78.233 + f * 37.7) * 43758.5453) % 1; return C.white.clone().multiplyScalar(0.72 + 0.24 * h); };
+      for (let k = 0; k < n; k++) { const u0 = a + ((b - a) * k) / n, u1 = a + ((b - a) * (k + 1)) / n, [p0, p1, p2, p3] = [w(u0), w(u1), w(u1, 0.001), w(u0, 0.001)], v = [g.vert(p0[0], fy + 0.3, p0[1], ...nv, u0, 0.3, dirt(u0)), g.vert(p1[0], fy + 0.3, p1[1], ...nv, u1, 0.3, dirt(u1)), g.vert(p2[0], fy + 0.78, p2[1], ...nv, u1, 0.78, C.white), g.vert(p3[0], fy + 0.78, p3[1], ...nv, u0, 0.78, C.white)], left = (p1[0] - p0[0]) * nv[2] - (p1[1] - p0[1]) * nv[0] < 0; if (left) g.quad(v[1], v[0], v[3], v[2]); else g.quad(v[0], v[1], v[2], v[3]); }
       q(pt, at + face * 0.008, a, b, fy, fy + 0.3, face, C.skirting); onWall('paint', axis, at, face, a, b, 0, 0.028, fy + 1.0, fy + 1.045, C.dado); return; }
     if (kind === 'wc') { q(B('polished'), at + face * 0.008, a, b, fy, fy + 2.1, face, col('#cfdadd')); return; }
     q(pt, at + face * 0.01, a, b, fy, fy + 0.1, face, C.skirting);
