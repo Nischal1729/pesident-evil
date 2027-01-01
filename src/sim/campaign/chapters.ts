@@ -219,6 +219,7 @@ function* stragglers(c: Ctx): Gen {
   const d = w.addCivil('Divya', 'female', L_DIVYA, P3(-24, 3), yawIn), a = w.addCivil('Arjun', 'male', L_ARJUN, P3(-26.5, 2.4), yawIn);
   w.walkCivil(d, [P3(-1.5, 0.7)], 3.6);
   w.walkCivil(a, [P3(-1.7, -0.8)], 3.3);
+  const o = c.objective({ id: 'gate_two', title: 'Two people are running to the gate', detail: 'Hold your fire and listen. You decide who comes in', markers: [P.gate] });
   c.say('c1_more');
   yield () => !d.route.length && !a.route.length;
   d.yaw = a.yaw = yawIn;
@@ -229,6 +230,7 @@ function* stragglers(c: Ctx): Gen {
     { label: 'Keep it shut', text: 'Nobody else gets hurt tonight. Nobody in here.' },
   ], 20, 1);
   if (r === 2) {
+    c.drop(o);
     c.say('c1_shut');
     w.walkCivil(d, [P3(-9, 3), P3(-30, 6)], 3); w.walkCivil(a, [P3(-4, 0)], 0.6);
     yield 9;
@@ -238,6 +240,7 @@ function* stragglers(c: Ctx): Gen {
     return;
   }
   c.flags.divya = 1;
+  c.update(o, { title: 'Hear what Divya has to say', detail: 'Stay near the gate' });
   w.shared.rescued.push('divya');
   w.touch();
   w.walkCivil(d, [P3(1.6, 0.7), P3(9, 2.5)], 1.7);
@@ -260,6 +263,7 @@ function* stragglers(c: Ctx): Gen {
     w.spawnAt('walker', at.x, at.y, at.z);
     yield* c.speak('dv_alone', 'dv_card');
   }
+  c.drop(o);
   for (const p of w.players) w.shared.cards[p.id] = (w.shared.cards[p.id] ?? 0) + 1;
   c.tip('You got an ID card. When the Proctor walks up to you, stand still and hold E to show it.');
   w.touch();
@@ -799,13 +803,14 @@ function* finalBell(c: Ctx): Gen {
   if (squad(c)) c.say('c4_quad');
   const him = (): V3[] => (w.boss.body ? [[w.boss.body.pos.x, w.boss.body.pos.y + 0.6, w.boss.body.pos.z]] : []);
   c.track(o, him, { title: 'End his exam', detail: undefined, ordered: true, steps: [{ text: 'Shoot him until he is on his knees' }, { text: 'Ring the brass bell before he gets up' }] });
-  S.quadCrates.forEach((s, i) => w.addThing({ id: `quad_crate${i}`, prop: 'supply_drop', ...s, label: 'Open the crate', hold: 1, glow: true }, (p) => {
+  const crate = (i: number): void => void w.addThing({ id: `quad_crate${i}`, prop: 'supply_drop', ...S.quadCrates[i], label: 'Open the crate', hold: 1, glow: true }, (p) => {
     p.grenades = Math.max(p.grenades, 3); p.heals = Math.max(p.heals, 2);
     for (const q of w.players) fillGuns(q);
     w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'crate' });
     w.removeThing(`quad_crate${i}`);
     return true;
-  }));
+  });
+  S.quadCrates.forEach((_, i) => crate(i));
   let over = false, half = false, told = false;
   w.boss.onDefeated = () => { over = true; };
   const bell = c.thing({ id: 'hand_bell', prop: 'bell', ...S.handBell, label: '', state: 'ready', hold: 2.4, r: 2.4 }, () => {
@@ -821,6 +826,17 @@ function* finalBell(c: Ctx): Gen {
     c.update(o, { title: 'Ring the brass bell', until: w.time + 22, markers: [S.handBell.pos] });
     bell.label = 'One long ring'; w.touch();
   };
+  c.spawn((function* (): Gen { // nobody fights him with empty guns: another crate comes down at the far end of the Quad
+    const dry = (p: Survivor): boolean => p.active && p.weapons.reduce((k, g) => k + g.mag + g.reserve, 0) < 45;
+    for (let k = 0; !over; k++) {
+      yield 4;
+      if (over || w.boss.kneeling || S.quadCrates.some((_, i) => w.shared.things[`quad_crate${i}`]) || !w.players.some(dry)) continue;
+      const at = w.boss.body?.pos, far = (q: V3): number => (at ? Math.hypot(q[0] - at.x, q[2] - at.z) : 0), i = far(S.quadCrates[0].pos) > far(S.quadCrates[1].pos) ? 0 : 1;
+      crate(i);
+      c.warn('Out of bullets? There is another crate in the Quad: look for the glow.');
+      yield 20;
+    }
+  })());
   c.spawn((function* (): Gen { // the moment he is up again the bell is no use: back to the fight
     while (!over) {
       yield () => over || (!w.boss.kneeling && !!bell.label);
