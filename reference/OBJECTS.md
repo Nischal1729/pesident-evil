@@ -56,7 +56,9 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Campus bins (`bin`, `bin_wet`), bench, café set, water cooler | `Props.ts` | models | fine |
 | Supply stations: armoury, perks, workbench, prize box, stores | 9 | models | fine |
 | Gun stands, ammunition crate, medkit | `Props.ts`, `render/dropProps.ts` | models, rounded boxes | fine |
-| Objective things: radio, screens, standee, generator parts | `objectiveProps.ts` | boxes and cylinders in part | 1, todo: photograph each |
+| Objective things, weak ones: battery, centrifuge, sample case, ID card, weight on the note, siren, relief crate with its parachute | `objectiveProps.ts`, models in `furniture/goals.ts` | 7 | own models (lettering, lamps and pivots from `kit_obj.glb`) | 1 | done |
+| Objective things, the other 25: generator, fuel can, breaker, AV desk, radio, bell, medkit, tool box, workbench, stalls, doors … | `objectiveProps.ts` | 25 | models | 1 | fine (photographed one by one) |
+| Remote for the slides on the Opera House lectern (was not there to be seen) | `objectiveProps.ts`, `furniture/goals.ts` | 1 | own model, green light when it can be pressed | 1 | done |
 | Lift car and doors | `lift.ts` | boxes | done |
 | Announcer's booth (title) | `story/booth.ts` | boxes in part | 2, todo |
 | Inside of the bus (opening) | `story/busride.ts` | model, a few boxes | 2, todo |

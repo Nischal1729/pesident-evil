@@ -81,20 +81,29 @@ export const RIM_VERT = /* glsl */ `
   vRimB = rq * 1e-4 * step(0.5, mod(floor(vec4(rf, rf * 0.5, rf * 0.25, rf * 0.125) + 0.01), 2.0));
   vRim = vec4(aRim.zw, abs(aRim.zw)); }`;
 export const RIM_FRAG_PARS = /* glsl */ `
-varying vec4 vRim, vRimB; vec2 rimK, rimS;`;
-/** After the albedo is known: how far over the edge this pixel is, and the wear (rimWear = 0 … 1, how rough the material is used). */
+varying vec4 vRim, vRimB; vec2 rimK = vec2(0.0), rimS, rimX, rimY;`;
+/**
+ * After the albedo is known: how far over the edge this pixel is, and the wear (rimWear = 0 … 1, how rough the material is
+ * used). Hardly any pixel of a floor or a wall is near an edge, and only those do the work. `wide` (at most 1.6) and `wear` are worked out
+ * inside the branch: textures there by textureLod(…, rimL), rimL = the level for about two tiles of 256 texels per metre.
+ */
 export const RIM_COLOR = (wide: string, wear: string): string => /* glsl */ `
-{ rimS = vec2(vRim.x > 0.0 ? 1.0 : -1.0, vRim.y > 0.0 ? 1.0 : -1.0);
-  vec2 rb = vec2(rimS.x > 0.0 ? vRimB.x : vRimB.y, rimS.y > 0.0 ? vRimB.z : vRimB.w) * (${wide}), rw = max(fwidth(vRim.xy), 1e-6);
-  rimK = clamp(1.0 - (vRim.zw - abs(vRim.xy)) / max(rb, rw), 0.0, 1.0) * min(vec2(1.0), rb / rw) * step(1e-5, rb);
-  float rl = dot(diffuseColor.rgb, vec3(0.3333)), rk = max(rimK.x, rimK.y);
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 1.8 + 0.015, diffuseColor.rgb * 0.8, smoothstep(0.06, 0.4, rl)), rk * (${wear})); }`;
+{ rimX = dFdx(vRim.xy); rimY = dFdy(vRim.xy); rimS = vec2(vRim.x > 0.0 ? 1.0 : -1.0, vRim.y > 0.0 ? 1.0 : -1.0);
+  vec2 rb = vec2(rimS.x > 0.0 ? vRimB.x : vRimB.y, rimS.y > 0.0 ? vRimB.z : vRimB.w), rw = max(abs(rimX) + abs(rimY), 1e-6), rg = vRim.zw - abs(vRim.xy);
+  if (any(lessThan(rg, max(rb * 1.6, rw) * step(1e-5, rb)))) {
+    float rimL = max(log2(max(rw.x, rw.y) * 512.0), 0.0); rb *= (${wide});
+    rimK = clamp(1.0 - rg / max(rb, rw), 0.0, 1.0) * min(vec2(1.0), rb / rw) * step(1e-5, rb);
+    float rl = dot(diffuseColor.rgb, vec3(0.3333)), rk = max(rimK.x, rimK.y);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 1.8 + 0.015, diffuseColor.rgb * 0.8, smoothstep(0.06, 0.4, rl)), rk * (${wear}));
+  } }`;
 export const RIM_NORMAL = /* glsl */ `
 { // (the derivatives are taken for every pixel: inside a branch they are undefined along its border)
-  vec3 ra = dFdx(-vViewPosition), rc = dFdy(-vViewPosition); vec2 sa = dFdx(vRim.xy), sc = dFdy(vRim.xy);
-  float det = sa.x * sc.y - sa.y * sc.x;
-  det = abs(det) > 1e-12 ? 1.0 / det : 0.0;
-  normal = normalize(normal + (ra * sc.y - rc * sa.y) * det * rimS.x * rimK.x + (rc * sa.x - ra * sc.x) * det * rimS.y * rimK.y);
+  vec3 ra = dFdx(-vViewPosition), rc = dFdy(-vViewPosition);
+  if (rimK.x + rimK.y > 0.0) {
+    float det = rimX.x * rimY.y - rimX.y * rimY.x;
+    det = abs(det) > 1e-12 ? 1.0 / det : 0.0;
+    normal = normalize(normal + (ra * rimY.y - rc * rimX.y) * det * rimS.x * rimK.x + (rc * rimX.x - ra * rimY.x) * det * rimS.y * rimK.y);
+  }
 }`;
 
 /** The same for materials that are not built by detail.ts: call it in onBeforeCompile before the world lighting. */

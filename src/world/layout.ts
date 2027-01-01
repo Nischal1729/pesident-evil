@@ -1408,7 +1408,7 @@ export const STATIONS: StationDef[] = [
   // moved from the Quad (45.5, −78) into the enterable G-floor cafeteria; belongs back in the Quad's east arcade on L1 once levels land
   { id: 'med_court', kind: 'health', pos: [74.8, 4], cost: 400, label: 'First-aid kit' },
   { id: 'buy_shotgun', kind: 'weapon', item: 'shotgun', pos: [GX - 1.9, -141.6], face: -Math.PI / 2, cost: 1200, label: 'Security locker — Shotgun' },
-  { id: 'buy_smg', kind: 'weapon', item: 'smg', pos: pkAt(-2.4, 106.2), face: propToward(pkAt(-2.4, 106.2), pkAt(-0.6, 106.2)), cost: 1500, label: 'Canteen stash — SMG' },
+  { id: 'buy_smg', kind: 'weapon', item: 'smg', pos: pkAt(-1.6, 106.2), face: propToward(pkAt(-1.6, 106.2), pkAt(0.2, 106.2)), cost: 1500, label: 'Canteen stash — SMG' },
   { id: 'buy_rifle', kind: 'weapon', item: 'rifle', pos: [50, -124.2], cost: 2500, label: 'NCC armoury — Rifle' },
   // inside the enterable interiors (`y` = the floor the player stands on; Props fits the prop within that storey)
   // admission / enquiry hall by the main gate: west wall by the entrance (floor slab 5 cm over the raised forecourt)
