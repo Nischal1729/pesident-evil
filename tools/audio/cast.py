@@ -31,6 +31,10 @@ def act(l):
     """The acted text (acts.txt), or the line as written."""
     return ACT.get(l['id'], say(l['text']))
 
+def full(l):
+    """The text a voice reads: a broadcast that is cut off is read to the end and cut by pick.py."""
+    return l['text'] + ' doors!' if l['id'] == 'in_news2' else l['text']
+
 def cue(l):
     """What Maya gets: the acted text without the pause marks (it reads one in five aloud); tempo.py sets the silences afterwards."""
     return re.sub(r'\s*\[pause [^]]*\]', '', act(l))

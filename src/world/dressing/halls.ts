@@ -27,7 +27,7 @@ export function mrd(s: Stage): void {
   p('bed_b', -11.4, 5.75, PI); p('mattress', -11.6, 6.95, 0.1); p('blankets', -13.0, 6.5, 0.6); { const [x, z] = W(-10.2, 6.3); s.candles(x, z, y); }
   // atrium: half a canteen, half a shelter
   drop('belongings', -4, 24, 5.5, 12); drop('papers', 2, 25, 5, 7); drop('cans', -9, 29, 3, 6);
-  p('lpg', 9.55, 20.35); p('lpg', 9.0, 20.7, 1, { roll: H, y: y + 0.166, solid: false }); p('cart', -13.0, 17.1, H, { solid: 'box' }); p('vessel', 8.5, 19.8, 0.4); p('vessel_tipped', 8.1, 21.3, 1.4); p('plates', -4.0, 21.3, 0.4, { y: y + 0.752 }); p('plates', -0.3, 24.2, 1.4, { y: y + 0.734 }); p('gallon', 4.5, 31.3, 1, { y: y + 0.752 });
+  p('lpg', 9.55, 20.35); p('lpg', 9.0, 20.7, 1, { roll: H, y: y + 0.166, solid: false }); p('cart', -13.0, 17.1, H, { solid: 'box' }); p('vessel', 8.5, 19.8, 0.4); p('vessel_tipped', 8.1, 21.3, 1.4); p('plates', -4.0, 21.3, 0.4, { y: y + 0.752 }); p('plates', -0.3, 24.2, 1.4, { y: y + 0.75 }); p('gallon', 4.5, 31.3, 1, { y: y + 0.752 });
   { const [x, z] = W(-1.7, 22.7); s.decal('blood_pool', x, z, 0.4, 2.2, 1.9, { y, alpha: 0.9 }); } s.trail([W(-1.7, 22.7), W(-2.2, 26.2), W(-2.6, 28.2), W(-4.6, 31.2), W(-5.4, 33.2), W(-5.4, 37.6)], 0.8, y);
   p('extinguisher', 1.3, 19.4, 1, { roll: 1.5, y: y + 0.087 }); { const [x, z] = W(-9.3, 20.6); s.fallenChairs('chair', x, z, 1.6, 3, y); s.fallenChairs('chair', ...W(1.8, 27.0), 0.7, 2, y); }
   // gallery on the 1st floor

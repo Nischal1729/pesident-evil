@@ -3,6 +3,8 @@ import { glide, loft, screw } from './parts';
 import { FIXTURES } from './fixtures';
 import { DOORS } from './doors';
 import { HALLS } from './halls';
+import { CAFE } from './cafe';
+import { LOBBY } from './lobby';
 import { SAC } from './sac';
 import { SCHOOL } from './school';
 import { DINING } from './dining';
@@ -11,6 +13,7 @@ import { FIGURES } from './figures';
 import { STREET } from './street';
 import { THINGS } from './things';
 import { LAB_THINGS } from './labThings';
+import { MESS_THINGS } from './messThings';
 
 /**
  * The furniture of the campus. Every model stands on y = 0 with its middle over the origin; who sits on it, reads from it or
@@ -426,9 +429,9 @@ export const MODELS: Record<string, (m: Model, a: Args) => void> = {
   class_bench: (m, a) => classBench(m, a[0]), oak_bench: (m, a) => classBench(m, a[0], '#c09a68', '#2e3236', false), bench_dark: (m, a) => classBench(m, a[0], '#4b362b', '#2e3236', false), timber_bench: (m, a) => classBench(m, a[0], TIMBER, '#3a3d41', false),
   bench_oak: (m, a) => classBench(m, a[0], '#bfa57c', '#a3a8ab', true, 'veneer'), desk_plain: (m, a) => desk(m, a[0], a[1]), cupboard: (m, a) => cupboard(m, a[0], a[1], a[2]), desk_teacher: (m, a) => teacherDesk(m, a[0], a[1], a[2]), table_hall: (m, a) => hallTable(m, a[0], a[1]), table_oak: (m, a) => oakTable(m, a[0], a[1]),
   settle: (m, a) => settle(m, a[0]), canteen_set: canteenSet, lectern, computer, fan_ceiling: (m) => ceilingFan(m, WHITE),
-  seat_beam: (m, a) => beamSeats(m, a[0]), bin_swing: swingBin, cooler, counter: (m, a) => counter(m, a[0], a[1], a[2]), counter_stone: (m, a) => counter(m, a[0], a[1], a[2], ['stone', '#3c3f44'], ['stone', '#2c2e33']), lectern_stage: stageLectern,
+  seat_beam: (m, a) => beamSeats(m, a[0]), bin_swing: swingBin, cooler, counter: (m, a) => counter(m, a[0], a[1], a[2]), counter_stone: (m, a) => counter(m, a[0], a[1], a[2], ['stone', '#3c3f44'], ['stone', '#2c2e33']), lectern_stage: stageLectern, counter_oak: (m, a) => counter(m, a[0], a[1], a[2], ['stone', '#cfcbc0'], ['veneer', '#b8905f']),
   table_cloth: (m, a) => clothTable(m, a[0], a[1], a[2]), trophy: (m, a) => trophy(m, a[0], a[1]), pin_board: (m, a) => pinBoard(m, a[0], a[1]), board_pvc: (m, a) => pinBoard(m, a[0], a[1], a[2] ? '#d8742a' : '#dcdcd6', 1), board_stand: (m, a) => boardStand(m, a[0], a[1], a[2]),
   canteen_round: canteenRound, chair_board: boardChair, chair_office: officeChair, lockers: (m, a) => lockers(m, a[0]), speaker_wall: wallSpeaker, scrubber,
   palm_pot: (m, a) => palm(m, a[0], a[1]),
-  ...THINGS, ...STREET, ...FIXTURES, ...HALLS, ...SAC, ...YARD, ...DINING, ...SCHOOL, ...FIGURES, ...DOORS, ...LAB_THINGS,
+  ...THINGS, ...STREET, ...FIXTURES, ...HALLS, ...SAC, ...YARD, ...DINING, ...SCHOOL, ...LOBBY, ...CAFE, ...FIGURES, ...DOORS, ...LAB_THINGS, ...MESS_THINGS,
 };

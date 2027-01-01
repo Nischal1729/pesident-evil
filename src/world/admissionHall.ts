@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuffer, InteriorKit, PlanFrame } from './buildings';
+import { itemAt, pieceAt } from './dressing/furniture';
 import { col, type WorldKit } from './kit';
 import type { V2 } from './layout';
 import { pottedPlant } from './shapes';
@@ -24,9 +25,10 @@ export function buildAdmissionHall(kit: WorldKit): void {
   k.castKeys = new Set(['plaster']);
   const C = kit.collision;
   const R = (s0: number, t0: number, s1: number, t1: number): V2[] => F.rect(s0, t0, s1, t1);
-  const white = col('#eeece6'), oak = col('#b8905f'), black = col('#1e2124'), frame = col('#23272b');
+  const white = col('#eeece6'), frame = col('#23272b');
   const sign = drawSigns();
-  const sb = new GeoBuffer();
+  const sb = new GeoBuffer(), FL = 0.06;
+  const piece = (name: string, s: number, y: number, t: number, yaw: number) => { const p = F.at(s, t); pieceAt(name, p[0], y, p[1], yaw); }, item = (name: string, s: number, y: number, t: number, yaw: number) => { const p = F.at(s, t); itemAt(name, p[0], y, p[1], yaw); };
 
   // ---------------------------------------------------------------- floor, walls, ceiling (the shell has no collision)
   C.addPolygon(R(0, 0, 27.9, 13.9), 0.05, 'concrete', 'adm:floor');
@@ -61,51 +63,42 @@ export function buildAdmissionHall(kit: WorldKit): void {
   k.fbox('metal', GLAZE[0], CEIL - 0.1, 0.0, GLAZE[1], H, 0.16, frame);
   k.fbox('metal', DOOR[0], 2.6, 0.0, DOOR[1], 2.72, 0.16, frame);
   k.fpane(DOOR[0], 0.08, DOOR[1], 0.08, 2.72, CEIL - 0.1);
-  for (const [s, d] of [[DOOR[0] - 0.02, -1], [DOOR[1] + 0.02, 1]] as V2[]) k.fbox('metal', Math.min(s, s + d * 1.1), 0.05, 0.2, Math.max(s, s + d * 1.1), 2.55, 0.24, frame);
+  for (const [s, d] of [[DOOR[0] - 0.02, -1], [DOOR[1] + 0.02, 1]] as V2[]) { // leaves of glass in a slim frame, a long pull on each
+    const a = Math.min(s, s + d * 1.1), b = a + 1.1, h = d < 0 ? b - 0.11 : a + 0.11; k.fpane(a + 0.04, 0.22, b - 0.04, 0.22, 0.12, 2.5);
+    for (const q of [a, b - 0.05]) k.fbox('metal', q, 0.05, 0.2, q + 0.05, 2.55, 0.24, frame); for (const [y0, y1] of [[0.05, 0.14], [2.48, 2.55]] as V2[]) k.fbox('metal', a, y0, 0.201, b, y1, 0.239, frame);
+    const p = F.at(h, 0.29); k.b('metal').cylinder(p[0], 0.85, p[1], 0.013, 0.7, 10, col('#b4b8bb')); for (const y of [0.92, 1.48]) k.fbox('metal', h - 0.008, y - 0.008, 0.24, h + 0.008, y + 0.008, 0.285, col('#b4b8bb'));
+  }
   // navy canopy over the door + a fascia board (outside, always visible)
   { const p = F.at((DOOR[0] + DOOR[1]) / 2, -0.8); kit.box('stone', p[0], 3.05, p[1], 4.4, 0.22, 1.6, 0, col('#1f2b45'), 0.5); }
 
   // ---------------------------------------------------------------- enquiry counters along the back wall, blue plates
-  k.fbox('wood', 2.0, 0, 12.05, 15.0, 1.02, 13.2, oak, 0.5);
-  k.fbox('polished', 1.95, 1.02, 12.0, 15.05, 1.08, 13.2, col('#e6e4de'), 0.5);
-  for (let s = 2.4; s < 15; s += 1.3) k.fbox('wood', s, 0.1, 12.03, s + 0.04, 0.95, 12.05, col('#8a6844'));
+  for (let i = 0; i < 4; i++) piece('counter_oak~3.22~1.12~1.06', 3.625 + i * 3.25, FL, 12.62, Math.PI);
   C.addPolygon(R(2.0, 12.0, 15.0, 13.2), 1.1, 'wood', 'desk');
   for (let i = 0; i < 4; i++) {
     const sc = 3.6 + i * 3.2, p = F.at(sc, 13.14);
     k.fbox('plaster', sc - 0.85, 2.05, 13.14, sc + 0.85, 2.55, 13.16, col('#1f4aa8'), 0.5);
     signQuad(sb, sign.plate, p[0], 2.3, p[1], 1.6, 0.4, 0, -1);
-    k.fbox('dark', sc - 0.3, 1.1, 12.5, sc + 0.3, 1.45, 12.55, col('#15171a')); // monitor
+    item('computer', sc - 0.1, FL + 1.062, 12.52, 0); if (i % 2) item('booklets', sc + 0.75, FL + 1.062, 12.35, 0.3); // (their screens look to the clerks)
   }
   // red feature wall with a gold tree sculpture on the east wall
   k.fbox('plaster', 17.36, 0.12, 1.0, 17.4, CEIL - 0.2, 11.6, col('#9a2a24'), 0.5);
-  {
-    const gold = col('#c9a24a'), s = 17.3, tc = 6.3;
-    k.fbox('metal', s - 0.06, 0.4, tc - 0.12, s, 1.9, tc + 0.12, gold);
-    const branch = (y0: number, dt: number, len: number) => { const a = F.at(s - 0.03, tc), b = F.at(s - 0.03, tc + dt * len); k.b('metal').beam([a[0], y0, a[1]], [b[0], y0 + len * 0.7, b[1]], 0.06, 0.06, gold); return tc + dt * len; };
-    for (const [y0, dt, len] of [[1.6, 1, 1.4], [1.6, -1, 1.3], [1.9, 0.5, 1.2], [1.9, -0.6, 1.1], [1.8, 0, 0.9]] as number[][]) {
-      const te = branch(y0, dt, len);
-      for (let j = 0; j < 5; j++) { const p = F.at(s - 0.04, te + (j - 2) * 0.22); k.b('metal').cylinder(p[0], y0 + len * 0.7 - 0.2 + (j % 2) * 0.3, p[1], 0.14, 0.03, 8, gold); }
-    }
-  }
+  piece('tree_gold', 17.36, 0.22, 6.3, -Math.PI / 2);
   // yellow-wood columns, black steel waiting benches, standees, plants, a water cooler
   for (const sc of [6.0, 11.6]) {
     const p = F.at(sc, 7.0);
-    k.b('wood').cylinder(p[0], 0, p[1], 0.36, CEIL, 14, col('#d9a441'), false);
-    k.b('polished').cylinder(p[0], 0, p[1], 0.38, 0.3, 14, col('#3a3c3e'), false);
+    k.b('wood').cylinder(p[0], 0, p[1], 0.36, CEIL, 32, col('#d9a441'), false);
+    k.b('polished').cylinder(p[0], 0, p[1], 0.38, 0.3, 32, col('#3a3c3e'), false); k.b('polished').cylinder(p[0], 0.3, p[1], 0.38, 0.004, 32, col('#3a3c3e')); k.b('dark').cylinder(p[0], 2.1, p[1], 0.3625, 0.008, 32, col('#8d6420'), false); k.b('metal').cylinder(p[0], CEIL - 0.1, p[1], 0.375, 0.1, 32, frame);
     C.addCircle(p[0], p[1], 0.36, CEIL, 'wood', 'column');
   }
   for (const [sc, tc] of [[3.4, 4.6], [3.4, 8.2], [14.2, 4.6], [14.2, 8.2]] as V2[]) {
-    k.fbox('metal', sc - 1.0, 0.42, tc - 0.25, sc + 1.0, 0.47, tc + 0.25, black);
-    k.fbox('metal', sc - 1.0, 0.47, tc + 0.22, sc + 1.0, 0.85, tc + 0.27, black);
-    for (const d of [-0.9, 0.9]) k.fbox('metal', sc + d - 0.03, 0, tc - 0.22, sc + d + 0.03, 0.42, tc + 0.22, black);
+    piece('waiting~3~0.66', sc, FL, tc + 0.02, Math.PI);
     C.addPolygon(R(sc - 1.05, tc - 0.3, sc + 1.05, tc + 0.3), 0.8, 'metal', 'prop');
   }
-  for (const [sc, c] of [[5.9, '#1f2b45'], [10.1, '#e8622a']] as [number, string][]) {
-    k.fbox('plaster', sc - 0.4, 0.06, 1.2, sc + 0.4, 1.95, 1.24, col(c), 0.5);
-    k.fbox('metal', sc - 0.3, 0.02, 1.05, sc + 0.3, 0.06, 1.4, frame); C.addPolygon(R(sc - 0.4, 1.1, sc + 0.4, 1.34), 1.95, 'wood', 'prop');
+  for (const [sc, c] of [[5.9, 0.12], [10.1, -0.1]] as V2[]) {
+    piece('standee', sc, FL, 1.22, c); C.addPolygon(R(sc - 0.4, 1.1, sc + 0.4, 1.34), 1.95, 'wood', 'prop');
   }
   for (const [sc, tc] of [[0.9, 0.9], [16.8, 0.9], [16.8, 12.4]] as V2[]) { const p = F.at(sc, tc); pottedPlant(kit, p[0], 0.05, p[1], 0.9); C.addCircle(p[0], p[1], 0.3, 1.0, 'concrete', 'prop'); }
-  { const p = F.at(0.8, 11.2); k.fbox('plaster', 0.55, 0.05, 10.95, 1.05, 1.05, 11.45, col('#e8e8e4'), 0.5); k.b('glass').cylinder(p[0], 1.05, p[1], 0.17, 0.44, 10, col('#6fa0c8')); C.addCircle(p[0], p[1], 0.3, 1.5, 'metal', 'prop'); }
+  { const p = F.at(0.8, 11.2); piece('cooler', 0.72, FL, 11.2, Math.PI / 2); C.addCircle(p[0], p[1], 0.3, 1.5, 'metal', 'prop'); }
 
   // ---------------------------------------------------------------- signs mesh, far stand-in, LOD
   {

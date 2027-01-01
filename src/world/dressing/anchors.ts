@@ -68,7 +68,7 @@ export const DRESSING_ANCHORS = {
     BE('s_be_hall', 3.3, 7.35, 0, 'd-'), BE('s_be_f1', 12.35, 8.75, 1, 's-'), BE('s_be_f2_fridge', 10.6, 22.2, 2, 's+'), P('s_thindies', -2.4, 98.6, 0, H),
     A('s_food_court', -8.87, 0, 47.42, -H), A('s_yard', 131.2, 0, 20.4, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
     A('s_opera_foyer', 69.95, 6, -5.4, -H), A('s_opera_stage', 50.9, 7, -1.7, 0), A('s_opera_green', 64.2, 7, -1.9, -H), A('s_opera_booth', 39.5, 15.9, 33.9, 0),
-    A('s_coffee', 25.7, -2.6, -100.1, -H), A('s_p52_table', 40.6, 0.9, -102.3, 0), A('s_p52_desk', 28.6, 0.9, -102.3, -H), A('s_p52_bay', 50.2, 0.9, -106.7, PI),
+    A('s_coffee', 25.7, -2.6, -100.1, -H), A('s_p52_table', 39.8, 0.9, -100.0, 0), A('s_p52_desk', 61.7, 0.9, -91.2, PI), A('s_p52_bay', 62.0, 0.9, -84.0, -H),
     A('s_gym_bags', 8.6, -6.1, -93.3, 0), A('s_gym_shelf', 21.3, -6.1, -94.4, 0), A('s_gym_lockers', 21.75, -9.2, -98.6, -H),
     A('s_audi1_desk', 52.4, 0, -13.6, PI), A('s_audi1_stage', 38.1, 0.85, 22.7, PI), A('s_audi1_corr', 22.3, 0, 32.9, H),
   ],

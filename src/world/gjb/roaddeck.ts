@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { placed } from '../raise';
+import { pieceAt } from '../dressing/furniture';
 import type { WorldKit } from '../kit';
 import { heliconiaRow } from '../landscape';
 import { SOFFIT_BOARD, SOFFIT_STRIP } from './sideentry';
@@ -77,7 +78,7 @@ export function roadDeck(kit: WorldKit): void {
   for (const [xa, xb] of [[24.6, 38], [38, 50.4]]) lay(xa, xb, (x) => S(x) - 5.6, (x) => S(x) - 2.6);
   for (const [xa, xb] of [[21.6, 38], [38, 53.6]]) lay(xa, xb, (x) => S(x) + 1.4, (x) => S(x) + 2.6);
   // outdoor unit of an air conditioner at the west end, against the library's white wall (March 2026 walk 8:28)
-  { const x = x0 + 2.0, z = S(x0) + 0.55; kit.box('metal', x, L1 + 0.92, z, 0.42, 1.5, 1.05, 0, col('#d9d8d2')); for (const y of [0.56, 1.28]) { kit.buf('dark', x, z).beam([x + 0.2, L1 + y, z], [x + 0.225, L1 + y, z], 0.62, 0.62, col('#8b8f92')); kit.buf('dark', x, z).beam([x + 0.22, L1 + y, z], [x + 0.235, L1 + y, z], 0.2, 0.2, CAP); } C.addPolygon([[x - 0.25, z - 0.55], [x + 0.25, z - 0.55], [x + 0.25, z + 0.55], [x - 0.25, z + 0.55]], 1.7, 'metal', 'prop', L1); }
+  { const x = x0 + 2.0, z = S(x0) + 0.55; pieceAt('ac_tower~1.02~1.5~0.42', x - 0.02, L1 + 0.02, z, Math.PI / 2); C.addPolygon([[x - 0.25, z - 0.55], [x + 0.25, z - 0.55], [x + 0.25, z + 0.55], [x - 0.25, z + 0.55]], 1.7, 'metal', 'prop', L1); }
   // light strips over the road, as in the drive-through
   for (let x = x0 + 3; x < x1 - 1; x += 5) kit.box('emissive', x, clear - 0.04, pesRdZ(x), 2.2, 0.06, 0.25, 0, col('#ffffff'));
 }
@@ -128,9 +129,9 @@ export function porchWalls(kit: WorldKit, signs: SignUVs, xR: number, rY: number
   { const m = at(l / 2, 1.135); kit.signQuad(signs.pesSociety, m[0], L1 + 3.41, m[1], l - 0.3, 0.65, uz, -ux, true); }
   put('stone', -2.3, l + 2.3, 0, 0.14, 0, 2.6, CAP, 0.5); C.addPolygon([at(-2.3, 0), at(l + 2.3, 0), at(l + 2.3, 2.6), at(-2.3, 2.6)], 0.14, 'concrete', 'step', L1);
   solid(0, PORCH_DOORS.open[0], 0.76, 0.98, H); solid(PORCH_DOORS.open[1], l, 0.76, 0.98, H); solid(PORCH_DOORS.open[0], PORCH_DOORS.open[1], 0.76, 1.12, H - 2.94, 2.94);
-  // help desks: white panel in a red-brown frame
+  // help desks: white panels under a red-brown top
   for (const [x, z] of [[61.4, -119.2], [57.6, -121.0]] as V2[]) {
-    kit.box('wood', x, L1 + 0.5, z, 3.2, 1.0, 0.78, 0.12, WOOD, 0.5); kit.box('white', x - 0.05, L1 + 0.5, z + 0.36, 2.7, 0.66, 0.1, 0.12, col('#e9e4d8')); kit.box('white', x + 0.05, L1 + 0.5, z - 0.36, 2.7, 0.66, 0.1, 0.12, col('#e9e4d8'));
+    pieceAt('desk_ask~3.2~0.9~1.02~1', x, L1, z, 0.12 + Math.PI, 0x8f6046); // panels to the road, where the cars come in
     C.addPolygon([[x - 1.65, z - 0.25], [x + 1.55, z - 0.62], [x + 1.65, z + 0.25], [x - 1.55, z + 0.62]], 1.05, 'wood', 'desk', L1);
   }
 }

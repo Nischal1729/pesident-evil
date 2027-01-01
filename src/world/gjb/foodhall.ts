@@ -113,10 +113,10 @@ function north(kit: WorldKit, g: GroupKit, wash: GeoBuffer): void {
   const plan: V2[] = [[XW - 0.05, z0], [AE + 0.05, z0], [AE + 0.05, zE], [xe(zE), zE], [xe(Z0), Z0], [XW - 0.05, Z0]];
   kit.buf('dark', 72, -80).flatPoly(plan, TOP - 0.01, DECK, 2, true); g.fb('terrazzo').flatPoly(plan, F + 0.012, FLOOR, 0.5);
   c.addPolygon([[59, z0 - 0.1], [GX(z0), z0 - 0.1], [GX(Z0), Z0], [59, Z0]], F, 'concrete', 'floor');
-  c.addPolygon(rect(59, z0 - 0.1, XW, Z0), TOP, 'concrete', 'wall'); c.addPolygon([[AE, z0 - 0.1], [GX(z0), z0 - 0.1], [GX(zE) + 0.12, zE], [AE, zE]], TOP, 'concrete', 'wall');
+  c.addPolygon([[AE, z0 - 0.1], [GX(z0), z0 - 0.1], [GX(zE) + 0.12, zE], [AE, zE]], TOP, 'concrete', 'wall');
   // frameless glass door, both leaves pushed open into the hall, a black lock box on each
   for (const [x, s] of [[d0, 1], [d1, -1]]) {
-    g.pane([x + s * 0.05, z + 0.06], [x + s * 0.05, z + 1.2], F + 0.02, F + 2.42); g.box('metal', x + s * 0.05, F + 1.15, z + 1.1, 0.07, 0.3, 0.2, 0, K.black);
+    g.pane([x + s * 0.05, z + 0.06], [x + s * 0.05, z + 1.2], F + 0.02, F + 2.42); g.box('metal', x + s * 0.05, F + 1.15, z + 1.1, 0.07, 0.3, 0.2, 0, K.black); for (const o of [-0.055, 0.055]) g.b('metal').beam([x + s * 0.05 + o, F + 0.82, z + 1.08], [x + s * 0.05 + o, F + 1.48, z + 1.08], 0.026, 0.026, K.black);
     for (const y of [0.05, 2.4]) g.box('metal', x + s * 0.05, F + y, z + 0.63, 0.05, 0.08, 1.14, 0, K.inox);
   }
   g.box('metal', (d0 + d1) / 2, F + 2.47, z, d1 - d0, 0.06, 0.16, 0, K.black);
@@ -137,6 +137,9 @@ function north(kit: WorldKit, g: GroupKit, wash: GeoBuffer): void {
   for (const y of [-77.0, -81.5, -86.0]) { ring(g, 69.95, RING_Y, y, 2.3, TOP); ring(g, 65.2, RING_Y, y, 2.3, TOP, y === -81.5); } for (const y of [-79.2, -87.2]) for (const x of [75.4, 79.7]) ring(g, x, RING_Y, y, 2.3, TOP, y < -80 && x > 78, y < -80 && x > 78 ? 0.28 : 0);
   for (const y of [-81.3, -85.4]) darkFan(g, 77.4, F + 3.55, y, y, TOP);
   for (const [x, y] of [[69.95, -79.2], [69.95, -87.5], [65.2, -83.5], [77.6, -79.0], [77.6, -86.8]]) kit.lampPoints.push(new THREE.Vector3(x, F + 3.3, y));
+  // beside the door a panel with framed prints (ZyeL 26:46), screens under the duct
+  const xa = d1 + 0.62; pieceAt('panel_art~1.1~2.15', xa, F + 0.012, z + 0.95, Math.PI / 2); c.addPolygon(rect(xa - 0.08, z + 0.38, xa + 0.08, z + 1.52), 2.15, 'metal', 'prop', F);
+  for (const y of [-86.9, -79.6]) { const h = F + 2.98; pieceAt(`tv_hung~${+(TOP - h).toFixed(2)}`, XW + 0.32, h, y, Math.PI / 2, undefined, false); }
   // tables along the brick in the west, the railed room with two ways in
   for (const y of [-89.0, -87.2, -83.4, -81.6, -79.8, -78.0]) row(kit, 65.3, y, 1.9, 0.8, 2, TOP_BROWN, 0.3);
   const xr = H.east.x; for (const [a, b] of [[[xr, zE], [xr, -87.1]], [[xr, -84.7], [xr, zp - T]], [[xr, zp + T], [xr, -79.2]], [[xr, -76.8], [xr, -76.5]], [[xr, -76.5], [79.9, -76.5]]] as [V2, V2][]) { jali(g, a, b, F); c.addSegment(a, b, 0.07, 1.05, 'metal', 'prop', F); }

@@ -302,10 +302,7 @@ if (chHair < 0.5 && abs(vChFx3.x - 3.0) < 0.5) { // the scalp: hair thins out ha
 }
 vec3 chDye = vChTint;
 #ifdef CH_FACE
-if (chTake > 0.0) { // grey hair: brows and beard are pepper and salt, every hair its own
-  float gr = smoothstep(0.02, 0.10, dot(vChTint, vec3(0.333))), hv = texture2D( uChNoise, vMapUv * vec2(74.0, 41.0) ).a * 0.6 + texture2D( uChNoise, vMapUv * vec2(33.0, 88.0) ).r * 0.5;
-  chDye = mix(vChTint, mix(vec3(0.010, 0.008, 0.007), vChTint * vec3(1.05, 1.0, 0.94), smoothstep(0.38, 0.78, hv)), gr * chTake);
-}
+if (chTake > 0.0) chDye = vChTint * mix(vec3(1.0), vec3(1.12, 1.0, 0.86), smoothstep(0.02, 0.10, dot(vChTint, vec3(0.333)))); // grey hair: the face's map says which hairs are white
 #endif
 vec3 chC = chT.rgb * (2.0 * (chM.r * chDye + chM.g * vChSkin) + chRest);
 chH = 0.0;
@@ -443,8 +440,10 @@ const bool chInMouth = false;
 if (chHair > 0.5 || chPaint > 0.0) { // black hair is dark brown where the light gets into it
   float lit = chLit * (0.55 + 0.45 * chLock.b), rnd = chHair > 0.5 ? vChCard.y : 0.5;
   float rs = mix(chLock.r, 0.5, smoothstep(0.35, 1.3, fwidth(vMapUv.x) * 1248.0 / 6.0)); // from further away one tone, no flicker of single strands
-  vec3 hc = (vChTint * 1.5 + vec3(0.0085, 0.0062, 0.0046)) * (0.35 + 1.3 * rs) * lit * (0.85 + 0.3 * rnd);
-  hc += (vChTint * 1.2 + vec3(0.026, 0.015, 0.0085)) * smoothstep(0.60, 0.95, rs) * lit; // some strands are lighter
+  float gr = smoothstep(0.02, 0.10, dot(vChTint, vec3(0.333))); // grey: dark strands and white ones side by side, a little warm
+  vec3 ht = vChTint * mix(vec3(1.0), vec3(1.12, 1.0, 0.86) * mix(0.16, 1.45, smoothstep(0.28, 0.72, chLock.r + (fract(rnd * 13.7) - 0.5) * 0.45)), gr);
+  vec3 hc = (ht * 1.5 + vec3(0.0085, 0.0062, 0.0046)) * (0.35 + 1.3 * rs) * lit * (0.85 + 0.3 * rnd);
+  hc += (ht * 1.2 + vec3(0.026, 0.015, 0.0085)) * smoothstep(0.60, 0.95, rs) * lit; // some strands are lighter
   chC = mix(chC, hc, max(chHair, chPaint));
 }
 #ifdef CH_INFECTED

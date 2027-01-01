@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { col, type WorldKit } from '../kit';
+import { pieceAt } from '../dressing/furniture';
 import { heliconiaRow } from '../landscape';
 import { DIP_FOOT } from '../dip';
 import { GJB_L1, GJB_LIB, plazaParapetZ, type V2 } from '../layout';
@@ -64,7 +65,7 @@ export function buildLibrary(kit: WorldKit, signs: SignUVs): void {
   }
   const service: Opening[] = [[3.1, 4.3, 0.9], [5.5, 6.6, 0], [7.6, 8.4, 0.9], [8.9, 10.3, 0.9], [12.9, 16.9, 0.7]].map(([s0, s1, y0]) => ({ s0, s1, y0, y1: 2.05 }));
   face(kit, F.rear, 0, rear, service);
-  for (const o of service) { bar(kit, 'dark', F.rear, o.s0, o.s1, o.y0, o.y1, -0.5, -0.3, SLOT); bar(kit, 'metal', F.rear, o.s0 + 0.04, o.s0 + 0.1, o.y0, o.y1, -0.28, -0.2, JOINT); }
+  for (const o of service) { bar(kit, 'dark', F.rear, o.s0, o.s1, o.y0, o.y1, -0.5, -0.3, SLOT); serviceOpening(kit, o); }
   glassBox(kit, F.rear, BOX1, 'gg');
   glassBox(kit, F.rear, BOX2, 'ggp');
 
@@ -140,6 +141,15 @@ function ribbon(kit: WorldKit, f: Face, o: Opening, seed: number): void {
   bar(kit, 'metal', f, o.s0, o.s1, o.y0, o.y0 + 0.05, -0.14, -0.02, JOINT);
 }
 
+/** Service opening in the rear: a steel double door where it reaches the ground, else a frame with level louvre blades. */
+function serviceOpening(kit: WorldKit, o: Opening): void {
+  const f = F.rear, c = col('#8b9094'), w = o.s1 - o.s0;
+  for (const [a, b, y0, y1] of [[o.s0, o.s0 + 0.06, o.y0, o.y1], [o.s1 - 0.06, o.s1, o.y0, o.y1], [o.s0, o.s1, o.y1 - 0.06, o.y1]]) bar(kit, 'metal', f, a, b, y0, y1, -0.24, -0.1, c);
+  if (o.y0 === 0) { const m = (o.s0 + o.s1) / 2; for (const k of [0, 1]) bar(kit, 'paint', f, k ? m + 0.004 : o.s0 + 0.065, k ? o.s1 - 0.065 : m - 0.004, 0.02, o.y1 - 0.065, -0.2, -0.15, col('#77808a')); for (const y of [0.35, 1.05, 1.7]) for (const s of [o.s0 + 0.03, o.s1 - 0.11]) bar(kit, 'metal', f, s, s + 0.08, y, y + 0.1, -0.16, -0.125, c); const p = at(f, m + 0.07, -0.15), q = at(f, 0, 1), z = at(f, 0); pieceAt('door_lever~1', p[0], 1.02, p[1], Math.atan2(q[0] - z[0], q[1] - z[1])); return; }
+  bar(kit, 'metal', f, o.s0, o.s1, o.y0, o.y0 + 0.05, -0.24, -0.06, c); if (w > 2) bar(kit, 'metal', f, (o.s0 + o.s1) / 2 - 0.03, (o.s0 + o.s1) / 2 + 0.03, o.y0, o.y1, -0.24, -0.11, c);
+  const G = kit.buf('metal', ...at(f, (o.s0 + o.s1) / 2)); for (let y = o.y0 + 0.07; y < o.y1 - 0.1; y += 0.085) { const a = at(f, o.s0 + 0.05, -0.17), b = at(f, o.s1 - 0.05, -0.17); G.beam([a[0], y + 0.04, a[1]], [b[0], y + 0.04, b[1]], 0.1, 0.012, c); }
+}
+
 /** Brick-slot screen: nine courses, the uprights staggered from course to course. `near`: at eye level, half the spacing. */
 function grille(kit: WorldKit, f: Face, o: Opening, near: boolean): void {
   const n = 8, h = (o.y1 - o.y0) / n, step = near ? 0.25 : 0.36;
@@ -211,29 +221,15 @@ function roof(kit: WorldKit): void {
 }
 
 // ------------------------------------------------------------------------------------------------ road level
-/** Flat ring (or disc, r1 = 0) standing out of a wall from a to b. */
-function ring(kit: WorldKit, a: V2, b: V2, y: number, r0: number, r1: number): void {
-  const G = kit.buf('metal', a[0], a[1]), l = dist(a, b), nx = (b[0] - a[0]) / l, nz = (b[1] - a[1]) / l, c = col(r1 ? '#77797b' : '#3f4245'), n = 14;
-  for (let i = 0; i < n; i++) {
-    const v = [[i, r0], [i + 1, r0], [i + 1, r1], [i, r1]].map(([k, r]) => { const t = (k / n) * Math.PI * 2; return G.vert(b[0] + nz * Math.cos(t) * r, y + Math.sin(t) * r, b[1] - nx * Math.cos(t) * r, nx, 0, nz, 0, 0, c); });
-    G.quad(v[0], v[1], v[2], v[3]);
-  }
-}
-
 /** Low recess behind the footpath with a row of outdoor units on a ledge. */
 function condensers(kit: WorldKit, o: Opening): void {
-  const f = F.road, d = 1.3;
+  const f = F.road, d = 1.3, OUT = Math.atan2(at(f, 0, 1)[0] - at(f, 0)[0], at(f, 0, 1)[1] - at(f, 0)[1]);
   bar(kit, 'dark', f, o.s0, o.s1, o.y0, o.y1 + 0.4, -d - 0.1, -d, col('#25272a'));
   bar(kit, 'concrete', f, o.s0, o.s1, o.y0 - 0.12, o.y0, -d, -T, col('#8f8c86')); bar(kit, 'dark', f, o.s0, o.s1, o.y1, o.y1 + 0.1, -d, -T, col('#25272a'));
   for (const s of [o.s0, o.s1]) bar(kit, 'dark', f, s - 0.05, s + 0.05, o.y0, o.y1, -d, -T, col('#25272a'));
   for (const s of [7.0, 9.6, 12.1]) {
-    bar(kit, 'metal', f, s, s + 1.55, o.y0, o.y0 + 0.98, -1.05, -0.42, col('#dcdad3'));
-    bar(kit, 'metal', f, s + 0.02, s + 1.53, o.y0 + 0.98, o.y0 + 1.02, -1.07, -0.4, col('#c4c2bb'));
-    // service doors: seam, fan ring with a dark hub, valve covers, maker's label
-    for (const e of [0.02, 0.76, 1.51]) bar(kit, 'dark', f, s + e, s + e + 0.014, o.y0 + 0.05, o.y0 + 0.95, -0.42, -0.415, col('#8f8d87'));
-    ring(kit, at(f, s + 0.42, -0.415), at(f, s + 0.42, -0.385), o.y0 + 0.36, 0.17, 0.13); ring(kit, at(f, s + 0.42, -0.415), at(f, s + 0.42, -0.39), o.y0 + 0.36, 0.06, 0);
-    for (const e of [0.95, 1.12]) bar(kit, 'dark', f, s + e, s + e + 0.1, o.y0 + 0.18, o.y0 + 0.28, -0.42, -0.4, col('#4d5054'));
-    bar(kit, 'metal', f, s + 1.12, s + 1.3, o.y0 + 0.7, o.y0 + 0.77, -0.42, -0.412, col('#2f6fb0'));
+    bar(kit, 'concrete', f, s - 0.1, s + 1.65, o.y0, o.y0 + 0.06, -1.12, -0.36, col('#a19e96'));
+    const p = at(f, s + 0.775, -0.735); pieceAt(`unit_air~1.55~1~0.63~${(o.y1 - o.y0 - 0.05).toFixed(2)}`, p[0], o.y0 + 0.06, p[1], OUT);
   }
   for (const s of [8.95, 11.5]) bar(kit, 'concrete', f, s, s + 0.4, o.y0, o.y1, -0.9, -T, col('#b8b4ab'));
 }
@@ -248,16 +244,14 @@ function roadFoot(kit: WorldKit): void {
 
 /** Small things on the road-side walk (2025 walk 19:34, 20:01, 20:04): lamp sign, hydrant post, loose cables on the wall. */
 function walkFittings(kit: WorldKit, signs: SignUVs): void {
-  const f = F.road, red = col('#b3261e'), n: V2 = [at(f, 0, 1)[0] - at(f, 0)[0], at(f, 0, 1)[1] - at(f, 0)[1]];
+  const f = F.road, n: V2 = [at(f, 0, 1)[0] - at(f, 0)[0], at(f, 0, 1)[1] - at(f, 0)[1]];
   const [lx, lz] = GJB_LIB.lamp, d = 0.1; // the pole itself comes from Campus.buildLamps
   kit.signQuad(signs.parkIcon[0], lx + n[0] * d, 2.75, lz + n[1] * d, 0.5, 0.5, n[0], n[1], false);
   kit.box('paint', lx + n[0] * (d - 0.012), 2.75, lz + n[1] * (d - 0.012), 0.52, 0.52, 0.02, Math.atan2(-F.road[1][1] + F.road[0][1], F.road[1][0] - F.road[0][0]), col('#2b3a6b'));
-  const h = at(f, 35.4, 0.55), B = kit.buf('paint', h[0], h[1]), out: [number, number, number] = [h[0] + n[0] * 0.28, 0.88, h[1] + n[1] * 0.28];
-  B.beam([h[0], 0, h[1]], [h[0], 0.95, h[1]], 0.09, 0.09, red); B.beam([h[0], 0.88, h[1]], out, 0.08, 0.08, red); kit.box('metal', out[0], 0.88, out[2], 0.13, 0.13, 0.06, 0, col('#8a8d90')); kit.box('paint', h[0], 1.0, h[1], 0.2, 0.05, 0.2, 0, red);
+  const h = at(f, 35.4, 0.55), yaw = Math.atan2(n[0], n[1]); pieceAt('standpipe~1.05', h[0], 0, h[1], yaw);
   kit.collision.addCircle(h[0], h[1], 0.1, 1, 'metal', 'prop');
-  // two thin cables pulled out of the upper vent
-  const D = kit.buf('dark', ...at(f, 12.6)), wire = (pts: [number, number][]) => { for (let i = 1; i < pts.length; i++) { const p = at(f, pts[i - 1][0], 0.03), q = at(f, pts[i][0], 0.03); D.beam([p[0], pts[i - 1][1], p[1]], [q[0], pts[i][1], q[1]], 0.014, 0.014, col('#5a5b5c')); } };
-  wire([[12.2, 5.1], [12.24, 4.3], [12.2, 3.6], [12.34, 3.1], [12.1, 2.85], [12.3, 2.75]]); wire([[12.3, 5.1], [12.42, 4.4], [12.38, 3.7], [12.52, 3.3]]);
+  // two thin cables pulled out of the upper vent (hung by their top: over the dip what is high stays)
+  const v = at(f, 12.45, 0.004); pieceAt('leads~2.35', v[0], 5.1, v[1], yaw, undefined, false);
 }
 
 /** Dark steel gate of rectangles between two granite piers: five tiers, big fans dim behind it. */

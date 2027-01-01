@@ -119,6 +119,8 @@ Presets are in `core/Settings.ts`. Throughput at 1920×1080, 40 zombies on scree
   never their number.
 - **Spread work**: the light grid bakes a few lamps per frame, nearest first; the far shadow map is drawn in 6 slices;
   reflections of the sky are refiltered only when its brightness has changed by a sixth.
+- **Light grid**: baked while one plays, at a pace that follows the frame time (`Sky.gridPace`); measure only after `grid.done`. It covers x -75 … 205;
+  a lamp west of it needs `poleLight` (`dressing/warm.ts`), a real light while the camera is near.
 - **Measuring**: `node tools/test/run.mjs tools/test/perf.mjs` waits for the GPU after every frame, which adds latency:
   good for A/B, too high as an absolute number. For throughput, draw many frames per wait. Repeat when other programs use
   the GPU.
@@ -352,12 +354,12 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
   `tube`, `sweep`, `lathe`, `plate`, `sheet`, `cushion`; every edge can be rounded), `parts.ts` small parts (glides, screws, lofts),
   `material.ts` the one material for all of them (kind, wear and grain sit in vertex attributes; kinds: paint chrome steel wood lam plastic
   cloth hide rubber ply leaf perf clay soil gloss keys stone glass mirror veneer brass concrete net). Models by file: `things.ts` chairs, desks, cupboards;
-  `street.ts` lamps, meters, pumps; `fixtures.ts` lights, fans, wash rooms; `halls.ts` halls, the BE floor seats; `sac.ts` the rest of BE's 13th floor; `yard.ts` folding tables and building-site things; `dining.ts` the GJB food hall (shell chairs, loop tables, chafers, cake cases); `school.ts` class rooms, staff room and exam centre (boards, cubicles, bag racks, bookcase); `figures.ts` statues; `doors.ts` hinges, panes, handles,
-  bolts, padlocks; `goals.ts` campaign things; `labThings.ts`; `busparts.ts`; `studio.ts` the title's radio booth; all names in `models.ts`.
+  `street.ts` lamps, meters, pumps; `fixtures.ts` lights, fans, wash rooms; `halls.ts` halls, the BE floor seats; `sac.ts` the rest of BE's 13th floor; `yard.ts` folding tables and building-site things; `dining.ts` the GJB food hall (shell chairs, loop tables, chafers, cake cases); `cafe.ts` the red café (counter, reeded bar, settees, loungers, pale tables, print panels); `school.ts` class rooms, staff room and exam centre (boards, cubicles, bag racks, bookcase); `lobby.ts` admission halls, founders' bench, stone reader, desks, notice walls; `figures.ts` statues; `doors.ts` hinges, panes, handles,
+  bolts, padlocks; `goals.ts` campaign things; `labThings.ts`; `messThings.ts` hostel mess and canteen (linked chairs, tables with hung stools, flap gates, serving counters, stall front); `busparts.ts`; `studio.ts` the title's radio booth; all names in `models.ts`.
   - Place one with `pieceAt('name~size~size', x, y, z, yaw, colour?, shadow?)` or `leafGear(...)` (door leaves), both in `dressing/furniture.ts`; collision
     stays with whoever places it. The dresser merges them per cell like its other items: near version up to 12 m, far version
     (`lod` 1, few triangles) beyond it, and only the far one at Low. So a new model costs triangles, hardly any draw call. Halls longer than the
-    indoor culling distance have a `Room` instead (`p52.ts`, `dressing/foodhall.ts`): drawn whole whenever the camera stands in one of its boxes.
+    indoor culling distance have a `Room` instead (`p52.ts`, `dressing/foodhall.ts`, `dressing/hostelRooms.ts`): drawn whole whenever the camera stands in one of its boxes.
   - Elsewhere (cutscene sets, the halls' instanced seats): `furnitureGeometry(name or function, lod)` with `furnitureMaterial()`.
   - Front is +z at yaw 0. Parts thinner than 4 mm on another surface vanish into it at a distance.
   - What is done and what is still plain: `reference/OBJECTS.md`, counted by `tools/test/inventory.mjs`. Pictures at arm's length, in place:
@@ -396,6 +398,17 @@ props, lights and a built set (`booth`, `bus`). The script runs in the simulatio
 through `shared.scene`; `Ctx.cue(id)` cuts to the shot of that name when the script reaches a line. `lips.ts` moves the speaker's lips with
 the words of the recording. `mood: [[0, 'worried', 0.6], [4.2, 'smile', 0.5, 1.2]]` and `eyes: [[0, 'nasreen'], [3, 'camera', 0], [5, null]]` give the cast
 expressions and somebody to look at (seconds of the shot; see "Living faces"). Solo: hold E to skip; co-op: everybody has to.
+
+- **Acting**: `acts: [[second, clip, offset]]` strings gestures together (`models/characters/acting.bin`, loaded only for scenes), `holds: { R: 'label' }`
+  puts a thing into a hand (`src/story/things.ts` makes them, `HOLDS` in `acting.ts` poses the arm), `at`/`to`/`speed` walks somebody,
+  `float: true` takes the height as written (stands on slabs `terrainY` does not know: the Quad, the lounge).
+- **Camera**: `along: id` makes the points relative to a person (x left, y up, z ahead), `on: [id, x, y]` keeps them at that place in the picture,
+  `thing: id` looks at what they hold, in focus and the right way up, `sharp: [[second, id]]` pulls the focus.
+- Whatever a line quotes has to be on screen or be announced ("It says: ..."): many players hear the line before they read it.
+- **Sets** (`booth`, `bus`) are built ahead (`Cutscenes.preload`, `prepare`), not at the cut.
+- **Film of a scene**: `tools/test/film.mjs` renders it frame by frame with everything the screen shows, and once more in real time for the sound
+  (nothing is played aloud). Header of the file: how to call it.
+- `MORNING_AFTER` in `chapters.ts` switches the short scene after the bus ending.
 
 ## Sound — `src/audio/`, `src/core/AudioBridge.ts`
 
@@ -469,6 +482,9 @@ Effects, ambience and music are recordings; nothing of them is synthesised at ru
   with `base` = the ceiling, or a walls-only `shell`. The rooms are one distance-culled LOD per building (shared kit
   materials, no lights), and walls and slabs cast shadows so sunlight doesn't leak in. Floors, slabs and walls are
   prisms with a `base`, stairs are `addRamp`. Examples: `mrdInterior.ts`, `admissionHall.ts`, `gjb/interiors.ts`.
+  The hostel's ground floor (`hostelRooms.ts`) works without them: walls that stand at an angle are `RoomLine`s (`roomLine.ts`, things on
+  them by metres along and into the room), shell in the shared buffers, the rest in two `GroupKit`s drawn from where one can look in,
+  signs on a sheet of their own (`signsHostel.ts`), which is drawn with the room.
 
 ## Combat effects (`src/render/Fx.ts`, `src/render/fx/`)
 

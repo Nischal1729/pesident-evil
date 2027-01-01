@@ -9,6 +9,7 @@ import { DIP_FOOT } from './dip';
 import { cycad, mixedBed } from './landscape';
 import { placed } from './raise';
 import { outwardNormal, pottedPlant, quad3, type P3 } from './shapes';
+import { tube } from './mrdParts';
 import type { SignUVs } from './signs';
 import { roofWithHoles } from './southBlocks';
 import { coated } from './surfaces/detail';
@@ -514,6 +515,10 @@ function auditorium(ctx: ShellCtx): void {
     quad3(rb, pts, [n.x, n.y, n.z], rc.clone().multiplyScalar(0.92 + (i % 4) * 0.045));
     quad3(rb, [y3(P[i], H - 0.02), y3(P[j], H - 0.02), y3(eave[j], ey - 0.12), y3(a, ey - 0.12)], [0, -1, 0], K.grey);
     kit.segBox('metal', a, eave[j], ey - 0.14, ey + 0.02, 0.08, K.shade);
+    // standing seams of the sheets, from the ridge down to the eave, and a flashing along the hip
+    const mix3 = (p: P3, q: P3, t: number): P3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + 0.02, p[2] + (q[2] - p[2]) * t], k = Math.max(2, Math.round(V(pts[0]).distanceTo(V(pts[1])) / 1.1));
+    for (let q = 1; q < k; q++) tube(rb, mix3(pts[0], pts[1], q / k), mix3(pts[3], pts[2], q / k), 0.03, rc.clone().multiplyScalar(0.78 + ((q * 7) % 5) * 0.03), 3);
+    for (const [p, q] of [[pts[0], pts[3]], [pts[3], pts[2]]]) tube(rb, mix3(p, q, 0), mix3(p, q, 1), 0.07, rc.clone().multiplyScalar(1.1), 4);
   });
   rb.flatPoly(ridge, ry, rc.clone().multiplyScalar(1.03), 2);
 }

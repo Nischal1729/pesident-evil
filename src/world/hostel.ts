@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BayWall, parapetFace, roofPiece, type ShellCtx, type Zone } from './bayfacade';
 import { col, type DetailKey, type WorldKit } from './kit';
 import { HOSTEL, hostelArc, type FacadeStyle, type V2 } from './layout';
+import { HOSTEL_IN } from './hostelRooms';
 import { clayPot, quad3 } from './shapes';
 import { hash2 } from './geom';
 import type { SignUVs } from './signs';
@@ -13,6 +14,7 @@ import { foliageMaterial, frondShrubGeometry } from './vegetation/shrubs';
  * rear block) were fitted against the OSM corners (0.6 px mean error), which gives storeys of 3.085 m over a 5.15 m
  * ground floor, window pairs 4.9 m apart, the arcs round (36.7, 85.5) and the mess's canopy. The porch at the north end
  * and the west face are from the March 2024 walk (19:56–20:08), the round stair tower at the back from the 2021 hostel tour.
+ * The rooms of the ground floor behind the glazed front, the two back doors and the mess's windows are in hostelRooms.ts.
  */
 const H = HOSTEL, FH = H.fh, F1 = H.f1, PAR = H.par, C = H.c, SEED = 77;
 const DY = F1 - 2 * FH; // shader storeys: level 1 of the building is line 2 of the style
@@ -92,7 +94,7 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
     pairs(nw, 0, nw.len, 4.5, PAR, wu); joint(nw, 0, nw.len, 4.62); joint(nw, 0, nw.len, F1 + 2 * FH - 0.7);
     // ground floor from the porch on: the window pairs of the upper floors go on, sills 2.4 m above the lane (20:12–20:15)
     pairs(low(Aw, Bw, 2.4), 5.3, nw.len, 0, 4.5, [7.3, 12.2, 17.1, 22], [{ y0: 2.4, y1: 3.6 }]);
-    nw.box('white', 6.55, -0.68, 1.4, 4.5, 2.5, 0.2, K.inner); nw.box('white', 5.38, -0.36, 1.4, 4.5, 0.16, 0.7, K.white); kit.collision.addSegment(nw.at(5.3, -0.39), nw.at(7.7, -0.39), 0.78, 4.5, 'concrete', 'wall');
+    nw.box('white', 6.58, -0.68, 1.4, 4.5, 2.5, 0.2, K.inner); nw.box('white', 5.38, -0.36, 1.4, 4.5, 0.16, 0.7, K.white); kit.collision.addSegment(nw.at(5.3, -0.39), nw.at(7.7, -0.39), 0.78, 4.5, 'concrete', 'wall');
     nw.pipe(9.9, 0, PAR);
   }
   // end face: two tall windows under the overhang, the porch below
@@ -138,16 +140,13 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
     rail([P(1.85, dS + 0.05), P(-3.2, dS + 0.05)], G, 0.95, 1, 4, K.pipe); rail([P(6.55, dS + 0.05), P(end.len - 0.05, dS + 0.05), P(end.len - 0.05, DP)], G, 0.95, 1, 4, K.pipe);
     for (const [a, b] of [[P(1.9, dS), P(-3.3, dS)], [P(6.5, dS), P(end.len, dS)], [P(end.len, dS), P(end.len, DP)]] as [V2, V2][]) kit.collision.addSegment(a, b, 0.12, 0.95, 'metal', 'railing', G);
     // entrance front: dark framed glazing with a double door, the reception desk behind the west window
-    const front = new BayWall(ctx, P(-3.3, DP - 0.4), P(end.len, DP - 0.4), 'hWhite', fac); front.plain(0, front.len, G, 4.5);
+    const front = new BayWall(ctx, P(-3.3, DP - 0.4), P(end.len, DP - 0.4), 'hWhite', fac); { const [a, b] = HOSTEL_IN.front.map((u) => u + 3.3); front.plain(0, a, G, 4.5); front.plain(b, front.len, G, 4.5); front.plain(a, b, HOSTEL_IN.head, 4.5); } // (behind the opening: the entrance hall)
     { const a = P(-3.27, DP - 0.45), b: V2 = [39.47, 60.52]; kit.segBox('white', a, b, 0, 4.55, 0.14, K.inner, 0, 0, 0.5); kit.collision.addSegment(a, b, 0.14, 4.5, 'concrete', 'wall'); } // closes the slot between it and the mess hall's round wall
-    for (const [u, w] of [[1.7, 2.6], [end.len + 0.9, 3.6]]) { front.box('glass', u, 0.05, G + 0.9, 4.0, w, 0.06, K.pane); for (let k = 0; k <= 4; k++) front.box('metal', u - w / 2 + (w * k) / 4, 0.1, G + 0.9, 4.0, 0.05, 0.05, K.rail); for (const y of [G + 0.92, 3.1, 3.97]) front.box('metal', u, 0.1, y, y + 0.05, w, 0.05, K.rail); for (const [e, y, a, b] of [[-0.3, 2.5, 0.3, 0.42], [0.15, 2.62, 0.21, 0.3], [0.3, 2.45, 0.21, 0.3]]) front.box('white', u + e * w * 0.8, 0.09, y, y + b, a, 0.006, K.sheet); }
-    front.box('glass', 7.4, 0.05, G, 4.0, 4.6, 0.06, K.pane); for (let k = 0; k <= 4; k++) front.box('metal', 5.1 + 1.15 * k, 0.1, G, 4.0, 0.07, 0.07, K.rail); for (const y of [G + 0.02, G + 0.95, G + 2.2, 3.94]) front.box('metal', 7.4, 0.1, y, y + (y > G + 2 ? 0.1 : 0.06), 4.6, 0.07, K.rail);
-    // what shows through the glass: the lobby's back wall with a door and a notice board, the reception desk, two tubes
-    for (const [u0, u1, y0, y1, c] of [[0.42, 2.98, G + 1.75, 3.35, '#2e3433'], [5.14, 9.66, G + 0.72, 3.35, '#2e3433'], [5.14, 9.66, G + 0.06, G + 0.72, '#232728'], [end.len - 0.88, end.len + 2.68, G + 1.75, 3.35, '#2e3433'],
-      [6.05, 6.95, G + 0.72, G + 2.05, '#191b1b'], [8.05, 9.35, G + 1.35, G + 2.0, '#4c3a2c'], [0.9, 2.3, G + 0.93, G + 1.95, '#3b2c22'], [0.8, 2.4, G + 1.95, G + 2.01, '#5a4a3c']] as [number, number, number, number, string][]) front.box('paint', (u0 + u1) / 2, 0.082, y0, y1, u1 - u0, 0.006, col(c));
-    for (const u of [1.6, 6.6, 8.6, end.len + 0.9]) front.box('emissive', u, 0.087, 3.42, 3.45, 0.85, 0.006, col('#7f8890'));
-    for (const u of [7.28, 7.52]) front.box('metal', u, 0.17, G + 0.85, G + 1.35, 0.03, 0.05, K.pipe); // pulls of the double door
-    for (const [u, y] of [[5.7, 2.75], [6.0, 2.62], [8.95, 2.8]]) front.box('white', u, 0.09, y, y + 0.3, 0.21, 0.006, K.sheet);
+    for (const [u, w] of [[1.7, 2.6], [11.0, 2.3]]) { front.box('glass', u, 0.05, G + 0.9, 4.0, w, 0.06, K.pane); for (let k = 0; k <= 4; k++) front.box('metal', u - w / 2 + (w * k) / 4, 0.1, G + 0.9, 4.0, 0.05, 0.05, K.rail); for (const y of [G + 0.92, 3.1, 3.97]) front.box('metal', u, 0.1, y, y + 0.05, w, 0.05, K.rail); for (const [e, y, a, b] of [[-0.3, 2.5, 0.3, 0.42], [0.15, 2.62, 0.21, 0.3], [0.3, 2.45, 0.21, 0.3]]) front.box('white', u + e * w * 0.8, 0.09, y, y + b, a, 0.006, K.sheet); }
+    // what shows through the two side windows: a back wall with a notice board, two tubes
+    for (const [u0, u1, y0, y1, c] of [[0.42, 2.98, G + 1.75, 3.35, '#2e3433'], [9.88, 12.12, G + 1.75, 3.35, '#2e3433'],
+      [0.9, 2.3, G + 0.93, G + 1.95, '#3b2c22'], [0.8, 2.4, G + 1.95, G + 2.01, '#5a4a3c']] as [number, number, number, number, string][]) front.box('paint', (u0 + u1) / 2, 0.082, y0, y1, u1 - u0, 0.006, col(c));
+    for (const u of [1.6, 11.0]) front.box('emissive', u, 0.087, 3.42, 3.45, 0.85, 0.006, col('#7f8890'));
     for (const u of [3.5, 5.6]) { front.box('metal', u, 0.9, 4.0, 4.06, 1.26, 0.09, K.cab); front.box('emissive', u, 0.9, 3.965, 4.0, 1.2, 0.045, col('#f4f6ff')); }
     { // the warden's table by the west rail with a register on it, a plastic chair behind (2024 walk 20:13)
       const u = end.len - 1.05, wd = col('#7a4a30'), leg = (a: number, d: number, y: number, w: number, dp: number, h: number, c: THREE.Color) => box('wood', P(u + a, d), G + y, G + y + h, w, dp, end.rot, c);
@@ -162,7 +161,7 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
   const [E0, Es, Ew] = H.east, en = wall(E0, J2), ee = wall(Es, E0), es = wall(Ew, Es);
   pairs(en, 0, en.len, 4.6, PAR, [5.14, 10.0, 14.85, 19.68]); joint(en, 0, en.len); balcony(en, 10.0, F1 + 2 * FH + 0.03); balcony(en, 14.85, F1 + FH + 0.03);
   for (const z of ROWS) { en.box('glass', 0.95, 0.02, z.y0, z.y1, 1.0, 0.05, K.glass); frame(en, 0.45, 1.45, z); }
-  { const e0 = low(E0, J2, 1.4); e0.plain(0, en.len, 0, 4.6); e0.box('paint', 1.6, 0.03, 0.04, 2.15, 1.0, 0.05, col('#5b6a74')); for (const v of [1.08, 2.12]) e0.box('metal', v, 0.05, 0, 2.2, 0.06, 0.09, K.pipe); e0.box('metal', 1.6, 0.05, 2.15, 2.22, 1.12, 0.09, K.pipe); e0.box('metal', 1.24, 0.08, 1.0, 1.12, 0.03, 0.05, K.dark); e0.vent(3.2, 4.4, 2.3, 0.5); }
+  { const e0 = low(E0, J2, 1.4); e0.plain(0, 12.5, 0, 4.6); /* (from there on the mess stands before it) */ e0.box('paint', 1.6, 0.03, 0.04, 2.15, 1.0, 0.05, col('#5b6a74')); for (const v of [1.08, 2.12]) e0.box('metal', v, 0.05, 0, 2.2, 0.06, 0.09, K.pipe); e0.box('metal', 1.6, 0.05, 2.15, 2.22, 1.12, 0.09, K.pipe); e0.box('metal', 1.24, 0.08, 1.0, 1.12, 0.03, 0.05, K.dark); e0.vent(3.2, 4.4, 2.3, 0.5); }
   pairs(low(Es, E0, 1.4), 0, ee.len, 0, 4.6, [2.0, ee.len - 2.0], [{ y0: 1.4, y1: 2.6 }]); ee.pipe(ee.len / 2, 0, F1 + FH - 0.4); pairs(ee, 0, ee.len, 4.6, PAR, [ee.len / 2], ROWS); for (const k of [1, 2, 3]) balcony(ee, ee.len / 2, F1 + k * FH + 0.03, 2.2, 2.0);
   pairs(es, 0, es.len, 4.6, PAR, [3.2, 8.1, 13.0, 17.9, 22.8]); joint(es, 0, es.len);
   pairs(low(Ew, Es, 1.4), 0, es.len, 0, 4.6, [3.2, 8.1, 13.0, 17.9, 22.8], [{ y0: 1.4, y1: 2.6 }]);
@@ -206,17 +205,19 @@ export function buildHostel(ctx: ShellCtx, signs: SignUVs): void {
   // ---------------------------------------------------------------- back: diagonal wall and the round stair tower with terracotta grilles
   {
     const dg = wall(Bw, Ew), T = H.tower, r = H.towerR, top = 21.2, n = 60;
-    pairs(dg, 0, dg.len, 4.6, PAR, [3.0, dg.len - 3.2]); dg.plain(0, dg.len, 0, 4.6);
-const at = (a: number, R = r): V2 => [T[0] + Math.sin(a) * R, T[1] - Math.cos(a) * R], a0 = Math.PI * 0.72, a1 = Math.PI * 1.73, st = (2 * Math.PI) / n, mid = Math.PI * 1.18;
+    pairs(dg, 0, dg.len, 4.6, PAR, [3.0, dg.len - 3.2]);
+    { const [[a0, a1], [b0, b1]] = HOSTEL_IN.back, [g0, g1] = HOSTEL_IN.gate, h = HOSTEL_IN.backHead; for (const [u, v] of [[0, a0], [a1, g0], [g1, b0], [b1, dg.len]]) dg.plain(u, v, 0, 4.6); for (const [u, v] of [[a0, a1], [b0, b1]]) { dg.plain(u, v, 0, HOSTEL_IN.f1); dg.plain(u, v, h, 4.6); } dg.plain(g0, g1, 4.22, 4.6); } // two doors and the gate of the round stair
+const at = (a: number, R = r): V2 => [T[0] + Math.sin(a) * R, T[1] - Math.cos(a) * R], a0 = Math.PI * 0.751, a1 = Math.PI * 1.692, st = (2 * Math.PI) / n, mid = Math.PI * 1.18;
     const g = kit.buf('white', T[0], T[1]), jb = kit.signMatte, gl = kit.buf('glass', T[0], T[1]);
-    for (let i = 0; i < n; i++) { const p = at(mid + i * st), q = at(mid + (i + 1) * st), am = (mid + (i + 0.5) * st) % (2 * Math.PI); g.wallQuad(q, p, am > a0 && am < a1 ? 0 : H.top, top, K.white, 0.5); }
+    for (let i = 0; i < n; i++) { const b = (mid + i * st) % (2 * Math.PI), e = b + st, lo = Math.max(b, a0), hi = Math.min(e, a1); g.wallQuad(at(e), at(b), H.top, top, K.white, 0.5); if (hi > lo + 0.001) g.wallQuad(at(hi), at(lo), 0, H.top, K.white, 0.5); } // (below the roof only outside the back wall: behind it are the rooms)
     // piece k counts to the right of the window's middle as one looks at the tower; perforated blocks come from an atlas patch of 1.6 x 2.4 m
     const ang = (k: number) => mid - k * st, nrm = (k: number): [number, number, number] => { const a = ang(k + 0.5); return [Math.sin(a), 0, -Math.cos(a)]; };
+    const indoors = (k: number) => { const a = ang(k + 0.5) % (2 * Math.PI); return a < a0 || a > a1; };
     const jali = (k: number, y0: number, y1: number, B: number) => {
-      if (y1 - y0 < 0.25 || y1 > top - 0.35) return; const L = at(ang(k), r + 0.025), R = at(ang(k + 1), r + 0.025), m = nrm(k), U = signs.west.jali, cu = (U[2] - U[0]) / 1.6, cv = (U[3] - U[1]) / 2.4, ua = U[0] + (((k % 2) + 2) % 2) * 0.6 * cu, off = (((y0 - B) % 0.2) + 0.2) % 0.2, va = U[1] + off * cv;
+      if (y1 - y0 < 0.25 || y1 > top - 0.35 || indoors(k)) return; const L = at(ang(k), r + 0.025), R = at(ang(k + 1), r + 0.025), m = nrm(k), U = signs.west.jali, cu = (U[2] - U[0]) / 1.6, cv = (U[3] - U[1]) / 2.4, ua = U[0] + (((k % 2) + 2) % 2) * 0.6 * cu, off = (((y0 - B) % 0.2) + 0.2) % 0.2, va = U[1] + off * cv;
       const v = (p: V2, y: number, u: number, w: number) => jb.vert(p[0], y, p[1], m[0], 0, m[2], u, w); jb.quad(v(L, y0, ua, va), v(R, y0, ua + 0.6 * cu, va), v(R, y1, ua + 0.6 * cu, va + (y1 - y0) * cv), v(L, y1, ua, va + (y1 - y0) * cv));
     };
-    const lip = (k: number, y: number, c = K.frame) => { const p = at(ang(k + 0.5), r + 0.03); kit.box('white', p[0], y, p[1], r * st + 0.02, 0.05, 0.1, -ang(k + 0.5) + Math.PI, c, 0.5); };
+    const lip = (k: number, y: number, c = K.frame) => { if (indoors(k)) return; const p = at(ang(k + 0.5), r + 0.03); kit.box('white', p[0], y, p[1], r * st + 0.02, 0.05, 0.1, -ang(k + 0.5) + Math.PI, c, 0.5); };
     for (let f = 0; f < 6; f++) { // the stair comes round once a storey: a level bay with the window at the landing, the next flight going down to the right of it, the last one coming down from the left
       const B = 1.0 + f * FH, t = B + 2.05; if (t > top - 0.35) break;
       for (const k of [-4, -3, -2, 1, 2, 3]) jali(k, B, t, B); for (let k = -4; k < 4; k++) lip(k, t + 0.025);
@@ -227,7 +228,6 @@ const at = (a: number, R = r): V2 => [T[0] + Math.sin(a) * R, T[1] - Math.cos(a)
     }
     roofPiece(ctx, Array.from({ length: n }, (_, i) => at((i * 2 * Math.PI) / n)), top - 0.5, SEED + 4);
     box('white', [T[0] + 1.2, T[1] - 0.6], top - 0.5, top + 1.9, 4.6, 3.4, -0.7, K.white); box('metal', [T[0] - 3.4, T[1] - 4.2], top + 0.2, top + 0.3, 2.6, 2.2, 0, K.pipe); g.cylinder(T[0] - 3.4, H.top, T[1] - 4.2, 0.95, 2.6, 14, K.frame);
-    kit.collision.addPolygon(Array.from({ length: 14 }, (_, i) => at((i * 2 * Math.PI) / 14)), top, 'concrete', 'bld:hostel1');
   }
 
   // ---------------------------------------------------------------- roofs
@@ -246,7 +246,7 @@ const at = (a: number, R = r): V2 => [T[0] + Math.sin(a) * R, T[1] - Math.cos(a)
 
 /** The mess: one storey on a quarter circle round the drum, blue-grey, a white sheet canopy along the whole curve. */
 function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: number, w: number, d: number, rot: number, c: THREE.Color) => void, rail: (pts: V2[], y: number, h?: number, post?: number, bars?: number, c?: THREE.Color) => void): void {
-  const pane = col('#2b333a'), under = col('#a3a8ab').multiplyScalar(1.25), shadeWall = K.navyDark.clone().multiplyScalar(1.7);
+  const under = col('#a3a8ab').multiplyScalar(1.25), shadeWall = K.navyDark.clone().multiplyScalar(1.7);
   const { kit } = ctx, R = H.wallR, E = H.eaveR, PR = H.plinthR, G = 0.16;
   const at = (r: number, a: number): V2 => hostelArc(r, a, a, 0)[0], rot = (a: number) => (-a * Math.PI) / 180; // a = degrees east of north
   const nv = kit.buf('paint', C[0] + 18, C[1] - 18), wh = kit.buf('white', C[0] + 18, C[1] - 18), A0 = 5.5, A1 = 88, cols = [11, 23.75, 36.5, 49.25, 62, 74.75, 87.4];
@@ -284,9 +284,11 @@ function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: num
   { const g = kit.buf('white', C[0] + 18, C[1] - 18); for (let a = A0 + 0.4; a < A1; a += 0.85) { const p = at(R + 0.05, a), q = at(E + 0.12, a); g.beam([p[0], 5.215, p[1]], [q[0], 4.565, q[1]], 0.05, 0.035, a % 5 < 0.85 ? K.shade : K.sheet); } }
   { const g = kit.buf('paint', C[0] + 18, C[1] - 18); for (const a of cols) { const p = at(R, a), q = at(E - 0.15, a); g.beam([p[0], 4.3, p[1]], [q[0], 4.0, q[1]], 0.25, 0.45, K.beam); } }
   // front: sill wall and dark glazing between the pilasters, the double door in the fourth bay
-  arcQuad(kit.buf('dark', C[0] + 18, C[1] - 18), R - 0.35, 0, 90, 0, 5.3, K.glass); /* no daylight through the joints of the faces */ arcQuad(nv, R, 0, 90, 0, 1.28, shadeWall); arcQuad(kit.buf('glass', C[0] + 18, C[1] - 18), R - 0.12, 11, 88, 1.28, 3.5, pane); arcQuad(nv, R, 0, 90, 3.5, 5.12, shadeWall); arcQuad(nv, R, 0, 11, 1.28, 3.5, shadeWall);
-  for (let i = 0; i < cols.length - 1; i++) for (const t of [0.25, 0.5, 0.75]) { const a = cols[i] + (cols[i + 1] - cols[i]) * t, p = at(R - 0.08, a); box('metal', p, 1.28, 3.5, 0.05, 0.08, rot(a), K.alu); }
-  { const a = 52.3, p = at(R + 0.03, a); box('dark', p, G, 2.9, 2.5, 0.16, rot(a), K.dark); box('glass', at(R + 0.12, a), G + 0.1, 2.75, 2.2, 0.03, rot(a), pane); box('polished', at(R + 0.75, a), 0, 0.3, 3.2, 1.5, rot(a), K.step); }
+  const [d0, d1] = HOSTEL_IN.messDoor, lim = [0, ...cols, 90]; // (sill, piers and head in the same facets as the pilasters; frames, panes and what is behind them: hostelRooms.ts)
+  for (let i = 1; i < lim.length; i++) for (const [a, b] of i === 5 ? [[lim[4], d0], [d1, lim[5]]] : [[lim[i - 1], lim[i]]]) arcQuad(nv, R, a, b, 0, i > 1 && i !== 5 && i < 7 ? 1.28 : 5.12, shadeWall);
+  for (let i = 1; i + 1 < cols.length; i++) if (i !== 4) { arcQuad(nv, R, cols[i - 1], cols[i], 3.5, 5.12, shadeWall); for (const [a, b] of [[cols[i - 1], cols[i - 1] + 0.5], [cols[i] - 0.5, cols[i]]]) arcQuad(nv, R, a, b, 1.28, 3.5, shadeWall); }
+  arcQuad(nv, R, d0, d1, HOSTEL_IN.messHead, 5.12, shadeWall);
+  { const a = (d0 + d1) / 2; box('polished', at(R + 0.74, a), 0, 0.3, 3.2, 1.52, rot(a), K.step); }
   // plinth: granite floor with a dark band at every column, curb, drain grating round it
   band(kit.buf('polished', C[0] + 20, C[1] - 20), R, PR, 0, 92, G, G, K.floor); for (const a of cols) { const p = at((R + PR) / 2, a); box('polished', p, G - 0.02, G + 0.006, 0.35, PR - R, rot(a), K.step); }
   { const g = kit.buf('concrete', C[0] + 22, C[1] - 22); arcQuad(g, PR, 0, 92, 0, G, K.shade); band(g, PR - 0.3, PR, 0, 92, G + 0.005, G + 0.005, K.shade); band(kit.buf('dark', C[0] + 22, C[1] - 22), PR + 0.05, PR + 0.6, 2, 92, 0.065, 0.065, K.dark); }

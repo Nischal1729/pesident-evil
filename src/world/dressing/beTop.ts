@@ -58,7 +58,7 @@ export function beTopFloor(s: Stage): void {
   p('crate', -23.6, 2.7, 0.1, { solid: 'box' }); p('crate', -22.9, 2.6, -0.1, { solid: 'box' }); p('crate', -23.3, 2.65, 0.25, { y: Y + 0.31, solid: 'box' }); p('crate', -23.5, 3.5, 0.5, { solid: 'box' }); p('cardbox', -22.7, 3.4, 0.2); p('plates', -19.2, 3.1, 0, { y: Y + 0.765 }); p('bottle', -15.2, 7.5, 0, { y: Y + 0.765 }); p('books', -11.5, 3.1, 0.6, { y: Y + 0.765 }); near('cans', -17.2, 5.3, 1.6, 4); light(-15.0, 3.0, 0.765);
 
   // faculty zone, passages, corridors: the way to the stairs, tried and given up
-  near('papers', -20.6, 27.0, 1.8, 4); p('books', -22.2, 26.2, 0.3, { y: Y + 0.765 }); near('papers', 7.6, 29.2, 0.9, 3);
+  near('papers', -20.6, 27.0, 1.8, 4); p('books', -22.2, 26.2, 0.3, { y: Y + 0.752 }); near('papers', 7.6, 29.2, 0.9, 3);
   for (const [a, d, y0] of [[29.8, 15.6, 0.05], [28.5, 31.2, 2.6], [-26.4, 10.4, 0.5], [-28.4, 21.6, 2.4]] as const) p('police_barrier', a, d, y0);
   drag([[29.2, 7.0], [29.0, 9.6], [27.6, 14.0], [24.2, 15.6]], 0.75); drag([[27.4, 34.4], [27.1, 29.8], [27.4, 24.6]], 0.7, 0.8, true); drag([[-27.3, 7.0], [-27.1, 12.6], [-24.4, 16.8]], 0.75); drag([[1.8, 39.0], [1.6, 36.4], [0.4, 34.0]], 0.7);
   body('bag', 28.4, 12.8, 0.1); near('belongings', 27.2, 26.8, 1.2, 4); near('papers', -27.4, 17.6, 1.2, 4); near('belongings', -27.2, 13.2, 1.0, 3);

@@ -29,6 +29,7 @@ export const BARKS: Record<string, Bark> = {
   b_rahul_downed_0: { who: 'rahul', text: "I'm down! I'm down, come fast!", mood: 'shouted' },
   b_rahul_downed_1: { who: 'rahul', text: 'Tell amma I was studying!', mood: 'shouted' },
   b_ananya_downed_0: { who: 'ananya', text: "I can't get up. Don't make a speech, just come.", mood: 'urgent' },
+  b_ananya_downed_1: { who: 'ananya', text: "I'm down. By the wall. Quickly!", mood: 'urgent' },
   b_manjunath_downed_0: { who: 'manjunath', text: 'I am down. Finish them first, then come.', mood: 'urgent' },
   b_manjunath_downed_1: { who: 'manjunath', text: 'My leg. Somebody, please.', mood: 'tired' },
 
@@ -37,11 +38,14 @@ export const BARKS: Record<string, Bark> = {
   b_ananya_revive_0: { who: 'ananya', text: 'Look at me. Say something new.', mood: 'urgent' },
   b_ananya_revive_1: { who: 'ananya', text: 'Slowly. Left foot first.', mood: 'calm' },
   b_manjunath_revive_0: { who: 'manjunath', text: 'Give me your hand. Nobody sleeps on duty.', mood: 'calm' },
+  b_manjunath_revive_1: { who: 'manjunath', text: 'Up. Your shift is not over.', mood: 'calm' },
 
   b_rahul_thanks_0: { who: 'rahul', text: "I'll sign your attendance till graduation.", mood: 'tired' },
   b_rahul_thanks_1: { who: 'rahul', text: 'One masala dosa. My treat.', mood: 'tired' },
   b_ananya_thanks_0: { who: 'ananya', text: 'Thank you. We will never discuss this.', mood: 'tired' },
+  b_ananya_thanks_1: { who: 'ananya', text: 'I owe you one. Only one.', mood: 'tired' },
   b_manjunath_thanks_0: { who: 'manjunath', text: 'Thank you. I will remember your number.', mood: 'calm' },
+  b_manjunath_thanks_1: { who: 'manjunath', text: 'God bless. ... Now let go of my hand.', mood: 'tired' },
 
   b_rahul_spotted_0: { who: 'rahul', text: "Guys. Guys. They've seen us.", mood: 'whispered' },
   b_rahul_spotted_1: { who: 'rahul', text: "That's the whole of third sem.", mood: 'urgent' },
@@ -50,11 +54,17 @@ export const BARKS: Record<string, Bark> = {
   b_manjunath_spotted_0: { who: 'manjunath', text: 'Visitors. Without passes.', mood: 'calm' },
 
   b_rahul_hold_0: { who: 'rahul', text: 'Okay, sitting here. Like a bag.', mood: 'calm' },
+  b_rahul_hold_1: { who: 'rahul', text: 'Fine. Not moving.', mood: 'calm' },
   b_ananya_hold_0: { who: 'ananya', text: 'Staying. Come back for us.', mood: 'calm' },
+  b_ananya_hold_1: { who: 'ananya', text: "I'll watch the door.", mood: 'calm' },
   b_manjunath_hold_0: { who: 'manjunath', text: 'I will stand here. I am good at standing.', mood: 'calm' },
+  b_manjunath_hold_1: { who: 'manjunath', text: 'This is my post now.', mood: 'calm' },
   b_rahul_follow_0: { who: 'rahul', text: 'Coming, coming.', mood: 'calm' },
+  b_rahul_follow_1: { who: 'rahul', text: 'Wait for me, wait for me!', mood: 'urgent' },
   b_ananya_follow_0: { who: 'ananya', text: 'Right behind you.', mood: 'calm' },
+  b_ananya_follow_1: { who: 'ananya', text: 'Go. I have your back.', mood: 'calm' },
   b_manjunath_follow_0: { who: 'manjunath', text: 'Walk. I am with you.', mood: 'calm' },
+  b_manjunath_follow_1: { who: 'manjunath', text: 'Coming. Slowly, but coming.', mood: 'calm' },
 
   b_rahul_wavestart_0: { who: 'rahul', text: "That's the next batch.", mood: 'urgent' },
   b_ananya_wavestart_0: { who: 'ananya', text: "Here comes the nine o'clock crowd.", mood: 'urgent' },
@@ -79,7 +89,11 @@ export const BARKS: Record<string, Bark> = {
   b_infected_present_7: { who: 'infected', text: 'Present, sir.', mood: 'calm' },
   // the player's shout that starts it
   b_player_m_attendance_0: { who: 'player_m', text: 'Attendance!', mood: 'shouted' },
+  b_player_m_attendance_1: { who: 'player_m', text: 'Attendance!', mood: 'shouted' },
+  b_player_m_attendance_2: { who: 'player_m', text: 'Attendance, please!', mood: 'shouted' },
   b_player_f_attendance_0: { who: 'player_f', text: 'Attendance!', mood: 'shouted' },
+  b_player_f_attendance_1: { who: 'player_f', text: 'Attendance!', mood: 'shouted' },
+  b_player_f_attendance_2: { who: 'player_f', text: 'Attendance, please!', mood: 'shouted' },
 };
 
 /** seconds before the whole squad may use this kind of call again, and whether a stale line may be repeated */
@@ -88,6 +102,7 @@ const RULES: Record<string, { gap: number; again: boolean; urgent?: boolean }> =
   downed: { gap: 0, again: true, urgent: true }, revive: { gap: 3, again: true, urgent: true }, thanks: { gap: 3, again: true },
   hold: { gap: 2, again: true, urgent: true }, follow: { gap: 2, again: true, urgent: true },
   waveStart: { gap: 5, again: false }, waveClear: { gap: 5, again: false },
+  attendance: { gap: 0.5, again: true, urgent: true }, // the player's own shout
   perk: { gap: 30, again: false }, heal: { gap: 60, again: false }, upgrade: { gap: 60, again: false }, grenade: { gap: 60, again: false },
 };
 /** a line is not said twice within this many seconds, unless its kind must always be answered */

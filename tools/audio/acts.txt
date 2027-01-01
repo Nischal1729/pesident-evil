@@ -4,7 +4,7 @@ in_morning | [excited] Good morning, Ring Road campus! Meera here, ninety point 
 in_fest | [excited] Fest, day TWO! There are free cans at the stall by the lawn. [laughs] FREE! My four... favourite... letters.
 pa_jingle | [excited] Smriti Plus! NEVER forget again! A FREE gift from Chhatri Life Sciences... proud sponsors of your future.
 in_free | Want one? It's FREE!
-in_label | 'May cause thirst.' [pause 0.4s] Rahul... it's a DRINK.
+in_label | Read the warning. [pause 0.3s] May cause thirst. [pause 0.5s] Rahul, what KIND of DRINK makes you THIRSTY?
 in_sip | One sip. [pause 0.6s] [sighs] Ugh, okay, NO. That tastes like a LAB accident.
 in_exam | You have THREE hours. [pause 0.6s] No talking. [pause 0.7s] NOBODY leaves... for the first forty-five minutes.
 in_late | I'm late for class. I'm late for class. I'm late for class.
@@ -18,7 +18,7 @@ in_film | [laughs] Bro... is this part of the FEST?
 in_had | He had THREE of those! I WATCHED him! [pause 0.8s] [sad] I had... one sip.
 in_twice | [excited] ASK the name! If they tell it to you TWICE... SHUT the gate!
 in_lock | [excited] EVERYBODY who is still making SENSE... INSIDE! QUICKLY!!
-in_sense | [whispers] How... how do we KNOW... who's STILL making sense?
+in_sense | How... how do we KNOW who's STILL making sense?!
 in_new | [sighs] This is Meera... ninety point four. It is five forty-one... in the evening. [pause 0.5s] If you can hear me... say something NEW.
 c1_hello | I can SEE you! On the gate camera! [laughs] Wave... so I know you're PEOPLE.
 c1_rule | Here's what I've worked out. The drink keeps the one thing you've done MOST... and deletes the rest, to make room. [pause 0.5s] Whatever you were in the middle of... you're STILL in the middle of it.
@@ -70,11 +70,11 @@ c3_lab | Doctor Kamath is in the BE Block labs, second floor. He thinks he can U
 c3_air | And the broadcast desk is in the MRD auditorium. The breakers are locked, and the man with the keys took them into his EXAM. [pause 0.4s] EVERYONE hiding on this campus has a phone with a RADIO in it! They only need a TIME... and a PLACE.
 c3_two | One down! There are NINE people in the lounge now! I told them about you. [pause 0.5s] I told them TWICE... apparently.
 c3_one | [excited] ONE left... and you're OUT of here!
-sq_you | [whispers] She keeps saying 'YOU'. 'YOU can leave.' [pause 0.5s] She never says 'WE'.
+sq_you | Did you NOTICE? [pause 0.4s] She always says, [pause 0.25s] YOU can leave. [pause 0.5s] Never, [pause 0.25s] WE can leave.
 rc_ask | [whispers] Rahul... What is the ONE word... NOBODY on this campus ever sleeps through?
 rc_shout | [excited] ATTENDANCE!!
 rc_wow | [whispers] Hands UP... Every... single... ONE! [pause 0.7s] [laughs] Is THIS what teachers feel like?
-rc_end | Don't get USED to it. It lasts about as long as a REAL one.
+rc_end | Don't get USED to it. They only listen for a few seconds. [pause 0.4s] Like in CLASS.
 rc_radio | [excited] Try something for me. Shout "ATTENDANCE", as LOUD as you can! [laughs] Trust me. NOBODY on this campus sleeps through it.
 lab_hello | Hello? Kamath, Biotechnology, second floor. The lab opens with a card, and MY card... is with my assistant. [pause 0.7s] [sighs] My assistant is no longer... assisting.
 lab_card | [sad] He'll be on the ground floor in a white coat, filling the cold boxes. He has been filling them since NOON. [pause 0.6s] Please... be QUICK with him.
@@ -101,7 +101,7 @@ air_give | [whispers] Then GIVE them a sheet. [pause 0.7s] Rahul. GIVE them a sh
 air_sheet2 | [whispers] Sir... sheet, sir...
 air_stage | That's POWER! The desk is up on the fest stage, next to the trophies. [pause 0.4s] [sad] Day two was meant to end... with prizes.
 air_look | [excited] They've looked UP! They have ALL looked UP!!
-air_quiet | [sighs] Not... ONE... head. [laughs] BEST behaved batch I have EVER seen.
+air_quiet | [whispers] Not ONE of them looked up! [laughs] BEST behaved batch I have EVER seen.
 air_live | This is Meera... on ninety point four. If you can hear this, you are not ALONE. [pause 0.7s] The LAST college bus leaves the main bay before sunrise. [pause 0.5s] Come... when you hear the horn.
 air_hold | [excited] They can hear it TOO! Of COURSE they can hear it, it's the HALL speakers! ONE minute!
 air_cut | [excited] Dead air! I've got DEAD AIR! Somebody's FOOT found the cable! It's under the DESK, push it BACK in!
@@ -133,14 +133,14 @@ pr_srn | Name... and number... on EVERY page.
 c4_ready | [sighs] That's EVERYTHING. Driver, medicine, broadcast! Twenty-three people in the lounge... and ONE bathroom. [laughs] You move... before sunrise.
 c4_there | [sad] Meera... we're IN the lounge. You told us about it ALREADY. [pause 0.5s] In those EXACT words.
 c4_new | [sad] Meera... [pause 0.8s] Say something NEW.
-c4_ten | [sad] I had one... at ten past eight. [pause 0.7s] It was FREE.
+c4_ten | [sad] I drank a can... at ten past eight. [pause 0.7s] It was free.
 c4_show | [sad] It leaves the thing you've done MOST. [pause 0.5s] I've done this show every day... for four YEARS. So I locked the booth... and I kept the show going. [sighs] I think... as long as I'm on air... I'm still ME.
 c4_hard | [whispers] It's getting HARD... to find new words.
 c4_kamath | [sad] ONE dose. [pause 0.5s] It can bring her back. Or it goes into your bullets, for HIM. He's in the middle of the Quad, between the lounge and the bus. [pause 0.6s] I'm sorry. [pause 0.5s] It does not divide.
 c4_bul | [sad] That's the RIGHT answer. I'd have said the same. [pause 1.0s] I'd have said the same.
 c4_go | Go. [pause 0.4s] I'll keep talking.
-c4_mee | Then we go and GET her! The booth's behind the stage. [pause 0.4s] HE can keep his COAT.
-booth_who | Three... then two. You READ the rules. [pause 0.7s] [laughs] NOBODY ever reads the rules.
+c4_mee | Then we go and GET her! The booth's behind the stage. [pause 0.3s] And the Proctor gets ORDINARY bullets.
+booth_who | Three knocks... then two. You READ the rules. [pause 0.7s] [laughs] NOBODY ever reads the rules.
 booth_show | [sad] If I lose today... will you TELL me about it? [pause 0.6s] I think it was a GOOD show.
 booth_back | [sighs] Why am I in the BOOTH? [pause 0.4s] Did I miss the EIGHT o'clock?
 c4_quad | [whispers] THERE he is. Middle of the Quad... in the rain... invigilating NOBODY.
@@ -205,14 +205,14 @@ shanta_ok | [laughs] I will run the counters. HALF price... for whoever opened t
 zoya_hi | [excited] Cadet Under Officer ZOYA! I counted FORTY-ONE outside this door! How many did YOU get?
 zoya_ok | [excited] Grenades and bottles are on ME! See you UPSTAIRS!
 kiran_hi | [excited] You FOUND me! I was building a ROBOT! The robot is FINE! I'm ALSO fine! [pause 0.4s] Mostly.
-kiran_ok | [laughs] Bring me scrap... and I can make your guns ILLEGAL in MORE states!
+kiran_ok | Bring me scrap, and I'll do THINGS to your guns that no WARRANTY covers!
 op_call | [whispers] Listen. Somebody is on my line, and they WON'T talk. They only KNOCK. [pause 0.5s] And behind them... there is... APPLAUSE.
 op_call2 | That is the house phone of the OPERA House. The control room, right at the TOP. [excited] Somebody is ALIVE up there!
 op_sq | [whispers] WHO is CLAPPING... at ten at night?
 op_stop | [whispers] STOP! Don't come in yet. LISTEN to them first.
 op_deaf | [whispers] While they clap, they hear NOTHING. You can run. You can even SHOOT. [pause 0.5s] When it goes QUIET... they can hear a ZIP.
 op_who | [whispers] I'm Nasreen, I do the lights. Uncle and I are in the control room. There is a WHOLE parents' evening... between us and the door.
-op_slide | [sad] See the screen? 'Please remain seated until your row is called.' [pause 0.6s] NOBODY ever called a row.
+op_slide | See the SCREEN? [pause 0.35s] It says: [pause 0.35s] please remain seated until your row is called. [pause 0.6s] NOBODY ever called a row.
 op_list | You! On the stage. There is a CLICKER on the lectern. Press it ONCE. The next slide should be... the prize list.
 op_why | [sad] I know why they are sitting. I was sitting ALSO. [pause 0.5s] You clap for everybody ELSE'S child... and you wait... for ONE name.
 op_n1 | Best project, CIVIL. [pause 0.7s] Tejas KULKARNI.
@@ -306,6 +306,7 @@ b_manjunath_hurt_0 | [sighs] It is NOTHING. [pause 0.7s] It is SOMETHING.
 b_rahul_downed_0 | [excited] I'm DOWN! I'm DOWN, COME FAST!!
 b_rahul_downed_1 | [excited] Tell AMMA I was STUDYING!!
 b_ananya_downed_0 | [excited] I can't get UP! Don't make a SPEECH, just COME!
+b_ananya_downed_1 | I'm DOWN! By the wall. QUICKLY!
 b_manjunath_downed_0 | I am DOWN! Finish them FIRST... THEN come!
 b_manjunath_downed_1 | [sad] My leg... SOMEBODY... please.
 b_rahul_revive_0 | [excited] UP, up! I'm NOT doing the group project ALONE!
@@ -313,21 +314,30 @@ b_rahul_revive_1 | [excited] DON'T die now! The bus is FREE!
 b_ananya_revive_0 | LOOK at me! Say something NEW!
 b_ananya_revive_1 | Slowly... LEFT foot first.
 b_manjunath_revive_0 | Give me your HAND. NOBODY sleeps on duty.
+b_manjunath_revive_1 | UP. Your shift is not OVER.
 b_rahul_thanks_0 | [sighs] I'll sign your attendance... [laughs] till GRADUATION.
 b_rahul_thanks_1 | [sighs] One masala dosa. [laughs] MY treat.
 b_ananya_thanks_0 | [sighs] Thank you. [pause 0.4s] We will NEVER discuss this.
+b_ananya_thanks_1 | [sighs] I owe you one. [laughs] ONLY one.
 b_manjunath_thanks_0 | [sighs] Thank you. I will REMEMBER your number.
+b_manjunath_thanks_1 | [sighs] God bless. [pause 0.5s] Now let GO of my hand.
 b_rahul_spotted_0 | [whispers] Guys... GUYS! They've SEEN us!
 b_rahul_spotted_1 | [excited] That's the WHOLE of THIRD SEM!
 b_ananya_spotted_0 | MORE of them. SAME lanyards.
 b_ananya_spotted_1 | [excited] That's NOT a queue! MOVE!
 b_manjunath_spotted_0 | Visitors. WITHOUT passes.
 b_rahul_hold_0 | [sighs] Okay, sitting HERE. Like a BAG.
+b_rahul_hold_1 | FINE. [pause 0.3s] Not moving.
 b_ananya_hold_0 | Staying. Come BACK for us.
+b_ananya_hold_1 | I'll watch the DOOR.
 b_manjunath_hold_0 | I will stand HERE. I am GOOD at standing.
+b_manjunath_hold_1 | THIS is my post now.
 b_rahul_follow_0 | COMING, coming!
+b_rahul_follow_1 | WAIT for me, wait for ME!
 b_ananya_follow_0 | Right BEHIND you!
+b_ananya_follow_1 | GO. I have your BACK.
 b_manjunath_follow_0 | Walk. I am WITH you.
+b_manjunath_follow_1 | Coming. [pause 0.3s] SLOWLY, but coming.
 b_rahul_wavestart_0 | [excited] That's the NEXT batch!
 b_ananya_wavestart_0 | [excited] HERE comes the NINE o'clock crowd!
 b_manjunath_wavestart_0 | [sighs] Gate duty AGAIN. COME.

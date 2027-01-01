@@ -1,4 +1,5 @@
 import { buildCoffee } from './coffee';
+import { pieceAt } from '../dressing/furniture';
 import type { GeoBuffer } from '../buildings';
 import type { Lines } from './mirror';
 import { GSIGN, gymMaterials, gymSigns } from './gymkit';
@@ -285,9 +286,10 @@ function counters(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
   const x = HX1, back = G.core[0] - 0.1, z0 = HN + 0.1, z1 = G.core[3] - 0.1, n = 8, p = (z1 - z0) / n, HD = 2.24, GL = 1.78;
   kit.collision.addPolygon(rect(x - 0.06, z0, back, z1), CAP, 'wood', 'wall');
   const bx = (key: 'wood' | 'granite' | 'dark' | 'glass' | 'metal', xa: number, xb: number, y0: number, y1: number, za: number, zb: number, c: THREE.Color) => g.box(key, (xa + xb) / 2, (y0 + y1) / 2, (za + zb) / 2, xb - xa, y1 - y0, zb - za, 0, c, 0.5);
-  bx('granite', x, x + 0.3, 0, 0.3, z0, z1, U.SPECK); bx('wood', x - 0.05, x + 0.3, 0.3, 1.06, z0, z1, U.OAK); bx('dark', x - 0.06, x + 0.75, 1.06, 1.1, z0, z1, U.BLACK);
+  bx('granite', x, x + 0.3, 0, 0.3, z0, z1, U.SPECK); bx('wood', x - 0.05, x + 0.3, 0.3, 1.06, z0, z1, U.OAK); g.b('dark').softBox(x + 0.345, 1.08, (z0 + z1) / 2, 0.81, 0.04, z1 - z0, 0, U.BLACK, 0.5, 'z', 0.012);
+  for (let i = 0; i <= n; i++) { const z = Math.min(z1 - 0.006, Math.max(z0 + 0.006, z0 + i * p)); bx('dark', x - 0.054, x - 0.04, 0.3, 1.06, z - 0.005, z + 0.005, U.BLACK); } bx('dark', x - 0.054, x - 0.04, 0.3, 0.312, z0, z1, U.BLACK); // joints of the panels, a shadow line over the stone
   bx('wood', x + 0.06, x + 0.8, HD, DECK, z0, z1, U.OAK);
-  for (let i = 0; i <= n; i++) { const z = z0 + i * p, a = Math.max(z0, z - 0.19), b = Math.min(z1, z + 0.19); bx('wood', x + 0.02, x + 0.8, 1.1, HD, a, b, U.OAK_LT); }
+  for (let i = 0; i <= n; i++) { const z = z0 + i * p, a = Math.max(z0, z - 0.19), b = Math.min(z1, z + 0.19); g.b('wood').softBox(x + 0.41, (1.1 + HD) / 2, (a + b) / 2, 0.78, HD - 1.1, b - a, 0, U.OAK_LT, 0.5, 'y', 0.01); }
   for (let i = 0; i < n; i++) {
     const a = z0 + i * p + 0.19, b = a + p - 0.38, m = (a + b) / 2, back2 = x + 0.62;
     bx('wood', back2, back2 + 0.06, GL, HD, a, b, U.OAK); bx('dark', back2 - 0.01, back2 + 0.02, 1.92, 2.1, m - 0.2, m + 0.2, U.BLACK);
@@ -301,29 +303,20 @@ function counters(kit: WorldKit, g: GroupKit, signs: SignUVs): void {
 
 // ------------------------------------------------------------------------------------------------ loose fittings
 /** A row of `n` linked black chairs on chrome legs at height 0, the sitters looking towards +x. */
-function chairRow(kit: WorldKit, g: GroupKit, x: number, z: number, n: number): void {
-  const L = n * 0.6, S = col('#1d1f22'), K = col('#b6bbc0');
-  g.box('metal', x, 0.38, z, 0.06, 0.05, L - 0.1, 0, K);
-  for (let i = 0; i < n; i++) { const q = z - L / 2 + (i + 0.5) * 0.6; g.box('dark', x + 0.02, 0.44, q, 0.46, 0.035, 0.54, 0, S); g.box('dark', x - 0.25, 0.74, q, 0.035, 0.52, 0.54, 0, S); }
-  for (let i = 0; i <= n; i++) { const q = z - L / 2 + i * 0.6; g.box('metal', x, 0.64, q, 0.4, 0.03, 0.045, 0, K); g.box('metal', x, 0.51, q, 0.04, 0.26, 0.03, 0, K); }
-  for (const s of [-1, 1]) { const q = z + s * (L / 2 - 0.3); g.box('metal', x, 0.2, q, 0.05, 0.36, 0.05, 0, K); g.box('metal', x, 0.04, q, 0.6, 0.04, 0.05, 0, K); }
+function chairRow(kit: WorldKit, x: number, z: number, n: number): void {
+  const L = n * 0.6; pieceAt(`waiting~${n}`, x - 0.03, 0, z, Math.PI / 2);
   kit.collision.addPolygon(rect(x - 0.3, z - L / 2, x + 0.28, z + L / 2), 0.95, 'metal', 'prop');
 }
 function fittings(kit: WorldKit, g: GroupKit): void {
   const c = kit.collision;
-  for (const x of [49.0, 50.3]) chairRow(kit, g, x, -101.6, 3);
-  for (const x of [45.9, 47.5]) chairRow(kit, g, x, -94.9, 4);
+  for (const x of [49.0, 50.3]) chairRow(kit, x, -101.6, 3);
+  for (const x of [45.9, 47.5]) chairRow(kit, x, -94.9, 4);
   // oak racks of pigeonholes and a maroon board on the north wall
-  const z = HN + 0.1, O = C.oak, rx0 = 47.5, w = 2.4, dp = 0.42;
-  for (let i = 0; i <= 4; i++) g.box('wood', rx0 + (w * i) / 4, 1.15, z + dp / 2, 0.035, 2.3, dp, 0, O, 0.5);
-  for (const y of [0.05, 0.55, 1.0, 1.45, 1.9, 2.28]) g.box('wood', rx0 + w / 2, y, z + dp / 2, w, 0.035, dp, 0, O, 0.5);
-  g.box('wood', rx0 + w / 2, 1.15, z + 0.02, w, 2.3, 0.02, 0, C.oakDark, 0.5); g.box('wood', rx0 + w / 2, 0.3, z + dp - 0.01, w, 0.46, 0.02, 0, O, 0.5);
-  for (let i = 0; i < 7; i++) { const a = hash2(i, 4.1), b = hash2(i, 9.4); g.box('paint', rx0 + 0.3 + (i % 4) * 0.6, [0.66, 1.11, 1.56][i % 3], z + 0.22, 0.3 + a * 0.12, 0.16 + b * 0.1, 0.26, 0, [col('#c9c4b4'), col('#6b2b2b'), col('#2b3a6b')][i % 3]); }
+  const z = HN + 0.1, rx0 = 47.5, w = 2.4, dp = 0.42; pieceAt('rack_forms~2.4~2.3~0.4~4', rx0 + w / 2, 0, z, 0); pieceAt('board_cert~1.5~1.15', 51.2, 1.55, z, 0, undefined, false);
   c.addPolygon(rect(rx0, z, rx0 + w, z + dp), 2.3, 'wood', 'prop');
-  g.box('wood', 51.2, 1.55, z + 0.03, 1.5, 1.15, 0.05, 0, O, 0.5); g.box('paint', 51.2, 1.55, z + 0.06, 1.38, 1.03, 0.02, 0, col('#5f1a24')); for (const [dx, dy, a] of [[-0.4, 0.2, 0.24], [0.05, 0.1, 0.3], [0.42, -0.12, 0.22], [-0.15, -0.28, 0.2]]) g.box('paint', 51.2 + dx, 1.55 + dy, z + 0.075, a, a * 1.35, 0.01, 0, col('#e9e6dc'));
   // folding boards along the track, a red bin, a hose cabinet
   gymMaterials(kit); for (const [x, r] of [[26.9, 0.1], [29.2, -0.06], [32.5, 0.03], [36.2, 0.05], [38.9, -0.1], [41.1, 0.07], [45.2, -0.08]]) folding(kit, g, x, HS - 0.62, r);
-  g.b('paint').cylinder(51.7, 0.03, HS - 0.5, 0.2, 0.62, 12, col('#b3222a')); g.b('dark').cylinder(51.7, 0.65, HS - 0.5, 0.21, 0.06, 12, col('#7d151b')); c.addCircle(51.7, HS - 0.5, 0.22, 0.7, 'metal', 'prop');
+  pieceAt('bin_dome', 51.7, 0, HS - 0.5, Math.PI, 0xa3232a); c.addCircle(51.7, HS - 0.5, 0.22, 0.7, 'metal', 'prop');
 }
 /** White A-board 0.95 wide, both sides printed, standing on two thin legs. */
 function folding(kit: WorldKit, g: GroupKit, x: number, z: number, r: number): void {

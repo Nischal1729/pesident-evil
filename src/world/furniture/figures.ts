@@ -5,7 +5,7 @@ const TAU = Math.PI * 2, BRONZE = '#5a4c34';
 const ease = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const g = (x: number, w: number): number => Math.exp(-((x / w) ** 2));
 /** Skin over sections [x, y, z, half width, half depth]; `f(u, v)` swells it (metres; u 0 … 1 round, 0.25 the front). */
-function skin(m: Model, S: number[][], n = 14, nv = 14, f?: (u: number, v: number) => number): void {
+export function skin(m: Model, S: number[][], n = 14, nv = 14, f?: (u: number, v: number) => number): void {
   const at = (v: number): number[] => curve(S, v), e = 0.02;
   m.sheet((u, v) => {
     const c = at(v), p = at(Math.max(0, v - e)), q = at(Math.min(1, v + e)), d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d) || 1, D = d.map((k) => k / l);

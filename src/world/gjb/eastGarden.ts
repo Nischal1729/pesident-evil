@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { pieceAt } from '../dressing/furniture';
 import { hash2, pointInPoly, rng, scatterInPolygon } from '../geom';
 import { col, type DetailKey, type WorldKit } from '../kit';
 import { arecaClump, cycad, GRASS_TINT, MAROON_LEAF, mixedBed, PURPLE_HEART, sapling, tuftSet } from '../landscape';
@@ -52,7 +52,7 @@ export function buildEastGarden(kit: WorldKit): void {
   const wv = G.cross[0] - 1.35;
   for (const [u0, u1] of [[-22.6, -13.6], [-11.2, -5.4]]) { solid('flamed', u0, wv, u1, wv + 0.5, 0, 0.5, SPECK); box('flamed', (u0 + u1) / 2, 0.53, wv + 0.25, u1 - u0 + 0.06, 0.06, 0.58, col('#b5b2ab')); mixedBed(kit, R(u0 + 0.2, wv - 1.5, u1 - 0.2, wv - 0.05), 0.06, Math.round(u0 * -7), 0.8, 0.5); }
   solid('polished', -21.9, wv - 1.5, -18.6, wv + 0.1, 0, 0.86, BLACK); solid('polished', -18.6, wv - 1.1, -16.4, wv + 0.05, 0, 0.62, BLACK); solid('polished', -14.5, wv - 0.9, -13.5, wv + 0.62, 0, 1.0, BLACK); solid('polished', -9.6, wv - 1.5, -6.9, wv + 0.02, 0, 0.72, BLACK);
-  { const p = at(-20.4, wv - 0.7); kit.addInst(kit.instSet('readerStatue', () => ({ geo: readerGeometry(), mat: new THREE.MeshStandardMaterial({ color: 0x1d1f20, roughness: 0.5, metalness: 0.25 }) })), new THREE.Vector3(p[0], 0.86, p[1]), A + 0.35, 1.06); c.addCircle(p[0], p[1], 0.5, 1.15, 'concrete', 'prop', 0.86); }
+  { const p = at(-20.4, wv - 0.7); pieceAt('reader_stone', p[0], 0.87, p[1], A + 0.35); c.addCircle(p[0], p[1], 0.5, 1.15, 'concrete', 'prop', 0.86); }
 
   // ---------------------------------------------------------------- the lawn: young trees in square pits along the promenade, a few maroon ones; trees behind the white wall
   for (const [u, v, sp, s] of [[-21.5, 44, 'maroon', 1.5], [-21.3, 49.6, 'sapling', 1.0], [-21.4, 57.5, 'sapling', 1.2], [-21.3, 63.8, 'maroon', 1.4], [-21.3, 69.5, 'champa', 1.3], [-21.2, 75.6, 'sapling', 1.9], [-16.2, 70.8, 'sapling', 1.3], [-12.0, 74.2, 'sapling', 1.9]] as [number, number, TreeSpecies, number][]) tree(sp, u, v, s, 1.0);
@@ -121,15 +121,6 @@ function soilPit(kit: WorldKit, u: number, v: number, s: number): void {
   kit.buf('stone', q[0][0], q[0][1]).flatPoly(q, 0.062, col('#6b4a33'), 1.5); for (let i = 0; i < 4; i++) kit.segBox('stone', q[i], q[(i + 1) % 4], 0, 0.1, 0.09, KERB, 0, 0.045);
 }
 
-/** Cross-legged figure bent over an open book, cut from dark stone; about 1.1 m high, facing +z. */
-function readerGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion();
-  const ell = (x: number, y: number, z: number, sx: number, sy: number, sz: number, rx = 0, ry = 0, rz = 0) => parts.push(new THREE.SphereGeometry(1, 9, 6).applyMatrix4(m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz))));
-  const limb = (a: [number, number, number], b: [number, number, number], ra: number, rb: number) => { const A3 = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A3), l = d.length(); parts.push(new THREE.CylinderGeometry(rb, ra, l, 7, 1, true).applyMatrix4(m.compose(A3.clone().addScaledVector(d, 0.5), q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)))); ell(...a, ra, ra, ra); ell(...b, rb, rb, rb); };
-  ell(0, 0.17, -0.06, 0.25, 0.17, 0.21); ell(0, 0.48, -0.04, 0.2, 0.32, 0.14, 0.16); ell(0, 0.68, 0.0, 0.23, 0.13, 0.13, 0.2); limb([0, 0.74, 0.03], [0, 0.86, 0.08], 0.06, 0.055); ell(0, 0.97, 0.12, 0.1, 0.13, 0.115, 0.35); ell(0, 1.0, 0.07, 0.108, 0.11, 0.11);
-  for (const s of [-1, 1]) { limb([s * 0.14, 0.14, 0.02], [s * 0.44, 0.13, 0.26], 0.105, 0.08); limb([s * 0.44, 0.13, 0.26], [-s * 0.06, 0.08, 0.38], 0.075, 0.055); ell(-s * 0.14, 0.07, 0.4, 0.1, 0.045, 0.055, 0, s * 0.3); limb([s * 0.22, 0.7, 0.0], [s * 0.3, 0.44, 0.1], 0.062, 0.05); limb([s * 0.3, 0.44, 0.1], [s * 0.12, 0.37, 0.3], 0.048, 0.038); parts.push(new THREE.BoxGeometry(0.17, 0.02, 0.24).applyMatrix4(m.compose(new THREE.Vector3(s * 0.083, 0.41, 0.33), q.setFromEuler(new THREE.Euler(0.5, 0, s * 0.22)), new THREE.Vector3(1, 1, 1)))); }
-  return mergeGeometries(parts.map((p) => p.toNonIndexed()))!;
-}
 
 /** What stands south and east of the parking: F-Block's annexe, the sheds across the parking's end, the blue shed in the yard. */
 function backYard(kit: WorldKit): void {

@@ -160,7 +160,7 @@ export class GroupKit {
   }
   b(key: DetailKey): GeoBuffer {
     let g = this.bufs.get(key);
-    if (!g) this.bufs.set(key, (g = new GeoBuffer({ color: true, grain: key })));
+    if (!g) this.bufs.set(key, (g = new GeoBuffer({ color: true, grain: (key as string) === 'p52wood' ? 'wood' : key }))); // (p52art.ts: the same timber, lit)
     return g;
   }
   /** Buffer for floors laid over the campus ground (drawn with a polygon offset, see floorMaterial). 'key|name' = the same stone under other lamps. */
