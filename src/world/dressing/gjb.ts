@@ -115,9 +115,9 @@ export function safeRoom(s: Stage): void {
 /** The entrance hall behind the porch: the stair is blocked with desks, visitors' things lie where they were dropped. */
 export function gjbHall(s: Stage): void {
   const y = 6.14;
-  s.put('barricade_pile', 60.8, -109.0, PI + 0.06, { y, solid: { h: 1.2, pad: -0.15 } });
+  s.put('barricade_pile', 60.75, -108.85, PI + 0.06, { y, solid: { h: 1.2, pad: -0.15 } }); s.put('police_barrier', 62.55, -108.75, 0.22, { y });
   s.papers(66.5, -106.8, 3.4, 6, y); s.belongings(72.5, -103.3, 3.0, 5, y); s.belongings(63.6, -111.2, 1.6, 3, y);
-  s.fallenChairs('chair', 76.6, -103.4, 1.4, 2, y); s.put('standee', 72.2, -101.6, PI + 0.3, { y });
+  s.fallenChairs('chair', 76.6, -103.4, 1.4, 2, y); s.put('standee', 66.9, -112.1, PI + 0.9, { y });
   s.trail([[68.9, -107.0], [66.2, -108.6], [63.8, -111.4], [62.6, -113.4]], 0.7, y); s.body('sheet', 78.4, -104.6, 1.5, y);
 }
 
