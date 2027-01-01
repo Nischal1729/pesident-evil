@@ -39,8 +39,8 @@ export function buildMrdLobby(m: Mrd): void {
     const out = (t: number): number => (e < 0 ? southAt(t) : HALL.n), x = (s: number): number => e * s;
     // the mosaic's wall is the side of a closed block behind the towers
     solid(m, 'plaster', [[x(6.85), 0.02], [e < 0 ? -13.1 : 13.1, 0.02], [e < 0 ? -15.5 : 12.95, 5.1], [x(6.85), 5.1]], F0, U1, CREAM, { skip: [0, 1] });
-    const mo = new Face(m, [x(6.85), 0.3], [x(6.85), 5.06], mid); mo.sign(e > 0 ? S.pes : S.compass, mo.len / 2, F0 + 2.06, mo.len, 3.9, 0.008); mo.skirt([], F0);
-    for (const u of [0.012, mo.len - 0.012]) mo.box('metal', u - 0.012, u + 0.012, F0 + 0.1, F0 + 4.02, 0, 0.02, INK);
+    const mo = new Face(m, [x(6.85), 0.3], [x(6.85), 5.06], mid); mo.sign(e > 0 ? S.pes : S.compass, mo.len / 2 + 0.25, F0 + 2.06, mo.len - 0.5, 3.9, 0.008); mo.skirt([], F0); mo.soft('plaster', -0.3, 0.5, F0, U1, 0, 0.13, CREAM, 0.02); mo.soft('polished', -0.3, 0.515, F0, F0 + 0.12, 0.1, 0.15, SKIRT, 0.008);
+    for (const u of [0.512, mo.len - 0.012]) mo.box('metal', u - 0.012, u + 0.012, F0 + 0.1, F0 + 4.02, 0, 0.02, INK);
     // ---- desk: black granite round a corner, a slab on top, a column standing in the bend; the square pillar with the plate at its end
     const arc = (r: number, n = 9): V2[] => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI * 0.5; return [x(7.95 - Math.cos(a) * r), 5.95 + Math.sin(a) * r]; });
     const ring = (a: number, b: number): V2[] => [[x(7.95 - a), 5.12], ...arc(a), [x(9.3), 5.95 + a], [x(9.3), 5.95 + b], ...arc(b).reverse(), [x(7.95 - b), 5.12]];
@@ -80,7 +80,7 @@ export function buildMrdLobby(m: Mrd): void {
     f.box('plaster', 5.14, 5.58, F0 + 3.34, U1, -0.02, 0.03, CREAM); f.box('polished', 0, f.len, F0, F0 + 0.12, 0, 0.082, SKIRT); f.block(0, f.len, F0, F0 + 3.4, 0, 0.06, 'mrd:wall');
   }
   for (const [a, b, e] of [[2, 3, 1], [8, 9, -1]] as number[][]) { // three barred windows beside the column (1:40 of 2021, 4:13)
-    const f = edge(a, b), u = (q: number): number => (e > 0 ? q : f.len - q); for (const q of [0.42, 1.08, 1.74]) f.window(u(q) - 0.21, u(q) + 0.21, F0 + 1.05, F0 + 2.5, { w: 1, bars: 'v', d: 0.06 });
+    const f = edge(a, b), u = (q: number): number => (e > 0 ? q : f.len - q); for (const q of [0.42, 1.08, 1.74]) f.window(u(q) - 0.21, u(q) + 0.21, F0 + 1.05, F0 + 2.5, { w: 0.21, bars: 'l', d: 0.06 });
     f.ribbon(0.05, f.len - 0.05, RY0, RY1, 1.1); f.skirt([], F0); { const v = f.at(u(1.08), 0); pieceAt('speaker_wall', v[0], F0 + 3.14, v[1], Math.atan2(f.nx, f.nz)); }
   }
   for (const [a, b, e] of [[3, 4, 1], [7, 8, -1]] as number[][]) { // the offices' door and window, towards the passage (4:45, 5:24–5:28)

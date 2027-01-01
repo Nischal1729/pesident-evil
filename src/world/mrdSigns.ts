@@ -45,14 +45,18 @@ function snapshot(g: G, x: number, y: number, w: number, h: number, r: () => num
   } else for (let i = 0; i < 26; i++) el(x + r() * w, y + h * (0.1 + r() * 0.6), w * (0.05 + r() * 0.1), h * (0.04 + r() * 0.09), grey(40 + r() * 130, 0.6)); // tree crowns
   g.restore();
 }
-/** Square photos edge to edge in eleven rows, now and then a wide one or four small ones; printed rather pale. */
+/** Square photos edge to edge in eleven rows, now and then a wide one or four small ones; every print with its own exposure, so the wall reads as a patchwork. */
 function mosaic(g: G, w: number, h: number, seed: number): void {
   const r = mulberry(seed), q = h / 11, K = 0.8, cv = document.createElement('canvas'); cv.width = Math.round(w * K); cv.height = Math.round(h * K); const c = cv.getContext('2d')!; c.scale(K, K); // (drawn small and blown up: no hard edges)
-  for (let j = 0; j < 11; j++) for (let i = 0, n = Math.round(w / q), tw = w / n; i < n; i++) { const k = r(), x = i * tw, y = j * q; if (k > 0.9 && i + 1 < n) { snapshot(c, x, y, tw * 2, q, r); i++; } else if (k > 0.8) { for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) snapshot(c, x + (a * tw) / 2, y + (b * q) / 2, tw / 2, q / 2, r); } else snapshot(c, x, y, tw, q, r); }
+  const snap = (x: number, y: number, a: number, b: number): void => {
+    snapshot(c, x, y, a, b, r); const k = r(), v = r(), dark = k < 0.3; c.save(); c.globalCompositeOperation = 'overlay'; c.fillStyle = dark ? `rgba(0,0,0,${0.2 + v * 0.45})` : `rgba(255,255,255,${0.15 + v * 0.65})`; c.fillRect(x, y, a, b);
+    c.globalCompositeOperation = 'source-over'; const o = c.createLinearGradient(x + a * r(), y, x + a * r(), y + b); o.addColorStop(0, `rgba(250,250,250,${r() * 0.5})`); o.addColorStop(0.5, 'rgba(128,128,128,0)'); o.addColorStop(1, `rgba(12,12,14,${r() * 0.4})`); c.fillStyle = o; c.fillRect(x, y, a, b); c.restore();
+  };
+  for (let j = 0; j < 11; j++) for (let i = 0, n = Math.round(w / q), tw = w / n; i < n; i++) { const k = r(), x = i * tw, y = j * q; if (k > 0.9 && i + 1 < n) { snap(x, y, tw * 2, q); i++; } else if (k > 0.8) { for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) snap(x + (a * tw) / 2, y + (b * q) / 2, tw / 2, q / 2); } else snap(x, y, tw, q); }
   { // blotches of light and dark of every size on top: what makes a print look photographed and not drawn
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'overlay'; for (let i = 0; i < 7000; i++) { const z = 1 + r() ** 3 * 9, x = r() * cv.width, y = r() * cv.height; c.fillStyle = r() < 0.5 ? `rgba(255,255,255,${0.04 + r() * 0.18})` : `rgba(0,0,0,${0.04 + r() * 0.18})`; c.beginPath(); c.ellipse(x, y, z, z * (0.3 + r() * 0.7), r() * 3, 0, 7); c.fill(); }
   }
-  g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, w, h); g.fillStyle = 'rgba(176,172,181,0.3)'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.1)' : 'rgba(20,18,24,0.12)'; g.fillRect(r() * w, r() * h, 2, 2); }
+  g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, w, h); g.fillStyle = 'rgba(176,172,181,0.12)'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.1)' : 'rgba(20,18,24,0.12)'; g.fillRect(r() * w, r() * h, 2, 2); }
 }
 /** A small outdoor photo: sky, a long building, a lawn. */
 function housePhoto(g: G, x: number, y: number, w: number, h: number, c: [string, string, string], round = 0.12): void {
@@ -145,13 +149,15 @@ export function mrdSigns(): MrdSigns {
     const hx = 0.5 / W, hy = 0.5 / H; return [x / W + hx, 1 - (y + h) / H + hy, (x + w) / W - hx, 1 - y / H - hy];
   };
   const edu = slot(0, 0, 1344, 536, 1344, 536, eduWall);
-  const pes = slot(0, 540, 640, 528, 640, 528, (g, w, h) => {
-    mosaic(g, w, h, 11); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 9; g.shadowOffsetX = 5; g.shadowOffsetY = 5;
-    const word = (t: string, y: number, wide: number, tall: number, font: string, c: string): void => { g.save(); g.font = `${font.replace('#', '200')}`; const m = g.measureText(t); g.translate(w / 2, y); g.scale(wide / m.width, tall / m.actualBoundingBoxAscent); g.fillStyle = c; g.fillText(t, 0, 0); g.restore(); };
-    word('PES', h * 0.53, 372, 138, '900 #px "Gill Sans", "Frutiger", "Open Sans", "Segoe UI", Arial, sans-serif', '#1f2a86'); word('UNIVERSITY', h * 0.645, 366, 46, '400 #px "Gill Sans", "Gill Sans MT", "Lato", "Segoe UI", Arial, sans-serif', '#951c2c');
+  const pes = slot(0, 540, 640, 528, 574, 528, (g, w, h) => {
+    mosaic(g, w, h, 11); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 8; g.shadowOffsetX = 4; g.shadowOffsetY = 5;
+    // the three letters as one piece (one shadow): broad strokes, hardly any gap between them
+    const o = document.createElement('canvas'); o.width = w; o.height = h; const c = o.getContext('2d')!, H = 130; c.translate(w / 2 - 1.085 * H, h * 0.53 - H); c.scale(H, H); c.fillStyle = c.strokeStyle = '#1f2a86';
+    c.fill(new Path2D('M0 0H.4C.62 0 .74 .11 .74 .31C.74 .52 .6 .63 .39 .63H.29V1H0Z M.29 .2V.43H.36C.43 .43 .46 .39 .46 .315C.46 .24 .43 .2 .36 .2Z'), 'evenodd'); c.translate(0.79, 0); c.fill(new Path2D('M0 0H.61V.21H.28V.39H.57V.595H.28V.79H.62V1H0Z')); c.translate(0.65, 0); c.lineWidth = 0.245; c.stroke(new Path2D('M.68 .16C.5 .09 .135 .07 .135 .29C.135 .5 .6 .45 .6 .705C.6 .93 .24 .91 .02 .815'));
+    g.drawImage(o, 0, 0); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.save(); g.font = '400 200px "Gill Sans", "Gill Sans MT", "Lato", "Segoe UI", Arial, sans-serif'; const m = g.measureText('UNIVERSITY'); g.translate(w / 2, h * 0.625); g.scale(326 / m.width, 38 / m.actualBoundingBoxAscent); g.fillStyle = '#951c2c'; g.fillText('UNIVERSITY', 0, 0); g.restore();
   });
-  const compass = slot(644, 540, 640, 528, 640, 528, (g, w, h) => {
-    mosaic(g, w, h, 23); const cx = w / 2, cy = h * 0.46; g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 8; g.shadowOffsetX = 4; g.shadowOffsetY = 4;
+  const compass = slot(644, 540, 640, 528, 574, 528, (g, w, h) => {
+    mosaic(g, w, h, 23); const cx = w / 2, cy = h * 0.49; g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 8; g.shadowOffsetX = 4; g.shadowOffsetY = 4;
     disc(g, cx, cy, 92, '#1f2f63'); // points: dark red to the corners, orange upright, each with a light and a dark half
     for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, big = k % 2 === 0, rr = big ? 124 : 112, c = big ? ['#a3202c', '#7c1420'] : ['#d4603a', '#a8432a']; [-1, 1].forEach((e, i) => { g.fillStyle = c[i]; g.beginPath(); g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); g.lineTo(cx + Math.cos(a + e * 0.27) * 74, cy + Math.sin(a + e * 0.27) * 74); g.lineTo(cx + Math.cos(a) * 66, cy + Math.sin(a) * 66); g.fill(); }); g.shadowColor = 'transparent'; }
     disc(g, cx, cy, 72, '#1f2f63'); disc(g, cx, cy, 62, '#eef0f2'); disc(g, cx, cy, 50, '#16303f'); { const f = g.createRadialGradient(cx - 14, cy - 16, 4, cx, cy, 48); f.addColorStop(0, '#4f8ea6'); f.addColorStop(0.6, '#245a74'); f.addColorStop(1, '#10303f'); g.fillStyle = f; g.beginPath(); g.arc(cx, cy, 47, 0, 7); g.fill(); }
@@ -173,7 +179,7 @@ export function mrdSigns(): MrdSigns {
   const plates = [['ಲೆಕ್ಕ ವಿಭಾಗ', 'Accounts Section'], ['ಪರೀಕ್ಷಾ ವಿಭಾಗ', 'Examination Section'], ['ಸೆಮಿನಾರ್ ಹಾಲ್', 'Seminar Hall 1'], ['ಸಿಬ್ಬಂದಿ ಕೊಠಡಿ', 'Staff Room'], ['ಸಭಾ ಕೊಠಡಿ', 'Board Room'], ['ಪ್ರಯೋಗಾಲಯ', 'Language Lab'], ['ವಿಚಾರಣೆ', 'Enquiry'], ['ವಿದ್ಯಾರ್ಥಿ ವ್ಯವಹಾರ', 'Student Affairs']].map(([kn, en], i) => slot(X + (i % 4) * 166, 930 + Math.floor(i / 4) * 48, 162, 44, 320, 87, plate(kn, en)));
   // rows of books: two long shelves, one of them half empty
   const books = [0, 1].map((i) => slot(X, 1030 + i * 58, 690, 54, 690, 54, (g, w, h) => {
-    const r = mulberry(91 + i), C = ['#7c2f2a', '#2f4f7a', '#d8d2c2', '#3c6b4a', '#c98f2e', '#54405f', '#e9e6de', '#8f8f8a', '#1f2a3a', '#b7523c', '#6f8fa8', '#e2c879']; g.fillStyle = '#121213'; g.fillRect(0, 0, w, h); let x = 2;
+    const r = mulberry(91 + i), C = ['#a8453c', '#3f6491', '#e6e1d4', '#cfe0dc', '#e9e6de', '#8fb9b6', '#f0ede6', '#d8d2c2', '#2a3648', '#d98f7c', '#8fa9bd', '#e6d7a2']; g.fillStyle = '#121213'; g.fillRect(0, 0, w, h); let x = 2;
     while (x < w - 6) { if (r() < (i ? 0.1 : 0.03)) { x += 14 + r() * (i ? 46 : 20); continue; } const q = 4 + r() * 7.5, t = h * (0.66 + r() * 0.28), c = C[Math.floor(r() * 12)]; g.fillStyle = c; g.fillRect(x, h - t, q, t); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + q - 1, h - t, 1, t); g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.55)' : 'rgba(20,20,20,0.5)'; g.fillRect(x + 1, h - t * 0.8, q - 2.4, 2); g.fillRect(x + 1, h - t * 0.3, q - 2.4, 5); x += q + 0.4; }
   }));
   const label = slot(0, 1072, 300, 60, 300, 60, (g, w, h) => { g.fillStyle = '#16171a'; g.fillRect(0, 0, w, h); g.textBaseline = 'middle'; text(g, 'REFERENCE SECTION', w / 2, h / 2 + 2, `bold 24px ${SANS}`, '#e8e6df', 'center'); });
