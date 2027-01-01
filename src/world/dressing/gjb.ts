@@ -11,7 +11,7 @@ function fireCabinets(s: Stage): void {
   for (const z of [GJB_EAST.colZ(14) + 1.7, GJB_EAST.colZ(9) + 1.6, GJB_EAST.colZ(4) + 1.6]) s.put('hosebox', gjbcEastX(z) + 0.75, z, H, { y: GJB_EAST.floor, solid: false, force: true, tilt: false });
   for (let x = DRIVE_THROUGH.x0 + 6; x < DRIVE_THROUGH.x1 - 2; x += 9) s.put('extbox', x, driveFootpathZ(x) + 0.005, PI, { y: 1.0, solid: false, force: true, tilt: false, shadow: false });
   // indoors: beside the racks in the admission hall, in the galleries of the sports hall, by the steps in the vestibule
-  for (const [x, z, r] of [[50.15, -107.28, 0], [22.82, -97.6, H], [20.27, -58.9, H], [58.73, -68.0, -H], [58.73, -36.5, -H], [46.78, -107.75, -H]]) s.put('extbox', x, z, r, { y: GJB_G.y + 1.0, solid: false, force: true, tilt: false, shadow: false });
+  for (const [x, z, r] of [[50.15, -107.28, 0], [25.42, -104.7, H], [20.27, -58.9, H], [58.73, -68.0, -H], [58.73, -36.5, -H], [46.78, -107.75, -H]]) s.put('extbox', x, z, r, { y: GJB_G.y + 1.0, solid: false, force: true, tilt: false, shadow: false });
 }
 
 /** GJB ground floor: the exam was still on when the doors burst; whoever got out of it tried the admission hall and the sports hall. */
@@ -33,10 +33,10 @@ export function gjbGround(s: Stage): void {
   s.trail([[41.2, -111.2], [41.6, -109.0], [44.6, -106.8], [47.4, -105.5], [50.2, -104.2]], 0.65, G, 0.75, true); s.papers(39.4, -106.8, 2.6, 5, G); s.belongings(44.4, -107.6, 1.6, 4, G); s.put('cardbox', 46.2, -108.1, 0.3, { y: G }); s.put('trashcan', 45.9, -105.2, 0.6, { y: G, solid: false });
   s.body('sheet', 36.6, -107.9, 0.4, G); s.put('wetfloor', 43.4, -107.4, 0.6, { y: G });
   // admission hall: forms, bags at the chairs, a stretcher on its way to the exam centre
-  s.papers(50.2, -100.6, 3.2, 8, G); s.papers(31.5, -94.6, 4.4, 6, G); s.papers(26.4, -102.4, 3.6, 4, G); s.belongings(47.7, -101.2, 2.2, 6, G); s.belongings(46.6, -93.2, 2.0, 5, G); s.belongings(24.6, -98.8, 2.0, 4, G);
-  s.fallenChairs('chair', 30.8, -102.6, 1.6, 3, G); s.put('stretcher', 25.2, -96.4, 0.5, { y: G }); s.trail([[50.6, -99.6], [47.2, -96.4], [40.2, -94.2], [31.4, -95.2], [25.4, -93.9], [22.2, -93.0]], 0.7, G);
-  s.decal('blood_pool', 38.2, -93.9, 0.5, 1.8, 1.5, { y: G, alpha: 0.85 }); s.put('school_desk', 30.6, -105.5, 0.15, { y: G, solid: { h: 0.75 } }); s.put('school_desk', 31.7, -105.4, -0.1, { y: G, solid: { h: 0.75 } });
-  s.put('whiteboard', 27.0, -105.6, 0.1, { y: G }); s.put('extinguisher', 33.0, -99.0, 1, { y: G + 0.087, roll: 1.5 }); s.decal('blood_hand', 29.0, -105.97, 0, 0.5, 0.5, { y: 1.65, pitch: H, alpha: 0.9 });
+  s.papers(50.2, -100.6, 3.2, 8, G); s.papers(31.5, -94.6, 4.4, 6, G); s.papers(26.4, -102.4, 3.6, 4, G); s.belongings(47.7, -101.2, 2.2, 6, G); s.belongings(46.6, -93.2, 2.0, 5, G); s.belongings(26.2, -97.4, 1.6, 4, G);
+  s.fallenChairs('chair', 31.4, -101.2, 1.4, 2, G); s.papers(26.2, -100.6, 1.3, 4, G); s.cans(26.3, -101.9, 0.7, 2, G); s.put('stretcher', 25.2, -96.4, 0.5, { y: G }); s.trail([[50.6, -99.6], [47.2, -96.4], [40.2, -94.2], [31.4, -95.2], [25.4, -93.9], [22.2, -93.0]], 0.7, G);
+  s.decal('blood_pool', 38.2, -93.9, 0.5, 1.8, 1.5, { y: G, alpha: 0.85 });
+  s.put('whiteboard', 32.5, -105.55, -0.1, { y: G }); s.put('extinguisher', 33.0, -99.0, 1, { y: G + 0.087, roll: 1.5 }); s.decal('blood_hand', 29.0, -105.97, 0, 0.5, 0.5, { y: 1.65, pitch: H, alpha: 0.9 });
   // galleries: the ones who watched from above
   s.trail([[53.2, -88.4], [54.4, -80.2], [57.4, -73.0], [57.2, -60.6]], 0.7, G); s.papers(56.9, -76.0, 2.4, 3, G); s.belongings(56.8, -55.4, 2.2, 5, G); s.belongings(22.6, -66.0, 1.6, 4, G); s.body('blanket', 57.6, -47.8, 1.4, G); s.papers(37.5, -29.6, 4, 4, G); s.belongings(47.2, -28.6, 2.2, 4, G);
   s.fallenChairs('chair', 56.6, -90.2, 1.2, 2, G); s.put('barricade_pile', 57.2, -33.6, 0.5, { y: G, solid: { h: 1.2, pad: -0.15 } }); s.lantern(36.0, -33.2, G); s.cans(36.6, -32.8, 0.8, 4, G);
