@@ -138,7 +138,7 @@ def head(id):
     px = np.c_[uv0[:, 0] * 2048 - X0, (1 - uv0[:, 1]) * 2048 - Y0] - 0.5
     Q = (P - o) * 1000
     pos, ok = raster(Q.astype(np.float32), px, T)
-    # ---- the edges of the mesh: lids and lips
+    # ---- the edges of the mesh: lips; the opening of the eyes: where the lids touch the ball (the mesh is closed there)
     edge = {}
     for t in T:
         for a, b in ((0, 1), (1, 2), (2, 0)):
@@ -146,9 +146,13 @@ def head(id):
             edge[k] = None if k in edge else (t[a], t[b])
     E = [q for q in edge.values() if q]
     ex = (e[:, 0].min() + e[:, 0].max()) / 2 * 1000
-    lids = [q for q in E if all(abs(abs(Q[v, 0]) - ex) < 24 and abs(Q[v, 1]) < 14 and Q[v, 2] > -25 for v in q)]
+    ball = (e.max(0) - e.min(0)).max() / 2 * 1000
+    q = pos - np.array([0, 0, -ball])
+    q[..., 0] = np.abs(q[..., 0]) - ex
+    open_ = blur((np.linalg.norm(q, axis=-1) < ball + 0.7).astype(np.float32), 2) > 0.5
+    lid = ndi.distance_transform_edt(~open_)
     lips = [q for q in E if all(abs(Q[v, 0]) < 34 and -90 < Q[v, 1] < -48 and Q[v, 2] > -25 for v in q)]
-    return dict(pos=pos, ok=ok, px=px, Q=Q, lids=lids, lips=lips, ex=ex, T=T, fit=fit)
+    return dict(pos=pos, ok=ok, px=px, Q=Q, lid=lid, lips=lips, ex=ex, T=T, fit=fit)
 
 
 def line_dist(segs, px):
@@ -174,7 +178,7 @@ def make(id):
     yy, xx = np.mgrid[0:R, 0:R].astype(np.float32)
     side = np.where(x < 0, -1, 1)
     ex = H['ex']
-    lid, lipd = line_dist(H['lids'], H['px']), line_dist(H['lips'], H['px'])
+    lid, lipd = H['lid'], line_dist(H['lips'], H['px'])
     inside = H['ok']
     # ---- skin in the photograph: like the cheeks, not darker than its surroundings by much; old hair, beards and brows are not
     L = S @ [0.2126, 0.7152, 0.0722]
@@ -233,6 +237,12 @@ def make(id):
     gain = 1.0 + 0.35 * age + 0.25 * feature
     d = wall * (1 - g3) + np.maximum(d, 0.03) ** gain[..., None] * g3
     form = form * g3[..., 0] + 1 - g3[..., 0]
+    # the upper lid is a narrow strip that is pulled out long when the eye closes: no roots of lashes in it, the tone of the strip under the crease, its own grain
+    above = v > np.interp(u, [ex - 18, ex, ex + 18], [-4, 0.5, -2])
+    lidband = above * smooth(26, 21, np.abs(u - ex)) * smooth(14, 10, lid)
+    clean = above * smooth(9, 11, lid) * smooth(17, 14, lid) * (np.abs(u - ex) < 26) + 1e-3 * (lid > 9)
+    tone = np.stack([ndi.gaussian_filter(d[..., i] * clean, (9, 7)) for i in range(3)], -1) / np.maximum(ndi.gaussian_filter(clean.astype(np.float32), (9, 7)), 1e-5)[..., None]
+    d = d * (1 - lidband[..., None]) + tone * (1 + (wall - 1) * 0.35) * lidband[..., None]
     C = 0.5 * d * form[..., None]
     # ---- Indian skin
     blob = lambda a, b, sa, sb: np.exp(-((u - a) / sa) ** 2 - ((v - b) / sb) ** 2)
@@ -245,7 +255,6 @@ def make(id):
     mul = lambda k, c: (1 - k[..., None] * (1 - np.array(c, np.float32)))
     Z *= mul(eye_dark, (0.70, 0.645, 0.66)) * mul(mouth, (0.86, 0.80, 0.80)) * mul(warm, (1.04, 0.935, 0.90)) * mul(brow_, (0.95, 0.93, 0.90)) * mul(smooth(-92, -120, v), (0.84, 0.81, 0.80))
     Z *= 1 + (noise(28) * 0.022 + noise(9) * 0.014)[..., None] * np.array([0.7, 1.0, 1.15]) + (noise(50) * 0.016)[..., None] * np.array([-0.3, 0.6, 1.2])
-    skin_only = 1 - smooth(0.0, 0.5, blur((lid < 2).astype(np.float32), 1))
     # ---- lips, from the line between them to the edge of the red (the same place on every head, a little different in shape)
     lx = (xx - R / 2) / 92.0
     up_ = 665 - (33 * (1 - np.clip(np.abs(lx), 0, 1) ** 2.2) ** 0.8 - 5.5 * np.exp(-(lx / 0.10) ** 2) + (2 if female else -3) * (1 - lx ** 2))
@@ -264,15 +273,10 @@ def make(id):
     C = C * Z
     C = C * (1 - lip[..., None]) + LIP * lip[..., None]
     C *= (1 - 0.45 * np.exp(-(((np.abs(lx) - 1.0) * 92 / 7) ** 2 + ((yy - 667) / 7) ** 2)))[..., None] # corners
-    # ---- lids: the edge with its roots of lashes, wet rim, the crease over it
-    above = v > np.interp(u, [ex - 18, ex, ex + 18], [-4, 0.5, -2])
-    near = np.abs(u - ex) < 25
+    # ---- the edge of the upper lid, with its roots of lashes
     kaj = W.get('kajal', 0.0)
-    rim_up, rim_lo = np.exp(-(lid / (3.2 + 2.6 * kaj)) ** 2) * above * near, np.exp(-(np.maximum(lid - 2, 0) / (1.6 + 2.6 * kaj)) ** 2) * ~above * near
-    dark_up, dark_lo = 0.80 + 0.15 * kaj, 0.30 + 0.55 * kaj
-    C *= (1 - rim_up * dark_up)[..., None] * (1 - rim_lo * dark_lo)[..., None]
-    wet = np.exp(-(lid / 1.8) ** 2) * ~above * near * (1 - kaj * 0.7)
-    C = C * (1 - wet[..., None]) + 0.5 * np.array([0.88, 0.62, 0.56]) * wet[..., None]
+    rim_up = np.exp(-(lid / (1.5 + 1.6 * kaj)) ** 2) * above * (np.abs(u - ex) < 25)
+    C *= (1 - rim_up * (0.62 + 0.3 * kaj))[..., None]
     # ---- moles, freckles of the older ones, marks
     sk = (good > 0.5) & (feature < 0.1) & inside & (v < 45) & (v > -95) & (u < 62)
     ys, xs = np.nonzero(sk)
@@ -359,8 +363,9 @@ def make(id):
             h2.add(x0, y0, down(x[y0, x0], 0) + rng.normal(0, 0.30), ln, 0.85 if kind == 'full' else 0.62, rng.uniform(0.45, 1.0) * {'shade': 0.45, 'stubble': 0.75, 'young': 0.7, 'full': 1.0, 'moustache': 0.5, 'grey': 0.8}[kind], rng.normal(0, 0.3))
         A = np.maximum(A, h2.map())
         if kind == 'full':
-            C *= 1 - (blur(dens, 2) * amount * 0.42)[..., None]
-            A = np.maximum(A, blur(dens, 2) * amount * 0.84 * np.clip(0.8 + 0.35 * noise(1.2), 0.3, 1.2))
+            full = blur(dens, 2) ** 0.6 * amount
+            C *= 1 - (full * 0.45)[..., None]
+            A = np.maximum(A, np.minimum(full * 0.78 * np.clip(0.95 + 0.14 * noise(1.2), 0.5, 1.15), 0.84))
         if kind in ('moustache', 'grey', 'full', 'young'):
             size = {'moustache': 1.0, 'grey': 0.95, 'full': 0.72, 'young': 0.40}[kind]
             m, sh = moustache(H, rng, size, {'moustache': 3600, 'grey': 2200, 'full': 2400, 'young': 1500}[kind], 0.5 if kind == 'young' else 1.0, 0.30 if kind == 'grey' else 0.62)
@@ -390,9 +395,10 @@ def make(id):
     c1, c2 = (abs(np.corrcoef(hp[probe], q[probe])[0, 1]) for q in (s1, s2))
     flip = 1.0
     bad = 1 - g3[..., 0] * (1 - brow_zone * 0.8)
+    nx, ny = (q * (1 - lidband) + blur(q, 6) * lidband for q in (nx, ny))
     nx, ny = (q * (1 - bad) + blur(q, 9) * bad for q in (nx, ny))
     hgt = np.clip(hp, -0.35, 0.25) * 0.9 * (1 - lip) * (1 - feature * 0.6) + lip * (-lipline * 0.16 + hp * 0.3) + A * 0.14
-    hgt += np.exp(-((lid - 1) / 2.0) ** 2) * near * 0.0
+    hgt = hgt * (1 - lidband)
     gx, gy = np.gradient(blur(hgt, 0.7), axis=1), np.gradient(blur(hgt, 0.7), axis=0)
     nx -= gx * 2.2
     ny += gy * 2.2 * flip
@@ -402,7 +408,6 @@ def make(id):
     oil = np.clip(blob(0, 40, 36, 15) * 0.7 + blob(0, -12, 7, 26) * 0.8 + blob(0, -34, 11, 9) * 0.95 + blob(40, -14, 16, 8) * 0.7 + blob(0, -97, 13, 9) * 0.5, 0, 1)
     rough = 0.60 - 0.17 * oil + 0.05 * (1 - oil) * np.clip(noise(6) * 0.5, -1, 1) - np.clip(hp, -0.3, 0.3) * 0.25
     rough = rough * (1 - lip) + (0.53 + 0.08 * lipline - 0.08 * np.exp(-(lx / 0.4) ** 2 - ((yy - 690) / 9) ** 2)) * lip
-    rough = rough * (1 - rim_lo * 0.12 * (lid < 4))
     rough = rough * (1 - A) + 0.62 * A
     # ---- where it takes over: the front of the head, without an edge
     e_ = np.minimum(np.minimum(xx, R - 1 - xx), np.minimum(yy, R - 1 - yy))
