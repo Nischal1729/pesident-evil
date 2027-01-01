@@ -278,6 +278,17 @@ export class SurvivorView extends CharView {
   /** its weapon lies on the floor; the empty magazine is to be let go of; it was, in this reload */
   private laid = false; private shed = false; private emptied = false;
 
+  /** People in the lounge: on a chair, on the phone, asleep. `act` is the name of a clip; `lie` is the end of the fall, breathing. */
+  private settled(act: string, bind: number, n: number): void {
+    const p = this.pose, r = this.rig, c = this.ctx.clips.map.get(act === 'lie' ? 'collapse' : act); // (the movements for scenes come a moment after the start)
+    if (!c) return;
+    p.reset();
+    sample(p, c, act === 'lie' ? c.dur - 0.01 : this.t + (this.s.look.seed * 1.37) % 7, 1, bind);
+    if (act === 'lie') { const b = Math.sin(this.t * 1.25 + this.s.look.seed) * 0.022; p.turn(B.Spine1, b, 0, 0); p.turn(B.Spine2, -b * 0.6, 0, 0); }
+    p.fk(r, n);
+    if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); }
+  }
+
   /** somebody brought along who has sat down (a civilian who "aims", encore.ts) */
   private sit = 0;
 
@@ -406,6 +417,7 @@ export class SurvivorView extends CharView {
     if (this.show > 0.02) this.showPose(this.show); else if (this.card) this.card.visible = false;
     if (s.mantle) this.climb(s.mantle.t);
     if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); if (this.round?.visible) this.pinch(); }
+    if (civil && !an.dead && this.speed < 0.25 && s.look?.act) this.settled(s.look.act, bind, n);
     this.sit = damp(this.sit, civil && an.aiming ? 1 : 0, 9, dt);
     if (this.sit > 0.5) { p.reset(); audiencePose(p, r, this.t, 0.37, 0.3, 0.5, 0, 0); if (n > 23) { p.fkFingers(r, n, false); p.fkFingers(r, n, true); } }
     if (this.arrow) this.arrow.visible = an.reloading ? an.reloadP > 0.88 : (s.weapons?.[s.current]?.mag ?? 1) > 0; // shot away until the next bolt lies on the rail

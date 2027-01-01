@@ -187,15 +187,24 @@ const L_ARJUN = { body: 'male' as const, skin: '#a36a45', hair: '#161210', shirt
 const L_MEERA = { body: 'female' as const, skin: '#a36a45', hair: '#0e0c0b', shirt: '#d9b04a', pants: '#2d2d30', shoes: '#222222', seed: 83 };
 /** People who made it, sitting about in the lounge: more of them as the night goes on. */
 function lounge(c: Ctx, n: number): void {
-  const w = c.w, L = S.lounge;
-  const have = w.survivors.filter((q) => q.civil && q.name === 'Student').length;
-  const at: [number, number, number][] = [[62, -88.6, 0.6], [63.4, -87.4, 3.6], [69.4, -88.8, 1.2], [70.8, -88, 4.2], [77.8, -86, 2.2], [78.6, -84.4, 4.6], [61.2, -82.4, 5], [73.6, -84.6, 0.2]];
+  const w = c.w, y = S.loungeSpots.ammo.pos[1], have = w.survivors.filter((q) => q.civil && q.name === 'Student').length;
+  // on the phone at the window, on the beds and round the table, in twos on the floor, at the other window
+  const at: [number, number, number, string, number][] = [[66.58, -79.95, -Math.PI / 2, 'sitTableF', 0], [60.35, -77.6, 1.3, 'phoneF', 0], [68.22, -79.95, Math.PI / 2, 'sitTableM', 0], [63.15, -79.55, 0, 'lie', 0.16], [76.9, -81.9, 1.5, 'crouchTalkF', 0], [80.0, -81.6, -1.5, 'lookM', 0], [77.9, -81.8, -1.4, 'crouchF', 0], [70.3, -80.6, 2.6, 'hearSadM', 0]];
   const shirts = ['#3d6ea8', '#a33b32', '#2f6b52', '#d9b04a', '#5a4b7c', '#e8e4da', '#c98a9b', '#1f2937'];
   for (let i = have; i < Math.min(n, at.length); i++) {
-    const [x, z, yaw] = at[i];
-    w.addCivil('Student', i % 2 ? 'female' : 'male', { body: i % 2 ? 'female' : 'male', skin: ['#8d5a3b', '#a36a45', '#c68e62', '#6b3f28'][i % 4], hair: '#161210', shirt: shirts[i], pants: '#2b3a55', shoes: '#222222', seed: 90 + i }, [x, S.loungeSpots.ammo.pos[1], z], yaw);
+    const [x, z, yaw, act, h] = at[i], f = act.endsWith('F');
+    w.addCivil('Student', f ? 'female' : 'male', { body: f ? 'female' : 'male', skin: ['#8d5a3b', '#a36a45', '#c68e62', '#6b3f28'][i % 4], hair: '#161210', shirt: shirts[i], pants: '#2b3a55', shoes: '#222222', seed: 90 + i, act }, [x, y + h, z], yaw);
   }
-  void L;
+  residents(c);
+}
+/** Whoever was brought in is there, next to what they do for everybody. */
+export function residents(c: Ctx): void {
+  const w = c.w, y = S.loungeSpots.ammo.pos[1], at: Record<string, [number, number, number, string]> = { leela: [64.1, -77.75, 2.9, 'noteF'], shanthamma: [63.0, -82.35, Math.PI, 'waitF'], zoya: [72.9, -82.5, 2.6, 'waitF'], kiran: [66.15, -77.75, Math.PI, 'workM'], divya: [64.45, -78.55, 2.4, 'crouchF'] };
+  for (const r of [...RESCUES, { id: 'divya', name: 'Divya', voice: 'female' as const, look: L_DIVYA }]) {
+    const a = at[r.id];
+    if (!a || !w.shared.rescued.includes(r.id) || w.survivors.some((q) => q.civil && q.name === r.name && q.look.act)) continue;
+    w.addCivil(r.name, r.voice, { ...r.look, act: a[3] }, [a[0], y, a[1]], a[2]);
+  }
 }
 function gone(c: Ctx, s: Survivor): void { c.w.removeSurvivor(s.id); c.w.events.emit('civil', { id: s.id, gone: true, name: s.name, look: s.look, voice: s.voice }); }
 
@@ -210,6 +219,7 @@ function openServices(c: Ctx): void {
   if (!have('vest')) vestRail(c, 'vest', L.vest);
   if (!have('squad_kit')) squadLocker(c, 'squad_kit', L.lockers);
   PERK_IDS.forEach((k, i) => perkCounter(c, k, L.perks[i])); // re-made so a rescued cook changes the price
+  residents(c);
   if (w.shared.rescued.includes('leela') && !have('med_l')) medPoint(c, 'med_l', L.med);
   if (w.shared.rescued.includes('zoya') && !have('arm_l')) armoury(c, 'arm_l', L.armoury);
 }

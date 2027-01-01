@@ -94,6 +94,8 @@ export interface Look {
   pants: string;
   shoes: string;
   accessory?: string;
+  /** somebody who has settled down: the movement they are in while they stay where they are (render/chars/survivor.ts `settled`) */
+  act?: string;
   seed: number;
 }
 
