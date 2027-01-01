@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { getMaterialDetail, injectWorldLighting, worldUniforms, type PBRSet } from './materials';
 import { foliageTextures } from './vegetation/atlas';
 import { bakeImpostors, impostorLod, impostorMaterial, impostorQuads, MAX_VARIANTS, type BakedImpostors, type ImpostorQuad } from './vegetation/impostor';
-import { patchVegetation } from './vegetation/shaders';
+import { frame as view } from '../render/frame';
+import { patchVegetation, vegTaa } from './vegetation/shaders';
 import { generateTree, SPECIES_VARIANTS, TRUNK_R, type SpeciesKey, type TreeModel } from './vegetation/treeGen';
 
 export type TreeSpecies = SpeciesKey;
@@ -120,7 +121,7 @@ export class TreeSystem {
     this.barkDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     patchVegetation(this.barkDepth, { wind: true, fade: true });
     this.leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex.leaves, alphaTest: 0.5, side: THREE.DoubleSide });
-    patchVegetation(this.leafDepth, { wind: true, fade: true, leaf: true });
+    patchVegetation(this.leafDepth, { wind: true, fade: true, leaf: true, depth: true });
     // hide until the atlases arrive (an unloaded texture samples opaque black)
     this.barkMat.visible = tex.barkLoaded;
     this.leafMat.visible = tex.leavesLoaded;
@@ -322,6 +323,7 @@ export class TreeSystem {
     if (frame === this.lastFrame) return;
     if (!(camera as THREE.PerspectiveCamera).isPerspectiveCamera) return;
     this.lastFrame = frame;
+    vegTaa.value = view.taa ? 1 + (view.no % 16) : 0;
     const tex = foliageTextures();
     if (!this.baked && !this.bakeFailed && tex.leavesLoaded && tex.barkLoaded) this.bake(renderer);
     const useImp = !!this.baked;

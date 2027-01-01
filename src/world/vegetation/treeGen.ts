@@ -237,7 +237,10 @@ interface CrownSpec {
   /** Clumps lie beyond this fraction of the crown radius. */
   shell: number;
   tip: number;
-  leaf: { cells: [number, number][]; size: [number, number]; cards: number; sky?: number; hang?: number; flower?: [number, number] };
+  /** Clumps squashed to shelves: their height as a fraction of their width (default 0.7). */
+  shelf?: number;
+  /** `flat`: 0 cards at all angles … 1 sprays lying level, as feathery leaves do (seen from the side the crown is thin layers with sky between). */
+  leaf: { cells: [number, number][]; size: [number, number]; cards: number; sky?: number; hang?: number; flat?: number; flower?: [number, number] };
   bark: BarkId; barkTint: RGB; leafTint: RGB; bend?: number; aoMin?: number; stems?: number; roots?: number; lobes?: number; far?: { every: number; scale: number };
 }
 
@@ -254,7 +257,7 @@ function crownTree(S: CrownSpec, seed: number): Plant {
   const px: number[] = [], py: number[] = [], pz: number[] = [];
   for (const c of clumps) {
     const m = Math.round((S.points / S.clumps) * R.f(0.65, 1.35)), cr = S.clumpR * R.f(0.75, 1.25);
-    for (let k = 0; k < m; k++) { const p = R.unit().multiplyScalar(cr * Math.cbrt(R.f())); p.y *= 0.7; p.add(c); if (inside(p) < 1.05 && p.y > S.trunkH * 0.75) { px.push(p.x); py.push(p.y); pz.push(p.z); } }
+    for (let k = 0; k < m; k++) { const p = R.unit().multiplyScalar(cr * Math.cbrt(R.f())); p.y *= S.shelf ?? 0.7; p.add(c); if (inside(p) < 1.05 && p.y > S.trunkH * 0.75) { px.push(p.x); py.push(p.y); pz.push(p.z); } }
   }
   // trunk(s) and scaffold limbs
   const grown: number[] = [];
@@ -308,9 +311,9 @@ function crownTree(S: CrownSpec, seed: number): Plant {
   for (const i of sites) for (let k = 0; k < Math.ceil(per); k++) {
     if (R.f() > (per > 1 ? per / Math.ceil(per) : keep)) continue;
     const p = W.p(i), d = W.dir(i), out = v3(p.x, (p.y - E.cy) * 0.5, p.z).normalize();
-    const up = d.clone().multiplyScalar(0.7).addScaledVector(out, 0.35).addScaledVector(R.unit(), 0.75);
-    up.y += (S.leaf.sky ?? 0.15) - (S.leaf.hang ?? 0); up.normalize();
-    const n0 = out.multiplyScalar(0.5).addScaledVector(UP, 0.9).addScaledVector(R.unit(), 0.75), sd = v3().crossVectors(up, n0).normalize(), n = v3().crossVectors(sd, up).normalize();
+    const fl = S.leaf.flat ?? 0, up = d.clone().multiplyScalar(0.7).addScaledVector(out, 0.35).addScaledVector(R.unit(), 0.75);
+    up.y = up.y * (1 - fl * 0.8) + (S.leaf.sky ?? 0.15) - (S.leaf.hang ?? 0); up.normalize();
+    const n0 = out.multiplyScalar(0.5 - 0.3 * fl).addScaledVector(UP, 0.9 + 1.3 * fl).addScaledVector(R.unit(), 0.75 - 0.3 * fl), sd = v3().crossVectors(up, n0).normalize(), n = v3().crossVectors(sd, up).normalize();
     let pick = R.f(0, tot), cell = S.leaf.cells[0][0];
     for (const [c, w] of S.leaf.cells) { pick -= w; if (pick <= 0) { cell = c; break; } }
     if (S.leaf.flower && p.y > E.cy && R.f() < S.leaf.flower[1]) cell = S.leaf.flower[0];
@@ -436,17 +439,17 @@ export type SpeciesKey = 'rain' | 'ashoka' | 'gulmohar' | 'copperpod' | 'neem' |
 
 const SPECS: Partial<Record<SpeciesKey, (v: number) => CrownSpec>> = {
   // Samanea saman: short trunk, massive spreading limbs, wide clumped dome
-  rain: (v) => ({ H: 11.5, trunkH: 2.5 + (v % 3) * 0.3, trunkR: 0.42, flare: 0.6, lean: 0.1, env: { cy: 6.9, rx: 8.6 + (v % 2) * 0.6, ry: 4.3, flat: 0.5 }, limbs: [4, 6], angle: [38, 62], reach: [0.4, 0.58], clumps: 40, clumpR: 1.55, points: 860, step: 0.42, gnarl: 0.11, up: -0.01, shell: 0.62, tip: 0.008,
-    leaf: { cells: [[CELL.rain, 1]], size: [0.95, 1.4], cards: 1900, sky: 0.12 }, bark: BARK.rough, barkTint: [0.86, 0.82, 0.77], leafTint: [1.22, 1.2, 0.98], aoMin: 0.42, lobes: 5 }),
+  rain: (v) => ({ H: 11, trunkH: 1.7 + (v % 3) * 0.3, trunkR: 0.36, flare: 0.5, lean: 0.12, env: { cy: 6.7, rx: 7.6 + (v % 2) * 0.6, ry: 4.1, flat: 0.62 }, limbs: [3, 5], angle: [24, 50], reach: [0.5, 0.7], clumps: 36, clumpR: 1.6, shelf: 0.3, points: 820, step: 0.4, gnarl: 0.13, up: 0.01, shell: 0.45, tip: 0.0085,
+    leaf: { cells: [[CELL.rain, 1]], size: [0.8, 1.2], cards: 1250, sky: 0.08, flat: 0.8 }, bark: BARK.rough, barkTint: [0.55, 0.51, 0.47], leafTint: [1.2, 1.16, 0.98], bend: 0.6, aoMin: 0.6, lobes: 5 }),
   // Delonix regia: flat umbrella of feathery sprays, a few flower clusters
-  gulmohar: (v) => ({ H: 8.5, trunkH: 2.3 + (v % 3) * 0.3, trunkR: 0.3, flare: 0.5, lean: 0.14, env: { cy: 5.6, rx: 6.6, ry: 2.6, flat: 0.45 }, limbs: [4, 5], angle: [44, 66], reach: [0.42, 0.62], clumps: 28, clumpR: 1.3, points: 600, step: 0.36, gnarl: 0.13, up: 0, shell: 0.5, tip: 0.0075,
-    leaf: { cells: [[CELL.rain, 0.8], [CELL.gulmohar, 0.2]], flower: [CELL.gulmohar, 0.3], size: [0.95, 1.3], cards: 1150, hang: 0.1 }, bark: BARK.smooth, barkTint: [0.95, 0.9, 0.84], leafTint: [1.3, 1.28, 0.95], aoMin: 0.5 }),
+  gulmohar: (v) => ({ H: 8.5, trunkH: 1.7 + (v % 3) * 0.3, trunkR: 0.28, flare: 0.5, lean: 0.14, env: { cy: 5.5, rx: 6.0, ry: 2.8, flat: 0.5 }, limbs: [3, 5], angle: [30, 58], reach: [0.5, 0.7], clumps: 28, clumpR: 1.4, shelf: 0.28, points: 600, step: 0.36, gnarl: 0.14, up: 0.01, shell: 0.42, tip: 0.008,
+    leaf: { cells: [[CELL.rain, 0.8], [CELL.gulmohar, 0.2]], flower: [CELL.gulmohar, 0.3], size: [0.8, 1.15], cards: 800, flat: 0.85 }, bark: BARK.smooth, barkTint: [0.72, 0.68, 0.63], leafTint: [1.3, 1.26, 0.98], bend: 0.6, aoMin: 0.62 }),
   // Peltophorum pterocarpum: rounded crown, yellow panicles on top
-  copperpod: (v) => ({ H: 9.5, trunkH: 2.4, trunkR: 0.26, flare: 0.4, lean: 0.07, leader: 5.4 + (v % 3) * 0.4, env: { cy: 6.2, rx: 4.0, ry: 3.6, flat: 0.8 }, limbs: [6, 8], angle: [36, 62], reach: [0.45, 0.7], clumps: 26, clumpR: 1.15, points: 560, step: 0.34, gnarl: 0.11, up: 0.03, shell: 0.5, tip: 0.007,
-    leaf: { cells: [[CELL.rain, 1]], flower: [CELL.copperpod, 0.3], size: [0.85, 1.2], cards: 1150 }, bark: BARK.smooth, barkTint: [0.9, 0.88, 0.85], leafTint: [1.18, 1.18, 0.98], aoMin: 0.44 }),
+  copperpod: (v) => ({ H: 9.5, trunkH: 2.0 + (v % 3) * 0.3, trunkR: 0.24, flare: 0.4, lean: 0.08, leader: 4.6 + (v % 3) * 0.4, env: { cy: 6.1, rx: 4.3, ry: 3.6, flat: 0.8 }, limbs: [5, 7], angle: [30, 56], reach: [0.5, 0.74], clumps: 26, clumpR: 1.2, shelf: 0.34, points: 580, step: 0.34, gnarl: 0.13, up: 0.03, shell: 0.42, tip: 0.0075,
+    leaf: { cells: [[CELL.rain, 1]], flower: [CELL.copperpod, 0.3], size: [0.75, 1.1], cards: 820, flat: 0.7 }, bark: BARK.smooth, barkTint: [0.62, 0.59, 0.56], leafTint: [1.18, 1.16, 0.98], bend: 0.62, aoMin: 0.58 }),
   // Azadirachta indica: medium trunk, airy round crown of pinnate sprays
-  neem: (v) => ({ H: 9, trunkH: 2.5 + (v % 3) * 0.25, trunkR: 0.24, flare: 0.4, lean: 0.12, env: { cy: 5.9, rx: 4.1, ry: 3.2, flat: 0.75 }, limbs: [4, 6], angle: [28, 56], reach: [0.45, 0.68], clumps: 24, clumpR: 1.05, points: 520, step: 0.33, gnarl: 0.13, up: 0.02, shell: 0.42, tip: 0.007,
-    leaf: { cells: [[CELL.neem, 1]], size: [0.75, 1.1], cards: 1050, hang: 0.22 }, bark: BARK.rough, barkTint: [0.92, 0.86, 0.8], leafTint: [1.22, 1.2, 0.95], aoMin: 0.48 }),
+  neem: (v) => ({ H: 9, trunkH: 2.2 + (v % 3) * 0.25, trunkR: 0.24, flare: 0.4, lean: 0.12, env: { cy: 5.9, rx: 4.1, ry: 3.2, flat: 0.75 }, limbs: [4, 6], angle: [26, 54], reach: [0.5, 0.72], clumps: 24, clumpR: 1.05, shelf: 0.5, points: 520, step: 0.33, gnarl: 0.14, up: 0.02, shell: 0.4, tip: 0.0075,
+    leaf: { cells: [[CELL.neem, 1]], size: [0.72, 1.05], cards: 820, hang: 0.22, flat: 0.35 }, bark: BARK.rough, barkTint: [0.66, 0.61, 0.56], leafTint: [1.22, 1.18, 0.98], bend: 0.65, aoMin: 0.56 }),
   // Magnolia champaca: clear stem, upright oval head of long glossy leaves (the planters along the GJB colonnade)
   champa: (v) => ({ H: 4.4, trunkH: 1.5 + (v % 3) * 0.12, trunkR: 0.062, flare: 0.25, lean: 0.06, leader: 2.7, env: { cy: 3.0, rx: 1.12, ry: 1.2, flat: 0.95 }, limbs: [5, 7], angle: [28, 58], reach: [0.5, 0.75], clumps: 14, clumpR: 0.4, points: 130, step: 0.17, gnarl: 0.1, up: 0.05, shell: 0.4, tip: 0.0045,
     leaf: { cells: [[CELL.champa, 1]], size: [0.46, 0.68], cards: 270, sky: 0.25 }, bark: BARK.smooth, barkTint: [0.9, 0.86, 0.8], leafTint: [1.15, 1.15, 0.95], bend: 0.68, aoMin: 0.45, far: { every: 2, scale: 1.35 } }),
