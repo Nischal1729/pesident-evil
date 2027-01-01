@@ -85,6 +85,8 @@ export class Ctx {
   /** Queue lines and wait until the last has been spoken. */
   *speak(...ids: string[]): Gen { this.say(...ids); yield () => !this.voiceQ.length && this.voiceT <= 0; }
   /** Nobody is talking or about to. */
+  /** a scene that needs the room to itself is on: no small talk, no new errands */
+  engaged = false;
   get silent(): boolean { return !this.voiceQ.length && this.voiceT <= 0; }
   /** Cut to a line now. */
   shout(id: string): void { this.voiceQ.unshift(id); this.voiceT = Math.min(this.voiceT, 0.05); }
