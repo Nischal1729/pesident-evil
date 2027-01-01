@@ -42,7 +42,7 @@ export function gateAndRoad(s: Stage): void {
   s.put('lathi', 140.1, -134.3, 0.7); s.put('helmet', 140.5, -124.4, 1, { color: 0x3a3226 }); s.put('megaphone', 139.8, -135.0, 2);
   s.decal('skid', 134.4, -133.6, 0.12, 5.2, 1.8, { alpha: 0.8, big: true }); s.decal('skid', 131.6, -124.0, -0.2, 5.0, 1.8, { alpha: 0.7, big: true });
   // cars that tried
-  s.veh('car_open', ...BED_WRECKS[0], { color: 0x1f4aa0 });
+  s.veh('car_open', ...BED_WRECKS[0], { color: 0x24385c });
   s.decal('glass', 139.4, -134.0, 0.4, 1.6, 1.3); s.decal('oil', 136.4, -133.9, 0.2, 1.8, 1.3, { alpha: 0.8 });
   s.put('trolley', 134.6, -132.6, 0.6, { pitch: -PI / 2, y: 0.18 }); s.put('trolley', 133.9, -133.8, 2.0); s.put('duffel', 135.3, -132.1, 1.1); s.put('clothes', 134.2, -132.0, 0.4); s.put('clothes', 133.3, -132.6, 2.4);
   s.veh('auto', 131.2, -123.2, 2.5, { steer: -0.55, flat: 1 }); s.decal('oil', 132.2, -124.0, 0.6, 1.2, 0.9, { alpha: 0.8 });
@@ -93,7 +93,7 @@ export function ringRoad(s: Stage): void {
   const dy = Math.atan2(ORR.dir[0], ORR.dir[1]);
   const half = (ORR.width - ORR.median) / 2;
   const lane = [0.5, 1.5, 2.5].map((k) => ORR.median / 2 + (half / 3) * k);
-  const paint = [0xe9e9e6, 0xb9bdc2, 0xa3161a, 0x1f4aa0, 0x5d6166, 0x2f3b2d, 0x7a5a2c];
+  const paint = [0xe9e9e6, 0xb9bdc2, 0x741618, 0x24385c, 0x5d6166, 0xe4e3dd, 0x6f6459];
   const at = (t: number, off: number) => orrPoint(t, off);
   // burnt-out city bus across the near carriageway: the end of the street, seen from the gate
   const jam = (t0: number, t1: number, side: number, dens: number) => {
@@ -101,7 +101,8 @@ export function ringRoad(s: Stage): void {
       if (s.R() > dens) continue;
       const [x, z] = at(t, side * (lane[k] + s.span(-0.3, 0.3)));
       const yaw = dy + (side < 0 ? PI : 0) + (s.R() < 0.75 ? s.span(-0.12, 0.12) : s.span(-0.7, 0.7)), r = s.R();
-      s.veh(r < 0.1 ? 'auto' : r < 0.2 ? 'car_open' : r < 0.27 ? 'car_burnt' : 'car', x, z, yaw, { color: s.pick(paint), margin: 0.08 });
+      const color = s.pick(paint); // autos keep their own green and yellow
+      s.veh(r < 0.1 ? 'auto' : r < 0.2 ? 'car_open' : r < 0.27 ? 'car_burnt' : 'car', x, z, yaw, { color: r < 0.1 ? undefined : color, margin: 0.08 });
     }
   };
   const gt = (164 - ORR.origin[0]) * ORR.dir[0] + (-131.5 - ORR.origin[1]) * ORR.dir[1];

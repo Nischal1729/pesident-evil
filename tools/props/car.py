@@ -16,7 +16,7 @@ import lib
 import vlib
 from lib import V, Mat, Proj
 from vlib import curve, lin, rect, rounded
-from two_wheelers import plate_mat, arc_part
+from two_wheelers import plate_mat
 
 FA, RA, RT = 1.18, -1.27, 0.305          # axles, tyre radius
 W = 0.865                                # half width of the sheet metal
@@ -235,7 +235,7 @@ def materials(lod, kind):
     w = lambda k: {'uv_weight': k}
     beige = kind == 'sedan'
     return {
-        'paint': lib.pbr('car_paint', PAINT, 0.24, var=0.02, var_scale=6, tint=1.0, grime=0.85, grime_z=(0.14, 0.74), grime_col='#94836a', rough_var=0.07),
+        'paint': lib.pbr('car_paint', PAINT, 0.13, var=0.02, var_scale=6, tint=1.0, grime=0.80, grime_z=(0.14, 0.66), grime_col='#94836a', rough_var=0.05),
         'black': lib.pbr('car_black', '#17181a', 0.62, var=0.06, grime=0.5, grime_z=(0.12, 0.5), grime_col='#6b5d4a', **w(0.6)),
         'gloss': lib.solid('car_gloss', '#0b0c0d', 0.22), 'gap': lib.solid('car_gap', '#070707', 0.9),
         'dark': lib.pbr('car_dark', '#1c1d1f', 0.75, var=0.08, **w(0.3)),
@@ -562,13 +562,13 @@ def build(kind='hatch', lod=False):
         soft(vlib.panel('ind', vlib.offset(L, 0.005, ref), side(rounded([(a - 0.032, 0.800), (a + 0.032, 0.800), (a + 0.032, 0.818), (a - 0.032, 0.818)], 0.007, 2), sg), [], m['amber'], step=0.05, ref=ref, thick=0.006))
         if sg > 0:
             a = R.at_u(-1.40)
-            P.append(vlib.ribbon('filler', L, rounded([(a - 0.075, 0.795), (a + 0.075, 0.795), (a + 0.075, 0.930), (a - 0.075, 0.930)], 0.03, 4), 0.004, m['gap'], ref=ref, step=0.06, closed=True)) if not sedan else None
+            P.append(vlib.ribbon('filler', L, rounded([(a - 0.075, 0.795), (a + 0.075, 0.795), (a + 0.075, 0.930), (a - 0.075, 0.930)], 0.03, 4), 0.004, m['gap'], ref=ref, step=0.06, closed=True, out=0.006)) if not sedan else None
 
     # ---- joints of the plastic bumpers and the tail gate
     gapm = m['gap']
     for sg in (-1, 1):
-        P.append(vlib.ribbon('fjoint', L, side([(R.at_u(FA + 0.31), 0.560), (R.at_u(1.555), 0.615), (R.at_u(1.60), 0.735)], sg), 0.0045, gapm, ref=ref, step=0.03, out=0.002))
-        P.append(vlib.ribbon('rjoint', L, side([(R.at_u(RA - 0.34), 0.560), (R.at_u(S.tail + 0.22), 0.640), (R.at_u(S.tail + 0.21), tz[0] + 0.03)], sg), 0.0045, gapm, ref=ref, step=0.03, out=0.002))
+        P.append(vlib.ribbon('fjoint', L, side([(R.at_u(FA + 0.31), 0.560), (R.at_u(1.555), 0.615), (R.at_u(1.60), 0.735)], sg), 0.0045, gapm, ref=ref, step=0.03, out=0.007))
+        P.append(vlib.ribbon('rjoint', L, side([(R.at_u(RA - 0.34), 0.560), (R.at_u(S.tail + 0.22), 0.640), (R.at_u(S.tail + 0.21), tz[0] + 0.03)], sg), 0.0045, gapm, ref=ref, step=0.03, out=0.007))
     for sg in (-1, 1):
         P.append(vlib.ribbon('gate', L, side(([(H - 0.80, zt(H - 0.80)), (H - 0.80, tz[1] + 0.014), (rs(0.49), tz[1] + 0.014)] if not sedan else [(rs(0.49), zt(H))]) + [(rs(0.485), tz[0] + 0.03), (rs(0.485), 0.66), (rs(0.45), 0.634), (H, 0.634)], sg), 0.0045, gapm, ref=ref, step=0.05, out=0.002))
         if not sedan:
@@ -686,8 +686,7 @@ def build(kind='hatch', lod=False):
     P.append(lib.box('panr', (1.02, 0.90, 0.05), loc=V(RA - 0.02, 0, 0.260), mat=m['under']))
     for uc in (FA, RA):
         for sg in (-1, 1):
-            o = arc_part('liner', uc, zc, 0.362, 0.372, 0.352, -14, 194, 12, m['under'], s0=sg * 0.686)
-            P.append(o)
+            P.append(vlib.well('liner', uc, zc, 0.362, sg, 0.508, lambda u, z: abs(L(R.at_u(u), z).x) - 0.010, -24, 204, 14, m['under']))
             P.append(lib.box('wellwall', (0.012, 0.74, 0.50), loc=V(uc, sg * 0.512, 0.46), mat=m['under']))
         P.append(lib.cyl('axle', 0.028, 1.40, loc=V(uc, 0, RT), mat=m['metal'], axis='X', segs=8))
 

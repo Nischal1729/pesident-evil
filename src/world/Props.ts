@@ -827,8 +827,9 @@ interface PlaceOpts extends FreeOpts {
 }
 interface Capsule { a: V2; b: V2; hw: number; minX: number; maxX: number; minZ: number; maxZ: number }
 
-export const CAR_PAINT = [0xe9e9e6, 0xb9bdc2, 0xa3161a, 0x1f4aa0, 0x5d6166]; // white, silver, red, blue, grey
-export const SCOOTER_PAINT = [0xe8e8e4, 0x17181b, 0xa81c1c, 0x1f3f8f, 0x7d8288, 0x5b1a24];
+/** white, silver, maroon, dark blue, grey, then white, silver, brown-grey and black again: what the city's roads are really made of */
+export const CAR_PAINT = [0xe9e9e6, 0xb9bdc2, 0x741618, 0x24385c, 0x5d6166, 0xe4e3dd, 0xa9adb1, 0x6f6459, 0x202226];
+export const SCOOTER_PAINT = [0xe8e8e4, 0x17181b, 0x96201e, 0x25365a, 0x7d8288, 0x5b1a24, 0x3a3d41, 0xcfd0cc, 0x2f4a45];
 
 /** canvas and paint of an auto, as the sun left them: multiplies the hood, less so the body */
 const AUTO_FADE: [number, number, number][] = [[1, 1, 1], [1, 1.02, 1.5], [0.86, 0.83, 0.82], [1.02, 0.9, 0.7], [0.97, 0.97, 1.2], [0.8, 0.76, 0.72]];
@@ -1592,7 +1593,7 @@ class Dresser {
       const cyaw = yaw + HALF_PI + 0.25;
       this.place('car_burnt', side[0], side[1], cyaw, { color: CAR_PAINT[1], margin: 0.05, laneOk: true, force: false, solid: { shape: 'rect', surface: 'metal' } });
       const tail = local(x, z, yaw, 0.9, -(bus.l / 2 + 2.3));
-      this.place('car', tail[0], tail[1], yaw + 0.5, { color: CAR_PAINT[2], margin: 0.05, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
+      this.place('car', tail[0] + Math.sin(yaw + 0.5) * 0.4, tail[1] + Math.cos(yaw + 0.5) * 0.4, yaw + 0.5, { color: CAR_PAINT[2], margin: 0.05, laneOk: true, solid: { shape: 'rect', surface: 'metal' } });
       for (const [lx, lz, yo] of [[2.8, bus.l / 2 + 1.2, -1.1], [-3.2, bus.l / 2 - 1.0, 1.9], [bus.w / 2 + 1.6, -1.5, 0.4], [-(bus.w / 2 + 1.6), -3.5, 2.6]] as [number, number, number][]) {
         const nose = local(x, z, yaw, lx, lz);
         if (this.place('auto', nose[0], nose[1], yaw + yo, { roll: HALF_PI, margin: 0.05, laneOk: true, solid: { shape: 'rect', surface: 'metal' } })) break;

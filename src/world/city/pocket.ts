@@ -5,6 +5,7 @@ import { rng } from '../geom';
 import { col, SignAtlas, type WorldKit } from '../kit';
 import { BACK_GATE, ORR, orrPoint, type V2 } from '../layout';
 import { terrainY } from '../terrain';
+import { lorry, lorryArt } from './lorry';
 import { nearPoles } from './wires';
 import { LANE, LANE_BAGS, POCKET_T, RING_BAGS } from './plan';
 
@@ -69,31 +70,6 @@ function razor(kit: WorldKit, a: V2, b: V2, y: number, rad = 0.3): void {
   for (let i = 0; i < N; i++) B.beam(P(i), P(i + 1), 0.022, 0.012, c);
 }
 
-/** Container lorry, tail board first: (x, z) is its middle, yaw as for the props (0 drives to +z). */
-export function lorry(kit: WorldKit, S: CitySigns, tail: UV, x: number, z: number, yaw: number, cab: string, box: string): void {
-  const cs = Math.cos(yaw), sn = Math.sin(yaw), at = (u: number, v: number): V2 => [x + cs * u + sn * v, z - sn * u + cs * v];
-  const b = (k: 'metal' | 'paint' | 'dark' | 'glass', u: number, y: number, v: number, su: number, sy: number, sv: number, c: THREE.Color) => { const [X, Z] = at(u, v); kit.box(k, X, y, Z, su, sy, sv, yaw, c, 0.5); };
-  const C = col(box), dark = col('#1d1f21'), K = col(cab), L = 8.4, v0 = -5.3;
-  b('metal', 0, 2.62, v0 + L / 2, 2.44, 2.6, L, C); // container with pressed ribs
-  for (let k = 0; k < 28; k++) for (const s of [-1, 1]) b('metal', s * 1.235, 2.62, v0 + 0.2 + ((L - 0.4) * k) / 27, 0.05, 2.36, 0.13, C.clone().multiplyScalar(0.93 + 0.07 * (k % 2)));
-  for (const s of [-1, 1]) { b('metal', s * 0.61, 2.62, v0 - 0.02, 1.16, 2.44, 0.05, C.clone().multiplyScalar(0.94)); for (const e of [0.25, 0.85]) b('metal', s * e, 2.62, v0 - 0.07, 0.04, 2.4, 0.04, col('#b9bcbd')); b('dark', s * 0.45, 1.05, v0 + 4.6, 0.12, 0.3, 11.2, dark); }
-  b('paint', 0, 1.12, v0 - 0.08, 2.44, 0.34, 0.1, K); b('dark', 0, 0.62, v0 + 0.1, 2.3, 0.14, 0.12, dark);
-  { const p = at(0, v0 - 0.14); S.put(tail, p[0], terrainY(p[0], p[1]) + 1.12, p[1], 2.3, 0.32, -sn, -cs); }
-  // cab
-  const cv = v0 + L + 1.25;
-  b('paint', 0, 1.45, cv, 2.4, 1.5, 2.0, K); b('paint', 0, 2.72, cv - 0.1, 2.34, 1.1, 1.75, K); b('glass', 0, 2.62, cv + 0.8, 2.1, 0.75, 0.06, col('#1f2a30')); for (const s of [-1, 1]) { b('glass', s * 1.18, 2.6, cv, 0.04, 0.65, 1.0, col('#1f2a30')); b('paint', s * 0.8, 1.15, cv + 1.02, 0.34, 0.24, 0.05, col('#e8e6da')); }
-  b('dark', 0, 1.35, cv + 1.02, 1.0, 0.5, 0.05, dark); b('dark', 0, 0.75, cv + 1.08, 2.4, 0.3, 0.14, dark); b('paint', 0, 3.4, cv + 0.5, 2.2, 0.28, 0.5, col('#e9c23a'));
-  for (const [v, w] of [[v0 + 1.3, 0.5], [v0 + 2.5, 0.5], [cv - 0.1, 0.28]]) for (const s of [-1, 1]) {
-    const B = kit.buf('dark', x, z), [px, pz] = at(s * (1.2 - w / 2), v), R = 0.5, ax: V2 = [cs * s, -sn * s];
-    for (let k = 0; k < 14; k++) {
-      const t = (k / 14) * Math.PI * 2, e = ((k + 1) / 14) * Math.PI * 2, q = (f: number, o: number, m = R): [number, number, number] => [px + sn * Math.cos(f) * m + ax[0] * o, R + Math.sin(f) * m, pz + cs * Math.cos(f) * m + ax[1] * o];
-      const n = [sn * Math.cos(t), Math.sin(t), cs * Math.cos(t)], rim = col('#8a8d8f'), add = (P: [number, number, number][], N: number[], c: THREE.Color) => { const i = P.map((v3) => B.vert(v3[0], v3[1], v3[2], N[0], N[1], N[2], 0, 0, c)); B.quad(i[0], i[1], i[2], i[3]); B.quad(i[0], i[3], i[2], i[1]); };
-      add([q(t, -w / 2), q(e, -w / 2), q(e, w / 2), q(t, w / 2)], n, dark); add([q(t, w / 2), q(e, w / 2), q(e, w / 2, 0.29), q(t, w / 2, 0.29)], [ax[0], 0, ax[1]], dark); add([q(t, w / 2 - 0.05, 0.29), q(e, w / 2 - 0.05, 0.29), q(e, w / 2 - 0.12, 0.02), q(t, w / 2 - 0.12, 0.02)], [ax[0], 0, ax[1]], rim);
-    }
-  }
-  kit.collision.addPolygon([at(-1.25, v0 - 0.1), at(1.25, v0 - 0.1), at(1.25, cv + 1.1), at(-1.25, cv + 1.1)], 4.2, 'metal', 'wall');
-}
-
 /**
  * The street in front of the main gate and the lane at the back gate end at things people put there or left there; the
  * city goes on behind them. Everything here is solid at every quality level, whatever props load.
@@ -101,7 +77,7 @@ export function lorry(kit: WorldKit, S: CitySigns, tail: UV, x: number, z: numbe
 export function buildPocket(kit: WorldKit, S: CitySigns): THREE.Object3D[] {
   const W = POCKET_T.west, E = POCKET_T.east, N = POCKET_T.north, P = (t: number, o: number): V2 => orrPoint(t, o), dirYaw = Math.atan2(ORR.dir[0], ORR.dir[1]), out: THREE.Object3D[] = [];
   const conc = col('#a8a398'), blue = ['#2f62a8', '#3a6cb0', '#2a5a9c'], green = ['#2f6f4c', '#3b7a55', '#5d8f6a'], tin = ['#8d979c', '#7d888e', '#a19a8c', '#6f8296'];
-  const horn = S.plate(480, 68, '#1f3f8a', '#ffd83a', [['HORN OK PLEASE', 0.54, 0.82]]), closed = S.plate(330, 150, '#f3c41c', '#1a1a1a', [['ರಸ್ತೆ ಬಂದ್', 0.32, 0.42, 'kn'], ['ROAD CLOSED', 0.74, 0.36]]);
+  const art = lorryArt(S), closed = S.plate(330, 150, '#f3c41c', '#1a1a1a', [['ರಸ್ತೆ ಬಂದ್', 0.32, 0.42, 'kn'], ['ROAD CLOSED', 0.74, 0.36]]);
   const metro = S.plate(500, 110, '#f2f3f1', '#1f4f9c', [['ಮೆಟ್ರೋ ಕಾಮಗಾರಿ · ನಿಧಾನವಾಗಿ ಚಲಿಸಿ', 0.3, 0.38, 'kn'], ['METRO WORK IN PROGRESS · GO SLOW', 0.74, 0.3]]), bills = S.plate(460, 90, 'none', '#26323a', [['ಭಿತ್ತಿಪತ್ರ ಅಂಟಿಸಬಾರದು', 0.3, 0.42, 'kn'], ['STICK NO BILLS', 0.76, 0.38]]);
   const pipes = S.plate(500, 150, '#e8c22c', '#b0181c', [['ಹೊಂಗೆ ಪೈಪ್ಸ್', 0.32, 0.5, 'kn'], ['HONGE PIPES · STRONG FOR LIFE', 0.78, 0.26]], 0.3), classes = S.plate(500, 150, '#dfe6ea', '#123a8c', [['KOGILE TUTORIALS', 0.32, 0.42], ['8th STD TO DEGREE · MATHS · SCIENCE · KANNADA', 0.74, 0.2]], 0.3);
   const board = (uv: UV, a: V2, b: V2, f: number, y: number, w: number, h: number, o = 0.08) => { const p = lerp(a, b, f), l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l; S.put(uv, p[0] + nx * o, terrainY(p[0], p[1]) + y, p[1] + nz * o, w, h, nx, nz); };
@@ -123,7 +99,7 @@ export function buildPocket(kit: WorldKit, S: CitySigns): THREE.Object3D[] {
     razor(kit, q, p, 2.62, 0.42); razor(kit, q, p, 3.2, 0.36); kit.collision.addSegment(q, p, 1.1, 2.4, 'metal', 'wall', 2.4); }
   // ---------------------------------------------------------------- east end: lorry, metro hoarding, bags; two sheet leaves on the service road
   shut(kit, P(E, -18.1), P(E, -13), 1.0); shut(kit, P(E, -13.2), P(E, -2.4), 2.4);
-  { const [x, z] = P(E + 0.3, -7.6); lorry(kit, S, horn, x, z, dirYaw + Math.PI / 2 - 0.05, '#c7641c', '#7c3a2a'); }
+  { const [x, z] = P(E + 0.3, -7.6); lorry(kit, S, art, x, z, dirYaw + Math.PI / 2 - 0.05, '#a4481b', '#66342a', '#35566e'); }
   sheets(kit, P(E - 0.4, 13.2), P(E - 0.4, -2.7), 2.5, blue, 7); for (const f of [0.2, 0.55, 0.85]) board(metro, P(E - 0.4, 13.2), P(E - 0.4, -2.7), f, 1.65, 2.6, 0.57, 0.1);
   shut(kit, P(E, -28.6), P(E, -17.9), 0.6);
   sheets(kit, P(E, -25.9), P(E, -28.5), 2.4, tin, 9, false);
@@ -162,7 +138,7 @@ export function buildPocket(kit: WorldKit, S: CitySigns): THREE.Object3D[] {
   // ---------------------------------------------------------------- back gate: lane north and south, side street, the ground's drive
   {
     const z0 = LANE.north, z1 = LANE.south, G = BACK_GATE;
-    lorry(kit, S, horn, -190.6, z0 - 0.6, Math.PI / 2 + 0.1, '#1d5a8a', '#5a6a4c'); shut(kit, [-198.2, z0], [-182.6, z0], 1.6);
+    lorry(kit, S, art, -190.6, z0 - 0.6, Math.PI / 2 + 0.1, '#22577e', '#4f6b58', '#6f6b50'); shut(kit, [-198.2, z0], [-182.6, z0], 1.6);
     sheets(kit, [-198, z0 + 0.9], [-196.2, z0 + 0.8], 2.2, tin, 17, false); sheets(kit, [-184.9, z0 + 1.0], [-182.4, z0 + 1.0], 2.2, tin, 18, false);
     // street mouth between the houses; the gap beside the portal
     sheets(kit, [-183.2, -127.4], [-183.2, -137.0], 2.3, green, 19); board(closed, [-183.2, -127.4], [-183.2, -137.0], 0.5, 1.5, 1.8, 0.82, 0.1);
