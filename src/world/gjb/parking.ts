@@ -8,7 +8,7 @@ import { tube } from '../mrdParts';
 import type { P3 } from '../shapes';
 import { terrainY } from '../terrain';
 import { at, batten, beam, BEAM_H, BEAM_W, campus, LINES, OXIDE, p3, pipe, PIPE, post, PVC, R, run, Side, signMesh, SOFFIT, STEEL as GREY, threes, wall, WHITE as PLASTER, type Hole, type Sink } from './labParts';
-import { buildLabs, PIL_WIN, SOUTH_WIN } from './labs';
+import { buildLabs, gridLights, PIL_WIN, SOUTH_WIN, throwLight } from './labs';
 import { labSignMaterial, labUV } from './labSigns';
 import { gridCover } from './util';
 
@@ -102,7 +102,7 @@ export function buildParking(kit: WorldKit): void {
   for (const v of LINES) for (const [y0, top, from, to] of [[LOW, UNDER, 0, L.robV0 - 1], [ROAD, CEIL, YV + 0.2, L.v0 - 0.5]]) {
     if (v < from || v > to) continue; const open = y0 === LOW && v > r0 - 0.3 && v < r1 + 0.3, second = bay2(v), lobbyPart = y0 === LOW && v > L.v0; // (at the lane's door the beam lies on one along the wall)
     beam(k, [second ? 0.1 : 0.05, v], [second ? (lobbyPart ? L.lobbyU1 : W2 - 0.15) : open ? W - 0.5 : W - 0.12, v], top);
-    if (!(y0 === LOW && clearDoor(v))) fin(v > V2S ? 0.18 : 0.0, v > V2S ? 0.72 : 0.62, v, y0, top);
+    if (!(y0 === LOW && clearDoor(v))) { const walled = v > P.westDoors[P.westDoors.length - 1][1] + 0.5; fin(walled ? 0.18 : 0.0, walled ? 0.72 : 0.62, v, y0, top); } // (behind the wall, not in its outer face)
     if (!second) { if (!open) fin(W - 0.82, W - 0.18, v, y0, top); } else { fin(W - 0.34, W + 0.34, v, y0, top); if (!lobbyPart) fin(W2 - 0.84, W2 - 0.2, v, y0, top); }
   }
   beam(k, [W - 0.37, r0 - 1.4], [W - 0.37, r1 + 1.3], UNDER, PLASTER, 0.34, BEAM_H);
@@ -114,6 +114,7 @@ export function buildParking(kit: WorldKit): void {
   for (const [y, v0, v1] of [[ROAD + 0.0045, YV + 0.8, L.v0 - 3], [LOW + 0.0495, 1, L.v0 - 4]]) for (let v = v0, i = 0; v < v1; i++) { const l = 3.2 + hash2(i, y) * 5, e = Math.min(v1, v + l); for (const u of [2.5, W - 6.35]) if (!(y < ROAD && u > 4 && e > r0 - 1 && v < r1 + 1)) box('stone', u, y, (v + e) / 2, 0.09, 0.007, e - v, hash2(i, u) < 0.35 ? worn : line); v = e + (hash2(i, 7) < 0.3 ? 0.35 : 0.02); }
   // ---------------------------------------------------------------- tube lights between the beams, over the way and over the scooters
   LINES.forEach((v, i) => { const m = v + P.screen.w / 2; for (const [y, a, b] of [[UNDER, 1, L.robV0 - 1], [CEIL, YV + 1, L.v0 - 1]]) { if (m < a || m > b) continue; batten(k, 4.4, y, m, 1.2, 'u', [0, -1, 0], lamp); if (i % 2) batten(k, 9.6, y, m, 1.2, 'u', [0, -1, 0], lamp); if (m > V2S + 1) { if (y > ROAD || m < L.v0) batten(k, 21.0, y, m, 1.2, 'u', [0, -1, 0], lamp); if (i % 2) batten(k, 15.6, y, m, 1.2, 'u', [0, -1, 0], lamp); } } });
+  { const soft = new GeoBuffer(); for (const v of LINES) { const m = v + P.screen.w / 2; if (m > YV + 1 && m < L.v0 - 1) for (const u of m > V2S + 1 ? [3.2, 9.2, 15.4, 21.6] : [3.2, 9.2]) throwLight(soft, at(u, m), CEIL - 0.06, 0.3); } kit.group.add(gridLights(soft, 'parking:gridlights')); } // (daylight from both sides goes round between white beams, 2011)
   // ---------------------------------------------------------------- pipes: conduit and a fire main on hangers under the beams (the conduit 2022, 5:52; the main is ours), drains down the fins
   for (const [top, v0, v1] of [[UNDER, 0.3, L.robV0 - 0.4], [CEIL, YV + 0.5, L.v0 - 0.3]]) { const low = top - BEAM_H, h = LINES.filter((_, i) => i % 2 === 0).map((v) => v + 0.32); run(k, 2.2, low - 0.03, v0, v1, 0.014, PIPE, top, h); run(k, 2.32, low - 0.035, v0, v1, 0.019, PIPE, top, h); run(k, W - 2.35, low - 0.075, v0, v1, 0.057, OXIDE, top, h); for (const v of LINES) if (v > v0 && v < v1 && Math.round((v - 18) / P.screen.w) % 2 === 0) { const m = v + P.screen.w / 2; pipe(k, [[2.2, low - 0.03, m], [2.2, top - 0.02, m], [4.0, top - 0.02, m]], 0.01, PIPE); pipe(k, [[W - 2.35, low - 0.075, m + 0.5], [W - 2.35, top - 0.14, m + 0.5]], 0.014, OXIDE); tube(k.b('metal', W - 2.35, m), p3(W - 2.35, top - 0.14, m + 0.5), p3(W - 2.35, top - 0.17, m + 0.5), 0.024, col('#b79a4a'), 6); } }
   for (const v of LINES) for (const [y0, top, from, to] of [[LOW, UNDER, 1, V2S - 3], [ROAD, CEIL, YV + 3, V2S - 3]]) { const i = Math.round((v - 18) / P.screen.w); if (v < from || v > to || (i + 40) % 4 !== 1 || (y0 === LOW && v > r0 - 1 && v < r1 + 1)) continue; const d = v + BEAM_W / 2 + 0.085; pipe(k, [[W - 0.34, y0, d], [W - 0.34, top - 0.24, d], [W - 0.34, top, d]], 0.055, PVC, 10); for (const y of [y0 + 0.5, y0 + 1.9]) tube(k.b('metal', W, v), p3(W - 0.4, y, d), p3(W - 0.28, y, d), 0.062, GREY, 10); }
@@ -136,7 +137,7 @@ export function buildParking(kit: WorldKit): void {
     wall(k, [W2 - t / 2, V2S + t], [W2 - t / 2, L.v0], t, y0, y1, south(V2S + t, h0, h1), G, I);
   }
   wall(k, [W2 - t / 2, L.v0], [W2 - t / 2, LEN], t, LOW, ROAD, [], G, LAB); wall(k, [W2 - t / 2, L.v0], [W2 - t / 2, LEN], t, ROAD, ROOF, threes(LINES.find((v) => v > 109)!, L.v0, ROAD + 1.0, ROAD + 2.3), G, LAB);
-  wall(k, [W2, LEN - t / 2], [0, LEN - t / 2], t, LOW, ROAD, [], G, LAB); wall(k, [W2, LEN - t / 2], [0, LEN - t / 2], t, ROAD, ROOF, [SOUTH_WIN.pil, ...SOUTH_WIN.rob].map(([p, q]): Hole => [W2 - q, W2 - p, SOUTH_WIN.y0, SOUTH_WIN.y1]), G, LAB);
+  wall(k, [W2, LEN - t / 2], [0.012, LEN - t / 2], t, LOW, ROAD, [], G, LAB); wall(k, [W2, LEN - t / 2], [0.012, LEN - t / 2], t, ROAD, ROOF, [SOUTH_WIN.pil, ...SOUTH_WIN.rob].map(([p, q]): Hole => [W2 - q, W2 - p, SOUTH_WIN.y0, SOUTH_WIN.y1]), G, LAB);
 
   GeoBuffer.indoors(() => buildLabs(kit));
   poolCourt(kit);

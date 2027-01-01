@@ -27,7 +27,7 @@ export function parking(s: Stage): void {
   const t = 3.966, f = r + 0.01;
   for (const [u, v, w] of [[4.45, 110.08, 0.1], [5.9, 113.02, -0.15], [5.8, 115.98, 0.05], [10.1, 115.96, 0.2], [7.3, 112.3, PI + 0.1], [4.5, 115.26, PI - 0.1], [8.7, 113.0, 0]]) put('laptop', u, v, w, { y: t, solid: false, force: true });
   for (const [u, v, w, y] of [[6.65, 115.9, 0.3, t], [9.5, 112.3, 2.6, t], [3.8, 113.75, 1.1, f], [7.9, 116.75, 4, f], [6.2, 110.9, 2, f], [11.7, 117.2, 0.6, f]]) put('backpack', u, v, w, { y, solid: false, force: true });
-  put('helmet', 8.05, 110.1, 0.4, { y: t, solid: false, force: true }); put('helmet', 3.75, 115.9, 2, { y: t, solid: false, force: true }); for (const [u, v] of [[6.4, 110.15], [7.9, 113.1], [3.6, 112.35], [9.3, 115.3]]) put('bottle', u, v, u, { y: t, solid: false, force: true });
+  put('helmet', 8.72, 110.08, 0.4, { y: t, solid: false, force: true }); put('helmet', 3.75, 115.9, 2, { y: t, solid: false, force: true }); for (const [u, v] of [[6.4, 110.15], [7.9, 113.1], [3.6, 112.35], [9.3, 115.3]]) put('bottle', u, v, u, { y: t, solid: false, force: true });
   put('trashbag', 3.95, 107.55, 1, { y: f, solid: false }); put('toolbox', 7.3, 107.45, 0.3, { y: t, solid: false, force: true }); put('cable', 9.25, 110.15, 1.4, { y: t, solid: false, force: true }); put('cable', 11.6, 111.2, 1, { y: f });
   near((x, z) => s.papers(x, z, 1.4, 3, r), 16, 110.6); near((x, z) => s.belongings(x, z, 1.2, 3, r), 17.4, 109.2); near((x, z) => s.papers(x, z, 2.6, 4, r + 0.01), 6, 115.6);
 }

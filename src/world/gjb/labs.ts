@@ -70,19 +70,21 @@ export function buildLabs(kit: WorldKit): void {
   const g = new GroupKit(kit), signs = new GeoBuffer(), glowing = new GeoBuffer(), soft = new GeoBuffer(), s = room(g, signs), lamp = (a: P3, b: P3, r: number): void => { tube(g.lights, a, b, r, LAMP_W); const u = (a[0] + b[0]) / 2, v = (a[2] + b[2]) / 2, m = at(W / 2, (L.v0 + LEN) / 2), d = Math.hypot(m[0] - u, m[1] - v); throwLight(soft, [u + ((m[0] - u) / d) * 0.35, v + ((m[1] - v) / d) * 0.35], a[1] + 0.1, 1.15); };
   for (const [r, color, k] of [[R(inW, L.v0 + 0.1, pE, inS), '#d9d5c9', 1.2], [R(L.uMid + 0.1, L.v0 + 0.1, L.lobbyU1 - 0.1, L.robV0 - 0.1), '#cfcabd', 1.2], [R(L.uMid + 0.1, L.robV0 + 0.1, inE, inS), '#a9adb0', 1.6]] as [V2[], string, number][]) g.b('polished').flatPoly(r, FLOOR, col(color), k);
   pil(s, lamp, glowing); lobby(s, soft); robotics(s, glowing);
-  for (const [u, v] of [[3.4, 109.6], [8.6, 109.6], [3.4, 113.6], [8.6, 113.6], [3.4, 117.2], [8.6, 117.2]]) throwLight(soft, at(u, v), Y + 2.2, 0.55); // (white walls pass the tubes' light on into the middle of the room)
+  for (const v of [109.6, 113.6, 117.2]) for (const u of [3.4, 8.6]) { throwLight(soft, at(u, v), Y + 2.2, 0.35); throwLight(soft, at(u, v), CEIL - 0.06, 0.45); } // (white walls pass the tubes' light on: into the middle of the room, and up to the beams)
   // what is left of them from afar: dark panes in the windows
   const far = new GeoBuffer({ color: true }), pane = col('#3c464b'); for (const [a, b, y0, y1] of [[[0.09, PIL_WIN.v0], [0.09, PIL_WIN.v1], PIL_WIN.y0, PIL_WIN.y1], ...[SOUTH_WIN.pil, ...SOUTH_WIN.rob].map((q) => [[q[0], LEN - 0.1], [q[1], LEN - 0.1], SOUTH_WIN.y0, SOUTH_WIN.y1])] as [V2, V2, number, number][]) far.wallQuad(at(...a), at(...b), y0, y1, pane, 0.5, true);
   const fm = new THREE.Mesh(far.toGeometry(), kit.material('glass')); fm.name = 'labs:far'; fm.matrixAutoUpdate = false; const fg = new THREE.Group(); fg.add(fm);
   const lod = g.build('interior:parking_labs', at(W2 / 2, (L.v0 + LEN) / 2), CULL, fg), near = lod.levels[0].object;
   near.add(signMesh(signs, labSignMaterial(), 'parking:lab_signs')); const gm = signMesh(glowing, mainsPowered(new THREE.MeshBasicMaterial({ map: labSheet(), color: new THREE.Color(1.15, 1.15, 1.15) })), 'parking:lab_screens'); gm.receiveShadow = false; near.add(gm);
   // (what the thin tubes throw into the light grid: never drawn)
-  const sm2 = new THREE.Mesh(soft.toGeometry(), new THREE.MeshBasicMaterial()); sm2.name = 'labs:gridlights'; sm2.visible = false; sm2.castShadow = false; near.add(sm2);
+  near.add(gridLights(soft, 'labs:gridlights'));
   kit.group.add(signMesh(shellSigns, labSignMaterial(), 'parking:low_signs'));
 }
 
+/** The mesh the light grid reads such areas from; it is never drawn. */
+export const gridLights = (g: GeoBuffer, name: string): THREE.Mesh => { const m = new THREE.Mesh(g.toGeometry(), new THREE.MeshBasicMaterial()); m.name = name; m.visible = false; m.castShadow = false; return m; };
 /** A lamp counts in the light grid (render/LightGrid.ts) by its glowing area; a tube lights a room far better than its 0.1 m² say. This adds `area` under it. */
-const throwLight = (g: GeoBuffer, p: V2, y: number, area: number): void => { const h = Math.sqrt(area) / 2; g.flatPoly([[p[0] - h, p[1] - h], [p[0] + h, p[1] - h], [p[0] + h, p[1] + h], [p[0] - h, p[1] + h]], y - 0.02, LAMP_W, 1, true); };
+export const throwLight = (g: GeoBuffer, p: V2, y: number, area: number): void => { const h = Math.sqrt(area) / 2; g.flatPoly([[p[0] - h, p[1] - h], [p[0] + h, p[1] - h], [p[0] + h, p[1] + h], [p[0] - h, p[1] + h]], y - 0.02, LAMP_W, 1, true); };
 type Lamp = (a: P3, b: P3, r: number) => void;
 /** piece of the kit at (u, v), y over the labs' floor, its front along `yaw` of the building's frame (0 = south) */
 const put = (n: string, u: number, v: number, yaw: number, y = 0, color?: number): void => { const p = at(u, v); pieceAt(n, p[0], FLOOR + y, p[1], yaw + A, color); };
@@ -113,7 +115,7 @@ function pil(s: Sink, lamp: Lamp, glowing: GeoBuffer): void {
   north.sockets(n(9.9), Y + 1.25, 2);
   // what is never thrown away: boxes, towers, screens, the old drone, in front of the board
   put('counter_lab~4.7~0.52~3', 6.9, L.v0 + 0.38, 0); solid(s, 4.55, L.v0 + 0.1, 9.25, L.v0 + 0.66, 0.78);
-  for (const [u, kk, t] of [[5.0, 0, 0.06], [5.2, 1, -0.05], [5.41, 0, 0.02], [7.55, 0, -0.1], [7.76, 1, 0.04]] as [number, number, number][]) put(`pc_tower~${kk}`, u, L.v0 + 0.36, t, DT); put('carton~0.42~0.2~0.34~0', 6.05, L.v0 + 0.36, 0.1, DT); put('screen~0.44~2', 6.05, L.v0 + 0.38, 0.1, DT + 0.205); put('carton~0.62~0.24~0.36~1', 6.85, L.v0 + 0.37, -0.06, DT); put('drone', 8.5, L.v0 + 0.42, 0.5, DT); put('drives~4~2', 9.05, L.v0 + 0.33, 0.3, DT);
+  for (const [u, kk, t] of [[5.0, 0, 0.06], [5.2, 1, -0.05], [5.41, 0, 0.02], [7.55, 0, -0.1], [7.76, 1, 0.04]] as [number, number, number][]) put(`pc_tower~${kk}`, u, L.v0 + 0.36, t, DT); put('carton~0.42~0.2~0.34~0', 6.05, L.v0 + 0.36, 0.1, DT); put('screen~0.44~2', 6.05, L.v0 + 0.38, 0.1, DT + 0.205); put('carton~0.62~0.24~0.36~1', 6.85, L.v0 + 0.37, -0.06, DT); put('drone', 7.62, 110.12, 0.5, DT); put('carton~0.42~0.3~0.32~0', 8.5, L.v0 + 0.36, 0.05, DT); put('drives~4~2', 9.05, L.v0 + 0.33, 0.3, DT);
   put('cupboard~0.9~0.48~1.95', 0.46, 108.45, E, 0, 0x5f83b8); solid(s, inW, 107.97, 0.74, 108.93, 1.95);
   for (const [u, v, n_, t, y] of [[1.35, 107.5, 'carton~0.5~0.36~0.4~0', 0.1, 0], [1.4, 107.48, 'carton~0.46~0.3~0.36~0', -0.12, 0.365], [1.34, 107.5, 'carton~0.36~0.24~0.3~1', 0.3, 0.67], [2.0, 107.46, 'carton~0.56~0.42~0.42~0', -0.05, 0], [2.03, 107.44, 'screen~0.44~2', 0.25, 0.428], [2.66, 107.5, 'carton~0.44~0.3~0.36~1', 0.2, 0], [3.3, 107.42, 'pc_tower~1', 0.1, 0], [3.52, 107.44, 'pc_tower~0', -0.05, 0], [3.42, 107.42, 'pc_tower~0', 0.06, 0.424]] as [number, number, string, number, number][]) put(n_, u, v, t, y); solid(s, 1.05, L.v0 + 0.1, 2.95, 107.78, 0.8); solid(s, 3.15, L.v0 + 0.1, 3.7, 107.72, 0.85);
   // ---- the desks; who sat there left most of it

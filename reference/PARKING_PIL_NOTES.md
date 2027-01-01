@@ -4,6 +4,9 @@ Target: PIL and the Huawei innovation lab (rooms at the southern end of the camp
 building's ground floor, reached through a small lobby from the parking), plus general reference for the
 parking building (−1 floor, ramp down, ground floor, roof) and the campus slope from the main gate toward GJB.
 
+**Newer reading (January 2027), goes before §§2-6 where they differ:** source 1 was read frame by frame for §8. It shows the
+PIL's whole room (not two cutaways), its windows, beams, board, door and meeting room. The game is built after that, see §7.
+
 **Bottom line up front:** there is no dedicated walkthrough video of PIL/the Huawei lab's interior anywhere
 public. What exists is (a) one long "day in the life" vlog with a handful of real B-roll cutaways of what is
 very likely the lab's workspace, (b) address/location text confirming the building and side of campus, and
@@ -157,19 +160,47 @@ sits per GJB_NOTES), (2) the two real desk/workbench B-roll frames for furniture
 green/black/white brand graphics for signage/decals — rather than as a block that can be reconstructed from
 photographic ground truth.
 
-## 7. What the game builds (after the owner's description in `TRUTH.md`)
+## 7. What the game builds (after the owner's description in `TRUTH.md` and §8)
 
 Frame (u, v) of the parking, see `GJB_NOTES.md` §4. Where the sections above place PIL opposite a food point, the owner's words
-go first: PIL is right beside the end of F-Block.
+go first: PIL is right beside the end of F-Block. Code: `src/world/gjb/parking.ts` (storeys, lane), `labs.ts` (rooms, stair),
+`labParts.ts` (walls with real openings, beams, fins, pipes, windows), `labSigns.ts` (one sheet of boards, screens, signs),
+furniture in `src/world/furniture/labThings.ts`.
 
-| Room | Place | Source |
+| Part | What | Source |
 |---|---|---|
-| PIL | ground floor, west bay, u 0–12.4, v 107–122; door in its east wall | the owner; desks, drone, chairs from §2 (0646, 0663) |
-| Lobby | u 12.4–20.5, v 107–114.2; open to the parking on its north side | the owner |
-| Robotics lab (the owner names a company; the game does not) | south of the lobby, v 114.2–122; door in the lobby's south wall | the owner for the place; furniture is an ordinary lab |
-| Stair to the -1 floor | east of the lobby | the owner |
-| Corridor and exit | from the stair's foot west, below the PIL, out beside F-Block | the owner |
-| Store | -1 floor, south of the corridor | a guess |
+| Plan: PIL west, lobby, Robotics lab south of it, stair east, corridor to the west way out below the PIL | u 0-12.4 / 12.4-20.5 / to 26, v 107-122 | the owner |
+| PIL: white plaster, deep white beams on piers, long black-framed board on the north wall with a double batten, door leaf with its poster in the north-east corner, blue almirah, boxes and towers under the board, rows of worn black desks with low partitions, three screens at the west end of row 1, coral box on two towers, orange chairs, fans, projector mount, tubes on the walls | | film, §8 |
+| PIL, south: west window with transom, bars, peach curtains and a thick post; cream cupboards; dark glazed front; meeting room with the window to F-Block, counter with hard disks and printer, second board, back plate of a big television | | film, §8 |
+| PIL: workbench, tool board and the green cupboard in the meeting room | | the game's own (weapon to buy) |
+| Lobby: beams, finned high-bay lamps, conduit on hangers, black railing with many bars, red call point | | film 5:52 for the kind; that this picture was taken here is likely, not certain |
+| Lobby: seats, board, bin; Robotics lab (the owner names a company; the game does not): desks, teal wall, arm, racks | | guess: an ordinary lab |
+| Storeys: no middle columns, deep white beams every 4.17 m from wall to wall on fins, flat soffit, one line along the aisle, two-wheelers two to three deep on one side and one row on the other | | photo of 2011, §8 |
+| Lane side: muted dark green, deep openings in threes, tall above and squarer below, down pipes, a steel door at the lane's level | | GJB tour 0:45-0:47 |
+| Red fire main, PVC drains, signs on the beams, floor -1 in general, store | | guess |
 
 The corridor does not open into the -1 floor: three doors lock that floor in the story, and a fourth way in would break it.
-No picture of the lobby, the doors or the signs exists in public; sizes of openings, colours and boards are guesses.
+
+Light: the thin tubes give the light grid hardly any area. `labs:gridlights` and `parking:gridlights` are meshes that are never
+drawn; the grid reads from them what white walls and beams pass on.
+
+## 8. Read frame by frame (January 2027)
+
+`pil_uoXCB68Tbqs.webm`, August 2022:
+
+| Time | What it shows |
+|---|---|
+| 0:58-1:10 | pan through the room from the west window to the east wall: three zones between deep beams, rows of black desks, board, door corner, blank east wall with two tubes |
+| 5:52-5:56 | group photo under white beams: two finned high-bay lamps, conduit on hangers, black railing with many bars round an opening, red call point |
+| 7:19-7:27 | west window with transom and bars, peach curtain, three screens on towers |
+| 7:45-7:54 | rows from the south-west, paper signs and a tube on the blank west wall |
+| 9:52-10:03 | west window from the east, cream cupboards on the left, thick post in the middle of the window |
+| 10:22-10:36 | the room at night; projector mount; beam over the partition |
+| 10:52-11:15 | hexacopter on the first row's desk; two screens, towers, bare disk |
+| 12:03-12:12 | meeting room: window to the red F-Block, counter with stacks of disks, screen, printer, second board, back plate of a television |
+| 13:19-13:29 | the long board from near, blue almirah in the corner |
+
+`wikimedia_2wheeler_pklot_2011.jpg`: looks like this building after all: clear span, white beams at about 4.2 m, white fins (not pale
+green columns, as §4 says), flat white soffit, bare concrete, one white line along the aisle.
+
+Still without any picture: the lab for robotics, the store, the corridor, the doors' outer sides, the lower storey.
