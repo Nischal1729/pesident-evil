@@ -60,11 +60,12 @@ reference/           tour-video frames, CAMPUS_NOTES.md (layout + look reference
   `white`, `paint` (white_stucco), `concrete` (concrete_wall_008), `metal`, `glass`, `dark` (untextured); `surf/chips.jpg`
   (R coarse granite, G fine granite, B marble veins) feeds `granite`, `flamed`, `terrazzo`, `pebble`, `polished` and `marble`;
   `surf/wood.jpg` (R knotty pine boards, G veneer, B strip floor) feeds `boards` (laminate panels with joints), `wood` and
-  `parquet`. Boxes built with uv scale 0 get a world-space projection in `flush()`.
+  `parquet`; `roof` is bare screed on flat roofs (`surfaces/roof.ts`). Boxes built with uv scale 0 get a world-space projection in `flush()`.
 * Timber: a `GeoBuffer` made with `grain` writes UVs in metres, v along the grain (the longer side of each face), and gives
   every piece its own cut of the sheet; `uvScale` is ignored there.
 * `aFT` per vertex says how a wall ages: 1 + metres below its top edge (rain runs down from there), 0 = unknown, and indoors
-  (`dry` buffers) −1 − metres above its foot, −51 = none: even paint, scuffed at the skirting, touched at hand height.
+  (`dry` buffers) −1 − metres above its foot, −51 = none: even paint, scuffed at the skirting, touched at hand height. `GeoBuffer.footless`
+  switches that off while walls along a flight of stairs are built.
 * Coated glass (`coated(colour)` on the `glass` key), car enamel and vehicle windows mirror the campus: `surfaces/around.ts`
   looks up `surf/around.webp`, six panoramas taken in the game (radiance over the sky's ambient light, alpha = open sky). After
   large changes outdoors run `tools/surfaces/capture_around.mjs` and `build_around.py` again.
