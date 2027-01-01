@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { operaPhoto } from './operaPhotos';
 
 /** [u0, v bottom, u1, v top] in the atlas below. */
 export type DecalRect = [number, number, number, number];
@@ -42,18 +43,6 @@ export function operaDecals() {
   });
   const side = at(0, 82, 78, 730, (c, w, h) => { silver(c, w, h, 9); const r = rand(71); for (let k = 0; k < 15; k++) medal(c, w * (0.3 + r() * 0.42), 24 + k * 48 + r() * 12, 9 + r() * 13, k); });
 
-  // ---- what the LED wall still shows
-  const led = at(84, 82, 1014, 520, (c, w, h) => {
-    const b = c.createLinearGradient(0, 0, w, h); b.addColorStop(0, '#0b1f5c'); b.addColorStop(0.55, '#17409a'); b.addColorStop(1, '#0a1746'); c.fillStyle = b; c.fillRect(0, 0, w, h);
-    c.globalAlpha = 0.13; c.strokeStyle = '#ffffff'; c.lineWidth = 2; for (let k = 0; k < 22; k++) { c.beginPath(); c.arc(w * 0.84, h * 0.2, 30 + k * 26, 0, 7); c.stroke(); } c.globalAlpha = 1;
-    c.fillStyle = '#e8741e'; c.fillRect(0, h - 74, w, 74); c.fillStyle = '#f4f6fb'; c.fillRect(0, h - 80, w, 6);
-    text(c, 'PARENTS\u2019 EVENING', 52, 104, 66, '#ffffff', { al: 'left', w: 800 }); text(c, 'The Opera House · gates close at 12:30', 54, 162, 30, '#c9d6ff', { al: 'left', w: 400 });
-    text(c, 'PLEASE REMAIN SEATED', 52, 288, 76, '#ffd94d', { al: 'left', w: 900, max: w - 110 }); text(c, 'until your row is called', 54, 350, 38, '#ffffff', { al: 'left', w: 400 });
-    text(c, 'NOW CALLING: ROW ——', 52, h - 35, 40, '#1c1206', { al: 'left', w: 800 }); text(c, 'slide 7 of 7', w - 30, h - 35, 24, '#3a2208', { al: 'right', w: 400 });
-    const cw = w / 16, ch = h / 8; for (const [i, j] of [[13, 5], [14, 5], [14, 6], [3, 0]]) { c.fillStyle = '#04050a'; c.fillRect(i * cw, j * ch, cw, ch); } c.fillStyle = '#21e27a'; c.fillRect(9 * cw, 3 * ch, cw, 3);
-    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.4; for (let i = 1; i < 16; i++) { c.beginPath(); c.moveTo(i * cw, 0); c.lineTo(i * cw, h); c.stroke(); } for (let j = 1; j < 8; j++) { c.beginPath(); c.moveTo(0, j * ch); c.lineTo(w, j * ch); c.stroke(); }
-  });
-
   // ---- plates
   const plate = (x: number, y: number, w: number, h: number, t: string, sub = '', bg = '#1f3f8f', fg = '#ffffff') => at(x, y, w, h, (c) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2; c.strokeRect(4, 4, w - 8, h - 8); text(c, t, w / 2, sub ? h * 0.38 : h / 2 + 1, h * (sub ? 0.42 : 0.56), fg, { max: w - 24 }); if (sub) text(c, sub, w / 2, h * 0.74, h * 0.24, fg, { w: 400, max: w - 24 }); });
   const stallsL = plate(1104, 82, 300, 84, 'STALLS', 'rows A – P   ·   left'), stallsR = plate(1408, 82, 300, 84, 'STALLS', 'rows A – P   ·   right');
@@ -88,9 +77,55 @@ export function operaDecals() {
   const audiRows = Array.from({ length: 22 }, (_, k) => at(8 + k * 92, 1842, 88, 56, (c, w, h) => { c.fillStyle = '#17181b'; c.fillRect(0, 0, w, h); text(c, String.fromCharCode(65 + k), w / 2, h / 2 + 2, 40, '#d6d3ca', { w: 700 }); }));
   const switchRoom = plate(1440, 1390, 296, 72, 'SWITCH ROOM', 'authorised persons only', '#3a3d42'), hallStore = plate(1440, 1470, 296, 72, 'CHAIR STORE', '', '#3a3d42'), toYard = plate(1440, 1550, 296, 72, 'SERVICE EXIT', 'to the south yard', '#2d6b46'), toCourts = plate(1440, 1630, 296, 72, 'INDOOR COURTS', 'this way', '#1f3f8f');
 
+  const photos = Array.from({ length: 9 }, (_, k) => at(86 + (k % 3) * 336, 86 + Math.floor(k / 3) * 242, 332, 238, (c, w, h) => operaPhoto(c, w, h, k)));
+
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-  return { map, top, side, led, stallsL, stallsR, bal1, bal2, backstage, booth, green, stores, exit, name, law, tickets, notice, posters, tv, rows, audi, audiRows, audiWay, doubts, audiSheet, shutDoor, switchRoom, hallStore, toYard, toCourts };
+  return { photos, map, top, side, stallsL, stallsR, bal1, bal2, backstage, booth, green, stores, exit, name, law, tickets, notice, posters, tv, rows, audi, audiRows, audiWay, doubts, audiSheet, shutDoor, switchRoom, hallStore, toYard, toCourts };
 }
+/**
+ * What the big screen shows (shared.slide): 0 the slide it has shown all along, 1–3 the prize list, 4 the last name, 5 the end of
+ * the show. A canvas of its own; `show(n)` paints another slide.
+ */
+export function operaWall(): { map: THREE.CanvasTexture; show(n: number): void } {
+  const W = 1024, H = 524, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d')!, map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const text = (t: string, x: number, y: number, px: number, color: string, w = 700, al: CanvasTextAlign = 'left', max = 0) => { let s = px; do { c.font = `${w} ${s}px ${SANS}`; s -= 1; } while (max && c.measureText(t).width > max && s > 8); c.fillStyle = color; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(t, x, y); };
+  const PRIZES: [string, string][][] = [
+    [['Best project, Civil', 'Tejas Kulkarni'], ['Full attendance, four years', 'Fathima Zahra']],
+    [['University volleyball', "Joel D\u2019Souza"], ['Most improved', 'Sneha Gowda']],
+    [['100 / 100, Engineering Mathematics', 'Harshith Rao'], ['Best singer', 'Lakshmi Iyer']],
+    [['Best paper, third semester', 'Nisha Hegde']],
+  ];
+  let now = -1;
+  const show = (n: number): void => {
+    if (n === now) return;
+    now = n;
+    if (n === 5) { // the presenter's computer, after the last slide
+      c.fillStyle = '#020204'; c.fillRect(0, 0, W, H); text('End of slide show, click to exit.', W / 2, 34, 22, '#c9ccd2', 400, 'center');
+    } else {
+      const b = c.createLinearGradient(0, 0, W, H); b.addColorStop(0, '#0b1f5c'); b.addColorStop(0.55, '#17409a'); b.addColorStop(1, '#0a1746'); c.fillStyle = b; c.fillRect(0, 0, W, H);
+      c.globalAlpha = 0.13; c.strokeStyle = '#ffffff'; c.lineWidth = 2; for (let k = 0; k < 22; k++) { c.beginPath(); c.arc(W * 0.84, H * 0.2, 30 + k * 26, 0, 7); c.stroke(); } c.globalAlpha = 1;
+      c.fillStyle = '#e8741e'; c.fillRect(0, H - 74, W, 74); c.fillStyle = '#f4f6fb'; c.fillRect(0, H - 80, W, 6);
+      if (!n) {
+        text('PARENTS\u2019 EVENING', 52, 104, 66, '#ffffff', 800); text('The Opera House \u00b7 gates close at 12:30', 54, 162, 30, '#c9d6ff', 400);
+        text('PLEASE REMAIN SEATED', 52, 288, 76, '#ffd94d', 900, 'left', W - 110); text('until your row is called', 54, 350, 38, '#ffffff', 400);
+        text('NOW CALLING: ROW \u2014\u2014', 52, H - 35, 40, '#1c1206', 800); text('slide 7 of 7', W - 30, H - 35, 24, '#3a2208', 400, 'right');
+      } else {
+        const L = PRIZES[n - 1]; text('PRIZES', 52, 78, 46, '#c9d6ff', 800); c.fillStyle = '#e8741e'; c.fillRect(54, 110, 120, 7);
+        L.forEach(([what, who], i) => { const y = L.length > 1 ? 178 + i * 136 : 236; text(what, 54, y, 34, '#c9d6ff', 400, 'left', W - 120); text(who, 52, y + (L.length > 1 ? 56 : 78), L.length > 1 ? 62 : 92, '#ffd94d', 900, 'left', W - 110); });
+        text('PARENTS\u2019 EVENING', 52, H - 35, 34, '#1c1206', 800); text(`prizes ${n} of 4`, W - 30, H - 35, 24, '#3a2208', 400, 'right');
+      }
+      const cw = W / 16, ch = H / 8; for (const [i, j] of [[13, 5], [14, 5], [14, 6], [3, 0]]) { c.fillStyle = '#04050a'; c.fillRect(i * cw, j * ch, cw, ch); } // dead panels
+    }
+    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.4; for (let i = 1; i < 16; i++) { c.beginPath(); c.moveTo((i * W) / 16, 0); c.lineTo((i * W) / 16, H); c.stroke(); } for (let j = 1; j < 8; j++) { c.beginPath(); c.moveTo(0, (j * H) / 8); c.lineTo(W, (j * H) / 8); c.stroke(); }
+    map.needsUpdate = true;
+  };
+  show(0);
+  return { map, show };
+}
+/** Set by the game: the slide on the big screen. */
+export const operaSlide = { n: 0 };
+
 export type OperaArt = ReturnType<typeof operaDecals>;
 
 /** Soft light on a wall: left half the glow beside a strip, right half the cone under a spot; added to what is behind it. */

@@ -4,6 +4,7 @@ import { groundTop } from '../groundTop';
 import { col, type DetailKey, type WorldKit } from '../kit';
 import type { V2 } from '../layout';
 import { terrainY } from '../terrain';
+import { vehicleLight } from '../dressing/warm';
 import type { CitySigns } from './pocket';
 
 type UV = [number, number, number, number];
@@ -23,7 +24,7 @@ const DUST = col('#8f7f63'), V = (x: number, y: number, z: number) => new THREE.
  * Ten-wheel goods lorry with a coach-built cab, a ribbed body and a tarpaulin roped over the load. (x, z) is its middle,
  * yaw as for the props (0 drives to +z, left is +x). Inside: u to the left, y up, v ahead; 10.7 m long, 2.5 m wide.
  */
-export function lorry(kit: WorldKit, S: CitySigns, art: LorryArt, x: number, z: number, yaw: number, cab: string, body: string, tarp: string): void {
+export function lorry(kit: WorldKit, S: CitySigns, art: LorryArt, x: number, z: number, yaw: number, cab: string, body: string, tarp: string, lit = false): void {
   const g0 = groundTop(x, z), base = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, g0, z), r = rng(Math.abs(Math.round(x * 13 + z * 7)) + 5);
   const cs = Math.cos(yaw), sn = Math.sin(yaw), at = (u: number, v: number): V2 => [x + cs * u + sn * v, z - sn * u + cs * v];
   const K = col(cab), B = col(body), dark = col('#1b1c1e'), steel = col('#8d9092'), cream = col('#e6dcc0'), yel = col('#d9a51f'), red = col('#9c1f1b');
@@ -48,6 +49,7 @@ export function lorry(kit: WorldKit, S: CitySigns, art: LorryArt, x: number, z: 
   const ALONG = new THREE.Matrix4().set(0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 1); // drawn (a, y) with a = −v
   const rod = (key: DetailKey, a: [number, number, number], b: [number, number, number], rad: number, c: THREE.Color, seg = 6) => { const A = V(...a), D = V(...b).sub(A), l = D.length(); put(key, new THREE.CylinderGeometry(rad, rad, l + rad, seg, 1, true), new THREE.Matrix4().compose(A.addScaledVector(D, 0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), D.normalize()), V(1, 1, 1)), c); };
 
+  if (lit) vehicleLight('lorry', x, g0, z, yaw, { head: true, cabin: false }, 0); // left running
   const tail = -5.3, v1 = 2.95, c0 = 3.18, c1 = 5.18, sill = 0.86, belt = 1.92, top = 2.98, fa = 4.22; // body tail … headboard; cab back … front; front axle
   // ---------------------------------------------------------------- frame, axles, wheels
   for (const s of [-1, 1]) { box('dark', s * 0.43, 0.92, -0.2, 0.09, 0.24, 10.1, dark); for (const q of [-3.9, -2.75, -1.2, 0.3, 1.8]) box('dark', 0, 0.93, q, 0.8, 0.14, 0.08, dark); }
@@ -87,7 +89,7 @@ export function lorry(kit: WorldKit, S: CitySigns, art: LorryArt, x: number, z: 
   for (const u of [-1.16, -0.56, 0, 0.56, 1.16]) box('paint', u, (fl + hb) / 2, tail - 0.045, 0.08, hb - fl + 0.06, 0.05, frame); box('paint', 0, hb + 0.03, tail - 0.01, 2.46, 0.07, 0.1, frame);
   for (const u of [-0.86, 0.86]) { rod('metal', [u, hb - 0.3, tail - 0.08], [u, fl + 0.2, tail - 0.08], 0.011, steel); box('metal', u, hb - 0.28, tail - 0.07, 0.12, 0.06, 0.05, steel); }
   box('paint', 0, 1.1, tail - 0.05, 2.44, 0.26, 0.08, K); // board under the gate: what every lorry says, lamps at its ends
-  for (const s of [-1, 1]) { box('paint', s * 1.04, 1.1, tail - 0.1, 0.13, 0.13, 0.035, col('#a50f12'), 0, 0.2); box('paint', s * 0.9, 1.1, tail - 0.1, 0.11, 0.11, 0.035, col('#d9780c'), 0, 0.2); box('dark', s * 0.72, 0.72, tail + 0.05, 0.07, 0.5, 0.08, dark); }
+  for (const s of [-1, 1]) { box(lit ? 'battery' : 'paint', s * 1.04, 1.1, tail - 0.1, 0.13, 0.13, 0.035, col(lit ? '#c8140c' : '#a50f12'), 0, lit ? 0 : 0.2); box('paint', s * 0.9, 1.1, tail - 0.1, 0.11, 0.11, 0.035, col('#d9780c'), 0, 0.2); box('dark', s * 0.72, 0.72, tail + 0.05, 0.07, 0.5, 0.08, dark); }
   for (let k = 0; k < 10; k++) box('paint', -1.1 + k * 0.2445, 0.52, tail + 0.02, 0.243, 0.13, 0.07, k % 2 ? dark : yel, 0, 0.7);
   // ---------------------------------------------------------------- load under a tarpaulin, tied down
   {
@@ -127,7 +129,7 @@ export function lorry(kit: WorldKit, S: CitySigns, art: LorryArt, x: number, z: 
     rod('dark', F(s * 0.5, belt + 0.06, 0.04).elements.slice(12, 15) as [number, number, number], F(s * 0.5 + 0.34, belt + 0.34, 0.035).elements.slice(12, 15) as [number, number, number], 0.008, dark, 4); rod('dark', F(s * 0.5 + 0.14, belt + 0.19, 0.03).elements.slice(12, 15) as [number, number, number], F(s * 0.5 + 0.46, belt + 0.46, 0.03).elements.slice(12, 15) as [number, number, number], 0.01, dark, 4); // wipers
     // lamps in a dark panel, indicator over them
     put('dark', slab(shape(rr(-0.25, -0.13, 0.25, 0.13, 0.04)), 0.03, 0.012), T(s * 0.86, 1.13, c1 + 0.03), dark, 0.3);
-    for (const d of [-0.115, 0.115]) { put('metal', new THREE.TorusGeometry(0.09, 0.013, 6, 18), T(s * 0.86 + d, 1.13, c1 + 0.085), steel, 0.3); put('glass', new THREE.SphereGeometry(0.2, 14, 4, 0, Math.PI * 2, 0, 0.45), T(s * 0.86 + d, 1.13, c1 + 0.085 - 0.172, Math.PI / 2), col('#d4dade'), 0.25); }
+    for (const d of [-0.115, 0.115]) { put('metal', new THREE.TorusGeometry(0.09, 0.013, 6, 18), T(s * 0.86 + d, 1.13, c1 + 0.085), steel, 0.3); put(lit ? 'battery' : 'glass', new THREE.SphereGeometry(0.2, 14, 4, 0, Math.PI * 2, 0, 0.45), T(s * 0.86 + d, 1.13, c1 + 0.085 - 0.172, Math.PI / 2), lit ? col('#ffdca8') : col('#d4dade'), lit ? 0 : 0.25); }
     box('paint', s * 1.0, 1.37, c1 + 0.045, 0.2, 0.09, 0.03, col('#d9780c'), 0, 0.2);
   }
   put('dark', slab(shape(rr(-0.53, -0.27, 0.53, 0.27, 0.05)), 0.02, 0.01), T(0, 1.3, c1 + 0.025), dark, 0.3); for (let k = 0; k < 6; k++) box('metal', 0, 1.09 + k * 0.083, c1 + 0.065, 0.98, 0.022, 0.03, steel, 0.5, 0.5);

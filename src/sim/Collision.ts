@@ -1,6 +1,7 @@
 import type { SurfaceKind } from '../core/Events';
 import { distToSegment, normalizeWinding, pointInPolygon } from '../world/geom';
 import type { V2 } from '../world/layout';
+import { RAISE } from '../world/raise';
 
 /**
  * Static 2.5D collision world: vertical prisms (polygons with height) and cylinders,
@@ -93,6 +94,7 @@ export class StaticCollision {
   }
 
   addPolygon(poly: V2[], height: number, surface: SurfaceKind = 'concrete', tag = '', base = 0): number {
+    base += RAISE.y;
     const p = normalizeWinding(poly);
     const pts = new Float64Array(p.length * 2);
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -113,6 +115,12 @@ export class StaticCollision {
     this.pits.push({ pts: Float64Array.from(p.flat()), n: p.length, y, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) });
   }
 
+  /** Is any pit within this box? */
+  pitNear(x0: number, z0: number, x1: number, z1: number): boolean {
+    for (const P of this.pits) if (P.minX <= x1 && P.maxX >= x0 && P.minZ <= z1 && P.maxZ >= z0) return true;
+    return false;
+  }
+
   /** Height of the bare ground: 0, or the floor of a pit. */
   baseAt(x: number, z: number): number {
     for (const P of this.pits) if (x > P.minX && x < P.maxX && z > P.minZ && z < P.maxZ && pointInPolygon(x, z, P.pts, P.n)) return P.y;
@@ -128,9 +136,10 @@ export class StaticCollision {
    * prisms (tops become walkable later), ramps/stairs with this — so it works unchanged once levels land.
    */
   addRamp(poly: V2[], from: V2, to: V2, y0: number, y1: number, surface: SurfaceKind = 'concrete', tag = 'ramp', thickness = Infinity): number {
+    y0 += RAISE.y; y1 += RAISE.y;
     const top = Math.max(y0, y1);
     const base = Number.isFinite(thickness) ? Math.max(0, Math.min(y0, y1) - thickness) : Math.min(0, y0, y1);
-    const id = this.addPolygon(poly, top - base, surface, tag, base);
+    const id = this.addPolygon(poly, top - base, surface, tag, base - RAISE.y);
     this.ramps.push({ prism: id, poly: poly.map((p) => [p[0], p[1]] as V2), from, to, y0, y1, thickness });
     const dx = to[0] - from[0], dz = to[1] - from[1];
     const l2 = dx * dx + dz * dz || 1;
@@ -151,6 +160,7 @@ export class StaticCollision {
   }
 
   addCircle(x: number, z: number, r: number, height: number, surface: SurfaceKind = 'wood', tag = '', base = 0): number {
+    base += RAISE.y;
     const id = this.cyls.length;
     this.cyls.push({ id, x, z, r, base, height, surface, enabled: true, tag, stamp: 0 });
     this.cellsFor(x - r, x + r, z - r, z + r, (c) => c.c.push(id));
@@ -357,6 +367,9 @@ export class StaticCollision {
     return this.grid.get(this.key(Math.floor(x / CELL), Math.floor(z / CELL)));
   }
 
+  /** what the last groundAt() found */
+  groundTag = 'ground';
+
   /**
    * Highest walkable surface under (x,z) that is at or below maxY (at least the bare ground, see baseAt). Surfaces whose outline passes within
    * GROUND_TOL count as underfoot, so hairline seams between adjacent solids (tier rings, stacked slabs) never open a
@@ -365,6 +378,7 @@ export class StaticCollision {
    */
   groundAt(x: number, z: number, maxY: number): number {
     let best = this.baseAt(x, z);
+    this.groundTag = 'ground';
     const cell = this.cellAt(x, z);
     if (!cell) return best;
     const T = GROUND_TOL;
@@ -374,14 +388,14 @@ export class StaticCollision {
       if (x < P.minX - T || x > P.maxX + T || z < P.minZ - T || z > P.maxZ + T) continue;
       const top = this.topAt(P, x, z);
       if (top <= best || top > maxY) continue;
-      if (pointInPolygon(x, z, P.pts, P.n) || this.nearestEdge(P, x, z) < T * T) best = top;
+      if (pointInPolygon(x, z, P.pts, P.n) || this.nearestEdge(P, x, z) < T * T) { best = top; this.groundTag = P.tag; }
     }
     for (const ci of cell.c) {
       const C = this.cyls[ci];
       if (!C.enabled) continue;
       const top = C.base + C.height;
       if (top <= best || top > maxY) continue;
-      if ((x - C.x) ** 2 + (z - C.z) ** 2 < C.r * C.r) best = top;
+      if ((x - C.x) ** 2 + (z - C.z) ** 2 < C.r * C.r) { best = top; this.groundTag = C.tag; }
     }
     return best;
   }

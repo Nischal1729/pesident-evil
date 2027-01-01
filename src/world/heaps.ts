@@ -63,6 +63,11 @@ function heapMaterial(size: number, lumps: number, depth: number): THREE.MeshSta
 
 const smax = (a: number, b: number, k: number): number => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
 
+/** The kit key of the dug-earth material (uv.x of a vertex: 0 = the edge breaks up into crumbs there, 1 = whole). */
+export function earthKey(kit: WorldKit): DetailKey {
+  const key = 'heap_earth' as DetailKey; if (!kit.mats.has(key)) kit.mats.set(key, heapMaterial(0.42, 0.12, 0.62)); return key;
+}
+
 /** Low uneven heap of rubble, sand or earth (by its colour: greys are crushed stone), with loose stones and bricks round its foot. */
 export function heap(kit: WorldKit, x: number, z: number, rad: number, h: number, c: THREE.Color, seed: number): void {
   const r = rng(seed), hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl, THREE.SRGBColorSpace);

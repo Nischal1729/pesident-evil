@@ -21,8 +21,10 @@ L: seen, place unsure. Sources: `tour` = tour.mp4 (2025, same film as uxqjCJBCP_
 | Porch | x 80…86, z −116…−100 | 7 granite steps (+1.1 m), cream portal box, sliding glass doors facing east | tour 5:40, cFQA 6:38 | H |
 | **Entrance lobby** | x 60…81, z −115…−100 | the **walnut slat wall with the gold compass faces the doors** (x ≈ 71, z −107…−100), reception of pale granite in front of it; left a granite wall with copper strips and the stair; right of the slat wall the lobby runs on west past the glass front "OFFICE OF ADMISSIONS"; granite columns and black steel chairs along the north windows over the drive-through; white ceiling with black slots | tour 5:57–6:15, ZyeL 26:08–26:20, cFQA 6:38–7:02 | H |
 | Stair to L1 | x 77…81, z −102…−91 | granite, rises **south** along the east front | tour 6:02 | H |
-| Ramp down | x 52…62, z −113…−110 | 1.1 m between granite parapets, lattice ceiling with LED lines, a glazed office on its south, windows to the road on its north; at its foot 6 steps up to the atrium and a black glass door to the road | tour 6:17–6:32 | H |
-| Vestibule | x 34…47, z −111…−104.6 | two storeys of speckled granite; black glass doors to the road's footpath (x 38.4…42.4); bench with a wooden ledge on the back of the red wall; openings 2.6 m high to the hall, 9 dark steps up at the west end | tour 6:30, 6:48–6:58, SmHn 19:10 | H look, M place |
+| Stair to the side entrance | x 47.6…61.6, z −113…−108.5 | from the lobby a flight of about 15 steps in pairs of dark and pale granite goes **down west** between granite parapets with copper strips, glass over the southern one, a pale lattice ceiling with timber slats and LED lines, windows to the road and a planted ledge on the north; seen from its head the other stair rises opposite, black glass doors to the road on the right at its foot | tour 6:16–6:35 | H |
+| **Side entrance**, vestibule | x 34…47, z −112…−103.6 | the owner: a large entrance on PES University Rd that stands above the road with plants between. Full-height black-framed glass between granite piers, landing of dark stone, low granite wall with dark upright slats and a narrow planted strip on its road side, dark red-brown board soffit with thin lines of light, open at the east end to the pavement with a drain grate; inside two storeys of speckled granite, stairs up at both ends right beside the doors, two openings to the admission hall next to each south corner, a bench with a wooden ledge between them | tour 6:35–6:58, SmHn 19:10 | H |
+| Coffee counter | the hall's west side | right as you enter (owner); dark-blue frame, green counter with a cream base, rounded cream canopy, black menu board, cake case, machine, globe lamps | owner; gjb_tour 7:32–7:41 | H |
+| Rooms behind the lobby's stair: meeting rooms, **PESU 52** | between the meeting rooms and the exam halls, over the admission hall | see "Heights and ways round the side entrance" | owner; tour 6:20–6:23 | order sure, **place is a reading, not proven**; built so |
 | Atrium | x 35.4…45.6, z −104.6…−97 | red wall with the gold tree on a landing 1.3 m down, a stair on either side of the wall, below it a wide flight of seat steps with small steps at its sides to the low level; chrome elephant on the steps; white parapets | tour 7:01–7:07, SmHn 18:42–18:46, ZyeL 17:08 | H look, M size |
 | **Admission hall** | x 20…52, z −109…−97, under the covered plaza | 8 oak counters with blue plates at the **east** end, slat ceiling with LED lines, oak-clad columns, racks and a maroon board on the north wall; open south to the sports hall | tour 7:12, SmHn 18:42, ZyeL 16:36 | H |
 | Sports hall | galleries x 20…59, z −91…−25.6; court x 25…51, z −88.4…−34.8, 6 m below the road | three cross courts; stands at both ends under the galleries; low level (−3.2) behind them; white walls with tall slots, slate beams, terracotta band; red track on the east gallery; a red carpet round the **north** court, whose net stands north–south | tour 7:38–8:01, SmHn 17:30–17:54, ZyeL 17:01–17:21 | H look, M size |
@@ -30,7 +32,7 @@ L: seen, place unsure. Sources: `tour` = tour.mp4 (2025, same film as uxqjCJBCP_
 | Admissions lounge | x 63…69, z −106…−94 | behind the glass front with a jagged band of white squares: white walls with dark-framed windows and doors on both sides, linked chairs in the middle, a big screen on the end wall 11 m in, left of it a glass door into the food hall (granite columns with lamps show through it) | ZyeL 26:20–26:48, cFQA 6:40–6:48 | H look, M length |
 | **Food hall** | x 60…86, z ≈ −93.5…−18.6 (ours starts at −76) | behind the east colonnade: a 4–4.5 m aisle, west of it tables under a round duct and a row of granite piers with lamps every 4.5 m, a white parapet with orange benches; east of it piers every 9 m, two black ribbed counters under hoods of perforated steel with brick work counters behind, a brick block with a wash room, drinking water and a stair door, a railed dining room at the glass; black ceiling with pipes, square LED rings of 2.3 m | SmHn 16:24–17:28, cFQA 11:16–11:36, ZyeL 18:03–18:36 and 26:44–26:48, tour 16:30–16:46 | H look and order, M lengths |
 | **Small auditoria** with red/orange seats | south of z −25.6 | the owner's word: ground floor of GJB | owner | floor sure, place open |
-| Gym | low level (−3.2), west of the seat steps | orange columns, black rubber floor, two floors | ZyeL 17:06, 17:21, SmHn 17:43 | M, not built |
+| Gym | low level (−3.2), west of the seat steps (owner: G−1) | orange columns, black rubber floor, two floors | ZyeL 17:06, 17:21, SmHn 17:43 | M, not built |
 | Food court lobby, industry labs | south of it | "FOOD COURT", corridor to F-Block's side | ZyeL 18:36, SmHn 12:22 | L |
 
 ### Assessment Centre
@@ -70,17 +72,41 @@ violinist. The order is from the walks, the places are loose.
 ## Floors: what proves them
 | Room | Floor | Proof | Sure? |
 |---|---|---|---|
-| Entrance lobby, lounge, ramp, vestibule | G, 0.9 m up | the porch's 7 steps rise from the drive (tour 5:49); the ramp goes down to the road's level (tour 6:17) | yes |
+| Entrance lobby, lounge (meeting rooms) | one storey above the side entrance (owner: "G+1"); ours 0.9 over the road | the porch's 7 steps rise from the drive (tour 5:49); the stair goes down from it to the side entrance (tour 6:16–6:35); the side entrance's road lies lower than the drive | order yes, **the real rise is a full flight, ours 4 steps** |
 | Entrance hall, red café, covered plaza, Quad | 1st | one walk without steps from the hall through the glass doors to the plaza and the Quad (tour 9:20–10:24, gjb_tour 2:36–6:31); the lobby's stair ends at the café's door (tour 8:54–9:12) | yes |
-| Vestibule, admission hall, sports hall galleries | G | the door to the road opens on them without a step (tour 6:30–7:01) | yes |
+| Side entrance, admission hall, sports hall galleries | G of the side entrance; ours 0.3 over the road | no steps between the doors, the hall and the galleries (tour 6:30–7:14); steps and plants outside (owner) | yes |
 | Court, stands, low level | below G | one sees down on them from the galleries (tour 7:38–8:01); the seat steps lead there from the atrium (ZyeL 17:08). Depth from the net posts and players: parapets about 7 m over the court | floors yes, depth ± 0.7 m |
 | Small auditoria (red/orange seats) | G | the owner's word | floor yes, **place open** |
 | Opera House | 2nd | the owner's word; film _IPMKYPIIUA | yes |
-| Assessment Centre | G | its plan board hangs at the foot of the library block's lifts, one flight below the yellow-column hall (gjb_tour 8:33) | yes; the board's outline is the block's |
+| Assessment Centre | one storey above the side entrance (owner: "G+1 … exam hall towards west"), one flight below the yellow-column hall; ours 1.65 | its plan board hangs at the foot of the library block's lifts (gjb_tour 8:33); stair up from the side entrance's west end (owner, tour 6:52) | yes; ours has 9 steps instead of a full flight |
 | Food hall | G | level with the lounge's door (ZyeL 26:44) and with the east walkway (SmHn 16:24) | yes |
 | Yellow-column hall, museum lobby, library's lower floor | 1st | 2–3 steps up from the Quad's west colonnade (SmHn 3:11) | yes |
 | Seminar halls "GJBC 1A, 1B, 2A, 2B" | 1st and 2nd | names on the university's event pages | floors yes, **place in the building not shown anywhere: open** |
 | Students' lounge with rooms 201 and 202 | 2nd | – | **ours**, no source |
+
+## Heights and ways round the side entrance
+The owner (2026-09): the side entrance opens on G; left (east) stairs go up to the lobby side of G+1, right (west) stairs to the exam halls on G+1;
+admission counters on the left, a coffee shop on the right; from the head of the east stairs straight on to the front lobby, right (south) to the
+meeting rooms; on through those a door on the right (west) to PESU 52 and one ahead (south) to the cafeteria; PESU 52 lies above and ahead as one
+walks in, between meeting rooms and exam halls. All of it is built in this order. What could not be kept is the full storey of both stairs:
+the real road falls west along the block, the game's is flat at 0 and the Quad is fixed at 6.0 with every stair between. So:
+
+| Level | y | Steps |
+|---|---|---|
+| road | 0 | |
+| side entrance, admission hall, court galleries | 0.3 | 2 from the road |
+| lobby, meeting rooms, food hall | 0.9 | 4 from the vestibule (real: about 15) |
+| exam centre | 1.65 | 9 from the vestibule |
+| PESU 52 | 3.15 | over the admission hall (slats at 2.95) |
+| Quad, entrance hall, yellow-column hall | 6.0 | |
+| gym, spectators' low level | −3.2 | |
+| courts | −6.0 | |
+
+**PESU 52: the place is a reading, not proven.** Known: the owner's description of how the rooms join; behind the glass over the lobby stair's
+parapet a room with a long table and dark mesh chairs, high tables with stools, drum lamps (tour 6:20–6:23). No film shows a door with its name.
+Built over the admission hall, x 22.9…58.4, z −103.2…−91.4, 2.55 m high under the Quad's floor. Two ways in: 15 steps up from the meeting
+rooms' aisle (a door on the right as one walks south, over the corner of the court's gallery) and 10 steps up from the way to the exam centre;
+so lobby side, PESU 52 and exam centre form a second loop above the admission hall.
 
 ## Room by room: the game against the footage
 Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`, left the frame, right the game from the same place. "Left" = known and still different.
@@ -89,13 +115,23 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 * Done: NE corner (owner); slat wall faces the doors (tour 5:57–6:02: its near end is the right one); reception with a ledge of orange wood (tour 6:02); granite wall with two copper strips between slat wall and stair (tour 6:01); stair foot left of it (cFQA 6:54); granite columns with dark bases and caps, chairs between them, black squares along the windows (ZyeL 26:17); glass to the ceiling at the doors (cFQA 6:51); glass case with a plant (ZyeL 26:13); mat and jagged white squares on the office glass (cFQA 6:40–6:48); dark steel soffit over the portal (tour 6:17).
 * Left: real ceiling about 4.0 m, ours 4.35; the floor's speckle is finer.
 
-**Ramp** (`lobby_ramp`; nelobby.ts)
-* Done: parapets, lattice ceiling with lights, glazed office (tour 6:21–6:32); it ends at the vestibule's east side.
-* Left: the planted ledge is ours.
+**Stair to the side entrance** (`side_stair_lobby`; nelobby.ts)
+* Done: granite parapets with copper strips, glass over the southern one, pale lattice with timber slats and LED lines, planted ledge under the windows, steps in pairs of dark and pale granite, the other stair straight opposite (tour 6:25).
+* West of the landing the glass over the southern parapet now looks into PESU 52's bay (tour 6:20 shows a room with drum lamps there).
+* Left: 4 steps instead of about 15, so one does not look down on the vestibule as in the film.
 
-**Vestibule** (`vestibule`, `vestibule_steps`; admission.ts)
-* Done: two storeys of granite slabs with joints, hall openings 2.6 m high beside each other, bench with the wooden ledge (tour 6:48), dark steps up at the west end next to the opening (tour 6:52), strip of glass high over the steps, black glass doors to the road.
-* Left: the real granite is lighter in the films (they are brighter as a whole). What the steps at the west end lead to is not filmed: a shut door here.
+**PESU 52** (`p52_glass`, `p52_tables`; pesu52.ts, seats.ts, signs52.ts, dressing/p52.ts)
+* Taken from the room behind the lobby stair's glass, which may be this one or its neighbour (tour 6:20–6:24): pale ribbed ceiling with thin lines of light, drum lamps in cream, orange and red on dark stems, cream floor, pale square columns, long dark tables with ends of pale wood, black mesh chairs on bent cantilever frames, high tables with high chairs, a pale desk with a rust-coloured top, loudspeakers on a dark wall, glass over the granite parapet.
+* Ours, no source: everything of the hackathon (team list, white boards, clock, screens with code, bean bags, printers, lockers), both stairs, the glass partition, the room's outline.
+* Left: the film's room has tall windows with trees behind on its far side; ours has none there (the admission hall's columns and the court's gallery lie south of it). Its floor lies little above the lobby's, ours 2.25 m.
+
+**Meeting rooms** (`p52_door`; nelobby.ts)
+* Six plates "Meeting Room 1–6" at the aisle's doors, the way up to PESU 52 on the right in its west front (owner). Look from ZyeL 26:22–26:44 as before.
+
+**Side entrance and vestibule** (`side_front`, `side_near`, `side_landing`, `side_vestibule`; sideentry.ts, admission.ts)
+* Done: 12 m of glass over the full storey between piers (tour 6:39, 6:45), two pairs of doors, landing of dark stone over the road, low granite wall with slats, planted bed to the kerb, board soffit with lines of light (tour 6:45); warm speckled granite with joints both ways, both stairs beside the doors, two openings at each south corner, bench (tour 6:47–6:52).
+* Assumed: two wide steps and a pavement ramp at the landing's east end (the real pavement falls along the front, ours is level), the letters over the doors.
+* Left: ours stands 0.3 m over the road.
 
 **Admission hall, atrium** (`hall_tree`, `hall_opening`, `hall_west_to_east`, `hall_east_to_west`, `hall_counters`, `hall_from_exam_door`, `flight_foot`, `elephant`; admission.ts)
 * Done: under the covered plaza; slats with long lines of light about 2.95 m up (tour 7:03–7:14), oak columns on granite feet with black joints and raised diamonds, pale floor with dark inlays, eight oak counters with blue plates on the east wall (gjb_tour 7:10), racks and the maroon board on the north wall, linked chairs; the red wall with the gold tree seen across the white parapet (tour 7:07), stairs on both sides, seat steps with small steps at the sides (ZyeL 17:08), chrome elephant on them (SmHn 18:46); grey double door to the exam centre (ZyeL 16:38–16:46).
@@ -104,6 +140,8 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 
 **Sports hall** (`sports_gallery`, `sports_rail`, `sports_west`, `sports_court`, `sports_cups`, `sports_south_end`, `sports_north_end`, `sports_mats`, `sports_axis`, `sports_gallery_north`; sportshall.ts)
 * Done: depth, three cross courts with their lines, wheeled goals on black pads, tall slots, pilasters, banners, slate beams with floodlights, terracotta band and dark strip under the roof, stands at both ends with piers, painted wall and doors behind the south ones (ZyeL 17:14); red carpet round the north court, cups at its south edge beside the net post, second table (tour 7:46–8:01); mats at the south end (SmHn 17:50; a year earlier at the north end, ZyeL 17:14); gallery with red track, slate columns on white and granite feet, red pipes, grey trays (tour 7:39).
+* The courts are also seen from the cafeteria (owner). So the east wall is glass between grey piers over z −72.5…−32, and below it the gallery is open for four bays (x 51…55, z −72…−51.2): a railed opening, the court's wall ends at −1.5 there, the red track runs round it along the glass.
+* Ours because of the heights: really the cafeteria lies a storey over this gallery and looks down through the dark windows with a rail above the terracotta band (seen from below in tour 7:50, from above in SmHn 17:05); our food hall is only 0.6 over the gallery, hence the opening. No film shows such an opening.
 * Left: the walls are painted brick (tour 7:46), ours plain white; daylight falls in under the roof on the west side (SmHn 17:50), ours has a dark strip.
 * Ours: the west gallery's wall with its doors, what lies behind shut doors, the passage behind the south stands.
 
@@ -117,6 +155,7 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 
 **Food hall** (`media/pairs/foodhall/`: `south`, `zone1`, `counter1`, `counter2`, `block2`, `queue`, `west`, `north`, `glass`, `lounge`, `night_*`; src/world/gjb/foodhall.ts, foodkit.ts, signsFood.ts, dressing/foodhall.ts)
 * Done: order from south to north along the aisle: brick passage, easel and hose cabinet, counter 1, queue with a red belt, railed dining room, brick block, counter 2 (SmHn 16:26–17:16, read backwards in ZyeL 18:06–18:32). Granite piers, ribbed above 2.4 m, lamps up and down (SmHn 16:59); ribbed counter, hood, brick work counter (cFQA 11:19, SmHn 17:16); cake case and queue (cFQA 11:34–11:36); wash room with a chequered floor and a free pier, drinking water (SmHn 17:09–17:11); railing of offset bars and bins (SmHn 16:47); parapet, orange benches, dark hall behind (SmHn 17:05); long tables towards the glass (tour 16:39); glass door from the lounge (ZyeL 26:47); white lobby with "FOOD COURT" (ZyeL 18:36).
+* West side: the dark behind the parapet is glass between grey columns with the sports hall behind it (owner; SmHn 17:05–17:06 shows dark panes that mirror the lamps). Clear panes now, one sees the courts' western half from the parapet. Picture `west_courts`.
 * Left: the hall is cut at z −76, the real one runs about 17 m further with a second railed room north of counter 2 (ZyeL 26:47). Screens are off or show notices. Signs have no company names.
 * Guessed: where the two glass doors to the garden walkway are; width of the staff passages; what lies behind the stair door and the grey doors in the north wall; the hall west of x 60 is only hinted (piers on a dark wall), a further dining hall there is not built; the lobby z −18.6…−10.1 with six steps down to the south dining room.
 * Ours: overturned tables, bodies, bedding, blood, notices (day two).
@@ -141,13 +180,20 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 
 ## PESU Opera House (south block, behind the Quad)
 
-Code: `src/world/gjb/opera.ts` (hall), `operaFoyer.ts` (foyer, stairs, rooms beside the stage, porch, passage), `operaSeats.ts`, `operaArt.ts`,
-`operaKit.ts`; sizes in `GJB_OPERA` (layout.ts); things lying about in `dressing/opera.ts`. Frame: s to the audience's right (west), t from
-the stage edge to the back rows (north), heights above the front stalls. World x = 42.5 − s, y = 6 + h, z = 22.3 − t.
+Code: `src/world/gjb/opera.ts` (hall), `operaFoyer.ts` (corridors, stairs, rooms beside the stage, porch, passage), `operaThings.ts` (lectern, chairs, sofas), `operaSeats.ts`,
+`operaArt.ts`, `operaPhotos.ts`, `operaKit.ts`; sizes in `GJB_OPERA` (layout.ts); things lying about in `dressing/opera.ts`. Frame: s to the audience's right (east), t from
+the stage edge to the back rows (south), heights above the front stalls. World x = 42.5 + s, y = 6 + h, z = 8.4 + t.
 
 **Where.** The owner: "right behind the open quadrangle in GJB 2nd floor (towards hostel/F block)". Read as: the Quad's own level (y 6) is the
 floor people call 2nd (ground floor under it = 1st), so the front stalls lie level with the Quad and the hall fills the windowless white box
 south of it. If "2nd" was meant as one storey above the Quad, the hall would not fit: its ceiling is 19.4 m over the front stalls and the box ends at 36.6.
+
+**Which way round.** The owner (2027-01-01): "I believe the stage should be towards quadrangle and seating it away from quadrangle and towards
+F/hostel. am I correct?" No picture shows it, so his word decides; until then the game had it the other way round. Hence: behind the stage a
+corridor along the porch's wall (4.3 m deep, both doors open on it, the stair down to the small halls comes up in it), from there past the
+stage on both sides (steps up to the stage's height, ways to the wings, green room east, stores west), under the balcony stairs to the
+cross aisle, down the ramps and round behind the back rows. The upper balcony's last rows reach into the white box over the recess.
+He also says "there are multiple entrances in reality"; where the others are is not known yet.
 
 **Measured** (seat maker's film of the finished hall, 0:26–3:02; six frames solved together with the camera, 2026 convocation stream as a check):
 half width 15.9; stage 1.0 high, front 21.8 wide, opening 27.6 × 9.5, 13.5 deep; silver band round it with PESU / ಪಿಇಎಸ್ ಯು; leaning wall above with
@@ -159,13 +205,13 @@ Blue curtain: film. LED wall on feet, lectern, red carpet: convocation stream.
 **From the 2026 walk (6:48–7:06) and the tour (11:44, 14:20–15:08):** porch at the Quad's south end (slate wall, rough plinth, two ribbons of
 windows, two columns, red-brown underside); passage to the east terrace with granite panels, white slats, six screens, glazed waiting room.
 
-**Guessed** (no picture found): plan and looks of the foyer behind the porch wall, and that its doors are where they are; both stair cores (only
+**Guessed** (no picture found): plan and looks of all corridors and foyers round the hall, and that the doors are where they are; the photographs in them; both stair cores (only
 that there are doors at each storey of the side walls is seen); the stair to the control room; wings, green room, stores; the exact shell of the
 passage; number of seats per row from the pitch of 0.56 m; what the speakers' event was (the slide is ours).
 
 **In the game.** Ways in: porch (west door), passage (east doors), both ends of the cross aisle, both stairs, both sides of the stage; every storey
 has a loop. Residents `opera` 9, `opera_up` 4; search spots `s_opera_*` 4; the riot unit's crate in the stores (campaign once, endless every fourth
-wave); note n26. Without windows the haze of outdoors is off inside (`frame.sealed`). The hall is drawn only from inside the ring of foyers, the
+wave); note n26. Without windows the haze of outdoors is off inside (`frame.sealed`). The hall is drawn only from inside the ring of corridors (and from the porch while a door is in view), the
 foyer and the passage only when one of their openings is in the picture.
 Against `overnight` outside views gain 0–18 draw calls; the two views straight into the lit openings +26 and +33.
 
@@ -173,7 +219,7 @@ Against `overnight` outside views gain 0–18 draw calls; the two views straight
 
 Code: `src/world/gjb/audi.ts` (hall 1A; lobby, service corridor, stair); seats, kit and atlas shared with the Opera House (`operaSeats.ts` with a
 palette, `OperaKit` with its own origin, plates in `operaArt.ts`); sizes in `GJB_AUDI` (layout.ts); things lying about in `dressing/audi.ts`.
-Same frame as the Opera House: world x = 33.2 − s, z = 21.6 − t, heights above the road.
+Frame as in the Opera House but turned round (stage south): world x = 33.2 − s, z = 21.6 − t, heights above the road.
 
 **Where.** The owner: "the one with red/orange seats are smaller auditoriums in GJB ground floor". Ground floor = the road's level (y 0) = the level of the
 galleries round the sports hall. The block under the Opera House was solid there; hall 1A now lies in it. Names: titles of the 2026 convocation

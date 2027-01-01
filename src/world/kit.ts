@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { StaticCollision } from '../sim/Collision';
 import { GeoBuffer } from './buildings';
 import type { V2 } from './layout';
+import { RAISE } from './raise';
 import type { TreeSpecies } from './trees';
 import { cortenTexture, hedgeTexture, injectWorldLighting, worldUniforms, type WorldTextures } from './materials';
 import { brickMaterial } from './surfaces/brick';
@@ -60,7 +61,7 @@ export class Chunked {
  * terrazzo = polished floor of coarse granite chips, pebble = the same stone rough on piers (both: GJB food hall).
  * Vertex colours are the albedo for every key; textures only add grain.
  */
-export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh' | 'brick' | 'terrazzo' | 'pebble';
+export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'paint' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'battery' | 'mesh' | 'brick' | 'terrazzo' | 'pebble';
 
 /** Keys whose texture needs real UVs: triangles with zero UV area get a world-space box projection in flush(). */
 const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
@@ -102,7 +103,7 @@ export class SignAtlas {
   private queue: { w: number; h: number; draw: (g: CanvasRenderingContext2D, w: number, h: number) => void; uv: [number, number, number, number] }[] = [];
   /** Rows of the canvas in use after pack(). */
   used = 0;
-  constructor(readonly W = 2048, readonly H = 2560) {
+  constructor(readonly W = 2048, readonly H = 3072) {
     this.canvas = document.createElement('canvas');
     this.canvas.width = this.W; this.canvas.height = this.H;
     this.g = this.canvas.getContext('2d')!;
@@ -113,28 +114,31 @@ export class SignAtlas {
     this.queue.push({ w, h, draw, uv });
     return uv;
   }
-  /** Shelf-pack all requests (tallest first) and draw them. */
+  /** Shelf-pack all requests (tallest first, each on the first shelf with room for it) and draw them. */
   pack(): void {
     const q = this.queue.slice().sort((a, b) => b.h - a.h || b.w - a.w);
-    let cx = 0, cy = 0, rowH = 0;
+    const shelves: { x: number; y: number; h: number }[] = [];
+    let end = 0;
     this.g.clearRect(0, 0, this.W, this.H);
     for (const r of q) {
-      if (cx + r.w > this.W) { cx = 0; cy += rowH + 4; rowH = 0; }
-      if (cy + r.h > this.H) { console.warn('[signs] atlas full'); continue; }
-      const x = cx, y = cy;
+      let s = shelves.find((q) => q.h >= r.h && q.x + r.w <= this.W);
+      if (!s) {
+        if (end + r.h > this.H) { console.warn('[signs] atlas full'); continue; }
+        shelves.push((s = { x: 0, y: end, h: r.h })); end += r.h + 4;
+      }
+      const x = s.x, y = s.y;
       this.g.save();
       this.g.translate(x, y);
       this.g.beginPath(); this.g.rect(0, 0, r.w, r.h); this.g.clip();
       r.draw(this.g, r.w, r.h);
       this.g.restore();
-      cx += r.w + 4;
-      rowH = Math.max(rowH, r.h);
+      s.x += r.w + 4;
       // UV: canvas y down → v up (flipY texture); inset half a texel
       const hx = 0.5 / this.W, hy = 0.5 / this.H;
       r.uv[0] = x / this.W + hx; r.uv[1] = 1 - (y + r.h) / this.H + hy; r.uv[2] = (x + r.w) / this.W - hx; r.uv[3] = 1 - y / this.H - hy;
     }
     this.queue = [];
-    this.used = cy + rowH;
+    this.used = end;
   }
 }
 
@@ -182,10 +186,11 @@ export class WorldKit {
   addInst(s: InstSet, pos: THREE.Vector3, rotY: number, scale: THREE.Vector3 | number, color?: THREE.Color): void {
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
     const sc = typeof scale === 'number' ? new THREE.Vector3(scale, scale, scale) : scale;
-    s.mats.push(new THREE.Matrix4().compose(pos, q, sc));
+    s.mats.push(new THREE.Matrix4().compose(RAISE.y ? pos.clone().setY(pos.y + RAISE.y) : pos, q, sc));
     if (s.cols) s.cols.push(color ?? new THREE.Color(1, 1, 1));
   }
   addInstMatrix(s: InstSet, m: THREE.Matrix4, color?: THREE.Color): void {
+    if (RAISE.y) m.elements[13] += RAISE.y;
     s.mats.push(m);
     if (s.cols) s.cols.push(color ?? new THREE.Color(1, 1, 1));
   }
@@ -252,6 +257,7 @@ export class WorldKit {
       case 'corten': m = new THREE.MeshStandardMaterial({ map: cortenTexture(), vertexColors: true, roughness: 0.85, metalness: 0.15 }); break;
       case 'kerb': m = kerbMaterial(); break;
       case 'mesh': m = new THREE.MeshStandardMaterial({ map: nettingTexture(), alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true, metalness: 0.4, roughness: 0.55 }); break;
+      case 'battery': m = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.6, 1.6) }); break; // lamps with their own current, in their own colour: power cuts do not touch them
       case 'emissive': {
         const em = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x333333, emissive: new THREE.Color(1.0, 0.86, 0.62), emissiveIntensity: 0 });
         this.updatables.push(() => { em.emissiveIntensity = worldUniforms.uNight.value * 5 * worldUniforms.uPower.value; });
@@ -266,7 +272,7 @@ export class WorldKit {
 
   /** Flush detail buffers, instanced sets and signs into the group. */
   flush(): void {
-    const noShadow = new Set(['kerb', 'emissive']);
+    const noShadow = new Set(['kerb', 'emissive', 'battery']);
     for (const [k, buf] of this.detail.map) if (PROJECT_KEYS.has(k.split('|')[0])) fixDegenerateUVs(buf);
     this.detail.build(this.group, (k) => this.material(k), (k) => ({ cast: !noShadow.has(k), receive: true }));
     for (const [key, s] of this.inst) {

@@ -70,6 +70,8 @@ const TIPS = [
 export class Menu {
   root = document.createElement('div');
   private screen: MenuScreen = 'none';
+  /** there is a newer build on the server than the one in this tab */
+  private newer = false;
   private prev: MenuScreen = 'main';
   private progress = 0;
   private progressLabel = '';
@@ -134,6 +136,7 @@ export class Menu {
     }
   }
 
+  setNewer(): void { this.newer = true; if (this.screen === 'main') this.show('main'); }
   ending(sheet: GradeSheet): void { this.sheet = sheet; this.show('ending'); }
 
   /** `chapter`: the campaign chapter it ended in (null: endless waves). */
@@ -175,6 +178,7 @@ export class Menu {
         const c = loadCampaign();
         const cp = c.checkpoint;
         html = `<div class="m-panel m-left m-main">${this.title()}
+          ${this.newer ? '<button data-a="reload" class="m-newer">A newer version of the game is out. Reload</button>' : ''}
           <p class="m-blurb">Ring Road campus, Bengaluru. The free energy drink was a mistake. One college bus still runs, and it leaves before sunrise.</p>
           <nav>
             ${cp ? `<button data-a="continue" class="primary">Continue<small>Chapter ${cp.chapter + 1}: ${CHAPTER_LIST[cp.chapter]?.title ?? ''}</small></button>` : ''}
@@ -324,6 +328,7 @@ export class Menu {
     if (b.dataset.ch) { this.cb.onPlay({ mode: 'campaign', difficulty: this.diff, chapter: Number(b.dataset.ch) }); return; }
     switch (b.dataset.a) {
       case 'continue': { const c = loadCampaign(); if (c.checkpoint) this.cb.onPlay({ mode: 'campaign', difficulty: c.difficulty, save: c.checkpoint }); break; }
+      case 'reload': location.reload(); break;
       case 'campaign': this.show('campaign'); break;
       case 'endless': this.cb.onPlay({ mode: 'endless' }); break;
       case 'character': this.show('character'); break;

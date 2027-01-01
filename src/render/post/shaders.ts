@@ -326,7 +326,7 @@ void main() {
         g /= ( 0.01 + abs( texelFetch( tZ, q, 0 ).r - z ) / z );
         r += t * g; rw += g;
       }
-      if ( rw > 0.0 ) col = max( col + r.rgb / rw, col * 0.25 );
+      if ( rw > 0.0 ) { col = max( col + r.rgb / rw, col * 0.25 ); float m = clamp( r.a / rw - 1.0, 0.0, 1.0 ); if ( m > 0.06 ) c.a = 1.0 + 0.4 * m; }
     }
   #endif
   o = vec4( min( col, vec3( 400.0 ) ), c.a );
@@ -335,7 +335,8 @@ void main() {
 /**
  * Screen-space reflections on level floors, half resolution. The scene's alpha says how smooth the floor is; the mirror
  * plane is horizontal, so the ray is exact. What the ray hits replaces the sky the material has already reflected, so the
- * result is a difference: + what is there, − the sky it hides. a = 1 where the pixel is a floor.
+ * result is a difference: + what is there, − the sky it hides. a = 1 where the pixel is a floor, up to 2 where the image
+ * is that of a character (temporal AA keeps less of it).
  */
 export const SSR_FRAG = /* glsl */ `
 uniform sampler2D tScene; uniform highp sampler2D tZ;
@@ -402,7 +403,8 @@ void main() {
   vec3 p = ( uCamW * vec4( P, 1.0 ) ).xyz;
   vec4 g = gridTap( p + vec3( 0.0, 1.05, 0.0 ), 0.0 );
   float so = uGridMin.w > 0.5 ? clamp( ( 0.5 * g.a + 0.75 * dot( g.rgb * 2.0 - 1.0, wr ) ) * 1.15 - 0.05, 0.0, 1.0 ) : 1.0;
-  vec3 col = textureLod( tScene, huv, 0.0 ).rgb;
+  vec4 ht = textureLod( tScene, huv, 0.0 ); vec3 col = ht.rgb;
+  if ( ht.a > 1.0 || ht.a < 0.49 ) o.a += 2.0; // the image of somebody: it moves on its own
   float cm = max( col.r, max( col.g, col.b ) ), lim = 0.6 + 8.0 * dot( uSky, vec3( 0.33 ) ); // small lamps would sparkle
   col *= min( 1.0, ( lim + 0.15 * max( cm - lim, 0.0 ) ) / max( cm, 1e-3 ) );
   o.rgb = ( col - uSky * ( so * so ) ) * ( F * conf );
@@ -417,7 +419,7 @@ void main() {
   o = vec4( 0.0 );
   if ( c.a <= 0.0 ) return;
   float z = texelFetch( tZ, ivec2( gl_FragCoord.xy ), 0 ).r;
-  float s = clamp( c.a, 0.0, 1.0 ), R = mix( 15.0, 1.6, sqrt( s ) ) * uRes.y / 600.0;
+  float s = clamp( c.a > 1.5 ? c.a - 2.0 : c.a, 0.0, 1.0 ), mv = step( 1.5, c.a ), R = mix( 15.0, 1.6, sqrt( s ) ) * uRes.y / 600.0;
   float ph = fract( 52.9829189 * fract( dot( gl_FragCoord.xy + uNoise * 5.588, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
   #define EVEN( v ) ( ( v ) / ( 1.0 + 2.5 * max( abs( v.r ), max( abs( v.g ), abs( v.b ) ) ) ) ) // one bright ray does not outweigh the rest
   vec3 sum = EVEN( c.rgb ); float w = 1.0;
@@ -426,22 +428,51 @@ void main() {
     vec2 uv = vUv + vec2( cos( a ) * 0.7, sin( a ) * 1.5 ) * r * uRes.zw;
     vec4 t = textureLod( tFx, uv, 0.0 );
     float k = step( 0.001, t.a ) * smoothstep( 0.2, 0.02, abs( textureLod( tZ, uv, 0.0 ).r - z ) / z );
-    sum += EVEN( t.rgb ) * k; w += k;
+    sum += EVEN( t.rgb ) * k; w += k; mv += step( 1.5, t.a ) * k;
   }
   sum /= w;
-  o = vec4( sum / max( 1.0 - 2.5 * max( abs( sum.r ), max( abs( sum.g ), abs( sum.b ) ) ), 0.05 ), 1.0 );
+  o = vec4( sum / max( 1.0 - 2.5 * max( abs( sum.r ), max( abs( sum.g ), abs( sum.b ) ) ), 0.05 ), 1.0 + mv / w );
+}`;
+
+/**
+ * The reflections average themselves over time before they meet the picture: every frame shoots other rays, and what the big
+ * resolve cannot hide of that is a grain on polished floors. History follows the floor and stays within what this frame sees around the spot.
+ */
+export const SSRTIME_FRAG = /* glsl */ `
+uniform sampler2D tCur; uniform sampler2D tHist; uniform highp sampler2D tZ; uniform vec4 uRes; uniform vec4 uProj; uniform mat4 uPrev; uniform float uReset;
+in vec2 vUv; out vec4 o;
+void main() {
+  ivec2 c = ivec2( gl_FragCoord.xy ), mx = ivec2( uRes.xy ) - 1;
+  vec4 cur = texelFetch( tCur, c, 0 );
+  o = cur;
+  if ( cur.a <= 0.0 || uReset > 0.5 ) return;
+  float z = texelFetch( tZ, c, 0 ).r;
+  vec4 h = uPrev * vec4( ( ( vUv - 0.25 * uRes.zw ) * 2.0 - 1.0 + uProj.zw ) * uProj.xy * z, -z, 1.0 );
+  vec2 uv = h.xy / h.w * 0.5 + 0.5 + 0.25 * uRes.zw;
+  if ( h.w <= 0.0 || min( uv.x, uv.y ) < 0.0 || max( uv.x, uv.y ) > 1.0 ) return;
+  vec4 old = textureLod( tHist, uv, 0.0 );
+  if ( old.a < 0.9 ) return; // (no floor there, or its edge)
+  vec3 m1 = vec3( 0.0 ), m2 = vec3( 0.0 ); float w = 0.0;
+  for ( int i = 0; i < 9; i++ ) { vec4 t = texelFetch( tCur, clamp( c + ivec2( i % 3 - 1, i / 3 - 1 ) * 2, ivec2( 0 ), mx ), 0 ); float k = step( 0.5, t.a ); m1 += t.rgb * k; m2 += t.rgb * t.rgb * k; w += k; }
+  m1 /= w; vec3 sd = sqrt( max( m2 / w - m1 * m1, 0.0 ) ) * 1.6 + 0.004;
+  vec3 v = old.rgb - m1, q = abs( v / sd ); float ma = max( q.x, max( q.y, q.z ) );
+  o.rgb = mix( m1 + v / max( ma, 1.0 ), cur.rgb, mix( 0.1, 0.5, clamp( cur.a - 1.0, 0.0, 1.0 ) ) );
+  if ( !( dot( o.rgb, o.rgb ) < 1e6 ) ) o.rgb = cur.rgb;
 }`;
 
 /**
  * Temporal anti-aliasing and upscaling: jittered render-resolution frame → output resolution. Camera reprojection from
  * depth (closest of a cross, so silhouettes move with their object), variance clipping in YCoCg, Catmull-Rom history,
- * per-pixel sample count in alpha so new pixels converge fast. Skinned / additive pixels (alpha ≠ 1) keep little history.
+ * per-pixel sample count in alpha so new pixels converge fast. Skinned / additive pixels (alpha ≠ 1) keep little history and
+ * leave a mark there (count < 0): whoever moves on uncovers a floor that starts afresh, otherwise copies of them stay behind.
+ * The local player stands still on the screen while the world slides by, so their pixels move with them (uBody, uShift).
  */
 export const TAA_FRAG = /* glsl */ `
 uniform sampler2D tCur; uniform highp sampler2D tDepth; uniform sampler2D tHist;
 uniform vec4 uRes; uniform vec4 uOut; uniform vec2 uJit; // jitter in render pixels
 uniform mat4 uReproj; // unjittered clip now → clip last frame
 uniform float uReset; uniform float uMinA; uniform vec2 uKern;
+uniform mat4 uInv; uniform vec4 uBody; uniform vec4 uShift; // clip → world; the player's feet (w: 1 moving, 2 standing still); their step in last frame's clip space
 in vec2 vUv; out vec4 o;
 vec3 enc( vec3 c ) { c = max( c, 0.0 ); if ( !( c.r + c.g + c.b < 1e5 ) ) c = vec3( 0.0 ); c /= 1.0 + max( c.r, max( c.g, c.b ) ); return vec3( dot( c, vec3( 0.25, 0.5, 0.25 ) ), 0.5 * ( c.r - c.b ), dot( c, vec3( -0.25, 0.5, -0.25 ) ) ); }
 vec3 dec( vec3 y ) { vec3 c = max( vec3( y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z ), 0.0 ); return c / max( 1.0 - max( c.r, max( c.g, c.b ) ), 1e-3 ); }
@@ -451,7 +482,7 @@ void main() {
   vec2 f = p - c - 0.5;
   ivec2 ic = ivec2( c ), mx = ivec2( uRes.xy ) - 1;
   vec3 m1 = vec3( 0.0 ), m2 = vec3( 0.0 ), s = vec3( 0.0 ), mn = vec3( 9.0 ), mxc = vec3( -9.0 );
-  float w = 0.0, near = 0.0, react = 0.0;
+  float w = 0.0, near = 0.0, react = 0.0, self = 0.0;
   float dz = 1.0; vec2 dp = vec2( 0.0 );
   for ( int i = 0; i < 9; i++ ) {
     ivec2 k = ivec2( i % 3 - 1, i / 3 - 1 );
@@ -465,6 +496,7 @@ void main() {
     mn = min( mn, y ); mxc = max( mxc, y );
     float ra = t.a > 1.0 ? t.a - 1.0 : ( t.a < 0.49 ? 1.0 - t.a : 0.0 ); // 0.5 … 1 marks smooth floors
     react = max( react, ra * ( ( k.x == 0 || k.y == 0 ) ? 1.0 : 0.6 ) );
+    if ( i == 4 ) self = ra;
     float z = texelFetch( tDepth, q, 0 ).r;
     if ( z < dz ) { dz = z; dp = vec2( k ); }
   }
@@ -472,7 +504,9 @@ void main() {
   react = min( react, 1.0 );
   // motion of the closest surface nearby, applied to this pixel
   vec2 uvD = ( c + 0.5 + dp - uJit ) * uRes.zw;
-  vec4 h = uReproj * vec4( uvD * 2.0 - 1.0, dz * 2.0 - 1.0, 1.0 );
+  vec4 ndc = vec4( uvD * 2.0 - 1.0, dz * 2.0 - 1.0, 1.0 ), h = uReproj * ndc;
+  float keep = 1.0, mine = 0.0; // (their own motion is known: more history, no crawling outline)
+  if ( react > 0.3 && uBody.w > 0.5 ) { vec4 P = uInv * ndc; vec3 q = P.xyz / P.w - uBody.xyz; if ( q.y > 0.03 && q.y < 2.1 && dot( q.xz, q.xz ) < 0.95 ) { h -= uShift * P.w; if ( uBody.w > 1.5 ) keep = 0.25; else mine = 1.0; } }
   vec2 mv = h.xy / h.w * 0.5 + 0.5 - uvD;
   vec2 huv = vUv + mv;
   float inside = step( 0.0, huv.x ) * step( huv.x, 1.0 ) * step( 0.0, huv.y ) * step( huv.y, 1.0 ) * ( 1.0 - uReset );
@@ -497,15 +531,17 @@ void main() {
   vec3 v = hist - ctr; vec3 av = abs( v / ext ); float ma = max( av.x, max( av.y, av.z ) );
   if ( ma > 1.0 ) hist = ctr + v / ma;
   // sample count: grows while the pixel is stable, drops when history had to be clipped hard
-  float n = hc.a * inside;
+  float ha = texelFetch( tHist, clamp( ivec2( hp ), ivec2( 0 ), ivec2( uOut.xy ) - 1 ), 0 ).a, n = abs( ha ) * inside;
   n *= ma > 1.0 ? clamp( 1.6 / ma, 0.25, 1.0 ) : 1.0;
+  if ( ha < 0.0 && react < 0.25 ) n = 0.0; // somebody stood here a frame ago
   float conf = mix( uKern.y, 1.0, near ); // how close a real sample landed to this output pixel
   float a = max( conf / ( n + conf ), uMinA * conf );
-  a = mix( a, max( a, 0.35 ), react );
+  a = mix( a, max( a, ha >= 0.0 && self > 0.25 ? 0.6 : 0.35 * keep ), react );
+  if ( mine > 0.5 && ha < 0.0 && self < 0.25 ) a = max( a, 0.75 ); // (their edge has just left this pixel)
   a = inside > 0.5 ? a : 1.0;
   vec3 r = mix( hist, s, a );
   if ( !( dot( r, r ) < 100.0 ) ) r = vec3( 0.0 ); // never let a NaN into the history
-  o = vec4( r, min( n + conf, 32.0 ) );
+  o = vec4( r, min( n + conf, 32.0 ) * ( self > 0.25 ? -1.0 : 1.0 ) );
 }`;
 
 /** Decodes the temporal history back to linear HDR (first bloom level reads it at half size). */

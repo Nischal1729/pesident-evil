@@ -5,6 +5,7 @@ import type { Body } from './bodies';
 import { sample, type Clip } from './clips';
 import { B, Pose } from './rig';
 import { CharView, clamp01, damp, lerp, smooth, track, type CharContext, type Skin, type Track, wrap } from './view';
+import { hyp } from '../phys/hyp';
 
 /** How one infected moves: its gait clips and its bad habits. */
 export interface Style {
@@ -93,7 +94,12 @@ export class ZombieView extends CharView {
   private atkOn = false;
   private atkW = 0;
   private reach = 0;
-  private hx = 0; private hz = 0; private hv = 0; private hp = 0; // flinch: direction, velocity, position of a damped spring
+  /** reaction to hits, damped springs (position, speed): bend of the chest to the left and forward, its twist, the hips pushed to the left and forward */
+  private sp = new Float32Array(10);
+  /** each leg: how far it has given way, how badly it limps */
+  private give = new Float32Array(2); private limp = new Float32Array(2);
+  private felt = -1;
+  private arm = 1; private armT = 0;
   private lastHit = 99;
   private twitch = 0; private twitchT = 0; private twitchX = 0; private twitchY = 0;
   private act = 'none';
@@ -117,6 +123,7 @@ export class ZombieView extends CharView {
     this.walk = c.get(this.style.walk);
     this.run = c.get(this.style.run);
     this.phase = (z.variant * 0.618) % 1;
+    this.leans = z.type === 'crawler' || z.type === 'proctor' ? 0 : z.type === 'brute' ? 0.6 : 1;
     this.t = (z.variant * 7.31) % 97;
   }
 
@@ -132,7 +139,7 @@ export class ZombieView extends CharView {
     if (an.dead) {
       if (!this.doll) {
         if (this.deathAt < 0) { this.deathAt = 1; this.animate(Math.max(this.pending, 1 / 60)); }
-        const l = Math.hypot(an.hitDirX, an.hitDirZ);
+        const l = hyp(an.hitDirX, an.hitDirZ);
         this.collapse(l ? an.hitDirX / l : 0, l ? an.hitDirZ / l : 0, 0.3);
       }
       this.tumble(dt);
@@ -159,14 +166,15 @@ export class ZombieView extends CharView {
     const acting = an.act !== 'none' && an.act !== 'wander' && an.act !== 'idle';
     this.actW = damp(this.actW, acting ? 1 : 0, an.act === 'stagger' || an.act === 'slam' ? 14 : 8, dt);
     // ---- gait: phase follows the distance covered, so planted feet stay planted
-    const raw = Math.hypot(z.vel.x, z.vel.z) > 0.01 ? an.speed : an.speed;
-    this.speed = damp(this.speed, raw, 9, dt);
+    // thrown back by a blow it steps back, however it meant to go
+    const along = this.mvx * Math.sin(this.yaw) + this.mvz * Math.cos(this.yaw), back = along < -0.35;
+    this.speed = damp(this.speed, back ? Math.min(3, -along) : an.speed, back ? 20 : 9, dt);
     const s = this.scale, v = this.speed / s;
     this.move = damp(this.move, v > 0.12 ? 1 : 0, 7, dt);
     const r = smooth(v, st.from, st.to);
     const strideW = Math.max(0.35, this.walk.speed) * this.walk.dur, strideR = Math.max(0.5, this.run.speed) * this.run.dur;
     const stride = lerp(strideW, strideR, r);
-    this.phase = (this.phase + (Math.max(v, 0.05) / stride) * dt) % 1;
+    this.phase = (this.phase + (Math.max(v, 0.05) / stride) * (back ? -dt : dt) + 1) % 1;
     p.reset();
     if (this.move < 0.98) sample(p, this.idle, this.t * st.tempo * 0.9, 1, bind, 0, 23);
     if (this.move > 0.02) {
@@ -193,23 +201,10 @@ export class ZombieView extends CharView {
     if (this.act === 'seat' && an.act === 'seat') { const q = an.actP; this.heed = damp(this.heed, q < 0.6 ? Math.max(0, q) * 2 : 0, 6, dt); this.heedYaw = damp(this.heedYaw, an.localX * Math.PI, 5, dt); this.clap = damp(this.clap, q > 0.6 && q < 0.9 ? 1 : 0, 7, dt); this.stood = damp(this.stood, q > 0.9 ? 1 : 0, 1.6, dt); }
     if (this.actW > 0.01) this.special(this.act, an.actP >= 0 ? an.actP : 0.5, this.actW, dt);
     if (z.type === 'crawler') this.crawl(dt);
-    // ---- flinch: a spring kicked in the direction of the shot
-    if (an.hitT < this.lastHit) {
-      const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), l = Math.hypot(an.hitDirX, an.hitDirZ) || 1;
-      this.hx = (an.hitDirX * c - an.hitDirZ * sn) / l; this.hz = (an.hitDirX * sn + an.hitDirZ * c) / l;
-      this.hv += z.type === 'brute' || z.type === 'proctor' || z.type === 'riot' ? 3.2 : 8.5;
-    }
+    // ---- what hits do to it
+    if (an.hitT < this.lastHit || an.hitT < 0.1) this.feel();
     this.lastHit = an.hitT;
-    this.hv += (-this.hp * 190 - this.hv * 17) * dt;
-    this.hp = Math.max(-0.5, Math.min(0.75, this.hp + this.hv * dt));
-    if (Math.abs(this.hp) > 0.004) {
-      const f = this.hp, x = this.hz * f, y = this.hx * f;
-      p.turn(B.Spine1, x * 0.5, y * 0.5, -y * 0.4);
-      p.turn(B.Spine2, x * 0.4, y * 0.7, -y * 0.3);
-      p.turn(B.Neck, x * 0.5, 0, -y * 0.4);
-      p.turn(B.LArm, -x * 0.5, 0, Math.abs(f) * 0.5);
-      p.turn(B.RArm, -x * 0.5, 0, -Math.abs(f) * 0.5);
-    }
+    this.recover(dt);
     // ---- blows
     if (an.attackP >= 0 && !this.atkOn) this.atk = Math.floor(Math.random() * 97);
     this.atkOn = an.attackP >= 0;
@@ -227,6 +222,67 @@ export class ZombieView extends CharView {
       if (this.reach > 0.02) this.reachOut();
     }
     if (z.mantle) this.climb(z.mantle.t);
+    else if (!crawling && !this.seated) this.stand(dt);
+  }
+
+  protected override get seated(): boolean { const a = this.z.anim.act; return a === 'sit' || a === 'write' || (a === 'answer' && this.atDesk); }
+
+  /** New hits: each pushes where it struck. */
+  private feel(): void {
+    const ph = this.ctx.physics, q = this.sp, t = this.z.type, at = this.root.position, c = Math.cos(this.yaw), sn = Math.sin(this.yaw), an = this.z.anim;
+    const k = t === 'brute' || t === 'proctor' ? 0.34 : t === 'riot' ? 0.5 : t === 'bloater' ? 0.6 : 1;
+    let any = false;
+    if (ph) this.felt = ph.felt(this.z.id, this.felt, (h, p) => {
+      any = true;
+      if (h.dmg < 4) return;
+      const l = hyp(h.dx, h.dz) || 1, dx = (h.dx * c - h.dz * sn) / l, dz = (h.dx * sn + h.dz * c) / l;
+      const rx = h.x - at.x, rz = h.z - at.z, left = (rx * c - rz * sn) / this.scale, ahead = (rx * sn + rz * c) / this.scale, high = (h.y - at.y) / this.scale;
+      const v = k * p.v, low = high < 0.88, up = low ? 0.15 : Math.min(1, (high - 0.5) * 1.1);
+      q[1] += dx * v * up * 2; q[3] += dz * v * up * 2;
+      q[5] += Math.max(-0.28, Math.min(0.28, ahead * dx - left * dz)) * v * up * 13;
+      q[7] += dx * (p.all + p.v * 0.16) * k; q[9] += dz * (p.all + p.v * 0.16) * k;
+      if (low) { const i = left > 0 ? 0 : 1; this.give[i] = Math.min(1, this.give[i] + k * (0.25 + p.v * 0.13)); this.limp[i] = Math.min(1, this.limp[i] + k * 0.3); }
+    });
+    if (!any && an.hitT < this.lastHit) { // gas, fire, a hit nobody told of
+      const l = hyp(an.hitDirX, an.hitDirZ) || 1;
+      q[1] += ((an.hitDirX * c - an.hitDirZ * sn) / l) * 5 * k; q[3] += ((an.hitDirX * sn + an.hitDirZ * c) / l) * 5 * k;
+    }
+  }
+
+  /** It straightens up again. */
+  private recover(dt: number): void {
+    const q = this.sp, p = this.pose, g = this.give;
+    let busy = false;
+    for (let i = 0; i < 10; i += 2) {
+      if (!q[i] && !q[i + 1]) continue;
+      const hips = i > 4, k = hips ? 70 : i === 4 ? 120 : 130, d = hips ? 10 : 13, m = hips ? 0.2 : i === 4 ? 0.8 : 0.75;
+      for (let h = dt; h > 1e-5; h -= 0.02) { const e = Math.min(h, 0.02); q[i + 1] += (-q[i] * k - q[i + 1] * d) * e; q[i] += q[i + 1] * e; }
+      if (q[i] > m) { q[i] = m; if (q[i + 1] > 0) q[i + 1] = 0; } else if (q[i] < -m) { q[i] = -m; if (q[i + 1] < 0) q[i + 1] = 0; }
+      if (Math.abs(q[i]) < 0.002 && Math.abs(q[i + 1]) < 0.02) q[i] = q[i + 1] = 0; else busy = true;
+    }
+    g[0] = Math.max(0, g[0] - dt * (g[0] > 0.6 ? 1.1 : 2)); g[1] = Math.max(0, g[1] - dt * (g[1] > 0.6 ? 1.1 : 2));
+    const fall = g[0] + g[1], side = g[0] - g[1];
+    if (!busy && !fall) return;
+    const x = q[2] + 0.3 * fall, r = q[0] + 0.3 * side, y = q[4], f = Math.min(1, Math.abs(q[0]) + Math.abs(q[2]) + fall * 0.5);
+    p.turn(B.Spine, x * 0.25, y * 0.2, -r * 0.2);
+    p.turn(B.Spine1, x * 0.35, y * 0.4, -r * 0.35);
+    p.turn(B.Spine2, x * 0.3, y * 0.5, -r * 0.3);
+    p.turn(B.Neck, x * 0.35 - 0.2 * fall, -y * 0.3, -r * 0.35);
+    p.turn(B.Head, -q[3] * 0.018, -y * 0.4, q[1] * 0.018); // the head comes after
+    // the arms fly out for balance
+    p.turn(B.LArm, -x * 0.5, 0, f * 0.55); p.turn(B.RArm, -x * 0.5, 0, -f * 0.55);
+    p.turn(B.LFore, -f * 0.3); p.turn(B.RFore, -f * 0.3);
+  }
+
+  /** Feet on the ground; the hips go where it was pushed and sink over a leg that gives way or limps. */
+  private stand(dt: number): void {
+    const q = this.sp, g = this.give, P = this.pose.P, l = this.limp;
+    let x = q[6], y = 0;
+    const e = (k: number): number => k * k * (3 - 2 * k);
+    if (g[0] || g[1]) { const a = e(g[0]), b = e(g[1]); y -= 0.2 * Math.max(a, b) + 0.04 * Math.min(a, b); x += 0.07 * (a - b); }
+    if (l[0] || l[1]) { const d = (P[B.LFoot * 3 + 1] - P[B.RFoot * 3 + 1]) * 14, on = Math.max(-1, Math.min(1, d)); y -= 0.05 * this.move * (on < 0 ? -on * l[0] : on * l[1]); } // weight on the bad leg
+    y -= (q[6] * q[6] + q[8] * q[8]) * 0.9;
+    this.footing(dt, x, y, q[8]);
   }
 
   private shoulders(): void {
@@ -247,8 +303,16 @@ export class ZombieView extends CharView {
     this.fk();
     void lf; void rf;
     this.shoulders();
-    p.ik(this.rig, 1, _c[0] + k[0], _c[1] + k[1], _c[2] + k[2], -0.7, -0.6, -0.4, w);
-    p.ik(this.rig, 0, _c[0] + k[3], _c[1] + k[4], _c[2] + k[5], 0.7, -0.6, -0.4, w);
+    const far = this.space() - _c[2];
+    p.ik(this.rig, 1, _c[0] + k[0], _c[1] + k[1], _c[2] + Math.min(far, k[2]), -0.7, -0.6, -0.4, w);
+    p.ik(this.rig, 0, _c[0] + k[3], _c[1] + k[4], _c[2] + Math.min(far, k[5]), 0.7, -0.6, -0.4, w);
+  }
+
+  /** Room for the arms: a wall right ahead (looked at now and then, and only close to the camera). */
+  private space(): number {
+    if (this.dist > 20) return 9;
+    if (this.t > this.armT || this.armT > this.t + 1) { this.armT = this.t + 0.12; const r = this.room(0.95); this.arm = r >= 0.94 ? 9 : Math.max(0.16, r - 0.13); }
+    return this.arm;
   }
 
   /** Arms out towards whoever it is after. */
@@ -256,8 +320,9 @@ export class ZombieView extends CharView {
     const st = this.style, p = this.pose, w = this.reach * (0.4 + 0.6 * (1 - smooth(this.speed, 3, 5)));
     this.shoulders();
     const a = Math.sin(this.t * 1.7 + this.v) * 0.05, b = Math.sin(this.t * 1.3 + this.v * 1.7) * 0.05;
-    if (st.reachL) p.ik(this.rig, 0, _c[0] + 0.15 + a, _c[1] - 0.12 + b, _c[2] + 0.5, 0.6, -0.7, -0.1, w * st.reachL);
-    if (st.reachR) p.ik(this.rig, 1, _c[0] - 0.15 + b, _c[1] - 0.1 + a, _c[2] + 0.5, -0.6, -0.7, -0.1, w * st.reachR);
+    const z = Math.min(this.space() - _c[2], 0.5);
+    if (st.reachL) p.ik(this.rig, 0, _c[0] + 0.15 + a, _c[1] - 0.12 + b, _c[2] + z, 0.6, -0.7, -0.1, w * st.reachL);
+    if (st.reachR) p.ik(this.rig, 1, _c[0] - 0.15 + b, _c[1] - 0.1 + a, _c[2] + z, -0.6, -0.7, -0.1, w * st.reachR);
   }
 
   /** answering the roll from an exam desk */

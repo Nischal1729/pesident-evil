@@ -21,7 +21,7 @@ export const DT = {
   HOLE_CONCRETE_A: 0, HOLE_CONCRETE_B: 1, HOLE_METAL: 2, HOLE_WOOD: 3,
   SCUFF: 4, SCORCH: 5, SPLAT_ROUND: 6, SPRAY_A: 7,
   DROPS: 8, SPLAT_BIG: 9, SPRAY_B: 10, SMEAR: 11,
-  POOL_A: 12, POOL_B: 13, DROP_A: 14, DROP_B: 15,
+  POOL_A: 12, POOL_B: 13, DROP_A: 14, CRACK: 15,
 } as const;
 
 // ------------------------------------------------------------------------------------------------
@@ -462,6 +462,27 @@ const holeMetal: Px = (u, v, o) => {
   o[3] = a;
 };
 
+/** A bullet through a window: a hole, spokes that run off crooked, a few chords between them. */
+const SPOKES = Array.from({ length: 13 }, (_, i) => ({ a: ((i + 0.7 * (vnoise(i * 3.7, 1.3, 5) - 0.5)) / 13) * Math.PI * 2, l: 0.35 + 0.6 * vnoise(i * 5.1, 7.7, 6), k: 0.16 + 0.34 * vnoise(i * 2.3, 9.1, 7) }));
+const crack: Px = (u, v, o) => {
+  const r = hyp(u, v), t = (Math.atan2(v, u) + Math.PI * 2) % (Math.PI * 2);
+  let a = 0;
+  for (let i = 0; i < SPOKES.length; i++) {
+    const s = SPOKES[i], n = SPOKES[(i + 1) % SPOKES.length], bend = (vnoise(r * 5, i * 9.7, 8) - 0.5) * 0.22;
+    let d = t - s.a - bend; if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+    if (Math.abs(d) < 1 && r < s.l) a = Math.max(a, (1 - smooth(0.006, 0.02, Math.abs(d) * r)) * (1 - 0.75 * (r / s.l) ** 2));
+    let w = n.a - s.a; if (w < 0) w += Math.PI * 2;
+    let m = t - s.a; if (m < 0) m += Math.PI * 2;
+    if (m < w) for (const k of [s.k, s.k * 1.9]) if (k < Math.min(s.l, n.l)) { const q = Math.abs(r * Math.cos(m - w / 2) - k * Math.cos(w / 2)); a = Math.max(a, (1 - smooth(0.005, 0.016, q)) * 0.75 * (1 - k)); }
+  }
+  let c = 0.9;
+  a *= 0.85;
+  if (r < 0.13) { const rim = 1 - smooth(0.05, 0.13, r); a = Math.max(a, rim * 0.9); c = mix(0.95, 0.03, 1 - smooth(0.03, 0.05, r)); }
+  else a = Math.max(a, 0.16 * (1 - smooth(0.13, 0.5, r)));
+  o[0] = c * 0.95; o[1] = c; o[2] = c;
+  o[3] = a;
+};
+
 const holeWood: Px = (u, v, o) => {
   const r = hyp(u, v);
   const e = hyp(u * 0.45, v * 1.25); // splintering along the grain (u)
@@ -607,7 +628,7 @@ export function makeDecalAtlas(size = 1024): THREE.DataTexture {
     const G = new Field(T);
     G.blob(0, 0, 0.28);
     for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283 + R(-0.1, 0.1), l = R(0.35, 0.55); G.cap(0, 0, Math.cos(a) * l, Math.sin(a) * l, 0.1, 0.04); G.blob(Math.cos(a) * (l + 0.06), Math.sin(a) * (l + 0.06), R(0.02, 0.04)); }
-    paintTile(data, size, DT.DROP_B, bloodFromField(G, 10));
+    paintTile(data, size, DT.CRACK, crack);
   }
 
   const t = new THREE.DataTexture(new Uint8Array(data.buffer), size, size, THREE.RGBAFormat, THREE.UnsignedByteType);

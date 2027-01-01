@@ -195,6 +195,13 @@ export class Director {
     }
   }
 
+  /** Nobody lives here any more (a scene needs the place); those who did and were not noticed are gone. */
+  close(...ids: string[]): void {
+    const Z = this.w.zombies;
+    for (const id of ids) this.filled.set(id, 1e3);
+    for (let i = Z.length - 1; i >= 0; i--) { const z = Z[i]; if (z.alive && z.dormant && ids.includes(z.area) && !this.w.players.some((p) => p.pos.distanceTo(z.pos) < 9)) Z.splice(i, 1); }
+  }
+
   /** Let an area fill up again (a new chapter). */
   refill(share = 0.7): void { for (const [k, v] of this.filled) this.filled.set(k, Math.floor(v * (1 - share))); }
 
