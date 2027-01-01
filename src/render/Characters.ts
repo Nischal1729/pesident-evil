@@ -148,6 +148,7 @@ export class CharacterManager {
   private draw(v: CharView, dt: number): void {
     if (v.row < 0 || v.dissolve >= 1) return;
     v.trailHair(dt);
+    v.swingBags(dt);
     const crowd = this.lib!.crowd, d = v.distance, q = this.q, far = v.body.infected ? 1 : 1.5, k = (q.animLodNear / 30) * far;
     // the camera is the last frame's: allow for a fast turn
     const p = v.root.position, f = v.fallen;
