@@ -368,11 +368,18 @@ export class LayeredNav {
       if (ni < 0 || nj < 0 || ni >= this.w || nj >= this.h) continue;
       const m = this.nodeInCell(nj * this.w + ni, y);
       if (m < 0) continue;
-      // the closest one: the next cell but one may lie behind the wall this body leans against
-      const dd = Math.abs(g.nodeY[m] - y) + Math.hypot(g.nodeX[m] - x, g.nodeZ[m] - z) * 0.7;
+      // the closest one on this side of the wall the body leans against
+      const dd = Math.abs(g.nodeY[m] - y) + Math.hypot(g.nodeX[m] - x, g.nodeZ[m] - z) * 0.7 + (this.wallTo(m, x, y, z) ? 100 : 0);
       if (dd < bd) { bd = dd; best = m; }
     }
     return best;
+  }
+
+  /** Is there a wall between a body at (x, y, z) and the node? (Both sides of a thin wall can be walkable: a room behind a façade.) */
+  private wallTo(k: number, x: number, y: number, z: number): boolean {
+    const g = this.g, dx = g.nodeX[k] - x, dz = g.nodeZ[k] - z, l = Math.hypot(dx, dz), yb = Math.max(y, g.nodeY[k]);
+    for (let s = 0.25; s < l; s += 0.25) if (this.col?.blockedBand(x + (dx * s) / l, z + (dz * s) / l, 0.1, yb + STEP_UP, yb + AGENT_HEIGHT - 0.1, notGate)) return true;
+    return false;
   }
 
   private nodeInCell(c: number, y: number): number {
