@@ -48,6 +48,13 @@ import { buildLandmarksAll, type GateVisual } from './landmarks';
 
 const GX = MAIN_GATE_X;
 /** The playable campus ground (inside the compound walls). The main gate line is the edge (GX,−120.6)→(GX,−145.7). */
+/** Trees of the satellite picture that no film shows in detail: x, z, radius of the crown. */
+const SAT_TREES: [number, number, number][] = [
+  [146.9, -117.1, 4], [139.4, -113.4, 4.5], [133.1, -103.9, 4.5], [135.9, -96.4, 3], [136.4, -79.9, 4], [136.6, -60.4, 3], [146.1, -26.9, 2.4],
+  [-9.6, 49.9, 6], [19.4, 50.4, 6], [9.9, 52.6, 4], [19.4, 59.4, 4], [-0.9, 51.4, 3], [-18.1, 52.1, 3], [-27.1, 48.4, 4], [-9.4, 32.9, 3], [-21.9, 12.1, 4], [-16.1, 16.9, 3],
+  [2.4, 80.6, 4], [-5.6, 80.9, 3], [8.6, 81.1, 2.4], [-11.9, 79.6, 2.4], [-36.6, 82.6, 2.4], [49.1, 103.1, 5], [55.4, 106.9, 2.6], [17.4, 130.9, 5], [-60.4, -202.6, 2.4], [48.6, -184.9, 2.4],
+];
+
 export const CAMPUS_GROUND: V2[] = [
   [GX, -145.7], [GX - 1, -151.61], [150, -158.8], [107.2, -180.2], [70, -199], [42, -214], [26, -221], [-4, -220], [-46, -215], [-72, -205], [-72, -121.5], [-75.8, -121.5], [-75.8, -118.6], [-84.6, -118.6], [-84.6, -110.2], [-88.5, -110.2], ...BACK_WALL_N, [-183, -112.6], [-183, -101.4], [-172, -101.4], [-150, -101.2], [-135, -100.6], [-120, -99.8], [-100, -98.6], ...WEST_SHEETS, ...DRAIN_RAIL.slice(1), ...SOUTH_WALL.slice(1),
   // east side: F-Block's yard, round the sheds and the 2-wheeler parking, along its lane to the gate building
@@ -640,12 +647,12 @@ export class CampusBuilder {
     return c.some((p, i) => { const q = c[(i + 1) % 4]; return distToSegment(x, z, p[0], p[1], q[0], q[1]) < 8.2 * scale + 0.4; });
   }
 
-  /** Square soil pit with a thin concrete edge under a lawn tree (drawn just above the turf). */
+  /** Square soil pit with a thin concrete edge under a tree in a lawn or a paved yard (drawn just above either). */
   private treePit(x: number, z: number, s: number): void {
     const h = s / 2, b = this.kit.buf('stone', x, z);
-    b.flatPoly([[x - h, z - h], [x + h, z - h], [x + h, z + h], [x - h, z + h]], 0.062, col('#5a4632'), 1.5);
+    b.flatPoly([[x - h, z + h], [x + h, z + h], [x + h, z - h], [x - h, z - h]], 0.105, col('#5a4632'), 1.5);
     for (const [a, c] of [[[x - h, z - h], [x + h, z - h]], [[x + h, z - h], [x + h, z + h]], [[x + h, z + h], [x - h, z + h]], [[x - h, z + h], [x - h, z - h]]] as [V2, V2][]) {
-      this.kit.segBox('stone', a, c, 0, 0.1, 0.1, col('#a9a7a1'), 0, 0.05);
+      this.kit.segBox('stone', a, c, 0, 0.15, 0.13, col('#a9a7a1'), 0, 0.05);
     }
   }
 
@@ -794,6 +801,13 @@ export class CampusBuilder {
           tryTree(r() < 0.35 ? 'ashoka' : r() < 0.5 ? 'rain' : 'copperpod', s.p[0], s.p[1], 0.7 + r() * 0.35, 1.6);
         }
       }
+    }
+    // leaf cover read off the satellite picture where we had none (media tool canopy.py: x, z, radius): the gardens round the hostel, the gate shelter, the parking's east side
+    for (const [x, z, q] of SAT_TREES) {
+      const wide = q >= 4, sp: TreeSpecies = wide ? (x + z) % 2 > 0.6 ? 'rain' : 'shade' : x % 2 > 1 ? 'neem' : 'copperpod';
+      const at = [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2], [2.2, 1.4], [-2.2, 1.4], [2.2, -1.4], [-2.2, -1.4], [3, 0], [-3, 0], [0, 3], [0, -3]].find(([a, b]) => this.clearForTree(x + a, z + b, 0.9) && !under(x + a, z + b, q) && !BUILDINGS.some((t) => pointInPoly(x + a, z + b, t.poly)));
+      if (at) { this.addTree(sp, x + at[0], z + at[1], this.roomFor(x + at[0], z + at[1], (q + 0.6) / CROWN[sp][0]), true, undefined, true); this.treePit(x + at[0], z + at[1], wide ? 1.9 : 1.3); }
+      else if (import.meta.env.DEV) console.info('[trees] no room for the tree at', x, z);
     }
     // the neighbourhood's trees stand where the packer put them; no trunks to run into out there
     // (but in front of the gate, where people walk between them)
