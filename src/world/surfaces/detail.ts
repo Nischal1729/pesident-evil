@@ -263,7 +263,7 @@ if (kCoat > 0.5) diffuseColor.rgb -= 1.0;
   vec2 gw = vec2(dot(vKW.xz, normalize(gt + vec2(1e-6))), vKW.y); // along the pane, whichever way it faces
   float dr = texture2D(uSfWall, gw / vec2(1.7, 2.6)).b, dn = texture2D(uSfNoise, gw / 3.1).g;
   // toughened panes are never quite flat: straight lines in the mirror image bend a little
-  vec3 wv = texture2D(uSfNoise, gw / vec2(5.3, 3.7)).rgb - 0.5; kWave = vec3(wv.r, wv.b * 1.4, wv.g) * 0.02;
+  vec3 wv = texture2D(uSfNoise, gw / vec2(5.3, 3.7)).rgb - 0.5; kWave = vec3(wv.r, wv.b * 1.4, wv.g) * 0.008;
   kDust = clamp(smoothstep(0.3, 1.0, dr) * 0.045 + smoothstep(0.9, 0.0, vKW.y - gp.g * 3.4) * 0.25 * dn + dn * 0.05, 0.0, 0.5);
   diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.28, 1.0, kCoat), vec3(0.3, 0.27, 0.22), kDust * mix(0.7, 0.35, kCoat)); }`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.82, kCoat);')
