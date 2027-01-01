@@ -219,7 +219,8 @@ function shadeCards(g: Geo, owner: Card[], P: Plant): void {
     const b = P.bend;
     g.nrm[i * 3] = g.nrm[i * 3] * (1 - b) + cn.x * b; g.nrm[i * 3 + 1] = g.nrm[i * 3 + 1] * (1 - b) + cn.y * b; g.nrm[i * 3 + 2] = g.nrm[i * 3 + 2] * (1 - b) + cn.z * b;
     const ao = (P.aoMin + (1 - P.aoMin) * THREE.MathUtils.smoothstep(el, 0.3, 0.98)) * (0.76 + 0.24 * (y - y0) / Math.max(0.01, y1 - y0)) * lo;
-    g.col[i * 3] *= ao; g.col[i * 3 + 1] *= ao; g.col[i * 3 + 2] *= ao;
+    // against footage: the inside of a crown is much darker than its rim (half the crown's pixels below 0.2) and no yellower
+    g.col[i * 3] *= 0.97 * ao ** 1.95; g.col[i * 3 + 1] *= 1.03 * ao ** 1.7; g.col[i * 3 + 2] *= 1.03 * ao ** 1.7;
   }
 }
 
