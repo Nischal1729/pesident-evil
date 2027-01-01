@@ -207,7 +207,7 @@ function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean, 
       mirrorAround(sh, 'paintK * 1.4');
       injectWorldLighting(sh);
     };
-    m.customProgramCacheKey = () => `prop_tex_tint_v8_${!!moving}_${!!lamps}`;
+    m.customProgramCacheKey = () => `prop_tex_tint_v9_${!!moving}_${!!lamps}`;
   } else {
     const enamel = /bus|rickshaw|car_|bike/.test(src.name); // smooth paint mirrors, everything else shows its grain
     m.onBeforeCompile = (sh) => { if (lamps) lampShader(sh, lamps, '0.0'); if (enamel) mirrorAround(sh, 'smoothstep( 0.5, 0.25, roughnessFactor ) * 1.2'); else closeDetail(sh); injectWorldLighting(sh); };
@@ -450,6 +450,7 @@ export class InstancedProp extends THREE.Group {
   private cx: number[] = []; private cy: number[] = []; private cz: number[] = []; private cr: number[] = [];
   private bands: { def: LodLevel; meshes: THREE.InstancedMesh[] }[] = [];
   private built = false;
+  private hidden = new Set<number>();
   private last = new Float64Array([NaN, 0, 0, 0, 0, 0, 0]);
   private bc = new THREE.Vector3();
   private br = 1;
@@ -511,6 +512,17 @@ export class InstancedProp extends THREE.Group {
     this.last[0] = NaN;
     if (this.built) this.refresh(null, true);
   }
+
+  /** Move, repaint or hide one of them after build(); drawn with the next frame. */
+  setInstance(i: number, o: { m?: THREE.Matrix4; color?: readonly number[]; st?: readonly [number, number]; lit?: number; hide?: boolean }): void {
+    if (o.hide !== undefined) { if (o.hide) this.hidden.add(i); else this.hidden.delete(i); }
+    if (o.m) { const e = o.m.elements; this.matArr.set(e, i * 16); _cv.copy(this.bc).applyMatrix4(o.m); this.cx[i] = _cv.x; this.cy[i] = _cv.y; this.cz[i] = _cv.z; }
+    if (o.color) this.colArr.set(o.color, i * 3);
+    if (o.st) { this.sts[i * 2] = o.st[0]; this.sts[i * 2 + 1] = o.st[1]; }
+    if (o.lit !== undefined) this.lit[i] = o.lit;
+    this.last[0] = NaN;
+  }
+  matrixOf(i: number, out: THREE.Matrix4): THREE.Matrix4 { return out.fromArray(this.matArr, i * 16); }
 
   /** World positions (instance origins) — debugging. */
   positions(): number[][] {
@@ -597,6 +609,7 @@ export class InstancedProp extends THREE.Group {
     const mins = Array.from({ length: nb }, () => [Infinity, Infinity, Infinity]);
     const maxs = Array.from({ length: nb }, () => [-Infinity, -Infinity, -Infinity]);
     for (let i = 0; i < this.cx.length; i++) {
+      if (this.hidden.size && this.hidden.has(i)) continue;
       let band = nb - 1;
       if (cam) {
         const d = Math.hypot(this.cx[i] - px, (this.cy[i] - py) * 0.5, this.cz[i] - pz) - this.cr[i] * 0.3;

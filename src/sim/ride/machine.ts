@@ -46,6 +46,8 @@ export class Machine {
   ground: Ground = 'asphalt';
   /** lying on its side: −1 left, 1 right, 0 it stands or rides */
   lie = 0;
+  /** how much higher the floor is drawn here (drawnFloor.ts): set and used by the views */
+  lift = 0;
   /** last tick's pose, for drawing between ticks */
   px = 0; py = 0; pz = 0; pyaw = 0; plean = 0; ppitch = 0;
   readonly spec: RideSpec;
@@ -53,6 +55,10 @@ export class Machine {
   private yF = 0; private yR = 0; private vF = 0; private vR = 0;
   private leanV = 0; private yawV = 0; private susFv = 0; private susRv = 0;
   private shift = 0; private backT = 0; private slipT = 0; private groundT = 0; private lieV = 0;
+  /** velocity as the tick began: what a rider who is thrown off keeps */
+  ivx = 0; ivz = 0;
+  /** keeps one of the three circles out of things the collision does not know: the bus, other machines, a fallen gate */
+  fence: ((q: { x: number; z: number }, r: number, y: number) => void) | null = null;
   /** places where it stood free, newest last */
   private safe: [number, number, number, number][] = [];
   private stuck = 0;
@@ -75,7 +81,7 @@ export class Machine {
    */
   bump = 0; thump = 0;
   step(c: Controls, dt: number, col: StaticCollision, load: number, people: number, wet: number): Knock | null {
-    this.bump = this.thump = 0;
+    this.bump = this.thump = 0; this.ivx = this.vx; this.ivz = this.vz;
     const n = Math.max(1, Math.ceil((this.speed * dt) / 0.11));
     let k: Knock | null = null;
     for (let i = 0; i < n && !k; i++) k = this.sub(c, dt / n, col, load, people, wet);
@@ -95,7 +101,7 @@ export class Machine {
     this.hand = toward(this.hand, c.steer, dt * calm * (Math.abs(c.steer) < Math.abs(this.hand) || c.steer * this.hand < 0 ? T.steerOut : T.steerIn));
 
     // ---- what the tyres stand on
-    if ((this.groundT -= dt) <= 0) { this.groundT = 0.12; this.ground = groundKind(col, this.x, this.y, this.z); }
+    if ((this.groundT -= dt) <= 0) { this.groundT = 0.12; this.ground = groundKind(this.x, this.y, this.z); }
     const soft = this.ground === 'grass' || this.ground === 'soil', grip = T.grips[this.ground] * (1 - T.wet * wet * (soft ? 1 : 0.8));
     const top = S.top * (soft ? T.softTop : 1) * (people > 1 ? 0.95 : 1);
 
@@ -188,7 +194,7 @@ export class Machine {
         q.x = this.x + ax; q.z = this.z + az;
         const x0 = q.x, z0 = q.z, y = e > 0 ? this.yF : e < 0 ? this.yR : this.y;
         // (resolveBody lets a body step up 0.45 m: a wheel takes a kerb)
-        col.resolveBody(q, r, y - (0.45 - T.kerb), 1.6 + (0.45 - T.kerb)); col.clampLip(q, y);
+        col.resolveBody(q, r, y - (0.45 - T.kerb), 1.6 + (0.45 - T.kerb)); col.clampLip(q, y); this.fence?.(q, r, y);
         const dx = q.x - x0, dz = q.z - z0, d = Math.hypot(dx, dz);
         if (d < 1e-5) continue;
         any = true;
@@ -273,7 +279,7 @@ export class Machine {
     const want = this.lie ? this.lie * 1.33 : -this.spec.stand;
     if (this.lie) { this.lieV += (Math.sign(want) * 9 * Math.max(0.25, Math.sin(Math.abs(this.lean))) - this.lieV * 1.5) * dt; this.lean += this.lieV * dt; if (Math.abs(this.lean) >= Math.abs(want)) { this.lean = want; this.lieV *= -0.25; } }
     else this.lean += (want - this.lean) * Math.min(1, dt * 7);
-    this.steer += ((this.lie ? this.lie * 0.4 : 0.35) - this.steer) * Math.min(1, dt * 5);
+    this.steer += ((this.lie ? this.lie * 0.4 : -this.spec.lock) - this.steer) * Math.min(1, dt * 5);
     if (sp > 0.02) {
       const q = Math.max(0, 1 - (6.5 * dt) / sp); this.vx *= q; this.vz *= q;
       this.yaw = wrap(this.yaw - this.lie * Math.min(2.2, sp * 0.35) * dt);

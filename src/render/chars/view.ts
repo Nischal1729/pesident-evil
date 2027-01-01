@@ -7,6 +7,7 @@ import { B, NALL, NCORE, Pose, type RigDef } from './rig';
 import { Ragdoll, type Ground } from './ragdoll';
 import type { Physics } from '../phys/Physics';
 import { hyp } from '../phys/hyp';
+import { machinePose } from '../RideView';
 
 /** What the views need from the manager. */
 export interface CharContext {
@@ -172,9 +173,22 @@ export abstract class CharView {
     }
   }
 
+  /** sits on a machine: its rotation as a 3x3 matrix */
+  private mounted = false; private mr = new Float32Array(9);
+
   protected place(alpha: number, camPos: THREE.Vector3, dt = 0): void {
     const a = this.actor, p = this.root.position;
     p.lerpVectors(a.prev, a.pos, alpha);
+    const mt = this.doll ? null : a.anim.mount;
+    this.mounted = !!mt;
+    if (mt) { // on a two-wheeler it moves with the machine, lean and all
+      if (dt > 0) { const k = Math.min(1, dt * 20), vx = mt.m.vx, vz = mt.m.vz; this.mvx += (vx - this.mvx) * k; this.mvz += (vz - this.mvz) * k; this.lx = NaN; this.tx = this.tz = 0; this.liftX = 1e9; }
+      machinePose(mt.m, alpha, p, this.root.quaternion);
+      this.yaw = mt.m.pyaw + wrap(mt.m.yaw - mt.m.pyaw) * alpha + Math.PI; this.pyaw = NaN;
+      _rm.makeRotationFromQuaternion(this.root.quaternion); const e = _rm.elements, R = this.mr; R[0] = e[0]; R[1] = e[4]; R[2] = e[8]; R[3] = e[1]; R[4] = e[5]; R[5] = e[9]; R[6] = e[2]; R[7] = e[6]; R[8] = e[10];
+      this.dist = p.distanceTo(camPos); this.ghost = 0;
+      return;
+    }
     if (dt > 0 && !this.doll && !a.anim.dead) {
       const k = Math.min(1, dt * 20), vx = (p.x - this.lx) / dt, vz = (p.z - this.lz) / dt;
       if (Math.abs(vx) + Math.abs(vz) < 16) { this.mvx += (vx - this.mvx) * k; this.mvz += (vz - this.mvz) * k; } else if (Number.isNaN(vx)) this.mvx = this.mvz = 0;
@@ -295,7 +309,8 @@ export abstract class CharView {
     // yaw, then the lean: a plain 3x3 matrix
     const yaw = this.doll ? 0 : this.yaw, c = Math.cos(yaw), sn = Math.sin(yaw);
     let R0 = c, R1 = 0, R2 = sn, R3 = 0, R4 = 1, R5 = 0, R6 = -sn, R7 = 0, R8 = c;
-    if (!this.doll && (this.tx || this.tz)) {
+    if (this.mounted && !this.doll) [R0, R1, R2, R3, R4, R5, R6, R7, R8] = this.mr;
+    else if (!this.doll && (this.tx || this.tz)) {
       const l = hyp(this.tx, this.tz), ax = this.tz / l, az = -this.tx / l, co = Math.cos(l), si = Math.sin(l), k = 1 - co;
       const t0 = ax * ax * k + co, t1 = -az * si, t2 = ax * az * k, t3 = az * si, t5 = -ax * si, t7 = ax * si, t8 = az * az * k + co;
       R0 = c * t0 + sn * t2; R1 = c * t1 + sn * t7; R2 = c * t2 + sn * t8; R3 = t3; R4 = co; R5 = t5; R6 = -sn * t0 + c * t2; R7 = -sn * t1 + c * t7; R8 = -sn * t2 + c * t8;
@@ -360,7 +375,7 @@ export abstract class CharView {
 void NALL;
 const _vm = new Float32Array(NCORE * 3);
 const _f = new Float32Array(6), _fd = new Float32Array(8);
-const _up = new THREE.Vector3(0, 1, 0), _ax = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _up = new THREE.Vector3(0, 1, 0), _ax = new THREE.Vector3(), _q = new THREE.Quaternion(), _rm = new THREE.Matrix4();
 
 /** How see-through a body at `p` must be for the camera at `c` to keep the player's head at `f` in view. */
 function inTheWay(p: THREE.Vector3, scale: number, c: THREE.Vector3, f: THREE.Vector3): number {

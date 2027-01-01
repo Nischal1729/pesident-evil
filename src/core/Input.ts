@@ -26,6 +26,8 @@ export interface PlayerInput {
   shout: boolean; // "Attendance!" (press)
   reloadAt: number; // co-op: how far the reload was (0..1) on the player's own screen when R was pressed again
   dodge: boolean; // dodge towards moveX/moveZ (press)
+  brake: boolean; // on a vehicle: rear brake (held Space)
+  horn: boolean; // on a vehicle: horn (held J)
   weaponSlot: number; // -1 = none
   weaponScroll: number; // -1, 0, 1
   // Co-op: a remote player moves on its own machine and reports the result; the host takes the pose as given
@@ -43,7 +45,7 @@ export function emptyInput(): PlayerInput {
   return {
     moveX: 0, moveZ: 0, yaw: 0, pitch: 0, camX: NaN, camY: NaN, camZ: NaN, camAlpha: 0, fire: false, aim: false, sprint: false,
     reload: false, interact: false, interactPressed: false, jump: false, melee: false, command: false, grenade: false, torch: false, heal: false, swapThrow: false, shout: false, reloadAt: -1, dodge: false,
-    weaponSlot: -1, weaponScroll: 0,
+    brake: false, horn: false, weaponSlot: -1, weaponScroll: 0,
     remote: false, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, pyaw: 0, pGrounded: true, pClimb: false, fallDmg: 0, jumped: false, landed: false, poseTele: 0,
   };
 }
@@ -54,6 +56,8 @@ export class Input {
   private latched = { reload: false, interact: false, jump: false, melee: false, command: false, grenade: false, torch: false, heal: false, swapThrow: false, shout: false, slot: -1, scroll: 0 };
   private recoilDebt = 0;
   private sinceShot = 99;
+  /** seconds since the mouse last moved the view */
+  sinceLook = 99;
   yaw = 0;
   pitch = -0.08;
   sensitivity = 1;
@@ -126,6 +130,7 @@ export class Input {
 
   private onMouseMove = (e: MouseEvent) => {
     if (!this.locked || !this.enabled) return;
+    this.sinceLook = 0;
     const s = 0.0022 * this.sensitivity * (this.isDown('aim') ? 0.6 : 1);
     this.yaw -= e.movementX * s;
     const before = this.pitch;
@@ -153,7 +158,7 @@ export class Input {
 
   /** Recovers half of each kick's pitch, starting 0.12s after the last shot. */
   updateRecoil(dt: number): void {
-    this.sinceShot += dt;
+    this.sinceShot += dt; this.sinceLook += dt;
     if (this.sinceShot > 0.12 && this.recoilDebt > 0) {
       const r = this.recoilDebt * Math.min(1, dt * 8);
       this.pitch -= r;
@@ -184,6 +189,8 @@ export class Input {
     out.aim = this.mouseButtons.has(2);
     out.sprint = k.has('ShiftLeft') || k.has('ShiftRight');
     out.interact = k.has('KeyE');
+    out.brake = k.has('Space');
+    out.horn = k.has('KeyJ');
     out.reload = this.latched.reload;
     out.interactPressed = this.latched.interact;
     // Space dodges when moving sideways or backwards, else jumps / climbs

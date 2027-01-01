@@ -76,23 +76,33 @@ export const underOf = (prop: string): string | null => prop.includes('bus') ? '
  * radians); the vertex shader turns them, in the shadow too. [point, axis] in the model's metres.
  */
 type Hinge = [THREE.Vector3Tuple, THREE.Vector3Tuple];
-interface Moving { steer: Hinge; /** a pair of wheels: the point is mirrored to the vertex's side */ pair?: boolean; lid?: Hinge }
+interface Moving { steer: Hinge; /** a pair of wheels: the point is mirrored to the vertex's side */ pair?: boolean; lid?: Hinge; /** two-wheelers have no lid: that angle turns the wheels (rideWheels). Front, rear: height and place of the axle, radius, half width */ wheels?: [THREE.Vector4Tuple, THREE.Vector4Tuple]; /** side stand: the box it is in (from, to), folded up about the first corner's height and place */ stand?: [THREE.Vector3Tuple, THREE.Vector3Tuple, THREE.Vector2Tuple] }
 const CAR: Moving = { steer: [[0.72, 0.305, 1.18], [0, 1, 0]], pair: true };
 export const MOVING: Record<string, Moving> = {
   auto: { steer: [[0, 0.62, 0.9], [0, 0.9063, -0.4226]], lid: [[0, 0.868, -1.248], [1, 0, 0]] },
-  bike: { steer: [[0, 0.6, 0.545], [0, 0.9761, -0.2174]] }, motorbike: { steer: [[0, 0.84, 0.425], [0, 0.9575, -0.2884]] },
+  bike: { steer: [[0, 0.6, 0.545], [0, 0.9761, -0.2174]], wheels: [[0.233, 0.63, 0.2345, 0.0505], [0.217, -0.63, 0.2195, 0.058]], stand: [[0.103, 0.01, -0.14], [0.25, 0.16, -0.01], [0.185, -0.03]] }, motorbike: { steer: [[0, 0.84, 0.425], [0, 0.9575, -0.2884]], wheels: [[0.3, 0.618, 0.3015, 0.0435], [0.3, -0.618, 0.3015, 0.05]], stand: [[0.103, 0.01, -0.19], [0.3, 0.228, -0.045], [0.215, -0.06]] },
   car: CAR, car_sedan: CAR, car_open: CAR, car_burnt: CAR,
 };
+/** Both wheels' angles in the one number an instance has for them: the rear one in 256 steps, the front one exactly; 2048 more folds the stand. */
+export const rideWheels = (front: number, rear: number, folded = false): number => { const T = Math.PI * 2, f = ((front % T) + T) % T, r = ((rear % T) + T) % T; return Math.min(255, Math.floor((r / T) * 256)) * 8 + f + (folded ? 2048 : 0); };
 export function movingVertex(sh: THREE.WebGLProgramParametersWithUniforms, name: string): void {
   const m = MOVING[name]; if (!m) return;
   const v = (q: THREE.Vector3Tuple) => ({ value: new THREE.Vector3(...q) }), lid = m.lid ?? [[0, 0, 0], [1, 0, 0]];
-  Object.assign(sh.uniforms, { stP: v(m.steer[0]), stA: v(m.steer[1]), lidP: v(lid[0]), lidA: v(lid[1]), stPair: { value: m.pair ? 1 : 0 } }, swayUniforms);
+  Object.assign(sh.uniforms, { stP: v(m.steer[0]), stA: v(m.steer[1]), lidP: v(lid[0]), lidA: v(lid[1]), stPair: { value: m.pair ? 1 : 0 }, whF: { value: new THREE.Vector4(...(m.wheels?.[0] ?? [0, 0, 0, 0])) }, sdA: v(m.stand?.[0] ?? [9, 9, 9]), sdB: v(m.stand?.[1] ?? [9, 9, 9]), sdH: { value: new THREE.Vector2(...(m.stand?.[2] ?? [0, 0])) }, whR: { value: new THREE.Vector4(...(m.wheels?.[1] ?? [0, 0, 0, 0])) } }, swayUniforms);
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', `#include <common>
 attribute float aSt; attribute vec2 iSt;
-uniform vec3 stP, stA, lidP, lidA; uniform float stPair;
+uniform vec3 stP, stA, lidP, lidA; uniform float stPair; uniform vec4 whF, whR; uniform vec3 sdA, sdB; uniform vec2 sdH;
 vec3 stTurn( vec3 p, vec3 ax, float a ) { float c = cos( a ), s = sin( a ); return p * c + cross( ax, p ) * s + ax * dot( ax, p ) * ( 1.0 - c ); }
+vec3 whTurn( vec3 p, vec4 w, float a, float at ) {
+  vec2 d = position.yz - w.xy;
+  if ( dot( d, d ) > w.z * w.z || abs( position.x ) > w.w ) return p;
+  vec3 o = at * vec3( 0.0, w.xy );
+  return stTurn( p - o, vec3( 1.0, 0.0, 0.0 ), a ) + o;
+}
 vec3 stMove( vec3 p, float at ) {
+  if ( whF.z > 0.0 && iSt.y > 0.0 ) p = aSt > 0.75 ? whTurn( p, whF, mod( iSt.y, 8.0 ), at ) : whTurn( p, whR, floor( mod( iSt.y, 2048.0 ) / 8.0 ) * 0.0245437, at );
+  if ( iSt.y >= 2048.0 && all( greaterThan( position, sdA ) ) && all( lessThan( position, sdB ) ) ) { vec3 o = at * vec3( 0.0, sdH ); return stTurn( p - o, vec3( 1.0, 0.0, 0.0 ), 1.35 ) + o; }
   if ( aSt > 0.75 ) { vec3 o = at * stP; if ( stPair > 0.5 && position.x < 0.0 ) o.x = - o.x; return stTurn( p - o, stA, iSt.x ) + o; }
   if ( aSt > 0.25 ) return stTurn( p - at * lidP, lidA, iSt.y ) + at * lidP;
   return p;
@@ -107,7 +117,7 @@ export function movingDepth(name: string): THREE.MeshDepthMaterial {
   if (!m) {
     m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     m.onBeforeCompile = (sh) => movingVertex(sh, name);
-    m.customProgramCacheKey = () => 'moving_depth_v2';
+    m.customProgramCacheKey = () => 'moving_depth_v3';
     depths.set(name, m);
   }
   return m;

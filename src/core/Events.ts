@@ -3,6 +3,7 @@ import type { Look } from '../sim/actors';
 
 export type SurfaceKind = 'flesh' | 'concrete' | 'metal' | 'wood' | 'ground';
 
+export type RideAct = 'on' | 'off' | 'kick' | 'catch' | 'fail' | 'stop' | 'bump' | 'land' | 'crash' | 'ram' | 'grab' | 'dry' | 'lift' | 'try';
 /** Gameplay events. Payloads are plain data so they can be networked later. */
 export interface GameEvents {
   shot: { shooterId: number; weapon: string; origin: Vector3; end: Vector3; hitSurface: SurfaceKind | null; /** co-op client: drawn locally ahead of the host's */ predicted?: boolean };
@@ -62,6 +63,8 @@ export interface GameEvents {
   arc: { points: Vector3[] };
   /** campaign finished: the numbers behind the grade sheet */
   ending: { won: boolean; time: number; rescued: number; notes: number };
+  /** something happened with a two-wheeler: on, off, kick, catch (engine runs), fail, stop, bump, land, crash, ram, grab, dry; `v` how fast or hard */
+  ride: { id: number; kind: 'scooter' | 'motorcycle'; act: RideAct; playerId: number; v: number; position: Vector3 };
   jump: { actorId: number; position: Vector3 };
   dryFire: { actorId: number; position: Vector3 };
   land: { actorId: number; position: Vector3 };
