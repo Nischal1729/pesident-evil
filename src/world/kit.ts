@@ -14,6 +14,7 @@ import { PlantField } from './vegetation/garden/field';
 import type { PlantKey } from './vegetation/garden/plants';
 
 export const CHUNK = 128;
+const NO_SHAPE = { geo: new THREE.BufferGeometry(), mat: new THREE.Material(), cast: false, colored: true, receive: true };
 /** Larger chunks for small, scattered detail (kerbs, lamps, fixtures) to keep draw calls down. */
 export const DETAIL_CHUNK = 200;
 
@@ -195,7 +196,7 @@ export class WorldKit {
   instSet(key: string, make: () => { geo: THREE.BufferGeometry; mat: THREE.Material; cast?: boolean; receive?: boolean; colored?: boolean }): InstSet {
     let s = this.inst.get(key);
     if (!s) {
-      const m = make();
+      const m = PLANT_SETS.has(key) ? NO_SHAPE : make(); // (planting: flush() turns it into the plants of garden/)
       s = { geo: m.geo, mat: m.mat, mats: [], cols: m.colored ? [] : null, cast: m.cast ?? true, receive: m.receive ?? true };
       this.inst.set(key, s);
     }

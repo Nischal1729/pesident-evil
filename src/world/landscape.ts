@@ -403,6 +403,7 @@ function mrdGarden(kit: WorldKit): void {
   for (const z of [-151.9, -137.5]) { const k = loopKerbX(z); kit.segBox('stone', [k + 0.2, z], [k + 1.16, z], 0, 0.1, 0.1, col('#a5a39d')); }
   { const a: V2 = [loopKerbX(-151.9) + 1.14, -151.9], b: V2 = [loopKerbX(-137.5) + 1.14, -137.5]; kit.segBox('stone', a, b, 0, 0.1, 0.1, col('#a5a39d')); }
   strip(s.low + 0.16, s.low + 3.1, -151.8, -137.7, 0.07, 22); strip(s.low + 3.3, s.low + 5.3, -151.8, -137.7, 0.07, 23);
+  for (const [x, z, k] of [[95.7, -152.0, 1.75], [94.7, -151.7, 1.6], [96.3, -151.5, 1.5], [95.2, -151.1, 1.8]]) kit.addPlant('ginger', x, 0.06, z, k, { v: 1 }); // the tall one where the garden path ends (March 2026 walk 3:04)
   for (const z of [-150.9, -149.6, -144.2, -139.6]) kit.addPlant('papyrus', loopKerbX(z) + s.low + 0.55 + r() * 0.3, 0.06, z, 0.9 + r() * 0.25);
   for (const [x, z] of scatterInPolygon([[99.4, -151.3], [101, -151.3], [101, -137.5], [99.4, -137.5]], 34, 0.5, 24)) kit.addPlant('iresine', x, 0.06, z, 0.8 + r() * 0.35);
   litterOn(kit, [[99.3, -151.6], [102.2, -151.6], [102.2, -137.2], [99.3, -137.2]], 0.078, 25); litterOn(kit, [[88.8, -139.2], [106, -139.2], [106, -136.9], [88.8, -136.9]], 0.078, 26);
