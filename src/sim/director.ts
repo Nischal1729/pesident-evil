@@ -87,7 +87,7 @@ export class Director {
       const o = this.orders[i];
       o.t -= dt;
       if (o.left <= 0) { this.orders.splice(i, 1); continue; }
-      if (o.t > 0 || this.hunters() >= Math.min(o.max, w.opts.maxZombies)) continue;
+      if (o.t > 0 || this.hunters() + w.lift.stillClimbing >= Math.min(o.max, w.opts.maxZombies)) continue;
       o.t = o.every * (0.6 + w.rand() * 0.8);
       if (this.spawnHidden(this.pick(o.types), o.at)) o.left--;
     }
@@ -113,7 +113,7 @@ export class Director {
     if (this.phase === 'build') {
       this.spawnT -= dt;
       const want = 3 + w.heat * 1.4 + n * 1.2;
-      if (this.spawnT <= 0 && this.hunters() < want) { this.spawnT = Math.max(1.6, 5.5 - w.heat * 0.6) * (0.6 + w.rand() * 0.9); this.spawnHidden(this.pick(), null); }
+      if (this.spawnT <= 0 && this.hunters() + w.lift.stillClimbing < want) { this.spawnT = Math.max(1.6, 5.5 - w.heat * 0.6) * (0.6 + w.rand() * 0.9); this.spawnHidden(this.pick(), null); }
       if (this.phaseT <= 0) {
         this.phase = 'peak';
         this.phaseT = 26;

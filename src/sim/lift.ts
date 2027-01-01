@@ -224,7 +224,7 @@ export class Lift {
       if (!z.alive || Lift.top(z.pos) || z.exam || (z.dormant && w.mode === 'campaign')) continue;
       const [s, d] = beSD(z.pos.x, z.pos.z), far = Math.hypot(Math.max(0, Math.abs(s) - 30), Math.max(0, Math.abs(d - 20) - 20));
       const t = this.climbing.get(z.id);
-      if (t === undefined) { if (far < 140) this.climbing.set(z.id, w.time + 12 + w.rand() * 22 + far * 0.25); continue; }
+      if (t === undefined) { if (far < 140 || w.mode === 'endless') this.climbing.set(z.id, w.time + 12 + w.rand() * 22 + Math.min(45, far * 0.25)); continue; } // (endless: a wave stands at the far end of the campus and comes all the same)
       if (w.time < t || onTop >= room) continue;
       const at = this.head(up);
       if (!at) continue;

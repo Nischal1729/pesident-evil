@@ -161,7 +161,7 @@ export function topDecals() {
     const tone = ['#1d1f22', '#1d1f22', '#2a6f8a', '#2a3b9c', '#c22a34', '#2f8f5a'];
     for (let k = 0; k < 24; k++) { const a = -1.02 + k * 0.083, x = cx + 20 + Math.cos(a) * 118, y = cy + 26 + Math.sin(a) * 158; c.save(); c.translate(x, y); c.rotate(a * 0.55); text(c, String([46368, 28657, 17711, 10946, 6765, 4181, 2584, 1597, 987, 610, 377, 233, 144, 89, 55, 34, 21, 13, 8, 5, 3, 2, 1, 1][k]), 0, 0, 13, k > 21 ? '#d9a92f' : tone[k % 6], `800 $px ${SANS}`, 'left'); c.restore(); }
     c.save(); c.translate(104, 92); c.rotate(-Math.PI / 2); text(c, 'HOUSE OF SAC', 0, 0, 26, '#15171a', `900 $px ${SANS}`); c.restore();
-    text(c, 'MATHEMATICS', 96, h - 52, 19, '#a51f2c', `800 $px ${SANS}`, 'left'); text(c, 'IS THE LANGUAGE', 232, h - 52, 19, '#2a3b9c', `700 $px ${SANS}`, 'left'); text(c, 'WITH WHICH THE UNIVERSE IS WRITTEN', 96, h - 28, 19, '#2a3b9c', `700 $px ${SANS}`, 'left', 330);
+    text(c, 'MATHEMATICS', 96, h - 52, 19, '#a51f2c', `800 $px ${SANS}`, 'left'); text(c, 'IS THE LANGUAGE', 247, h - 52, 19, '#2a3b9c', `700 $px ${SANS}`, 'left'); text(c, 'WITH WHICH THE UNIVERSE IS WRITTEN', 96, h - 28, 19, '#2a3b9c', `700 $px ${SANS}`, 'left', 330);
   });
   const sac = at(700, 656, 420, 76, (c, w, h) => text(c, 'HOUSE OF SAC', w / 2, h / 2, 54, '#15171a', `900 $px ${SANS}`, 'center', w * 0.96));
   // fretwork of the gallery: one cell repeated, cut out

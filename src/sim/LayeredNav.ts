@@ -236,11 +236,12 @@ export class LayeredNav {
             if (nodeNear(j * w + ni, y, STEP_UP + 0.35) < 0 || nodeNear(nj * w + i, y, STEP_UP + 0.35) < 0) continue;
           }
           if (nearWall[k] || nearWall[m]) {
-            // thin walls / parapets / railings between the two nodes: sample the link at ¼, ½ and ¾
-            const yb = Math.max(y, ym);
+            // thin walls / parapets / railings between the two nodes: sample the link at ¼, ½ and ¾. A diagonal keeps some
+            // room from a wall's end as well: a body that grazes it slides back into the cell it came from, for ever
+            const yb = Math.max(y, ym), room = d >= 4 ? 0.25 : 0.08;
             let wall = false;
             for (const f of [0.25, 0.5, 0.75]) {
-              if (col.blockedBand(x0 + (nodeX[m] - x0) * f, z0 + (nodeZ[m] - z0) * f, 0.08, yb + STEP_UP, yb + AGENT_HEIGHT - 0.1, notGate)) { wall = true; break; }
+              if (col.blockedBand(x0 + (nodeX[m] - x0) * f, z0 + (nodeZ[m] - z0) * f, room, yb + STEP_UP, yb + AGENT_HEIGHT - 0.1, notGate)) { wall = true; break; }
             }
             if (wall) continue;
           }
@@ -422,13 +423,13 @@ export class LayeredNav {
     const own = this.nodeAt(x, y, z);
     const k0 = own >= 0 ? own : this.nodeAt(x, y, z, true);
     if (k0 < 0) { out.x = 0; out.z = 0; return -2; }
-    let bm = -1;
+    let bm = -1, d1 = -1, d2 = -1;
     let best = own >= 0 ? f[k0] : INF;
     if (own < 0) { bm = k0; best = f[k0]; } // standing off-grid (against a wall): step back onto the graph first
     else {
       for (let d = 0; d < SLOTS; d++) {
         const m = g.nbr[k0 * SLOTS + d];
-        if (m >= 0 && f[m] < best) { best = f[m]; bm = m; }
+        if (m >= 0 && f[m] < best) { best = f[m]; bm = m; d1 = d; }
       }
     }
     if (bm < 0 || best === INF) {
@@ -442,10 +443,12 @@ export class LayeredNav {
     let b2 = -1, c2 = best;
     for (let d = 0; d < SLOTS; d++) {
       const m = g.nbr[bm * SLOTS + d];
-      if (m >= 0 && f[m] < c2) { c2 = f[m]; b2 = m; }
+      if (m >= 0 && f[m] < c2) { c2 = f[m]; b2 = m; d2 = d; }
     }
-    // no look-ahead across a climb: aim straight at the face
-    if (b2 >= 0 && Math.abs(g.nodeY[b2] - g.nodeY[bm]) <= STEP_UP + 0.02 && Math.abs(g.nodeY[bm] - y) <= STEP_UP + 0.02) { tx = (tx + g.nodeX[b2]) * 0.5; tz = (tz + g.nodeZ[b2]) * 0.5; }
+    // no look-ahead across a climb: aim straight at the face. None from off the grid either, nor round a bend whose inner
+    // cell can't be walked into: that is where a wall ends, and a body pressed flat against its end would stay there
+    const bend = own < 0 || (d2 !== d1 && g.nbr[k0 * SLOTS + d2] < 0);
+    if (!bend && b2 >= 0 && Math.abs(g.nodeY[b2] - g.nodeY[bm]) <= STEP_UP + 0.02 && Math.abs(g.nodeY[bm] - y) <= STEP_UP + 0.02) { tx = (tx + g.nodeX[b2]) * 0.5; tz = (tz + g.nodeZ[b2]) * 0.5; }
     const dx = tx - x, dz = tz - z;
     const l = Math.hypot(dx, dz) || 1;
     out.x = dx / l; out.z = dz / l;

@@ -42,18 +42,20 @@ export default async (t) => {
     };
     const say = (q) => log.push(`${w.time.toFixed(0).padStart(4)}s ${q}`), seen = new Map(), hist = {}; let title = '', maxTop = 0, kills0 = 0;
     w.events.on('voice', (e) => { if (/^(top_|ir_)/.test(e.id ?? '')) say(`"${e.id}"`); }); w.events.on('message', (e) => say(`[${e.text}]`));
-    const inp = new Map(), t0 = w.time; let up = 0, ended = 0;
+    const inp = new Map(), t0 = w.time; let up = 0, ended = 0, due = 0;
     { const go = b.goal; let wait = 0; b.goal = () => { const g = go(); if (g?.use === 'lift_panel' && l.inside(p.pos, 0) === false) return { ...g, use: undefined, r: 0.5 }; return g; }; void wait; }
     while (w.time - t0 < (mode === 'endless' ? 9999 : 700)) {
       for (let k = 0; k < 30; k++) { b.tick(1 / 60); inp.set(w.localPlayerId, b.pin); w.update(1 / 60, inp); }
       const ph = `${l.state.phase} ${l.state.at}>${l.state.to}`; if (ph !== phase) { phase = ph; say('lift ' + ph); }
       const ob = w.shared.objectives.find((q) => q.id === 'top'), h = ob ? `${ob.title}${ob.detail ? ' | ' + ob.detail : ''}${ob.done ? ' DONE' : ''}` : ''; if (h !== title) { title = h; say('OBJ ' + h + '  (me ' + inv(p.pos) + ' y ' + p.pos.y.toFixed(1) + ')'); }
       let n = 0; for (const z of w.zombies) { if (!z.alive || !Lift.top(z.pos)) continue; n++; const q = seen.get(z.id); if (!q) { const at = inv(z.pos), y = z.pos.y, k = y < 42 ? 'stairs below 12' : y < 45 ? (at[0] < 12 ? 'lift' : '12th floor') : at[0] > 25 && at[1] < 12 ? 'top of the stairs' : 'heads on 13'; hist[k] = (hist[k] ?? 0) + 1; seen.set(z.id, { k, t: w.time, y }); } else if (q.y < 45 && z.pos.y > 46 && !q.up) { q.up = w.time - q.t; } }
+      if (mode === 'endless' && w.time > (due ?? 0)) { due = w.time + 20; const c = w.zombies.filter((z) => z.alive && !Lift.top(z.pos)); say(`wave ${w.wave} ${w.state}: ${n} up here, ${c.length} below (${c.slice(0, 6).map((z) => inv(z.pos).map(Math.round) + '/' + z.pos.y.toFixed(0)).join(' ')}), ${w.toSpawn} to come`); }
       maxTop = Math.max(maxTop, n); if (!up && Lift.top(p.pos)) { up = w.time; say('on the 12th floor'); }
       if (mode === 'endless' && up && w.time - up > secs) break;
       if (ob?.done && !ended) ended = w.time; if (ended && w.time - ended > 8) break;
       if (w.nav && Math.floor(w.time) % 10 === 0) await new Promise((q) => setTimeout(q, 0));
     }
+    for (const z of w.zombies) if (z.alive && Lift.top(z.pos) && !z.dormant) { const k = w.nav.nodeAt(z.pos.x, z.pos.y, z.pos.z), q = { x: 0, z: 0, y: 0, thin: false }, r = w.nav.descend('zombie', z.pos.x, z.pos.z, q, z.pos.y); say(`LEFT ${z.type} ${z.state} at ${inv(z.pos)} y ${z.pos.y.toFixed(2)} node ${k} ${k >= 0 ? w.nav.g.nodeY[k].toFixed(2) : ''} way ${r} ${q.x.toFixed(2)},${q.z.toFixed(2)} v ${Math.hypot(z.vel.x, z.vel.z).toFixed(2)} ${JSON.stringify({ act: z.act, lostT: z.lostT, hp: z.health, grounded: z.grounded, alerted: z.alerted, target: z.targetId })}`); }
     const ups = [...seen.values()].filter((q) => q.up).map((q) => +q.up.toFixed(0)), stuck = w.zombies.filter((z) => z.alive && Lift.top(z.pos)).map((z) => [z.type, ...inv(z.pos), +z.pos.y.toFixed(1), z.dormant ? 'dormant' : 'awake']);
     return { log, first: hist, walkedUp: ups, maxTop, kills: b.stats.kills, dmg: Math.round(b.stats.dmg), left: stuck.slice(0, 10), squad: w.survivors.filter((q) => q.kind === 'npc').map((q) => [q.name, ...inv(q.pos), +q.pos.y.toFixed(1)]), stuckLog: b.log.filter((q) => /STUCK|NO ROUTE/.test(q)).slice(0, 8) };
   }, [mode, secs]);
