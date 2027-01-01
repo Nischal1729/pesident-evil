@@ -44,7 +44,7 @@ export function labelUV(key: LabelKey): [number, number, number, number] {
 
 export interface KitPart { geo: THREE.BufferGeometry; kind: 'atlas' | 'label' | 'lamp' }
 export interface KitMover { name: string; pivot: THREE.Matrix4; parts: KitPart[] }
-export interface KitItem { name: string; kit: Kit; parts: KitPart[]; movers: KitMover[]; lamps: { name: string; geo: THREE.BufferGeometry }[]; box: THREE.Box3; tris: number; /** the same of few triangles, for far away (furniture) */ far?: KitPart[] }
+export interface KitItem { name: string; /** hangs on a wall or ceiling: no contact shadow under it */ hung?: boolean; kit: Kit; parts: KitPart[]; movers: KitMover[]; lamps: { name: string; geo: THREE.BufferGeometry }[]; box: THREE.Box3; tris: number; /** the same of few triangles, for far away (furniture) */ far?: KitPart[] }
 /** `mat` reads paint from vertex colours (merged cells), `plain` is the same without them (single props). */
 export interface Kit { name: KitName; items: Map<string, KitItem>; mat: THREE.MeshStandardMaterial; plain: THREE.MeshStandardMaterial; /** for the far versions */ farMat?: THREE.MeshStandardMaterial }
 
@@ -371,7 +371,7 @@ export class SetDresser {
     }
     this.count++;
     if (import.meta.env.DEV) PUTS.push([name, x, y, z]);
-    const sh = o.shadow ?? (size.x * s > 0.3 && size.z * s > 0.3 && !o.pitch && !o.roll);
+    const sh = it.hung ? false : o.shadow ?? (size.x * s > 0.3 && size.z * s > 0.3 && !o.pitch && !o.roll);
     if (sh !== false) {
       const k = typeof sh === 'number' ? sh : 0.55;
       const cx = ((it.box.min.x + it.box.max.x) / 2) * s, cz = ((it.box.min.z + it.box.max.z) / 2) * s, cs = Math.cos(yaw), sn = Math.sin(yaw);
@@ -540,5 +540,5 @@ export class SetDresser {
 export const SOLID: Record<string, SolidSpec> = {
   stall_up: false, stall_fallen: { h: 1.1, pad: -0.15 }, stretcher: { h: 0.9 }, cot: { h: 0.45 }, speaker: 'box', police_barrier: { h: 1.05 },
   tyre: { round: true, surface: 'wood' }, barrel_red: 'round', barrel_blue: 'round', lpg: 'round', trashcan: 'round', wheelchair: { h: 0.9, pad: -0.1 }, small_gen: 'box',
-  coveredcar: { h: 1.45, pad: -0.1 }, pallet: { h: 0.15, surface: 'wood' },
+  coveredcar: { h: 1.45, pad: -0.1 }, car_cover: { h: 1.45, pad: -0.06 }, pallet: { h: 0.15, surface: 'wood' },
 };

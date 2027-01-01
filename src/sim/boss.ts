@@ -185,9 +185,9 @@ export class Boss {
         this.kneelT = KNEEL + 4 * Math.min(3, this.missed);
         this.setRule(null);
         this.act(b, 'kneel', this.kneelT + 2);
-        // the class falls silent with him: a few seconds of open floor to reach the bell
+        // the class falls silent with him: open floor to reach the bell, from the lounge as well
         w.director.clearHordes();
-        for (const z of w.zombies) if (z !== b && z.alive && z.pos.distanceToSquared(b.pos) < 60 * 60) z.stunT = Math.max(z.stunT, 6 + w.rand() * 2);
+        for (const z of w.zombies) if (z !== b && z.alive && z.pos.distanceToSquared(b.pos) < 60 * 60) z.stunT = Math.max(z.stunT, 10 + w.rand() * 3);
         w.events.emit('special', { id: b.id, type: 'proctor', act: 'kneel', position: b.pos.clone() });
         this.onKneel?.(this.kneelT);
         return;

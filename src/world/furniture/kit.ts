@@ -14,8 +14,8 @@ class Shelf extends Map<string, KitItem> {
   override get(key: string): KitItem | undefined {
     const have = super.get(key); if (have) return have;
     const [name, ...a] = key.split('~'), f = MODELS[name]; if (!f) return undefined;
-    const args = a.map(Number), make = (lod: 0 | 1): THREE.BufferGeometry => { const m = new Model(lod); f(m, args); return m.finish(); }, near = make(0), far = make(1);
-    const it: KitItem = { name: key, kit: this.kit(), parts: [{ geo: near, kind: 'atlas' }], far: [{ geo: far, kind: 'atlas' }], movers: [], lamps: [], box: near.boundingBox!.clone(), tris: near.index!.count / 3 };
+    const args = a.map(Number), make = (lod: 0 | 1): [THREE.BufferGeometry, boolean] => { const m = new Model(lod); f(m, args); return [m.finish(), m.hung]; }, [near, hung] = make(0), [far] = make(1);
+    const it: KitItem = { name: key, hung, kit: this.kit(), parts: [{ geo: near, kind: 'atlas' }], far: [{ geo: far, kind: 'atlas' }], movers: [], lamps: [], box: near.boundingBox!.clone(), tris: near.index!.count / 3 };
     this.set(key, it);
     return it;
   }

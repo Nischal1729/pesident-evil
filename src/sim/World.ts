@@ -154,6 +154,8 @@ const GRAVITY = 16;
 const DAMAGE_PER_POINT = 5;
 /** Falls higher than this hurt survivors. */
 const SAFE_FALL = 4;
+/** Nobody jumps or walks off an edge with a fall of more than this. */
+const DEADLY_FALL = 8.8;
 /** Seconds one timed climb (a rise of at most CLIMB_MAX) takes. */
 const CLIMB_DUR: Record<'player' | 'npc' | ZombieType, number> = { player: 0.45, npc: 0.6, walker: 0.9, runner: 0.55, brute: 1.2, crawler: 1.4, spitter: 0.9, screamer: 0.7, bloater: 1.3, riot: 1.1, proctor: 0.9 };
 
@@ -163,6 +165,11 @@ const CLIMB_DUR: Record<'player' | 'npc' | ZombieType, number> = { player: 0.45,
  */
 /** what people on campus call it */
 const gateName = (id: string) => (id === 'west' ? 'back' : id);
+
+/** How much room an infected takes up for a survivor: less when he stands there dazed. */
+const bulk = (z: Zombie): number => (z.stunT > 1 ? z.radius * 0.6 : z.radius);
+/** The Proctor on his knees is in nobody's way: he may have gone down in the only door, and the bell is outside. */
+const passable = (z: Zombie): boolean => z.anim.act === 'kneel';
 
 export class World {
   events = new EventBus<GameEvents>();
@@ -246,6 +253,7 @@ export class World {
   init(gatePrisms: Map<string, number[]>, doorPrisms = new Map<string, number[]>()): void {
     this.doorPrisms = doorPrisms;
     if (this.role !== 'client') this.nav.build(this.collision, GATES, DOORS); else if (this.levels) (this.nav as LayeredNav).map(this.collision, GATES, DOORS);
+    if (this.nav instanceof LayeredNav) this.nav.region(0, 0, 0); // (divides the map now, 10 ms, not at somebody's first hop: see abyss)
     for (const d of DOORS) this.setDoor(d.id, false, true);
     if (this.role !== 'client') this.lift.reset();
     GATES.forEach((g, i) => {
@@ -731,16 +739,16 @@ export class World {
     for (const s of this.survivors) {
       if (!s.alive || s.mantle) continue;
       this.forZombiesNear(s.pos.x, s.pos.z, 1.2, (z) => {
-        if (!z.alive || z.mantle || Math.abs(z.pos.y - s.pos.y) > 1.2) return;
+        if (!z.alive || z.mantle || passable(z) || Math.abs(z.pos.y - s.pos.y) > 1.2) return;
         const dx = s.pos.x - z.pos.x, dz = s.pos.z - z.pos.z;
-        const min = s.radius + z.radius;
+        const min = s.radius + bulk(z);
         const d2 = dx * dx + dz * dz;
         if (d2 < min * min && d2 > 1e-6) {
           const d = Math.sqrt(d2);
-          const push = min - d;
-          // survivors get shoved more (zombies are relentless)
-          s.pos.x += (dx / d) * push * 0.6; s.pos.z += (dz / d) * push * 0.6;
-          z.pos.x -= (dx / d) * push * 0.4; z.pos.z -= (dz / d) * push * 0.4;
+          const push = min - d, give = z.stunT > 1 ? 0.15 : 0.6;
+          // survivors get shoved more (zombies are relentless; one who stands there dazed is pushed aside instead)
+          s.pos.x += (dx / d) * push * give; s.pos.z += (dz / d) * push * give;
+          z.pos.x -= (dx / d) * push * (1 - give); z.pos.z -= (dz / d) * push * (1 - give);
         }
       });
       for (const o of this.survivors) {
@@ -795,6 +803,37 @@ export class World {
       return v > 0 ? (v * v) / (2 * GRAVITY) : 0;
     }
     return 0;
+  }
+
+  /**
+   * A player's step from (ox, oz) to their present position ends at the edge of a deadly fall and of places that are not part of
+   * the map: a railing can be hopped over, and behind it may be a shaft or the inside of a building nobody ever built. In the air
+   * the edge is felt half a metre ahead, so that nobody comes to stand on the railing either.
+   */
+  private keepIn(p: Pick<Survivor, 'pos' | 'vel' | 'grounded'>, ox: number, oz: number): void {
+    const x = p.pos.x, z = p.pos.z, dx = x - ox, dz = z - oz, d = Math.hypot(dx, dz), y = p.pos.y;
+    if (d < 1e-5) return;
+    const k = p.grounded ? 0 : 0.55;
+    const bad = (ax: number, az: number, ux: number, uz: number): boolean => {
+      if (this.abyss(ax, y, az, ox, oz)) return true;
+      for (let i = 0; k && i < 8; i++) { const vx = Math.cos(i * Math.PI / 4), vz = Math.sin(i * Math.PI / 4); if (vx * ux + vz * uz > 0.6 && this.abyss(ax + vx * k, y, az + vz * k, ox, oz)) return true; }
+      return false;
+    };
+    if (!bad(x, z, dx / d, dz / d) || this.abyss(ox, y, oz, ox, oz)) return;
+    // along the edge, if one of the two directions is clear
+    if (Math.abs(dx) > 1e-5 && !bad(x, oz, Math.sign(dx), 0)) { p.pos.z = oz; p.vel.z = 0; return; }
+    p.pos.x = ox; p.vel.x = 0;
+    if (Math.abs(dz) > 1e-5 && !bad(ox, z, 0, Math.sign(dz))) return;
+    p.pos.z = oz; p.vel.z = 0;
+  }
+
+  /** Does whoever goes from (ox, y, oz) over (x, z) fall to death or out of the map? */
+  private abyss(x: number, y: number, z: number, ox: number, oz: number): boolean {
+    const g = this.collision.groundAt(x, z, y + 0.05), fall = y - g;
+    if (fall < 2.6) return false;
+    if (fall > DEADLY_FALL || !(this.nav instanceof LayeredNav)) return fall > DEADLY_FALL;
+    const part = this.nav.region(x, g, z);
+    return part < 0 || (part !== this.nav.region(PLAYER_SPAWN[0], terrainY(PLAYER_SPAWN[0], PLAYER_SPAWN[1]), PLAYER_SPAWN[1]) && part !== this.nav.region(ox, y, oz));
   }
 
   /** Horizontal collision for AI bodies (flat: legacy 2D push-out; levels: body collision + ground following). */
@@ -1230,10 +1269,14 @@ export class World {
       p.vy = 5.0;
     }
     if (this.levels) {
+      const ox = p.pos.x, oz = p.pos.z;
       p.pos.x += p.vel.x * dt;
       p.pos.z += p.vel.z * dt;
+      this.keepIn(p, ox, oz);
       const wasAir = !p.grounded;
       const fell = this.moveBody(p, dt);
+      // (pushed out of a railing on its far side)
+      if (this.abyss(p.pos.x, p.pos.y, p.pos.z, ox, oz) && !this.abyss(ox, p.pos.y, oz, ox, oz)) { p.pos.x = ox; p.pos.z = oz; }
       if (wasAir && p.grounded) {
         this.events.emit('land', { actorId: p.id, position: p.pos });
         p.netLanded = true;
@@ -1355,7 +1398,7 @@ export class World {
       const d = Math.sqrt(d2);
       p.pos.x += (dx / d) * (min - d) * k; p.pos.z += (dz / d) * (min - d) * k;
     };
-    for (const z of this.zombies) if (z.alive) push(z.pos.x, z.pos.z, z.pos.y, z.radius, 0.6);
+    for (const z of this.zombies) if (z.alive && !passable(z)) push(z.pos.x, z.pos.z, z.pos.y, bulk(z), 0.6);
     for (const o of this.survivors) if (o !== p && o.alive) push(o.pos.x, o.pos.z, o.pos.y, o.radius, 0.5);
     if (this.levels) {
       this.collision.resolveBody(p.pos, p.radius, p.pos.y, p.height);

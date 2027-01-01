@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pieceAt } from './dressing/furniture';
 import { GeoBuffer } from './buildings';
 import { pointInPoly, rng, scatterInPolygon } from './geom';
 import { col, type WorldKit } from './kit';
@@ -266,7 +267,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     for (const [a, b, n] of [[at(-w / 2, -d / 2), at(w / 2, -d / 2), [-nx, -nz]], [at(-w / 2, d / 2), at(w / 2, d / 2), [nx, nz]], [at(-w / 2, -d / 2), at(-w / 2, d / 2), [-tx, -tz]], [at(w / 2, -d / 2), at(w / 2, d / 2), [tx, tz]]] as [V2, V2, V2][]) rubbleWall(kit, a, b, n, T, T + h - 0.08, 700 + s * 3 + Math.round(a[0]), 0.3, 0.42);
     kit.box('stone', p[0], T + h, p[1], w + 0.16, 0.12, d + 0.16, rot, col('#a89f92'), 0.5); kit.box('dark', p[0], T + h + 0.065, p[1], w - 0.4, 0.012, d - 0.4, rot, col('#51382a'));
     K.addPolygon([at(-w / 2, -d / 2), at(w / 2, -d / 2), at(w / 2, d / 2), at(-w / 2, d / 2)], h + 0.06, 'concrete', 'planter', T);
-    for (let k = 0; k < 6; k++) { const q = at(-0.75 + k * 0.3, (r() - 0.5) * 0.12); kit.buf('dark', q[0], q[1]).cylinder(q[0], T + h + 0.06, q[1], 0.12, 0.2, 8, col('#26282a')); cycad(kit, q[0], T + h + 0.24, q[1], 0.34 + r() * 0.1, new THREE.Color(0.9, 1.12, 0.8)); }
+    for (let k = 0; k < 6; k++) { const q = at(-0.75 + k * 0.3, (r() - 0.5) * 0.12); pieceAt(`pot_bag~${k % 3 === 1 ? '0.13~0.19' : '0.12~0.2'}`, q[0], T + h + 0.06, q[1], k * 1.9 + s); cycad(kit, q[0], T + h + 0.24, q[1], 0.34 + r() * 0.1, new THREE.Color(0.9, 1.12, 0.8)); }
   }
   // the garden (3:14–3:21): planted chest-high on both sides of one narrow path, pots along its edges
   const paths: V2[][] = [
@@ -281,12 +282,12 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
   ];
   garden(kit, beds, paths, T + 0.07, soil);
   creepers(kit, [28.6, -143.4], [35.5, -140.62], T + 0.1, T + 2.5, 1, 0.16, (s) => s < 2.6 || s > 5.2);
-  for (const [x, z] of [[41.55, -139.75], [40.75, -138.75]] as V2[]) { condenser(kit, [x, z], T, Math.atan2(-0.78, -0.62), [-0.783, -0.622], 1.3, signs?.acFan); K.addCircle(x, z, 0.5, 1.4, 'metal', 'prop', T); }
+  for (const [x, z] of [[41.55, -139.75], [40.75, -138.75]] as V2[]) { pieceAt('ac_tower', x, T, z, Math.atan2(-0.783, -0.622)); K.addCircle(x, z, 0.5, 1.4, 'metal', 'prop', T); }
   for (const [x, z, k] of [[22.5, -143.1, 0.62], [30.9, -139.6, 0.85], [31.7, -133.6, 0.8]]) kit.addTree('champa', x, z, k); // Indian almonds in the photos: tiers of large leaves
   trunkVine(kit, 31.7, -133.6, T + 0.2, T + 3.0, 0.2, 34); trunkVine(kit, 30.9, -139.6, T + 0.2, T + 2.4, 0.2, 26);
   kit.addTree('palm', 32.3, -129.2, 0.6); kit.addTree('rain', 40.6, -128.6, 0.8);
   // hose left lying on the path
-  { const b = kit.buf('metal', 28, -139); let a: P3 | null = null; for (let i = 0; i <= 74; i++) { const f = i / 74, w = f * Math.PI * 7, x = 26.6 + f * 6.6 + Math.sin(w) * 0.62, z = -140.1 - f * 0.4 + (f > 0.55 ? (f - 0.55) * 9 : 0) + Math.cos(w * 1.1) * 0.5, p: P3 = [x, T + 0.045, z]; if (a) b.beam(a, p, 0.032, 0.032, col('#8f949a')); a = p; } }
+  pieceAt('hose_garden', 26.1, T, -139.25, -0.04);
 
   // ---------------------------------------------------------------- ramp from PES University Rd, stone cheeks both sides
   {
@@ -326,7 +327,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
     const green = col('#26372f'), dark = col('#141a18'), f = (s: number, q: number): V2 => [a[0] + u[0] * s + o[0] * q, a[1] + u[1] * s + o[1] * q];
     kit.box('paint', m[0], T + 1.4, m[1], len, 2.8, D, rot, dark);
     { const q = f(len / 2 - 0.75, -D / 2 + 0.4); kit.box('paint', q[0], T + 3.0, q[1], len + 1.5, 0.46, D + 0.8, rot, green); kit.box('paint', q[0], T + 2.74, q[1], len + 0.9, 0.1, D + 0.3, rot, col('#3a4d44')); }
-    for (let k = 0; k < 2; k++) for (let j = 0; j < 17; j++) { const p = f(len * (0.27 + k * 0.46), 0.02); kit.box('metal', p[0], T + 0.1 + j * 0.15, p[1], len * 0.42, 0.115, 0.06, rot, col('#1c2a25')); }
+    for (let k = 0; k < 2; k++) { const p = f(len * (0.27 + k * 0.46), 0.0); pieceAt(`shutter~${(len * 0.42).toFixed(2)}~2.62~0`, p[0], T, p[1], Math.atan2(o[0], o[1]), 0x17221d); }
     for (const s of [0.05, len * 0.5, len - 0.05]) { const p = f(s, 0.03); kit.box('paint', p[0], T + 1.35, p[1], 0.24, 2.7, 0.12, rot, col('#1a211e')); }
     if (signs) { const p = f(0.6, 0.83); kit.signQuad(signs.generalStores, p[0], T + 3.0, p[1], 1.9, 0.36, o[0], o[1], false); }
     K.addPolygon([f(0, 0), f(len, 0), f(len, -D), f(0, -D)], 3.2, 'metal', 'building', T);
@@ -363,7 +364,7 @@ function garden(kit: WorldKit, beds: V2[][], paths: V2[][], y: number, soil: THR
     for (let s = 0.2; s < l; s += 0.42 + r() * 0.3) {
       const o = e * (1.02 + r() * 0.16), x = a[0] + dx * s - dz * o, z = a[1] + dz * s + dx * o, k = 0.5 + r() * 0.24, qx = x - dz * e * 0.6, qz = z + dx * e * 0.6;
       if (toPath(x, z) < 0 || !beds.some((q) => pointInPoly(x, z, q) || pointInPoly(qx, qz, q)) || r() < 0.12) continue;
-      kit.buf('stone', x, z).cylinder(x, y - 0.07, z, 0.135 * k * 1.3, 0.36 * k, 12, col(r() < 0.8 ? '#8a5a45' : '#2a2c2e'), false, 0.19 * k * 1.3); kit.buf('stone', x, z).cylinder(x, y - 0.07 + 0.34 * k, z, 0.208 * k * 1.3, 0.06 * k, 12, col('#7d4f3c'));
+      pieceAt(`pot_clay~${(Math.round(k * 10.5) / 10).toFixed(1)}`, x, y - 0.07, z, x * 7 + z, r() < 0.8 ? undefined : 0x3a3a3a);
       const at = y - 0.07 + 0.36 * k; if (r() < 0.65) put(big, x, z, 0.5 + r() * 0.3, 0.6 + r() * 0.3, new C(0.085, 0.185, 0.035), at); else put(fronds, x, z, 0.4 + r() * 0.2, 0.42 + r() * 0.15, green(), at);
     }
   }
@@ -376,12 +377,6 @@ function trunkVine(kit: WorldKit, x: number, z: number, y0: number, y1: number, 
     const f = i / n, t = i * 2.4 + r(), d = new THREE.Vector3(Math.cos(t), 0.25 - r() * 0.5, Math.sin(t)).normalize(), k = (0.5 + r() * 0.3) * (1.1 - f * 0.4);
     kit.addInstMatrix(set, new THREE.Matrix4().compose(new THREE.Vector3(x + d.x * rad * 0.6, y0 + (y1 - y0) * f, z + d.z * rad * 0.6), new THREE.Quaternion().setFromUnitVectors(up, d), new THREE.Vector3(k * 1.3, k, k * 1.3)), new THREE.Color(0.05, 0.125, 0.04).multiplyScalar(0.7 + r() * 0.7));
   }
-}
-
-/** Large outdoor condenser: two fans one above the other. */
-function condenser(kit: WorldKit, p: V2, y: number, rot: number, n: V2, h: number, fan?: SignUVs['acFan']): void {
-  kit.box('white', p[0], y + 0.08 + h / 2, p[1], 1.0, h, 0.42, rot, col('#dfe1e1'), 0.5);
-  if (fan) for (const f of [0.27, 0.73]) kit.signQuad(fan, p[0] + n[0] * 0.216, y + 0.08 + h * f, p[1] + n[1] * 0.216, 0.58, 0.58, n[0], n[1], false);
 }
 
 /** Bronze soldier with helmet, pack and rifle on a low block, half hidden under the trees (seen from the gate, 3:22; its face and badge are not known). */
