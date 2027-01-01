@@ -252,6 +252,13 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
 * Vehicles with windows you can look through carry a second mesh, `<name>_glass` (`Baker.glass(pane, alpha)`): material
   name `glass…`, uv.x = how dark the pane is. The game draws all of them with one tinted, reflecting material
   (`src/world/vehicleParts.ts`), which also has the soft shade on the road under every vehicle. Burnt variants drop it.
+- **Vehicle lamps and reflectors** (`lampShader` in `vehicleParts.ts`): the shader of the vehicle texture knows a lens by its look
+  (unpainted, glossy, pure red or amber) and a head lamp by its place (`LAMPS`), at every distance level, without extra meshes.
+  Every lens and number plate throws the player's torch back. `place(..., { lights: { head, hazard, cabin } })` leaves lamps on;
+  `leftOn(x, z)` picks them from the position for traffic. The light they throw on the road is asked for by `vehicleLight`
+  (`dressing/warm.ts`). Keep a winker's light faint: next to a strong one the whole picture pulses (measure with a copy of
+  `tools/test/steady.mjs`). New lens colours have to stay inside the limits in `lampShader`. Lamps built from kit boxes that
+  must not go out in a power cut use the key `battery`.
 * `car_open` and `car_burnt` are poses of the hatchback (`variants` in `car.py`): geometry only, `like: 'car'` in
   `PROP_DEFS` gives them its texture. `burntMaterial()` turns any vehicle texture into soot, bare rust and ash.
 * `tools/props/lib.py` helpers: `solid()` swatches for rails and small parts (one patch of the atlas, no AO), face groups
@@ -293,6 +300,16 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
   harmless. Two rules that came out of it: a face within a centimetre of a border of the raised ground or of an `EXCLUDE`
   rectangle (terrain.ts) may be lifted in two halves, so keep walls clear of those lines; and `buildEdges` draws no
   retaining face where either side is excluded: whoever builds there has to close the step.
+- **Hanging things**: `tools/test/islands.mjs --quality low` fills the static scene into 25 cm cells and lists every group that is not
+  connected to the ground, and large undersides low over open ground (that is how a second copy of a room in the yard was
+  found). A lamp, pole or sign whose parts stand over ground of different height is lifted in pieces: check `liftY` first
+  (`level` in `Campus.buildLamps`).
+- **Eased edges**: `WorldKit.box` and `segBox` give masonry (`MASONRY` in kit.ts) a 2 cm arris that is shaded round
+  (`GeoBuffer.softBox`): the two long upper edges of walls, kerbs and copings up to 2 m, all four uprights of piers and blocks.
+  `GeoBuffer.rakedBox` does the same for walls with a sloping top. `GeoBuffer.cylinder` takes a second radius `r1` for pots
+  and trunks. It costs about 1 % more triangles; other keys (metal, wood, paint) stay sharp.
+- **Loose ground**: an area with `loose: true` in `AREAS` (grass or earth nobody edged) is drawn with a frayed outline
+  (`frayed` in geom.ts); walls, parapets and building feet within 0.4 m hold the line.
 
 ## Cutscenes — `src/story/Cutscenes.ts`, `src/sim/campaign/scenes.ts`
 

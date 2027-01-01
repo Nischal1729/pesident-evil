@@ -466,6 +466,8 @@ export function characterMaterial(b: Body, pool: PosePool, u: CharacterUniforms)
     let fs = shader.fragmentShader;
     fs = fs.replace('#include <common>', `#include <common>\n${FPARS}`);
     fs = fs.replace('#include <map_fragment>', FMAP);
+    // marks people for the temporal resolve and for the reflections (shaderPatches.ts does it by USE_SKINNING, which is not set here)
+    fs = fs.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n#ifdef OPAQUE\n  gl_FragColor.a = 0.0;\n#endif');
     fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(chRough, 0.05, 1.0);');
     fs = fs.replace('#include <normal_fragment_maps>', FNORMAL);
     fs = fs.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += chEmit;\n#include <emissivemap_fragment>');

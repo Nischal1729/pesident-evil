@@ -246,6 +246,10 @@ function southStair(kit: WorldKit, signs: SignUVs): void {
   kit.buf('granite', 91, 5).flatPoly(strip(u1, end, 0.85, oW), Y2, GRANITE_LT, 1);
   kit.buf('paint', 91, 5).flatPoly(strip(upper0, end, -0.45, oW), arcade.soffit, col('#8d8a84'), 2, true);
   c.addPolygon(strip(u1, end, -0.5, oW), Y2 - arcade.soffit, 'concrete', 'landing', arcade.soffit);
+  // the space under the first flight is walled off from the arcade: cream plaster, a grey steel door with louvres
+  { const z = upper0 - 0.11, xd = E(z) + 1.6; kit.segBox('clad', P(z, glassO), P(z, oW), 0, L1 + 0.6, 0.2, CREAM, 0, 0, 0.5); c.addPolygon(strip(upper0 - 0.21, upper0, glassO, oW), L1, 'concrete', 'wall');
+    kit.box('metal', xd, 1.09, upper0 + 0.01, 1.16, 2.18, 0.05, 0, col('#4d5256')); kit.box('metal', xd, 1.07, upper0 + 0.035, 1.02, 2.08, 0.04, 0, col('#8a9094')); for (let k = 0; k < 7; k++) kit.box('metal', xd, 0.3 + k * 0.07, upper0 + 0.065, 0.66, 0.045, 0.02, 0, col('#70767a')); kit.box('metal', xd + 0.4, 1.08, upper0 + 0.08, 0.05, 0.16, 0.05, 0, col('#26292c'));
+    kit.segBox('polished', P(upper0 + 0.012, oW), P(upper0 + 0.012, glassO), 0, 0.12, 0.024, BLACK, 0, 0, 0.5); }
   // outer wall: a black coping follows both flights; tall openings into the arcade
   const top = (z: number): number => (z <= z0 ? 0.95 : z < z1 ? 0.95 + (L1 * (z - z0)) / (z1 - z0) : z < u0 ? L1 + 0.95 : z < u1 ? L1 + 0.95 + ((Y2 - L1) * (z - u0)) / (u1 - u0) : Y2 + 0.95);
   const cuts: [number, number, number][] = [[z0, z1, 0], [z1, u0, 0], [u0, upper0, 0], [upper0, u1, 4.2], [u1, end, 4.2]];

@@ -50,7 +50,7 @@ function itBlock(ctx: ShellCtx, signs: SignUVs): void {
   const { kit } = ctx, B = SOUTH.it, FH = B.fh, top = 3 * FH, par = top + 0.95, fac = { floorH: FH, top: 60, seed: 41 }, p = outward(B.poly);
   const zones: Zone[] = [0, 1, 2].map((f) => ({ y0: f * FH + 0.95, y1: f * FH + 2.86 }));
   p.forEach((a, i) => {
-    const b = p[(i + 1) % p.length], w = new BayWall(ctx, a, b, 'hCream', fac), ent = w.n[1] > 0.9 && a[0] < -4 && b[0] < -4 && a[1] < 77, bath = w.n[1] > 0.9 && w.len > 10 && Math.min(a[0], b[0]) > 2; // the way in lies in the recess on the south side, the washrooms east of it (2021 tour 2:12, 2:36)
+    const b = p[(i + 1) % p.length], w = new BayWall(ctx, a, b, 'hCream', fac), ent = w.n[1] > 0.9 && w.len > 3 && a[0] < -4 && b[0] < -4 && a[1] < 77, /* not the short jog in the west face */ bath = w.n[1] > 0.9 && w.len > 10 && Math.min(a[0], b[0]) > 2; // the way in lies in the recess on the south side, the washrooms east of it (2021 tour 2:12, 2:36)
     const n = w.len < 2.2 || (Math.abs(w.n[0]) > 0.9 && a[1] > 76 && Math.min(a[0], b[0]) > -10 && Math.max(a[0], b[0]) < -4) ? 0 : /* plain walls either side of the entrance recess */ Math.max(1, Math.round(w.len / 3.3)), st = ent ? [[1.15, 2.3], [3.55, 4.7]] as Cols : n ? (w.len < 4 ? row(n, 0, w.len, 1.05) : row(n, 0.2, w.len - 0.2, 1.15)) : [], door = ent ? 0 : -1;
     if (bath) return washrooms(ctx, w, top, par);
     const use = st.filter((_, k) => k !== door);

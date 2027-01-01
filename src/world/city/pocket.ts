@@ -138,7 +138,7 @@ export function buildPocket(kit: WorldKit, S: CitySigns): THREE.Object3D[] {
   // ---------------------------------------------------------------- back gate: lane north and south, side street, the ground's drive
   {
     const z0 = LANE.north, z1 = LANE.south, G = BACK_GATE;
-    lorry(kit, S, art, -190.6, z0 - 0.6, Math.PI / 2 + 0.1, '#22577e', '#4f6b58', '#6f6b50'); shut(kit, [-198.2, z0], [-182.6, z0], 1.6);
+    lorry(kit, S, art, -190.6, z0 - 0.6, Math.PI / 2 + 0.1, '#22577e', '#4f6b58', '#6f6b50', true); shut(kit, [-198.2, z0], [-182.6, z0], 1.6);
     sheets(kit, [-198, z0 + 0.9], [-196.2, z0 + 0.8], 2.2, tin, 17, false); sheets(kit, [-184.9, z0 + 1.0], [-182.4, z0 + 1.0], 2.2, tin, 18, false);
     // street mouth between the houses; the gap beside the portal
     sheets(kit, [-183.2, -127.4], [-183.2, -137.0], 2.3, green, 19); board(closed, [-183.2, -127.4], [-183.2, -137.0], 0.5, 1.5, 1.8, 0.82, 0.1);

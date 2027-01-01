@@ -64,7 +64,7 @@ export interface BuildingDef {
 
 export interface RoadDef { pts: V2[]; width: number; kind: 'asphalt' | 'paver'; kerb?: boolean; /** kerb samples inside this polygon are bare concrete, not painted */ plainKerb?: V2[]; center?: boolean; median?: number; id?: string }
 export type AreaKind = 'lawn' | 'redsoil' | 'paver' | 'concrete' | 'soil' | 'court' | 'granite' | 'plaza' | 'greypaver' | 'buffpaver' | 'marble' | 'bed' | 'blocks' | 'pinkpaver' | 'beigeslab';
-export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height of a raised lawn or pavement (its kerb is drawn by the owner) */ y?: number; /** concrete poured over a road */ over?: boolean; /** heaped earth: height of the mounds (m) */ mound?: number; /** concrete cast in one go: pale, dusty, no joints */ bare?: boolean }
+export interface AreaDef { poly: V2[]; kind: AreaKind; id?: string; /** height of a raised lawn or pavement (its kerb is drawn by the owner) */ y?: number; /** concrete poured over a road */ over?: boolean; /** heaped earth: height of the mounds (m) */ mound?: number; /** concrete cast in one go: pale, dusty, no joints */ bare?: boolean; /** grass or earth without an edging: its outline is drawn frayed */ loose?: boolean }
 export interface WallDef { pts: V2[]; height: number; kind: 'stone' | 'plaster' | 'hoarding' | 'railing' | 'corten' | 'lowwhite' | 'fence'; /** drawn in this colour on smooth plaster (back road) */ tint?: string }
 export interface GateDef { id: string; a: V2; b: V2; hp: number; activeFromWave: number }
 /** A doorway the campaign can lock (src/sim/doors.ts): the opening's end points on its floor at height y. */
@@ -1042,6 +1042,8 @@ export const LOW_WALLS: { a: V2; b: V2; height: number }[] = [
 // ---------------------------------------------------------------------------------------------
 // Roads (inside campus) and paved/lawn areas
 // ---------------------------------------------------------------------------------------------
+/** Black rubber matting along the foot of the BE entrance's steps, a metre wide. */
+export const BE_MAT: V2[] = [[-6.83, -152.81], [-5.83, -152.88], [-6.68, -166.4], [-7.68, -166.34]];
 /** Round the BE block the kerbs are unpainted stone (2024 and 2025 footage). */
 const BE_KERBS: V2[] = [[-70, -212], [4, -212], [4, -112.2], [-2.5, -112.2], [-62, -106.6], [-70, -106.6]];
 export const ROADS: RoadDef[] = [
@@ -1218,10 +1220,10 @@ export const AREAS: AreaDef[] = [
   // worn concrete from the west lane to the wall, round the transformer yard and in front of the library's rear
   { id: 'bblock_lane_w', kind: 'concrete', poly: [[-71.8, -204], [-68.3, -193], [-68.3, -107.4], [-76, -106.6], [-84.6, -105.8], [-84.6, -110], [-75.8, -110], [-75.8, -121.3], [-71.8, -121.3]] },
   // behind the library: bare earth and scrub up to the sheets (aerial tiles), a concrete apron at the wall's foot, a trodden red path at its south end
-  { id: 'library_rear', kind: 'soil', poly: [[-75.8, -99.3], [-62.7, -100.5], [-62.5, -96], [-58.7, -17.4], [-75.8, -20]] },
+  { id: 'library_rear', kind: 'soil', loose: true, poly: [[-75.8, -99.3], [-62.7, -100.5], [-62.5, -96], [-58.7, -17.4], [-75.8, -20]] },
   { id: 'library_apron', kind: 'concrete', poly: [[-62.7, -100.5], [-60.4, -100.7], [-60.2, -96], [-56.4, -17], [-58.7, -17.4], [-62.5, -96]] },
-  { id: 'hy_lib_n', kind: 'lawn', y: 0.06, poly: [[-75.6, -96.5], [-71.2, -97.4], [-69.0, -90], [-70.2, -80], [-67.6, -71], [-69.6, -60], [-68.4, -51.5], [-75.6, -49.6]] },
-  { id: 'hy_lib_s', kind: 'lawn', y: 0.06, poly: [[-75.6, -44.4], [-67.0, -42.6], [-65.8, -34], [-68.2, -26], [-66.4, -20.6], [-75.6, -21.6]] },
+  { id: 'hy_lib_n', kind: 'lawn', loose: true, y: 0.06, poly: [[-75.6, -96.5], [-71.2, -97.4], [-69.0, -90], [-70.2, -80], [-67.6, -71], [-69.6, -60], [-68.4, -51.5], [-75.6, -49.6]] },
+  { id: 'hy_lib_s', kind: 'lawn', loose: true, y: 0.06, poly: [[-75.6, -44.4], [-67.0, -42.6], [-65.8, -34], [-68.2, -26], [-66.4, -20.6], [-75.6, -21.6]] },
   { id: 'bblock_north_walk', kind: 'concrete', poly: [[-49.5, -199.6], [-48.9, -197.0], [-12.9, -199.2], [-6.9, -199.4], [-6.9, -203.6], [-38, -201.8]] },
   // brick-paved drop-off between the BE entrance steps and the far kerb (2026 walk-through 3:49)
   { id: 'be_dropoff', kind: 'blocks', poly: [[-7.2, -166.6], [2.7, -166.0], [3.3, -150.6], [-6.4, -151.2]] },
@@ -1238,12 +1240,12 @@ export const AREAS: AreaDef[] = [
   { id: 'east_plaza', kind: 'plaza', poly: [[103.3, -158], [114, -158], [114, -140], [118, -139.6], [118, -133.4], [107.5, -131.8], [107.5, -136.4], [103.3, -136.6]] },
   // the lane between G-Block's bed and the drain, up to the edge of the south yard; dug earth behind the tech park
   { id: 'drain_lane', kind: 'concrete', poly: [SOUTH_WALL[0], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-89.4, -4.6], [-88, 4.7], [-85.1, 13.4], [-82.9, 21.2], [-80.8, 28.4], [-80.1, 33], [-79.5, 41.6], [-76.6, 42.7]] },
-  { id: 'west_dug', kind: 'soil', poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
+  { id: 'west_dug', kind: 'soil', loose: true, poly: [[-75.9, -20], [-56.4, -17], [-57.5, -16], [-60, 8], [-76.6, 13], [-80, 5], [-83.4, -8.9], [-75.9, -14.1]] },
   { id: 'g_bed', kind: 'lawn', poly: G_BED, y: 0.27 },
   // everything between GJBC, F-Block and the south wall: cast concrete slabs (2024 and 2026 walks), no asphalt or kerbs
   { id: 'south_yard', kind: 'concrete', bare: true, poly: [[-74.3, 45], [-76.4, 41.5], [-77, 29.5], [-78, 20], [-76.6, 13], [-60, 8], [-57.5, -16], [-43, -16], [-43, -40.5], [-8, -40.5], [-8, 19], [18, 16.5], [20, 42.7], [48.7, 41.9], [48.7, 38.8], [57.5, 38.8], [57.5, 44.6], [62.4, 48.2], [69.5, 50.6], [73.2, 55.2], [75.4, 58.2], ...F_COURT.ramp.slice().reverse(), ...F_COURT.parapet.slice(1).reverse(), [104, 47], F_BLOCK.outline[1], F_BLOCK.outline[2], F_BLOCK.outline[3], ...SOUTH_WALL.slice(1).reverse().slice(1)] },
   // the unpaved yard between GJB's south block, the Law terrace and the wall round F-Block's court (2025 tour, 2026 walk)
-  { id: 'gjb_yard', kind: 'soil', poly: [[57.5, 38.8], [74.6, 38.8], [74.6, 21.8], [96.75, 21.8], ...F_COURT.parapet, ...F_COURT.ramp, [75.4, 58.2], [73.2, 55.2], [69.5, 50.6], [62.4, 48.2], [57.5, 44.6]] },
+  { id: 'gjb_yard', kind: 'soil', loose: true, poly: [[57.5, 38.8], [74.6, 38.8], [74.6, 21.8], [96.75, 21.8], ...F_COURT.parapet, ...F_COURT.ramp, [75.4, 58.2], [73.2, 55.2], [69.5, 50.6], [62.4, 48.2], [57.5, 44.6]] },
   // F-Block's court: the same large grey slabs with darker bands as the promenade (2024 walk 19:16–19:22)
   { id: 'f_court', kind: 'buffpaver', poly: F_COURT.paving },
   { id: 'f_court_slab', kind: 'concrete', bare: true, poly: F_COURT.slab },
@@ -1267,9 +1269,9 @@ export const AREAS: AreaDef[] = [
   { id: 'hy_path_n', kind: 'concrete', over: true, poly: [[-4.3, 81.35], [13.6, 81.1], [20.1, 81.1], [20.1, 82.6], [13.2, 82.78], [-4.4, 83.18]] },
   { id: 'hy_path_s', kind: 'concrete', over: true, poly: [[-4.4, 85.08], [2, 85.08], [8, 84.68], [13.3, 84.38], [14.8, 84.38], [14.65, 85.9], [8.5, 86.1], [8.35, 86.85], [-2.05, 87.05], [-4.4, 87.42]] },
   { id: 'hy_junction', kind: 'concrete', over: true, poly: [[-4.35, 81.35], [-4.4, 87.42], [-6.4, 88.9], [-7.5, 90.6], [-8.65, 91.35], [-8.3, 98], [-7.95, 105.4], [-8.05, 121.1], [-10.15, 121.1], [-10.15, 110], [-10.45, 98], [-11.15, 90.5], [-12.55, 87.95], [-15.3, 88.1], [-16.4, 88.1], [-16.4, 86.0], [-21.6, 85.9], [-21.6, 83.85], [-13.35, 83.65], [-13.35, 81.6], [-9.5, 81.5], [-9.4, 77.8], [-4.3, 77.8]] },
-  { id: 'hy_scrub', kind: 'lawn', y: 0.05, poly: [[-69.3, 63.6], [-57.3, 63.2], [-57.0, 78.4], [-56.0, 82.4], [-55.8, 87.6], [-60.6, 88.2], [-64.9, 77.2]] },
-  { id: 'hy_west', kind: 'lawn', y: 0.05, poly: [[-58.6, 88.6], [-54.0, 87.8], [-50.6, 91.0], [-43.5, 91.0], [-37.5, 96], [-31.4, 105], [-30.4, 121], [-32.4, 121], [-36.0, 111.8], [-46.4, 104.6], [-54.4, 94.8]] },
-  { id: 'hy_back', kind: 'lawn', y: 0.05, poly: [[45.0, 99.6], [73.0, 99.0], [71.6, 101.0], [27.5, 136.4], [26.6, 134.8], [44.6, 121.6]] },
+  { id: 'hy_scrub', kind: 'lawn', loose: true, y: 0.05, poly: [[-69.3, 63.6], [-57.3, 63.2], [-57.0, 78.4], [-56.0, 82.4], [-55.8, 87.6], [-60.6, 88.2], [-64.9, 77.2]] },
+  { id: 'hy_west', kind: 'lawn', loose: true, y: 0.05, poly: [[-58.6, 88.6], [-54.0, 87.8], [-50.6, 91.0], [-43.5, 91.0], [-37.5, 96], [-31.4, 105], [-30.4, 121], [-32.4, 121], [-36.0, 111.8], [-46.4, 104.6], [-54.4, 94.8]] },
+  { id: 'hy_back', kind: 'lawn', loose: true, y: 0.05, poly: [[45.0, 99.6], [73.0, 99.0], [71.6, 101.0], [27.5, 136.4], [26.6, 134.8], [44.6, 121.6]] },
   { id: 'frangipani_garden_w', kind: 'lawn', poly: [[loopKerbX(EAST_PLAZA.pool.z1) + 2.5, EAST_PLAZA.pool.z1], [EAST_PLAZA.pool.x0, EAST_PLAZA.pool.z1], [EAST_PLAZA.pool.x0, EAST_PLAZA.pool.z0], [loopKerbX(EAST_PLAZA.pool.z0) + 2.5, EAST_PLAZA.pool.z0]] },
   { id: 'frangipani_garden_e', kind: 'lawn', poly: [[EAST_PLAZA.pool.x1, EAST_PLAZA.pool.z1], [103.3, EAST_PLAZA.pool.z1], [103.3, EAST_PLAZA.pool.z0], [EAST_PLAZA.pool.x1, EAST_PLAZA.pool.z0]] },
   // the garden before the parking (gjb/eastGarden.ts): its planted north part, the paths, the paved south end, the yard behind F-Block

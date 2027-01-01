@@ -265,7 +265,7 @@ function eastSide(kit: WorldKit, box: BoxFn, solid: SolidFn, flat: (key: DetailK
   const wallC = col('#b9bd9f'), wallG = col('#8fa584'), cap = col('#8b8a7c');
   for (let v = -0.3; v < Q.vEnd; v += 2.2) {
     const b = Math.min(v + 2.2, Q.vEnd + 0.2), m = (v + b) / 2, lo = laneY(m), q = at(Q.u1 + 1.6, m), bank = terrainY(q[0], q[1]), h = Math.max(bank + 0.45, lo + 1.5), lean = Math.min(lo, bank);
-    box('plaster', Q.u1 + 0.13, (lean - 0.3 + h) / 2, m, 0.26, h - lean + 0.3, b - v + 0.01, v < 24 ? wallC : wallG); box('concrete', Q.u1 + 0.13, h + 0.04, m, 0.36, 0.08, b - v + 0.01, cap);
+    box('plaster', Q.u1 + 0.13, (lean - 0.3 + h) / 2, m, 0.26, h - lean + 0.3, b - v + 0.01, v < 24 ? wallC : wallG); box('concrete', Q.u1 + 0.09, h + 0.04, m, 0.34, 0.08, b - v + 0.01, cap); // (flush on the far side: beyond it the ground is raised, terrain.ts)
     c.addPolygon(R(Q.u1, v, Q.u1 + 0.26, b), Math.max(h, lo + 2.9) - LOW + 0.3, 'concrete', 'wall', LOW - 0.3);
     const t = Math.max(h + 1.2, lo + 2.9); { const p = at(Q.u1 + 0.13, v), r = at(Q.u1 + 0.13, b); kit.buf('mesh', p[0], p[1]).wallQuad(p, r, h + 0.08, t, col('#9ba19c'), 0.5); kit.box('metal', p[0], (h + t) / 2, p[1], 0.06, t - h, 0.06, A, col('#8d8a72')); kit.segBox('metal', p, r, t - 0.03, t + 0.02, 0.05, col('#8d8a72')); }
   }

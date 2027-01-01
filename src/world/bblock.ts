@@ -81,8 +81,7 @@ function buildBEEntrance(kit: WorldKit, signs: SignUVs): EntranceGlass {
   }
   kit.collision.addPolygon(rect(PL.s0, PL.s1, PL.d0, TOWER.d0), G, 'concrete', 'be:plinth');
   kit.collision.addRamp(rect(SP.s0, SP.s1, dSteps, PL.d0), P(0, dSteps), P(0, PL.d0), 0, G, 'concrete', 'be:steps');
-  // black rubber matting along the foot of the steps, a short dark handrail at their north end
-  hq(kit.buf('dark', P(0, -4)[0], P(0, -4)[1]), SP.s0, SP.s1, dSteps - 1.0, dSteps, 0.085, true, col('#2b2c2d'), 0.5);
+  // black rubber matting along the foot of the steps (BE_MAT, laid with the ground), a short dark handrail at their north end
   {
     const rb = kit.buf('metal', P(SP.s0, -3)[0], P(SP.s0, -3)[1]), dk = col('#2a2c2f'), hs = SP.s0 - 0.12;
     for (const h of [0.35, 0.62, 0.92]) rb.beam(P3at(hs, PL.d0 + 0.3, G + h), P3at(hs, dSteps - 0.15, h), 0.04, 0.04, dk);

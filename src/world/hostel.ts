@@ -35,7 +35,7 @@ const rollingShutter = (w: BayWall, u: number, y0: number, y1: number, wd: numbe
 /** Bushy areca palm in a terracotta pot, about 1.7 m tall (instanced fronds): `s` 0.16 … 0.26 as in the first plan. */
 export function areca(kit: WorldKit, x: number, y: number, z: number, s = 0.22): void {
   const g = kit.buf('stone', x, z), c = col('#7c4636'), k = s / 0.22, h = hash2(x * 7.7, z * 3.3);
-  g.cylinder(x, y, z, 0.19, 0.34, 10, c); g.cylinder(x, y + 0.34, z, 0.22, 0.06, 10, c);
+  g.cylinder(x, y, z, 0.15, 0.34, 12, c, false, 0.205); g.cylinder(x, y + 0.34, z, 0.22, 0.06, 12, c);
   const set = kit.instSet('cycad', () => ({ geo: frondShrubGeometry(), mat: foliageMaterial('shrub'), cast: false, colored: true }));
   for (let i = 0; i < 4; i++) { const a = h * 6 + i * 2.1, t = 0.62 + ((h * 7 + i * 0.37) % 1) * 0.42; kit.addInst(set, new THREE.Vector3(x + Math.cos(a) * 0.12, y + 0.34 + i * 0.2 * k, z + Math.sin(a) * 0.12), a, new THREE.Vector3((1.7 - i * 0.16) * k, (0.95 + i * 0.22) * k, (1.7 - i * 0.16) * k), new THREE.Color(1.2 * t, 1.06 * t, 0.5 * t)); }
 }
@@ -296,7 +296,7 @@ function buildMess(ctx: ShellCtx, box: (k: DetailKey, p: V2, y0: number, y1: num
   // potted palms along the plinth edge in groups (2026)
   for (const a of [16, 17.5, 19, 20.4, 32.4, 33.8, 35.2, 36.6, 38, 46, 47.4, 48.8, 50.2, 58.4, 59.8, 61.2, 62.6, 64, 72, 73.4, 74.8, 76.2]) { const p = at(PR - 0.55, a + 0.4); areca(kit, p[0], G, p[1], 0.2 + ((a * 7) % 3) * 0.022); kit.collision.addCircle(p[0], p[1], 0.3, 0.8, 'concrete', 'planter', G); }
   // electrical cabinets in the recess next to the porch, on a brick kerb
-  for (const [a, w] of [[7.6, 1.5], [3.4, 1.35]]) { const p = at(R + 1.5, a); box('metal', p, G + 0.25, G + 1.75, w, 0.6, rot(a), K.cab); box('metal', p, G + 1.75, G + 1.83, w + 0.14, 0.72, rot(a), K.cab); for (const s of [-w / 2 + 0.1, w / 2 - 0.1]) { const q = at(R + 1.5, a + (s / R) * 57.3); box('dark', q, G, G + 0.25, 0.08, 0.5, rot(a), K.dark); } const f = at(R + 1.81, a); box('dark', f, G + 0.35, G + 1.65, 0.02, 0.01, rot(a), K.dark); kit.collision.addPolygon([at(R + 1.2, a - 1.6), at(R + 1.2, a + 1.6), at(R + 1.8, a + 1.6), at(R + 1.8, a - 1.6)], 1.9, 'metal', 'prop'); }
+  for (const [a, w] of [[7.6, 1.5], [3.4, 1.35]]) { const p = at(R + 1.5, a); box('metal', p, G + 0.25, G + 1.75, w, 0.6, rot(a), K.cab); box('metal', p, G + 1.75, G + 1.83, w + 0.14, 0.72, rot(a), K.cab); for (const s of [-w / 2 + 0.1, w / 2 - 0.1]) { const q = at(R + 1.5, a + (s / R) * 57.3); box('dark', q, G, G + 0.25, 0.08, 0.5, rot(a), K.dark); } const f = at(R + 1.81, a); box('dark', f, G + 0.35, G + 1.65, 0.02, 0.01, rot(a), K.dark); kit.collision.addPolygon([at(R + 1.2, a - 1.6), at(R + 1.2, a + 1.6), at(R + 1.8, a + 1.6), at(R + 1.8, a - 1.6)], 3, 'metal', 'prop'); /* (taller than it is: nobody climbs over it from the raised floor into the window) */ }
   { const a = at(R + 0.3, 11), b = at(PR - 0.2, 11); kit.segBox('stone', a, b, G, G + 0.22, 0.3, K.red); kit.collision.addSegment(a, b, 0.15, 0.4, 'concrete', 'planter'); }
 
   // ---------------------------------------------------------------- blue wings where the curve meets the bars

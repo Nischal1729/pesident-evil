@@ -13,6 +13,7 @@ import type { Chapter, Ctx, Gen } from './run';
 import { NOTES, SCRIPT, SPEAKERS } from './script';
 import { seatExam, Timetable, wakeAll } from './timetable';
 import { CARS } from '../../world/hot';
+import { encore, encoreOpen, encoreQuad } from './encore';
 import { thirteenth } from './thirteenth';
 import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, riotCrate, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
 
@@ -717,8 +718,18 @@ function* electives(c: Ctx): Gen {
     supplyDrop(c);
   };
   c.spawn(thirteenth(c, () => done > 0));
+  const last = function* (): Gen { // the fourth thing nobody signed up for
+    yield () => done >= 2;
+    yield 14;
+    yield* encore(c);
+    c.mark('encore');
+    c.regroup();
+    w.heat += 0.5;
+    w.director.refill(0.5);
+    c.mood('explore');
+  };
   const open = ([['lab', bioLab], ['air', onAir], ['bus', busPass]] as const).filter(([k]) => !c.marked(k));
-  if (open.length) yield c.all(...open.map(([k, f]) => after(k, f(c))));
+  yield c.all(...open.map(([k, f]) => after(k, f(c))), ...(c.marked('encore') || !encoreOpen() ? [] : [last()]));
   const o = c.objective({ id: 'regroup', title: 'Regroup in the lounge', detail: 'Stock up. There is no coming back after this.', markers: [P.lounge] });
   yield () => c.together(P.lounge, 12, 2);
   c.finish(o, 200);
@@ -814,6 +825,7 @@ function* finalBell(c: Ctx): Gen {
   S.quadCrates.forEach((_, i) => crate(i));
   let over = false, half = false, told = false;
   w.boss.onDefeated = () => { over = true; };
+  if (encoreOpen()) c.spawn(encoreQuad(c, () => over));
   const bell = c.thing({ id: 'hand_bell', prop: 'bell', ...S.handBell, label: '', state: 'ready', hold: 2.4, r: 2.4 }, () => {
     if (!w.boss.kneeling) return false;
     bell.state = 'busy'; bell.label = ''; bell.marker = false;
@@ -875,8 +887,9 @@ function* finalBell(c: Ctx): Gen {
 // ------------------------------------------------------------------------------------------------ 5
 /** The register: whoever was saved answers. */
 export function* register(c: Ctx): Gen {
-  const w = c.w, have = (id: string) => w.shared.rescued.includes(id), names = ['leela', 'shanthamma', 'zoya', 'kiran', 'irfan', 'divya'];
-  const all = 2 + names.length + 6 + 1, here = 2 + names.filter(have).length + (have('six') ? 6 : 0) + (have('meera') ? 1 : 0);
+  const w = c.w, have = (id: string) => w.shared.rescued.includes(id), names = ['leela', 'shanthamma', 'zoya', 'kiran', 'irfan', 'divya', ...(have('nasreen') ? ['nasreen', 'hegde'] : [])];
+  // (Mr. Hegde, when he stayed with his wife, is not missing: he is where he wants to be)
+  const sat = have('nasreen') && !have('hegde'), all = 2 + names.length - (sat ? 1 : 0) + 6 + 1, here = 2 + names.filter(have).length + (have('six') ? 6 : 0) + (have('meera') ? 1 : 0);
   w.shared.attendance = [here, all]; // before the first word: whoever skips the scene still gets the count
   w.touch();
   yield 3.4;
@@ -891,7 +904,7 @@ export function* register(c: Ctx): Gen {
     c.cue(id); // their face, or the empty seat by the window
     yield 0.35;
     yield* c.speak(`roll_${id}`);
-    if (have(id)) { yield* c.speak(`yes_${id}`); yield 0.35; } else yield 2.1; // nobody answers
+    if (id === 'hegde' && sat) { yield 1.2; yield* c.speak('roll_hegde2'); yield 0.9; } else if (have(id)) { yield* c.speak(`yes_${id}`); yield 0.35; } else yield 2.1; // nobody answers
     if (id === 'shanthamma') { c.cue('guard'); yield 0.9; }
   }
   if (have('six')) { c.cue('six'); yield 0.3; yield* c.speak('roll_six', 'yes_six'); }

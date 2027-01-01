@@ -176,6 +176,7 @@ export class AudioBridge {
         case 'runover': play('bang', p, 1.4, { pitch: 0.8 }); play('fall', p, 1.3, { delay: 0.12 }); break;
         case 'hiss': this.gas.push({ at: up(p, 0), until: performance.now() / 1000 + 12 }); break;
         case 'missed': play('swing', up(p, 1.2), 1, { pitch: 0.8 }); throat('z_breath', e.id, p, 1.2, 0.25); break;
+        case 'applause': play('applause', p); break; // (encore.ts)
         case 'bang': play('bang', up(p, 1)); break;
         case 'paw': play('paw', up(p, 0.6)); break;
       }
@@ -228,7 +229,7 @@ export class AudioBridge {
         else throat('z_groan', z.id, z.pos, 1, delay);
       });
     });
-    on('lure', (e) => { if (e.kind === 'can') { play('can_open', e.position); play('slurp', e.position, 1, { delay: 1.3 }); } else if (e.kind === 'siren') play('breaker', e.position); });
+    on('lure', (e) => { if (e.kind === 'can') { play('can_open', e.position); play('slurp', e.position, 1, { delay: 1.3 }); } else if (e.kind === 'siren') play('breaker', e.position); else if (e.kind === 'applause') play('applause', e.position, 1, { open: true }); });
     on('lureEnd', () => { this.t = 0; });
 
     // ------------------------------------------------------------------------------------------ speech
@@ -288,7 +289,7 @@ export class AudioBridge {
     const q = this.sustain, now = performance.now() / 1000, l = this.audio.listener, sh = w.shared, gen = sh.things.generator;
     q.begin();
     if (gen && (gen.state === 'busy' || gen.state === 'done')) q.hold('genset', 'genset', { x: gen.pos[0], y: gen.pos[1] + 0.8, z: gen.pos[2] }, 1, 1.5);
-    for (const L of sh.lures) if (w.time < L.until) q.hold(`lure${L.id}`, L.kind === 'can' ? 'can_hiss' : L.kind === 'alarm' ? 'alarm' : 'siren', { x: L.x, y: L.y + (L.kind === 'siren' ? 6 : 0.7), z: L.z }, 1, L.kind === 'siren' ? 1.2 : 0.1);
+    for (const L of sh.lures) if (w.time < L.until && L.kind !== 'applause') q.hold(`lure${L.id}`, L.kind === 'can' ? 'can_hiss' : L.kind === 'alarm' ? 'alarm' : 'siren', { x: L.x, y: L.y + (L.kind === 'siren' ? 6 : 0.7), z: L.z }, 1, L.kind === 'siren' ? 1.2 : 0.1);
     this.gas = this.gas.filter((g) => now < g.until);
     this.gas.forEach((g) => q.hold(`gas${g.at.x.toFixed(1)},${g.at.z.toFixed(1)}`, 'gas', up(g.at, 0.4), 1, 0.05));
     const fires = w.hazards.list.filter((h) => h.kind === 'fire').map((h) => ({ h, d: Math.hypot(h.x - l.x, h.z - l.z) })).sort((x, y) => x.d - y.d).slice(0, 3);

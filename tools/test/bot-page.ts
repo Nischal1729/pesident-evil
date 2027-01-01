@@ -185,7 +185,7 @@ export class Bot {
     const hush = !!rule && this.obeys && rule.id === 'silence', still = !!rule && this.obeys && rule.id === 'still';
     // a hall full of candidates: no shot, no hurry when heads come up
     let exam = false, heed = 0;
-    for (const z of w.zombies) if (z.exam && z.alive && z.dormant && z.type !== 'proctor' && Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) < 13) { exam = true; heed = Math.max(heed, z.heed); }
+    for (const z of w.zombies) if (z.exam && z.alive && z.dormant && z.type !== 'proctor' && !(z.anim.act === 'seat' && (w.time < w.applause[1] - 0.5 || z.kept || z.called)) && Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) < 13) { exam = true; heed = Math.max(heed, z.heed); }
     if (!this.examUp) { const u = w.zombies.find((z) => z.exam && z.type !== 'proctor' && !z.dormant); if (u) { this.examUp = true; this.say(`exam disturbed: ${u.type} heed ${u.heed.toFixed(2)} at ${Math.hypot(u.pos.x - p.pos.x, u.pos.z - p.pos.z).toFixed(1)} m, last shot ${this.lastShot}, me (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)}) v ${Math.hypot(p.vel.x, p.vel.z).toFixed(1)}`); } }
     const checked = !!w.boss.body && !w.boss.fight && Math.hypot(w.boss.body.pos.x - p.pos.x, w.boss.body.pos.z - p.pos.z) < 5;
     if (hush || exam || checked) { i.fire = i.grenade = false; if (exam) i.aim = heed > 0.3; }

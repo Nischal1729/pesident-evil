@@ -56,6 +56,8 @@ export const frame = {
   sky: new THREE.Color(),
   /** 1 while the camera is in a closed hall without windows (gjb/opera.ts): no outdoor haze between its walls. */
   sealed: 0,
+  /** The local player's feet as drawn this frame, w = 1 while there is one (temporal AA: Post.ts). */
+  body: new THREE.Vector4(),
   /** Lightning flash brightness this frame. */
   flashSky: 0,
 };
