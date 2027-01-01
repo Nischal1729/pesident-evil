@@ -229,8 +229,9 @@ export class Zombie extends Actor {
   knock = new THREE.Vector3();
   lastHitBy = 0;
   alerted = false;
+  /** how long it has pushed against something without getting on, and whether it goes sideways through a gap (World.squeeze) */
   stuckT = 0;
-  lastProgressCost = Infinity;
+  squeezing = false;
   /** multi-level vertical state */
   vy = 0;
   grounded = true;

@@ -32,7 +32,7 @@ L: seen, place unsure. Sources: `tour` = tour.mp4 (2025, same film as uxqjCJBCP_
 | Admissions lounge | x 63…69, z −106…−94 | behind the glass front with a jagged band of white squares: white walls with dark-framed windows and doors on both sides, linked chairs in the middle, a big screen on the end wall 11 m in, left of it a glass door into the food hall (granite columns with lamps show through it) | ZyeL 26:20–26:48, cFQA 6:40–6:48 | H look, M length |
 | **Food hall** | x 60…86, z ≈ −93.5…−18.6 (ours starts at −76) | behind the east colonnade: a 4–4.5 m aisle, west of it tables under a round duct and a row of granite piers with lamps every 4.5 m, a white parapet with orange benches; east of it piers every 9 m, two black ribbed counters under hoods of perforated steel with brick work counters behind, a brick block with a wash room, drinking water and a stair door, a railed dining room at the glass; black ceiling with pipes, square LED rings of 2.3 m | SmHn 16:24–17:28, cFQA 11:16–11:36, ZyeL 18:03–18:36 and 26:44–26:48, tour 16:30–16:46 | H look and order, M lengths |
 | **Small auditoria** with red/orange seats | south of z −25.6 | the owner's word: ground floor of GJB | owner | floor sure, place open |
-| Gym | low level (−3.2), west of the seat steps (owner: G−1) | orange columns, black rubber floor, two floors | ZyeL 17:06, 17:21, SmHn 17:43 | M, not built |
+| Gym | low level (−3.2; owner: G−1) and one storey under it, **north of the foyer, behind its windows**, on both sides of the seat steps | orange columns, dark rubber floor, two stairs facing each other, mirrors | gjb_tour 9:17–10:11, ZyeL 17:03–17:21, SmHn 17:46 | H, built |
 | Food court lobby, industry labs | south of it | "FOOD COURT", corridor to F-Block's side | ZyeL 18:36, SmHn 12:22 | L |
 
 ### Assessment Centre
@@ -76,6 +76,7 @@ violinist. The order is from the walks, the places are loose.
 | Entrance hall, red café, covered plaza, Quad | 1st | one walk without steps from the hall through the glass doors to the plaza and the Quad (tour 9:20–10:24, gjb_tour 2:36–6:31); the lobby's stair ends at the café's door (tour 8:54–9:12) | yes |
 | Side entrance, admission hall, sports hall galleries | G of the side entrance; ours 0.3 over the road | no steps between the doors, the hall and the galleries (tour 6:30–7:14); steps and plants outside (owner) | yes |
 | Court, stands, low level | below G | one sees down on them from the galleries (tour 7:38–8:01); the seat steps lead there from the atrium (ZyeL 17:08). Depth from the net posts and players: parapets about 7 m over the court | floors yes, depth ± 0.7 m |
+| Gym | G−1 and the storey below it | owner: G−1; its windows open on the foyer of the seat steps, level with it (ZyeL 17:04–17:06, 17:20: one looks over an opening at a second floor below); the door opens on the same level (gjb_tour 9:19) | floors yes, **how far it reaches west and north is ours** |
 | Small auditoria (red/orange seats) | G | the owner's word | floor yes, **place open** |
 | Opera House | 2nd | the owner's word; film _IPMKYPIIUA | yes |
 | Assessment Centre | one storey above the side entrance (owner: "G+1 … exam hall towards west"), one flight below the yellow-column hall; ours 1.65 | its plan board hangs at the foot of the library block's lifts (gjb_tour 8:33); stair up from the side entrance's west end (owner, tour 6:52) | yes; ours has 9 steps instead of a full flight |
@@ -99,8 +100,9 @@ the real road falls west along the block, the game's is flat at 0 and the Quad i
 | exam centre | 1.65 | 9 from the vestibule |
 | PESU 52 | 3.15 | over the admission hall (slats at 2.95) |
 | Quad, entrance hall, yellow-column hall | 6.0 | |
-| gym, spectators' low level | −3.2 | |
+| gym, upper floor; spectators' low level | −3.2 | 17 down from the admission hall |
 | courts | −6.0 | |
+| gym, lower floor | −6.3 | 18 from the upper floor, twice |
 
 **PESU 52: the place is a reading, not proven.** Known: the owner's description of how the rooms join; behind the glass over the lobby stair's
 parapet a room with a long table and dark mesh chairs, high tables with stools, drum lamps (tour 6:20–6:23). No film shows a door with its name.
@@ -144,6 +146,14 @@ Pictures side by side (main checkout, not in git): `media/pairs/gjb/<name>.jpg`,
 * Ours because of the heights: really the cafeteria lies a storey over this gallery and looks down through the dark windows with a rail above the terracotta band (seen from below in tour 7:50, from above in SmHn 17:05); our food hall is only 0.6 over the gallery, hence the opening. No film shows such an opening.
 * Left: the walls are painted brick (tour 7:46), ours plain white; daylight falls in under the roof on the west side (SmHn 17:50), ours has a dark strip.
 * Ours: the west gallery's wall with its doors, what lies behind shut doors, the passage behind the south stands.
+
+**Gym** (`gym_turf`, `gym_bikes`, `gym_down`, `gym_desk`, `gym_wall`, `gym_racks`, `gym_row`; gym.ts, gymkit.ts, signsGym.ts, dressing/gym.ts)
+* Where: gjb_tour 9:17 comes from the exam centre and cuts to the door; ZyeL walks the foyer from the seat steps and sees it on the side away from the court, first over one opening (17:05), then over the other with a stair (17:20). So it lies north of the foyer, under the admission hall, and the seat steps' block stands between its two openings.
+* Done, upper floor: dark perforated ceiling in a grid with rows of light (9:39), terracotta over the openings (10:02), treadmills before mirrors with a duct over them (9:39), strip of green turf with a sled (9:39), cross-trainers beside it, bikes before a mirror wall (9:34), cable tower with rope and handle (9:34), orange columns with a framed slogan and white ones with an upright word in a double line (9:34, 9:39, ZyeL 17:20), black skirting; white band and black kerb round the openings, black scrim railings, speckled treads between black strips (ZyeL 17:20), exercise balls along the railing (ZyeL 17:20), white windows in taupe piers with fine courses (ZyeL 17:05); two big dark pictures with a loaded bar over the lobby (9:20–9:32).
+* Done, lower floor: desk of pale oak with cut corners and a black cap before the navy corrugated wall with the orange letters between steel louvres (9:54–10:03), speckled lobby from stair to stair, black mats, white piers and black slatted benches on its south side (9:57), slate columns at the openings; going west to east along the north wall racks with kettlebells between them, tower of chrome dumbbells, lime rowing bench, orange column (10:05–10:07, the same order in ZyeL 17:05); benches on a red-brown field (10:07), pale weight-stack machines and coloured plates behind the navy wall (9:59).
+* The mirrors show the room (a mirrored copy behind the wall), but neither people nor things left lying about.
+* Ours, no source: outline and the west wing (the real one looks deeper), number and place of most machines, lockers under the west landing, shelf on the landing, doors that stay shut. All words on walls are our own; the real slogans and the sponsor's name are left out.
+* Left: fewer machines than real in the middle (walkers need lanes); the real lobby between the stairs is shorter; ceiling sprinklers and loudspeakers only hinted.
 
 **Granite stair** (`lobby_stair`; nelobby.ts)
 * Done: granite wall with copper strips on the right, granite parapet under the glazing on the left (tour 8:54), landing with glass doors to the café, lift and way to the hall on the right (tour 9:00–9:24).
