@@ -1,4 +1,5 @@
 import { curve, lerp, rrect, type Kind, type Model, type P2, type P3 } from './mesh';
+import { THINGS } from './things';
 
 /**
  * The furniture of the campus. Every model stands on y = 0 with its middle over the origin; who sits on it, reads from it or
@@ -9,9 +10,9 @@ const STEEL = '#4b5157', BLACK = '#1b1c1e', WHITE = '#dddcd6', TIMBER = '#a07c58
 const deg = Math.PI / 180;
 
 /** Rubber foot under a tube. */
-const glide = (m: Model, x: number, z: number, r = 0.0145, h = 0.028): void => { if (!m.lod) m.mat('rubber', '#1a1a1a').at([x, 0, z], () => m.lathe([[r * 1.1, 0], [r * 1.02, h], [r * 0.75, h]], 8)); };
+export const glide = (m: Model, x: number, z: number, r = 0.0145, h = 0.028): void => { if (!m.lod) m.mat('rubber', '#1a1a1a').at([x, 0, z], () => m.lathe([[r * 1.1, 0], [r * 1.02, h], [r * 0.75, h]], 8)); };
 /** Head of a screw or rivet on a face that looks along y (turn with at()). */
-const screw = (m: Model, x: number, y: number, z: number, r = 0.006): void => { if (!m.lod) m.at([x, y, z], () => m.lathe([[r, 0], [r * 0.85, r * 0.35], [0, r * 0.5]], 8)); };
+export const screw = (m: Model, x: number, y: number, z: number, r = 0.006): void => { if (!m.lod) m.at([x, y, z], () => m.lathe([[r, 0], [r * 0.85, r * 0.35], [0, r * 0.5]], 8)); };
 
 // ------------------------------------------------------------------------------------------------ chairs
 /** Moulded seat and back in one piece: side view [z, y], half width, how far the sides turn up. */
@@ -243,7 +244,8 @@ function ceilingFan(m: Model, white = '#d8d6cf'): void {
 
 // ------------------------------------------------------------------------------------------------ plants
 /** Areca palm in a clay pot, about 1.5 m. `s` scales the plant's height. */
-function palm(m: Model, s = 1, pot = '#8a5743'): void {
+function palm(m: Model, s = 1, k = 1, pot = '#8a5743'): void {
+  if (k !== 1) { m.scale(k, () => palm(m, s / k, 1, pot)); return; }
   m.mat('clay', pot, { tint: true }).lathe([[0, 0], [0.15, 0], [0.156, 0.008], [0.212, 0.3], [0.216, 0.318], [0.24, 0.322], [0.244, 0.336], [0.244, 0.37], [0.238, 0.38], [0.222, 0.38], [0.214, 0.368], [0.206, 0.33]], 28, { touch: 0.35 });
   m.mat('soil', '#3a2c22').lathe([[0.209, 0.335], [0.15, 0.343], [0.06, 0.352], [0, 0.35]], 16);
   let q = 7; const R = (): number => { q = (q * 16807) % 2147483647; return q / 2147483647; }, n = 13;
@@ -275,7 +277,7 @@ function beamSeats(m: Model, n = 4): void {
   for (const s of n > 2 ? [-1, 1] : [0]) { const x = s * (L / 2 - 0.5); m.mat('paint', '#191a1c'); m.box(x, 0.17, -0.02, 0.05, 0.3, 0.05, { r: 0.005, grain: 'y', touch: (_x, y) => 0.3 + y }); m.box(x, 0.02, -0.02, 0.055, 0.03, 0.46, { r: 0.006, grain: 'z', touch: 0.15 }); for (const z of [-0.2, 0.16]) m.mat('steel', '#8d9094').at([x, 0.035, z], () => screw(m, 0, 0, 0, 0.008)); }
 }
 /** Closed wall round a rounded rectangle, `f(t)` = [half width, half depth, height, corner radius] from bottom to top. */
-function loft(m: Model, f: (v: number) => [number, number, number, number], nv: number, n = 28, touch?: (v: number) => number): void {
+export function loft(m: Model, f: (v: number) => [number, number, number, number], nv: number, n = 28, touch?: (v: number) => number): void {
   m.sheet((u, v) => { // (u runs so that the outside is the front)
     const [a, b, y, r] = f(v), t = -u * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), k = 2 / Math.max(0.12, Math.min(1, (r * 2.2) / Math.min(a, b))), p = (q: number): number => Math.sign(q) * Math.abs(q) ** (2 / k);
     return [a * p(c), y, b * p(s)];
@@ -370,5 +372,6 @@ export const MODELS: Record<string, (m: Model, a: Args) => void> = {
   settle: (m, a) => settle(m, a[0]), canteen_set: canteenSet, lectern, computer, fan_ceiling: (m) => ceilingFan(m, WHITE),
   seat_beam: (m, a) => beamSeats(m, a[0]), bin_swing: swingBin, cooler, counter: (m, a) => counter(m, a[0], a[1], a[2]), counter_stone: (m, a) => counter(m, a[0], a[1], a[2], ['stone', '#3c3f44'], ['stone', '#2c2e33']), lectern_stage: stageLectern,
   table_cloth: (m, a) => clothTable(m, a[0], a[1], a[2]), trophy: (m, a) => trophy(m, a[0], a[1]), pin_board: (m, a) => pinBoard(m, a[0], a[1]), board_stand: (m, a) => boardStand(m, a[0], a[1], a[2]),
-  palm_pot: (m, a) => palm(m, a[0]),
+  palm_pot: (m, a) => palm(m, a[0], a[1]),
+  ...THINGS,
 };

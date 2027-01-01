@@ -65,6 +65,8 @@ export class Model {
     f(); this.M = this.stack.pop()!;
     return this;
   }
+  /** Parts made in `f` are `k` times as big. */
+  scale(k: number, f: () => void): this { this.stack.push(this.M.clone()); this.M.scale(new THREE.Vector3(k, k, k)); f(); this.M = this.stack.pop()!; return this; }
   /** Every board and tube is cut from another piece of wood. */
   private off(): P2 { const k = ++this.parts; return [1 + ((k * 0.618) % 1) * 2.2, 0.5 + ((k * 0.381) % 1) * 2.2]; }
 

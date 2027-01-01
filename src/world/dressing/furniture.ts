@@ -34,6 +34,10 @@ export function chairAt(name: 'chair' | 'chair_orange' | 'stool', x: number, y: 
 export function pieceAt(name: string, x: number, y: number, z: number, yaw: number, color?: number, shadow = true): void {
   put({ name, x, y, z, yaw, pitch: 0, roll: 0, shadow, color });
 }
+/** The same lying on the floor: on its back (or, `side`, on its side); `reach` = how far the lowest edge then is from its middle. */
+export function pieceDown(name: string, x: number, y: number, z: number, yaw: number, reach = 0.22, side = false, color?: number): void {
+  put({ name, x, y: y + reach, z, yaw, pitch: side ? 0 : -Math.PI / 2 - 0.06, roll: side ? Math.PI / 2 : 0, shadow: false, color });
+}
 /** Something on a table or shelf at height y, turned a little. */
 export function itemAt(name: string, x: number, y: number, z: number, yaw: number, jitter = 0.12): void {
   put({ name, x, y, z, yaw: yaw + (hash(x, z, 4) - 0.5) * 2 * jitter, pitch: 0, roll: 0, shadow: false });
