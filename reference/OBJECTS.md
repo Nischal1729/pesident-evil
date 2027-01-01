@@ -20,7 +20,7 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Edges of every building part, frame, rail, step, counter | `buildings.ts` box / beam, `surfaces/rim.ts` | 66575 | rounded, worn arris in the shader, no triangles | 1 | done |
 | Plastic shell chair, orange chair, stool | by name, all buildings | 662 + 37 + 40 | kit `chair`, `chair_orange`, `stool` | 1 | done |
 | Screen, keyboard, mouse | BE, MRD | 227 | kit `computer` | 1 | done |
-| Screen with tower (`pc`, `pc_on`) | GJB exam halls, labs | 117 | model | 2 | fine |
+| Screen with tower (`pc`, `pc_on`) | GJB exam halls | 117 | model | 2 | fine |
 | Ceiling fan | BE | 101 | kit `fan_ceiling` | 2 | done |
 | Ceiling fan, dark | `gjb/foodkit.ts` darkFan, `gjb/rooms.ts`, `gjb/examhalls.ts`, `gblock.ts` | 30 ▫ + | boxes | 2 | todo |
 | Flat ceiling light, LED line | every builder, `flight`, `light` | 700 ▫ | boxes | 3 | edges |
@@ -113,7 +113,8 @@ Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a si
 | Food hall: tables, benches, chairs, counters, buffet, cake cases, coolers | `gjb/foodhall.ts`, `gjb/foodkit.ts` | 1700 ▫ | boxes, cylinders | 1 | waits (GJB) |
 | Exam centre: cubicles, oak doors, racks, task chairs, lift front | `gjb/examhalls.ts` | 1728 ▫ | boxes | 1 | waits (GJB) |
 | Class and lab rooms: bench desks, teacher's table, lab benches, cubicles, almirahs, oak chairs | `gjb/rooms.ts` | 1313 ▫ | boxes | 1 | waits (GJB) |
-| Parking: labs, store, pipes, signs, wheel stops | `gjb/parking.ts` | 2347 ▫ | boxes | 1 | waits (second helper, rooms from footage) |
+| Parking: labs (PIL, lobby, Robotics) | `gjb/labs.ts` | 251 placed | kit `desk_lab`, `chair_lab`, `counter_lab`, `pc_tower`, `screen`, `keyboard`, `drives`, `carton`, `printer`, `projector_mount`, `lamp_bay`, `cabinet_lab`, `curtain`, `board_black`, `panel_back`, `arm_robot`, `drone` (`furniture/labThings.ts`) | 1 | done |
+| Parking: storeys, lane, store | `gjb/parking.ts`, `gjb/labParts.ts` | ▫ | beams, fins, walls with real openings, round pipes, plates from one sheet | 1 | done; edges |
 | Cafeteria at the lawn: tables, chairs, ring lamps | `gjb/interiors.ts` | 155 ▫ | boxes | 1 | waits (second helper, rooms from footage) |
 | Gym G-1, sports hall: stands, hoops, mats | `gjb/sportshall.ts` | 1116 ▫ | machines of its own, curved (`gjb/gym.ts`, `gjb/gymkit.ts`); stands boxes | 2 | gym done; sports hall stands waits (GJB) |
 | Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | boxes | 2 | waits (GJB) |

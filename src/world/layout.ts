@@ -262,9 +262,9 @@ export const GJB_G = {
    */
   side: { west: 33.6, glass: [34.4, 46.4] as V2, doors: [38, 40, 42, 44] as number[], east: 47.2, oW: 1.5, oG: 3.0, oE: 2.5, edge: 1.3, bed: 0.15, steps: [43.4, 48.0] as V2, flush: 51 },
   /** x0, x1, south wall; the ways to the admission hall in its west and east wall (z) */
-  vestibule: [34, 47, -103.6] as [number, number, number], west: [-106, -104] as V2, east: [-107, -104] as V2,
-  /** the stair to the exam centre: x of its head and foot, south side, north parapet, steps; behind its head the leg runs on west to `link`: the white corridor [x0, x1] on G+1 south to its end wall `zs`, the exam centre's east corridor opens from it through `toExam` (z). On G the shut grey door of the admission hall (z) and the north end of the galleries' west arm, `z1` */
-  up: { x: [26.4, 33.8] as V2, zs: -106.2, zn: -108.8, n: 24 },
+  vestibule: [34, 47, -103.6] as [number, number, number], west: [-105.7, -103.8] as V2, east: [-107, -104] as V2,
+  /** the stair to the exam centre: x of its head and foot, south side, north parapet, south side of the leg behind its head, steps; behind its head the leg runs on west to `link`: the white corridor [x0, x1] on G+1 south to its end wall `zs`, the exam centre's east corridor opens from it through `toExam` (z). On G the shut grey door of the admission hall (z) and the north end of the galleries' west arm, `z1` */
+  up: { x: [26.4, 33.8] as V2, zs: -106.8, zn: -109.15, leg: -106.2, n: 24 },
   link: { x: [20.25, 22.6] as V2, zs: -95.75, door: [-94, -92] as V2, z1: -91.6 }, toExam: [-98.4, -96] as V2,
   /** the stair to the lobby: x of its foot and head, z of its north and south edge, steps (both stairs: two flights of 12 with a landing, counted in the 2025 tour at 6:35); windows to the road beside it [x0, x1, sill, top], the sills step up with it */
   toLobby: { x: [47.6, 55] as V2, z: [-110.9, -108.5] as V2, n: 24 },
@@ -303,7 +303,7 @@ export const GJB_G = {
  */
 export const GJB_P52 = {
   y: GJB_G.up1, top: 3.05, room: [22.9, -103.2, 54, -91.4] as [number, number, number, number], split: 34, gaps: [[-102, -99], [-95, -93]] as V2[],
-  nook: [25.4, -105.9, 33.7, -103.2] as [number, number, number, number], bay: [47.3, -108.25, 53.85, -103.2] as [number, number, number, number],
+  nook: [25.4, -106.5, 33.88, -103.2] as [number, number, number, number], bay: [47.12, -108.25, 53.85, -103.2] as [number, number, number, number],
   bridge: [54, -97.35, 58.4, -91.4] as [number, number, number, number], east: [58.4, 63.2] as V2, door: [-96, -93] as V2, front: 63.2,
   west: { x: [22.9, 25.2] as V2, z: [-106.2, -103.2] as V2 },
 };
@@ -1414,7 +1414,7 @@ export const STATIONS: StationDef[] = [
   // admission / enquiry hall by the main gate: west wall by the entrance (floor slab 5 cm over the raised forecourt)
   { id: 'buy_smg_adm', kind: 'weapon', item: 'smg', pos: [158.1, -118.0], y: TERRAIN.h + 0.05, cost: 1500, label: 'Admissions office locker — SMG' },
   // 2-wheeler parking, PES Innovation Lab: past the desk rows
-  { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: pkAt(10.4, 120.4), y: PARKING.road, face: propToward(pkAt(10.4, 120.4), pkAt(10.4, 122)), cost: 2500, label: 'Innovation Lab crate — Rifle' },
+  { id: 'buy_rifle_pil', kind: 'weapon', item: 'rifle', pos: pkAt(3.5, 120.4), y: PARKING.road, face: propToward(pkAt(3.5, 120.4), pkAt(3.5, 122)), cost: 2500, label: 'Innovation Lab crate — Rifle' },
   // GJB admission hall: on the west wall, between the dark window and the door to the exam centre
   { id: 'buy_shotgun_gjb', kind: 'weapon', item: 'shotgun', pos: [22.1, -62.0], y: GJB_G.y, face: propToward([22.1, -62.0], [20.25, -62.0]), cost: 1200, label: 'Sports office cabinet — Shotgun' },
   // BE block 1st floor, computer lab 108: beside the board

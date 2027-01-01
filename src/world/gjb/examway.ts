@@ -14,22 +14,22 @@ import { floor, noticeBoard } from './rooms';
 import { U } from './undercroft';
 import { rect, type GroupKit } from './util';
 
-const G = GJB_G, [X0, X1] = G.link.x, Z1 = G.link.zs, ZS = G.up.zs, XH = G.up.x[0], [P0, P1] = G.toExam;
-const SOFFIT = GJB_L1 - G.slab - GJB_AC.y, CEIL = 2.95, WARM = col('#d9d0bf'), SPECKLE = col('#8f8d89');
+const G = GJB_G, [X0, X1] = G.link.x, Z1 = G.link.zs, ZS = G.up.leg, XH = G.up.x[0], [P0, P1] = G.toExam;
+const SOFFIT = GJB_L1 - G.slab - GJB_AC.y, CEIL = 2.95, WARM = col('#cdc4b6'), SPECKLE = col('#8f8d89');
 
 export function buildExamWay(kit: WorldKit, g: GroupKit): void {
   const c = kit.collision, n = vestibuleWallZ, leg: V2[] = [[20, n(20)], [XH, n(XH)], [XH, ZS], [20, ZS]], HX = G.hall[0];
   const base = G.y - GJB_AC.y, top = G.lid - GJB_AC.y;
   c.addPolygon(leg, -base, 'concrete', 'landing', base); c.addPolygon(rect(20, ZS, X1 + 0.1, Z1 + 0.2), -base, 'concrete', 'floor', base);
   // the leg: speckled granite as in the vestibule, a white wall at its end
-  g.fb('granite').flatPoly([[X0, n(X0)], [XH, n(XH)], [XH, ZS], [X0, ZS]], 0.006, col('#a9a69e'), 1);
-  kit.box('granite', XH - 0.02, 0.008, (ZS + G.up.zn) / 2, 0.06, 0.012, ZS - G.up.zn, 0, U.DARK);
+  g.fb('granite').flatPoly([[X0, n(X0)], [XH, n(XH)], [XH, G.up.zs], [25.3, G.up.zs], [25.3, ZS], [X0, ZS]], 0.006, col('#a9a69e'), 1);
+  kit.box('granite', XH - 0.02, 0.008, (G.up.zs + G.up.zn) / 2, 0.06, 0.012, G.up.zs - G.up.zn, 0, U.DARK);
   lattice(kit, g, [X0, 22, 24, XH], n, () => ZS, top, [[21.9, -107.7], [24.2, -107.7]]);
   kit.box('white', X0 - 0.05, top / 2, (n(X0) + ZS) / 2, 0.1, top, ZS - n(X0), 0, U.WHITE, 0.5); kit.box('granite', X0 + 0.012, 0.15, (n(X0) + ZS) / 2, 0.03, 0.3, ZS - n(X0), 0, U.SPECK, 0.5); c.addPolygon([[20, n(20)], [X0, n(X0)], [X0, ZS], [20, ZS]], SOFFIT, 'concrete', 'wall');
   // over the mouth of the corridor and beside it; beside and over the way into PESU 52
-  kit.box('flamed', (X0 + X1) / 2, (CEIL + top) / 2, ZS + 0.05, X1 - X0, top - CEIL, 0.1, 0, WARM, 0.5);
+  kit.box('granite', (X0 + X1) / 2, (CEIL + top) / 2, ZS + 0.05, X1 - X0, top - CEIL, 0.1, 0, WARM, 0.5);
   c.addPolygon(rect(X0, ZS, HX, Z1 + 0.2), SOFFIT - CEIL, 'concrete', 'slab', CEIL); c.addPolygon(rect(20, Z1, HX + 0.1, Z1 + 0.2), SOFFIT, 'concrete', 'wall');
-  const [s0, s1] = GJB_P52.west.x, mouth = 2.5; for (const [a, b, y] of [[X1, s0, 0], [s1, 25.3, 0], [s0, s1, mouth]]) kit.box('flamed', (a + b) / 2, (y + top) / 2, ZS + 0.05, b - a, top - y, 0.1, 0, WARM, 0.9);
+  const [s0, s1] = GJB_P52.west.x, mouth = 2.5; for (const [a, b, y] of [[X1, s0, 0], [s1, 25.3, 0], [s0, s1, mouth]]) kit.box('granite', (a + b) / 2, (y + top) / 2, ZS + 0.05, b - a, top - y, 0.1, 0, WARM, 0.9); kit.box('granite', 25.35, top / 2, (G.up.zs + ZS) / 2 + 0.05, 0.1, top, ZS - G.up.zs + 0.1, 0, WARM, 0.9); // (and the corner where the stair's side stands forward)
   c.addPolygon(rect(HX, ZS, 25.3, GJB_P52.west.z[1]), -base, 'concrete', 'floor', base);
   // corridor in the centre's finish: white over a pale dado, granite skirting, panels
   floor(g, rect(X0, ZS, X1, Z1), 0.01, SPECKLE, 'polished', 2); floor(g, rect(15.8, P0, X0 + 0.01, P1), 0.012, SPECKLE, 'polished', 2);

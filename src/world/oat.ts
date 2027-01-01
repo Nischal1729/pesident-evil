@@ -7,7 +7,7 @@ import { DIP_FOOT, DIP_NORTH } from './dip';
 import { creepers, cycad, heliconiaRow, mixedBed } from './landscape';
 import { pesRdZ, roadDipY, type V2 } from './layout';
 import { placed } from './raise';
-import { arcPt, outwardNormal, pottedPlant, quad3, rubbleWall, type P3 } from './shapes';
+import { arcPt, coursedWall, outwardNormal, pottedPlant, quad3, rubbleWall, type P3 } from './shapes';
 import type { SignUVs } from './signs';
 import { broadleafGeometry, foliageMaterial, frondShrubGeometry, heliconiaGeometry, leafyShrubGeometry } from './vegetation/shrubs';
 
@@ -220,7 +220,7 @@ export function buildOAT(kit: WorldKit, signs?: SignUVs): void {
   // towards the link road: small coursed stone south of z −160.5, plain plaster north of it (camera fit opposite the BE entrance)
   {
     const [w0, w1, w2, w3] = EDGE.west;
-    rubbleWall(kit, w1, w2, [-0.998, 0.061], 0, T + 0.02, 468, 0.5, 0.52); rubbleWall(kit, w2, w3, [-0.988, -0.149], 0, T + 0.02, 469, 0.5, 0.52);
+    coursedWall(kit, w1, w2, [-0.998, 0.061], 0, T + 0.02, 0.5); coursedWall(kit, w2, w3, [-0.988, -0.149], 0, T + 0.02, 0.5);
     kit.segBox('plaster', w0, w1, 0, T + 0.06, 0.3, col('#d8cfba'), -0.15, 0, 0.5);
     const rb = kit.buf('metal', 3, -157), dk = col('#2d2f32'), a = w0, b = w1, len = Math.hypot(b[0] - a[0], b[1] - a[1]), q = (u: number): V2 => [a[0] + ((b[0] - a[0]) * u) / len + 0.15, a[1] + ((b[1] - a[1]) * u) / len];
     for (const y of [0.15, 0.98]) rb.segBox(q(0), q(len), T + y, T + y + 0.04, 0.04, dk);
@@ -338,7 +338,7 @@ function roadSide(kit: WorldKit, coping: THREE.Color, soil: THREE.Color): void {
   // the way along the theatre: a wall of coursed stone under it, a kerb and a railing on top; a kerb stone where the drop begins
   {
     const { x0, x1, z, back, foot } = PATH, yf = roadDipY(foot), n = 15, run = (foot - x1) / (n - 1), h = yf / n;
-    rubbleWall(kit, [x0, z], [x1 + 0.02, z], [0, 1], F, 0.02, 611, 0.4, 0.6); kit.segBox('stone', [x0, z - 0.14], [x1, z - 0.14], 0, 0.14, 0.34, coping, 0, 0.02, 0.5);
+    coursedWall(kit, [x0, z], [x1 + 0.02, z], [0, 1], F, 0.02, 0.4); kit.segBox('stone', [x0, z - 0.14], [x1, z - 0.14], 0, 0.14, 0.34, coping, 0, 0.02, 0.5);
     { const n = (x: number): V2 => [x, pesRdZ(x) - 4.07]; kit.segBox('stone', n(x0 - 3.6), n(x0), F, 0.04, 0.16, coping, 0, 0.05, 0.5); kit.segBox('stone', [x0 - 0.08, n(x0)[1] + 0.05], [x0 - 0.08, z - 0.2], F, 0.05, 0.18, coping, 0, 0, 0.5); }
     rail([x0 + 2.2, z - 0.14], [x1, z - 0.14], 0.12, 0.12); K.addSegment([x0 + 2.2, z - 0.14], [x1, z - 0.14], 0.2, 1.1, 'metal', 'oat:parapet');
     // its steps down east, a wall on the road side with the rail on it, the terrace's wall on the other
@@ -352,17 +352,17 @@ function roadSide(kit: WorldKit, coping: THREE.Color, soil: THREE.Color): void {
     }
   }
   // the end of the theatre's upper step, which looks out over the steps and the terraces
-  { const a: V2 = [22.2, -121.62], b: V2 = [22.13, -122.9], c = EDGE.south[0]; for (const [p, q] of [[a, b], [b, c]]) { rubbleWall(kit, p, q, [0.997, 0.07], F, T + 0.5, 630, 0.3, 0.6); kit.segBox('stone', p, q, T + 0.5, T + 0.58, 0.36, coping, 0.14, 0.02, 0.5); solid([p, q, [q[0] - 0.3, q[1]], [p[0] - 0.3, p[1]]], T, T + 0.58, 'oat:parapet'); } }
+  { const a: V2 = [22.2, -121.62], b: V2 = [22.13, -122.9], c = EDGE.south[0]; for (const [p, q] of [[a, b], [b, c]]) { coursedWall(kit, p, q, [0.997, 0.07], F, T + 0.5, 0.3); kit.segBox('stone', p, q, T + 0.5, T + 0.58, 0.36, coping, 0.14, 0.02, 0.5); solid([p, q, [q[0] - 0.3, q[1]], [p[0] - 0.3, p[1]]], T, T + 0.58, 'oat:parapet'); } }
   // the terraces: lines from the road up to the garden's edge
   const y1 = lo + 1.62, y2 = y1 + 1.64, L = STEPS.l, R = STEPS.r, onL = (z: number): V2 => mix(L[0], L[1], (z - L[0][1]) / (L[1][1] - L[0][1])), onR = (z: number): V2 => mix(R[0], R[1], (z - R[0][1]) / (R[1][1] - R[0][1]));
   const west: V2[][] = [[[22.2, -121.62], [25.5, -121.62], [30.2, -123.0], onL(-123.1)], [[22.14, -122.86], [26.0, -123.1], [30.2, -124.25], onL(-124.35)], [...EDGE.south.slice(0, 2), onL(-125.6)]];
   const east: V2[][] = [[onR(-123.1), [44.2, -124.0]], [onR(-124.35), [44.6, -125.0]], [onR(-125.6), EDGE.east[1]]];
   for (const [lines, s] of [[west, 1], [east, -1]] as [V2[][], number][]) for (const k of [0, 1]) {
     const front = lines[k], back = lines[k + 1], top = k ? y2 : y1, base = k ? y1 - 0.1 : F, poly: V2[] = [...front, ...back.slice().reverse()], wallT = 0.34;
-    for (let i = 1; i < front.length; i++) { const a = front[i - 1], b = front[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n: V2 = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; rubbleWall(kit, a, b, n, base, top + 0.1, 640 + k * 9 + i * 3 + s, wallT, 0.6); kit.segBox('stone', a, b, top + 0.1, top + 0.17, wallT + 0.08, coping, -wallT / 2 + 0.03, 0.03, 0.5); }
+    for (let i = 1; i < front.length; i++) { const a = front[i - 1], b = front[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n: V2 = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; coursedWall(kit, a, b, n, base, top + 0.1, wallT); kit.segBox('stone', a, b, top + 0.1, top + 0.17, wallT + 0.08, coping, -wallT / 2 + 0.03, 0.03, 0.5); }
     // its end beside the stair, and (east) the one at MRD's corner
     const ends: [V2, V2, V2][] = [s > 0 ? [front[front.length - 1], back[back.length - 1], [0.98, -0.2]] : [front[0], back[0], [-0.98, 0.2]]]; if (s < 0) ends.push([front[1], back[1], [0.93, 0.37]]);
-    for (const [a, b, n] of ends) { rubbleWall(kit, a, b, n, F, top + 0.1, 670 + k + s, wallT, 0.6); kit.segBox('stone', a, b, top + 0.1, top + 0.17, wallT + 0.08, coping, n[0] > 0 ? 0.14 : -0.14, 0.03, 0.5); }
+    for (const [a, b, n] of ends) { coursedWall(kit, a, b, n, F, top + 0.1, wallT); kit.segBox('stone', a, b, top + 0.1, top + 0.17, wallT + 0.08, coping, n[0] > 0 ? 0.14 : -0.14, 0.03, 0.5); }
     solid(poly, F, top + 0.16, 'oat:planter');
     kit.buf('dark', poly[0][0], poly[0][1]).flatPoly(poly, top + 0.015, soil, 1); mixedBed(kit, poly, top, 91 + k * 7 + s, 0.9, 0.46);
     for (let i = 1; i < front.length; i++) { const a = mix(front[i - 1], back[Math.min(i - 1, back.length - 1)], 0.62), b = mix(front[i], back[Math.min(i, back.length - 1)], 0.62); if (k) heliconiaRow(kit, a, b, top, 0.4, 1.1); else for (let q = 0.4; q < Math.hypot(b[0] - a[0], b[1] - a[1]) - 0.3; q += 0.95) { const p = mix(a, b, q / Math.hypot(b[0] - a[0], b[1] - a[1])); cycad(kit, p[0], top - 0.03, p[1], 0.75 + ((q * 7.3) % 1) * 0.4); } }
@@ -380,7 +380,7 @@ function roadSide(kit: WorldKit, coping: THREE.Color, soil: THREE.Color): void {
     K.addRamp(quad(0, fa), mix(L[0], R[0], 0.5), mix(mix(L[0], L[1], fa), mix(R[0], R[1], fa), 0.5), lo, ym, 'concrete', 'stair'); solid(quad(fa, fb), F, ym, 'landing');
     K.addRamp(quad(fb, 1), mix(mix(L[0], L[1], fb), mix(R[0], R[1], fb), 0.5), mix(L[1], R[1], 0.5), ym, T, 'concrete', 'stair');
     for (const [e, on, n] of [[L, onL, [0.98, -0.2]], [R, onR, [-0.98, 0.2]]] as [[V2, V2], typeof onL, V2][]) {
-      const a = on(-125.55), q = e[1]; rubbleWall(kit, a, q, n, lo, T + 0.42, 690 + n[0], 0.34, 0.6); kit.segBox('stone', a, q, T + 0.42, T + 0.5, 0.42, coping, n[0] > 0 ? 0.14 : -0.14, 0.03, 0.5);
+      const a = on(-125.55), q = e[1]; coursedWall(kit, a, q, n, lo, T + 0.42, 0.34); kit.segBox('stone', a, q, T + 0.42, T + 0.5, 0.42, coping, n[0] > 0 ? 0.14 : -0.14, 0.03, 0.5);
       solid([a, q, [q[0] - n[0] * 0.34, q[1]], [a[0] - n[0] * 0.34, a[1]]], T, T + 0.5, 'oat:parapet');
       // hand rail along the cheek
       const yAt = (g: number) => (g < fa ? lo + (ym - lo) * (g / fa) : g < fb ? ym : ym + ((T - ym) * (g - fb)) / (1 - fb)), pts = [0.02, fa, fb, 1].map((g): P3 => { const p = mix(e[0], e[1], g); return [p[0] + n[0] * 0.16, yAt(g) + 0.92, p[1] + n[1] * 0.16]; });
