@@ -5,6 +5,8 @@ import type { GlbCharacterLibrary } from '../render/GlbCharacters';
 import type { Post } from '../render/Post';
 import type { Body } from '../render/chars/bodies';
 import { made } from './things';
+import type { TitleShot } from './title';
+import { terrainY } from '../world/terrain';
 import { ClipSet, sample, type Clip } from '../render/chars/clips';
 import { B } from '../render/chars/rig';
 import { deskPose, drivePose, registerPose, ridePose } from '../render/chars/seated';
@@ -226,6 +228,27 @@ export class Cutscenes {
     this.d.overlay.shot(sh, t, s, w, dt);
   }
 
+  /** The title screen: no world, no rules, only who is in the picture. */
+  title(m: TitleShot | null, t: number, dt: number, cam: THREE.PerspectiveCamera): void {
+    const { lib, chars } = this.d;
+    if (this.titled !== m) {
+      if (this.titled) this.clear();
+      this.titled = null;
+      if (!m) { chars.still(dt); return; }
+      if (!lib?.ready || !chars.context || !lib.clips?.map.has('danceF')) return; // the movements for scenes come a moment after the start
+      this.titled = m;
+      const ctx: CharContext = { ...chars.context, ground: (x, z) => terrainY(x, z), focus: null };
+      m.cast.forEach((c, k) => { const v = this.actor(c, k, ctx); if (v) this.cast.push(v); });
+      for (const a of this.cast) a.peers = this.cast;
+      chars.extras = this.cast;
+    }
+    if (!m) return;
+    for (const a of this.cast) a.at(t * (m.pace ?? 1), cam.position);
+    if (m.lamp) lightPool.request(_l.set(...m.lamp[0]), 0xffd2a0, m.lamp[1], m.lamp[2], 3);
+    chars.still(dt);
+  }
+  private titled: TitleShot | null = null;
+
   /** The inside of the bus goes where the bus is; whoever is called looks up. */
   private aboard(w: World, dt: number, cue: string, t: number): void {
     const f = this.frame!, b = w.bus, g = this.sets.get('bus')!;
@@ -408,6 +431,7 @@ export class Cutscenes {
   }
 
   private clear(): void {
+    this.titled = null;
     for (const a of this.cast) a.dispose();
     this.cast = [];
     this.cans = [];
