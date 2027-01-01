@@ -481,7 +481,7 @@ export function buildMrdInterior(kit: WorldKit): void {
     const p = [ring[i], ring[(i + 1) % 8], oct5[(i + 1) % 8], oct5[i]];
     C.addPolygon(F.poly(p), L.roof - L.roofU, 'concrete', 'mrd:roof', L.roofU);
     k.fflat('plaster', p, L.roofU, CEIL, 2, true);
-    kit.buf('concrete', F.at(CS, CT)[0], F.at(CS, CT)[1]).flatPoly(F.poly(p), L.roof, col('#b9b3a8'), 3);
+    kit.buf('roof', F.at(CS, CT)[0], F.at(CS, CT)[1]).flatPoly(F.poly(p), L.roof, col('#b9b3a8'), 3);
   }
   edgeRun(oct5, L.roofU, L.roof, true);
   lantern(kit);

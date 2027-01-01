@@ -6,6 +6,7 @@ import type { TreeSpecies } from './trees';
 import { cortenTexture, hedgeTexture, injectWorldLighting, worldUniforms, type WorldTextures } from './materials';
 import { brickMaterial } from './surfaces/brick';
 import { detailMaterial, kerbMaterial, kitGlassMaterial } from './surfaces/detail';
+import { roofMaterial } from './surfaces/roof';
 
 export const CHUNK = 128;
 /** Larger chunks for small, scattered detail (kerbs, lamps, fixtures) to keep draw calls down. */
@@ -46,12 +47,13 @@ export class Chunked {
  * (floors, columns), granite = honed / flamed granite (steps, plinths, copings), concrete = exposed concrete,
  * paint = smooth satin paint (fascias, canopies, railings), dark = untextured matte (markings, voids).
  * mesh = galvanised chain-link netting (uv in metres, cut-out, both sides). brick = facing brick with raked joints (uv in metres).
+ * roof = flat roofs of bare screed: bays, puddle marks, patched felt.
  * boards = laminate panels printed with knotty pine (the GJB columns and soffits), parquet = lacquered strip floor.
  * marble = polished white slabs with grey veins (MRD).
  * terrazzo = polished floor of coarse granite chips, pebble = the same stone rough on piers (both: GJB food hall).
  * Vertex colours are the albedo for every key; textures only add grain.
  */
-export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'paint' | 'boards' | 'parquet' | 'marble' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh' | 'brick' | 'terrazzo' | 'pebble';
+export type DetailKey = 'stone' | 'clad' | 'plaster' | 'white' | 'metal' | 'glass' | 'wood' | 'polished' | 'granite' | 'flamed' | 'concrete' | 'roof' | 'paint' | 'boards' | 'parquet' | 'marble' | 'hedge' | 'lime' | 'murraya' | 'corten' | 'kerb' | 'dark' | 'emissive' | 'mesh' | 'brick' | 'terrazzo' | 'pebble';
 
 /** Keys whose texture needs real UVs: triangles with zero UV area get a world-space box projection in flush(). */
 const PROJECT_KEYS = new Set(['stone', 'plaster', 'white', 'wood', 'boards', 'parquet', 'polished', 'granite', 'concrete', 'hedge', 'lime', 'murraya']);
@@ -218,6 +220,7 @@ export class WorldKit {
       case 'granite': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.62, roughVar: 0.15, grain: 0.95, chips: 1, joints: 1.7, dirt: 0.5 }); break;
       case 'flamed': m = detailMaterial(t.stucco, { key, kind: 'chips', roughness: 0.7, roughVar: 0.12, grain: 0.85, chips: 0.4, dirt: 0.12, joints: 1 }); break; // new granite wall cladding
       case 'concrete': m = detailMaterial(t.concreteWall, { key, kind: 'render', roughness: 0.85, normalScale: 0.6, dirt: 0.9, chips: 0.4 }); break;
+      case 'roof': m = roofMaterial(t.concreteWall, true); break;
       case 'metal': {
         const mm = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.48 });
         mm.onBeforeCompile = (shader) => {

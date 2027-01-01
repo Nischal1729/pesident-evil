@@ -49,7 +49,7 @@ function northBlock(kit: WorldKit): void {
   const rz = pierN + 2.6;
   skin(kit, 'clad', P(zB, -2.2), P(rz, -2.2), beam1 - 0.02, y0 + 0.1, 0.3, [], SLATE_DK);
   skin(kit, 'clad', P(rz, -2.2), [xw, N(xw) + 2.6], beam1 - 0.02, y0 + 0.1, 0.3, [], SLATE_DK);
-  kit.buf('concrete', 72, -100).flatPoly([[xw, N(xw)], [xe, N(xe)], P(zB, -2), [xw, zB]], beam1 - 0.03, ROOF, 2);
+  kit.buf('roof', 72, -100).flatPoly([[xw, N(xw)], [xe, N(xe)], P(zB, -2), [xw, zB]], beam1 - 0.03, ROOF, 2);
   condensers(kit, pierN + 4, zB, -1.1, beam1);
   // slate box: east and north faces with a long ribbon window each
   const eA = P(zB, oB), eB: V2 = [xe, N(xe)], nB: V2 = [xw, N(xw)];
@@ -67,12 +67,12 @@ function northBlock(kit: WorldKit): void {
   skin(kit, 'clad', [xw, wS], a, w0, w1, 0.4, [], WHITE);
   skin(kit, 'clad', b, [xw, wN], y1, w1, 0.4, [], WHITE);
   kit.buf('clad', 72, -76).flatPoly([[xw, zB - 0.5], P(zB - 0.5, oW), a, [xw, wS]], w0, col('#c9c6bf'), 2, true);
-  kit.buf('concrete', 72, -88).flatPoly([[xw, wN], b, a, [xw, wS]], w1 - 0.9, ROOF, 2);
+  kit.buf('roof', 72, -88).flatPoly([[xw, wN], b, a, [xw, wS]], w1 - 0.9, ROOF, 2);
   // low white parapet on the slate box north of it
   const pA = P(wN, oB - 0.1), pB: V2 = [xe - 0.1, N(xe) + 0.1], pC: V2 = [xw, N(xw) + 0.1];
   skin(kit, 'clad', pA, pB, y1, y1 + 1.1, 0.3, [], WHITE);
   skin(kit, 'clad', pB, pC, y1, y1 + 1.1, 0.3, [], WHITE);
-  kit.buf('concrete', 72, -110).flatPoly([nB, eB, P(wN, oB), [xw, wN]], y1 + 0.02, ROOF, 2);
+  kit.buf('roof', 72, -110).flatPoly([nB, eB, P(wN, oB), [xw, wN]], y1 + 0.02, ROOF, 2);
   lid(kit, [[a, b, w1], [b, [xw, wN], w1], [[xw, wS], a, w1], [pA, pB, y1 + 1.1], [pB, pC, y1 + 1.1], [P(zB, oB), P(wN, oB), y1]]);
   // plant room with a dark glazed lid
   kit.box('clad', 71, w1 + 0.6, -91, 7.4, 3.2, 14.5, 0, col('#d9d6cf'));
@@ -89,7 +89,7 @@ function northBlock(kit: WorldKit): void {
   skin(kit, 'clad', lA, lB, 17.6, 24.7, 0.4, [lo], WHITE); curtain(kit, lA, lB, lo, 0.3, [['g', 0.9]]);
   const link: V2[] = [[xw, wS], lB, lA, [xw, tS]];
   kit.buf('clad', 75, -65).flatPoly(link, 17.6, col('#8f8f8c'), 2, true);
-  kit.buf('concrete', 75, -65).flatPoly(link, 24.6, ROOF, 2);
+  kit.buf('roof', 75, -65).flatPoly(link, 24.6, ROOF, 2);
   c.addPolygon(box, y1 + 1 - y0, 'concrete', 'bld:gjb_ne', y0);
   c.addPolygon([[xw, wN], b, a, [xw, wS]], w1 - w0, 'concrete', 'bld:gjb_ne', w0);
 }
@@ -108,7 +108,7 @@ function southBlock(kit: WorldKit): void {
   skin(kit, 'clad', b, [xw, zN], y0, y1, 0.5, [], WHITE);
   const box: V2[] = [[xw, zN], b, a, [xw, zS]];
   kit.buf('clad', 75, -20).flatPoly(box, y0, col('#c9c6bf'), 3, true);
-  kit.buf('concrete', 75, -20).flatPoly(box, y1, ROOF, 3);
+  kit.buf('roof', 75, -20).flatPoly(box, y1, ROOF, 3);
   const sA: V2 = [xw, zS], sOps = slots(sA, a, y0, y1, 4, 4); // south end: white wall with a stack of dark slots
   skin(kit, 'clad', sA, a, y0, y1, 0.5, sOps, WHITE);
   for (const s of sOps) curtain(kit, sA, a, s, 0.3, [['g', 1.4]], [], { glass: GLASS_DK });
@@ -139,7 +139,7 @@ function southBlock(kit: WorldKit): void {
   for (const o of wo) curtain(kit, tW, tV, o, 0.35, RIBBON);
   const tb: V2[] = [tW, tB, tA, tV];
   kit.buf('clad', 75, -20).flatPoly(tb, t0, col('#d5d2cb'), 3, true);
-  kit.buf('concrete', 75, -20).flatPoly(tb, t1 - 0.8, ROOF, 3);
+  kit.buf('roof', 75, -20).flatPoly(tb, t1 - 0.8, ROOF, 3);
   lid(kit, [[tA, tB, t1], [tB, tW, t1], [tV, tA, t1], [tW, tV, t1]], 0.7);
   // roof plant (satellite): pale boxes, the middle one in two heights
   for (const [z0, z1, o0, o1, h] of [[-60.5, -52, -15, -3.2, 3], [-28, -21, -13, -3.6, 3], [-21, -14.4, -13, -1.8, 2.2], [-4, 7.5, -23, -15.5, 3]]) {

@@ -60,7 +60,7 @@ function colonnade(kit: WorldKit): void {
   // beam, coping and the flat deck behind it
   kit.segBox('clad', P(end, COL_O), P(pierN, COL_O), beam0, beam1, COL_D, CREAM, 0, 0, 0.5);
   kit.segBox('polished', P(end, COL_O), P(pierN, COL_O), beam1, beam1 + 0.05, COL_D + 0.06, COPING, 0, 0, 0.5);
-  kit.buf('concrete', 80, -50).flatPoly([P(pierN, glassO - 6), P(pierN, COL_O - 0.5), P(end, COL_O - 0.5), P(end, glassO - 6)], beam1 - 0.02, ROOF, 2);
+  kit.buf('roof', 80, -50).flatPoly([P(pierN, glassO - 6), P(pierN, COL_O - 0.5), P(end, COL_O - 0.5), P(end, glassO - 6)], beam1 - 0.02, ROOF, 2);
   // black walkway soffit with small downlights
   kit.buf('paint', 80, -50).flatPoly([P(pierN, glassO), P(pierN, COL_O - 0.4), P(upper0, COL_O - 0.4), P(upper0, glassO)], soffit, DARK, 2, true);
   for (let k = 1; k <= 18; k++) {
@@ -175,7 +175,7 @@ function porch(kit: WorldKit): void {
   for (const [a, b] of [[P(zS, oF + 0.01), P(zm, oF + 0.01)], [P(n0, oF + 0.01), P(zN, oF + 0.01)], [P(zN - 0.01, oF), P(zN - 0.01, 0.86)]] as [V2, V2][]) kit.segBox('granite', a, b, 0, 0.22, 0.05, GRANITE, 0, 0, 1);
   for (const [a, b] of [[P(pierS, glassO + 0.16), P(zS, glassO + 0.16)], [P(pierS + 0.03, glassO + 0.1), P(pierS + 0.03, 0.86)]] as [V2, V2][]) kit.segBox('metal', a, b, soff - 0.02, top + 0.02, 0.08, col('#44484e'), 0, 0, 0.5); // closes the roof towards the glass
   // roof slab with a black drip edge, grey soffit with recessed downlights
-  kit.buf('concrete', 86, -106).flatPoly([...strip(pierS, zS, glassO, oF - 0.05), P(zN, oF - 0.05), P(zN, 0.8), P(pierS, 0.8)], top + 0.02, ROOF, 2);
+  kit.buf('roof', 86, -106).flatPoly([...strip(pierS, zS, glassO, oF - 0.05), P(zN, oF - 0.05), P(zN, 0.8), P(pierS, 0.8)], top + 0.02, ROOF, 2);
   for (const [a, b] of [[P(zS, oF), P(zN, oF)], [P(zN, oF), P(zN, 0.86)], [P(zS, 0.86), P(zS, oF)]] as [V2, V2][]) kit.segBox('polished', a, b, top, top + 0.07, 0.14, COPING, -0.05, 0.06, 0.5);
   kit.buf('paint', 86, -106).flatPoly([...strip(pierS, zS, glassO, oF - 0.42), P(zN, oF - 0.42), P(zN, 0.8), P(pierS, 0.8)], soff, col('#8d8a84'), 2, true);
   skin(kit, 'clad', P(zS, glassO - 0.1), P(zS, 0.86), soff - 0.03, top, 0.4, [], CREAM); // its end over the colonnade

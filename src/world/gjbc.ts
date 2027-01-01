@@ -268,7 +268,7 @@ function nePorch(kit: WorldKit, signs: SignUVs): void {
   // soffit, a flat grey slab over a terracotta picture frame that is as high as the colonnade's beam (cFQA 0:37)
   const xR = 71, rY = 12.4, rT = 1.7;
   const roof: V2[] = [[x0, NO(x0) - 0.3], [xR, NO(xR) - 0.3], [xR, FS(xR)], [59, FS(59)], [x0, plazaParapetZ(x0)]];
-  kit.buf('concrete', cx, cz).flatPoly(roof, rY + rT, col('#a39f96'), 2);
+  kit.buf('roof', cx, cz).flatPoly(roof, rY + rT, col('#a39f96'), 2);
   kit.buf('boards', cx, cz).flatPoly(roof, rY, col('#94624c'), 2, true);
   kit.segBox('white', roof[0], roof[1], rY, rY + rT, 0.3, col('#8d9093'), 0.15, 0.3);
   kit.segBox('white', roof[0], roof[4], rY, rY + rT, 0.3, col('#8d9093'), 0.15, 0.3);
