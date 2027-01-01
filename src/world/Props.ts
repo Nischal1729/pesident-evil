@@ -207,7 +207,7 @@ function makeTexturedMaterial(src: THREE.MeshStandardMaterial, tinted: boolean, 
       mirrorAround(sh, 'paintK * 1.4');
       injectWorldLighting(sh);
     };
-    m.customProgramCacheKey = () => `prop_tex_tint_v7_${!!moving}_${!!lamps}`;
+    m.customProgramCacheKey = () => `prop_tex_tint_v8_${!!moving}_${!!lamps}`;
   } else {
     const enamel = /bus|rickshaw|car_|bike/.test(src.name); // smooth paint mirrors, everything else shows its grain
     m.onBeforeCompile = (sh) => { if (lamps) lampShader(sh, lamps, '0.0'); if (enamel) mirrorAround(sh, 'smoothstep( 0.5, 0.25, roughnessFactor ) * 1.2'); else closeDetail(sh); injectWorldLighting(sh); };
@@ -367,7 +367,7 @@ function partsOf(c: Collected, o: LoadOpts, flatMat: THREE.Material, name = ''):
     const geo = mergeTextured(geos);
     parts.push({ name: 'tex', geo, mat: makeTexturedMaterial(mat, tinted, geo.attributes.aSt && MOVING[name] ? name : '', lampsOf(name) ? name : ''), tinted });
   }
-  if (c.glass.length) parts.push({ name: 'glass', geo: mergeTextured(c.glass), mat: vehicleGlass(), tinted: false });
+  if (c.glass.length) parts.push({ name: 'glass', geo: mergeTextured(c.glass), mat: vehicleGlass(!!MOVING[name]), tinted: false });
   return parts;
 }
 

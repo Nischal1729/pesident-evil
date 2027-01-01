@@ -2,19 +2,26 @@ import * as THREE from 'three';
 import { frame } from '../render/frame';
 import { injectWorldLighting } from './materials';
 import { mirrorAround } from './surfaces/around';
+import { rockPars, swayUniforms } from './vegetation/sway';
 
 /**
  * Window glass of vehicles: the `glass` material of the models in public/models/props (tools/props `Baker.glass`). One
  * dark tint for every pane; how much it hides comes per pane from uv.x (0.2 clear windscreen … 0.7 smoked quarter light),
  * more at a flat angle. Reflections stay at full strength however clear the pane is.
  */
-let shared: THREE.MeshStandardMaterial | null = null;
-export function vehicleGlass(): THREE.MeshStandardMaterial {
-  if (shared) return shared;
-  const m = shared = new THREE.MeshStandardMaterial({ color: 0x0c1113, roughness: 0.05, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, premultipliedAlpha: true });
+const glasses: (THREE.MeshStandardMaterial | undefined)[] = [];
+/** `rocks`: of a vehicle light enough to rock on its springs when something explodes beside it (those in MOVING) */
+export function vehicleGlass(rocks = false): THREE.MeshStandardMaterial {
+  const have = glasses[+rocks];
+  if (have) return have;
+  const m = glasses[+rocks] = new THREE.MeshStandardMaterial({ color: 0x0c1113, roughness: 0.05, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, premultipliedAlpha: true });
   m.name = 'vehicle_glass';
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPane;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPane = uv.x;');
+    if (rocks) {
+      Object.assign(sh.uniforms, swayUniforms);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${rockPars}`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = rock( transformed );');
+    }
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vPane;')
       .replace('#include <opaque_fragment>', `
@@ -25,7 +32,7 @@ export function vehicleGlass(): THREE.MeshStandardMaterial {
     mirrorAround(sh, '1.3');
     injectWorldLighting(sh);
   };
-  m.customProgramCacheKey = () => 'vehicle_glass_v2';
+  m.customProgramCacheKey = () => `vehicle_glass_v3_${rocks}`;
   return m;
 }
 export const isGlass = (m: THREE.Material): boolean => m.name.startsWith('glass');
@@ -79,7 +86,7 @@ export const MOVING: Record<string, Moving> = {
 export function movingVertex(sh: THREE.WebGLProgramParametersWithUniforms, name: string): void {
   const m = MOVING[name]; if (!m) return;
   const v = (q: THREE.Vector3Tuple) => ({ value: new THREE.Vector3(...q) }), lid = m.lid ?? [[0, 0, 0], [1, 0, 0]];
-  Object.assign(sh.uniforms, { stP: v(m.steer[0]), stA: v(m.steer[1]), lidP: v(lid[0]), lidA: v(lid[1]), stPair: { value: m.pair ? 1 : 0 } });
+  Object.assign(sh.uniforms, { stP: v(m.steer[0]), stA: v(m.steer[1]), lidP: v(lid[0]), lidA: v(lid[1]), stPair: { value: m.pair ? 1 : 0 } }, swayUniforms);
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', `#include <common>
 attribute float aSt; attribute vec2 iSt;
@@ -89,9 +96,10 @@ vec3 stMove( vec3 p, float at ) {
   if ( aSt > 0.75 ) { vec3 o = at * stP; if ( stPair > 0.5 && position.x < 0.0 ) o.x = - o.x; return stTurn( p - o, stA, iSt.x ) + o; }
   if ( aSt > 0.25 ) return stTurn( p - at * lidP, lidA, iSt.y ) + at * lidP;
   return p;
-}`)
+}
+${rockPars}`)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = stMove( objectNormal, 0.0 );')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = stMove( transformed, 1.0 );');
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = rock( stMove( transformed, 1.0 ) );');
 }
 const depths = new Map<string, THREE.MeshDepthMaterial>();
 export function movingDepth(name: string): THREE.MeshDepthMaterial {
@@ -99,7 +107,7 @@ export function movingDepth(name: string): THREE.MeshDepthMaterial {
   if (!m) {
     m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     m.onBeforeCompile = (sh) => movingVertex(sh, name);
-    m.customProgramCacheKey = () => 'moving_depth_v1';
+    m.customProgramCacheKey = () => 'moving_depth_v2';
     depths.set(name, m);
   }
   return m;
