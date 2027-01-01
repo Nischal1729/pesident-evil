@@ -1,6 +1,6 @@
 # GJB floor plans, from the walks
 
-Pictures (main checkout, not in git): `media/r2/gjb_plan_G.jpg`, `gjb_plan_L1.jpg`, `gjb_plan_L2.jpg`, `gjb_plan_lower.jpg`.
+Pictures (main checkout, not in git): `media/r2/gjb_plan_G.jpg`, `gjb_plan_L1.jpg`, `gjb_plan_L2.jpg`, `gjb_plan_lower.jpg`. They were drawn first and not redrawn: heights, PESU 52, the exam foyer and the entrance hall are as the text below says.
 Frame: game metres, +x east, +z south. H: seen clearly, place sure to ~2 m. M: seen, place from the order of the walk, ~5 m.
 L: seen, place unsure. Sources: `tour` = tour.mp4 (2025, same film as uxqjCJBCP_g), `gjb_tour` = UcDUlC0mBY4, `SmHn` = mrdbe_SmHnHHxbpaE
 (2025), `ZyeL` (2024), `cFQA` (March 2026), `HH4Z` (library), `TbxC` (2022, building site). `soQw` shows another campus.
