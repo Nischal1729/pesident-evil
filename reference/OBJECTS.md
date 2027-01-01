@@ -1,0 +1,159 @@
+# Every kind of object in the game, and what it is made of
+
+The working list of the sweep "no simple cuboids" (owner, 1 January 2027). Where the numbers come from:
+`node tools/test/run.mjs tools/test/inventory.mjs --size 320x180` loads the game with the box, beam and cylinder builders
+counted: 5362 places in the code, 69222 plain shapes, each with its sizes and a point to go and look at. The placed items come
+from `PUTS` in `src/world/dressing/kit.ts`. Run it again after a part is done: what is still plain shows up by file and function.
+
+- **State**: `done` made anew · `todo` · `fine` looked at, or plain in reality too · `waits` another helper is in that room, swap
+  after their branch is merged · `edges` a part of the building that really is a box: it only needs edges that read right
+- **Number** is counted for placed items; for builders it is plain shapes (▫), not objects.
+- **Pr** (priority): 1 in the player's path and seen from an arm's length … 3 seldom or only from afar.
+- Not every `todo` has been photographed yet; builders were read, and the survey pictures cover BE, GJB and MRD.
+
+Kit = `src/world/furniture/` (models in code: bevelled, worn, one material, a simple version far away).
+
+## Everywhere
+
+| Object | Where | Number | Made of | Pr | State |
+|---|---|---|---|---|---|
+| Edges of every building part, frame, rail, step, counter | `buildings.ts` box / beam, `surfaces/rim.ts` | 66575 | rounded, worn arris in the shader, no triangles | 1 | done |
+| Plastic shell chair, orange chair, stool | by name, all buildings | 662 + 37 + 40 | kit `chair`, `chair_orange`, `stool` | 1 | done |
+| Screen, keyboard, mouse | BE, MRD | 227 | kit `computer` | 1 | done |
+| Screen with tower (`pc`, `pc_on`) | GJB exam halls, labs | 117 | model | 2 | fine |
+| Ceiling fan | BE | 101 | kit `fan_ceiling` | 2 | done |
+| Ceiling fan, dark | `gjb/foodkit.ts` darkFan, `gjb/rooms.ts`, `gjb/examhalls.ts`, `gblock.ts` | 30 ▫ + | boxes | 2 | todo |
+| Flat ceiling light, LED line | every builder, `flight`, `light` | 700 ▫ | boxes | 3 | edges |
+| Split-AC outdoor unit | `facadeDetail.ts` condenser, `mrdShell.ts` ac, `oat.ts`, `gjb/eastupper.ts` | 150 ▫ | boxes with fan rings | 2 | todo |
+| Split-AC indoor unit | `gjb/examhalls.ts` hall, MRD, BE | 16 ▫ + | boxes | 2 | todo |
+| Meter boxes | `backGate.ts` road, `mrdShell.ts` northYard, `southBlocks.ts` | 10 ▫ | boxes | 2 | todo |
+| Water tanks on roofs, solar heaters | `Campus.ts`, `city/nearHouses.ts` | instanced | cylinders | 3 | fine (only from afar) |
+| Street lamps | `Campus.ts` buildLamps | 502 ▫ | beams, boxes | 2 | waits (edges helper) |
+| Potted palm | `shapes.ts` pottedPlant; `hostel.ts` areca; `hostelGarden.ts` pot | 92 + 44 + 75 ▫ | zigzag leaves | 1 | todo: kit `palm_pot` |
+| Cube planter with cycad | `landscape.ts` planterCube | 46 ▫ | boxes, cone stems | 1 | todo |
+| Doors, leaves, handles | every builder | ~900 ▫ | boxes | 1 | todo: kit door furniture + edges |
+| Window frames, mullions | `gjb/faceKit.ts`, `openings.ts`, `bayfacade.ts` | ~3300 ▫ | boxes | 2 | edges |
+| Railings, hand rails | every builder | ~2500 ▫ | beams | 1 | edges |
+| Stair nosings, skirtings, copings | every builder | ~1500 ▫ | boxes | 2 | edges |
+
+## Props and the dresser's items (models already)
+
+| Object | Number | Made of | State |
+|---|---|---|---|
+| Cars, autos, buses, motorbikes, bicycles | `Props.ts` | models with two simpler versions | fine; buses waits (edges helper) |
+| Covered car | 3 | model, coarse cloth | 2, todo |
+| Sandbags, stacked bags, tyres, barrels, pallets, crates, cartons | 200 | models | fine |
+| Folding barricade, metro barrier, police barrier, cones, concrete barrier | 75 | models | fine |
+| Shoes, slippers, bags, books, papers, cans, bottles, helmets, clothes | 1500 | models | fine |
+| Bodies under sheets, blankets, bags | 71 | models | fine |
+| Beds, mattresses, mats, cots, stretchers, wheelchairs, IV stands | 60 | models | fine |
+| Flight cases, truss, loudspeakers, floodlights, spot lamps | 40 | models | fine |
+| Racks, lockers, almirah, trolley, hand truck, cart | 40 | models | fine |
+| Stoves, vessels, LPG, jugs, plates, lanterns, water cans | 110 | models | fine |
+| Whiteboard, exam board, notice, standee, banner, bunting | 60 | models | fine |
+| Folding table `table`, `desk`, `desk_exam` | 85 | models, thin sharp tops | 2, todo: look again after the edges |
+| Medical post, biobin, fire cabinet, hose box, extinguisher | 30 | models | fine |
+| Campus bins (`bin`, `bin_wet`), bench, café set, water cooler | `Props.ts` | models | fine |
+| Supply stations: armoury, perks, workbench, prize box, stores | 9 | models | fine |
+| Gun stands, ammunition crate, medkit | `Props.ts`, `render/dropProps.ts` | models, rounded boxes | fine |
+| Objective things: radio, screens, standee, generator parts | `objectiveProps.ts` | boxes and cylinders in part | 1, todo: photograph each |
+| Lift car and doors | `lift.ts` | boxes | 2, todo |
+| Announcer's booth (title) | `story/booth.ts` | boxes in part | 2, todo |
+| Inside of the bus (opening) | `story/busride.ts` | model, a few boxes | 2, todo |
+
+## Gate, forecourt, outside
+
+| Object | Where | Number | Made of | Pr | State |
+|---|---|---|---|---|---|
+| Entrance portal with its screen | `gate.ts` portal | 73 ▫ | boxes | 1 | edges |
+| Guard room, gate house: desk, window bars, plates, camera | `gate.ts` gateHouse, guardRoom | 98 ▫ | boxes | 1 | todo |
+| Students' gate, chain and padlock, card reader, bench | `gate.ts` studentWalk | 38 ▫ | boxes | 1 | todo |
+| Boom barriers and their posts, plastic chain | `gate.ts` booms | 137 ▫ | boxes, cylinders | 1 | todo |
+| Folding lattice barriers | `gate.ts` lattices | 168 ▫ | beams | 1 | edges |
+| Gate leaves in sheet steel, back gate's slats | `gate.ts` sheetLeaf, barLeaf | 162 ▫ | boxes | 2 | edges |
+| Steel birds, relief cubes of the mural | `gate.ts` buildMurals | 67 ▫ | boxes (really cubes) | 2 | fine |
+| Gate planters, forecourt planters, beds | `gate.ts`, `landscape.ts` | 200 ▫ | boxes | 1 | edges |
+| Bus shelters | `landscape.ts` shelters | 27 ▫ | boxes | 2 | edges |
+| Tiffin stall, lorry, tarpaulin, things on the road | `city/lorry.ts`, `city/pocket.ts` | 31 sites | boxes, rods | 2 | todo |
+| Razor wire | `city/pocket.ts` razor | 1179 ▫ | beams | 3 | fine |
+| Houses across the road: balconies, grilles, tanks | `city/nearHouses.ts` | 9131 ▫ | boxes | 3 | fine (from afar) |
+| Metro viaduct, road furniture | `city/ground.ts` | 1106 ▫ | boxes | 3 | fine (from afar) |
+| Back gate: guard window, board, post; shuttered shops; stacks of slabs; scaffold | `backGate.ts` | 1250 ▫ | boxes | 2 | todo: guard window, slabs; rest edges |
+
+## Quad, plaza, open-air theatre, gardens
+
+| Object | Where | Number | Made of | Pr | State |
+|---|---|---|---|---|---|
+| Quad wall lamps, columns' bases | `gjbc.ts` quad | 248 ▫ | boxes | 1 | edges |
+| Wall of the missing (pin board on legs) | `gjbc.ts` coveredPlaza | 9 ▫ | boxes | 1 | todo |
+| Founders on their bench, sitting figure | `gjb/eastplaza.ts` | 27 ▫ | limbs | 2 | waits for a look |
+| Long black beds, soil pits, palm beds | `gjb/eastGarden.ts` | 393 ▫ | boxes | 2 | edges |
+| Theatre: globe lamps, kiosk with shutters, board, hose, pots, stone planters | `oat.ts` | 376 ▫ | boxes, cylinders | 1 | todo |
+| Reading soldier, yoga figure | `oat.ts`, `gjb/eastGarden.ts` | 2 | limbs | 2 | todo |
+| Fountain | `landmarks.ts` | 45 ▫ | boxes | 2 | edges |
+| Broken stones, heaps | `heaps.ts`, `shapes.ts` rubbleWall | 1060 ▫ | boxes | 3 | todo: stones |
+
+## GJB
+
+| Object | Where | Number | Made of | Pr | State |
+|---|---|---|---|---|---|
+| Opera House: speakers' chairs, lectern, sofas | `gjb/operaThings.ts` | new | own models | 1 | todo: compare with the kit |
+| Opera House: foyer desk, seats along boards, green room, wings | `gjb/operaFoyer.ts` | 1448 ▫ | boxes | 1 | todo |
+| Opera House: seats | `gjb/operaSeats.ts` | instanced | boxes near and far | 1 | todo |
+| Opera House: control room (consoles, screens) | `gjb/opera.ts` controlRoom | 236 ▫ | boxes | 2 | todo |
+| Coffee stall: machine, grinder, cakes, cups, bin, shelves, high tables | `gjb/coffee.ts` | 297 ▫ | boxes, cylinders | 1 | todo |
+| PESU 52: tables, chairs, boards, shelves | `gjb/pesu52.ts` | 366 ▫ | boxes | 1 | todo |
+| Admission hall: counters, linked chairs, standees | `gjb/admission.ts` | 220 ▫ | boxes | 1 | waits (GJB) |
+| Admission hall: gold letter tree, elephant | `gjb/admission.ts` | 1498 ▫ | strokes, few boxes | 2 | waits (GJB) |
+| North-east lobby: reception, linked chairs, glass case, lounge | `gjb/nelobby.ts` | 1133 ▫ | boxes | 1 | todo |
+| Entrance hall: oak chairs in rows, glass cases | `gjb/entrancehall.ts` | 150 ▫ | boxes | 1 | todo |
+| Café: counter, bar, settees, oak tables and chairs | `gjb/eastblock.ts` | 393 ▫ | boxes | 1 | todo |
+| Food hall: tables, benches, chairs, counters, buffet, cake cases, coolers | `gjb/foodhall.ts`, `gjb/foodkit.ts` | 1700 ▫ | boxes, cylinders | 1 | waits (GJB) |
+| Exam centre: cubicles, oak doors, racks, task chairs, lift front | `gjb/examhalls.ts` | 1728 ▫ | boxes | 1 | todo |
+| Class and lab rooms: bench desks, teacher's table, lab benches, cubicles, almirahs, oak chairs | `gjb/rooms.ts` | 1313 ▫ | boxes | 1 | todo |
+| Parking: labs, store, pipes, signs, wheel stops | `gjb/parking.ts` | 2347 ▫ | boxes | 1 | todo |
+| Cafeteria at the lawn: tables, chairs, ring lamps | `gjb/interiors.ts` | 155 ▫ | boxes | 1 | todo |
+| Gym G-1, sports hall: stands, hoops, mats | `gjb/sportshall.ts` | 1116 ▫ | boxes | 2 | waits (GJB) |
+| Small halls 2A and 2B front: desk, benches | `gjb/southhall.ts` | 301 ▫ | boxes | 2 | todo |
+| Auditorium foyer, road deck, porches | `gjb/audi.ts`, `roaddeck.ts`, `eastface.ts` | 1163 ▫ | boxes | 2 | edges; inlet, planter todo |
+| Library's walk: hose, junction box | `gjb/library.ts` | 13 ▫ | boxes | 2 | todo |
+
+## MRD
+
+| Object | Where | Number | Made of | Pr | State |
+|---|---|---|---|---|---|
+| Canteen sets, waiting benches, desks, desk benches, almirahs, counters, coolers, bins, pin boards, stacked chairs | `mrdInterior.ts` | 80 | kit | 1 | done |
+| Auditorium seats (331), stage lectern, cups, draped table | `mrdHall.ts` | 72 rows | kit | 1 | done |
+| Wall fans | `mrdInterior.ts` | 328 ▫ | boxes | 2 | waits (MRD) |
+| Brass lamp with marigolds, blue letters, basketball boards, loudspeakers | `mrdHall.ts` | 60 ▫ | boxes, cylinders | 2 | waits (MRD) |
+| Doors with long handles, glazing | `mrdInterior.ts` | 600 ▫ | boxes | 1 | waits (MRD) |
+| Theatre side: condensers, canopy, fire exit, meter board | `mrdShell.ts` | 1227 ▫ | boxes | 2 | todo |
+
+## B / BE
+
+| Object | Where | Number | Made of | Pr | State |
+|---|---|---|---|---|---|
+| Class benches, teacher's desks, lab desks, almirahs, tables, gallery benches, lectern | `be/furnish.ts` | 480 | kit | 1 | done |
+| Biology lab islands, fume hood, wall bench | `be/furnish.ts` | 80 ▫ | boxes | 1 | todo |
+| Wash rooms: cubicles, basins, mirror | `be/furnish.ts` | 81 ▫ | boxes | 2 | todo |
+| Notice stands, security desk, table with water, lift fronts | `be/furnish.ts` furnishHall | 87 ▫ | boxes | 1 | todo |
+| Fire points, collapsible gates, padlocks | `be/interior.ts` | 1170 ▫ | boxes | 1 | fire points todo; gates edges |
+| 13th floor: everything | `beTop.ts` | 5331 ▫ | boxes | 1 | waits (BE) |
+| Front: pots, vent boxes, bins, louvres | `bblock.ts` | 180 ▫ | boxes | 1 | todo |
+| Hydrant cabinet, ATM sign, transformer yard | `beShell.ts` | 180 ▫ | boxes | 1 | todo: hydrant |
+| North side: barricade, planks, drain covers | `beNorth.ts` | 134 ▫ | boxes | 3 | todo |
+
+## Hostel, south blocks, F, G, seating hall
+
+| Object | Where | Number | Made of | Pr | State |
+|---|---|---|---|---|---|
+| Seating hall: seat units, drum, wash trough, lamps | `seatingHall.ts` | 180 ▫ | boxes | 1 | todo |
+| Food court: counters, racks of stores, sink, pots, lean-to | `southBlocks.ts` foodCourt | 460 ▫ | boxes | 1 | todo |
+| IT block entrance: table, almirah, chair, planter | `southBlocks.ts` itEntrance | 143 ▫ | boxes | 2 | todo |
+| Generator set with silencer | `southBlocks.ts` generator | 106 ▫ | boxes, louvres | 1 | todo |
+| Pump, slab stacks, kerbs, gates, service doors | `southBlocks.ts` | 900 ▫ | boxes | 2 | edges; pump todo |
+| Hostel: shutters, window boxes, mess canopy, garden pots, drums, pump house | `hostel.ts`, `hostelGarden.ts` | 2869 ▫ | boxes | 2 | pots todo; rest edges |
+| π R cube, lattice ring, blocks | `pieRCube.ts` | 768 ▫ | boxes | 2 | edges |
+| F lobby: table, bins, name plates, cameras, notices, dish | `fblock.ts` | 420 ▫ | boxes | 1 | todo |
+| G lobby: class benches, partition, doors; workshop lean-to | `gblock.ts` | 528 ▫ | boxes | 1 | todo |
+| Admission hall at the road: counters, monitors, gold tree, benches | `admissionHall.ts` | 134 ▫ | boxes | 1 | todo |
