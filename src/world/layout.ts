@@ -605,8 +605,13 @@ export const SOUTH = {
 export const MRD_TOP = { front: 13.4, main: 17.6, aud: 18.4 };
 /** Auditorium outline (OSM). */
 const MRD_AUD: V2[] = [[2.0, -179.8], [9.2, -182.4], [21.2, -187.0], [25.8, -185.8], [30.2, -187.9], [31.1, -183.2], [33.0, -172.0], [28.0, -158.0], [15.0, -154.0], [9.2, -156.9], [2.8, -168.5]];
-/** Fire exit of the auditorium at road level: a double door in the middle of edge `wall` of its outline (north-east; assumed, no source shows this wall). */
+/** Fire exit of the auditorium, at the height of its floor, with steps down to the yard: a double door in the middle of edge `wall` of its outline (north-east; assumed, no source shows this wall). */
 export const MRD_EXIT = { wall: 4, half: 1.2, h: 2.5 };
+/**
+ * The auditorium (plan frame mrdAt): floor level with the atrium, stage front and LED wall (t), ceiling, trusses, roof collision,
+ * proscenium opening and stage steps (s ranges), the doors from the atrium's side (s range, the same on every floor).
+ */
+export const MRD_HALL = { stage: 1.0, stageT: 59, ledT: 64.2, ceil: 14.7, truss: 13.1, roofTop: MRD_TOP.aud, wall: 0.3, opening: [-18.6, 4.5] as V2, steps: [[-18.3, -14.4], [0.9, 4.2]] as V2[], door: [-6.6, -4.2] as V2 };
 /** Terrace over the entrance: front corners on the façade line (north, south), then the back ones at t = 2.1. */
 export const MRD_DECK: V2[] = [mrdAt(13.145, 0), mrdAt(-13.145, 0), [57.59, -139.54], [71.66, -162.81]];
 /** Entrance towers: the inner face splays from beside the doors to the prow. Prows from the satellite tile of 2026, the inner corner from a camera solved on the stair risers (gjbx_cFQAKKwyeWY 3:10). */
@@ -676,19 +681,19 @@ export const BUILDINGS: BuildingDef[] = [
   // 2026 (tour cFQAKKwyeWY 2:55–3:20, 5:55–6:20): white render all round, two low towers with splayed inner faces either
   // side of the entrance, a railed terrace deck between them. Heights: MRD_TOP. All walls are drawn in mrdShell.ts from
   // these outlines, so the wings here only carry collision, roofs and the plan.
-  // id 'mrd' is kept on the NW auditorium hall (Props looks it up): an enterable hall (mrdInterior.ts buildMrdAuditorium)
+  // id 'mrd' is kept on the NW auditorium hall (Props looks it up): an enterable hall (mrdHall.ts)
   // whose walls, ceiling and collision are hand-built.
   { id: 'mrd', name: 'Prof. MRD Block — auditorium', style: 'mrd', floors: 4, floorH: 4.5, custom: true, collide: false, roof: { parapet: 0.3 }, poly: MRD_AUD },
   // The entrance block and the central wings are hollowed out for the enterable interior (src/world/mrdInterior.ts,
   // plan in the local frame of mrdAt(): lobby behind the east glazing, the atrium under the octagonal skylight,
   // a corridor out to the Open Air Theatre side). mrd_fan keeps the outer wings full height (C-shape round the atrium);
-  // the atrium's upper floors are the four mrd_up_* pieces around the gallery ring (base = 2nd-floor slab underside).
+  // the atrium's 3rd floor are the four mrd_up_* pieces around the gallery ring (base = 3rd-floor slab underside).
   // (split by the passage from the atrium into the auditorium: local s −6.6…−4.2 from the atrium's west wall)
   { id: 'mrd_fan', name: 'Prof. MRD Block — central wings', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
     poly: [[31.1, -183.2], [34.8, -180.9], [59.3, -169.6], mrdAt(12.512, 15.3), mrdAt(9.6, 15.3), mrdAt(9.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), [33.0, -172.0]] },
   { id: 'mrd_fan_w', name: 'Prof. MRD Block — central wings (OAT side)', style: 'mrd', floors: 4, floorH: 4, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
     poly: [mrdAt(-6.6, 33.5), mrdAt(-16, 33.5), mrdAt(-16, 22), mrdAt(-20.95, 22), [15.0, -154.0], [28.0, -158.0], mrdAt(-6.6, 38.407)] },
-  { id: 'mrd_fan_pass', name: 'Prof. MRD Block — over the auditorium passage', style: 'mrd', floors: 3, floorH: 4, base: 5.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, plain: [0, 1, 2, 3], poly: [mrdAt(-6.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), mrdAt(-6.6, 38.407)] },
+  { id: 'mrd_fan_pass', name: 'Prof. MRD Block — over the auditorium passages', style: 'mrd', floors: 1, floorH: 3.75, base: 13.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, plain: [0, 1, 2, 3], poly: [mrdAt(-6.6, 33.5), mrdAt(-4.2, 33.5), mrdAt(-4.2, 38.895), mrdAt(-6.6, 38.407)] },
   { id: 'mrd_fan_s', name: 'Prof. MRD Block — over the window bay of the atrium', style: 'mrd', floors: 2, floorH: 4, base: 9.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 }, poly: [mrdAt(-20.176, 15.3), mrdAt(-16, 15.3), mrdAt(-16, 19), mrdAt(-20.602, 19)] },
   ...mrdUpperPieces(),
   { id: 'mrd_east', name: 'Prof. MRD Block — east entrance block (Silver Jubilee Complex)', style: 'mrd', floors: 3, floorH: 4.0, base: 5.85, top: MRD_TOP.main, custom: true, roof: { parapet: 0.6 },
@@ -773,9 +778,9 @@ export function mrdAt(s: number, t: number): V2 {
 /** Unit axes of the MRD frame (see mrdAt). */
 export const MRD_FRAME = { origin: [66.7, -150.55] as V2, u: [0.51729, -0.85581] as V2, n: [-0.85581, -0.51729] as V2 };
 /**
- * MRD interior levels (m): ground floor at the forecourt level, 1st floor, the (not walkable) upper gallery floors, roof.
+ * MRD interior levels (m): ground floor at the forecourt level, 1st and 2nd floor, the (not walkable) 3rd-floor gallery, roof.
  * `u*` = slab undersides. The atrium (local s −16…9.6, t 15.3…33.5) has its void centred at `c` (octagon apothem
- * `voidR`, gallery ring apothem `ringR`), mrdUpperPieces() fill the atrium footprint minus the ring from `u2` up.
+ * `voidR`, gallery ring apothem `ringR`), mrdUpperPieces() fill the atrium footprint minus the ring from `u3` up.
  */
 export const MRD_LV = {
   f0: 1.8, f1: 6.2, u1: 5.85, f2: 10.2, u2: 9.85, f3: 14.2, u3: 13.85, roof: MRD_TOP.main, roofU: MRD_TOP.main - 0.4,
@@ -786,12 +791,12 @@ export function mrdOctagon(r: number): [number, number][] {
   const h = r * Math.tan(Math.PI / 8), [cs, ct] = [-3.2, 24.4];
   return [[-h, -r], [h, -r], [r, -h], [r, h], [h, r], [-h, r], [-r, h], [-r, -h]].map(([a, b]) => [cs + a, ct + b] as [number, number]);
 }
-/** The atrium's upper floors (2nd floor up): the atrium footprint minus the gallery ring, as four extruded pieces. */
+/** The atrium's 3rd floor: the atrium footprint minus the gallery ring, as four extruded pieces. */
 function mrdUpperPieces(): BuildingDef[] {
   const [cs, ct] = [-3.2, 24.4], hs = 12.8, ht = 9.1, g = 7.4, h = g * Math.tan(Math.PI / 8);
   const P = (pts: [number, number][]): V2[] => pts.map(([a, b]) => mrdAt(cs + a, ct + b));
   const piece = (id: string, name: string, pts: [number, number][]): BuildingDef => ({
-    id, name, style: 'oldCream', floors: 2, floorH: 4.0, base: 9.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, poly: P(pts),
+    id, name, style: 'oldCream', floors: 1, floorH: 3.75, base: 13.85, top: MRD_TOP.main, soffit: 'grey', roof: { parapet: 0 }, poly: P(pts),
   });
   return [
     piece('mrd_up_s', 'Prof. MRD Block — atrium upper floors (south)', [[-hs, -ht], [-hs, ht], [-h, g], [-g, h], [-g, -h], [-h, -g]]),

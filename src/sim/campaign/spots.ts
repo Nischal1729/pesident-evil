@@ -52,7 +52,7 @@ export const CAMPAIGN_SPOTS = {
   breakers: [a(D.breakers[0]), a(D.breakers[2]), a(D.breakers[1])],
   avDesk: a(D.avDesk),
   /** Meera's radio booth: the door in the east wall of the stage, up the right-hand steps */
-  booth: at(mrdAt(0.83, 62.62), 1, 0.366),
+  booth: at(mrdAt(0.83, 62.62), 2.8, 0.366),
   /**
    * The exam hall of the GJB Assessment Centre (L1, off the Quad's east colonnade): 35 of the 48 desks,
    * front row first, all facing the dais in the south; the invigilator's table (its front to the seats); the doorways

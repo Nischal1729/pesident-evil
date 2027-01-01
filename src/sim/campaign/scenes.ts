@@ -1,5 +1,5 @@
 import type { V3 } from '../shared';
-import { TERRAIN, mrdAt } from '../../world/layout';
+import { TERRAIN } from '../../world/layout';
 import { CAMPAIGN_SPOTS } from './spots';
 
 /**
@@ -105,7 +105,6 @@ function group(n: number, c: V3, rad: number, seed: number, o: Partial<CastDef> 
     return { body: f ? 'f' : 'm', clip: i ? 'listen' : f ? 'talkF' : 'talkM', at: [x, c[1], z] as V3, yaw: a + Math.PI, shirt: SHIRTS[(i * 3 + Math.floor(seed * 7)) % SHIRTS.length], t0: i * 1.7 + seed, ...o };
   });
 }
-const aud = (x: number, z: number, y = 1): V3 => { const p = mrdAt(x, z); return [p[0], y, p[1]]; };
 
 const STALL: V3 = [106, 0, -62];
 const stall: PropDef[] = [

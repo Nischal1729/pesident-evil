@@ -31,15 +31,17 @@ export function mrd(s: Stage): void {
   p('extinguisher', 2.6, 20.1, 1, { roll: 1.5, y: y + 0.087 }); { const [x, z] = W(2.6, 24); s.fallenChairs('chair', x, z, 3.2, 5, y); }
   // gallery on the 1st floor
   { const [x, z] = W(-13.4, 24); s.belongings(x, z, 2.4, 5, 6.21); s.papers(...W(-1, 17.2), 3, 4, 6.21); s.body('sheet', ...W(-10.4, 30.6), MRD_YAW.sp, 6.21); s.put('bucket', ...W(6.4, 18), 1, { y: 6.21 }); }
+  // 2nd floor: somebody had hidden up here
+  { const u = 10.21; s.papers(...W(-9, 31.6), 2.4, 4, u); s.belongings(...W(1.6, 31.2), 2, 4, u); s.put('mattress', ...W(-14.4, 20.4), MRD_YAW.sp, { y: u }); s.put('blankets', ...W(-13.4, 20.0), 0.6, { y: u }); s.cans(...W(-12.6, 20.8), 0.9, 4, u); }
   festHall(s, p, W);
   mrdYard(s);
 }
 
 /** Outside the fire exit: what the fest's crew was carrying in or out, and the staff's vehicles along the wall. */
 function mrdYard(s: Stage): void {
-  const f = s.frame(33.6, -186.6, 0.35);
+  const f = s.frame(40.6, -188.2, 0.35); // clear of the steps at the fire exit
   f.put('flightcase', 0.4, 3.6, 0.3); f.put('flightcase', 0.42, 3.6, 0.38, { y: 0.64, solid: false, force: true, shadow: false }); f.put('flightcase', 1.7, 3.2, 0.9); f.put('truss', 4.4, 2.6, 0.25, { solid: { h: 0.34 } }); f.put('truss', 4.5, 3.0, 0.2, { solid: false, force: true });
-  f.put('handtruck', 2.6, 4.2, 2.2); f.put('cable', 1.1, 2.2, 1); f.put('barrel_blue', -0.2, 4.7, 0); f.put('cardbox', 2.4, 2.2, 0.6); f.put('trashbag', -0.4, 3.0, 1); s.papers(34, -188.5, 2.4, 5);
+  f.put('handtruck', 2.6, 4.2, 2.2); f.put('cable', 1.1, 2.2, 1); f.put('barrel_blue', -0.2, 4.7, 0); f.put('cardbox', 2.4, 2.2, 0.6); f.put('trashbag', -0.4, 3.0, 1); s.papers(38, -189.2, 2.4, 5);
   s.put('coveredcar', 57.6, -178.2, 1.1); s.veh('car', 63.0, -184.0, 1.15, { color: 0x8a8f96 }); for (let k = 0; k < 5; k++) s.veh('bike', 54.6 - k * 0.95, -175.0 - k * 0.44, 2.72 + s.span(-0.08, 0.08));
   s.belongings(46, -187, 3.4, 5);
 }
@@ -51,8 +53,8 @@ function mrdYard(s: Stage): void {
  * stage front to the steps at both ends. The two blocks of chairs and the stacks are cover that can be walked round.
  */
 function festHall(s: Stage, p: (n: string, a: number, t: number, yaw?: number, o?: PutOpts) => void, W: (a: number, t: number) => [number, number]): void {
-  const c = 0.068, st = 1.006, face = PI, black: PutOpts = { color: 0xb0b1b5, repaint: true }; // seats look at the stage (+t); black stacking chairs
-  const block = (a0: number, a1: number, t0: number, t1: number, h: number) => { s.col.addPolygon([W(a0, t0), W(a1, t0), W(a1, t1), W(a0, t1)], h, 'wood', 'prop', 0); };
+  const F0 = 1.8, c = F0 + 0.018, st = F0 + 1.006, face = PI, black: PutOpts = { color: 0xb0b1b5, repaint: true }; // seats look at the stage (+t); black stacking chairs
+  const block = (a0: number, a1: number, t0: number, t1: number, h: number) => { s.col.addPolygon([W(a0, t0), W(a1, t0), W(a1, t1), W(a0, t1)], h, 'wood', 'prop', F0); };
   // two blocks of chairs, two rows deep each; the third row never got finished
   for (const [a0, n] of [[-15.0, 14], [-3.0, 10]] as const) {
     for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) p('chair', a0 + k * 0.57, 52.4 + r * 1.05, face + s.span(-0.07, 0.07), { y: c, ...black, solid: false, force: true, shadow: false });
@@ -72,19 +74,22 @@ function festHall(s: Stage, p: (n: string, a: number, t: number, yaw?: number, o
   p('truss', -18.6, 47.6, 0.5, { y: c, solid: { h: 0.34 } }); p('truss', -18.4, 47.95, 0.56, { y: c, solid: false, force: true }); p('parcan', -16.9, 48.6, 1, { y: c }); p('parcan', -16.5, 48.4, 2, { y: c });
   for (const [a, t, y] of [[-9.8, 58.3, 0.2], [-6.2, 58.4, 2.9], [-3.2, 58.35, 0.1], [4.4, 51.3, 1.4]]) p('cable', a, t, y, { y: c });
   // the stage: right of the prizes and the lectern (built with the hall) what the crew left behind
-  p('screen_fallen', -9.6, 65.2, PI + 0.1, { y: st }); p('flightcase', -14.9, 62.4, 0.3, { y: st }); p('flightcase', -14.85, 62.4, 0.15, { y: st + 0.59, solid: false, force: true, shadow: false }); p('flightcase', -0.9, 63.0, 0.5, { y: st });
-  p('truss', -7.6, 65.6, 0.08, { y: st, solid: { h: 0.34 } }); p('parcan', -11.2, 64.4, 1, { y: st }); p('parcan', -5.8, 64.6, 2.2, { y: st }); p('cable', -10.6, 63.6, 0.4, { y: st }); p('cable', -5.2, 63.4, 1.8, { y: st }); p('tv', -15.2, 61.0, PI + 0.5, { y: st });
+  p('flightcase', -14.9, 62.4, 0.3, { y: st }); p('flightcase', -14.85, 62.4, 0.15, { y: st + 0.59, solid: false, force: true, shadow: false }); p('flightcase', -0.9, 63.0, 0.5, { y: st });
+  p('truss', -7.6, 63.7, 0.03, { y: st, solid: { h: 0.34 } }); p('parcan', -11.2, 63.6, 1, { y: st }); p('parcan', -4.4, 63.6, 2.2, { y: st }); p('cable', -10.6, 63.6, 0.4, { y: st }); p('cable', -5.2, 63.4, 1.8, { y: st }); p('tv', -15.2, 61.0, PI + 0.5, { y: st });
   for (const a of [-14.1, 0.4]) p('balloons', a, 59.4, s.turn(), { y: st + 1.9, solid: false, shadow: false });
   for (const a of [-14.1, 0.4]) p('floodlight', a, 59.7, a < -5 ? PI + 0.7 : PI - 0.7, { y: st, solid: false });
   // over the floor: flags from truss to truss, the fest's posters and the sponsor's banners in a row, as on any weekday
-  for (const t of [46.4, 50.8, 55]) for (let k = 0; k < 5; k++) p('bunting', -17.6 + k * 4.95, t, s.span(-0.03, 0.03), { y: 9.1 + (k % 2) * 0.12, solid: false, big: true });
-  for (let k = 0; k < 5; k++) { const [x, z] = W(-21.6 + k * 0.12, 46.6 + k * 2.2); s.d.poster(k % 2 ? 'poster_smriti' : 'poster_fest', x, 7.55, z, MRD_YAW.sp, 1.5, undefined, { big: true }); }
-  for (const a of [-14.5, -7.05, 0.4]) p('stringlights', a, 57.6, PI, { y: 6.55, scale: 1.22, solid: false, big: true });
+  for (const t of [50.6, 54.8]) for (let k = 0; k < 5; k++) p('bunting', -17.6 + k * 4.95, t, s.span(-0.03, 0.03), { y: 12.5 + (k % 2) * 0.12, solid: false, big: true });
+  for (let k = 0; k < 5; k++) { const t = 48.4 + k * 1.95 - (k > 2 ? 0.3 : 0), [x, z] = W(t < 52.5 ? -23.44 - (t - 46.03) * 0.0805 : -23.97 + (t - 52.49) * 0.577, t); s.d.poster(k % 2 ? 'poster_smriti' : 'poster_fest', x, 9.1, z, t < 52.5 ? MRD_YAW.sp + 0.08 : MRD_YAW.sp - 0.523, 1.5, undefined, { big: true }); }
+  for (const a of [-14.5, -7.05, 0.4]) p('stringlights', a, 57.6, PI, { y: 8.1, scale: 1.22, solid: false, big: true });
   // the bags at the stage front, and the doors: here people did run
   for (const [n, a, t, o] of [['backpack', -7.1, 57.75, {}], ['backpack', -7.5, 57.9, {}], ['backpack', -6.9, 58.1, { pitch: -H, y: c + 0.15 }], ['duffel', -7.8, 57.6, {}]] as const) p(n, a, t, s.turn(), { y: c, solid: false, ...o });
-  s.trail([W(-5.4, 46.4), W(-5.9, 48.6), W(-7.0, 50.4)], 0.8, c); s.decal('blood_pool', ...W(-7.3, 50.8), 0.6, 1.8, 1.5, { y: c, alpha: 0.9 }); s.body('sheet', ...W(-17.6, 50.6), 0.7, c);
+  s.trail([W(-5.4, 39.4), W(-5.5, 43.2), W(-5.9, 48.6), W(-7.0, 50.4)], 0.8, c); s.decal('blood_pool', ...W(-7.3, 50.8), 0.6, 1.8, 1.5, { y: c, alpha: 0.9 }); s.body('sheet', ...W(-17.6, 50.6), 0.7, c);
   s.belongings(...W(8.6, 49.4), 2.2, 5, c); s.papers(...W(-5.0, 55.6), 3.2, 6, c); s.belongings(...W(-10, 49), 3, 5, c);
-  for (let k = 0; k < 9; k++) { const [x, z] = W(-5.4 + s.span(-4.6, 4.6), 39.4 + Math.floor(s.R() * 2.4) + 0.55); const fy = s.col.groundAt(x, z, 2.3); if (fy > 0.9) s.put(s.pick(['backpack', 'bottle', 'helmet', 'papers_b', 'cans', 'slippers', 'shoe']), x, z, s.turn(), { y: fy + 0.01 }); }
+  // under the balcony: bags along the wall, a shelter for one night; on the balconies what was left in the rows
+  s.belongings(...W(-13.5, 41.6), 2.2, 5, c); s.papers(...W(0.5, 43.6), 2.4, 4, c); p('mattress', -17.4, 42.6, 0.5, { y: c }); p('blankets', -16.4, 41.9, 1.2, { y: c }); p('cardbox', -11.9, 39.9, 0.3, { y: c }); p('carton', -11.2, 40.0, 1.2, { y: c });
+  for (const [fl, t, n] of [[4.8, 46.5, 4], [8.92, 45.5, 3]]) for (let k = 0; k < n; k++) { const [x, z] = W(-15 + k * 6.2 + s.span(-1, 1), t); s.put(s.pick(['backpack', 'bottle', 'papers_b', 'cans', 'slippers', 'shoe']), x, z, s.turn(), { y: fl + 0.01, solid: false }); }
+  s.papers(...W(-5.4, 46.2), 1.6, 4, 4.81); s.papers(...W(-5.4, 45.2), 1.4, 3, 8.93);
 }
 
 /** BE block: Dr. Kamath's floor is at the top; below it the building did not hold. */
