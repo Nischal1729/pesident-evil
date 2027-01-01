@@ -179,6 +179,8 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
 2. `build_bodies.py [id]` (numpy): `bodies.py` says which avatar becomes which body and what happens to it: `hair.py` (cuts), `cloth.py`
    (kurtas: panels slit at the sides that move with the legs), `accessory.py` (backpack, lanyard, ID card), `paint.py` (skin, dirt, wounds),
    `deform.py` (the specials' shapes). Out comes one 1024 px atlas per body: detail + tint, normal + roughness, and a mask.
+   Survivors: `facemap.py [id]` next (numpy, scipy, Pillow): `public/models/characters/face_<id>.webp`, the front of the head at the full resolution of the
+   photograph (see "Skin of a face"), the shared `face_lines.webp`, and `facemap.json`, where the atlas lies in that map. `pack.mjs` needs both.
 3. `pack.mjs [id]` → GLB, meshopt + WebP, 270–420 KB: nodes `lod0..2`: survivors about 9000 / 3600 / 1300 triangles, infected 6500 / 2600 / 900.
    No glTF skin: `JOINTS_0` indexes the shared bone list of `rig.py` / `src/render/chars/rig.ts`. It calls `finish.mjs` first, which takes
    the avatars' own hair off, closes the holes that leaves and presses heads modelled as a bell of hair back to a skull.
@@ -218,8 +220,17 @@ Thirteen survivors (`s_*`; three of them are the bus driver, the nurse and the c
   texture, nothing is added to the draw calls, and nobody beyond that level is worked out. Blinking, small jumps of the eyes, breath and restless brows come by themselves.
   `view.face` (null on the infected): `look(point | null, head = 0.6)` eyes, and the head by that share (the vector is kept: move it and they follow);
   `set(mood, weight = 1, seconds = 0.5, add = false)`, `close(0..1, seconds)`, `blink()`, `say(mouth shapes | null, loudness)` (fed by `lips.ts`), and the numbers `tears`, `effort`
-  (out of breath), `free` (how much the head may turn). `view.eyesAt(out)`: the point between somebody's eyes. In a scene: `CastDef.mood` and `CastDef.eyes`.
+  (out of breath), `free` (how much the head may turn). Teeth, tongue and cheeks are the avatar's own, shaded in the fragment shader (`aFace.y`).
+  The lips follow the recording: `audio/visemes.ts` turns the words of a line into sounds and lays them on its loudness and hiss when it starts (3 to 30 ms,
+  once per line), `voices.ts` hands the mouth of this moment to `story/lips.ts`, which also gives the squad its looks and moods in play. `view.eyesAt(out)`: the point between somebody's eyes. In a scene: `CastDef.mood` and `CastDef.eyes`.
   Pictures: `tools/test/faces.mjs` (any cast, lens, light, expression).
+* **Skin of a face** (`chars/facemap.ts`, `tools/characters/facemap.py`): 1024 x 2048 per survivor, 80 to 430 KB, fetched when somebody with this face is near or
+  plays in a scene, seven at most in memory. Pores, creases, lids and lips come from the avatar's photograph without its light, make-up and hair; brows, lashes,
+  moustaches, beards and sideburns are drawn hair by hair; `WHO` in `facemap.py` says who has which. `relief.py` copies the same face, small, into the body's
+  atlas for people further away, and evens the tone of ears and neck. All thirteen heads share one layout, so a place in the map is the same place on every
+  face. `face_lines.webp` holds the folds (forehead, frown, smile, age): they deepen with the expression and with `Skin.age`. `Look.marks` gives a person
+  `age`, `bindi`, `glasses` (bodies in `glasses.ts` only: a frame folded away unless worn) and a fixed haircut (`cut`).
+  The bodies of Rahul and Ananya belong to them alone (`SQUAD`), and everybody with a name has one face, in scenes and in play.
 * The infected: body and shirt colour are taken in turn by `z.id` (no twins in a row), the rest comes from `z.variant`. `Skin.pattern` weaves plaid,
   checks or stripes into a shirt. Blood follows a baked field, opened up per person by large patches of noise and streaked along gravity; where the
   field peaks a wound is cut in, with a torn rim and a dark hole (relief from the same height as folds and pores).
@@ -349,8 +360,8 @@ Sandbags, bins, the weapon cupboards, first-aid tables and the frag crate come f
 
 A scene is data: shots (camera path, lens, length), `cast` (who stands where, which clip, what they wear, `need`: only if rescued),
 props, lights and a built set (`booth`, `bus`). The script runs in the simulation (`Ctx.cutscene`), so a co-op client sees the same scene
-through `shared.scene`; `Ctx.cue(id)` cuts to the shot of that name when the script reaches a line. `lips.ts` opens the speaker's jaw with
-the loudness of the recording. `mood: [[0, 'worried', 0.6], [4.2, 'smile', 0.5, 1.2]]` and `eyes: [[0, 'nasreen'], [3, 'camera', 0], [5, null]]` give the cast
+through `shared.scene`; `Ctx.cue(id)` cuts to the shot of that name when the script reaches a line. `lips.ts` moves the speaker's lips with
+the words of the recording. `mood: [[0, 'worried', 0.6], [4.2, 'smile', 0.5, 1.2]]` and `eyes: [[0, 'nasreen'], [3, 'camera', 0], [5, null]]` give the cast
 expressions and somebody to look at (seconds of the shot; see "Living faces"). Solo: hold E to skip; co-op: everybody has to.
 
 ## Sound — `src/audio/`, `src/core/AudioBridge.ts`

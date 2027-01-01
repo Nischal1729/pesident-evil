@@ -6,7 +6,7 @@
  * LIGHTS  day, shade, dusk, lamp (night with the scenes' film light), night
  * MM, D   lens (35 mm film: 24 mm high) and distance in metres
  * FACE    expressions `name=weight`, `+` mixes them: smile=0.7+blink=0.3; several separated by commas make a column each (with one view)
- * LOOK    x,y,z metres from the head where they look (x their left, z ahead); SAY=line id at SAY_T seconds
+ * LOOK    x,y,z metres from the head where they look (x their left, z ahead);  SAY=line id, SAY_T=0.4,0.8: the mouth at these seconds of the recording, a column each (decoded, never played)
  * CELL    size of a picture on the sheet (400x500), SINGLE=1 also saves each picture
  */
 import { writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ import path from 'node:path';
 export const options = { size: '800x1000' };
 export default async (t) => {
   const env = process.env, cast = (env.CAST ?? 'rahul,ananya,manjunath,meera').split(','), lights = (env.LIGHTS ?? 'day').split(','), mm = +(env.MM ?? 50), D = +(env.D ?? 0.6);
-  const views = (env.VIEWS ?? 'front:8,quarter:42,side:88').split(',').map((v) => { const [n, a, h = 0] = v.split(':'); return [n, +a, +h]; }), faces = env.FACE ? env.FACE.split(',') : [''];
+  const views = (env.VIEWS ?? 'front:8,quarter:42,side:88').split(',').map((v) => { const [n, a, h = 0] = v.split(':'); return [n, +a, +h]; }), faces = env.SAY ? (env.SAY_T ?? '0.5').split(',').map((q) => `t${q}`) : env.FACE ? env.FACE.split(',') : [''];
   const [cw, ch] = (env.CELL ?? '400x500').split('x').map(Number), fov = (2 * Math.atan(12 / mm) * 180) / Math.PI;
   const AT = { day: [112, -66], shade: [84, -84], dusk: [112, -66], lamp: [112, -66], night: [84, -84] }, TOD = { day: 0.1, shade: 0.1, dusk: 0.42, lamp: 1, night: 1 };
   await t.start({ hud: false, freeze: true, game: { mode: 'campaign', chapter: 0, difficulty: 'core' } });
@@ -26,7 +26,7 @@ export default async (t) => {
   for (const light of lights) {
     const [x, z] = AT[light] ?? AT.day;
     await t.evaluate((tod) => { const w = game.world; w.timeOfDay = tod; if (w.shared) w.shared.timeOfDay = tod; game.lastTod = -1; }, TOD[light] ?? 0.1);
-    await t.evaluate(async ({ cast, x, z, lamp, look, say, sayT, still }) => {
+    await t.evaluate(async ({ cast, x, z, lamp, look, say, face0, still }) => {
       const C = await import('/src/story/Cutscenes.ts'), { lightPool } = await import('/src/render/LightPool.ts'), g = game, m = g.chars, lib = g.charLib, w = g.world, B = await import('/src/render/chars/rig.ts');
       const ctx = { ...m.context, focus: null, physics: null, ground: () => w.collision.groundAt(x, z, 3) };
       for (const v of window.LAB ?? []) v.dispose();
@@ -47,7 +47,7 @@ export default async (t) => {
         const s = m.sync.bind(m), L = new THREE.Vector3();
         m.sync = (a, al, dt, cp) => {
           window.labT += dt;
-          for (const v of window.LAB) { v.at(still ? 2 + dt * 0 : window.labT, cp); }
+          for (const v of window.LAB) { if (window.labTrack) { window.labV.mouthAt(window.labTrack, window.labSay ?? 0, window.labM); v.face?.say(window.labM, 0.5); } v.at(still ? 2 + dt * 0 : window.labT, cp); }
           m.extras = window.LAB; m.hideWorld = true; s(a, al, dt, cp);
           if (window.labLamp) { // the scenes' film light (Cutscenes.light)
             const h = window.labHead(window.labAt), cam = g.engine.camera.position, dx = cam.x - h.x, dz = cam.z - h.z, d = Math.hypot(dx, dz) || 1, r = 1.1, c = Math.cos(0.95), q = Math.sin(0.95), ux = dx / d, uz = dz / d;
@@ -58,11 +58,16 @@ export default async (t) => {
       }
       // the middle between the eyes, in the world
       window.labHead = (i) => { const v = window.LAB[i], d = v.pool.data, o = v.pool.at(v.row) + B.B.Head * 12, e = v.body.eye, q = [0, e.y, e.z]; return { x: d[o] * q[0] + d[o + 1] * q[1] + d[o + 2] * q[2] + d[o + 3], y: d[o + 4] * q[0] + d[o + 5] * q[1] + d[o + 6] * q[2] + d[o + 7], z: d[o + 8] * q[0] + d[o + 9] * q[1] + d[o + 10] * q[2] + d[o + 11] }; };
-      window.labDo = (i, face) => { const v = window.LAB[i], F = v.face; if (!F) return; F.test?.(face); if (look) { const h = window.labHead(i); F.look(L2.set(h.x + look[0], h.y + look[1], h.z + look[2])); } if (say) F.sayAt?.(say, sayT); };
+      window.labDo = (i, face) => { const v = window.LAB[i], F = v.face; if (!F) return; if (face[0] === 't' && window.labTrack) { window.labSay = +face.slice(1); F.test?.(window.labFace); } else F.test?.(face); if (look) { const h = window.labHead(i); F.look(L2.set(h.x + look[0], h.y + look[1], h.z + look[2])); } };
       const L2 = new THREE.Vector3();
-      void 0;
-    }, { cast, x, z, lamp: light === 'lamp', look: env.LOOK ? env.LOOK.split(',').map(Number) : null, say: env.SAY ?? '', sayT: +(env.SAY_T ?? 1), still: !env.MOVE });
+      if (say) {
+        const V = (window.labV = await import('/src/audio/visemes.ts')), S = await import('/src/sim/campaign/script.ts'), K = await import('/src/audio/barks.ts');
+        const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await fetch(`/audio/vo/${say}.mp3`)).arrayBuffer());
+        window.labTrack = V.align(buf, (S.SCRIPT[say] ?? K.BARKS[say]).text); window.labM = new Float32Array(V.VISEMES.length); window.labFace = face0;
+      }
+    }, { cast, x, z, lamp: light === 'lamp', look: env.LOOK ? env.LOOK.split(',').map(Number) : null, say: env.SAY ?? '', face0: env.FACE ?? '', still: !env.MOVE });
     await t.evaluate(([w, h]) => { const c = (window.SHEET = document.createElement('canvas')); c.width = w; c.height = h; window.SCTX = c.getContext('2d'); window.SCTX.imageSmoothingQuality = 'high'; }, [cols * cw, cast.length * ch]);
+    await t.evaluate(async () => { for (const v of window.LAB) v.body.skinMap?.want(0); await new Promise((r) => setTimeout(r, 1500)); }); // (the close-up skin)
     await t.step(3);
     for (let i = 0; i < cast.length; i++) for (let f = 0; f < faces.length; f++) for (let k = 0; k < views.length; k++) {
       const [n, deg, up] = views[k];

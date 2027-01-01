@@ -237,8 +237,8 @@ export function siren(c: Ctx, id: string, at: Spot): void {
 
 export interface Rescue { id: 'leela' | 'shanthamma' | 'zoya' | 'kiran'; name: string; voice: 'male' | 'female'; look: Look; service: string }
 export const RESCUES: Rescue[] = [
-  { id: 'leela', name: 'Sister Leela', voice: 'female', look: { body: 'female', skin: '#a36a45', hair: '#0e0c0b', shirt: '#e8e6e0', pants: '#e8e6e0', shoes: '#f2f2f2', seed: 71 }, service: 'a med point in the lounge' },
-  { id: 'shanthamma', name: 'Shanthamma', voice: 'female', look: { body: 'female', skin: '#8d5a3b', hair: '#2a1d14', shirt: '#7a1f2b', pants: '#5b3a8c', shoes: '#6b4a2e', seed: 72 }, service: 'the food counters at half price' },
+  { id: 'leela', name: 'Sister Leela', voice: 'female', look: { body: 'female', skin: '#a36a45', hair: '#0e0c0b', shirt: '#e8e6e0', pants: '#e8e6e0', shoes: '#f2f2f2', seed: 71, marks: { age: 0.25, bindi: true } }, service: 'a med point in the lounge' },
+  { id: 'shanthamma', name: 'Shanthamma', voice: 'female', look: { body: 'female', skin: '#8d5a3b', hair: '#2a1d14', shirt: '#7a1f2b', pants: '#5b3a8c', shoes: '#6b4a2e', seed: 72, marks: { age: 0.6, bindi: true } }, service: 'the food counters at half price' },
   { id: 'zoya', name: 'Zoya (NCC)', voice: 'female', look: { body: 'female', skin: '#c68e62', hair: '#161210', shirt: '#4c5a35', pants: '#4c5a35', shoes: '#111111', seed: 73 }, service: 'grenades and Molotovs in the lounge' },
   { id: 'kiran', name: 'Kiran (robotics)', voice: 'male', look: { body: 'male', skin: '#8d5a3b', hair: '#161210', shirt: '#e2701f', pants: '#2b3a55', shoes: '#f2f2f2', seed: 74 }, service: 'cheaper weapon upgrades' },
 ];

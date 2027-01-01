@@ -320,11 +320,12 @@ function occlude(g) {
   }
 }
 
-/** The crown of this one's cap was filed under hair: everything above the line from the brim to the back of the ears is cap. */
+/** The crown of this one's cap was filed under hair: everything above the line from the brim to the back of the ears is cap, but for what lies in the face's piece of the atlas. */
 function cap(id, g) {
   if (id !== 's_m3') return;
-  const eye = eyesOf(g);
-  for (let i = 0; i < g.reg.length; i++) if (g.reg[i] === HAIR && g.pos[i * 3 + 1] - eye[1] > 0.047 - 0.38 * (eye[2] + 0.045 - g.pos[i * 3 + 2])) g.reg[i] = 4;
+  const eye = eyesOf(g), [a, b, c, d] = JSON.parse(readFileSync(path.join(import.meta.dirname, 'facemap.json'), 'utf8'))[id];
+  const face = (i) => { const x = g.uv[i * 2] * a + b, y = g.uv[i * 2 + 1] * c + d; return x > -0.05 && x < 1.05 && y > -0.05 && y < 1.05; };
+  for (let i = 0; i < g.reg.length; i++) if (g.reg[i] === HAIR && !face(i) && g.pos[i * 3 + 1] - eye[1] > 0.047 - 0.38 * (eye[2] + 0.045 - g.pos[i * 3 + 2])) g.reg[i] = 4;
 }
 
 export function finish(id, g, meta, dir) {

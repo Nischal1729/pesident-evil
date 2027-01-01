@@ -145,11 +145,11 @@ export class Voices {
     return true;
   }
 
-  /** How loud every line being spoken is at this moment (0..1), by line id: mouths move with it. */
-  levels(out: Map<string, number>): void {
+  /** Every line being heard: how far into the recording (seconds), the recording, how loud (0..1). */
+  spoken(out: Map<string, { t: number; buf: AudioBuffer; loud: number }>): void {
     out.clear();
-    const now = this.host?.ctx.currentTime ?? 0;
-    for (const p of this.story ? [this.story, ...this.others] : this.others) { const i = Math.floor((now - p.t0) * p.rate / ENV); if (i >= 0 && i < p.env.length) out.set(p.id, p.env[i]); }
+    const c = this.host?.ctx, now = (c?.currentTime ?? 0) - Math.min(0.3, c?.outputLatency || 0); // what the ear gets, not what was sent off
+    for (const p of this.story ? [this.story, ...this.others] : this.others) { const t = (now - p.t0) * p.rate, i = Math.floor(t / ENV); if (i >= 0 && i < p.env.length && p.src.buffer) out.set(p.id, { t, buf: p.src.buffer, loud: p.env[i] }); }
   }
 
   get speaking(): string | null { return this.story ? this.story.id : null; }

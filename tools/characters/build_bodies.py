@@ -656,7 +656,7 @@ def build(bid):
     wt /= wt.sum(1, keepdims=True)
     bind = rig.BIND_F if female else rig.BIND_M
     geo = dict(pos=P1[used], nrm=N1[used], uv=UV[used], reg=regv[used], joints=order[used].astype(np.uint8), weights=wt[used].astype(np.float32), tris=remap[tris], grp=grp[used],
-               src=P0[used], vid=vsrc[used].astype(np.uint32), bind=bind[:W.shape[1]])
+               src=P0[used], uv0=UV0[used].astype(np.float32), vid=vsrc[used].astype(np.uint32), bind=bind[:W.shape[1]])
     if cfg.get('nape'):  # shoulder-length hair modelled into the skull goes, down to the neck
         q = (regv[used] == REG['hair']) & ~card[used]
         v = geo['pos']
