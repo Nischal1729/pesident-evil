@@ -46,7 +46,7 @@ export interface KitPart { geo: THREE.BufferGeometry; kind: 'atlas' | 'label' | 
 export interface KitMover { name: string; pivot: THREE.Matrix4; parts: KitPart[] }
 export interface KitItem { name: string; kit: Kit; parts: KitPart[]; movers: KitMover[]; lamps: { name: string; geo: THREE.BufferGeometry }[]; box: THREE.Box3; tris: number; /** the same of few triangles, for far away (furniture) */ far?: KitPart[] }
 /** `mat` reads paint from vertex colours (merged cells), `plain` is the same without them (single props). */
-export interface Kit { name: KitName; items: Map<string, KitItem>; mat: THREE.MeshStandardMaterial; plain: THREE.MeshStandardMaterial }
+export interface Kit { name: KitName; items: Map<string, KitItem>; mat: THREE.MeshStandardMaterial; plain: THREE.MeshStandardMaterial; /** for the far versions */ farMat?: THREE.MeshStandardMaterial }
 
 /** Plain float copy of a (possibly quantised) mesh geometry in the frame of `m`. */
 function plain(src: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometry {
@@ -265,7 +265,7 @@ export type Room = { id: string; boxes: THREE.Box3[] };
 interface Cell { bufs: Map<string, Buf>; layer: Layer; indoor: boolean; room: Room | null }
 interface CellMesh { mesh: THREE.Mesh; box: THREE.Box3; centre: THREE.Vector3; radius: number; cull: number; shadow: number;
   /** furniture: indices of the near version, which stand first, and of the far one; 0 near: there is none. Shadows come from the far one. */
-  furn: { near: number; far: number; close: boolean } | null; parked: boolean; room: Room | null }
+  furn: { near: number; far: number; close: boolean; mats: [near: THREE.Material, far: THREE.Material] } | null; parked: boolean; room: Room | null }
 
 const CELL: Record<Layer, number> = { small: 26, big: 44, furn: 22 };
 /** Storeys: things on different floors must not share a mesh. */
@@ -456,7 +456,8 @@ export class SetDresser {
       if (c.layer === 'furn' && bk.startsWith('furn')) {
         const far = c.bufs.get('furn:far')!, near = c.bufs.get('furn');
         if (near && bk === 'furn:far') continue; // goes with the near ones
-        furn = { near: near ? near.ni : 0, far: far.ni, close: !!near };
+        const k = this.kitList.find((x) => x.name === 'furn')!;
+        furn = { near: near ? near.ni : 0, far: far.ni, close: !!near, mats: [k.mat, k.farMat ?? k.mat] };
         near?.append(far);
       }
       if (low && c.layer === 'small' && bk === 'decal') continue;
@@ -464,7 +465,7 @@ export class SetDresser {
       const flat = bk === 'decal' || bk === 'glow';
       const geo = b.geometry();
       tris += b.ni / 3;
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(geo, furn && !furn.near ? furn.mats[1] : mat);
       mesh.name = `dress:${bk}:${key}`;
       mesh.matrixAutoUpdate = false;
       mesh.receiveShadow = !flat || bk === 'decal';
@@ -523,7 +524,7 @@ export class SetDresser {
       if (c.furn) {
         const other = c.box.min.y > p.y + 2 || c.box.max.y < p.y - 1.9, f = c.furn, close = f.near > 0 && !other && d < FURN_NEAR; // another floor is never close
         if (other) cull = Math.min(cull, 30);
-        if (close !== f.close) { f.close = close; if (f.near) { if (close) c.mesh.geometry.setDrawRange(0, f.near); else c.mesh.geometry.setDrawRange(f.near, f.far); } }
+        if (close !== f.close) { f.close = close; if (f.near) { c.mesh.material = f.mats[close ? 0 : 1]; if (close) c.mesh.geometry.setDrawRange(0, f.near); else c.mesh.geometry.setDrawRange(f.near, f.far); } }
       }
       const off = d > cull || (c.room !== null && !c.room.boxes.some((b) => b.containsPoint(p)));
       if (off !== c.parked) {

@@ -23,7 +23,7 @@ class Shelf extends Map<string, KitItem> {
 let kit: Kit | null = null;
 export function furnitureKit(): Kit {
   if (kit) return kit;
-  const mat = furnitureMaterial(), k: Kit = { name: 'furn', items: new Map(), mat, plain: mat };
+  const mat = furnitureMaterial(), k: Kit = { name: 'furn', items: new Map(), mat, plain: mat, farMat: furnitureMaterial(false) };
   k.items = new Shelf(() => k);
   return (kit = k);
 }

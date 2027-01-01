@@ -96,12 +96,13 @@ const colour = (fine: boolean): string => `
 }
 `;
 
-let mat: THREE.MeshStandardMaterial | null = null;
-export function furnitureMaterial(): THREE.MeshStandardMaterial {
-  if (mat) return mat;
-  const fine = getMaterialDetail() > 0;
+const mats: (THREE.MeshStandardMaterial | undefined)[] = [];
+/** `near`: threads, creases, scratches and relief too, which nobody can see from a few metres on. */
+export function furnitureMaterial(near = true): THREE.MeshStandardMaterial {
+  const fine = near && getMaterialDetail() > 0;
+  if (mats[+fine]) return mats[+fine]!;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
-  m.name = 'kit:furn';
+  m.name = fine ? 'kit:furn' : 'kit:furn:far';
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uFuA: { value: A }, uFuB: { value: B }, uFuC: { value: C }, uFuD: { value: D }, uSfNoise: surfUniforms.uSfNoise, uSfWood: surfUniforms.uSfWood, uSfGrunge: surfUniforms.uSfGrunge });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VERT_PARS}`)
@@ -117,5 +118,5 @@ export function furnitureMaterial(): THREE.MeshStandardMaterial {
     injectWorldLighting(sh);
   };
   m.customProgramCacheKey = () => `furn_v2_${fine}`;
-  return (mat = m);
+  return (mats[+fine] = m);
 }
