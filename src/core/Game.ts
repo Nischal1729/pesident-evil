@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { drawnFloor } from '../world/drawnFloor';
+import { lean } from '../render/lean';
+import { flatUniforms, splitPrograms } from '../render/programs';
+import { LOOSE } from '../world/loose';
 import { LayeredNav } from '../sim/LayeredNav';
 import { Assets } from './Assets';
 import { AudioBridge } from './AudioBridge';
@@ -158,6 +161,7 @@ export class Game {
     this.menu.show('loading');
     this.hud = new Hud(ui);
     this.overlay = new StoryOverlay(ui, this.hud.element);
+    this.engine.renderer.domElement.addEventListener('webglcontextlost', () => { void lean.restore(); });
     this.input = new Input(this.engine.renderer.domElement);
     this.input.onPause = () => { if (this.state === 'playing') this.pause(); else if (this.state === 'paused' && this.menu.current === 'pause') this.resume(); };
     this.input.onLockChange = (locked) => {
@@ -305,6 +309,9 @@ export class Game {
     this.grenades.prewarm(true);
     this.physics.prewarm(true);
     this.tricks.prewarm(true);
+    splitPrograms(scene);
+    lean.gl = renderer.getContext() as WebGL2RenderingContext;
+    for (const t of LOOSE) for (const p of [...t.pieces, t.shade]) if (p?.home.mesh) lean.watch(p.home.mesh.geometry, ['position', 'normal', 'index']); // loose things are put back into these
     renderer.setRenderTarget(this.post.composer.inputBuffer);
     // hand every program to the driver at once, then wait without blocking the page (KHR_parallel_shader_compile)
     const compiled = renderer.compileAsync(scene, camera);
@@ -386,6 +393,9 @@ export class Game {
       this.rig.addShake(Math.min(0.6, e.amount / 40));
       this.post.hit(Math.min(1, e.amount / 30));
     });
+    // the floor map and the panes have been read from it: the campus' geometry may leave the memory (not the models loose things are made from)
+    const models = new Set<unknown>(LOOSE.flatMap((t) => t.pieces.map((p) => p.geo)));
+    lean.release(this.engine.scene.children.filter((o) => o.name === 'campus' || o.name === 'props'), (m) => models.has(m.geometry));
     this.hud.show(true);
     this.menu.show('none');
     this.state = 'playing';
@@ -735,7 +745,7 @@ export class Game {
     const client = this.coop?.role === 'client' ? this.coop : null;
     // co-op can't pause: behind the pause menu the game keeps running (with no input from this player)
     const ticking = this.state === 'playing' || (!!this.coop && this.state === 'paused');
-    const headless = document.hidden; // hidden co-op host: simulate and stream, draw nothing
+    const headless = document.hidden || lean.busy; // hidden co-op host: simulate and stream, draw nothing
     if (w && (ticking || this.state === 'gameover')) {
       if (ticking) {
         this.acc += dt;
@@ -831,6 +841,7 @@ export class Game {
       this.sky.prepare(this.engine.camera);
       this.post.render(dt, 0);
     }
+    flatUniforms(e.renderer);
     this.audio.music(dt, this.state, w);
     operaSlide.n = this.world?.shared.slide ?? 0;
     for (const u of this.campus.updatables) u(dt, this.lastTod);

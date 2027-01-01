@@ -3,7 +3,7 @@ import { wakeInterval } from '../core/wakeTimer';
 import { iceConfig, routeOf, type Route } from './ice';
 import { checkNetwork, type NetCheck } from './netcheck';
 import type { CtrlMsg } from './protocol';
-import { widen } from './punch';
+import { salvo, widen } from './punch';
 
 /**
  * Peer-to-peer transport (PeerJS). The public PeerJS broker (0.peerjs.com) only introduces the browsers; game traffic
@@ -136,7 +136,8 @@ export class NetHost {
   /** a player's connection reached us but no network path opened (see blockedMessage) */
   onJoinFailed: () => void = () => {};
   /** who knocks: open = a path was found */
-  private knocking = new Map<string, { open: boolean; since: number; asked: number }>();
+  private knocking = new Map<string, { open: boolean; since: number; asked: number; salvos: number }>();
+  private net: NetCheck | null = null;
   private tries = 0;
   private opened = false;
   private stopped = false;
@@ -155,9 +156,10 @@ export class NetHost {
 
   private async register(code: string): Promise<void> {
     this.code = code;
-    const ice = await iceConfig();
+    void checkNetwork().then((n) => { this.net = n; });
+    const [ice, cert] = await Promise.all([iceConfig(), certificate()]);
     if (this.stopped) return;
-    const peer = new Peer(PREFIX + code, { debug: 1, config: { iceServers: ice.servers } });
+    const peer = new Peer(PREFIX + code, { debug: 1, config: { iceServers: ice.servers, ...cert } });
     this.peer = peer;
     peer.on('open', () => {
       this.setStatus('');
@@ -183,8 +185,10 @@ export class NetHost {
     widen(conn.peerConnection);
     const from = (conn.metadata as Meta | undefined)?.from, who = from ?? conn.peer, now = performance.now();
     let k = this.knocking.get(who);
-    if (!k || now - k.since > 90_000) this.knocking.set(who, k = { open: false, since: now, asked: 0 });
+    if (!k || now - k.since > 90_000) this.knocking.set(who, k = { open: false, since: now, asked: 0, salvos: 0 });
     const q = k;
+    // behind a strict router ourselves: many sockets for one of their tries, and for another one some seconds later
+    setTimeout(() => { if (!q.open && q.salvos < (performance.now() - q.since < 9000 ? 1 : 2) && this.net?.kind === 'strict' && conn.peerConnection && salvo(conn)) q.salvos++; }, 3000);
     conn.on('open', () => {
       q.open = true;
       const link = new Link(conn, who, !!from);
@@ -227,8 +231,13 @@ export class NetHost {
   }
 }
 
+/** One certificate for all connections of a peer: the copies of punch.ts have to be indistinguishable. */
+const certificate = async (): Promise<RTCConfiguration> => {
+  try { return { certificates: [await RTCPeerConnection.generateCertificate({ name: 'ECDSA', namedCurve: 'P-256' } as AlgorithmIdentifier)] }; } catch { return {}; }
+};
+
 /** how long a guest keeps trying, and when it opens another pair of sockets */
-const JOIN_TIME = 42_000, TRY_AT = [0, 1500, 3500, 6000, 9000, 12_500, 16_500, 21_000, 26_000, 31_000];
+const JOIN_TIME = 50_000, TRY_AT = [0, 1500, 3500, 6000, 9000, 12_500, 16_500, 21_000, 26_000, 31_000];
 
 /**
  * Joining a room by its code. One try can fail for bad luck (see punch.ts), so there are several, started one after another and
@@ -250,9 +259,9 @@ export class NetClient {
     this.host = PREFIX + normalizeCode(code);
     let net: NetCheck | undefined;
     void checkNetwork().then((n) => { net = n; });
-    const ice = await iceConfig();
+    const [ice, cert] = await Promise.all([iceConfig(), certificate()]);
     if (this.destroyed) return;
-    const peer = this.peer = new Peer({ debug: 1, config: { iceServers: ice.servers } }), tries: DataConnection[] = [];
+    const peer = this.peer = new Peer({ debug: 1, config: { iceServers: ice.servers, ...cert } }), tries: DataConnection[] = [];
     let done = false, checking = false, missing = 0, n = 0;
     const end = (): void => { done = true; for (const t of this.timers) clearTimeout(t); this.timers = []; };
     const fail = (msg: string): void => { if (done) return; end(); peer.destroy(); if (!this.destroyed) this.onError(msg); };
@@ -283,6 +292,11 @@ export class NetClient {
       if (begun) return; // (back at the broker after a break)
       begun = true;
       for (const t of TRY_AT) later(t, () => { knock(); say(); });
+      // a strict router: many sockets for the first try that got an answer, and later for another one
+      const sent = new Set<DataConnection>();
+      for (const [t, most] of [[3000, 1], [5000, 1], [9000, 2], [12_000, 2], [16_000, 2]]) later(t, () => {
+        if (net?.kind === 'strict' && sent.size < most) for (const c of tries) if (!sent.has(c) && c.peerConnection && salvo(c)) { sent.add(c); break; }
+      });
       later(JOIN_TIME, () => fail(checking ? blockedMessage(ice.relay, net) : 'The room did not answer. Ask the host whether it is still open, then try again.'));
     });
     // a friend in the room calls: they pass on what we and the host say to each other

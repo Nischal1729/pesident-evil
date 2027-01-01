@@ -7,6 +7,7 @@ import { DOLL_N, DOLL_R, Ragdoll, type Blow } from '../chars/ragdoll';
 import type * as THREE from 'three';
 import { Loose } from './Loose';
 import { Panes } from './Panes';
+import { Dropped } from './Dropped';
 import { Casings, type CaseKind } from './Casings';
 import { drawnLift, SolidSet } from './solids';
 import { hyp } from './hyp';
@@ -34,9 +35,11 @@ const LIMP: Punch = { v: 0, all: 0.15, up: 0, r: 0.3, hold: 0.5 };
 const FULL = { low: 4, medium: 8, high: 14, ultra: 20 };
 /** spent cases lying about */
 const CASES = { low: 24, medium: 60, high: 120, ultra: 160 };
+/** magazines and weapons lying about */
+const DROPS = { low: 4, medium: 8, high: 14, ultra: 20 };
 /** what a weapon throws out, and after how long (the pump is worked) */
 const EJECT: Record<string, { kind: CaseKind; wait: number; back: number }> = {
-  pistol: { kind: 'small', wait: 0, back: 0.16 }, smg: { kind: 'small', wait: 0, back: 0.3 }, rifle: { kind: 'rifle', wait: 0, back: 0.5 }, lmg: { kind: 'rifle', wait: 0, back: 0.55 }, shotgun: { kind: 'hull', wait: 0.32, back: 0.6 },
+  cylinder: { kind: 'small', wait: 0, back: 0.2 }, pistol: { kind: 'small', wait: 0, back: 0.16 }, smg: { kind: 'small', wait: 0, back: 0.3 }, rifle: { kind: 'rifle', wait: 0, back: 0.5 }, lmg: { kind: 'rifle', wait: 0, back: 0.55 }, shotgun: { kind: 'hull', wait: 0.32, back: 0.6 },
 };
 /** blast: speed next to it (m/s) */
 const BLAST_V = 10.5;
@@ -49,6 +52,7 @@ export class Physics {
   readonly casings: Casings;
   readonly loose: Loose;
   readonly panes = new Panes();
+  readonly dropped: Dropped;
   /** the muzzle of somebody's weapon */
   muzzleOf: ((id: number) => THREE.Object3D | null) | null = null;
   private due: { t: number; id: number; weapon: string }[] = [];
@@ -71,7 +75,8 @@ export class Physics {
     this.col = col; this.full = FULL[q.name];
     this.casings = new Casings(CASES[q.name], col);
     this.loose = new Loose(q.name, col);
-    scene.add(this.casings.group, this.loose.group);
+    this.dropped = new Dropped(DROPS[q.name], col);
+    scene.add(this.casings.group, this.loose.group, this.dropped.group);
   }
 
   setQuality(q: QualityProfile): void { this.full = FULL[q.name]; }
@@ -81,6 +86,7 @@ export class Physics {
     this.world = w;
     this.col = w.collision;
     this.loose.attach(w.collision);
+    this.dropped.setCollision(w.collision);
     if (!this.panes.count) this.panes.build(this.scene);
     const ev = w.events, off = this.off;
     off.push(ev.on('hit', (e) => {
@@ -88,6 +94,8 @@ export class Physics {
       const p = e.point, n = e.normal;
       this.hits.push({ t: this.t, id: e.targetId, by: e.attackerId, x: p.x, y: p.y, z: p.z, dx: -n.x, dy: -n.y, dz: -n.z, head: e.headshot, dmg: e.damage, weapon: '' });
     }));
+    // a revolver keeps its cases until the cylinder is tipped out
+    off.push(ev.on('reload', (e) => { if (e.weapon === 'revolver' && e.stage === 'start') for (let k = 0; k < 6; k++) this.due.push({ t: this.t + 0.3 + k * 0.022, id: e.actorId, weapon: 'cylinder' }); }));
     // the shot is reported after what it hit
     off.push(ev.on('shot', (e) => this.eject(w, e.shooterId, e.weapon, !!e.predicted)));
     off.push(ev.on('shot', (e) => { if (w.role !== 'client' || e.shooterId !== w.localPlayerId || e.predicted) this.loose.shot(e.origin, e.end, e.weapon); }));
@@ -109,6 +117,7 @@ export class Physics {
     this.ran.clear(); this.lastShot.clear();
     this.due.length = 0;
     this.casings.clear();
+    this.dropped.clear();
   }
 
   /** Shader warm-up. */
@@ -129,6 +138,7 @@ export class Physics {
     if ((x - this.camX) ** 2 + (z - this.camZ) ** 2 > 22 * 22) return;
     let dx = -e[8], dz = -e[10]; const dy = -e[9] / (hyp(e[8], e[9], e[10]) || 1), l = hyp(dx, dz) || 1; dx /= l; dz /= l;
     const r = Math.random, out = 1.5 + r() * 1.1 + (c.kind === 'hull' ? -0.4 : 0), b = c.back;
+    if (weapon === 'cylinder') { this.casings.spawn(c.kind, x - dx * b, y - dy * b - 0.03, z - dz * b, -dx * r() * 0.5 - dz * (r() - 0.5) * 0.6 + this.velX(s), -0.4 - r() * 0.5, -dz * r() * 0.5 + dx * (r() - 0.5) * 0.6 + this.velZ(s), dx, dz); return; }
     // to the right of the barrel, up, and a little back
     this.casings.spawn(c.kind, x - dx * b - dz * 0.03, y - dy * b + 0.02, z - dz * b + dx * 0.03,
       -dz * out - dx * (0.2 + r() * 0.6) + this.velX(s), 1.2 + r() * 1.1, dx * out - dz * (0.2 + r() * 0.6) + this.velZ(s), dx, dz);
@@ -224,6 +234,7 @@ export class Physics {
     while (this.blasts.length && this.t - this.blasts[0].t > 0.3) this.blasts.shift();
     for (let i = this.due.length - 1; i >= 0; i--) if (this.due[i].t <= this.t) { const q = this.due[i]; this.due.splice(i, 1); this.throwCase(q.id, q.weapon); }
     this.casings.update(dt);
+    this.dropped.update(dt, cam.x, cam.z);
     if (this.world && this.dolls.length) this.trample(dt);
     this.loose.update(dt, this.world, cam);
   }

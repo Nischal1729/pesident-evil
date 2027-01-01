@@ -69,6 +69,7 @@ export const DRESSING_ANCHORS = {
     A('s_food_court', -8.87, 0, 47.42, -H), A('s_yard', 131.2, 0, 20.4, PI), A('s_hostel_alley', -6.4, 0, 98.0, H), A('s_hostel_east', 50.8, 0, 99.2, -H),
     A('s_opera_foyer', 41.5, 6, -7.6, 0), A('s_opera_stage', 50.9, 7, -1.7, 0), A('s_opera_green', 64.2, 7, -1.9, -H), A('s_opera_booth', 39.5, 15.9, 33.9, 0),
     A('s_coffee', 25.7, 0.3, -100.1, -H), A('s_p52_table', 40.6, 3.15, -102.3, 0), A('s_p52_desk', 28.6, 3.15, -102.3, -H), A('s_p52_bay', 50.2, 3.15, -106.7, PI),
+    A('s_gym_bags', 8.6, -3.2, -93.3, 0), A('s_gym_shelf', 21.3, -3.2, -94.4, 0), A('s_gym_lockers', 21.75, -6.3, -98.6, -H),
     A('s_audi1_desk', 52.4, 0, -13.6, PI), A('s_audi1_stage', 38.1, 0.85, 22.7, PI), A('s_audi1_corr', 22.3, 0, 32.9, H),
   ],
   // --- 12 open places a crate can fall to

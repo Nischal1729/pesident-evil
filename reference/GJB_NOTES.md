@@ -254,7 +254,7 @@ balustrades).
 
 | Topic | Finding | Change |
 |---|---|---|
-| Ground storey | H: G is a real storey under the Quad; its road face is a white wall with slot windows, red fire cabinets and, on the service side, big AC louvre grilles (SmHnHHxbpaE 19:36, old 0540). L: the actual room layout under the Quad (the sports hall, gym and food hall are somewhere below L1, not placed) | podium split into closed parts + an enterable wing (GJB_G); all exposed faces drawn (road face with a glass door + canopy + louvres, the corner under the porch, the north-arcade stub, the inner-court south face); plausible Indian-college interiors |
+| Ground storey | H: G is a real storey under the Quad; its road face is a white wall with slot windows, red fire cabinets and, on the service side, big AC louvre grilles (SmHnHHxbpaE 19:36, old 0540). L: the actual room layout under the Quad (the sports hall, gym and food hall lie below L1: see GJB_PLAN.md) | podium split into closed parts + an enterable wing (GJB_G); all exposed faces drawn (road face with a glass door + canopy + louvres, the corner under the porch, the north-arcade stub, the inner-court south face); plausible Indian-college interiors |
 | East entrance | H: the white portal frames a two-storey glazed volume above the ground-floor entrance (key_0105); the L1 admission atrium has the void and the stair down to G (7:03–7:30) | breezeway prism starts at the arcade soffit; L1 admission hall + L2 lounge hand-built behind two-storey glazing; portal raised to frame it; the lobby stair now lands in the hall (it used to end in the ceiling) |
 | Quad east colonnade | M: the colonnade runs the full length of the Quad | it now runs through under the east entrance block |
 | Quad floor | H: a checkerboard strip of dark/light granite down the axis, wide dark bands across (key_1150, ZyeLAVjgiYk 12:27, key_0606) | replaced the two bands + diamonds |
@@ -263,7 +263,7 @@ balustrades).
 | Drive-through soffit | H: dark grey with downlights (old 0540) | wood → dark grey |
 | L1 colliders | – | Quad and plaza columns, pergola posts, plaza desks and L1 planters registered from L1 up (they used to be pillars from the ground, which now matters under the Quad) |
 
-**Not modelled / open:** the sports hall, gym, food hall, library interiors; the covered plaza's pendants read as
+**Not modelled / open:** the library's interior (sports hall, gym and food hall are built, see GJB_PLAN.md); the covered plaza's pendants read as
 black cones in uxqjCJBCP_g 11:33 but white/tan elsewhere (kept); the raised colonnade walkway with two or three steps
 along the column bases (key_1150) is still a 0.16 m lip; the NE corner of the east wing reads as a white wall with a
 few windows at G in ZyeLAVjgiYk 10:39 (kept as the colonnade).

@@ -8,9 +8,19 @@ import type * as THREE from 'three';
 
 /** The merged mesh a part went into (filled in by SetDresser.build). */
 export interface Home { mesh: THREE.Mesh | null; /** grow what the cell is culled by */ grow: ((x: number, y: number, z: number, r: number) => void) | null }
-/** A run of vertices and indices in a merged mesh; `geo` is what they were made from, `local` its place within the item; `far`: the simple version shown from afar in place of the others. */
-export interface Piece { home: Home; geo: THREE.BufferGeometry; local: THREE.Matrix4 | null; v0: number; i0: number; far?: boolean }
+/** A run of vertices and indices in a merged mesh; `geo` is what they were made from, `local` its place within the item, `col` the colour it was painted with (see paint()); `far`: the simple version shown from afar in place of the others. */
+export interface Piece { home: Home; geo: THREE.BufferGeometry; local: THREE.Matrix4 | null; v0: number; i0: number; col: number[]; far?: boolean }
 export interface LooseThing { name: string; m: THREE.Matrix4; scale: number; pieces: Piece[]; shade: Piece | null }
+
+/** Vertex colours of a part: `c` for all of it, or the model's own (furniture), where `c` is what its tinted parts take (c[0] < 0: none) and a seed in c[3]. */
+export function paint(g: THREE.BufferGeometry, c: number[]): Uint8Array {
+  const own = g.attributes.fu ? (g.attributes.color.array as Uint8Array) : null, n = g.attributes.position.count, col = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const k = own && (c[0] < 0 || !own[i * 4 + 3]) ? own : null, o = k ? i * 4 : 0, t = k ?? c;
+    col[i * 4] = t[o]; col[i * 4 + 1] = t[o + 1]; col[i * 4 + 2] = t[o + 2]; col[i * 4 + 3] = c[3];
+  }
+  return col;
+}
 
 export interface Weight {
   /** kilograms */
