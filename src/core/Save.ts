@@ -33,11 +33,11 @@ export function keepCheckpoint(cp: Checkpoint, difficulty: Difficulty): void {
 /** Whoever was let out of a locked room, or found at the torch, stays found whatever happens after; the others belong to a choice or a mission that is played again. */
 const STAY = ['leela', 'shanthamma', 'zoya', 'kiran', 'irfan'];
 /** What is not lost with a try, or by leaving between two save points: the time it took, the people found and the files read. */
-export function keepRun(chapter: number, now: { time: number; rescued: string[]; notes: string[] }): void {
+export function keepRun(chapter: number, now: { time: number; rescued: string[]; notes: string[]; flags: Record<string, number> }): void {
   const c = loadCampaign(), cp = c.checkpoint;
   if (cp?.chapter !== chapter) return;
-  const found = now.rescued.filter((r) => STAY.includes(r));
-  const on = (q: Checkpoint): Checkpoint => ({ ...q, time: Math.max(q.time, now.time), rescued: [...new Set([...q.rescued, ...found])], notes: [...new Set([...q.notes, ...now.notes])] });
+  const found = now.rescued.filter((r) => STAY.includes(r)), told = Object.fromEntries(Object.entries(now.flags).filter(([k]) => k.startsWith('kn_'))); // (and who one has heard of: sim/campaign/knocking.ts)
+  const on = (q: Checkpoint): Checkpoint => ({ ...q, flags: { ...q.flags, ...told }, time: Math.max(q.time, now.time), rescued: [...new Set([...q.rescued, ...found])], notes: [...new Set([...q.notes, ...now.notes])] });
   saveCampaign({ checkpoint: on(cp), starts: c.starts?.map((q, i) => (q && i === chapter ? on(q) : q)) });
 }
 /** The player's own state at the start of a chapter, when they have been there (a save from before this was kept: what it has). */

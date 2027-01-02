@@ -1,6 +1,6 @@
 /**
- * "Somebody is knocking": the side goal for the four who shut themselves in. It comes up by itself, points at the real barricades, counts, whoever was freed
- * stays freed over a reload of the page, and it is gone once the last fight begins.
+ * The four who shut themselves in, and how one comes to know of them: the squad hears something near the door, or somebody calls it in. Each lead adds a line to
+ * the side goal, its marker is a barricade one can open, whoever was freed stays freed over a reload of the page, and the goal is gone once the last fight begins.
  *   node tools/test/run.mjs tools/test/knocking.mjs --quality low --size 1280x800 --out media/out
  */
 export default async (t) => {
@@ -26,11 +26,23 @@ export default async (t) => {
   await t.evaluate((k) => localStorage.setItem(k, JSON.stringify({ checkpoint: null, difficulty: 'core', unlocked: 4, best: null })), KEY); await home();
   await tap('[data-a="campaign"]'); await tap('[data-ch="2"]'); await playing();
   check(!await goal(), 'not before there is time for it');
-  let r = await ahead(240, '(w) => w.shared.objectives.some((o) => o.id === "knocking")'), g = await goal();
-  check(r.ok && g?.count[1] === 4 && g.marks === 4 && g.steps.every((s) => s[0]), `comes up by itself, ${r.s} s into the chapter`, g);
+  const spoken = () => t.evaluate(() => (window.said ?? []).filter((q) => q.startsWith('kn_')));
+  const hear = () => t.evaluate(() => { window.said = []; game.world.events.on('voice', (e) => window.said.push(e.id)); });
+  const stand = (x, y, z) => t.evaluate(([x, y, z]) => { const w = game.world; for (const s of w.survivors) if (!s.civil) { s.pos.set(x + (s === w.player ? 0 : w.rand() * 2), y, z + w.rand()); s.vel.set(0, 0, 0); s.snapshotPrev(); s.teleportSeq++; } }, [x, y, z]);
+  const has = (n) => `(w) => (w.shared.objectives.find((o) => o.id === "knocking")?.steps?.length ?? 0) >= ${n}`;
+  await hear();
+  let r = await ahead(300, has(1)), g = await goal(), L = await spoken();
+  check(r.ok && g.steps.length === 1 && /First aid/.test(g.steps[0][0]) && L.join() === 'kn_g_leela', `one is called in by itself, ${r.s} s into the chapter`, { ...g, L });
+  await stand(128.5, 0.1, 44); // the F-Block yard, where the batteries are
+  r = await ahead(120, has(2)); g = await goal(); L = await spoken();
+  check(r.ok && /Robotics/.test(g.steps[1][0]) && L.slice(1).join() === 'kn_kiran,kn_kiran2', `at the batteries, ${r.s} s: a drill upstairs`, { steps: g.steps, L });
+  await stand(133, 0.1, 15); r = await ahead(120, has(3)); g = await goal(); L = await spoken();
+  check(r.ok && /below the PIL/.test(g.steps[2][0]) && L[3] === 'kn_shanta', `nearer, ${r.s} s: steel on steel`, { steps: g.steps, L });
   const at = await t.evaluate(() => { const w = game.world, o = w.shared.objectives.find((q) => q.id === 'knocking'); return o.markers.map((m) => Object.values(w.shared.things).some((q) => q.prop === 'door_barricade' && q.state === 'ready' && Math.hypot(q.pos[0] - m[0], q.pos[1] - m[1], q.pos[2] - m[2]) < 0.1)); });
-  check(at.every(Boolean), 'every marker is a barricade one can open', at);
+  check(at.length === 3 && at.every(Boolean), 'every marker is a barricade one can open', at);
   await new Promise((q) => setTimeout(q, 1500)); await page.screenshot({ path: `${t.outDir}/knocking.jpg`, type: 'jpeg', quality: 88 });
+  await t.evaluate(() => { game.world.shared.rescued.push('irfan'); }); r = await ahead(300, has(4)); g = await goal(); L = await spoken();
+  check(r.ok && /Hostel/.test(g.steps[3][0]) && L[4] === 'kn_i_zoya', `the last is seen from the roof, ${r.s} s later`, { steps: g.steps, L });
   const free = async () => {
     const id = await t.evaluate(() => { const w = game.world, p = w.player, q = Object.values(w.shared.things).find((q) => q.prop === 'door_barricade' && q.state === 'ready'); p.pos.set(q.pos[0] + Math.sin(q.yaw) * 1.6, q.pos[1] + 0.05, q.pos[2] + Math.cos(q.yaw) * 1.6); p.vel.set(0, 0, 0); p.snapshotPrev(); p.teleportSeq++; w.handlers.get(q.id)(p); return q.id.slice(7); });
     const r = await ahead(120, `(w) => w.shared.rescued.includes("${id}")`); await ahead(1, '() => false'); return { id, ...r };
@@ -40,13 +52,14 @@ export default async (t) => {
   await home(); // closed in the middle of the chapter, no save point since
   await tap('[data-a="continue"]'); await playing();
   const now = await t.evaluate(() => [...game.world.shared.rescued]); check([one.id, two.id].every((q) => now.includes(q)), 'both still there after a reload', now);
-  r = await ahead(240, '(w) => w.shared.objectives.some((o) => o.id === "knocking")'); g = await goal(); check(r.ok && g.count[1] === 2 && g.count[0] === 0, 'the goal asks for the other two', g);
-  await free(); await free(); g = await goal(); check(!g || g.done, 'done when nobody is left', g);
+  await hear(); r = await ahead(20, has(1)); g = await goal(); L = await spoken();
+  check(r.ok && g.steps.length === 2 && !L.length, `and the two one has heard of are on the list again after ${r.s} s, without a word`, { steps: g?.steps, L });
+  await free(); await free(); g = await goal(); check(!g || g.done, 'done when the doors are open', g);
   // the last chapter: there until he begins
   await t.evaluate(() => game.quitToMenu()); await tap('[data-a="campaign"]');
   await t.evaluate((k) => { const c = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify({ ...c, checkpoint: null, starts: [] })); }, KEY);
   await tap('[data-ch="3"]'); await playing();
-  r = await ahead(120, '(w) => w.shared.objectives.some((o) => o.id === "knocking")'); check(r.ok, `chapter 4: there too, ${r.s} s in`);
+  await hear(); r = await ahead(150, has(1)); g = await goal(); L = await spoken(); check(r.ok && g.steps.length === 4 && L.join() === 'kn_last', `chapter 4: whoever is left, ${r.s} s in`, { steps: g?.steps, L });
   r = await ahead(60, '(w) => w.shared.objectives.some((o) => o.id === "quad")');
   await t.evaluate(() => { const p = game.world.player; p.pos.set(37, 6, -78); p.snapshotPrev(); p.teleportSeq++; });
   r = await ahead(60, '(w) => w.boss.fight && !w.shared.scene'); await ahead(2, '() => false'); check(r.ok && !await goal(), 'and gone in the fight', r);

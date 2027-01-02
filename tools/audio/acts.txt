@@ -1,11 +1,12 @@
 # How a line is handed to Maya 2 (stage.py): the five tags it acts on ([laughs] [sighs] [whispers] [sad] [excited]), capitals for the word with the weight,
+# (never for a word of two or three letters, nor LAB, SIP, BAD, WHO: about one in ten is spelled out, S I P; tools/audio/spelled.py finds them),
 # dots for a held breath, [pause 0.6s] for a real one. Words stay those of the subtitle. A line that is not here is given as written, with the tag of its direction.
 in_morning | [excited] Good morning, Ring Road campus! Meera here, ninety point four. It is eight oh two... and BOTH F Block lifts are ALREADY full.
 in_fest | [excited] Fest, day TWO! There are free cans at the stall by the lawn. [laughs] FREE! My four... favourite... letters.
 pa_jingle | [excited] Smriti Plus! NEVER forget again! A FREE gift from Chhatri Life Sciences... proud sponsors of your future.
 in_free | Want one? It's FREE!
 in_label | Read the warning. [pause 0.3s] May cause thirst. [pause 0.5s] Rahul, what KIND of DRINK makes you THIRSTY?
-in_sip | One sip. [pause 0.6s] [sighs] Ugh, okay, NO. That tastes like a LAB accident.
+in_sip | One sip. [pause 0.6s] [sighs] Ugh, okay, NO. That tastes like a lab accident.
 in_exam | You have THREE hours. [pause 0.6s] No talking. [pause 0.7s] NOBODY leaves... for the first forty-five minutes.
 in_late | I'm late for class. I'm late for class. I'm late for class.
 in_ten | He's been saying that for TEN minutes... [excited] Somebody CALL the clinic!
@@ -48,7 +49,7 @@ c2_dark | [whispers] There go the lights. No doors, no lifts... no transmitter. 
 c2_plan | There's a generator in the two-wheeler parking, lower level. It's EMPTY. The drivers hide their diesel all over the place. Everybody knows, nobody knows WHERE. You need TWO cans.
 c2_hum | Smriti Plus... never forget... [pause 0.5s] Oh! Sorry. [laughs] It's stuck in my head.
 c2_since | Since WHEN?
-c2_sip | Since the SIP! [laughs] It was a SMALL sip! STOP looking at me like that!
+c2_sip | Since the sip! [laughs] It was a SMALL sip! STOP looking at me like that!
 c2_torch | [whispers] Torches on. Walk, DON'T run. [pause 0.5s] Look at them... They're standing where they ALWAYS stand.
 c2_can1 | [laughs] ONE can! The drivers will be FURIOUS.
 c2_can2 | [excited] TWO! Now the lower parking. Go in from the LAWN side.
@@ -70,7 +71,7 @@ c3_lab | Doctor Kamath is in the BE Block labs, second floor. He thinks he can U
 c3_air | And the broadcast desk is in the MRD auditorium. The breakers are locked, and the man with the keys took them into his EXAM. [pause 0.4s] EVERYONE hiding on this campus has a phone with a RADIO in it! They only need a TIME... and a PLACE.
 c3_two | One down! There are NINE people in the lounge now! I told them about you. [pause 0.5s] I told them TWICE... apparently.
 c3_one | [excited] ONE left... and you're OUT of here!
-sq_you | Did you NOTICE? [pause 0.4s] She always says, [pause 0.25s] YOU can leave. [pause 0.5s] Never, [pause 0.25s] WE can leave.
+sq_you | Did you NOTICE? [pause 0.4s] She always says, [pause 0.25s] YOU can leave. [pause 0.5s] Never, [pause 0.25s] we can leave.
 rc_ask | [whispers] Rahul... What is the ONE word... NOBODY on this campus ever sleeps through?
 rc_shout | [excited] ATTENDANCE!!
 rc_wow | [whispers] Hands UP... Every... single... ONE! [pause 0.7s] [laughs] Is THIS what teachers feel like?
@@ -239,7 +240,7 @@ op_a2 | [sad] Nisha...? [pause 0.8s] Did you EAT?
 op_a3 | [sad] She ATE, Vasantha. She ate. [pause 0.9s] Sit. I am COMING down.
 op_a4 | [whispers] That was NEW. [pause 0.5s] They NEVER say anything new.
 op_a5 | [sighs] You people GO. [pause 0.6s] I have... a GOOD seat.
-op_stay | I'll keep the LIGHTS on till your bus comes. They won't hurt me now. [pause 0.7s] And there is a speaker on the porch. [laughs] If it gets BAD outside... I can CLAP for you.
+op_stay | I'll keep the LIGHTS on till your bus comes. They won't hurt me now. [pause 0.7s] And there is a speaker on the porch. [laughs] If it gets bad outside... I can CLAP for you.
 op_clap1 | TOO many of them. Wait. [pause 0.3s] ONE standing ovation... coming UP!
 op_clap2 | [excited] APPLAUSE! GO!!
 op_b1 | [sad] Okay... [pause 0.7s] Okay. SHE would say the same thing. First see that the child EATS. [pause 0.5s] Then... sit and CRY.
@@ -370,3 +371,15 @@ af_ask | Name.
 af_adi | Aditya, sir.
 af_once | Once. [pause 0.8s] [sighs] Good. [pause 0.4s] Go in.
 af_meera | Good morning, Ring Road campus. This is... one second, I have it written down. [pause 0.5s] This is... Meera. It is eight oh two. [pause 0.5s] And I have NEVER said this before.
+# ---- who is still shut in
+kn_kiran | Wait. [pause 0.7s] Is that a DRILL? Upstairs, in the robotics lab. Who is drilling... at THIS hour?
+kn_kiran2 | Somebody whose PROJECT is due. Come on.
+kn_shanta | [whispers] Listen. Steel on STEEL, below the PIL. [pause 0.8s] THEY don't keep time. That's a PERSON.
+kn_leela | Somebody in the FIRST AID tent just sneezed. [pause 0.9s] And said... EXCUSE me.
+kn_zoya | Behind that door somebody is COUNTING. Out LOUD. [pause 0.7s] Thirty-nine. Forty. [pause 0.7s] I think... she's counting THEM.
+kn_m_kiran | I have a message from the ROBOTICS lab, above the PIL. It says, stuck, send HELP. [pause 0.5s] And ALSO... a nine volt battery.
+kn_m_shanta | A lady just RANG me, from the store below the PIL. I asked how many of them are TRAPPED. [pause 0.5s] She asked... if I have EATEN.
+kn_i_zoya | Irfan here. HOSTEL yard, end of the alley. Somebody is flashing a TORCH at me. I flashed back. [pause 0.7s] She corrected my SPELLING.
+kn_m_zoya | The HOSTEL yard is on the line, end of the alley. She gave me her RANK before her name. She says she's NOT trapped. [pause 0.4s] She's holding a POSITION.
+kn_g_leela | Sister Leela was in the first aid tent this morning. Next to my gate. [pause 0.8s] THAT one does NOT leave her patients.
+kn_last | The bus will not WAIT... and there are STILL people shut in. [pause 0.8s] I have the KEYS. I do not have the LEGS.

@@ -238,6 +238,18 @@ export const SCRIPT: Record<string, Line> = {
   af_once: { who: 'manjunath', text: '... Once. ... Good. Go in.' },
   af_meera: { who: 'meera', text: 'Good morning, Ring Road campus. This is... one second, I have it written down. This is Meera. It is eight oh two. And I have never said this before.' },
   // ---------------------------------------------------------------- rescues
+  // how one comes to know of them: the squad hears something near the door, or somebody calls it in
+  kn_kiran: { who: 'rahul', text: "Wait. ... Is that a drill? Upstairs, in the robotics lab. Who is drilling at this hour?" },
+  kn_kiran2: { who: 'ananya', text: "Somebody whose project is due. Come on." },
+  kn_shanta: { who: 'ananya', text: "Listen. Steel on steel, below the P I L. ... They don't keep time. That's a person." },
+  kn_leela: { who: 'rahul', text: "Somebody in the first aid tent just sneezed. ... And said excuse me." },
+  kn_zoya: { who: 'rahul', text: "Behind that door somebody is counting. Out loud. ... Thirty-nine. Forty. ... I think she's counting them." },
+  kn_m_kiran: { who: 'meera', text: "I have a message from the robotics lab, above the P I L. It says, stuck, send help. And also, a nine volt battery." },
+  kn_m_shanta: { who: 'meera', text: "A lady just rang me from the store below the P I L. I asked how many of them are trapped. She asked if I have eaten." },
+  kn_i_zoya: { who: 'irfan', text: "Irfan here. Hostel yard, end of the alley. Somebody is flashing a torch at me. I flashed back. ... She corrected my spelling." },
+  kn_m_zoya: { who: 'meera', text: "The hostel yard is on the line, end of the alley. She gave me her rank before her name. She says she's not trapped. She's holding a position." },
+  kn_g_leela: { who: 'manjunath', text: "Sister Leela was in the first aid tent this morning. Next to my gate. ... That one does not leave her patients." },
+  kn_last: { who: 'manjunath', text: "The bus will not wait, and there are still people shut in. ... I have the keys. I do not have the legs." },
   leela_hi: { who: 'leela', text: "I have bandages, antiseptic and no patience. Get me out and I'll set up in your lounge." },
   leela_ok: { who: 'leela', text: 'Good. Now stop bleeding on my shoes.' },
   shanta_hi: { who: 'shanthamma', text: 'You children have eaten? No? Then open this door.' },

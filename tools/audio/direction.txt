@@ -384,3 +384,15 @@ af_ask | talk | 2 | 0 | easy | Name | fall | dry, flat, official old guard | As 
 af_adi | talk | 3 | 0 | easy | Aditya | fall | a puzzled young man, simple and polite | He says it once.
 af_once | low | 2 | 2 | slow | Once, in | fall | low, quiet old guard, held back, warm but brief at the end | Reads the card; waits for a second time that does not come. The relief is only in the breath before "Good".
 af_meera | low | 4 | 3 | easy | Meera, never | fall | light, awake, a little nervous, smiling, reading from a sheet of paper | Nineteen days later, her first morning back. No radio sparkle. "One second" is real searching; she reads her own name with curiosity; the last sentence is a small wonder.
+# ---- who is still shut in
+kn_kiran | low | 5 | 0 | easy | drill, this | rise | hushed, puzzled, half amused young man, listening upwards | Stops walking, a hand up. The question at the end is a real one, and a little funny.
+kn_kiran2 | low | 4 | 2 | easy | due | fall | dry, warm, a smile in the voice, quiet | Answers Rahul at once. Relieved: that is a person, and she knows the kind.
+kn_shanta | low | 5 | 1 | easy | steel, person | fall | hushed, concentrated, then quietly hopeful young woman | Head tilted, counting the beats. The hope comes only with the last word.
+kn_leela | low | 4 | 2 | easy | sneezed, excuse | fall | hushed, astonished, slowly delighted young man | Whispered to the others outside the tent. The pause is him working out what it means.
+kn_zoya | low | 5 | -1 | easy | counting, them | fall | hushed, listening, impressed and a little afraid young man | Ear towards the barricade. Says the two numbers along with her; then it reaches him.
+kn_m_kiran | talk | 5 | 3 | easy | help, battery | fall | bright, warm radio host, holding back a laugh | Reads it off a slip. She likes this one already.
+kn_m_shanta | talk | 5 | 3 | easy | rang, eaten | fall | warm, amused radio host, touched at the end | The joke turns soft on the last word: nobody has asked her that today.
+kn_i_zoya | talk | 5 | 2 | easy | torch, spelling | fall | friendly canteen man over a radio, excited, then mildly insulted | He taught himself those signals tonight and was proud of them.
+kn_m_zoya | talk | 5 | 2 | easy | rank, position | fall | bright, quick radio host, impressed and amused | Repeats the last words in the cadet's own dignity.
+kn_g_leela | low | 3 | -1 | slow | gate, patients | fall | quiet old guard, worried, full of respect | He has been counting heads in the lounge, and one is missing. Says it to the floor, and then looks up.
+kn_last | talk | 4 | -1 | slow | still, legs | fall | tired, dignified old gate guard asking for help without asking | Holds out the keys. The last sentence costs him something.

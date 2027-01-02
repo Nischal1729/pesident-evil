@@ -15,6 +15,7 @@ import { seatExam, Timetable, wakeAll } from './timetable';
 import { CARS } from '../../world/hot';
 import { encore, encoreQuad } from './encore';
 import { thirteenth } from './thirteenth';
+import { knocking } from './knocking';
 import { fireTrap, ammoBox, armoury, canCrate, kitSquad, lostFound, medPoint, perkCounter, RESCUES, rescue, riotCrate, searchSpot, siren, squadLocker, vestRail, workbench } from './services';
 
 /** Residents per part of the campus (director.ts fills them when someone comes near). */
@@ -225,26 +226,6 @@ export function residents(c: Ctx): void {
   }
 }
 function gone(c: Ctx, s: Survivor): void { c.w.removeSurvivor(s.id); c.w.events.emit('civil', { id: s.id, gone: true, name: s.name, look: s.look, voice: s.voice }); }
-
-/** Who is still shut in somewhere: one side goal with a line for each place, from the second chapter until the bell in the Quad. */
-function* knocking(c: Ctx, shut: { id: string; at: { pos: V3; what?: string } }[]): Gen {
-  const w = c.w, safe = (id: string) => w.shared.rescued.includes(id), over = () => w.boss.fight || w.shared.chapter > 4;
-  yield () => w.shared.chapter > 1;
-  yield 30;
-  yield () => over() || (!c.engaged && c.silent && !w.shared.scene && c.hunters() < 4);
-  const left = shut.filter((q) => !safe(q.id));
-  if (!left.length || over()) return;
-  const o = c.objective({ id: 'knocking', title: 'Somebody is knocking', detail: 'Hold [E] at the barricade, then fight off what the noise brings. Whoever you free helps in the lounge and gets on the bus', optional: true, count: [0, left.length], steps: left.map((q) => ({ text: q.at.what ?? '', at: q.at.pos })) });
-  c.marks(o);
-  while (left.some((q) => !safe(q.id))) {
-    yield 0.5;
-    if (over()) { c.drop(o); return; }
-    left.forEach((q, i) => c.check(o, i, safe(q.id)));
-    const n = left.filter((q) => safe(q.id)).length;
-    if (o.count![0] !== n) c.update(o, { count: [n, left.length] });
-  }
-  c.finish(o);
-}
 
 /** What works in the lounge, given power and who has been rescued. */
 function openServices(c: Ctx): void {

@@ -446,7 +446,7 @@ export class Game {
   }
 
   /** The clock of the run goes on over lost tries and over leaving in the middle of a chapter, and whoever was found stays found. */
-  private keepRun(): void { const c = this.campaign, w = this.world; if (c && w?.script === c) keepRun(c.chapter, { time: c.playTime, rescued: w.shared.rescued, notes: w.shared.notes }); }
+  private keepRun(): void { const c = this.campaign, w = this.world; if (c && w?.script === c) keepRun(c.chapter, { time: c.playTime, rescued: w.shared.rescued, notes: w.shared.notes, flags: c.ctx.flags }); }
 
   /** "Try again" goes back to the last checkpoint of the same campaign, or a fresh endless night. */
   private failedAt = '';

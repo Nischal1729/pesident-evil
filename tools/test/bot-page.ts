@@ -123,7 +123,7 @@ export class Bot {
     w.events.on('shot', (e) => { this.lastShot = `${w.time.toFixed(1)} by ${e.shooterId === w.localPlayerId ? 'me' : 'squad'}`; if (e.shooterId === w.localPlayerId) s.shots++; });
     w.events.on('objective', (e) => { if (e.state !== 'done') this.hu?.reads(); this.say(`${e.state === 'done' ? 'done' : 'NEW '} ${e.title}`); if (e.state === 'done') s.objectives.push([e.title, Math.round(w.time)]); });
     w.events.on('chapter', (e) => this.say(`=== chapter ${e.n} ${e.title}`));
-    w.events.on('voice' as never, ((e: { id: string }) => { if (/^(sq_|pr_|air_|c4_|bell_|end_|dv_|ar_)/.test(e.id ?? '')) this.say(`"${e.id}"`); }) as never);
+    w.events.on('voice' as never, ((e: { id: string }) => { if (/^(kn_|sq_|pr_|air_|c4_|bell_|end_|dv_|ar_)/.test(e.id ?? '')) this.say(`"${e.id}"`); }) as never);
     w.events.on('gameOver', () => this.say('GAME OVER'));
     w.events.on('used', (e) => this.say(`used ${e.thing}`));
     w.events.on('special', (e) => { if (!/^(spit|scream|slam|helmet)$/.test(e.act)) this.say(`${e.type} ${e.act}`); });

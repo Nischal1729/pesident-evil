@@ -24,7 +24,7 @@ def script():
     return out
 
 def say(t):
-    for a, b in (('I D', 'ID'), ('C S', 'CS'), ('G J B', 'GJB'), ('M R D', 'MRD'), ('B E Block', 'BE Block'), (" ... ", ' [pause 0.7s] ')): t = t.replace(a, b)
+    for a, b in (('I D', 'ID'), ('C S', 'CS'), ('G J B', 'GJB'), ('M R D', 'MRD'), ('P I L', 'PIL'), ('B E Block', 'BE Block'), (" ... ", ' [pause 0.7s] ')): t = t.replace(a, b)
     return t
 
 def act(l):
