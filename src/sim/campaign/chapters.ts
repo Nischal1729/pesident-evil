@@ -270,10 +270,19 @@ function* stragglers(c: Ctx): Gen {
   c.update(o, { title: 'Hear what Divya has to say', detail: 'Stay near the gate' });
   w.shared.rescued.push('divya');
   w.touch();
-  w.walkCivil(d, [P3(1.6, 0.7), P3(9, 2.5)], 1.7);
+  const wayIn = [d, ...(r === 0 ? [a] : [])], deep = (s: Survivor): number => (s.pos.x - cx) * ix + (s.pos.z - cz) * iz;
+  // the wing in front of her, or both, folds back; it is shut behind them before anybody says a word
+  g.ajar = r === 0 ? 3 : 1;
+  yield 0.8;
+  w.walkCivil(d, [P3(1.8, 0.7), P3(5.2, 1.9)], 1.9);
+  if (r === 0) w.walkCivil(a, [P3(1.8, -0.7), P3(4.1, -0.4)], 1.6);
+  const t0 = w.time;
+  yield () => wayIn.every((s) => deep(s) > 1.5) || w.time - t0 > 8;
+  for (const s of wayIn) if (deep(s) < 1.5) { s.pos.set(...P3(1.8, s === d ? 0.7 : -0.7)); s.snapshotPrev(); }
+  g.ajar = 0;
   if (r === 0) {
-    w.walkCivil(a, [P3(1.4, -0.6), P3(7.6, 1)], 1.3);
-    yield 4;
+    yield 1.2;
+    d.yaw = Math.atan2(d.pos.x - a.pos.x, d.pos.z - a.pos.z); // she looks round at him
     yield* c.speak('dv_thanks', 'ar_name');
     const at = a.pos.clone();
     gone(c, a);
@@ -284,7 +293,7 @@ function* stragglers(c: Ctx): Gen {
     yield 0.8;
     yield* c.speak('dv_new', 'dv_card');
   } else {
-    yield 3;
+    yield 1.6;
     const at = a.pos.clone();
     gone(c, a);
     w.spawnAt('walker', at.x, at.y, at.z);

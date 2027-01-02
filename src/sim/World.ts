@@ -42,6 +42,8 @@ export interface GateState {
   activeFromWave: number;
   lastHitT: number;
   repairAcc?: number;
+  /** Wings held open for people who are asked in (1: the one at `a`, 2: the one at `b`). Only they go through: for everybody else the gate stays shut. */
+  ajar: number;
   /** Unit normal of the gate line pointing into the campus. */
   inward: V2;
 }
@@ -263,7 +265,7 @@ export class World {
     for (const d of DOORS) this.setDoor(d.id, false, true);
     if (this.role !== 'client') this.lift.reset();
     GATES.forEach((g, i) => {
-      this.gates.push({ id: g.id, index: i, a: g.a, b: g.b, hp: g.hp, maxHp: g.hp, broken: false, prismIds: gatePrisms.get(g.id) ?? [], activeFromWave: g.activeFromWave, lastHitT: -99, inward: gateInward(g.a, g.b) });
+      this.gates.push({ id: g.id, index: i, a: g.a, b: g.b, hp: g.hp, maxHp: g.hp, broken: false, prismIds: gatePrisms.get(g.id) ?? [], activeFromWave: g.activeFromWave, lastHitT: -99, ajar: 0, inward: gateInward(g.a, g.b) });
     });
   }
 
@@ -778,6 +780,7 @@ export class World {
           o.pos.x += (dx / d) * push; o.pos.z += (dz / d) * push;
         }
       }
+      if (s.civil && this.gates.some((g) => g.ajar && distToSegment(s.pos.x, s.pos.z, g.a[0], g.a[1], g.b[0], g.b[1]) < s.radius + 0.9)) continue; // on the way in through a gate that is held open
       if (this.levels) {
         this.collision.resolveBody(s.pos, s.radius, s.pos.y, s.height);
         // after every move and push this tick: nobody leaves the campus over a wall, gate or the median

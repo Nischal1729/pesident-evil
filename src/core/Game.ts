@@ -120,6 +120,8 @@ export class Game {
   private menuT = 0;
   private detach: (() => void)[] = [];
   private gateAnim = new Map<string, number>();
+  /** how far each wing stands open for people who are let in (GateState.ajar) */
+  private gateAjar = new Map<string, number[]>();
   /** Walkable ramps/stairs/podiums/decks with layered navigation (see World.levels). ?flat falls back to the old flat sim. */
   readonly multiLevel = !new URLSearchParams(location.search).has('flat');
   private lastTod = -1;
@@ -733,6 +735,7 @@ export class Game {
     this.overlay.off();
     this.campaign = null;
     // restore gates visually
+    this.gateAjar.clear();
     for (const [id] of this.campus.gates) {
       this.poseGate(id, 0);
       this.gateAnim.set(id, 0);
@@ -1002,7 +1005,10 @@ export class Game {
         panel.position.set(post[0] + cx * away, vis.closedPos[i].y, post[1] + cz * away);
         panel.quaternion.copy(base[i]).premultiply(_gateQ.setFromAxisAngle(_gateY, Math.atan2(ux, uz) * -1 + Math.atan2(cx, cz))); return;
       }
-      if (vis.pose) { vis.pose(panel, i, cur, base[i], vis.closedPos[i]); panel.position.x += shake; return; }
+      if (vis.pose) { // (a wing that is held open for somebody folds back far enough for one or two people)
+        const q = this.gateAjar.get(id)?.[i < 2 ? 0 : 1] ?? 0;
+        vis.pose(panel, i, Math.max(cur, 0.72 * q * q * (3 - 2 * q)), base[i], vis.closedPos[i]); panel.position.x += shake; return;
+      }
       const fall = cur * (Math.PI / 2 - 0.05) * (i % 2 ? 1 : 0.92);
       // the leaf's local +Z after its base yaw decides which way a +X tilt topples it; always topple inward
       _gateZ.set(0, 0, 1).applyQuaternion(base[i]);
@@ -1021,6 +1027,9 @@ export class Game {
       cur += (target - cur) * Math.min(1, dt * (g.broken ? 3 : 5));
       if (Math.abs(target - cur) < 1e-3) cur = target;
       this.gateAnim.set(g.id, cur);
+      const wings = this.gateAjar.get(g.id) ?? [0, 0];
+      this.gateAjar.set(g.id, wings);
+      for (const k of [0, 1]) wings[k] = Math.min(1, Math.max(0, wings[k] + dt * (g.ajar & (1 << k) ? 1.1 : -1.1)));
       const shake = !g.broken && w.time - g.lastHitT < 0.15 ? (Math.random() - 0.5) * 0.04 : 0;
       this.poseGate(g.id, cur, shake);
     }

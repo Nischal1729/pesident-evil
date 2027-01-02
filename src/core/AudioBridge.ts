@@ -303,7 +303,7 @@ export class AudioBridge {
     q.end();
     // doors the story locks and opens, gates pushed shut again
     for (const d of DOORS) if (d.look !== 'lift') this.swings(d.id, !!sh.locked[d.id], d.a, d.b, d.y);
-    for (const g of w.gates) this.swings(g.id, !g.broken, g.a, g.b, 0, true);
+    for (const g of w.gates) { this.swings(g.id, !g.broken, g.a, g.b, 0, true); this.swings(`${g.id}:in`, !g.ajar, g.a, g.b, 2.5); }
   }
 
   private liftWas = '';

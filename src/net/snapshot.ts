@@ -34,7 +34,7 @@ export interface BusSnap { active: boolean; running: boolean; s: number; speed: 
 export interface GrenSnap { id: number; x: number; y: number; z: number; vx: number; vz: number; rolling: boolean; can: boolean }
 export interface Snapshot {
   seq: number; time: number; tod: number; power: number; fog: number; rain: number; wave: number; state: number; stateT: number; toSpawn: number; totalKills: number;
-  surv: SurvSnap[]; zomb: ZombSnap[]; gates: { hp: number; broken: boolean; hitAgo: number }[];
+  surv: SurvSnap[]; zomb: ZombSnap[]; gates: { hp: number; broken: boolean; ajar: number; hitAgo: number }[];
   pickups: { id: number; kind: number; x: number; y: number; z: number }[];
   grenades: GrenSnap[];
   hazards: Hazard[];
@@ -119,7 +119,7 @@ export function writeSnapshot(w: Writer, world: World, seq: number): ArrayBuffer
     w.frac(a.actP);
   }
   w.u8(world.gates.length);
-  for (const g of world.gates) { w.u16(g.hp); w.u8(g.broken ? 1 : 0); w.u8(Math.min(255, (world.time - g.lastHitT) * 10)); }
+  for (const g of world.gates) { w.u16(g.hp); w.u8((g.broken ? 1 : 0) | (g.ajar << 1)); w.u8(Math.min(255, (world.time - g.lastHitT) * 10)); }
   w.u16(world.pickups.length);
   for (const p of world.pickups) { w.u32(p.id); w.u8(PICKUPS.indexOf(p.kind)); w.i16(p.pos.x * 64); w.i16(p.pos.y * 256); w.i16(p.pos.z * 64); }
   w.u8(Math.min(255, world.grenades.length));
@@ -166,7 +166,7 @@ export function readSnapshot(r: Reader, at: number): Snapshot {
     zomb.push({ id, x, y, z, yaw, type, state: fl & 31, alive: !!(fl & 32), airborne: !!(fl & 64), speed, localX, localZ, attackP, hitT, hitDirX, hitDirZ, deadT, deathVariant, variant, scale, act: af & 31, actP, gib: !!(af & 32), armor: !!(af & 64), dormant: !!(af & 128) });
   }
   const gates: Snapshot['gates'] = [];
-  for (let i = 0, n = r.u8(); i < n; i++) gates.push({ hp: r.u16(), broken: r.u8() === 1, hitAgo: r.u8() / 10 });
+  for (let i = 0, n = r.u8(); i < n; i++) { const hp = r.u16(), gf = r.u8(); gates.push({ hp, broken: !!(gf & 1), ajar: gf >> 1, hitAgo: r.u8() / 10 }); }
   const pickups: Snapshot['pickups'] = [];
   for (let i = 0, n = r.u16(); i < n; i++) pickups.push({ id: r.u32(), kind: r.u8(), x: r.i16() / 64, y: r.i16() / 256, z: r.i16() / 64 });
   const grenades: GrenSnap[] = [];
@@ -319,6 +319,7 @@ function syncPair(world: World, a: Snapshot | null, b: Snapshot, localTele: { se
     if (!g) return;
     if (gs.broken !== g.broken) world.clientGateChanged(g, gs.broken);
     g.hp = gs.hp;
+    g.ajar = gs.ajar;
     g.lastHitT = world.time - gs.hitAgo;
   });
   // pickups
