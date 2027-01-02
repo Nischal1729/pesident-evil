@@ -131,8 +131,10 @@ export function setupWorld(c: Ctx): void {
   c.shuffle(S.search).slice(0, Math.ceil(S.search.length * 0.66)).forEach((s, i) => searchSpot(c, `search${i}`, s, s.what));
   lostFound(c, 'lf_out', c.pickOne(S.lostFound));
   riotCrate(c, 'opera_crate', S.operaCrate);
-  const spots = c.shuffle(S.rescues);
-  RESCUES.forEach((r, i) => { if (!w.shared.rescued.includes(r.id) && spots[i]) c.spawn(rescue(c, r, spots[i], () => openServices(c)) as Gen); });
+  const spots = S.rescues; // (everybody has their own place: the same after a reload, and somebody can say where)
+  const shut = RESCUES.flatMap((r, i) => (!w.shared.rescued.includes(r.id) && spots[i] ? [{ id: r.id, at: spots[i] }] : []));
+  for (const q of shut) c.spawn(rescue(c, RESCUES.find((r) => r.id === q.id)!, q.at, () => openServices(c)) as Gen);
+  if (shut.length) c.spawn(knocking(c, shut));
   for (const p of w.players) w.shared.cards[p.id] ??= 1;
   if (c.flags.power) openServices(c);
   if (c.flags.sirens) S.sirens.forEach((s, i) => siren(c, `siren${i}`, s));
@@ -223,6 +225,26 @@ export function residents(c: Ctx): void {
   }
 }
 function gone(c: Ctx, s: Survivor): void { c.w.removeSurvivor(s.id); c.w.events.emit('civil', { id: s.id, gone: true, name: s.name, look: s.look, voice: s.voice }); }
+
+/** Who is still shut in somewhere: one side goal with a line for each place, from the second chapter until the bell in the Quad. */
+function* knocking(c: Ctx, shut: { id: string; at: { pos: V3; what?: string } }[]): Gen {
+  const w = c.w, safe = (id: string) => w.shared.rescued.includes(id), over = () => w.boss.fight || w.shared.chapter > 4;
+  yield () => w.shared.chapter > 1;
+  yield 30;
+  yield () => over() || (!c.engaged && c.silent && !w.shared.scene && c.hunters() < 4);
+  const left = shut.filter((q) => !safe(q.id));
+  if (!left.length || over()) return;
+  const o = c.objective({ id: 'knocking', title: 'Somebody is knocking', detail: 'Hold [E] at the barricade, then fight off what the noise brings. Whoever you free helps in the lounge and gets on the bus', optional: true, count: [0, left.length], steps: left.map((q) => ({ text: q.at.what ?? '', at: q.at.pos })) });
+  c.marks(o);
+  while (left.some((q) => !safe(q.id))) {
+    yield 0.5;
+    if (over()) { c.drop(o); return; }
+    left.forEach((q, i) => c.check(o, i, safe(q.id)));
+    const n = left.filter((q) => safe(q.id)).length;
+    if (o.count![0] !== n) c.update(o, { count: [n, left.length] });
+  }
+  c.finish(o);
+}
 
 /** What works in the lounge, given power and who has been rescued. */
 function openServices(c: Ctx): void {

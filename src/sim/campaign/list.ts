@@ -6,4 +6,4 @@ export const CHAPTER_LIST: { title: string; text: string }[] = [
   { title: 'The Last Bell', text: 'Nobody ever told him to stop' },
   { title: 'Attendance', text: 'Who is on the bus' },
 ];
-export const RESCUE_NAMES: Record<string, string> = { leela: 'Sister Leela', shanthamma: 'Shanthamma', zoya: 'Zoya', kiran: 'Kiran', divya: 'Divya', meera: 'Meera', six: 'Six from the hostel' };
+export const RESCUE_NAMES: Record<string, string> = { leela: 'Sister Leela', shanthamma: 'Shanthamma', zoya: 'Zoya', kiran: 'Kiran', divya: 'Divya', irfan: 'Irfan', nasreen: 'Nasreen', hegde: 'Mr. Hegde', meera: 'Meera', six: 'Six from the hostel' };

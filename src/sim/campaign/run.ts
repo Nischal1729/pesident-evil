@@ -334,6 +334,7 @@ export class Campaign {
   readonly ctx: Ctx;
   private main: Task | null = null;
   private index = -1;
+  get chapter(): number { return this.index; }
   playTime = 0;
   onCheckpoint: ((c: Checkpoint) => void) | null = null;
   onEnd: (() => void) | null = null;
@@ -385,7 +386,9 @@ export class Campaign {
   /** A later chapter picked from the menu: what the night would have left everybody with by then. */
   private catchUp(i: number): void {
     const f = this.ctx.flags;
+    f.from = i; // (the grade sheet asks for less of somebody who was there for a part of the night)
     f.divya = 1;
+    this.w.shared.rescued.push('divya', ...(i >= 3 ? ['irfan'] : [])); // whom nobody can meet any more; the others still knock
     if (i >= 2) f.power = 1;
     if (i >= 3) f.serum = f.driver = f.sirens = f.met = 1;
     for (const p of this.w.players) this.fair(p, i);

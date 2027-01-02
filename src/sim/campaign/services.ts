@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Look, Survivor } from '../actors';
+import type { Look, Survivor, Zombie } from '../actors';
 import { AMMO_PRICE, HEAL, MAX_PERKS, MOLOTOV_MAX, PERK_IDS, PERKS, slotDef, SQUAD_KIT, TIER_COST, VEST } from '../progress';
 import { CAN } from '../tricks';
 import type { V3 } from '../shared';
@@ -261,9 +261,13 @@ export function* rescue(c: Ctx, r: Rescue, at: Spot, onSafe: () => void): Genera
   const inX = -Math.sin(at.yaw), inZ = -Math.cos(at.yaw);
   const who = w.addCivil(r.name, r.voice, r.look, [at.pos[0] + inX * 1.2, at.pos[1], at.pos[2] + inZ * 1.2], at.yaw);
   w.noise(c3, 40);
-  w.director.horde(Math.round((6 + w.heat * 1.5) * (0.6 + 0.4 * w.players.length)), c3);
-  yield 3;
-  yield () => w.director.hordeLeft === 0 && c.hunters() < 3;
+  const before = new Set(w.zombies), came = w.director.horde(Math.round((6 + w.heat * 1.5) * (0.6 + 0.4 * w.players.length)), c3), t0 = w.time;
+  // (only those this noise brought count: somewhere on the campus somebody is always hunting; and it is over at some time, whoever still wants to come)
+  let mine: Zombie[] = [];
+  while (came.left > 0 && w.time < t0 + 75) { yield 0.5; mine = w.zombies.filter((z) => !before.has(z) && !z.dormant); }
+  came.left = 0;
+  const near = (r: number): number => w.zombies.reduce((k, z) => k + (z.alive && !z.dormant && Math.hypot(z.pos.x - c3.x, z.pos.z - c3.z) < r && Math.abs(z.pos.y - c3.y) < 5 ? 1 : 0), 0);
+  yield () => (mine.filter((z) => z.alive && !z.dormant && w.zombies.includes(z)).length < 3 && near(14) < 3) || (w.time > t0 + 75 && near(12) === 0);
   c.say(`${r.id === 'shanthamma' ? 'shanta' : r.id}_ok`);
   w.shared.rescued.push(r.id);
   for (const p of w.players) w.addPoints(p, 500, 'Rescue');

@@ -84,7 +84,8 @@ export const CAMPAIGN_SPOTS = {
   quadBoss: s(37, 6, -52),
   quadCrates: [s(24, 6, -96, E), s(50, 6, -28, W)],
   sirens: [s(104, 0, -60, S), s(2, 0, -106.5, S), s(40, 0, 45, S)],
-  rescues: D.rescues.map((q) => a(q)),
+  /** somebody has shut themselves in there (`what`: how the goal calls the place) */
+  rescues: D.rescues.map((q, i) => ({ ...a(q), what: ['First aid tent by the main gate', 'Store below the PIL', 'Hostel yard, end of the alley', 'Robotics lab, above the PIL'][i] })),
   lostFound: ['lf_quad', 'lf_mrd', 'lf_be', 'lf_food'].map((i) => a(by(D.lostFound, i))),
   drops: D.drops.map((q) => a(q)),
   /** Opera House, stores beside the stage: what the riot unit carried in and never used */

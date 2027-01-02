@@ -1,7 +1,7 @@
 import { builtInGpu } from '../core/autoQuality';
 import { HAIR_COLORS, PANTS_COLORS, SHIRT_COLORS, SHOE_COLORS, SKIN_TONES } from '../core/Profile';
 import { loadHighScore, type Quality, type Settings } from '../core/Settings';
-import { DIFFICULTIES, loadCampaign, type Difficulty } from '../core/Save';
+import { chapterStart, DIFFICULTIES, loadCampaign, type Difficulty } from '../core/Save';
 import type { StartOptions } from '../core/Game';
 import { CHAPTER_LIST, RESCUE_NAMES } from '../sim/campaign/list';
 import type { GradeSheet } from '../sim/campaign/grades';
@@ -212,19 +212,23 @@ export class Menu {
       }
       case 'campaign': {
         const c = loadCampaign();
+        // what a chapter picked here begins with
+        const had = (i: number): string => { const q = chapterStart(i); return q ? `Your run: ${q.rescued.length} rescued, ${q.kills} kills, ${Math.round(q.time / 60)} min` : 'No run kept here: starts with the usual kit'; };
         html = `<div class="m-panel m-left"><h2>The Last Bus</h2>
           ${this.diffRow()}
-          <div class="m-chapters">${CHAPTER_LIST.map((ch, i) => `<button data-ch="${i}" ${i <= c.unlocked ? '' : 'disabled'}><b>${i + 1}</b><span>${ch.title}<small>${i <= c.unlocked ? ch.text : 'Not reached yet'}</small></span></button>`).join('')}</div>
+          <div class="m-chapters">${CHAPTER_LIST.map((ch, i) => `<button data-ch="${i}" ${i <= c.unlocked ? '' : 'disabled'}><b>${i + 1}</b><span>${ch.title}<small>${i <= c.unlocked ? ch.text : 'Not reached yet'}</small>${i && i <= c.unlocked ? `<small class="had">${had(i)}</small>` : ''}</span></button>`).join('')}</div>
           <div class="m-row2"><button data-a="back-main">Back</button></div></div>`;
         break;
       }
       case 'ending': {
         const g = this.sheet;
         if (!g) break;
-        const t = `${Math.floor(g.time / 60)} min ${Math.round(g.time % 60)} s`;
+        const secs = Math.round(g.time), hrs = Math.floor(secs / 3600), t = `${hrs ? `${hrs} h ` : ''}${Math.floor(secs / 60) % 60} min ${secs % 60} s`;
+        const names = (ids: string[]): string => ids.map((r) => RESCUE_NAMES[r] ?? r).join(', '), absent = new Map<string, string[]>();
+        for (const [id, where] of g.missing) absent.set(where, [...(absent.get(where) ?? []), id]);
         html = `<div class="m-panel m-center m-sheet"><div class="sheet">
           <header><b>End Semester Survival Assessment</b><span>Provisional grade sheet · December session</span></header>
-          <dl><dt>Name</dt><dd>${esc(g.name)}</dd><dt>Duration</dt><dd>${t}</dd><dt>Rescued</dt><dd>${g.rescued.length ? g.rescued.map((r) => RESCUE_NAMES[r] ?? r).join(', ') : 'nobody'}</dd></dl>
+          <dl><dt>Name</dt><dd>${esc(g.name)}</dd><dt>Duration</dt><dd>${t}${g.from ? `<i>, from chapter ${g.from} on</i>` : ''}</dd><dt>Rescued</dt><dd>${g.rescued.length ? names(g.rescued) : 'nobody'}</dd>${absent.size ? `<dt>Absent</dt><dd>${[...absent].map(([where, ids]) => `${names(ids)}<small>${where}</small>`).join('')}</dd>` : ''}</dl>
           <table><tr><th>Code</th><th>Course</th><th>Credits</th><th>Grade</th></tr>${g.rows.map((r) => `<tr><td>${r.code}</td><td>${r.title}<small>${r.detail}</small></td><td>${r.credits}</td><td><b>${r.grade}</b></td></tr>`).join('')}</table>
           <div class="sg"><span>SGPA</span><b>${g.sgpa.toFixed(2)}</b></div><p>${g.line}</p>
           ${g.team.length > 1 ? `<div class="tm">${g.team.map((q) => `<span class="${q.you ? 'you' : ''}">${esc(q.name)}: ${q.kills} kills, down ${q.downs}×</span>`).join('')}</div>` : ''}
@@ -344,7 +348,7 @@ export class Menu {
     }
     if (b.dataset.diff) { this.diff = b.dataset.diff as Difficulty; this.render(); return; }
     if (b.dataset.mode) { this.coopMode = b.dataset.mode as 'campaign' | 'endless'; this.render(); return; }
-    if (b.dataset.ch) { this.cb.onPlay({ mode: 'campaign', difficulty: this.diff, chapter: Number(b.dataset.ch) }); return; }
+    if (b.dataset.ch) { const i = Number(b.dataset.ch); this.cb.onPlay({ mode: 'campaign', difficulty: this.diff, chapter: i, save: chapterStart(i) }); return; }
     switch (b.dataset.a) {
       case 'continue': { const c = loadCampaign(); if (c.checkpoint) this.cb.onPlay({ mode: 'campaign', difficulty: c.difficulty, save: c.checkpoint }); break; }
       case 'reload': location.reload(); break;

@@ -34,7 +34,7 @@ import { applyTerrain, setTerrainEnabled, terrainY } from '../world/terrain';
 import type { Look, Survivor } from '../sim/actors';
 import { CAM_VIEWS } from '../sim/aim';
 import { WEAPONS, type WeaponId } from '../sim/weapons';
-import { DIFFICULTIES, loadCampaign, saveCampaign, type Difficulty } from './Save';
+import { DIFFICULTIES, keepCheckpoint, keepRun, loadCampaign, saveCampaign, type Difficulty } from './Save';
 import type { FxLike } from '../render/fxTypes';
 import { StoryView } from '../render/StoryView';
 import { TrickView } from '../render/TrickView';
@@ -263,7 +263,8 @@ export class Game {
     this.last = performance.now();
     this.rafId = requestAnimationFrame(this.frame);
     // a co-op host keeps simulating (and streaming to its players) while its tab is hidden, where rAF stops
-    document.addEventListener('visibilitychange', () => this.updateHiddenTicker());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.keepRun(); this.updateHiddenTicker(); });
+    addEventListener('pagehide', () => this.keepRun());
   }
 
   private scenes: Cutscenes | null = null;
@@ -437,17 +438,21 @@ export class Game {
     if (o.mode === 'endless') { world.script = new NightShift(world); return; }
     const c = new Campaign(world, CHAPTERS, setupWorld);
     c.ctx.durations = this.audio.voDurations;
-    c.onCheckpoint = (cp) => saveCampaign({ checkpoint: cp, difficulty: o.difficulty ?? 'core', unlocked: Math.max(loadCampaign().unlocked, cp.chapter) });
+    c.onCheckpoint = (cp) => keepCheckpoint(cp, o.difficulty ?? 'core');
     c.onEnd = () => saveCampaign({ checkpoint: null });
     world.script = c;
     this.campaign = c;
     c.start(o.chapter ?? o.save?.chapter ?? 0, o.save);
   }
 
+  /** The clock of the run goes on over lost tries and over leaving in the middle of a chapter, and whoever was found stays found. */
+  private keepRun(): void { const c = this.campaign, w = this.world; if (c && w?.script === c) keepRun(c.chapter, { time: c.playTime, rescued: w.shared.rescued, notes: w.shared.notes }); }
+
   /** "Try again" goes back to the last checkpoint of the same campaign, or a fresh endless night. */
   private failedAt = '';
   private retryOptions(): StartOptions {
     if (this.lastStart.mode === 'endless') return this.lastStart;
+    this.keepRun();
     const s = loadCampaign(), at = JSON.stringify([s.checkpoint?.chapter, s.checkpoint?.flags]);
     const mercy = this.world?.state === 'gameover' ? (at === this.failedAt ? (this.lastStart.mercy ?? 0) + 1 : 1) : 0;
     this.failedAt = at;
@@ -654,7 +659,7 @@ export class Game {
     const me = w?.player;
     if (!w || !me) return;
     for (const [id, heads, downs] of e.marks) { const p = w.survivors.find((s) => s.id === id); if (p) { p.headshots = heads; p.downs = downs; } }
-    const sheet = gradeSheet(w, me, e.time || w.time);
+    const sheet = gradeSheet(w, me, e.time || w.time, this.campaign?.ctx.flags.from ?? 0);
     if (this.coop?.role !== 'client') {
       const best = loadCampaign().best;
       saveCampaign({ checkpoint: null, best: !best || sheet.sgpa > best.sgpa ? { sgpa: sheet.sgpa, time: sheet.time, grade: sheet.grade } : best });
@@ -670,6 +675,7 @@ export class Game {
   }
 
   private onGameOver(wave: number): void {
+    this.keepRun();
     const w = this.world;
     const me = w?.player;
     if (!w || !me) return;
@@ -719,6 +725,7 @@ export class Game {
 
   /** Drop the current World and everything hooked to it (views, listeners, pickups, gate poses). */
   private teardownWorld(): void {
+    this.keepRun();
     this.coop?.endGame();
     this.detach.forEach((d) => d());
     this.detach = [];
