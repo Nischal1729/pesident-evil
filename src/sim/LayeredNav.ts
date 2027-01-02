@@ -402,8 +402,8 @@ export class LayeredNav {
   }
 
 
-  cost(kind: FieldKind, x: number, z: number, y = 0): number {
-    const k = this.nodeAt(x, y, z);
+  cost(kind: FieldKind, x: number, z: number, y = 0, search = false): number {
+    const k = this.nodeAt(x, y, z, search);
     return k < 0 ? INF : this.fields.get(kind)![k];
   }
 

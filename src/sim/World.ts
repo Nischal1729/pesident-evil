@@ -94,6 +94,8 @@ export interface NpcBrain {
   strafeT: number;
   strafeDir: number;
   trailing: boolean;
+  /** the player is in plain sight, on the same floor */
+  sees: boolean;
   /** seconds without getting anywhere while the player is far off, and where that was */
   lost: number; lostX: number; lostZ: number;
   /** seconds left behind by a rider */
@@ -114,7 +116,9 @@ const _hitRes = { dist: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, surface: 'grou
 // Follow-mode trail: an NPC stands its ground until it falls too far behind, then walks to its formation slot.
 const TRAIL_REPATH = 10; // m: start walking to the slot once this far from the player
 const TRAIL_STOP = 6; // m: stop trailing once back within this range
+const TRAIL_UNSEEN = [5, 3]; // m: both of them for an NPC that cannot see the player (round a corner, behind a wall, on another floor)
 const NEAR_BEHIND = [7, 5, 9], FAR_BEHIND = [19, 16, 13, 10];
+const NPC_RUN = 5.8; // m/s: far behind on foot (the player walks 4.1 and sprints 6.3)
 const TRAIL_ARRIVE = 1.5; // m: or once the slot itself is reached
 // Squad only engages what the player can plausibly see fighting near them (measured from the player).
 const NPC_ENGAGE_RANGE = 30, NPC_DARK_RANGE = 14; // (with the mains off at night they only shoot at what they can make out)
@@ -304,7 +308,7 @@ export class World {
     this.brains.set(n.id, {
       mode: 'follow', holdPos: n.pos.clone(), formation: new THREE.Vector2(right, back),
       thinkT: this.rand() * 0.2, targetId: 0, reviveId: 0, accuracy, reaction: 0.25 + this.rand() * 0.2, burst: 0,
-      barkCd: {}, strafeT: 0, strafeDir: 1, trailing: false, away: 0, lost: 0, lostX: 0, lostZ: 0,
+      barkCd: {}, strafeT: 0, strafeDir: 1, trailing: false, sees: true, away: 0, lost: 0, lostX: 0, lostZ: 0,
     });
     return n;
   }
@@ -2574,6 +2578,9 @@ export class World {
     if (!aim) { n.aimYaw = turnToward(n.aimYaw, r.m.yaw, 4 * dt); n.anim.aimPitch = 0; }
   }
 
+  /** Is this one of the squad told to come along (not to hold a place)? */
+  follows(n: Survivor): boolean { return this.brains.get(n.id)?.mode === 'follow'; }
+
   toggleNpcMode(): 'follow' | 'hold' {
     const mine = this.player && this.rides.drives(this.player);
     if (mine) { this.rides.company(mine); return 'follow'; }
@@ -2654,6 +2661,7 @@ export class World {
         this.forZombiesNear(o.pos.x, o.pos.z, 3.5, (z) => { if (z.alive) danger = true; });
         if (!danger || o.kind === 'player') { b.reviveId = o.id; break; }
       }
+      b.sees = !p || (Math.abs(p.pos.y - n.pos.y) < 2.2 && this.collision.los(n.pos.x, n.pos.y + 1.5, n.pos.z, p.pos.x, p.pos.y + 1.5, p.pos.z));
       // low ammo tactical reload
       if (!target && n.def.kind === 'gun' && n.slot.mag < n.def.mag * 0.5) this.startReload(n);
     }
@@ -2665,6 +2673,7 @@ export class World {
     const goal = _v.copy(n.pos);
     let urgent = false;
     let closing = false;
+    let way = 0; // m still to walk to the player, as the corridors and stairs go
     const reviveT = b.reviveId ? this.findSurvivor(b.reviveId) : undefined;
     if (reviveT && reviveT.downed) {
       goal.copy(reviveT.pos);
@@ -2673,20 +2682,21 @@ export class World {
       // trail, don't shadow: stand put until too far behind, then walk to the slot; stop once close again.
       // Distance is along the player field, so a player up on a landing or podium is far from an NPC below it.
       // INF means the NPC is off the graph (hugging a wall or tree): use the straight line instead.
-      const cost = this.nav.cost('player', n.pos.x, n.pos.z, n.pos.y);
-      const distP = cost === INF ? Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : cost / 10;
-      if (!b.trailing && distP > TRAIL_REPATH) b.trailing = true;
+      const cost = this.nav.cost('player', n.pos.x, n.pos.z, n.pos.y, true);
+      const distP = cost === INF ? Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) + 3 * Math.abs(p.pos.y - n.pos.y) : cost / 10;
+      way = distP;
+      if (!b.trailing && distP > (b.sees ? TRAIL_REPATH : TRAIL_UNSEEN[0])) b.trailing = true;
       // wedged somewhere far behind: they turn up again behind the player's back
       // left behind by somebody on two wheels: they run, and while nobody looks they have run a good part of it already
       if (distP < 24) b.away = 0; else if (this.rides.rodeOff(p) && (b.away += dt) > 5 && distP > RIDE.leave && Math.hypot(p.vel.x, p.vel.z) < 4.5 && !(target && Math.hypot(target.pos.x - n.pos.x, target.pos.z - n.pos.z) < 5)
         && (distP > 70 || !this.collision.los(p.pos.x, p.pos.y + 1.6, p.pos.z, n.pos.x, n.pos.y + 1.5, n.pos.z)) && this.catchUp(n, p, FAR_BEHIND)) { b.away = 0; b.trailing = true; }
-      if (this.lift.nextTrip(n, p)) { if (this.catchUp(n, p)) b.lost = 0; } else if (distP < 24 || target || Math.hypot(n.pos.x - b.lostX, n.pos.z - b.lostZ) > 2) { b.lost = 0; b.lostX = n.pos.x; b.lostZ = n.pos.z; } else if ((b.lost += dt) > 9 && this.catchUp(n, p)) b.lost = 0;
+      if (this.lift.nextTrip(n, p)) { if (this.catchUp(n, p)) b.lost = 0; } else if (distP < (b.trailing && !b.sees ? 8 : 24) || target || Math.hypot(n.pos.x - b.lostX, n.pos.z - b.lostZ) > 2) { b.lost = 0; b.lostX = n.pos.x; b.lostZ = n.pos.z; } else if ((b.lost += dt) > 9 && this.catchUp(n, p)) b.lost = 0;
       if (b.trailing) {
         const c = Math.cos(p.aimYaw), s = Math.sin(p.aimYaw);
         // formation offset rotated by camera yaw (x right, y back), so "behind" means behind the view
         goal.set(p.pos.x + c * b.formation.x + s * b.formation.y, p.pos.y, p.pos.z - s * b.formation.x + c * b.formation.y);
         if (this.nav.isBlocked(goal.x, goal.z, goal.y)) goal.copy(p.pos);
-        if (Math.hypot(goal.x - n.pos.x, goal.z - n.pos.z) < TRAIL_ARRIVE || distP < TRAIL_STOP) b.trailing = false;
+        if ((Math.hypot(goal.x - n.pos.x, goal.z - n.pos.z) < TRAIL_ARRIVE && Math.abs(goal.y - n.pos.y) < 1.5) || distP < (b.sees ? TRAIL_STOP : TRAIL_UNSEEN[1])) b.trailing = false;
       } else if (!target) {
         // not trailing: the NPC holds its ground (goal stays n.pos) while still fighting and kiting below, unless the
         // player is under attack by something this NPC can't see; then it closes in until it has line of sight
@@ -2698,7 +2708,7 @@ export class World {
     }
     const follows = !urgent && b.mode === 'follow' && p && p.alive, hop = follows ? this.rides.backSeat(n, p) : null;
     if (hop === 'on') return;
-    const seat = follows ? hop ?? this.lift.seat(n, p) : null;
+    const seat = follows ? hop ?? this.lift.seat(n, p, b.trailing) : null;
     if (seat) goal.copy(seat);
     // push forward into weapon range of a visible target (leashed to the player / hold spot)
     if (!urgent && !seat && target && n.def.kind === 'gun') {
@@ -2730,11 +2740,13 @@ export class World {
     const followingPlayer = !urgent && b.mode === 'follow' && p && p.alive;
     const stopDist = seat ? 0.25 : urgent ? 1.1 : followingPlayer ? 1.4 : 0.8;
     if (gdist > stopDist || (aimClear && gdist > 0.2)) {
-      speed = hop ? 5.2 : gdist > 16 && followingPlayer && this.rides.rodeOff(p!) ? RIDE.chase : gdist > 9 || urgent ? 4.6 : gdist > 4 ? 3.4 : 2.2;
+      // (up a stair the player can be three steps away and twenty metres to walk: the way counts)
+      const left = followingPlayer && (seat ? this.lift.inside(p!.pos, this.lift.state.at) : b.trailing) ? Math.max(gdist, way - 2) : gdist;
+      speed = hop ? 5.2 : gdist > 16 && followingPlayer && this.rides.rodeOff(p!) ? RIDE.chase : left > 13 && followingPlayer ? NPC_RUN : left > 9 || urgent ? 4.6 : left > 4 ? 3.4 : 2.2;
       _dir2.y = -Infinity;
       // a sidestep spot was checked walkable and in plain sight (aimSidestep): go straight there, never via the
       // player field, which leads back down the aim line
-      const direct = aimClear || (gdist < 10 && Math.abs(goal.y - n.pos.y) < 0.6 && this.collision.los(n.pos.x, n.pos.y + 1.0, n.pos.z, goal.x, goal.y + 1.0, goal.z));
+      const direct = aimClear || (gdist < 10 && Math.abs(goal.y - n.pos.y) < 0.6 && [0.5, 1.0].every((h) => this.collision.los(n.pos.x, n.pos.y + h, n.pos.z, goal.x, goal.y + h, goal.z))); // (nor over a bench)
       if (direct) { mx = gdx / gdist; mz = gdz / gdist; }
       else if ((followingPlayer || (urgent && reviveT === p)) && this.nav.descend('player', n.pos.x, n.pos.z, _dir2, n.pos.y) >= -1 && (_dir2.x || _dir2.z)) {
         mx = _dir2.x; mz = _dir2.z;
@@ -2744,6 +2756,7 @@ export class World {
       } else { mx = gdx / gdist; mz = gdz / gdist; }
     }
     if (aimClear) speed = Math.max(speed, 3.0);
+    if (this.hush) speed = Math.min(speed, 2.7); // nobody runs past an exam
     // kite away from close zombies
     let threatX = 0, threatZ = 0, threat = false;
     this.forZombiesNear(n.pos.x, n.pos.z, 3.6, (z) => {

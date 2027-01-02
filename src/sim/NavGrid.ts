@@ -13,7 +13,8 @@ export interface Nav {
   isBlocked(x: number, z: number, y?: number): boolean;
   descend(kind: FieldKind, x: number, z: number, out: { x: number; z: number }, y?: number): number;
   /** Path cost to the field's targets (10 per metre), INF if unreachable or off the grid. */
-  cost(kind: FieldKind, x: number, z: number, y?: number): number;
+  /** 10 per metre still to go; `search`: a body pressed against a wall counts from the next walkable cell */
+  cost(kind: FieldKind, x: number, z: number, y?: number, search?: boolean): number;
 }
 
 /**

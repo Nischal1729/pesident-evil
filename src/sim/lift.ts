@@ -42,6 +42,8 @@ export function addLiftPrisms(col: StaticCollision): void {
 
 const SEATS: [number, number][] = [[0.75, 0.8], [0.75, -0.8], [0.8, 0], [-0.1, 0.85], [-0.1, -0.85], [-0.75, 0.6], [-0.75, -0.6], [0, 0]];
 const _seat = new THREE.Vector3();
+/** Places beside the landing (s, d), out of the way of whoever goes in or comes out; the free ones are used. */
+const ASIDE: [number, number][] = [[4.6, 3.3], [4.6, 9.1], [5.3, 2.4], [5.3, 10.0], [4.3, 2.2], [4.3, 10.2]];
 
 export class Lift {
   private rides = 0;
@@ -50,6 +52,8 @@ export class Lift {
   private strandT = 0;
   /** infected on their way up the block's stairs: id → when they come in sight near the top */
   private climbing = new Map<number, number>();
+  /** seconds the doors have been held for the squad */
+  private held = 0;
   /** infected who ride up in it next time: new ones, or (endless) whoever is left below */
   private cargo = 0;
   /** the story wants it shut (cutscenes, the exam) */
@@ -80,6 +84,7 @@ export class Lift {
   private go(to: 0 | 1, board: number): void {
     const l = this.state, w = this.w;
     if (l.phase === 'run' || l.phase === 'arrive' || (l.phase === 'board' && l.to === to)) return;
+    this.held = 0;
     w.shared.lift = { at: l.at, to, phase: 'board', t0: w.time - (LIFT.board - board), stall: false };
     w.touch();
   }
@@ -138,6 +143,12 @@ export class Lift {
     if (l.phase === 'board') {
       const wait = LIFT.board;
       if (!this.powered) { w.shared.lift = { at: l.at, to: l.at, phase: 'open', t0: w.time, stall: false }; w.touch(); return; }
+      // the doors stay open for a squad that is on its way in
+      if (t > wait - 0.3 && t < wait && this.held < 9 && this.coming()) {
+        if (!this.held) w.events.emit('message', { text: 'Holding the lift for the squad', kind: 'info' });
+        this.held += 0.9; l.t0 += 0.9; w.touch();
+        return;
+      }
       if (t > wait + LIFT.shut * 0.7) w.setDoor(`lift_${l.at}`, true);
       if (t > wait + LIFT.shut) {
         const people = w.players.some((p) => this.inside(p.pos, l.at));
@@ -178,16 +189,33 @@ export class Lift {
   }
 
   /** Where a squad member should stand while the player waits in the cabin (null: as usual). */
-  seat(n: Survivor, p: Survivor): THREE.Vector3 | null {
+  seat(n: Survivor, p: Survivor, trailing = false): THREE.Vector3 | null {
     const l = this.state;
-    if (!this.inside(p.pos, l.at)) return null;
+    if (!this.inside(p.pos, l.at)) return trailing ? null : this.aside(n, p);
     if (l.phase === 'run' && !this.inside(n.pos, l.at, 0.2)) return null;
     if (l.phase === 'arrive' || (l.phase === 'open' && this.w.time - l.t0 < 5 && this.inside(n.pos, l.at, 0.2))) return null;
     const [ps, pd] = beSD(p.pos.x, p.pos.z), rs = ps - MID.s, rd = pd - MID.d;
     const free = SEATS.filter(([a, b]) => Math.hypot(a - rs, b - rd) > 0.75);
-    const i = this.w.survivors.filter((s) => s.kind === 'npc' && !s.civil).indexOf(n);
+    const i = this.squad().indexOf(n);
     const q = free[Math.max(0, i) % free.length], [x, z] = bePt(MID.s + q[0], MID.d + q[1]);
     return _seat.set(x, BE_LIFT.stops[l.at].y, z);
+  }
+  /** The player has got out: so does the squad, and does not stop in the doorway either. */
+  private aside(n: Survivor, p: Survivor): THREE.Vector3 | null {
+    const l = this.state, w = this.w, y = BE_LIFT.stops[l.at].y;
+    if ((l.phase !== 'open' && l.phase !== 'arrive') || Math.abs(n.pos.y - y) > 1.5 || Math.abs(p.pos.y - y) > 2.2) return null;
+    const [s, d] = beSD(n.pos.x, n.pos.z);
+    if (s < BE_LIFT.s0 - 1.5 || s > CABIN.s1 + 0.2 || d < CABIN.d0 - 0.2 || d > CABIN.d1 + 0.2) return null;
+    const free = ASIDE.map(([a, b]) => bePt(a, b)).filter(([x, z]) => !w.nav.isBlocked(x, z, y) && Math.hypot(x - p.pos.x, z - p.pos.z) > 1);
+    if (!free.length) return null;
+    const [x, z] = free[Math.max(0, this.squad().indexOf(n)) % free.length];
+    return _seat.set(x, y, z);
+  }
+  private squad(): Survivor[] { return this.w.survivors.filter((s) => s.kind === 'npc' && !s.civil); }
+  /** Is somebody of the squad still on the way to the cabin the player stands in? */
+  private coming(): boolean {
+    const w = this.w, p = w.player, at = this.state.at;
+    return !!p && this.inside(p.pos, at) && this.squad().some((n) => n.active && !n.rideId && w.follows(n) && !this.inside(n.pos, at, 0.05) && w.nav.cost('player', n.pos.x, n.pos.z, n.pos.y, true) < 450);
   }
   /** The squad that missed the ride turns up with the next one. */
   nextTrip(n: Survivor, p: Survivor): boolean { return this.w.time > this.strandT && Lift.top(n.pos) !== Lift.top(p.pos) && this.state.phase === 'open'; }
