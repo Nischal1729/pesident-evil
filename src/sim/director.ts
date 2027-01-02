@@ -213,7 +213,7 @@ export class Director {
     const w = this.w;
     for (let i = w.zombies.length - 1; i >= 0; i--) {
       const z = w.zombies[i];
-      if (!z.alive || z.type === 'proctor' || z.exam) continue;
+      if (!z.alive || z.type === 'proctor' || z.exam || (z.stays && z.dormant)) continue;
       let d = Infinity;
       for (const p of w.players) if (p.alive) d = Math.min(d, Math.hypot(p.pos.x - z.pos.x, p.pos.z - z.pos.z));
       if (d < (z.dormant ? 80 : 110) || this.seen(z.pos.x, z.pos.y, z.pos.z, 1.7)) continue;

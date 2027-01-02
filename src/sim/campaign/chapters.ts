@@ -544,7 +544,7 @@ function* samples(c: Ctx, o: Objective): Gen {
   let card = false;
   const a = S.beCard.pos;
   const z = w.spawnAt('spitter', a[0], a[1], a[2], { dormant: true, act: 'eat', area: 'be_assistant' });
-  z.maxHealth *= 2; z.health = z.maxHealth;
+  z.maxHealth *= 2; z.health = z.maxHealth; z.stays = true;
   c.track(o, () => (w.shared.things.id_card ? c.lying('id_card') : [w.zombies.includes(z) ? [z.pos.x, z.pos.y, z.pos.z] : a]), { title: "Bio Lab: get the assistant's ID card", detail: 'White coat, ground floor. Kill them and take the card they drop' });
   const drop = (at: V3) => w.addThing({ id: 'id_card', prop: 'id_card', pos: at, label: 'Take the ID card', glow: true }, () => { card = true; w.removeThing('id_card'); return true; });
   yield () => !z.alive || !w.zombies.includes(z);
@@ -600,10 +600,19 @@ function* bioLab(c: Ctx): Gen {
 function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), boolean> {
   const w = c.w, A = GJB_AC.hall;
   const inside = (p: Survivor) => p.alive && Math.abs(p.pos.y - S.hallY) < 2 && p.pos.x > A[0] + 1.4 && p.pos.x < A[2] && p.pos.z > A[1] + 1.4 && p.pos.z < A[3]; // (a doorway is out)
-  yield () => !!c.near(S.hallBags.pos, 34, 3);
-  const sat = seatExam(w, S.hallSeats, S.hallFace, S.hallY);
-  c.spawn((function* (): Gen { yield 60; yield () => !w.players.some((p) => p.alive && Math.hypot(p.pos.x + 25, p.pos.z + 69) < 75); for (let i = w.zombies.length - 1; i >= 0; i--) if (w.zombies[i].exam && w.zombies[i].dormant) w.zombies.splice(i, 1); })());
-  yield () => !!c.near(S.hallBags.pos, 8, 2.5);
+  const cx = (A[0] + A[2]) / 2, cz = (A[1] + A[3]) / 2, about = (r: number, dy = Infinity) => w.players.some((p) => p.alive && Math.hypot(p.pos.x - cx, p.pos.z - cz) < r && Math.abs(p.pos.y - S.hallY) < dy);
+  // They sit there whenever somebody is about, and only then: whoever passes by early, or goes off in the middle of it, finds the hall full again
+  let sat: Zombie[] = [], over = false;
+  c.spawn((function* (): Gen {
+    while (!over) {
+      yield () => over || about(48, 3.2);
+      if (!over) sat = seatExam(w, S.hallSeats, S.hallFace, S.hallY);
+      yield () => !about(75);
+      for (const z of sat) if (z.dormant) { const i = w.zombies.indexOf(z); if (i >= 0) w.zombies.splice(i, 1); }
+    }
+  })());
+  // through the bag room in the north or from the south stair
+  yield () => sat.length > 0 && (!!c.near(S.hallBags.pos, 8, 2.5) || !!c.near(S.hallDoorFront.pos, 7, 2.5) || w.players.some(inside));
   w.director.clearHordes();
   w.director.relax(90);
   // whoever was still after the squad outside loses the scent: the hall is quiet
@@ -613,10 +622,10 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
   c.update(o, { title: 'On Air: take the keys from the front table', detail: 'At the far end, in front of the candidates', hint: QUIET, markers: [S.hallDesk.pos] });
   let keys = false, woke = false;
   w.addThing({ id: 'mrd_keys', prop: 'id_card', ...S.hallDesk, pos: [S.hallDesk.pos[0], S.hallDesk.pos[1] + 0.78, S.hallDesk.pos[2]], label: 'Take the keys and a pad of answer sheets', hold: 1.4, r: 1.9, glow: true }, () => { keys = true; w.removeThing('mrd_keys'); return true; });
-  const look = () => { if (!woke && sat.some((z) => z.alive && !z.dormant)) woke = true; return woke; };
-  w.hush = true;
+  // (the squad holds its fire as long as somebody is there)
+  const look = () => { w.hush = !woke && about(48); if (!woke && sat.some((z) => z.alive && !z.dormant)) woke = true; return woke; };
   if (w.boss.body) w.boss.driveOff();
-  yield () => keys || look();
+  yield () => look() || keys;
   if (!woke) {
     c.say(w.boss.hunting ? 'air_keys2' : 'air_keys');
     c.update(o, { title: 'On Air: walk out again', detail: 'Through either door. If a hand goes up, bring that one an answer sheet', markers: [S.hallDoorBack.pos, S.hallDoorFront.pos] });
@@ -647,6 +656,7 @@ function* examHall(c: Ctx, o: Objective): Generator<number | (() => boolean), bo
     yield () => look() || !w.players.some((q) => inside(q));
   }
   w.hush = false;
+  over = true;
   c.update(o, { hint: undefined });
   if (woke) {
     c.shout('air_look');
@@ -1205,6 +1215,7 @@ function* runners(c: Ctx, o: Objective, bus: World['bus']): Gen {
 /** Whoever was left outside the gate is still there, saying her number. */
 function lostNumber(c: Ctx, x: number, z: number): void {
   const w = c.w, y = terrainY(x, z), q = w.spawnAt('walker', x, y, z, { dormant: true, act: 'idle', area: 'divya' });
+  q.stays = true;
   c.spawn((function* (): Gen { yield () => !!c.near([q.pos.x, q.pos.y, q.pos.z], 16, 4) || w.bus.s / w.bus.length > 0.8; c.shout('dv_lost'); c.say('dv_know'); })());
 }
 

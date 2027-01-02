@@ -273,8 +273,10 @@ export class Zombie extends Actor {
   /** walking to its next class after the bell: seconds left, and the pause before it sets off (campaign/timetable.ts) */
   commute = 0;
   commuteWait = 0;
-  /** sitting the exam in the MRD hall: only running feet and shots disturb it */
+  /** sitting the exam in the Assessment Centre: only running feet and shots disturb it */
   exam = false;
+  /** the story needs it where it is: not cleared away while everybody is far off (director.ts cull) */
+  stays = false;
   /** how far it has looked up from the paper: at 1 it gets up */
   heed = 0;
   /** part of a counted attack: it never settles down for good */

@@ -67,7 +67,7 @@ export class Hints {
     for (const z of w.zombies) if (z.type === 'proctor' && z.alive) { him = z; break; }
     if (w.shared.boss) return him ? this.fight(w, him, all) : null;
     if (!all) return null;
-    return (him ? this.hunted(w, p, him) : null) ?? this.riding(w, p) ?? this.goal(w) ?? this.friend(w, p) ?? this.special(w, p) ?? this.self(w, p);
+    return (him ? this.hunted(w, p, him) : null) ?? this.riding(w, p) ?? this.goal(w, p) ?? this.friend(w, p) ?? this.special(w, p) ?? this.self(w, p);
   }
 
   private fight(w: World, z: Zombie, all: boolean): ShownHint | null {
@@ -96,7 +96,7 @@ export class Hints {
   }
 
   /** What the running goal has to say (Objective.hint). */
-  private goal(w: World): ShownHint | null {
+  private goal(w: World, p: Survivor): ShownHint | null {
     for (const o of w.shared.objectives) {
       if (o.done || !o.hint) continue;
       if (o.hint.id === 'hush') { // the Opera House between two rounds of applause
@@ -105,8 +105,9 @@ export class Hints {
         return up > 0.25 ? { id: 'hush', title: 'They are listening', text: 'Stand still. Do not shoot', tone: 'danger', bar: Math.min(1, up) } : o.hint;
       }
       if (o.hint.id !== 'exam') return o.hint;
-      let up = 0;
-      for (const z of w.zombies) if (z.alive && z.dormant && z.anim.act === 'write') up = Math.max(up, z.anim.actP);
+      let up = -1; // (only for whoever is at the hall: the others are doing something else meanwhile)
+      for (const z of w.zombies) if (z.alive && z.dormant && z.anim.act === 'write' && z.pos.distanceToSquared(p.pos) < 1000) up = Math.max(up, z.anim.actP, 0);
+      if (up < 0) continue;
       return up > 0.2 ? { id: 'exam', title: 'Somebody is looking up', text: 'Stand still until the head goes down again', tone: 'danger', bar: Math.min(1, up) } : o.hint;
     }
     return null;
