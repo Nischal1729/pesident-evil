@@ -52,6 +52,9 @@ export const AREAS: Area[] = [
   { id: 'hostel', x0: -30, z0: 72, x1: 78, z1: 138, y0: -0.5, y1: 1, n: 8 },
 ];
 
+/** What lies round the Quad, above and below it. */
+const ROUND_QUAD = ['quad_n', 'quad_s', 'opera', 'opera_up', 'gjb_g', 'gjb_low', 'audi1', 'audi_lobby', 'p52', 'foodhall', 'forecourt'];
+
 const OPENING: Partial<Record<ZombieType, number>> = { walker: 10, runner: 0.6, crawler: 0.5 };
 
 /** One infected coming down the Ring Road towards the main gate. */
@@ -919,7 +922,7 @@ function* oneDose(c: Ctx): Gen {
 function* finalBell(c: Ctx): Gen {
   const w = c.w;
   c.mood('safe');
-  w.heat = Math.max(w.heat, 3.6);
+  w.heat = 2.8; // (the same whether one walks in from chapter 3 or starts here; it was 3.6 to 4.8, and the fight is enough)
   w.boss.reset();
   w.boss.say = (id) => c.shout(id);
   w.timeOfDay = 1.0;
@@ -933,6 +936,14 @@ function* finalBell(c: Ctx): Gen {
   const o = c.objective({ id: 'quad', title: 'Face the Proctor in the Quad', detail: 'There are two crates with ammunition in there', markers: [S.quadIn.pos] });
   yield () => !!c.near(S.quadIn.pos, 16, 2.5);
   c.mood('boss');
+  // nobody joins in by chance: who comes is called by him
+  w.director.clearHordes();
+  for (let i = w.zombies.length - 1; i >= 0; i--) { // (whoever followed the team in is gone when the picture cuts to him)
+    const z = w.zombies[i];
+    if (!z.alive || z.dormant || z.type === 'proctor') continue;
+    if (w.players.some((p) => p.pos.distanceTo(z.pos) < 5)) w.loseInterest(z); else w.zombies.splice(i, 1);
+  }
+  w.director.close(...ROUND_QUAD);
   const b = w.boss.startFight(...S.quadBoss.pos), refuge = w.safeZones;
   w.safeZones = []; // no sitting it out in the lounge: he would stand at the door for ever
   yield* c.cutscene('showdown');
@@ -941,7 +952,7 @@ function* finalBell(c: Ctx): Gen {
   const him = (): V3[] => (w.boss.body ? [[w.boss.body.pos.x, w.boss.body.pos.y + 0.6, w.boss.body.pos.z]] : []);
   c.track(o, him, { title: 'End his exam', detail: undefined, ordered: true, steps: [{ text: 'Shoot him until he is on his knees' }, { text: 'Ring the brass bell before he gets up' }] });
   const crate = (i: number): void => void w.addThing({ id: `quad_crate${i}`, prop: 'supply_drop', ...S.quadCrates[i], label: 'Open the crate', hold: 1, glow: true }, (p) => {
-    p.grenades = Math.max(p.grenades, 3); p.heals = Math.max(p.heals, 2);
+    p.grenades = Math.max(p.grenades, 3); p.heals = Math.max(p.heals, 3);
     for (const q of w.players) fillGuns(q);
     w.events.emit('pickup', { playerId: p.id, kind: 'ammo', item: 'crate' });
     w.removeThing(`quad_crate${i}`);
@@ -950,6 +961,10 @@ function* finalBell(c: Ctx): Gen {
   S.quadCrates.forEach((_, i) => crate(i));
   let over = false, half = false, told = false;
   w.boss.onDefeated = () => { over = true; w.safeZones = refuge; };
+  w.boss.onPhase = () => { // another third done: whoever is out gets up again, and the crates are full
+    if (w.survivors.some((s) => !s.civil && !s.active)) { c.regroup(); w.events.emit('message', { text: 'He stops to shout. Your people are back on their feet', kind: 'good' }); }
+    S.quadCrates.forEach((_, i) => { if (!w.shared.things[`quad_crate${i}`]) crate(i); });
+  };
   c.spawn(encoreQuad(c, () => over));
   const bell = c.thing({ id: 'hand_bell', prop: 'bell', ...S.handBell, label: '', state: 'ready', hold: 2.4, r: 2.4 }, () => {
     if (!w.boss.kneeling) return false;
@@ -999,6 +1014,7 @@ function* finalBell(c: Ctx): Gen {
   yield () => { if (!half && b.health < b.maxHealth * 0.6) { half = true; c.say('c4_half'); } return over; };
   for (const z of w.zombies) if (z.alive && z !== b) w.loseInterest(z);
   w.director.clearHordes();
+  w.director.open(...ROUND_QUAD);
   S.quadCrates.forEach((_, i) => w.removeThing(`quad_crate${i}`));
   c.mood('none');
   w.shared.objectives.forEach((q) => { if (q === o) q.until = undefined; });

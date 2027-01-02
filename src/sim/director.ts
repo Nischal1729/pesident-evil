@@ -10,7 +10,7 @@ export interface Area { id: string; x0: number; z0: number; x1: number; z1: numb
 
 export type Phase = 'build' | 'peak' | 'relax' | 'off';
 
-export interface HordeOrder { left: number; every: number; t: number; at: THREE.Vector3 | null; types?: Partial<Record<ZombieType, number>>; max: number }
+export interface HordeOrder { left: number; every: number; t: number; at: THREE.Vector3 | null; types?: Partial<Record<ZombieType, number>>; max: number; /** at most so many of a type awake at once; a walker comes instead */ caps?: Partial<Record<ZombieType, number>> }
 
 const _spot = { x: 0, y: 0, z: 0 };
 
@@ -89,7 +89,10 @@ export class Director {
       if (o.left <= 0) { this.orders.splice(i, 1); continue; }
       if (o.t > 0 || this.hunters() + w.lift.stillClimbing >= Math.min(o.max, w.opts.maxZombies)) continue;
       o.t = o.every * (0.6 + w.rand() * 0.8);
-      if (this.spawnHidden(this.pick(o.types), o.at)) o.left--;
+      let type = this.pick(o.types);
+      const cap = o.caps?.[type];
+      if (cap !== undefined) { let n = 0; for (const z of w.zombies) if (z.alive && !z.dormant && z.type === type) n++; if (n >= cap) type = 'walker'; }
+      if (this.spawnHidden(type, o.at)) o.left--;
     }
     if (w.mode !== 'campaign' || w.state === 'gameover') return;
     this.updateAreas(dt);
@@ -201,6 +204,9 @@ export class Director {
     for (const id of ids) this.filled.set(id, 1e3);
     for (let i = Z.length - 1; i >= 0; i--) { const z = Z[i]; if (z.alive && z.dormant && ids.includes(z.area) && !this.w.players.some((p) => p.pos.distanceTo(z.pos) < 9)) Z.splice(i, 1); }
   }
+
+  /** People may live there again. */
+  open(...ids: string[]): void { for (const id of ids) this.filled.delete(id); }
 
   /** Let an area fill up again (a new chapter). */
   refill(share = 0.7): void { for (const [k, v] of this.filled) this.filled.set(k, Math.floor(v * (1 - share))); }

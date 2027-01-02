@@ -19,7 +19,7 @@ const SPECIAL: Partial<Record<ZombieType, [string, string]>> = {
 /** The same things to read in peace: Controls, "Good to remember" (ui/Menu.ts). */
 export const GUIDE: [string, string][] = [
   ['The Proctor, on campus', 'Do not run and do not shoot. Let him walk up and hold E: he takes one ID card and leaves. Without a card, walk away from him. If he is angry, run, or hurt him until he goes'],
-  ['The Proctor, in the Quad', 'He calls exam rules. Keep one and he looks down to write: shoot then. When he charges, step aside in front of a wall. On his knees, ring the brass bell'],
+  ['The Proctor, in the Quad', 'He calls exam rules. While one holds, the others stand still too. Keep it and he looks down to write: shoot then. When he charges, step aside in front of a wall. On his knees, ring the brass bell'],
   ['ID cards', 'Some of the infected still wear one. Yours are counted above your health'],
   ['The exam hall', 'Creep with the right mouse button held. When a head comes up, stand still until it goes down. No running, no shots'],
   ['The college bell', 'When it rings, those who are chasing you forget you and walk to class. The time is at the top left'],
@@ -72,7 +72,7 @@ export class Hints {
 
   private fight(w: World, z: Zombie, all: boolean): ShownHint | null {
     const rule = w.shared.boss!.rule, act = z.anim.act;
-    if (rule) return { id: 'rule', title: rule.text, text: rule.id === 'silence' ? 'Do not shoot until the bar runs out. Walking is fine' : 'Do not run until the bar runs out. Shooting is fine', tone: 'danger' };
+    if (rule) return { id: 'rule', title: rule.text, text: rule.id === 'silence' ? 'Do not shoot until the bar runs out. The others stand still too: walk clear of them' : 'Do not run until the bar runs out. The others stand still too: shoot', tone: 'danger' };
     if (!all) return null;
     if (act === 'kneel') return { id: 'kneel', title: 'He is on his knees', text: 'Ring the brass bell before he gets up: follow the marker, hold [E]', tone: 'good' };
     if (act === 'stagger') return { id: 'open', title: 'He is wide open', text: 'Shoot him now', tone: 'good' };

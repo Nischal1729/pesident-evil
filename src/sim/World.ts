@@ -1725,7 +1725,7 @@ export class World {
   damageSurvivor(s: Survivor, amount: number, from: THREE.Vector3 | null, quiet = false): void {
     if (this.shared.scene) return; // nobody is hurt during a cutscene
     if (!s.alive || s.downed || s.civil || s.grace > 0 || (s.dodging && !quiet) || amount <= 0) return;
-    if (s.kind === 'npc') amount *= 0.55; // the squad should be company, not a burden
+    if (s.kind === 'npc') amount *= this.boss.fight ? 0.35 : 0.55; // the squad should be company, not a burden
     else if (this.mode === 'campaign') this.director.hurt(amount);
     if (s.vest > 0 && !quiet) {
       const soak = Math.min(s.vest, amount * VEST.share);

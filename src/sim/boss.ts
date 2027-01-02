@@ -19,6 +19,11 @@ export const RULES = {
   still: { line: 'pr_sit', text: 'Remain seated', broke: (p: Survivor, _since: number) => Math.hypot(p.vel.x, p.vel.z) > 5.2 },
 } as const;
 type RuleId = keyof typeof RULES;
+/**
+ * Who answers him in the fight. Mostly people on foot: those who spit, burst or wear armour are the ones left over when everybody
+ * shoots at him, and a few of each at a time is a fight while twenty is a wall (the owner's first try, alone among them, told not to shoot).
+ */
+const CLASS = { walker: 10, runner: 2.6, crawler: 0.5, spitter: 0.5, bloater: 0.5, riot: 0.3 } as const;
 
 /**
  * The Proctor. He is still invigilating. Before the fight he hunts: he turns up out of sight and walks after someone; who
@@ -53,6 +58,8 @@ export class Boss {
   /** the antiserum makes him vulnerable */
   weakened = false;
   onDefeated: (() => void) | null = null;
+  /** a third of him is gone: whoever is out comes back */
+  onPhase: (() => void) | null = null;
   /** he is on his knees: the moment to end the exam */
   onKneel: ((secs: number) => void) | null = null;
   kneeling = false;
@@ -70,7 +77,10 @@ export class Boss {
 
   constructor(private w: World) {}
 
-  reset(): void { this.despawn(); this.hunting = this.fight = this.weakened = false; this.nextT = 60; this.onDefeated = null; this.onKneel = null; this.kneeling = false; }
+  reset(): void { this.despawn(); this.hunting = this.fight = this.weakened = false; this.nextT = 60; this.onDefeated = null; this.onKneel = null; this.onPhase = null; this.kneeling = false; }
+
+  /** How many of them may be after the team at once in the fight (fewer on Elective and after a lost try). */
+  crowd(solo = 17): number { return Math.round(this.w.director.crowd(solo) * Math.min(1.3, this.w.opts.danger ?? 1)); }
 
   private strength(): number { const n = this.w.players.length; return (0.55 + 0.45 * n) * (0.7 + 0.3 * (this.w.opts.danger ?? 1)); }
 
@@ -105,12 +115,14 @@ export class Boss {
     const w = this.w;
     this.fight = true;
     this.hunting = false;
-    this.phase = this.fightT = this.missed = this.summonT = 0;
+    this.phase = this.fightT = this.missed = 0;
+    this.summonT = 13; // the first of them after eight seconds
     this.leaving = false;
     this.kneeling = false;
     this.ruleT = 9;
     const b = w.spawnAt('proctor', x, y, z);
-    b.maxHealth = b.health = 15000 * this.strength();
+    b.maxHealth = b.health = 13000 * this.strength();
+    b.damage = Math.round(b.damage * 0.8);
     this.body = b;
     w.shared.boss = { name: PROCTOR_NAME, hp: b.health, max: b.maxHealth };
     w.touch();
@@ -145,9 +157,9 @@ export class Boss {
    * that drags on (an empty gun, a bell missed twice) thins out instead of burying whoever is slow.
    */
   private summon(b: Zombie, count: number): void {
-    const w = this.w, late = this.late, max = Math.round(w.director.crowd(24) * (1 - 0.55 * late));
-    count *= 1 - 0.5 * late;
-    if (w.director.hordeLeft < 8) w.director.horde(Math.round(count), b.pos, { max });
+    const w = this.w, late = this.late, max = Math.round(this.crowd() * (1 - 0.5 * late)), more = Math.floor((w.players.length - 1) / 2);
+    count *= (1 - 0.5 * late) * Math.min(1.3, w.opts.danger ?? 1);
+    if (w.director.hordeLeft < 6) w.director.horde(Math.max(2, Math.round(count)), b.pos, { max, types: CLASS, caps: { spitter: 2 + more, bloater: 1 + more, riot: 1 + more } });
   }
 
   /** 0 for the first two and a half minutes of the fight, 1 after five */
@@ -177,7 +189,7 @@ export class Boss {
           b.health = b.maxHealth * (this.missed++ ? 0.08 : 0.14);
           this.act(b, 'scream', 1.6); b.actDone = true;
           this.say?.('pr_sheet');
-          this.summon(b, 6 * (0.6 + 0.4 * w.players.length));
+          this.summon(b, 5 * (0.6 + 0.4 * w.players.length));
         }
         return;
       }
@@ -188,7 +200,7 @@ export class Boss {
         this.act(b, 'kneel', this.kneelT + 2);
         // the class falls silent with him: open floor to reach the bell, from the lounge as well
         w.director.clearHordes();
-        for (const z of w.zombies) if (z !== b && z.alive && z.pos.distanceToSquared(b.pos) < 60 * 60) z.stunT = Math.max(z.stunT, 10 + w.rand() * 3);
+        for (const z of w.zombies) if (z !== b && z.alive && z.pos.distanceToSquared(b.pos) < 60 * 60) z.stunT = Math.max(z.stunT, 13 + w.rand() * 3);
         w.events.emit('special', { id: b.id, type: 'proctor', act: 'kneel', position: b.pos.clone() });
         this.onKneel?.(this.kneelT);
         return;
@@ -203,10 +215,11 @@ export class Boss {
         this.act(b, 'scream', 2.0);
         b.actDone = true;
         w.events.emit('special', { id: b.id, type: 'proctor', act: 'scream', position: b.pos.clone() });
-        this.summon(b, (8 + ph * 4) * (0.6 + 0.4 * w.players.length));
+        this.summon(b, (6 + ph * 3) * (0.6 + 0.4 * w.players.length));
+        this.onPhase?.();
       }
       this.summonT += dt;
-      if (this.summonT > (ph === 2 ? 14 : 20) * (1 + this.late)) { this.summonT = 0; this.summon(b, 4 + ph * 2 + w.players.length); }
+      if (this.summonT > (ph === 2 ? 16 : 21) * (1 + this.late)) { this.summonT = 0; this.summon(b, 3 + ph * 2 + w.players.length); }
       return;
     }
     if (!this.hunting) return;
@@ -247,10 +260,12 @@ export class Boss {
       return;
     }
     if (w.time < rule.from) return;
+    if (this.ruleOk) this.obey(b, rule.until - w.time + 0.2);
     const since = w.time - rule.from;
     const guilty = w.players.find((p) => p.active && RULES[rule.id].broke(p, since));
     if (guilty && this.ruleOk && b.actT < 0) {
       this.ruleOk = false;
+      for (const z of w.zombies) if (z !== b && z.stunT > 0.6) z.stunT = 0.2 + w.rand() * 0.5; // and everybody with him
       this.ruleT = 11 - this.phase * 1.5;
       this.setRule(null);
       this.say?.('pr_mal');
@@ -267,7 +282,13 @@ export class Boss {
     if (!this.ruleOk || !w.players.some((p) => p.active)) return;
     if (this.praised++ % 3 === 0) this.say?.('pr_good'); // (a man who praises every time is a machine)
     this.act(b, 'stagger', 4);
+    this.obey(b, 1.5 + w.rand());
     for (const p of w.players) if (p.active) w.addPoints(p, 150, 'Rule kept');
+  }
+
+  /** His rules are for the whole class: while one holds they stand where they are, so nobody has to choose between keeping it and being eaten. */
+  private obey(b: Zombie, secs: number): void {
+    for (const z of this.w.zombies) if (z !== b && z.alive && !z.dormant && !z.mantle && z.stunT < secs && z.pos.distanceToSquared(b.pos) < 60 * 60) { z.stunT = secs; z.attackT = -1; z.anim.attackP = -1; if (z.actT >= 0) { z.actT = -1; z.anim.act = 'none'; z.anim.actP = -1; } }
   }
 
   /** Somebody holds out their ID card (E). */

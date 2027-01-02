@@ -348,7 +348,7 @@ export function* encoreQuad(c: Ctx, over: () => boolean): Gen {
   const door = new THREE.Vector3(...ENCORE.porch);
   if (r === 1) {
     c.say('op_quad_full');
-    w.director.horde(Math.round(9 * (0.6 + 0.4 * w.players.length) * w.opts.difficulty), door, { every: 0.9, types: { walker: 1 } });
+    w.director.horde(Math.round(9 * (0.6 + 0.4 * w.players.length) * w.opts.difficulty), door, { every: 0.9, types: { walker: 1 }, max: w.boss.crowd(16) });
     return;
   }
   c.say('op_quad_calm');
