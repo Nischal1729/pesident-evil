@@ -647,7 +647,7 @@ export class Hud {
     const tx = (x: number) => (x - b.minX) * S, tz = (z: number) => (z - b.minZ) * S;
     const eyes = world.shared.rescued.includes('irfan');
     for (const z of world.zombies) {
-      if (!z.alive || (z.dormant && !eyes)) continue; // what hasn't noticed you isn't on the map either, unless Irfan is up there
+      if (!z.alive || (z.dormant && (!eyes || z.type === 'proctor'))) continue; // what hasn't noticed you isn't on the map either, unless Irfan is up there
       if (Math.abs(z.pos.x - p.pos.x) > 90 || Math.abs(z.pos.z - p.pos.z) > 90) continue;
       if (z.dormant) { g.strokeStyle = 'rgba(224,110,90,.75)'; g.lineWidth = 1.6; g.beginPath(); g.arc(tx(z.pos.x), tz(z.pos.z), 3, 0, Math.PI * 2); g.stroke(); continue; }
       if (z.type === 'proctor') { // a cross: nobody else on the map looks like that

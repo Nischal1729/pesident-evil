@@ -64,7 +64,7 @@ export class Hints {
   private pick(w: World, p: Survivor, all: boolean): ShownHint | null {
     if (!p.alive || p.downed || w.shared.scene || w.shared.choice) return null;
     let him: Zombie | null = null;
-    for (const z of w.zombies) if (z.type === 'proctor' && z.alive) { him = z; break; }
+    for (const z of w.zombies) if (z.type === 'proctor' && z.alive && !z.dormant) { him = z; break; }
     if (w.shared.boss) return him ? this.fight(w, him, all) : null;
     if (!all) return null;
     return (him ? this.hunted(w, p, him) : null) ?? this.riding(w, p) ?? this.goal(w, p) ?? this.friend(w, p) ?? this.special(w, p) ?? this.self(w, p);

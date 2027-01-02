@@ -298,7 +298,7 @@ export class Boss {
   asks(p: Survivor): boolean {
     const w = this.w;
     if (w.shared.boss || this.leaving || this.anger > 0) return false;
-    for (const z of w.zombies) if (z.type === 'proctor' && z.alive) return Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) < SHOW.range && Math.abs(z.pos.y - p.pos.y) < 1.6;
+    for (const z of w.zombies) if (z.type === 'proctor' && z.alive && !z.dormant) return Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) < SHOW.range && Math.abs(z.pos.y - p.pos.y) < 1.6;
     return false;
   }
 

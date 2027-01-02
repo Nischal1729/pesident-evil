@@ -149,7 +149,7 @@ function applaud(w: World, z: Zombie, dt: number): void {
 
 /** Start waking (a short, varied delay so a room doesn't turn as one). */
 export function wake(w: World, z: Zombie, delay: number): void {
-  if (!z.dormant || z.wakeT > 0) return;
+  if (!z.dormant || z.wakeT > 0 || z.type === 'proctor') return; // (the Proctor is only ever dormant when the exam has ended: he sits for good)
   z.commute = 0;
   z.wakeT = Math.max(0.05, delay + (z.anim.act === 'eat' || z.anim.act === 'sit' || z.anim.act === 'write' ? 0.5 : 0));
   if (w.rand() < 0.5) w.events.emit('zombieGroan', { id: z.id, position: z.pos, kind: 'near' });
